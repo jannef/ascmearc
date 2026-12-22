@@ -14,8 +14,7 @@ use crate::object::Stack;
 use crate::rng::Rng;
 use crate::stats::{PerStat, Stats};
 use crate::talent::{self, Candidate};
-use crate::test_support::scene;
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
 use crate::world::skills::search::{Hidden, Look};
 use crate::world::*;
 
@@ -31,30 +30,18 @@ fn world() -> World {
 /// A lit hall of `map` (`@` the player, `D` a training dummy that never fights back), the
 /// player carrying `pack` (a scenario's `carry`) with a thousand hit points to spare.
 fn hall(map: &str, pack: &str) -> World {
-    let mut files = scene("").without_decipher().files();
-    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
-    files.insert(
-        "data/creatures/dummy.toml",
-        "[[creature]]\nid = \"dummy\"\nname = \"training dummy\"\nglyph = \"D\"\n\
+    scene(map)
+        .legend('D', "creature = \"dummy\"")
+        .without_decipher()
+        .start(&format!("carry = {pack}"))
+        .file(
+            "data/creatures/dummy.toml",
+            "[[creature]]\nid = \"dummy\"\nname = \"training dummy\"\nglyph = \"D\"\n\
          fg = \"#806040\"\nweight = 30000\nfaction = \"peaceful\"\nbase_hp = 1000\n\
          training = { percent = 50, melee = 20, ranged = 40, breaks = 25 }\n",
-    );
-    files.insert(
-        "levels/wits_hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"D\" = {{ terrain = \"floor\", creature = \"dummy\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/wits_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"wits_hall\"\nseed = 7\nhp = 1000\ncarry = {pack}\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "wits_hall", None).expect("world")
+        )
+        .seed(7)
+        .world()
 }
 
 /// The player takes talent `id` (one rank more), without a level to pick it at.
@@ -393,24 +380,13 @@ fn iron_will_trap_sense_and_keen_searcher_add_to_the_checks() {
 
 #[test]
 fn keen_searcher_reaches_a_cell_farther() {
-    let map = "#####\n#@.S#\n#####\n";
     let search = |keen: bool| {
-        let mut files = scene("").without_hunger().files();
-        files.insert(
-            "levels/reach.toml",
-            &format!(
-                "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-                 \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-                 \"S\" = {{ terrain = \"door_closed\", secret = 1 }}\n"
-            ),
-        );
-        files.insert(
-            "scenarios/reach.toml",
-            "name = \"Hall\"\nstart_level = \"reach\"\nseed = 7\ncharacter = { race = \
-             \"human\", class = \"warrior\" }\n",
-        );
-        let content = Arc::new(Content::load(&files).expect("valid"));
-        let mut w = World::new(content, "reach", None).expect("world");
+        let mut w = scene("#####\n#@.S#\n#####")
+            .legend('S', "terrain = \"door_closed\", secret = 1")
+            .without_hunger()
+            .character("human,warrior")
+            .seed(7)
+            .world();
         if keen {
             give(&mut w, "keen_searcher");
         }

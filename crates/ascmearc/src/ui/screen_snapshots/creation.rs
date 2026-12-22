@@ -98,4 +98,18 @@ cases! {
         size: (100, 36),
         ..BASE
     },
+    // The summary on a small console: the start row and the steps, then the end of the page.
+    character_summary_small: Case {
+        name: "character-summary-small",
+        screen: Some("summary"),
+        size: (80, 25),
+        ..BASE
+    },
+    character_summary_small_end: Case {
+        name: "character-summary-small-end",
+        screen: Some("summary"),
+        keys: Some(">"),
+        size: (80, 25),
+        ..BASE
+    },
 }

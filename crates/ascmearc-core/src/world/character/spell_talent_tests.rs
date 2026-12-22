@@ -11,8 +11,7 @@ use crate::world::magic::caster_tests::{kobold, reach, sp, world_with};
 use crate::world::*;
 use std::sync::LazyLock;
 
-static BUILTIN: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(crate::world::magic::caster_tests::quiet()));
+static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(crate::world::magic::caster_tests::quiet);
 
 /// What the player's `spell` costs them now, and how far it reaches.
 fn cost_and_range(w: &World, spell: &str) -> (i32, Option<i32>) {

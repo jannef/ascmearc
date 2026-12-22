@@ -520,7 +520,7 @@ fn check_pools(
 /// its own to strike back (the catalogue's unchecked point).
 #[test]
 fn old_enemies_halls_are_hostile_both_ways() {
-    let drawn = |tag| (CONTENT.kinds_in(tag, None)).filter(|&c| CONTENT.may_stray(c));
+    let drawn = |tag| (CONTENT.kinds_tagged(tag)).filter(|&c| CONTENT.may_stray(c));
     let demons: Vec<_> = drawn("demon").collect();
     let devils: Vec<_> = drawn("devil").collect();
     assert!(!demons.is_empty() && !devils.is_empty());

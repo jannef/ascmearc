@@ -214,8 +214,8 @@ impl LevelState {
                 }
             }
         }
-        // Open water that froze: every cell of the place in focus (`world/turn/focus.rs`), at
-        // that warmth, without ice when this began.
+        // Open water that froze: every cell of the place, at that warmth, without ice when this
+        // began.
         let froze: BTreeSet<(TerrainId, i32)> = (groups.iter())
             .filter(|&(&(_, from, _), &(um, _))| from == 0 && um > 0)
             .map(|(&(water, _, w), _)| (water, w))
@@ -223,36 +223,28 @@ impl LevelState {
         let open: Vec<(Pos, TerrainId, i32)> = if froze.is_empty() {
             Vec::new()
         } else {
-            // The place's own cells in focus: a dense level's every cell, or the one chunk's.
-            let cells: Box<dyn Iterator<Item = (Pos, &TerrainId)>> = match place {
-                None => Box::new(self.terrain_in_focus()),
+            let mut froze_water = vec![false; content.terrain_defs().len()];
+            for &(water, _) in &froze {
+                froze_water[usize::from(water.0)] = true;
+            }
+            let froze_here = |t: &TerrainId| froze_water[usize::from(t.0)];
+            let water: Vec<(Pos, TerrainId)> = match place {
+                None => (self.terrain.iter())
+                    .filter(|(_, t)| froze_here(t))
+                    .map(|(p, t)| (p, *t))
+                    .collect(),
                 Some(c) => {
-                    // The chunk's cells read row by row, its water that froze picked out first.
-                    let mut froze_water = vec![false; content.terrain_defs().len()];
-                    for &(water, _) in &froze {
-                        froze_water[usize::from(water.0)] = true;
-                    }
-                    let (o, focus) = (c.origin(), self.focus());
-                    let chunk = self.terrain.chunk(c).unwrap_or_default();
-                    let mut water = Vec::new();
-                    for (i, t) in chunk.iter().enumerate() {
-                        if !froze_water[usize::from(t.0)] {
-                            continue;
-                        }
-                        let i = i as i32;
-                        let p = Pos::new(o.x + i % CHUNK, o.y + i / CHUNK);
-                        if focus.contains(p) {
-                            water.push((p, t));
-                        }
-                    }
-                    Box::new(water.into_iter())
+                    let o = c.origin();
+                    (0..)
+                        .zip(self.terrain.chunk(c).unwrap_or_default())
+                        .filter(|(_, t)| froze_here(t))
+                        .map(|(i, t)| (Pos::new(o.x + i % CHUNK, o.y + i / CHUNK), *t))
+                        .collect()
                 }
             };
-            cells
-                .filter(|(p, t)| {
-                    froze.iter().any(|(water, _)| water == *t) && !self.ice.contains_key(p)
-                })
-                .map(|(p, t)| (p, *t, self.warmth_at(content, p).tenths()))
+            (water.into_iter())
+                .filter(|(p, _)| !self.ice.contains_key(p))
+                .map(|(p, t)| (p, t, self.warmth_at(content, p).tenths()))
                 .filter(|(_, t, w)| froze.contains(&(*t, *w)))
                 .collect()
         };
@@ -336,7 +328,7 @@ impl WorldState {
         })
     }
 
-    /// Brings the ice on the current level up to the clock: on a chunked level, each made
+    /// Brings the ice on the current level up to the clock: on a chunked level, each loaded
     /// chunk's by its own record.
     pub(crate) fn update_ice(&mut self, content: &Content, lights: &mut LightCache) {
         let Some(level) = self.levels.get(&self.current_level) else {
@@ -352,40 +344,22 @@ impl WorldState {
         }
     }
 
-    /// [`WorldState::update_ice`] on a chunked level: each made chunk under its own record,
-    /// in chunk order. A stored chunk keeps no cells or ice in the level (`stored.rs`), so
-    /// bringing it up moves its record's clock alone, as [`LevelState::advance_ice`] would,
-    /// without the weather that would ask (a long run stores thousands).
-    #[cold]
-    #[inline(never)]
+    /// [`WorldState::update_ice`] on a chunked level: each loaded chunk, in focus or in the ring,
+    /// under its own record. A stored one keeps no ice, and its clock is set as it is loaded
+    /// ([`World::ice_as_weather_left_it`]).
     fn update_chunk_ice(&mut self, content: &Content, lights: &mut LightCache) {
         let level = &self.levels[&self.current_level];
         let (seed, now) = ((self.seed, self.climate(content)), self.time);
         // Most turns no chunk's ice has a tick due: nothing to bring up, no weather to ask.
-        let due = |record: &ChunkRecord| {
-            !ice::ticks(record.ice_until.seconds(), now.seconds()).is_empty()
-        };
-        let (mut places, mut stored) = (Vec::new(), Vec::new());
-        for (&c, record) in level.chunks.iter().filter(|(_, record)| due(record)) {
-            match level.terrain.is_loaded(c) {
-                true => places.push((c, self.weather_over(content, &record.id))),
-                false => stored.push(c),
-            }
-        }
+        let due: Vec<_> = (level.terrain.loaded())
+            .filter_map(|c| Some((c, level.chunks.get(&c)?)))
+            .filter(|(_, r)| !ice::ticks(r.ice_until.seconds(), now.seconds()).is_empty())
+            .map(|(c, r)| (c, self.weather_over(content, &r.id)))
+            .collect();
         if let Some(level) = self.levels.get_mut(&self.current_level) {
-            for (c, over) in places {
-                advance(
-                    level,
-                    (content, lights),
-                    now,
-                    seed,
-                    (Some(c), over.as_ref()),
-                );
-            }
-            for c in stored {
-                if let Some(record) = level.chunks.get_mut(&c) {
-                    record.ice_until = ice::tick_floor(now);
-                }
+            for (c, over) in due {
+                let place = (Some(c), over.as_ref());
+                advance(level, (content, lights), now, seed, place);
             }
         }
     }
@@ -449,18 +423,9 @@ impl World {
     }
 
     /// Brings the ice on the player's level up to the clock: as the clock moves, so the rules
-    /// always meet the ice of the moment. On a chunked level each update brings every chunk's
-    /// record to the clock's tick, and a chunk made or loaded since is at its own: none has a
-    /// tick due until the clock reaches the next, so its thousands of records are not read on
-    /// every turn of a long run. A world new or loaded reads them all first.
+    /// always meet the ice of the moment.
     pub(in crate::world) fn update_ice(&mut self) {
-        let tick = self.state.time.seconds() / crate::ice::TICK;
-        let level = &self.state.current_level;
-        if !(self.ice_ticked.as_ref()).is_some_and(|(id, t)| *t == tick && id == level) {
-            self.state.update_ice(&self.content, &mut self.lights);
-            let chunked = self.state.current().terrain.dense().is_none();
-            self.ice_ticked = chunked.then(|| (self.state.current_level.clone(), tick));
-        }
+        self.state.update_ice(&self.content, &mut self.lights);
         // The snow cover ticks with the ice (`snow.rs`), after it, so the marks of ice formed
         // under snow already as deep are dropped at once; and the leaves' year (`leaves.rs`).
         self.update_snow();

@@ -5,43 +5,32 @@
 
 use crate::action::parse_actions;
 use crate::content::{CreatureId, Trait};
+use crate::test_support::{Scene, scene};
 use crate::world::classes::class_active_tests::beside;
 use crate::world::*;
 
 /// A lit hall: the player at the west end, a kobold far to the east (the template `beside`
 /// copies).
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+fn hall() -> Scene {
+    scene(
+        "
 ################
 #@............k#
 #..............#
-################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
-
-static CONTENT: std::sync::LazyLock<Arc<Content>> = std::sync::LazyLock::new(|| {
-    let mut files = crate::world::magic::caster_tests::files();
-    files.insert("levels/hall.toml", HALL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n",
-    );
-    Arc::new(Content::load(&files).expect("valid content"))
-});
+################",
+    )
+    .legend('k', "creature = \"kobold\"")
+    .without_miscasts()
+}
 
 fn content() -> Arc<Content> {
-    CONTENT.clone()
+    hall().content()
 }
 
 /// The witch in the hall, `seed` her fate, knowing Soulglass and Leech.
 fn world(seed: u64) -> World {
     let spec = "human,witch".parse().expect("a character");
-    let mut w = World::with_character(content(), "hall", Some(seed), Some(&spec)).expect("world");
+    let mut w = World::with_character(content(), "scene", Some(seed), Some(&spec)).expect("world");
     for id in ["soulglass", "leech"] {
         let spell = w.content().spell_id(id).expect("the spell");
         w.player_mut()

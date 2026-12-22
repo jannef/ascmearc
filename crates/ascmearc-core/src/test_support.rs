@@ -18,6 +18,7 @@ use crate::rng::Rng;
 use crate::world::{ActorId, World};
 use std::sync::{Arc, LazyLock};
 
+mod peace;
 mod scene;
 mod tables;
 pub(crate) use crate::world::test_actors::{

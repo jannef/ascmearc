@@ -1,62 +1,37 @@
 //! Deep water (Swim; `world/levels/swim.rs`).
 
 use crate::burden::Burden;
-use crate::content::ContentFiles;
 use crate::object::{LightMode, Stack};
 use crate::skills::{SkillId, Trained};
-use crate::test_support::draws;
+use crate::test_support::{CONTENT, Scene, draws, scene};
 use crate::world::*;
-use std::sync::{Arc, LazyLock};
 
-const POOL: &str = r#"
-name = "Pool"
-ambient = [255, 255, 255, 0]
-map = '''
+fn pool() -> Scene {
+    scene(
+        "
 ###########
 #.........#
 #.@~~~~~..#
 #..~~~~~..#
 #..~~~~~.k#
 #.........#
-###########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"~" = { terrain = "deep_water" }
-"k" = { terrain = "floor", creature = "kobold", wield = "spear", carry = ["spear"] }
-"#;
-
-/// A pool in the dark, for water the player cannot see.
-const DARK: &str = r#"
-name = "Dark"
-ambient = [0, 0, 0, 0]
-map = '''
-#####
-#@~~#
-#####
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"~" = { terrain = "deep_water" }
-"#;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/mere.toml", POOL);
-    files.insert("levels/dark.toml", DARK);
-    files.insert(
-        "scenarios/mere.toml",
-        "name = \"mere\"\nstart_level = \"mere\"\nhp = 100\n",
-    );
-    files.insert(
-        "scenarios/dark.toml",
-        "name = \"dark\"\nstart_level = \"dark\"\nhp = 100\n",
-    );
-    files
+###########",
+    )
+    .legend('~', "terrain = \"deep_water\"")
+    .legend(
+        'k',
+        "creature = \"kobold\", wield = \"spear\", carry = [\"spear\"]",
+    )
+    .start("hp = 100")
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
+/// A pool in the dark, for water the player cannot see.
+fn dark() -> Scene {
+    scene("#####\n#@~~#\n#####")
+        .level("ambient = [0, 0, 0, 0]")
+        .legend('~', "terrain = \"deep_water\"")
+        .start("hp = 100")
+}
 
 /// The start of the pool, its kobold gone unless a test wants it, the player trained at 50.
 fn swimmer(seed: u64) -> World {
@@ -67,7 +42,7 @@ fn swimmer(seed: u64) -> World {
 }
 
 fn with_kobold(seed: u64) -> World {
-    let mut w = World::new(CONTENT.clone(), "mere", Some(seed)).expect("world");
+    let mut w = pool().seed(seed).world();
     set_swim(&mut w, Some(50));
     w
 }
@@ -135,13 +110,12 @@ fn refused(w: &mut World, action: Action, said: &str) {
 
 #[test]
 fn a_walkable_swim_terrain_is_refused() {
-    let mut files = files();
-    files.replace_in_table(
+    let error = (scene("").edit(
         "terrain",
         "walkable = false\nswim = true\n",
         "swim = true\nwalkable = true\n",
-    );
-    let error = Content::load(&files).expect_err("refused").to_string();
+    ))
+    .refusal();
     assert!(error.contains("deep water"), "{error}");
 }
 
@@ -184,7 +158,7 @@ fn going_in_always_goes_in_and_a_step_in_the_water_asks_none_of_the_shore() {
 
 #[test]
 fn water_found_in_the_dark_stops_the_player_so_the_next_step_can_ask() {
-    let mut w = World::new(CONTENT.clone(), "dark", Some(1)).expect("world");
+    let mut w = dark().seed(1).world();
     set_swim(&mut w, Some(50));
     let at = w.player_pos();
     let east = Pos::new(at.x + 1, at.y);
@@ -262,19 +236,19 @@ fn water_borne(w: &mut World) {
 
 #[test]
 fn marks_fall_on_steps_in_the_water_and_never_on_wade() {
-    let mut files = files();
-    files.replace_in_table(
-        "skills",
-        "{ on = \"stroke\", chance = 25 }",
-        "{ on = \"stroke\", chance = 100 }",
-    );
-    files.replace_in_table(
-        "skills",
-        "{ on = \"wade\", chance = 10 }",
-        "{ on = \"wade\", chance = 100 }",
-    );
-    let content = Arc::new(Content::load(&files).expect("eager content"));
-    let mut w = World::new(content, "mere", Some(3)).expect("world");
+    let mut w = pool()
+        .edit(
+            "skills",
+            "{ on = \"stroke\", chance = 25 }",
+            "{ on = \"stroke\", chance = 100 }",
+        )
+        .edit(
+            "skills",
+            "{ on = \"wade\", chance = 10 }",
+            "{ on = \"wade\", chance = 100 }",
+        )
+        .seed(3)
+        .world();
     let kobold = (w.state.actors.keys().copied()).find(|id| *id != w.state.player);
     w.state.actors.remove(&kobold.expect("the kobold"));
     set_swim(&mut w, Some(50));

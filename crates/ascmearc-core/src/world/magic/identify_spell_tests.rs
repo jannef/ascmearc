@@ -6,7 +6,7 @@ use crate::ability::{Ability, Aim};
 use crate::content::{Rarity, SpellId};
 use crate::item_list::ItemList;
 use crate::magic::{Affix, Magic};
-use crate::test_support::{last, run};
+use crate::test_support::{last, run, scene};
 use crate::world::*;
 
 /// The pack: a, two scrolls of identify.
@@ -14,18 +14,11 @@ const PACK: &str = "carry = [\"scroll_of_identify*2\"]";
 
 /// A lit hall, the player with `mana` mana.
 fn world(mana: u16) -> World {
-    let mut files = super::caster_tests::files();
-    files.insert(
-        "levels/hall.toml",
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n#@..#\n#####\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = 500\nmana = {mana}\n{PACK}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "hall", Some(3)).expect("world");
+    let mut w = scene("#####\n#@..#\n#####")
+        .without_miscasts()
+        .start(&format!("hp = 500\nmana = {mana}\n{PACK}"))
+        .seed(3)
+        .world();
     let identify = w.content.object_id("scroll_of_identify").expect("identify");
     w.state.known_scrolls.insert(identify);
     w

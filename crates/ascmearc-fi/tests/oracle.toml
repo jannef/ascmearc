@@ -316,6 +316,27 @@ sg = ["taika", "taian", "taikaa", "taiassa", "taiasta", "taikaan", "taialla", "t
 pl = ["taiat", "taikojen/taikain", "taikoja", "taioissa", "taioista", "taikoihin", "taioilla", "taioilta", "taioille", "taikoina", "taioiksi", "taioitta", "taioin", "-"]
 
 [[word]]
+lemma = "vaaka"
+kotus = "9*D"
+source = "https://en.wiktionary.org/wiki/vaaka" # revision 96144615
+sg = ["vaaka", "vaa’an", "vaakaa", "vaa’assa", "vaa’asta", "vaakaan", "vaa’alla", "vaa’alta", "vaa’alle", "vaakana", "vaa’aksi", "vaa’atta", "-", "-"]
+pl = ["vaa’at", "vaakojen/vaakain", "vaakoja", "vaaoissa", "vaaoista", "vaakoihin", "vaaoilla", "vaaoilta", "vaaoille", "vaakoina", "vaaoiksi", "vaaoitta", "vaaoin", "-"]
+
+[[word]]
+lemma = "reikä"
+kotus = "10*D"
+source = "https://en.wiktionary.org/wiki/reikä" # revision 96140402
+sg = ["reikä", "reiän", "reikää", "reiässä", "reiästä", "reikään", "reiällä", "reiältä", "reiälle", "reikänä", "reiäksi", "reiättä", "-", "-"]
+pl = ["reiät", "reikien/reikäin", "reikiä", "rei’issä", "rei’istä", "reikiin", "rei’illä", "rei’iltä", "rei’ille", "reikinä", "rei’iksi", "rei’ittä", "rei’in", "-"]
+
+[[word]]
+lemma = "aika"
+kotus = "9*L" # Kotus and Wiktionary: 9*D, irregular (`ik` ~ `j`)
+source = "https://en.wiktionary.org/wiki/aika" # revision 96128232
+sg = ["aika", "ajan", "aikaa", "ajassa", "ajasta", "aikaan", "ajalla", "ajalta", "ajalle", "aikana", "ajaksi", "ajatta", "-", "-"]
+pl = ["ajat", "aikojen/aikain", "aikoja", "ajoissa", "ajoista", "aikoihin", "ajoilla", "ajoilta", "ajoille", "aikoina", "ajoiksi", "ajoitta", "ajoin", "-"]
+
+[[word]]
 lemma = "pata"
 kotus = "9*F"
 source = "https://en.wiktionary.org/wiki/pata" # revision 95585240

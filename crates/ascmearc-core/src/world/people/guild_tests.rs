@@ -5,11 +5,9 @@
 //! replay, and the guilds' load checks.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{run as act, scene, texts};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -167,8 +165,7 @@ fn the_score_and_five_done_makes_the_player_a_pewter() {
     .expect("drawn")
     .target;
     let tag = tag.strip_prefix("trait:").unwrap_or(&tag);
-    let member =
-        (CONTENT.kinds_in(tag, None).next()).unwrap_or_else(|| panic!("a member of {tag}"));
+    let member = (CONTENT.kinds_tagged(tag).next()).unwrap_or_else(|| panic!("a member of {tag}"));
     for _ in 0..25 {
         w.tally_kill(member, "cealdhlaw");
     }
@@ -246,9 +243,10 @@ fn joining_the_gilde_replays_exactly() {
 
 /// Content with `guild` added to the Ascmearc's guilds, or the error it is refused with.
 fn with_guild(guild: &str) -> Result<Content, String> {
-    let mut files = ContentFiles::builtin();
-    files.insert("campaigns/ascmearc/data/guilds/test.toml", guild);
-    Content::load(&files).map_err(|e| e.message)
+    scene("")
+        .file("campaigns/ascmearc/data/guilds/test.toml", guild)
+        .load()
+        .map_err(|e| e.message)
 }
 
 #[test]
@@ -296,10 +294,10 @@ ranks = [{ title = "Tin", material = "tin" }]
 fn another_campaigns_guild_is_never_joined() {
     let guild = "[[guild]]\nid = \"test\"\nname = \"the Test\"\nmaster = \"gardener\"\n\
                  ranks = [{ title = \"Tin\", material = \"tin\", given = \"rats\" }]\n";
-    let mut files = ContentFiles::builtin();
-    files.insert("campaigns/showcase/data/guilds/test.toml", guild);
     let mut w = World::new(
-        Arc::new(Content::load(&files).expect("loads")),
+        scene("")
+            .file("campaigns/showcase/data/guilds/test.toml", guild)
+            .content(),
         "ceaptun",
         None,
     )

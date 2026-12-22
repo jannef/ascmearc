@@ -4,39 +4,19 @@
 //! `World::resource_rate`, and `World::gain_resource`.
 
 use super::talent::Due;
-use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, ResourceId};
-use crate::test_support::run;
+use crate::content::ResourceId;
+use crate::test_support::{CONTENT, Scene, run, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A pitch-dark corridor: the player at its west end, a giant rat beside them.
-const DEN: &str = r#"
-name = "Den"
-ambient = [0, 0, 0, 0]
-map = '''
-#######
-#@r...#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"#;
-
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/den.toml", DEN);
-    files.insert(
-        "scenarios/den.toml",
-        "name = \"Den\"\nstart_level = \"den\"\nhp = 1000\n\
-         stats = { strength = 40, dexterity = 40 }\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
+fn den() -> Scene {
+    let den = scene("#######\n#@r...#\n#######").level("ambient = [0, 0, 0, 0]");
+    den.legend('r', "creature = \"rat\"")
+        .start("stats = { strength = 40, dexterity = 40 }")
+}
 
 fn world(seed: u64) -> World {
-    World::new(CONTENT.clone(), "den", Some(seed)).expect("scenario starts")
+    den().seed(seed).world()
 }
 
 fn id(name: &str) -> ResourceId {
@@ -55,7 +35,7 @@ fn give(w: &mut World, talent: &str) {
 
 /// A twin of `w` without its talents.
 fn plain(w: &World) -> World {
-    let mut twin = World::from_state(CONTENT.clone(), w.state().clone()).expect("restores");
+    let mut twin = World::from_state(w.content.clone(), w.state().clone()).expect("restores");
     twin.edit_player().rare().talents = Default::default();
     twin
 }
@@ -99,9 +79,7 @@ fn inner_calm_brings_stamina_back_faster() {
 #[test]
 fn the_resource_talents_need_their_class_and_level() {
     let pick = |spec: &str, level: u8, talent: &str| {
-        let spec: CharacterSpec = spec.parse().expect("a character");
-        let mut w =
-            World::with_character(CONTENT.clone(), "den", Some(1), Some(&spec)).expect("world");
+        let mut w = den().character(spec).seed(1).world();
         let step = (w.content().experience().threshold(level) / 200).max(1);
         while w.player_level() < level {
             w.grant_xp(step);

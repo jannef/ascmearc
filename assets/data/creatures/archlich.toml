@@ -1,7 +1,7 @@
 # The undead roster (batch 5). A lich grown past its fellows, master of a hundred years of spells: a
-# caster (its spells announced until magic is designed) whose cold touch holds the living fast and
-# dims their wits for good unless the will holds (a temple's mending gives it back). It keeps
-# hoards, opens doors, bleeds nothing, and leaves only dust. Not yet in any dungeon's population.
+# caster whose cold touch holds the living fast and dims their wits for good unless the will holds
+# (a temple's mending gives it back). It keeps hoards, opens doors, bleeds nothing, and leaves only
+# dust. Not yet in any dungeon's population.
 [[creature]]
 id = "archlich"
 level = 54

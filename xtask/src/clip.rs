@@ -70,7 +70,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
         scale: "1".into(),
         crop: None,
         width: None,
-        out: PathBuf::from("target/xtask/clip.gif"),
+        out: crate::target_dir()?.join("xtask/clip.gif"),
         strip: None,
         keep_frames: None,
         before_ref: None,

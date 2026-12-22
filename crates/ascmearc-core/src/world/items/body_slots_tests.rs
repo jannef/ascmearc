@@ -4,49 +4,22 @@
 //! another race's eyes (Deep-eyed), and more mana (Fell-minded).
 
 use crate::action::{AttackKind, parse_actions};
-use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Stance};
+use crate::content::Stance;
 use crate::object::Stack;
+use crate::test_support::{Scene, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit corridor: the player at its west end, a rat (vermin) beside them, a kobold farther.
-const DEN: &str = r#"
-name = "Den"
-ambient = [255, 255, 255, 0]
-map = '''
-############
-#@r......k##
-############
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"k" = { terrain = "floor", creature = "kobold" }
-"#;
-
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/body_den.toml", DEN);
-    files.insert(
-        "scenarios/body_den.toml",
-        "name = \"Den\"\nstart_level = \"body_den\"\nhp = 20\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
+fn body_den() -> Scene {
+    scene("############\n#@r......k##\n############")
+        .legend('r', "creature = \"rat\"")
+        .legend('k', "creature = \"kobold\"")
+        .start("hp = 20")
+}
 
 /// A run in the den as `character` (`human,warrior`).
 fn world(character: &str) -> World {
-    let spec: CharacterSpec = character.parse().expect("a character");
-    World::start_run(
-        CONTENT.clone(),
-        "body_den",
-        Some(1),
-        Some(&spec),
-        None,
-        false,
-    )
-    .expect("world")
+    body_den().character(character).seed(1).world()
 }
 
 fn run(w: &mut World, text: &str) {

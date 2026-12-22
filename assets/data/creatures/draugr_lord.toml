@@ -1,6 +1,6 @@
 # The undead roster (batch 4). A chieftain risen from the great mound he was laid in with his
 # hearth-troop: huge, grave-cold and all but untouched by cold, swinging the great axe he was buried
-# with, now and then an enchanted one. He opens doors. Not yet in any dungeon's population.
+# with, now and then an enchanted one. He opens doors.
 [[creature]]
 id = "draugr_lord"
 level = 34

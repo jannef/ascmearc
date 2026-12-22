@@ -163,8 +163,8 @@ const SOLID_MARGIN: f32 = 2.0;
 // keeps of the sky's shadows, each channel's (none on a standing thing's ink as tall as the
 // shadow).
 @group(1) @binding(16) var sky_shadows: texture_2d<f32>;
-// A glyph standing on a cell with snow (`cell_snow`; the console's `snow_on`) takes a dark
-// outline, so a creature reads on the white: its width, in cell widths.
+// A glyph standing on a cell with snow (`cell_snow`) takes a dark outline, so a creature reads on
+// the white: its width, in cell widths.
 const SNOW_OUTLINE: f32 = 0.09;
 
 struct Instance {

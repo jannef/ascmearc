@@ -3,7 +3,7 @@
 //! out a rest the same way; a creature that does not lurk closes in.
 
 use crate::action::{Rest, parse_actions};
-use crate::content::ContentFiles;
+use crate::test_support::scene;
 use crate::time::Duration;
 use crate::world::*;
 
@@ -28,28 +28,15 @@ const ROOMS: &str = "\
 /// is taken away: lurking is about a hostile it sees, so these meenlocks notice each other at
 /// once (with their Stealth, one may miss the other and walk into its blow, `notice_tests.rs`).
 fn world_with(map: &str, lurks: bool) -> World {
-    let mut files = ContentFiles::builtin();
     let meenlock = include_str!("../../../../../assets/data/creatures/meenlock.toml");
     let mut meenlock = meenlock.replacen("skills = { stealth = 100 }\n", "", 1);
     if !lurks {
         meenlock = meenlock.replacen(", \"lurker\"", "", 1);
     }
-    files.insert("data/creatures/meenlock.toml", &meenlock);
-    files.insert(
-        "levels/test_lurk.toml",
-        &format!(
-            "name = \"Test\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"m\" = {{ terrain = \"floor\", creature = \"meenlock\", faction = \"unseelie\" }}\n\
-             \"n\" = {{ terrain = \"floor\", creature = \"meenlock\", faction = \"seelie\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_lurk.toml",
-        "name = \"T\"\nstart_level = \"test_lurk\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_lurk", None).expect("world")
+    (scene(map.trim_end()).file("data/creatures/meenlock.toml", &meenlock))
+        .legend('m', "creature = \"meenlock\", faction = \"unseelie\"")
+        .legend('n', "creature = \"meenlock\", faction = \"seelie\"")
+        .world()
 }
 
 /// The creatures on the level, west to east.

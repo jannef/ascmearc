@@ -2,7 +2,7 @@
 //! Charnel burst, Grave feast, Rouse the dead and its berserk, on the shipped spells.
 
 use super::caster_tests::{kobold_at, sp};
-use super::spell_type_tests::{HALL_CONTENT, cell, files, start};
+use super::spell_type_tests::{cell, pond_hall, start};
 use crate::ability::{Ability, Aim};
 use crate::action::{Action, Event, ReadTarget};
 use crate::content::Stance;
@@ -14,7 +14,7 @@ use crate::world::*;
 
 /// The spell types' lit hall, the player at (2, 3) knowing the three spells, with mana.
 fn world(seed: u64) -> World {
-    let mut w = start(HALL_CONTENT.clone(), seed);
+    let mut w = start(pond_hall(), seed);
     for spell in ["charnel_burst", "grave_feast", "rouse_the_dead"] {
         w.player_mut()
             .spells
@@ -672,15 +672,17 @@ fn every_rise_names_a_faction_hostile_to_all() {
 #[test]
 fn the_rise_and_corpse_fields_are_checked_at_load() {
     let spell = |effect: &str, kind: &str, shape: &str| {
-        let mut files = files();
         let text = format!(
             "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zz\"\nname = \"Z\"\ndescription = \"x\"\ndifficulty = 9\n\
              school = \"necromancy\"\nkind = \"{kind}\"\nshape = \"{shape}\"\n\
              resolution = \"{}\"\neffect = {effect}\n",
             if shape == "self" { "auto" } else { "touch" },
         );
-        files.insert("data/spells/zz.toml", &text);
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+        pond_hall()
+            .file("data/spells/zz.toml", &text)
+            .load()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     };
     let rise = "rise = { most = 2, minutes = 10, hit_points = 50, berserk = 10, \
                 berserk_faction = \"berserk\", berserk_message = \"x\" }";

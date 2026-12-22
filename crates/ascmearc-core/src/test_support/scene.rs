@@ -2,8 +2,9 @@
 //! loaded once for each distinct set of changes, and a world on it.
 
 use super::builtin;
+use super::peace::make_peace;
 use crate::character::CharacterSpec;
-use crate::content::{Content, ContentFiles};
+use crate::content::{Content, ContentError, ContentFiles};
 use crate::world::World;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
@@ -13,6 +14,7 @@ enum Change {
     Edit(String, String, String),
     File(String, String),
     Without(String),
+    Peace,
 }
 
 /// What a test changes of the built-in content and of a run on it ([`scene`]).
@@ -25,12 +27,14 @@ pub(crate) struct Scene {
     changes: Vec<Change>,
     seed: Option<u64>,
     character: Option<String>,
+    kit: bool,
+    campaign: Option<&'static str>,
     still: bool,
 }
 
-/// A lit level of `map` (`#` wall, `.` floor, `@` the player) as scenario `scene`, hp 1000, on
-/// the built-in content. `scene("")` has no level: the content's changes alone, for
-/// [`Scene::world_of`] and [`Scene::refusal`].
+/// A lit level of `map` (`#` wall, `.` floor, `@` the player) as scenario `scene`, hp 1000 unless
+/// a `character` line brings its own, on the built-in content. `scene("")` has no level: the
+/// content's changes alone, for [`Scene::world_of`] and [`Scene::refusal`].
 pub(crate) fn scene(map: &str) -> Scene {
     Scene {
         map: map.trim_matches('\n').into(),
@@ -40,7 +44,7 @@ pub(crate) fn scene(map: &str) -> Scene {
 
 impl Scene {
     /// Lines of the level after its map (`ambient = [0, 0, 0, 0]` for a dark one, a `[[room]]`,
-    /// `[[pile]]`): an `ambient` here replaces the lit default.
+    /// `[[pile]]`): a `name` or an `ambient` here replaces `Scene` or the lit default.
     pub(crate) fn level(mut self, line: &str) -> Self {
         self.header += &format!("{line}\n");
         self
@@ -54,15 +58,28 @@ impl Scene {
 
     /// What stands or lies on the floor at `glyph`, a legend entry's fields: `creature = "rat"`,
     /// `objects = ["ration*2"]` (`docs/dev/content.md`), on floor unless they name a `terrain`. At
-    /// `@` they join the player's.
+    /// `@` they join the player's spawn. A later entry of a glyph replaces the earlier.
     pub(crate) fn legend(mut self, glyph: char, fields: &str) -> Self {
+        self.legend.retain(|(g, _)| *g != glyph);
         self.legend.push((glyph, fields.into()));
         self
     }
 
-    /// `from` replaced by `to` in content table `table` (`ContentFiles::replace_in_table`).
+    /// `from` replaced by `to` in content table `table` (`ContentFiles::replace_in_table`), or in
+    /// one file, the scene's own `levels/scene.toml` too.
     pub(crate) fn edit(mut self, table: &str, from: &str, to: &str) -> Self {
         (self.changes).push(Change::Edit(table.into(), from.into(), to.into()));
+        self
+    }
+
+    /// Every built-in file of content table `table` that `edit` changes, as it makes it.
+    pub(crate) fn rewrite(mut self, table: &str, mut edit: impl FnMut(&str) -> String) -> Self {
+        for (path, text) in ContentFiles::builtin().table(table) {
+            let edited = edit(text);
+            if edited != text {
+                self = self.file(path, &edited);
+            }
+        }
         self
     }
 
@@ -76,6 +93,12 @@ impl Scene {
     /// gets a named switch ([`Scene::without_hunger`]).
     pub(crate) fn without(mut self, path: &str) -> Self {
         self.changes.push(Change::Without(path.into()));
+        self
+    }
+
+    /// The shipped factions at peace: a fixture's creatures stand by ([`make_peace`]).
+    pub(crate) fn at_peace(mut self) -> Self {
+        self.changes.push(Change::Peace);
         self
     }
 
@@ -105,6 +128,11 @@ impl Scene {
     /// `attack_cost`, left out.
     pub(crate) fn without_quick_fists(self) -> Self {
         self.edit("weapon_skills", "attack_cost = 700\n", "")
+    }
+
+    /// No spell miscasts: no Spellcraft check after a cast (`data/miscasts/` left out).
+    pub(crate) fn without_miscasts(self) -> Self {
+        self.without("data/miscasts/")
     }
 
     /// Every scroll reads: its check's difficulty out of reach below any modifier.
@@ -163,8 +191,7 @@ impl Scene {
     /// Every weapon skill's marks worth whole (`whole_worth_text`), so a use's marks are its
     /// earned marks.
     pub(crate) fn whole_weapon_marks(self) -> Self {
-        let skills = ContentFiles::builtin().table_text("weapon_skills");
-        self.file("data/weapon_skills.toml", &super::whole_worth_text(&skills))
+        self.rewrite("weapon_skills", super::whole_worth_text)
     }
 
     /// Every noise that reaches a listener is heard, loud: no `[heard]` hearing check, and no
@@ -184,6 +211,12 @@ impl Scene {
         self.edit("surprise", &heard, "")
     }
 
+    /// Another level, `id`, made as `other`'s map, header, and legend: where stairs lead
+    /// (`to = "scene"` back).
+    pub(crate) fn also(self, id: &str, other: Scene) -> Self {
+        self.file(&format!("levels/{id}.toml"), &other.level_text())
+    }
+
     /// The run's seed, in place of the scenario's.
     pub(crate) fn seed(mut self, seed: u64) -> Self {
         self.seed = Some(seed);
@@ -196,6 +229,20 @@ impl Scene {
         self
     }
 
+    /// The character starts with their kit and creation picks, as a chosen one does
+    /// ([`World::start_run`]'s `kit`).
+    pub(crate) fn kit(mut self) -> Self {
+        self.kit = true;
+        self
+    }
+
+    /// The level and its scenario are `campaign`'s: its creatures may stand there, and what its
+    /// quests ask for is a quest's.
+    pub(crate) fn in_campaign(mut self, campaign: &'static str) -> Self {
+        self.campaign = Some(campaign);
+        self
+    }
+
     /// Nobody but the player ever acts.
     pub(crate) fn still(mut self) -> Self {
         self.still = true;
@@ -205,38 +252,49 @@ impl Scene {
     /// The content's files, before the load (for a test that builds more on them).
     pub(crate) fn files(&self) -> ContentFiles {
         let mut files = ContentFiles::builtin();
+        if !self.map.is_empty() {
+            // A scenario's `character` brings its own hit points, and the loader refuses both.
+            let own = unless(&self.start, "character", "hp = 1000\n");
+            let hp = unless(&self.start, "hp", own);
+            let scenario = format!(
+                "name = \"Scene\"\nstart_level = \"scene\"\n{hp}{}",
+                self.start
+            );
+            let home = (self.campaign).map_or(String::new(), |c| format!("campaigns/{c}/"));
+            files.insert(&format!("{home}levels/scene.toml"), &self.level_text());
+            files.insert(&format!("{home}scenarios/scene.toml"), &scenario);
+        }
         for change in &self.changes {
             match change {
                 Change::Edit(table, from, to) => files.replace_in_table(table, from, to),
                 Change::File(path, text) => files.insert(path, text),
                 Change::Without(path) => files.remove(path),
+                Change::Peace => make_peace(&mut files),
             }
-        }
-        if !self.map.is_empty() {
-            let at = |glyph| (self.legend.iter()).filter(move |(g, _)| (*g == '@') == glyph);
-            let own: String = at(true).map(|(_, f)| format!(", {f}")).collect();
-            let unless = |text: &str, key: &str, line: &'static str| {
-                if text.contains(key) { "" } else { line }
-            };
-            let lit = unless(&self.header, "ambient", "ambient = [255, 255, 255, 0]\n");
-            let mut level = format!(
-                "name = \"Scene\"\n{lit}map = '''\n{}\n'''\n{}[legend]\n\
-                 \"@\" = {{ terrain = \"floor\", spawn = \"player\"{own} }}\n",
-                self.map, self.header
-            );
-            for (glyph, fields) in at(false) {
-                let floor = unless(fields, "terrain", "terrain = \"floor\", ");
-                level += &format!("\"{glyph}\" = {{ {floor}{fields} }}\n");
-            }
-            files.insert("levels/scene.toml", &level);
-            let hp = unless(&self.start, "hp", "hp = 1000\n");
-            let scenario = format!(
-                "name = \"Scene\"\nstart_level = \"scene\"\n{hp}{}",
-                self.start
-            );
-            files.insert("scenarios/scene.toml", &scenario);
         }
         files
+    }
+
+    /// The level's file: the map, the header, and the legend (`@` the player's spawn).
+    fn level_text(&self) -> String {
+        let lit = unless(&self.header, "ambient", "ambient = [255, 255, 255, 0]\n");
+        let named = unless(&self.header, "name =", "name = \"Scene\"\n");
+        let mut level = format!(
+            "{named}{lit}map = '''\n{}\n'''\n{}[legend]\n",
+            self.map, self.header
+        );
+        let own = (self.legend.iter()).find(|(g, _)| *g == '@');
+        let player = own.map_or("spawn = \"player\"".into(), |(_, f)| {
+            format!("spawn = \"player\", {f}")
+        });
+        let others = (self.legend.iter()).filter(|(g, _)| *g != '@');
+        for (glyph, fields) in std::iter::once(('@', &player)).chain(others.map(|(g, f)| (*g, f))) {
+            let floor = unless(fields, "terrain", "terrain = \"floor\", ");
+            let entry = format!("{floor}{fields}");
+            let glyph = glyph.to_string();
+            level += &format!("{glyph:?} = {{ {} }}\n", entry.trim_end_matches(", "));
+        }
+        level
     }
 
     /// The content, shared by every world of the same level and changes while one is alive or
@@ -249,12 +307,12 @@ impl Scene {
             return builtin();
         }
         let key = format!("{:?}", (&self.map, &self.header, &self.start, &self.legend));
-        let key = format!("{key}{:?}", self.changes);
+        let key = format!("{key}{:?}", (&self.changes, self.campaign));
         let loaded = || LOADED.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(content) = loaded().get(&key).and_then(Weak::upgrade) {
             return content;
         }
-        let content = Arc::new(Content::load(&self.files()).expect("the scene's content loads"));
+        let content = Arc::new(self.load().expect("the scene's content loads"));
         loaded().insert(key, Arc::downgrade(&content));
         let mut recent = RECENT.lock().unwrap_or_else(PoisonError::into_inner);
         if recent.len() == 4 {
@@ -273,7 +331,8 @@ impl Scene {
     pub(crate) fn world_of(&self, scenario: &str) -> World {
         let spec =
             (self.character.as_deref()).map(|s| s.parse::<CharacterSpec>().expect("a character"));
-        let mut world = World::with_character(self.content(), scenario, self.seed, spec.as_ref())
+        let (content, seed) = (self.content(), self.seed);
+        let mut world = World::start_run(content, scenario, seed, spec.as_ref(), None, self.kit)
             .expect("world");
         if self.still {
             let state = world.state_mut();
@@ -285,8 +344,23 @@ impl Scene {
         world
     }
 
+    /// The content loaded anew, or refused.
+    pub(crate) fn load(&self) -> Result<Content, ContentError> {
+        Content::load(&self.files())
+    }
+
     /// What the loader says as it refuses the content.
     pub(crate) fn refusal(&self) -> String {
-        (Content::load(&self.files()).expect_err("refused")).to_string()
+        self.load().expect_err("refused").to_string()
+    }
+}
+
+/// `line`, unless a line of `text`, or a field of an entry's, starts with `key`.
+fn unless<'a>(text: &str, key: &str, line: &'a str) -> &'a str {
+    let mut fields = text.split(['\n', ',']);
+    if fields.any(|f| f.trim_start().starts_with(key)) {
+        ""
+    } else {
+        line
     }
 }

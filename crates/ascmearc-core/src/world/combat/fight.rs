@@ -1428,8 +1428,8 @@ impl World {
         self.grudges_end(id);
         if id == self.state.player {
             // A blow's dealer, if the player saw it (settled as the turn is perceived); a status
-            // names itself instead.
-            let by = (by.filter(|_| of.is_none()))
+            // names itself instead, and no one is their own killer.
+            let by = (by.filter(|&b| of.is_none() && b != id))
                 .and_then(|b| self.actor_or_fallen(b))
                 .map(|a| a.creature);
             self.state.death = Some(Death {

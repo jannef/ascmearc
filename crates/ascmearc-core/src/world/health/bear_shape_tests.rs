@@ -7,7 +7,7 @@ use crate::world::*;
 
 /// A level-1 druid (the casters' tests' own: no miscasts, mana enough).
 fn druid() -> World {
-    world_with(Arc::new(quiet()), "druid")
+    world_with(quiet(), "druid")
 }
 
 fn bear(w: &World) -> crate::content::CreatureId {

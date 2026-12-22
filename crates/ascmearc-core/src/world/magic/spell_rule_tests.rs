@@ -9,36 +9,14 @@ use crate::action::{Action, Event};
 use crate::content::{Trait, ZoneKind};
 use crate::noise::SoundKind;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{run, said};
+use crate::test_support::{Scene, run, said, scene};
 use crate::world::*;
 
-/// A lit hall: the player at (2, 3), a kobold (1, 1) in a room walled off to the north (cells 1 to
-/// 3, y 1), a meadow at x 15 to 18, y 3 to 5, and a shut door at the east end of the player's row.
-const HALL: &str = "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-    ########################\n#K..#..................#\n#####..................#\n\
-    #.@............gggg....D\n#..............gggg....#\n#..............gggg....#\n\
-    ########################\n'''\n\
-    [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-    \"g\" = { terrain = \"grass\" }\n\
-    \"D\" = { terrain = \"door_closed\" }\n\
-    \"K\" = { terrain = \"floor\", creature = \"kobold\" }\n";
-
-/// A walled-in cell, every cell within reach of a blink solid: the map is all wall but the player's.
-const CLOSET: &str = "name = \"Closet\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-    #############\n#############\n#############\n#############\n#############\n#############\n\
-    ######@######\n#############\n#############\n#############\n#############\n#############\n\
-    ############K\n#############\n'''\n\
-    [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-    \"K\" = { terrain = \"floor\", creature = \"kobold\" }\n";
-
-fn world(seed: u64, level: &str) -> World {
-    let mut files = super::caster_tests::files();
-    files.insert("levels/hall.toml", level);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\n",
-    );
-    let mut w = start(Arc::new(Content::load(&files).expect("content")), seed);
+/// The player at `@` in `place`, a kobold at `K`, knowing the spells tested here, with mana to
+/// spare.
+fn world(seed: u64, place: Scene) -> World {
+    let place = (place.legend('K', "creature = \"kobold\"")).without_miscasts();
+    let mut w = start(place, seed);
     for spell in [
         "shatter",
         "thunderclap",
@@ -61,8 +39,22 @@ fn world(seed: u64, level: &str) -> World {
     w
 }
 
+/// A lit hall: the player at (2, 3), a kobold (1, 1) in a room walled off to the north (cells 1 to
+/// 3, y 1), a meadow at x 15 to 18, y 3 to 5, and a shut door at the east end of the player's row.
 fn hall(seed: u64) -> World {
-    world(seed, HALL)
+    let hall = scene(
+        "
+########################
+#K..#..................#
+#####..................#
+#.@............gggg....D
+#..............gggg....#
+#..............gggg....#
+########################",
+    )
+    .legend('g', "terrain = \"grass\"")
+    .legend('D', "terrain = \"door_closed\"");
+    world(seed, hall)
 }
 
 fn see(w: &mut World) {
@@ -222,7 +214,18 @@ fn a_blink_out_of_being_held_or_pinned_ends_each() {
 
 #[test]
 fn a_blink_with_nowhere_to_go_is_refused_for_nothing() {
-    let mut w = world(1, CLOSET);
+    // A walled-in cell, every cell within reach of a blink solid: the map is all wall but the
+    // player's.
+    let row = "#############\n";
+    let closet = [
+        &row.repeat(6),
+        "######@######\n",
+        &row.repeat(5),
+        "############K\n",
+        row,
+    ]
+    .concat();
+    let mut w = world(1, scene(&closet));
     let (here, mana) = (w.player_pos(), w.state.player().mana);
     see(&mut w);
     w.apply(&Action::Cast("blink".into(), None));
@@ -497,7 +500,7 @@ fn a_cloudburst_needs_the_open_sky_rains_for_an_hour_and_puts_out_what_burns() {
     assert_eq!(w.state.player().mana, mana, "a hall has no sky");
     assert!(w.state.weather_override.is_none());
 
-    let content = Arc::new(super::caster_tests::quiet());
+    let content = super::caster_tests::quiet();
     let spec: crate::character::CharacterSpec = "human,wizard".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     let mut w = World::start_run(content, "courtyard", Some(9), Some(&spec), None, true)

@@ -4,59 +4,28 @@
 
 use crate::ability::Ability;
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::geom::Dir;
 use crate::stats::{Stat, Stats};
-use crate::test_support::draws;
-use crate::test_support::last_text as last;
+use crate::test_support::{Scene, builtin, draws, last_text as last, scene};
 use crate::world::*;
 
-// A lit den: the player between a gardener (west), who carries nothing, and a peaceful kobold
-// (east) with a short sword in hand and coins and apples in its pack.
-const DEN: &str = r##"
-name = "Den"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#.......#
-#.G@k...#
-#.......#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"G" = { terrain = "floor", creature = "gardener" }
-"k" = { terrain = "floor", creature = "kobold", faction = "peaceful", carry = ["short_sword", "copper_coin*7", "apple*2"], wield = "short_sword" }
-"##;
+/// A lit den: the player between a gardener (west), who carries nothing, and a peaceful kobold
+/// (east) with a short sword in hand and coins and apples in its pack.
+fn den_level() -> Scene {
+    scene("#########\n#.......#\n#.G@k...#\n#.......#\n#########")
+        .legend('G', "creature = \"gardener\"")
+        .legend(
+            'k',
+            "creature = \"kobold\", faction = \"peaceful\", carry = [\"short_sword\", \
+\"copper_coin*7\", \"apple*2\"], wield = \"short_sword\"",
+        )
+}
 
 const THIEF: &str = "human,thief";
 
-/// The built-in content with the den; with `eager`, Steal's training marks come every time.
-fn files(eager: bool) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/den.toml", DEN);
-    files.insert(
-        "scenarios/den.toml",
-        "name = \"Den\"\nstart_level = \"den\"\n",
-    );
-    if eager {
-        files.replace_in_table(
-            "skills",
-            "mark = [{ on = \"steal\", chance = 50 }]",
-            "mark = [{ on = \"steal\", chance = 100 }]",
-        );
-    }
-    files
-}
-
-fn content() -> Arc<Content> {
-    Arc::new(Content::load(&files(false)).expect("test content is valid"))
-}
-
 /// A world with the character born under the sign the seed gives.
 fn world_signed(scenario: &str, character: &str) -> World {
-    let spec = character.parse().expect("character");
-    World::with_character(content(), scenario, None, Some(&spec)).expect("world")
+    den_level().character(character).world_of(scenario)
 }
 
 /// A world with the character born under no sign, so a sign's gifts (talents granted on the
@@ -68,7 +37,7 @@ fn world_as(scenario: &str, character: &str) -> World {
 }
 
 fn den() -> World {
-    world_as("den", THIEF)
+    world_as("scene", THIEF)
 }
 
 fn apply(w: &mut World, actions: &str) -> Outcome {
@@ -207,7 +176,7 @@ fn alignment(w: &World) -> i32 {
 
 #[test]
 fn only_a_theft_that_took_something_is_a_deed_for_alignment() {
-    let theft = content().alignment().shift.theft;
+    let theft = builtin().alignment().shift.theft;
     assert!(theft < 0, "stealing is evil");
     // Unnoticed, with something to take: the theft deed's worth, once.
     let mut w = den();
@@ -243,7 +212,7 @@ fn refusals_take_no_time() {
     assert_eq!(last(&w), "You see no one there to steal from.");
     assert_eq!(w.state.turn, turn);
     // A warrior is not trained in Steal: no stealing, and no Steal in the abilities menu.
-    let mut w = world_as("den", "human,warrior");
+    let mut w = world_as("scene", "human,warrior");
     w.apply(&Action::Steal(Dir::E));
     assert_eq!(last(&w), "You do not know how to steal.");
     assert_eq!(w.state.turn, turn);
@@ -271,9 +240,13 @@ fn a_theft_draws_the_contest_then_the_pick() {
 
 #[test]
 fn every_attempt_trains_steal() {
-    let spec = THIEF.parse().expect("thief");
-    let content = Arc::new(Content::load(&files(true)).expect("eager content"));
-    let mut w = World::with_character(content, "den", None, Some(&spec)).expect("den");
+    let mut w = (den_level().character(THIEF))
+        .edit(
+            "skills",
+            "mark = [{ on = \"steal\", chance = 50 }]",
+            "mark = [{ on = \"steal\", chance = 100 }]",
+        )
+        .world();
     let steal = w.content().skill_id("steal").expect("steal");
     let marks = |w: &World| (w.state.player().skills.get(steal)).map(|t| t.marks);
     let before = marks(&w);
@@ -365,6 +338,6 @@ fn a_shopkeeper_who_catches_a_thief_is_outraged() {
 #[test]
 fn thefts_save_replay_and_hash() {
     // Signed: a replay restarts the character from its spec, under the sign the seed gives.
-    let w = world_signed("den", THIEF);
+    let w = world_signed("scene", THIEF);
     crate::test_support::replays_and_saves(w, "steal:E steal:W wait steal:E");
 }

@@ -2,14 +2,13 @@
 //! onto with `>` and left with `<`, sight by daylight and moonlight, saves, and replays.
 
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{ContentFiles, LevelKind, SURFACE};
+use crate::content::{LevelKind, SURFACE};
 use crate::daylight::{SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT};
 use crate::fov::radius2;
 use crate::grid::Grid;
 use crate::light::Light;
 use crate::perception::Emitter;
-use crate::test_support::last_text as last_message;
-use crate::test_support::{Scene, scene};
+use crate::test_support::{Scene, last_text as last_message, scene};
 use crate::world::turn::light_tests::check_invariants;
 use crate::world::*;
 use std::collections::VecDeque;
@@ -32,22 +31,19 @@ fn world() -> World {
 
 /// The `world` scenario under a sky without moons: nights are dark.
 fn moonless_world() -> World {
-    let mut files = clear().files();
-    files.insert("data/sky.toml", "");
-    let content = Arc::new(Content::load(&files).expect("loads"));
-    World::new(content, "world", None).expect("world")
+    clear().file("data/sky.toml", "").world_of("world")
 }
 
 /// Built-in content with the overworld replaced by `map` (legend as in the real overworld; `@`
 /// is the start on a road, `H` the Hall leading to the hub).
 fn with_overworld(map: &str) -> Arc<Content> {
-    Arc::new(Content::load(&overworld_files(map)).expect("test content loads"))
+    wilds(map).content()
 }
 
-/// The files of [`with_overworld`].
-fn overworld_files(map: &str) -> ContentFiles {
-    let mut files = clear().files();
-    files.insert(
+/// The scene of [`with_overworld`].
+fn wilds(map: &str) -> Scene {
+    clear()
+        .file(
         "campaigns/showcase/levels/overworld.toml",
         &format!(
             "name = \"Test Wilds\"\nkind = \"overworld\"\nmap = '''\n{map}'''\n[legend]\n\
@@ -57,13 +53,12 @@ fn overworld_files(map: &str) -> ContentFiles {
              \"b\" = \"bridge\"\n\"H\" = {{ terrain = \"hall\", to = \"hub\" }}\n\
              \"@\" = {{ terrain = \"road\", spawn = \"player\" }}\n"
         ),
-    );
+    )
     // The `forest` scenario starts in a local area of the real overworld.
-    files.insert(
+    .file(
         "campaigns/showcase/scenarios/forest.toml",
         "name = \"Forest\"\nstart_level = \"overworld\"\n",
-    );
-    files
+    )
 }
 
 fn terrain_id(world: &World) -> String {
@@ -367,10 +362,7 @@ fn overworld_sight_reaches_as_far_as_daylight_and_mountains_block_it() {
         map.push('\n');
     }
     // No moons: the night is dark (moonlight has its own test).
-    let mut files = overworld_files(&map);
-    files.insert("data/sky.toml", "");
-    let content = Arc::new(Content::load(&files).expect("loads"));
-    let mut world = World::new(content, "world", None).expect("world");
+    let mut world = wilds(&map).file("data/sky.toml", "").world_of("world");
     let viewer = world.player_pos();
     let at = |dx: i32, dy: i32| Pos::new(viewer.x + dx, viewer.y + dy);
     // Without a sky file the land is on the equator of an untilted world: the sun sets at about
@@ -529,13 +521,12 @@ fn overworld_replays_verify_and_saves_continue_identically() {
 
 #[test]
 fn a_run_may_start_in_a_local_area_off_the_walk_with_no_edge_to_leave_by() {
-    let mut files = clear().files();
-    files.insert(
-        "campaigns/showcase/scenarios/meadow.toml",
-        "name = \"Meadow\"\nstart_level = \"local:49,23\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("loads"));
-    let mut world = World::new(content, "meadow", None).expect("starts");
+    let mut world = clear()
+        .file(
+            "campaigns/showcase/scenarios/meadow.toml",
+            "name = \"Meadow\"\nstart_level = \"local:49,23\"\n",
+        )
+        .world_of("meadow");
     assert_eq!(world.perception().level_id(), "local:49,23");
     let level = world.state.current();
     let edge =

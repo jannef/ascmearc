@@ -3,8 +3,7 @@
 //! untrained, the price paid, the skill at the data's value, gone once trained, refusals for
 //! nothing, digging refused before and allowed after, saves and replays, and the load checks.
 
-use crate::content::ContentFiles;
-use crate::test_support::{last_text as last_message, run};
+use crate::test_support::{Scene, last_text as last_message, run, scene};
 use crate::world::*;
 
 /// The teacher's words and service, added to the built-in dialogue.
@@ -24,49 +23,24 @@ reply = "Noo gan an' dig."
 nothing = "Ye can mine already, man."
 "##;
 
-// A lit gallery: the teacher east of the player, a pick-axe underfoot, packed earth to the
-// north.
-const GALLERY: &str = r##"
-name = "Gallery"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#E#####
-#@T...#
-#######
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"E" = "packed_earth"
-"@" = { terrain = "floor", spawn = "player", objects = ["pick_axe"] }
-"T" = { terrain = "floor", creature = "hermit", npc = "teacher" }
-"##;
-
-fn files(gold: u32) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    let (path, text) = files.table("dialogue").next().expect("dialogue");
-    let (path, text) = (path.to_string(), format!("{text}{TEACHER}"));
-    files.insert(&path, &text);
-    files.insert("levels/gallery.toml", GALLERY);
+/// A lit gallery: the teacher east of the player, a pick-axe underfoot, packed earth to the
+/// north.
+fn gallery(gold: u32) -> Scene {
     let carry = match gold {
         0 => String::new(),
         n => format!("carry = [\"gold_coin*{n}\"]\n"),
     };
-    files.insert(
-        "scenarios/gallery.toml",
-        &format!("name = \"gallery\"\nstart_level = \"gallery\"\n{carry}"),
-    );
-    files
-}
-
-fn content(gold: u32) -> Arc<Content> {
-    Arc::new(Content::load(&files(gold)).expect("test content is valid"))
+    scene("#######\n#E#####\n#@T...#\n#######")
+        .legend('E', "terrain = \"packed_earth\"")
+        .legend('@', "objects = [\"pick_axe\"]")
+        .legend('T', "creature = \"hermit\", npc = \"teacher\"")
+        .start(&carry)
+        .file("data/dialogue/zz_test.toml", TEACHER)
 }
 
 /// The gallery with `gold` gold coins, the pick-axe ready in the Tool slot.
 fn world(gold: u32) -> World {
-    let mut w = World::new(content(gold), "gallery", None).expect("world");
+    let mut w = gallery(gold).world();
     let pick = (w.state().player().inventory.len()).to_string();
     run(&mut w, &format!("pickup equip:tool:{pick}"));
     w
@@ -160,7 +134,7 @@ fn short_of_gold_it_is_refused_for_nothing() {
 
 #[test]
 fn a_teaching_is_saved_and_replayed() {
-    let w = World::new(content(600), "gallery", None).expect("world");
+    let w = gallery(600).world();
     let pick = (w.state().player().inventory.len()).to_string();
     let walk = format!("pickup equip:tool:{pick} dig:N ask:E:train_mining dig:N wait");
     let (w, _) = crate::test_support::replays_and_saves(w, &walk);
@@ -170,7 +144,7 @@ fn a_teaching_is_saved_and_replayed() {
 #[test]
 fn a_teaching_names_a_known_skill_and_only_a_teaching_has_one() {
     let load = |fields: &str| {
-        let mut files = files(0);
+        let mut files = gallery(0).files();
         let (path, text) = files.table("dialogue").next().expect("dialogue");
         let service = format!(
             "[[dialogue]]\nnpc = \"tutor\"\nlines = [\"x\"]\n[[dialogue.service]]\nid = \"s\"\n\

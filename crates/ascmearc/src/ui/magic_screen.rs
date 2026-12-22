@@ -17,8 +17,9 @@
 //! names are their lexicon ids as labels (`text::label`).
 
 use super::abilities_screen::{needs, spell_head};
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{Nav, Panel, Press};
 use super::screens::ScreenAction;
+use super::scroll::Scroll;
 use super::skills_screen::meter;
 use super::text::{label, magic_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
@@ -26,7 +27,6 @@ use crate::render::console::Console;
 use ascmearc_core::ability::Ability;
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Width of the name column (a spell's), where the panel has room for it: in a
 /// narrower one it gives way to the spells' details, down to the longest name ([`name_width`]).
@@ -64,11 +64,7 @@ enum Row {
 #[derive(Debug)]
 pub struct MagicScreen {
     rows: Vec<Row>,
-    /// The first row shown, scrolled with ↑↓ when the rows do not fit.
-    top: usize,
-    /// How far the list could scroll when it was last drawn (0: it all fits), so ↓ stops at the
-    /// end. Drawing knows the console; key presses do not.
-    most: AtomicUsize,
+    scroll: Scroll,
 }
 
 impl MagicScreen {
@@ -76,8 +72,7 @@ impl MagicScreen {
     pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
         Self {
             rows: view.map_or(Vec::new(), rows),
-            top: 0,
-            most: AtomicUsize::new(0),
+            scroll: Scroll::default(),
         }
     }
 
@@ -85,8 +80,7 @@ impl MagicScreen {
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
         match press.nav {
             Nav::Back | Nav::Enter => return ScreenAction::Close,
-            Nav::Up => self.top = self.top.saturating_sub(1),
-            Nav::Down => self.top = (self.top + 1).min(self.most.load(Ordering::Relaxed)),
+            Nav::Up | Nav::Down => return self.scroll.press(press.nav),
             _ => {}
         }
         ScreenAction::Stay
@@ -110,30 +104,14 @@ impl MagicScreen {
         let panel = Panel::new(console, &title, width, body + around);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Magic);
         let room = (panel.h - around).max(0);
-        let most = (body - room).max(0) as usize;
-        self.most.store(most, Ordering::Relaxed);
-        let first = self.top.min(most);
         let top = panel.y + if compact { 1 } else { 2 };
+        let edge = panel.x + panel.w - 1;
+        let first = (self.scroll).window(console, (edge, top), room, body);
         let x = panel.inner_x();
-        for (y, row) in (top..).zip(rows.iter().skip(first).take(room as usize)) {
+        for (y, row) in (top..).zip(rows.iter().skip(first as usize).take(room as usize)) {
             draw_row(console, (x, y), row, inner, name_w);
         }
-        // Arrows on the frame where rows are hidden above or below.
-        let edge = panel.x + panel.w - 1;
-        if first > 0 && room > 0 {
-            console.print(edge, top, "↑", TEXT_DIM);
-        }
-        if first < most && room > 0 {
-            console.print(edge, top + room - 1, "↓", TEXT_DIM);
-        }
-        let close = ui(T::CLOSE);
-        let footer = if most > 0 {
-            let scroll = ui_with(T::SCROLL, &[("keys", Arg::text(HINTS.up_down()))]);
-            format!("{scroll}   {close}")
-        } else {
-            close
-        };
-        panel.footer(console, &footer);
+        panel.footer(console, &self.scroll.footer(false, ui(T::CLOSE)));
     }
 }
 

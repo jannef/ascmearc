@@ -262,7 +262,7 @@ fn a_hand_set_xp_percent_scales_the_kill_and_the_first_kill_bonus() {
     assert_eq!(gained("0"), 0, "worth nothing, and nothing learned");
     // A negative percent is refused at load.
     let creatures = CREATURES.replace("xp = 50", "xp = 50\nxp_percent = -10");
-    assert!(Content::load(&xp_with("#####\n#@..#\n#####\n", &creatures).files()).is_err());
+    assert!(xp_with("#####\n#@..#\n#####\n", &creatures).load().is_err());
 }
 
 #[test]

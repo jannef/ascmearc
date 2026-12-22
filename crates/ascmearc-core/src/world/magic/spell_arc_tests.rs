@@ -5,21 +5,10 @@
 use super::caster_tests::kobold_at;
 use crate::action::{Action, AttackKind, Event, parse_actions};
 use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::draws;
+use crate::test_support::{Scene, draws, scene};
 use crate::world::magic::cast::Reach;
 use crate::world::*;
-
-/// A lit hall with a pond (x 8 to 10, y 2 to 4), the player at (2, 3), and a kobold walled up in a
-/// closet (`kobold_at` copies one).
-const HALL: &str = "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-    #########################\n#.....................#K#\n#.......~~~...........###\n\
-    #.@.....~~~...........#\n#.......~~~...........#\n#.....................#\n\
-    #######################\n'''\n\
-    [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-    \"~\" = { terrain = \"water\" }\n\
-    \"K\" = { terrain = \"floor\", creature = \"kobold\" }\n";
 
 /// A bolt of fixed harm, a burst, and a line, so what each creature lost tells the roll.
 fn zap(id: &str, more: &str) -> String {
@@ -42,33 +31,42 @@ fn zap(id: &str, more: &str) -> String {
     )
 }
 
-fn files() -> ContentFiles {
-    let mut files = super::caster_tests::files();
-    files.insert("levels/hall.toml", HALL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\n",
-    );
+/// A lit hall with a pond (x 8 to 10, y 2 to 4), the player at (2, 3), and a kobold walled up in a
+/// closet (`kobold_at` copies one).
+fn place() -> Scene {
+    let hall = scene(
+        "
+#########################
+#.....................#K#
+#.......~~~...........###
+#.@.....~~~...........#
+#.......~~~...........#
+#.....................#
+#######################",
+    )
+    .legend('~', "terrain = \"water\"")
+    .legend('K', "creature = \"kobold\"")
+    .without_miscasts()
     // A fixture flyer, whole after any zap.
-    files.insert(
+    .file(
         "data/creatures/zz_kite.toml",
         "[[creature]]\nid = \"zz_kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\
          weight = 500\nbase_hp = 500\nfaction = \"peaceful\"\ntraits = [\"airborne\"]\n",
-    );
-    files.insert(
+    )
+    .file(
         "data/spells/zz_zap.toml",
         &zap("zz_zap", "shape = \"bolt\""),
-    );
-    files.insert(
+    )
+    .file(
         "data/spells/zz_blast.toml",
         &zap("zz_blast", "shape = \"burst\"\nradius = 1"),
-    );
-    files.insert(
+    )
+    .file(
         "data/spells/zz_line.toml",
         &zap("zz_line", "shape = \"line\"\nlength = 12"),
-    );
+    )
     // The water's numbers are the fixture's, not the shipped ones (the tests check the rule).
-    files.edit_table("spells", |text| {
+    .rewrite("spells", |text| {
         let lines = text.lines().map(|l| match l.find("conducts = {") {
             Some(at) if l.starts_with("electricity = ") => {
                 let end = at + l[at..].find('}').expect("a table") + 1;
@@ -78,24 +76,23 @@ fn files() -> ContentFiles {
         });
         lines.collect::<Vec<_>>().join("\n")
     });
-    for (id, cost) in [
+    let waters = [
         ("water", STILL),
         ("shallow_water", SHALLOW),
         ("deep_water", DEEP),
-    ] {
-        files.edit_table("terrain", |text| {
-            if !text.contains(&format!("id = \"{id}\"\n")) {
-                return text.to_string();
-            }
-            let lines = (text.lines()).filter(|l| !l.starts_with("conducts = "));
-            let lines = lines.map(|l| match l.starts_with("id = ") {
-                true => format!("{l}\nconducts = {cost}"),
-                false => l.to_string(),
-            });
-            lines.collect::<Vec<_>>().join("\n")
+    ];
+    hall.rewrite("terrain", |text| {
+        let own = |id| text.contains(&format!("id = \"{id}\"\n"));
+        let Some((_, cost)) = waters.iter().find(|(id, _)| own(id)) else {
+            return text.to_string();
+        };
+        let lines = (text.lines()).filter(|l| !l.starts_with("conducts = "));
+        let lines = lines.map(|l| match l.starts_with("id = ") {
+            true => format!("{l}\nconducts = {cost}"),
+            false => l.to_string(),
         });
-    }
-    files
+        lines.collect::<Vec<_>>().join("\n")
+    })
 }
 
 /// The fixture's reach of electricity through water, and what a cell of each water costs it.
@@ -122,11 +119,18 @@ fn shallow_row(w: &mut World) {
 }
 
 fn hall(seed: u64) -> World {
-    let content = Arc::new(Content::load(&files()).expect("content"));
+    let content = place().content();
     let spec: CharacterSpec = "human,wizard".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
-    let mut w = World::start_run(content.clone(), "hall", Some(seed), Some(&spec), None, true)
-        .expect("world");
+    let mut w = World::start_run(
+        content.clone(),
+        "scene",
+        Some(seed),
+        Some(&spec),
+        None,
+        true,
+    )
+    .expect("world");
     crate::test_support::born_under(&mut w, None);
     crate::test_support::noticed(&mut w);
     // Below every rung of Chain lightning's ladders.
@@ -719,9 +723,9 @@ fn a_chain_replays_the_same() {
 
 /// What loading a spell of `body` says.
 fn loads(body: &str) -> Result<Content, String> {
-    let mut files = files();
-    files.insert("data/spells/zz_bad.toml", &zap("zz_bad", body));
-    Content::load(&files).map_err(|e| e.message)
+    (place().file("data/spells/zz_bad.toml", &zap("zz_bad", body)))
+        .load()
+        .map_err(|e| e.message)
 }
 
 #[test]
@@ -744,11 +748,9 @@ fn arcs_are_checked_as_they_load() {
         let e = loads(body).err().unwrap_or_else(|| panic!("{body} loads"));
         assert!(e.contains(says), "{body}: {e}");
     }
-    let mut files = files();
     let cold =
         zap("zz_cold", "shape = \"bolt\"\neffect = { arcs = 3 }").replace("electricity", "cold");
-    files.insert("data/spells/zz_cold.toml", &cold);
-    let Err(e) = Content::load(&files) else {
+    let Err(e) = (place().file("data/spells/zz_cold.toml", &cold)).load() else {
         panic!("a type that does not arc is refused");
     };
     let e = e.message;

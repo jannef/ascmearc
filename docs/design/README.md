@@ -13,13 +13,8 @@ documents".
 or a doc names that is not in this folder is one of those: the game is described by `spec/` and
 `docs/dev/`. How far a design's slices have come is tracked in its issues, not here.
 
-## Approved, being built
-
-- `music.md` (#2304): scores in ABC 2.1 and a performance file, compiled to an event list and
-  played by our synthesiser; the *Vorspiel* on the title (builds on `audio.md`), with the
-  orchestra's notes in `synth-orchestra/`.
-
-## The others
+## The files
 
 Each file's opening lines give its state: `audio.md`, `continuous-world.md`, `fx-eye-candy.md`,
-`particles.md`, `religions.md`, `tui-client.md`.
+`music.md` (the orchestra's notes in `synth-orchestra/`), `particles.md`, `religions.md`,
+`tui-client.md`.

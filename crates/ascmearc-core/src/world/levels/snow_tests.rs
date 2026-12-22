@@ -4,54 +4,36 @@
 
 use crate::action::{Breach, Event};
 use crate::chunk::Chunk;
-use crate::content::{Content, ContentFiles, Trait};
+use crate::content::{Content, Trait};
 use crate::geom::Pos;
 use crate::ice::{TICK, season_start, tick_moment};
 use crate::skills::{SkillId, Trained};
 use crate::snow::{Cover, Mark, Pack, falls};
-use crate::test_support::{chunked_world, run};
+use crate::test_support::{Scene, chunked_world, run, scene};
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
 use crate::weather::snowfall;
 use crate::world::levels::ice_curve::IceCurves;
 use crate::world::{ActorId, World};
-use std::sync::{Arc, LazyLock};
 
 /// An open field under the sky: grass, forest floor, marsh, and a roofed floor,
 /// walled in by stone that digging breaks.
-const FIELD: &str = r##"
-name = "Snowfield"
-kind = "outdoor"
-# Lit as by day whatever the sky: what is seen is the subject, not the light.
-ambient = [255, 255, 255, 0]
-map = '''
-##########
-#gggfmgrb#
-#g@ggggga#
-##########
-'''
-[legend]
-"#" = "wall"
-"g" = "grass"
-"f" = "forest_floor"
-"m" = "marsh"
-"r" = "flagged_floor"
-"b" = "bare_tree"
-"a" = { terrain = "altar", ground = "plank_floor" }
-"@" = { terrain = "grass", spawn = "player" }
-"##;
+fn field_level() -> Scene {
+    scene("##########\n#gggfmgrb#\n#g@ggggga#\n##########")
+        // Lit as by day whatever the sky: what is seen is the subject, not the light.
+        .level("kind = \"outdoor\"")
+        .legend('g', "terrain = \"grass\"")
+        .legend('f', "terrain = \"forest_floor\"")
+        .legend('m', "terrain = \"marsh\"")
+        .legend('r', "terrain = \"flagged_floor\"")
+        .legend('b', "terrain = \"bare_tree\"")
+        .legend('a', "terrain = \"altar\", ground = \"plank_floor\"")
+        .legend('@', "terrain = \"grass\"")
+}
 
 /// A cellar: no sky.
-const CELLAR: &str = r##"
-name = "Cellar"
-map = '''
-###
-#@#
-###
-'''
-[legend]
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"##;
+fn cellar() -> Scene {
+    scene("###\n#@#\n###").level("ambient = [0, 0, 0, 0]")
+}
 
 /// A climate that is −10 °C at every moment and always pours: it snows heavily from the middle
 /// of the first month (the season's start, every month being as warm) on.
@@ -95,40 +77,26 @@ from = 30
 step = 40
 "##;
 
-fn files() -> ContentFiles {
+/// `place` in the middle of a month of heavy snow (four and a half days into the season).
+fn snowed(place: Scene) -> Scene {
     let month =
         "[[month]]\ntemperature = -10\nclear = 0\novercast = 0\nrain = 0\nheavy_rain = 100\n";
-    let mut files = ContentFiles::builtin();
-    // A fixture flyer.
-    files.insert(
-        "data/creatures/kite.toml",
-        "[[creature]]\nid = \"kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\
-         weight = 500\nfaction = \"peaceful\"\ntraits = [\"airborne\"]\n",
-    );
-    files.insert(
-        "data/weather.toml",
-        &format!("swing = 0\n{}{SNOWY}", month.repeat(12)),
-    );
-    files.insert("levels/snowfield.toml", FIELD);
-    files.insert("levels/cellar.toml", CELLAR);
-    // Four and a half days into the season.
-    let start = "hp = 100\nstart_date = [1444, 1, 20]\nstart_time = \"12:00\"\n";
-    files.insert(
-        "scenarios/snowfield.toml",
-        &format!("name = \"snowfield\"\nstart_level = \"snowfield\"\n{start}"),
-    );
-    files.insert(
-        "scenarios/cellar.toml",
-        &format!("name = \"cellar\"\nstart_level = \"cellar\"\n{start}"),
-    );
-    files
+    place
+        .start("hp = 100\nstart_date = [1444, 1, 20]\nstart_time = \"12:00\"")
+        .file(
+            "data/creatures/kite.toml",
+            "[[creature]]\nid = \"kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\
+             weight = 500\nfaction = \"peaceful\"\ntraits = [\"airborne\"]\n",
+        )
+        .file(
+            "data/weather.toml",
+            &format!("swing = 0\n{}{SNOWY}", month.repeat(12)),
+        )
+        .seed(1)
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 fn field() -> World {
-    World::new(CONTENT.clone(), "snowfield", Some(1)).expect("world")
+    snowed(field_level()).world()
 }
 
 const PLAYER: Pos = Pos::new(2, 2);
@@ -256,7 +224,7 @@ fn a_cell_holds_its_terrains_share_under_the_open_sky() {
     for p in [MARSH, ROOFED] {
         assert_eq!(w.snow_at(p), 0, "{p:?}");
     }
-    let mut cellar = World::new(CONTENT.clone(), "cellar", Some(1)).expect("world");
+    let mut cellar = snowed(cellar()).world();
     lay(&mut cellar, 20);
     assert_eq!(cellar.snow_at(Pos::new(1, 1)), 0, "underground");
 }
@@ -310,7 +278,7 @@ fn balance_spares_a_part_of_snows_surcharge() {
 
 #[test]
 fn snow_lengthens_a_journey_on_the_map() {
-    let mut w = World::new(CONTENT.clone(), "world", Some(1)).expect("world");
+    let mut w = snowed(cellar()).world_of("world");
     let player = w.state.player;
     let here = w.state.player().pos;
     let to = (crate::geom::Dir::ALL.into_iter())
@@ -345,7 +313,7 @@ fn the_player_perceives_the_snow_only_under_the_sky() {
     // As the rules reckon it (`look_mode_names_the_band_a_step_is_priced_by_at_its_edge`).
     assert_eq!(view.snow(FOREST), w.snow_at(FOREST) / 1000);
     assert_eq!((view.snow(MARSH), view.snow(ROOFED)), (0, 0));
-    let cellar = World::new(CONTENT.clone(), "cellar", Some(1)).expect("world");
+    let cellar = snowed(cellar()).world();
     let view = cellar.perception();
     assert_eq!((view.snows(), view.snow_pack()), (false, None));
     assert_eq!(view.snow(Pos::new(1, 1)), 0);
@@ -411,7 +379,7 @@ fn water_frozen_mid_season_holds_only_the_snow_fallen_since() {
 
 #[test]
 fn ice_formed_out_of_the_sky_leaves_no_mark() {
-    let mut cellar = World::new(CONTENT.clone(), "cellar", Some(1)).expect("world");
+    let mut cellar = snowed(cellar()).world();
     let content = cellar.content.clone();
     let p = Pos::new(1, 1);
     let water = content.terrain_id("water").expect("water");
@@ -434,8 +402,8 @@ fn heat_and_digging_reset_the_snow() {
 
 #[test]
 fn a_marked_cell_holds_the_snow_since_never_more() {
-    let level = field().state.current().clone();
-    let content = CONTENT.clone();
+    let w = field();
+    let (level, content) = (w.state.current().clone(), w.content().clone());
     let mut level = level;
     let hours = [0, 1000, 3000];
     let cover = Cover {
@@ -520,8 +488,8 @@ fn a_trodden_cell_is_priced_by_its_compacted_depth() {
 
 #[test]
 fn blood_is_buried_once_enough_snow_has_fallen_on_it() {
-    let level = field().state.current().clone();
-    let content = CONTENT.clone();
+    let w = field();
+    let (level, content) = (w.state.current().clone(), w.content().clone());
     // 3 cm as it falls is 3 mm of water at 100 kg/m³.
     let hours = [0, 2000, 3000, 6000];
     let cover = Cover {
@@ -666,11 +634,12 @@ fn look_mode_names_the_band_a_step_is_priced_by_at_its_edge() {
 #[test]
 fn a_spans_snow_lies_through_it_and_melts_after() {
     let month = "[[month]]\ntemperature = 5\nclear = 100\novercast = 0\nrain = 0\nheavy_rain = 0\n";
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/weather.toml",
-        &format!("swing = 0\n{}{SNOWY}", month.repeat(12)),
-    );
+    let mut files = scene("")
+        .file(
+            "data/weather.toml",
+            &format!("swing = 0\n{}{SNOWY}", month.repeat(12)),
+        )
+        .files();
     crate::test_support::weather_overrides(
         &mut files,
         "[[weather_override]]\nfrom = \"Darkening 9\"\nuntil = \"Darkening 11\"\n\

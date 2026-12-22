@@ -5,7 +5,7 @@
 //! loads swims out of the water.
 
 use crate::chunk::Chunk;
-use crate::content::{Content, ContentFiles, Trait};
+use crate::content::Trait;
 use crate::geom::Pos;
 use crate::replay::Replay;
 use crate::test_support::{run, stand_at, world};
@@ -241,17 +241,41 @@ fn a_run_saved_while_its_square_is_stored_goes_on_as_the_run_not_saved() {
 }
 
 #[test]
-fn a_square_kept_loaded_has_the_ice_it_would_get_loaded_again() {
-    // The curve a square loaded gets (`ice_curve.rs`) and the ticking a loaded square has
-    // (`advance_ice`) agree: a pond kept loaded through sixty days of frost, and the same pond
-    // stored at once and loaded again then.
-    let mut w = walk();
-    let home = anchor(&w);
-    water(&mut w, &pond(home));
-    run(&mut w, WINTER);
-    let kept: Vec<u32> = pond(home).iter().map(|&p| um(&w, p)).collect();
-    assert!(kept.iter().all(|&um| um > 0), "{kept:?}");
-    assert_eq!(kept, pond_loaded_after("", WINTER));
+fn a_pond_has_the_same_ice_whatever_way_its_square_reached_the_moment() {
+    // Eight months from 11 November, the player `away` squares east through each and back
+    // between them: the pond's square in focus all along, in the ring (loaded, and thawed as they
+    // come back), or stored (and loaded again). Each cell's ice and look, before and after each
+    // return.
+    let through = |away: i32, residency: Residency| {
+        let mut w = walk();
+        let home = anchor(&w);
+        water(&mut w, &pond(home));
+        let mut months = Vec::new();
+        for _ in 0..8 {
+            go(&mut w, Chunk::new(home.x + away, home.y));
+            run(&mut w, "skip:720h");
+            let level = w.state.current();
+            assert_eq!(level.residency(home), residency);
+            let there = |w: &World| {
+                let level = w.state.current();
+                pond(home).map(|p| (um(w, p), level.terrain[p]))
+            };
+            let out = (residency == Residency::Loaded).then(|| there(&w));
+            go(&mut w, home);
+            let back = there(&w);
+            assert_eq!(out.unwrap_or(back), back, "{away} squares away");
+            months.push(back);
+        }
+        months
+    };
+    let focus = through(0, Residency::Loaded);
+    let thickness: Vec<u32> = focus.iter().map(|m| m[0].0).collect();
+    assert!(
+        thickness.windows(2).any(|m| m[0] < m[1]) && thickness.windows(2).any(|m| m[0] > m[1]),
+        "it froze and it melted: {thickness:?}"
+    );
+    assert_eq!(through(2, Residency::Loaded), focus, "in the ring");
+    assert_eq!(through(3, Residency::Stored), focus, "stored");
 }
 
 #[test]
@@ -263,10 +287,10 @@ fn water_frozen_while_its_square_was_stored_holds_only_the_snow_since() {
             "[[month]]\ntemperature = {t}\nclear = 0\novercast = 0\nrain = 0\nheavy_rain = 100\n"
         )
     };
-    let mut files = ContentFiles::builtin();
     let months = format!("{}{}", month(0).repeat(11), month(-10));
-    files.insert("data/weather.toml", &format!("swing = 0\n{months}{SNOWY}"));
-    let content = std::sync::Arc::new(Content::load(&files).expect("content"));
+    let content = crate::test_support::scene("")
+        .file("data/weather.toml", &format!("swing = 0\n{months}{SNOWY}"))
+        .content();
     let mut w = World::new(content, "walk", None).expect("world");
     settle(&mut w);
     let home = anchor(&w);

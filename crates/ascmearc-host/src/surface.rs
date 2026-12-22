@@ -75,8 +75,11 @@ impl Graphics {
     }
 
     /// Draws what the renderer last took onto the surface, of `size` framebuffer pixels (no
-    /// side zero), and shows it, waiting for the display.
+    /// side zero), and shows it, waiting for the display. A side longer than the adapter's
+    /// textures is cut to theirs: wgpu panics on a larger surface.
     pub(super) fn draw(&mut self, size: [u32; 2]) -> Drawn {
+        let longest = self.gpu.device.limits().max_texture_dimension_2d;
+        let size = size.map(|side| side.min(longest));
         if [self.config.width, self.config.height] != size {
             [self.config.width, self.config.height] = size;
             self.surface.configure(&self.gpu.device, &self.config);

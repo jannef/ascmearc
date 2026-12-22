@@ -580,6 +580,11 @@ impl TalentEffect {
                     "`skill` names a skill, or is for the chosen one: `choice = \"skill\"`".into(),
                 ),
             },
+            TalentEffect::Fortune(FortuneEffect::StartingGold {
+                at_least, at_most, ..
+            }) if at_least > at_most => {
+                Err("`starting_gold`: `at_least` is at most `at_most`".into())
+            }
             TalentEffect::Fortune(FortuneEffect::Heirloom { weapons, .. }) => {
                 for race in weapons.keys() {
                     if !content.races().list.is_empty() && content.race(race).is_none() {
@@ -1081,7 +1086,7 @@ impl TalentDef {
 pub struct TalentBook {
     pub trees: Table<TreeDef>,
     pub systems: Table<SystemDef>,
-    list: Table<TalentDef>,
+    pub(super) list: Table<TalentDef>,
     /// What a maker's mark adds to an item's worth, in percent (the most a `makers_mark` effect
     /// says; 0 with none).
     mark_percent: u32,
@@ -1134,10 +1139,9 @@ impl TalentBook {
                 if let Some(id) =
                     (terrains.iter().chain([like])).find(|id| content.terrain_id(id).is_none())
                 {
-                    return Err(ContentError::new(
-                        &format!("data/talents/{}.toml", def.id),
-                        format!("talent `{}` names an unknown terrain `{id}`", def.id),
-                    ));
+                    return Err(
+                        (self.list).err(&def.id, format!("it names an unknown terrain `{id}`"))
+                    );
                 }
             }
         }
@@ -1153,14 +1157,8 @@ impl TalentBook {
                     continue;
                 };
                 if self.id(talent).is_none_or(|t| self.get(t).granted) {
-                    return Err(ContentError::new(
-                        &format!("data/talents/{}.toml", def.id),
-                        format!(
-                            "talent `{}`: `free_pick` names `{talent}`, no talent that may be \
-                             picked",
-                            def.id
-                        ),
-                    ));
+                    let m = format!("`free_pick` names `{talent}`, no talent that may be picked");
+                    return Err(self.list.err(&def.id, m));
                 }
             }
         }
@@ -1426,7 +1424,7 @@ fn resolve_needs(spec: NeedsSpec, content: &Content) -> Result<Needs, String> {
 
 /// Every `heirloom` and `way` effect names weapons (objects load after the talents): the first
 /// that names something else, in words.
-pub(super) fn check_heirlooms(content: &Content) -> Result<(), String> {
+pub(super) fn check_heirlooms(content: &Content) -> Result<(), ContentError> {
     for (_, def) in content.talents().iter() {
         for effect in def.all_effects() {
             let (kind, named): (&str, Vec<&String>) = match effect {
@@ -1441,10 +1439,8 @@ pub(super) fn check_heirlooms(content: &Content) -> Result<(), String> {
             for object in named {
                 let weapon = (content.object_id(object)).and_then(|o| content.object(o).kind);
                 if !matches!(weapon, Some(ItemKind::Weapon | ItemKind::Launcher)) {
-                    return Err(format!(
-                        "talent `{}`: `{kind}`: `{object}` is not a weapon",
-                        def.id
-                    ));
+                    let m = format!("`{kind}`: `{object}` is not a weapon");
+                    return Err(content.talents().list.err(&def.id, m));
                 }
             }
         }
@@ -1455,14 +1451,14 @@ pub(super) fn check_heirlooms(content: &Content) -> Result<(), String> {
 /// Every `bars_slot` and `opens_slot` names a slot (the slots load with the objects, after the
 /// talents): a bar never a grip's (a hand, or a `ready` slot: a body changes, a grip does not),
 /// an opening a slot gated to a class or grown. The first that does not, in words.
-pub(super) fn check_slots(content: &Content) -> Result<(), String> {
+pub(super) fn check_slots(content: &Content) -> Result<(), ContentError> {
     for (_, def) in content.talents().iter() {
         for effect in def.all_effects() {
             let TalentEffect::Slots(effect) = effect else {
                 continue;
             };
             let id = effect.slot();
-            let bad = |m: &str| format!("talent `{}`: `{id}`: {m}", def.id);
+            let bad = |m: &str| content.talents().list.err(&def.id, format!("`{id}`: {m}"));
             let Some(slot) = content.slot_id(id) else {
                 return Err(bad("no such slot in data/slots.toml"));
             };
@@ -1485,12 +1481,12 @@ pub(super) fn check_slots(content: &Content) -> Result<(), String> {
 
 /// Every `trade` effect's tools are kit lines that resolve (objects load after the talents):
 /// the first that does not, in words.
-pub(super) fn check_trades(content: &Content) -> Result<(), String> {
+pub(super) fn check_trades(content: &Content) -> Result<(), ContentError> {
     for (_, def) in content.talents().iter() {
         for effect in &def.effects {
             if let TalentEffect::Craft(CraftEffect::Trade { tools, .. }) = effect {
                 (content.kit_lines(tools))
-                    .map_err(|m| format!("talent `{}`: `trade`: {m}", def.id))?;
+                    .map_err(|m| content.talents().list.err(&def.id, format!("`trade`: {m}")))?;
             }
         }
     }

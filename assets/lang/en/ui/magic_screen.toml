@@ -19,10 +19,6 @@ text = "Mana {mana:bare}/{max:bare}"
 [no_spells]
 text = "You know no spells."
 
-# The footer's scroll hint: `keys`, the keys that scroll.
-[scroll]
-text = "{keys:bare} scroll"
-
 # The spells' heading.
 [spells]
 text = "Spells"

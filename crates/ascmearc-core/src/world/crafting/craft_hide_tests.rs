@@ -5,29 +5,20 @@
 
 use super::craft::RecipeLack;
 use super::craft_make::{make_out_for_test, stock_need};
-use crate::content::{ContentFiles, RecipeId};
+use crate::content::RecipeId;
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{last_text as said, run as apply};
+use crate::test_support::{last_text as said, run as apply, scene};
 use crate::world::*;
 
 /// The built-in content with a bare room. The player (a craftsperson) carries nothing and has
 /// Woodcraft at 50.
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_hides.toml",
-        "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n\
-         #######\n#.....#\n#..@..#\n#.....#\n#######\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/test_hides.toml",
-        "name = \"T\"\nstart_level = \"test_hides\"\n\
-         character = { race = \"human\", class = \"craftsperson\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_hides", None).expect("world");
+    let mut w = scene("#######\n#.....#\n#..@..#\n#.....#\n#######")
+        .level("ambient = [120, 120, 120, 0]")
+        .start("character = { race = \"human\", class = \"craftsperson\" }")
+        .world();
+    let content = w.content().clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
     me.hp = 1000;

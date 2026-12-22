@@ -7,15 +7,15 @@
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{ContentFiles, Factor, ODDS_SCALE, StatUse};
+use crate::content::{Factor, ODDS_SCALE, StatUse};
 use crate::dump::{self, Layer};
 use crate::rng::Rng;
 use crate::skills::Use;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::Rolled;
-use crate::test_support::draws;
-use crate::test_support::spoken;
-use crate::test_support::{CONTENT as BUILTIN, plain_marks, rig_blow, rigged_stream, run, said};
+use crate::test_support::{
+    CONTENT as BUILTIN, Rolled, draws, plain_marks, rig_blow, rigged_stream, run, said, scene,
+    spoken,
+};
 use crate::time::{DAWN, DAY};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -29,9 +29,7 @@ static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
             false => format!("{l}\n"),
         })
         .collect();
-    let mut files = ContentFiles::builtin();
-    files.insert("data/stats.toml", &sure);
-    Arc::new(Content::load(&files).expect("content"))
+    scene("").file("data/stats.toml", &sure).content()
 });
 
 /// A human warrior whose marks count once (`plain_marks`), so a test counts them one by one.
@@ -450,9 +448,7 @@ static KILLS: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let text = "[training]\nprice_base = 20\nprice_per_point = 10\nramp_divisor = 4\nodds_power = 3\n\
                 quarter = 4\ndrop_share = 2\n\n\
                 [[training.use]]\nstat = \"toughness\"\non = \"killed\"\nchance = 100\n";
-    let mut files = ContentFiles::builtin();
-    files.insert("data/stats.toml", text);
-    Arc::new(Content::load(&files).expect("content"))
+    scene("").file("data/stats.toml", text).content()
 });
 
 /// The showcase's kobold (level 2).
@@ -544,9 +540,7 @@ static DAILY: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let text = "[training]\nprice_base = 20\nprice_per_point = 10\nramp_divisor = 4\n\
                 odds_power = 3\nquarter = 4\ndrop_share = 2\n\n[[training.use]]\n\
                 stat = \"strength\"\non = \"quest\"\nchance = 50\n";
-    let mut files = ContentFiles::builtin();
-    files.insert("data/stats.toml", text);
-    Arc::new(Content::load(&files).expect("content"))
+    scene("").file("data/stats.toml", text).content()
 });
 
 /// A world on `DAILY` whose player never hungers (days pass in these tests).

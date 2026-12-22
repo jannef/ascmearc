@@ -5,68 +5,47 @@
 
 use super::enchant::enchant_difficulty;
 use super::enchant::{EnchantBand, crystal_object, enchant_band, enchant_out_for_test};
-use super::rigged::{natural_for, rig_naturals};
+use super::rigged::{at_bench, natural_for, rig_naturals};
 use crate::action::parse_actions;
-use crate::content::{AffixKind, ContentFiles, Rarity, RecipeId};
+use crate::content::{AffixKind, Rarity, RecipeId};
 use crate::magic::loot::pick_weighted;
 use crate::magic::{Affix, Magic, Quality, capacity};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
-use crate::stats::{PerStat, Stats};
-use crate::test_support::{last_text as last, run as apply, said_text as said, texts};
-use crate::test_support::{plain_marks, rig};
+use crate::test_support::{
+    Scene, last_text as last, plain_marks, rig, run as apply, said_text as said, scene, texts,
+};
 use crate::world::*;
 use std::sync::LazyLock;
 
-const ROOM: &str = "\
+/// A room, a long sword and a red crystal east of the player. A wizard is always trained in
+/// Enchanting, for the replay (which starts as the scenario does).
+fn bench() -> Scene {
+    scene(
+        "
 #########
 #.......#
 #.@.....#
 #.......#
-#########
-";
+#########",
+    )
+    .level("ambient = [120, 120, 120, 0]")
+    .level("[[item]]\nat = [3, 2]\nobject = \"long_sword\"")
+    .level("[[item]]\nat = [3, 2]\nobject = \"crystal_red\"")
+    .edit(
+        "classes",
+        "enchanting = { chance = 30,",
+        "enchanting = { chance = 100,",
+    )
+}
 
-/// The built-in content with [`ROOM`]; a long sword and a red crystal lie east of the player.
-/// A wizard is always trained in Enchanting, for the replay (which starts as the scenario does).
-static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("classes", |text| {
-        text.replace(
-            "enchanting = { chance = 30,",
-            "enchanting = { chance = 100,",
-        )
-    });
-    files.insert(
-        "levels/test_enchant.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             [[item]]\nat = [3, 2]\nobject = \"long_sword\"\n\
-             [[item]]\nat = [3, 2]\nobject = \"crystal_red\"\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_enchant.toml",
-        "name = \"T\"\nstart_level = \"test_enchant\"\n\
-         character = { race = \"human\", class = \"commoner\" }\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
+static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| bench().content());
 
 /// The room. The player is a human commoner carrying nothing, Enchanting 100 with no marks,
 /// every score 10 (a modifier of 0), `seed` their fate.
 fn world(seed: u64) -> World {
-    let mut w = World::new(FIXTURE.clone(), "test_enchant", Some(seed)).expect("world");
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    let mut w = at_bench(bench(), false, seed);
     train(&mut w, 100);
     w
 }
@@ -771,9 +750,7 @@ fn quick_hands_halves_the_hour() {
 #[test]
 fn an_enchanting_replays() {
     // A wizard, trained in Enchanting from birth here: the untrained make nothing.
-    let wizard: crate::character::CharacterSpec = "human,wizard".parse().expect("spec");
-    let mut w = World::with_character(FIXTURE.clone(), "test_enchant", Some(8), Some(&wizard))
-        .expect("world");
+    let mut w = bench().character("human,wizard").seed(8).world();
     assert!(w.state.player().skills.get(enchanting(&w)).is_some());
     let mut replay = Replay::new(&w);
     let text = "move:E pickup";

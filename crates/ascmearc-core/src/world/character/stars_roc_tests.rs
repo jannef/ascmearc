@@ -2,15 +2,14 @@
 //! one rule it names, and the Phoenix rises from its ashes once in a life.
 
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Sign};
+use crate::content::Sign;
 use crate::dump::{self, Layer};
 use crate::magic::loot::Finder;
 use crate::object::Stack;
 use crate::perception::Freshness;
 use crate::rng::Rng;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::spoken;
-use crate::test_support::{CONTENT as BUILTIN, said};
+use crate::test_support::{CONTENT as BUILTIN, Scene, said, scene, spoken};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -344,25 +343,15 @@ fn the_phoenix_is_frail() {
 }
 
 /// A dark room (no light at all) with the player in it.
-fn dark_room() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/cellar.toml",
-        "name = \"Cellar\"\nambient = [0, 0, 0, 0]\nmap = '''\n#######\n#.....#\n#..@..#\n\
-         #.....#\n#######\n'''\n[legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/cellar.toml",
-        "name = \"Cellar\"\nstart_level = \"cellar\"\n",
-    );
-    Arc::new(Content::load(&files).expect("test content loads"))
+fn cellar() -> Scene {
+    scene("#######\n#.....#\n#..@..#\n#.....#\n#######").level("ambient = [0, 0, 0, 0]")
 }
 
 #[test]
 fn inner_light_shows_the_cells_beside_in_the_dark() {
-    let content = dark_room();
-    let lit = born_in(content.clone(), "cellar", Some(("phoenix", "fire")));
-    let dark = born_in(content, "cellar", None);
+    let content = cellar().content();
+    let lit = born_in(content.clone(), "scene", Some(("phoenix", "fire")));
+    let dark = born_in(content, "scene", None);
     let next = lit.player_pos().step(crate::geom::Dir::E);
     assert!(
         lit.perception().light(next).is_some(),

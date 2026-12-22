@@ -3,72 +3,39 @@
 //! shattered; the untrained still rolling; every refusal with no time; an interruption; the
 //! marks; a replay; and a profession's craft read for its own skill alone.
 
-use super::rigged::{natural_for, rig_naturals};
+use super::rigged::{at_bench, natural_for, rig_naturals};
 use crate::ability::Ability;
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, Cutting, ObjectId};
+use crate::content::{Cutting, ObjectId};
 use crate::item_parts::ItemPart;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{Effect, SkillId, Trained};
-use crate::stats::{PerStat, Stats};
-use crate::test_support::{builtin, run, said_text as said, texts};
+use crate::test_support::{Scene, builtin, run, said_text as said, scene, texts};
 use crate::world::*;
-use std::sync::LazyLock;
 
-const ROOM: &str = "\
+/// A hall with a sword and a staff on the floor east of the player, and at `k` a kobold, when
+/// asked for.
+fn bench() -> Scene {
+    scene(
+        "
 ###########
 #.........#
 #.@s......#
 #.........#
 #.......k.#
-###########
-";
-
-/// The built-in content with [`ROOM`] twice: with no one in it, and with a kobold.
-static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    for (name, k) in [
-        ("test_alone", "\"floor\""),
-        (
-            "test_watched",
-            "{ terrain = \"floor\", creature = \"kobold\" }",
-        ),
-    ] {
-        files.insert(
-            &format!("levels/{name}.toml"),
-            &format!(
-                "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-                 [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"k\" = {k}\n\
-                 \"s\" = {{ terrain = \"floor\", objects = [\"long_sword\", \"quarterstaff\"] }}\n"
-            ),
-        );
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!(
-                "name = \"T\"\nstart_level = \"{name}\"\n\
-                 character = {{ race = \"human\", class = \"commoner\" }}\n"
-            ),
-        );
-    }
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
+###########",
+    )
+    .legend('k', "")
+    .level("ambient = [120, 120, 120, 0]")
+    .legend('s', "objects = [\"long_sword\", \"quarterstaff\"]")
+}
 
 /// A hall with no one in it, or with a kobold in sight. The player is a human commoner carrying
 /// nothing and trained in no profession, every score 10 (a modifier of 0), `seed` their fate.
 fn world(kobold: bool, seed: u64) -> World {
-    let scenario = if kobold { "test_watched" } else { "test_alone" };
-    let mut w = World::new(FIXTURE.clone(), scenario, Some(seed)).expect("world");
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    let mut w = at_bench(bench(), kobold, seed);
     for id in ["metalcraft", "woodcraft", "jewelcraft"] {
         train(&mut w, id, None);
     }
@@ -454,7 +421,7 @@ fn everyone_has_salvage_among_the_skills() {
 #[test]
 fn a_salvage_replays() {
     // As the scenario starts: the sword and the staff lie east of the player.
-    let mut w = World::new(FIXTURE.clone(), "test_alone", Some(8)).expect("world");
+    let mut w = bench().character("human,commoner").seed(8).world();
     let mut replay = Replay::new(&w);
     let mut play = |w: &mut World, text: &str| {
         for action in parse_actions(text).expect("actions") {
@@ -483,7 +450,7 @@ fn a_salvage_replays() {
         "{:?}",
         texts(&w)
     );
-    let (verified, divergence) = replay.play(FIXTURE.clone()).expect("replays");
+    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
     assert_eq!(divergence, None);
     assert_eq!(verified.state_hash(), w.state_hash());
 }

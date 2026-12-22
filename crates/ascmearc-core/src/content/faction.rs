@@ -128,31 +128,22 @@ impl Factions {
     /// ([`Table::name_rows`]): a [`PLAYER_FACTION`], and gear at most 100 percent.
     pub(super) fn resolve(
         specs: Vec<FactionSpec>,
-        ids: Table<FactionDef>,
+        mut ids: Table<FactionDef>,
     ) -> Result<Self, ContentError> {
-        Self::rows(specs, ids).map_err(|m| ContentError::new("data/factions/", m))
-    }
-
-    fn rows(specs: Vec<FactionSpec>, mut ids: Table<FactionDef>) -> Result<Self, String> {
         if ids.id(PLAYER_FACTION).is_none() {
-            return Err(format!(
-                "a faction with id `{PLAYER_FACTION}` (the player's) is required"
-            ));
+            let m = format!("a faction with id `{PLAYER_FACTION}` (the player's) is required");
+            return Err(ContentError::new("data/factions/", m));
         }
         if let Some(spec) =
             (specs.iter()).find(|s| s.friendly_to_all && (s.hostile_to_all || s.hostile_to_others))
         {
-            return Err(format!(
-                "faction `{}`: `friendly_to_all` goes with neither `hostile_to_all` nor `hostile_to_others`",
-                spec.id
-            ));
+            let m = "`friendly_to_all` goes with neither `hostile_to_all` nor `hostile_to_others`";
+            return Err(ids.err(&spec.id, m));
         }
-        let mut marked = (specs.iter())
-            .filter(|s| s.struck)
-            .filter_map(|s| ids.id(&s.id));
-        let struck = marked.next();
-        if marked.next().is_some() {
-            return Err("one faction at most is `struck`".to_string());
+        let mut marked = specs.iter().filter(|s| s.struck);
+        let struck = marked.next().and_then(|s| ids.id(&s.id));
+        if let Some(second) = marked.next() {
+            return Err(ids.err(&second.id, "one faction at most is `struck`"));
         }
         let n = specs.len();
         let mut hostile = vec![false; n * n];
@@ -175,10 +166,7 @@ impl Factions {
         for s in specs {
             let mut gear: Vec<_> = s.gear.iter().map(|(m, &p)| (m.id(), p)).collect();
             if gear.iter().map(|(_, p)| u32::from(*p)).sum::<u32>() > 100 {
-                return Err(format!(
-                    "faction `{}`: `gear` is at most 100 percent in all",
-                    s.id
-                ));
+                return Err(ids.err(&s.id, "`gear` is at most 100 percent in all"));
             }
             gear.sort_unstable();
             defs.push(FactionDef {

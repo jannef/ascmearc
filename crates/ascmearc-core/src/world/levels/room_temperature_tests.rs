@@ -5,7 +5,7 @@
 
 use crate::content::ContentFiles;
 use crate::temperature::Temperature;
-use crate::test_support::{run, said_text as said};
+use crate::test_support::{run, said_text as said, scene};
 use crate::world::*;
 
 /// A hall, 30 wide: plain water at x 3 to 5, a sweltering chamber over x 10 to 19 (water at 13 to
@@ -31,33 +31,22 @@ const HOT_AND_COLD: &str = "\n[[effect]]\nid = \"hot\"\nname = \"sweltering cham
 /// The built-in content with [`HOT_AND_COLD`] and [`HALL`] at `temperature` °C, with the rooms
 /// `rooms` names (`hot`, `cold`).
 fn world(temperature: i32, rooms: &[&str]) -> World {
-    let mut files = ContentFiles::builtin();
-    files.flatten_table("room_effects");
-    files.edit_table("room_effects", |text| format!("{text}{HOT_AND_COLD}"));
-    let mut marked = String::new();
-    for room in rooms {
-        let area = if *room == "hot" {
-            "[10, 0, 19, 4]"
-        } else {
-            "[20, 0, 29, 4]"
-        };
-        marked.push_str(&format!("[[room]]\neffect = \"{room}\"\narea = {area}\n"));
-    }
-    files.insert(
-        "levels/test_heat.toml",
-        &format!(
-            "name = \"Test\"\ntemperature = {temperature}\nambient = [120, 120, 120, 0]\n\
-             map = '''\n{HALL}'''\n{marked}[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"~\" = {{ terrain = \"water\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_heat.toml",
-        "name = \"T\"\nstart_level = \"test_heat\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_heat", None).expect("world")
+    let effects = ContentFiles::builtin().table_text("room_effects");
+    let hall = (scene(HALL).level(&format!("temperature = {temperature}")))
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('~', "terrain = \"water\"")
+        .without("data/room_effects/")
+        .file("data/room_effects.toml", &(effects + HOT_AND_COLD));
+    (rooms.iter())
+        .fold(hall, |hall, room| {
+            let area = if *room == "hot" {
+                "[10, 0, 19, 4]"
+            } else {
+                "[20, 0, 29, 4]"
+            };
+            hall.level(&format!("[[room]]\neffect = \"{room}\"\narea = {area}"))
+        })
+        .world()
 }
 
 fn mm(w: &World, p: Pos) -> u32 {

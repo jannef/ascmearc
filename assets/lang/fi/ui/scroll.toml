@@ -1,0 +1,5 @@
+# The scroll of a page longer than its console (`crates/ascmearc/src/ui/scroll.rs`).
+
+[rows]
+of = "0d4145"
+text = "{keys:bare} vieritä"

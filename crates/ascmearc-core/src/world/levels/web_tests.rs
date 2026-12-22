@@ -6,12 +6,8 @@ use crate::combat::{FUMBLE, HIGHEST, roll_natural};
 use crate::content::{StatusId, Trait};
 use crate::test_support::{draws, rig, run};
 use crate::world::magic::caster_tests::{kobold_at, sp};
-use crate::world::magic::spell_type_tests::{cast, cell, files, start};
+use crate::world::magic::spell_type_tests::{cast, cell, pond_hall, start};
 use crate::world::*;
-use std::sync::LazyLock;
-
-static HALL: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("content")));
 
 fn status(w: &World, id: &str) -> StatusId {
     w.content().status_id(id).expect("a status")
@@ -19,7 +15,7 @@ fn status(w: &World, id: &str) -> StatusId {
 
 /// The hall (a pond at x 5 to 7), the player at (2, 3) with Web and Fireball known.
 fn hall() -> World {
-    let mut w = start(HALL.clone(), 1);
+    let mut w = start(pond_hall(), 1);
     for spell in ["web", "fireball", "frost"] {
         w.player_mut()
             .spells

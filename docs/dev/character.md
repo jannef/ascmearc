@@ -79,8 +79,8 @@ through them), then the rules that span modules.
 - **Every long action is `World::keep_at`**, which stops on any `say`; a worsening of hunger is
   said, so rest, eat, dig, pray, and the rest stop on it. `World::starving_stops_rest` stops a
   rest at each hit point lost to starving; bounded actions go on.
-- There is no multi-step movement (no run or travel command): a held key's repeats are the only
-  walking, so nothing else needs stopping.
+- A run (`Action::Run`, `Action::RunToStairs`) is a `keep_at` action too, so a new interruption
+  stops it as it stops a rest. A held key's repeats are single steps.
 - Presentation cannot read a food's age (`Stack::died` is crate-private); a trained eye is told
   freshness in words only.
 - A body's mass reads stored Strength and Toughness, never the effective ones.
@@ -283,8 +283,8 @@ through them), then the rules that span modules.
 ## Decisions
 
 Creation and classes:
-- Classes only raise starting scores, never lower one (#1800); they give hit points, train
-  skills and weapon skills, and give a kit.
+- Classes only raise starting scores, never lower one (#1800); they train skills
+  and weapon skills, and give a kit.
 - A class adds no hit points, mana, experience, rolls, or bonus talents (#2807): every character
   gets the same picks, every `talent_every` levels and at creation. Every table ends at the
   curve's top.
@@ -297,7 +297,7 @@ Creation and classes:
   Stipend ("basically we want nothing from aristocrats generalized"), the merchant's Invest, and
   the craftsperson's trades and Patron.
 - A row cut from a class's table leaves its level empty: nothing takes its place (the owner,
-  #2794). The berserker's table is empty (its Rage is the Howl's gift), and the wizard gains
+  #2794). The berserker has no table (its Rage is the Howl's gift), and the wizard gains
   nothing after level 1 (#2801).
 - No talent identifies items (the owner, #816): the look on demand is Appraise's use (#2806).
 

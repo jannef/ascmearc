@@ -18,6 +18,7 @@
 
 use super::menu::{Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
+use super::scroll::Scroll;
 use super::text::{UiText, describe_screen as T, ui, ui_msg, ui_with};
 use super::{MAGIC, TEXT, TEXT_DIM, rarity_color};
 use crate::render::console::Console;
@@ -45,6 +46,7 @@ pub struct DescribeScreen {
     /// What the inventory says of it if it is worn or wielded: "wielded".
     mark: Option<ascmearc_core::lang::Arg>,
     lines: Vec<Line>,
+    scroll: Scroll,
 }
 
 impl DescribeScreen {
@@ -59,6 +61,7 @@ impl DescribeScreen {
             cursed: false,
             mark: None,
             lines: Vec::new(),
+            scroll: Scroll::default(),
         };
         let Some(view) = view else { return empty };
         let Some((item, stack)) = item.and_then(|i| Some((i, view.inventory().get(i)?))) else {
@@ -74,13 +77,15 @@ impl DescribeScreen {
             cursed: stack.known_cursed(content),
             mark: equipment::mark(content, view.equipment(), item),
             lines: view.describe_item(stack),
+            scroll: Scroll::default(),
         }
     }
 
-    /// Applies a key press: Esc, Back, or Enter closes it.
+    /// Applies a key press: Esc, Back, or Enter closes it; ↑↓ scroll it.
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
         match press.nav {
             Nav::Back | Nav::Enter => ScreenAction::Close,
+            Nav::Up | Nav::Down => self.scroll.press(press.nav),
             _ => ScreenAction::Stay,
         }
     }
@@ -130,26 +135,27 @@ impl DescribeScreen {
         let title = format!(" {} ", ui(T::TITLE));
         let panel = Panel::new(console, &title, WIDTH, h);
         let x = panel.inner_x();
-        if panel.fits(panel.y + 2) {
+        let top = panel.body_top(console, &self.scroll);
+        if panel.fits(top) {
             match &self.title {
-                Some(title) => self.draw_name(console, (x, panel.y + 2), title, width),
+                Some(title) => self.draw_name(console, (x, top), title, width),
                 None => {
                     let none = ui(T::NONE);
-                    console.print_in(x, panel.y + 2, &none, TEXT_DIM, panel.inner_w());
+                    console.print_in(x, top, &none, TEXT_DIM, panel.inner_w());
                 }
             }
         }
         for (i, row) in rows.iter().enumerate() {
-            let y = panel.y + 4 + i as i32;
+            let y = top + 2 + i as i32;
             if !panel.fits(y) {
-                break;
+                continue;
             }
             if let Some(label) = row.label {
                 console.print_in(x, y, &ui(label), TEXT_DIM, LABEL_W - 1);
             }
             console.print(x + row.dx, y, &row.text, row.color);
         }
-        panel.footer(console, &ui(T::ESC_CLOSE));
+        panel.footer(console, &self.scroll.footer(false, ui(T::ESC_CLOSE)));
     }
 
     /// Draws the glyph and the name at `at` (the name cut to `width`, as the lines wrap), with

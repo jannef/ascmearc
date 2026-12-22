@@ -798,7 +798,9 @@ fn unused_ids(langs: &BTreeMap<String, LangFiles>) -> Vec<String> {
         };
         for name in items.keys() {
             let constant = format!("msg::{stem}::{}", name.to_uppercase());
-            if !source.contains(&constant) {
+            // The whole name: `X` is not said by `X_MORE`.
+            let whole = |rest: &str| !rest.starts_with(|c: char| c == '_' || c.is_alphanumeric());
+            if !source.split(&constant).skip(1).any(whole) {
                 out.push(format!("en: {file}/{name}: no code names `{constant}`"));
             }
         }
@@ -1035,6 +1037,7 @@ mod tests {
         let langs = load(&workspace_root().join("assets/lang")).expect("loads");
         let report = check(&langs, &[]);
         assert!(report.errors.is_empty(), "{:?}", report.errors);
+        assert_eq!(unused_ids(&langs), Vec::<String>::new());
     }
 
     #[test]

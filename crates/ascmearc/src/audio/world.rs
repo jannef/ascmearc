@@ -100,8 +100,7 @@ pub(super) fn placing(
 }
 
 /// The plays of a shown turn's happenings `seen` under `settings`, by `content`'s map, numbered
-/// in `packed`'s set. `count` picks each play's variation slot and its loudness jitter, and
-/// moves on with every play.
+/// in `packed`'s set. `count` picks each play's loudness jitter, and moves on with every play.
 pub fn requests(
     seen: &[Perceived],
     content: &Content,
@@ -170,8 +169,7 @@ pub fn requests(
     }
     let mut requests = Vec::with_capacity(asked.len());
     for play in asked {
-        let slot = *count % play.sound.sound.variations.max(1);
-        let Some(buffer) = packed.number(&play.sound.sound.id, slot, play.muffle) else {
+        let Some(buffer) = packed.number(&play.sound.sound.id, 0, play.muffle) else {
             continue;
         };
         let gain = play.gain + jitter(&play.sound.mix, play.group, *count);
@@ -189,6 +187,7 @@ pub fn requests(
                 instances: play.sound.mix.instances.min(u32::from(u8::MAX)) as u8,
                 duck: duck(&play.sound.mix, settings),
             },
+            slots: play.sound.sound.variations.max(1),
             delay: play.at,
             cooldown: play.sound.mix.cooldown,
             turn: true,

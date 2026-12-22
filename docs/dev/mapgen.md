@@ -77,7 +77,7 @@ seal-stone are never taken.
 - Every tunable is data, not a const: `data/generators.toml` gives every kind's full table, a
   branch's or row's `generator` overrides only the fields it names, and a row of another kind
   starts from that kind's defaults. **Changing a default changes every branch of that kind**:
-  the snapshots and `cargo xtask gen-vast --check` catch it.
+  the snapshots catch it.
 - A ramp (`ParamRamp`: a number, `[first, last]`, `[first, middle, last]`, or a squared curve)
   runs a parameter over the branch's floors of that kind.
 - The surface's lands pick their generator the same way, in `data/lands.toml`.
@@ -147,9 +147,7 @@ The overworld and the underground are **truly seamless**: plain walking, no fake
 Everything a square writes on its rim is a world function of the seed, the map, and the world
 cell, so two squares agree on every shared cell; the rules are `overworld.md` "Local areas".
 
-**Never hand-edit the vast level** (`assets/campaigns/showcase/levels/vast.toml`): `cargo xtask
-gen-vast` makes it, deterministically; after touching `xtask/src/vast.rs` run `cargo xtask gen-vast
---check`. The overworld maps, by contrast, are hand-authored: edit their files.
+The overworld maps and the vast level are hand data: edit their files.
 
 ## Generation time
 

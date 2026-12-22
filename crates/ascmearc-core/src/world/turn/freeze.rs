@@ -27,7 +27,7 @@
 //!   named as untimed ([`crate::object::Stack::shift`] is beside its private fields).
 //!
 //! **What is not shifted, and why**: the ice and its clock (`ice_until`) follow the weather, which
-//! runs everywhere: a chunk out of focus is not brought up to the clock in its cells
+//! runs everywhere: a loaded chunk's ice is brought up to the clock in focus or out of it
 //! (`world/levels/ice.rs`) and a stored one is given the weather's ice as it is loaded.
 //! Statuses and diseases are banks of seconds lived, advanced only as their bearer lives (in
 //! focus, `World::pass_time`), so they pause with no shift. What counts turns, not the clock

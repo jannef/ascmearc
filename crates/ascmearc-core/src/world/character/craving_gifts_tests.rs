@@ -252,10 +252,9 @@ fn the_loader_refuses_a_bad_again() {
             "sum to 110",
         ),
     ] {
-        let mut files = files();
         assert!(base.contains(from), "{from}");
-        files.insert("data/rules/craving.toml", &base.replace(from, to));
-        let err = Content::load(&files).expect_err("refused");
+        let err = pantry().file("data/rules/craving.toml", &base.replace(from, to));
+        let err = err.refusal();
         assert!(err.to_string().contains(why), "{err}");
     }
 }

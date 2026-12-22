@@ -4,9 +4,9 @@
 use super::caster_tests::world_with;
 use super::miscast::Aim;
 use crate::action::Rest;
-use crate::content::{ContentFiles, Miscast, MishapEffect};
+use crate::content::{Miscast, MishapEffect};
 use crate::stats::Stat;
-use crate::test_support::{builtin, said};
+use crate::test_support::{builtin, said, scene};
 use crate::time::{DAY, Duration};
 use crate::world::*;
 
@@ -152,15 +152,15 @@ fn a_drain_times_over_draws_and_checks_each_time() {
 #[test]
 fn stat_damage_is_allowed_below_71_and_a_drains_times_is_checked() {
     let load = |effect: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "data/miscasts/glimmer.toml",
-            &format!(
-                "[[miscast]]\nid = \"glimmer\"\nfrom = 1\nto = 2\nmessage = \"x\"\n\
+        scene("")
+            .file(
+                "data/miscasts/glimmer.toml",
+                &format!(
+                    "[[miscast]]\nid = \"glimmer\"\nfrom = 1\nto = 2\nmessage = \"x\"\n\
                  seen = \"{{who:The}}\"\neffect = {{ {effect} }}\n"
-            ),
-        );
-        Content::load(&files)
+                ),
+            )
+            .load()
     };
     assert!(load("kind = \"stat_damage\", stat = \"random\", points = 2").is_ok());
     assert!(load("kind = \"stat_damage\", stat = \"strength\", points = 1").is_ok());
@@ -173,11 +173,14 @@ fn stat_damage_is_allowed_below_71_and_a_drains_times_is_checked() {
         "still no drain below 71"
     );
     // A mishap's table knows no stat damage.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/mishaps/ache_test.toml",
-        "[[mishap]]\nid = \"ache_test\"\nband = \"bad\"\nweight = 1\nmessage = \"x\"\n\
-         effect = { kind = \"stat_damage\", stat = \"random\", points = 1 }\n",
+    assert!(
+        scene("")
+            .file(
+                "data/mishaps/ache_test.toml",
+                "[[mishap]]\nid = \"ache_test\"\nband = \"bad\"\nweight = 1\nmessage = \"x\"\n\
+         effect = { kind = \"stat_damage\", stat = \"random\", points = 1 }\n"
+            )
+            .load()
+            .is_err()
     );
-    assert!(Content::load(&files).is_err());
 }

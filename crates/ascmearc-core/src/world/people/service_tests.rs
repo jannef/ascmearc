@@ -2,10 +2,9 @@
 //! for gold, asked for like topics; the price, the refusals, Pious, saves, and replays.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::{builtin, last_text as last_message, run};
+use crate::test_support::{Scene, builtin, last_text as last_message, run, scene};
 use crate::world::*;
 
 /// The sister's words and services, added to the built-in dialogue.
@@ -38,45 +37,20 @@ reply = "Be whole again."
 nothing = "You are whole, child."
 "##;
 
-// A lit chapel: the sister east of the player.
-const CHAPEL: &str = r##"
-name = "Chapel"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@S...#
-#######
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"@" = { terrain = "floor", spawn = "player" }
-"S" = { terrain = "floor", creature = "hermit", npc = "sister" }
-"##;
-
-fn files(gold: u32) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    let (path, text) = files.table("dialogue").next().expect("dialogue");
-    let (path, text) = (path.to_string(), format!("{text}{SISTER}"));
-    files.insert(&path, &text);
-    files.insert("levels/chapel.toml", CHAPEL);
+/// A lit chapel: the sister east of the player.
+fn chapel(gold: u32) -> Scene {
     let carry = match gold {
         0 => String::new(),
         n => format!("carry = [\"gold_coin*{n}\"]\n"),
     };
-    files.insert(
-        "scenarios/chapel.toml",
-        &format!("name = \"chapel\"\nstart_level = \"chapel\"\n{carry}"),
-    );
-    files
-}
-
-fn content(gold: u32) -> Arc<Content> {
-    Arc::new(Content::load(&files(gold)).expect("test content is valid"))
+    scene("#######\n#@S...#\n#######")
+        .legend('S', "creature = \"hermit\", npc = \"sister\"")
+        .start(&carry)
+        .file("data/dialogue/zz_test.toml", SISTER)
 }
 
 fn world(gold: u32) -> World {
-    World::new(content(gold), "chapel", None).expect("world")
+    chapel(gold).world()
 }
 
 fn gold(w: &World) -> u32 {
@@ -281,7 +255,7 @@ fn services_replay_exactly() {
         replay.push(action, &w);
     }
     assert!(!sick(&w));
-    let played = replay.run(content(100)).expect("replay verifies");
+    let played = replay.run(chapel(100).content()).expect("replay verifies");
     assert_eq!(played.state(), w.state());
 }
 
@@ -289,7 +263,8 @@ fn services_replay_exactly() {
 fn services_survive_a_save() {
     let mut w = world(100);
     run(&mut w, SERVICES);
-    let loaded = crate::save::decode(&crate::save::encode(&w), content(100)).expect("loads");
+    let loaded =
+        crate::save::decode(&crate::save::encode(&w), chapel(100).content()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
@@ -308,7 +283,7 @@ fn every_disease_is_cured_by_prayer() {
 #[test]
 fn service_data_is_validated() {
     let load = |service: &str| {
-        let mut files = files(0);
+        let mut files = chapel(0).files();
         let (path, text) = files.table("dialogue").next().expect("dialogue");
         let (path, text) = (path.to_string(), format!("{text}\n{service}"));
         files.insert(&path, &text);

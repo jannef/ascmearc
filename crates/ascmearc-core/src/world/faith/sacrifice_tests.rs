@@ -5,46 +5,34 @@
 //! the other side's or an old altar, the Big Ones at both sides' altars, what Pray says.
 
 use crate::alignment::Score;
-use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::piety::Piety;
-use crate::test_support::{english_of, said_text as said};
+use crate::test_support::{Scene, english_of, said_text as said, scene};
 use crate::world::*;
 
-/// A chapel with one altar at [`ALTAR`], the player beside it at (4, 3).
-const ROOM: &str = "\
+/// The chapel's altar ([`chapel`]).
+pub(in crate::world) const ALTAR: Pos = Pos::new(5, 2);
+
+/// A chapel with one altar at [`ALTAR`], written `altar` (a legend entry's fields), the player
+/// beside it at (4, 3).
+pub(in crate::world) fn chapel(altar: &str) -> Scene {
+    scene(
+        "
 ###########
 #.........#
 #....A....#
 #...@.....#
 #.........#
-###########
-";
-
-pub(super) const ALTAR: Pos = Pos::new(5, 2);
-
-/// The content `files` with [`ROOM`], its altar written `altar`.
-fn chapel(files: &mut ContentFiles, altar: &str) {
-    files.insert(
-        "levels/test_chapel.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"A\" = {altar}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_chapel.toml",
-        "name = \"T\"\nstart_level = \"test_chapel\"\n\
-         character = { race = \"human\", class = \"warrior\" }\n",
-    );
+###########",
+    )
+    .legend('A', altar)
 }
 
-/// A world of `files` in [`ROOM`], a human female warrior of faith `faith` at Neutral with
-/// `piety` with it, unhurt (nothing to pray for), no strain.
-pub(super) fn world_of(mut files: ContentFiles, altar: &str, faith: &str, piety: i32) -> World {
-    chapel(&mut files, altar);
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_chapel", None).expect("world");
+/// A world of `chapel`, a human female warrior of faith `faith` at Neutral with `piety` with it,
+/// unhurt (nothing to pray for), no strain.
+pub(super) fn world_of(chapel: Scene, faith: &str, piety: i32) -> World {
+    let mut w = chapel.character("human,warrior").world();
+    let content = w.content.clone();
     let faith = w.content.faiths().id(faith).expect("a faith");
     let me = w.player_mut();
     me.rare_mut().faith = Some(faith);
@@ -58,17 +46,17 @@ pub(super) fn world_of(mut files: ContentFiles, altar: &str, faith: &str, piety:
 }
 
 pub(super) fn at(altar: &str, faith: &str, piety: i32) -> World {
-    world_of(ContentFiles::builtin(), altar, faith, piety)
+    world_of(chapel(altar), faith, piety)
 }
 
 /// An altar of `side`, unnamed (`unaligned`: an old altar).
 pub(super) fn side(side: &str) -> String {
-    format!("{{ terrain = \"altar\", side = \"{side}\" }}")
+    format!("terrain = \"altar\", side = \"{side}\"")
 }
 
 /// An altar of faith `faith` (a prayer is answered only at one's own faith's).
 pub(super) fn own(faith: &str) -> String {
-    format!("{{ terrain = \"altar\", faith = \"{faith}\" }}")
+    format!("terrain = \"altar\", faith = \"{faith}\"")
 }
 
 pub(super) fn piety(w: &World) -> i32 {
@@ -251,13 +239,12 @@ fn a_unique_and_a_quests_thing_are_never_taken() {
         .next()
         .expect("a quest's object");
     let id = probe.content.object(quest).id.clone();
-    let mut files = ContentFiles::builtin();
-    files.replace_in_table(
+    let taken = chapel(&own("mynster")).edit(
         "faiths",
         "offerings = [{ class = \"potions\" }, { class = \"light_sources\" }]",
         &format!("offerings = [{{ object = \"{id}\" }}]"),
     );
-    let mut w = world_of(files, &own("mynster"), "mynster", 0);
+    let mut w = world_of(taken, "mynster", 0);
     assert!(w.quest_objects().contains(&quest));
     lay_stacks(&mut w, vec![Stack::new(quest, 1)]);
     pray(&mut w);

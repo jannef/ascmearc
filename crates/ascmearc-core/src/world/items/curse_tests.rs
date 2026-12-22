@@ -3,12 +3,12 @@
 //! worth, and how rarely loot rolls them (never a shop's or a kit's).
 
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, Effect};
+use crate::content::Effect;
 use crate::magic::{Affix, LootGrade, Magic, Rarity, loot};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::rng::Rng;
-use crate::test_support::texts;
+use crate::test_support::{Scene, scene, texts};
 use crate::world::*;
 
 /// A priest who frees what a curse holds, at 500 gold a cursed thing worn.
@@ -27,55 +27,23 @@ reply = "It has let go of you."
 nothing = "Nothing cursed clings to you."
 "##;
 
-// A lit chapel: the priest east of the player, room to throw to the east.
-const CHAPEL: &str = r##"
-name = "Chapel"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#@P.....#
-#.......#
-#########
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"@" = { terrain = "floor", spawn = "player" }
-"P" = { terrain = "floor", creature = "hermit", npc = "priest" }
-
-# South-east of the player: a cursed ring, boots, and dagger, for the replay.
-[[item]]
-at = [3, 2]
-object = "iron_ring"
-affixes = ["of_hunger"]
-
-[[item]]
-at = [3, 2]
-object = "leather_boots"
-affixes = ["plodding"]
-
-[[item]]
-at = [3, 2]
-object = "dagger"
-affixes = ["leaden"]
-"##;
-
-fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    let (path, text) = files.table("dialogue").next().expect("dialogue");
-    let (path, text) = (path.to_string(), format!("{text}{PRIEST}"));
-    files.insert(&path, &text);
-    files.insert("levels/chapel.toml", CHAPEL);
-    files.insert(
-        "scenarios/chapel.toml",
-        "name = \"chapel\"\nstart_level = \"chapel\"\ncarry = [\"gold_coin*1700\", \"short_sword\"]\n\
-         wield = [\"short_sword\"]\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// A lit chapel: the priest east of the player, room to throw to the east.
+fn chapel() -> Scene {
+    scene("#########\n#@P.....#\n#.......#\n#########")
+        // South-east of the player: a cursed ring, boots, and dagger, for the replay.
+        .level(
+            "[[item]]\nat = [3, 2]\nobject = \"iron_ring\"\naffixes = \
+[\"of_hunger\"]\n[[item]]\nat = [3, 2]\nobject = \
+\"leather_boots\"\naffixes = [\"plodding\"]\n[[item]]\nat = [3, \
+2]\nobject = \"dagger\"\naffixes = [\"leaden\"]",
+        )
+        .legend('P', "creature = \"hermit\", npc = \"priest\"")
+        .start("carry = [\"gold_coin*1700\", \"short_sword\"]\nwield = [\"short_sword\"]")
+        .file("data/dialogue/zz_test.toml", PRIEST)
 }
 
 fn world() -> World {
-    World::new(content(), "chapel", Some(7)).expect("world")
+    chapel().seed(7).world()
 }
 
 fn run(w: &mut World, actions: &str) -> Outcome {
@@ -414,14 +382,14 @@ fn cursed_and_freed() -> (World, Replay) {
 #[test]
 fn curses_replay() {
     let (w, replay) = cursed_and_freed();
-    let played = replay.run(content()).expect("replay verifies");
+    let played = replay.run(chapel().content()).expect("replay verifies");
     assert_eq!(played.state(), w.state());
 }
 
 #[test]
 fn curses_survive_a_save() {
     let (w, _) = cursed_and_freed();
-    let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("loads");
+    let loaded = crate::save::decode(&crate::save::encode(&w), chapel().content()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
@@ -429,7 +397,7 @@ fn curses_survive_a_save() {
 fn a_curse_shown_is_saved_as_known() {
     // The dagger's curse, shown by the throw.
     let (w, _) = cursed_and_freed();
-    let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("loads");
+    let loaded = crate::save::decode(&crate::save::encode(&w), chapel().content()).expect("loads");
     let content = loaded.content().clone();
     let pile = loaded
         .state()

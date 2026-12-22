@@ -2,31 +2,21 @@
 //! when it is made, by its type's weights, from its own stream; the pick is saved; a level's
 //! `faction` wins; a Seelie fey the player attacks turns wrathful.
 
-use crate::content::{ContentFiles, Stance};
+use crate::content::Stance;
+use crate::test_support::scene;
 use crate::world::*;
 use std::collections::BTreeMap;
 
 /// A lit glade with the player (`@`) and a row of `p` pixies, `R` redcaps, `D` dryads, and `P`
 /// a pixie its level places among the peaceful folk.
 fn world(map: &str, seed: u64) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/glade.toml",
-        &format!(
-            "name = \"Glade\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"p\" = {{ terrain = \"floor\", creature = \"pixie\" }}\n\
-             \"R\" = {{ terrain = \"floor\", creature = \"redcap\" }}\n\
-             \"D\" = {{ terrain = \"floor\", creature = \"dryad\" }}\n\
-             \"P\" = {{ terrain = \"floor\", creature = \"pixie\", faction = \"peaceful\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/glade.toml",
-        "name = \"Glade\"\nstart_level = \"glade\"\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "glade", Some(seed)).expect("world")
+    scene(map)
+        .legend('p', "creature = \"pixie\"")
+        .legend('R', "creature = \"redcap\"")
+        .legend('D', "creature = \"dryad\"")
+        .legend('P', "creature = \"pixie\", faction = \"peaceful\"")
+        .seed(seed)
+        .world()
 }
 
 const CROWD: &str = "\

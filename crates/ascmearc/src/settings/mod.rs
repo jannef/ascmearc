@@ -364,7 +364,7 @@ impl Settings {
         }
     }
 
-    /// Whether noticed creatures shade the light behind them and open cells beside solid
+    /// Whether creatures shade the light behind them and open cells beside solid
     /// terrain are drawn shadowed (docs/dev/rendering.md "The effects, one line each"): never
     /// with reduced effects (`force_reduced` as above), nor where the graphics quality draws
     /// the game's light and no more (`most`).

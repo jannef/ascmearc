@@ -1,6 +1,6 @@
 //! Rendering, the client's half: the glyph atlas, the console buffers, and the layers, each
 //! packed for the frame as its shader takes it (`docs/dev/client.md`). The host's half (the
-//! materials, the meshes, the shaders, the camera) is `crate::host`.
+//! passes and the shaders) is `crates/ascmearc-render`.
 //!
 //! Layers, bottom to top: the map grid (terrain, in-cell animation; [`grid`]), the spell
 //! glow of buffed and hexed actors' glyphs and the altars' halos (the glow layer, [`glow`], from [`glyph_glow`]), the free-glyph

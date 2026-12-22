@@ -5,41 +5,39 @@
 
 use crate::action::Action;
 use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
 use crate::sight;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::run;
+use crate::test_support::{Scene, run, scene};
 use crate::world::*;
 
 /// A dark hall (no light at all), the player at (2, 3), a deer (plain eyes, no light of its own)
 /// at (8, 2), and a sealed strip of floor below the wall at y 4.
-const HALL: &str = "name = \"Hall\"\nambient = [0, 0, 0, 0]\nmap = '''\n\
-    ####################\n#..................#\n#.......d..........#\n\
-    #.@................#\n####################\n#..................#\n\
-    ####################\n'''\n\
-    [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-    \"d\" = { terrain = \"floor\", creature = \"deer\" }\n";
-
-fn files() -> ContentFiles {
-    let mut files = super::caster_tests::files();
-    files.insert("levels/hall.toml", HALL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\n",
-    );
-    files
+fn place() -> Scene {
+    scene(
+        "
+####################
+#..................#
+#.......d..........#
+#.@................#
+####################
+#..................#
+####################",
+    )
+    .level("ambient = [0, 0, 0, 0]")
+    .legend('d', "creature = \"deer\"")
+    .without_miscasts()
 }
 
 /// A `race` wizard in the dark hall who knows Lightning bolt and Ray of frost.
 fn hall(race: &str) -> World {
-    let content = Arc::new(Content::load(&files()).expect("content"));
+    let content = place().content();
     let spec: CharacterSpec = format!("{race},wizard").parse().expect("a character");
     // Creation's picks (a human's three: Versatile adds one).
     let mut picks = vec!["keen_ears".into(), "lean".into(), "pious".into()];
     picks.truncate(if race == "human" { 3 } else { 2 });
     let spec = spec.with_talents(picks);
-    let mut w =
-        World::start_run(content.clone(), "hall", Some(1), Some(&spec), None, true).expect("world");
+    let mut w = World::start_run(content.clone(), "scene", Some(1), Some(&spec), None, true)
+        .expect("world");
     crate::test_support::born_under(&mut w, None);
     w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     for spell in ["lightning_bolt", "ray_of_frost"] {

@@ -261,18 +261,19 @@ mod tests {
         let input = Vec::new();
         let mut app = Capturing { path, input };
         let drawn = Draw::Captured;
+        // Wider than the 8192 pixels wgpu gives a device that asks for no more.
+        let (size, scale) = ([9000, 32], 2.0);
         let exit = drive(
             &mut app,
             gpu.clone(),
-            [64, 32],
-            2.0,
+            size,
+            scale,
             drawn,
             Interrupt::default(),
         );
         assert_eq!(exit, Ok(Exit::Captured));
         // The adapter and the surface were told with the first frame, once; the capture's
         // frame was the last.
-        let (size, scale) = ([64, 32], 2.0);
         let first = [
             InputEvent::Gpu(Renderer::new(&gpu, OFFSCREEN_FORMAT).info()),
             InputEvent::Resized { size, scale },
@@ -280,7 +281,7 @@ mod tests {
         assert_eq!(app.input[0], first);
         assert_eq!(app.input[1..], [vec![], vec![]]);
         let saved = image::open(&app.path).unwrap();
-        assert_eq!((saved.width(), saved.height()), (64, 32));
+        assert_eq!((saved.width(), saved.height()), (9000, 32));
 
         // Drawing the frames nobody sees changes nothing of the run or of its picture.
         let path = dir.join("every.png");
@@ -289,8 +290,8 @@ mod tests {
         let exit = drive(
             &mut every,
             gpu.clone(),
-            [64, 32],
-            2.0,
+            size,
+            scale,
             Draw::Every,
             Interrupt::default(),
         );

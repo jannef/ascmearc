@@ -1,6 +1,6 @@
 //! Snow on the map grid: the snow each cell holds as the
 //! player perceives it ([`PerceptionView::snow`]), sent to the host as raw facts
-//! (`Console::set_snow`), which the map shader draws over the ground per pixel: patchy when thin,
+//! (`Console::set_ground`), which the map shader draws over the ground per pixel: patchy when thin,
 //! whole when deeper, white in light and blue-white in shade (`console.wgsl`'s `snow_white`).
 //! A ground's glyph pales as the snow buries it, down to a faint trace at its terrain's
 //! `snow_hides`, so the land still reads as what it is; a thing standing in the snow (no
@@ -15,9 +15,10 @@ use ascmearc_core::content::{Form, TerrainDef};
 /// [`bytes`]' glyph byte for a glyph the snow leaves as it is.
 const KEEP: u8 = 255;
 
-/// The cell's snow for the shader (`frontend::Cells::snow`): `mm` deep in units of 2 mm, and
-/// what it does to the glyph: [`KEEP`] it with `keep`; 0 with no `hides` (it stands out of the
-/// snow, a little on top); else how deeply the snow buries it, from 1 to 254 at `hides` cm.
+/// The cell's snow for the shader (the first two bytes of `frontend::Cells::ground`): `mm` deep
+/// in units of 2 mm, and what it does to the glyph: [`KEEP`] it with `keep`; 0 with no `hides` (it
+/// stands out of the snow, a little on top); else how deeply the snow buries it, from 1 to 254 at
+/// `hides` cm.
 pub fn bytes(mm: u32, hides: Option<u8>, keep: bool) -> [u8; 2] {
     let depth = mm.div_ceil(2).min(255) as u8;
     let glyph = match hides {

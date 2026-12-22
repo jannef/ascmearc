@@ -5,8 +5,7 @@
 
 use super::surprise_tests::{goblin, lull, world};
 use crate::action::{AttackKind, Caught};
-use crate::content::ContentFiles;
-use crate::test_support::texts;
+use crate::test_support::{scene, texts};
 use crate::world::magic::cast_tests::cast_at;
 use crate::world::magic::caster_tests::{kobold, reach, world_with};
 use crate::world::*;
@@ -144,14 +143,13 @@ fn nothing_is_told_of_an_aware_target_or_one_unseen() {
 
 #[test]
 fn a_spell_that_rolls_to_hit_says_so_too() {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/spells/arcane_bolt.toml",
-        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
+    let bolt = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\n\
+         description = \"x\"\n\
          difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
-         shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("the spell loads"));
+         shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n";
+    let content = scene("")
+        .file("data/spells/arcane_bolt.toml", bolt)
+        .content();
     let mut w = world_with(content, "wizard");
     reach(&mut w, 18);
     crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");

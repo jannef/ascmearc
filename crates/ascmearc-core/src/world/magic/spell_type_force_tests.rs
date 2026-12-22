@@ -4,31 +4,14 @@
 
 use super::caster_tests::{kobold_at, sp};
 use super::spell::Caster;
-use super::spell_type_tests::{cast, cell, files as hall_files, put_back, start, status};
+use super::spell_type_tests::{cast, cell, put_back, start, status};
 use crate::action::Event;
 use crate::combat::Strike;
-use crate::content::{Burst, ContentFiles, DamageTypeId};
+use crate::content::{Burst, DamageTypeId};
 use crate::damage::Damage;
 use crate::dump::{self, Layer};
+use crate::test_support::scene;
 use crate::world::*;
-
-/// A hall, the player at (6, 5). In its north wall, y 3, four doors (plain at x 10, locked at
-/// x 12, trapped at x 14, far off at x 20) and a stout door with nothing to break to at x 11, and
-/// a door behind that wall at (16, 2). In it a coffer (14, 5), a kist (15, 5), and a pond (15 to
-/// 17, 6).
-const HALL: &str = "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-    ######################\n#K...................#\n################D#####\n\
-    ##########DXL#T#####D#\n#....................#\n#.....@.......CH.....#\n\
-    #..............~~~...#\n#....................#\n######################\n'''\n\
-    [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-    \"~\" = { terrain = \"water\" }\n\
-    \"K\" = { terrain = \"floor\", creature = \"kobold\" }\n\
-    \"C\" = { terrain = \"chest\" }\n\
-    \"H\" = { terrain = \"chest\", chest = \"kist\", locked = true }\n\
-    \"D\" = { terrain = \"door_closed\" }\n\
-    \"X\" = { terrain = \"stout_door\" }\n\
-    \"L\" = { terrain = \"door_closed\", locked = true }\n\
-    \"T\" = { terrain = \"door_closed\", trap = \"arrow\" }\n";
 
 /// A door no kick breaks, or blast.
 const STOUT: &str = "\n[[terrain]]\nid = \"stout_door\"\nform = \"wall\"\nname = \"stout door\"\nglyph = \"+\"\n\
@@ -46,19 +29,36 @@ const CLOUT: &str = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"r
     resolution = \"auto\"\ndamage_type = \"force\"\nrange = 10\ndamage = \"+120\"\n\
     [spell.cast]\nnoun = \"clout\"\nverb = \"strikes\"\n";
 
-fn files() -> ContentFiles {
-    let mut files = hall_files();
-    files.insert("levels/hall.toml", HALL);
-    let terrain = ContentFiles::builtin().table_text("terrain");
-    let terrain = format!("{terrain}{STOUT}");
-    files.replace_table("terrain", &terrain);
-    files.insert("data/spells/frost.toml", CRACK);
-    files.insert("data/spells/ray_of_frost.toml", CLOUT);
-    files
-}
-
+/// A hall, the player at (6, 5). In its north wall, y 3, four doors (plain at x 10, locked at
+/// x 12, trapped at x 14, far off at x 20) and a stout door with nothing to break to at x 11, and
+/// a door behind that wall at (16, 2). In it a coffer (14, 5), a kist (15, 5), and a pond (15 to
+/// 17, 6).
 fn hall() -> World {
-    start(Arc::new(Content::load(&files()).expect("content")), 1)
+    let hall = scene(
+        "
+######################
+#K...................#
+################D#####
+##########DXL#T#####D#
+#....................#
+#.....@.......CH.....#
+#..............~~~...#
+#....................#
+######################",
+    )
+    .legend('~', "terrain = \"water\"")
+    .legend('K', "creature = \"kobold\"")
+    .legend('C', "terrain = \"chest\"")
+    .legend('H', "terrain = \"chest\", chest = \"kist\", locked = true")
+    .legend('D', "terrain = \"door_closed\"")
+    .legend('X', "terrain = \"stout_door\"")
+    .legend('L', "terrain = \"door_closed\", locked = true")
+    .legend('T', "terrain = \"door_closed\", trap = \"arrow\"")
+    .without_miscasts()
+    .file("data/terrain/zz_stout.toml", STOUT)
+    .file("data/spells/frost.toml", CRACK)
+    .file("data/spells/ray_of_frost.toml", CLOUT);
+    start(hall, 1)
 }
 
 fn kind(w: &World, id: &str) -> Option<DamageTypeId> {

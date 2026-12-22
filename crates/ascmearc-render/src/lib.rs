@@ -228,8 +228,8 @@ fn attachment(view: &wgpu::TextureView) -> wgpu::RenderPassColorAttachment<'_> {
 }
 
 /// The texture the scene's pass draws into, of several samples a pixel (the frame's
-/// [`Multisampling`]); the pass resolves it into its target. One for a size and a format, made
-/// again when either changes, and dropped when the multisampling does.
+/// [`Multisampling`]); the pass resolves it into its target and keeps none of it. One for a size
+/// and a format, made again when either changes, and dropped when the multisampling does.
 #[derive(Debug)]
 struct Multisampled {
     size: [u32; 2],
@@ -244,6 +244,14 @@ impl Multisampled {
         format: TextureFormat,
         samples: u32,
     ) -> Self {
+        let mut usage = wgpu::TextureUsages::RENDER_ATTACHMENT;
+        // Only where the adapter says it saves memory (Apple's GPUs keep it in the tiles alone).
+        // Never on the web, where some browsers know neither the usage nor the question.
+        if cfg!(not(target_arch = "wasm32"))
+            && device.adapter_info().transient_saves_memory == Some(true)
+        {
+            usage |= wgpu::TextureUsages::TRANSIENT_ATTACHMENT;
+        }
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("scene samples"),
             size: wgpu::Extent3d {
@@ -255,7 +263,7 @@ impl Multisampled {
             sample_count: samples,
             dimension: wgpu::TextureDimension::D2,
             format,
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            usage,
             view_formats: &[],
             texture_binding_view_dimension: None,
         });
@@ -264,6 +272,21 @@ impl Multisampled {
             format,
             view: texture.create_view(&wgpu::TextureViewDescriptor::default()),
         }
+    }
+
+    /// The attachment that draws into `target` through `samples`, or straight into it with one
+    /// sample a pixel.
+    fn attachment<'a>(
+        samples: Option<&'a Self>,
+        target: &'a wgpu::TextureView,
+    ) -> wgpu::RenderPassColorAttachment<'a> {
+        let Some(samples) = samples else {
+            return attachment(target);
+        };
+        let mut color = attachment(&samples.view);
+        color.resolve_target = Some(target);
+        color.ops.store = wgpu::StoreOp::Discard;
+        color
     }
 }
 
@@ -845,17 +868,9 @@ impl Renderer {
                 (None, None, Some(screen)) => &screen.view,
                 (None, None, None) => target,
             };
-            // With one sample a pixel, straight into the scene's target.
-            let color = match samples {
-                Some(samples) => wgpu::RenderPassColorAttachment {
-                    resolve_target: Some(scene),
-                    ..attachment(&samples.view)
-                },
-                None => attachment(scene),
-            };
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("scene"),
-                color_attachments: &[Some(color)],
+                color_attachments: &[Some(Multisampled::attachment(samples, scene))],
                 ..Default::default()
             });
             pass.set_bind_group(0, &self.frame_group, &[]);

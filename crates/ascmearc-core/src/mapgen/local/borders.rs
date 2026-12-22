@@ -18,7 +18,7 @@
 //! fletching read the same ([`land_at`]).
 
 use super::noise::World;
-use crate::content::{Content, Fill, Lands, Landscape, LevelTemplate, TerrainId};
+use crate::content::{Content, FieldLevels, Fill, Lands, Landscape, LevelTemplate, TerrainId};
 use crate::geom::Pos;
 use crate::grid::Grid;
 
@@ -54,6 +54,15 @@ impl Around {
     }
 }
 
+/// The world-field levels square `pos` of `map` is made with: its land's, or a mountain's own;
+/// `None` for a square [`made_as`] nothing.
+pub(super) fn levels(content: &Content, map: &LevelTemplate, pos: Pos) -> Option<FieldLevels> {
+    match made_as(content, map, pos)? {
+        Made::Land(l, _) => Some(content.lands().get(l)?.levels),
+        Made::Rock => content.terrain(*map.terrain.get(pos)?).levels,
+    }
+}
+
 /// What square `pos` of `map` is made as (module docs).
 fn made_as(content: &Content, map: &LevelTemplate, pos: Pos) -> Option<Made> {
     let def = content.terrain(*map.terrain.get(pos)?);
@@ -64,7 +73,10 @@ fn made_as(content: &Content, map: &LevelTemplate, pos: Pos) -> Option<Made> {
     }
     match (def.landscape, def.local) {
         (Some(l), Some(ground)) if content.lands().get(l).is_some() => Some(Made::Land(l, ground)),
-        _ => super::road_land(content, map, pos).and_then(|(l, g)| Some(Made::Land(l, g?))),
+        _ => {
+            let (l, ground) = super::road_land(content, map, pos);
+            Some(Made::Land(l, ground?))
+        }
     }
 }
 

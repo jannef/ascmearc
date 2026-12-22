@@ -5,9 +5,9 @@
 use super::vitals_tests::{lull, one, world};
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile, Strike};
-use crate::content::ContentFiles;
 use crate::dice::Dice;
 use crate::skills::Use;
+use crate::test_support::scene;
 use crate::world::magic::cast_tests::cast_at;
 use crate::world::magic::caster_tests::{kobold, reach, world_with};
 use crate::world::*;
@@ -378,14 +378,15 @@ fn a_sneak_attack_that_hits_marks_dexterity_and_draws_nothing() {
 
 #[test]
 fn a_spell_that_rolls_to_hit_sneak_attacks_as_a_shot_does() {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/spells/arcane_bolt.toml",
-        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
-         difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
-         shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("the spell loads"));
+    let content = scene("")
+        .file(
+            "data/spells/arcane_bolt.toml",
+            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\n\
+             name = \"Arcane bolt\"\ndescription = \"x\"\ndifficulty = 14\n\
+             school = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
+             shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n",
+        )
+        .content();
     let mut base = world_with(content, "wizard");
     reach(&mut base, 18);
     crate::world::magic::caster_tests::learn(&mut base, "arcane_bolt");

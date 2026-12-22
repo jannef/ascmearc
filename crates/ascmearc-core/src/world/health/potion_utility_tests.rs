@@ -3,34 +3,19 @@
 //! (`blink`, a teleport), and clear head (a `cure` of the `clear_head` means),
 //! drunk through `eat:`; their content checks.
 
-use crate::content::ContentFiles;
 use crate::stats::Stat;
-use crate::test_support::{run, said};
+use crate::test_support::{Scene, run, said, scene};
 use crate::world::*;
 
-/// The test content: a lit hall, the player at `@` carrying `pack`; `more` adds files.
-fn content_with(pack: &str, more: &[(&str, &str)]) -> Result<Content, String> {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/utility_hall.toml",
-        "name = \"Hall\"\nmap = '''\n##########\n#@.......#\n#........#\n#........#\n\
-         ##########\n'''\n[legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/utility_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"utility_hall\"\nseed = 7\nhp = 1000\ncarry = {pack}\n"
-        ),
-    );
-    for (path, text) in more {
-        files.insert(path, text);
-    }
-    Content::load(&files).map_err(|e| e.to_string())
+/// A lit hall, the player at `@` carrying `pack`.
+fn hall(pack: &str) -> Scene {
+    scene("##########\n#@.......#\n#........#\n#........#\n##########")
+        .start(&format!("carry = {pack}"))
+        .seed(7)
 }
 
 fn world(pack: &str) -> World {
-    let content = Arc::new(content_with(pack, &[]).expect("test content is valid"));
-    World::new(content, "utility_hall", Some(7)).expect("world")
+    hall(pack).world()
 }
 
 fn nutrition(w: &World) -> i32 {
@@ -140,8 +125,8 @@ fn blinking_moves_the_drinker_to_a_cell_of_the_level() {
 
 #[test]
 fn blinking_on_the_overworld_does_nothing() {
-    let content = Arc::new(content_with("[]", &[]).expect("content"));
-    let mut w = World::new(content.clone(), "world", Some(7)).expect("world");
+    let mut w = hall("[]").world_of("world");
+    let content = w.content().clone();
     let blink = w.content.object_id("potion_of_blinking").expect("potion");
     w.edit_player().inventory.push(Stack::one(blink), &content);
     let here = w.player_pos();
@@ -192,7 +177,12 @@ fn utility_kinds_take_only_their_fields() {
              {drink}\ncolour = \"sky blue\"\n"
         )
     };
-    let load = |drink: &str| content_with("[]", &[("data/objects/odd.toml", &potion(drink))]);
+    let load = |drink: &str| {
+        hall("[]")
+            .file("data/objects/odd.toml", &potion(drink))
+            .load()
+            .map_err(|e| e.to_string())
+    };
     load("kind = \"nourish\"\nsatiation = 900").expect("nourish");
     assert!(load("kind = \"restore\"").is_ok());
     assert!(load("kind = \"blink\"").is_ok());

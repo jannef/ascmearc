@@ -3,9 +3,9 @@
 
 use crate::action::Action;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, CreatureId, Sign, Species, Stance, StatusId};
+use crate::content::{CreatureId, Sign, Species, Stance, StatusId};
 use crate::stats::Stat;
-use crate::test_support::said_text;
+use crate::test_support::{said_text, scene};
 use crate::world::combat::fight::Harm;
 use crate::world::magic::caster_tests::kobold_at;
 use crate::world::*;
@@ -13,18 +13,18 @@ use std::sync::LazyLock;
 
 /// Two forms of the tests' own: a bear's body and a kobold's.
 pub(super) static FORMS: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/status/990-bear_form.toml",
-        "[[status]]\nid = \"bear_form\"\nname = \"Bear-shaped\"\nmax = 1\neases = 60\n\
+    scene("")
+        .file(
+            "data/status/990-bear_form.toml",
+            "[[status]]\nid = \"bear_form\"\nname = \"Bear-shaped\"\nmax = 1\neases = 60\n\
          form = \"bear\"\n",
-    );
-    files.insert(
-        "data/status/991-kobold_form.toml",
-        "[[status]]\nid = \"kobold_form\"\nname = \"Kobold-shaped\"\nmax = 1\neases = 60\n\
+        )
+        .file(
+            "data/status/991-kobold_form.toml",
+            "[[status]]\nid = \"kobold_form\"\nname = \"Kobold-shaped\"\nmax = 1\neases = 60\n\
          form = \"kobold\"\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+        )
+        .content()
 });
 
 fn showcase() -> World {

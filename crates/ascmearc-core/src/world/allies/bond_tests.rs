@@ -4,13 +4,12 @@
 //! retinue, no echo). A greater familiar's senses (tier 2 and up): the same viewpoint on the
 //! familiar, a nose of its own for her, no buffs.
 
-use crate::content::{Content, ContentFiles};
+use crate::content::Content;
 use crate::geom::Pos;
 use crate::perception::Perception;
 use crate::sight::{self, LineOfSight};
-use crate::test_support::{CONTENT as BUILTIN, run};
+use crate::test_support::{CONTENT as BUILTIN, Scene, run, scene};
 use crate::world::*;
-use std::sync::Arc;
 
 /// Two dim rooms, a wall between them and a closed door in it: the player in the west room
 /// (human eyes), the east room for the hound (low-light eyes) to see, and a kobold behind the
@@ -49,30 +48,19 @@ fn keep(w: &mut World, id: ActorId, source: AllySource) {
 
 /// The fixture with an ally of type `beast`, a summon as yet.
 fn hall_with(kobold: bool, door: char, beast: &str) -> World {
-    let content = hall_content(kobold, door);
-    let mut w = World::new(content, "bond_hall", Some(7)).expect("world");
+    let mut w = bond_hall(kobold, door).world();
     run(&mut w, &format!("ally:{beast}"));
     w
 }
 
-/// The hall's content: the builtin with the hall's level and scenario.
-fn hall_content(kobold: bool, door: char) -> Arc<Content> {
+/// The hall: two dim rooms, `door` between them, and a kobold in the far one when `kobold`.
+fn bond_hall(kobold: bool, door: char) -> Scene {
     let k = if kobold { "k" } else { "." };
     let map = format!(
-        "##############\n#@....#......#\n#.....{door}..{k}...#\n#.....#......#\n##############\n"
+        "##############\n#@....#......#\n#.....{door}..{k}...#\n#.....#......#\n##############"
     );
-    let level = format!(
-        "name = \"Bond\"\nambient = [20, 20, 20, 0]\nmap = '''\n{map}'''\n[legend]\n\
-         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-         \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n"
-    );
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/bond_hall.toml", &level);
-    files.insert(
-        "scenarios/bond_hall.toml",
-        "name = \"Bond\"\nstart_level = \"bond_hall\"\nseed = 7\nhp = 1000\n",
-    );
-    Arc::new(Content::load(&files).expect("the fixture content loads"))
+    let hall = scene(&map).level("ambient = [20, 20, 20, 0]");
+    hall.legend('k', "creature = \"kobold\"").seed(7)
 }
 
 fn bond(w: &mut World) {
@@ -220,23 +208,11 @@ fn a_dazzled_player_keeps_the_companions_view() {
         ".".repeat(28),
         "#".repeat(32)
     );
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/glare_bond.toml",
-        &format!(
-            "name = \"Corridor\"\nambient = [60, 60, 60, 0]\nmap = '''\n{corridor}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"B\" = {{ terrain = \"floor\", light = \"brazier\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/glare_bond.toml",
-        "name = \"Corridor\"\nstart_level = \"glare_bond\"\nseed = 7\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    let spec = "drow,ranger".parse().expect("a character");
-    let mut w =
-        World::start_run(content, "glare_bond", Some(7), Some(&spec), None, true).expect("world");
+    let corridor = scene(&corridor).level("ambient = [60, 60, 60, 0]");
+    let corridor = corridor
+        .legend('B', "light = \"brazier\"")
+        .character("drow,ranger");
+    let mut w = corridor.kit().seed(7).world();
     let beast = w.companion().expect("the ranger's beast");
     put(&mut w, beast, Pos::new(25, 1));
     let far = Pos::new(28, 1);
@@ -270,9 +246,7 @@ fn a_companion_in_the_retinue_lends_no_eyes() {
 /// The fixture with a witch's familiar of type `beast`, a greater one (tier 2, its senses hers)
 /// when `sight`, else a tier 1 one.
 fn familiar_hall(door: char, beast: &str, sight: bool) -> (World, ActorId, Pos) {
-    let spec = "human,witch".parse().expect("a character");
-    let content = hall_content(true, door);
-    let mut w = World::with_character(content, "bond_hall", Some(7), Some(&spec)).expect("world");
+    let mut w = bond_hall(true, door).character("human,witch").world();
     run(&mut w, &format!("ally:{beast}"));
     let id = w.allies_of(w.state.player)[0];
     keep(&mut w, id, AllySource::Familiar(snel()));
@@ -288,7 +262,7 @@ fn familiar_hall(door: char, beast: &str, sight: bool) -> (World, ActorId, Pos) 
 fn a_greater_familiar_shares_its_sight() {
     let (mut w, cat, at) = familiar_hall('#', "cat", false);
     // The kobold beside where the cat goes would fight it: gone.
-    let kobold = w.state.actor_at("bond_hall", at).expect("the kobold").id;
+    let kobold = w.state.actor_at("scene", at).expect("the kobold").id;
     w.state.actors.remove(&kobold);
     put(&mut w, cat, Pos::new(9, 1));
     let far = Pos::new(12, 3);
