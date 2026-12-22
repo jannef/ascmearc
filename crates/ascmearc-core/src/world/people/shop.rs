@@ -275,12 +275,30 @@ pub(in crate::world) fn take(
     gone
 }
 
+/// Where a keeper pushes one stepping from `from` out onto `to`, on the shop floor between the
+/// corners `min` and `max`: one cell the other way from the step, or else onto the nearest `free`
+/// cell of the floor (the first in row order among the nearest), or else nowhere.
+pub(super) fn pushed_back(
+    (min, max): (Pos, Pos),
+    (from, to): (Pos, Pos),
+    free: impl Fn(Pos) -> bool,
+) -> Pos {
+    let back = Pos::new(2 * from.x - to.x, 2 * from.y - to.y);
+    let floor = (min.y..=max.y).flat_map(|y| (min.x..=max.x).map(move |x| Pos::new(x, y)));
+    (floor.filter(|&p| p != from && free(p)))
+        .min_by_key(|&p| (p != back, p.dist2(from)))
+        .unwrap_or(from)
+}
+
 /// What a drop or a sale in a shop does with the stacks chosen, worked out before anything
 /// changes.
 #[derive(Default)]
 struct Deal {
     /// Unpaid goods going back on the shop floor.
     back: Vec<Stack>,
+    /// The player's own things the shop would buy, but its keeper's purse cannot pay for: not
+    /// sold.
+    too_dear: Vec<Stack>,
     /// The player's own things sold, and what they fetch.
     sold: Vec<Stack>,
     payment: u32,
@@ -543,6 +561,9 @@ impl World {
                 .role("who", name.clone())
                 .role("what", stacks_arg(stacks, world.lore()))
         };
+        if !deal.too_dear.is_empty() {
+            self.say(about(msg::people::CANNOT_AFFORD, &deal.too_dear, self));
+        }
         if !deal.kept.is_empty() {
             let what = stacks_arg(&deal.kept, self.lore());
             self.say(Msg::new(msg::items::KEPT_FOR_QUEST).role("what", what));
@@ -601,7 +622,7 @@ impl World {
 
     /// What dropping (or selling) the stacks `chosen` of `inventory` in `shop` does (see
     /// [`World::trade`]). A sale the keeper's purse cannot pay for does not happen.
-    fn deal(&mut self, shop: &Shop, inventory: &[Stack], chosen: &Positions, sell: bool) -> Deal {
+    fn deal(&self, shop: &Shop, inventory: &[Stack], chosen: &Positions, sell: bool) -> Deal {
         let content = self.content.clone();
         let shops = content.shops();
         let favour = self.player_favour();
@@ -645,13 +666,7 @@ impl World {
         let purse = (self.state.actors.get(&shop.keeper))
             .map_or(0, |k| count_of(&k.inventory, shops.currency));
         if purse < deal.payment {
-            let what = stacks_arg(&deal.sold, self.lore());
-            self.say(
-                Msg::new(msg::people::CANNOT_AFFORD)
-                    .role("who", Phrase::literal(&shop.name))
-                    .role("what", what),
-            );
-            deal.sold.clear();
+            deal.too_dear = std::mem::take(&mut deal.sold);
             deal.payment = 0;
             return deal;
         }
@@ -690,10 +705,8 @@ impl World {
     }
 
     /// Where the player ends up trying to step from `from` onto `to`, if the keeper of the open
-    /// shop they stand in turns them back: `to` is one of its ways out and they
-    /// owe it something. They are pushed one cell away from the way out, the other way from the
-    /// step, or else onto the nearest free cell of the shop floor (the first in row order among
-    /// the nearest), or else they stay where they are. Says why.
+    /// shop they stand in turns them back ([`pushed_back`]): `to` is one of its ways out and they
+    /// owe it something. Says why.
     ///
     /// Owing more gold than they carry, they are turned back once with a warning (the shop is
     /// `warned`); after that, still short, a step (not a run's) goes through (`None`), and leaving
@@ -710,22 +723,10 @@ impl World {
         }
         let level = self.state.current();
         let free = |p: Pos| {
-            p != from
-                && shop.contains(p)
-                && (level.terrain.get(p)).is_some_and(|&t| self.content.terrain(t).walkable)
+            (level.terrain.get(p)).is_some_and(|&t| self.content.terrain(t).walkable)
                 && self.state.actor_at(&level.record.id, p).is_none()
         };
-        let back = Pos::new(2 * from.x - to.x, 2 * from.y - to.y);
-        let floor = (shop.min.y..=shop.max.y)
-            .flat_map(|y| (shop.min.x..=shop.max.x).map(move |x| Pos::new(x, y)));
-        let land = if free(back) {
-            back
-        } else {
-            floor
-                .filter(|&p| free(p))
-                .min_by_key(|p| p.dist2(from))
-                .unwrap_or(from)
-        };
+        let land = pushed_back((shop.min, shop.max), (from, to), free);
         let keeper = Phrase::literal(&shop.name);
         let line = match short {
             true => msg::people::WARNS_THIEF,

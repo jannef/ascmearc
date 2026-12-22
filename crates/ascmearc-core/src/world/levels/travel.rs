@@ -159,8 +159,7 @@ impl World {
             if let Some(why) = refusal {
                 match self.wriggle(target, why, to, seen) {
                     Wriggled::No => {
-                        self.refused(target, why, seen);
-                        return Spent::Nothing;
+                        return self.refuse(self.in_the_way(target, why, seen));
                     }
                     Wriggled::Stuck(spent) => return spent,
                     Wriggled::Past => {}
