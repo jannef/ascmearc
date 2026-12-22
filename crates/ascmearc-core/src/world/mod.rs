@@ -1232,11 +1232,11 @@ impl World {
                 actor.id
             )));
         }
-        if let Some(actor) = state
-            .actors
-            .values()
-            .find(|a| !a.effects.is_valid_for(&content, a.talent_mods(&content)))
-        {
+        // Its talents summed here: the stored sum is made as the state is assembled.
+        if let Some(actor) = state.actors.values().find(|a| {
+            let mods = (a.rare().talents).mods(&content, &a.effects, a.slotted(&content));
+            !a.effects.is_valid_for(&content, &mods)
+        }) {
             return Err(WorldError::InconsistentState(format!(
                 "actor {} suffers status effects this content does not have",
                 actor.id
