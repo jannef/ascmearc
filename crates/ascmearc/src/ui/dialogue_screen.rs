@@ -418,7 +418,7 @@ mod tests {
             items: None,
             ware: None,
         });
-        let screen = DialogueScreen::new(&talk, &view);
+        let screen = DialogueScreen::new(Some(&talk), &view);
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console);
@@ -436,7 +436,7 @@ mod tests {
         let view = world.perception();
         let mut talk = last_talk(&outcome).expect("talked").clone();
         talk.topics = vec![talk.topics[0].clone(); 11];
-        let screen = DialogueScreen::new(&talk, &view);
+        let screen = DialogueScreen::new(Some(&talk), &view);
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console);
@@ -464,7 +464,7 @@ mod tests {
             items: Some(3),
             ware: None,
         });
-        let mut screen = DialogueScreen::new(&talk, &view);
+        let mut screen = DialogueScreen::new(Some(&talk), &view);
         let mut console = Console::default();
         console.resize(80, 30);
         let bindings = Bindings::default();
@@ -497,7 +497,7 @@ mod tests {
             items: Some(items),
             ware: None,
         });
-        let mut screen = DialogueScreen::new(&talk, &view);
+        let mut screen = DialogueScreen::new(Some(&talk), &view);
         screen.gold = gold;
         let mut console = Console::default();
         console.resize(80, 30);
@@ -544,7 +544,7 @@ mod tests {
             items: Some(2),
             ware: None,
         });
-        let mut screen = DialogueScreen::new(&talk, &view);
+        let mut screen = DialogueScreen::new(Some(&talk), &view);
         screen.gold = 1200;
         // The hermit sells no decursing: say the topic is one, as a temple's is.
         if let Some(last) = screen.per_cursed.last_mut() {
@@ -576,7 +576,7 @@ mod tests {
                  35% faster",
             )),
         });
-        let mut screen = DialogueScreen::new(&talk, &view);
+        let mut screen = DialogueScreen::new(Some(&talk), &view);
         screen.gold = gold;
         let mut console = Console::default();
         console.resize(80, 30);

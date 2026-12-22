@@ -558,7 +558,7 @@ impl ObjectScreen {
     /// row (or the last one); marks, which name positions, are dropped.
     pub fn refresh(&mut self, view: &PerceptionView<'_>) {
         let (cursor, looked, dropping) = (self.entries.cursor(), self.looked, self.dropping);
-        *self = Self::new(self.list, Some(view));
+        *self = Self::new(self.list, view);
         self.dropping = dropping;
         self.entries
             .select(cursor.min(self.entries.iter().count().saturating_sub(1)));

@@ -324,7 +324,7 @@ impl CharacterScreen {
     /// to the pages where actions are taken.
     pub fn refresh(&mut self, view: &PerceptionView<'_>) {
         let scroll = std::mem::take(&mut self.scroll);
-        *self = Self::new(Some(view));
+        *self = Self::new(view);
         self.scroll = scroll;
     }
 

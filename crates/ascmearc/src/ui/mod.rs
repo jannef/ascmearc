@@ -145,7 +145,6 @@ use crate::render::grid::MapGrid;
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
 use ascmearc_core::Pos;
-use ascmearc_core::ability::Ability;
 use ascmearc_core::blood::Stain;
 use ascmearc_core::burden::Burden;
 use ascmearc_core::color::Rgb;

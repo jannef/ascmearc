@@ -119,7 +119,7 @@ impl ProfessionScreen {
     /// The run changed (a recipe made): the rows read again, the cursor where it was.
     pub fn refresh(&mut self, view: &PerceptionView<'_>) {
         let cursor = self.recipes.cursor();
-        *self = Self::new(Some(view), self.skill);
+        *self = Self::new(view, self.skill);
         if cursor < self.recipes.iter().count() {
             self.recipes.select(cursor);
         }
