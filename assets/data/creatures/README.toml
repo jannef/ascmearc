@@ -47,8 +47,8 @@
 #                prefers them; harm, hexes that lay a
 #                plain status, heals by touch, and buffs (no zones, corpses, open sky, pushes,
 #                charms, summons, cleansings, or utilities). Each cast spends the spell's cost
-#                from its `mana`. Up to level 10 only level-1 harm and level 3 or lower hexes,
-#                heals, and buffs, and rarity "very_rare"
+#                from its `mana`. Up to level 10 only spells of `difficulty` 11 or less, and
+#                rarity "very_rare"
 #   area_cooldown  a caster's cooldown on its harmful area spells (a burst, cone, or line that
 #                harms, or Chain lightning's arcs), in seconds, 6 to 600 (default 18: the
 #                `area_spell` status of status/, a degree per 6 s); only on a type with spells.

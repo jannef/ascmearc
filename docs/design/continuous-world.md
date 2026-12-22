@@ -3,8 +3,8 @@
 **Approved by the owner, 2026-12-05** ("approve with these and start cracking"), with the six
 answers of "The owner's decisions" below written in. Written against `origin/main` at
 3ce4b3787; timings measured on Linux at cb0e90b69.
-Nothing here is built; §13 cuts it into PRs. Every statement about today's game names the file
-it was read from.
+The surface is built, the underground is not (#3025); §13 cuts it into PRs. Every statement about
+the game as it was then names the file it was read from.
 
 **The owner's direction (2026-12-05), in their words:**
 
