@@ -8,7 +8,7 @@ use crate::ui::moments;
 use ascmearc_core::combat::Strike;
 use ascmearc_core::content::ContentFiles;
 use ascmearc_core::content::ObjectId;
-use ascmearc_core::noise::Volume;
+use ascmearc_core::noise::{SoundKind, Volume};
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{Action, AttackKind, Dir, Event, MissileEnd, Pos, SpellShape, World};
 use ascmearc_sfx::files::{Happening, Key, Trigger};
@@ -522,8 +522,7 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
         let told: Vec<Perceived> = (view.sounds().iter())
             .map(|s| Perceived {
                 at: 0.0,
-                happening: (Happening::new(Trigger::Heard).word(Key::Heard, s.kind.name()))
-                    .word(Key::Volume, s.volume.name()),
+                happening: files::heard(s.kind, s.volume),
                 place: Some((s.pos.x - viewer.x, s.pos.y - viewer.y)),
             })
             .collect();
@@ -571,9 +570,7 @@ fn a_seen_happening_is_placed_and_quieter_away_and_a_heard_one_is_its_volume() {
         .position(|e| e.id == "lightning_bolt");
     let strike = (Happening::new(Trigger::Spell).id(Key::Effect, lightning.map(|i| i as u32)))
         .word(Key::Phase, "impact");
-    let footsteps = |volume: &str| {
-        (Happening::new(Trigger::Heard).word(Key::Heard, "footsteps")).word(Key::Volume, volume)
-    };
+    let footsteps = |volume| files::heard(SoundKind::Footsteps, volume);
     let placed = |at: f64, happening, place| Perceived {
         at,
         happening,
@@ -585,9 +582,9 @@ fn a_seen_happening_is_placed_and_quieter_away_and_a_heard_one_is_its_volume() {
         placed(0.0, strike, (3, 0)),
         placed(1.0, strike, (-20, 4)),
         placed(2.0, pickup, (6, 0)),
-        placed(3.0, footsteps("loud"), (2, -1)),
-        placed(4.0, footsteps("clear"), (-5, 0)),
-        placed(5.0, footsteps("faint"), (40, 0)),
+        placed(3.0, footsteps(Volume::Loud), (2, -1)),
+        placed(4.0, footsteps(Volume::Clear), (-5, 0)),
+        placed(5.0, footsteps(Volume::Faint), (40, 0)),
     ];
     let mut lines = Vec::new();
     for (name, settings) in [

@@ -2,7 +2,7 @@
 //! that name the content and their refusals, and the clash of two rules found only then (two
 //! creature tags one creature carries).
 
-use super::files::{load, tags};
+use super::files::{heard, load, tags};
 use crate::test_support::{CONTENT, GAME};
 use ascmearc_core::content::{ContentError, ContentFiles};
 use ascmearc_core::noise::{SoundKind, Volume};
@@ -183,22 +183,22 @@ fn each_refusal_of_the_contents_names_is_the_map_files() {
     assert_eq!(with_map(&apart).expect("loads").map().rules().len(), 3);
 }
 
-/// A sound of the kind named `kind` heard at `volume`.
-fn heard(kind: &str, volume: Volume) -> Happening {
-    let kind = SoundKind::ALL.iter().find(|k| k.name() == kind);
-    let kind = *kind.expect("a kind") as u32;
-    (Happening::new(Trigger::Heard).id(Key::Heard, Some(kind))).id(Key::Volume, Some(volume as u32))
-}
-
 #[test]
 fn the_shipped_map_answers_what_is_heard_by_its_kind_at_every_volume() {
     for volume in Volume::ALL {
-        assert_eq!(shipped(&heard("footsteps", volume)), ["step"], "{volume:?}");
-        assert_eq!(shipped(&heard("door_opened", volume)), ["door"]);
-        assert_eq!(shipped(&heard("door_closed", volume)), ["door"]);
-        assert_eq!(shipped(&heard("fighting", volume)), ["hit"]);
-        assert_eq!(shipped(&heard("thunder", volume)), ["thunder_roll"]);
-        assert!(shipped(&heard("howl", volume)).is_empty());
+        assert_eq!(
+            shipped(&heard(SoundKind::Footsteps, volume)),
+            ["step"],
+            "{volume:?}"
+        );
+        assert_eq!(shipped(&heard(SoundKind::DoorOpened, volume)), ["door"]);
+        assert_eq!(shipped(&heard(SoundKind::DoorClosed, volume)), ["door"]);
+        assert_eq!(shipped(&heard(SoundKind::Fighting, volume)), ["hit"]);
+        assert_eq!(
+            shipped(&heard(SoundKind::Thunder, volume)),
+            ["thunder_roll"]
+        );
+        assert!(shipped(&heard(SoundKind::Howl, volume)).is_empty());
     }
     // A heard happening that says no kind matches no rule.
     assert!(shipped(&Happening::new(Trigger::Heard)).is_empty());
@@ -220,7 +220,7 @@ sound = "door"
 "#,
     )
     .expect("loads");
-    let plays = |volume| sounds.map().plays(&heard("bell", volume)).len();
+    let plays = |volume| sounds.map().plays(&heard(SoundKind::Bell, volume)).len();
     let all = (
         plays(Volume::Faint),
         plays(Volume::Clear),

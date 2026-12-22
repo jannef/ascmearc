@@ -20,7 +20,7 @@
 //! its timeline; everything else when the turn is shown. With the `motion` effect off every
 //! moment is the turn's start.
 
-use super::files::tags;
+use super::files::{heard, tags};
 use crate::game::Game;
 use crate::ui::moments;
 use ascmearc_core::combat::Strike;
@@ -95,12 +95,9 @@ pub fn happenings(game: &Game, sounds: &Sounds, motion: bool, known: &mut Known)
         // What was heard from sources the player does not see: the kind, the volume, the placed
         // cell. When the turn is shown.
         for sound in view.sounds() {
-            let happening = (Happening::new(Trigger::Heard))
-                .id(Key::Heard, Some(sound.kind as u32))
-                .id(Key::Volume, Some(sound.volume as u32));
             seen.push(Perceived {
                 at: 0.0,
-                happening,
+                happening: heard(sound.kind, sound.volume),
                 place: Some(offset(viewer, sound.pos)),
             });
         }

@@ -5,7 +5,7 @@
 use ascmearc_core::content::{Content, ContentError, ContentFiles};
 use ascmearc_core::noise::{SoundKind, Volume};
 use ascmearc_core::perception::SeenActor;
-use ascmearc_sfx::files::{Key, SoundMap, Sounds};
+use ascmearc_sfx::files::{Happening, Key, SoundMap, Sounds, Trigger};
 
 /// The sounds of `files`, whose content is loaded.
 pub fn load(files: &ContentFiles, content: &Content) -> Result<Sounds, ContentError> {
@@ -72,4 +72,11 @@ pub fn tags(map: &SoundMap, content: &Content, actor: &SeenActor) -> u32 {
     (map.tags().iter().enumerate())
         .filter(|(_, tag)| content.trait_id(tag).is_some_and(|t| actor.is(content, t)))
         .fold(0, |bits, (place, _)| bits | 1 << place)
+}
+
+/// What was heard, as the map is asked of it: a sound of `kind` at `volume`.
+pub fn heard(kind: SoundKind, volume: Volume) -> Happening {
+    Happening::new(Trigger::Heard)
+        .id(Key::Heard, Some(kind as u32))
+        .id(Key::Volume, Some(volume as u32))
 }
