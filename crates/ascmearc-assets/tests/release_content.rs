@@ -1,15 +1,19 @@
 //! A release build's content (the plain build, without the `showcase` feature): the test world
 //! is not in it, and New run lists exactly the campaigns' starts. Run by CI's
-//! release-configuration job (`cargo test -p ascmearc-assets --test release_content`): the content
-//! the binaries embed, in one small harness. A build with the test world (`cargo test
-//! --workspace`, whose binaries' tests turn the feature on) compiles it empty.
-#![cfg(not(feature = "showcase"))]
+//! release-configuration job (`cargo test -p ascmearc-assets --test release_content`) on the
+//! content the binaries embed, in one small harness. A build with the test world (`cargo test
+//! --workspace`, whose binaries' tests turn the feature on) checks the same content with the test
+//! world's files taken out.
 
-use ascmearc_core::content::CampaignKind;
+use ascmearc_core::content::{CampaignKind, Content};
 
 #[test]
 fn release_content() {
-    let content = ascmearc_assets::content().expect("a release build's content loads");
+    let mut files = ascmearc_assets::files();
+    if ascmearc_assets::SHOWCASE {
+        files.remove("campaigns/showcase");
+    }
+    let content = Content::load(&files).expect("a release build's content loads");
     for c in content.campaigns() {
         assert_eq!(c.kind, CampaignKind::Campaign, "test campaign `{}`", c.id);
     }
