@@ -85,11 +85,7 @@ fn spread(i: usize) -> i32 {
 
 /// A cell for each of `marks`, in their order: the cell nearest it that is `free` and no
 /// earlier one's; none for a mark, nor for those after it, once no cell is left.
-fn spots(
-    marks: impl Iterator<Item = Pos>,
-    free: impl Fn(Pos) -> bool,
-    reach: i32,
-) -> Vec<Pos> {
+fn spots(marks: impl Iterator<Item = Pos>, free: impl Fn(Pos) -> bool, reach: i32) -> Vec<Pos> {
     let mut spots = Vec::new();
     for mark in marks {
         let Some(spot) = nearest(mark, |q| free(q) && !spots.contains(&q), reach) else {
@@ -329,6 +325,10 @@ mod tests {
         let of = |marks: &[i32]| spots(marks.iter().map(|&x| at(x)), free, 5);
         assert_eq!(of(&[3, 1]), [at(3), at(1)], "on their marks");
         assert_eq!(of(&[0, 0]), [at(1), at(2)], "the next one along");
-        assert_eq!(of(&[2, 2, 2, 2, 2]).len(), 4, "as many as there is room for");
+        assert_eq!(
+            of(&[2, 2, 2, 2, 2]).len(),
+            4,
+            "as many as there is room for"
+        );
     }
 }

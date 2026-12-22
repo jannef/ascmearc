@@ -323,6 +323,10 @@ fn walking_onto_thin_ice_marks_swim_for_its_check() {
 #[test]
 fn choking_takes_its_percent_rounded_up_and_never_nothing() {
     for (max_hp, percent, taken) in [(40, 10, 4), (41, 10, 5), (3, 10, 1), (0, 10, 1)] {
-        assert_eq!(super::swim::choked(max_hp, percent), taken, "{percent} % of {max_hp}");
+        assert_eq!(
+            super::swim::choked(max_hp, percent),
+            taken,
+            "{percent} % of {max_hp}"
+        );
     }
 }
