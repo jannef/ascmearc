@@ -468,8 +468,8 @@ fn every_object_in_a_hand_made_level_stands_on_the_ground_beside_it() {
             let under = crate::ground::under(
                 &content,
                 t,
-                template.ground.get(&p).copied(),
-                template.floor,
+                || template.ground.get(&p).copied(),
+                || template.floor,
             )
             .or(content.default_ground(t));
             let around = ground_around(&content, template, p);

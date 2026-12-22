@@ -363,12 +363,8 @@ impl LevelState {
     /// floor; `None` where nothing says, and out of bounds.
     pub(crate) fn ground_at(&self, content: &Content, p: Pos) -> Option<TerrainId> {
         let terrain = *self.terrain.get(p)?;
-        // Most cells: asked of every cell in sight, so before the two lookups.
-        if content.terrain(terrain).is_ground() {
-            return Some(terrain);
-        }
-        let named = self.ground.get(&p).copied();
-        crate::ground::under(content, terrain, named, self.record_at(p).floor)
+        let named = || self.ground.get(&p).copied();
+        crate::ground::under(content, terrain, named, || self.record_at(p).floor)
     }
 
     /// Whether the cell at `p` is under a roof now (`crate::ground::roofed`; ground truth, `false`
