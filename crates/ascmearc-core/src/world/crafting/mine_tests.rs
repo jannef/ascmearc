@@ -22,9 +22,11 @@ use crate::world::*;
 /// floor with a pick-axe in the pack.
 fn content(generator: &str, danger: u8, ores: &str) -> Arc<Content> {
     let mut files = ContentFiles::builtin();
+    // A type a draw at the danger gives.
+    let folk = if danger < 9 { "rat" } else { "ultroloth" };
     let branch = format!(
         "\n[[dungeon]]\nid = \"mine\"\nname = \"Mine\"\ndepth = 1\n[dungeon.level]\n\
-         generator = {{ kind = \"{generator}\" }}\nsize = [60, 30]\n{ores}\ndanger = {danger}\npopulation = [\"rat\"]\n\
+         generator = {{ kind = \"{generator}\" }}\nsize = [60, 30]\n{ores}\ndanger = {danger}\npopulation = [\"{folk}\"]\n\
          population_count = 0\n"
     );
     let dungeons = format!(
@@ -240,7 +242,7 @@ fn a_branch_s_ores_leave_out_the_others() {
 /// Deep, a check made on a branch of mithril breaks out mithril, named by its metal.
 #[test]
 fn deep_rock_gives_mithril_ore_named_by_its_metal() {
-    let content = content("rooms", 90, "ores = [\"mithril\", \"adamantium\"]");
+    let content = content("rooms", 60, "ores = [\"mithril\", \"adamantium\"]");
     let mut w = World::new(content, "mine", Some(3)).expect("world");
     train(&mut w, "mining", Some(10));
     let (at, wall) = (north(&w), wall(&w));

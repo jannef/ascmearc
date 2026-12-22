@@ -28,7 +28,8 @@ A Pit has five floors of hot, red-lit caves (45 °C). Its [traps](traps.md) are
 
 Fiends, and only fiends: from [lemures](creatures.md#creature-lemure) and
 [dretches](creatures.md#creature-dretch) up to [vrocks](creatures.md#creature-vrock),
-[nycaloths](creatures.md#creature-nycaloth), and the [erinyes](creatures.md#creature-erinyes).
+[erinyes](creatures.md#creature-erinyes), [mariliths](creatures.md#creature-marilith), and
+[arcanaloths](creatures.md#creature-arcanaloth).
 Demons and devils hate each other, so they fight on these floors as readily as they fight you
 (see [Factions](creatures.md#factions)). Nothing [strays](dungeons.md#strays) into a Pit, and
 nothing that lives there strays out.

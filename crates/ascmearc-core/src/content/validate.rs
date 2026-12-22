@@ -244,12 +244,12 @@ impl Content {
                     .map_err(|m| ContentError::new(file, format!("character: {m}")))?;
             }
         }
-        self.check_populations()
+        Ok(())
     }
 
     /// Every type of an area's `population` is one its draws may give ([`danger::comes`]) on some
     /// floor, at some level of the player's where the area grows with them.
-    fn check_populations(&self) -> Result<(), ContentError> {
+    pub(super) fn check_populations(&self) -> Result<(), ContentError> {
         for def in self.dungeons.iter() {
             // A branch whose danger never rises has no roster's top.
             let top = |e: super::Endless| e.roster_depth.min(danger::MAX_DANGER.into());
