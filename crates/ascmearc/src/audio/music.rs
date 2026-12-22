@@ -40,6 +40,7 @@
 use super::makers::MUSIC;
 use super::{linear, world};
 use crate::frontend::{BUS_MUSIC, Mark, StreamCommand};
+use crate::game::GameContent;
 use crate::settings::AudioSettings;
 use ascmearc_core::content::Content;
 use ascmearc_core::content::music::Place;
@@ -96,7 +97,7 @@ pub struct Music {
 /// One frame's view of the client, for the music.
 pub struct Now<'a> {
     pub settings: &'a AudioSettings,
-    pub content: &'a Arc<Content>,
+    pub content: &'a GameContent,
     /// Where the player is: a place with a cue, or none (a run, for now): [`place`].
     pub place: Option<Place>,
     /// The performance the player hears, in a run: [`Placed`].
@@ -139,7 +140,7 @@ impl Music {
     /// This frame's commands.
     pub fn frame(&mut self, now: &Now) -> Vec<StreamCommand> {
         let mut out = Vec::new();
-        let mix = now.content.sounds().mix().music;
+        let mix = now.content.1.mix().music;
         match self.place {
             Some((place, _)) if place == now.place => {}
             _ => self.place = Some((now.place, now.clock)),
@@ -147,7 +148,7 @@ impl Music {
         let quality = now.settings.music_quality;
         let current = |loaded: &Option<(Arc<Content>, Vec<u32>, Quality)>| {
             (loaded.as_ref())
-                .is_some_and(|(of, _, q)| Arc::ptr_eq(of, now.content) && *q == quality)
+                .is_some_and(|(of, _, q)| Arc::ptr_eq(of, &now.content.0) && *q == quality)
         };
         if !current(&self.loaded) && now.open {
             if let Some((_, pieces, _)) = self.loaded.take() {
@@ -163,7 +164,7 @@ impl Music {
                         .map(|piece| StreamCommand::Forget { piece }),
                 );
             }
-            let music = now.content.music();
+            let music = now.content.0.music();
             let mut numbers: Vec<u32> = Vec::new();
             let cued = (music.cues().iter().map(|cue| &cue.piece))
                 .chain(music.performers().iter().map(|p| &p.piece));
@@ -182,7 +183,7 @@ impl Music {
                     });
                 }
             }
-            self.loaded = Some((Arc::clone(now.content), numbers, quality));
+            self.loaded = Some((Arc::clone(&now.content.0), numbers, quality));
         }
         // Nothing is said of a content whose pieces the host has not been given: before the
         // first device, and while none is open for a new content or quality.
@@ -197,7 +198,7 @@ impl Music {
         }
         let wanted = (now.place)
             .filter(|_| !muted && !now.quiet)
-            .and_then(|place| now.content.music().cue(place))
+            .and_then(|place| now.content.0.music().cue(place))
             .map(|(index, _)| index as u32);
         match (self.playing, wanted) {
             (Some((piece, mono)), Some(wanted)) if piece == wanted => {
@@ -239,7 +240,7 @@ impl Music {
         muted: bool,
     ) -> Vec<StreamCommand> {
         let mut out = Vec::new();
-        let content = now.content.sounds();
+        let content = now.content.1;
         let mix = content.mix();
         let placed = mix.music.placed;
         let settings = now.settings;

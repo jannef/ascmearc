@@ -9,8 +9,8 @@ its threads are `client.md` "The engine's mixer"; `cargo xtask sfx` is in `cli.m
 ## The crates
 
 - **The synthesiser knows no game.** `crates/ascmearc-sfx` is the game's side of a sound: its
-  mix (category, priority, instances, cooldown, ducking), the sound files' form, and the sound
-  set the host's set-up thread renders. It depends on the synthesiser and the music crate, never
+  mix (category, priority, instances, cooldown, ducking), the sound files' form and loader, and
+  the sound set the host's set-up thread renders. It depends on the synthesiser and the music crate, never
   the other way round.
 - **The workspace makes the synthesiser's types by their constructors**, never by a literal,
   and a match on one of its enumerations has a `_` arm (#2437; the rule is in the synthesiser's
@@ -18,9 +18,9 @@ its threads are `client.md` "The engine's mixer"; `cargo xtask sfx` is in `cli.m
 
 ## The sound files: `data/sounds/`
 
-- **Presentation only**: no rule reads the folder and it is not in the content fingerprint, so
-  changing a sound or a mix number keeps every save and replay valid (a test plays one run with
-  sounds added and the mix changed and compares the state hash after each action).
+- **Presentation only**: the simulation says what happens and is heard, and knows no sound; the
+  client's map answers it by the simulation's own names. The folder is not in the content
+  fingerprint, so changing a sound or a mix number keeps every save and replay valid.
 - `README.toml` is the vocabulary for authors; `limits.toml` what content may ask for;
   `mix.toml` how the sounds are put together; `map.toml` the event map
   (`docs/design/audio.md` §5.1); any other file a family of `[[sound]]` entries, each one flat
@@ -37,7 +37,9 @@ its threads are `client.md` "The engine's mixer"; `cargo xtask sfx` is in `cli.m
 
 ## The loader
 
-The loader is `crates/ascmearc-core/src/content/sound/`.
+`crates/ascmearc-sfx/src/files/` reads and checks the files, with the simulation's names in the
+map as text; `crates/ascmearc/src/audio/files.rs` finds them in the content. A name the content
+lacks fails the game's start, not `ascmearc-cli` or xtask, which load no resolved map.
 
 - **Every error names its file**, and a sound's error names the sound and its field's line.
   Each refusal has a test.
@@ -47,12 +49,12 @@ The loader is `crates/ascmearc-core/src/content/sound/`.
   that could answer one happening fail the load, both named (checked again once the ids are
   known). `cargo xtask sfx --map` lists the rules and what no rule answers.
 - **A new sound** is one `[[sound]]` entry in a family file and, to be heard, one `[[on]]` rule
-  in `map.toml`. A new trigger is built into `content/sound/map.rs` with its selectors.
+  in `map.toml`. A new trigger is built into `files/map.rs` with its selectors.
 
 ## The game's sounds
 
 - **A changed render hash is a changed sound**: each sound's render is held in an `insta`
-  snapshot (`content/sound/render_tests.rs`); name the change in the PR and read the numbers'
+  snapshot (`files/render_tests.rs`); name the change in the PR and read the numbers'
   diff. A sound is also held the same at 44.1 and 96 kHz as at 48.
 - **The lightning is the owner's pick by ear** (#2312, "B5 storm"); the other sounds' trims are
   set by measure so the set sits together, for the owner's ear to settle.

@@ -1,0 +1,75 @@
+//! The sound files as the client loads them, beside the content: `ascmearc_sfx::files` reads and
+//! checks them, and here what the event map names of the simulation gets its numbers, each
+//! refusal the map's.
+
+use ascmearc_core::content::{Content, ContentError, ContentFiles};
+use ascmearc_core::noise::{SoundKind, Volume};
+use ascmearc_core::perception::SeenActor;
+use ascmearc_sfx::files::{Key, SoundMap, Sounds};
+
+/// The sounds of `files`, whose content is loaded.
+pub fn load(files: &ContentFiles, content: &Content) -> Result<Sounds, ContentError> {
+    (Sounds::load(files.table("sounds")))
+        .and_then(|mut sounds| {
+            sounds.resolve(|key, name| ids(content, key, name))?;
+            Ok(sounds)
+        })
+        .map_err(|e| files.blame(ContentError::new(&e.file, e.message)))
+}
+
+/// The numbers of what `key` calls `name`, or why it has none ([`SoundMap::resolve`]).
+fn ids(content: &Content, key: Key, name: &str) -> Result<Vec<u32>, String> {
+    let (what, id) = match key {
+        Key::Terrain => (
+            "no terrain is",
+            content.terrain_id(name).map(|id| u32::from(id.0)),
+        ),
+        Key::Creature => {
+            let kinds: Vec<u32> = (content.kinds_tagged(name))
+                .map(|id| u32::from(id.0))
+                .collect();
+            return match kinds.is_empty() {
+                true => Err(format!("no creature has the tag `{name}`")),
+                false => Ok(kinds),
+            };
+        }
+        Key::Damage => (
+            "no damage type is",
+            content.damage_type_id(name).map(|id| u32::from(id.0)),
+        ),
+        Key::Effect => (
+            "no effect of `data/effects.toml` is",
+            (content.effects().iter().position(|e| e.id == name)).map(|i| i as u32),
+        ),
+        Key::Trap => (
+            "no trap is",
+            content.trap_id(name).map(|id| u32::from(id.0)),
+        ),
+        Key::Status => (
+            "no status is",
+            content.status_id(name).map(|id| u32::from(id.0)),
+        ),
+        Key::Heard => (
+            "no sound heard is",
+            (SoundKind::ALL.iter().find(|k| k.name() == name)).map(|&k| k as u32),
+        ),
+        Key::Volume => (
+            "no volume is",
+            (Volume::ALL.iter().find(|v| v.name() == name)).map(|&v| v as u32),
+        ),
+        _ => (
+            "no message is",
+            content.english().templates().get(name).map(|_| 0),
+        ),
+    };
+    id.map(|id| vec![id])
+        .ok_or_else(|| format!("{what} `{name}`"))
+}
+
+/// A happening's [`Key::Creature`] for `actor`: the map's tags it shows ([`SoundMap::tags`]),
+/// asked of [`SeenActor::is`].
+pub fn tags(map: &SoundMap, content: &Content, actor: &SeenActor) -> u32 {
+    (map.tags().iter().enumerate())
+        .filter(|(_, tag)| content.trait_id(tag).is_some_and(|t| actor.is(content, t)))
+        .fold(0, |bits, (place, _)| bits | 1 << place)
+}

@@ -2,8 +2,9 @@
 //! (no set yet, a capture, the cooldown, reduced audio, the cap); and the schedule.
 
 use super::*;
-use crate::test_support::CONTENT;
-use ascmearc_core::content::{ContentFiles, UiAct};
+use crate::test_support::GAME;
+use ascmearc_core::content::ContentFiles;
+use ascmearc_sfx::files::UiAct;
 
 /// A frame's length: 60 a second.
 const FRAME: f32 = 1.0 / 60.0;
@@ -11,16 +12,16 @@ const FRAME: f32 = 1.0 / 60.0;
 const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
 
 /// The built-in content with the files `changed` (`(path, text)`).
-fn content_with(changed: &[(&str, &str)]) -> Arc<Content> {
+fn content_with(changed: &[(&str, &str)]) -> GameContent {
     let mut files: ContentFiles = ascmearc_assets::files();
     for (path, text) in changed {
         files.insert(path, text);
     }
-    Arc::new(Content::load(&files).expect("the changed content loads"))
+    GameContent::load(&files).expect("the changed content loads")
 }
 
 /// A client's sound whose device has opened and whose set has been sent.
-fn ready(content: &Arc<Content>, settings: &AudioSettings) -> Sound {
+fn ready(content: &GameContent, settings: &AudioSettings) -> Sound {
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
     let first = sound.frame(settings, content, &[], FRAME, false);
@@ -34,9 +35,9 @@ fn beep() -> Ui {
 }
 
 /// The sound each play is of, by the set's numbers.
-fn ids(content: &Content, plays: &[Play]) -> Vec<String> {
-    let packed = Packed::of(content);
-    let sounds = content.sounds().all();
+fn ids(content: &GameContent, plays: &[Play]) -> Vec<String> {
+    let packed = Packed::of(&content.1);
+    let sounds = content.1.all();
     (plays.iter())
         .map(|play| {
             let id = sounds
@@ -49,11 +50,11 @@ fn ids(content: &Content, plays: &[Play]) -> Vec<String> {
 
 #[test]
 fn a_volume_plays_the_beep_in_the_middle_on_the_interfaces_bus() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
     let mut sound = ready(&content, &settings);
     let audio = sound.frame(&settings, &content, &[beep()], FRAME, false);
-    let packed = Packed::of(&content);
-    let beep = content.sounds().get("beep").expect("the beep");
+    let packed = Packed::of(&content.1);
+    let beep = content.1.get("beep").expect("the beep");
     let expected = Play {
         buffer: packed.number("beep", 0, None).expect("a buffer"),
         delay: 0.0,
@@ -81,7 +82,7 @@ fn a_volume_plays_the_beep_in_the_middle_on_the_interfaces_bus() {
 /// engine's `a_play_before_its_buffer_is_ready_is_dropped`), and none waits to sound late.
 #[test]
 fn no_play_is_sent_before_the_set_and_none_waits_for_it() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
     let mut sound = Sound::new(false);
     for _ in 0..3 {
         let audio = sound.frame(&settings, &content, &[beep()], FRAME, false);
@@ -122,7 +123,7 @@ fn no_play_is_sent_before_the_set_and_none_waits_for_it() {
 
 #[test]
 fn a_capture_and_frozen_time_are_quiet() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
     let mut sound = ready(&content, &settings);
     let quiet = sound.frame(&settings, &content, &[beep()], FRAME, true);
     assert!(quiet.plays.is_empty());
@@ -133,8 +134,8 @@ fn a_capture_and_frozen_time_are_quiet() {
 
 #[test]
 fn a_sound_in_its_cooldown_does_not_start_again() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
-    let cooldown = content.sounds().get("beep").expect("the beep").mix.cooldown;
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
+    let cooldown = content.1.get("beep").expect("the beep").mix.cooldown;
     let mut sound = ready(&content, &settings);
     let first = sound.frame(&settings, &content, &[beep()], FRAME, false);
     assert_eq!(first.plays.len(), 1);
@@ -152,7 +153,7 @@ fn a_sound_in_its_cooldown_does_not_start_again() {
 
 #[test]
 fn a_changed_volume_beeps_on_the_rows_own_bus() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
     let rows: [(fn(&mut AudioSettings), u8); 4] = [
         (|a| a.master = 50, BUS_INTERFACE),
         (|a| a.interface = 90, BUS_INTERFACE),
@@ -185,7 +186,7 @@ fn a_changed_volume_beeps_on_the_rows_own_bus() {
 
 #[test]
 fn mono_sends_no_width_and_reduced_audio_only_the_important() {
-    let content = CONTENT.clone();
+    let content = GAME.clone();
     let mono = AudioSettings {
         speakers: crate::frontend::Speakers::Mono,
         ..AudioSettings::default()
@@ -198,9 +199,9 @@ fn mono_sends_no_width_and_reduced_audio_only_the_important() {
         reduced: true,
         ..AudioSettings::default()
     };
-    let floor = content.sounds().mix().reduced.priority;
-    assert!(content.sounds().get("beep").expect("beep").mix.priority >= floor);
-    assert!(content.sounds().get("tick").expect("tick").mix.priority < floor);
+    let floor = content.1.mix().reduced.priority;
+    assert!(content.1.get("beep").expect("beep").mix.priority >= floor);
+    assert!(content.1.get("tick").expect("tick").mix.priority < floor);
     let mut sound = ready(&content, &reduced);
     let both = [beep(), Ui::act(UiAct::Move)];
     let audio = sound.frame(&reduced, &content, &both, FRAME, false);
@@ -232,18 +233,13 @@ sound = "beep"
         ("data/sounds/mix.toml", &mix),
         ("data/sounds/map.toml", map),
     ]);
-    assert_eq!(content.sounds().mix().turn.plays, 1);
+    assert_eq!(content.1.mix().turn.plays, 1);
     let settings = AudioSettings::default();
     let mut sound = ready(&content, &settings);
     let (tick, back, beep) = (Ui::act(UiAct::Move), Ui::act(UiAct::Back), beep());
     // The beep (8) and the descent (alerts, 9) over the tick (3): the descent.
     let audio = sound.frame(&settings, &content, &[tick, beep, back], FRAME, false);
-    let descend = content
-        .sounds()
-        .get("descend")
-        .expect("descend")
-        .mix
-        .priority;
+    let descend = content.1.get("descend").expect("descend").mix.priority;
     assert!(descend > 8, "{descend}");
     assert_eq!(ids(&content, &audio.plays), ["descend"]);
 }
@@ -283,10 +279,7 @@ event = "ui"
 act = "volume"
 play = [{ sound = "beep", delay = 0.05 }]
 "#;
-    let (old, new) = (
-        content_with(&[("data/sounds/map.toml", map)]),
-        CONTENT.clone(),
-    );
+    let (old, new) = (content_with(&[("data/sounds/map.toml", map)]), GAME.clone());
     let settings = AudioSettings::default();
     let mut sound = ready(&old, &settings);
     let asked = sound.frame(&settings, &old, &[beep()], 0.02, false);

@@ -32,9 +32,8 @@ use super::ui::Request;
 use super::{bus, duck, jitter, linear};
 use crate::frontend::Play;
 use crate::settings::AudioSettings;
-use ascmearc_core::content::Content;
-use ascmearc_core::content::sound::{Key, SoundMix, Trigger};
 use ascmearc_core::noise::Volume;
+use ascmearc_sfx::files::{Key, SoundMix, Sounds, Trigger};
 
 /// A play asked for, before the burst rules have placed it.
 #[derive(Clone, Copy, Debug)]
@@ -87,7 +86,11 @@ pub(super) fn placing(
     } as f32;
     match heard {
         Some(volume) => {
-            let heard = mix.heard.of(volume);
+            let heard = match volume {
+                Volume::Faint => mix.heard.faint,
+                Volume::Clear => mix.heard.clear,
+                Volume::Loud => mix.heard.loud,
+            };
             (pan, heard.gain, heard.lowpass)
         }
         None if spatial => {
@@ -99,16 +102,15 @@ pub(super) fn placing(
     }
 }
 
-/// The plays of a shown turn's happenings `seen` under `settings`, by `content`'s map, numbered
+/// The plays of a shown turn's happenings `seen` under `settings`, by the map of `sounds`, numbered
 /// in `packed`'s set. `count` picks each play's loudness jitter, and moves on with every play.
 pub fn requests(
     seen: &[Perceived],
-    content: &Content,
+    sounds: &Sounds,
     packed: &Packed,
     settings: &AudioSettings,
     count: &mut u32,
 ) -> Vec<Request> {
-    let sounds = content.sounds();
     let mix = sounds.mix();
     let stagger = mix.turn.stagger;
     let mut asked: Vec<Asked> = Vec::new();

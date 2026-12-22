@@ -64,13 +64,13 @@ pub(crate) fn frosts(
 mod tests {
     use super::*;
     use crate::settings::Settings;
-    use crate::test_support::CONTENT;
+    use crate::test_support::{CONTENT, GAME};
     use ascmearc_core::color::Rgb;
     use glam::{UVec2, Vec2};
 
     #[test]
     fn the_title_and_the_death_screen_have_a_frost_with_distortion_on() {
-        let content = GameContent(CONTENT.clone());
+        let content = GAME.clone();
         let on = Settings::default().effective_effects(false);
         let reduced = Settings::default().effective_effects(true);
         assert!(on.distortion && !reduced.distortion);

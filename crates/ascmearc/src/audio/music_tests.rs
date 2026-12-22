@@ -6,38 +6,38 @@
 
 use super::*;
 use crate::frontend::{Mark, Step, StreamCommand};
-use crate::test_support::CONTENT;
+use crate::test_support::GAME;
 use ascmearc_music::Quality;
 
 /// An eighth of a second, exact in binary: the start delay is eight frames of it.
 const FRAME: f32 = 0.125;
 
 /// The frames the title holds before its piece begins.
-fn delay(content: &Content) -> usize {
-    (content.sounds().mix().music.start_delay / f64::from(FRAME)).ceil() as usize
+fn delay(content: &GameContent) -> usize {
+    (content.1.mix().music.start_delay / f64::from(FRAME)).ceil() as usize
 }
 
 const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
 
 /// The Vorspiel's number: its index among the content's pieces.
-fn vorspiel(content: &Content) -> u32 {
-    let (index, piece) = content.music().cue(Place::Title).expect("a title cue");
+fn vorspiel(content: &GameContent) -> u32 {
+    let (index, piece) = content.0.music().cue(Place::Title).expect("a title cue");
     assert_eq!(piece.id, "rheingold_vorspiel");
     index as u32
 }
 
 /// The death music's number.
-fn death(content: &Content) -> u32 {
-    let (index, piece) = content.music().cue(Place::Death).expect("a death cue");
+fn death(content: &GameContent) -> u32 {
+    let (index, piece) = content.0.music().cue(Place::Death).expect("a death cue");
     assert_eq!(piece.id, "wagner_death");
     index as u32
 }
 
 /// The tavern's set's number: the organist's cue, loaded after the places' pieces.
-fn tavern(content: &Content) -> u32 {
-    let performer = &content.music().performers()[0];
+fn tavern(content: &GameContent) -> u32 {
+    let performer = &content.0.music().performers()[0];
     assert_eq!(performer.piece, "tavern_set");
-    (content.music().all().iter())
+    (content.0.music().all().iter())
         .position(|p| p.id == "tavern_set")
         .expect("the set") as u32
 }
@@ -63,7 +63,7 @@ fn shape(command: &StreamCommand) -> (&'static str, u32, f32) {
 fn frames(
     sound: &mut Sound,
     settings: &AudioSettings,
-    content: &Arc<Content>,
+    content: &GameContent,
     place: Option<Place>,
     frames: usize,
 ) -> Vec<(usize, (&'static str, u32, f32))> {
@@ -78,8 +78,8 @@ fn frames(
 
 #[test]
 fn the_title_plays_its_cue_after_the_delay_and_stops_when_left() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
-    let mix = content.sounds().mix().music;
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
+    let mix = content.1.mix().music;
     let (piece, dying) = (vorspiel(&content), death(&content));
     let mut sound = Sound::new(false);
     // No device yet: nothing is said of the music.
@@ -120,8 +120,8 @@ fn the_title_plays_its_cue_after_the_delay_and_stops_when_left() {
 
 #[test]
 fn the_death_screen_plays_its_cue_from_bar_1_and_the_title_takes_over_when_it_is_left() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
-    let mix = content.sounds().mix().music;
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
+    let mix = content.1.mix().music;
     let (piece, dying) = (vorspiel(&content), death(&content));
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
@@ -171,8 +171,8 @@ fn the_death_screen_plays_its_cue_from_bar_1_and_the_title_takes_over_when_it_is
 
 #[test]
 fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
-    let mix = content.sounds().mix().music;
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
+    let mix = content.1.mix().music;
     let piece = vorspiel(&content);
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
@@ -189,7 +189,7 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
             panic!("{first:?}");
         };
         assert_eq!((*piece, *kind), (number, MUSIC));
-        let packed = &content.music().all()[number as usize].packed;
+        let packed = &content.0.music().all()[number as usize].packed;
         assert_eq!(
             bytes[..],
             ascmearc_music::request(Quality::Auto, packed)[..]
@@ -234,14 +234,14 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
 
 #[test]
 fn another_content_stops_and_forgets_the_old_pieces_first() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
     let (piece, dying) = (vorspiel(&content), death(&content));
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
     frames(&mut sound, &settings, &content, TITLE, 20);
     // A second load: another `Arc`, as the Mods screen's Apply makes.
-    let other: Arc<Content> = Arc::new(ascmearc_assets::content().expect("loads"));
-    let fade = content.sounds().mix().music.fade_out as f32;
+    let other: GameContent = GameContent::load(&ascmearc_assets::files()).expect("loads");
+    let fade = content.1.mix().music.fade_out as f32;
     let swapped = frames(&mut sound, &settings, &other, TITLE, 1);
     assert_eq!(
         swapped,
@@ -261,7 +261,7 @@ fn another_content_stops_and_forgets_the_old_pieces_first() {
 
 #[test]
 fn a_capture_and_no_audio_play_nothing() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
     let mut quiet = Sound::new(false);
     quiet.event(&OPENED);
     for _ in 0..30 {
@@ -284,8 +284,8 @@ fn a_capture_and_no_audio_play_nothing() {
 
 #[test]
 fn another_music_quality_loads_the_pieces_again() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
-    let mix = content.sounds().mix().music;
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
+    let mix = content.1.mix().music;
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
     sound.frame(&settings, &content, &[], FRAME, false);
@@ -306,7 +306,7 @@ fn another_music_quality_loads_the_pieces_again() {
         let StreamCommand::Load { piece, bytes, .. } = command else {
             panic!("{streams:?}");
         };
-        let packed = &content.music().all()[*piece as usize].packed;
+        let packed = &content.0.music().all()[*piece as usize].packed;
         assert_eq!(bytes[..], ascmearc_music::request(Quality::MAX, packed)[..]);
     }
     assert!(
@@ -324,9 +324,9 @@ fn another_music_quality_loads_the_pieces_again() {
 
 #[test]
 fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
-    let content = CONTENT.clone();
+    let content = GAME.clone();
     let piece = vorspiel(&content);
-    let packed = &content.music().all()[piece as usize].packed;
+    let packed = &content.0.music().all()[piece as usize].packed;
     let sound = Sound::new(false);
     let mut makers = sound.streams();
     assert_eq!(makers.len(), 1);

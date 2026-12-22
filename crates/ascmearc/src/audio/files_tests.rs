@@ -1,27 +1,30 @@
-//! The event map's seen triggers (docs/design/audio.md §5.2) and its heard one:
-//! the shipped rules, the selectors that name the content and their refusals once it is loaded,
-//! and the clash of two rules found only then (two creature tags one creature carries).
+//! The event map with the content (docs/design/audio.md §5.2): the shipped rules, the selectors
+//! that name the content and their refusals, and the clash of two rules found only then (two
+//! creature tags one creature carries).
 
-use super::{Happening, Key, Trigger};
-use crate::content::{Content, ContentError, ContentFiles};
+use super::files::{load, tags};
+use crate::test_support::{CONTENT, GAME};
+use ascmearc_core::content::{ContentError, ContentFiles};
+use ascmearc_core::noise::{SoundKind, Volume};
+use ascmearc_sfx::files::{Happening, Key, Sounds, Trigger};
 
 /// The sounds `happening` plays by the shipped map.
 fn shipped(happening: &Happening) -> Vec<String> {
-    let content = crate::test_support::builtin();
-    let entries = content.sounds().map().plays(happening);
+    let entries = GAME.1.map().plays(happening);
     entries.iter().map(|e| e.sound.clone()).collect()
 }
 
-/// The built-in content with its map replaced by `map`, loaded.
-fn with_map(map: &str) -> Result<Content, ContentError> {
-    let mut files = ContentFiles::builtin();
+/// The built-in sounds with their map replaced by `map`.
+fn with_map(map: &str) -> Result<Sounds, ContentError> {
+    let mut files: ContentFiles = ascmearc_assets::files();
     files.insert("data/sounds/map.toml", map);
-    Content::load(&files)
+    load(&files, &CONTENT)
 }
 
 #[test]
 fn selectors_of_the_content_are_resolved_and_a_tag_is_every_creature_that_carries_it() {
-    let content = with_map(
+    let content = &*CONTENT;
+    let sounds = with_map(
         r#"
 [[on]]
 event = "step"
@@ -47,7 +50,7 @@ sound = "miss"
 "#,
     )
     .expect("the map loads");
-    let map = content.sounds().map();
+    let map = sounds.map();
     let floor = content.terrain_id("floor").map(|t| u32::from(t.0));
     // A happening's `creature` is the map's tags the actor shows: `skeleton`, the only one, is
     // the first bit.
@@ -75,7 +78,8 @@ sound = "miss"
 #[test]
 fn a_creature_selector_asks_what_the_actor_shows() {
     // A `creature = "breathing"` rule answers a seen actor by its type's traits (`SeenActor::is`).
-    let content = with_map(
+    let content = &*CONTENT;
+    let sounds = with_map(
         r#"
 [[on]]
 event = "step"
@@ -84,17 +88,15 @@ sound = "step"
 "#,
     )
     .expect("the map loads");
-    let content = std::sync::Arc::new(content);
-    let world = crate::World::new(content.clone(), "arena", None).expect("the arena");
-    let map = content.sounds().map();
+    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("the arena");
+    let map = sounds.map();
     let view = world.perception();
     let breathes = (view.actors().iter())
         .find(|a| content.kind_is(a.creature, "breathing"))
         .copied()
         .expect("someone in the arena breathes");
-    let step = |actor| {
-        Happening::new(Trigger::Step).id(Key::Creature, Some(map.creature(&content, &actor)))
-    };
+    let step =
+        |actor| Happening::new(Trigger::Step).id(Key::Creature, Some(tags(map, content, &actor)));
     assert_eq!(map.plays(&step(breathes))[0].sound, "step");
 }
 
@@ -146,6 +148,18 @@ fn each_refusal_of_the_contents_names_is_the_map_files() {
             rule("event = \"status\"\nbegan = 3"),
             "data did not match any variant",
         ),
+        (
+            rule("event = \"heard\"\nkind = \"purr\""),
+            "rule 1: `kind`: no sound heard is `purr`",
+        ),
+        (
+            rule("event = \"heard\"\nvolume = \"deafening\""),
+            "rule 1: `volume`: no volume is `deafening`",
+        ),
+        (
+            rule("event = \"heard\"\nwho = \"player\""),
+            "rule 1: `who` is no selector of `heard`: its selectors are kind, volume",
+        ),
         // Two tags one creature carries: the rules clash once the tags are creatures.
         (
             rule("event = \"death\"\ncreature = \"undead\"")
@@ -166,24 +180,20 @@ fn each_refusal_of_the_contents_names_is_the_map_files() {
     let apart = rule("event = \"death\"\ncreature = \"skeleton\"")
         + &rule("event = \"death\"\ncreature = \"troll\"")
         + &rule("event = \"death\"\ncreature = \"troll\"\nwho = \"other\"");
-    assert_eq!(
-        with_map(&apart)
-            .expect("loads")
-            .sounds()
-            .map()
-            .rules()
-            .len(),
-        3
-    );
+    assert_eq!(with_map(&apart).expect("loads").map().rules().len(), 3);
+}
+
+/// A sound of the kind named `kind` heard at `volume`.
+fn heard(kind: &str, volume: Volume) -> Happening {
+    let kind = SoundKind::ALL.iter().find(|k| k.name() == kind);
+    let kind = *kind.expect("a kind") as u32;
+    (Happening::new(Trigger::Heard).id(Key::Heard, Some(kind))).id(Key::Volume, Some(volume as u32))
 }
 
 #[test]
 fn the_shipped_map_answers_what_is_heard_by_its_kind_at_every_volume() {
-    let heard = |kind: &str, volume: &str| {
-        (Happening::new(Trigger::Heard).word(Key::Heard, kind)).word(Key::Volume, volume)
-    };
-    for volume in crate::noise::Volume::NAMES {
-        assert_eq!(shipped(&heard("footsteps", volume)), ["step"], "{volume}");
+    for volume in Volume::ALL {
+        assert_eq!(shipped(&heard("footsteps", volume)), ["step"], "{volume:?}");
         assert_eq!(shipped(&heard("door_opened", volume)), ["door"]);
         assert_eq!(shipped(&heard("door_closed", volume)), ["door"]);
         assert_eq!(shipped(&heard("fighting", volume)), ["hit"]);
@@ -195,20 +205,12 @@ fn the_shipped_map_answers_what_is_heard_by_its_kind_at_every_volume() {
 }
 
 #[test]
-fn the_heard_selectors_are_every_sound_kind_and_volume() {
-    use crate::noise::{SoundKind, Volume};
-    // `ALL` holds every kind once, in the order declared, so the words are every kind's name.
-    for (place, kind) in SoundKind::ALL.iter().enumerate() {
-        assert_eq!(*kind as usize, place);
-        assert_eq!(SoundKind::NAMES[place], kind.name());
-    }
-    assert_eq!(SoundKind::ALL.len(), SoundKind::Clang as usize + 1);
-    assert_eq!(Key::Heard.words(), Some(&SoundKind::NAMES[..]));
+fn a_heard_selector_is_a_sound_kind_or_a_volume() {
+    // The director reads a happening's volume back by its number (`world.rs`'s `place`).
     for (place, volume) in Volume::ALL.iter().enumerate() {
         assert_eq!(*volume as usize, place);
-        assert_eq!(Volume::NAMES[place], volume.name());
     }
-    let map = with_map(
+    let sounds = with_map(
         r#"
 [[on]]
 event = "heard"
@@ -218,30 +220,11 @@ sound = "door"
 "#,
     )
     .expect("loads");
-    let bell = |volume| {
-        (Happening::new(Trigger::Heard).word(Key::Heard, "bell")).word(Key::Volume, volume)
-    };
-    let plays = |volume| map.sounds().map().plays(&bell(volume)).len();
-    assert_eq!((plays("faint"), plays("clear"), plays("loud")), (0, 1, 1));
-    // A kind or a volume no sound has is refused, naming the file and the words.
-    let cases = [
-        (
-            "kind = \"purr\"",
-            "rule 1: `kind` `purr` is not one of footsteps, door_opened",
-        ),
-        (
-            "volume = \"deafening\"",
-            "rule 1: `volume` `deafening` is not one of faint, clear, loud",
-        ),
-        (
-            "who = \"player\"",
-            "rule 1: `who` is no selector of `heard`: its selectors are kind, volume",
-        ),
-    ];
-    for (selector, expected) in cases {
-        let text = format!("[[on]]\nevent = \"heard\"\n{selector}\nsound = \"door\"\n");
-        let error = with_map(&text).expect_err("refused");
-        assert_eq!(error.file, "data/sounds/map.toml");
-        assert!(error.message.starts_with(expected), "{}", error.message);
-    }
+    let plays = |volume| sounds.map().plays(&heard("bell", volume)).len();
+    let all = (
+        plays(Volume::Faint),
+        plays(Volume::Clear),
+        plays(Volume::Loud),
+    );
+    assert_eq!(all, (0, 1, 1));
 }

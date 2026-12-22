@@ -20,14 +20,15 @@
 //! its timeline; everything else when the turn is shown. With the `motion` effect off every
 //! moment is the turn's start.
 
+use super::files::tags;
 use crate::game::Game;
 use crate::ui::moments;
 use ascmearc_core::combat::Strike;
 use ascmearc_core::content::Content;
-use ascmearc_core::content::sound::{Happening, Key, Trigger};
 use ascmearc_core::perception::CellView;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{AttackKind, Event, Pos, SpellShape};
+use ascmearc_sfx::files::{Happening, Key, Sounds, Trigger};
 use std::collections::BTreeMap;
 
 /// A happening the player perceived, at its moment: seconds after the turn was shown.
@@ -48,20 +49,20 @@ impl Perceived {
 }
 
 /// What the actors the player sees show of the map's creature tags (a happening's `creature`,
-/// `SoundMap::creature`), by their ids: kept from one turn to the next, so that a death or a
+/// [`tags`]), by their ids: kept from one turn to the next, so that a death or a
 /// step out of sight still knows what the player saw.
 pub type Known = BTreeMap<ActorId, u32>;
 
-/// The happenings of `game`'s last shown turn, in the order of its events and then its new
+/// The happenings of `game`'s last shown turn, as the map of `sounds` asks of them, in the order of its events and then its new
 /// lines; `motion` is the effect's switch. `known` is what the last turn's snapshot showed, and
 /// becomes this one's.
-pub fn happenings(game: &Game, motion: bool, known: &mut Known) -> Vec<Perceived> {
+pub fn happenings(game: &Game, sounds: &Sounds, motion: bool, known: &mut Known) -> Vec<Perceived> {
     let world = &game.world;
     let (content, view) = (world.content(), world.perception());
-    let map = content.sounds().map();
+    let map = sounds.map();
     let mut seen_now: Known = BTreeMap::new();
     for actor in view.actors() {
-        seen_now.insert(actor.id, map.creature(content, actor));
+        seen_now.insert(actor.id, tags(map, content, actor));
     }
     let mut creatures = std::mem::take(known);
     creatures.extend(seen_now.iter().map(|(&id, &tags)| (id, tags)));
@@ -95,8 +96,8 @@ pub fn happenings(game: &Game, motion: bool, known: &mut Known) -> Vec<Perceived
         // cell. When the turn is shown.
         for sound in view.sounds() {
             let happening = (Happening::new(Trigger::Heard))
-                .word(Key::Heard, sound.kind.name())
-                .word(Key::Volume, sound.volume.name());
+                .id(Key::Heard, Some(sound.kind as u32))
+                .id(Key::Volume, Some(sound.volume as u32));
             seen.push(Perceived {
                 at: 0.0,
                 happening,

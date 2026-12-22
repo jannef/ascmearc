@@ -4,19 +4,34 @@ use crate::cli::Args;
 use crate::client::watch::Tracked;
 use crate::save::{Resume, SaveStore};
 use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::{Content, ContentFiles};
+use ascmearc_core::content::{Content, ContentError, ContentFiles};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Entry, Msg};
 use ascmearc_core::messages::MessageLog;
 use ascmearc_core::replay::{Divergence, Replay};
 use ascmearc_core::world::WorldError;
 use ascmearc_core::{Action, Outcome, World};
+use ascmearc_sfx::files::Sounds;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-/// Loaded content, shared by the menu (scenario list) and every run.
+/// Loaded content, shared by the menu (scenario list) and every run, and beside it the sounds
+/// that answer what happens.
 #[derive(Debug, Clone)]
-pub struct GameContent(pub Arc<Content>);
+pub struct GameContent(pub Arc<Content>, pub Arc<Sounds>);
+
+impl GameContent {
+    /// Loads the content of `files`, then its sounds; the error names the file, and the mod it is
+    /// from.
+    pub fn load(files: &ContentFiles) -> Result<Self, String> {
+        let load = || {
+            let content = Content::load(files)?;
+            let sounds = crate::audio::load(files, &content)?;
+            Ok(Self(Arc::new(content), Arc::new(sounds)))
+        };
+        load().map_err(|e: ContentError| format!("invalid content: {e}"))
+    }
+}
 
 /// The content files named by the command line, before any mod: the built-in copy unless
 /// `--content-dir`.
@@ -34,7 +49,7 @@ pub fn base_files(args: &Args) -> Result<ContentFiles, String> {
 pub fn load_content(
     args: &Args,
     settings: &crate::settings::Settings,
-) -> Result<(Arc<Content>, Option<Msg>), String> {
+) -> Result<(GameContent, Option<Msg>), String> {
     let mut files = base_files(args)?;
     // Held parsed from the load's check: shown at startup without a second parse.
     files.will_show(&settings.language);
@@ -42,9 +57,7 @@ pub fn load_content(
     return crate::mods::load_at_startup(args, &settings.mods, files);
     #[cfg(target_arch = "wasm32")]
     {
-        Content::load(&files)
-            .map(|content| (Arc::new(content), None))
-            .map_err(|e| format!("invalid content: {e}"))
+        GameContent::load(&files).map(|content| (content, None))
     }
 }
 
