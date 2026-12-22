@@ -488,7 +488,7 @@ impl World {
         self.sound_at(def.look.noise, here);
         self.cast_burst(Caster::Actor(player), (here, here), &burst, &mut made);
         self.spell_lands(player, (def, &[]), made, None, events);
-        self.died_by_own(Cause::Scroll(object));
+        self.died_undealt(Cause::Scroll(object));
     }
 
     /// A hostile `creature` comes to the first free cell next to the player, if there is one.

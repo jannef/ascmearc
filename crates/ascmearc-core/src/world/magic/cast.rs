@@ -314,7 +314,7 @@ impl World {
             if kept && self.state.death.is_none() {
                 self.say(msg::magic::WRITING_DOES_NOT_FADE);
             }
-            self.died_by_own(Cause::Scroll(object));
+            self.died_undealt(Cause::Scroll(object));
         }
         done
     }
@@ -402,7 +402,7 @@ impl World {
         }
         self.spell_goes_off(cast, (from, at), events);
         if !matches!(cast.pay, Pay::Scroll(..)) {
-            self.died_by_own(Cause::Spell(cast.spell));
+            self.died_undealt(Cause::Spell(cast.spell));
         }
         true
     }

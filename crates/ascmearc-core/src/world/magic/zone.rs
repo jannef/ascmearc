@@ -382,11 +382,8 @@ impl World {
             |s| Words::of_spell(s, &content),
         );
         self.say_spell(words, made, events);
-        if id == self.state.player
-            && id == zone.by
-            && let Some(death) = &mut self.state.death
-        {
-            death.cause = Some(zone.spell.map_or(Cause::Fire, Cause::Spell));
+        if id == self.state.player && id == zone.by {
+            self.died_undealt(zone.spell.map_or(Cause::Fire, Cause::Spell));
         }
         if harmed {
             self.spell_type_lands(zone.by, kind, &[id], events);
