@@ -2,10 +2,11 @@
 //! what each takes in words, why one cannot be made now, the abilities menu's profession rows,
 //! and `craft:` refused with no time.
 
+use super::rigged::bare;
 use crate::ability::Ability;
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{builtin, scene};
+use crate::test_support::{builtin, gives, refuses, scene, trained};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -31,38 +32,13 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// A run of `scenario` as a human commoner carrying nothing, trained in no skill.
 fn world(content: Arc<Content>, scenario: &str) -> World {
     let mut w = World::new(content.clone(), scenario, None).expect("world");
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
+    bare(&mut w);
     me.edit(&content).skills = Default::default();
     w
 }
 
 fn skill(w: &World, id: &str) -> SkillId {
     w.content.skill_id(id).expect(id)
-}
-
-fn train(w: &mut World, id: &str, value: u16) {
-    let id = skill(w, id);
-    let mut all: Vec<(SkillId, Trained)> = w.player_mut().skills.iter().collect();
-    all.push((
-        id,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    w.edit_player().skills = all.into_iter().collect();
-}
-
-fn give(w: &mut World, id: &str, count: u32) {
-    let content = w.content.clone();
-    let object = w.content.object_id(id).expect(id);
-    w.edit_player()
-        .inventory
-        .push(Stack::new(object, count), &content);
 }
 
 /// The row of profession `id` named `name`, as [`rows`] says it.
@@ -99,8 +75,8 @@ fn the_built_in_rows_are_the_trained_with_what_they_take_and_why_not() {
     // Untrained, no rows: every recipe is its skill's.
     assert!(rows(&w, "metalcraft").is_empty());
     assert!(rows(&w, "woodcraft").is_empty());
-    train(&mut w, "metalcraft", 1);
-    train(&mut w, "woodcraft", 1);
+    trained(&mut w, "metalcraft", Some(1));
+    trained(&mut w, "woodcraft", Some(1));
     assert_eq!(
         row(&w, "metalcraft", "Temper"),
         "Temper: a metal weapon or armour, an anvil, about 10 minutes (no anvil beside you)"
@@ -122,7 +98,7 @@ fn the_built_in_rows_are_the_trained_with_what_they_take_and_why_not() {
         ]
     );
     // A knife: Whittle can be; the arrows still want a bow, the bolts a crossbow.
-    give(&mut w, "knife", 1);
+    gives(&mut w, "knife", 1);
     assert!(row(&w, "woodcraft", "Arrows").ends_with("(no bow ready)"));
     assert!(row(&w, "woodcraft", "Crossbow bolts").ends_with("(no crossbow ready)"));
     assert_eq!(
@@ -131,7 +107,7 @@ fn the_built_in_rows_are_the_trained_with_what_they_take_and_why_not() {
     );
     // Beside the forge's anvil, Temper can be.
     let mut w = world(content, "forge");
-    train(&mut w, "metalcraft", 1);
+    trained(&mut w, "metalcraft", Some(1));
     w.apply(&Action::Move(Dir::E));
     assert_eq!(
         row(&w, "metalcraft", "Temper"),
@@ -149,7 +125,7 @@ fn the_untrained_see_no_rows_and_the_trained_what_is_beyond_them() {
     };
     assert!(names(&w).is_empty());
     // Trained below the long sword's `from`: listed, beyond them.
-    train(&mut w, "metalcraft", 10);
+    trained(&mut w, "metalcraft", Some(10));
     assert!(names(&w).contains(&"Temper".to_string()));
     assert!(names(&w).contains(&"Tipped arrows".to_string()));
     assert_eq!(
@@ -157,16 +133,16 @@ fn the_untrained_see_no_rows_and_the_trained_what_is_beyond_them() {
         "Long sword: 3 ingots, an anvil, about 1 hour (beyond your skill)"
     );
     // At it: the anvil, then the stock, is what is missing.
-    train(&mut w, "metalcraft", 20);
+    trained(&mut w, "metalcraft", Some(20));
     assert!(row(&w, "metalcraft", "Long sword").ends_with("(no anvil beside you)"));
     // Five arrows to tip: none carried, then too few, then enough.
     assert_eq!(
         row(&w, "metalcraft", "Tipped arrows"),
         "Tipped arrows: 5 arrows, about 10 minutes (not enough arrows)"
     );
-    give(&mut w, "arrow", 4);
+    gives(&mut w, "arrow", 4);
     assert!(row(&w, "metalcraft", "Tipped arrows").ends_with("(not enough arrows)"));
-    give(&mut w, "arrow", 1);
+    gives(&mut w, "arrow", 1);
     assert_eq!(
         row(&w, "metalcraft", "Tipped arrows"),
         "Tipped arrows: 5 arrows, about 10 minutes"
@@ -178,7 +154,7 @@ fn a_stock_part_wants_a_piece_the_profession_works_that_the_part_may_be_made_of(
     let mut w = world(FIXTURE.clone(), "forge");
     let content = w.content.clone();
     w.apply(&Action::Move(Dir::E));
-    train(&mut w, "metalcraft", 20);
+    trained(&mut w, "metalcraft", Some(20));
     let sword = |w: &World| row(w, "metalcraft", "Long sword");
     assert!(sword(&w).ends_with("(no metal to hand)"), "{}", sword(&w));
     // Hardwood is no metal; iron is.
@@ -205,8 +181,8 @@ fn the_abilities_menu_lists_a_row_per_profession_and_no_temper_whittle_or_fletch
         assert!(!view.abilities().iter().any(|a| a.ability == row));
     }
     // Trained: both rows, usable; beside the anvil, no Temper of the Here group.
-    train(&mut w, "metalcraft", 1);
-    train(&mut w, "woodcraft", 1);
+    trained(&mut w, "metalcraft", Some(1));
+    trained(&mut w, "woodcraft", Some(1));
     let view = w.perception();
     for row in [metal, wood] {
         assert!(
@@ -235,27 +211,18 @@ fn the_abilities_menu_lists_a_row_per_profession_and_no_temper_whittle_or_fletch
 #[test]
 fn crafting_untrained_built_in_unknown_or_out_of_reach_is_refused_with_no_time() {
     let mut w = world(FIXTURE.clone(), "forge");
-    let start = w.state.time;
-    let said = |w: &mut World, text: &str, said: &str| {
-        for action in crate::action::parse_actions(text).expect("parses") {
-            w.apply(&action);
-        }
-        assert_eq!(w.state.time, start, "{text}");
-        let last = (w.messages().iter().last()).map(|m| m.text.clone());
-        assert_eq!(last.as_deref(), Some(said), "{text}");
-    };
     // Untrained.
-    said(&mut w, "craft:temper", "You are not trained in Metalcraft.");
-    said(
+    refuses(&mut w, "craft:temper", "You are not trained in Metalcraft.");
+    refuses(
         &mut w,
         "craft:long_sword:a",
         "You are not trained in Metalcraft.",
     );
-    said(&mut w, "craft:cut:a", "You are not trained in Jewelcraft.");
-    train(&mut w, "metalcraft", 1);
-    said(&mut w, "craft:temper", "Temper is done from its own list.");
-    said(&mut w, "craft:long_sword:a", "That is beyond your skill.");
-    said(&mut w, "craft:moonblade", "You know no such recipe.");
+    refuses(&mut w, "craft:cut:a", "You are not trained in Jewelcraft.");
+    trained(&mut w, "metalcraft", Some(1));
+    refuses(&mut w, "craft:temper", "Temper is done from its own list.");
+    refuses(&mut w, "craft:long_sword:a", "That is beyond your skill.");
+    refuses(&mut w, "craft:moonblade", "You know no such recipe.");
 }
 
 #[test]

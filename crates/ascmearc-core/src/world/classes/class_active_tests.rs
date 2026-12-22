@@ -9,7 +9,9 @@ use crate::content::{Build, ClassActive, Factor, StatusId, percent_of};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, Rolled, last, rig_blow, run, said};
+use crate::test_support::{
+    CONTENT as BUILTIN, Noticed, Rolled, beside, last, level_to_spent, rig_blow, run, said,
+};
 use crate::world::*;
 
 /// A human of `class` in the showcase (seed 7), with their kit, every score 14.
@@ -69,16 +71,7 @@ pub(in crate::world) fn active_cost(world: &World, talent: &str) -> crate::conte
 
 /// Grants the XP that takes the player to `level` and spends every choice it brings.
 pub(in crate::world) fn reach(world: &mut World, level: u8) {
-    let spec = world.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(world.content(), spec);
-    let need = world.content().experience().threshold_for(level, factor);
-    let more = need - world.player_xp();
-    run(world, &format!("xp:{more}"));
-    assert_eq!(world.player_level(), level, "reached level {level}");
-    if world.due().is_some() {
-        run(world, "levelup:auto");
-    }
-    assert_eq!(world.due(), None, "every choice spent");
+    level_to_spent(world, level);
     // The picks may have taken Battle trance: these tests are of the rage's own course.
     world.player_forgets("battle_trance");
 }
@@ -114,64 +107,6 @@ fn own(world: &World, active: ClassActive) -> Option<Option<Unavailable>> {
     (world.perception().abilities().into_iter())
         .find(|a| a.ability == Ability::Class(active))
         .map(|a| a.unavailable)
-}
-
-/// A creature of type `creature` placed east of the player, with `hp` hit points; its id.
-pub(in crate::world) fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
-    beside_at(world, creature, hp, Dir::E)
-}
-
-/// [`beside`], placed `dir` of the player.
-pub(in crate::world) fn beside_at(world: &mut World, creature: &str, hp: i32, dir: Dir) -> ActorId {
-    let content = world.content().clone();
-    let at = world.player_pos().step(dir);
-    let template = (world.state.actors.values())
-        .find(|a| a.id != world.state.player)
-        .cloned()
-        .expect("a creature in the showcase");
-    let id = ActorId(world.state.next_actor_id);
-    world.state.next_actor_id += 1;
-    let creature = content.creature_id(creature).expect("a creature type");
-    let def = content.creature(creature);
-    let mut actor = Actor {
-        id,
-        key: format!("test/{}", id.0).into(),
-        pos: at,
-        patrol: None,
-        weapon_skills: def.weapon_skills.clone(),
-        hp,
-        level: world.state.current_level.as_str().into(),
-        rare: crate::world::Rare {
-            npc: None,
-            faction_override: None,
-            summoner: None,
-            risen: None,
-            alignment_override: None,
-            faith: None,
-            inputs: crate::world::Locked::new(crate::world::RareInputs {
-                ally: None,
-                ..(*template.rare().inputs).clone()
-            }),
-            ..template.rare().clone()
-        }
-        .boxed(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature,
-            grade: 0,
-            inventory: Default::default(),
-            stats: def.stats,
-            skills: def.skills.clone(),
-            effects: Default::default(),
-            hp_base: hp,
-            ..(*template.inputs).clone()
-        }),
-        ..template
-    };
-    actor.rebuild(&world.content);
-    world.state.actors.insert(id, actor);
-    // The player knows it is there (`notice.rs`).
-    crate::test_support::known(world, id);
-    id
 }
 
 #[test]
@@ -230,7 +165,7 @@ fn drilled_adds_half_the_marks_to_an_armour_skill() {
     // The warrior's hardened leather jerkin is light armour; a kobold's blow misses it.
     let mut w = world("warrior");
     crate::test_support::whole_worth(&mut w);
-    let kobold = beside(&mut w, "kobold", 1000);
+    let kobold = beside(&mut w, "kobold", Dir::E, 1000, Noticed::ByPlayer);
     let (before, earned) = untalented_miss(&w, "light_armour", kobold);
     let player = w.state.player;
     w.armour_struck((kobold, player), crate::combat::Strike::Missed { by: None });
@@ -243,7 +178,7 @@ fn drilled_adds_half_the_marks_to_a_style() {
     // The warrior's sword and shield: a missed blow at a kobold practises Sword and board.
     let mut w = world("warrior");
     crate::test_support::whole_worth(&mut w);
-    let kobold = beside(&mut w, "kobold", 1000);
+    let kobold = beside(&mut w, "kobold", Dir::E, 1000, Noticed::ByPlayer);
     let (before, earned) = untalented_miss(&w, "sword_and_board", kobold);
     let player = w.state.player;
     rig_blow(&mut w, (player, kobold), Rolled::Miss);
@@ -570,7 +505,7 @@ fn felled(rage: u16) -> (World, bool) {
     let mut w = frenzied();
     let player = w.state.player;
     set_rage(&mut w, rage);
-    let kobold = beside(&mut w, "kobold", 5);
+    let kobold = beside(&mut w, "kobold", Dir::E, 5, Noticed::ByPlayer);
     let harm = crate::world::combat::fight::Harm::Actor(kobold);
     let died = w.hurt(player, 999, harm, &mut Vec::new());
     (w, died)
@@ -604,7 +539,7 @@ fn with_too_little_rage_left_the_blow_kills() {
     // This berserker is a Phoenix: its one rising spent, nothing more stands between.
     (w.state.progress.once).insert(crate::world::character::stars::RISEN.to_string());
     set_rage(&mut w, unstoppable_cost(&BUILTIN) - 1);
-    let kobold = beside(&mut w, "kobold", 5);
+    let kobold = beside(&mut w, "kobold", Dir::E, 5, Noticed::ByPlayer);
     let harm = crate::world::combat::fight::Harm::Actor(kobold);
     assert!(w.hurt(player, 999, harm, &mut Vec::new()));
 }
@@ -647,7 +582,7 @@ fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     run(&mut w, "use:lay_on_hands");
     assert!(said(&w).contains(&"Warmth flows from your hands.".to_string()));
     // Smite (`smite_tests.rs` has its numbers): a blow with more dice, for stamina and mana.
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let cost = active_cost(&w, "smite").amount;
     set_stamina(&mut w, cost);
     let turn = w.state.turn;
@@ -715,7 +650,7 @@ fn bare_ascetic(level: u8) -> World {
 fn flurrys_second_blow_is_two_worse_to_hit() {
     let mut w = bare_ascetic(18);
     let content = w.content().clone();
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let player = w.state.player;
     let flurry = (w.flurry(player, kobold, &mut Vec::new())).expect("a second blow");
     assert_eq!(
@@ -757,7 +692,7 @@ fn still_mind_raises_willpower_and_not_its_checks() {
 /// come to `rolled`: the kobold's bleeding after, if any.
 fn palmed(rolled: Rolled) -> Option<u16> {
     let mut w = bare_ascetic(50);
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let player = w.state.player;
     rig_blow(&mut w, (player, kobold), rolled);
     run(&mut w, "use:quivering_palm:E");

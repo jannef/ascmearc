@@ -7,8 +7,7 @@
 use super::pray_tests::{devout, full_hp, hurt, pray_row, priest};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
-use crate::world::magic::caster_tests::world_with;
+use crate::test_support::{CONTENT as BUILTIN, run, said, scene, showcase_caster};
 use crate::world::*;
 
 /// A magic `object` with the one affix `id` (tier 1, value `value`), unidentified.
@@ -62,7 +61,7 @@ fn each_standing_names_the_prayer_for_both_faces_the_same_for_every_class() {
         ("warrior", "mynster"),
         ("priest", "dark"),
     ] {
-        let mut w = world_with(BUILTIN.clone(), class);
+        let mut w = showcase_caster(BUILTIN.clone(), class);
         w.player_mut().rare_mut().faith = w.content().faiths().id(faith);
         let dark = faith == "dark";
         for (piety, holy, dark_name) in [

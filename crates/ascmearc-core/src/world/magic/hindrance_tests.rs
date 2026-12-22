@@ -4,16 +4,16 @@
 //! is cast in the armoured grip. The armour skills ease it (§7.3): each skill's `hinder`
 //! takes its percent off its own pieces' shares; Battle caster eases nothing (§7.5).
 
-use super::caster_tests::{quiet, world_with};
 use crate::content::{Grip, SpellData};
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
+use crate::test_support::{no_miscasts, showcase_caster};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
 /// A wizard (14 in every score) wearing and holding nothing, with `content`.
 fn bare_with(content: Arc<Content>) -> World {
-    let mut w = world_with(content.clone(), "wizard");
+    let mut w = showcase_caster(content.clone(), "wizard");
     let me = w.player_mut();
     for (_, item) in me.equipment().items().collect::<Vec<_>>() {
         me.edit(&content).inventory.take_off(item, &content);
@@ -23,7 +23,7 @@ fn bare_with(content: Arc<Content>) -> World {
 
 /// [`bare_with`] the built-in content without miscasts.
 fn bare() -> World {
-    bare_with(quiet())
+    bare_with(no_miscasts())
 }
 
 /// The player carries `stack` and wears it in `slot`.

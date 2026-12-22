@@ -9,7 +9,7 @@ use crate::content::{CreatureSpawn, LevelKind};
 use crate::geom::{Dir, Pos};
 use crate::light::Light;
 use crate::temperature::Temperature;
-use crate::test_support::{chunked_world_made, run, said_text, stand_at, world};
+use crate::test_support::{chunked_world_made, run, stand_at, times_said, world};
 use crate::world::levels::travel::make_creature;
 use crate::world::{ChunkRecord, World};
 
@@ -161,7 +161,7 @@ fn a_step_into_another_places_chunk_says_its_arrival_line() {
         .expect("an arrival line")
         .to_owned();
     run(&mut w, "move:E");
-    assert!(said_text(&w, &line));
+    assert!(times_said(&w, &line) > 0);
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn a_step_within_one_place_says_no_arrival_line() {
         .to_owned();
     stand_at(&mut w, west_edge().step(crate::geom::Dir::W));
     run(&mut w, "move:E");
-    assert!(!said_text(&w, &line));
+    assert!(times_said(&w, &line) == 0);
 }
 
 #[test]

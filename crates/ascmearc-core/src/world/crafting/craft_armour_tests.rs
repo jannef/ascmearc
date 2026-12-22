@@ -5,10 +5,14 @@
 
 use super::craft::RecipeLack;
 use super::craft_make::make_out_for_test;
+use super::rigged::bare;
 use crate::content::RecipeId;
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{last_text as said, run as apply, scene};
+use crate::test_support::{
+    gives, gives_pieces, last_text as said, recipe, refuses, run as apply, scene, skill_marks,
+    trained,
+};
 use crate::world::*;
 
 /// A forge with its anvil at (5, 2) and the player beside it at (4, 3).
@@ -29,59 +33,14 @@ fn world() -> World {
         .legend('A', "terrain = \"anvil\"")
         .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
         .world();
-    let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    train(&mut w, "metalcraft", 60);
-    train(&mut w, "woodcraft", 60);
+    bare(&mut w);
+    trained(&mut w, "metalcraft", Some(60));
+    trained(&mut w, "woodcraft", Some(60));
     w
 }
 
 fn skill(w: &World, id: &str) -> SkillId {
     w.content.skill_id(id).expect(id)
-}
-
-/// `id` at `value`, no marks, the other skills as they were.
-fn train(w: &mut World, id: &str, value: u16) {
-    let id = skill(w, id);
-    let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
-        .filter(|(s, _)| *s != id)
-        .collect();
-    all.push((
-        id,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    w.edit_player().skills = all.into_iter().collect();
-}
-
-fn marks(w: &World, id: &str) -> u8 {
-    (w.state.player().skills.get(skill(w, id))).map_or(0, |t| t.marks)
-}
-
-/// `count` pieces of `material` at the end of the pack.
-fn stock(w: &mut World, material: &str, count: u32) {
-    let content = w.content.clone();
-    let m = w.content.material_id(material).expect(material);
-    let stack = crate::piece::make(&w.content, m, count).expect("stock");
-    w.edit_player().inventory.push(stack, &content);
-}
-
-fn carry(w: &mut World, object: &str) {
-    let content = w.content.clone();
-    let id = w.content.object_id(object).expect(object);
-    w.edit_player().inventory.push(Stack::one(id), &content);
-}
-
-fn recipe(w: &World, id: &str) -> RecipeId {
-    w.content.recipes().id(id).expect(id)
 }
 
 fn last(w: &World) -> &Stack {
@@ -126,7 +85,7 @@ fn the_stock_follows_the_bases_weight_as_the_design_counts_it() {
         ("mattock_by_hand", "stone", 9),
     ] {
         let mut w = world();
-        stock(&mut w, material, 60);
+        gives_pieces(&mut w, material, 60);
         let steps = w.perception().craft_steps(recipe(&w, id));
         assert_eq!(steps[0].options.len(), 1, "{id} offers the {material}");
         assert_eq!(steps[0].options[0].takes, count, "{id} of {material}");
@@ -153,8 +112,8 @@ fn the_rows_price_in_the_bases_metal_or_steel_and_name_a_metal_only_when_some_ar
 #[test]
 fn a_lantern_is_of_iron_or_brass_only() {
     let mut w = world();
-    stock(&mut w, "steel", 1);
-    stock(&mut w, "brass", 1);
+    gives_pieces(&mut w, "steel", 1);
+    gives_pieces(&mut w, "brass", 1);
     let steps = w.perception().craft_steps(recipe(&w, "lantern"));
     let offered: Vec<usize> = steps[0].options.iter().map(|o| o.at).collect();
     assert_eq!(offered, [1]);
@@ -163,55 +122,49 @@ fn a_lantern_is_of_iron_or_brass_only() {
 #[test]
 fn the_smiths_work_needs_the_anvil_and_the_stone_pick_a_knife_and_no_anvil() {
     let mut w = world();
-    stock(&mut w, "iron", 30);
-    stock(&mut w, "flint", 6);
+    gives_pieces(&mut w, "iron", 30);
+    gives_pieces(&mut w, "flint", 6);
     apply(&mut w, "move:S move:S");
     assert!(matches!(
         row(&w, "chain_mail").1,
         Some(RecipeLack::Station(_))
     ));
-    let start = w.state.time;
-    apply(&mut w, "craft:chain_mail:a");
-    assert_eq!(said(&w), "There is no anvil here.");
-    assert_eq!(w.state.time, start, "no time");
+    refuses(&mut w, "craft:chain_mail:a", "There is no anvil here.");
     // The stone pick: greyed without a knife, made away from the anvil with one.
     assert_eq!(row(&w, "pick_axe_by_hand").1, Some(RecipeLack::Knife));
-    carry(&mut w, "knife");
+    gives(&mut w, "knife", 1);
     assert_eq!(row(&w, "pick_axe_by_hand").1, None);
     let start = w.state.time;
     apply(&mut w, "craft:pick_axe_by_hand:b");
     assert_eq!(w.state.time.since(start).as_seconds(), 3600);
-    assert_eq!(marks(&w, "woodcraft"), 1);
-    assert_eq!(marks(&w, "metalcraft"), 0);
+    assert_eq!(skill_marks(&w, "woodcraft"), 1);
+    assert_eq!(skill_marks(&w, "metalcraft"), 0);
 }
 
 #[test]
 fn plate_is_beyond_skill_below_60() {
     let mut w = world();
-    stock(&mut w, "steel", 44);
+    gives_pieces(&mut w, "steel", 44);
     assert_eq!(row(&w, "plate_armour").1, None);
-    train(&mut w, "metalcraft", 59);
+    trained(&mut w, "metalcraft", Some(59));
     assert_eq!(row(&w, "plate_armour").1, Some(RecipeLack::Skill));
-    let start = w.state.time;
-    apply(&mut w, "craft:plate_armour:a");
-    assert_eq!(said(&w), "That is beyond your skill.");
-    assert_eq!(w.state.time, start, "no time");
+    refuses(&mut w, "craft:plate_armour:a", "That is beyond your skill.");
 }
 
 #[test]
 fn full_plate_is_beyond_skill_below_75() {
     let mut w = world();
-    stock(&mut w, "steel", 50);
-    train(&mut w, "metalcraft", 74);
+    gives_pieces(&mut w, "steel", 50);
+    trained(&mut w, "metalcraft", Some(74));
     assert_eq!(row(&w, "full_plate").1, Some(RecipeLack::Skill));
-    train(&mut w, "metalcraft", 75);
+    trained(&mut w, "metalcraft", Some(75));
     assert_eq!(row(&w, "full_plate").1, None);
 }
 
 #[test]
 fn a_suit_is_graded_and_a_lantern_comes_out_plain() {
     let mut w = world();
-    stock(&mut w, "steel", 22);
+    gives_pieces(&mut w, "steel", 22);
     make_out_for_test(&mut w, "chain_mail", &[Some(0)], 20);
     assert_eq!(
         said(&w),
@@ -224,13 +177,13 @@ fn a_suit_is_graded_and_a_lantern_comes_out_plain() {
         a,
         crate::magic::Aspect::Defence | crate::magic::Aspect::Protection
     )));
-    stock(&mut w, "iron", 1);
+    gives_pieces(&mut w, "iron", 1);
     let at = w.state.player().inventory.len() - 1;
     make_out_for_test(&mut w, "lantern", &[Some(at)], 30);
     assert_eq!(said(&w), "You have made a lantern.");
     assert_eq!(last(&w).worked(), None);
     // A pick-axe has no attack: plain too.
-    stock(&mut w, "iron", 6);
+    gives_pieces(&mut w, "iron", 6);
     let at = w.state.player().inventory.len() - 1;
     make_out_for_test(&mut w, "pick_axe", &[Some(at)], 30);
     assert_eq!(last(&w).worked(), None);
@@ -239,11 +192,11 @@ fn a_suit_is_graded_and_a_lantern_comes_out_plain() {
 #[test]
 fn a_helm_forged_at_the_anvil_takes_its_hour_and_marks_metalcraft() {
     let mut w = world();
-    stock(&mut w, "iron", 3);
+    gives_pieces(&mut w, "iron", 3);
     let start = w.state.time;
     apply(&mut w, "craft:iron_helm:a,-");
     assert_eq!(w.state.time.since(start).as_seconds(), 3600);
-    assert_eq!(marks(&w, "metalcraft"), 1);
+    assert_eq!(skill_marks(&w, "metalcraft"), 1);
     // Made or failed (half the iron back), the stock is spent at the end.
     let piece = w.content.object_id(crate::piece::ID).expect("piece");
     let left = (w.state.player().inventory.iter()).find(|s| s.object == piece);

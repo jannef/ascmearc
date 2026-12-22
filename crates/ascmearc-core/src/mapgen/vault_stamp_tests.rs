@@ -10,10 +10,10 @@
 //! That every turn of every vault, its patrols' routes included, is a valid vault:
 //! `content/vault_turn_tests.rs`.
 
-use super::vault_turn_tests::{reached, stamps};
+use super::vault_turn_tests::reached;
 use super::*;
 use crate::content::{ContentFiles, GeneratorKind, Growth, Outline, Stance, Turn};
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, stamps};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::ops::RangeInclusive;
 
@@ -324,7 +324,7 @@ fn piles_hold(level: &LevelTemplate, vault: &Vault, at: Pos, turn: Turn) -> bool
 /// The vault's entrances lead out to the stairs, and its known traps are known.
 fn check_doors_and_traps(
     level: &LevelTemplate,
-    reach: &BTreeSet<Pos>,
+    reach: &Grid<bool>,
     vault: &Vault,
     at: Pos,
     turn: Turn,
@@ -334,7 +334,7 @@ fn check_doors_and_traps(
     let shift = |p: Pos| Pos::new(at.x + p.x, at.y + p.y);
     for (door, _) in &turned.entrances {
         let door = shift(*door);
-        assert!(reach.contains(&door), "{}: {door}", vault.id());
+        assert!(reach[door], "{}: {door}", vault.id());
     }
     // The Spiteful Coffer's trap is known, as on a floor (the catalogue's unchecked point).
     for (p, trap) in &turned.template.traps {

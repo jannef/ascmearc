@@ -7,7 +7,7 @@ use super::*;
 use crate::chest::{Chest, ChestState, roll_contents};
 use crate::content::{ContentFiles, Rarity, TrapId};
 use crate::object::Stack;
-use crate::test_support::{rig_seed, rigged_stream};
+use crate::test_support::{rig_seed, rigged_stream, stamps};
 
 /// The built-in content with every branch's `chests` set to `odds` (a TOML inline table), or
 /// left as the data has it with `None`; without the shared vaults, whose chests are their own
@@ -401,17 +401,6 @@ fn a_grade_draw_under_the_bands_rare_makes_the_find_rare() {
     );
 }
 
-/// Where `vault`'s terrain appears verbatim in `level`, the first spot.
-fn stamped(level: &LevelTemplate, vault: &Vault) -> Option<Pos> {
-    let v = &vault.template.terrain;
-    let fits = |at: Pos| {
-        (v.iter()).all(|(p, t)| level.terrain.get(Pos::new(at.x + p.x, at.y + p.y)) == Some(t))
-    };
-    (0..level.terrain.height())
-        .flat_map(|y| (0..level.terrain.width()).map(move |x| Pos::new(x, y)))
-        .find(|at| fits(*at))
-}
-
 #[test]
 fn the_ascmearc_s_vaults_bring_their_chests_of_the_floor_s_level() {
     let c = content(None);
@@ -430,7 +419,7 @@ fn the_ascmearc_s_vaults_bring_their_chests_of_the_floor_s_level() {
             let level = generate(&c, ("ascmearc", seed), floor, Some("ascmearc")).expect(floor);
             let again = generate(&c, ("ascmearc", seed), floor, Some("ascmearc")).expect(floor);
             assert_eq!(level.chests, again.chests, "{floor} is deterministic");
-            let at = stamped(&level, vault).expect("the vault is stamped");
+            let (at, _) = stamps(&level, vault)[0];
             let shift = |p: Pos| Pos::new(at.x + p.x, at.y + p.y);
             let (mut locks, mut traps) = (0, 0);
             for (p, own) in &vault.template.chests {

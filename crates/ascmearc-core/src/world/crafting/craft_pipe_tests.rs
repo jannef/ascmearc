@@ -2,11 +2,12 @@
 //! sees or makes it; its bowl is any wood and its mouthpiece an optional trim; the wood and the
 //! trim raise a made pipe's grade (`finer`), to a Masterwork at most, and a failure stays one.
 
+use super::rigged::bare;
 use crate::content::RecipeId;
 use crate::magic::{Aspect, capacity};
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{last_text as said, run as apply, scene};
+use crate::test_support::{gives_pieces, last_text as said, run as apply, scene, trained};
 use crate::world::*;
 
 /// The built-in content on a bare floor, the player a `race` craftsperson carrying a knife and
@@ -18,35 +19,11 @@ fn world(race: &str) -> World {
             "character = {{ race = \"{race}\", class = \"craftsperson\" }}"
         ))
         .world();
-    let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
-    let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
-        .filter(|(s, _)| *s != woodcraft)
-        .collect();
-    all.push((
-        woodcraft,
-        Trained {
-            value: 200,
-            marks: 0,
-        },
-    ));
-    w.edit_player().skills = all.into_iter().collect();
+    bare(&mut w);
+    trained(&mut w, "woodcraft", Some(200));
     let knife = w.content.object_id("knife").expect("knife");
     w.edit_player().inventory.push(Stack::one(knife), &content);
     w
-}
-
-/// `count` pieces of `material` at the end of the pack.
-fn stock(w: &mut World, material: &str, count: u32) {
-    let content = w.content.clone();
-    let m = w.content.material_id(material).expect(material);
-    let stack = crate::piece::make(&w.content, m, count).expect("stock");
-    w.edit_player().inventory.push(stack, &content);
 }
 
 fn pipe_recipe(w: &World) -> RecipeId {
@@ -73,17 +50,17 @@ fn made(w: &mut World, picks: &[Option<usize>], margin: i32) -> (Option<&'static
 #[test]
 fn only_a_halfling_sees_and_makes_the_pipe() {
     let mut dwarf = world("dwarf");
-    stock(&mut dwarf, "wood", 2);
+    gives_pieces(&mut dwarf, "wood", 2);
     assert!(!listed(&dwarf));
     let start = dwarf.state.time;
     apply(&mut dwarf, "craft:pipe:b,-");
     assert_eq!(said(&dwarf), "You know no such recipe.");
     assert_eq!(dwarf.state.time, start, "no time");
     let mut halfling = world("halfling");
-    stock(&mut halfling, "wood", 2);
+    gives_pieces(&mut halfling, "wood", 2);
     assert!(listed(&halfling));
     // The bowl of wood, then the mouthpiece's trim, which may be left off.
-    stock(&mut halfling, "horn", 2);
+    gives_pieces(&mut halfling, "horn", 2);
     let steps = halfling.perception().craft_steps(pipe_recipe(&halfling));
     let shown: Vec<(&str, bool)> = (steps.iter()).map(|s| (s.label_en(), s.optional)).collect();
     assert_eq!(shown, [("bowl", false), ("mouthpiece", true)]);
@@ -116,9 +93,9 @@ fn the_wood_and_the_trim_add_to_the_margin_of_a_made_check() {
         ("hardwood", None, 9, Some("Marvellous")),
     ] {
         let mut w = world("halfling");
-        stock(&mut w, bowl, 4);
+        gives_pieces(&mut w, bowl, 4);
         let mouthpiece = trim.map(|t| {
-            stock(&mut w, t, 4);
+            gives_pieces(&mut w, t, 4);
             2
         });
         let (got, pipe) = made(&mut w, &[Some(1), mouthpiece], margin);
@@ -134,8 +111,8 @@ fn the_wood_and_the_trim_add_to_the_margin_of_a_made_check() {
     }
     // A failure stays one, whatever the trim.
     let mut w = world("halfling");
-    stock(&mut w, "ironwood", 4);
-    stock(&mut w, "dragonbone", 4);
+    gives_pieces(&mut w, "ironwood", 4);
+    gives_pieces(&mut w, "dragonbone", 4);
     super::craft_make::make_out_for_test(&mut w, "pipe", &[Some(1), Some(2)], -1);
     assert_eq!(
         said(&w),
@@ -146,11 +123,11 @@ fn the_wood_and_the_trim_add_to_the_margin_of_a_made_check() {
 #[test]
 fn a_finer_pipe_holds_more_enchantment() {
     let mut plain = world("halfling");
-    stock(&mut plain, "wood", 4);
+    gives_pieces(&mut plain, "wood", 4);
     let (_, plain) = made(&mut plain, &[Some(1), None], 0);
     let mut best = world("halfling");
-    stock(&mut best, "ironwood", 4);
-    stock(&mut best, "ivory", 4);
+    gives_pieces(&mut best, "ironwood", 4);
+    gives_pieces(&mut best, "ivory", 4);
     let (word, best_pipe) = made(&mut best, &[Some(1), Some(2)], 8);
     assert_eq!(word, Some("Masterwork"));
     // The base 2; a Masterwork +2; ironwood's binding +1.

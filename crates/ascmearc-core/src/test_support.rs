@@ -5,8 +5,8 @@
 //!
 //! The message readers render the log in English (`World::messages`) and come in two forms that
 //! differ when a line repeats: [`said`] and [`last`] read a message with its counted repeats
-//! ([`Message::display`], `... (×2)`), [`texts`], [`last_text`], and [`said_text`] its text said
-//! once. [`spoken`] renders messages not logged yet (the news).
+//! ([`Message::display`], `... (×2)`), [`texts`] and [`last_text`] its text said
+//! once. [`times_said`] and [`times_said_part`] count a message's repeats. [`spoken`] renders messages not logged yet (the news).
 //!
 //! [`Message::display`]: crate::messages::Message::display
 
@@ -21,11 +21,21 @@ use std::sync::{Arc, LazyLock};
 mod peace;
 mod scene;
 mod tables;
+pub(crate) use crate::mapgen::test_levels::{any_way, open_ground, stamps, walked};
 pub(crate) use crate::world::test_actors::{
-    actor_at, born_under, carried, held, object, put_player, status, take, train, wear,
+    Noticed, actor_at, afflict, beside, born_under, carried, gives, gives_pieces, gives_stack,
+    held, hp_lost, level_to, level_to_spent, magic_item, nutrition, object, outfit, pack_names,
+    recipe, set_nutrition, severity, skill_marks, spawn_at, stand_and_look, status, take, train,
+    trained, wear,
+};
+pub(crate) use crate::world::test_casters::{
+    cast_untrained, every_spell_at, kobold_at, learn, no_miscasts, pond_hall, put_back,
+    showcase_caster, showcase_caster_of, spell_id, wizard_in,
 };
 pub(crate) use scene::{Scene, scene};
-pub(crate) use tables::{at_the_edge, refused, refused_files, replays_and_saves};
+pub(crate) use tables::{
+    at_the_edge, refused, refused_by, refused_files, refuses, replays_and_saves,
+};
 
 /// The built-in content (`assets/`), loaded once for every test that shares it.
 pub(crate) static CONTENT: LazyLock<Arc<Content>> =
@@ -256,9 +266,20 @@ pub(crate) fn last_text(world: &World) -> String {
     (world.messages().iter().last()).map_or_else(String::new, |m| m.text.clone())
 }
 
-/// Whether any message's raw text is exactly `text`.
-pub(crate) fn said_text(world: &World, text: &str) -> bool {
-    world.messages().iter().any(|m| m.text == text)
+/// How many times `line` was said, a whole message's text: one folded as "(×2)" counts twice.
+pub(crate) fn times_said(world: &World, line: &str) -> usize {
+    times(world, |text| text == line)
+}
+
+/// How many times a message with `part` in its text was said, counted as [`times_said`] does.
+pub(crate) fn times_said_part(world: &World, part: &str) -> usize {
+    times(world, |text| text.contains(part))
+}
+
+fn times(world: &World, wanted: impl Fn(&str) -> bool) -> usize {
+    let messages = world.messages();
+    let wanted = messages.iter().filter(|m| wanted(&m.text));
+    wanted.map(|m| m.count as usize).sum()
 }
 
 /// Sets `world`'s run seed to the first one (from 0) under which the next keyed draw of `label`
@@ -810,19 +831,14 @@ pub(crate) fn placed_cell(world: &World, level: &str, p: crate::geom::Pos) -> cr
     crate::geom::Pos::new(o.x + at.x + p.x, o.y + at.y + p.y)
 }
 
-/// The resting pace of the player's true body in `w`, before talents and worn magic: 100 ×
-/// (mass / the reference body's)^¾ (`crate::body`), 100 without a character. What a hunger
-/// test scales a talent's percent from.
-pub(crate) fn body_pace(w: &World) -> u64 {
-    let content = w.content();
-    w.character().map_or(100, |c| {
-        let mass = crate::body::of(content, c, &w.state().player().stats);
-        u64::from(crate::body::pace(mass, crate::body::reference(content)))
-    })
-}
-
-/// `body_pace` scaled by a talents' signed `percent`, at least 1: the pace a hunger test expects.
+/// The pace a hunger test expects: the resting pace of the player's true body, 100 × (mass /
+/// the reference body's)^¾ to the nearest, then a signed `percent` of it, rounded down, at least
+/// 1. Worked out here, not by the `crate::body::pace` and `TalentMods::scaled` it checks.
 pub(crate) fn pace_with(w: &World, percent: i32) -> u16 {
-    let pace = crate::talent::TalentMods::scaled(body_pace(w), percent).max(1);
-    u16::try_from(pace).unwrap_or(u16::MAX)
+    let content = w.content();
+    let c = w.character().expect("a character");
+    let mass = crate::body::of(content, c, &w.state().player().stats) as f64;
+    let share = mass / crate::body::reference(content) as f64;
+    let body = (100.0 * share.powf(0.75)).round();
+    (body * f64::from(100 + percent) / 100.0).floor().max(1.0) as u16
 }

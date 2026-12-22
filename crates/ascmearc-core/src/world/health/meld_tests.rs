@@ -6,9 +6,8 @@ use crate::action::{Action, Positions};
 use crate::character::CharacterSpec;
 use crate::equipment::Equipment;
 use crate::object::Stack;
-use crate::test_support::{said_text, scene};
+use crate::test_support::{kobold_at, scene, times_said};
 use crate::world::combat::fight::Harm;
-use crate::world::magic::caster_tests::kobold_at;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -88,7 +87,7 @@ fn form_refuses_pick_up() {
     shape(&mut w, "kobold_form");
     w.apply(&Action::PickUp(Positions::of([0])));
     assert!(
-        said_text(&w, "You cannot pick things up as a kobold."),
+        times_said(&w, "You cannot pick things up as a kobold.") > 0,
         "{:?}",
         w.messages()
     );

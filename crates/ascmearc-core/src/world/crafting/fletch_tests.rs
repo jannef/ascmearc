@@ -13,7 +13,10 @@ use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, Scene, last_text as last_message, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, Scene, carried, gives, gives_stack, last_text as last_message, object,
+    pack_names, refuses, scene, trained,
+};
 use crate::world::*;
 use crate::world::{CraftStepKind, RecipeLack};
 
@@ -39,56 +42,19 @@ fn bench() -> Scene {
 /// nothing to a batch's count; the untrained make none), `seed` their fate.
 fn world(kobold: bool, seed: u64) -> World {
     let mut w = at_bench(bench(), kobold, seed);
-    set_skill(&mut w, "woodcraft", Some(1));
+    trained(&mut w, "woodcraft", Some(1));
     w
-}
-
-fn object(w: &World, id: &str) -> ObjectId {
-    w.content.object_id(id).expect(id)
 }
 
 fn skill(w: &World, id: &str) -> SkillId {
     w.content.skill_id(id).expect(id)
 }
 
-/// The player trained in skill `id` at `value` (`None`: untrained).
-fn set_skill(w: &mut World, id: &str, value: Option<u16>) {
-    let id = skill(w, id);
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    if let Some(value) = value {
-        all.push((
-            id,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-    }
-    *skills = all.into_iter().collect();
-    drop(edit);
-}
-
-/// `stack` at the end of the pack; its position.
-fn carry(w: &mut World, stack: Stack) -> usize {
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).inventory.push(stack, &content);
-    me.inventory.len() - 1
-}
-
-/// One of object `id` into the pack, at its end.
-fn give(w: &mut World, id: &str) -> usize {
-    let stack = Stack::one(object(w, id));
-    carry(w, stack)
-}
-
 /// `count` pieces of `material`: ingots, billets, shards, blocks.
 fn pieces(w: &mut World, material: &str, count: u32) -> usize {
     let m = w.content.material_id(material).expect(material);
     let stack = crate::piece::make(&w.content, m, count).expect("pieces");
-    carry(w, stack)
+    gives_stack(w, stack)
 }
 
 /// `count` arrowheads of `metal`.
@@ -99,13 +65,13 @@ fn arrowheads(w: &mut World, metal: &str, count: u32) -> usize {
     if metal != "iron" {
         stack = stack.with_parts(vec![ItemPart::material(&content, None, m)]);
     }
-    carry(w, stack)
+    gives_stack(w, stack)
 }
 
 /// Object `id` ready in the missile weapon slot.
 fn ready(w: &mut World, id: &str) {
     let content = w.content.clone();
-    let item = give(w, id);
+    let item = gives(w, id, 1);
     let slot = w.content.slot_id("missile_weapon").expect("slot");
     w.edit_player().inventory.put_on(&[slot], item, &content);
 }
@@ -113,7 +79,7 @@ fn ready(w: &mut World, id: &str) {
 /// A knife in the pack, and `launcher` ready.
 fn equipped(kobold: bool, seed: u64, launcher: &str) -> World {
     let mut w = world(kobold, seed);
-    give(&mut w, "knife");
+    gives(&mut w, "knife", 1);
     ready(&mut w, launcher);
     w
 }
@@ -121,22 +87,6 @@ fn equipped(kobold: bool, seed: u64, launcher: &str) -> World {
 /// Every score `score`: a modifier far above (60) or below (1) any roll's reach.
 fn scores(w: &mut World, score: u8) {
     w.edit_player().stats = Stats::new(PerStat::splat(score), PerStat::splat(score));
-}
-
-fn count_of(w: &World, id: &str) -> u32 {
-    let id = object(w, id);
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == id)
-        .map(|s| s.count)
-        .sum()
-}
-
-/// The pack as the inventory lists it.
-fn pack(w: &World) -> Vec<String> {
-    let lore = w.lore();
-    (w.state.player().inventory.iter())
-        .map(|s| lore.describe(s))
-        .collect()
 }
 
 /// Recipe `id`'s row on its profession's screen: whether it is listed, and why it cannot be
@@ -238,10 +188,10 @@ fn a_metal_arrowhead_heads_one_arrow_and_gives_it_its_metal() {
     arrowheads(&mut w, "steel", 20); // c
     pieces(&mut w, "hardwood", 1); // d
     sure_batch(&mut w, "craft:arrows:c,d");
-    let made = count_of(&w, "arrow");
+    let made = carried(&w, "arrow");
     assert!((1..=4).contains(&made), "1d4 at Woodcraft 1: {made}");
-    assert_eq!(count_of(&w, "arrowhead"), 20 - made, "one an arrow");
-    assert_eq!(count_of(&w, "piece"), 0, "the billet is spent");
+    assert_eq!(carried(&w, "arrowhead"), 20 - made, "one an arrow");
+    assert_eq!(carried(&w, "piece"), 0, "the billet is spent");
     let arrows = (w.state.player().inventory.iter())
         .find(|s| s.object == object(&w, "arrow"))
         .expect("made");
@@ -264,13 +214,13 @@ fn a_metal_arrowhead_heads_one_arrow_and_gives_it_its_metal() {
 fn a_shard_or_a_block_heads_the_whole_batch_and_is_spent_once() {
     for (material, name) in [("bone", "bone"), ("flint", "flint")] {
         let mut w = equipped(false, 3, "short_bow");
-        set_skill(&mut w, "woodcraft", Some(100)); // 5 to 8 a batch
+        trained(&mut w, "woodcraft", Some(100)); // 5 to 8 a batch
         pieces(&mut w, material, 2); // c
         pieces(&mut w, "wood", 1); // d
         sure_batch(&mut w, "craft:arrows:c,d");
-        let made = count_of(&w, "arrow");
+        let made = carried(&w, "arrow");
         assert!((5..=8).contains(&made), "{made}");
-        let left = pack(&w);
+        let left = pack_names(&w);
         assert!(
             left.iter().any(|s| s.contains(&format!("{name} "))),
             "{left:?}"
@@ -297,7 +247,7 @@ fn flint_tipped_and_bone_tipped_arrows_are_their_own_goods_and_flint_strikes_as_
     let stacks: Vec<&Stack> = (w.state.player().inventory.iter())
         .filter(|s| s.object == arrow)
         .collect();
-    assert_eq!(stacks.len(), 2, "they do not stack: {:?}", pack(&w));
+    assert_eq!(stacks.len(), 2, "they do not stack: {:?}", pack_names(&w));
     let content = &w.content;
     let def = content.object(arrow);
     let flint = (stacks.iter())
@@ -320,8 +270,12 @@ fn no_head_makes_brittle_arrows_of_the_shafts_wood() {
     let mut w = equipped(false, 5, "short_bow");
     pieces(&mut w, "hardwood", 1); // c
     sure_batch(&mut w, "craft:arrows:-,c");
-    let made = count_of(&w, "brittle_arrow");
-    assert!(made > 0 && count_of(&w, "arrow") == 0, "{:?}", pack(&w));
+    let made = carried(&w, "brittle_arrow");
+    assert!(
+        made > 0 && carried(&w, "arrow") == 0,
+        "{:?}",
+        pack_names(&w)
+    );
     let brittle = (w.state.player().inventory.iter())
         .find(|s| s.object == object(&w, "brittle_arrow"))
         .expect("made");
@@ -329,7 +283,7 @@ fn no_head_makes_brittle_arrows_of_the_shafts_wood() {
     assert_eq!(brittle.parts(&w.content)[0].material, hardwood);
     // Even a master of Woodcraft, or a ranger: no heads, no plain arrows.
     let mut w = equipped(false, 5, "short_bow");
-    set_skill(&mut w, "woodcraft", Some(200));
+    trained(&mut w, "woodcraft", Some(200));
     w.player_takes("fletcher", None);
     pieces(&mut w, "wood", 1);
     scores(&mut w, 60);
@@ -339,8 +293,8 @@ fn no_head_makes_brittle_arrows_of_the_shafts_wood() {
         "You make 11 brittle arrows.",
         "what a billet covers"
     );
-    assert_eq!(count_of(&w, "arrow"), 0);
-    assert!(count_of(&w, "brittle_arrow") > 0);
+    assert_eq!(carried(&w, "arrow"), 0);
+    assert!(carried(&w, "brittle_arrow") > 0);
 }
 
 #[test]
@@ -367,15 +321,14 @@ fn bolts_are_the_twin_for_a_crossbow() {
         takes(&w, "bolts")
     );
     sure_batch(&mut w, "craft:bolts:c,d");
-    assert!(count_of(&w, "bolt") > 0, "{:?}", pack(&w));
-    assert_eq!(count_of(&w, "piece"), 2, "a billet for up to four bolts");
+    assert!(carried(&w, "bolt") > 0, "{:?}", pack_names(&w));
+    assert_eq!(carried(&w, "piece"), 2, "a billet for up to four bolts");
     sure_batch(&mut w, "craft:bolts:-,c");
-    assert!(count_of(&w, "brittle_bolt") > 0);
+    assert!(carried(&w, "brittle_bolt") > 0);
     // Refused with no time with a bow ready.
     let mut w = equipped(false, 6, "short_bow");
     pieces(&mut w, "wood", 1);
-    assert_eq!(craft(&mut w, "craft:bolts:-,c"), 0);
-    assert_eq!(last_message(&w), "You have no crossbow ready.");
+    refuses(&mut w, "craft:bolts:-,c", "You have no crossbow ready.");
 }
 
 /// Every recipe is its skill's. Untrained in Woodcraft, with all a batch takes, the
@@ -385,7 +338,7 @@ fn the_untrained_make_no_arrows_bolts_or_sling_stones() {
     let mut w = equipped(false, 2, "short_bow");
     pieces(&mut w, "wood", 1); // c
     pieces(&mut w, "stone", 1); // d
-    set_skill(&mut w, "woodcraft", None);
+    trained(&mut w, "woodcraft", None);
     let wood = skill(&w, "woodcraft");
     assert!(w.perception().recipes(wood).is_empty());
     let own = w.perception().abilities();
@@ -398,11 +351,11 @@ fn the_untrained_make_no_arrows_bolts_or_sling_stones() {
         assert_eq!(craft(&mut w, text), 0, "{text}");
         assert_eq!(last_message(&w), "You are not trained in Woodcraft.");
     }
-    assert_eq!(count_of(&w, "piece"), 2, "nothing spent");
+    assert_eq!(carried(&w, "piece"), 2, "nothing spent");
     // Trained, the same pack makes a batch.
-    set_skill(&mut w, "woodcraft", Some(1));
+    trained(&mut w, "woodcraft", Some(1));
     sure_batch(&mut w, "craft:arrows:-,c");
-    assert!(count_of(&w, "brittle_arrow") > 0, "{:?}", pack(&w));
+    assert!(carried(&w, "brittle_arrow") > 0, "{:?}", pack_names(&w));
 }
 
 #[test]
@@ -414,15 +367,13 @@ fn the_knife_and_the_launcher_are_asked_for_with_no_time() {
         Some(Some(RecipeLack::Knife)),
         "the trained have it"
     );
-    assert_eq!(craft(&mut w, "craft:arrows:-,a"), 0);
-    assert_eq!(last_message(&w), "You have no knife.");
-    give(&mut w, "dagger"); // a dagger in the pack is a knife
+    refuses(&mut w, "craft:arrows:-,a", "You have no knife.");
+    gives(&mut w, "dagger", 1); // a dagger in the pack is a knife
     assert_eq!(
         row(&w, "arrows"),
         Some(Some(RecipeLack::Launcher(object(&w, "arrow"))))
     );
-    assert_eq!(craft(&mut w, "craft:arrows:-,a"), 0);
-    assert_eq!(last_message(&w), "You have no bow ready.");
+    refuses(&mut w, "craft:arrows:-,a", "You have no bow ready.");
     // A sling shoots stones, a bow in the pack is not ready.
     ready(&mut w, "sling");
     assert!(matches!(
@@ -430,8 +381,8 @@ fn the_knife_and_the_launcher_are_asked_for_with_no_time() {
         Some(Some(RecipeLack::Launcher(_)))
     ));
     let mut w = world(false, 7);
-    give(&mut w, "knife");
-    give(&mut w, "short_bow");
+    gives(&mut w, "knife", 1);
+    gives(&mut w, "short_bow", 1);
     assert!(matches!(
         row(&w, "arrows"),
         Some(Some(RecipeLack::Launcher(_)))
@@ -492,15 +443,15 @@ fn a_spoiled_batch_says_so_and_a_single_billet_comes_back_whole() {
     let one_within = BUILTIN.recipes().settings().one_within;
     rig_recipe(&mut w, "arrows", &[None, Some(2)], -one_within - 1);
     craft(&mut w, "craft:arrows:-,c");
-    assert_eq!(count_of(&w, "brittle_arrow"), 0);
+    assert_eq!(carried(&w, "brittle_arrow"), 0);
     assert_eq!(last_message(&w), "You spoil the whole batch.");
-    assert_eq!(count_of(&w, "piece"), 1, "a single billet comes back whole");
+    assert_eq!(carried(&w, "piece"), 1, "a single billet comes back whole");
 }
 
 #[test]
 fn arrowheads_are_forged_by_the_score_at_an_anvil() {
     let mut w = world(false, 9);
-    set_skill(&mut w, "metalcraft", Some(10));
+    trained(&mut w, "metalcraft", Some(10));
     pieces(&mut w, "steel", 2); // a
     assert_eq!(row(&w, "arrowheads"), Some(None), "beside the anvil");
     assert_eq!(
@@ -508,8 +459,8 @@ fn arrowheads_are_forged_by_the_score_at_an_anvil() {
         "an ingot, an anvil, about 10 minutes"
     );
     sure_batch(&mut w, "craft:arrowheads:a");
-    assert_eq!(count_of(&w, "arrowhead"), 20);
-    assert_eq!(count_of(&w, "piece"), 1, "one ingot a batch");
+    assert_eq!(carried(&w, "arrowhead"), 20);
+    assert_eq!(carried(&w, "piece"), 1, "one ingot a batch");
     assert_eq!(last_message(&w), "You make 20 steel arrowheads.");
     let heads = (w.state.player().inventory.iter())
         .find(|s| s.object == object(&w, "arrowhead"))
@@ -517,7 +468,7 @@ fn arrowheads_are_forged_by_the_score_at_an_anvil() {
     let steel = w.content.material_id("steel").expect("steel");
     assert_eq!(heads.parts(&w.content)[0].material, steel);
     // Metalcraft's alone: the untrained never see it.
-    set_skill(&mut w, "metalcraft", None);
+    trained(&mut w, "metalcraft", None);
     assert_eq!(row(&w, "arrowheads"), None);
 }
 
@@ -527,35 +478,38 @@ fn sling_stones_need_no_knife() {
     pieces(&mut w, "stone", 1); // a
     assert_eq!(row(&w, "sling_stones"), Some(None), "no knife, no sling");
     sure_batch(&mut w, "craft:sling_stones:a");
-    assert_eq!(count_of(&w, "sling_stone"), 10);
-    assert_eq!(count_of(&w, "piece"), 0);
+    assert_eq!(carried(&w, "sling_stone"), 10);
+    assert_eq!(carried(&w, "piece"), 0);
 }
 
 #[test]
 fn flaming_arrows_take_an_arrow_each_and_a_flask_of_oil() {
     let mut w = world(false, 11);
     let arrows = Stack::new(object(&w, "arrow"), 12);
-    carry(&mut w, arrows); // a
-    give(&mut w, "flask_of_oil"); // b
+    gives_stack(&mut w, arrows); // a
+    gives(&mut w, "flask_of_oil", 1); // b
     // Unknown, the oil is no input: refused, with no time.
-    assert_eq!(craft(&mut w, "craft:flaming_arrows:a,b"), 0);
-    assert_eq!(last_message(&w), "That will not do for the flasks of oil.");
-    assert_eq!(count_of(&w, "flask_of_oil"), 1);
+    refuses(
+        &mut w,
+        "craft:flaming_arrows:a,b",
+        "That will not do for the flasks of oil.",
+    );
+    assert_eq!(carried(&w, "flask_of_oil"), 1);
     let oil = object(&w, "flask_of_oil");
     w.learn_scroll(oil);
     sure_batch(&mut w, "craft:flaming_arrows:a,b");
-    assert_eq!(count_of(&w, "flaming_arrow"), 10);
-    assert_eq!(count_of(&w, "arrow"), 2, "one an arrow made");
-    assert_eq!(count_of(&w, "flask_of_oil"), 0);
+    assert_eq!(carried(&w, "flaming_arrow"), 10);
+    assert_eq!(carried(&w, "arrow"), 2, "one an arrow made");
+    assert_eq!(carried(&w, "flask_of_oil"), 0);
     // Fewer arrows, fewer made.
     let mut w = world(false, 11);
     let arrows = Stack::new(object(&w, "arrow"), 4);
-    carry(&mut w, arrows);
-    give(&mut w, "flask_of_oil");
+    gives_stack(&mut w, arrows);
+    gives(&mut w, "flask_of_oil", 1);
     w.learn_scroll(oil);
     sure_batch(&mut w, "craft:flaming_arrows:a,b");
-    assert_eq!(count_of(&w, "flaming_arrow"), 4);
-    assert_eq!(count_of(&w, "arrow"), 0);
+    assert_eq!(carried(&w, "flaming_arrow"), 4);
+    assert_eq!(carried(&w, "arrow"), 0);
 }
 
 /// A level-one ranger with their kit, in `scenario`.
@@ -621,7 +575,7 @@ fn a_fletcher_makes_twice_the_count() {
             super::fletch::fletch_count(&mut r, &content, share) == 3
         });
         craft(&mut w, "craft:arrows:c,d");
-        count_of(&w, "arrow")
+        carried(&w, "arrow")
     };
     assert_eq!((made(false), made(true)), (3, 6));
 }
@@ -645,7 +599,7 @@ fn wood_is_free_in_the_woods_and_a_billet_elsewhere() {
     me.edit(&content)
         .inventory
         .set_equipment(Default::default(), &content);
-    give(&mut w, "knife");
+    gives(&mut w, "knife", 1);
     ready(&mut w, "short_bow");
     assert_eq!(row(&w, "arrows"), Some(None));
     let steps = steps(&w, "arrows");
@@ -682,7 +636,7 @@ fn wood_is_free_in_the_woods_and_a_billet_elsewhere() {
 #[test]
 fn a_batch_trains_woodcraft_and_an_interruption_spends_nothing() {
     let mut w = equipped(false, 12, "short_bow");
-    set_skill(&mut w, "woodcraft", Some(10));
+    trained(&mut w, "woodcraft", Some(10));
     pieces(&mut w, "wood", 1);
     let marks = |w: &World| {
         w.state
@@ -698,8 +652,8 @@ fn a_batch_trains_woodcraft_and_an_interruption_spends_nothing() {
     pieces(&mut w, "wood", 1);
     let spent = craft(&mut w, "craft:arrows:-,c");
     assert!(spent > 0 && spent < 600, "{spent}");
-    assert_eq!(count_of(&w, "piece"), 1);
-    assert_eq!(count_of(&w, "brittle_arrow"), 0);
+    assert_eq!(carried(&w, "piece"), 1);
+    assert_eq!(carried(&w, "brittle_arrow"), 0);
     assert!(
         last_message(&w).contains("put down your work"),
         "{}",
@@ -719,7 +673,7 @@ fn fletching_replays_verify() {
     let (verified, divergence) = replay.play(BUILTIN.clone()).expect("replays");
     assert_eq!(divergence, None);
     assert_eq!(verified.state_hash(), w.state_hash());
-    assert!(count_of(&w, "brittle_arrow") > 0, "{:?}", pack(&w));
+    assert!(carried(&w, "brittle_arrow") > 0, "{:?}", pack_names(&w));
 }
 
 /// The arrows carried, by their make's word: (count, word).
@@ -772,7 +726,7 @@ fn a_batch_joins_its_like_and_plain_arrows_stay_apart() {
     let content = w.content.clone();
     let plain = Stack::new(object(&w, "arrow"), 5);
     w.edit_player().inventory.add(plain, &content);
-    assert_eq!(arrow_stacks(&w).len(), 2, "{:?}", pack(&w));
+    assert_eq!(arrow_stacks(&w).len(), 2, "{:?}", pack_names(&w));
 }
 
 /// Headless arrows have no kind: brittle, and never of a make, however well made.
@@ -781,11 +735,11 @@ fn headless_arrows_are_never_of_a_make() {
     let mut w = equipped(false, 0, "short_bow");
     pieces(&mut w, "wood", 1); // c
     sure_batch(&mut w, "craft:arrows:-,c");
-    assert!(count_of(&w, "brittle_arrow") > 0, "{:?}", pack(&w));
+    assert!(carried(&w, "brittle_arrow") > 0, "{:?}", pack_names(&w));
     assert!(
         (w.state.player().inventory.iter()).all(|s| s.worked().is_none()),
         "{:?}",
-        pack(&w)
+        pack_names(&w)
     );
 }
 
@@ -835,7 +789,7 @@ fn a_fine_arrow_hits_better_than_a_plain_one() {
         if let Some(q) = arrows {
             stack.set_worked(q.worked(content.object(stack.object)).expect("aspects"));
         }
-        let item = carry(&mut w, stack);
+        let item = gives_stack(&mut w, stack);
         let slot = content.slot_id("missiles").expect("slot");
         w.edit_player().inventory.put_on(&[slot], item, &content);
         let p = w.state.player().ranged(&content).expect("a shot");
@@ -860,7 +814,7 @@ fn a_fine_arrow_hits_better_than_a_plain_one() {
 #[test]
 fn the_counts_share_reads_the_bonused_skill() {
     let mut w = equipped(false, 2, "short_bow");
-    set_skill(&mut w, "woodcraft", Some(20));
+    trained(&mut w, "woodcraft", Some(20));
     let content = w.content.clone();
     let def = content.recipe(content.recipes().id("arrows").expect("arrows"));
     let per = i32::from(content.fletch().value_per_count);

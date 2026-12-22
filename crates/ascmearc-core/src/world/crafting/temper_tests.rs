@@ -3,12 +3,12 @@
 //! spoils, every row of the one action's table, the rising difficulty, the numbers, the names and
 //! the worth of a worked item, identification, the mark, and an anvil that is never spent.
 
-use super::rigged::{rig_naturals, rig_temper};
+use super::rigged::{bare, rig_naturals, rig_temper};
 use super::temper::Craft;
 use crate::ability::Ability;
 use crate::magic::{Affix, Aspect, Effect, Magic, Mods, Numbers, Rarity, Worked, may_roll};
 use crate::object::{Stack, add_to_inventory};
-use crate::test_support::{said_text as said, scene};
+use crate::test_support::{gives, gives_stack, magic_item, object, refuses, scene, times_said};
 use crate::world::*;
 
 /// A forge with its anvil at (5, 2), the player beside it at (4, 3), and at `k` a kobold (also
@@ -40,53 +40,19 @@ fn world(kobold: bool) -> World {
         .legend('k', k)
         .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
         .world();
-    let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
+    bare(&mut w);
     w
-}
-
-fn object(w: &World, id: &str) -> crate::content::ObjectId {
-    w.content.object_id(id).expect(id)
-}
-
-/// One of `id` in the pack's first place.
-fn give(w: &mut World, id: &str) {
-    let content = w.content.clone();
-    let stack = Stack::one(object(w, id));
-    w.edit_player()
-        .inventory
-        .edit_stacks(&content, |v| v.insert(0, stack));
 }
 
 #[test]
 fn a_failed_attempt_never_harms_a_sword_of_proof() {
     // Protected, a failure is withstood (`item_damage.rs`), its attempt still counted.
     let mut w = world(false);
-    let id = object(&w, "long_sword");
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 10,
-        affixes: vec![Affix {
-            id: "of_proof".into(),
-            tier: 1,
-            value: 1,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let c = w.content.clone();
-    (w.edit_player().inventory).edit_stacks(&c, |v| v.insert(0, Stack::with_magic(id, 1, magic)));
+    let proof = [("of_proof", 1)];
+    let sword = magic_item(&w, "long_sword", (Rarity::Magic, 10), &proof, false);
+    gives_stack(&mut w, sword);
     attempt(&mut w, Came::Failed);
-    assert!(said(&w, "The work goes wrong, but no harm is done."));
+    assert!(times_said(&w, "The work goes wrong, but no harm is done.") > 0);
     let after = first(&w).worked().cloned().expect("worked");
     assert_eq!((after.damaged, after.attempts), (false, 1));
 }
@@ -102,7 +68,7 @@ fn a_failed_attempt_never_harms_adamantium_but_it_may_fail_to_improve() {
     (w.edit_player().inventory)
         .edit_stacks(&c, |v| v.insert(0, Stack::one(id).with_parts(vec![part])));
     attempt(&mut w, Came::Failed);
-    assert!(said(&w, "The work goes wrong, but no harm is done."));
+    assert!(times_said(&w, "The work goes wrong, but no harm is done.") > 0);
     let after = first(&w).worked().cloned().expect("worked");
     assert_eq!((after.damaged, after.attempts), (false, 1));
     assert!(after.improved.is_empty(), "nor is it improved");
@@ -117,22 +83,9 @@ fn magic_sword(w: &mut World) {
     let affix = (w.content.affixes().all().iter())
         .find(|a| may_roll(&w.content, a, kind, &def))
         .expect("an affix");
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 10,
-        affixes: vec![Affix {
-            id: affix.id.as_str().into(),
-            tier: 1,
-            value: affix.tiers[0].min,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let c = w.content.clone();
-    (w.edit_player().inventory).edit_stacks(&c, |v| v.insert(0, Stack::with_magic(id, 1, magic)));
+    let affixes = [(affix.id.as_str(), 1)];
+    let sword = magic_item(w, "long_sword", (Rarity::Magic, 10), &affixes, false);
+    gives_stack(w, sword);
 }
 
 /// Why Metalcraft's Temper row cannot be made now (`None`: it can).
@@ -190,14 +143,15 @@ fn temper_can_be_made_only_beside_an_anvil() {
     // A recipe of Metalcraft's, no row of the Here group.
     let at = w.player_pos();
     assert!(Ability::here(w.state.current(), &w.content, at).is_empty());
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     w.apply(&Action::Move(Dir::S));
     let anvil = w.content.terrain_id("anvil").expect("anvil");
     assert_eq!(here(&w), Some(RecipeLack::Station(anvil)), "two cells away");
-    let before = w.state.time;
-    w.apply(&Action::Temper { item: 0 });
-    assert!(said(&w, "There is no anvil here."));
-    assert_eq!(w.state.time, before, "refused, no time");
+    refuses(
+        &mut w,
+        &Action::Temper { item: 0 },
+        "There is no anvil here.",
+    );
 }
 
 /// The untrained temper too, against the check made harder by the rules' `untrained`;
@@ -206,7 +160,7 @@ fn temper_can_be_made_only_beside_an_anvil() {
 fn the_untrained_temper_at_a_harder_check() {
     let mut w = world(false);
     let metal = w.content.skill_id("metalcraft").expect("metalcraft");
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     let (_, trained) = w.temper_check(Craft::Temper, first(&w));
     let mut edit = w.edit_player();
     let skills = &mut edit.skills;
@@ -216,10 +170,7 @@ fn the_untrained_temper_at_a_harder_check() {
     let harder = w.content.temper().untrained;
     assert!(harder > 0);
     assert_eq!(against, trained + harder);
-    let before = w.state.time;
-    w.apply(&Action::Move(Dir::NE));
-    assert!(said(&w, "The anvil blocks your way."));
-    assert_eq!(w.state.time, before, "a bump, no time");
+    refuses(&mut w, &Action::Move(Dir::NE), "The anvil blocks your way.");
     attempt(&mut w, Came::Made);
     assert_eq!(w.state.time.since(before).as_seconds(), 600);
     assert_eq!(worked_after(&w).map(|w| w.attempts), Some(1));
@@ -228,16 +179,23 @@ fn the_untrained_temper_at_a_harder_check() {
 #[test]
 fn only_metal_arms_and_armour_are_worked() {
     let mut w = world(false);
-    give(&mut w, "turnip");
-    give(&mut w, "leather_jerkin");
-    let before = w.state.time;
-    w.apply(&Action::Temper { item: 0 });
-    assert!(said(&w, "Only metal can be worked at an anvil."));
-    w.apply(&Action::Temper { item: 1 });
-    assert!(said(&w, "Only weapons and armour can be tempered."));
-    w.apply(&Action::Temper { item: 5 });
-    assert!(said(&w, "You carry no such thing."));
-    assert_eq!(w.state.time, before, "refused, no time");
+    gives(&mut w, "leather_jerkin", 1);
+    gives(&mut w, "turnip", 1);
+    refuses(
+        &mut w,
+        &Action::Temper { item: 0 },
+        "Only metal can be worked at an anvil.",
+    );
+    refuses(
+        &mut w,
+        &Action::Temper { item: 1 },
+        "Only weapons and armour can be tempered.",
+    );
+    refuses(
+        &mut w,
+        &Action::Temper { item: 5 },
+        "You carry no such thing.",
+    );
     let content = w.content.clone();
     let works = |id: &str| workable(&content, &Stack::one(content.object_id(id).expect(id)));
     assert!(works("long_sword") && works("chain_mail") && works("iron_helm"));
@@ -260,13 +218,10 @@ fn ammunition_is_refused_at_the_anvil() {
     );
     w.edit_player().inventory.push(Stack::new(arrow, 12), &c);
     w.edit_player().inventory.push(fine, &c);
-    let before = w.state.time;
     let ammunition = crate::test_support::english_of(&c, &super::temper::AMMUNITION.into());
     for item in [0, 1] {
-        w.apply(&Action::Temper { item });
-        assert!(said(&w, &ammunition), "{item}");
+        refuses(&mut w, &Action::Temper { item }, &ammunition);
     }
-    assert_eq!(w.state.time, before, "refused, no time");
     let pack = &w.state.player().inventory;
     assert_eq!((pack.len(), pack[0].count, pack[1].count), (2, 12, 12));
     let bolt = Stack::new(object(&w, "bolt"), 5);
@@ -302,11 +257,8 @@ fn a_unique_is_never_worked() {
         s
     };
     w.edit_player().inventory.push(unique("widowmaker"), &c);
-    let before = w.state.clone();
-    w.apply(&Action::Temper { item: 0 });
-    assert!(said(&w, "It is unique: no craft of yours will change it."));
-    assert_eq!(w.state.time, before.time, "refused, no time");
-    assert_eq!(first(&w), &before.player().inventory[0], "untouched");
+    let line = "It is unique: no craft of yours will change it.";
+    refuses(&mut w, Action::Temper { item: 0 }, line);
     assert!(workable(&c, &plain("widowmaker")) && !workable(&c, &unique("widowmaker")));
     assert!(workable_wood(&c, &plain("high_toby")) && !workable_wood(&c, &unique("high_toby")));
 }
@@ -356,7 +308,7 @@ fn an_interrupted_attempt_does_nothing_to_the_item_and_counts_for_nothing() {
     magic_sword(&mut w);
     let start = w.state.time;
     w.apply(&Action::Temper { item: 0 });
-    assert!(said(&w, "You put down the hammer."));
+    assert!(times_said(&w, "You put down the hammer.") > 0);
     assert!(w.state.time.since(start).as_seconds() < 600);
     assert!(!first(&w).is_identified(), "not even identified");
     assert_eq!(first(&w).worked(), None, "no attempt counted");
@@ -377,7 +329,7 @@ fn the_check_is_harder_for_every_attempt_and_the_extremes_stand() {
 #[test]
 fn every_attempt_counts_through_damage_and_repair() {
     let mut w = world(false);
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     attempt(&mut w, Came::Made);
     assert_eq!(worked_after(&w).expect("worked").attempts, 1);
     attempt(&mut w, Came::Failed);
@@ -394,7 +346,7 @@ fn every_attempt_counts_through_damage_and_repair() {
 #[test]
 fn many_attempts_behind_it_even_a_natural_24_fails() {
     let mut w = world(false);
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     set_worked(&mut w, Vec::new(), 200, false);
     rig_naturals(&mut w, 600, "temper/check/player", [24]);
     w.apply(&Action::Temper { item: 0 });
@@ -405,7 +357,7 @@ fn many_attempts_behind_it_even_a_natural_24_fails() {
 #[test]
 fn made_it_improves_up_to_three_times_then_it_is_refused() {
     let mut w = world(false);
-    give(&mut w, "chain_mail");
+    gives(&mut w, "chain_mail", 1);
     let names: Vec<String> = (0..3)
         .map(|_| {
             attempt(&mut w, Came::Made);
@@ -426,10 +378,11 @@ fn made_it_improves_up_to_three_times_then_it_is_refused() {
         "only what it has: {:?}",
         after.improved
     );
-    let before = w.state.time;
-    w.apply(&Action::Temper { item: 0 });
-    assert!(said(&w, "It can be made no finer."));
-    assert_eq!(w.state.time, before, "refused, no time");
+    refuses(
+        &mut w,
+        &Action::Temper { item: 0 },
+        "It can be made no finer.",
+    );
     assert_eq!(worked_after(&w), Some(after), "nothing counted");
     assert!(!workable(&w.content, first(&w)), "and it leaves the list");
     assert!(temperable(&w.content, first(&w)));
@@ -438,20 +391,20 @@ fn made_it_improves_up_to_three_times_then_it_is_refused() {
 #[test]
 fn failed_it_is_damaged_and_all_its_improvements_go() {
     let mut w = world(false);
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     set_worked(&mut w, vec![Aspect::Die, Aspect::ToHit], 2, false);
     attempt(&mut w, Came::Failed);
     let after = worked_after(&w).expect("worked");
     assert!(after.damaged && after.improved.is_empty());
     assert_eq!(w.lore().describe(first(&w)), "a damaged long sword");
-    assert!(said(&w, "The metal cracks under the hammer."));
-    assert!(said(&w, "This is a damaged long sword!"));
+    assert!(times_said(&w, "The metal cracks under the hammer.") > 0);
+    assert!(times_said(&w, "This is a damaged long sword!") > 0);
 }
 
 #[test]
 fn the_actors_dump_reads_the_attempts_and_the_improvements() {
     let mut w = world(false);
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     let rows = |w: &World| crate::dump::layer_rows(w, crate::dump::Layer::Actors).join("\n");
     assert!(!rows(&w).contains("(attempts"), "{}", rows(&w));
     set_worked(&mut w, vec![Aspect::Die, Aspect::ToHit], 2, false);
@@ -472,7 +425,7 @@ fn the_actors_dump_reads_the_attempts_and_the_improvements() {
 /// A damaged long sword with two attempts behind it, in the pack's first place.
 fn damaged_sword() -> World {
     let mut w = world(false);
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     set_worked(&mut w, Vec::new(), 2, true);
     w
 }
@@ -491,7 +444,7 @@ fn damaged_a_failed_attempt_destroys_it() {
     let mut w = damaged_sword();
     attempt(&mut w, Came::Failed);
     assert!(w.state.player().inventory.is_empty(), "gone");
-    assert!(said(&w, "It shatters under the hammer!"));
+    assert!(times_said(&w, "It shatters under the hammer!") > 0);
 }
 
 /// Item damage of `harm` on stack 0, its material's chance to withstand it rigged to fail:
@@ -512,7 +465,7 @@ fn harmed(
 /// A Fine long sword (one attempt behind it), in the pack's first place.
 fn fine_sword() -> World {
     let mut w = world(false);
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     set_worked(&mut w, vec![Aspect::Die], 1, false);
     w
 }
@@ -582,7 +535,7 @@ fn rust_on_a_corroded_item_destroys_it() {
 fn the_numbers_follow_the_improvements() {
     let mut w = world(false);
     let c = w.content.clone();
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     let bare = Numbers::of(first(&w), &c);
     let dice = |s: &Stack| s.attack(&c).expect("an attack").damage;
     let plain = dice(first(&w));
@@ -602,7 +555,7 @@ fn the_numbers_follow_the_improvements() {
     assert_eq!(is.damage, was.damage.plus(1));
 
     w.edit_player().inventory.set_stacks(Vec::new(), &c);
-    give(&mut w, "chain_mail");
+    gives(&mut w, "chain_mail", 1);
     let plain = Numbers::of(first(&w), &c).defence.expect("defence");
     set_worked(&mut w, vec![Aspect::Defence, Aspect::Protection], 2, false);
     let now = Numbers::of(first(&w), &c).defence.expect("defence");
@@ -620,7 +573,7 @@ fn the_numbers_follow_the_improvements() {
 fn a_shield_takes_its_defence_as_a_shield() {
     let mut w = world(false);
     let c = w.content.clone();
-    give(&mut w, "small_shield");
+    gives(&mut w, "small_shield", 1);
     set_worked(&mut w, vec![Aspect::Defence], 1, false);
     assert_eq!(Mods::local(first(&w), &c).get(Effect::Shield), 1);
     assert_eq!(Mods::local(first(&w), &c).get(Effect::Armour), 0);
@@ -630,7 +583,7 @@ fn a_shield_takes_its_defence_as_a_shield() {
 fn the_attacks_read_the_dice_as_they_were_worked() {
     let mut w = world(false);
     let c = w.content.clone();
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     let slot = c.slot_id("main_hand").expect("main hand");
     w.edit_player().inventory.put_on(&[slot], 0, &c);
     let before = w.state.player().melee(&c).damage;
@@ -647,7 +600,7 @@ fn the_attacks_read_the_dice_as_they_were_worked() {
 fn a_damaged_item_is_a_point_worse_than_its_base_until_mended() {
     let mut w = world(false);
     let c = w.content.clone();
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     let plain = Numbers::of(first(&w), &c);
     set_worked(&mut w, Vec::new(), 3, true);
     assert_ne!(Numbers::of(first(&w), &c), plain);
@@ -657,7 +610,7 @@ fn a_damaged_item_is_a_point_worse_than_its_base_until_mended() {
     set_worked(&mut w, Vec::new(), 3, false);
     assert_eq!(Numbers::of(first(&w), &c), plain);
     let mut w = world(false);
-    give(&mut w, "chain_mail");
+    gives(&mut w, "chain_mail", 1);
     set_worked(&mut w, Vec::new(), 1, true);
     let mods = Mods::local(first(&w), &c);
     assert_eq!(
@@ -728,7 +681,7 @@ fn a_rare_item_keeps_its_name_first() {
 fn the_worth_follows_the_state() {
     let mut w = world(false);
     let c = w.content.clone();
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     let worth = first(&w).value(&c);
     assert!(worth > 1);
     let of = |w: &mut World, improved: Vec<Aspect>, damaged| {
@@ -783,7 +736,7 @@ fn a_worked_item_is_like_no_other_and_one_of_a_stack_is_worked_apart() {
 #[test]
 fn saves_and_the_hash_carry_it() {
     let mut w = world(false);
-    give(&mut w, "long_sword");
+    gives(&mut w, "long_sword", 1);
     let plain = w.state_hash();
     set_worked(&mut w, vec![Aspect::Die, Aspect::ToHit], 3, false);
     let worked = w.state_hash();

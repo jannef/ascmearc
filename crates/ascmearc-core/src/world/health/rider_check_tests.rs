@@ -4,8 +4,8 @@
 
 use crate::content::{Affliction, ContentFiles, OnHit};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::CONTENT as BUILTIN;
-use crate::world::classes::class_active_tests::{beside, suffers, world};
+use crate::test_support::{CONTENT as BUILTIN, Noticed, beside, severity};
+use crate::world::classes::class_active_tests::world;
 use crate::world::*;
 
 /// Every score of `id`'s at `score`.
@@ -127,7 +127,7 @@ fn a_rider_whose_status_has_no_rider_check_stays_unchecked() {
 fn the_stat_decides_with_no_sure_ends() {
     let mut w = world("berserker");
     let player = w.state.player;
-    let basilisk = beside(&mut w, "basilisk", 50);
+    let basilisk = beside(&mut w, "basilisk", Dir::E, 50, Noticed::ByPlayer);
     let bite = OnHit {
         chance: 100,
         ..first_rider("basilisk")
@@ -136,7 +136,10 @@ fn the_stat_decides_with_no_sure_ends() {
     scores(&mut w, player, 40);
     for _ in 0..30 {
         w.rider(basilisk, player, bite, &mut Vec::new());
-        assert!(!suffers(&w, player, "sluggish"), "a hardy body holds");
+        assert!(
+            !severity(&w, player, "sluggish").is_some(),
+            "a hardy body holds"
+        );
     }
     // A feeble one (-4, 20 at most) never reaches 21.
     scores(&mut w, player, 3);
@@ -146,14 +149,17 @@ fn the_stat_decides_with_no_sure_ends() {
         checked(bite, (Stat::Toughness, 21)),
         &mut Vec::new(),
     );
-    assert!(suffers(&w, player, "sluggish"), "a feeble body gives way");
+    assert!(
+        severity(&w, player, "sluggish").is_some(),
+        "a feeble body gives way"
+    );
 }
 
 #[test]
 fn a_grab_is_slipped_by_its_check() {
     let mut w = world("berserker");
     let player = w.state.player;
-    let leech = beside(&mut w, "giant_leech", 50);
+    let leech = beside(&mut w, "giant_leech", Dir::E, 50, Noticed::ByPlayer);
     let latch = OnHit {
         chance: 100,
         ..rider_of("giant_leech", 1)
@@ -173,7 +179,10 @@ fn a_grab_is_slipped_by_its_check() {
             checked(latch, (Stat::Dexterity, 17)),
             &mut Vec::new(),
         );
-        assert!(!suffers(&w, player, "latched"), "a quick body slips it");
+        assert!(
+            !severity(&w, player, "latched").is_some(),
+            "a quick body slips it"
+        );
     }
     scores(&mut w, player, 3);
     w.rider(
@@ -182,14 +191,17 @@ fn a_grab_is_slipped_by_its_check() {
         checked(latch, (Stat::Dexterity, 21)),
         &mut Vec::new(),
     );
-    assert!(suffers(&w, player, "latched"), "a slow body is caught");
+    assert!(
+        severity(&w, player, "latched").is_some(),
+        "a slow body is caught"
+    );
 }
 
 #[test]
 fn a_resisted_rider_replays_alike() {
     let mut w = world("berserker");
     let player = w.state.player;
-    let basilisk = beside(&mut w, "basilisk", 50);
+    let basilisk = beside(&mut w, "basilisk", Dir::E, 50, Noticed::ByPlayer);
     scores(&mut w, player, 14);
     let bite = first_rider("basilisk");
     let mut again = w.clone();

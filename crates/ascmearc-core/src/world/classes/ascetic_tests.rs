@@ -2,7 +2,7 @@
 //! refused before its stamina is spent, the spend, and what it gives.
 
 use super::class_active_tests::{
-    active_cost, at_normal_speed, beside, held_stamina, reach, set_stamina, stamina, suffers, world,
+    active_cost, at_normal_speed, held_stamina, reach, set_stamina, stamina, suffers, world,
 };
 use crate::ability::{Ability, Unavailable};
 use crate::action::{AttackKind, parse_actions};
@@ -12,7 +12,9 @@ use crate::content::ClassActive;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::rng::Rng;
-use crate::test_support::{Rolled, builtin, last, rig_blow, rig_each, run, scene, spoken};
+use crate::test_support::{
+    Noticed, Rolled, beside, builtin, last, rig_blow, rig_each, run, scene, spoken,
+};
 use crate::world::*;
 
 /// Why the player cannot use `active` now, as the abilities menu has it; `None` without it.
@@ -58,7 +60,7 @@ const ROUNDHOUSE: ClassActive = ClassActive::Roundhouse;
 
 /// A kobold of `hp` beside the player at `dir`.
 fn kobold_at(w: &mut World, dir: Dir, hp: i32) -> ActorId {
-    let id = beside(w, "kobold", hp);
+    let id = beside(w, "kobold", Dir::E, hp, Noticed::ByPlayer);
     let at = w.player_pos().step(dir);
     w.state.actors.get_mut(&id).expect("the kobold").pos = at;
     id

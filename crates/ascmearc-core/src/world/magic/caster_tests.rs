@@ -8,150 +8,27 @@ use crate::character::CharacterSpec;
 use crate::content::{Factor, LevelKind, SpellId, StatusId};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{last, run, said, scene};
+use crate::test_support::{
+    kobold_at, last, level_to_spent, no_miscasts, run, said, scene, showcase_caster, spell_id,
+    status,
+};
 use crate::world::*;
 use std::sync::LazyLock;
-
-static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(quiet);
-
-/// The built-in content without the miscast table (`data/miscasts/`): a failed Spellcraft check
-/// befalls nothing, so the tests of a cast's own draws and effects read the cast alone (miscasts
-/// are `miscast_tests.rs`').
-pub(in crate::world) fn quiet() -> Arc<Content> {
-    scene("").without_miscasts().content()
-}
 
 /// A human of `class` in the showcase (seed 7), with their kit, born under no sign, every score
 /// 14, and plenty of mana.
 fn world(class: &str) -> World {
-    world_with(BUILTIN.clone(), class)
-}
-
-/// [`world`] with `content`.
-pub(in crate::world) fn world_with(content: Arc<Content>, class: &str) -> World {
-    let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
-    // Creation picks that no test here reads (a human's three: Versatile adds one).
-    let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
-    world_of(content, &spec)
-}
-
-/// [`world`] as the character `spec`, with `content`.
-pub(in crate::world) fn world_of(content: Arc<Content>, spec: &CharacterSpec) -> World {
-    let mut w = World::start_run(content.clone(), "showcase", Some(7), Some(spec), None, true)
-        .expect("world");
-    crate::test_support::born_under(&mut w, None);
-    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max;
-    w.edit_player().mana_base = 60;
-    w.player_mut().mana = 40;
-    // Everyone starts faithless; the priest's rite is held for a faith's side.
-    crate::test_support::profess(&mut w, "mynster");
-    w
-}
-
-/// Grants the XP that takes the player to `level` and spends every choice it brings, mana
-/// topped up again.
-pub(in crate::world) fn reach(world: &mut World, level: u8) {
-    let spec = world.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(world.content(), spec);
-    let need = world.content().experience().threshold_for(level, factor);
-    let more = need - world.player_xp();
-    run(world, &format!("xp:{more}"));
-    assert_eq!(world.player_level(), level, "reached level {level}");
-    if world.due().is_some() {
-        run(world, "levelup:auto");
-    }
-    assert_eq!(world.due(), None, "every choice spent");
-    world.player_mut().mana = 40;
-}
-
-fn status(world: &World, id: &str) -> StatusId {
-    world.content().status_id(id).expect("a status")
+    showcase_caster(no_miscasts(), class)
 }
 
 fn suffers(world: &World, who: ActorId, id: &str) -> bool {
     world.state.actors[&who].effects.has(status(world, id))
 }
 
-/// The spell of id `name` in the shipped content.
-pub(in crate::world) fn sp(name: &str) -> SpellId {
-    BUILTIN.spell_id(name).expect("a spell")
-}
-
-/// The player learns `spell` of its world's content (a wizard's table gives no spell past
-/// level 1).
-pub(in crate::world) fn learn(w: &mut World, spell: &str) {
-    let id = w.content().spell_id(spell).expect("a spell");
-    w.player_mut()
-        .spells
-        .insert(id, crate::skills::Trained::at(10));
-}
-
 fn own(world: &World, spell: SpellId) -> Option<Option<Unavailable>> {
     (world.perception().abilities().into_iter())
         .find(|a| a.ability == Ability::Spell(spell))
         .map(|a| a.unavailable)
-}
-
-/// A kobold `dx` cells east of the player with `hp` hit points; its id.
-pub(in crate::world) fn kobold(world: &mut World, dx: i32, hp: i32) -> ActorId {
-    kobold_at(world, (dx, 0), hp)
-}
-
-/// A kobold `(dx, dy)` from the player with `hp` hit points; its id.
-pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i32) -> ActorId {
-    let content = world.content().clone();
-    let here = world.player_pos();
-    let at = Pos::new(here.x + dx, here.y + dy);
-    let template = (world.state.actors.values())
-        .find(|a| a.id != world.state.player)
-        .cloned()
-        .expect("a creature in the showcase");
-    let id = ActorId(world.state.next_actor_id);
-    world.state.next_actor_id += 1;
-    let creature = content.creature_id("kobold").expect("kobolds");
-    let def = content.creature(creature);
-    let mut actor = Actor {
-        id,
-        key: format!("test/{}", id.0).into(),
-        pos: at,
-        patrol: None,
-        weapon_skills: def.weapon_skills.clone(),
-        hp,
-        level: world.state.current_level.as_str().into(),
-        rare: crate::world::Rare {
-            npc: None,
-            faction_override: None,
-            summoner: None,
-            risen: None,
-            alignment_override: None,
-            faith: None,
-            inputs: crate::world::Locked::new(crate::world::RareInputs {
-                ally: None,
-                ..(*template.rare().inputs).clone()
-            }),
-            ..template.rare().clone()
-        }
-        .boxed(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature,
-            grade: 0,
-            inventory: Default::default(),
-            stats: def.stats,
-            skills: def.skills.clone(),
-            effects: Default::default(),
-            hp_base: hp,
-            ..(*template.inputs).clone()
-        }),
-        ..template
-    };
-    actor.rebuild(&world.content);
-    world.state.actors.insert(id, actor);
-    // It has looked and noticed the player (`notice.rs`).
-    crate::test_support::noticed(world);
-    *world.perception = world.computed_perception();
-    id
 }
 
 /// The first harms of the dwarf wizard (given here to a human, whose mana a dwarf's would not
@@ -191,7 +68,7 @@ fn a_starting_caster_breathes_a_short_fan_that_needs_no_hit_roll() {
 /// fan's 6: no area), always rolls more, a target at a time, and reaches further.
 #[test]
 fn the_first_fan_does_not_outclass_magic_missile() {
-    let content = BUILTIN.clone();
+    let content = no_miscasts();
     let rules = content.spell_rules();
     let def = |id: &str| content.spell(content.spell_id(id).expect("a spell"));
     let missile = def("magic_missile");
@@ -217,7 +94,7 @@ fn the_first_fan_does_not_outclass_magic_missile() {
 
 #[test]
 fn the_spells_are_abilities_by_difficulty() {
-    let content = BUILTIN.clone();
+    let content = no_miscasts();
     let every = Ability::every(&content);
     let difficulties: Vec<u8> = (every.iter())
         .filter_map(|a| match a {
@@ -227,7 +104,7 @@ fn the_spells_are_abilities_by_difficulty() {
         .collect();
     assert!(!difficulties.is_empty());
     assert!(difficulties.is_sorted(), "{difficulties:?}");
-    let bolt = Ability::Spell(sp("arcane_bolt"));
+    let bolt = Ability::Spell(spell_id("arcane_bolt"));
     assert_eq!(bolt.source(), crate::ability::Source::Spell);
     assert_eq!(bolt.aim(&content), crate::ability::Aim::Cell);
     assert_eq!(bolt.reach(&content), Some(6));
@@ -236,7 +113,7 @@ fn the_spells_are_abilities_by_difficulty() {
         bolt.action_at(&content, at),
         Some(Action::Cast("arcane_bolt".into(), Some(at)))
     );
-    let bless = Ability::Spell(sp("blessing"));
+    let bless = Ability::Spell(spell_id("blessing"));
     assert_eq!(bless.aim(&content), crate::ability::Aim::Nothing);
     assert_eq!(
         bless.action(&content, None),
@@ -249,13 +126,13 @@ fn the_spells_are_abilities_by_difficulty() {
 fn blessing_costs_mana_and_wants_more_than_there_is() {
     let mut w = world("priest");
     assert_eq!(
-        own(&w, sp("blessing")),
+        own(&w, spell_id("blessing")),
         None,
         "a priest blesses from level 3"
     );
-    reach(&mut w, 3);
+    level_to_spent(&mut w, 3);
     let player = w.state.player;
-    assert_eq!(own(&w, sp("blessing")), Some(None));
+    assert_eq!(own(&w, spell_id("blessing")), Some(None));
     let time = w.time();
     run(&mut w, "use:blessing");
     assert_eq!(w.state.player().mana, 36, "level 3 at the floor: 4");
@@ -267,7 +144,10 @@ fn blessing_costs_mana_and_wants_more_than_there_is() {
     assert_eq!(me.effective_stats().score(Stat::Willpower), 15);
     // Without the mana: greyed out, and refused with no time.
     w.player_mut().mana = 0;
-    assert_eq!(own(&w, sp("blessing")), Some(Some(Unavailable::NoMana)));
+    assert_eq!(
+        own(&w, spell_id("blessing")),
+        Some(Some(Unavailable::NoMana))
+    );
     assert_eq!(
         crate::test_support::english_of(w.content(), &Unavailable::NoMana.reason(w.content())),
         "you have too little mana"
@@ -284,7 +164,7 @@ fn blessing_costs_mana_and_wants_more_than_there_is() {
 #[test]
 fn cure_wounds_heals_by_touch_in_two_casts() {
     let mut w = world("priest");
-    reach(&mut w, 3);
+    level_to_spent(&mut w, 3);
     let turn = w.state.turn;
     run(&mut w, "use:cure_wounds");
     assert_eq!(
@@ -314,11 +194,11 @@ fn cure_wounds_heals_by_touch_in_two_casts() {
 #[test]
 fn remove_disease_ends_diseases_and_poison() {
     let mut w = world("priest");
-    reach(&mut w, 12);
+    level_to_spent(&mut w, 12);
     // The priest's table no longer gives it (the prayer does its work); its scroll teaches it.
     w.player_mut()
         .spells
-        .insert(sp("remove_disease"), crate::skills::Trained::at(10));
+        .insert(spell_id("remove_disease"), crate::skills::Trained::at(10));
     run(&mut w, "use:remove_disease");
     assert_eq!(last(&w), "There is nothing to cure.");
     assert_eq!(w.state.player().mana, 40);
@@ -335,10 +215,10 @@ fn remove_disease_ends_diseases_and_poison() {
 #[test]
 fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
     let mut w = world("witch");
-    reach(&mut w, 32);
+    level_to_spent(&mut w, 32);
     // Frugal caster, which `levelup:auto` took with the witch's bonus picks.
     w.player_takes("frugal_caster", None);
-    let near = kobold(&mut w, 3, 50);
+    let near = kobold_at(&mut w, (3, 0), 50);
     let here = w.player_pos();
     let cell = |dx: i32| Pos::new(here.x + dx, here.y);
     // The kobold is put back where it stood before each cast (it moves between turns).
@@ -392,14 +272,14 @@ fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
 #[test]
 fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     let mut w = world("wizard");
-    reach(&mut w, 18);
+    level_to_spent(&mut w, 18);
     w.player_mut()
         .spells
-        .insert(sp("arcane_bolt"), crate::skills::Trained::at(10));
+        .insert(spell_id("arcane_bolt"), crate::skills::Trained::at(10));
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_forgets("frugal_caster");
-    let target = kobold(&mut w, 2, 500);
+    let target = kobold_at(&mut w, (2, 0), 500);
     let here = w.player_pos();
     let at = Pos::new(here.x + 2, here.y);
     w.apply(&Action::Cast("arcane_bolt".into(), Some(at)));
@@ -412,12 +292,12 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
         said(&w)
     );
     // Fireball, learned, at 40: a burst.
-    reach(&mut w, 40);
+    level_to_spent(&mut w, 40);
     // Frugal caster, which `levelup:auto` took with the wizard's bonus picks.
     w.player_takes("frugal_caster", None);
     w.player_mut()
         .spells
-        .insert(sp("fireball"), crate::skills::Trained::at(10));
+        .insert(spell_id("fireball"), crate::skills::Trained::at(10));
     let far = Pos::new(here.x + 2, here.y);
     let before = w.state.actors[&target].hp;
     w.apply(&Action::Cast("fireball".into(), Some(far)));
@@ -430,8 +310,8 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
 #[test]
 fn call_lightning_wants_the_open_sky() {
     let mut w = world("druid");
-    reach(&mut w, 12);
-    let target = kobold(&mut w, 2, 500);
+    level_to_spent(&mut w, 12);
+    let target = kobold_at(&mut w, (2, 0), 500);
     let here = w.player_pos();
     let at = Pos::new(here.x + 2, here.y);
     let turn = w.state.turn;
@@ -469,7 +349,7 @@ fn gather(w: &mut World) {
 /// A druid at `level`, the wild called once.
 fn called(level: u8) -> World {
     let mut w = world("druid");
-    reach(&mut w, level);
+    level_to_spent(&mut w, level);
     gather(&mut w);
     w.player_mut().mana = 100;
     run(&mut w, "use:call_of_the_wild");
@@ -520,7 +400,7 @@ fn the_cap_on_the_called_is_each_calls_own() {
 fn a_call_of_the_elements_brings_one_elemental() {
     // Of the elements the wild chooses.
     let mut w = world("druid");
-    reach(&mut w, 40);
+    level_to_spent(&mut w, 40);
     gather(&mut w);
     w.player_mut().mana = 100;
     run(&mut w, "use:call_the_elements");
@@ -533,9 +413,9 @@ fn a_call_of_the_elements_brings_one_elemental() {
 #[test]
 fn a_called_wolf_fights_as_yours() {
     let mut w = world("druid");
-    reach(&mut w, 6);
+    level_to_spent(&mut w, 6);
     gather(&mut w);
-    kobold(&mut w, 3, 500);
+    kobold_at(&mut w, (3, 0), 500);
     run(&mut w, "use:call_of_the_wild wait*6");
     assert!(
         said(&w).iter().any(|m| m.starts_with("Your wolf ")),
@@ -562,10 +442,10 @@ fn a_called_wolf_slips_back_into_the_dark_at_its_time() {
 #[test]
 fn blight_poisons_everyone_it_reaches() {
     let mut w = world("witch");
-    reach(&mut w, 40);
+    level_to_spent(&mut w, 40);
     // Frugal caster, which `levelup:auto` took with the witch's bonus picks.
     w.player_takes("frugal_caster", None);
-    let target = kobold(&mut w, 3, 500);
+    let target = kobold_at(&mut w, (3, 0), 500);
     let here = w.player_pos();
     w.apply(&Action::Cast(
         "blight".into(),
@@ -579,7 +459,7 @@ fn blight_poisons_everyone_it_reaches() {
 
 #[test]
 fn scroll_adepts_rung_is_the_scrolls_only() {
-    let content = BUILTIN.clone();
+    let content = no_miscasts();
     let book = content.talents();
     let mods = |ids: &[&str]| {
         let effects = ids.iter().flat_map(|id| {
@@ -606,14 +486,14 @@ fn scroll_adepts_rung_is_the_scrolls_only() {
 #[test]
 fn a_spell_is_paid_through_the_talents_mana_cost() {
     let mut w = world("priest");
-    reach(&mut w, 12);
+    level_to_spent(&mut w, 12);
     let content = w.content().clone();
     w.player_mut()
         .spells
-        .insert(sp("remove_disease"), crate::skills::Trained::at(10));
+        .insert(spell_id("remove_disease"), crate::skills::Trained::at(10));
     w.player_takes("frugal_caster", None);
     let cleanse = content
-        .spell_of(sp("remove_disease"))
+        .spell_of(spell_id("remove_disease"))
         .expect("remove disease");
     assert_eq!(
         w.state.player().spell_cost(&content, cleanse),
@@ -625,7 +505,7 @@ fn a_spell_is_paid_through_the_talents_mana_cost() {
     // One mana short of the cut cost: greyed out.
     w.player_mut().mana = 8;
     assert_eq!(
-        own(&w, sp("remove_disease")),
+        own(&w, spell_id("remove_disease")),
         Some(Some(Unavailable::NoMana))
     );
 }
@@ -651,7 +531,7 @@ fn the_hags_bargain_costs_presence_for_good() {
 fn poison_lore_hurts_the_poisoned_more() {
     let mut w = world("witch");
     w.player_takes("poison_lore", None);
-    let target = kobold(&mut w, 1, 500);
+    let target = kobold_at(&mut w, (1, 0), 500);
     let player = w.state.player;
     let hit = crate::combat::Blow::plain(5, None);
     assert_eq!(w.lore_blow(player, target, hit).damage, 5);
@@ -666,15 +546,8 @@ const PRIESTS: &str = "use:blessing wait*3 xp:800 levelup:auto drain:1 use:bless
 /// A priest's run after [`PRIESTS`], and its replay.
 fn priest_casting() -> (World, Replay) {
     let spec: CharacterSpec = "human,priest".parse().expect("a character");
-    let mut w = World::start_run(
-        BUILTIN.clone(),
-        "showcase",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
+    let mut w = World::start_run(no_miscasts(), "showcase", Some(7), Some(&spec), None, true)
+        .expect("world");
     let mut replay = Replay::new(&w);
     for action in parse_actions(PRIESTS).expect("actions") {
         w.apply(&action);
@@ -688,7 +561,7 @@ fn casts_replay_the_same() {
     let (w, replay) = priest_casting();
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(BUILTIN.clone())
+        .run(no_miscasts())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
 }
@@ -697,7 +570,7 @@ fn casts_replay_the_same() {
 fn casts_save_the_same() {
     let (w, _) = priest_casting();
     let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");
+    let loaded = crate::save::decode(&bytes, no_miscasts()).expect("loads");
     assert_eq!(loaded.state(), w.state());
 }
 
@@ -709,33 +582,4 @@ fn a_cast_is_written_and_read_as_action_text() {
         text.parse::<Action>(),
         Ok(Action::Cast("frost".into(), Some(Pos::new(4, 7))))
     );
-}
-
-/// Sets every spell of `files` to `difficulty` (the miscast tests: 1, a cast that never fails;
-/// 78, one that always fails, by far), each at its built-in cost (its `mana` given outright, as
-/// the difficulty would move it), and the kits' random scrolls drawn below 79 so that some spell
-/// is still below their bound.
-pub(in crate::world) fn every_spell_at(files: &mut crate::content::ContentFiles, difficulty: u8) {
-    let builtin = crate::test_support::builtin();
-    let rules = builtin.spell_rules();
-    files.edit_table("classes", |text| {
-        text.replace("below_difficulty = 18", "below_difficulty = 79")
-    });
-    files.edit_table("spells", |text| {
-        let id = (text.lines())
-            .find_map(|l| l.strip_prefix("id = \""))
-            .map(|l| l.trim_end_matches('"').to_string());
-        let cost = (id.as_deref())
-            .and_then(|id| builtin.spell_id(id))
-            .filter(|&s| builtin.spell(s).mana.is_none())
-            .map(|s| rules.mana(builtin.spell(s), 0));
-        let lines = text.lines().map(|l| match l.starts_with("difficulty = ") {
-            true => match cost {
-                Some(cost) => format!("difficulty = {difficulty}\nmana = {cost}"),
-                None => format!("difficulty = {difficulty}"),
-            },
-            false => l.to_string(),
-        });
-        lines.collect::<Vec<_>>().join("\n") + "\n"
-    });
 }

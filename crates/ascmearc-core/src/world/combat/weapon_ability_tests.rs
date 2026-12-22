@@ -11,7 +11,7 @@ use crate::action::AttackKind;
 use crate::combat::{Category, Strike};
 use crate::content::Trigger;
 use crate::equipment;
-use crate::test_support::{Scene, said, scene};
+use crate::test_support::{Scene, kobold_at, learn, level_to_spent, said, scene, showcase_caster};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
@@ -877,10 +877,10 @@ const RAY: &str = "shape = \"ray\"\nresolution = \"attack\"\nrange = 6\n\
 /// holding a knife and a shield, with Sword and Board at `value`; the kobold's id. No creature
 /// acts.
 fn reflector(content: Arc<Content>, class: &str, value: u16) -> (World, ActorId) {
-    let mut w = crate::world::magic::caster_tests::world_with(content, class);
-    crate::world::magic::caster_tests::reach(&mut w, 18);
-    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
-    let kobold = crate::world::magic::caster_tests::kobold(&mut w, 2, 10_000);
+    let mut w = showcase_caster(content, class);
+    level_to_spent(&mut w, 18);
+    learn(&mut w, "arcane_bolt");
+    let kobold = kobold_at(&mut w, (2, 0), 10_000);
     give(&mut w, kobold, "wa_knife");
     give(&mut w, kobold, "wa_shield");
     values(

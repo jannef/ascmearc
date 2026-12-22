@@ -10,8 +10,8 @@ use crate::hunger::Hunger;
 use crate::rot::Stage as Age;
 use crate::stats::Stat;
 use crate::test_support::{
-    Scene, actor_at, at_the_edge, carried, draws, object, refused, replays_and_saves, run, scene,
-    status, take, texts,
+    Scene, actor_at, at_the_edge, carried, draws, nutrition, object, refused, replays_and_saves,
+    run, scene, set_nutrition, severity, status, take, texts, times_said,
 };
 use crate::world::*;
 
@@ -38,35 +38,8 @@ fn pit() -> Scene {
     scene("######\n#@r..#\n######").legend('r', r#"creature = "rat""#)
 }
 
-fn said(w: &World, text: &str) -> bool {
-    texts(w).iter().any(|t| t == text)
-}
-
-fn nutrition(w: &World) -> i32 {
-    w.state
-        .player()
-        .rare()
-        .satiation
-        .expect("the player hungers")
-        .nutrition
-}
-
-fn set_nutrition(w: &mut World, n: i32) {
-    let content = w.content.clone();
-    let player = w.state.player;
-    let fed = w.state.actors.get_mut(&player).unwrap();
-    fed.edit(&content).rare().satiation = Some(crate::hunger::Satiation::new(n));
-}
-
 fn hunger(w: &World) -> Hunger {
     w.perception().own_hunger().expect("the player hungers")
-}
-
-/// Whether the player is sick from what they ate: poisoned (`sickness`).
-fn sick(w: &World) -> bool {
-    (w.state.player().effects)
-        .get(status(w, "poisoned"))
-        .is_some()
 }
 
 fn count_of(stacks: &[Stack], object: ObjectId) -> u32 {
@@ -303,7 +276,7 @@ fn hungry_is_told_and_stops_a_rest() {
     set_nutrition(&mut w, 1450);
     let out = w.apply(&Action::Rest(Rest::For(Duration::hours(20))));
     assert_eq!(hunger(&w), Hunger::Hungry);
-    assert!(said(&w, "You are getting hungry."));
+    assert!(times_said(&w, "You are getting hungry.") > 0);
     assert!(
         texts(&w)
             .last()
@@ -347,7 +320,7 @@ fn a_faint_costs_five_turns_on_top_of_the_wait_and_comes_only_under_the_chance()
     let chance = u32::from(w.content().hunger().faint.chance);
     let wait = |w: &mut World| {
         let took = w.apply(&Action::Wait).elapsed;
-        (took, said(w, "You faint from hunger."))
+        (took, times_said(w, "You faint from hunger.") > 0)
     };
     let (faint, none) = ((Duration::seconds(36), true), (Duration::seconds(6), false));
     at_the_edge(&w, "hunger/faint/player", chance, wait, (faint, none));
@@ -377,7 +350,7 @@ fn long_fast_is_never_weakened_by_hunger_nor_faints() {
     // A faint certain for anyone else: none comes, and nothing is drawn.
     let rng = draws(&w);
     let outs = run(&mut w, "wait*5");
-    assert!(!said(&w, "You faint from hunger."));
+    assert!(times_said(&w, "You faint from hunger.") == 0);
     assert!(outs.iter().all(|o| o.elapsed == Duration::seconds(6)));
     assert_eq!(draws(&w), rng);
 }
@@ -421,7 +394,7 @@ fn a_rest_stops_at_the_first_hit_point_starving_costs() {
     let out = w.apply(&Action::Rest(Rest::For(Duration::hours(24))));
     assert_eq!(w.state.player().hp, hp - 1);
     assert!(out.elapsed <= Duration::minutes(10), "{:?}", out.elapsed);
-    assert!(said(&w, "You are wasting away from hunger."));
+    assert!(times_said(&w, "You are wasting away from hunger.") > 0);
     assert!(
         texts(&w)
             .last()
@@ -435,7 +408,7 @@ fn a_rest_stops_at_the_first_hit_point_starving_costs() {
     w.apply(&Action::Rest(Rest::For(Duration::hours(24))));
     assert_eq!(hunger(&w), Hunger::Starving);
     assert_eq!(w.state.player().hp, hp);
-    assert!(said(&w, "You are starving! Eat, or you will die!"));
+    assert!(times_said(&w, "You are starving! Eat, or you will die!") > 0);
 }
 
 #[test]
@@ -456,7 +429,7 @@ fn other_long_actions_stop_on_getting_hungrier_but_not_on_each_hit_point() {
     drop(edit);
     let out = run(&mut w, "search:100").remove(0);
     assert!(out.elapsed >= Duration::minutes(10), "{:?}", out.elapsed);
-    assert!(!said(&w, "You are wasting away from hunger."));
+    assert!(times_said(&w, "You are wasting away from hunger.") == 0);
 }
 
 #[test]
@@ -549,7 +522,7 @@ fn a_meal_takes_its_turns_then_feeds() {
     let out = w.apply(&Action::Eat(Meal::Pack(0)));
     assert_eq!(out.elapsed, Duration::seconds(6));
     assert_eq!(carried(&w, "apple"), 0);
-    assert!(said(&w, "You eat the apple."));
+    assert!(times_said(&w, "You eat the apple.") > 0);
     // What is no food is refused, and takes no time.
     let dagger = underfoot(&w)
         .iter()
@@ -584,7 +557,7 @@ fn overeating_may_choke_vomit_or_be_lost() {
     let mut w = pantry_with("vomit = 50", "vomit = 100").world();
     set_nutrition(&mut w, 6000);
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(said(&w, "You vomit!"));
+    assert!(times_said(&w, "You vomit!") > 0);
     assert_eq!(nutrition(&w), 1000);
     // A deed: it costs Toughness marks.
     assert_eq!(w.state.player().rare().stat_marks[Stat::Toughness], -10);
@@ -593,7 +566,7 @@ fn overeating_may_choke_vomit_or_be_lost() {
     let mut w = pantry_with("vomit = 50", "vomit = 0").world();
     set_nutrition(&mut w, 6000);
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(said(&w, "You have a hard time getting it all down."));
+    assert!(times_said(&w, "You have a hard time getting it all down.") > 0);
     assert_eq!(nutrition(&w), 6500);
     // Choking to death, when it is on.
     let mut w = pantry_with("choke = 0", "choke = 100").world();
@@ -715,7 +688,7 @@ fn a_corpse_carried_rots_away_from_the_pack() {
     assert_eq!(carried(&w, "rat_corpse"), 1);
     run(&mut w, "skip:36h wait");
     assert_eq!(carried(&w, "rat_corpse"), 0);
-    assert!(said(&w, "Your giant rat corpse has rotted away."));
+    assert!(times_said(&w, "Your giant rat corpse has rotted away.") > 0);
 }
 
 /// The rat's corpse eaten where it fell, the player put on it: what the meal took.
@@ -735,8 +708,8 @@ fn a_small_corpse_takes_three_turns_to_eat() {
 #[test]
 fn a_fresh_corpse_does_what_its_creature_says() {
     let (w, _) = ate_the_rat();
-    assert!(said(&w, "You eat the giant rat corpse."));
-    assert!(said(&w, "Gamey and stringy, but it stays down."));
+    assert!(times_said(&w, "You eat the giant rat corpse.") > 0);
+    assert!(times_said(&w, "Gamey and stringy, but it stays down.") > 0);
 }
 
 /// 400 for a small corpse: the same three turns waited instead burn as much.
@@ -764,19 +737,19 @@ fn a_rotten_corpse_makes_you_vomit_or_sick() {
             .set_pile(here, vec![Stack::corpse(corpse, died)]);
         let hp = w.state.player().hp;
         w.apply(&Action::Eat(Meal::Floor(0)));
-        assert!(said(&w, "Ugh! The kobold corpse was rotten."));
+        assert!(times_said(&w, "Ugh! The kobold corpse was rotten.") > 0);
         // A rotten corpse has lost what its creature does when eaten.
-        assert!(!said(&w, "This kobold meat tastes terrible!"));
-        assert_eq!(said(&w, "You vomit!"), vomited);
+        assert!(times_said(&w, "This kobold meat tastes terrible!") == 0);
+        assert_eq!(times_said(&w, "You vomit!") > 0, vomited);
         if vomited {
             assert_eq!(nutrition(&w), 1000);
             assert_eq!(w.state.player().hp, hp);
-            assert!(!sick(&w));
+            assert!(!severity(&w, w.state.player, "poisoned").is_some());
         } else {
             // Food poisoning: a status that costs hit points as time
             // passes.
-            assert!(said(&w, "You feel sick."));
-            assert!(sick(&w));
+            assert!(times_said(&w, "You feel sick.") > 0);
+            assert!(severity(&w, w.state.player, "poisoned").is_some());
             assert!(nutrition(&w) > 3900, "and it feeds");
             run(&mut w, "wait*25");
             assert!(w.state.player().hp < hp);
@@ -808,7 +781,7 @@ fn rotten_eaten(vomit: &str, caught: Option<bool>) -> bool {
         crate::test_support::rig_check_at(&mut w, ends, label, (modifier, def.difficulty), !caught);
     }
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(said(&w, "Ugh! The kobold corpse was rotten."));
+    assert!(times_said(&w, "Ugh! The kobold corpse was rotten.") > 0);
     w.state.player().rare().diseases.has(rot)
 }
 
@@ -861,8 +834,8 @@ fn corpses_heal_harm_feed_more_or_come_back_up() {
     let player = w.state.player;
     w.state.actors.get_mut(&player).unwrap().hp = 10;
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(said(&w, "Venison! It does you good."));
-    assert!(said(&w, "You feel better."));
+    assert!(times_said(&w, "Venison! It does you good.") > 0);
+    assert!(times_said(&w, "You feel better.") > 0);
     assert!(w.state.player().hp > 10);
     // 1000 for a medium corpse and 1000 more: bloated, past the satiated.
     assert!(nutrition(&w) >= 5590, "{}", nutrition(&w));
@@ -871,8 +844,8 @@ fn corpses_heal_harm_feed_more_or_come_back_up() {
     let mut w = with_corpse(&pantry(), "bat");
     let hp = w.state.player().hp;
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(said(&w, "You feel sick."));
-    assert!(sick(&w));
+    assert!(times_said(&w, "You feel sick.") > 0);
+    assert!(severity(&w, w.state.player, "poisoned").is_some());
     run(&mut w, "wait*25");
     assert!(w.state.player().hp < hp);
     // The kobold may come back up: a sure thing here.
@@ -884,8 +857,8 @@ fn corpses_heal_harm_feed_more_or_come_back_up() {
     );
     let mut w = with_corpse(&sure, "kobold");
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(said(&w, "This kobold meat tastes terrible!"));
-    assert!(said(&w, "You vomit!"));
+    assert!(times_said(&w, "This kobold meat tastes terrible!") > 0);
+    assert!(times_said(&w, "You vomit!") > 0);
     assert_eq!(nutrition(&w), 1000);
 }
 
@@ -894,7 +867,10 @@ fn corpses_heal_harm_feed_more_or_come_back_up() {
 #[test]
 fn a_meal_of_a_corpse_replays_and_hunger_and_corpses_survive_a_save() {
     let (ate, _) = replays_and_saves(pantry().world(), "wish:corpse:rat eat:a wait");
-    assert!(said(&ate, "You eat the giant rat corpse."), "the premise");
+    assert!(
+        times_said(&ate, "You eat the giant rat corpse.") > 0,
+        "the premise"
+    );
     // Carrying the corpse, part of a minute's burn banked.
     let (mut saved, mut loaded) = replays_and_saves(pantry().world(), "wish:corpse:rat wait*3");
     assert_eq!(
@@ -903,7 +879,10 @@ fn a_meal_of_a_corpse_replays_and_hunger_and_corpses_survive_a_save() {
     );
     run(&mut loaded, "wait*3 eat:a");
     run(&mut saved, "wait*3 eat:a");
-    assert!(said(&saved, "You eat the giant rat corpse."), "the premise");
+    assert!(
+        times_said(&saved, "You eat the giant rat corpse.") > 0,
+        "the premise"
+    );
     assert_eq!(loaded.state_hash(), saved.state_hash());
 }
 
@@ -927,7 +906,10 @@ fn rotting_with_a_remedy(shows: bool) -> World {
             .expect("caught")
             .left = 1;
         run(&mut w, "wait");
-        assert!(said(&w, "Your skin turns grey and clammy."), "it shows");
+        assert!(
+            times_said(&w, "Your skin turns grey and clammy.") > 0,
+            "it shows"
+        );
     }
     w
 }
@@ -936,8 +918,8 @@ fn rotting_with_a_remedy(shows: bool) -> World {
 fn a_remedy_cures_a_disease_that_shows_as_it_is_eaten() {
     let mut w = rotting_with_a_remedy(true);
     run(&mut w, "eat:a");
-    assert!(said(&w, "You eat the angelica root."));
-    assert!(said(&w, "The rot is gone from your flesh."));
+    assert!(times_said(&w, "You eat the angelica root.") > 0);
+    assert!(times_said(&w, "The rot is gone from your flesh.") > 0);
     let grave_rot = w.content().disease_id("grave_rot").expect("grave rot");
     assert!(w.state.player().rare().diseases.get(grave_rot).is_none());
     assert!(!w.state.player().effects.has(status(&w, "diseased")));
@@ -957,7 +939,7 @@ fn a_remedy_cures_a_disease_still_incubating_silently() {
     run(&mut w, "eat:a");
     let grave_rot = w.content().disease_id("grave_rot").expect("grave rot");
     assert!(w.state.player().rare().diseases.get(grave_rot).is_none());
-    assert!(!said(&w, "The rot is gone from your flesh."));
+    assert!(times_said(&w, "The rot is gone from your flesh.") == 0);
 }
 
 #[test]
@@ -973,8 +955,8 @@ fn iron_stomach_keeps_rotten_food_and_too_much_down() {
     take(&mut w, "iron_stomach");
     set_nutrition(&mut w, 6000);
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(!said(&w, "You vomit!"));
-    assert!(said(&w, "You have a hard time getting it all down."));
+    assert!(times_said(&w, "You vomit!") == 0);
+    assert!(times_said(&w, "You have a hard time getting it all down.") > 0);
     let mut w = pantry.world();
     take(&mut w, "iron_stomach");
     let corpse = object(&w, "kobold_corpse");
@@ -984,8 +966,8 @@ fn iron_stomach_keeps_rotten_food_and_too_much_down() {
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, died)]);
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(said(&w, "Ugh! The kobold corpse was rotten."));
-    assert!(!said(&w, "You vomit!"));
+    assert!(times_said(&w, "Ugh! The kobold corpse was rotten.") > 0);
+    assert!(times_said(&w, "You vomit!") == 0);
     assert!(nutrition(&w) > 3900, "kept down, it feeds");
 }
 

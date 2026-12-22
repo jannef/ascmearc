@@ -8,6 +8,7 @@ use super::tests::describe;
 use super::*;
 use crate::content::ContentFiles;
 use crate::mapgen::shallows::laid;
+use crate::test_support::any_way;
 use proptest::prelude::*;
 use std::collections::VecDeque;
 use std::sync::{Arc, LazyLock};
@@ -30,27 +31,8 @@ fn stairs(level: &LevelTemplate, dir: StairsDir) -> Option<Pos> {
 
 /// Steps from `from` over walkable cells and doors (never deep water), 4-connected.
 fn reached(level: &LevelTemplate, from: Pos) -> Grid<bool> {
-    let t = &level.terrain;
-    let passable = |p: Pos| {
-        level.secrets.contains_key(&p)
-            || t.get(p).is_some_and(|t| {
-                let def = CONTENT.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-    };
-    let mut seen = Grid::new(t.width(), t.height(), false);
-    seen.set(from, true);
-    let mut queue = VecDeque::from([from]);
-    while let Some(p) = queue.pop_front() {
-        for d in CARDINALS {
-            let q = p.step(d);
-            if seen.get(q) == Some(&false) && passable(q) {
-                seen.set(q, true);
-                queue.push_back(q);
-            }
-        }
-    }
-    seen
+    let (w, h) = (level.terrain.width(), level.terrain.height());
+    connect::flood(w, h, from, |p| any_way(level, p))
 }
 
 #[test]

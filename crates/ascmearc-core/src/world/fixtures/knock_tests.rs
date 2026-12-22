@@ -5,8 +5,7 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::beside::Target;
-use crate::test_support::{Scene, last_text, run, scene};
-use crate::world::magic::caster_tests::learn;
+use crate::test_support::{Scene, last_text, learn, run, scene};
 use crate::world::*;
 
 /// A lit room, a human with no class: a locked door north of the player (`D`, 2,0), a locked

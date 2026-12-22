@@ -14,6 +14,7 @@ use crate::content::{Content, DamageTypeId, Shape, SpellData};
 use crate::dice::Roll;
 use crate::lang::{Arg, Msg};
 use crate::msg;
+use crate::test_support::{showcase_caster_of, spell_id};
 use crate::world::Actor;
 
 /// The roll a spell makes as its caster would cast it now, and what it does: harm of a kind, or
@@ -134,7 +135,6 @@ pub fn reroll_words(most: u32) -> Option<Msg> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::caster_tests::{sp, world_of};
     use super::*;
     use crate::stats::Stat;
     use crate::world::World;
@@ -145,7 +145,7 @@ mod tests {
     /// and a buff besides the class's Burning hands.
     fn grown() -> World {
         let dwarf = "dwarf,wizard".parse().expect("a character");
-        let mut w = world_of(BUILTIN.clone(), &dwarf);
+        let mut w = showcase_caster_of(BUILTIN.clone(), &dwarf);
         super::super::cast_tests::scores(&mut w, &[(Stat::Intelligence, 19)]);
         for id in ["brimming", "sure_hand"] {
             w.player_takes(id, None);
@@ -153,7 +153,7 @@ mod tests {
         for spell in ["fireball", "cure_wounds", "haste"] {
             w.player_mut()
                 .spells
-                .insert(sp(spell), crate::skills::Trained::at(10));
+                .insert(spell_id(spell), crate::skills::Trained::at(10));
         }
         w
     }
@@ -190,7 +190,7 @@ mod tests {
             );
         }
         let text = |id: &str| {
-            (view.own_spell_roll(sp(id)))
+            (view.own_spell_roll(spell_id(id)))
                 .map(|r| crate::test_support::english_of(&BUILTIN, &r.text))
         };
         // Fireball at Intelligence 19: rung 3 by stats (10d6), Brimming a die more (11d6).
@@ -200,9 +200,9 @@ mod tests {
         );
         assert_eq!(text("cure_wounds").as_deref(), Some("3d6 healed"));
         assert_eq!(text("haste"), None, "a buff rolls nothing");
-        assert_eq!(view.own_spell_reroll(sp("fireball")), 1, "Sure hand");
+        assert_eq!(view.own_spell_reroll(spell_id("fireball")), 1, "Sure hand");
         assert_eq!(
-            view.own_spell_reroll(sp("haste")),
+            view.own_spell_reroll(spell_id("haste")),
             0,
             "nothing to roll again"
         );

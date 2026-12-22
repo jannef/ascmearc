@@ -1,7 +1,7 @@
 //! Checks every module repeats, as one call: a load refusal by its message, a run that
 //! replays and survives a save, and both sides of a rigged chance.
 
-use super::{rig, scene};
+use super::{last_text, rig, run, scene};
 use crate::action::parse_actions;
 use crate::replay::Replay;
 use crate::world::World;
@@ -69,4 +69,43 @@ pub(crate) fn at_the_edge<T: PartialEq + std::fmt::Debug>(
             "{label}: a draw of {draw} under {percent} %"
         );
     }
+}
+
+/// Each row `(text, message)`: `parse` refuses `text`, and its error says `message`.
+pub(crate) fn refused_by<T, E: std::fmt::Display>(
+    parse: impl Fn(&str) -> Result<T, E>,
+    rows: &[(&str, &str)],
+) {
+    for (text, message) in rows {
+        let Err(err) = parse(text) else {
+            panic!("{text:?} is taken, not refused: {message}");
+        };
+        let said = err.to_string();
+        assert!(said.contains(message), "{text:?}: {said}");
+    }
+}
+
+/// `action` (one, as text) is refused: the last message is `line`, whole, and nothing else has
+/// changed: no time or turn has passed, the pack is as it was, and so is the state's hash with
+/// the message left out.
+pub(crate) fn refuses(world: &mut World, action: impl std::fmt::Display, line: &str) {
+    let action = action.to_string();
+    let before = world.clone();
+    let outcomes = run(world, &action);
+    assert_eq!(outcomes.len(), 1, "{action}: one action");
+    assert_eq!(last_text(world), line, "{action}");
+    let seen = |w: &World| {
+        let state = w.state();
+        let pack = state.player().inventory.stacks().to_vec();
+        (state.time, state.turn, pack)
+    };
+    assert_eq!(seen(world), seen(&before), "{action}: refused");
+    assert!(!outcomes[0].took_turn, "{action}: took a turn");
+    let mut silent = world.clone();
+    silent.state_mut().messages = before.state().messages.clone();
+    assert_eq!(
+        silent.state_hash(),
+        before.state_hash(),
+        "{action}: changed"
+    );
 }

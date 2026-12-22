@@ -6,7 +6,7 @@ use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
 use crate::content::Trait;
 use crate::skills::Trained;
-use crate::test_support::scene;
+use crate::test_support::{scene, trained};
 use crate::world::*;
 
 /// A creature that says it has no vitals (the trait `no-vitals`), of no kind that implies it.
@@ -66,24 +66,6 @@ pub(super) fn lull(w: &mut World, id: ActorId) {
     let def = w.content.status(asleep).clone();
     let actor = w.state.actors.get_mut(&id).expect("actor");
     actor.edit(&content).effects.add(asleep, &def, 1, None);
-}
-
-/// The player trained in `skill` to `value`.
-pub(in crate::world) fn train(w: &mut World, skill: &str, value: u16) {
-    let id = w.content().skill_id(skill).expect("skill");
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<(crate::skills::SkillId, Trained)> =
-        skills.iter().filter(|(s, _)| *s != id).collect();
-    all.push((
-        id,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
 }
 
 /// The player's blow at `target` with a ×`crit` critical, as sure to hit as it can be and a

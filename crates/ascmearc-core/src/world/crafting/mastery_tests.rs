@@ -4,9 +4,10 @@
 //! check's margin eased as it is graded (`mastery::graded_margin`), never a failure's.
 
 use super::craft_make::make_out_for_test;
+use super::rigged::bare;
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{Scene, last_text as said, scene};
+use crate::test_support::{Scene, last_text as said, scene, trained};
 use crate::world::*;
 
 /// A forge with its anvil at (5, 2), the player beside it at (4, 3).
@@ -31,28 +32,9 @@ fn mastery() -> Scene {
 /// each of `talents`.
 fn world(talents: &[&str]) -> World {
     let mut w = mastery().world();
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
+    bare(&mut w);
     for id in ["metalcraft", "woodcraft"] {
-        let s: SkillId = w.content.skill_id(id).expect(id);
-        let mut edit = w.edit_player();
-        let skills = &mut edit.skills;
-        let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != s).collect();
-        all.push((
-            s,
-            Trained {
-                value: 50,
-                marks: 0,
-            },
-        ));
-        *skills = all.into_iter().collect();
-        drop(edit);
+        trained(&mut w, id, Some(50));
     }
     for talent in talents {
         w.player_takes(talent, None);

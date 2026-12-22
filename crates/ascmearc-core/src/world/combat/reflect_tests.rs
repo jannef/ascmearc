@@ -3,14 +3,14 @@
 
 use super::{Shot, Turned};
 use crate::combat::DEFAULT_THREAT;
-use crate::world::magic::caster_tests::{kobold, quiet, world_with};
+use crate::test_support::{kobold_at, no_miscasts, showcase_caster};
 use crate::world::*;
 
 /// The player's `spell`, turned back at them by a kobold three cells east: its way back (the
 /// kobold's cell first) and the cells flashing after.
 fn turned_back(spell: &str) -> (Vec<Pos>, Vec<Pos>) {
-    let mut w = world_with(quiet(), "wizard");
-    let reflector = kobold(&mut w, 3, 10_000);
+    let mut w = showcase_caster(no_miscasts(), "wizard");
+    let reflector = kobold_at(&mut w, (3, 0), 10_000);
     let (caster, here) = (w.state.player, w.player_pos());
     let content = w.content.clone();
     let def = content.spell(content.spell_id(spell).expect("a spell"));

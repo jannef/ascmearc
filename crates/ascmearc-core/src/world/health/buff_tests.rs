@@ -9,7 +9,7 @@ use crate::content::StatusId;
 use crate::equipment;
 use crate::stats::Stat;
 use crate::status::Effect;
-use crate::test_support::{Scene, run, said as messages, scene};
+use crate::test_support::{Scene, last_text, refuses, run, said as messages, scene, status};
 use crate::world::*;
 
 /// Statuses for the tests, after the built-in ones: a buff, a hex, a slow, two that block, and
@@ -83,10 +83,6 @@ fn world(map: &str) -> World {
     place(map).world()
 }
 
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect(id)
-}
-
 fn effect(w: &World, actor: ActorId, id: &str) -> Option<Effect> {
     let status = status(w, id);
     (w.state.actors.get(&actor)).and_then(|a| a.effects.get(status).copied())
@@ -97,10 +93,6 @@ fn afflict(w: &mut World, actor: ActorId, id: &str, by: Option<ActorId>) -> Vec<
     let mut events = Vec::new();
     w.afflict(actor, status, 1, by, &mut events);
     events
-}
-
-fn last_message(w: &World) -> String {
-    messages(w).last().cloned().unwrap_or_default()
 }
 
 /// The giant rat's id.
@@ -252,14 +244,14 @@ fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
     let (turn, time) = (w.state.turn, w.state.time);
     let out = w.apply(&Action::Move(Dir::E));
     assert!(!out.took_turn);
-    assert_eq!(last_message(&w), "You cannot fight while fumbling.");
+    assert_eq!(last_text(&w), "You cannot fight while fumbling.");
     assert_eq!(
         (w.state.turn, w.state.time, w.state.actors[&rat].hp),
         (turn, time, rat_hp)
     );
     let out = run(&mut w, "read:a").remove(0);
     assert!(!out.took_turn);
-    assert_eq!(last_message(&w), "You cannot read while fumbling.");
+    assert_eq!(last_text(&w), "You cannot read while fumbling.");
     // Anything else goes on: a step.
     assert!(w.apply(&Action::Move(Dir::S)).took_turn);
     assert_eq!(w.state.player().pos, Pos::new(1, 2));
@@ -301,7 +293,7 @@ fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
     );
     assert_eq!(why.id(&content), "while:fumbling");
     assert!(!w.apply(&Action::Bash(Dir::E)).took_turn);
-    assert_eq!(last_message(&w), "You cannot fight while fumbling.");
+    assert_eq!(last_text(&w), "You cannot fight while fumbling.");
     // Worn off, the bash is back.
     run(&mut w, "wait*10");
     assert_eq!(effect(&w, player, "fumbling"), None);
@@ -314,11 +306,7 @@ fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
 fn a_potion_is_a_drink() {
     let mut w = world(ALONE);
     run(&mut w, "wish:potion_of_healing afflict:queasy");
-    let (turn, time) = (w.state.turn, w.state.time);
-    let out = run(&mut w, "eat:a").remove(0);
-    assert!(!out.took_turn);
-    assert_eq!(last_message(&w), "You cannot drink while queasy.");
-    assert_eq!((w.state.turn, w.state.time), (turn, time));
+    refuses(&mut w, "eat:a", "You cannot drink while queasy.");
 }
 
 #[test]
@@ -341,7 +329,7 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
     // Raging comes of the Rage resource, not of `afflict`.
     run(&mut w, "afflict:raging");
     assert_eq!(
-        last_message(&w),
+        last_text(&w),
         "`raging` comes of a resource: try `resource:rage`."
     );
     run(&mut w, "resource:rage");
@@ -362,7 +350,7 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
     assert!(max > lasting);
     w.state.actors.get_mut(&player).expect("player").hp = max;
     run(&mut w, "read:a");
-    assert_eq!(last_message(&w), "You cannot read while raging.");
+    assert_eq!(last_text(&w), "You cannot read while raging.");
     // Its twelve points of rage gone, a point a base turn, the rage ends, and exhaustion
     // follows at that moment.
     run(&mut w, "wait*11");
@@ -382,7 +370,7 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
     assert_eq!(w.state.player().hp, lasting);
     // Reading again, and two and a half minutes later the exhaustion passes too.
     run(&mut w, "read:a");
-    assert_ne!(last_message(&w), "You cannot read while raging.");
+    assert_ne!(last_text(&w), "You cannot read while raging.");
     run(&mut w, "wait*23");
     assert!(effect(&w, player, "exhausted").is_some(), "not yet");
     run(&mut w, "wait*2");
@@ -394,11 +382,7 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
 fn refused_holding_back(action: &str) {
     let mut w = world(ALONE);
     run(&mut w, "afflict:restless");
-    let time = w.state.time;
-    let out = run(&mut w, action).remove(0);
-    assert!(!out.took_turn);
-    assert_eq!(w.state.time, time);
-    assert_eq!(last_message(&w), "You cannot hold back while restless.");
+    refuses(&mut w, action, "You cannot hold back while restless.");
 }
 
 #[test]
@@ -417,7 +401,7 @@ fn raging_still_war_cries() {
     w.player_takes("war_cry", None);
     run(&mut w, "resource:rage");
     let out = run(&mut w, "use:war_cry").remove(0);
-    assert!(out.took_turn, "{}", last_message(&w));
+    assert!(out.took_turn, "{}", last_text(&w));
 }
 
 #[test]
@@ -431,7 +415,7 @@ fn whoever_caused_a_status_causes_what_follows_it_and_a_cure_ends_it_too() {
     assert_eq!(effect(&w, player, "warded"), None);
     let winded = effect(&w, player, "winded").expect("winded");
     assert_eq!((winded.by, winded.wear), (Some(player), 0));
-    assert_eq!(last_message(&w), "You are winded.");
+    assert_eq!(last_text(&w), "You are winded.");
     // Cured, a status is followed all the same: its end, then what follows.
     let mut w = world(ALONE);
     afflict(&mut w, player, "warded", None);

@@ -5,8 +5,7 @@
 
 use crate::action::parse_actions;
 use crate::content::{CreatureId, Trait};
-use crate::test_support::{Scene, scene};
-use crate::world::classes::class_active_tests::beside;
+use crate::test_support::{Noticed, Scene, beside, scene};
 use crate::world::*;
 
 /// A lit hall: the player at the west end, a kobold far to the east (the template `beside`
@@ -57,7 +56,7 @@ fn kill_with(
     action: &dyn Fn(&mut World, Pos) -> String,
 ) -> Vec<String> {
     let content = w.content.clone();
-    let id = beside(w, creature, 1);
+    let id = beside(w, creature, Dir::E, 1, Noticed::ByPlayer);
     let at = w.state.actors[&id].pos;
     *w.perception = w.computed_perception();
     let me = w.player_mut();
@@ -203,7 +202,7 @@ fn a_keeper_of_grundleas_leaves_its_corpse_never_glass() {
 /// material's chance draw rigged to come up (`comes`) or not and its pick to name the first.
 fn glassed(creature: &str, comes: bool) -> Vec<String> {
     let mut w = world(1);
-    let id = beside(&mut w, creature, 1);
+    let id = beside(&mut w, creature, Dir::E, 1, Noticed::ByPlayer);
     let rare = w.content().crystals().rare.clone();
     let label = "crystal/rare_unbind/player";
     crate::test_support::rig_all(&mut w, [label, label], |[mut c, mut pick]| {
