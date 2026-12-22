@@ -451,6 +451,7 @@ impl World {
             (i + Dir::ALL.len() - start) % Dir::ALL.len()
         };
         around.sort_by_key(|&(t, _)| self.state.actors.get(&t).map_or(0, |a| turn(a.pos)));
+        let melee = (self.state.player()).attack_skills(&content, AttackKind::Melee, None);
         for (i, (target, seen)) in around.into_iter().enumerate() {
             if self.state.death.is_some() {
                 break;
@@ -470,7 +471,11 @@ impl World {
                 None => (None, me.melee(&content)),
             };
             profile.to_hit += to_hit;
-            let blow = MeleeBlow::of(me, blade, profile, &content);
+            let mut blow = MeleeBlow::of(me, blade, profile, &content);
+            if blade.is_none() {
+                // The main hand's skills are those the sweep began with, its weapon lost or not.
+                blow.skills = melee;
+            }
             self.melee_attack(MeleeAttack::single(player, target, seen, blow), events);
         }
     }
