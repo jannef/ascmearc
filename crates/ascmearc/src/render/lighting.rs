@@ -313,6 +313,8 @@ pub struct VisualLight {
     shown: bool,
     /// What the last pack was made for; `None` before the first.
     made: Option<Made>,
+    /// The run changed since the last pack.
+    stale: bool,
     /// Set when the cells or the flags changed; cleared when the frame takes them.
     dirty: (bool, bool),
     /// Light that grows, eased in ([`super::rising_light`]).
@@ -613,7 +615,7 @@ impl VisualLight {
         (self.lights, self.slots, self.shown) = (lights, slots, false);
         self.viewer = view.viewer();
         self.store(origin, size, cells, flags, fields, packed);
-        self.made = Some(made_for(origin, size, &setup));
+        (self.made, self.stale) = (Some(made_for(origin, size, &setup)), false);
     }
 
     /// What of the light this frame says anew ([`LightParams`]): the table's lights with their
@@ -863,10 +865,13 @@ pub fn update(
     light: &mut VisualLight,
     watch: &mut Seen,
 ) {
-    let run_changed = watch.changed(game.revision());
+    light.stale |= watch.changed(game.revision());
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let origin = grid.level_origin - MARGIN;
-    if run_changed || light.made != Some(made_for(origin, size, &setup)) {
+    let made = made_for(origin, size, &setup);
+    let waits = grid.held.light_until.is_some()
+        && (light.made).is_some_and(|was| (was.0, was.1, was.2) == (made.0, made.1, made.2));
+    if !waits && (light.stale || light.made != Some(made)) {
         let view = game.world.perception();
         light.pack(&view, &grid.hidden_casters, origin, size, setup);
     }

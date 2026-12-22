@@ -1,10 +1,11 @@
 //! What an effect changes is drawn as it was until the effect strikes: a wall blasted open, grass
 //! set alight, a zone laid, a creature summoned or teleported, and the light of them all.
 //!
-//! One rule, on the turn's one clock ([`moments`]): the cells a spell reaches and those beside
-//! them, and a wall, a door, or a chest that breaks, stay as they were drawn until their event
-//! strikes, the last one that names them. When the player stood still, a cell that comes into
-//! sight or goes out of it changed through one of these, and waits for the last strike.
+//! One rule, on the turn's one clock ([`moments`]): the cells a spell reaches or a death is on and
+//! those beside them, and a wall, a door, or a chest that breaks, stay as they were drawn until
+//! their event strikes, the last one that names them. When the player stood still, a cell that
+//! comes into sight or goes out of it changed through one of these, and waits for the last strike;
+//! and all light stays until the first, so that a torch goes out with its bearer.
 //! Creatures that appear, and lights, wait as the cell they are on does; one that jumped stays
 //! where it was until its event falls.
 //!
@@ -13,6 +14,7 @@
 //! `motion` off nothing waits.
 
 use super::dying::Dying;
+use super::missiles::Missiles;
 use super::moments;
 use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
@@ -22,7 +24,9 @@ use crate::render::console::Picture;
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{VisualLight, WasLit};
 use crate::render::{Effects, VisualTime};
-use ascmearc_core::content::TerrainId;
+use ascmearc_core::content::{ObjectId, TerrainId};
+use ascmearc_core::object::Stack;
+use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::{Dir, Event, Pos};
 use glam::IVec2;
 use std::collections::{BTreeMap, BTreeSet};
@@ -48,6 +52,11 @@ pub struct Held {
     pub cells: Vec<HeldCell>,
     /// The new sources of light, by their keys, not lit until the visual time beside each.
     lights: Vec<(u64, f32)>,
+    /// The visual time all light stays as it was until: the first strike, if the player stood still.
+    pub light_until: Option<f32>,
+    /// What lies on the map but is not there yet, one stack each: what a missile on its way will
+    /// lie as, what a death left ([`Dying::left`]).
+    pub things: Vec<(Pos, ObjectId)>,
     /// The action whose events were read last (`Game::applied`).
     read: Option<u64>,
 }
@@ -58,10 +67,31 @@ impl Held {
         self.cells.len() + self.lights.len()
     }
 
+    /// The top of the pile at `p` as the map shows it, without the [`Held::things`].
+    pub fn top<'a>(&self, view: &PerceptionView<'a>, p: Pos) -> Option<&'a Stack> {
+        top_but(view.objects(p), p, &self.things)
+    }
+
     /// Whether the source of light `key` is not lit yet.
     pub fn is_dark(&self, key: u64) -> bool {
         self.lights.iter().any(|l| l.0 == key)
     }
+}
+
+/// The top of `pile` at `p` but for one stack of each of `things` there.
+fn top_but<'a>(pile: &'a [Stack], p: Pos, things: &[(Pos, ObjectId)]) -> Option<&'a Stack> {
+    let mut skip: Vec<ObjectId> = (things.iter())
+        .filter(|(q, _)| *q == p)
+        .map(|e| e.1)
+        .collect();
+    pile.iter()
+        .find(|s| match skip.iter().position(|o| *o == s.object) {
+            Some(i) => {
+                skip.swap_remove(i);
+                false
+            }
+            None => true,
+        })
 }
 
 /// Whether the cell at `p` is drawn as it was.
@@ -82,9 +112,11 @@ pub(super) fn track(
     let now = visual.seconds;
     grid.held.cells.retain(|c| c.until > now);
     grid.held.lights.retain(|l| l.1 > now);
+    grid.held.light_until = grid.held.light_until.filter(|&t| t > now);
     if !watch.changed(game.revision()) {
         return;
     }
+    grid.held.light_until = None;
     let waited: BTreeSet<Pos> = grid.held.cells.drain(..).map(|c| c.at).collect();
     let dark = std::mem::take(&mut grid.held.lights);
     // What was drawn last is the turn just before this one's, or there is no picture to hold.
@@ -122,6 +154,11 @@ pub(super) fn track(
                     struck.extend(Dir::ALL.map(|d| (p.step(d), lands)));
                 }
             }
+            // What it drops falls there or beside it.
+            &Event::Died { at, .. } => {
+                struck.insert(at, lands);
+                struck.extend(Dir::ALL.map(|d| (at.step(d), lands)));
+            }
             Event::WallBroken { pos, .. }
             | Event::DoorBroken { pos, .. }
             | Event::ChestBroken { pos } => {
@@ -141,6 +178,8 @@ pub(super) fn track(
     if last <= now {
         return;
     }
+    let first = struck.values().copied().fold(last, f32::min);
+    grid.held.light_until = Some(first).filter(|&t| still && t > now);
     // When what is new at `p` shows.
     let shows = |p: Pos| (struck.get(&p).copied()).unwrap_or(if still { last } else { now });
 
@@ -191,6 +230,23 @@ pub(super) fn track(
             motion.wait(a.id, None, shows(a.pos));
         }
     }
+}
+
+/// Says anew what is not there yet ([`Held::things`]).
+pub(super) fn hold_things(
+    grid: &mut MapGrid,
+    view: &PerceptionView<'_>,
+    missiles: &Missiles,
+    dying: &Dying,
+    now: f32,
+) {
+    // What joins a stack hides none of it.
+    let alone = |&(p, object): &(Pos, ObjectId)| {
+        let mut pile = view.objects(p).iter();
+        pile.any(|s| s.object == object && s.count == 1)
+    };
+    let arriving = missiles.arriving(now).into_iter().filter(alone);
+    grid.held.things = arriving.chain(dying.left(now)).collect();
 }
 
 /// Puts the cells that wait back as they were, once the map is drawn as it is.
@@ -350,6 +406,73 @@ mod tests {
         let seen = client.run().expect("a run").world.perception().actors();
         let stands = |p| client.map_grid().gives_way.contains(p);
         assert!(seen.iter().all(|a| stands(&a.pos)));
+    }
+
+    /// What a death left is not drawn before its blow lands, one stack per entry and only on
+    /// its own cell: the pile's other stacks, the same object's older stack included, are.
+    #[test]
+    fn what_a_death_left_is_held_back_and_nothing_else() {
+        let (corpse, dagger) = (ObjectId(7), ObjectId(2));
+        let at = Pos::new(5, 6);
+        let pile = [Stack::one(corpse), Stack::one(dagger), Stack::one(corpse)];
+        let top = |left: &[(Pos, ObjectId)]| top_but(&pile, at, left).map(|s| s.object);
+        assert_eq!(top(&[]), Some(corpse));
+        assert_eq!(top(&[(at, corpse)]), Some(dagger));
+        assert_eq!(top(&[(at, corpse), (at, dagger)]), Some(corpse));
+        let all = [(at, corpse), (at, dagger), (at, corpse)];
+        assert_eq!(top(&all), None);
+        assert_eq!(
+            top(&[(Pos::new(4, 6), corpse)]),
+            Some(corpse),
+            "another cell's"
+        );
+    }
+
+    /// A kobold's torch, fallen on its cell or beside it: neither its glow, its embers, nor its
+    /// light is there before the blow that kills it lands, nor does the kobold's own go out.
+    #[test]
+    fn a_fallen_torch_waits_for_the_blow() {
+        let mut client = client("arena", &[]);
+        apply(&mut client, "summon:kobold@21,17");
+        let torch = crate::test_support::CONTENT.object_id("burning_torch");
+        let torch = torch.expect("a torch");
+        let mut emitters = Vec::new();
+        for _ in 0..200 {
+            let frame = client.frame(&[], 1.0);
+            emitters = frame.particles.emitters.unwrap_or(emitters);
+            apply(&mut client, "move:NE");
+            let run = client.run().expect("a run");
+            let died = |e: &Event| matches!(e, Event::Died { .. });
+            if run.last_outcome.events.iter().any(died) {
+                break;
+            }
+        }
+        let view = client.run().expect("a run").world.perception();
+        let mut around = Dir::ALL.map(|d| Pos::new(21, 17).step(d)).to_vec();
+        around.push(Pos::new(21, 17));
+        let lies = |p: &Pos| view.objects(*p).iter().any(|s| s.object == torch);
+        let at = around.into_iter().find(lies).expect("its torch");
+        let mut shown = |client: &mut Client, dt| {
+            let frame = client.frame(&[], dt);
+            emitters = (frame.particles.emitters).unwrap_or(std::mem::take(&mut emitters));
+            let light = frame.light_params;
+            let center = [at.x - light.origin[0], at.y - light.origin[1]].map(|c| c as f32 + 0.5);
+            let grid = client.map_grid();
+            let c = grid.to_console(at);
+            let cols = grid.console.cols() as i32;
+            [
+                grid.console.glow()[(c.y * cols + c.x) as usize] > 0,
+                emitters
+                    .iter()
+                    .any(|e| e.origin == [at.x as f32, at.y as f32]),
+                (light.lights.iter()).any(|l| !l.soft && l.at == center && l.fade > 0.0),
+                frame.light.is_some(),
+            ]
+        };
+        let lands = strike(&client);
+        assert_eq!(shown(&mut client, 0.0), [false; 4]);
+        assert_eq!(shown(&mut client, lands * 0.9), [false; 4]);
+        assert_eq!(shown(&mut client, 1.0), [true; 4]);
     }
 
     /// Who walks behind a wall is not seen until the wall is down, though they moved this turn.
