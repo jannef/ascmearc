@@ -170,9 +170,8 @@ impl DescribeScreen {
             ),
             None => ui_with(T::NAME, &[("name", title.clone().into())]),
         };
-        let name: String = name.chars().take((width - 2).max(0) as usize).collect();
         let color = rarity_color(self.rarity, self.cursed, TEXT);
-        console.print(x + 2, y, &name, color);
+        console.print_in(x + 2, y, &name, color, width - 2);
     }
 }
 

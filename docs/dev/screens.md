@@ -115,7 +115,7 @@ a replay. Nothing is saved: a run resumed on turn 0 reads it on the page.
 (`step_dialogs::depart_dialog`): titled by the place, the row's `ask` as text, Leave (`y`, sends
 `depart`) and Stay (`n`, Esc, selected first). A step from such a cell onto ground seen to be no
 way to walk asks the same (`step_dialogs::going_out_dialog`, last in the step's chain). Staying
-takes no time. Once the run has ended so, `screens::on_ending` deletes the save, appends the
+takes no time. Once the run has ended so, `screens::on_end` deletes the save, appends the
 `[[departed]]` record (`saves.md` "The graveyard"), and opens the end screen
 (`ui/ending_screen.rs`) in place of everything open. Enter or Esc leaves the run; **there is no
 "keep playing"**. The rows themselves: `campaign.md` "Endings".

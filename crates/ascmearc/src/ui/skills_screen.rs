@@ -13,9 +13,8 @@
 //! Enter, or either of its own keys closes it. It is read from the perception snapshot when it
 //! opens; no game time passes while it is open, so it cannot go stale.
 
-use super::character_screen::fit_joined;
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
 use super::scroll::Scroll;
 use super::text::{label, skills_screen as T, ui, ui_with};
@@ -202,8 +201,7 @@ impl SkillsScreen {
         (self.scroll).arrows(console, panel.x + panel.w - 1, top, last);
         let mut y = panel.y + panel.h - 5;
         if let Some(Line::Skill(skill)) = chosen.map(|i| &self.lines[i]) {
-            let words: Vec<String> = skill.description.split(' ').map(String::from).collect();
-            for line in fit_joined(&words, " ", inner).iter().take(2) {
+            for line in wrap(&skill.description, inner).iter().take(2) {
                 if panel.fits(y) && y > panel.y + 1 {
                     console.print(x, y, line, TEXT_DIM);
                 }
@@ -242,9 +240,7 @@ fn lines(view: &PerceptionView<'_>) -> Vec<Line> {
             value: s.value,
             progress: s.progress,
             in_use: false,
-            description: crate::ui::text::data_line(
-                ascmearc_core::content::data_line::description("skill", &content.skill(s.skill).id),
-            ),
+            description: super::text::description("skill", &content.skill(s.skill).id),
         })
         .collect();
     let held = view.own_weapon_skills_held();
