@@ -1,5 +1,6 @@
-// The hashes and the value noise over the level that the console and the sky's shadows share
-// (`fine_noise`: the ground's fine field, which varies a tree's shadow's height too).
+// The hashes and the value noise over the level that the console, the solid field,
+// and the sky's shadows share (`fine_noise`: the ground's fine field, which varies a tree's
+// shadow's height too).
 
 // `scramble` in anim.rs (MurmurHash3 finalizer).
 fn scramble(x: u32) -> u32 {
@@ -13,7 +14,12 @@ fn scramble(x: u32) -> u32 {
 
 // `cell_hash` in anim.rs.
 fn cell_hash(p: vec2<i32>) -> u32 {
-    return scramble((bitcast<u32>(p.x) * 0x8da6b343u) ^ (bitcast<u32>(p.y) * 0xd8163841u));
+    return seeded_hash(p, 0u);
+}
+
+// Another hash of the cell for each `seed`.
+fn seeded_hash(p: vec2<i32>, seed: u32) -> u32 {
+    return scramble((bitcast<u32>(p.x) * 0x8da6b343u) ^ (bitcast<u32>(p.y) * 0xd8163841u) ^ seed);
 }
 
 // `hash_phase` in anim.rs.
@@ -23,13 +29,18 @@ fn hash_phase(h: u32) -> f32 {
 
 // Value noise over the level, 0 to 1, in pieces a cell wide across at `p` in cell widths.
 fn level_noise(p: vec2<f32>) -> f32 {
+    return seeded_noise(p, 0u);
+}
+
+// Another such noise for each `seed`.
+fn seeded_noise(p: vec2<f32>, seed: u32) -> f32 {
     let i = vec2<i32>(floor(p));
     let f = p - floor(p);
     let u = f * f * (3.0 - 2.0 * f);
-    let a = hash_phase(cell_hash(i));
-    let b = hash_phase(cell_hash(i + vec2(1, 0)));
-    let c = hash_phase(cell_hash(i + vec2(0, 1)));
-    let d = hash_phase(cell_hash(i + vec2(1, 1)));
+    let a = hash_phase(seeded_hash(i, seed));
+    let b = hash_phase(seeded_hash(i + vec2(1, 0), seed));
+    let c = hash_phase(seeded_hash(i + vec2(0, 1), seed));
+    let d = hash_phase(seeded_hash(i + vec2(1, 1), seed));
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 

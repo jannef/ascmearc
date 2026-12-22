@@ -128,7 +128,7 @@ pub(super) fn compose_light() -> String {
 
 /// The solid field's pass: `fullscreen` and `field`.
 pub(super) fn solid() -> String {
-    join(&[FRAME, FULLSCREEN, FACTS, SOLID])
+    join(&[FRAME, FULLSCREEN, FACTS, NOISE, SOLID])
 }
 
 /// The glow: `vertex` and `fragment`.

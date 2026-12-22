@@ -491,6 +491,7 @@ impl Renderer {
                 let words = cells.shiny.as_flattened().iter();
                 let shiny: Vec<u8> = words.flat_map(|w| w.to_ne_bytes()).collect();
                 layer.shiny.set(gpu, &shiny);
+                self.sky_shadows.stale |= map;
                 if made {
                     layer.group = None;
                     map_made |= map;
@@ -512,11 +513,12 @@ impl Renderer {
             self.ui.group = None;
         }
 
-        if let Some(solid) = frame.solid.take()
-            && self.solid.take(gpu, &solid)
-        {
-            (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
-            self.particles.group = None;
+        if let Some(solid) = frame.solid.take() {
+            self.sky_shadows.stale = true;
+            if self.solid.take(gpu, &solid) {
+                (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
+                self.particles.group = None;
+            }
         }
         let sky = &frame.light_params.sky;
         let on = frame.light_params.shadows.is_some();
@@ -823,7 +825,7 @@ impl Renderer {
         let mut encoder =
             (self.gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         let (gpu, frame) = (&self.gpu, &self.frame_group);
-        (self.compose).run(gpu, &self.pipelines, &mut encoder, frame, self.time);
+        let relit = (self.compose).run(gpu, &self.pipelines, &mut encoder, frame, self.time);
         let (cell, origin) = (self.map_cell, self.map_origin);
         (self.solid).run(gpu, &self.pipelines, &mut encoder, frame, cell, origin);
         let sources = sky_shadows::Sources {
@@ -836,7 +838,7 @@ impl Renderer {
             light: &self.compose.light,
             flags: &self.compose.flags,
         };
-        (self.sky_shadows).run(gpu, &self.pipelines, &mut encoder, frame, &sources);
+        (self.sky_shadows).run(gpu, &self.pipelines, &mut encoder, frame, &sources, relit);
         {
             let hdr = screen.is_some();
             let scene = match (bloom, warped, screen) {
