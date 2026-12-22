@@ -51,10 +51,8 @@ The fixed-key rule and the owner's rulings are `screens.md` "Fixed and rebindabl
 
 - **Every rebindable key is a `KeyCommand` in its `settings::bindings::Context`**; nothing else
   matches a key code or a character but Esc and the letters and digits that name list rows.
-  **A new `KeyCommand` variant must be added in `settings/keys.rs`**: its stable id, `REBINDABLE`
-  next to its group, its `Context` in `KeyCommand::context`, and a default key in
-  `Bindings::default` or an entry in `UNBOUND`. An ability's own command also goes in
-  `ABILITY_KEYS`.
+  **A new `KeyCommand` variant needs its row in `settings/keys.rs`** (`ROWS`), next to its group:
+  its context, name, and default keys (none, and so in `UNBOUND`, for an ability's own command).
 - The default keys are ADOM's (#350): a command ADOM has takes ADOM's key, one it lacks a key ADOM
   leaves free. A new default key must not be an ADOM key of another command, and the play keys
   never take a vi letter by default (#644). Symbol commands bind the character typed, so they
