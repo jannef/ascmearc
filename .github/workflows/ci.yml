@@ -180,32 +180,72 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
-  # ascmearc-core's tests in two halves of about equal time: the tests whose path holds `world::`,
-  # and, by the same word after `--skip`, every other one. So each test, a new module's too, is
-  # in exactly one half (#3917). The crate keeps its tests in `src/`: a file under `tests/` would
-  # run, but costs each half a second build of the crate (4 minutes). `linux` runs its doc tests.
-  core:
-    name: Core tests (${{ matrix.skip && 'all but' || 'only' }} world)
+  # ascmearc-core's tests, built once: `core-build` compiles the test binary and `core` runs it in
+  # shares, each beside a checkout at the same path (the tests read `assets/` and the snapshots
+  # there). The crate keeps its tests in `src/`: a file under `tests/` would cost a second build
+  # of the crate (4 minutes), and not be run here. `linux` runs its doc tests.
+  core-build:
+    name: Core tests (build)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.core != 'false' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        skip: ["", "--skip"]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: |
+          cargo test --package ascmearc-core --locked --tests --no-run --message-format json-render-diagnostics \
+            | jq -r 'select(.executable != null and .profile.test) | .executable' > executables
+          cat executables
+          [ "$(wc -l < executables)" = 1 ]
+          mv "$(cat executables)" core-tests
+      # A tar, as an artifact loses the executable bit.
+      - name: Pack
+        run: tar --use-compress-program 'zstd -T0 -3' -cf core-tests.tar.zst core-tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-tests
+          path: core-tests.tar.zst
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+
+  # Every test the binary lists is in exactly one share. The modules are dealt out in turn, whole:
+  # some of a module's tests share what they work out first (`test_support::Memo`), so dealt out
+  # singly they took a quarter more CPU time.
+  core:
+    name: Core tests (${{ matrix.share }})
+    needs: core-build
+    if: ${{ !cancelled() && needs.core-build.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [0, 1, 2]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-tests
       - name: Test
         run: |
-          cargo test --package ascmearc-core --locked --tests -- ${{ matrix.skip }} world::
+          tar -xf core-tests.tar.zst
+          cd crates/ascmearc-core
+          ../../core-tests --list --format terse | sed -n 's/: test$//p' > "$RUNNER_TEMP/all"
+          awk '{ module = $0; sub(/::[^:]*$/, "", module)
+                 if (!(module in dealt)) dealt[module] = n++
+                 if (dealt[module] % 3 == ${{ matrix.share }}) print }' \
+            "$RUNNER_TEMP/all" > "$RUNNER_TEMP/share"
+          wc -l "$RUNNER_TEMP/all" "$RUNNER_TEMP/share"
+          xargs -s 2000000 ../../core-tests --exact < "$RUNNER_TEMP/share"
         env:
+          INSTA_WORKSPACE_ROOT: ${{ github.workspace }}
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: insta-core-${{ strategy.job-index }}
+          name: insta-core-${{ matrix.share }}
           path: ${{ runner.temp }}/insta-references.txt
           if-no-files-found: ignore
           overwrite: true

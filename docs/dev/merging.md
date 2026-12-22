@@ -20,11 +20,11 @@ PR changes and every workspace crate that depends on them (`.github/scripts/affe
 CI's `What changed` job logs the set). `cargo fmt` stays workspace-wide; the orphan-snapshot
 check looks only under the crates tested.
 
-The tests run in three jobs side by side: `Core tests (only world)` and `Core tests (all but
-world)`, two halves of ascmearc-core's by one name filter and its `--skip`, and `Lints and the
-other crates' tests`. The required `Linux (fmt, clippy, test)` only joins them: it fails unless
-each passed (core's may be skipped when the PR cannot affect core), then runs the orphan check over
-the snapshots all three read. When one half outgrows the other, change the filter in `ci.yml`.
+ascmearc-core's tests are built once, in `Core tests (build)`, and run in three shares by jobs that
+only fetch the binary; the modules are dealt out among them in turn. The other crates' tests are in
+`Lints and the other crates' tests`. The required `Linux (fmt, clippy, test)` only joins them: it
+fails unless each passed (core's may be skipped when the PR cannot affect core), then runs the orphan
+check over the snapshots all of them read.
 
 - A change to `Cargo.lock`, the root `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`,
   `.cargo/`, `.github/`, or `crates/workspace-hack/` runs everything.
