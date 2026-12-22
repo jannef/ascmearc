@@ -514,13 +514,6 @@ mod tests {
     use ascmearc_core::World;
     use ascmearc_core::action::parse_actions;
 
-    /// The showcase's thief, with the storeroom's small shield in hand if `shield`: its door
-    /// opened, then the shield picked up where it lies (put there, no walk).
-    fn thief(shield: bool) -> World {
-        let walk = "goto:23,14 open:W goto:21,13 pickup:a equip:off_hand:b";
-        thief_after(if shield { walk } else { "" })
-    }
-
     /// The showcase's thief after `walk`.
     fn thief_after(walk: &str) -> World {
         let content = crate::test_support::CONTENT.clone();
@@ -548,7 +541,7 @@ mod tests {
     fn lists_the_abilities_by_source_greying_out_what_cannot_be_used() {
         // Away from a door, Listen is left out, and what acts on something beside the player is
         // greyed with nothing there.
-        let world = thief(false);
+        let world = thief_after("");
         let screen = AbilitiesScreen::new(Some(&world.perception()), None);
         let text = drawn(&screen, 80, 30).join("\n");
         for expected in [
@@ -566,9 +559,7 @@ mod tests {
             "  f  Steal              no one beside you to rob",
             "  g  Rig a trap         a trap beside you",
             "  h  Salvage            on something you carry",
-            "Weapon skills",
-            "  i  Shield bash        you hold no shield",
-            "a-i or Enter use   Esc close",
+            "a-h or Enter use   Esc close",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
@@ -599,22 +590,19 @@ mod tests {
     #[test]
     fn a_letter_uses_an_ability_that_can_be_used_and_says_why_not_otherwise() {
         let b = Bindings::default();
-        let world = thief(false);
+        let world = thief_after("");
         let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
-        assert_eq!(screen.handle(&Press::typed('i'), &b), ScreenAction::Stay);
-        assert_eq!(screen.selected(), Some(Ability::ShieldBash));
+        assert_eq!(screen.handle(&Press::typed('d'), &b), ScreenAction::Stay);
+        assert_eq!(screen.selected(), Some(Ability::Disarm));
         let text = drawn(&screen, 80, 30).join("\n");
-        assert!(text.contains("Shield bash: you hold no shield."), "{text}");
+        assert!(
+            text.contains("Disarm a trap: no known trap beside you."),
+            "{text}"
+        );
         // The next press clears the notice; the description shows again.
         screen.handle(&Press::nav(Nav::Down), &b);
         let text = drawn(&screen, 80, 30).join("\n");
-        assert!(!text.contains("you hold no shield."), "{text}");
-        // With a shield in hand but no foe beside, it says so.
-        let world = thief(true);
-        let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
-        assert_eq!(screen.handle(&Press::typed('i'), &b), ScreenAction::Stay);
-        let text = drawn(&screen, 80, 30).join("\n");
-        assert!(text.contains("Shield bash: no foe within reach."), "{text}");
+        assert!(!text.contains("no known trap beside you."), "{text}");
         // Someone beside to rob (an ally): Steal can be used; the cursor starts on the first that
         // can be used (the birth sign's stare) unless another was used last.
         let world = thief_after("ally:panther");
@@ -650,7 +638,7 @@ mod tests {
 
     #[test]
     fn a_tall_list_pages_and_never_covers_the_first_or_last_console_row() {
-        let world = thief(false);
+        let world = thief_after("");
         let screen = AbilitiesScreen::new(Some(&world.perception()), None);
         // Room for five rows of list only, beside Salvage's description of five lines: the
         // thief's rows make three pages.
@@ -704,7 +692,7 @@ mod tests {
 
     #[test]
     fn it_opens_on_the_ability_used_last() {
-        let world = thief(false);
+        let world = thief_after("");
         let view = world.perception();
         let last = view.abilities()[2].ability;
         let screen = AbilitiesScreen::new(Some(&view), Some(last));
@@ -723,17 +711,17 @@ mod tests {
             ..Press::typed('a')
         };
         assert_eq!(none.handle(&a, &b), ScreenAction::Close);
-        let world = thief(true);
-        let last = Some(Ability::ShieldBash);
+        let world = thief_after("");
+        let last = Some(Ability::Salvage);
         let screen = AbilitiesScreen::new(Some(&world.perception()), last);
         for (cols, rows) in [(48, 12), (30, 8), (5, 3), (0, 0)] {
             assert_eq!(drawn(&screen, cols, rows).len(), rows as usize);
         }
         // A short console pages the list, showing the cursor's page: letters restart on it.
-        let last = Some(Ability::ShieldBash);
+        let last = Some(Ability::Salvage);
         let screen = AbilitiesScreen::new(Some(&world.perception()), last);
         let text = drawn(&screen, 80, 13).join("\n");
-        assert!(text.contains("Page 9/9"), "{text}");
-        assert!(text.contains("> a  Shield bash"), "{text}");
+        assert!(text.contains("Page 8/8"), "{text}");
+        assert!(text.contains("> a  Salvage"), "{text}");
     }
 }

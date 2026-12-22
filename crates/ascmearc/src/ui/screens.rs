@@ -2703,35 +2703,6 @@ mod tests {
         assert!(actions(&app).is_empty(), "no time passes");
     }
 
-    /// Bash is an ability: unbound by default. Binds it here to `B`.
-    fn bind_bash(app: &mut App) {
-        let bindings = app.client.bindings_mut();
-        let bash = crate::input::KeyCommand::Bash;
-        assert!(bindings.keys_of(bash).is_empty());
-        let key = crate::input::KeyBinding::from_text("B").expect("a key");
-        bindings.0.push((key, bash));
-    }
-
-    /// Bound without a shield, the rules say why at once (no prompt, no time).
-    #[test]
-    fn a_bash_with_no_shield_is_refused_at_once() {
-        let mut app = app(true);
-        bind_bash(&mut app);
-        frame(&mut app, &[(KeyCode::KeyB, "B")]);
-        assert_eq!(actions(&app), [Action::Bash(Dir::N)]);
-        assert_eq!(app.mode(), &InputMode::Normal);
-    }
-
-    /// With a shield in hand and no foe beside, the same, toward the storeroom's wall north.
-    #[test]
-    fn a_bash_with_a_shield_and_no_foe_is_refused_at_once() {
-        let mut app = with_a_shield();
-        bind_bash(&mut app);
-        frame(&mut app, &[(KeyCode::KeyB, "B")]);
-        assert_eq!(actions(&app), [Action::Bash(Dir::N)]);
-        assert_eq!(app.mode(), &InputMode::Normal);
-    }
-
     #[test]
     fn a_disarm_key_with_no_known_trap_beside_is_refused_at_once() {
         // Disarming is an ability: unbound by default. Bound (here to `Y`), with no trap known
@@ -2926,24 +2897,17 @@ mod tests {
         assert_eq!(mode(&app), InputMode::Normal);
     }
 
-    /// A run of the showcase's thief with the storeroom's small shield in hand.
-    /// The storeroom's door opened and its small shield picked up where it lies (put
-    /// there, no walk) and readied.
-    fn with_a_shield() -> App {
-        thief_after("goto:23,14 open:W goto:21,13 pickup:a equip:off_hand:b")
-    }
-
     #[test]
     fn the_abilities_menu_uses_an_ability_and_remembers_it_for_the_quick_repeat() {
         const ABILITIES: (KeyCode, &str) = (KeyCode::KeyA, "a");
         const REPEAT: (KeyCode, &str) = (KeyCode::KeyX, "X");
         let mode = |app: &App| *app.mode();
-        // Without a shield: the menu opens on `a`; the shield bash (`i`) is greyed out, so its
+        // With no trap known: the menu opens on `a`; Disarm a trap (`d`) is greyed out, so its
         // letter only says why; Esc closes the menu, and no time passed.
         let mut app = app(true);
         frame(&mut app, &[ABILITIES]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
-        frame(&mut app, &[(KeyCode::KeyI, "i")]);
+        frame(&mut app, &[(KeyCode::KeyD, "d")]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty() && actions(&app).is_empty());

@@ -63,7 +63,6 @@ bar, and the info pages.
 | The stance menu: every stance you know | `=` |
 | [Abilities](abilities.md#the-abilities-menu): everything you can do because of who you are, in one menu | `a` (see [Abilities](abilities.md)) |
 | Use the ability you used last again | `X` |
-| [Bash](abilities.md#ability-shield-bash) with your shield (an ability: also in the abilities menu) | no key until you bind one, then a direction |
 | [Throw your voice](hearing.md#throwing-your-voice) (an ability: also in the abilities menu) | no key until you bind one, then aim |
 | [Disarm a trap](traps.md#disarming-traps) (an ability: also in the abilities menu) | no key until you bind one, then a direction |
 | [Steal](abilities.md#ability-steal) (an ability: also in the abilities menu) | no key until you bind one, then a direction |

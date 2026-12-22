@@ -579,13 +579,14 @@ fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
     values(&mut w, player, &[("axes", 50)]);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(severity(&w, post, "staggered"), 1);
-    // Staggering bash: a bash that hits.
+    // Staggering bash: a bash that hits (with a shield on each arm every blow is one).
     let mut w = world("#####\n#@p.#\n#####\n");
+    give(&mut w, player, "wa_shield");
     give(&mut w, player, "wa_shield");
     values(&mut w, player, &[("shield_bash", 50)]);
     let mut landed = false;
     for _ in 0..8 {
-        let outcome = w.apply(&Action::Bash(Dir::E));
+        let outcome = w.apply(&Action::Move(Dir::E));
         if hits(&outcome, player, AttackKind::Melee) > 0 {
             landed = true;
             break;
@@ -775,7 +776,7 @@ fn no_draws_while_no_rank_qualifies() {
             &[("long_blades", 40), ("sword_and_board", 30)],
         );
         let mut hashes = Vec::new();
-        for action in [Action::Move(Dir::E), Action::Wait, Action::Bash(Dir::E)] {
+        for action in [Action::Move(Dir::E), Action::Wait] {
             for _ in 0..3 {
                 w.apply(&action);
                 hashes.push(w.state_hash());

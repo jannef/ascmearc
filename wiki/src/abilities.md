@@ -61,9 +61,6 @@ you never choose them, they work by themselves as you fight. They have their own
   you (see [What it mends](prayer.md#what-it-mends)). Pray too often and your god's wrath comes
   with the answer. On or next to an [altar](altars-forges-springs.md#praying-at-an-altar)
   it prays at the altar instead; at an old altar anyone may use it, with a faith or without.
-- **Shield bash**: anyone can bash with a shield (see [Weapon skills](weapon-skills.md)), so it is always in the menu,
-  and you can use it while you hold a shield. It strikes whoever stands in the direction you
-  choose, in the time of a blow.
 - **Skill uses**: a [skill](skills.md) that lets you do something puts its ability in the menu,
   in the skill's place among the Skills, once you are trained in it. These are **Disarm a trap**,
   **Listen at a door**, **Pick lock**, **Steal**, **Intimidate**, **Heal**, **Wedge a door**,
@@ -193,14 +190,13 @@ everything three times as slowly, 12 seconds a degree.
 If you use an ability often, you can give it a key in the [Controls](controls-rebinding.md) screen. None has a key by
 default. The names there are:
 
-- [shield bash](abilities.md#ability-shield-bash): "Bash with your shield"
 - [disarming](traps.md#disarming-traps): "Disarm a trap"
 - [picking a lock](doors.md#picking-locks): "Pick a lock"
 - [stealing](skill-uses.md#stealing): "Steal"
 - [throwing your voice](hearing.md#throwing-your-voice): "Throw your voice"
 
 The key uses the ability just as the menu would, asking for a direction or a place if it needs
-one. Without a shield, the bash key says so at once and takes no time. `a` ("Abilities") and `X`
+one. `a` ("Abilities") and `X`
 ("Use the last ability again") can be rebound like every key. Either of them also uses an ability
 that is being aimed at a place, as `Enter` does.
 

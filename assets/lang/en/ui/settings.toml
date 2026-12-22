@@ -29,9 +29,6 @@ text = "Go up stairs"
 [command_back]
 text = "Back (Esc always works)"
 
-[command_bash]
-text = "Bash with your shield"
-
 [command_cancel]
 text = "Cancel"
 

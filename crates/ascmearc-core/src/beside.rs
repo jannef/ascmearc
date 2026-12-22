@@ -52,8 +52,8 @@ pub enum Target {
     /// A creature in view not hostile, that has pockets (Steal).
     Mark,
     /// A creature in view within reach that the player may strike (a hostile, or anyone in
-    /// blind fury: [`PerceptionView::may_strike`]): a shield bash, the aimed class blows, the
-    /// weapon actives aimed in a direction.
+    /// blind fury: [`PerceptionView::may_strike`]): the aimed class blows, the weapon
+    /// actives aimed in a direction.
     Foe,
     /// A beast in view that may be tamed, no ally already (Tame).
     Beast,
@@ -138,7 +138,6 @@ impl Beside {
                 Ability::Steal => Target::Mark,
                 Ability::Tame => Target::Beast,
                 Ability::Gather => Target::Fungus,
-                Ability::ShieldBash => Target::Foe,
                 Ability::Class(active) if active.aimed() => Target::Foe,
                 Ability::Weapon(_, id) => {
                     let aim = content.weapon_ability(id).active.map(|a| a.aim);

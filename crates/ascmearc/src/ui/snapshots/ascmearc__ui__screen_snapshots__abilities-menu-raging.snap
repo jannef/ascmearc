@@ -17,16 +17,15 @@ expression: shown
     │   e  Intimidate                         at a place you see                              │
     │   f  Salvage                            on something you carry                          │
     │ Weapon skills                                                                           │
-    │   g  Shield bash                        no foe within reach                             │
-    │   h  Spears: Brace                      fires by itself                                 │
-    │   i  Spears: Lunge                      3 stamina: your hands are not so held           │
-    │   j  Sword and Board: Staggering block  fires by itself                                 │
-    │   k  Sword and Board: Shield rush       4 stamina: no foe within reach                  │
-    │   l  Sword and Board: Shield wall       5 stamina: you are raging                       │
+    │   g  Spears: Brace                      fires by itself                                 │
+    │   h  Spears: Lunge                      3 stamina: your hands are not so held           │
+    │   i  Sword and Board: Staggering block  fires by itself                                 │
+    │   j  Sword and Board: Shield rush       4 stamina: no foe within reach                  │
+    │   k  Sword and Board: Shield wall       5 stamina: you are raging                       │
     │                                                                                         │
     │ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment; your eyes   │
     │ then rest two hours.                                                                    │
     │                                                                                         │
     │                                                                                         │
-    │ a-l or Enter use   Esc close                                                            │
+    │ a-k or Enter use   Esc close                                                            │
     └─────────────────────────────────────────────────────────────────────────────────────────┘

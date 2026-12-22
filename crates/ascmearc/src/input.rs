@@ -67,7 +67,7 @@ pub enum InputMode {
     /// Waiting for a direction for `Open`, `Close`, `Kick`, `UseTool`, `Chat`, or `RunPrefix`.
     Direction(KeyCommand),
     /// Waiting for a direction to use an ability in (one whose [`ability::Aim`] is a direction:
-    /// a shield bash).
+    /// picking a lock).
     Ability(Ability),
     /// Waiting for the way to the kept beast this stack goes on: Give, with more than one beside
     /// the player (the owner; [`PerceptionView::kept_beside`]).
@@ -412,7 +412,7 @@ impl Gameplay<'_> {
     /// Uses `ability`: asks for what it needs (a direction in the message line, a cell in the
     /// aiming mode, an item from the list returned to open), then applies its action. One the
     /// player cannot use now is applied at once all the same, so the rules say why, taking no
-    /// time (a shield bash without a shield). One that treats an ailment (Heal) asks which in
+    /// time (picking a lock with none beside them). One that treats an ailment (Heal) asks which in
     /// the dialog, returned to open, when there are several.
     fn use_ability(&mut self, ability: Ability) -> Option<ScreenAction> {
         let game = self.game.as_ref()?;

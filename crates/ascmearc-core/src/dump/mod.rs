@@ -468,8 +468,7 @@ mod tests {
     /// cell; Disable device's, disarming a
     /// trap, Open lock's, picking a lock, and Steal's, stealing, each in a direction, greyed
     /// with nothing beside the player to use them on; Listen's left out away from a
-    /// closed door; Disable device's rigging), the shield bash, which needs a shield in hand; first
-    /// their birth sign's stare (a Basilisk).
+    /// closed door; Disable device's rigging); first their birth sign's stare (a Basilisk).
     #[test]
     fn abilities_show_what_the_player_can_do_and_why_not() {
         let world = showcase();
@@ -484,7 +483,6 @@ mod tests {
                 "Steal (skill): no one beside you to rob",
                 "Rig a trap (skill): a rig and a direction",
                 "Salvage (skill): an item you carry",
-                "Shield bash (weapon skill): you hold no shield",
             ]
         );
     }
@@ -497,11 +495,6 @@ mod tests {
             value["abilities"][7],
             json!({"id": "salvage", "source": "skill", "aim": "an item you carry",
                    "unavailable": null})
-        );
-        assert_eq!(
-            value["abilities"][8],
-            json!({"id": "shield_bash", "source": "weapon_skill", "aim": "a direction",
-                   "unavailable": "no_shield"})
         );
         assert_eq!(
             value["abilities"][3],
@@ -533,28 +526,6 @@ mod tests {
         let rows = layer_rows(&world, Layer::Abilities);
         assert_eq!(rows[4], "Listen at a door (skill): a direction");
         assert_eq!(rows[5], "Pick lock (skill): a direction");
-    }
-
-    /// A small shield in hand (wished for) with no foe beside: there is nobody to bash.
-    #[test]
-    fn a_shield_in_hand_with_no_foe_beside_has_nobody_to_bash() {
-        let mut world = showcase();
-        run(&mut world, "wish:small_shield");
-        let shield = world
-            .content()
-            .object_id("small_shield")
-            .expect("a small shield");
-        let at = (world.state().player().inventory.iter())
-            .position(|s| s.object == shield)
-            .expect("the shield");
-        let letter = char::from(b'a' + at as u8);
-        run(&mut world, &format!("equip:off_hand:{letter}"));
-        let rows = layer_rows(&world, Layer::Abilities);
-        assert_eq!(rows[8], "Shield bash (weapon skill): no foe within reach");
-        assert_eq!(
-            json(&world, &[], false)["abilities"][8]["unavailable"],
-            "no_target:foe"
-        );
     }
 
     #[test]
