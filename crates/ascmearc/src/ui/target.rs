@@ -824,6 +824,14 @@ mod tests {
         w
     }
 
+    /// The colour of the cursor of `aim`.
+    fn cursor_bg(view: &PerceptionView<'_>, aim: Aim) -> Rgb {
+        let mut console = Console::default();
+        console.resize(1, 1);
+        draw_cursor(&mut console, (0, 0), view, aim.at, &aim.line(view));
+        console.get(0, 0).expect("the cell").bg
+    }
+
     #[test]
     fn a_spell_aimed_at_a_corpse_says_when_there_is_none() {
         let content = crate::test_support::CONTENT.clone();
@@ -844,6 +852,7 @@ mod tests {
                 Some("There is no corpse there."),
                 "{id}"
             );
+            assert_eq!(cursor_bg(&view, aim), BLOCKED_BG, "{id}");
             assert_eq!(
                 aim.action(view.content()),
                 Some(Action::Cast(id.into(), Some(aim.at)))
@@ -865,6 +874,12 @@ mod tests {
         let aim = Aim::start(kind, &view, &LastTarget::default());
         assert_eq!(aim.at, Pos::new(8, 4));
         assert_eq!(aim.line(&view).status(), None);
+        assert_eq!(cursor_bg(&view, aim), look::CURSOR_BG);
+        let bare = Aim {
+            at: view.viewer(),
+            ..aim
+        };
+        assert_eq!(cursor_bg(&view, bare), BLOCKED_BG);
     }
 
     #[test]
