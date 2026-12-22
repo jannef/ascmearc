@@ -350,6 +350,7 @@ impl World {
         let from = self.state.current_level.clone();
         // Those beside the player and after them come too (`stair_followers.rs`).
         let followers = self.stair_followers();
+        // Before the travel, which arrives by the place this reveals.
         let found = self.reveal_way_out(&from, &to);
         let (dest, at, thawed) = match placed {
             Some(c) => {

@@ -32,14 +32,6 @@ text = "Musiikki perustuu tekijänoikeudesta vapaisiin teoksiin, jotka on siirre
 of = "40b683"
 text = "Musiikki"
 
-[page]
-of = "8c5e65"
-text = "{next:bare} {prev:bare} sivu"
-
-[scroll]
-of = "4401ee"
-text = "{up_down:bare} vieritä"
-
 [title]
 of = "30c6e8"
 text = "Tekijät"

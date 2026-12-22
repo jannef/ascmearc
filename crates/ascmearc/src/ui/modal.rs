@@ -131,7 +131,7 @@ macro_rules! modal {
 
 modal!(CharactersScreen => Characters, handle(), draw(clock));
 modal!(GraveyardScreen => Graveyard, handle(), draw(clock));
-modal!(CreditsScreen => Credits, handle(), draw(), fit);
+modal!(CreditsScreen => Credits, handle(), draw());
 modal!(NewRunScreen => NewRun, handle(), draw());
 modal!(ChargenTalentsScreen => ChargenTalents, handle(), draw(), fit);
 modal!(SignScreen => Sign, handle(), draw());
@@ -147,8 +147,8 @@ modal!(SkillsScreen => Skills, handle(bindings), draw(bindings));
 modal!(MagicScreen => Magic, handle(), draw());
 modal!(QuestScreen => Quests, handle(bindings), draw(bindings));
 modal!(TalentsScreen => Talents, handle(bindings), draw(bindings));
-modal!(StoryScreen => Story, handle(), draw(), fit);
-modal!(MessagesScreen => Messages, handle(bindings), draw(bindings), fit);
+modal!(StoryScreen => Story, handle(), draw());
+modal!(MessagesScreen => Messages, handle(bindings), draw(bindings));
 modal!(AbilitiesScreen => Abilities, handle(bindings), draw(bindings), fit);
 modal!(ScribeScreen => Scribe, handle(), draw(), fit);
 modal!(RigScreen => Rig, handle(), draw(), fit);

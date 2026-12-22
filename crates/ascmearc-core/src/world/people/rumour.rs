@@ -16,26 +16,26 @@ use crate::world::World;
 impl World {
     /// Marks the way topic `topic` of dialogue `dialogue` describes on the player's overworld
     /// map (the module docs), making the overworld first if the run has not been there yet.
-    /// Says so if any cell was new to the map.
-    pub(super) fn mark_rumoured_way(&mut self, dialogue: DialogueId, topic: &str) {
+    /// Whether any cell was new to the map, which it then says.
+    pub(super) fn mark_rumoured_way(&mut self, dialogue: DialogueId, topic: &str) -> bool {
         let content = self.content.clone();
         let Some(route) = (content.dialogue(dialogue).topic(topic))
             .map(|t| t.route_cells())
             .filter(|r| !r.is_empty())
         else {
-            return;
+            return false;
         };
         let Some(overworld) = content
             .overworld_of(&self.state.campaign)
             .map(|o| o.id.clone())
         else {
-            return;
+            return false;
         };
         if self.visit(&overworld, None).is_err() {
-            return;
+            return false;
         }
         let Some(level) = self.state.levels.get_mut(&overworld) else {
-            return;
+            return false;
         };
         let mut seen = Vec::new();
         for &at in &route {
@@ -59,5 +59,6 @@ impl World {
         if marked {
             self.say(crate::msg::people::MARK_THE_WAY);
         }
+        marked
     }
 }

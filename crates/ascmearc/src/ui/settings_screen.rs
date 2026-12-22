@@ -13,6 +13,7 @@ use super::TEXT_DIM;
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press};
 use super::screens::{ScreenAction, ScreenName};
+use super::scroll::Scroll;
 use super::text::{self, UiText, settings_screen as T, ui, ui_with};
 use crate::frontend::Speakers;
 use crate::render::console::Console;
@@ -436,15 +437,6 @@ fn lines(rows: &[Row]) -> Vec<Line> {
     lines
 }
 
-/// The first of `count` lines shown out of `lines`: the top, or as little further down as
-/// shows the row `selected` on the last line.
-fn scrolled(lines: &[Line], selected: usize, count: usize) -> usize {
-    let at = (lines.iter())
-        .position(|line| *line == Line::Row(selected))
-        .unwrap_or(0);
-    (at + 1).saturating_sub(count.max(1))
-}
-
 /// The row `step` takes the cursor to from `selected` in `rows` (`cursor::up` or
 /// `cursor::down`), past the rows locked now.
 fn step_past_locked(
@@ -656,16 +648,16 @@ impl SettingsScreen {
         // The lines start 2 down, or 1 when the panel is cut too short for them and the help
         // line below; past that they scroll. The gap before the actions goes first when cut short.
         let footer_y = panel.y + panel.h - 2;
-        let room = |top: i32| (footer_y - 1 - (panel.y + top)).max(1) as usize;
-        let top = 2 - i32::from(lines.len() > room(2));
+        let room = |top: i32| (footer_y - 1 - (panel.y + top)).max(1);
+        let top = 2 - i32::from(lines.len() as i32 > room(2));
         let mut lines = lines;
-        if lines.len() > room(top) {
+        if lines.len() as i32 > room(top) {
             lines.retain(|line| *line != Line::Gap);
         }
-        let count = lines.len().min(room(top));
-        let first = scrolled(&lines, self.selected, count);
-        for (shown, line) in lines[first..first + count].iter().enumerate() {
-            let y = panel.y + top + shown as i32;
+        let at = lines.iter().position(|l| *l == Line::Row(self.selected));
+        let scroll = Scroll::showing(at.unwrap_or(0), room(top), lines.len());
+        let top = panel.y + top;
+        for (line, y) in lines[scroll.rows()].iter().zip(top..) {
             let Line::Row(i) = *line else {
                 continue;
             };
@@ -744,14 +736,8 @@ impl SettingsScreen {
             }
         }
         // More above or below: an arrow at the right edge of the first or last line shown.
-        let edge = panel.inner_x() + panel.inner_w() - 1;
-        if first > 0 {
-            console.print(edge, panel.y + top, "↑", TEXT_DIM);
-        }
-        if first + count < lines.len() {
-            console.print(edge, panel.y + top + count as i32 - 1, "↓", TEXT_DIM);
-        }
-        let rows_end = panel.y + top + count as i32;
+        let rows_end = top + scroll.rows().len() as i32;
+        scroll.arrows(console, panel.x + panel.w - 3, top, rows_end - 1);
         let help = match rows[self.selected] {
             Row::Page(page) => ui(page.help()),
             Row::FontSize => ui(T::FONT_SIZE_HELP),

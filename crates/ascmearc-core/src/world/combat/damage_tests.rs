@@ -590,8 +590,8 @@ fn a_creatures_natural_attack_does_its_own_kind() {
 
 #[test]
 fn a_creatures_natural_attack_is_said_with_its_own_verb() {
-    let (mut w, mut events) = chilled();
-    let reports = w.perceive_events(&mut events);
+    let (w, mut events) = chilled();
+    let (reports, _) = w.perceive_events(&mut events);
     let texts: Vec<String> = (reports.iter())
         .map(|(m, _)| crate::test_support::english_of(w.content(), m))
         .collect();

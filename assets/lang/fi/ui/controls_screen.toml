@@ -69,10 +69,6 @@ text = "Esc sulje"
 of = "297a96"
 text = "{confirm:bare} korvaa tai lisää   {erase:bare} poista   Esc valmis"
 
-[footer_scroll]
-of = "4401ee"
-text = "{up_down:bare} vieritä"
-
 [has_already]
 of = "c8ce80"
 text = "Komennolla {name:bare} on jo {shown:bare}."

@@ -11,7 +11,6 @@ use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
     CONTENT as BUILTIN, draws, rig, rigged_stream, run, said, scene, spoken,
 };
-use crate::time::DAWN;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -106,10 +105,7 @@ fn strength_at_fourteen(pile: i32) -> World {
 
 /// The daily check, made now as if 06:00 had come.
 fn dawn(w: &mut World) {
-    let player = w.state.player;
-    let next = w.state.next_stat_check.expect("a check scheduled");
-    assert_eq!(u64::from(next.second_of_day()), DAWN);
-    w.daily_stat_check(player, next);
+    w.daily_stat_check();
 }
 
 #[test]

@@ -567,6 +567,8 @@ fn overeating_may_choke_vomit_or_be_lost() {
     assert_eq!(nutrition(&w), 6500);
     // Choking to death, when it is on.
     let mut w = pantry_with("choke = 0", "choke = 100").world();
+    let hearth = w.content().faiths().id("hearth").expect("the hearth");
+    w.player_mut().rare_mut().faith = Some(hearth);
     set_nutrition(&mut w, 6000);
     w.apply(&Action::Eat(Meal::Floor(0)));
     let ration = object(&w, "ration");
@@ -579,6 +581,8 @@ fn overeating_may_choke_vomit_or_be_lost() {
         texts(&w).last().unwrap(),
         "You choke to death on the food ration..."
     );
+    // The hearth, which likes a meal eaten, counts none.
+    assert_eq!(w.piety_score(hearth), 0);
     // Off by default: a meal that fits is just eaten.
     let mut w = pantry().world();
     set_nutrition(&mut w, 4000);

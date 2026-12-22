@@ -154,7 +154,8 @@ after changing content.
 ## Verification
 
 A successful compile does not verify anything visual. Before opening a PR:
-1. `cargo fmt`, clippy with `-D warnings`, `cargo test --workspace`, `cargo xtask
+1. `cargo fmt`, clippy with `-D warnings` and the tests **of what you changed** (the crate, in core the
+   modules; CI runs the whole suite: the owner, 2026-12-22), `cargo xtask
    docs-check` (every code path named in CLAUDE.md, `spec/`, and `docs/dev/` exists: run it after
    moving a file), and `cargo xtask hygiene` (no conflict markers or backup files committed); `cargo xtask wiki --check-links` when `wiki/` or `xtask/src/wiki/` changed.
 2. Simulation changes: add or update unit, property, or snapshot tests in `ascmearc-core` (its
@@ -181,8 +182,8 @@ A successful compile does not verify anything visual. Before opening a PR:
   snapshots; on a PR, clippy, rustdoc, and tests only for the crates it changes and their dependents:
   `docs/dev/merging.md` "CI on a pull request"); Linux (docs-check, hygiene, lang, music `--check`, wiki `--check-links`, smoke, the window smoke test; the job keeps "golden" in its name, a required check's, though CI runs no goldens); wasm32;
   the release configuration (on `main`, and on a PR only for what it alone checks); cargo-deny and the licences; the web build on pushes to `main`,
-  then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: development happens on macOS, so run the full local check there
-  before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).
+  then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: a change that
+  can behave differently there (windows, files, sound, the GPU) is checked on a Mac before its PR.
 - `main` is branch-protected: PRs only, linear history, and every CI job but the web build, the web
   smoke test, and the abcjs oracle must pass (branches need not be up to date).
 - **Keep PRs small**: one feature per PR. Merging, hot files, generated files, and saves:

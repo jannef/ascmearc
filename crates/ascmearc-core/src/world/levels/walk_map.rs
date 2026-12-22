@@ -1,6 +1,6 @@
 //! The map and the walk (`docs/design/continuous-world.md` §9.1, §9.5, §13 O17a, O17b): every
 //! run of a campaign with a map walks its surface, `world:0` (`content::SURFACE`), made as the
-//! run first comes down onto it ([`World::surface_ready`]). There is no edge to leave a square
+//! run first comes down onto it ([`World::make_surface`]). There is no edge to leave a square
 //! by: a step off one is a step into the next.
 //!
 //! - **`<` on the surface** is the quick leave (`quick_leave.rs`: refused with enemies about,
@@ -64,9 +64,9 @@ impl World {
             .is_some()
     }
 
-    /// The run's surface, made empty (nothing of it made) the first time the run comes down
-    /// onto it; whether the run has one (a campaign with no map has none).
-    pub(in crate::world) fn surface_ready(&mut self) -> bool {
+    /// Makes the run's surface, empty (nothing of it made), if the run has not come down onto it
+    /// before. Whether the run has one (a campaign with no map has none).
+    pub(in crate::world) fn make_surface(&mut self) -> bool {
         if self.state.levels.contains_key(SURFACE) {
             return true;
         }
@@ -82,13 +82,14 @@ impl World {
 
     /// The square of the run's surface hand-made level `to` is placed in (`data/world.toml`),
     /// when the run's way to it leads there: it is not a level of its own in the run (a dev
-    /// scenario that starts on it keeps it so, `surface::level_at`), and the surface is ready.
+    /// scenario that starts on it keeps it so, `surface::level_at`). Makes the surface then
+    /// ([`World::make_surface`]).
     pub(super) fn placed_on_walk(&mut self, to: &str) -> Option<Chunk> {
         if self.state.levels.contains_key(to) {
             return None;
         }
         let c = self.content.world_of(&self.state.campaign)?.chunk_of(to)?;
-        self.surface_ready().then_some(c)
+        self.make_surface().then_some(c)
     }
 
     /// Where the way up from level `from` comes out in hand-made level `to`'s square of the
@@ -113,7 +114,7 @@ impl World {
         what: Msg,
         events: &mut Vec<Event>,
     ) -> bool {
-        if !self.surface_ready() {
+        if !self.make_surface() {
             return false;
         }
         let from = self.state.current_level.clone();

@@ -10,10 +10,6 @@ text = "{confirm:bare} continue"
 [close_esc]
 text = "Esc close"
 
-# Footer, scrolling: `up_down`, the keys.
-[scroll]
-text = "{up_down:bare} scroll"
-
 # The title: `name`, the character's.
 [title_named]
 text = "{name:bare}'s story"

@@ -7,6 +7,7 @@
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
 use super::screens::{MenuChoice, ScreenAction};
+use super::scroll::Scroll;
 use super::text::{mods_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
@@ -248,13 +249,9 @@ impl ModsScreen {
         let mut y = panel.y + 2;
         // Three rows a mod; the actions and the info below them.
         let room = (bottom - y - ACTS.len() as i32 - 1 - info_rows).max(3);
-        let fits = (room / 3).max(1) as usize;
-        let first = self
-            .selected
-            .min(order.len().saturating_sub(1))
-            .saturating_sub(fits - 1);
-        let first = first.min(order.len().saturating_sub(fits));
-        for (i, found) in order.iter().enumerate().skip(first).take(fits) {
+        let rows = Scroll::showing(self.selected, room / 3, order.len()).rows();
+        for i in rows.clone() {
+            let found = &order[i];
             let selected = i == self.selected;
             let color = if selected { ACCENT } else { TEXT };
             console.print(x, y, if selected { ">" } else { " " }, ACCENT);
@@ -286,9 +283,9 @@ impl ModsScreen {
             }
             y += 3;
         }
-        if order.len() > fits {
+        if order.len() > rows.len() {
             let args = [
-                ("shown", Arg::Number(fits.min(order.len()) as i64)),
+                ("shown", Arg::Number(rows.len() as i64)),
                 ("total", Arg::Number(order.len() as i64)),
             ];
             let more = ui_with(T::SHOWN, &args);

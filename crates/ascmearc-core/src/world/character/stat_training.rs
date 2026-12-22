@@ -14,9 +14,9 @@
 //!   decay, no daily counter (the design).
 //! - **Checks** ([`World::settle`]): at every level gained ([`World::check_stats`], from
 //!   `World::level_up`, level by level, on the **levels** stream) and once a game day at 06:00
-//!   ([`World::daily_stat_check`], a moment of `World::live`
-//!   ([`World::until_stat_check`]), on the **training** stream), each stat in display order
-//!   draws once, always (so the stream stays in step whatever the piles), and moves by 1 with
+//!   ([`World::daily_stat_check`], from [`World::dawn`], on the **training** stream), each stat
+//!   in display order draws once, always (so the stream stays in step whatever the piles), and
+//!   moves by 1 with
 //!   [`StatTraining::odds`](crate::content::StatTraining::odds) of its pile against its price.
 //!   A rise pays the price (a pile short of it goes to zero), keeps the surplus for the next
 //!   check, never lifts the potential, and says "You feel stronger.", nothing more; a
@@ -25,14 +25,14 @@
 //!   ([`Stats::untrain`](crate::stats::Stats::untrain): never below 3 nor the stat damage on
 //!   it plus one, the potential untouched), pays that price back toward zero (no further), cuts
 //!   hit points and mana to the new maxima (never below 1), and says "You feel weaker.". The
-//!   daily check's hungry dawn is dealt before its draws. The daily move is said at once, so it stops a rest;
-//!   `WorldState::next_stat_check` holds the moment ([`schedule`]). Content without training
-//!   rules checks nothing (and draws nothing).
+//!   daily check's hungry dawn is dealt before its draws. The daily move is said at once, so it
+//!   stops a rest.
+//!   Content without training rules checks nothing (and draws nothing).
 
 use super::stat_deeds::drop_news;
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{Content, HAUL_GRAMS, ODDS_SCALE, SpellData, StatDeed, StatUse, TerrainId};
+use crate::content::{HAUL_GRAMS, ODDS_SCALE, SpellData, StatDeed, StatUse, TerrainId};
 use crate::hunger::Hunger;
 use crate::lang::MessageId;
 use crate::msg;
@@ -41,9 +41,8 @@ use crate::rng::Rng;
 use crate::stats::{PerStat, Stat};
 use crate::status::Effect;
 use crate::temperature::Temperature;
-use crate::time::{DAWN, GameTime};
 use crate::world::levels::ice::Footing;
-use crate::world::{ActorId, World, WorldState};
+use crate::world::{ActorId, World};
 
 /// The least a step costs, in percent of a plain one, for its water to be waded through (deep
 /// water: a pool, a stream; not a flooded floor).
@@ -290,27 +289,10 @@ impl World {
         }
     }
 
-    /// Seconds from `now` until the player's daily stat check, if one is scheduled (a moment of
-    /// [`World::live`]; 0 when it is due).
-    pub(in crate::world) fn until_stat_check(&self, id: ActorId, now: GameTime) -> Option<u64> {
-        let next = self
-            .state
-            .next_stat_check
-            .filter(|_| id == self.state.player)?;
-        Some(next.seconds().saturating_sub(now.seconds()))
-    }
-
-    /// The daily stat check, if it is due at `when` (module docs): each stat in display order
-    /// gets its check on the training stream, six draws whatever the marks, and a rise is said
-    /// at once (it stops a rest). The next comes at the next 06:00.
-    pub(in crate::world) fn daily_stat_check(&mut self, id: ActorId, when: GameTime) {
-        let Some(next) = self.state.next_stat_check else {
-            return;
-        };
-        if id != self.state.player || next > when {
-            return;
-        }
-        self.state.next_stat_check = Some(next.max(when).next_at(DAWN));
+    /// The daily stat check, at dawn (module docs): each stat in display order gets its check
+    /// on the training stream, six draws whatever the marks, and a rise is said at once (it
+    /// stops a rest).
+    pub(in crate::world) fn daily_stat_check(&mut self) {
         // Greeting the dawn starved: the deed lands before the draws.
         if self.player_hunger().is_some_and(|h| h <= Hunger::Weak) {
             self.stat_deed(StatDeed::HungryDawn);
@@ -321,18 +303,6 @@ impl World {
         }
         for moved in self.settle(Check::Daily) {
             self.say(moved.news());
-        }
-        // A dawn under the open sky is a deed some god counts (`world/faith/piety.rs`).
-        self.greet_dawn();
-    }
-
-    /// The dev skip to `to` passes no moment ([`World::skip_time_dev`]): a daily check it jumps
-    /// over or lands on is not made, and the next comes at the first 06:00 after `to`.
-    pub(in crate::world) fn skip_stat_check(&mut self, to: GameTime) {
-        if let Some(next) = &mut self.state.next_stat_check
-            && *next <= to
-        {
-            *next = to.next_at(DAWN);
         }
     }
 
@@ -424,13 +394,4 @@ impl Moved {
 pub(super) enum Check {
     Level,
     Daily,
-}
-
-/// Schedules a new run's first daily stat check: the next 06:00 after now when the content has
-/// training rules, none without them.
-pub(in crate::world) fn schedule(state: &mut WorldState, content: &Content) {
-    state.next_stat_check = content
-        .stat_training()
-        .is_active()
-        .then(|| state.time.next_at(DAWN));
 }

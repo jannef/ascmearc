@@ -10,6 +10,7 @@ use crate::content::{FaithId, Standing, Trait};
 use crate::object::Stack;
 use crate::piety::{Deed, Piety};
 use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
+use crate::time::DAY;
 use crate::world::*;
 
 /// A Neutral `who` (`race,class`) in the showcase.
@@ -231,15 +232,19 @@ fn the_dawn_moves_no_score() {
     set(&mut w, "howl", -150);
     w.greet_dawn();
     assert_eq!(score(&w, "howl"), Some(-150));
-    // The daily check itself, at its dawns: the same.
-    let mut w = world_of("human,priest");
-    set(&mut w, "mynster", -40);
-    let id = w.player_id();
-    for _ in 0..3 {
-        let when = w.state.next_stat_check.expect("a check due");
-        w.daily_stat_check(id, when);
-    }
-    assert_eq!(score(&w, "mynster"), Some(-40));
+}
+
+#[test]
+fn a_god_counts_the_dawns_under_the_open_sky_with_no_stat_training() {
+    let mut w = scene("#####\n#@..#\n#####")
+        .level("kind = \"outdoor\"")
+        .without_stat_training()
+        .without_hunger()
+        .world();
+    profess(&mut w, "elder_light");
+    let (player, start) = (w.player_id(), w.time());
+    w.pass_time([player].into_iter(), start, 2 * DAY, &mut Vec::new());
+    assert_eq!(score(&w, "elder_light"), Some(2));
 }
 
 #[test]
