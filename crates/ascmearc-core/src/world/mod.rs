@@ -693,7 +693,8 @@ pub struct World {
 /// How much time an action took.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Spent {
-    /// Refused or failed: nothing changed but the message log.
+    /// Refused or failed: nothing changed that perception must be recomputed for (an empty wand
+    /// tried is known to be empty: the pack is read as it is).
     Nothing,
     /// Changed state without game time passing; perception must be recomputed.
     NoTime,
@@ -1814,8 +1815,8 @@ impl World {
             return self.refuse(why);
         }
         // A unique's vow of silence (`hush.rs`).
-        if let Some(refused) = self.refuse_hushed(action) {
-            return refused;
+        if self.hushes(action) {
+            return self.refuse(crate::msg::uniques::HUSHED);
         }
         let here = self.player_pos();
         // Whether the action was done, and what kind of action it was for its cost (the same on

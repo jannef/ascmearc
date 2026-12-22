@@ -19,6 +19,7 @@ use crate::msg;
 use crate::rng::draw;
 use crate::status::Effect;
 use crate::world::combat::fight::{Harm, Words};
+use crate::world::magic::cast::harmed_by;
 use crate::world::{ActorId, Spent, World};
 use serde::{Deserialize, Serialize};
 
@@ -275,15 +276,7 @@ impl World {
                 true,
                 &mut made,
             );
-            let harmed = (made.iter()).any(|e| {
-                matches!(
-                    e,
-                    Event::Attacked {
-                        strike: Some(Strike::Hit { .. }),
-                        ..
-                    }
-                )
-            });
+            let harmed = harmed_by(target, &made).contains(&attacker);
             // Fire burns ("The fire burns you."); a physical kind strikes by the status's name
             // (an innate Barbed hide: "The barbed hide stabs you.").
             let def = content.damage_type(rider.kind);

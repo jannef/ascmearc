@@ -40,10 +40,10 @@
 //! it; the type's rider's chance per creature harmed, as any spell of the type. Nothing else
 //! draws, and with no zone on the level nothing here costs more than a look at an empty list.
 
+use super::cast::harmed_by;
 use super::spell::{Caster, burst_cells};
-use crate::action::{AttackKind, Event, SpellShape};
+use crate::action::{Event, SpellShape};
 use crate::check;
-use crate::combat::Strike;
 use crate::content::{BurstIce, Content, LightId, Shape, SpellId, Trait, ZoneKind};
 use crate::damage::Damage;
 use crate::geom::Pos;
@@ -433,16 +433,7 @@ impl World {
         let mut made = Vec::new();
         let damage = Damage::new(zone.harm, kind);
         self.spell_hurts(Caster::Actor(zone.by), id, (at, false), damage, &mut made);
-        let harmed = (made.iter()).any(|e| {
-            matches!(
-                e,
-                Event::Attacked {
-                    kind: AttackKind::Spell,
-                    strike: Some(Strike::Hit { .. }),
-                    ..
-                }
-            )
-        });
+        let harmed = harmed_by(zone.by, &made).contains(&id);
         let spell = zone.spell.and_then(|s| content.spell_of(s));
         let words = spell.map_or_else(
             || Words::named("fire", Verb::Burns, &content),

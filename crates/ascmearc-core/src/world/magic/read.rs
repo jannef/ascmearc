@@ -32,7 +32,7 @@ use crate::action::{AttackKind, Event, ReadTarget};
 use crate::content::StatUse;
 use crate::content::{ActionKind, Reading, percent_of};
 use crate::geom::Pos;
-use crate::lang::{Arg, Msg, Phrase};
+use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
@@ -118,14 +118,14 @@ impl World {
         }
     }
 
-    /// Says that the player reads `scroll`, by what they knew it as ("You read the scroll
-    /// labelled ZUNBAR."), and, if they did not know its type, what it turned out to be ("It is
-    /// a scroll of fireball."): reading a scroll identifies its type.
-    pub(super) fn say_read(&mut self, scroll: &Stack) {
-        let title = self.lore().title_phrase(scroll);
-        self.say(Msg::new(msg::magic::READ_THE).role("what", title));
-        if self.learn_scroll(scroll.object) {
-            let what = Phrase::id(format!("object:{}", self.content.object(scroll.object).id));
+    /// Says that the player used `item`, a scroll read, a wand or a rod zapped (`used`, a line of
+    /// it), by what they knew it as ("You read the scroll labelled ZUNBAR."). Its use identifies
+    /// its type, and if they did not know it, they are told ("It is a scroll of fireball.").
+    pub(super) fn learn_by_use(&mut self, item: &Stack, used: MessageId) {
+        let title = self.lore().title_phrase(item);
+        self.say(Msg::new(used).role("what", title));
+        if self.learn_scroll(item.object) {
+            let what = Phrase::id(format!("object:{}", self.content.object(item.object).id));
             self.say(Msg::new(msg::magic::IT_IS).role("what", what.count(1)));
         }
     }
@@ -277,9 +277,9 @@ impl World {
     /// without it). The read marks Intelligence and the skills that mark on `read` (Decipher
     /// script).
     pub(super) fn use_up(&mut self, item: usize) -> Option<(Stack, bool)> {
+        let one = self.state.player().inventory.get(item)?.single();
         self.train_stat(StatUse::Read);
         self.train(Use::Read);
-        let one = self.state.player().inventory.get(item)?.single();
         let keep = self
             .state
             .player()

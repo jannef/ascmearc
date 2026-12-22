@@ -111,32 +111,15 @@ impl World {
         if self.held_by_anchor(&ids) {
             return false;
         }
-        let level = self.state.current_level.clone();
-        let reach = self.state.current().focus_reach() - 1;
         for &(id, to) in moves {
             let Some(from) = self.state.actors.get(&id).map(|a| a.pos) else {
                 continue;
             };
             self.unhold(id, events);
-            let struck =
-                (self.state.actor_at(&level, to).map(|a| a.id)).filter(|o| !ids.contains(o));
-            let here = self.state.current();
-            let stands = (here.terrain.get(to))
-                .is_some_and(|t| self.open_to(id, self.content.terrain(*t)))
-                || self.has_trait(id, Trait::Incorporeal) && here.phaseable(&self.content, to);
-            let to = match struck {
-                None if stands => Some(to),
-                Some(_) if stands => self.free_cell_within(&level, to, reach, |q| self.lands_on(q)),
-                // No walk leads out of a wall or a lake: the nearest cell on the side they came
-                // from, so a swap never shuts them in behind the wall.
-                _ => {
-                    let walk = walk_from(here, &self.content, from);
-                    (here.margin().cells())
-                        .filter(|&q| self.lands_on(q) && self.state.actor_at(&level, q).is_none())
-                        .min_by_key(|&q| (walk.get(q) != Some(&true), q.chebyshev(to)))
-                }
-            }
-            .unwrap_or(from);
+            let there = self.state.actor_at(&self.state.current_level, to);
+            let struck = there.map(|a| a.id).filter(|o| !ids.contains(o));
+            let to = self.landing((id, from), to, struck.is_some());
+            let to = to.unwrap_or(from);
             // A creature goes on from where it lands (back to its post, if it had left one).
             self.move_actor(id, to);
             events.push(Event::ActorMoved {
@@ -149,6 +132,29 @@ impl World {
             }
         }
         true
+    }
+
+    /// Where actor `id`, sent from `from` to `to`, comes down: there, or, `taken` by another, on
+    /// the free cell nearest it. No walk leads out of a wall or a lake: sent where it may not
+    /// stand, it lands on the nearest free cell on the side it came from, so a swap never shuts it
+    /// in behind the wall. `None` where there is no cell for it.
+    fn landing(&self, (id, from): (ActorId, Pos), to: Pos, taken: bool) -> Option<Pos> {
+        let level = &self.state.current_level;
+        let here = self.state.current();
+        let stands = (here.terrain.get(to))
+            .is_some_and(|t| self.open_to(id, self.content.terrain(*t)))
+            || self.has_trait(id, Trait::Incorporeal) && here.phaseable(&self.content, to);
+        if stands && !taken {
+            return Some(to);
+        }
+        if stands {
+            let reach = here.focus_reach() - 1;
+            return self.free_cell_within(level, to, reach, |q| self.lands_on(q));
+        }
+        let walk = walk_from(here, &self.content, from);
+        (here.margin().cells())
+            .filter(|&q| self.lands_on(q) && self.state.actor_at(level, q).is_none())
+            .min_by_key(|&q| (walk.get(q) != Some(&true), q.chebyshev(to)))
     }
 
     /// Every status on `id` that blocks a step ends: a teleport frees it.
@@ -184,7 +190,7 @@ impl World {
             let Some(max) = self.state.actors.get(&id).map(|a| a.max_hp()) else {
                 continue;
             };
-            let harm = (max.max(0) * i32::from(percent) + 99) / 100;
+            let harm = crate::damage::share(max, percent);
             if harm > 0
                 && self.hurt(id, harm, Harm::Place, events)
                 && id == self.state.player

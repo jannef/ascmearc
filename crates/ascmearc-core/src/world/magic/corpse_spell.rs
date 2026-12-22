@@ -192,7 +192,7 @@ impl World {
                 self.make_ally(creature, cell, source, Some(ends))
             }
         };
-        self.stands_risen(risen, rise);
+        self.stand_risen(risen, rise);
         self.spell_landed(cast, player, true);
         true
     }
@@ -248,15 +248,14 @@ impl World {
         id
     }
 
-    /// What every risen creature comes to as it stands: its share of its hit points, rounded
-    /// up, and no mimic's disguise.
-    fn stands_risen(&mut self, id: ActorId, rise: &SpellRise) {
+    /// Risen creature `id` stands with its share of its hit points, rounded up, and no mimic's
+    /// disguise.
+    fn stand_risen(&mut self, id: ActorId, rise: &SpellRise) {
         let content = self.content.clone();
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        let max = actor.max_hp();
-        actor.hp = (max * i32::from(rise.hit_points) + 99) / 100;
+        actor.hp = crate::damage::share(actor.max_hp(), rise.hit_points.into());
         if let Some(disguise) = content.disguise_status() {
             actor.edit(&content).effects.remove(disguise);
         }
