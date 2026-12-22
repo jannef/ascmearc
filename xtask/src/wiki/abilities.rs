@@ -9,7 +9,7 @@ use ascmearc_core::content::{
     ActionKind, BASE_TURN, ClassActive, Content, Offer, SignActive, SongCost, SongOn, TalentDef,
     TalentEffect, price,
 };
-use ascmearc_core::skills::Effect;
+use ascmearc_core::skills::{Effect, MAX_VALUE};
 use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::{MagicEffect, StealthEffect};
 use std::fmt::Write as _;
@@ -551,7 +551,7 @@ pub(super) fn songs(content: &Content) -> String {
 }
 
 /// The Music values the song tables show.
-const MUSIC_VALUES: [u16; 6] = [0, 50, 100, 150, 200, 300];
+const MUSIC_VALUES: [u16; 6] = [0, 50, 100, 150, 200, MAX_VALUE];
 
 /// What Music adds to every song (`skills/`'s `song_degrees` and `song_craft`), by value.
 pub(super) fn song_music(content: &Content) -> String {
@@ -591,7 +591,7 @@ pub(super) fn song_odds(content: &Content) -> String {
             .map_or(0, |b| b.at(value))
     };
     let values: Vec<u16> = (MUSIC_VALUES.into_iter())
-        .filter(|v| v % 100 == 0)
+        .filter(|v| v % 100 != 50)
         .collect();
     let mut songs: Vec<(&str, Stat, i32)> = (content.songs().iter())
         .filter(|(_, s)| s.on == SongOn::Hearers)

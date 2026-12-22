@@ -319,8 +319,9 @@ simply fails, and takes no time.
 **Getting free.** A temple can free you for gold (see [Services](npcs.md#services)): it takes
 off every cursed thing you wear or wield and lays it at your feet. The items stay cursed: put one
 on again and it binds you again. A cursed item you know of is worth only what it is made of to
-a [shop](shops.md#magic-items): its magic adds nothing to the price. No prayer or spell lifts a
-curse.
+a [shop](shops.md#magic-items): its magic adds nothing to the price.
+
+A [prayer](prayer.md#prayer-curse) of someone Blessed or better frees you the same way. No spell does.
 
 ## Looking at an item
 
@@ -410,7 +411,7 @@ Its power works while it is worn or wielded, identified or not:
   diseases, and its hunger stay, so a poison that killed it can kill it again. It did not die:
   a foe brought back gives no experience and drops nothing, leaves no corpse, and counts for no
   quest. The Cracked Resurrection Stone is also [cursed](#cursed-items): once on, it stays on until a
-  temple [lifts the curse](npcs.md#services).
+  temple or a prayer [frees you](#cursed-items).
 - **Cast**: a shield that casts a spell for free, by a chance. When it [blocks](combat.md#why-an-attack-missed) a melee blow from
   someone beside you, the spell goes at them. A missile, or a blow from farther off, never sets
   it off. When you bash with it, hit or miss, the spell goes at the one you bashed. The spell

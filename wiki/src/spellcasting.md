@@ -226,7 +226,7 @@ their own way, listed in their own row:
   element, makes those spells roll dice a size bigger for you: a d6 becomes a d7, a d8 a d9.
 - **A die more.** *[Brimming](talents-mind.md#talent-brimming)* rolls a die more on your damage and
   healing spells, and they cost a tenth more [mana](mana.md#spending-it).
-- **A bonus.** *Potent* [magic items](affixes.md#prefixes) add 1 to 3 to every spell's roll,
+- **A bonus.** *Potent* [magic items](affixes.md#prefixes) add 1 to 5 to every spell's roll,
   harm or healing (a Potent +2 ring makes 4d6 into 4d6+2).
 - **A die rolled again.** *[Sure hand](talents-mind.md#talent-sure-hand)* rolls a spell die that shows a
   1 once more, and that roll stands.

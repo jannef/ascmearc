@@ -46,7 +46,7 @@ Your **burden** compares what you carry with your limit. It rises by thirds of t
 - **Slower**: every action takes longer, not only steps. That includes waiting, opening doors,
   [fighting](combat.md#hitting), [picking things up](objects.md#picking-up), [putting armour
   on](equipment.md#how-long-it-takes), climbing [stairs](terrain.md#stairs), and journeys on the
-  [overworld](overworld.md). A 20-minute road takes 25 minutes burdened. The
+  [overworld](overworld.md#travel), where a 15-minute road takes almost 19 minutes burdened. The
   [creatures](creatures.md) around you get that much more time to act (see [Turns and
   movement](turns.md)).
 - **Less nimble**: your [Dexterity](stats.md#stat-dexterity) adds less to your
