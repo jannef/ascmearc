@@ -27,10 +27,9 @@ pub(super) fn date(time: GameTime) -> String {
 }
 
 impl EndScreen {
-    /// The screen for the run's death; `None` (a run still going, or none) shows that nothing
-    /// has died.
-    pub fn death(view: Option<&PerceptionView<'_>>) -> Self {
-        let Some((view, death)) = view.and_then(|v| v.death().map(|d| (v, d))) else {
+    /// The screen for the run's death; a run still going shows that nothing has died.
+    pub fn death(view: &PerceptionView<'_>) -> Self {
+        let Some(death) = view.death() else {
             let nothing = vec![Part::Line(ui(T::NOTHING))];
             return Self::new(ScreenName::Death, ui(T::TITLE), nothing);
         };
@@ -133,7 +132,7 @@ mod tests {
         while w.death().is_none() {
             w.apply(&Action::Wait);
         }
-        let screen = EndScreen::death(Some(&w.perception()));
+        let screen = EndScreen::death(&w.perception());
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console, Clock::H24);
@@ -207,7 +206,7 @@ map = '''
 
     /// The death screen over `w`, drawn at 80 by 30.
     fn shown(w: &World) -> String {
-        let screen = EndScreen::death(Some(&w.perception()));
+        let screen = EndScreen::death(&w.perception());
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console, Clock::H24);
@@ -278,7 +277,7 @@ map = '''
     #[test]
     fn enter_or_esc_leave_the_run_and_nothing_else_does() {
         let w = killed_unseen();
-        let mut screen = EndScreen::death(Some(&w.perception()));
+        let mut screen = EndScreen::death(&w.perception());
         assert_eq!(screen.handle(&Press::nav(Nav::Down)), ScreenAction::Stay);
         assert_eq!(
             screen.handle(&Press::nav(Nav::Enter)),

@@ -387,9 +387,8 @@ pub struct ObjectScreen {
     marked: Positions,
     /// The player's weight (shown in the inventory).
     weight: Weight,
-    /// What the player carries against what they can (shown in the inventory); `None` outside
-    /// a run.
-    load: Option<Load>,
+    /// What the player carries against what they can (shown in the inventory).
+    load: Load,
     /// The inventory stack the player last asked to look at (its position): what the item
     /// description opened from here describes.
     looked: Option<usize>,
@@ -401,22 +400,8 @@ pub struct ObjectScreen {
 }
 
 impl ObjectScreen {
-    /// The screen for `list`, read from what the player perceives (`None` outside a run: an
-    /// empty list).
-    pub fn new(list: ObjectList, view: Option<&PerceptionView<'_>>) -> Self {
-        let Some(view) = view else {
-            return Self {
-                list,
-                entries: PagedList::empty(),
-                empty: list.empty(),
-                marked: Positions::default(),
-                weight: Weight::default(),
-                load: None,
-                looked: None,
-                cast: None,
-                dropping: Dropping::No,
-            };
-        };
+    /// The screen for `list`, read from what the player perceives.
+    pub fn new(list: ObjectList, view: &PerceptionView<'_>) -> Self {
         let content = view.content();
         let (pile, pack) = (view.objects(view.viewer()), view.inventory());
         let reading = |s: &Stack| content.object(s.object).read.as_ref();
@@ -520,7 +505,7 @@ impl ObjectScreen {
             empty: list.empty(),
             marked: Positions::default(),
             weight: view.own_weight(),
-            load: Some(view.own_load()),
+            load: view.own_load(),
             looked: None,
             cast: match list {
                 ObjectList::Identify(IdentifyBy::Spell(spell)) => {
@@ -534,7 +519,7 @@ impl ObjectScreen {
     }
 
     /// The inventory in its drop mode, as `d` in play opens it: Esc closes it.
-    pub fn dropping(view: Option<&PerceptionView<'_>>) -> Self {
+    pub fn dropping(view: &PerceptionView<'_>) -> Self {
         Self {
             dropping: Dropping::FromPlay,
             ..Self::new(ObjectList::Inventory, view)
@@ -573,7 +558,7 @@ impl ObjectScreen {
     /// row (or the last one); marks, which name positions, are dropped.
     pub fn refresh(&mut self, view: &PerceptionView<'_>) {
         let (cursor, looked, dropping) = (self.entries.cursor(), self.looked, self.dropping);
-        *self = Self::new(self.list, Some(view));
+        *self = Self::new(self.list, view);
         self.dropping = dropping;
         self.entries
             .select(cursor.min(self.entries.iter().count().saturating_sub(1)));
@@ -748,7 +733,7 @@ impl ObjectScreen {
     /// burden changes, dimmer: `Carrying 28.4 kg (burdened)   ·   Your weight 98.4 kg (you 70
     /// kg)`, `Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg`.
     fn summary(&self, width: i32) -> Vec<(String, Rgb)> {
-        let burden = (self.load.map(|l| l.burden())).filter(|b| *b != Burden::Unburdened);
+        let burden = Some(self.load.burden()).filter(|b| *b != Burden::Unburdened);
         let weight = ("weight", Arg::text(format_weight(self.weight.carried)));
         let parts = [
             match burden {
@@ -764,7 +749,7 @@ impl ObjectScreen {
             ),
         ];
         let carried = fit_joined(&parts, "   ·   ", width).into_iter();
-        let limits = (self.load.as_ref()).map_or(Vec::new(), |l| thresholds(l, width));
+        let limits = thresholds(&self.load, width);
         (carried.map(|l| (l, TEXT)))
             .chain(limits.into_iter().map(|l| (l, TEXT_DIM)))
             .collect()
@@ -976,7 +961,7 @@ mod tests {
     fn the_eat_choice_lists_food_here_first_then_in_the_pack() {
         let world = in_the_larder();
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::Eat, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::Eat, &world.perception());
         let names: Vec<&str> = screen.entries.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, ["2 food rations", "an apple"], "no dagger");
         let mut console = Console::default();
@@ -1014,7 +999,7 @@ mod tests {
         );
         // Nothing to consume: it says so, and Enter or Esc closes it.
         let empty = on_the_pile();
-        let mut screen = ObjectScreen::new(ObjectList::Eat, Some(&empty.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::Eat, &empty.perception());
         screen.draw(&mut console, &b);
         assert!(
             text(&console)
@@ -1054,7 +1039,7 @@ mod tests {
         let content = Arc::new(Content::load(&files).expect("loads"));
         let world = World::new(content, "hall", None).expect("world");
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::Read, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::Read, &world.perception());
         assert_eq!(
             screen.handle(&typed('a'), &b),
             ScreenAction::Act(Action::Read {
@@ -1072,7 +1057,7 @@ mod tests {
     fn the_read_choice_aims_spells_and_asks_what_to_identify() {
         let world = with_scrolls();
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::Read, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::Read, &world.perception());
         // Unknown scrolls by their labels.
         let lore = world.perception().lore();
         let pack = world.perception().inventory();
@@ -1109,7 +1094,7 @@ mod tests {
         // the scroll read.
         let mut screen = ObjectScreen::new(
             ObjectList::Identify(IdentifyBy::Scroll(4)),
-            Some(&world.perception()),
+            &world.perception(),
         );
         let names: Vec<&str> = screen.entries.iter().map(|e| e.name.as_str()).collect();
         let mut unknown = vec!["a dagger (magic) (+0 hit, 1d4, range 5)"];
@@ -1127,7 +1112,7 @@ mod tests {
         let spell = world.content().spell_id("identify").expect("Identify");
         let mut screen = ObjectScreen::new(
             ObjectList::Identify(IdentifyBy::Spell(spell)),
-            Some(&world.perception()),
+            &world.perception(),
         );
         assert_eq!(screen.entries.iter().count(), unknown.len() + 1);
         assert_eq!(
@@ -1136,7 +1121,7 @@ mod tests {
         );
         // Nothing to read: it says so.
         let empty = on_the_pile();
-        let screen = ObjectScreen::new(ObjectList::Read, Some(&empty.perception()));
+        let screen = ObjectScreen::new(ObjectList::Read, &empty.perception());
         screen.draw(&mut console, &b);
         assert!(
             text(&console)
@@ -1151,7 +1136,7 @@ mod tests {
         world.apply(&Action::PickUp(Positions::default()));
         // a leather jerkin, b dagger, c 2 wax candles: only the dagger is thrown.
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::Throw, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::Throw, &world.perception());
         assert_eq!(screen.entries.len(), 1);
         assert_eq!(
             screen.entries.get(0).map(|e| e.name.as_str()),
@@ -1172,7 +1157,7 @@ mod tests {
         );
         // Nothing to throw: it says so, and Enter or Esc closes it.
         let empty = on_the_pile();
-        let mut screen = ObjectScreen::new(ObjectList::Throw, Some(&empty.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::Throw, &empty.perception());
         screen.draw(&mut console, &b);
         assert!(
             text(&console)
@@ -1189,7 +1174,7 @@ mod tests {
     fn letters_mark_stacks_and_enter_picks_them_up() {
         let world = on_the_pile();
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::PickUp, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::PickUp, &world.perception());
         // By class: the dagger (melee weapons), the jerkin (body armour), the candles (light
         // sources), lettered so; the pile's positions are jerkin 0, dagger 1, candles 2.
         let names: Vec<&str> = screen.entries.iter().map(|e| e.name.as_str()).collect();
@@ -1241,7 +1226,7 @@ mod tests {
     fn comma_marks_everything_and_esc_cancels() {
         let world = on_the_pile();
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::PickUp, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::PickUp, &world.perception());
         // `,` (the Mark everything key) as the router reads it.
         let comma = Press {
             nav: Nav::MarkAll,
@@ -1263,7 +1248,7 @@ mod tests {
         let mut world = on_the_pile();
         world.apply(&Action::PickUp(Positions::default()));
         let b = Bindings::default();
-        let mut screen = ObjectScreen::dropping(Some(&world.perception()));
+        let mut screen = ObjectScreen::dropping(&world.perception());
         assert_eq!(screen.entries.iter().count(), 3);
         assert!(screen.is_dropping());
         // The rows: `a` the dagger (1), `b` the jerkin (0), `c` the candles (2). `b` and `c`
@@ -1281,7 +1266,7 @@ mod tests {
             ScreenAction::Act(Action::Drop(Positions::of([0])))
         );
         // Opened by `d` in play, Esc closes it with nothing dropped.
-        let mut screen = ObjectScreen::dropping(Some(&world.perception()));
+        let mut screen = ObjectScreen::dropping(&world.perception());
         screen.handle(&typed('a'), &b);
         assert_eq!(
             screen.handle(&Press::nav(Nav::Back), &b),
@@ -1294,7 +1279,7 @@ mod tests {
         let mut world = on_the_pile();
         world.apply(&Action::PickUp(Positions::default()));
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::Inventory, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::Inventory, &world.perception());
         assert!(has(
             &drawn(&screen, &b),
             "a-c look   D drop   I or Esc close"
@@ -1324,7 +1309,10 @@ mod tests {
             ScreenAction::Close
         );
         // An empty inventory has nothing to drop: `D` stays in the plain inventory.
-        let mut screen = ObjectScreen::new(ObjectList::Inventory, None);
+        let mut screen = emptied(ObjectScreen::new(
+            ObjectList::Inventory,
+            &world.perception(),
+        ));
         screen.handle(&typed('D'), &b);
         assert!(!screen.is_dropping());
     }
@@ -1334,7 +1322,7 @@ mod tests {
         let mut world = on_the_pile();
         world.apply(&Action::PickUp(Positions::default()));
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::Inventory, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::Inventory, &world.perception());
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console, &b);
@@ -1372,7 +1360,7 @@ mod tests {
     fn the_inventory_shows_the_burden_and_where_it_changes() {
         let b = Bindings::default();
         let draw = |world: &World, cols: u32| {
-            let screen = ObjectScreen::new(ObjectList::Inventory, Some(&world.perception()));
+            let screen = ObjectScreen::new(ObjectList::Inventory, &world.perception());
             let mut console = Console::default();
             console.resize(cols, 30);
             screen.draw(&mut console, &b);
@@ -1429,8 +1417,8 @@ mod tests {
         let b = Bindings::default();
         for dropping in [false, true] {
             let screen = match dropping {
-                false => ObjectScreen::new(ObjectList::Inventory, Some(&world.perception())),
-                true => ObjectScreen::dropping(Some(&world.perception())),
+                false => ObjectScreen::new(ObjectList::Inventory, &world.perception()),
+                true => ObjectScreen::dropping(&world.perception()),
             };
             let mut console = Console::default();
             console.resize(80, 30);
@@ -1446,7 +1434,7 @@ mod tests {
             assert!(!row("2 wax candles").contains("candles ("), "not worn");
         }
         // Worn things still weigh what they weigh.
-        let screen = ObjectScreen::new(ObjectList::Inventory, Some(&world.perception()));
+        let screen = ObjectScreen::new(ObjectList::Inventory, &world.perception());
         assert_eq!(screen.weight.carried, 3500 + 450 + 2 * 100);
     }
 
@@ -1454,7 +1442,7 @@ mod tests {
     fn marks_and_the_cursor_show_without_color() {
         let world = on_the_pile();
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::PickUp, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::PickUp, &world.perception());
         screen.handle(&typed('b'), &b);
         let mut console = Console::default();
         console.resize(80, 30);
@@ -1503,7 +1491,7 @@ mod tests {
         world.apply(&Action::PickUp(Positions::default()));
         assert_eq!(world.perception().inventory().len(), 40);
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::Inventory, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::Inventory, &world.perception());
         // 30 rows: room for the 20 daggers under their header on the first page.
         let text = drawn(&screen, &b);
         assert!(has(&text, " Page 1/2 "), "{text:#?}");
@@ -1554,7 +1542,7 @@ mod tests {
     fn marks_stay_with_their_stacks_across_pages() {
         let world = on_the_heap();
         let b = Bindings::default();
-        let mut screen = ObjectScreen::new(ObjectList::PickUp, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::PickUp, &world.perception());
         let text = drawn(&screen, &b);
         assert!(has(&text, " Page 1/2 "), "{text:#?}");
         // The daggers and three caps fit the first page (25 rows); `a` marks the first dagger.
@@ -1601,7 +1589,7 @@ mod tests {
             world.apply(&action);
         }
         let b = Bindings::default();
-        let screen = ObjectScreen::new(ObjectList::Inventory, Some(&world.perception()));
+        let screen = ObjectScreen::new(ObjectList::Inventory, &world.perception());
         let mut console = Console::default();
         console.resize(87, 24);
         screen.draw(&mut console, &b);
@@ -1612,13 +1600,23 @@ mod tests {
         assert!(has(&text, "a-i look   D drop   I or Esc close"));
     }
 
+    /// `screen` with nothing to list.
+    fn emptied(screen: ObjectScreen) -> ObjectScreen {
+        ObjectScreen {
+            entries: PagedList::empty(),
+            ..screen
+        }
+    }
+
     #[test]
     fn empty_lists_and_tiny_consoles() {
         let b = Bindings::default();
+        let world = on_the_pile();
         let screens = [ObjectList::Inventory, ObjectList::PickUp]
-            .map(|list| ObjectScreen::new(list, None))
+            .map(|list| ObjectScreen::new(list, &world.perception()))
             .into_iter()
-            .chain([ObjectScreen::dropping(None)]);
+            .chain([ObjectScreen::dropping(&world.perception())])
+            .map(emptied);
         for mut screen in screens {
             for (cols, rows) in [(80, 30), (20, 6), (0, 0)] {
                 let mut console = Console::default();
@@ -1630,8 +1628,7 @@ mod tests {
                 ScreenAction::Close
             );
         }
-        let world = on_the_pile();
-        let mut screen = ObjectScreen::new(ObjectList::PickUp, Some(&world.perception()));
+        let mut screen = ObjectScreen::new(ObjectList::PickUp, &world.perception());
         for cursor in [0, 2] {
             screen.entries.select(cursor);
             for (cols, rows) in [(30, 7), (12, 4)] {

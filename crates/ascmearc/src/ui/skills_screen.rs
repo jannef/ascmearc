@@ -81,15 +81,15 @@ pub struct SkillsScreen {
 }
 
 impl SkillsScreen {
-    /// The screen for the player's own skills (`None` outside a run: none), the first chosen.
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
-        Self::of(view.map_or(Vec::new(), lines), None)
+    /// The screen for the player's own skills, the first chosen.
+    pub fn new(view: &PerceptionView<'_>) -> Self {
+        Self::of(lines(view), None)
     }
 
     /// The screen opened at its Weapons section (`W`): the first weapon skill chosen, else the
     /// first fighting style, else the first row.
-    pub fn at_weapons(view: Option<&PerceptionView<'_>>) -> Self {
-        let lines = view.map_or(Vec::new(), lines);
+    pub fn at_weapons(view: &PerceptionView<'_>) -> Self {
+        let lines = lines(view);
         let heading = |part: Part| {
             let name = heading(part);
             (lines.iter()).position(|l| matches!(l, Line::Heading { name: n, .. } if *n == name))
@@ -310,7 +310,7 @@ mod tests {
     #[test]
     fn lists_the_trained_skills_with_their_values() {
         let world = showcase();
-        let screen = SkillsScreen::new(Some(&world.perception()));
+        let screen = SkillsScreen::new(&world.perception());
         let text = drawn(&screen, 80, 40).join("\n");
         // The showcase's human thief: the class's skills, one of them raised by being human. The
         // name column is as wide as the longest name and a space ("Daggers and knives").
@@ -351,7 +351,7 @@ mod tests {
     fn choosing_shows_each_description_and_keys_close() {
         let world = showcase();
         let b = Bindings::default();
-        let mut screen = SkillsScreen::new(Some(&world.perception()));
+        let mut screen = SkillsScreen::new(&world.perception());
         for _ in 0..11 {
             assert_eq!(
                 screen.handle(&Press::nav(Nav::Down), &b),
@@ -379,11 +379,11 @@ mod tests {
 
     #[test]
     fn says_so_without_skills_and_draws_in_small_consoles() {
-        let none = SkillsScreen::new(None);
+        let none = SkillsScreen::of(Vec::new(), None);
         let text = drawn(&none, 80, 30).join("\n");
         assert!(text.contains("You are not trained in any skill."), "{text}");
         let world = showcase();
-        let mut screen = SkillsScreen::new(Some(&world.perception()));
+        let mut screen = SkillsScreen::new(&world.perception());
         for (cols, rows) in [(48, 12), (30, 8), (5, 3), (0, 0)] {
             assert_eq!(drawn(&screen, cols, rows).len(), rows as usize);
         }
@@ -417,7 +417,7 @@ mod tests {
     #[test]
     fn lists_skills_then_weapons_then_fighting_styles() {
         let world = showcase();
-        let screen = SkillsScreen::new(Some(&world.perception()));
+        let screen = SkillsScreen::new(&world.perception());
         let text = drawn(&screen, 80, 40);
         let at = |needle: &str| text.iter().position(|l| l.contains(needle));
         assert!(at("Stealth") < at("Weapons") && at("Weapons") < at("Daggers and knives"));
@@ -430,7 +430,7 @@ mod tests {
     #[test]
     fn at_weapons_chooses_the_first_weapon_skill() {
         let world = showcase();
-        let screen = SkillsScreen::at_weapons(Some(&world.perception()));
+        let screen = SkillsScreen::at_weapons(&world.perception());
         let text = drawn(&screen, 80, 40);
         assert!(line(&text, "Daggers and knives").contains("> Daggers"));
     }
@@ -440,7 +440,7 @@ mod tests {
     #[test]
     fn a_caster_style_in_use_is_marked_among_the_fighting_styles() {
         let world = run("forge", "human,paladin", "");
-        let screen = SkillsScreen::new(Some(&world.perception()));
+        let screen = SkillsScreen::new(&world.perception());
         let text = drawn(&screen, 80, 50);
         let at = |needle: &str| text.iter().position(|l| l.contains(needle));
         assert!(at("Fighting styles") < at("Battle caster"));
@@ -453,7 +453,7 @@ mod tests {
     fn the_choice_walks_across_sections_and_w_closes_it_too() {
         let world = showcase();
         let b = Bindings::default();
-        let mut screen = SkillsScreen::new(Some(&world.perception()));
+        let mut screen = SkillsScreen::new(&world.perception());
         screen.handle(&Press::nav(Nav::Up), &b);
         let text = drawn(&screen, 80, 40);
         assert!(
