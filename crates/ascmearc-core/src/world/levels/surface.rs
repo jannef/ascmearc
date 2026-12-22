@@ -37,7 +37,7 @@
 //! A made square the anchor leaves outside the 5 × 5 is
 //! stored, and loaded back when it comes into it again (`evict.rs`).
 
-use super::travel::{made_level, make_creatures};
+use super::travel::{made_place, make_creatures};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, LevelKind, Placed, SURFACE, centred};
 use crate::geom::Pos;
@@ -301,15 +301,11 @@ impl World {
             None => template,
         };
         let state = &mut self.state;
-        let mut part = made_level(state, &content, &template);
+        let at = level.map_or(Pos::new(0, 0), |(_, at, _)| at);
+        let mut part = made_place(state, &content, &template, at);
+        // A hand-made level's named places are the square's own, in its cells there.
+        part.places = template.places.clone();
         let by = c.origin();
-        if let Some((level, at, _)) = level {
-            // As a level's are when it is made (`travel.rs::instantiate_level`): its named places
-            // its own, its statues named and its burial laid, in its cells in the square.
-            part.places = template.places.clone();
-            crate::world::fixtures::graveyard::name_statues_on(state, &content, (level, &mut part));
-            crate::world::fixtures::graves::bury_on(state, &content, (level, at), &mut part);
-        }
         let mut record = part.record.clone();
         // A fill, rock, crossing, or the pass is no local area, nor a location's square: each goes
         // by its map square's name, an entrance by its location's if it has one.

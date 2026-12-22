@@ -1,6 +1,6 @@
 //! The run's dead laid to rest (`docs/dev/world.md`): a burial
 //! ground's places (`content/burial.rs`) are filled from the run's graveyard
-//! (`world/fixtures/graveyard.rs`) as the level is made ([`bury`], from `travel.rs::instantiate_level`,
+//! (`world/fixtures/graveyard.rs`) as the level is made ([`bury`], from `travel.rs::made_place`,
 //! and again for the levels made already when the run is given its graveyard,
 //! `World::set_graveyard`).
 //!
@@ -37,31 +37,12 @@ use crate::content::{Burial, Content, EndingDef, EndingOutcome, data_line};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
-use crate::world::{Departed, Fallen, Graveyard, LevelState, WorldState};
+use crate::world::{Departed, Fallen, Graveyard, LevelState};
 use std::borrow::Cow;
 
-/// Lays the run's dead and the departed in level `id`'s burial ground, as the module docs say; a level without
-/// one is left as it is.
-pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str) {
-    let Some(level) = state.levels.get_mut(id) else {
-        return;
-    };
-    bury_in(level, &state.graveyard, content, (id, Pos::new(0, 0)));
-}
-
-/// [`bury`] for hand-made level `id` stamped in a square of the surface, its top-left cell at
-/// `at` of `part` (the square made apart, before it is stamped: `world/levels/surface.rs`).
-pub(in crate::world) fn bury_on(
-    state: &WorldState,
-    content: &Content,
-    (id, at): (&str, Pos),
-    part: &mut LevelState,
-) {
-    bury_in(part, &state.graveyard, content, (id, at));
-}
-
-/// [`bury`] into `level`, level `id`'s cells moved by `by` there.
-fn bury_in(
+/// Lays the run's dead and the departed in level `id`'s burial ground, as the module docs say,
+/// its cells moved by `by` in `level`; a level without one is left as it is.
+pub(in crate::world) fn bury(
     level: &mut LevelState,
     graveyard: &Graveyard,
     content: &Content,
