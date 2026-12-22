@@ -151,9 +151,9 @@ rolls, the pull toward evil, and the food.
   you [die](hit-points.md#death), even in the middle of a rest or a journey. Nothing saves you: no
   cure, no prayer, not [Twice-born](#talent-twice-born), and not [Rise from the
   ashes](horoscope.md#talent-rise-from-ashes).
-- **Winning first.** If you [leave the march](ascmearc.md#leaving-the-march) before the day comes,
-  it is a full victory. The [epilogue](background.md#the-epilogue) then tells how the Profane took
-  you afterwards.
+- **Winning first.** If you [leave the march](ascmearc.md#leaving-the-march) with the ring before
+  the day comes, it is a full victory. However you leave, the [epilogue](background.md#the-epilogue)
+  then tells how the Profane took you afterwards.
 
 The count is of every gift you have ever received: your keepers' own gifts and the drawn ones,
 held now or lost since. A gift taken away by another still counts. A gift that undoes another

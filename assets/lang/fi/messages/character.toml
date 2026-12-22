@@ -56,11 +56,11 @@ cut_by_barbs = { text = "{who:Nom} viiltyy piikkeihisi.", of = "62514d" }
 does_not_meet_gaze = { text = "{who:Nom} ei kohtaa katsettasi.", of = "a9ffad" }
 # The thirteenth profane gift's doom: what each dawn says, the last one (`doom_last_dawn`), and
 # its entry in the quest log. `time`: how long the character has left.
-doom_dawn = { text = "Se, mitä sinulle annettiin, liikahtaa aamun valjetessa. Aikaa on {time:nom}, ennen kuin Epäpyhä vie sinut.", of = "?" }
-doom_last_dawn = { text = "Viimeinen aamusi valkenee, ja leukasi liikkuvat jo itsestään. Aikaa on {time:nom}, ennen kuin Epäpyhä vie sinut.", of = "?" }
-doom_name = { text = "Epäpyhän vaade", of = "?" }
-doom_objective = { text = "Sen liha on tarttunut sinuun kolmetoista kertaa, eikä mikään parannuskeino, rukous tai taika käännytä sitä.", of = "?" }
-doom_status = { text = "Aikaa on {time:nom}, ennen kuin Epäpyhä vie sinut.", of = "?" }
+doom_dawn = { text = "Se, mitä sinulle annettiin, liikahtaa aamun valjetessa. Aikaa on {time:nom}, ennen kuin Epäpyhä vie sinut.", of = "e4da10" }
+doom_last_dawn = { text = "Viimeinen aamusi valkenee, ja leukasi liikkuvat jo itsestään. Aikaa on {time:nom}, ennen kuin Epäpyhä vie sinut.", of = "3487d7" }
+doom_name = { text = "Epäpyhän vaade", of = "a319db" }
+doom_objective = { text = "Sen liha on tarttunut sinuun kolmetoista kertaa, eikä mikään parannuskeino, rukous tai taika käännytä sitä.", of = "7f9a73" }
+doom_status = { text = "Aikaa on {time:nom}, ennen kuin Epäpyhä vie sinut.", of = "4e82bc" }
 # Drops in a stat (said at a stat check).
 drop_dexterity = { text = "Tunnet itsesi kömpelömmäksi.", of = "439c12" }
 drop_intelligence = { text = "Tunnet itsesi hitaammaksi ajatuksiltasi.", of = "593835" }

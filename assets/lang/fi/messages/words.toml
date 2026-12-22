@@ -58,7 +58,7 @@ doing_hold_back = { text = "hillitä itseäsi", of = "eadea9" }
 doing_hood = { text = "peittää valoa", of = "0f2c4a" }
 doing_intimidate = { text = "pelotella", of = "88a364" }
 doing_kick = { text = "potkaista", of = "1c13d9" }
-days_and_hours = { by = "slot.form", gen = "{days:gen} ja {hours:gen}", else = "{days:bare} ja {hours:bare}", of = "?" }
+days_and_hours = { by = "slot.form", gen = "{days:gen} ja {hours:gen}", else = "{days:bare} ja {hours:bare}", of = "3d9383" }
 doing_light = { text = "hoitaa valoa", of = "68008b" }
 doing_melee = { text = "taistella", of = "5ccfee" }
 doing_open_chest = { text = "avata arkkuja", of = "7cca7a" }
@@ -160,7 +160,7 @@ weather_rain = { text = "sade", of = "a3b55a" }
 
 # `n`: how many days.
 [days]
-of = "?"
+of = "4962b6"
 by = "n.number"
 one = { by = "slot.form", gen = "{n:bare} päivän", else = "{n:bare} päivä" }
 other = "{n:bare} päivää"
