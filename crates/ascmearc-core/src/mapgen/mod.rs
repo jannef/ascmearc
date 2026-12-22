@@ -99,6 +99,8 @@ use crate::wealth::{self, PurseSpec, Source};
 use place::Thing;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub use voronoi::wear::Net;
+
 pub use contents::{Shape, Terrain, contents};
 pub(crate) use local::Fall;
 
@@ -107,7 +109,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 37;
+pub const MAPGEN_VERSION: u32 = 38;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -801,11 +803,11 @@ fn terrain_counting(
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
         canvas.altar_odds = (plan.altars, plan.altar_faith);
         let built = match &plan.generator {
-            _ if last => caves::build(&mut canvas, &mut rng, needs, &open),
+            _ if last => caves::build(&mut canvas, &mut rng, (needs, None), &open),
             Generator::Rooms(p) => rooms::build(&mut canvas, &mut rng, needs, p),
             Generator::Voronoi(p) => (given.as_ref())
                 .and_then(|given| voronoi::build(&mut canvas, &mut rng, (needs, given), p)),
-            Generator::Caves(p) => caves::build(&mut canvas, &mut rng, needs, p),
+            Generator::Caves(p) => caves::build(&mut canvas, &mut rng, (needs, given.as_ref()), p),
             Generator::Tunnels(p) => tunnels::build(&mut canvas, &mut rng, needs, p),
             Generator::Passage(p) => tunnels::build_passage(&mut canvas, &mut rng, needs, p),
             Generator::Minster(p) => minster::build(&mut canvas, &mut rng, needs, p),

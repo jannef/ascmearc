@@ -37,6 +37,7 @@ fn grown(seed: u64, depth: u32) -> Option<(Canvas<'static>, Rng, CavesParams)> {
             branch(&mut canvas, &mut rng, p);
             keep_largest_cave(&mut canvas, p.cover)?;
         }
+        Growth::Regions => unreachable!("it is given its stairs"),
     }
     pools(&mut canvas, &mut rng);
     Some((canvas, rng, p.clone()))
@@ -57,6 +58,7 @@ fn the_way_down_is_far_to_walk_on_both_kinds_of_cave() {
             let spot = |c: &Canvas, q: Pos| match p.growth {
                 Growth::Automata => c.is_open_area(q),
                 Growth::Branching => dead_end(c, q),
+                Growth::Regions => unreachable!("it is given its stairs"),
             };
             let up = place_up(&mut canvas, &mut rng, spot).expect("a <");
             let (w, h) = (canvas.width(), canvas.height());

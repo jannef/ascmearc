@@ -8,6 +8,8 @@
 //!      weighing more than their flanks, until the cave covers `cover` percent of the inner
 //!      area; then each piece is joined to the largest by the cheapest tunnel. Thin, forking
 //!      passages, one wide, with many dead ends.
+//!    - **regions** (`voronoi/caves.rs`): round the stairs the floor is given, with its vaults;
+//!      steps 2, 3, and 5 are not for it.
 //! 2. Keep the largest 4-connected cave; everything else is rock. Too small a cave is a failed
 //!    attempt.
 //! 3. Stamp the vaults the branch level names (each for certain: where no rock is left big
@@ -24,7 +26,8 @@
 
 use super::connect::{cheapest_path, distances, flood, walks};
 use super::growth::{self, Branching};
-use super::{Canvas, Needs, out_and_back, special, vault};
+use super::stairs::Given;
+use super::{Canvas, Needs, out_and_back, special, vault, voronoi};
 use crate::content::{CavesParams, Growth, StairsDir, Vault};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -36,22 +39,35 @@ use crate::rng::Rng;
 pub(super) fn build(
     canvas: &mut Canvas,
     rng: &mut Rng,
-    needs: Needs,
+    (needs, given): (Needs, Option<&Given>),
     p: &CavesParams,
 ) -> Option<()> {
-    match p.growth {
-        Growth::Automata => {
+    let up = if p.growth == Growth::Regions {
+        voronoi::caves::build(canvas, rng, (needs, given?), p)?;
+        pools(canvas, rng);
+        canvas.up?
+    } else {
+        whole(canvas, rng, needs, p)?
+    };
+    light(canvas, rng, up, p.lamp_block);
+    patrols(canvas, rng, up, needs);
+    special::cave_rooms(canvas, rng, up);
+    Some(())
+}
+
+/// Steps 1 to 5: one cave over the whole floor, by the automata or by branching. The way up.
+fn whole(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &CavesParams) -> Option<Pos> {
+    let branching = p.growth == Growth::Branching;
+    match branching {
+        false => {
             noise(canvas, rng, p.rock);
             for _ in 0..p.smoothing {
                 smooth(canvas);
             }
         }
-        Growth::Branching => branch(canvas, rng, p),
+        true => branch(canvas, rng, p),
     }
-    let least = match p.growth {
-        Growth::Automata => p.min_cave,
-        Growth::Branching => p.cover,
-    };
+    let least = if branching { p.cover } else { p.min_cave };
     keep_largest_cave(canvas, least)?;
     for v in vault::named(canvas, needs.vaults) {
         if vault::spots(canvas, v).is_empty() {
@@ -61,22 +77,23 @@ pub(super) fn build(
             return None;
         }
     }
-    let vaults = if rng.chance(p.vault_chance) {
-        1 + usize::from(rng.chance(p.second_vault_chance))
-    } else {
-        0
-    };
+    let vaults = random_vaults(rng, p);
     let shuffled = vault::shuffled(canvas, rng);
     place_vaults(canvas, rng, &shuffled, vaults, p.max_tunnel);
     pools(canvas, rng);
-    let up = match p.growth {
-        Growth::Automata => place_stairs(canvas, rng, needs, |c, q| c.is_open_area(q)),
-        Growth::Branching => place_stairs(canvas, rng, needs, dead_end),
-    }?;
-    light(canvas, rng, up, p.lamp_block);
-    patrols(canvas, rng, up, needs);
-    special::cave_rooms(canvas, rng, up);
-    Some(())
+    match branching {
+        false => place_stairs(canvas, rng, needs, |c, q| c.is_open_area(q)),
+        true => place_stairs(canvas, rng, needs, dead_end),
+    }
+}
+
+/// How many vaults a floor gets besides those it names.
+pub(super) fn random_vaults(rng: &mut Rng, p: &CavesParams) -> usize {
+    if rng.chance(p.vault_chance) {
+        1 + usize::from(rng.chance(p.second_vault_chance))
+    } else {
+        0
+    }
 }
 
 fn noise(canvas: &mut Canvas, rng: &mut Rng, rock: u32) {
