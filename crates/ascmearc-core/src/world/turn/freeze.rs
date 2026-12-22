@@ -169,19 +169,13 @@ impl World {
     }
 }
 
-/// The cells of chunk `c`'s columns, whatever their row (cells order by x, then y).
-fn strip(c: Chunk) -> std::ops::Range<Pos> {
-    let o = c.origin();
-    Pos::new(o.x, i32::MIN)..Pos::new(o.x + CHUNK, i32::MIN)
-}
-
 /// `layer`'s entries in chunk `c`, to change: a range of its columns, its rows picked out.
 pub(in crate::world) fn of_chunk_mut<V>(
     layer: &mut BTreeMap<Pos, V>,
     c: Chunk,
 ) -> impl Iterator<Item = (&Pos, &mut V)> {
     let rows = c.origin().y..c.origin().y + CHUNK;
-    (layer.range_mut(strip(c))).filter(move |(p, _)| rows.contains(&p.y))
+    (layer.range_mut(c.columns())).filter(move |(p, _)| rows.contains(&p.y))
 }
 
 /// `layer`'s entries in chunk `c`, as [`of_chunk_mut`].
@@ -190,7 +184,7 @@ pub(in crate::world) fn of_chunk<V>(
     c: Chunk,
 ) -> impl Iterator<Item = (&Pos, &V)> {
     let rows = c.origin().y..c.origin().y + CHUNK;
-    (layer.range(strip(c))).filter(move |(p, _)| rows.contains(&p.y))
+    (layer.range(c.columns())).filter(move |(p, _)| rows.contains(&p.y))
 }
 
 impl LevelState {

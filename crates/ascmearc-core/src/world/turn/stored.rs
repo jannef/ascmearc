@@ -22,7 +22,7 @@ use super::level::{LevelState, by_pos};
 use super::stamp::{moved, put, shifted};
 use super::stored_rare::Rare;
 use super::terrain::ChunkCells;
-use crate::chunk::{CHUNK, CHUNK_CELLS, Chunk};
+use crate::chunk::{CHUNK_CELLS, Chunk};
 use crate::content::{LightId, TerrainId};
 use crate::geom::Pos;
 use crate::object::Stack;
@@ -155,7 +155,7 @@ impl LevelState {
             snow_marks,
         } = self;
         let hollows = moved(
-            hollows.extract_if(strip(c), |p| Chunk::of(*p) == c),
+            hollows.extract_if(c.columns(), |p| Chunk::of(*p) == c),
             back(c),
         )
         .collect();
@@ -293,15 +293,9 @@ fn back(c: Chunk) -> Pos {
     Pos::new(-o.x, -o.y)
 }
 
-/// The cells of chunk `c`'s columns, whatever their row.
-fn strip(c: Chunk) -> std::ops::Range<Pos> {
-    let o = c.origin();
-    Pos::new(o.x, i32::MIN)..Pos::new(o.x + CHUNK, i32::MIN)
-}
-
 /// `layer`'s entries in chunk `c`, taken out and moved to the chunk's own cells.
 fn take<V>(layer: &mut BTreeMap<Pos, V>, c: Chunk) -> BTreeMap<Pos, V> {
-    (layer.extract_if(strip(c), |p, _| Chunk::of(*p) == c))
+    (layer.extract_if(c.columns(), |p, _| Chunk::of(*p) == c))
         .map(|(p, v)| (shifted(p, back(c)), v))
         .collect()
 }

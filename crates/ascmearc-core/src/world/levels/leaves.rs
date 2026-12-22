@@ -16,7 +16,7 @@
 //! as they are. Nothing of this is state but the terrain itself: a world loaded shows the same
 //! plants again.
 
-use crate::chunk::{CHUNK, Chunk};
+use crate::chunk::Chunk;
 use crate::content::{Content, TerrainId};
 use crate::geom::Pos;
 use crate::leaves::{self, PROTOTYPES, Phase, Seen};
@@ -47,13 +47,9 @@ impl LevelState {
         };
         let cells: Vec<(Pos, TerrainId)> = match c {
             Some(c) => {
-                let o = c.origin();
                 let cells = self.terrain.chunk(c).unwrap_or_default();
                 (cells.iter().enumerate())
-                    .map(|(i, &t)| {
-                        let i = i as i32;
-                        (Pos::new(o.x + i % CHUNK, o.y + i / CHUNK), t)
-                    })
+                    .map(|(i, &t)| (c.cell(i), t))
                     .collect()
             }
             None => self.terrain.iter().map(|(p, &t)| (p, t)).collect(),
