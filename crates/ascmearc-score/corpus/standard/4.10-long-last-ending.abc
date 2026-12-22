@@ -1,0 +1,6 @@
+%abc-2.1
+% 4.10: an ending ends with a :| too, which closes the last one and repeats nothing.
+X:1
+T:A last ending of two bars closed by a repeat sign
+K:C
+|: C |1 D :|2 E | F :|

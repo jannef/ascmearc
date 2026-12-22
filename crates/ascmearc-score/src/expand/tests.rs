@@ -151,6 +151,15 @@ fn endings_count_the_passes_unless_the_playing_chooses_them() {
         out,
         "voice 1\n0 1/4 C4\n1/4 1/4 D4\n1/2 1/4 C4\n3/4 1/4 E4\n"
     );
+    // An ending the playing skips is skipped whole, not its first bar alone.
+    let longer = notes("L:1/4\nP:A2\nK:C\nP:A\nC|[1 D:|[2 E|F|]\n");
+    assert_eq!(longer, format!("{out}1 1/4 F4\n"));
+    // The music after the last ending's section line plays whichever ending was skipped.
+    let after = notes("L:1/4\nP:A2\nK:C\nP:A\nC|[1 D|[2 E|]F|]\n");
+    assert_eq!(
+        after,
+        "voice 1\n0 1/4 C4\n1/4 1/4 D4\n1/2 1/4 F4\n3/4 1/4 C4\n1 1/4 E4\n5/4 1/4 F4\n"
+    );
     // The same part with a `|:` of its own repeats on each playing.
     let out = notes("L:1/4\nP:A2\nK:C\nP:A\n|:C|[1 D:|[2 E|]\n");
     assert_eq!(

@@ -173,7 +173,7 @@ pub fn notes(t: &Timeline) -> String {
 
 /// The event list: the piece's summary, the tempo map's segments, the channels,
 /// every note, every ramp, the expressions, the replaced tempos, what was ignored, and the
-/// parser's warnings, one a line (`warning none` without): the score's events and the compile's
+/// warnings, one a line (`warning none` without): the score's events and the compile's
 /// report together. `abc` is the score's text, for each note's line and column; `name` the
 /// piece's.
 pub fn score(compiled: &Compiled, name: &str, abc: &str) -> String {
