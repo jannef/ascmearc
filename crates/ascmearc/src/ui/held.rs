@@ -87,7 +87,9 @@ pub(super) fn track(
     }
     let waited: BTreeSet<Pos> = grid.held.cells.drain(..).map(|c| c.at).collect();
     let dark = std::mem::take(&mut grid.held.lights);
-    if grid.held.read.replace(game.applied) == Some(game.applied) || !effects.motion {
+    // What was drawn last is the turn just before this one's, or there is no picture to hold.
+    let next = (grid.held.read.replace(game.applied)).map(|read| read + 1);
+    if next != Some(game.applied) || !effects.motion {
         return;
     }
     let events = &game.last_outcome.events;
@@ -325,6 +327,30 @@ mod tests {
         assert!(fallen(&client), "at once without motion");
     }
 
+    /// A run's first frame, or one that shows more than one action, has no picture of the turn
+    /// just before to hold: it shows everything, whoever stands there too.
+    #[test]
+    fn nothing_waits_that_was_not_drawn_just_before() {
+        let content = crate::test_support::CONTENT.clone();
+        let world = ascmearc_core::World::new(content.clone(), "traps", None).expect("a run");
+        let mut run = Game::from_world(world, "held".into());
+        let blasts = |run: &Game| {
+            let events = &run.last_outcome.events;
+            events.iter().any(|e| matches!(e, Event::WallBroken { .. }))
+        };
+        while !blasts(&run) {
+            run.apply(&"wait".parse().expect("an action"));
+        }
+        let args = crate::cli::Args::parse_from(["ascmearc", "--capture", "shot.png"]);
+        let mut client = Client::for_test(&args, content, Some(run));
+        assert!(strike(&client) > 0.0);
+        let (size, scale) = ([1920, 1080], 1.0);
+        client.frame(&[InputEvent::Resized { size, scale }], 0.0);
+        let seen = client.run().expect("a run").world.perception().actors();
+        let stands = |p| client.map_grid().gives_way.contains(p);
+        assert!(seen.iter().all(|a| stands(&a.pos)));
+    }
+
     /// Said to be a burst's doing: grass set alight, a kobold called beside it, and another that
     /// jumped there. Neither the fire, its light, nor the kobolds' new places show until it strikes.
     #[test]
@@ -338,6 +364,7 @@ mod tests {
         apply(&mut client, "summon:kobold@15,5");
         apply(&mut client, "zone:fire@14,5,0");
         let run = client.run_mut().expect("a run");
+        run.applied -= 1; // both one action's doing
         let actor = run.world.perception().actor_at(to).expect("a kobold").id;
         let burst = Event::Spell {
             effect: "fireball".into(),
