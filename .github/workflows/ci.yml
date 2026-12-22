@@ -289,8 +289,9 @@ jobs:
         run: cargo xtask lang --check --strict fi
       # The built-in pieces as the game loads them, and their golden hashes made on macOS: the
       # same bits here (docs/design/music.md §15.6, docs/dev/music.md "The check"). In the dev
-      # build, which the steps above made: a release build of xtask alone took 4.5 minutes. Run when xtask's crates may have changed (every music,
-      # synth, score, core, and assets change reaches xtask; an assets or tests change runs all).
+      # build the steps above made: a release build of xtask took 4.5 minutes. Run when xtask's
+      # crates may have changed (every music, synth, score, core, and assets change reaches xtask;
+      # an assets or tests change runs all).
       - name: The music check (golden hashes)
         if: needs.changes.outputs.packages == '' || contains(needs.changes.outputs.packages, '--workspace') || contains(needs.changes.outputs.packages, '-p xtask ')
         run: cargo xtask music --check
