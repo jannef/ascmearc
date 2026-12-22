@@ -51,7 +51,6 @@ look_over_merchants_eye = "You look over {what:a} with a merchant's eye."
 mind_already_still = "Your mind is already still."
 no_one_under_hex = "No one you see is under your hex."
 no_quarrel_there = "You have no quarrel there."
-# `who`: the creature that is no foe of the player's.
 no_such_ability = "You have no such ability."
 nobody_beside_to_kick = "There is nobody beside you to kick."
 nobody_there_to_charge = "There is nobody there you see to charge."
