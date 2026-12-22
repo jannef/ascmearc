@@ -18,7 +18,7 @@
 use crate::content::{WeaponSkillId, WeaponSkillTable};
 use crate::dice::Dice;
 use crate::rng::Rng;
-use crate::skills::{Gain, RollRules};
+use crate::skills::RollRules;
 pub use crate::skills::{MAX_VALUE, Trained};
 use serde::{Deserialize, Serialize};
 
@@ -119,19 +119,12 @@ impl WeaponSkills {
     }
 
     /// A roll of `rolled` on skill `id`, if held: the regular skills' growth
-    /// ([`Trained::grow`]) by `gain` (the weapon table's). Returns the points gained, `None` if
-    /// not held.
-    pub fn roll(
-        &mut self,
-        id: WeaponSkillId,
-        rolled: i32,
-        gain: &Gain,
-        rules: &RollRules,
-    ) -> Option<u16> {
+    /// ([`Trained::grow`]). Returns the points gained, `None` if not held.
+    pub fn roll(&mut self, id: WeaponSkillId, rolled: i32, rules: &RollRules) -> Option<u16> {
         if !self.holds(id) {
             return None;
         }
-        Some(self.entry(id).grow(rolled, gain, rules))
+        Some(self.entry(id).grow(rolled, rules))
     }
 }
 
@@ -180,36 +173,6 @@ mod tests {
         assert_eq!(at.to_hit, t.benefit(long, 30).to_hit, "30's to-hit");
     }
 
-    /// A roll's result is divided by `gain`'s divisor at the value,
-    /// rounded up: weapon skills from 70 to 89 add a quarter.
-    #[test]
-    fn a_roll_at_value_75_adds_a_quarter() {
-        let t = table();
-        let long = id(&t, "long_blades");
-        assert_eq!(t.gain().divisor(75), 4);
-        let mut skills = WeaponSkills::from_values([(long, 75)]);
-        skills.set(
-            long,
-            Trained {
-                value: 75,
-                marks: 40,
-            },
-        );
-        let rules = crate::skills::RollRules::default();
-        assert_eq!(
-            skills.roll(long, 9, t.gain(), &rules),
-            Some(3),
-            "9 / 4, rounded up"
-        );
-        assert_eq!(
-            skills.get(long),
-            Trained {
-                value: 78,
-                marks: 20
-            }
-        );
-    }
-
     #[test]
     fn marks_gather_and_raise_only_their_own_skill() {
         let t = table();
@@ -233,9 +196,9 @@ mod tests {
         );
         // A roll on one spends its marks and raises it alone; none on a skill not held.
         let rules = crate::skills::RollRules::default();
-        assert_eq!(skills.roll(long, 3, t.gain(), &rules), Some(1), "3 / 4");
+        assert_eq!(skills.roll(long, 3, &rules), Some(3));
         assert_eq!(skills.get(short), Trained { value: 1, marks: 7 });
-        assert_eq!(skills.roll(daggers, 3, t.gain(), &rules), None);
+        assert_eq!(skills.roll(daggers, 3, &rules), None);
         assert!(skills.raise_to(daggers, 40));
         assert!(!skills.raise_to(daggers, 30), "a floor, never a raise");
         assert_eq!(skills.trained().count(), 3);

@@ -240,13 +240,7 @@ fn a_theft_draws_the_contest_then_the_pick() {
 
 #[test]
 fn every_attempt_trains_steal() {
-    let mut w = (den_level().character(THIEF))
-        .edit(
-            "skills",
-            "mark = [{ on = \"steal\", chance = 50 }]",
-            "mark = [{ on = \"steal\", chance = 100 }]",
-        )
-        .world();
+    let mut w = (den_level().character(THIEF)).world();
     let steal = w.content().skill_id("steal").expect("steal");
     let marks = |w: &World| (w.state.player().skills.get(steal)).map(|t| t.marks);
     let before = marks(&w);

@@ -15,14 +15,15 @@
 //! | thief | human thief | stealth (a sneak a blow), daggers (a blow every other) |
 //! | caster | human wizard | spellcraft (a cast every fifth blow), sniper (a ray every tenth) |
 //! | mage | human wizard | spellcraft (a cast every fifth blow), magic missile (the same casts) |
+//! | tinker | human thief | disable device (3 traps tried a hundred blows), listen (something new heard every fifth) |
 //!
 //! A regular skill's use earns a mark with its rule's chance (`mark` in `data/skills/`; the race's
 //! marks percent left out); a weapon skill's, its earned marks counted at its `worth`; a spell's
 //! cast, `cast_marks` (`data/spells.toml`). No grimoire is read: a spell grows by its casts and
 //! rolls alone (a deepening's marks and free roll come on top). At each
-//! level-up the level's rolls (`roll_count`) are spent: one on the second skill, the rest on the
-//! first. Measured: each skill's value at levels 5, 10, 25, and 45, and the mean ladder step (0
-//! the lowest, `1d2`; 8 the top, `4d5`) the first skill's spent rolls threw over levels 1 to 10,
+//! level-up the level's rolls (`roll_count`) are spent: one on the first skill, the rest on the
+//! second. Measured: each skill's value at levels 5, 10, 25, and 45, and the mean ladder step (0
+//! the lowest, `1d2`, or a plain 1; 8 the top, `4d5`) the first skill's spent rolls threw over levels 1 to 10,
 //! 11 to 25, and 26 to 45.
 
 use super::{Probe, Unit};
@@ -45,22 +46,22 @@ const BANDS: [(u8, u8); 3] = [(1, 10), (11, 25), (26, 45)];
 const HITS: u32 = 60;
 
 /// What a skill of an archetype is used by: a regular skill's mark rule, or a weapon skill's
-/// blow; and how many uses a level it takes, in tenths of the level's blows.
+/// blow; and how many uses a level it takes, in percent of the level's blows.
 #[derive(Clone, Copy)]
 struct Trains {
     id: &'static str,
     by: Option<Use>,
-    tenths: u32,
+    percent: u32,
 }
 
 struct Archetype {
     id: &'static str,
     character: &'static str,
-    /// The first skill (most rolls) and the second (one roll a level).
+    /// The first skill (one roll a level) and the second (the rest).
     skills: [Trains; 2],
 }
 
-const ARCHETYPES: [Archetype; 4] = [
+const ARCHETYPES: [Archetype; 5] = [
     Archetype {
         id: "fighter",
         character: "human,warrior",
@@ -68,12 +69,12 @@ const ARCHETYPES: [Archetype; 4] = [
             Trains {
                 id: "long_blades",
                 by: None,
-                tenths: 10,
+                percent: 100,
             },
             Trains {
                 id: "sword_and_board",
                 by: None,
-                tenths: 10,
+                percent: 100,
             },
         ],
     },
@@ -84,12 +85,12 @@ const ARCHETYPES: [Archetype; 4] = [
             Trains {
                 id: "stealth",
                 by: Some(Use::Sneak),
-                tenths: 10,
+                percent: 100,
             },
             Trains {
                 id: "daggers",
                 by: None,
-                tenths: 5,
+                percent: 50,
             },
         ],
     },
@@ -100,12 +101,12 @@ const ARCHETYPES: [Archetype; 4] = [
             Trains {
                 id: "spellcraft",
                 by: Some(Use::Cast),
-                tenths: 2,
+                percent: 20,
             },
             Trains {
                 id: "sniper",
                 by: None,
-                tenths: 1,
+                percent: 10,
             },
         ],
     },
@@ -116,12 +117,28 @@ const ARCHETYPES: [Archetype; 4] = [
             Trains {
                 id: "spellcraft",
                 by: Some(Use::Cast),
-                tenths: 2,
+                percent: 20,
             },
             Trains {
                 id: "magic_missile",
                 by: None,
-                tenths: 2,
+                percent: 20,
+            },
+        ],
+    },
+    Archetype {
+        id: "tinker",
+        character: "human,thief",
+        skills: [
+            Trains {
+                id: "disable_device",
+                by: Some(Use::Disarm),
+                percent: 3,
+            },
+            Trains {
+                id: "listen",
+                by: Some(Use::Hear),
+                percent: 20,
             },
         ],
     },
@@ -195,6 +212,11 @@ impl Held {
     }
 }
 
+/// The marks a `percent` chance gives, as `World::chance_marks` counts them.
+fn chance_marks(rng: &mut Rng, percent: u32) -> u32 {
+    percent / 100 + u32::from(rng.chance(percent % 100))
+}
+
 fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
     let spec: CharacterSpec = arch.character.parse().ok()?;
     let world =
@@ -224,16 +246,14 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
     for level in 1..=*LEVELS.last()? {
         let blows = (32.0 * f64::from(level).powf(1.33)).round() as u32;
         for (s, skill) in arch.skills.iter().enumerate() {
-            for _ in 0..blows * skill.tenths / 10 {
+            for _ in 0..blows * skill.percent / 100 {
                 let t = &mut trained[s];
                 match (held[s], skill.by) {
                     (Held::Skill(id), Some(by)) => {
                         let chance = (content.skill(id).marks.iter())
                             .find(|m| m.on == by)
                             .map_or(0, |m| u32::from(m.chance));
-                        if rng.chance(chance) {
-                            t.add_marks(1);
-                        }
+                        t.add_marks(chance_marks(&mut rng, chance));
                     }
                     (Held::Weapon(id), _) => {
                         let hit = rng.chance(HITS);
@@ -244,14 +264,7 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
                         } else {
                             0
                         };
-                        let mut percent = earned * table.worth(id, u16::from(t.value));
-                        let mut got = 0;
-                        while percent > 0 {
-                            let step = percent.min(100);
-                            percent -= step;
-                            got += u32::from(rng.chance(step));
-                        }
-                        t.add_marks(got);
+                        t.add_marks(chance_marks(&mut rng, earned * table.worth(id)));
                     }
                     (Held::Spell(_), _) => t.add_marks(u32::from(cast_marks)),
                     (Held::Skill(_), None) => return None,
@@ -265,14 +278,10 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
             if s == 0
                 && let Some(b) = BANDS.iter().position(|&(a, z)| (a..=z).contains(&level))
             {
-                steps[b].push(content.ladder().step(t.marks));
+                steps[b].push(content.ladder().step(roll.counted()));
             }
             let rolled = roll.dice().roll(&mut rng);
-            let gain = match held[s] {
-                Held::Skill(_) | Held::Spell(_) => &content.skill_rolls().gain,
-                Held::Weapon(_) => table.gain(),
-            };
-            t.grow(rolled, gain, content.skill_rolls());
+            t.grow(rolled, content.skill_rolls());
         }
         if let Some(l) = LEVELS.iter().position(|&at| at == level) {
             for s in 0..2 {

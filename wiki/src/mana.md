@@ -98,9 +98,9 @@ any mana trains your [Willpower](stats.md#stat-willpower): each time is a chance
 (see [Stats](stats.md#raising-your-stats)).
 
 Spending mana also trains *[Concentration](skills.md#skill-concentration)*, if you are trained
-in it. Each point you spend is its own 4 % chance at a [skill mark](skills.md#improving-a-skill),
-so big spends train it more than small ones. A 1-mana spell has a 4 % chance; a 10-mana spell
-earns 0.4 marks on average. Only the mana you actually pay counts, after the cuts below.
+in it. Each point you spend is its own 12 % chance at a [skill mark](skills.md#improving-a-skill),
+so big spends train it more than small ones. A 1-mana spell has a 12 % chance; a 10-mana spell
+earns 1.2 marks on average. Only the mana you actually pay counts, after the cuts below.
 
 The talent *[Frugal caster](talents-mind.md#talent-frugal-caster)* makes abilities cost a fifth less
 mana, rounded to the nearest point and never below 1: 5 becomes 4, 6 becomes 5, 10 becomes 8.

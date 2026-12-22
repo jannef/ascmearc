@@ -157,7 +157,7 @@ direction. It takes a turn, as waiting does.
 For that turn, your [hearing check](#the-hearing-check) for a sound that comes to you through
 that door gets 1 more, on top of your Listen. Every sound you hear
 that turn is told, new or not, with its marker on the map as usual. If there is none, you are told
-you hear nothing beyond the door. Listening always earns a training mark in Listen, whatever you
+you hear nothing beyond the door. Listening always trains Listen, whatever you
 hear.
 
 ## Resting

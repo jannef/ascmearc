@@ -803,7 +803,7 @@ impl World {
         let marks = (me.talent_mods(&content))
             .offence
             .marks(table.skill(skill).role, marks);
-        let marks = self.worth_marks(skill, value, marks);
+        let marks = self.worth_marks(skill, marks);
         if marks > 0 {
             self.mark_weapon(skill, marks);
         }

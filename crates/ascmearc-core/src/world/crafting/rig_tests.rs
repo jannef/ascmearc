@@ -517,10 +517,6 @@ fn a_failed_rig_marks_disable_device() {
     let marks = |w: &World| (w.state.player().skills.get(disable)).map_or(0, |t| t.marks);
     let before = marks(&w);
     rig_check(&mut w, "tripwire", -1);
-    let rig = |w: &mut World| {
-        run(w, "rig:tripwire:E");
-    };
-    crate::test_support::rig_training(&mut w, rig, |d| d < 20);
     run(&mut w, "rig:tripwire:E");
     assert!(times_said_part(&w, "The rig will not hold.") > 0);
     assert!(marks(&w) > before, "a failed rig marks Disable device");

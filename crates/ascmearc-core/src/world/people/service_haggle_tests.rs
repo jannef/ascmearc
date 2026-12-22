@@ -45,7 +45,7 @@ fn world(eager: bool) -> World {
     if eager {
         place = place.edit(
             "skills",
-            "{ on = \"deal\", chance = 25 }",
+            "{ on = \"deal\", chance = 150 }",
             "{ on = \"deal\", chance = 100 }",
         );
     }

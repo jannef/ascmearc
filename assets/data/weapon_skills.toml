@@ -28,9 +28,9 @@
 #
 # Growth is the regular skills' (skills.toml): the marks gather, 0 to 255, and a level-up roll may
 # be spent on a skill or style the player holds (`advance:long_blades`); nothing rolls by itself.
-# The roll throws the ladder's die (skills.toml `[ladder]`, the same marks for every skill), one
-# step up for a skill the class is known for (`known_for`), +1 for a weapon or style the class or
-# the race starts in; it spends half the marks.
+# The roll throws the ladder's die (skills.toml `[ladder]`, the same marks for every skill, less
+# what the value takes, `drag`), one step up for a skill the class is known for (`known_for`), +1
+# for a weapon or style the class or the race starts in; it spends half the marks.
 [marks]
 attempt = 1
 hit = 2
@@ -39,24 +39,17 @@ level_value = 10
 spell_from = 8
 
 # What a use's marks are worth on the skills' one scale of marks, by the skill's `curve`: the
-# percent of them that become marks, a curve over value (11 numbers, the points at value 0, 10, ...,
-# 100, or [value, percent] pairs; straight between, level after the last; 0 to 255). Each whole
-# hundred is a mark, the rest a chance of one more (the training stream's, as a regular skill's
-# marks). Gentle: the steepness the automatic roll once needed is gone, and only a spent roll raises
-# a skill. Missile weapons take half as much again as melee ones (a shot is slower than a blow), the
-# caster styles more again (a cast is rarer still). The armour skills start on the melee points,
-# under a name of their own to be tuned alone.
+# percent of them that become marks, 0 to 255. Each whole hundred is a mark, the rest a chance of
+# one more (the training stream's, as a regular skill's marks). The same at every value: what slows
+# a skill as it rises is the one rule of every skill's roll (skills.toml `drag`). Missile weapons
+# take half as much again as melee ones (a shot is slower than a blow), the caster styles more again
+# (a cast is rarer still). The armour skills start on the melee percent, under a name of their own
+# to be tuned alone.
 [worth]
-melee = [60, 50, 40, 32, 25, 20, 16, 13, 10, 8, 6]
-armour = [60, 50, 40, 32, 25, 20, 16, 13, 10, 8, 6]
-missile = [90, 75, 60, 48, 38, 30, 24, 20, 15, 12, 9]
-caster = [100, 90, 80, 70, 60, 50, 42, 35, 30, 25, 20]
-
-# What a roll adds: its result divided by the divisor of the last [value, divisor] point at or
-# below the skill's value, rounded up, at least 1 (whole below the first point). Steep, so that
-# rolls spent at a small reservoir slow down as a skill nears a master's.
-[rolls]
-gain = [[50, 2], [70, 4], [90, 5], [100, 10]]
+melee = 25
+armour = 25
+missile = 38
+caster = 90
 
 # Fighting with a weapon in each hand (two-weapon fighting; the off hand holds only a light
 # weapon, `light_weapon` in objects.toml): both hands strike every melee attack, the main hand
@@ -99,7 +92,7 @@ far = 5
 #                          `hinder`
 #             style        a fighting style (below)
 #           unarmed, thrown, and shield_bash may have one skill each
-#   curve   its `worth` curve above
+#   curve   its `worth` above
 #   attack_cost  unarmed, thrown, and shield_bash only: what an attack of its role costs instead
 #           of the action's (actions.toml): a blow with bare hands, a throw of a throwing weapon
 #           (one with a `range`; anything else thrown costs `throw`), a shield bash

@@ -19,12 +19,12 @@ fn eager() -> Scene {
     yard()
         .edit(
             "skills",
-            "{ on = \"rough_step\", chance = 10 }",
+            "{ on = \"rough_step\", chance = 25 }",
             "{ on = \"rough_step\", chance = 100 }",
         )
         .edit(
             "skills",
-            "{ on = \"staggered\", chance = 20 }",
+            "{ on = \"staggered\", chance = 60 }",
             "{ on = \"staggered\", chance = 100 }",
         )
 }
@@ -104,7 +104,7 @@ fn the_overworld_is_no_rough_ground() {
 }
 
 #[test]
-fn rough_steps_mark_balance_one_chance_in_ten_and_water_none() {
+fn rough_steps_mark_balance_one_time_in_four_and_water_none() {
     let id = CONTENT.skill_id("balance").expect("balance");
     let rules: Vec<_> = (CONTENT.skill(id).marks.iter())
         .map(|m| (m.on, m.chance))
@@ -112,9 +112,9 @@ fn rough_steps_mark_balance_one_chance_in_ten_and_water_none() {
     assert_eq!(
         rules,
         [
-            (Use::Burdened, 5),
-            (Use::RoughStep, 10),
-            (Use::Staggered, 20)
+            (Use::Burdened, 12),
+            (Use::RoughStep, 25),
+            (Use::Staggered, 60)
         ]
     );
 

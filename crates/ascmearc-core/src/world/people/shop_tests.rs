@@ -875,38 +875,18 @@ fn a_dead_keepers_goods_are_free_to_take() {
     assert!(shop(&w).unpaid.is_empty(), "no debt");
 }
 
-/// The shop with the player trained in Negotiation alone, under training stream `training`,
-/// buying the dagger and paying for it: the Negotiation marks it leaves.
-fn negotiation_marks_of_a_deal(training: crate::rng::Rng) -> Option<u8> {
+#[test]
+fn a_deal_marks_negotiation() {
     let mut w = in_shop();
     let content = w.content.clone();
     let negotiation = w.content().skill_id("negotiation").expect("negotiation");
     let me = w.player_mut();
     me.edit(&content).skills = crate::skills::Skills::default();
     me.edit(&content).skills.add(negotiation, 10);
-    w.state.training = training;
     apply(&mut w, "goto:56,13 pickup pay");
     assert!(shop(&w).unpaid.is_empty(), "a deal made");
-    (w.state.player().skills.get(negotiation)).map(|t| t.marks)
-}
-
-/// The first training stream under which the deal of [`negotiation_marks_of_a_deal`] marks
-/// Negotiation (`marking`), or leaves it unmarked.
-fn deal_stream(marking: bool) -> crate::rng::Rng {
-    (0..1000u64)
-        .map(crate::rng::Rng::training)
-        .find(|t| (negotiation_marks_of_a_deal(t.clone()) > Some(0)) == marking)
-        .expect("a stream")
-}
-
-#[test]
-fn a_deal_whose_training_draw_comes_up_marks_negotiation() {
-    assert_eq!(negotiation_marks_of_a_deal(deal_stream(true)), Some(1));
-}
-
-#[test]
-fn a_deal_whose_training_draw_fails_leaves_negotiation_unmarked() {
-    assert_eq!(negotiation_marks_of_a_deal(deal_stream(false)), Some(0));
+    let trained = w.state.player().skills.get(negotiation).expect("trained");
+    assert!(trained.marks > 0);
 }
 
 #[test]

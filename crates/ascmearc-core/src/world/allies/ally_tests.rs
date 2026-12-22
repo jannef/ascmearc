@@ -5,9 +5,7 @@ use crate::action::{Command, parse_actions};
 use crate::content::Stance;
 use crate::noise::SoundKind;
 use crate::replay::Replay;
-use crate::test_support::{
-    Scene, builtin, last as last_said, plain_marks, rigged_stream, run, said, scene,
-};
+use crate::test_support::{Scene, builtin, last as last_said, plain_marks, run, said, scene};
 use crate::world::*;
 
 const FACTIONS: &str = r##"
@@ -601,16 +599,14 @@ fn beast_bond_is_read_through_the_master_with_the_shipped_talent() {
     assert_eq!(w.ally_blow(player, player_profile.clone()), player_profile);
 }
 
-/// A human druid (her marks counted once) in the showcase with a rat of hers, the training
-/// stream's next even draw (Handle animal's) rigged to `wins`.
-fn druid_with_a_rat(wins: bool) -> World {
+/// A human druid (her marks counted once) in the showcase with a rat of hers.
+fn druid_with_a_rat() -> World {
     let content = builtin();
     let spec: crate::character::CharacterSpec = "human,druid".parse().expect("a druid");
     let mut w =
         World::start_run(content, "showcase", Some(3), Some(&spec), None, false).expect("world");
     plain_marks(&mut w);
     run(&mut w, "ally:rat");
-    w.state.training = rigged_stream("training", |r| r.chance(50) == wins);
     w
 }
 
@@ -620,30 +616,23 @@ fn handle_marks(w: &World) -> u8 {
 }
 
 #[test]
-fn an_order_marks_handle_animal_when_its_draw_wins() {
-    let mut w = druid_with_a_rat(true);
+fn an_order_marks_handle_animal() {
+    let mut w = druid_with_a_rat();
     assert_eq!(handle_marks(&w), 0);
     run(&mut w, "order:follow");
-    assert_eq!(handle_marks(&w), 1);
-}
-
-#[test]
-fn an_order_marks_nothing_when_its_draw_loses() {
-    let mut w = druid_with_a_rat(false);
-    run(&mut w, "order:follow");
-    assert_eq!(handle_marks(&w), 0);
+    assert_eq!(handle_marks(&w), 2);
 }
 
 #[test]
 fn an_allys_kill_marks_handle_animal() {
-    let mut w = druid_with_a_rat(true);
+    let mut w = druid_with_a_rat();
     let rat = the_ally(&w);
     let victim = (w.state.actors.values())
         .find(|a| a.id != w.state.player && a.id != rat && a.level == w.state.current_level)
         .map(|a| a.id)
         .expect("someone to kill");
     killed_by(&mut w, victim, rat);
-    assert_eq!(handle_marks(&w), 1);
+    assert_eq!(handle_marks(&w), 2);
 }
 
 /// A human commoner (no companion in the retinue, `companion_tests.rs`) on the overworld with

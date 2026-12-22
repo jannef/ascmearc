@@ -585,9 +585,9 @@ fn a_miner_digs_faster_and_each_wall_dug_through_marks_mining() {
         (took, marks)
     };
     assert_eq!(stone(None), (0, None));
-    assert_eq!(stone(Some(0)), (60 * 6, Some(1)));
-    assert_eq!(stone(Some(100)), (48 * 6, Some(1)));
-    assert_eq!(stone(Some(200)), (43 * 6, Some(1)));
+    assert_eq!(stone(Some(0)), (60 * 6, Some(3)));
+    assert_eq!(stone(Some(100)), (48 * 6, Some(3)));
+    assert_eq!(stone(Some(200)), (43 * 6, Some(3)));
     // A wall a blast breaks is no dig: no mark.
     let mut w = cellar(10);
     let id = w.content().skill_id("mining").expect("Mining");

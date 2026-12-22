@@ -6,9 +6,9 @@ kind = "action"
 # All reading trains it: a check to make a scroll out (and a scroll of a spell one knows, read), any
 # scroll read and used up, and a grimoire read to its end, whatever came of it.
 mark = [
-  { on = "decipher", chance = 100 },
-  { on = "read", chance = 50 },
-  { on = "study", chance = 100 },
+  { on = "decipher", chance = 500 },
+  { on = "read", chance = 250 },
+  { on = "study", chance = 500 },
 ]
 # How those who cannot simply read a scroll read it (`data/rules/decipher.toml`):
 # `decipher` points on the check, +8 at 100, +12 at 200.

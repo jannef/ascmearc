@@ -3,7 +3,7 @@ id = "swim"
 name = "Swim"
 description = "Staying afloat and making headway in deep water."
 kind = "rules"
-mark = [{ on = "wade", chance = 10 }, { on = "swim", chance = 100 }, { on = "stroke", chance = 25 }]
+mark = [{ on = "wade", chance = 25 }, { on = "swim", chance = 400 }, { on = "stroke", chance = 60 }]
 # Percent of what wading adds to a step that is spared, under Swimmer's and Undertow's all of it;
 # and points added to the Swim check of a plunge through the ice (made: half its hit points) and
 # of every turn in deep water (data/rules/swim.toml).

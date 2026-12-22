@@ -13,23 +13,6 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // A skill past the soft cap rises by half its roll: `(dice)/2`.
-    level_up_rolls_halved: Case {
-        name: "level-up-rolls-halved",
-        character: Some("human,warrior"),
-        actions: "xp:200000 levelup:auto xp:400000",
-        size: (80, 25),
-        ..BASE
-    },
-    // A weapon skill past `gain`'s 70 rises by a quarter of its roll: `(dice)/4`, among
-    // the weapon skills listed after the skills.
-    level_up_rolls_weapon_divided: Case {
-        name: "level-up-rolls-weapon-divided",
-        character: Some("human,warrior"),
-        actions: "weapon:long_blades:75 xp:461",
-        size: (80, 40),
-        ..BASE
-    },
     // A wizard's level 2: her spells listed after the skills, under "Spells", each with its
     // value, meter, and dice.
     level_up_rolls_spells: Case {
@@ -211,28 +194,23 @@ cases! {
 }
 
 /// The skill-roll step at the smallest console: a thief's search marks set a bigger die,
-/// and each skill shows the dice a roll on it adds. Every turn of searching marks Search, Spot,
-/// and Detect traps for certain here (their chance lifted to 100), so ten turns give ten marks
-/// each (no 200 turns of searching for the marks chance gives).
+/// and each skill shows the dice a roll on it adds. Every turn of searching gives Search, Spot,
+/// and Detect traps ten marks here, so ten turns give each a hundred.
 #[test]
 fn level_up_rolls_marks() {
-    let certain = |text: &str, chance: &str| {
-        let lifted = text.replacen(chance, "on = \"search\", chance = 100", 1);
-        assert_ne!(lifted, text, "marks on a search by chance");
-        lifted
+    let ten_marks = |text: &str| {
+        let on = "on = \"search\", chance = ";
+        let (before, after) = text.split_once(on).expect("marks on a search");
+        let rest = after.trim_start_matches(|c: char| c.is_ascii_digit());
+        format!("{before}{on}1000{rest}")
     };
-    let search = certain(
-        include_str!("../../../../../assets/data/skills/search.toml"),
-        "on = \"search\", chance = 10",
-    );
-    let spot = certain(
-        include_str!("../../../../../assets/data/skills/spot.toml"),
-        "on = \"search\", chance = 3",
-    );
-    let traps = certain(
-        include_str!("../../../../../assets/data/skills/detect_traps.toml"),
-        "on = \"search\", chance = 3",
-    );
+    let search = ten_marks(include_str!(
+        "../../../../../assets/data/skills/search.toml"
+    ));
+    let spot = ten_marks(include_str!("../../../../../assets/data/skills/spot.toml"));
+    let traps = ten_marks(include_str!(
+        "../../../../../assets/data/skills/detect_traps.toml"
+    ));
     let mut files = ascmearc_assets::files();
     files.insert("data/skills/search.toml", &search);
     files.insert("data/skills/spot.toml", &spot);

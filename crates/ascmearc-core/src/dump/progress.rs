@@ -28,7 +28,7 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
         })
         .collect();
     // What the level-up screen shows of skill rolls: where a level's come from, and
-    // the dice a roll on each trained skill adds (`/2`: halved from 100, the `gain`'s divisor).
+    // the dice a roll on each trained skill adds.
     let count = view.roll_count();
     if count.total() > 0 {
         rows.push(format!(
@@ -44,10 +44,7 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
         .filter_map(|s| {
             let roll = view.skill_roll(s.skill)?;
             let id = &content.skill(s.skill).id;
-            Some(match roll.divisor {
-                1 => format!("{id} {}", roll.dice()),
-                d => format!("{id} {}/{d}", roll.dice()),
-            })
+            Some(format!("{id} {}", roll.dice()))
         })
         .collect();
     if !dice.is_empty() {

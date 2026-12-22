@@ -7,7 +7,7 @@ kind = "rules"
 # Delving tool add: 25 at 100, 40 at 200. And ore (data/mining.toml): only the trained break
 # anything out of a wall they dig through, and the `craft` points are added to that check (+8 at
 # 100, +12 at 200, a profession's curve). Marked by every wall dug through.
-mark = [{ on = "dug", chance = 100 }]
+mark = [{ on = "dug", chance = 300 }]
 benefit = [
     { effect = "dig", curve = [[0, 0], [100, 25], [200, 40]] },
     { effect = "craft", curve = [[0, 0], [100, 8], [200, 12]] },

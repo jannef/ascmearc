@@ -4,8 +4,7 @@ expression: shown
 ---
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
-│   Escape artist       11  ────                                                                  ↑
-│   Herbalism            5  ────                                                                  │
+│   Herbalism            5  ────                                                                  ↑
 │   Listen              18  ────                                                                  │
 │   Negotiation         12  ────                                                                  │
 │   Open lock           20  ────                                                                  │
@@ -29,6 +28,7 @@ expression: shown
 │                                                                                                 │
 │                                                                                                 │
 │                                                                                                 │
+│ The meter is your next roll's size; it falls as the skill itself rises.                         │
 │                                                                                                 │
 │ ↑↓ choose   A or Esc close                                                                      │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

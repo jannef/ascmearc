@@ -222,9 +222,9 @@ fn discovery_experience_marks_knowledge() {
             .marks
     };
     w.earn_kill(kind);
-    assert_eq!(marks(&w), 1, "a first kill of a kind");
+    assert_eq!(marks(&w), 2, "a first kill of a kind");
     w.earn_kill(kind);
-    assert_eq!(marks(&w), 1, "the second pays no discovery");
+    assert_eq!(marks(&w), 2, "the second pays no discovery");
 }
 
 /// A room of a skeleton (level 3; immune to poison, resistant to piercing, vulnerable to

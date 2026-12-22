@@ -129,7 +129,7 @@ fn a_leather_jerkin_is_made_of_three_hides_with_a_knife_in_an_hour() {
     );
     assert!(pack[2].is_identified());
     let marks = (w.state.player().skills.get(woodcraft(&w))).map_or(0, |t| t.marks);
-    assert!(marks <= 1);
+    assert!(marks > 0);
 }
 
 #[test]
