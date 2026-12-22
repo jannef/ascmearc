@@ -6,11 +6,10 @@
 
 use crate::action::{AttackKind, Event, Rest, parse_actions};
 use crate::combat::Strike;
-use crate::content::ContentFiles;
 use crate::geom::Pos;
 use crate::hunger::Hunger;
 use crate::replay::Replay;
-use crate::test_support::{builtin, last_text as last, run, said};
+use crate::test_support::{builtin, last_text as last, run, said, scene};
 use crate::world::turn::rest::Ended;
 use crate::world::*;
 
@@ -18,27 +17,22 @@ use crate::world::*;
 /// creature of type `them` at `k`, a kobold archer with a bow and arrows at `a`, a kobold walking west and back at `r`, a deer at `d`,
 /// statues (transparent, not walkable) at `S`, packed earth to dig at `E`.
 fn world_seeded(map: &str, them: &str, seed: u64) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_room.toml",
-        &format!(
-            "name = \"Test\"\nambient = [200, 200, 200, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\", \
-             objects = [\"ration\", \"pick_axe\"] }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"{them}\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"kobold\", route = \"W8 E8\" }}\n\
-             \"d\" = {{ terrain = \"floor\", creature = \"deer\" }}\n\
-             \"a\" = {{ terrain = \"floor\", creature = \"kobold_archer\", \
-             carry = [\"short_bow\", \"arrow*20\"], wield = [\"short_bow\", \"arrow\"] }}\n\
-             \"S\" = \"statue\"\n\"E\" = \"packed_earth\"\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_room.toml",
-        "name = \"T\"\nstart_level = \"test_room\"\nhp = 400\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_room", Some(seed)).expect("world")
+    scene(map)
+        .level("ambient = [200, 200, 200, 0]")
+        .legend('@', "objects = [\"ration\", \"pick_axe\"]")
+        .legend('k', &format!("creature = \"{them}\""))
+        .legend('r', "creature = \"kobold\", route = \"W8 E8\"")
+        .legend('d', "creature = \"deer\"")
+        .legend(
+            'a',
+            "creature = \"kobold_archer\", carry = [\"short_bow\", \"arrow*20\"], \
+wield = [\"short_bow\", \"arrow\"]",
+        )
+        .legend('S', "terrain = \"statue\"")
+        .legend('E', "terrain = \"packed_earth\"")
+        .start("hp = 400")
+        .seed(seed)
+        .world()
 }
 
 fn world(map: &str, them: &str) -> World {

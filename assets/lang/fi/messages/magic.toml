@@ -62,7 +62,6 @@ no_scroll_can_hold = { text = "Mikään käärö ei voi kantaa {spell:Par}.", of
 no_spell_named = { text = "Loitsua `{id:bare}` ei ole.", of = "3228b2" }
 no_such_ability = { text = "Sinulla ei ole sellaista kykyä.", of = "f10090" }
 not_hurt = { by = "who.person", you = "Et ole haavoittunut.", other = "{who:Nom} ei ole haavoittunut.", of = "db599b" }
-nothing_answers = { text = "Mikään ei vastaa kutsuusi.", of = "8c9f72" }
 nothing_answers_out_here = { text = "Täällä ulkona mikään ei vastaa kutsuusi.", of = "2c2ff1" }
 nothing_gives_way = { text = "Mikään ei anna periksi.", of = "7dd10b" }
 nothing_happens = { text = "Mitään ei tapahdu.", of = "920d05" }

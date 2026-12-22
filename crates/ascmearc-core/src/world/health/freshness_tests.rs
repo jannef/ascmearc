@@ -3,21 +3,18 @@
 //! told nothing; eating food told trains Appraise.
 
 use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
 use crate::rot;
+use crate::test_support::scene;
 use crate::time::GameTime;
 use crate::world::*;
 
 fn content(eager: bool) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    if eager {
-        files.replace_in_table(
-            "skills",
-            "{ on = \"judged\", chance = 10 }",
-            "{ on = \"judged\", chance = 100 }",
-        );
+    let judged = "{ on = \"judged\", chance = 10 }";
+    let sure = "{ on = \"judged\", chance = 100 }";
+    match eager {
+        true => scene("").edit("skills", judged, sure).content(),
+        false => crate::test_support::builtin(),
     }
-    Arc::new(Content::load(&files).expect("test content is valid"))
 }
 
 /// A warrior in the showcase, a year and more into the calendar so old food can be made.
@@ -194,13 +191,14 @@ fn a_new_object_type_does_not_re_decide_what_is_told() {
     let mut w = world(false);
     let appraise = skill(&w, "appraise");
     w.edit_player().skills.add(appraise, 40);
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/objects/aaa_nail.toml",
-        "[[object]]\nid = \"aaa_nail\"\nname = \"nail\"\nglyph = \"(\"\nfg = \"#ffffff\"\n\
+    let more = scene("")
+        .file(
+            "data/objects/aaa_nail.toml",
+            "[[object]]\nid = \"aaa_nail\"\nname = \"nail\"\nglyph = \"(\"\nfg = \"#ffffff\"\n\
          class = \"tools\"\nmaterials = [\"iron\"]\nweight = 5\nvalue = 1\n",
-    );
-    let more = Content::load(&files).expect("test content is valid");
+        )
+        .load()
+        .expect("test content is valid");
     let before = w.content().clone();
     assert_ne!(
         before.object_id("bread"),

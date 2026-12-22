@@ -2,14 +2,15 @@
 //! theft, an attacked or dead keeper, saves, replays, and generated shops.
 
 use crate::action::{Positions, letter, parse_actions};
-use crate::content::{ContentFiles, Shops};
+use crate::content::Shops;
 use crate::messages::english_arg;
 use crate::object::Stack;
 use crate::perception::Sale;
 use crate::replay::Replay;
 use crate::stats::{Stat, Stats};
-use crate::test_support::{Rolled, draws, rig_blow, rig_level};
-use crate::test_support::{builtin as content, last_text as last};
+use crate::test_support::{
+    Rolled, builtin as content, draws, last_text as last, rig_blow, rig_level, scene,
+};
 use crate::world::*;
 
 /// The shop's door, the cell inside it, and where Grimbold stands.
@@ -471,19 +472,14 @@ fn without_the_gold_paying_and_leaving_goes_nowhere() {
 #[test]
 fn turned_back_with_nowhere_to_go_the_player_stays() {
     // A shop of two cells, the keeper on one: the player, on the other, has nowhere to go.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/booth.toml",
-        "name = \"Booth\"\nambient = [255, 255, 255, 0]\nmap = '''\n####\n#@.#\n#+##\n#..#\n####\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\", objects = [\"dagger\"] }\n\
-         [[shop]]\nkind = \"weaponsmith\"\nkeeper = \"Orvald\"\narea = [1, 1, 2, 1]\npost = [2, 1]\n",
-    );
-    files.insert(
-        "scenarios/booth.toml",
-        "name = \"Booth\"\nstart_level = \"booth\"\nhp = 100\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("valid"));
-    let mut w = World::new(content, "booth", None).expect("booth");
+    let mut w = scene("####\n#@.#\n#+##\n#..#\n####")
+        .level(
+            "[[shop]]\nkind = \"weaponsmith\"\nkeeper = \"Orvald\"\narea = [1, 1, 2, \
+1]\npost = [2, 1]",
+        )
+        .legend('@', "objects = [\"dagger\"]")
+        .start("hp = 100")
+        .world();
     let here = Pos::new(1, 1);
     assert_eq!(shop(&w).exits, [Pos::new(1, 2)], "the door, shut");
     apply(&mut w, "pickup move:S");
@@ -985,22 +981,12 @@ fn presence_damage_prices_as_the_score_it_leaves() {
 
 #[test]
 fn level_files_mark_shops_with_known_kinds_and_posts() {
-    let level = |shop: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "levels/test_shop.toml",
-            &format!(
-                "name = \"T\"\nmap = '''\n#######\n#@....#\n#.....#\n#######\n'''\n\
-                 [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n{shop}"
-            ),
-        );
-        Content::load(&files)
-    };
+    let level = |shop: &str| (scene("#######\n#@....#\n#.....#\n#######").level(shop)).load();
     let shop = |kind: &str, area: &str, post: &str| {
         format!("[[shop]]\nkind = \"{kind}\"\nkeeper = \"Hilda\"\narea = {area}\npost = {post}\n")
     };
     let ok = level(&shop("armourer", "[2, 1, 5, 2]", "[5, 1]")).expect("valid");
-    let template = ok.level("test_shop").expect("the level");
+    let template = ok.level("scene").expect("the level");
     assert_eq!(template.shops.len(), 1);
     assert!(template.creatures.iter().any(|c| c.pos == Pos::new(5, 1)));
     for (text, why) in [

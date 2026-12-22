@@ -5,11 +5,11 @@
 use crate::ability::{Ability, OwnAbility, Unavailable};
 use crate::burden::Burden;
 use crate::combat::{Category, Defence, Profile};
-use crate::content::{ContentFiles, StatusId};
+use crate::content::StatusId;
 use crate::equipment;
 use crate::stats::Stat;
 use crate::status::Effect;
-use crate::test_support::{run, said as messages};
+use crate::test_support::{Scene, run, said as messages, scene};
 use crate::world::*;
 
 /// Statuses for the tests, after the built-in ones: a buff, a hex, a slow, two that block, and
@@ -72,36 +72,15 @@ const ALONE: &str = "#######\n#@....#\n#.....#\n#######\n";
 /// A giant rat next to the player.
 const NEXT_TO_RAT: &str = "#######\n#@r...#\n#.....#\n#######\n";
 
-/// The built-in content with the test statuses, a level "buffs" on `map` (fully lit), and a
-/// scenario "buffs" that starts there.
-fn files(map: &str) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    let statuses = format!("{}{STATUSES}", built_in_statuses(&files));
-    files.replace_table("status", &statuses);
-    files.insert(
-        "levels/buffs.toml",
-        &format!(
-            "name = \"Buffs\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/buffs.toml",
-        "name = \"Buffs\"\nstart_level = \"buffs\"\n",
-    );
-    files
-}
-
-/// The text of `data/status/` in `files`.
-fn built_in_statuses(files: &ContentFiles) -> String {
-    let text = files.table_text("status");
-    text.to_string()
+/// `map`, fully lit, `r` a giant rat, with the test statuses.
+fn place(map: &str) -> Scene {
+    scene(map)
+        .legend('r', "creature = \"rat\"")
+        .file("data/status/zz_buffs.toml", STATUSES)
 }
 
 fn world(map: &str) -> World {
-    let content = Content::load(&files(map)).expect("test content is valid");
-    World::new(Arc::new(content), "buffs", None).expect("world")
+    place(map).world()
 }
 
 fn status(w: &World, id: &str) -> StatusId {
@@ -479,8 +458,7 @@ fn whoever_caused_a_status_causes_what_follows_it_and_a_cure_ends_it_too() {
 
 #[test]
 fn buffs_save_and_replay_exactly() {
-    let content = Arc::new(Content::load(&files(ALONE)).expect("content"));
-    let w = World::new(content, "buffs", None).expect("world");
+    let w = world(ALONE);
     let actions = "afflict:warded afflict:slowed wait*3 read:a afflict:fumbling move:E wait*30";
     let (w, _) = crate::test_support::replays_and_saves(w, actions);
     assert!(effect(&w, w.player_id(), "winded").is_some());
@@ -488,26 +466,21 @@ fn buffs_save_and_replay_exactly() {
 
 #[test]
 fn nothing_may_follow_into_or_out_of_the_status_diseases_show_as() {
-    let mut files = files(ALONE);
-    let statuses = built_in_statuses(&files);
-    let into = format!(
-        "{statuses}[[status]]\nid = \"feverish\"\nname = \"Feverish\"\nmax = 1\neases = 60\n\
-         follows = \"diseased\"\n"
+    let into = place(ALONE).file(
+        "data/status/zz_feverish.toml",
+        "[[status]]\nid = \"feverish\"\nname = \"Feverish\"\nmax = 1\neases = 60\n\
+         follows = \"diseased\"\n",
     );
-    let out = statuses.replace(
+    let out = place(ALONE).edit(
+        "status",
         "id = \"diseased\"\nname = \"Diseased\"\n",
         "id = \"diseased\"\nname = \"Diseased\"\nfollows = \"winded\"\ncured_by = [\"x\"]\n",
     );
-    assert_ne!(
-        out, statuses,
-        "the built-in Diseased is where the test expects it"
-    );
-    for (text, why) in [
+    for (place, why) in [
         (into, "status `feverish`: follows `diseased`"),
         (out, "`cured_by`, or `follows`"),
     ] {
-        files.replace_table("status", &text);
-        let e = Content::load(&files).unwrap_err();
+        let e = place.load().unwrap_err();
         assert!(e.message.contains(why), "{why}: {}", e.message);
     }
 }

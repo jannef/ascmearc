@@ -3,39 +3,21 @@
 //! Cauldron-wise; the content checks of `vision` and `resist` on statuses; the helpful draughts
 //! of kind `status` (the potions wave 2 design §4.1) and their checks.
 
-use crate::content::{ContentFiles, Trait};
+use crate::content::Trait;
 use crate::stats::Stat;
-use crate::test_support::{run, said};
+use crate::test_support::{Scene, run, said, scene};
 use crate::world::*;
 
-/// The test content: a dark hall (no light at all), the player at `@` carrying `pack`; `more`
-/// adds or replaces files.
-fn content_with(pack: &str, more: &[(&str, &str)]) -> Result<Content, String> {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/draught_hall.toml",
-        "name = \"Hall\"\nambient = [0, 0, 0, 0]\nmap = '''\n############\n#@.........#\n\
-         ############\n'''\n[legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/draught_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"draught_hall\"\nseed = 7\nhp = 1000\ncarry = {pack}\n"
-        ),
-    );
-    for (path, text) in more {
-        files.insert(path, text);
-    }
-    Content::load(&files).map_err(|e| e.to_string())
-}
-
-fn world_with(pack: &str, more: &[(&str, &str)]) -> World {
-    let content = Arc::new(content_with(pack, more).expect("test content is valid"));
-    World::new(content, "draught_hall", Some(7)).expect("world")
+/// A dark hall (no light at all), the player at `@` carrying `pack`.
+fn hall(pack: &str) -> Scene {
+    scene("############\n#@.........#\n############")
+        .level("ambient = [0, 0, 0, 0]")
+        .start(&format!("carry = {pack}"))
+        .seed(7)
 }
 
 fn world(pack: &str) -> World {
-    world_with(pack, &[])
+    hall(pack).world()
 }
 
 /// The player waits until `minutes` of game time have passed.
@@ -224,7 +206,11 @@ fn drinks_take_their_kinds_fields_and_any_status() {
     ] {
         let text = potion(drink);
         assert!(
-            content_with("[]", &[("data/objects/odd.toml", &text)]).is_ok(),
+            hall("[]")
+                .file("data/objects/odd.toml", &text)
+                .load()
+                .map_err(|e| e.to_string())
+                .is_ok(),
             "{drink}"
         );
     }
@@ -234,11 +220,20 @@ fn drinks_take_their_kinds_fields_and_any_status() {
         "kind = \"vision\"\nstatus = \"owl_eyed\"\ndice = \"1d4\"",
     ] {
         let text = potion(drink);
-        let err = content_with("[]", &[("data/objects/odd.toml", &text)]);
+        let err = hall("[]")
+            .file("data/objects/odd.toml", &text)
+            .load()
+            .map_err(|e| e.to_string());
         assert!(err.is_err(), "{drink}");
     }
     let fine = potion("kind = \"boost\"\nstatus = \"fortified\"\nseverity = 2");
-    assert!(content_with("[]", &[("data/objects/odd.toml", &fine)]).is_ok());
+    assert!(
+        hall("[]")
+            .file("data/objects/odd.toml", &fine)
+            .load()
+            .map_err(|e| e.to_string())
+            .is_ok()
+    );
 }
 
 // The helpful draughts (kind `status`; the potions wave 2 design §4.1): any status that ends,
@@ -337,10 +332,19 @@ fn a_status_draught_is_well_formed() {
         "kind = \"status\"\nseverity = 1",
     ] {
         let text = potion(drink);
-        let err = content_with("[]", &[("data/objects/odd.toml", &text)]);
+        let err = hall("[]")
+            .file("data/objects/odd.toml", &text)
+            .load()
+            .map_err(|e| e.to_string());
         assert!(err.is_err(), "{drink}");
     }
     // One that eases by actions is fine too (Staggered).
     let fine = potion("kind = \"status\"\nstatus = \"staggered\"\nseverity = 1");
-    assert!(content_with("[]", &[("data/objects/odd.toml", &fine)]).is_ok());
+    assert!(
+        hall("[]")
+            .file("data/objects/odd.toml", &fine)
+            .load()
+            .map_err(|e| e.to_string())
+            .is_ok()
+    );
 }

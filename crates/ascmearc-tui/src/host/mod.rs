@@ -14,9 +14,10 @@ mod light;
 mod screen;
 
 use ascmearc_audio::sound::Sound;
+use ascmearc_engine::KeyInput;
 use ascmearc_pump::interrupt::{Interrupt, SIGHUP_CODE};
 use ascmearc_pump::{App, Exit, Pump};
-use crossterm::event::{self, Event, KeyEvent, KeyboardEnhancementFlags};
+use crossterm::event::{self, Event, KeyboardEnhancementFlags};
 use crossterm::{cursor, execute, terminal};
 use std::io::{self, Read};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,18 +37,25 @@ static STDERR: std::sync::Mutex<Option<std::os::fd::OwnedFd>> = std::sync::Mutex
 /// Runs the client in the terminal until a frame says quit, and returns how the run ended:
 /// [`Exit::Quit`], or [`Exit::Interrupted`] when a signal asked the client to close, or the
 /// terminal was lost (SIGHUP's code, a hangup's). The terminal is left as it was found: on quit,
-/// on an error, and on a panic. With `ascii`, only ASCII characters are drawn. The client's
-/// sound plays on the machine the game runs on: its news join each frame's input; a terminal
-/// has no focus to lose. Meanwhile stderr goes to `errors` (or nowhere), so that nothing
+/// on an error, and on a panic of its own thread. With `ascii`, only ASCII characters are drawn.
+/// The client's sound plays on the machine the game runs on: its news join each frame's input; a
+/// terminal has no focus to lose. Meanwhile stderr goes to `errors` (or nowhere), so that nothing
 /// written to it lands on the picture.
 pub fn run(app: &mut impl App, ascii: bool, errors: Option<std::fs::File>) -> io::Result<Exit> {
     let previous = std::panic::take_hook();
+    let host = std::thread::current().id();
     std::panic::set_hook(Box::new(move |info| {
-        restore();
+        // The game survives a helper thread's panic, and the picture stays up.
+        if std::thread::current().id() == host {
+            restore();
+        }
         previous(info);
     }));
     let mut sound = Sound::start(app.sound(), || app.streams());
-    let result = enter(errors).and_then(|()| run_entered(app, &mut sound, ascii));
+    let mut pump = Pump::default();
+    let result = enter(errors).and_then(|()| run_entered(app, &mut pump, &mut sound, ascii));
+    // After an error no frame has said quit: the client saves in this one.
+    pump.last_frame(app);
     restore();
     sound.stop();
     result
@@ -109,13 +117,18 @@ fn restore() {
     }
 }
 
-fn run_entered(app: &mut impl App, sound: &mut Sound, ascii: bool) -> io::Result<Exit> {
+fn run_entered(
+    app: &mut impl App,
+    pump: &mut Pump,
+    sound: &mut Sound,
+    ascii: bool,
+) -> io::Result<Exit> {
     let mut interrupt = Interrupt::install();
     let mut out = io::BufWriter::new(io::stdout());
     let (mut keys, mut screen) = (keys::Keys::default(), screen::Screen::default());
     let (mut size, mut cell) = (terminal::size()?, GUESSED_CELL);
     let mut picture = compose::Picture::default();
-    let (mut pump, mut closing, mut last) = (Pump::default(), None, Instant::now());
+    let (mut closing, mut last) = (None, Instant::now());
     let terminal_events = read_events();
     let mut lost = false;
     while !pump.quit() {
@@ -125,7 +138,7 @@ fn run_entered(app: &mut impl App, sound: &mut Sound, ascii: bool) -> io::Result
         };
         let mut next = terminal_events.recv_timeout(timeout);
         while let Ok(key) = next {
-            keys.push(&key);
+            keys.push(key);
             next = terminal_events.recv_timeout(Duration::ZERO);
         }
         // Measured each turn of the loop: the kitty protocol's reader sees no resize, and a
@@ -162,8 +175,8 @@ fn run_entered(app: &mut impl App, sound: &mut Sound, ascii: bool) -> io::Result
         if !said.contains(&0) {
             cell = said;
         }
+        picture.take(shown);
         if pump.may_draw() {
-            picture.take(shown);
             let grid = picture.compose([size.0, size.1], ascii);
             screen.draw(&grid, size.0, &mut out)?;
         }
@@ -175,7 +188,7 @@ fn run_entered(app: &mut impl App, sound: &mut Sound, ascii: bool) -> io::Result
 /// terminal that hung up (a closed window, a dropped SSH), and the loop must still see the
 /// signal and save. With the kitty protocol the host reads the bytes itself (`keys::kitty`), for
 /// the associated text crossterm 0.29 does not read. The channel closes when reading fails.
-fn read_events() -> Receiver<KeyEvent> {
+fn read_events() -> Receiver<Vec<KeyInput>> {
     let (send, events) = mpsc::channel();
     let kitty = KITTY.load(Ordering::SeqCst);
     std::thread::spawn(move || {
@@ -198,7 +211,7 @@ fn read_events() -> Receiver<KeyEvent> {
                 }
             } else {
                 match event::read() {
-                    Ok(Event::Key(key)) => Some(key),
+                    Ok(Event::Key(key)) => keys::presses(&key),
                     Ok(_) => None,
                     Err(_) => break,
                 }
@@ -255,44 +268,89 @@ mod tests {
         assert_eq!(files, FILES.map(|(file, _)| file));
     }
 
-    /// What is written to stderr while the host runs, read through a pseudo-terminal: the
-    /// test binary runs `child` in one, and the tests read what reached the terminal.
+    /// The host run in a pseudo-terminal: the test binary runs `child` in one, and the tests
+    /// read what reached the terminal and the log.
     #[cfg(unix)]
-    mod stderr {
-        use ascmearc_engine::{Frame, InputEvent};
+    mod pty {
+        use ascmearc_engine::{Cells, Frame, InputEvent};
         use ascmearc_pump::App;
-        use std::io::{Read, Write};
+        use std::io::{Read, Write, stderr, stdin, stdout};
 
-        /// The child's mode, `quit` or `panic`, and where its log goes.
-        const CHILD: &str = "ASCMEARC_TUI_STDERR_CHILD";
-        const LOG: &str = "ASCMEARC_TUI_STDERR_LOG";
+        /// The child's mode ([`Child`]), and where its log goes.
+        const CHILD: &str = "ASCMEARC_TUI_PTY_CHILD";
+        const LOG: &str = "ASCMEARC_TUI_PTY_LOG";
         /// The alternate screen left.
         const LEFT: &str = "\x1b[?1049l";
 
-        /// A client of one frame that writes to stderr, and panics in `panic` mode.
-        struct Child(String);
+        /// Gives the pseudo-terminal, 0 by 0 when made, a size.
+        fn resize() {
+            let size = rustix::termios::Winsize {
+                ws_row: 24,
+                ws_col: 80,
+                ws_xpixel: 0,
+                ws_ypixel: 0,
+            };
+            rustix::termios::tcsetwinsize(stdin(), size).unwrap();
+        }
+
+        /// A client that does what its mode says in each frame, and how many it was given.
+        struct Child(String, u32);
 
         impl App for Child {
-            fn frame(&mut self, _: &[InputEvent], _: f32) -> Frame {
-                let _ = std::io::stderr().write_all(b"HIDDEN\n");
-                assert_ne!(self.0, "panic", "BOOM");
-                Frame {
-                    quit: true,
-                    ..Frame::default()
+            fn frame(&mut self, input: &[InputEvent], _: f32) -> Frame {
+                self.1 += 1;
+                let mut frame = Frame::default();
+                if input.contains(&InputEvent::CloseRequested) {
+                    let _ = stderr().write_all(b"SAVED\n");
+                    frame.quit = true;
+                    return frame;
                 }
+                match (self.0.as_str(), self.1) {
+                    ("panic", _) => panic!("BOOM"),
+                    ("helper", 1) => {
+                        let helper = std::thread::spawn(|| panic!("BOOM"));
+                        assert!(helper.join().is_err());
+                    }
+                    ("unwritable", 1) => {
+                        let (_, closed) = std::io::pipe().unwrap();
+                        rustix::stdio::dup2_stdout(&closed).unwrap();
+                    }
+                    ("unsized", 1) => {
+                        frame.ui.cells = Some(Cells {
+                            size: [1, 1],
+                            glyphs: vec![0; 4],
+                            fg: vec![0; 4],
+                            bg: vec![255; 4],
+                            ..Cells::default()
+                        });
+                    }
+                    ("unsized", 2) => resize(),
+                    ("unsized", 3) => {}
+                    _ => {
+                        let _ = stderr().write_all(b"HIDDEN\n");
+                        let _ = stdout().write_all(b"QUITS\n");
+                        frame.quit = true;
+                    }
+                }
+                frame
             }
         }
 
-        /// Runs the host for one frame that writes to stderr (and panics in `panic` mode),
-        /// then writes to stderr again; does nothing outside a test's pseudo-terminal.
+        /// Runs the host with a [`Child`], then writes to stderr; does nothing outside a
+        /// test's pseudo-terminal, which it makes its own (`/dev/tty`).
         #[test]
         fn child() {
             let Ok(mode) = std::env::var(CHILD) else {
                 return;
             };
+            rustix::process::setsid().unwrap();
+            rustix::process::ioctl_tiocsctty(stdin()).unwrap();
+            if mode != "unsized" {
+                resize();
+            }
             let log = std::fs::File::create(std::env::var(LOG).unwrap()).unwrap();
-            super::super::run(&mut Child(mode), true, Some(log)).unwrap();
-            let _ = std::io::stderr().write_all(b"SHOWN\n");
+            super::super::run(&mut Child(mode, 0), true, Some(log)).unwrap();
+            let _ = stderr().write_all(b"SHOWN\n");
         }
 
         /// Runs `child` in `mode` in a pseudo-terminal, and returns what reached the terminal
@@ -310,12 +368,12 @@ mod tests {
             // two `quit` runs sharing one file truncate and remove each other's log.
             static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
             let log = std::env::temp_dir().join(format!(
-                "ascmearc-tui-stderr-{}-{}.log",
+                "ascmearc-tui-pty-{}-{}.log",
                 std::process::id(),
                 RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
             ));
             let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", "host::tests::stderr::child", "--nocapture"])
+                .args(["--exact", "host::tests::pty::child", "--nocapture"])
                 .env(CHILD, mode)
                 .env(LOG, &log)
                 .stdin(slave.try_clone().unwrap())
@@ -362,6 +420,30 @@ mod tests {
             let (terminal, _) = run("panic");
             let after = terminal.rsplit(LEFT).next().unwrap();
             assert!(after.contains("BOOM"), "{terminal:?}");
+        }
+
+        /// A helper thread's panic, which the game survives, leaves the picture up, and its
+        /// message reaches the log.
+        #[test]
+        fn a_helpers_panic_leaves_the_terminal_as_it_is() {
+            let (terminal, log) = run("helper");
+            let before = terminal.split("QUITS").next().unwrap();
+            assert!(!before.contains(LEFT), "{terminal:?}");
+            assert!(log.contains("BOOM"), "{log:?}");
+        }
+
+        /// A write that fails ends the run, and the client still gets its last frame to save in.
+        #[test]
+        fn a_failed_write_still_gives_the_client_its_last_frame() {
+            let (_, log) = run("unwritable");
+            assert!(log.contains("SAVED"), "{log:?}");
+        }
+
+        /// What a frame carried before the terminal had a size is drawn once it has one.
+        #[test]
+        fn a_frame_before_the_first_size_is_kept() {
+            let (terminal, _) = run("unsized");
+            assert!(terminal.contains("48;2;255;255;255"), "{terminal:?}");
         }
     }
 

@@ -5,43 +5,24 @@
 //! wield, which work for them as for anyone; and Appraiser's eye, which tells a magic one.
 
 use crate::action::AttackKind;
-use crate::content::{ContentFiles, Trait};
+use crate::content::Trait;
 use crate::damage::Damage;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
+use crate::test_support::{Scene, scene};
 use crate::world::*;
 
-// A lit hall: the player between hollow armour of level 12 (west) and a panoply of level 40
-// (east), a panoply of level 70 further on.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#.......#
-#.a@b.c.#
-#.......#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", creature = "animated_armour_12" }
-"b" = { terrain = "floor", creature = "animated_panoply_40" }
-"c" = { terrain = "floor", creature = "animated_panoply_70" }
-"##;
-
-fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", HALL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// A lit hall: the player between hollow armour of level 12 (west) and a panoply of level 40
+/// (east), a panoply of level 70 further on.
+fn place() -> Scene {
+    scene("#########\n#.......#\n#.a@b.c.#\n#.......#\n#########")
+        .legend('a', "creature = \"animated_armour_12\"")
+        .legend('b', "creature = \"animated_panoply_40\"")
+        .legend('c', "creature = \"animated_panoply_70\"")
 }
 
 fn hall() -> World {
-    World::new(content(), "hall", None).expect("run")
+    place().world()
 }
 
 fn at(w: &World, p: Pos) -> ActorId {
@@ -102,7 +83,7 @@ fn outfit(w: &mut World, who: ActorId, kit: Vec<(Stack, &str)>) {
 
 #[test]
 fn two_families_after_the_blades_before_every_campaigns() {
-    let content = content();
+    let content = place().content();
     let blades = id(&content, "animated_blade_20");
     let armour = id(&content, "animated_armour_12");
     let panoply = id(&content, "animated_panoply_20");
@@ -129,7 +110,7 @@ fn two_families_after_the_blades_before_every_campaigns() {
 
 #[test]
 fn the_numbers_follow_the_hollow_and_standard_roles() {
-    let content = content();
+    let content = place().content();
     let def = |c: &str| content.creature(id(&content, c));
     let scores = |c: &str| crate::stats::Stat::ALL.map(|s| def(c).stats.score(s));
     // St Dx To In Wi Pr: the base, then hollow's +5 St, −2 Dx, +5 To; standard's +2 To (at most
@@ -216,7 +197,7 @@ fn worn(content: &Content, pack: &crate::kit::Pack) -> (Vec<String>, usize) {
 
 #[test]
 fn slot_lines_are_tried_from_their_level_and_rings_twice() {
-    let content = content();
+    let content = place().content();
     let has = |packs: &[crate::kit::Pack], class: &str| {
         (packs.iter())
             .filter(|p| worn(&content, p).0.iter().any(|c| c == class))
@@ -260,7 +241,7 @@ fn slot_lines_are_tried_from_their_level_and_rings_twice() {
 
 #[test]
 fn no_shield_beside_a_two_handed_weapon() {
-    let content = content();
+    let content = place().content();
     let (main, off) = (
         content.slot_id("main_hand").expect("slot"),
         content.slot_id("off_hand").expect("slot"),
@@ -283,7 +264,7 @@ fn no_shield_beside_a_two_handed_weapon() {
 
 #[test]
 fn ranks_in_the_weapons_skill_and_in_sword_and_board_beside_a_shield() {
-    let content = content();
+    let content = place().content();
     let board = (content.weapon_skills().id("sword_and_board")).expect("style");
     let shields = content.item_class_id("shields").expect("shields");
     let c = id(&content, "animated_panoply_60");
@@ -319,7 +300,7 @@ fn ranks_in_the_weapons_skill_and_in_sword_and_board_beside_a_shield() {
 
 #[test]
 fn a_composite_is_shown_as_a_in_its_armours_colour() {
-    let w = hall();
+    let w = place().without_noticing().world();
     let content = w.content();
     let body = content.slot_id("body").expect("slot");
     for p in [2, 4, 6] {
@@ -480,14 +461,14 @@ fn a_glowing_ring_lights_a_panoply() {
 #[test]
 fn a_panoply_survives_a_save() {
     let w = hall();
-    let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("decodes");
+    let loaded = crate::save::decode(&crate::save::encode(&w), place().content()).expect("decodes");
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
 #[test]
 fn a_panoplys_pieces_and_skills_survive_a_save() {
     let w = hall();
-    let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("decodes");
+    let loaded = crate::save::decode(&crate::save::encode(&w), place().content()).expect("decodes");
     let panoply = at(&w, Pos::new(6, 2));
     let (a, b) = (&loaded.state.actors[&panoply], &w.state.actors[&panoply]);
     assert_eq!(
@@ -504,7 +485,7 @@ fn a_fight_with_a_panoply_replays_exactly() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    let (again, divergence) = replay.play(content()).expect("plays");
+    let (again, divergence) = replay.play(place().content()).expect("plays");
     assert!(divergence.is_none(), "the replay verifies");
     assert_eq!(again.state_hash(), w.state_hash());
 }

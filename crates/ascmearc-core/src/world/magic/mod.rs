@@ -63,7 +63,7 @@ cfg_if! {
         mod malison_tests;
         mod mana_tests;
         mod miscast_stat_tests;
-        mod miscast_tests;
+        pub(in crate::world) mod miscast_tests;
         mod necromancy_rank_tests;
         mod read_tests;
         mod rod_tests;

@@ -5,12 +5,12 @@
 use super::caster_tests::{quiet, sp, world_with};
 use crate::ability::{Ability, Unavailable};
 use crate::content::StatusId;
-use crate::test_support::{last, run};
+use crate::test_support::{last, run, scene};
 use crate::world::*;
 
 /// A human wizard who knows `spells`, with plenty of mana, suffering `status` (none when empty).
 fn caster(spells: &[&str], status: &str) -> World {
-    let mut w = world_with(Arc::new(quiet()), "wizard");
+    let mut w = world_with(quiet(), "wizard");
     for spell in spells {
         w.player_mut()
             .spells
@@ -112,7 +112,6 @@ fn a_status_that_blocks_casting_still_refuses_every_spell() {
 
 #[test]
 fn a_spell_without_components_does_not_load() {
-    let mut files = crate::content::ContentFiles::builtin();
     let spark = include_str!("../../../../../assets/data/spells/spark.toml");
     for (body, error) in [
         (
@@ -132,18 +131,17 @@ fn a_spell_without_components_does_not_load() {
             "material",
         ),
     ] {
-        files.insert("data/spells/spark.toml", &body);
-        let err = Content::load(&files).expect_err("refused").to_string();
+        let err = scene("").file("data/spells/spark.toml", &body).refusal();
         assert!(err.contains(error), "{err}");
     }
 }
 
 #[test]
 fn a_status_denies_components_once_each() {
-    let mut files = crate::content::ContentFiles::builtin();
     let webbed = include_str!("../../../../../assets/data/status/480-webbed.toml");
     let twice = webbed.replacen("[\"somatic\"]", "[\"somatic\", \"somatic\"]", 1);
-    files.insert("data/status/480-webbed.toml", &twice);
-    let err = Content::load(&files).expect_err("refused").to_string();
+    let err = scene("")
+        .file("data/status/480-webbed.toml", &twice)
+        .refusal();
     assert!(err.contains("denies"), "{err}");
 }

@@ -1,10 +1,9 @@
 //! Long work and what is heard meanwhile: a calm sound (`noise::SoundKind::calm`:
 //! townsfolk's footsteps out of sight) is said but does not stop the work; a fight heard does.
 
-use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::run as apply;
+use crate::test_support::{run as apply, scene};
 use crate::world::*;
 
 /// A cottar walks back and forth round the corner from the player, out of sight but in earshot.
@@ -27,24 +26,15 @@ const PIT: &str = "\
 
 /// The built-in content on `map`; the player (a witch) carries two sprigs of moonwort.
 fn world(map: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_work.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{map}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"c\" = {{ terrain = \"floor\", creature = \"cottar\", route = \"E1 W1\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\", faction = \"arena_rats\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_work.toml",
-        "name = \"T\"\nstart_level = \"test_work\"\n\
-         character = { race = \"human\", class = \"witch\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_work", Some(3)).expect("world");
+    let mut w = scene(map)
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('c', "creature = \"cottar\", route = \"E1 W1\"")
+        .legend('k', "creature = \"kobold\"")
+        .legend('r', "creature = \"rat\", faction = \"arena_rats\"")
+        .start("character = { race = \"human\", class = \"witch\" }")
+        .seed(3)
+        .world();
+    let content = w.content().clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
     me.hp = 1000;
@@ -113,7 +103,7 @@ fn a_fight_heard_stops_the_work() {
 fn work_through_footsteps_replays() {
     let w = world(YARD);
     let content = w.content.clone();
-    let mut w = World::new(content.clone(), "test_work", Some(3)).expect("world");
+    let mut w = World::new(content.clone(), "scene", Some(3)).expect("world");
     let mut replay = Replay::new(&w);
     for action in crate::action::parse_actions("rest:1h wait").expect("actions") {
         w.apply(&action);

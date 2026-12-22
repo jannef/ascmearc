@@ -9,7 +9,7 @@ use crate::world::magic::caster_tests::{learn, quiet, world_with};
 use crate::world::*;
 use std::sync::LazyLock;
 
-static QUIET: LazyLock<Arc<Content>> = LazyLock::new(|| Arc::new(quiet()));
+static QUIET: LazyLock<Arc<Content>> = LazyLock::new(quiet);
 
 fn witch() -> World {
     world_with(QUIET.clone(), "witch")

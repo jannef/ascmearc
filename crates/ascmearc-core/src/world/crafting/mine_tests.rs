@@ -7,13 +7,13 @@ use super::rigged::{natural_for, rig_recipe};
 use crate::action::parse_actions;
 use crate::combat::roll_natural;
 use crate::content::MaterialId;
-use crate::content::{ContentFiles, Mined};
+use crate::content::Mined;
 use crate::geom::Dir;
 use crate::magic::loot::pick_weighted;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{builtin, rig};
+use crate::test_support::{builtin, rig, scene};
 use crate::world::*;
 
 /// The built-in content with a one-floor branch `mine` of `generator` at danger `danger`, its
@@ -21,7 +21,6 @@ use crate::world::*;
 /// tried (so a test sees the check and the table, not the chance); a dwarf warrior starts on its
 /// floor with a pick-axe in the pack.
 fn content(generator: &str, danger: u8, ores: &str) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
     // A type a draw at the danger gives.
     let folk = if danger < 9 { "rat" } else { "ultroloth" };
     let branch = format!(
@@ -33,18 +32,19 @@ fn content(generator: &str, danger: u8, ores: &str) -> Arc<Content> {
         "{}{branch}",
         include_str!("../../../../../assets/data/dungeons.toml")
     );
-    files.insert("data/dungeons.toml", &dungeons);
     let mining = include_str!("../../../../../assets/data/mining.toml")
         .replace("chance = 5\n", "chance = 100\n")
         .replace("chance = 20\n", "chance = 100\n")
         .replace("chance = 40\n", "chance = 100\n");
-    files.insert("data/mining.toml", &mining);
-    files.insert(
-        "scenarios/mine.toml",
-        "name = \"Mine\"\nstart_level = \"mine:1\"\ncarry = [\"pick_axe\"]\n\
+    scene("")
+        .file("data/dungeons.toml", &dungeons)
+        .file("data/mining.toml", &mining)
+        .file(
+            "scenarios/mine.toml",
+            "name = \"Mine\"\nstart_level = \"mine:1\"\ncarry = [\"pick_axe\"]\n\
          character = { race = \"dwarf\", class = \"warrior\" }\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+        )
+        .content()
 }
 
 fn skill(w: &World, id: &str) -> SkillId {
@@ -198,19 +198,10 @@ fn bigger_margins_break_out_more_lumps_up_to_the_most() {
 
 #[test]
 fn a_hand_made_level_gives_nothing() {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/cellar.toml",
-        "name = \"Cellar\"\nmap = '''\n#####\n#.@.#\n#####\n'''\n[legend]\n\
-         \"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/cellar.toml",
-        "name = \"Cellar\"\nstart_level = \"cellar\"\n\
-         character = { race = \"dwarf\", class = \"warrior\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content, "cellar", None).expect("world");
+    let mut w = scene("#####\n#.@.#\n#####")
+        .level("ambient = [0, 0, 0, 0]")
+        .start("character = { race = \"dwarf\", class = \"warrior\" }")
+        .world();
     train(&mut w, "mining", Some(200));
     // No draw is made off a branch: one strike says it.
     let (at, wall) = (north(&w), wall(&w));
@@ -326,9 +317,7 @@ fn bad_files_are_refused() {
     ] {
         let bad = text.replacen(from, to, 1);
         assert_ne!(bad, text, "{from}");
-        let mut files = ContentFiles::builtin();
-        files.insert("data/mining.toml", &bad);
-        let error = Content::load(&files).expect_err(from).to_string();
+        let error = scene("").file("data/mining.toml", &bad).refusal();
         assert!(error.contains(says), "{from}: {error}");
     }
     // A vein without the `[veins]` table.
@@ -338,19 +327,15 @@ fn bad_files_are_refused() {
         1,
     );
     assert_ne!(bad, text);
-    let mut files = ContentFiles::builtin();
-    files.insert("data/mining.toml", &bad);
-    let error = Content::load(&files).expect_err("veins").to_string();
+    let error = scene("").file("data/mining.toml", &bad).refusal();
     assert!(error.contains("needs a `[veins]` table"), "{error}");
     // A branch naming an ore the table has no row for.
-    let mut files = ContentFiles::builtin();
     let dungeons = format!(
         "{}\n[[dungeon]]\nid = \"bad\"\ndepth = 1\n[dungeon.level]\ngenerator = {{ kind = \"rooms\" }}\nsize = [40, 20]\n\
          ores = [\"steel\"]\ndanger = 1\npopulation = [\"rat\"]\n",
         include_str!("../../../../../assets/data/dungeons.toml")
     );
-    files.insert("data/dungeons.toml", &dungeons);
-    let error = Content::load(&files).expect_err("steel").to_string();
+    let error = scene("").file("data/dungeons.toml", &dungeons).refusal();
     assert!(error.contains("no ore row"), "{error}");
 }
 
@@ -436,20 +421,13 @@ fn a_vein_in_a_mountain_gives_its_ore() {
 
 /// A forge room with an anvil north of the player, a dwarf craftsperson carrying `ore`.
 fn forge(seed: u64) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_forge.toml",
-        "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n#####\n#.A.#\n#.@.#\n\
-         #####\n'''\n[legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-         \"A\" = \"anvil\"\n",
-    );
-    files.insert(
-        "scenarios/test_forge.toml",
-        "name = \"T\"\nstart_level = \"test_forge\"\n\
-         character = { race = \"dwarf\", class = \"craftsperson\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content.clone(), "test_forge", Some(seed)).expect("world");
+    let mut w = scene("#####\n#.A.#\n#.@.#\n#####")
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('A', "terrain = \"anvil\"")
+        .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
+        .seed(seed)
+        .world();
+    let content = w.content().clone();
     w.edit_player().inventory.set_stacks(Vec::new(), &content);
     w
 }

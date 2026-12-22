@@ -1,13 +1,13 @@
 //! Creature gear: the tables, the rolls, where they are made, and
 //! what falls where a creature dies.
 
-use crate::content::{ContentFiles, Keep, LevelTemplate, ObjectId, Rarity};
+use crate::content::{Keep, LevelTemplate, ObjectId, Rarity};
 use crate::gear;
 use crate::kit::Pack;
 use crate::magic::LootGrade;
 use crate::object::weight_of;
 use crate::rng::Rng;
-use crate::test_support::draws;
+use crate::test_support::{Scene, draws, scene};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
@@ -96,32 +96,14 @@ one_of = ["spear"]
 "##;
 
 /// A kobold beside the player, with a fixed kit.
-const DEN: &str = r##"
-name = "Den"
-ambient = [200, 200, 200, 0]
-map = '''
-######
-#@k..#
-######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold", carry = ["dagger"] }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/zz_fixtures.toml", FIXTURES);
-    files.insert("levels/den.toml", DEN);
-    files.insert(
-        "scenarios/den.toml",
-        "name = \"den\"\nstart_level = \"den\"\nhp = 1000\n",
-    );
-    files
+fn place() -> Scene {
+    scene("######\n#@k..#\n######")
+        .level("ambient = [200, 200, 200, 0]")
+        .legend('k', "creature = \"kobold\", carry = [\"dagger\"]")
+        .file("data/creatures/zz_fixtures.toml", FIXTURES)
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("valid fixtures")));
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| place().content());
 
 fn creature(name: &str) -> crate::content::CreatureId {
     CONTENT.creature_id(name).expect(name)
@@ -341,15 +323,11 @@ fn gear_names_known_objects_and_draws_from_a_list() {
         ("racial_weapon = \"spork\"", "unknown object `spork`"),
         ("[[creature.gear]]\nchance = 5\none_of = []", "at least one"),
     ] {
-        let mut files = self::files();
-        files.insert(
-            "data/creatures/zz_gremlin.toml",
-            &format!(
-                "[[creature]]\nid = \"gremlin\"\nname = \"gremlin\"\nglyph = \"g\"\n\
-                 fg = \"#ffffff\"\nweight = 30000\nfaction = \"kobolds\"\n{line}\n"
-            ),
+        let creature = format!(
+            "[[creature]]\nid = \"gremlin\"\nname = \"gremlin\"\nglyph = \"g\"\n\
+             fg = \"#ffffff\"\nweight = 30000\nfaction = \"kobolds\"\n{line}\n"
         );
-        let err = Content::load(&files).expect_err(line).to_string();
+        let err = (place().file("data/creatures/zz_gremlin.toml", &creature)).refusal();
         assert!(err.contains(why), "{line}: {err}");
     }
 }
@@ -391,9 +369,7 @@ fn bare(template: &LevelTemplate) -> LevelTemplate {
 /// stripped of creature gear, on the first seed whose floor has a creature that rolls gear and
 /// carries something: the seed, and the two floors.
 fn armed_floor() -> (u64, LevelTemplate, LevelTemplate) {
-    let mut plain = ContentFiles::builtin();
-    plain.edit_table("creatures", without_gear);
-    let plain = Content::load(&plain).expect("valid without gear");
+    let plain = scene("").rewrite("creatures", without_gear).content();
     let builtin = crate::test_support::builtin();
     let id = "depths:1";
     let (seed, with) = crate::test_support::rig_level(&builtin, ("showcase", id), None, |_, l| {
@@ -467,10 +443,9 @@ fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() 
     }
     assert!(kobolds > 0);
     // The gameplay stream is the same without the tables.
-    let mut plain = ContentFiles::builtin();
-    plain.edit_table("creatures", without_gear);
-    let plain = Arc::new(Content::load(&plain).expect("valid"));
-    let bare = World::new(plain, "traps", None).expect("traps");
+    let bare = scene("")
+        .rewrite("creatures", without_gear)
+        .world_of("traps");
     assert_eq!(draws(&bare), draws(&traps));
     // A legend entry with a fixed kit keeps it: the arena's spearman, the den's dagger.
     let arena = World::new(builtin.clone(), "arena", None).expect("arena");
@@ -480,8 +455,8 @@ fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() 
             assert_eq!(objects, [builtin.object_id("spear").unwrap()]);
         }
     }
-    let den = World::new(CONTENT.clone(), "den", None).expect("den");
-    let k = den.state.actor_at("den", Pos::new(2, 1)).expect("kobold");
+    let den = place().world();
+    let k = den.state.actor_at("scene", Pos::new(2, 1)).expect("kobold");
     assert_eq!(
         *k.inventory,
         [crate::object::Stack::new(object("dagger"), 1)]
@@ -490,9 +465,13 @@ fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() 
 
 /// The den after its kobold, given a magic dagger, died by the player's hand.
 fn kill_in_the_den() -> World {
-    let mut w = World::new(CONTENT.clone(), "den", None).expect("den");
+    let mut w = place().world();
     let content = w.content.clone();
-    let id = w.state.actor_at("den", Pos::new(2, 1)).expect("kobold").id;
+    let id = w
+        .state
+        .actor_at("scene", Pos::new(2, 1))
+        .expect("kobold")
+        .id;
     let mut rng = Rng::stream(1, "test");
     let dagger =
         crate::test_support::made(&CONTENT, &mut rng, object("dagger"), 1, 3, LootGrade::Magic);

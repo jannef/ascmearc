@@ -37,12 +37,11 @@ weight = 4000
 faction = "vermin"
 "##;
 
-// A room with a pool, a door in its east wall, and stairs down to a cellar. Below the room, out
-// of sight, a rat walks up a corridor into the room and back.
-const CAMP: &str = r##"
-name = "Camp"
-ambient = [255, 255, 255, 0]
-map = '''
+/// A room with a pool, a door in its east wall, and stairs down to a cellar. Below the room, out
+/// of sight, a rat walks up a corridor into the room and back.
+fn camp() -> Scene {
+    scene(
+        "
 ##########
 #@.~...>.#
 #........+
@@ -52,26 +51,16 @@ map = '''
      #.#
      #.#
      #r#
-     ###
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"~" = "time_water"
-"r" = { terrain = "floor", creature = "time_rat", route = "N6 S6" }
-">" = { terrain = "stairs_down", to = "time_cellar" }
-"##;
+     ###",
+    )
+    .legend('~', "terrain = \"time_water\"")
+    .legend('r', "creature = \"time_rat\", route = \"N6 S6\"")
+    .legend('>', "terrain = \"stairs_down\", to = \"time_cellar\"")
+}
 
-const CELLAR: &str = r##"
-name = "Cellar"
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#<..#
-#####
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "time_camp" }
-"##;
+fn cellar() -> Scene {
+    scene("#####\n#<..#\n#####").legend('<', "terrain = \"stairs_up\", to = \"time_camp\"")
+}
 
 /// The levels above as scenarios `time_camp` and `time_hall` on the fixture definitions.
 fn grounds() -> Scene {
@@ -79,17 +68,13 @@ fn grounds() -> Scene {
     // walks to 4 cells from them.
     let row = format!("#@{}r{}#", ".".repeat(93), ".".repeat(5));
     let wall = "#".repeat(row.len());
-    let hall = format!(
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\n\
-         map = '''\n{wall}\n{row}\n{wall}\n'''\n[legend]\n\
-         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-         \"r\" = {{ terrain = \"floor\", creature = \"time_giant_rat\", route = \"W90 E90\" }}\n"
-    );
+    let hall = scene(&format!("{wall}\n{row}\n{wall}"))
+        .legend('r', "creature = \"time_giant_rat\", route = \"W90 E90\"");
     (scene("").file("data/terrain/zz-time.toml", TERRAIN))
         .file("data/creatures/time.toml", CREATURES)
-        .file("levels/time_camp.toml", CAMP)
-        .file("levels/time_cellar.toml", CELLAR)
-        .file("levels/time_hall.toml", &hall)
+        .also("time_camp", camp())
+        .also("time_cellar", cellar())
+        .also("time_hall", hall)
         .file(
             "scenarios/time_camp.toml",
             "name = \"Camp\"\nstart_level = \"time_camp\"\nstart_date = [1, 4, 12]\n\
@@ -282,8 +267,8 @@ fn time_is_part_of_the_state_and_replays_reproduce_it() {
 #[test]
 fn move_costs_are_validated_and_levels_set_no_turn_length() {
     // Six seconds is the one base: a level cannot have turns of its own any more.
-    let cellar = CELLAR.replace("name = \"Cellar\"", "name = \"Cellar\"\nturn_seconds = 10");
-    let err = grounds().file("levels/time_cellar.toml", &cellar).refusal();
+    let cellar = cellar().level("turn_seconds = 10");
+    let err = grounds().also("time_cellar", cellar).refusal();
     assert!(err.contains("unknown field `turn_seconds`"), "{err}");
 }
 

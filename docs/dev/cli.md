@@ -40,7 +40,6 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   `target/xtask/window-smoke/`.
 - `engine-web` builds the engine's `web-host` example for wasm32 into `target/engine-web/`;
   `engine-web-smoke <chrome>` drives it in headless Chromium (`client.md` "The engine's web host").
-- `gen-vast [--check]`: writes `assets/campaigns/showcase/levels/vast.toml`; never hand-edit it.
 - `lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--mod DIR]`: checks each language
   and each mod's `lang/` against English; `--forms fi`, `--suggest fi <KOTUS_XML>` are the
   translator's tools (`localization.md`).
@@ -271,7 +270,7 @@ encounter tables come only with `--state`. The fields are `dump/json.rs`'s.
 Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wait*10`; N at most
 `action::MOST_REPEATS`). Verbs are `action/text.rs`'s `VERBS`; refusals take no time.
 
-- `DIR` = N NE E SE S SW W NW; `X,Y` = a level cell; durations `30s`, `10m`, `2h`.
+- `DIR` = N NE E SE S SW W NW; `X,Y` = a level cell; durations `30s`, `10m`, `2h`, `1d`.
 - `LETTERS` = stacks by position: letters for the first 26 (`a` the first) or numbers for any
   (`0,2,30`; mixed, `ac,30`); none means everything. `LETTER` is one (`b` or `27`). Positions are
   where stacks are stored, never the letters a screen's page shows.

@@ -544,6 +544,9 @@ impl Races {
             }]);
         }
         resolve_lineages(&mut list, &written).map_err(err)?;
+        if parsed.bulk.least > parsed.bulk.most {
+            return Err(err("[bulk]: least is at most most".into()));
+        }
         Ok(Self {
             base_potential: parsed.base_potential,
             bulk: parsed.bulk,

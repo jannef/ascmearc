@@ -1,45 +1,34 @@
 //! Knock, the Transmutation spell (`world/fixtures/knock.rs`): anyone who has learned it
 //! casts it at the lock beside them, and the lock springs open; nothing opens of itself. Where
 //! nothing locked stands it is refused, with no time and no mana. No miscasts here
-//! (`caster_tests::files`).
+//! (`Scene::without_miscasts`).
 
 use crate::ability::{Ability, Unavailable};
 use crate::beside::Target;
-use crate::test_support::{last_text, run};
-use crate::world::magic::caster_tests::{files, learn};
+use crate::test_support::{Scene, last_text, run, scene};
+use crate::world::magic::caster_tests::learn;
 use crate::world::*;
 
 /// A lit room, a human with no class: a locked door north of the player (`D`, 2,0), a locked
 /// coffer north-east (`L`, 3,1), open floor east.
-const ROOM: &str = r##"
-name = "Lock room"
-ambient = [255, 255, 255, 0]
-map = '''
-##D#####
-#..L...#
-#.@....#
-########
-'''
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"D" = { terrain = "door_closed", locked = true }
-"L" = { terrain = "chest", locked = true, objects = ["bread"] }
-"##;
+fn room() -> Scene {
+    scene("##D#####\n#..L...#\n#.@....#\n########")
+        .legend('D', "terrain = \"door_closed\", locked = true")
+        .legend(
+            'L',
+            "terrain = \"chest\", locked = true, objects = [\"bread\"]",
+        )
+}
 
 const DOOR: Pos = Pos::new(2, 0);
 const CHEST: Pos = Pos::new(3, 1);
 
 fn world() -> World {
-    let mut files = files();
-    files.insert("levels/lock_room.toml", ROOM);
-    files.insert(
-        "scenarios/lock_room.toml",
-        "name = \"Lock room\"\nstart_level = \"lock_room\"\nhp = 500\nmana = 40\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "lock_room", Some(3)).expect("world")
+    room()
+        .start("hp = 500\nmana = 40")
+        .without_miscasts()
+        .seed(3)
+        .world()
 }
 
 fn cast_at(w: &mut World, at: Pos) {

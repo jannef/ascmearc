@@ -5,7 +5,7 @@ use super::cast::Cast;
 use super::caster_tests::{kobold, world_with};
 use super::miscast::Aim;
 use crate::content::{Miscast, Stance};
-use crate::test_support::{builtin, said};
+use crate::test_support::{builtin, said, scene};
 use crate::world::*;
 
 /// The built-in entry `id`.
@@ -133,9 +133,9 @@ fn new_actors(w: &World, before: &[ActorId]) -> Vec<ActorId> {
 
 #[test]
 fn a_summon_comes_hostile() {
-    let mut files = crate::content::ContentFiles::builtin();
-    files.insert("data/spells/zz_call_kobolds.toml", KOBOLDS);
-    let c = Arc::new(Content::load(&files).expect("the content loads"));
+    let c = scene("")
+        .file("data/spells/zz_call_kobolds.toml", KOBOLDS)
+        .content();
     let mut w = world_with(c, "wizard");
     let player = w.state.player;
     let before: Vec<ActorId> = w.state.actors.keys().copied().collect();

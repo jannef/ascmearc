@@ -117,23 +117,10 @@ const EMPTY: &str = "
 #.................>#
 ####################";
 
-const BELOW: &str = r##"
-name = "Below"
-ambient = [255, 255, 255, 0]
-map = '''
-##########
-#<.......#
-#........#
-#........#
-##########
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "scene" }
-"##;
-
 /// The hall on `map` (`+` a closed door, `>` the stairs down to the lit floor below); the player
 /// strong and sure, with a hundred hit points.
 fn fixture(map: &str) -> World {
+    let below = scene("##########\n#<.......#\n#........#\n#........#\n##########");
     (scene(map).without_hunger())
         .without_noticing()
         .without_hearing_checks()
@@ -144,7 +131,10 @@ fn fixture(map: &str) -> World {
         .start("stats = { strength = 30, dexterity = 30 }")
         .file("data/factions/zz_cp.toml", FACTIONS)
         .file("data/creatures/zz_cp.toml", CREATURES)
-        .file("levels/cp_below.toml", BELOW)
+        .also(
+            "cp_below",
+            below.legend('<', "terrain = \"stairs_up\", to = \"scene\""),
+        )
         .world()
 }
 

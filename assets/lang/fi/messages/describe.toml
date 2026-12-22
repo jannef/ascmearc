@@ -147,7 +147,6 @@ magic_unknown = { text = "Tunnistamaton: sen taikuuden vaikutus on tuntematon, m
 make_apart = { text = "Osiin purettuna siitä saisi {what:counted_acc}.", of = "9182bd" }
 make_apart_batch = { text = "Osiin purettuina riittävä määrä näitä antaisi {what:counted_acc}.", of = "47d9e3" }
 # `place`: where it would be made good (`place_*`).
-make_damaged = { text = "Se on vaurioitunut: työ {place:bare} korjaisi sen.", of = "777edd" }
 make_damaged_mend = { text = "Se on vaurioitunut: työ {place:bare} korjaisi sen, tai omat kätesi.", of = "9698be" }
 make_finest = { text = "Sitä ei voi tehdä enää hienommaksi.", of = "4a22bb" }
 # `material`: its main material (`material:<id>`); `hard`, how hard it is to work (`hard_*`).

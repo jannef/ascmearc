@@ -2,42 +2,22 @@
 //! sneak attack whatever its target knows (it counts as unaware), and the silent steps.
 
 use crate::action::AttackKind;
-use crate::content::ContentFiles;
 use crate::noise::{self, Act};
 use crate::object::Stack;
-use crate::test_support::run;
+use crate::test_support::{CONTENT, Scene, run, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit hall, and a kobold walled off in a closet at its east end.
-const LEVEL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+fn hall() -> Scene {
+    scene(
+        "
 ############
 #@......#k.#
-############
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", LEVEL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 300\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
-fn world() -> World {
-    World::new(CONTENT.clone(), "hall", Some(1)).expect("world")
+############",
+    )
+    .start("hp = 300")
+    .legend('k', "creature = \"kobold\"")
+    .seed(1)
 }
 
 /// The player wears the Stampers, and carries nothing else.
@@ -65,7 +45,7 @@ fn kobold(w: &World) -> ActorId {
 
 #[test]
 fn steps_unseen_count_to_the_power_s_three_and_a_step_seen_starts_again() {
-    let mut w = world();
+    let mut w = hall().world();
     run(&mut w, "move:E");
     assert_eq!(w.state.unseen_steps, 0, "nothing counts without the power");
     shod(&mut w);
@@ -87,7 +67,7 @@ fn steps_unseen_count_to_the_power_s_three_and_a_step_seen_starts_again() {
 
 #[test]
 fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
-    let mut w = world();
+    let mut w = hall().world();
     let content = w.content.clone();
     shod(&mut w);
     let player = w.state.player;
@@ -150,7 +130,7 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
 
 #[test]
 fn the_stampers_steps_are_silent_while_unburdened() {
-    let mut w = world();
+    let mut w = hall().world();
     let to = w.player_pos().step(Dir::E);
     let loud = |w: &World| {
         let me = w.state.player();

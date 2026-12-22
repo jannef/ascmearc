@@ -3,10 +3,10 @@
 
 use super::*;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Rarity};
+use crate::content::Rarity;
 use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::CONTENT as BUILTIN;
+use crate::test_support::{CONTENT as BUILTIN, scene};
 use crate::world::{Actor, WorldError};
 use std::sync::Arc;
 use std::sync::LazyLock;
@@ -16,14 +16,15 @@ static STORYLESS: LazyLock<Arc<Content>> =
 
 /// The built-in content with its chapters replaced by `chapters` (`(file name, text)`).
 fn only_chapters(chapters: &[(&str, &str)]) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/background/");
-    files.remove("campaigns/ascmearc/data/background/");
-    files.remove("campaigns/showcase/data/background/");
-    for (name, text) in chapters {
-        files.insert(&format!("data/background/{name}"), text);
-    }
-    Arc::new(Content::load(&files).expect("valid stories"))
+    let bare = crate::test_support::scene("")
+        .without("data/background/")
+        .without("campaigns/ascmearc/data/background/")
+        .without("campaigns/showcase/data/background/");
+    (chapters.iter())
+        .fold(bare, |s, (name, text)| {
+            s.file(&format!("data/background/{name}"), text)
+        })
+        .content()
 }
 
 /// A chapter `id` of `paragraph` whose one forced line (`only`, asking nothing else) has
@@ -393,11 +394,9 @@ fn an_edited_sentence_reaches_the_saved_character() {
         .chapter(&first.chapter)
         .expect("chapter");
     let text = chapter.line(&first.line).expect("line").text.clone();
-    let mut files = ContentFiles::builtin();
-    files.edit_table("background", |t| {
-        t.replace(&text, "You were someone else entirely.")
-    });
-    let edited = Arc::new(Content::load(&files).expect("valid"));
+    let edited = scene("")
+        .edit("background", &text, "You were someone else entirely.")
+        .content();
     let loaded = crate::save::decode(&bytes, edited.clone()).expect("loads");
     let c = loaded.state().character.as_ref().expect("a character");
     assert!(
@@ -412,10 +411,10 @@ fn a_save_holding_a_line_gone_is_refused() {
     let bytes = crate::save::encode(&world);
     let character = world.state().character.clone().expect("a character");
     let first = character.story[0].clone();
-    let mut files = ContentFiles::builtin();
     let id = format!("id = \"{}\"", first.line);
-    files.edit_table("background", |t| t.replace(&id, "id = \"renamed_line\""));
-    let renamed = Arc::new(Content::load(&files).expect("valid"));
+    let renamed = scene("")
+        .edit("background", &id, "id = \"renamed_line\"")
+        .content();
     let refused = crate::save::decode(&bytes, renamed)
         .err()
         .map(|e| e.to_string());

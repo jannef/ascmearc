@@ -3,54 +3,32 @@
 //! stealing refused, the drop rule with Salvager, Unbinder, saves, and replays.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::geom::Dir;
 use crate::replay::Replay;
-use crate::test_support::last_text as last;
+use crate::test_support::{Scene, last_text as last, scene};
 use crate::variant::Source;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
-// A lit hall: the player between an animated candlestick of silver (west) and an animated teapot
-// (east), a rug further on, and a peaceful kobold below.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#.......#
-#.c@t.r.#
-#...k...#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"c" = { terrain = "floor", creature = "animated_candlestick", animated = { material = "silver" } }
-"t" = { terrain = "floor", creature = "animated_teapot" }
-"r" = { terrain = "floor", creature = "animated_rug" }
-"k" = { terrain = "floor", creature = "kobold", faction = "peaceful" }
-"##;
-
 /// The built-in content with the hall, its `[drops] intact` set to `intact`.
-fn files(intact: u8) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", HALL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\n",
-    );
+/// A lit hall: the player between an animated candlestick of silver (west) and an animated teapot
+/// (east), a rug further on, and a peaceful kobold below.
+fn place(intact: u8) -> Scene {
     let rules = include_str!("../../../../../assets/data/animated.toml")
         .replace("intact = 50 ", &format!("intact = {intact} "));
-    files.insert("data/animated.toml", &rules);
-    files
-}
-
-fn content(intact: u8) -> Arc<Content> {
-    Arc::new(Content::load(&files(intact)).expect("test content is valid"))
+    scene("#########\n#.......#\n#.c@t.r.#\n#...k...#\n#########")
+        .legend(
+            'c',
+            "creature = \"animated_candlestick\", animated = { material = \"silver\" }",
+        )
+        .legend('t', "creature = \"animated_teapot\"")
+        .legend('r', "creature = \"animated_rug\"")
+        .legend('k', "creature = \"kobold\", faction = \"peaceful\"")
+        .file("data/animated.toml", &rules)
 }
 
 fn hall(intact: u8) -> World {
-    World::new(content(intact), "hall", None).expect("run")
+    place(intact).world()
 }
 
 fn at(w: &World, p: Pos) -> ActorId {
@@ -138,7 +116,7 @@ fn candlestick_drawn(content: &Content, material: &str) -> u64 {
 
 #[test]
 fn a_candlestick_drawn_silver_is_made_of_silver() {
-    let content = content(50);
+    let content = place(50).content();
     let seed = candlestick_drawn(&content, "silver");
     let silver = content.material_id("silver").expect("silver");
     assert_eq!(candlestick_of(&content, seed), silver);
@@ -146,7 +124,7 @@ fn a_candlestick_drawn_silver_is_made_of_silver() {
 
 #[test]
 fn a_candlestick_drawn_its_own_brass_is_made_of_brass() {
-    let content = content(50);
+    let content = place(50).content();
     let seed = candlestick_drawn(&content, "brass");
     let brass = content.material_id("brass").expect("brass");
     assert_eq!(candlestick_of(&content, seed), brass);
@@ -154,7 +132,7 @@ fn a_candlestick_drawn_its_own_brass_is_made_of_brass() {
 
 #[test]
 fn a_candlesticks_own_brass_weighs_what_its_variants_leave() {
-    let content = content(50);
+    let content = place(50).content();
     let creature = content.creature_id("animated_candlestick").expect("type");
     let level = content.creature(creature).level;
     let def = content.object(content.object_id("candlestick").expect("object"));
@@ -174,7 +152,7 @@ fn a_candlesticks_own_brass_weighs_what_its_variants_leave() {
 /// (its first, `below(most - least + 1)`) comes to its lowest (`highest` false) or its highest
 /// is, beside its type's least and most.
 fn cutlery_of(highest: bool) -> (u32, (u32, u32)) {
-    let content = content(50);
+    let content = place(50).content();
     let creature = content.creature_id("animated_cutlery").expect("type");
     let (least, most) = content.animated_body(creature).expect("a body").count;
     let drawn = if highest { most - least } else { 0 };
@@ -228,8 +206,7 @@ fn animated_things_are_never_poisoned_bleeding_or_diseased() {
 
 #[test]
 fn stealing_from_one_is_refused_and_takes_no_time() {
-    let spec = "human,thief".parse().expect("character");
-    let mut w = World::with_character(content(50), "hall", None, Some(&spec)).expect("world");
+    let mut w = place(50).character("human,thief").world();
     let turn = w.state.turn;
     w.apply(&Action::Steal(Dir::W));
     assert_eq!(last(&w), "It is all of a piece.");
@@ -251,7 +228,7 @@ fn kill_at(w: &mut World, p: Pos) -> Vec<crate::object::Stack> {
 
 #[test]
 fn the_body_falls_whole_by_the_drop_rule_or_not_at_all() {
-    let content = content(100);
+    let content = place(100).content();
     let object = content.object_id("candlestick").expect("the object");
     let mut w = hall(100);
     let pile = kill_at(&mut w, Pos::new(2, 2));
@@ -337,14 +314,16 @@ fn a_gem_falls_loose_and_paper_falls_as_nothing() {
 #[test]
 fn an_animated_thing_survives_a_save() {
     let w = hall(50);
-    let loaded = crate::save::decode(&crate::save::encode(&w), content(50)).expect("decodes");
+    let loaded =
+        crate::save::decode(&crate::save::encode(&w), place(50).content()).expect("decodes");
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
 #[test]
 fn an_animated_things_body_survives_a_save() {
     let w = hall(50);
-    let loaded = crate::save::decode(&crate::save::encode(&w), content(50)).expect("decodes");
+    let loaded =
+        crate::save::decode(&crate::save::encode(&w), place(50).content()).expect("decodes");
     let candlestick = at(&loaded, Pos::new(2, 2));
     assert_eq!(
         loaded.state.actors[&candlestick].inventory,
@@ -360,7 +339,7 @@ fn a_fight_with_animated_things_replays_exactly() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    let (again, divergence) = replay.play(content(50)).expect("plays");
+    let (again, divergence) = replay.play(place(50).content()).expect("plays");
     assert!(divergence.is_none(), "the replay verifies");
     assert_eq!(again.state_hash(), w.state_hash());
 }

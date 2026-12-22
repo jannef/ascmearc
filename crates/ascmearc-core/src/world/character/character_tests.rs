@@ -6,7 +6,7 @@ use crate::character::CharacterSpec;
 use crate::content::Sign;
 use crate::save;
 use crate::stats::Stat;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
 
 fn spec(text: &str) -> CharacterSpec {
@@ -87,20 +87,14 @@ fn the_birth_counts_back_from_the_scenarios_start_date() {
         assert_eq!(others, 1, "born of one element only");
     }
     // A scenario that starts a year later makes the same character a year later.
-    let mut files = crate::content::ContentFiles::builtin();
-    files.insert(
-        "scenarios/later.toml",
-        "name = \"L\"\nstart_level = \"hub\"\nstart_date = [1445, 11, 11]\n\
-         character = { race = \"human\", class = \"warrior\" }\n",
-    );
-    files.insert(
-        "scenarios/sooner.toml",
-        "name = \"S\"\nstart_level = \"hub\"\nstart_date = [1444, 11, 11]\n\
-         character = { race = \"human\", class = \"warrior\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("valid"));
-    let later = World::new(content.clone(), "later", Some(3)).expect("world");
-    let sooner = World::new(content, "sooner", Some(3)).expect("world");
+    let from = |year: u16| {
+        scene("#@#")
+            .start(&format!("start_date = [{year}, 11, 11]"))
+            .character("human,warrior")
+            .seed(3)
+            .world()
+    };
+    let (later, sooner) = (from(1445), from(1444));
     let (a, b) = (
         later.character().expect("c"),
         sooner.character().expect("c"),
