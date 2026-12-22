@@ -9,7 +9,7 @@ use super::light::MapLight;
 use super::screen::Cell;
 use ascmearc_engine::{
     Cells, ConsoleParams, Frame, FreeGlyphParams, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT, GLYPH_MORPH,
-    GlyphInstance, LightParams, Post,
+    GlyphInstance, HIDDEN, LightParams, Post,
 };
 use ascmearc_shade::{TERRAIN_FLOOR, shade, snowed};
 use glam::Vec3;
@@ -139,7 +139,8 @@ impl Picture {
                 }
                 None => (fg * dim, bg * dim),
             };
-            let ch = if cells.fg[i + 3] == 0 {
+            let hidden = (cells.anims.get(i + 3)).is_some_and(|&b| b & HIDDEN != 0);
+            let ch = if cells.fg[i + 3] == 0 || hidden {
                 ' '
             } else {
                 self.char_of(slot)
@@ -382,6 +383,18 @@ mod tests {
         picture.map.1.ground[..5].copy_from_slice(&[5, 1, 0, 0, 255]);
         let grid = picture.compose([2, 1], false);
         assert_eq!(grid[0], cell('a', pale, [0.70, 0.74, 0.82].map(srgb)));
+    }
+
+    /// A hidden glyph is not drawn, its background is.
+    #[test]
+    fn a_hidden_glyph_leaves_its_background() {
+        let mut map = row(&[(1, WHITE, WHITE), (2, WHITE, WHITE)]);
+        map.anims = vec![0, 0, 0, HIDDEN, 0, 0, 0, 0];
+        let grid = picture(map, [0.0; 2]).compose([2, 1], false);
+        assert_eq!(
+            [0, 1].map(|i| (grid[i].ch, grid[i].bg)),
+            [(' ', [255; 3]), ('b', [255; 3])]
+        );
     }
 
     /// The camera's slide within a cell snaps to the nearest column.

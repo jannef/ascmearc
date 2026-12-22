@@ -87,11 +87,8 @@ mod tests {
         let key = MapKey {
             level_origin: IVec2::ZERO,
             area: Rect2 { x: 0, y: 0, w, h },
-            covered: Vec::new(),
             arriving: Vec::new(),
             left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
             fire: Vec::new(),
             light_fx: true,
             haze: false,

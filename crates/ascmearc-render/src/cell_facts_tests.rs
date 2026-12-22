@@ -30,7 +30,7 @@ fn facts() {
     for (var x = -1; x <= 2; x++) {
         let c = vec2(x, 0);
         let d = draw_cell(c);
-        put(f32(cell_slot(d))); put(f32(cell_flow(d))); put(f32(cell_blur(d)));
+        put(f32(cell_slot(d))); put(f32(standing_slot(d))); put(f32(cell_flow(d))); put(f32(cell_blur(d)));
         put4(cell_fg(d));
         put4(cell_bg(d));
         put(f32(cell_anim(d))); put(f32(cell_phase(d))); put(cell_glow(d));
@@ -204,6 +204,8 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
         assert_eq!(cell.anim & 0xff, b(0));
         assert_eq!(at(cell.anim, "PHASE_SHIFT", "BYTE"), b(1));
         assert_eq!(at(cell.anim, "GLOW_SHIFT", "BYTE"), b(2));
+        let hidden = u32::from(ascmearc_engine::HIDDEN);
+        assert_eq!(at(cell.anim, "HIDDEN_SHIFT", "HIDDEN"), b(3) & hidden);
         assert_eq!(cell.ground & 0xff, b(0));
         assert_eq!(at(cell.ground, "SNOW_MODE_SHIFT", "BYTE"), b(1));
         assert_eq!(at(cell.ground, "GLYPH_NOISE_SHIFT", "BYTE"), b(2));
@@ -266,7 +268,9 @@ fn expected(c: usize) -> Vec<f32> {
     let [spread, glyph] = SOLID_WORDS[c].map(f32::from);
     let shares = REACH[c][3].to_le_bytes().map(|s| f32::from(s) / 128.0);
     let [base, sky] = [FLOATS[c], FLOATS[1 - c]];
-    let mut out = vec![b(0) + 256.0 * b(1), b(2), b(3)];
+    // The first cell's glyph is drawn, the second's hidden.
+    let slot = b(0) + 256.0 * b(1);
+    let mut out = vec![[slot, 0.0][c], slot, b(2), b(3)];
     out.extend(colour(0).chain([b(3) / 255.0]));
     out.extend(colour(4).chain([b(7) / 255.0]));
     out.extend([b(0), b(1), b(2) / 255.0]);

@@ -80,7 +80,9 @@ pub struct Cells {
     pub fg: Vec<u8>,
     /// The background, as [`Cells::fg`]; alpha 255, or 0 on a transparent cell.
     pub bg: Vec<u8>,
-    /// The animation table entry plus one (0 is still), the phase, the glow, and 0.
+    /// The animation table entry plus one (0 is still), the phase, the glow, and [`HIDDEN`] where
+    /// the glyph is not drawn (a glyph over it stands in for it; it still casts its shadow from
+    /// the sky), else 0.
     pub anims: Vec<u8>,
     /// The ground on the cell. The snow on it as the player perceives it, which the
     /// shader draws over the ground: its depth in units of 2 mm (0 none), and what it does to the
@@ -559,6 +561,10 @@ pub struct LightCells {
 /// none, or their tiles would each be lit apart, seams and all (`TILTED_ALPHA` in
 /// `console.wgsl`).
 pub const TILTED_ALPHA: u8 = 254;
+
+/// The bit of a cell's fourth byte of [`Cells::anims`] that hides its glyph (`HIDDEN` in
+/// `cell_facts.wgsl`).
+pub const HIDDEN: u8 = 1;
 
 /// The steps of a unit of [`Light::flags`]'s field light.
 pub const FIELD_LIGHT_SCALE: u32 = 1024;

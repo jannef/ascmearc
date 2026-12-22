@@ -194,7 +194,7 @@ fn shadow_vertex(
     }
     let creature = creature_glyph(c);
     let none = all(creature_place(c) == vec2(0u));
-    out.slot = select(cell_slot(draw_cell(grid)), creature, none && creature != 0u);
+    out.slot = select(standing_slot(draw_cell(grid)), creature, none && creature != 0u);
     let way = shadow_params.way;
     let side = side_of(way);
     // A side of a shadow that joins does where any of its eight neighbours half a cell or more
