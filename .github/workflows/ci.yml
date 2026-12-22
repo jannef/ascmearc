@@ -19,10 +19,6 @@ env:
   # No debug info: smaller objects, quicker links, smaller caches (#1583, #3917). A panic names
   # its file and line without it, and no step prints a backtrace.
   CARGO_PROFILE_DEV_DEBUG: none
-  # Our crates unoptimised, but for the synthesiser and the music (Cargo.toml's own settings for
-  # them, and for the dependencies, stay): compiling them is most of each job, and what runs after
-  # it is short. `core-build` takes the usual level: core's tests run far longer than they compile.
-  CARGO_PROFILE_DEV_OPT_LEVEL: 0
 
 jobs:
   # Design documents pending the owner's approval are PRs that only touch docs/design/
@@ -209,8 +205,6 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - name: Build
-        env:
-          CARGO_PROFILE_DEV_OPT_LEVEL: 1
         run: |
           cargo test --package ascmearc-core --locked --tests --no-run --message-format json-render-diagnostics \
             | jq -r 'select(.executable != null and .profile.test) | .executable' > executables
@@ -306,6 +300,11 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    env:
+      # Our crates unoptimised: this job compiles far longer than it runs what it compiled. (The
+      # synthesiser and the music crate keep their own level, Cargo.toml.) Not for the tests: they
+      # run as much longer as they compile faster.
+      CARGO_PROFILE_DEV_OPT_LEVEL: 0
     steps:
       - uses: actions/checkout@v5
       - name: Install system dependencies
@@ -434,6 +433,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.release != 'false' }}
     runs-on: ubuntu-latest
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: 0 # as in `screens`
     steps:
       - uses: actions/checkout@v5
       - name: Install system dependencies
