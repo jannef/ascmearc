@@ -228,7 +228,7 @@ fn a_pit_opened_outdoors_is_entered_and_left_by_its_mouth_until_sealed() {
     w.open_pit(w.state.player, at, gate);
     crate::test_support::alone(&mut w);
     let (&pit, _) = w.state.pits.first_key_value().expect("a Pit");
-    let reach = i32::from(w.content.tuning().pit.mouth_reach);
+    let reach = w.content.tuning().pit.mouth_reach;
     let mouth = (at.y - reach..=at.y + reach)
         .flat_map(|y| (at.x - reach..=at.x + reach).map(move |x| Pos::new(x, y)))
         .find(|&p| w.state.current().stairs_at(p).is_some())
