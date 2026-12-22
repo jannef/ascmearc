@@ -9,8 +9,9 @@ treating a wound; those uses are explained on [Using your skills](skill-uses.md)
   That is not the same as a skill at 0: a skill you are trained in at 0 is shown, and it can grow.
 - A trained skill has a **value**, usually between 5 and 30 when you start. 100 is a master. The
   higher it stands, the slower it grows, and past 100 a point at a time.
-- `A` shows your **[Skills](the-screen.md#skills)** screen. It lists every skill you are trained in, then your
-  [weapon skills](weapon-skills.md#seeing-your-skills) and fighting styles, each with its value and a
+- `A` shows your **[Skills](the-screen.md#skills)** screen. It lists every skill you are trained in
+  under the headings of [the tables below](#the-skills), with your [spells](learning-spells.md#how-well-you-know-a-spell) under their schools, then your
+  [weapon skills](weapon-skills.md#seeing-your-skills), armour skills, and fighting styles, each with its value and a
   small meter (`━━──`) of how practised it is, which is how big its next roll will
   be (see [Improving a skill](#improving-a-skill)). Use the arrow keys to read what each skill is about. Looking takes no
   time. `A` on the [character screen](character.md) (`@`) opens it too, and the summary at the end of character
@@ -40,6 +41,11 @@ names there:
 - [Metalcraft](skills.md#skill-metalcraft): **[Metalcraft…](abilities.md#ability-metalcraft)**, its profession's recipes (Temper among them)
 - [Woodcraft](skills.md#skill-woodcraft): **[Woodcraft…](abilities.md#ability-woodcraft)**, its profession's recipes (arrows, bolts, sling stones, and Whittle among them), and **[Wedge a door](abilities.md#ability-wedge)** for those
   trained in it (see [Wedging a door](doors.md#wedging-a-door))
+
+The tables follow the headings of the Skills screen. The headings only sort the list: a skill
+grows the same wherever it stands. On the screen the eight schools stand under Spellcraft, and each
+spell under its school. If you are not trained in Spellcraft or in the school, it stays there as a
+dim line you cannot pick.
 
 {{#include generated/skills.md}}
 
@@ -145,8 +151,7 @@ the ladder below), never the marks.
 
 **Skill rolls.** Every level gives you a number of **skill rolls** (see [Experience](experience.md)). You spend each
 one on a trained skill of your choice, before you do anything else. Nothing stops you putting every
-roll into one skill. A spell you know grows the same way, and a roll may go to it too; spells are
-on the Magic page, not in the Skills screen (see
+roll into one skill. A spell you know grows the same way, and a roll may go to it too (see
 [How well you know a spell](learning-spells.md#how-well-you-know-a-spell)).
 
 A roll throws the die the skill's marks have reached on the ladder, adds it to the skill, and
@@ -182,8 +187,8 @@ marks leave nothing over, so the last points come one at a time.
 > - The roll spends 80 marks and leaves 80, fewer than the value takes. A second roll that level
 >   adds exactly 1.
 
-The level-up screen shows these numbers before you choose. It lists your skills, then your weapon
-skills and fighting styles under their own headings. Beside each it shows the dice a roll on it
+The level-up screen shows these numbers before you choose. It lists the same rows as the
+Skills screen, in the same order, but not a spell that stands at 255. Beside each it shows the dice a roll on it
 adds (`1d3`, `1d2+1`, `1d5+1`, or a bare `+1` when no mark counts). For the selected skill it explains how
 they came about (`Rolls 1d5+1: the marks that count at this value (20 of 70) give 1d5, +1 as your
 class trains it.`), with a

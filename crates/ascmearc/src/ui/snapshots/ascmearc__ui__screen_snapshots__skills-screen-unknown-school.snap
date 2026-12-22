@@ -1,0 +1,32 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ You begin to read the grimoire of blink. The words settle in your mind: you have learned Blink.
+ The grimoire crumbles to dust. You gain 30 experience for learning Blink.
+┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Magic                                                                                           │
+│ > Spellcraft         18  ────                                                                   │
+│     Conjuration                                                                                 │
+│       Blink          10  ────                                                                   │
+│     Evocation        32  ────                                                                   │
+│       Magic missile  10  ────                                                                   │
+│   Concentration      17  ────                                                                   │
+│   Decipher script    24  ────                                                                   │
+│   Knowledge          20  ────                                                                   │
+│ Wilds                                                                                           │
+│   Heal                3  ────                                                                   │
+│ Crafts                                                                                          │
+│   Enchanting          6  ────                                                                   │
+│ Weapons                                                                                         │
+│   Staves             10  ────                                                                   │
+│ Fighting styles                                                                                 │
+│   Sniper             10  ────                                                                   │
+│                                                                                                 │
+│ Understanding spells: how they are woven and what they do.                                      │
+│                                                                                                 │
+│ The meter is your next roll's size; it falls as the skill itself rises.                         │
+│                                                                                                 │
+│ ↑↓ choose   A or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

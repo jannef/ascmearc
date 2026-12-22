@@ -3,8 +3,8 @@
 
 use super::{
     ClassActive, ClassDef, CombatStance, Content, Flavour, Horoscope, Lucky, Names, ProfaneTable,
-    RaceDef, Races, Sign, SignActive, SkillDef, SpellData, SpellId, StanceDef, TalentBook,
-    TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId, WeaponSkillId,
+    RaceDef, Races, Sign, SignActive, SkillDef, SkillGroup, SpellData, SpellId, StanceDef,
+    TalentBook, TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId, WeaponSkillId,
 };
 use crate::skills::Ladder;
 use crate::skills::RollRules;
@@ -108,6 +108,11 @@ impl Content {
 
     pub fn skill(&self, id: SkillId) -> &SkillDef {
         &self.skills.list[usize::from(id.0)]
+    }
+
+    /// The headings the screens list the skills under, in order (`[[group]]`).
+    pub fn skill_groups(&self) -> &[SkillGroup] {
+        &self.skills.groups
     }
 
     /// The skill with data id `name`.

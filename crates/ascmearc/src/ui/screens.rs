@@ -396,7 +396,7 @@ enum Screen {
     EquipItem(ItemScreen),
     /// What one carried stack is.
     Describe(DescribeScreen),
-    Character(CharacterScreen),
+    Character(Box<CharacterScreen>),
     Skills(SkillsScreen),
     Magic(MagicScreen),
     Quests(QuestScreen),
@@ -515,7 +515,7 @@ impl Screen {
                 Screen::EquipItem(ItemScreen::new(view, slot.unwrap_or(SlotId(0))))
             }
             ScreenName::Describe => Screen::Describe(DescribeScreen::new(view, item.unwrap_or(0))),
-            ScreenName::Character => Screen::Character(CharacterScreen::new(view)),
+            ScreenName::Character => Screen::Character(Box::new(CharacterScreen::new(view))),
             ScreenName::Skills => Screen::Skills(SkillsScreen::new(view)),
             ScreenName::WeaponSkills => Screen::Skills(SkillsScreen::at_weapons(view)),
             ScreenName::Magic => Screen::Magic(MagicScreen::new(view)),

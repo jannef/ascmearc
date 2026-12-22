@@ -106,6 +106,7 @@ pub(crate) use title_scene::frame_rate as title_frame_rate;
 mod settle;
 mod shine;
 mod sign_screen;
+mod skill_rows;
 mod skills_screen;
 mod slow_eyes;
 mod snow;

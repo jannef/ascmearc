@@ -76,26 +76,12 @@ text = "You must choose a talent first."
 [nothing]
 text = "There is nothing to choose."
 
-# The headers of the skills, the weapon skills, the armour skills, and the fighting styles (the
-# caster styles among them).
-[armour]
-text = "Armour"
-
-[skills]
-text = "Skills"
-
-[styles]
-text = "Fighting styles"
-
 # What choosing a row does, in the footer.
 [verb_choose]
 text = "choose"
 
 [verb_roll]
 text = "roll"
-
-[weapons]
-text = "Weapons"
 
 # Where a level's rolls come from: `total`, how many; `from`, the sources, a list.
 [sources]

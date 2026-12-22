@@ -8,15 +8,16 @@ expression: shown
 
 
 
-
             ┌─ Level 2 · Skill rolls 3 ────────────────────────────────────────────────┐
             │                                                                          │
-            │ Skills                                                                   │
+            │ Body                                                                     │
             │ > a  Athletics         23  ────  +1                                      │
             │   b  Balance            8  ────  +1                                      │
-            │   c  Heal               6  ────  +1                                      │
+            │   c  Swim              18  ────  +1                                      │
+            │ People                                                                   │
             │   d  Intimidate         8  ────  +1                                      │
-            │   e  Swim              18  ────  +1                                      │
+            │ Wilds                                                                    │
+            │   e  Heal               6  ────  +1                                      │
             │ Weapons                                                                  │
             │   f  Long blades       20  ────  +1                                      │
             │   g  Spears             1  ────  1d2                                     │
