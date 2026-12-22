@@ -918,7 +918,7 @@ pub struct RollRules {
     /// (250: two and a half a point): the one brake on growth, the same for every skill.
     pub drag: u16,
     /// How much of `drag` each point of the character's affinity for the skill takes off
-    /// (15: 0.15 of a mark a point of value; [`crate::world::affinity`]).
+    /// (10: a tenth of a mark a point of value; [`crate::world::affinity`]).
     pub affinity: u16,
     /// The affinity a trade gives with its skill ([`crate::talent::CraftEffect::Trade`]).
     pub trade: i32,
@@ -936,7 +936,7 @@ impl Default for RollRules {
             intelligence_every: 4,
             spend: 50,
             drag: 250,
-            affinity: 15,
+            affinity: 10,
             trade: 2,
             taught: 1,
         }

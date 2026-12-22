@@ -43,8 +43,9 @@ marks = [0, 5, 12, 25, 50, 100, 150, 200, 255]
 #                     skills/, [marks] and [worth] in weapon_skills.toml, `cast_marks` in
 #                     spells.toml)
 #           affinity  what each point of the character's affinity for the skill (their class's,
-#                     race's, and birth sign's: classes/README.toml) takes off `drag`: 15, so
-#                     at the best (6) 1.6 marks a point of value and at the worst (-4) 3.1
+#                     race's, and birth sign's: classes/README.toml) takes off `drag`: 10, a
+#                     tenth of a mark a point, so at the best (6) 1.9 marks a point of value and at
+#                     the worst (-4) 2.9
 #           trade, taught  the affinity a craftsperson's trade gives with its skill, and the one a
 #                     skill a template trains gives (talents/README.toml `trade`, `trains`)
 [rolls]
@@ -53,6 +54,6 @@ intelligence_from = 14
 intelligence_every = 4
 spend = 50
 drag = 250
-affinity = 15
+affinity = 10
 trade = 2
 taught = 1

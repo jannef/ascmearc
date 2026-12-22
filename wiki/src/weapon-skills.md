@@ -87,7 +87,7 @@ trained by casting, count for more again (the Caster row). You start every skill
 > - **A hit:** against a foe of level 5 or more it earns 3 marks. Melee marks
 >   count at 25%: the hit is a 75% chance of one more mark.
 > - **Their affinity:** a warrior has +3, a human's +1 for every skill: +4 in all.
-> - **Their level's roll:** a value of 55 takes the first 104, so 96 count. That is
+> - **Their level's roll:** a value of 55 takes the first 115, so 85 count. That is
 >   past the ladder's 50, so the ladder gives `3d3`, 3 to 9.
 > - **A second roll:** the first spent half of all their marks, so 100 are left. After the smallest
 >   roll, another at 58 rolls `+1`.

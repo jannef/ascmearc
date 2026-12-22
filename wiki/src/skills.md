@@ -158,8 +158,8 @@ exactly 1. Every skill, weapon skill, fighting style, and spell follows this one
 ### Affinity
 
 Some characters learn a skill more easily than others. Your **affinity** for it says how much. Each
-point of affinity takes 0.15 of a mark off the two and a half; each point below zero adds 0.15.
-So a skill you have an affinity for goes on growing by big rolls to a higher value, and
+point of affinity takes a tenth of a mark off the two and a half; each point below zero adds a
+tenth. So a skill you have an affinity for goes on growing by big rolls to a higher value, and
 one you are bad at slows down early.
 
 Your affinity adds up from:
@@ -185,9 +185,9 @@ full marks leave nothing over from 102 on, so the last points come one at a time
 > [Stealth](skills.md#skill-stealth) at 40 and 180 marks in it.
 >
 > - A thief's affinity for it is +4, and every human's +1: a human thief's makes +5.
-> - With that, a value of 40 takes the first 70, so 110 count, and the ladder gives `3d4`, 3 to 12.
+> - With that, a value of 40 takes the first 80, so 100 count, and the ladder gives `3d4`, 3 to 12.
 >   Without any affinity it would take 100, so 80 would count, for `3d3`.
-> - The roll spends 90 marks and leaves 90. After the smallest roll, a second one at 43 rolls `1d5`.
+> - The roll spends 90 marks and leaves 90. After the smallest roll, a second one at 43 rolls `1d2`.
 
 The level-up screen shows these numbers before you choose. It lists your skills, then your weapon
 skills and fighting styles under their own headings. Beside each it shows the dice a roll on it
