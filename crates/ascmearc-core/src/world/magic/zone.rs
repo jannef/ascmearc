@@ -41,10 +41,10 @@
 //! draws, and with no zone on the level nothing here costs more than a look at an empty list.
 
 use super::cast::harmed_by;
-use super::spell::{Caster, burst_cells};
-use crate::action::{Event, SpellShape};
+use super::spell::Caster;
+use crate::action::Event;
 use crate::check;
-use crate::content::{BurstIce, Content, LightId, Shape, SpellId, Trait, ZoneKind};
+use crate::content::{BurstIce, Content, LightId, SpellId, Trait, ZoneKind};
 use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
@@ -174,27 +174,6 @@ impl LevelState {
 }
 
 impl World {
-    /// The cells `cast`'s zone would lie on, aimed from `here` at `at`, before the cast changes
-    /// who stands where (a burst goes off at the first creature in its way): none for a spell
-    /// that lays none.
-    pub(super) fn zone_cells(
-        &self,
-        cast: &Cast<'_>,
-        (here, at, range): (Pos, Pos, i32),
-        radius: i32,
-    ) -> Vec<Pos> {
-        if cast.def.effect.zone.is_none() {
-            return Vec::new();
-        }
-        let level = self.state.current();
-        if cast.def.shape == Shape::Line {
-            return self.bolt_line(here, at, range);
-        }
-        let center = self.burst_center(here, at, range);
-        let opaque = |p: Pos| p != center && level.is_opaque(&self.content, p);
-        burst_cells(center, radius, opaque)
-    }
-
     /// `cast` went off: its zone lies on `cells` for its turns. A fire's harm is rolled here,
     /// one number for all its time, and the ice under a fire melts.
     pub(in crate::world) fn lay_spell_zone(
@@ -266,43 +245,6 @@ impl World {
             light,
             spell,
         });
-    }
-
-    /// A hex that does nothing but lay its zone (Mirk, Slick): it flies as a burst or a line
-    /// does, and lies where it goes off whether or not it finds anyone.
-    pub(super) fn cast_zone(
-        &mut self,
-        cast: &Cast<'_>,
-        (at, range, radius): (Pos, i32, i32),
-        events: &mut Vec<Event>,
-    ) -> bool {
-        if !self.can_loose_here() || !self.within_reach(at, range, crate::msg::combat::AIM_CAST) {
-            return false;
-        }
-        let here = self.player_pos();
-        let cells = self.zone_cells(cast, (here, at, range), radius);
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
-        let center = match cast.def.shape {
-            Shape::Burst => self.burst_center(here, at, range),
-            _ => here,
-        };
-        self.sound_at(cast.def.look.noise, center);
-        // A hex of a type that flashes flashes too (`world/magic/flash.rs`).
-        self.flash(cast.def.damage_type, here, &cells);
-        if let Some(effect) = &cast.def.look.effect {
-            events.push(Event::Spell {
-                effect: effect.clone(),
-                origin: here,
-                shape: SpellShape::Burst { center, radius },
-                cells: cells.clone(),
-                cast: None,
-            });
-        }
-        self.lay_spell_zone(cast, cells, events);
-        true
     }
 
     /// The dev action `zone:KIND@X,Y,R` ([`crate::action::Action::Zone`]): a zone of `kind`

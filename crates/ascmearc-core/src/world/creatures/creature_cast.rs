@@ -1,8 +1,8 @@
 //! Creatures' spells: a `combat = "caster"`
 //! creature casts the spells of its type's `spells` list (`content/creature_spells.rs`) through
 //! the player's spell code: the same reach, roll, and degrees at its own stats
-//! ([`Cast::by_creature`]), the same areas, blows, spell types, and riders (`spell.rs`,
-//! `cast.rs::cast_single`, [`World::spell_lands`]). Enemy-only as a choice of its AI; an ally
+//! ([`Cast::by_creature`]), and what it does ([`World::spell_goes_off`]). Enemy-only as a choice
+//! of its AI; an ally
 //! caster casts the same way at its master's enemies.
 //!
 //! **Paid in mana**: each cast spends the spell's cost ([`crate::world::Actor::spell_cost`], through
@@ -46,22 +46,18 @@
 //! ("The spark shocks you."), a hex on a creature the player sees as theirs ("The goblin is
 //! weakened."), a heal as "The kobold looks better.". Unseen, the chanting is heard.
 
-use crate::action::{AttackKind, Event, SpellShape};
+use crate::action::{AttackKind, Event};
 use crate::content::{
-    ActionKind, Bolt, Burst, LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance, Trait,
-    harms_an_area,
+    ActionKind, LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance, Trait, harms_an_area,
 };
 use crate::fov::radius2;
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
 use crate::noise::Act;
-use crate::rng::draw;
-use crate::world::combat::fight;
-use crate::world::health::fear::Fright;
 use crate::world::magic::cast::Cast;
-use crate::world::magic::spell::{Caster, burst_cells, cone_cells};
-use crate::world::{ActorId, AttackSkills, World};
+use crate::world::magic::spell::{burst_cells, cone_cells};
+use crate::world::{ActorId, World};
 
 impl World {
     /// What a creature adds to its `attack` spells' roll: its level's quarter, as its natural
@@ -285,7 +281,7 @@ impl World {
         self.say_cast(id, def, on);
         if !fizzled {
             let from = events.len();
-            self.creature_spell_does((id, here), &cast, (on, at), events);
+            self.spell_goes_off(&cast, (here, at), events);
             let by = crate::action::SpellCast {
                 by: id,
                 school: def.school,
@@ -307,29 +303,6 @@ impl World {
             }
         }
         price
-    }
-
-    /// What creature `id`, standing on `here`, does with `cast` at `on`, standing on `at`, by
-    /// its kind (paid and said already).
-    pub(in crate::world) fn creature_spell_does(
-        &mut self,
-        (id, here): (ActorId, Pos),
-        cast: &Cast<'_>,
-        (on, at): (ActorId, Pos),
-        events: &mut Vec<Event>,
-    ) {
-        let def = cast.def;
-        match def.kind {
-            SpellPurpose::Buff => {
-                if let (Some((status, _)), Some(degrees)) = (def.effect.laid(), cast.degrees) {
-                    self.afflict(id, status, degrees, Some(id), events);
-                }
-            }
-            SpellPurpose::Heal => self.creature_heals(cast, on, events),
-            SpellPurpose::Hex => self.creature_hexes(id, cast, (here, at), events),
-            SpellPurpose::Damage => self.creature_harms(id, cast, (here, at), events),
-            _ => {}
-        }
     }
 
     /// Whether actor `id` stands within [`World::stop_within`] of the player.
@@ -361,181 +334,5 @@ impl World {
             (_, None) => Msg::new(msg::creatures::CASTS),
         };
         self.say(line.role("who", who).role("spell", name));
-    }
-
-    /// A heal by touch: hit points back to `on`, said as the player sees it.
-    fn creature_heals(&mut self, cast: &Cast<'_>, on: ActorId, events: &mut Vec<Event>) {
-        let Some(heal) = cast.roll else {
-            return;
-        };
-        let mut rng = draw!(
-            self,
-            "creature_cast/heal/{}/{}",
-            self.state.actors.key(cast.by),
-            self.state.actors.key(on)
-        );
-        let back = heal.roll(&mut rng, cast.reroll).max(0);
-        if on == self.state.player {
-            self.spell_heals(on, back, events);
-            return;
-        }
-        let Some(actor) = self.state.actors.get(&on) else {
-            return;
-        };
-        if self.perception.sees_actors_at(actor.pos) {
-            let who = self.called_phrase(actor);
-            self.say(Msg::new(msg::creatures::LOOKS_BETTER).role("who", who));
-        }
-        self.heal_by_magic(on, back, events);
-    }
-
-    /// A hex at the hostile on `at`: its status on it, or on everyone in a burst's cells but
-    /// the caster; each the player sees said ("The goblin is weakened."), the player's own by
-    /// the status's words.
-    fn creature_hexes(
-        &mut self,
-        id: ActorId,
-        cast: &Cast<'_>,
-        (here, at): (Pos, Pos),
-        events: &mut Vec<Event>,
-    ) {
-        let def = cast.def;
-        // Web lays its webs, which do the catching (`world/levels/web.rs`).
-        if def.effect.web {
-            self.creature_webs(id, cast, (here, at), events);
-            return;
-        }
-        let (Some((status, _)), Some(severity)) = (def.effect.laid(), cast.degrees) else {
-            return;
-        };
-        let level = self.state.current_level.clone();
-        let caught: Vec<ActorId> = if def.shape == Shape::Burst {
-            let range = cast.reach.range.unwrap_or(1);
-            let radius = cast.reach.radius.unwrap_or(1);
-            let center = self.burst_center(here, at, range);
-            self.sound_at(def.look.noise, center);
-            let lvl = self.state.current();
-            let cells = burst_cells(center, radius, |p| {
-                p != center && lvl.is_opaque(&self.content, p)
-            });
-            // A hex of a type that flashes flashes too (`world/magic/flash.rs`).
-            self.flash(def.damage_type, here, &cells);
-            if let Some(effect) = &def.look.effect {
-                events.push(Event::Spell {
-                    effect: effect.clone(),
-                    origin: here,
-                    shape: SpellShape::Burst { center, radius },
-                    cells: cells.clone(),
-                    cast: None,
-                });
-            }
-            let near = self.state.in_focus(&level);
-            (self.state.actors.of(&near))
-                .filter(|a| a.id != id && cells.contains(&a.pos))
-                .filter(|a| self.sees_flash(a, def.effect.only_sighted))
-                .map(|a| a.id)
-                .collect()
-        } else {
-            (self.state.actor_at(&level, at).map(|a| a.id))
-                .into_iter()
-                .collect()
-        };
-        let content = self.content.clone();
-        let word = (content.seen_phrase(status)).unwrap_or_else(|| fight::word("hexed"));
-        for target in caught {
-            if !self.state.actors.contains_key(&target) || self.state.death.is_some() {
-                continue;
-            }
-            let fear = self.spell_fear(def, (status, severity));
-            let fright = self.lay_status(Some(id), target, (status, severity), fear, events);
-            let them = &self.state.actors[&target];
-            if target != self.state.player && self.perception.sees_actors_at(them.pos) {
-                let who = self.called_phrase(them);
-                // A fear that did not take is told as the player's own hex's is (`cast.rs`).
-                let line = match fright {
-                    None | Some(Fright::Quails) => Some(
-                        Msg::new(msg::creatures::IS_STATUS)
-                            .role("who", who)
-                            .role("status", word.clone()),
-                    ),
-                    Some(_) => self.hex_words(who, status, fright),
-                };
-                if let Some(line) = line {
-                    self.say(line);
-                }
-            }
-        }
-    }
-
-    /// A damage spell at `at`, by its shape, as the player's cast strikes (`cast.rs`): the
-    /// shared bursts, lines, and cones, a ray's or a bolt's single blow (reflected by a shield
-    /// that turns spells), then its type's spread and what lands.
-    fn creature_harms(
-        &mut self,
-        id: ActorId,
-        cast: &Cast<'_>,
-        (here, at): (Pos, Pos),
-        events: &mut Vec<Event>,
-    ) {
-        let def = cast.def;
-        let range = cast.reach.range.unwrap_or(1);
-        let (roll, reroll) = (cast.roll.unwrap_or_default(), cast.reroll);
-        let effect = def.look.effect.clone().unwrap_or_default();
-        let caster = Caster::Actor(id);
-        let mut made = Vec::new();
-        let mut turned = None;
-        let rolled = match def.shape {
-            Shape::Burst => {
-                let burst = Burst {
-                    spell: effect,
-                    radius: cast.reach.radius.unwrap_or(1),
-                    damage: roll,
-                    reroll,
-                    kind: def.damage_type,
-                    blast: def.look.blast,
-                    ice: def.look.ice,
-                };
-                let center = self.burst_center(here, at, range);
-                self.sound_at(def.look.noise, center);
-                let only = &def.effect.only_tags;
-                self.cast_burst_at(caster, (here, center), (&burst, only), &mut made)
-            }
-            Shape::Line => {
-                let bolt = Bolt {
-                    spell: effect,
-                    length: range,
-                    damage: roll,
-                    reroll,
-                    kind: def.damage_type,
-                };
-                let path = self.bolt_line(here, at, range);
-                self.sound_at(def.look.noise, here);
-                let rolled = self.cast_bolt(caster, here, &path, &bolt, &mut made);
-                self.spell_type_cell(def.damage_type, path.last().copied(), &mut made);
-                rolled
-            }
-            Shape::Cone => {
-                self.sound_at(def.look.noise, here);
-                let cone = (&effect[..], roll, reroll, def.damage_type);
-                self.cast_cone(caster, (here, at, range), cone, &mut made)
-            }
-            Shape::Ray | Shape::Bolt | Shape::Touch => {
-                self.sound_at(def.look.noise, here);
-                let shot = (&effect[..], roll, reroll);
-                let by = (def, Some(AttackSkills::default()));
-                let rolled;
-                (turned, rolled) = self.cast_single(id, (here, at, range), shot, by, &mut made);
-                rolled
-            }
-            Shape::Myself => 0,
-        };
-        self.spell_type_spreads(id, (def, cast.reach.jumps), rolled, &mut made);
-        self.spell_lands(id, (def, &cast.riders), made, Some(cast), events);
-        // Spell reflection: a shield that turns spells sends it back at the creature.
-        if let Some(turned) = turned {
-            let mut back = Vec::new();
-            self.turn_back(&turned, &mut back);
-            self.spell_lands(turned.reflector, (def, &cast.riders), back, None, events);
-        }
     }
 }

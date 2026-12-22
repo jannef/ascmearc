@@ -121,7 +121,7 @@ impl World {
             .roll(&mut draw!(self, "spell_rule/heal_all/player"), cast.reroll)
             .max(0);
         for id in hurt {
-            self.spell_heals(id, back, events);
+            self.spell_heals(cast, id, back, events);
             self.spell_landed(cast, id, back > 0);
         }
         self.heal_sears_about(cast, (&undead, back, here), events);

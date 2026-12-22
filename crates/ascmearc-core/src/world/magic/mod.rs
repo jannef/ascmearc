@@ -12,6 +12,7 @@ pub(in crate::world) mod flash;
 mod forget;
 mod fork;
 mod free_hand;
+mod goes_off;
 mod hindrance;
 mod hush;
 pub(in crate::world) mod learn;

@@ -34,7 +34,7 @@ fn sheep_turns_the_player_into_a_sheep_for_a_while() {
         &content,
         (spell, content.spell(spell)),
     );
-    w.creature_spell_does((hag, here), &cast, (player, at), &mut Vec::new());
+    w.spell_goes_off(&cast, (here, at), &mut Vec::new());
     let me = w.state.player();
     assert_eq!(me.creature, creature(&w, "sheep"));
     // A form, over the player's own self, which comes back as it eases.

@@ -8,7 +8,7 @@
 //!   free bash, Shield rush, a second shield's), hit or miss, casts it at the cell of the one
 //!   bashed by its `on_bash` chance.
 //! - **The cast**: [`Cast::by_power`], the power's reach and roll, through the spell's own
-//!   code ([`World::creature_spell_does`]: its shape from the bearer's cell toward that cell,
+//!   code ([`World::spell_goes_off`]: its shape from the bearer's cell toward that cell,
 //!   its damage type, its messages, every immunity and resistance), paid by nothing. A cone
 //!   never holds its caster's cell. Its lines are said after the blow's (held into the news).
 //!
@@ -119,7 +119,7 @@ impl World {
             let who = self.called_phrase(me);
             self.say(Msg::new(msg::uniques::FLAMES_FROM_SHIELD).role("who", who));
         }
-        self.creature_spell_does((bearer, here), &cast, (other, at), events);
+        self.spell_goes_off(&cast, (here, at), events);
         let lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
         self.action.news.extend(lines);
     }
