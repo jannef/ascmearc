@@ -1,11 +1,10 @@
-//! The frame pace (`assets/data/pace.toml`): how often a window draws, by the
+//! The frame pace (`assets/data/looks/pace.toml`): how often a window draws, by the
 //! graphics quality, while anything on the screen moves, and while nothing does. The title
 //! scene, the death scene, and a run all follow it (docs/dev/client.md, `wait`).
-//! Presentation only: no rule reads it, so it is not in the content fingerprint.
 //!
 //! Load-time checks: `still` 1 to 240, each quality's `frames` 20 to 240.
 
-use super::{ContentError, GraphicsQuality};
+use ascmearc_core::content::{ContentError, GraphicsQuality};
 use serde::Deserialize;
 
 /// How many times a second a window draws.
@@ -45,7 +44,7 @@ impl ByQuality {
     }
 }
 
-/// Parses and checks `data/pace.toml`.
+/// Parses and checks `data/looks/pace.toml`.
 pub(super) fn parse(path: &str, text: &str) -> Result<FramePace, ContentError> {
     let err = |m: String| ContentError::new(path, m);
     let pace: FramePace = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -68,13 +67,13 @@ pub(super) fn parse(path: &str, text: &str) -> Result<FramePace, ContentError> {
 mod tests {
     use super::*;
 
-    const SHIPPED: &str = include_str!("../../../../assets/data/pace.toml");
+    const SHIPPED: &str = include_str!("../../../../assets/data/looks/pace.toml");
 
     // The shipped pace: as many frames or more at each quality up, and a still screen drawn
     // no oftener than a moving one.
     #[test]
     fn the_shipped_pace_rises_with_the_quality() {
-        let pace = parse("data/pace.toml", SHIPPED).expect("the shipped pace");
+        let pace = parse("data/looks/pace.toml", SHIPPED).expect("the shipped pace");
         let frames = GraphicsQuality::ALL.map(|q| pace.frames(q));
         assert!(
             frames[0] <= frames[1] && frames[1] <= frames[2],
@@ -86,16 +85,16 @@ mod tests {
     // A number out of its range is refused at load, with its name.
     #[test]
     fn a_number_out_of_range_is_refused() {
-        crate::test_support::refused_by(
-            |text| parse("data/pace.toml", text),
-            &[
-                (SHIPPED.replace("max = 60", "max = 9"), "frames.max is 9"),
-                (SHIPPED.replace("still = 20", "still = 0"), "still is 0"),
-                (
-                    SHIPPED.replace("low = 40", "low = 400"),
-                    "frames.low is 400",
-                ),
-            ],
-        );
+        for (text, message) in [
+            (SHIPPED.replace("max = 60", "max = 9"), "frames.max is 9"),
+            (SHIPPED.replace("still = 20", "still = 0"), "still is 0"),
+            (
+                SHIPPED.replace("low = 40", "low = 400"),
+                "frames.low is 400",
+            ),
+        ] {
+            let error = parse("data/looks/pace.toml", &text).expect_err(message);
+            assert!(error.message.contains(message), "{error}");
+        }
     }
 }

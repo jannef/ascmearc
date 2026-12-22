@@ -1,4 +1,4 @@
-//! The death scene (`[death]` in `assets/data/title.toml`, docs/dev/rendering.md "The
+//! The death scene (`[death]` in `assets/data/looks/title.toml`, docs/dev/rendering.md "The
 //! death scene"): behind the death screen, the world where the run
 //! ended drains of colour, turns to an old map on parchment, and burns away from its edges into
 //! the title's night.
@@ -20,6 +20,7 @@ use super::particle_mask;
 use crate::client::watch::{Revision, Tracked};
 use crate::frontend::particles::EmitterRow;
 use crate::game::GameContent;
+use crate::looks::DeathScene;
 use crate::render::console::Cell;
 use crate::render::death::{Look, Moment, Sheet};
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
@@ -30,7 +31,7 @@ use crate::render::title::noise::{hash, unit};
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{DeathScene, MaskSet};
+use ascmearc_core::content::MaskSet;
 use glam::{IVec2, UVec2, Vec2};
 
 /// How often the scene is worked out again while it changes, a second of visual time.
@@ -262,7 +263,7 @@ pub(super) fn draw(
             let most = if effects.glow { f32::MAX } else { 1.0 };
             sheet.marks(scene, moment, most, glyphs);
             // Shape light: the fire's and the paper's dabs lit by their shapes.
-            let tilt = content.0.shape_light().death;
+            let tilt = content.3.shape_light.death;
             for glyph in glyphs.iter_mut() {
                 *glyph = glyph.shaped(tilt);
             }
@@ -335,8 +336,7 @@ mod tests {
     use crate::settings::Settings;
 
     fn scene() -> DeathScene {
-        let content = crate::test_support::CONTENT.clone();
-        let title = content.title();
+        let title = &crate::test_support::GAME.3.title;
         title.death.clone().expect("the death scene")
     }
 

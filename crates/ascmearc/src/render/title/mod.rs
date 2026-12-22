@@ -1,4 +1,4 @@
-//! The title scene as a painting (`assets/data/title.toml`, `TitleScene`): a night skyline seen
+//! The title scene as a painting (`data/looks/title.toml`, `TitleScene`): a night skyline seen
 //! from the side, made of small dabs, each one glyph. Pure functions of the scene, the window,
 //! and the time; `ui/title_scene.rs` puts the result on the layers.
 //!
@@ -26,8 +26,8 @@ mod water;
 
 pub use easel::{Easel, lin};
 
+use crate::looks::TitleScene;
 use crate::render::free_glyph::SkyMask;
-use ascmearc_core::content::TitleScene;
 use glam::{IVec2, UVec2, Vec2, Vec3};
 use land::{Land, glare, lights};
 use noise::smooth;

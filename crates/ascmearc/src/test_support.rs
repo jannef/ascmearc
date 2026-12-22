@@ -1,6 +1,7 @@
 //! What the client's tests share.
 
 use crate::game::GameContent;
+use crate::looks::Looks;
 use ascmearc_core::content::Content;
 use ascmearc_core::{Action, World};
 use std::sync::{Arc, LazyLock};
@@ -9,11 +10,17 @@ use std::sync::{Arc, LazyLock};
 /// `&CONTENT` for a `&Content`, `CONTENT.clone()` for an `Arc`.
 pub(crate) use crate::ui::text::BUILTIN as CONTENT;
 
-/// [`CONTENT`] with its sounds and music.
+/// [`CONTENT`] with its looks and sounds and music.
 pub(crate) static GAME: LazyLock<GameContent> = LazyLock::new(|| {
-    let (sounds, music) =
-        crate::audio::load(&ascmearc_assets::files(), &CONTENT).expect("they load");
-    GameContent(CONTENT.clone(), Arc::new(sounds), Arc::new(music))
+    let files = ascmearc_assets::files();
+    let (sounds, music) = crate::audio::load(&files, &CONTENT).expect("they load");
+    let looks = Looks::load(&files, &CONTENT).expect("they load");
+    GameContent(
+        CONTENT.clone(),
+        Arc::new(sounds),
+        Arc::new(music),
+        Arc::new(looks),
+    )
 });
 
 /// A run of the arena that ended in death: the player bleeds out, unseen in the dark corner,

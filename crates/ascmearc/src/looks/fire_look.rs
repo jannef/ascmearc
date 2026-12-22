@@ -1,21 +1,17 @@
-//! How fire on the ground is drawn, finer than a cell (`assets/data/fire_look.toml`):
+//! How fire on the ground is drawn, finer than a cell (`assets/data/looks/fire_look.toml`):
 //! the display clock that plays each turn's fire a little behind the game, and the times and
-//! amounts of the burn mask's map mode. No colours: they are the burning terrains' and the
-//! fire damage type's char.
-//!
-//! The client reads it (`crates/ascmearc/src/ui/fire_burn.rs`, docs/dev/rendering.md "Fire
-//! transitions"). Presentation
-//! only: no rule reads it, so it is not in the content fingerprint.
+//! amounts of the burn mask's map mode, for `ui/fire_burn.rs` (docs/dev/rendering.md "Fire
+//! transitions"). No colours: they are the burning terrains' and the fire damage type's char.
 //!
 //! Load-time checks: every number finite and at least 0; `catch_up`, `grain`, `settle`, and
 //! `cooling` above 0; `edge`, `body`, and `flame` at most 1; `replay` at most `jump`; each soot
 //! share above 0 and at most 1; `dabs` at most 32 and `dab_size` at most 2; `dab_glyphs` 1 to 16
 //! glyphs, none of them a blank.
 
-use super::ContentError;
+use ascmearc_core::content::ContentError;
 use serde::Deserialize;
 
-/// The numbers of `data/fire_look.toml`; times in game seconds unless named otherwise.
+/// The numbers of `data/looks/fire_look.toml`; times in game seconds unless named otherwise.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FireLook {
@@ -70,7 +66,7 @@ pub struct FireLook {
     pub soot_wall: f32,
 }
 
-/// Parses and checks `data/fire_look.toml`.
+/// Parses and checks `data/looks/fire_look.toml`.
 pub(super) fn parse(path: &str, text: &str) -> Result<FireLook, ContentError> {
     let err = |m: String| ContentError::new(path, m);
     let f: FireLook = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -143,7 +139,6 @@ pub(super) fn parse(path: &str, text: &str) -> Result<FireLook, ContentError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::builtin as content;
 
     const LOOK: &str = "catch_up = 0.5\njump = 30\nreplay = 6\nscorch = 6\nfray = 1.5\n\
         grain = 0.3\nedge = 0.3\nfill = 3\napart = 10\nsettle = 2\nflare = 2\nflame = 0.5\nbody = 0.5\ncooling = 6\nwarmth = 1\nembers = 0.5\n\
@@ -181,7 +176,7 @@ mod tests {
     /// The shipped file loads with the built-in content.
     #[test]
     fn the_shipped_file_loads() {
-        let look = content().fire_look().clone();
+        let look = &crate::test_support::GAME.3.fire;
         assert!(look.replay <= look.jump && look.catch_up > 0.0, "{look:?}");
     }
 }

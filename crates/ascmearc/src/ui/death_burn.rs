@@ -9,10 +9,10 @@
 
 use super::death_scene::Cover;
 use crate::frontend::{BURN_TINTS, Burn, BurnField, BurnParams};
+use crate::looks::DeathScene;
 use crate::render::Effects;
 use crate::render::death::Sheet;
 use crate::render::lighting::MARGIN;
-use ascmearc_core::content::DeathScene;
 use ascmearc_shade::{CellLight, shade};
 use glam::{IVec2, Vec3};
 
@@ -125,8 +125,7 @@ mod tests {
     use glam::{UVec2, Vec2};
 
     fn scene() -> DeathScene {
-        let content = crate::test_support::CONTENT.clone();
-        let title = content.title();
+        let title = &crate::test_support::GAME.3.title;
         title.death.clone().expect("the death scene")
     }
 
@@ -148,8 +147,7 @@ mod tests {
         grid.console.resize(4, 3);
         let on = (layout.origin - cell, IVec2::new(6, 5));
         let light = VisualLight::default();
-        let content = crate::test_support::CONTENT.clone();
-        let title = content.title();
+        let title = &crate::test_support::GAME.3.title;
         let work = Brushwork {
             easel: Easel::new(&title.canvas, cell * Vec2::new(4.0, 3.0), cell),
             brush: &title.brush,

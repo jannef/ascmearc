@@ -5,7 +5,7 @@
 
 use super::easel::{Easel, lin};
 use super::noise::{draw, draw3, folds, hash, smooth, unit};
-use ascmearc_core::content::{CloudLayer, TitleFlash as Flash, TitleScene};
+use crate::looks::{CloudLayer, TitleFlash as Flash, TitleScene};
 use glam::{IVec2, Vec2, Vec3};
 
 const CLOUD: u64 = 0x1656_67b1_9e37_79f9;

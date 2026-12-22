@@ -28,6 +28,7 @@ use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{self, LightMode, LightParams};
 use crate::game::{Game, GameContent};
 use crate::input::InputMode;
+use crate::looks::{Looks, ViewSway};
 use crate::render::anim::AnimTable;
 use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::clouds;
@@ -45,13 +46,12 @@ use crate::render::title::Easel;
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
 use crate::settings::{Palette, Role, Settings};
 use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, ShapeLight};
 use glam::{IVec2, UVec2};
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console
 /// (for its size), and what the rendering keeps (`render::Rendering`): where the console sits,
 /// the atlas and its font, the animation table, the visual clock, the effect switches, and the
-/// lighting.
+/// lighting; and the looks.
 #[derive(Clone, Copy)]
 pub(crate) struct Shared<'a> {
     pub console: &'a Console,
@@ -66,10 +66,11 @@ pub(crate) struct Shared<'a> {
     pub light_mode: LightMode,
     pub creature_shadows: bool,
     pub corner_shadows: bool,
+    pub looks: &'a Looks,
 }
 
 impl<'a> Shared<'a> {
-    pub(crate) fn of(rendering: &'a Rendering, console: &'a Console) -> Self {
+    pub(crate) fn of(rendering: &'a Rendering, console: &'a Console, looks: &'a Looks) -> Self {
         Self {
             console,
             layout: &rendering.layout,
@@ -81,6 +82,7 @@ impl<'a> Shared<'a> {
             light_mode: rendering.light_mode,
             creature_shadows: rendering.creature_shadows,
             corner_shadows: rendering.corner_shadows,
+            looks,
         }
     }
 }
@@ -259,7 +261,7 @@ impl MapPresentation {
         overlays: &Tracked<DevOverlays>,
         shared: Shared,
     ) {
-        let title = content.0.title();
+        let title = &shared.looks.title;
         let Some(scene) = title.death.as_ref() else {
             return self.present(game, settings, mode, overlays, shared);
         };
@@ -351,6 +353,7 @@ impl MapPresentation {
             light_mode,
             creature_shadows,
             corner_shadows,
+            looks,
         } = shared;
         self.take(Layers::Run);
         let m = &mut self.memory;
@@ -381,8 +384,8 @@ impl MapPresentation {
         sounds::track(game, visual, &mut self.sounds, &mut m.sounds);
         slow_eyes::track(game, visual, effects, &mut self.eyes, &mut m.eyes);
         vignette::track(game, visual, effects, &mut self.vignette, &mut m.vignette);
-        sway::track(game, visual, &mut self.sway, &mut m.sway);
-        m.fire.update(game, visual, effects);
+        sway::track(game, &looks.sway, visual, &mut self.sway, &mut m.sway);
+        m.fire.update(game, &looks.fire, visual, effects);
 
         super::draw_map_layer(
             game,
@@ -405,7 +408,13 @@ impl MapPresentation {
             &mut m.map,
         );
         let grid = &self.grid;
-        (m.fire).place(grid, game.world.content(), settings.palette, effects);
+        (m.fire).place(
+            grid,
+            game.world.content(),
+            &looks.fire,
+            settings.palette,
+            effects,
+        );
 
         missiles::lights(game, visual, &self.missiles, &mut self.transients);
         spells::lights(game, visual, effects, &self.spells, &mut self.spell_lights);
@@ -419,6 +428,7 @@ impl MapPresentation {
             clouds: clouds::shadows(&view, effects).filter(|_| !flat),
             shadows: creature_shadows,
             glyph_shadows: self.grid.shadows,
+            sheen: looks.shape_light.highlights.numbers(),
         };
         let moment = Moment {
             transients: &self.transients,
@@ -487,15 +497,21 @@ impl MapPresentation {
         sounds::emit(game, grid, visual, effects, settings, &self.sounds, free);
         sensed::emit(game, grid, settings, (&mut m.sensed, free));
         // The dead fading, under the living.
-        let shape = game.world.content().shape_light();
-        dying::emit(grid, visual, settings, shape, &self.dying, free);
+        dying::emit(
+            grid,
+            visual,
+            settings,
+            &looks.shape_light,
+            &self.dying,
+            free,
+        );
         let creatures = (&mut m.creatures, &mut *free);
         glyphs::emit(
             game,
             grid,
             &self.motion,
             visual,
-            (effects, light_fx),
+            (effects, light_fx, looks.shape_light.map),
             settings,
             creatures,
         );
@@ -528,7 +544,7 @@ impl MapPresentation {
         // The fire's flames on the ground, as dabs (`fire_dabs.rs`).
         let content = game.world.content();
         fire_dabs::emit(
-            content,
+            (content, &looks.fire),
             grid,
             visual,
             effects,
@@ -569,29 +585,15 @@ impl MapPresentation {
         1.0 - self.spell_lights.keep() * self.eyes.factor().min(1.0)
     }
 
-    /// Shape light of the scene on the map's layers (`data/shape_light.toml`): its
-    /// tilt on the map, and the rest of the file (the lean, the walls' faces). A run's from its
-    /// own content, the
-    /// title scene's and the death scene's from the client's `content`, as their glyphs take
-    /// it.
-    pub(crate) fn shape_light(
-        &self,
-        content: &Content,
-        run: Option<&Tracked<Game>>,
-    ) -> (f32, ShapeLight) {
-        let of = |c: &Content, pick: fn(&ShapeLight) -> f32| {
-            let shape = c.shape_light();
-            (pick(shape), *shape)
-        };
-        match (self.memory.owner, run) {
-            (Some(Layers::Title), _) => of(content, |s| s.title),
-            (Some(Layers::Death), _) => of(content, |s| s.death),
+    /// Shape light's tilt of the scene on the map's layers (`data/looks/shape_light.toml`).
+    pub(crate) fn shape_tilt(&self, shared: Shared) -> f32 {
+        let shape = &shared.looks.shape_light;
+        match self.memory.owner {
+            Some(Layers::Title) => shape.title,
+            Some(Layers::Death) => shape.death,
             // Flat light is the game's light and no more: no tilt.
-            (_, Some(run)) if self.light_params.mode == LightMode::Flat => {
-                (0.0, *run.world.content().shape_light())
-            }
-            (_, Some(run)) => of(run.world.content(), |s| s.map),
-            (_, None) => of(content, |s| s.map),
+            _ if self.light_params.mode == LightMode::Flat => 0.0,
+            _ => shape.map,
         }
     }
 
@@ -747,13 +749,14 @@ impl MapPresentation {
     pub(crate) fn pack_warp(
         &self,
         run: Option<&Tracked<Game>>,
+        table: &ViewSway,
         effects: &Effects,
         time: f32,
         scale: f32,
     ) -> Option<frontend::Warp> {
         let game = run.filter(|_| self.memory.owner == Some(Layers::Run))?;
         let content = game.world.content();
-        let sway = sway::sway(&self.sway, content.view_sway(), effects, time, scale);
+        let sway = sway::sway(&self.sway, table, effects, time, scale);
         let rings = if effects.distortion {
             self.spells.rings(content, &self.grid, time, scale)
         } else {

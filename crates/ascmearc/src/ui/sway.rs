@@ -1,5 +1,5 @@
 //! The world sways (design `fx-eye-candy` 4.20): while the player reels (one of the statuses
-//! `data/sway.toml` names, from `own_effects`) or stands in deep water (the cell under them, as
+//! `looks/sway.toml` names, from `own_effects`) or stands in deep water (the cell under them, as
 //! they see it, is `swim` terrain), the whole map view wavers slowly by a pixel or two. Reeling,
 //! the view moves as one around an ellipse; under water, a travelling wave moves rows and columns
 //! apart. Each eases in as its state begins and out as it ends; the UI over the map stays still.
@@ -14,8 +14,8 @@
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::game::Game;
+use crate::looks::{SwayMotion, ViewSway};
 use crate::render::{Effects, VisualTime};
-use ascmearc_core::content::{SwayMotion, ViewSway};
 use ascmearc_core::perception::CellView;
 use std::f32::consts::TAU;
 
@@ -67,6 +67,7 @@ impl Fade {
 /// Reads a new turn: whether the player reels and whether they are under water.
 pub(super) fn track(
     game: &Tracked<Game>,
+    table: &ViewSway,
     visual: &VisualTime,
     sway: &mut WorldSway,
     watch: &mut Seen,
@@ -75,7 +76,6 @@ pub(super) fn track(
         return;
     }
     let (content, view) = (game.world.content(), game.world.perception());
-    let table = content.view_sway();
     let reels =
         (table.reel.as_ref()).is_some_and(|r| view.own_effects().any(|s| r.statuses.contains(&s)));
     let under = match view.cell(view.viewer()) {
@@ -139,7 +139,7 @@ pub(super) fn sway(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::content::{Reel, Waver};
+    use crate::looks::{Reel, Waver};
 
     fn motion(ease: f32) -> SwayMotion {
         SwayMotion {

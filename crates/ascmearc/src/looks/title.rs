@@ -1,7 +1,6 @@
-//! The title scene (`assets/data/title.toml`, whose header has every field): the painting behind
-//! the main menu, a night skyline seen from the side and painted in small glyphs by the client
-//! (`crates/ascmearc/src/render/title/`, docs/dev/rendering.md "The title scene"). Presentation only: no rule reads it, so it
-//! is not in the content fingerprint.
+//! The title scene (`assets/data/looks/title.toml`, whose header has every field): the painting
+//! behind the main menu, a night skyline seen from the side and painted in small glyphs by
+//! `render/title/` (docs/dev/rendering.md "The title scene").
 //!
 //! Measures: a place across is a share of the window's width; a height is measured up from the
 //! window's bottom in **spans** (the window's width, or `canvas.widest` window heights if that
@@ -13,8 +12,10 @@
 
 use super::death_scene::{self, DeathScene};
 use super::pace::ByQuality;
-use super::{Content, ContentError, GraphicsQuality, ParticleKindId};
-use crate::color::Rgb;
+use ascmearc_core::color::Rgb;
+use ascmearc_core::content::{
+    Content, ContentError, GraphicsQuality, ParticleKind, ParticleKindId, Ref,
+};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -96,7 +97,7 @@ impl TitleScene {
 
 /// How often the scene is made again, times a second of visual time: the wash (and the
 /// particles' emitters) while anything moves, and per graphics quality the dabs. How often a
-/// window draws it is the frame pace's (`data/pace.toml`, [`FramePace`](super::FramePace)).
+/// window draws it is the frame pace's (`data/looks/pace.toml`, [`FramePace`](super::FramePace)).
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pace {
@@ -376,7 +377,7 @@ pub struct Water {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Field {
-    #[serde(deserialize_with = "super::Ref::<super::ParticleKind>::read")]
+    #[serde(deserialize_with = "Ref::<ParticleKind>::read")]
     pub kind: ParticleKindId,
     #[serde(default = "one")]
     pub density: f32,
@@ -386,7 +387,7 @@ pub struct Field {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Emitter {
-    #[serde(deserialize_with = "super::Ref::<super::ParticleKind>::read")]
+    #[serde(deserialize_with = "Ref::<ParticleKind>::read")]
     pub kind: ParticleKindId,
     pub at: [f32; 2],
 }
@@ -474,7 +475,7 @@ impl Check<'_> {
     }
 }
 
-/// Parses and checks `data/title.toml` against the loaded particle kinds.
+/// Parses and checks `data/looks/title.toml` against the loaded particle kinds.
 pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<TitleScene, ContentError> {
     let c = Check { path };
     let mut scene: TitleScene = toml::from_str(text).map_err(|e| c.err(e.to_string()))?;
@@ -648,29 +649,27 @@ fn check(c: &Check, scene: &TitleScene) -> Result<(), ContentError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::ContentFiles;
+    use crate::looks::Looks;
+    use crate::test_support::{CONTENT, GAME};
 
-    const PATH: &str = "data/title.toml";
+    const PATH: &str = "data/looks/title.toml";
 
-    fn load_with(text: &str) -> Result<Content, ContentError> {
-        let mut files = ContentFiles::builtin();
+    fn load_with(text: &str) -> Result<Looks, ContentError> {
+        let mut files = ascmearc_assets::files();
         files.insert(PATH, text);
-        Content::load(&files)
+        Looks::load(&files, &CONTENT)
     }
 
     fn shipped() -> String {
-        ContentFiles::builtin().get(PATH).unwrap().to_string()
+        include_str!("../../../../assets/data/looks/title.toml").to_string()
     }
 
     #[test]
     fn the_shipped_scene_loads_with_its_sky_its_land_and_its_particles() {
-        let content = crate::test_support::builtin();
-        let scene = content.title();
+        let scene = &GAME.3.title;
         assert!(!scene.clouds.is_empty() && !scene.ridges.is_empty());
         assert!(!scene.features.is_empty() && !scene.lights.is_empty());
         assert!(scene.fields.len() + scene.emitters.len() > 0);
-        // Its glyphs are in the content's, so the atlas has them.
-        assert!(scene.glyphs().is_subset(&content.glyphs()));
         assert!(scene.frost.is_some());
     }
 
@@ -751,15 +750,7 @@ mod tests {
     fn without_a_death_table_there_is_no_death_scene() {
         let shipped = shipped();
         let cut = &shipped[..shipped.find("\n[death]").expect("a [death] table")];
-        let content = load_with(cut).unwrap();
-        assert!(content.title().death.is_none());
-    }
-
-    #[test]
-    fn the_scene_is_not_in_the_fingerprint() {
-        let a = crate::test_support::builtin().fingerprint_for("showcase");
-        let text = shipped().replace("seed = ", "seed = 1");
-        assert_ne!(text, shipped());
-        assert_eq!(a, load_with(&text).unwrap().fingerprint_for("showcase"));
+        let looks = load_with(cut).unwrap();
+        assert!(looks.title.death.is_none());
     }
 }

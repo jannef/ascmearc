@@ -154,7 +154,7 @@ impl Client {
     pub(crate) fn new(args: &Args, start: Start) -> Self {
         let saves = SaveStore::from_args(args);
         // The atlas's characters, so that the font holds what it draws (the content's glyphs).
-        let chars = crate::render::atlas::glyph_set(start.content.0.glyphs());
+        let chars = crate::render::atlas::glyph_set(start.content.glyphs());
         let font = Font::of(&chars).expect("the bundled font is valid");
         let quality =
             (start.content.0.particles().limits()).quality(start.settings.graphics_quality);
@@ -299,7 +299,7 @@ impl Client {
 
         // The presentation, which reads the result: the map's, then the UI's draw over the map
         // as this frame placed it; and the layers are packed.
-        let shared = Shared::of(&self.rendering, &self.console);
+        let shared = Shared::of(&self.rendering, &self.console, &self.content.3);
         match &self.run {
             // Behind the death screen: the world turns to a paper map and burns away.
             Some(run) if self.screens.shows_death() => {
@@ -313,12 +313,12 @@ impl Client {
             None => (self.map).present_title(&self.content, &self.settings, shared),
         }
         self.draw();
-        let shared = Shared::of(&self.rendering, &self.console);
+        let shared = Shared::of(&self.rendering, &self.console, &self.content.3);
         let light = self.map.pack_light(resend);
         let light_params = self.map.light_params();
         let burn = self.map.pack_burn(resend);
         let glow = self.map.pack_glow(resend, shared);
-        let shape = (self.map).shape_light(&self.content.0, self.run.as_ref());
+        let shape = (self.map.shape_tilt(shared), self.content.3.shape_light);
         let glyphs = self.map.pack_glyphs(resend, shared, shape.1.lean);
         let dim = self.map.dim();
         let (settings, content, run) = (&self.settings, &self.content, self.run.as_ref());
@@ -348,7 +348,13 @@ impl Client {
         let (time, effects) = (self.rendering.visual.seconds, self.rendering.effects);
         let (tints, fading) = self.map.pack_tints(effects.screen_fades, time);
         let scale = self.rendering.layout.scale;
-        let warp = (self.map).pack_warp(self.run.as_ref(), &effects, time, scale);
+        let warp = (self.map).pack_warp(
+            self.run.as_ref(),
+            &self.content.3.sway,
+            &effects,
+            time,
+            scale,
+        );
         // Before the capture is asked for: the last capture's frame is quiet too.
         let audio = self.audio(dt);
         let mut frame = Frame {
@@ -398,7 +404,7 @@ impl Client {
     }
 
     /// How long the host may wait for the next `frame` if nothing happens (`Frame::wait`), so
-    /// that the window draws at the frame pace the graphics quality takes (`data/pace.toml`),
+    /// that the window draws at the frame pace the graphics quality takes (`data/looks/pace.toml`),
     /// not at the display's rate. Over a run, a frame of the pace's `frames` while anything in
     /// it moves, of its `still` while nothing does (`pace.rs`): from the start of this frame,
     /// which is where the host counts the wait from (`fading`: the frame's tints fade). On a
@@ -413,7 +419,7 @@ impl Client {
         let run = self.map.shows_run();
         let moves = self.motion.moves(frame, fading, run);
         let (quality, effects) = (self.settings.graphics_quality, &self.rendering.effects);
-        let (pace, time) = (self.content.0.pace(), self.rendering.visual.seconds);
+        let (pace, time) = (&self.content.3.pace, self.rendering.visual.seconds);
         let still = if run {
             Some(
                 1.0 / if moves {
@@ -423,7 +429,7 @@ impl Client {
                 },
             )
         } else if frame.post.tints.is_empty() && frame.post.warp.is_none() {
-            let rate = crate::ui::title_frame_rate(self.content.0.title(), pace, quality, effects);
+            let rate = crate::ui::title_frame_rate(&self.content.3.title, pace, quality, effects);
             self.map.still_for(time, rate)
         } else {
             None
@@ -1562,7 +1568,7 @@ mod tests {
     fn a_run_is_drawn_at_the_frame_pace_and_at_still_when_nothing_moves() {
         use crate::settings::{EffectSwitches, GraphicsQuality};
         use std::time::Duration;
-        let pace = *CONTENT.pace();
+        let pace = GAME.3.pace;
         let every = |rate: f32| Duration::from_secs_f32(1.0 / rate);
         let resized = InputEvent::Resized {
             size: [1280, 720],
@@ -1607,7 +1613,7 @@ mod tests {
     #[test]
     fn heat_haze_keeps_a_run_at_the_frame_pace_until_it_is_switched_off() {
         use crate::settings::EffectSwitches;
-        let pace = *CONTENT.pace();
+        let pace = GAME.3.pace;
         let every = |rate: f32| std::time::Duration::from_secs_f32(1.0 / rate);
         let mut client = client();
         let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
@@ -1635,7 +1641,7 @@ mod tests {
     fn an_easing_exposure_keeps_a_still_run_at_the_frame_pace() {
         use crate::settings::{EffectSwitches, GraphicsQuality};
         use std::time::Duration;
-        let pace = *CONTENT.pace();
+        let pace = GAME.3.pace;
         let every = |rate: f32| Duration::from_secs_f32(1.0 / rate);
         let (frames, still) = (every(pace.frames(GraphicsQuality::Max)), every(pace.still));
         let mut client = client();

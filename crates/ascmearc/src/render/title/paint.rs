@@ -6,7 +6,7 @@ use super::easel::{Easel, lin, nth};
 use super::land::{Land, Tint, falloff, lava_color};
 use super::noise::{draw, draw3, hash, smooth, unit};
 use super::{Painting, water::Glint};
-use ascmearc_core::content::TitleScene;
+use crate::looks::TitleScene;
 use glam::{IVec2, Vec2, Vec3};
 
 /// Salt of the lattice's dabs.

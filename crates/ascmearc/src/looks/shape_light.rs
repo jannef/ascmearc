@@ -1,15 +1,12 @@
-//! Shape light (`assets/data/shape_light.toml`): how much a lit object is lit from its
-//! sides, each scene on its own.
-//!
-//! The client sends these to the console and the free glyphs (`render/free_glyph.rs`,
-//! docs/dev/rendering.md "Light"). Presentation only: no
-//! rule reads it, so it is not in the content fingerprint.
+//! Shape light (`assets/data/looks/shape_light.toml`): how much a lit object is lit from its
+//! sides, each scene on its own, on the console and the free glyphs (`render/free_glyph.rs`,
+//! docs/dev/rendering.md "Light").
 //!
 //! Load-time checks: the lean is finite and above 0, every tilt 0 to 1, a wall face's band at
 //! least 0 and its fall above 0, together at most 1; the highlights' numbers finite and at
 //! least 0, their `size` and `full` above 0.
 
-use super::ContentError;
+use ascmearc_core::content::ContentError;
 use serde::Deserialize;
 
 /// Shape light's numbers: how readily a side lights its half, and each scene's tilt (0: off).
@@ -129,7 +126,7 @@ struct Tilt {
     death: f32,
 }
 
-/// Parses and checks `data/shape_light.toml`.
+/// Parses and checks `data/looks/shape_light.toml`.
 pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> {
     let err = |m: String| ContentError::new(path, m);
     let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -169,7 +166,6 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::builtin as content;
 
     const SHAPE: &str = "lean = 0.2\n\n[tilt]\nmap = 0.3\n";
 
@@ -206,7 +202,7 @@ mod tests {
     /// short of embossed.
     #[test]
     fn the_shipped_file_tilts_every_scene_short_of_embossed() {
-        let shape = *content().shape_light();
+        let shape = crate::test_support::GAME.3.shape_light;
         for tilt in [shape.map, shape.title, shape.death] {
             assert!(tilt > 0.0 && tilt <= 0.8, "{shape:?}");
         }
