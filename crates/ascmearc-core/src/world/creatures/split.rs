@@ -2,7 +2,7 @@
 //! cut in two is two things, and what lived in a corpse crawls out of it. The data is
 //! `content/split.rs`.
 //!
-//! - **Splitting** ([`World::split`], one line in `fight.rs::resolve`, after a blow that left
+//! - **Splitting** ([`World::split`], one line in `blow.rs::resolve`, after a blow that left
 //!   its target alive): a blow of a kind its type's `splits` lists (the sword's slashing and
 //!   piercing; never the mace's bludgeoning, fire, or acid) that leaves it with at least
 //!   `2 × least` hit points halves them: it keeps the greater half, and a second creature of

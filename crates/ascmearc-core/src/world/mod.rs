@@ -667,7 +667,7 @@ pub struct World {
     /// several, `ally.rs`, `familiar.rs`) makes no second check. Cleared as each creature acts.
     missed_looks: Vec<(ActorId, ActorId)>,
     /// Every attack that rolled to hit, as (attacker, target, sneak attack) (tests only;
-    /// `fight.rs::resolve`).
+    /// `blow.rs::resolve`).
     #[cfg(test)]
     pub(crate) sneak_log: Vec<(ActorId, ActorId, bool)>,
     /// The game time of the last perception (not saved: a loaded world has just perceived its

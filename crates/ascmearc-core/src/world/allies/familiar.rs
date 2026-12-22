@@ -9,7 +9,7 @@
 //!   retinue on the overworld), named on `companion/name/<actor id>` (one draw) unless it is the
 //!   one remembered come back, and remembered from then on (`Character::familiar`, with its
 //!   tier); one of a lower tier gives way to it ([`World::familiar_departs`]);
-//! - **the touch** ([`World::familiar_touch`], from `fight.rs::resolve`): a hit of its that
+//! - **the touch** ([`World::familiar_touch`], from `blow.rs::resolve`): a hit of its that
 //!   leaves the target alive lays its master's hex (`[familiar] touch`, Evil eye's status) at the
 //!   degrees she would cast it now, **with her as the giver**, and refreshes every other hex of
 //!   hers on the target at its own degree (a hex that stacks by refreshing): her hexes stick, and
@@ -230,7 +230,7 @@ impl World {
 
     /// The bite (the module docs): `attacker`'s `blow` at `target`, more by its tier's `bite`
     /// when it hit, the attacker is a familiar, and the target is under a hex of its master's
-    /// (from `fight.rs::resolve`, beside `lore_blow`). No draw.
+    /// (from `blow.rs::resolve`, beside `lore_blow`). No draw.
     pub(in crate::world) fn familiar_bite(
         &self,
         attacker: ActorId,

@@ -6,7 +6,7 @@
 //!   `glare.rs`'s to-hit and news, the rest's watch); and a Flare's flash (`only_sighted`) passes
 //!   its wearer by ([`World::sees_flash`]).
 //! - **From the dark**: [`World::out_of_the_dark`] asks of an attack that rolls to hit (a blow, a
-//!   shot, a throw in `fight.rs::resolve`; a spell's in `cast.rs::spell_attack`) whether its
+//!   shot, a throw in `blow.rs::resolve`; a spell's in `cast.rs::spell_attack`) whether its
 //!   maker wears it, the light on their own cell is below its `dark_below`, and the light on the
 //!   target's is `lit_from` or more, both on the current level as a normal eye perceives it (the
 //!   light the status bar's Light reads: `sight::light`). If so the attack gets

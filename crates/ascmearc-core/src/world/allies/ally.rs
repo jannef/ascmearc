@@ -345,7 +345,7 @@ impl World {
     }
 
     /// `profile` with what an ally's master gives its blows (Beast-bond's to-hit); as it was for
-    /// anyone else. One of `fight.rs::resolve`'s hooks.
+    /// anyone else. One of `blow.rs::resolve`'s hooks.
     pub(in crate::world) fn ally_blow(&self, attacker: ActorId, mut profile: Profile) -> Profile {
         if let Some(mods) = self.ally_mods(attacker) {
             profile.to_hit += mods.to_hit;

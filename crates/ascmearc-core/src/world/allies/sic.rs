@@ -113,7 +113,7 @@ impl World {
     }
 
     /// `profile` of a blow by `attacker`, a sure critical while it suffers a status with
-    /// `auto_critical` (Savage). One of `fight.rs::resolve`'s hooks.
+    /// `auto_critical` (Savage). One of `blow.rs::resolve`'s hooks.
     pub(in crate::world) fn savage_blow(&self, attacker: ActorId, mut profile: Profile) -> Profile {
         if self.savage_status(attacker).is_some() {
             profile.sure_critical = true;
