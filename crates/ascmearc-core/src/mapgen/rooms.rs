@@ -595,8 +595,9 @@ pub(super) fn cut_loops(
 }
 
 /// Digs a corridor between two rooms, each named with the side it leaves by, and puts doors at both
-/// ends. With `None` it leaves by any, and a bend right before a door costs nothing. `rock` is what each cell of rock costs, against 1 for a corridor's,
-/// and `turn` what a bend does. False if no corridor fits.
+/// ends. With `None` it leaves by any, and a bend right before a door costs nothing. `rock` is what
+/// each cell of rock costs, against 1 for a corridor's, and `turn` what a bend does. False if no
+/// corridor fits.
 pub(super) fn join(
     canvas: &mut Canvas,
     rooms: &mut [Room],
