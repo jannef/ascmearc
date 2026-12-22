@@ -1306,7 +1306,7 @@ impl World {
             return false;
         }
         let damage = left;
-        if matches!(harm, Harm::Actor(_)) && self.unstoppable(id, damage, events) {
+        if matches!(harm, Harm::Actor(_)) && self.holds_on(id, damage, events) {
             return false;
         }
         // What a unique weapon keeps of it (`tally.rs`).
