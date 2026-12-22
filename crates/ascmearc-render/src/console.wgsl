@@ -135,9 +135,6 @@ const GLINT_GAIN: f32 = 0.5;
 @group(1) @binding(7) var sdf: texture_2d<f32>;
 // The solid field (`solid.rs`): the map's ambient occlusion and air.
 @group(1) @binding(13) var solid_field: texture_2d<f32>;
-// The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
-// `frontend/layers.rs`).
-const SOLID_MARGIN: f32 = 2.0;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
 // keeps of the sky's shadows, each channel's (red, green, blue; none on the ink of a thing as
 // tall as the shadow there or taller), and what the ground keeps under the drop shadows (alpha).
@@ -194,7 +191,7 @@ fn snow_white(at: vec2<f32>, light: CellLight) -> vec3<f32> {
 // Ambient occlusion at pixel `px` of the grid: how shut in by solid cells it is, 0 to 1, read
 // between the solid field's texels; none on a solid cell itself.
 fn occlusion_at(px: vec2<f32>) -> f32 {
-    let at = px / params.cell_size + SOLID_MARGIN;
+    let at = px / params.cell_size + f32(SOLID_MARGIN);
     if is_solid(vec2<i32>(floor(at))) {
         return 0.0;
     }
@@ -214,8 +211,8 @@ const EDGE_INSET: f32 = 0.16;
 const EDGE_LINE: f32 = -0.7;
 const EDGE_RIM: f32 = 1.0;
 fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
-    let at = px / params.cell_size + SOLID_MARGIN;
-    let home = cell + vec2(i32(SOLID_MARGIN));
+    let at = px / params.cell_size + f32(SOLID_MARGIN);
+    let home = cell + vec2(SOLID_MARGIN);
     if !is_solid(home) {
         return 0.0;
     }
@@ -245,7 +242,7 @@ fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
 // read between the solid field's texels (soft across cells, stopped by the solid); none on a
 // solid cell.
 fn air_at(px: vec2<f32>) -> f32 {
-    let at = px / params.cell_size + SOLID_MARGIN;
+    let at = px / params.cell_size + f32(SOLID_MARGIN);
     if is_solid(vec2<i32>(floor(at))) {
         return 0.0;
     }
@@ -380,7 +377,7 @@ fn haze_at(px: vec2<f32>) -> f32 {
     if params.haze_px <= 0.0 {
         return 0.0;
     }
-    let at = px / params.cell_size + SOLID_MARGIN;
+    let at = px / params.cell_size + f32(SOLID_MARGIN);
     return textureSampleLevel(solid_field, smooth_sampler, at / vec2<f32>(solid_size()), 0.0).b;
 }
 
@@ -588,7 +585,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         if params.air_dim > 0.0 || params.air_glow > 0.0 {
             let air = air_at(px);
             if air > 0.0 {
-                let points = sources_at(cell + vec2(MARGIN), local / params.cell_size, params.air_dim * air);
+                let at = local / params.cell_size;
+                let points = sources_at(cell + vec2(LIGHT_MARGIN), at, params.air_dim * air);
                 fg = through_air(fg, air, points);
                 bg = vec4(through_air(bg.rgb, air, points), bg.a);
             }

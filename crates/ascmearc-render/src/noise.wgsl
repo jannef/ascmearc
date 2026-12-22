@@ -1,6 +1,6 @@
-// The hashes and the value noise over the level that the console, the solid field,
-// and the sky's shadows share (`fine_noise`: the ground's fine field, which varies a tree's
-// shadow's height too).
+// The hashes, and the value noise over the level that the console, the solid field, and the sky's
+// shadows share (`fine_noise`: the ground's fine field, which varies a tree's shadow's height
+// too).
 
 // `scramble` in anim.rs (MurmurHash3 finalizer).
 fn scramble(x: u32) -> u32 {
@@ -9,6 +9,16 @@ fn scramble(x: u32) -> u32 {
     h *= 0x85ebca6bu;
     h ^= h >> 13u;
     h *= 0xc2b2ae35u;
+    return h ^ (h >> 16u);
+}
+
+// Another (lowbias32).
+fn mix32(x: u32) -> u32 {
+    var h = x;
+    h ^= h >> 16u;
+    h *= 0x7feb352du;
+    h ^= h >> 15u;
+    h *= 0x846ca68bu;
     return h ^ (h >> 16u);
 }
 
@@ -22,7 +32,7 @@ fn seeded_hash(p: vec2<i32>, seed: u32) -> u32 {
     return scramble((bitcast<u32>(p.x) * 0x8da6b343u) ^ (bitcast<u32>(p.y) * 0xd8163841u) ^ seed);
 }
 
-// `hash_phase` in anim.rs.
+// A hash as a number from 0 to 1 (`hash_phase` in anim.rs).
 fn hash_phase(h: u32) -> f32 {
     return f32(h >> 8u) / 16777216.0;
 }
