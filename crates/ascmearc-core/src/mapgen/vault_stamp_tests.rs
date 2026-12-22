@@ -17,7 +17,7 @@ use crate::test_support::{CONTENT, stamps};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::ops::RangeInclusive;
 
-/// A rooms branch and a cave branch of the first campaign (both in a release build too), each of
+/// A voronoi branch and a cave branch of the first campaign (both in a release build too), each of
 /// dangers 6 to 9.
 const BRANCHES: [&str; 2] = ["banfeld", "wulfeshol"];
 const DANGERS: RangeInclusive<u8> = 6..=9;
