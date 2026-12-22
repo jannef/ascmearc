@@ -249,36 +249,32 @@ fn a_miss_earns_one_mark_a_hit_three_and_never_above_the_full_marks() {
 }
 
 #[test]
-fn a_blow_that_hits_earns_a_hits_marks() {
+fn a_blow_that_hits_marks_the_weapon_skill_and_the_style() {
     let mut w = swordsman(Rolled::Hit);
     let rules = *w.content().weapon_skills().marks().expect("marks");
     let outcome = w.apply(&Action::Move(Dir::E));
     assert!(players_strike(&w, &outcome).is_some_and(|s| s.is_hit()));
     // The first mark adds the skill at value 1.
     let earned = rules.earned(true, UNLEVELLED, 0);
-    assert_eq!(
-        training(&w, "long_blades"),
-        Trained {
-            value: 1,
-            marks: held(earned)
-        }
-    );
+    for skill in ["long_blades", "duelist"] {
+        assert_eq!(
+            training(&w, skill),
+            Trained {
+                value: 1,
+                marks: held(earned)
+            }
+        );
+    }
 }
 
 #[test]
-fn a_blow_that_misses_earns_a_misses_marks() {
+fn a_blow_that_misses_teaches_nothing() {
     let mut w = swordsman(Rolled::Miss);
-    let rules = *w.content().weapon_skills().marks().expect("marks");
     let outcome = w.apply(&Action::Move(Dir::E));
     assert!(players_strike(&w, &outcome).is_some_and(|s| !s.is_hit()));
-    let earned = rules.earned(false, UNLEVELLED, 0);
-    assert_eq!(
-        training(&w, "long_blades"),
-        Trained {
-            value: 1,
-            marks: held(earned)
-        }
-    );
+    for skill in ["long_blades", "duelist"] {
+        assert_eq!(training(&w, skill), Trained::default());
+    }
 }
 
 #[test]
@@ -348,10 +344,15 @@ fn stronger_opponents_teach_no_more_than_the_full_marks() {
     set(&mut w, "long_blades", 10, 0);
     let rules = *w.content().weapon_skills().marks().expect("marks");
     assert_eq!(rules.percent(6, 10), 100);
-    let outcome = w.apply(&Action::Move(Dir::E));
-    let strike = players_strike(&w, &outcome).expect("the player struck");
-    let earned = rules.earned(strike.is_hit(), 6, 10);
-    assert_eq!(earned, if strike.is_hit() { 3 } else { 1 });
+    let golem = w
+        .state
+        .actor_at(&w.state.current().record.id, w.player_pos().step(Dir::E));
+    let golem = golem.expect("the golem").id;
+    let player = w.player_id();
+    rig_blow(&mut w, (player, golem), Rolled::Hit);
+    w.apply(&Action::Move(Dir::E));
+    let earned = rules.earned(true, 6, 10);
+    assert_eq!(earned, 3);
     assert_eq!(
         training(&w, "long_blades"),
         Trained {

@@ -13,7 +13,7 @@
 //!
 //! [`Message::display`]: crate::messages::Message::display
 
-use crate::action::{Outcome, parse_actions};
+use crate::action::{Event, Outcome, parse_actions};
 use crate::content::{Content, ContentFiles, LevelTemplate};
 use crate::lang::{Entry, Msg, written_key};
 use crate::messages::english;
@@ -168,6 +168,25 @@ pub(crate) fn run(world: &mut World, actions: &str) -> Vec<Outcome> {
     (parse_actions(actions).expect("actions").iter())
         .map(|action| world.apply(action))
         .collect()
+}
+
+/// Reseeds `world` so that every attack the player makes in `actions` hits.
+pub(crate) fn rig_hits(world: &mut World, actions: &str) {
+    rig_trial(
+        world,
+        |w| run(w, actions),
+        |w, outcomes| {
+            let mut strikes = (outcomes.iter().flat_map(|o| &o.events))
+                .filter_map(|e| match e {
+                    Event::Attacked {
+                        attacker, strike, ..
+                    } if *attacker == w.player_id() => Some(*strike),
+                    _ => None,
+                })
+                .peekable();
+            strikes.peek().is_some() && strikes.all(|s| s.is_some_and(|s| s.is_hit()))
+        },
+    );
 }
 
 /// Every message in the log, with its counted repeats.

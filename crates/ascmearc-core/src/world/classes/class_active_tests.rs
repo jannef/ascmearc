@@ -132,13 +132,13 @@ fn a_level_brings_its_abilities_and_says_so() {
     assert_eq!(class_rows(&plain), ["Skulk"]);
 }
 
-/// The warrior's skill or style `id`: its marks now, and the marks one miss against `foe`
-/// earns it before any talent.
-fn untalented_miss(w: &World, id: &str, foe: ActorId) -> (u32, u32) {
+/// The warrior's skill or style `id`: its marks now, and the marks one use against `foe`,
+/// a `success` or not, earns it before any talent.
+fn untalented(w: &World, id: &str, success: bool, foe: ActorId) -> (u32, u32) {
     let table = w.content().weapon_skills();
     let trained = w.state.player().weapon_skills.get(table.id(id).expect(id));
     let rules = table.marks().expect("mark rules");
-    let earned = rules.earned(false, w.level_of(foe), u16::from(trained.value));
+    let earned = rules.earned(success, w.level_of(foe), u16::from(trained.value));
     (u32::from(trained.marks), earned)
 }
 
@@ -166,7 +166,7 @@ fn drilled_adds_half_the_marks_to_an_armour_skill() {
     let mut w = world("warrior");
     crate::test_support::whole_worth(&mut w);
     let kobold = beside(&mut w, "kobold", Dir::E, 1000, Noticed::ByPlayer);
-    let (before, earned) = untalented_miss(&w, "light_armour", kobold);
+    let (before, earned) = untalented(&w, "light_armour", false, kobold);
     let player = w.state.player;
     w.armour_struck((kobold, player), crate::combat::Strike::Missed { by: None });
     let expected = talented(&w, crate::content::Role::Armour, earned);
@@ -175,13 +175,13 @@ fn drilled_adds_half_the_marks_to_an_armour_skill() {
 
 #[test]
 fn drilled_adds_half_the_marks_to_a_style() {
-    // The warrior's sword and shield: a missed blow at a kobold practises Sword and board.
+    // The warrior's sword and shield: a hit on a kobold practises Sword and board.
     let mut w = world("warrior");
     crate::test_support::whole_worth(&mut w);
     let kobold = beside(&mut w, "kobold", Dir::E, 1000, Noticed::ByPlayer);
-    let (before, earned) = untalented_miss(&w, "sword_and_board", kobold);
+    let (before, earned) = untalented(&w, "sword_and_board", true, kobold);
     let player = w.state.player;
-    rig_blow(&mut w, (player, kobold), Rolled::Miss);
+    rig_blow(&mut w, (player, kobold), Rolled::Hit);
     let profile = w.state.player().melee(w.content());
     let mut events = Vec::new();
     let blow = w.attack_with(

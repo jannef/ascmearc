@@ -55,7 +55,7 @@
 //! are told what it is.
 //! Weapon skills ([`crate::weapon_skills`], `fight.rs`): every attack
 //! draws on a skill (the weapon's, unarmed, thrown, shield bashing) for its to-hit, damage,
-//! threat, and cost, and the player's attacks and shield blocks earn marks toward its next rank
+//! threat, and cost, and the player's hits earn marks toward its next rank
 //! ("You feel more skilled with daggers."). A shield bash ([`Action::Bash`]) is a blow with a
 //! held shield.
 //! Digging (`dig.rs`): walls that break give way to a digging tool, turn after turn like a rest,
