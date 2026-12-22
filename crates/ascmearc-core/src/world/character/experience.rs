@@ -218,7 +218,8 @@ impl World {
     /// The player was at level `before` and their experience or their cap has changed: every
     /// level they have now reached beyond it comes, with its hit points (up to `hp_level`, each
     /// [`World::level_hp`]), its mana, its news, and what the level hands out
-    /// ([`World::level_up`]); the stipend grows and the shops restock by it. Nothing when they are still at `before`.
+    /// ([`World::level_up`]); the stipend grows and the shops restock by it. Nothing
+    /// when they are still at `before`.
     pub(in crate::world) fn rise_from(&mut self, before: u8) {
         let content = self.content.clone();
         let rules = content.experience();
