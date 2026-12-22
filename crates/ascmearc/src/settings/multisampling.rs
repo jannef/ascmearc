@@ -9,8 +9,8 @@
 //! after that. The player's choice is never overwritten.
 
 pub use crate::frontend::Multisampling;
+use crate::looks::GraphicsQuality;
 use crate::ui::text::{UiText, settings_screen as T};
-use ascmearc_core::content::GraphicsQuality;
 
 /// The row's value.
 pub fn label(multisampling: Multisampling) -> UiText {

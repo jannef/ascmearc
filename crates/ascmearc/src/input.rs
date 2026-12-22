@@ -38,7 +38,8 @@ pub use crate::settings::bindings::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::fixed::{self, AimKey};
 use crate::settings::mods::{self, Mods};
 use crate::ui::step_dialogs::{
-    burst_dialog, rite_dialog, sale_dialog, step_dialog, step_screen, treat_dialog,
+    burst_dialog, carried_out_dialog, rite_dialog, sale_dialog, step_dialog, step_screen,
+    treat_dialog,
 };
 use crate::ui::{
     Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
@@ -144,15 +145,16 @@ impl Held {
 /// What a press did in its input mode: the mode next, and what it asks of the screens.
 type Pressed = (InputMode, Option<ScreenAction>);
 
-/// Whether `action`, a step or a run's first step, would ask first from where the player stands
-/// in `view`: a dialog ([`step_dialog`]) or a screen ([`step_screen`]). A step queued behind
-/// another in one frame was asked about from the cell before (`game::apply_queued`).
+/// Whether `action` would ask first from where the player stands in `view`: a step or a run's
+/// first step a dialog ([`step_dialog`]) or a screen ([`step_screen`]), anything else a debtor's
+/// question ([`carried_out_dialog`]). An action queued behind another in one frame was asked
+/// about from the state before (`game::apply_queued`).
 pub(crate) fn asks_first(view: &PerceptionView<'_>, action: &Action) -> bool {
     match action {
         Action::Move(dir) | Action::Run(dir) => {
             step_dialog(view, *dir).is_some() || step_screen(view, *dir).is_some()
         }
-        _ => false,
+        _ => view.owed_if_done(action).is_some(),
     }
 }
 
@@ -188,6 +190,7 @@ pub fn route_keys(
         if chosen || key.state != ButtonState::Pressed || mods::is_modifier(key.key_code) {
             continue;
         }
+        let queued = play.actions.read().len();
         let action = if screens.stack.is_empty() {
             let last = screens.stack.last_ability();
             play.press(key, bindings, last)
@@ -197,7 +200,7 @@ pub fn route_keys(
             // a press changed them.
             let (mut new_settings, mut new_bindings) = (settings.clone(), bindings.clone());
             let press = Press::from_input(key, play.mods(), bindings);
-            let limits = screens.content().0.particles().limits();
+            let limits = screens.content().3.particles.limits();
             let action =
                 (screens.stack).handle(&press, &mut new_settings, &mut new_bindings, limits);
             // A list's cursor: the moving keys, where the screen stayed.
@@ -223,10 +226,11 @@ pub fn route_keys(
         if let Some(act) = act_of(&action) {
             play.ui.write(Ui::act(act));
         }
+        let asked = matches!(action, ScreenAction::LeaveUnpaid(_));
         match action {
             ScreenAction::Stay => {}
             ScreenAction::Close => screens.stack.close(),
-            ScreenAction::Act(action) => {
+            ScreenAction::Act(action) | ScreenAction::LeaveUnpaid(action) => {
                 screens.stack.close_acted();
                 if let Some(dialog) = play.act(action) {
                     screens.ask(dialog);
@@ -268,6 +272,10 @@ pub fn route_keys(
                 chosen = true;
             }
         }
+        // Whatever the press asked of the run, however it was chosen, comes by here.
+        if !asked && let Some(dialog) = play.take_back_leaving(queued) {
+            screens.ask(dialog);
+        }
     }
 }
 
@@ -281,6 +289,7 @@ fn act_of(action: &ScreenAction) -> Option<UiAct> {
             Some(UiAct::Open)
         }
         ScreenAction::Act(_)
+        | ScreenAction::LeaveUnpaid(_)
         | ScreenAction::Aim(_)
         | ScreenAction::AimAgain(_)
         | ScreenAction::UseAbility(_)
@@ -366,6 +375,17 @@ impl Gameplay<'_> {
             **self.mode = next;
         }
         open
+    }
+
+    /// The question before the action asked for behind the first `queued`, if there is one and it
+    /// could carry the player out of a shop they owe ([`carried_out_dialog`]): the action is
+    /// taken back until it is answered.
+    fn take_back_leaving(&mut self, queued: usize) -> Option<Dialog> {
+        let PlayerAction(action) = self.actions.read().nth(queued)?;
+        let game = self.game.as_ref()?;
+        let dialog = carried_out_dialog(&game.world.perception(), action)?;
+        self.actions.truncate(queued);
+        Some(dialog)
     }
 
     /// Asks the simulation to apply `action`, chosen on a screen. Dropping in a shop what it

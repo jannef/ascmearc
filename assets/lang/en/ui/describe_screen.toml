@@ -3,9 +3,6 @@
 # The key named in the hint line is fixed (`Esc`): translate the words around it. The screen
 # fits each text to its panel (docs/dev/localization.md "UI text").
 
-[esc_close]
-text = "Esc close"
-
 # The left column's labels: on an affix's first row, and on an item power's.
 [label_power]
 text = "Power"

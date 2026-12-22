@@ -7,7 +7,8 @@
 //! further blows, and only it and a kick feint. A free blow is no attack of its own: it is
 //! struck alone (`free_blow.rs`).
 
-use super::free_blow::{self, Cue};
+use super::free_blow;
+use super::hands::Hand;
 use super::knockback::Knock;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
@@ -141,24 +142,33 @@ impl World {
         first
     }
 
-    /// The blows after the `first` of `by`'s attack on `at`. Whether one was parried.
-    fn further_blows(
+    /// The blows after the `first` of `by`'s attack on `at`: each hand's in turn (`hands.rs`), each
+    /// struck before the next is decided, until either has fallen. Whether one was parried.
+    pub(super) fn further_blows(
         &mut self,
         (by, at): (ActorId, ActorId),
         seen: bool,
         first: Option<Blow>,
         events: &mut Vec<Event>,
     ) -> bool {
-        let mut parried = false;
-        if let Some(second) = self.second_blow(by, at, Cue::First(first), events) {
-            let with = second.with;
-            let struck = self.strike_more(second, seen, events);
-            parried |= free_blow::parried(struck);
-            self.both_hands(by, at, (first, struck), with, events);
-        }
-        // What its grown hands hold (`extra_limbs.rs`).
         let hit = first.is_some_and(|b| b.strike.is_hit());
-        parried |= self.extra_limbs(by, at, hit, events);
+        let hands = (self.state.actors.get(&by))
+            .map_or_else(Vec::new, |me| me.further_hands(&self.content));
+        let mut parried = false;
+        for hand in hands {
+            if !self.stands(by) || !self.stands(at) {
+                break;
+            }
+            let Some(blow) = self.hand_blow((by, at), hand, hit, events) else {
+                continue;
+            };
+            let with = blow.with;
+            let struck = self.strike_more(blow, seen, events);
+            parried |= free_blow::parried(struck);
+            if hand == Hand::Other {
+                self.both_hands(by, at, (first, struck), with, events);
+            }
+        }
         // A creature's natural attacks after the first: a dragon's claws and bite
         // (`natural.rs`). The player in such a form strikes with the first alone.
         if by != self.state.player {

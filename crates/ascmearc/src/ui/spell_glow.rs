@@ -1,5 +1,5 @@
 //! Spell glow from the perception snapshot (docs/dev/rendering.md "Spell glow"): which seen
-//! actors are buffed or hexed (`data/spell_glow.toml`), and where each stands this frame. Their
+//! actors are buffed or hexed (`data/looks/spell_glow.toml`), and where each stands this frame. Their
 //! glyphs glow and glint in the colour of their first effect's school: the one sign on the map of
 //! a buff or a hex. Drawn by the glow layer (`render/glow.rs`): the glyph's halo and glints.
 //!
@@ -13,6 +13,7 @@ use super::glow_fades::{BUFFS, HEXES, Kinds, Tracks};
 use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::looks::{Looks, school_index};
 use crate::render::Rect;
 use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::color::LinearRgba;
@@ -22,7 +23,7 @@ use crate::render::post::emissive;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
-use ascmearc_core::content::{School, school_index};
+use ascmearc_core::content::School;
 use ascmearc_core::world::{ActorId, ActorKind};
 use glam::{Vec2, Vec4};
 
@@ -44,6 +45,7 @@ pub(super) struct Glowing {
 
 pub(super) fn emit(
     game: &Tracked<Game>,
+    looks: &Looks,
     grid: &MapGrid,
     motion: &Motion,
     visual: &VisualTime,
@@ -72,12 +74,13 @@ pub(super) fn emit(
     let view = game.world.perception();
     let content = view.content();
     if settings_changed || effects_changed || colors.0 == [Vec4::ZERO; 8] {
-        let defs = content.spell_glow();
         let mut table = [Vec4::ONE; 8];
         // With the `glow` switch on the colour is a little emissive.
         let glow = if effects.glow { GLOW_EMISSIVE } else { 0.0 };
         for school in School::ALL {
-            let c = settings.palette.apply(defs.color(school), Role::Fg);
+            let c = settings
+                .palette
+                .apply(looks.spell_glow.color(school), Role::Fg);
             let linear = emissive(LinearRgba::from_srgb_u8(c.r, c.g, c.b), glow);
             table[school_index(school)] = Vec4::new(linear.red, linear.green, linear.blue, 1.0);
         }
@@ -92,7 +95,6 @@ pub(super) fn emit(
     let animate = effects.motion && !visual.frozen;
     if run_changed || !circled.current {
         circled.current = true;
-        let defs = content.spell_glow();
         let Glowing { list, tracks, .. } = &mut *circled;
         list.clear();
         let mut seen = Vec::new();
@@ -103,7 +105,7 @@ pub(super) fn emit(
             };
             // The school of its first buff and of its first hex, in status order.
             let mut kinds: Kinds = [None; 2];
-            for def in statuses.into_iter().filter_map(|s| defs.of(s)) {
+            for def in statuses.into_iter().filter_map(|s| looks.spell_glow.of(s)) {
                 let kind = if def.hex { HEXES } else { BUFFS };
                 kinds[kind].get_or_insert(school_index(def.school) as u8);
             }

@@ -4,10 +4,6 @@
 of = "24b0ca"
 text = "Mielenlaatu"
 
-[back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [choose]
 of = "c8f3e3"
 text = "{keys:bare} valitse"

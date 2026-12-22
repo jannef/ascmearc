@@ -454,8 +454,7 @@ fn levels_add_half_the_class_mana_and_the_better_mind_up_to_mana_level() {
 
 /// The mana the player's base gains as they go from level `level - 1` to `level`.
 fn mana_of_level(w: &mut World, level: u8) -> i32 {
-    let spec = w.state.character.as_ref().map(|c| c.spec.clone());
-    let factor = crate::content::Factor::of(w.content(), spec.as_ref());
+    let factor = w.experience_factor();
     w.state.experience = w.content().experience().threshold_for(level - 1, factor);
     assert_eq!(w.player_level(), level - 1);
     let before = w.state().player().mana_base;

@@ -6,7 +6,7 @@
 //! - **The blow**: a plain attack (a bump, a creature's blow) is a bash with the first shield in
 //!   hand order ([`Actor::opening_bash`], read by `MeleeBlow::plain`,
 //!   `melee.rs`); after one that hits, the style's `bash` chance brings a bash with the
-//!   other shield ([`Actor::other_bash`], from `fight.rs::off_hand_or_bash`). Every bash in
+//!   other shield (`hands.rs`). Every bash in
 //!   the grip is at the to-hit bane ([`Actor::bash_with`]).
 //! - **Slowness**: every attack in the grip costs the slowness bane's percent more
 //!   (`schedule.rs::attack_price`).
@@ -52,12 +52,6 @@ impl Actor {
     pub fn opening_bash(&self, content: &Content) -> Option<(ObjectId, Profile)> {
         let (first, _) = self.two_shields(content)?;
         self.bash_with(content, first)
-    }
-
-    /// The bash with the other shield, which may follow the first's, and what it does.
-    pub(super) fn other_bash(&self, content: &Content) -> Option<(ObjectId, Profile)> {
-        let (_, second) = self.two_shields(content)?;
-        self.bash_with(content, second)
     }
 
     /// The banes of the shields in its hands, eased by its rank in Two Shields and its talents;

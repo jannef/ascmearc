@@ -307,13 +307,16 @@ impl Quests {
     }
 
     /// The kills that count toward kill quest `def`, all of them: the player's own, and of the
-    /// uniques every death, at any hand and wherever.
+    /// uniques every death, at any hand and wherever; toward a quest that names a place, only
+    /// the player's own there, of a unique too (where one died of another's hand is not kept).
     pub(super) fn kills_for(&self, content: &Content, def: &QuestDef) -> u32 {
+        let placed = def.places().next().is_some();
         let own = self.kills().filter(|(level, c, _)| {
-            (content.creature_id(c))
-                .is_some_and(|c| !content.creature(c).unique && def.counts_kill(content, c, level))
+            (content.creature_id(c)).is_some_and(|c| {
+                (placed || !content.creature(c).unique) && def.counts_kill(content, c, level)
+            })
         });
-        let slain = (self.slain())
+        let slain = (self.slain().filter(|_| !placed))
             .filter_map(|c| content.creature_id(c))
             .filter(|&c| def.kill_target().is_some_and(|t| t.has(content, c)));
         own.map(|(_, _, n)| n).sum::<u32>() + slain.count() as u32
@@ -1009,9 +1012,7 @@ impl World {
         }
         self.answer(id, line, Some(topic.into()), events);
         self.reveal_at(id, &given, RevealWhen::Given);
-        if let Goal::Escort { waits: Some(w), .. } = &given.goal {
-            super::escort_waits::place_waiting(&mut self.state, &content, &w.level);
-        }
+        super::escort_waits::place_waiting(&mut self.state, &content);
         if let Goal::Lure { waits, .. } = &given.goal {
             self.lure_places(&waits.level);
         }

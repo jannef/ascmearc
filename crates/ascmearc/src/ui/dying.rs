@@ -26,7 +26,7 @@ use super::moments;
 use super::motion::ease_out;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
-use crate::looks::ShapeLight;
+use crate::looks::{Looks, ShapeLight};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Morph};
 use crate::render::grid::MapGrid;
@@ -34,7 +34,7 @@ use crate::render::lighting::ACTOR_FLOOR;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, ObjectId};
+use ascmearc_core::content::ObjectId;
 use ascmearc_core::perception::CellView;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{Event, Pos};
@@ -167,7 +167,7 @@ impl Dying {
     /// the turn shows it.
     fn start(
         &mut self,
-        content: &Content,
+        looks: &Looks,
         events: &[Event],
         player: ActorId,
         start: f32,
@@ -176,7 +176,7 @@ impl Dying {
         for fade in &mut self.fades {
             fade.start = fade.start.min(start);
         }
-        let moments = moments::moments(content, events, true);
+        let moments = moments::moments(looks, events, true);
         for (i, event) in events.iter().enumerate() {
             match *event {
                 Event::Died { actor, at, .. } if actor != player => {
@@ -261,6 +261,7 @@ fn new_in(now: Vec<ObjectId>, before: &[ObjectId]) -> Vec<ObjectId> {
 /// creatures it shows are remembered for the next.
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     visual: &VisualTime,
     effects: &Effects,
     dying: &mut Dying,
@@ -306,7 +307,7 @@ pub(super) fn track(
                         .map(|s| (content.object(s.object).glyph, view.lore().fg(s))),
                 }
             };
-            dying.start(content, events, game.world.player_id(), start, ground);
+            dying.start(looks, events, game.world.player_id(), start, ground);
         } else {
             dying.fades.clear();
         }
@@ -364,7 +365,7 @@ mod tests {
     use super::*;
     use crate::client::Client;
     use crate::frontend::{GlyphInstance, InputEvent};
-    use crate::test_support::CONTENT;
+    use crate::test_support::LOOKS;
     use ascmearc_core::Action;
     use clap::Parser;
 
@@ -409,7 +410,7 @@ mod tests {
             ..Dying::default()
         };
         let events = [died(0, (1, 1)), died(3, (5, 6)), died(9, (2, 2))];
-        dying.start(&CONTENT, &events, ActorId(0), 1.0, bare);
+        dying.start(&LOOKS, &events, ActorId(0), 1.0, bare);
         assert_eq!(dying.fades.len(), 1);
         let fade = &dying.fades[0];
         assert_eq!((fade.glyph, fade.at), ('r', Pos::new(5, 6)));
@@ -418,7 +419,7 @@ mod tests {
             from: "a".into(),
             to: "b".into(),
         };
-        dying.start(&CONTENT, &[changed], ActorId(0), 1.1, bare);
+        dying.start(&LOOKS, &[changed], ActorId(0), 1.1, bare);
         assert!(dying.fades.is_empty());
     }
 
@@ -458,13 +459,13 @@ mod tests {
             t: 0.0,
         };
         for events in [melee, ranged] {
-            let lands = moments::moments(&CONTENT, &events, true)[events.len() - 1].lands;
+            let lands = moments::moments(&LOOKS, &events, true)[events.len() - 1].lands;
             assert!(lands > 0.0, "the blow takes a moment to land");
             let mut dying = Dying {
                 seen: vec![last(3, 'r')],
                 ..Dying::default()
             };
-            dying.start(&CONTENT, &events, ActorId(0), 1.0, corpse);
+            dying.start(&LOOKS, &events, ActorId(0), 1.0, corpse);
             let fade = &dying.fades[0];
             assert_eq!((fade.start, fade.into), (1.0 + lands, Some(CORPSE)));
             assert_eq!(fade.look(1.0), still);
@@ -497,8 +498,8 @@ mod tests {
             seen: vec![last(3, 'r')],
             ..Dying::default()
         };
-        dying.start(&CONTENT, &events, ActorId(0), 0.0, corpse);
-        let lands = moments::moments(&CONTENT, &events, true)[1].lands;
+        dying.start(&LOOKS, &events, ActorId(0), 0.0, corpse);
+        let lands = moments::moments(&LOOKS, &events, true)[1].lands;
         let mid = dying.fades[0].look(lands + MORPH_SECONDS / 2.0);
         assert!(mid.offset.x < 0.0 && mid.turn < 0.0);
     }
@@ -517,7 +518,7 @@ mod tests {
                 seen: vec![last(3, 'r')],
                 ..Dying::default()
             };
-            dying.start(&CONTENT, &events, ActorId(0), 1.0, ground);
+            dying.start(&LOOKS, &events, ActorId(0), 1.0, ground);
             let fade = &dying.fades[0];
             assert_eq!(fade.into, None);
             assert!(fade.look(1.1).alpha < 1.0, "fading");
@@ -535,7 +536,7 @@ mod tests {
         use ascmearc_core::AttackKind;
         let (corpse, dagger, bone) = (ObjectId(7), ObjectId(2), ObjectId(5));
         let events = vec![killed(AttackKind::Melee, (4, 6)), died(3, (5, 6))];
-        let lands = moments::moments(&CONTENT, &events, true)[1].lands;
+        let lands = moments::moments(&LOOKS, &events, true)[1].lands;
         let mut rat = last(3, 'r');
         rat.under = vec![dagger, bone];
         let pile = |top| {
@@ -551,7 +552,7 @@ mod tests {
             seen: vec![rat.clone()],
             ..Dying::default()
         };
-        dying.start(&CONTENT, &events, ActorId(0), 1.0, pile(None));
+        dying.start(&LOOKS, &events, ActorId(0), 1.0, pile(None));
         let at = Pos::new(5, 6);
         assert_eq!(dying.left(1.0), [(at, corpse), (at, dagger)]);
         assert_eq!(dying.left(1.0 + lands - 0.001).len(), 2);
@@ -561,7 +562,7 @@ mod tests {
             seen: vec![rat.clone()],
             ..Dying::default()
         };
-        morph.start(&CONTENT, &events, ActorId(0), 1.0, pile(Some(CORPSE)));
+        morph.start(&LOOKS, &events, ActorId(0), 1.0, pile(Some(CORPSE)));
         assert_eq!(morph.left(1.0 + lands).len(), 4, "the whole pile");
 
         rat.at = Pos::new(4, 6);
@@ -569,7 +570,7 @@ mod tests {
             seen: vec![rat],
             ..Dying::default()
         };
-        moved.start(&CONTENT, &events, ActorId(0), 1.0, pile(None));
+        moved.start(&LOOKS, &events, ActorId(0), 1.0, pile(None));
         assert!(moved.left(1.0).is_empty());
     }
 
@@ -652,11 +653,11 @@ mod tests {
             seen: vec![last(3, 'r')],
             ..Dying::default()
         };
-        dying.start(&CONTENT, &events, ActorId(0), 1.0, corpse);
+        dying.start(&LOOKS, &events, ActorId(0), 1.0, corpse);
         assert!(dying.fades[0].start > 1.01, "waiting");
-        dying.start(&CONTENT, &[], ActorId(0), 1.01, bare);
+        dying.start(&LOOKS, &[], ActorId(0), 1.01, bare);
         assert_eq!(dying.fades[0].start, 1.01);
-        dying.start(&CONTENT, &[], ActorId(0), 1.1, bare);
+        dying.start(&LOOKS, &[], ActorId(0), 1.1, bare);
         assert_eq!(dying.fades[0].start, 1.01, "one under way goes on");
     }
 

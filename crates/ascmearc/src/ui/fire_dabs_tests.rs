@@ -36,7 +36,7 @@ fn dabs(game: &Tracked<Game>, fire: &mut Fire, now: f32, effects: &Effects) -> V
     let mut free = FreeGlyphs::default();
     let palette = Palette::default();
     emit(
-        (game.world.content(), &GAME.3.fire),
+        (game.world.content(), &GAME.3),
         &grid(),
         &at(now),
         effects,
@@ -137,7 +137,7 @@ fn a_dab_burns_between_its_moments() {
         .find(|c| c.p == Pos::new(14, 5))
         .expect("burning");
     let def = (content.terrain(cell.burning).flames.as_deref())
-        .and_then(|id| content.effect(id))
+        .and_then(|id| GAME.3.effect(id))
         .expect("its flames");
     let glyphs: Vec<char> = look.dab_glyphs.chars().collect();
     let palette = Palette::default();

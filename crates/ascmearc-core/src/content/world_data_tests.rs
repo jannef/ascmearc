@@ -1,8 +1,9 @@
 //! The world's data (`content/world_data.rs`): the surface's levels placed in their chunks, and
 //! the load checks (docs/design/continuous-world.md §4).
 
-use super::{Content, ContentFiles, SurfaceChunk};
+use super::{Content, ContentFiles, SurfaceChunk, local_area_id};
 use crate::chunk::Chunk;
+use crate::geom::Pos;
 use crate::test_support::builtin;
 
 const WORLD: &str = "campaigns/ascmearc/data/world.toml";
@@ -17,6 +18,38 @@ fn edited(edit: impl FnOnce(&str) -> String, levels: &[(&str, &str)]) -> Result<
         files.insert(path, text);
     }
     Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// What is met by arriving on a level is refused on the surface where no such arrival is told.
+#[test]
+fn a_quest_never_met_on_the_surface_is_refused() {
+    // An explorable square of the map.
+    let content = builtin();
+    let map = content.overworld_of("ascmearc").expect("the map");
+    let square = (0..map.terrain.width())
+        .map(|x| local_area_id(Pos::new(x, map.terrain.height() / 2)))
+        .find(|id| content.has_level("ascmearc", id))
+        .expect("open country");
+    for (file, from, to, refusal) in [
+        (
+            "ysella",
+            "level = \"meynbew:4\", at = \"the crystal hollow\"",
+            "level = \"ceaptun\", at = \"the altar step\"",
+            "lure quest `crystal_guardian` names level `ceaptun`",
+        ),
+        (
+            "hild",
+            "target = \"fennmynster:3\"",
+            format!("target = \"{square}\"").as_str(),
+            format!("unknown level `{square}`").as_str(),
+        ),
+    ] {
+        let path = format!("campaigns/ascmearc/data/quests/{file}.toml");
+        let files = ContentFiles::builtin();
+        let there = files.get(&path).expect(file).replace(from, to);
+        let err = edited(str::to_owned, &[(&path, &there)]).expect_err(refusal);
+        assert!(err.contains(refusal), "{err}");
+    }
 }
 
 #[test]

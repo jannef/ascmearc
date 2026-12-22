@@ -7,9 +7,6 @@
 [close_continue]
 text = "{confirm:bare} continue"
 
-[close_esc]
-text = "Esc close"
-
 # The title: `name`, the character's.
 [title_named]
 text = "{name:bare}'s story"

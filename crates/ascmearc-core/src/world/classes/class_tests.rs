@@ -6,7 +6,7 @@
 use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{Factor, MAX_FAVOUR};
+use crate::content::MAX_FAVOUR;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::rng::Rng;
@@ -29,8 +29,7 @@ fn run(world: &mut World, actions: &str) {
 /// Grants the XP that takes the player to `level`, spending every choice due on the way
 /// (`levelup:auto`), so nothing is due at the end.
 fn reach(world: &mut World, level: u8) {
-    let spec = world.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(world.content(), spec);
+    let factor = world.experience_factor();
     let need = world.content().experience().threshold_for(level, factor);
     let more = need - world.player_xp();
     run(world, &format!("xp:{more}"));
@@ -44,8 +43,7 @@ fn reach(world: &mut World, level: u8) {
 /// only, so its talent picks are left due.
 fn arrive(world: &mut World, level: u8) {
     reach(world, level - 1);
-    let spec = world.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(world.content(), spec);
+    let factor = world.experience_factor();
     let more = world.content().experience().threshold_for(level, factor) - world.player_xp();
     run(world, &format!("xp:{more}"));
     world.advance_auto();
@@ -143,8 +141,7 @@ fn a_talent_not_picked_early_is_given_with_nothing_to_choose() {
     reach(&mut w, 31);
     // Whatever `levelup:auto` picked on the way, Vigour is left for the level to give.
     w.player_forgets("vigour");
-    let spec = w.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(w.content(), spec);
+    let factor = w.experience_factor();
     let more = w.content().experience().threshold_for(32, factor) - w.player_xp();
     run(&mut w, &format!("xp:{more}"));
     assert_eq!(w.player_level(), 32);
@@ -394,8 +391,7 @@ fn every_class_gets_the_same_picks_to_level_sixty() {
         while w.due().is_some() {
             run(&mut w, "levelup:auto");
         }
-        let spec = w.state.character.as_ref().map(|c| &c.spec);
-        let factor = Factor::of(w.content(), spec);
+        let factor = w.experience_factor();
         let need = w.content().experience().threshold_for(60, factor);
         let more = need - w.player_xp();
         run(&mut w, &format!("xp:{more}"));

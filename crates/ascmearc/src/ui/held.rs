@@ -17,6 +17,7 @@ use super::moments;
 use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::looks::Looks;
 use crate::render::console::Picture;
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{VisualLight, WasLit};
@@ -71,6 +72,7 @@ pub(super) fn waits(held: &[HeldCell], p: Pos) -> bool {
 /// Reads a new turn, before the map is drawn anew: what its effects changed waits.
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     visual: &VisualTime,
     effects: &Effects,
     (grid, light): (&mut MapGrid, &VisualLight),
@@ -108,7 +110,7 @@ pub(super) fn track(
     // Frozen, the turn began at visual time 0: the freeze names the moment.
     let start = if visual.frozen { 0.0 } else { now };
     let (mut struck, mut last) = (BTreeMap::new(), now);
-    let moments = moments::moments(view.content(), events, true);
+    let moments = moments::moments(looks, events, true);
     for (event, moment) in events.iter().zip(moments) {
         let lands = start + moment.lands;
         match event {
@@ -241,6 +243,7 @@ mod tests {
     use crate::client::Client;
     use crate::frontend::InputEvent;
     use crate::render::console::Cell;
+    use crate::test_support::LOOKS;
     use ascmearc_core::{Action, SpellShape};
     use clap::Parser;
 
@@ -272,7 +275,7 @@ mod tests {
     /// The last strike of the last turn, in seconds after it began.
     fn strike(client: &Client) -> f32 {
         let run = client.run().expect("a run");
-        let moments = moments::moments(run.world.content(), &run.last_outcome.events, true);
+        let moments = moments::moments(&LOOKS, &run.last_outcome.events, true);
         moments.iter().fold(0.0, |last, m| m.lands.max(last))
     }
 

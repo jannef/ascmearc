@@ -4,10 +4,6 @@
 of = "82aee0"
 text = "{cost:bare}, tähdättävä"
 
-[close]
-of = "12c352"
-text = "Esc sulje"
-
 [mana]
 of = "d7ef45"
 text = "Mana {mana:bare}/{max:bare}"

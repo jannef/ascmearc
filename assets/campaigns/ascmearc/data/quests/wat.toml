@@ -28,7 +28,7 @@ count = 25
 pick = { tags = ["kobold", "goblin", "undead", "vermin", "marsh-thing", "duergar", "fire-thing"] }
 reward = { gold = 250, xp = 500, items = ["potion_of_healing*2"] }
 alignment = 5
-offer = "A score an' five {target:name} for the Gilde. Every sort of 'em counts, an' I'll write you down which. Anywhere you like, so long as it's your 'and does it. Counts from today."
+offer = "A score an' five {target:name} for the Gilde. Every sort of 'em counts, an' I'll write you down which. Anywhere you like, so long as it's your 'and does it. Any with a name I'll count, whoever did 'em in. Counts from today."
 accept = "Count 'em careful. I will."
 reminder = "A score an' five {target:name}, all told. {where:Name}"
 done = "A score an' five! I 'ad me doubts, I don't mind sayin'. Pewter suits you. Potions an' all."

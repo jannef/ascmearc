@@ -21,9 +21,8 @@ what the picture may read, the order of the layers, how effects are made, and wh
   (its glyph and heights only, the glyph in `Solid::creature_glyphs` where no creature stands).
 - **Every creature but the invisible casts its shadow**: one not shown casts from
   `PerceptionView::unseen_casters` (where it stands and its glyph), never drawn itself.
-- **Presentation data is not in the content fingerprint** (`data/looks/`, `data/effects.toml`,
-  `spell_glow.toml`, the particles): changing a look keeps every save and
-  replay valid, and a test plays one run with changed looks and checks the hashes.
+- **Looks are the client's** (`data/looks/`): core never reads them, so changing one keeps every
+  save and replay valid.
 - **Everything animated is a function of visual time** (`VisualTime`): the same picture at any
   frame rate, and `--freeze-time T` draws moment `T` of the last turn every run.
 - **A display of a rule is display only**: fire on the ground, snow, sway, and the air change
@@ -189,7 +188,7 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
   last turn drew them until it strikes (`ui/moments.rs`); behind `motion`.
 - **Glow and heat haze**: overbright light alone never blooms; only glowing glyphs do. None over
   a cell out of sight (`client.md` "The LOS mask").
-- **Air that glows** (`ui/air_glow.rs`, `data/air_glow.toml`): only what is airborne; a wall
+- **Air that glows** (`ui/air_glow.rs`, `data/looks/air_glow.toml`): only what is airborne; a wall
   stops it and holds none. A terrain's air out of sight drifts in through cells not seen
   (`PerceptionView::hidden_air`). The sun, the moons, and the ambient light light no air. Behind
   `glow`; none at Low.
@@ -200,7 +199,7 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
 - **The world sways** (`ui/sway.rs`, `data/looks/sway.toml`): the whole view, so behind `distortion`
   and `view_motion`.
 - **Shock ripple**: a local effect, behind `distortion` only.
-- **Spell effects** (`ui/spells.rs`, `data/effects.toml`): dramatic but short; the effect's
+- **Spell effects** (`ui/spells.rs`, `data/looks/effects.toml`): dramatic but short; the effect's
   glyphs are drawn last, unlit. Darkening happens where the light is made. Shake is added to the
   camera before the split, so the grid, glyphs, and light move together; behind `screen_shake`
   and `view_motion`. A flash's fade never changes which cells are lit.
@@ -209,7 +208,7 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
 ### Spell glow
 
 The one sign on the map that an actor is buffed or hexed is its glyph glowing in its first
-effect's school's colour (`ui/spell_glow.rs`, `data/spell_glow.toml`). It sheds no light. The
+effect's school's colour (`ui/spell_glow.rs`, `data/looks/spell_glow.toml`). It sheds no light. The
 halo shows with reduced effects; the `spell_glow` switch turns it off.
 
 ### Painted highlights
@@ -221,8 +220,8 @@ light has no shine (`shine::emitters`). Never a sparkle in time; stars on object
 
 ### Particles
 
-Particles are data (`docs/design/particles.md`; `assets/data/particles/README.toml`). The core
-checks every kind against the limits file, never against a number in code, and nothing is
+Particles are data (`docs/design/particles.md`; `assets/data/looks/particles/README.toml`). The
+loader checks every kind against the limits file, never against a number in code, and nothing is
 clamped at draw time. The engine computes each particle; the client sends rows only when they
 change. A kind shows only over cells its masks allow, so nothing shows where the player does not
 see; no particle is drawn over a solid cell. Over the budget, the farthest ambient emitters give

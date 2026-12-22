@@ -8,5 +8,4 @@ shine = 0.3
 fg = "#e0c060"
 form = { lies = "floor" }
 light = "altar_glow"
-anim = { kind = "pulse", bpm = 54, amount = 0.18 }
 glow = 0.35

@@ -1,17 +1,5 @@
 # The forging wizard and its dialog (`crates/ascmearc/src/ui/craft_pick_screen.rs`).
 
-[choose_a]
-of = "9ac91b"
-text = "a tai {confirm:bare} valitse"
-
-[choose_letters]
-of = "bc1475"
-text = "a-{last:bare} tai {confirm:bare} valitse"
-
-[choose_none]
-of = "3fe735"
-text = "{confirm:bare} valitse"
-
 [chosen_step]
 of = "b6b948"
 text = "{label:bare}: {what:bare}"
@@ -69,10 +57,6 @@ text = "Mikään kantamasi ei käy; ilman koristetta se jää koruttomaksi."
 of = "33a625"
 text = "Mikään kantamasi ei käy."
 
-[esc_back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [header_chosen]
 of = "47920a"
 text = "{name:bare} — {chosen:bare}"
@@ -124,3 +108,7 @@ text = "Tao"
 [title_step]
 of = "2971fe"
 text = "{name:bare}: {label:bare}"
+
+[verb]
+of = "396e48"
+text = "valitse"

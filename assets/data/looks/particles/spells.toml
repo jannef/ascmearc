@@ -17,6 +17,12 @@ fade_out = 0.6
 glow = 0.8
 lit = false
 
+# Embers thrown out of the flames.
+[[placement]]
+effect = ["blaze"]
+kind = "blaze_embers"
+on = "impact"
+
 [[particle]]
 id = "fireball_embers"
 glyphs = "'`.,·"
@@ -31,6 +37,12 @@ scale = 0.7
 fade_out = 0.6
 glow = 0.8
 lit = false
+
+# Embers thrown out of the ball.
+[[placement]]
+effect = ["fireball"]
+kind = "fireball_embers"
+on = "impact"
 
 [[particle]]
 id = "fireball_smoke"
@@ -48,6 +60,12 @@ fade_out = 0.6
 opacity = 0.45
 lit = false
 
+# A faint smoke rising as it cools.
+[[placement]]
+effect = ["fireball"]
+kind = "fireball_smoke"
+on = "linger"
+
 [[particle]]
 id = "fireball_sparks"
 glyphs = "'`·"
@@ -60,6 +78,12 @@ area = [0.1, 0.1]
 scale = 0.6
 glow = 0.8
 lit = false
+
+# Sparks trailing the ball as it flies.
+[[placement]]
+effect = ["fireball"]
+kind = "fireball_sparks"
+on = "flight"
 
 [[particle]]
 id = "phoenix_sparks"
@@ -76,6 +100,12 @@ fade_out = 0.6
 glow = 0.8
 lit = false
 
+# Sparks rising from the ashes.
+[[placement]]
+effect = ["phoenix_fire"]
+kind = "phoenix_sparks"
+on = "impact"
+
 [[particle]]
 id = "dragon_fire_embers"
 glyphs = "'`.,·"
@@ -90,6 +120,12 @@ scale = 0.6
 fade_out = 0.6
 glow = 0.8
 lit = false
+
+# Embers thrown out of the flames.
+[[placement]]
+effect = ["dragon_fire"]
+kind = "dragon_fire_embers"
+on = "impact"
 
 [[particle]]
 id = "frost_rime"
@@ -106,6 +142,12 @@ fade_out = 0.7
 glow = 0.4
 lit = false
 
+# Rime settling and fading along the path as the head passes.
+[[placement]]
+effect = ["frost_ray"]
+kind = "frost_rime"
+on = "impact"
+
 [[particle]]
 id = "frost_crystals"
 glyphs = "·*'"
@@ -120,3 +162,9 @@ scale = 0.6
 fade_out = 0.7
 glow = 0.3
 lit = false
+
+# Frost crystals drifting down as it fades.
+[[placement]]
+effect = ["frost_burst"]
+kind = "frost_crystals"
+on = "linger"

@@ -111,7 +111,7 @@ fn every_built_in_trait_is_borne_granted_or_implied() {
 }
 
 /// New creatures cannot forget it: `breathing` (their breath mists in the cold,
-/// `data/particles/breath.toml`) is on every type with vitals that is not undead, a gate, or a
+/// `data/looks/particles/breath.toml`) is on every type with vitals that is not undead, a gate, or a
 /// mimic, but for the two things of light and fire alone, and on nothing else.
 #[test]
 fn every_living_thing_that_breathes_is_breathing() {

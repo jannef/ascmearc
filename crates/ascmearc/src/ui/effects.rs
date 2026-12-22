@@ -20,6 +20,7 @@ use super::moments;
 use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::looks::{Looks, ParticleTrigger, Particles, Placement, Source};
 use crate::render::color::LinearRgba;
 use crate::render::grid::MapGrid;
 use crate::render::particles::{self, Emitters, Placer, Row, key};
@@ -27,9 +28,7 @@ use crate::render::post::ScreenTints;
 use crate::render::rng::cell_key;
 use crate::render::{Effects, VisualTime};
 use crate::settings::Palette;
-use ascmearc_core::content::{
-    Content, CreatureId, ObjectId, ParticleTrigger, Placement, TerrainId,
-};
+use ascmearc_core::content::{CreatureId, ObjectId, TerrainId};
 use ascmearc_core::perception::{CellView, PerceptionView};
 use ascmearc_core::{Event, Pos};
 use glam::{IVec2, UVec2, Vec2};
@@ -46,26 +45,10 @@ const CREATURE_KEY: u64 = 1 << 63;
 /// Seed bit that keeps the particle keys of objects lying on cells apart from terrain's.
 const OBJECT_KEY: u64 = 1 << 61;
 
-/// Whose emitters a burst runs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Host {
-    Terrain(TerrainId),
-    Creature(CreatureId),
-}
-
-impl Host {
-    fn list(self, content: &Content) -> &[Placement] {
-        match self {
-            Host::Terrain(t) => &content.terrain(t).particles,
-            Host::Creature(c) => &content.creature(c).particles,
-        }
-    }
-}
-
 /// A burst of particles set off by a perceived event.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Burst {
-    source: Host,
+    source: Source,
     /// Index into the source's emitters.
     emitter: usize,
     pos: Pos,
@@ -85,7 +68,7 @@ impl Bursts {
     /// Sets off the `trigger` emitters of the terrain seen at `pos`, if it is visible.
     fn trigger(
         &mut self,
-        view: &PerceptionView<'_>,
+        (view, kinds): (&PerceptionView<'_>, &Particles),
         pos: Pos,
         trigger: ParticleTrigger,
         seed: u64,
@@ -94,14 +77,21 @@ impl Bursts {
         let CellView::Visible(terrain) = view.cell(pos) else {
             return;
         };
-        self.start(view, Host::Terrain(terrain), pos, trigger, seed, start);
+        self.start(
+            (view, kinds),
+            Source::Terrain(terrain),
+            pos,
+            trigger,
+            seed,
+            start,
+        );
     }
 
     /// Sets off the `trigger` emitters of `source` at `pos`, if it is visible.
     fn start(
         &mut self,
-        view: &PerceptionView<'_>,
-        source: Host,
+        (view, kinds): (&PerceptionView<'_>, &Particles),
+        source: Source,
         pos: Pos,
         trigger: ParticleTrigger,
         seed: u64,
@@ -110,7 +100,7 @@ impl Bursts {
         if !view.is_visible(pos) {
             return;
         }
-        for (emitter, e) in source.list(view.content()).iter().enumerate() {
+        for (emitter, e) in kinds.on(source).iter().enumerate() {
             if e.on == trigger {
                 self.list.push(Burst {
                     source,
@@ -127,15 +117,22 @@ impl Bursts {
     /// `attack` emitters where the attack lands.
     fn attack(
         &mut self,
-        view: &PerceptionView<'_>,
+        (view, kinds): (&PerceptionView<'_>, &Particles),
         attacker: Option<CreatureId>,
         to: Pos,
         seed: u64,
         start: f32,
     ) {
         if let Some(creature) = attacker {
-            let source = Host::Creature(creature);
-            self.start(view, source, to, ParticleTrigger::Attack, seed, start);
+            let source = Source::Creature(creature);
+            self.start(
+                (view, kinds),
+                source,
+                to,
+                ParticleTrigger::Attack,
+                seed,
+                start,
+            );
         }
     }
 }
@@ -144,6 +141,7 @@ impl Bursts {
 /// change.
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     visual: &VisualTime,
     effects: &Effects,
     bursts: &mut Bursts,
@@ -152,13 +150,10 @@ pub(super) fn track(
 ) {
     let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
-    let content = game.world.content();
+    let kinds = &looks.particles;
     // A burst's row is kept until its kind's whole chain has lived out.
     let life = |b: &Burst| {
-        b.source
-            .list(content)
-            .get(b.emitter)
-            .map_or(0.0, |e| particles::lasts(content.particles(), e.kind))
+        (kinds.on(b.source).get(b.emitter)).map_or(0.0, |e| particles::lasts(kinds, e.kind))
     };
     if bursts.list.iter().any(|b| now - b.start >= life(b)) {
         bursts.list.retain(|b| now - b.start < life(b));
@@ -171,14 +166,13 @@ pub(super) fn track(
         return;
     }
     let view = game.world.perception();
-    let content = view.content();
     let start = if visual.frozen {
         now - FROZEN_BURST_AGE
     } else {
         now
     };
     let events = &game.last_outcome.events;
-    let moments = moments::moments(content, events, true);
+    let moments = moments::moments(looks, events, true);
     for (i, (event, moment)) in events.iter().zip(moments).enumerate() {
         // What waits for its strike does with the `motion` effect alone; frozen, all are in flight.
         let lands = match effects.motion && !visual.frozen {
@@ -188,7 +182,7 @@ pub(super) fn track(
         let seed = turn.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ ((i as u64) << 40);
         match event {
             Event::ActorMoved { to, .. } => {
-                bursts.trigger(&view, *to, ParticleTrigger::Step, seed, start);
+                bursts.trigger((&view, kinds), *to, ParticleTrigger::Step, seed, start);
             }
             // A door's dust as it swings, a wall's as it gives way: the toggle burst of the
             // terrain the cell turned into. A kick that holds shakes dust off the closed door. A
@@ -196,19 +190,19 @@ pub(super) fn track(
             Event::DoorOpened { pos }
             | Event::DoorClosed { pos }
             | Event::DoorKicked { pos } => {
-                bursts.trigger(&view, *pos, ParticleTrigger::Toggle, seed, start);
+                bursts.trigger((&view, kinds), *pos, ParticleTrigger::Toggle, seed, start);
             }
             Event::ChestBroken { pos } | Event::WallBroken { pos, .. } => {
-                bursts.trigger(&view, *pos, ParticleTrigger::Toggle, seed, lands);
+                bursts.trigger((&view, kinds), *pos, ParticleTrigger::Toggle, seed, lands);
             }
             // A door that breaks is gone: it throws its own splinters over the ground it leaves.
             &Event::DoorBroken { pos, door } => {
-                let door = Host::Terrain(door);
-                bursts.start(&view, door, pos, ParticleTrigger::Break, seed, lands);
+                let door = Source::Terrain(door);
+                bursts.start((&view, kinds), door, pos, ParticleTrigger::Break, seed, lands);
             }
             &Event::Attacked { attacker, to, .. } => {
                 let creature = view.actors().iter().find(|a| a.id == attacker);
-                bursts.attack(&view, creature.map(|a| a.creature), to, seed, lands);
+                bursts.attack((&view, kinds), creature.map(|a| a.creature), to, seed, lands);
             }
             // A death shows as the creature's glyph morphing into its corpse (`dying`), what it
             // dropped, and the message line;
@@ -282,7 +276,6 @@ pub(super) fn emit(
         return;
     }
     let view = game.world.perception();
-    let content = view.content();
     let size = UVec2::new(grid.console.cols(), grid.console.rows());
     let view_key = (grid.level_origin, size, placer.palette, grid.held.count());
     if run_changed || sources.key != Some(view_key) {
@@ -291,7 +284,7 @@ pub(super) fn emit(
         let shown = |p| !held::waits(&grid.held.cells, p);
         let cells = (grid.level_origin, size);
         terrain_rows(&view, placer, cells, shown, &mut sources.terrain);
-        sources.objects = ambient_objects(&view, grid.level_origin, size);
+        sources.objects = ambient_objects(&view, placer.kinds(), grid.level_origin, size);
         // What an effect still on its way changes gives off nothing yet.
         (sources.objects).retain(|&(p, _)| shown(p));
     }
@@ -304,18 +297,18 @@ pub(super) fn emit(
         if arriving.contains(&(p, object)) {
             continue;
         }
-        let placements = content.object(object).particles.iter().enumerate();
+        let placements = placer.kinds().on(Source::Object(object)).iter().enumerate();
         for (i, e) in placements.filter(ambient) {
             let seed = OBJECT_KEY | cell_key(p.x, p.y);
             out.push(placer.row(e, key(seed, i), cell(p)));
         }
     }
     for (actor, stands) in motion.standing(&view, visual.seconds) {
-        let def = content.creature(actor.creature);
+        let placements = placer.kinds().on(Source::Creature(actor.creature));
         // A creature's particles move with it while it slides: the row carries the move, and
         // the engine eases them along it.
         let slide = motion.slide(actor.id, stands);
-        for (i, e) in def.particles.iter().enumerate().filter(ambient) {
+        for (i, e) in placements.iter().enumerate().filter(ambient) {
             let seed = CREATURE_KEY | u64::from(actor.id.0);
             let row = placer.row(e, key(seed, i), cell(stands));
             out.push(match slide {
@@ -333,7 +326,7 @@ pub(super) fn emit(
         &mut sources.creatures,
     );
     for b in &bursts.list {
-        if let Some(e) = b.source.list(content).get(b.emitter) {
+        if let Some(e) = placer.kinds().on(b.source).get(b.emitter) {
             out.push(placer.row(e, key(b.seed, 0), cell(b.pos)).burst(b.start));
         }
     }
@@ -354,20 +347,29 @@ fn terrain_rows(
     shown: impl Fn(Pos) -> bool,
     out: &mut Emitters,
 ) {
-    let content = view.content();
     let viewer = view.viewer();
     let far = |p: Pos| p.dist2(viewer).max(0) as u32;
-    let ambient = ambient_sources(view, origin, size).into_iter();
+    let ambient = ambient_sources(view, placer.kinds(), origin, size).into_iter();
     for (p, terrain) in ambient.filter(|c| shown(c.0)) {
-        for (i, e) in content.terrain(terrain).particles.iter().enumerate() {
+        for (i, e) in placer
+            .kinds()
+            .on(Source::Terrain(terrain))
+            .iter()
+            .enumerate()
+        {
             if e.on == ParticleTrigger::Ambient {
                 let row = placer.row(e, key(cell_key(p.x, p.y), i), cell(p));
                 out.push_ambient(row, far(p));
             }
         }
     }
-    for (p, terrain, down) in blocked_flows(view, origin, size) {
-        for (i, e) in content.terrain(terrain).particles.iter().enumerate() {
+    for (p, terrain, down) in blocked_flows(view, placer.kinds(), origin, size) {
+        for (i, e) in placer
+            .kinds()
+            .on(Source::Terrain(terrain))
+            .iter()
+            .enumerate()
+        {
             if e.on == ParticleTrigger::Obstacle {
                 let row = placer.row(e, key(cell_key(p.x, p.y), i), cell(p));
                 out.push_ambient(row.turned(down), far(p));
@@ -377,18 +379,18 @@ fn terrain_rows(
 }
 
 /// Visible cells of the `size` cells from `origin` whose terrain has ambient emitters.
-fn ambient_sources(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> Vec<(Pos, TerrainId)> {
-    let content = view.content();
+fn ambient_sources(
+    view: &PerceptionView<'_>,
+    kinds: &Particles,
+    origin: IVec2,
+    size: UVec2,
+) -> Vec<(Pos, TerrainId)> {
     let mut cells = Vec::new();
     for y in origin.y..origin.y + size.y as i32 {
         for x in origin.x..origin.x + size.x as i32 {
             let p = Pos::new(x, y);
             if let CellView::Visible(t) = view.cell(p)
-                && content
-                    .terrain(t)
-                    .particles
-                    .iter()
-                    .any(|e| e.on == ParticleTrigger::Ambient)
+                && (kinds.on(Source::Terrain(t)).iter()).any(|e| e.on == ParticleTrigger::Ambient)
             {
                 cells.push((p, t));
             }
@@ -399,8 +401,12 @@ fn ambient_sources(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> Vec
 
 /// Objects in sight among the `size` cells from `origin`, on top of their piles, that have
 /// ambient emitters.
-fn ambient_objects(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> Vec<(Pos, ObjectId)> {
-    let content = view.content();
+fn ambient_objects(
+    view: &PerceptionView<'_>,
+    kinds: &Particles,
+    origin: IVec2,
+    size: UVec2,
+) -> Vec<(Pos, ObjectId)> {
     let mut objects = Vec::new();
     for y in origin.y..origin.y + size.y as i32 {
         for x in origin.x..origin.x + size.x as i32 {
@@ -409,7 +415,7 @@ fn ambient_objects(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> Vec
                 continue;
             }
             if let Some(top) = view.objects(p).first()
-                && (content.object(top.object).particles.iter())
+                && (kinds.on(Source::Object(top.object)).iter())
                     .any(|e| e.on == ParticleTrigger::Ambient)
             {
                 objects.push((p, top.object));
@@ -425,6 +431,7 @@ fn ambient_objects(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> Vec
 /// them away.
 fn blocked_flows(
     view: &PerceptionView<'_>,
+    kinds: &Particles,
     origin: IVec2,
     size: UVec2,
 ) -> Vec<(Pos, TerrainId, Vec2)> {
@@ -436,12 +443,8 @@ fn blocked_flows(
             let (CellView::Visible(t), Some(flow)) = (view.cell(p), view.flow(p)) else {
                 continue;
             };
-            let def = content.terrain(t);
-            if !def
-                .particles
-                .iter()
-                .any(|e| e.on == ParticleTrigger::Obstacle)
-            {
+            let foams = |e: &Placement| e.on == ParticleTrigger::Obstacle;
+            if !kinds.on(Source::Terrain(t)).iter().any(foams) {
                 continue;
             }
             let blocked = match view.cell(p.step(flow.dir)) {
@@ -496,6 +499,7 @@ pub(super) fn draw_glow(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::LOOKS;
     use ascmearc_core::content::Content;
     use ascmearc_core::{Action, Dir, World};
     use std::sync::Arc;
@@ -551,7 +555,7 @@ mod tests {
         let running = content.terrain_id("running_water").expect("running water");
         let world = World::new(Arc::new(content), "foam", None).expect("scenario starts");
         let view = world.perception();
-        let blocked = blocked_flows(&view, IVec2::ZERO, UVec2::new(8, 4));
+        let blocked = blocked_flows(&view, &LOOKS.particles, IVec2::ZERO, UVec2::new(8, 4));
         // Into the pool (turned east) and into the wall (south); not where it runs on.
         assert_eq!(
             blocked,
@@ -568,7 +572,7 @@ mod tests {
         let view = world.perception();
         let content = view.content();
         let brazier = content.terrain_id("brazier").expect("brazier exists");
-        let sources = ambient_sources(&view, IVec2::ZERO, UVec2::new(9, 5));
+        let sources = ambient_sources(&view, &LOOKS.particles, IVec2::ZERO, UVec2::new(9, 5));
         assert_eq!(sources, vec![(Pos::new(2, 2), brazier)]);
     }
 
@@ -582,17 +586,35 @@ mod tests {
         let mut bursts = Bursts::default();
         for event in &splash.events {
             if let Event::ActorMoved { to, .. } = event {
-                bursts.trigger(&view, *to, ParticleTrigger::Step, 1, 0.0);
+                bursts.trigger(
+                    (&view, &LOOKS.particles),
+                    *to,
+                    ParticleTrigger::Step,
+                    1,
+                    0.0,
+                );
             }
         }
         assert!(!bursts.list.is_empty(), "water splashes");
         assert!(bursts.list.iter().all(|b| b.pos == Pos::new(2, 3)));
 
         let mut bursts = Bursts::default();
-        bursts.trigger(&view, Pos::new(4, 2), ParticleTrigger::Toggle, 1, 0.0);
+        bursts.trigger(
+            (&view, &LOOKS.particles),
+            Pos::new(4, 2),
+            ParticleTrigger::Toggle,
+            1,
+            0.0,
+        );
         assert!(!bursts.list.is_empty(), "the visible door puffs dust");
         let mut hidden = Bursts::default();
-        hidden.trigger(&view, Pos::new(6, 1), ParticleTrigger::Step, 1, 0.0);
+        hidden.trigger(
+            (&view, &LOOKS.particles),
+            Pos::new(6, 1),
+            ParticleTrigger::Step,
+            1,
+            0.0,
+        );
         assert!(
             hidden.list.is_empty(),
             "no splash in water that is not visible"
@@ -629,13 +651,13 @@ mod tests {
         let shaman = view.content().creature_id("kobold_shaman");
         let to = *struck.first().expect("an attack");
         let mut bursts = Bursts::default();
-        bursts.attack(&view, shaman, to, 1, 0.0);
+        bursts.attack((&view, &LOOKS.particles), shaman, to, 1, 0.0);
         assert_eq!(bursts.list.len(), usize::from(view.is_visible(to)));
         assert!(
             bursts
                 .list
                 .iter()
-                .all(|b| b.pos == to && matches!(b.source, Host::Creature(_)))
+                .all(|b| b.pos == to && matches!(b.source, Source::Creature(_)))
         );
     }
 
@@ -650,9 +672,8 @@ mod tests {
                 particles,
                 ..crate::settings::Settings::default().effective_effects(false)
             };
-            let content = game.world.content();
             let placer = Placer {
-                kinds: content.particles(),
+                looks: &LOOKS,
                 palette: Palette::Default,
             };
             let mut out = Emitters::default();
@@ -692,7 +713,7 @@ mod tests {
         let view = world.perception();
         let content = view.content();
         let placer = Placer {
-            kinds: content.particles(),
+            looks: &LOOKS,
             palette: Palette::Default,
         };
         let mut out = Emitters::default();
@@ -704,7 +725,7 @@ mod tests {
             &mut out,
         );
         let brazier = content.terrain_id("brazier").expect("brazier exists");
-        let placed = &content.terrain(brazier).particles;
+        let placed = LOOKS.particles.on(Source::Terrain(brazier));
         let ambient = placed.iter().filter(|e| e.on == ParticleTrigger::Ambient);
         let kinds: Vec<u32> = ambient.map(|e| u32::from(e.kind.0)).collect();
         assert!(!kinds.is_empty());

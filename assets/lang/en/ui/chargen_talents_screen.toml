@@ -6,10 +6,6 @@
 # text to its panel: a translation longer than the room is cut with `…`, which the screen
 # snapshots check (docs/dev/localization.md "UI text").
 
-# The footer's hint to go back.
-[back]
-text = "Esc back"
-
 # The group of the Random row.
 [chance]
 text = "Chance"

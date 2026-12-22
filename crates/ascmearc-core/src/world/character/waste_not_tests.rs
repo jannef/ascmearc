@@ -5,7 +5,6 @@
 
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::Factor;
 use crate::magic::{Aspect, Worked};
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
@@ -88,7 +87,7 @@ fn the_craftsperson_takes_waste_not_at_level_six() {
     let content = builtin();
     let mut w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let factor = Factor::of(&content, w.state.character.as_ref().map(|c| &c.spec));
+    let factor = w.experience_factor();
     let held = |w: &World| w.state.player().rare().talents.holds("waste_not", None);
     for level in 2..=6 {
         assert!(!held(&w), "not before level 6");

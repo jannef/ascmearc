@@ -11,7 +11,3 @@ light = "brazier"
 glow = 0.6
 haze = 1.0
 stains = false
-
-# Sparks rising from the coals.
-[[terrain.particles]]
-kind = "brazier_embers"

@@ -184,7 +184,7 @@ impl World {
     /// `race`), or a creature that talks and is not hostile to them by its type, is eating kin.
     pub(in crate::world) fn ate_corpse(&mut self, creature: CreatureId) {
         let def = self.content.creature(creature);
-        let race = (self.state.character.as_ref()).map(|c| c.spec.race.as_str());
+        let race = self.player_race().map(|r| r.id.as_str());
         let kin = def.race.is_some() && def.race.as_deref() == race;
         let player = self.state.player().true_type();
         let peaceful = self.content.stance(player, creature) != Stance::Hostile;

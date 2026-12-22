@@ -95,7 +95,7 @@ impl Client {
             let view = self
                 .surface
                 .map_or(VIEW_PX, |s| (s.size.x * s.size.y) as f32);
-            let limits = self.content.0.particles().limits();
+            let limits = self.content.3.particles.limits();
             let (quality, source) = graphics_quality::on_measured(limits, adapter, measured, view);
             let ns = measured.map_or("none".to_string(), |ns| format!("{ns} ns a pixel"));
             if waiting.quality && self.settings.quality_source != QualitySource::Player {

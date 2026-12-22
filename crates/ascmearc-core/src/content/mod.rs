@@ -13,13 +13,11 @@ mod access_world;
 mod action;
 mod affix;
 mod affix_value;
-mod air_glow;
 mod alignment;
 mod ally;
 mod altar;
 #[cfg(test)]
 mod altar_tests;
-mod anim;
 pub mod animated;
 #[cfg(test)]
 mod animated_tests;
@@ -157,7 +155,6 @@ mod outcome;
 mod overworld;
 mod parsed;
 pub(crate) mod part;
-mod particles;
 mod patron;
 mod piety;
 mod pipe;
@@ -234,7 +231,6 @@ mod species_tests;
 mod spell;
 mod spell_component;
 mod spell_def;
-mod spell_glow;
 mod spell_ladder;
 mod spell_mod;
 mod spell_rank;
@@ -306,13 +302,11 @@ pub use affix::{
     AffixDef, AffixKind, Affixes, Effect, Group, ItemKind, MAX_HINDRANCE, MAX_ITEM_LEVEL,
     MAX_SPEED, Rarity, Tier,
 };
-pub use air_glow::{AirGlow, TerrainAir};
 pub use alignment::{AlignmentRules, BandDef, ByAlignment, Shifts};
 pub use ally::AllyRules;
 pub use altar::{
     Altar, AltarKind, AltarKindId, AltarWeights, Altars, Relation, pick_altar, table_total,
 };
-pub use anim::GlyphAnim;
 pub use animated::{Animated, AnimatedDef, Body, ID_PREFIX, Line, Numbers, Ramp, SlotLine};
 pub use aura::{Aura, CRY_TURN, Cry, TOUCH_SOURCE, touch_key};
 pub use background::{
@@ -360,10 +354,7 @@ pub use dungeon::{
     ChestOdds, DungeonDef, Endless, LayerBoss, LevelPlan, Portal, RoomOdds, ShopOdds,
     parse_branch_level, parse_instance, sibling,
 };
-pub use effect::{
-    Afterglow, Afterimage, Darken, EffectDef, EffectLight, EffectShape, FILL_GLYPH, MAX_DARKEN,
-    Ripple, Shake,
-};
+pub use effect::{EffectDef, EffectShape};
 pub use encounter::{
     Checks, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable, EntryStance,
     Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,
@@ -394,8 +385,8 @@ pub use gem::{
 pub use generator::{
     Bore, CASTLE_INSET, CastleParams, CastleRole, CastleSpec, CavesParams, Curve, Generator,
     GeneratorDefaults, GeneratorKind, Growth, HiddenCaves, Loops, MinesParams, MinesSpec,
-    MinsterParams, MinsterSpec, Outline, ParamRamp, PassageParams, RampCurve, RoomsParams,
-    TowerParams, TunnelsParams,
+    MinsterParams, MinsterSpec, Outline, ParamRamp, PassageParams, RampCurve, RoomShape,
+    RoomsParams, StairsParams, TowerParams, TunnelsParams, VoronoiParams,
 };
 pub use guild::{GuildDef, RankBy, RankDef};
 pub use herbs::{Herb, HerbRules};
@@ -449,12 +440,6 @@ pub use outcome::{
 };
 pub use overworld::{Landscape, LocalArea, local_area_id, parse_local_area};
 pub use part::{MAX_OBJECT_PARTS, Part, PartDef, PartId, PartRole};
-pub use particles::{
-    ALPHA_POINTS, AlphaPoint, COLORS as PARTICLE_COLORS, CONTENT_MASKS, ContentMask, DrawnLight,
-    GLYPHS as PARTICLE_GLYPHS, GlyphPick, GraphicsQuality, Lean, MaskSet, ParticleKind,
-    ParticleKindId, ParticleLayer, ParticleLimits, ParticleTrigger, Particles, Placement,
-    PlacementWhen, QualityLimits, Span, Sun, THEN_COUNT,
-};
 pub use patron::PatronRules;
 pub use piety::{
     DeedTable, FaithPiety, FaithTable, KillTable, PietyBand, PietyRules, PietyWords,
@@ -522,7 +507,6 @@ pub use spell_def::{
     Resolution, School, Shape, SpellBlink, SpellCharm, SpellData, SpellEffect, SpellId, SpellLook,
     SpellPurpose, SpellRise, SpellRite, SpellRules, SpellSummon, SpellWeather, SpellZone, ZoneKind,
 };
-pub use spell_glow::{GlowingStatus, SpellGlow, school_index};
 pub use spell_ladder::{Ladder as SpellLadder, MAX_SCORE, RungValue, Unit as LadderUnit};
 pub use spell_mod::{SpellMod, SpellModSpec, SpellMods, merge_rider};
 pub use spell_rank::{RankSpec, Ranks};
@@ -588,9 +572,9 @@ pub use world_data::{
     rock_id,
 };
 
+pub use parsed::Parsed;
 pub use registry::Content;
-use table::duplicate_id;
-pub use table::{Record, Ref, Table, TableId};
+pub use table::{Record, Ref, Table, TableId, duplicate_id};
 
 use crate::skills::SkillId;
 use level::{LegendEntry, legend_char};
@@ -642,7 +626,12 @@ impl Content {
     /// Loads `files`, checked whole: an error in a file a mod supplied names the mod
     /// (`ContentFiles::overlay`).
     pub fn load(files: &ContentFiles) -> Result<Self, ContentError> {
-        let mut content = table::scope(|| Self::load_files(files)).map_err(|e| files.blame(e))?;
+        let load = || -> Result<Self, ContentError> {
+            let mut content = Self::load_files(files)?;
+            content.index = table::take_index();
+            Ok(content)
+        };
+        let mut content = table::scope(load).map_err(|e| files.blame(e))?;
         content.take_mods(files);
         Ok(content)
     }

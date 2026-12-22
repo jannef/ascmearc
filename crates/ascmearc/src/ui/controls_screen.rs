@@ -21,7 +21,7 @@
 //! of code for both, so help always matches the bindings.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap_hard};
+use super::menu::{HINTS, Nav, Panel, Press, close_hint, truncated, wrap_hard};
 use super::scroll::Scroll;
 use super::text::{UiText, controls_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
@@ -361,12 +361,8 @@ impl ControlsScreen {
 
     /// Help: the menu keys scroll; Esc or the help key (`?`) closes.
     fn read_only(&mut self, press: &Press, bindings: &Bindings) -> bool {
-        let help_key = press
-            .binding
-            .as_ref()
-            .is_some_and(|key| bindings.owner(key) == Some(KeyCommand::Help));
         match press.nav {
-            _ if help_key => return true,
+            _ if press.is(bindings, KeyCommand::Help) => return true,
             Nav::Back => return true,
             Nav::Up | Nav::Down => {
                 self.scroll.press(press.nav);
@@ -484,12 +480,7 @@ impl ControlsScreen {
             .max()
             .unwrap_or(0) as i32;
         let width = (label_w + longest + 11).clamp(60, WIDEST);
-        let panel = Panel::new(
-            console,
-            &format!(" {} ", ui(T::TITLE)),
-            width,
-            count as i32 + spare,
-        );
+        let panel = Panel::new(console, &ui(T::TITLE), width, count as i32 + spare);
         panel.glaze(console);
         let value_w = (panel.w - label_w - 11).max(1) as usize;
         let message_rows = if read_only { 0 } else { 6 };
@@ -568,10 +559,7 @@ impl ControlsScreen {
         }
         let keys = HINTS;
         let footer = if read_only {
-            let close = match bindings.key_name(KeyCommand::Help) {
-                Some(key) => ui_with(T::FOOTER_CLOSE, &[("shown", Arg::text(key))]),
-                None => ui(T::FOOTER_CLOSE_PLAIN),
-            };
+            let close = close_hint(bindings, KeyCommand::Help);
             scroll.footer(false, close)
         } else if self.open.is_some() {
             let args = [

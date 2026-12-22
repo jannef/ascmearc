@@ -5,7 +5,7 @@
 //! (the first kill of a creature type, the first arrival on a level).
 
 use super::{Content, DifficultyCurve, RaceDef};
-use crate::character::CharacterSpec;
+use crate::character::Character;
 use serde::Deserialize;
 use std::ops::RangeInclusive;
 
@@ -180,9 +180,9 @@ impl Factor {
         }
     }
 
-    /// The factor of the character `spec` (100 % without one).
-    pub fn of(content: &Content, spec: Option<&CharacterSpec>) -> Self {
-        Self::new(spec.and_then(|s| s.race(content).ok()))
+    /// The factor of `character` (100 % without one).
+    pub fn of(content: &Content, character: Option<&Character>) -> Self {
+        Self::new(character.and_then(|c| c.table(content)))
     }
 
     /// `xp` scaled by the factor, rounded: `(xp × race + 50) ÷ 100`.
@@ -363,6 +363,20 @@ impl Experience {
             .take_while(|&l| self.threshold_for(l, factor) <= xp)
             .last()
             .unwrap_or(1)
+    }
+
+    /// `xp` of a character of factor `from` as it stands at factor `to`: the same level, and the
+    /// same share of the way to the next.
+    pub fn carried(&self, xp: u32, from: Factor, to: Factor) -> u32 {
+        let level = self.level_for(xp, from);
+        let span = |factor| {
+            let floor = self.threshold_for(level, factor);
+            let next = self.threshold_for(level + 1, factor);
+            (floor, u64::from((next - floor).max(1)))
+        };
+        let ((old, old_span), (new, new_span)) = (span(from), span(to));
+        let share = u64::from(xp - old) * new_span / old_span;
+        new.saturating_add(u32::try_from(share).unwrap_or(u32::MAX))
     }
 
     /// The "zero difference" for a player of `level`: a monster this many levels below (or more)

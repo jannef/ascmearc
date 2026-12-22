@@ -12,7 +12,7 @@
 //! `THIRD_PARTY_LICENSES.html`). The words around them are UI text; the notices, license texts,
 //! and names are shown as written in every language.
 
-use super::menu::{Nav, Panel, Press, wrap};
+use super::menu::{ESC_CLOSE, Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
 use super::scroll::{Line, Scroll};
 use super::text::{credits_screen as T, ui};
@@ -145,13 +145,12 @@ impl CreditsScreen {
     pub fn draw(&self, console: &mut Console) {
         let width = WIDTH.min(console.cols() as i32);
         let lines = self.lines(width);
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, width, lines.len() as i32 + EXTRA);
+        let panel = Panel::new(console, &ui(T::TITLE), width, lines.len() as i32 + EXTRA);
         panel.glaze(console);
         let (x, y) = (panel.x + MARGIN, panel.y + 2);
         self.scroll.text(console, (x, y), panel.h - EXTRA, &lines);
         (self.scroll).arrows_around(console, panel.x + panel.w - 2, y);
-        let paged = self.scroll.footer(true, ui(T::CLOSE));
+        let paged = self.scroll.footer(true, ui(ESC_CLOSE));
         panel.footer(console, &self.scroll.footer(false, paged));
     }
 }

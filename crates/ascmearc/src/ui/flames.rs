@@ -1,5 +1,5 @@
 //! Standing flames: a terrain with `flames` (burning terrain, `data/terrain/461-burning_grass.toml`)
-//! burns with that spell effect's look (`data/effects.toml`, Blaze's: Burning hands' and a
+//! burns with that spell effect's look (`data/looks/effects.toml`, Blaze's: Burning hands' and a
 //! drake's breath's fire) on every cell of it the player sees, for as long as the cell is that
 //! terrain. Drawn as a burst's cell is (`spells::burst_cell`), at a heat that flickers with
 //! visual time; glyphs under it are covered while it burns. Read from the perception only, and
@@ -9,6 +9,7 @@ use super::fire_burn::Fire;
 use super::spells::burst_cell;
 use crate::client::watch::Tracked;
 use crate::game::Game;
+use crate::looks::EffectLook;
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -46,7 +47,7 @@ pub(super) fn emit(
     effects: &Effects,
     settings: &Tracked<Settings>,
     free: &mut FreeGlyphs,
-    fire: &Fire,
+    (fire, looks): (&Fire, &[EffectLook]),
     burning: &mut Burning,
 ) {
     let view = game.world.perception();
@@ -69,7 +70,7 @@ pub(super) fn emit(
                 if let CellView::Visible(t) = view.cell(p)
                     && let t = super::shown_terrain(shown, p).unwrap_or(t)
                     && let Some(id) = &content.terrain(t).flames
-                    && let Some(i) = content.effects().iter().position(|e| &e.id == id)
+                    && let Some(i) = looks.iter().position(|e| &e.id == id)
                 {
                     burning.cells.push((p, i));
                 }
@@ -86,7 +87,7 @@ pub(super) fn emit(
         if shown <= 0.0 {
             continue;
         }
-        let def = &content.effects()[i];
+        let def = &looks[i];
         let glyphs: Vec<char> = def.glyphs.chars().collect();
         if glyphs.is_empty() {
             continue;

@@ -8,16 +8,17 @@
 //! [`World::craved`] runs from [`World::ate_flesh`](super::laws) after the eat law has counted
 //! the corpse, before the corpse's own gifts and its vomit roll: one training mark into a stat
 //! drawn evenly among the six (the keyed draw `craving/mark/player`, nothing said); at the first
-//! corpse the craving's `first` line in place of the law's; and at each row's count its talent
+//! corpse the craving's `first` line in place of the law's; then, for each row reached
+//! whose talent they lack (several, for one who became a ratfolk late), in order: the talent
 //! given ([`World::bestow`]), its message said, the deed [`Deed::CravingThreshold`], the stance
 //! settled up to the row's floor ([`World::settle_craving_stance`]), the softeners stripped at the
-//! row that strips them ([`World::strip_softeners`]); at a row that draws, and at every
-//! `[again]` past the last row, a profane gift drawn and given, and the deed
+//! row that strips them ([`World::strip_softeners`]); then for every draw due (a row's,
+//! and one at every `[again]` past the last row), a profane gift drawn and given, and the deed
 //! [`Deed::CravingGift`] ([`World::craving_draws`], each draw made once: `laws.craving_gifts`);
 //! and the band's news said with the meal.
 //!
 //! What a row does later is read off the rows whose talent the player holds (a row's talent is
-//! given at its count and never taken): the stance floor that [`World::set_stance`] keeps
+//! never taken): the stance floor that [`World::set_stance`] keeps
 //! ([`Actor::craving_refusal`]), the shift every fight rule reads ([`Actor::fought_as`]), and
 //! Sustenance doing nothing ([`World::unshielded`]). What is saved: the stripped talents,
 //! `Progress::stripped`, which no grant, pick, or gift gives back, and the draws made.
@@ -82,9 +83,9 @@ impl Actor {
 impl World {
     /// Whether the player craves: their race is the craving's, or they surrendered to it.
     pub(crate) fn craves(&self) -> bool {
-        let race = (self.state.character.as_ref()).map(|c| c.spec.race.as_str());
         let surrendered = self.state.progress.laws.craving_from.is_some();
-        surrendered || race == Some(self.content.craving().race.as_str())
+        let craving = &self.content.craving().race;
+        surrendered || self.player_race().is_some_and(|r| &r.id == craving)
     }
 
     /// The player's craving count with `eaten` sapient corpses eaten (those since the pick, for
@@ -169,7 +170,7 @@ impl World {
         }
         let book = content.talents();
         let mut crossed = false;
-        for row in (rules.thresholds.iter()).filter(|t| CravingRules::at(t.eaten, scale) == count) {
+        for row in (rules.thresholds.iter()).filter(|t| CravingRules::at(t.eaten, scale) <= count) {
             let id = &book.get(row.talent).id;
             if self.state.player().rare().talents.has(id) {
                 continue;
@@ -193,27 +194,21 @@ impl World {
         first
     }
 
-    /// The profane draws due at `count` corpses, read at `scale` ([`CravingRules::draws_at`], each made once:
-    /// `laws.craving_gifts` counts them): `[again]`'s message, then each draw ([`World::draw_gift`])
-    /// given ([`World::bestow_gift`]) and the deed [`Deed::CravingGift`], or "Nothing more of it
-    /// will take in you." and no deed. Whether any draw was made.
+    /// The profane draws due by `count` corpses, read at `scale` ([`CravingRules::draws`], each
+    /// made once: `laws.craving_gifts` counts them): `[again]`'s message, then each draw
+    /// ([`World::draw_gift`]) given ([`World::bestow_gift`]) and the deed [`Deed::CravingGift`],
+    /// or "Nothing more of it will take in you." and no deed. Whether any draw was made.
     fn craving_draws(&mut self, count: u32, scale: u32) -> bool {
         let content = self.content.clone();
-        let rules = content.craving();
-        let Some(rolls) = rules.draws_at(count, scale) else {
-            return false;
-        };
-        let made = u32::from(self.state.progress.laws.craving_gifts);
-        let due = rules.draws_by(count, scale).saturating_sub(made);
-        if due == 0 {
-            return false;
-        }
-        if !(rules.thresholds.iter()).any(|t| CravingRules::at(t.eaten, scale) == count)
-            && rules.again.is_some()
-        {
-            self.say(data_line::said(data_line::craving("again.message")));
-        }
-        for _ in 0..due.min(u32::from(rolls.rolls)) {
+        let made = usize::from(self.state.progress.laws.craving_gifts);
+        let mut due = (content.craving().draws(count, scale))
+            .skip(made)
+            .peekable();
+        let any = due.peek().is_some();
+        for (again, rolls) in due {
+            if again {
+                self.say(data_line::said(data_line::craving("again.message")));
+            }
             let laws = &mut self.state.progress.laws;
             laws.craving_gifts = laws.craving_gifts.saturating_add(1);
             match self.draw_gift(rolls) {
@@ -225,7 +220,7 @@ impl World {
                 None => self.say(msg::character::NOTHING_MORE_TAKES),
             }
         }
-        true
+        any
     }
 
     /// A row raised the floor above the stance held: the stance is put at the floor, and the

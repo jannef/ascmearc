@@ -19,8 +19,11 @@ wiki's. Magic's side of a fight (the cast path, mana, resources) is `magic.md`.
 - **Every damage path goes through one of two doors**: a blow rolled against Defence goes
   through `combat::strike` (the soak and the resistances happen inside it), and everything
   else through `World::resisted`.
-- `World::second_blow`: the one place every blow beyond an attack's first is decided (the
-  off hand, a bash, cleave, riposte, opportunist, gatekeeper, flurry).
+- `World::melee_attack`: every melee attack from its first blow to its feint; what one leaves
+  out stands in its `MeleeAttack`. `World::hand_blow`: what each hand strikes after the first
+  blow (the off hand, a bash, a flurry, a grown hand).
+- `World::free_blow`: the one place a blow outside an attack's own is decided (cleave, riposte,
+  opportunist, gatekeeper).
 - `World::free_blows_of`: the one reader of the free-blow switches. Talents, class
   abilities, and weapon abilities switch them on there.
 - `World::may_strike`: every guard on whom an actor's own action may strike.
@@ -197,8 +200,8 @@ cleave it runs while the cleaves kill, and without either a kill is one step.
   harm calls `World::resisted` (or builds a profile with kinds) and names its `damage_type` in
   data.
 - **A damage type**: a `[[type]]` at the end of `assets/data/damage_types.toml`.
-- **An extra blow**: a `Cue` (or a case of one) in `World::second_blow` and a `Free` kind,
-  never a second mechanism.
+- **An extra blow**: of an attack's own, a `Hand` in `World::hand_blow`; any other, a `Cue` (or
+  a case of one) in `World::free_blow` and a `Free` kind; never a second mechanism.
 - **A guard on an action**: ask `World::may_strike`.
 - **A weapon ability**: one file in `assets/data/weapon_abilities/`. A new trigger is a
   `Trigger` variant raised at one line that already marks the event. Effects are a closed list.

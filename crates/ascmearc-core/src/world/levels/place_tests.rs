@@ -212,3 +212,15 @@ fn a_kill_counts_in_the_place_of_its_cell() {
     let places: Vec<&str> = w.quests().kills().map(|(place, _, _)| place).collect();
     assert_eq!(places, ["cealdhlaw:1"]);
 }
+
+#[test]
+fn a_step_into_a_cursed_square_of_the_same_place_says_its_line_once() {
+    let mut w = two_places("lictun", "lictun");
+    let cursed = (w.content.room_effects().id("cursed")).expect("the curse");
+    let line = (w.content.room_effect(cursed).pervade.clone()).expect("its line");
+    record(&mut w, EAST).pervading = Some(cursed);
+    run(&mut w, "move:E");
+    assert_eq!(times_said(&w, &line), 1);
+    run(&mut w, "move:W");
+    assert_eq!(times_said(&w, &line), 1, "out of it, nothing");
+}

@@ -1,13 +1,5 @@
 # The message history (`crates/ascmearc/src/ui/messages_screen.rs`).
 
-[close]
-of = "12c352"
-text = "Esc sulje"
-
-[close_own]
-of = "2a7cbf"
-text = "{own:bare} tai Esc sulje"
-
 [note]
 of = "857296"
 by = "count.number"

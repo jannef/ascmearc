@@ -1,11 +1,11 @@
-# Rain's particles, placed by the weathers of data/weather.toml as fields: drops on every cell
-# under the open sky, splashes on open ground, rings on still water. README.toml has the fields.
+# Rain's particles, placed on their weathers as fields (off with the `weather` effect switch): drops
+# on every cell under the open sky (never under a roof), splashes on open ground, rings on still
+# water. Their `opacity` keeps them faint: rain is felt more than seen. README.toml has the fields.
 # Light and heavy rain differ in more than number (heavy rain's drops are faster, larger, and
 # more opaque), so each has kinds of its own. A field kind must stay within the limits file's
 # `margin` of its cell: a drop is born up to 2.74 cells above its cell (heavy rain: 3.02).
 #
-# Snow's flakes fall instead while it snows (`[[rain.snow]]`, `[[heavy_rain.snow]]`): faint, slow,
-# drifting, on every cell under the open sky and nowhere else (no splashes, no rings). A flake is
+# Snow's flakes fall instead while it snows (`snow = true`): faint, slow, drifting, on every cell under the open sky and nowhere else (no splashes, no rings). A flake is
 # born up to 1.7 cells above its cell and ends up to 2.5 below it (heavy: 2.2 and 2.6), inside the
 # margin; `rate × life` stays under the limits' `field_slots`.
 
@@ -26,6 +26,12 @@ lean = "shear"
 over = ["sky"]
 clip = true
 
+[[placement]]
+weather = ["rain"]
+kind = "rain_drop"
+on = "field"
+where = ["sky"]
+
 [[particle]]
 id = "rain_splash"
 glyphs = "·"
@@ -40,6 +46,12 @@ scale = 0.6
 fade_out = 0.6
 opacity = 0.45
 
+[[placement]]
+weather = ["rain"]
+kind = "rain_splash"
+on = "field"
+where = ["sky", "ground"]
+
 [[particle]]
 id = "rain_ripple"
 glyphs = "◦"
@@ -50,6 +62,12 @@ area = [0.3, 0.2]
 scale = 0.6
 fade_out = 0.8
 opacity = 0.4
+
+[[placement]]
+weather = ["rain"]
+kind = "rain_ripple"
+on = "field"
+where = ["sky", "still_water"]
 
 [[particle]]
 id = "heavy_rain_drop"
@@ -68,6 +86,12 @@ lean = "shear"
 over = ["sky"]
 clip = true
 
+[[placement]]
+weather = ["heavy_rain"]
+kind = "heavy_rain_drop"
+on = "field"
+where = ["sky"]
+
 [[particle]]
 id = "heavy_rain_splash"
 glyphs = "·"
@@ -82,6 +106,12 @@ scale = 0.6
 fade_out = 0.6
 opacity = 0.5
 
+[[placement]]
+weather = ["heavy_rain"]
+kind = "heavy_rain_splash"
+on = "field"
+where = ["sky", "ground"]
+
 [[particle]]
 id = "heavy_rain_ripple"
 glyphs = "◦"
@@ -92,6 +122,12 @@ area = [0.3, 0.2]
 scale = 0.6
 fade_out = 0.8
 opacity = 0.45
+
+[[placement]]
+weather = ["heavy_rain"]
+kind = "heavy_rain_ripple"
+on = "field"
+where = ["sky", "still_water"]
 
 [[particle]]
 id = "snow_flake"
@@ -112,6 +148,13 @@ opacity = 0.3
 over = ["sky"]
 clip = true
 
+[[placement]]
+weather = ["rain"]
+kind = "snow_flake"
+on = "field"
+where = ["sky"]
+snow = true
+
 [[particle]]
 id = "heavy_snow_flake"
 glyphs = "·•"
@@ -130,3 +173,10 @@ fade_out = 0.3
 opacity = 0.35
 over = ["sky"]
 clip = true
+
+[[placement]]
+weather = ["heavy_rain"]
+kind = "heavy_snow_flake"
+on = "field"
+where = ["sky"]
+snow = true

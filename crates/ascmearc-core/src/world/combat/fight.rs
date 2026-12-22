@@ -43,7 +43,7 @@
 //!
 //! Fighting styles: every attack is also fought in a style
 //! ([`Actor::style`]) whose rank adds to the weapon skill's, and the player's hits earn marks
-//! in it too. A melee attack is a round of blows ([`World::second_blow`]): with a weapon in each
+//! in it too. A melee attack is a round of blows (`melee.rs`, `hands.rs`): with a weapon in each
 //! hand the off hand strikes after the main hand, both at a penalty; with a weapon and a shield
 //! a blow that hits may be followed by a free shield bash, by the style's chance. Each blow is
 //! resolved on its own: its weapon's skill and affixes, its blood, and the bleeding of a big hit.
@@ -51,24 +51,22 @@
 //!
 //! Free blows (`free_blow.rs`): the end of a melee attack may bring a
 //! cleave (it killed) or the target's riposte (its Parry made a blow miss), and a step away from
-//! beside an opportunist its blow; [`World::second_blow`] decides each.
+//! beside an opportunist its blow; [`World::free_blow`] decides each.
 //!
 //! The feint (`world/skills/feint.rs`, [`World::feint_rider`]): once the blows of a melee attack
 //! action are done, an attacker trained in Bluff feints at its target, free, once per action.
 
-use super::free_blow::{Bash, Cue, Free, FreeBlow};
 use super::melee::MeleeBlow;
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Profile, Strike, Target};
 use crate::content::{
-    Build, Content, CreatureDef, CreatureId, DamageTypeId, Grip, ObjectDef, ObjectId, SpellData,
+    Build, Content, CreatureDef, CreatureId, DamageTypeId, ObjectDef, ObjectId, SpellData,
     StatusId, Trait, TrapId, WeaponSkillId,
 };
 use crate::damage::{self, Damage, Protection, Resistances};
 use crate::lang::{Arg, Modifier, Msg, Phrase, Word};
 use crate::msg;
 use crate::object;
-use crate::rng::draw;
 use crate::skills::Use;
 use crate::time::GameTime;
 use crate::world::turn::phrase::something;
@@ -639,72 +637,6 @@ impl World {
             Some(_) if seen => End::Seen(self.phrase_of(id)),
             _ => End::Unseen,
         }
-    }
-
-    /// A blow more, by actor `striker` at `target`, on `cue`, if any: who strikes whom, and with
-    /// what. The one place every blow beyond an attack's first is decided (`free_blow.rs`):
-    /// - [`Cue::First`]: the second blow of `striker`'s melee attack on `target` (below);
-    /// - [`Cue::Attacked`]: its end: a cleave if it killed `target`, else `target`'s riposte;
-    /// - [`Cue::Cleaved`]: another cleave, with great cleave, after one that killed `target`;
-    /// - [`Cue::Leaves`]: `target` steps away from beside `striker`: the opportunist's blow;
-    /// - [`Cue::Approaches`]: `target` stepped up beside `striker`: the gatekeeper's blow.
-    ///
-    /// Only the second blow may draw while deciding, and only the flurry spends (its stamina);
-    /// the other free blows do neither.
-    /// A new kind of extra blow is a [`Cue`] here and a `Free` kind, never a second mechanism.
-    pub(in crate::world) fn second_blow(
-        &mut self,
-        striker: ActorId,
-        target: ActorId,
-        cue: Cue,
-        events: &mut Vec<Event>,
-    ) -> Option<FreeBlow> {
-        match cue {
-            Cue::First(first) => (self.off_hand_or_bash(striker, target, first))
-                .map(|(with, profile)| FreeBlow {
-                    by: striker,
-                    at: target,
-                    kind: Free::Second,
-                    with: Some(with),
-                    profile,
-                })
-                .or_else(|| self.flurry(striker, target, events)),
-            // One free blow an attack: a cleave, else the riposte.
-            Cue::Attacked { parried } => (self.cleave(striker, target, false))
-                .or_else(|| self.riposte(striker, target, parried)),
-            Cue::Cleaved => self.cleave(striker, target, true),
-            Cue::Leaves => self.opportunist(striker, target),
-            Cue::Approaches => self.gatekeeper(striker, target),
-        }
-    }
-
-    /// The blow after the first of actor `attacker`'s melee attack on `target`, if any, and what it
-    /// is made with: with a weapon in each hand the off hand's ([`Actor::off_hand_blow`]); with a
-    /// shield beside a weapon, or a second one, a bash that may follow a `first` that hit
-    /// ([`Bash::follows`], drawn from `fight/bash/<attacker>` or `two_shields/bash/<attacker>`).
-    /// None once either no longer stands.
-    fn off_hand_or_bash(
-        &mut self,
-        attacker: ActorId,
-        target: ActorId,
-        first: Option<Blow>,
-    ) -> Option<(ObjectId, Profile)> {
-        if !self.stands(attacker) || !self.stands(target) {
-            return None;
-        }
-        let content = self.content.clone();
-        let me = self.state.actors.get(&attacker)?;
-        if let Some(off) = me.off_hand_blow(&content) {
-            return Some(off);
-        }
-        let hit = first.is_some_and(|b| b.strike.is_hit());
-        let (blow, label) = match me.grip(&content)?.0 {
-            Grip::WeaponAndShield => (me.bash(&content)?, "fight/bash"),
-            Grip::TwoShields => (me.other_bash(&content)?, "two_shields/bash"),
-            _ => return None,
-        };
-        let chance = me.attack_benefit(&content, AttackKind::Melee, None).bash;
-        Bash { blow, chance }.follows(hit, || draw!(self, "{label}/{}", me.key))
     }
 
     /// The Defence of actor `id`, its burden capping its Dexterity, and the

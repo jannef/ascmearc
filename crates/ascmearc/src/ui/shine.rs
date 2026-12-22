@@ -70,6 +70,7 @@ mod tests {
     use super::super::{MapKey, Rect2, draw_map};
     use crate::render::anim::AnimTable;
     use crate::render::grid::MapGrid;
+    use crate::test_support::LOOKS;
     use ascmearc_core::perception::CellView;
     use ascmearc_core::{Pos, World};
     use glam::IVec2;
@@ -82,7 +83,7 @@ mod tests {
         let world = World::new(content, "showcase", None).expect("world");
         let view = world.perception();
         let content = view.content();
-        let anims = AnimTable::new(content, |_| 0, true, Default::default());
+        let anims = AnimTable::new((content, &LOOKS.anims), |_| 0, true, Default::default());
         let (w, h) = (view.width(), view.height());
         let key = MapKey {
             level_origin: IVec2::ZERO,
@@ -96,7 +97,7 @@ mod tests {
         };
         let mut grid = MapGrid::default();
         grid.console.resize(w as u32, h as u32);
-        draw_map(&mut grid, &view, &anims, &key, true, false);
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, false);
         let shine = |p: Pos| grid.console.shine()[(p.y * w + p.x) as usize];
         let (sconce, gold) = (Pos::new(11, 12), Pos::new(10, 14));
         let CellView::Visible(lit) = view.cell(sconce) else {

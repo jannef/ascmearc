@@ -8,10 +8,6 @@ closes_to = "door_closed"
 # Shutting it is louder still.
 toggle_noise = 70
 
-[[terrain.particles]]
-kind = "door_dust"
-on = "toggle"
-
 [terrain.burn]
 burns = 60
 catch = { clear = 24, overcast = 32, rain = 72, heavy_rain = 192 }

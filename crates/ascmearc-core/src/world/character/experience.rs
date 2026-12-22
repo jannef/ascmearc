@@ -133,8 +133,7 @@ impl World {
 
     /// The player's experience factor: their race's (100 % without a character).
     pub(in crate::world) fn experience_factor(&self) -> Factor {
-        let spec = self.state.character.as_ref().map(|c| &c.spec);
-        Factor::of(&self.content, spec)
+        Factor::of(&self.content, self.state.character.as_ref())
     }
 
     /// [`World::earn_kill_at`] for the player's own blow.

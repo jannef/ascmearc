@@ -41,9 +41,6 @@ magic = 5
 [[creature.gear]]
 chance = 40
 one_of = ["copper_coin*20", "gold_coin*2"]
-[[creature.particles]]
-kind = "duergar_priest_sparkle"
-on = "attack"
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
 [creature.fades]
 cooldown = 300

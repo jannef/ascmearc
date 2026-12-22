@@ -8,6 +8,7 @@
 
 use super::bytes;
 use super::cell_facts::Plane;
+use super::compose::Compose;
 use super::gpu::Gpu;
 use super::pipelines::{Pipelines, SKY_PROFILE_FORMAT, SKY_SHADOW_FORMAT};
 use super::store::{Texels, Uniform};
@@ -29,6 +30,8 @@ pub(super) struct SkyShadows {
     profiles: Texels,
     profile_params: Uniform,
     params: Uniform,
+    /// The atlas's slots, a profile each.
+    slots: u32,
     /// The step of the sun's way the profiles were baked for; none since the atlas changed.
     baked: Option<i32>,
     /// The sun's way, a step of it, and a cell-tall caster's shadow, in cells (0 for none).
@@ -38,23 +41,11 @@ pub(super) struct SkyShadows {
     direct: f32,
     /// The map console's parameters the shadows are drawn by.
     map: ConsoleParams,
+    /// The cells of the map's solid plane.
+    pub casters: u32,
     /// The atlas, the map's cells, its solid cells, or the buffer's size changed since the
     /// buffer was drawn.
     pub stale: bool,
-}
-
-/// What the passes read of the renderer's: the atlas, its distance field, and their sampler;
-/// the map's solid cells and its console's cells; what a full shadow takes of the map's light,
-/// that light, and the cells' light flags (`compose.rs`).
-pub(super) struct Sources<'a> {
-    pub smooth: &'a Texels,
-    pub sdf: &'a Texels,
-    pub sampler: &'a wgpu::Sampler,
-    pub solid: &'a Plane,
-    pub cells: &'a Plane,
-    pub taken: &'a Texels,
-    pub light: &'a Texels,
-    pub flags: &'a Plane,
 }
 
 impl SkyShadows {
@@ -72,11 +63,13 @@ impl SkyShadows {
                 "sky shadows",
                 &bytes::sky_shadow(&ConsoleParams::default(), [0.0; 2], 0.0, 1.0),
             ),
+            slots: 0,
             baked: None,
             step: 0,
             length: 0.0,
             direct: 1.0,
             map: ConsoleParams::default(),
+            casters: 1,
             stale: true,
         }
     }
@@ -98,12 +91,61 @@ impl SkyShadows {
         self.map = *map;
     }
 
-    /// Sizes the buffer as the target. True when made anew (the groups that bind it are stale).
+    /// Sizes the buffer as the target and, under a sky that casts, the profiles for the atlas's
+    /// slots. True when either was made anew.
     #[must_use]
-    pub(super) fn resize(&mut self, device: &wgpu::Device, size: [u32; 2]) -> bool {
-        let made = self.buffer.resize(device, size);
+    pub(super) fn resize(&mut self, device: &wgpu::Device, size: [u32; 2], atlas: &Texels) -> bool {
+        let mut made = self.buffer.resize(device, size);
         self.stale |= made;
+        if self.length > 0.0 {
+            let ([w, h], slot) = (atlas.size, self.slot());
+            self.slots = (w as f32 / slot[0]) as u32 * (h as f32 / slot[1]) as u32;
+            if self.profiles.resize(device, [STRIPS, self.slots]) {
+                (self.baked, made) = (None, true);
+            }
+        }
         made
+    }
+
+    /// An atlas slot's size, in its texels.
+    fn slot(&self) -> [f32; 2] {
+        let ss = self.map.supersample.max(1) as f32;
+        self.map.cell_size.map(|side| (side * ss).max(1.0))
+    }
+
+    /// The bind groups of [`SkyShadows::run`]'s passes: the profiles', of the atlas; and the
+    /// shadows', of the atlas's distance field, the map's solid cells and its console's, what a
+    /// full shadow takes of the map's light, that light, and the cells' light flags.
+    pub(super) fn groups(
+        &self,
+        device: &wgpu::Device,
+        pipelines: &Pipelines,
+        [smooth, sdf]: [&Texels; 2],
+        sampler: &wgpu::Sampler,
+        [solid, cells]: [&Plane; 2],
+        light: &Compose,
+    ) -> [BindGroup; 2] {
+        let view = super::view;
+        let sampler = || wgpu::BindingResource::Sampler(sampler);
+        let shadows = [
+            (0, self.params.binding()),
+            (1, view(&self.profiles)),
+            (2, view(&light.taken)),
+            (3, view(&light.light)),
+            (4, view(sdf)),
+            (5, sampler()),
+            (9, light.flags.binding()),
+            (14, solid.binding()),
+            (15, cells.binding()),
+        ];
+        [
+            super::group(
+                device,
+                &pipelines.sky_profile_layout,
+                &[self.profile_params.binding(), view(smooth), sampler()],
+            ),
+            super::group_at(device, &pipelines.sky_shadow_layout, &shadows),
+        ]
     }
 
     /// The way the profiles are baked for: the sun's, to a step.
@@ -121,36 +163,22 @@ impl SkyShadows {
         pipelines: &Pipelines,
         encoder: &mut wgpu::CommandEncoder,
         frame: &BindGroup,
-        sources: &Sources<'_>,
+        [profiles, shadows]: &[BindGroup; 2],
         relit: bool,
     ) {
         let way = self.way();
         let map = &self.map;
-        let ss = map.supersample.max(1) as f32;
-        let slot = map.cell_size.map(|side| (side * ss).max(1.0));
-        let [w, h] = sources.smooth.size;
-        let slots = (w as f32 / slot[0]) as u32 * (h as f32 / slot[1]) as u32;
-        if self.length > 0.0 && self.baked != Some(self.step) && slots > 0 {
+        if self.length > 0.0 && self.baked != Some(self.step) && self.slots > 0 {
             self.baked = Some(self.step);
-            let params = bytes::sky_profile(way, slot, map.atlas_columns, slots);
+            let params = bytes::sky_profile(way, self.slot(), map.atlas_columns, self.slots);
             self.profile_params.write(gpu, &params);
-            let _ = self.profiles.resize(&gpu.device, [STRIPS, slots]);
-            let group = super::group(
-                &gpu.device,
-                &pipelines.sky_profile_layout,
-                &[
-                    self.profile_params.binding(),
-                    super::view(sources.smooth),
-                    wgpu::BindingResource::Sampler(sources.sampler),
-                ],
-            );
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("sky shadow profiles"),
                 color_attachments: &[Some(super::attachment(&self.profiles.view))],
                 ..Default::default()
             });
             pass.set_bind_group(0, frame, &[]);
-            super::cover(&mut pass, &pipelines.sky_profile, &group);
+            super::cover(&mut pass, &pipelines.sky_profile, profiles);
         }
         let length = if self.baked == Some(self.step) {
             self.length
@@ -162,21 +190,6 @@ impl SkyShadows {
         if !(std::mem::take(&mut self.stale) || moved || relit && length > 0.0) {
             return;
         }
-        let group = super::group_at(
-            &gpu.device,
-            &pipelines.sky_shadow_layout,
-            &[
-                (0, self.params.binding()),
-                (1, super::view(&self.profiles)),
-                (2, super::view(sources.taken)),
-                (3, super::view(sources.light)),
-                (4, super::view(sources.sdf)),
-                (5, wgpu::BindingResource::Sampler(sources.sampler)),
-                (9, sources.flags.binding()),
-                (14, sources.solid.binding()),
-                (15, sources.cells.binding()),
-            ],
-        );
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("sky shadows"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -188,17 +201,16 @@ impl SkyShadows {
             })],
             ..Default::default()
         });
-        let cells = sources.solid.size[0] * sources.solid.size[1];
         pass.set_bind_group(0, frame, &[]);
-        pass.set_bind_group(1, &group, &[]);
+        pass.set_bind_group(1, shadows, &[]);
         if length > 0.0 {
             pass.set_pipeline(&pipelines.sky_shadow);
-            pass.draw(0..4, 0..cells);
+            pass.draw(0..4, 0..self.casters);
         }
         if map.drop > 0.0 {
             // The grid's glyph and its creature on each cell.
             pass.set_pipeline(&pipelines.drop_shadow);
-            pass.draw(0..4, 0..2 * cells);
+            pass.draw(0..4, 0..2 * self.casters);
         }
     }
 }

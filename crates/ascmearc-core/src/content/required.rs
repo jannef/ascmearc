@@ -7,9 +7,7 @@
 //! them is loaded ([`resolve`]: bones while there is a den, a Pit's terrain while there is a
 //! portal), and `None` without it.
 
-use super::{
-    Content, ContentError, CreatureId, ObjectId, ParticleKindId, SlotId, StatusId, TerrainId,
-};
+use super::{Content, ContentError, CreatureId, ObjectId, SlotId, StatusId, TerrainId};
 
 /// The creature type the player is (`data/creatures/player.toml`).
 pub const PLAYER: &str = "player";
@@ -31,9 +29,6 @@ pub const MAKESHIFT_ANVIL: &str = "makeshift_anvil";
 /// The object strewn about a den's hoard (`mapgen/den.rs`): required while a room effect is a
 /// teeming den.
 pub const BONES: &str = "bones";
-/// The particle kind of the puff where a missile comes down or strikes (`data/particles/`): the
-/// client places it itself, as if on an `impact`.
-pub const MISSILE_PUFF: &str = "missile_puff";
 /// The slot a kept beast wears things in (`world/allies/collar.rs`).
 pub const NECK: &str = "neck";
 
@@ -49,7 +44,6 @@ pub struct RequiredIds {
     pub rubble: Option<TerrainId>,
     pub makeshift_anvil: Option<TerrainId>,
     pub bones: Option<ObjectId>,
-    pub missile_puff: Option<ParticleKindId>,
     pub neck: Option<SlotId>,
 }
 
@@ -87,25 +81,6 @@ pub(super) fn resolve(content: &Content) -> Result<RequiredIds, ContentError> {
     if !content.effects.is_empty() && content.effect(FROST_BURST).is_none() {
         need(None::<()>, true, "data/effects.toml", "effect", FROST_BURST)?;
     }
-    // A kind the client places is held to what a placement in data is: a burst, within the
-    // limits.
-    let missile_puff = need(
-        content.particles.kind_id(MISSILE_PUFF),
-        !content.particles.kinds().is_empty(),
-        "data/particles/",
-        "particle kind",
-        MISSILE_PUFF,
-    )?;
-    if let Some(puff) = missile_puff {
-        let err = |m: String| ContentError::new(content.particles.kinds.file(puff), m);
-        if !content.particles.kind(puff).is_burst() {
-            return Err(err(format!(
-                "the particle kind `{MISSILE_PUFF}` is a burst (`count`): the game sets it \
-                 off where a missile lands"
-            )));
-        }
-        content.particles.check_placed(puff, false).map_err(err)?;
-    }
     Ok(RequiredIds {
         player: need(
             content.creature_id(PLAYER),
@@ -128,7 +103,6 @@ pub(super) fn resolve(content: &Content) -> Result<RequiredIds, ContentError> {
             "object",
             BONES,
         )?,
-        missile_puff,
         neck: need(content.slot_id(NECK), true, "data/slots.toml", "slot", NECK)?,
     })
 }

@@ -155,8 +155,7 @@ fn armour_breakers_criticals_drive_through_protection() {
 #[test]
 fn armour_breaker_asks_for_a_heavy_weapon_at_seven() {
     let mut w = world();
-    let spec = w.state.character.as_ref().map(|c| &c.spec);
-    let factor = crate::content::Factor::of(w.content(), spec);
+    let factor = w.experience_factor();
     let need = w.content().experience().threshold_for(3, factor);
     run(&mut w, &format!("xp:{need}"));
     w.player_mut().weapon_skills = Default::default();
@@ -176,8 +175,7 @@ fn armour_breaker_asks_for_a_heavy_weapon_at_seven() {
 #[test]
 fn the_ward_is_chosen_for_an_element_only() {
     let mut w = world();
-    let spec = w.state.character.as_ref().map(|c| &c.spec);
-    let factor = crate::content::Factor::of(w.content(), spec);
+    let factor = w.experience_factor();
     let need = w.content().experience().threshold_for(3, factor);
     run(&mut w, &format!("xp:{need}"));
     run(&mut w, "talent:elemental_ward:slashing");

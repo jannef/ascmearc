@@ -125,34 +125,20 @@ impl CravingRules {
         self.held(content, talents).any(|t| t.strip_softeners)
     }
 
-    /// The profane draws made at exactly `count` corpses, the counts read at `scale`: a row's
-    /// (`threshold.profane`), or `[again]`'s at every `every` past the last row.
-    pub fn draws_at(&self, count: u32, scale: u32) -> Option<&ProfaneRolls> {
-        if let Some(row) = (self.thresholds.iter()).find(|t| Self::at(t.eaten, scale) == count) {
-            return row.profane.as_ref();
-        }
-        let again = self.again.as_ref()?;
-        let last = Self::at(self.thresholds.last()?.eaten, scale);
-        let every = Self::at(again.every, scale).max(1);
-        (count > last && (count - last).is_multiple_of(every)).then_some(&again.profane)
-    }
-
-    /// How many profane draws the craving has made by `count` corpses, the counts read at
-    /// `scale` (each row's and `[again]`'s rolls up to it).
-    pub fn draws_by(&self, count: u32, scale: u32) -> u32 {
-        let rows: u32 = (self.thresholds.iter())
-            .filter(|t| Self::at(t.eaten, scale) <= count)
+    /// Every profane draw due by `count` corpses, the counts read at `scale`, in order: each
+    /// row's (`threshold.profane`), then `[again]`'s at every `every` past the last row; and
+    /// whether it is the first of its `[again]`, which says the message.
+    pub fn draws(&self, count: u32, scale: u32) -> impl Iterator<Item = (bool, &ProfaneRolls)> {
+        let rows = (self.thresholds.iter())
+            .filter(move |t| Self::at(t.eaten, scale) <= count)
             .filter_map(|t| t.profane.as_ref())
-            .map(|p| u32::from(p.rolls))
-            .sum();
+            .flat_map(|p| (0..p.rolls).map(move |_| (false, p)));
         let last = self.thresholds.last().map(|t| Self::at(t.eaten, scale));
-        let again = match (&self.again, last) {
-            (Some(a), Some(last)) if count > last => {
-                (count - last) / Self::at(a.every, scale).max(1) * u32::from(a.profane.rolls)
-            }
-            _ => 0,
-        };
-        rows + again
+        let again = (self.again.iter().zip(last)).flat_map(move |(a, last)| {
+            let times = count.saturating_sub(last) / Self::at(a.every, scale).max(1);
+            (0..times).flat_map(|_| (0..a.profane.rolls).map(|i| (i == 0, &a.profane)))
+        });
+        rows.chain(again)
     }
 }
 

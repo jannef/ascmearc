@@ -17,7 +17,7 @@
 //! names are their lexicon ids as labels (`text::label`).
 
 use super::abilities_screen::{needs, spell_head};
-use super::menu::{Nav, Panel, Press};
+use super::menu::{ESC_CLOSE, Nav, Panel, Press};
 use super::screens::ScreenAction;
 use super::scroll::Scroll;
 use super::skills_screen::meter;
@@ -100,8 +100,7 @@ impl MagicScreen {
             .filter(|r| !(compact && **r == Row::Gap))
             .collect();
         let body = rows.len().max(1) as i32;
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, width, body + around);
+        let panel = Panel::new(console, &ui(T::TITLE), width, body + around);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Magic);
         let room = (panel.h - around).max(0);
         let top = panel.y + if compact { 1 } else { 2 };
@@ -111,7 +110,7 @@ impl MagicScreen {
         for (y, row) in (top..).zip(rows.iter().skip(first as usize).take(room as usize)) {
             draw_row(console, (x, y), row, inner, name_w);
         }
-        panel.footer(console, &self.scroll.footer(false, ui(T::CLOSE)));
+        panel.footer(console, &self.scroll.footer(false, ui(ESC_CLOSE)));
     }
 }
 

@@ -32,6 +32,38 @@ loops = { most = 4, min_detour = 15, gap = 10, reach = 10 }
 # stands in an earlier region than the one just before its gate, so the player walks back for it.
 backtrack = 25
 
+# Where a branch puts the stairs of floors that are given them (`mapgen/stairs.rs`): this far
+# apart at least, the longer of across and down.
+[stairs]
+apart = 30
+
+# Rooms pushed apart until every one fits, round the stairs the floor is given and its hand-made
+# rooms, and joined side to side (`mapgen/voronoi/`).
+[voronoi]
+# The weight of each shape: rectangle, oval, circle, octagon, cross; one left out never comes.
+shapes = { rectangle = 14, oval = 1, circle = 1, octagon = 2, cross = 2 }
+# The sizes inside the walls: weight, width, height.
+sizes = [[20, [3, 5], [3, 4]], [60, [5, 10], [4, 6]], [20, [10, 15], [5, 8]]]
+# Percent of the free ground the rooms ask for, their walls and the rock round them counted: more
+# makes more rooms, packed closer. At 50 nearly every floor of 80x21 keeps all its rooms, near the
+# size they ask for; from 60 on many shrink and some are dropped.
+fill = 50
+# Rounds that even the regions out before the rooms are fitted: 0 leaves clusters and wide rock
+# between them, 10 spreads the rooms evenly.
+even = 0
+# Loops at most, percent of the rooms, each only where the way round is `detour` percent of the new
+# corridor's length at least; without loops the floor is a tree, full of dead ends.
+loops = 25
+detour = 150
+# What a bend of a corridor costs (a cell of rock costs 3), and the most a cell of rock may cost
+# more, drawn cell by cell: dear bends run straight, uneven rock winds.
+bend = 3
+wander = 0
+# As the rooms generator's.
+max_locked = 2
+vault_chance = 20
+lit_chance = 80
+
 # Caverns (`mapgen/caves.rs`).
 [caves]
 # How the cave grows: "automata" (noise smoothed into rounded halls) or "branching" (thin,

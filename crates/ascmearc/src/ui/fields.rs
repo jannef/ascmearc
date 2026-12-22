@@ -1,4 +1,4 @@
-//! The content's own fields: each `[[placement]]` with `on = "field"` in `data/particles/` (the
+//! The content's own fields: each `[[placement]]` with `on = "field"` in `data/looks/particles/` (the
 //! ash falling on the overworld, `ash.toml`) whose conditions hold is one emitter row over what
 //! is in sight, as a weather's are (`ui/rain.rs`): the engine spawns its kind on every cell of
 //! the rectangle that has the placement's `where` masks, and only cells the player sees have
@@ -11,9 +11,9 @@
 
 use crate::client::watch::Tracked;
 use crate::game::Game;
+use crate::looks::{ParticleTrigger, Placement, PlacementWhen, Sun};
 use crate::render::Effects;
 use crate::render::particles::{Emitters, Placer, Row, key};
-use ascmearc_core::content::{ParticleTrigger, Placement, PlacementWhen, Sun};
 use ascmearc_core::perception::PerceptionView;
 use glam::IVec2;
 
@@ -67,17 +67,18 @@ pub(super) fn emit(
         return;
     };
     let view = game.world.perception();
-    fields(placer, &view, placer.kinds.placements(), sight, out);
+    fields(placer, &view, placer.kinds().placements(), sight, out);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::frontend::particles as seam;
+    use crate::looks::MaskSet;
     use crate::settings::Palette;
+    use crate::test_support::LOOKS;
     use ascmearc_core::World;
     use ascmearc_core::action::parse_actions;
-    use ascmearc_core::content::MaskSet;
 
     fn rows(scenario: &str, actions: &str) -> Vec<seam::EmitterRow> {
         let content = crate::test_support::CONTENT.clone();
@@ -86,26 +87,19 @@ mod tests {
             world.apply(&action);
         }
         let placer = Placer {
-            kinds: content.particles(),
+            looks: &LOOKS,
             palette: Palette::Default,
         };
         let mut out = Emitters::default();
         let sight = (IVec2::new(-4, 3), IVec2::new(20, 10));
         let view = world.perception();
-        fields(
-            placer,
-            &view,
-            content.particles().placements(),
-            sight,
-            &mut out,
-        );
+        fields(placer, &view, LOOKS.particles.placements(), sight, &mut out);
         out.rows().to_vec()
     }
 
     #[test]
     fn ash_falls_on_the_overworld_only() {
-        let content = crate::test_support::CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         for weather in ["clear", "rain"] {
             let rows = rows("world", &format!("weather:{weather}"));
             let ash: Vec<_> = (rows.iter())
@@ -130,8 +124,7 @@ mod tests {
     #[test]
     fn motes_drift_only_in_strong_light_under_a_roof() {
         // fx-eye-candy 4.11: each field row's spawn masks and light range.
-        let content = crate::test_support::CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         let motes = |scenario: &str| -> Vec<(u32, [f32; 2])> {
             (rows(scenario, "").iter())
                 .filter(|r| kinds.kinds()[r.kind as usize].id == "light_motes")
@@ -156,8 +149,7 @@ mod tests {
 
     #[test]
     fn drips_fall_into_still_water_in_a_dungeon_only() {
-        let content = crate::test_support::CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         let drips = |scenario: &str| -> Vec<seam::EmitterRow> {
             (rows(scenario, "").into_iter())
                 .filter(|r| kinds.kinds()[r.kind as usize].id == "drip")
@@ -181,8 +173,7 @@ mod tests {
 
     #[test]
     fn fireflies_need_a_clear_mild_night_outdoors() {
-        let content = crate::test_support::CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         let fireflies = |actions: &str| {
             (rows("forest", actions).iter())
                 .filter(|r| kinds.kinds()[r.kind as usize].id == "firefly")
@@ -211,8 +202,7 @@ mod tests {
     }
 
     fn fireflies_in(scenario: &str) -> usize {
-        let content = crate::test_support::CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         (rows(scenario, "skip:5800h weather:clear").iter())
             .filter(|r| kinds.kinds()[r.kind as usize].id == "firefly")
             .count()

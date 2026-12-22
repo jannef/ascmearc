@@ -74,9 +74,9 @@ pub mod table;
 use crate::cli::Args;
 use crate::client::watch::{Seen, Tracked};
 use crate::input::Bindings;
+use crate::looks::{DrawnLight, QualityLimits};
 use crate::storage::{self, Backend, Folder};
 use crate::ui::text::{UiText, settings as T, ui, ui_with};
-use ascmearc_core::content::{DrawnLight, QualityLimits};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::temperature::Temperature;
 pub use audio::AudioSettings;
@@ -1099,7 +1099,7 @@ mod tests {
         let row = |glow| QualityLimits {
             glow,
             distortion: false,
-            ..ascmearc_core::content::ParticleLimits::default().quality(GraphicsQuality::Max)
+            ..crate::looks::ParticleLimits::default().quality(GraphicsQuality::Max)
         };
         let mut s = Settings::default();
         let e = s.effective_effects(false).within(&row(true));

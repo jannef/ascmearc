@@ -60,9 +60,10 @@ use crate::frontend::{
     SkyShadow,
 };
 use crate::game::Game;
+use crate::looks::MAX_DARKEN;
 use crate::ui::held::Held;
 use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, Form, LightId, MAX_DARKEN, Stability, ZoneKind};
+use ascmearc_core::content::{Content, Form, LightId, Stability, ZoneKind};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::{Light, SHADOW_ONE};
 use ascmearc_core::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};

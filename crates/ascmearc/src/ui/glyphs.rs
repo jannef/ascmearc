@@ -25,6 +25,7 @@ use super::motion::Motion;
 use super::shine;
 use crate::client::watch::Tracked;
 use crate::game::Game;
+use crate::looks::{GlyphAnim, Looks};
 use crate::render::anim::{self, Curve, MAX_CYCLE_FRAMES};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{Bands, Change, FreeGlyph, FreeGlyphs, Look, Own};
@@ -35,7 +36,6 @@ use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::GlyphAnim;
 use ascmearc_core::perception::{PerceptionView, SeenActor};
 use ascmearc_core::world::ActorId;
 use ascmearc_shade::TERRAIN_FLOOR;
@@ -46,12 +46,13 @@ pub(super) fn emit(
     grid: &MapGrid,
     motion: &Motion,
     visual: &VisualTime,
-    (effects, light_fx, tilt): (&Effects, bool, f32),
+    (effects, light_fx, looks): (&Effects, bool, &Looks),
     settings: &Tracked<Settings>,
     (own, free): (&mut Own, &mut FreeGlyphs),
 ) {
     let view = game.world.perception();
     let content = view.content();
+    let tilt = looks.shape_light.map;
     // How shiny each thing is, for the painted highlights (`shine.rs`), with the light's effects.
     let emitters = if light_fx {
         shine::emitters(&view)
@@ -71,8 +72,9 @@ pub(super) fn emit(
         let at = Vec2::new(p.x as f32, p.y as f32);
         let mut g = glyph(grid, at, def.glyph, palette(def.fg));
         // Its pulse is the shader's, its shimmer or cycle too: the glyph is the same every frame.
-        g.curve = def.anim.as_ref().and_then(|a| Curve::of(a, phase));
-        let change = (def.anim.as_ref()).and_then(|a| change(a, |c| linear(palette(c))));
+        let anim = looks.anims.terrain(terrain);
+        g.curve = anim.and_then(|a| Curve::of(a, phase));
+        let change = anim.and_then(|a| change(a, |c| linear(palette(c))));
         g.look = change.map(|change| Look {
             phase,
             breath: None,
@@ -92,7 +94,7 @@ pub(super) fn emit(
     for (actor, stands) in motion.standing(&view, time) {
         let def = content.creature(actor.creature);
         let animate = effects.glyph_animation;
-        let anim = def.anim.as_ref().filter(|_| animate);
+        let anim = looks.anims.creature(actor.creature).filter(|_| animate);
         let phase = creature_phase(actor.id);
         // Its bob or its pulse is the shader's.
         let curve = anim.and_then(|a| Curve::of(a, phase));
@@ -281,7 +283,7 @@ fn glyph(grid: &MapGrid, at: Vec2, ch: char, fg: Rgb) -> FreeGlyph {
 mod tests {
     use super::*;
     use crate::render::free_glyph::GlyphLight;
-    use crate::test_support::GAME;
+    use crate::test_support::LOOKS;
     use glam::IVec2;
 
     /// The forest's ranger at level 2 (Stalker's eye), and beside her two creatures that have not
@@ -344,7 +346,7 @@ mod tests {
             grid,
             &motion,
             &visual,
-            (effects, false, GAME.3.shape_light.map),
+            (effects, false, &LOOKS),
             &settings,
             (&mut own, &mut free),
         );
@@ -563,7 +565,7 @@ mod tests {
             &grid,
             &Motion::default(),
             &visual,
-            (&effects, false, GAME.3.shape_light.map),
+            (&effects, false, &LOOKS),
             &settings,
             (&mut Own::default(), &mut free),
         );

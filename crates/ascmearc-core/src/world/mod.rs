@@ -166,7 +166,7 @@ pub use character::skill_roll::{
 };
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
-pub(crate) use classes::class::{class_school, table_race};
+pub(crate) use classes::class::class_school;
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;
@@ -228,6 +228,7 @@ pub use levels::pit::Pit;
 pub(crate) use levels::swim::shore_refusal;
 pub(crate) use levels::talk_past::offered as encounter_choices;
 use levels::travel::{enter_room, instantiate_level, level_template};
+pub(crate) use levels::walk_map::map_above;
 pub use levels::web::Web;
 pub use magic::cast::Reach;
 pub use magic::decipher::undeciphered;
@@ -257,6 +258,7 @@ pub use turn::level::{Fire, LevelState};
 pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
 use turn::run::Toward;
+pub(crate) use turn::run_stairs::toward_stairs;
 use turn::scratch::{ActionState, BlowState, Counts, Long};
 use turn::stepwise::{After, Pending as RunPending};
 

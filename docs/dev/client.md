@@ -115,7 +115,7 @@ rows, its place in its emitter, and the frame's visual time**: nothing is kept f
 frame. The seam's `evaluate` is the reference in plain Rust; the shader's `mote` is the same
 function, line for line. Change both together: a test on a real device holds them. The random
 numbers are one 32-bit integer hash both sides compute exactly. The renderer holds no limit of
-its own: the budgets are the client's (`assets/data/particles/limits.toml`).
+its own: the budgets are the client's (`assets/data/looks/particles/limits.toml`).
 
 ## The client's life
 
@@ -171,8 +171,9 @@ surface are the host's.
   chooses another pipeline. Each
   bind group entry is visible only to the stages that read it (a test holds the layouts).
 - **No unsafe** but the Dock icon's AppKit call (`crates/ascmearc-host/src/dock.rs`), the
-  speakers' CoreAudio read, and the sound threads' priority on macOS
-  (`crates/ascmearc-audio/src/priority.rs`): the uniforms are packed by hand.
+  speakers' CoreAudio read, the sound threads' priority on macOS
+  (`crates/ascmearc-audio/src/priority.rs`), and the web's audio module
+  (`crates/ascmearc-worklet`: its exports and its region's views): the uniforms are packed by hand.
 - **The layer order** is in `rendering.md` "The layers".
 - **Bloom has no tonemapping**: a colour within display range is unchanged, so a frame with
   nothing overbright is the same picture with bloom and without. Two halos, a tight one and a

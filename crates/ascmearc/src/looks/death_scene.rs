@@ -8,8 +8,9 @@
 //! are here, in [`check`]).
 
 use super::title::Check;
+use crate::looks::{ParticleKind, ParticleKindId, Particles};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, ContentError, ParticleKind, ParticleKindId, Ref};
+use ascmearc_core::content::{ContentError, Ref};
 use serde::Deserialize;
 
 /// The death scene.
@@ -124,7 +125,7 @@ pub struct DeathScene {
 pub(super) fn check(
     c: &Check,
     death: &mut DeathScene,
-    content: &Content,
+    particles: &Particles,
 ) -> Result<(), ContentError> {
     c.within("death.settle", death.settle, 0.0, 10.0)?;
     c.range("death.drain", death.drain, 0.0, 120.0)?;
@@ -170,11 +171,11 @@ pub(super) fn check(
     c.within("death.flame_dabs", death.flame_dabs, 1.0, 4.0)?;
     c.within("death.glow", death.glow, 0.0, 1.0)?;
     c.within("death.embers_share", death.embers_share, 0.0, 1.0)?;
-    c.kind(content, death.embers)?;
+    c.kind(particles, death.embers)?;
     c.within("death.ash", death.ash, 0.0, 10.0)?;
     c.glyphs("death.ash_glyphs", &death.ash_glyphs, 16)?;
     c.within("death.ash_share", death.ash_share, 0.0, 1.0)?;
     c.within("death.ash_dabs", death.ash_dabs, 0.0, 1.0)?;
-    c.kind(content, death.ash_flakes)?;
+    c.kind(particles, death.ash_flakes)?;
     Ok(())
 }

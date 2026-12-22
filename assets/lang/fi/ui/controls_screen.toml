@@ -57,14 +57,6 @@ text = "! {shown:bare} on kiinteä komennolle {owner:bare}, eikä sitä voi otta
 of = "aa8c19"
 text = "{confirm:bare} näppäimet   {erase:bare} palauta   Esc takaisin"
 
-[footer_close]
-of = "9ffeb3"
-text = "{shown:bare} tai Esc sulje"
-
-[footer_close_plain]
-of = "12c352"
-text = "Esc sulje"
-
 [footer_open]
 of = "297a96"
 text = "{confirm:bare} korvaa tai lisää   {erase:bare} poista   Esc valmis"

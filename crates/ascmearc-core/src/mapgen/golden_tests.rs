@@ -96,6 +96,23 @@ fn a_floor_s_terrain_is_unchanged() {
     );
 }
 
+/// A voronoi floor, whose physics must settle alike on every system (`voronoi/regions.rs`).
+#[test]
+fn a_voronoi_floor_s_terrain_is_unchanged() {
+    check(
+        "the voronoi floor",
+        [
+            13217193932657650937,
+            2865797214357745272,
+            18256192298844087633,
+        ],
+        |seed| {
+            let at = ("showcase", seed);
+            terrain(&CONTENT, at, "pushed_rooms:3", None, Shape::default())
+        },
+    );
+}
+
 /// A rock chunk at surface level: the mountain square (4, 12) of the Ascmearc, with veins for
 /// seed 2 (docs/design/continuous-world.md §9.2, §10.1; `fill.rs`).
 #[test]

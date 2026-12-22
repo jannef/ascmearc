@@ -18,7 +18,3 @@ haze = 0.6
 stains = false
 # Blaze's flames burn on it while it burns, over its glyph.
 flames = "blaze"
-
-# Sparks drifting up from the burning stalks.
-[[terrain.particles]]
-kind = "burning_grass_embers"

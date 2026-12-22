@@ -11,7 +11,7 @@
 
 use super::cursor;
 use super::dialog_screen::Dialog;
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press};
 use super::screens::{MenuChoice, ScreenAction};
 use super::scroll::Scroll;
 use super::text::{characters_screen as T, ui, ui_with};
@@ -148,8 +148,7 @@ impl CharactersScreen {
         let rows = self.characters.len().max(1) as i32;
         let died = self.died_line();
         let below = if died.is_some() { 11 } else { 9 };
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, WIDTH, rows + below);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, rows + below);
         panel.glaze(console);
         let x = panel.inner_x();
         let scroll = Scroll::showing(self.selected, panel.h - below, rows as usize);
@@ -213,7 +212,7 @@ impl CharactersScreen {
             ui_with(T::FOOTER_CHOOSE, &[("keys", Arg::text(keys.up_down()))]),
             ui_with(T::FOOTER_PLAY, &[("keys", Arg::text(keys.confirm))]),
             ui_with(T::FOOTER_DELETE, &[("keys", Arg::text(keys.erase))]),
-            ui(T::FOOTER_BACK),
+            ui(ESC_BACK),
         ]
         .join("   ");
         panel.footer(console, &footer);
