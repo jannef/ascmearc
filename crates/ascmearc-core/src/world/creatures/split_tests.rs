@@ -4,8 +4,12 @@
 //! up to its cap, and the engulfing statuses hold, hurt, and block as data says.
 
 use super::split::Split;
+use crate::action::AttackKind;
+use crate::combat::Blow;
 use crate::content::{ActionKind, StatusId};
 use crate::test_support::{Rolled, rig_blow, run, said, scene};
+use crate::world::combat::powers::{Moments, Situation};
+use crate::world::test_actors::made;
 use crate::world::*;
 
 /// A breeder of its own kind at no cost, for the self-pool.
@@ -58,8 +62,19 @@ fn first(w: &World, kind: &str) -> ActorId {
     of_kind(w, kind).first().expect("one of them").id
 }
 
-fn kind(w: &World, id: &str) -> Option<crate::content::DamageTypeId> {
-    w.content().damage_type_id(id)
+/// A blow of damage kind `kind` that left creature `heap` alive, as far as splitting goes.
+fn cut(w: &mut World, heap: ActorId, kind: &str) {
+    let on = Situation {
+        owner: heap,
+        moment: Moments::WOUND_TAKEN,
+        other: w.state.player,
+        made: made(w, heap, AttackKind::Melee),
+        blow: Some(Blow {
+            kind: w.content().damage_type_id(kind),
+            ..Blow::missed(None)
+        }),
+    };
+    w.trigger(on, &mut Vec::new());
 }
 
 /// Says the news as an action would.
@@ -77,18 +92,17 @@ fn a_blade_cuts_it_in_two_down_to_twice_least_and_nothing_else_does() {
     // Blunt, fire, acid, and no kind at all: one heap still.
     set(&mut w, 40);
     for k in ["bludgeoning", "fire", "acid"] {
-        let k = kind(&w, k);
-        w.split(heap, k);
+        cut(&mut w, heap, k);
     }
-    w.split(heap, None);
+    cut(&mut w, heap, "");
     assert_eq!(of_kind(&w, "charnel_heap").len(), 1);
     // Below twice `least` (8): no split.
     set(&mut w, 15);
-    w.split(heap, kind(&w, "slashing"));
+    cut(&mut w, heap, "slashing");
     assert_eq!(of_kind(&w, "charnel_heap").len(), 1);
     // At 41: halves of 21 and 20, the new one beside it, a half.
     set(&mut w, 41);
-    w.split(heap, kind(&w, "piercing"));
+    cut(&mut w, heap, "piercing");
     let heaps = of_kind(&w, "charnel_heap");
     assert_eq!(heaps.len(), 2);
     let old = &w.state.actors[&heap];
@@ -112,8 +126,8 @@ fn the_first_split_says_what_to_do_once() {
     run(&mut w, "wait");
     let heap = first(&w, "charnel_heap");
     w.state.actors.get_mut(&heap).expect("heap").hp = 80;
-    w.split(heap, kind(&w, "slashing"));
-    w.split(heap, kind(&w, "slashing"));
+    cut(&mut w, heap, "slashing");
+    cut(&mut w, heap, "slashing");
     flush(&mut w);
     let said = said(&w);
     let first = "The charnel heap comes apart, and both halves crawl.";
@@ -151,7 +165,7 @@ fn a_halfs_kill_pays_a_quarter_and_counts_for_no_quest() {
     let heap = first(&w, "charnel_heap");
     assert_eq!(w.offspring_share(heap, 100), (100, true));
     w.state.actors.get_mut(&heap).expect("heap").hp = 60;
-    w.split(heap, kind(&w, "slashing"));
+    cut(&mut w, heap, "slashing");
     let half = (of_kind(&w, "charnel_heap").into_iter())
         .find(|a| a.id != heap)
         .expect("a half")
@@ -422,7 +436,7 @@ fn halves_and_crawlers_survive_a_save() {
     let mut w = world_with("charnel_heap", "long_sword");
     let heap = first(&w, "charnel_heap");
     w.state.actors.get_mut(&heap).expect("heap").hp = 60;
-    w.split(heap, kind(&w, "slashing"));
+    cut(&mut w, heap, "slashing");
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());

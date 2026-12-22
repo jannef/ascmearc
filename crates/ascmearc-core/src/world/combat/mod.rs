@@ -43,6 +43,7 @@ mod shrive;
 mod spread;
 pub(in crate::world) mod stance_menu;
 mod stance_style;
+mod strike_back;
 mod struck;
 pub(crate) mod surprise;
 pub(crate) mod tally;

@@ -8,7 +8,7 @@ kind = "passive"
 # thing told this way trains it. The shops' prices are Negotiation's. An eye for food: trained, each
 # hour the chance of telling how fresh a corpse or food is in words (summed with Survival's), 25 %
 # at the lowest, 60 % at 100, 80 % at 200; eating food whose freshness it told trains it.
-mark = [{ on = "appraise", chance = 100 }, { on = "judged", chance = 10 }]
+mark = [{ on = "appraise", chance = 500 }, { on = "judged", chance = 50 }]
 benefit = [
     { effect = "identify", curve = [[0, 2], [100, 12], [200, 20]] },
     { effect = "freshness", curve = [[0, 25], [100, 60], [200, 80]] },

@@ -7,13 +7,20 @@ use crate::mapgen::Palette;
 use crate::mapgen::connect::walks;
 use crate::test_support::CONTENT;
 
-/// The showcase's depths floor `depth` grown from `seed`'s first stream and given its pools (steps
-/// 1, 2 and 4: no vaults), the canvas and stream as they reach the stairs, with the parameters.
-fn grown(seed: u64, depth: u32) -> Option<(Canvas<'static>, Rng, CavesParams)> {
+/// The showcase's depths floor 5 grown by `growth` from `seed`'s first stream and given its pools
+/// (steps 1, 2 and 4: no vaults), the canvas and stream as they reach the stairs, with the
+/// parameters.
+fn grown(seed: u64, growth: Growth) -> Option<(Canvas<'static>, Rng, CavesParams)> {
+    let depth = 5;
     let depths = CONTENT.dungeon("depths").expect("depths");
     let plan = depths.plan(depth).expect("a floor");
     let Generator::Caves(p) = &plan.generator else {
         panic!("depths:{depth} is a caves floor");
+    };
+    let p = &CavesParams {
+        growth,
+        cover: 20,
+        ..p.clone()
     };
     let pal = Palette::resolve(&CONTENT).expect("palette");
     let odds = depths.room_odds(depth).expect("odds");
@@ -43,16 +50,16 @@ fn grown(seed: u64, depth: u32) -> Option<(Canvas<'static>, Rng, CavesParams)> {
     Some((canvas, rng, p.clone()))
 }
 
-/// On both kinds of cave (depths 3 grows by the automata, 5 by branching) the `>` stands on a
+/// On both kinds of cave (grown by the automata, and by branching) the `>` stands on a
 /// spot the kind accepts at least seven tenths as far to walk (eight ways, as `connect::walks`
 /// counts) from the `<` as the farthest such spot: far is far on foot, not by the 4-way count
 /// that takes a diagonal for two steps.
 #[test]
 fn the_way_down_is_far_to_walk_on_both_kinds_of_cave() {
-    for depth in [3, 5] {
+    for growth in [Growth::Automata, Growth::Branching] {
         let mut checked = 0;
         for seed in 0..24 {
-            let Some((mut canvas, mut rng, p)) = grown(seed, depth) else {
+            let Some((mut canvas, mut rng, p)) = grown(seed, growth) else {
                 continue;
             };
             let spot = |c: &Canvas, q: Pos| match p.growth {
@@ -72,11 +79,11 @@ fn the_way_down_is_far_to_walk_on_both_kinds_of_cave() {
             let down = canvas.down.expect("a >");
             assert!(
                 dist[down] * 10 >= farthest * 7,
-                "depths:{depth} seed {seed}: the > {} steps from the < of {farthest}",
+                "{growth:?} seed {seed}: the > {} steps from the < of {farthest}",
                 dist[down]
             );
             checked += 1;
         }
-        assert!(checked > 0, "depths:{depth}: no floor grown");
+        assert!(checked > 0, "{growth:?}: no floor grown");
     }
 }

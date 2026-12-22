@@ -427,14 +427,8 @@ fn several_ailments_are_listed_bleeding_first() {
 }
 
 #[test]
-fn a_try_may_earn_heal_a_mark() {
-    let mut w = room()
-        .edit(
-            "skills",
-            "mark = [{ on = \"heal\", chance = 30 }]",
-            "mark = [{ on = \"heal\", chance = 100 }]",
-        )
-        .world();
+fn a_try_marks_heal() {
+    let mut w = room().world();
     trained(&mut w, "heal", Some(0));
     let me = w.state.player;
     afflict(&mut w, me, "bleeding", 5);
@@ -444,7 +438,7 @@ fn a_try_may_earn_heal_a_mark() {
     });
     let heal = heal_skill(&w);
     let marks = w.state.player().skills.get(heal).map(|t| t.marks);
-    assert_eq!(marks, Some(1), "a try, whatever came of it");
+    assert!(marks > Some(0), "a try, whatever came of it");
 }
 
 /// The player's one ally beside them: its id and the way to it.

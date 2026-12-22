@@ -8,7 +8,7 @@ kind = "action"
 # 200), beside Appraise's look at anything. Its craft (docs/dev/items.md "Brewing"; the alchemist's
 # recipes, data/recipes/alchemy/): added to the Intelligence check of a brew, +8 at 100, +12 at 200,
 # as Metalcraft's. Marked by every brew that runs its time, whatever came of it.
-mark = [{ on = "craft", chance = 100 }]
+mark = [{ on = "craft", chance = 500 }]
 benefit = [
     { effect = "identify_potion", curve = [[0, 5], [100, 25], [200, 40]] },
     { effect = "craft", curve = [[0, 0], [100, 8], [200, 12]] },

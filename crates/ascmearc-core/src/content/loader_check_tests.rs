@@ -68,7 +68,7 @@ fn a_missing_rules_file_or_section_is_refused_by_name() {
         ("actions", "attack_speed"),
         ("actions", "shields"),
         ("actions", "weapon_tiers"),
-        ("weapon_skills", "rolls"),
+        ("weapon_skills", "worth"),
         ("weapon_skills", "two_weapons"),
         ("weapon_skills", "two_shields"),
         ("weapon_skills", "spell_attacks"),

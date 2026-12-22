@@ -17,7 +17,7 @@ pub(in crate::world) mod mimic;
 pub(in crate::world) mod parley;
 mod path;
 mod rooted;
-mod snatch;
+pub(in crate::world) mod snatch;
 pub(in crate::world) mod spawn;
 mod spin;
 pub(in crate::world) mod split;

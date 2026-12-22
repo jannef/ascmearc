@@ -4,10 +4,10 @@ name = "Detect traps"
 description = "Finding hidden traps before they find you."
 kind = "passive"
 mark = [
-  { on = "find_trap", chance = 50 },
-  { on = "sprung", chance = 100 },
-  { on = "disarm", chance = 30 },
-  { on = "search", chance = 3 },
+  { on = "find_trap", chance = 200 },
+  { on = "sprung", chance = 400 },
+  { on = "disarm", chance = 150 },
+  { on = "search", chance = 10 },
 ]
 # Finding hidden traps, on the floor, on doors, and on chests: in place of
 # Search when you search and of Spot in passing; trained at all, you notice traps in passing (else

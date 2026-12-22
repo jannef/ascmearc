@@ -95,7 +95,7 @@ fn main_hand(w: &World) -> Option<usize> {
 fn knock_until(w: &mut World, foe: ActorId, tries: u32) -> Option<u32> {
     let player = w.state.player;
     for n in 1..=tries {
-        w.knock_away(foe, player, AttackKind::Melee);
+        w.wound(foe, player, AttackKind::Melee, &mut Vec::new());
         if main_hand(w).is_none() {
             return Some(n);
         }
@@ -125,7 +125,7 @@ fn beside_the_ultroloth() -> (World, ActorId) {
 /// The ultroloth's blow knocks at the player's weapon once.
 fn knock(w: &mut World, foe: ActorId) {
     let player = w.state.player;
-    w.knock_away(foe, player, AttackKind::Melee);
+    w.wound(foe, player, AttackKind::Melee, &mut Vec::new());
 }
 
 /// Where on the level a long sword lies, as (cell, count).
@@ -237,7 +237,7 @@ fn only_a_bearer_s_melee_hit_disarms() {
         (player, foe, AttackKind::Melee),
     ] {
         rig_knock(&mut w, true, false);
-        w.knock_away(by, at, kind);
+        w.wound(by, at, kind, &mut Vec::new());
         assert!(main_hand(&w).is_some(), "{by:?} {kind:?}");
     }
 }

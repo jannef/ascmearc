@@ -41,7 +41,7 @@
 # (skills.toml `[ladder]`; spells-as-skills).
 #
 # First guesses, to be tuned by play (the magic design §12).
-cast_marks = 1
+cast_marks = 3
 
 [shapes]
 ray = 100

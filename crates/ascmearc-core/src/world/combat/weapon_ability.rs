@@ -29,7 +29,7 @@
 use super::blow::Made;
 use super::fight::{End, creature, death_message, word};
 use super::free_blow::FreeBlows;
-use super::powers::{CombatPower, Moments, Situation, Ways};
+use super::powers::{CombatPower, Moments, Situation};
 use super::shoot::Loose;
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Strike};
@@ -71,10 +71,6 @@ impl Triggered {
 impl CombatPower for Triggered {
     fn when(&self) -> Moments {
         self.fires
-    }
-
-    fn how(&self) -> Ways {
-        Ways::ANY
     }
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {

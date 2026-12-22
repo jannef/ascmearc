@@ -22,7 +22,7 @@ fn pond() -> Scene {
 fn eager() -> Scene {
     pond().edit(
         "skills",
-        "{ on = \"wade\", chance = 10 }",
+        "{ on = \"wade\", chance = 25 }",
         "{ on = \"wade\", chance = 100 }",
     )
 }
@@ -124,7 +124,7 @@ fn a_journey_on_the_overworld_is_none_of_swims_business() {
 }
 
 #[test]
-fn wading_steps_mark_swim_one_chance_in_ten() {
+fn wading_steps_mark_swim_one_time_in_four() {
     let rules = |c: &Content| {
         let id = c.skill_id("swim").expect("swim");
         (c.skill(id).marks.iter())
@@ -133,7 +133,7 @@ fn wading_steps_mark_swim_one_chance_in_ten() {
     };
     assert_eq!(
         rules(&CONTENT),
-        [(Use::Wade, 10), (Use::Swim, 100), (Use::Stroke, 25)]
+        [(Use::Wade, 25), (Use::Swim, 400), (Use::Stroke, 60)]
     );
 
     let mut w = eager().seed(1).world();
@@ -270,7 +270,7 @@ fn a_plunges_check_marks_swim_whatever_came_of_it() {
     for natural in [crate::combat::HIGHEST, crate::combat::FUMBLE] {
         let (mut w, _) = plunging(natural);
         fall(&mut w);
-        assert_eq!(marks(&w), Some(1), "natural {natural}");
+        assert_eq!(marks(&w), Some(4), "natural {natural}");
     }
 }
 
@@ -311,13 +311,13 @@ fn walking_onto_thin_ice_plunges_then_asks_the_check() {
 fn walking_onto_thin_ice_marks_swim_for_its_check() {
     // Without the wading mark, the step into the water earns only the check's.
     let mut w = pond()
-        .edit("skills", "{ on = \"wade\", chance = 10 }, ", "")
+        .edit("skills", "{ on = \"wade\", chance = 25 }, ", "")
         .seed(1)
         .world();
     set_swim(&mut w, Some(200));
     crate::test_support::run(&mut w, "move:SE");
     assert_eq!(w.player_pos(), THIN);
-    assert_eq!(marks(&w), Some(1));
+    assert_eq!(marks(&w), Some(4));
 }
 
 #[test]

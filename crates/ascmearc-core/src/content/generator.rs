@@ -613,13 +613,12 @@ params! {
         /// How much softer (percent) the rock is straight towards a cave it is linked with
         /// (regions).
         pull: u32,
-        /// How uneven the rock is, in percent (regions).
-        rough: u32,
         /// Chance (percent) of a loop between two regions that meet and are far apart by the
         /// links (regions).
         loops: u32,
-        /// The style the grown caves are worn into (regions); none: they stay as they grew.
-        style: Option<Ref<super::CaveStyle>>,
+        /// The styles of its caves, each `[weight, style]`: one is drawn for every region
+        /// (regions).
+        styles: Vec<(u32, Ref<super::CaveStyle>)>,
         /// Side of the blocks lamps are scattered over.
         lamp_block: i32,
         /// Chance (percent) that a cave level gets a vault (besides the ones its branch level
@@ -640,14 +639,15 @@ impl CavesParams {
     /// What the numbers of a cave grown from regions must agree on.
     fn check_regions(&self) -> Result<(), String> {
         let range = |(least, most): (i32, i32)| (12..=most).contains(&least) && most <= 10_000;
-        if !weight_sum(self.sizes.iter().map(|s| s.0)).is_some_and(|sum| sum > 0) {
-            Err("`sizes`: the weights sum to 1 at least".into())
+        let drawn = |sum: Option<u32>| sum.is_some_and(|sum| sum > 0);
+        if !drawn(weight_sum(self.sizes.iter().map(|s| s.0)))
+            || !drawn(weight_sum(self.styles.iter().map(|s| s.0)))
+        {
+            Err("`sizes`, `styles`: the weights of each sum to 1 at least".into())
         } else if !self.sizes.iter().all(|(_, cells)| range(*cells)) {
             Err("`sizes`: each range is [least, most], from 12 to 10000".into())
         } else if self.pull > 90 || self.cover > 70 {
             Err("a cave grown from regions: `pull` is at most 90, `cover` at most 70".into())
-        } else if self.rough > 1000 {
-            Err("a cave grown from regions: `rough` is at most 1000".into())
         } else if self.outline.round > 0 {
             Err("a cave grown from regions has the outline they give it: `round = 0`".into())
         } else {
@@ -1395,28 +1395,29 @@ mod tests {
             ("generators", "14, most = 2", "14, most = 0", dressing),
         ]);
         let branch = "campaigns/showcase/data/dungeons/showcase.toml";
-        let growth = "growth = \"branching\"";
-        let dark = format!("{growth}, lamp_block = 0");
-        refused(&[(branch, growth, &dark, &least("lamp_block"))]);
-        let regions = |more: &str| format!("growth = \"regions\"{more}");
-        let boxed = ", outline = { box = 1, round = 0 }";
-        for (more, said) in [
-            (String::new(), "`round = 0`"),
+        let (sizes, styles) = ("[8, [22, 42]]", "styles = [[1, \"worms\"]]");
+        let boxed = format!("{styles}, outline = {{ box = 1, round = 0 }}");
+        let unshaped = boxed.replace("box = 1", "box = 0");
+        for (from, to, said) in [
             (
-                format!("{boxed}, sizes = [[0, [12, 20]]]"),
-                "the weights sum",
+                "cover = 35",
+                "cover = 35, lamp_block = 0",
+                &*least("lamp_block"),
             ),
-            (format!("{boxed}, sizes = [[1, [11, 20]]]"), "from 12"),
-            (format!("{boxed}, sizes = [[1, [12, 10001]]]"), "to 10000"),
-            (format!("{boxed}, cover = 71"), "`cover` at most 70"),
-            (format!("{boxed}, rough = 1001"), "`rough` is at most 1000"),
+            (&boxed, styles, "`round = 0`"),
             (
-                ", outline = { box = 0, round = 0 }".into(),
-                "sum to 1 at least",
+                "[[1, [80, 140]], [8, [22, 42]]]",
+                "[]",
+                "the weights of each",
             ),
-            (format!("{boxed}, style = \"x\""), "cave style"),
+            (sizes, "[8, [11, 42]]", "from 12"),
+            (sizes, "[8, [12, 10001]]", "to 10000"),
+            (&boxed, &unshaped, "sum to 1 at least"),
+            ("cover = 35", "cover = 71", "`cover` at most 70"),
+            (styles, "styles = [[1, \"x\"]]", "cave style"),
+            (styles, "styles = []", "the weights of each"),
         ] {
-            refused(&[(branch, growth, &regions(&more), said)]);
+            refused(&[(branch, from, to, said)]);
         }
         refused(&[(
             "rules/cave_styles",
@@ -1424,5 +1425,7 @@ mod tests {
             "weights = [7,",
             "63 weights, not 62",
         )]);
+        let rough = "`rough` is at most 1000";
+        refused(&[("rules/cave_styles", "rough = 160", "rough = 1001", rough)]);
     }
 }

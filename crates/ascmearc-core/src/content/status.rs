@@ -669,7 +669,7 @@ pub struct StatusDef {
     /// What its bearer, the player, feels about them while it lasts (Quick-sensed).
     pub senses: Option<Senses>,
     /// What a melee blow that lands on its sufferer does to the striker, as a spell of its kind
-    /// would, the type's rule and all (Fire cloak's; `World::retaliate`).
+    /// would, the type's rule and all (Fire cloak's; `combat/strike_back.rs`).
     pub retaliates: Option<Rider>,
     /// What its sufferer's melee blows do besides, a rider as a worn `elemental` affix's: no
     /// spell, so no type's rule (Brand's; [`crate::status::Effects::blows`]).

@@ -14,6 +14,10 @@ text = "{keys:bare} choose"
 [in_use]
 text = "in use"
 
+# Under the list: what the meters beside the values show.
+[meter]
+text = "The meter is your next roll's size; it falls as the skill itself rises."
+
 # The list has no rows.
 [none]
 text = "You are not trained in any skill."

@@ -454,13 +454,8 @@ impl World {
             self.big_hit_trigger(on.attacker_at(big, blow), events);
             // The wound, and what a hit causes besides its damage (a unique weapon's Inflict).
             self.after_blow(attacker, target, kind, (&blow, &profile.on_hit), events);
-            self.barbed(attacker, target, kind, events);
-            // A thing cut in two is two things (`split.rs`).
-            self.split(target, blow.kind);
-            // A thief's hit may snatch from the player's pack (`snatch.rs`).
-            self.snatch(attacker, target, kind, events);
-            // A duelist's hit may knock the player's weapon away (`knock_away.rs`).
-            self.knock_away(attacker, target, kind);
+            self.trigger(on.target_at(Moments::WOUND_TAKEN, blow), events);
+            self.trigger(on.attacker_at(Moments::WOUND_DEALT, blow), events);
         }
     }
 

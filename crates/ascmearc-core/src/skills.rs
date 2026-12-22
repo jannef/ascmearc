@@ -10,13 +10,14 @@
 //!   trained (and shown) but gives little.
 //! - **Values** start from what the race and the class grant (dice, rolled when the character is
 //!   made, [`roll_grants`]), or what a creature type lists, and grow only by **skill rolls**
-//!   (`world/character/skill_roll.rs`): from 100 a roll adds half ([`RollRules::gain`], a
-//!   [`Gain`]). At most [`MAX_VALUE`].
+//!   (`world/character/skill_roll.rs`), smaller the higher the value stands
+//!   ([`RollRules::taken`]). At most [`MAX_VALUE`].
 //! - **Training marks**: a meaningful use of a skill ([`Use`]) may earn it a mark, with the
 //!   chance its rule in data gives ([`MarkRule`]), drawn from the run's own training stream
 //!   (never the gameplay stream, so training never changes a fight's rolls). Marks are a
 //!   reservoir ([`Skills::mark`]) of 0 to [`MOST_MARKS`], the one scale of every skill, weapon
-//!   skills too: they set the die of the skill's next level-up roll on the [`Ladder`],
+//!   skills too: less what the value takes, they set the die of the skill's next level-up roll
+//!   on the [`Ladder`],
 //!   and the roll consumes half of them ([`Skills::roll`]). Full marks stay full until a roll
 //!   drains them: no skill rolls by itself. Only the player trains, for now.
 //! - **Benefits**: a skill may give passive effects ([`Effect`]) that grow with its value
@@ -584,13 +585,14 @@ impl Use {
     }
 }
 
-/// When a skill earns a training mark: on each `on`, with `chance` percent (1 to 100), so skills
-/// used often do not race ahead.
+/// When a skill earns training marks: on each `on`, `chance` hundredths of a mark, each whole
+/// hundred a mark and the rest a chance of one more (`World::chance_marks`), so that a skill used
+/// often does not race ahead and one used rarely is not left behind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MarkRule {
     pub on: Use,
-    pub chance: u8,
+    pub chance: u16,
 }
 
 /// How a benefit grows with the skill's value.
@@ -899,53 +901,6 @@ impl Ladder {
     }
 }
 
-/// How much of a roll's result a skill's value gains, by value (`gain`): the result
-/// divided by the divisor of the last point at or below the value, rounded up, at least 1; 1
-/// below the first point. `[[100, 2]]`: half from 100 on (the regular skills' soft cap). The
-/// points rise in value ([`Gain::check`]).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(transparent)]
-pub struct Gain(pub Vec<(u16, u16)>);
-
-impl Gain {
-    /// Checks the points: rising in value, each divisor 1 or more.
-    pub(crate) fn check(&self) -> Result<(), String> {
-        if self.0.windows(2).any(|w| w[0].0 >= w[1].0) {
-            return Err("`gain`: the values must rise from point to point".into());
-        }
-        if self.0.iter().any(|&(_, d)| d == 0) {
-            return Err("`gain`: each divisor is 1 or more".into());
-        }
-        Ok(())
-    }
-
-    /// The divisor at value `value`: the last point's at or below it, 1 below the first.
-    pub fn divisor(&self, value: u16) -> u16 {
-        (self.0.iter())
-            .rev()
-            .find(|&&(at, _)| at <= value)
-            .map_or(1, |&(_, d)| d.max(1))
-    }
-
-    /// The value the divisor at `value` starts from (what the level-up screen names); 0 below
-    /// the first point.
-    pub fn from(&self, value: u16) -> u16 {
-        (self.0.iter())
-            .rev()
-            .find(|&&(at, _)| at <= value)
-            .map_or(0, |&(at, _)| at)
-    }
-
-    /// What a roll of `rolled` adds at value `value`: divided by [`Gain::divisor`], rounded up,
-    /// at least 1 (nothing for a roll of nothing).
-    pub fn of(&self, value: u16, rolled: u32) -> u32 {
-        match rolled {
-            0 => 0,
-            n => n.div_ceil(u32::from(self.divisor(value))).max(1),
-        }
-    }
-}
-
 /// How many skill rolls a level gives (everyone's base, and Intelligence's; the race's are its
 /// own), and what a roll costs (`[rolls]` in `data/skills.toml`).
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -959,20 +914,21 @@ pub struct RollRules {
     pub intelligence_every: u8,
     /// The percent of a skill's marks a roll on it consumes, rounded up.
     pub spend: u8,
-    /// What a roll adds by the value (`[[100, 2]]`: half from 100 on, rounded up).
-    pub gain: Gain,
+    /// The marks that do not count for each point of the skill's value, in percent of the value
+    /// (250: two and a half a point): the one brake on growth, the same for every skill.
+    pub drag: u16,
 }
 
 impl Default for RollRules {
     /// 2 for everyone; +1 at Intelligence 14, +2 at 18, …; a roll spends half the marks;
-    /// halved from 100.
+    /// two and a half marks a point of value do not count.
     fn default() -> Self {
         Self {
             base: 2,
             intelligence_from: 14,
             intelligence_every: 4,
             spend: 50,
-            gain: Gain(vec![(100, 2)]),
+            drag: 250,
         }
     }
 }
@@ -984,6 +940,12 @@ impl RollRules {
             Some(above) => 1 + above / self.intelligence_every.max(1),
             None => 0,
         }
+    }
+
+    /// The marks that do not count for a roll at value `value` ([`RollRules::drag`]), at most
+    /// all a skill holds.
+    pub fn taken(&self, value: u8) -> u8 {
+        u8::try_from(u32::from(value) * u32::from(self.drag) / 100).unwrap_or(MOST_MARKS)
     }
 
     /// The marks a roll consumes of `marks`: [`RollRules::spend`] percent, rounded up.
@@ -1016,25 +978,24 @@ impl Trained {
 }
 
 impl Trained {
-    /// A roll of `rolled` on it: its value grows by [`Gain::of`] at its value (within
-    /// [`MAX_VALUE`]), and the roll consumes its share of the marks ([`RollRules::spent`]). The
-    /// one growth of a regular skill and a weapon skill alike. Returns the points
-    /// gained.
-    pub fn grow(&mut self, rolled: i32, gain: &Gain, rules: &RollRules) -> u16 {
+    /// A roll of `rolled` on it: its value grows by it (within [`MAX_VALUE`]), and the roll
+    /// consumes its share of the marks ([`RollRules::spent`]). The one growth of a regular skill,
+    /// a weapon skill, and a spell alike. Returns the points gained.
+    pub fn grow(&mut self, rolled: i32, rules: &RollRules) -> u16 {
         let before = self.value;
-        let gained = gain.of(u16::from(before), rolled.max(0) as u32);
-        self.value = (u32::from(before) + gained).min(u32::from(MAX_VALUE)) as u8;
+        self.value = (i32::from(before) + rolled.max(0)).min(i32::from(MAX_VALUE)) as u8;
         self.marks -= rules.spent(self.marks);
         u16::from(self.value - before)
     }
 }
 
-/// How practised a skill of `trained` is, in [`PROGRESS_STEPS`]: its marks' step on the ladder
-/// ([`Ladder::step`]), scaled to the meter (0 at `1d2`, 2 at `2d4`, full near the top). What
-/// the player senses of how big their next roll on it is, never the marks or the die.
-pub fn progress(trained: Trained, ladder: &Ladder) -> u8 {
+/// How practised a skill whose `counted` marks count at its value is, in [`PROGRESS_STEPS`]:
+/// their step on the ladder ([`Ladder::step`]), scaled to the meter (0 at
+/// `1d2`, 2 at `2d4`, full near the top). What the player senses of how big their next roll on
+/// it is, never the marks or the die.
+pub fn progress(counted: u8, ladder: &Ladder) -> u8 {
     let top = ladder.top().max(1);
-    let step = ladder.step(trained.marks);
+    let step = ladder.step(counted);
     let cells = (step * usize::from(PROGRESS_STEPS)).div_ceil(top);
     cells.min(usize::from(PROGRESS_STEPS)) as u8
 }
@@ -1090,11 +1051,10 @@ impl Skills {
         true
     }
 
-    /// A level-up roll of `rolled` on skill `id`, if trained ([`Trained::grow`] by the rules'
-    /// `gain`). Returns the points gained, `None` if untrained.
+    /// A level-up roll of `rolled` on skill `id`, if trained ([`Trained::grow`]). Returns the points gained, `None` if untrained.
     pub fn roll(&mut self, id: SkillId, rolled: i32, rules: &RollRules) -> Option<u16> {
         let trained = self.0.get_mut(&id)?;
-        Some(trained.grow(rolled, &rules.gain, rules))
+        Some(trained.grow(rolled, rules))
     }
 
     /// What the trained skills give of `effect`, added up: each trained skill's benefits of
@@ -1362,14 +1322,9 @@ mod tests {
         skills.roll(stealth, 1, &rules);
         skills.roll(stealth, 1, &rules);
         assert_eq!(skills.get(stealth).map(|t| t.marks), Some(3));
-        // From the soft cap on a roll adds half, rounded up.
-        skills.add(listen, 99);
-        assert_eq!(
-            skills.roll(listen, 5, &rules),
-            Some(5),
-            "below the cap, whole"
-        );
-        assert_eq!(skills.roll(listen, 5, &rules), Some(3));
+        // What is rolled is what is added, however high the value.
+        skills.add(listen, 200);
+        assert_eq!(skills.roll(listen, 5, &rules), Some(5));
         // Values stay within 0 to 255.
         skills.add(stealth, -50);
         assert_eq!(skills.value(stealth), Some(0));
@@ -1417,7 +1372,7 @@ mod tests {
     #[test]
     fn the_meter_shows_the_ladder_step_coarsely() {
         let ladder = Ladder::default();
-        let at = |marks| progress(Trained { value: 0, marks }, &ladder);
+        let at = |counted| progress(counted, &ladder);
         assert_eq!(
             [0, 5, 12, 25, 50, 100, 150, 200, 255].map(at),
             [0, 1, 1, 2, 2, 3, 3, 4, 4]

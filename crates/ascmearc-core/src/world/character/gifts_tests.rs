@@ -170,16 +170,16 @@ fn barbed_hide_cuts_whoever_hits_in_melee() {
     w.perceive(&mut Vec::new());
     let hp = w.state.actors[&kobold].hp;
     let mut events = Vec::new();
-    w.barbed(kobold, player, AttackKind::Melee, &mut events);
+    w.wound(kobold, player, AttackKind::Melee, &mut events);
     assert_eq!(w.state.actors[&kobold].hp, hp - 1);
     assert_eq!(last(&w), "The kobold is cut by your barbs.");
     // A shot is not a blow up close.
-    w.barbed(kobold, player, AttackKind::Ranged, &mut events);
+    w.wound(kobold, player, AttackKind::Ranged, &mut events);
     assert_eq!(w.state.actors[&kobold].hp, hp - 1);
     // A death of the barbs earns nothing.
     w.state.actors.get_mut(&kobold).expect("kobold").hp = 1;
     let xp = w.player_xp();
-    w.barbed(kobold, player, AttackKind::Melee, &mut events);
+    w.wound(kobold, player, AttackKind::Melee, &mut events);
     assert!(!w.state.actors.contains_key(&kobold), "it died of them");
     assert_eq!(w.player_xp(), xp);
     w.perceive(&mut events);
@@ -188,7 +188,7 @@ fn barbed_hide_cuts_whoever_hits_in_melee() {
     let mut plain = born("showcase", None);
     let kobold = foe_at(&mut plain, me.step(Dir::E));
     let hp = plain.state.actors[&kobold].hp;
-    plain.barbed(kobold, player, AttackKind::Melee, &mut events);
+    plain.wound(kobold, player, AttackKind::Melee, &mut events);
     assert_eq!(plain.state.actors[&kobold].hp, hp);
 }
 

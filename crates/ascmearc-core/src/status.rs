@@ -22,7 +22,7 @@
 //! - **Fighting** ([`Effects::sharpen`], [`Effects::defence`]): while it lasts, a status adds its
 //!   `combat` to-hit and damage to every attack and its Dodge and Parry to Defence, as a combat
 //!   stance does; its Deflection ([`Effects::deflection`]) joins worn magic's.
-//! - **Blows** ([`Effects::blows`], `World::retaliate`): a status may add a rider to its
+//! - **Blows** ([`Effects::blows`], `combat/strike_back.rs`): a status may add a rider to its
 //!   sufferer's melee blows, or strike back whoever lands one on it.
 //! - **Slowness** ([`Effects::slow`]): each status multiplies the price of every action by its
 //!   `cost` percent.

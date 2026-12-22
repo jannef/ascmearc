@@ -21,7 +21,7 @@ fn content_with_bolt(body: &str) -> Arc<Content> {
         "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{body}\n"
     );
-    (scene("").without_miscasts())
+    (scene("").without_miscasts().whole_weapon_marks())
         .file("data/spells/arcane_bolt.toml", &text)
         .content()
 }
@@ -206,17 +206,8 @@ fn a_ray_trains_sniper_wherever_it_is_aimed_and_an_area_no_style() {
     // Nor does a bolt that never misses.
     cast(&mut w, "magic_missile", Some((5, 0)));
     assert!(trained_styles(&w).is_empty());
-    // The ray at the kobold beside the caster: a Sniper's all the same, landed or not. Its marks'
-    // worth at value 10 is a chance of each; the training stream is rigged so each comes up.
+    // The ray at the kobold beside the caster: a Sniper's all the same, landed or not.
     values(&mut w, &[("sniper", 10)]);
-    let worth = w.content().weapon_skills().worth(skill(&w, "sniper"), 10);
-    crate::test_support::rig_training(
-        &mut w,
-        |w| {
-            casts(w, target, (1, 0), 1);
-        },
-        |d| d < worth,
-    );
     let (strikes, _) = casts(&mut w, target, (1, 0), 1);
     assert_eq!(strikes.len(), 1);
     assert_eq!(trained_styles(&w), ["sniper"]);
@@ -226,13 +217,6 @@ fn a_ray_trains_sniper_wherever_it_is_aimed_and_an_area_no_style() {
     // At an empty cell it is an attempt against one's own level.
     w.state.actors.remove(&target);
     values(&mut w, &[("sniper", 10)]);
-    crate::test_support::rig_training(
-        &mut w,
-        |w| {
-            cast(w, "arcane_bolt", Some((3, 0)));
-        },
-        |d| d < worth,
-    );
     cast(&mut w, "arcane_bolt", Some((3, 0)));
     let own = u32::from(w.player_level());
     assert_eq!(trained_styles(&w), ["sniper"]);

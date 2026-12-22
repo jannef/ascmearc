@@ -14,9 +14,9 @@ kind = "action"
 # of the Willpower check a party's leader makes when you talk past them, +8 at 100, +12 at 200, at
 # most 20.
 mark = [
-    { on = "feint", chance = 10 },
-    { on = "throw_voice", chance = 10 },
-    { on = "talk_past", chance = 100 },
+    { on = "feint", chance = 25 },
+    { on = "throw_voice", chance = 50 },
+    { on = "talk_past", chance = 500 },
 ]
 benefit = [
     { effect = "feint", curve = [[0, 0], [100, 3], [200, 5]] },

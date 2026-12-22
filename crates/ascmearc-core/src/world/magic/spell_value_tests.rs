@@ -174,9 +174,9 @@ fn a_deepening_made_gives_marks_then_one_free_roll() {
         value: 10,
         marks: rules.marks,
     };
-    let rolled = ladder.die(ladder.step(rules.marks)).roll(&mut levels);
     let rolls = content.skill_rolls();
-    expected.grow(rolled, &rolls.gain, rolls);
+    let rolled = (ladder.die(ladder.step(rules.marks - rolls.taken(10)))).roll(&mut levels);
+    expected.grow(rolled, rolls);
     let frost = w.state.player().spell_value(&content, spell_id("frost"));
     assert_eq!(frost, Some(expected));
     assert_eq!(
@@ -363,16 +363,19 @@ fn advance_spends_a_level_roll_on_a_spell() {
         marks: 128,
     };
     w.player_mut().spells.insert(ray, held);
-    // The level-up roll on it is the skills' own: the ladder's die at its marks, nothing more.
+    // The level-up roll on it is the skills' own: the ladder's die at what counts of its marks, nothing more.
     let content = w.content.clone();
     let ladder = content.ladder();
+    let rules = content.skill_rolls();
     let roll = w.perception().spell_roll(ray).expect("a roll");
-    assert_eq!(roll.dice(), ladder.die(ladder.step(held.marks)));
+    assert_eq!(
+        roll.dice(),
+        ladder.die(ladder.step(held.marks - rules.taken(held.value)))
+    );
     let seed = w.state.seed;
     let mut levels = (w.state.levels_rng.clone()).unwrap_or_else(|| Rng::levels(seed));
     let mut expected = held;
-    let rules = content.skill_rolls();
-    expected.grow(roll.dice().roll(&mut levels), &rules.gain, rules);
+    expected.grow(roll.dice().roll(&mut levels), rules);
     run(&mut w, "advance:magic_missile");
     assert_eq!(w.state.player().spell_value(&content, ray), Some(expected));
     assert_eq!(last(&w), "Your Magic missile improves.");

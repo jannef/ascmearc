@@ -5,24 +5,24 @@ expression: shown
  Y┌─ Level 2 · Skill rolls 3 ───────────────────────────────────── Page 1/2 ─┐
  Y│                                                                          │
   │ Skills                                                                   │
-  │ > a  Bluff                11  ────  1d2+1                                │
-  │   b  Detect traps         17  ━───  1d5                                  │
-  │   c  Disable device       22  ────  1d3                                  │
-  │   d  Dodging              29  ────  1d3                                  │
-  │   e  Escape artist         6  ────  1d2+1                                │
-  │   f  Heal                  4  ────  1d2                                  │
-  │   g  Listen                7  ────  1d2+1                                │
-  │   h  Negotiation           8  ────  1d2+1                                │
-  │   i  Open lock            17  ────  1d3                                  │
-  │   j  Search                6  ━───  1d3+1                                │
-  │   k  Spot                 20  ━───  2d4                                  │
-  │   l  Steal                12  ────  1d3                                  │
+  │ > a  Bluff                11  ────  +1                                   │
+  │   b  Detect traps         17  ━━──  3d4                                  │
+  │   c  Disable device       22  ────  +1                                   │
+  │   d  Dodging              29  ────  +1                                   │
+  │   e  Escape artist         6  ────  +1                                   │
+  │   f  Heal                  4  ────  +1                                   │
+  │   g  Listen                7  ────  +1                                   │
+  │   h  Negotiation           8  ────  +1                                   │
+  │   i  Open lock            17  ────  +1                                   │
+  │   j  Search                6  ━━━─  3d4+1                                │
+  │   k  Spot                 20  ━━──  3d4                                  │
+  │   l  Steal                12  ────  +1                                   │
   │                                                                          │
   │ 3 skill rolls a level: base 2, race 1                                    │
   │                                                                          │
-  │ Rolls 1d2+1: practice (no marks) gives 1d2, +1 as your class trains it.  │
-  │ Lying with a straight face, feinting, throwing your voice, and talking   │
-  │ your way past.                                                           │
+  │ Adds 1: at this value the first 27 marks count for nothing, and the      │
+  │ skill has gathered 0. Lying with a straight face, feinting, throwing     │
+  │ your voice, and talking your way past.                                   │
   │                                                                          │
   │                                                                          │
   │ a-l or Enter roll   > < page   Level 3 next                              │

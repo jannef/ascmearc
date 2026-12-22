@@ -61,8 +61,8 @@ key.
   door stays unlocked.
 - **A trapped door** sets its trap off at you as you open it, picked or not (see
   [Traps](traps.md#trapped-doors)). A failed try sets nothing off.
-- Every try may earn [Open lock](skills.md#skill-open-lock) a
-  [training mark](skills.md#improving-a-skill). Trying a door that is not locked, or anything else,
+- Every try earns [Open lock](skills.md#skill-open-lock)
+  [training marks](skills.md#improving-a-skill). Trying a door that is not locked, or anything else,
   takes no time: `That door is not locked.`, `There is no lock there.` Without the skill:
   `You do not know how to pick locks.`
 
@@ -141,7 +141,7 @@ and the door stays wedged until it is opened or broken.
 - **You open it as usual**: `You pull the wedge free and open the door.` The wedge is not an item.
 - A wedge that is refused takes no time and says why: you lack Woodcraft, there is no closed door
   that way, or the door is already wedged.
-- Every wedge earns [Woodcraft](skills.md#skill-woodcraft) a [training mark](skills.md#improving-a-skill).
+- Every wedge earns [Woodcraft](skills.md#skill-woodcraft) [training marks](skills.md#improving-a-skill).
 
 ## Secret doors
 

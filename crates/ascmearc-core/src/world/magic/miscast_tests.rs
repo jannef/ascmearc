@@ -368,6 +368,16 @@ fn the_echo_casts_again_free_with_no_check_of_its_own() {
 }
 
 #[test]
+fn the_echo_aims_as_the_spell_did() {
+    let (w, _) = wizard(BUILTIN.clone());
+    let (c, me) = (&BUILTIN, w.state.player());
+    let spark = c.spell_id("spark").expect("spark");
+    let echo = super::cast::Cast::echo(me, c, (spark, c.spell(spark)));
+    let own = me.spell_skills(c, c.spell(spark));
+    assert_eq!(echo.own_skills(), Some(own), "not as an item, by Dexterity");
+}
+
+#[test]
 fn the_refund_gives_the_spent_mana_back() {
     let (mut w, k) = wizard(content(78, Some("refund")));
     let lines = spark(&mut w, k);

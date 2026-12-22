@@ -2,24 +2,19 @@
 //! talents of the `stars` tree): the two actives, Horn's grace and the Transfixing stare, used
 //! from the abilities menu's Birth sign group ([`crate::ability::Ability::Sign`]) as
 //! [`Action::Gift`]; Relentless's streak of blows at one creature ([`Streak`], on
-//! [`Actor::streak`](crate::world::Actor)); Barbed hide's barbs; and Slip away's cheaper step out of
-//! reach. Each refuses or does nothing for an actor without its talent. Nothing here draws at
-//! random.
+//! [`Actor::streak`](crate::world::Actor)); and Slip away's cheaper step out of reach.
+//! Each refuses or does nothing for an actor without its talent. Nothing here draws at random.
 //!
 //! [`Action::Gift`]: crate::action::Action::Gift
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::{AttackKind, Event};
-use crate::combat::{Profile, Strike};
-use crate::content::{ActionKind, SignActive, Stance, StatusId};
-use crate::damage::{Damage, Rider};
+use crate::combat::Profile;
+use crate::content::{ActionKind, SignActive, Stance};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
-use crate::rng::draw;
 use crate::status::Effect;
-use crate::world::combat::fight::{Harm, Words};
-use crate::world::magic::cast::harmed_by;
 use crate::world::{ActorId, Spent, World};
 use serde::{Deserialize, Serialize};
 
@@ -209,86 +204,6 @@ impl World {
             turn,
         });
         profile
-    }
-
-    /// Barbed hide: `target`, hit in melee by `attacker` and alive, cuts it for its talent's
-    /// damage. Not a blow: no roll, no noise, and if it kills, no one earns anything. A status
-    /// that strikes back ([`World::retaliate`]) answers first.
-    pub(in crate::world) fn barbed(
-        &mut self,
-        attacker: ActorId,
-        target: ActorId,
-        kind: AttackKind,
-        events: &mut Vec<Event>,
-    ) {
-        if kind != AttackKind::Melee || attacker == target {
-            return;
-        }
-        self.retaliate(attacker, target, events);
-        let barbs = (self.state.actors.get(&target))
-            .filter(|a| !a.rare().talents.is_empty())
-            .map_or(0, |a| a.talent_mods(&self.content).defence.barbs);
-        let Some(at) = self.state.actors.get(&attacker).map(|a| a.pos) else {
-            return;
-        };
-        if barbs <= 0 {
-            return;
-        }
-        if target == self.state.player && self.perception.sees_actors_at(at) {
-            let who = self.called_phrase(&self.state.actors[&attacker]);
-            self.say(Msg::new(msg::character::CUT_BY_BARBS).role("who", who));
-        }
-        self.hurt(attacker, barbs, Harm::Barbs, events);
-    }
-
-    /// A melee blow from `attacker` landed on `target`: each of its statuses that `retaliates`
-    /// (Fire cloak) strikes back, a spell of the target's in all but the casting: said by the
-    /// damage type's words ("The fire burns the kobold."), resisted, crediting the target with a
-    /// kill, and the type's rule on the striker if it was harmed. A draw for the dice, and the
-    /// rule's own; none for one without such a status.
-    fn retaliate(&mut self, attacker: ActorId, target: ActorId, events: &mut Vec<Event>) {
-        let content = self.content.clone();
-        let Some(me) = self.state.actors.get(&target) else {
-            return;
-        };
-        let from = me.pos;
-        let riders: Vec<(Rider, StatusId)> = (me.effects.iter())
-            .filter_map(|e| content.status(e.status).retaliates.map(|r| (r, e.status)))
-            .collect();
-        for (rider, status) in riders {
-            if !self.state.actors.contains_key(&attacker) || self.state.death.is_some() {
-                return;
-            }
-            let mut rng = draw!(
-                self,
-                "gifts/retaliate/{}/{}",
-                self.state.actors.key(target),
-                self.state.actors.key(attacker)
-            );
-            let damage = Damage::new(rider.dice.roll(&mut rng), Some(rider.kind));
-            let hit = Strike::Hit { critical: false };
-            let mut made = Vec::new();
-            self.spell_strikes(
-                target,
-                attacker,
-                (from, false),
-                (damage, hit),
-                true,
-                &mut made,
-            );
-            let harmed = harmed_by(target, &made).contains(&attacker);
-            // Fire burns ("The fire burns you."); a physical kind strikes by the status's name
-            // (an innate Barbed hide: "The barbed hide stabs you.").
-            let def = content.damage_type(rider.kind);
-            let noun = match def.physical {
-                true => content.status_phrase(status),
-                false => content.damage_type_phrase(rider.kind),
-            };
-            self.say_spell(Words::of_kind(noun, rider.kind, &content), made, events);
-            if harmed {
-                self.spell_type_lands(target, Some(rider.kind), &[attacker], events);
-            }
-        }
     }
 
     /// `price`, actor `id`'s step to `to`, as Slip away makes it: its percent off when some

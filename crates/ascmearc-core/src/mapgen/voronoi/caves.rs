@@ -8,7 +8,7 @@
 //!    rather off the way between them.
 //! 3. The regions push each other, the caves grow in them towards each other, and what has not met
 //!    is dug, the entrances of the hand-made rooms too.
-//! 4. The caves are worn into the style the floor names (`wear.rs`).
+//! 4. Each region is worn into its style, one of those the floor names (`wear.rs`).
 
 use super::regions;
 use super::rock::{LEAST, NOBODY, Rock};
@@ -31,11 +31,8 @@ pub(in crate::mapgen) fn build(
     for (door, out) in doors {
         rock.open(door.step(out))?;
     }
-    if let Some(style) = p.style {
-        let smooth = noise::field(rng, canvas.width(), canvas.height(), &[(4, 1)]);
-        let net = &canvas.content.cave_style(style).net;
-        rock.wear(net, (&smooth, noise::MAX), |n| rng.below(n));
-    }
+    let smooth = noise::field(rng, canvas.width(), canvas.height(), &[(4, 1)]);
+    rock.wear((&smooth, noise::MAX), |n| rng.below(n));
     let floor = canvas.pal.floor;
     for q in rock.cells(|c| c != NOBODY) {
         canvas.set(q, floor);
@@ -55,12 +52,12 @@ pub(in crate::mapgen) fn build(
 /// The caves in the rock as they have grown, not yet joined, and the entrances of the hand-made
 /// rooms, which stand on the canvas. `None` for stairs a floor cannot take or a named vault with no
 /// spot, which `stairs.rs` never gives.
-fn lay_out(
-    canvas: &mut Canvas,
+fn lay_out<'a>(
+    canvas: &mut Canvas<'a>,
     rng: &mut Rng,
     (needs, given): (Needs, &Given),
     p: &CavesParams,
-) -> Option<(Rock, Vec<(Pos, Dir)>)> {
+) -> Option<(Rock<'a>, Vec<(Pos, Dir)>)> {
     let size = (canvas.width(), canvas.height());
     let stairs = given_stairs(size, needs, given)?;
     let ask = |rng: &mut Rng| {
@@ -86,8 +83,12 @@ fn lay_out(
         }
     }
     let blobs = noise::field(rng, size.0, size.1, &[(4, 1)]);
-    let uneven = (p.rough, |n| rng.below(n));
-    let mut rock = Rock::new((&round, &boxes, points), (&blobs, noise::MAX), uneven)?;
+    let content = canvas.content;
+    let nets: Vec<_> = (p.styles.iter())
+        .map(|&(weight, style)| (weight, &content.cave_style(style).net))
+        .collect();
+    let asked = (round.as_slice(), boxes.as_slice(), points);
+    let mut rock = Rock::new(asked, (&blobs, noise::MAX), (&nets, |n| rng.below(n)))?;
     let mut doors = Vec::new();
     for ((v, _), b) in made.iter().zip(&rock.boxes) {
         doors.extend(vault::stamp(canvas, v, Pos::new(b.x, b.y)));

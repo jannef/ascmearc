@@ -2,10 +2,10 @@
 //! cut in two is two things, and what lived in a corpse crawls out of it. The data is
 //! `content/split.rs`.
 //!
-//! - **Splitting** ([`World::split`], one line in `blow.rs::resolve`, after a blow that left
-//!   its target alive): a blow of a kind its type's `splits` lists (the sword's slashing and
-//!   piercing; never the mace's bludgeoning, fire, or acid) that leaves it with at least
-//!   `2 × least` hit points halves them: it keeps the greater half, and a second creature of
+//! - **Splitting** ([`Halves`], after a blow that left its target alive): a blow of a kind
+//!   its type's `splits` lists (the sword's slashing and piercing; never the mace's
+//!   bludgeoning, fire, or acid) that leaves it with at least `2 × least` hit points halves them:
+//!   it keeps the greater half, and a second creature of
 //!   its type (`travel::make_creature`, no gear, the spawner's cap ignored) takes the other on
 //!   the nearest free cell beside it ([`World::summon_cells`] at 1; none free: no split). The
 //!   new half shares its side, its summoner, its master if it is a summoned ally (never a kept
@@ -25,11 +25,13 @@
 //!   crawls out where the player sees it, "3 grave worms crawl out of the wormhost!". Unseen,
 //!   nothing. Said with the news, after the blow's own words.
 
-use crate::content::{CORPSE_SHARE, CreatureId, CreatureSpawn, HALF_SHARE};
+use crate::action::Event;
+use crate::content::{CORPSE_SHARE, CreatureId, CreatureSpawn, HALF_SHARE, Splits};
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::world::combat::fight;
+use crate::world::combat::powers::{CombatPower, Moments, Situation};
 use crate::world::{ActorId, World};
 use serde::{Deserialize, Serialize};
 
@@ -43,25 +45,32 @@ pub enum Split {
     Corpse,
 }
 
+/// A creature type's splitting.
+#[derive(Debug)]
+pub(in crate::world) struct Halves(pub(in crate::world) Splits);
+
+impl CombatPower for Halves {
+    fn when(&self) -> Moments {
+        Moments::WOUND_TAKEN
+    }
+
+    fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
+        let kind = on.blow.and_then(|b| b.kind);
+        if kind.is_some_and(|k| self.0.on.contains(&k)) {
+            world.split(on.owner, self.0.least);
+        }
+    }
+}
+
 impl World {
-    /// Creature `id`, struck by a blow of damage kind `kind` that left it alive, splits if its
-    /// type's `splits` say so (module docs).
-    pub(in crate::world) fn split(
-        &mut self,
-        id: ActorId,
-        kind: Option<crate::content::DamageTypeId>,
-    ) {
+    /// Creature `id`, cut by a blow that left it alive, splits if each half has `least` hit
+    /// points (module docs).
+    fn split(&mut self, id: ActorId, least: i32) {
         let content = self.content.clone();
-        let Some(me) = self.state.actors.get(&id) else {
+        let Some(me) = self.state.actors.get(&id).filter(|me| me.hp >= 2 * least) else {
             return;
         };
         let def = content.creature(me.creature);
-        let Some(splits) = def.splits.as_ref() else {
-            return;
-        };
-        if !kind.is_some_and(|k| splits.on.contains(&k)) || me.hp < 2 * splits.least {
-            return;
-        }
         if me.level != self.state.current_level {
             return;
         }

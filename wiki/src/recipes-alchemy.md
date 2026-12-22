@@ -43,7 +43,7 @@ recipe's difficulty.
 - **Failed by 10 or more:** worse still, you are left with a
   [brewer's blunder](potions.md#potion-brewers-blunder), a gamble to drink.
 
-Every finished brew may earn Alchemy a [training mark](skills.md#improving-a-skill), whatever came
+Every finished brew earns Alchemy [training marks](skills.md#improving-a-skill), whatever came
 of it.
 
 ## The recipes

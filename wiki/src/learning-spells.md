@@ -81,14 +81,14 @@ gives the chances by how far the spell's difficulty is above your bonus:
 
 All reading trains *[Decipher script](skills.md#skill-decipher-script)*. Reading a grimoire to its end
 trains it and your [Intelligence](stats.md#stat-intelligence), whatever comes of it. Reading a
-scroll trains it one time in two, and [making out a scroll](scrolls.md#making-out-a-scroll)
-always does.
+scroll trains it a little, and [making out a scroll](scrolls.md#making-out-a-scroll)
+more.
 
 Casting trains *[Spellcraft](skills.md#skill-spellcraft)*: spending [mana](mana.md) on a spell
-trains it one time in four. Spellcraft does nothing else for now.
+trains it more often than not. Spellcraft does nothing else for now.
 
-A [school skill](schools.md#school-skills) trains on its own school's spells only: one time in
-four when you cast one, and every time you read a grimoire of one to the end.
+A [school skill](schools.md#school-skills) trains on its own school's spells only: four times in
+five when you cast one, and every time you read a grimoire of one to the end.
 
 ## Who can learn
 
@@ -122,19 +122,20 @@ spell at 10 when you learn it, or when your class gives it to you. It can grow t
 
 A spell grows the way a skill grows: by **training marks** and **skill rolls**.
 
-- **Casting it.** Each time you cast the spell from your own mana and it goes off, it earns a
-  training mark (one that [fizzles](miscasts.md#fizzles) earns none). A
-  [human](races.md#race-human) or [half-orc](races.md#race-half-orc) sometimes earns two, as with
+- **Casting it.** Each time you cast the spell from your own mana and it goes off, it earns 3
+  training marks (one that [fizzles](miscasts.md#fizzles) earns none). A
+  [human](races.md#race-human) or [half-orc](races.md#race-half-orc) sometimes earns more, as with
   any skill. Marks gather up to 255.
 - **Level-up rolls.** You may spend a level's [skill rolls](experience.md#levelling-up) on a spell
   you know, below 255. The level-up screen lists your spells under "Spells". A roll on a spell
-  works as on any skill: it throws the die the spell's marks have reached and spends half of the
+  works as on any skill: it throws the die the spell's marks have reached, fewer of them counting
+  the higher its value ([why](skills.md#why-a-high-skill-grows-slowly)), and spends half of the
   marks. Your class and race add nothing to a roll on a spell.
 - **Reading its grimoire again.** A reading that succeeds gives the spell 128 marks at once, then
   one free roll on it, straight away ("The words settle deeper." "Your Frost improves."). The
   free roll is not one of your level's rolls. Then the book crumbles.
 
-So a spell you cast often grows big rolls on its own, and one you keep for emergencies grows
+So a spell you cast often earns big rolls by itself while its value is low, and one you keep for emergencies grows
 mostly from its grimoire.
 
 **Reading again takes longer the better you know the spell**: twice the

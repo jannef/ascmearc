@@ -9,5 +9,5 @@ kind = "action"
 # that hears and sees you, +8 at 100, +12 at 200 (at most 20); a threat frightens for more degrees
 # the more it adds (the ladder in rules/intimidate.toml). Being trained in it gives the Intimidate
 # ability.
-mark = [{ on = "intimidate", chance = 100 }]
+mark = [{ on = "intimidate", chance = 200 }]
 benefit = [{ effect = "intimidate", curve = [[0, 0], [100, 8], [200, 12]] }]
