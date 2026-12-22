@@ -526,16 +526,15 @@ impl World {
         let (cures, diseases) = (&cast.def.effect.cures, cast.def.effect.diseases);
         let player = self.state.player;
         let me = self.state.player();
-        let ended: Vec<_> = (me.effects.iter())
-            .filter(|e| cures.iter().any(|c| c.id() == e.status))
-            .copied()
+        let cured: Vec<_> = (me.effects.iter().map(|e| e.status))
+            .filter(|&s| cures.iter().any(|c| c.id() == s))
             .collect();
         let sick: Vec<_> = if diseases {
             me.rare().diseases.iter().map(|i| i.disease).collect()
         } else {
             Vec::new()
         };
-        if ended.is_empty() && sick.is_empty() {
+        if cured.is_empty() && sick.is_empty() {
             self.say(msg::magic::NOTHING_TO_CURE);
             return false;
         }
@@ -544,10 +543,7 @@ impl World {
         }
         self.say(msg::magic::CLEANSING_WARMTH);
         let from = events.len();
-        for e in &ended {
-            self.edit_player().effects.remove(e.status);
-        }
-        self.ended(player, &ended, events);
+        self.end_statuses(player, &cured, events);
         for disease in sick {
             self.end_disease(player, disease, events);
         }

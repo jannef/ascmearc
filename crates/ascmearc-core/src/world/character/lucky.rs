@@ -35,6 +35,7 @@ impl World {
         }
         let me = self.player_mut();
         let gone: Vec<Effect> = me.effects.iter().copied().collect();
+        // Not `ended`: risen whole, so nothing follows what is gone.
         for e in &gone {
             me.edit(&content).effects.remove(e.status);
         }
@@ -97,6 +98,7 @@ impl World {
                 .get(status)
                 .is_some_and(|e| e.by == Some(holder));
             if held && Some(actor.id) != keep {
+                // Not `ended`: it is silent.
                 actor.edit(&self.content).effects.remove(status);
             }
         }

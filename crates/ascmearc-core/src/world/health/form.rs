@@ -226,8 +226,7 @@ impl World {
             self.say(msg::health::NO_SHAPE_TO_RESUME);
             return Spent::Nothing;
         };
-        self.edit_player().effects.remove(effect.status);
-        self.ended(player, &[effect], events);
+        self.end_statuses(player, &[effect.status], events);
         Spent::Turn(self.price_of(player, ActionKind::Wait))
     }
 

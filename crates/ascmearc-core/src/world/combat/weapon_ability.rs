@@ -587,6 +587,7 @@ impl World {
                 e.severity
             });
             if left == 0 {
+                // Not `ended`: none of these has a form or one that follows it.
                 actor.edit(&content).effects.remove(status);
                 events.push(Event::Status {
                     actor: id,

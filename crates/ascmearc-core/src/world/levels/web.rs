@@ -210,12 +210,7 @@ impl World {
             .and_then(|w| w.under);
         let level = self.state.current_level.clone();
         if let Some(id) = self.state.actor_at(&level, p).map(|a| a.id) {
-            let effect = self.state.actors[&id].effects.get(rules.status).copied();
-            if let Some(effect) = effect {
-                (self.state.actors.get_mut(&id))
-                    .map(|a| a.edit(&content).effects.remove(rules.status));
-                self.ended(id, &[effect], events);
-            }
+            self.end_statuses(id, &[rules.status], events);
         }
         under
     }
