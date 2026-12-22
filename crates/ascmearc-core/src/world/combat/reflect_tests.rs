@@ -3,7 +3,7 @@
 
 use super::{Shot, Turned};
 use crate::combat::DEFAULT_THREAT;
-use crate::world::magic::caster_tests::{kobold, quiet, world_with};
+use crate::test_support::{kobold_at, no_miscasts, showcase_caster};
 use crate::world::*;
 
 /// `caster`'s `spell`, of `to_hit`, turned back at them by `reflector` along `path`.
@@ -36,8 +36,8 @@ fn turn(
 /// The player's `spell`, turned back at them by a kobold three cells east: its way back (the
 /// kobold's cell first) and the cells flashing after.
 fn turned_back(spell: &str) -> (Vec<Pos>, Vec<Pos>) {
-    let mut w = world_with(quiet(), "wizard");
-    let reflector = kobold(&mut w, 3, 10_000);
+    let mut w = showcase_caster(no_miscasts(), "wizard");
+    let reflector = kobold_at(&mut w, (3, 0), 10_000);
     let (caster, here) = (w.state.player, w.player_pos());
     let path: Vec<Pos> = (0..3)
         .rev()
@@ -63,8 +63,8 @@ fn a_bolt_turned_back_flashes_on_its_way_back() {
 
 #[test]
 fn a_caster_killed_by_the_spell_the_player_turned_back_is_the_players_kill() {
-    let mut w = world_with(quiet(), "wizard");
-    let caster = kobold(&mut w, 3, 1);
+    let mut w = showcase_caster(no_miscasts(), "wizard");
+    let caster = kobold_at(&mut w, (3, 0), 1);
     let (player, at) = (w.state.player, w.state.actors[&caster].pos);
     let turned = |w: &mut World| turn(w, (player, caster), ("ray_of_frost", 100), &[at]);
     let dead = |w: &World, ()| !w.state.actors.contains_key(&caster);

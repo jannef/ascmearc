@@ -2,7 +2,7 @@
 //! the breach finds the hollow wall, and a pick-axe opens it into the cave.
 
 use crate::geom::Dir;
-use crate::test_support::run;
+use crate::test_support::{run, times_said};
 use crate::world::*;
 
 /// The first floor (by seed) of the hidden caves' fixture with a hidden cave, the player alone on
@@ -101,5 +101,5 @@ fn a_floor_with_a_hidden_cave_tells_of_it_on_arrival() {
     let effects = w.content().room_effects();
     let cave = effects.get(effects.id("hidden_cave").expect("the hidden cave"));
     let line = cave.arrive.as_deref().expect("its arrival line");
-    assert!(crate::test_support::said_text(&w, line));
+    assert!(times_said(&w, line) > 0);
 }

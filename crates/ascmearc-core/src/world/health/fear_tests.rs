@@ -5,8 +5,8 @@
 
 use crate::content::{Affliction, ContentFiles, OnHit, Trait};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, draws};
-use crate::world::classes::class_active_tests::{beside, suffers, world};
+use crate::test_support::{CONTENT as BUILTIN, Noticed, beside, draws, severity};
+use crate::world::classes::class_active_tests::world;
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::health::fear::{Degrees, Fear, Fright};
 use crate::world::*;
@@ -44,7 +44,7 @@ fn will(w: &mut World, id: ActorId, score: u8) {
 fn the_mindless_pay_no_heed_and_draw_nothing() {
     let mut w = world("berserker");
     let player = w.state.player;
-    let bones = beside(&mut w, "skeleton", 50);
+    let bones = beside(&mut w, "skeleton", Dir::E, 50, Noticed::ByPlayer);
     assert!(w.has_trait(bones, Trait::Mindless));
     let before = draws(&w);
     let f = fear(&w, 40);
@@ -53,14 +53,14 @@ fn the_mindless_pay_no_heed_and_draw_nothing() {
         Fright::NoHeed
     );
     assert_eq!(draws(&w), before, "no draw");
-    assert!(!suffers(&w, bones, "frightened"));
+    assert!(severity(&w, bones, "frightened").is_none());
 }
 
 #[test]
 fn the_immune_by_talent_pay_no_heed_the_player_too() {
     let mut w = world("berserker");
     let player = w.state.player;
-    let kobold = beside(&mut w, "kobold", 50);
+    let kobold = beside(&mut w, "kobold", Dir::E, 50, Noticed::ByPlayer);
     w.player_takes("oath_grim", None);
     will(&mut w, player, 3);
     let before = draws(&w);
@@ -70,7 +70,7 @@ fn the_immune_by_talent_pay_no_heed_the_player_too() {
         Fright::NoHeed
     );
     assert_eq!(draws(&w), before, "no draw");
-    assert!(!suffers(&w, player, "frightened"));
+    assert!(severity(&w, player, "frightened").is_none());
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn willpower_decides_with_no_sure_ends() {
             Fright::Quails
         );
     }
-    assert!(!suffers(&w, steady, "frightened"));
+    assert!(severity(&w, steady, "frightened").is_none());
     let frightened = w.content().status_id("frightened").expect("frightened");
     let effect = w.state.actors[&faint].effects.get(frightened).copied();
     assert_eq!(
@@ -108,7 +108,7 @@ fn willpower_decides_with_no_sure_ends() {
 fn a_creatures_fear_on_the_player_is_resisted_by_willpower() {
     let mut w = world("berserker");
     let player = w.state.player;
-    let hag = beside(&mut w, "sea_hag", 50);
+    let hag = beside(&mut w, "sea_hag", Dir::E, 50, Noticed::ByPlayer);
     let hit = hag_fear(&w);
     let Affliction::Status { check, .. } = hit.what else {
         panic!("a status");
@@ -118,7 +118,10 @@ fn a_creatures_fear_on_the_player_is_resisted_by_willpower() {
     will(&mut w, player, 40);
     for _ in 0..30 {
         w.rider(hag, player, hit, &mut Vec::new());
-        assert!(!suffers(&w, player, "frightened"), "an iron will holds");
+        assert!(
+            severity(&w, player, "frightened").is_none(),
+            "an iron will holds"
+        );
     }
     // A feeble one (-4, 24 at most) never reaches 30: the same rider, harder.
     will(&mut w, player, 3);
@@ -136,27 +139,30 @@ fn a_creatures_fear_on_the_player_is_resisted_by_willpower() {
         ..hit
     };
     w.rider(hag, player, hard, &mut Vec::new());
-    assert!(suffers(&w, player, "frightened"), "a feeble will breaks");
+    assert!(
+        severity(&w, player, "frightened").is_some(),
+        "a feeble will breaks"
+    );
 }
 
 #[test]
 fn a_creatures_fear_passes_the_mindless_by() {
     let mut w = world("berserker");
-    let hag = beside(&mut w, "sea_hag", 50);
+    let hag = beside(&mut w, "sea_hag", Dir::E, 50, Noticed::ByPlayer);
     let at = w.player_pos().step(Dir::S);
     let bones = foe_at(&mut w, "skeleton", at, 3);
     let hit = hag_fear(&w);
     let before = draws(&w);
     w.rider(hag, bones, hit, &mut Vec::new());
     assert_eq!(draws(&w), before, "no draw");
-    assert!(!suffers(&w, bones, "frightened"));
+    assert!(severity(&w, bones, "frightened").is_none());
 }
 
 #[test]
 fn a_fright_replays_alike() {
     let mut w = world("berserker");
     let player = w.state.player;
-    let hag = beside(&mut w, "sea_hag", 50);
+    let hag = beside(&mut w, "sea_hag", Dir::E, 50, Noticed::ByPlayer);
     will(&mut w, player, 14);
     let hit = hag_fear(&w);
     let mut again = w.clone();

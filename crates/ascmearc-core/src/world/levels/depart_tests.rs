@@ -4,7 +4,7 @@
 use crate::action::Action;
 use crate::content::Content;
 use crate::geom::Pos;
-use crate::test_support::{run, said_text, scene, world};
+use crate::test_support::{run, scene, times_said, world};
 use crate::world::World;
 use std::sync::Arc;
 
@@ -39,7 +39,7 @@ fn depart_off_a_place_is_refused_with_no_time() {
     assert!(!outcome.took_turn);
     assert_eq!((w.state.turn, w.state.time), (turn, time));
     assert!(w.ending().is_none() && !w.run_over());
-    assert!(said_text(&w, "You see no way up here."));
+    assert!(times_said(&w, "You see no way up here.") > 0);
     assert_ne!(w.state_hash(), hash, "only the message was added");
 }
 
@@ -150,7 +150,7 @@ fn an_overloaded_player_cannot_depart() {
     let outcome = w.apply(&Action::Depart);
     assert!(!outcome.took_turn && !w.run_over());
     assert_eq!((w.state.turn, w.state.time), (turn, time));
-    assert!(said_text(&w, "You carry too much to move."));
+    assert!(times_said(&w, "You carry too much to move.") > 0);
 }
 
 #[test]

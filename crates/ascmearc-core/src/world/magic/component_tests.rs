@@ -2,19 +2,18 @@
 //! refuses every spell needing it, the player's (no time, no mana, said per spell) and a
 //! creature's (its AI never picks one); a spell needing only what is left still goes.
 
-use super::caster_tests::{quiet, sp, world_with};
 use crate::ability::{Ability, Unavailable};
 use crate::content::StatusId;
-use crate::test_support::{last, run, scene};
+use crate::test_support::{last, no_miscasts, run, scene, showcase_caster, spell_id};
 use crate::world::*;
 
 /// A human wizard who knows `spells`, with plenty of mana, suffering `status` (none when empty).
 fn caster(spells: &[&str], status: &str) -> World {
-    let mut w = world_with(quiet(), "wizard");
+    let mut w = showcase_caster(no_miscasts(), "wizard");
     for spell in spells {
         w.player_mut()
             .spells
-            .insert(sp(spell), crate::skills::Trained::at(10));
+            .insert(spell_id(spell), crate::skills::Trained::at(10));
     }
     if !status.is_empty() {
         run(&mut w, &format!("afflict:{status}"));
@@ -30,7 +29,7 @@ fn id(w: &World, status: &str) -> StatusId {
 /// Why the abilities menu greys out `spell`, if it does.
 fn greyed(w: &World, spell: &str) -> Option<Unavailable> {
     (w.perception().abilities().into_iter())
-        .find(|a| a.ability == Ability::Spell(sp(spell)))
+        .find(|a| a.ability == Ability::Spell(spell_id(spell)))
         .expect("listed")
         .unavailable
 }

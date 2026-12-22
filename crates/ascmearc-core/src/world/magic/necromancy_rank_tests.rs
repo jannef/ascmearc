@@ -3,8 +3,8 @@
 //! deep value reaches the caster's own cast: Charnel burst's corpse tears two cells round from
 //! value 70, Identify costs two fifths less and takes half the time at value 100.
 
-use super::caster_tests::sp;
 use super::learn_tests::kitted;
+use crate::test_support::spell_id;
 use crate::world::*;
 
 const PART: [&str; 14] = [
@@ -28,7 +28,7 @@ const PART: [&str; 14] = [
 fn every_spell_of_the_part_gains_at_every_point() {
     let w = kitted("witch");
     for name in PART {
-        let spell = w.content.spell(sp(name));
+        let spell = w.content.spell(spell_id(name));
         let points: Vec<u8> = spell.ranks.steps().iter().map(|(r, _)| *r).collect();
         assert_eq!(points, (2..=10).collect::<Vec<_>>(), "{name}");
     }
@@ -37,11 +37,13 @@ fn every_spell_of_the_part_gains_at_every_point() {
 #[test]
 fn charnel_burst_widens_at_value_seventy() {
     let content = kitted("witch").content().clone();
-    let burst = content.spell(sp("charnel_burst"));
+    let burst = content.spell(spell_id("charnel_burst"));
     let at = |value: u8| {
         let mut w = kitted("witch");
         let known = crate::skills::Trained::at(value);
-        w.player_mut().spells.insert(sp("charnel_burst"), known);
+        w.player_mut()
+            .spells
+            .insert(spell_id("charnel_burst"), known);
         w
     };
     let radius = |w: &World| w.state.player().spell_reach(&content, burst).radius;
@@ -57,11 +59,11 @@ fn charnel_burst_widens_at_value_seventy() {
 #[test]
 fn identify_grows_cheaper_and_quicker() {
     let content = kitted("witch").content().clone();
-    let identify = content.spell(sp("identify"));
+    let identify = content.spell(spell_id("identify"));
     let at = |value: u8| {
         let mut w = kitted("witch");
         let known = crate::skills::Trained::at(value);
-        w.player_mut().spells.insert(sp("identify"), known);
+        w.player_mut().spells.insert(spell_id("identify"), known);
         w
     };
     let mods = at(100).state.player().value_mods(&content, identify);

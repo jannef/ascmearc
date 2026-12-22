@@ -6,6 +6,7 @@ use crate::character::CharacterSpec;
 use crate::content::TalentEffect;
 use crate::object::Stack;
 use crate::talent::CraftEffect;
+use crate::test_support::carried;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -61,15 +62,6 @@ fn skill(world: &World, id: &str) -> Option<u16> {
     world.state().player().skills.value(id)
 }
 
-/// How many of `object` the player carries.
-fn count(world: &World, object: &str) -> u32 {
-    let id = CONTENT.object_id(object).expect("an object");
-    (world.state().player().inventory.iter())
-        .filter(|s| s.object == id)
-        .map(|s| s.count)
-        .sum()
-}
-
 /// The trade's skill and the tools it hands down, by object and count.
 fn trade_of(trade: &str) -> (&'static str, &'static [(&'static str, u32)]) {
     match trade {
@@ -115,8 +107,8 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
         );
         for &(object, n) in tools {
             assert_eq!(
-                count(&world, object),
-                count(&plain, object) + n,
+                carried(&world, object),
+                carried(&plain, object) + n,
                 "{trade}: {object}"
             );
         }

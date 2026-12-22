@@ -7,7 +7,7 @@ use crate::action::Action;
 use crate::character::CharacterSpec;
 use crate::content::SignActive;
 use crate::geom::Pos;
-use crate::test_support::{CONTENT as BUILTIN, last, said_text as said};
+use crate::test_support::{CONTENT as BUILTIN, last, times_said};
 use crate::world::*;
 
 /// A human warrior in the showcase (seed 7), every hit point there.
@@ -123,7 +123,7 @@ fn each_breath_gift_breathes_its_own_type_along_its_line() {
         assert_eq!(mods.sign.breaths.len(), 1, "{gift}: only its own breath");
         let out = w.apply(&Action::Gift(active, Some(Pos::new(me.x + 1, me.y))));
         assert!(out.took_turn, "{gift}: {}", last(&w));
-        assert!(said(&w, line), "{gift}");
+        assert!(times_said(&w, line) > 0, "{gift}");
         let messages: Vec<_> = w.messages().iter().map(|m| m.display()).collect();
         assert!(
             messages.iter().any(|m| m.contains(verb)),
@@ -211,8 +211,8 @@ fn the_simple_gifts_do_what_they_say() {
     for id in ["quick_knit", "owl_eyed", "many_eyed", "lead_footed"] {
         give(&mut w, id);
     }
-    assert!(said(&w, "You are Quick-knit."));
-    assert!(said(&w, "Your feet grow heavy as lead."));
+    assert!(times_said(&w, "You are Quick-knit.") > 0);
+    assert!(times_said(&w, "Your feet grow heavy as lead.") > 0);
     let mods = w.state.player().talent_mods(&w.content).into_owned();
     assert!(mods.stealth.sees_unaware, "Many-eyed sees the unaware");
     assert!(mods.fortune.distrusted, "Many-eyed is distrusted");

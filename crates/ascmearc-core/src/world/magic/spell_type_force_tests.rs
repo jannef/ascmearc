@@ -2,15 +2,15 @@
 //! shove, its blast on doors and thin ice; poison's degree; necrotic's bite and the undead's
 //! immunity; acid's Corroded.
 
-use super::caster_tests::{kobold_at, sp};
 use super::spell::Caster;
-use super::spell_type_tests::{cast, cell, put_back, start, status};
 use crate::action::Event;
 use crate::combat::Strike;
 use crate::content::{Burst, DamageTypeId};
 use crate::damage::Damage;
 use crate::dump::{self, Layer};
-use crate::test_support::scene;
+use crate::test_support::{
+    cast_untrained, kobold_at, put_back, scene, spell_id, status, wizard_in,
+};
 use crate::world::*;
 
 /// A door no kick breaks, or blast.
@@ -58,7 +58,7 @@ fn hall() -> World {
     .file("data/terrain/zz_stout.toml", STOUT)
     .file("data/spells/frost.toml", CRACK)
     .file("data/spells/ray_of_frost.toml", CLOUT);
-    start(hall, 1)
+    wizard_in(hall, 1)
 }
 
 fn kind(w: &World, id: &str) -> Option<DamageTypeId> {
@@ -101,7 +101,7 @@ fn target(w: &mut World) -> (ActorId, i32, Pos) {
 fn a_big_hit_shoves_and_a_small_one_does_not() {
     let mut w = hall();
     let (id, most, at) = target(&mut w);
-    let from = cell(1, at.y);
+    let from = Pos::new(1, at.y);
     let big = (most + 2) / 3;
     strike(&mut w, id, from, "force", big - 1, HIT);
     assert_eq!(pos(&w, id), at, "just under a third of its hit points");
@@ -129,7 +129,7 @@ fn a_big_hit_shoves_and_a_small_one_does_not() {
 fn a_held_or_webbed_creature_stays_and_a_wall_stops_the_shove() {
     let mut w = hall();
     let (id, most, at) = target(&mut w);
-    let from = cell(1, at.y);
+    let from = Pos::new(1, at.y);
     for name in ["held", "webbed"] {
         put_back(&mut w, id, at);
         let bound = status(&w, name);
@@ -137,9 +137,9 @@ fn a_held_or_webbed_creature_stays_and_a_wall_stops_the_shove() {
         strike(&mut w, id, from, "force", most, HIT);
         assert_eq!(pos(&w, id), at, "{name}");
     }
-    put_back(&mut w, id, cell(1, 4));
-    strike(&mut w, id, cell(5, 4), "force", most, HIT);
-    assert_eq!(pos(&w, id), cell(1, 4), "the wall west of it");
+    put_back(&mut w, id, Pos::new(1, 4));
+    strike(&mut w, id, Pos::new(5, 4), "force", most, HIT);
+    assert_eq!(pos(&w, id), Pos::new(1, 4), "the wall west of it");
 }
 
 /// A force burst of `amount`, radius 2, by the player.
@@ -198,7 +198,7 @@ fn the_player_reads_the_blow_then_the_shove() {
     let mut w = hall();
     let id = kobold_at(&mut w, (5, 0), 300);
     let at = pos(&w, id);
-    cast(&mut w, "ray_of_frost", at, Some(id));
+    cast_untrained(&mut w, "ray_of_frost", at, Some(id));
     let log = w.messages();
     let lines: Vec<&str> = log.iter().map(|m| m.text.as_str()).collect();
     let driven = (lines.iter()).position(|l| *l == "The kobold is driven back.");
@@ -211,18 +211,18 @@ const DOORS: [(i32, i32); 3] = [(10, 3), (12, 3), (14, 3)];
 #[test]
 fn a_force_blast_breaks_shut_doors_locks_and_traps_and_all_and_a_chest_below_its_hardness() {
     let mut w = hall();
-    let (lock, trap) = (cell(12, 3), cell(14, 3));
+    let (lock, trap) = (Pos::new(12, 3), Pos::new(14, 3));
     assert!(w.state.current().locks.contains_key(&lock));
     assert!(w.state.current().traps.contains_key(&trap));
-    cast(&mut w, "frost", cell(13, 4), None);
+    cast_untrained(&mut w, "frost", Pos::new(13, 4), None);
     let hp = w.state.player().max_hp();
     for (x, y) in DOORS {
         assert_eq!(
-            terrain(&w, cell(x, y)),
+            terrain(&w, Pos::new(x, y)),
             "floor",
             "({x}, {y}): gone to the floor"
         );
-        let pile = w.state.current().objects.get(&cell(x, y));
+        let pile = w.state.current().objects.get(&Pos::new(x, y));
         assert!(
             pile.is_some_and(|p| !p.is_empty()),
             "({x}, {y}): its wood lies there"
@@ -232,21 +232,25 @@ fn a_force_blast_breaks_shut_doors_locks_and_traps_and_all_and_a_chest_below_its
     assert!(!level.locks.contains_key(&lock), "the lock went with it");
     assert!(!level.traps.contains_key(&trap), "the trap too");
     assert_eq!(w.state.player().hp, hp, "sprung at no one");
-    assert_eq!(terrain(&w, cell(20, 3)), "door_closed", "out of its reach");
     assert_eq!(
-        terrain(&w, cell(11, 3)),
+        terrain(&w, Pos::new(20, 3)),
+        "door_closed",
+        "out of its reach"
+    );
+    assert_eq!(
+        terrain(&w, Pos::new(11, 3)),
         "stout_door",
         "nothing to break to"
     );
     assert_eq!(
-        terrain(&w, cell(14, 5)),
+        terrain(&w, Pos::new(14, 5)),
         "chest_smashed",
         "a coffer, below 1000"
     );
-    assert_eq!(terrain(&w, cell(15, 5)), "chest", "a kist, above");
-    assert_ne!(terrain(&w, cell(16, 3)), "wall", "the wall gave");
+    assert_eq!(terrain(&w, Pos::new(15, 5)), "chest", "a kist, above");
+    assert_ne!(terrain(&w, Pos::new(16, 3)), "wall", "the wall gave");
     assert_eq!(
-        terrain(&w, cell(16, 2)),
+        terrain(&w, Pos::new(16, 2)),
         "door_closed",
         "a blast never reaches through the wall it breaks"
     );
@@ -259,11 +263,11 @@ fn a_force_blast_breaks_shut_doors_locks_and_traps_and_all_and_a_chest_below_its
 #[test]
 fn a_fireball_leaves_doors_standing_and_blows_chests_apart_as_ever() {
     let mut w = hall();
-    cast(&mut w, "fireball", cell(13, 4), None);
+    cast_untrained(&mut w, "fireball", Pos::new(13, 4), None);
     for (x, y) in DOORS[1..].iter().copied() {
-        assert_eq!(terrain(&w, cell(x, y)), "door_closed", "({x}, {y})");
+        assert_eq!(terrain(&w, Pos::new(x, y)), "door_closed", "({x}, {y})");
     }
-    assert_eq!(terrain(&w, cell(14, 5)), "chest_smashed");
+    assert_eq!(terrain(&w, Pos::new(14, 5)), "chest_smashed");
 }
 
 #[test]
@@ -271,19 +275,19 @@ fn a_force_burst_without_a_blast_and_a_blast_that_is_no_spell_read_no_door() {
     let mut w = hall();
     let player = w.state.player;
     let here = w.player_pos();
-    let at = cell(13, 4);
+    let at = Pos::new(13, 4);
     let bare = Burst {
         radius: 4,
         ..burst(&w, 1, 0)
     };
     w.cast_burst(Caster::Actor(player), (here, at), &bare, &mut Vec::new());
-    assert_eq!(terrain(&w, cell(12, 3)), "door_closed", "no blast");
+    assert_eq!(terrain(&w, Pos::new(12, 3)), "door_closed", "no blast");
     let placed = Burst {
         radius: 4,
         ..burst(&w, 1, 1000)
     };
     w.cast_burst(Caster::Place, (at, at), &placed, &mut Vec::new());
-    assert_eq!(terrain(&w, cell(12, 3)), "door_closed", "no spell");
+    assert_eq!(terrain(&w, Pos::new(12, 3)), "door_closed", "no spell");
 }
 
 /// Ice `um` thick on the water at `p`.
@@ -297,7 +301,7 @@ fn ice(w: &mut World, p: Pos, um: u32) {
 #[test]
 fn a_force_blast_shatters_thin_ice_and_drops_who_stands_on_it() {
     let mut w = hall();
-    let (thin, thick) = (cell(15, 6), cell(16, 6));
+    let (thin, thick) = (Pos::new(15, 6), Pos::new(16, 6));
     ice(&mut w, thin, 60_000);
     ice(&mut w, thick, 200_000);
     assert!(w.state.current().ice_at(thin).is_some());
@@ -311,7 +315,7 @@ fn a_force_blast_shatters_thin_ice_and_drops_who_stands_on_it() {
     let mut events = Vec::new();
     w.cast_burst(
         Caster::Actor(player),
-        (here, cell(13, 4)),
+        (here, Pos::new(13, 4)),
         &aimed,
         &mut events,
     );
@@ -335,7 +339,7 @@ fn a_force_blast_shatters_thin_ice_and_drops_who_stands_on_it() {
     };
     w.cast_burst(
         Caster::Actor(player),
-        (here, cell(13, 4)),
+        (here, Pos::new(13, 4)),
         &bare,
         &mut Vec::new(),
     );
@@ -353,7 +357,7 @@ fn poison_poisons_a_degree_and_blight_still_poisons_two() {
     let at = pos(&w, id);
     w.player_mut()
         .spells
-        .insert(sp("blight"), crate::skills::Trained::at(10));
+        .insert(spell_id("blight"), crate::skills::Trained::at(10));
     let content = w.content().clone();
     let by = w.state.player;
     w.spell_type_lands(by, kind(&w, "poison"), &[id], &mut Vec::new());
@@ -361,10 +365,10 @@ fn poison_poisons_a_degree_and_blight_still_poisons_two() {
     assert_eq!(degree(&w), Some(1), "the type's own");
     put_back(&mut w, id, at);
     assert_eq!(
-        content.spell(sp("blight")).effect.laid().map(|s| s.1),
+        content.spell(spell_id("blight")).effect.laid().map(|s| s.1),
         Some(1)
     );
-    cast(&mut w, "blight", at, Some(id));
+    cast_untrained(&mut w, "blight", at, Some(id));
     assert_eq!(degree(&w), Some(2), "its line and the type's");
 }
 
@@ -372,7 +376,7 @@ fn poison_poisons_a_degree_and_blight_still_poisons_two() {
 fn necrotic_bites_a_creature_below_half_before_it_resists() {
     let mut w = hall();
     let (id, most, at) = target(&mut w);
-    let from = cell(1, at.y);
+    let from = Pos::new(1, at.y);
     let taken = |w: &mut World, hp: i32, amount: i32| {
         let actor = w.state.actors.get_mut(&id).expect("there");
         actor.hp = hp;
@@ -403,7 +407,7 @@ fn the_undead_are_immune_to_necrotic_and_the_dump_says_so() {
         necrotic.is_some_and(|k| content.creature(zombie).immune_kinds.contains(&k)),
         "among its immunities, for all that reads them"
     );
-    strike(&mut w, id, cell(1, at.y), "necrotic", 50, HIT);
+    strike(&mut w, id, Pos::new(1, at.y), "necrotic", 50, HIT);
     assert_eq!(w.state.actors[&id].hp, 2, "it took nothing");
     let rows = dump::layer_rows(&w, Layer::Actors).join("\n");
     assert!(rows.contains("resists poison 100 necrotic 100"), "{rows}");

@@ -1,29 +1,30 @@
 //! Zones (`world/magic/zone.rs`): laid, saved, hashed, and dropped; what each kind does and when; who
 //! it spares (no one); what the player knows of one.
 
-use super::caster_tests::{kobold_at, sp};
-use super::spell_type_tests::{cast, cell, pond_hall, start, status};
 use crate::action::Action;
 use crate::content::ZoneKind;
 use crate::light::Light;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{draws, run, scene};
+use crate::test_support::{
+    cast_untrained, draws, kobold_at, no_miscasts, pond_hall, run, scene, spell_id, status,
+    wizard_in,
+};
 use crate::world::*;
 
 fn hall(seed: u64) -> World {
-    let mut w = start(pond_hall(), seed);
+    let mut w = wizard_in(pond_hall(), seed);
     for spell in ["balefire", "reek", "mirk", "slick", "frost"] {
         w.player_mut()
             .spells
-            .insert(sp(spell), crate::skills::Trained::at(10));
+            .insert(spell_id(spell), crate::skills::Trained::at(10));
     }
     w
 }
 
 /// The player clear of the pond, with dry floor on every side.
 fn on_dry_floor(w: &mut World) -> Pos {
-    w.player_mut().pos = cell(9, 3);
-    cell(9, 3)
+    w.player_mut().pos = Pos::new(9, 3);
+    Pos::new(9, 3)
 }
 
 fn zone_kind(w: &World, p: Pos) -> Option<ZoneKind> {
@@ -59,9 +60,9 @@ fn a_dev_zone_is_laid_on_its_cells_in_no_time() {
     let (turn, time) = (w.turn(), w.time());
     run(&mut w, "zone:fouled@12,3,1");
     assert_eq!((w.turn(), w.time()), (turn, time), "no time");
-    assert_eq!(zone_kind(&w, cell(12, 3)), Some(ZoneKind::Fouled));
-    assert_eq!(zone_kind(&w, cell(12, 2)), Some(ZoneKind::Fouled));
-    assert_eq!(zone_kind(&w, cell(15, 3)), None);
+    assert_eq!(zone_kind(&w, Pos::new(12, 3)), Some(ZoneKind::Fouled));
+    assert_eq!(zone_kind(&w, Pos::new(12, 2)), Some(ZoneKind::Fouled));
+    assert_eq!(zone_kind(&w, Pos::new(15, 3)), None);
 }
 
 #[test]
@@ -104,11 +105,11 @@ fn a_zone_is_dropped_at_the_end_of_its_last_turn() {
 fn a_new_zone_replaces_an_old_on_the_shared_cells_and_one_with_none_left_is_gone() {
     let mut w = hall(1);
     run(&mut w, "zone:fouled@12,3,1 zone:slick@13,3,0");
-    assert_eq!(zone_kind(&w, cell(13, 3)), Some(ZoneKind::Slick));
-    assert_eq!(zone_kind(&w, cell(12, 3)), Some(ZoneKind::Fouled));
+    assert_eq!(zone_kind(&w, Pos::new(13, 3)), Some(ZoneKind::Slick));
+    assert_eq!(zone_kind(&w, Pos::new(12, 3)), Some(ZoneKind::Fouled));
     run(&mut w, "zone:dark@12,3,3");
     assert_eq!(w.zones().len(), 1, "both swallowed");
-    assert_eq!(zone_kind(&w, cell(13, 3)), Some(ZoneKind::Dark));
+    assert_eq!(zone_kind(&w, Pos::new(13, 3)), Some(ZoneKind::Dark));
 }
 
 /// A still kobold six cells east with a dev fire on its cell: the world, it, and its cell.
@@ -150,7 +151,7 @@ fn a_creature_burnt_to_death_is_the_casters_kill() {
 fn a_step_onto_fire_burns_the_caster_like_anyone_and_a_turn_on_it_again() {
     let mut w = hall(1);
     let here = w.player_pos();
-    let east = cell(here.x + 1, here.y);
+    let east = Pos::new(here.x + 1, here.y);
     run(&mut w, &format!("zone:fire@{},{},0", east.x, east.y));
     let hp = w.state.player().hp;
     run(&mut w, "move:E");
@@ -166,8 +167,8 @@ fn a_step_onto_fire_burns_the_caster_like_anyone_and_a_turn_on_it_again() {
 fn the_caster_killed_by_their_own_fire_is_told_so() {
     let mut w = hall(1);
     let here = on_dry_floor(&mut w);
-    let burn = cell(here.x + 3, here.y);
-    cast(&mut w, "balefire", burn, None);
+    let burn = Pos::new(here.x + 3, here.y);
+    cast_untrained(&mut w, "balefire", burn, None);
     assert_eq!(zone_kind(&w, burn), Some(ZoneKind::Fire));
     w.player_mut().hp = 1;
     run(&mut w, "move:E");
@@ -193,10 +194,15 @@ fn balefire() -> Balefire {
     let kobold = dummy(&mut w, (2, 0));
     w.state.current_mut().record.ambient = Light::DARK;
     *w.perception = w.computed_perception();
-    let line: Vec<Pos> = (1..=6).map(|dx| cell(here.x + dx, here.y)).collect();
+    let line: Vec<Pos> = (1..=6).map(|dx| Pos::new(here.x + dx, here.y)).collect();
     let before = bright(&w, line[2]);
     let began = w.time();
-    let struck = cast(&mut w, "balefire", cell(here.x + 2, here.y), Some(kobold));
+    let struck = cast_untrained(
+        &mut w,
+        "balefire",
+        Pos::new(here.x + 2, here.y),
+        Some(kobold),
+    );
     Balefire {
         w,
         kobold,
@@ -264,10 +270,13 @@ fn a_fire_zone_is_put_out_by_frost_cell_by_cell() {
     let mut w = hall(1);
     run(&mut w, "zone:fire@12,3,2");
     let all = w.zones()[0].cells().count();
-    assert_eq!(cast(&mut w, "frost", cell(12, 3), None).len(), 0);
+    assert_eq!(
+        cast_untrained(&mut w, "frost", Pos::new(12, 3), None).len(),
+        0
+    );
     let left = w.zones().iter().map(|z| z.cells().count()).sum::<usize>();
     assert!(left < all, "{left} of {all}");
-    assert_eq!(zone_kind(&w, cell(12, 3)), None);
+    assert_eq!(zone_kind(&w, Pos::new(12, 3)), None);
 }
 
 #[test]
@@ -276,7 +285,7 @@ fn a_fire_lies_on_dry_ground_but_a_cloud_hangs_over_the_pond() {
     run(&mut w, "zone:fire@6,3,1");
     assert!(w.zones().is_empty(), "all water");
     run(&mut w, "zone:fouled@6,3,1");
-    assert_eq!(zone_kind(&w, cell(6, 3)), Some(ZoneKind::Fouled));
+    assert_eq!(zone_kind(&w, Pos::new(6, 3)), Some(ZoneKind::Fouled));
 }
 
 #[test]
@@ -289,16 +298,16 @@ fn the_reek_poisons_per_turn_and_the_immune_walk_through() {
     run(&mut w, "zone:fouled@8,3,1");
     for _ in 0..6 {
         // Back they go, as they walk off to fight.
-        w.state.actors.get_mut(&id).expect("there").pos = cell(8, 3);
-        w.state.actors.get_mut(&zombie).expect("there").pos = cell(9, 3);
+        w.state.actors.get_mut(&id).expect("there").pos = Pos::new(8, 3);
+        w.state.actors.get_mut(&zombie).expect("there").pos = Pos::new(9, 3);
         run(&mut w, "wait");
     }
     let poisoned = severity(&w, id, "poisoned");
     assert!(poisoned >= 3, "a degree a turn: {poisoned}");
     assert_eq!(severity(&w, zombie, "poisoned"), 0);
     // It does not block sight: the player sees through it.
-    assert!(w.perception().is_visible(cell(8, 3)));
-    assert!(w.perception().is_visible(cell(10, 3)));
+    assert!(w.perception().is_visible(Pos::new(8, 3)));
+    assert!(w.perception().is_visible(Pos::new(10, 3)));
 }
 
 #[test]
@@ -306,7 +315,7 @@ fn reek_harms_at_the_cast_and_lies_where_it_went_off() {
     let mut w = hall(1);
     let id = dummy(&mut w, (6, 0));
     let at = w.state.actors[&id].pos;
-    assert_eq!(cast(&mut w, "reek", at, Some(id)).len(), 1);
+    assert_eq!(cast_untrained(&mut w, "reek", at, Some(id)).len(), 1);
     assert_eq!(zone_kind(&w, at), Some(ZoneKind::Fouled));
     assert_eq!(w.zones()[0].harm(), 0, "the cast's roll is all its harm");
     assert!(severity(&w, id, "poisoned") >= 1);
@@ -316,12 +325,15 @@ fn reek_harms_at_the_cast_and_lies_where_it_went_off() {
 fn no_light_reaches_the_mirk_and_a_source_inside_sheds_none() {
     let mut w = hall(1);
     run(&mut w, "zone:fouled@40,40,0");
-    let dark_cell = cell(10, 3);
+    let dark_cell = Pos::new(10, 3);
     assert!(w.perception().is_visible(dark_cell), "lit, before");
     run(&mut w, "zone:dark@10,3,1 wait");
     assert!(!w.perception().is_visible(dark_cell), "ambient light gone");
     assert_eq!(w.perception().zone_at(dark_cell), None, "dark by the dark");
-    assert!(w.perception().is_visible(cell(13, 3)), "the rest still lit");
+    assert!(
+        w.perception().is_visible(Pos::new(13, 3)),
+        "the rest still lit"
+    );
 
     // A fire inside lights nothing outside it; the same fire outside does.
     let mut w = hall(1);
@@ -331,11 +343,17 @@ fn no_light_reaches_the_mirk_and_a_source_inside_sheds_none() {
     w.state
         .current_mut()
         .fires
-        .insert(cell(10, 3), Fire { light, until });
+        .insert(Pos::new(10, 3), Fire { light, until });
     run(&mut w, "wait");
-    assert!(w.perception().is_visible(cell(12, 3)), "the fire lights it");
+    assert!(
+        w.perception().is_visible(Pos::new(12, 3)),
+        "the fire lights it"
+    );
     run(&mut w, "zone:dark@10,3,0 wait");
-    assert!(!w.perception().is_visible(cell(12, 3)), "inside: no light");
+    assert!(
+        !w.perception().is_visible(Pos::new(12, 3)),
+        "inside: no light"
+    );
 }
 
 #[test]
@@ -345,7 +363,7 @@ fn eyes_that_need_light_lose_sight_of_who_stands_in_the_mirk_and_darkvision_does
     let near = dummy(&mut w, (4, 0));
     let sees = |w: &mut World, id: ActorId| w.nearest_hostile_in_sight(id).is_some();
     // Kobolds see by light, and within darkvision's 5 cells without it.
-    w.state.actors.get_mut(&near).expect("there").pos = cell(6, 1);
+    w.state.actors.get_mut(&near).expect("there").pos = Pos::new(6, 1);
     assert!(sees(&mut w, far), "a lit hall");
     let me = w.player_pos();
     run(&mut w, &format!("zone:dark@{},{},0", me.x, me.y));
@@ -375,7 +393,11 @@ fn slips(dexterity: u8, natural: i32) -> bool {
         crate::combat::roll_natural(rng) == natural
     });
     run(&mut w, "move:E");
-    assert_eq!(w.player_pos(), cell(here.x + 1, here.y), "it still moved");
+    assert_eq!(
+        w.player_pos(),
+        Pos::new(here.x + 1, here.y),
+        "it still moved"
+    );
     let player = w.state.player;
     severity(&w, player, "staggered") > 0
 }
@@ -436,15 +458,15 @@ fn a_step_off_slick_ground_may_trip_too() {
 #[test]
 fn hexes_of_mirk_and_slick_lay_their_zones() {
     let mut w = hall(3);
-    let at = cell(on_dry_floor(&mut w).x + 4, 3);
-    cast(&mut w, "mirk", at, None);
+    let at = Pos::new(on_dry_floor(&mut w).x + 4, 3);
+    cast_untrained(&mut w, "mirk", at, None);
     assert_eq!(w.zones().len(), 1);
     let dark = w.zones()[0].cells().count();
     assert!(dark >= 13, "radius 2: {dark}");
     assert_eq!(w.zones()[0].kind(), ZoneKind::Dark);
     let mut w = hall(3);
     on_dry_floor(&mut w);
-    cast(&mut w, "slick", at, None);
+    cast_untrained(&mut w, "slick", at, None);
     assert_eq!(w.zones()[0].kind(), ZoneKind::Slick);
     assert!(w.zones()[0].cells().count() >= 9, "radius 1");
 }
@@ -458,7 +480,7 @@ fn a_scroll_lays_it_too_and_the_overworld_takes_none() {
         .inventory
         .push(crate::object::Stack::new(scroll, 1), &content);
     let item = w.state.player().inventory.len() - 1;
-    let at = cell(on_dry_floor(&mut w).x + 3, 3);
+    let at = Pos::new(on_dry_floor(&mut w).x + 3, 3);
     let action: Action = format!("read:{item}:{},{}", at.x, at.y)
         .parse()
         .expect("parses");
@@ -466,7 +488,7 @@ fn a_scroll_lays_it_too_and_the_overworld_takes_none() {
     assert!(out.took_turn);
     assert_eq!(zone_kind(&w, at), Some(ZoneKind::Slick));
 
-    let content = super::caster_tests::quiet();
+    let content = no_miscasts();
     let mut world = World::new(content, "world", None).expect("the overworld");
     run(&mut world, "zone:fire@45,23,1");
     assert!(world.zones().is_empty());
@@ -478,25 +500,31 @@ fn hidden_cells_show_nothing_and_seen_ones_are_remembered_until_seen_clear() {
     // The walled closet: in no one's sight.
     run(&mut w, "zone:fouled@20,1,0");
     assert_eq!(w.zones().len(), 1);
-    assert_eq!(w.perception().zone_at(cell(20, 1)), None);
+    assert_eq!(w.perception().zone_at(Pos::new(20, 1)), None);
 
     run(&mut w, "zone:fouled@12,3,0");
-    assert_eq!(w.perception().zone_at(cell(12, 3)), Some(ZoneKind::Fouled));
+    assert_eq!(
+        w.perception().zone_at(Pos::new(12, 3)),
+        Some(ZoneKind::Fouled)
+    );
 
     // Out of sight it is remembered, past its end too, as terrain is.
-    w.player_mut().pos = cell(20, 1);
+    w.player_mut().pos = Pos::new(20, 1);
     w.state.time += Duration::minutes(10);
     run(&mut w, "wait");
     assert!(
         w.zones()
             .iter()
-            .all(|z| z.cells().all(|p| p != cell(12, 3)))
+            .all(|z| z.cells().all(|p| p != Pos::new(12, 3)))
     );
-    assert_eq!(w.perception().zone_at(cell(12, 3)), Some(ZoneKind::Fouled));
+    assert_eq!(
+        w.perception().zone_at(Pos::new(12, 3)),
+        Some(ZoneKind::Fouled)
+    );
     // Seen again, clear: forgotten.
-    w.player_mut().pos = cell(2, 3);
+    w.player_mut().pos = Pos::new(2, 3);
     run(&mut w, "wait");
-    assert_eq!(w.perception().zone_at(cell(12, 3)), None);
+    assert_eq!(w.perception().zone_at(Pos::new(12, 3)), None);
 }
 
 #[test]
@@ -539,7 +567,7 @@ fn the_dev_action_round_trips_and_refuses_what_is_no_zone() {
 fn a_run_with_zones_replays_the_same() {
     let actions = "zone:slick@3,3,0 zone:fire@5,1,1 move:E wait*3 move:NE move:E wait*12";
     let play = || {
-        let mut w = start(pond_hall(), 9);
+        let mut w = wizard_in(pond_hall(), 9);
         run(&mut w, actions);
         w.state_hash()
     };
@@ -550,7 +578,7 @@ fn a_run_with_zones_replays_the_same() {
 fn one_killed_by_the_fire_they_step_into_does_not_slip() {
     let mut w = hall(1);
     let here = w.player_pos();
-    let east = cell(here.x + 1, here.y);
+    let east = Pos::new(here.x + 1, here.y);
     run(&mut w, &format!("zone:slick@{},{},0", here.x, here.y));
     run(&mut w, &format!("zone:fire@{},{},0", east.x, east.y));
     crate::test_support::rig(&mut w, "zone/trip/player", |rng| {
