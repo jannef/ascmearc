@@ -16,11 +16,11 @@
 //!   ([`crate::combat::Profile::bonus`]). A creature's grudges end with it ([`World::grudges_end`],
 //!   from `World::dies`); they last across levels while both live.
 //!
-//! A kick or a bash beside the weapon is not made with it: the attack's profile carries what the
-//! weapon keeps ([`crate::combat::Profile::keeps`], from `Mods::local`), or nothing.
+//! A kick or a bash beside the weapon is not made with it: the attack's profile carries the power
+//! of what it is made with ([`crate::combat::Profile::power`]).
 
 use crate::combat::{Blow, Profile};
-use crate::content::{Content, CreatureId, Keeps, Power};
+use crate::content::{Content, CreatureId, Power};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::object::Stack;
@@ -54,11 +54,12 @@ impl Tallies {
 impl Actor {
     /// The power of the unique weapon it wields, if any.
     pub(in crate::world) fn wielded_power<'c>(&self, content: &'c Content) -> Option<&'c Power> {
-        let stack = self.inventory.get(self.weapon_item(content)?)?;
-        content
-            .unique(stack.magic()?.unique.as_deref()?)?
-            .power
-            .as_ref()
+        (self.inventory.get(self.weapon_item(content)?)?).power(content)
+    }
+
+    /// The power of the unique missile weapon it has ready, if any.
+    pub(in crate::world) fn launcher_power<'c>(&self, content: &'c Content) -> Option<&'c Power> {
+        (self.inventory.get(self.launcher_item(content)?)?).power(content)
     }
 
     /// How many times its level the debt may reach, while it wields a Tally and rages with its
@@ -74,8 +75,7 @@ impl Actor {
 
     /// Whether it carries a Grudge, wielded or not.
     fn bears_grudges(&self, content: &Content) -> bool {
-        (self.inventory.iter())
-            .any(|s| matches!(unique_power(s, content), Some(Power::Grudge { .. })))
+        (self.inventory.iter()).any(|s| matches!(s.power(content), Some(Power::Grudge { .. })))
     }
 
     /// What its unique weapon `stack` (identified) says of what it keeps, after its power: a
@@ -86,7 +86,7 @@ impl Actor {
         if stack.known_magic().is_none() {
             return Vec::new();
         }
-        match unique_power(stack, content) {
+        match stack.power(content) {
             Some(Power::Tally { .. }) => {
                 let owed = self.rare().tallies.owed;
                 let Some(cap) = self.tally_cap(content).filter(|_| owed > 0) else {
@@ -119,14 +119,6 @@ impl Actor {
             _ => Vec::new(),
         }
     }
-}
-
-/// The power of unique item `stack`, if it is one with a power.
-fn unique_power<'c>(stack: &Stack, content: &'c Content) -> Option<&'c Power> {
-    content
-        .unique(stack.magic()?.unique.as_deref()?)?
-        .power
-        .as_ref()
 }
 
 impl World {
@@ -180,18 +172,14 @@ impl World {
         target: ActorId,
         mut profile: Profile,
     ) -> Profile {
-        let Some(keeps) = profile.keeps else {
-            return profile;
-        };
         let Some(actor) = self.state.actors.get(&attacker) else {
             return profile;
         };
-        match keeps {
-            Keeps::Debt if super::frenzy::raging(actor, &self.content) => {
+        match profile.power {
+            Some(Power::Tally { .. }) if super::frenzy::raging(actor, &self.content) => {
                 profile.once += i32::try_from(actor.rare().tallies.owed).unwrap_or(i32::MAX);
             }
-            Keeps::Debt => {}
-            Keeps::Grudges(per_hit) => {
+            Some(Power::Grudge { per_hit }) => {
                 let hits = actor
                     .rare()
                     .tallies
@@ -201,14 +189,20 @@ impl World {
                 let more = i64::from(per_hit) * i64::from(hits);
                 profile.bonus += i32::try_from(more).unwrap_or(i32::MAX);
             }
+            _ => {}
         }
         profile
     }
 
-    /// `attacker`'s blow made with a Tally (`debt`) has come to `blow`: one that landed paid the
-    /// debt.
-    pub(in crate::world) fn tally_paid(&mut self, attacker: ActorId, debt: bool, blow: Blow) {
-        if !debt || !blow.strike.is_hit() {
+    /// `attacker`'s blow made with a weapon of `power` has come to `blow`: a Tally's that landed
+    /// paid the debt.
+    pub(in crate::world) fn tally_paid(
+        &mut self,
+        attacker: ActorId,
+        power: Option<&Power>,
+        blow: Blow,
+    ) {
+        if !matches!(power, Some(Power::Tally { .. })) || !blow.strike.is_hit() {
             return;
         }
         if let Some(actor) = self.state.actors.get_mut(&attacker) {

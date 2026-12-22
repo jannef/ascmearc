@@ -642,9 +642,8 @@ impl<'a> PerceptionView<'a> {
         }
         // A Wakes power's rage, asleep in what the player wears, says so after its power
         // (`world/health/wakes.rs`).
-        let wakes = (stack.known_magic().and_then(|m| m.unique.as_deref()))
-            .and_then(|id| self.content.unique(id))
-            .is_some_and(|u| matches!(u.power, Some(crate::content::Power::Wakes { .. })));
+        let power = (stack.known_magic()).and_then(|_| stack.power(self.content));
+        let wakes = matches!(power, Some(crate::content::Power::Wakes { .. }));
         if wakes && self.player.rage_asleep(self.content, self.time) {
             let at = (lines.iter())
                 .rposition(|l| l.kind == LineKind::Power)
@@ -1370,7 +1369,7 @@ impl<'a> PerceptionView<'a> {
     /// What a level-up roll on `skill`, trained as `trained`, would be.
     fn roll_on(&self, skill: world::SkillRef, trained: Trained) -> SkillRoll {
         let mods = self.player.talent_mods(self.content);
-        let affinity = world::affinity(self.content, self.character, &mods, skill);
+        let affinity = world::affinity(self.content, self.character, mods, skill);
         world::skill_roll(self.content, affinity, trained)
     }
 

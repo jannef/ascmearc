@@ -4,7 +4,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::Profile;
-use crate::content::StatusId;
+use crate::content::{Power, StatusId};
 use crate::object::Stack;
 use crate::test_support::{CONTENT, scene};
 use crate::world::*;
@@ -91,7 +91,7 @@ fn a_cut_spreads_her_hexes_to_all_within_three_cells_friend_or_foe_never_her() {
     w.afflict(cut, sluggish, 4, Some(player), &mut events);
     w.afflict(cut, ill, 1, Some(far), &mut events);
     let profile = sure(w.state.player().melee(w.content()));
-    assert_eq!(profile.spreads, Some(3));
+    assert_eq!(profile.power, Some(Power::Spread(3)));
     let blow = w.attack_with(player, cut, AttackKind::Melee, profile, &mut events);
     assert!(blow.is_some_and(|b| b.strike.is_hit()), "a sure hit");
     for id in near.into_iter().chain([familiar]) {
@@ -140,7 +140,7 @@ fn another_knife_spreads_nothing() {
     let mut events = Vec::new();
     w.afflict(cut, weakened, 2, Some(player), &mut events);
     let profile = sure(w.state.player().melee(w.content()));
-    assert_eq!(profile.spreads, None);
+    assert_eq!(profile.power, None);
     w.attack_with(player, cut, AttackKind::Melee, profile, &mut events);
     for id in near {
         assert_eq!(hexed(&w, id, weakened), None);
@@ -161,7 +161,7 @@ fn her_familiars_touch_counts_while_it_is_beside_her() {
     w.state.actors.get_mut(&familiar).unwrap().pos = beside;
     w.afflict(cut, weakened, 2, Some(player), &mut events);
     let paw = sure(w.state.actors[&familiar].melee(w.content()));
-    assert_eq!(paw.spreads, None, "its own blow carries no Spread");
+    assert_eq!(paw.power, None, "its own blow carries no Spread");
     w.attack_with(familiar, cut, AttackKind::Melee, paw.clone(), &mut events);
     for id in near {
         assert_eq!(hexed(&w, id, weakened), Some((2, Some(player))), "{id:?}");

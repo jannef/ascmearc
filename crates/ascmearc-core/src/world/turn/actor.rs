@@ -281,10 +281,10 @@ impl Actor {
     /// does: the item's `power.message`, a line of data (`content::data_line::ward`).
     pub fn ward(&self, content: &Content, status: StatusId) -> Option<String> {
         self.equipment().items().find_map(|(_, item)| {
-            let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
-            match content.unique(id)?.power.as_ref()? {
+            let unique = self.inventory.get(item)?.unique(content)?;
+            match unique.power.as_ref()? {
                 crate::content::Power::Ward { status: s, .. } if *s == status => {
-                    Some(crate::content::data_line::ward(id))
+                    Some(crate::content::data_line::ward(&unique.id))
                 }
                 _ => None,
             }
@@ -325,17 +325,14 @@ impl Actor {
     }
 
     /// What its talents do to it ([`Talents::mods`](crate::talent::Talents::mods)), the one
-    /// aggregation the rules read, beside [`Actor::mods`]. Without talents (most creatures),
-    /// nothing; with them, the sum stored as they change
-    /// ([`Talents::summed`](crate::talent::Talents::summed)): the rules read it many times a turn,
-    /// so it is summed once, not on every read. In a body without equipment slots (a type not
-    /// `sapient`: a beast's form), the effects that need them lie dormant.
-    pub fn talent_mods(&self, content: &Content) -> Cow<'_, TalentMods> {
-        if self.rare().talents.is_empty() {
-            Cow::Borrowed(&*crate::talent::NO_TALENTS)
-        } else {
-            (self.rare().talents).summed(content, &self.effects, self.slotted(content))
-        }
+    /// aggregation the rules read, beside [`Actor::mods`]: nothing without talents (most
+    /// creatures), else the sum stored as they, its body, or a status one of them counts under
+    /// change (`actor_derived.rs`), since the rules read it many times a turn. In a body without
+    /// equipment slots (a type not `sapient`: a beast's form), the effects that need them lie
+    /// dormant.
+    pub fn talent_mods(&self, content: &Content) -> &TalentMods {
+        debug_assert!(self.talents_fit(content), "the talents' sum is stale");
+        self.rare().talents.summed()
     }
 
     /// Whether its body has equipment slots (a `sapient` type), which the talents' sum reads:
@@ -358,20 +355,10 @@ impl Actor {
         (self.edit(content).rare().talents).forget(content, slotted, id);
     }
 
-    /// Sums its talents again for its body ([`Talents::resum`](crate::talent::Talents::resum)): as
-    /// the body changes, and as a save is read back.
-    pub(crate) fn resum_talents(&mut self, content: &Content) {
-        if self.rare().talents.is_empty() {
-            return;
-        }
-        let slotted = self.slotted(content);
-        (self.edit(content).rare().talents).resum(content, slotted);
-    }
-
     /// Whether its talents' stored sum is the one made afresh (debug builds' check).
     #[cfg(any(debug_assertions, test))]
     pub(crate) fn talents_summed(&self, content: &Content) -> bool {
-        (self.rare().talents).summed_afresh(content, self.slotted(content))
+        (self.rare().talents).summed_afresh(content, &self.effects, self.slotted(content))
     }
 
     /// [`Actor::speed`], worked out afresh from its inputs (`actor_derived.rs`).
@@ -440,7 +427,7 @@ impl Actor {
     /// off its scores, if anything.
     fn penalty(&self, content: &Content) -> Option<PerStat<i32>> {
         let mods = self.talent_mods(content);
-        let mut by = (self.effects).penalty_for(content, &mods);
+        let mut by = (self.effects).penalty_for(content, mods);
         if let Some(hunger) = self.hunger(content)
             && hunger.is_weak()
             && !mods.hunger.no_hunger_weakness
@@ -815,9 +802,7 @@ impl Actor {
         self.equipment().items().any(|(slot, item)| {
             let armour = |s: &Stack| {
                 let def = content.object(s.object);
-                let unique =
-                    (s.magic().and_then(|m| m.unique.as_deref())).and_then(|id| content.unique(id));
-                if unique.is_some_and(|u| u.unarmoured) {
+                if s.unique(content).is_some_and(|u| u.unarmoured) {
                     return false;
                 }
                 def.armour != 0 || def.protection != 0 || def.kind.is_some()
@@ -858,10 +843,9 @@ impl Actor {
         &'c self,
         content: &'c Content,
     ) -> impl Iterator<Item = &'c crate::content::UniqueDef> + 'c {
-        self.equipment().items().filter_map(move |(_, item)| {
-            let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
-            content.unique(id)
-        })
+        self.equipment()
+            .items()
+            .filter_map(move |(_, item)| self.inventory.get(item)?.unique(content))
     }
 
     /// What it resists, in percent per kind: what its creature type
@@ -879,13 +863,8 @@ impl Actor {
             .flat_map(|s| s.resists(content).iter().copied());
         let magic = self.mods();
         // Talents (Elemental ward) count as gear does.
-        let talents = (self
-            .talent_mods(content)
-            .into_owned()
-            .defence
-            .resist
-            .into_iter())
-        .filter_map(|(element, r)| Some((content.damage_type_id(&element)?, r)));
+        let talents = (self.talent_mods(content).defence.resist.iter())
+            .filter_map(|(element, r)| Some((content.damage_type_id(element)?, *r)));
         // And so do its status effects' (a potion's Fire-proof).
         let lent = (self.effects.iter()).flat_map(|e| content.status(e.status).resist.iter());
         // And a unique's own (Demonsoul's), with its immunities.
@@ -1684,9 +1663,7 @@ impl Actor {
             profile.to_hit += banes.to_hit;
         }
         // A unique shield's own bash bonus (Demonsoul's).
-        let unique = (self.inventory.get(item))
-            .and_then(|s| s.magic()?.unique.as_deref())
-            .and_then(|id| content.unique(id));
+        let unique = self.inventory[item].unique(content);
         profile.bonus += unique.map_or(0, |u| u.bash);
         mods.sharpen(&mut profile);
         profile.penetration += self

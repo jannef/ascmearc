@@ -31,7 +31,7 @@ impl World {
     pub(in crate::world) fn reprieve(&mut self, events: &mut Vec<Event>) -> bool {
         let content = self.content.clone();
         let player = self.state.player;
-        let mods = self.state.player().talent_mods(&self.content).into_owned();
+        let mods = self.state.player().talent_mods(&self.content).clone();
         let Some(reprieve) =
             (mods.vigour.reprieves.into_iter()).find(|r| !self.state.progress.happened(&r.once))
         else {

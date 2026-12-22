@@ -53,7 +53,6 @@ pub(super) fn emit(
     out: &mut Glows,
     circled: &mut Glowing,
 ) {
-    out.clip = grid.clip;
     out.cell_height = grid.cell.y;
     out.grid_origin = grid.origin;
     out.cell = grid.cell;

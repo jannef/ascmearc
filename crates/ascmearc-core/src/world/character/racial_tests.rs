@@ -41,7 +41,7 @@ fn give(w: &mut World, id: &str) {
 }
 
 fn mods(w: &World) -> talent::TalentMods {
-    w.state.player().talent_mods(w.content()).into_owned()
+    w.state.player().talent_mods(w.content()).clone()
 }
 
 /// The talents the player may pick now, by id.

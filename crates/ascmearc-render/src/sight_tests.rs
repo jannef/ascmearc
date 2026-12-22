@@ -134,7 +134,6 @@ fn the_glow_stops_at_the_edge_of_the_cells_in_sight() {
         f.map.cells.as_mut().unwrap().glyphs = vec![0; 16];
         sight([[LIT, LIT], [LIT, corner]]).put(&mut f);
         f.glow.params = GlowParams {
-            clip_max: [16.0; 2],
             cell_size: [8.0; 2],
             glyph_slot: 8,
             columns: 1,

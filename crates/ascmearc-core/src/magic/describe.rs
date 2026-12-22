@@ -508,7 +508,7 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&st
                 out.push(line(LineKind::Affix(rolled.def.kind), said));
             }
             // A unique item's power and lore: the data's words.
-            if let Some(unique) = magic.unique.as_deref().and_then(|id| content.unique(id)) {
+            if let Some(unique) = stack.unique(content) {
                 if unique.phrase.is_some() {
                     let said = data_line::said(data_line::unique_phrase(&unique.id));
                     out.push(line(LineKind::Power, said));

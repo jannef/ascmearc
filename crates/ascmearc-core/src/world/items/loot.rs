@@ -119,7 +119,7 @@ impl World {
         let spec = Spec::new(Origin::Drop, level).wearer(wearer, actor.own_faction(&self.content));
         // Treasure hunter, Hoard sense: the player's, whoever made the kill.
         let talents = self.state.player().talent_mods(&self.content);
-        let finder = loot::Finder::of(&talents);
+        let finder = loot::Finder::of(talents);
         let mut found = self.state.uniques_dropped.clone();
         let fork = rng.fork();
         let items = &mut fork.items();

@@ -35,7 +35,7 @@ impl World {
         let slot = self.content.slot_id(id)?;
         let class = self.state.character.as_ref().map(|c| c.spec.class.as_str());
         let mods = self.state.player().talent_mods(&self.content);
-        has_slot(&self.content, class, &mods, slot).then_some(slot)
+        has_slot(&self.content, class, mods, slot).then_some(slot)
     }
 
     /// The words that refuse putting anything in slot `slot`, if a talent of the player's bars
@@ -74,7 +74,7 @@ impl World {
         // What falls, and whether its slot is gone: a finger, or a grown hand (`None`: barred).
         let mut shed: Vec<(usize, Option<bool>)> = Vec::new();
         for (slot, item) in me.equipment().iter() {
-            let gone = !has_slot(&content, class.as_deref(), &mods, slot);
+            let gone = !has_slot(&content, class.as_deref(), mods, slot);
             if (gone || mods.slots.barred(slot).is_some()) && !shed.iter().any(|&(i, _)| i == item)
             {
                 shed.push((item, gone.then(|| content.slot(slot).hand)));

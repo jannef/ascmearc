@@ -155,13 +155,14 @@ impl Picture {
     /// over the cell's background by its alpha.
     fn glyphs(&self, grid: &mut Grid) {
         let (params, glyphs) = &self.glyphs;
+        let map = &self.map.0;
         for g in glyphs {
             if g.max[1] - g.min[1] < LEAST_GLYPH * params.cell_size[1] {
                 continue;
             }
             let centre = [0, 1].map(|k| (g.min[k] + g.max[k]) * 0.5);
             let inside =
-                (0..2).all(|k| params.clip_min[k] <= centre[k] && centre[k] < params.clip_max[k]);
+                (0..2).all(|k| map.clip_min[k] <= centre[k] && centre[k] < map.clip_max[k]);
             let flags = g.glyph[1];
             let morphed = flags & GLYPH_MORPH != 0 && f32::from_bits(g.morph[1]) > 0.5;
             let ch = self.char_of(if morphed { g.morph[0] } else { g.glyph[0] } as usize);
@@ -423,7 +424,6 @@ mod tests {
         let mut picture = picture(row(&[(1, WHITE, OPAQUE_BLACK); 3]), [0.0; 2]);
         picture.glyphs = (
             FreeGlyphParams {
-                clip_max: [1000.0; 2],
                 cell_size: CELL,
                 keep: 1.0,
                 ..FreeGlyphParams::default()

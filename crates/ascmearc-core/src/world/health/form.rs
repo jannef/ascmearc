@@ -202,7 +202,6 @@ impl World {
             None => unmeld(actor, inventory, equipment, &content),
         }
         actor.edit(&content).creature = shaping.and_then(|s| content.status(s).form).unwrap_or(own);
-        actor.resum_talents(&content);
         let after = actor.max_hp();
         actor.hp = kept_share(actor.hp, before, after);
         let max_mana = actor.max_mana();

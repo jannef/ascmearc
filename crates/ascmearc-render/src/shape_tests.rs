@@ -79,7 +79,6 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
     frame.map.cells = Some(cells);
     TestLight::Grid(grid(FROM_LEFT)).put(&mut frame);
     let g = &mut frame.glyphs.params;
-    g.clip_max = [16.0, 4.0];
     g.cell_size = [4.0; 2];
     g.sdf_cell = [4.0; 2];
     g.sdf_scale = 1.0;

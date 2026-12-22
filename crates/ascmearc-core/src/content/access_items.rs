@@ -142,7 +142,7 @@ impl Content {
     /// (clothing) the kind its table names ([`UniqueDef::kind`]).
     pub fn item_kind(&self, stack: &Stack) -> Option<ItemKind> {
         let own = self.object(stack.object).kind;
-        own.or_else(|| self.unique(stack.magic()?.unique.as_deref()?)?.kind)
+        own.or_else(|| stack.unique(self)?.kind)
     }
 
     /// `count` of what `placed` names as a level file places it (`dagger`, `dagger:bronze`,

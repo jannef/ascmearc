@@ -162,13 +162,12 @@ impl Derived {
 }
 
 /// An actor's inputs to change ([`Actor::edit`]): as it goes out of scope, a rare block the
-/// change left empty is dropped and what is derived is made again.
+/// change left empty is dropped and what is derived is made again: its talents' sum when its
+/// body, or a status one of them counts under, is another.
 #[derive(Debug)]
 pub struct Edit<'a> {
     actor: &'a mut Actor,
     content: &'a Content,
-    /// Its body as the change began: a new one sums its talents again for it.
-    body: CreatureId,
 }
 
 impl Deref for Edit<'_> {
@@ -233,7 +232,7 @@ impl Drop for Edit<'_> {
         if self.actor.rare.as_deref().is_some_and(Rare::is_empty) {
             self.actor.rare = None;
         }
-        if self.actor.creature != self.body {
+        if !self.actor.talents_fit(self.content) {
             self.actor.resum_talents(self.content);
         }
         self.actor.rederive(self.content);
@@ -263,7 +262,6 @@ impl Actor {
     /// when the change is done.
     pub fn edit<'a>(&'a mut self, content: &'a Content) -> Edit<'a> {
         Edit {
-            body: self.creature,
             actor: self,
             content,
         }
@@ -302,6 +300,20 @@ impl Actor {
         self.inputs.unlock().inventory.sum(content);
         self.resum_talents(content);
         self.rederive(content);
+    }
+
+    /// Whether its talents' stored sum is for its body and the statuses it suffers.
+    pub(super) fn talents_fit(&self, content: &Content) -> bool {
+        let talents = &self.rare().talents;
+        talents.is_empty() || talents.fits(&self.effects, self.slotted(content))
+    }
+
+    /// Sums its talents again for its body and the statuses it suffers.
+    fn resum_talents(&mut self, content: &Content) {
+        let slotted = self.slotted(content);
+        if let Some(rare) = self.rare.as_deref_mut() {
+            (rare.inputs.unlock().talents).resum(content, &self.inputs.effects, slotted);
+        }
     }
 
     fn derive(&self, content: &Content) -> Derived {

@@ -412,7 +412,7 @@ impl World {
         let content = self.content.clone();
         let level = (self.state.current().record_at(feature).item_level).saturating_add(bonus);
         let talents = self.state.player().talent_mods(&content);
-        let finder = loot::Finder::of(&talents);
+        let finder = loot::Finder::of(talents);
         let fork = draw!(self, "outcome/loot/{},{}", feature.x, feature.y).fork();
         let rng = &mut fork.items();
         let spec = loot::Spec::new(loot::Origin::Feature, level).grade(grade);

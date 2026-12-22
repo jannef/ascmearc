@@ -172,7 +172,7 @@ fn what_would_overload_the_player_is_set_down_at_their_feet() {
 /// The talent mods of an aristocrat with Landed noble.
 fn landed_mods() -> TalentMods {
     let w = run("human,aristocrat", &["landed_noble"]);
-    let landed = w.state.player().talent_mods(&CONTENT).into_owned();
+    let landed = w.state.player().talent_mods(&CONTENT).clone();
     assert!(landed.fortune.stipend);
     landed
 }
