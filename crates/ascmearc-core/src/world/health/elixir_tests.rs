@@ -211,11 +211,19 @@ fn an_old_altar_may_leave_an_elixir() {
 #[test]
 fn content_refuses_an_elixir_without_a_stat_or_with_another_kinds_fields() {
     let load = |drink: &str| {
-        scene("").file("data/objects/elixir_of_test.toml", &format!(
-                "[[object]]\nid = \"elixir_of_test\"\nname = \"elixir of test\"\nglyph = \"!\"\n\
-                 fg = \"#e8c860\"\nclass = \"potions\"\nmaterials = [\"glass\"]\nweight = 250\n\
-                 value = 1\nstackable = true\n[object.drink]\ncolour = \"gold\"\n{drink}"
-            )).load().map(|_| ()).map_err(|e| e.to_string())
+        scene("")
+            .file(
+                "data/objects/elixir_of_test.toml",
+                &format!(
+                    "[[object]]\nid = \"elixir_of_test\"\nname = \"elixir of test\"\n\
+             glyph = \"!\"\nfg = \"#e8c860\"\nclass = \"potions\"\n\
+             materials = [\"glass\"]\nweight = 250\nvalue = 1\nstackable = true\n\
+             [object.drink]\ncolour = \"gold\"\n{drink}"
+                ),
+            )
+            .load()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     };
     load("kind = \"elixir\"\nstat = \"strength\"\npotential = \"1d2\"\n").expect("valid");
     // Points and potential are the author's: a roll below 0 lifts nothing.

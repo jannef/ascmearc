@@ -9,7 +9,7 @@ use crate::character::CharacterSpec;
 use crate::content::{FaithId, Standing, Trait};
 use crate::object::Stack;
 use crate::piety::{Deed, Piety};
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
 use crate::world::*;
 
 /// A Neutral `who` (`race,class`) in the showcase.
@@ -457,16 +457,17 @@ fn anointed_leaves_a_loss_whole() {
 #[test]
 fn a_faith_percent_out_of_its_range_is_refused() {
     let load = |effect: &str| {
-        let mut files = crate::content::ContentFiles::builtin();
-        files.insert(
-            "data/talents/test_vow.toml",
-            &format!(
-                "[[talent]]\nid = \"test_vow\"\nname = \"Vow\"\ntree = \"class\"\n\
+        scene("")
+            .file(
+                "data/talents/test_vow.toml",
+                &format!(
+                    "[[talent]]\nid = \"test_vow\"\nname = \"Vow\"\ntree = \"class\"\n\
                  granted = true\ndescription = \"A vow.\"\neffects = [{effect}]\n\
                  systems = [\"special_rooms\"]\n"
-            ),
-        );
-        Content::load(&files).is_ok()
+                ),
+            )
+            .load()
+            .is_ok()
     };
     assert!(
         load("{ kind = \"prayer_price\", percent = 100 }"),

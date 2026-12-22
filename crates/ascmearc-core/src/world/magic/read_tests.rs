@@ -296,11 +296,17 @@ fn a_lit_readers_light_wears_off_with_the_status() {
 #[test]
 fn bad_readings_are_reported() {
     let bad = |read: &str| {
-        scene("").file("data/objects/scroll_of_folly.toml", &format!(
-                "[[object]]\nid = \"scroll_of_folly\"\nname = \"scroll of folly\"\nglyph = \"?\"\n\
-                 fg = \"#ffffff\"\nclass = \"scrolls\"\nmaterials = [\"paper\"]\nweight = 50\n\
-                 value = 10\nstackable = true\n[object.read]\n{read}\n"
-            )).refusal()
+        scene("")
+            .file(
+                "data/objects/scroll_of_folly.toml",
+                &format!(
+                    "[[object]]\nid = \"scroll_of_folly\"\nname = \"scroll of folly\"\n\
+             glyph = \"?\"\nfg = \"#ffffff\"\nclass = \"scrolls\"\n\
+             materials = [\"paper\"]\nweight = 50\nvalue = 10\nstackable = true\n\
+             [object.read]\n{read}\n"
+                ),
+            )
+            .refusal()
     };
     let err = bad("kind = \"burst\"\nspell = \"fireball\"");
     assert!(err.contains("unknown variant `burst`"), "{err}");

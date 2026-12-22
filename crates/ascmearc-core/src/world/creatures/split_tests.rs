@@ -404,10 +404,15 @@ fn bad_splits_and_dies_into_are_refused() {
             "cannot crawl out",
         ),
     ] {
-        let err = scene("").file("data/creatures/zz_bad.toml", &format!(
-                "[[creature]]\nid = \"zz_bad\"\nname = \"bad\"\nglyph = \"b\"\nfg = \"#ffffff\"\n\
-                 faction = \"vermin\"\nweight = 1000\n{text}\n"
-            )).refusal();
+        let err = scene("")
+            .file(
+                "data/creatures/zz_bad.toml",
+                &format!(
+                    "[[creature]]\nid = \"zz_bad\"\nname = \"bad\"\nglyph = \"b\"\n\
+             fg = \"#ffffff\"\nfaction = \"vermin\"\nweight = 1000\n{text}\n"
+                ),
+            )
+            .refusal();
         assert!(err.contains(says), "{text}: {err}");
     }
 }

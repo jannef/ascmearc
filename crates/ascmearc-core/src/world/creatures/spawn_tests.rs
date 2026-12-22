@@ -455,7 +455,8 @@ fn the_spawn_dev_action_brings_one_and_replays() {
 /// A run on a floor of a branch of danger 3 whose vault holds twelve of a monster pool.
 fn crowded_run() -> World {
     let crowded = format!(
-        "{BARROW}\n[[dungeon]]\nid = \"crowded\"\nname = \"Crowded\"\ndepth = 1\n[dungeon.level]\ngenerator = {{ kind = \"rooms\" }}\n\
+        "{BARROW}\n[[dungeon]]\nid = \"crowded\"\nname = \"Crowded\"\ndepth = 1\n\
+         [dungeon.level]\ngenerator = {{ kind = \"rooms\" }}\n\
          size = [80, 40]\ndanger = 3\npopulation = [\"kobold\", \"rat\"]\n\
          population_count = 25\nspawn = {{ every = \"1m\", chance = 100 }}\n\
          [[dungeon.levels]]\nfrom = 1\nvaults = [\"crowd\"]\n"

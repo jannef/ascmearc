@@ -5,7 +5,7 @@
 //! loads swims out of the water.
 
 use crate::chunk::Chunk;
-use crate::content::{Content, ContentFiles, Trait};
+use crate::content::Trait;
 use crate::geom::Pos;
 use crate::replay::Replay;
 use crate::test_support::{run, stand_at, world};
@@ -263,10 +263,10 @@ fn water_frozen_while_its_square_was_stored_holds_only_the_snow_since() {
             "[[month]]\ntemperature = {t}\nclear = 0\novercast = 0\nrain = 0\nheavy_rain = 100\n"
         )
     };
-    let mut files = ContentFiles::builtin();
     let months = format!("{}{}", month(0).repeat(11), month(-10));
-    files.insert("data/weather.toml", &format!("swing = 0\n{months}{SNOWY}"));
-    let content = std::sync::Arc::new(Content::load(&files).expect("content"));
+    let content = crate::test_support::scene("")
+        .file("data/weather.toml", &format!("swing = 0\n{months}{SNOWY}"))
+        .content();
     let mut w = World::new(content, "walk", None).expect("world");
     settle(&mut w);
     let home = anchor(&w);

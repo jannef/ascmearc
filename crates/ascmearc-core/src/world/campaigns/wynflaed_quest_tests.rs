@@ -6,10 +6,9 @@
 //! it; the load checks of `waits`; a replay.
 
 use crate::action::parse_actions;
-use crate::content::{CombatStance, ContentFiles};
+use crate::content::CombatStance;
 use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{run as act, scene, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -339,12 +338,12 @@ fn the_chain_going_on_leaves_the_quest_failed() {
 #[test]
 fn waits_is_checked_at_load() {
     let bad = |from: &str, to: &str| {
-        let mut files = ContentFiles::builtin();
-        files.edit_table("quests", |t| match t.contains(QUEST) {
-            true => t.replace(from, to),
-            false => t.to_string(),
-        });
-        Content::load(&files).expect_err("refused").to_string()
+        scene("")
+            .rewrite("quests", |t| match t.contains(QUEST) {
+                true => t.replace(from, to),
+                false => t.to_string(),
+            })
+            .refusal()
     };
     let at = "at = \"the moss bed\"";
     assert!(bad(at, "at = \"the hay loft\"").contains("0 places named"));

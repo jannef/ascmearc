@@ -6,7 +6,7 @@
 use super::rigged::{natural_for, rig_naturals};
 use crate::ability::Ability;
 use crate::action::parse_actions;
-use crate::content::{ClassActive, ContentFiles, Trap};
+use crate::content::{ClassActive, Trap};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::test_support::{Rolled, builtin, rig, run, said as texts, scene};
@@ -578,17 +578,20 @@ fn a_failed_rig_marks_disable_device() {
 /// A rig's `difficulty` and the file's `stat` load, and a stat that is none is refused.
 #[test]
 fn a_rig_may_name_its_own_difficulty() {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("rigs", |text| {
-        text.replace("seconds = 300\n", "seconds = 300\ndifficulty = 14\n")
-    });
-    let content = Content::load(&files).expect("loads");
+    let content = scene("")
+        .edit(
+            "rigs",
+            "seconds = 300\n",
+            "seconds = 300\ndifficulty = 14\n",
+        )
+        .content();
     let rules = content.rigs();
     let tripwire = rules.rig(rules.id("tripwire").expect("tripwire"));
     assert_eq!(rules.difficulty(tripwire), 14);
-    let mut files = ContentFiles::builtin();
-    files.edit_table("rigs", |text| {
-        text.replace("stat = \"dexterity\"", "stat = \"luck\"")
-    });
-    assert!(Content::load(&files).is_err());
+    assert!(
+        scene("")
+            .edit("rigs", "stat = \"dexterity\"", "stat = \"luck\"")
+            .load()
+            .is_err()
+    );
 }

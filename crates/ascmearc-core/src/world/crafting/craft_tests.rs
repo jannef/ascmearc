@@ -3,29 +3,29 @@
 //! and `craft:` refused with no time.
 
 use crate::ability::Ability;
-use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::builtin;
+use crate::test_support::{builtin, scene};
 use crate::world::*;
 use std::sync::LazyLock;
 
 /// The built-in content with two generic recipes: a long sword of stock, from Metalcraft 20, and
 /// tipped arrows from arrows, from Metalcraft 0.
 static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/recipes/metalcraft/long_sword.toml",
-        "[[recipe]]\nid = \"long_sword\"\nresult = { object = \"long_sword\" }\ndifficulty = 13\n\
-         seconds = 3600\nstation = \"anvil\"\nfrom = 20\n[recipe.parts]\nblade = \"stock\"\n",
-    );
-    files.insert(
-        "data/recipes/metalcraft/tipped.toml",
-        "[[recipe]]\nid = \"tipped\"\nname = \"Tipped arrows\"\n\
-         result = { object = \"arrow\", count = 5 }\ndifficulty = 10\nseconds = 600\n\
-         inputs = [{ object = \"arrow\", count = 5 }]\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
+    scene("")
+        .file(
+            "data/recipes/metalcraft/long_sword.toml",
+            "[[recipe]]\nid = \"long_sword\"\nresult = { object = \"long_sword\" }\n\
+             difficulty = 13\nseconds = 3600\nstation = \"anvil\"\nfrom = 20\n\
+             [recipe.parts]\nblade = \"stock\"\n",
+        )
+        .file(
+            "data/recipes/metalcraft/tipped.toml",
+            "[[recipe]]\nid = \"tipped\"\nname = \"Tipped arrows\"\n\
+             result = { object = \"arrow\", count = 5 }\ndifficulty = 10\n\
+             seconds = 600\ninputs = [{ object = \"arrow\", count = 5 }]\n",
+        )
+        .content()
 });
 
 /// A run of `scenario` as a human commoner carrying nothing, trained in no skill.

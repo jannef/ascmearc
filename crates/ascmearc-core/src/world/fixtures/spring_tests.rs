@@ -3,7 +3,7 @@
 //! outcome's hook, the shares of the draw, and a spring running dry.
 
 use crate::ability::Ability;
-use crate::content::{ContentFiles, OutcomeDef, OutcomeKind, OutcomeTable};
+use crate::content::{OutcomeDef, OutcomeKind, OutcomeTable};
 use crate::test_support::{said_text as said, scene};
 use crate::world::*;
 
@@ -206,24 +206,14 @@ fn a_drink_runs_the_spring_dry_on_a_draw_under_its_exhaust() {
 fn a_bad_spring_is_refused() {
     let head = "seconds = 10\nkinds = { bane = 1 }\nexhaust = 0\n[[outcome]]\nkind = \"bane\"\n\
                 tier = \"minor\"\nid = \"x\"\nweight = 1\nmessage = \"X.\"\n";
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/outcomes/bad.toml",
-        &format!("{head}effect = {{ catch = \"the_sniffles\" }}\n"),
-    );
-    let err = Content::load(&files).unwrap_err();
-    assert!(err.message.contains("unknown disease"), "{}", err.message);
+    let sniffles = format!("{head}effect = {{ catch = \"the_sniffles\" }}\n");
+    let err = scene("")
+        .file("data/outcomes/bad.toml", &sniffles)
+        .refusal();
+    assert!(err.contains("unknown disease"), "{err}");
     // `offers` names one thing, not two.
-    let mut files = ContentFiles::builtin();
-    let effects = ContentFiles::builtin()
-        .table_text("room_effects")
-        .to_string();
-    let both = effects.replace(
-        "offers = { drink = \"spring\" }",
-        "offers = { drink = \"spring\", pray = \"dead_altar\" }",
-    );
-    assert_ne!(both, effects);
-    files.replace_table("room_effects", &both);
-    let err = Content::load(&files).unwrap_err();
-    assert!(err.message.contains("names one thing"), "{}", err.message);
+    let drink = "offers = { drink = \"spring\" }";
+    let both = "offers = { drink = \"spring\", pray = \"dead_altar\" }";
+    let err = scene("").edit("room_effects", drink, both).refusal();
+    assert!(err.contains("names one thing"), "{err}");
 }

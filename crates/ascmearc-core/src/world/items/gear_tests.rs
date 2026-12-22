@@ -1,7 +1,7 @@
 //! Creature gear: the tables, the rolls, where they are made, and
 //! what falls where a creature dies.
 
-use crate::content::{ContentFiles, Keep, LevelTemplate, ObjectId, Rarity};
+use crate::content::{Keep, LevelTemplate, ObjectId, Rarity};
 use crate::gear;
 use crate::kit::Pack;
 use crate::magic::LootGrade;
@@ -369,9 +369,7 @@ fn bare(template: &LevelTemplate) -> LevelTemplate {
 /// stripped of creature gear, on the first seed whose floor has a creature that rolls gear and
 /// carries something: the seed, and the two floors.
 fn armed_floor() -> (u64, LevelTemplate, LevelTemplate) {
-    let mut plain = ContentFiles::builtin();
-    plain.edit_table("creatures", without_gear);
-    let plain = Content::load(&plain).expect("valid without gear");
+    let plain = scene("").rewrite("creatures", without_gear).content();
     let builtin = crate::test_support::builtin();
     let id = "depths:1";
     let (seed, with) = crate::test_support::rig_level(&builtin, ("showcase", id), None, |_, l| {
@@ -446,10 +444,9 @@ fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() 
     }
     assert!(kobolds > 0);
     // The gameplay stream is the same without the tables.
-    let mut plain = ContentFiles::builtin();
-    plain.edit_table("creatures", without_gear);
-    let plain = Arc::new(Content::load(&plain).expect("valid"));
-    let bare = World::new(plain, "traps", None).expect("traps");
+    let bare = scene("")
+        .rewrite("creatures", without_gear)
+        .world_of("traps");
     assert_eq!(draws(&bare), draws(&traps));
     // A legend entry with a fixed kit keeps it: the arena's spearman, the den's dagger.
     let arena = World::new(builtin.clone(), "arena", None).expect("arena");

@@ -7,8 +7,8 @@
 //! entered. Lytelscræf 2 keeps its end on the cell its own generation picks, the same for the
 //! same seed, whether the floor was made before the reveal or after.
 
-use crate::content::{ContentFiles, StairsDir, StairsLink};
-use crate::test_support::{builtin, run as act, texts};
+use crate::content::{StairsDir, StairsLink};
+use crate::test_support::{builtin, run as act, scene, texts};
 use crate::world::*;
 
 const SKEUL_HIR: &str = "skeul_hir";
@@ -248,10 +248,8 @@ fn a_generated_end_needs_its_hand_made_twin() {
             "a row of one level",
         ),
     ] {
-        let mut files = ContentFiles::builtin();
         assert!(text.contains(from), "{from}");
-        files.insert(path, &text.replacen(from, to, 1));
-        let error = Content::load(&files).expect_err("refused").to_string();
+        let error = scene("").file(path, &text.replacen(from, to, 1)).refusal();
         assert!(error.contains(says), "{to}: {error}");
     }
 }
@@ -281,10 +279,8 @@ fn the_stairs_floor_needs_its_two_ends() {
             "unknown field `random_vaults`",
         ),
     ] {
-        let mut files = ContentFiles::builtin();
         assert!(text.contains(from), "{from}");
-        files.insert(path, &text.replacen(from, to, 1));
-        let error = Content::load(&files).expect_err("refused").to_string();
+        let error = scene("").file(path, &text.replacen(from, to, 1)).refusal();
         assert!(error.contains(says), "{to}: {error}");
     }
 }

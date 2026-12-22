@@ -4,9 +4,9 @@
 //! and stat (humans every stat, half-orcs the physical ones, half-elves the mental ones).
 
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, StatUse};
+use crate::content::StatUse;
 use crate::stats::Stat;
-use crate::test_support::{CONTENT as BUILTIN, run};
+use crate::test_support::{CONTENT as BUILTIN, run, scene};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -20,9 +20,7 @@ static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
             false => format!("{l}\n"),
         })
         .collect();
-    let mut files = ContentFiles::builtin();
-    files.insert("data/stats.toml", &sure);
-    Arc::new(Content::load(&files).expect("content"))
+    scene("").file("data/stats.toml", &sure).content()
 });
 
 fn world_of(content: Arc<Content>, spec: &str, seed: u64) -> World {

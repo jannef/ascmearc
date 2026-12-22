@@ -4,7 +4,7 @@
 //! whole cursed level; frozen floors catching up; Consecrate lifting a room or a level.
 
 use crate::alignment::Score;
-use crate::content::{ContentFiles, CreatureId, CreatureSpawn};
+use crate::content::{CreatureId, CreatureSpawn};
 use crate::dump::{self, Layer};
 use crate::test_support::{Scene, builtin, run, said_text as said, scene};
 use crate::world::*;
@@ -98,19 +98,13 @@ fn undead(w: &World) -> crate::content::FactionId {
 
 #[test]
 fn a_rise_is_refused_with_a_bad_time_or_faction() {
-    let builtin = ContentFiles::builtin().table_text("room_effects");
-    let load = |text: String| {
-        let mut files = ContentFiles::builtin();
-        files.replace_table("room_effects", &text);
-        Content::load(&files)
-    };
-    assert!(load(builtin.to_string()).is_ok());
     let rise = "rise = { faction = \"undead\", after = \"2m\" }";
-    assert!(builtin.contains(rise));
+    let load = |row: &str| scene("").edit("room_effects", rise, row).load();
+    assert!(load(rise).is_ok());
     // A time that does not parse.
-    assert!(load(builtin.replace(rise, &rise.replace("2m", "soon"))).is_err());
+    assert!(load(&rise.replace("2m", "soon")).is_err());
     // An unknown faction is refused once the factions load.
-    assert!(load(builtin.replace(rise, &rise.replace("undead", "nobody"))).is_err());
+    assert!(load(&rise.replace("undead", "nobody")).is_err());
 }
 
 #[test]

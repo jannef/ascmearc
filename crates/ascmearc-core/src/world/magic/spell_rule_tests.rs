@@ -12,7 +12,8 @@ use crate::stats::{PerStat, Stats};
 use crate::test_support::{Scene, run, said, scene};
 use crate::world::*;
 
-/// The player at `@` in `place`, a kobold at `K`, knowing the spells tested here, with mana to spare.
+/// The player at `@` in `place`, a kobold at `K`, knowing the spells tested here, with mana to
+/// spare.
 fn world(seed: u64, place: Scene) -> World {
     let place = (place.legend('K', "creature = \"kobold\"")).without_miscasts();
     let mut w = start(place, seed);

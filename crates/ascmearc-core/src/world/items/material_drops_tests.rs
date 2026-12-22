@@ -4,9 +4,9 @@
 //! loot and gems never move; rows of one material join one stack; the loader refuses what would
 //! drop nothing or the wrong thing; the arena's dead litter stock.
 
-use crate::content::{ContentFiles, CreatureId, Drop, DropFrom, DropGoods, PER_MILLE};
+use crate::content::{CreatureId, Drop, DropFrom, DropGoods, PER_MILLE};
 use crate::object::Stack;
-use crate::test_support::builtin;
+use crate::test_support::{builtin, scene};
 use crate::world::*;
 
 fn rows<'c>(content: &'c Content, id: &str) -> &'c [Drop] {
@@ -70,24 +70,26 @@ fn own(material: &str, count: &str, chance: u32) -> String {
 /// (`(tag, text)`, each at `data/drops/<tag>.toml`), and the creatures `creatures` (one file, if
 /// any).
 fn fixture(tags: &[(&str, String)], creatures: &[String]) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("sizes", |t| format!("{t}{SIZES}"));
     let medium = "medium = { nutrition = 1000, turns = 6, keeps = \"8h\", lasts = \"36h\" }";
     let corpses: String = ["zz_whole", "zz_third", "zz_sliver", "zz_vast"]
         .map(|size| format!("\n{}", medium.replacen("medium", size, 1)))
         .concat();
-    files.replace_in_table("hunger", medium, &format!("{medium}{corpses}"));
+    let mut fixture = scene("").rewrite("sizes", |t| format!("{t}{SIZES}")).edit(
+        "hunger",
+        medium,
+        &format!("{medium}{corpses}"),
+    );
     for (tag, text) in tags {
-        files.insert(&format!("data/drops/{tag}.toml"), text);
+        fixture = fixture.file(&format!("data/drops/{tag}.toml"), text);
         if tag.starts_with("zz_") {
             let it = format!("[[trait]]\nid = \"{tag}\"\n");
-            files.insert(&format!("data/traits/{tag}.toml"), &it);
+            fixture = fixture.file(&format!("data/traits/{tag}.toml"), &it);
         }
     }
     if !creatures.is_empty() {
-        files.insert("data/creatures/zz_drops.toml", &creatures.concat());
+        fixture = fixture.file("data/creatures/zz_drops.toml", &creatures.concat());
     }
-    Arc::new(Content::load(&files).expect("fixture content"))
+    fixture.content()
 }
 
 /// Each resolved row of `id` as `(where from, chance per mille)`.
@@ -313,10 +315,7 @@ fn the_same_body_drops_the_same() {
 /// [`kobold_drawing`] (its flint left) in the arena with and without the drop files.
 fn with_and_without_drops() -> (World, World, Actor) {
     let (w, kobold, _) = kobold_drawing(|chance| chance - 1);
-    let mut bare = ContentFiles::builtin();
-    bare.remove("data/drops");
-    let bare = Arc::new(Content::load(&bare).expect("content without drops"));
-    let mut v = World::new(bare, "arena", None).expect("world");
+    let mut v = scene("").without("data/drops").world_of("arena");
     v.reseed(w.state.seed);
     (w, v, kobold)
 }
@@ -367,9 +366,9 @@ chance = 100
 
 #[test]
 fn rows_of_one_material_join_one_stack_and_tags_can_be_switched_off() {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/zz_bones.toml", BONES);
-    let content = Arc::new(Content::load(&files).expect("content"));
+    let content = scene("")
+        .file("data/creatures/zz_bones.toml", BONES)
+        .content();
     assert_eq!(rows(&content, "zz_bones").len(), 3, "no kobold rows");
     let w = World::new(content.clone(), "arena", None).expect("world");
     let mut a = w.state().player().clone();
@@ -389,9 +388,7 @@ fn rows_of_one_material_join_one_stack_and_tags_can_be_switched_off() {
 }
 
 fn refused(path: &str, text: &str) -> String {
-    let mut files = ContentFiles::builtin();
-    files.insert(path, text);
-    Content::load(&files).expect_err(text).to_string()
+    scene("").file(path, text).refusal()
 }
 
 fn row(what: &str, count: &str, chance: u32) -> String {

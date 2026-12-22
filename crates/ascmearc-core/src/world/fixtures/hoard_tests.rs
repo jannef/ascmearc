@@ -4,7 +4,7 @@
 //! blob gets only guardians, the dumps, saving, and a generated hoard's items.
 
 use crate::action::Positions;
-use crate::content::{ContentFiles, SpecialRoom};
+use crate::content::SpecialRoom;
 use crate::test_support::{builtin, said_text as said, scene};
 use crate::world::*;
 
@@ -83,17 +83,14 @@ fn the_tempting_hoard_never_pervades_a_level() {
 
 #[test]
 fn a_hoard_needs_a_range_of_guardians() {
-    let shipped = ContentFiles::builtin().table_text("room_effects");
     let line = "hoard = { items = 3, loot_level = 3, guardians = [2, 4], danger = 1, \
                 purse = { gems = { chance = 15 } } }";
-    assert!(shipped.contains(line));
-    let mut files = ContentFiles::builtin();
-    files.replace_table(
-        "room_effects",
-        &shipped.replace(line, &line.replace("[2, 4]", "[5, 4]")),
-    );
+    let least_above_most = line.replace("[2, 4]", "[5, 4]");
     assert!(
-        Content::load(&files).is_err(),
+        scene("")
+            .edit("room_effects", line, &least_above_most)
+            .load()
+            .is_err(),
         "least above most is refused"
     );
 }

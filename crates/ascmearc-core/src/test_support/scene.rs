@@ -33,8 +33,8 @@ pub(crate) struct Scene {
 }
 
 /// A lit level of `map` (`#` wall, `.` floor, `@` the player) as scenario `scene`, hp 1000 unless
-/// a `character` line brings its own, on the built-in content. `scene("")` has no level: the content's changes alone, for
-/// [`Scene::world_of`] and [`Scene::refusal`].
+/// a `character` line brings its own, on the built-in content. `scene("")` has no level: the
+/// content's changes alone, for [`Scene::world_of`] and [`Scene::refusal`].
 pub(crate) fn scene(map: &str) -> Scene {
     Scene {
         map: map.trim_matches('\n').into(),
@@ -291,7 +291,8 @@ impl Scene {
         for (glyph, fields) in std::iter::once(('@', &player)).chain(others.map(|(g, f)| (*g, f))) {
             let floor = unless(fields, "terrain", "terrain = \"floor\", ");
             let entry = format!("{floor}{fields}");
-            level += &format!("\"{glyph}\" = {{ {} }}\n", entry.trim_end_matches(", "));
+            let glyph = glyph.to_string();
+            level += &format!("{glyph:?} = {{ {} }}\n", entry.trim_end_matches(", "));
         }
         level
     }

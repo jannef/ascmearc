@@ -8,8 +8,8 @@ use crate::action::{Event, SpellShape};
 use crate::test_support::Scene;
 use crate::world::*;
 
-/// The hall of `spell_type_tests` with what `hall` changes, the player moved to (2, 5), on its open south
-/// row.
+/// The hall of `spell_type_tests` with what `hall` changes, the player moved to (2, 5), on its open
+/// south row.
 fn hall_with(hall: Scene) -> World {
     let mut w = start(hall, 1);
     w.player_mut().pos = cell(2, 5);

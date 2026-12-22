@@ -649,11 +649,7 @@ fn descriptions_say_kinds_added_damage_and_resistances() {
 
 #[test]
 fn bad_typed_data_is_refused() {
-    let bad = |path: &str, text: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(path, text);
-        Content::load(&files).expect_err("refused").to_string()
-    };
+    let bad = |path: &str, text: &str| scene("").file(path, text).refusal();
     let object = |fields: &str| {
         bad(
             "data/objects/zz_test.toml",

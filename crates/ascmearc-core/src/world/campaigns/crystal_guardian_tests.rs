@@ -5,10 +5,8 @@
 //! on it, it walks to Kerensa's Stones and stays, and Jewelcraft's checks in the town go better.
 //! Killed unbound, it forms again in the hollow. The load checks of a lure quest; a replay.
 
-use crate::content::{ContentFiles, StairsDir};
-use crate::test_support::run as act;
-use crate::test_support::scene;
-use crate::test_support::spoken;
+use crate::content::StairsDir;
+use crate::test_support::{run as act, scene, spoken};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -460,9 +458,11 @@ fn a_lure_quest_is_checked_as_it_loads() {
          waits = {{ level = \"meynbew:4\", at = \"the crystal hollow\" }}\n{binding}"
     );
     let load = |text: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert("campaigns/ascmearc/data/quests/zz_test.toml", text);
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+        scene("")
+            .file("campaigns/ascmearc/data/quests/zz_test.toml", text)
+            .load()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     };
     load(&quest(&good)).expect("a good one loads");
     for (bad, why) in [

@@ -10,7 +10,7 @@ use crate::action::Action;
 use crate::dump::{self, Layer};
 use crate::perception::BelowView;
 use crate::replay::Replay;
-use crate::test_support::{builtin as content, run};
+use crate::test_support::{builtin as content, run, scene};
 use crate::time::GameTime;
 use crate::world::*;
 
@@ -144,19 +144,18 @@ fn looking_down_writes_the_clearings_memory_and_the_memory_is_shown_again() {
 /// until the player has been down and up.
 #[test]
 fn without_the_level_below_the_air_shows_nothing() {
-    let mut files = crate::content::ContentFiles::builtin();
     let top = include_str!("../../../../../assets/campaigns/showcase/levels/tower_top.toml")
         .replace(
             r#"">" = { terrain = "stairs_down", to = "clearing" }"#,
             r#"">" = { terrain = "stairs_down", to = "clearing", spawn = "player" }"#,
         );
-    files.insert("campaigns/showcase/levels/tower_top.toml", &top);
-    files.insert(
-        "campaigns/showcase/scenarios/tower_top.toml",
-        "name = \"Top\"\nstart_level = \"tower_top\"\nstart_time = \"10:00\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content, "tower_top", None).expect("a run on the tower top");
+    let mut w = scene("")
+        .file("campaigns/showcase/levels/tower_top.toml", &top)
+        .file(
+            "campaigns/showcase/scenarios/tower_top.toml",
+            "name = \"Top\"\nstart_level = \"tower_top\"\nstart_time = \"10:00\"\n",
+        )
+        .world_of("tower_top");
     assert_eq!(w.state.current_level, "tower_top");
     assert!(!w.state.levels.contains_key("clearing"));
     let view = w.perception();

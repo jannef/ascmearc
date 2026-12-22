@@ -304,13 +304,17 @@ fn unidentified_it_hides_its_name_affixes_power_and_lore() {
 /// and take the first tier that rolls the value, or past the ladder its last; read at load.
 #[test]
 fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
-    let load =
-        |object: &str, affixes: &str| {
-            den().file("data/uniques/test_set.toml", &format!(
-                "[[unique]]\nid = \"test_set\"\nname = \"Test Set\"\nobject = \"{object}\"\n\
-                 affixes = [{affixes}]\nlevel = 12\n"
-            )).load()
-        };
+    let load = |object: &str, affixes: &str| {
+        den()
+            .file(
+                "data/uniques/test_set.toml",
+                &format!(
+                    "[[unique]]\nid = \"test_set\"\nname = \"Test Set\"\n\
+             object = \"{object}\"\naffixes = [{affixes}]\nlevel = 12\n"
+                ),
+            )
+            .load()
+    };
     let tiers = |content: &Content, id: &str| content.affixes().get(id).expect(id).tiers.clone();
     let content = load("gold_ring", "\"mystic=40\"").expect("a value past the top tier");
     let magic = content.unique("test_set").expect("loaded").magic();
@@ -385,13 +389,17 @@ fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
 /// check left is that each affix exists.
 #[test]
 fn a_unique_follows_no_affix_rule() {
-    let load =
-        |object: &str, affixes: &str| {
-            den().file("data/uniques/test_set.toml", &format!(
-                "[[unique]]\nid = \"test_set\"\nname = \"Test Set\"\nobject = \"{object}\"\n\
-                 affixes = [{affixes}]\nlevel = 12\n"
-            )).load()
-        };
+    let load = |object: &str, affixes: &str| {
+        den()
+            .file(
+                "data/uniques/test_set.toml",
+                &format!(
+                    "[[unique]]\nid = \"test_set\"\nname = \"Test Set\"\n\
+             object = \"{object}\"\naffixes = [{affixes}]\nlevel = 12\n"
+                ),
+            )
+            .load()
+    };
     for (object, affixes) in [
         // Nothing, or less than the first tier rolls.
         ("gold_ring", "\"mystic=0\""),
@@ -847,10 +855,18 @@ fn silverstrike_shoots_twice_as_far_as_its_bow() {
 #[test]
 fn the_load_checks_light_and_range_powers() {
     let load = |object: &str, power: &str| {
-        den().file("data/uniques/test_power.toml", &format!(
-                "[[unique]]\nid = \"test_power\"\nname = \"Test Power\"\nobject = \"{object}\"\n\
-                 affixes = [\"keen=1\"]\npower = {{ {power}, phrase = \"It does.\" }}\n"
-            )).load().map(|_| ()).map_err(|e| e.to_string())
+        den()
+            .file(
+                "data/uniques/test_power.toml",
+                &format!(
+                    "[[unique]]\nid = \"test_power\"\nname = \"Test Power\"\n\
+             object = \"{object}\"\naffixes = [\"keen=1\"]\n\
+             power = {{ {power}, phrase = \"It does.\" }}\n"
+                ),
+            )
+            .load()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     };
     load("war_hammer", "light = \"torch\"").expect("a light preset");
     load("short_bow", "range = 3").expect("three times as far");

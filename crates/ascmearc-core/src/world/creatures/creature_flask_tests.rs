@@ -5,7 +5,7 @@
 //! it, a flask spent a throw, none left none thrown, the rest dropped; the content check; replays.
 
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, ZoneKind};
+use crate::content::ZoneKind;
 use crate::replay::Replay;
 use crate::test_support::{builtin, run, said as texts, scene};
 use crate::world::combat::fight::Harm;
@@ -239,12 +239,10 @@ fn a_throw_without_damage_must_be_of_a_flask() {
              weight = 30000\n[creature.throw]\nobject = \"{object}\"\nrange = 6\nverb = \"hurls\"\n"
         )
     };
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/odd.toml", &creature("rock"));
-    let err = Content::load(&files).expect_err("no damage").to_string();
+    let odd = |object: &str| scene("").file("data/creatures/odd.toml", &creature(object));
+    let err = odd("rock").refusal();
     assert!(err.contains("no `damage`"), "{err}");
-    files.insert("data/creatures/odd.toml", &creature("flask_of_tar"));
-    Content::load(&files).expect("a flask needs none");
+    odd("flask_of_tar").load().expect("a flask needs none");
 }
 
 #[test]

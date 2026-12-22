@@ -4,11 +4,11 @@
 use crate::burden::Burden;
 use crate::character::CharacterSpec;
 use crate::combat::{self, Target};
-use crate::content::{ContentFiles, Sign};
+use crate::content::Sign;
 use crate::dump::{self, Layer};
 use crate::rng::Rng;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::CONTENT as BUILTIN;
+use crate::test_support::{CONTENT as BUILTIN, scene};
 use crate::world::skills::search::{Hidden, Look};
 use crate::world::*;
 
@@ -366,10 +366,11 @@ fn gifts_cannot_be_picked_and_dumps_mark_them() {
 
 /// The built-in content with `horoscope.toml` replaced by `text`.
 fn load_horoscope(edit: impl Fn(&str) -> String) -> Result<Content, String> {
-    let mut files = ContentFiles::builtin();
     let text = edit(include_str!("../../../../../assets/data/horoscope.toml"));
-    files.insert("data/horoscope.toml", &text);
-    Content::load(&files).map_err(|e| e.to_string())
+    scene("")
+        .file("data/horoscope.toml", &text)
+        .load()
+        .map_err(|e| e.to_string())
 }
 
 #[test]

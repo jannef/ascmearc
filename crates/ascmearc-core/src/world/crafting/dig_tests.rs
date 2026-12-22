@@ -4,7 +4,6 @@
 //! its face; explosions and their blast; noise; saves and replays mid-dig.
 
 use crate::action::{Breach, parse_actions};
-use crate::content::ContentFiles;
 use crate::noise::{self, Act, SoundKind};
 use crate::perception::CellView;
 use crate::test_support::{Scene, last_text as last_message, scene};
@@ -503,7 +502,6 @@ fn digging_survives_saves_and_replays() {
 
 #[test]
 fn breaking_terrain_and_digging_tools_are_validated() {
-    let terrain = ContentFiles::builtin().table_text("terrain");
     const PICK_AXE: &str = include_str!("../../../../../assets/data/objects/pick_axe.toml");
     let load = |path: &str, text: String| {
         scene("")
@@ -513,10 +511,7 @@ fn breaking_terrain_and_digging_tools_are_validated() {
             .map_err(|e| e.message)
     };
     let wall = "hardness = 600\nbecomes = \"rubble\"";
-    assert!(terrain.contains(wall), "{wall}");
-    let mut files = ContentFiles::builtin();
-    files.replace_table("terrain", &terrain.replacen(wall, "hardness = 600", 1));
-    let err = Content::load(&files).unwrap_err().message;
+    let err = scene("").edit("terrain", wall, "hardness = 600").refusal();
     assert!(
         err.contains("`hardness` and `becomes` go together"),
         "{err}"

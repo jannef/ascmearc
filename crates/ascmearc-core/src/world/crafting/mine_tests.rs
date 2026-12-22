@@ -7,7 +7,7 @@ use super::rigged::{natural_for, rig_recipe};
 use crate::action::parse_actions;
 use crate::combat::roll_natural;
 use crate::content::MaterialId;
-use crate::content::{ContentFiles, Mined};
+use crate::content::Mined;
 use crate::geom::Dir;
 use crate::magic::loot::pick_weighted;
 use crate::object::Stack;
@@ -325,9 +325,7 @@ fn bad_files_are_refused() {
         1,
     );
     assert_ne!(bad, text);
-    let mut files = ContentFiles::builtin();
-    files.insert("data/mining.toml", &bad);
-    let error = Content::load(&files).expect_err("veins").to_string();
+    let error = scene("").file("data/mining.toml", &bad).refusal();
     assert!(error.contains("needs a `[veins]` table"), "{error}");
     // A branch naming an ore the table has no row for.
     let dungeons = format!(

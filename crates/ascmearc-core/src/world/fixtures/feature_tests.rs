@@ -171,9 +171,9 @@ fn a_statue_is_named_with_its_note_on_arriving_beside_it_once() {
     assert_eq!(place.note.as_deref(), Some("Letters say: hello."));
 }
 
-/// A row of walkable cells: webs (`W`; here they catch no one), glowing fungus (`F`), a test terrain named in the
-/// plural (`B`), an open chest with a dagger in it (`C`), stairs down with a dagger on them
-/// (`>`), and plain floor with a dagger (`d`).
+/// A row of walkable cells: webs (`W`; here they catch no one), glowing fungus (`F`), a test terrain
+/// named in the plural (`B`), an open chest with a dagger in it (`C`), stairs down with a dagger
+/// on them (`>`), and plain floor with a dagger (`d`).
 const ROW: &str = "\
 #########
 #@WFBC>d#

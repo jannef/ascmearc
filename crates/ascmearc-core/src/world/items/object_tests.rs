@@ -28,7 +28,7 @@ fn store() -> Scene {
             'k',
             "creature = \"kobold\", carry = [\"spear\", \"gold_coin*3\"]",
         )
-        // At peace: the kobold only carries objects here; it neither hunts the player nor blocks them.
+        // The kobold only carries objects here; it neither hunts the player nor blocks them.
         .at_peace()
 }
 
