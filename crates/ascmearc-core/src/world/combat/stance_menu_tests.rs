@@ -5,8 +5,8 @@
 
 use crate::character::CharacterSpec;
 use crate::content::CombatStance::{self, *};
-use crate::content::{Content, ContentFiles};
-use crate::test_support::{last, run};
+use crate::content::Content;
+use crate::test_support::{last, run, scene};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
@@ -21,11 +21,11 @@ const TALENT: &str = "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance
                       systems = [\"stances\"]\n";
 
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("stances", |text| format!("{text}{STANCE}"));
-    files.edit_table("weapon_skills", |text| format!("{text}{STYLE}"));
-    files.insert("data/talents/zephyr_stance.toml", TALENT);
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    scene("")
+        .rewrite("stances", |text| format!("{text}{STANCE}"))
+        .rewrite("weapon_skills", |text| format!("{text}{STYLE}"))
+        .file("data/talents/zephyr_stance.toml", TALENT)
+        .content()
 });
 
 fn zephyr() -> CombatStance {

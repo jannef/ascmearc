@@ -22,6 +22,7 @@ use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
+use super::scroll::Scroll;
 use super::text::{UiText, equipment_screen as T, label, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM, rarity_color};
 use crate::input::{Bindings, KeyCommand};
@@ -133,6 +134,7 @@ pub struct EquipmentScreen {
     /// The player's Defence and Protection in all, as the character screen shows them
     /// (`PerceptionView::own_defence`, `own_protection`).
     totals: (i32, i32),
+    scroll: Scroll,
 }
 
 impl EquipmentScreen {
@@ -144,6 +146,7 @@ impl EquipmentScreen {
             cursor: 0,
             weight: Weight::default(),
             totals: (0, 0),
+            scroll: Scroll::default(),
         };
         if let Some(view) = view {
             screen.refresh(view);
@@ -192,15 +195,13 @@ impl EquipmentScreen {
         if let Some(c @ 'a'..='z') = press.text {
             let i = usize::from(c as u8 - b'a');
             if i < self.rows.len() {
-                self.cursor = i;
-                return ScreenAction::Open(super::ScreenName::EquipItem);
+                return self.open(i, super::ScreenName::EquipItem);
             }
         }
         if let Some(c @ 'A'..='Z') = press.text {
             let i = usize::from(c as u8 - b'A');
             if self.rows.get(i).is_some_and(|r| r.held.is_some()) {
-                self.cursor = i;
-                return ScreenAction::Open(super::ScreenName::Describe);
+                return self.open(i, super::ScreenName::Describe);
             }
         }
         let own_key = press
@@ -214,10 +215,22 @@ impl EquipmentScreen {
             Nav::Up => self.cursor = cursor::up(self.cursor, rows),
             Nav::Down => self.cursor = cursor::down(self.cursor, rows),
             Nav::Enter if self.rows.is_empty() => return ScreenAction::Close,
-            Nav::Enter => return ScreenAction::Open(super::ScreenName::EquipItem),
-            _ => {}
+            Nav::Enter => return self.open(self.cursor, super::ScreenName::EquipItem),
+            _ => return self.scroll.press(press.nav),
+        }
+        if matches!(press.nav, Nav::Up | Nav::Down) {
+            self.scroll.show(self.cursor as i32);
         }
         ScreenAction::Stay
+    }
+
+    /// Opens `screen` for row `i`, or only shows the row if it was out of sight.
+    fn open(&mut self, i: usize, screen: super::ScreenName) -> ScreenAction {
+        self.cursor = i;
+        match self.scroll.show(i as i32) {
+            true => ScreenAction::Open(screen),
+            false => ScreenAction::Stay,
+        }
     }
 
     pub fn draw(&self, console: &mut Console) {
@@ -233,14 +246,15 @@ impl EquipmentScreen {
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Equipment);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
-        if self.rows.is_empty() && panel.fits(panel.y + 2) {
+        let top = panel.body_top(console, &self.scroll);
+        if self.rows.is_empty() && panel.fits(top) {
             let none = ui(T::EMPTY_SLOTS);
-            console.print_in(x + 2, panel.y + 2, &none, TEXT_DIM, panel.inner_w() - 2);
+            console.print_in(x + 2, top, &none, TEXT_DIM, panel.inner_w() - 2);
         }
         for (i, row) in self.rows.iter().enumerate() {
-            let y = panel.y + 2 + i as i32;
+            let y = top + i as i32;
             if !panel.fits(y) {
-                break;
+                continue;
             }
             let selected = i == self.cursor;
             let color = if selected { ACCENT } else { TEXT };
@@ -268,8 +282,8 @@ impl EquipmentScreen {
         }
         // What it all gives: the player's Dv and Pv in all (each slot's own numbers are after
         // its item's name).
-        let y = panel.y + panel.h - 5;
-        if panel.fits(y) && y > panel.y + 1 + count {
+        let y = top + count + 1;
+        if panel.fits(y) {
             let (dv, pv) = self.totals;
             let totals = format!(
                 "{}   ·   {}",
@@ -278,8 +292,8 @@ impl EquipmentScreen {
             );
             console.print_in(x, y, &totals, TEXT, panel.inner_w());
         }
-        let y = panel.y + panel.h - 4;
-        if panel.fits(y) && y > panel.y + 1 + count {
+        let y = y + 1;
+        if panel.fits(y) {
             let weight = |grams| Arg::text(format_weight(grams));
             let summary = format!(
                 "{}   ·   {}",
@@ -299,7 +313,8 @@ impl EquipmentScreen {
         let upper = last.to_ascii_uppercase().to_string();
         let upper = ui_with(T::LOOK, &[("last", Arg::text(upper))]);
         let close = ui(T::ESC_CLOSE);
-        panel.footer(console, &format!("{lower}   {upper}   {close}"));
+        let footer = format!("{lower}   {upper}   {close}");
+        panel.footer(console, &self.scroll.footer(true, footer));
     }
 }
 

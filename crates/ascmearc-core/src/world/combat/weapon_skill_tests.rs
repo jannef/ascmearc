@@ -4,16 +4,17 @@
 //! to-hit, damage, threat, Defence, and cost, starting ranks come from race and class, and all of
 //! it is saved and replayed.
 
-use crate::test_support::{CONTENT as BUILTIN, Rolled, builtin, rig_blow, said as messages};
+use crate::test_support::{
+    CONTENT as BUILTIN, Rolled, Scene, builtin, rig_blow, said as messages, scene,
+};
 /// The test creatures name no level: level 1.
 const UNLEVELLED: u32 = 1;
 use crate::action::{AttackKind, parse_actions};
 use crate::character::CharacterSpec;
 use crate::combat::{Category, Strike};
-use crate::content::{ContentFiles, WeaponSkillId};
+use crate::content::WeaponSkillId;
 use crate::equipment;
 use crate::replay::Replay;
-use crate::test_support::{Scene, scene};
 use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
 
@@ -683,19 +684,19 @@ fn a_berserker_takes_axes_two_or_great_blades_two_by_the_draw_never_both() {
 #[test]
 fn starting_ranks_roll_from_their_own_stream_and_move_no_stat() {
     // Without them the stats are the same.
-    let mut files = ContentFiles::builtin();
-    for table in ["races", "classes"] {
-        files.edit_table(table, |text| {
-            (text.lines())
-                // Kit lines that go with a weapon skill or style go too (they would name what
-                // the class no longer trains).
-                .filter(|l| !l.starts_with("weapon_skill") && !l.starts_with("style"))
-                .filter(|l| !l.contains("trained ="))
-                .map(|l| format!("{l}\n"))
-                .collect()
-        });
-    }
-    let without = Content::load(&files).expect("valid");
+    let untrained = |text: &str| {
+        (text.lines())
+            // Kit lines that go with a weapon skill or style go too (they would name what
+            // the class no longer trains).
+            .filter(|l| !l.starts_with("weapon_skill") && !l.starts_with("style"))
+            .filter(|l| !l.contains("trained ="))
+            .map(|l| format!("{l}\n"))
+            .collect()
+    };
+    let without = scene("")
+        .rewrite("races", untrained)
+        .rewrite("classes", untrained)
+        .content();
     let showcase = BUILTIN.scenario("showcase").expect("showcase");
     for character in [
         "human,warrior",

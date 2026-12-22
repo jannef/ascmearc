@@ -4,41 +4,21 @@
 
 use crate::action::{AttackKind, Event, parse_actions};
 use crate::combat::Strike;
-use crate::content::{Affliction, BurstWhen, ContentFiles, CreatureSpawn, StatusId};
+use crate::content::{Affliction, BurstWhen, CreatureSpawn, StatusId};
+use crate::test_support::{CONTENT, Scene, scene};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit hall: the player at (2, 2), a rug east of them, a lantern west, a charnel heap below.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#.......#
-#l@r....#
-#..h....#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "animated_rug" }
-"l" = { terrain = "floor", creature = "animated_lantern" }
-"h" = { terrain = "floor", creature = "charnel_heap" }
-"##;
-
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/dread_hall.toml", HALL);
-    files.insert(
-        "scenarios/dread_hall.toml",
-        "name = \"Hall\"\nstart_level = \"dread_hall\"\nseed = 3\nhp = 1000\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
+fn dread_hall() -> Scene {
+    scene("#########\n#.......#\n#l@r....#\n#..h....#\n#########")
+        .legend('r', "creature = \"animated_rug\"")
+        .legend('l', "creature = \"animated_lantern\"")
+        .legend('h', "creature = \"charnel_heap\"")
+}
 
 fn world() -> World {
-    World::new(CONTENT.clone(), "dread_hall", Some(3)).expect("world")
+    dread_hall().seed(3).world()
 }
 
 fn first(w: &World, kind: &str) -> ActorId {

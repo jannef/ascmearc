@@ -4,29 +4,20 @@
 
 use crate::ability::{Ability, Aim};
 use crate::action::parse_actions;
-use crate::content::{ActionKind, ClassActive, ContentFiles, Rarity};
+use crate::content::{ActionKind, ClassActive, Rarity};
 use crate::item_list::ItemList;
 use crate::magic::{Affix, Magic};
-use crate::test_support::{last, run};
+use crate::test_support::{last, run, scene};
 use crate::world::*;
 
 const EYE: ClassActive = ClassActive::MerchantsEye;
 
 /// A lit hall, the player with two mana and a scroll of identify (a).
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/hall.toml",
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n#@..#\n#####\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 500\nmana = 2\n\
-         carry = [\"scroll_of_identify\"]\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", Some(3)).expect("world")
+    scene("#####\n#@..#\n#####")
+        .start("hp = 500\nmana = 2\ncarry = [\"scroll_of_identify\"]")
+        .seed(3)
+        .world()
 }
 
 /// An unidentified magic ring, put at the end of the pack; its position.

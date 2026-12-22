@@ -5,10 +5,10 @@
 //! proper names; Brother Osrick's file keeps its note about spells.
 
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, Stance};
+use crate::content::Stance;
 use crate::gear;
 use crate::rng::Rng;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
 
 /// The four criminals and the unique item each carries.
@@ -86,13 +86,39 @@ fn black_wystan_spawns_with_a_quiver_of_forty_arrows() {
     assert_eq!(arrows, Some(40), "Black Wystan's quiver");
 }
 
-// Two lit rooms of the Ascmearc (its campaign's types may stand only on its levels), the player
-// shut away in a closet of their own: in the west the outlaws among the fen's and the barrows'
-// things, in the east footpads among Sergeant Herrick's goblins and an ogre.
-const LEVEL: &str = r##"
-name = "Outlaws' den"
-ambient = [200, 200, 200, 0]
-map = '''
+/// Two lit rooms of the Ascmearc (its campaign's types may stand only on its levels), the player
+/// shut away in a closet of their own: in the west the outlaws among the fen's and the barrows'
+/// things, in the east footpads among Sergeant Herrick's goblins and an ogre.
+fn den() -> World {
+    let creatures = [
+        ('S', "sallow"),
+        ('W', "wystan"),
+        ('O', "osrick"),
+        ('H', "herrick"),
+        ('f', "footpad"),
+        ('a', "footpad_archer"),
+        ('l', "giant_leech"),
+        ('r', "giant_frog"),
+        ('k', "crocodile"),
+        ('m', "mud_golem"),
+        ('T', "marsh_troll"),
+        ('z', "zombie"),
+        ('s', "skeleton"),
+        ('u', "barrow_ghoul"),
+        ('h', "ghost"),
+        ('d', "drowned"),
+        ('n', "grave_worm"),
+        ('w', "will_o_wisp"),
+        ('e', "giant_centipede"),
+        ('b', "bat"),
+        ('g', "goblin"),
+        ('A', "goblin_archer"),
+        ('c', "goblin_chief"),
+        ('G', "goblin"),
+        ('o', "ogre"),
+    ];
+    let rooms = scene(
+        "
 #########################
 #S.W.O.H.f.a#.f.a.g.c.G.#
 #...........#...........#
@@ -101,45 +127,17 @@ map = '''
 #.z.s.u.h.d.#.........###
 #.n.w.e.b...#.........#@#
 #########################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"S" = { terrain = "floor", creature = "sallow" }
-"W" = { terrain = "floor", creature = "wystan" }
-"O" = { terrain = "floor", creature = "osrick" }
-"H" = { terrain = "floor", creature = "herrick" }
-"f" = { terrain = "floor", creature = "footpad" }
-"a" = { terrain = "floor", creature = "footpad_archer" }
-"l" = { terrain = "floor", creature = "giant_leech" }
-"r" = { terrain = "floor", creature = "giant_frog" }
-"k" = { terrain = "floor", creature = "crocodile" }
-"m" = { terrain = "floor", creature = "mud_golem" }
-"T" = { terrain = "floor", creature = "marsh_troll" }
-"z" = { terrain = "floor", creature = "zombie" }
-"s" = { terrain = "floor", creature = "skeleton" }
-"u" = { terrain = "floor", creature = "barrow_ghoul" }
-"h" = { terrain = "floor", creature = "ghost" }
-"d" = { terrain = "floor", creature = "drowned" }
-"n" = { terrain = "floor", creature = "grave_worm" }
-"w" = { terrain = "floor", creature = "will_o_wisp" }
-"e" = { terrain = "floor", creature = "giant_centipede" }
-"b" = { terrain = "floor", creature = "bat" }
-"g" = { terrain = "floor", creature = "goblin" }
-"A" = { terrain = "floor", creature = "goblin_archer" }
-"c" = { terrain = "floor", creature = "goblin_chief" }
-"G" = { terrain = "floor", creature = "goblin" }
-"o" = { terrain = "floor", creature = "ogre" }
-"##;
-
-fn den() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("campaigns/ascmearc/levels/outlaw_den.toml", LEVEL);
-    files.insert(
-        "campaigns/ascmearc/scenarios/outlaw_den.toml",
-        "name = \"Outlaws' den\"\nstart_level = \"outlaw_den\"\nvision = \"normal\"\n",
+",
     );
-    let content = Arc::new(Content::load(&files).expect("the den loads"));
-    World::new(content, "outlaw_den", Some(1)).expect("a run in the den")
+    (creatures.iter())
+        .fold(rooms, |rooms, (glyph, id)| {
+            rooms.legend(*glyph, &format!("creature = \"{id}\""))
+        })
+        .level("ambient = [200, 200, 200, 0]")
+        .start("vision = \"normal\"")
+        .in_campaign("ascmearc")
+        .seed(1)
+        .world()
 }
 
 fn of_type(w: &World, id: &str) -> ActorId {

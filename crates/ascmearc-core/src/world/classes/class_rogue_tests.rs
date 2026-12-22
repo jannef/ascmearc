@@ -7,13 +7,12 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Strike};
-use crate::content::{ClassActive, ContentFiles, Factor, School};
+use crate::content::{ClassActive, Factor, School};
 use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, run, said};
-use crate::test_support::{draws, rig_trial};
+use crate::test_support::{CONTENT as BUILTIN, draws, rig_trial, run, said, scene};
 use crate::world::*;
 
 /// A human of `class` in the showcase (seed 7), with their kit, born under no sign, every score
@@ -201,21 +200,21 @@ fn jack_of_all_trades_raises_an_unused_weapon_skill() {
 #[test]
 fn weapon_values_walks_the_content_or_the_rows_it_names() {
     // A weapon skill the content adds later is the bard's too: the hand-out reads the table.
-    let mut files = ContentFiles::builtin();
-    files.edit_table("weapon_skills", |text| {
-        format!(
-            "{text}\n[[skill]]\nid = \"flails\"\nname = \"Flails\"\nphrase = \"with flails\"\n\
+    let content = scene("")
+        .rewrite("weapon_skills", |text| {
+            format!(
+                "{text}\n[[skill]]\nid = \"flails\"\nname = \"Flails\"\nphrase = \"with flails\"\n\
              role = \"melee\"\ncurve = \"melee\"\nto_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]\n"
-        )
-    });
-    // And a hand-out that names its rows raises only those.
-    files.insert(
-        "data/talents/fixture_trade.toml",
-        "[[talent]]\nid = \"fixture_trade\"\nname = \"Trade\"\ntree = \"class\"\n\
+            )
+        })
+        // And a hand-out that names its rows raises only those.
+        .file(
+            "data/talents/fixture_trade.toml",
+            "[[talent]]\nid = \"fixture_trade\"\nname = \"Trade\"\ntree = \"class\"\n\
          granted = true\ndescription = \"x\"\nsystems = [\"weapon_skills\"]\n\
          effects = [{ kind = \"weapon_values\", to = 30, skills = [\"bows\", \"duelist\"] }]\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+        )
+        .content();
     let table = content.weapon_skills();
     let mut actor = world("bard").state().player().clone();
     let flails = table.id("flails").expect("flails");

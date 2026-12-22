@@ -3,44 +3,20 @@
 //! refusals.
 
 use crate::action::AttackKind;
-use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::said;
+use crate::test_support::{CONTENT, said, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit hall: the player beside a kobold with a short sword in hand and coins and apples in its
-/// pack.
-const LEVEL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#.@k..#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold", carry = ["short_sword", "gold_coin*5", "apple*2"], wield = "short_sword" }
-"##;
-
-pub(in crate::world) fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", LEVEL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 300\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
-/// Its creatures have looked and noticed the player (`notice.rs`): no blow is a sneak attack.
+/// pack; it has looked and noticed the player (`notice.rs`): no blow is a sneak attack.
 fn world() -> World {
-    crate::test_support::noticing(World::new(CONTENT.clone(), "hall", Some(1)).expect("world"))
+    let hall = scene("#######\n#.@k..#\n#######").legend(
+        'k',
+        "creature = \"kobold\", carry = [\"short_sword\", \"gold_coin*5\", \"apple*2\"], \
+         wield = \"short_sword\"",
+    );
+    crate::test_support::noticing(hall.start("hp = 300").seed(1).world())
 }
 
 fn unique(id: &str) -> Stack {
@@ -337,9 +313,8 @@ fn the_load_holds_a_pilfer_to_a_weapon_or_a_worn_piece_with_a_skill() {
             "belong to `pilfer`",
         ),
     ] {
-        let mut files = files();
-        files.insert("data/uniques/zz_test.toml", &table(object, power));
-        let err = Content::load(&files).expect_err(power).to_string();
+        let err = scene("").file("data/uniques/zz_test.toml", &table(object, power));
+        let err = err.refusal();
         assert!(err.contains(error), "{power}: {err}");
     }
 }

@@ -4,8 +4,8 @@
 //! blob gets only guardians, the dumps, saving, and a generated hoard's items.
 
 use crate::action::Positions;
-use crate::content::{ContentFiles, SpecialRoom};
-use crate::test_support::{builtin, said_text as said};
+use crate::content::SpecialRoom;
+use crate::test_support::{builtin, said_text as said, scene};
 use crate::world::*;
 
 /// What the player is told when a hoard's doors slam shut.
@@ -35,24 +35,16 @@ const B: Pos = Pos::new(10, 3);
 /// The built-in content with [`HALL`] (`header` its level header, `map` its map) and its treasure
 /// room over `area`.
 fn world_of(header: &str, map: &str, area: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_hoard.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\n{header}map = '''\n{map}'''\n\
-             [[room]]\neffect = \"hoard\"\narea = {area}\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"+\" = \"door_closed\"\n\"'\" = \"door_open\"\n\
-             \"a\" = {{ terrain = \"floor\", objects = [\"dagger\"] }}\n\
-             \"b\" = {{ terrain = \"floor\", objects = [\"dagger\"] }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_hoard.toml",
-        "name = \"T\"\nstart_level = \"test_hoard\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_hoard", None).expect("world")
+    // The header's lines go before the room's table.
+    (scene(map).level(header))
+        .level(&format!(
+            "ambient = [120, 120, 120, 0]\n[[room]]\neffect = \"hoard\"\narea = {area}"
+        ))
+        .legend('+', "terrain = \"door_closed\"")
+        .legend('\'', "terrain = \"door_open\"")
+        .legend('a', "objects = [\"dagger\"]")
+        .legend('b', "objects = [\"dagger\"]")
+        .world()
 }
 
 /// [`HALL`] on a level of danger 3 where kobolds live.
@@ -91,17 +83,14 @@ fn the_tempting_hoard_never_pervades_a_level() {
 
 #[test]
 fn a_hoard_needs_a_range_of_guardians() {
-    let shipped = ContentFiles::builtin().table_text("room_effects");
     let line = "hoard = { items = 3, loot_level = 3, guardians = [2, 4], danger = 1, \
                 purse = { gems = { chance = 15 } } }";
-    assert!(shipped.contains(line));
-    let mut files = ContentFiles::builtin();
-    files.replace_table(
-        "room_effects",
-        &shipped.replace(line, &line.replace("[2, 4]", "[5, 4]")),
-    );
+    let least_above_most = line.replace("[2, 4]", "[5, 4]");
     assert!(
-        Content::load(&files).is_err(),
+        scene("")
+            .edit("room_effects", line, &least_above_most)
+            .load()
+            .is_err(),
         "least above most is refused"
     );
 }
@@ -254,13 +243,14 @@ room_effects = { chance = 100, per_level = 1, favoured = { hoard = 100 } }
 
 /// The built-in content with [`HOARDS`].
 fn hoard_content() -> Content {
-    let mut files = ContentFiles::builtin();
     let dungeons = format!(
         "{}{HOARDS}",
         include_str!("../../../../../assets/data/dungeons.toml")
     );
-    files.insert("data/dungeons.toml", &dungeons);
-    Content::load(&files).expect("content")
+    scene("")
+        .file("data/dungeons.toml", &dungeons)
+        .load()
+        .expect("content")
 }
 
 /// The first floor (by seed) of the hoards' branch that holds a hoard: the content, its seed,

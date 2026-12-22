@@ -8,6 +8,7 @@
 use super::*;
 use crate::chunk::CHUNK;
 use crate::content::local_area_id;
+use crate::grid::Grid;
 use crate::test_support::CONTENT;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -35,14 +36,14 @@ fn crossing(level: &LevelTemplate, across: bool) -> Option<u64> {
             p.y == CHUNK - 1
         }
     };
-    let mut best = BTreeMap::new();
+    let mut best = Grid::new(t.width(), t.height(), u64::MAX);
     let mut queue = BinaryHeap::new();
     for p in (0..CHUNK).map(start).filter(|p| cost(*p).is_some()) {
-        best.insert(p, 0);
+        best[p] = 0;
         queue.push((Reverse(0), p));
     }
     while let Some((Reverse(d), p)) = queue.pop() {
-        if best.get(&p).is_some_and(|b| *b < d) {
+        if best[p] < d {
             continue;
         }
         if done(p) {
@@ -52,8 +53,8 @@ fn crossing(level: &LevelTemplate, across: bool) -> Option<u64> {
             let Some(c) = t.in_bounds(n).then(|| cost(n)).flatten() else {
                 continue;
             };
-            if best.get(&n).is_none_or(|b| *b > d + c) {
-                best.insert(n, d + c);
+            if best[n] > d + c {
+                best[n] = d + c;
                 queue.push((Reverse(d + c), n));
             }
         }

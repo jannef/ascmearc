@@ -2,17 +2,16 @@
 //! it spares (no one); what the player knows of one.
 
 use super::caster_tests::{kobold_at, sp};
-use super::spell_type_tests::{HALL_CONTENT, cast, cell, files, start, status};
+use super::spell_type_tests::{cast, cell, pond_hall, start, status};
 use crate::action::Action;
 use crate::content::ZoneKind;
 use crate::light::Light;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::draws;
-use crate::test_support::run;
+use crate::test_support::{draws, run, scene};
 use crate::world::*;
 
 fn hall(seed: u64) -> World {
-    let mut w = start(HALL_CONTENT.clone(), seed);
+    let mut w = start(pond_hall(), seed);
     for spell in ["balefire", "reek", "mirk", "slick", "frost"] {
         w.player_mut()
             .spells
@@ -467,7 +466,7 @@ fn a_scroll_lays_it_too_and_the_overworld_takes_none() {
     assert!(out.took_turn);
     assert_eq!(zone_kind(&w, at), Some(ZoneKind::Slick));
 
-    let content = Arc::new(super::caster_tests::quiet());
+    let content = super::caster_tests::quiet();
     let mut world = World::new(content, "world", None).expect("the overworld");
     run(&mut world, "zone:fire@45,23,1");
     assert!(world.zones().is_empty());
@@ -503,13 +502,13 @@ fn hidden_cells_show_nothing_and_seen_ones_are_remembered_until_seen_clear() {
 #[test]
 fn a_spells_zone_is_checked_as_it_loads() {
     let load = |effect: &str, rest: &str| {
-        let mut files = super::caster_tests::files();
         let text = format!(
             "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"test_zone\"\nname = \"Test\"\ndescription = \"T.\"\ndifficulty = 13\n\
              school = \"evocation\"\n{rest}\neffect = {{ zone = {effect} }}\n"
         );
-        files.insert("data/spells/test_zone.toml", &text);
-        Content::load(&files)
+        (scene("").without_miscasts())
+            .file("data/spells/test_zone.toml", &text)
+            .load()
             .map(|_| ())
             .expect_err("refused")
             .message
@@ -538,10 +537,9 @@ fn the_dev_action_round_trips_and_refuses_what_is_no_zone() {
 
 #[test]
 fn a_run_with_zones_replays_the_same() {
-    let content = Arc::new(Content::load(&files()).expect("content"));
     let actions = "zone:slick@3,3,0 zone:fire@5,1,1 move:E wait*3 move:NE move:E wait*12";
     let play = || {
-        let mut w = start(content.clone(), 9);
+        let mut w = start(pond_hall(), 9);
         run(&mut w, actions);
         w.state_hash()
     };

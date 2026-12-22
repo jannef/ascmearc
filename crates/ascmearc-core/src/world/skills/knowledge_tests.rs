@@ -6,9 +6,7 @@
 use crate::content::{Affliction, Drain};
 use crate::skills::SkillId;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::CONTENT as BUILTIN;
-use crate::test_support::draws;
-use crate::test_support::plain_marks;
+use crate::test_support::{CONTENT as BUILTIN, draws, plain_marks, scene};
 use crate::world::*;
 
 fn knowledge() -> SkillId {
@@ -232,21 +230,10 @@ fn discovery_experience_marks_knowledge() {
 /// A room of a skeleton (level 3; immune to poison, resistant to piercing, vulnerable to
 /// bludgeoning), a kobold (no resistance), and the player, with no Knowledge.
 fn lore_room() -> (World, Pos, Pos) {
-    let mut files = crate::content::ContentFiles::builtin();
-    files.insert(
-        "levels/know_room.toml",
-        "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-         #####\n#s.k#\n#@..#\n#####\n'''\n[legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n\
-         \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-         \"s\" = { terrain = \"floor\", creature = \"skeleton\" }\n\
-         \"k\" = { terrain = \"floor\", creature = \"kobold\" }\n",
-    );
-    files.insert(
-        "scenarios/know_room.toml",
-        "name = \"R\"\nstart_level = \"know_room\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content, "know_room", None).expect("world");
+    let mut w = scene("#####\n#s.k#\n#@..#\n#####")
+        .legend('s', "creature = \"skeleton\"")
+        .legend('k', "creature = \"kobold\"")
+        .world();
     w.edit_player().skills = Default::default();
     (w, Pos::new(1, 1), Pos::new(3, 1))
 }

@@ -4,9 +4,9 @@
 //! casts themselves: `spell_rule_tests.rs` (Fear, Rebuke), `rod_tests.rs`,
 //! `flask_content_tests.rs`; the aura's ward message: `unique_tests.rs`.
 
-use crate::content::{ContentFiles, MishapEffect, Trait};
+use crate::content::{MishapEffect, Trait};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{draws, run};
+use crate::test_support::{draws, run, scene};
 use crate::world::classes::class_active_tests::{beside, suffers, world};
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::health::fear::{Fear, Fright};
@@ -155,7 +155,6 @@ fn a_flinch_is_resisted_by_willpower_and_the_mindless_never_flinch() {
 
 /// The built-in content with data file `path` (under `data/`) passed through `edit`.
 fn load_with(path: &str, edit: impl Fn(&str) -> String) -> Result<Content, String> {
-    let mut files = ContentFiles::builtin();
     let text = std::fs::read_to_string(format!(
         "{}/../../assets/data/{path}",
         env!("CARGO_MANIFEST_DIR")
@@ -163,8 +162,10 @@ fn load_with(path: &str, edit: impl Fn(&str) -> String) -> Result<Content, Strin
     .expect("the file");
     let edited = edit(&text);
     assert_ne!(edited, text, "the edit took");
-    files.insert(&format!("data/{path}"), &edited);
-    Content::load(&files).map_err(|e| e.to_string())
+    scene("")
+        .file(&format!("data/{path}"), &edited)
+        .load()
+        .map_err(|e| e.to_string())
 }
 
 #[test]

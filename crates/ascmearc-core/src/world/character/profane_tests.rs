@@ -230,14 +230,14 @@ fn excluded_gifts_are_out_of_the_pool_both_ways() {
 #[test]
 fn a_gift_excluding_a_held_talent_is_not_drawn() {
     let w = world("human,berserker");
-    let mut files = crate::content::ContentFiles::builtin();
-    files.insert(
-        "data/profane/test_calm.toml",
-        "[[gift]]\nid = \"test_calm\"\nname = \"Test calm\"\nkind = \"boon\"\n\
+    let content = crate::test_support::scene("")
+        .file(
+            "data/profane/test_calm.toml",
+            "[[gift]]\nid = \"test_calm\"\nname = \"Test calm\"\nkind = \"boon\"\n\
          tier = \"lesser\"\nweight = 1\ndescription = \"Calm.\"\nline = \"Calm.\"\n\
          excludes = [\"rage\"]\neffects = []\n",
-    );
-    let content = std::sync::Arc::new(crate::content::Content::load(&files).expect("valid"));
+        )
+        .content();
     let w = World::from_state(content.clone(), w.state().clone()).expect("restores");
     let calm = (content.profane())
         .gift(gift(&w, "test_calm"))

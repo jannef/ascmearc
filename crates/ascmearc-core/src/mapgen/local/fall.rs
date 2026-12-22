@@ -124,8 +124,7 @@ impl Fall {
                 Ground::Water
             } else if let Some(area) = content.local_area_at(overworld, p) {
                 let land = match area.landscape {
-                    Landscape::Road => super::road_land(content, overworld, p)
-                        .map_or(Landscape::Plains, |(l, _)| l),
+                    Landscape::Road => super::road_land(content, overworld, p).0,
                     l => l,
                 };
                 ends[p] = land == Landscape::Swamp;

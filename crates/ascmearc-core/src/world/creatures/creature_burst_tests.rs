@@ -6,27 +6,9 @@
 
 use crate::action::{AttackKind, Event, parse_actions};
 use crate::combat::Strike;
-use crate::content::ContentFiles;
-use crate::test_support::{said, scene};
+use crate::test_support::{CONTENT, said, scene};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
-use std::sync::LazyLock;
-
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"e" = { terrain = "floor", creature = "ember_mote" }
-"F" = { terrain = "floor", creature = "fire_elemental" }
-"f" = { terrain = "floor", creature = "lesser_fire_elemental" }
-"W" = { terrain = "floor", creature = "water_elemental" }
-"A" = { terrain = "floor", creature = "air_elemental" }
-"E" = { terrain = "floor", creature = "earth_elemental" }
-"H" = { terrain = "floor", creature = "hill_giant" }
-"s" = { terrain = "floor", objects = ["scroll_of_light*40"] }
-"p" = { terrain = "floor", objects = ["dagger"] }
-"##;
 
 /// The maps, by scenario: each a lit hall.
 const MAPS: &[(&str, &str)] = &[
@@ -47,25 +29,24 @@ const MAPS: &[(&str, &str)] = &[
     ),
 ];
 
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    for (name, map) in MAPS {
-        files.insert(
-            &format!("levels/burst_{name}.toml"),
-            &format!(
-                "name = \"Burst hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{LEGEND}"
-            ),
-        );
-        files.insert(
-            &format!("scenarios/burst_{name}.toml"),
-            &format!("name = \"{name}\"\nstart_level = \"burst_{name}\"\nhp = 1000\n"),
-        );
-    }
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
-
 fn world(name: &str) -> World {
-    World::new(CONTENT.clone(), &format!("burst_{name}"), None).expect("world")
+    let map = MAPS.iter().find(|(n, _)| *n == name).expect("a hall").1;
+    let creatures = [
+        ('e', "ember_mote"),
+        ('F', "fire_elemental"),
+        ('f', "lesser_fire_elemental"),
+        ('W', "water_elemental"),
+        ('A', "air_elemental"),
+        ('E', "earth_elemental"),
+        ('H', "hill_giant"),
+    ];
+    (creatures.iter())
+        .fold(scene(map), |hall, (glyph, id)| {
+            hall.legend(*glyph, &format!("creature = \"{id}\""))
+        })
+        .legend('s', "objects = [\"scroll_of_light*40\"]")
+        .legend('p', "objects = [\"dagger\"]")
+        .world()
 }
 
 fn run(w: &mut World, actions: &str) -> Vec<Event> {
@@ -325,15 +306,13 @@ fn the_earth_line_hurls_stones_from_afar_and_pounds_up_close() {
 
 #[test]
 fn a_burst_on_touch_is_a_creatures_whole_offence() {
-    let mut files = ContentFiles::builtin();
     let path = "data/creatures/ember_mote.toml";
     let text = include_str!("../../../../../assets/data/creatures/ember_mote.toml").replace(
         "[creature.burst]",
         "attack = { damage = \"1d4\", name = \"touch\", verb = \"singes\" }\n[creature.burst]",
     );
-    files.insert(path, &text);
-    let error = Content::load(&files).expect_err("an attack beside a burst on touch");
-    assert!(error.to_string().contains("burst on touch"), "{error}");
+    let error = scene("").file(path, &text).refusal();
+    assert!(error.contains("burst on touch"), "{error}");
 }
 
 #[test]
@@ -376,7 +355,9 @@ fn a_caster_killed_by_the_burst_of_what_they_killed_died_of_the_burst() {
             crate::combat::roll_natural(rng) == crate::combat::HIGHEST
         });
         run(&mut w, action);
-        let death = w.death().expect(action);
+        let death = w
+            .death()
+            .unwrap_or_else(|| panic!("{action}: {:?}", said(&w)));
         let brimwolf = w.content().creature_id("brimwolf");
         assert_eq!((death.by, death.cause), (brimwolf, None), "{action}");
     }

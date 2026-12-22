@@ -4,108 +4,76 @@
 //! holes refreezing, objects sinking, creatures falling in, the instant frost and heat bursts,
 //! blasts, saves, replays, and catching up after a long absence.
 
-use crate::content::{Content, ContentFiles, TerrainId};
+use crate::content::TerrainId;
 use crate::ice::{self, Shock};
 use crate::perception::CellView;
 use crate::temperature::{self, Temperature};
-use crate::test_support::draws;
-use crate::test_support::{run, texts};
+use crate::test_support::{CONTENT, Scene, draws, run, scene, texts};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit pond below freezing: thin ice (t, 20 mm), ice (i, 50 mm), thick ice (T, 200 mm), open
 /// water (~), a dagger on thin ice (d), and a puddle behind a wall (bottom right).
-const POND: &str = r#"
-name = "Pond"
-temperature = -5
-ambient = [255, 255, 255, 0]
-map = '''
+fn pond() -> Scene {
+    scene(
+        "
 ##########
 #@.......#
 #.~~~~~~.#
 #.tiTt~d.#
 #.~~~~~~.#
 #......#~#
-##########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"t" = { terrain = "water", ice = 20 }
-"i" = { terrain = "water", ice = 50 }
-"T" = { terrain = "water", ice = 200 }
-"d" = { terrain = "water", ice = 20, objects = ["dagger"] }
-"#;
+##########",
+    )
+    .level("temperature = -5")
+    .legend('t', "terrain = \"water\", ice = 20")
+    .legend('i', "terrain = \"water\", ice = 50")
+    .legend('T', "terrain = \"water\", ice = 200")
+    .legend('d', "terrain = \"water\", ice = 20, objects = [\"dagger\"]")
+}
 
 /// The same pond above freezing.
-const WARM: &str = r#"
-name = "Warm Pond"
-temperature = 5
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@.TT~#
-#..tt~#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"t" = { terrain = "water", ice = 20 }
-"T" = { terrain = "water", ice = 200 }
-"#;
+fn warm() -> Scene {
+    scene("#######\n#@.TT~#\n#..tt~#\n#######")
+        .level("temperature = 5")
+        .legend('t', "terrain = \"water\", ice = 20")
+        .legend('T', "terrain = \"water\", ice = 200")
+}
 
 /// A deer's round crosses thin ice.
-const CROSSING: &str = r#"
-name = "Crossing"
-temperature = -5
-ambient = [255, 255, 255, 0]
-map = '''
+fn crossing() -> Scene {
+    scene(
+        "
 #######
 #@....#
 #.....#
 #d.tt.#
 #.....#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"d" = { terrain = "floor", creature = "deer", route = "E4 W4" }
-"t" = { terrain = "water", ice = 20 }
-"#;
+#######",
+    )
+    .level("temperature = -5")
+    .legend('d', "creature = \"deer\", route = \"E4 W4\"")
+    .legend('t', "terrain = \"water\", ice = 20")
+}
 
 /// The player crosses ice that holds them to an ox, who makes way onto it.
-const FERRY: &str = r#"
-name = "Ferry"
-temperature = -5
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@io..#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"i" = { terrain = "water", ice = 50 }
-"o" = { terrain = "floor", creature = "ox" }
-"#;
+fn ferry() -> Scene {
+    scene("#######\n#@io..#\n#######")
+        .level("temperature = -5")
+        .legend('i', "terrain = \"water\", ice = 50")
+        .legend('o', "creature = \"ox\"")
+}
 
 /// A fireball trap beside thick ice, and further on a frost trap above open water.
-const BURSTS: &str = r#"
-name = "Bursts"
-temperature = -5
-ambient = [255, 255, 255, 0]
-map = '''
-############
-#@f.....F..#
-#.TT...~~~.#
-############
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"f" = { terrain = "floor", trap = "fireball" }
-"F" = { terrain = "floor", trap = "frost" }
-"T" = { terrain = "water", ice = 200 }
-"~" = "water"
-"#;
+fn bursts() -> Scene {
+    // Tough enough for a fireball and a burst of frost.
+    scene("############\n#@f.....F..#\n#.TT...~~~.#\n############")
+        .level("temperature = -5")
+        .legend('f', "trap = \"fireball\"")
+        .legend('F', "trap = \"frost\"")
+        .legend('T', "terrain = \"water\", ice = 200")
+        .legend('~', "terrain = \"water\"")
+        .start("hp = 100")
+}
 
 /// A heavy beast that makes way for anyone.
 const OX: &str = r##"
@@ -118,46 +86,22 @@ weight = 400000
 faction = "peaceful"
 "##;
 
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/ox.toml", OX);
-    // Strong (St 40, To 40: a limit of 180 kg), so heavy loads still move.
-    for (name, level) in [
-        ("pond", POND),
-        ("warm", WARM),
-        ("crossing", CROSSING),
-        ("ferry", FERRY),
-    ] {
-        files.insert(&format!("levels/{name}.toml"), level);
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!(
-                "name = \"{name}\"\nstart_level = \"{name}\"\nhp = 20\n\
-                 stats = {{ strength = 40, toughness = 40 }}\n"
-            ),
-        );
-    }
-    // Tough enough for a fireball and a burst of frost.
-    files.insert("levels/bursts.toml", BURSTS);
-    files.insert(
-        "scenarios/bursts.toml",
-        "name = \"bursts\"\nstart_level = \"bursts\"\nhp = 100\n",
-    );
-    // The courtyard in deep winter and in high summer.
-    for (name, month) in [("winter_yard", 12), ("summer_yard", 6)] {
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!(
-                "name = \"{name}\"\nstart_level = \"courtyard\"\nhp = 20\n\
-                 start_date = [1444, {month}, 20]\nstart_time = \"10:00\"\n"
-            ),
-        );
-    }
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
+/// Strong (St 40, To 40: a limit of 180 kg), so heavy loads still move.
+fn world(place: Scene) -> World {
+    (place.start("hp = 20\nstats = { strength = 40, toughness = 40 }"))
+        .file("data/creatures/ox.toml", OX)
+        .world()
+}
 
-fn world(scenario: &str) -> World {
-    World::new(CONTENT.clone(), scenario, None).expect("scenario starts")
+/// The courtyard at ten on the 20th of `month`.
+fn yard(month: u32) -> World {
+    let scenario = format!(
+        "name = \"yard\"\nstart_level = \"courtyard\"\nhp = 20\n\
+         start_date = [1444, {month}, 20]\nstart_time = \"10:00\"\n"
+    );
+    scene("")
+        .file("scenarios/yard.toml", &scenario)
+        .world_of("yard")
 }
 
 fn said(world: &World, text: &str) -> bool {
@@ -192,19 +136,19 @@ const THICK: Pos = Pos::new(4, 3);
 #[test]
 fn dungeons_keep_their_temperature_and_the_sky_follows_the_weather() {
     // The hub has none of its own: the dungeon default.
-    let hub = world("showcase");
+    let hub = crate::test_support::world("showcase");
     assert_eq!(hub.temperature(), Temperature::degrees(10));
-    assert_eq!(world("pond").temperature(), Temperature::degrees(-5));
+    assert_eq!(world(pond()).temperature(), Temperature::degrees(-5));
     // Branches by depth: colder deeper.
     let depths = CONTENT.dungeon("depths").expect("the depths");
     let at = |d| depths.plan(d).and_then(|p| p.temperature);
     assert_eq!(at(1), Some(Temperature::degrees(10)));
     assert_eq!(at(4), Some(Temperature::degrees(8)));
     assert_eq!(at(8), Some(Temperature::degrees(6)));
-    let mut deep = world("depths");
+    let mut deep = crate::test_support::world("depths");
     assert_eq!(deep.temperature(), Temperature::degrees(10));
     // Under the open sky it is the weather's. The player feels it wherever they are.
-    let mut yard = world("winter_yard");
+    let mut yard = yard(12);
     let outdoors = |w: &World| temperature::outdoors(w.seed(), w.time(), CONTENT.climate(), None);
     assert_eq!(yard.temperature(), outdoors(&yard));
     run(&mut yard, "rest:dusk");
@@ -218,7 +162,7 @@ fn dungeons_keep_their_temperature_and_the_sky_follows_the_weather() {
 
 #[test]
 fn ice_looks_like_its_thickness_and_open_water_like_water() {
-    let w = world("pond");
+    let w = world(pond());
     assert_eq!(terrain_id(&w, THIN), "thin_ice");
     assert_eq!(terrain_id(&w, ICE), "ice");
     assert_eq!(terrain_id(&w, THICK), "thick_ice");
@@ -248,11 +192,11 @@ fn ice_map(w: &World) -> (BTreeMap<Pos, crate::ice::Ice>, Vec<TerrainId>) {
 #[test]
 fn water_freezes_lazily_and_alike_however_the_time_passes() {
     // A day at -5 °C: by resting, by waiting, and by the dev skip (nobody acts).
-    let mut rested = world("pond");
+    let mut rested = world(pond());
     run(&mut rested, "rest:24h");
-    let mut waited = world("pond");
+    let mut waited = world(pond());
     run(&mut waited, "wait*600 rest:23h");
-    let mut skipped = world("pond");
+    let mut skipped = world(pond());
     run(&mut skipped, "skip:5h skip:19h");
     assert_eq!(rested.time(), skipped.time());
     assert_eq!(waited.time(), skipped.time());
@@ -278,7 +222,7 @@ fn water_freezes_lazily_and_alike_however_the_time_passes() {
 
 #[test]
 fn ice_melts_in_the_warmth() {
-    let mut w = world("warm");
+    let mut w = world(warm());
     run(&mut w, "rest:24h");
     // 5 °C melts 36 mm a day: thin ice is gone, thick ice thinner.
     assert_eq!(mm(&w, Pos::new(3, 1)), 200 - 36);
@@ -291,10 +235,10 @@ fn ice_melts_in_the_warmth() {
 fn ice_holds_by_weight_carried_things_included() {
     // Thin ice gives way under a person; thick ice holds one, and 5 cm holds one alone (87.5
     // kg).
-    let mut w = world("pond");
+    let mut w = world(pond());
     run(&mut w, "move:S move:SE");
     assert!(said(&w, PLUNGE), "thin ice gives way under a person");
-    let mut w = world("pond");
+    let mut w = world(pond());
     let player = w.player_id();
     run(&mut w, "move:S move:E move:E move:SE");
     assert_eq!(w.player_pos(), THICK);
@@ -306,7 +250,7 @@ fn ice_holds_by_weight_carried_things_included() {
     // for sure.
     // From the thick ice (which holds anything) onto the 5 cm ice, laden.
     let to_thick = "move:S move:E move:E move:SE";
-    let mut w = world("pond");
+    let mut w = world(pond());
     carry_rocks(&mut w, player, 144);
     run(&mut w, to_thick);
     assert_eq!(w.player_pos(), THICK);
@@ -316,14 +260,14 @@ fn ice_holds_by_weight_carried_things_included() {
     assert_eq!(terrain_id(&w, ICE), "water");
     // Between what it holds and twice that, the gameplay stream decides; if it holds, it
     // creaks. Under what it holds, nothing is drawn.
-    let mut light = world("pond");
+    let mut light = world(pond());
     carry_rocks(&mut light, player, 10); // 78 kg
     run(&mut light, to_thick);
     let rng = draws(&light);
     run(&mut light, "move:W");
     assert_eq!(light.player_pos(), ICE);
     assert_eq!(draws(&light), rng, "safe ice draws nothing");
-    let mut heavy = world("pond");
+    let mut heavy = world(pond());
     carry_rocks(&mut heavy, player, 30); // 94 kg: a 7 % chance
     run(&mut heavy, to_thick);
     let rng = draws(&heavy);
@@ -336,8 +280,7 @@ fn ice_holds_by_weight_carried_things_included() {
 /// 5 cm ice holds breaks it for sure, whatever it carries.
 #[test]
 fn the_ice_bears_the_players_own_body() {
-    let spec: crate::character::CharacterSpec = "human,warrior".parse().expect("a character");
-    let mut w = World::with_character(CONTENT.clone(), "pond", None, Some(&spec)).expect("starts");
+    let mut w = pond().character("human,warrior").world();
     run(&mut w, "move:S move:E move:E move:SE");
     assert_eq!(w.player_pos(), THICK);
     let holds = ice::holds(mm(&w, ICE) * 1000);
@@ -351,7 +294,7 @@ fn the_ice_bears_the_players_own_body() {
 
 #[test]
 fn falling_through_hurts_a_little_and_climbing_out_takes_a_few_turns() {
-    let mut w = world("pond");
+    let mut w = world(pond());
     let (hp, _) = w.perception().own_hp();
     let out = run(&mut w, "move:S move:SE");
     assert_eq!(w.player_pos(), THIN);
@@ -381,7 +324,7 @@ fn falling_through_hurts_a_little_and_climbing_out_takes_a_few_turns() {
 
 #[test]
 fn the_cold_never_takes_the_last_hit_point() {
-    let mut w = world("pond");
+    let mut w = world(pond());
     let player = w.player_id();
     w.state.actors.get_mut(&player).expect("player").hp = 1;
     run(&mut w, "move:S move:SE");
@@ -392,7 +335,7 @@ fn the_cold_never_takes_the_last_hit_point() {
 
 #[test]
 fn what_lay_on_the_ice_sinks_to_the_bottom_and_can_be_fished_out() {
-    let mut w = world("pond");
+    let mut w = world(pond());
     let dagger_at = Pos::new(7, 3);
     run(&mut w, "move:E*7 move:S move:SW");
     assert_eq!(w.player_pos(), dagger_at);
@@ -407,7 +350,7 @@ fn what_lay_on_the_ice_sinks_to_the_bottom_and_can_be_fished_out() {
 
 #[test]
 fn a_hole_refreezes_and_wading_breaks_a_skin_of_ice() {
-    let mut w = world("pond");
+    let mut w = world(pond());
     run(&mut w, "move:S move:SE");
     assert_eq!(mm(&w, THIN), 0);
     // Ten minutes at -5 °C: a skin too thin to look like ice, on all the open water.
@@ -427,7 +370,7 @@ fn a_hole_refreezes_and_wading_breaks_a_skin_of_ice() {
 
 #[test]
 fn creatures_fall_through_too() {
-    let mut w = world("crossing");
+    let mut w = world(crossing());
     let deer = (w.state.actors.values())
         .find(|a| a.kind == ActorKind::Creature)
         .map(|a| a.id)
@@ -452,7 +395,7 @@ fn creatures_fall_through_too() {
 
 #[test]
 fn one_who_makes_way_onto_the_ice_may_fall_through() {
-    let mut w = world("ferry");
+    let mut w = world(ferry());
     let ox = (w.state.actors.values())
         .find(|a| a.kind == ActorKind::Creature)
         .map(|a| a.id)
@@ -468,7 +411,7 @@ fn one_who_makes_way_onto_the_ice_may_fall_through() {
 
 #[test]
 fn an_instant_frost_freezes_the_water_it_reaches() {
-    let mut w = world("pond");
+    let mut w = world(pond());
     let out = run(&mut w, "freeze:3,2,1");
     assert!(!out[0].took_turn && out[0].elapsed.is_zero());
     // It shows as a cold burst over the cells it reached (`frost_burst`, data/effects.toml).
@@ -484,7 +427,7 @@ fn an_instant_frost_freezes_the_water_it_reaches() {
     assert_eq!(mm(&w, THICK), 200);
     assert_eq!(mm(&w, Pos::new(6, 2)), 0, "out of reach");
     // Walls stop it: the puddle behind one stays open.
-    let mut w = world("pond");
+    let mut w = world(pond());
     run(&mut w, "freeze:6,5,2");
     assert_eq!(mm(&w, Pos::new(6, 4)), 100);
     assert_eq!(mm(&w, Pos::new(8, 5)), 0, "behind the wall");
@@ -492,7 +435,7 @@ fn an_instant_frost_freezes_the_water_it_reaches() {
 
 #[test]
 fn heat_melts_the_ice_and_whoever_stood_on_it_falls_in() {
-    let mut w = world("pond");
+    let mut w = world(pond());
     run(&mut w, "move:S move:E move:E move:SE");
     assert_eq!(w.player_pos(), THICK);
     let (hp, _) = w.perception().own_hp();
@@ -513,7 +456,7 @@ fn heat_melts_the_ice_and_whoever_stood_on_it_falls_in() {
 
 #[test]
 fn a_fireball_melts_the_ice_and_a_burst_of_frost_freezes_the_water() {
-    let mut w = world("bursts");
+    let mut w = bursts().world();
     let (near, far) = (Pos::new(2, 2), Pos::new(3, 2));
     assert_eq!((mm(&w, near), mm(&w, far)), (200, 200));
     run(&mut w, "move:E");
@@ -536,7 +479,7 @@ fn a_fireball_melts_the_ice_and_a_burst_of_frost_freezes_the_water() {
 
 #[test]
 fn blasts_shatter_only_thin_enough_ice() {
-    let mut w = world("pond");
+    let mut w = world(pond());
     let mut events = Vec::new();
     let broke = w.shock(Pos::new(3, 3), 1, Shock::Blast(100_000), &mut events);
     assert_eq!(broke, 2, "the thin ice and the 6 cm ice");
@@ -548,7 +491,7 @@ fn blasts_shatter_only_thin_enough_ice() {
 #[test]
 fn ice_survives_a_save_and_replays_reproduce_it() {
     crate::test_support::replays_and_saves(
-        world("pond"),
+        world(pond()),
         "move:S move:SE move:E freeze:6,2,1 rest:3h move:W thaw:2,3,0 wait move:E*3",
     );
 }
@@ -558,7 +501,7 @@ fn a_long_absence_catches_up_at_once_and_exactly() {
     // Leave the winter courtyard for the hub for a year and come back: the pond froze and
     // thawed with every day of it, worked out on the way back in.
     let away = |skips: &str| {
-        let mut w = world("winter_yard");
+        let mut w = yard(12);
         run(&mut w, "freeze:20,14,2");
         let to_hub = "move:W move:W";
         run(&mut w, to_hub);
@@ -584,9 +527,9 @@ fn a_long_absence_catches_up_at_once_and_exactly() {
 #[test]
 fn the_courtyard_pond_is_frozen_in_deep_winter_and_open_in_high_summer() {
     let pond = Pos::new(20, 14);
-    let winter = world("winter_yard");
+    let winter = yard(12);
     assert!(mm(&winter, pond) >= 50, "{}", mm(&winter, pond));
-    let summer = world("summer_yard");
+    let summer = yard(6);
     assert_eq!(mm(&summer, pond), 0);
     assert_eq!(terrain_id(&summer, pond), "water");
 }
@@ -595,12 +538,11 @@ fn the_courtyard_pond_is_frozen_in_deep_winter_and_open_in_high_summer() {
 fn the_loader_refuses_ice_with_a_blank_glyph_among_its_variants() {
     // A lone cell of ice (a frozen well) is drawn by one variant: a blank one leaves a bare box
     // of the ice's colour that reads as nothing, so every variant of ice is a mark.
-    let mut files = ContentFiles::builtin();
-    files.insert(
+    let rime = scene("").file(
         "data/terrain/999-rime.toml",
         "[[terrain]]\nid = \"rime\"\nform = \"ground\"\nname = \"rime\"\nglyph = \"·\"\nvariants = \"· ·\"\n\
          fg = \"#aec4da\"\nbg = \"#2a3e53\"\nice = 20\n",
     );
-    let err = Content::load(&files).expect_err("refused").to_string();
+    let err = rime.refusal();
     assert!(err.contains("ice shows a mark on every cell"), "{err}");
 }

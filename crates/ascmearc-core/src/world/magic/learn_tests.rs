@@ -5,10 +5,10 @@
 
 use super::caster_tests::sp;
 use super::learn::Lesson;
-use crate::content::{Band, ContentFiles, SpellId, drawn_among};
+use crate::content::{Band, SpellId, drawn_among};
 use crate::skills::Effect;
 use crate::stats::Stat;
-use crate::test_support::{builtin, english_of, last, run};
+use crate::test_support::{builtin, english_of, last, run, scene};
 use crate::world::*;
 
 /// The pack: a, two grimoires of fireball (Fireball, difficulty 19); b, one of lightning (Lightning
@@ -29,25 +29,15 @@ pub(super) fn seeded(map: &str, mana: u16, seed: Option<u64>) -> World {
 /// [`seeded`], a failed read crumbling its grimoire `crumble` percent of the time (`None`: the
 /// study rules' own).
 pub(super) fn crumbling(map: &str, mana: u16, seed: Option<u64>, crumble: Option<u8>) -> World {
-    let mut files = ContentFiles::builtin();
+    let mut place = scene(map)
+        .legend('r', "creature = \"rat\"")
+        .start(&format!("hp = 500\nmana = {mana}\n{PACK}"));
     if let Some(crumble) = crumble {
         let to = format!("crumble = {crumble}\n");
-        files.replace_in_table("study", "crumble = 25\n", &to);
+        place = place.edit("study", "crumble = 25\n", &to);
     }
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = 500\nmana = {mana}\n{PACK}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "hall", seed).expect("world");
+    let content = place.content();
+    let mut w = World::new(content, "scene", seed).expect("world");
     // Trained in Decipher script, at nothing: allowed to study, with no points on the check.
     set_decipher(&mut w, 0);
     w
@@ -386,7 +376,7 @@ fn learned_spells_survive_saves_and_replays() {
     assert_eq!(back.spells, w.state.player().spells);
     // By a character trained by their class.
     let wizard: CharacterSpec = "human,wizard".parse().expect("a character");
-    let w = World::with_character(w.content.clone(), "hall", None, Some(&wizard)).expect("world");
+    let w = World::with_character(w.content.clone(), "scene", None, Some(&wizard)).expect("world");
     crate::test_support::replays_and_saves(w, "identify read:b wait read:c");
 }
 

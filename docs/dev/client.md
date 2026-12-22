@@ -170,8 +170,9 @@ surface are the host's.
   first waits only for its own: software WebGPU compiles each slowly): switching the light mode
   chooses another pipeline. Each
   bind group entry is visible only to the stages that read it (a test holds the layouts).
-- **No unsafe** but the Dock icon's AppKit call (`crates/ascmearc-host/src/dock.rs`) and the
-  speakers' CoreAudio read: the uniforms are packed by hand.
+- **No unsafe** but the Dock icon's AppKit call (`crates/ascmearc-host/src/dock.rs`), the
+  speakers' CoreAudio read, and the sound threads' priority on macOS
+  (`crates/ascmearc-audio/src/priority.rs`): the uniforms are packed by hand.
 - **The layer order** is in `rendering.md` "The layers".
 - **Bloom has no tonemapping**: a colour within display range is unchanged, so a frame with
   nothing overbright is the same picture with bloom and without. Two halos, a tight one and a
@@ -250,8 +251,10 @@ The same `ascmearc-host` built for wasm32 runs the `App` on a `<canvas>` with We
 - **The numpad is told apart only with the kitty protocol**; without it, Home, PageUp, End,
   and PageDown are default diagonals for every client (`settings/bindings.rs`).
 - **Stderr points at the log file** while the alternate screen is up. Leaving restores the
-  terminal on quit, on an error, and on a panic; SIGTERM, SIGHUP, and SIGINT from outside are
-  `CloseRequested`, so the run is saved. Ctrl+C in raw mode is a key.
+  terminal on quit, on an error, and on a panic of the host's thread (a helper's, which the
+  game survives, only goes to the log). SIGTERM, SIGHUP, and SIGINT from outside are
+  `CloseRequested`, and an error gives the client its last frame, so the run is saved. Ctrl+C
+  in raw mode is a key.
 - **Sound is the window host's output** (`ascmearc-audio`'s `sound.rs`), never hushed for
   focus. **No sound over SSH, by design** (the owner, 2026-12-15): the game sounds on the
   machine it runs on.

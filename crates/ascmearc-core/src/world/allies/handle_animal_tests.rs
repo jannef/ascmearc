@@ -5,13 +5,12 @@
 //! enhancements (its Handle animal, Animal companion's flank) stack on the shared ones.
 
 use crate::ability::{Ability, Source};
-use crate::content::{ClassActive, ContentFiles, CreatureSpawn, Need};
+use crate::content::{ClassActive, CreatureSpawn, Need};
 use crate::geom::Pos;
 use crate::skills::{SkillId, Trained};
 use crate::talent::{Candidate, Refusal, may_take};
-use crate::test_support::builtin;
+use crate::test_support::{builtin, scene};
 use crate::world::*;
-use std::sync::Arc;
 
 /// The three talents, with the Handle animal and the level each asks.
 const PICKS: [(&str, u16, u8); 3] = [
@@ -23,20 +22,10 @@ const PICKS: [(&str, u16, u8); 3] = [
 /// A lit hall: a commoner (trained in Handle animal) and a wolf beside them, adopted as their
 /// companion, as a tame makes it.
 fn commoner_with_a_beast() -> World {
-    let level = "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-                 ##########\n#........#\n#.@w.....#\n#........#\n##########\n'''\n\
-                 [legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n\
-                 \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-                 \"w\" = { terrain = \"floor\", creature = \"wolf\", faction = \"wildlife\" }\n";
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", level);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\n\
-         character = { race = \"human\", class = \"commoner\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "hall", Some(7)).expect("world");
+    let hall = scene("##########\n#........#\n#.@w.....#\n#........#\n##########");
+    let hall = hall.legend('w', "creature = \"wolf\", faction = \"wildlife\"");
+    let hall = hall.start("character = { race = \"human\", class = \"commoner\" }");
+    let mut w = hall.seed(7).world();
     let wolf = (w.state.actors.values())
         .find(|a| w.content().creature(a.creature).id == "wolf")
         .map(|a| a.id)

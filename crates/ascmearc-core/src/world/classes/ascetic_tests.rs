@@ -8,12 +8,11 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::{AttackKind, parse_actions};
 use crate::character::CharacterSpec;
 use crate::combat::Strike;
-use crate::content::{ClassActive, ContentFiles};
+use crate::content::ClassActive;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::rng::Rng;
-use crate::test_support::spoken;
-use crate::test_support::{Rolled, builtin, last, rig_blow, rig_each, run};
+use crate::test_support::{Rolled, builtin, last, rig_blow, rig_each, run, scene, spoken};
 use crate::world::*;
 
 /// Why the player cannot use `active` now, as the abilities menu has it; `None` without it.
@@ -422,13 +421,11 @@ fn stillness_ends_what_holds_and_clouds_at_once_and_no_more() {
 
 #[test]
 fn stillness_names_only_statuses_the_content_has() {
-    let mut files = ContentFiles::builtin();
     let still = include_str!("../../../../../assets/data/talents/still_mind.toml");
     let bad = still.replace("\"webbed\",", "\"befuddled\",");
-    files.insert("data/talents/still_mind.toml", &bad);
-    let err = Content::load(&files)
-        .expect_err("unknown status")
-        .to_string();
+    let err = scene("")
+        .file("data/talents/still_mind.toml", &bad)
+        .refusal();
     assert!(err.contains("unknown status `befuddled`"), "{err}");
 }
 

@@ -7,9 +7,9 @@
 //! gives, never below the offence's least; what Pray says.
 
 use super::sacrifice_tests::{
-    ALTAR, at, lay, lay_stacks, on_altar, own, piety, pray, rules, stack, strain, world_of,
+    ALTAR, at, chapel, lay, lay_stacks, on_altar, own, piety, pray, rules, stack, strain, world_of,
 };
-use crate::content::{ContentFiles, CreatureSpawn, OutcomeDef, OutcomeTier};
+use crate::content::{CreatureSpawn, OutcomeDef, OutcomeTier};
 use crate::object::Stack;
 use crate::test_support::{english_of, peek, said, said_text};
 use crate::world::*;
@@ -249,13 +249,12 @@ fn the_wraths_tier_is_the_strains_and_never_below_the_offences_least() {
     pray(&mut w);
     assert!(befell(&w, &outcome), "700 strain");
     // A least of great over a strain that gives minor.
-    let mut files = ContentFiles::builtin();
-    files.replace_in_table(
+    let gravest = chapel(&own("old_scales")).edit(
         "faiths",
         "{ corpse = \"dragon\", strain = 500, least_wrath = \"moderate\" }",
         "{ corpse = \"dragon\", strain = 10, least_wrath = \"great\" }",
     );
-    let mut w = world_of(files, &own("old_scales"), "old_scales", 0);
+    let mut w = world_of(gravest, "old_scales", 0);
     let gorgon = corpses(&w, "gorgon", 1);
     lay_stacks(&mut w, gorgon);
     let outcome = next_wrath(&w, OutcomeTier::Great);

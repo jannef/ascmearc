@@ -6,9 +6,7 @@
 
 use crate::action::{AttackKind, parse_actions};
 use crate::combat::{Category, Defence, Target};
-use crate::content::ContentFiles;
-use crate::test_support::draws;
-use crate::test_support::texts;
+use crate::test_support::{Scene, draws, scene, texts};
 use crate::world::*;
 
 /// A hall split by a wall: the player in the west part, a goblin at `k` beside them, another
@@ -21,30 +19,17 @@ const HALL: &str = "\
 ############
 ";
 
-/// The built-in content with [`HALL`] at `ambient` light.
+/// [`HALL`] at `ambient` light.
 pub(super) fn world(ambient: u8) -> World {
-    world_on(ContentFiles::builtin(), ambient)
+    hall(ambient).world()
 }
 
-/// [`world`] on `files`.
-fn world_on(mut files: ContentFiles, ambient: u8) -> World {
-    files.insert(
-        "levels/test_surprise.toml",
-        &format!(
-            "name = \"Test\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = \'\'\'\n{HALL}\'\'\'\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"goblin\" }}\n\
-             \"K\" = {{ terrain = \"floor\", creature = \"goblin\" }}\n\
-             \"^\" = {{ terrain = \"floor\", trap = \"alarm\" }}\n\
-             \"!\" = {{ terrain = \"floor\", trap = \"alarm\", known = true }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_surprise.toml",
-        "name = \"T\"\nstart_level = \"test_surprise\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_surprise", None).expect("world")
+fn hall(ambient: u8) -> Scene {
+    (scene(HALL.trim_end()).level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]")))
+        .legend('k', "creature = \"goblin\"")
+        .legend('K', "creature = \"goblin\"")
+        .legend('^', "trap = \"alarm\"")
+        .legend('!', "trap = \"alarm\", known = true")
 }
 
 /// The goblin standing in column `x`.
@@ -317,11 +302,7 @@ fn no_draws_while_nothing_is_unaware() {
     // them and its answers. The same rolls as where nobody hides from anyone.
     let actions = parse_actions("move:E wait*2").expect("actions");
     let mut with = world(120);
-    let mut files = ContentFiles::builtin();
-    let surprise = include_str!("../../../../../assets/data/surprise.toml");
-    let off = surprise.replacen("enabled = true", "enabled = false", 1);
-    files.insert("data/surprise.toml", &off);
-    let mut without = world_on(files, 120);
+    let mut without = hall(120).without_noticing().world();
     // Noticed already, nobody makes a noticing check (`notice.rs`).
     crate::test_support::noticed(&mut with);
     for action in &actions {

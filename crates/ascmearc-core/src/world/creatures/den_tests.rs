@@ -5,6 +5,7 @@
 
 use crate::content::{ContentFiles, CreatureSpawn, StatusId};
 use crate::noise::{Noise, SoundKind};
+use crate::test_support::scene;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -24,24 +25,15 @@ const HALL: &str = "\
 /// The built-in content with [`HALL`], its east part a teeming den, the level's header `header`;
 /// the kobolds asleep.
 fn world(header: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    let legend: String = ["a", "b", "c", "d"]
-        .map(|k| format!("\"{k}\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n"))
-        .concat();
-    files.insert(
-        "levels/test_den.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\n{header}map = '''\n{HALL}'''\n\
-             [[room]]\neffect = \"teeming\"\narea = [4, 0, 24, 6]\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n{legend}"
-        ),
-    );
-    files.insert(
-        "scenarios/test_den.toml",
-        "name = \"T\"\nstart_level = \"test_den\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_den", None).expect("world");
+    let mut w = scene(HALL)
+        .level(&format!("ambient = [120, 120, 120, 0]\n{header}"))
+        .level("[[room]]\neffect = \"teeming\"\narea = [4, 0, 24, 6]")
+        .legend('a', "creature = \"kobold\"")
+        .legend('b', "creature = \"kobold\"")
+        .legend('c', "creature = \"kobold\"")
+        .legend('d', "creature = \"kobold\"")
+        .world();
+    let content = w.content().clone();
     crate::test_support::noticed(&mut w);
     let asleep = asleep(&w);
     let ids: Vec<ActorId> = (w.state.actors.values())
@@ -99,9 +91,8 @@ fn bad_swarms_are_refused() {
         "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 900, loot_level = 1, per_sleepers = 4 }",
         "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 1, per_sleepers = 0 }",
     ] {
-        let mut files = ContentFiles::builtin();
-        files.replace_table("room_effects", &shipped.replace(good, bad));
-        assert!(Content::load(&files).is_err(), "{bad}");
+        let swarm = scene("").edit("room_effects", good, bad);
+        assert!(swarm.load().is_err(), "{bad}");
     }
 }
 
@@ -304,13 +295,11 @@ impl Warren {
 }
 
 static WARREN_DEN: std::sync::LazyLock<Warren> = std::sync::LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
     let dungeons = format!(
         "{}{WARREN}",
         include_str!("../../../../../assets/data/dungeons.toml")
     );
-    files.insert("data/dungeons.toml", &dungeons);
-    let content = Arc::new(Content::load(&files).expect("content"));
+    let content = scene("").file("data/dungeons.toml", &dungeons).content();
     let teeming = content.room_effects().id("teeming").expect("teeming");
     let (seed, level) =
         crate::test_support::rig_level(&content, ("showcase", "warren:1"), None, |_, level| {

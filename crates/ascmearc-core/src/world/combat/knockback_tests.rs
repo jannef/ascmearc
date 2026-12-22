@@ -7,7 +7,7 @@
 use crate::content::{CombatStance, ContentFiles, STAMINA};
 use crate::dice::Dice;
 use crate::geom::Dir;
-use crate::test_support::{Rolled, peek, rig_blow};
+use crate::test_support::{Rolled, peek, rig_blow, scene};
 use crate::world::combat::plant::Planted;
 use crate::world::*;
 
@@ -70,46 +70,24 @@ natural = { defence = 0, protection = 40, name = "stone skin" }
 traits = ["incorporeal"]
 "##;
 
-fn level(map: &str) -> String {
-    format!(
-        r##"name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
-{map}'''
-[legend]
-"@" = {{ terrain = "floor", spawn = "player" }}
-"r" = {{ terrain = "floor", creature = "wt_rock" }}
-"p" = {{ terrain = "floor", creature = "wt_post" }}
-"k" = {{ terrain = "floor", creature = "wt_kite" }}
-"o" = {{ terrain = "floor", creature = "wt_ghost" }}
-"~" = {{ terrain = "deep_water" }}
-"^" = {{ terrain = "floor", trap = "pit" }}
-"t" = {{ terrain = "water", ice = 20 }}
-"=" = {{ terrain = "lava" }}
-"##
-    )
-}
-
 /// A world on `map` where nobody but the player acts; the player, bare-handed at Unarmed 10,
 /// holds a full pool of stamina.
 fn world(map: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/weapon_abilities/zz_wt_drive.toml", ABILITY);
-    files.insert("data/creatures/zz_wt_rock.toml", CREATURES);
-    files.edit_table("stances", |text| format!("{text}{STANCE}"));
-    files.insert("levels/wt_yard.toml", &level(map));
-    files.insert(
-        "scenarios/wt_yard.toml",
-        "name = \"Yard\"\nstart_level = \"wt_yard\"\nhp = 1000\nstats = { toughness = 14 }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "wt_yard", None).expect("world");
+    let stances = ContentFiles::builtin().table_text("stances");
+    let yard = (scene(map.trim_end()).legend('r', "creature = \"wt_rock\""))
+        .legend('p', "creature = \"wt_post\"")
+        .legend('k', "creature = \"wt_kite\"")
+        .legend('o', "creature = \"wt_ghost\"")
+        .legend('~', "terrain = \"deep_water\"")
+        .legend('^', "trap = \"pit\"")
+        .legend('t', "terrain = \"water\", ice = 20")
+        .legend('=', "terrain = \"lava\"");
+    let mut w = (yard.start("stats = { toughness = 14 }").still())
+        .file("data/weapon_abilities/zz_wt_drive.toml", ABILITY)
+        .file("data/creatures/zz_wt_rock.toml", CREATURES)
+        .file("data/stances.toml", &format!("{stances}{STANCE}"))
+        .world();
     let player = w.player_id();
-    for actor in w.state.actors.values_mut() {
-        if actor.id != player {
-            actor.energy = -1_000_000_000;
-        }
-    }
     let table = w.content().weapon_skills();
     let unarmed = table.id("unarmed").expect("unarmed");
     w.player_mut().weapon_skills = crate::weapon_skills::WeaponSkills::from_values([(unarmed, 10)]);

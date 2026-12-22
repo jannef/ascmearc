@@ -4,10 +4,9 @@
 //! terror take creatures up to the rod's own level; no mana, no use; a rod type is unknown until used or identified; the effects dig, teleport,
 //! and put to sleep or to flight; rod labels leave the scrolls' and wands' as they were.
 
-use crate::content::ContentFiles;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::talent::TalentMods;
-use crate::test_support::{builtin, run};
+use crate::test_support::{builtin, run, scene};
 use crate::world::*;
 
 /// The pack: a, a rod of digging; b, a rod of sleep; c, a rod of teleport other; d, a rod of
@@ -26,26 +25,15 @@ fn world() -> World {
 
 /// The hall with creatures `south` at `r` and `farther` at `o`, and more content `extra`.
 fn world_of(south: &str, farther: &str, extra: &[(&str, String)]) -> World {
-    let mut files = ContentFiles::builtin();
+    let mut place = scene(HALL)
+        .legend('G', "terrain = \"granite\"")
+        .legend('r', &format!("creature = \"{south}\""))
+        .legend('o', &format!("creature = \"{farther}\""))
+        .start(&format!("hp = 500\nmana = 40\n{PACK}"));
     for (path, text) in extra {
-        files.insert(path, text);
+        place = place.file(path, text);
     }
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{HALL}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"G\" = \"granite\"\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"{south}\" }}\n\
-             \"o\" = {{ terrain = \"floor\", creature = \"{farther}\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = 500\nmana = 40\n{PACK}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", Some(3)).expect("world")
+    place.seed(3).world()
 }
 
 fn said(w: &World) -> String {
@@ -454,16 +442,18 @@ fn every_rod_type_has_its_own_label() {
 #[test]
 fn rod_data_is_checked() {
     let load = |rod: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "data/objects/test_rod.toml",
-            &format!(
-                "[[object]]\nid = \"test_rod\"\nname = \"test rod\"\nglyph = \"-\"\n\
+        scene("")
+            .file(
+                "data/objects/test_rod.toml",
+                &format!(
+                    "[[object]]\nid = \"test_rod\"\nname = \"test rod\"\nglyph = \"-\"\n\
                  fg = \"#ffffff\"\nclass = \"rods\"\nmaterials = [\"iron\"]\nweight = 10\n\
                  value = 1\nslot = \"missile_weapon\"\n[object.rod]\n{rod}\n"
-            ),
-        );
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+                ),
+            )
+            .load()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     };
     assert_eq!(load("effect = \"digging\"\nmana = 3"), Ok(()));
     // The cost is the author's.

@@ -6,11 +6,11 @@ use crate::content::ZoneKind;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::run;
 use crate::world::magic::caster_tests::{kobold_at, sp};
-use crate::world::magic::spell_type_tests::{cast, cell, files, start};
+use crate::world::magic::spell_type_tests::{cast, cell, pond_hall, start};
 use crate::world::*;
 
 fn hall(seed: u64) -> World {
-    let mut w = start(Arc::new(Content::load(&files()).expect("content")), seed);
+    let mut w = start(pond_hall(), seed);
     for spell in ["fume", "flare", "gale"] {
         w.player_mut()
             .spells

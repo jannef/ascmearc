@@ -121,22 +121,6 @@ slot = "tool"
 light = "sun_lantern"
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-" " = "sun_void"
-"." = "sun_grass"
-"#" = "sun_wall"
-"T" = "sun_tree"
-"b" = "sun_bush"
-"s" = "sun_stump"
-"=" = "sun_porch"
-"+" = "sun_door_closed"
-"'" = "sun_door_open"
-"@" = { terrain = "sun_grass", spawn = "player" }
-"P" = { terrain = "sun_porch", spawn = "player" }
-"r" = { terrain = "sun_grass", creature = "sun_rat" }
-"##;
-
 /// A world on one level of `kind` with `map`, starting at `time` (`hh:mm`) with normal eyes and an
 /// unlit lantern, under a sky without moons.
 fn world(map: &str, kind: &str, time: &str) -> World {
@@ -148,21 +132,31 @@ fn world(map: &str, kind: &str, time: &str) -> World {
 /// and a clear sky at 30° N on an untilted world: every day the sun rises at about six, stands
 /// 60° high in the south at noon, and sets at about six, so these tests read one plain day.
 pub(super) fn sky_world(map: &str, kind: &str, date: [u32; 3], time: &str, sky: &str) -> World {
-    let level = format!("name = \"Test\"\nkind = \"{kind}\"\nmap = '''\n{map}'''\n{LEGEND}");
-    let scenario = format!(
-        "name = \"T\"\nstart_level = \"sun\"\nwield = [\"sun_lantern\"]\n\
-         start_time = \"{time}\"\nstart_date = {date:?}\n"
-    );
     let lights = crate::content::ContentFiles::builtin().table_text("lights") + LIGHTS;
-    (scene("").without_weather())
+    // The player starts at `@` on the grass, or at `P` on a porch.
+    let under = if map.contains('P') { "porch" } else { "grass" };
+    (scene(&map.replace('P', "@")).level(&format!("kind = \"{kind}\"\nambient = [0, 0, 0, 0]")))
+        .legend(' ', "terrain = \"sun_void\"")
+        .legend('.', "terrain = \"sun_grass\"")
+        .legend('#', "terrain = \"sun_wall\"")
+        .legend('T', "terrain = \"sun_tree\"")
+        .legend('b', "terrain = \"sun_bush\"")
+        .legend('s', "terrain = \"sun_stump\"")
+        .legend('=', "terrain = \"sun_porch\"")
+        .legend('+', "terrain = \"sun_door_closed\"")
+        .legend('\'', "terrain = \"sun_door_open\"")
+        .legend('@', &format!("terrain = \"sun_{under}\""))
+        .legend('r', "terrain = \"sun_grass\", creature = \"sun_rat\"")
+        .start(&format!(
+            "wield = [\"sun_lantern\"]\nstart_time = \"{time}\"\nstart_date = {date:?}"
+        ))
+        .without_weather()
         .file("data/sky.toml", &format!("latitude = 30.0\n{sky}"))
         .file("data/terrain/zz_sun.toml", TERRAIN)
         .file("data/creatures/zz_sun.toml", CREATURES)
         .file("data/lights.toml", &lights)
         .file("data/objects/zz_sun.toml", LANTERN)
-        .file("levels/sun.toml", &level)
-        .file("scenarios/sun.toml", &scenario)
-        .world_of("sun")
+        .world()
 }
 
 fn outdoors(map: &str, time: &str) -> World {

@@ -5,10 +5,9 @@
 //! still names the `prayer` effect refused.
 
 use super::pray_tests::{devout, full_hp, hurt, pray_row, priest};
-use crate::content::ContentFiles;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
 use crate::world::magic::caster_tests::world_with;
 use crate::world::*;
 
@@ -223,9 +222,9 @@ fn a_talent_that_names_the_prayer_effect_is_refused() {
         )
     };
     let load = |effect: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert("data/talents/old_orison.toml", &talent(effect));
-        Content::load(&files)
+        scene("")
+            .file("data/talents/old_orison.toml", &talent(effect))
+            .load()
     };
     if let Err(e) = load("{ kind = \"pilgrim\" }") {
         panic!("the file is sound: {e}");

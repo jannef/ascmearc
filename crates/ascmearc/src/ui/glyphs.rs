@@ -66,7 +66,8 @@ pub(super) fn emit(
     let tilt = shape.map;
     free.clip = grid.clip;
     // Terrain first, so creatures draw on top.
-    for &(p, terrain) in &grid.free_terrain {
+    let shown = |p| grid.gives_way.binary_search(p).is_err();
+    for &(p, terrain) in grid.free_terrain.iter().filter(|(p, _)| shown(p)) {
         let def = content.terrain(terrain);
         let phase = anim::cell_phase(p);
         let at = Vec2::new(p.x as f32, p.y as f32);
@@ -360,7 +361,7 @@ mod tests {
         grid.free_terrain = vec![(Pos::new(7, 14), altar)];
         let effects = Effects::default();
         assert!(effects.glyph_animation);
-        let scene = (game, grid);
+        let mut scene = (game, grid);
         let at = |seconds: f32| made(&scene, &effects, seconds)[0];
         let first = at(0.0);
         assert!(matches!(first.curve, Some(Curve::Pulse { .. })));
@@ -372,6 +373,10 @@ mod tests {
             })
             .collect();
         assert!(scales.iter().any(|&s| s > 1.1) && scales.contains(&1.0));
+        // Where it gives way, it is not made.
+        let all = made(&scene, &effects, 0.0);
+        scene.1.gives_way = vec![Pos::new(7, 14)];
+        assert_eq!(made(&scene, &effects, 0.0), all[1..]);
     }
 
     #[test]

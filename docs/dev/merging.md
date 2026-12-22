@@ -37,9 +37,11 @@ the snapshots all three read. When one half outgrows the other, change the filte
 The other jobs, and some steps of `Linux (wiki, smoke, golden)`, run only when the PR touches
 what they read: each is a file pattern in the `What changed` job of `.github/workflows/ci.yml`,
 the one list. A skipped job counts as passing. The vast level, docs-check, hygiene, and language
-checks run on every PR that builds. A push to `main` runs the whole
-workspace and every job (the web build and its smoke test on the push only), so a break the
-filter missed shows there. When a crate starts reading a file outside itself and its dependencies,
+checks run on every PR that builds. A run on `main` takes the whole
+workspace and every job (the web build and its smoke test there only), so a break the
+filter missed shows there. Not every commit on `main` gets one: a run finishes, only the newest
+commit waits, and those between are `cancelled`. A red `main` is seen within two runs; the merge
+that did it is among the commits since the last run that finished green. When a crate starts reading a file outside itself and its dependencies,
 add it to the script's `read_by` list; when a job starts reading more, widen its pattern.
 
 ## The integrator's merge
@@ -85,7 +87,6 @@ Take one side and regenerate; never resolve hunks in these by hand:
 |---|---|
 | `wiki/src/generated/*.md` | not committed; `cargo xtask wiki` writes them |
 | insta snapshots | take `main`'s (`git checkout --theirs -- <path>`), then `INSTA_UPDATE=always cargo test -p <crate>`, then read the diff |
-| `assets/campaigns/showcase/levels/vast.toml` | either side, then `cargo xtask gen-vast` (`--check` must pass) |
 | `THIRD_PARTY_LICENSES.html` | either side, then `cargo xtask licenses` once `Cargo.lock` is settled |
 | `Cargo.lock` | `main`'s, then `cargo build --workspace` re-resolves your additions |
 | `tests/golden/*.png` | `main`'s; refreshing them can wait (`golden.md`) |

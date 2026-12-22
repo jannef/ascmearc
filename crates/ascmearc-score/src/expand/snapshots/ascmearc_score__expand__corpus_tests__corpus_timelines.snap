@@ -151,6 +151,38 @@ voice 1 "1"
   5/8        +1/8      C5
   3/4        +1/8      C7
 ignored none
+=== standard/4.10-long-endings
+timeline  1 voices  7 bars  length 7/8  notes 7
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 1/8        meter free
+bar     1    pass 2   at 1/4        meter free
+bar     3    pass 1   at 3/8        meter free
+bar     4    pass 1   at 1/2        meter free
+bar     1    pass 3   at 5/8        meter free
+bar     5    pass 1   at 3/4        meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      C4
+  3/8        +1/8      E4
+  1/2        +1/8      F4
+  5/8        +1/8      C4
+  3/4        +1/8      G4
+ignored none
+=== standard/4.10-long-last-ending
+timeline  1 voices  5 bars  length 5/8  notes 5
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 1/8        meter free
+bar     1    pass 2   at 1/4        meter free
+bar     3    pass 1   at 3/8        meter free
+bar     4    pass 1   at 1/2        meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      C4
+  3/8        +1/8      E4
+  1/2        +1/8      F4
+ignored none
 === standard/4.10-three-endings
 timeline  1 voices  6 bars  length 3/4  notes 6
 bar     1    pass 1   at 0          meter free
@@ -270,11 +302,11 @@ bar     1    pass 1   at 0          meter 1/2
 bar     2    pass 1   at 1/2        meter 1/2
 voice 1 "1"
   0          +1/4      C5
-  0          +1/2      &1 E5+1
   1/4        +1/4      D5
   1/2        +1/4      F5
-  1/2        +1/2      &1 held
   3/4        +1/4      G5
+  0          +1/2      &1 E5+1
+  1/2        +1/2      &1 held
 ignored none
 === standard/4.11-tie-into-an-ending
 timeline  1 voices  5 bars  length 5  notes 7
@@ -866,30 +898,30 @@ bar     4    pass 1   at 2          meter free
 voice 1 "1"
   0          +1/4      A4
   1/4        +1/8      C5
-  1/4        +1/8      &1 A4
-  1/4        +1/8      &2 F4
   3/8        +1/8      D5
-  3/8        +1/8      &1 A4
-  3/8        +1/8      &2 E4
   1/2        +1/8      E5
-  1/2        +1/8      &1 A4
-  1/2        +1/8      &2 D4
   5/8        +1/8      F5
-  5/8        +1/8      &1 A4
-  5/8        +1/8      &2 C4
   3/4        +1/8      G5
-  3/4        +1/8      &1 A4
-  3/4        +1/8      &2 B3
   7/8        +1/8      A5
-  7/8        +1/8      &1 A4
-  7/8        +1/8      &2 A3
   1          +1/2      G5
-  1          +1        &1 D5 (
   3/2        +1/2      F5
   2          +3/4      E5
-  2          +3/4      &1 C5 )
   11/4       +1/4      E5
+  1/4        +1/8      &1 A4
+  3/8        +1/8      &1 A4
+  1/2        +1/8      &1 A4
+  5/8        +1/8      &1 A4
+  3/4        +1/8      &1 A4
+  7/8        +1/8      &1 A4
+  1          +1        &1 D5 (
+  2          +3/4      &1 C5 )
   11/4       +1/4      &1 C5
+  1/4        +1/8      &2 F4
+  3/8        +1/8      &2 E4
+  1/2        +1/8      &2 D4
+  5/8        +1/8      &2 C4
+  3/4        +1/8      &2 B3
+  7/8        +1/8      &2 A3
 ignored none
 === standard/8.1-reserved-characters
 timeline  1 voices  1 bars  length 17/24  notes 6
