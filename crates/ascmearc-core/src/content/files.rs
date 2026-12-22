@@ -14,8 +14,8 @@ use std::path::Path;
 #[derive(Clone, Debug, Default)]
 pub struct ContentFiles {
     pub(super) files: BTreeMap<String, Cow<'static, str>>,
-    /// The paths a loader has looked up: [`Content::load`](super::Content::load) fails on any file it was
-    /// given that is not among them ([`ContentFiles::check_all_read`]).
+    /// The paths a loader has looked up: [`Content::load`](super::Content::load) fails on any file
+    /// it was given that is not among them ([`ContentFiles::check_all_read`]).
     pub(super) read: RefCell<BTreeSet<String>>,
     /// The mods laid over the files ([`ContentFiles::overlay`]), in order.
     pub(super) mods: Vec<ModStamp>,

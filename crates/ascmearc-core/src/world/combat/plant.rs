@@ -3,12 +3,13 @@
 //! `Actor::fought_as`): its bearer is planted by each of their turns that ends in the cell it
 //! began in.
 //!
-//! - **The count** ([`Rare::planted`](crate::world::turn::actor_rare::Rare::planted), saved, left out for everyone who bears no such shield):
-//!   the cell the bearer stood in as their last turn ended and how many turns in a row ended
-//!   there. Kept where every actor's action ends (`schedule.rs::run_turn`, beside
-//!   `spend_actions`): a turn that ends in the same cell adds one (an attack, a wait, a cast, a
-//!   shot, a drink: anything but a step); a turn that ends anywhere else (a step, a teleport, a
-//!   swap) sets it to 0 there. Put the shield down (or leave the stance) and the count is gone.
+//! - **The count** ([`Rare::planted`](crate::world::turn::actor_rare::Rare::planted), saved, left
+//!   out for everyone who bears no such shield): the cell the bearer stood in as their last turn
+//!   ended and how many turns in a row ended there. Kept where every actor's action ends
+//!   (`schedule.rs::run_turn`, beside `spend_actions`): a turn that ends in the same cell adds one
+//!   (an attack, a wait, a cast, a shot, a drink: anything but a step); a turn that ends anywhere
+//!   else (a step, a teleport, a swap) sets it to 0 there. Put the shield down (or leave the
+//!   stance) and the count is gone.
 //! - **Protection** ([`Actor::planted_protection`]): the count times the power's `per_turn` and
 //!   the stance's `plant` together, with no cap, added where Protection is summed
 //!   (`Actor::protection_plus`).

@@ -11,9 +11,10 @@
 //!   mark on the level opens there and then, and the strike is kept on the stone
 //!   ([`crate::content::SealStone::struck`]), so a second blow does nothing.
 //! - **A mark of the run** (`content/seal_run.rs`): its stone's strike is kept for the run too
-//!   ([`WorldState::seals_struck`](crate::world::WorldState::seals_struck)), and its gates elsewhere open as the player arrives on their
-//!   level ([`World::open_struck_gates`], `travel.rs`), never as a level is made. A strike that
-//!   opens nothing on the level is heard as from afar, the place unnamed.
+//!   ([`WorldState::seals_struck`](crate::world::WorldState::seals_struck)), and its gates
+//!   elsewhere open as the player arrives on their level ([`World::open_struck_gates`],
+//!   `travel.rs`), never as a level is made. A strike that opens nothing on the level is heard as
+//!   from afar, the place unnamed.
 //! - **`no_teleport`**: such a level lays the teleport anchor on everyone there
 //!   (`world/magic/teleport.rs`).
 //!

@@ -1,10 +1,12 @@
 //! Forms (docs/dev/character.md "Statuses, healing, and diseases"): a status with a
 //! `form` gives its bearer that creature type's body while it lasts.
 //!
-//! - **The body** is [`Inputs::creature`](crate::world::turn::actor_derived::Inputs::creature): the form's type, so everything that reads the body
-//!   (speed, attacks, glyph, hide, ears, weight) follows it. The actor's own self is kept in
-//!   [`RareInputs::underneath`](crate::world::turn::actor_derived::RareInputs::underneath): its true type, which its faction and its side of good and evil still
-//!   read ([`Actor::true_type`]), so a bear-shaped player is still the kobolds' enemy.
+//! - **The body** is [`Inputs::creature`](crate::world::turn::actor_derived::Inputs::creature): the
+//!   form's type, so everything that reads the body (speed, attacks, glyph, hide, ears, weight)
+//!   follows it. The actor's own self is kept in
+//!   [`RareInputs::underneath`](crate::world::turn::actor_derived::RareInputs::underneath): its
+//!   true type, which its faction and its side of good and evil still read ([`Actor::true_type`]),
+//!   so a bear-shaped player is still the kobolds' enemy.
 //! - **One form at a time**: the one begun last shapes it until it ends; then another it still
 //!   holds (the last in status order), else its own body ([`World::reshape`]).
 //! - **Scores**: the form's table stands in for its own species' (`Content::species`): each
@@ -33,7 +35,9 @@ use crate::stats::{PerStat, Stat};
 use crate::world::{Actor, ActorId, ActorKind, Spent, World, WorldState};
 use serde::{Deserialize, Serialize};
 
-/// What lies under an actor's form ([`RareInputs::underneath`](crate::world::turn::actor_derived::RareInputs::underneath)): `None` in its own body.
+/// What lies under an actor's form
+/// ([`RareInputs::underneath`](crate::world::turn::actor_derived::RareInputs::underneath)): `None`
+/// in its own body.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Underneath {
     /// Its true type.

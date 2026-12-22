@@ -392,19 +392,19 @@ impl World {
         }
     }
 
-    /// How fast actor `id` gets hit points back now, in percent of the normal pace: the slowest `regen` of its statuses and of the diseases that show (100
-    /// without any), times the resting bonus while the player rests, times the `regen` of a
-    /// special room it stands in (a sanctuary: three times), times what
-    /// the regeneration affixes of what it wears and wields add (+50 % is
-    /// half again as fast), with its talents' (Healthy; Sun-blessed's under the open sun). The one
-    /// place that decides it. A Starving player gets none back; disease slows it through Diseased's
-    /// `regen` and its own.
+    /// [`World::healing_rate_at`] now.
     #[cfg(test)]
     pub(crate) fn healing_rate(&self, id: ActorId) -> u32 {
         self.healing_rate_at(id, self.state.time)
     }
 
-    /// `World::healing_rate` (the tests') at `now`, a moment of [`World::live`]: the player heals the
+    /// How fast actor `id` gets hit points back at `now`, a moment of [`World::live`], in
+    /// percent of the normal pace: the slowest `regen` of its statuses and of the diseases that
+    /// show (100 without any), times the resting bonus while the player rests, times the `regen` of
+    /// a special room it stands in (a sanctuary: three times), times what the regeneration affixes
+    /// of what it wears and wields add (+50 % is half again as fast), with its talents' (Healthy;
+    /// Sun-blessed's under the open sun). The one place that decides it. A Starving player gets
+    /// none back; disease slows it through Diseased's `regen` and its own. The player heals the
     /// flavour's `birthday_healing` percent as fast on their birthday.
     pub(crate) fn healing_rate_at(&self, id: ActorId, now: GameTime) -> u32 {
         let Some(actor) = self.state.actors.get(&id) else {

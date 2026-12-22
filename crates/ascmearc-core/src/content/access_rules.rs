@@ -3,7 +3,8 @@
 use super::{Content, HungerDef, MiningRules, OutcomeTable, RequiredIds, TagDrops};
 
 impl Content {
-    /// The plural of `word` by the plural dictionary ([`Plurals::plural`](crate::lang::en::Plurals::plural)): "wolves", "goblins".
+    /// The plural of `word` by the plural dictionary
+    /// ([`Plurals::plural`](crate::lang::en::Plurals::plural)): "wolves", "goblins".
     pub fn plural(&self, word: &str) -> String {
         self.plurals.plural(word)
     }

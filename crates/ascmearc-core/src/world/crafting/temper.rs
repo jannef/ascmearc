@@ -393,9 +393,9 @@ impl World {
 
     /// The modifier and the difficulty of an attempt by `craft` on `stack` (the module docs):
     /// what every crafting check adds ([`World::craft_check`]) of the recipe's profession's stat
-    /// and skill, against [`TemperRules::against`](crate::content::TemperRules::against) the attempts
-    /// made on it so far plus that material's `work`, and Temper's `untrained` to one without
-    /// Metalcraft.
+    /// and skill, against [`TemperRules::against`](crate::content::TemperRules::against) the
+    /// attempts made on it so far plus that material's `work`, and Temper's `untrained` to one
+    /// without Metalcraft.
     pub(super) fn temper_check(&self, craft: Craft, stack: &Stack) -> (i32, i32) {
         let content = &self.content;
         let def = recipe_of(content, craft);

@@ -1,7 +1,7 @@
 //! Grades: one creature in
 //! six comes greater than its kind and one in six lesser, so two kobolds are two fights.
 //!
-//! The grade is [`Inputs::grade`](crate::world::turn::actor_derived::Inputs::grade) (−1, 0, +1), drawn once as the creature is made
+//! The grade is an [`Actor`]'s `grade` (−1, 0, +1), drawn once as the creature is made
 //! ([`draw`], one line in `travel::make_creature`) from its own stream `grade/<actor id>`
 //! ([`Rng::grade`]), so no other draw moves with it. A type with `grades = false` (the people),
 //! a unique, a mimic, an animated type but the blades (their tier's `grade_words`), and a
@@ -93,7 +93,7 @@ pub fn word(def: &CreatureDef, grade: i8) -> Option<&str> {
 }
 
 impl Actor {
-    /// Its grade as the rules read it: [`Inputs::grade`](crate::world::turn::actor_derived::Inputs::grade), but none for a kept beast (a companion
+    /// Its grade as the rules read it: its `grade`, but none for a kept beast (a companion
     /// or a familiar grows with its master instead).
     pub fn graded(&self) -> i8 {
         if self.kept().is_some() { 0 } else { self.grade }

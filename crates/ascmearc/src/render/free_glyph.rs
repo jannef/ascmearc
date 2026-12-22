@@ -464,8 +464,8 @@ pub(crate) struct Sent {
 /// again when the atlas was rebuilt too, whatever its cell size: they name its slots.
 /// `grid` is where the map's light lies (its console's cells, the light's
 /// margin about them, and the air on them), `lean` shape light's lean, for the shaped glyphs, and `keep` the share
-/// of light the darkened view keeps ([`Moment::keep`](super::lighting::Moment::keep)), for the lit ones. A step of
-/// `Client::frame`, after the map's presentation has pushed its glyphs.
+/// of light the darkened view keeps ([`Moment::keep`](super::lighting::Moment::keep)), for the lit
+/// ones. A step of `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
     resend: bool,
     free: &FreeGlyphs,

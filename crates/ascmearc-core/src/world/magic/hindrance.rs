@@ -6,9 +6,8 @@
 //!   tenths of a percent a kilogram, less its own Mage-wrought `spell_ease` (whole points, local,
 //!   never below 0), then less its armour skill's `hinder` percent (§7.3: the skill the
 //!   piece names, `armour_skill`, at the wearer's value). The shares are summed and rounded down
-//!   once, to whole percent ([`Actor::armour_spell_cost`]; `Actor::worn_spell_cost` (the tests') without the
-//!   skills' ease). No caster style eases it: Battle caster's ease moved to the armour skills
-//!   (§7.5).
+//!   once, to whole percent ([`Actor::armour_spell_cost`]). No caster style eases it: Battle
+//!   caster's ease moved to the armour skills (§7.5).
 //! - **Only gestures pay it** ([`Actor::spell_hindrance`]): a spell with a somatic component
 //!   costs × (100 + hindrance) % mana ([`crate::content::SpellRules::mana`]) and its miscast
 //!   difficulty rises a point per `armour_percent` (`miscast.rs`); a spoken-only spell is cast

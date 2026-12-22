@@ -25,10 +25,10 @@
 //! **What it keeps**: hit points, statuses, gear, and its awareness. It hunts on: its
 //! `last_seen` is the player's arrival; what it heard, its noise and post (cells of the old
 //! level) are gone, and so is its patrol route (it walks no beat here, nor back home).
-//! [`crate::world::turn::actor_rare::Rare::home`] remembers the level it first left: its death counts for a kill quest
-//! there (`fight.rs`), so a quest's quarry that follows the player out of its place still counts
-//! (a fixed band, as the arena's rats, could otherwise fall short; a unique type's goal is met
-//! by `slain` wherever it dies).
+//! [`crate::world::turn::actor_rare::Rare::home`] remembers the level it first left: its death
+//! counts for a kill quest there (`fight.rs`), so a quest's quarry that follows the player out of
+//! its place still counts (a fixed band, as the arena's rats, could otherwise fall short; a unique
+//! type's goal is met by `slain` wherever it dies).
 //!
 //! **Timing**: the follower pays the stairs' price from its own energy, as the player does, so
 //! it gets no blow out of their climb: at equal speed the player acts first on arrival, and a

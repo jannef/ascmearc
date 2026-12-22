@@ -4,8 +4,8 @@
 //!
 //! - **The capacity** ([`capacity`], the one read): [`BASE`] (2), +1 for jewellery (a ring, an
 //!   amulet), −1 for ammunition (a whole stack's one magic, the owner's), + its quality (Fine
-//!   0, Marvellous 1, Masterwork 2: [`Worked::improvements`](crate::magic::Worked::improvements) less one, never below 0, none
-//!   while damaged), + its main part's material's `binding` (−2
+//!   0, Marvellous 1, Masterwork 2: [`Worked::improvements`](crate::magic::Worked::improvements)
+//!   less one, never below 0, none while damaged), + its main part's material's `binding` (−2
 //!   to +2; silver −2, adamantium +1, mithril +2), + a gem in its ornament part (+1, a gem of the finest cut +2), + 1 for a maker's mark
 //!   (Maker's mark, [`Worked::marked`](super::Worked::marked)), at least 1 and at most
 //!   [`most`]. The per-kind caps stand beside it.

@@ -200,6 +200,12 @@ fn grow(land: &Land, main: &mut Grid<bool>, from: &[Pos]) {
     }
 }
 
+/// [`join_banks`] with no other bank.
+#[cfg(test)]
+pub(super) fn join(land: &mut Land, start: Pos, last: bool) -> Option<()> {
+    join_banks(land, (start, &[]), last)
+}
+
 /// Makes every walkable cell reachable from `start` (4-connected, stricter than the player's
 /// 8-way steps, through ways: walkable cells and closed gates, [`is_way`]): small pockets are
 /// grown over with what surrounds them, larger ones and any on the rim get a way cleared to the
@@ -213,13 +219,9 @@ fn grow(land: &Land, main: &mut Grid<bool>, from: &[Pos]) {
 /// through what is laid inside (water, ruins) when nothing else leads there, and a pocket that
 /// still has none (a lone walkable corner, the only rim cell with no cell inside beside it) is
 /// grown over, the corner too.
-#[cfg(test)]
-pub(super) fn join(land: &mut Land, start: Pos, last: bool) -> Option<()> {
-    join_banks(land, (start, &[]), last)
-}
-
-/// `join`, the cells reachable from each of `banks` as well as from `start`: the banks a
-/// river's band parts the square into ([`banks`]), each joined in itself, none to another.
+///
+/// The cells reachable from each of `banks` count as well as from `start`: the banks a river's
+/// band parts the square into ([`banks`]), each joined in itself, none to another.
 pub(super) fn join_banks(land: &mut Land, (start, banks): (Pos, &[Pos]), last: bool) -> Option<()> {
     let (w, h) = (land.width(), land.height());
     let mut rounds = if last {

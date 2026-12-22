@@ -133,16 +133,16 @@ impl World {
         Factor::of(&self.content, spec)
     }
 
-    /// The player has killed a creature of type `creature` by their own attack: gains its XP,
-    /// and its XP once more the first time they kill one of its type, and any levels that
-    /// earns. The messages wait in `news` until the attack's own are said.
+    /// [`World::earn_kill_at`] for the player's own blow.
     #[cfg(test)]
     pub(in crate::world) fn earn_kill(&mut self, creature: CreatureId) {
         self.earn_kill_at(creature, 100);
     }
 
-    /// `World::earn_kill` (the tests') at `percent` of what the player's own blow would have paid (the
-    /// first-kill bonus and the level scaling included): an ally's kill.
+    /// The player has killed a creature of type `creature`: gains its XP, and its XP once more
+    /// the first time they kill one of its type, and any levels that earns, all at `percent` of
+    /// what their own blow would have paid (less than 100 for an ally's kill). The messages wait
+    /// in `news` until the attack's own are said.
     pub(in crate::world) fn earn_kill_at(&mut self, creature: CreatureId, percent: u8) {
         let content = self.content.clone();
         let def = content.creature(creature);

@@ -1,9 +1,9 @@
 //! The sheet's dabs: free glyphs smaller than a cell, set on the title scene's
-//! loose lattice ([`Easel`](crate::render::title::Easel)) as the night is painted, each with its own moment on the fire's
-//! front. Before the fire they are the paper's grain (fibres, foxing, the creases of its folds),
-//! with the ink bled into the paper about the map's glyphs; on the fire they are the charring
-//! ahead of the flames, the flames, the char, and the ash, so the burn reads finer than the
-//! cells.
+//! loose lattice ([`Easel`](crate::render::title::Easel)) as the night is painted, each with its
+//! own moment on the fire's front. Before the fire they are the paper's grain (fibres, foxing, the
+//! creases of its folds), with the ink bled into the paper about the map's glyphs; on the fire they
+//! are the charring ahead of the flames, the flames, the char, and the ash, so the burn reads finer
+//! than the cells.
 
 use super::{Brushwork, Moment, Sheet, gradient, lin, nth, pick};
 use crate::render::color::LinearRgba;

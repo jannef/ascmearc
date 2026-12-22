@@ -2,12 +2,13 @@
 //! that first becomes aware of the player wearing it may hold its hand.
 //!
 //! - **The check** ([`World::parley_turn`], as a creature's turn begins, before it decides): a
-//!   creature that has never checked ([`Rare::truce`](crate::world::turn::actor_rare::Rare::truce) `None`), hostile to the player, whose type
-//!   carries the power's `tag` (`sapient`) and none of its `unless` (fiends, the undead,
-//!   constructs), and that is aware of the player (`World::unaware`, the surprise rules' one
-//!   definition), while the player wears the power. Its Willpower check (two draws,
-//!   `unique/parley/<creature>`) against the power's `difficulty` + the player's Presence
-//!   modifier + Bluff's points (`Effect::TalkPast`, as talking past a party adds them). Made, it is
+//!   creature that has never checked ([`Rare::truce`](crate::world::turn::actor_rare::Rare::truce)
+//!   `None`), hostile to the player, whose type carries the power's `tag` (`sapient`) and none of
+//!   its `unless` (fiends, the undead, constructs), and that is aware of the player
+//!   (`World::unaware`, the surprise rules' one definition), while the player wears the power. Its
+//!   Willpower check (two draws, `unique/parley/<creature>`) against the power's `difficulty` + the
+//!   player's Presence modifier + Bluff's points (`Effect::TalkPast`, as talking past a party adds
+//!   them). Made, it is
 //!   [`Truce::Refused`] and fights as ever; failed, [`Truce::Holds`]: the player is told if they
 //!   see it, and the peace is a little good (`Deed::MadePeace`).
 //! - **The truce** ([`holds_hand`], read in `world::stance_between`, so by the AI's choice of foes,

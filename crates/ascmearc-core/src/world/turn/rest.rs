@@ -55,7 +55,8 @@ pub(in crate::world) enum Ended {
 pub(in crate::world) struct Keep {
     /// [`World::said`] as it began: a message logged since stops it.
     said: u64,
-    /// [`ActionState::working`](crate::world::turn::scratch::ActionState::working) as it began, given back after each stretch.
+    /// [`ActionState::working`](crate::world::turn::scratch::ActionState::working) as it began,
+    /// given back after each stretch.
     working: bool,
     /// The first turn of the last stretch: its messages are read with the end.
     last_stretch: u64,

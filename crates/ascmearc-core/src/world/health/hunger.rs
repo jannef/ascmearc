@@ -12,7 +12,8 @@
 //!   ([`crate::world::Actor::effective_stats`]);
 //! - **Fainting** (and Starving): at the start of each turn the player may faint (one draw of the
 //!   gameplay stream), losing turns while the others act ([`World::faint`]);
-//! - **Starving**: no hit points come back ([`World::healing_rate_at`](crate::world::World::healing_rate_at), the one pace), and some are
+//! - **Starving**: no hit points come back
+//!   ([`World::healing_rate_at`](crate::world::World::healing_rate_at), the one pace), and some are
 //!   lost by the clock ([`World::digest`]), until the player starves to death; a rest does not
 //!   sleep through that: the first hit point lost stops it ([`World::starving_stops_rest`]);
 //! - **Bloated**: every price the player pays is raised, as a burden raises it

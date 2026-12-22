@@ -8,8 +8,8 @@
 //! generator of their own seeded from it. So a find's items never take from its purse, nor its
 //! purse from its items, and no modifier of one kind changes another kind at all.
 //!
-//! The finder's `coins` and `gems` ([`Finder`](crate::magic::finder::Finder)) are the only modifiers of wealth, each applied by
-//! the one rule [`scale`], for a row that takes the finder.
+//! The finder's `coins` and `gems` ([`Finder`](crate::magic::finder::Finder)) are the only
+//! modifiers of wealth, each applied by the one rule [`scale`], for a row that takes the finder.
 
 mod purse;
 #[cfg(test)]
