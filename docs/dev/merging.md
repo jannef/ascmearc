@@ -10,7 +10,8 @@ sections your job needs before opening a PR.
   for a conflict. Whoever merges looks at `main`'s CI after; a red `main` is fixed before anything
   else merges.
 - **Conflicts**: resolve, push at once, and let CI check it.
-- **The full check list** (CLAUDE.md "Verification") runs once, before the PR opens.
+- **The check list** (CLAUDE.md "Verification") runs once, before the PR opens; the whole test suite
+  is CI's.
 - **Keep PRs small**: one feature per PR.
 
 ## CI on a pull request
