@@ -2,12 +2,11 @@
 //! what a failure costs and keeps, the marks, and what the rule leaves alone: identify's list
 //! and the study odds.
 
-use super::caster_tests::sp;
 use crate::action::ReadTarget;
 use crate::check;
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
-use crate::test_support::{Scene, draws, rig, rig_trial, run, said_text as said, scene};
+use crate::test_support::{Scene, draws, rig, rig_trial, run, scene, spell_id, times_said};
 use crate::world::*;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -130,7 +129,7 @@ fn the_numbers_are_the_designs() {
 fn a_failure_takes_a_reads_time() {
     let mut w = reading(UNTRAINED, false);
     let out = run(&mut w, "read:a");
-    assert!(said(&w, SWIMS));
+    assert!(times_said(&w, SWIMS) > 0);
     assert!(out[0].took_turn);
     assert!(!out[0].elapsed.is_zero(), "a read's time");
 }
@@ -142,7 +141,7 @@ fn a_failure_keeps_the_scroll_and_its_label() {
     assert_eq!(carried(&w, "scroll_of_haste"), 2, "kept");
     let object = w.content.object_id("scroll_of_haste").expect("object");
     assert!(w.lore().label(object).is_some(), "still under its label");
-    assert!(!said(&w, "It is a scroll of haste."));
+    assert!(times_said(&w, "It is a scroll of haste.") == 0);
 }
 
 #[test]
@@ -158,7 +157,7 @@ fn a_made_check_reads_as_any_other() {
     let mut w = reading(UNTRAINED, true);
     run(&mut w, "read:a");
     assert_eq!(carried(&w, "scroll_of_haste"), 1, "one used up");
-    assert!(said(&w, "It is a scroll of haste."));
+    assert!(times_said(&w, "It is a scroll of haste.") > 0);
     let object = w.content.object_id("scroll_of_haste").expect("object");
     assert!(w.lore().label(object).is_none(), "its type is known now");
 }
@@ -191,7 +190,7 @@ fn a_trained_reader_makes_the_check_on_a_scroll_with_no_spell() {
     let mut w = hurt(Some(0));
     rig_check(&mut w, false);
     run(&mut w, "read:a");
-    assert!(said(&w, SWIMS));
+    assert!(times_said(&w, SWIMS) > 0);
 }
 
 #[test]
@@ -199,7 +198,7 @@ fn untrained_a_scroll_with_no_spell_is_a_check_whose_failure_mends_nothing() {
     let mut w = hurt(UNTRAINED);
     rig_check(&mut w, false);
     let out = run(&mut w, "read:a");
-    assert!(said(&w, SWIMS));
+    assert!(times_said(&w, SWIMS) > 0);
     assert!(out[0].took_turn);
     assert_eq!(carried(&w, "scroll_of_restoration"), 1);
     assert!(w.state.player().rare().damage.is_damaged());
@@ -273,7 +272,7 @@ fn decipher_scripts_points_are_on_the_check() {
             crate::combat::roll_natural(rng) == natural
         });
         run(&mut w, "read:a");
-        !said(&w, SWIMS)
+        times_said(&w, SWIMS) == 0
     };
     assert!(!check_of(UNTRAINED), "fails untrained");
     assert!(check_of(Some(55)), "made at 55");
@@ -309,7 +308,7 @@ fn identify_frost(made: bool) -> (u32, bool) {
     rig_check(&mut w, made);
     let frost = w.content.object_id("scroll_of_frost").expect("frost");
     assert!(w.apply(&identify_b()).took_turn);
-    assert_eq!(said(&w, SWIMS), !made);
+    assert_eq!(times_said(&w, SWIMS) > 0, !made);
     (
         carried(&w, "scroll_of_identify"),
         w.lore().label(frost).is_some(),
@@ -331,7 +330,7 @@ fn knowing_haste(reader: Reader) -> World {
     let mut w = reading(reader, false);
     w.player_mut()
         .spells
-        .insert(sp("haste"), crate::skills::Trained::at(10));
+        .insert(spell_id("haste"), crate::skills::Trained::at(10));
     w
 }
 
@@ -340,7 +339,7 @@ fn a_known_spell_reads_with_no_draw() {
     let mut w = knowing_haste(Some(10));
     let before = draws(&w);
     run(&mut w, "read:a");
-    assert!(!said(&w, SWIMS));
+    assert!(times_said(&w, SWIMS) == 0);
     assert_eq!(carried(&w, "scroll_of_haste"), 1, "read");
     assert_eq!(before, draws(&w), "no draw");
 }
@@ -422,7 +421,7 @@ fn the_ability_learns_the_type_and_keeps_the_scroll_unread() {
     run(&mut w, "decipher:a");
     assert!(!haste_labelled(&w), "the type is known");
     assert_eq!(carried(&w, "scroll_of_haste"), 2, "kept, unread");
-    assert!(said(&w, "You make out the writing: a scroll of haste."));
+    assert!(times_said(&w, "You make out the writing: a scroll of haste.") > 0);
 }
 
 #[test]
@@ -445,7 +444,7 @@ fn with_nothing_left_to_make_out_the_ability_is_refused() {
 fn a_failure_to_make_out_keeps_the_label_and_the_scroll() {
     let mut w = deciphering(false);
     run(&mut w, "decipher:a");
-    assert!(said(&w, SWIMS));
+    assert!(times_said(&w, SWIMS) > 0);
     assert!(haste_labelled(&w), "still a label");
     assert_eq!(carried(&w, "scroll_of_haste"), 2);
 }
@@ -494,5 +493,5 @@ fn a_wizard_of_learning_3_reads_a_scroll_of_light_with_a_check() {
     let mut w = world("\"scroll_of_light\"", Some(27), 0);
     rig_check(&mut w, false);
     run(&mut w, "read:a");
-    assert!(said(&w, SWIMS));
+    assert!(times_said(&w, SWIMS) > 0);
 }

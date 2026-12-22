@@ -2,11 +2,10 @@
 //! and an ally, Chain lightning's certain jumps and their end, the pond, the water's falloff and
 //! reach, deep water, Conductor, and ice.
 
-use super::caster_tests::kobold_at;
 use crate::action::{Action, AttackKind, Event, parse_actions};
 use crate::character::CharacterSpec;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{Scene, draws, scene};
+use crate::test_support::{Scene, draws, kobold_at, scene};
 use crate::world::magic::cast::Reach;
 use crate::world::*;
 

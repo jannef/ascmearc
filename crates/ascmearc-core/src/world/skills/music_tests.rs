@@ -10,9 +10,8 @@ use crate::character::CharacterSpec;
 use crate::content::{ResourceId, SongCost, SongId};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{builtin, last, run};
+use crate::test_support::{builtin, last, run, trained};
 use crate::world::classes::class_active_tests::reach;
-use crate::world::combat::vitals_tests::train;
 use crate::world::*;
 
 /// A human of `class` (seed 7) in the showcase, with their kit, born under no sign, every score
@@ -94,7 +93,7 @@ fn a_warrior_untrained_in_music_sings_nothing_and_holds_no_inspiration() {
 #[test]
 fn a_warrior_trained_in_music_sings_each_song() {
     let mut w = one("warrior");
-    train(&mut w, "music", 50);
+    trained(&mut w, "music", Some(50));
     run(&mut w, "wait");
     // Inspiration comes with Inspire, at its start.
     assert_eq!(held(&w), Some(0));
@@ -124,7 +123,7 @@ fn a_warrior_trained_in_music_sings_each_song() {
 #[test]
 fn the_lullaby_asks_for_music_50() {
     let mut w = one("warrior");
-    train(&mut w, "music", 49);
+    trained(&mut w, "music", Some(49));
     run(&mut w, "wait");
     let ids: Vec<String> = listed(&w).into_iter().map(|(id, _)| id).collect();
     assert_eq!(ids, ["inspire"]);
@@ -136,7 +135,7 @@ fn the_lullaby_asks_for_music_50() {
         last(&w)
     );
     assert_eq!((w.state.turn, w.state.player().mana), (turn, mana));
-    train(&mut w, "music", 50);
+    trained(&mut w, "music", Some(50));
     let ids: Vec<String> = listed(&w).into_iter().map(|(id, _)| id).collect();
     assert_eq!(ids, ["inspire", "lullaby"]);
 }
@@ -161,16 +160,16 @@ fn a_bard_sings_from_level_1_and_its_talents_enhance_the_songs() {
     })));
     assert_eq!(cost(&w, "inspire"), two);
     w.player_mut().rare_mut().resources.set(pool, 2);
-    train(&mut w, "music", 50);
+    trained(&mut w, "music", Some(50));
     run(&mut w, "sing:inspire");
     assert_eq!((held(&w), degrees(&w, "inspired")), (Some(0), 2));
     // The same Music in a warrior pays three.
     let mut warrior = one("warrior");
-    train(&mut warrior, "music", 50);
+    trained(&mut warrior, "music", Some(50));
     assert_eq!(cost(&warrior, "inspire"), three);
     // Virtuoso at 60, on top: every song free and a degree greater.
     reach(&mut w, 60);
-    train(&mut w, "music", 50);
+    trained(&mut w, "music", Some(50));
     assert_eq!(cost(&w, "inspire"), Some(None));
     assert_eq!(cost(&w, "lullaby"), Some(None));
     w.player_mut().mana = 0;

@@ -12,7 +12,7 @@ use crate::dump::{self, Layer};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{Scene, last_text as last_message, run, said_text as said, scene};
+use crate::test_support::{Scene, last_text as last_message, run, scene, times_said};
 use crate::world::*;
 
 /// A lit hall: the player at the west end of the walk (row 2), chests along row 1: a coffer
@@ -127,7 +127,7 @@ fn a_coffer_opens_on_a_bump_and_spills_what_it_held() {
     let start = w.state.time;
     w.apply(&Action::Move(Dir::N));
     assert_eq!(w.player_pos(), Pos::new(1, 2), "the chest is in the way");
-    assert!(said(&w, "You open the coffer."));
+    assert!(times_said(&w, "You open the coffer.") > 0);
     assert_eq!(
         last_message(&w),
         "Inside you find a dagger and 12 gold coins."
@@ -151,7 +151,7 @@ fn open_says_an_empty_chest_is_empty() {
     let mut w = world("");
     below(&mut w, 9);
     run(&mut w, "open:N");
-    assert!(said(&w, "You open the coffer."));
+    assert!(times_said(&w, "You open the coffer.") > 0);
     assert_eq!(last_message(&w), "It is empty.");
 }
 
@@ -176,10 +176,12 @@ fn a_locked_chest_refuses_without_a_key_and_opens_with_a_skeleton_key() {
     give(&mut w, "skeleton_key");
     let start = w.state.time;
     run(&mut w, "open:N");
-    assert!(said(
-        &w,
-        "You unlock the coffer with your skeleton key and open it."
-    ));
+    assert!(
+        times_said(
+            &w,
+            "You unlock the coffer with your skeleton key and open it."
+        ) > 0
+    );
     assert_eq!(terrain(&w, LOCKED), "chest_open");
     assert!(!w.state.current().locks.contains_key(&LOCKED));
     assert_eq!(lying(&w, LOCKED, "bread"), 1);
@@ -209,7 +211,7 @@ fn pick_lock_opens_a_chest() {
     assert_eq!(last_message(&w), "The coffer is not locked.");
     assert_eq!(w.state.turn, turn);
     run(&mut w, "move:W*2 pick:N");
-    assert!(said(&w, "You pick the lock and open the hutch."));
+    assert!(times_said(&w, "You pick the lock and open the hutch.") > 0);
     assert_eq!(terrain(&w, EASY), "chest_open");
     assert!(!w.state.current().locks.contains_key(&EASY));
 }
@@ -220,7 +222,7 @@ fn a_strong_kick_smashes_a_coffer_sparing_coins() {
     w.player_takes("lockbreaker", None);
     // Strength 18 + Lockbreaker's 6 against a coffer's 20: it always bursts.
     w.apply(&Action::Kick(Dir::N));
-    assert!(said(&w, "The coffer bursts apart!"));
+    assert!(times_said(&w, "The coffer bursts apart!") > 0);
     assert_eq!(terrain(&w, COFFER), "chest_smashed");
     assert_eq!(lying(&w, COFFER, "gold_coin"), 12, "coins are spared");
     assert!(w.state.current().chests[&COFFER].holds.is_empty());
@@ -279,7 +281,7 @@ fn a_kick_at_a_chest_bursts_it_on_a_draw_under_the_kickers_strength() {
     let force = u32::from(w.kick_force());
     rig_kist_kick(&mut w, force - 1);
     w.apply(&Action::Kick(Dir::N));
-    assert!(said(&w, "The kist bursts apart!"));
+    assert!(times_said(&w, "The kist bursts apart!") > 0);
     assert_eq!(terrain(&w, KIST), "chest_smashed");
 }
 
@@ -413,7 +415,7 @@ fn a_blast_blows_a_coffer_apart() {
 #[test]
 fn a_coffer_blown_apart_is_told() {
     let (w, _) = blasted();
-    assert!(said(&w, "The coffer is blown apart!"));
+    assert!(times_said(&w, "The coffer is blown apart!") > 0);
 }
 
 #[test]

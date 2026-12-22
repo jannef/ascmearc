@@ -2,12 +2,11 @@
 //! it by `data/ruin.toml`; quest objects, uniques, and what is carried are spared; the draws are
 //! the ruin stream's alone.
 
-use super::caster_tests::{reach, sp, world_with};
 use super::spell::Caster;
 use crate::content::{Burst, DamageTypeId};
 use crate::magic::{Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::{builtin, draws, said, scene};
+use crate::test_support::{builtin, draws, level_to_spent, said, scene, showcase_caster, spell_id};
 use crate::world::*;
 
 fn kind(w: &World, id: &str) -> DamageTypeId {
@@ -61,7 +60,7 @@ fn blow(w: &mut World, caster: Caster, at: Pos, burst: &Burst) {
 }
 
 fn wizard() -> World {
-    world_with(builtin(), "wizard")
+    showcase_caster(builtin(), "wizard")
 }
 
 /// The scrolls of fireball that fire's ruin row takes, of `count` lying, under `w`'s ruin stream
@@ -146,7 +145,7 @@ fn a_whole_stack_lost_takes_its_pile_with_it() {
 #[test]
 fn quest_objects_and_uniques_survive_any_number_of_casts() {
     // Fire takes every apple and every long sword it reaches, here.
-    let mut w = world_with(
+    let mut w = showcase_caster(
         scene("")
             .file(
                 "data/ruin.toml",
@@ -243,10 +242,10 @@ fn what_is_carried_is_untouched_and_traps_ruin_nothing() {
 #[test]
 fn a_fireball_cast_burns_and_draws_from_its_own_stream() {
     let mut w = wizard();
-    reach(&mut w, 40);
+    level_to_spent(&mut w, 40);
     w.player_mut()
         .spells
-        .insert(sp("fireball"), crate::skills::Trained::at(10));
+        .insert(spell_id("fireball"), crate::skills::Trained::at(10));
     w.player_mut().mana = 100;
     let at = lay(&mut w, "scroll_of_fireball", 100);
     let rng = draws(&w);

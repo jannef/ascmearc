@@ -5,8 +5,7 @@
 //! design's §4.4 and §6 tables say.
 
 use crate::content::ZoneKind;
-use crate::test_support::{run, said as texts, scene};
-use crate::world::magic::caster_tests::sp;
+use crate::test_support::{carried, hp_lost, run, said as texts, scene, severity, spell_id};
 use crate::world::*;
 
 // A training dummy takes a lot and never fights back.
@@ -39,24 +38,6 @@ fn dummy(w: &World) -> ActorId {
         .expect("the dummy")
 }
 
-fn lost(w: &World, id: ActorId) -> i32 {
-    let a = &w.state.actors[&id];
-    a.max_hp() - a.hp
-}
-
-fn count(w: &World, object: &str) -> u32 {
-    let id = w.content.object_id(object).expect("object");
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == id)
-        .map(|s| s.count)
-        .sum()
-}
-
-fn suffers(w: &World, id: ActorId, status: &str) -> Option<u16> {
-    let status = w.content.status_id(status).expect("status");
-    w.state.actors[&id].effects.get(status).map(|e| e.severity)
-}
-
 /// The kinds of zone lying on `p`.
 fn zones_at(w: &World, p: Pos) -> Vec<ZoneKind> {
     (w.zones().iter())
@@ -70,7 +51,7 @@ fn the_flask_of_fire_bursts_as_a_fireball() {
     let mut w = hall(ROW);
     let id = dummy(&w);
     run(&mut w, "throw:a:5,1");
-    assert!((4..=24).contains(&lost(&w, id)), "4d6 fire at rung 0");
+    assert!((4..=24).contains(&hp_lost(&w, id)), "4d6 fire at rung 0");
     let said = texts(&w);
     assert!(
         said.iter()
@@ -90,13 +71,13 @@ fn the_flask_of_frost_numbs_and_puts_out_fire() {
     let id = dummy(&w);
     run(&mut w, "zone:fire@6,2,1");
     assert_eq!(zones_at(&w, Pos::new(6, 2)), vec![ZoneKind::Fire]);
-    let before = lost(&w, id);
+    let before = hp_lost(&w, id);
     run(&mut w, "throw:b:5,1");
     assert!(
-        (4..=24).contains(&(lost(&w, id) - before)),
+        (4..=24).contains(&(hp_lost(&w, id) - before)),
         "4d6 cold at rung 0"
     );
-    assert!(suffers(&w, id, "sluggish").is_some(), "cold's rider");
+    assert!(severity(&w, id, "sluggish").is_some(), "cold's rider");
     assert!(zones_at(&w, Pos::new(6, 2)).is_empty(), "doused");
     let said = texts(&w);
     assert!(
@@ -112,7 +93,7 @@ fn pitch_fire_leaves_a_pool_of_fire_by_its_thrower_for_six_turns() {
     let began = w.time();
     run(&mut w, "throw:c:5,1");
     assert!(
-        (2..=24).contains(&lost(&w, id)),
+        (2..=24).contains(&hp_lost(&w, id)),
         "2d6 fire at rung 0, and the pool's first burn"
     );
     assert_eq!(w.zones().len(), 1);
@@ -142,7 +123,7 @@ fn pitch_fire_is_heavy_and_flies_only_four_cells() {
     assert_eq!(w.time(), time, "refused, no time");
     let last = texts(&w).last().cloned().unwrap_or_default();
     assert!(last.starts_with("That is out of range."), "{last}");
-    assert_eq!(count(&w, "pitch_fire"), 2, "the flask kept");
+    assert_eq!(carried(&w, "pitch_fire"), 2, "the flask kept");
     assert!(w.zones().is_empty());
 }
 
@@ -152,7 +133,7 @@ fn the_scroll_of_pitch_fire_casts_the_pool_too() {
     // One who knows the spell reads its scroll without the reading check (`decipher.rs`).
     w.player_mut()
         .spells
-        .insert(sp("pitch_fire"), crate::skills::Trained::at(10));
+        .insert(spell_id("pitch_fire"), crate::skills::Trained::at(10));
     run(&mut w, "read:d:5,1");
     assert_eq!(
         zones_at(&w, DUMMY_AT),
@@ -172,6 +153,6 @@ fn drunk_they_burn_and_slow_as_the_design_says() {
         let mut w = hall(ROW);
         run(&mut w, &format!("eat:{letter}"));
         let me = w.state.player;
-        assert_eq!(suffers(&w, me, status), Some(degrees), "{letter}");
+        assert_eq!(severity(&w, me, status), Some(degrees), "{letter}");
     }
 }

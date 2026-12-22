@@ -235,33 +235,35 @@ mod tests {
 
     #[test]
     fn bad_skills_are_refused() {
-        for (text, why) in [
-            (format!("{ONE}{ONE}"), "duplicate skill id `stealth`"),
-            (ONE.replace("passive", "magic"), "unknown variant `magic`"),
-            (
-                format!("{ONE}mark = [{{ on = \"whistle\", chance = 5 }}]\n"),
-                "unknown variant `whistle`",
-            ),
-            (
-                format!("{ONE}benefit = [{{ effect = \"dodge\" }}]\n"),
-                "skill `stealth`: a benefit needs",
-            ),
-            (
-                format!("[ladder]\ndice = [1]\nmarks = [0, 3]\n{ONE}"),
-                "one entry per step",
-            ),
-            (
-                format!("[increase]\nmarks = 4\n{ONE}"),
-                "unknown field `increase`",
-            ),
-            (format!("{ONE}level = 3\n"), "unknown field `level`"),
-            (
-                format!("{ONE}benefit = [{{ effect = \"speed\", curve = [[0, 0], [100, 51]] }}]\n"),
-                "a `speed` benefit must stay within 0 to 50",
-            ),
-        ] {
-            let e = parse(&text).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
-        }
+        crate::test_support::refused_by(
+            parse,
+            &[
+                (format!("{ONE}{ONE}"), "duplicate skill id `stealth`"),
+                (ONE.replace("passive", "magic"), "unknown variant `magic`"),
+                (
+                    format!("{ONE}mark = [{{ on = \"whistle\", chance = 5 }}]\n"),
+                    "unknown variant `whistle`",
+                ),
+                (
+                    format!("{ONE}benefit = [{{ effect = \"dodge\" }}]\n"),
+                    "skill `stealth`: a benefit needs",
+                ),
+                (
+                    format!("[ladder]\ndice = [1]\nmarks = [0, 3]\n{ONE}"),
+                    "one entry per step",
+                ),
+                (
+                    format!("[increase]\nmarks = 4\n{ONE}"),
+                    "unknown field `increase`",
+                ),
+                (format!("{ONE}level = 3\n"), "unknown field `level`"),
+                (
+                    format!(
+                        "{ONE}benefit = [{{ effect = \"speed\", curve = [[0, 0], [100, 51]] }}]\n"
+                    ),
+                    "a `speed` benefit must stay within 0 to 50",
+                ),
+            ],
+        );
     }
 }

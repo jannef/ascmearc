@@ -2,13 +2,13 @@
 //! with too little, its hit points a point short, which may kill them; and its melee hits build a
 //! point of stamina.
 
-use super::class_active_tests::{active_cost, beside, held_stamina, set_stamina, world};
+use super::class_active_tests::{active_cost, held_stamina, set_stamina, world};
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::content::{ClassActive, CreatureSpawn};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{epitaph, said};
+use crate::test_support::{Noticed, beside, epitaph, said};
 use crate::world::*;
 
 /// A paladin with hit points to spare, carrying nothing, `oath` in hand if so (else a plain long
@@ -54,7 +54,7 @@ fn hp_per_point(w: &World) -> i32 {
 /// costs, smiting it east: the ability alone, no turn of the kobold's.
 fn smiting_short(short: u16, hp: Option<i32>) -> World {
     let mut w = paladin(true);
-    beside(&mut w, "kobold", 10_000);
+    beside(&mut w, "kobold", Dir::E, 10_000, Noticed::ByPlayer);
     let cost = active_cost(&w, "smite").amount;
     set_stamina(&mut w, cost - short);
     if let Some(hp) = hp {

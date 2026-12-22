@@ -74,14 +74,14 @@ mod tests {
     #[test]
     fn bad_sizes_are_refused() {
         let medium = "[[size]]\nid = \"medium\"\nname = \"Medium\"\ncarry = 100\n";
-        for (text, why) in [
-            (medium.replace("medium", "small"), "`medium` is required"),
-            (format!("{medium}{medium}"), "duplicate size id `medium`"),
-            (medium.replace("carry = 100\n", ""), "missing field `carry`"),
-            (format!("{medium}weight = 3\n"), "unknown field `weight`"),
-        ] {
-            let e = parse("sizes.toml", &text).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
-        }
+        crate::test_support::refused_by(
+            |text| parse("sizes.toml", text),
+            &[
+                (medium.replace("medium", "small"), "`medium` is required"),
+                (format!("{medium}{medium}"), "duplicate size id `medium`"),
+                (medium.replace("carry = 100\n", ""), "missing field `carry`"),
+                (format!("{medium}weight = 3\n"), "unknown field `weight`"),
+            ],
+        );
     }
 }

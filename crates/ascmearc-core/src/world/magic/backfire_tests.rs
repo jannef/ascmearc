@@ -2,10 +2,9 @@
 //! heal on the nearest hostile, the buff on it, the hostile summon, and the fallback harm.
 
 use super::cast::Cast;
-use super::caster_tests::{kobold, world_with};
 use super::miscast::Aim;
 use crate::content::{Miscast, Stance};
-use crate::test_support::{builtin, said, scene};
+use crate::test_support::{builtin, kobold_at, said, scene, showcase_caster};
 use crate::world::*;
 
 /// The built-in entry `id`.
@@ -19,7 +18,7 @@ fn entry(c: &Content, id: &str) -> Miscast {
 /// A wizard on the showcase with every other actor sent far off, at full hit points.
 fn alone() -> World {
     let c = builtin();
-    let mut w = world_with(c, "wizard");
+    let mut w = showcase_caster(c, "wizard");
     let player = w.state.player;
     for a in w.state.actors.values_mut() {
         if a.id != player {
@@ -33,7 +32,7 @@ fn alone() -> World {
 
 /// A hurt kobold `dx` east of the player, at 1 of its 50 hit points.
 fn hurt_kobold(w: &mut World, dx: i32) -> ActorId {
-    let k = kobold(w, dx, 50);
+    let k = kobold_at(w, (dx, 0), 50);
     w.state.actors.get_mut(&k).expect("the kobold").hp = 1;
     k
 }
@@ -104,7 +103,7 @@ fn a_heal_with_no_hostile_in_sight_harms_the_caster() {
 #[test]
 fn a_buff_takes_hold_of_the_nearest_hostile() {
     let mut w = alone();
-    let k = kobold(&mut w, 2, 50);
+    let k = kobold_at(&mut w, (2, 0), 50);
     let hasted = w.content().status_id("hasted").expect("hasted");
     let lines = backfire(&mut w, "haste", "backlash");
     assert!(w.state.actors[&k].effects.has(hasted), "{lines:?}");
@@ -140,7 +139,7 @@ fn a_summon_comes_hostile() {
     let c = scene("")
         .file("data/spells/zz_call_kobolds.toml", KOBOLDS)
         .content();
-    let mut w = world_with(c, "wizard");
+    let mut w = showcase_caster(c, "wizard");
     let player = w.state.player;
     let before: Vec<ActorId> = w.state.actors.keys().copied().collect();
     let lines = backfire(&mut w, "zz_call_kobolds", "backlash");
@@ -161,7 +160,7 @@ fn a_summon_comes_hostile() {
         assert_eq!(w.stance(id, player), Stance::Hostile);
     }
     assert_eq!(w.stance(came[0], came[1]), Stance::Hostile);
-    let kin = kobold(&mut w, 3, 50);
+    let kin = kobold_at(&mut w, (3, 0), 50);
     assert_eq!(w.stance(came[0], kin), Stance::Hostile);
     assert!(
         lines.contains(&"Two kobolds come to your call, but not to your side!".to_string()),
@@ -199,7 +198,7 @@ fn a_cleanse_falls_back_on_harm_and_a_damage_spell_on_its_burst() {
 #[test]
 fn a_creatures_heal_rebounds_on_the_player() {
     let mut w = alone();
-    let shaman = kobold(&mut w, 2, 50);
+    let shaman = kobold_at(&mut w, (2, 0), 50);
     w.player_mut().hp = 1;
     let c = w.content().clone();
     let spell = c.spell_id("cure_wounds").expect("cure wounds");
