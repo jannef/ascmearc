@@ -21,6 +21,18 @@ use crate::world::{ActorId, World};
 /// What the player is told on their birthday.
 pub const BIRTHDAY: MessageId = msg::character::BIRTHDAY;
 
+/// The degrees and the wear of a status that eases a degree every `every` seconds (not 0), once
+/// only `percent` of its time is left it, rounded up to the second.
+pub(super) fn shortened((severity, wear): (u16, u32), every: u64, percent: u32) -> (u16, u32) {
+    let left = (u64::from(severity) * every).saturating_sub(u64::from(wear));
+    let short = (left * u64::from(percent)).div_ceil(100).max(1);
+    let severity = short.div_ceil(every);
+    (
+        u16::try_from(severity).unwrap_or(u16::MAX),
+        u32::try_from(severity * every - short).unwrap_or(0),
+    )
+}
+
 impl World {
     /// Whether `now` is actor `id`'s birthday: the player's, with a character, and the month
     /// and the day of their birth.
@@ -152,10 +164,6 @@ impl World {
         if every == 0 {
             return;
         }
-        let left = (u64::from(effect.severity) * every).saturating_sub(u64::from(effect.wear));
-        let short = (left * u64::from(percent)).div_ceil(100).max(1);
-        let severity = short.div_ceil(every);
-        effect.severity = u16::try_from(severity).unwrap_or(u16::MAX);
-        effect.wear = u32::try_from(severity * every - short).unwrap_or(0);
+        (effect.severity, effect.wear) = shortened((effect.severity, effect.wear), every, percent);
     }
 }

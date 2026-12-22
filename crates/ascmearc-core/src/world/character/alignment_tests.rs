@@ -3,6 +3,7 @@
 //! band crossings said as notes, what reads it (cold greetings, quest offers, a good keeper's
 //! prices, abilities that ask for an alignment), saves, and replays.
 
+use super::alignment::{Deed, kill_deed};
 use crate::action::{Meal, parse_actions};
 use crate::alignment::{Alignment, Band, Score};
 use crate::content::{ClassActive, ContentFiles};
@@ -332,6 +333,20 @@ fn a_run_without_a_character_starts_neutral_and_dumps_say_the_band_only() {
 }
 
 #[test]
+fn a_kill_is_judged_by_foe_nature_and_speech() {
+    use Alignment::{Evil, Good, Neutral};
+    for nature in [Good, Neutral, Evil] {
+        for talks in [false, true] {
+            assert_eq!(kill_deed(true, nature, talks), Deed::KilledHostile);
+        }
+        assert_eq!(kill_deed(false, nature, true), Deed::KilledPeaceful);
+    }
+    assert_eq!(kill_deed(false, Neutral, false), Deed::Hunted);
+    assert_eq!(kill_deed(false, Good, false), Deed::KilledPeaceful);
+    assert_eq!(kill_deed(false, Evil, false), Deed::KilledPeaceful);
+}
+
+#[test]
 fn killing_a_good_priest_who_talks_is_the_worst() {
     assert_eq!(after_killing("#####\n#P@.#\n#####\n"), -150);
 }
@@ -345,20 +360,6 @@ fn killing_a_peaceful_evil_creature_is_evil_still() {
     assert_eq!(w.stance(w.player_id(), imp), Stance::Neutral);
     w.provoke(imp);
     assert_eq!(w.stance(w.player_id(), imp), Stance::Hostile);
-    kick_to_death(&mut w, Dir::W);
-    assert_eq!(score(&w), -100);
-}
-
-#[test]
-fn killing_a_peaceful_neutral_person_is_evil() {
-    let mut w = yard("#####\n#V@.#\n#####\n");
-    let warlock = ActorId(1);
-    w.state
-        .actors
-        .get_mut(&warlock)
-        .unwrap()
-        .rare_mut()
-        .alignment_override = Some(Alignment::Neutral);
     kick_to_death(&mut w, Dir::W);
     assert_eq!(score(&w), -100);
 }
@@ -398,16 +399,6 @@ fn a_beast_may_be_hunted() {
 #[test]
 fn killing_hostile_evil_is_a_little_good() {
     assert_eq!(after_killing("#####\n#i@.#\n#####\n"), 10);
-}
-
-#[test]
-fn killing_a_hostile_neutral_beast_is_nothing() {
-    assert_eq!(after_killing("#####\n#C@.#\n#####\n"), 0);
-}
-
-#[test]
-fn killing_a_hostile_good_knight_is_nothing() {
-    assert_eq!(after_killing("#####\n#K@.#\n#####\n"), 0);
 }
 
 #[test]
