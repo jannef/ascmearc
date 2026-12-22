@@ -256,7 +256,9 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
         };
         let path = format!("data/sounds/{path}");
         files.overlay(stamp, [(path.as_str(), text)]);
-        let error = GameContent::load(&files).err().expect("refused");
+        let Err(error) = GameContent::load(&files) else {
+            panic!("{path} is refused");
+        };
         assert!(error.contains(&format!("mods/loud/{path}: ")), "{error}");
         assert!(error.contains(says), "{error}");
     }
