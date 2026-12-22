@@ -44,7 +44,7 @@ escort_wields = { text = "{who:Nom} tarttuu {what:ill}.", of = "bfa934" }
 escorts_refuse = { by = "who.number", one = "{who:And} ei lähde etsimään tappelua.", other = "{who:And} eivät lähde etsimään tappelua.", of = "5f3a02" }
 failed = { text = "Epäonnistui.", of = "af8206" }
 # A failed escort quest: `who`, the escort.
-failed_dead = { text = "Epäonnistui: {who:nom} on kuollut.", of = "ec874e" }
+failed_dead = { text = "Epäonnistui: {who:nom} on kuollut.", of = "287cb7" }
 gain_experience = { text = "Saat {xp:bare} kokemuspistettä.", of = "fba3c6" }
 # The player gives an escort something: `what`, one of the stack.
 give_escort = { text = "Annat {what:acc} {who:all}.", of = "2673f3" }

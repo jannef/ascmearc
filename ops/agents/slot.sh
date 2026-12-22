@@ -166,7 +166,14 @@ cmd_acquire() {
     # A branch deleted on GitHub is gone here too. This name only: pruning every branch would make
     # `release` refuse the slot of an agent whose PR has just merged.
     git -C "$wt" fetch -q --prune origin "+refs/heads/$branch*:refs/remotes/origin/$branch*" || ok=0
-    if git -C "$wt" rev-parse -q --verify "refs/heads/$branch" >/dev/null \
+    # Its author may have it checked out in another worktree, where git lets nobody else have it: a
+    # reviewer gets the pushed commit without the name.
+    if git -C "$wt" worktree list --porcelain | grep -qxF "branch refs/heads/$branch" \
+      && git -C "$wt" rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null; then
+      echo "slot.sh: $branch is checked out elsewhere: this is origin/$branch, detached; push with HEAD:$branch" >&2
+      git -C "$wt" checkout -q --detach "origin/$branch" || ok=0
+      sed -i.bak 's/^branch=.*/branch=/' "$d/.lock/owner" && rm -f "$d/.lock/owner.bak"
+    elif git -C "$wt" rev-parse -q --verify "refs/heads/$branch" >/dev/null \
       && [ -n "$(git -C "$wt" rev-list "refs/heads/$branch" --not --remotes=origin)" ]; then
       echo "slot.sh: a local branch $branch has commits no origin branch has; push or delete it first" >&2
       ok=0
@@ -177,8 +184,10 @@ cmd_acquire() {
     fi
   fi
   if [ "$ok" = 0 ]; then
+    # Nor does it keep its place: asking again fails the same way and holds up the line.
     rm -rf "$d/.lock"
-    die "could not check out ${branch:-origin/main} in $wt; the slot is free again"
+    rm -f "$mine"
+    die "could not check out ${branch:-origin/main} in $wt; the slot is free again, the place in line gone. Asking again will not help: see the reason above"
   fi
   rm -f "$mine"
   echo "WORKTREE=$wt"

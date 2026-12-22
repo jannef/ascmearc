@@ -93,7 +93,7 @@ hand_over = { text = "Ojennat {what:counted_acc}.", of = "1f73c0" }
 heap_up_stones = { text = "Kasaat kiviä, joiden päälle asettaa harkon.", of = "dbcb98" }
 heart_crystal_needed = { text = "Harvinainen esine vaatii kristallin lisäksi sydänkristallin, eikä sinulla ole sellaista.", of = "4727c7" }
 heart_goes_dark = { text = "Sydänkristalli sammuu sen mukana.", of = "022e34" }
-holds_all_it_can = { text = "Siihen ei mahdu enempää.", of = "10bccc" }
+holds_all_it_can = { by = "n.number", one = "Siihen ei mahdu enempää.", other = "Niihin ei mahdu enempää.", of = "5f296a" }
 # `item`: the item being imbued; `count`: the crystals spent; `title`: as above.
 imbue_wakes = { by = "item.number", one = "{item:Nom} juo {count:num} kristallia ja herää: se on nyt {title:counted_nom}.", other = "{item:Nom} juovat {count:num} kristallia ja heräävät: ne ovat nyt {title:counted_nom}.", of = "c40ac8" }
 in_the_way_unfinished = { text = "Jokin on tiellä; jätät ansan kesken.", of = "a96b5e" }
@@ -136,7 +136,7 @@ made_no_finer = { text = "Sitä ei voi tehdä hienommaksi.", of = "4a22bb" }
 made_plain = { text = "Olet tehnyt {what:counted_acc}.", of = "ef9b06" }
 # `item`: the item being unbound, or enchanted without a crystal; `what`: what it is now.
 magic_goes_out = { by = "item.number", one = "Taika haihtuu {item:ela}. Se on nyt {what:counted_nom}.", other = "Taika haihtuu {item:ela}. Ne ovat nyt {what:counted_nom}.", of = "397aaa" }
-magic_in_it_already = { text = "Siinä on jo taikaa.", of = "8b1790" }
+magic_in_it_already = { by = "n.number", one = "Siinä on jo taikaa.", other = "Niissä on jo taikaa.", of = "a9cbfc" }
 # `what`: the rare material left.
 magic_left = { text = "Taian sijalle jää {what:counted_nom}.", of = "f7ec45" }
 # `what`: the item mended, as it is now.
@@ -149,7 +149,7 @@ more_than_the_work_takes = { text = "Se on enemmän kuin työ vaatii.", of = "29
 must_choose = { text = "Sinun on valittava {what:nom}.", of = "51610c" }
 must_choose_gem = { text = "Sinun on valittava jalokivi.", of = "e7bebb" }
 must_choose_item = { text = "Sinun on valittava esine.", of = "8c4d22" }
-must_know_first = { text = "Sinun on ensin tiedettävä, mitä siihen on sidottu.", of = "1ec8fb" }
+must_know_first = { by = "n.number", one = "Sinun on ensin tiedettävä, mitä siihen on sidottu.", other = "Sinun on ensin tiedettävä, mitä niihin on sidottu.", of = "fa381a" }
 need_an_anvil = { text = "Et voi korjata sitä täällä; siihen tarvitaan alasin.", of = "e4bd59" }
 # `skill`: the profession's name; `station`: the anvil's terrain, in its local case (`loc`:
 # "alasimella", "vuorisolassa"; `docs/dev/localization.md` "Forms").
@@ -166,9 +166,9 @@ no_knife = { text = "Sinulla ei ole veistä.", of = "ff260c" }
 # `launcher`: what the ammunition is shot from ("jousi").
 no_launcher_ready = { text = "Sinulla ei ole {launcher:par} valmiina.", of = "2854fd" }
 no_loose_gem = { text = "Tuo ei ole irrallinen jalokivi.", of = "482077" }
-no_magic_bound = { text = "Siihen ei voi sitoa taikaa.", of = "109d21" }
-no_magic_in_it = { text = "Siinä ei ole taikaa.", of = "83d651" }
-no_more_of_that_nature = { text = "Enempää sitä laatua siihen ei tartu.", of = "3f750a" }
+no_magic_bound = { text = "Sellaiseen ei voi sitoa taikaa.", of = "109d21" }
+no_magic_in_it = { by = "n.number", one = "Siinä ei ole taikaa.", other = "Niissä ei ole taikaa.", of = "313a9b" }
+no_more_of_that_nature = { text = "Enempää sitä laatua ei tartu.", of = "3f750a" }
 no_open_ground = { text = "Siellä ei ole avointa maata, jolle alasimen voisi asettaa.", of = "400385" }
 no_room_for_trap = { text = "Siellä ei ole tilaa virittää ansaa.", of = "a20e9f" }
 no_soul_fetter = { text = "Sinulla ei ole sielunkahletta, jolla sen säilyttäisi.", of = "117e88" }
@@ -216,8 +216,8 @@ put_down_knife = { text = "lasket veitsen käsistäsi", of = "a8ffe3" }
 put_down_work = { text = "lasket työsi käsistäsi", of = "f21b6b" }
 # `item`, `stone`: as above.
 quicken_heart = { by = "item.number", one = "{item:Nom} imee {stone:gen} ja sydänkristallin hehkun, ja siihen mahtuu nyt enemmän.", other = "{item:Nom} imevät {stone:gen} ja sydänkristallin hehkun, ja niihin mahtuu nyt enemmän.", of = "c40dc5" }
-rare_already = { text = "Se on jo harvinainen: vain sydänkristallilla tehty elävöitys lisää siihen.", of = "555ad0" }
-rare_unbind_first = { text = "Se on harvinainen: irrota sen taika ja kyllästä se sitten uudelleen.", of = "5c128c" }
+rare_already = { by = "n.number", one = "Se on jo harvinainen: vain sydänkristallilla tehty elävöitys lisää siihen.", other = "Ne ovat jo harvinaisia: vain sydänkristallilla tehty elävöitys lisää niihin.", of = "6128c8" }
+rare_unbind_first = { by = "n.number", one = "Se on harvinainen: irrota sen taika ja kyllästä se sitten uudelleen.", other = "Ne ovat harvinaisia: irrota niiden taika ja kyllästä ne sitten uudelleen.", of = "cdbff7" }
 # What a rig takes, as the rig list and the wiki say it (`rig.rs::takes_words`): `what` an
 # object or a piece of stock, `n` the most it takes; `takes` what it takes besides the knife (one
 # of these again).
@@ -335,7 +335,7 @@ work_stopped = { text = "{leave:Bare}.", of = "8808f6" }
 # `came`: what came; `leave`: as `work_stopped`'s.
 work_stopped_came = { text = "{came:bare}; {leave:bare}.", of = "243aa0" }
 work_the = { text = "{what:nom}", of = "0e1e3f" }
-would_not_hold_so_much = { text = "Siihen ei mahtuisi niin paljon.", of = "0d0c32" }
+would_not_hold_so_much = { by = "n.number", one = "Siihen ei mahtuisi niin paljon.", other = "Niihin ei mahtuisi niin paljon.", of = "1e73a2" }
 you_hammer_damage_out = { text = "Takot vauriot pois.", of = "573abf" }
 you_make = { text = "Teet {what:counted_acc}.", of = "024e31" }
 # `what`: what was saved: a stack, a list of two or three, or a count of objects, a total object.

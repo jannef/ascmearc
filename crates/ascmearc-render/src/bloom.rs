@@ -33,6 +33,7 @@ use super::bytes;
 use super::gpu::Gpu;
 use super::pipelines::{EXPOSURE_FORMAT, HDR_FORMAT, Pipelines};
 use super::store::Uniform;
+use super::{BLACK, attachment, begin};
 use ascmearc_engine::Warp;
 
 /// Colours up to this bloom nothing: display white. Mirrored in `bloom.wgsl`.
@@ -409,13 +410,8 @@ impl Pass {
         target: &wgpu::TextureView,
         sight: Option<&wgpu::BindGroup>,
     ) {
-        let mut draw = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("bloom"),
-            color_attachments: &[Some(super::attachment(target))],
-            ..Default::default()
-        });
+        let mut draw = begin(encoder, "bloom", attachment(target, BLACK), frame);
         draw.set_pipeline(pipeline);
-        draw.set_bind_group(0, frame, &[]);
         draw.set_bind_group(1, &self.group, &[]);
         if let Some(sight) = sight {
             draw.set_bind_group(2, sight, &[]);

@@ -9,6 +9,7 @@ use super::bloom::{Pass, texture, view};
 use super::bytes;
 use super::gpu::Gpu;
 use super::pipelines::{EXPOSURE_FORMAT, HDR_FORMAT, Pipelines};
+use super::{WHITE, attachment};
 use ascmearc_engine::Warp;
 
 /// The scene and its screen pass for one size of output.
@@ -42,13 +43,7 @@ impl Warped {
             (gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("warp exposure"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color::WHITE),
-                    store: wgpu::StoreOp::Store,
-                },
-                ..super::attachment(&one)
-            })],
+            color_attachments: &[Some(attachment(&one, WHITE))],
             ..Default::default()
         });
         gpu.queue.submit([encoder.finish()]);

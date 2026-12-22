@@ -288,7 +288,12 @@ fn enchanted_arrows_hold_one_affix_less() {
         let magic = checked(&w, 0);
         assert_eq!(magic.affixes.len(), 1);
         assert_eq!(capacity(&w.state.player().inventory[0], &w.content), 1);
-        refuses(&mut w, "craft:quicken:a,b", "It holds all it can.");
+        refuses(
+            &mut w,
+            "craft:kindle:a,b",
+            "There is magic in them already.",
+        );
+        refuses(&mut w, "craft:quicken:a,b", "They hold all they can.");
         let mut w = world(seed);
         gives(&mut w, "arrow", 20);
         worked_as(&mut w, Quality::Masterwork);

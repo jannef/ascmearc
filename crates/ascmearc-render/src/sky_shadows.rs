@@ -12,6 +12,7 @@ use super::compose::Compose;
 use super::gpu::Gpu;
 use super::pipelines::{Pipelines, SKY_PROFILE_FORMAT, SKY_SHADOW_FORMAT};
 use super::store::{Texels, Uniform};
+use super::{BLACK, WHITE, attachment, begin, cover};
 use ascmearc_engine::{ConsoleParams, SkyShadow};
 use wgpu::BindGroup;
 
@@ -172,13 +173,13 @@ impl SkyShadows {
             self.baked = Some(self.step);
             let params = bytes::sky_profile(way, self.slot(), map.atlas_columns, self.slots);
             self.profile_params.write(gpu, &params);
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("sky shadow profiles"),
-                color_attachments: &[Some(super::attachment(&self.profiles.view))],
-                ..Default::default()
-            });
-            pass.set_bind_group(0, frame, &[]);
-            super::cover(&mut pass, &pipelines.sky_profile, profiles);
+            let mut pass = begin(
+                encoder,
+                "sky shadow profiles",
+                attachment(&self.profiles.view, BLACK),
+                frame,
+            );
+            cover(&mut pass, &pipelines.sky_profile, profiles);
         }
         let length = if self.baked == Some(self.step) {
             self.length
@@ -190,18 +191,12 @@ impl SkyShadows {
         if !(std::mem::take(&mut self.stale) || moved || relit && length > 0.0) {
             return;
         }
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("sky shadows"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color::WHITE),
-                    store: wgpu::StoreOp::Store,
-                },
-                ..super::attachment(&self.buffer.view)
-            })],
-            ..Default::default()
-        });
-        pass.set_bind_group(0, frame, &[]);
+        let mut pass = begin(
+            encoder,
+            "sky shadows",
+            attachment(&self.buffer.view, WHITE),
+            frame,
+        );
         pass.set_bind_group(1, shadows, &[]);
         if length > 0.0 {
             pass.set_pipeline(&pipelines.sky_shadow);

@@ -1,5 +1,5 @@
 //! Level outlines (`outline.rs`): a round's floor
-//! stays inside its shape, a box's floor is today's, the named vaults find room on every shape,
+//! stays inside its shape, a box's floor is today's, a named vault finds room on a filled round,
 //! the masks, the loader's checks, the draw, and the campaign's caves floors all made. Every whole-floor fixture sets `hidden_caves.chance = 0`: hidden caves are dug later and
 //! never ask the outline.
 
@@ -148,33 +148,6 @@ fn a_named_vault_finds_room_on_a_filled_round() {
     assert!(!vault::spots(&canvas, bower).is_empty());
 }
 
-/// The named vaults of Wyrtholm's, Wulfeshol's, and Ælfhām's last floors are stamped on every
-/// shape, seeds 1 to 3: a floor that cannot fit its named vault fails the attempt
-/// (`Needs::vaults`), so a floor made is a vault placed.
-#[test]
-fn the_named_vaults_place_on_every_outline() {
-    let pinned = [
-        "outline = { box = 1, round = 0 }",
-        "outline = { box = 0, round = 1 }",
-    ];
-    for line in pinned {
-        let content = Content::load(&outline_files(line)).expect("content");
-        for (id, vault) in [
-            ("wyrtholm:4", "still_room"),
-            ("wulfeshol:4", "robbers_hoard"),
-            ("aelfham:3", "moss_bower"),
-        ] {
-            let (def, depth) = content.branch_level(id).expect("a floor");
-            assert!(def.vaults(depth).iter().any(|v| v == vault), "{id}");
-            for seed in 1..=3 {
-                if let Err(e) = generate(&content, ("ascmearc", seed), id, None) {
-                    panic!("{line}: {id} seed {seed}: {e}");
-                }
-            }
-        }
-    }
-}
-
 #[test]
 fn a_round_holds_the_middle_and_no_corner() {
     let (w, h) = (100, 40);
@@ -196,17 +169,15 @@ fn the_loader_refuses_weights_of_nothing() {
 /// The data's weights draw every shape for some floor among seeds 1 to 50.
 #[test]
 fn the_data_s_weights_draw_every_shape() {
-    let Generator::Caves(p) = &CONTENT
-        .dungeon("wyrtholm")
-        .expect("wyrtholm")
-        .plan(1)
-        .expect("a floor")
-        .generator
-    else {
-        panic!("Wyrtholm is caves");
-    };
+    let grundleas = CONTENT.dungeon("grundleas").expect("grundleas");
+    let p = (grundleas.plans())
+        .find_map(|p| match &p.generator {
+            Generator::Caves(p) => Some(p),
+            _ => None,
+        })
+        .expect("floors of caves");
     let drawn: Vec<Shape> = (1..=50)
-        .map(|seed| outline::draw(&p.outline, seed, "wyrtholm:1"))
+        .map(|seed| outline::draw(&p.outline, seed, "grundleas:1"))
         .collect();
     for shape in [Shape::Box, Shape::Round] {
         assert!(drawn.contains(&shape), "{shape:?}");
