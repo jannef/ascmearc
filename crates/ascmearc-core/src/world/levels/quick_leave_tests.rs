@@ -7,8 +7,7 @@
 use crate::action::parse_actions;
 use crate::content::{LevelKind, SURFACE, Stance};
 use crate::replay::Replay;
-use crate::test_support::{builtin as content, last_text as last, stand_at};
-use crate::world::magic::caster_tests::kobold_at;
+use crate::test_support::{builtin as content, kobold_at, last_text as last, stand_at};
 use crate::world::*;
 
 /// What the player is told when the quick leave is refused.

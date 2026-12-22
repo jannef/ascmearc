@@ -750,7 +750,7 @@ mod tests {
     /// none falls off the wiki when a tree is added.
     #[test]
     fn every_pickable_tree_has_a_page() {
-        let content = ascmearc_assets::content().expect("content");
+        let content = crate::wiki::util::builtin();
         let book = content.talents();
         for tree in &book.trees {
             if tree.class

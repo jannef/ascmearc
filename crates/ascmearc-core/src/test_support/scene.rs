@@ -6,8 +6,8 @@ use super::peace::make_peace;
 use crate::character::CharacterSpec;
 use crate::content::{Content, ContentError, ContentFiles};
 use crate::world::World;
-use std::collections::{BTreeMap, VecDeque};
-use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex, OnceLock};
 
 #[derive(Clone, Debug)]
 enum Change {
@@ -297,29 +297,27 @@ impl Scene {
         level
     }
 
-    /// The content, shared by every world of the same level and changes while one is alive or
-    /// among the last few loaded (a file's tests run together): held weakly otherwise, so the
-    /// memory is bounded by the test threads, and a later test loads it again.
+    /// The content, loaded once for the scenes of one level and the same changes while it is among
+    /// the last 16 used (a file's tests run together, beside the other threads' files): a thread
+    /// that asks for one being loaded waits for it. The number bounds the memory, about 14 MB each.
     pub(crate) fn content(&self) -> Arc<Content> {
-        static LOADED: Mutex<BTreeMap<String, Weak<Content>>> = Mutex::new(BTreeMap::new());
-        static RECENT: Mutex<VecDeque<Arc<Content>>> = Mutex::new(VecDeque::new());
+        type Slot = Arc<OnceLock<Arc<Content>>>;
+        static RECENT: Mutex<VecDeque<(String, Slot)>> = Mutex::new(VecDeque::new());
         if self.map.is_empty() && self.changes.is_empty() {
             return builtin();
         }
         let key = format!("{:?}", (&self.map, &self.header, &self.start, &self.legend));
         let key = format!("{key}{:?}", (&self.changes, self.campaign));
-        let loaded = || LOADED.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(content) = loaded().get(&key).and_then(Weak::upgrade) {
-            return content;
-        }
-        let content = Arc::new(self.load().expect("the scene's content loads"));
-        loaded().insert(key, Arc::downgrade(&content));
-        let mut recent = RECENT.lock().unwrap_or_else(PoisonError::into_inner);
-        if recent.len() == 4 {
-            recent.pop_front();
-        }
-        recent.push_back(content.clone());
-        content
+        let slot = {
+            let mut recent = RECENT.lock().expect("no load under the lock");
+            let known = recent.iter().position(|(k, _)| *k == key);
+            let used = (known.and_then(|i| recent.remove(i))).unwrap_or_default();
+            recent.truncate(15);
+            recent.push_front((key, used.1.clone()));
+            used.1
+        };
+        let load = || Arc::new(self.load().expect("the scene's content loads"));
+        slot.get_or_init(load).clone()
     }
 
     /// A run of the scene.

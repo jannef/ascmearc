@@ -26,7 +26,7 @@ fn depths_with(lines: &str) -> Result<Content, String> {
 
 #[test]
 fn the_marks_and_the_three_terrains_load() {
-    let content = Content::builtin().expect("content");
+    let content = crate::test_support::builtin();
     let seals = content.seals();
     let gate = content.terrain(seals.gate);
     assert!(!gate.walkable && gate.transparent, "a grille, seen through");
@@ -191,7 +191,7 @@ fn a_branchs_ground_noise_reaches_its_floors_and_a_rows_own_wins() {
     let content = Content::load(&files).expect("loads");
     let pct = |content: &Content, depth| floor(content, 1, depth).ground_noise_pct;
     assert_eq!([pct(&content, 1), pct(&content, 3)], [250, 50]);
-    assert_eq!(pct(&Content::builtin().expect("content"), 1), 100);
+    assert_eq!(pct(&crate::test_support::builtin(), 1), 100);
     let to = |v: &str| format!("{TEMPLATE_END}ground_noise = {v}\n");
     let (low, high) = (to("-1"), to("10.5"));
     refused(&[

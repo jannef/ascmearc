@@ -2,17 +2,15 @@
 //! everyone short of the cell aimed at and strikes only the one there (or the first at or past an
 //! empty cell aimed at); a wall still stops it. With `shove = false` its force never shoves.
 
-use super::caster_tests::kobold_at;
-use super::spell_type_tests::{cast, cell, pond_hall, put_back, start};
 use crate::action::{Event, SpellShape};
-use crate::test_support::Scene;
+use crate::test_support::{Scene, cast_untrained, kobold_at, pond_hall, put_back, wizard_in};
 use crate::world::*;
 
-/// The hall of `spell_type_tests` with what `hall` changes, the player moved to (2, 5), on its open
+/// The [`pond_hall`] with what `hall` changes, the player moved to (2, 5), on its open
 /// south row.
 fn hall_with(hall: Scene) -> World {
-    let mut w = start(hall, 1);
-    w.player_mut().pos = cell(2, 5);
+    let mut w = wizard_in(hall, 1);
+    w.player_mut().pos = Pos::new(2, 5);
     w
 }
 
@@ -43,7 +41,7 @@ fn kobold(w: &mut World, dx: i32, most: i32) -> (ActorId, Pos) {
 fn at_the_one_behind(w: &mut World) -> (Vec<crate::combat::Strike>, bool, bool) {
     let (front, near) = kobold(w, 2, 6);
     let (behind, far) = kobold(w, 5, 6);
-    let struck = cast(w, "magic_missile", far, Some(behind));
+    let struck = cast_untrained(w, "magic_missile", far, Some(behind));
     assert_eq!(pos(w, front), near);
     (struck, pos(w, behind) != far, hp(w, front) != 10_000)
 }
@@ -86,7 +84,7 @@ fn its_flight_is_drawn_from_the_caster_to_the_one_aimed_at() {
             _ => None,
         })
         .expect("its flight");
-    let cells: Vec<Pos> = (3..=7).map(|x| cell(x, 5)).collect();
+    let cells: Vec<Pos> = (3..=7).map(|x| Pos::new(x, 5)).collect();
     assert_eq!(
         path, cells,
         "through the one in front, ending on the target"
@@ -104,7 +102,7 @@ fn aimed_at_an_empty_cell_it_strikes_the_first_at_or_past_it() {
     let mut w = hall();
     let (front, _) = kobold(&mut w, 2, 300);
     let (beyond, _) = kobold(&mut w, 7, 300);
-    let struck = cast(&mut w, "magic_missile", cell(6, 5), Some(beyond));
+    let struck = cast_untrained(&mut w, "magic_missile", Pos::new(6, 5), Some(beyond));
     assert_eq!(struck.len(), 1, "the first past the cell aimed at");
     assert_eq!(hp(&w, front), 10_000, "the one short of it untouched");
 }
@@ -113,14 +111,14 @@ fn aimed_at_an_empty_cell_it_strikes_the_first_at_or_past_it() {
 fn a_wall_still_stops_it() {
     // On the north row, the hall's wall at (19, 1) stands between the player and the closet's
     // kobold at (20, 1); one more kobold stands in the open short of the wall.
-    let mut w = start(pond_hall(), 1);
-    w.player_mut().pos = cell(2, 1);
+    let mut w = wizard_in(pond_hall(), 1);
+    w.player_mut().pos = Pos::new(2, 1);
     let (open, _) = kobold(&mut w, 3, 300);
     let closet = (w.state.actors.values())
-        .find(|a| a.pos == cell(20, 1))
+        .find(|a| a.pos == Pos::new(20, 1))
         .map(|a| a.id)
         .expect("the closet's kobold");
-    put_back(&mut w, closet, cell(20, 1));
+    put_back(&mut w, closet, Pos::new(20, 1));
     w.state.actors.get_mut(&closet).expect("there").energy = i64::MIN / 4;
     // The player sees nothing past the wall, so cast as a creature casts: by `cast_single`.
     let content = w.content().clone();
@@ -131,7 +129,7 @@ fn a_wall_still_stops_it() {
     let mut made = Vec::new();
     w.cast_single(
         player,
-        (here, cell(20, 1), 20),
+        (here, Pos::new(20, 1), 20),
         shot,
         (def, None),
         &mut made,
@@ -145,7 +143,7 @@ fn a_wall_still_stops_it() {
         } => path.last().copied(),
         _ => None,
     });
-    assert_eq!(path, Some(cell(18, 1)), "it flies on to the wall");
+    assert_eq!(path, Some(Pos::new(18, 1)), "it flies on to the wall");
     assert_eq!(hp(&w, closet), 10_000);
     assert_eq!(hp(&w, open), 10_000, "and it passed the one in the open by");
 }

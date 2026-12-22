@@ -120,28 +120,28 @@ mod tests {
 
     #[test]
     fn bad_classes_are_refused() {
-        for (text, why) in [
-            (
-                "[[class]]\nid = \"a\"\nname = \"A\"\n[[class]]\nid = \"a\"\nname = \"B\"\n",
-                "duplicate",
-            ),
-            (
-                "[[class]]\nid = \"a\"\nname = \"A\"\nkinds = [\"ring\"]\n\
+        crate::test_support::refused_by(
+            |text| parse("item_classes.toml", text),
+            &[
+                (
+                    "[[class]]\nid = \"a\"\nname = \"A\"\n[[class]]\nid = \"a\"\nname = \"B\"\n",
+                    "duplicate",
+                ),
+                (
+                    "[[class]]\nid = \"a\"\nname = \"A\"\nkinds = [\"ring\"]\n\
                  [[class]]\nid = \"b\"\nname = \"B\"\nkinds = [\"amulet\", \"ring\"]\n",
-                "kind `ring` belongs to another class",
-            ),
-            (
-                "[[class]]\nid = \"a\"\nname = \"A\"\ncorpses = true\n\
+                    "kind `ring` belongs to another class",
+                ),
+                (
+                    "[[class]]\nid = \"a\"\nname = \"A\"\ncorpses = true\n\
                  [[class]]\nid = \"b\"\nname = \"B\"\ncorpses = true\n",
-                "only one class",
-            ),
-            (
-                "[[class]]\nid = \"a\"\nname = \"A\"\nglyph = \")\"\n",
-                "unknown field",
-            ),
-        ] {
-            let e = parse("item_classes.toml", text).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
-        }
+                    "only one class",
+                ),
+                (
+                    "[[class]]\nid = \"a\"\nname = \"A\"\nglyph = \")\"\n",
+                    "unknown field",
+                ),
+            ],
+        );
     }
 }

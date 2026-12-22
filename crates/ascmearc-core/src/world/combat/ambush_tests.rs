@@ -7,9 +7,8 @@ use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile, Strike};
 use crate::dice::Dice;
 use crate::skills::Use;
-use crate::test_support::scene;
+use crate::test_support::{kobold_at, learn, level_to_spent, scene, showcase_caster};
 use crate::world::magic::cast_tests::cast_at;
-use crate::world::magic::caster_tests::{kobold, reach, world_with};
 use crate::world::*;
 
 /// `attacker`'s blow as sure to hit as it can be, of no dice and `bonus` a roll, threatening
@@ -387,10 +386,10 @@ fn a_spell_that_rolls_to_hit_sneak_attacks_as_a_shot_does() {
              shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n",
         )
         .content();
-    let mut base = world_with(content, "wizard");
-    reach(&mut base, 18);
-    crate::world::magic::caster_tests::learn(&mut base, "arcane_bolt");
-    let target = kobold(&mut base, 3, 10_000);
+    let mut base = showcase_caster(content, "wizard");
+    level_to_spent(&mut base, 18);
+    learn(&mut base, "arcane_bolt");
+    let target = kobold_at(&mut base, (3, 0), 10_000);
     // The bolt at the sleeping kobold `dx` cells off, rigged to hit with a 21 (no threat): its
     // 3d6 are rolled twice six cells off, once seven off (beyond the reach), and twice again
     // seven off with Long reach. The same draws: the second roll comes on top of the first.

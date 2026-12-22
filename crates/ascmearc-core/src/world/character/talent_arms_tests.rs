@@ -6,11 +6,11 @@
 
 use crate::character::CharacterSpec;
 use crate::combat::Category;
-use crate::content::{Benefit, CombatStance, Factor, WeaponSkillId};
+use crate::content::{Benefit, CombatStance, WeaponSkillId};
 use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last, run};
+use crate::test_support::{CONTENT as BUILTIN, last, level_to, run};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -21,15 +21,6 @@ fn world() -> World {
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(14));
     w
-}
-
-/// Grants the XP that takes the player to `level`.
-fn reach(world: &mut World, level: u8) {
-    let spec = world.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(world.content(), spec);
-    let need = world.content().experience().threshold_for(level, factor);
-    let more = need - world.player_xp();
-    run(world, &format!("xp:{more}"));
 }
 
 /// Gives the player talent `id` (one rank more), for `choice`.
@@ -121,7 +112,7 @@ fn weapon_specialization_reads_the_chosen_skill_a_rank_higher_but_never_past_the
 #[test]
 fn weapon_specialization_asks_for_weapon_focus_in_the_same_skill_and_for_rank_5() {
     let mut w = world();
-    reach(&mut w, 3);
+    level_to(&mut w, 3);
     set_rank(&mut w, "long_blades", 50);
     give(&mut w, "weapon_focus", Some("axes"));
     run(&mut w, "talent:weapon_specialization:long_blades");
@@ -301,7 +292,7 @@ fn elemental_ward_resists_the_chosen_element() {
 fn prerequisites_of_the_trees_are_said_in_words() {
     let mut w = world();
     w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
-    reach(&mut w, 3);
+    level_to(&mut w, 3);
     run(&mut w, "talent:deadly_aim");
     assert_eq!(
         last(&w),
@@ -323,18 +314,18 @@ fn prerequisites_of_the_trees_are_said_in_words() {
     // The level's skill rolls come first, or the next level cannot be reached.
     run(&mut w, "levelup:auto");
     // The free ones of both trees ask nothing.
-    reach(&mut w, 6);
+    level_to(&mut w, 6);
     run(&mut w, "talent:far_shot");
     assert_eq!(last(&w), "You learn Far shot.");
     // The level's skill rolls come first, or the next level cannot be reached.
     run(&mut w, "levelup:auto");
-    reach(&mut w, 9);
+    level_to(&mut w, 9);
     // Stalwart asks for an armour skill at 20: the warrior's light armour.
     run(&mut w, "talent:stalwart");
     assert_eq!(last(&w), "You learn Stalwart.");
     // The level's skill rolls come first, or the next level cannot be reached.
     run(&mut w, "levelup:auto");
-    reach(&mut w, 12);
+    level_to(&mut w, 12);
     run(&mut w, "talent:elemental_ward:cold");
     assert_eq!(last(&w), "You learn Elemental ward (cold).");
 }

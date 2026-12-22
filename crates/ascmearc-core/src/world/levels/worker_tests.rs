@@ -1,7 +1,7 @@
 //! The worker (`docs/design/continuous-world.md` §3.2, §8.3, §13 O10c): the surface's squares'
 //! terrain made ahead on a thread of its own changes nothing a run holds, since a square's
 //! contents are drawn when it is committed, from the run as it stands then; and the bases of
-//! the stored squares a move of the anchor would load back, when the cache no longer keeps them.
+//! the squares a move of the anchor would store or load back, when the cache does not keep them.
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
@@ -96,8 +96,8 @@ fn stored_around(w: &World, a: Chunk) -> Vec<Chunk> {
 }
 
 #[test]
-fn a_stored_square_coming_back_takes_its_base_from_the_worker() {
-    // The cache keeps no base: every stored square's would be made again in the action.
+fn a_square_stored_or_coming_back_takes_its_base_from_the_worker() {
+    // The cache keeps no base, as after loading a save: every one would be made in the action.
     let mut w = walk(true);
     w.drop_chunk_cache();
     let a = anchor(&w);
@@ -118,12 +118,16 @@ fn a_stored_square_coming_back_takes_its_base_from_the_worker() {
     assert_eq!(anchor(&w), east);
     let coming = stored_around(&w, back);
     assert!(!coming.is_empty(), "nothing stored to come back");
+    let leaving = (w.state.current().terrain.loaded())
+        .filter(|c| c.x > back.x + 2)
+        .count();
+    assert!(leaving > 0, "nothing loaded to store");
     let took = w.worker_took();
     stand_at(&mut w, middle(back));
     act(&mut w, "wait");
     assert_eq!(anchor(&w), back);
     assert!(stored_around(&w, back).is_empty());
-    assert_eq!(w.worker_took() - took, coming.len());
+    assert_eq!(w.worker_took() - took, coming.len() + leaving);
 }
 
 /// How many actions ahead of its commit the worker must have been asked for a square: the

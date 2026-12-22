@@ -9,7 +9,7 @@ use super::sacrifice_tests::chapel;
 use crate::alignment::Score;
 use crate::content::{FaithId, OutcomeDef, OutcomeTier};
 use crate::piety::{Deed, Piety};
-use crate::test_support::{draws, peek, said, said_text};
+use crate::test_support::{draws, peek, said, times_said};
 use crate::world::*;
 
 /// The [`chapel`] with its altar written `altar`, and a human female `class` of
@@ -159,7 +159,7 @@ fn nothing_converts_while_regard_is_left() {
         assert_eq!(piety(&w, "mynster"), left);
         assert_eq!(faith_of(&w), Some("mynster"), "regard left: {left}");
         assert!(
-            said_text(&w, "Something here notices you."),
+            times_said(&w, "Something here notices you.") > 0,
             "the altar's stranger line"
         );
     }
@@ -179,7 +179,7 @@ fn at_0_the_altars_church_takes_you_in_and_judges_your_deeds_from_then() {
     let mut w = at(&darks(), "warrior", "mynster", 250);
     pray(&mut w);
     assert_eq!(faith_of(&w), Some("dark"));
-    assert!(said_text(&w, "You belong to the dark now."));
+    assert!(times_said(&w, "You belong to the dark now.") > 0);
     assert_eq!(piety(&w, "dark"), 0, "a god never served: Heard");
     assert_eq!(
         piety(&w, "mynster"),
@@ -242,10 +242,7 @@ fn a_closed_church_is_never_taken_in_but_pays_the_hit_and_the_roll() {
     pray(&mut w);
     assert_eq!(faith_of(&w), Some("mynster"));
     assert_eq!((w.strain_now(), w.state.progress.wrath), (200, 1));
-    assert!(said_text(
-        &w,
-        "The webbes here stiren, and wolde thee gone."
-    ));
+    assert!(times_said(&w, "The webbes here stiren, and wolde thee gone.") > 0);
 }
 
 #[test]

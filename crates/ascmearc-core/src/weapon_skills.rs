@@ -158,10 +158,9 @@ pub fn roll_values(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::Content;
 
     fn table() -> WeaponSkillTable {
-        Content::builtin().expect("content").weapon_skills().clone()
+        crate::test_support::builtin().weapon_skills().clone()
     }
 
     fn id(table: &WeaponSkillTable, name: &str) -> WeaponSkillId {

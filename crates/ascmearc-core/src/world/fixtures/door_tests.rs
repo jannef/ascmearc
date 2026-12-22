@@ -3,7 +3,7 @@
 
 use crate::action::{AttackKind, parse_actions};
 use crate::replay::Replay;
-use crate::test_support::{Scene, builtin, last_text as last_message, run, scene};
+use crate::test_support::{Scene, builtin, last_text as last_message, run, scene, times_said};
 use crate::world::*;
 
 /// A plain wall, bars, a door that breaks and leaves nothing behind, and an iron door no kick
@@ -534,10 +534,7 @@ fn a_kick_that_lands_is_told_as_a_kick() {
 fn a_kick_that_misses_is_told_as_a_miss() {
     let (mut w, _) = brawl(crate::test_support::Rolled::Miss);
     w.apply(&Action::Kick(Dir::E));
-    assert!(crate::test_support::said_text(
-        &w,
-        "You miss the giant rat."
-    ));
+    assert!(times_said(&w, "You miss the giant rat.") > 0);
 }
 
 #[test]

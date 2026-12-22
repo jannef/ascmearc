@@ -30,6 +30,9 @@
 
 use std::fmt::Write as _;
 use std::fs;
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread::available_parallelism;
 
 use ascmearc_core::content::Content;
 use ascmearc_music::packed::TIERS;
@@ -83,6 +86,7 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     let root = workspace_root().join("assets/music");
     let mut most = 0;
     let mut hashes = String::new();
+    let mut goldens = Vec::new();
     for piece in music.all() {
         let path = root.join(format!("{}.abc", piece.id));
         let abc = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -129,22 +133,33 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
         }
         println!("  Auto times it at {}", rates.join(", "));
         if read.looped.is_some() {
-            let mut halls = String::new();
-            for rate in GOLDEN_RATES {
-                let (line, hall) = golden(&piece.packed, (rate, 0), threads)
-                    .map_err(|e| format!("{} at {rate} Hz: {e}", piece.id))?;
-                writeln!(hashes, "{} low {line}", piece.id).expect("a string takes it");
-                if let Some(hall) = hall {
-                    writeln!(halls, "{} hall {hall}", piece.id).expect("a string takes it");
-                }
-            }
-            hashes.push_str(&halls);
-            for t in 1..TIERS as u8 {
-                let line = golden_middle(&piece.packed, (48_000, t), threads)
-                    .map_err(|e| format!("{} at tier {t}: {e}", piece.id))?;
-                let name = Quality::Tier(t).id();
-                writeln!(hashes, "{} {name} {line}", piece.id).expect("a string takes it");
-            }
+            let low = GOLDEN_RATES.map(|rate| (rate, 0));
+            let above = (1..TIERS as u8).map(|t| (48_000, t));
+            goldens.extend(low.into_iter().chain(above).map(|at| (piece, at)));
+        }
+    }
+    let lines = side_by_side(&goldens, |&(piece, (rate, tier))| {
+        let line = match tier {
+            0 => golden(&piece.packed, (rate, 0), threads),
+            _ => golden_middle(&piece.packed, (rate, tier), threads).map(|line| (line, None)),
+        };
+        line.map_err(|e| format!("{} at {rate} Hz, tier {tier}: {e}", piece.id))
+    });
+    let mut halls = String::new();
+    for (&(piece, (_, tier)), line) in goldens.iter().zip(lines) {
+        let (line, hall) = line?;
+        if tier > 0 {
+            // A piece's halls stand between its lowest tier and those above it.
+            hashes.push_str(&std::mem::take(&mut halls));
+        }
+        let name = if tier == 0 {
+            "low"
+        } else {
+            Quality::Tier(tier).id()
+        };
+        writeln!(hashes, "{} {name} {line}", piece.id).expect("a string takes it");
+        if let Some(hall) = hall {
+            writeln!(halls, "{} hall {hall}", piece.id).expect("a string takes it");
         }
     }
     let rule = (most * 5).div_ceil(4).next_multiple_of(4);
@@ -187,6 +202,27 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     } else {
         Err(format!("music check failed:\n  {}", failures.join("\n  ")))
     }
+}
+
+/// `work` over each of `items` on up to four threads (a render holds a piece's whole sound), the
+/// results in the order of the items.
+fn side_by_side<T: Sync, R: Send + Sync>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let done: Vec<OnceLock<R>> = items.iter().map(|_| OnceLock::new()).collect();
+    let next = AtomicUsize::new(0);
+    let threads = available_parallelism().map_or(1, |n| n.get().min(4));
+    std::thread::scope(|s| {
+        for _ in 0..threads {
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(item) = items.get(i) else { break };
+                    let _ = done[i].set(work(item));
+                }
+            });
+        }
+    });
+    let done = done.into_iter().map(OnceLock::into_inner);
+    done.map(|r| r.expect("every item is done")).collect()
 }
 
 /// The lines of `now` that `kept` does not have, and the other way.

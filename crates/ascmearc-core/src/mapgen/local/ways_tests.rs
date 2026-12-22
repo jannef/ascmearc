@@ -2,9 +2,7 @@
 
 use super::*;
 use crate::content::local_area_id;
-use crate::grid::Grid;
-use crate::test_support::CONTENT;
-use std::collections::VecDeque;
+use crate::test_support::{CONTENT, open_ground, walked};
 
 const STRAIGHT: [Dir; 4] = [Dir::N, Dir::E, Dir::S, Dir::W];
 const CORNERS: [Dir; 4] = [Dir::NE, Dir::SE, Dir::SW, Dir::NW];
@@ -18,25 +16,6 @@ fn area(campaign: &str, seed: u64, cell: Pos) -> LevelTemplate {
 fn walkable_cell(campaign: &str, p: Pos) -> bool {
     let map = CONTENT.overworld_of(campaign).expect("an overworld");
     (map.terrain.get(p)).is_some_and(|t| CONTENT.terrain(*t).walkable)
-}
-
-/// Cells the player can walk to from `from` (8-way moves).
-fn player_reach(level: &LevelTemplate, from: Pos) -> Grid<bool> {
-    let terrain = &level.terrain;
-    let walkable = |p: Pos| terrain.get(p).is_some_and(|t| CONTENT.terrain(*t).walkable);
-    let mut seen = Grid::new(terrain.width(), terrain.height(), false);
-    seen[from] = true;
-    let mut queue = VecDeque::from([from]);
-    while let Some(p) = queue.pop_front() {
-        for dir in Dir::ALL {
-            let q = p.step(dir);
-            if walkable(q) && !seen[q] {
-                seen[q] = true;
-                queue.push_back(q);
-            }
-        }
-    }
-    seen
 }
 
 /// Whether way `port` lies within the quarter of its side at corner `corner`'s end.
@@ -83,7 +62,9 @@ fn cells_reached_only_diagonally_keep_a_way_towards_their_corners() {
                 );
             }
             let level = area(campaign, seed, cell);
-            let reach = player_reach(&level, level.player_start.expect("a start"));
+            let reach = walked(&level, level.player_start.expect("a start"), |p| {
+                open_ground(&level, p)
+            });
             for port in &routed {
                 for p in port.cells(SIZE) {
                     assert!(reach[p], "{cell} seed {seed}: {port:?} cut off at {p}");
