@@ -6,9 +6,9 @@
 //! tints, and the frosts before it; no UI): the screen taken to half its size, each texel the
 //! mean of four (bloom's `blur` with no reach), blurred across and then down with bloom's
 //! `blur` at the frost's sigma ([`blur_size`], at the tight halo's scale), and laid over the
-//! screen inside the clip with the tint (`frost.wgsl`). There is no blur of its own and no
-//! scissor: the whole half-size screen is blurred, cheap for a menu, and the shader leaves
-//! what is outside the clip untouched, so a clip partly or wholly off the screen is no error.
+//! screen inside the clip with the tint (`frost.wgsl`). There is no blur of its own:
+//! the whole half-size screen is blurred, cheap for a menu, and the clip cuts only the last
+//! draw. A clip partly or wholly off the screen is no error.
 //! The blur's taps reach past the clip, so the scene beyond the edge bleeds into it, as through
 //! frosted glass.
 
@@ -18,7 +18,7 @@ use super::gpu::Gpu;
 use super::pipelines::{HDR_FORMAT, Pipelines};
 use super::screen::Screen;
 use super::store::Uniform;
-use super::{KEPT, attachment, begin, cover};
+use super::{KEPT, attachment, begin, clip, cover};
 use ascmearc_engine::Frost;
 
 /// The two half-size targets the frosts are blurred through, for one screen, and the passes of
@@ -124,6 +124,7 @@ impl Frosts {
                 }
             }
             let mut draw = begin(encoder, "frost", attachment(screen, KEPT), frame);
+            clip(&mut draw, frost.clip, self.size);
             cover(&mut draw, &pipelines.frost, &passes.group);
         }
     }

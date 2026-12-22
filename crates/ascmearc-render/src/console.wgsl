@@ -39,9 +39,6 @@ struct ConsoleParams {
     origin: vec2<f32>,
     // Cell size in physical pixels.
     cell_size: vec2<f32>,
-    // Framebuffer rectangle outside of which the console draws nothing.
-    clip_min: vec2<f32>,
-    clip_max: vec2<f32>,
     // Console size in cells.
     grid_size: vec2<u32>,
     // Atlas slots per row.
@@ -347,9 +344,6 @@ fn compose(fg: vec3<f32>, coverage: f32, bg: vec4<f32>) -> vec4<f32> {
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let frag = in.position.xy;
-    if any(frag < params.clip_min) || any(frag >= params.clip_max) {
-        return vec4(0.0);
-    }
     let px = frag - params.origin;
     let grid_px = vec2<f32>(params.grid_size) * params.cell_size;
     if any(px < vec2(0.0)) || any(px >= grid_px) {
@@ -659,9 +653,6 @@ fn sheen_vertex(@builtin(vertex_index) index: u32, @location(0) shiny: vec4<u32>
 @fragment
 fn sheen_fragment(in: SheenOutput) -> @location(0) vec4<f32> {
     let frag = in.position.xy;
-    if any(frag < params.clip_min) || any(frag >= params.clip_max) {
-        return vec4(0.0);
-    }
     // Where the map burns (`burn.wgsl`), the highlights go with its ink: less as it chars or
     // catches.
     let burning = burn_stage(frag);

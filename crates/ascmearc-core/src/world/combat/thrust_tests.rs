@@ -3,6 +3,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Strike};
+use crate::content::Power;
 use crate::test_support::{Rolled, actor_at, noticed, rig_blow, scene, wear};
 use crate::world::*;
 
@@ -131,7 +132,7 @@ fn the_thrust_deals_half_the_damage_at_least_one() {
 fn only_its_melee_blows_carry_the_thrust() {
     let w = armed("#######\n#@ab..#\n#######", 1);
     let me = w.state.player();
-    assert_eq!(me.melee(w.content()).thrust, Some(50));
+    assert_eq!(me.melee(w.content()).power, Some(Power::Thrust(50)));
     // A kick builds no local mods: no thrust.
-    assert_eq!(me.kick(w.content()).thrust, None);
+    assert_eq!(me.kick(w.content()).power, None);
 }

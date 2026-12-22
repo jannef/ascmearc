@@ -81,11 +81,8 @@ impl World {
 
     /// The `extra` marks the launcher the player wields gives (a Mark power's), if it has one.
     fn bow_marks(&self) -> Option<u8> {
-        let content = &self.content;
-        let me = self.state.player();
-        let launcher = me.inventory.get(me.launcher_item(content)?)?;
-        match content.unique(launcher.magic()?.unique.as_deref()?)?.power {
-            Some(Power::Mark { extra }) => Some(extra),
+        match self.state.player().launcher_power(&self.content)? {
+            Power::Mark { extra } => Some(*extra),
             _ => None,
         }
     }

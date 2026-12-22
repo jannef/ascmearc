@@ -17,7 +17,7 @@
 
 use crate::action::{AttackKind, Caught, Event};
 use crate::combat::{self, Blow, Category, Profile, Strike};
-use crate::content::{Build, Content, Keeps, ObjectId, SlotId, Trigger};
+use crate::content::{Build, Content, ObjectId, Power, SlotId, Trigger};
 use crate::geom::Pos;
 use crate::noise::Act;
 use crate::rng::draw;
@@ -149,7 +149,7 @@ impl World {
             dummy: self.dummy(target).is_some(),
         };
         // A unique weapon's thrust-through strikes on with the profile as it came (`thrust.rs`).
-        let thrust = profile.thrust.is_some().then(|| profile.clone());
+        let thrust = matches!(profile.power, Some(Power::Thrust(_))).then(|| profile.clone());
         let profile = self.blow_profile(on, profile);
         let found = self.blow_finds(on, events);
         let profile = self.found_profile(on, found, profile);
@@ -184,7 +184,7 @@ impl World {
         let profile = self.season_threat(attacker, profile);
         // Its banes: a creature's tags, a unique launcher's by size (`bane.rs`).
         let profile = self.baned(target, profile);
-        let profile = self.felled((attacker, target), kind, profile);
+        let profile = self.felled(target, kind, profile);
         // A unique weapon's debt or grudges (`tally.rs`).
         let profile = self.tallied(attacker, target, profile);
         // Sworn foe (`ambush.rs`), and Survival's Mark: a marked foe (`mark.rs`).
@@ -325,7 +325,7 @@ impl World {
         } = on;
         let hit = blow.strike.is_hit();
         self.ambushed((attacker, target), found.unseen, blow);
-        self.tally_paid(attacker, profile.keeps == Some(Keeps::Debt), blow);
+        self.tally_paid(attacker, profile.power.as_ref(), blow);
         if hit {
             self.savage_spent(attacker, events);
         }
@@ -345,7 +345,7 @@ impl World {
             caught: found.caught,
         });
         // A unique weapon's Silent power (the Dierne's).
-        if noisy && !on.dummy && !profile.silent {
+        if noisy && !on.dummy && !matches!(profile.power, Some(Power::Silent { .. })) {
             self.make_noise(attacker, Act::Attack(kind));
         }
         // Whoever the player attacks minds it (`provoke.rs`).
@@ -424,12 +424,12 @@ impl World {
         if blow.damage <= 0 {
             return;
         }
-        if !profile.bloodless {
+        if profile.power != Some(Power::Silent { blood: false }) {
             self.bleed((attacker, target), on.from, kind, blow);
         }
         if self.hurt(target, blow.damage, Harm::Actor(attacker), events) {
             // A unique weapon's Devour power (Gorb's, `devour.rs`).
-            if profile.devour {
+            if profile.power == Some(Power::Devour) {
                 self.devour(attacker, target, events);
             }
             self.train_kill((attacker, target), kind);
@@ -469,13 +469,13 @@ impl World {
             ..
         } = on;
         // Scrift's penance by blows: the wielder's prayer strain (`shrive.rs`).
-        self.shriven(attacker, target, profile.shrive, blow);
+        self.shriven(attacker, target, profile, blow);
         if blow.strike.is_hit() {
             // A familiar's touch is its master's hex (`familiar.rs`), on a hit that leaves it
             // alive.
             self.familiar_touch(attacker, target, made.kind, events);
             // A unique weapon's Spread: the wielder's hexes on it spread (`spread.rs`).
-            self.spread_hexes((attacker, target), (made.kind, profile.spreads), events);
+            self.spread_hexes((attacker, target), (made.kind, profile), events);
             self.trigger(on.attacker_at(Moments::HARM_DONE, blow), events);
             self.trigger(on.target_at(Moments::HARM_TAKEN, blow), events);
         }

@@ -21,7 +21,7 @@ use super::{Effect, Magic};
 use crate::combat::{CRITS, Profile, THREATS};
 use crate::content::{
     COSTS, Content, DamageTypeId, Group, LightId, MAX_HINDRANCE, MAX_SPEED, OnHit, Power,
-    ResourceId, WeaponGrowth,
+    ResourceId,
 };
 use crate::damage::Rider;
 use crate::dice::Dice;
@@ -55,33 +55,14 @@ pub struct Mods {
     /// The damage its hits add, from a unique item's Inflict power's `added` (local, as
     /// `on_hit`).
     added: Vec<Rider>,
-    /// The thrust-through's percent, from a unique weapon's Thrust power (local, as `on_hit`).
-    thrust: Option<u8>,
     /// What bane affixes add against creatures of each tag, in the order first met.
     banes: Vec<(String, i32)>,
     /// How many times as far it shoots or is thrown, from a unique item's Range power (local;
     /// 1 without one: [`Mods::range`]).
     range_times: u8,
-    /// The prayer strain its hits take off, from a unique weapon's Shrive power (local, as
-    /// `on_hit`).
-    shrive: Option<crate::content::Shrive>,
-    /// What a unique weapon's Tally or Grudge power keeps of the blows its bearer takes (local).
-    keeps: Option<crate::content::Keeps>,
-    /// Its damage dice and to-hit by its wielder's level, from a unique weapon's Grows power
-    /// (local: the weapon that hits; `world/combat/grows.rs`).
-    grows: Option<WeaponGrowth>,
-    /// Whether its hits on a foe at full health are sure criticals, from a unique weapon's
-    /// FirstBlood power (local; `world/combat/first_blood.rs`).
-    first_blood: bool,
-    /// Whether its blows are silent, and spill no blood, from a unique weapon's Silent power
-    /// (local).
-    silent: Option<bool>,
-    /// Whether what it kills is eaten, from a unique weapon's Devour power (local;
-    /// `world/combat/devour.rs`).
-    devour: bool,
-    /// How far its wielder's hexes spread from the one it hits, from a unique weapon's Spread
-    /// power (local; `world/combat/spread.rs`).
-    spreads: Option<u8>,
+    /// The unique weapon's power that is in none of these numbers, for the attacks made with it
+    /// (local; [`Profile::power`]).
+    power: Option<Power>,
     /// The traits the unique items among them grant their wearer.
     pub grants: crate::content::TraitSet,
 }
@@ -104,16 +85,9 @@ impl Mods {
         pools: Vec::new(),
         on_hit: Vec::new(),
         added: Vec::new(),
-        thrust: None,
         banes: Vec::new(),
         range_times: 1,
-        shrive: None,
-        keeps: None,
-        grows: None,
-        first_blood: false,
-        silent: None,
-        devour: false,
-        spreads: None,
+        power: None,
         grants: crate::content::TraitSet::NONE,
     };
 }
@@ -319,26 +293,13 @@ impl Mods {
             mods.add_magic(magic, true, stack, content);
             // A unique weapon's Inflict power rides on the attacks made with it; its Range power
             // lengthens its reach.
-            let unique = (magic.unique.as_deref()).and_then(|id| content.unique(id));
-            match unique.and_then(|u| u.power.as_ref()) {
+            match stack.power(content) {
                 Some(Power::Inflict { hit, added }) => {
                     mods.on_hit.push(*hit);
                     mods.added.extend(*added);
                 }
                 Some(&Power::Range(times)) => mods.range_times = times,
-                Some(&Power::Shrive(shrive)) => mods.shrive = Some(shrive),
-                Some(Power::Tally { .. }) => mods.keeps = Some(crate::content::Keeps::Debt),
-                Some(&Power::Grudge { per_hit }) => {
-                    mods.keeps = Some(crate::content::Keeps::Grudges(per_hit));
-                }
-                Some(&Power::Thrust(percent)) => mods.thrust = Some(percent),
-                // The Stick's dice and to-hit, the wielder's level read where it strikes.
-                Some(Power::Grows(growth)) => mods.grows = Some(growth.clone()),
-                Some(Power::FirstBlood) => mods.first_blood = true,
-                Some(&Power::Silent { blood }) => mods.silent = Some(blood),
-                Some(Power::Devour) => mods.devour = true,
-                Some(&Power::Spread(cells)) => mods.spreads = Some(cells),
-                _ => {}
+                power => mods.power = power.cloned(),
             }
         }
         if stack.own_parts().is_some() {
@@ -400,11 +361,10 @@ impl Mods {
                 && let Some(magic) = stack.magic()
             {
                 mods.add_magic(magic, false, stack, content);
-                let unique = (magic.unique.as_deref()).and_then(|id| content.unique(id));
-                if let Some(&Power::Light(id)) = unique.and_then(|u| u.power.as_ref()) {
-                    mods.add_light(id, content);
-                }
-                if let Some(unique) = unique {
+                if let Some(unique) = stack.unique(content) {
+                    if let Some(Power::Light(id)) = unique.power {
+                        mods.add_light(id, content);
+                    }
                     mods.grants.add(unique.grants);
                 }
             }
@@ -415,9 +375,9 @@ impl Mods {
     /// Changes an attack by these effects: to-hit, damage (added to every roll), extra damage
     /// dice, a wider critical threat range, a larger critical multiplier, and the damage of
     /// other kinds elemental affixes add (one rider per kind, after those the attack has); and
-    /// what a unique weapon's Inflict power makes its hits cause (`Profile::on_hit`) and add, and
-    /// its Thrust power's thrust-through (`Profile::thrust`); and its
-    /// banes (`Profile::banes`), which count only against their creatures.
+    /// what a unique weapon's Inflict power makes its hits cause (`Profile::on_hit`) and add, or
+    /// its other power (`Profile::power`); and its banes (`Profile::banes`), which count only
+    /// against their creatures.
     pub fn sharpen(&self, profile: &mut Profile) {
         profile.to_hit += self.get(Effect::ToHit);
         profile.bonus += self.get(Effect::Damage);
@@ -443,25 +403,11 @@ impl Mods {
             profile.add_rider(rider);
         }
         profile.on_hit.extend_from_slice(&self.on_hit);
-        profile.shrive = profile.shrive.or(self.shrive);
-        profile.thrust = profile.thrust.or(self.thrust);
         for (tag, value) in &self.banes {
             add_bane(&mut profile.banes, tag, *value);
         }
-        if self.keeps.is_some() {
-            profile.keeps = self.keeps;
-        }
-        if self.grows.is_some() {
-            profile.grows.clone_from(&self.grows);
-        }
-        profile.first_blood |= self.first_blood;
-        if let Some(blood) = self.silent {
-            profile.silent = true;
-            profile.bloodless |= !blood;
-        }
-        profile.devour |= self.devour;
-        if self.spreads.is_some() {
-            profile.spreads = self.spreads;
+        if self.power.is_some() {
+            profile.power.clone_from(&self.power);
         }
     }
 

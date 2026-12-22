@@ -50,9 +50,6 @@
 
 
 struct FreeGlyphParams {
-    // Framebuffer rectangle outside of which nothing is drawn.
-    clip_min: vec2<f32>,
-    clip_max: vec2<f32>,
     // Cell (and 1:1 atlas slot) size in physical pixels.
     cell_size: vec2<f32>,
     atlas_columns: u32,
@@ -474,9 +471,6 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // spans (1 at scale 1, whatever the glyph's turn).
     let pixel = length(vec2(length(dpdx(in.local)), length(dpdy(in.local)))) * 0.70710678;
     let frag = in.position.xy;
-    if any(frag < params.clip_min) || any(frag >= params.clip_max) {
-        return vec4(0.0);
-    }
     if (in.glyph.y & SKY) != 0u {
         let cell = floor((frag - params.sky_origin) / params.sky_cell);
         let size = vec2<f32>(textureDimensions(sky));

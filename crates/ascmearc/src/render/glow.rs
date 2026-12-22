@@ -13,7 +13,6 @@
 
 use super::glyph_glow::{self, GlyphGlow};
 use crate::frontend;
-use crate::render::Rect;
 use glam::{IVec2, Vec2, Vec4};
 
 /// Seconds between one glint of a glyph and its next, for its first and its second glint (the
@@ -62,12 +61,10 @@ pub struct GlowInstance {
     pub seed: u32,
 }
 
-/// The glows to draw this frame, and where they may appear.
+/// The glows to draw this frame, and where the map is.
 #[derive(Debug, Default)]
 pub struct Glows {
     instances: Vec<GlowInstance>,
-    /// Framebuffer rectangle outside of which nothing is drawn (the map viewport).
-    pub clip: Rect,
     /// The cell height in pixels (the font size): a glyph's square.
     pub cell_height: f32,
     /// Framebuffer position of the map grid's cell (0, 0) and the cell size: where the shader
@@ -141,8 +138,6 @@ pub(crate) fn compose(
         }
     }
     let params = frontend::GlowParams {
-        clip_min: glows.clip.min.to_array(),
-        clip_max: glows.clip.max.to_array(),
         grid_origin: glows.grid_origin.to_array(),
         cell_size: glows.cell.to_array(),
         glyph_slot: glow.slot,

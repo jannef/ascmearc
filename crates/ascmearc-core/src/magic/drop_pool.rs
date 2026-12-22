@@ -65,9 +65,11 @@ pub fn draw(
 }
 
 /// The id of the drop pool's unique `stack` is, if it is one.
-pub fn member<'a>(content: &Content, stack: &'a Stack) -> Option<&'a str> {
-    let id = stack.magic()?.unique.as_deref()?;
-    content.unique(id).filter(|u| u.pool).map(|_| id)
+pub fn member<'c>(content: &'c Content, stack: &Stack) -> Option<&'c str> {
+    stack
+        .unique(content)
+        .filter(|u| u.pool)
+        .map(|u| u.id.as_str())
 }
 
 /// Adds to `found` the drop pool's uniques among `stacks`.

@@ -133,7 +133,6 @@ fn entbana_fells_the_big_and_spares_the_small() {
     let me = w.player_pos();
     let orc = foe_at(&mut w, "orc_warrior", Pos::new(me.x + 2, me.y), 10);
     let kobold = foe_at(&mut w, "kobold", Pos::new(me.x + 3, me.y), 10);
-    let player = w.player_id();
     let (orc_size, kobold_size) = {
         let s = &w.state;
         (
@@ -156,18 +155,18 @@ fn entbana_fells_the_big_and_spares_the_small() {
     };
     hold(&mut w, u.stack.clone());
     let shot = w.state.player().ranged(&CONTENT).expect("a shot");
-    let at_orc = w.felled((player, orc), AttackKind::Ranged, shot.clone());
+    let at_orc = w.felled(orc, AttackKind::Ranged, shot.clone());
     assert_eq!(
         (at_orc.to_hit, at_orc.bonus),
         (shot.to_hit + 6, shot.bonus + 6)
     );
     assert_eq!(
-        w.felled((player, kobold), AttackKind::Ranged, shot.clone()),
+        w.felled(kobold, AttackKind::Ranged, shot.clone()),
         shot,
         "a kobold is small"
     );
     assert_eq!(
-        w.felled((player, orc), AttackKind::Melee, shot.clone()),
+        w.felled(orc, AttackKind::Melee, shot.clone()),
         shot,
         "its shots only"
     );
@@ -175,7 +174,7 @@ fn entbana_fells_the_big_and_spares_the_small() {
     hold(&mut w, plain);
     let shot = w.state.player().ranged(&CONTENT).expect("a shot");
     assert_eq!(
-        w.felled((player, orc), AttackKind::Ranged, shot.clone()),
+        w.felled(orc, AttackKind::Ranged, shot.clone()),
         shot,
         "a plain sling"
     );

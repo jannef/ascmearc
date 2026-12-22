@@ -31,9 +31,6 @@ pub struct Particles {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ParticleParams {
-    /// Nothing of the layer is drawn outside this rectangle: the map viewport.
-    pub clip_min: [f32; 2],
-    pub clip_max: [f32; 2],
     /// Framebuffer position of the map console's cell (0, 0), and a cell's size in pixels: the
     /// camera's slide and a shake move the particles through these alone.
     pub origin: [f32; 2],

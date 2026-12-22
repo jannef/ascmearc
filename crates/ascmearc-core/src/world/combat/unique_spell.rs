@@ -82,9 +82,8 @@ impl World {
             if shield.is_some_and(|s| s != item) {
                 return None;
             }
-            let id = stack.magic()?.unique.as_deref()?;
-            match self.content.unique(id)?.power {
-                Some(Power::Cast(power)) => Some(power),
+            match stack.power(&self.content)? {
+                Power::Cast(power) => Some(*power),
                 _ => None,
             }
         })

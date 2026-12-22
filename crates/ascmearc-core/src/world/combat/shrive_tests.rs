@@ -102,14 +102,12 @@ fn strain(w: &World) -> Option<u16> {
 fn its_power_rides_its_blows_and_no_other_weapons() {
     let w = world(None, None);
     let scrift = CONTENT.unique("scrift").expect("Scrift");
-    let Some(Power::Shrive(shrive)) = scrift.power else {
-        panic!("a Shrive power: {:?}", scrift.power);
-    };
+    assert!(matches!(scrift.power, Some(Power::Shrive(_))));
     let player = w.state.player;
-    assert_eq!(w.state.actors[&player].melee(&CONTENT).shrive, Some(shrive));
+    assert_eq!(w.state.actors[&player].melee(&CONTENT).power, scrift.power);
     let mace = Stack::one(CONTENT.object_id("mace").expect("a mace"));
     let w = world(Some(mace), None);
-    assert_eq!(w.state.actors[&player].melee(&CONTENT).shrive, None);
+    assert_eq!(w.state.actors[&player].melee(&CONTENT).power, None);
 }
 
 #[test]

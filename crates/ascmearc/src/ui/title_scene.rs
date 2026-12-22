@@ -184,7 +184,6 @@ pub(super) fn present(
         particle_mask::write(&seen, &[], at, cells, particles);
         (m.painting, m.washed, m.painted) = (Some(painting), None, None);
     }
-    free.clip = grid.clip;
     let Memory {
         painting: Some(painting),
         washed,
