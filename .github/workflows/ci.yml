@@ -501,13 +501,14 @@ jobs:
           path: target/web/
           if-no-files-found: error
       # The engine's web host, for `engine-web-smoke`: here, where xtask, the tools, and the
-      # engine's crates for the web are already built. Non-blocking, as its test is.
+      # engine's crates for the web are already built. Non-blocking (the upload too), as its test is.
       - name: Build the engine's web host
         id: host
         continue-on-error: true
         run: cargo xtask engine-web
       - uses: actions/upload-artifact@v4
         if: steps.host.outcome == 'success'
+        continue-on-error: true
         with:
           name: engine-web
           path: target/engine-web/
