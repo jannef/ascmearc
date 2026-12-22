@@ -62,6 +62,8 @@ Every other `.toml` file in the folder is game content, at the same path it has 
 - A file at a new path **adds** to the game, where the game looks for files of its kind: a new
   creature is a new file in `data/creatures/`.
 - A mod cannot delete a game file.
+- Put the files themselves in the folder: a mod with a symbolic link to a folder or a content file
+  is refused.
 
 The game checks all the content, with the mods in, when it loads. A mistake (a misspelt field,
 a file in a place nothing reads, a creature that names an item that does not exist) stops the

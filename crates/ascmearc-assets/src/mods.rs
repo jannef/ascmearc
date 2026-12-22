@@ -88,8 +88,9 @@ impl Mod {
 }
 
 /// Every content file under `dir` (a `.toml`, or a score in `music/`:
-/// [`is_content_file`]), as (path under the mod with `/` separators, text). Symbolic links are
-/// skipped: they may lead out of the mod, or round in a circle.
+/// [`is_content_file`]), as (path under the mod with `/` separators, text). A symbolic
+/// link to a folder or in a content file's place is refused: it may lead out of the mod, or round
+/// in a circle.
 fn collect(dir: &Path, rel: &str, files: &mut Vec<(String, String)>) -> std::io::Result<()> {
     for entry in std::fs::read_dir(dir)? {
         let entry = entry?;
@@ -101,9 +102,13 @@ fn collect(dir: &Path, rel: &str, files: &mut Vec<(String, String)>) -> std::io:
         } else {
             format!("{rel}/{name}")
         };
+        if kind.is_symlink() && (path.is_dir() || is_content_file(&rel)) {
+            let m = format!("{rel} is a symbolic link: a mod holds its own files");
+            return Err(std::io::Error::other(m));
+        }
         if kind.is_dir() {
             collect(&path, &rel, files)?;
-        } else if kind.is_file() && is_content_file(&rel) {
+        } else if is_content_file(&rel) {
             files.push((rel, std::fs::read_to_string(&path)?));
         }
     }
@@ -248,17 +253,23 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn a_mods_symbolic_links_are_skipped() {
+    fn a_mods_symbolic_links_are_refused_where_content_would_be() {
         let dir = std::env::temp_dir().join(format!("ascmearc-mod-links-{}", std::process::id()));
-        std::fs::create_dir_all(dir.join("data")).expect("a folder");
-        std::fs::write(dir.join("data/mine.toml"), "").expect("a file");
-        let link = |to: &str, name| std::os::unix::fs::symlink(to, dir.join(name)).expect("a link");
-        link(".", "round");
-        link("data/mine.toml", "linked.toml");
-        let mut files = Vec::new();
-        let read = collect(&dir, "", &mut files);
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let read = |to: &str, name| {
+            let link = dir.join(name);
+            std::os::unix::fs::symlink(to, &link).expect("a link");
+            let read = collect(&dir, "", &mut Vec::new()).map_err(|e| e.to_string());
+            std::fs::remove_file(link).expect("removed");
+            read
+        };
+        let reads = [read(".", "round"), read("x", "x.toml"), read("x", "README")];
         std::fs::remove_dir_all(&dir).expect("removed");
-        read.expect("reads");
-        assert_eq!(files, [("data/mine.toml".to_string(), String::new())]);
+        let refused = |name| {
+            Err(format!(
+                "{name} is a symbolic link: a mod holds its own files"
+            ))
+        };
+        assert_eq!(reads, [refused("round"), refused("x.toml"), Ok(())]);
     }
 }

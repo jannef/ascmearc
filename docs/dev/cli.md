@@ -271,7 +271,7 @@ encounter tables come only with `--state`. The fields are `dump/json.rs`'s.
 Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wait*10`; N at most
 `action::MOST_REPEATS`). Verbs are `action/text.rs`'s `VERBS`; refusals take no time.
 
-- `DIR` = N NE E SE S SW W NW; `X,Y` = a level cell; durations `30s`, `10m`, `2h`.
+- `DIR` = N NE E SE S SW W NW; `X,Y` = a level cell; durations `30s`, `10m`, `2h`, `1d`.
 - `LETTERS` = stacks by position: letters for the first 26 (`a` the first) or numbers for any
   (`0,2,30`; mixed, `ac,30`); none means everything. `LETTER` is one (`b` or `27`). Positions are
   where stacks are stored, never the letters a screen's page shows.
