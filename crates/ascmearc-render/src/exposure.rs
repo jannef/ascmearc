@@ -25,7 +25,8 @@
 //! first, then easing into 1, as eyes adapt), by the visual time between two drawn frames. With no
 //! time between them (the first frame drawn, a frozen clock: `--freeze-time` captures) the exposure
 //! is its target at once, so a capture shows the adapted picture. Closer than [`EXPOSURE_SNAP`] to
-//! its target, it is the target.
+//! its target, it is the target: [`EXPOSURE_SETTLES`](ascmearc_engine::EXPOSURE_SETTLES) after a
+//! flash at the latest, which a client that slows its frames down counts on.
 //!
 //! `bloom.wgsl` mirrors the constants, tested in `shaders.rs`.
 
@@ -97,5 +98,12 @@ mod tests {
         assert_eq!(rates(0.0), [1.0; 2]);
         assert_eq!(rates(-1.0), [1.0; 2]);
         assert_eq!(rates(10.0), rates(MAX_DT));
+    }
+
+    #[test]
+    fn the_deepest_dip_is_back_at_its_target_in_the_time_told() {
+        let steps = (ascmearc_engine::EXPOSURE_SETTLES * 60.0) as i32;
+        let left = (1.0 - rates(1.0 / 60.0)[1]).powi(steps);
+        assert!((1.0 - EXPOSURE_MIN) * left < EXPOSURE_SNAP);
     }
 }

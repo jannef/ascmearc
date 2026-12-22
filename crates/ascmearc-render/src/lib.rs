@@ -44,7 +44,6 @@ mod compose_tests;
 #[cfg(test)]
 mod curve_tests;
 pub mod exposure;
-mod exposure_watch;
 mod fill_probe;
 mod frost;
 mod gpu;
@@ -83,7 +82,6 @@ use ascmearc_engine::{
 use bloom::Bloom;
 use cell_facts::{DrawFacts, LightFacts, Plane};
 use compose::{Compose, Lit};
-use exposure_watch::ExposureWatch;
 use fill_probe::FillProbe;
 use frost::Frosts;
 use particles::ParticleLayer;
@@ -200,8 +198,6 @@ pub struct Renderer {
     drawn: Option<f32>,
     /// Bloom's targets, made when a frame first wants them and again when the size changes.
     bloom: Option<Bloom>,
-    /// Whether bloom's exposure eases ([`Renderer::exposure_easing`]).
-    exposure_watch: ExposureWatch,
     /// The screen, made when a frame first has bloom or a frost and again when the size
     /// changes; the frosts' targets, made when a frame first has a frost and again with it.
     screen: Option<Screen>,
@@ -443,7 +439,6 @@ impl Renderer {
             cell_height: 0.0,
             drawn: None,
             bloom: None,
-            exposure_watch: ExposureWatch::new(gpu),
             screen: None,
             frosts: None,
             warped: None,
@@ -615,14 +610,6 @@ impl Renderer {
             self.probe = None;
         }
         answer
-    }
-
-    /// Whether bloom's exposure (eye adaptation, [`exposure`]) eases on the GPU, when that
-    /// changed: a host asks once a tick, drawn or not, and tells the client with
-    /// [`InputEvent::ExposureEasing`](ascmearc_engine::InputEvent::ExposureEasing). Read back
-    /// from the frames drawn, a frame or two late, never waited for (`exposure_watch.rs`).
-    pub fn exposure_easing(&mut self) -> Option<bool> {
-        self.exposure_watch.step(&self.gpu, self.post.bloom)
     }
 
     /// Every bind group of [`Groups`], naming what there is now.
@@ -842,7 +829,6 @@ impl Renderer {
             let (pipelines, frame) = (&self.pipelines, &self.frame_group);
             if let Some(bloom) = bloom {
                 bloom.run(pipelines, &mut encoder, frame, &screen.view, &groups.sight);
-                self.exposure_watch.copy(&mut encoder, bloom.exposure());
             } else if let Some((warped, _)) = warped {
                 warped.run(pipelines, &mut encoder, frame, &screen.view, &groups.sight);
             }
@@ -867,6 +853,5 @@ impl Renderer {
             screen.present(&self.pipelines, &mut encoder, &self.frame_group, target);
         }
         self.gpu.queue.submit([encoder.finish()]);
-        self.exposure_watch.submitted();
     }
 }

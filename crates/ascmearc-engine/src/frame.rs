@@ -116,6 +116,11 @@ impl Multisampling {
     }
 }
 
+/// The longest, in seconds, that a picture drawn with [`Post::bloom`] goes on changing after the
+/// frames stop: its exposure (eye adaptation) eases back from a flash on the GPU. A client keeps
+/// its frames coming that long.
+pub const EXPOSURE_SETTLES: f32 = 1.2;
+
 /// Post-processing settings for a frame.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Post {
