@@ -8,7 +8,7 @@ use crate::dice::Dice;
 use crate::skills::Trained;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::draws;
-use crate::test_support::{CONTENT as BUILTIN, last, run};
+use crate::test_support::{CONTENT as BUILTIN, last, run, scene};
 use crate::world::*;
 
 fn world(character: &str) -> World {
@@ -119,11 +119,19 @@ fn shown(character: &str, id: &str, value: u8, marks: u8) -> SkillRoll {
 }
 
 /// The one rule of diminishing returns: two and a half marks for each point of value do not
-/// count, a quarter less for each point of affinity; what is left sets the die on the ladder, and
+/// count, here a quarter less for each point of affinity; what is left sets the die on the ladder, and
 /// with nothing left a roll adds exactly 1.
 #[test]
 fn marks_less_what_the_value_takes_set_the_die() {
-    let content: &Content = &BUILTIN;
+    let quarter = |text: &str| -> String {
+        let line = |l: &str| match l.split_once(" = ") {
+            Some(("drag", _)) => "drag = 250\n".into(),
+            Some(("affinity", _)) => "affinity = 25\n".into(),
+            _ => format!("{l}\n"),
+        };
+        text.lines().map(line).collect()
+    };
+    let content = &scene("").rewrite("skills", quarter).content();
     let ladder = content.ladder();
     for (affinity, marks, value, counted) in [
         (0, 100, 0, 100),
@@ -157,33 +165,39 @@ fn marks_less_what_the_value_takes_set_the_die() {
     }
 }
 
-/// The class's, the race's, and the sign's affinities add up, a group's with those of the skills
-/// in it: each point takes a quarter of a mark less for each point of the value, or more.
+/// The class's, the race's, and the sign's affinities add up, the animal's with the element's, and
+/// the sum is held at both ends.
 #[test]
-fn what_a_character_learns_easily_takes_fewer_marks() {
-    let taken = |character: &str, sign: Option<(&str, &str)>, id: &str| {
-        let mut w = world(character);
-        let me = w.state.character.as_mut().expect("a character");
-        me.sign = sign.map(|(animal, element)| crate::content::Sign {
-            animal: animal.into(),
-            element: element.into(),
+fn a_characters_affinities_add_up() {
+    let learns = |class: i32, race: i32, sign: i32| {
+        let of = |n: i32| {
+            move |text: &str| {
+                let line = |l: &str| match l.starts_with("affinity = ") {
+                    true => format!("affinity = {{ stealth = {n} }}\n"),
+                    false => format!("{l}\n"),
+                };
+                text.lines().map(line).collect()
+            }
+        };
+        let content = (scene("").rewrite("classes", of(class)))
+            .rewrite("races", of(race))
+            .rewrite("horoscope", of(sign))
+            .content();
+        let spec = "elf,thief".parse().expect("a character");
+        let mut w =
+            World::with_character(content, "showcase", Some(7), Some(&spec)).expect("world");
+        w.state.character.as_mut().expect("a character").sign = Some(crate::content::Sign {
+            animal: "wyvern".into(),
+            element: "metal".into(),
         });
-        set(&mut w, id, 40, 160);
-        let skill = skill(&w, id);
-        w.perception().skill_roll(skill).expect("trained").taken
+        set(&mut w, "stealth", 40, 160);
+        let roll = w.perception().skill_roll(skill(&w, "stealth"));
+        roll.expect("trained").affinity
     };
-    // Nothing: 2.5 a point. A thief's Stealth 4: 1.5; a human's everything 1 with it: 1.25.
-    assert_eq!(taken("elf,commoner", None, "athletics"), 90);
-    assert_eq!(taken("elf,commoner", None, "heal"), 100);
-    assert_eq!(taken("dwarf,thief", None, "stealth"), 70);
-    assert_eq!(taken("human,thief", None, "stealth"), 50);
-    // The Wyvern's -2.
-    let wyvern = Some(("wyvern", "fire"));
-    assert_eq!(taken("human,thief", wyvern, "stealth"), 70);
-    // Held at 6 (a ratfolk's 2 on a thief's 4, with no more) and at -4 (a half-orc's 1, -2, and
-    // the berserker's -3).
-    assert_eq!(taken("ratfolk,thief", None, "stealth"), 40);
-    assert_eq!(taken("half_orc,berserker", None, "spellcraft"), 140);
+    let sum = learns(3, 1, -1);
+    assert_eq!((sum.class, sum.race, sum.sign, sum.total()), (3, 1, -2, 2));
+    assert_eq!(learns(4, 1, 2).total(), 6);
+    assert_eq!(learns(-3, -1, -1).total(), -4);
 }
 
 #[test]
@@ -193,9 +207,6 @@ fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
     assert_eq!(dice(0, 1), "1d2");
     assert_eq!(dice(0, 50), "3d3");
     assert_eq!(dice(200, 255), "+1");
-    // The parts of the affinity: the warrior's Athletics 2 and the human's everything 1.
-    let learns = shown(w, "athletics", 0, 50).affinity;
-    assert_eq!((learns.class, learns.race, learns.total()), (2, 1, 3));
     // What the rule rolls stays within the dice shown.
     for (id, value, marks) in [("athletics", 0, 50), ("stealth", 200, 255)] {
         let roll = shown(w, id, value, marks);

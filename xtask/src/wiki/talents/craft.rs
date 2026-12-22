@@ -22,9 +22,10 @@ pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {
             format!(
                 "at creation, [{}](skills.md#skill-{}) trained at {dice}, \
                  and the [tools of the trade](talents-origins.md#crafts-a-craftspersons-trades); an \
-                 [affinity](skills.md#affinity) of +2 with it",
+                 [affinity](skills.md#affinity) of {} with it",
                 skill.name,
-                skill.id.replace('_', "-")
+                skill.id.replace('_', "-"),
+                signed(content.skill_rolls().trade)
             )
         }
         CraftEffect::WasteNot { salvage, failed } => format!(

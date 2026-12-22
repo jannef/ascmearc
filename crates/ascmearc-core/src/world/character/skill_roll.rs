@@ -94,11 +94,6 @@ pub fn roll_count(content: &Content, player: &Actor, character: Option<&Characte
     }
 }
 
-/// The affinity a trade gives ([`crate::talent::CraftEffect::Trade`]).
-const TRADE: i32 = 2;
-/// The affinity a template's `trains` gives, with its race's.
-const TAUGHT: i32 = 1;
-
 /// How easily a character learns a skill ([`affinity`]), by what gives it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Affinity {
@@ -133,6 +128,7 @@ pub fn affinity(
     let class = character.and_then(|c| c.spec.class(content).ok());
     let race = character.and_then(|c| c.table(content));
     let sign = character.and_then(|c| content.horoscope().parts(c.sign.as_ref()?));
+    let rules = content.skill_rolls();
     let given = |skills: &[SkillId], by: i32| match skill {
         SkillRef::Skill(id) if skills.contains(&id) => by,
         _ => 0,
@@ -140,11 +136,11 @@ pub fn affinity(
     Affinity {
         class: class.map_or(0, |c| c.affinity.of(content, skill)),
         race: race.map_or(0, |r| r.affinity.of(content, skill))
-            + given(&mods.growth.trains, TAUGHT),
+            + given(&mods.growth.trains, rules.taught),
         sign: sign.map_or(0, |(animal, element)| {
             animal.affinity.of(content, skill) + element.affinity.of(content, skill)
         }),
-        trade: given(&mods.craft.trades, TRADE),
+        trade: given(&mods.craft.trades, rules.trade),
     }
 }
 

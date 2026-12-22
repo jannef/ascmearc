@@ -217,8 +217,8 @@ faiths = ["hearth", "dark", "howl"]
 vision = "normal"
 age = [16, 35]
 potential = { strength = "1d2", dexterity = "1d2", toughness = "1d2", intelligence = "1d2", willpower = "1d2", presence = "1d2" }
-# Room to grow: every potential half as much again, and a mark counts twice one time in four,
-# a stat's or a skill's.
+# Room to grow: every potential half as much again, and a stat's mark counts twice one
+# time in four.
 potential_percent = { strength = 150, dexterity = 150, toughness = 150, intelligence = 150, willpower = 150, presence = 150 }
 marks_percent = { strength = 125, dexterity = 125, toughness = 125, intelligence = 125, willpower = 125, presence = 125 }
 hp = 5
@@ -226,7 +226,7 @@ mana = 5
 size = "medium"
 # One extra class skill: one of the class's skills, picked when the character is made.
 class_skill = "2d4+4"
-# Quick to learn: one more skill roll every level.
+# Quick to learn: everything a little easily, and one more skill roll every level.
 affinity = { all = 1 }
 rolls = 1
 # Versatile: one more talent at creation and at level 30 (talents/versatile.toml).
@@ -361,8 +361,8 @@ vision = "darkvision"
 age = [14, 30]
 stats = { strength = "1d2+2", toughness = 1, intelligence = "-1d3", presence = -2 }
 potential = { strength = 4, toughness = 2, intelligence = -3, presence = -3 }
-# The body grows far: the physical potentials two and a half times over; and a mark counts twice
-# one time in four, a stat's or a skill's.
+# The body grows far: the physical potentials two and a half times over; and a stat's mark
+# counts twice one time in four.
 potential_percent = { strength = 250, dexterity = 250, toughness = 250 }
 marks_percent = { strength = 125, dexterity = 125, toughness = 125, intelligence = 125, willpower = 125, presence = 125 }
 hp = 7

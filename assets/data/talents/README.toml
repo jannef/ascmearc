@@ -239,8 +239,8 @@
 #                                 `{ wield = "pick_axe" }`), each carried, worn, or wielded, their
 #                                 labelled types known (the stream
 #                                 character/trade/<character>/<skill>); the skill stays a trade
-#                                 of the holder's: an affinity of 2 with it
-#                                 (../classes/README.toml `affinity`)
+#                                 of the holder's: an affinity with it (../skills.toml `[rolls] trade`;
+#                                 ../classes/README.toml `affinity`)
 #   waste_not { salvage, failed } salvage gives back `salvage` % of each made material's grams,
 #                                 a failed recipe `failed` % of its stock and object inputs, each
 #                                 where more than everyone's (the most held)
@@ -299,8 +299,8 @@
 #   search_reach { value }        searching reaches that many cells farther
 #   trains { skill, dice }        handed out once, as it is given (a template's): the skill
 #                                 trained at `dice` unless already that high (the stream
-#                                 talent/trains/<holder>/<skill>); then taught: an affinity of 1
-#                                 with it, as a race's
+#                                 talent/trains/<holder>/<skill>); then taught: an affinity with
+#                                 it (../skills.toml `[rolls] taught`), as a race's
 #   skill { skill, value }        that skill counts that much higher (an untrained one from 0);
 #                                 `skill` left out: the chosen one (choice skill)
 #   distrusted                    no one makes way for it

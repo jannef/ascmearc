@@ -535,7 +535,7 @@ fn skills_a_thiefs_stealth() {
     let roll = |trained| skill_roll(&content, learns, trained);
     let mut trained = Trained {
         value: 40,
-        marks: 160,
+        marks: 180,
     };
     says(
         &block,

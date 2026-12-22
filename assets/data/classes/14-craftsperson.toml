@@ -4,7 +4,7 @@ name = "Craftsperson"
 description = "A smith, carpenter, or weaver who knows a trade inside out: sure hands, a patient mind, and few words."
 stats = { strength = 1, dexterity = "1d3", intelligence = 1 }
 # No profession of its own: the two trades it takes at creation are the choice (the Crafts tree,
-# `creation_bonus`), each a trade of theirs, so a roll on one is a step up.
+# `creation_bonus`), each a trade of theirs, with an affinity of its own.
 skills = { negotiation = "2d4+4" }
 affinity = { metalcraft = 1, woodcraft = 1, jewelcraft = 1, alchemy = 1, enchanting = 1, herbalism = 1, mining = 1, negotiation = 1, appraise = 1, axes = 1 }
 optional_skills = { athletics = { chance = 25, dice = "2d4" }, search = { chance = 20, dice = "2d4" } }

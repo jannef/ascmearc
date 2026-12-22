@@ -1,6 +1,6 @@
 //! The Crafts trades (the craftsperson design §3, §4): a craftsperson's creation picks alone,
 //! never one the race teaches everyone; each trains its skill, hands down its tools, and makes
-//! the skill's level-up roll a step up.
+//! the skill easier to learn.
 
 use crate::character::CharacterSpec;
 use crate::content::TalentEffect;
@@ -247,13 +247,12 @@ fn a_trade_is_a_craftspersons_creation_pick_alone() {
 }
 
 #[test]
-fn a_trade_is_an_affinity_of_two() {
+fn a_trade_is_an_affinity() {
     let world = start("human,craftsperson", &["brewster", "smith"], 5).expect("starts");
     let alchemy = CONTENT.skill_id("alchemy").expect("alchemy");
     let learns = |w: &World| w.perception().skill_roll(alchemy).map(|r| r.affinity);
-    // The craftsperson's Alchemy 1, the human's everything 1.
-    let affinity = learns(&world).expect("trained");
-    assert_eq!((affinity.trade, affinity.total()), (2, 4));
+    let trade = learns(&world).expect("trained").trade;
+    assert_eq!(trade, CONTENT.skill_rolls().trade);
     // Without the trade, none.
     let plain = start("human,craftsperson", &["wortcunner", "smith"], 5).expect("starts");
     assert!(learns(&plain).is_none_or(|a| a.trade == 0));

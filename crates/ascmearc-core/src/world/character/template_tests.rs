@@ -146,13 +146,16 @@ fn template_refused_while_one_held_excludes_it() {
     assert!(!w.bestow(player, "gilded", None));
 }
 
-/// A skill a held template trains has an affinity of 1, with the race's (the half-elf's Spot).
+/// A skill a held template trains is an affinity with the race's (the half-elf's Spot).
 #[test]
 fn a_skill_a_template_trains_is_learnt_as_a_races() {
     let w = start("half_elf,warrior");
     let spot = w.content.skill_id("spot").expect("the skill");
-    let roll = w.perception().skill_roll(spot).expect("trained");
-    assert_eq!(roll.affinity.race, 2, "the human's 1 with it");
+    let race = |w: &World| (w.perception().skill_roll(spot)).map(|r| r.affinity.race);
+    let mut human = start("human,warrior");
+    human.edit_player().skills = w.state.player().skills.clone();
+    let taught = w.content.skill_rolls().taught;
+    assert_eq!(race(&w), race(&human).map(|n| n + taught));
 }
 
 /// A creature sees with the eyes a template it holds gives it, as a character does (a

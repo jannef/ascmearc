@@ -47,7 +47,7 @@ pub enum GrowthEffect {
     /// Handed out once, as the talent is given (a template's; `World::bestow`): skill `skill`
     /// trained at `dice` unless it is already that high, rolled from the stream
     /// `talent/trains/<holder>/<skill>` (`world/character/template.rs`). The skill is then
-    /// taught: an affinity of 1 with it, as a race's (`GrowthMods::trains`).
+    /// taught: an affinity with it, as a race's (`GrowthMods::trains`).
     Trains {
         skill: Ref<SkillDef>,
         dice: crate::dice::Dice,
@@ -95,7 +95,7 @@ pub struct GrowthMods {
     pub skills: Vec<(SkillId, i32)>,
     /// How much higher every skill it is trained in counts (Master of none).
     pub trained_skills: i32,
-    /// The skills its `trains` effects teach: an affinity of 1 each, as a race's.
+    /// The skills its `trains` effects teach: an affinity with each, as a race's.
     pub trains: Vec<SkillId>,
 }
 
