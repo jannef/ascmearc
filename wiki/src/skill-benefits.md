@@ -97,7 +97,7 @@ The passive skills help you more the higher they are:
     that pays), and now and then whenever you roll to resist such a power, whatever comes of it.
   - A creature's level is in its table.
 - **[Intimidate](skills.md#skill-intimidate)** lets you threaten one foe ([Intimidate](abilities.md#ability-intimidate) in the abilities menu; see
-  [Intimidating](skill-uses.md#intimidating)). It makes your threats and your [War cry](abilities.md#ability-war-cry) (the [berserker](class-berserker.md)'s) harder to stand
+  [Intimidating](skill-uses.md#intimidating)). It makes your threats and your [War cry](abilities.md#ability-war-cry) harder to stand
   against: the Willpower check they ask is 8 harder at 100 and 12 at 200 (at most 20). A threat
   also frightens longer the more the skill adds. Every threat and every cry trains it, whatever
   comes of it.

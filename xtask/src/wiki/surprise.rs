@@ -6,7 +6,7 @@
 use super::util::{Term, capital, link, percent};
 use ascmearc_core::check::ways;
 use ascmearc_core::content::{Content, TalentEffect, Trait};
-use ascmearc_core::skills::Effect;
+use ascmearc_core::skills::{Effect, MAX_VALUE};
 use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::StealthEffect;
 use std::fmt::Write as _;
@@ -223,7 +223,7 @@ pub(super) fn sneak_sources(content: &Content) -> String {
 }
 
 /// The skill values the ladders show.
-const LADDER_VALUES: [u16; 13] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400];
+const LADDER_VALUES: [u16; 11] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200, MAX_VALUE];
 
 /// What Stealth and Listen give by value: Hide on the noticing check, Quiet and Listen on the
 /// hearing check.

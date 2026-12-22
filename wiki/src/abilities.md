@@ -71,12 +71,11 @@ you never choose them, they work by themselves as you fight. They have their own
   **Jewelcraft…**). Bluff has no row: you [feint](skill-uses.md#feinting) as you attack. How each works is on [Using your skills](skill-uses.md), or on the page the
   table's last column links. A skill whose use is not in the game yet is listed too, greyed out
   (`not usable yet`).
-- **[Class abilities](classes.md#levels)** ([Rage](abilities.md#ability-rage), [War cry](abilities.md#ability-war-cry), [Charge](abilities.md#ability-charge), [Cackle](abilities.md#ability-cackle), [Lay on hands](abilities.md#ability-lay-on-hands), [Smite](abilities.md#ability-smite), [Holy wrath](abilities.md#ability-holy-wrath),
-  [Step of the wind](abilities.md#ability-step-of-the-wind), [Stunning strike](abilities.md#ability-stunning-strike), [Roundhouse](abilities.md#ability-roundhouse), [Stillness](abilities.md#ability-stillness), [Quivering palm](abilities.md#ability-quivering-palm)) come
-  from your [class](classes.md)'s level table (see [Classes](classes.md#levels)). Each is under Class from the level that brings
-  it.
-  - Cackle is no class's: anyone may [pick](talents-mind.md#talent-cackle) it from level 6, and it
-    is listed under Talents.
+- **[Class abilities](classes.md#levels)** ([Step of the wind](abilities.md#ability-step-of-the-wind), [Stunning strike](abilities.md#ability-stunning-strike), [Roundhouse](abilities.md#ability-roundhouse), [Stillness](abilities.md#ability-stillness), [Quivering palm](abilities.md#ability-quivering-palm)) come
+  from your [class](classes.md)'s level table. [Rage](abilities.md#ability-rage), [Lay on hands](abilities.md#ability-lay-on-hands), [Smite](abilities.md#ability-smite), and [Holy wrath](abilities.md#ability-holy-wrath) are
+  [gifts](piety.md#gifts) of a god, whatever your class. Each is under Class once you have it.
+  - [Charge](abilities.md#ability-charge), [Cackle](abilities.md#ability-cackle), and [War cry](abilities.md#ability-war-cry) are talents anyone who meets their needs may pick, so they are
+    listed under Talents. Cackle needs level 6.
   - Some leave you [winded](status-list.md#status-winded) for a while afterwards, and are greyed out until it passes.
   - Most are paid from a [resource](resources.md) instead, and are greyed out while you have too little.
   - A [paladin](class-paladin.md)'s holy powers are never greyed out by [alignment](alignment.md): they are listed only while your
@@ -110,7 +109,7 @@ you never choose them, they work by themselves as you fight. They have their own
     the order you pass them. Each is struck once a charge. The foe you charge at gets only the
     charge's own blow at the end. The blows cost no time and no stamina, and a foe that falls
     does not stop you.
-- **[War cry](abilities.md#ability-war-cry)**, the [berserker](class-berserker.md)'s at level 25, is paid in [rage](resources.md): 4 of it, plus the time of a wait.
+- **[War cry](abilities.md#ability-war-cry)**, a [Might talent](talents-body.md#talent-war-cry) for anyone with Rage from level 25, is paid in [rage](resources.md): 4 of it, plus the time of a wait.
   So it is greyed out with "you have not the rage for it" until you [rage](abilities.md#ability-rage). You roar as loud as a
   [howl](hearing.md), heard across the floor; it wakes sleepers and draws the curious.
   - Every hostile that hears you, sees you, and has a [mind](creature-bodies.md#minds-and-eyes) (not the mindless undead, constructs,

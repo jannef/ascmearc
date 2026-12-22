@@ -38,9 +38,8 @@ through a [bush](terrain.md#terrain-bush) takes twice as long (12 seconds). Movi
 [rubble](terrain.md#terrain-rubble) takes one and a half times as long (9 seconds). The full table
 is on the [Terrain](terrain.md) page.
 
-On the [overworld](overworld.md#travel) a step is a journey. It takes the time given for the
-terrain you step onto, from 20 minutes along a [road](terrain.md#terrain-dirt-road) to two and a
-half hours through a swamp. See [The overworld](overworld.md).
+On the [overworld](overworld.md#travel) a step is a journey of a quarter of an hour or a
+little more, by the terrain you step onto.
 
 You can move in eight directions, diagonals included. You cannot step into a
 [wall](terrain.md#walls) or other solid terrain; trying takes no time. Walking into a closed
