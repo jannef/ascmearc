@@ -16,8 +16,8 @@
 //! frame at once regardless (the host's).
 
 use crate::frontend::{
-    CURVE_STILL, Cells, ConsoleParams, EmitterRow, Frame, FreeGlyphParams, GLYPH_LOOKS, GlowParams,
-    GlowVertex, GlyphInstance, LightParams, ParticleParams,
+    CURVE_STILL, Cells, ConsoleParams, EmitterRow, Frame, FreeGlyphParams, GLYPH_LOOKS,
+    GlowInstance, GlowParams, GlyphInstance, LightParams, ParticleParams,
 };
 
 /// What the host holds of the frames so far, as far as it moves by itself.
@@ -102,8 +102,8 @@ impl Motion {
             self.light.clone_from(&frame.light_params);
             changed = true;
         }
-        if let Some(vertices) = &frame.glow.vertices {
-            self.glints = vertices.iter().any(glints);
+        if let Some(glows) = &frame.glow.instances {
+            self.glints = glows.iter().any(glints);
             changed = true;
         }
         changed |= frame.glow.atlas.is_some() || frame.glyphs.sky.is_some();
@@ -171,9 +171,9 @@ fn animated(cells: &Cells) -> bool {
     cells.anims.as_chunks::<4>().0.iter().any(|a| a[0] != 0)
 }
 
-/// Whether a glow's quad has glints (not an own halo).
-fn glints(v: &GlowVertex) -> bool {
-    v.cell[3] == 0.0
+/// Whether a glow has glints (not an own halo).
+fn glints(g: &GlowInstance) -> bool {
+    g.cell[3] == 0.0
 }
 
 /// Whether the host moves a free glyph with the time: on a curve, or by its look.

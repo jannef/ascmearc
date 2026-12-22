@@ -5,15 +5,14 @@
 //! glints).
 //!
 //! **The draw**: the emitters push a [`GlowInstance`] per glowing glyph each frame; [`compose`]
-//! turns them into the frame's quads (`Frame::glow`: one quad each, a glyph's square, every vertex
-//! carrying the instance as flat values; the time is in the parameters, so the quads cross only
-//! when the glows change), which the host draws with `glow.wgsl` (the glyph's halo
-//! from [`GlyphGlow`]) in one draw call, over the map grid and under the free-glyph layer; and
-//! again over the free-glyph layer for the glints on the glyph. The map's light
+//! packs them for the frame (`Frame::glow`; the time is in the parameters, so they cross only when
+//! the glows change), which the host draws with `glow.wgsl` (the glyph's halo from [`GlyphGlow`])
+//! in one draw call, over the map grid and under the free-glyph layer; and again over the
+//! free-glyph layer for the glints on the glyph. The map's light
 //! flags keep a halo to seen floor with no other glyph on it.
 
 use super::glyph_glow::{self, GlyphGlow};
-use crate::frontend::{self, GlowVertex, NO_GLYPH};
+use crate::frontend;
 use crate::render::Rect;
 use glam::{IVec2, Vec2, Vec4};
 
@@ -57,7 +56,7 @@ pub struct GlowInstance {
     /// The map grid cell the glyph stands in (console coordinates): its own glyph never hides
     /// its halo (the shader's mask of occupied cells leaves it out).
     pub cell: IVec2,
-    /// The glyph that glows and glints (`None`: no glow).
+    /// The glyph that glows and glints (`None`, or one the atlas lacks: no glow).
     pub glyph: Option<char>,
     /// A number of the actor's own (its id), for its glints' beats: two actors' never in step.
     pub seed: u32,
@@ -99,16 +98,8 @@ impl Glows {
 /// (its bits), and the revision of the consoles' atlas it was sent at.
 #[derive(Debug, Default)]
 pub struct Sent {
-    quads: Option<(Vec<GlowInstance>, u32)>,
+    glows: Option<(Vec<GlowInstance>, u32)>,
     built: u32,
-}
-
-/// A glyph's slot in the [`GlyphGlow`] atlas (`None`: no glow, [`NO_GLYPH`]) and its seed's low
-/// sixteen bits as one `f32` (exact: under 2²⁴), `slot << 16 | seed`:
-/// [`GlowVertex::glyph`].
-fn pack_glyph(slot: Option<u32>, seed: u32) -> f32 {
-    let slot = slot.filter(|&s| s < NO_GLYPH).unwrap_or(NO_GLYPH);
-    (slot << 16 | (seed & 0xffff)) as f32
 }
 
 /// The glyphs `glows` needs that `glow` lacks, with the ones it has (a new atlas is due), or
@@ -124,8 +115,8 @@ fn glyphs_wanted(glows: &[GlowInstance], glow: &GlyphGlow) -> Option<Vec<char>> 
     (chars.len() > glow.chars.len() && glow.chars.len() < glyph_glow::MAX_GLYPHS).then_some(chars)
 }
 
-/// Packs the layer for the frame (`Frame::glow`): the shader parameters, the quads when the
-/// glows changed, and the glyph atlas when it was made again (a new glyph glows, or the cell
+/// Packs the layer for the frame (`Frame::glow`): the shader parameters, the glows when the
+/// they changed, and the glyph atlas when it was made again (a new glyph glows, or the cell
 /// height changed), or all of it when the host asked again (`resend`) or the consoles' atlas was
 /// rebuilt (the glowing glyphs are of the same font and content, so nothing made of them
 /// is older than it). A step of `Client::frame`, after the map's presentation has pushed its
@@ -138,7 +129,7 @@ pub(crate) fn compose(
     atlas: &super::atlas::GlyphAtlas,
     sent: &mut Sent,
 ) -> frontend::Glow {
-    let Sent { quads: sent, built } = sent;
+    let Sent { glows: sent, built } = sent;
     let rebuilt = std::mem::replace(built, atlas.revision()) != atlas.revision();
     let resend = resend || rebuilt;
     let (h, px) = (glows.cell_height, glows.glyph_px);
@@ -164,48 +155,34 @@ pub(crate) fn compose(
     };
     let key = h.to_bits();
     let same = (sent.as_ref()).is_some_and(|(c, k)| *c == glows.instances && *k == key);
-    let vertices = (resend || !same).then(|| {
-        let (instances, k) = sent.get_or_insert_default();
-        instances.clone_from(&glows.instances);
+    let instances = (resend || !same).then(|| {
+        let (kept, k) = sent.get_or_insert_default();
+        kept.clone_from(&glows.instances);
         *k = key;
-        glow_vertices(&glows.instances, h, &|c| glow.slot_of(c))
+        packed(&glows.instances, &|c| glow.slot_of(c))
     });
     frontend::Glow {
         params,
-        vertices,
+        instances,
         atlas: glow.take_bitmap(),
     }
 }
 
-/// One quad per glow (four vertices, clockwise from the top left): the glyph's square about its
-/// centre (the cell height `h`, rounded up, and a pixel more; its halo and glints inside).
-/// `glyphs` gives a glyph's slot in the [`GlyphGlow`] atlas.
-fn glow_vertices(
-    instances: &[GlowInstance],
-    h: f32,
-    glyphs: &dyn Fn(char) -> Option<u32>,
-) -> Vec<GlowVertex> {
-    let half = h.ceil() + 1.0;
-    let mut vertices = Vec::with_capacity(instances.len() * 4);
-    for c in instances {
-        let glyph = pack_glyph(c.glyph.and_then(glyphs), c.seed);
-        let own = if c.own { 1.0 } else { 0.0 };
-        for corner in [
-            Vec2::new(-half, -half),
-            Vec2::new(half, -half),
-            Vec2::new(half, half),
-            Vec2::new(-half, half),
-        ] {
-            vertices.push(GlowVertex {
-                position: (c.center + corner).to_array(),
-                local: corner.to_array(),
-                cell: [c.cell.x as f32, c.cell.y as f32, c.keep, own],
-                color: c.color.to_array(),
-                glyph,
-            });
-        }
-    }
-    vertices
+/// The glows as the host takes them, but those with no glyph in the [`GlyphGlow`] atlas (`slot`
+/// gives a glyph's there).
+fn packed(
+    glows: &[GlowInstance],
+    slot: &dyn Fn(char) -> Option<u32>,
+) -> Vec<frontend::GlowInstance> {
+    let pack = |g: &GlowInstance| {
+        Some(frontend::GlowInstance {
+            center: g.center.to_array(),
+            cell: [g.cell.x as f32, g.cell.y as f32, g.keep, f32::from(g.own)],
+            color: g.color.to_array(),
+            glyph: slot(g.glyph?)? << 16 | (g.seed & 0xffff),
+        })
+    };
+    glows.iter().filter_map(pack).collect()
 }
 
 #[cfg(test)]
@@ -220,7 +197,6 @@ mod tests {
             ("GLINT_PERIOD_A", GLINT_PERIODS[0]),
             ("GLINT_PERIOD_B", GLINT_PERIODS[1]),
             ("GLINT_SHARP", GLINT_SHARP),
-            ("NO_GLYPH", NO_GLYPH as f32),
         ] {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
@@ -241,7 +217,7 @@ mod tests {
     }
 
     #[test]
-    fn each_glow_is_one_quad_of_its_glyphs_square() {
+    fn each_glow_whose_glyph_has_a_slot_is_one_instance() {
         let one = GlowInstance {
             cell: IVec2::new(3, 4),
             glyph: Some('k'),
@@ -253,21 +229,21 @@ mod tests {
             keep: 0.5,
             ..one
         };
-        let v = glow_vertices(&[one, altar], 18.0, &|_| Some(3));
-        assert_eq!(v.len(), 8);
-        // The glyph's square, a cell height and a pixel more: all the shader reads.
-        assert_eq!(v[0].local, [-19.0, -19.0]);
-        assert_eq!(v[2].position, [119.0, 69.0]);
-        // Its halo and glints fit.
-        let glyph_reach = 0.5 + (3.0 * glyph_glow::GLOW_SIGMA).max(glyph_glow::GLINT_RAY);
-        assert!(19.0 > glyph_reach * 18.0);
+        let unheld = GlowInstance {
+            glyph: Some('q'),
+            ..one
+        };
+        let none = GlowInstance { glyph: None, ..one };
+        let v = packed(&[one, unheld, none, altar], &|c| (c == 'k').then_some(3));
+        assert_eq!(v.len(), 2);
+        assert_eq!(v[0].center, [100.0, 50.0]);
         assert_eq!(v[0].cell, [3.0, 4.0, 1.0, 0.0], "the glyph's own cell");
-        assert_eq!(v[4].cell, [3.0, 4.0, 0.5, 1.0], "an own halo, darkened");
-        assert_eq!(v[3].color, [1.0, 0.5, 0.25, 1.0]);
+        assert_eq!(v[1].cell, [3.0, 4.0, 0.5, 1.0], "an own halo, darkened");
+        assert_eq!(v[0].color, [1.0, 0.5, 0.25, 1.0]);
         // The glyph's slot and the actor's seed, exactly.
-        assert_eq!(v[0].glyph as u32, 3 << 16 | 0xbeef);
-        assert_eq!(pack_glyph(None, 7) as u32, NO_GLYPH << 16 | 7);
-        assert!(glow_vertices(&[], 18.0, &|_| None).is_empty());
+        assert_eq!(v[0].glyph, 3 << 16 | 0xbeef);
+        // Its halo and glints fit in the quad (`glow.wgsl`): the glyph's square twice over.
+        const { assert!(3.0 * glyph_glow::GLOW_SIGMA < 0.5 && glyph_glow::GLINT_RAY < 0.5) };
     }
 
     // The glints: a moment's sparkle now and then (most of the time none), each actor's on its
@@ -325,7 +301,7 @@ mod tests {
         Layer::new(glows)
     }
 
-    fn packed(l: &mut Layer, resend: bool) -> frontend::Glow {
+    fn composed(l: &mut Layer, resend: bool) -> frontend::Glow {
         compose(
             resend,
             &l.glows,
@@ -341,47 +317,47 @@ mod tests {
     #[test]
     fn the_glow_atlas_crosses_when_it_was_made() {
         let mut world = Layer::new(Glows::default());
-        let before = packed(&mut world, false);
+        let before = composed(&mut world, false);
         assert_eq!(before.atlas, None, "no map yet: nothing rasterized");
-        assert_eq!(before.vertices, Some(Vec::new()));
+        assert_eq!(before.instances, Some(Vec::new()));
 
         let mut world = self::world();
-        let first = packed(&mut world, false);
+        let first = composed(&mut world, false);
         let glow = first.atlas.expect("the atlas, with the new glyph");
         let slot = first.params.glyph_slot;
         assert!(slot > 22 * glyph_glow::SUPERSAMPLE);
         assert_eq!(glow.size, [glyph_glow::COLUMNS * slot, slot]);
         assert_eq!(glow.pixels.len() as u32, glow.size[0] * glow.size[1] * 4);
         assert_eq!(world.glow.chars, ['@', 'k']);
-        let v = first.vertices.expect("the glow's quad");
-        assert_eq!(v[0].glyph as u32, 1 << 16, "`k` is in the second slot");
+        let v = first.instances.expect("the glow");
+        assert_eq!(v[0].glyph, 1 << 16, "`k` is in the second slot");
 
-        let idle = packed(&mut world, false);
-        assert_eq!((idle.atlas, idle.vertices), (None, None));
+        let idle = composed(&mut world, false);
+        assert_eq!((idle.atlas, idle.instances), (None, None));
         assert_eq!(idle.params, first.params);
 
         world.glows.cell_height = 44.0;
-        let resized = packed(&mut world, false);
-        assert!(resized.atlas.is_some() && resized.vertices.is_some());
+        let resized = composed(&mut world, false);
+        assert!(resized.atlas.is_some() && resized.instances.is_some());
         assert!(resized.params.glyph_slot > slot);
     }
 
     // The time is the parameters', so glows that stay as they were are not sent again
     // while their glints move.
     #[test]
-    fn the_quads_stay_while_the_time_moves() {
+    fn the_glows_stay_while_the_time_moves() {
         let mut world = world();
         world.glows.motion = true;
         world.glows.time = 1.0;
-        let first = packed(&mut world, false);
-        assert!(first.vertices.is_some());
+        let first = composed(&mut world, false);
+        assert!(first.instances.is_some());
         assert_eq!((first.params.time, first.params.motion), (1.0, 1.0));
         world.glows.time = 1.25;
-        let later = packed(&mut world, false);
-        assert_eq!(later.vertices, None, "the quads stay");
+        let later = composed(&mut world, false);
+        assert_eq!(later.instances, None, "the glows stay");
         assert_eq!(later.params.time, 1.25);
         world.glows.motion = false;
-        let still = packed(&mut world, false);
+        let still = composed(&mut world, false);
         assert_eq!((still.params.time, still.params.motion), (0.0, 0.0));
     }
 
@@ -389,26 +365,26 @@ mod tests {
     #[test]
     fn everything_crosses_again_when_the_atlas_was_rebuilt() {
         let mut world = world();
-        let first = packed(&mut world, false);
-        assert_eq!(packed(&mut world, false).atlas, None);
+        let first = composed(&mut world, false);
+        assert_eq!(composed(&mut world, false).atlas, None);
 
         (world.atlas).rebuild(&world.font.0, 18.0, &[' ', '@']);
-        let again = packed(&mut world, false);
+        let again = composed(&mut world, false);
         assert!(again.atlas.is_some() && again.atlas == first.atlas);
-        assert!(again.vertices.is_some() && again.vertices == first.vertices);
-        let idle = packed(&mut world, false);
-        assert_eq!((idle.atlas, idle.vertices), (None, None));
+        assert!(again.instances.is_some() && again.instances == first.instances);
+        let idle = composed(&mut world, false);
+        assert_eq!((idle.atlas, idle.instances), (None, None));
     }
 
     #[test]
     fn everything_crosses_again_when_asked() {
         let mut world = world();
-        let first = packed(&mut world, false);
-        let again = packed(&mut world, true);
+        let first = composed(&mut world, false);
+        let again = composed(&mut world, true);
         assert_eq!(again.atlas, first.atlas, "rasterized anew, the same");
         assert!(again.atlas.is_some());
-        assert_eq!(again.vertices, first.vertices);
-        let idle = packed(&mut world, false);
-        assert_eq!((idle.atlas, idle.vertices), (None, None));
+        assert_eq!(again.instances, first.instances);
+        let idle = composed(&mut world, false);
+        assert_eq!((idle.atlas, idle.instances), (None, None));
     }
 }
