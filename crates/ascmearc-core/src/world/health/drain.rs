@@ -13,7 +13,7 @@
 //! - **The loss**: failed, the drain's `points` come off the stat's **score**
 //!   ([`crate::stats::Stats::drain`]), one of the six drawn for a `random` drain. The potential
 //!   stays, so lost points may be won back the slow way (training, corpses), and
-//!   [`Actor::drained`](crate::world::Actor::drained) counts them for a temple's mending
+//!   [`Rare::drained`](crate::world::turn::actor_rare::Rare::drained) counts them for a temple's mending
 //!   (`World::mend`), which gives them all back.
 //! - **Never a kill-lock**: no score falls below [`DRAIN_FLOOR`], nor so low that it could not
 //!   carry the actor's stat damage. Hit points and mana are cut down to the new maxima (a
@@ -117,7 +117,7 @@ impl World {
 
     /// Up to `points` come off actor `target`'s score in `stat` for good, with no check (the
     /// loss of a drain failed, or a brewer's blunder's outcome, `outcome.rs`), counted in
-    /// [`Actor::drained`](crate::world::Actor::drained) and never below the floor (module docs).
+    /// [`Rare::drained`](crate::world::turn::actor_rare::Rare::drained) and never below the floor (module docs).
     /// Returns the points taken.
     pub(in crate::world) fn drain_points(&mut self, target: ActorId, stat: Stat, points: u8) -> u8 {
         let content = self.content.clone();

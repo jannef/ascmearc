@@ -10,7 +10,7 @@
 //!   `World::sees_now`, never asleep) hears it as it was, loud, with no check.
 //! - **The check**: anyone else rolls 2d12 + its Willpower modifier + Listen
 //!   ([`crate::world::Actor::listen`]; the door's `keener` for a sound that comes by the door the
-//!   player listens at) against `[notice] base` + the noise's passive ([`passive`]), one keyed
+//!   player listens at) against `[notice] base` + the noise's passive ([`World::passive`](crate::world::World::passive)), one keyed
 //!   draw pair `hear/<listener>/<maker or cell>`. No automatic results. Failed, it hears nothing.
 //! - **The stage** is the margin (`[heard]`): faint, clear, or loud ([`crate::noise::Volume`]).
 //!   **The pick**: one keyed draw `guess/<listener>/<turn>`, even odds among the cells the stage

@@ -1,6 +1,6 @@
 //! The animal companion (`docs/dev/creatures.md`): a beast that is the player's for good. It is an
 //! ally of the
-//! core (`ally.rs`: [`Actor::ally`], the side, the arm, the orders, the retinue) with
+//! core (`ally.rs`: [`RareInputs::ally`](crate::world::turn::actor_derived::RareInputs::ally), the side, the arm, the orders, the retinue) with
 //! `source = Companion(CompanionData)`, `until = None`, and four things of its own:
 //!
 //! - **how it is gained**: Animal companion (the ranger's level 1, `TalentMods::companion`)
@@ -18,7 +18,7 @@
 //!   within that many cells (Chebyshev), however dark and through a closed door (the owner, §20),
 //!   when its eyes find none; "Snel growls at the dark." once per thing scented unseen.
 //!
-//! Its name is said instead of "your hound" wherever an ally is named ([`World::called`],
+//! Its name is said instead of "your hound" wherever an ally is named ([`World::called_phrase`](crate::world::World::called_phrase),
 //! `fight::End::Named`, `ally.rs::pack_args`). It dies as any creature does, leaving a corpse.
 
 use crate::character::CharacterSpec;

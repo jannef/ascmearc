@@ -1,7 +1,7 @@
 //! Rumoured ways: a topic with a `route`
 //! ([`crate::content::Topic::route`]) is a way the speaker describes, from her door to the place
 //! she speaks of. Asking about it marks on the player's overworld map what they would have seen
-//! walking that way by day: every cell in line of sight within [`daylight::SIGHT_DAY`] of a cell
+//! walking that way by day: every cell in line of sight within [`crate::daylight::SIGHT_DAY`] of a cell
 //! of the route goes into the overworld's memory as the terrain it shows. Only the terrain grid
 //! is read, which holds a hidden location's plain terrain (`world/levels/reveal.rs`), so a rumour never
 //! gives a hidden location away; a visible one (Cealdhlāw) is remembered as seeing it would.

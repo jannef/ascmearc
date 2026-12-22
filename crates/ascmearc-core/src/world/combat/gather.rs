@@ -1,5 +1,5 @@
 //! Two unique boots that keep a count on their wearer (docs/dev/items.md "Unique items"),
-//! one mechanism: [`Actor::gathered`] ([`Gathered`], saved), kept
+//! one mechanism: [`Rare::gathered`](crate::world::turn::actor_rare::Rare::gathered) ([`Gathered`], saved), kept
 //! for the power of the boots worn and gone when they come off or change.
 //!
 //! - **Momentum** (Lēohtfōt, [`Power::Momentum`]): every step the wearer takes (a move,

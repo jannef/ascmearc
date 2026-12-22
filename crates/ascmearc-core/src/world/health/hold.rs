@@ -1,4 +1,4 @@
-//! Holds: a status with a `hold` ([`crate::content::Hold`],
+//! Holds: a status with a `hold` ([`crate::content::status::Hold`],
 //! Held) is one actor holding another fast. Its effect's `by` is the holder (saved with the
 //! effect, as every cause is).
 //!

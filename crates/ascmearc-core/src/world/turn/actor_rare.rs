@@ -40,7 +40,7 @@ pub struct Rare {
     /// The diseases it carries, incubating or showing ([`crate::disease`]).
     pub diseases: Diseases,
     /// The points drains took off its scores for good, by stat (`World::drain`): already off
-    /// [`Actor::stats`], counted so a temple's mending can give them back.
+    /// [`Inputs::stats`](crate::world::turn::actor_derived::Inputs::stats), counted so a temple's mending can give them back.
     pub drained: PerStat<u8>,
     /// The faction its level placed it in, if not its type's (`faction` in a level legend entry:
     /// peaceful creatures in the showcase). Read the one that counts with [`Actor::faction`].

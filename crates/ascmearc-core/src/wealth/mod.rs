@@ -1,14 +1,14 @@
 //! Wealth: coins and loose gems, found by their own rules beside the items of the loot pipeline
 //! (docs/dev/items.md; the design). Every source of wealth has a row of
 //! the purse table (`data/purses.toml`, [`Source`], `content/purse.rs`), and what a source's
-//! purse holds is one pure function, [`purse`] (`wealth/purse.rs`).
+//! purse holds is one pure function, [`purse()`] (`wealth/purse.rs`).
 //!
 //! Every source rolls its items and its purse apart: each find draws one fork from its source's
 //! stream ([`crate::rng::Rng::fork`]) and its items, its coins, and its gems each draw from a
 //! generator of their own seeded from it. So a find's items never take from its purse, nor its
 //! purse from its items, and no modifier of one kind changes another kind at all.
 //!
-//! The finder's `coins` and `gems` ([`Finder`]) are the only modifiers of wealth, each applied by
+//! The finder's `coins` and `gems` ([`Finder`](crate::magic::finder::Finder)) are the only modifiers of wealth, each applied by
 //! the one rule [`scale`], for a row that takes the finder.
 
 mod purse;

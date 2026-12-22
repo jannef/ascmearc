@@ -2,7 +2,7 @@
 //! that first becomes aware of the player wearing it may hold its hand.
 //!
 //! - **The check** ([`World::parley_turn`], as a creature's turn begins, before it decides): a
-//!   creature that has never checked ([`Actor::truce`] `None`), hostile to the player, whose type
+//!   creature that has never checked ([`Rare::truce`](crate::world::turn::actor_rare::Rare::truce) `None`), hostile to the player, whose type
 //!   carries the power's `tag` (`sapient`) and none of its `unless` (fiends, the undead,
 //!   constructs), and that is aware of the player (`World::unaware`, the surprise rules' one
 //!   definition), while the player wears the power. Its Willpower check (two draws,

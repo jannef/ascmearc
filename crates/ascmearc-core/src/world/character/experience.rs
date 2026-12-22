@@ -141,7 +141,7 @@ impl World {
         self.earn_kill_at(creature, 100);
     }
 
-    /// [`World::earn_kill`] at `percent` of what the player's own blow would have paid (the
+    /// `World::earn_kill` (the tests') at `percent` of what the player's own blow would have paid (the
     /// first-kill bonus and the level scaling included): an ally's kill.
     pub(in crate::world) fn earn_kill_at(&mut self, creature: CreatureId, percent: u8) {
         let content = self.content.clone();

@@ -44,13 +44,13 @@
 //! on their level, a **second viewpoint** ([`seeing::BondView`]): the cells the companion sees by
 //! its own line of sight and eyes ([`crate::sight::sees_by`], creature sight's rule) are seen,
 //! with wall completion around them, and so are the cells of the hostiles its nose finds
-//! ([`crate::world::smelt`]: within its `nose`, through the dark and closed doors). The light grid
+//! ([`crate::world::allies::companion::smelt`]: within its `nose`, through the dark and closed doors). The light grid
 //! covers its line of sight too, perceived by the player's eye. Dazzle does not touch it.
 //! A **greater familiar** (a tier with `senses`, `world::familiar_powers`) opens the same
 //! viewpoint on the player's familiar, its nose reaching at least `familiars.toml`'s `nose`.
 //!
 //! The overworld is seen at map scale instead: a cell is visible iff it is in line of sight
-//! within the daylight sight radius ([`daylight::overworld_sight`]: day 9, twilight 5, night 2,
+//! within the daylight sight radius ([`crate::daylight::overworld_sight`]: day 9, twilight 5, night 2,
 //! more under a bright moon, less in rain; Moon-eyed adds its cells at night), whatever its
 //! light; eyes and darkvision do not change that.
 //!

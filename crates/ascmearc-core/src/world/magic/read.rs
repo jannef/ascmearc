@@ -10,7 +10,7 @@
 //! ([`World::read_cast`]) at the scroll's own rungs plus the reader's Scroll adept, free of mana:
 //! a fireball flies and bursts, a lightning bolt runs through everyone on its line, as the spell's
 //! shape says; its blows are the reader's, and a scroll that kills its reader is what killed them
-//! ([`Cause::Scroll`]). The scrolls of light and identify too: the scroll of identify casts
+//! ([`Cause::Scroll`](crate::world::Cause::Scroll)). The scrolls of light and identify too: the scroll of identify casts
 //! Identify on one unidentified stack the player carries ([`World::identify`]): "This is a
 //! Sharp long sword of the Bear!", or the type of a scroll still under its label.
 //!

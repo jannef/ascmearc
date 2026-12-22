@@ -144,7 +144,7 @@ pub(super) fn start(land: &Land) -> Option<Pos> {
         })
 }
 
-/// How hard the last attempt finds it to clear a way through `p` ([`join`]): as
+/// How hard the last attempt finds it to clear a way through `p` ([`join_banks`]): as
 /// [`clearing_cost`], and through what is laid inside (water, ruins) too, dearly; never through
 /// the rim.
 fn forced_cost(land: &Land, p: Pos) -> Option<u32> {
@@ -218,7 +218,7 @@ pub(super) fn join(land: &mut Land, start: Pos, last: bool) -> Option<()> {
     join_banks(land, (start, &[]), last)
 }
 
-/// [`join`], the cells reachable from each of `banks` as well as from `start`: the banks a
+/// `join`, the cells reachable from each of `banks` as well as from `start`: the banks a
 /// river's band parts the square into ([`banks`]), each joined in itself, none to another.
 pub(super) fn join_banks(land: &mut Land, (start, banks): (Pos, &[Pos]), last: bool) -> Option<()> {
     let (w, h) = (land.width(), land.height());

@@ -19,7 +19,7 @@
 //!   damage mending, then the diseases' turns, then food rotting away in its pack
 //!   (`world/health/rot.rs`). Actors on other levels are frozen, as with energy, and the dev time skip
 //!   passes no time for anyone.
-//! - **Healing** ([`World::healing_rate`]): normally one hit point per
+//! - **Healing** ([`World::healing_rate_at`]): normally one hit point per
 //!   [`combat::regen_seconds`] of the actor's (effective) Toughness; twice as fast while the
 //!   player rests (`[healing] resting`) and three times as fast in a sanctuary (a special
 //!   room's `regen`); slowed or stopped by the slowest `regen` of its statuses (bleeding stops
@@ -404,7 +404,7 @@ impl World {
         self.healing_rate_at(id, self.state.time)
     }
 
-    /// [`World::healing_rate`] at `now`, a moment of [`World::live`]: the player heals the
+    /// `World::healing_rate` (the tests') at `now`, a moment of [`World::live`]: the player heals the
     /// flavour's `birthday_healing` percent as fast on their birthday.
     pub(crate) fn healing_rate_at(&self, id: ActorId, now: GameTime) -> u32 {
         let Some(actor) = self.state.actors.get(&id) else {

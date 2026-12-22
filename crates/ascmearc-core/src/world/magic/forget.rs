@@ -4,12 +4,12 @@
 //! - **Value loss**: the spell cast's value falls by `points`, never below 10, its marks kept
 //!   (`spell_value.rs`); a spell at value 10 (a class's never trained among them) loses nothing
 //!   more. Training wins the value back (a deepening, casting's marks and rolls).
-//! - **Forgetting**: the spell cast is forgotten ([`Actor::forget_spell`]), a class's spell as
+//! - **Forgetting**: the spell cast is forgotten ([`Actor::forget_spell`](crate::world::Actor::forget_spell)), a class's spell as
 //!   much as a learned one; `spells = N` forgets `N − 1` more known spells, each drawn at random
-//!   among those left in menu order ([`Actor::known_spells`]); `all` forgets every spell known.
+//!   among those left in menu order ([`Actor::known_spells`](crate::world::Actor::known_spells)); `all` forgets every spell known.
 //!   A forgotten spell is learned again only from its grimoire, as the first time, experience
 //!   and all (no guard: the owner).
-//! - **A creature's** do nothing: its spells are its type's list, never in [`Actor::spells`].
+//! - **A creature's** do nothing: its spells are its type's list, never in [`Actor::spells`](crate::world::Actor::spells).
 //! - **The words**: the entry's own line says how it felt; the player is then told what was
 //!   lost by name ("You know Fireball less well than you did.", "You have forgotten Fireball and
 //!   Haste."), nothing more when nothing was.

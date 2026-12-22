@@ -15,7 +15,7 @@
 //! there: the scroll stays in the pack and a label stays unknown, with no draw for Scroll savant
 //! and no Intelligence mark for a read (`use_up` has both). Made: the scroll reads as any other.
 //!
-//! The Decipher ability (design §6.6 D2; [`Action::Decipher`], `decipher:b`): the same
+//! The Decipher ability (design §6.6 D2; [`Action::Decipher`](crate::action::Action::Decipher), `decipher:b`): the same
 //! check on a scroll of a type not yet identified ([`undeciphered`]), without reading it.
 //! `data/rules/decipher.toml`'s `seconds` of turns of the `decipher` action ([`World::work`], as a
 //! forage); a creature coming into view or a blow stops it and nothing comes of it. Done, the

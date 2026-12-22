@@ -1,7 +1,7 @@
 //! The New run screen: the scenarios from content and, in developer builds, an
 //! optional seed. The start scenario of every campaign of kind `campaign` comes first; developer
 //! builds then list every scenario of every campaign, the test world's too, under its
-//! campaign's name ([`rows`]). Enter goes on to character creation ([`super::chargen_screen`]), or with
+//! campaign's name ([`rows_of`]). Enter goes on to character creation ([`super::chargen_screen`]), or with
 //! content that has no races or classes, starts the run as the scenario's. With one scenario to
 //! choose (a release build, which lists only the campaign's start) the screen is skipped
 //! ([`NewRunScreen::skips`]): it stays on the stack, unseen, holding the pick, and the race step

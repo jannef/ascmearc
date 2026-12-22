@@ -1,6 +1,6 @@
 //! Lure quests ("Lure quests"; `docs/dev/creatures.md`): a unique creature
 //! the player draws after them, stair by stair, to the quest's level, where the giver binds it
-//! (`type = "lure"`, [`Goal::Lure`]). The Ascmearc's one is the crystal guardian of Meyn Bew,
+//! (`type = "lure"`, [`Goal::Lure`](crate::content::Goal::Lure)). The Ascmearc's one is the crystal guardian of Meyn Bew,
 //! bound to Gimmwīc's gem trade by Ysella the Binder.
 //!
 //! - **Where it waits** ([`World::lure_places`], from `World::travel` on every arrival and

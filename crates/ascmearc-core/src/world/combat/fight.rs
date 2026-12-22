@@ -28,7 +28,7 @@
 //! hit or a critical, poison from a rat's bite; `status.rs`, [`World::after_blow`]). Hit points
 //! come back with game time, one per [`combat::regen_seconds`] of it at the normal pace, for
 //! every actor on the current level (`status.rs`, as the scheduler moves the clock), at the rate
-//! [`World::healing_rate`] decides (three times as fast in a sanctuary).
+//! [`World::healing_rate_at`](crate::world::World::healing_rate_at) decides (three times as fast in a sanctuary).
 //!
 //! Messages never carry numbers: "The kobold hits you.", "…hits you hard!" for
 //! a critical, "You block the kobold's spear with your shield.", "The giant rat dies." The
@@ -495,7 +495,7 @@ pub(in crate::world) struct Guard {
     /// Its natural armour, for a blow that missed because of it: "shell".
     pub(super) hide: Option<Phrase>,
     /// What took all of a blow its Protection soaked: the piece it wears with the most
-    /// Protection, else its natural armour ([`Actor::soaked_by`]).
+    /// Protection, else its natural armour (`Actor::soaked_by`, the tests').
     pub(super) soak: Option<Phrase>,
 }
 

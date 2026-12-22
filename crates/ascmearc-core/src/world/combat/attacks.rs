@@ -7,7 +7,7 @@
 //! read), so the sheet can never drift from the rules.
 //!
 //! What the player does not know stays out: the profiles are built for the actor as it would
-//! be if its unidentified items had no magic ([`Stack::as_known`]), so an unknown affix moves
+//! be if its unidentified items had no magic ([`Stack::as_known`](crate::object::Stack::as_known)), so an unknown affix moves
 //! no number. What depends on the moment (an ambush, a dazzled eye, a class ability's blow) is
 //! not part of an attack's standing profile, so it is not shown either.
 

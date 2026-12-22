@@ -3,7 +3,7 @@
 //! `Actor::fought_as`): its bearer is planted by each of their turns that ends in the cell it
 //! began in.
 //!
-//! - **The count** ([`Actor::planted`], saved, left out for everyone who bears no such shield):
+//! - **The count** ([`Rare::planted`](crate::world::turn::actor_rare::Rare::planted), saved, left out for everyone who bears no such shield):
 //!   the cell the bearer stood in as their last turn ended and how many turns in a row ended
 //!   there. Kept where every actor's action ends (`schedule.rs::run_turn`, beside
 //!   `spend_actions`): a turn that ends in the same cell adds one (an attack, a wait, a cast, a

@@ -526,7 +526,7 @@ fn spaced_vaults<'a>(
 /// (`finder`), their level (a player-scaled danger reads it), the unique creature types the
 /// run has met (none comes twice), and those slain (a slain layer boss's floor has no lair; a
 /// Pit's floor is given its own warden here once the Pit is sealed: its hall is made without it).
-/// Its contents read it when the level is committed ([`contents`]); its terrain reads only the
+/// Its contents read it when the level is committed ([`contents()`]); its terrain reads only the
 /// [`Shape`] taken from it, so the map is otherwise the same for anyone.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Visit<'a> {
@@ -607,7 +607,7 @@ pub fn generate_for(
 }
 
 /// [`generate_for`], counting into `effort` what it takes: the level's [`terrain`], then its
-/// [`contents`] for `visit`, the one moment it is committed.
+/// [`contents()`] for `visit`, the one moment it is committed.
 fn generate_counting(
     content: &Content,
     (campaign, seed): (&str, u64),
@@ -624,7 +624,7 @@ fn generate_counting(
 /// The terrain of level `id`, as [`generate`] makes it, with nothing of the run but `shape`
 /// ([`Terrain`], [`Shape`]): what a worker may make ahead and a store may make again
 /// (docs/design/continuous-world.md §3.2). Its contents are drawn when it is committed
-/// ([`contents`]).
+/// ([`contents()`]).
 pub fn terrain(
     content: &Content,
     (campaign, seed): (&str, u64),

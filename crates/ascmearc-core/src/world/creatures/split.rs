@@ -16,7 +16,7 @@
 //!   one drawn from the pool (`below(pool.len())`) and made on the next of the free cells within
 //!   `spread` of the corpse, of the dead one's faction. Only on the player's level.
 //! - **The credit** ([`World::offspring_share`]): what was made so remembers it
-//!   ([`crate::world::Actor::split_from`]): a half's kill pays a quarter of its type's experience, a
+//!   ([`crate::world::turn::actor_rare::Rare::split_from`]): a half's kill pays a quarter of its type's experience, a
 //!   creature that crawled out of a corpse a tenth, and neither counts toward a quest's kills,
 //!   so no quest counts the halves twice and a pudding farm is a poor one.
 //! - **Words**: the first split of a type the player sees in a run says what to do about it
