@@ -10,7 +10,7 @@ use crate::chest::{ChestLook, ChestState};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{Scene, run, said_text as said, scene};
+use crate::test_support::{Scene, learn, run, scene, times_said};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -124,7 +124,7 @@ fn a_touch_reveals_it_with_a_free_blow_and_no_time() {
         run(&mut w, actions);
         assert!(!disguised(&w), "{actions}");
         assert!(
-            said(&w, "The coffer lurches: it is a mimicling!"),
+            times_said(&w, "The coffer lurches: it is a mimicling!") > 0,
             "{actions}"
         );
         assert_eq!(w.state.turn, turn, "{actions}: no time");
@@ -139,14 +139,14 @@ fn a_touch_reveals_it_with_a_free_blow_and_no_time() {
 fn knock_reveals_it_without_a_blow_and_spends_the_mana() {
     let mut w = hall().world();
     let content = w.content.clone();
-    crate::world::magic::caster_tests::learn(&mut w, "knock");
+    learn(&mut w, "knock");
     let me = w.player_mut();
     me.edit(&content).mana_base = 40;
     me.mana = 40;
     below(&mut w, 3);
     run(&mut w, &format!("use:knock:{},{}", MIMIC.x, MIMIC.y));
     assert!(!disguised(&w));
-    assert!(said(&w, "The coffer lurches: it is a mimicling!"));
+    assert!(times_said(&w, "The coffer lurches: it is a mimicling!") > 0);
     assert!(w.state.player().mana < 40, "the cast paid");
     // The reveal itself strikes no blow (the mimic's own turn may, after).
     let mut w = hall().world();
@@ -168,7 +168,7 @@ fn a_blow_or_harm_reveals_it() {
         .push(crate::object::Stack::one(dagger), &content);
     run(&mut w, "throw:a:3,1");
     assert!(!disguised(&w));
-    assert!(said(&w, "The coffer shudders: it is a mimicling!"));
+    assert!(times_said(&w, "The coffer shudders: it is a mimicling!") > 0);
     // A burst.
     let mut w = hall().world();
     let mut events = Vec::new();
@@ -185,7 +185,7 @@ fn searching_and_spot_find_it_out() {
     below(&mut w, 3);
     run(&mut w, "search:100");
     assert!(!disguised(&w));
-    assert!(said(&w, "You notice the coffer breathing: a mimicling!"));
+    assert!(times_said(&w, "You notice the coffer breathing: a mimicling!") > 0);
     // In passing, only those who notice everything notice it: trained in Spot.
     let mut w = hall()
         .start("stats = { intelligence = 20, willpower = 20 }")

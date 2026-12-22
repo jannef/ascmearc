@@ -10,10 +10,9 @@ use crate::combat::{DEFAULT_THREAT, Strike, THREATS};
 use crate::content::Grip;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::Stat;
-use crate::test_support::run;
 use crate::test_support::scene;
+use crate::test_support::{kobold_at, learn, level_to_spent, run, showcase_caster, spell_id};
 use crate::world::magic::cast_tests::{cast_at, scores};
-use crate::world::magic::caster_tests::{kobold, reach, sp, world_with};
 use crate::world::*;
 
 /// Fixture affixes, one per spellcasting effect, with ranges wide enough for every test.
@@ -96,9 +95,9 @@ fn content(ray: bool) -> Arc<Content> {
 
 /// A level-18 wizard with `content`.
 fn wizard(content: Arc<Content>) -> World {
-    let mut w = world_with(content, "wizard");
-    reach(&mut w, 18);
-    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
+    let mut w = showcase_caster(content, "wizard");
+    level_to_spent(&mut w, 18);
+    learn(&mut w, "arcane_bolt");
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_forgets("frugal_caster");
@@ -155,7 +154,7 @@ fn cost(w: &World, base: i32) -> i32 {
 fn of_thrift_cuts_every_mana_cost_until_taken_off() {
     let mut w = wizard(content(false));
     let content = w.content().clone();
-    let bolt = content.spell_of(sp("arcane_bolt")).expect("the bolt");
+    let bolt = content.spell_of(spell_id("arcane_bolt")).expect("the bolt");
     assert_eq!((cost(&w, 10), cost(&w, 1), cost(&w, 0)), (10, 1, 0));
     assert_eq!(w.state.player().spell_cost(&content, bolt), 11);
     ring(&mut w, "fixture_of_thrift", 20);
@@ -165,7 +164,10 @@ fn of_thrift_cuts_every_mana_cost_until_taken_off() {
     assert_eq!(cost(&w, 0), 0);
     // 11 × 0.8 = 8.8: the spell's price, the menu's too.
     assert_eq!(w.state.player().spell_cost(&content, bolt), 9);
-    assert_eq!(w.perception().own_spell_cost(sp("arcane_bolt")), Some(9));
+    assert_eq!(
+        w.perception().own_spell_cost(spell_id("arcane_bolt")),
+        Some(9)
+    );
     // The dev drain spends through the same hook.
     w.player_mut().mana = 40;
     run(&mut w, "drain:10");
@@ -255,8 +257,8 @@ fn mage_wrought_eases_its_own_piece_and_the_grip_reads_the_armour_before_it() {
 fn the_magus_potent_and_lingering_join_the_hooks() {
     let mut w = wizard(content(true));
     let content = w.content().clone();
-    let bolt = content.spell(sp("arcane_bolt"));
-    let evil_eye = content.spell(sp("evil_eye"));
+    let bolt = content.spell(spell_id("arcane_bolt"));
+    let evil_eye = content.spell(spell_id("evil_eye"));
     scores(&mut w, &[(Stat::Dexterity, 16)]);
     let read = |w: &World| {
         let me = w.state.player();
@@ -303,21 +305,21 @@ fn of_farcasting_reaches_farther_on_the_range_never_the_radius() {
     let reach = |w: &World, id: &str| {
         w.state
             .player()
-            .spell_reach(&content, content.spell(sp(id)))
+            .spell_reach(&content, content.spell(spell_id(id)))
     };
     // The shipped Arcane bolt: length 6 at Willpower 10.
-    let bolt = reach(&w, "arcane_bolt").range;
-    let blight = reach(&w, "blight");
+    let bolt = level_to_spent(&w, "arcane_bolt").range;
+    let blight = level_to_spent(&w, "blight");
     assert_eq!(bolt, Some(6));
     ring(&mut w, "fixture_of_farcasting", 1);
-    assert_eq!(reach(&w, "arcane_bolt").range, Some(7));
-    let farther = reach(&w, "blight");
+    assert_eq!(level_to_spent(&w, "arcane_bolt").range, Some(7));
+    let farther = level_to_spent(&w, "blight");
     assert_eq!(farther.range, blight.range.map(|r| r + 1));
     assert_eq!(farther.radius, blight.radius, "never the radius");
     run(&mut w, "remove:left_ring");
     ring(&mut w, "fixture_of_farcasting", 5);
     assert_eq!(
-        reach(&w, "arcane_bolt").range,
+        level_to_spent(&w, "arcane_bolt").range,
         Some(11),
         "past the ladder's last rung: only the engine's reach holds it"
     );
@@ -327,7 +329,7 @@ fn of_farcasting_reaches_farther_on_the_range_never_the_radius() {
 fn baleful_widens_an_own_spells_threat_down_to_the_floor() {
     let mut w = wizard(content(true));
     let content = w.content().clone();
-    let bolt = content.spell(sp("arcane_bolt"));
+    let bolt = content.spell(spell_id("arcane_bolt"));
     assert_eq!(
         w.state.player().spell_threat(&content, bolt),
         DEFAULT_THREAT
@@ -354,7 +356,7 @@ fn baleful_widens_an_own_spells_threat_down_to_the_floor() {
 fn cast_on_balefuls_edge(baleful: bool) -> Vec<Strike> {
     let mut w = wizard(content(true));
     let content = w.content().clone();
-    let bolt = content.spell(sp("arcane_bolt"));
+    let bolt = content.spell(spell_id("arcane_bolt"));
     let mut wider = w.clone();
     ring(&mut wider, "fixture_baleful", 2);
     let threat = i32::from(wider.state.player().spell_threat(&content, bolt));
@@ -362,7 +364,7 @@ fn cast_on_balefuls_edge(baleful: bool) -> Vec<Strike> {
     if baleful {
         w = wider;
     }
-    let target = kobold(&mut w, 1, 10_000);
+    let target = kobold_at(&mut w, (1, 0), 10_000);
     let label = format!("cast/strike/player/{}", w.state.actors.key(target));
     crate::test_support::rig(&mut w, &label, |r| {
         use crate::combat::{SURE_HIT, roll_natural};
@@ -425,7 +427,7 @@ fn zap_and_read(w: &mut World, (scroll, wand): (usize, usize), target: ActorId) 
 #[test]
 fn a_scroll_and_a_wand_keep_their_own_aim_and_threat() {
     let mut plain = wizard(content(false));
-    let target = kobold(&mut plain, 1, 10_000);
+    let target = kobold_at(&mut plain, (1, 0), 10_000);
     let content = plain.content().clone();
     let scroll = content
         .object_id("scroll_of_scorching_ray")
@@ -458,8 +460,8 @@ fn a_scroll_and_a_wand_keep_their_own_aim_and_threat() {
 fn a_creature_wearing_them_reads_them_too() {
     let mut w = wizard(content(true));
     let content = w.content().clone();
-    let kobold = kobold(&mut w, 2, 10);
-    let bolt = content.spell(sp("arcane_bolt"));
+    let kobold = kobold_at(&mut w, (2, 0), 10);
+    let bolt = content.spell(spell_id("arcane_bolt"));
     let before = {
         let k = &w.state.actors[&kobold];
         (k.mana_cost(&content, 10), k.spell_to_hit(&content, bolt))

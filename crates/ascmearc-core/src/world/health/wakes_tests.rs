@@ -4,7 +4,7 @@
 //! cloak says so.
 
 use crate::content::{BASE_TURN, Build};
-use crate::test_support::{Scene, scene, texts};
+use crate::test_support::{Scene, scene, severity, texts};
 use crate::time::Duration;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
@@ -36,11 +36,6 @@ fn wear(w: &mut World) -> usize {
     item
 }
 
-fn status(w: &World, id: &str) -> bool {
-    let status = w.content().status_id(id).expect(id);
-    w.state.player().effects.has(status)
-}
-
 fn rage(w: &World) -> Option<u16> {
     let rage = w.content().resource_id("rage").expect("rage");
     w.state.player().rare().resources.get(rage).map(|p| p.value)
@@ -66,11 +61,11 @@ fn below_a_quarter_the_bear_wakes_and_lends_a_rage_of_twelve() {
     let quarter = max(&w) / 4;
     // At a quarter and a point, nothing.
     hurt_to(&mut w, quarter + 1);
-    assert!(!status(&w, "raging"));
+    assert!(severity(&w, w.state.player, "raging").is_none());
     assert_eq!(w.state.player().rare().rage_sleeps, None);
     // Below it, the rage, lent at its start.
     hurt_to(&mut w, quarter - 1);
-    assert!(status(&w, "raging"));
+    assert!(severity(&w, w.state.player, "raging").is_some());
     assert_eq!(rage(&w), Some(12));
     assert!(texts(&w).iter().any(|t| t == "The bear wakes in you!"));
     let sleep = Duration::seconds(BASE_TURN.as_seconds() * 1000);
@@ -98,8 +93,8 @@ fn a_lent_rage_only_decays_and_ends_in_exhaustion() {
     assert!(rage(&w).is_some_and(|r| r < 12), "it decays");
     crate::test_support::run(&mut w, "wait*20");
     assert_eq!(rage(&w), None);
-    assert!(!status(&w, "raging"));
-    assert!(status(&w, "exhausted"));
+    assert!(severity(&w, w.state.player, "raging").is_none());
+    assert!(severity(&w, w.state.player, "exhausted").is_some());
 }
 
 #[test]
@@ -111,8 +106,11 @@ fn it_wakes_through_exhaustion_but_not_in_a_rage_and_then_sleeps_a_thousand_turn
     w.afflict(player, exhausted, 1, None, &mut Vec::new());
     let quarter = max(&w) / 4;
     hurt_to(&mut w, quarter - 1);
-    assert!(!status(&w, "exhausted"), "Exhausted ends");
-    assert!(status(&w, "raging"));
+    assert!(
+        severity(&w, w.state.player, "exhausted").is_none(),
+        "Exhausted ends"
+    );
+    assert!(severity(&w, w.state.player, "raging").is_some());
     // Already raging, a second wound wakes nothing more.
     let slept = w.state.player().rare().rage_sleeps;
     hurt_to(&mut w, quarter - 2);
@@ -120,15 +118,21 @@ fn it_wakes_through_exhaustion_but_not_in_a_rage_and_then_sleeps_a_thousand_turn
     // The rage over, it sleeps: a wound wakes nothing until its thousand turns are up.
     let rage = w.content().resource_id("rage").expect("rage");
     w.end_resource(player, rage, &mut Vec::new());
-    assert!(status(&w, "exhausted"));
+    assert!(severity(&w, w.state.player, "exhausted").is_some());
     hurt_to(&mut w, quarter - 1);
-    assert!(!status(&w, "raging"));
+    assert!(severity(&w, w.state.player, "raging").is_none());
     w.state.time += Duration::seconds(BASE_TURN.as_seconds() * 1000 - 1);
     hurt_to(&mut w, quarter - 1);
-    assert!(!status(&w, "raging"), "a second early");
+    assert!(
+        severity(&w, w.state.player, "raging").is_none(),
+        "a second early"
+    );
     w.state.time += Duration::seconds(1);
     hurt_to(&mut w, quarter - 1);
-    assert!(status(&w, "raging"), "awake again");
+    assert!(
+        severity(&w, w.state.player, "raging").is_some(),
+        "awake again"
+    );
 }
 
 #[test]
@@ -181,5 +185,5 @@ fn blood_given_below_a_quarter_wakes_the_bear() {
     me.hp = me.max_hp() / 4 + blood.hp - 1;
     me.mana = 0;
     crate::test_support::run(&mut w, "use:blood_magic");
-    assert!(status(&w, "raging"));
+    assert!(severity(&w, w.state.player, "raging").is_some());
 }

@@ -158,7 +158,7 @@ fn the_designs_two_examples_exactly() {
     // A level-1 thief (Dexterity +1, Stealth 17: Hide +12) beside a goblin (Willpower −1) in the
     // dark: needed 4 + 1 + 12 − 4 + 2 = 15 against −1, 45 ways in 144.
     score(&mut w, player, Stat::Dexterity, AVERAGE + 2);
-    train(&mut w, player, "stealth", 17);
+    train(&mut w, player, "stealth", Some(17));
     score(&mut w, k, Stat::Willpower, AVERAGE - 1);
     put(&mut w, player, 11);
     let needed = rules(&w).base + passive(&mut w, k, player);
@@ -177,7 +177,7 @@ fn shadow_wise_adds_to_hide_and_a_creatures_hide_is_its_skill() {
     let mut w = world(0);
     let (player, k) = (w.state.player, kobold(&w));
     score(&mut w, player, Stat::Dexterity, AVERAGE + 2);
-    train(&mut w, player, "stealth", 17);
+    train(&mut w, player, "stealth", Some(17));
     score(&mut w, k, Stat::Willpower, AVERAGE - 1);
     put(&mut w, player, 11);
     assert_eq!(rules(&w).base + passive(&mut w, k, player), 15);
@@ -187,7 +187,7 @@ fn shadow_wise_adds_to_hide_and_a_creatures_hide_is_its_skill() {
     assert_eq!(check::ways(-1, needed), 28);
     // A creature's Hide is its Stealth's alone (it has no talents): the kobold trained as the
     // thief is hides 2 worse than the thief with the talent.
-    train(&mut w, k, "stealth", 17);
+    train(&mut w, k, "stealth", Some(17));
     let me = &w.state.actors[&k];
     assert_eq!(
         me.hiding(&w.content),
@@ -212,7 +212,7 @@ fn no_automatic_results() {
     // ... and a natural 24 misses when the hider's is.
     let mut w = world(0);
     put(&mut w, player, 7);
-    train(&mut w, player, "stealth", 200);
+    train(&mut w, player, "stealth", Some(200));
     score(&mut w, player, Stat::Dexterity, 30);
     let twenty_four = label(&w, k, player);
     crate::test_support::rig(&mut w, &twenty_four, |rng| roll_natural(rng) == 24);
@@ -532,7 +532,7 @@ fn a_look_the_player_stays_unnoticed_by_trains_stealth() {
     let mut w = world(0);
     let (player, k) = (w.state.player, kobold(&w));
     put(&mut w, player, 9);
-    train(&mut w, player, "stealth", 10);
+    train(&mut w, player, "stealth", Some(10));
     assert!(w.trains(Use::Sneak));
     rig(&mut w, k, player, false);
     let (before, training) = (draws(&w), w.state.training.clone());

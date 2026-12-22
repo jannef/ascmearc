@@ -5,7 +5,7 @@
 //! given once as the total reaches it; the total saved.
 
 use super::craving_tests::{pantry, world_of};
-use crate::test_support::{run, said, said_text, spoken};
+use crate::test_support::{run, said, spoken, times_said};
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::*;
 
@@ -283,10 +283,7 @@ fn doom_spares_a_dwarf_once_beside_another_reprieve() {
         assert!(!w.hurt(player, 999, Harm::Barbs, &mut events), "spared");
         assert_eq!(w.state.player().hp, 1);
     }
-    assert!(said_text(
-        &w,
-        "Your oaths are not yet done with you. You do not die."
-    ));
+    assert!(times_said(&w, "Your oaths are not yet done with you. You do not die.") > 0);
     assert!(w.state.progress.happened("oath_doom"));
     assert!(w.state.progress.happened("hags_bargain"));
     assert_eq!(

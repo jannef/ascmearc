@@ -2,9 +2,7 @@
 //! harms both by the rule; the anchor holds everyone; a teleport frees a rooted type and ends
 //! every hold.
 
-use super::caster_tests::kobold_at;
-use super::spell_type_tests::{pond_hall, start};
-use crate::test_support::{run, said, stand_at, world};
+use crate::test_support::{kobold_at, pond_hall, run, said, stand_at, wizard_in, world};
 use crate::world::*;
 use proptest::prelude::*;
 
@@ -27,7 +25,7 @@ proptest! {
     /// lose the rule's share of their own maximum hit points.
     #[test]
     fn a_landing_on_someone_shunts_the_lander_and_harms_both(x in 8..=18i32, y in 1..=5i32) {
-        let mut w = start(pond_hall(), 1);
+        let mut w = wizard_in(pond_hall(), 1);
         let (player, here) = (w.state.player, w.player_pos());
         let at = Pos::new(x, y);
         let kobold = kobold_at(&mut w, (at.x - here.x, at.y - here.y), 1000);
@@ -50,7 +48,7 @@ proptest! {
 
 #[test]
 fn the_anchor_holds_everyone_a_swap_would_move() {
-    let mut w = start(pond_hall(), 1);
+    let mut w = wizard_in(pond_hall(), 1);
     let (player, here) = (w.state.player, w.player_pos());
     let kobold = kobold_at(&mut w, (6, 0), 1000);
     let there = w.state.actors[&kobold].pos;
@@ -63,7 +61,7 @@ fn the_anchor_holds_everyone_a_swap_would_move() {
 
 #[test]
 fn a_level_where_teleports_fail_anchors_everyone_on_it() {
-    let mut w = start(pond_hall(), 1);
+    let mut w = wizard_in(pond_hall(), 1);
     let kobold = kobold_at(&mut w, (6, 0), 1000);
     w.state.current_mut().record.no_teleport = true;
     assert!(w.anchored(w.state.player) && w.anchored(kobold));
@@ -84,7 +82,7 @@ fn a_level_where_teleports_fail_anchors_everyone_on_it() {
 
 #[test]
 fn a_teleport_moves_a_rooted_one_and_ends_its_holds() {
-    let mut w = start(pond_hall(), 1);
+    let mut w = wizard_in(pond_hall(), 1);
     let kobold = kobold_at(&mut w, (6, 0), 1000);
     let content = w.content.clone();
     let rooted = (content.creature_defs().iter())
@@ -118,7 +116,7 @@ fn a_teleport_moves_a_rooted_one_and_ends_its_holds() {
 
 #[test]
 fn a_landing_that_kills_the_player_is_the_teleport_s_doing() {
-    let mut w = start(pond_hall(), 1);
+    let mut w = wizard_in(pond_hall(), 1);
     let player = w.state.player;
     let kobold = kobold_at(&mut w, (6, 0), 1000);
     let at = w.state.actors[&kobold].pos;
@@ -152,7 +150,7 @@ fn a_level_where_teleports_fail_says_so_on_arrival() {
 #[test]
 fn a_teleport_onto_a_cell_one_may_not_stand_on_lands_on_the_nearest_one_may() {
     for (kind, terrain) in [("fetch", "wall"), ("nightwing", "deep_water")] {
-        let mut w = start(pond_hall(), 1);
+        let mut w = wizard_in(pond_hall(), 1);
         let (player, here) = (w.state.player, w.player_pos());
         let other = kobold_at(&mut w, (8, 0), 1000);
         let there = w.state.actors[&other].pos;
@@ -178,7 +176,7 @@ fn a_teleport_onto_a_cell_one_may_not_stand_on_lands_on_the_nearest_one_may() {
 
 #[test]
 fn a_teleport_into_a_wall_never_lands_behind_it() {
-    let mut w = start(pond_hall(), 1);
+    let mut w = wizard_in(pond_hall(), 1);
     let (player, here) = (w.state.player, w.player_pos());
     let wall = w.content().terrain_id("wall").expect("a wall");
     // A wall right across the hall, the player east of it: row order alone would pick the west.

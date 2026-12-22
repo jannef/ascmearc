@@ -9,9 +9,8 @@ use crate::content::ResourceId;
 use crate::noise::{self, Act, SONG_NOISE, SoundKind};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{builtin, last, run};
+use crate::test_support::{builtin, last, run, trained};
 use crate::world::classes::class_active_tests::reach;
-use crate::world::combat::vitals_tests::train;
 use crate::world::*;
 
 /// A human bard in `scenario` (seed 7), with their kit, born under no sign, every score 14.
@@ -98,7 +97,7 @@ fn inspire_is_paid_in_inspiration_alone() {
 fn music_lengthens_the_song_up_to_the_status_max() {
     for (music, expected) in [(10, 1), (49, 1), (50, 2), (99, 2), (100, 3), (300, 3)] {
         let mut w = bard();
-        train(&mut w, "music", music);
+        trained(&mut w, "music", Some(music));
         run(&mut w, "sing:inspire");
         assert_eq!(degrees(&w, "inspired"), expected, "Music {music}");
     }
@@ -152,7 +151,7 @@ fn silence_and_the_overworld_refuse_a_song() {
 fn a_virtuoso_sings_greater_for_nothing() {
     let mut w = bard();
     reach(&mut w, 60);
-    train(&mut w, "music", 10);
+    trained(&mut w, "music", Some(10));
     set(&mut w, 0);
     w.player_mut().mana = 0;
     assert_eq!(own(&w), Some(None), "free");
@@ -165,7 +164,7 @@ fn a_virtuoso_sings_greater_for_nothing() {
 #[test]
 fn a_song_marks_music() {
     let mut w = bard();
-    train(&mut w, "music", 20);
+    trained(&mut w, "music", Some(20));
     let music = w.content().skill_id("music").expect("music");
     let marks = |w: &World| (w.state.player().skills.get(music)).map_or(0, |t| t.marks);
     run(&mut w, "sing:inspire");

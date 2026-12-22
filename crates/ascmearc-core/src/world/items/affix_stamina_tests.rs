@@ -10,9 +10,8 @@ use crate::content::ResourceId;
 use crate::dump::{self, Layer};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::run;
 use crate::test_support::scene;
-use crate::world::classes::class_active_tests::beside;
+use crate::test_support::{Noticed, beside, run};
 use crate::world::*;
 
 const AFFIXES: &str = r#"
@@ -305,7 +304,7 @@ fn of_fury_raises_a_berserkers_rage_and_does_nothing_for_a_wizard() {
 fn a_creatures_gear_does_nothing_for_it() {
     let mut w = world("warrior");
     let built = w.content.clone();
-    let kobold = beside(&mut w, "kobold", 50);
+    let kobold = beside(&mut w, "kobold", Dir::E, 50, Noticed::ByPlayer);
     let ring = magic(&w, "iron_ring", "fixture_tireless", 5, true);
     let slot = w.content().slot_id("left_ring").expect("slot");
     let me = w.state.actors.get_mut(&kobold).expect("kobold");

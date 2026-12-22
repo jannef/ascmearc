@@ -4,10 +4,11 @@
 //! wooden composite bow named from its parts, and a lute that comes out plain whatever the margin.
 
 use super::craft::RecipeLack;
-use crate::content::RecipeId;
-use crate::object::Stack;
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{builtin, last_text as said, run as apply, scene};
+use super::rigged::bare;
+use crate::skills::SkillId;
+use crate::test_support::{
+    builtin, gives, gives_pieces, last_text as said, recipe, refuses, run as apply, scene, trained,
+};
 use crate::world::*;
 
 /// The built-in content on a bare floor. The player (a craftsperson) carries nothing and has
@@ -17,50 +18,13 @@ fn world() -> World {
         .level("ambient = [120, 120, 120, 0]")
         .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
         .world();
-    let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    let woodcraft = skill(&w, "woodcraft");
-    let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
-        .filter(|(s, _)| *s != woodcraft)
-        .collect();
-    all.push((
-        woodcraft,
-        Trained {
-            value: 200,
-            marks: 0,
-        },
-    ));
-    w.edit_player().skills = all.into_iter().collect();
+    bare(&mut w);
+    trained(&mut w, "woodcraft", Some(200));
     w
 }
 
 fn skill(w: &World, id: &str) -> SkillId {
     w.content.skill_id(id).expect(id)
-}
-
-/// `count` pieces of `material` at the end of the pack.
-fn stock(w: &mut World, material: &str, count: u32) {
-    let content = w.content.clone();
-    let m = w.content.material_id(material).expect(material);
-    let stack = crate::piece::make(&w.content, m, count).expect("stock");
-    w.edit_player().inventory.push(stack, &content);
-}
-
-/// One `object` at the end of the pack.
-fn carry(w: &mut World, object: &str) {
-    let content = w.content.clone();
-    let id = w.content.object_id(object).expect(object);
-    w.edit_player().inventory.push(Stack::one(id), &content);
-}
-
-fn recipe(w: &World, id: &str) -> RecipeId {
-    w.content.recipes().id(id).expect(id)
 }
 
 /// The row of recipe `id`: what it takes and why it is greyed, if it is.
@@ -97,7 +61,7 @@ fn the_stock_follows_the_bases_weight_as_the_design_counts_it() {
         ("lute", "wood", 8),
     ] {
         let mut w = world();
-        stock(&mut w, material, 40);
+        gives_pieces(&mut w, material, 40);
         let steps = w.perception().craft_steps(recipe(&w, id));
         assert_eq!(steps[0].options[0].takes, count, "{id} of {material}");
     }
@@ -123,10 +87,10 @@ fn the_rows_tell_the_stock_inputs() {
 #[test]
 fn the_wizard_offers_the_sinew_and_every_metal_ingot_after_the_stock() {
     let mut w = world();
-    stock(&mut w, "wood", 20);
-    stock(&mut w, "sinew", 3);
-    stock(&mut w, "iron", 1);
-    stock(&mut w, "bronze", 2);
+    gives_pieces(&mut w, "wood", 20);
+    gives_pieces(&mut w, "sinew", 3);
+    gives_pieces(&mut w, "iron", 1);
+    gives_pieces(&mut w, "bronze", 2);
     assert_eq!(
         shown(&w, "short_bow"),
         [("material".to_string(), vec![0]), ("sinew".into(), vec![1])]
@@ -138,8 +102,8 @@ fn the_wizard_offers_the_sinew_and_every_metal_ingot_after_the_stock() {
     );
     // The composite bow's two lengths: a stack of one is shown, too few.
     let mut w = world();
-    stock(&mut w, "horn", 5);
-    stock(&mut w, "sinew", 1);
+    gives_pieces(&mut w, "horn", 5);
+    gives_pieces(&mut w, "sinew", 1);
     let steps = w.perception().craft_steps(recipe(&w, "composite_bow"));
     assert_eq!(steps[1].options[0].takes, 2);
     assert!(!steps[1].options[0].enough);
@@ -148,8 +112,8 @@ fn the_wizard_offers_the_sinew_and_every_metal_ingot_after_the_stock() {
 #[test]
 fn without_sinew_or_metal_the_rows_grey_and_the_work_is_refused_with_no_time() {
     let mut w = world();
-    carry(&mut w, "knife");
-    stock(&mut w, "wood", 20);
+    gives(&mut w, "knife", 1);
+    gives_pieces(&mut w, "wood", 20);
     let (_, lack) = row(&w, "short_bow");
     assert_eq!(
         crate::test_support::english_of(&w.content, &lack.expect("greyed").reason(&w.content)),
@@ -160,30 +124,32 @@ fn without_sinew_or_metal_the_rows_grey_and_the_work_is_refused_with_no_time() {
         crate::test_support::english_of(&w.content, &lack.expect("greyed").reason(&w.content)),
         "no metal to hand"
     );
-    let start = w.state.time;
-    apply(&mut w, "craft:short_bow:b");
-    assert_eq!(said(&w), "You must choose the sinew.");
-    apply(&mut w, "craft:crossbow:b,b");
-    assert_eq!(said(&w), "That will not do for the metal.");
-    assert_eq!(w.state.time, start);
+    refuses(&mut w, "craft:short_bow:b", "You must choose the sinew.");
+    refuses(
+        &mut w,
+        "craft:crossbow:b,b",
+        "That will not do for the metal.",
+    );
     // One length will not string a composite bow.
-    stock(&mut w, "sinew", 1);
+    gives_pieces(&mut w, "sinew", 1);
     let (_, lack) = row(&w, "composite_bow");
     assert_eq!(
         crate::test_support::english_of(&w.content, &lack.expect("greyed").reason(&w.content)),
         "no sinew to hand"
     );
-    apply(&mut w, "craft:composite_bow:b,c");
-    assert_eq!(said(&w), "You have too few of those.");
-    assert_eq!(w.state.time, start);
+    refuses(
+        &mut w,
+        "craft:composite_bow:b,c",
+        "You have too few of those.",
+    );
 }
 
 #[test]
 fn a_long_bow_is_made_of_the_wood_its_sinew_spent_and_no_part_of_it() {
     let mut w = world();
-    carry(&mut w, "knife");
-    stock(&mut w, "wood", 7);
-    stock(&mut w, "sinew", 2);
+    gives(&mut w, "knife", 1);
+    gives_pieces(&mut w, "wood", 7);
+    gives_pieces(&mut w, "sinew", 2);
     let plan = (w.perception())
         .craft_plan_en(recipe(&w, "long_bow"), &[Some(1), Some(2)])
         .expect("a plan");
@@ -207,10 +173,10 @@ fn a_long_bow_is_made_of_the_wood_its_sinew_spent_and_no_part_of_it() {
 #[test]
 fn a_crossbow_spends_the_ingot_chosen() {
     let mut w = world();
-    carry(&mut w, "knife");
-    stock(&mut w, "wood", 16);
-    stock(&mut w, "iron", 1);
-    stock(&mut w, "bronze", 1);
+    gives(&mut w, "knife", 1);
+    gives_pieces(&mut w, "wood", 16);
+    gives_pieces(&mut w, "iron", 1);
+    gives_pieces(&mut w, "bronze", 1);
     apply(&mut w, "craft:crossbow:b,d");
     let content = w.content.clone();
     let pack = &w.state.player().inventory;
@@ -226,10 +192,10 @@ fn a_crossbow_spends_the_ingot_chosen() {
 #[test]
 fn a_composite_bow_of_wood_is_a_variant_named_from_its_parts() {
     let mut w = world();
-    carry(&mut w, "knife");
-    stock(&mut w, "horn", 5);
-    stock(&mut w, "wood", 5);
-    stock(&mut w, "sinew", 2);
+    gives(&mut w, "knife", 1);
+    gives_pieces(&mut w, "horn", 5);
+    gives_pieces(&mut w, "wood", 5);
+    gives_pieces(&mut w, "sinew", 2);
     let name = |w: &World, at: usize| {
         (w.perception())
             .craft_plan_en(recipe(w, "composite_bow"), &[Some(at), Some(3)])
@@ -243,9 +209,9 @@ fn a_composite_bow_of_wood_is_a_variant_named_from_its_parts() {
 #[test]
 fn a_lute_comes_out_plain_whatever_the_margin() {
     let mut w = world();
-    carry(&mut w, "knife");
-    stock(&mut w, "wood", 8);
-    stock(&mut w, "sinew", 1);
+    gives(&mut w, "knife", 1);
+    gives_pieces(&mut w, "wood", 8);
+    gives_pieces(&mut w, "sinew", 1);
     super::craft_make::make_out_for_test(&mut w, "lute", &[Some(1), Some(2)], 20);
     assert_eq!(said(&w), "You have made a lute.");
     let lute = w.content.object_id("lute").expect("lute");
@@ -255,9 +221,9 @@ fn a_lute_comes_out_plain_whatever_the_margin() {
     assert_eq!(made.worked(), None);
     // The bow at the same margin is a Masterwork.
     let mut w = world();
-    carry(&mut w, "knife");
-    stock(&mut w, "wood", 4);
-    stock(&mut w, "sinew", 1);
+    gives(&mut w, "knife", 1);
+    gives_pieces(&mut w, "wood", 4);
+    gives_pieces(&mut w, "sinew", 1);
     super::craft_make::make_out_for_test(&mut w, "short_bow", &[Some(1), Some(2)], 20);
     assert!(
         said(&w).starts_with("You have made a Masterwork"),
@@ -294,9 +260,9 @@ fn a_short_bow_made_at_the_forge_replays() {
 #[test]
 fn a_failed_bow_gives_its_one_sinew_back() {
     let mut w = world();
-    carry(&mut w, "knife");
-    stock(&mut w, "wood", 7);
-    stock(&mut w, "sinew", 2);
+    gives(&mut w, "knife", 1);
+    gives_pieces(&mut w, "wood", 7);
+    gives_pieces(&mut w, "sinew", 2);
     super::craft_make::make_out_for_test(&mut w, "long_bow", &[Some(1), Some(2)], -1);
     let sinew = w.content.material_id("sinew").expect("sinew");
     let left: u32 = (w.state.player().inventory.iter())

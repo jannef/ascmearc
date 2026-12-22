@@ -8,11 +8,14 @@ use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::content::{Cutting, ObjectId};
 use crate::item_parts::ItemPart;
-use crate::magic::{Affix, Magic, Rarity};
+use crate::magic::{Magic, Rarity};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::{Effect, SkillId, Trained};
-use crate::test_support::{Scene, builtin, run, said_text as said, scene, texts};
+use crate::skills::{Effect, SkillId};
+use crate::test_support::{
+    Scene, builtin, carried, gives, gives_stack, magic_item, object, refuses, run, scene,
+    skill_marks, stand_and_look, texts, times_said, trained,
+};
 use crate::world::*;
 
 /// A hall with a sword and a staff on the floor east of the player, and at `k` a kobold, when
@@ -37,41 +40,13 @@ fn bench() -> Scene {
 fn world(kobold: bool, seed: u64) -> World {
     let mut w = at_bench(bench(), kobold, seed);
     for id in ["metalcraft", "woodcraft", "jewelcraft"] {
-        train(&mut w, id, None);
+        trained(&mut w, id, None);
     }
     w
 }
 
 fn skill(w: &World, id: &str) -> SkillId {
     w.content.skill_id(id).expect(id)
-}
-
-/// Sets the player's skill `id` to `value` with no marks, or leaves them without it.
-fn train(w: &mut World, id: &str, value: Option<u16>) {
-    let s = skill(w, id);
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != s).collect();
-    if let Some(value) = value {
-        all.push((
-            s,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-    }
-    *skills = all.into_iter().collect();
-    drop(edit);
-}
-
-fn marks(w: &World, id: &str) -> Option<u8> {
-    let s = skill(w, id);
-    w.state.player().skills.get(s).map(|t| t.marks)
-}
-
-fn object(w: &World, id: &str) -> ObjectId {
-    w.content.object_id(id).expect(id)
 }
 
 fn cutting(w: &World, size: &str, cut: &str) -> Cutting {
@@ -95,15 +70,6 @@ fn staff(w: &World) -> Stack {
         ItemPart::material(c, None, hardwood),
         ItemPart::gem(c, Some(tip), ruby, cut),
     ])
-}
-
-/// What `make` makes, in the pack's first place.
-fn give(w: &mut World, make: impl FnOnce(&World) -> Stack) {
-    let content = w.content.clone();
-    let stack = make(w);
-    w.edit_player()
-        .inventory
-        .edit_stacks(&content, |v| v.insert(0, stack));
 }
 
 fn pack(w: &World) -> Vec<String> {
@@ -136,11 +102,12 @@ fn shatters_by(w: &World) -> i32 {
 /// to come to `wood` and `ruby`: the world after.
 fn salvage_staff(wood: i32, ruby: i32) -> World {
     let mut w = world(false, 0);
-    give(&mut w, staff);
+    let staff = staff(&w);
+    gives_stack(&mut w, staff);
     rig_salvage(&mut w, [("hardwood", wood), ("ruby", ruby)]);
     w.apply(&Action::Salvage { item: 0 });
     assert!(
-        said(&w, "You take the ruby-tipped hardwood quarterstaff apart."),
+        times_said(&w, "You take the ruby-tipped hardwood quarterstaff apart.") > 0,
         "{:?}",
         texts(&w)
     );
@@ -167,7 +134,7 @@ fn a_saved_gem_keeps_its_size_and_cut() {
 #[test]
 fn a_gem_failed_by_less_than_shatters_by_chips() {
     let w = salvage_staff(0, -1);
-    assert!(said(&w, "The ruby chips."), "{:?}", texts(&w));
+    assert!(times_said(&w, "The ruby chips.") > 0, "{:?}", texts(&w));
     assert_eq!(pack(&w), ["5 hardwood billets", "a medium ruby"]);
     let edge = salvage_staff(0, 1 - shatters_by(&w));
     assert_eq!(pack(&edge), ["5 hardwood billets", "a medium ruby"]);
@@ -177,14 +144,14 @@ fn a_gem_failed_by_less_than_shatters_by_chips() {
 fn a_check_failed_by_shatters_by_shatters_the_gem() {
     let w = world(false, 0);
     let w = salvage_staff(0, -shatters_by(&w));
-    assert!(said(&w, "The ruby shatters."), "{:?}", texts(&w));
+    assert!(times_said(&w, "The ruby shatters.") > 0, "{:?}", texts(&w));
     assert_eq!(pack(&w), ["5 hardwood billets"]);
 }
 
 #[test]
 fn a_failed_wood_check_cracks_the_wood_and_keeps_the_ruby() {
     let w = salvage_staff(-1, 0);
-    assert!(said(&w, "The hardwood cracks and is good for nothing."));
+    assert!(times_said(&w, "The hardwood cracks and is good for nothing.") > 0);
     assert_eq!(pack(&w), ["a medium fine ruby"]);
 }
 
@@ -199,7 +166,7 @@ fn both_failed_and_the_ruby_shattered_leave_nothing() {
     let w = world(false, 0);
     let w = salvage_staff(-1, -shatters_by(&w));
     assert!(pack(&w).is_empty());
-    assert!(said(&w, "Nothing is left worth keeping."));
+    assert!(times_said(&w, "Nothing is left worth keeping.") > 0);
 }
 
 #[test]
@@ -227,7 +194,8 @@ fn a_failed_gem_drops_a_cut_then_a_size_then_is_lost() {
 #[test]
 fn ten_minutes_destroy_the_item() {
     let mut w = world(false, 1);
-    give(&mut w, staff);
+    let staff = staff(&w);
+    gives_stack(&mut w, staff);
     let start = w.state.time;
     w.apply(&Action::Salvage { item: 0 });
     assert_eq!(w.state.time.since(start).as_seconds(), 600);
@@ -240,9 +208,7 @@ fn ten_minutes_destroy_the_item() {
 #[test]
 fn one_of_a_stack_is_salvaged_and_the_rest_is_kept() {
     let mut w = world(false, 2);
-    let mut swords = Stack::one(object(&w, "long_sword"));
-    swords.count = 3;
-    give(&mut w, |_| swords);
+    gives(&mut w, "long_sword", 3);
     w.apply(&Action::Salvage { item: 0 });
     let left = (w.state.player().inventory.iter())
         .find(|s| s.object == object(&w, "long_sword"))
@@ -254,63 +220,56 @@ fn one_of_a_stack_is_salvaged_and_the_rest_is_kept() {
 fn every_refusal_takes_no_time() {
     // Nothing a profession works: a scroll.
     let mut w = world(false, 3);
-    give(&mut w, |w| Stack::one(object(w, "scroll_of_blessing")));
-    let before = w.state.time;
-    w.apply(&Action::Salvage { item: 0 });
-    assert!(said(&w, "There is nothing in it worth saving."));
-    assert_eq!(w.state.time, before);
+    gives(&mut w, "scroll_of_blessing", 1);
+    refuses(
+        &mut w,
+        &Action::Salvage { item: 0 },
+        "There is nothing in it worth saving.",
+    );
     // Coins are never melted down.
     let mut w = world(false, 3);
     let coin = w.content.shops().currency;
-    give(&mut w, |_| Stack::new(coin, 40));
-    w.apply(&Action::Salvage { item: 0 });
-    assert!(said(&w, "There is nothing in it worth saving."));
-    assert_eq!(w.state.time, before);
+    gives_stack(&mut w, Stack::new(coin, 40));
+    refuses(
+        &mut w,
+        &Action::Salvage { item: 0 },
+        "There is nothing in it worth saving.",
+    );
     // Worn or wielded.
     let mut w = world(false, 3);
-    give(&mut w, |w| Stack::one(object(w, "dagger")));
+    gives(&mut w, "dagger", 1);
     w.apply(&parse_actions("equip:main_hand:a").expect("action")[0]);
-    let before = w.state.time;
-    w.apply(&Action::Salvage { item: 0 });
-    assert!(said(&w, "Take it off first."), "{:?}", texts(&w));
-    assert_eq!(w.state.time, before);
+    refuses(&mut w, &Action::Salvage { item: 0 }, "Take it off first.");
     assert_eq!(w.state.player().inventory.len(), 1, "kept");
     // Protected: of Proof.
     let mut w = world(false, 3);
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 10,
-        affixes: vec![Affix {
-            id: "of_proof".into(),
-            tier: 1,
-            value: 1,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    give(&mut w, |w| {
-        Stack::with_magic(object(w, "long_sword"), 1, magic)
-    });
-    let before = w.state.time;
-    w.apply(&Action::Salvage { item: 0 });
-    assert!(said(&w, "It will not come apart."));
-    assert_eq!(w.state.time, before);
+    let sword = magic_item(
+        &w,
+        "long_sword",
+        (Rarity::Magic, 10),
+        &[("of_proof", 1)],
+        false,
+    );
+    gives_stack(&mut w, sword);
+    refuses(
+        &mut w,
+        &Action::Salvage { item: 0 },
+        "It will not come apart.",
+    );
     // A unique: refused first by its own line, and never listed.
     let mut w = world(false, 3);
-    give(&mut w, |w| {
-        w.content()
-            .unique("widowmaker")
-            .expect("Widowmaker")
-            .stack
-            .clone()
-    });
-    let before = w.state.time;
-    w.apply(&Action::Salvage { item: 0 });
-    assert!(said(&w, "It is unique: no craft of yours will change it."));
-    assert_eq!(w.state.time, before);
+    let widowmaker = w
+        .content()
+        .unique("widowmaker")
+        .expect("Widowmaker")
+        .stack
+        .clone();
+    gives_stack(&mut w, widowmaker);
+    refuses(
+        &mut w,
+        &Action::Salvage { item: 0 },
+        "It is unique: no craft of yours will change it.",
+    );
     assert_eq!(w.state.player().inventory.len(), 1, "kept");
     let unique = &w.state.player().inventory[0];
     assert!(!salvageable(w.content(), unique));
@@ -318,9 +277,11 @@ fn every_refusal_takes_no_time() {
     plain.set_magic(None);
     assert!(salvageable(w.content(), &plain), "its base would be");
     // No such stack.
-    w.apply(&Action::Salvage { item: 9 });
-    assert!(said(&w, "You carry no such thing."));
-    assert_eq!(w.state.time, before);
+    refuses(
+        &mut w,
+        &Action::Salvage { item: 9 },
+        "You carry no such thing.",
+    );
 }
 
 #[test]
@@ -337,28 +298,25 @@ fn unpaid_goods_are_refused() {
         })
         .map(|(p, _)| *p)
         .expect("a dagger for sale");
-    crate::test_support::stand_at(&mut w, at);
-    w.perceive(&mut Vec::new());
+    stand_and_look(&mut w, at);
     run(&mut w, "pickup");
     let dagger = w.state.player().inventory.len() - 1;
     assert_eq!(
         w.state.player().inventory[dagger].object,
         object(&w, "dagger")
     );
-    let before = w.state.time;
-    w.apply(&Action::Salvage { item: dagger });
-    assert!(
-        said(&w, "You have not paid for a dagger."),
-        "{:?}",
-        texts(&w)
+    refuses(
+        &mut w,
+        &Action::Salvage { item: dagger },
+        "You have not paid for a dagger.",
     );
-    assert_eq!(w.state.time, before);
 }
 
 #[test]
 fn an_interrupted_salvage_does_nothing_to_the_item() {
     let mut w = world(true, 4);
-    give(&mut w, staff);
+    let staff = staff(&w);
+    gives_stack(&mut w, staff);
     let start = w.state.time;
     w.apply(&Action::Salvage { item: 0 });
     assert!(
@@ -374,20 +332,21 @@ fn an_interrupted_salvage_does_nothing_to_the_item() {
 fn each_profession_rolled_is_marked_alone() {
     let mut w = world(false, 5);
     for id in ["metalcraft", "woodcraft", "jewelcraft"] {
-        train(&mut w, id, Some(20));
+        trained(&mut w, id, Some(20));
     }
-    give(&mut w, staff);
+    let staff = staff(&w);
+    gives_stack(&mut w, staff);
     w.apply(&Action::Salvage { item: 0 });
-    assert_eq!(marks(&w, "woodcraft"), Some(1), "the hardwood's");
-    assert_eq!(marks(&w, "jewelcraft"), Some(1), "the ruby's");
-    assert_eq!(marks(&w, "metalcraft"), Some(0), "no metal in it");
+    assert_eq!(skill_marks(&w, "woodcraft"), Some(1), "the hardwood's");
+    assert_eq!(skill_marks(&w, "jewelcraft"), Some(1), "the ruby's");
+    assert_eq!(skill_marks(&w, "metalcraft"), Some(0), "no metal in it");
 }
 
 #[test]
 fn a_professions_craft_is_read_for_its_own_skill_alone() {
     let mut w = world(false, 6);
-    train(&mut w, "metalcraft", Some(100));
-    train(&mut w, "woodcraft", Some(100));
+    trained(&mut w, "metalcraft", Some(100));
+    trained(&mut w, "woodcraft", Some(100));
     let me = w.state.player();
     let c = &w.content;
     assert_eq!(
@@ -441,12 +400,12 @@ fn a_salvage_replays() {
     let staff = at(&w, "quarterstaff");
     play(&mut w, &format!("salvage:{staff} wait"));
     assert!(
-        said(&w, "You take the long sword apart."),
+        times_said(&w, "You take the long sword apart.") > 0,
         "{:?}",
         texts(&w)
     );
     assert!(
-        said(&w, "You take the quarterstaff apart."),
+        times_said(&w, "You take the quarterstaff apart.") > 0,
         "{:?}",
         texts(&w)
     );
@@ -468,27 +427,18 @@ fn a_stack_gone_ahead_of_the_work_never_turns_it_on_the_next() {
     });
     w.apply(&Action::Salvage { item: 1 });
     assert!(
-        said(&w, "Your loaf of bread has rotted away."),
+        times_said(&w, "Your loaf of bread has rotted away.") > 0,
         "{:?}",
         texts(&w)
     );
     assert!(
-        said(&w, "You take the long sword apart."),
+        times_said(&w, "You take the long sword apart.") > 0,
         "{:?}",
         texts(&w)
     );
     let pack = &w.state.player().inventory;
     assert!(pack.iter().all(|s| s.object != sword), "{:?}", texts(&w));
     assert_eq!(pack[0], Stack::one(staff), "untouched, first now");
-}
-
-/// How many of `id` the pack holds, its stacks summed.
-fn held(w: &World, id: &str) -> u32 {
-    let id = object(w, id);
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == id)
-        .map(|s| s.count)
-        .sum()
 }
 
 #[test]
@@ -502,49 +452,47 @@ fn copper_coins_are_melted_by_the_ingot_not_by_the_coin() {
     // Whatever comes of the check, 72 of the 100 are gone and 28 are kept.
     for seed in 0..20 {
         let mut w = world(false, seed);
-        give(&mut w, |w| Stack::new(object(w, "copper_coin"), 100));
+        gives(&mut w, "copper_coin", 100);
         w.apply(&Action::Salvage { item: 0 });
-        assert!(said(&w, "You set to taking 72 copper coins apart."));
+        assert!(times_said(&w, "You set to taking 72 copper coins apart.") > 0);
         assert!(
-            said(&w, "You take 72 copper coins apart."),
+            times_said(&w, "You take 72 copper coins apart.") > 0,
             "{:?}",
             texts(&w)
         );
-        assert_eq!(held(&w, "copper_coin"), 28);
-        let ingot = said(&w, "You save a copper ingot.");
-        let lost = said(&w, "The copper cracks and is good for nothing.");
+        assert_eq!(carried(&w, "copper_coin"), 28);
+        let ingot = times_said(&w, "You save a copper ingot.") > 0;
+        let lost = times_said(&w, "The copper cracks and is good for nothing.") > 0;
         assert!(ingot != lost, "{:?}", texts(&w));
     }
     // Exactly 72 leave none behind.
     let mut w = world(false, 4);
-    give(&mut w, |w| Stack::new(object(w, "copper_coin"), 72));
+    gives(&mut w, "copper_coin", 72);
     w.apply(&Action::Salvage { item: 0 });
-    assert_eq!(held(&w, "copper_coin"), 0);
+    assert_eq!(carried(&w, "copper_coin"), 0);
 }
 
 #[test]
 fn too_few_coins_are_refused_with_no_time() {
     let mut w = world(false, 4);
-    give(&mut w, |w| Stack::new(object(w, "copper_coin"), 71));
-    let before = w.state.time;
-    w.apply(&Action::Salvage { item: 0 });
-    assert!(
-        said(&w, "You have too few copper coins to make a copper ingot."),
-        "{:?}",
-        texts(&w)
+    gives(&mut w, "copper_coin", 71);
+    refuses(
+        &mut w,
+        &Action::Salvage { item: 0 },
+        "You have too few copper coins to make a copper ingot.",
     );
-    assert_eq!(w.state.time, before);
-    assert_eq!(held(&w, "copper_coin"), 71);
+    assert_eq!(carried(&w, "copper_coin"), 71);
 }
 
 /// Salvages what `make` makes, in the pack's first place, its one material's (`material`)
 /// check rigged to be made at its edge; the world after, `saved` said.
 fn salvaged_well(make: impl Fn(&World) -> Stack, material: &str, saved: &str) -> World {
     let mut w = world(false, 0);
-    give(&mut w, &make);
+    let stack = make(&w);
+    gives_stack(&mut w, stack);
     rig_salvage(&mut w, [(material, 0)]);
     w.apply(&Action::Salvage { item: 0 });
-    assert!(said(&w, saved), "{:?}", texts(&w));
+    assert!(times_said(&w, saved) > 0, "{:?}", texts(&w));
     w
 }
 
@@ -552,27 +500,24 @@ fn salvaged_well(make: impl Fn(&World) -> Stack, material: &str, saved: &str) ->
 fn arrowheads_are_salvaged_by_the_ingot() {
     // An iron arrowhead is 5 g, an iron ingot 500 g: 100 of them.
     let mut w = world(false, 4);
-    give(&mut w, |w| Stack::new(object(w, "arrowhead"), 99));
-    let before = w.state.time;
-    w.apply(&Action::Salvage { item: 0 });
-    assert!(
-        said(&w, "You have too few arrowheads to make an iron ingot."),
-        "{:?}",
-        texts(&w)
+    gives(&mut w, "arrowhead", 99);
+    refuses(
+        &mut w,
+        &Action::Salvage { item: 0 },
+        "You have too few arrowheads to make an iron ingot.",
     );
-    assert_eq!(w.state.time, before);
-    assert_eq!(held(&w, "arrowhead"), 99);
+    assert_eq!(carried(&w, "arrowhead"), 99);
     let w = salvaged_well(
         |w| Stack::new(object(w, "arrowhead"), 120),
         "iron",
         "You save an iron ingot.",
     );
     assert!(
-        said(&w, "You take 100 arrowheads apart."),
+        times_said(&w, "You take 100 arrowheads apart.") > 0,
         "{:?}",
         texts(&w)
     );
-    assert_eq!(held(&w, "arrowhead"), 20);
+    assert_eq!(carried(&w, "arrowhead"), 20);
 }
 
 #[test]
@@ -592,8 +537,8 @@ fn a_lone_item_too_light_for_stock_gives_scrap() {
         "steel",
         &format!("You save {grams} steel scraps."),
     );
-    assert!(said(&w, "You take the dagger apart."));
-    assert_eq!(held(&w, "dagger"), 0);
+    assert!(times_said(&w, "You take the dagger apart.") > 0);
+    assert_eq!(carried(&w, "dagger"), 0);
     // A long sword: two steel ingots, and its leather grip as leather scraps, not a 1.4 kg hide.
     let sword = Stack::one(object(&w, "long_sword"));
     let fell: Vec<String> = (crate::piece::salvage(&sword, &w.content, 50).iter())
@@ -611,26 +556,23 @@ fn a_lone_item_too_light_for_stock_gives_scrap() {
 fn scrap_gathered_is_salvaged_into_stock() {
     // 500 steel scraps (500 g) make a steel ingot; 499 are too few.
     let mut w = world(false, 4);
-    give(&mut w, |w| Stack::new(object(w, "scrap"), 499));
-    let before = w.state.time;
-    w.apply(&Action::Salvage { item: 0 });
-    assert!(
-        said(&w, "You have too few steel scraps to make a steel ingot."),
-        "{:?}",
-        texts(&w)
+    gives(&mut w, "scrap", 499);
+    refuses(
+        &mut w,
+        &Action::Salvage { item: 0 },
+        "You have too few steel scraps to make a steel ingot.",
     );
-    assert_eq!(w.state.time, before);
     let w = salvaged_well(
         |w| Stack::new(object(w, "scrap"), 600),
         "steel",
         "You save a steel ingot.",
     );
     assert!(
-        said(&w, "You take 500 steel scraps apart."),
+        times_said(&w, "You take 500 steel scraps apart.") > 0,
         "{:?}",
         texts(&w)
     );
-    assert_eq!(held(&w, "scrap"), 100);
+    assert_eq!(carried(&w, "scrap"), 100);
     // Scrap of another metal by its own ingot: a copper ingot is 570 g.
     let copper = w.content.material_id("copper").expect("copper");
     let scraps = crate::scrap::make(&w.content, copper, 1).expect("scrap");
@@ -657,11 +599,12 @@ fn stock_is_never_salvaged_but_scrap_is() {
     ] {
         assert!(!salvageable(c, &stock), "{}", stock.describe(c));
         let mut w = world(false, 4);
-        give(&mut w, |_| stock.clone());
-        let before = w.state.time;
-        w.apply(&Action::Salvage { item: 0 });
-        assert!(said(&w, "There is nothing in it worth saving."));
-        assert_eq!(w.state.time, before);
+        gives_stack(&mut w, stock.clone());
+        refuses(
+            &mut w,
+            &Action::Salvage { item: 0 },
+            "There is nothing in it worth saving.",
+        );
     }
     let scrap = crate::scrap::make(c, m("iron"), 40).expect("scrap");
     assert!(salvageable(c, &scrap));

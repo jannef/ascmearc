@@ -3,7 +3,9 @@
 //! drinker and Nose for draughts; the content checks.
 
 use crate::character::CharacterSpec;
-use crate::test_support::{CONTENT as BUILTIN, Scene, draws, run, said, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, Scene, afflict, carried, draws, run, said, scene, severity,
+};
 use crate::world::*;
 
 /// Every potion type, by id.
@@ -39,25 +41,6 @@ fn id(w: &World, object: &str) -> ObjectId {
     w.content.object_id(object).expect("object")
 }
 
-fn count(w: &World, object: &str) -> u32 {
-    let object = id(w, object);
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == object)
-        .map(|s| s.count)
-        .sum()
-}
-
-fn has(w: &World, status: &str) -> bool {
-    let status = w.content.status_id(status).expect("status");
-    w.state.player().effects.get(status).is_some()
-}
-
-fn afflict(w: &mut World, status: &str, degrees: u16) {
-    let status = w.content.status_id(status).expect("status");
-    let player = w.state.player;
-    w.afflict(player, status, degrees, None, &mut Vec::new());
-}
-
 #[test]
 fn a_potion_of_healing_heals_at_once_in_a_turn_and_is_used_up() {
     let mut w = world("[\"potion_of_healing*2\"]");
@@ -66,7 +49,7 @@ fn a_potion_of_healing_heals_at_once_in_a_turn_and_is_used_up() {
     run(&mut w, "eat:a");
     assert!(w.state.player().hp > 1, "healed");
     assert!(w.state.time > before, "a turn passed");
-    assert_eq!(count(&w, "potion_of_healing"), 1);
+    assert_eq!(carried(&w, "potion_of_healing"), 1);
     let lines = said(&w);
     assert!(
         lines.iter().any(|m| m == "You feel your wounds close."),
@@ -78,21 +61,26 @@ fn a_potion_of_healing_heals_at_once_in_a_turn_and_is_used_up() {
 fn healing_never_goes_past_the_maximum_and_greater_healing_stops_bleeding() {
     let mut w = world("[\"potion_of_greater_healing\", \"potion_of_full_healing\"]");
     let max = w.state.player().max_hp();
-    afflict(&mut w, "bleeding", 2);
+    let me = w.state.player;
+    afflict(&mut w, me, "bleeding", 2);
     run(&mut w, "eat:a");
     assert_eq!(w.state.player().hp, max);
-    assert!(!has(&w, "bleeding"));
-    afflict(&mut w, "poisoned", 3);
+    assert!(severity(&w, w.state.player, "bleeding").is_none());
+    afflict(&mut w, me, "poisoned", 3);
     run(&mut w, "eat:a");
-    assert!(!has(&w, "poisoned"), "full healing draws poison out");
+    assert!(
+        severity(&w, w.state.player, "poisoned").is_none(),
+        "full healing draws poison out"
+    );
 }
 
 #[test]
 fn an_antidote_cures_poison_and_cure_disease_every_disease() {
     let mut w = world("[\"potion_of_antidote\", \"potion_of_cure_disease\"]");
-    afflict(&mut w, "poisoned", 5);
+    let me = w.state.player;
+    afflict(&mut w, me, "poisoned", 5);
     run(&mut w, "eat:a");
-    assert!(!has(&w, "poisoned"));
+    assert!(severity(&w, w.state.player, "poisoned").is_none());
     let player = w.state.player;
     let rot = w.content.disease_id("filth_fever").expect("filth fever");
     assert!(w.infect(player, rot, None));
@@ -121,7 +109,7 @@ fn a_potion_of_mana_gives_mana_back() {
 fn a_murky_draught_sickens_and_gives_no_marks() {
     let mut w = world("[\"murky_draught\"]");
     run(&mut w, "eat:a");
-    assert!(has(&w, "poisoned"));
+    assert!(severity(&w, w.state.player, "poisoned").is_some());
     let lines = said(&w);
     assert!(lines.iter().any(|m| m == "You feel sick."), "{lines:?}");
     let marks = w.state.player().rare().stat_marks;
@@ -246,7 +234,7 @@ fn thrifty_drinker_keeps_potions_by_its_chance_and_draws_only_when_held() {
     let rng = draws(&w);
     run(&mut w, "eat:a");
     assert_eq!(draws(&w), rng);
-    assert_eq!(count(&w, "potion_of_antidote"), 2);
+    assert_eq!(carried(&w, "potion_of_antidote"), 2);
     // With it, at a sure chance, the potion is kept.
     let sure = "[[talent]]\nid = \"thrifty_drinker\"\nname = \"Thrifty drinker\"\n\
                 tree = \"delver\"\ndescription = \"x\"\n\
@@ -259,7 +247,7 @@ fn thrifty_drinker_keeps_potions_by_its_chance_and_draws_only_when_held() {
     .world();
     w.player_takes("thrifty_drinker", None);
     run(&mut w, "eat:a");
-    assert_eq!(count(&w, "potion_of_antidote"), 3);
+    assert_eq!(carried(&w, "potion_of_antidote"), 3);
     assert!(
         said(&w).contains(&"There is enough left in the flask for another draught.".to_string())
     );

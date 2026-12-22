@@ -9,8 +9,10 @@ use crate::content::Rarity;
 use crate::magic::{Affix, Magic, Quality};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::Trained;
-use crate::test_support::{Scene, last_text as last, run as apply, said_text as said, scene};
+use crate::test_support::{
+    Scene, gives, gives_stack, last_text as last, magic_item, object, recipe, refuses,
+    run as apply, scene, times_said, trained,
+};
 use crate::world::crafting::rigged::at_bench;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -41,75 +43,34 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| bench().content());
 /// The room; the player carries nothing, Enchanting 100, every score 10, `seed` their fate.
 fn world(seed: u64) -> World {
     let mut w = at_bench(bench(), false, seed);
-    let id = w.content.skill_id("enchanting").expect("Enchanting");
-    let mut all: Vec<_> = (w.player_mut().skills.iter())
-        .filter(|(s, _)| *s != id)
-        .collect();
-    all.push((
-        id,
-        Trained {
-            value: 100,
-            marks: 0,
-        },
-    ));
-    w.edit_player().skills = all.into_iter().collect();
+    trained(&mut w, "enchanting", Some(100));
     w
-}
-
-/// `count` of `object`, at the end of the pack.
-fn item(w: &mut World, object: &str, count: u32) {
-    let content = w.content.clone();
-    let id = w.content.object_id(object).expect(object);
-    w.edit_player()
-        .inventory
-        .push(Stack::new(id, count), &content);
 }
 
 /// `count` crystals of `colour`, at the end of the pack.
 fn crystals(w: &mut World, colour: &str, count: u32) {
-    item(w, &format!("crystal_{colour}"), count);
+    gives(w, &format!("crystal_{colour}"), count);
 }
 
 /// A Masterwork long sword (it holds four) with `affixes`, magic or `rare`, identified, at the
 /// end of the pack.
 fn sword(w: &mut World, affixes: &[&str], rare: bool) {
-    let content = w.content.clone();
-    let affixes = (affixes.iter())
-        .map(|id| Affix {
-            id: (*id).into(),
-            tier: 1,
-            value: content.affixes().get(id).expect(id).tiers[0].min,
-        })
-        .collect();
-    let magic = Magic {
-        rarity: if rare { Rarity::Rare } else { Rarity::Magic },
-        level: 1,
-        affixes,
-        name: rare.then(|| "Grim Bite".into()),
-        identified: true,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let id = content.object_id("long_sword").expect("sword");
-    let mut stack = Stack::with_magic(id, 1, magic);
-    stack.set_worked(
-        Quality::Masterwork
-            .worked(content.object(id))
-            .expect("arms"),
-    );
-    w.edit_player().inventory.push(stack, &content);
+    let affixes: Vec<_> = affixes.iter().map(|id| (*id, 1)).collect();
+    let rarity = if rare { Rarity::Rare } else { Rarity::Magic };
+    let sword = magic_item(w, "long_sword", (rarity, 1), &affixes, true);
+    gives_masterwork(w, sword);
 }
 
 /// A plain Masterwork long sword at the end of the pack.
 fn plain_sword(w: &mut World) {
-    item(w, "long_sword", 1);
-    let content = w.content.clone();
-    let at = w.state.player().inventory.len() - 1;
-    w.edit_player().inventory.change(at, &content, |stack| {
-        let worked = Quality::Masterwork.worked(content.object(stack.object));
-        stack.set_worked(worked.expect("arms"));
-    });
+    let sword = Stack::one(object(w, "long_sword"));
+    gives_masterwork(w, sword);
+}
+
+fn gives_masterwork(w: &mut World, mut stack: Stack) {
+    let worked = Quality::Masterwork.worked(w.content.object(stack.object));
+    stack.set_worked(worked.expect("arms"));
+    gives_stack(w, stack);
 }
 
 /// The index of family `category` in `[[family]]` (a seal's pick).
@@ -125,10 +86,6 @@ fn category(w: &World, affix: &Affix) -> String {
         .expect("affix")
         .category
         .clone()
-}
-
-fn recipe(w: &World, id: &str) -> crate::content::RecipeId {
-    w.content.recipes().id(id).expect(id)
 }
 
 /// The magic of pack stack `at`, checked as a save would be.
@@ -210,7 +167,6 @@ fn a_seal_is_refused_with_no_time_where_it_cannot_hold() {
     let mana = family(&w, "mana");
     let damage = family(&w, "physical_damage");
     let crit = family(&w, "critical_chance");
-    let before = w.state.time;
     for (picks, line) in [
         (
             format!("craft:kindle:a,b,{mana}"),
@@ -237,10 +193,8 @@ fn a_seal_is_refused_with_no_time_where_it_cannot_hold() {
             "That is more than the work takes.".into(),
         ),
     ] {
-        apply(&mut w, &picks);
-        assert_eq!(last(&w), line, "{picks}");
+        refuses(&mut w, &picks, line);
     }
-    assert_eq!(w.state.time, before);
     // A blue crystal seals mana, but each seal takes one more from the stack picked.
     apply(&mut w, &format!("craft:kindle:a,d,{mana}"));
     assert_eq!(last(&w), "You carry too few crystals for the seals.");
@@ -301,19 +255,17 @@ fn rare_and_red() -> World {
 #[test]
 fn a_rares_quicken_without_a_heart_crystal_is_refused_with_no_time() {
     let mut w = rare_and_red();
-    let before = w.state.time;
-    apply(&mut w, "craft:quicken:a,b");
-    assert_eq!(
-        last(&w),
-        "A rare takes a heart-crystal beside the crystal, and you have none."
+    refuses(
+        &mut w,
+        "craft:quicken:a,b",
+        "A rare takes a heart-crystal beside the crystal, and you have none.",
     );
-    assert_eq!(w.state.time, before);
 }
 
 #[test]
 fn a_rares_quicken_says_it_takes_a_heart_crystal() {
     let mut w = rare_and_red();
-    item(&mut w, "heart_crystal", 1); // c
+    gives(&mut w, "heart_crystal", 1); // c
     let plan = (w.perception())
         .craft_plan_en(recipe(&w, "quicken"), &[Some(0), Some(1)])
         .expect("a plan");
@@ -323,28 +275,30 @@ fn a_rares_quicken_says_it_takes_a_heart_crystal() {
 #[test]
 fn a_rares_quicken_made_holds_one_more_and_spends_both_crystals() {
     let mut w = rare_and_red();
-    item(&mut w, "heart_crystal", 1);
+    gives(&mut w, "heart_crystal", 1);
     enchant_out_for_test(&mut w, "quicken", &[Some(0), Some(1)], EnchantBand::Made);
     let magic = checked(&w, 0);
     assert_eq!(magic.affixes.len(), 4);
     assert_eq!(magic.rarity, Rarity::Rare);
     assert_eq!(magic.name.as_deref(), Some("Grim Bite"));
     assert_eq!(w.state.player().inventory.len(), 1, "both spent");
-    assert!(said(
-        &w,
-        "The Grim Bite takes the red crystal's glow and the heart-crystal's, and holds more."
-    ));
+    assert!(
+        times_said(
+            &w,
+            "The Grim Bite takes the red crystal's glow and the heart-crystal's, and holds more."
+        ) > 0
+    );
 }
 
 /// Failed, the heart-crystal goes too; the rare as it was.
 #[test]
 fn a_rares_quicken_failed_spends_the_heart_crystal_too() {
     let mut w = rare_and_red();
-    item(&mut w, "heart_crystal", 1);
+    gives(&mut w, "heart_crystal", 1);
     enchant_out_for_test(&mut w, "quicken", &[Some(0), Some(1)], EnchantBand::Failed);
     assert_eq!(checked(&w, 0).affixes.len(), 3);
     assert_eq!(w.state.player().inventory.len(), 1);
-    assert!(said(&w, "The heart-crystal goes dark with it."));
+    assert!(times_said(&w, "The heart-crystal goes dark with it.") > 0);
 }
 
 /// At its capacity, a rare holds no more.
@@ -357,7 +311,7 @@ fn a_rare_at_its_capacity_takes_no_quicken() {
         true,
     );
     crystals(&mut w, "red", 1);
-    item(&mut w, "heart_crystal", 1);
+    gives(&mut w, "heart_crystal", 1);
     apply(&mut w, "craft:quicken:a,b");
     assert_eq!(last(&w), "It holds all it can.");
 }
@@ -368,7 +322,7 @@ fn a_soul_fetter_keeps_one_affix_through_a_recast() {
         let mut w = world(seed);
         sword(&mut w, &["sharp", "of_the_bear"], false); // a
         crystals(&mut w, "red", 1); // b
-        item(&mut w, "soul_fetter", 1); // c
+        gives(&mut w, "soul_fetter", 1); // c
         let kept = w.state.player().inventory[0]
             .magic()
             .expect("magic")
@@ -385,24 +339,33 @@ fn a_soul_fetter_keeps_one_affix_through_a_recast() {
             1,
             "crystal and fetter spent"
         );
-        assert!(said(
-            &w,
-            "The soul-fetter holds one enchantment fast: of the Bear."
-        ));
+        assert!(
+            times_said(
+                &w,
+                "The soul-fetter holds one enchantment fast: of the Bear."
+            ) > 0
+        );
     }
     let mut w = world(1);
     sword(&mut w, &["sharp", "of_the_bear"], false); // a
     crystals(&mut w, "red", 1); // b
-    let before = w.state.time;
-    apply(&mut w, "craft:recast:a,b,-,-,-,a");
-    assert_eq!(last(&w), "You have no soul-fetter to keep it with.");
-    item(&mut w, "soul_fetter", 1); // c
-    apply(&mut w, "craft:recast:a,b,-,-,-,c");
-    assert_eq!(last(&w), "There is no such magic in it.");
+    refuses(
+        &mut w,
+        "craft:recast:a,b,-,-,-,a",
+        "You have no soul-fetter to keep it with.",
+    );
+    gives(&mut w, "soul_fetter", 1); // c
+    refuses(
+        &mut w,
+        "craft:recast:a,b,-,-,-,c",
+        "There is no such magic in it.",
+    );
     sword(&mut w, &["sharp"], false); // d
-    apply(&mut w, "craft:recast:d,b,-,-,-,a");
-    assert_eq!(last(&w), "Nothing would be left to recast.");
-    assert_eq!(w.state.time, before);
+    refuses(
+        &mut w,
+        "craft:recast:d,b,-,-,-,a",
+        "Nothing would be left to recast.",
+    );
     // The wizard asks for the affix kept only while a fetter is carried, last.
     let view = w.perception();
     let steps = view.craft_steps_given(recipe(&w, "recast"), &[Some(0)]);
@@ -420,11 +383,11 @@ fn a_soul_fetter_keeps_one_affix_through_a_recast() {
     let mut w = world(1);
     sword(&mut w, &["sharp", "of_the_bear"], false);
     crystals(&mut w, "red", 1);
-    item(&mut w, "soul_fetter", 1);
+    gives(&mut w, "soul_fetter", 1);
     let picks = [Some(0), Some(1), None, None, None, Some(0)];
     enchant_out_for_test(&mut w, "recast", &picks, EnchantBand::Failed);
     assert_eq!(w.state.player().inventory.len(), 1);
-    assert!(said(&w, "The soul-fetter crumbles to nothing."));
+    assert!(times_said(&w, "The soul-fetter crumbles to nothing.") > 0);
 }
 
 #[test]

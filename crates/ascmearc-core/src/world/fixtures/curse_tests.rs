@@ -6,7 +6,7 @@
 use crate::alignment::Score;
 use crate::content::{CreatureId, CreatureSpawn};
 use crate::dump::{self, Layer};
-use crate::test_support::{Scene, builtin, run, said_text as said, scene};
+use crate::test_support::{Scene, builtin, run, scene, times_said};
 use crate::world::*;
 
 /// A hall, 30 wide, with a cursed room over x 10 to 19. Lit, so the player sees all of it.
@@ -121,7 +121,7 @@ fn the_dead_rise_after_two_minutes_as_undead_of_their_level() {
     // Said with the death's news.
     run(&mut w, "wait");
     assert!(
-        said(&w, "The giant rat's corpse twitches."),
+        times_said(&w, "The giant rat's corpse twitches.") > 0,
         "{:?}",
         w.messages()
     );
@@ -155,7 +155,7 @@ fn the_dead_rise_after_two_minutes_as_undead_of_their_level() {
         crate::text::article(&into.name),
         into.name
     );
-    assert!(said(&w, &line), "{:?}", w.messages());
+    assert!(times_said(&w, &line) > 0, "{:?}", w.messages());
 }
 
 #[test]
@@ -240,7 +240,7 @@ fn the_nearest_level_stands_in_when_none_has_the_dead_s() {
 #[test]
 fn on_a_cursed_level_the_dead_rise_anywhere() {
     let mut w = world(true);
-    assert!(said(&w, "The dead do not rest on this level."));
+    assert!(times_said(&w, "The dead do not rest on this level.") > 0);
     kill(&mut w, OUTSIDE, None);
     kill(&mut w, INSIDE, None);
     assert_eq!(w.risings().len(), 2);
@@ -320,11 +320,8 @@ fn consecrate_lifts_a_cursed_room_for_good() {
         into: rat,
     });
     run(&mut w, "use:consecrate");
-    assert!(said(&w, "You kneel and pray to consecrate this place."));
-    assert!(said(
-        &w,
-        "A stillness settles over the room: it is consecrated."
-    ));
+    assert!(times_said(&w, "You kneel and pray to consecrate this place.") > 0);
+    assert!(times_said(&w, "A stillness settles over the room: it is consecrated.") > 0);
     assert!(w.state.time.since(start) >= crate::time::Duration::minutes(1));
     assert!(w.state.current().rooms().is_empty(), "a plain room");
     assert!(w.risings().is_empty(), "nothing rises there now");
@@ -335,7 +332,7 @@ fn consecrate_lifts_a_cursed_room_for_good() {
     // Now there is nothing to consecrate: refused, no time.
     let turn = w.state.turn;
     run(&mut w, "use:consecrate");
-    assert!(said(&w, "There is nothing here to consecrate."));
+    assert!(times_said(&w, "There is nothing here to consecrate.") > 0);
     assert_eq!(w.state.turn, turn);
 }
 
@@ -343,10 +340,12 @@ fn consecrate_lifts_a_cursed_room_for_good() {
 fn consecrate_lifts_a_whole_cursed_level() {
     let mut w = priest(true);
     run(&mut w, "use:consecrate");
-    assert!(said(
-        &w,
-        "A stillness settles over the whole level: it is consecrated."
-    ));
+    assert!(
+        times_said(
+            &w,
+            "A stillness settles over the whole level: it is consecrated."
+        ) > 0
+    );
     assert_eq!(w.state.current().record.pervading, None);
 }
 
@@ -355,7 +354,7 @@ fn consecrate_is_refused_elsewhere_with_no_time_and_no_mana() {
     let mut w = priest(false);
     let (turn, mana) = (w.state.turn, w.state.player().mana);
     run(&mut w, "use:consecrate");
-    assert!(said(&w, "There is nothing here to consecrate."));
+    assert!(times_said(&w, "There is nothing here to consecrate.") > 0);
     assert_eq!((w.state.turn, w.state.player().mana), (turn, mana));
     assert_eq!(w.state.current().rooms().len(), 1);
 }
@@ -366,6 +365,6 @@ fn consecrate_short_of_mana_is_refused() {
     w.player_mut().mana = 10;
     let turn = w.state.turn;
     run(&mut w, "use:consecrate");
-    assert!(said(&w, "You have too little mana."));
+    assert!(times_said(&w, "You have too little mana.") > 0);
     assert_eq!(w.state.turn, turn);
 }

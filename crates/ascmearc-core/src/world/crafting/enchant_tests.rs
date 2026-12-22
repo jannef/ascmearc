@@ -7,14 +7,15 @@ use super::enchant::enchant_difficulty;
 use super::enchant::{EnchantBand, crystal_object, enchant_band, enchant_out_for_test};
 use super::rigged::{at_bench, natural_for, rig_naturals};
 use crate::action::parse_actions;
-use crate::content::{AffixKind, Rarity, RecipeId};
+use crate::content::{AffixKind, Rarity};
 use crate::magic::loot::pick_weighted;
 use crate::magic::{Affix, Magic, Quality, capacity};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
+use crate::skills::SkillId;
 use crate::test_support::{
-    Scene, last_text as last, plain_marks, rig, run as apply, said_text as said, scene, texts,
+    Scene, gives, gives_stack, last_text as last, magic_item, pack_names, plain_marks, recipe,
+    refuses, rig, run as apply, scene, skill_marks, texts, times_said, trained,
 };
 use crate::world::*;
 use std::sync::LazyLock;
@@ -46,42 +47,12 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| bench().content());
 /// every score 10 (a modifier of 0), `seed` their fate.
 fn world(seed: u64) -> World {
     let mut w = at_bench(bench(), false, seed);
-    train(&mut w, 100);
+    trained(&mut w, "enchanting", Some(100));
     w
 }
 
 fn enchanting(w: &World) -> SkillId {
     w.content.skill_id("enchanting").expect("enchanting")
-}
-
-/// Enchanting at `value`, no marks.
-fn train(w: &mut World, value: u16) {
-    let id = enchanting(w);
-    let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
-        .filter(|(s, _)| *s != id)
-        .collect();
-    all.push((
-        id,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    w.edit_player().skills = all.into_iter().collect();
-}
-
-fn marks(w: &World) -> Option<u8> {
-    let id = enchanting(w);
-    w.state.player().skills.get(id).map(|t| t.marks)
-}
-
-/// `count` of `object`, at the end of the pack.
-fn item(w: &mut World, object: &str, count: u32) {
-    let content = w.content.clone();
-    let id = w.content.object_id(object).expect(object);
-    w.edit_player()
-        .inventory
-        .push(Stack::new(id, count), &content);
 }
 
 /// A crystal of `colour`, at the end of the pack.
@@ -94,28 +65,10 @@ fn crystal(w: &mut World, colour: &str) {
 /// A long sword with `affixes` (ids at tier 1, the least value), magic or `rare`, identified or
 /// not, at the end of the pack.
 fn magic_sword(w: &mut World, affixes: &[&str], rare: bool, identified: bool) {
-    let content = w.content.clone();
-    let affixes = (affixes.iter())
-        .map(|id| Affix {
-            id: (*id).into(),
-            tier: 1,
-            value: content.affixes().get(id).expect(id).tiers[0].min,
-        })
-        .collect();
-    let magic = Magic {
-        rarity: if rare { Rarity::Rare } else { Rarity::Magic },
-        level: 1,
-        affixes,
-        name: rare.then(|| "Grim Bite".into()),
-        identified,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let sword = content.object_id("long_sword").expect("sword");
-    w.edit_player()
-        .inventory
-        .push(Stack::with_magic(sword, 1, magic), &content);
+    let affixes: Vec<_> = affixes.iter().map(|id| (*id, 1)).collect();
+    let rarity = if rare { Rarity::Rare } else { Rarity::Magic };
+    let sword = magic_item(w, "long_sword", (rarity, 1), &affixes, identified);
+    gives_stack(w, sword);
 }
 
 /// The last stack of the pack made of `quality`.
@@ -133,16 +86,6 @@ fn kinds(w: &World, magic: &Magic) -> Vec<AffixKind> {
     (magic.affixes.iter())
         .map(|a| w.content.affixes().get(&a.id).expect("affix").kind)
         .collect()
-}
-
-fn pack(w: &World) -> Vec<String> {
-    (w.state.player().inventory.iter())
-        .map(|s| w.lore().describe(s))
-        .collect()
-}
-
-fn recipe(w: &World, id: &str) -> RecipeId {
-    w.content.recipes().id(id).expect(id)
 }
 
 /// The families of colour `colour`.
@@ -208,7 +151,7 @@ fn kindle_makes_a_plain_item_magic_with_one_affix_of_the_crystals_colour() {
     for colour in ["red", "blue", "white", "black", "green", "gold"] {
         for seed in 1..12 {
             let mut w = world(seed);
-            item(&mut w, "long_sword", 1);
+            gives(&mut w, "long_sword", 1);
             crystal(&mut w, colour);
             enchant_out_for_test(&mut w, "kindle", &[Some(0), Some(1)], EnchantBand::Made);
             let magic = checked(&w, 0);
@@ -227,15 +170,15 @@ fn kindle_makes_a_plain_item_magic_with_one_affix_of_the_crystals_colour() {
         }
     }
     let mut w = world(3);
-    item(&mut w, "long_sword", 1);
+    gives(&mut w, "long_sword", 1);
     crystal(&mut w, "red");
     enchant_out_for_test(&mut w, "kindle", &[Some(0), Some(1)], EnchantBand::Made);
-    let name = pack(&w)[0].clone();
+    let name = pack_names(&w)[0].clone();
     assert!(
-        said(
+        times_said(
             &w,
             &format!("The long sword takes the red crystal's glow. It is now {name}.")
-        ),
+        ) > 0,
         "{:?}",
         texts(&w)
     );
@@ -244,24 +187,24 @@ fn kindle_makes_a_plain_item_magic_with_one_affix_of_the_crystals_colour() {
 #[test]
 fn a_failure_spends_the_crystal_and_a_natural_2_warps_the_item() {
     let mut w = world(1);
-    item(&mut w, "long_sword", 1);
+    gives(&mut w, "long_sword", 1);
     crystal(&mut w, "red");
     enchant_out_for_test(&mut w, "kindle", &[Some(0), Some(1)], EnchantBand::Failed);
-    assert_eq!(pack(&w), ["a long sword"]);
-    assert!(said(&w, "The crystal goes dark in your hands."));
+    assert_eq!(pack_names(&w), ["a long sword"]);
+    assert!(times_said(&w, "The crystal goes dark in your hands.") > 0);
 
     let mut w = world(1);
     crystal(&mut w, "red");
-    item(&mut w, "long_sword", 1);
+    gives(&mut w, "long_sword", 1);
     enchant_out_for_test(&mut w, "kindle", &[Some(1), Some(0)], EnchantBand::Warped);
-    assert_eq!(pack(&w), ["a warped long sword"], "{:?}", texts(&w));
-    assert!(said(&w, "The long sword warps under your hands."));
+    assert_eq!(pack_names(&w), ["a warped long sword"], "{:?}", texts(&w));
+    assert!(times_said(&w, "The long sword warps under your hands.") > 0);
     // Warped already, it falls apart, and the crystal ahead of it is spent all the same.
     crystal(&mut w, "red");
     enchant_out_for_test(&mut w, "kindle", &[Some(0), Some(1)], EnchantBand::Warped);
-    assert!(pack(&w).is_empty(), "{:?}", pack(&w));
+    assert!(pack_names(&w).is_empty(), "{:?}", pack_names(&w));
     assert!(
-        said(&w, "The warped long sword warps and falls apart."),
+        times_said(&w, "The warped long sword warps and falls apart.") > 0,
         "{:?}",
         texts(&w)
     );
@@ -295,13 +238,13 @@ fn unbind_takes_every_affix_off_and_gives_nothing_back() {
     let mut w = world(1);
     magic_sword(&mut w, &["sharp", "of_the_bear"], true, true);
     enchant_out_for_test(&mut w, "unbind", &[Some(0)], EnchantBand::Made);
-    assert_eq!(pack(&w), ["a long sword"]);
+    assert_eq!(pack_names(&w), ["a long sword"]);
     assert!(w.state.player().inventory[0].magic().is_none());
     assert!(
-        said(
+        times_said(
             &w,
             "The magic goes out of the Grim Bite. It is now a long sword."
-        ),
+        ) > 0,
         "{:?}",
         texts(&w)
     );
@@ -311,7 +254,7 @@ fn unbind_takes_every_affix_off_and_gives_nothing_back() {
     enchant_out_for_test(&mut w, "unbind", &[Some(0)], EnchantBand::Failed);
     assert!(w.state.player().inventory[0].magic().is_some());
     assert!(
-        said(&w, "The Sharp long sword clings to its magic."),
+        times_said(&w, "The Sharp long sword clings to its magic.") > 0,
         "{:?}",
         texts(&w)
     );
@@ -320,16 +263,16 @@ fn unbind_takes_every_affix_off_and_gives_nothing_back() {
 #[test]
 fn a_stack_of_arrows_is_kindled_whole() {
     let mut w = world(2);
-    item(&mut w, "arrow", 40);
+    gives(&mut w, "arrow", 40);
     crystal(&mut w, "red");
     enchant_out_for_test(&mut w, "kindle", &[Some(0), Some(1)], EnchantBand::Made);
     let stack = &w.state.player().inventory[0];
     assert_eq!(stack.count, 40);
     checked(&w, 0);
     assert_eq!(w.state.player().inventory.len(), 1);
-    let name = &pack(&w)[0];
+    let name = &pack_names(&w)[0];
     let line = format!("The arrows take the red crystal's glow. They are now {name}.");
-    assert!(said(&w, &line), "{:?}", texts(&w));
+    assert!(times_said(&w, &line) > 0, "{:?}", texts(&w));
 }
 
 /// Ammunition holds one affix less than other equipment: plain arrows take one and no more,
@@ -338,23 +281,16 @@ fn a_stack_of_arrows_is_kindled_whole() {
 fn enchanted_arrows_hold_one_affix_less() {
     for seed in 1..8 {
         let mut w = world(seed);
-        item(&mut w, "arrow", 20);
+        gives(&mut w, "arrow", 20);
         crystal(&mut w, "red");
         crystal(&mut w, "red");
         enchant_out_for_test(&mut w, "kindle", &[Some(0), Some(1)], EnchantBand::Made);
         let magic = checked(&w, 0);
         assert_eq!(magic.affixes.len(), 1);
         assert_eq!(capacity(&w.state.player().inventory[0], &w.content), 1);
-        let pack_before = w.state.player().inventory.len();
-        let before = w.state.time;
-        apply(&mut w, "craft:quicken:a,b");
-        assert!(said(&w, "It holds all it can."), "{:?}", texts(&w));
-        assert_eq!(
-            (w.state.time, w.state.player().inventory.len()),
-            (before, pack_before)
-        );
+        refuses(&mut w, "craft:quicken:a,b", "It holds all it can.");
         let mut w = world(seed);
-        item(&mut w, "arrow", 20);
+        gives(&mut w, "arrow", 20);
         worked_as(&mut w, Quality::Masterwork);
         crystal(&mut w, "red");
         crystal(&mut w, "red");
@@ -375,8 +311,8 @@ fn enchanted_arrows_hold_one_affix_less() {
 fn the_reach_grows_with_enchanting_and_a_higher_item_keeps_its_level() {
     for (value, reach) in [(0, 1), (10, 3), (55, 12), (110, 24), (155, 32), (200, 40)] {
         let mut w = world(1);
-        train(&mut w, value);
-        item(&mut w, "long_sword", 1);
+        trained(&mut w, "enchanting", Some(value));
+        gives(&mut w, "long_sword", 1);
         crystal(&mut w, "red");
         enchant_out_for_test(&mut w, "kindle", &[Some(0), Some(1)], EnchantBand::Made);
         assert_eq!(checked(&w, 0).level, reach, "Enchanting {value}");
@@ -384,7 +320,7 @@ fn the_reach_grows_with_enchanting_and_a_higher_item_keeps_its_level() {
     // Quicken rolls at a found item's own level when it is higher than the reach.
     let mut w = world(1);
     let content = w.content.clone();
-    train(&mut w, 10);
+    trained(&mut w, "enchanting", Some(10));
     magic_sword(&mut w, &["sharp"], false, true);
     w.edit_player().inventory.change(0, &content, |s| {
         if let Some(m) = s.magic_mut() {
@@ -399,11 +335,11 @@ fn the_reach_grows_with_enchanting_and_a_higher_item_keeps_its_level() {
 #[test]
 fn the_steps_plan_and_rows_say_what_the_work_takes() {
     let mut w = world(1);
-    item(&mut w, "long_sword", 1); // a
+    gives(&mut w, "long_sword", 1); // a
     magic_sword(&mut w, &["sharp"], false, true); // b
     magic_sword(&mut w, &["sharp"], false, false); // c: unknown
     crystal(&mut w, "red"); // d
-    item(&mut w, "iron_ring", 1); // e
+    gives(&mut w, "iron_ring", 1); // e
     apply(&mut w, "equip:left_ring:e");
     let steps = w.perception().craft_steps(recipe(&w, "kindle"));
     let at = |n: usize| -> Vec<usize> { steps[n].options.iter().map(|o| o.at).collect() };
@@ -503,7 +439,7 @@ fn the_steps_plan_and_rows_say_what_the_work_takes() {
         ]
     );
     // A Masterwork sword holds four, but two crystals are not Imbue's three.
-    item(&mut w, "long_sword", 1);
+    gives(&mut w, "long_sword", 1);
     worked_as(&mut w, Quality::Masterwork);
     crystal(&mut w, "red");
     crystal(&mut w, "blue");
@@ -538,7 +474,7 @@ fn the_steps_plan_and_rows_say_what_the_work_takes() {
             None
         ]
     );
-    train(&mut w, 5);
+    trained(&mut w, "enchanting", Some(5));
     let lacks: Vec<Option<String>> = rows(&w).into_iter().map(|r| r.2).collect();
     assert_eq!(lacks[3], Some("skill".into()));
 }
@@ -547,18 +483,17 @@ fn the_steps_plan_and_rows_say_what_the_work_takes() {
 fn every_refusal_takes_no_time() {
     let mut w = world(1);
     let content = w.content.clone();
-    item(&mut w, "long_sword", 1); // a
+    gives(&mut w, "long_sword", 1); // a
     crystal(&mut w, "red"); // b
     magic_sword(&mut w, &["sharp"], false, false); // c: unknown
     magic_sword(&mut w, &["sharp", "of_the_bear"], false, true); // d: full
     magic_sword(&mut w, &["sharp"], true, true); // e: rare
-    item(&mut w, "iron_ring", 1); // f
+    gives(&mut w, "iron_ring", 1); // f
     apply(&mut w, "equip:left_ring:f");
     let ruby = w.content.object_id("heart_crystal").expect("heart-crystal");
     w.edit_player().inventory.push(Stack::one(ruby), &content); // g
-    item(&mut w, "long_sword", 1); // h
+    gives(&mut w, "long_sword", 1); // h
     worked_as(&mut w, Quality::Masterwork);
-    let before = w.state.time;
     for (picks, line) in [
         ("craft:kindle", "You must choose the item."),
         ("craft:kindle:a", "You must choose the crystal."),
@@ -597,16 +532,16 @@ fn every_refusal_takes_no_time() {
         ("craft:imbue:h,b,b,b", "You do not carry so many crystals."),
         ("craft:imbue:h,b,g,g", "That is no crystal."),
     ] {
-        apply(&mut w, picks);
-        assert_eq!(last(&w), line, "{picks}");
+        refuses(&mut w, picks, line);
     }
-    train(&mut w, 5);
-    apply(&mut w, "craft:quicken:c,b");
-    assert_eq!(last(&w), "That is beyond your skill.");
+    trained(&mut w, "enchanting", Some(5));
+    refuses(&mut w, "craft:quicken:c,b", "That is beyond your skill.");
     w.edit_player().skills = Default::default();
-    apply(&mut w, "craft:kindle:a,b");
-    assert_eq!(last(&w), "You are not trained in Enchanting.");
-    assert_eq!(w.state.time, before);
+    refuses(
+        &mut w,
+        "craft:kindle:a,b",
+        "You are not trained in Enchanting.",
+    );
 }
 
 #[test]
@@ -635,28 +570,15 @@ fn a_colour_with_nothing_left_to_bind_is_refused() {
     if suffix {
         return; // tools have suffixes now: nothing to show here
     }
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 1,
-        affixes: vec![Affix {
-            id: prefix.id.as_str().into(),
-            tier: 1,
-            value: prefix.tiers[0].min,
-        }],
-        name: None,
-        identified: true,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    w.edit_player()
-        .inventory
-        .push(Stack::with_magic(pick, 1, magic), &content);
+    let affixes = [(prefix.id.as_str(), 1)];
+    let pick = magic_item(&w, "pick_axe", (Rarity::Magic, 1), &affixes, true);
+    gives_stack(&mut w, pick);
     crystal(&mut w, "red");
-    let before = w.state.time;
-    apply(&mut w, "craft:quicken:a,b");
-    assert_eq!(last(&w), "No more of that nature will take.");
-    assert_eq!(w.state.time, before);
+    refuses(
+        &mut w,
+        "craft:quicken:a,b",
+        "No more of that nature will take.",
+    );
 }
 
 /// Untrained in Enchanting (a reach of item level 1: every tier rolled is of a level that adds
@@ -665,8 +587,8 @@ fn a_colour_with_nothing_left_to_bind_is_refused() {
 fn kindled(margin: i32) -> World {
     let mut w = world(1);
     plain_marks(&mut w);
-    train(&mut w, 0);
-    item(&mut w, "long_sword", 1);
+    trained(&mut w, "enchanting", Some(0));
+    gives(&mut w, "long_sword", 1);
     crystal(&mut w, "red");
     let content = w.content.clone();
     let kindle = content.recipe(recipe(&w, "kindle"));
@@ -683,11 +605,11 @@ fn kindled(margin: i32) -> World {
 #[test]
 fn the_work_takes_its_hour_and_spends_the_crystal() {
     let mut w = world(1);
-    item(&mut w, "long_sword", 1);
+    gives(&mut w, "long_sword", 1);
     crystal(&mut w, "red");
     let start = w.state.time;
     apply(&mut w, "craft:kindle:a,b");
-    assert!(said(&w, "You take the long sword in your lap and begin."));
+    assert!(times_said(&w, "You take the long sword in your lap and begin.") > 0);
     assert_eq!(w.state.time.since(start).as_seconds(), 3600);
     assert_eq!(w.state.player().inventory.len(), 1, "{:?}", texts(&w));
 }
@@ -696,7 +618,7 @@ fn the_work_takes_its_hour_and_spends_the_crystal() {
 #[test]
 fn a_failed_work_marks_enchanting() {
     let w = kindled(-1);
-    assert_eq!(marks(&w), Some(1));
+    assert_eq!(skill_marks(&w, "enchanting"), Some(1));
 }
 
 #[test]
@@ -714,7 +636,7 @@ fn a_kindle_failed_by_one_leaves_the_item_plain() {
 #[test]
 fn an_enchanting_trains_willpower() {
     let mut w = world(1);
-    item(&mut w, "long_sword", 1);
+    gives(&mut w, "long_sword", 1);
     crystal(&mut w, "red");
     let spent = w.start_craft("kindle", &[Some(0), Some(1)]);
     assert_eq!(
@@ -728,7 +650,7 @@ fn an_enchanting_trains_willpower() {
 fn quick_hands_halves_the_hour() {
     let mut w = world(1);
     w.player_takes("quick_hands", None);
-    item(&mut w, "long_sword", 1);
+    gives(&mut w, "long_sword", 1);
     crystal(&mut w, "red");
     let id = recipe(&w, "kindle");
     let content = w.content.clone();
@@ -771,7 +693,7 @@ fn an_enchanting_replays() {
         replay.push(&action, &w);
     }
     assert!(
-        said(&w, "You take the long sword in your lap and begin."),
+        times_said(&w, "You take the long sword in your lap and begin.") > 0,
         "{:?}",
         texts(&w)
     );
@@ -823,7 +745,7 @@ fn recast_rolls_as_many_affixes_of_the_same_kinds_anew() {
 /// a made check: the world after.
 fn imbued_marvellous() -> World {
     let mut w = world(1);
-    item(&mut w, "long_sword", 1);
+    gives(&mut w, "long_sword", 1);
     worked_as(&mut w, Quality::Marvellous);
     assert_eq!(capacity(&w.state.player().inventory[0], &w.content), 3);
     crystal(&mut w, "red");
@@ -856,7 +778,7 @@ fn imbue_makes_a_plain_item_rare_within_its_capacity() {
 fn imbues_affixes_come_prefixes_first_each_of_a_crystals_colour() {
     for seed in 1..16 {
         let mut w = world(seed);
-        item(&mut w, "long_sword", 1);
+        gives(&mut w, "long_sword", 1);
         worked_as(&mut w, Quality::Marvellous);
         crystal(&mut w, "red");
         crystal(&mut w, "blue");
@@ -879,7 +801,7 @@ fn imbue_says_the_items_new_name() {
     let name = checked(&w, 0).name.expect("a name");
     let line =
         format!("The Marvellous long sword drinks the three crystals and wakes as the {name}.");
-    assert!(said(&w, &line), "{:?}", texts(&w));
+    assert!(times_said(&w, &line) > 0, "{:?}", texts(&w));
 }
 
 /// A Masterwork sword (a: it holds four) and four red crystals in one stack (b), imbued as a
@@ -887,7 +809,7 @@ fn imbue_says_the_items_new_name() {
 fn imbued_from_one_stack(count: u8) -> World {
     let mut w = world(1);
     let content = w.content.clone();
-    item(&mut w, "long_sword", 1);
+    gives(&mut w, "long_sword", 1);
     worked_as(&mut w, Quality::Masterwork);
     crystal(&mut w, "red");
     w.edit_player()
@@ -929,7 +851,7 @@ fn imbues_crystals_each_give_an_affix_of_their_colour() {
     // the two colours.
     for seed in 1..16 {
         let mut w = world(seed);
-        item(&mut w, "long_sword", 1);
+        gives(&mut w, "long_sword", 1);
         worked_as(&mut w, Quality::Marvellous);
         crystal(&mut w, "green");
         crystal(&mut w, "black");
@@ -951,7 +873,7 @@ fn a_failed_imbue_spends_all_three_crystals() {
     let mut w = world(1);
     let content = w.content.clone();
     crystal(&mut w, "red"); // a
-    item(&mut w, "long_sword", 1); // b
+    gives(&mut w, "long_sword", 1); // b
     worked_as(&mut w, Quality::Masterwork);
     crystal(&mut w, "blue"); // c
     w.edit_player()
@@ -959,8 +881,8 @@ fn a_failed_imbue_spends_all_three_crystals() {
         .change(2, &content, |s| s.count = 2);
     let picks = [Some(1), Some(0), Some(2), Some(2)];
     enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Failed);
-    assert!(said(&w, "The crystals go dark in your hands."));
-    assert_eq!(pack(&w), ["a Masterwork long sword"]);
+    assert!(times_said(&w, "The crystals go dark in your hands.") > 0);
+    assert_eq!(pack_names(&w), ["a Masterwork long sword"]);
     // Failed by `warps_by`: it warps, and the crystals around it are spent all the same.
     let red = crystal_object(&w.content, "red");
     w.edit_player()
@@ -969,7 +891,7 @@ fn a_failed_imbue_spends_all_three_crystals() {
     w.edit_player().inventory.push(Stack::new(red, 2), &content);
     let picks = [Some(1), Some(0), Some(2), Some(2)];
     enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Warped);
-    assert_eq!(pack(&w), ["a warped long sword"], "{:?}", texts(&w));
+    assert_eq!(pack_names(&w), ["a warped long sword"], "{:?}", texts(&w));
 }
 
 /// A Marvellous magic long sword of Sharp (a) and a red crystal (b), ennobled as a made check,
@@ -1004,7 +926,7 @@ fn ennoble_names_the_item_and_says_so() {
     let (w, thing) = ennobled(0);
     let name = checked(&w, 0).name.expect("a name");
     let line = format!("{thing} takes the red crystal's glow and wakes as the {name}.");
-    assert!(said(&w, &line), "{:?}", texts(&w));
+    assert!(times_said(&w, &line) > 0, "{:?}", texts(&w));
 }
 
 /// Both kinds have room on a magic item: the even draw names the kind added.
@@ -1029,10 +951,7 @@ fn ennoble_asks_room_for_one_affix_more() {
     magic_sword(&mut w, &["sharp", "of_the_bear"], false, true);
     worked_as(&mut w, Quality::Fine);
     crystal(&mut w, "red");
-    let before = w.state.time;
-    apply(&mut w, "craft:ennoble:a,b");
-    assert_eq!(last(&w), "It would not hold so much.");
-    assert_eq!(w.state.time, before);
+    refuses(&mut w, "craft:ennoble:a,b", "It would not hold so much.");
     let content = w.content.clone();
     w.edit_player().inventory.change(0, &content, |stack| {
         let worked = Quality::Marvellous.worked(content.object(stack.object));
@@ -1047,7 +966,7 @@ fn ennoble_asks_room_for_one_affix_more() {
 #[test]
 fn a_warp_on_a_stack_warps_one_and_a_proof_item_says_it_withstood() {
     let mut w = world(2);
-    item(&mut w, "arrow", 40);
+    gives(&mut w, "arrow", 40);
     crystal(&mut w, "red");
     enchant_out_for_test(&mut w, "kindle", &[Some(0), Some(1)], EnchantBand::Warped);
     let damaged = |s: &Stack| s.worked().is_some_and(|w| w.damaged);
@@ -1056,7 +975,7 @@ fn a_warp_on_a_stack_warps_one_and_a_proof_item_says_it_withstood() {
     assert_eq!((pack[0].count, damaged(&pack[0])), (39, false));
     assert_eq!((pack[1].count, damaged(&pack[1])), (1, true));
     assert!(
-        said(&w, "The arrow warps under your hands."),
+        times_said(&w, "The arrow warps under your hands.") > 0,
         "{:?}",
         texts(&w)
     );
@@ -1087,11 +1006,11 @@ fn a_stack_gone_ahead_of_the_work_never_turns_it_on_the_next() {
         let mut w = world(seed);
         let loaf = super::work_on::rotting_loaf(&w);
         w.edit_player().inventory.push(loaf, &content);
-        item(&mut w, "long_sword", 1);
+        gives(&mut w, "long_sword", 1);
         crystal(&mut w, "red");
-        item(&mut w, "dagger", 1);
+        gives(&mut w, "dagger", 1);
         apply(&mut w, "craft:kindle:b,c");
-        assert!(said(&w, "Your loaf of bread has rotted away."));
+        assert!(times_said(&w, "Your loaf of bread has rotted away.") > 0);
         let pack = &w.state.player().inventory;
         let name = |s: &Stack| w.content.object(s.object).name.clone();
         assert_eq!(name(&pack[0]), "long sword", "{:?}", texts(&w));
@@ -1114,7 +1033,7 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
     let def = FIXTURE.object(pipe);
     for seed in 0..20 {
         let mut w = world(seed);
-        item(&mut w, "pipe", 1);
+        gives(&mut w, "pipe", 1);
         crystal(&mut w, "red");
         enchant_out_for_test(&mut w, "kindle", &[Some(0), Some(1)], EnchantBand::Made);
         let magic = checked(&w, 0);
@@ -1140,12 +1059,9 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
     }
     // A lantern is no base item: nothing binds in it.
     let mut w = world(1);
-    item(&mut w, "lantern", 1);
+    gives(&mut w, "lantern", 1);
     crystal(&mut w, "red");
-    let start = w.state.time;
-    apply(&mut w, "craft:kindle:a,b");
-    assert_eq!(last(&w), "No magic can be bound in that.");
-    assert_eq!(w.state.time, start);
+    refuses(&mut w, "craft:kindle:a,b", "No magic can be bound in that.");
     // A pipe of the Bear ready in the Tool slot raises Strength; in the pack it does not.
     let mut w = world(1);
     let strength = |w: &World| {
@@ -1153,22 +1069,9 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
         me.effective_stats().score(Stat::Strength)
     };
     let bare = strength(&w);
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 1,
-        affixes: vec![Affix {
-            id: "of_the_bear".into(),
-            tier: 1,
-            value: 1,
-        }],
-        name: None,
-        identified: true,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let stack = Stack::with_magic(pipe, 1, magic);
-    w.edit_player().inventory.push(stack, &content);
+    let bear = [("of_the_bear", 1)];
+    let pipe = magic_item(&w, "pipe", (Rarity::Magic, 1), &bear, true);
+    gives_stack(&mut w, pipe);
     assert_eq!(strength(&w), bare);
     let tool = w.content.slot_id("tool").expect("tool");
     w.edit_player().inventory.put_on(&[tool], 0, &content);
@@ -1197,8 +1100,8 @@ fn the_difficulty_adds_one_for_every_level_step_of_the_tier() {
 fn kindle_rolls_tiers_within_the_reach() {
     for seed in 0..8 {
         let mut w = world(seed);
-        train(&mut w, 200);
-        item(&mut w, "long_sword", 1);
+        trained(&mut w, "enchanting", Some(200));
+        gives(&mut w, "long_sword", 1);
         crystal(&mut w, "red");
         let level = super::enchant::rolled_level_for_test(&mut w, "kindle", &[Some(0), Some(1)]);
         assert!((1..=40).contains(&level), "seed {seed}: {level}");

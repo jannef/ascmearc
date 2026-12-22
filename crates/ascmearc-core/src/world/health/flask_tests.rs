@@ -5,7 +5,7 @@
 
 use crate::action::{MissileEnd, SpellShape};
 use crate::content::ZoneKind;
-use crate::test_support::{Scene, run, said as texts, scene};
+use crate::test_support::{Scene, actor_at, carried, hp_lost, run, said as texts, scene, severity};
 use crate::world::*;
 
 // A training dummy takes a lot and never fights back.
@@ -55,31 +55,6 @@ fn world(map: &str) -> World {
     hall(map).world()
 }
 
-fn lost(w: &World, id: ActorId) -> i32 {
-    let a = &w.state.actors[&id];
-    a.max_hp() - a.hp
-}
-
-fn at(w: &World, p: Pos) -> ActorId {
-    (w.state.actors.values())
-        .find(|a| a.pos == p)
-        .map(|a| a.id)
-        .expect("someone stands there")
-}
-
-fn count(w: &World, object: &str) -> u32 {
-    let id = w.content.object_id(object).expect("object");
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == id)
-        .map(|s| s.count)
-        .sum()
-}
-
-fn suffers(w: &World, id: ActorId, status: &str) -> Option<u16> {
-    let status = w.content.status_id(status).expect("status");
-    w.state.actors[&id].effects.get(status).map(|e| e.severity)
-}
-
 fn know(w: &mut World, object: &str) {
     let id = w.content.object_id(object).expect("object");
     w.state.known_scrolls.insert(id);
@@ -106,7 +81,7 @@ fn flight(out: &Outcome) -> (Vec<Pos>, MissileEnd, Option<Pos>) {
 #[test]
 fn the_flasks_of_smoke_and_brilliance_and_the_vial_of_acid_throw_and_drink() {
     let mut w = world("##############\n#@.....D.....#\n##############\n");
-    let dummy = at(&w, Pos::new(7, 1));
+    let dummy = actor_at(&w, 7, 1);
     let content = w.content.clone();
     for (id, spell) in [
         ("vial_of_acid", "acid_splash"),
@@ -121,7 +96,11 @@ fn the_flasks_of_smoke_and_brilliance_and_the_vial_of_acid_throw_and_drink() {
     }
     // Acid, 2d4 at rung 0, and it keeps eating.
     run(&mut w, "throw:f:7,1");
-    assert!((2..=8).contains(&lost(&w, dummy)), "{}", lost(&w, dummy));
+    assert!(
+        (2..=8).contains(&hp_lost(&w, dummy)),
+        "{}",
+        hp_lost(&w, dummy)
+    );
     // Then (each throw takes its stack away) a flash that stuns it.
     run(&mut w, "throw:f:7,1");
     assert!(texts(&w).contains(&"The training dummy is stunned.".to_string()));
@@ -136,17 +115,17 @@ fn the_flasks_of_smoke_and_brilliance_and_the_vial_of_acid_throw_and_drink() {
     assert!(texts(&w).contains(&"Smoke billows from the shards.".to_string()));
     // Drunk, the flask of brilliance lights its drinker up.
     run(&mut w, "eat:f");
-    assert_eq!(suffers(&w, w.state.player, "lit"), Some(1));
+    assert_eq!(severity(&w, w.state.player, "lit"), Some(1));
 }
 
 #[test]
 fn a_flask_flies_shatters_on_whom_it_is_thrown_at_and_casts_its_spell_there() {
     let mut w = world("############\n#@....D....#\n############\n");
     know(&mut w, "fire_flask");
-    let dummy = at(&w, Pos::new(6, 1));
+    let dummy = actor_at(&w, 6, 1);
     let out = run(&mut w, "throw:a:6,1");
     assert!(out[0].took_turn);
-    assert_eq!(count(&w, "fire_flask"), 2, "one thrown, never kept");
+    assert_eq!(carried(&w, "fire_flask"), 2, "one thrown, never kept");
     let (path, end, center) = flight(&out[0]);
     assert_eq!(path.last(), Some(&Pos::new(6, 1)));
     assert_eq!(end, MissileEnd::Struck);
@@ -155,7 +134,7 @@ fn a_flask_flies_shatters_on_whom_it_is_thrown_at_and_casts_its_spell_there() {
         Some(Pos::new(6, 1)),
         "the fireball goes off on the dummy"
     );
-    assert!((4..=24).contains(&lost(&w, dummy)), "4d6 fire at rung 0");
+    assert!((4..=24).contains(&hp_lost(&w, dummy)), "4d6 fire at rung 0");
     // Nothing lands: the flask broke.
     let level = w.state.current();
     assert!((1..11).all(|x| level.objects_at(Pos::new(x, 1)).is_empty()));
@@ -165,8 +144,8 @@ fn a_flask_flies_shatters_on_whom_it_is_thrown_at_and_casts_its_spell_there() {
 #[test]
 fn the_first_creature_in_the_way_catches_it_and_its_kills_are_the_throwers() {
     let mut w = world("############\n#@.r....D..#\n############\n");
-    let rat = at(&w, Pos::new(3, 1));
-    let dummy = at(&w, Pos::new(8, 1));
+    let rat = actor_at(&w, 3, 1);
+    let dummy = actor_at(&w, 8, 1);
     w.state.actors.get_mut(&rat).expect("rat").hp = 1;
     assert_eq!(w.state.experience, 0);
     let out = run(&mut w, "throw:a:7,1");
@@ -179,18 +158,18 @@ fn the_first_creature_in_the_way_catches_it_and_its_kills_are_the_throwers() {
         "the rat's experience is the thrower's"
     );
     assert!(texts(&w).contains(&"The giant rat dies.".to_string()));
-    assert_eq!(lost(&w, dummy), 0, "out of the burst");
+    assert_eq!(hp_lost(&w, dummy), 0, "out of the burst");
 }
 
 #[test]
 fn an_unknown_flask_is_learned_when_its_breaking_is_seen() {
     let mut w = world("############\n#@....D....#\n############\n");
-    let dummy = at(&w, Pos::new(6, 1));
+    let dummy = actor_at(&w, 6, 1);
     let draught = w.content.object_id("sleeping_draught").expect("draught");
     let unknown = w.lore().title(&Stack::one(draught));
     assert!(unknown.ends_with("pink potion"), "{unknown}");
     run(&mut w, "throw:b:6,1");
-    assert_eq!(suffers(&w, dummy, "drowsy"), Some(2));
+    assert_eq!(severity(&w, dummy, "drowsy"), Some(2));
     assert!(w.state.known_scrolls.contains(&draught));
     let said = texts(&w);
     let i = |line: &str| said.iter().position(|l| l == line).expect(line);
@@ -203,7 +182,7 @@ fn an_unknown_flask_is_learned_when_its_breaking_is_seen() {
         "{said:?}"
     );
     assert_eq!(
-        suffers(&w, w.state.player, "drowsy"),
+        severity(&w, w.state.player, "drowsy"),
         None,
         "the thrower is spared"
     );
@@ -214,13 +193,13 @@ fn a_flask_breaking_unseen_is_heard_and_teaches_nothing() {
     let mut w = (hall("############\n#@..D......#\n############"))
         .level("ambient = [0, 0, 0, 0]")
         .world();
-    let dummy = at(&w, Pos::new(4, 1));
+    let dummy = actor_at(&w, 4, 1);
     let draught = w.content.object_id("sleeping_draught").expect("draught");
     assert!(!w.perception.is_visible(Pos::new(4, 1)), "dark");
     let out = run(&mut w, "throw:b:4,1");
     assert!(out[0].took_turn);
     assert_eq!(
-        suffers(&w, dummy, "drowsy"),
+        severity(&w, dummy, "drowsy"),
         Some(2),
         "it works all the same"
     );
@@ -233,13 +212,13 @@ fn a_flask_breaking_unseen_is_heard_and_teaches_nothing() {
 fn a_hex_flask_of_a_ray_falls_on_whoever_stands_where_it_breaks() {
     let mut w = world("############\n#@...r.....#\n############\n");
     know(&mut w, "weakness_flask");
-    let rat = at(&w, Pos::new(5, 1));
+    let rat = actor_at(&w, 5, 1);
     run(&mut w, "throw:c:5,1");
-    assert!(suffers(&w, rat, "weakened").is_some());
+    assert!(severity(&w, rat, "weakened").is_some());
     // On no one: it shatters, and nothing more.
     let out = run(&mut w, "throw:c:3,1");
     assert!(out[0].took_turn);
-    assert_eq!(count(&w, "weakness_flask"), 0);
+    assert_eq!(carried(&w, "weakness_flask"), 0);
 }
 
 #[test]
@@ -256,12 +235,12 @@ fn a_zone_flask_lays_its_zone_by_the_thrower() {
 #[test]
 fn a_potion_without_a_throw_table_spills_uselessly() {
     let mut w = world("############\n#@..D......#\n############\n");
-    let dummy = at(&w, Pos::new(4, 1));
+    let dummy = actor_at(&w, 4, 1);
     let healing = w.content.object_id("potion_of_healing").expect("healing");
     let out = run(&mut w, "throw:e:4,1");
     assert!(out[0].took_turn);
-    assert_eq!(count(&w, "potion_of_healing"), 0);
-    assert_eq!(lost(&w, dummy), 0);
+    assert_eq!(carried(&w, "potion_of_healing"), 0);
+    assert_eq!(hp_lost(&w, dummy), 0);
     assert!(!w.state.known_scrolls.contains(&healing), "nothing learned");
     assert!(texts(&w).contains(&"The potion shatters; the draught soaks away.".to_string()));
     assert!(
@@ -290,8 +269,8 @@ fn refused_throws_take_no_time_and_keep_the_flask() {
         let last = texts(&w).last().cloned().unwrap_or_default();
         assert!(last.starts_with(said), "{action}: {last}");
     }
-    assert_eq!(count(&w, "fire_flask"), 3);
-    assert_eq!(count(&w, "potion_of_healing"), 1);
+    assert_eq!(carried(&w, "fire_flask"), 3);
+    assert_eq!(carried(&w, "potion_of_healing"), 1);
 }
 
 #[test]

@@ -8,7 +8,7 @@ use crate::content::StatusId;
 use crate::replay::Replay;
 use crate::stats::Stat;
 use crate::status::Effect;
-use crate::test_support::{Scene, draws, run, said as messages, scene};
+use crate::test_support::{Scene, draws, run, said as messages, scene, status, times_said_part};
 use crate::world::*;
 
 // The kobolds fight the vermin too.
@@ -140,10 +140,6 @@ fn world_on(map: &str, scenario: &str) -> World {
 /// A room to oneself.
 const ALONE: &str = "#####\n#@..#\n#####\n";
 
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect(id)
-}
-
 fn effect(w: &World, actor: ActorId, id: &str) -> Option<Effect> {
     let status = status(w, id);
     (w.state.actors.get(&actor)).and_then(|a| a.effects.get(status).copied())
@@ -163,12 +159,6 @@ fn set_hp(w: &mut World, hp: i32) {
     w.state.actors.get_mut(&player).expect("player").hp = hp;
 }
 
-fn count(world: &World, text: &str) -> usize {
-    (world.messages().iter())
-        .filter(|m| m.display().starts_with(text))
-        .count()
-}
-
 #[test]
 fn bleeding_costs_hit_points_by_game_time_and_eases_away() {
     // Toughness 10 and 30 more: 40 hit points.
@@ -186,7 +176,7 @@ fn bleeding_costs_hit_points_by_game_time_and_eases_away() {
     let outs = run(&mut w, "wait");
     assert_eq!(hp(&w), 31, "nine in all");
     assert_eq!(effect(&w, player, "bleeding"), None, "it stopped");
-    assert_eq!(count(&w, "The bleeding stops."), 1);
+    assert_eq!(times_said_part(&w, "The bleeding stops."), 1);
     let ended = Event::Status {
         actor: player,
         status: status(&w, "bleeding"),
@@ -448,7 +438,7 @@ fn a_poisonous_bite_is_said_after_the_bite() {
     let i = shown.iter().position(|m| m == "You feel sick.");
     let i = i.expect("the player is told");
     assert!(shown[i - 1].starts_with("The biter bites you"), "{shown:?}");
-    assert_eq!(count(&w, "You feel sick."), 1);
+    assert_eq!(times_said_part(&w, "You feel sick."), 1);
 }
 
 /// The room's player before and after four degrees of poison.
@@ -515,7 +505,7 @@ fn poison_wears_off_and_its_weakness_with_it() {
     assert_eq!(w.perception().own_scores()[Stat::Strength], 10);
     run(&mut w, "wait*30");
     assert_eq!(effect(&w, player, "poisoned"), None);
-    assert_eq!(count(&w, "The poison wears off."), 1);
+    assert_eq!(times_said_part(&w, "The poison wears off."), 1);
     // A hit point a minute per degree: 5 + 4 + 3 + 2 + 1.
     assert_eq!(hp(&w), w.perception().own_hp().1 - 15);
 }
@@ -572,7 +562,7 @@ fn creatures_bleed_to_death_where_the_player_sees_it() {
         "{died:?}"
     );
     assert!(!w.state.actors.contains_key(&rat), "gone");
-    assert_eq!(count(&w, "The giant rat bleeds to death."), 1);
+    assert_eq!(times_said_part(&w, "The giant rat bleeds to death."), 1);
 }
 
 #[test]
@@ -636,7 +626,7 @@ fn a_rest_goes_on_when_a_status_ends_and_says_so_once() {
     set_hp(&mut w, 100);
     afflict(&mut w, player, "bleeding", 1, None);
     w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-    assert_eq!(count(&w, "The bleeding stops."), 1);
+    assert_eq!(times_said_part(&w, "The bleeding stops."), 1);
     assert_eq!(
         messages(&w).last().map(String::as_str),
         Some("You rest for 1 hour.")

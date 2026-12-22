@@ -4,7 +4,7 @@
 
 use crate::ability::Ability;
 use crate::content::{OutcomeDef, OutcomeKind, OutcomeTable};
-use crate::test_support::{said_text as said, scene};
+use crate::test_support::{scene, times_said};
 use crate::world::*;
 
 /// A room with a spring at (5, 2), the player beside it at (4, 3), and at `k` a kobold (also
@@ -75,12 +75,12 @@ fn drink_is_listed_only_beside_a_spring() {
     assert!(here(&w).is_empty(), "two cells away");
     let before = w.state.time;
     w.apply(&Action::Drink);
-    assert!(said(&w, "There is no spring here to drink from."));
+    assert!(times_said(&w, "There is no spring here to drink from.") > 0);
     assert_eq!(w.state.time, before, "refused, no time");
     // Pray at a spring is the prayer, no altar's: unhurt, nothing to pray for.
     w.apply(&Action::Move(Dir::N));
     w.apply(&Action::Pray);
-    assert!(said(&w, "You have nothing to pray for."));
+    assert!(times_said(&w, "You have nothing to pray for.") > 0);
 }
 
 #[test]
@@ -89,18 +89,21 @@ fn a_drink_takes_ten_seconds_and_a_broken_one_gives_nothing() {
     let start = w.state.time;
     w.apply(&Action::Drink);
     assert_eq!(w.state.time.since(start).as_seconds(), 10);
-    assert!(said(&w, "You cup your hands and drink from the spring."));
+    assert!(times_said(&w, "You cup your hands and drink from the spring.") > 0);
     let lines: Vec<String> = (table(&w).outcomes.iter())
         .flat_map(|o| o.messages.clone())
         .collect();
-    assert!(lines.iter().any(|l| said(&w, l)), "an outcome's line");
+    assert!(
+        lines.iter().any(|l| times_said(&w, l) > 0),
+        "an outcome's line"
+    );
     // Broken by the kobold beside the player, who attacks.
     let mut w = world(true);
     let start = w.state.time;
     w.apply(&Action::Drink);
-    assert!(said(&w, "You stop drinking."));
+    assert!(times_said(&w, "You stop drinking.") > 0);
     assert!(w.state.time.since(start).as_seconds() < 10);
-    assert!(!lines.iter().any(|l| said(&w, l)), "no outcome");
+    assert!(!lines.iter().any(|l| times_said(&w, l) > 0), "no outcome");
 }
 
 #[test]
@@ -112,7 +115,7 @@ fn each_outcome_does_what_it_says() {
     befall(&mut w, "refreshed");
     let hp = w.state.player().hp;
     assert!((3..=17).contains(&hp), "2d8 back: {hp}");
-    assert!(said(&w, "The water is cold and good."));
+    assert!(times_said(&w, "The water is cold and good.") > 0);
     w.player_mut().hp = max;
     befall(&mut w, "refreshed");
     assert_eq!(w.state.player().hp, max, "never past the maximum");
@@ -122,7 +125,7 @@ fn each_outcome_does_what_it_says() {
     w.player_mut().mana = 0;
     befall(&mut w, "clear_headed");
     assert_eq!(w.state.player().mana, max / 2);
-    assert!(said(&w, "Your head clears."));
+    assert!(times_said(&w, "Your head clears.") > 0);
     befall(&mut w, "clear_headed");
     befall(&mut w, "clear_headed");
     assert_eq!(w.state.player().mana, max, "never past the maximum");
@@ -130,14 +133,14 @@ fn each_outcome_does_what_it_says() {
     let ague = w.content.disease_id("marsh_ague").expect("marsh ague");
     befall(&mut w, "fouled");
     assert!(w.state.player().rare().diseases.has(ague));
-    assert!(said(&w, "The water tastes foul."));
+    assert!(times_said(&w, "The water tastes foul.") > 0);
     let means = &w.content.disease(ague).cured_by;
     assert!(means.iter().any(|m| m == "prayer"), "{means:?}");
     // Nothing: the line, and nothing else.
     let mut w = world(false);
     let before = w.state.player().clone();
     befall(&mut w, "stone");
-    assert!(said(&w, "It tastes of stone."));
+    assert!(times_said(&w, "It tastes of stone.") > 0);
     assert_eq!(w.state.player(), &before);
 }
 
@@ -195,10 +198,12 @@ fn a_drink_runs_the_spring_dry_on_a_draw_under_its_exhaust() {
     );
     drink_drawing(&mut w, exhaust - 1);
     assert_eq!(w.state.current().terrain_at(SPRING), table(&w).spent);
-    assert!(said(
-        &w,
-        "The water sinks into the stone, and the basin runs dry."
-    ));
+    assert!(
+        times_said(
+            &w,
+            "The water sinks into the stone, and the basin runs dry."
+        ) > 0
+    );
     assert!(here(&w).is_empty());
 }
 

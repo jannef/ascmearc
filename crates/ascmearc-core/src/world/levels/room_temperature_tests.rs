@@ -5,7 +5,7 @@
 
 use crate::content::ContentFiles;
 use crate::temperature::Temperature;
-use crate::test_support::{run, said_text as said, scene};
+use crate::test_support::{run, scene, times_said};
 use crate::world::*;
 
 /// A hall, 30 wide: plain water at x 3 to 5, a sweltering chamber over x 10 to 19 (water at 13 to
@@ -77,12 +77,12 @@ fn the_player_feels_it_where_they_stand_and_nothing_else_happens() {
     // Into the sweltering chamber: the status bar's temperature follows (it reads perception).
     run(&mut w, "move:E*9");
     assert_eq!(w.state.player().pos, Pos::new(10, 1));
-    assert!(said(&w, "A wave of heat meets you."));
+    assert!(times_said(&w, "A wave of heat meets you.") > 0);
     assert_eq!(w.perception().temperature(), Temperature::degrees(35));
     assert_eq!(w.temperature(), Temperature::degrees(35));
     // On into the frigid hall.
     run(&mut w, "move:E*10");
-    assert!(said(&w, "Your breath mists in the bitter cold."));
+    assert!(times_said(&w, "Your breath mists in the bitter cold.") > 0);
     assert_eq!(w.perception().temperature(), Temperature::degrees(-15));
     // An hour's rest in the cold: no status, no harm (what the cold does is the environment's).
     let hp = w.state.player().hp;

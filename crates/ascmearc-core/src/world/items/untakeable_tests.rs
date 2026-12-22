@@ -4,7 +4,7 @@
 use crate::action::{Positions, letter, parse_actions};
 use crate::geom::Pos;
 use crate::object::Stack;
-use crate::test_support::{last_text as last, said_text, scene};
+use crate::test_support::{last_text as last, scene, times_said};
 use crate::world::*;
 
 /// The cell inside Grimbold's General Store, by its door (`shop_tests.rs`).
@@ -73,7 +73,7 @@ fn a_shop_neither_buys_nor_offers_for_a_quests_object() {
     let scroll = give(&mut w, "scroll_of_light", 1);
     let sold = apply(&mut w, &format!("sell:{apples}{scroll}"));
     assert!(sold.took_turn, "{:?}", crate::test_support::texts(&w));
-    assert!(said_text(&w, "You keep 3 apples for a quest."));
+    assert!(times_said(&w, "You keep 3 apples for a quest.") > 0);
     assert_eq!(carried(&w, "scroll_of_light"), 0, "the scroll sold");
     assert_eq!(carried(&w, "apple"), 3);
 }

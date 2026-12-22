@@ -4,7 +4,7 @@
 use super::*;
 use crate::content::{ContentFiles, Turn};
 use crate::object::Stack;
-use crate::test_support::rig_level;
+use crate::test_support::{rig_level, stamps};
 use std::collections::BTreeSet;
 
 /// A hall behind a door: twelve marked cells, its pool from `legend`.
@@ -349,7 +349,7 @@ fn a_pool_s_route_is_walked_by_every_draw_and_turns_with_the_vault() {
     }
     // A floor it lies on turned: every draw walks the route turned with it.
     let turned = |l: &LevelTemplate| -> Option<Turn> {
-        let found = super::vault_turn_tests::stamps(l, hall);
+        let found = stamps(l, hall);
         (found.len() == 1).then(|| found[0].1)
     };
     let (_, level) = rig_level(&content, ("showcase", "crowded:1"), None, |_, l| {

@@ -9,7 +9,7 @@ use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{MAX_VALUE, SkillId, Trained};
 use crate::test_support::{
-    CONTENT, Scene, draws, plain_marks, rig_trial, rigged_stream, said_text as said, scene,
+    CONTENT, Scene, draws, plain_marks, rig_trial, rigged_stream, scene, times_said,
 };
 use crate::world::turn::scratch::Long;
 use crate::world::*;
@@ -396,7 +396,7 @@ fn sneaking_within_earshot_trains_stealth_and_untrained_skills_never_train() {
         Some(200),
         "marks wait for a level-up roll"
     );
-    assert!(!said(&w, "Your stealth improves."));
+    assert!(times_said(&w, "Your stealth improves.") == 0);
     // Waiting is no sneaking.
     w.apply(&Action::Wait);
     assert_eq!(marks(&w, "stealth"), Some(1));
@@ -873,7 +873,7 @@ fn a_miss_dodge_had_no_part_in_is_never_said_as_a_dodge() {
     // so every miss is a plain one, never said as a dodge nor trained as one.
     let (w, _) = bitten_at(0, MISSED);
     assert_eq!(w.perception().own_defence(), 10);
-    assert!(!said(&w, "You dodge the giant rat's bite."));
+    assert!(times_said(&w, "You dodge the giant rat's bite.") == 0);
 }
 
 #[test]
@@ -946,7 +946,7 @@ fn a_listen_is_a_turn_that_marks_listen_and_leaves_the_ears_as_they_were() {
     set(&mut w, "listen", Some(5));
     let out = w.apply(&parse_actions("listen:E").expect("parses")[0]);
     assert!(out.took_turn);
-    assert!(said(&w, "You hear nothing beyond the door."));
+    assert!(times_said(&w, "You hear nothing beyond the door.") > 0);
     assert_eq!(marks(&w, "listen"), Some(1), "a mark for the listen");
     assert!(w.state.listening.is_none(), "back to plain ears");
     // No door that way, or no skill: refused, no time.

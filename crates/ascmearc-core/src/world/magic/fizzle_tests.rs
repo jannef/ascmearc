@@ -2,10 +2,9 @@
 //! paid, and a `fizzle` entry of the miscast table stops the spell there: it harms nothing, and
 //! the mana and the time are spent. The loader keeps fizzles in the protected half.
 
-use super::caster_tests::every_spell_at;
 use super::miscast_tests::{spark, wizard};
 use crate::content::ContentFiles;
-use crate::test_support::{builtin, said, scene};
+use crate::test_support::{builtin, every_spell_at, said, scene};
 use crate::world::*;
 
 /// The built-in content where every cast misses its check by far (every spell at difficulty

@@ -3,12 +3,13 @@
 //! band, saves and replays. Deepening a known spell by reading its grimoire again is
 //! `spell_value_tests.rs`.
 
-use super::caster_tests::sp;
 use super::learn::Lesson;
 use crate::content::{Band, SpellId, drawn_among};
 use crate::skills::Effect;
 use crate::stats::Stat;
-use crate::test_support::{builtin, english_of, last, run, scene};
+use crate::test_support::{
+    builtin, english_of, last, run, scene, showcase_caster, showcase_caster_of, spell_id,
+};
 use crate::world::*;
 
 /// The pack: a, two grimoires of fireball (Fireball, difficulty 19); b, one of lightning (Lightning
@@ -60,7 +61,7 @@ fn decipher(w: &World) -> crate::skills::SkillId {
 pub(super) const HALL: &str = "#######\n#.....#\n#..@..#\n#.....#\n#######\n";
 
 fn world() -> World {
-    world_with(HALL, 10)
+    showcase_caster(HALL, 10)
 }
 
 pub(super) fn count(w: &World, object: &str) -> u32 {
@@ -98,15 +99,15 @@ fn refusals_take_no_time_and_keep_the_grimoire() {
     knows
         .player_mut()
         .spells
-        .insert(sp("identify"), crate::skills::Trained::at(255));
+        .insert(spell_id("identify"), crate::skills::Trained::at(255));
     refused(&mut knows, "read:d", "You know all there is of Identify.");
     w.player_mut()
         .spells
-        .insert(sp("frost"), crate::skills::Trained::at(255));
+        .insert(spell_id("frost"), crate::skills::Trained::at(255));
     refused(&mut w, "read:c", "You know all there is of Frost.");
     assert_eq!(count(&w, "grimoire_of_frost"), 2, "kept");
     // No mana at all: no gift for magic.
-    let mut w = identified(world_with(HALL, 0));
+    let mut w = identified(showcase_caster(HALL, 0));
     w.edit_player().mana_base = -100;
     refused(&mut w, "read:c", "You have no gift for magic.");
 }
@@ -117,7 +118,10 @@ fn quick_study_adds_its_bonus_to_the_check() {
     let content = w.content.clone();
     let bonus = |w: &World| {
         let me = w.state.player();
-        study_odds(me, &content, sp("frost")).expect("odds").check.0
+        study_odds(me, &content, spell_id("frost"))
+            .expect("odds")
+            .check
+            .0
     };
     let before = bonus(&w);
     w.player_takes("quick_study", None);
@@ -132,14 +136,17 @@ const CERTAIN: u16 = 200;
 fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
     let mut w = identified(world());
     set_decipher(&mut w, CERTAIN);
-    assert_eq!(w.player_study_odds(sp("frost")).expect("odds").ways(), 144);
+    assert_eq!(
+        w.player_study_odds(spell_id("frost")).expect("odds").ways(),
+        144
+    );
     assert!(w.state.player().max_mana() > 0);
     let hash = w.state_hash();
     let out = run(&mut w, "read:c").remove(0);
     assert_ne!(w.state_hash(), hash);
     // Frost is difficulty 14: 100 + (14 − 8) × 20 = 220 turns, 22 minutes.
     assert_eq!(out.elapsed, crate::time::Duration::minutes(22));
-    assert!(w.state.player().spells.contains_key(&sp("frost")));
+    assert!(w.state.player().spells.contains_key(&spell_id("frost")));
     // A read that teaches uses its grimoire up: one of the stack of two.
     assert_eq!(count(&w, "grimoire_of_frost"), 1, "one crumbled");
     let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
@@ -158,10 +165,10 @@ fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
     assert!(
         abilities
             .iter()
-            .any(|a| a.ability == crate::ability::Ability::Spell(sp("frost")))
+            .any(|a| a.ability == crate::ability::Ability::Spell(spell_id("frost")))
     );
     assert_eq!(
-        w.state.player().spell_value(&w.content, sp("frost")),
+        w.state.player().spell_value(&w.content, spell_id("frost")),
         Some(crate::skills::Trained::at(10))
     );
     let again = run(&mut w, "read:c").remove(0);
@@ -187,14 +194,14 @@ fn quick_study_halves_the_time() {
 #[test]
 fn a_blow_interrupts_the_study() {
     let map = "#######\n#.....#\n#..@r.#\n#.....#\n#######\n";
-    let mut w = identified(world_with(map, 10));
+    let mut w = identified(showcase_caster(map, 10));
     set_decipher(&mut w, 40);
     let out = run(&mut w, "read:c").remove(0);
     assert!(out.took_turn);
     assert!(out.elapsed < crate::time::Duration::minutes(22));
     assert_eq!(last(&w), "You stop reading.");
     assert_eq!(count(&w, "grimoire_of_frost"), 2, "kept");
-    assert!(!w.state.player().spells.contains_key(&sp("frost")));
+    assert!(!w.state.player().spells.contains_key(&spell_id("frost")));
 }
 
 const TWIST: &str = "The words twist away from you.";
@@ -216,7 +223,10 @@ fn a_study_missed_by_terrible_from_or_more_draws_a_terrible_or_a_lucky_mishap() 
     // Sunfire, with no points on the check: even the best roll misses by terrible_from or more.
     let mut w = identified(seeded(HALL, 10, Some(1)));
     let at = given(&mut w, "grimoire_of_sunfire");
-    let (bonus, difficulty) = w.player_study_odds(sp("sunfire")).expect("odds").check;
+    let (bonus, difficulty) = w
+        .player_study_odds(spell_id("sunfire"))
+        .expect("odds")
+        .check;
     let rules = w.content.study_rules();
     let best = crate::combat::HIGHEST;
     assert!(
@@ -311,7 +321,7 @@ fn each_mishap_does_what_it_says() {
     let mut w = identified(world());
     let mut events = Vec::new();
     let me = w.state.player;
-    let frost = lesson(&w, "grimoire_of_frost", sp("frost"));
+    let frost = lesson(&w, "grimoire_of_frost", spell_id("frost"));
     // A status.
     let m = mishap(&w, "swimming_head");
     w.mishap(&m, frost, &mut events);
@@ -336,7 +346,7 @@ fn each_mishap_does_what_it_says() {
     );
     // Learned anyway.
     w.mishap(&mishap(&w, "learned_anyway"), frost, &mut events);
-    assert!(w.state.player().spells.contains_key(&sp("frost")));
+    assert!(w.state.player().spells.contains_key(&spell_id("frost")));
     // A teleport moves the reader.
     let from = w.player_pos();
     w.mishap(&mishap(&w, "twisted_space"), frost, &mut events);
@@ -355,7 +365,7 @@ fn each_mishap_does_what_it_says() {
     assert_eq!(w.content.creature(summoned.creature).id, "dretch");
     // The grimoire's own spell goes off on its reader.
     let hp = w.state.player().hp;
-    let fire = lesson(&w, "grimoire_of_fireball", sp("fireball"));
+    let fire = lesson(&w, "grimoire_of_fireball", spell_id("fireball"));
     w.mishap(&mishap(&w, "eruption"), fire, &mut events);
     let lost = hp - w.state.player().hp;
     assert!(lost > 0, "burnt");
@@ -369,7 +379,7 @@ fn learned_spells_survive_saves_and_replays() {
     let json = serde_json::to_string(w.state.player()).expect("json");
     let saved = format!(
         "\"spells\":{{\"{}\":{{\"value\":10,\"marks\":0}}}}",
-        sp("frost").0
+        spell_id("frost").0
     );
     assert!(json.contains(&saved), "by index, with the value: {json}");
     let back: Actor = serde_json::from_str(&json).expect("loads");
@@ -393,7 +403,7 @@ fn the_dumps_say_the_spells_known_and_the_study_points() {
     );
     w.player_mut()
         .spells
-        .insert(sp("blessing"), crate::skills::Trained::at(10));
+        .insert(spell_id("blessing"), crate::skills::Trained::at(10));
     let rows = layer_rows(&w, spells);
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert!(rows[0].starts_with("Blessing (difficulty 11, "), "{rows:?}");
@@ -421,7 +431,7 @@ fn the_read_list_tells_the_chance_of_each_grimoire_to_learn() {
     let mut w = world();
     w.player_mut()
         .spells
-        .insert(sp("identify"), crate::skills::Trained::at(255));
+        .insert(spell_id("identify"), crate::skills::Trained::at(255));
     let studies = w.perception().studies();
     // Fireball, lightning, and frost, each to learn; not identify, known at the top value.
     let items: Vec<usize> = studies.iter().map(|s| s.item).collect();
@@ -431,7 +441,7 @@ fn the_read_list_tells_the_chance_of_each_grimoire_to_learn() {
     // Known below it, identify's grimoire is listed to deepen it.
     w.player_mut()
         .spells
-        .insert(sp("identify"), crate::skills::Trained::at(30));
+        .insert(spell_id("identify"), crate::skills::Trained::at(30));
     let studies = w.perception().studies();
     assert_eq!(studies[3].item, 3);
     assert!(studies[3].deepens);
@@ -489,7 +499,7 @@ fn untrained_in_decipher_script_no_study_is_offered() {
     let w = untrained();
     assert!(w.perception().studies().is_empty());
     let me = w.state.player();
-    assert_eq!(study_odds(me, &w.content, sp("spark")), None);
+    assert_eq!(study_odds(me, &w.content, spell_id("spark")), None);
 }
 
 #[test]
@@ -527,7 +537,7 @@ fn a_bonus_alone_opens_nothing_and_counts_for_the_trained() {
 /// A level-1 `class` with its kit (spells from the class's table).
 pub(super) fn kitted(class: &str) -> World {
     let content = builtin();
-    super::caster_tests::world_with(content, class)
+    showcase_caster(content, class)
 }
 
 /// Gives the player one `object` and says where it is.
@@ -554,11 +564,11 @@ fn level_one_casters_learn_cantrips_and_keep_their_granted_spells() {
             |w| {
                 run(w, &read);
             },
-            |w, ()| w.state.player().spells.contains_key(&sp("light")),
+            |w, ()| w.state.player().spells.contains_key(&spell_id("light")),
         );
         assert!(run(&mut w, &read)[0].took_turn, "{class}");
         assert!(
-            w.state.player().spells.contains_key(&sp("light")),
+            w.state.player().spells.contains_key(&spell_id("light")),
             "{class}"
         );
     }
@@ -568,7 +578,7 @@ fn level_one_casters_learn_cantrips_and_keep_their_granted_spells() {
     assert!(
         w.state
             .player()
-            .knows_spell(&w.content, sp("magic_missile"))
+            .knows_spell(&w.content, spell_id("magic_missile"))
     );
     // And a class without Decipher script is refused.
     let mut w = kitted("warrior");
@@ -585,22 +595,22 @@ fn learning_a_spell_from_a_grimoire_pays_five_experience_a_point_of_difficulty_o
     let before = w.state.experience;
     // Frost is difficulty 14.
     run(&mut w, "read:c");
-    assert!(w.state.player().spells.contains_key(&sp("frost")));
+    assert!(w.state.player().spells.contains_key(&spell_id("frost")));
     assert_eq!(w.state.experience - before, 30);
     // Fireball is difficulty 19: 55. A difficulty-8 spell pays 5.
     let difficulty = w
         .content
-        .spell_of(sp("fireball"))
+        .spell_of(spell_id("fireball"))
         .expect("spell")
         .difficulty;
     assert_eq!(difficulty, 19);
     let before = w.state.experience;
-    w.learn_spell(sp("fireball"));
+    w.learn_spell(spell_id("fireball"));
     assert_eq!(w.state.experience - before, 55);
     assert_eq!(w.content.experience().spell_xp(8), 5);
     // Learned again (a lucky mishap insight): nothing more.
     let before = w.state.experience;
-    w.learn_spell(sp("fireball"));
+    w.learn_spell(spell_id("fireball"));
     assert_eq!(w.state.experience, before);
 }
 
@@ -609,15 +619,15 @@ fn a_level_1_wizards_study_of_magic_missile_is_a_check_against_its_difficulty() 
     // The design's starting wizard (spell difficulty §9, A): Decipher script 17, and Arcane
     // training's 10 on it. A dwarf's, whose first spell is Burning hands.
     let spec: CharacterSpec = "dwarf,wizard".parse().expect("a character");
-    let mut w = super::caster_tests::world_of(builtin(), &spec);
+    let mut w = showcase_caster_of(builtin(), &spec);
     set_decipher(&mut w, 17);
     let content = w.content.clone();
     let me = w.state.player();
-    let missile = content.spell(sp("magic_missile"));
+    let missile = content.spell(spell_id("magic_missile"));
     let bonus = me.effective_stats().modifier(Stat::Intelligence)
         + me.skill_effect(&content, Effect::Study)
         + me.school_bonus(&content, missile.school);
-    let odds = study_odds(me, &content, sp("magic_missile")).expect("odds");
+    let odds = study_odds(me, &content, spell_id("magic_missile")).expect("odds");
     assert_eq!(odds.check, (bonus, i32::from(missile.difficulty)));
 }
 
@@ -625,10 +635,10 @@ fn a_level_1_wizards_study_of_magic_missile_is_a_check_against_its_difficulty() 
 fn knowing_other_spells_does_not_raise_the_difficulty_of_frost() {
     let mut w = world();
     let content = w.content.clone();
-    let frost = |w: &World| study_odds(w.state.player(), &content, sp("frost"));
+    let frost = |w: &World| study_odds(w.state.player(), &content, spell_id("frost"));
     let before = frost(&w).expect("odds");
     let others: Vec<SpellId> = (content.spells_by_difficulty().into_iter())
-        .filter(|&s| s != sp("frost"))
+        .filter(|&s| s != spell_id("frost"))
         .collect();
     w.player_mut().spells.extend(
         others

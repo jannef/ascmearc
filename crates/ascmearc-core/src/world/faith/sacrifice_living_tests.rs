@@ -11,7 +11,7 @@ use super::sacrifice_tests::{
 };
 use crate::content::{CreatureSpawn, OutcomeDef, OutcomeTier};
 use crate::object::Stack;
-use crate::test_support::{english_of, peek, said, said_text};
+use crate::test_support::{english_of, peek, said, times_said};
 use crate::world::*;
 
 /// `count` corpses of creature type `creature`, each its own stack.
@@ -104,7 +104,7 @@ fn a_corpse_counts_by_its_creatures_level_and_a_faiths_zero_cancels_its_sides() 
     pray(&mut w);
     assert_eq!(on_altar(&w), ["kobold_corpse"], "left");
     assert!(
-        said_text(&w, "You bow to the dark."),
+        times_said(&w, "You bow to the dark.") > 0,
         "the worship goes ahead"
     );
     // The Howl, of the same side, takes it.
@@ -130,7 +130,7 @@ fn an_ally_on_the_altar_is_slain_by_your_hand_and_leaves_no_corpse() {
         .set_stacks(vec![Stack::new(gold_id, 7)], &content);
     pray(&mut w);
     assert!(!alive(&w, goblin), "slain");
-    assert!(said_text(&w, "You slay the goblin on the altar."));
+    assert!(times_said(&w, "You slay the goblin on the altar.") > 0);
     let level = i32::from(
         w.content
             .creature(w.content.creature_id("goblin").unwrap())
@@ -170,7 +170,7 @@ fn a_helpless_foe_is_taken_and_an_awake_one_is_not() {
     let kobold = on_the_altar(&mut w, "kobold");
     pray(&mut w);
     assert!(alive(&w, kobold));
-    assert!(said_text(&w, "You bow to the dark."));
+    assert!(times_said(&w, "You bow to the dark.") > 0);
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn the_summoned_the_unique_and_a_god_of_the_light_leave_a_creature_be() {
     let kobold = w.make_ally(creature, ALTAR, summoned, None);
     pray(&mut w);
     assert!(alive(&w, kobold));
-    assert!(said_text(&w, "You bow to the dark."));
+    assert!(times_said(&w, "You bow to the dark.") > 0);
     // A unique, helpless, is never taken.
     let mut w = at(&own("howl"), "howl", 0);
     let matron = on_the_altar(&mut w, "drow_matron");
@@ -195,7 +195,7 @@ fn the_summoned_the_unique_and_a_god_of_the_light_leave_a_creature_be() {
     let kobold = ally_on_the_altar(&mut w, "kobold");
     pray(&mut w);
     assert!(alive(&w, kobold));
-    assert!(said_text(&w, "You worship."));
+    assert!(times_said(&w, "You worship.") > 0);
 }
 
 #[test]
@@ -216,8 +216,8 @@ fn an_offence_spoils_the_offering_adds_its_strain_and_brings_wrath_once() {
     assert_eq!(piety(&w), 0, "it buys nothing");
     assert_eq!(w.strain_now(), 200, "the offence's strain");
     assert_eq!(w.state.progress.wrath, 1, "one roll");
-    assert!(said_text(&w, "Your offering is an insult."));
-    assert!(!said_text(&w, "Your offering is taken."));
+    assert!(times_said(&w, "Your offering is an insult.") > 0);
+    assert!(times_said(&w, "Your offering is taken.") == 0);
     assert!(befell(&w, &outcome), "minor at 200 strain");
     // Two offences: the gravest's strain, once.
     let mut w = at(&own("elder_light"), "elder_light", 0);
@@ -272,7 +272,7 @@ fn a_living_spider_offends_the_weaver_and_its_death_counts_against_you() {
     assert!(!alive(&w, spider), "consumed, as every offence is");
     assert_eq!(w.strain_now(), 200);
     assert_eq!(piety(&w), -5, "the kill's own deed, and nothing bought");
-    assert!(said_text(&w, "Your offering is an insult."));
+    assert!(times_said(&w, "Your offering is an insult.") > 0);
 }
 
 #[test]

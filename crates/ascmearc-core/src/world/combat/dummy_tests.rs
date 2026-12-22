@@ -7,7 +7,9 @@ use super::fight::Harm;
 use crate::action::AttackKind;
 use crate::content::WeaponSkillId;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Rolled, WHOLE_WORTH, put_player, rig, rig_blow, run as act};
+use crate::test_support::{
+    CONTENT, Rolled, WHOLE_WORTH, rig, rig_blow, run as act, stand_and_look,
+};
 use crate::world::*;
 
 /// The dummy at the west end of the shooting lane, and one of the three below it.
@@ -92,7 +94,7 @@ fn arrows_around(world: &World, at: Pos) -> (u32, u32) {
 /// The player north of the post, their next blow at it rigged to `rolled`; the post.
 fn at_the_post(w: &mut World, rolled: Rolled) -> ActorId {
     let post = dummy_at(w, POST);
-    put_player(w, POST.step(Dir::N));
+    stand_and_look(w, POST.step(Dir::N));
     let player = w.state.player;
     rig_blow(w, (player, post), rolled);
     post
@@ -118,7 +120,7 @@ fn a_blow_that_hits_a_dummy_hurts_and_moves_nothing_and_is_told() {
 fn a_dummy_never_acts() {
     let mut w = town();
     let post = dummy_at(&w, POST);
-    put_player(&mut w, POST.step(Dir::N));
+    stand_and_look(&mut w, POST.step(Dir::N));
     let hp = w.state.player().hp;
     act(&mut w, "wait*5");
     assert_eq!(w.state.actors[&post].pos, POST);
@@ -233,7 +235,7 @@ fn a_dummy_teaches_fewer_marks_than_a_level_one_foe() {
 fn on_the_lane(w: &mut World, arrows: u32, bows: u8) -> ActorId {
     let dummy = dummy_at(w, LANE);
     archer(w, arrows);
-    put_player(w, LANE.step(Dir::E).step(Dir::E).step(Dir::E).step(Dir::E));
+    stand_and_look(w, LANE.step(Dir::E).step(Dir::E).step(Dir::E).step(Dir::E));
     nearly(w, "bows", bows);
     dummy
 }
@@ -306,7 +308,7 @@ fn an_arrow_a_dummy_breaks_is_gone() {
 fn a_dummy_teaches_blows_nothing_past_value_20() {
     let mut w = whole_town();
     let post = dummy_at(&w, POST);
-    put_player(&mut w, POST.step(Dir::N));
+    stand_and_look(&mut w, POST.step(Dir::N));
     nearly(&mut w, "unarmed", 20);
     let unarmed = skill(&w, "unarmed");
     let before = w.state.player().weapon_skills.get(unarmed);

@@ -11,11 +11,10 @@ use crate::noise::Act;
 use crate::replay::Replay;
 use crate::skills::Effect;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::draws;
 use crate::test_support::{builtin, last, run};
+use crate::test_support::{draws, trained};
 use crate::world::classes::class_active_tests::{reach, suffers};
 use crate::world::classes::war_cry_tests::foe_at;
-use crate::world::combat::vitals_tests::train;
 use crate::world::*;
 
 /// The Lullaby, the song.
@@ -47,7 +46,7 @@ fn bard_at(level: u8) -> World {
 /// A bard of 40 with Music 50 (the Lullaby's), 20 mana, alone on the level.
 fn singer() -> World {
     let mut w = bard_at(40);
-    train(&mut w, "music", 50);
+    trained(&mut w, "music", Some(50));
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     w.player_mut().mana = 20;
@@ -117,7 +116,7 @@ fn sung_to_an_empty_room_it_spends_its_mana_and_its_time() {
 fn the_weak_willed_grow_drowsy_and_the_strong_shake_it_off() {
     // Music 200 (difficulty 21) against a kobold of Willpower 1 (-5): only a natural 24 makes it.
     let mut w = singer();
-    train(&mut w, "music", 200);
+    trained(&mut w, "music", Some(200));
     let player = w.state.player;
     let at = near(&w);
     let kobold = foe_at(&mut w, "kobold", at, 1);
@@ -150,7 +149,7 @@ fn the_check_is_willpower_against_13_and_musics_craft_two_draws_a_hearer() {
         (200, 26),
     ] {
         let mut w = singer();
-        train(&mut w, "music", music);
+        trained(&mut w, "music", Some(music));
         let at = near(&w);
         let kobold = foe_at(&mut w, "kobold", at, score);
         w.perceive(&mut Vec::new());
@@ -184,7 +183,7 @@ fn an_unseen_hearer_is_checked_like_any_other() {
     // Out of the bard's sight, a kobold that hears the song is lulled all the same: who hears is
     // the world's, not the player's to know.
     let mut w = singer();
-    train(&mut w, "music", 200);
+    trained(&mut w, "music", Some(200));
     // A screen of wall two cells east, the kobold behind it: the song goes round.
     let me = w.player_pos();
     let wall = w.content().terrain_id("wall").expect("wall");
@@ -208,7 +207,7 @@ fn an_unseen_hearer_is_checked_like_any_other() {
 #[test]
 fn the_peaceful_hear_it_and_draw_nothing() {
     let mut w = singer();
-    train(&mut w, "music", 200);
+    trained(&mut w, "music", Some(200));
     let at = near(&w);
     let friend = foe_at(&mut w, "kobold", at, 1);
     let peaceful = w.content().factions().id("peaceful").expect("peaceful");
