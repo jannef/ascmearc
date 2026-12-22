@@ -20,7 +20,7 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
 
 - A stack is an object, a count, and the rarely used fields boxed beside them. Stackable objects
   join; a stack joins another only as the same goods (`Stack::same_goods`: object, own parts, an
-  anvil's work) and the same magic, so arrows of different affixes never merge.
+  anvil's work) and the same magic, known or not, so arrows of different affixes never merge.
 - **Actions name stacks by position, never by letter** (#188): letters change with a screen's
   page. `position_text` is the one way a position is written; no message names a letter.
   Storage order never changes, so positions, equipment, and replays stay stable; item lists

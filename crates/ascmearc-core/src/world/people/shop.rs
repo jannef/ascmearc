@@ -186,7 +186,7 @@ impl Shop {
     /// and its magic as the player knows it now, which it stays priced by (identifying it
     /// later does not change the bill); food whatever its age, a gem by its gem.
     fn owe(&mut self, stack: &Stack) {
-        match self.unpaid.iter_mut().find(|s| stack.billed_as(s)) {
+        match self.unpaid.iter_mut().find(|s| stack.same_item(s)) {
             Some(same) => same.count += stack.count,
             None => self.unpaid.push(stack.bill_line(stack.count)),
         }
@@ -194,7 +194,7 @@ impl Shop {
 
     /// Takes `stack` off what the player owes: they put it back.
     fn put_back(&mut self, stack: &Stack) {
-        if let Some(same) = self.unpaid.iter_mut().find(|s| stack.billed_as(s)) {
+        if let Some(same) = self.unpaid.iter_mut().find(|s| stack.same_item(s)) {
             same.count = same.count.saturating_sub(stack.count);
         }
         self.unpaid.retain(|s| s.count > 0);
@@ -216,7 +216,7 @@ pub fn unpaid_parts(inventory: &[Stack], unpaid: &[Stack]) -> Vec<u32> {
     for owed in unpaid {
         let mut left = owed.count;
         for (i, stack) in inventory.iter().enumerate().rev() {
-            if stack.billed_as(owed) && left > 0 {
+            if stack.same_item(owed) && left > 0 {
                 parts[i] = stack.count.min(left);
                 left -= parts[i];
             }

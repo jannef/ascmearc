@@ -795,11 +795,11 @@ impl Stack {
         line
     }
 
-    /// Whether it is what a shop's bill line `line` counts: the same goods with the same magic,
-    /// identified since or not.
-    pub fn billed_as(&self, line: &Stack) -> bool {
-        self.same_goods(line)
-            && match (self.magic(), line.magic()) {
+    /// The same goods as `other` with the same magic, whatever the player knows of either: what a
+    /// shop's bill line counts, and what a stack joins.
+    pub fn same_item(&self, other: &Stack) -> bool {
+        self.same_goods(other)
+            && match (self.magic(), other.magic()) {
                 (None, None) => true,
                 (Some(a), Some(b)) => a.same_roll(b),
                 _ => false,
@@ -887,7 +887,8 @@ pub fn phrase_with(
 }
 
 /// Joins `stack` to a stack of the same object (and the same magic and parts, if any) in
-/// `stacks` if it stacks; returns where the stack it joined is. Food joins whatever its age, and
+/// `stacks` if it stacks; returns where the stack it joined is. Magic joins however much the
+/// player knows of either, and keeps the greater knowledge ([`Magic::learn_of`]). Food joins whatever its age, and
 /// keeps the oldest. A worked item joins nothing, but ammunition of a make joins its like: Fine
 /// arrows Fine arrows, never plain or Marvellous ones ([`crate::magic::worked::ammunition`]).
 fn join(stacks: &mut [Stack], stack: &Stack, content: &Content) -> Option<usize> {
@@ -895,9 +896,12 @@ fn join(stacks: &mut [Stack], stack: &Stack, content: &Content) -> Option<usize>
     if !def.stackable || (stack.worked().is_some() && !crate::magic::worked::ammunition(def)) {
         return None;
     }
-    let at = (stacks.iter()).position(|s| s.same_goods(stack) && s.magic() == stack.magic())?;
+    let at = (stacks.iter()).position(|s| s.same_item(stack))?;
     let same = &mut stacks[at];
     same.count += stack.count;
+    if let (Some(magic), Some(other)) = (same.magic_mut(), stack.magic()) {
+        magic.learn_of(other);
+    }
     same.set_died(oldest(same.died(), stack.died()));
     Some(at)
 }

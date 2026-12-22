@@ -20,8 +20,8 @@
 //! - **Loosing and handing over** (`shop.rs::World::may_loose`, which all of these ask): a throw
 //!   (a throwing weapon, a flask, a weapon's thrown active), a shot
 //!   of ammunition (one or a volley), a collar fastened on a beast, a gift to an escort, and the
-//!   item an enchanting, a salvage, a cut, a set, or a mending works on, and an enchanting's
-//!   spent ingredients.
+//!   item an enchanting, a salvage, a cut, a set, a mending, a tempering, or a whittling works
+//!   on, and an enchanting's spent ingredients.
 //! - **Using up** ([`World::keeps_for_quest`] alone, before any time is taken): a recipe's inputs
 //!   (`craft_make.rs::start_making`: every recipe, brewing and fletching too), what a rig takes
 //!   (`rig.rs::start_rig`), and the field forge's ingot (`field_forge.rs::start_field_forge`).

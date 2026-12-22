@@ -111,8 +111,7 @@ impl World {
         }
     }
 
-    /// Salvage's affix checks on `stack`, the one item being taken apart (module docs): drawn
-    /// now, before the material checks; nothing changes but the stream.
+    /// Salvage's affix checks on `stack`, taken apart whole (module docs): drawn now, before the material checks; nothing changes but the stream.
     pub(super) fn catch_magic(&mut self, stack: &Stack) -> Caught {
         let content = self.content.clone();
         let mut caught = Caught::default();

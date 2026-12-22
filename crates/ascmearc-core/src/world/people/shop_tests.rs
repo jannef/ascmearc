@@ -562,7 +562,10 @@ fn unpaid_goods_are_neither_tempered_nor_whittled() {
     for (stack, work) in goods.iter().zip(["temper", "whittle"]) {
         let at = w.edit_player().inventory.push(stack.clone(), &content);
         w.state.current_mut().shops[0].unpaid.push(stack.clone());
-        let out = apply(&mut w, &format!("{work}:{}", crate::action::position_text(at)));
+        let out = apply(
+            &mut w,
+            &format!("{work}:{}", crate::action::position_text(at)),
+        );
         assert!(!out.took_turn, "{work}");
         let name = stack.describe(&content);
         assert_eq!(last(&w), format!("You have not paid for {name}."));
