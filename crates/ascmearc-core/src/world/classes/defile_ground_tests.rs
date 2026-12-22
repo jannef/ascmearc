@@ -150,7 +150,7 @@ fn defile_is_refused_where_it_cannot_curse() {
 #[test]
 fn cursing_a_towns_ground_turns_the_town() {
     let mut w = priest_in(
-        scene(HALL).file(
+        scene(HALL).level("name = \"Test\"").file(
             "data/towns/test_town.toml",
             "[[town]]\nid = \"test_town\"\nname = \"Testwīc\"\nlevels = [\"scene\"]\nfaction = \"peaceful\"\n",
         ),

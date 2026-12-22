@@ -26,6 +26,7 @@ fn bench() -> Scene {
 #.......k.#
 ###########",
     )
+    .legend('k', "")
     .level("ambient = [120, 120, 120, 0]")
     .level(
         "[[item]]\nat = [3, 2]\nobject = \"gem\"\nparts = [{ of = \"ruby\", size \

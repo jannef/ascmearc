@@ -46,6 +46,7 @@ done = "You found her! Bless you."
 /// content with `quest`.
 fn hamlet(quest: &str) -> Scene {
     scene("#######\n#@....#\n#w...>#\n#######")
+        .level("name = \"Hamlet\"")
         .legend('w', "creature = \"villager\", npc = \"wise_woman\"")
         .legend('>', "terrain = \"stairs_down\", to = \"cave\"")
         .also("cave", cave())
@@ -307,7 +308,7 @@ fn the_load_checks() {
     };
     assert!(bad("escort = \"hereswith\"\n", "").contains("needs `escort`"));
     assert!(bad("joins = ", "accept = ").contains("needs `joins`"));
-    assert!(bad("target = \"hamlet\"", "target = \"nowhere\"").contains("unknown level"));
+    assert!(bad("target = \"scene\"", "target = \"nowhere\"").contains("unknown level"));
     assert!(bad("escort = \"hereswith\"", "escort = \"villager_x\"").contains("no one who talks"));
     assert!(bad("type = \"escort\"", "type = \"reach\"").contains("no `escort`"));
 }

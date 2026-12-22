@@ -32,7 +32,7 @@ fn world(kobold: bool) -> World {
     let mut w = scene(ROOM)
         .level("ambient = [120, 120, 120, 0]\n[[room]]\neffect = \"spring\"\narea = [0, 0, 10, 6]")
         .legend('S', "terrain = \"spring\"")
-        .legend('k', &k)
+        .legend('k', k)
         .start("character = { race = \"human\", class = \"priest\" }")
         .world();
     // Everyone starts faithless; a prayer here is the Mynster's.

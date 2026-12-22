@@ -25,13 +25,12 @@ fn world_with(map: &str, trained: bool) -> World {
 
 /// [`world_with`] as a character of `race` and `class`.
 fn world_as(map: &str, trained: bool, race: &str, class: &str) -> World {
-    world_asking(map, trained, race, class, None)
+    world_asking(map, trained, race, class, "apple")
 }
 
-/// [`world_as`], the showcase gardener's quest asking for `asking` in place of apples when given
+/// [`world_as`], the showcase gardener's quest asking for `asked` in place of apples
 /// (a fixed quest: its object is kept from the start, `untakeable.rs`).
-fn world_asking(map: &str, trained: bool, race: &str, class: &str, asking: Option<&str>) -> World {
-    let asked = asking.unwrap_or("apple");
+fn world_asking(map: &str, trained: bool, race: &str, class: &str, asked: &str) -> World {
     let mut w = (scene(map).without_hunger().in_campaign("showcase"))
         .legend('r', "creature = \"rat\"")
         .legend('+', "terrain = \"door_closed\"")
@@ -315,7 +314,7 @@ fn a_check_failed_by_snaps_by_springs_it_on_the_rigger_and_leaves_it_a_charge_le
 /// What a rig would use up is never a quest's object (`untakeable.rs`).
 #[test]
 fn a_quests_arrows_are_never_rigged() {
-    let mut w = world_asking(HALL, true, "human", "craftsperson", Some("arrow"));
+    let mut w = world_asking(HALL, true, "human", "craftsperson", "arrow");
     carry(&mut w, "arrow", 3);
     let before = w.state.time;
     let out = run(&mut w, "rig:tripwire:E");

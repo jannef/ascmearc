@@ -37,7 +37,7 @@ fn world(kobold: bool) -> World {
     let mut w = scene(ROOM)
         .level("ambient = [120, 120, 120, 0]\n[[room]]\neffect = \"forge\"\narea = [0, 0, 10, 6]")
         .legend('A', "terrain = \"anvil\"")
-        .legend('k', &k)
+        .legend('k', k)
         .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
         .world();
     let content = w.content().clone();

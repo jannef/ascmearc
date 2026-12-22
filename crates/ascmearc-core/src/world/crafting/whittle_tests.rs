@@ -32,7 +32,7 @@ fn world(kobold: bool) -> World {
     };
     let mut w = scene(ROOM)
         .level("ambient = [120, 120, 120, 0]")
-        .legend('k', &k)
+        .legend('k', k)
         .start("character = { race = \"human\", class = \"ranger\" }")
         .world();
     let content = w.content().clone();

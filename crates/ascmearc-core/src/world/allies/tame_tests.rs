@@ -20,7 +20,7 @@ fn world_with(beast: &str, faction: Option<&str>, class: &str, carry: &str) -> W
     let nook = scene("#####\n##b##\n#.@.#\n#...#\n#####");
     let nook = nook.legend('b', &format!("creature = \"{beast}\"{faction}"));
     let you = format!("character = {{ race = \"human\", class = \"{class}\" }}\ncarry = [{carry}]");
-    nook.start(&you).seed(7).world()
+    nook.start(&you).in_campaign("showcase").seed(7).world()
 }
 
 fn world(beast: &str) -> World {

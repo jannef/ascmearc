@@ -45,8 +45,8 @@ fn world(depth: u8, kobold: bool, two: bool) -> World {
             "ambient = [120, 120, 120, 0]\nitem_level = {depth}"
         ))
         .legend('F', "terrain = \"fungus\"")
-        .legend('k', &k)
-        .legend('f', &f)
+        .legend('k', k)
+        .legend('f', f)
         .start("character = { race = \"human\", class = \"witch\" }")
         .world()
 }

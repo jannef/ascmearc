@@ -199,7 +199,7 @@ fn eating_a_crystal_replays() {
         replay.push(&action, &w);
     }
     assert_eq!(count(&w, "crystal_blue"), 0, "{:?}", texts(&w));
-    let (verified, divergence) = replay.play(FIXTURE.clone()).expect("replays");
+    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
     assert_eq!(divergence, None);
     assert_eq!(verified.state_hash(), w.state_hash());
 }

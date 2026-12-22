@@ -24,7 +24,7 @@ fn wood() -> Scene {
         .legend('@', "terrain = \"grass\"")
 }
 
-/// [`WOOD`] with a lane below the trees, a kobold far east on it walking west toward the player.
+/// [`wood`] with a lane below the trees, a kobold far east on it walking west toward the player.
 fn glade() -> Scene {
     scene("############\n#@.TTTT...g#\n#.........r#\n############")
         .level("kind = \"outdoor\"")
@@ -306,7 +306,7 @@ fn a_tree_seen_shows_its_prototype_s_leaves() {
     assert_eq!(w.perception().leaf(TREE), Some(seen.at(TREE)));
 }
 
-/// The skip from the start of a run  to 2 seconds before the hour its trees go
+/// The skip from the start of a [`wintry`] run to 2 seconds before the hour its trees go
 /// from half-bare to bare: the 72nd of the autumn (12 degree-days of cold at 4 a day).
 fn skip_to_the_fall(w: &World) -> String {
     let def = w.content().climate().leaves().expect("leaves").clone();

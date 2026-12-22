@@ -35,7 +35,7 @@ fn lake() -> Scene {
     .legend('i', "terrain = \"deep_water\", ice = 100")
 }
 
-/// The ice in the middle of [`LAKE`].
+/// The ice in the middle of [`lake`].
 const MIDDLE: Pos = Pos::new(4, 3);
 
 const STILL: Pos = Pos::new(2, 2);

@@ -10,7 +10,7 @@ use crate::world::magic::caster_tests::{quiet, sp, world_with};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
-static QUIET: LazyLock<Arc<Content>> = LazyLock::new(|| quiet());
+static QUIET: LazyLock<Arc<Content>> = LazyLock::new(quiet);
 
 /// A kitted run of the showcase as `character`, its creation picks at random.
 fn kitted(character: &str) -> World {

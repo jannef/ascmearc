@@ -27,6 +27,7 @@ fn bench() -> Scene {
 #.......k.#
 ###########",
     )
+    .legend('k', "")
     .level("ambient = [120, 120, 120, 0]")
     .legend('s', "objects = [\"long_sword\", \"quarterstaff\"]")
 }

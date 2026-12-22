@@ -307,6 +307,9 @@ fn lamps() -> World {
         .world()
 }
 
+/// Deep Night douses every light within ten cells of its wearer (Chebyshev, the edge too),
+/// carried ones too (a creature's), and none beyond; the light map and what the player sees
+/// follow, and the lights shine again once it is off.
 #[test]
 fn deep_night_douses_the_lights_within_its_radius() {
     let mut w = lamps();

@@ -10,21 +10,19 @@ use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::Stat;
-use crate::test_support::{builtin, run as apply, scene};
+use crate::test_support::{Scene, builtin, run as apply, scene};
 use crate::world::*;
 
-/// The built-in content with [`ROOM`]; the player (a witch) carries nothing and has Alchemy at
-/// `value`.
+/// The witch of [`still`], carrying nothing, with Alchemy at `value`.
 fn world(value: u16) -> World {
-    world_asking(value, None)
+    world_asking(value, "apple")
 }
 
-/// [`world`], the showcase gardener's quest asking for `asking` in place of apples when given (a
-/// fixed quest: its object is kept from the start, `untakeable.rs`), in a cave with glowing fungus
-/// on five sides of the player (a gather picks a cell over).
-fn world_asking(value: u16, asking: Option<&str>) -> World {
-    let asked = asking.unwrap_or("apple");
-    let mut w = scene("#######\n#.FFF.#\n#.F@F.#\n#.....#\n#.....#\n#######")
+/// A cave with glowing fungus on five sides of a witch (a gather picks a cell over), the
+/// showcase gardener's quest asking for `asked` (a fixed quest: its object is kept from the
+/// start, `untakeable.rs`).
+fn still(asked: &str) -> Scene {
+    scene("#######\n#.FFF.#\n#.F@F.#\n#.....#\n#.....#\n#######")
         .level("ambient = [120, 120, 120, 0]")
         .legend('F', "terrain = \"fungus\"")
         .in_campaign("showcase")
@@ -34,7 +32,11 @@ fn world_asking(value: u16, asking: Option<&str>) -> World {
             "target = \"apple\"",
             &format!("target = \"{asked}\""),
         )
-        .world();
+}
+
+/// [`world`], a quest asking for `asked` in place of apples.
+fn world_asking(value: u16, asked: &str) -> World {
+    let mut w = still(asked).world();
     let content = w.content.clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
@@ -320,7 +322,7 @@ fn a_brew_is_refused_with_no_time_without_the_herbs_or_beyond_skill() {
 /// time, the herbs kept.
 #[test]
 fn a_quests_herbs_are_never_brewed() {
-    let mut w = world_asking(20, Some("moonwort"));
+    let mut w = world_asking(20, "moonwort");
     give(&mut w, "moonwort", 2);
     let start = w.state.time;
     apply(&mut w, "craft:potion_of_healing");
@@ -355,9 +357,8 @@ fn a_brew_trains_intelligence() {
 
 #[test]
 fn a_brew_from_gathered_herbs_replays() {
-    let content = world(20).content.clone();
     // The witch as the scenario makes her: Alchemy and Herbalism trained, nothing carried.
-    let mut w = World::new(content.clone(), "test_still", Some(3)).expect("world");
+    let mut w = still("apple").seed(3).world();
     let mut replay = Replay::new(&w);
     let text = "gather:NW gather:N gather:NE gather:W gather:E craft:potion_of_mana wait";
     for action in crate::action::parse_actions(text).expect("actions") {
@@ -371,7 +372,7 @@ fn a_brew_from_gathered_herbs_replays() {
         "{:?}",
         pack(&w)
     );
-    let (verified, divergence) = replay.play(content).expect("replays");
+    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
     assert_eq!(divergence, None);
     assert_eq!(verified.state_hash(), w.state_hash());
 }
@@ -385,7 +386,6 @@ fn a_flask_of_fire_from_a_found_essence_replays() {
         .start("character = { race = \"human\", class = \"witch\" }")
         .seed(3)
         .world();
-    let content = w.content().clone();
     let mut replay = Replay::new(&w);
     // Levels for Alchemy past the flask's 50 (the dev grant and the rolls), then the brew.
     // The oil identified (the dev `identify`): an unknown flask is no input.
@@ -402,7 +402,7 @@ fn a_flask_of_fire_from_a_found_essence_replays() {
         "{made:?}"
     );
     assert!(!made.iter().any(|p| p.contains("essence")), "{made:?}");
-    let (verified, divergence) = replay.play(content).expect("replays");
+    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
     assert_eq!(divergence, None);
     assert_eq!(verified.state_hash(), w.state_hash());
 }

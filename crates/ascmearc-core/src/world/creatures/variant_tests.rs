@@ -13,7 +13,7 @@ use crate::item_parts::ItemPart;
 use crate::magic::describe::lines;
 use crate::magic::{Affix, LootGrade, Magic, Mods, Rarity};
 use crate::object::Stack;
-use crate::test_support::{Scene, builtin, scene};
+use crate::test_support::{Scene, builtin, replays_and_saves, scene};
 use crate::variant::Source;
 use crate::world::*;
 
@@ -508,18 +508,6 @@ fn variants_fight_with_their_material() {
     assert_ne!(bronze, plain);
 }
 
-/// The variants' room, the player having picked up the bronze sword and the tin mail and put
-/// the mail on, and the actions that did it.
-const PICKED: &str = "move:E pickup move:E pickup:a equip:body:b";
-
-fn picked_up() -> World {
-    let mut w = variants().world();
-    for action in parse_actions(PICKED).expect("actions") {
-        w.apply(&action);
-    }
-    w
-}
-
 /// The names of what the player carries, as they see them.
 fn carried_names(w: &World) -> Vec<String> {
     (w.perception().inventory().iter())
@@ -528,53 +516,22 @@ fn carried_names(w: &World) -> Vec<String> {
 }
 
 #[test]
-fn variants_picked_up_are_named_by_their_material() {
-    let w = picked_up();
-    assert_eq!(
-        carried_names(&w),
-        ["a bronze long sword", "a tin chain mail shirt"]
-    );
-}
-
-#[test]
-fn variants_survive_a_save() {
-    let w = picked_up();
-    let bytes = crate::save::encode(&w);
-    let back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(back.state(), w.state());
-}
-
-#[test]
-fn variants_loaded_are_named_as_before() {
-    let w = picked_up();
-    let bytes = crate::save::encode(&w);
-    let back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(carried_names(&back), carried_names(&w));
-}
-
-#[test]
-fn variants_picked_up_replay_exactly() {
-    let content = variants().content();
-    let mut w = variants().world();
-    let mut replay = crate::replay::Replay::new(&w);
-    for action in parse_actions(PICKED).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
+fn variants_picked_up_are_named_by_their_material_replay_and_survive_a_save() {
+    let actions = "move:E pickup move:E pickup:a equip:body:b";
+    let (w, loaded) = replays_and_saves(variants().world(), actions);
+    assert_eq!(loaded.state(), w.state());
+    for w in [&w, &loaded] {
+        assert_eq!(
+            carried_names(w),
+            ["a bronze long sword", "a tin chain mail shirt"]
+        );
     }
-    let (again, divergence) = replay.play(content).expect("plays");
-    assert_eq!(divergence, None);
-    assert_eq!(again.state_hash(), w.state_hash());
 }
 
 #[test]
-fn a_variant_of_a_material_on_its_base_items_list_is_valid() {
+fn a_variant_is_valid_only_of_a_material_on_its_base_items_list() {
     let content = variants().content();
     assert!(variant(&content, "long_sword", "bronze").is_valid_for(&content));
-}
-
-#[test]
-fn a_variant_of_a_material_off_its_base_items_list_is_not() {
-    let content = variants().content();
     let bone = ItemPart::material(&content, None, content.material_id("bone").expect("bone"));
     let odd = Stack::one(object(&content, "long_sword")).with_parts(vec![bone]);
     assert!(!odd.is_valid_for(&content));
