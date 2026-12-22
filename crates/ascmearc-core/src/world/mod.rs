@@ -1774,6 +1774,12 @@ impl World {
         self.counts.said += 1;
     }
 
+    /// Says `why` the player's action is refused: it takes no time.
+    fn refuse(&mut self, why: impl Into<Msg>) -> Spent {
+        self.say(why);
+        Spent::Nothing
+    }
+
     /// Logs a message that does not stop a rest; logged during a long action, the message line
     /// passes over it ([`crate::lang::Entry::passing`]).
     fn note(&mut self, msg: impl Into<Msg>) {
@@ -1969,21 +1975,15 @@ impl World {
         self.took(done, kind)
     }
 
-    /// The player takes combat stance `id`. Takes no time, but a wait's
-    /// for those set in their ways.
-    /// A stance by no id and a martial stance not known are refused (`martial_stance.rs`); the
-    /// frenzy stance is refused, and so is any while rage holds the player in it, one below the
-    /// craving's floor, and a martial stance whose weapons are not in hand (`frenzy.rs`,
-    /// `stance_menu.rs`).
+    /// The player takes combat stance `id`, if they may ([`Actor::stance_to_take`]). Takes no
+    /// time, but a wait's for those set in their ways.
     fn set_stance(&mut self, id: &str) -> Spent {
-        let Some(stance) = self.stance_named(id) else {
-            return Spent::Nothing;
-        };
-        if let Some(refused) = self.stance_refused(stance) {
-            return refused;
-        }
-        self.player_mut().stance = stance;
         let content = self.content.clone();
+        let stance = match self.state.player().stance_to_take(&content, id) {
+            Ok(stance) => stance,
+            Err(why) => return self.refuse(why),
+        };
+        self.player_mut().stance = stance;
         self.say(stance.taken(&content));
         if self
             .state

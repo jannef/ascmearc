@@ -592,61 +592,42 @@ fn creatures_fight_with_two_weapons_too() {
     assert!(w.state.actors[&kobold].weapon_skills.is_empty());
 }
 
-/// The player (a sword and a buckler, Sword and Board at `value`) bumps the dummy, the blow
-/// rigged to `rolled` and the follow-up bash's chance (`fight/bash/player`) to be made or not:
+/// The player (a sword and a buckler, Sword and Board at 100) bumps the dummy, the blow rigged to
+/// hit and the draw of the bash that may follow (`fight/bash/player`) under its chance or on it:
 /// the world and what each of the player's attacks was made with.
-fn bump(value: u16, rolled: Rolled, bashes: bool) -> (World, Vec<Option<ObjectId>>) {
+fn bump(follows: bool) -> (World, Vec<Option<ObjectId>>) {
     let mut w = yard();
     arm(&mut w, &["st_sword", "st_buckler"]);
-    set(&mut w, "sword_and_board", value);
-    let player = w.player_id();
-    let dummy = w
-        .state
-        .actor_at(&w.state.current().record.id, Pos::new(3, 2))
-        .expect("dummy")
-        .id;
-    let blow = crate::test_support::blow_label(&w, player, dummy);
-    let rolls = |rng: &mut crate::rng::Rng| rolled.rolls(rng);
-    let odds = (w
-        .state
-        .player()
-        .attack_benefit(w.content(), AttackKind::Melee, None))
-    .bash;
-    let chance = |rng: &mut crate::rng::Rng| rng.chance(u32::from(odds)) == bashes;
-    rig_each(&mut w, &[(&blow, &rolls), ("fight/bash/player", &chance)]);
+    set(&mut w, "sword_and_board", 100);
+    let here = &w.state.current().record.id;
+    let dummy = (w.state.actor_at(here, Pos::new(3, 2)).expect("dummy")).id;
+    let blow = crate::test_support::blow_label(&w, w.player_id(), dummy);
+    let me = w.state.player();
+    let odds = me.attack_benefit(w.content(), AttackKind::Melee, None).bash;
+    let edge = u32::from(odds) - u32::from(follows);
+    rig_each(
+        &mut w,
+        &[
+            (&blow, &|r| Rolled::Hit.rolls(r)),
+            ("fight/bash/player", &|r| r.below(100) == edge),
+        ],
+    );
     let outcome = w.apply(&Action::Move(Dir::E));
     let attacks = players_attacks(&w, &outcome);
     (w, attacks)
 }
 
-#[test]
-fn untrained_sword_and_board_never_bashes() {
-    // No chance, so no draw: what the rig asks of it does not matter.
-    let (_, attacks) = bump(0, Rolled::Hit, false);
-    assert_eq!(attacks, [None]);
-}
-
+/// The rule itself is `free_blow_tests.rs`'s table.
 #[test]
 fn sword_and_board_follows_a_hit_with_a_shield_bash_by_its_chance() {
-    let (w, attacks) = bump(100, Rolled::Hit, true);
+    let (w, attacks) = bump(true);
     assert_eq!(attacks, [None, Some(object(&w, "st_buckler"))]);
-}
-
-#[test]
-fn sword_and_board_bashes_not_when_its_chance_is_missed() {
-    let (_, attacks) = bump(100, Rolled::Hit, false);
-    assert_eq!(attacks, [None]);
-}
-
-#[test]
-fn sword_and_board_never_follows_a_miss() {
-    let (_, attacks) = bump(100, Rolled::Miss, true);
-    assert_eq!(attacks, [None]);
+    assert_eq!(bump(false).1, [None]);
 }
 
 #[test]
 fn sword_and_boards_bash_trains_shield_bashing() {
-    let (w, _) = bump(100, Rolled::Hit, true);
+    let (w, _) = bump(true);
     assert!(training(&w, "shield_bash") != Trained::default());
 }
 

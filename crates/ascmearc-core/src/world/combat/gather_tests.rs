@@ -4,6 +4,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
+use crate::content::Power;
 use crate::object::Stack;
 use crate::test_support::{
     CONTENT, Noticed, Rolled, beside, blow_label, last_text, rig_each, run, scene,
@@ -90,25 +91,58 @@ fn hit(damage: i32) -> Blow {
 }
 
 #[test]
-fn each_step_builds_momentum_to_three_and_any_other_action_empties_it() {
+fn an_action_builds_keeps_or_empties_what_the_boots_gathered() {
+    use Gathered::{Dodge, Momentum};
+    let momentum = Some(Power::Momentum { max: 3, die: 6 });
+    let gather = Some(Power::Gather);
+    for (was, power, stepped, left) in [
+        (None, &momentum, true, Some(Momentum(1))),
+        (Some(Momentum(1)), &momentum, true, Some(Momentum(2))),
+        (Some(Momentum(3)), &momentum, true, Some(Momentum(3))),
+        (Some(Momentum(3)), &momentum, false, None),
+        (Some(Dodge(7)), &gather, true, Some(Dodge(7))),
+        (Some(Dodge(7)), &gather, false, Some(Dodge(7))),
+        (None, &gather, true, None),
+        // Other boots, or none.
+        (Some(Dodge(7)), &momentum, true, Some(Momentum(1))),
+        (Some(Momentum(3)), &gather, true, None),
+        (Some(Momentum(3)), &None, true, None),
+        (Some(Dodge(7)), &None, false, None),
+    ] {
+        let after = Gathered::after_action(was, power.as_ref(), stepped);
+        assert_eq!(after, left, "{was:?}, {power:?}, stepped: {stepped}");
+    }
+}
+
+#[test]
+fn a_miss_gathers_dodge_without_a_cap_and_a_hit_empties_it() {
+    use Gathered::Dodge;
+    let missed = Strike::Missed { by: None };
+    let hit = Strike::Hit { critical: false };
+    for (was, strike, left) in [
+        (None, missed, Some(Dodge(1))),
+        (Some(Dodge(31)), missed, Some(Dodge(32))),
+        (Some(Gathered::Momentum(3)), missed, Some(Dodge(1))),
+        (Some(Dodge(32)), hit, None),
+        (Some(Dodge(32)), Strike::Soaked, None),
+        (Some(Dodge(32)), Strike::Resisted, None),
+        (None, hit, None),
+    ] {
+        assert_eq!(
+            Gathered::after_attack(was, strike),
+            left,
+            "{was:?}, {strike:?}"
+        );
+    }
+}
+
+#[test]
+fn a_step_builds_momentum_and_a_wait_empties_it() {
     let mut w = world(1);
-    let content = w.content.clone();
     wear(&mut w, unique("leohtfot"));
-    run(&mut w, "move:E");
-    assert_eq!(gathered(&w), Some(Gathered::Momentum(1)));
-    run(&mut w, "move:E");
+    run(&mut w, "move:E*2");
     assert_eq!(gathered(&w), Some(Gathered::Momentum(2)));
-    run(&mut w, "move:E move:W move:E");
-    assert_eq!(gathered(&w), Some(Gathered::Momentum(3)), "three at most");
     run(&mut w, "wait");
-    assert_eq!(gathered(&w), None, "standing still empties it");
-    run(&mut w, "move:E");
-    assert_eq!(gathered(&w), Some(Gathered::Momentum(1)));
-    // Without the boots, nothing builds.
-    w.edit_player()
-        .inventory
-        .set_equipment(Default::default(), &content);
-    run(&mut w, "move:E");
     assert_eq!(gathered(&w), None);
 }
 
@@ -232,52 +266,23 @@ fn full_tilt_pays_for_the_flurry() {
 }
 
 #[test]
-fn misses_gather_dodge_without_a_cap_until_a_blow_lands() {
+fn every_miss_gathered_is_a_point_of_dodge() {
     let mut w = world(1);
-    let content = w.content.clone();
     wear(&mut w, unique("faegerfot"));
     let player = w.state.player;
     let dodge = |w: &World| w.target_of(player).defence.bonus(Category::Dodge);
     let base = dodge(&w);
-    let missed = Some(Blow::missed(Some(Category::Dodge)));
-    for _ in 0..30 {
-        w.gather_on(player, AttackKind::Melee, missed);
-    }
-    w.gather_on(player, AttackKind::Ranged, missed);
-    w.gather_on(player, AttackKind::Thrown, Some(Blow::missed(None)));
-    assert_eq!(gathered(&w), Some(Gathered::Dodge(32)));
-    assert_eq!(dodge(&w), base + 32, "no cap, all of it");
+    w.player_mut().rare_mut().gathered = Some(Gathered::Dodge(32));
+    assert_eq!(dodge(&w), base + 32);
     assert_eq!(
         w.perception().own_gathered(),
         Some(crate::perception::OwnGathered::Dodge(32))
     );
     // A spell neither feeds nor breaks it.
-    w.gather_on(player, AttackKind::Spell, missed);
+    let missed = Blow::missed(Some(Category::Dodge));
+    w.gather_on(player, AttackKind::Spell, Some(missed));
     w.gather_on(player, AttackKind::Spell, Some(hit(3)));
     assert_eq!(gathered(&w), Some(Gathered::Dodge(32)));
-    // It lasts between fights, through rests and waits.
-    run(&mut w, "wait*5");
-    assert_eq!(gathered(&w), Some(Gathered::Dodge(32)));
-    // A blow that lands, soaked to nothing too, loses it all.
-    w.gather_on(player, AttackKind::Melee, Some(Blow::missed(None)));
-    w.gather_on(
-        player,
-        AttackKind::Melee,
-        Some(Blow {
-            strike: Strike::Soaked,
-            damage: 0,
-            kind: None,
-        }),
-    );
-    assert_eq!(gathered(&w), None);
-    assert_eq!(dodge(&w), base);
-    // Taken off, it is gone.
-    w.gather_on(player, AttackKind::Melee, missed);
-    w.edit_player()
-        .inventory
-        .set_equipment(Default::default(), &content);
-    run(&mut w, "wait");
-    assert_eq!(gathered(&w), None);
 }
 
 #[test]

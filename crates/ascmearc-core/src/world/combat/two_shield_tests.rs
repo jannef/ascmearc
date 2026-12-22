@@ -135,49 +135,34 @@ fn a_bump_with_two_shields_is_a_bash_and_trains_the_style_which_then_is_held() {
     );
 }
 
-/// A priest at Two Shields `value` (shield bashing 10) bumps a kobold, the opening bash rigged to
-/// `rolled` and the follow-up's chance (`two_shields/bash/player`) to be made or not: how many
-/// bashes the bump made.
-fn bump(value: u16, rolled: Rolled, follows: bool) -> usize {
+/// How many bashes a bump of a kobold makes at Two Shields 100, the opening one rigged to
+/// `rolled` and the draw of the one that may follow (`two_shields/bash/player`) under its chance
+/// or on it.
+fn bump(rolled: Rolled, follows: bool) -> usize {
     let mut w = priest();
-    values(&mut w, &[("two_shields", value), ("shield_bash", 100)]);
+    values(&mut w, &[("two_shields", 100), ("shield_bash", 100)]);
     let kobold = kobold_at(&mut w, (1, 0), 100_000);
-    let player = w.player_id();
-    let blow = crate::test_support::blow_label(&w, player, kobold);
-    let opening = |rng: &mut crate::rng::Rng| rolled.rolls(rng);
-    let odds = (w
-        .state
-        .player()
-        .attack_benefit(w.content(), AttackKind::Melee, None))
-    .bash;
-    let chance = |rng: &mut crate::rng::Rng| rng.chance(u32::from(odds)) == follows;
+    let blow = crate::test_support::blow_label(&w, w.player_id(), kobold);
+    let me = w.state.player();
+    let odds = me.attack_benefit(w.content(), AttackKind::Melee, None).bash;
+    let edge = u32::from(odds) - u32::from(follows);
     rig_each(
         &mut w,
-        &[(&blow, &opening), ("two_shields/bash/player", &chance)],
+        &[
+            (&blow, &|r| rolled.rolls(r)),
+            ("two_shields/bash/player", &|r| r.below(100) == edge),
+        ],
     );
     let out = w.apply(&Action::Move(Dir::E));
     bashes(&w, &out.events)
 }
 
+/// The rule itself is `free_blow_tests.rs`'s table.
 #[test]
-fn the_other_shield_follows_a_hit_when_the_styles_chance_is_made() {
-    assert_eq!(bump(100, Rolled::Hit, true), 2);
-}
-
-#[test]
-fn the_other_shield_does_not_follow_when_the_styles_chance_is_missed() {
-    assert_eq!(bump(100, Rolled::Hit, false), 1);
-}
-
-#[test]
-fn the_other_shield_never_follows_a_miss() {
-    assert_eq!(bump(100, Rolled::Miss, true), 1);
-}
-
-#[test]
-fn untrained_the_other_shield_never_follows() {
-    // No chance, so no draw: what the rig asks of it does not matter.
-    assert_eq!(bump(0, Rolled::Hit, false), 1);
+fn the_other_shield_follows_a_hit_by_the_styles_chance() {
+    assert_eq!(bump(Rolled::Hit, true), 2);
+    assert_eq!(bump(Rolled::Hit, false), 1);
+    assert_eq!(bump(Rolled::Miss, true), 1);
 }
 
 #[test]
