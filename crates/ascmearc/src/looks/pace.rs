@@ -4,7 +4,8 @@
 //!
 //! Load-time checks: `still` 1 to 240, each quality's `frames` 20 to 240.
 
-use ascmearc_core::content::{ContentError, GraphicsQuality};
+use crate::looks::GraphicsQuality;
+use ascmearc_core::content::ContentError;
 use serde::Deserialize;
 
 /// How many times a second a window draws.

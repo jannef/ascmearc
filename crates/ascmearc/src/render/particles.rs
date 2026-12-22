@@ -16,12 +16,10 @@ use super::particle_budget::{self, Budget};
 use crate::frontend::particles::{
     self as seam, CellMask, EmitterRow, KindRow, ParticleParams, emitter_flags,
 };
+use crate::looks::{GlyphPick, Lean, Looks, ParticleKindId, ParticleLayer, Particles, Placement};
 use crate::render::color::LinearRgba;
 use crate::settings::{Palette, Role};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{
-    GlyphPick, Lean, ParticleKindId, ParticleLayer, Particles, Placement,
-};
 use glam::{IVec2, Vec2};
 
 /// Fraction of a missile's or a mark's life spent fading in ([`fade`]), so it never pops into
@@ -72,7 +70,7 @@ pub fn kind_rows(
     paint: impl Fn(Rgb) -> Rgb,
     slot: impl Fn(char) -> u16,
 ) -> Vec<KindRow> {
-    let row = |k: &ascmearc_core::content::ParticleKind| {
+    let row = |k: &crate::looks::ParticleKind| {
         let mut glyphs = [0u32; 4];
         let mut count = 0;
         for (i, c) in k.glyphs.chars().take(8).enumerate() {
@@ -133,21 +131,25 @@ pub fn key(seed: u64, n: usize) -> [u32; 2] {
     [seed as u32, (seed >> 32) as u32]
 }
 
-/// Makes emitter rows of placements: the kinds they name, and the palette their tints go
-/// through.
+/// Makes emitter rows of placements: the looks with the kinds they name, and the palette their
+/// tints go through.
 #[derive(Clone, Copy)]
 pub struct Placer<'a> {
-    pub kinds: &'a Particles,
+    pub looks: &'a Looks,
     pub palette: Palette,
 }
 
-impl Placer<'_> {
+impl<'a> Placer<'a> {
+    pub fn kinds(&self) -> &'a Particles {
+        &self.looks.particles
+    }
+
     /// The row of `placement` at `origin` (a cell's top-left, in level cells), upright, its
     /// source still: a continuous kind emits as if it always had (the warm start: the sconce
     /// round the corner is already burning) and goes on; a burst needs its moment
     /// ([`Row::burst`]).
     pub fn row(&self, placement: &Placement, key: [u32; 2], origin: Vec2) -> EmitterRow {
-        let over = self.kinds.layer(placement) == ParticleLayer::Over;
+        let over = self.kinds().layer(placement) == ParticleLayer::Over;
         let mut row = self.of_kind(placement.kind, over, key, origin);
         if let Some(tint) = placement.tint {
             let c = linear(self.palette.apply(tint, Role::Fg));
@@ -399,8 +401,9 @@ fn cells_with(mask: &CellMask, spawn: u16) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::looks::{GraphicsQuality, MaskSet};
     use crate::test_support::CONTENT;
-    use ascmearc_core::content::{GraphicsQuality, MaskSet};
+    use crate::test_support::LOOKS;
 
     #[test]
     fn fade_ramps_in_and_out() {
@@ -439,8 +442,7 @@ mod tests {
     // in the data's order, its glyphs the atlas's slots and its colours through the palette.
     #[test]
     fn every_kind_packs_into_its_row() {
-        let content = CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         let invert = |c: Rgb| Rgb::new(255 - c.r, 255 - c.g, 255 - c.b);
         let rows = kind_rows(kinds, invert, |c| c as u16);
         assert_eq!(rows.len(), kinds.kinds().len());
@@ -475,12 +477,12 @@ mod tests {
     #[test]
     fn a_tint_goes_through_the_palette() {
         let content = CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         // No built-in placement has a tint: a brazier's first one, tinted here.
         let brazier = content.terrain_id("brazier").expect("a brazier");
-        let mut placement = content.terrain(brazier).particles[0].clone();
+        let mut placement = kinds.on(crate::looks::Source::Terrain(brazier))[0].clone();
         let plain = Placer {
-            kinds,
+            looks: &LOOKS,
             palette: Palette::Default,
         };
         let untinted = plain.row(&placement, [1, 2], Vec2::new(3.0, 4.0));
@@ -489,7 +491,10 @@ mod tests {
         placement.tint = Some(tint);
         placement.density = 0.5;
         for palette in Palette::ALL {
-            let placer = Placer { kinds, palette };
+            let placer = Placer {
+                looks: &LOOKS,
+                palette,
+            };
             let row = placer.row(&placement, [1, 2], Vec2::new(3.0, 4.0));
             let c = linear(palette.apply(tint, Role::Fg));
             assert_eq!(row.tint, [c.red, c.green, c.blue, 0.0]);
@@ -499,10 +504,9 @@ mod tests {
 
     #[test]
     fn rows_say_what_the_client_placed() {
-        let content = CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         let placer = Placer {
-            kinds,
+            looks: &LOOKS,
             palette: Palette::Default,
         };
         let kind = kinds.kind_id("rain_drop").expect("the rain's drop");
@@ -530,10 +534,9 @@ mod tests {
     // The list crosses when it changed, and only then; so does the mask.
     #[test]
     fn the_lists_cross_only_when_they_change() {
-        let content = CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         let placer = Placer {
-            kinds,
+            looks: &LOOKS,
             palette: Palette::Default,
         };
         let mut layer = Layer::default();

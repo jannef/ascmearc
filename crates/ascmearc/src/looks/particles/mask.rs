@@ -2,7 +2,7 @@
 //! player sees now. The built-in ones are the client's, made from perception; the content adds up
 //! to eight of its own, each a list of terrains (`[[mask]]`).
 
-use crate::content::TerrainId;
+use ascmearc_core::content::TerrainId;
 use serde::Deserialize;
 
 /// The built-in masks, by the name data writes: their bits are the mask texture's first byte.
@@ -59,10 +59,6 @@ impl MaskSet {
     pub const fn contains(self, other: MaskSet) -> bool {
         self.0 & other.0 == other.0
     }
-
-    pub const fn is_empty(self) -> bool {
-        self.0 == 0
-    }
 }
 
 /// A mask of the content's: the cells that have one of its terrains (and are in sight).
@@ -71,7 +67,9 @@ impl MaskSet {
 pub struct ContentMask {
     pub id: String,
     /// The terrains.
-    #[serde(deserialize_with = "crate::content::Ref::<crate::content::TerrainDef>::ids")]
+    #[serde(
+        deserialize_with = "ascmearc_core::content::Ref::<ascmearc_core::content::TerrainDef>::ids"
+    )]
     pub terrain: Vec<TerrainId>,
 }
 

@@ -3,14 +3,13 @@
 //! sky, the temperature, and sight on the overworld, and how rain looks. What the weather is at a
 //! moment is [`crate::weather`], the temperature [`crate::temperature`].
 
-use super::particles::Host;
-use super::{Content, ContentError, Particles, Placement};
+use super::{Content, ContentError};
 use crate::temperature::{LEVEL_TEMPERATURES, Temperature};
 use crate::time::{DAY, GameTime, MONTH, MONTHS_PER_YEAR, YEAR, parse_time_of_day};
 use crate::weather::Weather;
 use serde::Deserialize;
 
-/// One weather's effects. Clear weather is the sky as it is: all of its light, no particles.
+/// One weather's effects. Clear weather is the sky as it is: all of its light.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WeatherDef {
@@ -32,15 +31,6 @@ pub struct WeatherDef {
     /// How much cooler the air is under it, in °C: rain cools it.
     #[serde(default)]
     pub chill: i8,
-    /// Presentation only: its particle placements (`data/particles/`), each a `field`: a kind
-    /// emitted on every cell of the view that has the placement's `where` masks (drops under
-    /// the open sky, splashes on open ground, rings on still water).
-    #[serde(default)]
-    pub particles: Vec<Placement>,
-    /// Presentation only: the placements drawn instead of `particles` while it snows
-    /// ([`crate::weather::snows`]): flakes under the open sky.
-    #[serde(default)]
-    pub snow: Vec<Placement>,
 }
 
 impl WeatherDef {
@@ -52,20 +42,7 @@ impl WeatherDef {
         sight: 0,
         swing: 100,
         chill: 0,
-        particles: Vec::new(),
-        snow: Vec::new(),
     };
-
-    /// Checks its particle placements and resolves them against the particle table.
-    fn place(&mut self, table: &Particles) -> Result<(), String> {
-        for placement in &mut self.particles {
-            (table.place(placement, Host::Weather)).map_err(|m| format!("particles: {m}"))?;
-        }
-        for placement in &mut self.snow {
-            (table.place(placement, Host::Weather)).map_err(|m| format!("snow: {m}"))?;
-        }
-        Ok(())
-    }
 }
 
 /// Snow (`[snow]` in the weather file; [`crate::snow`] is the model): when rain falls as snow,
@@ -495,8 +472,7 @@ impl super::table::Rules for Climate {
     const PATH: &'static str = "data/weather.toml";
     type File = WeatherFile;
 
-    fn resolve(mut parsed: WeatherFile, content: &super::Content) -> Result<Self, String> {
-        let table = content.particles();
+    fn resolve(parsed: WeatherFile, _content: &super::Content) -> Result<Self, String> {
         if parsed.month.len() as u64 != MONTHS_PER_YEAR {
             return Err(format!(
                 "expected {MONTHS_PER_YEAR} [[month]] entries, found {}",
@@ -518,13 +494,6 @@ impl super::table::Rules for Climate {
                 ));
             }
             months[i] = chances;
-        }
-        for (name, def) in [
-            ("overcast", &mut parsed.overcast),
-            ("rain", &mut parsed.rain),
-            ("heavy_rain", &mut parsed.heavy_rain),
-        ] {
-            def.place(table).map_err(|m| format!("[{name}]: {m}"))?;
         }
         if let Some(snow) = &parsed.snow {
             snow.check()?;
@@ -563,26 +532,8 @@ mod tests {
         )
     }
 
-    /// A drop and a splash to place.
-    fn table() -> Particles {
-        let kind = |id: &str, emission: &str| {
-            format!(
-                "[[particle]]\nid = \"{id}\"\nglyphs = \"′\"\ncolors = [\"#8090a0\"]\n\
-                 life = 0.2\n{emission}\n"
-            )
-        };
-        let text = kind("drop", "rate = 0.5") + &kind("splash", "count = 2");
-        crate::content::particles::tests::table(&text).expect("kinds")
-    }
-
     fn parse(text: &str) -> Result<Climate, String> {
-        crate::content::table::scope(|| {
-            let content = crate::content::Content {
-                particles: table(),
-                ..Default::default()
-            };
-            Climate::read(text, &content)
-        })
+        crate::content::table::scope(|| Climate::read(text, &Content::default()))
     }
 
     fn months(chances: [u8; 4]) -> String {
@@ -599,11 +550,7 @@ mod tests {
 
     #[test]
     fn parses_the_months_and_the_weathers() {
-        let text = file(
-            &months([50, 25, 20, 5]),
-            "[[rain.particles]]\nkind = \"drop\"\non = \"field\"\nwhere = [\"sky\"]\n",
-        );
-        let climate = parse(&text).expect("valid");
+        let climate = parse(&file(&months([50, 25, 20, 5]), "")).expect("valid");
         assert_eq!(climate.chances(3), [50, 25, 20, 5]);
         assert_eq!(*climate.def(Weather::Clear), WeatherDef::CLEAR);
         let rain = climate.def(Weather::Rain);
@@ -611,8 +558,6 @@ mod tests {
             (rain.direct, rain.sky, rain.scatter, rain.sight),
             (25, 70, 0, 2)
         );
-        assert_eq!(rain.particles.len(), 1);
-        assert_eq!(rain.particles[0].spawn, crate::content::MaskSet::SKY);
         assert_eq!(climate.def(Weather::Overcast).scatter, 20);
         // Temperature: the months' means, the clear sky's swing, and what each weather keeps of
         // it and how much it cools the air.
@@ -640,35 +585,6 @@ mod tests {
                 "missing field `temperature`",
             ),
             (file(&good, "fog = 1"), "unknown field"),
-            (
-                file(
-                    &good,
-                    "[[rain.particles]]\nkind = \"splash\"\non = \"step\"\n",
-                ),
-                "[rain]: particles: `splash`: a weather's placements are `field`, not `step`",
-            ),
-            (
-                file(
-                    &good,
-                    "[[rain.particles]]\nkind = \"splash\"\non = \"field\"\nwhere = [\"sky\"]\n",
-                ),
-                "`field` needs a continuous kind (`rate`), and this kind is a burst (`count`)",
-            ),
-            (
-                file(
-                    &good,
-                    "[[rain.particles]]\nkind = \"mist\"\non = \"field\"\n",
-                ),
-                "unknown particle kind `mist`",
-            ),
-            (
-                file(
-                    &good,
-                    "[[rain.particles]]\nkind = \"drop\"\non = \"field\"\nwhere = [\"sky\"]\n\
-                     when = { weather = [\"rain\"] }\n",
-                ),
-                "`when.weather`: a weather's own placements have their weather implied",
-            ),
             (good.clone(), "missing field"),
             (
                 snowy("packed = 450", "packed = 300"),

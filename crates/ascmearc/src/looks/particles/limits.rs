@@ -1,4 +1,4 @@
-//! The particle limits (`[limits]`, `assets/data/particles/limits.toml`; docs/design/particles.md
+//! The particle limits (`[limits]`, `assets/data/looks/particles/limits.toml`; docs/design/particles.md
 //! §4.4): what the content may ask for, what one frame may hold, and what each choice of the
 //! player's graphics quality does to those and to the costly passes it draws. Every number is
 //! data; what is fixed here is only the ceilings a limits file may not pass, so a typing mistake
@@ -274,7 +274,7 @@ pub(super) mod tests {
     use super::*;
 
     /// A limits file as the game ships it, for tests that change a line.
-    pub(in crate::content::particles) const SHIPPED: &str = "\
+    pub(in crate::looks::particles) const SHIPPED: &str = "\
 kinds = 1024
 emitter = 1024
 field_slots = 4

@@ -10,11 +10,6 @@ bg = "#3a0c04"
 walkable = false
 brink = true
 light = "lava"
-anim = { kind = "shimmer", color = "#ffd060", speed = 0.35 }
 glow = 0.5
 haze = 0.6
 stains = false
-
-# Embers drifting up from the surface.
-[[terrain.particles]]
-kind = "lava_sparks"

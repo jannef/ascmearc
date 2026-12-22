@@ -1,0 +1,23 @@
+# How glyphs move, by the id of the terrain or the creature (`[creature]`). `kind` and its numbers:
+#   wave      a gentle bob in the cell, travelling across its neighbours (still water): speed 1,
+#             amount 0.15, glint 0 (0 to 1: brief brightenings in the light's colour)
+#   flow      the glyph runs downstream along the cell's flow (terrain that `flows` alone): speed 1
+#             in cell widths a second, glint 0
+#   pulse     a heartbeat's swelling: bpm 60, amount 0.15
+#   shimmer   the colour goes to `color` and back: speed 1
+#   cycle     the glyphs of `frames` in turn: fps 1
+# The numbers written here are the defaults. One left out does not move.
+
+[terrain]
+water = { kind = "wave", speed = 0.16, amount = 0.05, glint = 0.5 }
+running_water = { kind = "flow", speed = 0.5, glint = 0.4 }
+shallow_water = { kind = "wave", speed = 0.12, amount = 0.03, glint = 0.3 }
+knee_deep_water = { kind = "wave", speed = 0.12, amount = 0.03, glint = 0.3 }
+thigh_deep_water = { kind = "wave", speed = 0.12, amount = 0.03, glint = 0.3 }
+altar = { kind = "pulse", bpm = 54, amount = 0.18 }
+spring = { kind = "wave", speed = 0.1, amount = 0.03, glint = 0.3 }
+lava = { kind = "shimmer", color = "#ffd060", speed = 0.35 }
+river = { kind = "flow", speed = 0.35, glint = 0.3 }
+brook = { kind = "flow", speed = 0.35, glint = 0.3 }
+lake = { kind = "wave", speed = 0.15, amount = 0.06 }
+deep_water = { kind = "wave", speed = 0.15, amount = 0.06 }

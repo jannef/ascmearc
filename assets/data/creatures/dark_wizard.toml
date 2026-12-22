@@ -50,7 +50,3 @@ cooldown = 30
 mana = 12
 most = 5
 verb = "calls forth"
-
-[[creature.particles]]
-kind = "dark_wizard_sparkle"
-on = "attack"

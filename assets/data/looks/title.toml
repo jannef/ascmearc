@@ -2,8 +2,7 @@
 # painting behind the main menu. The Ascmearc by night, seen from the south across Grægsæ:
 # Grægweall, the western wall, under the moon on the left; Cēaptūn's lights on the shore; and
 # far to the east Fyrbeorg, the fire mountain, smoking. Painted in small glyphs, as a painter
-# lays dabs. Presentation only: no rule reads it, so it is not in the content fingerprint.
-# Without this file the menu stands on black. A mod may replace it.
+# lays dabs. A mod may replace it.
 #
 # Measures. A place across is a share of the window's width (0 its left edge, 1 its right). A
 # height is measured UP from the window's bottom in spans, and so is every size: a span is the
@@ -117,7 +116,7 @@
 #   glitter    how much a dab's light comes and goes, with `period` [least, most] seconds
 #              (still with the `glyph_animation` effect off)
 #
-# [[field]]    a particle kind (data/particles/, one with a `rate`) emitted on every cell of the
+# [[field]]    a particle kind (data/looks/particles/, one with a `rate`) emitted on every cell of the
 #              UI's grid, on `density` of its time slots
 # [[emitter]]  a particle kind emitted at a place `at`
 #              Here a kind's `scale` is against a dab, and its cell (what its motion is measured

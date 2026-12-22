@@ -1,4 +1,4 @@
-//! The air on the map (`data/air_glow.toml`, `content/air_glow.rs`; docs/dev/rendering.md
+//! The air on the map (`data/looks/air_glow.toml`, `looks/air_glow.rs`; docs/dev/rendering.md
 //! "The effects, one line each"): what the player perceives of the air on each cell, for the GPU
 //! ([`of_view`]); the smoke of a fire out of sight drifts in through the cells not seen
 //! (`PerceptionView::hidden_air`), shown only on those seen. The GPU does the rest (the engine's
@@ -8,8 +8,9 @@
 
 use super::particle_mask;
 use crate::frontend::air_word;
+use crate::looks::{Looks, MaskSet};
 use ascmearc_core::Pos;
-use ascmearc_core::content::{MaskSet, TerrainId};
+use ascmearc_core::content::TerrainId;
 use ascmearc_core::perception::{CellView, PerceptionView};
 use glam::{IVec2, UVec2};
 
@@ -21,13 +22,12 @@ use glam::{IVec2, UVec2};
 /// Of the cells out of sight, only those the smoke of a fire out of sight comes through are
 /// known; the rest are shut. Both empty when no cell holds or gives air.
 pub(super) fn of_view(
-    view: &PerceptionView<'_>,
+    (view, looks): (&PerceptionView<'_>, &Looks),
     fire: &[(Pos, TerrainId)],
     origin: IVec2,
     size: UVec2,
 ) -> (Vec<u8>, Vec<u16>) {
-    let content = view.content();
-    let def = content.air_glow();
+    let (content, def) = (view.content(), &looks.air_glow);
     let snow = match view.weather() {
         Some(weather) if view.snows() => def.snow(weather),
         _ => 0.0,
@@ -57,11 +57,11 @@ pub(super) fn of_view(
         };
         let t = content.terrain(terrain);
         *at = word(terrain, t.walkable || t.transparent, true);
-        let sky = snow > 0.0 && particle_mask::masks(view, &cell, p).contains(MaskSet::SKY);
+        let sky = snow > 0.0 && particle_mask::masks(view, looks, &cell, p).contains(MaskSet::SKY);
         let zone = view.zone_at(p).map_or(0.0, |k| def.zone(k));
         *own = (zone.max(if sky { snow } else { 0.0 }) * 255.0).round() as u8;
     }
-    for a in view.hidden_air() {
+    for a in view.hidden_air(def.reach(), |t| def.terrain(t).is_some()) {
         let (x, y) = (a.pos.x - origin.x, a.pos.y - origin.y);
         if (0..w).contains(&x) && (0..h).contains(&y) {
             words[(y * w + x) as usize] = word(a.terrain, a.open, false);
@@ -76,6 +76,7 @@ pub(super) fn of_view(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::LOOKS;
 
     #[test]
     fn the_smoke_of_a_fire_out_of_sight_is_sent_with_the_cells_it_drifts_through() {
@@ -95,10 +96,10 @@ mod tests {
             std::sync::Arc::new(ascmearc_core::content::Content::load(&files).expect("content"));
         let mut world = ascmearc_core::World::new(content, "bend", None).expect("world");
         let view = world.perception();
-        let (own, words) = of_view(&view, &[], IVec2::ZERO, UVec2::new(6, 5));
+        let (own, words) = of_view((&view, &LOOKS), &[], IVec2::ZERO, UVec2::new(6, 5));
         let (fire, seen) = (Pos::new(2, 3), Pos::new(3, 2));
         assert!(!view.is_visible(fire) && view.is_visible(seen));
-        let air = view.content().air_glow();
+        let air = &LOOKS.air_glow;
         let burning = view
             .content()
             .terrain_id("burning_wood")
@@ -127,9 +128,9 @@ mod tests {
             world.apply(&action);
         }
         let view = world.perception();
-        let (own, _) = of_view(&view, &[], IVec2::ZERO, UVec2::new(6, 5));
+        let (own, _) = of_view((&view, &LOOKS), &[], IVec2::ZERO, UVec2::new(6, 5));
         let fire = ascmearc_core::content::ZoneKind::Fire;
-        let byte = (view.content().air_glow().zone(fire) * 255.0).round() as u8;
+        let byte = (LOOKS.air_glow.zone(fire) * 255.0).round() as u8;
         let held = |p: Pos| view.is_visible(p) && view.zone_at(p) == Some(fire);
         assert!(byte > 0 && held(Pos::new(3, 1)));
         for (i, &a) in own.iter().enumerate() {

@@ -142,15 +142,7 @@ heavy_rain = 4
 #   swing    percent of a clear day's swing of temperature left under it (0 to 100, default 100):
 #            clouds keep the day cooler and the night milder
 #   chill    how much cooler it is, in °C (0 to 15, default 0): rain cools the air
-# Presentation only, off with the `weather` effect switch: [[rain.particles]] and
-# [[heavy_rain.particles]], placements of a particle kind (particles/README.toml has the
-# fields; the kinds are in particles/weather.toml). Each is `on = "field"`: the kind is emitted
-# on every visible cell that has all the `where` masks, its `rate` a second for each cell:
-#   where = ["sky"]                 drops, on every cell under the open sky (never under a roof)
-#   where = ["sky", "ground"]       drops splashing on open ground
-#   where = ["sky", "still_water"]  rings on still water
-# The kinds' `opacity` keeps them faint: rain is felt more than seen. While it snows, the
-# weather's [[rain.snow]] and [[heavy_rain.snow]] are drawn instead: flakes under the open sky.
+# What falls is drawn as particles: looks/particles/weather.toml.
 
 [overcast]
 direct = 35
@@ -166,26 +158,6 @@ sight = 2
 swing = 30
 chill = 1
 
-[[rain.particles]]
-kind = "rain_drop"
-on = "field"
-where = ["sky"]
-
-[[rain.particles]]
-kind = "rain_splash"
-on = "field"
-where = ["sky", "ground"]
-
-[[rain.particles]]
-kind = "rain_ripple"
-on = "field"
-where = ["sky", "still_water"]
-
-[[rain.snow]]
-kind = "snow_flake"
-on = "field"
-where = ["sky"]
-
 [heavy_rain]
 direct = 14
 sky = 55
@@ -193,26 +165,6 @@ scatter = 8
 sight = 4
 swing = 25
 chill = 2
-
-[[heavy_rain.particles]]
-kind = "heavy_rain_drop"
-on = "field"
-where = ["sky"]
-
-[[heavy_rain.particles]]
-kind = "heavy_rain_splash"
-on = "field"
-where = ["sky", "ground"]
-
-[[heavy_rain.particles]]
-kind = "heavy_rain_ripple"
-on = "field"
-where = ["sky", "still_water"]
-
-[[heavy_rain.snow]]
-kind = "heavy_snow_flake"
-on = "field"
-where = ["sky"]
 
 # Snow. Rain and heavy rain fall as snow while the open air is at or below
 # `snow_below` (°C). The snow cover is one pack for the whole open sky, reckoned every ten minutes

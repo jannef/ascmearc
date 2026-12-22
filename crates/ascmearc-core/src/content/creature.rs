@@ -1,7 +1,6 @@
 //! Creature definitions (`assets/data/creatures/`, one file per creature; docs/dev/content.md).
 
 use super::DamageTypeId;
-use super::anim::GlyphAnim;
 use super::animated::AnimatedDef;
 use super::aura::{Aura, AuraSpec, Cry};
 use super::breath::{Breath, BreathSpec};
@@ -10,7 +9,6 @@ use super::faction::{FactionDef, FactionId};
 use super::gaze::{Gaze, GazeSpec};
 use super::gear::{Gear, GearLineSpec, GearSpec};
 use super::light::{LightId, LightPreset};
-use super::particles::Placement;
 use super::skill::SkillDef;
 use super::spell_def::SpellData;
 use super::spin::{Spins, SpinsSpec};
@@ -369,15 +367,12 @@ pub(super) struct CreatureSpec {
     /// What it may spawn with, line by line.
     #[serde(default)]
     pub gear: Vec<GearLineSpec>,
-    pub anim: Option<GlyphAnim>,
     #[serde(default)]
     pub glow: f32,
     #[serde(default)]
     pub shine: f32,
     #[serde(default = "super::de::n_u8::<1>")]
     pub facets: u8,
-    #[serde(default)]
-    pub particles: Vec<Placement>,
     /// What makes a generated type an animated one (`content/animated.rs`); never written.
     #[serde(skip)]
     pub animated: Option<AnimatedDef>,
@@ -793,11 +788,9 @@ impl CreatureSpec {
                 torch: self.torch,
                 lines: self.gear,
             },
-            anim: self.anim,
             glow: self.glow,
             shine: self.shine,
             facets: self.facets,
-            particles: self.particles,
             campaign: None,
         }
     }
@@ -1068,8 +1061,6 @@ pub struct CreatureDef {
     pub gear: Gear,
     /// Its gear as written, resolved once objects are known.
     pub(super) gear_spec: GearSpec,
-    /// Presentation-only.
-    pub anim: Option<GlyphAnim>,
     /// Presentation-only: how much the glyph glows (bloom), 0 to 1.
     pub glow: f32,
     /// Presentation-only: how shiny its body is (scales, chitin, a wet skin), 0 (fur, cloth,
@@ -1078,8 +1069,6 @@ pub struct CreatureDef {
     /// Presentation-only: how many separate surfaces of its body catch the light, each a
     /// highlight of its own: 1 smooth, more for scales or mail.
     pub facets: u8,
-    /// Presentation-only: its particle placements (`data/particles/`).
-    pub particles: Vec<Placement>,
     /// The campaign whose own type it is (`campaigns/<id>/data/creatures/`); `None`
     /// for a shared one. Only that campaign's files may name it.
     pub campaign: Option<String>,

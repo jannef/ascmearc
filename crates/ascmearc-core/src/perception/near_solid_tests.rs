@@ -64,6 +64,8 @@ fn a_fire_not_seen_within_its_airs_reach_of_floor_seen_sends_its_air() {
     let view = world.perception();
     let (corner, far) = (Pos::new(2, 3), Pos::new(9, 5));
     assert!(!view.is_visible(corner) && view.is_visible(Pos::new(3, 2)));
-    let air: Vec<Pos> = view.hidden_air().iter().map(|a| a.pos).collect();
+    let fire = world.content().terrain_id("burning_wood");
+    let air = view.hidden_air(2, |t| Some(t) == fire);
+    let air: Vec<Pos> = air.iter().map(|a| a.pos).collect();
     assert!(air.contains(&corner) && !air.contains(&far), "{air:?}");
 }

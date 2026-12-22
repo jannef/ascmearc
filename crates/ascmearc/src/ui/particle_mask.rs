@@ -13,10 +13,11 @@
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::particles::CellMask;
 use crate::game::Game;
+use crate::looks::{GlyphAnim, Looks, MaskSet};
 use crate::render::grid::MapGrid;
 use crate::render::particles::Layer;
 use ascmearc_core::Pos;
-use ascmearc_core::content::{GlyphAnim, MaskSet, TerrainDef};
+use ascmearc_core::content::TerrainDef;
 use ascmearc_core::perception::{CellView, PerceptionView};
 use glam::{IVec2, UVec2};
 
@@ -29,7 +30,12 @@ fn eaves(def: &TerrainDef) -> bool {
 /// The masks of the cell `p`, of which `cell` says what is known: none unless it is in sight.
 /// The roof is `view`'s ([`PerceptionView::roofed_at`]); a cell beside one the player knows is
 /// roofed is under it if it is eaves.
-pub(super) fn masks(view: &PerceptionView, cell: &impl Fn(Pos) -> CellView, p: Pos) -> MaskSet {
+pub(super) fn masks(
+    view: &PerceptionView,
+    looks: &Looks,
+    cell: &impl Fn(Pos) -> CellView,
+    p: Pos,
+) -> MaskSet {
     let CellView::Visible(terrain) = cell(p) else {
         return MaskSet::NONE;
     };
@@ -43,14 +49,14 @@ pub(super) fn masks(view: &PerceptionView, cell: &impl Fn(Pos) -> CellView, p: P
     } else if !(eaves(def) && beside_roof()) {
         set = set.union(MaskSet::SKY);
     }
-    match def.anim {
+    match looks.anims.terrain(terrain) {
         Some(GlyphAnim::Wave { .. }) => set = set.union(MaskSet::STILL_WATER),
         _ if def.walkable && def.transparent && !def.flows() => {
             set = set.union(MaskSet::GROUND);
         }
         _ => {}
     }
-    for (i, mask) in content.particles().masks().iter().enumerate() {
+    for (i, mask) in looks.particles.masks().iter().enumerate() {
         if mask.terrain.contains(&terrain) {
             set = set.union(MaskSet::content(i));
         }
@@ -121,12 +127,13 @@ pub(super) fn write(seen: &[u16], marked: &[Pos], origin: IVec2, size: UVec2, la
 /// placed (a field is as large as what is in sight, [`Mask::sight`]).
 pub(super) fn look(
     game: &Tracked<Game>,
+    looks: &Looks,
     grid: &MapGrid,
-    margin: u32,
     mask: &mut Mask,
     watch: &mut Seen,
 ) {
     let run_changed = watch.changed(game.revision());
+    let margin = looks.particles.limits().margin;
     let origin = grid.level_origin - IVec2::splat(margin as i32);
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * UVec2::splat(margin);
     let key = (origin, size);
@@ -137,7 +144,8 @@ pub(super) fn look(
         mask.seen.clear();
         for y in origin.y..origin.y + size.y as i32 {
             for x in origin.x..origin.x + size.x as i32 {
-                mask.seen.push(masks(&view, &cell, Pos::new(x, y)).bits());
+                mask.seen
+                    .push(masks(&view, looks, &cell, Pos::new(x, y)).bits());
             }
         }
         mask.sight = sight(&mask.seen, origin, size);
@@ -163,6 +171,7 @@ pub(super) fn update(marked: &mut Vec<Pos>, mask: &mut Mask, layer: &mut Layer) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::LOOKS;
     use ascmearc_core::World;
     use ascmearc_core::content::Content;
     use std::sync::Arc;
@@ -191,10 +200,10 @@ mod tests {
     fn the_sky_is_over_visible_cells_not_under_a_roof() {
         let world = garden();
         let view = world.perception();
-        let at = |x, y| masks(&view, &|p| view.cell(p), Pos::new(x, y));
+        let at = |x, y| masks(&view, &LOOKS, &|p| view.cell(p), Pos::new(x, y));
         let sky = MaskSet::SEEN.union(MaskSet::SKY);
         // Grass is in the fireflies' `meadow`, a mask of the content's.
-        let meadow = meadow(view.content());
+        let meadow = meadow();
         assert_eq!(at(1, 1), sky.union(MaskSet::GROUND).union(meadow), "grass");
         assert_eq!(at(3, 1), sky.union(MaskSet::STILL_WATER), "the pond");
         assert_eq!(at(7, 1), sky, "the tree");
@@ -212,9 +221,9 @@ mod tests {
         assert_eq!(at(3, 9), MaskSet::NONE);
     }
 
-    /// The bit of the content's `meadow` mask (`data/particles/fireflies.toml`).
-    fn meadow(content: &Content) -> MaskSet {
-        let masks = content.particles().masks();
+    /// The bit of the content's `meadow` mask (`data/looks/particles/fireflies.toml`).
+    fn meadow() -> MaskSet {
+        let masks = LOOKS.particles.masks();
         MaskSet::content((masks.iter().position(|m| m.id == "meadow")).expect("meadow"))
     }
 

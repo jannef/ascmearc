@@ -38,9 +38,9 @@ use super::story_screen::StoryScreen;
 use super::talents_screen::TalentsScreen;
 use super::{ScreenAction, ScreenName};
 use crate::input::Bindings;
+use crate::looks::ParticleLimits;
 use crate::render::console::Console;
 use crate::settings::{Clock, Multisampling, Settings};
-use ascmearc_core::content::ParticleLimits;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::world::Conversation;
 

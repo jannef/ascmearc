@@ -3,7 +3,7 @@
 use super::parsed::{Parsed, read_rows};
 use super::{
     Content, ContentError, ContentFiles, CreatureId, Gems, HungerDef, ItemClassId, MaterialDef,
-    ObjectDef, grimoire, hunger, kit, object, part, slot, validate::check_effects,
+    ObjectDef, grimoire, hunger, kit, object, part, slot, validate::check_glow,
 };
 use crate::content::Trait;
 use serde::Deserialize;
@@ -140,16 +140,7 @@ impl Content {
                 &self.materials,
                 &self.parts,
             );
-            def.particles = check_effects(
-                path,
-                "object",
-                &def.id,
-                None,
-                def.glow,
-                0.0,
-                &def.particles,
-                &self.particles,
-            )?;
+            check_glow(path, "object", &def.id, def.glow, 0.0)?;
             lit.push(lit_as);
             paths.push(path);
             self.objects.fill([def]);

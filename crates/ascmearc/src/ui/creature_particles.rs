@@ -1,7 +1,7 @@
 //! The `creatures` trigger (docs/design/particles.md §3.2): a `[[placement]]` of its own that
 //! emits continuously from every creature in sight that shows the placement's `tag`
 //! (`SeenActor::is`),
-//! while its `when` holds (`ui/particle_when.rs`): breath in the cold (`data/particles/
+//! while its `when` holds (`ui/particle_when.rs`): breath in the cold (`data/looks/particles/
 //! breath.toml`, the player included).
 //!
 //! Only creatures in the perception snapshot emit, so nothing hidden is shown: a creature out of
@@ -21,9 +21,9 @@ use super::particle_when::{holds_at, holds_here};
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::particles::EmitterRow;
 use crate::game::Game;
+use crate::looks::{ParticleTrigger, Placement};
 use crate::render::particles::{self, Emitters, Placer, Row, key};
 use ascmearc_core::Pos;
-use ascmearc_core::content::{ParticleTrigger, Placement};
 use ascmearc_core::perception::{PerceptionView, SeenActor};
 use ascmearc_core::world::ActorId;
 use glam::Vec2;
@@ -67,7 +67,7 @@ pub(super) fn emit(
         let at = Pos::new(row.origin[0] as i32, row.origin[1] as i32);
         out.push(slid(*row, motion, *id, at));
     }
-    let placements = view.content().particles().placements();
+    let placements = placer.kinds().placements();
     for actor in view.actors() {
         for (i, placement) in placements.iter().enumerate() {
             let Some(Some(start)) = state.answers.get(&(i, actor.id)) else {
@@ -114,7 +114,7 @@ impl Creatures {
             self.ending.clear();
         }
         let content = view.content();
-        let placements = content.particles().placements();
+        let placements = placer.kinds().placements();
         let mut answers = BTreeMap::new();
         for (i, placement) in placements.iter().enumerate() {
             let tag = placement.tag.as_deref().and_then(|t| content.trait_id(t));
@@ -132,7 +132,7 @@ impl Creatures {
                     (false, Some(Some(start))) => {
                         let mut ending = row(placer, placement, i, actor, *start);
                         ending.span[1] = now;
-                        let gone = now + particles::lasts(content.particles(), placement.kind);
+                        let gone = now + particles::lasts(placer.kinds(), placement.kind);
                         self.ending.push((actor.id, ending, gone));
                         None
                     }
@@ -149,6 +149,7 @@ impl Creatures {
 pub(super) mod tests {
     use super::*;
     use crate::settings::Palette;
+    use crate::test_support::LOOKS;
     use ascmearc_core::World;
     use ascmearc_core::content::Content;
     use std::sync::Arc;
@@ -184,9 +185,8 @@ pub(super) mod tests {
         state: &mut Creatures,
     ) -> Vec<EmitterRow> {
         let game = Tracked::new(Game::from_world(world, "test".into()));
-        let content = game.world.content();
         let placer = Placer {
-            kinds: content.particles(),
+            looks: &LOOKS,
             palette: Palette::Default,
         };
         let mut out = Emitters::default();
@@ -198,11 +198,7 @@ pub(super) mod tests {
     fn the_living_near_the_player_breathe_in_the_freezing_air_and_start_warm() {
         let world = room(-5);
         let view = world.perception();
-        let breath = view
-            .content()
-            .particles()
-            .kind_id("breath")
-            .expect("breath");
+        let breath = LOOKS.particles.kind_id("breath").expect("breath");
         let living: Vec<Pos> = (view.actors().iter())
             .filter(|a| view.content().creature(a.creature).id != "skeleton")
             .filter(|a| a.pos.chebyshev(view.viewer()) <= 4)
@@ -244,7 +240,7 @@ pub(super) mod tests {
         assert_eq!(ending.len(), 2);
         assert!(ending.iter().all(|r| r.span == [2.0, 4.0]));
         let world = room(5);
-        let kinds = world.content().particles();
+        let kinds = &LOOKS.particles;
         let lasts = particles::lasts(kinds, kinds.kind_id("breath").expect("breath"));
         assert!(lasts > 0.5);
         assert_eq!(

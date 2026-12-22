@@ -34,7 +34,3 @@ magic = 5
 [[creature.gear]]
 chance = 40
 one_of = ["gold_coin*3", "gold_coin*8"]
-
-[[creature.particles]]
-kind = "ogre_mage_sparkle"
-on = "attack"

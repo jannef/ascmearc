@@ -316,53 +316,13 @@ fn patrol_routes_must_loop_and_stay_walkable() {
 }
 
 #[test]
-fn every_terrains_particle_glyphs_join_the_atlas() {
-    let content = crate::test_support::builtin();
-    let glyphs = content.glyphs();
-    for terrain in content.terrain_defs() {
-        for e in &terrain.particles {
-            let kind = content.particles().kind(e.kind);
-            assert!(
-                kind.glyphs.chars().all(|c| glyphs.contains(&c)),
-                "{}",
-                terrain.id
-            );
-        }
-    }
-}
-
-#[test]
-fn bad_effects_are_reported_with_the_terrain() {
-    const PATH: &str = "data/terrain/zz_ct.toml";
+fn a_bad_glow_is_reported_with_the_terrain() {
+    let mut files = ContentFiles::builtin();
     let wall = "[[terrain]]\nid = \"ct_wall\"\nform = \"wall\"\nname = \"wall\"\nglyph = \"#\"\n\
-                fg = \"#a0a0a0\"\nwalkable = false\ntransparent = false\n";
-    let refused = |more: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, &format!("{wall}{more}"));
-        Content::load(&files)
-    };
-    let err = refused("\n[[terrain.particles]]\nkind = \"ct_none\"\n").unwrap_err();
-    assert_eq!(err.file, PATH);
-    assert!(
-        err.message.contains("unknown particle kind `ct_none`"),
-        "{}",
-        err.message
-    );
-    let sparks = "\n[[terrain.particles]]\nkind = \"sconce_sparks\"\n";
-    let err = refused(&format!("{sparks}on = \"step\"\n")).unwrap_err();
-    assert_eq!(
-        err.message,
-        "terrain `ct_wall`: particles: `sconce_sparks`: `step` needs a burst (`count`), and this \
-         kind is continuous (`rate`)"
-    );
-    let err = refused("glow = nan\n").unwrap_err();
+                fg = \"#a0a0a0\"\nwalkable = false\ntransparent = false\nglow = nan\n";
+    files.insert("data/terrain/zz_ct.toml", wall);
+    let err = Content::load(&files).unwrap_err();
     assert!(err.message.contains("`glow` and `haze`"), "{}", err.message);
-    let content = refused(sparks).expect("a placed kind");
-    let wall = content.terrain(content.terrain_id("ct_wall").unwrap());
-    assert_eq!(
-        content.particles().kind(wall.particles[0].kind).id,
-        "sconce_sparks"
-    );
 }
 
 #[test]
@@ -935,38 +895,6 @@ fn flow_is_required_on_running_water_and_only_there() {
         assert_eq!(err.file, "levels/stream.toml");
         assert!(err.message.contains(expected), "{legend}: {}", err.message);
     }
-}
-
-#[test]
-fn water_animations_are_checked() {
-    let pool = |more: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "data/terrain/zz_ct.toml",
-            &format!("[[terrain]]\nid = \"ct_pool\"\nform = \"ground\"\nname = \"pool\"\nglyph = \".\"\nfg = \"#808080\"\n{more}\n"),
-        );
-        Content::load(&files).unwrap_err()
-    };
-    for (anim, expected) in [
-        (
-            "anim = { kind = \"wave\", glint = -1 }",
-            "finite and not negative",
-        ),
-        (
-            "anim = { kind = \"flow\", speed = -1 }",
-            "finite and not negative",
-        ),
-    ] {
-        let err = pool(anim);
-        assert!(err.message.contains(expected), "{anim}: {}", err.message);
-    }
-    // Foam needs running water to foam in.
-    let err = pool("\n[[terrain.particles]]\nkind = \"foam\"\non = \"obstacle\"");
-    assert!(
-        err.message.contains("need a `flow` animation"),
-        "{}",
-        err.message
-    );
 }
 
 #[test]
