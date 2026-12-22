@@ -435,7 +435,8 @@ fn advance(
 
 impl World {
     /// The temperature where the player stands now (a hot or a cold room's included): ground
-    /// truth, for the rules and dev tools (the player feels it: [`crate::PerceptionView`]).
+    /// truth, for the rules and dev tools (the player feels it:
+    /// [`crate::perception::PerceptionView`]).
     pub fn temperature(&self) -> Temperature {
         self.temperature_at(self.state.actors[&self.state.player].pos)
     }
@@ -699,7 +700,7 @@ impl World {
         for p in self.burst(center, radius) {
             // Heat melts the snow it reaches (`snow.rs`).
             if shock == Shock::Heat {
-                self.mark_snow(p);
+                self.clear_snow(p);
             }
             let level = self.state.current();
             let Some(ice) = level.ice_at(p) else {

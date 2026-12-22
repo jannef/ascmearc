@@ -58,3 +58,6 @@ all = { level = "warn", priority = -1 }
 dbg_macro = "warn"
 todo = "warn"
 unwrap_used = "warn"
+
+[lints.rustdoc]
+private_intra_doc_links = "allow"

@@ -139,6 +139,11 @@ dbg_macro = "warn"
 todo = "warn"
 unwrap_used = "warn"
 
+# The docs are the developers' (`cargo doc --document-private-items`): a doc comment points at
+# the private chokepoint it means, so a link to a private item is the rule, not a slip.
+[workspace.lints.rustdoc]
+private_intra_doc_links = "allow"
+
 # Fast iteration: optimize dependencies (wgpu, the font rasterizer) even in dev builds.
 [profile.dev]
 opt-level = 1

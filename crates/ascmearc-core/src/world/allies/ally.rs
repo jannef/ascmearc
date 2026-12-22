@@ -1,9 +1,10 @@
 //! Allies (`docs/dev/creatures.md`):
-//! creatures on the player's side. An ally is an ordinary [`Actor`] with [`Actor::ally`] set:
-//! its type's stats, speed, eyes, and attacks, scheduled, hurt, and killed as any creature. Its
-//! **side** is its master's: it is made with the player's faction as its `faction_override`, so
-//! every rule that reads stances (enemy AI, the spawn cap, the quick leave, coarse turns,
-//! displacement) treats it as the player's with no branch of its own.
+//! creatures on the player's side. An ally is an ordinary [`Actor`] with
+//! [`RareInputs::ally`](crate::world::turn::actor_derived::RareInputs::ally) set: its type's stats,
+//! speed, eyes, and attacks, scheduled, hurt, and killed as any creature. Its **side** is its
+//! master's: it is made with the player's faction as its `faction_override`, so every rule that
+//! reads stances (enemy AI, the spawn cap, the quick leave, coarse turns, displacement) treats it
+//! as the player's with no branch of its own.
 //!
 //! **Its mind** ([`World::ally_plan`], the one arm at the top of `ai.rs::decide`): it attacks
 //! the nearest actor it sees that its **master** is hostile to (`World::stance(master, other)`:
@@ -68,7 +69,8 @@ pub const MAX_DEV_ALLIES: u8 = 12;
 /// How far from the player the dev `ally:` action places them (Chebyshev).
 const DEV_SPREAD: i32 = 2;
 
-/// Whose ally an actor is, and what it was told ([`Actor::ally`]).
+/// Whose ally an actor is, and what it was told
+/// ([`RareInputs::ally`](crate::world::turn::actor_derived::RareInputs::ally)).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ally {
     /// The actor it serves: the player, today; the field makes no assumption.

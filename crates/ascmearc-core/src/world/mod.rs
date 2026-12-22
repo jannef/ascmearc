@@ -405,7 +405,7 @@ pub struct WorldState {
     pub(crate) fund: classes::invest::Fund,
     /// A craftsperson's commissions from their patron (`world/crafting/patron.rs`).
     pub(crate) patron: crafting::patron::Patron,
-    /// Sounds the player perceived lately: those like them are no news ([`noise::news`]).
+    /// Sounds the player perceived lately: those like them are no news ([`crate::noise::news`]).
     pub(crate) recent_sounds: Vec<Recent>,
     /// The training random stream: the chances of training marks, apart from
     /// the gameplay stream so training never changes a fight's rolls.

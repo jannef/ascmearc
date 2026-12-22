@@ -157,6 +157,11 @@ const SNOW_TRACE: f32 = 0.3;
 // the snow's (from 0.8 of that, smoothly), to `SNOW_INK` of the snow's.
 const SNOW_CONTRAST: f32 = 0.4;
 const SNOW_INK: f32 = 0.12;
+// Snow trodden firm (`cell_trodden`) takes its colour times `TRODDEN_TINT`, greyer, a little
+// bluer, and darker, as it packs; and it covers the ground as its water would fresh, up to
+// `TRODDEN_COVER` times its depth, so a thin trail still reads as snow.
+const TRODDEN_TINT: vec3<f32> = vec3(0.70, 0.74, 0.82);
+const TRODDEN_COVER: f32 = 4.5;
 
 // The ground's noise (`TerrainDef::noise`): two value-noise fields over the level, shared by every
 // profile so neighbouring ground varies together: a broad one in patches about `GROUND_BROAD`
@@ -530,11 +535,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // The snow on the ground (`snow_white`), over the cell's colours before the light.
     let snow = cell_snow(facts);
     if snow.r > 0u {
-        let cm = f32(snow.r) * 0.2;
+        let trodden = cell_trodden(facts);
+        let cm = f32(snow.r) * 0.2 * mix(1.0, TRODDEN_COVER, trodden);
         // Patches a cell or two across, ragged at their edges.
         let spot = 0.7 * level_noise(at * 0.6) + 0.3 * level_noise(at * 2.5);
         let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE);
-        let white = snow_white(at, light);
+        let white = snow_white(at, light) * mix(vec3(1.0), TRODDEN_TINT, trodden);
         bg = vec4(mix(bg.rgb, white, lies), bg.a);
         if snow.g == 0u || snow.g == SNOW_KEEP {
             // A glyph the snow does not bury (a way in, an object, a mountain) that is too light
@@ -556,7 +562,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         } else if snow.g != SNOW_KEEP {
             // The ground's glyph pales toward the snow's shade as the snow rises to bury it,
             // down to a faint trace; out of sight toward the snow as remembered.
-            let buried = f32(snow.g - 1u) / 253.0;
+            let buried = max(f32(snow.g - 1u) / 253.0, trodden);
             let under = select(white, params.snow_shade.rgb, light.lit);
             fg = mix(fg, under, buried * (1.0 - SNOW_TRACE) * lies);
         }

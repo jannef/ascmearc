@@ -67,7 +67,8 @@ pub struct Console {
     pub cells: Option<Cells>,
 }
 
-/// A console's cells as five grids of four bytes a cell, row-major, and its shiny cells.
+/// A console's cells as five grids of four bytes a cell (the ground's eight), row-major, and its
+/// shiny cells.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cells {
     /// Columns and rows, each at least 1 (an empty console is one transparent cell).
@@ -87,7 +88,8 @@ pub struct Cells {
     /// ground's glyph is buried (its colour drifts toward the snow's shade), 255 left as it is
     /// (what the player acts on or finds the way by). Then the noise profile of its glyph's and of
     /// its background's colours ([`ConsoleParams::ground`]): the entry plus one, 0 none; the
-    /// glyph's with 128 added for petals, which keep their hue. Empty: all none.
+    /// glyph's with 128 added for petals, which keep their hue. Then how far the snow is packed,
+    /// from as it fell (0) to trodden firm (255), and three bytes of none. Empty: all none.
     pub ground: Vec<u8>,
     /// The cells whose thing shines, raw facts the shaders paint from, in any order: each its
     /// column, its row, its shine (1 to 255, polished), and its facets, how many surfaces of it

@@ -74,7 +74,7 @@ pub enum InputMode {
     GiveWay(usize),
     /// Waiting for the way to rig this trap on: Rig a trap, after the rig list.
     RigWay(RigId),
-    /// Asking how long to rest ([`REST_CHOICES`]).
+    /// Asking how long to rest ([`REST`](crate::settings::fixed::REST)).
     Rest,
     /// Look mode: a cursor at this level position.
     Look(Pos),

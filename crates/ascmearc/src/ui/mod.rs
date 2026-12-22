@@ -639,6 +639,7 @@ fn draw_map(
                     ground: view.ground(p),
                     wall: cell_colour::wall_of(view, p, t),
                     snow: view.snow(p),
+                    trodden: view.trodden(p),
                     char: view.scorch(p).filter(|_| show_blood),
                     stain: view.blood(p).filter(|_| show_blood),
                     zone: view.zone_at(p),
@@ -808,8 +809,9 @@ struct Facts<'a> {
     ground: Option<TerrainId>,
     /// The wall it is set in ([`cell_colour::wall_of`]), whose background it takes.
     wall: Option<TerrainId>,
-    /// The snow, in mm.
+    /// The snow, in mm, and how far it is packed (`PerceptionView::trodden`).
     snow: u32,
+    trodden: u8,
     char: Option<&'a Stain>,
     stain: Option<&'a Stain>,
     zone: Option<ZoneKind>,
@@ -835,6 +837,7 @@ fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> F
         ground: view.below_ground(p, below),
         wall: None,
         snow: view.below_snow(p, below),
+        trodden: 0,
         char: None,
         stain: None,
         zone: None,
@@ -846,7 +849,7 @@ fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> F
 /// glyph and of the ground's background. The glyph of what is over all, else of the pile (known
 /// stairs keep theirs, in its colour), else of the terrain; char and then blood over the snow
 /// ([`scorch::charred`], [`blood::stained`]), the zone's tint, and a remembered cell dimmed.
-fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 4]) {
+fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 8]) {
     let content = view.content();
     let def = content.terrain(f.terrain);
     let (ch, fg) = match (f.over, f.top) {
@@ -901,7 +904,7 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 4]) 
     };
     (
         Cell { ch, fg, bg },
-        [snowed[0], snowed[1], fg_noise, bg_noise],
+        [snowed[0], snowed[1], fg_noise, bg_noise, f.trodden, 0, 0, 0],
     )
 }
 

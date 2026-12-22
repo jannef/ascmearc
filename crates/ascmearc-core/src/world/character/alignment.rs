@@ -16,8 +16,8 @@
 //! ([`World::cold_greeting`]; a temple's speaker also by the player's faith,
 //! `world/faith/temple.rs`); their quests are offered all the same ([`World::offers`]
 //! checks only a quest's `requires_alignment`). A good shopkeeper's
-//! prices follow the band ([`keeper_favour`]); a holy gift works only for the bands it names
-//! ([`World::answered`]), and is never barred.
+//! prices follow the band ([`keeper_favour`]); a power held for a side works only on that side of
+//! zero ([`Actor::leans`](crate::world::Actor::leans)), and is never barred.
 
 use crate::alignment::Alignment;
 use crate::content::{

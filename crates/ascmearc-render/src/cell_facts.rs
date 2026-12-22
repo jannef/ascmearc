@@ -15,8 +15,9 @@ use std::borrow::Cow;
 use std::iter::repeat;
 use std::num::NonZero;
 
-/// A console's cell ([`Cells`]): the seam's four bytes of each of its grids as a word, the first
-/// byte lowest, so `cell_facts.wgsl`'s shifts are the bytes' places.
+/// A console's cell ([`Cells`]): the seam's four bytes of each of its grids as a word (the
+/// ground's eight as two), the first byte lowest, so `cell_facts.wgsl`'s shifts are the bytes'
+/// places.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
 pub(super) struct DrawFacts {
@@ -25,6 +26,7 @@ pub(super) struct DrawFacts {
     bg: u32,
     anim: u32,
     ground: u32,
+    tread: u32,
 }
 
 /// A cell of the map's light ([`LightCells`]) but its reach: the base light's red, green, and
@@ -82,23 +84,21 @@ fn words(bytes: &[u8]) -> &[[u8; 4]] {
 /// The console's cells as the GPU reads them, their bytes words, the first lowest.
 pub(super) fn draw(cells: &Cells) -> Vec<DrawFacts> {
     let n = (cells.size[0] * cells.size[1]) as usize;
-    let [glyphs, fg, bg, anims, ground] = [
-        &cells.glyphs,
-        &cells.fg,
-        &cells.bg,
-        &cells.anims,
-        &cells.ground,
-    ]
-    .map(|v| exactly(words(v), n));
+    let [glyphs, fg, bg, anims] =
+        [&cells.glyphs, &cells.fg, &cells.bg, &cells.anims].map(|v| exactly(words(v), n));
+    let ground = exactly(cells.ground.as_chunks::<8>().0, n);
     let word = u32::from_le_bytes;
     (glyphs.iter().zip(&*fg).zip(&*bg).zip(&*anims).zip(&*ground))
-        .map(|((((&g, &f), &b), &a), &r)| DrawFacts {
-            glyph: word(g),
-            fg: word(f),
-            bg: word(b),
-            anim: word(a),
-            ground: word(r),
-        })
+        .map(
+            |((((&g, &f), &b), &a), &[r0, r1, r2, r3, t0, t1, t2, t3])| DrawFacts {
+                glyph: word(g),
+                fg: word(f),
+                bg: word(b),
+                anim: word(a),
+                ground: word([r0, r1, r2, r3]),
+                tread: word([t0, t1, t2, t3]),
+            },
+        )
         .collect()
 }
 

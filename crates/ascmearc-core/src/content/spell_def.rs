@@ -780,8 +780,7 @@ pub struct SpellSummon {
         deserialize_with = "super::table::Ref::<super::CreatureDef>::ids"
     )]
     pub pool: Vec<CreatureId>,
-    /// How many come at its base (its `count` ladder grows it): at least 1, at most
-    /// [`summon::MAX_COUNT`].
+    /// How many come at its base (its `count` ladder grows it): at least 1.
     pub count: Roll,
     /// How many of this spell's calls the caster keeps at once: past it the oldest departs.
     pub most: u8,
@@ -802,7 +801,7 @@ pub struct SpellLook {
     pub noun: String,
     pub verb: String,
     /// Whether `noun` and `verb` are the spell's own, as its data loaded: said by their keys
-    /// (`spell_noun:<id>`, `spell:<id>.cast.verb`; [`super::Content::spell_words`]); false for words
+    /// (`spell_noun:<id>`, `spell:<id>.cast.verb`; `world/magic/spell_words.rs`); false for words
     /// set in code (a heal searing the undead, `heal_harm.rs`), said as written.
     pub own: bool,
     /// Said as it is cast.
@@ -843,7 +842,7 @@ pub struct SpellData {
     pub range: Option<u8>,
     pub radius: Option<u8>,
     pub length: Option<u8>,
-    /// Its time, in `cast` actions (1 to [`MAX_CASTS`]).
+    /// Its time, in `cast` actions (at least 1).
     pub casts: u8,
     /// It is cast only under the open sky (call lightning).
     pub open_sky: bool,

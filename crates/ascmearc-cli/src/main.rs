@@ -127,13 +127,13 @@ struct RunArgs {
     #[arg(long)]
     talents: Option<String>,
     /// The dead of past runs, as the game's graveyard file gives a run them, the most recent
-    /// first: NAME:RACE[:CLASS][:stone] separated by commas (`Brakka:dwarf:stone,
+    /// first: `NAME:RACE[:CLASS][:stone]` separated by commas (`Brakka:dwarf:stone,
     /// Tamsin:elf:bard`), `stone` for one turned to stone. Statues are named from the
     /// petrified, Līctūn's graves from the rest; out of the state hash.
     #[arg(long)]
     fallen: Option<String>,
     /// Those who left by an ending, as the game's graveyard file gives a run them, the most
-    /// recent first: NAME:RACE:CLASS:ENDING[:SCORE] separated by commas
+    /// recent first: `NAME:RACE:CLASS:ENDING[:SCORE]` separated by commas
     /// (`Osk:halfling:rogue:the_cart_road`). A loss stands on burial grounds' plinths, a victory
     /// on Cēaptūn's pedestals (by SCORE, none below every score); out of the state hash.
     #[arg(long)]
