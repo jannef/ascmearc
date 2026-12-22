@@ -4,11 +4,12 @@
 
 use crate::action::{Action, AttackKind, Event, parse_actions};
 use crate::character::CharacterSpec;
-use crate::content::{StatusId, Trait};
+use crate::content::Trait;
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{Rolled, Scene, blow_label, draws, rig_blow, said_text as said, scene};
-use crate::world::magic::caster_tests::{kobold_at, sp};
+use crate::test_support::{
+    Rolled, Scene, blow_label, draws, kobold_at, rig_blow, scene, spell_id, status, times_said,
+};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -30,10 +31,6 @@ fn showcase(seed: u64) -> World {
     let mut w = World::new(BUILTIN.clone(), "showcase", Some(seed)).expect("world");
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w
-}
-
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect("a status")
 }
 
 fn on(w: &mut World, id: ActorId, name: &str) {
@@ -62,7 +59,7 @@ fn the_cloak_burns_whoever_lands_a_blow_in_melee_and_only_them() {
     w.barbed(kobold, player, AttackKind::Melee, &mut events);
     let lost = 1000 - w.state.actors[&kobold].hp;
     assert!((1..=6).contains(&lost), "1d6, not {lost}");
-    assert!(said(&w, "The fire burns the kobold."));
+    assert!(times_said(&w, "The fire burns the kobold.") > 0);
     assert!(
         (events.iter()).any(|e| matches!(
             e,
@@ -135,7 +132,7 @@ fn a_kill_of_the_cloak_is_the_wearers_unlike_the_barbs() {
     w.barbed(kobold, player, AttackKind::Melee, &mut Vec::new());
     assert!(!w.state.actors.contains_key(&kobold), "burnt to death");
     assert!(w.player_xp() > xp, "it earned its experience");
-    assert!(said(&w, "The kobold dies."), "{:?}", w.messages());
+    assert!(times_said(&w, "The kobold dies.") > 0, "{:?}", w.messages());
 }
 
 /// A kobold of a thousand hit points beside the player (east), cloaked in fire, and the player's
@@ -155,7 +152,11 @@ fn striking_the_cloaked(rolled: Rolled, hp: i32) -> World {
 fn a_player_whose_blow_lands_on_a_cloaked_foe_is_burnt() {
     let mut w = striking_the_cloaked(Rolled::Hit, 1000);
     w.apply(&Action::Move(Dir::E));
-    assert!(said(&w, "The fire burns you."), "{:?}", w.messages());
+    assert!(
+        times_said(&w, "The fire burns you.") > 0,
+        "{:?}",
+        w.messages()
+    );
     assert!(w.state.player().hp < 1000);
 }
 
@@ -163,7 +164,11 @@ fn a_player_whose_blow_lands_on_a_cloaked_foe_is_burnt() {
 fn a_player_whose_blow_misses_a_cloaked_foe_is_not_burnt() {
     let mut w = striking_the_cloaked(Rolled::Miss, 1000);
     w.apply(&Action::Move(Dir::E));
-    assert!(!said(&w, "The fire burns you."), "{:?}", w.messages());
+    assert!(
+        times_said(&w, "The fire burns you.") == 0,
+        "{:?}",
+        w.messages()
+    );
 }
 
 #[test]
@@ -192,7 +197,7 @@ fn a_creatures_bite_on_the_cloaked_is_answered_in_its_own_turn() {
         w.state.actors[&kobold].hp < 1000,
         "the fire answered the bite"
     );
-    assert!(said(&w, "The fire burns the kobold."));
+    assert!(times_said(&w, "The fire burns the kobold.") > 0);
 }
 
 fn pond(seed: u64) -> World {
@@ -377,7 +382,7 @@ fn the_spells_cast_on_oneself_and_the_presence_lengthens_them() {
         let mut w = showcase(1);
         w.player_mut()
             .spells
-            .insert(sp(spell), crate::skills::Trained::at(10));
+            .insert(spell_id(spell), crate::skills::Trained::at(10));
         w.edit_player().mana_base = 100;
         w.player_mut().mana = 100;
         look(&mut w);

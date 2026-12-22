@@ -157,11 +157,12 @@ struct Row {
 /// The `--time` report, a Markdown table (the weekly run pastes it into its summary): per
 /// generator kind and size, how many levels were made, the median and the worst time of the
 /// whole `generate_measured` call (every attempt, the loot and the population), and the attempts
-/// used, the mean and the most; then each level that could not be made.
+/// used, the mean and the most; then each level that could not be made, and each floor its own
+/// generator failed.
 fn time_table(content: &Content, args: &SweepArgs) -> Result<String, String> {
     let finder = crate::finder(content, args.talents.as_deref())?;
     let mut rows: BTreeMap<(Option<GeneratorKind>, (i32, i32)), Row> = BTreeMap::new();
-    let mut failures = Vec::new();
+    let (mut failures, mut fallbacks) = (Vec::new(), Vec::new());
     for (campaign, id) in levels(content, args)? {
         for seed in 1..=args.seeds {
             let how = (finder, args.area_size);
@@ -169,9 +170,13 @@ fn time_table(content: &Content, args: &SweepArgs) -> Result<String, String> {
             let row = rows.entry((effort.kind, effort.size)).or_default();
             row.times.push(took);
             row.attempts.push(effort.attempts);
-            if let Err(e) = made {
-                row.failed += 1;
-                failures.push(format!("- seed {seed} {id}: {e}"));
+            match made {
+                Err(e) => {
+                    row.failed += 1;
+                    failures.push(format!("- seed {seed} {id}: {e}"));
+                }
+                Ok(_) if effort.fell_back() => fallbacks.push(format!("- seed {seed} {id}")),
+                Ok(_) => {}
             }
         }
     }
@@ -204,10 +209,12 @@ fn time_table(content: &Content, args: &SweepArgs) -> Result<String, String> {
             ms(row.times[n - 1]),
         );
     }
-    if !failures.is_empty() {
-        out.push_str("\nCould not be made:\n\n");
-        out.push_str(&failures.join("\n"));
-        out.push('\n');
+    let lists = [
+        ("Could not be made", failures),
+        ("Fell back to a plain cave", fallbacks),
+    ];
+    for (what, list) in lists.iter().filter(|(_, list)| !list.is_empty()) {
+        let _ = writeln!(out, "\n{what}:\n\n{}", list.join("\n"));
     }
     Ok(out)
 }

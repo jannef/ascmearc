@@ -98,6 +98,8 @@ macro_rules! cfg_if {
 
 #[cfg(test)]
 pub(crate) mod test_actors;
+#[cfg(test)]
+pub(crate) mod test_casters;
 
 // The run, the turn, and time (docs/dev/world.md, saves.md, rendering.md's perception).
 mod turn;
@@ -379,7 +381,7 @@ pub struct WorldState {
     pub(crate) encounter: Option<levels::encounter::Pending>,
     /// The parting the player must answer before anything else (`world/people/quarrel.rs`).
     pub(crate) parting: Option<people::quarrel::Parting>,
-    /// The endless branches' floors made and depths reached (`world/levels/endless.rs`).
+    /// The endless branches' floors made (`world/levels/endless.rs`).
     pub(crate) endless: levels::endless::EndlessFloors,
     /// The Pits' records by their integers (`world/levels/pit.rs`).
     pub(crate) pits: BTreeMap<u32, levels::pit::Pit>,
@@ -1108,6 +1110,9 @@ impl World {
         if on_surface {
             world.arrive_on_surface(place.as_deref())?;
         }
+        // Where a run starts is no arrival: known, and never paid.
+        let start = world.place_at(world.player_pos()).to_owned();
+        world.state.quests.arrive(&world.content, &start);
         if let Some(lineage) = lineage {
             world.be_born_of(&lineage.template);
         }
@@ -1716,11 +1721,13 @@ impl World {
         #[cfg(debug_assertions)]
         self.check_derived();
         debug_assert!(self.blow.at_rest(), "a blow's state outlived it");
-        (self.action, self.blow) = Default::default();
+        self.blow = Default::default();
+        let action = std::mem::take(&mut self.action);
         Outcome {
             took_turn: self.state.turn != turn,
             elapsed: self.state.time.since(time),
             events,
+            fallbacks: action.fallbacks,
         }
     }
 

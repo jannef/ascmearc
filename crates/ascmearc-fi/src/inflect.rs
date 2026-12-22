@@ -329,10 +329,7 @@ pub(crate) fn weaken(stem: &[char], grad: Grad) -> Result<Vec<char>, String> {
         out.pop();
     }
     out.extend(weak.chars());
-    if let [.., a, b] = out[..]
-        && is_vowel(a)
-        && b == stem[end]
-    {
+    if matches!(out[..], [.., a, b] if is_vowel(a) && b == stem[end]) {
         out.push('\'');
     }
     out.extend_from_slice(&stem[end..]);

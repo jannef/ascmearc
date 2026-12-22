@@ -108,17 +108,9 @@ impl World {
     /// The rite is done at the altar at `at`: it becomes an old altar (module docs), the rite's
     /// deed is done, and a town's level turns the town.
     pub(super) fn make_old(&mut self, rite: Rite, at: Pos) {
-        let content = self.content.clone();
         let old = Altar::of(Alignment::Neutral);
-        let level = self.state.current_mut();
-        level.altars.insert(at, old);
-        match content.altar_glow(&old) {
-            Some(glow) => level.lights.insert(at, glow),
-            None => level.lights.remove(&at),
-        };
-        if let Some(terrain) = content.altars().terrain {
-            self.set_terrain(at, terrain);
-        }
+        self.state.current_mut().altars.insert(at, old);
+        self.set_light(at, self.content.altar_glow(&old));
         self.say(msg::classes::ALTAR_MADE_OLD);
         self.player_did(rite.deed());
         self.outrage_town_here();

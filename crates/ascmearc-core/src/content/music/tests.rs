@@ -241,26 +241,14 @@ fn a_cue_names_a_piece_of_the_folder_and_a_place_once() {
 }
 
 #[test]
-fn a_performers_cue_names_a_creature_an_instrument_and_a_loudness() {
-    let performer =
-        |extra: &str| format!("[[cue]]\nperformer = \"organist\"\npiece = \"t\"\n{extra}");
-    let whole = performer("instrument = \"portative_organ\"\nloudness = 80\n");
+fn a_performers_cue_names_a_creature_and_a_piece() {
+    let whole = "[[cue]]\nperformer = \"organist\"\npiece = \"t\"\n";
     let mut files = files(SCORE, PERFORMANCE);
-    files.insert("music/cues.toml", &whole);
+    files.insert("music/cues.toml", whole);
     let pieces = loaded(&files).expect("loads");
-    assert_eq!(pieces.performers().len(), 1);
-    assert_eq!(pieces.performers()[0].loudness, 80);
-    // Not found until the creatures and the terrain are loaded.
-    assert_eq!(pieces.performers()[0].ids, None);
+    assert_eq!(pieces.performed_by("organist"), Some(0));
+    assert_eq!(pieces.performed_by("bagpiper"), None);
     for (text, says) in [
-        (
-            performer("loudness = 80\n"),
-            "needs an `instrument` and a `loudness`",
-        ),
-        (
-            performer("instrument = \"portative_organ\"\nloudness = 0\n"),
-            "`loudness` is 0: 1 to 300",
-        ),
         (
             format!("{whole}{whole}"),
             "the performer `organist` has two cues",
@@ -270,12 +258,7 @@ fn a_performers_cue_names_a_creature_an_instrument_and_a_loudness() {
             "names a `place` or a `performer`, and not both",
         ),
         (
-            "[[cue]]\nplace = \"title\"\npiece = \"t\"\nloudness = 3\n".to_string(),
-            "only a performer's has",
-        ),
-        (
-            "[[cue]]\nperformer = \"organist\"\ninstrument = \"portative_organ\"\nloudness = 80\npiece = \"u\"\n"
-                .to_string(),
+            whole.replace("\"t\"", "\"u\""),
             "the performer `organist` names the piece `u`",
         ),
     ] {
@@ -285,27 +268,19 @@ fn a_performers_cue_names_a_creature_an_instrument_and_a_loudness() {
         assert_eq!(file, "music/cues.toml", "{text}");
         assert!(message.contains(says), "{message}");
     }
-    // A creature or an instrument the content does not have (a world without the organist's
-    // campaign): the content loads, and the performer plays nowhere.
+    // A creature the content does not have (a world without the organist's campaign), or one that
+    // makes no music: the content loads, with a warning, which the game logs and `cargo xtask
+    // music --check` fails on (a typo).
     let cues = include_str!("../../../../../assets/music/cues.toml");
-    for (from, to) in [
-        ("performer = \"organist\"", "performer = \"bagpiper\""),
-        (
-            "instrument = \"portative_organ\"",
-            "instrument = \"bagpipes\"",
-        ),
-    ] {
+    for creature in ["bagpiper", "rat"] {
         let mut files = ContentFiles::builtin();
-        files.insert("music/cues.toml", &cues.replacen(from, to, 1));
+        let cues = cues.replacen("\"organist\"", &format!("\"{creature}\""), 1);
+        files.insert("music/cues.toml", &cues);
         let content = Content::load(&files).expect("loads");
-        assert_eq!(content.music().performers()[0].ids, None, "{to}");
-        // A warning, which the game logs and `cargo xtask music --check` fails on (a typo).
         let warnings = content.music().warnings();
         assert_eq!(warnings.len(), 1, "{warnings:?}");
-        assert!(warnings[0].starts_with("music/cues.toml: the performer `"));
-        assert!(warnings[0].ends_with("it plays nowhere"), "{warnings:?}");
-        let organist = content.creature_id("organist").expect("an organist");
-        assert!(content.music().performed_by(organist).is_none());
+        assert!(warnings[0].starts_with(&format!("music/cues.toml: `{creature}`")));
+        assert_eq!(content.music().performed_by("organist"), None);
     }
 }
 

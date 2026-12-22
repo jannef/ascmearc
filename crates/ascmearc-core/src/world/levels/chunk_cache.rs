@@ -12,8 +12,8 @@ use crate::content::TerrainId;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 
-/// How many evicted chunks' bases are kept: 32 natively, 8 on the web (§8.4).
-const ROOM: usize = if cfg!(target_arch = "wasm32") { 8 } else { 32 };
+/// How many evicted chunks' bases are kept (§8.4).
+const ROOM: usize = 32;
 
 /// A chunk of a level: the level's id and the chunk.
 type Key = (String, Chunk);

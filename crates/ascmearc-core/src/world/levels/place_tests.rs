@@ -9,7 +9,7 @@ use crate::content::{CreatureSpawn, LevelKind};
 use crate::geom::{Dir, Pos};
 use crate::light::Light;
 use crate::temperature::Temperature;
-use crate::test_support::{chunked_world_made, run, said_text, stand_at, world};
+use crate::test_support::{chunked_world_made, run, stand_at, times_said, world};
 use crate::world::levels::travel::make_creature;
 use crate::world::{ChunkRecord, World};
 
@@ -167,7 +167,7 @@ fn a_step_into_another_places_chunk_says_its_arrival_line() {
         .expect("an arrival line")
         .to_owned();
     run(&mut w, "move:E");
-    assert!(said_text(&w, &line));
+    assert!(times_said(&w, &line) > 0);
 }
 
 #[test]
@@ -178,15 +178,15 @@ fn a_step_within_one_place_says_no_arrival_line() {
         .to_owned();
     stand_at(&mut w, west_edge().step(crate::geom::Dir::W));
     run(&mut w, "move:E");
-    assert!(!said_text(&w, &line));
+    assert!(times_said(&w, &line) == 0);
 }
 
 #[test]
 fn a_step_into_a_reach_quests_place_reaches_it() {
     let mut w = two_places("local:14,27", "fennmynster:3");
     run(&mut w, "quest_given:fen_minster move:E");
-    let reached = w.state.quests.record("fen_minster").map(|r| r.reached);
-    assert_eq!(reached, Some(true));
+    let progress: Vec<_> = (w.quest_progress().into_iter()).map(|(_, p)| p).collect();
+    assert_eq!(progress, [(1, 1)]);
 }
 
 #[test]

@@ -4,11 +4,10 @@
 //! value 10 with its experience; `amnesia` takes one more, `blank` every spell; a creature loses
 //! nothing; the protected half may lose value but never forget.
 
-use super::caster_tests::{kobold, sp};
 use super::learn_tests::{given, kitted, set_decipher};
 use super::miscast::Aim;
 use crate::content::Miscast;
-use crate::test_support::{draws, run, said, scene};
+use crate::test_support::{draws, kobold_at, run, said, scene, spell_id};
 use crate::world::*;
 
 /// The built-in entry `id`.
@@ -22,7 +21,7 @@ fn entry(w: &World, id: &str) -> Miscast {
 /// Miscast `id` befalls `caster` after a cast of `spell`.
 fn befall(w: &mut World, caster: ActorId, spell: &str, id: &str) {
     let content = w.content.clone();
-    let spell = sp(spell);
+    let spell = spell_id(spell);
     let me = w.state.actors[&caster].clone();
     let cast = super::cast::Cast::by_creature(&me, &content, (spell, content.spell(spell)));
     let entry = entry(w, id);
@@ -36,7 +35,7 @@ fn befall(w: &mut World, caster: ActorId, spell: &str, id: &str) {
 
 /// The player's value in `spell`.
 fn value(w: &World, spell: &str) -> Option<u8> {
-    (w.state.player().spell_value(&w.content, sp(spell))).map(|t| t.value)
+    (w.state.player().spell_value(&w.content, spell_id(spell))).map(|t| t.value)
 }
 
 #[test]
@@ -53,7 +52,9 @@ fn value_loss_stops_at_10_and_keeps_the_marks() {
         value: start,
         marks: 77,
     };
-    w.player_mut().spells.insert(sp("magic_missile"), trained);
+    w.player_mut()
+        .spells
+        .insert(spell_id("magic_missile"), trained);
     befall(&mut w, player, "magic_missile", "stumble");
     assert_eq!(value(&w, "magic_missile"), Some(start - stumble));
     befall(&mut w, player, "magic_missile", "falter");
@@ -63,14 +64,19 @@ fn value_loss_stops_at_10_and_keeps_the_marks() {
     let marks = (w
         .state
         .player()
-        .spell_value(&w.content, sp("magic_missile")))
+        .spell_value(&w.content, spell_id("magic_missile")))
     .map(|t| t.marks);
     assert_eq!(marks, Some(77), "the marks kept");
     // A class's spell never trained is at 10 already: nothing more, nothing written.
     let mut w = kitted("wizard");
     befall(&mut w, player, "magic_missile", "falter");
     assert_eq!(value(&w, "magic_missile"), Some(10));
-    assert!(!w.state.player().spells.contains_key(&sp("magic_missile")));
+    assert!(
+        !w.state
+            .player()
+            .spells
+            .contains_key(&spell_id("magic_missile"))
+    );
 }
 
 #[test]
@@ -79,13 +85,16 @@ fn forgetting_takes_a_learned_spell_and_a_class_spell_alike() {
     let player = w.state.player;
     w.player_mut()
         .spells
-        .insert(sp("spark"), crate::skills::Trained::at(30));
+        .insert(spell_id("spark"), crate::skills::Trained::at(30));
     befall(&mut w, player, "spark", "forgetting");
-    assert!(!w.state.player().spells.contains_key(&sp("spark")), "gone");
+    assert!(
+        !w.state.player().spells.contains_key(&spell_id("spark")),
+        "gone"
+    );
     assert_eq!(value(&w, "spark"), None);
 
     // The class's Magic missile, trained or not, is marked at value 0.
-    let ray = sp("magic_missile");
+    let ray = spell_id("magic_missile");
     assert!(w.state.player().knows_spell(&w.content, ray));
     befall(&mut w, player, "magic_missile", "forgetting");
     let me = w.state.player();
@@ -99,7 +108,7 @@ fn forgetting_takes_a_learned_spell_and_a_class_spell_alike() {
         "not in the abilities menu"
     );
     // Casting it is refused, with no time.
-    kobold(&mut w, 2, 1000);
+    kobold_at(&mut w, (2, 0), 1000);
     w.player_mut().mana = 40;
     let here = w.player_pos();
     let out = w.apply(&Action::Cast(
@@ -120,7 +129,7 @@ fn the_grimoire_teaches_a_forgotten_spell_again_with_its_experience() {
     let mut w = kitted("wizard");
     let player = w.state.player;
     set_decipher(&mut w, 200);
-    let ray = sp("magic_missile");
+    let ray = spell_id("magic_missile");
     befall(&mut w, player, "magic_missile", "forgetting");
     let difficulty = w.content.spell(ray).difficulty;
     let xp = w.content.experience().spell_xp(difficulty);
@@ -141,12 +150,12 @@ fn the_grimoire_teaches_a_forgotten_spell_again_with_its_experience() {
         value: 40,
         marks: 90,
     };
-    w.player_mut().spells.insert(sp("frost"), trained);
+    w.player_mut().spells.insert(spell_id("frost"), trained);
     befall(&mut w, player, "frost", "forgetting");
     let item = given(&mut w, "grimoire_of_frost");
     let before = w.state.experience;
     run(&mut w, &format!("read:{item}"));
-    let frost = w.state.player().spell_value(&w.content, sp("frost"));
+    let frost = w.state.player().spell_value(&w.content, spell_id("frost"));
     assert_eq!(
         frost,
         Some(crate::skills::Trained::at(10)),
@@ -155,7 +164,7 @@ fn the_grimoire_teaches_a_forgotten_spell_again_with_its_experience() {
     let paid = w
         .content
         .experience()
-        .spell_xp(w.content.spell(sp("frost")).difficulty);
+        .spell_xp(w.content.spell(spell_id("frost")).difficulty);
     assert_eq!(w.state.experience - before, paid);
 }
 
@@ -166,14 +175,14 @@ fn amnesia_takes_one_more_and_blank_takes_every_spell() {
     for s in ["spark", "frost", "fireball"] {
         w.player_mut()
             .spells
-            .insert(sp(s), crate::skills::Trained::at(10));
+            .insert(spell_id(s), crate::skills::Trained::at(10));
     }
     let known = w.state.player().known_spells(&w.content).len();
     assert!(known >= 4, "{known}");
     befall(&mut w, player, "spark", "amnesia");
     let after = w.state.player().known_spells(&w.content);
     assert_eq!(after.len(), known - 2);
-    assert!(!after.contains(&sp("spark")), "the spell cast first");
+    assert!(!after.contains(&spell_id("spark")), "the spell cast first");
     let left = w.content.spell(after[0]).id.clone();
     befall(&mut w, player, &left, "blank");
     assert!(w.state.player().known_spells(&w.content).is_empty());
@@ -184,7 +193,7 @@ fn amnesia_takes_one_more_and_blank_takes_every_spell() {
         for s in ["spark", "frost", "fireball"] {
             w.player_mut()
                 .spells
-                .insert(sp(s), crate::skills::Trained::at(10));
+                .insert(spell_id(s), crate::skills::Trained::at(10));
         }
         befall(&mut w, player, "spark", "amnesia");
         w.state.player().known_spells(&w.content)
@@ -202,12 +211,12 @@ fn the_player_is_told_what_was_lost_by_name() {
     assert_eq!(last(&w), entry(&w, "stumble").message);
     w.player_mut()
         .spells
-        .insert(sp("ray_of_frost"), crate::skills::Trained::at(40));
+        .insert(spell_id("ray_of_frost"), crate::skills::Trained::at(40));
     befall(&mut w, player, "ray_of_frost", "falter");
     assert_eq!(last(&w), "You know Ray of frost less well than you did.");
     w.player_mut()
         .spells
-        .insert(sp("frost"), crate::skills::Trained::at(10));
+        .insert(spell_id("frost"), crate::skills::Trained::at(10));
     befall(&mut w, player, "frost", "forgetting");
     assert_eq!(last(&w), "You have forgotten Frost.");
 }
@@ -215,7 +224,7 @@ fn the_player_is_told_what_was_lost_by_name() {
 #[test]
 fn a_creatures_values_and_spells_are_its_kinds() {
     let mut w = kitted("wizard");
-    let k = kobold(&mut w, 2, 1000);
+    let k = kobold_at(&mut w, (2, 0), 1000);
     let rng = draws(&w);
     let before = w.state.actors[&k].clone();
     for id in ["stumble", "falter", "forgetting", "amnesia", "blank"] {

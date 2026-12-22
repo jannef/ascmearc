@@ -163,7 +163,8 @@ impl Compose {
         made
     }
 
-    /// Makes the light for visual time `time`, if it would differ from the one last made.
+    /// Makes the light for visual time `time`, if it would differ from the one last made. True
+    /// when made.
     pub(super) fn run(
         &mut self,
         gpu: &Gpu,
@@ -171,13 +172,13 @@ impl Compose {
         encoder: &mut wgpu::CommandEncoder,
         frame: &BindGroup,
         time: f32,
-    ) {
+    ) -> bool {
         // A light that moved when it was last made is made once more when it has stopped: an
         // ease ends at its light, not a frame short of it.
         let moved = self.made.is_some_and(|(at, moved)| moved && at != time);
         let moving = self.moves && self.made.is_none_or(|(at, _)| at != time);
         if !(self.stale || moved || moving) {
-            return;
+            return false;
         }
         (self.stale, self.made) = (false, Some((time, self.moves)));
         #[cfg(test)]
@@ -238,5 +239,6 @@ impl Compose {
             pass.set_bind_group(0, frame, &[]);
             super::cover(&mut pass, pipeline, group);
         }
+        true
     }
 }

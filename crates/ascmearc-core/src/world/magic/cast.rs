@@ -331,10 +331,7 @@ impl World {
             if kept && self.state.death.is_none() {
                 self.say(msg::magic::WRITING_DOES_NOT_FADE);
             }
-            if let Some(death) = &mut self.state.death {
-                death.by = None;
-                death.cause = Some(Cause::Scroll(object));
-            }
+            self.died_by_own(Cause::Scroll(object));
         }
         done
     }
@@ -902,11 +899,8 @@ impl World {
             self.turn_back(&turned, &mut back);
             self.spell_lands(turned.reflector, (def, &cast.riders), back, None, events);
         }
-        if let Some(death) = &mut self.state.death
-            && !matches!(cast.pay, Pay::Scroll(..))
-        {
-            death.by = None;
-            death.cause = Some(Cause::Spell(cast.spell));
+        if !matches!(cast.pay, Pay::Scroll(..)) {
+            self.died_by_own(Cause::Spell(cast.spell));
         }
         true
     }

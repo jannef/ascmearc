@@ -506,7 +506,7 @@ fn lay(template: &mut LevelTemplate, content: &Content, pal: Palette, (p, t): (P
     let old = template.terrain[p];
     crate::ground::keep(
         content,
-        (&mut template.ground, Some(pal.floor)),
+        (&mut template.ground, || Some(pal.floor)),
         p,
         (old, t),
     );

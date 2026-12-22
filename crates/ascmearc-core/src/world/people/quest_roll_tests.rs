@@ -194,8 +194,11 @@ fn only_the_branches_the_player_can_enter_are_drawn() {
         let c = content.creature_id(c).expect("a type");
         content.creature(c).unique || content.creature(c).animated.is_some()
     };
+    // Nor is a type no floor's danger draws.
+    let ever = def(&w, "bounty").candidates(&content, &|_| true);
+    let drawn = |c: &String| ever.iter().any(|e| e.target == *c);
     let only_fen: Vec<&String> = (fen.iter())
-        .filter(|c| !open.contains(c) && !unique(c))
+        .filter(|c| !open.contains(c) && !unique(c) && drawn(c))
         .collect();
     assert!(!only_fen.is_empty(), "the fen has its own");
     let pool = |w: &World| -> Vec<String> {

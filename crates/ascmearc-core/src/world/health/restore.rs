@@ -2,11 +2,11 @@
 //! "Unique items"): whatever dies within its radius of one who wears it, the wearer too, friend
 //! or foe, is by its chance restored to full health instead, never the undead. The one check,
 //! [`World::restored`], runs where a death is decided and before anything of the death procedure:
-//! in [`World::hurt`] at 0 hit points (every blow, missile, spell, trap, status, disease,
-//! starving, drowning, fall, fire, and altar), and in the deaths that do not pass through it
-//! (a disease's Toughness run out, a vortex's burst, the player
-//! choking on food). Restored, the creature did not die: no `Died` event, no corpse or loot, no
-//! experience or kill counted, no on-death effect; the player's run goes on.
+//! in [`World::spared`] (every death of [`World::hurt`]: blow, missile, spell, trap, status,
+//! disease, starving, drowning, fall, fire, and altar; and a disease's Toughness run out), and
+//! alone in the two deaths nothing else undoes (a vortex's burst, the player choking on food).
+//! Restored, the creature did not die: no `Died` event, no corpse or loot, no experience
+//! or kill counted, no on-death effect; the player's run goes on.
 
 use crate::action::Event;
 use crate::content::{Power, Trait};

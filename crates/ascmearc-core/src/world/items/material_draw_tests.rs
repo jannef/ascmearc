@@ -6,11 +6,8 @@
 
 use crate::content::{Content, Fit, MaterialId, ObjectDef};
 use crate::rng::Rng;
+use crate::test_support::builtin;
 use crate::variant::{self, PER_MILLION, Source};
-
-fn builtin() -> Content {
-    Content::builtin().expect("built-in content")
-}
 
 /// The share of `weights` in parts per million that `which` picks.
 fn share(weights: &[(MaterialId, u32)], which: impl Fn(MaterialId) -> bool) -> u32 {

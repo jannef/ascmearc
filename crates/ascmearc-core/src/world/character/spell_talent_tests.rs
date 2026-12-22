@@ -7,16 +7,16 @@
 
 use crate::content::Choice;
 use crate::skills::Effect;
-use crate::world::magic::caster_tests::{kobold, reach, sp, world_with};
+use crate::test_support::{kobold_at, level_to_spent, no_miscasts, showcase_caster, spell_id};
 use crate::world::*;
 use std::sync::LazyLock;
 
-static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(crate::world::magic::caster_tests::quiet);
+static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(no_miscasts);
 
 /// What the player's `spell` costs them now, and how far it reaches.
 fn cost_and_range(w: &World, spell: &str) -> (i32, Option<i32>) {
     let content = w.content().clone();
-    let def = content.spell(sp(spell));
+    let def = content.spell(spell_id(spell));
     let me = w.state.player();
     (
         me.spell_cost(&content, def),
@@ -26,8 +26,8 @@ fn cost_and_range(w: &World, spell: &str) -> (i32, Option<i32>) {
 
 #[test]
 fn school_focus_cheapens_and_lengthens_only_its_own_spells() {
-    let mut w = world_with(BUILTIN.clone(), "wizard");
-    reach(&mut w, 3);
+    let mut w = showcase_caster(BUILTIN.clone(), "wizard");
+    level_to_spent(&mut w, 3);
     let (missile, frost, mend) = (
         cost_and_range(&w, "magic_missile"),
         cost_and_range(&w, "ray_of_frost"),
@@ -69,7 +69,7 @@ fn school_focus_is_chosen_among_schools_and_elements() {
 
 #[test]
 fn arcane_training_reads_decipher_script_ten_points_deeper_for_the_trained_only() {
-    let mut w = world_with(BUILTIN.clone(), "wizard");
+    let mut w = showcase_caster(BUILTIN.clone(), "wizard");
     let content = w.content.clone();
     assert!(
         w.state
@@ -117,13 +117,13 @@ const OPTIONAL: [(&str, Option<&str>); 2] =
 
 /// A level-60 wizard knowing the three spells.
 fn wizard() -> World {
-    let mut w = world_with(BUILTIN.clone(), "wizard");
-    reach(&mut w, 60);
+    let mut w = showcase_caster(BUILTIN.clone(), "wizard");
+    level_to_spent(&mut w, 60);
     w.edit_player().mana_base = 500;
     for spell in ["fireball", "magic_missile", "ray_of_frost"] {
         w.player_mut()
             .spells
-            .insert(sp(spell), crate::skills::Trained::at(10));
+            .insert(spell_id(spell), crate::skills::Trained::at(10));
     }
     w
 }
@@ -141,7 +141,7 @@ fn holding(w: &mut World, mask: u32) {
 #[test]
 fn every_talent_combination_casts() {
     let mut w = wizard();
-    let target = kobold(&mut w, 3, 10_000);
+    let target = kobold_at(&mut w, (3, 0), 10_000);
     for mask in 0..(1u32 << OPTIONAL.len()) {
         holding(&mut w, mask);
         for spell in ["fireball", "magic_missile", "ray_of_frost"] {
@@ -163,7 +163,7 @@ fn no_talent_combination_holds_a_spells_roll_below_its_own() {
         let mut w = plain.clone();
         holding(&mut w, mask);
         for spell in ["fireball", "magic_missile", "ray_of_frost"] {
-            let def = BUILTIN.spell(sp(spell));
+            let def = BUILTIN.spell(spell_id(spell));
             let roll = |w: &World| {
                 (w.state.player().spell_roll(&BUILTIN, def, CastBy::Own)).expect("a roll")
             };
@@ -179,14 +179,14 @@ fn no_talent_combination_holds_a_spells_roll_below_its_own() {
 
 /// The player's own roll of `spell` now, as text.
 fn roll(w: &World, spell: &str) -> String {
-    let def = BUILTIN.spell(sp(spell));
+    let def = BUILTIN.spell(spell_id(spell));
     let roll = w.state.player().spell_roll(&BUILTIN, def, CastBy::Own);
     roll.map(|r| r.to_string()).unwrap_or_default()
 }
 
 /// A wizard of level 1 with every score 10 (no rung by stats), holding `talents`.
 fn plain_wizard(talents: &[(&str, Option<&str>)]) -> World {
-    let mut w = world_with(BUILTIN.clone(), "wizard");
+    let mut w = showcase_caster(BUILTIN.clone(), "wizard");
     crate::world::magic::cast_tests::scores(&mut w, &[]);
     for (id, choice) in talents {
         w.player_takes(id, *choice);
@@ -216,7 +216,7 @@ fn brimming_rolls_a_die_more_and_costs_a_tenth_more() {
     assert_eq!(roll(&w, "fireball"), "5d6");
     assert_eq!(roll(&w, "cure_wounds"), "3d6", "healing too");
     assert_eq!(roll(&w, "scorching_ray"), "3d6");
-    let def = BUILTIN.spell(sp("fireball"));
+    let def = BUILTIN.spell(spell_id("fireball"));
     let (before, after) = (
         base.state.player().spell_cost(&BUILTIN, def),
         w.state.player().spell_cost(&BUILTIN, def),
@@ -228,8 +228,8 @@ fn brimming_rolls_a_die_more_and_costs_a_tenth_more() {
 fn sure_hand_sets_its_hook() {
     let w = plain_wizard(&[("sure_hand", None)]);
     let me = w.state.player();
-    let frost = me.spell_mods(&BUILTIN, BUILTIN.spell(sp("ray_of_frost")));
-    let fire = me.spell_mods(&BUILTIN, BUILTIN.spell(sp("fireball")));
+    let frost = me.spell_mods(&BUILTIN, BUILTIN.spell(spell_id("ray_of_frost")));
+    let fire = me.spell_mods(&BUILTIN, BUILTIN.spell(spell_id("fireball")));
     assert_eq!((frost.reroll, fire.reroll), (1, 1), "every spell's 1s");
 }
 
@@ -237,9 +237,9 @@ fn sure_hand_sets_its_hook() {
 fn scroll_adept_reads_a_spell_scroll_a_rung_higher() {
     // The scroll of lightning casts at rung 2 (8d6, 48 at most); Scroll adept, the wizard's at
     // level 1, takes it a rung higher (10d6), whatever the reader's Intelligence.
-    let mut w = world_with(BUILTIN.clone(), "wizard");
+    let mut w = showcase_caster(BUILTIN.clone(), "wizard");
     crate::world::magic::cast_tests::scores(&mut w, &[]);
-    let def = BUILTIN.spell(sp("lightning_bolt"));
+    let def = BUILTIN.spell(spell_id("lightning_bolt"));
     let at = |w: &World| {
         let me = w.state.player();
         me.spell_roll(&BUILTIN, def, CastBy::Scroll(2))
@@ -254,16 +254,16 @@ fn scroll_adept_reads_a_spell_scroll_a_rung_higher() {
 fn a_scroll_read_with_scroll_adept_strikes_past_the_scrolls_own_rung() {
     // Read for real, its decipher check made (a natural 24) and its bolt's draw rigged past the
     // scroll's own 48: the kobold loses all of it.
-    let mut w = world_with(BUILTIN.clone(), "wizard");
+    let mut w = showcase_caster(BUILTIN.clone(), "wizard");
     let content = w.content.clone();
     crate::world::magic::cast_tests::scores(&mut w, &[]);
-    let def = BUILTIN.spell(sp("lightning_bolt"));
+    let def = BUILTIN.spell(spell_id("lightning_bolt"));
     let ten = (w
         .state
         .player()
         .spell_roll(&BUILTIN, def, CastBy::Scroll(2)))
     .expect("a roll");
-    let target = kobold(&mut w, 2, 10_000);
+    let target = kobold_at(&mut w, (2, 0), 10_000);
     let scroll = BUILTIN
         .object_id("scroll_of_lightning")
         .expect("the scroll");

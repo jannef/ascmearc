@@ -7,7 +7,7 @@ use crate::action::Action;
 use crate::content::{OutcomeDef, OutcomeKind, OutcomeTier};
 use crate::magic::Rarity;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{builtin, said_text as said, scene};
+use crate::test_support::{builtin, scene, times_said};
 use crate::world::World;
 
 /// A room with an altar at (5, 2), the player beside it at (4, 3).
@@ -95,7 +95,7 @@ fn gift_raises_a_stat_and_its_potential_for_good() {
     let mut w = world();
     let (score, potential) = scores(&w);
     befall(&mut w, "gift");
-    assert!(said(&w, "You feel changed."));
+    assert!(times_said(&w, "You feel changed.") > 0);
     let (s, p) = scores(&w);
     assert!((1..=3).contains(&(s - score)), "{score} -> {s}");
     assert_eq!(s - score, p - potential);
@@ -106,7 +106,7 @@ fn wrath_lowers_a_stat_and_its_potential_never_below_three() {
     let mut w = world();
     let (score, potential) = scores(&w);
     befall(&mut w, "wrath");
-    assert!(said(&w, "You feel lessened, forever."));
+    assert!(times_said(&w, "You feel lessened, forever.") > 0);
     let (s, p) = scores(&w);
     assert!((1..=3).contains(&(score - s)), "{score} -> {s}");
     assert!((1..=3).contains(&(potential - p)), "{potential} -> {p}");
@@ -115,10 +115,12 @@ fn wrath_lowers_a_stat_and_its_potential_never_below_three() {
     w.edit_player().stats = Stats::new(PerStat::splat(3), PerStat::splat(3));
     befall(&mut w, "wrath");
     assert_eq!(scores(&w), (18, 18));
-    assert!(said(
-        &w,
-        "Something reaches for you, and finds too little to take."
-    ));
+    assert!(
+        times_said(
+            &w,
+            "Something reaches for you, and finds too little to take."
+        ) > 0
+    );
 }
 
 #[test]
@@ -143,7 +145,7 @@ fn exalted_gives_a_whole_level_with_its_choices() {
     let mut w = world();
     assert_eq!(w.player_level(), 1);
     befall(&mut w, "exalted");
-    assert!(said(&w, "Power floods into you."));
+    assert!(times_said(&w, "Power floods into you.") > 0);
     assert_eq!(w.player_level(), 2);
     let factor = w.experience_factor();
     assert_eq!(
@@ -164,8 +166,8 @@ fn unmade_takes_a_level_back_and_the_level_regained_gives_no_choices() {
     assert!(w.due().is_none());
     let (hp_base, mana_base) = (w.state.player().hp_base, w.state.player().mana_base);
     befall(&mut w, "unmade");
-    assert!(said(&w, "Your past slips away from you."));
-    assert!(said(&w, "You are level 2 again."));
+    assert!(times_said(&w, "Your past slips away from you.") > 0);
+    assert!(times_said(&w, "You are level 2 again.") > 0);
     assert_eq!(w.player_level(), 2);
     assert_eq!(
         w.player_xp(),
@@ -194,7 +196,7 @@ fn unmade_takes_a_level_back_and_the_level_regained_gives_no_choices() {
 fn unmade_at_level_one_takes_the_experience_toward_the_next() {
     let mut w = world();
     befall(&mut w, "unmade");
-    assert!(said(&w, "Something gropes at your past, and finds none."));
+    assert!(times_said(&w, "Something gropes at your past, and finds none.") > 0);
     w.grant_xp(10);
     befall(&mut w, "unmade");
     assert_eq!(w.player_xp(), 0);
@@ -206,7 +208,7 @@ fn chosen_gives_a_talent_for_life_outside_the_picks() {
     let mut w = world();
     let held = w.state.player().rare().talents.len();
     befall(&mut w, "chosen");
-    assert!(said(&w, "You have been chosen."));
+    assert!(times_said(&w, "You have been chosen.") > 0);
     let me = w.state.player();
     assert_eq!(me.rare().talents.len(), held + 1);
     assert_eq!(me.rare().boons.len(), 1);
@@ -225,7 +227,7 @@ fn chosen_gives_a_talent_for_life_outside_the_picks() {
 fn forsaken_marks_with_a_flaw_kept_through_a_save() {
     let mut w = world();
     befall(&mut w, "forsaken");
-    assert!(said(&w, "You have been marked."));
+    assert!(times_said(&w, "You have been marked.") > 0);
     let me = w.state.player();
     assert_eq!(me.rare().boons.len(), 1);
     let flaw = me.rare().boons[0].id.clone();
@@ -251,10 +253,7 @@ fn forsaken_marks_with_a_flaw_kept_through_a_save() {
         w.player_takes(f, None);
     }
     befall(&mut w, "forsaken");
-    assert!(said(
-        &w,
-        "Something marks you, and finds the mark already made."
-    ));
+    assert!(times_said(&w, "Something marks you, and finds the mark already made.") > 0);
     assert!(w.state.player().rare().boons.is_empty());
 }
 

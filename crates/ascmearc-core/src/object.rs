@@ -928,6 +928,7 @@ pub fn add_to_inventory_at(inventory: &mut Vec<Stack>, stack: Stack, content: &C
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::builtin as content;
 
     /// A stack keeps its object and count inline and every field most stacks leave empty behind
     /// one pointer: 16 bytes, where it was 80.
@@ -1016,10 +1017,6 @@ mod tests {
     fn item_ids_are_pointers() {
         assert!(std::mem::size_of::<ItemPart>() <= 32);
         assert!(std::mem::size_of::<crate::magic::Affix>() <= 16);
-    }
-
-    fn content() -> Content {
-        Content::builtin().expect("built-in content")
     }
 
     fn stack(content: &Content, id: &str, count: u32) -> Stack {

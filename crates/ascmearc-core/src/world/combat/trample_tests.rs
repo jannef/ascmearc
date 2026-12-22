@@ -5,7 +5,7 @@
 use crate::character::CharacterSpec;
 use crate::combat::{SURE_HIT, roll_natural};
 use crate::content::ContentFiles;
-use crate::test_support::{Scene, blow_label, run, scene};
+use crate::test_support::{Scene, blow_label, run, scene, times_said};
 use crate::world::combat::gather::Gathered;
 use crate::world::*;
 
@@ -163,10 +163,7 @@ fn a_kill_tramples_into_the_fallens_cell() {
     w.apply(&Action::Move(Dir::E));
     assert!(!alive(&w, foe), "the foe fell");
     assert_eq!(w.player_pos(), Pos::new(2, 1), "stepped into its cell");
-    assert!(crate::test_support::said_text(
-        &w,
-        "You surge into the gap."
-    ));
+    assert!(times_said(&w, "You surge into the gap.") > 0);
 }
 
 #[test]

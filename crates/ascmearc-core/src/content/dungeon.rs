@@ -916,6 +916,16 @@ impl DungeonDef {
         self.caves_plan.as_ref()
     }
 
+    /// Its floors with their danger rules, depths, and folk; an endless branch's down to its
+    /// roster's top (one whose danger never rises has none).
+    pub(super) fn folk(&self) -> impl Iterator<Item = (DangerRule, u32, &Spawning)> {
+        let top = |e: Endless| e.roster_depth.min(super::danger::MAX_DANGER.into());
+        (1..=self.endless.map_or(self.depth, top)).filter_map(|depth| {
+            let plan = self.plan(depth)?;
+            Some((plan.danger?, depth, plan.spawning.as_ref()?))
+        })
+    }
+
     /// Every plan of the branch: each depth's and an endless branch's caves plan.
     pub fn plans(&self) -> impl Iterator<Item = &LevelPlan> {
         self.plans.iter().chain(self.caves_plan.as_ref())

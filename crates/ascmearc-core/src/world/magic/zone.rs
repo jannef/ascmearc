@@ -392,6 +392,9 @@ impl World {
         if let Some((ZoneKind::Fire, zone)) = onto {
             self.zone_burns(id, to, zone, events);
         }
+        if !self.stands(id) {
+            return;
+        }
         let mut ends = [onto, self.zone_here(from)].into_iter().flatten();
         if let Some((_, zone)) = ends.find(|(k, _)| *k == ZoneKind::Slick) {
             self.zone_trips(id, zone, events);

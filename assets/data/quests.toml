@@ -21,7 +21,8 @@
 #                level id, or a dungeon branch id for any of its levels), else on every level.
 #                Only your own kills count, those before you were given the quest too (not for
 #                a rolled quest: its kills count from the giving). A unique (a named monster)
-#                is met by its death, at any hand and whenever it died (`count` 1). A tag no
+#                is met by its death, at any hand and whenever it died (`count` 1), and one that
+#                carries the trait counts the same way. A tag no
 #                creature the quest's campaign can meet carries is an error. `what` (optional,
 #                1 to 24 characters) is what the quest calls them instead of the type's name or
 #                the tag's plural (plurals.toml): "greenskins"

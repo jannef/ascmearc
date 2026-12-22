@@ -788,8 +788,8 @@ pub enum Event {
         path: Vec<Pos>,
         end: MissileEnd,
     },
-    /// An actor died where it stood, killed by the attack (or trap) before it, or of status
-    /// effect `of` (it bled to death). Kept when the player saw it (their own death always).
+    /// An actor died where it stood, whatever killed it: of status
+    /// effect `of`, if one did (it bled to death). Kept when the player saw it (their own death always).
     Died {
         actor: ActorId,
         at: Pos,
@@ -1012,4 +1012,7 @@ pub struct Outcome {
     pub elapsed: Duration,
     /// Perceived events, in the order they happened.
     pub events: Vec<Event>,
+    /// The floors made whose branch's generator failed every attempt, each with its seed: a
+    /// fault for the host's log, never shown to the player.
+    pub fallbacks: Vec<(String, u64)>,
 }

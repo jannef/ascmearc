@@ -11,7 +11,7 @@ use crate::action::AttackKind;
 use crate::combat::{Category, Strike};
 use crate::content::Trigger;
 use crate::equipment;
-use crate::test_support::{Scene, said, scene};
+use crate::test_support::{Scene, kobold_at, learn, level_to_spent, said, scene, showcase_caster};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
@@ -877,10 +877,10 @@ const RAY: &str = "shape = \"ray\"\nresolution = \"attack\"\nrange = 6\n\
 /// holding a knife and a shield, with Sword and Board at `value`; the kobold's id. No creature
 /// acts.
 fn reflector(content: Arc<Content>, class: &str, value: u16) -> (World, ActorId) {
-    let mut w = crate::world::magic::caster_tests::world_with(content, class);
-    crate::world::magic::caster_tests::reach(&mut w, 18);
-    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
-    let kobold = crate::world::magic::caster_tests::kobold(&mut w, 2, 10_000);
+    let mut w = showcase_caster(content, class);
+    level_to_spent(&mut w, 18);
+    learn(&mut w, "arcane_bolt");
+    let kobold = kobold_at(&mut w, (2, 0), 10_000);
     give(&mut w, kobold, "wa_knife");
     give(&mut w, kobold, "wa_shield");
     values(
@@ -979,6 +979,22 @@ fn a_spell_turned_back_is_said() {
         "{:#?}",
         said(&w)
     );
+}
+
+#[test]
+fn a_caster_their_own_spell_turned_back_kills_died_by_the_reflectors_hand() {
+    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
+    rig_cast(&mut w, kobold, "use:arcane_bolt", |blows| {
+        blocked_first(blows) && blows.get(1).is_some_and(|b| b.2.is_hit())
+    });
+    (w.player_mut().hp, w.player_mut().mana) = (1, 40);
+    freeze(&mut w);
+    let at = w.state.actors[&kobold].pos;
+    let cast = format!("use:arcane_bolt:{},{}", at.x, at.y);
+    w.apply(&crate::action::parse_actions(&cast).expect("an action")[0]);
+    let death = w.death().expect("dead");
+    let kobolds = w.content().creature_id("kobold");
+    assert_eq!((death.by, death.cause), (kobolds, None));
 }
 
 #[test]

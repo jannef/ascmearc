@@ -8,9 +8,8 @@ use crate::action::parse_actions;
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::SURFACE;
 use crate::geom::Pos;
-use crate::test_support::world;
+use crate::test_support::{kobold_at, world};
 use crate::world::World;
-use crate::world::magic::caster_tests::kobold_at;
 use crate::world::turn::record::Residency;
 
 /// The walk at its start, its ring made (as `walk_map_tests.rs`'s).

@@ -2,10 +2,11 @@
 //! spell its wielder casts at one target strike the hostile creature nearest it within 3 cells
 //! too, for half the harm, with its own roll to hit; never an ally, never with no foe near.
 
-use super::caster_tests::{kobold_at, reach, world_with};
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
-use crate::test_support::{Rolled, rig_each, run, scene};
+use crate::test_support::{
+    Rolled, kobold_at, learn, level_to_spent, rig_each, run, scene, showcase_caster,
+};
 use crate::world::*;
 
 /// The built-in content (no miscasts) with the wizard's Arcane bolt as `body` says.
@@ -35,9 +36,9 @@ fn wizard(body: &str, staff: bool) -> World {
 
 /// [`wizard`] with `content`.
 fn wizard_with(content: Arc<Content>, staff: bool) -> World {
-    let mut w = world_with(content.clone(), "wizard");
-    reach(&mut w, 18);
-    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
+    let mut w = showcase_caster(content.clone(), "wizard");
+    level_to_spent(&mut w, 18);
+    learn(&mut w, "arcane_bolt");
     w.player_forgets("frugal_caster");
     let stack = if staff {
         content.unique("twifeald").expect("Twifeald").stack.clone()

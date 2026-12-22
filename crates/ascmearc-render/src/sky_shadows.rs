@@ -3,7 +3,8 @@
 //! sun or the moon. Two passes before the scene's: the atlas's profiles along the sun's way,
 //! baked again only when that way turns past [`STEP_DEGREES`] or the atlas changes; then a flat
 //! quad a caster into the shadow buffer, at the target's size, which the console and the free
-//! glyphs read a texel a pixel (`sky_shadows` in `console.wgsl` and `free_glyph.wgsl`).
+//! glyphs read a texel a pixel (`sky_shadows` in `console.wgsl` and `free_glyph.wgsl`), drawn
+//! again only when something it is made from changed.
 
 use super::bytes;
 use super::cell_facts::Plane;
@@ -37,6 +38,9 @@ pub(super) struct SkyShadows {
     direct: f32,
     /// The map console's parameters the shadows are drawn by.
     map: ConsoleParams,
+    /// The atlas, the map's cells, its solid cells, or the buffer's size changed since the
+    /// buffer was drawn.
+    pub stale: bool,
 }
 
 /// What the passes read of the renderer's: the atlas, its distance field, and their sampler;
@@ -73,12 +77,13 @@ impl SkyShadows {
             length: 0.0,
             direct: 1.0,
             map: ConsoleParams::default(),
+            stale: true,
         }
     }
 
     /// The atlas changed: the profiles are baked again.
     pub(super) fn atlas_changed(&mut self) {
-        self.baked = None;
+        (self.baked, self.stale) = (None, true);
     }
 
     /// The sky's shadow of a cell-tall caster (`sky`), and the map's parameters; `on` false
@@ -96,7 +101,9 @@ impl SkyShadows {
     /// Sizes the buffer as the target. True when made anew (the groups that bind it are stale).
     #[must_use]
     pub(super) fn resize(&mut self, device: &wgpu::Device, size: [u32; 2]) -> bool {
-        self.buffer.resize(device, size)
+        let made = self.buffer.resize(device, size);
+        self.stale |= made;
+        made
     }
 
     /// The way the profiles are baked for: the sun's, to a step.
@@ -106,7 +113,8 @@ impl SkyShadows {
     }
 
     /// Bakes the profiles if the sun's way or the atlas changed, then draws the casters'
-    /// quads into the buffer (cleared to full light).
+    /// quads into the buffer (cleared to full light), if anything they read changed: `relit`
+    /// says the light did, which only the sky's shadows read.
     pub(super) fn run(
         &mut self,
         gpu: &Gpu,
@@ -114,6 +122,7 @@ impl SkyShadows {
         encoder: &mut wgpu::CommandEncoder,
         frame: &BindGroup,
         sources: &Sources<'_>,
+        relit: bool,
     ) {
         let way = self.way();
         let map = &self.map;
@@ -149,7 +158,10 @@ impl SkyShadows {
             0.0
         };
         let params = bytes::sky_shadow(map, way, length, self.direct);
-        self.params.write(gpu, &params);
+        let moved = self.params.write(gpu, &params);
+        if !(std::mem::take(&mut self.stale) || moved || relit && length > 0.0) {
+            return;
+        }
         let group = super::group_at(
             &gpu.device,
             &pipelines.sky_shadow_layout,

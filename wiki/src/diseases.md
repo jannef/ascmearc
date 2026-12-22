@@ -95,7 +95,9 @@ While you are [Diseased](status-list.md#status-diseased), your
 
 Grave rot never goes by itself, and it can kill. When its damage takes your
 [Toughness](stats.md#stat-toughness) to nothing, you die, and the death screen says "Died of
-disease". Once you have caught it, you are racing the days to reach a [shop](shops.md) for a
+disease". What saves you from any other death, such as
+[Rise from the ashes](horoscope.md#talent-rise-from-ashes), saves you from this one too, and gives
+back a point of Toughness. Once you have caught it, you are racing the days to reach a [shop](shops.md) for a
 [cure](#curing-a-disease).
 
 ## Mummy rot

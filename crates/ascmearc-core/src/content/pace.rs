@@ -86,16 +86,16 @@ mod tests {
     // A number out of its range is refused at load, with its name.
     #[test]
     fn a_number_out_of_range_is_refused() {
-        for (text, why) in [
-            (SHIPPED.replace("max = 60", "max = 9"), "frames.max is 9"),
-            (SHIPPED.replace("still = 20", "still = 0"), "still is 0"),
-            (
-                SHIPPED.replace("low = 40", "low = 400"),
-                "frames.low is 400",
-            ),
-        ] {
-            let e = parse("data/pace.toml", &text).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
-        }
+        crate::test_support::refused_by(
+            |text| parse("data/pace.toml", text),
+            &[
+                (SHIPPED.replace("max = 60", "max = 9"), "frames.max is 9"),
+                (SHIPPED.replace("still = 20", "still = 0"), "still is 0"),
+                (
+                    SHIPPED.replace("low = 40", "low = 400"),
+                    "frames.low is 400",
+                ),
+            ],
+        );
     }
 }

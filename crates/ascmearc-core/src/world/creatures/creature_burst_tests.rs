@@ -6,8 +6,9 @@
 
 use crate::action::{AttackKind, Event, parse_actions};
 use crate::combat::Strike;
+use crate::damage::Damage;
 use crate::test_support::{CONTENT, said, scene};
-use crate::world::combat::fight::Harm;
+use crate::world::combat::fight::{Harm, Verb, Words};
 use crate::world::*;
 
 /// The maps, by scenario: each a lit hall.
@@ -136,6 +137,11 @@ fn a_vortex_bursts_beside_its_target_instead_of_attacking_and_dies_of_it() {
         (events.iter()).any(|e| matches!(e, Event::Spell { effect, .. } if effect == "blaze")),
         "its burst is drawn"
     );
+    assert!((events.iter()).any(|e| matches!(e, Event::Died { actor, .. } if *actor == mote)));
+    assert!(
+        !said.iter().any(|l| l == "The ember mote dies."),
+        "{said:?}"
+    );
 }
 
 #[test]
@@ -184,6 +190,61 @@ fn death_throes_strike_the_radius_in_full_but_its_own_kind() {
         "{said:?}"
     );
     assert!(said.iter().any(|l| l == "The flame burns you."), "{said:?}");
+}
+
+#[test]
+fn who_dies_of_death_throes_is_told_once() {
+    let mut w = world("throes");
+    let near = all_of(&w, "hill_giant")[1];
+    w.state.actors.get_mut(&near).expect("a giant").hp = 1;
+    let dying = first_of(&w, "fire_elemental");
+    let mut events = kill(&mut w, dying);
+    w.perceive(&mut events);
+    let said = said(&w);
+    let told = said.iter().filter(|l| *l == "The hill giant dies.").count();
+    assert_eq!(told, 1, "{said:?}");
+}
+
+#[test]
+fn a_spell_that_sets_off_death_throes_says_only_its_own_blows() {
+    let mut w = world("throes");
+    let (player, here) = (w.state.player, w.player_pos());
+    let near = all_of(&w, "hill_giant")[1];
+    w.state.actors.get_mut(&near).expect("a giant").hp = 1;
+    let dying = first_of(&w, "fire_elemental");
+    let (mut made, mut events) = (Vec::new(), Vec::new());
+    let blow = (Damage::new(100_000, None), Strike::Hit { critical: false });
+    w.spell_strikes(player, dying, (here, false), blow, false, &mut made);
+    let words = Words::named("fire", Verb::Burns, &CONTENT);
+    w.say_spell(words, made, &mut events);
+    w.perceive(&mut events);
+    let said = said(&w);
+    let giant: Vec<_> = said.iter().filter(|l| l.contains("giant")).collect();
+    assert_eq!(
+        giant,
+        ["The flame burns the hill giant.", "The hill giant dies."],
+        "{said:?}"
+    );
+    let died = |e: &&Event| matches!(e, Event::Died { actor, .. } if *actor == near);
+    assert_eq!(events.iter().filter(died).count(), 1, "and it is drawn");
+}
+
+#[test]
+fn a_player_killed_by_the_throes_of_anothers_kill_dies_last() {
+    let mut w = world("throes");
+    w.player_mut().hp = 1;
+    let (dying, by) = (first_of(&w, "fire_elemental"), first_of(&w, "hill_giant"));
+    let mut events = Vec::new();
+    assert!(w.hurt(dying, 100_000, Harm::Actor(by), &mut events));
+    w.perceive(&mut events);
+    let said = said(&w);
+    assert_eq!(
+        said.last().map(String::as_str),
+        Some("You die..."),
+        "{said:?}"
+    );
+    let killer = w.content().creature_id("fire_elemental");
+    assert_eq!(w.state.death.as_ref().expect("dead").by, killer);
 }
 
 #[test]
@@ -333,5 +394,37 @@ fn the_burning_skull_the_magma_crawler_and_the_balor_burst_when_they_die() {
         assert_eq!(burst.kind, fire, "{id}");
         assert_eq!((burst.damage.min(), burst.damage.max()), (min, max), "{id}");
         assert_eq!(burst.radius, radius, "{id}");
+    }
+}
+
+#[test]
+fn a_caster_killed_by_the_burst_of_what_they_killed_died_of_the_burst() {
+    let at = Pos::new(3, 1);
+    let mut acts = parse_actions("read:a:3,1").expect("an action");
+    acts.insert(0, Action::Cast("magic_missile".into(), Some(at)));
+    for action in acts {
+        let mut w = scene("#######\n#@.w..#\n#######")
+            .without_decipher()
+            // Too little experience for a level's hit points before the wave strikes.
+            .edit("creatures", "level = 55\nxp = 285", "level = 55\nxp = 1")
+            .start("carry = [\"scroll_of_magic_missile\"]")
+            .legend('w', "creature = \"brimwolf\"")
+            .still()
+            .world();
+        let spell = w.content().spell_id("magic_missile").expect("the spell");
+        let me = w.player_mut();
+        me.spells.insert(spell, crate::skills::Trained::at(100));
+        (me.hp, me.mana) = (1, 100);
+        let wolf = first_of(&w, "brimwolf");
+        w.state.actors.get_mut(&wolf).expect("the wolf").hp = 1;
+        crate::test_support::rig(&mut w, "miscast/check/player", |rng| {
+            crate::combat::roll_natural(rng) == crate::combat::HIGHEST
+        });
+        w.apply(&action);
+        let death = w
+            .death()
+            .unwrap_or_else(|| panic!("{action:?}: {:?}", said(&w)));
+        let brimwolf = w.content().creature_id("brimwolf");
+        assert_eq!((death.by, death.cause), (brimwolf, None), "{action:?}");
     }
 }
