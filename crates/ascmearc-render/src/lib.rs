@@ -78,7 +78,7 @@ mod warp_tests;
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
 use ascmearc_engine::{
-    Frame, GRID_ANIMS, GpuInfo, GridAnim, LightMode, Multisampling, ParticleParams, Post,
+    Frame, GRID_ANIMS, GpuInfo, GridAnim, LightMode, Multisampling, ParticleParams, Post, Rect,
 };
 use bloom::Bloom;
 use cell_facts::{DrawFacts, LightFacts, Plane};
@@ -182,6 +182,8 @@ pub struct Renderer {
     particle_params: ParticleParams,
     /// The fill probe while it runs ([`Frame::measure_fill`]).
     probe: Option<FillProbe>,
+    /// The map's clip, which all its layers share.
+    map_clip: Rect,
     glow_params: Uniform,
     /// The glows, one instance each ([`bytes::GLOW_INSTANCE`] bytes).
     glow_instances: Growing,
@@ -361,6 +363,22 @@ fn cover(pass: &mut wgpu::RenderPass<'_>, pipeline: &wgpu::RenderPipeline, layer
     pass.draw(0..3, 0..1);
 }
 
+/// The pixels of a target of `size` whose centres lie in `clip`: the first's column and row, and
+/// how many columns and rows.
+fn covered(clip: Rect, size: [u32; 2]) -> [u32; 4] {
+    let edge = |at: f32, side: u32| ((at - 0.5).ceil().max(0.0) as u32).min(side);
+    let [x, y] = [0, 1].map(|i| edge(clip.min[i], size[i]));
+    let [right, bottom] = [0, 1].map(|i| edge(clip.max[i], size[i]));
+    [x, y, right.saturating_sub(x), bottom.saturating_sub(y)]
+}
+
+/// Has the draws after it cover `clip` alone, in a target of `size`. The map's layers share one;
+/// what is drawn after them sets its own, so none is cut by another's.
+fn clip(pass: &mut wgpu::RenderPass<'_>, clip: Rect, size: [u32; 2]) {
+    let [x, y, width, height] = covered(clip, size);
+    pass.set_scissor_rect(x, y, width, height);
+}
+
 /// Draws the instances of `buffer` that `part` names (cut to the ones there are), of `stride`
 /// bytes each, in order: each a quad, a strip of four vertices its shader makes.
 fn quads(
@@ -433,6 +451,7 @@ impl Renderer {
             particles: ParticleLayer::new(gpu),
             particle_params: ParticleParams::default(),
             probe: None,
+            map_clip: Rect::default(),
             glow_params: Uniform::new(device, "glow", &bytes::glow(&Default::default())),
             glow_instances: Growing::new("glow instances", wgpu::BufferUsages::VERTEX),
             glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
@@ -511,6 +530,10 @@ impl Renderer {
         let on = frame.light_params.shadows.is_some();
         (self.sky_shadows).take(sky, on, map);
         (self.sight_params).write(gpu, &bytes::sight(map));
+        self.map_clip = Rect {
+            min: map.clip_min,
+            max: map.clip_max,
+        };
 
         let burn = &mut frame.burn;
         self.map.burn.write(gpu, &bytes::burn(&burn.params));
@@ -809,6 +832,7 @@ impl Renderer {
             let mode = self.compose.mode;
             let pipeline = |layer| pipelines.scene(layer, mode, hdr);
             let (glow, glows) = (&groups.glow, (&self.glow_instances, bytes::GLOW_INSTANCE));
+            clip(&mut pass, self.map_clip, size);
             cover(&mut pass, pipeline(Layer::Console), &groups.map);
             // The map's painted highlights over it, a quad a shiny cell; flat light has none.
             if mode != LightMode::Flat
@@ -830,10 +854,12 @@ impl Renderer {
             (self.particles).draw(&mut pass, particle, specks, true);
             quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
             quads(&mut pass, pipeline(Layer::Glints), glow, glows, 0..u32::MAX);
-            for (_, tint) in self.tints.iter().take(self.post.tints.len()) {
+            for ((_, tint), at) in self.tints.iter().zip(&self.post.tints) {
+                clip(&mut pass, at.clip, size);
                 cover(&mut pass, pipeline(Layer::Tint), tint);
             }
             if !hdr {
+                pass.set_scissor_rect(0, 0, size[0], size[1]);
                 let ui = pipelines.scene(Layer::Console, LightMode::Basic, hdr);
                 cover(&mut pass, ui, &groups.ui);
             }

@@ -188,9 +188,6 @@ pub struct GlyphLook {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FreeGlyphParams {
-    /// Nothing of the layer is drawn outside this rectangle.
-    pub clip_min: [f32; 2],
-    pub clip_max: [f32; 2],
     /// Cell size in pixels: the atlas's slot size.
     pub cell_size: [f32; 2],
     /// Slots per atlas row.
@@ -259,9 +256,6 @@ pub struct GlowInstance {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct GlowParams {
-    /// Nothing of the layer is drawn outside this rectangle.
-    pub clip_min: [f32; 2],
-    pub clip_max: [f32; 2],
     /// Framebuffer position of the map console's cell (0, 0) and its cell size: where a pixel's
     /// cell is in the flags of [`Frame::light`](super::Frame::light), which the shader reads.
     pub grid_origin: [f32; 2],

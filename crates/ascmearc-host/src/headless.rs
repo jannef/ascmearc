@@ -160,7 +160,6 @@ mod tests {
             ..Frame::default()
         };
         frame.glyphs.params = FreeGlyphParams {
-            clip_max: [4.0; 2],
             cell_size: [2.0; 2],
             atlas_columns: 2,
             supersample: 1,

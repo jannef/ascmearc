@@ -109,7 +109,8 @@ pub struct ConsoleParams {
     pub origin: [f32; 2],
     /// Cell size in pixels: the atlas's slot size.
     pub cell_size: [f32; 2],
-    /// Nothing of the console is drawn outside this rectangle.
+    /// Nothing of the map is drawn outside this rectangle: its console, the glow, the particles,
+    /// and the free glyphs. The UI's is not read: it has the whole screen.
     pub clip_min: [f32; 2],
     pub clip_max: [f32; 2],
     /// Columns and rows.

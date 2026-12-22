@@ -192,7 +192,6 @@ pub(super) fn rows() -> (KindRow, Vec<EmitterRow>) {
 /// The probe's parameters: the target is the view, its first cell level (0, 0).
 pub(super) fn params(atlas_columns: u32, supersample: u32) -> ParticleParams {
     ParticleParams {
-        clip_max: SIZE.map(|side| side as f32),
         cell_size: CELL,
         atlas_columns: atlas_columns.max(1),
         supersample: supersample.max(1),
