@@ -77,34 +77,32 @@ fn best(
     let mut best: Option<(u32, Opening)> = None;
     for cell in canvas.cells() {
         for dir in [Dir::E, Dir::S] {
-            let mut cells = Vec::new();
+            let a = cell.step(dir.opposite());
+            if !canvas.is_walkable(a) || first[a] == u32::MAX {
+                continue;
+            }
+            let mut last = cell;
             for len in 1..=p.reach {
-                let next = cells.last().map_or(cell, |q: &Pos| q.step(dir));
-                if !solid(canvas, next) {
+                if !solid(canvas, last) {
                     break;
                 }
-                cells.push(next);
-                let o = Opening {
-                    cells: cells.clone(),
-                    dir,
-                };
-                let (a, b) = o.sides();
-                if !canvas.is_walkable(a)
-                    || !canvas.is_walkable(b)
-                    || first[a] == u32::MAX
+                let b = last.step(dir);
+                last = b;
+                if !canvas.is_walkable(b)
                     || first[b] == u32::MAX
+                    || near.as_ref().is_some_and(|n| n[a].min(n[b]) < p.gap)
                 {
-                    continue;
-                }
-                if near.as_ref().is_some_and(|n| n[a].min(n[b]) < p.gap) {
                     continue;
                 }
                 let apart = (landmarks.iter()).map(|d| d[a].abs_diff(d[b])).max();
                 let detour = apart.unwrap_or(0).saturating_sub(len + 1);
-                if detour >= least.max(1)
-                    && best.as_ref().is_none_or(|(s, _)| detour > *s)
-                    && fits(canvas, &o)
-                {
+                if detour < least.max(1) || best.as_ref().is_some_and(|(s, _)| detour <= *s) {
+                    continue;
+                }
+                let row = std::iter::successors(Some(cell), |q| Some(q.step(dir)));
+                let cells = row.take(len as usize).collect();
+                let o = Opening { cells, dir };
+                if fits(canvas, &o) {
                     best = Some((detour, o));
                 }
             }
