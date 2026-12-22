@@ -26,7 +26,7 @@
 //!   pays and steps out at once. A player who owes more gold than they carry (goods used up,
 //!   which cannot be put back) is turned back once more with a warning (`warned`); their next
 //!   step out of the door goes through, and is theft (a debt never locks them in).
-//! - **Theft**: leaving the shop floor owing anything any other way (through a wall dug open) is
+//! - **Theft**: leaving the shop floor owing anything any other way (through a wall dug open, by a teleport) is
 //!   theft: the keeper joins the outraged faction (hostile to the player) and comes after them,
 //!   and so does a keeper the player attacks ([`ShopStatus::Outraged`]): it trades no more. A
 //!   keeper's death leaves its goods free to take ([`ShopStatus::Abandoned`]). Unpaid goods
@@ -742,17 +742,20 @@ impl World {
         Some(land)
     }
 
-    /// The player stepped from `from` to `to` on the current level: entering an open shop the
-    /// keeper greets them; leaving one owing anything (any way but its ways out, which turn them
-    /// back) is theft.
-    pub(in crate::world) fn shop_step(&mut self, from: Pos, to: Pos) {
+    /// The player came from `from` to `to` of the current level (`None`: another level), whatever
+    /// moved them: entering an open shop the keeper greets them; leaving one owing anything is
+    /// theft (a step onto its ways out is turned back before it comes to this).
+    pub(in crate::world) fn shop_step(&mut self, from: Option<Pos>, to: Option<Pos>) {
         let content = self.content.clone();
         for i in 0..self.state.current().shops.len() {
             let shop = &self.state.current().shops[i];
             if !shop.is_open() {
                 continue;
             }
-            let (was, is) = (shop.contains(from), shop.contains(to));
+            let (was, is) = (
+                from.is_some_and(|p| shop.contains(p)),
+                to.is_some_and(|p| shop.contains(p)),
+            );
             if !was && is {
                 let sign = shop.sign(&content);
                 self.say(Msg::new(msg::people::WELCOME_SHOP).role("shop", sign));

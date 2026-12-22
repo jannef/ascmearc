@@ -60,7 +60,7 @@ impl World {
     fn may_follow(&self, id: ActorId) -> bool {
         let (state, content) = (&self.state, &self.content);
         let me = &state.actors[&id];
-        let def = content.creature(me.creature);
+        let def = content.creature(me.true_type());
         let still = me.effects.iter().any(|e| {
             let status = content.status(e.status);
             status.sleeps || status.hides || status.flees || status.flat_footed
@@ -70,7 +70,7 @@ impl World {
             || def.mimic.is_some()
             || (me.is(Trait::Lurker) && me.hp >= me.max_hp())
             || me.rare().npc.is_some()
-            || content.is_layer_boss(me.creature)
+            || content.is_layer_boss(me.true_type())
             || (state.current().shops.iter()).any(|shop| shop.keeper == id);
         me.kind == ActorKind::Creature
             && me.rare().ally.is_none()

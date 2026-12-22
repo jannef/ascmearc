@@ -97,6 +97,10 @@ Going in takes twice a plain step's time and is as [loud](hearing.md#how-loud) a
 puts out your ready [lantern](light.md#what-light-is), and no light can be lit while you swim.
 Spells' light and everything else goes on.
 
+You cannot drop anything while you swim. What falls from you all the same, as when your
+[body changes](polymorph.md#a-change-for-good) and your mail no longer fits, does not sink: it
+lands on the nearest ground you can stand on.
+
 **Every turn you spend in deep water is a [Swim](skills.md#skill-swim) check**: the turn you dive
 in, every step, and every wait, blow, shot, spell, or read. A step that starts in the water is
 checked before you move, the step out onto the shore included. You roll 2d12 plus your

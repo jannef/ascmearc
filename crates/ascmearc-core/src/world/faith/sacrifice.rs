@@ -185,7 +185,7 @@ impl World {
         let spared = summoned
             || actor.kind != ActorKind::Creature
             || actor.rare().npc.is_some()
-            || self.content.creature(actor.creature).unique
+            || self.content.creature(actor.true_type()).unique
             || ally.is_some_and(|a| a.source.is_escort())
             || self.dummy(actor.id).is_some();
         let ours = ally.is_some_and(|a| a.master == player);

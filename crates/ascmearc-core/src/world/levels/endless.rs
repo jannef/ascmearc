@@ -119,10 +119,10 @@ impl World {
                 continue;
             };
             self.state.wares.remove(&actor.id);
-            let def = self.content.creature(actor.creature);
+            let def = self.content.creature(actor.true_type());
             // A wanted one counts as slain and stays met; any other may come again
             // (`forgotten.rs`).
-            if def.unique && super::forgotten::wanted(self.view(), actor.creature) {
+            if def.unique && super::forgotten::wanted(self.view(), actor.true_type()) {
                 self.state.quests.slay(&def.id);
             } else if def.unique {
                 self.state.progress.uniques.remove(&def.id);

@@ -432,12 +432,14 @@ impl World {
         // (`anchor.rs`, `world/turn/freeze.rs`).
         let thawed = self.anchor_arrival(to, arrival);
         let arrival = self.free_cell_near(to, arrival);
+        self.shop_step(Some(old), None);
         // The player's marks end as they leave (`mark.rs`).
         self.marks_left();
         let player = self.state.player;
         self.state.actors.set_level(player, to);
         self.state.actors.set_pos(player, arrival);
         self.state.current_level = to.to_string();
+        self.shop_step(None, Some(arrival));
         // Fire across the lines of the chunks that thawed, now the level is the player's.
         self.fire_across(&thawed);
         self.state.overworld_step = None;

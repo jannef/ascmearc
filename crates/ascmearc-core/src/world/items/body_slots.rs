@@ -14,7 +14,6 @@ use crate::action::Positions;
 use crate::content::{Content, SlotId, TalentEffect, data_line};
 use crate::lang::Msg;
 use crate::msg;
-use crate::object;
 use crate::talent::{SlotEffect, TalentMods};
 use crate::world::World;
 
@@ -100,11 +99,7 @@ impl World {
         let chosen = Positions::of(shed.iter().map(|&(i, _)| i));
         let (dropped, kept) = super::carry::split(&inventory, &chosen);
         self.edit_player().inventory.keep(kept, &chosen, &content);
-        let here = self.player_pos();
-        let level = self.state.current_mut();
-        let mut pile = level.objects_at(here).to_vec();
-        object::add_to_pile(&mut pile, &dropped, &content);
-        level.set_pile(here, pile);
+        self.fall(self.player_pos(), &dropped);
         // Hit points and mana within what is left without it.
         let id = self.state.player;
         self.keep_hp_within_max(id);

@@ -20,7 +20,6 @@ use crate::action::Positions;
 use crate::content::{Species, Trait};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
-use crate::object;
 use crate::rng::draw;
 use crate::stats::{PerStat, Stat};
 use crate::world::World;
@@ -173,10 +172,6 @@ impl World {
     fn drop_stacks(&mut self, chosen: &Positions) {
         let content = self.content.clone();
         let dropped = self.edit_player().inventory.remove(chosen, &content);
-        let here = self.player_pos();
-        let level = self.state.current_mut();
-        let mut pile = level.objects_at(here).to_vec();
-        object::add_to_pile(&mut pile, &dropped, &content);
-        level.set_pile(here, pile);
+        self.fall(self.player_pos(), &dropped);
     }
 }

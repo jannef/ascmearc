@@ -344,6 +344,8 @@ fn a_unique_on_a_floor_left_may_come_again() {
     let id = super::travel::make_creature(&mut w.state, &CONTENT, &here, &spawn);
     let name = CONTENT.creature(unique).id.clone();
     assert!(w.state.progress.uniques.contains(&name));
+    // Whatever body it was left in.
+    crate::test_support::sheep(&mut w, id);
     take(&mut w, StairsDir::Down);
     assert!(!w.state.actors.contains_key(&id));
     assert!(

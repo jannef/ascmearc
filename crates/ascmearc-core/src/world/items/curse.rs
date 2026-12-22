@@ -23,7 +23,6 @@ use crate::content::SlotId;
 use crate::equipment;
 use crate::lang::Msg;
 use crate::msg;
-use crate::object;
 use crate::world::{Spent, World};
 
 impl World {
@@ -157,11 +156,7 @@ impl World {
         self.say(msg::items::FALLS_AT_FEET);
         let (released, kept) = split(&inventory, &bound);
         self.edit_player().inventory.keep(kept, &bound, &content);
-        let here = self.player_pos();
-        let level = self.state.current_mut();
-        let mut pile = level.objects_at(here).to_vec();
-        object::add_to_pile(&mut pile, &released, &content);
-        level.set_pile(here, pile);
+        self.fall(self.player_pos(), &released);
         // Hit points and mana within what is left without them.
         let id = self.state.player;
         self.keep_hp_within_max(id);

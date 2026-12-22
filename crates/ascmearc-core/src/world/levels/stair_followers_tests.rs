@@ -439,3 +439,15 @@ fn the_same_walk_comes_out_the_same() {
     };
     assert_eq!(hash(), hash());
 }
+
+#[test]
+fn a_sheeped_boss_keeps_its_place() {
+    let mut w = world_of(&Fixture {
+        k: "creature = \"gnaegan\"",
+        ..Fixture::default()
+    });
+    let k = beside(&w);
+    crate::test_support::sheep(&mut w, k);
+    run(&mut w, "descend");
+    assert_eq!(w.state.actors[&k].level, "scene");
+}

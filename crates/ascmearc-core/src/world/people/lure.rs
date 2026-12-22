@@ -58,7 +58,7 @@ impl World {
             // type: it carries no npc id, which would keep it off the stairs it must follow the
             // player up (`stair_followers.rs`), so `Actors::named` cannot find it. Once
             // an arrival, never a turn.
-            if (self.state.actors.values()).any(|a| a.creature == creature) {
+            if (self.state.actors.values()).any(|a| a.true_type() == creature) {
                 continue;
             }
             let Some(pos) = spot(&self.state, &content, waits) else {
@@ -102,7 +102,7 @@ impl World {
             let on_level = |a: &&Actor| !a.in_retinue();
             let lured = (self.state.actors.of(&near))
                 .filter(on_level)
-                .find(|a| a.creature == creature && !a.effects.has(binding.status))
+                .find(|a| a.true_type() == creature && !a.effects.has(binding.status))
                 .map(|a| a.id);
             let giver = (self.state.actors.of(&near))
                 .filter(on_level)
@@ -155,7 +155,7 @@ impl World {
         // The whole map: the lured creature wherever it is (§6.1), by its unique type, as in
         // `lure_places` (a dev action).
         let found = (self.state.actors.values())
-            .find(|a| a.creature == creature)
+            .find(|a| a.true_type() == creature)
             .map(|a| a.id);
         let lured = match found {
             Some(lured) => {
@@ -188,7 +188,7 @@ impl World {
         (self.view().quests())
             .filter_map(|(_, def)| {
                 let (creature, _, _, binding) = def.lure()?;
-                let unbound = actor.creature == creature && !actor.effects.has(binding.status);
+                let unbound = actor.true_type() == creature && !actor.effects.has(binding.status);
                 let shatters = data_line::quest(&def.id, "binding.shatters");
                 (unbound && self.state.quests.is_active(def) && binding.shatters.is_some())
                     .then(|| data_line::said(shatters))
@@ -206,7 +206,7 @@ impl World {
                 let (creature, _, _, binding) = def.lure()?;
                 let boon = binding.boon.filter(|b| b.skill == skill)?;
                 let bound = (self.state.actors.of(&near))
-                    .any(|a| a.creature == creature && a.effects.has(binding.status));
+                    .any(|a| a.true_type() == creature && a.effects.has(binding.status));
                 bound.then_some(boon.bonus)
             })
             .sum()
