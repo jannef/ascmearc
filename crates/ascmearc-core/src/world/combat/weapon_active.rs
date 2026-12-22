@@ -278,7 +278,7 @@ impl World {
     ) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
-        let Some((shield, profile)) = self.state.player().bash(&content) else {
+        let Some((_, profile)) = self.state.player().bash(&content) else {
             self.say(msg::combat::NO_SHIELD_TO_BASH);
             return Spent::Nothing;
         };
@@ -287,11 +287,10 @@ impl World {
             Err(why) => return self.refuse(why),
         };
         let me = self.state.player();
-        let skills = me.attack_skills(&content, AttackKind::Melee, Some(shield));
         let with = me.shield_item(&content);
-        let base = self.attack_price(player, ActionKind::Melee, with, skills);
+        let bash = MeleeBlow::of(me, with, profile, &content);
+        let base = self.attack_price(player, ActionKind::Melee, with, bash.made.skills);
         self.pay_active(id, events);
-        let bash = MeleeBlow::of(self.state.player(), Some(shield), profile, &content);
         let blow = self.melee_attack(MeleeAttack::single(player, target, seen, bash), events);
         if let Some(knock) = Knock::of(effect) {
             self.knock_back(target, dir, blow, knock, events);
@@ -451,7 +450,6 @@ impl World {
             (i + Dir::ALL.len() - start) % Dir::ALL.len()
         };
         around.sort_by_key(|&(t, _)| self.state.actors.get(&t).map_or(0, |a| turn(a.pos)));
-        let melee = (self.state.player()).attack_skills(&content, AttackKind::Melee, None);
         for (i, (target, seen)) in around.into_iter().enumerate() {
             if self.state.death.is_some() {
                 break;
@@ -465,17 +463,12 @@ impl World {
                 continue;
             }
             let me = self.state.player();
-            let off = (i % 2 == 1).then(|| me.off_hand_blow(&content)).flatten();
-            let (blade, mut profile) = match off {
-                Some((blade, profile)) => (Some(blade), profile),
-                None => (None, me.melee(&content)),
-            };
+            let off = (i % 2 == 1).then(|| me.off_hand(&content)).flatten();
+            let blade = off.map(|(item, _)| item);
+            let mut profile = (blade.and_then(|item| me.held_blow(&content, item)))
+                .map_or_else(|| me.melee(&content), |(_, profile)| profile);
             profile.to_hit += to_hit;
-            let mut blow = MeleeBlow::of(me, blade, profile, &content);
-            if blade.is_none() {
-                // The main hand's skills are those the sweep began with, its weapon lost or not.
-                blow.skills = melee;
-            }
+            let blow = MeleeBlow::of(me, blade, profile, &content);
             self.melee_attack(MeleeAttack::single(player, target, seen, blow), events);
         }
     }

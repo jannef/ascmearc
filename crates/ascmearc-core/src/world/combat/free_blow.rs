@@ -27,7 +27,7 @@ use super::melee::MeleeBlow;
 use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Category, Profile, Strike};
-use crate::content::{ObjectId, Stance, Trigger};
+use crate::content::{Stance, Trigger};
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use crate::world::{Actor, ActorId, World};
@@ -119,9 +119,10 @@ pub(in crate::world) struct FreeBlow {
     pub(in crate::world) by: ActorId,
     pub(in crate::world) at: ActorId,
     pub(in crate::world) kind: Free,
-    /// What it is made with: the off hand's weapon or the shield; `None` for a blow with what
-    /// the striker wields (else its natural attack or bare hands).
-    pub(in crate::world) with: Option<ObjectId>,
+    /// Where in the striker's inventory what it is made with lies: another hand's weapon or the
+    /// shield; `None` for a blow with what the striker wields (else its natural attack or bare
+    /// hands).
+    pub(in crate::world) with: Option<usize>,
     pub(in crate::world) profile: Profile,
 }
 
