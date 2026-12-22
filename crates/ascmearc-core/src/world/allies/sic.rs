@@ -68,9 +68,8 @@ impl World {
             self.say(Msg::new(msg::allies::NO_QUARREL_TO_SET_ON).role("who", who));
             return Spent::Nothing;
         }
-        if let Some(cost) = (content.class_active(ClassActive::Sic)).and_then(|a| a.resource) {
-            self.spend_resource(player, cost.resource, cost.amount, events);
-        }
+        let cost = (content.class_active(ClassActive::Sic)).and_then(|a| a.resource);
+        let blood = cost.map_or(0, |cost| self.pay_class_cost(cost, events));
         self.set_order(companion, Order::Hunt { at });
         if let Some(a) = self.state.actors.get_mut(&companion)
             && let Some(data) = a.edit(&self.content).companion()
@@ -91,6 +90,7 @@ impl World {
         if self.trains(Use::Handle) {
             self.train(Use::Handle);
         }
+        self.pay_in_blood(blood, events);
         Spent::Turn(self.price_of(player, ActionKind::Wait))
     }
 
