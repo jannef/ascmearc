@@ -12,7 +12,7 @@
 //! The blur's taps reach past the clip, so the scene beyond the edge bleeds into it, as through
 //! frosted glass.
 
-use super::bloom::{Pass, TIGHT_SCALE, blur_size, texture, view};
+use super::bloom::{Pass, Step, TIGHT_SCALE, blur_size, texture, view};
 use super::bytes;
 use super::gpu::Gpu;
 use super::pipelines::{HDR_FORMAT, Pipelines};
@@ -38,7 +38,7 @@ pub(super) struct Frosts {
 /// over the screen.
 #[derive(Debug)]
 struct FrostPasses {
-    blurs: [Pass; 3],
+    blurs: [Step; 3],
     params: Uniform,
     group: wgpu::BindGroup,
 }
@@ -46,10 +46,10 @@ struct FrostPasses {
 impl Frosts {
     /// The targets for `screen`; the passes are made as frosts come.
     pub(super) fn new(gpu: &Gpu, screen: &Screen) -> Self {
-        let none = wgpu::TextureUsages::empty();
+        let storage = wgpu::TextureUsages::STORAGE_BINDING;
         let size = screen.size();
         let half = size.map(|side| side.div_ceil(2).max(1));
-        let target = |label| view(&texture(gpu, label, half, HDR_FORMAT, none));
+        let target = |label| view(&texture(gpu, label, half, HDR_FORMAT, storage));
         Self {
             screen: screen.view.clone(),
             size,
@@ -76,8 +76,10 @@ impl Frosts {
         while self.passes.len() < frosts.len() {
             // Each blur reads the screen besides its source at the bindings it reads nothing
             // of: none of them is its target.
-            let blur = |label, read| {
-                Pass::new(gpu, pipelines, sampler, label, [screen, read, read, screen])
+            let blur = |label, read, target| {
+                let views = [screen, read, read, screen];
+                let pass = Pass::new(gpu, pipelines, sampler, label, views);
+                Step::new(gpu, pipelines, pass, target)
             };
             let params = Uniform::new(&gpu.device, "frost", &bytes::frost(&frosts[0], [0.0; 2]));
             let group = super::group(
@@ -91,9 +93,9 @@ impl Frosts {
             );
             self.passes.push(FrostPasses {
                 blurs: [
-                    blur("frost down", screen),
-                    blur("frost across", down),
-                    blur("frost down again", across),
+                    blur("frost down", screen, down),
+                    blur("frost across", down, across),
+                    blur("frost down again", across, down),
                 ],
                 params,
                 group,
@@ -108,14 +110,17 @@ impl Frosts {
         for (frost, passes) in frosts.iter().zip(&mut self.passes) {
             let blur = blur_size(frost.sigma, cell_height, TIGHT_SCALE);
             let steps = [(none, (1.0, 0)), ([u, 0.0], blur), ([0.0, v], blur)];
-            for (pass, (step, (sigma, reach))) in passes.blurs.iter_mut().zip(steps) {
+            for (blur, (step, (sigma, reach))) in passes.blurs.iter_mut().zip(steps) {
                 let params = bytes::bloom([u, v], step, sigma, reach, none, none);
-                pass.params.write(gpu, &params);
+                blur.pass.params.write(gpu, &params);
             }
             (passes.params).write(gpu, &bytes::frost(frost, pixel));
 
-            for (pass, target) in passes.blurs.iter().zip([down, across, down]) {
-                pass.draw(encoder, &pipelines.blur, frame, target);
+            {
+                let mut halos = Step::begin(encoder, frame);
+                for blur in &passes.blurs {
+                    blur.run(&mut halos, &pipelines.blur);
+                }
             }
             let mut draw = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("frost"),
