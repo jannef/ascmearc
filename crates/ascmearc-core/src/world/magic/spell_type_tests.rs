@@ -6,39 +6,34 @@ use super::spell::Caster;
 use crate::action::{Action, Event};
 use crate::character::CharacterSpec;
 use crate::combat::Strike;
-use crate::content::{Burst, ContentFiles, Reading, StatusId};
+use crate::content::{Burst, Reading, StatusId};
 use crate::stats::{PerStat, Stats};
+use crate::test_support::{Scene, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit hall with a pond (x 5 to 7, y 2 to 4), the player at (2, 3), and a kobold walled up in a
 /// closet (`kobold_at` copies one).
-const HALL: &str = "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-    ######################\n#..................#K#\n#....~~~...........###\n#.@..~~~...........#\n\
-    #....~~~...........#\n#..................#\n####################\n'''\n\
-    [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-    \"~\" = { terrain = \"water\" }\n\
-    \"K\" = { terrain = \"floor\", creature = \"kobold\" }\n";
-
-pub(in crate::world) fn files() -> ContentFiles {
-    let mut files = super::caster_tests::files();
-    files.insert("levels/hall.toml", HALL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\n",
-    );
-    files
+pub(in crate::world) fn pond_hall() -> Scene {
+    scene(
+        "
+######################
+#..................#K#
+#....~~~...........###
+#.@..~~~...........#
+#....~~~...........#
+#..................#
+####################",
+    )
+    .legend('~', "terrain = \"water\"")
+    .legend('K', "creature = \"kobold\"")
+    .without_miscasts()
 }
 
-/// The content of [`files`], loaded once for the tests that start a world for every sample.
-pub(super) static HALL_CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("content")));
-
-pub(in crate::world) fn start(content: Arc<Content>, seed: u64) -> World {
+pub(in crate::world) fn start(hall: Scene, seed: u64) -> World {
     let spec: CharacterSpec = "human,wizard".parse().expect("a character");
     // Not Keen ears: a Griffin (some seeds' sign) holds it from birth.
     let spec = spec.with_talents(vec!["deep_lungs".into(), "lean".into(), "pious".into()]);
-    let mut w = World::start_run(content.clone(), "hall", Some(seed), Some(&spec), None, true)
+    let mut w = World::start_run(hall.content(), "scene", Some(seed), Some(&spec), None, true)
         .expect("world");
     crate::test_support::born_under(&mut w, None);
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
@@ -54,7 +49,7 @@ pub(in crate::world) fn start(content: Arc<Content>, seed: u64) -> World {
 }
 
 fn hall(seed: u64) -> World {
-    start(Arc::new(Content::load(&files()).expect("content")), seed)
+    start(pond_hall(), seed)
 }
 
 pub(super) fn status(w: &World, id: &str) -> StatusId {
@@ -305,13 +300,11 @@ fn a_burst_freezes_or_melts_by_its_type_with_no_field_on_the_spell() {
 
 #[test]
 fn a_spells_own_field_stands_in_for_its_types() {
-    let mut files = files();
     let text = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"frost\"\nname = \"Frost\"\ndescription = \"x\"\ndifficulty = 14\n\
                 school = \"evocation\"\nkind = \"damage\"\nshape = \"burst\"\n\
                 resolution = \"area\"\ndamage_type = \"cold\"\nrange = 10\nradius = 2\n\
                 damage = \"2d6\"\n[spell.cast]\nfrost = 10\n";
-    files.insert("data/spells/frost.toml", text);
-    let mut w = start(Arc::new(Content::load(&files).expect("loads")), 1);
+    let mut w = start(pond_hall().file("data/spells/frost.toml", text), 1);
     cast(&mut w, "frost", cell(6, 3), None);
     let um = w.state.current().ice_at(cell(6, 3)).expect("ice").um;
     assert_eq!(um, 10_000, "its own 10 mm");
@@ -375,12 +368,10 @@ fn a_burst_that_is_no_spell_reads_no_type() {
 
 #[test]
 fn the_rider_hook_stays_for_a_talent_beside_the_types_own() {
-    let mut files = files();
     let text = "[[talent]]\nid = \"scorcher\"\nname = \"Scorcher\"\ntree = \"spellcraft\"\n\
                 description = \"x\"\nsystems = [\"spells\"]\neffects = [{ kind = \"spell_mod\", \
                 rider = { status = \"sluggish\", severity = 1 }, when = [\"fire\"] }]\n";
-    files.insert("data/talents/scorcher.toml", text);
-    let mut w = start(Arc::new(Content::load(&files).expect("loads")), 1);
+    let mut w = start(pond_hall().file("data/talents/scorcher.toml", text), 1);
     w.player_takes("scorcher", None);
     let sluggish = status(&w, "sluggish");
     let at = cell(12, 3);

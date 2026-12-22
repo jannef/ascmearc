@@ -6,8 +6,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::Strike;
-use crate::content::ContentFiles;
-use crate::test_support::{builtin, run, said};
+use crate::test_support::{builtin, run, said, scene};
 use crate::world::*;
 
 /// The pack: a, a wand of magic missile; b, a wand of scorching ray; c, a crossbow; d, a
@@ -19,21 +18,11 @@ const PACK: &str = "carry = [\"wand_of_magic_missile\", \"wand_of_scorching_ray\
 const HALL: &str = "#############\n#...........#\n#..@.r......#\n#...........#\n#############\n";
 
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{HALL}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = 500\n{PACK}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", Some(3)).expect("world")
+    scene(HALL)
+        .legend('r', "creature = \"rat\"")
+        .start(&format!("hp = 500\n{PACK}"))
+        .seed(3)
+        .world()
 }
 
 /// The rat, put back two cells east of the player with plenty of hit points; its id.
@@ -444,16 +433,18 @@ fn every_wand_type_has_its_own_label() {
 #[test]
 fn wand_data_is_checked() {
     let load = |wand: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "data/objects/test_wand.toml",
-            &format!(
-                "[[object]]\nid = \"test_wand\"\nname = \"test wand\"\nglyph = \"-\"\n\
+        scene("")
+            .file(
+                "data/objects/test_wand.toml",
+                &format!(
+                    "[[object]]\nid = \"test_wand\"\nname = \"test wand\"\nglyph = \"-\"\n\
                  fg = \"#ffffff\"\nclass = \"wands\"\nmaterials = [\"wood\"]\nweight = 10\n\
                  value = 1\nslot = \"missile_weapon\"\n[object.wand]\n{wand}\n"
-            ),
-        );
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+                ),
+            )
+            .load()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     };
     assert_eq!(load("spell = \"fireball\"\ncharges = 7"), Ok(()));
     assert_eq!(

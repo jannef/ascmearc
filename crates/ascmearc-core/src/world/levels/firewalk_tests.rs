@@ -3,42 +3,22 @@
 //! its wearer steps off (`firewalk.rs`).
 
 use crate::action::Action;
-use crate::content::{ContentFiles, Power, ZoneKind};
+use crate::content::{Power, ZoneKind};
 use crate::geom::Dir;
+use crate::test_support::{CONTENT, Scene, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit forge: lava to the player's east, a closed door to their west.
-const LEVEL: &str = r##"
-name = "Forge"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#.+@LL..#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"L" = "lava"
-"+" = "door_closed"
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/smeltery.toml", LEVEL);
-    files.insert(
-        "scenarios/smeltery.toml",
-        "name = \"Forge\"\nstart_level = \"smeltery\"\nhp = 30\n",
-    );
-    files
+fn smeltery() -> Scene {
+    scene("#########\n#.+@LL..#\n#########")
+        .legend('L', "terrain = \"lava\"")
+        .legend('+', "terrain = \"door_closed\"")
+        .start("hp = 30")
 }
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
 
 /// The forge, the player wearing Sindertread or not.
 fn world(shod: bool) -> World {
-    let mut w = World::new(CONTENT.clone(), "smeltery", Some(1)).expect("world");
+    let mut w = smeltery().seed(1).world();
     let content = w.content.clone();
     if shod {
         let boots = CONTENT

@@ -3,9 +3,9 @@
 //! slain, an ordinary floor after, and the content's checks.
 
 use crate::action::{Action, parse_actions};
-use crate::content::{Content, ContentFiles, StairsDir};
+use crate::content::{Content, StairsDir};
 use crate::mapgen;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
 
 const BRANCH: &str = "grundleas";
@@ -301,12 +301,9 @@ fn every_boss_is_unique_and_every_lair_hides_stairs_and_places_it() {
 #[test]
 fn a_vault_with_stairs_must_be_a_lair_and_a_lair_must_have_them() {
     let stray = "name = \"Stray stair\"\nmap = '''\n#####\n#.>.+\n#####\n'''\n";
-    let mut files = ContentFiles::builtin();
-    files.insert("vaults/stray_stair.toml", stray);
-    let err = Content::load(&files).expect_err("refused").to_string();
+    let err = scene("").file("vaults/stray_stair.toml", stray).refusal();
     assert!(err.contains("a vault cannot have stairs"), "{err}");
     // A lair without its `>`.
-    let mut files = ContentFiles::builtin();
     let path = "campaigns/ascmearc/vaults/gnaegans_midden.toml";
     let lair = std::fs::read_to_string(format!(
         "{}/../../assets/{path}",
@@ -314,11 +311,9 @@ fn a_vault_with_stairs_must_be_a_lair_and_a_lair_must_have_them() {
     ))
     .expect("the midden")
     .replace('>', ".");
-    files.insert(path, &lair);
-    let err = Content::load(&files).expect_err("refused").to_string();
+    let err = scene("").file(path, &lair).refusal();
     assert!(err.contains("marks no stairs down"), "{err}");
     // A boss that is no unique.
-    let mut files = ContentFiles::builtin();
     let path = "campaigns/ascmearc/data/creatures/gnaegan.toml";
     let rat_king = std::fs::read_to_string(format!(
         "{}/../../assets/{path}",
@@ -328,9 +323,7 @@ fn a_vault_with_stairs_must_be_a_lair_and_a_lair_must_have_them() {
     .replace("unique = true\n", "")
     .replace(", \"everlasting\"", "")
     .replace(PROFANE, "");
-    files.insert(path, &rat_king);
-    files.remove(SIGNATURE);
-    let err = Content::load(&files).expect_err("refused").to_string();
+    let err = (scene("").file(path, &rat_king).without(SIGNATURE)).refusal();
     assert!(err.contains("is not `unique`"), "{err}");
 }
 
@@ -354,10 +347,7 @@ fn rat_king_with(edits: &[(&str, &str)]) -> Result<Content, String> {
         text = text.replacen(from, to, 1);
     }
     let text = text.replace(PROFANE, "");
-    let mut files = ContentFiles::builtin();
-    files.insert(path, &text);
-    files.remove(SIGNATURE);
-    Content::load(&files).map_err(|e| e.to_string())
+    (scene("").file(path, &text).without(SIGNATURE).load()).map_err(|e| e.to_string())
 }
 
 #[test]

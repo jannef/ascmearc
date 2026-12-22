@@ -5,14 +5,13 @@
 
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Factor};
+use crate::content::Factor;
 use crate::magic::{Aspect, Worked};
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{builtin, said_text as said};
+use crate::test_support::{Scene, builtin, said_text as said, scene};
 use crate::world::crafting::craft_make::make_out_for_test;
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A forge with its anvil at (5, 2), the player beside it at (4, 3).
 const ROOM: &str = "\
@@ -25,29 +24,17 @@ const ROOM: &str = "\
 ";
 
 /// The built-in content with [`ROOM`], a forge, and a dwarf craftsperson.
-static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_waste.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [[room]]\neffect = \"forge\"\narea = [0, 0, 10, 5]\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"A\" = \"anvil\"\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_waste.toml",
-        "name = \"T\"\nstart_level = \"test_waste\"\n\
-         character = { race = \"dwarf\", class = \"craftsperson\" }\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
+fn waste() -> Scene {
+    scene(ROOM)
+        .level("ambient = [120, 120, 120, 0]\n[[room]]\neffect = \"forge\"\narea = [0, 0, 10, 5]")
+        .legend('A', "terrain = \"anvil\"")
+        .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
+}
 
 /// The forge, the player carrying nothing, trained in Metalcraft and Woodcraft at 50, holding
 /// Waste not when `waste_not`.
 fn world(waste_not: bool) -> World {
-    let mut w = World::new(FIXTURE.clone(), "test_waste", None).expect("world");
+    let mut w = waste().world();
     let content = w.content.clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;

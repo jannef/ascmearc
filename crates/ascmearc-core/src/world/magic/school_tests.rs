@@ -4,9 +4,9 @@
 
 use super::caster_tests::{sp, world_with};
 use super::learn_tests::set_decipher;
-use crate::content::{ContentFiles, School};
+use crate::content::School;
 use crate::skills::{Effect, SkillId, Skills};
-use crate::test_support::{builtin, run};
+use crate::test_support::{builtin, run, scene};
 use crate::world::*;
 
 fn skill(content: &Content, id: &str) -> SkillId {
@@ -83,36 +83,25 @@ fn every_school_has_a_school_skill() {
 /// cast of theirs fails), Decipher script 0 (they may study), knowing Grave breath and Spark, a
 /// grimoire of Fireball in their pack (a), and every school skill's marks certain.
 fn hall(map: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("skills", |text| {
-        if !text.contains("effect = \"school\"") {
-            return text.to_string();
-        }
-        (text.lines())
-            .map(|l| match l.starts_with("mark = ") {
-                true => {
-                    "mark = [{ on = \"cast\", chance = 100 }, { on = \"study\", chance = 100 }]"
-                }
-                false => l,
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    });
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 500\nmana = 60\n\
-         carry = [\"grimoire_of_fireball\"]\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content.clone(), "hall", Some(1)).expect("world");
+    let mut w = (scene(map).legend('r', "creature = \"rat\""))
+        .start("hp = 500\nmana = 60\ncarry = [\"grimoire_of_fireball\"]")
+        .rewrite("skills", |text| {
+            if !text.contains("effect = \"school\"") {
+                return text.to_string();
+            }
+            (text.lines())
+                .map(|l| match l.starts_with("mark = ") {
+                    true => {
+                        "mark = [{ on = \"cast\", chance = 100 }, { on = \"study\", chance = 100 }]"
+                    }
+                    false => l,
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .seed(1)
+        .world();
+    let content = w.content().clone();
     set_decipher(&mut w, 0);
     let spellcraft = content.skill_id("spellcraft").expect("spellcraft");
     w.edit_player().skills.add(spellcraft, 999);

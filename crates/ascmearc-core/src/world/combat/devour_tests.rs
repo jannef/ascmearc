@@ -3,40 +3,14 @@
 
 use crate::action::AttackKind;
 use crate::combat::Profile;
-use crate::content::ContentFiles;
 use crate::object::Stack;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit room: the player, and a kobold beside them.
-const LEVEL: &str = r##"
-name = "Larder"
-ambient = [255, 255, 255, 0]
-map = '''
-######
-#@k..#
-######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/larder.toml", LEVEL);
-    files.insert(
-        "scenarios/larder.toml",
-        "name = \"Larder\"\nstart_level = \"larder\"\nhp = 30\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
-fn world(seed: u64) -> World {
-    let mut w = World::new(CONTENT.clone(), "larder", Some(1)).expect("world");
+fn larder(seed: u64) -> World {
+    let room = scene("######\n#@k..#\n######").start("hp = 30");
+    let mut w = room.legend('k', "creature = \"kobold\"").seed(1).world();
     w.reseed(seed);
     w
 }
@@ -113,7 +87,7 @@ fn corpse_at(w: &World, at: Pos) -> bool {
 fn its_kill_is_eaten_whole_at_once_and_never_brought_up() {
     let mut fed = 0;
     for seed in 0..20 {
-        let mut w = world(seed);
+        let mut w = larder(seed);
         wield(&mut w, gorb());
         let at = kill(&mut w, 100);
         assert!(!corpse_at(&w, at), "eaten, seed {seed}");
@@ -131,7 +105,7 @@ fn its_kill_is_eaten_whole_at_once_and_never_brought_up() {
 #[test]
 fn a_full_stomach_takes_it_too_and_loses_what_does_not_fit() {
     for seed in 0..20 {
-        let mut w = world(seed);
+        let mut w = larder(seed);
         wield(&mut w, gorb());
         let max = CONTENT.hunger().max;
         let at = kill(&mut w, max);
@@ -144,7 +118,7 @@ fn a_full_stomach_takes_it_too_and_loses_what_does_not_fit() {
 
 #[test]
 fn a_plain_daggers_kill_leaves_its_corpse() {
-    let mut w = world(1);
+    let mut w = larder(1);
     let dagger = Stack::one(CONTENT.object_id("dagger").expect("dagger"));
     wield(&mut w, dagger);
     let at = kill(&mut w, 100);

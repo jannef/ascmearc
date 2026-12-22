@@ -4,29 +4,20 @@
 //! wooden composite bow named from its parts, and a lute that comes out plain whatever the margin.
 
 use super::craft::RecipeLack;
-use crate::content::{ContentFiles, RecipeId};
+use crate::content::RecipeId;
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{builtin, last_text as said, run as apply};
+use crate::test_support::{builtin, last_text as said, run as apply, scene};
 use crate::world::*;
 
 /// The built-in content on a bare floor. The player (a craftsperson) carries nothing and has
 /// Woodcraft at 200.
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_bench.toml",
-        "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n\
-         #######\n#.....#\n#..@..#\n#.....#\n#######\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/test_bench.toml",
-        "name = \"T\"\nstart_level = \"test_bench\"\n\
-         character = { race = \"dwarf\", class = \"craftsperson\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_bench", None).expect("world");
+    let mut w = scene("#######\n#.....#\n#..@..#\n#.....#\n#######")
+        .level("ambient = [120, 120, 120, 0]")
+        .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
+        .world();
+    let content = w.content().clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
     me.hp = 1000;

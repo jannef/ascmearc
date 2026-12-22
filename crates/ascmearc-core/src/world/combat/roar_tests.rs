@@ -3,9 +3,8 @@
 //! and those beyond the radius pay no heed; a kick never roars; the roar is a noise.
 
 use crate::action::AttackKind;
-use crate::content::ContentFiles;
 use crate::noise::SoundKind;
-use crate::test_support::{draws, texts};
+use crate::test_support::{draws, scene, texts};
 use crate::world::*;
 
 const AXE: &str = "gorthak";
@@ -13,35 +12,20 @@ const AXE: &str = "gorthak";
 // A lit hall: the player, a kobold beside them (the one to kill), another (`r`, the "rat" below)
 // three cells off and a skeleton two (within the radius), and a third twelve cells off (beyond it).
 // A real rat would pay no heed: vermin have no mind.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+fn world() -> World {
+    let hall = scene(
+        "
 ###############
 #@k.r.........#
 #..s.........r#
-###############
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"r" = { terrain = "floor", creature = "kobold" }
-"s" = { terrain = "floor", creature = "skeleton" }
-"##;
-
-fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", HALL);
+###############",
+    )
+    .legend('k', "creature = \"kobold\"")
+    .legend('r', "creature = \"kobold\"")
+    .legend('s', "creature = \"skeleton\"");
     // A threat no kobold stands: Strength 40.
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nvision = \"normal\"\n\
-         stats = { strength = 40, dexterity = 30, toughness = 12 }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "hall", Some(3)).expect("world");
+    let you = "vision = \"normal\"\nstats = { strength = 40, dexterity = 30, toughness = 12 }";
+    let mut w = hall.start(you).seed(3).world();
     crate::test_support::noticed(&mut w);
     let content = w.content().clone();
     let stack = content.unique(AXE).expect(AXE).stack.clone();

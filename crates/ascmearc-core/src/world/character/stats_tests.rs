@@ -1,10 +1,9 @@
 //! Stats: every actor starts with its scores and potentials, they are saved and
 //! hashed, and the player perceives only their own scores.
 
-use crate::content::ContentFiles;
 use crate::save;
 use crate::stats::{Stat, Stats};
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
 
 fn showcase() -> World {
@@ -31,18 +30,13 @@ fn the_player_starts_with_the_scenarios_stats() {
     assert_eq!(stats.modifier(Stat::Dexterity), 1);
     assert_eq!(stats.modifier(Stat::Presence), -1);
     // A scenario without a character gives the stats itself; without any, average.
-    let mut files = ContentFiles::builtin();
-    let plain = "name = \"Plain\"\nstart_level = \"hub\"\n";
-    files.insert("scenarios/plain.toml", plain);
-    files.insert(
-        "scenarios/given.toml",
-        &format!("{plain}stats = {{ strength = 12 }}\npotential = {{ strength = 15 }}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("valid"));
-    let plain = World::new(content.clone(), "plain", None).expect("world");
+    let plain = scene("#@#").world();
     assert_eq!(plain.state.player().stats, Stats::default());
     assert_eq!(plain.character(), None);
-    let given = World::new(content, "given", None).expect("world");
+    let given = scene("#@#")
+        .start("stats = { strength = 12 }")
+        .start("potential = { strength = 15 }")
+        .world();
     let stats = &given.state.player().stats;
     assert_eq!(scores(stats), [12, 10, 10, 10, 10, 10]);
     assert_eq!(potentials(stats), [15, 10, 10, 10, 10, 10]);

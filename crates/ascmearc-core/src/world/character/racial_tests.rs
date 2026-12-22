@@ -5,10 +5,10 @@
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::Category;
-use crate::content::{ContentFiles, Role};
+use crate::content::Role;
 use crate::stats::{PerStat, Stats};
 use crate::talent;
-use crate::test_support::{CONTENT, run};
+use crate::test_support::{CONTENT, run, scene};
 use crate::world::*;
 
 fn spec(text: &str) -> CharacterSpec {
@@ -333,24 +333,20 @@ fn half_orcs_hit_harder_when_badly_hurt_and_have_a_thicker_hide() {
 
 #[test]
 fn a_race_grants_only_a_known_talent() {
-    let mut files = ContentFiles::builtin();
     let races = include_str!("../../../../../assets/data/races.toml");
     let wrong = races.replacen("talents = [\"versatile\"]", "talents = [\"versatiler\"]", 1);
     assert_ne!(wrong.as_str(), races);
-    files.insert("data/races.toml", &wrong);
-    let err = Content::load(&files).expect_err("refused").to_string();
+    let err = scene("").file("data/races.toml", &wrong).refusal();
     assert!(err.contains("unknown talent `versatiler`"), "{err}");
 }
 
 /// A race grants no talent of a class tree: a race's are given only outside them.
 #[test]
 fn a_race_grants_no_class_talent() {
-    let mut files = ContentFiles::builtin();
     let races = include_str!("../../../../../assets/data/races.toml");
     let wrong = races.replacen("talents = [\"versatile\"]", "talents = [\"patron\"]", 1);
     assert_ne!(wrong.as_str(), races);
-    files.insert("data/races.toml", &wrong);
-    let err = Content::load(&files).expect_err("refused").to_string();
+    let err = scene("").file("data/races.toml", &wrong).refusal();
     assert!(err.contains("grants class talent `patron`"), "{err}");
 }
 

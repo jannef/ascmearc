@@ -4,10 +4,8 @@
 //! `wand_rungs` in [`Actor::spell_mods`] (beside Wand mastery's). The tests bring fixture
 //! affixes with ranges of their own, as `world/items/affix_spell_tests.rs` does.
 
-use crate::content::ContentFiles;
 use crate::magic::{Affix, Magic, Rarity};
-use crate::test_support::draws;
-use crate::test_support::run;
+use crate::test_support::{draws, run, scene};
 use crate::world::*;
 
 const KEPT: &str = "There is enough left in the flask for another draught.";
@@ -40,23 +38,13 @@ const SURE_DRINKER: &str = "[[talent]]\nid = \"thrifty_drinker\"\nname = \"Thrif
 /// draw a drink makes is the keep's), with the fixture affixes; Thrifty drinker sure when
 /// `sure`.
 fn world(sure: bool) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/affixes/zz_draught_fixture.toml", AFFIXES);
+    let mut place = scene("#####\n#@..#\n#####")
+        .start("carry = [\"potion_of_antidote*30\"]")
+        .file("data/affixes/zz_draught_fixture.toml", AFFIXES);
     if sure {
-        files.insert("data/talents/thrifty_drinker.toml", SURE_DRINKER);
+        place = place.file("data/talents/thrifty_drinker.toml", SURE_DRINKER);
     }
-    files.insert(
-        "levels/draught_hall.toml",
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n#@..#\n#####\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/draught_hall.toml",
-        "name = \"Hall\"\nstart_level = \"draught_hall\"\nseed = 7\nhp = 1000\n\
-         carry = [\"potion_of_antidote*30\"]\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    World::new(content, "draught_hall", Some(7)).expect("world")
+    place.seed(7).world()
 }
 
 /// The player puts on one `object` with the affix `id` at `value` in `slot`, unidentified

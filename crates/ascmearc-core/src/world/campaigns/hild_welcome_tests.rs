@@ -3,11 +3,9 @@
 //! `hild_welcome`); never again, and a save keeps the key.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{run as act, scene, texts};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -110,7 +108,6 @@ fn a_save_keeps_the_once_key() {
 fn an_on_accept_that_gives_nothing_or_a_bad_key_is_refused() {
     let hild = "campaigns/ascmearc/data/quests/hild.toml";
     let text = include_str!("../../../../../assets/campaigns/ascmearc/data/quests/hild.toml");
-    let mut files = ContentFiles::builtin();
     for (from, to, expect) in [
         (
             "items = [\"potion_of_healing\"], ",
@@ -128,9 +125,8 @@ fn an_on_accept_that_gives_nothing_or_a_bad_key_is_refused() {
             "on_accept: reward:",
         ),
     ] {
-        files.insert(hild, &text.replacen(from, to, 1));
-        let err = Content::load(&files).expect_err(expect);
-        assert!(err.to_string().contains(expect), "{err}");
+        let err = scene("").file(hild, &text.replacen(from, to, 1)).refusal();
+        assert!(err.contains(expect), "{err}");
     }
 }
 

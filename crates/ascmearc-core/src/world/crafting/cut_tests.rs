@@ -3,72 +3,41 @@
 //! size and a failure or a cut no finer losing one, the refusals with no time, an interruption,
 //! the marks, the odds the design gives, and a replay.
 
-use super::rigged::{natural_for, rig_naturals};
+use super::rigged::{at_bench, natural_for, rig_naturals};
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, CutId, Cutting, Gems};
+use crate::content::{CutId, Cutting, Gems};
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::plain_marks;
-use crate::test_support::{said_text as said, texts};
+use crate::test_support::{Scene, plain_marks, said_text as said, scene, texts};
 use crate::world::*;
-use std::sync::LazyLock;
 
-const ROOM: &str = "\
+/// A hall with a large rough ruby on the floor east of the player, and at `k` a kobold, when
+/// asked for.
+fn bench() -> Scene {
+    scene(
+        "
 ###########
 #.........#
 #.@.......#
 #.........#
 #.......k.#
-###########
-";
-
-/// The built-in content with [`ROOM`] twice: with no one in it, and with a kobold.
-static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    for (name, k) in [
-        ("test_alone", "\"floor\""),
-        (
-            "test_watched",
-            "{ terrain = \"floor\", creature = \"kobold\" }",
-        ),
-    ] {
-        files.insert(
-            &format!("levels/{name}.toml"),
-            &format!(
-                "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-                 [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"k\" = {k}\n\
-                 [[item]]\nat = [3, 2]\nobject = \"gem\"\n\
-                 parts = [{{ of = \"ruby\", size = \"large\", cut = \"uncut\" }}]\n"
-            ),
-        );
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!(
-                "name = \"T\"\nstart_level = \"{name}\"\n\
-                 character = {{ race = \"human\", class = \"commoner\" }}\n"
-            ),
-        );
-    }
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
+###########",
+    )
+    .legend('k', "")
+    .level("ambient = [120, 120, 120, 0]")
+    .level(
+        "[[item]]\nat = [3, 2]\nobject = \"gem\"\nparts = [{ of = \"ruby\", size \
+= \"large\", cut = \"uncut\" }]",
+    )
+}
 
 /// A hall with no one in it, or with a kobold in sight. The player is a human commoner carrying
 /// nothing, Jewelcraft 100 with no marks, every score 10 (a modifier of 0), `seed` their fate.
 fn world(kobold: bool, seed: u64) -> World {
-    let scenario = if kobold { "test_watched" } else { "test_alone" };
-    let mut w = World::new(FIXTURE.clone(), scenario, Some(seed)).expect("world");
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    let mut w = at_bench(bench(), kobold, seed);
     let jewel = jewelcraft(&w);
     let mut edit = w.edit_player();
     let skills = &mut edit.skills;
@@ -591,9 +560,7 @@ fn the_odds_are_the_designs() {
 fn a_cut_replays() {
     // As the scenario starts: a large uncut ruby lies east of the player.
     // A gnome, trained in Jewelcraft from birth: the untrained make nothing.
-    let gnome: crate::character::CharacterSpec = "gnome,commoner".parse().expect("spec");
-    let mut w =
-        World::with_character(FIXTURE.clone(), "test_alone", Some(8), Some(&gnome)).expect("world");
+    let mut w = bench().character("gnome,commoner").seed(8).world();
     let mut replay = Replay::new(&w);
     for action in parse_actions("move:E pickup craft:cut:a wait").expect("actions") {
         w.apply(&action);
@@ -604,7 +571,7 @@ fn a_cut_replays() {
         "{:?}",
         texts(&w)
     );
-    let (verified, divergence) = replay.play(FIXTURE.clone()).expect("replays");
+    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
     assert_eq!(divergence, None);
     assert_eq!(verified.state_hash(), w.state_hash());
 }

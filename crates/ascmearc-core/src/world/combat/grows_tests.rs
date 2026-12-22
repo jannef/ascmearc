@@ -4,43 +4,18 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Profile, Strike};
-use crate::content::{ContentFiles, Factor, Power};
+use crate::content::{Factor, Power};
 use crate::dice::Roll;
 use crate::magic::Numbers;
 use crate::object::Stack;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
-/// A lit room: the player, and a kobold beside them.
-const LEVEL: &str = r##"
-name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
-######
-#@k..#
-######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/yard.toml", LEVEL);
-    files.insert(
-        "scenarios/yard.toml",
-        "name = \"Yard\"\nstart_level = \"yard\"\nhp = 30\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
-/// Its creatures have looked and noticed the player (`notice.rs`): no blow is a sneak attack.
+/// A lit room: the player, and a kobold beside them; it has looked and noticed the player
+/// (`notice.rs`): no blow is a sneak attack.
 fn world() -> World {
-    crate::test_support::noticing(World::new(CONTENT.clone(), "yard", Some(1)).expect("world"))
+    let yard = scene("######\n#@k..#\n######").legend('k', "creature = \"kobold\"");
+    crate::test_support::noticing(yard.start("hp = 30").seed(1).world())
 }
 
 /// The Stick, identified (the character sheet shows what the player knows).

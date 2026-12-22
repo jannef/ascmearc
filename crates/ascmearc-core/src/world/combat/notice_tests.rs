@@ -5,12 +5,12 @@
 use super::notice::{self, Look};
 use crate::check;
 use crate::combat::roll_natural;
-use crate::content::{ContentFiles, NoticeRules};
+use crate::content::NoticeRules;
 use crate::fov::radius2;
 use crate::sight::LineOfSight;
 use crate::skills::Use;
 use crate::stats::{AVERAGE, PerStat, Stat, Stats};
-use crate::test_support::{draws, train, ungrade};
+use crate::test_support::{draws, scene, train, ungrade};
 use crate::world::*;
 
 /// A corridor: the player at the west end, a kobold at `k` (12, 1).
@@ -24,40 +24,22 @@ const CORRIDOR: &str = "\
 /// The built-in content with [`CORRIDOR`] at `ambient` light, the kobold without its torch and
 /// seeing with `eyes`; `notice` off switches `[notice]` off.
 fn world_with(ambient: u8, notice: bool, eyes: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    let text = include_str!("../../../../../assets/data/surprise.toml");
-    if !notice {
-        files.insert(
-            "data/surprise.toml",
-            &text.replacen("enabled = true", "enabled = false", 1),
-        );
-    }
     let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
-    files.insert(
-        "data/creatures/kobold.toml",
-        &kobold
-            .replacen(
-                "vision = \"darkvision\"",
-                &format!("vision = \"{eyes}\""),
-                1,
-            )
-            // Its torch would light the player up: this one goes without.
-            .replacen("light = \"torch\"\n", "", 1),
-    );
-    files.insert(
-        "levels/test_notice.toml",
-        &format!(
-            "name = \"Test\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{CORRIDOR}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_notice.toml",
-        "name = \"T\"\nstart_level = \"test_notice\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_notice", None).expect("world");
+    let kobold = (kobold.replacen(
+        "vision = \"darkvision\"",
+        &format!("vision = \"{eyes}\""),
+        1,
+    ))
+    // Its torch would light the player up: this one goes without.
+    .replacen("light = \"torch\"\n", "", 1);
+    let mut corridor = (scene(CORRIDOR.trim_end()).legend('k', "creature = \"kobold\""))
+        .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
+        .file("data/creatures/kobold.toml", &kobold);
+    if !notice {
+        corridor = corridor.without_noticing();
+    }
+    let mut w = corridor.world();
+    let content = w.content().clone();
     ungrade(&mut w);
     // Even sides: every score average, so every modifier 0; no skill.
     for actor in w.state.actors.values_mut() {
@@ -593,21 +575,11 @@ fn no_draws_and_sight_alone_without_the_rules() {
 /// makes it, ungraded) at the east end, and a level-1 player with every score average (Willpower
 /// modifier 0) and no skill (Spot 0).
 fn lit_room_with(creature: &str) -> (World, ActorId) {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_notice.toml",
-        &format!(
-            "name = \"Test\"\nambient = [100, 100, 100, 0]\nmap = '''\n{CORRIDOR}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"{creature}\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_notice.toml",
-        "name = \"T\"\nstart_level = \"test_notice\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_notice", None).expect("world");
+    let room = scene(CORRIDOR.trim_end()).level("ambient = [100, 100, 100, 0]");
+    let mut w = room
+        .legend('k', &format!("creature = \"{creature}\""))
+        .world();
+    let content = w.content().clone();
     ungrade(&mut w);
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("player");

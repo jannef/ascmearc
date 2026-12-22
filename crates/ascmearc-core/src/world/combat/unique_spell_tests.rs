@@ -5,31 +5,13 @@
 
 use crate::action::{Action, AttackKind, Event};
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{ContentFiles, Trait};
+use crate::content::Trait;
 use crate::geom::{Dir, Pos};
 use crate::magic::LootGrade;
 use crate::object::Stack;
 use crate::rng::Rng;
-use crate::test_support::said;
+use crate::test_support::{said, scene};
 use crate::world::*;
-
-// The player, a kobold beside them east, and another three cells off south-east. Lit.
-const LEVEL: &str = r##"
-name = "Pit"
-ambient = [200, 200, 200, 0]
-map = '''
-#########
-#.......#
-#.@o....#
-#.......#
-#....o..#
-#.......#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"o" = { terrain = "floor", creature = "kobold" }
-"##;
 
 /// A shield whose power always goes off, so a test sees each trigger without a rigged draw.
 const SURE: &str = r#"
@@ -42,21 +24,15 @@ level = 40
 power = { cast = "burning_hands", length = 4, damage = "6d6", on_block = 100, on_bash = 100, phrase = "It burns." }
 "#;
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pit.toml", LEVEL);
-    files.insert("data/uniques/test_sure_fire.toml", SURE);
-    files.insert(
-        "scenarios/pit.toml",
-        "name = \"Pit\"\nstart_level = \"pit\"\nvision = \"normal\"\n\
-         stats = { strength = 14, dexterity = 14, toughness = 12 }\n",
-    );
-    files
-}
-
+// The player, a kobold beside them east, and another three cells off south-east. Lit.
 fn world() -> World {
-    let content = Arc::new(Content::load(&files()).expect("test content is valid"));
-    World::new(content, "pit", Some(1)).expect("world")
+    let pit = scene("#########\n#.......#\n#.@o....#\n#.......#\n#....o..#\n#.......#\n#########");
+    let you = "vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }";
+    let pit = pit.level("ambient = [200, 200, 200, 0]").start(you);
+    let pit = pit.legend('o', "creature = \"kobold\"");
+    pit.file("data/uniques/test_sure_fire.toml", SURE)
+        .seed(1)
+        .world()
 }
 
 fn kobold_at(w: &World, at: Pos) -> ActorId {
@@ -310,37 +286,33 @@ fn deep_night_hides_its_wearer_while_worn() {
 
 // A dark hall: the player, a lamp three cells off, a burning skull (a carried light) seven off,
 // a lamp ten off (the edge of the radius), and a lamp fifteen off.
-const LAMPS: &str = r##"
-name = "Lamps"
-ambient = [0, 0, 0, 0]
-map = '''
+fn lamps() -> World {
+    let lamps = scene(
+        "
 #####################
 #...................#
 #.@..l......l....l..#
 #...................#
 #........s..........#
 #...................#
-#####################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"l" = { terrain = "floor", light = "lamp" }
-"s" = { terrain = "floor", creature = "burning_skull" }
-"##;
+#####################",
+    );
+    let lamps = lamps
+        .level("ambient = [0, 0, 0, 0]")
+        .start("vision = \"normal\"");
+    let lamps = lamps.legend('l', "light = \"lamp\"");
+    lamps
+        .legend('s', "creature = \"burning_skull\"")
+        .seed(1)
+        .world()
+}
 
 /// Deep Night douses every light within ten cells of its wearer (Chebyshev, the edge too),
 /// carried ones too (a creature's), and none beyond; the light map and what the player sees
 /// follow, and the lights shine again once it is off.
 #[test]
 fn deep_night_douses_the_lights_within_its_radius() {
-    let mut files = files();
-    files.insert("levels/lamps.toml", LAMPS);
-    files.insert(
-        "scenarios/lamps.toml",
-        "name = \"Lamps\"\nstart_level = \"lamps\"\nvision = \"normal\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "lamps", Some(1)).expect("world");
+    let mut w = lamps();
     let skull = Pos::new(9, 4);
     let (near, edge, far) = (Pos::new(5, 2), Pos::new(12, 2), Pos::new(17, 2));
     let lit = |w: &mut World| {

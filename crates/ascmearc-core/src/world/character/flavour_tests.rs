@@ -6,29 +6,26 @@
 use super::flavour::BIRTHDAY;
 use crate::ability::Ability;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Sign, SignActive};
+use crate::content::{Sign, SignActive};
 use crate::lang::MessageId;
-use crate::test_support::{CONTENT as BUILTIN, run};
+use crate::test_support::{CONTENT as BUILTIN, Scene, run, scene};
 use crate::time::{Duration, GameTime};
 use crate::world::*;
 use std::sync::LazyLock;
 
-/// The built-in content files with the horoscope's `[flavour]` table replaced by `table`.
-fn with_flavour(table: &str) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("horoscope", |text| {
+/// The built-in content with the horoscope's `[flavour]` table replaced by `table`.
+fn with_flavour(table: &str) -> Scene {
+    scene("").rewrite("horoscope", |text| {
         let start = text.find("\n[flavour]\n").expect("the table") + 1;
         let end = start + text[start..].find("\n\n").expect("its end");
         let mut cut = text.to_owned();
         cut.replace_range(start..end, table);
         cut
-    });
-    files
+    })
 }
 
 /// The built-in content without the horoscope's `[flavour]` table.
-static PLAIN: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&with_flavour("")).expect("content")));
+static PLAIN: LazyLock<Arc<Content>> = LazyLock::new(|| with_flavour("").content());
 
 /// 11 Darkening 1444 (the default start) at `hour`:`minute`, plus `days`.
 fn at(days: u64, hour: u32, minute: u32) -> GameTime {
@@ -199,7 +196,7 @@ fn a_full_moon_lengthens_the_gifts_reaches() {
 #[test]
 fn the_flavour_table_is_checked() {
     let bad = |table: &str, why: &str| {
-        let e = Content::load(&with_flavour(table)).expect_err("refused");
+        let e = with_flavour(table).load().expect_err("refused");
         assert!(e.to_string().contains(why), "{why}: {e}");
     };
     bad(

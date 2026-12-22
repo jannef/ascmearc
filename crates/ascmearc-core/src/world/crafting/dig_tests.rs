@@ -4,10 +4,9 @@
 //! its face; explosions and their blast; noise; saves and replays mid-dig.
 
 use crate::action::{Breach, parse_actions};
-use crate::content::ContentFiles;
 use crate::noise::{self, Act, SoundKind};
 use crate::perception::CellView;
-use crate::test_support::last_text as last_message;
+use crate::test_support::{Scene, last_text as last_message, scene};
 use crate::world::*;
 
 // A lit cellar. The player starts by a pick-axe and a mattock; north of the corridor stand packed
@@ -22,31 +21,18 @@ const CELLAR: &str = "
 ##########
 ";
 
-fn files(map: &str, light: &str, scenario: &str) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/cellar.toml",
-        &format!(
-            "name = \"Cellar\"\nambient = {light}\nmap = '''{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\", objects = [\"pick_axe\", \
-             \"mattock\"] }}\n\
-             \"E\" = \"packed_earth\"\n\"G\" = \"granite\"\n\
-             \"l\" = {{ terrain = \"floor\", light = \"lamp\" }}\n\
-             \"d\" = {{ terrain = \"floor\", creature = \"deer\", route = \"N4 S4\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\", route = \"N4 S4\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n\
-             \"F\" = {{ terrain = \"floor\", trap = \"fireball\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/cellar.toml",
-        &format!("name = \"Cellar\"\nstart_level = \"cellar\"\n{scenario}\n"),
-    );
-    files
-}
-
-fn content_of(map: &str, light: &str, scenario: &str) -> Arc<Content> {
-    Arc::new(Content::load(&files(map, light, scenario)).expect("test content is valid"))
+fn cellar_of(map: &str, light: &str, scenario: &str) -> Scene {
+    scene(map)
+        .level(&format!("ambient = {light}"))
+        .legend('@', "objects = [\"pick_axe\", \"mattock\"]")
+        .legend('E', "terrain = \"packed_earth\"")
+        .legend('G', "terrain = \"granite\"")
+        .legend('l', "light = \"lamp\"")
+        .legend('d', "creature = \"deer\", route = \"N4 S4\"")
+        .legend('r', "creature = \"rat\", route = \"N4 S4\"")
+        .legend('k', "creature = \"kobold\"")
+        .legend('F', "trap = \"fireball\"")
+        .start(scenario)
 }
 
 const LIT: &str = "[255, 255, 255, 0]";
@@ -67,7 +53,7 @@ impl World {
 /// pick-axe ready in the Tool slot.
 fn cellar(strength: u8) -> World {
     let stats = format!("stats = {{ strength = {strength} }}");
-    let mut w = World::new(content_of(CELLAR, LIT, &stats), "cellar", None).expect("world");
+    let mut w = cellar_of(CELLAR, LIT, &stats).world();
     w.learn_mining();
     run(&mut w, "pickup equip:tool:a");
     w
@@ -108,8 +94,8 @@ fn work_follows_power_and_strength() {
 
 #[test]
 fn a_tool_goes_in_the_tool_slot_and_digs_from_there() {
-    let content = content_of(CELLAR, LIT, "");
-    let mut w = World::new(content.clone(), "cellar", None).expect("world");
+    let content = cellar_of(CELLAR, LIT, "").content();
+    let mut w = World::new(content.clone(), "scene", None).expect("world");
     w.learn_mining();
     run(&mut w, "pickup");
     // Not ready yet: nothing to dig with, and no time passes.
@@ -179,11 +165,11 @@ fn burden_slows_digging() {
     // At Strength and Toughness 3 the limit is 13.5 kg: the pick-axe alone (3 kg) is no burden,
     // with the mattock (7.5 kg in all) the digger is Burdened, and every turn takes ×1.25.
     let stats = "stats = { strength = 3, toughness = 3 }";
-    let content = content_of(CELLAR, LIT, stats);
-    let mut light = World::new(content.clone(), "cellar", None).expect("world");
+    let content = cellar_of(CELLAR, LIT, stats).content();
+    let mut light = World::new(content.clone(), "scene", None).expect("world");
     light.learn_mining();
     run(&mut light, "pickup:a equip:tool:a move:E");
-    let mut heavy = World::new(content, "cellar", None).expect("world");
+    let mut heavy = World::new(content, "scene", None).expect("world");
     heavy.learn_mining();
     run(&mut heavy, "pickup equip:tool:a move:E");
     assert_eq!(
@@ -231,8 +217,7 @@ fn stopped_digging() -> (World, u64) {
 #####r######
 ############
 ";
-    let content = content_of(PASSAGE, LIT, "");
-    let mut w = World::new(content, "cellar", None).expect("world");
+    let mut w = cellar_of(PASSAGE, LIT, "").world();
     w.learn_mining();
     run(&mut w, "pickup equip:tool:a");
     assert!(w.creatures_in_view().is_empty());
@@ -324,8 +309,8 @@ fn digging_is_loud_and_what_it_brings_stops_it() {
 ###########
 ###########
 ";
-    let content = content_of(NEXT_DOOR, LIT, "");
-    let mut w = World::new(content.clone(), "cellar", None).expect("world");
+    let content = cellar_of(NEXT_DOOR, LIT, "").content();
+    let mut w = World::new(content.clone(), "scene", None).expect("world");
     w.learn_mining();
     run(&mut w, "pickup equip:tool:a move:S*2");
     let made = noise::noise(
@@ -370,8 +355,8 @@ fn a_broken_wall_lets_light_and_sight_through_and_is_remembered() {
 #...#.....#
 ###########
 ";
-    let content = content_of(ROOMS, "[0, 0, 0, 0]", "");
-    let mut w = World::new(content.clone(), "cellar", None).expect("world");
+    let content = cellar_of(ROOMS, "[0, 0, 0, 0]", "").content();
+    let mut w = World::new(content.clone(), "scene", None).expect("world");
     w.learn_mining();
     run(&mut w, "pickup equip:tool:a");
     let (wall, beyond) = (Pos::new(4, 2), Pos::new(6, 2));
@@ -417,8 +402,7 @@ fn solid_rock_bared_by_a_dig_shows_its_face() {
 #..#  #
 #######
 ";
-    let content = content_of(ROCK, LIT, "");
-    let mut w = World::new(content, "cellar", None).expect("world");
+    let mut w = cellar_of(ROCK, LIT, "").world();
     w.learn_mining();
     run(&mut w, "pickup equip:tool:a move:E");
     assert_eq!(terrain_at(&w, Pos::new(4, 1)), "void");
@@ -483,7 +467,7 @@ fn explosions_break_walls_softer_than_their_blast() {
 #.....#
 #######
 ";
-    let mut w = World::new(content_of(LAYERS, LIT, ""), "cellar", None).expect("world");
+    let mut w = cellar_of(LAYERS, LIT, "").world();
     w.learn_mining();
     let broken = w.blast(Pos::new(3, 1), 3, 1000, &mut Vec::new());
     assert!(broken.contains(&Pos::new(3, 2)));
@@ -510,8 +494,7 @@ fn digging_survives_saves_and_replays() {
     // A replay of a run that digs verifies.
     // A dwarf, trained in Mining from the start (a replay starts from the scenario alone).
     let dwarf = "character = { race = \"dwarf\", class = \"craftsperson\" }";
-    let content = content_of(CELLAR, LIT, dwarf);
-    let recorded = World::new(content, "cellar", None).expect("world");
+    let recorded = cellar_of(CELLAR, LIT, dwarf).world();
     let actions = "pickup equip:tool:a move:E*3 dig:N move:N dig:N";
     let (recorded, _) = crate::test_support::replays_and_saves(recorded, actions);
     assert_eq!(terrain_at(&recorded, Pos::new(4, 1)), "rubble");
@@ -519,18 +502,16 @@ fn digging_survives_saves_and_replays() {
 
 #[test]
 fn breaking_terrain_and_digging_tools_are_validated() {
-    let terrain = ContentFiles::builtin().table_text("terrain");
     const PICK_AXE: &str = include_str!("../../../../../assets/data/objects/pick_axe.toml");
     let load = |path: &str, text: String| {
-        let mut files = ContentFiles::builtin();
-        files.insert(path, &text);
-        Content::load(&files).map(|_| ()).map_err(|e| e.message)
+        scene("")
+            .file(path, &text)
+            .load()
+            .map(|_| ())
+            .map_err(|e| e.message)
     };
     let wall = "hardness = 600\nbecomes = \"rubble\"";
-    assert!(terrain.contains(wall), "{wall}");
-    let mut files = ContentFiles::builtin();
-    files.replace_table("terrain", &terrain.replacen(wall, "hardness = 600", 1));
-    let err = Content::load(&files).unwrap_err().message;
+    let err = scene("").edit("terrain", wall, "hardness = 600").refusal();
     assert!(
         err.contains("`hardness` and `becomes` go together"),
         "{err}"
@@ -554,8 +535,7 @@ fn a_fireball_trap_blasts_the_softer_walls_open() {
 #.......#
 #########
 ";
-    let content = content_of(BLAST, LIT, "hp = 100");
-    let mut w = World::new(content, "cellar", None).expect("world");
+    let mut w = cellar_of(BLAST, LIT, "hp = 100").world();
     w.learn_mining();
     let out = run(&mut w, "move:E");
     for (p, terrain) in [

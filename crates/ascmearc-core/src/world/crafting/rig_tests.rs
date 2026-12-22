@@ -6,11 +6,10 @@
 use super::rigged::{natural_for, rig_naturals};
 use crate::ability::Ability;
 use crate::action::parse_actions;
-use crate::content::{ClassActive, ContentFiles, Trap};
+use crate::content::{ClassActive, Trap};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{Rolled, builtin, rig, run, said as texts};
+use crate::test_support::{Rolled, builtin, rig, run, said as texts, scene};
 use crate::world::*;
 
 /// A lit hall on the built-in content, the player at `@` as a human craftsperson trained in
@@ -26,38 +25,25 @@ fn world_with(map: &str, trained: bool) -> World {
 
 /// [`world_with`] as a character of `race` and `class`.
 fn world_as(map: &str, trained: bool, race: &str, class: &str) -> World {
-    world_asking(map, trained, race, class, None)
+    world_asking(map, trained, race, class, "apple")
 }
 
-/// [`world_as`], the showcase gardener's quest asking for `asking` in place of apples when given
+/// [`world_as`], the showcase gardener's quest asking for `asked` in place of apples
 /// (a fixed quest: its object is kept from the start, `untakeable.rs`).
-fn world_asking(map: &str, trained: bool, race: &str, class: &str, asking: Option<&str>) -> World {
-    let mut files = scene("").without_hunger().files();
-    if let Some(object) = asking {
-        let target = format!("target = \"{object}\"");
-        files.replace_in_table("quests", "target = \"apple\"", &target);
-    }
-    let legend = r#"
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"+" = { terrain = "door_closed" }
-"~" = { terrain = "shallow_water" }
-"_" = { terrain = "altar" }
-"#;
-    files.insert(
-        "levels/rig_hall.toml",
-        &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{legend}"),
-    );
-    files.insert(
-        "campaigns/showcase/scenarios/rig_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"rig_hall\"\nseed = 7\ncharacter = {{ race = \"{race}\", \
-             class = \"{class}\" }}\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content.clone(), "rig_hall", None).expect("world");
+fn world_asking(map: &str, trained: bool, race: &str, class: &str, asked: &str) -> World {
+    let mut w = (scene(map).without_hunger().in_campaign("showcase"))
+        .legend('r', "creature = \"rat\"")
+        .legend('+', "terrain = \"door_closed\"")
+        .legend('~', "terrain = \"shallow_water\"")
+        .legend('_', "terrain = \"altar\"")
+        .character(&format!("{race},{class}"))
+        .edit(
+            "quests",
+            "target = \"apple\"",
+            &format!("target = \"{asked}\""),
+        )
+        .seed(7)
+        .world();
     crate::test_support::born_under(&mut w, None);
     if trained {
         let disable = w
@@ -328,7 +314,7 @@ fn a_check_failed_by_snaps_by_springs_it_on_the_rigger_and_leaves_it_a_charge_le
 /// What a rig would use up is never a quest's object (`untakeable.rs`).
 #[test]
 fn a_quests_arrows_are_never_rigged() {
-    let mut w = world_asking(HALL, true, "human", "craftsperson", Some("arrow"));
+    let mut w = world_asking(HALL, true, "human", "craftsperson", "arrow");
     carry(&mut w, "arrow", 3);
     let before = w.state.time;
     let out = run(&mut w, "rig:tripwire:E");
@@ -592,17 +578,20 @@ fn a_failed_rig_marks_disable_device() {
 /// A rig's `difficulty` and the file's `stat` load, and a stat that is none is refused.
 #[test]
 fn a_rig_may_name_its_own_difficulty() {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("rigs", |text| {
-        text.replace("seconds = 300\n", "seconds = 300\ndifficulty = 14\n")
-    });
-    let content = Content::load(&files).expect("loads");
+    let content = scene("")
+        .edit(
+            "rigs",
+            "seconds = 300\n",
+            "seconds = 300\ndifficulty = 14\n",
+        )
+        .content();
     let rules = content.rigs();
     let tripwire = rules.rig(rules.id("tripwire").expect("tripwire"));
     assert_eq!(rules.difficulty(tripwire), 14);
-    let mut files = ContentFiles::builtin();
-    files.edit_table("rigs", |text| {
-        text.replace("stat = \"dexterity\"", "stat = \"luck\"")
-    });
-    assert!(Content::load(&files).is_err());
+    assert!(
+        scene("")
+            .edit("rigs", "stat = \"dexterity\"", "stat = \"luck\"")
+            .load()
+            .is_err()
+    );
 }

@@ -8,7 +8,7 @@ use crate::content::{ContentFiles, Factor};
 use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{last, run};
+use crate::test_support::{last, run, scene};
 use crate::world::skills::search::{Hidden, Look};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -421,10 +421,10 @@ fn the_renamed_talents_load_and_the_old_ids_do_not() {
 
 #[test]
 fn a_talent_may_switch_on_a_free_blow() {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/talents/test_cleave.toml",
-        r#"
+    let content = scene("")
+        .file(
+            "data/talents/test_cleave.toml",
+            r#"
 [[talent]]
 id = "test_cleave"
 name = "Test cleave"
@@ -433,8 +433,8 @@ description = "A blow that kills gives you another."
 effects = [{ kind = "free_blow", trigger = "cleave" }, { kind = "healing_percent", value = 1 }]
 systems = ["free_blows"]
 "#,
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
+        )
+        .content();
     let mut w = world_with(content);
     assert!(w.free_blows_of(player(&w)).is_none());
     reach(&mut w, 3);

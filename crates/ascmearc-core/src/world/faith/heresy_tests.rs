@@ -5,43 +5,19 @@
 //! none at a church closed to them or for a paladin, no refusal free of time on the way, no roll on a
 //! fall into Shunned by sin, and a converted priest's rite swapped by side.
 
+use super::sacrifice_tests::chapel;
 use crate::alignment::Score;
-use crate::content::{ContentFiles, FaithId, OutcomeDef, OutcomeTier};
+use crate::content::{FaithId, OutcomeDef, OutcomeTier};
 use crate::piety::{Deed, Piety};
 use crate::test_support::{draws, peek, said, said_text};
 use crate::world::*;
 
-/// A chapel with one altar at (5, 2), the player beside it at (4, 3).
-const ROOM: &str = "\
-###########
-#.........#
-#....A....#
-#...@.....#
-#.........#
-###########
-";
-
-/// The built-in content with [`ROOM`], its altar written `altar`, and a human female `class` of
+/// The [`chapel`] with its altar written `altar`, and a human female `class` of
 /// faith `faith` at Neutral and `piety` with it, hard to kill, unhurt (nothing to pray for:
 /// heresy asks nothing), with no strain.
 fn at(altar: &str, class: &str, faith: &str, piety: i32) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_chapel.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"A\" = {altar}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_chapel.toml",
-        &format!(
-            "name = \"T\"\nstart_level = \"test_chapel\"\n\
-             character = {{ race = \"human\", class = \"{class}\" }}\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_chapel", None).expect("world");
+    let mut w = chapel(altar).character(&format!("human,{class}")).world();
+    let content = w.content.clone();
     let faith = id(&w, faith);
     let me = w.player_mut();
     me.rare_mut().faith = Some(faith);
@@ -56,7 +32,7 @@ fn at(altar: &str, class: &str, faith: &str, piety: i32) -> World {
 
 /// The Dark's own altar: a human may hold the Dark, so it takes a Mynster heretic in.
 fn darks() -> String {
-    "{ terrain = \"altar\", faith = \"dark\" }".into()
+    "terrain = \"altar\", faith = \"dark\"".into()
 }
 
 /// An altar of the side `side` of a church no human may hold (the Weaver's, the Spark's): it takes
@@ -64,7 +40,7 @@ fn darks() -> String {
 /// church's.
 fn closed(side: &str) -> String {
     let faith = if side == "evil" { "weaver" } else { "spark" };
-    format!("{{ terrain = \"altar\", faith = \"{faith}\" }}")
+    format!("terrain = \"altar\", faith = \"{faith}\"")
 }
 
 fn id(w: &World, faith: &str) -> FaithId {

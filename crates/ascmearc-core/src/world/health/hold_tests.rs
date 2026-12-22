@@ -3,11 +3,11 @@
 //! step is a struggle to break free.
 
 use crate::action::parse_actions;
-use crate::content::{Affliction, ContentFiles, StatusId};
+use crate::content::{Affliction, StatusId};
 use crate::geom::{Dir, Pos};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::said as messages;
+use crate::test_support::{Scene, said as messages, scene};
 use crate::world::*;
 
 /// A creature whose bite always holds, with a grip of 40 (a natural 24 alone breaks it), and one
@@ -51,27 +51,14 @@ on_hit = [{ status = "held", chance = 100 }]
 /// The player beside a grabber, room to step west.
 const BESIDE: &str = "#########\n#...@g..#\n#.......#\n#########\n";
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/zz_grabbers.toml", GRABBERS);
-    files.insert(
-        "levels/holds.toml",
-        &format!(
-            "name = \"Holds\"\nambient = [255, 255, 255, 0]\nmap = '''\n{BESIDE}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"g\" = {{ terrain = \"floor\", creature = \"zz_grabber\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/holds.toml",
-        "name = \"Holds\"\nstart_level = \"holds\"\n",
-    );
-    files
+fn holds() -> Scene {
+    scene(BESIDE)
+        .legend('g', "creature = \"zz_grabber\"")
+        .file("data/creatures/zz_grabbers.toml", GRABBERS)
 }
 
 fn fresh() -> World {
-    let content = Content::load(&files()).expect("test content is valid");
-    World::new(Arc::new(content), "holds", Some(3)).expect("world")
+    holds().seed(3).world()
 }
 
 fn world() -> World {

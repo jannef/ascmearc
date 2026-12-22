@@ -4,27 +4,20 @@
 
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as texts};
+use crate::test_support::{builtin, run, said as texts, scene};
 use crate::world::*;
 
 /// A lit hall, the player carrying: a, three scrolls of fireball; b, two of lightning; c, two of
 /// identify; d, a sealed letter (no reading).
 fn world(seed: u64) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/hall.toml",
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n##########\n#@.......#\n\
-         ##########\n'''\n[legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\ncarry = [\"scroll_of_fireball*3\", \
-         \"scroll_of_lightning*2\", \"scroll_of_identify*2\", \"sealed_letter\"]\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", Some(seed)).expect("world")
+    scene("##########\n#@.......#\n##########")
+        .start(
+            "carry = [\"scroll_of_fireball*3\", \"scroll_of_lightning*2\", \
+\"scroll_of_identify*2\", \"sealed_letter\"]",
+        )
+        .seed(seed)
+        .world()
 }
 
 fn id(w: &World, object: &str) -> ObjectId {

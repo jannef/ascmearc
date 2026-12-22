@@ -3,59 +3,37 @@
 //! attacks from a dark cell on a creature in bright light surer (+3) and flat-footed.
 
 use crate::action::AttackKind;
-use crate::character::CharacterSpec;
 use crate::combat::{Category, Defence, Profile, Target};
-use crate::content::ContentFiles;
 use crate::geom::Pos;
 use crate::object::Stack;
+use crate::test_support::{builtin, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
-/// A dark hall: a blaze of burning webs (b) about the west end, where a kobold stands in the
-/// middle of them, and the player far off in the dark at the east end.
-const LEVEL: &str = r##"
-name = "Sunless"
-ambient = [0, 0, 0, 0]
-map = '''
+/// A drow in a dark hall, wearing the Sonneles (or not): a blaze of burning webs (b) about the
+/// west end, where a kobold stands in the middle of them, and the player far off in the dark at
+/// the east end.
+fn world(worn: bool) -> World {
+    let hall = scene(
+        "
 ##############################
 #bbb.........................#
 #bkb........................@#
 #bbb.........................#
-##############################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"b" = { terrain = "floor", light = "burning_web" }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/sunless.toml", LEVEL);
-    files.insert(
-        "scenarios/sunless.toml",
-        "name = \"Sunless\"\nstart_level = \"sunless\"\nhp = 100\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
-/// A drow in the hall, wearing the Sonneles (or not).
-fn world(worn: bool) -> World {
-    let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "drow,thief".parse().expect("a character");
-    let mut w =
-        World::with_character(CONTENT.clone(), "sunless", Some(5), Some(&spec)).expect("world");
-    let neck = CONTENT.slot_id("neck").expect("a neck");
+##############################",
+    )
+    .level("ambient = [0, 0, 0, 0]")
+    .legend('k', "creature = \"kobold\"")
+    .legend('b', "light = \"burning_web\"");
+    let mut w = (hall.start("hp = 100").character("drow,thief").seed(5)).world();
+    let content = builtin();
+    let neck = content.slot_id("neck").expect("a neck");
     let me = w.player_mut();
     me.edit(&content).inventory.set_stacks(Vec::new(), &content);
     me.edit(&content)
         .inventory
         .set_equipment(Default::default(), &content);
     if worn {
-        let amulet: Stack = (CONTENT.unique("sonneles").expect("the Sonneles").stack).clone();
+        let amulet: Stack = (content.unique("sonneles").expect("the Sonneles").stack).clone();
         me.edit(&content).inventory.push(amulet, &content);
         me.edit(&content).inventory.put_on(&[neck], 0, &content);
     }

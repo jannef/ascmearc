@@ -23,7 +23,7 @@ fn bare_with(content: Arc<Content>) -> World {
 
 /// [`bare_with`] the built-in content without miscasts.
 fn bare() -> World {
-    bare_with(Arc::new(quiet()))
+    bare_with(quiet())
 }
 
 /// The player carries `stack` and wears it in `slot`.

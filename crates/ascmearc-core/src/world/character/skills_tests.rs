@@ -8,112 +8,61 @@ use crate::noise::{self, Act, Noise, SoundKind};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{MAX_VALUE, SkillId, Trained};
-use crate::test_support::draws;
-use crate::test_support::plain_marks;
-use crate::test_support::said_text as said;
-use crate::test_support::{rig_trial, rigged_stream};
+use crate::test_support::{
+    CONTENT, Scene, draws, plain_marks, rig_trial, rigged_stream, said_text as said, scene,
+};
 use crate::world::turn::scratch::Long;
 use crate::world::*;
 
 /// A lit yard: the player in a corner, a peaceful rat standing in the far one.
-const YARD: &str = r##"
-name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
+fn yard() -> Scene {
+    let yard = scene(
+        "
 ################
 #@.............#
 #..............#
 #..............#
 #.............r#
-################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat", faction = "peaceful" }
-"##;
+################",
+    );
+    yard.legend('r', "creature = \"rat\", faction = \"peaceful\"")
+}
 
 /// A lit pit: the player beside a hostile rat.
-const PIT: &str = r##"
-name = "Pit"
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#@r.#
-#####
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"##;
+fn pit() -> Scene {
+    scene("#####\n#@r.#\n#####").legend('r', "creature = \"rat\"")
+}
 
 /// A dark room: a peaceful rat paces near the player, who cannot see it.
-const DARK: &str = r##"
-name = "Dark"
-map = '''
-##########
-#@.......#
-#........#
-#...r....#
-##########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat", faction = "peaceful", route = "E2 W2" }
-"##;
+fn dark() -> Scene {
+    let room = scene("##########\n#@.......#\n#........#\n#...r....#\n##########");
+    let rat = "creature = \"rat\", faction = \"peaceful\", route = \"E2 W2\"";
+    room.level("ambient = [0, 0, 0, 0]").legend('r', rat)
+}
 
 /// A lit corridor: the player, a hidden arrow trap two cells east, and a peaceful rat standing on
 /// another hidden one beyond.
-const SNARES: &str = r##"
-name = "Snares"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#@.a..R.#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", trap = "arrow" }
-"R" = { terrain = "floor", creature = "rat", faction = "peaceful", trap = "arrow" }
-"##;
+fn snares() -> Scene {
+    let snares = scene("#########\n#@.a..R.#\n#########").legend('a', "trap = \"arrow\"");
+    snares.legend(
+        'R',
+        "creature = \"rat\", faction = \"peaceful\", trap = \"arrow\"",
+    )
+}
 
 /// A corridor with a closed door east of the player and a floor beyond it.
-const DOORWAY: &str = r##"
-name = "Doorway"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@+...#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"+" = { terrain = "door_closed" }
-"##;
+fn doorway() -> Scene {
+    scene("#######\n#@+...#\n#######").legend('+', "terrain = \"door_closed\"")
+}
 
-/// The built-in content plus the test levels, each with a scenario of its name whose player has
-/// no character (average stats, untrained in everything); with `eager`, every mark rule's chance
-/// is 100.
-fn files(eager: bool) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    for (name, level) in [
-        ("yard", YARD),
-        ("pit", PIT),
-        ("dark", DARK),
-        ("snares", SNARES),
-        ("doorway", DOORWAY),
-    ] {
-        files.insert(&format!("levels/{name}.toml"), level);
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!("name = \"{name}\"\nstart_level = \"{name}\"\n"),
-        );
-    }
-    if eager {
-        files.flatten_table("skills");
-        files.edit_table("skills", every_chance_certain);
-    }
-    files
+/// `scene` with every mark rule's chance 100 (the player of a test level has no character:
+/// average stats, untrained in everything).
+fn certain(scene: Scene) -> Scene {
+    let skills = ContentFiles::builtin().table_text("skills");
+    let skills = every_chance_certain(&skills);
+    scene
+        .without("data/skills/")
+        .file("data/skills.toml", &skills)
 }
 
 /// `text` with every `chance = N` made `chance = 100`.
@@ -128,18 +77,6 @@ fn every_chance_certain(text: &str) -> String {
     }
     out.push_str(rest);
     out
-}
-
-fn content(eager: bool) -> Arc<Content> {
-    Arc::new(Content::load(&files(eager)).expect("test content is valid"))
-}
-
-fn world(scenario: &str) -> World {
-    World::new(content(false), scenario, None).expect("world")
-}
-
-fn eager(scenario: &str) -> World {
-    World::new(content(true), scenario, None).expect("world")
 }
 
 fn skill(w: &World, id: &str) -> SkillId {
@@ -183,7 +120,7 @@ fn rig_mark(w: &mut World, chance: u32, wins: bool) {
 /// The dark room, the player trained in Listen at 5, rigged so the pacing rat is heard in the
 /// first turn of `action` (news then), and again, no news, in the second: the first turn taken.
 fn overheard_next(action: &Action) -> World {
-    let mut w = eager("dark");
+    let mut w = certain(dark()).world();
     set(&mut w, "listen", Some(5));
     rig_trial(
         &mut w,
@@ -204,7 +141,7 @@ fn overheard_next(action: &Action) -> World {
 
 #[test]
 fn the_player_perceives_only_their_own_trained_skills() {
-    let mut w = world("yard");
+    let mut w = yard().world();
     assert!(
         w.perception().own_skills().is_empty(),
         "untrained in everything"
@@ -246,7 +183,7 @@ fn the_player_perceives_only_their_own_trained_skills() {
     );
     // A creature's skills are never perceived: the arena's shaman has some, the player none of
     // its.
-    let arena = World::new(content(false), "arena", None).expect("world");
+    let arena = crate::test_support::world("arena");
     let shaman = (arena.state.actors.values())
         .find(|a| arena.content().creature(a.creature).id == "kobold_shaman")
         .expect("a shaman");
@@ -269,7 +206,7 @@ fn the_player_perceives_only_their_own_trained_skills() {
 
 #[test]
 fn dodging_adds_dodge_to_defence() {
-    let mut w = world("yard");
+    let mut w = yard().world();
     assert_eq!(
         w.perception().own_defence(),
         10,
@@ -294,7 +231,7 @@ fn dodging_adds_dodge_to_defence() {
 
 #[test]
 fn stealth_is_quiet_on_the_hearing_check_and_no_part_of_a_noise() {
-    let mut w = world("yard");
+    let mut w = yard().world();
     let loud = |w: &World, act| {
         let state = &w.state;
         noise::noise(
@@ -326,7 +263,7 @@ fn stealth_is_quiet_on_the_hearing_check_and_no_part_of_a_noise() {
         assert_eq!(quiet(&w), points, "stealth {stealth:?}");
     }
     // A door: the hub's closed doors open with 60, Stealth or not.
-    let mut hub = World::new(content(false), "showcase", None).expect("world");
+    let mut hub = crate::test_support::world("showcase");
     let player = hub.state.player;
     hub.edit_actor(player).expect("player").skills = Default::default();
     let closed = (0..hub.state.current().height())
@@ -343,7 +280,7 @@ fn stealth_is_quiet_on_the_hearing_check_and_no_part_of_a_noise() {
 
 #[test]
 fn listen_adds_to_the_hearing_check_with_the_ears() {
-    let mut w = world("yard");
+    let mut w = yard().world();
     let listen = |w: &World| w.state.player().listen(&w.content);
     // The player's ears are +1; Listen's `listen` is +8 at 100 and +12 at 200.
     for (skill, points) in [
@@ -357,7 +294,7 @@ fn listen_adds_to_the_hearing_check_with_the_ears() {
         assert_eq!(listen(&w), Some(points), "listen {skill:?}");
     }
     // The deer lists listen 30 (+2) over its ears of +3.
-    let content = content(false);
+    let content = CONTENT.clone();
     let deer = content.creature_id("deer").expect("deer");
     assert_eq!(content.creature(deer).ears, Some(3));
     let mut actor = w.state.player().clone();
@@ -368,7 +305,7 @@ fn listen_adds_to_the_hearing_check_with_the_ears() {
 
 #[test]
 fn balance_eases_the_burdens_slowdown() {
-    let mut w = world("yard");
+    let mut w = yard().world();
     let content = w.content.clone();
     let player = w.state.player;
     let mail = w.content.object_id("chain_mail").expect("chain mail");
@@ -411,7 +348,7 @@ fn balance_eases_the_burdens_slowdown() {
 
 #[test]
 fn survival_shortens_journeys_on_the_overworld_only() {
-    let mut w = World::new(content(false), "world", None).expect("world");
+    let mut w = crate::test_support::world("world");
     assert!(
         value(&w, "survival").is_some(),
         "the world's ranger knows survival"
@@ -427,7 +364,7 @@ fn survival_shortens_journeys_on_the_overworld_only() {
         assert_eq!(price, journey * percent * 10, "survival {survival:?}");
     }
     // Nothing off the overworld.
-    let mut yard = world("yard");
+    let mut yard = yard().world();
     set(&mut yard, "survival", Some(100));
     let floor = yard.content.terrain_id("floor").expect("floor");
     let floor = yard.content.terrain(floor).clone();
@@ -436,19 +373,19 @@ fn survival_shortens_journeys_on_the_overworld_only() {
 
 #[test]
 fn sneaking_within_earshot_trains_stealth_and_untrained_skills_never_train() {
-    let mut w = eager("yard");
+    let mut w = certain(yard()).world();
     // Untrained: no marks, ever.
     w.state.actors.get_mut(&w.state.player).expect("player").pos = Pos::new(11, 4);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(value(&w, "stealth"), None);
     // Trained, far from the rat (12 cells; a step carries 6): nothing to sneak past.
-    let mut w = eager("yard");
+    let mut w = certain(yard()).world();
     set(&mut w, "stealth", Some(0));
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "stealth"), Some(0));
     // Within earshot of a rat that does not see the player (the dark room), a master of Stealth's
     // step it fails to hear: a mark, which raises nothing by itself and is not said.
-    let mut w = eager("dark");
+    let mut w = certain(dark()).world();
     set(&mut w, "stealth", Some(200));
     let nimble = crate::stats::PerStat::splat(20);
     w.edit_player().stats = crate::stats::Stats::new(nimble, nimble);
@@ -467,7 +404,7 @@ fn sneaking_within_earshot_trains_stealth_and_untrained_skills_never_train() {
 
 #[test]
 fn hearing_something_new_trains_listen() {
-    let mut w = eager("dark");
+    let mut w = certain(dark()).world();
     set(&mut w, "listen", Some(5));
     let mut heard = 0;
     for _ in 0..6 {
@@ -481,7 +418,7 @@ fn hearing_something_new_trains_listen() {
 
 #[test]
 fn a_rest_with_no_sound_trains_listen_nothing() {
-    let mut quiet = eager("yard");
+    let mut quiet = certain(yard()).world();
     set(&mut quiet, "listen", Some(5));
     quiet.apply(&Action::Rest(crate::action::Rest::For(Duration::minutes(
         5,
@@ -491,7 +428,7 @@ fn a_rest_with_no_sound_trains_listen_nothing() {
 
 /// The dark room with the pacing rat heard this turn, so heard again it is no news.
 fn heard_once() -> World {
-    let mut w = eager("dark");
+    let mut w = certain(dark()).world();
     set(&mut w, "listen", Some(5));
     rig_trial(
         &mut w,
@@ -522,7 +459,7 @@ fn a_sound_that_is_no_news_marks_nothing_when_not_waiting() {
 
 #[test]
 fn untrained_ears_overhear_without_a_mark() {
-    let mut untrained = eager("dark");
+    let mut untrained = certain(dark()).world();
     untrained.action.long = Long::Search;
     untrained.hear();
     assert_eq!(marks(&untrained, "listen"), None);
@@ -548,7 +485,7 @@ fn a_sound_heard_again_while_searching_trains_listen() {
 
 #[test]
 fn a_hidden_trap_going_off_trains_detect_traps() {
-    let mut w = eager("snares");
+    let mut w = certain(snares()).world();
     set(&mut w, "detect_traps", Some(0));
     crate::test_support::rig(&mut w, "search/passive/3,1", |rng| {
         crate::combat::roll_natural(rng) == 2
@@ -561,7 +498,7 @@ fn a_hidden_trap_going_off_trains_detect_traps() {
         "the trap under the player"
     );
     // Untrained, nothing is marked.
-    let mut w = eager("snares");
+    let mut w = certain(snares()).world();
     w.apply(&Action::Move(Dir::E));
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "detect_traps"), None);
@@ -575,7 +512,7 @@ fn turn_of_rest() -> Action {
 /// The snares with the rat in view, the training stream's next even draw rigged to `wins`:
 /// what Detect traps holds once the hidden trap under the rat goes off.
 fn sprung_under_the_rat(wins: bool) -> Option<u8> {
-    let mut w = eager("snares");
+    let mut w = certain(snares()).world();
     set(&mut w, "detect_traps", Some(0));
     w.apply(&turn_of_rest());
     rig_mark(&mut w, 50, wins);
@@ -599,7 +536,7 @@ fn a_hidden_trap_under_a_creature_the_player_sees_trains_nothing_when_its_draw_l
 
 #[test]
 fn disarming_and_searching_train_detect_traps_and_searching_trains_spot() {
-    let mut w = eager("snares");
+    let mut w = certain(snares()).world();
     set(&mut w, "detect_traps", Some(0));
     set(&mut w, "spot", Some(0));
     w.apply(&Action::Search(1));
@@ -625,7 +562,7 @@ fn bites(w: &World, out: &crate::world::Outcome) -> Vec<crate::combat::Strike> {
 /// points, noticed by the rat, rigged so every bite of the next wait comes to `came`: then the
 /// wait, and how many bites there were.
 fn bitten_at(dodging: u16, came: crate::combat::Strike) -> (World, usize) {
-    let mut w = eager("pit");
+    let mut w = certain(pit()).world();
     set(&mut w, "dodging", Some(dodging));
     w.player_mut().hp = 1000;
     crate::test_support::noticed(&mut w);
@@ -655,7 +592,7 @@ fn a_dodged_attack_trains_dodging() {
 
 #[test]
 fn acting_under_a_load_trains_balance() {
-    let mut w = eager("yard");
+    let mut w = certain(yard()).world();
     set(&mut w, "balance", Some(0));
     let mail = w.content.object_id("chain_mail").expect("chain mail");
     let pack = vec![Stack::one(mail); 2];
@@ -671,8 +608,7 @@ fn acting_under_a_load_trains_balance() {
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "balance"), Some(1));
     // A dwarf's Burdened costs nothing, so it trains nothing either.
-    let spec: CharacterSpec = "dwarf,ascetic".parse().expect("a character");
-    let mut dwarf = World::with_character(content(true), "yard", None, Some(&spec)).expect("world");
+    let mut dwarf = certain(yard()).character("dwarf,ascetic").world();
     assert!(value(&dwarf, "balance").is_some(), "ascetics know balance");
     let player = dwarf.state.player;
     let c = dwarf.content.clone();
@@ -684,7 +620,7 @@ fn acting_under_a_load_trains_balance() {
 
 #[test]
 fn journeys_train_survival() {
-    let mut w = World::new(content(true), "world", None).expect("world");
+    let mut w = certain(scene("")).world_of("world");
     plain_marks(&mut w);
     assert!(value(&w, "survival").is_some(), "the ranger knows survival");
     // Along the road and back.
@@ -700,7 +636,7 @@ fn journeys_train_survival() {
 
 #[test]
 fn a_skill_use_draws_from_the_training_stream_and_never_from_gameplay() {
-    let mut w = world("yard");
+    let mut w = yard().world();
     set(&mut w, "stealth", Some(0));
     let (gameplay, training) = (draws(&w), w.state.training.clone());
     w.train(crate::skills::Use::Sneak);
@@ -711,7 +647,7 @@ fn a_skill_use_draws_from_the_training_stream_and_never_from_gameplay() {
 #[test]
 fn a_mark_gathers_for_the_next_roll_and_raises_nothing() {
     // The built-in chance: stealth gets a mark 15 % of the time; this draw wins.
-    let mut w = world("yard");
+    let mut w = yard().world();
     set(&mut w, "stealth", Some(0));
     rig_mark(&mut w, 15, true);
     w.train(crate::skills::Use::Sneak);
@@ -721,7 +657,7 @@ fn a_mark_gathers_for_the_next_roll_and_raises_nothing() {
 
 #[test]
 fn a_skill_use_whose_draw_loses_marks_nothing() {
-    let mut w = world("yard");
+    let mut w = yard().world();
     set(&mut w, "stealth", Some(0));
     rig_mark(&mut w, 15, false);
     w.train(crate::skills::Use::Sneak);
@@ -730,7 +666,7 @@ fn a_skill_use_whose_draw_loses_marks_nothing() {
 
 #[test]
 fn a_use_no_skill_trains_on_changes_nothing() {
-    let mut w = world("yard");
+    let mut w = yard().world();
     set(&mut w, "stealth", Some(0));
     let before = w.state.clone();
     w.train(crate::skills::Use::Hear);
@@ -739,15 +675,14 @@ fn a_use_no_skill_trains_on_changes_nothing() {
 
 #[test]
 fn a_scenarios_player_knows_no_skills() {
-    let plain = World::new(content(true), "yard", None).expect("world");
+    let plain = certain(yard()).world();
     assert!(plain.state.player().skills.is_empty());
 }
 
 /// A halfling thief who knows her race's and class's skills, in the dark room near the pacing
 /// rat that cannot see her, after steps it fails to hear; and the replay of them.
 fn sneaking_thief() -> (World, Replay) {
-    let spec: CharacterSpec = "halfling,thief".parse().expect("a character");
-    let mut a = World::with_character(content(true), "dark", None, Some(&spec)).expect("world");
+    let mut a = certain(dark()).character("halfling,thief").world();
     let mut replay = Replay::new(&a);
     let actions = "move:E*3 move:S move:E*2 wait move:W move:E move:W";
     for action in parse_actions(actions).expect("actions") {
@@ -779,7 +714,7 @@ fn skills_and_marks_survive_a_save() {
 
 #[test]
 fn a_state_naming_a_skill_the_content_lacks_is_refused() {
-    let w = World::new(content(true), "yard", None).expect("world");
+    let w = certain(yard()).world();
     let content = w.content().clone();
     let mut odd = w.state().clone();
     let player = odd.player;
@@ -801,7 +736,7 @@ fn speed(w: &World) -> u32 {
 
 #[test]
 fn athletics_makes_the_player_quicker_by_its_curve() {
-    let mut w = world("yard");
+    let mut w = yard().world();
     crate::test_support::ungrade(&mut w);
     // +5 % at 100, +10 % at 200, straight between, rounded down, level after.
     for (athletics, quick) in [
@@ -826,7 +761,7 @@ fn athletics_makes_the_player_quicker_by_its_curve() {
 
 #[test]
 fn athletics_adds_to_talents_and_leaves_prices_to_burden_and_haste() {
-    let mut w = world("yard");
+    let mut w = yard().world();
     let content = w.content.clone();
     let player = w.state.player;
     set(&mut w, "athletics", Some(100));
@@ -847,7 +782,7 @@ fn athletics_adds_to_talents_and_leaves_prices_to_burden_and_haste() {
     set(&mut w, "athletics", None);
     assert_eq!(w.price_of(player, ActionKind::Wait), quickened);
     // The burden slows prices on its own, athletics or not.
-    let mut w = world("yard");
+    let mut w = yard().world();
     let mail = w.content.object_id("chain_mail").expect("chain mail");
     w.edit_player()
         .inventory
@@ -862,14 +797,12 @@ fn athletics_adds_to_talents_and_leaves_prices_to_burden_and_haste() {
 
 #[test]
 fn athletics_never_takes_speed_past_the_cap() {
-    let mut files = files(false);
-    files.replace_in_table(
+    let yard = yard().edit(
         "skills",
         "{ effect = \"speed\", curve = [[0, 0], [100, 5], [200, 10]] }",
         "{ effect = \"speed\", curve = [[0, 0], [100, 50]] }",
     );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content.clone(), "yard", None).expect("world");
+    let mut w = yard.world();
     set(&mut w, "athletics", Some(100));
     assert_eq!(speed(&w), 1500);
     // Brisk's +5 % would take it to 55 %: the cap, 50 %, holds.
@@ -879,7 +812,7 @@ fn athletics_never_takes_speed_past_the_cap() {
         1000 + 10 * i64::from(crate::content::MAX_SPEED)
     );
     // Below the cap with Ponderous: 50 − 5.
-    let mut w = World::new(content, "yard", None).expect("world");
+    let mut w = yard.world();
     set(&mut w, "athletics", Some(100));
     w.player_takes("ponderous", None);
     assert_eq!(speed(&w), 1450);
@@ -888,7 +821,7 @@ fn athletics_never_takes_speed_past_the_cap() {
 #[test]
 fn the_same_walk_takes_less_time_with_athletics() {
     let walk = |athletics: Option<u16>| {
-        let mut w = world("yard");
+        let mut w = yard().world();
         set(&mut w, "athletics", athletics);
         let start = w.state.time;
         for _ in 0..12 {
@@ -904,7 +837,7 @@ fn the_same_walk_takes_less_time_with_athletics() {
 
 #[test]
 fn burdened_acts_and_journeys_train_athletics() {
-    let mut w = eager("yard");
+    let mut w = certain(yard()).world();
     plain_marks(&mut w);
     set(&mut w, "athletics", Some(0));
     let mail = w.content.object_id("chain_mail").expect("chain mail");
@@ -921,7 +854,7 @@ fn burdened_acts_and_journeys_train_athletics() {
         Some(1),
         "an easy step trains nothing"
     );
-    let mut w = World::new(content(true), "world", None).expect("world");
+    let mut w = certain(scene("")).world_of("world");
     plain_marks(&mut w);
     set(&mut w, "athletics", Some(0));
     let mut moved = 0;
@@ -953,7 +886,7 @@ fn a_miss_dodge_had_no_part_in_trains_no_dodging() {
 /// after spending a point of mana, Spellcraft's 25 % draw rigged to `wins`: the training
 /// stream's second draw, after Willpower's 30 % for the `cast` use.
 fn spent_mana(value: Option<u16>, wins: bool) -> Option<u8> {
-    let mut w = world("showcase");
+    let mut w = crate::test_support::world("showcase");
     plain_marks(&mut w);
     set(&mut w, "spellcraft", value);
     w.state.training = rigged_stream("training", |r| {
@@ -995,7 +928,7 @@ fn by_door(w: &World, at: Pos) -> bool {
 
 #[test]
 fn listening_at_a_door_helps_the_check_for_what_comes_by_it() {
-    let mut w = world("doorway");
+    let mut w = doorway().world();
     let beyond = Pos::new(4, 1);
     assert!(!by_door(&w, beyond), "not listening");
     w.state.listening = Some(crate::noise::Listening {
@@ -1009,7 +942,7 @@ fn listening_at_a_door_helps_the_check_for_what_comes_by_it() {
 
 #[test]
 fn a_listen_is_a_turn_that_marks_listen_and_leaves_the_ears_as_they_were() {
-    let mut w = eager("doorway");
+    let mut w = certain(doorway()).world();
     set(&mut w, "listen", Some(5));
     let out = w.apply(&parse_actions("listen:E").expect("parses")[0]);
     assert!(out.took_turn);
@@ -1018,7 +951,7 @@ fn a_listen_is_a_turn_that_marks_listen_and_leaves_the_ears_as_they_were() {
     assert!(w.state.listening.is_none(), "back to plain ears");
     // No door that way, or no skill: refused, no time.
     for (skilled, dir) in [(true, "listen:N"), (false, "listen:E")] {
-        let mut w = eager("doorway");
+        let mut w = certain(doorway()).world();
         set(&mut w, "listen", skilled.then_some(5));
         let out = w.apply(&parse_actions(dir).expect("parses")[0]);
         assert!(!out.took_turn, "{dir} skilled {skilled}");

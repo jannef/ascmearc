@@ -4,12 +4,11 @@
 
 use crate::action::parse_actions;
 use crate::check;
-use crate::content::ContentFiles;
 use crate::noise::{self, Noise, Reached, SoundKind, Volume};
 use crate::replay::Replay;
 use crate::skills::Trained;
 use crate::stats::{AVERAGE, PerStat, Stat, Stats};
-use crate::test_support::{draws, ungrade};
+use crate::test_support::{draws, scene, ungrade};
 use crate::world::*;
 
 /// A dark hall: the player at the west end, a goblin at `g` (8, 1); below a closed door, a
@@ -31,25 +30,15 @@ fn world() -> World {
 
 /// [`world`], its actors as the content made them unless `even`.
 fn fixture(even: bool) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_hearing.toml",
-        &format!(
-            "name = \"Test\"\nmap = '''\n{HALL}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"g\" = {{ terrain = \"floor\", creature = \"goblin\" }}\n\
-             \"+\" = {{ terrain = \"door_closed\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_hearing.toml",
-        "name = \"T\"\nstart_level = \"test_hearing\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_hearing", None).expect("world");
+    let mut w = scene(HALL)
+        .level("ambient = [0, 0, 0, 0]")
+        .legend('g', "creature = \"goblin\"")
+        .legend('+', "terrain = \"door_closed\"")
+        .world();
+    let content = w.content().clone();
     if !even {
         return w;
-    }
+    };
     ungrade(&mut w);
     for actor in w.state.actors.values_mut() {
         actor.edit(&content).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
@@ -464,23 +453,13 @@ const BEND: &str = "\
 
 /// The built-in content with [`BEND`], every actor's scores average and no skill.
 fn bend() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_bend.toml",
-        &format!(
-            "name = \"Test\"\nmap = '''\n{BEND}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"K\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\", faction = \"arena_rats\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_bend.toml",
-        "name = \"T\"\nstart_level = \"test_bend\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_bend", None).expect("world");
+    let mut w = scene(BEND)
+        .level("ambient = [0, 0, 0, 0]")
+        .legend('K', "creature = \"kobold\"")
+        .legend('k', "creature = \"kobold\"")
+        .legend('r', "creature = \"rat\", faction = \"arena_rats\"")
+        .world();
+    let content = w.content().clone();
     ungrade(&mut w);
     for actor in w.state.actors.values_mut() {
         actor.edit(&content).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));

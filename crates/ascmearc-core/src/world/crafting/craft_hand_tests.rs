@@ -4,10 +4,10 @@
 //! wooden haft), the knife, skill, and anvil greyings, the spear's steps, and the made items.
 
 use super::craft::RecipeLack;
-use crate::content::{ContentFiles, RecipeId};
+use crate::content::RecipeId;
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{last_text as said, run as apply};
+use crate::test_support::{last_text as said, run as apply, scene};
 use crate::world::*;
 
 /// A forge with its anvil at (5, 2) and the player beside it at (4, 3).
@@ -23,22 +23,12 @@ const ROOM: &str = "\
 /// The built-in content with [`ROOM`]. The player (a craftsperson) carries nothing and has
 /// Metalcraft and Woodcraft at 50.
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_forge.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"A\" = \"anvil\"\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_forge.toml",
-        "name = \"T\"\nstart_level = \"test_forge\"\n\
-         character = { race = \"dwarf\", class = \"craftsperson\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_forge", None).expect("world");
+    let mut w = scene(ROOM)
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('A', "terrain = \"anvil\"")
+        .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
+        .world();
+    let content = w.content().clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
     me.hp = 1000;

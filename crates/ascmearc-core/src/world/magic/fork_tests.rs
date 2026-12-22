@@ -5,7 +5,7 @@
 use super::caster_tests::{kobold_at, reach, world_with};
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
-use crate::test_support::{Rolled, rig_each, run};
+use crate::test_support::{Rolled, rig_each, run, scene};
 use crate::world::*;
 
 /// The built-in content (no miscasts) with the wizard's Arcane bolt as `body` says.
@@ -15,13 +15,13 @@ fn content_with_bolt(body: &str) -> Arc<Content> {
 
 /// [`content_with_bolt`] with the bolt of damage type `kind`.
 fn content_with_bolt_of(kind: &str, body: &str) -> Arc<Content> {
-    let mut files = super::caster_tests::files();
     let text = format!(
         "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"{kind}\"\n{body}\n"
     );
-    files.insert("data/spells/arcane_bolt.toml", &text);
-    Arc::new(Content::load(&files).expect("the spell loads"))
+    (scene("").without_miscasts())
+        .file("data/spells/arcane_bolt.toml", &text)
+        .content()
 }
 
 const AUTO: &str = "shape = \"bolt\"\nresolution = \"auto\"\nrange = 6\ndamage = \"2d6\"";

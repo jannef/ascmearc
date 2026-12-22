@@ -4,35 +4,21 @@
 
 use crate::ability::{Ability, Source};
 use crate::action::Meal;
-use crate::content::{ContentFiles, GiftTier, SignActive};
+use crate::content::{GiftTier, SignActive};
 use crate::dump::{self, Layer};
 use crate::stats::Stat;
+use crate::test_support::scene;
 use crate::world::*;
 
-/// Food underfoot, nothing else about.
-const PANTRY: &str = r##"
-name = "Pantry"
-ambient = [200, 200, 200, 0]
-map = '''
-#######
-#@....#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"##;
-
 /// A human warrior in the pantry.
+/// Food underfoot, nothing else about.
 fn eater() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pantry.toml", PANTRY);
-    files.insert(
-        "scenarios/pantry.toml",
-        "name = \"pantry\"\nstart_level = \"pantry\"\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let spec: crate::character::CharacterSpec = "human,warrior".parse().expect("a character");
-    World::start_run(content, "pantry", Some(7), Some(&spec), None, true).expect("world")
+    scene("#######\n#@....#\n#######")
+        .level("ambient = [200, 200, 200, 0]")
+        .character("human,warrior")
+        .kit()
+        .seed(7)
+        .world()
 }
 
 /// Lays a fresh corpse of `creature` on the player's cell and eats it.

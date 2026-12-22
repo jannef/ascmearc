@@ -4,51 +4,30 @@
 
 use crate::ability::Ability;
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::last_text as last_message;
+use crate::test_support::{last_text as last_message, scene};
 use crate::world::*;
-use std::sync::LazyLock;
-
-/// A hall split by iron bars and a door; the hobgoblin sees the player through the bars, and its way round is the door beside the player.
-const HALL: &str = "\
-#########
-#...#...#
-#k..=@..#
-#...+...#
-#########
-";
 
 const DOOR: Pos = Pos::new(4, 3);
 
-static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_wedge.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{HALL}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"hobgoblin\" }}\n             \"=\" = {{ terrain = \"statue\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_wedge.toml",
-        "name = \"T\"\nstart_level = \"test_wedge\"\n\
-         character = { race = \"human\", class = \"ranger\" }\n",
-    );
-    files.insert(
-        "scenarios/test_wedge_plain.toml",
-        "name = \"T\"\nstart_level = \"test_wedge\"\n\
-         character = { race = \"human\", class = \"commoner\" }\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
+/// A hall split by a statue and a door, the player a human `class`; the hobgoblin sees the player
+/// over the statue, and its way round is the door beside the player.
+fn hall(class: &str) -> World {
+    scene("#########\n#...#...#\n#k..=@..#\n#...+...#\n#########")
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('k', "creature = \"hobgoblin\"")
+        .legend('=', "terrain = \"statue\"")
+        .legend('+', "terrain = \"door_closed\"")
+        .character(&format!("human,{class}"))
+        .seed(7)
+        .world()
+}
 
 /// The hall, the player a tough human with Woodcraft `woodcraft` (none: untrained).
 fn world(woodcraft: Option<u16>) -> World {
-    let mut w = World::new(FIXTURE.clone(), "test_wedge_plain", Some(7)).expect("world");
+    let mut w = hall("commoner");
     let content = w.content.clone();
     let id: SkillId = w.content.skill_id("woodcraft").expect("Woodcraft");
     let me = w.player_mut();
@@ -257,8 +236,8 @@ fn a_wedge_is_saved_and_counts_in_the_state_hash() {
 
 #[test]
 fn wedging_and_kicking_replay_exactly() {
-    let content = FIXTURE.clone();
-    let mut w = World::new(content.clone(), "test_wedge", Some(7)).expect("world");
+    let mut w = hall("ranger");
+    let content = w.content().clone();
     assert!(Ability::Wedge.had_by(w.state().player(), w.content()));
     let mut replay = Replay::new(&w);
     for action in parse_actions("wedge:E wait*30 kick:E").expect("actions") {

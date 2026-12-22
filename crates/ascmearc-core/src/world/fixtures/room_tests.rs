@@ -1,8 +1,7 @@
 //! Special rooms in the turn pipeline: what each effect does, the
 //! first-entry message, what the player knows of a room, and saving.
 
-use crate::content::ContentFiles;
-use crate::test_support::{builtin, last_text as last_message, run as apply};
+use crate::test_support::{Scene, builtin, last_text as last_message, run as apply, scene};
 use crate::world::*;
 
 /// A hall, 25 wide: the west part plain, the east part (walls included) the special room
@@ -19,33 +18,22 @@ const HALL: &str = "\
 /// The special room's area in [`HALL`]: from x = 14 east, walls included.
 const ROOM: [i32; 4] = [14, 0, 24, 6];
 
-/// The built-in content with a level `map` (ambient light `ambient`, legend `legend`) whose
-/// [`ROOM`] is the special room `effect` (none if empty), and a scenario starting there.
-fn world_in(map: &str, ambient: u16, effect: &str, legend: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    let room = if effect.is_empty() {
-        String::new()
-    } else {
-        let [x0, y0, x1, y1] = ROOM;
-        format!("[[room]]\neffect = \"{effect}\"\narea = [{x0}, {y0}, {x1}, {y1}]\n")
-    };
-    files.insert(
-        "levels/test_room.toml",
-        &format!(
-            "name = \"Test\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{map}'''\n\
-             {room}[legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n{legend}"
-        ),
-    );
-    files.insert(
-        "scenarios/test_room.toml",
-        "name = \"T\"\nstart_level = \"test_room\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_room", None).expect("world")
+/// `map` under ambient light `ambient`, its [`ROOM`] the special room `effect` (none if empty).
+fn place(map: &str, ambient: u16, effect: &str) -> Scene {
+    let light = format!("ambient = [{ambient}, {ambient}, {ambient}, 0]");
+    with_room(scene(map).level(&light), effect)
+}
+
+/// `place`, its [`ROOM`] the special room `effect` (none if empty).
+fn with_room(place: Scene, effect: &str) -> Scene {
+    if effect.is_empty() {
+        return place;
+    }
+    place.level(&format!("[[room]]\neffect = \"{effect}\"\narea = {ROOM:?}"))
 }
 
 fn hall(effect: &str) -> World {
-    world_in(HALL, 120, effect, "")
+    place(HALL, 120, effect).world()
 }
 
 /// Puts the player at `p` (via saved state, as a save/restore would).
@@ -61,19 +49,17 @@ fn the_room_effect_is_asked_of_any_visited_level() {
     let w = hall("hearth");
     let inside = Pos::new(18, 3);
     assert_eq!(
-        w.effects_at("test_room", inside)
-            .room
-            .map(|e| e.id.as_str()),
+        w.effects_at("scene", inside).room.map(|e| e.id.as_str()),
         Some("hearth")
     );
     assert_eq!(
-        w.effects_at("test_room", Pos::new(14, 0))
+        w.effects_at("scene", Pos::new(14, 0))
             .room
             .map(|e| e.id.as_str()),
         Some("hearth"),
         "walls too"
     );
-    assert!(w.effects_at("test_room", Pos::new(13, 3)).room.is_none());
+    assert!(w.effects_at("scene", Pos::new(13, 3)).room.is_none());
     assert!(
         w.effects_at("hub", inside).room.is_none(),
         "a level not visited"
@@ -125,7 +111,7 @@ fn a_sanctuary_heals_by_its_regen() {
 
 /// The dark hall of a sanctuary, the player at (13, 3) outside it.
 fn dark_sanctuary() -> World {
-    teleport(&world_in(HALL, 0, "sanctuary", ""), Pos::new(13, 3))
+    teleport(&place(HALL, 0, "sanctuary").world(), Pos::new(13, 3))
 }
 
 #[test]
@@ -166,9 +152,6 @@ fn a_sanctuarys_glow_is_warm() {
 fn hostile_creatures_do_not_step_into_a_sanctuary() {
     // A giant rat (hostile), within its sight of the player in the sanctuary, and a peaceful
     // kobold walking a round through the room.
-    let legend = "\"r\" = { terrain = \"floor\", creature = \"rat\" }\n\
-                  \"k\" = { terrain = \"floor\", creature = \"kobold\", faction = \"peaceful\", \
-                  route = \"E14 W14\" }\n";
     let map = "\
 #########################
 #k......................#
@@ -178,7 +161,13 @@ fn hostile_creatures_do_not_step_into_a_sanctuary() {
 #......................@#
 #########################
 ";
-    let w = world_in(map, 120, "sanctuary", legend);
+    let w = place(map, 120, "sanctuary")
+        .legend('r', "creature = \"rat\"")
+        .legend(
+            'k',
+            "creature = \"kobold\", faction = \"peaceful\", route = \"E14 W14\"",
+        )
+        .world();
     let mut w = teleport(&w, Pos::new(19, 3));
     let mut kobold_inside = false;
     for _ in 0..40 {
@@ -189,7 +178,7 @@ fn hostile_creatures_do_not_step_into_a_sanctuary() {
             .values()
             .filter(|a| a.kind == ActorKind::Creature)
         {
-            let inside = w.effects_at("test_room", a.pos).room.is_some();
+            let inside = w.effects_at("scene", a.pos).room.is_some();
             match w.content.creature(a.creature).id.as_str() {
                 "rat" => assert!(!inside, "the rat stays out, at {}", a.pos),
                 _ => kobold_inside |= inside,
@@ -266,7 +255,7 @@ fn arriving_in_a_special_room_tells_it_too() {
 #.......................#
 #########################
 ";
-    let w = world_in(map, 120, "hearth", "");
+    let w = place(map, 120, "hearth").world();
     assert_eq!(last_message(&w), "Braziers keep these rooms warm.");
 }
 
@@ -293,12 +282,7 @@ fn special_rooms_replay_and_hash_alike() {
 #[test]
 fn level_files_mark_rooms_with_known_effects_inside_the_map() {
     let attempt = |rooms: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "levels/test_room.toml",
-            &format!("name = \"T\"\nmap = '''\n#####\n#...#\n#####\n'''\n{rooms}"),
-        );
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+        (scene("#####\n#@..#\n#####").level(rooms).load().map(|_| ())).map_err(|e| e.to_string())
     };
     let room =
         |effect: &str, area: &str| format!("[[room]]\neffect = \"{effect}\"\narea = {area}\n");
@@ -315,13 +299,12 @@ fn level_files_mark_rooms_with_known_effects_inside_the_map() {
     .unwrap_err();
     assert!(err.contains("overlaps another room"), "{err}");
     // Vaults mark none.
-    let mut files = ContentFiles::builtin();
     let vault = "name = \"V\"\nmap = '''\n##+##\n#...#\n#####\n'''\n";
-    files.insert(
+    let err = (scene("").file(
         "vaults/test_vault.toml",
         &format!("{vault}{}", room("hearth", "[0, 0, 2, 2]")),
-    );
-    let err = Content::load(&files).unwrap_err().to_string();
+    ))
+    .refusal();
     assert!(err.contains("a vault cannot mark special rooms"), "{err}");
 }
 
@@ -334,7 +317,7 @@ fn the_light_of_a_room_stays_in_it() {
         let (pv, wv) = (plain.perception(), w.perception());
         let level = w.state.current();
         for (p, t) in level.terrain.iter() {
-            if w.content.terrain(*t).transparent && w.effects_at("test_room", p).room.is_none() {
+            if w.content.terrain(*t).transparent && w.effects_at("scene", p).room.is_none() {
                 let light =
                     |v: &crate::perception::PerceptionView<'_>| v.light(p).map(|l| l.light());
                 assert_eq!(light(&wv), light(&pv), "{effect} at {p}");
@@ -350,53 +333,34 @@ const MORE_EFFECTS: &str = "\n[[effect]]\nid = \"gloom\"\nname = \"gloomy room\"
     [[effect]]\nid = \"glade\"\nname = \"glade\"\nmark = \"L\"\nenter = \"A glade.\"\n\
     near = \"You glimpse green light ahead.\"\nregen = 200\n";
 
-/// [`world_in`]'s hall with [`MORE_EFFECTS`] in the content, the special room `effect` (none if
-/// empty), and `header` (a level file's top-level lines, e.g. `effect = "gloom"`) on the level;
-/// a second level `other` (the same hall, plain) to travel to.
+/// The hall with [`MORE_EFFECTS`] in the content, the special room `effect` (none if empty), and
+/// `header` (a level file's top-level lines, e.g. `effect = "gloom"`) on the level; a second level
+/// `other` (the same hall, plain) to travel to.
 fn hall_with(effect: &str, header: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.flatten_table("room_effects");
-    files.edit_table("room_effects", |text| format!("{text}{MORE_EFFECTS}"));
-    let room = |effect: &str| {
-        if effect.is_empty() {
-            return String::new();
-        }
-        let [x0, y0, x1, y1] = ROOM;
-        format!("[[room]]\neffect = \"{effect}\"\narea = [{x0}, {y0}, {x1}, {y1}]\n")
-    };
-    let level = |name: &str, extra: &str, effect: &str| {
-        format!(
-            "name = \"{name}\"\nambient = [120, 120, 120, 0]\n{extra}map = '''\n{HALL}'''\n{}\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n",
-            room(effect)
-        )
-    };
-    files.insert("levels/test_room.toml", &level("Test", header, effect));
-    files.insert("levels/other.toml", &level("Other", "", ""));
-    files.insert(
-        "scenarios/test_room.toml",
-        "name = \"T\"\nstart_level = \"test_room\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_room", None).expect("world")
+    // A top-level line goes before the room's table.
+    let hall = (scene(HALL).level(header)).level("ambient = [120, 120, 120, 0]");
+    with_room(hall, effect)
+        .also("other", scene(HALL).level("ambient = [120, 120, 120, 0]"))
+        .file("data/room_effects/zz_more.toml", MORE_EFFECTS)
+        .world()
 }
 
 #[test]
 fn effects_at_folds_the_room_and_the_level() {
     let w = hall_with("glade", "effect = \"gloom\"\n");
     let (outside, inside) = (Pos::new(5, 3), Pos::new(18, 3));
-    let here = w.effects_at("test_room", inside);
+    let here = w.effects_at("scene", inside);
     assert_eq!(here.room.map(|e| e.id.as_str()), Some("glade"));
     assert_eq!(here.level.map(|e| e.id.as_str()), Some("gloom"));
     // Percents multiply: 200 % of 50 % of the pace.
     assert_eq!(here.regen(), 100);
-    let there = w.effects_at("test_room", outside);
+    let there = w.effects_at("scene", outside);
     assert_eq!((there.room, there.regen()), (None, 50), "the level's alone");
     assert!(!here.shunned() && !here.is_none());
     // A level without one: the room alone.
     let plain = hall_with("glade", "");
-    assert_eq!(plain.effects_at("test_room", inside).regen(), 200);
-    assert_eq!(plain.effects_at("test_room", outside), Here::default());
+    assert_eq!(plain.effects_at("scene", inside).regen(), 200);
+    assert_eq!(plain.effects_at("scene", outside), Here::default());
 }
 
 #[test]
@@ -419,7 +383,7 @@ fn a_pervaded_level_is_told_on_every_arrival_and_saved() {
     );
     w.travel("other", None).expect("travels");
     assert!(w.state.current().record.pervading.is_none());
-    w.travel("test_room", None).expect("travels back");
+    w.travel("scene", None).expect("travels back");
     assert_eq!(told(&w), 2, "each time the player arrives");
     let bytes = crate::save::encode(&w);
     let back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
@@ -431,14 +395,9 @@ fn a_pervaded_level_is_told_on_every_arrival_and_saved() {
 #[test]
 fn level_files_name_only_effects_that_can_cover_a_level() {
     let attempt = |header: &str| {
-        let mut files = ContentFiles::builtin();
-        files.flatten_table("room_effects");
-        files.edit_table("room_effects", |text| format!("{text}{MORE_EFFECTS}"));
-        files.insert(
-            "levels/test_room.toml",
-            &format!("name = \"T\"\n{header}map = '''\n#####\n#...#\n#####\n'''\n"),
-        );
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+        let place = (scene("#####\n#@..#\n#####").level(header))
+            .file("data/room_effects/zz_more.toml", MORE_EFFECTS);
+        place.load().map(|_| ()).map_err(|e| e.to_string())
     };
     assert!(attempt("effect = \"gloom\"\n").is_ok());
     for (header, says) in [

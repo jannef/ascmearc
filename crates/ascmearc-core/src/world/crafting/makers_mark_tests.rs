@@ -6,13 +6,12 @@
 
 use super::craft_make::make_out_for_test;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Factor};
+use crate::content::Factor;
 use crate::magic::worked::Quality;
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{CONTENT, run as act};
+use crate::test_support::{CONTENT, Scene, run as act, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A forge with its anvil at (5, 2), the player beside it at (4, 3).
 const ROOM: &str = "\
@@ -25,30 +24,17 @@ const ROOM: &str = "\
 ";
 
 /// The built-in content with [`ROOM`], a forge, and a dwarf craftsperson named Brakka.
-static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_mark.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [[room]]\neffect = \"forge\"\narea = [0, 0, 10, 5]\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"A\" = \"anvil\"\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_mark.toml",
-        "name = \"T\"\nstart_level = \"test_mark\"\n\
-         character = { race = \"dwarf\", class = \"craftsperson\", \
-         name = \"Brakka\" }\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
+fn mark() -> Scene {
+    scene(ROOM)
+        .level("ambient = [120, 120, 120, 0]\n[[room]]\neffect = \"forge\"\narea = [0, 0, 10, 5]")
+        .legend('A', "terrain = \"anvil\"")
+        .start("character = { race = \"dwarf\", class = \"craftsperson\", name = \"Brakka\" }")
+}
 
 /// The forge, the player carrying nothing, trained in Metalcraft and Jewelcraft at 50, holding
 /// Maker's mark when `marks`.
 fn world(marks: bool) -> World {
-    let mut w = World::new(FIXTURE.clone(), "test_mark", None).expect("world");
+    let mut w = mark().world();
     let content = w.content.clone();
     let me = w.player_mut();
     me.edit(&content).inventory.set_stacks(Vec::new(), &content);
