@@ -27,7 +27,7 @@ pub fn check(root: &Path) -> Result<Vec<String>, String> {
     for command in &COMMANDS[1..] {
         for own in core_builds(root, command)?.difference(&shared) {
             let mut problem = format!(
-                "`cargo {command}` builds an ascmearc-core of its own: pin what `cargo {}` has in crates/workspace-hack",
+                "`cargo {command}` builds an ascmearc-core of its own: in crates/workspace-hack/Cargo.toml, give each crate below the features `cargo {}` has (after \"there\")",
                 COMMANDS[0]
             );
             for line in own.lines().filter(|line| !known.contains(line)) {

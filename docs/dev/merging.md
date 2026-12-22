@@ -103,9 +103,9 @@ to make a test pass.
 ## One build of ascmearc-core
 
 Cargo resolves features per command, and a crate whose features differ anywhere below it is
-built again. ascmearc-core is built once for the tests, `cargo dev`, `cargo dev-cli`, and
-`cargo xtask` because the trees below it are kept equal (it has no features of its own; the test
-world's `showcase` feature is `ascmearc-assets`'):
+built again. ascmearc-core is built once for the everyday commands (`COMMANDS` in
+`xtask/src/one_build.rs`) because the trees below it are kept equal (it has no features of its
+own; the test world's `showcase` feature is `ascmearc-assets`'):
 
 - the workspace's `flate2` (default features) carries what the game's tree adds;
 - `crates/workspace-hack` (no code; a dependency of the binaries, xtask, the client, and
@@ -115,7 +115,8 @@ world's `showcase` feature is `ascmearc-assets`'):
   built alike in every tree.
 
 `cargo xtask hygiene` checks it from Cargo's unit graph and names the features that differ (a
-dependency update moves them): put them into `crates/workspace-hack/Cargo.toml`.
+dependency update moves them): put them into `crates/workspace-hack/Cargo.toml`. CI checks Linux
+alone; the Mac's tree has differences of its own, so run it there too.
 
 ## Hot registries: insert by group, never append
 
