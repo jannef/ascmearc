@@ -8,7 +8,7 @@
 //! Its level table names the **class abilities** each level gives,
 //! talents of the class tree (`data/talents/`, given, never picked) or ordinary talents the class
 //! hands out. The talents it names are checked once the talents are loaded
-//! ([`ClassDef::check_table`]).
+//! ([`Ref`]).
 //!
 //! The classes are offered in path order: the files are named `NN-id.toml`, so the number keeps
 //! the order (adventurers first, then everyday folk) and a new class picks its place.
@@ -206,7 +206,7 @@ pub struct ClassDef {
     pub(super) faith_spec: Option<Ref<FaithDef>>,
     /// That faith, once the faiths are resolved (`content/faith.rs`); `None`: faithless.
     pub faith: Option<super::FaithId>,
-    /// The file it was read from, for the errors of [`ClassDef::check_table`].
+    /// The file it was read from, for the errors of [`ClassDef::check_races`].
     pub(super) file: String,
 }
 

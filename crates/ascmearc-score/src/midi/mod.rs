@@ -1,4 +1,4 @@
-//! Export: a [`Score`] to the bytes of a Standard MIDI File ([`smf`]). A pure function, no
+//! Export: a [`Score`] to the bytes of a Standard MIDI File ([`smf()`]). A pure function, no
 //! I/O: the caller writes the bytes where it likes. Any sequencer or notation program can then
 //! play or show the piece, which makes the export a way to hear a score without a synthesiser,
 //! and an oracle to test a player against.
@@ -10,7 +10,7 @@
 //!
 //! Here: the clock (ticks a quarter note, exact), the conductor's tempo and meters, a channel's
 //! controls stepped each 1/32 note, and the level curves ([`level`]). What the file holds is
-//! in [`smf`]'s module, with the sections of its specification named.
+//! in [`smf`](mod@smf)'s module, with the sections of its specification named.
 //!
 //! **Ticks are exact.** The division is the least common multiple of the denominator of every
 //! time the file holds, counted in quarter notes. A piece whose division passes what the

@@ -12,7 +12,7 @@
 //!
 //! [`Easing`] keeps, per cell of the last composite, the steady light it eases from and to: the
 //! snapshot's base light and its sources' contributions, without flicker, creature shadows,
-//! spells' flashes, or the client's own lights ([`super::lighting::VisualLight::composite_with`]
+//! spells' flashes, or the client's own lights (`lighting.wgsl`
 //! adds those around it, unchanged). It is kept by level position, since the light grid moves
 //! with the camera. Visual only: gameplay never reads it. Behind the `motion` effect: off, light
 //! takes its value at once. With frozen visual time (`--freeze-time T`) an ease begins at visual

@@ -620,7 +620,7 @@ impl Content {
     }
 
     /// Checks the vaults branch `def`'s levels name (dungeon vaults, shared or of its campaign)
-    /// and marks them [`Vault::pinned`].
+    /// and marks them [`Vault::pinned`](super::Vault::pinned).
     pub(super) fn pin_vaults(&mut self, def: &DungeonDef) -> Result<(), String> {
         for depth in 1..=def.depth {
             let names = def.vaults(depth);

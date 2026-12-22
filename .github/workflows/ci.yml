@@ -149,6 +149,13 @@ jobs:
         run: cargo clippy $PACKAGES --all-targets --locked -- -D warnings
         env:
           PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
+      # The doc comments' links are how the code points at its chokepoints: each must resolve.
+      - name: Docs
+        if: needs.changes.outputs.packages != 'none'
+        run: cargo doc $PACKAGES --no-deps --document-private-items --locked
+        env:
+          PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
+          RUSTDOCFLAGS: -D warnings
       # Plain `cargo test`, not nextest: nextest runs every test in a process of its own, and each
       # re-parses the shared content, so the step took 21 min against about 13.5 (#1612).
       - name: Test

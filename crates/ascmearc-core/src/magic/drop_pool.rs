@@ -4,11 +4,11 @@
 //!   placed ones (the outlaws' four, Sigeric's Star, the pedlar's three) never are.
 //! - **When it asks**: step 3b of a find ([`super::loot::find`]), right after its rarity is
 //!   drawn and before any affix: only for a find whose rarity came out **rare**
-//!   ([`Rarity::Rare`]) and whose source's row says `pool = true` (`data/loot_sources.toml`: a
-//!   level's floor loot, its vaults' loot cells, its chests and treasure rooms, a mimic's carry,
-//!   hoards, dens, a room's own loot, what a creature drops, what a feature leaves). Gear
-//!   creatures wear, shops' goods, kits, a trader's offer, quest pay, a quarrel's hoard, and a
-//!   stipend never ask.
+//!   ([`Rarity::Rare`](crate::content::Rarity::Rare)) and whose source's row says `pool = true`
+//!   (`data/loot_sources.toml`: a level's floor loot, its vaults' loot cells, its chests and
+//!   treasure rooms, a mimic's carry, hoards, dens, a room's own loot, what a creature drops, what
+//!   a feature leaves). Gear creatures wear, shops' goods, kits, a trader's offer, quest pay, a
+//!   quarrel's hoard, and a stipend never ask.
 //! - **The gate** ([`open`]): a unique is open to a find only when the find's item level (from the
 //!   floor's danger, never its depth) reaches the unique's own, and it is not among those found
 //!   (the find's `found`: the run's, [`crate::world::WorldState`]'s `uniques_dropped`, saved,

@@ -51,7 +51,7 @@ pub(super) struct DiesIntoSpec {
 pub struct DiesInto {
     /// What may crawl out, each as likely (one named twice is twice as likely).
     pub pool: Vec<CreatureId>,
-    /// How many (1 to [`MAX_COUNT`]).
+    /// How many.
     pub count: Dice,
     /// How far from the corpse they appear (Chebyshev; default 1).
     pub spread: i32,

@@ -4,7 +4,7 @@
 //! it dies (`when = "dies"`, its death throes). The rules are `world/creatures/creature_burst.rs`.
 //!
 //! The burst is the spells' shared burst (`world/magic/spell.rs`), centred on the creature's own cell,
-//! `radius` cells across (0 to [`RADII`]'s end). Its riders are the spell types' rider form:
+//! `radius` cells across. Its riders are the spell types' rider form:
 //! a status, its severity, and a chance.
 
 use super::damage_type::{DamageTypeDef, DamageTypeId};

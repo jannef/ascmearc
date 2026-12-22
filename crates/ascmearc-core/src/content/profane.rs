@@ -77,7 +77,7 @@ pub struct GiftDef {
     pub tier: GiftTier,
     /// Its weight within its tier, 1 to 100.
     pub weight: u16,
-    /// Said as it takes, before "You are <name>."
+    /// Said as it takes, before "You are `<name>`."
     pub line: String,
     /// Said when another gift's `replaces` or `undoes` takes it.
     pub undone: Option<String>,

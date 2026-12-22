@@ -13,7 +13,7 @@ use crate::stats::Stat;
 use crate::talent::SongEffect;
 use serde::Deserialize;
 
-/// Index of a song in [`Content::songs`], in file order.
+/// Index of a song in [`Content::songs`](super::Content::songs), in file order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SongId(pub u8);
 

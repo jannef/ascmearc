@@ -29,7 +29,7 @@ fn put_on_line(kind: ActionKind, both: bool, what: Phrase) -> Msg {
 }
 
 /// The line that says the player took `what` off by action `kind` ("You put away a long
-/// sword.", "You take off a leather jerkin."), as [`equipment::verbs`] names it.
+/// sword.", "You take off a leather jerkin."), as the equipment screen names it.
 pub(super) fn take_off_line(kind: ActionKind, what: Phrase) -> Msg {
     let id = match kind {
         ActionKind::Wield | ActionKind::Ready => msg::items::PUT_AWAY,

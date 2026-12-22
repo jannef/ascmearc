@@ -220,7 +220,8 @@ pub(super) fn make(canvas: &mut Canvas, room: SpecialRoom, altar: Option<Altar>)
 }
 
 /// A generated altar: its kind and faith drawn by the level's weights and `altar_faith`
-/// (`Canvas::altar_odds`, [`Content::altar_table`]), one `below(total)` from `rng`.
+/// (`Canvas::altar_odds`, [`Content::altar_table`](crate::content::Content::altar_table)), one
+/// `below(total)` from `rng`.
 pub(super) fn roll_altar(canvas: &Canvas, rng: &mut Rng) -> Altar {
     let (weights, faith) = canvas.altar_odds;
     let table = canvas.content.altar_table(&weights, faith);

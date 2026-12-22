@@ -250,7 +250,7 @@ impl MovementMods {
     }
 }
 
-/// A step price change and what it asks ([`TalentEffect::StepPercent`]).
+/// A step price change and what it asks ([`MovementEffect::StepPercent`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StepBonus {
     pub percent: i32,

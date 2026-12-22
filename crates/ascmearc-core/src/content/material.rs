@@ -95,7 +95,7 @@ pub struct MaterialDef {
     #[serde(default)]
     pub work: i32,
     /// How well it holds magic: a term of the affix capacity of
-    /// an item whose main part is of it ([`crate::magic::capacity`]), −2 to +2; steel 0, the
+    /// an item whose main part is of it ([`crate::magic::capacity()`]), −2 to +2; steel 0, the
     /// default; silver −2, mithril +2.
     #[serde(default)]
     pub binding: i8,

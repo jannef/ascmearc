@@ -412,7 +412,7 @@ fn middle(len: i32, width: i32) -> i32 {
     (len - width) / 2
 }
 
-/// [`place`], a road at `road_at` cells along the side if given (in line with a placed level's
+/// `place`, a road at `road_at` cells along the side if given (in line with a placed level's
 /// road end, `placed.rs`, or in the middle of a crossing's edge) instead of where it would go.
 fn place_at(
     seed: u64,
