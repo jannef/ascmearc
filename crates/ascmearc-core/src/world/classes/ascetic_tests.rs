@@ -494,7 +494,7 @@ fn shot_by(w: &mut World, shooter: ActorId, rolled: Rolled) -> Option<Strike> {
         with: arrow,
         flies: arrow,
         profile: crate::combat::Profile {
-            keeps: Some(crate::content::Keeps::Debt),
+            power: Some(crate::content::Power::Tally { cap_per_level: 3 }),
             ..crate::combat::Profile::bare(attack)
         },
         range: 10,

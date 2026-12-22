@@ -35,31 +35,20 @@ impl World {
         profile
     }
 
-    /// `profile` of a shot (`kind`) by `attacker` against `target`: with its launcher's Feller
-    /// bonus if `target` is larger than its size (module docs).
+    /// `profile` of a shot (`kind`) against `target`: with its launcher's Feller bonus if
+    /// `target` is larger than its size (module docs).
     pub(in crate::world) fn felled(
         &self,
-        (attacker, target): (ActorId, ActorId),
+        target: ActorId,
         kind: AttackKind,
         mut profile: Profile,
     ) -> Profile {
-        if kind != AttackKind::Ranged {
-            return profile;
-        }
-        let content = &self.content;
-        let (Some(me), Some(them)) = (
-            self.state.actors.get(&attacker),
-            self.state.actors.get(&target),
-        ) else {
+        let Some(Power::Feller { larger_than, bonus }) = profile.power else {
             return profile;
         };
-        let launcher = me.launcher_item(content).and_then(|i| me.inventory.get(i));
-        let unique = launcher.and_then(|s| content.unique(s.magic()?.unique.as_deref()?));
-        let Some(&Power::Feller { larger_than, bonus }) = unique.and_then(|u| u.power.as_ref())
-        else {
-            return profile;
-        };
-        if self.state.size_of(content, them) > larger_than {
+        let them = self.state.actors.get(&target);
+        let larger = them.is_some_and(|a| self.state.size_of(&self.content, a) > larger_than);
+        if kind == AttackKind::Ranged && larger {
             profile.to_hit += bonus;
             profile.bonus += bonus;
         }

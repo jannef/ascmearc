@@ -135,10 +135,7 @@ impl Actor {
         let mut all = Vec::new();
         // The powers of the uniques it wears and wields, by slot, with their pack positions.
         let worn: Vec<(usize, &Power)> = (self.equipment().items())
-            .filter_map(|(_, item)| {
-                let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
-                Some((item, content.unique(id)?.power.as_ref()?))
-            })
+            .filter_map(|(_, item)| Some((item, self.inventory.get(item)?.power(content)?)))
             .collect();
         // Negate costs nothing, so it is asked before the catch.
         add(&mut all, Negate::of(self, content));

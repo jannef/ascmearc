@@ -121,10 +121,8 @@ impl World {
     /// check and is already aware of them never will (module docs).
     pub(in crate::world) fn parley_put_on(&mut self, item: usize) {
         let me = self.state.player();
-        let unique = (me.inventory.get(item))
-            .and_then(|s| s.magic()?.unique.as_deref())
-            .and_then(|id| self.content.unique(id));
-        let Some(Power::Parley(parley)) = unique.and_then(|u| u.power.clone()) else {
+        let power = (me.inventory.get(item)).and_then(|s| s.power(&self.content));
+        let Some(Power::Parley(parley)) = power.cloned() else {
             return;
         };
         let level = self.state.current_level.clone();

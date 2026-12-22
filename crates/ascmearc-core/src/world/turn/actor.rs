@@ -281,10 +281,10 @@ impl Actor {
     /// does: the item's `power.message`, a line of data (`content::data_line::ward`).
     pub fn ward(&self, content: &Content, status: StatusId) -> Option<String> {
         self.equipment().items().find_map(|(_, item)| {
-            let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
-            match content.unique(id)?.power.as_ref()? {
+            let unique = self.inventory.get(item)?.unique(content)?;
+            match unique.power.as_ref()? {
                 crate::content::Power::Ward { status: s, .. } if *s == status => {
-                    Some(crate::content::data_line::ward(id))
+                    Some(crate::content::data_line::ward(&unique.id))
                 }
                 _ => None,
             }
@@ -815,9 +815,7 @@ impl Actor {
         self.equipment().items().any(|(slot, item)| {
             let armour = |s: &Stack| {
                 let def = content.object(s.object);
-                let unique =
-                    (s.magic().and_then(|m| m.unique.as_deref())).and_then(|id| content.unique(id));
-                if unique.is_some_and(|u| u.unarmoured) {
+                if s.unique(content).is_some_and(|u| u.unarmoured) {
                     return false;
                 }
                 def.armour != 0 || def.protection != 0 || def.kind.is_some()
@@ -858,10 +856,9 @@ impl Actor {
         &'c self,
         content: &'c Content,
     ) -> impl Iterator<Item = &'c crate::content::UniqueDef> + 'c {
-        self.equipment().items().filter_map(move |(_, item)| {
-            let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
-            content.unique(id)
-        })
+        self.equipment()
+            .items()
+            .filter_map(move |(_, item)| self.inventory.get(item)?.unique(content))
     }
 
     /// What it resists, in percent per kind: what its creature type
@@ -1684,9 +1681,7 @@ impl Actor {
             profile.to_hit += banes.to_hit;
         }
         // A unique shield's own bash bonus (Demonsoul's).
-        let unique = (self.inventory.get(item))
-            .and_then(|s| s.magic()?.unique.as_deref())
-            .and_then(|id| content.unique(id));
+        let unique = self.inventory[item].unique(content);
         profile.bonus += unique.map_or(0, |u| u.bash);
         mods.sharpen(&mut profile);
         profile.penetration += self

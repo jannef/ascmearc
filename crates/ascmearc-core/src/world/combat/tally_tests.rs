@@ -3,7 +3,7 @@
 //! damage against each creature for every hit it landed.
 
 use crate::action::AttackKind;
-use crate::content::{CreatureSpawn, Keeps};
+use crate::content::{CreatureSpawn, Power};
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::test_support::run;
@@ -102,13 +102,11 @@ fn the_weapons_blows_carry_what_it_keeps() {
     // The weapon's own blows carry what it keeps; a kick beside it does not.
     let mut w = arena().0;
     wield(&mut w, "wergild");
-    assert_eq!(w.state.player().melee(w.content()).keeps, Some(Keeps::Debt));
+    let power = |w: &World| w.state.player().melee(w.content()).power;
+    assert!(matches!(power(&w), Some(Power::Tally { .. })));
     let mut x = arena().0;
     wield(&mut x, "wrecend");
-    assert_eq!(
-        x.state.player().melee(x.content()).keeps,
-        Some(Keeps::Grudges(2))
-    );
+    assert_eq!(power(&x), Some(Power::Grudge { per_hit: 2 }));
 }
 
 #[test]

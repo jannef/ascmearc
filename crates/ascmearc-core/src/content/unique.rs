@@ -164,8 +164,7 @@ pub enum Power {
     Root { cells: u8, renew: u16 },
     /// Every blow it lands takes prayer strain off its wielder (`{ shrive = 40, critical = 120 }`,
     /// Scrift's): `per_hit`, a critical's `per_crit`, and a blow that kills one of the
-    /// undead or a fiend all of it. Rides `Mods::local` of the weapon into the attack's profile
-    /// (`Profile::shrive`), read where a blow is resolved (`world/combat/shrive.rs`).
+    /// undead or a fiend all of it. Read where a blow is resolved (`world/combat/shrive.rs`).
     Shrive(Shrive),
     /// A melee blow of it that hits also strikes whoever stands right behind the one struck
     /// (the next cell along the line from the wielder), friend or foe, rolled to hit on its
@@ -288,17 +287,6 @@ pub enum Power {
     /// the Dōmgeorn's): read where a death is credited (`World::dies`,
     /// `world/character/credit.rs`).
     Credit,
-}
-
-/// What a weapon's Tally or Grudge power makes of the blows struck with it: carried by the
-/// attacks made with it ([`crate::combat::Profile::keeps`]), so a kick or a bash beside it never
-/// pays the debt or bears the grudge.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Keeps {
-    /// The Tally: its bearer's debt is paid by its next blow that lands.
-    Debt,
-    /// The Grudge: this much more damage for each hit the one struck landed on its bearer.
-    Grudges(u8),
 }
 
 /// A [`Power::Grows`]: the damage dice by the wielder's level, a rung each `every` levels from

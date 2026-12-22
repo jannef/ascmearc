@@ -39,9 +39,7 @@ impl World {
         let Some(me) = self.state.actors.get(&shooter) else {
             return;
         };
-        let launcher = me.launcher_item(&content).and_then(|i| me.inventory.get(i));
-        let unique = launcher.and_then(|s| content.unique(s.magic()?.unique.as_deref()?));
-        let Some(&Power::Burst(power)) = unique.and_then(|u| u.power.as_ref()) else {
+        let Some(&Power::Burst(power)) = me.launcher_power(&content) else {
             return;
         };
         if self.state.death.is_some() {

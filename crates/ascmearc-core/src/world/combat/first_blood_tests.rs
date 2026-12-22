@@ -4,6 +4,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Profile, Strike};
+use crate::content::Power;
 use crate::object::Stack;
 use crate::test_support::{CONTENT, outfit, scene};
 use crate::world::*;
@@ -50,7 +51,7 @@ fn a_foe_at_full_health_takes_a_sure_critical_a_wounded_one_does_not() {
     outfit(&mut w, me, [satisfaction()]);
     let foe = kobold(&w);
     let profile = w.state.player().melee(w.content());
-    assert!(profile.first_blood);
+    assert_eq!(profile.power, Some(Power::FirstBlood));
     hale(&mut w, foe, 0);
     assert!(w.first_blood(foe, profile.clone()).sure_critical);
     hale(&mut w, foe, 1);
@@ -60,7 +61,7 @@ fn a_foe_at_full_health_takes_a_sure_critical_a_wounded_one_does_not() {
     outfit(&mut w, me, [rapier]);
     hale(&mut w, foe, 0);
     let plain = w.state.player().melee(w.content());
-    assert!(!plain.first_blood);
+    assert_eq!(plain.power, None);
     assert!(!w.first_blood(foe, plain).sure_critical);
 }
 

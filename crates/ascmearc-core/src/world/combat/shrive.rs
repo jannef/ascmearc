@@ -3,25 +3,25 @@
 //! (`docs/dev/magic.md`): its `per_hit`, a critical's `per_crit`, and a blow that kills one of
 //! the undead or a fiend all of it. The strain never goes below 0. Only the player prays, so a
 //! creature wielding it feels nothing; nor does a player who has never prayed (no strain). Read
-//! once a blow is resolved (`World::resolve`), from the attack's profile (`Profile::shrive`,
-//! which `Mods::local` of the weapon that struck carries), so another weapon's blows and a kick
+//! once a blow is resolved (`World::resolve`), from the attack's profile
+//! ([`Profile::power`]), so another weapon's blows and a kick
 //! take nothing off. No draw, no word: the strain is hidden.
 
-use crate::combat::{Blow, Strike};
-use crate::content::{Shrive, Trait};
+use crate::combat::{Blow, Profile, Strike};
+use crate::content::{Power, Trait};
 use crate::world::{ActorId, World};
 
 impl World {
-    /// `blow` of `attacker`'s at `target`, made with a weapon of `shrive`, has been resolved:
-    /// a hit takes its strain off the player who struck it.
+    /// `blow` of `attacker`'s at `target`, made as `profile` says, has been resolved: a hit
+    /// with a Shrive weapon takes its strain off the player who struck it.
     pub(in crate::world) fn shriven(
         &mut self,
         attacker: ActorId,
         target: ActorId,
-        shrive: Option<Shrive>,
+        profile: &Profile,
         blow: Blow,
     ) {
-        let Some(shrive) = shrive else {
+        let Some(Power::Shrive(shrive)) = profile.power else {
             return;
         };
         let Strike::Hit { critical } = blow.strike else {

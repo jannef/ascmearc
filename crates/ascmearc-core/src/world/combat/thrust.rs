@@ -21,6 +21,7 @@ use super::blow::Made;
 use super::melee::MeleeBlow;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
+use crate::content::Power;
 use crate::geom::Pos;
 use crate::world::{ActorId, World};
 
@@ -44,7 +45,7 @@ impl World {
         (profile, blow): (Profile, Blow),
         events: &mut Vec<Event>,
     ) {
-        let Some(percent) = profile.thrust else {
+        let Some(Power::Thrust(percent)) = profile.power else {
             return;
         };
         if made.kind != AttackKind::Melee || !blow.strike.is_hit() {
@@ -64,7 +65,7 @@ impl World {
             return;
         }
         let profile = Profile {
-            thrust: None,
+            power: None,
             ..profile
         };
         let blow = MeleeBlow {

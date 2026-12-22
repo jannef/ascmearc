@@ -3,6 +3,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::Profile;
+use crate::content::Power;
 use crate::noise::SoundKind;
 use crate::object::Stack;
 use crate::test_support::{CONTENT, outfit, scene};
@@ -99,8 +100,8 @@ fn its_profile_is_marked_silent_and_bloodless() {
         [CONTENT.unique("dierne").expect("the Dierne").stack.clone()],
     );
     let profile = w.state.player().melee(w.content());
-    assert!(profile.silent && profile.bloodless);
+    assert_eq!(profile.power, Some(Power::Silent { blood: false }));
     // A kick is no blow of it.
     let kick = w.state.player().kick(w.content());
-    assert!(!kick.silent && !kick.bloodless);
+    assert_eq!(kick.power, None);
 }

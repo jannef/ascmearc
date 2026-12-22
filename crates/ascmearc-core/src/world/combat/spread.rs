@@ -2,7 +2,7 @@
 //! with it on a creature carrying hexes of its wielder's spreads them.
 //!
 //! - **The cut**: a hit on one it leaves alive, made with the weapon
-//!   ([`Profile::spreads`], marked by [`crate::magic::Mods::local`]), or the melee touch of the
+//!   ([`Profile::power`]), or the melee touch of the
 //!   wielder's familiar while it stands beside her (Chebyshev 1).
 //! - **The hexes**: every status on the one cut that is a hex ([`Content::hex_statuses`]) and
 //!   whose giver is the wielder.
@@ -19,28 +19,29 @@
 //!
 //! No draw but a spread fear's check, and no saved state.
 //!
-//! [`Profile::spreads`]: crate::combat::Profile::spreads
 //! [`Content::hex_statuses`]: crate::content::Content::hex_statuses
 
 use crate::action::{AttackKind, Event};
+use crate::combat::Profile;
 use crate::content::{Power, SpellPurpose, Stacking, StatusId};
 use crate::lang::Msg;
 use crate::msg;
 use crate::world::{Actor, ActorId, World};
 
 impl World {
-    /// `attacker`'s hit of `kind` on `target`, made with a profile whose Spread reaches
-    /// `spreads` cells (or none): the wielder's hexes on it spread (module docs).
+    /// `attacker`'s hit of `kind` on `target`, made as `profile` says: with a Spread
+    /// weapon's, or her familiar's beside her, the wielder's hexes on it spread (module docs).
     pub(super) fn spread_hexes(
         &mut self,
         (attacker, target): (ActorId, ActorId),
-        (kind, spreads): (AttackKind, Option<u8>),
+        (kind, profile): (AttackKind, &Profile),
         events: &mut Vec<Event>,
     ) {
-        let Some((wielder, cells)) = spreads
-            .map(|cells| (attacker, cells))
-            .or_else(|| self.familiar_cut(attacker, kind))
-        else {
+        let cut = match profile.power {
+            Some(Power::Spread(cells)) => Some((attacker, cells)),
+            _ => self.familiar_cut(attacker, kind),
+        };
+        let Some((wielder, cells)) = cut else {
             return;
         };
         if self.state.death.is_some() {
