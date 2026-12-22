@@ -84,6 +84,7 @@ pub use graphics_quality::{GraphicsQuality, QualitySource};
 pub use lighting::Lighting;
 pub use multisampling::Multisampling;
 pub use palette::{Palette, Role};
+use std::io::ErrorKind;
 
 pub const MIN_FONT_PX: u32 = 12;
 pub const MAX_FONT_PX: u32 = 36;
@@ -722,8 +723,9 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
 #[derive(Debug, Clone, Default)]
 pub struct SettingsStore {
     backend: Option<Backend>,
-    /// What the main menu tells of a file [`SettingsStore::load`] could not read.
-    pub notice: Option<UiText>,
+    /// What the main menu tells of a file [`SettingsStore::load`] could not read, and the name
+    /// the file has now.
+    pub notice: Option<(UiText, String)>,
 }
 
 impl SettingsStore {
@@ -757,7 +759,8 @@ impl SettingsStore {
     /// Reads the file. Missing means defaults, silently; unreadable or damaged means defaults
     /// with a warning and a notice, and the file is renamed `settings.toml.bad` (as an unusable
     /// save is), so the first change in Settings does not write the defaults over the player's
-    /// keys; where it cannot be renamed, the store keeps nothing from then on.
+    /// keys; `.bad2` to `.bad9` where an earlier one is still there, as that may be the one with
+    /// the keys. Where it cannot be renamed, the store keeps nothing from then on.
     /// A file that read but had entries dropped or replaced (each a warning, with the value: an
     /// unknown setting, effect, or command, a value out of range or of the wrong type) is written
     /// back at once from what was loaded, so its warnings are logged on this start only; unless a
@@ -789,20 +792,28 @@ impl SettingsStore {
                     "cannot read {place}: not UTF-8; using defaults"
                 )]),
             },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Loaded::defaults(),
+            Err(e) if e.kind() == ErrorKind::NotFound => Loaded::defaults(),
             Err(e) => Loaded::damaged(vec![format!("cannot read {place}: {e}; using defaults")]),
         };
         if loaded.damaged {
-            let bad = format!("{FILE_NAME}.bad");
-            let (notice, warning) = match backend.rename(FILE_NAME, &bad) {
-                Ok(()) => {
-                    let bad = backend.describe(&bad);
-                    (T::FILE_SET_ASIDE, format!("the file was kept as {bad}"))
+            let free = (["", "2", "3", "4", "5", "6", "7", "8", "9"].iter())
+                .map(|n| format!("{FILE_NAME}.bad{n}"))
+                .find(|bad| {
+                    backend
+                        .read(bad)
+                        .is_err_and(|e| e.kind() == ErrorKind::NotFound)
+                });
+            let renamed = (free.ok_or(ErrorKind::AlreadyExists.into()))
+                .and_then(|bad| backend.rename(FILE_NAME, &bad).map(|()| bad));
+            let (notice, warning) = match renamed {
+                Ok(bad) => {
+                    let warning = format!("the file was kept as {}", backend.describe(&bad));
+                    ((T::FILE_SET_ASIDE, bad), warning)
                 }
                 Err(e) => {
                     self.backend = None;
                     let why = format!("cannot set the file aside, so no settings are saved: {e}");
-                    (T::FILE_LEFT, why)
+                    ((T::FILE_LEFT, FILE_NAME.to_string()), why)
                 }
             };
             self.notice = Some(notice);
@@ -1529,15 +1540,23 @@ mod tests {
         assert_eq!(loaded.warnings.len(), 2, "{:?}", loaded.warnings);
         assert!(loaded.warnings[0].starts_with("cannot read"));
         assert!(bad.join("old").is_dir(), "set aside");
-        assert_eq!(store.notice, Some(T::FILE_SET_ASIDE));
+        let aside = |name: &str| Some((T::FILE_SET_ASIDE, name.to_string()));
+        assert_eq!(store.notice, aside("settings.toml.bad"));
 
-        // The folder now stands where the next one would go.
-        std::fs::write(dir.join(FILE_NAME), b"font_px = \xff\n").expect("write");
+        // The next ones do not replace it, until every name is taken.
+        let unread = || std::fs::write(dir.join(FILE_NAME), b"font_px = \xff\n").expect("write");
+        for n in 2..=9 {
+            unread();
+            store.load();
+            assert_eq!(store.notice, aside(&format!("settings.toml.bad{n}")));
+        }
+        assert!(bad.join("old").is_dir(), "the first is kept");
+        unread();
         store.load();
         (store.save(&Settings::default(), &Bindings::default())).expect("nothing to write");
         let text = std::fs::read(dir.join(FILE_NAME)).expect("still there");
         assert_eq!(text, b"font_px = \xff\n");
-        assert_eq!(store.notice, Some(T::FILE_LEFT));
+        assert_eq!(store.notice, Some((T::FILE_LEFT, FILE_NAME.to_string())));
     }
 
     #[test]
