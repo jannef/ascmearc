@@ -29,8 +29,8 @@ jobs:
   # when no crate reads what changed), on a push, a manual run, or if this
   # job fails, the whole workspace (docs/dev/merging.md "CI on a pull request"). `core` says
   # whether ascmearc-core is among them (its tests are the `core` job's) and `others` is the rest.
-  # `release`, `wasm`, `deny`, `smoke`, `wiki`, and `abc` say whether the other jobs and steps have
-  # anything to check on a pull request, from the files it touches: `true` on a push, a manual run, a PR that touches `.github/`, or one too big to list, and empty
+  # `release`, `wasm`, `deny`, `smoke`, `wiki`, `music`, and `abc` say whether the other jobs and
+  # steps have anything to check on a pull request, from the files it touches: `true` on a push, a manual run, a PR that touches `.github/`, or one too big to list, and empty
   # (the job runs) if this job fails. Each pattern names what its job reads: widen it when the
   # job reads more.
   changes:
@@ -47,6 +47,7 @@ jobs:
       deny: ${{ steps.diff.outputs.deny }}
       smoke: ${{ steps.diff.outputs.smoke }}
       wiki: ${{ steps.diff.outputs.wiki }}
+      music: ${{ steps.diff.outputs.music }}
       abc: ${{ steps.diff.outputs.abc }}
     steps:
       - uses: actions/checkout@v5
@@ -124,6 +125,10 @@ jobs:
             # The wiki: its pages, xtask, and the content as core and the assets crate load it
             # (not the client, the game's host, the engine, the icon, the CLI, or the web's audio module).
             echo "wiki=$(hits "$build|^(wiki|xtask)/" '^crates/(ascmearc|ascmearc-(app|cli|engine|icon|worklet))/')"
+            # The music check: what can move a rendered bit or a limit. The music's crates, the core's
+            # loader of the music and the sounds (the budget), their files, the golden hashes, the
+            # check itself, the manifests (libm, the profile), and the toolchain.
+            echo "music=$(hits '(^|/)Cargo\.toml$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/(ascmearc-(music|score|sfx|synth)/|ascmearc-core/src/content/(music|sound))|^assets/(music/|(.*/)?sounds/)|^tests/music/|^xtask/src/music')"
             # The abcjs oracle: its tool, the score crate's corpus and notes, the game's pieces
             # and their notes.
             echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music|tests/music/abcjs)/|^xtask/src/(abc_oracle|main)\.rs$')"
@@ -277,11 +282,10 @@ jobs:
         run: cargo xtask lang --check --strict fi
       # The built-in pieces as the game loads them, and their golden hashes made on macOS: the
       # same bits here (docs/design/music.md §15.6, docs/dev/music.md "The check"). In the dev
-      # build the steps above made: a release build of xtask took 4.5 minutes. Run when xtask's
-      # crates may have changed (every music, synth, score, core, and assets change reaches xtask;
-      # an assets or tests change runs all).
+      # build the steps above made: a release build of xtask took 4.5 minutes. Run when something
+      # it reads may have changed (`music`).
       - name: The music check (golden hashes)
-        if: needs.changes.outputs.packages == '' || contains(needs.changes.outputs.packages, '--workspace') || contains(needs.changes.outputs.packages, '-p xtask ')
+        if: needs.changes.outputs.music != 'false'
         run: cargo xtask music --check
       # The player wiki (wiki/, mdBook): its tables are generated here from the game data (they are
       # not committed), the book must build, and every link in it must lead to a page and anchor.
