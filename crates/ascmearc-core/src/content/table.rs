@@ -2,6 +2,7 @@
 //! [`Ref`], such an id written by name in a file and resolved as serde reads it; and [`Rules`],
 //! one required file read whole into one value. `registry.rs` lists every user in load order.
 
+use super::parsed::{self, Parsed};
 use super::{Content, ContentError, ContentFiles};
 use serde::Deserialize;
 use serde::de::{DeserializeOwned, Error as _};
@@ -129,21 +130,14 @@ impl<T: Record> Table<T> {
     /// Names the rows `files` hold under `key` (`[[faction]]`) before any is read: an id-only
     /// first pass, so what loads before them, and their own rows, may name them;
     /// [`Table::fill`] brings the rows in the same order.
-    pub(super) fn name_rows<'a>(
+    pub(super) fn name_rows<'r, 'a: 'r>(
         &mut self,
-        files: impl IntoIterator<Item = (&'a str, &'a str)>,
+        files: impl IntoIterator<Item = &'r Parsed<'a>>,
         key: &str,
     ) -> Result<(), ContentError> {
-        for (file, text) in files {
-            let rows: toml::Table =
-                toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
-            let rows = rows
-                .get(key)
-                .and_then(toml::Value::as_array)
-                .into_iter()
-                .flatten();
-            for id in rows.filter_map(|row| row.get("id")?.as_str()) {
-                self.name(file, id)?;
+        for file in files {
+            for id in file.rows(key).filter_map(|row| parsed::text(row, "id")) {
+                self.name(file.path, id)?;
             }
         }
         Ok(())

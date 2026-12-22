@@ -126,6 +126,7 @@ fn row_text(content: &Content, row: &CravingThreshold) -> Vec<String> {
     if row.strip_softeners {
         let book = content.talents();
         let softeners: Vec<String> = (book.by_tree())
+            .filter(|&(id, _)| content.templates().template(id).is_none())
             .filter(|(_, def)| {
                 TalentMods::of(content, def.effects.iter().cloned())
                     .hunger

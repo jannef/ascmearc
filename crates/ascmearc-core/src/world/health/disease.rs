@@ -256,7 +256,7 @@ impl World {
             if let Some(actor) = self.state.actors.get_mut(&id) {
                 actor.edit(&content).rare().damage.mend_one(Stat::Toughness);
             }
-            if !self.spared(id, harm, events) {
+            if !self.undo_death(id, harm, events) {
                 self.dies(id, by, of, when, events);
                 return false;
             }

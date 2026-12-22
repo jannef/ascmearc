@@ -135,6 +135,24 @@ fn every_level_grows_the_stipend_and_the_servant_hands_it_over() {
 }
 
 #[test]
+fn a_level_gained_again_puts_nothing_by() {
+    let mut w = run("human,aristocrat", &[]);
+    act(&mut w, "xp:5000 levelup:auto");
+    let (level, had) = (w.player_level(), w.state.experience);
+    let put_by = w.state.stipend.clone();
+    assert!(w.lose_level());
+    w.action.news.clear();
+    w.add_xp(had - w.state.experience);
+    assert_eq!(w.player_level(), level);
+    assert_eq!(w.state.stipend, put_by);
+    assert!(
+        !w.action
+            .news
+            .contains(&crate::msg::classes::STIPEND_GROWN.into())
+    );
+}
+
+#[test]
 fn what_would_overload_the_player_is_set_down_at_their_feet() {
     let mut w = run("human,aristocrat", &[]);
     // Fifty levels' gold weighs far more than anyone carries.

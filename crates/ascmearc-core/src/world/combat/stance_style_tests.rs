@@ -129,6 +129,7 @@ fn trained_after_a_blow(mut w: World) -> Trained {
     let pos = w.state().player().pos;
     let at = pos.step(Dir::E);
     run(&mut w, &format!("summon:kobold@{},{}", at.x, at.y));
+    crate::test_support::rig_hits(&mut w, "move:E");
     run(&mut w, "move:E");
     w.state().player().weapon_skills.get(skill("zephyr_style"))
 }

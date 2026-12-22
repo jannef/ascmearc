@@ -138,6 +138,20 @@ fn a_charge_ends_beside_the_target_with_a_blow_for_a_point_and_1_2_3_for_the_cel
 }
 
 #[test]
+fn the_oath_pays_a_charges_distance_in_blood() {
+    let mut w = world("##########\n#@....p..#\n##########\n");
+    let price = super::charge::charge_price(1, 1, 4);
+    let short = super::oath_paid_tests::short_at(
+        &mut w,
+        crate::content::ClassActive::Charge,
+        Pos::new(6, 1),
+        1,
+    );
+    assert_eq!(w.state.player().pos, Pos::new(5, 1));
+    assert_eq!(short, i32::from(price) - 1);
+}
+
+#[test]
 fn a_charge_moves_at_least_a_cell_and_its_refusals_take_no_time() {
     for (map, target) in [
         // Beside it already: no cell to gain.

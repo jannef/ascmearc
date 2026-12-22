@@ -241,3 +241,17 @@ fn the_loader_refuses_a_scale_below_a_hundred() {
     let err = err.refusal();
     assert!(err.to_string().contains("at least 100"), "{err}");
 }
+
+#[test]
+fn the_craving_strips_a_half_elfs_shield_and_leaves_their_blood() {
+    let mut w = surrendered("half_elf,bard", 100);
+    eat_to(&mut w, 100, 150);
+    assert!(holds(&w, "half_elf"));
+    assert_eq!(told(&w, "The craving takes Half-elf from you."), 0);
+    assert_eq!(told(&w, "Nothing shields you from hunger any more."), 1);
+    assert_eq!(
+        w.hunger_percent(),
+        crate::test_support::pace_with(&w, 10),
+        "the row's 10 % alone"
+    );
+}

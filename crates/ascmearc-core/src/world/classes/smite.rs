@@ -28,8 +28,9 @@ impl World {
     pub(super) fn smite(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
-        let Some((target, seen)) = self.hostile_toward(dir) else {
-            return Spent::Nothing;
+        let (target, seen) = match self.hostile_toward(dir) {
+            Ok(found) => found,
+            Err(why) => return self.refuse(why),
         };
         let Some(profile) = self.smite_profile(target) else {
             return Spent::Nothing;

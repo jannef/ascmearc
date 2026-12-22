@@ -16,6 +16,7 @@
 //! player stands, and `Action::Depart` ends the run with the best.
 
 use super::level::Place;
+use super::parsed::Parsed;
 use super::table::Table;
 use super::unique::UNIQUE;
 use super::{Content, ContentError, ErrandDef};
@@ -152,17 +153,18 @@ impl Content {
 
 /// Reads and checks the `endings` table's files (`ContentFiles::table("endings")`) into `endings`,
 /// which named them first: the ending rows, and each campaign's errand (`errand.rs`).
-pub(super) fn parse<'a>(
-    table: impl Iterator<Item = (&'a str, &'a str)>,
+pub(super) fn parse(
+    table: Vec<Parsed>,
     mut endings: Table<EndingDef>,
     content: &Content,
 ) -> Result<(Table<EndingDef>, Vec<ErrandDef>), ContentError> {
     let mut errands: Vec<ErrandDef> = Vec::new();
     // The file each place's rows are in, for the error of a place without a sure row.
     let mut files: BTreeMap<(String, Pos), &str> = BTreeMap::new();
-    for (file, text) in table {
+    for table in table {
+        let file = table.path;
         let err = |m: String| ContentError::new(file, m);
-        let parsed: EndingFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        let parsed: EndingFile = table.read()?;
         if let Some(spec) = parsed.errand {
             let campaign = super::campaign::of_path(file);
             let def = super::errand::resolve(spec, campaign, &errands, content)

@@ -9,8 +9,8 @@
 //!   saved); a seen one sets it to 0. Turns spent standing count nothing either way.
 //! - **The blow** ([`World::approach_struck`], asked in `World::resolve`): the player's melee
 //!   blow after that many unseen steps counts as unaware, a sneak attack whatever its target
-//!   knows, hunting them or not (`ambush.rs::sneaks`). Any attack of the player's spends the
-//!   count.
+//!   knows, hunting them or not (`ambush.rs::sneaks`). Any attack of the player's, an attack
+//!   spell too (`cast.rs::spell_attack`), spends the count.
 //! - **Silent steps**: the wearer's steps make no sound while Unburdened (`noise::noise`, as
 //!   Silent tread's).
 //!

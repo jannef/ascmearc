@@ -348,9 +348,9 @@ hostile_to_all = true
         let (mut ids, content) = (Table::default(), crate::test_support::builtin());
         super::super::table::scope(|| {
             super::super::table::tests::named(&content.materials);
-            ids.name_rows([("f.toml", text)], "faction")
-                .map_err(|e| e.message)?;
-            let file: FactionFile = toml::from_str(text).map_err(|e| e.to_string())?;
+            let file = super::super::parsed::Parsed::new("f.toml", text).map_err(|e| e.message)?;
+            ids.name_rows([&file], "faction").map_err(|e| e.message)?;
+            let file: FactionFile = file.read().map_err(|e| e.message)?;
             Factions::resolve(file.faction, ids).map_err(|e| e.message)
         })
     }

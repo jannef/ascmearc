@@ -8,14 +8,16 @@
 //!   by the attacker's level; every spell with a gesture the player casts paid in mana
 //!   ([`World::armour_gestured`]) marks each skill of which a worn piece hinders it, `attempt`
 //!   only, the spell's difficulty less `[marks] spell_from` read as the opponent's level.
+//! - **The shield's style**: an attack the player's shield stopped marks the style with a shield
+//!   they fight in (Sword and Board, Two Shields) as a hit of theirs does.
 //! - **What a value gives** ([`Actor::armour_max_dex`], [`Actor::armour_protection`]): its
 //!   `max_dex` on the Dexterity cap of each worn piece that names it, and its `protection` while
 //!   the body armour worn names it.
 //!
 //! Nothing is drawn here.
 
-use crate::combat::Strike;
-use crate::content::{ActionKind, Component, Content, ObjectDef, SpellData, WeaponSkillId};
+use crate::combat::{Category, Strike};
+use crate::content::{ActionKind, Component, Content, Grip, ObjectDef, SpellData, WeaponSkillId};
 use crate::world::{Actor, ActorId, World};
 
 impl Actor {
@@ -58,7 +60,7 @@ impl World {
     /// An attack by `attacker` at `target` (a blow, a shot, a throw, a spell that rolls to hit)
     /// came to `strike`: when the target is the player, each armour skill of which they wear a
     /// piece earns its marks, once, an attempt and a hit when it hit, weighed by the attacker's
-    /// level.
+    /// level; and when their shield stopped it, the style it guards in earns a hit's.
     pub(in crate::world) fn armour_struck(
         &mut self,
         (attacker, target): (ActorId, ActorId),
@@ -71,6 +73,16 @@ impl World {
         let level = self.level_of(attacker);
         for skill in self.state.player().armour_skills_worn(&content, false) {
             self.practise(skill, strike.is_hit(), level);
+        }
+        let by = Some(Category::Shield);
+        if strike == (Strike::Missed { by }) {
+            for style in self.state.player().styles_in_use(&content) {
+                let def = content.weapon_skills().skill(style).style.as_ref();
+                let grip = def.and_then(|s| s.grip);
+                if matches!(grip, Some(Grip::WeaponAndShield | Grip::TwoShields)) {
+                    self.practise(style, true, level);
+                }
+            }
         }
     }
 

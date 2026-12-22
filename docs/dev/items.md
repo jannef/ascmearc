@@ -98,7 +98,7 @@ gem. A gem is never a material drop: gems come by the purses.
 
 ### Item damage and protection
 
-- `World::withstands` is the one check every source makes (acid, rust, fire, a failed work);
+- `World::withstand` is the one chance every source asks (acid, rust, fire, a failed work);
   `World::harm_item` damages an item once, destroys it the second time. Ruin is not item damage
   but honours the same protection.
 - **Protected** (`World::item_protected`): a unique, an item of Proof (it works unidentified),

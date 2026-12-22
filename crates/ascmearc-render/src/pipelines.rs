@@ -29,7 +29,7 @@ use wgpu::{
 /// `bytes.rs::glyph_instances` writes them.
 pub(super) const GLYPH_ATTRIBUTES: [wgpu::VertexAttribute; 13] = wgpu::vertex_attr_array![
     0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Uint32x4,
-    5 => Float32x3, 6 => Float32x3, 7 => Float32x3, 8 => Uint32x2, 9 => Float32x4, 10 => Uint32x4,
+    5 => Float32x3, 6 => Float32x3, 7 => Float32x3, 8 => Uint32x2, 9 => Float32x3, 10 => Uint32x4,
     11 => Float32x4, 12 => Float32x2,
 ];
 
@@ -594,7 +594,7 @@ impl Scenes {
                 glyphs_module,
                 QUADS,
                 &glyph_vertices,
-                LIST,
+                strip,
             ),
             glyphs_dynamic: scene_with(
                 "free glyphs, dynamic light",
@@ -602,7 +602,7 @@ impl Scenes {
                 glyphs_module,
                 QUADS,
                 &glyph_vertices,
-                LIST,
+                strip,
                 dynamic,
             ),
             glow: scene(

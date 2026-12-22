@@ -1,11 +1,12 @@
 //! Loading terrain, lights, sight, and dungeon branches.
 
+use super::parsed::{self, Parsed, read_rows};
 use super::table::{Ref, Table};
 use super::terrain::{Form, FormSpec, Pieces, PiecesSpec, ShadowShape};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
-    LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon, load_table,
-    terrain, validate::check_effects,
+    LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon, terrain,
+    validate::check_effects,
 };
 use crate::noise::MAX_LOUDNESS;
 
@@ -19,22 +20,24 @@ impl Content {
     /// Names every terrain before any is read, a plant's phases' own after it as
     /// [`phase_terrains`] makes them: the id-only first pass, so terrains name each other and
     /// what loads before them names them.
-    pub(super) fn name_terrain(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
-        for (file, text) in files.table("terrain") {
-            let rows: toml::Table =
-                toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
-            let rows = rows.get("terrain").and_then(toml::Value::as_array);
-            for row in rows.into_iter().flatten() {
-                let Some(id) = row.get("id").and_then(toml::Value::as_str) else {
+    pub(super) fn name_terrain(&mut self, table: &[Parsed]) -> Result<(), ContentError> {
+        for parsed in table {
+            let file = parsed.path;
+            for row in parsed.rows("terrain") {
+                let Some(id) = parsed::text(row, "id") else {
                     continue;
                 };
                 self.terrain.name(file, id)?;
-                let seasons = row.get("seasons").and_then(toml::Value::as_table);
-                for (phase, fields) in seasons.into_iter().flat_map(|s| {
-                    let phases = crate::leaves::Phase::ALL.iter();
-                    phases.filter_map(|p| Some((p.id(), s.get(p.id())?.as_table()?)))
-                }) {
-                    let Some(made) = fields.get("id").and_then(toml::Value::as_str) else {
+                let seasons = row.get("seasons").map(|s| s.get_ref());
+                for (phase, fields) in seasons
+                    .into_iter()
+                    .flat_map(|s| {
+                        let phases = crate::leaves::Phase::ALL.iter();
+                        phases.filter_map(|p| Some((p.id(), s.get(p.id())?.get_ref())))
+                    })
+                    .filter(|(_, fields)| fields.is_table())
+                {
+                    let Some(made) = parsed::text(fields, "id") else {
                         return Err(ContentError::new(
                             file,
                             format!(
@@ -56,12 +59,12 @@ impl Content {
     /// `pieces`, which name materials: [`Content::resolve_pieces`] reads them once those load.
     pub(super) fn load_terrain(
         &mut self,
-        files: &ContentFiles,
+        table: Vec<Parsed>,
     ) -> Result<Vec<PendingPieces>, ContentError> {
         let path = "data/terrain/";
         let err = |m: String| ContentError::new(path, m);
-        let specs = load_table(files, "terrain", |f: TerrainFile| f.terrain)?;
-        let specs = phase_terrains(files, specs)?;
+        let specs = read_rows(table.clone(), |f: TerrainFile| f.terrain)?;
+        let specs = phase_terrains(table, specs)?;
         if specs.is_empty() {
             return Err(err("no terrain types: the table is missing".into()));
         }
@@ -384,11 +387,11 @@ impl Content {
 
     pub(super) fn load_lights(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/lights.toml";
-        let text = files.get(path)?;
         let err = |m: String| ContentError::new(path, m);
         // Every light is named before any is read: a hood names another.
-        self.lights.name_rows([(path, text)], "light")?;
-        let parsed: LightFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        let file = Parsed::new(path, files.get(path)?)?;
+        self.lights.name_rows([&file], "light")?;
+        let parsed: LightFile = file.read()?;
         if !(1..=MOST_LIGHT_SLOTS).contains(&parsed.slots) {
             let slots = parsed.slots;
             return Err(err(format!(
@@ -424,18 +427,14 @@ impl Content {
 
     /// Names the dungeon branches before any is read, in id order (the order they are kept
     /// in): the id-only first pass, so what loads before them names them.
-    pub(super) fn name_dungeons(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
-        let mut ids: Vec<(String, &str)> = Vec::new();
-        for (path, text) in files.table("dungeons") {
-            let rows: toml::Table =
-                toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
-            let rows = rows.get("dungeon").and_then(toml::Value::as_array);
-            let rows = rows.into_iter().flatten();
-            ids.extend(rows.filter_map(|r| Some((r.get("id")?.as_str()?.to_string(), path))));
-        }
+    pub(super) fn name_dungeons(&mut self, table: &[Parsed]) -> Result<(), ContentError> {
+        let mut ids: Vec<(&str, &str)> = (table.iter())
+            .flat_map(|f| f.rows("dungeon").map(move |row| (row, f.path)))
+            .filter_map(|(row, path)| Some((parsed::text(row, "id")?, path)))
+            .collect();
         ids.sort();
         for (id, path) in ids {
-            self.dungeons.name(path, &id)?;
+            self.dungeons.name(path, id)?;
         }
         Ok(())
     }
@@ -445,11 +444,11 @@ impl Content {
         self.terrain.err(&self.terrain(t).id, message)
     }
 
-    pub(super) fn load_dungeons(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
+    pub(super) fn load_dungeons(&mut self, table: Vec<Parsed>) -> Result<(), ContentError> {
         let mut defs = Vec::new();
-        for (path, text) in files.table("dungeons") {
-            let parsed: dungeon::DungeonFile =
-                toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
+        for file in table {
+            let path = file.path;
+            let parsed: dungeon::DungeonFile = file.read()?;
             if parsed.defaults.is_some() && path != "data/dungeons.toml" {
                 return Err(ContentError::new(
                     path,
@@ -805,7 +804,7 @@ fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
 /// [`terrain::PhaseSpec::Changed`]), each made from its plant's table with those fields over it
 /// and set right after its plant, so a plant's year is one table and not a terrain per phase.
 fn phase_terrains<'a>(
-    files: &'a ContentFiles,
+    table: Vec<Parsed<'a>>,
     specs: Vec<(&'a str, terrain::TerrainSpec)>,
 ) -> Result<Vec<(&'a str, terrain::TerrainSpec)>, ContentError> {
     let changed = |spec: &terrain::TerrainSpec| {
@@ -817,7 +816,7 @@ fn phase_terrains<'a>(
         return Ok(specs);
     }
     // The tables as written, in the same order, to lay a phase's fields over.
-    let tables = load_table(files, "terrain", |f: RawTerrainFile| f.terrain)?;
+    let tables = read_rows(table, |f: RawTerrainFile| f.terrain)?;
     let mut all = Vec::with_capacity(specs.len());
     for ((file, spec), (_, table)) in specs.into_iter().zip(tables) {
         let mut made = Vec::new();

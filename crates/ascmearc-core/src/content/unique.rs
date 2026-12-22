@@ -154,7 +154,7 @@ pub enum Power {
     /// Whatever dies within `radius` cells of its wearer (the wearer too; plain distance, the
     /// fov's round radius, no line of sight) is restored to full health instead, by `chance` in
     /// a hundred, each death rolled anew; never the undead (`{ restore = 50, radius = 10 }`):
-    /// read where a death is decided ([`crate::world::World`]'s `restored`, from
+    /// read where a death is decided ([`crate::world::World`]'s `try_restore`, from
     /// `World::hurt` and the deaths that skip it).
     Restore { chance: u8, radius: u8 },
     /// Its called beasts stay while they stand by its wielder (`{ root = 3, renew = 60 }`,

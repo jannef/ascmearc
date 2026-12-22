@@ -15,6 +15,7 @@
 //! gift more.
 
 use super::kit::{Kit, KitLineSpec};
+use super::parsed::Parsed;
 use super::table::{Keyed, Record, Ref, Table};
 use super::{Content, ContentError, ContentFiles, LightPreset, TalentDef};
 use crate::dice::Dice;
@@ -309,10 +310,10 @@ impl Horoscope {
     /// Names the animals and the elements before anything is read (talents ask for them):
     /// the id-only first pass; [`Horoscope::parse`] brings the rows.
     pub(super) fn name_rows(files: &ContentFiles) -> Result<Self, ContentError> {
-        let text = files.get(Self::PATH)?;
+        let file = Parsed::new(Self::PATH, files.get(Self::PATH)?)?;
         let mut named = Self::default();
-        (named.animals).name_rows([(Self::PATH, text)], "animal")?;
-        (named.elements).name_rows([(Self::PATH, text)], "element")?;
+        named.animals.name_rows([&file], "animal")?;
+        named.elements.name_rows([&file], "element")?;
         Ok(named)
     }
 
