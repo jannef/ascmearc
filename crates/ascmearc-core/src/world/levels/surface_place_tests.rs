@@ -36,12 +36,12 @@ fn come_down(w: &mut World, c: Chunk) {
     assert_eq!(w.state.current_level, SURFACE);
 }
 
-/// A cell of a square beside `c` one can step from into `c`, and the step.
+/// A cell of a square beside `c` one can step from into `c`, off its corners, and the step.
 fn way_into(w: &World, c: Chunk) -> (Pos, Dir) {
     let level = w.state.current();
     let o = c.origin();
     let open = |p: Pos| level.is_walkable(&w.content, p) && w.state.actor_at(SURFACE, p).is_none();
-    (0..CHUNK)
+    (CHUNK / 4..CHUNK)
         .flat_map(|i| {
             [
                 (Pos::new(o.x + i, o.y - 1), Dir::S),
@@ -60,7 +60,9 @@ fn escorting() -> World {
     let map = w.state.current_level.clone();
     run(&mut w, &format!("quest_given:{ESCORT}"));
     w.travel("aelfham:3", None).expect("down");
-    let girl = (w.state.actors.named("aelfrun")).expect("the escort waits").pos;
+    let girl = (w.state.actors.named("aelfrun"))
+        .expect("the escort waits")
+        .pos;
     let to_her = (Dir::ALL.into_iter())
         .find(|&d| {
             let p = girl.step(d.opposite());
@@ -151,7 +153,11 @@ fn a_location_revealed_while_its_square_is_stored_is_there_on_coming_back() {
     assert_eq!(w.state.current().residency(square), Residency::Stored);
     run(&mut w, "reveal:fyrdelf");
     go(&mut w, square);
-    let link = w.state.current().stairs_at(middle(square)).expect("the way in");
+    let link = w
+        .state
+        .current()
+        .stairs_at(middle(square))
+        .expect("the way in");
     assert_eq!(link.to, hidden.to);
     assert_eq!(
         w.state.current().terrain.get(middle(square)),
@@ -186,7 +192,7 @@ fn quest_objects_lost_while_the_temple_is_stored_all_turn_up_there() {
     let there: Vec<&str> = (w.state.current().objects_at(step).iter())
         .map(|s| content.object(s.object).id.as_str())
         .collect();
-    assert_eq!(there, ["sealed_letter", "silver_chalice"]);
+    assert_eq!(there, ["silver_chalice", "sealed_letter"]);
     assert!(w.state.lost.is_empty());
 }
 
@@ -201,9 +207,15 @@ fn a_curse_on_the_whole_place_covers_its_square_alone() {
     me.mana = 500;
     let far = Chunk::new(here.x + 1, here.y);
     let cursed = |w: &World, c: Chunk| w.effects_at(SURFACE, middle(c)).level.is_some();
+    // Each rite is held by the sign of the alignment.
+    let lean = |w: &mut World, by| {
+        w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(by));
+    };
+    lean(&mut w, -1);
     run(&mut w, "use:defile use:defile");
     assert_eq!((cursed(&w, here), cursed(&w, far)), (true, false));
     // A consecration lifts it where it is: the room round the player, then the place.
+    lean(&mut w, 1);
     run(&mut w, "use:consecrate use:consecrate");
     assert!(!cursed(&w, here));
 }
@@ -227,22 +239,36 @@ fn a_pit_opened_outdoors_is_entered_and_left_by_its_mouth_until_sealed() {
     assert_eq!(super::pit::pit_of(&w.content, &floor), Some((pit, 1)));
     crate::test_support::alone(&mut w);
     run(&mut w, "ascend");
-    assert_eq!((w.state.current_level.as_str(), w.player_pos()), (SURFACE, mouth));
+    assert_eq!(
+        (w.state.current_level.as_str(), w.player_pos()),
+        (SURFACE, mouth)
+    );
     assert!(w.state.pits.contains_key(&pit), "its mouth still stands");
     // Sealed while the mouth's square is stored, it closes once the player is back there.
     w.state.pits.get_mut(&pit).expect("the Pit").sealed = true;
     go(&mut w, beyond(here));
-    let map = w.content.overworld_of("ascmearc").expect("a map").id.clone();
+    let map = w
+        .content
+        .overworld_of("ascmearc")
+        .expect("a map")
+        .id
+        .clone();
     w.travel(&map, Some(Pos::new(here.x, here.y))).expect("up");
     let arrived = [crate::action::Event::LevelChanged {
         from: SURFACE.into(),
         to: map,
     }];
     w.drop_orphan_pits(&arrived);
-    assert!(w.state.pits.contains_key(&pit), "its mouth is not forgotten");
+    assert!(
+        w.state.pits.contains_key(&pit),
+        "its mouth is not forgotten"
+    );
     come_down(&mut w, here);
     assert!(w.state.current().stairs_at(mouth).is_none());
-    assert_eq!(w.state.current().terrain.get(mouth), w.content.ids().rubble.as_ref());
+    assert_eq!(
+        w.state.current().terrain.get(mouth),
+        w.content.ids().rubble.as_ref()
+    );
     assert!(w.state.pits.is_empty());
 }
 
@@ -276,7 +302,8 @@ fn a_feature_stands_on_the_floor_of_its_own_place() {
     let (mut w, _) = in_the_wild();
     let content = w.content.clone();
     let at = w.player_pos();
-    let [stairs, floor] = ["stairs_down", "dirt_road"].map(|t| content.terrain_id(t).expect("terrain"));
+    let [stairs, floor] =
+        ["stairs_down", "dirt_road"].map(|t| content.terrain_id(t).expect("terrain"));
     w.set_terrain(at, stairs);
     let level = w.state.current_mut();
     level.record_at_mut(at).floor = Some(floor);

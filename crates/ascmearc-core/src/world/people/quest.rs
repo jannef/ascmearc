@@ -944,7 +944,11 @@ impl World {
         let standing = self.guild_standing();
         let roll = def.is_rolled().then(|| self.roll_quest(def)).flatten();
         let reached = match &def.goal {
-            Goal::Reach { level } => self.state.levels.contains_key(level),
+            // Been to: a level of its own is made as they arrive; a place on the surface, they
+            // are in.
+            Goal::Reach { level } => {
+                self.state.levels.contains_key(level) || self.place_at(self.player_pos()) == level
+            }
             _ => false,
         };
         let quests = &mut self.state.quests;
@@ -984,9 +988,7 @@ impl World {
         }
         self.answer(id, line, Some(topic.into()), events);
         self.reveal_at(id, &given, RevealWhen::Given);
-        if let Goal::Escort { waits: Some(w), .. } = &given.goal
-            && self.state.levels.contains_key(&w.level)
-        {
+        if let Goal::Escort { waits: Some(w), .. } = &given.goal {
             super::escort_waits::place_waiting(&mut self.state, &content, &w.level);
         }
         if let Goal::Lure { waits, .. } = &given.goal {
