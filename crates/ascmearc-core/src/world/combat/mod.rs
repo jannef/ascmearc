@@ -19,6 +19,7 @@ mod frenzy;
 pub(in crate::world) mod gather;
 mod grows;
 mod hail;
+mod hands;
 pub(in crate::world) mod hurl;
 pub(in crate::world) mod item_damage;
 mod knock_away;
