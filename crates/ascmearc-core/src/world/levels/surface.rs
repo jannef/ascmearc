@@ -15,8 +15,8 @@
 //! back), and a save goes on as the run would. Natively, a worker thread makes the queued
 //! squares' terrain ahead, and those a move of the anchor the player is heading for would queue
 //! next, so the action that commits a square only draws its contents (`worker.rs`,
-//! [`World::ask_ahead`]); and the bases of the stored squares that move would load back, when
-//! the cache no longer keeps them. A
+//! [`World::ask_ahead`]); and the bases of the squares that move would store or load back, when
+//! the cache does not keep them. A
 //! square of the map's own ([`Content::surface_square`]: its land, a lake's or a river's fill, a
 //! mountain's rock chunk, §9.2) is made at 120 × 120 by the square generator
 //! ([`crate::mapgen::square_terrain`], its streams read from the run's drainage, made once as
