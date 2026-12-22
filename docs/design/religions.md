@@ -4,7 +4,7 @@ Design for #2176, written against `origin/main` at 15945566f (version 0.23.1). *
 the owner laid out: (1) rudimentary religious lore for the world, (2) a unified prayer system,
 (3) a piety system. This document is step 1 only: lore, for the owner to refine. It ends with
 what the lore implies for steps 2 and 3 (§9) and a list of what it changes in established
-text (§10). Nothing here is a mechanic; nothing here is implemented.
+text (§10). Nothing here is a mechanic. The gods and faiths are built; the rest is still only here.
 
 **Scope.** Who the gods are, what each people calls them, how the faiths stand to one another,
 what each faith makes of a convert and an apostate, and which faith every altar in the world

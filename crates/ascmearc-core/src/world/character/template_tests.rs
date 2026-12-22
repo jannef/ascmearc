@@ -2,11 +2,11 @@
 //! whose body fits, and the half-elf, a human given the `half_elf` template.
 
 use crate::character::CharacterSpec;
-use crate::content::{Content, ContentFiles};
+use crate::content::Content;
 use crate::geom::Dir;
 use crate::stats::Stat;
 use crate::talent::{self, Candidate};
-use crate::test_support::{CONTENT, run};
+use crate::test_support::{CONTENT, run, scene};
 use crate::world::{ActorId, World};
 use std::sync::{Arc, LazyLock};
 
@@ -38,23 +38,23 @@ fn holds(w: &World, actor: ActorId, id: &str) -> bool {
 /// The built-in content with three more templates: `stained` (a pull toward evil), `gilded`
 /// (excluding `stained`), and `dark_eyed` (darkvision eyes).
 static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/templates/stained.toml",
-        "[[template]]\nid = \"stained\"\nname = \"Stained\"\ndescription = \"Dark.\"\n\
+    scene("")
+        .file(
+            "data/templates/stained.toml",
+            "[[template]]\nid = \"stained\"\nname = \"Stained\"\ndescription = \"Dark.\"\n\
          needs = []\nalignment = -300\n",
-    );
-    files.insert(
-        "data/templates/gilded.toml",
-        "[[template]]\nid = \"gilded\"\nname = \"Gilded\"\ndescription = \"Bright.\"\n\
+        )
+        .file(
+            "data/templates/gilded.toml",
+            "[[template]]\nid = \"gilded\"\nname = \"Gilded\"\ndescription = \"Bright.\"\n\
          needs = []\nexcludes = [\"stained\"]\n",
-    );
-    files.insert(
-        "data/templates/dark_eyed.toml",
-        "[[template]]\nid = \"dark_eyed\"\nname = \"Dark-eyed\"\ndescription = \"Sees.\"\n\
+        )
+        .file(
+            "data/templates/dark_eyed.toml",
+            "[[template]]\nid = \"dark_eyed\"\nname = \"Dark-eyed\"\ndescription = \"Sees.\"\n\
          needs = []\neffects = [{ kind = \"vision\", profile = \"darkvision\" }]\n",
-    );
-    Arc::new(Content::load(&files).expect("content"))
+        )
+        .content()
 });
 
 #[test]

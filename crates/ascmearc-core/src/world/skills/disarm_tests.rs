@@ -8,9 +8,7 @@ use crate::ability::{Ability, OwnAbility};
 use crate::check::{self, Checked};
 use crate::skills::{Effect, SkillId};
 use crate::stats::Stat;
-use crate::test_support::draws;
-use crate::test_support::scene;
-use crate::test_support::{run, said as texts};
+use crate::test_support::{draws, run, said as texts, scene};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -26,29 +24,21 @@ fn springs_short_by() -> i32 {
 /// `a` a known arrow trap, `h` a hidden one, `p` a known pit, `d` a closed door with a known arrow
 /// trap.
 fn world(map: &str, character: &str) -> World {
-    let mut files = scene("").without_hunger().files();
-    let legend = r#"
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", trap = "arrow", known = true }
-"h" = { terrain = "floor", trap = "arrow" }
-"p" = { terrain = "floor", trap = "pit", known = true }
-"d" = { terrain = "door_closed", trap = "arrow", known = true }
-"#;
-    files.insert(
-        "levels/disarm_hall.toml",
-        &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{legend}"),
-    );
     let (race, class) = character.split_once(',').expect("race and class");
-    files.insert(
-        "scenarios/disarm_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"disarm_hall\"\nseed = 7\ncharacter = {{ race = \
-             \"{race}\", class = \"{class}\" }}\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "disarm_hall", None).expect("world")
+    scene(map)
+        .legend('a', "trap = \"arrow\", known = true")
+        .legend('h', "trap = \"arrow\"")
+        .legend('p', "trap = \"pit\", known = true")
+        .legend(
+            'd',
+            "terrain = \"door_closed\", trap = \"arrow\", known = true",
+        )
+        .without_hunger()
+        .start(&format!(
+            "character = {{ race = \"{race}\", class = \"{class}\" }}"
+        ))
+        .seed(7)
+        .world()
 }
 
 const WARRIOR: &str = "human,warrior";

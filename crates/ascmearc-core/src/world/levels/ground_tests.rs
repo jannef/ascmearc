@@ -2,9 +2,9 @@
 //! ground"): what a level file names, what every terrain change keeps, what the player sees and
 //! remembers of it, and what the loader refuses.
 
-use crate::content::{Content, ContentFiles, LevelTemplate, TerrainId};
+use crate::content::{Content, LevelTemplate, TerrainId};
 use crate::dump::{Layer, layer_rows};
-use crate::test_support::{builtin, run, world};
+use crate::test_support::{Scene, builtin, run, scene, world};
 use crate::world::*;
 
 /// Cēaptūn's Mynster: its altar, its door, a sconce beside the door, and a brazier out on the
@@ -189,27 +189,21 @@ fn every_feature_has_its_default_grounds_colour() {
     assert!(def("door_closed").stands_on_ground());
 }
 
-/// The content with a level `t` of `header` lines and `legend` entries: a room of planks with
-/// `A` and `B` in it.
-fn with_level(header: &str, legend: &str) -> Result<Arc<Content>, String> {
-    let mut files = ContentFiles::builtin();
-    let text = format!(
-        "name = \"T\"\n{header}\nmap = '''\n#######\n#AB=+.#\n#@===.#\n#######\n'''\n[legend]\n\
-         \"@\" = {{ terrain = \"plank_floor\", spawn = \"player\" }}\n\
-         \"=\" = \"plank_floor\"\n{legend}\n"
-    );
-    files.insert("levels/t.toml", &text);
-    (Content::load(&files).map(Arc::new)).map_err(|e| e.to_string())
+/// A room of planks with `a` at `A` and `b` at `B`, the level's header `header`.
+fn planks(header: &str, a: &str, b: &str) -> Scene {
+    (scene("#######\n#AB=+.#\n#@===.#\n#######").level(header))
+        .legend('@', "terrain = \"plank_floor\"")
+        .legend('=', "terrain = \"plank_floor\"")
+        .legend('A', a)
+        .legend('B', b)
 }
 
 #[test]
 fn a_level_file_names_its_floor_and_a_legend_entry_its_own() {
-    let content = with_level(
-        "ground = \"plank_floor\"",
-        "\"A\" = \"altar\"\n\"B\" = { terrain = \"sconce\", ground = \"grass\" }",
-    )
-    .expect("the level loads");
-    let template = content.level("t").expect("the level");
+    let (altar, sconce) = ("terrain = \"altar\"", "terrain = \"sconce\"");
+    let on_grass = "terrain = \"sconce\", ground = \"grass\"";
+    let content = planks("ground = \"plank_floor\"", altar, on_grass).content();
+    let template = content.level("scene").expect("the level");
     let t = |name: &str| content.terrain_id(name);
     assert_eq!(template.floor, t("plank_floor"));
     let named: Vec<_> = template
@@ -220,8 +214,8 @@ fn a_level_file_names_its_floor_and_a_legend_entry_its_own() {
     assert_eq!(named, [(Pos::new(2, 1), t("grass"))]);
     // Without either, each feature stands on the plain ground beside it, not on its
     // own default (`floor`).
-    let content = with_level("", "\"A\" = \"altar\"\n\"B\" = \"sconce\"").expect("it loads");
-    let template = content.level("t").expect("the level");
+    let content = planks("", altar, sconce).content();
+    let template = content.level("scene").expect("the level");
     let planks = t("plank_floor").expect("planks");
     let beside: Vec<_> = template.ground.iter().map(|(p, g)| (*p, *g)).collect();
     assert_eq!(template.floor, None);
@@ -230,24 +224,24 @@ fn a_level_file_names_its_floor_and_a_legend_entry_its_own() {
 
 #[test]
 fn the_loader_refuses_a_ground_that_is_none() {
-    let legend = "\"A\" = \"altar\"\n\"B\" = \"sconce\"";
-    for (header, legend, want) in [
-        ("ground = \"wall\"", legend, "names no plain ground"),
-        ("ground = \"altar\"", legend, "names no plain ground"),
-        ("ground = \"nothing\"", legend, "unknown terrain `nothing`"),
+    let altar = "terrain = \"altar\"";
+    for (header, a, want) in [
+        ("ground = \"wall\"", altar, "names no plain ground"),
+        ("ground = \"altar\"", altar, "names no plain ground"),
+        ("ground = \"nothing\"", altar, "unknown terrain `nothing`"),
         (
             "",
-            "\"A\" = { terrain = \"altar\", ground = \"door_open\" }\n\"B\" = \"sconce\"",
+            "terrain = \"altar\", ground = \"door_open\"",
             "names no plain ground",
         ),
         (
             "",
-            "\"A\" = { terrain = \"wall\", ground = \"grass\" }\n\"B\" = \"sconce\"",
+            "terrain = \"wall\", ground = \"grass\"",
             "is no feature or door",
         ),
     ] {
-        let err = with_level(header, legend).expect_err("refused");
-        assert!(err.contains(want), "{header} {legend}: {err}");
+        let err = planks(header, a, "terrain = \"sconce\"").refusal();
+        assert!(err.contains(want), "{header} {a}: {err}");
     }
     // A feature with a `bg` of its own, and one whose ground is no plain ground.
     for (field, want) in [
@@ -258,13 +252,13 @@ fn the_loader_refuses_a_ground_that_is_none() {
         ("form = { lies = \"wall\" }", "ground is plain ground"),
         ("form = { lies = \"altar\" }", "ground is plain ground"),
     ] {
-        let mut files = ContentFiles::builtin();
         let text = format!(
             "[[terrain]]\nid = \"plinth\"\nname = \"plinth\"\nglyph = \"n\"\nfg = \"#808080\"\n\
              {field}\n"
         );
-        files.insert("data/terrain/999-plinth.toml", &text);
-        let err = Content::load(&files).expect_err("refused").to_string();
+        let err = scene("")
+            .file("data/terrain/999-plinth.toml", &text)
+            .refusal();
         assert!(err.contains(want), "{field}: {err}");
     }
 }
@@ -489,28 +483,22 @@ fn every_object_in_a_hand_made_level_stands_on_the_ground_beside_it() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// The content with an open grass field `f` of `map` rows (`g` grass, `#` wall, `@` the player
-/// on grass) and `legend` entries, under the floor `header` names.
-fn field(header: &str, map: &str, legend: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    let text = format!(
-        "name = \"F\"\nkind = \"outdoor\"\nambient = [255, 255, 255, 0]\n{header}\n\
-         map = '''\n{map}\n'''\n[legend]\n\"#\" = \"wall\"\n\"g\" = \"grass\"\n\
-         \"@\" = {{ terrain = \"grass\", spawn = \"player\" }}\n{legend}\n"
-    );
-    files.insert("levels/f.toml", &text);
-    files.insert("scenarios/f.toml", "name = \"F\"\nstart_level = \"f\"\n");
-    let content = Content::load(&files)
-        .map(Arc::new)
-        .expect("the level loads");
-    World::new(content, "f", None).expect("the field")
+/// An open grass field of `map` rows (`g` grass, `T` a tree, `r` a road, `@` the player on
+/// grass), under the floor `header` names.
+fn field(header: &str, map: &str) -> World {
+    (scene(map).level(&format!("kind = \"outdoor\"\n{header}")))
+        .legend('g', "terrain = \"grass\"")
+        .legend('T', "terrain = \"tree\"")
+        .legend('r', "terrain = \"road\"")
+        .legend('@', "terrain = \"grass\"")
+        .world()
 }
 
 #[test]
 fn every_feature_laid_on_grass_stands_on_the_grass() {
     // Whatever names a `ground`, laid in the open: the view shows it over the grass its cell
     // keeps, never over a ground of its own.
-    let w = field("", "#######\n#gg@gg#\n#ggggg#\n#ggggg#\n#######", "");
+    let w = field("", "#######\n#gg@gg#\n#ggggg#\n#ggggg#\n#######");
     let p = Pos::new(3, 2);
     let grass = w.state.current().terrain_at(p);
     for def in builtin()
@@ -533,7 +521,6 @@ fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
     let w = field(
         "ground = \"plank_floor\"",
         "#######\n#g@ggg#\n#gTTTg#\n#gTTTg#\n#gTTTg#\n#ggggg#\n#######",
-        "\"T\" = \"tree\"",
     );
     let level = w.state.current();
     assert_eq!(
@@ -566,13 +553,13 @@ fn the_loader_refuses_a_terrain_whose_fields_belie_its_form() {
         (format!("{shrub}0.3"), Some("quarter cells")),
         (format!("{shrub}8"), Some("quarter cells")),
     ] {
-        let mut files = ContentFiles::builtin();
         let text = format!(
             "[[terrain]]\nid = \"yew\"\nname = \"yew\"\nglyph = \"Y\"\nfg = \"#305030\"\n\
              {fields}\n"
         );
-        files.insert("data/terrain/999-yew.toml", &text);
-        let loaded = Content::load(&files).map(|_| ()).map_err(|e| e.to_string());
+        let loaded = (scene("").file("data/terrain/999-yew.toml", &text).load())
+            .map(|_| ())
+            .map_err(|e| e.to_string());
         match want {
             None => assert_eq!(loaded, Ok(()), "{fields}"),
             Some(want) => {
@@ -591,7 +578,6 @@ fn a_thing_beside_its_own_ground_stands_on_it_whatever_floor_the_level_names() {
     let w = field(
         "ground = \"plank_floor\"",
         "#####\n#g@g#\n#rTg#\n#ggg#\n#####",
-        "\"T\" = \"tree\"\n\"r\" = \"road\"",
     );
     let level = w.state.current();
     assert_eq!(
@@ -601,8 +587,7 @@ fn a_thing_beside_its_own_ground_stands_on_it_whatever_floor_the_level_names() {
 }
 
 /// A post, a shrub, a slab, steps under a roof, and a rock, by their ids.
-fn standing_things() -> Content {
-    let mut files = ContentFiles::builtin();
+fn standing_things() -> Arc<Content> {
     let terrain = |id: &str, fields: &str| {
         format!(
             "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"x\"\nfg = \"#808080\"\n{fields}\n"
@@ -622,8 +607,9 @@ fn standing_things() -> Content {
         ),
     ]
     .concat();
-    files.insert("data/terrain/999-stands.toml", &text);
-    Content::load(&files).expect("the terrain loads")
+    scene("")
+        .file("data/terrain/999-stands.toml", &text)
+        .content()
 }
 
 const STANDING: [&str; 5] = ["post", "shrub", "slab", "steps", "rock"];

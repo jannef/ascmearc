@@ -4,48 +4,36 @@
 //! for a throw or another sling; and the load's checks of the launcher powers.
 
 use crate::action::{Action, AttackKind, Event};
-use crate::content::{ContentFiles, ZoneKind};
+use crate::content::ZoneKind;
 use crate::geom::Pos;
 use crate::magic::LootGrade;
 use crate::rng::Rng;
-use crate::test_support::said;
+use crate::test_support::{Scene, said, scene};
 use crate::time::Duration;
 use crate::world::*;
 
 // The player at (2, 2); kobolds about the cell (7, 2), and one far off at (9, 5). Lit.
-const LEVEL: &str = r##"
-name = "Downs"
-ambient = [200, 200, 200, 0]
-map = '''
+fn downs() -> Scene {
+    scene(
+        "
 ###########
 #......o..#
 #.@.......#
 #......oo.#
 #.........#
 #........o#
-###########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"o" = { terrain = "floor", creature = "kobold" }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/downs.toml", LEVEL);
-    files.insert(
-        "scenarios/downs.toml",
-        "name = \"Downs\"\nstart_level = \"downs\"\nvision = \"normal\"\nhp = 1000\n\
-         stats = { strength = 14, dexterity = 14, toughness = 12 }\n",
-    );
-    files
+###########",
+    )
+    .level("ambient = [200, 200, 200, 0]")
+    .legend('o', "creature = \"kobold\"")
+    .start("vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }")
+    .seed(1)
 }
 
 /// The player holding unique sling `sling` (or a plain one) with twenty stones ready; every
 /// kobold with hit points to spare.
 fn world(sling: Option<&str>) -> World {
-    let content = Arc::new(Content::load(&files()).expect("test content is valid"));
-    let mut w = World::new(content, "downs", Some(1)).expect("world");
+    let mut w = downs().world();
     let content = w.content().clone();
     let launcher = match sling {
         Some(id) => content.unique(id).expect(id).stack.clone(),
@@ -180,7 +168,7 @@ fn no_hail_from_a_plain_sling_or_a_throw() {
 #[test]
 fn the_launcher_powers_need_a_launcher_and_their_names() {
     let load = |object: &str, power: &str| {
-        let mut files = files();
+        let mut files = downs().files();
         files.insert(
             "data/uniques/test_power.toml",
             &format!(

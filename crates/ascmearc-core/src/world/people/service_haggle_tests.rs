@@ -2,7 +2,7 @@
 //! a temple's stays flat, and every service paid trains Negotiation.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
+use crate::test_support::scene;
 use crate::world::*;
 
 const FOLK: &str = r##"
@@ -36,41 +36,20 @@ reply = "There."
 nothing = "You know all you carry."
 "##;
 
-const HOUSE: &str = r##"
-name = "House"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@F...#
-#######
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"@" = { terrain = "floor", spawn = "player" }
-"F" = { terrain = "floor", creature = "hermit", npc = "folk" }
-"##;
-
 /// The house, with Negotiation marked by every deal when `eager`.
 fn world(eager: bool) -> World {
-    let mut files = ContentFiles::builtin();
-    let (path, text) = files.table("dialogue").next().expect("dialogue");
-    let (path, text) = (path.to_string(), format!("{text}{FOLK}"));
-    files.insert(&path, &text);
-    files.insert("levels/house.toml", HOUSE);
-    files.insert(
-        "scenarios/house.toml",
-        "name = \"house\"\nstart_level = \"house\"\ncarry = [\"gold_coin*500\"]\n",
-    );
+    let mut place = scene("#######\n#@F...#\n#######")
+        .legend('F', "creature = \"hermit\", npc = \"folk\"")
+        .start("carry = [\"gold_coin*500\"]")
+        .file("data/dialogue/zz_test.toml", FOLK);
     if eager {
-        files.replace_in_table(
+        place = place.edit(
             "skills",
             "{ on = \"deal\", chance = 25 }",
             "{ on = \"deal\", chance = 100 }",
         );
     }
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "house", Some(7)).expect("world")
+    place.seed(7).world()
 }
 
 fn prices(w: &World) -> Vec<(String, u32)> {

@@ -4,48 +4,15 @@
 //! fiends through on its cooldown at no cost, `loosed`, to its `most`; no creature but the
 //! player's side picks it for a target, and a blast hurts it as anything.
 
-use crate::content::{ContentFiles, Stance, Trait};
-use crate::test_support::builtin;
-use crate::world::magic::caster_tests::{every_spell_at, kobold, world_with};
+use crate::content::{Stance, Trait};
+use crate::world::magic::caster_tests::{kobold, world_with};
+use crate::world::magic::miscast_tests::content;
 use crate::world::*;
-
-/// The built-in content where every cast miscasts and the table is the `only` row alone,
-/// covering every total.
-fn content(only: &str) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/miscast.toml",
-        "stat = \"intelligence\"\narmour_percent = 10\nrank_ease = 1\ndie = \"2d12\"\n\
-         per_margin = 5\nsafe_below = 75\nnear = 6\nbackfire = { from = 8, every = 3 }\n\
-         backfire_full = { from = 8, every = 2 }\n",
-    );
-    every_spell_at(&mut files, 78);
-    let builtin = builtin();
-    for m in builtin.miscasts() {
-        files.remove(&format!("data/miscasts/{}.toml", m.id));
-    }
-    let entry = (builtin.miscasts().iter())
-        .find(|m| m.id == only)
-        .expect("a built-in entry");
-    let text = std::fs::read_to_string(format!(
-        "{}/../../assets/data/miscasts/{only}.toml",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("its file");
-    let text = text
-        .replace(&format!("from = {}\n", entry.from), "from = 1\n")
-        .lines()
-        .filter(|l| !l.starts_with("to = "))
-        .collect::<Vec<_>>()
-        .join("\n");
-    files.insert(&format!("data/miscasts/{only}.toml"), &text);
-    Arc::new(Content::load(&files).expect("the content loads"))
-}
 
 /// A wizard who cannot die of what follows casts Spark at a kobold two cells east, and the
 /// table's one row opens `gate`; the world, the kobold, and the gate.
 fn opened(gate: &str) -> (World, ActorId, ActorId) {
-    let mut w = world_with(content(gate), "wizard");
+    let mut w = world_with(content(78, Some(gate)), "wizard");
     let spark = w.content.spell_id("spark").expect("spark");
     w.player_mut()
         .spells

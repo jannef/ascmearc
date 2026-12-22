@@ -5,8 +5,8 @@ use super::test_gpu::shared;
 use super::tests::{LightGrid, TestLight, drawn as draw, frame, fresh};
 use super::{OFFSCREEN_FORMAT, Renderer};
 use ascmearc_engine::{
-    Atlas, Bitmap, CAST_DROP, CAST_JOIN, Cells, CloudShadows, CreatureShadows, Frame, LightCells,
-    LightMode, PointLight, SOLID_MARGIN, SkyShadow, Solid,
+    Atlas, Bitmap, CAST_DROP, CAST_JOIN, Cells, CloudShadows, CreatureShadows, Frame, HIDDEN,
+    LightCells, LightMode, PointLight, SOLID_MARGIN, SkyShadow, Solid,
 };
 use std::f32::consts::FRAC_1_SQRT_2;
 
@@ -190,6 +190,12 @@ fn a_glyph_casts_its_inks_shape_away_from_the_sun_not_its_cells() {
     assert!(shaded + 40 < lit, "shaded {shaded}, beside {lit}");
     // Beside the shadow the light is as far from any caster.
     assert!(lit.abs_diff(red(&picture, 5, 25)) <= 2, "{lit}");
+    // Hidden under another glyph it still stands there, and casts the same shadow.
+    let hidden = drawn_with(&bar(), (BOTTOM, 4), [0.0, -2.0], |frame| {
+        let cells = frame.map.cells.as_mut().expect("cells");
+        cells.anims[(4 * (BOTTOM[1] * COLS + BOTTOM[0]) + 3) as usize] = HIDDEN;
+    });
+    assert_eq!(red(&hidden.expect("a device"), 12, 25), shaded);
 }
 
 /// Under clouds the light comes from the wide sky, not from the sun's disc alone, and a shadow's

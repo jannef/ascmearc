@@ -5,14 +5,13 @@
 
 use crate::action::{AttackKind, Event};
 use crate::burden::Burden;
-use crate::content::{Content, ContentFiles, CreatureSpawn};
+use crate::content::CreatureSpawn;
 use crate::geom::{Dir, Pos};
 use crate::ice::Shock;
 use crate::noise::{Act, plain_noise};
-use crate::test_support::{rig, run};
+use crate::test_support::{Scene, rig, run, scene};
 use crate::world::creatures::ai::Stepped;
 use crate::world::{ActorId, World};
-use std::sync::{Arc, LazyLock};
 
 /// A heavy flyer and its walking twin: heavy, so thin ice gives way under the walker for
 /// certain; peaceful, so nothing they do is a fight.
@@ -50,30 +49,6 @@ footsteps = 20
 faction = "peaceful"
 "##;
 
-/// A cold, lit hall: thin ice (t), a pit (^), still water (~), deep water (D), a web (w),
-/// grass (g), and floor between them.
-const HALL: &str = r#"
-name = "Flight hall"
-temperature = -5
-ambient = [255, 255, 255, 0]
-map = '''
-###############
-#@............#
-#.............#
-#.t.^.~.D.w.g.#
-#.............#
-###############
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"t" = { terrain = "water", ice = 20 }
-"^" = { terrain = "floor", trap = "pit" }
-"~" = "water"
-"D" = "deep_water"
-"w" = "web"
-"g" = "grass"
-"#;
-
 const THIN: Pos = Pos::new(2, 3);
 const PIT: Pos = Pos::new(4, 3);
 const WATER: Pos = Pos::new(6, 3);
@@ -81,19 +56,31 @@ const DEEP: Pos = Pos::new(8, 3);
 const GRASS: Pos = Pos::new(12, 3);
 const FLOOR: Pos = Pos::new(5, 1);
 
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/flyers.toml", FLYERS);
-    files.insert("levels/flight.toml", HALL);
-    files.insert(
-        "scenarios/flight.toml",
-        "name = \"flight\"\nstart_level = \"flight\"\nhp = 100\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
+/// A cold, lit hall: thin ice (t), a pit (^), still water (~), deep water (D), a web (w),
+/// grass (g), and floor between them.
+fn flight() -> Scene {
+    scene(
+        "
+###############
+#@............#
+#.............#
+#.t.^.~.D.w.g.#
+#.............#
+###############",
+    )
+    .level("temperature = -5")
+    .legend('t', "terrain = \"water\", ice = 20")
+    .legend('^', "trap = \"pit\"")
+    .legend('~', "terrain = \"water\"")
+    .legend('D', "terrain = \"deep_water\"")
+    .legend('w', "terrain = \"web\"")
+    .legend('g', "terrain = \"grass\"")
+    .start("hp = 100")
+    .file("data/creatures/flyers.toml", FLYERS)
+}
 
 fn hall() -> World {
-    World::new(CONTENT.clone(), "flight", None).expect("scenario starts")
+    flight().world()
 }
 
 /// A creature of type `kind` (`kite` or `hob`) at `p`.

@@ -2,43 +2,23 @@
 //! by any hand or of anything: the experience, the tallies, the alignment's judgement (a
 //! peaceful's death too); an ally's kill in full; never a death out of sight.
 
-use crate::content::ContentFiles;
+use crate::test_support::scene;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
 const AMULET: &str = "domgeorn";
 
-// A lit hall: the player, a kobold, a rat, and a gardener (peaceful, and a person); a second
-// kobold walled off below, out of sight.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-###########
-#@.k.r..g.#
-###########
-#K........#
-###########
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"K" = { terrain = "floor", creature = "kobold" }
-"r" = { terrain = "floor", creature = "rat" }
-"g" = { terrain = "floor", creature = "gardener" }
-"##;
-
+/// A lit hall: the player, a kobold, a rat, and a gardener (peaceful, and a person); a second
+/// kobold walled off below, out of sight.
 fn world(wearing: bool) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", HALL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nvision = \"normal\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "hall", Some(3)).expect("world");
+    let mut w = scene("###########\n#@.k.r..g.#\n###########\n#K........#\n###########")
+        .legend('k', "creature = \"kobold\"")
+        .legend('K', "creature = \"kobold\"")
+        .legend('r', "creature = \"rat\"")
+        .legend('g', "creature = \"gardener\"")
+        .start("vision = \"normal\"")
+        .seed(3)
+        .world();
     if wearing {
         let content = w.content().clone();
         let stack = content.unique(AMULET).expect(AMULET).stack.clone();
@@ -48,7 +28,7 @@ fn world(wearing: bool) -> World {
         let slot = content.slot_id("neck").expect("slot");
         let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
         me.edit(&content).inventory.put_on(&taken, item, &content);
-    }
+    };
     w
 }
 

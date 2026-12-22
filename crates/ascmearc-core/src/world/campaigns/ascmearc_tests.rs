@@ -5,11 +5,10 @@
 //! budget, and the legend's `name` and `note`.
 
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, LevelTemplate};
+use crate::content::LevelTemplate;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{run as act, scene, texts};
 use crate::weather::Weather;
 use crate::world::*;
 use std::collections::BinaryHeap;
@@ -429,12 +428,12 @@ fn the_legend_names_places_and_a_note_needs_a_name() {
     let pass = r#""P" = { terrain = "mountain_pass", spawn = "player", name = "Beorggeat", note = "The way you came, and the way out. Snow lies on it, but it can be crossed." }"#;
     assert!(LEVEL.contains(pass), "the pass's legend line");
     let with = |line: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "campaigns/ascmearc/levels/ascmearc.toml",
-            &LEVEL.replace(pass, line),
-        );
-        Content::load(&files).expect_err("refused").to_string()
+        scene("")
+            .file(
+                "campaigns/ascmearc/levels/ascmearc.toml",
+                &LEVEL.replace(pass, line),
+            )
+            .refusal()
     };
     let line = r#""P" = { terrain = "mountain_pass", spawn = "player", note = "A note." }"#;
     let error = with(line);

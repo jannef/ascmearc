@@ -2,7 +2,7 @@
 //! names is carried (in the pack or worn), `seeking` otherwise, and counted by no tally.
 
 use crate::content::QuestKind;
-use crate::test_support::{english_of, run, world};
+use crate::test_support::{english_of, run, scene, world};
 use crate::world::World;
 
 /// The log's first entry: its kind, and its status in English.
@@ -103,15 +103,11 @@ fn the_motive_is_read_from_the_errand_chapter_only() {
     // An errand that also words its objective by `sent`, a tag the leaving chapter sets, told
     // before the errand chapter: the motive is still the errand line's own.
     use crate::background::Told;
-    use crate::content::{Content, ContentFiles};
-    const ERRAND: &str = "campaigns/ascmearc/data/endings/errand.toml";
-    let mut files = ContentFiles::builtin();
-    let (_, errand) = (files.table("endings"))
-        .find(|(path, _)| *path == ERRAND)
-        .expect("the errand");
-    let text = format!("{errand}sent = \"S\"\n");
-    files.insert(ERRAND, &text);
-    let content = std::sync::Arc::new(Content::load(&files).expect("valid"));
+    let path = "campaigns/ascmearc/data/endings/errand.toml";
+    let errand = include_str!("../../../../../assets/campaigns/ascmearc/data/endings/errand.toml");
+    let content = scene("")
+        .file(path, &format!("{errand}sent = \"S\"\n"))
+        .content();
     let spec: crate::character::CharacterSpec = "human,paladin".parse().expect("spec");
     let mut w =
         World::start_run(content, "ascmearc", Some(3), Some(&spec), None, true).expect("a run");

@@ -5,11 +5,9 @@
 use super::caster_tests::sp;
 use crate::action::ReadTarget;
 use crate::check;
-use crate::content::ContentFiles;
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
-use crate::test_support::{draws, rig, rig_trial};
-use crate::test_support::{run, said_text as said};
+use crate::test_support::{Scene, draws, rig, rig_trial, run, said_text as said, scene};
 use crate::world::*;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -27,20 +25,9 @@ type Reader = Option<u16>;
 
 const UNTRAINED: Reader = None;
 
-fn files(carry: &str) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/hall.toml",
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n#########\n#.@.....#\n\
-         #########\n'''\n[legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"hall\"\nhp = 500\nmana = 200\ncarry = [{carry}]\n"
-        ),
-    );
-    files
+fn hall(carry: &str) -> Scene {
+    scene("#########\n#.@.....#\n#########")
+        .start(&format!("hp = 500\nmana = 200\ncarry = [{carry}]"))
 }
 
 /// The content for a pack, loaded once: the tests start hundreds of worlds, one a seed.
@@ -48,12 +35,12 @@ fn content(carry: &str) -> Arc<Content> {
     static LOADED: Mutex<BTreeMap<String, Arc<Content>>> = Mutex::new(BTreeMap::new());
     let mut loaded = LOADED.lock().expect("no test panics holding it");
     (loaded.entry(carry.to_string()))
-        .or_insert_with(|| Arc::new(Content::load(&files(carry)).expect("test content is valid")))
+        .or_insert_with(|| hall(carry).content())
         .clone()
 }
 
 fn world(carry: &str, reader: Reader, seed: u64) -> World {
-    let mut w = World::new(content(carry), "hall", None).expect("world");
+    let mut w = World::new(content(carry), "scene", None).expect("world");
     train(&mut w, "spellcraft", None);
     train(&mut w, "decipher_script", reader);
     w.reseed(seed);
@@ -393,7 +380,7 @@ fn study_odds_read_decipher_scripts_study_points_not_its_reading_points() {
 
 #[test]
 fn a_read_by_the_check_saves_and_replays() {
-    let w = World::new(content(HASTE), "hall", Some(5)).expect("world");
+    let w = World::new(content(HASTE), "scene", Some(5)).expect("world");
     crate::test_support::replays_and_saves(w, "read:a*6 wait");
 }
 

@@ -628,6 +628,22 @@ fn a_dynamic_in_an_overlay_is_its_voices() {
 }
 
 #[test]
+fn an_overlay_leaves_its_voices_hairpin_and_slur_whole() {
+    let head = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n";
+    // The overlay's C is held across the hairpin, C to E: it ramps by the default 6 dB.
+    let s = piece(&format!("{head}!<(!C D E !<)!F & C,4|\n"), ONE_VOICE);
+    let held: Vec<&NoteRamp> = s.note_ramps.iter().filter(|r| r.note == 0).collect();
+    assert_eq!(held.len(), 1);
+    assert_eq!((held[0].from, held[0].to), (Time::ZERO, t(3, 4)));
+    assert_eq!(held[0].end, db(60));
+    // The slur's gate is on the notes under it alone.
+    let s = piece(&format!("{head}(C D E F) & C,4|\n"), ONE_VOICE);
+    let lengths: Vec<Time> = s.notes.iter().map(|n| n.length).collect();
+    let q = t(1, 4);
+    assert_eq!(lengths, vec![gated(t(1, 1)), q, q, q, gated(q)]);
+}
+
+#[test]
 fn a_piece_restates_a_default() {
     let perf =
         format!("{ONE_VOICE}[dynamics]\nstart = \"p\"\nmf = -7.0\n[gate]\ndefault = \"1/2\"\n");
@@ -689,13 +705,15 @@ fn the_dump_reads_as_the_list() {
 }
 
 #[test]
-fn the_dump_names_the_parsers_warnings() {
-    // Q:120 is deprecated (the standard's §3.1.8): read and played, with a warning.
-    let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:120\nK:C\nC D|\n";
+fn the_dump_names_the_parsers_and_the_expanders_warnings() {
+    // Q:120 is deprecated (the standard's §3.1.8): read and played, with a warning. So is, in a
+    // file with no version line, the bar that does not add up.
+    let abc = "%abc\nX:1\nT:t\nM:2/4\nL:1/4\nQ:120\nK:C\nC D|\nC|\nC D|\n";
     let s = compiled(abc, ONE_VOICE);
-    assert_eq!(s.report.warnings.len(), 1);
+    assert_eq!(s.report.warnings.len(), 2);
     let dump = crate::dump::score(&s, "fixture", abc);
     let warnings: Vec<&str> = dump.lines().filter(|l| l.starts_with("warning")).collect();
-    assert_eq!(warnings.len(), 1, "{dump}");
+    assert_eq!(warnings.len(), 2, "{dump}");
     assert!(warnings[0].starts_with("warning 6:"), "{dump}");
+    assert!(warnings[1].starts_with("warning 9:"), "{dump}");
 }

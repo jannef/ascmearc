@@ -11,6 +11,7 @@ mod host;
 use ascmearc::frontend::{BufferMaker, Frame, InputEvent, StreamMaker};
 use ascmearc::{Args, Client};
 use clap::Parser;
+use std::io::Write;
 use std::process::ExitCode;
 // Linked only to pin dependency features (crates/workspace-hack); named here so the
 // `unused_dependencies` lint knows it is meant.
@@ -87,7 +88,8 @@ fn main() -> ExitCode {
         Ok(exit) => ExitCode::from(exit.code()),
         Err(err) => {
             tracing::error!("{err}");
-            eprintln!("ascmearc-tui: {err}");
+            // Not `eprintln!`, which panics if the terminal is what was lost.
+            let _ = writeln!(std::io::stderr(), "ascmearc-tui: {err}");
             ExitCode::FAILURE
         }
     }

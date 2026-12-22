@@ -5,7 +5,7 @@
 use super::caster_tests::every_spell_at;
 use super::miscast_tests::{spark, wizard};
 use crate::content::ContentFiles;
-use crate::test_support::{builtin, said};
+use crate::test_support::{builtin, said, scene};
 use crate::world::*;
 
 /// The built-in content where every cast misses its check by far (every spell at difficulty
@@ -82,9 +82,9 @@ fn a_miscast_row_above_safe_below_with_fizzle_is_refused() {
             env!("CARGO_MANIFEST_DIR")
         ))
         .expect("its file");
-        let mut files = ContentFiles::builtin();
-        files.insert(&path, &format!("{}\nfizzle = true\n", text.trim_end()));
-        Content::load(&files)
+        scene("")
+            .file(&path, &format!("{}\nfizzle = true\n", text.trim_end()))
+            .load()
     };
     let c = builtin();
     let rules = c.miscast_rules();

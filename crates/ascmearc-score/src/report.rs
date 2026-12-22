@@ -1,6 +1,6 @@
 //! What compiling ABC reports about the score it made: the bars, each note's place in the text,
 //! the performance's expressions and replaced tempos, what was read and not played, and the
-//! parser's warnings. None of it is played: a [`Score`] made another way (a MIDI importer, a
+//! warnings. None of it is played: a [`Score`] made another way (a MIDI importer, a
 //! generator) has no report, and nothing that plays a score reads one. The dump
 //! ([`crate::dump::score`]) and a caller's log do.
 
@@ -48,8 +48,9 @@ pub struct Report {
     pub replaced: Vec<TempoMark>,
     /// The Timeline's summary of what was read and not played.
     pub ignored: Vec<(String, u32)>,
-    /// The parser's warnings (deprecated forms, read and played), for a log and
-    /// the dump. [`crate::perform::compile_piece`] fills it; [`crate::perform::perform`], which starts
+    /// The parser's warnings (deprecated forms, read and played), then the expander's
+    /// ([`crate::expand::Timeline::warnings`]), for a log and the dump.
+    /// [`crate::perform::compile_piece`] fills it; [`crate::perform::perform`], which starts
     /// from a Timeline, has none to give.
     pub warnings: Vec<Diagnostic>,
 }

@@ -6,9 +6,9 @@
 //! come down onto from the map and climbed back up to from below.
 
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, ContentFiles, SURFACE};
+use crate::content::{Content, SURFACE};
 use crate::geom::{Dir, Pos};
-use crate::test_support::{run, stand_at, world};
+use crate::test_support::{run, scene, stand_at, world};
 use crate::world::World;
 use std::sync::Arc;
 
@@ -103,12 +103,12 @@ fn depart_at_the_pass_west_end_offers_beorggeats_endings() {
 /// The built-in content with a scenario of the Ascmearc that starts on the walk at its place
 /// named `place`.
 fn starting_at(place: &str) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
     let scenario = format!(
         "name = \"On the walk\"\nstart_level = \"world:0\"\nstart_place = \"{place}\"\nseed = 1\n"
     );
-    files.insert("campaigns/ascmearc/scenarios/on_the_walk.toml", &scenario);
-    Arc::new(Content::load(&files).expect("the content loads"))
+    scene("")
+        .file("campaigns/ascmearc/scenarios/on_the_walk.toml", &scenario)
+        .content()
 }
 
 #[test]
@@ -125,11 +125,12 @@ fn a_scenario_on_the_walk_with_a_start_place_starts_there() {
 
 #[test]
 fn a_start_place_no_square_of_the_walk_lays_is_refused_at_load() {
-    let mut files = ContentFiles::builtin();
     let scenario =
         "name = \"Nowhere\"\nstart_level = \"world:0\"\nstart_place = \"Nowhere\"\nseed = 1\n";
-    files.insert("campaigns/ascmearc/scenarios/nowhere.toml", scenario);
-    let err = Content::load(&files).expect_err("refused");
+    let err = scene("")
+        .file("campaigns/ascmearc/scenarios/nowhere.toml", scenario)
+        .load()
+        .expect_err("refused");
     assert!(err.to_string().contains("Nowhere"), "{err}");
 }
 

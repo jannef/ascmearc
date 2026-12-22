@@ -59,7 +59,7 @@ fn grown(
     };
     let mut land = Land::new(CONTENT.view("showcase"), kit, world, ground, SIZE);
     let fields = Fields::new(&land, &setting);
-    open::grow(&mut land, &fields, &setting, levels);
+    open::grow(&mut land, &fields, landscape, levels);
     (land, levels, Lie::of(world, SIZE), fields)
 }
 

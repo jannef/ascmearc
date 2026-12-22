@@ -2,9 +2,8 @@
 //! everything the player carries for 100 gold per unidentified stack; the count, the refusals,
 //! magic items and scroll types identified, Pious left out, saves, and replays.
 
-use crate::content::ContentFiles;
 use crate::magic::{Affix, Magic, Rarity};
-use crate::test_support::{run, texts};
+use crate::test_support::{Scene, run, scene, texts};
 use crate::world::*;
 
 /// The appraiser's words and service, added to the built-in dialogue.
@@ -22,48 +21,23 @@ reply = "Entered and accounted for."
 nothing = "You know all you carry."
 "##;
 
-// A lit counting house: the appraiser east of the player.
-const HOUSE: &str = r##"
-name = "Counting house"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@A...#
-#######
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"@" = { terrain = "floor", spawn = "player" }
-"A" = { terrain = "floor", creature = "hermit", npc = "appraiser" }
-"##;
+/// A lit counting house: the appraiser east of the player.
+fn house() -> Scene {
+    scene("#######\n#@A...#\n#######").legend('A', "creature = \"hermit\", npc = \"appraiser\"")
+}
 
-/// Content where the player starts with `gold` gold and `carry` (scenario carry entries).
-fn content(gold: u32, carry: &[&str]) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    let (path, text) = files.table("dialogue").next().expect("dialogue");
-    let (path, text) = (path.to_string(), format!("{text}{APPRAISER}"));
-    files.insert(&path, &text);
-    files.insert("levels/house.toml", HOUSE);
+/// [`house`]'s player with `gold` gold and `carry` (scenario carry entries).
+fn world(gold: u32, carry: &[&str]) -> World {
     let mut items: Vec<String> = carry.iter().map(|c| format!("\"{c}\"")).collect();
     if gold > 0 {
         items.insert(0, format!("\"gold_coin*{gold}\""));
     }
-    files.insert(
-        "scenarios/house.toml",
-        &format!(
-            "name = \"house\"\nstart_level = \"house\"\ncarry = [{}]\n",
-            items.join(", ")
-        ),
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    (house().start(&format!("carry = [{}]", items.join(", "))))
+        .file("data/dialogue/zz_appraiser.toml", APPRAISER)
+        .seed(7)
+        .world()
 }
 
-fn world(gold: u32, carry: &[&str]) -> World {
-    World::new(content(gold, carry), "house", Some(7)).expect("world")
-}
-
-/// Three fireball scrolls and two lightning scrolls: two unidentified stacks.
 const SCROLLS: &[&str] = &["scroll_of_fireball*3", "scroll_of_lightning*2"];
 
 fn gold(w: &World) -> u32 {

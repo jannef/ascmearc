@@ -3,16 +3,14 @@
 //! nothing else), the maximum falling, spending, levels, saves, and replays.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
-use crate::test_support::{Scene, scene};
-use crate::test_support::{builtin, run};
+use crate::test_support::{Scene, builtin, run, scene};
 use crate::world::*;
 
 // Round numbers: resting brings mana back three times as fast; dazed halves the pace; a hex
 // drains 2 mana a tick (every 30 s a degree) and stops it, easing a degree a minute; befuddled
 // takes 4 Intelligence for a minute; Diseased halves it. The rest of the shipped statuses stay
-// (see `status_text`).
+// (see [`hall`]).
 const STATUS: &str = r##"
 [healing]
 resting = 200
@@ -86,79 +84,33 @@ const EXPERIENCE: &str = "max_level = 60\nhp_level = 50\nmana_level = 3\nbonus_p
                           scale = { times = 1, over = 1 }\n\
                           [[zero_difference]]\nfrom = 1\nzd = 5\n";
 
-// A lit hall; its east part (walls included) is a mana well.
-const LEVEL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#@......#
-#########
-'''
-[[room]]
-effect = "well"
-area = [5, 0, 8, 2]
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"##;
-
 const WELL: &str = "\n[[effect]]\nid = \"well\"\nname = \"mana well\"\nmark = \"M\"\n\
                     enter = \"The air hums.\"\nmana_regen = 300\n";
 
-/// The shipped statuses with `STATUS` in place of the ones it redefines (and its healing paces).
-fn status_text() -> String {
-    let real = ContentFiles::builtin().table_text("status");
-    let mut out = STATUS.to_string();
-    for block in real.split("\n[[status]]\n").skip(1) {
-        let redefined = STATUS
-            .lines()
-            .filter(|line| line.starts_with("id = "))
-            .any(|line| block.starts_with(line));
-        if !redefined {
-            out.push_str("\n[[status]]\n");
-            out.push_str(block);
-        }
-    }
-    out
-}
-
-/// The files of `scene` with the statuses, disease, experience, and room above, and a scenario
-/// "hall" without a character with `scenario`'s lines; `extra` files added or replaced.
-fn files(scene: Scene, scenario: &str, extra: &[(&str, &str)]) -> ContentFiles {
-    let mut files = scene.files();
-    files.replace_table("status", &status_text());
-    let diseases = include_str!("../../../../../assets/data/diseases.toml");
-    files.insert("data/diseases.toml", &format!("{diseases}\n{FOG}"));
-    files.insert("data/experience.toml", EXPERIENCE);
-    let rooms = ContentFiles::builtin().table_text("room_effects");
-    files.replace_table("room_effects", &format!("{rooms}{WELL}"));
-    files.insert("levels/hall.toml", LEVEL);
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n{scenario}\n"),
-    );
-    for (path, text) in extra {
-        files.insert(path, text);
-    }
-    files
-}
-
-fn content_with(scenario: &str, extra: &[(&str, &str)]) -> Arc<Content> {
-    Arc::new(Content::load(&files(scene(""), scenario, extra)).expect("test content is valid"))
+/// A lit hall, its east part (walls included) a mana well, with the statuses, disease, and
+/// experience above; the player no character, with `scenario`'s lines.
+fn hall(scenario: &str) -> Scene {
+    let diseases = crate::content::ContentFiles::builtin().table_text("diseases") + "\n" + FOG;
+    scene("#########\n#@......#\n#########")
+        .level("[[room]]\neffect = \"well\"\narea = [5, 0, 8, 2]")
+        .start(scenario)
+        .without("data/status/040-poisoned.toml")
+        .without("data/status/060-diseased.toml")
+        .file("data/status.toml", STATUS)
+        .file("data/diseases.toml", &diseases)
+        .file("data/experience.toml", EXPERIENCE)
+        .file("data/room_effects/zz_well.toml", WELL)
 }
 
 /// A world of `scenario` where nobody hungers, for rests of days.
 fn unfed_world(scenario: &str) -> World {
-    let files = files(scene("").without_hunger(), scenario, &[]);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", None).expect("world")
+    hall(scenario).without_hunger().world()
 }
 
-/// Intelligence 14 (+2), and 100 mana beyond it.
 const MAGE: &str = "mana = 100\nstats = { intelligence = 14 }";
 
 fn world_as(scenario: &str) -> World {
-    World::new(content_with(scenario, &[]), "hall", None).expect("world")
+    hall(scenario).world()
 }
 
 fn world() -> World {
@@ -205,9 +157,9 @@ fn the_maximum_is_the_base_and_the_mental_stats() {
     let none = world_as("stats = { intelligence = 3 }");
     assert_eq!(none.perception().own_mana(), (0, 0), "never below 0");
     // A character's comes from their race alone: the built-in data's.
-    let content = content_with("", &[]);
+    let w = hall("").character("elf,wizard").world();
+    let content = w.content().clone();
     let spec: CharacterSpec = "elf,wizard".parse().expect("spec");
-    let w = World::with_character(content.clone(), "hall", None, Some(&spec)).expect("world");
     let base = spec.race(&content).expect("race").mana;
     let me = w.state().player();
     let mental = crate::mana::mental_modifier(&me.effective_stats());
@@ -217,27 +169,17 @@ fn the_maximum_is_the_base_and_the_mental_stats() {
 
 #[test]
 fn creature_types_may_have_mana_and_others_save_none() {
-    let level = "name = \"Den\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n#@cr#\n#####\n'''\n\
-                 [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-                 \"c\" = { terrain = \"floor\", creature = \"adept\", faction = \"peaceful\" }\n\
-                 \"r\" = { terrain = \"floor\", creature = \"rat\", faction = \"peaceful\" }\n";
     let adept = "id = \"adept\"\nname = \"adept\"\nglyph = \"p\"\nfg = \"#ffffff\"\n\
                  weight = 60000\nfaction = \"peaceful\"\nstats = { willpower = 16 }\nmana = 7\n";
-    let content = content_with(
-        "",
-        &[
-            ("levels/den.toml", level),
-            (
-                "data/creatures/adept.toml",
-                &format!("[[creature]]\n{adept}"),
-            ),
-            (
-                "scenarios/den.toml",
-                "name = \"Den\"\nstart_level = \"den\"\n",
-            ),
-        ],
-    );
-    let w = World::new(content.clone(), "den", None).expect("world");
+    let w = scene("#####\n#@cr#\n#####")
+        .legend('c', "creature = \"adept\", faction = \"peaceful\"")
+        .legend('r', "creature = \"rat\", faction = \"peaceful\"")
+        .file(
+            "data/creatures/adept.toml",
+            &format!("[[creature]]\n{adept}"),
+        )
+        .world();
+    let content = w.content().clone();
     let (_, actors) = w.ground_truth();
     let actors: Vec<&Actor> = actors.collect();
     let adept = actors
@@ -309,11 +251,10 @@ fn time_cut_up_differently_ends_the_same() {
 /// minute.
 fn hexed_three_minutes() -> (World, World) {
     let mut quick = world();
-    let tenfold = scene("")
+    let mut slow = hall(MAGE)
         .edit("actions", "\nwait = ", "\nwait = 10000 # ")
-        .edit("actions", "\nsearch = ", "\nsearch = 10000 # ");
-    let content = Content::load(&files(tenfold, MAGE, &[])).expect("test content is valid");
-    let mut slow = World::new(Arc::new(content), "hall", None).expect("world");
+        .edit("actions", "\nsearch = ", "\nsearch = 10000 # ")
+        .world();
     for w in [&mut quick, &mut slow] {
         set_mana(w, 40);
         afflict(w, "hexed", 2);
@@ -541,8 +482,7 @@ const SPENDS: &str = "drain:40 wait*3 rest:30m drain:5";
 
 /// The mage after [`SPENDS`], and its replay.
 fn spent() -> (World, Replay) {
-    let content = content_with(MAGE, &[]);
-    let mut w = World::new(content, "hall", None).expect("world");
+    let mut w = world();
     let mut replay = Replay::new(&w);
     for action in parse_actions(SPENDS).expect("actions") {
         w.apply(&action);

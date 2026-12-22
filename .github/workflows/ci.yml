@@ -7,24 +7,23 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || '' }}
-  # A PR branch cancels its older run; every commit to main runs to the end, so a
-  # red main is always seen even when merges land faster than a run takes.
+  group: ci-${{ github.ref }}
+  # A PR branch cancels its older run. On main the running one finishes and only the newest commit
+  # waits: GitHub drops (`cancelled`) those between. So a red main is seen within two runs, and
+  # the merge that did it is among the commits since the last run that finished green.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  # Line tables only (file and line in backtraces, no variable info): smaller objects, quicker
-  # links, smaller caches (#1583).
-  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  # No debug info: smaller objects, quicker links, smaller caches (#1583, #3917). A panic names
+  # its file and line without it, and no step prints a backtrace.
+  CARGO_PROFILE_DEV_DEBUG: none
 
 jobs:
   # Design documents pending the owner's approval are PRs that only touch docs/design/
   # (docs/dev/merging.md, "Design documents"). They don't build: the required jobs below are
   # skipped, and a skipped job counts as passing. Anything else, or a failure here, builds.
-  # `web` is false for a push to main that touches only prose (docs, the wiki, the spec, ops
-  # notes, Markdown): the web build has nothing new to build then (#1602).
   # `packages` and `crate_dirs` are what `linux` clippies and tests: on a pull request the crates
   # its files touch and every workspace crate that depends on them (`affected-crates.sh`; `none`
   # when no crate reads what changed), on a push, a manual run, or if this
@@ -39,7 +38,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
-      web: ${{ steps.diff.outputs.web }}
       packages: ${{ steps.diff.outputs.packages }}
       crate_dirs: ${{ steps.diff.outputs.crate_dirs }}
       core: ${{ steps.diff.outputs.core }}
@@ -59,14 +57,11 @@ jobs:
           EVENT: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
           # `cargo metadata` only reads the manifests: the runner's stable cargo does, without
           # installing the pinned toolchain.
           RUSTUP_TOOLCHAIN: stable
         run: |
           code=true
-          web=true
           packages=--workspace
           crate_dirs=
           all=true
@@ -87,12 +82,6 @@ jobs:
               packages=${packages:-none}
             fi
             echo "Clippy and tests: $packages"
-          elif [ "$EVENT" = push ]; then
-            # The compare API lists at most 300 files; a bigger push builds.
-            if files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq 'if (.files | length) < 300 then (.files[] | .filename, (.previous_filename // empty)) else "many" end'); then
-              prose='^(docs/|wiki/|spec/|ops/)|\.md$'
-              if [ -n "$files" ] && ! grep -Eqv "$prose" <<< "$files"; then web=false; fi
-            fi
           fi
           core=true
           others="--workspace --exclude ascmearc-core"
@@ -115,7 +104,6 @@ jobs:
           build='^(crates|assets|\.cargo)/|^(Cargo\.toml|Cargo\.lock|rust-toolchain\.toml|THIRD_PARTY_LICENSES\.html|NOTICE[^/]*)$'
           {
             echo "code=$code"
-            echo "web=$web"
             echo "packages=$packages"
             echo "crate_dirs=$crate_dirs"
             echo "core=$core"
@@ -186,9 +174,10 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
-  # ascmearc-core's tests in two halves of about equal time: the tests whose path holds `world::`,
-  # and, by the same word after `--skip`, every other one. So each test, a new module's too, is
-  # in exactly one half (#3917).
+  # ascmearc-core's tests in two halves of about equal time: its unit tests whose path holds
+  # `world::`, and, by the same word after `--skip`, every other one with the integration and doc
+  # tests. So each test, a new module's too, is in exactly one half (#3917). Only the second half
+  # needs the crate built as a library beside its unit tests.
   core:
     name: Core tests (${{ matrix.skip && 'all but' || 'only' }} world)
     needs: changes
@@ -205,7 +194,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Test
         run: |
-          cargo test --package ascmearc-core --locked -- ${{ matrix.skip }} world::
+          cargo test --package ascmearc-core --locked --lib -- ${{ matrix.skip }} world::
+        env:
+          INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
+      - name: Integration and doc tests
+        if: matrix.skip
+        run: |
+          cargo test --package ascmearc-core --locked --test '*'
+          cargo test --package ascmearc-core --locked --doc
         env:
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
       - uses: actions/upload-artifact@v4
@@ -266,9 +262,6 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      # The vast level is generated (CLAUDE.md): the committed file must match the generator.
-      - name: The vast level is fresh
-        run: cargo xtask gen-vast --check
       # Every code path CLAUDE.md, spec/, and docs/dev/ name must exist (#1667).
       - name: The docs name code that exists
         run: cargo xtask docs-check
@@ -280,12 +273,13 @@ jobs:
       - name: The language files are sound
         run: cargo xtask lang --check --strict fi
       # The built-in pieces as the game loads them, and their golden hashes made on macOS: the
-      # same bits here (docs/design/music.md §15.6, docs/dev/music.md "The check"). In release:
-      # the renders take about a minute. Run when xtask's crates may have changed (every music,
-      # synth, score, core, and assets change reaches xtask; an assets or tests change runs all).
+      # same bits here (docs/design/music.md §15.6, docs/dev/music.md "The check"). In the dev
+      # build the steps above made: a release build of xtask took 4.5 minutes. Run when xtask's
+      # crates may have changed (every music, synth, score, core, and assets change reaches xtask;
+      # an assets or tests change runs all).
       - name: The music check (golden hashes)
         if: needs.changes.outputs.packages == '' || contains(needs.changes.outputs.packages, '--workspace') || contains(needs.changes.outputs.packages, '-p xtask ')
-        run: cargo run --release --package xtask -- music --check
+        run: cargo xtask music --check
       # The player wiki (wiki/, mdBook): its tables are generated here from the game data (they are
       # not committed), the book must build, and every link in it must lead to a page and anchor.
       - name: Install mdBook
@@ -412,12 +406,12 @@ jobs:
       - name: The music packed at build time
         run: cargo test --locked --package ascmearc-assets --features packed-music the_music_packed_at_build_time_is_the_loads
 
-  # Builds the browser version on main only, and not for a push of prose alone (`changes`); PRs
-  # get the quicker wasm32 check above.
+  # Builds the browser version on main only, for a push of prose too: the runs of the merges before
+  # it may have been dropped (`concurrency`). PRs get the quicker wasm32 check above.
   web:
     name: Web build (WebGPU)
     needs: changes
-    if: ${{ !cancelled() && ((github.event_name == 'push' && needs.changes.outputs.web != 'false') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

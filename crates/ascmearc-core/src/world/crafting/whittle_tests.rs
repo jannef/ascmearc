@@ -7,10 +7,9 @@ use super::rigged::rig_temper;
 use super::temper::Craft;
 use super::temper::{workable, workable_wood};
 use crate::ability::{Ability, Unavailable};
-use crate::content::ContentFiles;
 use crate::magic::{Aspect, Worked};
 use crate::object::Stack;
-use crate::test_support::said_text as said;
+use crate::test_support::{said_text as said, scene};
 use crate::world::*;
 
 /// A plain room, the player at (4, 3), and at `k` a kobold, when asked for. No anvil.
@@ -26,26 +25,17 @@ const ROOM: &str = "\
 /// The built-in content with [`ROOM`]; the kobold only with `kobold`. The player carries only
 /// what a test gives them.
 fn world(kobold: bool) -> World {
-    let mut files = ContentFiles::builtin();
     let k = if kobold {
-        "{ terrain = \"floor\", creature = \"kobold\" }"
+        "creature = \"kobold\""
     } else {
-        "\"floor\""
+        "terrain = \"floor\""
     };
-    files.insert(
-        "levels/test_whittle.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"k\" = {k}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_whittle.toml",
-        "name = \"T\"\nstart_level = \"test_whittle\"\n\
-         character = { race = \"human\", class = \"ranger\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_whittle", None).expect("world");
+    let mut w = scene(ROOM)
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('k', k)
+        .start("character = { race = \"human\", class = \"ranger\" }")
+        .world();
+    let content = w.content().clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
     me.hp = 1000;

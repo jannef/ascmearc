@@ -116,13 +116,12 @@ name = "foes"
 hostile = ["player"]
 "##;
 
-// Four creatures of different speeds on parallel lanes (ids 1 to 4, top to bottom), out of the
-// player's way; a pool to wade through (steps take twice as long) and stairs down to a cellar.
-// Fully lit, so everything in line of sight is seen.
-const TRACK: &str = r##"
-name = "Track"
-ambient = [255, 255, 255, 0]
-map = '''
+/// Four creatures of different speeds on parallel lanes (ids 1 to 4, top to bottom), out of the
+/// player's way; a pool to wade through (steps take twice as long) and stairs down to a cellar.
+/// Fully lit, so everything in line of sight is seen.
+fn track() -> Scene {
+    scene(
+        "
 ##########################
 #@.~~~...................#
 #>.......................#
@@ -130,69 +129,54 @@ map = '''
 #q.......................#
 #f.......................#
 #s.......................#
-##########################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"~" = "pace_water"
-">" = { terrain = "stairs_down", to = "pace_cellar" }
-"n" = { terrain = "floor", creature = "pace_normal", route = "E20 W20" }
-"q" = { terrain = "floor", creature = "pace_quick", route = "E20 W20" }
-"f" = { terrain = "floor", creature = "pace_fast", route = "E20 W20" }
-"s" = { terrain = "floor", creature = "pace_slow", route = "E20 W20" }
-"##;
+##########################",
+    )
+    .legend('~', "terrain = \"pace_water\"")
+    .legend('>', "terrain = \"stairs_down\", to = \"pace_cellar\"")
+    .legend('n', "creature = \"pace_normal\", route = \"E20 W20\"")
+    .legend('q', "creature = \"pace_quick\", route = \"E20 W20\"")
+    .legend('f', "creature = \"pace_fast\", route = \"E20 W20\"")
+    .legend('s', "creature = \"pace_slow\", route = \"E20 W20\"")
+}
 
-const CELLAR: &str = r##"
-name = "Cellar"
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#<..#
-#####
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "pace_track" }
-"##;
+fn cellar() -> Scene {
+    scene("#####\n#<..#\n#####").legend('<', "terrain = \"stairs_up\", to = \"pace_track\"")
+}
 
-// Two creatures of normal speed want the same cell, (3, 2), and so does the player below it.
-// `a` comes first in the map, so it has the lower id although it stands to the right.
-const CONTEST: &str = r##"
-name = "Contest"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#...a.#
-#.b...#
-#..@..#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", creature = "pace_normal", route = "SW1 NE1" }
-"b" = { terrain = "floor", creature = "pace_normal", route = "E1 W1" }
-"##;
+/// Two creatures of normal speed want the same cell, (3, 2), and so does the player below it.
+/// `a` comes first in the map, so it has the lower id although it stands to the right.
+fn contest() -> Scene {
+    scene("#######\n#...a.#\n#.b...#\n#..@..#\n#######")
+        .legend('a', "creature = \"pace_normal\", route = \"SW1 NE1\"")
+        .legend('b', "creature = \"pace_normal\", route = \"E1 W1\"")
+}
 
-// An overworld: a road and a forest for the player to travel, and two creatures crossing the
-// plains below them.
-const WILDS: &str = r##"
-name = "Wilds"
-kind = "overworld"
-map = '''
+/// An overworld: a road and a forest for the player to travel, and two creatures crossing the
+/// plains below them.
+fn wilds() -> Scene {
+    scene(
+        "
 ........
 .@=====.
 .&&&&&&.
 ........
 q.......
-f.......
-'''
-[legend]
-"." = "pace_plains"
-"=" = "pace_road"
-"&" = "pace_forest"
-"@" = { terrain = "pace_road", spawn = "player" }
-"q" = { terrain = "pace_plains", creature = "pace_quick", route = "E7 W7" }
-"f" = { terrain = "pace_plains", creature = "pace_fast", route = "E7 W7" }
-"##;
+f.......",
+    )
+    .level("ambient = [0, 0, 0, 0]\nkind = \"overworld\"")
+    .legend('.', "terrain = \"pace_plains\"")
+    .legend('=', "terrain = \"pace_road\"")
+    .legend('&', "terrain = \"pace_forest\"")
+    .legend('@', "terrain = \"pace_road\"")
+    .legend(
+        'q',
+        "terrain = \"pace_plains\", creature = \"pace_quick\", route = \"E7 W7\"",
+    )
+    .legend(
+        'f',
+        "terrain = \"pace_plains\", creature = \"pace_fast\", route = \"E7 W7\"",
+    )
+}
 
 /// The levels above as scenarios `pace_<level>` on `creatures` and the other fixture
 /// definitions.
@@ -210,21 +194,17 @@ fn grounds_of(creatures: &str) -> Scene {
     let fast = format!("#@{}f{}#", ".".repeat(93), ".".repeat(5));
     let slow = format!("#{}s{}#", ".".repeat(59), ".".repeat(40));
     let wall = "#".repeat(fast.len());
-    let hall = format!(
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\n\
-         map = '''\n{wall}\n{fast}\n{slow}\n{wall}\n'''\n[legend]\n\
-         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-         \"f\" = {{ terrain = \"floor\", creature = \"pace_fast_foe\", route = \"W90 E90\" }}\n\
-         \"s\" = {{ terrain = \"floor\", creature = \"pace_slow_foe\", route = \"W55 E55\" }}\n"
-    );
+    let hall = scene(&format!("{wall}\n{fast}\n{slow}\n{wall}"))
+        .legend('f', "creature = \"pace_fast_foe\", route = \"W90 E90\"")
+        .legend('s', "creature = \"pace_slow_foe\", route = \"W55 E55\"");
     for (name, level) in [
-        ("track", TRACK),
-        ("cellar", CELLAR),
-        ("contest", CONTEST),
-        ("wilds", WILDS),
-        ("hall", &hall),
+        ("track", track()),
+        ("cellar", cellar()),
+        ("contest", contest()),
+        ("wilds", wilds()),
+        ("hall", hall),
     ] {
-        grounds = grounds.file(&format!("levels/pace_{name}.toml"), level);
+        grounds = grounds.also(&format!("pace_{name}"), level);
     }
     for name in ["track", "contest", "wilds", "hall"] {
         grounds = grounds.file(

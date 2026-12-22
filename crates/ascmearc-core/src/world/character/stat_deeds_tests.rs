@@ -6,12 +6,11 @@
 
 use crate::character::CharacterSpec;
 use crate::content::ODDS_SCALE;
-use crate::content::{ContentFiles, StatDeed, TrapId};
+use crate::content::{StatDeed, TrapId};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::draws;
-use crate::test_support::spoken;
-use crate::test_support::{CONTENT as BUILTIN, run, said};
-use crate::test_support::{rig, rigged_stream};
+use crate::test_support::{
+    CONTENT as BUILTIN, draws, rig, rigged_stream, run, said, scene, spoken,
+};
 use crate::time::DAWN;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -26,9 +25,7 @@ static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
             false => format!("{l}\n"),
         })
         .collect();
-    let mut files = ContentFiles::builtin();
-    files.insert("data/stats.toml", &sure);
-    Arc::new(Content::load(&files).expect("content"))
+    scene("").file("data/stats.toml", &sure).content()
 });
 
 fn world_with(content: Arc<Content>) -> World {

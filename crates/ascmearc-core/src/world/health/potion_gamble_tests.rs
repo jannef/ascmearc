@@ -3,37 +3,19 @@
 //! chance, troll's blood, and the brewer's blunder; the outcome effects they brought (a list of
 //! statuses, `drain_stat`); the loader's checks.
 
-use crate::content::ContentFiles;
 use crate::stats::Stat;
-use crate::test_support::{run, said};
+use crate::test_support::{Scene, run, said, scene};
 use crate::world::*;
 
-/// The test content: a lit hall, the player at `@` carrying `pack`; `more` adds files.
-fn content_with(pack: &str, more: &[(&str, &str)]) -> Result<Content, String> {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/gamble_hall.toml",
-        "name = \"Hall\"\nmap = '''\n##########\n#@.......#\n#........#\n#........#\n\
-         ##########\n'''\n[legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/gamble_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"gamble_hall\"\nseed = 7\nhp = 1000\ncarry = {pack}\n"
-        ),
-    );
-    for (path, text) in more {
-        files.insert(path, text);
-    }
-    Content::load(&files).map_err(|e| e.to_string())
-}
-
-fn world_of(content: Content) -> World {
-    World::new(Arc::new(content), "gamble_hall", Some(7)).expect("world")
+/// A lit hall, the player at `@` carrying `pack`.
+fn hall(pack: &str) -> Scene {
+    scene("##########\n#@.......#\n#........#\n#........#\n##########")
+        .start(&format!("carry = {pack}"))
+        .seed(7)
 }
 
 fn world(pack: &str) -> World {
-    world_of(content_with(pack, &[]).expect("test content is valid"))
+    hall(pack).world()
 }
 
 fn severity(w: &World, id: &str) -> Option<u16> {
@@ -42,19 +24,15 @@ fn severity(w: &World, id: &str) -> Option<u16> {
 }
 
 /// A fixture gamble, `odd`, drawing from the table `odd` (`table`'s text).
-fn fixture(table: &str) -> Content {
+fn fixture(table: &str) -> World {
     let potion = "[[object]]\nid = \"odd\"\nname = \"odd draught\"\nglyph = \"!\"\n\
                   fg = \"#c0a0e0\"\nclass = \"potions\"\nmaterials = [\"glass\"]\nweight = 250\n\
                   value = 1\nstackable = true\n\n[object.drink]\nkind = \"gamble\"\n\
                   outcomes = \"odd\"\ncolour = \"iridescent\"\n";
-    content_with(
-        "[\"odd\", \"odd\", \"odd\", \"potion_of_restoration\"]",
-        &[
-            ("data/objects/odd.toml", potion),
-            ("data/outcomes/odd.toml", table),
-        ],
-    )
-    .expect("fixture content")
+    hall("[\"odd\", \"odd\", \"odd\", \"potion_of_restoration\"]")
+        .file("data/objects/odd.toml", potion)
+        .file("data/outcomes/odd.toml", table)
+        .world()
 }
 
 #[test]
@@ -111,11 +89,11 @@ fn the_same_seed_draws_the_same_gambles() {
 
 #[test]
 fn a_drain_stat_outcome_drains_for_good_and_restoration_gives_it_back() {
-    let mut w = world_of(fixture(
+    let mut w = fixture(
         "kinds = { bane = 1 }\nexhaust = 0\n\n[[outcome]]\nkind = \"bane\"\ntier = \"minor\"\n\
          id = \"sapped\"\nweight = 1\neffect = { drain_stat = { stat = \"strength\", points = 1 } }\n\
          message = \"Sapped.\"\notherwise = \"Spared.\"\n",
-    ));
+    );
     let before = w.state.player().stats.score(Stat::Strength);
     run(&mut w, "eat:a");
     let me = w.state.player();
@@ -159,7 +137,12 @@ fn a_gamble_names_a_table_that_exists_and_nothing_else_names_one() {
              stackable = true\n\n[object.drink]\n{drink}\ncolour = \"iridescent\"\n"
         )
     };
-    let load = |drink: &str| content_with("[]", &[("data/objects/odd.toml", &potion(drink))]);
+    let load = |drink: &str| {
+        hall("[]")
+            .file("data/objects/odd.toml", &potion(drink))
+            .load()
+            .map_err(|e| e.to_string())
+    };
     load("kind = \"gamble\"\noutcomes = \"spring\"").expect("a gamble on the spring's table");
     for (bad, says) in [
         ("kind = \"gamble\"", "names its `outcomes`"),

@@ -24,6 +24,7 @@ members = [
   "crates/workspace-hack",
   "xtask",
 ]
+# Without the terminal game: its crossterm does not build on Windows (no `windows` feature).
 default-members = [
   "crates/ascmearc-app",
   "crates/ascmearc-assets",
@@ -42,7 +43,6 @@ default-members = [
   "crates/ascmearc-sfx",
   "crates/ascmearc-shade",
   "crates/ascmearc-synth",
-  "crates/ascmearc-tui",
   "crates/ascmearc-worklet",
   "crates/ascmearc",
 ]
@@ -149,6 +149,13 @@ private_intra_doc_links = "allow"
 opt-level = 1
 
 [profile.dev.package."*"]
+opt-level = 3
+
+# The synthesiser and the music player at full speed in a dev build too: the music check renders
+# every piece with them (CI runs it on the xtask it has built), and they compile in seconds.
+[profile.dev.package.ascmearc-synth]
+opt-level = 3
+[profile.dev.package.ascmearc-music]
 opt-level = 3
 
 # objc2 checks every Objective-C message's signature against the runtime when its debug

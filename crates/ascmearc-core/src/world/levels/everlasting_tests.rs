@@ -3,37 +3,20 @@
 //! fresh by a trained eye), and leaves it even when stoned. The Soulglass case is in
 //! `soulglass_tests.rs`; the loader's refusals in `layer_boss_tests.rs`.
 
-use crate::content::{ContentFiles, Trait};
+use crate::content::Trait;
 use crate::object::Stack;
 use crate::rot::Stage;
+use crate::test_support::scene;
 use crate::time::{DAY, Duration, GameTime};
 use crate::world::classes::class_active_tests::beside;
 use crate::world::*;
 
 /// A lit hall: the player, and a peaceful kobold far off (the template `beside` copies).
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-############
-#.@.......k#
-#..........#
-############
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold", faction = "peaceful" }
-"##;
-
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/keeper_hall.toml", HALL);
-    files.insert(
-        "scenarios/keeper_hall.toml",
-        "name = \"Keeper hall\"\nstart_level = \"keeper_hall\"\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "keeper_hall", Some(3)).expect("world");
+    let mut w = scene("############\n#.@.......k#\n#..........#\n############")
+        .legend('k', "creature = \"kobold\", faction = \"peaceful\"")
+        .seed(3)
+        .world();
     // Far enough into the calendar that a corpse can be a month old.
     w.state.time = GameTime::from_seconds(400 * DAY);
     w

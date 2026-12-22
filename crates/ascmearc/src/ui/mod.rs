@@ -97,6 +97,7 @@ mod scorch;
 mod screen_snapshots;
 pub(crate) mod screens;
 mod scribe_screen;
+mod scroll;
 mod sensed;
 mod settings_screen;
 #[cfg(test)]
@@ -365,15 +366,10 @@ fn map_area(cols: i32, rows: i32) -> Option<Rect2> {
 struct MapKey {
     level_origin: IVec2,
     area: Rect2,
-    covered: Vec<Pos>,
     /// What missiles still in flight will lie as, where: not drawn yet.
     arriving: Vec<(Pos, ObjectId)>,
     /// What deaths whose blow has not landed left, where (`Dying::left`): not drawn yet.
     left: Vec<(Pos, ObjectId)>,
-    /// Where a dying glyph is still drawn (`Dying::cells`): sorted.
-    dying: Vec<Pos>,
-    /// The line of fire while aiming: cells whose glyph gives way to its dots.
-    path: Vec<Pos>,
     /// Burning cells drawn other than as the game has them now, by the fire's own clock
     /// (`fire_burn.rs`): sorted, with the terrain each is drawn as.
     fire: Vec<(Pos, TerrainId)>,
@@ -432,15 +428,16 @@ fn draw_map_layer(
     let key = MapKey {
         level_origin,
         area,
-        covered: motion.occupied(view.actors().iter().map(|a| a.pos)),
         arriving: missiles.arriving(visual.seconds),
         left: dying.left(visual.seconds),
-        dying: dying.cells(visual.seconds),
-        path: target::path_cells(&view, **mode),
         fire: fire.to_vec(),
         light_fx,
         haze: effects.distortion,
     };
+    let over = (motion.passed())
+        .chain(dying.cells(visual.seconds))
+        .chain(target::path_cells(&view, **mode));
+    let gives_way = gives_way(&view, &key, over);
     let (layout_changed, anims_changed, effects_changed) = others_changed;
     let changed =
         run_changed || anims_changed || layout_changed || overlays_changed || effects_changed;
@@ -455,6 +452,7 @@ fn draw_map_layer(
         dev::draw_map_overlays(grid, &game.world, **overlays);
         *drawn = Some(key);
     }
+    grid.hide(gives_way);
     place_creature_shadows(grid, &view, motion, visual.seconds, atlas);
 }
 
@@ -473,14 +471,9 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// is a danger, so it shows over what lies on it. A feature (an altar, a sconce, an open door)
 /// draws over the background of the ground it stands on ([`cell_colour::bg`]). An air cell of a floor above the ground draws
 /// the ground below it instead ([`below_facts`], docs/dev/world.md). Creatures are on the free-glyph
-/// layer: the grid keeps the terrain under them but not its glyph (`covered`); a cell a running
-/// slide starts from or passes through keeps an object or a trap lying there (a corpse
-/// does not blink out as a creature steps off it), only its bare terrain glyph gives way; so do
-/// cells the line of fire is drawn over while aiming (`path`, its dots are free glyphs too), unless an
-/// object or a trap lies there. What a missile still in flight lands as (`arriving`) is not drawn
-/// until it arrives, nor what a death left before its blow lands (`left`, [`shown_top`]); where a
-/// dying glyph is still drawn (`dying`) over nothing else the map draws (no object shown, trap,
-/// chest, or stairs), the bare terrain glyph gives way and does not animate, as under a creature.
+/// layer, and the glyphs under them are drawn here all the same, then hidden ([`gives_way`]).
+/// What a missile still in flight lands as (`arriving`) is not drawn until it arrives, nor what a
+/// death left before its blow lands (`left`, [`top_at`]).
 /// Only visible terrain without objects or traps animates. Visible cells keep
 /// their base colors (the shader lights them); remembered ones, objects and traps included, are
 /// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
@@ -502,7 +495,6 @@ fn draw_map(
     show_blood: bool,
     corner_shadows: bool,
 ) {
-    let covered = &key.covered;
     let content = view.content();
     let snow_def = content.climate().snow();
     grid.ground = ground_noise::rows(content, view.ground_noise());
@@ -613,13 +605,7 @@ fn draw_map(
         for sx in 0..grid.console.cols() as i32 {
             let p = Pos::new(ox + sx, oy + sy);
             let seen = shown(p);
-            let pile = match view.objects(p) {
-                [top, rest @ ..] if top.count == 1 && key.arriving.contains(&(p, top.object)) => {
-                    rest
-                }
-                pile => pile,
-            };
-            let top_stack = shown_top(pile, p, &key.left);
+            let top_stack = top_at(view, key, p);
             let top = top_stack.map(|s| (content.object(s.object).glyph, view.lore().fg(s)));
             // A chest takes its band's colour, and keeps its glyph over a known trap.
             let chest = view.chest_at(p);
@@ -675,17 +661,6 @@ fn draw_map(
             {
                 grid.console.tilt(sx, sy);
             }
-            // A dying glyph over bare terrain: the terrain's glyph gives way, as under a creature.
-            if let CellView::Visible(t) | CellView::Remembered(t) = seen
-                && top.is_none()
-                && trap.is_none()
-                && chest.is_none()
-                && content.terrain(t).stairs.is_none()
-                && key.dying.binary_search(&p).is_ok()
-            {
-                grid.console.clear_glyph(sx, sy);
-                continue;
-            }
             if let CellView::Visible(t) = seen
                 && top.is_none()
                 && trap.is_none()
@@ -694,30 +669,37 @@ fn draw_map(
                     Some(TerrainAnim::Grid { .. }) => {
                         grid.console.animate(sx, sy, anims.cell(t, p, view.flow(p)))
                     }
-                    Some(TerrainAnim::Free) => {
-                        grid.console.clear_glyph(sx, sy);
-                        if covered.binary_search(&p).is_err() {
-                            grid.free_terrain.push((p, t));
-                        }
-                    }
+                    Some(TerrainAnim::Free) => grid.free_terrain.push((p, t)),
                     None => {}
                 }
             }
         }
     }
-    for &p in covered {
-        let standing = view.actors().iter().any(|a| a.pos == p);
-        if standing || (view.objects(p).is_empty() && view.trap(p).is_none()) {
-            let at = grid.to_console(p);
-            grid.console.clear_glyph(at.x, at.y);
+}
+
+/// The cells whose glyph is hidden under one on the free-glyph layer, sorted: where a creature
+/// stands, whatever lies there; and of the cells other glyphs are drawn `over` (those a running
+/// slide starts from or passes, those a dying glyph is still on, the line of fire's while
+/// aiming), the ones where the map draws nothing but bare terrain: no object, trap, chest, or
+/// stairs.
+fn gives_way(view: &PerceptionView<'_>, key: &MapKey, over: impl Iterator<Item = Pos>) -> Vec<Pos> {
+    let stairs = |p| match view.cell(p) {
+        CellView::Visible(t) | CellView::Remembered(t) => {
+            view.content().terrain(t).stairs.is_some()
         }
-    }
-    for &p in &key.path {
-        if view.objects(p).is_empty() && view.trap(p).is_none() {
-            let at = grid.to_console(p);
-            grid.console.clear_glyph(at.x, at.y);
-        }
-    }
+        CellView::Unknown => false,
+    };
+    let bare = |&p: &Pos| {
+        top_at(view, key, p).is_none()
+            && view.trap(p).is_none()
+            && view.chest_at(p).is_none()
+            && !stairs(p)
+    };
+    let standing = view.actors().iter().map(|a| a.pos);
+    let mut cells: Vec<Pos> = over.filter(bare).chain(standing).collect();
+    cells.sort();
+    cells.dedup();
+    cells
 }
 
 /// The creatures' shadows: each creature seen casts its drop shadow where its
@@ -774,6 +756,15 @@ fn place_creature_shadows(
 /// The terrain `fire` (`MapKey::fire`, sorted) draws the cell at `p` as, if any.
 fn shown_terrain(fire: &[(Pos, TerrainId)], p: Pos) -> Option<TerrainId> {
     (fire.binary_search_by_key(&p, |&(q, _)| q).ok()).map(|i| fire[i].1)
+}
+
+/// The top object the map draws at `p`, if any.
+fn top_at<'a>(view: &PerceptionView<'a>, key: &MapKey, p: Pos) -> Option<&'a Stack> {
+    let pile = match view.objects(p) {
+        [top, rest @ ..] if top.count == 1 && key.arriving.contains(&(p, top.object)) => rest,
+        pile => pile,
+    };
+    shown_top(pile, p, &key.left)
 }
 
 /// The top of `pile` at `p` as the map draws it: one stack of each object `left` names at `p`
@@ -1392,11 +1383,8 @@ mod tests {
         MapKey {
             level_origin: IVec2::ZERO,
             area: Rect2 { x: 0, y: 0, w, h },
-            covered: Vec::new(),
             arriving: Vec::new(),
             left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
             fire: Vec::new(),
             light_fx: false,
             haze: false,
@@ -2039,17 +2027,11 @@ mod tests {
         let anims = AnimTable::new(content, |_| 0, true, Default::default());
         let mut grid = MapGrid::default();
         grid.console.resize(7, 3);
-        let player = view.viewer();
-        let key = MapKey {
-            covered: vec![player],
-            ..key(7, 3)
-        };
+        let key = key(7, 3);
         draw_map(&mut grid, &view, &anims, &key, true, false);
 
         let at = |x: i32, y: i32| (y * 7 + x) as usize;
-        let cell = |x, y| grid.console.cells()[at(x, y)];
-        // The player's cell keeps its floor background but not the floor glyph.
-        assert_eq!(cell(2, 1).map(|c| c.ch), Some(' '));
+        let cell = |x, y| grid.console.get(x, y);
         // Visible water animates; remembered water behind the closed door does not.
         assert!(grid.console.anims()[at(1, 1)].entry > 0);
         assert_eq!(cell(4, 1).map(|c| c.ch), Some('~'));
@@ -2064,7 +2046,8 @@ mod tests {
         let view = world.perception();
         draw_map(&mut grid, &view, &anims, &key, true, false);
         assert_eq!(grid.free_terrain, vec![(Pos::new(5, 1), altar)]);
-        assert_eq!(grid.console.cells()[at(5, 1)].map(|c| c.ch), Some(' '));
+        grid.hide(Vec::new());
+        assert_eq!(grid.console.get(5, 1).map(|c| c.ch), Some(' '));
     }
 
     /// What a death left is not drawn before its blow lands, one stack per entry and only on
@@ -2087,57 +2070,55 @@ mod tests {
         );
     }
 
-    /// Under a dying glyph the map draws no bare terrain glyph, also with the pile held
-    /// back; it keeps the stairs. Once the morph or fade is done, the pile and the floor show as
-    /// always.
+    /// Under a creature every glyph is hidden; under a slide, a dying glyph, or the aiming path only
+    /// bare terrain's, a pile held back being none: stairs, a chest, and an object show. Once
+    /// nothing is over a cell, its glyph is back without a new draw.
     #[test]
-    fn a_dying_glyph_hides_the_bare_floor_until_done() {
+    fn only_bare_terrain_gives_way_but_under_a_creature() {
         let mut files = ascmearc_assets::files();
         files.insert(
-            "levels/dying.toml",
-            "name = \"Dying\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#..@.>#\n#######\n'''\n\
-             [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
+            "levels/over.toml",
+            "name = \"Over\"\nambient = [255, 255, 255, 0]\nmap = '''\n########\n#..@.>c#\n########\n'''\n\
+             [legend]\n\"@\" = { terrain = \"stairs_down\", to = \"over\", spawn = \"player\" }\n\
              \".\" = { terrain = \"floor\" }\n\
-             \">\" = { terrain = \"stairs_down\", to = \"dying\" }\n\
+             \">\" = { terrain = \"stairs_down\", to = \"over\" }\n\
+             \"c\" = { terrain = \"chest\", chest = \"coffer\" }\n\
              [[pile]]\nat = [1, 1]\nobjects = [\"dagger\"]\n",
         );
         files.insert(
-            "scenarios/dying.toml",
-            "name = \"D\"\nstart_level = \"dying\"\n",
+            "scenarios/over.toml",
+            "name = \"O\"\nstart_level = \"over\"\n",
         );
         let content = Content::load(&files).expect("test content loads");
-        let world = World::new(Arc::new(content), "dying", None).expect("scenario starts");
+        let world = World::new(Arc::new(content), "over", None).expect("scenario starts");
         let view = world.perception();
         let content = view.content();
         let anims = AnimTable::new(content, |_| 0, true, Default::default());
         let dagger = content.object_id("dagger").unwrap();
-        let floor = content.terrain(content.terrain_id("floor").unwrap());
-        let stairs = content.terrain(content.terrain_id("stairs_down").unwrap());
-        let (pile, bare, stairs_at) = (Pos::new(1, 1), Pos::new(2, 1), Pos::new(5, 1));
-        let done = MapKey {
-            covered: vec![view.viewer()],
-            ..key(7, 3)
-        };
-        let running = MapKey {
-            left: vec![(pile, dagger)],
-            dying: vec![pile, bare, stairs_at],
-            ..done.clone()
-        };
+        let [pile, bare, player, _, stairs, chest] = [1, 2, 3, 4, 5, 6].map(|x| Pos::new(x, 1));
+        assert!(view.chest_at(chest).is_some());
         let mut grid = MapGrid::default();
-        grid.console.resize(7, 3);
-        let ch =
-            |grid: &MapGrid, p: Pos| grid.console.cells()[(p.y * 7 + p.x) as usize].unwrap().ch;
-
-        draw_map(&mut grid, &view, &anims, &running, true, false);
-        assert_eq!(ch(&grid, pile), ' ', "the pile held back, no floor glyph");
-        assert_eq!(ch(&grid, bare), ' ', "a fade on bare floor");
-        assert_eq!(ch(&grid, stairs_at), stairs.glyph, "the stairs stay");
-        let other = Pos::new(4, 1);
-        assert_eq!(ch(&grid, other), floor.glyph_at(other));
-
-        draw_map(&mut grid, &view, &anims, &done, true, false);
-        assert_eq!(ch(&grid, pile), content.object(dagger).glyph);
-        assert_eq!(ch(&grid, bare), floor.glyph_at(bare));
+        grid.console.resize(8, 3);
+        draw_map(&mut grid, &view, &anims, &key(8, 3), true, false);
+        let drawn = grid.console.cells().to_vec();
+        let over = [pile, bare, stairs, chest];
+        let held = MapKey {
+            left: vec![(pile, dagger)],
+            ..key(8, 3)
+        };
+        for (key, over, want) in [
+            (&key(8, 3), &over[..], vec![bare, player]),
+            (&held, &over[..], vec![pile, bare, player]),
+            (&key(8, 3), &[][..], vec![player]),
+        ] {
+            grid.hide(gives_way(&view, key, over.iter().copied()));
+            let blank = (1..7).map(|x| Pos::new(x, 1));
+            let blank: Vec<Pos> = (blank.zip(&drawn[9..]))
+                .filter(|(p, cell)| grid.console.get(p.x, p.y) != **cell)
+                .map(|(p, _)| p)
+                .collect();
+            assert_eq!(blank, want);
+        }
     }
 
     /// With corner shadows on, the map's solid cells go to the shader with a margin of
@@ -2376,18 +2357,6 @@ mod tests {
             assert_eq!(at(x).ch, stairs.glyph, "glyph at {x}");
             assert_eq!(at(x).fg, fg, "colour at {x}");
         }
-        // A slide from the pile's cell (or through it) leaves the pile drawn; where a creature
-        // stands, its glyph gives way.
-        let key = MapKey {
-            covered: vec![Pos::new(1, 1), Pos::new(2, 1), view.viewer()],
-            ..key
-        };
-        draw_map(&mut grid, &view, &anims, &key, true, false);
-        let at = |x: usize| grid.console.cells()[9 + x].unwrap();
-        assert_eq!((at(1).ch, at(1).fg), (stairs.glyph, dagger.fg));
-        assert_eq!(at(2).ch, ' ', "bare terrain gives way");
-        assert_eq!(at(3).ch, ' ', "the player stands there");
-
         // Look mode names the stairs and the pile.
         let text = look::describe(&view, Pos::new(1, 1), true);
         assert!(

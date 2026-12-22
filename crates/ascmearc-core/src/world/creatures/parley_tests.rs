@@ -2,46 +2,23 @@
 //! aware of its wearer checks its Willpower, and failing holds its hand until the player's side
 //! strikes it, robs it, or casts at it.
 
-use crate::content::{ContentFiles, Stance};
+use crate::content::Stance;
 use crate::object::Stack;
-use crate::test_support::{draws, rig_trial, run};
+use crate::test_support::{CONTENT, Scene, draws, rig_trial, run, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit hall: the player, a kobold, a cambion (a thinking fiend), and a rat in sight; another
 /// kobold walled off from them.
-const LEVEL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-############
-#@...k.c.r.#
-############
-#.........k#
-############
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"c" = { terrain = "floor", creature = "cambion" }
-"r" = { terrain = "floor", creature = "rat" }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", LEVEL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 300\n",
-    );
-    files
+fn hall() -> Scene {
+    scene("############\n#@...k.c.r.#\n############\n#.........k#\n############")
+        .legend('k', "creature = \"kobold\"")
+        .legend('c', "creature = \"cambion\"")
+        .legend('r', "creature = \"rat\"")
+        .start("hp = 300")
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 fn world(seed: u64) -> World {
-    let mut w = World::new(CONTENT.clone(), "hall", Some(1)).expect("world");
+    let mut w = hall().seed(1).world();
     crate::test_support::noticed(&mut w);
     w.reseed(seed);
     w.perceive(&mut Vec::new());

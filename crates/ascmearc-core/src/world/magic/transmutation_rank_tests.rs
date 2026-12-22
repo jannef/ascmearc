@@ -3,7 +3,7 @@
 //! ladder, and the value cuts the mana and widens the reach as written.
 
 use super::caster_tests::sp;
-use super::spell_type_tests::{files, start};
+use super::spell_type_tests::{pond_hall, start};
 use crate::content::{School, SpellData};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::world::*;
@@ -25,7 +25,7 @@ const SPELLS: [&str; 12] = [
 
 /// A caster with Presence `presence`, every transmutation spell known at `value`.
 fn caster(presence: u8, value: u8) -> World {
-    let mut w = start(Arc::new(Content::load(&files()).expect("content")), 7);
+    let mut w = start(pond_hall(), 7);
     let mut stats = PerStat::splat(14);
     stats[Stat::Presence] = presence;
     w.edit_player().stats = Stats::new(stats, PerStat::splat(40));

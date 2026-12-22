@@ -210,10 +210,9 @@ pub(super) fn drain_attacks(content: &Content) -> String {
     );
     let mut difficulties = Vec::new();
     for (_, c) in super::order::creatures(content) {
-        let Some(attack) = &c.attack else {
-            continue;
-        };
-        for hit in &attack.on_hit {
+        let thrown = c.throw.as_ref().map(|t| &t.attack);
+        let attacks = c.natural_attacks().chain(thrown);
+        for (attack, hit) in attacks.flat_map(|a| a.on_hit.iter().map(move |h| (a, h))) {
             let Affliction::Drain(drain) = hit.what else {
                 continue;
             };
@@ -222,9 +221,8 @@ pub(super) fn drain_attacks(content: &Content) -> String {
                 1 => "1 point".to_string(),
                 n => format!("{n} points"),
             };
-            let _ = writeln!(
-                out,
-                "| {} | {} | {}, {points} | {} % | {} against {} |",
+            let row = format!(
+                "| {} | {} | {}, {points} | {} % | {} against {} |\n",
                 capital(&c.name),
                 attack.name,
                 drained_stat(drain.stat),
@@ -232,6 +230,10 @@ pub(super) fn drain_attacks(content: &Content) -> String {
                 stat_name(drain.check),
                 drain.difficulty
             );
+            // Two equal claws are one row.
+            if !out.ends_with(&row) {
+                out.push_str(&row);
+            }
         }
     }
     difficulties.sort_unstable();

@@ -2,9 +2,7 @@
 //! and greets a player whose faith the dark powers answer coldly at any band, while one of any
 //! church of the Light is welcome; her services are the same for everyone.
 
-use crate::content::ContentFiles;
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{run as act, scene, texts};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -80,13 +78,11 @@ fn a_dark_face_is_still_served() {
 fn a_dialogue_naming_an_unknown_faith_is_refused() {
     let path = "campaigns/ascmearc/data/dialogue/ceaptun.toml";
     let text = include_str!("../../../../../assets/campaigns/ascmearc/data/dialogue/ceaptun.toml");
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        path,
-        &text.replace("faith = \"mynster\"", "faith = \"mynstr\""),
-    );
-    let err = Content::load(&files)
-        .expect_err("an unknown faith")
-        .to_string();
+    let err = scene("")
+        .file(
+            path,
+            &text.replace("faith = \"mynster\"", "faith = \"mynstr\""),
+        )
+        .refusal();
     assert!(err.contains("unknown faith `mynstr`"), "{err}");
 }

@@ -4,40 +4,14 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Profile, Strike};
-use crate::content::ContentFiles;
 use crate::object::Stack;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit room: the player, and a kobold beside them.
-const LEVEL: &str = r##"
-name = "Salle"
-ambient = [255, 255, 255, 0]
-map = '''
-######
-#@k..#
-######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/salle.toml", LEVEL);
-    files.insert(
-        "scenarios/salle.toml",
-        "name = \"Salle\"\nstart_level = \"salle\"\nhp = 30\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 fn world() -> World {
-    World::new(CONTENT.clone(), "salle", Some(1)).expect("world")
+    let salle = scene("######\n#@k..#\n######").legend('k', "creature = \"kobold\"");
+    salle.start("hp = 30").seed(1).world()
 }
 
 fn satisfaction() -> Stack {

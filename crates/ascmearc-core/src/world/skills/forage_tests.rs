@@ -5,19 +5,18 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, Landscape};
+use crate::content::Landscape;
 use crate::replay::Replay;
 use crate::skills::{Effect, SkillId, Trained};
-use crate::test_support::last_text as last_message;
-use crate::test_support::plain_marks;
+use crate::test_support::{last_text as last_message, plain_marks, scene};
 use crate::world::*;
 
 /// The built-in content, with Survival earning a mark on every forage when `eager`, and every
 /// ground's chance `chance` percent when given.
 fn content(eager: bool, chance: Option<u8>) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
+    let mut ground = scene("");
     if eager {
-        files.replace_in_table(
+        ground = ground.edit(
             "skills",
             "{ on = \"forage\", chance = 25 }",
             "{ on = \"forage\", chance = 100 }",
@@ -34,9 +33,9 @@ fn content(eager: bool, chance: Option<u8>) -> Arc<Content> {
                 out.push('\n');
             }
         }
-        files.insert("data/forage.toml", &out);
+        ground = ground.file("data/forage.toml", &out);
     }
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    ground.content()
 }
 
 fn world(scenario: &str) -> World {
@@ -476,9 +475,7 @@ fn a_forage_without_herbalism_draws_as_before() {
         bare.push('\n');
     }
     assert_ne!(bare, text);
-    let mut files = ContentFiles::builtin();
-    files.insert("data/forage.toml", &bare);
-    let without = Arc::new(Content::load(&files).expect("valid"));
+    let without = scene("").file("data/forage.toml", &bare).content();
     for seed in 0..10 {
         let run = |content: &Arc<Content>, herbalist: bool| {
             let mut w = World::new(content.clone(), "forest", Some(seed)).expect("world");

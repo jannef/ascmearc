@@ -3,9 +3,9 @@
 
 use super::level::LevelState;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, ContentFiles, SpecialRoom};
+use crate::content::SpecialRoom;
 use crate::geom::Pos;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, scene};
 use crate::time::GameTime;
 
 /// The room a scan of the level's rooms finds at `p`, as `room_at` found it before the index.
@@ -77,19 +77,11 @@ fn rooms_added_and_removed_are_indexed() {
 
 /// A level of [`CHUNK`] × [`CHUNK`] floor cells with a cursed room from (10, 10) to (20, 15).
 fn square() -> LevelState {
-    let mut files = ContentFiles::builtin();
-    let row = ".".repeat(CHUNK as usize);
-    let map: String = (0..CHUNK).map(|_| format!("{row}\n")).collect();
-    files.insert(
-        "levels/test_square.toml",
-        &format!(
-            "name = \"T\"\nmap = '''\n{map}'''\n\
-             [[room]]\neffect = \"cursed\"\narea = [10, 10, 20, 15]\n\
-             [legend]\n\".\" = {{ terrain = \"floor\" }}\n"
-        ),
-    );
-    let loaded = Content::load(&files).expect("fixture content is valid");
-    let template = loaded.level("test_square").expect("the level");
+    let row = ".".repeat(CHUNK as usize) + "\n";
+    let map = row.repeat(CHUNK as usize);
+    let square = scene(&map).level("[[room]]\neffect = \"cursed\"\narea = [10, 10, 20, 15]");
+    let loaded = scene("").also("square", square).content();
+    let template = loaded.level("square").expect("the level");
     LevelState::from_template(template, &loaded, ("", GameTime::EPOCH))
 }
 

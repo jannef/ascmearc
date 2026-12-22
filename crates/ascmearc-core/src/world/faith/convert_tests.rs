@@ -2,44 +2,20 @@
 //! from an altar is refused free, and praying at a living altar whose faith their race may hold
 //! takes it up (`convert.rs`; no class plays a part). The holy powers ask no faith.
 
+use super::sacrifice_tests::chapel;
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::alignment::Score;
-use crate::content::{ClassActive, ContentFiles};
+use crate::content::ClassActive;
 use crate::replay::Replay;
 use crate::test_support::{CONTENT, english_of, said_text as said};
 use crate::world::*;
 
-/// A chapel with one altar at (5, 2), the player beside it at (4, 3).
-const ROOM: &str = "\
-###########
-#.........#
-#....A....#
-#...@.....#
-#.........#
-###########
-";
-
-/// The built-in content with [`ROOM`], its altar written `altar`, and a `race` female `class`
+/// The [`chapel`] with its altar written `altar`, and a `race` female `class`
 /// as she starts (no faith set by the test), at Neutral, hurt to half her hit points.
 fn at(altar: &str, race: &str, class: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_chapel.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"A\" = {altar}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_chapel.toml",
-        &format!(
-            "name = \"T\"\nstart_level = \"test_chapel\"\n\
-             character = {{ race = \"{race}\", class = \"{class}\" }}\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_chapel", None).expect("world");
+    let mut w = chapel(altar).character(&format!("{race},{class}")).world();
+    let content = w.content.clone();
     let me = w.player_mut();
     me.rare_mut().alignment = Some(Score::new(0));
     me.edit(&content).hp_base = 1000;
@@ -50,7 +26,7 @@ fn at(altar: &str, race: &str, class: &str) -> World {
 
 /// An altar named for `faith`.
 fn named(faith: &str) -> String {
-    format!("{{ terrain = \"altar\", faith = \"{faith}\" }}")
+    format!("terrain = \"altar\", faith = \"{faith}\"")
 }
 
 fn faith(w: &World, id: &str) -> crate::content::FaithId {
@@ -92,7 +68,7 @@ fn every_new_character_starts_with_no_faith_and_no_piety() {
 
 #[test]
 fn a_faithless_prayer_away_from_an_altar_is_refused_free() {
-    let mut w = at("\"floor\"", "human", "warrior");
+    let mut w = at("terrain = \"floor\"", "human", "warrior");
     assert_eq!(pray_unavailable(&w), Some(Unavailable::Faithless));
     assert_eq!(pray(&mut w), 0, "no time");
     assert!(said(&w, "You cannot: you have no god yet."));
@@ -180,7 +156,7 @@ fn a_crude_altar_takes_its_people_in_its_altars_face() {
 fn the_holy_powers_ask_no_faith() {
     // A faithless paladin leaning good, holding Smite and Lay on hands: listed, never
     // refused for want of a god, and Lay on hands heals.
-    let mut w = at("\"floor\"", "human", "paladin");
+    let mut w = at("terrain = \"floor\"", "human", "paladin");
     w.player_mut().rare_mut().alignment = Some(Score::new(1));
     assert_eq!(w.state.player().rare().faith, None);
     // Held as gifts of the Mynster and kept on leaving it: no faith now.

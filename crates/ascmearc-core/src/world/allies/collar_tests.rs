@@ -4,15 +4,13 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::{Action, parse_actions};
-use crate::content::Content;
 use crate::geom::{Dir, Pos};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
-use std::sync::Arc;
 
 /// A kitted run of `spec` in the courtyard.
 fn kitted(spec: &str) -> World {
@@ -250,7 +248,6 @@ fn a_familiar_wears_a_collar_as_a_companion_does() {
 /// A witch trained in Handle animal in a nook, a calm hound north of her, jade amulets carried:
 /// the content does the training, so a replay starts as the run does.
 fn tamer() -> World {
-    let mut files = crate::content::ContentFiles::builtin();
     let class = "data/classes/10-witch.toml";
     let witch = include_str!("../../../../../assets/data/classes/10-witch.toml");
     let trained = witch
@@ -261,20 +258,11 @@ fn tamer() -> World {
             1,
         );
     assert_ne!(trained, witch);
-    files.insert(class, &trained);
-    files.insert("levels/nook.toml", LEVEL);
-    files.insert("scenarios/nook.toml", SCENARIO);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "nook", Some(7)).expect("world")
+    let nook = scene("#####\n##b##\n#.@.#\n#...#\n#####").legend('b', "creature = \"hound\"");
+    let nook = nook.start("character = { race = \"human\", class = \"witch\" }");
+    let nook = nook.start("carry = [\"jade_amulet*3\", \"dried_meat*3\"]");
+    nook.file(class, &trained).seed(7).world()
 }
-
-const LEVEL: &str = "name = \"Nook\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n##b##\n#.@.#\n#...#\n#####\n'''\n\
-         [legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n\
-         \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-         \"b\" = { terrain = \"floor\", creature = \"hound\" }\n";
-const SCENARIO: &str = "name = \"Nook\"\nstart_level = \"nook\"\n\
-         character = { race = \"human\", class = \"witch\" }\n\
-         carry = [\"jade_amulet*3\", \"dried_meat*3\"]\n";
 
 /// The witch who has tamed the nook's hound (Snel) with her familiar Tibb beside her: the
 /// world, the two, the ways to each, and the stack of jade amulets.

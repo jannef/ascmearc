@@ -4,41 +4,20 @@
 //! words; Gourmand's doubling; and nothing from a rotten or vomited corpse.
 
 use crate::action::Meal;
-use crate::content::{ContentFiles, Trait};
+use crate::content::Trait;
 use crate::stats::Stat;
-use crate::test_support::{builtin, said_text as said};
+use crate::test_support::{Scene, builtin, said_text as said, scene};
 use crate::world::*;
 
-/// Food underfoot, nothing else about.
-const PANTRY: &str = r##"
-name = "Pantry"
-ambient = [200, 200, 200, 0]
-map = '''
-#######
-#@....#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"##;
+/// A lit pantry with nothing in it.
+fn place() -> Scene {
+    scene("#######\n#@....#\n#######").level("ambient = [200, 200, 200, 0]")
+}
 
-/// The built-in content with the pantry, each creature file's `from` replaced by `to`.
+/// [`place`]'s content, each creature file's `from` replaced by `to`.
 fn content_with(edits: &[(&str, &str)]) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pantry.toml", PANTRY);
-    files.insert(
-        "scenarios/pantry.toml",
-        "name = \"pantry\"\nstart_level = \"pantry\"\nhp = 1000\n",
-    );
-    for (from, to) in edits {
-        let mut found = false;
-        files.edit_table("creatures", |t| {
-            found |= t.contains(from);
-            t.replace(from, to)
-        });
-        assert!(found, "{from}");
-    }
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    let edited = |place: Scene, (from, to): &(&str, &str)| place.edit("creatures", from, to);
+    edits.iter().fold(place(), edited).content()
 }
 
 fn marks(w: &World, stat: Stat) -> i32 {
@@ -65,7 +44,7 @@ fn lay(w: &mut World, creature: &str, ago: u64) {
 }
 
 fn pantry(content: &Arc<Content>) -> World {
-    World::new(content.clone(), "pantry", Some(7)).expect("world")
+    World::new(content.clone(), "scene", Some(7)).expect("world")
 }
 
 #[test]
@@ -121,12 +100,8 @@ fn tags_give_corpses_their_gifts_and_a_creature_its_own_over_them() {
 
 #[test]
 fn the_old_stat_is_an_unknown_field() {
-    let mut files = ContentFiles::builtin();
     let beetle = "train = { toughness = 60 }";
-    files.edit_table("creatures", |t| {
-        t.replace(beetle, "stat = { toughness = 10 }")
-    });
-    let e = Content::load(&files).expect_err("refused").to_string();
+    let e = (scene("").edit("creatures", beetle, "stat = { toughness = 10 }")).refusal();
     assert!(e.contains("unknown field `stat`"), "{e}");
 }
 
@@ -365,31 +340,15 @@ fn only_a_name_with_its_own_the_puts_the_corpse_first() {
 #[test]
 fn skill_gifts_without_words_are_refused() {
     let necromancer = "on_eat = { skills = { decipher_script = { gives = 6, up_to = 45 } } }";
-    let refused = |files: ContentFiles| Content::load(&files).expect_err("refused").to_string();
-    let edited = |to: &str| {
-        let mut files = ContentFiles::builtin();
-        let mut found = false;
-        files.edit_table("creatures", |t| {
-            found |= t.contains(necromancer);
-            t.replace(necromancer, to)
-        });
-        assert!(found);
-        files
-    };
-    let e = refused(edited(
-        "on_eat = { skills = { stealth = { gives = 6, up_to = 45 } } }",
-    ));
+    let edited = |to: &str| scene("").edit("creatures", necromancer, to).refusal();
+    let e = edited("on_eat = { skills = { stealth = { gives = 6, up_to = 45 } } }");
     assert!(
         e.contains("`stealth` has no words in [corpses.skills]"),
         "{e}"
     );
-    let mut files = ContentFiles::builtin();
-    let text = include_str!("../../../../../assets/data/hunger.toml");
-    files.insert(
-        "data/hunger.toml",
-        &text.replace("\ndecipher_script = {", "\ndecypher_script = {"),
-    );
-    let e = refused(files);
+    let e = (scene(""))
+        .edit("hunger", "\ndecipher_script = {", "\ndecypher_script = {")
+        .refusal();
     assert!(e.contains("unknown skill `decypher_script`"), "{e}");
 }
 
@@ -397,36 +356,23 @@ fn skill_gifts_without_words_are_refused() {
 // Gnægan's meal, the draw, and the pull toward evil.
 
 /// A giant rat out of sight that walks into view while the player eats.
-const LAIR: &str = r##"
-name = "Lair"
-ambient = [200, 200, 200, 0]
-map = '''
+fn lair() -> Scene {
+    scene(
+        "
 #########
 #@......#
 #####.###
 #####.###
 #####1###
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"1" = { terrain = "floor", creature = "rat", route = "N3 S3" }
-"##;
+#########",
+    )
+    .level("ambient = [200, 200, 200, 0]")
+    .legend('1', "creature = \"rat\", route = \"N3 S3\"")
+}
 
-/// A run in the pantry (or `level`) as `character`, their score set to `score`.
-fn eater(level: &str, character: &str, score: i32) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pantry.toml", PANTRY);
-    files.insert("levels/lair.toml", LAIR);
-    for name in ["pantry", "lair"] {
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!("name = \"{name}\"\nstart_level = \"{name}\"\nhp = 1000\n"),
-        );
-    }
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let spec: crate::character::CharacterSpec = character.parse().expect("a character");
-    let mut w = World::start_run(content, level, Some(7), Some(&spec), None, true).expect("world");
+/// A run in `place` as `character`, their score set to `score`.
+fn eater(place: Scene, character: &str, score: i32) -> World {
+    let mut w = place.character(character).kit().seed(7).world();
     set_score(&mut w, score);
     w
 }
@@ -465,7 +411,7 @@ fn at(w: &World, text: &str) -> usize {
 
 #[test]
 fn gnaegans_meal_gives_its_signature_then_a_lesser_draw_then_the_deed() {
-    let mut w = eater("pantry", "human,warrior", 0);
+    let mut w = eater(place(), "human,warrior", 0);
     eat(&mut w, "gnaegan", 0);
     let held = gifts(&w);
     assert_eq!(held.len(), 2, "{held:?}");
@@ -500,7 +446,7 @@ fn gnaegans_meal_gives_its_signature_then_a_lesser_draw_then_the_deed() {
 
 #[test]
 fn an_interrupted_profane_meal_does_nothing() {
-    let mut w = eater("lair", "human,warrior", 0);
+    let mut w = eater(lair(), "human,warrior", 0);
     eat(&mut w, "gnaegan", 0);
     assert!(said(&w, "A giant rat comes into view; you stop eating."));
     assert!(gifts(&w).is_empty());
@@ -539,7 +485,7 @@ fn tier_of(w: &World, t: crate::content::TalentId) -> crate::content::GiftTier {
 #[test]
 fn a_draw_falls_back_up_then_down_and_an_empty_table_gives_nothing() {
     use crate::content::GiftTier;
-    let mut w = eater("pantry", "human,warrior", 0);
+    let mut w = eater(place(), "human,warrior", 0);
     // The lesser tier emptied: a lesser roll draws a greater gift (up first).
     give_all(&mut w, GiftTier::Lesser);
     let t = w.draw_gift(&rolls(GiftTier::Lesser)).expect("a gift");
@@ -549,7 +495,7 @@ fn a_draw_falls_back_up_then_down_and_an_empty_table_gives_nothing() {
     let t = w.draw_gift(&rolls(GiftTier::Lesser)).expect("a gift");
     assert_eq!(tier_of(&w, t), GiftTier::Dire);
     // Every tier emptied: nothing.
-    let mut w = eater("pantry", "human,warrior", 0);
+    let mut w = eater(place(), "human,warrior", 0);
     for tier in [GiftTier::Dire, GiftTier::Greater, GiftTier::Lesser] {
         give_all(&mut w, tier);
     }
@@ -566,7 +512,7 @@ fn a_draw_falls_back_up_then_down_and_an_empty_table_gives_nothing() {
 #[test]
 fn a_dire_roll_falls_to_the_greater_before_the_lesser() {
     use crate::content::GiftTier;
-    let mut w = eater("pantry", "human,warrior", 0);
+    let mut w = eater(place(), "human,warrior", 0);
     give_all(&mut w, GiftTier::Dire);
     let t = w.draw_gift(&rolls(GiftTier::Dire)).expect("a gift");
     assert_eq!(tier_of(&w, t), GiftTier::Greater);
@@ -575,11 +521,11 @@ fn a_dire_roll_falls_to_the_greater_before_the_lesser() {
 #[test]
 fn the_profane_deed_counts_in_full_against_the_lean_and_less_with_it() {
     // A saint: against their lean, in full.
-    let mut w = eater("pantry", "human,warrior", 1000);
+    let mut w = eater(place(), "human,warrior", 1000);
     eat(&mut w, "gnaegan", 0);
     assert_eq!(score(&w), 700);
     // The evil: with their lean, by the share of the way left (300 × 500 ⁄ 1000).
-    let mut w = eater("pantry", "human,warrior", -500);
+    let mut w = eater(place(), "human,warrior", -500);
     eat(&mut w, "gnaegan", 0);
     assert_eq!(score(&w), -650);
 }
@@ -588,9 +534,7 @@ fn the_profane_deed_counts_in_full_against_the_lean_and_less_with_it() {
 fn the_loader_ties_a_profane_corpse_together() {
     let gnaegan = "gives = \"rat_kings_court\", profane = { rolls = 1, tiers = { lesser = 100 } }";
     let refused = |to: &str, says: &str| {
-        let mut files = ContentFiles::builtin();
-        files.replace_in_table("creatures", gnaegan, to);
-        let e = Content::load(&files).expect_err(says).to_string();
+        let e = scene("").edit("creatures", gnaegan, to).refusal();
         assert!(e.contains(says), "{e}");
     };
     refused(&format!("{gnaegan}, vomit = 10"), "never comes back up");
@@ -612,12 +556,12 @@ fn the_loader_ties_a_profane_corpse_together() {
         "whose `only` is not it",
     );
     // A signature's `only` names a creature whose corpse gives it, and weighs 0.
-    let mut files = ContentFiles::builtin();
-    files.replace_in_table("profane", "only = \"gnaegan\"", "only = \"rat\"");
-    let e = Content::load(&files).expect_err("refused").to_string();
+    let e = scene("")
+        .edit("profane", "only = \"gnaegan\"", "only = \"rat\"")
+        .refusal();
     assert!(e.contains("whose `only` is not it"), "{e}");
-    let mut files = ContentFiles::builtin();
-    files.replace_in_table("profane", "weight = 0\nonly", "weight = 5\nonly");
-    let e = Content::load(&files).expect_err("refused").to_string();
+    let e = scene("")
+        .edit("profane", "weight = 0\nonly", "weight = 5\nonly")
+        .refusal();
     assert!(e.contains("weighs 0"), "{e}");
 }

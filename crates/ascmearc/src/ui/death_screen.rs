@@ -8,6 +8,7 @@
 
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::{MenuChoice, ScreenAction};
+use super::scroll::Scroll;
 use super::text::{death_screen as T, ui, ui_msg_in, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
@@ -39,6 +40,7 @@ pub struct DeathScreen {
     /// The character went into the graveyard (`graveyard.rs`, written by `screens::on_death`):
     /// "Remembered in the graveyard."
     pub remembered: bool,
+    scroll: Scroll,
 }
 
 impl DeathScreen {
@@ -50,6 +52,7 @@ impl DeathScreen {
                 lines: vec![ui(T::NOTHING)],
                 when: None,
                 remembered: false,
+                scroll: Scroll::default(),
             };
         };
         let content = view.content();
@@ -112,13 +115,15 @@ impl DeathScreen {
             lines,
             when: Some(death.time),
             remembered: false,
+            scroll: Scroll::default(),
         }
     }
 
-    /// Applies a key press: Enter or Esc leaves the run for the main menu.
+    /// Applies a key press: Enter or Esc leaves the run for the main menu; ↑↓ scroll.
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
         match press.nav {
             Nav::Enter | Nav::Back => ScreenAction::Choose(MenuChoice::LeaveRun),
+            Nav::Up | Nav::Down => self.scroll.press(press.nav),
             _ => ScreenAction::Stay,
         }
     }
@@ -144,7 +149,7 @@ impl DeathScreen {
         panel.glaze(console);
         let cx = |text: &str| panel.x + (panel.w - text.chars().count() as i32) / 2;
         let title = &ui(T::TITLE);
-        let mut y = panel.y + 2;
+        let mut y = panel.body_top(console, &self.scroll);
         if panel.fits(y) {
             console.print(cx(title), y, title, ACCENT);
         }
@@ -170,7 +175,7 @@ impl DeathScreen {
             console.print(cx(remembered), y + 1, remembered, TEXT_DIM);
         }
         let footer = ui_with(T::FOOTER, &[("confirm", Arg::text(HINTS.confirm))]);
-        panel.footer(console, &footer);
+        panel.footer(console, &self.scroll.footer(false, footer));
     }
 }
 

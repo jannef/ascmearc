@@ -34,7 +34,6 @@
 //! - `fuzz <abc | timed> [--minutes N]`: libFuzzer on the ABC parser, seeded with its corpus,
 //!   or on the timed score's build, seeded with packed pieces (needs a nightly toolchain and
 //!   `cargo-fuzz`; `fuzz.rs`, docs/dev/music.md).
-//! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
 //! - `licenses [--check]`: regenerate `THIRD_PARTY_LICENSES.html` (needs `cargo-about`).
 //! - `msrv [--install]`: each library crate builds on the `rust-version` its manifest declares
 //!   (needs rustup; `--install` installs a missing toolchain; `msrv.rs`).
@@ -97,7 +96,6 @@ mod pr_assets;
 mod sfx;
 #[cfg(unix)]
 mod tui_capture;
-mod vast;
 mod wasm_check;
 mod web_audio;
 mod wiki;
@@ -129,7 +127,6 @@ fn main() -> ExitCode {
         Some("balance") => balance::run(&args[1..]),
         Some("music") => music::run(&args[1..]),
         Some("fuzz") => fuzz::run(&args[1..]),
-        Some("gen-vast") => gen_vast(args.get(1).is_some_and(|a| a == "--check")),
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
         Some("msrv") => msrv::run(&args[1..]),
         Some("no-std") => no_std::run(&args[1..]),
@@ -144,7 +141,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | tui-capture [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | balance [--seeds N] [--only TEXT] [--strict] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | gen-vast [--check] | licenses [--check] | msrv [--install] | no-std [--install] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | tui-capture [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | balance [--seeds N] [--only TEXT] [--strict] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | licenses [--check] | msrv [--install] | no-std [--install] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
@@ -566,31 +563,6 @@ pub(crate) fn drive_chromium(
         return Err(format!("{name} run failed (see output above)"));
     }
     Ok(out)
-}
-
-fn gen_vast(check: bool) -> Result<(), String> {
-    let path = workspace_root().join("assets/campaigns/showcase/levels/vast.toml");
-    let text = vast::generate()?;
-    if check {
-        let current = std::fs::read_to_string(&path).unwrap_or_default();
-        if current != text {
-            return Err(format!(
-                "{} is stale; run `cargo xtask gen-vast` and commit the result",
-                path.display()
-            ));
-        }
-        println!("gen-vast ok: {} is up to date", path.display());
-    } else {
-        std::fs::write(&path, &text)
-            .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
-        println!(
-            "wrote {} ({}x{})",
-            path.display(),
-            vast::WIDTH,
-            vast::HEIGHT
-        );
-    }
-    Ok(())
 }
 
 /// Turn timing is only meaningful with optimizations, so a debug xtask re-runs itself in release.

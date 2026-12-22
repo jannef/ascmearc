@@ -2,12 +2,10 @@
 //! shop's sale preview leaves it out; a plain drop still drops it.
 
 use crate::action::{Positions, letter, parse_actions};
-use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
 use crate::object::Stack;
-use crate::test_support::{last_text as last, said_text};
+use crate::test_support::{last_text as last, said_text, scene};
 use crate::world::*;
-use std::sync::Arc;
 
 /// The cell inside Grimbold's General Store, by its door (`shop_tests.rs`).
 const FRONT: Pos = Pos::new(54, 14);
@@ -15,16 +13,10 @@ const FRONT: Pos = Pos::new(54, 14);
 /// The courtyard, with the gardener's quest asking for `object` in place of apples (the showcase's
 /// "Three apples", a fixed quest: its object is kept from the start).
 fn courtyard_asking(object: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    if object != "apple" {
-        files.replace_in_table(
-            "quests",
-            "target = \"apple\"",
-            &format!("target = \"{object}\""),
-        );
-    }
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let w = World::new(content, "courtyard", None).expect("courtyard");
+    let asked = format!("target = \"{object}\"");
+    let w = scene("")
+        .edit("quests", "target = \"apple\"", &asked)
+        .world_of("courtyard");
     let id = w.content().object_id(object).expect(object);
     assert!(w.quest_objects().contains(&id), "a quest asks for {object}");
     w

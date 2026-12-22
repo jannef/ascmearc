@@ -50,7 +50,10 @@ impl Ui {
 /// A play asked for, with what the schedule needs of its sound.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Request {
+    /// The play, of the sound's first variation slot: the schedule picks the slot it starts with.
     pub play: Play,
+    /// How many slots the sound has, at least 1: their buffers follow the first's.
+    pub slots: u32,
     /// Seconds from now.
     pub delay: f64,
     /// The sound's cooldown: the least time between two of its starts.
@@ -61,8 +64,7 @@ pub struct Request {
 }
 
 /// The plays of `acts` under `settings`, by `content`'s map, numbered in `packed`'s set.
-/// `count` picks each play's variation slot and its loudness jitter, and moves on with every
-/// play, so that a sound of several slots does not repeat one.
+/// `count` picks each play's loudness jitter, and moves on with every play.
 pub fn requests(
     acts: &[Ui],
     content: &Content,
@@ -82,8 +84,7 @@ pub fn requests(
             if settings.reduced && sound.mix.priority < mix.reduced.priority {
                 continue;
             }
-            let slot = *count % sound.sound.variations.max(1);
-            let Some(buffer) = packed.number(&entry.sound, slot, None) else {
+            let Some(buffer) = packed.number(&entry.sound, 0, None) else {
                 continue;
             };
             let play = Play {
@@ -101,6 +102,7 @@ pub fn requests(
             };
             let request = Request {
                 play,
+                slots: sound.sound.variations.max(1),
                 delay: entry.delay,
                 cooldown: sound.mix.cooldown,
                 turn: false,

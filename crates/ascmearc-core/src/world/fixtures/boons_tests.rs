@@ -4,13 +4,11 @@
 
 use crate::Pos;
 use crate::action::Action;
-use crate::content::Content;
-use crate::content::{ContentFiles, OutcomeDef, OutcomeKind, OutcomeTier};
+use crate::content::{OutcomeDef, OutcomeKind, OutcomeTier};
 use crate::magic::Rarity;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{builtin, said_text as said};
+use crate::test_support::{builtin, said_text as said, scene};
 use crate::world::World;
-use std::sync::Arc;
 
 /// A room with an altar at (5, 2), the player beside it at (4, 3).
 const ROOM: &str = "\
@@ -27,23 +25,11 @@ const ALTAR: Pos = Pos::new(5, 2);
 
 /// The built-in content with [`ROOM`] (a neutral altar).
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_altar.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [[room]]\neffect = \"altar\"\narea = [0, 0, 10, 6]\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"A\" = \"altar\"\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_altar.toml",
-        "name = \"T\"\nstart_level = \"test_altar\"\n\
-         character = { race = \"human\", class = \"warrior\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_altar", None).expect("world")
+    scene(ROOM)
+        .level("ambient = [120, 120, 120, 0]\n[[room]]\neffect = \"altar\"\narea = [0, 0, 10, 6]")
+        .legend('A', "terrain = \"altar\"")
+        .start("character = { race = \"human\", class = \"warrior\" }")
+        .world()
 }
 
 fn outcome(w: &World, id: &str) -> OutcomeDef {

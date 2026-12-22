@@ -4,10 +4,10 @@
 //! materials by their shares. Items carry their base item's parts, with their own gems in place
 //! (`gem_tests.rs`), so loot, creature kits, and saves keep them.
 
-use crate::content::{ContentFiles, LevelTemplate, ObjectId, Part};
+use crate::content::{LevelTemplate, ObjectId, Part};
 use crate::magic::describe::lines;
 use crate::magic::{Magic, Rarity};
-use crate::test_support::builtin as content;
+use crate::test_support::{builtin as content, scene};
 use crate::world::*;
 
 fn object(content: &Content, id: &str) -> ObjectId {
@@ -175,23 +175,24 @@ fn materials_show_before_the_item_is_identified() {
 
 #[test]
 fn value_follows_the_parts_materials_by_their_shares() {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/materials/gold.toml",
-        "[[material]]\nid = \"gold\"\nname = \"gold\"\nprecious = true\ngroup = \"metal\"\n\
+    let content = scene("")
+        .file(
+            "data/materials/gold.toml",
+            "[[material]]\nid = \"gold\"\nname = \"gold\"\nprecious = true\ngroup = \"metal\"\n\
          value = 2000\n",
-    );
-    files.insert(
-        "data/materials/silver.toml",
-        "[[material]]\nid = \"silver\"\nname = \"silver\"\nprecious = true\ngroup = \"metal\"\n\
+        )
+        .file(
+            "data/materials/silver.toml",
+            "[[material]]\nid = \"silver\"\nname = \"silver\"\nprecious = true\ngroup = \"metal\"\n\
          value = 1500\n",
-    );
-    files.insert(
-        "data/materials/ruby.toml",
-        "[[material]]\nid = \"ruby\"\nname = \"ruby\"\nprecious = true\nvalue = 5000\n\
+        )
+        .file(
+            "data/materials/ruby.toml",
+            "[[material]]\nid = \"ruby\"\nname = \"ruby\"\nprecious = true\nvalue = 5000\n\
          gem = { color = \"#d3213b\", value = 300, rarity = 5 }\n",
-    );
-    let content = Content::load(&files).expect("content");
+        )
+        .load()
+        .expect("content");
     let amulet = content.object(object(&content, "gold_amulet"));
     assert_eq!(amulet.value, 200);
     // Made of its own parts it is worth its value, whatever its materials are worth.

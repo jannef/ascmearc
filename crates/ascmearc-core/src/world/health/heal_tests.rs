@@ -6,69 +6,22 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, DiseaseId, StatusId};
+use crate::content::{DiseaseId, StatusId};
 use crate::heal::Ailment;
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
-use crate::test_support::english_of;
-use crate::test_support::{last_text as last_message, texts as messages};
+use crate::test_support::{Scene, english_of, last_text as last_message, scene, texts as messages};
 use crate::time::Duration;
 use crate::world::*;
 
-/// A lit room with nothing in it.
-const ROOM: &str = r##"
-name = "Room"
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#@..#
-#...#
-#####
-'''
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"##;
-
-/// The built-in content plus the room, with scenarios `room` (average stats, untrained), `sage`
-/// (Intelligence 18), and `priest` (a human priest: trained in Heal); with `eager`, Heal earns a
-/// mark on every try.
-fn files(eager: bool) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/room.toml", ROOM);
-    for (name, extra) in [
-        ("room", "start_level = \"room\"\nhp = 1000\n"),
-        (
-            "sage",
-            "start_level = \"room\"\nhp = 1000\nstats = { intelligence = 18 }\n",
-        ),
-        (
-            "priest",
-            "start_level = \"room\"\ncharacter = { race = \"human\", class = \"priest\" }\n",
-        ),
-    ] {
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!("name = \"{name}\"\n{extra}"),
-        );
-    }
-    if eager {
-        files.replace_in_table(
-            "skills",
-            "mark = [{ on = \"heal\", chance = 30 }]",
-            "mark = [{ on = \"heal\", chance = 100 }]",
-        );
-    }
-    files
+/// A lit room with nothing in it, the player of average stats and untrained.
+fn room() -> Scene {
+    scene("#####\n#@..#\n#...#\n#####")
 }
 
-fn content(eager: bool) -> Arc<Content> {
-    Arc::new(Content::load(&files(eager)).expect("test content is valid"))
-}
-
-fn world(scenario: &str) -> World {
-    World::new(content(false), scenario, None).expect("world")
+/// [`room`]'s player with Intelligence 18.
+fn sage() -> World {
+    room().start("stats = { intelligence = 18 }").world()
 }
 
 fn heal_skill(w: &World) -> SkillId {
@@ -151,7 +104,7 @@ fn rig_try(w: &mut World, difficulty: i32, made: bool) {
 
 #[test]
 fn only_those_trained_in_heal_may_treat_and_only_with_something_to_treat() {
-    let mut w = world("room");
+    let mut w = room().world();
     afflict(&mut w, "bleeding", 5);
     assert_eq!(heal_in_menu(&w), None, "untrained: not in the menu");
     let out = w.apply(&Action::Heal {
@@ -162,7 +115,7 @@ fn only_those_trained_in_heal_may_treat_and_only_with_something_to_treat() {
     assert_eq!(last_message(&w), "You know nothing of healing.");
     assert_eq!(severity(&w, "bleeding"), Some(5));
 
-    let mut w = world("room");
+    let mut w = room().world();
     train(&mut w, 0);
     assert_eq!(
         heal_in_menu(&w),
@@ -204,7 +157,7 @@ fn only_those_trained_in_heal_may_treat_and_only_with_something_to_treat() {
     );
     assert_eq!(Ability::Heal.aim(w.content()), crate::ability::Aim::Ailment);
     // A priest is trained in it from the start.
-    let mut priest = world("priest");
+    let mut priest = room().character("human,priest").world();
     afflict(&mut priest, "bleeding", 1);
     assert_eq!(heal_in_menu(&priest), Some(None));
 }
@@ -214,14 +167,14 @@ const BLEEDING_AT_FIVE: i32 = 6 + 2 * 5;
 
 #[test]
 fn bleedings_difficulty_rises_with_its_degrees() {
-    let w = world("room");
+    let w = room().world();
     let treat = (w.content().status(status(&w, "bleeding")).treat.clone()).expect("treat");
     assert_eq!(treat.difficulty_at(5), BLEEDING_AT_FIVE);
 }
 
 /// The sage (Intelligence 18) trained in Heal at 100, bleeding five degrees, the try rigged.
 fn sage_bleeding(made: bool) -> (World, Outcome) {
-    let mut w = world("sage");
+    let mut w = sage();
     train(&mut w, 100);
     afflict(&mut w, "bleeding", 5);
     rig_try(&mut w, BLEEDING_AT_FIVE, made);
@@ -258,7 +211,7 @@ fn a_failed_try_leaves_the_blood_running_and_may_be_tried_again() {
 /// The untrained-looking room, trained in Heal at 0, poisoned four degrees, its first try rigged
 /// to be `made`: a poison's difficulty is 8 and a degree.
 fn poisoned_after_a_try(made: bool) -> World {
-    let mut w = world("room");
+    let mut w = room().world();
     train(&mut w, 0);
     afflict(&mut w, "poisoned", 4);
     rig_try(&mut w, 8 + 4, made);
@@ -303,7 +256,7 @@ fn a_poison_may_be_tried_again_after_a_success() {
 
 #[test]
 fn a_disease_not_known_by_name_is_offered_as_a_sickness() {
-    let mut w = world("room");
+    let mut w = room().world();
     train(&mut w, 0);
     sicken(&mut w, "filth_fever");
     let own = w.perception().own_ailments();
@@ -315,7 +268,7 @@ fn a_disease_not_known_by_name_is_offered_as_a_sickness() {
 /// The room's player, trained in Heal at 0, with filth fever showing, before and after a try
 /// rigged to be `made`.
 fn fever_tried(made: bool) -> (World, crate::disease::Infection, crate::disease::Infection) {
-    let mut w = world("room");
+    let mut w = room().world();
     train(&mut w, 0);
     let fever = sicken(&mut w, "filth_fever");
     let before = *w.state.player().rare().diseases.get(fever).expect("it");
@@ -380,7 +333,7 @@ fn a_disease_may_be_tried_again_after_a_success_and_is_never_cured() {
 fn a_disease_named_with_its_own_article_is_not_given_another() {
     // "the shakes", never "the the shakes": the data writes its name with its article,
     // and `{disease:the}` adds none to it (`en::own_article`).
-    let mut w = World::new(content(false), "room", Some(1)).expect("world");
+    let mut w = room().seed(1).world();
     train(&mut w, 0);
     let shakes = sicken(&mut w, "the_shakes");
     let player = w.state.player;
@@ -409,7 +362,7 @@ fn a_disease_named_with_its_own_article_is_not_given_another() {
 fn the_treat_menu_names_a_known_disease_as_written() {
     // As main: "Filth fever", "The shakes" (`{disease:Bare}`), never "The filth fever".
     for (id, name) in [("filth_fever", "Filth fever"), ("the_shakes", "The shakes")] {
-        let mut w = World::new(content(false), "room", Some(1)).expect("world");
+        let mut w = room().seed(1).world();
         train(&mut w, 0);
         let d = sicken(&mut w, id);
         let player = w.state.player;
@@ -428,12 +381,12 @@ fn the_treat_menu_names_a_known_disease_as_written() {
 fn one_template_names_a_disease_with_or_without_its_own_article_and_agrees_with_it() {
     // A template's `{disease:The} {disease:is}`, through the shipped English and the data's
     // names: "the shakes" keeps its article and is plural, "mummy rot" takes the template's.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "lang/en/messages/test.toml",
-        "cured = \"{disease:The} {disease:is} cured.\"\n",
-    );
-    let content = crate::content::Content::load(&files).expect("content");
+    let content = (scene(""))
+        .file(
+            "lang/en/messages/test.toml",
+            "cured = \"{disease:The} {disease:is} cured.\"\n",
+        )
+        .content();
     let said = |id: &str| {
         let d = content.disease_id(id).expect(id);
         let msg = crate::lang::Msg::new(crate::lang::MessageId::owned("test.cured"))
@@ -449,7 +402,7 @@ fn one_template_names_a_disease_with_or_without_its_own_article_and_agrees_with_
 /// a hundred seconds to its next turn, after a try rigged made: its streak stays, and its next
 /// turn is a full interval from the try (less the try's own seconds, which passed).
 fn put_off(id: &str, streak: u8) {
-    let mut w = world("room");
+    let mut w = room().world();
     train(&mut w, 0);
     let disease = sicken(&mut w, id);
     let player = w.state.player;
@@ -493,7 +446,7 @@ fn a_disease_one_check_from_recovering_has_its_next_turn_put_off() {
 
 #[test]
 fn several_ailments_are_listed_bleeding_first() {
-    let mut w = world("room");
+    let mut w = room().world();
     train(&mut w, 0);
     sicken(&mut w, "filth_fever");
     afflict(&mut w, "poisoned", 2);
@@ -509,7 +462,13 @@ fn several_ailments_are_listed_bleeding_first() {
 
 #[test]
 fn a_try_may_earn_heal_a_mark() {
-    let mut w = World::new(content(true), "room", None).expect("world");
+    let mut w = room()
+        .edit(
+            "skills",
+            "mark = [{ on = \"heal\", chance = 30 }]",
+            "mark = [{ on = \"heal\", chance = 100 }]",
+        )
+        .world();
     train(&mut w, 0);
     afflict(&mut w, "bleeding", 5);
     w.apply(&Action::Heal {
@@ -529,7 +488,7 @@ fn ally_beside(w: &World) -> Option<(ActorId, crate::geom::Dir)> {
 /// The room's player, trained in Heal at 0, with a wolf beside them bleeding two degrees: the world,
 /// the wolf, and the way to it.
 fn wolf_bleeding() -> (World, ActorId, crate::geom::Dir) {
-    let mut w = world("room");
+    let mut w = room().world();
     train(&mut w, 0);
     w.apply(&parse_actions("ally:wolf").expect("action")[0]);
     let (wolf, dir) = ally_beside(&w).expect("the wolf beside the player");
@@ -606,7 +565,7 @@ fn an_ally_two_cells_off_is_not_tended() {
 
 #[test]
 fn an_allys_disease_is_named_as_theirs() {
-    let mut w = world("sage");
+    let mut w = sage();
     train(&mut w, 100);
     w.apply(&parse_actions("ally:wolf").expect("action")[0]);
     let (wolf, dir) = ally_beside(&w).expect("the wolf beside the player");

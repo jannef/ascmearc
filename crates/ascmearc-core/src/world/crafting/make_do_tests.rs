@@ -4,10 +4,10 @@
 
 use crate::ability::{Ability, Aim, Unavailable};
 use crate::action::{parse_actions, position_text};
-use crate::content::{ActionKind, ClassActive, ContentFiles, ItemHarm};
+use crate::content::{ActionKind, ClassActive, ItemHarm};
 use crate::item_list::ItemList;
 use crate::magic::Worked;
-use crate::test_support::{last, run};
+use crate::test_support::{last, run, scene};
 use crate::world::*;
 
 const MEND: ClassActive = ClassActive::MakeDo;
@@ -16,26 +16,17 @@ const MEND: ClassActive = ClassActive::MakeDo;
 /// with Make do and mend), mending at `difficulty` (the rules file replaced, so a check is sure
 /// either way but for the natural roll's ends).
 fn world(difficulty: i32) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/hall.toml",
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n#@..#\n#####\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 500\n\
-         carry = [\"long_sword\", \"wool_cloak\"]\n",
-    );
-    files.insert(
-        "data/rules/mend.toml",
-        &format!(
-            "[mend]\nseconds = 600\ndifficulty = {difficulty}\n\
+    let mut w = scene("#####\n#@..#\n#####")
+        .start("hp = 500\ncarry = [\"long_sword\", \"wool_cloak\"]")
+        .file(
+            "data/rules/mend.toml",
+            &format!(
+                "[mend]\nseconds = 600\ndifficulty = {difficulty}\n\
              [field_forge]\nseconds = 3600\nskill = \"metalcraft\"\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "hall", Some(3)).expect("world");
+            ),
+        )
+        .seed(3)
+        .world();
     trained_in(&mut w, "metalcraft");
     w
 }

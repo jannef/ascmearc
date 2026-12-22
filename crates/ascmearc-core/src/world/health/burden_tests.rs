@@ -110,138 +110,79 @@ name = "Commoner"
 description = "Everyday folk."
 "##;
 
-// Five anvils and five ingots on the player's cell, a row of packed earth (a step 90 % of a
-// normal one), and stairs down.
-const YARD: &str = r##"
-name = "Yard"
-map = '''
-##########
-#@.......#
-#,,,,,,,,#
-#>.......#
-##########
-'''
-[legend]
-"," = "burden_earth"
-"@" = { terrain = "floor", spawn = "player", objects = ["burden_anvil", "burden_anvil", "burden_anvil", "burden_anvil", "burden_anvil", "burden_ingot*5"] }
-">" = { terrain = "stairs_down", to = "burden_cellar" }
-"##;
+/// Five anvils and five ingots on the player's cell, a row of packed earth (a step 90 % of a
+/// normal one), and stairs down.
+fn yard() -> Scene {
+    let anvils = "\"burden_anvil\", ".repeat(5);
+    let cellar = scene("#####\n#<..#\n#####");
+    scene("##########\n#@.......#\n#,,,,,,,,#\n#>.......#\n##########")
+        .legend(',', "terrain = \"burden_earth\"")
+        .legend('@', &format!("objects = [{anvils}\"burden_ingot*5\"]"))
+        .legend('>', "terrain = \"stairs_down\", to = \"burden_cellar\"")
+        .also(
+            "burden_cellar",
+            cellar.legend('<', "terrain = \"stairs_up\", to = \"scene\""),
+        )
+}
 
-const CELLAR: &str = r##"
-name = "Cellar"
-map = '''
-#####
-#<..#
-#####
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "burden_yard" }
-"##;
+/// The road east to a tower, plains around.
+fn wilds() -> Scene {
+    let keep = scene("#####\n#<..#\n#####");
+    scene(".......\n.@==T..\n.......")
+        .level("kind = \"overworld\"")
+        .legend('.', "terrain = \"burden_plains\"")
+        .legend('=', "terrain = \"burden_road\"")
+        .legend('@', "terrain = \"burden_road\"")
+        .legend('T', "terrain = \"burden_tower\", to = \"burden_keep\"")
+        .also(
+            "burden_keep",
+            keep.legend('<', "terrain = \"stairs_up\", to = \"scene\""),
+        )
+}
 
-// The road east to a tower, plains around.
-const WILDS: &str = r##"
-name = "Wilds"
-kind = "overworld"
-map = '''
-.......
-.@==T..
-.......
-'''
-[legend]
-"." = "burden_plains"
-"=" = "burden_road"
-"@" = { terrain = "burden_road", spawn = "player" }
-"T" = { terrain = "burden_tower", to = "burden_keep" }
-"##;
+/// The walker paces its own row two cells below the player.
+fn hall() -> Scene {
+    scene("###########\n#@........#\n#.........#\n#w........#\n###########")
+        .legend('w', "creature = \"burden_walker\", route = \"E8 W8\"")
+}
 
-const KEEP: &str = r##"
-name = "Keep"
-map = '''
-#####
-#<..#
-#####
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "burden_wilds" }
-"##;
-
-// The walker paces its own row two cells below the player.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-###########
-#@........#
-#.........#
-#w........#
-###########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"w" = { terrain = "floor", creature = "burden_walker", route = "E8 W8" }
-"##;
-
-/// The built-in content with this file's: the levels `burden_<name>` and the scenarios of the
-/// yard, the wilds, and the hall.
-fn files() -> Scene {
-    let mut files = (scene("")
-        .without_hunger()
+/// `ground` with this file's things and people, the player St 10 To 10: a limit of 45 kg
+/// (burdened over 15 kg, strained over 30 kg); Dexterity 18 (+4).
+fn on(ground: Scene) -> Scene {
+    (ground.without_hunger())
         .without_encounters()
         .without_weather()
-        .without_stories())
-    .without_star_signs()
-    .file("data/terrain/zz_burden.toml", TERRAIN)
-    .file("data/creatures/zz_burden.toml", CREATURES)
-    .file("data/objects/zz_burden.toml", OBJECTS)
-    // With a female character (Dexterity +1) and the bare commoner: a human St 10 To 10, a
-    // dwarf St 14 To 16 (Dexterity 18), a halfling St 8 To 12.
-    .edit(
-        "races",
-        DWARF,
-        "stats = { strength = 4, dexterity = 7, toughness = 6 }",
-    )
-    .edit(
-        "races",
-        HALFLING,
-        "stats = { strength = -2, toughness = 2 }",
-    )
-    .file("data/classes/zz_burden.toml", CLASSES);
-    for (name, level) in [
-        ("yard", YARD),
-        ("cellar", CELLAR),
-        ("wilds", WILDS),
-        ("keep", KEEP),
-        ("hall", HALL),
-    ] {
-        files = files.file(&format!("levels/burden_{name}.toml"), level);
-    }
-    // St 10 To 10: a limit of 45 kg (burdened over 15 kg, strained over 30 kg); Dexterity 18 (+4).
-    for name in ["yard", "wilds", "hall"] {
-        files = files.file(
-            &format!("scenarios/burden_{name}.toml"),
-            &format!(
-                "name = \"{name}\"\nstart_level = \"burden_{name}\"\nhp = 1000\n\
-                 stats = {{ strength = 10, toughness = 10, dexterity = 18 }}\n"
-            ),
-        );
-    }
-    files
+        .without_stories()
+        .without_star_signs()
+        .start("stats = { strength = 10, toughness = 10, dexterity = 18 }")
+        .file("data/terrain/zz_burden.toml", TERRAIN)
+        .file("data/creatures/zz_burden.toml", CREATURES)
+        .file("data/objects/zz_burden.toml", OBJECTS)
+        // With a female character (Dexterity +1) and the bare commoner: a human St 10 To 10, a
+        // dwarf St 14 To 16 (Dexterity 18), a halfling St 8 To 12.
+        .edit(
+            "races",
+            DWARF,
+            "stats = { strength = 4, dexterity = 7, toughness = 6 }",
+        )
+        .edit(
+            "races",
+            HALFLING,
+            "stats = { strength = -2, toughness = 2 }",
+        )
+        .file("data/classes/zz_burden.toml", CLASSES)
 }
 
-fn content() -> Arc<Content> {
-    files().content()
-}
-
-/// A run of `burden_<scenario>`.
-fn world(scenario: &str) -> World {
-    let mut w = files().world_of(&format!("burden_{scenario}"));
+/// A run on `ground`.
+fn world(ground: Scene) -> World {
+    let mut w = on(ground).world();
     crate::test_support::ungrade(&mut w);
     w
 }
 
-/// A run of `burden_<scenario>` as a `race` commoner.
-fn as_character(scenario: &str, race: &str) -> World {
-    (files().character(&format!("{race},burden_commoner"))).world_of(&format!("burden_{scenario}"))
+/// A run on `ground` as a `race` commoner.
+fn as_character(ground: Scene, race: &str) -> World {
+    (on(ground).character(&format!("{race},burden_commoner"))).world()
 }
 
 /// Actor `id` carries `kg` kilograms of ingots and nothing else.
@@ -282,7 +223,7 @@ fn burden(w: &World) -> Burden {
 
 #[test]
 fn limits_follow_strength_toughness_and_size() {
-    let w = world("yard");
+    let w = world(yard());
     let load = w.perception().own_load();
     assert_eq!((load.carried, load.limit), (0, 45_000), "St 10 To 10");
     assert_eq!(load.thresholds().map(|(_, g)| g), [15_000, 30_000, 45_000]);
@@ -292,7 +233,7 @@ fn limits_follow_strength_toughness_and_size() {
         ("dwarf", 66_000, true),
         ("halfling", 31_500, false),
     ] {
-        let w = as_character("yard", spec);
+        let w = as_character(yard(), spec);
         let load = w.perception().own_load();
         assert_eq!(
             (load.limit, load.ignores_burdened),
@@ -302,7 +243,7 @@ fn limits_follow_strength_toughness_and_size() {
         assert_eq!(w.actor_load(w.player_id()), Some(load));
     }
     // A creature by its type's size: the small walker, St 10 To 10, carries 33.75 kg.
-    let w = world("hall");
+    let w = world(hall());
     let walker = w.actor_load(ActorId(1)).expect("the walker");
     assert_eq!(walker.limit, 33_750);
     assert_eq!(walker.burden(), Burden::Unburdened);
@@ -310,7 +251,7 @@ fn limits_follow_strength_toughness_and_size() {
 
 #[test]
 fn the_player_is_told_when_their_burden_changes_and_only_then() {
-    let mut w = world("yard");
+    let mut w = world(yard());
     let burdens = |w: &mut World, actions: &str| -> Vec<(Burden, String)> {
         run(w, actions);
         vec![(burden(w), last_message(w))]
@@ -366,13 +307,13 @@ fn the_player_is_told_when_their_burden_changes_and_only_then() {
 
 #[test]
 fn unburdened_actions_take_six_seconds_each() {
-    let mut w = world("yard");
+    let mut w = world(yard());
     assert_eq!(took(&mut w, "wait move:E move:W"), 18);
 }
 
 /// The yard's player carrying `kg` kilograms, put on cell `at` (no walk there).
 fn laden_at(kg: u32, at: (i32, i32)) -> World {
-    let mut w = world("yard");
+    let mut w = world(yard());
     let player = w.player_id();
     carry(&mut w, player, kg);
     run(&mut w, &format!("goto:{},{}", at.0, at.1));
@@ -437,7 +378,7 @@ fn a_rest_burdened_still_ends_exactly_at_its_goal() {
 
 #[test]
 fn overworld_journeys_take_longer_under_a_load() {
-    let mut w = world("wilds");
+    let mut w = world(wilds());
     let player = w.player_id();
     let content = w.content().clone();
     let journey = |id: &str| {
@@ -462,7 +403,7 @@ fn overworld_journeys_take_longer_under_a_load() {
 
 #[test]
 fn the_overloaded_cannot_move_but_do_everything_else() {
-    let mut w = world("yard");
+    let mut w = world(yard());
     let player = w.player_id();
     carry(&mut w, player, 46);
     assert_eq!(burden(&w), Burden::Overloaded);
@@ -490,7 +431,7 @@ fn the_overloaded_cannot_move_but_do_everything_else() {
     let out = run(&mut w, "descend").remove(0);
     assert!(!out.took_turn);
     assert_eq!(last_message(&w), "You carry too much to move.");
-    let mut w = world("wilds");
+    let mut w = world(wilds());
     run(&mut w, "move:E*3");
     carry(&mut w, player, 46);
     for action in ["move:W", "descend"] {
@@ -501,7 +442,7 @@ fn the_overloaded_cannot_move_but_do_everything_else() {
 
 #[test]
 fn burden_caps_dexterity_in_defence_and_the_lower_cap_wins() {
-    let mut w = world("yard");
+    let mut w = world(yard());
     let content = w.content.clone();
     let player = w.player_id();
     let dv = |w: &World| w.perception().own_defence();
@@ -539,7 +480,7 @@ fn burden_caps_dexterity_in_defence_and_the_lower_cap_wins() {
 
 #[test]
 fn steps_under_a_load_are_louder() {
-    let mut w = world("hall");
+    let mut w = world(hall());
     let (player, walker) = (w.player_id(), ActorId(1));
     // The walker stands two cells below the player: a step loses 20 on the way.
     let heard_by = |w: &mut World, listener: ActorId, maker: ActorId| {
@@ -570,7 +511,7 @@ fn steps_under_a_load_are_louder() {
 
 #[test]
 fn dwarves_shrug_off_burdened_but_not_strained() {
-    let mut w = as_character("yard", "dwarf");
+    let mut w = as_character(yard(), "dwarf");
     let player = w.player_id();
     // St 14 To 16: burdened over 22 kg, strained over 44 kg. Dexterity 17: +3.
     let dv = |w: &World| w.perception().own_defence();
@@ -588,7 +529,7 @@ fn dwarves_shrug_off_burdened_but_not_strained() {
     assert_eq!(took(&mut w, "wait move:E"), 18, "slowed like anyone");
     assert_eq!(dv(&w), 11);
     // Their steps: as quiet as ever while burdened, louder strained.
-    let mut w = as_character("hall", "dwarf");
+    let mut w = as_character(hall(), "dwarf");
     let mut loudness = Vec::new();
     for kg in [30, 50] {
         carry(&mut w, player, kg);
@@ -604,7 +545,7 @@ fn dwarves_shrug_off_burdened_but_not_strained() {
     }
     assert_eq!(loudness, [40, 70]);
     // Anyone else is slowed burdened.
-    let mut w = as_character("yard", "human");
+    let mut w = as_character(yard(), "human");
     carry(&mut w, player, 20);
     assert_eq!(took(&mut w, "wait*2"), 15);
 }
@@ -622,7 +563,7 @@ fn creatures_carry_by_the_same_rules() {
     // burdened (12 kg of its 33.75), every 9 s strained (23 kg), and not at all overloaded.
     let mut moves = Vec::new();
     for kg in [0, 12, 23, 34] {
-        let mut w = world("hall");
+        let mut w = world(hall());
         carry(&mut w, ActorId(1), kg);
         moves.push(walker_moves(&run(&mut w, "wait*10")));
     }
@@ -631,8 +572,8 @@ fn creatures_carry_by_the_same_rules() {
 
 #[test]
 fn burden_replays() {
-    let content = content();
-    let mut fresh = World::new(content.clone(), "burden_yard", None).expect("world");
+    let mut fresh = on(yard()).world();
+    let content = fresh.content().clone();
     let mut replay = Replay::new(&fresh);
     for action in parse_actions("pickup:a pickup:a wait move:E drop:a wait").expect("parse") {
         fresh.apply(&action);
@@ -648,10 +589,10 @@ fn burden_replays() {
 
 /// The yard's player Burdened by two anvils picked up, and the run saved and loaded.
 fn burdened_and_loaded() -> (World, World) {
-    let mut w = world("yard");
+    let mut w = world(yard());
     run(&mut w, "pickup:a pickup:a");
     assert_eq!(burden(&w), Burden::Burdened, "the premise");
-    let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("loads");
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
     (w, loaded)
 }
 

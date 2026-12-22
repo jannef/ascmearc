@@ -25,7 +25,8 @@
 //!   place of one: the file must hold, to the bit.
 //!
 //! It prints each piece's voice peak and its cost at each tier, and the tier, rate, and hold
-//! Auto times it at on each device rate. A release build: the renders take a minute or two.
+//! Auto times it at on each device rate. The synthesiser and the music crate are built at full speed
+//! in a dev build too (Cargo.toml), so CI needs no release build for it.
 
 use std::fmt::Write as _;
 use std::fs;
