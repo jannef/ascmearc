@@ -22,8 +22,8 @@ impl World {
     pub(in crate::world) fn wish_dev(&mut self, item: &str, count: u32) -> Spent {
         let stacks = match item.strip_prefix(CORPSE) {
             Some(creature) => match self.wished_corpses(creature, count) {
-                Some(stacks) => stacks,
-                None => return Spent::Nothing,
+                Ok(stacks) => stacks,
+                Err(why) => return self.refuse(why),
             },
             None => match self.content.placed_stacks(item, count) {
                 Ok(mut stacks) => {
@@ -48,23 +48,22 @@ impl World {
         Spent::NoTime
     }
 
-    /// `count` corpses of creature type `creature`, dead now; `None`, said why, for an unknown
+    /// `count` corpses of creature type `creature`, dead now; why not, for an unknown
     /// type or one that leaves none.
-    fn wished_corpses(&mut self, creature: &str, count: u32) -> Option<Vec<Stack>> {
+    fn wished_corpses(&self, creature: &str, count: u32) -> Result<Vec<Stack>, Msg> {
         let Some(kind) = self.content.creature_id(creature) else {
-            self.say(Msg::new(msg::allies::NO_SUCH_CREATURE).role("creature", Arg::id(creature)));
-            return None;
+            let why = Msg::new(msg::allies::NO_SUCH_CREATURE);
+            return Err(why.role("creature", Arg::id(creature)));
         };
         let Some(corpse) = self.content.corpse_of(kind) else {
             let who = crate::world::combat::fight::creature(self.content.creature(kind));
-            self.say(Msg::new(msg::items::NO_CORPSE_DEV).role("who", who));
-            return None;
+            return Err(Msg::new(msg::items::NO_CORPSE_DEV).role("who", who));
         };
         let one = Stack::corpse(corpse, self.state.time);
         let mut stacks = Vec::new();
         for _ in 0..count {
             object::add_to_pile(&mut stacks, std::slice::from_ref(&one), &self.content);
         }
-        Some(stacks)
+        Ok(stacks)
     }
 }

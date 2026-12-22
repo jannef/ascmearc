@@ -89,14 +89,14 @@ impl World {
     /// features they arrive at. `perceive` calls it after every action for every way of arriving
     /// a step has not already told (a step tells them in its one arrival line, `enter.rs`).
     pub(in crate::world) fn announce_feature(&mut self) {
-        for line in self.arrival_features() {
+        for line in self.tell_features() {
             self.say(line);
         }
     }
 
     /// The lines [`World::announce_feature`] says, marking the arrival told: none if the player
     /// stands where they stood at the last call.
-    pub(in crate::world) fn arrival_features(&mut self) -> Vec<Msg> {
+    pub(in crate::world) fn tell_features(&mut self) -> Vec<Msg> {
         let here = standing(&self.state);
         if self.stood_on == here {
             return Vec::new();

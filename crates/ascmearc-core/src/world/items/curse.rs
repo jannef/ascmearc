@@ -54,7 +54,7 @@ impl World {
     }
 
     /// `chosen` less the stacks that are bound, each said to stay (a drop or a sale).
-    pub(in crate::world) fn without_bound(&mut self, chosen: &Positions) -> Positions {
+    pub(in crate::world) fn leave_bound_on(&mut self, chosen: &Positions) -> Positions {
         let bound: Vec<usize> = chosen.iter().filter(|&i| self.bound(i)).collect();
         self.refuse_bound(bound.iter().copied());
         Positions::of(chosen.iter().filter(|i| !bound.contains(i)))

@@ -17,7 +17,7 @@ use crate::combat::Blow;
 use crate::content::data_line;
 use crate::content::{
     Amount, CreatureSpawn, Harmful, Near, OutcomeDef, OutcomeEffect, OutcomeKind, OutcomeSummon,
-    OutcomeTable, Stance, TerrainId, danger,
+    OutcomeTable, TerrainId, danger,
 };
 use crate::damage::Damage;
 use crate::geom::{Dir, Pos};
@@ -32,6 +32,17 @@ use crate::world::combat::fight::Harm;
 use crate::world::levels::travel::make_creature;
 use crate::world::magic::spell::Caster;
 use crate::world::{ActorId, World};
+
+/// The hunger state `states` states better than `at` (or worse): never past Satiated, never into
+/// Starving; one already beyond them is left as is.
+pub(super) fn states_on(at: Hunger, states: i8) -> Hunger {
+    // `Hunger::ALL` is the most fed first.
+    let place = |state| Hunger::ALL.iter().position(|&h| h == state).unwrap_or(0) as i32;
+    let at = place(at);
+    let (best, worst) = (place(Hunger::Satiated), place(Hunger::Fainting));
+    let to = (at - i32::from(states)).clamp(best.min(at), worst.max(at));
+    Hunger::ALL[to.unsigned_abs() as usize]
+}
 
 impl World {
     /// Draws an outcome of `table` with the kinds' weights `kinds` (its own, `table.kinds`): the kind
@@ -357,28 +368,15 @@ impl World {
                 .any(|i| cures(&self.content.disease(i.disease).cured_by))
     }
 
-    /// The player's nutrition `states` states better (or worse), from the least of the state
-    /// it lands in: never past Satiated, never into Starving; one already there is left as is.
+    /// The player's nutrition `states` states better (or worse, [`states_on`]), from the least of
+    /// the state it lands in.
     fn feed_by_states(&mut self, states: i8) {
         let content = self.content.clone();
         let def = content.hunger();
         let Some(before) = self.player_hunger() else {
             return;
         };
-        // Hunger::ALL is the most fed first.
-        let at = Hunger::ALL.iter().position(|&h| h == before).unwrap_or(0) as i32;
-        let (best, worst) = (
-            Hunger::ALL
-                .iter()
-                .position(|&h| h == Hunger::Satiated)
-                .unwrap_or(1) as i32,
-            Hunger::ALL
-                .iter()
-                .position(|&h| h == Hunger::Fainting)
-                .unwrap_or(5) as i32,
-        );
-        let to = (at - i32::from(states)).clamp(best.min(at), worst.max(at));
-        let target = Hunger::ALL[usize::try_from(to).unwrap_or(0)];
+        let target = states_on(before, states);
         if target == before {
             return;
         }
@@ -571,34 +569,14 @@ impl World {
     fn summon_hostiles(&mut self, summon: OutcomeSummon, feature: Pos) {
         let id = self.state.current_level.clone();
         let place = self.place_at(feature).to_owned();
-        let Some((_, _, spawning)) = self.content.spawning(&place) else {
+        let Some((own, generic, odds)) = self.hostile_candidates(&place) else {
             return;
         };
-        let spawning = spawning.clone();
         let base = self.danger(&place);
         if base == 0 {
             return;
         }
         let danger = base.saturating_add(summon.danger);
-        let player = self.content.ids().player;
-        let hostile = |content: &crate::content::Content, c| {
-            !content.creature(c).unique
-                && player.is_some_and(|p| content.stance(c, p) == Stance::Hostile)
-        };
-        let once = self.state.progress.uniques.clone();
-        let own: Vec<_> = (self
-            .content
-            .candidates(&spawning.population, &once)
-            .into_iter())
-        .filter(|&(c, ..)| hostile(&self.content, c))
-        .collect();
-        let generic: Vec<_> = (self
-            .content
-            .candidates(&spawning.generic, &once)
-            .into_iter())
-        .filter(|&(c, ..)| hostile(&self.content, c))
-        .collect();
-        let odds = (self.content.draw_odds_at(&place)).unwrap_or(spawning.odds);
         let mut rng = draw!(self, "outcome/summon/{},{}", feature.x, feature.y);
         let count = summon.count.roll(&mut rng).max(1);
         for _ in 0..count {
