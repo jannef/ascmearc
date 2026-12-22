@@ -189,7 +189,7 @@ fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
 
 /// The piece of each `Play` among `frames` frames' commands, with the frame's number.
 fn plays(client: &mut Client, events: &[InputEvent], frames: usize) -> Vec<(usize, &'static str)> {
-    let (content, mut out) = (CONTENT.clone(), Vec::new());
+    let mut out = Vec::new();
     for frame in 0..frames {
         let events = if frame == 0 { events } else { &[] };
         for command in client.frame(events, DT).audio.streams {

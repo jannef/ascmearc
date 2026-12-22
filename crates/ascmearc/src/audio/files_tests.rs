@@ -19,7 +19,7 @@ fn shipped(happening: &Happening) -> Vec<String> {
 fn with_map(map: &str) -> Result<Sounds, ContentError> {
     let mut files: ContentFiles = ascmearc_assets::files();
     files.insert("data/sounds/map.toml", map);
-    load(&files, &CONTENT)
+    load(&files, &CONTENT).map(|(sounds, _)| sounds)
 }
 
 #[test]
