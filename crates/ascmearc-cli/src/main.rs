@@ -742,6 +742,18 @@ mod tests {
         assert!(err.contains("takes 3 at creation"), "{err}");
     }
 
+    /// CI's release configuration looks for these words when it asks for the test world.
+    #[test]
+    fn a_scenario_that_is_not_there_is_refused_as_unknown() {
+        let cli = Cli::try_parse_from(["ascmearc-cli", "dump", "--scenario", "nowhere"]);
+        let Command::Dump(args) = cli.expect("parses").command else {
+            panic!("expected dump");
+        };
+        let content = load_content(None, &[]).expect("content");
+        let refused = start(content, &args.run).expect_err("refused");
+        assert!(refused.contains("unknown scenario"), "{refused}");
+    }
+
     /// `--mod` lays the example mod over the content, and its replay plays only with it.
     #[test]
     fn mods_are_laid_and_recorded() {
