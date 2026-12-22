@@ -4,6 +4,7 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
@@ -17,8 +18,6 @@ expression: shown
                     │   e  Heal               nothing to treat                 │
                     │   f  Scribe             a scroll of a spell you know     │
                     │   g  Salvage            on something you carry           │
-                    │ Weapon skills                                            │
-                    │   h  Shield bash        you hold no shield               │
                     │                                                          │
                     │ Pray to your god. Beside an old altar, kneel at it for a │
                     │ minute instead: something may answer, for good or ill.   │
@@ -27,5 +26,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-h or Enter use   Esc close                             │
+                    │ a-g or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

@@ -71,7 +71,6 @@ impl World {
             Action::Equip { slot, .. } | Action::Remove(slot) => {
                 self.content.slot(self.content.slot_id(slot)?).action
             }
-            Action::Bash(_) => ActionKind::Melee,
             Action::Fire(_) => ActionKind::Shoot,
             Action::Throw { .. } => ActionKind::Throw,
             Action::Chat(_) | Action::Ask { .. } => ActionKind::Chat,

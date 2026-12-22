@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Fugol, your hound, pads at your heel.
- You search the land┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐zelnuts.
+ You search the land┌─ Abilities ──────────────────────────────────────────────┐zelnuts.
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -16,12 +16,11 @@ expression: shown
                     │   f  Woodcraft…                                          │
                     │   g  Salvage            on something you carry           │
                     │   h  Make do and mend   nothing to mend                  │
-                    │ Weapon skills                                            │
-                    │   i  Shield bash        you hold no shield               │
                     │ Allies                                                   │
-                    │   j  Come to heel                                        │
-                    │   k  Hold here                                           │
-                    │   l  Set on             at a place you see               │
+                    │   i  Come to heel                                        │
+                    │   j  Hold here                                           │
+                    │   k  Set on             at a place you see               │
+                    │   l  Give               on something you carry           │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -29,5 +28,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-l or Enter use   > < page   Esc close                  │
+                    │ a-l or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

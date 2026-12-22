@@ -361,14 +361,14 @@ cases! {
     set_on_aim: Case {
         name: "set-on-aim",
         actions: "ally:dire_warg:2",
-        keys: Some("a l"),
+        keys: Some("a k"),
         ..BASE
     },
     // Come to heel chosen from the menu: the order's words, no time.
     come_to_heel: Case {
         name: "come-to-heel",
         actions: "ally:dire_warg:2",
-        keys: Some("a j"),
+        keys: Some("a i"),
         ..BASE
     },
     // A paladin of some level: the Class group, Lay on hands used (all the mana held spent), so

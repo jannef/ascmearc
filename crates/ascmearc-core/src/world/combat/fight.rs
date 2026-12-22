@@ -40,7 +40,7 @@
 //! its profile and price carry what the rank gives), and each attack the player makes earns
 //! marks in it, more for a hit, more against a stronger opponent (by level; [`World::practise`]). A
 //! rank gained is said after the attack that earned it: "You feel more skilled with daggers." A
-//! shield bash ([`World::bash`]) is a blow with a held shield, its own damage, and its own skill.
+//! shield bash ([`Actor::bash`]) is a blow with a held shield, its own damage, and its own skill.
 //!
 //! Fighting styles: every attack is also fought in a style
 //! ([`Actor::style`]) whose rank adds to the weapon skill's, and the player's attacks earn marks
@@ -61,8 +61,8 @@ use super::free_blow::{self, Bash, Cue, Free, FreeBlow};
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Profile, Strike, Target};
 use crate::content::{
-    ActionKind, Build, Content, CreatureDef, CreatureId, DamageTypeId, Grip, ObjectDef, ObjectId,
-    Role, SpellData, StatusId, Trait, TrapId, WeaponSkillId,
+    Build, Content, CreatureDef, CreatureId, DamageTypeId, Grip, ObjectDef, ObjectId, Role,
+    SpellData, StatusId, Trait, TrapId, WeaponSkillId,
 };
 use crate::damage::{self, Damage, Protection, Resistances};
 use crate::geom::Dir;
@@ -74,7 +74,7 @@ use crate::rng::draw;
 use crate::skills::Use;
 use crate::time::GameTime;
 use crate::world::turn::phrase::something;
-use crate::world::{Actor, ActorId, AttackSkills, Spent, World, WorldState};
+use crate::world::{Actor, ActorId, AttackSkills, World, WorldState};
 use serde::{Deserialize, Serialize};
 
 /// How the player's run ended.
@@ -1692,50 +1692,6 @@ impl World {
         {
             self.knock_back(target, dir, struck, super::knockback::Knock::PACE, events);
         }
-    }
-
-    /// The player bashes whoever stands in `dir` with the shield they hold: a blow like any other
-    /// ([`World::player_attacks`]), with the shield's `bash` dice and shield bashing's benefits,
-    /// for the price of a blow with the shield (`melee`, its own affixes and what the player wears,
-    /// never the wielded weapon's cost or affixes: [`World::attack_cost`]), and the free blows the
-    /// end of an attack brings ([`World::after_attack`]). Refused (no time) without a
-    /// shield to bash with, with nobody there, and against someone not hostile.
-    pub(in crate::world) fn bash(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let Some((shield, profile)) = self.state.player().bash(&content) else {
-            self.say(msg::combat::NO_SHIELD_TO_BASH);
-            return Spent::Nothing;
-        };
-        let to = self.player_pos().step(dir);
-        let level = &self.state.current().record.id;
-        let Some((target, creature)) = (self.state.actor_at(level, to)).map(|a| (a.id, a.creature))
-        else {
-            self.say(msg::combat::NOTHING_TO_BASH);
-            return Spent::Nothing;
-        };
-        let seen = self.perception.sees_actors_at(to);
-        if !self.may_strike(player, target) {
-            self.say(if seen {
-                let them = self::creature(content.creature(creature));
-                Msg::new(msg::combat::NO_QUARREL).role("target", them)
-            } else {
-                msg::combat::IN_THE_WAY.into()
-            });
-            return Spent::Nothing;
-        }
-        let me = self.state.player();
-        let skills = me.attack_skills(&content, AttackKind::Melee, Some(shield));
-        let with = me.shield_item(&content);
-        let price = self.attack_price(player, ActionKind::Melee, with, skills);
-        let blow = (Some(shield), profile, skills);
-        let words = |me: &Actor, content: &Content, damage| {
-            Words::of(me, AttackKind::Melee, Some(shield), damage, content)
-        };
-        let struck = self.player_strikes(target, seen, blow, (&words, true), events);
-        self.after_attack(player, target, free_blow::parried(struck), events);
-        self.feint_rider(player, target, events);
-        Spent::Turn(price)
     }
 
     /// The player strikes `target` in melee with `profile`, made `with` a shield (a bash), the

@@ -134,7 +134,6 @@ pub(super) fn abilities(content: &Content) -> String {
                  another forced on them)"
                     .into()
             }
-            Ability::ShieldBash => "everyone (usable with a shield in hand)".into(),
             Ability::Pray => {
                 "everyone with a faith whose god answers (the Frogs Beyond never do, the Big Ones \
                  only at an altar); everyone, faith or none, on or beside an altar of an altar \
@@ -315,7 +314,6 @@ fn read_more(content: &Content, a: Ability) -> String {
         Ability::BloodMagic => super::talents::talent_link(content, "blood_magic", "Talents"),
         Ability::Fade => page("Duergar", "races.md#race-duergar"),
         Ability::Resume => page("Bear shape", "polymorph.md#bear-shape"),
-        Ability::ShieldBash => link(Term::WeaponSkill, "shield_bash", "Weapon skills"),
         Ability::ThrowVoice => page("Throwing your voice", "hearing.md#throwing-your-voice"),
         Ability::Pray => page("Prayer", "prayer.md"),
         Ability::Salvage => page("Salvage", "salvage.md"),

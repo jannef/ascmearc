@@ -22,12 +22,16 @@ whatever you wield (see [Doors](doors.md)).
 No skill trains when your [shield](objects.md#class-shields) stops a blow. The Shield part of your [Defence](combat.md#defence) grows only with
 the shield styles, [Sword and Board](fighting-styles.md#style-sword-and-board) and [Two Shields](fighting-styles.md#style-two-shields).
 
-**[Shield bashing](weapon-skills.md#weapon-skill-shield-bash)** is an attack of its own. It bashes whoever stands in a direction with the
-shield you hold. It does the shield's own [damage](combat.md#damage) plus your [Strength](stats.md#stat-strength), like every blow, and takes the
-time of a blow. You need a shield to bash with, and you bash only what is [hostile](creatures.md#factions) to you. A shield
-bash is an *ability*: choose it from the abilities menu (`a`, see [Abilities](abilities.md)), then pick a
-direction. It has no key of its own by default. You can give it one in the
-[Controls screen](controls-rebinding.md) ("Bash with your shield").
+**[Shield bashing](weapon-skills.md#weapon-skill-shield-bash)** is striking with the shield you hold.
+A bash does the shield's own [damage](combat.md#damage) plus your [Strength](stats.md#stat-strength), like every blow,
+and trains this skill. You bash in three ways:
+
+- With a weapon and a shield, a blow that hits may be followed by a free bash. The chance comes
+  with your value in [Sword and Board](fighting-styles.md#style-sword-and-board): a beginner in the style has none
+  (see [What a value gives](fighting-styles.md#what-a-value-gives)).
+- [Shield rush](fighting-styles.md#style-ability-shield-rush), which Sword and Board teaches, is a bash you choose.
+- With a shield in each hand, every blow is a bash (see
+  [Two shields](fighting-styles.md#two-shields)).
 
 Spells have their own page. The [caster styles](schools.md#caster-styles) are trained the same way,
 by casting, and a spell that rolls to hit aims with its caster style's value. They are listed with

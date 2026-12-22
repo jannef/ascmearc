@@ -228,9 +228,11 @@ fn a_bash_casts_at_the_one_bashed_and_hits_harder() {
     wear(&mut w, "off_hand", "demonsoul");
     assert_eq!(bonus(&w), base + 6, "Demonsoul's bash bonus");
     let mut w = world();
+    // One on each arm: a blow is a bash.
+    wear(&mut w, "main_hand", "test_sure_fire");
     wear(&mut w, "off_hand", "test_sure_fire");
     let kobold = kobold_at(&w, Pos::new(3, 2));
-    let outcome = w.apply(&Action::Bash(Dir::E));
+    let outcome = w.apply(&Action::Move(Dir::E));
     // The flames fan toward the one bashed: it is burnt, unless the bash killed it first.
     let flames = (outcome.events.iter())
         .any(|e| matches!(e, Event::Spell { origin, .. } if *origin == w.player_pos()));

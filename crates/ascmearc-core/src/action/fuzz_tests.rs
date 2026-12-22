@@ -167,7 +167,6 @@ fn text(vocab: &Vocab, (v, a, b, c): (usize, u32, u32, u32)) -> String {
         13 => format!("pay:{d}"),
         14 => format!("equip:{}:{s}", one(&SLOTS, c)),
         15 => format!("remove:{}", one(&SLOTS, c)),
-        16 => format!("bash:{d}"),
         17 => format!("fire:{at}"),
         18 => format!("throw:{s}:{at}"),
         19 => format!("eat:{s}"),
@@ -187,8 +186,9 @@ fn text(vocab: &Vocab, (v, a, b, c): (usize, u32, u32, u32)) -> String {
         29 => format!("gather:{d}"),
         30 => format!("wedge:{d}"),
         31 => format!("heal:{}:{d}", one(&vocab.statuses, c)),
-        // A bump at whoever stands there: an attack, and its feint (the old `feint` verb's slot).
-        32 => format!("move:{d}"),
+        // A bump at whoever stands there: an attack, and its feint (the slots of the old
+        // `bash` and `feint` verbs).
+        16 | 32 => format!("move:{d}"),
         33 => format!("intimidate:{at}"),
         34 => "pray".into(),
         35 => format!("temper:{s}"),

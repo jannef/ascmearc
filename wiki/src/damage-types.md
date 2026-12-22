@@ -67,7 +67,7 @@ Two [talents](talents.md) work on damage types:
   [force](damage-types.md#damage-force), or [necrotic](damage-types.md#damage-necrotic). It resists that element 25 % per rank, up to two ranks. It counts like gear,
   under the same 75 % cap. A ward against poison also shrinks each dose of poison.
 - **[Crusher](talents-body.md#talent-crusher)** lets your striking blows and kicks ignore 2 points of the target's [Protection](combat.md#protection). That
-  covers a mace, a club, a staff, bare hands, and a [shield bash](abilities.md#ability-shield-bash). Shots and throws are not
+  covers a mace, a club, a staff, bare hands, and a [shield bash](weapon-skills.md#weapon-skill-shield-bash). Shots and throws are not
   blows.
 
 Three [birth-sign gifts](horoscope.md) resist too, 25 % each, counted like gear under the same cap.

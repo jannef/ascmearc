@@ -6,6 +6,7 @@ expression: shown
  You learn Healthy.
 
 
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
@@ -17,8 +18,6 @@ expression: shown
                     │   d  Merchant's eye     on something you carry           │
                     │   e  Salvage            on something you carry           │
                     │   f  Make do and mend   nothing to mend                  │
-                    │ Weapon skills                                            │
-                    │   g  Shield bash        you hold no shield               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -26,5 +25,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-g or Enter use   Esc close                             │
+                    │ a-f or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘
