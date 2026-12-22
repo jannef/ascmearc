@@ -253,7 +253,6 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
         let stamp = ModStamp {
             id: "loud".into(),
             version: "1".into(),
-            hash: 0,
         };
         let path = format!("data/sounds/{path}");
         files.overlay(stamp, [(path.as_str(), text)]);
