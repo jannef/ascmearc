@@ -278,7 +278,11 @@ pub(in crate::world) fn take(
 /// Where a keeper pushes one stepping from `from` out onto `to`, on the shop floor between the
 /// corners `min` and `max`: one cell the other way from the step, or else onto the nearest `free`
 /// cell of the floor (the first in row order among the nearest), or else nowhere.
-pub(super) fn pushed_back((min, max): (Pos, Pos), (from, to): (Pos, Pos), free: impl Fn(Pos) -> bool) -> Pos {
+pub(super) fn pushed_back(
+    (min, max): (Pos, Pos),
+    (from, to): (Pos, Pos),
+    free: impl Fn(Pos) -> bool,
+) -> Pos {
     let back = Pos::new(2 * from.x - to.x, 2 * from.y - to.y);
     let floor = (min.y..=max.y).flat_map(|y| (min.x..=max.x).map(move |x| Pos::new(x, y)));
     (floor.filter(|&p| p != from && free(p)))

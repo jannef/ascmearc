@@ -656,7 +656,13 @@ fn a_wizard_dead_at_any_hand_is_one_of_the_two() {
 #[test]
 fn joining_one_decides_the_others_and_turns_those_not_met() {
     use Side::{Allied, Hostile, Offered, Turned};
-    let any = [None, Some(Offered), Some(Allied), Some(Hostile), Some(Turned)];
+    let any = [
+        None,
+        Some(Offered),
+        Some(Allied),
+        Some(Hostile),
+        Some(Turned),
+    ];
     for was in any {
         assert_eq!(Side::after_join(true, false, was), Allied, "{was:?}");
         assert_eq!(Side::after_join(false, true, was), Hostile, "{was:?}");

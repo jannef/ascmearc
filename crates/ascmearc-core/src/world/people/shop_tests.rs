@@ -1,6 +1,7 @@
 //! Shops in play: greeting, prices, buying and paying, putting back, selling,
 //! theft, an attacked or dead keeper, saves, replays, and generated shops.
 
+use super::shop::pushed_back;
 use crate::action::{Positions, letter, parse_actions};
 use crate::content::Shops;
 use crate::messages::english_arg;
@@ -11,7 +12,6 @@ use crate::stats::{Stat, Stats};
 use crate::test_support::{
     Rolled, builtin as content, draws, last_text as last, rig_blow, rig_level, scene,
 };
-use super::shop::pushed_back;
 use crate::world::*;
 
 /// The shop's door, the cell inside it, and where Grimbold stands.
