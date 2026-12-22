@@ -548,6 +548,27 @@ fn unpaid_goods_are_not_thrown() {
     assert_eq!(shop(&w).unpaid, [object(&w, "dagger")]);
 }
 
+/// Working them would make them other goods than the bill's, so neither an anvil nor a knife may.
+#[test]
+fn unpaid_goods_are_neither_tempered_nor_whittled() {
+    let mut w = in_shop();
+    let content = w.content.clone();
+    let anvil = content.terrain_id("anvil").expect("anvil");
+    w.set_terrain(FRONT.step(Dir::E), anvil);
+    let woodcraft = content.skill_id("woodcraft").expect("woodcraft");
+    w.edit_player().skills.add(woodcraft, 10);
+    let goods = ["dagger", "short_bow"].map(|id| object(&w, id));
+    apply(&mut w, "wish:knife");
+    for (stack, work) in goods.iter().zip(["temper", "whittle"]) {
+        let at = w.edit_player().inventory.push(stack.clone(), &content);
+        w.state.current_mut().shops[0].unpaid.push(stack.clone());
+        let out = apply(&mut w, &format!("{work}:{}", crate::action::position_text(at)));
+        assert!(!out.took_turn, "{work}");
+        let name = stack.describe(&content);
+        assert_eq!(last(&w), format!("You have not paid for {name}."));
+    }
+}
+
 /// The dagger, paid for, thrown at Grimbold with the throw rigged to come to `rolled`.
 fn dagger_thrown_at_the_keeper(rolled: Rolled) -> World {
     let mut w = holding(DAGGER);

@@ -304,6 +304,18 @@ fn an_affix_whose_check_is_made_is_a_crystal_of_its_colour() {
     assert_eq!(count(&w, "crystal_red"), 1);
 }
 
+/// A stack holds one magic, enchanted whole for one crystal: it is salvaged whole for one check.
+#[test]
+fn a_magic_stack_is_salvaged_whole_for_one_crystal() {
+    let arrows = |w: &World| {
+        let one = sword(w, Rarity::Magic, 5, &[("flaming", 1)], true);
+        Stack::with_magic(object(w, "arrow"), 20, one.magic().expect("magic").clone())
+    };
+    let w = salvage(0, None, arrows, |w, s| rig_affixes(w, s, [0]));
+    assert_eq!(count(&w, "arrow"), 0, "{:?}", texts(&w));
+    assert_eq!(count(&w, "crystal_red"), 1, "{:?}", texts(&w));
+}
+
 #[test]
 fn an_affix_whose_check_fails_goes_out_unread() {
     let w = salvage_flaming_bear(true, [-1, 0]);
