@@ -32,6 +32,8 @@ struct Lit {
 /// Steady light on a transparent cell beyond the ambient light: the sky's and a special room's
 /// glow (a sanctuary's).
 struct Indirect {
+    /// Whether a special room, or an effect over a whole place, is near enough to glow.
+    rooms: bool,
     /// The sky's light, perceived; dark off the open sky.
     glow: Light,
     /// The sky's light under a roof, where it comes in.
@@ -40,7 +42,10 @@ struct Indirect {
 
 impl Indirect {
     fn at(&self, v: &Viewing, p: Pos) -> Light {
-        let room = v.eye.perceive(v.level.room_glow(v.content, p));
+        let room = match self.rooms {
+            true => v.eye.perceive(v.level.room_glow(v.content, p)),
+            false => Light::DARK,
+        };
         if v.exposed(p) {
             room.saturating_add(self.glow)
         } else if let Some(indoors) = &self.indoors {
@@ -107,7 +112,11 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     let ambient = eye.perceive(level.record_at(v.viewer).ambient.saturating_add(night));
     let indoors =
         (v.sky.as_ref()).and_then(|sky| SkyView::of(level, content, sky, los.lit_cells()));
-    let indirect = Indirect { glow, indoors };
+    let indirect = Indirect {
+        rooms: !level.rooms().is_empty() || level.any_place(|r| r.pervading.is_some()),
+        glow,
+        indoors,
+    };
     let (lo, hi) = los.bounds;
     let mut base = Window::new(width, height, lo, hi, Light::DARK);
     for &p in los.lit_cells().iter().filter(|&&p| !v.is_opaque(p)) {

@@ -454,11 +454,14 @@ impl World {
         seconds: u64,
         events: &mut Vec<Event>,
     ) {
+        let anchors = self.state.current().any_place(|r| r.no_teleport);
         for id in ids {
             let before = self.regenerating_hp(id);
             self.live(id, start, seconds, events);
             self.say_wounds_close(id, before);
-            self.level_anchor(id, events);
+            if anchors {
+                self.level_anchor(id, events);
+            }
         }
     }
 

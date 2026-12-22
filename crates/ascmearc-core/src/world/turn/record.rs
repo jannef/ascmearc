@@ -144,6 +144,17 @@ impl LevelState {
         }
     }
 
+    /// Whether a place of the level is `such`, of a chunked one's those loaded: asked once before
+    /// a question of each cell in sight or each actor in focus that is seldom so.
+    pub(crate) fn any_place(&self, such: impl Fn(&ChunkRecord) -> bool) -> bool {
+        match self.chunks.is_empty() {
+            true => such(&self.record),
+            false => (self.terrain.loaded())
+                .filter_map(|c| self.chunks.get(&c))
+                .any(such),
+        }
+    }
+
     /// [`LevelState::record_at`], to change.
     #[inline]
     pub(crate) fn record_at_mut(&mut self, p: Pos) -> &mut ChunkRecord {
