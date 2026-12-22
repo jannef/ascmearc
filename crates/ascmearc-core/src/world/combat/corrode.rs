@@ -7,8 +7,8 @@
 //!   chance; made, one piece the player wears (armour or a shield) is drawn: "The acid eats at
 //!   your chain mail."
 //! - **`weapon`** (the ember beetle's acid blood): a melee hit of the player's that strikes it
-//!   rolls the chance on what struck (the weapon in hand, or the shield that bashed; nothing for
-//!   a kick): "Your long sword comes away pitted."
+//!   rolls the chance on what struck (the weapon of the hand that struck, a grown one too, or the
+//!   shield that bashed; nothing for a kick): "Your long sword comes away pitted."
 //! - **`both`** (the rust monster's feelers and the black pudding): each of the two, at
 //!   the chance.
 //! - The chance is halved for a player who resists the damage type of the kind's id at all
@@ -29,13 +29,14 @@
 //! roll, only the material's draw ([`World::spell_eats_gear`]). Item damage is kept for the
 //! player's pack alone, so a creature's gear is never eaten.
 
+use super::blow::Made;
 use super::item_damage::Harmed;
 use crate::action::AttackKind;
-use crate::content::{CorrodesWhat, ItemHarm, ObjectId};
+use crate::content::{CorrodesWhat, ItemHarm};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
 use crate::rng::draw;
-use crate::world::{ActorId, AttackSkills, World};
+use crate::world::{ActorId, World};
 
 /// The chance in percent that harm of `chance` reaches the gear of one who resists its damage
 /// type by `resistance` percent: halved (rounded down) for any resistance at all.
@@ -82,16 +83,11 @@ pub(super) const fn lines(kind: ItemHarm) -> Lines {
 }
 
 impl World {
-    /// A melee hit by `attacker` landed on `target`, struck `with` what [`World::resolve`] names,
-    /// drawing on `skills` ([`crate::world::Actor::struck_with`]): the harm of either reaches the
+    /// A melee hit by `attacker`, `made` so, landed on `target`: the harm of either reaches the
     /// player's gear, as the module docs say.
-    pub(super) fn corrode(
-        &mut self,
-        (attacker, target): (ActorId, ActorId),
-        (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
-    ) {
+    pub(super) fn corrode(&mut self, (attacker, target): (ActorId, ActorId), made: Made) {
         let player = self.state.player;
-        if kind != AttackKind::Melee || self.state.death.is_some() {
+        if made.kind != AttackKind::Melee || self.state.death.is_some() {
             return;
         }
         let (bearer, what) = if target == player {
@@ -112,7 +108,7 @@ impl World {
         if !rng.chance(chance(harm.chance, resistance)) {
             return;
         }
-        let struck = (self.state.player()).struck_with(&self.content, with, skills);
+        let struck = (self.state.player()).struck_with(made.hand);
         let exposed = self.exposed(what, struck);
         if exposed.is_empty() {
             return;

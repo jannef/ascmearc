@@ -18,9 +18,10 @@
 //!
 //! [`Power::Cast`]: crate::content::Power::Cast
 
+use super::blow::Made;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{CastPower, ObjectId, Power};
+use crate::content::{CastPower, Power};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -29,17 +30,16 @@ use crate::world::magic::cast::Cast;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// What a resolved blow of `kind` made `with` a shield (or not) by `attacker` (from `from`)
-    /// at `target` (on `to`) brings from a unique's Cast power (module docs).
+    /// What a resolved blow `made` so by `attacker` (from `from`) at `target` (on `to`) brings from a unique's Cast power (module docs).
     pub(super) fn unique_spell(
         &mut self,
         (attacker, target): (ActorId, ActorId),
-        (kind, with): (AttackKind, Option<ObjectId>),
+        made: Made,
         (from, to): (Pos, Pos),
         blow: Blow,
         events: &mut Vec<Event>,
     ) {
-        if kind != AttackKind::Melee || self.state.death.is_some() {
+        if made.kind != AttackKind::Melee || self.state.death.is_some() {
             return;
         }
         let blocked = matches!(
@@ -62,8 +62,9 @@ impl World {
                 events,
             );
         }
-        let bash = with.filter(|&w| self.content.object(w).bash.is_some());
-        if let Some(shield) = bash
+        let bashed = (made.with).is_some_and(|w| self.content.object(w).bash.is_some());
+        let shield = (self.state.actors.get(&attacker)).and_then(|a| a.struck_with(made.hand));
+        if let Some(shield) = shield.filter(|_| bashed)
             && let Some(power) = self.cast_power(attacker, Some(shield))
             && power.on_bash > 0
         {
@@ -71,12 +72,13 @@ impl World {
         }
     }
 
-    /// The Cast power of a unique shield actor `id` holds (the one of base `shield`, if named).
-    fn cast_power(&self, id: ActorId, shield: Option<ObjectId>) -> Option<CastPower> {
+    /// The Cast power of a unique shield actor `id` holds (the one at `shield` of its
+    /// inventory, if named).
+    fn cast_power(&self, id: ActorId, shield: Option<usize>) -> Option<CastPower> {
         let actor = self.state.actors.get(&id)?;
         actor.equipment().items().find_map(|(_, item)| {
             let stack = actor.inventory.get(item)?;
-            if shield.is_some_and(|s| s != stack.object) {
+            if shield.is_some_and(|s| s != item) {
                 return None;
             }
             let id = stack.magic()?.unique.as_deref()?;

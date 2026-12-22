@@ -56,6 +56,7 @@
 //! The feint (`world/skills/feint.rs`, [`World::feint_rider`]): once the blows of a melee attack
 //! action are done, an attacker trained in Bluff feints at its target, free, once per action.
 
+use super::blow::Made;
 use super::melee::MeleeBlow;
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Profile, Strike, Target};
@@ -724,28 +725,6 @@ impl World {
         damage::resist(damage.amount, percent)
     }
 
-    /// Actor `attacker` attacks actor `target` with `profile` against the target's Defence: the
-    /// event, the noise, and the damage, which may kill. A missile's attacks
-    /// ([`World::missile_hits`], `shoot.rs`) make their noise once, as it is loosed.
-    pub(crate) fn attack_with(
-        &mut self,
-        attacker: ActorId,
-        target: ActorId,
-        kind: AttackKind,
-        profile: Profile,
-        events: &mut Vec<Event>,
-    ) -> Option<Blow> {
-        let skills = self.skills_of(attacker, kind, None);
-        self.resolve(
-            attacker,
-            target,
-            (kind, None, skills),
-            profile,
-            true,
-            events,
-        )
-    }
-
     /// A missile `with` loosed by `attacker` reaches actor `target`, attacking it with `profile`
     /// (a shot or a throw, `kind`): the event and the damage, which may kill; no noise (the
     /// missile made it as it was loosed).
@@ -758,7 +737,13 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
         let skills = self.skills_of(attacker, kind, Some(with));
-        let made = (kind, Some(with), skills);
+        let made = Made {
+            kind,
+            with: Some(with),
+            hand: None,
+            natural: None,
+            skills,
+        };
         let blow = self.resolve(attacker, target, made, profile, false, events);
         // A unique launcher's Mark: what its arrow hit is marked (`mark.rs`).
         self.mark_struck((attacker, target), kind, blow, events);
@@ -1164,18 +1149,24 @@ impl World {
     ) -> Option<Blow> {
         let player = self.state.player;
         let mut made = Vec::new();
-        let (with, kick) = (blow.with, blow.kick);
-        let kind = (AttackKind::Melee, with, blow.skills);
-        let blow = self.resolve(player, target, kind, blow.profile, noisy, &mut made);
+        let MeleeBlow {
+            made: struck,
+            profile,
+            kick,
+        } = blow;
+        let blow = self.resolve(player, target, struck, profile, noisy, &mut made);
         let content = self.content.clone();
         let words = if kick {
             Words::kick(&content)
+        } else if let Some(n) = struck.natural {
+            let body = content.creature(self.state.player().creature);
+            Words::natural(body, usize::from(n), &content)
         } else {
             let damage = blow.and_then(|b| b.kind);
             Words::of(
                 self.state.player(),
                 AttackKind::Melee,
-                with,
+                struck.with,
                 damage,
                 &content,
             )
