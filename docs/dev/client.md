@@ -84,7 +84,7 @@ the frame rate. The seam carries keys, not commands, so menus keep their fixed k
   packed by the renderer (`crates/ascmearc-render/src/bytes.rs`, held to the WGSL by a test).
 - **`Frame::wait` sets the frame pace**: how long a window or page may wait before the next
   frame if nothing happens. The client asks the graphics quality's pace while anything moves
-  and the slower `still` pace while nothing does (`assets/data/pace.toml`, `client/pace.rs`).
+  and the slower `still` pace while nothing does (`assets/data/looks/pace.toml`, `client/pace.rs`).
   Input brings a frame at once. Never a wait during the death scene's burn, under a tint or
   warp over a run, while a sound waits to start, or while a fill measure is out.
   The cost of a frame: `cargo xtask bench-frames`.

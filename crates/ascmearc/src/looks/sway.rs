@@ -1,15 +1,11 @@
-//! The world sways (`assets/data/sway.toml`): the numbers of the whole map view's slow waver while
-//! the player reels (some of their statuses) or is in deep water.
-//!
-//! The client draws it (`crates/ascmearc/src/ui/sway.rs`, docs/dev/rendering.md "The world
-//! sways"). Presentation only: no rule reads it, so it is not in
-//! the content fingerprint.
+//! The world sways (`assets/data/looks/sway.toml`): the numbers of the whole map view's slow waver
+//! while the player reels (some of their statuses) or is in deep water, drawn by `ui/sway.rs`
+//! (docs/dev/rendering.md "The world sways").
 //!
 //! Load-time checks: every status exists, once; sizes and times are finite numbers, times above
 //! 0 (`ease` may be 0: at once), and the water's wavelength above 0.
 
-use super::table::Ref;
-use super::{ContentError, StatusDef, StatusId};
+use ascmearc_core::content::{ContentError, Ref, StatusDef, StatusId};
 use serde::Deserialize;
 
 /// The whole view's sway, by what makes it.
@@ -86,7 +82,7 @@ fn check(table: &str, m: &SwayMotion) -> Result<(), String> {
     Ok(())
 }
 
-/// Parses and checks `data/sway.toml` against the loaded statuses.
+/// Parses and checks `data/looks/sway.toml` against the loaded statuses.
 pub(super) fn parse(path: &str, text: &str) -> Result<ViewSway, ContentError> {
     let err = |m: String| ContentError::new(path, m);
     let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -129,7 +125,7 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ViewSway, ContentError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::builtin as content;
+    use crate::test_support::CONTENT;
 
     const SWAY: &str = "[reel]\nstatuses = [\"stunned\"]\npixels = [1.5, 1]\nseconds = 3.5\n\
                         ease = 1\n\n[water]\npixels = [1, 1]\nseconds = 5\nease = 1.5\n\
@@ -137,16 +133,14 @@ mod tests {
 
     #[test]
     fn reads_both_sways_and_names_their_statuses() {
-        let c = content();
-        let sway =
-            super::super::table::tests::in_builtin(|| parse("sway.toml", SWAY)).expect("parses");
+        let sway = CONTENT.naming(|| parse("sway.toml", SWAY)).expect("parses");
         let reel = sway.reel.expect("a reel");
-        assert_eq!(reel.statuses, vec![c.status_id("stunned").unwrap()]);
+        assert_eq!(reel.statuses, vec![CONTENT.status_id("stunned").unwrap()]);
         assert_eq!(reel.motion.pixels, [1.5, 1.0]);
         let water = sway.water.expect("a waver");
         assert_eq!((water.wavelength, water.motion.ease), (240.0, 1.5));
         assert_eq!(
-            super::super::table::tests::in_builtin(|| parse("sway.toml", "")),
+            CONTENT.naming(|| parse("sway.toml", "")),
             Ok(ViewSway::default())
         );
     }
@@ -163,7 +157,7 @@ mod tests {
             SWAY.replace("ease = 1\n", "ease = 1\nspeed = 2\n"),
         ] {
             assert!(
-                super::super::table::tests::in_builtin(|| parse("sway.toml", &bad)).is_err(),
+                CONTENT.naming(|| parse("sway.toml", &bad)).is_err(),
                 "{bad}"
             );
         }

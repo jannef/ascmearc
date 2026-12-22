@@ -838,7 +838,7 @@ pub(super) enum TestLight {
     Sources(LightSources),
 }
 
-/// The painted highlights' look the tests draw with (the shipped `data/shape_light.toml`'s, in
+/// The painted highlights' look the tests draw with (the shipped `looks/shape_light.toml`'s, in
 /// `SheenLook`'s order).
 const SHEEN: [f32; ascmearc_engine::SHEEN_LOOK] = [
     0.12, 0.22, 0.3, 0.45, 0.13, 0.1, 0.1, 0.7, 0.15, 3.0, 0.75, 0.85, 0.8, 0.95, 1.5, 0.4, 1.0,

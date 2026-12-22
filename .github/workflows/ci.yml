@@ -114,13 +114,12 @@ jobs:
             echo "core=$core"
             echo "others=$others"
             # `Release configuration`: only what no other job checks. The manifests, the lock file,
-            # build scripts, and the toolchain; the assets crate; the music's loader (in core, or
-            # moved to the sfx crate, #3970) and `ContentFiles`, which the packed music's build
-            # script calls; the font; and each campaign's own file (its kind, its start), where a
-            # test campaign would come in. Not the rest of the content: `cargo xtask lang --check`
-            # loads it without the test world on every PR, so what names something only that world
-            # has is refused there.
-            echo "release=$(hits '(^|/)(Cargo\.toml|build\.rs)$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/(ascmearc-assets|ascmearc-core/src/content/(music|files\.rs)|ascmearc-sfx/src/files)|^assets/(fonts/|campaigns/[^/]+/campaign\.toml$)')"
+            # build scripts, and the toolchain; the assets crate; the music's loader, which the
+            # packed music's build script calls; the font; and each campaign's own file (its kind,
+            # its start), where a test campaign would come in. Not the rest of the content: `cargo
+            # xtask lang --check` loads it without the test world on every PR, so what names
+            # something only that world has is refused there.
+            echo "release=$(hits '(^|/)(Cargo\.toml|build\.rs)$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/(ascmearc-assets|ascmearc-sfx/src/files)|^assets/(fonts/|campaigns/[^/]+/campaign\.toml$)')"
             # `wasm32 check`: what a build reads, and clippy's configuration (it lints for wasm32).
             echo "wasm=$(hits "$build|^clippy\.toml$")"
             # `cargo-deny`: the dependency graph, and the licences' configuration and output.
@@ -131,10 +130,10 @@ jobs:
             # The wiki: its pages, xtask, and the content as core and the assets crate load it
             # (not the client, the game's host, the engine, the icon, the CLI, or the web's audio module).
             echo "wiki=$(hits "$build|^(wiki|xtask)/" '^crates/(ascmearc|ascmearc-(app|cli|engine|icon|worklet))/')"
-            # The music check: what can move a rendered bit or a limit. The music's crates, the core's
-            # loader of the music and the sounds (the budget), their files, the golden hashes, the
+            # The music check: what can move a rendered bit or a limit. The music's crates (the sfx
+            # crate loads the music and the sounds, the budget), their files, the golden hashes, the
             # check itself, the manifests (libm, the profile), and the toolchain.
-            echo "music=$(hits '(^|/)Cargo\.toml$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/(ascmearc-(music|score|sfx|synth)/|ascmearc-core/src/content/(music|sound))|^assets/(music/|(.*/)?sounds/)|^tests/music/|^xtask/src/(music|sfx/mod\.rs)')"
+            echo "music=$(hits '(^|/)Cargo\.toml$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/ascmearc-(music|score|sfx|synth)/|^assets/(music/|(.*/)?sounds/)|^tests/music/|^xtask/src/(music|sfx/mod\.rs)')"
             # The abcjs oracle: its tool, the score crate's corpus and notes, the game's pieces
             # and their notes.
             echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music|tests/music/abcjs)/|^xtask/src/(abc_oracle|main)\.rs$')"

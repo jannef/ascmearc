@@ -240,6 +240,8 @@ pub struct Setup<'a> {
     /// The shader casts the glyphs' shadows from the sky (`render/casts.rs`; with the corner
     /// shadows, `MapGrid::shadows`): the game's shadows only they cast are left to it.
     pub glyph_shadows: bool,
+    /// The painted highlights' numbers (`Highlights::numbers`).
+    pub sheen: [f32; 32],
 }
 
 impl Setup<'_> {
@@ -252,6 +254,7 @@ impl Setup<'_> {
         clouds: None,
         shadows: false,
         glyph_shadows: false,
+        sheen: [0.0; 32],
     };
 }
 
@@ -649,7 +652,7 @@ impl VisualLight {
                 reach: REACH,
             }),
             sky: self.sky_shadow,
-            sheen: content.shape_light().highlights.numbers(),
+            sheen: setup.sheen,
             origin: self.origin.to_array(),
             viewer: [self.viewer.x, self.viewer.y],
         }

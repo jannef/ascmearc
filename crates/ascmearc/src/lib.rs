@@ -22,6 +22,7 @@ mod game;
 mod graveyard;
 mod input;
 mod logging;
+mod looks;
 #[cfg(not(target_arch = "wasm32"))]
 mod mods;
 #[cfg(not(target_arch = "wasm32"))]

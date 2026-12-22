@@ -29,13 +29,15 @@ fn a_file_no_loader_reads_is_refused() {
 }
 
 #[test]
-fn the_sounds_and_the_music_are_the_clients() {
+fn the_sounds_the_music_and_the_looks_are_the_clients() {
     // Broken ones load here, and saves stay valid: the client reads and refuses them.
     let mut files = ContentFiles::builtin();
     files.insert("data/sounds/map.toml", "no map");
     files.insert("music/cues.toml", "no cues");
+    files.insert("data/looks/title.toml", "no scene");
+    files.insert("data/looks/more.toml", "no look");
     files.insert("music/more/t.toml", "no piece");
-    let content = Content::load(&files).expect("the simulation reads neither");
+    let content = Content::load(&files).expect("the simulation reads none");
     let fingerprint = |content: &Content| content.fingerprint_for("showcase");
     assert_eq!(fingerprint(&content), fingerprint(&builtin()));
 }

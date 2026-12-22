@@ -15,7 +15,7 @@
 //!   mask reads its burn-out between them). Remembered and unseen cells are never in it.
 //! - **The display clock** chases game time: each turn it runs from where it stood to the game's
 //!   time over `catch_up` real seconds, then stands; a turn longer than `jump` plays only its
-//!   last `replay` seconds (`data/fire_look.toml`).
+//!   last `replay` seconds (`data/looks/fire_look.toml`).
 //! - **The hand-off**: by that clock a burning cell is drawn (`draw_map`, its glow and haze,
 //!   the standing flames) as the terrain it was until it has caught all over (its hold), then
 //!   as its burning terrain, then from its release as what the fire leaves; the mask paints
@@ -34,11 +34,12 @@ use crate::frontend::{
     BURN_LOOKS, Burn, BurnField, BurnLook, BurnMode, BurnParams, MAP_SPAN_MOST, MapTexel,
 };
 use crate::game::Game;
+use crate::looks::FireLook;
 use crate::render::grid::MapGrid;
 use crate::render::particles::linear;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Palette, Role};
-use ascmearc_core::content::{Content, FireLook, TerrainId};
+use ascmearc_core::content::{Content, TerrainId};
 use ascmearc_core::perception::{CellView, PerceptionView};
 use ascmearc_core::{Dir, Pos};
 use glam::{IVec2, UVec2};
@@ -173,13 +174,18 @@ pub(super) struct Fire {
 impl Fire {
     /// Follows the run this frame: the field made again when a turn has been applied, the
     /// clock read at visual time, and what the console draws by it.
-    pub(super) fn update(&mut self, game: &Tracked<Game>, visual: &VisualTime, effects: &Effects) {
+    pub(super) fn update(
+        &mut self,
+        game: &Tracked<Game>,
+        look: &FireLook,
+        visual: &VisualTime,
+        effects: &Effects,
+    ) {
         let view = game.world.perception();
         if !effects.motion {
             self.stop();
             return;
         }
-        let look = view.content().fire_look();
         let now = visual.seconds;
         let g = view.time().seconds() as f64;
         let key = (view.level_id().to_string(), game.applied);
@@ -516,6 +522,7 @@ impl Fire {
         &mut self,
         grid: &MapGrid,
         content: &Content,
+        look: &FireLook,
         palette: Palette,
         effects: &Effects,
     ) {
@@ -523,7 +530,6 @@ impl Fire {
             self.params.on = false;
             return;
         }
-        let look = content.fire_look();
         let size = UVec2::new(grid.console.cols(), grid.console.rows());
         let key = (self.generation, grid.level_origin, size);
         if self.texture != Some(key) {

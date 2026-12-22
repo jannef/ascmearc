@@ -253,13 +253,15 @@ impl ContentFiles {
     /// Fails on the first file no loader read: a misnamed file (`data/feints.toml`) or
     /// directory (`data/town/`), or a file in a place nothing looks, would otherwise load cleanly
     /// with its feature quietly off. `README.toml` files, comments for the authors, are never
-    /// read, and the sounds and the music are the client's to read, their loaders refusing a
-    /// file out of place. Checks whatever set was loaded, so a file added on top of the
+    /// read, and the sounds, the music, and the looks are the client's to read, their loaders
+    /// refusing a file out of place. Checks whatever set was loaded, so a file added on top of the
     /// built-in set is held to it too.
     pub(super) fn check_all_read(&self) -> Result<(), ContentError> {
         let read = self.read.borrow();
-        let sounds = self.table_unread("sounds");
-        let client = |p: &str| p.starts_with(MUSIC) || sounds.iter().any(|(s, _)| *s == p);
+        let clients = ["sounds", "looks"]
+            .map(|table| self.table_unread(table))
+            .concat();
+        let client = |p: &str| p.starts_with(MUSIC) || clients.iter().any(|(s, _)| *s == p);
         let unread = (self.files.keys())
             .filter(|p| !p.ends_with("/README.toml") && p.as_str() != "README.toml")
             .filter(|p| !client(p))

@@ -1,4 +1,4 @@
-//! The death scene's sheet (`[death]` in `assets/data/title.toml`; docs/dev/rendering.md
+//! The death scene's sheet (`[death]` in `assets/data/looks/title.toml`; docs/dev/rendering.md
 //! "The death scene"): what the map showed when the run ended, copied once, and how each of its
 //! cells looks at a moment as it drains of colour, turns to ink on parchment, and burns away as
 //! real paper burns: charring ahead of a flame front that spreads at paper's speed from where
@@ -19,8 +19,8 @@ use super::grid::MapGrid;
 use super::lighting::VisualLight;
 use super::title::Easel;
 use super::title::noise::{folds, hash, smooth, unit};
+use crate::looks::{DeathScene, TitleBrush};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{DeathScene, TitleBrush};
 use ascmearc_shade::{CellLight, TERRAIN_FLOOR, exposure};
 use dabs::Dab;
 use glam::{IVec2, Vec2, Vec3};

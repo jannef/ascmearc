@@ -2,8 +2,8 @@
 //! enchanting, rods, and spell effects.
 
 use super::{
-    AirGlow, Content, DamageTypeId, EffectDef, FireLook, FramePace, Miscast, Mishap, ShapeLight,
-    SpellGlow, SpellId, SpellRules, SpellType, StatusId, TitleScene, ViewSway,
+    AirGlow, Content, DamageTypeId, EffectDef, Miscast, Mishap, SpellGlow, SpellId, SpellRules,
+    SpellType, StatusId,
 };
 
 impl Content {
@@ -57,38 +57,10 @@ impl Content {
         &self.spell_glow
     }
 
-    /// The scene behind the main menu (`data/title.toml`). Presentation only.
-    pub fn title(&self) -> &TitleScene {
-        &self.title
-    }
-
-    /// How often a window draws, by the graphics quality (`data/pace.toml`). Presentation only.
-    pub fn pace(&self) -> &FramePace {
-        &self.pace
-    }
-
-    /// How the whole map view sways while the player reels or is under water (`data/sway.toml`).
-    /// Presentation only.
-    pub fn view_sway(&self) -> &ViewSway {
-        &self.view_sway
-    }
-
-    /// How much each scene's lit glyphs are lit by their shape (`data/shape_light.toml`).
-    /// Presentation only.
-    pub fn shape_light(&self) -> &ShapeLight {
-        &self.shape_light
-    }
-
     /// What the air holds and how it glows in the light (`data/air_glow.toml`). Presentation
     /// only.
     pub fn air_glow(&self) -> &AirGlow {
         &self.air_glow
-    }
-
-    /// How fire on the ground is drawn finer than a cell (`data/fire_look.toml`). Presentation
-    /// only.
-    pub fn fire_look(&self) -> &FireLook {
-        &self.fire_look
     }
 
     /// The spell effect with id `id`.

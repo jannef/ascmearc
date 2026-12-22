@@ -68,9 +68,10 @@ use crate::cli::Args;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{self, LightMode};
 use crate::game::GameContent;
+use crate::looks::ShapeLight;
 use crate::settings::{Palette, Role, Settings};
 use anim::AnimTable;
-use ascmearc_core::content::{QualityLimits, ShapeLight};
+use ascmearc_core::content::QualityLimits;
 use atlas::{Font, GlyphAtlas, glyph_set};
 use console::Console;
 use glam::{UVec2, Vec2};
@@ -235,7 +236,6 @@ impl Rendering {
         if size == layout.window && scale == layout.scale && !rebuild && !animation_changed {
             return;
         }
-        let content = &content.0;
         if rebuild {
             let chars = glyph_set(content.glyphs());
             if !self.font.is_for(&chars) {
@@ -244,7 +244,7 @@ impl Rendering {
             atlas.rebuild(&self.font.0, px, &chars);
         }
         if rebuild || animation_changed {
-            self.anims = AnimTable::new(content, |c| atlas.glyph(c), animate, settings.palette);
+            self.anims = AnimTable::new(&content.0, |c| atlas.glyph(c), animate, settings.palette);
         }
         let cell = atlas.cell;
         let cols = (size.x / cell.x).max(1);

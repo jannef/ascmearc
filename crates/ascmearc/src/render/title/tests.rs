@@ -1,8 +1,7 @@
 use super::*;
 
 fn scene() -> TitleScene {
-    let content = crate::test_support::CONTENT.clone();
-    content.title().clone()
+    crate::test_support::GAME.3.title.clone()
 }
 
 const MOVING: Moves = Moves {

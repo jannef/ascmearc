@@ -2,6 +2,7 @@
 
 use crate::cli::Args;
 use crate::client::watch::Tracked;
+use crate::looks::Looks;
 use crate::save::{Resume, SaveStore};
 use ascmearc_core::character::CharacterSpec;
 use ascmearc_core::content::{Content, ContentError, ContentFiles};
@@ -13,24 +14,43 @@ use ascmearc_core::world::WorldError;
 use ascmearc_core::{Action, Outcome, World};
 use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::Pieces;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 /// Loaded content, shared by the menu (scenario list) and every run, and beside it the sounds
-/// and the pieces that answer what happens.
+/// and the pieces that answer what happens, and the looks it is drawn with.
 #[derive(Debug, Clone)]
-pub struct GameContent(pub Arc<Content>, pub Arc<Sounds>, pub Arc<Pieces>);
+pub struct GameContent(
+    pub Arc<Content>,
+    pub Arc<Sounds>,
+    pub Arc<Pieces>,
+    pub Arc<Looks>,
+);
 
 impl GameContent {
-    /// Loads the content of `files`, then its sounds and music; the error names the file, and the
-    /// mod it is from.
+    /// Loads the content of `files`, then its looks, sounds, and music; the error names the file,
+    /// and the mod it is from.
     pub fn load(files: &ContentFiles) -> Result<Self, String> {
         let load = || {
             let content = Content::load(files)?;
             let (sounds, music) = crate::audio::load(files, &content)?;
-            Ok(Self(Arc::new(content), Arc::new(sounds), Arc::new(music)))
+            let looks = Looks::load(files, &content)?;
+            Ok(Self(
+                Arc::new(content),
+                Arc::new(sounds),
+                Arc::new(music),
+                Arc::new(looks),
+            ))
         };
         load().map_err(|e: ContentError| format!("invalid content: {e}"))
+    }
+
+    /// Every glyph the content and the looks may draw (for building the glyph atlas).
+    pub fn glyphs(&self) -> BTreeSet<char> {
+        let mut glyphs = self.0.glyphs();
+        glyphs.extend(self.3.glyphs());
+        glyphs
     }
 }
 

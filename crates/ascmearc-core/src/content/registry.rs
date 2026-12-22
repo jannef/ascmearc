@@ -198,19 +198,9 @@ content! {
         pub(super) effects: Table<EffectDef>,
         /// The glowing statuses (`data/spell_glow.toml`): presentation only.
         pub(super) spell_glow: SpellGlow,
-        /// The scene behind the main menu (`data/title.toml`): presentation only.
-        pub(super) title: Loaded<TitleScene>,
-        /// How often a window draws (`data/pace.toml`): presentation only.
-        pub(super) pace: Loaded<FramePace>,
-        /// The whole view's sway (`data/sway.toml`): presentation only.
-        pub(super) view_sway: ViewSway,
-        /// Shape light (`data/shape_light.toml`): presentation only.
-        pub(super) shape_light: ShapeLight,
         /// What the air holds and how it glows in the light (`data/air_glow.toml`): presentation
         /// only.
         pub(super) air_glow: AirGlow,
-        /// How fire on the ground is drawn (`data/fire_look.toml`): presentation only.
-        pub(super) fire_look: Loaded<FireLook>,
         pub(super) hunger: Loaded<HungerDef>,
         /// The corpse object of each creature type, by creature id (`None`: it leaves none).
         pub(super) corpses: Vec<Option<ObjectId>>,
@@ -523,18 +513,9 @@ content! {
             // The spell glow names statuses and the spells that lay them.
             content.spell_glow =
                 files.one("data/spell_glow.toml", |path, text| spell_glow::parse(path, text, &content))?;
-            // The title scene names particle kinds.
-            content.title =
-                files.one("data/title.toml", |path, text| title::parse(path, text, &content))?.into();
-            content.pace = files.one("data/pace.toml", pace::parse)?.into();
-            // The world's sway names statuses.
-            content.view_sway =
-                files.one("data/sway.toml", sway::parse)?;
-            content.shape_light = files.one("data/shape_light.toml", shape_light::parse)?;
             // The air names terrains.
             content.air_glow =
                 files.one("data/air_glow.toml", |path, text| air_glow::parse(path, text, &content))?;
-            content.fire_look = files.one("data/fire_look.toml", fire_look::parse)?.into();
             scroll::check_spells(&content)?;
             talent::check_heirlooms(&content)?;
             talent::check_trades(&content)?;

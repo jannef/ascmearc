@@ -278,6 +278,60 @@ pub(super) fn scope<R>(load: impl FnOnce() -> R) -> R {
     result
 }
 
+/// Names `rows` in the load running, as their table did.
+pub(super) fn named<T: Record>(rows: &[T]) {
+    let mut table = Table::<T>::default();
+    for row in rows {
+        table.name("", row.id()).expect("a loaded table's names");
+    }
+}
+
+impl Content {
+    /// Runs `load` in a load of its own with this content's tables named: a file read beside the
+    /// content (the client's looks) reads its [`Ref`]s so.
+    pub fn naming<R>(&self, load: impl FnOnce() -> R) -> R {
+        scope(|| {
+            // The creatures with their families' aliases.
+            let mut creatures = Table::<super::CreatureDef>::default();
+            for (name, &id) in &self.creatures.names {
+                creatures.alias(name, id);
+            }
+            named(&self.visions);
+            named(&self.terrain);
+            named(&self.lights);
+            named(&self.statuses);
+            named(&self.damage_types);
+            named(&self.objects);
+            named(&self.spells);
+            named(&self.traps);
+            named(self.room_effects.defs());
+            named(self.factions.defs());
+            named(
+                &self
+                    .faiths
+                    .list()
+                    .map(|(_, f)| f.clone())
+                    .collect::<Vec<_>>(),
+            );
+            named(&self.item_classes);
+            named(&self.materials);
+            named(self.traits());
+            named(&self.resources);
+            named(&self.skills.list);
+            named(&self.slots);
+            named(&self.weapon_skills.skills);
+            named(&self.campaigns);
+            named(&self.horoscope.animals);
+            named(&self.horoscope.elements);
+            named(&self.sizes);
+            named(&self.creature_rarities);
+            named(&self.races().list);
+            named(self.particles.kinds());
+            load()
+        })
+    }
+}
+
 /// The id of a `T`, written by name in data and resolved as it is read, so an unknown name is
 /// the file's own error with its line and column.
 pub struct Ref<T: Record>(T::Id);
@@ -293,7 +347,7 @@ impl<T: Record> Ref<T> {
     }
 
     /// Reads a name straight to its id: `#[serde(deserialize_with = "Ref::<StatusDef>::read")]`.
-    pub(super) fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<T::Id, D::Error> {
+    pub fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<T::Id, D::Error> {
         Self::deserialize(d).map(Self::id)
     }
 
@@ -308,7 +362,7 @@ impl<T: Record> Ref<T> {
     }
 
     /// [`Ref::ids`] of a list that names each row once: a name listed twice is refused.
-    pub(super) fn once<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<T::Id>, D::Error> {
+    pub fn once<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<T::Id>, D::Error> {
         let names = Vec::<String>::deserialize(d)?;
         if let Some(twice) = (names.iter().enumerate()).find(|&(i, n)| names[..i].contains(n)) {
             return Err(D::Error::custom(format!("`{}` is listed twice", twice.1)));
@@ -486,6 +540,8 @@ pub(crate) use rules;
 pub(super) mod tests {
     use super::*;
 
+    pub(in crate::content) use super::named;
+
     /// Runs `load` in the load around it, or in [`in_builtin`] if there is none (a test's
     /// table that a test's other file then names).
     pub(in crate::content) fn within<R>(load: impl FnOnce() -> R) -> R {
@@ -495,53 +551,10 @@ pub(super) mod tests {
         }
     }
 
-    /// Names `rows` in the load running, as their table did (another file's tests read a `Ref`
-    /// to them so).
-    pub(in crate::content) fn named<T: Record>(rows: &[T]) {
-        let mut table = Table::<T>::default();
-        for row in rows {
-            table.name("", row.id()).expect("a loaded table's names");
-        }
-    }
-
-    use super::super::CreatureDef;
-
-    /// Runs `load` in a load of its own with the built-in content's tables named (a test's
-    /// lone file reads its `Ref`s so).
+    /// Runs `load` with the built-in content's tables named (a test's lone file reads its `Ref`s
+    /// so).
     pub(in crate::content) fn in_builtin<R>(load: impl FnOnce() -> R) -> R {
-        let c = crate::test_support::builtin();
-        super::scope(|| {
-            // The creatures with their families' aliases.
-            let mut creatures = Table::<CreatureDef>::default();
-            for (name, &id) in &c.creatures.names {
-                creatures.alias(name, id);
-            }
-            named(&c.visions);
-            named(&c.terrain);
-            named(&c.lights);
-            named(&c.statuses);
-            named(&c.damage_types);
-            named(&c.objects);
-            named(&c.spells);
-            named(&c.traps);
-            named(c.room_effects.defs());
-            named(c.factions.defs());
-            named(&c.faiths.list().map(|(_, f)| f.clone()).collect::<Vec<_>>());
-            named(&c.item_classes);
-            named(&c.materials);
-            named(c.traits());
-            named(&c.resources);
-            named(&c.skills.list);
-            named(&c.slots);
-            named(&c.weapon_skills.skills);
-            named(&c.campaigns);
-            named(&c.horoscope.animals);
-            named(&c.horoscope.elements);
-            named(&c.sizes);
-            named(&c.creature_rarities);
-            named(&c.races().list);
-            load()
-        })
+        crate::test_support::builtin().naming(load)
     }
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

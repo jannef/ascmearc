@@ -3,8 +3,7 @@ use crate::render::Rect;
 use crate::render::color::LinearRgba;
 
 fn scene() -> DeathScene {
-    let content = crate::test_support::CONTENT.clone();
-    let title = content.title();
+    let title = &crate::test_support::GAME.3.title;
     title.death.clone().expect("the death scene")
 }
 
@@ -49,8 +48,7 @@ fn sheet(scene: &DeathScene) -> Sheet {
     let (grid, glyphs) = grid();
     let light = VisualLight::default();
     let on = (ORIGIN, EXTENT);
-    let content = crate::test_support::CONTENT.clone();
-    let title = content.title();
+    let title = &crate::test_support::GAME.3.title;
     // The window: the title's grid less a cell on every side.
     let window = (EXTENT - 2).as_vec2() * CELL;
     let work = Brushwork {
@@ -468,8 +466,7 @@ fn nothing_of_the_fire_is_left_at_the_last_moment() {
     // The scene stops at `burnt`: a dab still on the fire then (one beyond the last cell's
     // middle, or frayed later) would stay on the night for good.
     let scene = scene();
-    let content = crate::test_support::CONTENT.clone();
-    let title = content.title();
+    let title = &crate::test_support::GAME.3.title;
     let work = Brushwork {
         easel: Easel::new(&title.canvas, (EXTENT - 2).as_vec2() * CELL, CELL),
         brush: &title.brush,

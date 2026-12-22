@@ -361,16 +361,12 @@ impl Content {
         let particles = (self.particles.kinds().iter()).flat_map(|k| k.glyphs.chars());
         let effects = self.effects.iter().flat_map(EffectDef::glyphs);
         let traps = self.traps.iter().map(|t| t.glyph);
-        let title = self.title.glyphs();
-        let fire = self.fire_look.dab_glyphs.chars();
         terrain
             .chain(creatures)
             .chain(objects)
             .chain(particles)
             .chain(effects)
             .chain(traps)
-            .chain(title)
-            .chain(fire)
             .collect()
     }
 }
