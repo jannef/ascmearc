@@ -22,11 +22,11 @@ use crate::client::watch::Tracked;
 use crate::frontend::particles::EmitterRow;
 use crate::game::Game;
 use crate::looks::{ParticleTrigger, Placement};
+use crate::render::grid::point;
 use crate::render::particles::{self, Emitters, Placer, Row, key};
 use ascmearc_core::Pos;
 use ascmearc_core::perception::{PerceptionView, SeenActor};
 use ascmearc_core::world::ActorId;
-use glam::Vec2;
 use std::collections::BTreeMap;
 
 /// Seed bits that keep these rows apart from a creature's own placements and from cells'.
@@ -95,13 +95,9 @@ fn row(
     start: f32,
 ) -> EmitterRow {
     let seed = CREATURES_KEY | u64::from(actor.id.0);
-    let mut row = placer.row(placement, key(seed, i), cell(actor.pos));
+    let mut row = placer.row(placement, key(seed, i), point(actor.pos));
     row.span[0] = start;
     row
-}
-
-fn cell(p: Pos) -> Vec2 {
-    Vec2::new(p.x as f32, p.y as f32)
 }
 
 impl Creatures {

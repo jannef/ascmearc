@@ -411,8 +411,7 @@ mod tests {
             visual: &visual,
             effects: &effects,
             light_mode: Default::default(),
-            creature_shadows: false,
-            corner_shadows: false,
+            shadows: false,
             looks: &content.3,
         };
         let (mut grid, mut light) = (MapGrid::default(), VisualLight::default());

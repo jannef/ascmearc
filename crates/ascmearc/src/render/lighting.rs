@@ -51,7 +51,7 @@
 
 use super::VisualTime;
 use super::casts;
-use super::grid::MapGrid;
+use super::grid::{MapGrid, point};
 use super::light_sources::{Collected, Collector, KEEP, REACH};
 use super::rising_light::{EASE_SECONDS, Easing};
 use crate::frontend::{
@@ -447,8 +447,7 @@ impl VisualLight {
                     };
                     points
                         .light(PointLight {
-                            at: (Vec2::new(pos.x as f32, pos.y as f32) + 0.5 - origin.as_vec2())
-                                .to_array(),
+                            at: (point(pos) + 0.5 - origin.as_vec2()).to_array(),
                             reach2: radius2(light.radius) as f32,
                             soft: false,
                             rgb: folded(light_vec(light.color)).to_array(),
@@ -944,22 +943,16 @@ impl VisualLight {
     /// cells a running spell effect or a burning missile was seen over (the particles' marks,
     /// `ui/particle_mask.rs`). Changed only if they did.
     pub fn mark(&mut self, marked: &[Pos]) {
-        let mut on: Vec<usize> = (marked.iter())
-            .filter_map(|p| cell_index(self.origin, self.size, IVec2::new(p.x, p.y)))
-            .filter(|&i| self.flags[i] & LIT == 0)
-            .collect();
-        on.sort_unstable();
-        for (i, flag) in self.flags.iter_mut().enumerate() {
-            let want = if on.binary_search(&i).is_ok() {
-                *flag | MARKED
-            } else {
-                *flag & !MARKED
-            };
-            if want != *flag {
-                *flag = want;
-                self.dirty.1 = true;
+        let mut flags: Vec<u8> = self.flags.iter().map(|f| f & !MARKED).collect();
+        for p in marked {
+            if let Some(i) = cell_index(self.origin, self.size, IVec2::new(p.x, p.y))
+                && flags[i] & LIT == 0
+            {
+                flags[i] |= MARKED;
             }
         }
+        self.dirty.1 |= flags != self.flags;
+        self.flags = flags;
     }
 
     /// Whether the light changed since [`VisualLight::take`] last gave it.

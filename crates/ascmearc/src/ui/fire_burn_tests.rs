@@ -192,7 +192,7 @@ fn without_motion_there_is_no_field() {
     );
     assert!(fire.cells.is_empty() && fire.shown().is_empty());
     assert_eq!(fire.pack(true, false), Burn::default());
-    assert_eq!(fire.flames(LIT), 1.0);
+    assert!(fire.flames(LIT));
 }
 
 /// A burnt-out cell stays in the field, drawn as what it left, while its embers cool, then
@@ -228,8 +228,8 @@ fn a_burnt_out_cell_cools_and_leaves_the_field() {
 #[test]
 fn no_standing_flames_in_the_field() {
     let (_, fire, _) = alight();
-    assert_eq!(fire.flames(LIT), 0.0);
-    assert_eq!(fire.flames(Pos::new(0, 0)), 1.0);
+    assert!(!fire.flames(LIT));
+    assert!(fire.flames(Pos::new(0, 0)));
 }
 
 /// Only what the player sees is in the field: a big fire spreading over cells in sight and out

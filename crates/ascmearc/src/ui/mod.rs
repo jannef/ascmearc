@@ -92,7 +92,6 @@ mod profession_screen;
 mod quest_screen;
 mod rain;
 mod rig_screen;
-mod scorch;
 #[cfg(test)]
 mod screen_snapshots;
 pub(crate) mod screens;
@@ -142,7 +141,7 @@ use crate::render::Rect;
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::atlas::GlyphAtlas;
 use crate::render::console::{Cell, Console};
-use crate::render::grid::MapGrid;
+use crate::render::grid::{MapGrid, point};
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
 use ascmearc_core::Pos;
@@ -475,7 +474,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// their base colors (the shader lights them); remembered ones, objects and traps included, are
 /// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
 /// light ([`Console::tilt`]); a surface's is not. The snow the player knows of goes to the
-/// shader (`snow.rs`), then char and then blood ([`scorch::charred`], [`blood::stained`]),
+/// shader (`snow.rs`), then char and then blood ([`blood::laid`]),
 /// unless `show_blood` is off. The solid cells go to the shader's shadowed corners
 /// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey), with
 /// what the glyphs cast for the drop shadows and the sky's ([`crate::render::casts`]), and with them
@@ -587,10 +586,11 @@ fn draw_map(
     });
     let air = &looks.air_glow;
     let hazy = solid.as_ref().is_some_and(|s| !s.air.is_empty());
-    grid.air = hazy.then(|| {
+    grid.air = Default::default();
+    if hazy {
         let c = crate::render::particles::linear(air.color);
-        ([air.dim, air.glow], [c.red, c.green, c.blue])
-    });
+        grid.air = ([air.dim, air.glow], [c.red, c.green, c.blue]);
+    }
     grid.snow = snow_def.map_or([[0.0; 3]; 2], |def| {
         [def.color, def.shade].map(|c| {
             let c = crate::render::particles::linear(c);
@@ -746,8 +746,7 @@ fn place_creature_shadows(
         let content = view.content();
         let seen = (motion.standing(view, time))
             .map(|(a, p)| (motion.actor_pos(a.id, p, time), a.glyph(content)));
-        let unseen = (view.unseen_casters().iter())
-            .map(|c| (glam::Vec2::new(c.pos.x as f32, c.pos.y as f32), c.glyph));
+        let unseen = (view.unseen_casters().iter()).map(|c| (point(c.pos), c.glyph));
         for (at, glyph) in seen.chain(unseen) {
             let home = at.round();
             let [x, y] = (home.as_ivec2() - corner).to_array();
@@ -825,7 +824,7 @@ fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> F
 /// shader (`Console::set_ground`): its snow (`snow.rs`) and the noise profiles of the terrain's
 /// glyph and of the ground's background. The glyph of what is over all, else of the pile (known
 /// stairs keep theirs, in its colour), else of the terrain; char and then blood over the snow
-/// ([`scorch::charred`], [`blood::stained`]), the zone's tint, and a remembered cell dimmed.
+/// ([`blood::laid`]), the zone's tint, and a remembered cell dimmed.
 fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 8]) {
     let content = view.content();
     let def = content.terrain(f.terrain);
@@ -867,11 +866,14 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 8]) 
         (bg, snowed[0], bg_noise) = (def.color, 0, 0);
     }
     let (fg, bg) = match f.char {
-        Some(char) => scorch::charred((fg, bg), char, wall, over),
+        Some(char) => blood::laid((fg, bg), char, char.color, &blood::CHAR, wall, over),
         None => (fg, bg),
     };
     let (fg, bg) = match f.stain {
-        Some(stain) => blood::stained((fg, bg), stain, view.time(), wall, over),
+        Some(stain) => {
+            let color = blood::color(stain, view.time());
+            blood::laid((fg, bg), stain, color, &blood::BLOOD, wall, over)
+        }
         None => (fg, bg),
     };
     let bg = f.zone.map_or(bg, |kind| zone_tint::tinted(bg, kind));
@@ -2234,7 +2236,7 @@ mod tests {
         assert_eq!(sent("bb", false, false).0.solid, None, "the effects off");
         let (grid, (brazier, _)) = sent("bb", true, false);
         assert!(!grid.shadows, "corner shadows stay off");
-        assert!(grid.air.is_some(), "the fog is on");
+        assert_ne!(grid.air, Default::default(), "the fog is on");
         let solid = grid.solid.expect("the cells, for the air");
         let margin = crate::frontend::SOLID_MARGIN;
         let at = |x: u32, y: u32| ((y + margin) * solid.size[0] + x + margin) as usize;
@@ -2248,7 +2250,7 @@ mod tests {
         assert!(solid.heat.is_empty(), "the heat haze off");
         let (clear, _) = sent("..", true, false);
         assert!(clear.solid.expect("the cells").air_spread.is_empty());
-        assert_eq!(clear.air, None, "clear air: no fog");
+        assert_eq!(clear.air, Default::default(), "clear air: no fog");
         let (grid, (_, heat)) = sent("bb", false, true);
         let solid = grid.solid.expect("the cells, for the heat");
         assert!(heat > 0 && solid.heat[at(1, 1)] == heat);

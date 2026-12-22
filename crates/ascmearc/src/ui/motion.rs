@@ -18,6 +18,7 @@ use crate::game::Game;
 use crate::looks::Looks;
 use crate::render::Effects;
 use crate::render::console::Console;
+use crate::render::grid::point;
 use ascmearc_core::perception::{PerceptionView, SeenActor};
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{AttackKind, Event, Pos};
@@ -63,10 +64,6 @@ impl Ease {
     }
 }
 
-fn cell(p: Pos) -> Vec2 {
-    Vec2::new(p.x as f32, p.y as f32)
-}
-
 /// A creature sliding along the cells it stepped through this turn into the one it now occupies.
 #[derive(Clone, Debug, PartialEq)]
 struct Slide {
@@ -95,7 +92,7 @@ impl Slide {
     fn at(&self, time: f32) -> Vec2 {
         let along = ease_out((time - self.start) / self.seconds()) * self.steps() as f32;
         let i = (along.floor() as usize).min(self.steps() - 1);
-        let (a, b) = (cell(self.path[i]), cell(self.path[i + 1]));
+        let (a, b) = (point(self.path[i]), point(self.path[i + 1]));
         a + (b - a) * (along - i as f32)
     }
 
@@ -236,7 +233,7 @@ impl Motion {
             .slides
             .iter()
             .find(|s| s.actor == actor && s.to() == pos)
-            .map_or(cell(pos), |s| s.at(time));
+            .map_or(point(pos), |s| s.at(time));
         let lunge = self
             .lunges
             .iter()
@@ -251,7 +248,7 @@ impl Motion {
     pub fn slide(&self, actor: ActorId, pos: Pos) -> Option<(Vec2, f32, f32)> {
         (self.slides.iter())
             .find(|s| s.actor == actor && s.to() == pos)
-            .map(|s| (cell(s.path[0]), s.start, s.start + s.seconds()))
+            .map(|s| (point(s.path[0]), s.start, s.start + s.seconds()))
     }
 
     /// How a creature standing at `pos` flinches at `time`: unmoved and unpaled if it is not.

@@ -14,6 +14,7 @@
 
 use crate::looks::{Afterglow, Anims};
 use crate::render::color::LinearRgba;
+use crate::render::grid::point;
 use crate::render::particles::linear;
 use crate::render::post::emissive;
 use crate::render::rng::{Rng, cell_key};
@@ -96,7 +97,7 @@ pub(super) fn draw(
         };
         let mut color = emissive(base, glow * BLOOM * h);
         color.alpha = COVER * h;
-        put(Vec2::new(p.x as f32, p.y as f32), ch, color, 1.0, 0.0);
+        put(point(p), ch, color, 1.0, 0.0);
     }
 }
 

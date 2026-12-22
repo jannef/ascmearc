@@ -29,7 +29,7 @@ use crate::looks::Looks;
 use crate::looks::{ParticleTrigger, Placement, Source};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, GlyphLight};
-use crate::render::grid::MapGrid;
+use crate::render::grid::{MapGrid, point};
 use crate::render::lighting::{ACTOR_FLOOR, TransientLight, Transients};
 use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::{Effects, VisualTime};
@@ -57,10 +57,6 @@ const TRAIL: [(f32, f32); 3] = [(0.35, 0.28), (0.6, 0.16), (0.85, 0.07)];
 const TRAIL_GLYPH: char = '·';
 /// Seed bit that keeps a flight's particles apart from other sources.
 const FLIGHT_KEY: u64 = 1 << 62;
-
-fn cell(p: Pos) -> Vec2 {
-    Vec2::new(p.x as f32, p.y as f32)
-}
 
 /// The cell a glyph at `at` (its top-left, in level cells) is over.
 fn cell_under(at: Vec2) -> Pos {
@@ -94,15 +90,15 @@ impl Flight {
     fn new(object: ObjectId, from: Option<Pos>, path: &[Pos], end: MissileEnd) -> Option<Self> {
         let (&first, &last) = (path.first()?, path.last()?);
         let back = from.unwrap_or(first);
-        let way = (cell(last) - cell(back)).normalize_or_zero();
+        let way = (point(last) - point(back)).normalize_or_zero();
         let start_at = match from {
-            Some(f) => cell(f) + way * 0.5,
-            None => cell(first) - way * 0.5,
+            Some(f) => point(f) + way * 0.5,
+            None => point(first) - way * 0.5,
         };
         let (to, lands) = match end {
-            MissileEnd::Fell => (cell(last), Some(last)),
-            MissileEnd::Struck => (cell(last) - way * 0.3, Some(last)),
-            MissileEnd::Unseen => (cell(last) + way * 0.5, None),
+            MissileEnd::Fell => (point(last), Some(last)),
+            MissileEnd::Struck => (point(last) - way * 0.3, Some(last)),
+            MissileEnd::Unseen => (point(last) + way * 0.5, None),
         };
         Some(Self {
             object,
@@ -240,7 +236,7 @@ pub(super) fn reaches(event: &Event, cell_at: Pos) -> Option<f32> {
     }
     // How far along its line the missile strikes the cell (as `Flight::new` ends a strike), and
     // the moment `Flight::along` gets there: x + EASE x (1 - x) = share, solved for x.
-    let strikes = cell(cell_at) - flight.way * 0.3;
+    let strikes = point(cell_at) - flight.way * 0.3;
     let share = ((strikes - flight.from).dot(span) / length).clamp(0.0, 1.0);
     let b = 1.0 + EASE;
     let x = (b - (b * b - 4.0 * EASE * share).max(0.0).sqrt()) / (2.0 * EASE);

@@ -29,7 +29,7 @@ use crate::looks::{GlyphAnim, Looks};
 use crate::render::anim::{self, Curve, MAX_CYCLE_FRAMES};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{Bands, Change, FreeGlyph, FreeGlyphs, Look, Own};
-use crate::render::grid::MapGrid;
+use crate::render::grid::{MapGrid, point};
 use crate::render::lighting::ACTOR_FLOOR;
 use crate::render::particles::linear;
 use crate::render::{Effects, VisualTime};
@@ -69,7 +69,7 @@ pub(super) fn emit(
     for &(p, terrain) in grid.free_terrain.iter().filter(|(p, _)| shown(p)) {
         let def = content.terrain(terrain);
         let phase = anim::cell_phase(p);
-        let at = Vec2::new(p.x as f32, p.y as f32);
+        let at = point(p);
         let mut g = glyph(grid, at, def.glyph, palette(def.fg));
         // Its pulse is the shader's, its shimmer or cycle too: the glyph is the same every frame.
         let anim = looks.anims.terrain(terrain);
@@ -102,7 +102,7 @@ pub(super) fn emit(
         // A flinch from a blow: a lean of a pixel or two, and a pale blink before the light.
         let flinch = motion.flinch(actor.id, stands, time);
         let lean = flinch.lean * grid.cell.x;
-        let home = Vec2::new(stands.x as f32, stands.y as f32);
+        let home = point(stands);
         let colours = bands(&view, actor);
         let fg = colours.first().copied().unwrap_or(actor.fg(content));
         // The unaware mark, before the palette and the light, on the glyph and every band: at
@@ -434,7 +434,7 @@ mod tests {
             .expect("an unaware creature in one colour");
         let def = view.content().creature(actor.creature);
         let (fg, pos) = (actor.fg(view.content()), actor.pos);
-        let at = scene.1.to_screen(Vec2::new(pos.x as f32, pos.y as f32));
+        let at = scene.1.to_screen(point(pos));
         let unaware = |effects: &Effects| {
             let glyphs = made(&scene, effects, 0.0);
             *glyphs.iter().find(|g| g.pos == at).expect("its glyph")
@@ -442,7 +442,7 @@ mod tests {
         let g = unaware(&Effects::default());
         let palette = Settings::default().palette;
         let colour = |mix: f32| linear(palette.apply(unaware_tint(fg, mix), Role::Fg));
-        let home = Vec2::new(pos.x as f32, pos.y as f32);
+        let home = point(pos);
         let far = g.look.and_then(|l| l.breath).expect("it breathes");
         assert_eq!(g.color, colour(0.15));
         assert_eq!(far[0], colour(0.35));
@@ -569,7 +569,7 @@ mod tests {
             &settings,
             (&mut Own::default(), &mut free),
         );
-        let at = Vec2::new(player.x as f32, player.y as f32);
+        let at = point(player);
         let g = (free.glyphs().iter())
             .find(|g| g.pos == grid.to_screen(at))
             .expect("the player's glyph");

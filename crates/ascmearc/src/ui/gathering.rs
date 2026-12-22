@@ -12,12 +12,12 @@
 
 use super::particle_when::{holds_at, holds_here};
 use crate::looks::{Looks, ParticleTrigger};
+use crate::render::grid::point;
 use crate::render::particles::{Emitters, Placer, Row, key, lasts, linear};
 use crate::settings::Role;
 use ascmearc_core::content::School;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::{Event, Pos};
-use glam::Vec2;
 
 /// Seed bit that keeps the specks' randomness apart from the spell effect's own.
 const GATHER_KEY: u64 = 1 << 59;
@@ -56,7 +56,7 @@ pub(super) fn emit(
             .palette
             .apply(placer.looks.spell_glow.color(school), Role::Fg),
     );
-    let at = Vec2::new(origin.x as f32, origin.y as f32);
+    let at = point(origin);
     for (i, p) in cast_placements(placer.looks) {
         if !holds_here(&p.when, view) || !holds_at(&p.when, view, origin) {
             continue;

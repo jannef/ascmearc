@@ -410,7 +410,7 @@ impl Client {
     fn wait(&mut self, frame: &Frame, fading: bool) -> std::time::Duration {
         use std::time::Duration;
         let run = self.map.shows_run();
-        let moves = self.motion.moves(frame, fading, run);
+        let moves = self.motion.moves(frame, fading);
         let (quality, effects) = (self.settings.graphics_quality, &self.rendering.effects);
         let (pace, time) = (&self.content.3.pace, self.rendering.visual.seconds);
         let still = if run {
@@ -1579,7 +1579,11 @@ mod tests {
         }
 
         let mut client = client();
-        client.run = Some(run());
+        let mut run = run();
+        // A sound's marker, its ring gone, stands still too.
+        let at = run.world.perception().viewer();
+        (run.last_outcome.events).push(ascmearc_core::Event::VoiceThrown { at });
+        client.run = Some(run);
         client.settings.effects = EffectSwitches {
             motion: true,
             ..EffectSwitches::ALL_OFF

@@ -473,6 +473,7 @@ pub(crate) fn compose(
     atlas: &GlyphAtlas,
     sent: &mut Sent,
 ) -> frontend::FreeGlyphs {
+    let ([air_dim, air_glow], air_color) = grid.air;
     let params = frontend::FreeGlyphParams {
         clip_min: free.clip.min.to_array(),
         clip_max: free.clip.max.to_array(),
@@ -488,9 +489,9 @@ pub(crate) fn compose(
         grid_cell: grid.cell.max(Vec2::ONE).to_array(),
         shape_lean: lean,
         keep,
-        air_dim: grid.air.map_or(0.0, |([dim, _], _)| dim),
-        air_glow: grid.air.map_or(0.0, |([_, glow], _)| glow),
-        air_color: grid.air.map_or([0.0; 3], |(_, color)| color),
+        air_dim,
+        air_glow,
+        air_color,
     };
     let sky = (resend || sent.sky.0 != free.sky.size || sent.sky.1 != free.sky.open).then(|| {
         sent.sky.0 = free.sky.size;

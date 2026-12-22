@@ -61,11 +61,10 @@ pub(crate) struct Shared<'a> {
     pub font: &'a Font,
     pub visual: &'a VisualTime,
     pub effects: &'a Effects,
-    /// How the map reads its light, whether creatures cast shadows, and whether open cells
-    /// beside solid terrain are shadowed.
+    /// How the map reads its light, and whether creatures cast shadows and open cells beside
+    /// solid terrain are shadowed.
     pub light_mode: LightMode,
-    pub creature_shadows: bool,
-    pub corner_shadows: bool,
+    pub shadows: bool,
     pub looks: &'a Looks,
 }
 
@@ -80,8 +79,7 @@ impl<'a> Shared<'a> {
             visual: &rendering.visual,
             effects: &rendering.effects,
             light_mode: rendering.light_mode,
-            creature_shadows: rendering.creature_shadows,
-            corner_shadows: rendering.corner_shadows,
+            shadows: rendering.shadows,
             looks,
         }
     }
@@ -192,7 +190,7 @@ struct Memory {
     /// Who drew on the map's layers last ([`MapPresentation::take`]).
     owner: Option<Layers>,
     last: LastBeat,
-    /// The console's layout, the animation table, the effect switches (with the corner shadows),
+    /// The console's layout, the animation table, the effect switches (with the shadows),
     /// and the overlays as last seen: one look a frame, for the steps that ask whether one changed.
     layout: Option<u32>,
     anims: Seen,
@@ -204,11 +202,14 @@ struct Memory {
     halos: altar_halo::Halos,
     sources: effects::Sources,
     burning: flames::Burning,
-    /// The glyphs of the creatures and the terrain on the free-glyph layer, of the sensed
-    /// marks, and of the line of fire, as last pushed (`FreeGlyphs::renew`).
+    /// The glyphs of the creatures and the terrain on the free-glyph layer, of the heard
+    /// sounds, of the sensed marks, of the line of fire, and of the standing flames, as last
+    /// pushed (`FreeGlyphs::renew`).
     creatures: Own,
+    sounds: Own,
     sensed: Own,
     path: Own,
+    flames: Own,
     /// Fire on the ground by its own clock, and its burn mask (`Frame::burn` in a run).
     fire: fire_burn::Fire,
     /// The cells running spell effects and burning missiles were seen over, this frame.
@@ -389,8 +390,7 @@ impl MapPresentation {
             visual,
             effects,
             light_mode,
-            creature_shadows,
-            corner_shadows,
+            shadows,
             looks,
         } = shared;
         self.take(Layers::Run);
@@ -398,7 +398,7 @@ impl MapPresentation {
         // What changed since the steps last ran, of what has no reader but them.
         let layout_changed = m.layout.replace(layout.generation) != Some(layout.generation);
         let anims_changed = m.anims.changed(anims.revision());
-        let switches = (*effects, corner_shadows);
+        let switches = (*effects, shadows);
         let effects_changed = m.switches.replace(switches) != Some(switches);
         let overlays_changed = m.overlays.changed(overlays.revision());
         let beat = m.last.beat(game, visual);
@@ -446,7 +446,7 @@ impl MapPresentation {
             visual,
             (anims, atlas, looks),
             overlays,
-            (effects, corner_shadows),
+            (effects, shadows),
             m.fire.shown(),
             light_fx,
             &mut self.grid,
@@ -479,7 +479,7 @@ impl MapPresentation {
             flicker: effects.flicker && !flat,
             ease: (effects.motion && !flat).then_some(visual),
             clouds: clouds::shadows(&view, effects).filter(|_| !flat),
-            shadows: creature_shadows,
+            shadows,
             glyph_shadows: self.grid.shadows,
             sheen: looks.shape_light.highlights.numbers(),
             held: Some(&self.grid.held),
@@ -536,7 +536,8 @@ impl MapPresentation {
         );
         rain::emit(game, effects, placer, m.mask.sight(), emitters);
         fields::emit(game, effects, placer, m.mask.sight(), emitters);
-        sounds::emit(game, grid, &beat, effects, settings, free);
+        let own = (&mut m.sounds, &mut *free);
+        sounds::emit(game, grid, &beat, effects, settings, own);
         sensed::emit(game, grid, settings, (&mut m.sensed, free));
         // The dead fading, under the living.
         dying::emit(
@@ -579,7 +580,7 @@ impl MapPresentation {
             visual,
             effects,
             settings,
-            free,
+            (&mut m.flames, free),
             (&m.fire, &looks.effects),
             &mut m.burning,
         );
