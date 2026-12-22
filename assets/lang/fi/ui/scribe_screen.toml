@@ -4,10 +4,6 @@
 of = "e96f79"
 text = "noin {time:bare}"
 
-[back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [blanks]
 of = "a5c33c"
 by = "n.number"
@@ -30,14 +26,6 @@ text = "Et osaa yhtään loitsua, jonka voisit kirjoittaa."
 of = "249d00"
 text = "Kirjuri: mikä loitsu?"
 
-[write]
-of = "1cc6e4"
-text = "{confirm:bare} kirjoita"
-
-[write_a]
-of = "014644"
-text = "a tai {confirm:bare} kirjoita"
-
-[write_letters]
-of = "972603"
-text = "a-{last:bare} tai {confirm:bare} kirjoita"
+[verb]
+of = "fc1324"
+text = "kirjoita"

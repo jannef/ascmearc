@@ -687,7 +687,7 @@ pub(in crate::world) fn instantiate_level(
     state.pre_roll_ice(content, lights, id);
     make_creatures(state, content, (id, template), Pos::new(0, 0));
     // An escort a quest has waiting here (`escort_waits.rs`).
-    crate::world::people::escort_waits::place_waiting(state, content, id);
+    crate::world::people::escort_waits::place_waiting(state, content);
     // An aristocrat's own servant, in the town that keeps them (`stipend.rs`).
     crate::world::classes::stipend::place_servant(state, content, id);
     // What a forgotten floor dropped, if this is where it turns up (`forgotten.rs`).

@@ -162,9 +162,7 @@ impl DialogueScreen {
     /// Applies a key press: a topic's number (or Enter on the selected one) asks about it, the
     /// arrows move the selection, Esc or the chat key leaves.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
-        let own_key = (press.binding.as_ref())
-            .is_some_and(|key| bindings.owner(key) == Some(KeyCommand::Chat));
-        if own_key || press.nav == Nav::Back {
+        if press.is(bindings, KeyCommand::Chat) || press.nav == Nav::Back {
             return ScreenAction::Close;
         }
         let n = self.topics.len();
@@ -291,12 +289,7 @@ impl DialogueScreen {
             n => n as i32 + 1,
         };
         let h = said.len() as i32 + topic_rows + 5;
-        let title = if self.name.is_empty() {
-            String::new()
-        } else {
-            format!(" {} ", self.name)
-        };
-        let panel = Panel::new(console, &title, WIDTH, h);
+        let panel = Panel::new(console, &self.name, WIDTH, h);
         let x = panel.inner_x();
         let mut y = panel.body_top(console, &self.scroll);
         for line in &said {

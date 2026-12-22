@@ -112,7 +112,7 @@ fn the_girl_in_the_run_is_found_by_her_npc_id_alone() {
     let girl = aelfruns(&w)[0].id;
     let others = (w.state.actors.keys().copied()).filter(|&id| id != girl);
     crate::world::turn::actors::probe::watch(others.collect());
-    crate::world::people::escort_waits::place_waiting(&mut w.state, &CONTENT, BOTTOM);
+    crate::world::people::escort_waits::place_waiting(&mut w.state, &CONTENT);
     assert_eq!(crate::world::turn::actors::probe::touched(), 0);
 }
 

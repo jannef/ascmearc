@@ -5,20 +5,13 @@
 # text to its panel: a translation longer than the room is cut with `…`, which the screen
 # snapshots check (docs/dev/localization.md "UI text").
 
-[back]
-text = "Esc back"
-
 # The list when the character knows no recipe of the profession.
 [none]
 text = "You know no recipe of it."
 
-# The footer's hint to make a recipe: `confirm`, the key.
-[make_a]
-text = "a or {confirm:bare} make"
-
-# `last`, the letter of the last row on the page.
-[make_letters]
-text = "a-{last:bare} or {confirm:bare} make"
+# What choosing a row does, in the footer.
+[verb]
+text = "make"
 
 # The group of the recipes every character knows.
 [work]

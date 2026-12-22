@@ -1,18 +1,17 @@
-//! The air on the map (`assets/data/air_glow.toml`): how thick the air is with smoke,
+//! The air on the map (`assets/data/looks/air_glow.toml`): how thick the air is with smoke,
 //! gas, or falling snow on a cell, how much such air dims what lies in it, and how much of the
 //! light that falls in it it glows with.
 //!
 //! The client sends what the player perceives of it, the GPU spreads it and draws the fog
 //! (`crates/ascmearc/src/ui/air_glow.rs`, docs/dev/rendering.md "The effects, one line each").
-//! Presentation only: no rule reads it, so it is not in the content fingerprint.
 //!
 //! Load-time checks: every zone kind, weather, and terrain exists and is named once; every
 //! density is 0 to 1, `dim` and `glow` finite and not below 0, and a terrain's `reach` at most
 //! [`MOST_REACH`].
 
-use super::{Content, ContentError, TerrainId, ZoneKind};
-use crate::color::Rgb;
-use crate::weather::Weather;
+use ascmearc_core::color::Rgb;
+use ascmearc_core::content::{Content, ContentError, Ref, TerrainDef, TerrainId, ZoneKind};
+use ascmearc_core::weather::Weather;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -91,7 +90,7 @@ struct File {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TerrainRow {
-    terrain: Vec<super::Ref<super::TerrainDef>>,
+    terrain: Vec<Ref<TerrainDef>>,
     density: f32,
     #[serde(default)]
     reach: u8,
@@ -105,7 +104,7 @@ fn share(what: &str, x: f32) -> Result<f32, String> {
     }
 }
 
-/// Parses and checks `data/air_glow.toml` against the loaded terrains.
+/// Parses and checks `data/looks/air_glow.toml` against the loaded terrains.
 pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<AirGlow, ContentError> {
     let err = |m: String| ContentError::new(path, m);
     let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -163,7 +162,7 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<AirGlow
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::builtin as content;
+    use crate::test_support::CONTENT;
 
     const AIR: &str = "color = \"#c0c4cc\"\ndim = 0.3\nglow = 0.5\n\n[zone]\nsmoke = 1\n\n\
                        [snow]\nrain = 0.3\nheavy = 0.6\n\n[[terrain]]\nterrain = [\"brazier\"]\n\
@@ -171,9 +170,8 @@ mod tests {
 
     #[test]
     fn reads_the_air_of_zones_snow_and_terrain() {
-        let c = content();
-        let air = super::super::table::tests::in_builtin(|| parse("air_glow.toml", AIR, &c))
-            .expect("parses");
+        let c = &CONTENT;
+        let air = (c.naming(|| parse("air_glow.toml", AIR, c))).expect("parses");
         assert_eq!(air.zone(ZoneKind::Smoke), 1.0);
         assert_eq!(air.zone(ZoneKind::Fire), 0.0, "not named: none");
         assert_eq!(air.snow(Weather::HeavyRain), 0.6);
@@ -185,7 +183,7 @@ mod tests {
 
     #[test]
     fn refuses_unknown_names_and_bad_numbers() {
-        let c = content();
+        let c = &CONTENT;
         for bad in [
             AIR.replace("smoke = 1", "steam = 1"),
             AIR.replace("heavy = 0.6", "hail = 0.6"),
@@ -197,7 +195,7 @@ mod tests {
             AIR.replace("reach = 1", "reach = 9"),
             AIR.replace("reach = 1", "reach = 1\nspread = 2"),
         ] {
-            let read = super::super::table::tests::in_builtin(|| parse("air_glow.toml", &bad, &c));
+            let read = c.naming(|| parse("air_glow.toml", &bad, c));
             assert!(read.is_err(), "{bad}");
         }
     }

@@ -18,10 +18,11 @@ use super::console::CellAnim;
 use super::water::flow_byte;
 use crate::client::watch::Revision;
 use crate::frontend::{GridAnim, GridAnims};
+use crate::looks::{Anims, GlyphAnim};
 use crate::settings::{Palette, Role};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, Flow, GlyphAnim, TerrainId};
+use ascmearc_core::content::{Content, Flow, TerrainId};
 use glam::Vec2;
 use std::f32::consts::{PI, TAU};
 
@@ -221,15 +222,15 @@ impl AnimTable {
     /// Builds the table for `content`; `slot` maps a glyph to its atlas slot. With `enabled`
     /// false (glyph animation off) nothing animates.
     pub fn new(
-        content: &Content,
+        (content, anims): (&Content, &Anims),
         slot: impl Fn(char) -> u16,
         enabled: bool,
         palette: Palette,
     ) -> Self {
         let mut table = Self::default();
         let mut next = 0;
-        for def in content.terrain_defs() {
-            let anim = def.anim.as_ref().filter(|_| enabled);
+        for (id, def) in (0..).map(TerrainId).zip(content.terrain_defs()) {
+            let anim = anims.terrain(id).filter(|_| enabled);
             let entry = match anim {
                 None => None,
                 Some(GlyphAnim::Pulse { .. }) => Some(TerrainAnim::Free),
@@ -338,6 +339,7 @@ fn grid_anim(anim: &GlyphAnim, slot: impl Fn(char) -> u16, palette: Palette) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::LOOKS;
 
     #[test]
     fn shader_constants_match() {
@@ -554,7 +556,7 @@ mod tests {
         let water = content.terrain_id("water").expect("water exists");
         let altar = content.terrain_id("altar").expect("altar exists");
         let floor = content.terrain_id("floor").expect("floor exists");
-        let table = AnimTable::new(&content, |_| 7, true, Palette::Default);
+        let table = AnimTable::new((&content, &LOOKS.anims), |_| 7, true, Palette::Default);
         assert!(matches!(
             table.terrain(water),
             Some(TerrainAnim::Grid {
@@ -571,7 +573,7 @@ mod tests {
         assert!(still.glint > 0.0, "still water glints");
         assert_eq!(table.cell(floor, Pos::new(4, 2), None), CellAnim::STILL);
 
-        let reduced = AnimTable::new(&content, |_| 7, false, Palette::Default);
+        let reduced = AnimTable::new((&content, &LOOKS.anims), |_| 7, false, Palette::Default);
         assert_eq!(reduced.terrain(water), None);
         assert_eq!(reduced.terrain(altar), None);
     }
@@ -581,7 +583,7 @@ mod tests {
         let content = crate::test_support::CONTENT.clone();
         let running = content.terrain_id("running_water").expect("running water");
         let water = content.terrain_id("water").expect("still water");
-        let table = AnimTable::new(&content, |_| 7, true, Palette::Default);
+        let table = AnimTable::new((&content, &LOOKS.anims), |_| 7, true, Palette::Default);
         assert!(matches!(
             table.terrain(running),
             Some(TerrainAnim::Grid { flows: true, .. })
@@ -594,7 +596,7 @@ mod tests {
         assert_eq!(table.cell(running, Pos::new(4, 2), None).flow, 0);
         assert_eq!(table.cell(water, Pos::new(4, 2), Some(south)).flow, 0);
         // Reduced effects: nothing animates, so no flow either.
-        let reduced = AnimTable::new(&content, |_| 7, false, Palette::Default);
+        let reduced = AnimTable::new((&content, &LOOKS.anims), |_| 7, false, Palette::Default);
         assert_eq!(
             reduced.cell(running, Pos::new(4, 2), Some(south)),
             CellAnim::STILL

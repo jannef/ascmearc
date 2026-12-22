@@ -18,8 +18,8 @@
 //! flashes play one after another, whoever cast them: overlapping they would flicker.
 
 use super::{missiles, motion, spells};
+use crate::looks::Looks;
 use crate::render::spells::Timeline;
-use ascmearc_core::content::Content;
 use ascmearc_core::{AttackKind, Event};
 
 /// The least time between the beginnings of two actions' missiles or spells, in seconds: two
@@ -44,10 +44,10 @@ pub(crate) struct Moment {
 }
 
 /// The span of `event`, if it is an effect. Several lunges of one action are one.
-fn span(content: &Content, event: &Event, motion: bool) -> Option<Span> {
+fn span(looks: &Looks, event: &Event, motion: bool) -> Option<Span> {
     match event {
         Event::Missile { .. } => missiles::span(event, motion),
-        Event::Spell { .. } => spells::span(content, event, motion),
+        Event::Spell { .. } => spells::span(looks, event, motion),
         Event::Attacked {
             kind: AttackKind::Melee,
             ..
@@ -60,14 +60,14 @@ fn span(content: &Content, event: &Event, motion: bool) -> Option<Span> {
 }
 
 /// When each of a turn's `events` is seen (module docs).
-pub(crate) fn moments(content: &Content, events: &[Event], motion: bool) -> Vec<Moment> {
+pub(crate) fn moments(looks: &Looks, events: &[Event], motion: bool) -> Vec<Moment> {
     // The last effect's beginning, its strike, and when its action's next and the next action's
     // may begin; when the last happening fell; and the last effect itself, if a missile.
     let (mut begun, mut struck, mut next, mut apart) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
     let (mut fell, mut missile) = (0.0f32, None);
     let mut moments = Vec::with_capacity(events.len());
     for event in events {
-        if let Some(span) = span(content, event, motion) {
+        if let Some(span) = span(looks, event, motion) {
             begun = begun.max(next).max(struck - span.strikes);
             fell = struck;
             struck = struck.max(begun + span.strikes);
@@ -102,14 +102,14 @@ pub(crate) fn moments(content: &Content, events: &[Event], motion: bool) -> Vec<
 
 /// Each spell effect of the turn by its event's index, with its effect's index, when it begins,
 /// and its timeline (the starts of its phases).
-pub(crate) fn spells(content: &Content, events: &[Event]) -> Vec<(usize, usize, f32, Timeline)> {
-    spells::schedule(content, events, true).collect()
+pub(crate) fn spells(looks: &Looks, events: &[Event]) -> Vec<(usize, usize, f32, Timeline)> {
+    spells::schedule(looks, events, true).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::CONTENT;
+    use crate::test_support::LOOKS;
     use Event::ActionEnds;
     use ascmearc_core::combat::Strike;
     use ascmearc_core::content::ObjectId;
@@ -165,7 +165,7 @@ mod tests {
     }
 
     fn seen(events: &[Event]) -> Vec<Moment> {
-        moments(&CONTENT, events, true)
+        moments(&LOOKS, events, true)
     }
 
     #[test]
@@ -253,7 +253,7 @@ mod tests {
             ActionEnds,
             fireball(3),
         ];
-        let seen = moments(&CONTENT, &events, false);
+        let seen = moments(&LOOKS, &events, false);
         assert_eq!(seen[2].begins, 0.0);
         assert!(seen[4].begins > Timeline::still().end(), "{seen:?}");
     }
@@ -276,9 +276,9 @@ mod tests {
                     _ => ActionEnds,
                 })
                 .collect();
-            let seen = moments(&CONTENT, &events, motion);
+            let seen = moments(&LOOKS, &events, motion);
             let effects: Vec<Moment> = (events.iter().zip(&seen))
-                .filter(|(e, _)| span(&CONTENT, e, motion).is_some())
+                .filter(|(e, _)| span(&LOOKS, e, motion).is_some())
                 .map(|(_, m)| *m)
                 .collect();
             prop_assert!(effects.is_sorted_by_key(|m| m.begins), "{seen:?}");

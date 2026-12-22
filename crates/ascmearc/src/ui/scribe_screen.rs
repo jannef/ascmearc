@@ -10,11 +10,11 @@
 //! and schools' names are their lexicon ids as labels (`text::label`), the time in words core's
 //! (`Duration::spoken`).
 
-use super::menu::{HINTS, Nav, Panel, Press};
-use super::paged_list::{PagedList, Row, draw_header};
+use super::TEXT_DIM;
+use super::menu::{ESC_BACK, Panel, Press};
+use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::text::{label, scribe_screen as T, ui, ui_with};
-use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::Action;
 use ascmearc_core::content::School;
@@ -82,22 +82,11 @@ impl ScribeScreen {
     /// Applies a key press: a letter on the page shown, or Enter on the `>` row, writes that
     /// spell; the list keys move the cursor and turn the page; Esc goes back.
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
-        if press.nav == Nav::Back || (self.spells.is_empty() && press.nav == Nav::Enter) {
-            return ScreenAction::Close;
+        match self.spells.press(press) {
+            Pressed::Close => ScreenAction::Close,
+            Pressed::Choose(row) => self.choose(row),
+            Pressed::Other => ScreenAction::Stay,
         }
-        if let Some(c) = press.text.filter(char::is_ascii_lowercase) {
-            return match self.spells.at_letter(c) {
-                Some(row) => self.choose(row),
-                None => ScreenAction::Stay,
-            };
-        }
-        match press.nav {
-            Nav::Enter => return self.choose(self.spells.cursor()),
-            nav => {
-                self.spells.navigate(nav);
-            }
-        }
-        ScreenAction::Stay
     }
 
     /// Writes the spell of list item `row`.
@@ -114,64 +103,25 @@ impl ScribeScreen {
         // Rows: margin, the blanks' line, a gap, the list, a gap, the footer, the frame.
         self.fit(console.cols(), console.rows());
         let count = self.spells.tallest().max(1) as i32;
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, WIDTH, count + 7);
-        self.spells.draw_label(console, &panel);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, count + 7);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
-        let room = panel.inner_w() - 2;
         let blanks = match self.blanks {
             0 => ui(T::BLANKS_NONE),
             n => ui_with(T::BLANKS, &[("n", Arg::Number(i64::from(n)))]),
         };
-        console.print_in(x + 2, panel.y + 2, &blanks, TEXT_DIM, room);
-        if self.spells.is_empty() && panel.fits(panel.y + 4) {
-            console.print_in(x + 2, panel.y + 4, &ui(T::NONE), TEXT_DIM, room);
-        }
-        for (row, y) in self.spells.rows().into_iter().zip(panel.y + 4..) {
-            if !panel.fits(y) {
-                break;
-            }
-            let (index, letter) = match row {
-                Row::Header(name) => {
-                    draw_header(console, x, y, name);
-                    continue;
-                }
-                Row::Item { index, letter } => (index, letter),
-            };
-            let Some(spell) = self.spells.get(index) else {
-                continue;
-            };
-            let selected = index == self.spells.cursor();
-            let color = if selected { ACCENT } else { TEXT };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
+        console.print_in(x + 2, panel.y + 2, &blanks, TEXT_DIM, panel.inner_w() - 2);
+        let ys = panel.y + 4..panel.body().end;
+        (self.spells).draw(console, &panel, ys, &ui(T::NONE), |console, row| {
+            let (spell, y, color) = (row.item, row.y, row.color());
             // `b - Fireball          78 mana   about 32 minutes`, the page's letter.
-            console.print(x + 2, y, &format!("{letter} - {}", spell.name), color);
+            console.print(x + 2, y, &format!("{} - {}", row.letter, spell.name), color);
             let time_w = (spell.time.chars().count() as i32).min(TIME_W - 1);
             console.print_in(right - time_w, y, &spell.time, TEXT_DIM, TIME_W - 1);
             let mana_x = right - TIME_W - spell.mana.chars().count() as i32;
             console.print(mana_x, y, &spell.mana, color);
-        }
-        let keys = HINTS;
-
-        let confirm = ("confirm", Arg::text(keys.confirm));
-        let write = match self.spells.last_letter() {
-            Some('a') => ui_with(T::WRITE_A, &[confirm]),
-            Some(last) => ui_with(
-                T::WRITE_LETTERS,
-                &[("last", Arg::text(last.to_string())), confirm],
-            ),
-            None => ui_with(T::WRITE, &[confirm]),
-        };
-        let page = (self.spells.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
-        let back = ui(T::BACK);
-        if self.spells.is_empty() {
-            panel.footer(console, &back);
-        } else {
-            panel.footer(console, &format!("{write}   {page}{back}"));
-        }
+        });
+        panel.footer(console, &self.spells.footer(T::VERB, ui(ESC_BACK)));
     }
 }
 

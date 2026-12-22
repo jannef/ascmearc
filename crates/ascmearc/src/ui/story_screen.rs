@@ -13,7 +13,7 @@
 //! It reads the paragraphs from the perception snapshot when it opens
 //! ([`PerceptionView::story`]); no game time passes while it is open.
 
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{ESC_CLOSE, HINTS, Nav, Panel, Press, wrap};
 use super::screens::{ScreenAction, ScreenName};
 use super::scroll::{Line, Scroll};
 use super::text::{story_screen as T, ui, ui_with};
@@ -54,13 +54,8 @@ impl StoryScreen {
     fn new(view: Option<&PerceptionView<'_>>, opening: bool) -> Self {
         let name = view.and_then(|v| v.character()).map(|c| c.name.as_str());
         let title = match name {
-            Some(name) if !name.is_empty() => {
-                format!(
-                    " {} ",
-                    ui_with(T::TITLE_NAMED, &[("name", Arg::text(name))])
-                )
-            }
-            _ => format!(" {} ", ui(T::TITLE_YOUR)),
+            Some(name) if !name.is_empty() => ui_with(T::TITLE_NAMED, &[("name", Arg::text(name))]),
+            _ => ui(T::TITLE_YOUR),
         };
         Self {
             title,
@@ -130,7 +125,7 @@ impl StoryScreen {
         let close = if self.opening {
             ui_with(T::CLOSE_CONTINUE, &[("confirm", Arg::text(HINTS.confirm))])
         } else {
-            ui(T::CLOSE_ESC)
+            ui(ESC_CLOSE)
         };
         panel.footer(console, &self.scroll.footer(false, close));
     }

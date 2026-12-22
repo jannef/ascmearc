@@ -63,8 +63,8 @@ few words' time: half a normal action, 3 seconds (see
   the Mynster as a sister would be. Cold or warm, a temple sells its
   [services](#services) to everyone at the same price.
 - Some have **topics** you can ask about. Chatting with them opens a small screen showing who you
-  are talking to, what they just said, and their topics, numbered. Press a topic's number (or
-  move the `>` marker with the arrows and press `Enter`) to ask. Asking takes no time. The answer
+  are talking to, what they just said, and their topics, the first nine numbered. Press a topic's number
+  (or move the `>` marker with the arrows and press `Enter`) to ask. Asking takes no time. The answer
   appears on the screen and on the message line. `Esc` (or `C`) leaves.
 - Creatures with nothing to say do not answer ("The giant rat doesn't answer."), and anyone
   [hostile](creatures.md#factions) to you is in no mood to talk. Trying still takes the time of a

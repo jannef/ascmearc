@@ -13,15 +13,9 @@ noise = "water"
 # Wading takes twice as long as a step on dry ground, and splashes.
 move_cost = 200
 step_noise = 200
-anim = { kind = "wave", speed = 0.16, amount = 0.05, glint = 0.5 }
 # It freezes below 0 °C, and a fall through the ice into it hurts a little.
 freeze = { below = 0, plunge = "1d3", damage_type = "cold" }
 # Electricity crosses a cell of it at this cost (`conducts` in spells.toml [types]): more than
 # the shallows, less than deep water.
 conducts = 12
 stains = false
-
-# A splash when something wades in.
-[[terrain.particles]]
-kind = "splash"
-on = "step"

@@ -10,7 +10,7 @@
 //! 26 to a page, with a cursor on one to choose; messages are no choices, take as many lines as
 //! they wrap to, and scroll from the newest up.
 
-use super::menu::{Nav, Panel, Press};
+use super::menu::{Nav, Panel, Press, close_hint};
 use super::more;
 use super::screens::ScreenAction;
 use super::scroll::{Line, Scroll};
@@ -55,10 +55,8 @@ impl MessagesScreen {
     /// Applies a key press: up and down scroll a line, the list page keys a panel's height;
     /// Esc, Enter, or the screen's own key closes it.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
-        let key = press.binding.as_ref();
-        let own_key = key.is_some_and(|k| bindings.owner(k) == Some(KeyCommand::Messages));
         match press.nav {
-            _ if own_key => ScreenAction::Close,
+            _ if press.is(bindings, KeyCommand::Messages) => ScreenAction::Close,
             Nav::Back | Nav::Enter => ScreenAction::Close,
             nav => self.scroll.press(nav),
         }
@@ -88,15 +86,11 @@ impl MessagesScreen {
     pub fn draw(&self, console: &mut Console, bindings: &Bindings) {
         let width = WIDTH.min(console.cols() as i32);
         let lines = self.lines(width, bindings);
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, width, lines.len() as i32 + EXTRA);
+        let panel = Panel::new(console, &ui(T::TITLE), width, lines.len() as i32 + EXTRA);
         let (x, y) = (panel.inner_x(), panel.y + 2);
         self.scroll.text(console, (x, y), panel.h - EXTRA, &lines);
         (self.scroll).arrows_around(console, panel.x + panel.w - 2, y);
-        let close = match bindings.key_name(KeyCommand::Messages) {
-            Some(key) => ui_with(T::CLOSE_OWN, &[("own", Arg::text(key))]),
-            None => ui(T::CLOSE),
-        };
+        let close = close_hint(bindings, KeyCommand::Messages);
         let paged = self.scroll.footer(true, close);
         panel.footer(console, &self.scroll.footer(false, paged));
     }

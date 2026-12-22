@@ -4,7 +4,6 @@
 //! spends half the marks, and draws from the levels stream only; replays and saves agree.
 
 use crate::character::CharacterSpec;
-use crate::content::Factor;
 use crate::skills::Trained;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::draws;
@@ -26,8 +25,7 @@ fn set_intelligence(world: &mut World, intelligence: u8) {
 
 /// Grants the XP that takes the player to `level`.
 fn reach(world: &mut World, level: u8) {
-    let spec = world.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(world.content(), spec);
+    let factor = world.experience_factor();
     let need = world.content().experience().threshold_for(level, factor);
     let more = need - world.player_xp();
     run(world, &format!("xp:{more}"));

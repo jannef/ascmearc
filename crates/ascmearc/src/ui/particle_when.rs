@@ -7,8 +7,8 @@
 //! `light` is not read here: a field's is tested by the engine cell by cell (`ui/rain.rs`), and
 //! a point emitter's arrives with the first placement that needs it (the design's §10, PR 9).
 
+use crate::looks::{PlacementWhen, Sun};
 use ascmearc_core::Pos;
-use ascmearc_core::content::{PlacementWhen, Sun};
 use ascmearc_core::perception::PerceptionView;
 
 /// Whether every condition of `when` that is about the level, its sky, and its air holds now:
@@ -36,7 +36,8 @@ pub(super) fn holds_at(when: &PlacementWhen, view: &PerceptionView<'_>, at: Pos)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::content::{LevelKind, Span};
+    use crate::looks::particles::Span;
+    use ascmearc_core::content::LevelKind;
 
     #[test]
     fn no_condition_always_holds() {

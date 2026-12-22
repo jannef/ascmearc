@@ -4,10 +4,6 @@
 of = "98acef"
 text = "{confirm:bare} jatka"
 
-[close_esc]
-of = "12c352"
-text = "Esc sulje"
-
 # `name` is text and cannot take the genitive.
 [title_named]
 of = "cfcf73"

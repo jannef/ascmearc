@@ -6,8 +6,8 @@
 use super::ParticleKindId;
 use super::mask::{MaskNames, MaskSet};
 use super::shape;
-use crate::color::Rgb;
-use crate::content::Ref;
+use ascmearc_core::color::Rgb;
+use ascmearc_core::content::Ref;
 use serde::Deserialize;
 use toml::Value;
 
@@ -418,7 +418,7 @@ pub(super) mod tests {
     use super::*;
 
     /// The least a kind needs: a continuous one.
-    pub(in crate::content::particles) const BASE: &str =
+    pub(in crate::looks::particles) const BASE: &str =
         "id = \"k\"\nglyphs = \"·\"\ncolors = [\"#ffffff\"]\nlife = 1.0\n";
 
     fn parse(text: &str) -> Result<ParticleKind, String> {

@@ -358,10 +358,23 @@ impl Stats {
     /// Changes the score in `stat` by `by` and its potential with it, kept within [`SCORES`]: a
     /// gift (Iron will's Presence +1), past the potential too.
     pub fn gift(&mut self, stat: Stat, by: i32) {
-        let score = adjusted(self.score[stat], by);
-        let potential = adjusted(self.potential[stat], by);
-        self.score[stat] = score;
-        self.potential[stat] = potential.max(score);
+        self.shift(stat, by, by);
+    }
+
+    /// Changes the score in `stat` by `score` and its potential by `potential` (a change of
+    /// race), each kept within [`SCORES`], the potential never below the score. Returns what those
+    /// bounds added to the score and to the potential.
+    pub fn shift(&mut self, stat: Stat, score: i32, potential: i32) -> (i32, i32) {
+        let asked = (
+            i32::from(self.score[stat]) + score,
+            i32::from(self.potential[stat]) + potential,
+        );
+        self.score[stat] = adjusted(self.score[stat], score);
+        self.potential[stat] = adjusted(self.potential[stat], potential).max(self.score[stat]);
+        (
+            i32::from(self.score[stat]) - asked.0,
+            i32::from(self.potential[stat]) - asked.1,
+        )
     }
 
     /// Takes up to `points` off the score in `stat` for good, never

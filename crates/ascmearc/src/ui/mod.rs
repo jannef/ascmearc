@@ -136,6 +136,7 @@ pub use target::{Aim, AimKind, LastTarget};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::input::{Bindings, InputMode, KeyCommand};
+use crate::looks::{Looks, ParticleLimits};
 use crate::render::Rect;
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::atlas::GlyphAtlas;
@@ -148,9 +149,7 @@ use ascmearc_core::ability::Ability;
 use ascmearc_core::blood::Stain;
 use ascmearc_core::burden::Burden;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{
-    Content, LevelKind, ObjectId, ParticleLimits, TerrainId, ZoneKind, data_line,
-};
+use ascmearc_core::content::{Content, LevelKind, ObjectId, TerrainId, ZoneKind, data_line};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Arg, Entry};
 use ascmearc_core::object::Stack;
@@ -393,7 +392,7 @@ fn draw_map_layer(
     dying: &dying::Dying,
     mode: &Tracked<InputMode>,
     visual: &VisualTime,
-    (anims, atlas): (&AnimTable, &GlyphAtlas),
+    (anims, atlas, looks): (&AnimTable, &GlyphAtlas, &Looks),
     overlays: &Tracked<DevOverlays>,
     (effects, corner_shadows): (&Effects, bool),
     fire: &[(Pos, TerrainId)],
@@ -444,7 +443,14 @@ fn draw_map_layer(
         // One margin cell right and below, so a sub-cell offset never shows a gap.
         grid.console.resize(area.w as u32 + 1, area.h as u32 + 1);
         grid.console.clear();
-        draw_map(grid, &view, anims, &key, effects.blood, corner_shadows);
+        draw_map(
+            grid,
+            (&view, looks),
+            anims,
+            &key,
+            effects.blood,
+            corner_shadows,
+        );
         if effects.glow {
             effects::draw_glow(grid, &view, &key.arriving, &key.fire);
         }
@@ -488,7 +494,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// top object's, a known trap's none, the terrain's ([`shine`]), for the painted highlights.
 fn draw_map(
     grid: &mut MapGrid,
-    view: &PerceptionView<'_>,
+    (view, looks): (&PerceptionView<'_>, &Looks),
     anims: &AnimTable,
     key: &MapKey,
     show_blood: bool,
@@ -555,7 +561,7 @@ fn draw_map(
     let solid = (grid.shadows || fog || !heat.is_empty()).then(|| {
         let (air, air_spread) = if fog {
             let at = grid.level_origin - glam::IVec2::splat(margin);
-            air_glow::of_view(view, &key.fire, at, glam::UVec2::from(size))
+            air_glow::of_view((view, looks), &key.fire, at, glam::UVec2::from(size))
         } else {
             Default::default()
         };
@@ -584,7 +590,7 @@ fn draw_map(
             heat,
         }
     });
-    let air = content.air_glow();
+    let air = &looks.air_glow;
     let hazy = solid.as_ref().is_some_and(|s| !s.air.is_empty());
     grid.air = hazy.then(|| {
         let c = crate::render::particles::linear(air.color);
@@ -1372,6 +1378,7 @@ mod tests {
     use super::*;
     use crate::frontend::air_word;
     use crate::render::console::CellAnim;
+    use crate::test_support::LOOKS;
     use ascmearc_core::content::CombatStance;
     use ascmearc_core::content::Content;
     use ascmearc_core::{Action, Dir, Positions, World};
@@ -1985,8 +1992,13 @@ mod tests {
         let (w, h) = (view.width(), view.height());
         let mut grid = MapGrid::default();
         grid.console.resize(w as u32, h as u32);
-        let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
-        draw_map(&mut grid, &view, &anims, &key(w, h), true, false);
+        let anims = AnimTable::new(
+            (view.content(), &LOOKS.anims),
+            |_| 0,
+            true,
+            Default::default(),
+        );
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key(w, h), true, false);
         let depths: Vec<u8> = (0..w * h)
             .filter(|&i| match view.below(Pos::new(i % w, i / w)) {
                 Some(BelowView::Visible(cell)) => view.content().terrain(cell.terrain).snow > 0,
@@ -2023,11 +2035,11 @@ mod tests {
         let mut world = pool_world();
         let view = world.perception();
         let content = view.content();
-        let anims = AnimTable::new(content, |_| 0, true, Default::default());
+        let anims = AnimTable::new((content, &LOOKS.anims), |_| 0, true, Default::default());
         let mut grid = MapGrid::default();
         grid.console.resize(7, 3);
         let key = key(7, 3);
-        draw_map(&mut grid, &view, &anims, &key, true, false);
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, false);
 
         let at = |x: i32, y: i32| (y * 7 + x) as usize;
         let cell = |x, y| grid.console.get(x, y);
@@ -2043,7 +2055,7 @@ mod tests {
         let altar = content.terrain_id("altar").expect("altar exists");
         world.apply(&Action::Open(Dir::E));
         let view = world.perception();
-        draw_map(&mut grid, &view, &anims, &key, true, false);
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, false);
         assert_eq!(grid.free_terrain, vec![(Pos::new(5, 1), altar)]);
         grid.hide(Vec::new());
         assert_eq!(grid.console.get(5, 1).map(|c| c.ch), Some(' '));
@@ -2092,13 +2104,13 @@ mod tests {
         let world = World::new(Arc::new(content), "over", None).expect("scenario starts");
         let view = world.perception();
         let content = view.content();
-        let anims = AnimTable::new(content, |_| 0, true, Default::default());
+        let anims = AnimTable::new((content, &LOOKS.anims), |_| 0, true, Default::default());
         let dagger = content.object_id("dagger").unwrap();
         let [pile, bare, player, _, stairs, chest] = [1, 2, 3, 4, 5, 6].map(|x| Pos::new(x, 1));
         assert!(view.chest_at(chest).is_some());
         let mut grid = MapGrid::default();
         grid.console.resize(8, 3);
-        draw_map(&mut grid, &view, &anims, &key(8, 3), true, false);
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key(8, 3), true, false);
         let drawn = grid.console.cells().to_vec();
         let over = [pile, bare, stairs, chest];
         let held = MapKey {
@@ -2141,12 +2153,17 @@ mod tests {
         let content = Content::load(&files).expect("test content loads");
         let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
         let view = world.perception();
-        let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
+        let anims = AnimTable::new(
+            (view.content(), &LOOKS.anims),
+            |_| 0,
+            true,
+            Default::default(),
+        );
         let key = key(7, 6);
         let sent = |shadows: bool| {
             let mut grid = MapGrid::default();
             grid.console.resize(7, 6);
-            draw_map(&mut grid, &view, &anims, &key, true, shadows);
+            draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, shadows);
             grid.solid
         };
         assert_eq!(sent(false), None);
@@ -2195,12 +2212,17 @@ mod tests {
         let content = Content::load(&files).expect("test content loads");
         let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
         let view = world.perception();
-        let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
+        let anims = AnimTable::new(
+            (view.content(), &LOOKS.anims),
+            |_| 0,
+            true,
+            Default::default(),
+        );
         let key = key(10, 3);
         let sent = |shadows: bool| {
             let mut grid = MapGrid::default();
             grid.console.resize(10, 3);
-            draw_map(&mut grid, &view, &anims, &key, true, shadows);
+            draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, shadows);
             let atlas = GlyphAtlas::default();
             place_creature_shadows(&mut grid, &view, &Motion::default(), 0.0, &atlas);
             grid.solid
@@ -2257,7 +2279,12 @@ mod tests {
             let content = Content::load(&files).expect("test content loads");
             let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
             let view = world.perception();
-            let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
+            let anims = AnimTable::new(
+                (view.content(), &LOOKS.anims),
+                |_| 0,
+                true,
+                Default::default(),
+            );
             let key = MapKey {
                 light_fx,
                 haze,
@@ -2265,10 +2292,10 @@ mod tests {
             };
             let mut grid = MapGrid::default();
             grid.console.resize(7, 3);
-            draw_map(&mut grid, &view, &anims, &key, true, false);
+            draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, false);
             let brazier = view.content().terrain_id("brazier").unwrap();
             let def = view.content().terrain(brazier);
-            let air = view.content().air_glow().terrain(brazier);
+            let air = LOOKS.air_glow.terrain(brazier);
             let air = air.expect("a brazier's smoke holds air");
             let word = air_word(
                 air.density,
@@ -2331,7 +2358,7 @@ mod tests {
         world.apply(&Action::Open(Dir::E));
         world.apply(&Action::Close(Dir::E));
         let anims = AnimTable::new(
-            world.perception().content(),
+            (world.perception().content(), &LOOKS.anims),
             |_| 0,
             true,
             Default::default(),
@@ -2340,7 +2367,7 @@ mod tests {
         let mut grid = MapGrid::default();
         grid.console.resize(9, 3);
         let view = world.perception();
-        draw_map(&mut grid, &view, &anims, &key, true, false);
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, false);
         let content = view.content();
         let stairs = content.terrain(content.terrain_id("stairs_down").unwrap());
         let dagger = content.object(content.object_id("dagger").unwrap());

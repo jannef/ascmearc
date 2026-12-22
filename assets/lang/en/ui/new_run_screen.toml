@@ -5,9 +5,6 @@
 # longer than the room is cut with `…`, which the screen snapshots check
 # (docs/dev/localization.md "UI text").
 
-[back]
-text = "Esc back"
-
 # The footer's hint to choose a scenario: `keys`, the keys that move the cursor.
 [choose]
 text = "{keys:bare} scenario"

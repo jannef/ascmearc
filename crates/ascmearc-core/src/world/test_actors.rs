@@ -2,7 +2,7 @@
 //! `crate::test_support`: they live here because they reach what only `world` sees.
 
 use super::*;
-use crate::content::{CreatureSpawn, Factor, ObjectId, RecipeId, StatusId};
+use crate::content::{CreatureSpawn, ObjectId, RecipeId, StatusId};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
 use crate::skills::Trained;
@@ -87,7 +87,7 @@ pub(crate) fn skill_marks(w: &World, skill: &str) -> Option<u8> {
 
 /// The player gains the experience that takes them to `level`: every choice it brings is due.
 pub(crate) fn level_to(w: &mut World, level: u8) {
-    let factor = Factor::of(&w.content, w.state.character.as_ref().map(|c| &c.spec));
+    let factor = w.experience_factor();
     let need = w.content.experience().threshold_for(level, factor);
     let more = need - w.player_xp();
     run(w, &format!("xp:{more}"));

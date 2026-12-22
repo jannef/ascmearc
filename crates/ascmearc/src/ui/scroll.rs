@@ -5,8 +5,9 @@
 
 use super::TEXT_DIM;
 use super::menu::{HINTS, Nav};
+use super::paged_list::page_keys;
 use super::screens::ScreenAction;
-use super::text::{paged_list, scroll as T, ui_with};
+use super::text::{scroll as T, ui_with};
 use crate::render::console::Console;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::lang::Arg;
@@ -139,11 +140,9 @@ impl Scroll {
         if self.most() == 0 {
             return footer;
         }
-        let arg = |name, key: &str| (name, Arg::text(key));
-        let page = [arg("next", HINTS.next_page), arg("prev", HINTS.prev_page)];
         let keys = match with_cursor {
-            true => ui_with(paged_list::HINT, &page),
-            false => ui_with(T::ROWS, &[arg("keys", &HINTS.up_down())]),
+            true => page_keys(),
+            false => ui_with(T::ROWS, &[("keys", Arg::text(HINTS.up_down()))]),
         };
         format!("{keys}   {footer}")
     }

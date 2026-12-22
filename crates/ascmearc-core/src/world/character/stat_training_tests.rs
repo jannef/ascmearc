@@ -7,7 +7,7 @@
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{Factor, ODDS_SCALE, StatUse};
+use crate::content::{ODDS_SCALE, StatUse};
 use crate::dump::{self, Layer};
 use crate::rng::Rng;
 use crate::skills::Use;
@@ -57,8 +57,7 @@ fn set_stats(world: &mut World, potential: u8) {
 /// Grants the XP that takes the player to `level`: the stat checks of each level are made then,
 /// and its talent pick and skill rolls (which draw from the same stream) wait.
 fn grant(world: &mut World, level: u8) {
-    let spec = world.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(world.content(), spec);
+    let factor = world.experience_factor();
     let need = world.content().experience().threshold_for(level, factor);
     let more = need - world.player_xp();
     run(world, &format!("xp:{more}"));

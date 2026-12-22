@@ -9,7 +9,7 @@ use super::particles::Emitters;
 use crate::frontend::particles::{
     EMITTER_DENSITY_SHIFT, EMITTER_FIELD, EMITTER_WHERE_SHIFT, EmitterRow,
 };
-use ascmearc_core::content::{GraphicsQuality, ParticleKindId, ParticleLimits, Particles};
+use crate::looks::{GraphicsQuality, ParticleKindId, ParticleLimits, Particles};
 
 /// What one frame may hold.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -210,7 +210,7 @@ mod tests {
     use super::*;
     use crate::render::particles::{Placer, Row};
     use crate::settings::Palette;
-    use crate::test_support::CONTENT;
+    use crate::test_support::LOOKS;
     use glam::{IVec2, Vec2};
 
     #[test]
@@ -230,10 +230,9 @@ mod tests {
     // first; a burst and a creature's emitter stay whatever the budget is.
     #[test]
     fn the_farthest_ambient_emitters_give_way_first() {
-        let content = CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         let placer = Placer {
-            kinds,
+            looks: &LOOKS,
             palette: Palette::Default,
         };
         let sparks = kinds.kind_id("sconce_sparks").expect("a sconce's sparks");
@@ -291,10 +290,9 @@ mod tests {
     // passes the budget is not drawn.
     #[test]
     fn a_field_that_does_not_fit_alone_is_left_out() {
-        let content = CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         let placer = Placer {
-            kinds,
+            looks: &LOOKS,
             palette: Palette::Default,
         };
         let drop = kinds.kind_id("heavy_rain_drop").expect("heavy rain's drop");
@@ -329,10 +327,9 @@ mod tests {
     // mask once for each `where`, and each row costs what it costs alone.
     #[test]
     fn the_mask_is_counted_once_a_where_however_many_rows_share_it() {
-        let content = CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         let placer = Placer {
-            kinds,
+            looks: &LOOKS,
             palette: Palette::Default,
         };
         let drop = kinds.kind_id("heavy_rain_drop").expect("heavy rain's drop");

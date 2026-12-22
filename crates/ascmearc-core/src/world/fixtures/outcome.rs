@@ -553,10 +553,7 @@ impl World {
         if level >= rules.max_level() {
             return;
         }
-        let factor = crate::content::Factor::of(
-            &self.content,
-            self.state.character.as_ref().map(|c| &c.spec),
-        );
+        let factor = self.experience_factor();
         let span = rules
             .threshold_for(level + 1, factor)
             .saturating_sub(rules.threshold_for(level, factor));

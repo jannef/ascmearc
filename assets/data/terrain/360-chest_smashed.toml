@@ -7,8 +7,3 @@ chest = "smashed"
 glyph = "⊠"
 fg = "#9a7a48"
 form = { lies = "floor" }
-
-# Splinters fly when it breaks.
-[[terrain.particles]]
-kind = "splinters"
-on = "toggle"

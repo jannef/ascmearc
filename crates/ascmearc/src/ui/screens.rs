@@ -71,6 +71,7 @@ use crate::client::watch::{Seen, Tracked};
 use crate::game::{Game, GameContent, PlayerAction};
 use crate::graveyard::{self, GraveyardStore};
 use crate::input::{Bindings, InputMode, dev_keys};
+use crate::looks::ParticleLimits;
 use crate::render::console::Console;
 use crate::save::{Resume, SaveCommand, SaveStore, SavedCharacter};
 use crate::settings::keymap::KeymapFile;
@@ -78,7 +79,6 @@ use crate::settings::{Multisampling, Settings, SettingsStore};
 use ascmearc_core::Action;
 use ascmearc_core::ability::Ability;
 use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::ParticleLimits;
 use ascmearc_core::content::{Content, RecipeId, SlotId};
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::skills::SkillId;
@@ -314,6 +314,8 @@ pub enum ScreenAction {
     Dialog(Box<Dialog>),
     /// Close this screen and apply a gameplay action (what to pick up, drop, wear, or wield).
     Act(Action),
+    /// The same, of an action already asked about: it takes a debtor out of a shop unpaid.
+    LeaveUnpaid(Action),
     /// Close this screen and aim: a throw of the stack chosen, a scroll read at a cell.
     Aim(AimKind),
     /// Close this dialog and aim again, the cursor where it was.
@@ -2283,6 +2285,47 @@ mod tests {
         app.update();
         assert!(names(&app).is_empty());
         assert_eq!(actions(&app).len(), paid + 1);
+    }
+
+    /// Blink read off a scroll chosen on its list, and the stairs' key: the one question, whose
+    /// answer "stay" sends nothing, and "leave without paying" the action, not asked again.
+    #[test]
+    fn a_debtors_own_way_out_asks_before_it_is_sent() {
+        let content = CONTENT.clone();
+        let mut shop = in_the_shop(content.clone());
+        let mut town = ascmearc_core::World::new(content.clone(), "ceaptun", None).expect("run");
+        let walk = |world: &mut ascmearc_core::World, walk: &str| {
+            for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+                world.apply(&action);
+            }
+        };
+        walk(&mut shop, "wish:scroll_of_blink identify");
+        walk(&mut town, "goto:29,5 pickup");
+        let blink = shop.perception().inventory().len() - 1;
+        let (r, up) = ((KeyCode::KeyR, "r"), (KeyCode::Comma, "<"));
+        let read = Action::Read {
+            item: blink,
+            target: None,
+        };
+        let down = (KeyCode::ArrowDown, "");
+        for (world, keys, wanted) in [
+            (shop, vec![r, down, ENTER], read),
+            (town, vec![up], Action::Ascend),
+        ] {
+            let mut app = app_with(
+                content.clone(),
+                Some(Game::from_world(world, "tamsin-1".into())),
+            );
+            frame(&mut app, &keys);
+            assert_eq!(names(&app), [ScreenName::Dialog], "{wanted:?}");
+            frame(&mut app, &[ESC]);
+            assert!(names(&app).is_empty(), "{wanted:?}");
+            assert!(actions(&app).is_empty(), "{wanted:?}: nothing was sent");
+            frame(&mut app, &keys);
+            frame(&mut app, &[(KeyCode::ArrowUp, ""), ENTER]);
+            assert!(names(&app).is_empty(), "{wanted:?}");
+            assert_eq!(actions(&app), [wanted]);
+        }
     }
 
     /// Walking into what offers an action asks; the question costs nothing, a held key

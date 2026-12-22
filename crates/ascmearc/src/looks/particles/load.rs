@@ -1,5 +1,5 @@
-//! Loading `data/particles/` (docs/design/particles.md §4.1, §9.7): a table of files, each
-//! holding kinds (`[[particle]]`), masks (`[[mask]]`), placements of their own (`[[placement]]`),
+//! Loading `data/looks/particles/` (docs/design/particles.md §4.1, §9.7): a table of files, each
+//! holding kinds (`[[particle]]`), masks (`[[mask]]`), placements (`[[placement]]`),
 //! or the limits (`[limits]`, in exactly one file). A mod replaces whole files, so it changes one
 //! family of kinds, or the limits, without copying the rest.
 
@@ -8,12 +8,14 @@ use super::limits::ParticleLimits;
 use super::mask::{CONTENT_MASKS, ContentMask, MaskNames};
 use super::placement::{Host, Placement};
 use super::{ParticleKindId, Particles, chain};
-use crate::content::{ContentError, ContentFiles, Ref, Table, duplicate_id};
+use crate::looks::EffectLook;
+use ascmearc_core::content::{Content, ContentError, ContentFiles, Ref, Table, duplicate_id};
 use serde::Deserialize;
 use std::collections::BTreeMap;
+use toml::Spanned;
 
-/// The name of the table: `data/particles.toml`, then `data/particles/**/*.toml`.
-const TABLE: &str = "particles";
+/// The name of the table: `data/looks/particles/**/*.toml`.
+pub(in crate::looks) const TABLE: &str = "looks/particles";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -23,19 +25,25 @@ struct File {
     #[serde(default)]
     mask: Vec<ContentMask>,
     #[serde(default)]
-    placement: Vec<Placement>,
+    placement: Vec<Spanned<Placement>>,
     limits: Option<ParticleLimits>,
 }
 
-/// Loads and checks the particle table: the terrains and traits it names are named before it
-/// (the registry's first pass).
-pub(in crate::content) fn load(files: &ContentFiles) -> Result<Particles, ContentError> {
+/// Loads and checks the particle table. What its placements are on is `content`'s; `effects` are
+/// its spell effects' looks, in their order.
+pub(in crate::looks) fn load(
+    files: &ContentFiles,
+    content: &Content,
+    effects: &[EffectLook],
+) -> Result<Particles, ContentError> {
     let mut kinds = Table::default();
     // The kinds named first: a kind's `then`, and the placements, name any.
     let files = files.parsed(TABLE)?;
     kinds.name_rows(&files, "particle")?;
     let mut parsed: Vec<(&str, File)> = Vec::new();
+    let mut texts: Vec<&str> = Vec::new();
     for file in files {
+        texts.push(file.text);
         parsed.push((file.path, file.read()?));
     }
     let mut table = Particles {
@@ -83,12 +91,12 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Particles, Conten
         return Err(ContentError::new(
             path,
             "particle kinds are checked against the limits file: `[limits]` is missing \
-             (data/particles/limits.toml)",
+             (data/looks/particles/limits.toml)",
         ));
     }
     let mut thens: Vec<Option<ParticleKindId>> = Vec::new();
-    let mut placements: Vec<(&str, Placement)> = Vec::new();
-    for (path, file) in parsed {
+    let mut placements: Vec<(&str, usize, Placement)> = Vec::new();
+    for ((path, file), text) in parsed.into_iter().zip(texts) {
         for mut spec in file.particle {
             let id = spec.id.clone();
             thens.push(spec.then.take().map(Ref::id));
@@ -112,7 +120,10 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Particles, Conten
             }
             table.kinds.fill([kind]);
         }
-        placements.extend(file.placement.into_iter().map(|p| (path, p)));
+        placements.extend(file.placement.into_iter().map(|p| {
+            let line = text[..p.span().start].matches('\n').count() + 1;
+            (path, line, p.into_inner())
+        }));
     }
     if let Some(limits) = limits
         && table.kinds.len() > table.limits.kinds as usize
@@ -127,10 +138,18 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Particles, Conten
         ));
     }
     chain::link(&mut table.kinds, &thens)?;
-    for (path, mut placement) in placements {
-        (table.place(&mut placement, Host::Free))
-            .map_err(|m| ContentError::new(path, format!("placement: {m}")))?;
-        table.placements.push(placement);
+    for (path, line, mut placement) in placements {
+        let err = |m: String| ContentError::new(path, format!("line {line}: placement: {m}"));
+        let sources = placement.sources().map_err(err)?;
+        for &source in &sources {
+            let host = Host::of(source, content, effects);
+            table.place(&mut placement, host).map_err(err)?;
+            (table.placed.entry(source).or_default()).push(placement.clone());
+        }
+        if sources.is_empty() {
+            table.place(&mut placement, Host::Free).map_err(err)?;
+            table.placements.push(placement);
+        }
     }
     Ok(table)
 }

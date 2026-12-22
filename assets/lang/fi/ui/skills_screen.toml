@@ -4,14 +4,6 @@
 of = "c8f3e3"
 text = "{keys:bare} valitse"
 
-[close]
-of = "12c352"
-text = "Esc sulje"
-
-[close_own]
-of = "2a7cbf"
-text = "{own:bare} tai Esc sulje"
-
 [in_use]
 of = "be4492"
 text = "käytössä"

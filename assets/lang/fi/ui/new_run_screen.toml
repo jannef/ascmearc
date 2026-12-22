@@ -1,9 +1,5 @@
 # The New run screen (`crates/ascmearc/src/ui/new_run_screen.rs`).
 
-[back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [choose]
 of = "3476a8"
 text = "{keys:bare} skenaario"

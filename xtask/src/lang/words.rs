@@ -42,6 +42,13 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
         if def.id != "player" {
             add("creature", &def.id);
         }
+        add("hide", &format!("creature.{}", def.id));
+        for kind in ["breath_noun", "burst_noun", "throw_noun"] {
+            add(kind, &def.id);
+        }
+        for n in 0..def.natural_attacks().count() {
+            add("attack_name", &format!("{}.{n}", def.id));
+        }
     }
     spoken_traits(content).iter().for_each(|t| add("trait", t));
     content
@@ -73,6 +80,10 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
         .resources()
         .iter()
         .for_each(|d| add("resource", &d.id));
+    for def in &content.races().list {
+        add("race", &def.id);
+        add("hide", &format!("race.{}", def.id));
+    }
     content.classes().iter().for_each(|d| add("class", &d.id));
     (content.weapon_abilities().iter()).for_each(|d| add("weapon_ability", &d.id));
     for def in content.weapon_skills().skills() {

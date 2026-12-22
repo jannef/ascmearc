@@ -28,14 +28,6 @@ text = "Sinulla ei ole mitään, mikä sopisi tähän."
 of = "7520ef"
 text = "Tähän ei voi pukea mitään."
 
-[esc_back]
-of = "03caaf"
-text = "Esc takaisin"
-
-[esc_close]
-of = "12c352"
-text = "Esc sulje"
-
 [hint_put_away]
 of = "38956f"
 text = "Valitse paikalla oleva pannaksesi sen pois."
@@ -63,18 +55,6 @@ text = "Varusteet: {slot:Bare}"
 [title_equipment]
 of = "b68a3d"
 text = "Varusteet"
-
-[use_a]
-of = "35a5fe"
-text = "a tai {confirm:bare} {verb:bare}"
-
-[use_letters]
-of = "3440cc"
-text = "a-{last:bare} tai {confirm:bare} {verb:bare}"
-
-[use_none]
-of = "057fae"
-text = "{confirm:bare} {verb:bare}"
 
 [verb_put_on]
 of = "c18faf"

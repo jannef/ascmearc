@@ -231,18 +231,13 @@ impl DialogScreen {
         };
         let footer = footer.as_str();
         let width = |s: &str| s.chars().count();
-        let title = if self.dialog.title.is_empty() {
-            String::new()
-        } else {
-            format!(" {} ", self.dialog.title)
-        };
         let option_w = rows.iter().map(|r| width(r) + 2).max().unwrap_or(0);
         let inner = (lines.iter().map(|l| width(l)))
-            .chain([option_w, width(footer), width(&title) + 2, 24])
+            .chain([option_w, width(footer), width(&self.dialog.title) + 4, 24])
             .max()
             .unwrap_or(24) as i32;
         let h = lines.len() as i32 + rows.len() as i32 + 6;
-        let panel = Panel::new(console, &title, inner + 4, h);
+        let panel = Panel::new(console, &self.dialog.title, inner + 4, h);
         panel.glaze(console);
         let center = |len: usize| panel.x + (panel.w - len as i32) / 2;
         for (i, line) in lines.iter().enumerate() {

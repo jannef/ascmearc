@@ -627,13 +627,15 @@ impl Actor {
     }
 
     /// [`Actor::hide`] by its name: `hide:race.<id>` or `hide:creature.<id>` ("shell";
-    /// `content/data_word.rs`).
+    /// `content/data_word.rs`): a species table derived from a creature type (a form's) is no
+    /// race's, and its hide is the type's.
     pub fn hide_phrase(
         &self,
         content: &Content,
         race: Option<&RaceDef>,
     ) -> Option<crate::lang::Phrase> {
-        let id = match race.filter(|r| r.natural.is_some()) {
+        let raced = race.filter(|r| r.natural.is_some() && content.race(&r.id).is_some());
+        let id = match raced {
             Some(race) => format!("hide:race.{}", race.id),
             None => {
                 let def = content.creature(self.creature);

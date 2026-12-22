@@ -23,6 +23,9 @@ pub(crate) static GAME: LazyLock<GameContent> = LazyLock::new(|| {
     )
 });
 
+/// The looks of [`GAME`].
+pub(crate) static LOOKS: LazyLock<&Looks> = LazyLock::new(|| &GAME.3);
+
 /// A run of the arena that ended in death: the player bleeds out, unseen in the dark corner,
 /// with no fight waited out (as `ui/screens.rs`'s `pip_dead`).
 pub(crate) fn bled_out(content: Arc<Content>) -> World {

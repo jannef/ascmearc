@@ -222,6 +222,7 @@
 "kobold_zombie.0" = "nyrkki/5*A"
 "korred.0" = "nyrkki/5*A"
 "large_spider.0" = "puraisu/2"
+"last_duke.0" = "panssari|hansikas/41*A"
 "lemure.0" = { word = "kynsi/28", many = true }
 "lesser_air_elemental.0" = "tuulen|puuska/10"
 "lesser_earth_elemental.0" = "nyrkki/5*A"
@@ -347,6 +348,7 @@
 "screaming_skull.0" = "puraisu/2"
 "sea_hag.0" = { word = "kynsi/28", many = true }
 "shadow.0" = "kosketus/39"
+"sheep.0" = "pusku/1"
 "skeletal_rat.0" = "puraisu/2"
 "skeletal_wolf.0" = "puraisu/2"
 "skeleton.0" = "kynsi/28"

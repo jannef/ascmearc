@@ -57,14 +57,14 @@ fn a_step_behind_a_closed_door_is_not_heard_and_one_seen_is() {
     let mut known = Known::new();
     // The rat walks room B behind the closed door: the player sees nothing of it.
     game.apply(&Action::Wait);
-    let unseen = happenings(&game, &GAME.1, true, &mut known);
+    let unseen = happenings(&game, (&GAME.3, &GAME.1), true, &mut known);
     assert!(unseen.is_empty(), "{unseen:?}");
     assert!(known.len() == 1, "only the player is known: {known:?}");
     // Up to the door and open it: a door opens, and the rat is seen.
     game.apply(&Action::Move(Dir::SE));
     game.apply(&Action::Move(Dir::E));
     game.apply(&Action::Open(Dir::E));
-    let opened = happenings(&game, &GAME.1, true, &mut known);
+    let opened = happenings(&game, (&GAME.3, &GAME.1), true, &mut known);
     let door = Happening::new(Trigger::Door).word(Key::DoorAct, "open");
     let door_terrain = game
         .world
@@ -77,7 +77,7 @@ fn a_step_behind_a_closed_door_is_not_heard_and_one_seen_is() {
     let mut heard = Vec::new();
     for _ in 0..4 {
         game.apply(&Action::Wait);
-        heard.extend(happenings(&game, &GAME.1, true, &mut known));
+        heard.extend(happenings(&game, (&GAME.3, &GAME.1), true, &mut known));
     }
     let step = heard.iter().find(|s| s.happening.trigger == Trigger::Step);
     let step = step.expect("the rat's step is heard").happening;
@@ -85,7 +85,7 @@ fn a_step_behind_a_closed_door_is_not_heard_and_one_seen_is() {
     assert_eq!(step.fact(Key::Creature), Some(0));
     // The player's own step: `player`, on the floor.
     game.apply(&Action::Move(Dir::W));
-    let own = happenings(&game, &GAME.1, true, &mut known);
+    let own = happenings(&game, (&GAME.3, &GAME.1), true, &mut known);
     let own = own
         .iter()
         .find(|s| s.happening.trigger == Trigger::Step)
@@ -118,7 +118,6 @@ fn hit(kind: AttackKind, x: i32) -> Event {
 #[test]
 fn the_moments_are_the_presentations_and_without_motion_the_turns_start() {
     let mut game = game();
-    let content = game.world.content().clone();
     let fireball = Event::Spell {
         effect: "fireball".into(),
         origin: Pos::new(1, 1),
@@ -146,7 +145,7 @@ fn the_moments_are_the_presentations_and_without_motion_the_turns_start() {
         fireball,
     ];
     game.last_outcome.events = events.clone();
-    let seen = happenings(&game, &GAME.1, true, &mut Known::new());
+    let seen = happenings(&game, (&GAME.3, &GAME.1), true, &mut Known::new());
     assert_eq!(
         triggers(&seen),
         [
@@ -160,7 +159,7 @@ fn the_moments_are_the_presentations_and_without_motion_the_turns_start() {
         ]
     );
     let at = |i: usize| seen[i].at as f32;
-    let moments = moments::moments(&content, &events, true);
+    let moments = moments::moments(&GAME.3, &events, true);
     assert_eq!(at(0), moments[0].lands);
     assert!(
         at(0) > 0.0,
@@ -171,7 +170,7 @@ fn the_moments_are_the_presentations_and_without_motion_the_turns_start() {
     assert!(at(2) > at(1), "a shot strikes after it is loosed");
     assert_eq!(at(3), moments[3].lands);
     assert_eq!(at(3), at(2), "the death falls with the blow that caused it");
-    let (_, _, start, timeline) = moments::spells(&content, &events)[0];
+    let (_, _, start, timeline) = moments::spells(&GAME.3, &events)[0];
     assert_eq!(
         [at(4), at(5), at(6)],
         [
@@ -185,7 +184,7 @@ fn the_moments_are_the_presentations_and_without_motion_the_turns_start() {
     assert_eq!(attack.fact(Key::Strike), Some(1), "critical");
     assert_eq!(attack.fact(Key::Kind), Some(0), "melee");
     // Without motion: everything at the turn's start.
-    let still = happenings(&game, &GAME.1, false, &mut Known::new());
+    let still = happenings(&game, (&GAME.3, &GAME.1), false, &mut Known::new());
     assert!(still.iter().all(|s| s.at == 0.0), "{still:?}");
     assert_eq!(triggers(&still), triggers(&seen));
 }
@@ -447,7 +446,7 @@ fn a_creature_the_player_cannot_perceive_changes_no_play() {
         for action in actions {
             game.apply(&action);
             assert!(game.world.perception().sounds().is_empty(), "unheard");
-            let seen = happenings(&game, &GAME.1, true, &mut known);
+            let seen = happenings(&game, (&GAME.3, &GAME.1), true, &mut known);
             let asked = world::requests(&seen, &content.1, &packed, &settings, &mut count);
             all.push(asked.iter().map(|r| (r.play, r.delay)).collect::<Vec<_>>());
             perceived.push(seen);
@@ -529,7 +528,7 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
             .collect();
         // Nothing of the goblin is seen: the turn's happenings are the lines it tells ("You
         // hear footsteps to the east") and what it heard.
-        let seen = happenings(&game, &GAME.1, true, &mut known);
+        let seen = happenings(&game, (&GAME.3, &GAME.1), true, &mut known);
         let seen: Vec<Perceived> = (seen.into_iter())
             .filter(|s| s.happening.trigger != Trigger::Message)
             .collect();

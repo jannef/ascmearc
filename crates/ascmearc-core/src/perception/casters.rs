@@ -169,12 +169,11 @@ impl PerceptionView<'_> {
         casters
     }
 
-    /// The cells the player does not see within the air's reach (`AirGlow::reach`) of an open
-    /// cell they see whose terrain gives air, and the open cells not seen within the reach of
-    /// those, in position order. None on the overworld, which holds no air.
-    pub fn hidden_air(&self) -> Vec<HiddenAir> {
-        let air = self.content.air_glow();
-        let r = i32::from(air.reach());
+    /// The cells the player does not see within `reach` of an open cell they see whose terrain
+    /// `gives` air (the client's looks say which does, and how far), and the open cells not seen
+    /// within the reach of those, in position order. None on the overworld, which holds no air.
+    pub fn hidden_air(&self, reach: u8, gives: impl Fn(TerrainId) -> bool) -> Vec<HiddenAir> {
+        let r = i32::from(reach);
         let area = self.seen_area(r);
         let Some(Area { min, max }) =
             area.filter(|_| self.level.record.kind != LevelKind::Overworld && r > 0)
@@ -192,16 +191,15 @@ impl PerceptionView<'_> {
                 open: def.walkable || def.transparent,
             })
         };
-        let gives = |a: &HiddenAir| air.terrain(a.terrain).is_some();
         // The few cells giving air first, each then asked for open ground seen about it.
         let sources = (min.y..=max.y)
             .flat_map(|y| (min.x..=max.x).map(move |x| Pos::new(x, y)))
             .filter(|&p| {
-                hidden(p).is_some_and(|a| gives(&a)) && around(p).any(|q| self.open_seen(q))
+                hidden(p).is_some_and(|a| gives(a.terrain)) && around(p).any(|q| self.open_seen(q))
             });
         let mut cells: Vec<HiddenAir> = (sources.flat_map(around))
             .filter_map(hidden)
-            .filter(|a| a.open || gives(a))
+            .filter(|a| a.open || gives(a.terrain))
             .collect();
         cells.sort_unstable();
         cells.dedup();

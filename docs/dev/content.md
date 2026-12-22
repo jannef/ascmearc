@@ -105,11 +105,12 @@ a vault file `turns = false` and a `danger = { from, to }` range. Burial grounds
 
 ## Presentation tables
 
-Particles (`data/particles/`), sounds (`data/sounds/`), music (`music/`), and the client's looks
-(`data/looks/`) are files no rule reads, outside the content fingerprint. The client loads the last
-three, a mod's fault stopping its start; core leaves them unread. Music is compiled at load, so a
-wrong note fails the load with its file and line. What each checks: `rendering.md` "Particles",
-`audio.md`, `music.md` "The loader".
+Sounds (`data/sounds/`), music (`music/`), and the client's looks (`data/looks/`, the particles
+and what spell effects look like among them) are files no rule reads, outside the content
+fingerprint. The client loads them, a mod's fault stopping its start; core leaves them unread. The
+client's files name core's things (`terrain = ["brazier"]`), never the other way round. Music is
+compiled at load, so a wrong note fails the load with its file and line. What each checks:
+`rendering.md` "Particles", `audio.md`, `music.md` "The loader".
 
 ## Words
 

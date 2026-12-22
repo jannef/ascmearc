@@ -2,11 +2,9 @@
 
 use super::ContentError;
 use super::action::{BASE_TURN, price};
-use super::anim::GlyphAnim;
 use super::level::LevelKind;
 use super::light::LightId;
 use super::overworld::Landscape;
-use super::particles::Placement;
 use super::table::{Ref, Table};
 use crate::chunk::CHUNK;
 use crate::color::Rgb;
@@ -271,13 +269,12 @@ pub(super) struct TerrainSpec {
     pub conducts: Option<u16>,
     /// Ice: the thinnest ice that looks like this, in mm; it lies on water.
     pub ice: Option<u16>,
-    pub anim: Option<GlyphAnim>,
+    #[serde(default)]
+    pub flows: bool,
     #[serde(default)]
     pub glow: f32,
     #[serde(default)]
     pub haze: f32,
-    #[serde(default)]
-    pub particles: Vec<Placement>,
     #[serde(default, deserialize_with = "super::Ref::<super::EffectDef>::name")]
     pub flames: Option<String>,
 }
@@ -686,14 +683,12 @@ pub struct TerrainDef {
     /// Gameplay: ice of at least this many mm looks like this terrain (thin ice, ice, thick ice),
     /// up to the next such terrain's; it covers water ([`crate::ice`]).
     pub ice: Option<u16>,
-    /// Presentation-only.
-    pub anim: Option<GlyphAnim>,
+    /// Running water ([`TerrainDef::flows`]).
+    pub(super) flows: bool,
     /// Presentation-only: how much the glyph glows (bloom), 0 to 1.
     pub glow: f32,
     /// Presentation-only: strength of the heat haze rising above the cell, 0 to 1.
     pub haze: f32,
-    /// Presentation-only: its particle placements (`data/particles/`).
-    pub particles: Vec<Placement>,
     /// Presentation-only: the spell effect (`data/effects.toml`, a burst's) whose flames burn on
     /// every cell of it the player sees, for as long as it is this terrain (a burning web).
     pub flames: Option<String>,
@@ -789,7 +784,7 @@ impl TerrainDef {
 
     /// Running water: every cell of it has a [`super::Flow`].
     pub fn flows(&self) -> bool {
-        self.anim.as_ref().is_some_and(GlyphAnim::is_flow)
+        self.flows
     }
 
     /// Not walkable but nothing solid either: deep water, lava, open air, a river or a lake. A

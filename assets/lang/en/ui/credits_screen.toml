@@ -6,10 +6,6 @@
 # copyright notices, and the names of the libraries, the font, and the music are shown as written
 # in every language.
 
-# The footer's way out.
-[close]
-text = "Esc close"
-
 # Above the font's license.
 [font]
 text = "The letters are drawn with the font JuliaMono by cormullion, under the SIL Open Font License 1.1, whose text follows. The web version carries a copy cut down to the characters the game uses, renamed as that licence asks."

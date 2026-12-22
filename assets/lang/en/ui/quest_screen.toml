@@ -11,14 +11,6 @@ text = "Active"
 [choose]
 text = "{keys:bare} choose"
 
-# Footer, the way out when the log's own key is unbound.
-[close]
-text = "Esc close"
-
-# Footer, the way out: `own`, the log's own key as bound.
-[close_own]
-text = "{own:bare} or Esc close"
-
 # The heading over the quests done or failed.
 [done]
 text = "Done"

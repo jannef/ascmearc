@@ -28,7 +28,7 @@ use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{self, LightMode, LightParams};
 use crate::game::{Game, GameContent};
 use crate::input::InputMode;
-use crate::looks::{Looks, ViewSway};
+use crate::looks::Looks;
 use crate::render::anim::AnimTable;
 use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::clouds;
@@ -178,7 +178,7 @@ struct Memory {
     mask_run: Seen,
     /// What the kinds table was last made from: the content, the run (its content is the
     /// run's own), the palette, and the atlas.
-    kinds: [Seen; 2],
+    kinds: Seen,
     kinds_palette: Option<Palette>,
     kinds_atlas: Option<u32>,
     /// The title scene's dab, when the table was made for it (`title_scene::kinds`).
@@ -369,6 +369,7 @@ impl MapPresentation {
         let motion = &mut self.motion;
         motion::track(
             game,
+            looks,
             console,
             visual,
             effects,
@@ -377,13 +378,34 @@ impl MapPresentation {
             &mut m.motion,
         );
         let (bursts, tints) = (&mut self.bursts, &mut self.tints);
-        effects::track(game, visual, effects, bursts, tints, &mut m.bursts);
-        dying::track(game, visual, effects, &mut self.dying, &mut m.dying);
-        missiles::track(game, visual, effects, &mut self.missiles, &mut m.missiles);
-        spells::track(game, visual, effects, &mut self.spells, &mut m.spells);
+        effects::track(game, looks, visual, effects, bursts, tints, &mut m.bursts);
+        dying::track(game, looks, visual, effects, &mut self.dying, &mut m.dying);
+        missiles::track(
+            game,
+            looks,
+            visual,
+            effects,
+            &mut self.missiles,
+            &mut m.missiles,
+        );
+        spells::track(
+            game,
+            looks,
+            visual,
+            effects,
+            &mut self.spells,
+            &mut m.spells,
+        );
         sounds::track(game, visual, &mut self.sounds, &mut m.sounds);
         slow_eyes::track(game, visual, effects, &mut self.eyes, &mut m.eyes);
-        vignette::track(game, visual, effects, &mut self.vignette, &mut m.vignette);
+        vignette::track(
+            game,
+            looks,
+            visual,
+            effects,
+            &mut self.vignette,
+            &mut m.vignette,
+        );
         sway::track(game, &looks.sway, visual, &mut self.sway, &mut m.sway);
         m.fire.update(game, &looks.fire, visual, effects);
 
@@ -397,7 +419,7 @@ impl MapPresentation {
             &self.dying,
             mode,
             visual,
-            (anims, atlas),
+            (anims, atlas, looks),
             overlays,
             (effects, corner_shadows),
             m.fire.shown(),
@@ -417,7 +439,14 @@ impl MapPresentation {
         );
 
         missiles::lights(game, visual, &self.missiles, &mut self.transients);
-        spells::lights(game, visual, effects, &self.spells, &mut self.spell_lights);
+        spells::lights(
+            game,
+            looks,
+            visual,
+            effects,
+            &self.spells,
+            &mut self.spell_lights,
+        );
         let view = game.world.perception();
         // The lowest quality draws the game's light and no more of it.
         let flat = light_mode == LightMode::Flat;
@@ -442,6 +471,7 @@ impl MapPresentation {
 
         spell_glow::emit(
             game,
+            looks,
             grid,
             &self.motion,
             visual,
@@ -466,18 +496,11 @@ impl MapPresentation {
         );
         let free = &mut self.free;
         // The particles' emitters, each step placing its own (the engine draws the particles).
-        let kinds = game.world.content().particles();
         let placer = Placer {
-            kinds,
+            looks,
             palette: settings.palette,
         };
-        particle_mask::look(
-            game,
-            grid,
-            kinds.limits().margin,
-            &mut m.mask,
-            &mut m.mask_run,
-        );
+        particle_mask::look(game, looks, grid, &mut m.mask, &mut m.mask_run);
         let emitters = &mut self.particles.emitters;
         effects::emit(
             game,
@@ -511,7 +534,7 @@ impl MapPresentation {
             grid,
             &self.motion,
             visual,
-            (effects, light_fx, looks.shape_light.map),
+            (effects, light_fx, looks),
             settings,
             creatures,
         );
@@ -538,13 +561,13 @@ impl MapPresentation {
             effects,
             settings,
             free,
-            &m.fire,
+            (&m.fire, &looks.effects),
             &mut m.burning,
         );
         // The fire's flames on the ground, as dabs (`fire_dabs.rs`).
         let content = game.world.content();
         fire_dabs::emit(
-            (content, &looks.fire),
+            (content, looks),
             grid,
             visual,
             effects,
@@ -640,30 +663,25 @@ impl MapPresentation {
     }
 
     /// The particle layer for the frame (`Frame::particles`): the parameters, and what changed
-    /// of the kinds table, the emitter list, and the cell mask. The kinds are those of the
-    /// run's content (with no run, the client's `content`), made again when the content, the
-    /// palette, or the atlas changed. `dim` is how much the spell effects darken the map.
+    /// of the kinds table, the emitter list, and the cell mask. The kinds are made again when the
+    /// content, the palette, or the atlas changed. `dim` is how much the spell effects darken the
+    /// map.
     pub(crate) fn pack_particles(
         &mut self,
         resend: bool,
         shared: Shared,
         settings: &Tracked<Settings>,
         content: &Tracked<GameContent>,
-        run: Option<&Tracked<Game>>,
         dim: f32,
     ) -> frontend::Particles {
         let (atlas, m) = (shared.atlas, &mut self.memory);
-        let content_changed = m.kinds[0].changed(content.revision());
-        let run_changed = run.is_some_and(|run| m.kinds[1].changed(run.made()));
+        let content_changed = m.kinds.changed(content.revision());
         let palette = Some(settings.palette);
         let palette_changed = std::mem::replace(&mut m.kinds_palette, palette) != palette;
         let built = Some(atlas.revision());
         let atlas_changed = std::mem::replace(&mut m.kinds_atlas, built) != built;
-        let stale = resend || content_changed || run_changed || palette_changed || atlas_changed;
-        // Under the title scene and the death scene, the client's content: the scenes' own.
-        let played = run.filter(|_| m.owner == Some(Layers::Run));
-        let of = played.map_or(&*content.0, |run| run.world.content());
-        let kinds = of.particles();
+        let stale = resend || content_changed || palette_changed || atlas_changed;
+        let kinds = &shared.looks.particles;
         let palette = settings.palette;
         // Under the title scene a kind's size is against a dab and its light is the scene's.
         let scene = matches!(m.owner, Some(Layers::Title | Layers::Death));
@@ -749,16 +767,15 @@ impl MapPresentation {
     pub(crate) fn pack_warp(
         &self,
         run: Option<&Tracked<Game>>,
-        table: &ViewSway,
+        looks: &Looks,
         effects: &Effects,
         time: f32,
         scale: f32,
     ) -> Option<frontend::Warp> {
-        let game = run.filter(|_| self.memory.owner == Some(Layers::Run))?;
-        let content = game.world.content();
-        let sway = sway::sway(&self.sway, table, effects, time, scale);
+        run.filter(|_| self.memory.owner == Some(Layers::Run))?;
+        let sway = sway::sway(&self.sway, &looks.sway, effects, time, scale);
         let rings = if effects.distortion {
-            self.spells.rings(content, &self.grid, time, scale)
+            self.spells.rings(looks, &self.grid, time, scale)
         } else {
             Vec::new()
         };

@@ -14,19 +14,9 @@ noise = "water"
 # Wading, as in still water (the current does not push yet).
 move_cost = 200
 step_noise = 200
-anim = { kind = "flow", speed = 0.5, glint = 0.4 }
+flows = true
 # The current keeps it open until a hard frost, and then it freezes slowly.
 freeze = { below = -6, rate = 40, plunge = "1d3", damage_type = "cold" }
 # Electricity crosses a cell of it as a pool's.
 conducts = 12
 stains = false
-
-[[terrain.particles]]
-kind = "splash"
-on = "step"
-
-# Flecks of foam where the current runs into a bank, a rock, or a pool (turned with the flow:
-# y is downstream), spreading sideways along it.
-[[terrain.particles]]
-kind = "foam"
-on = "obstacle"

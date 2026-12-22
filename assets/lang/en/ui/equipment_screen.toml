@@ -32,12 +32,6 @@ text = "You carry nothing that goes here."
 [empty_slots]
 text = "Nothing can be worn here."
 
-[esc_back]
-text = "Esc back"
-
-[esc_close]
-text = "Esc close"
-
 # How choosing what a slot holds takes it off, by the slot: a weapon's or a quiver's, anything
 # else's.
 [hint_put_away]
@@ -64,19 +58,6 @@ text = "Equipment: {slot:Bare}"
 
 [title_equipment]
 text = "Equipment"
-
-# The choice's footer: `confirm`, the key that chooses the `>` row; `verb`, what choosing does
-# (`verb_*`).
-[use_a]
-text = "a or {confirm:bare} {verb:bare}"
-
-# The same, for the letters `a` to `last`.
-[use_letters]
-text = "a-{last:bare} or {confirm:bare} {verb:bare}"
-
-# The same, with nothing listed.
-[use_none]
-text = "{confirm:bare} {verb:bare}"
 
 # What choosing a stack does, by the slot: armour and the rest, a weapon, a quiver.
 [verb_put_on]

@@ -32,9 +32,6 @@ on_eat = { message = "Tough and sour, and your head aches.", vomit = 25, train =
 chance = 60
 one_of = ["gold_amulet"]
 magic = 8
-[[creature.particles]]
-kind = "duergar_mindbreaker_sparkle"
-on = "attack"
 [creature.gaze]
 range = 4
 chance = 30

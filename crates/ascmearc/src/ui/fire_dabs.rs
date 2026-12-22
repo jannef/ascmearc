@@ -14,7 +14,8 @@
 
 use super::fire_burn::{Fire, Flaming};
 use super::flames;
-use crate::looks::FireLook;
+use crate::looks::EffectLook;
+use crate::looks::{FireLook, Looks};
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::particles::gradient;
@@ -23,7 +24,7 @@ use crate::render::title::noise::{draw, folds, hash, smooth};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Palette, Role};
 use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, EffectDef, TerrainId};
+use ascmearc_core::content::{Content, TerrainId};
 use glam::{IVec2, Vec2};
 
 /// Salts that keep the noises apart.
@@ -46,7 +47,7 @@ const FAINT: f32 = 0.02;
 
 /// Pushes the flames' dabs of the burning cells in the fire's field this frame.
 pub(super) fn emit(
-    (content, look): (&Content, &FireLook),
+    (content, looks): (&Content, &Looks),
     grid: &MapGrid,
     visual: &VisualTime,
     effects: &Effects,
@@ -57,6 +58,7 @@ pub(super) fn emit(
     if !effects.motion {
         return;
     }
+    let look = &looks.fire;
     // The glyphs, at most 16 (checked at load), without allocating each frame.
     let mut glyphs = ['^'; 16];
     let mut count = 0;
@@ -70,7 +72,7 @@ pub(super) fn emit(
     let past = f64::from(look.apart + look.fray);
     let size = IVec2::new(grid.console.cols() as i32, grid.console.rows() as i32);
     // The flames' effect of each burning terrain, as last looked up.
-    let mut flames_of: Vec<(TerrainId, Option<&EffectDef>)> = Vec::new();
+    let mut flames_of: Vec<(TerrainId, Option<&EffectLook>)> = Vec::new();
     let mut put = |g: FreeGlyph| free.push(g);
     for cell in fire.flaming() {
         let c = grid.to_console(cell.p);
@@ -81,7 +83,7 @@ pub(super) fn emit(
             Some(&(_, def)) => def,
             None => {
                 let def = (content.terrain(cell.burning).flames.as_deref())
-                    .and_then(|id| content.effect(id));
+                    .and_then(|id| looks.effect(id));
                 flames_of.push((cell.burning, def));
                 def
             }
@@ -104,7 +106,7 @@ pub(super) fn emit(
 struct Dabs<'a> {
     look: &'a FireLook,
     fire: &'a Fire,
-    def: &'a EffectDef,
+    def: &'a EffectLook,
     glyphs: &'a [char],
     effects: &'a Effects,
     palette: Palette,

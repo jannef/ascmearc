@@ -89,10 +89,6 @@ text = "Kuoli {when:bare}."
 of = "977261"
 text = "Kuoli {when:bare} {age:bare}-vuotiaana."
 
-[footer]
-of = "03caaf"
-text = "Esc takaisin"
-
 [footer_pages]
 of = "878458"
 text = "{up_down:bare} {next:bare} {prev:bare} sivu   Esc takaisin"

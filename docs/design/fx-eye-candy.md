@@ -56,7 +56,7 @@ Twenty ideas, after the owner's answers (§9):
 | 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no | built (#2369) |
 | 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no | built (#2346) |
 | 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | built (#2360) |
-| 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | built (#2268: `data/particles/drips.toml`) |
+| 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | built (#2268: `data/looks/particles/drips.toml`) |
 | 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | particles | no | built (#2455) |
 | 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | built (#2361) |
 | 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | post | the true ripple: the warp's rings (#2453) | built as the true ripple (`fx-sway-ripple`) |
@@ -318,7 +318,7 @@ proposal as written:
 
 ### 4.13 Fireflies
 
-**Built** (#2360) as data alone: a field of the content's own (`data/particles/fireflies.toml`)
+**Built** (#2360) as data alone: a field of the content's own (`data/looks/particles/fireflies.toml`)
 over grass and bushes under the sky on outdoor levels, only over cells with some light. Current
 behaviour: `docs/dev/rendering.md` "Particles" (the content's own fields). The proposal as
 written:
@@ -350,7 +350,7 @@ written:
 
 ### 4.15 Gathering mana
 
-**Built** (#2455; `ui/gathering.rs`, `data/particles/mana.toml`). The owner struck it once as too
+**Built** (#2455; `ui/gathering.rs`, `data/looks/particles/mana.toml`). The owner struck it once as too
 close to the cut spell circles, then wanted it (2026-12-02): a brief flourish, never a lasting
 mark.
 
@@ -362,7 +362,7 @@ mark.
   caster's own mana (the player's or a creature's), its first effect from the caster's cell,
   kept only when the player sees the caster (`world/magic/spell.rs::mark_cast`,
   `world/turn/perceive.rs`). A trap's, a scroll's, a wand's, a flask's, an item power's, and a
-  breath's effects gather nothing. The colour is the cast's school (`data/spell_glow.toml`).
+  breath's effects gather nothing. The colour is the cast's school (`data/looks/spell_glow.toml`).
 - **Why subtle.** A handful of half-opacity specks for a quarter second, under the spell's own
   show. It delays nothing.
 - **Reduced effects.** Off. Behind `particles`.

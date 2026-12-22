@@ -155,6 +155,7 @@
 "creature.iron_gate" = "loitsittu/1*C reuna/9"
 "creature.knocker" = "aineeton/34*C hahmo/1"
 "creature.korred" = "karvainen/38 nahka/9*D"
+"creature.last_duke" = "kuollut/47 liha/9"
 "creature.lesser_air_elemental" = "kohiseva/10 tuuli/26"
 "creature.lesser_earth_elemental" = "kivi|ruumis/41"
 "creature.lesser_ice_elemental" = "jää/18"

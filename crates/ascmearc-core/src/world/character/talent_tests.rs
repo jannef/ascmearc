@@ -4,7 +4,7 @@
 //! all of it survives saves and replays while runs without talents hash as before.
 
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Factor};
+use crate::content::ContentFiles;
 use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
 use crate::stats::{PerStat, Stat, Stats};
@@ -62,8 +62,7 @@ fn set_score(world: &mut World, stat: Stat, score: u8) {
 /// Grants the XP that takes the player to `level`, and spends the levels' skill rolls (on the
 /// first trained skill), so only talent picks are left due.
 fn reach(world: &mut World, level: u8) {
-    let spec = world.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(world.content(), spec);
+    let factor = world.experience_factor();
     let need = world.content().experience().threshold_for(level, factor);
     let more = need - world.player_xp();
     run(world, &format!("xp:{more}"));
@@ -451,8 +450,7 @@ fn talents_survive_saves_and_replays_and_runs_without_them_hash_as_before() {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let spec = w.state.character.as_ref().map(|c| c.spec.clone());
-    let need = (w.content().experience()).threshold_for(3, Factor::of(w.content(), spec.as_ref()));
+    let need = (w.content().experience()).threshold_for(3, w.experience_factor());
     let (a, loaded) =
         crate::test_support::replays_and_saves(w, &format!("xp:{need} talent:healthy move:E wait"));
     // The sign's gifts and the race's Versatile, then the pick.

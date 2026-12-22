@@ -251,7 +251,7 @@ fn the_craving_strips_a_half_elfs_shield_and_leaves_their_blood() {
     assert_eq!(told(&w, "Nothing shields you from hunger any more."), 1);
     assert_eq!(
         w.hunger_percent(),
-        crate::test_support::pace_with(&w, 10),
-        "the row's 10 % alone"
+        crate::test_support::pace_with(&w, 40),
+        "the four rows' 10 % each, alone"
     );
 }

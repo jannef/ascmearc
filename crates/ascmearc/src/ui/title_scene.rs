@@ -24,6 +24,7 @@ use crate::client::watch::{Revision, Tracked};
 use crate::frontend::particles::{EMITTER_OVER, EmitterRow, KIND_LIT, KindRow, emitter_flags};
 use crate::game::GameContent;
 use crate::looks::{FramePace, TitleScene};
+use crate::looks::{GraphicsQuality, MaskSet, ParticleKindId};
 use crate::render::color::LinearRgba;
 use crate::render::console::Cell;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
@@ -34,7 +35,6 @@ use crate::render::title::{Moves, Painting};
 use crate::render::{Effects, Rect};
 use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{GraphicsQuality, MaskSet, ParticleKindId};
 use ascmearc_shade::CellLight;
 use glam::{IVec2, UVec2, Vec2, Vec3};
 
@@ -158,8 +158,7 @@ pub(super) fn present(
     let size = UVec2::new(shared.console.cols(), shared.console.rows()) + 2;
     let origin = layout.origin - cell;
     let lit = size + 2 * MARGIN as u32;
-    let kinds = content.0.particles();
-    let margin = kinds.limits().margin;
+    let margin = shared.looks.particles.limits().margin;
     if redraw {
         let window = layout.window.as_vec2();
         grid.cell = cell;
@@ -237,7 +236,7 @@ pub(super) fn present(
         emitters.clear();
         if effects.particles {
             let placer = Placer {
-                kinds,
+                looks: shared.looks,
                 palette: settings.palette,
             };
             let at = Place {
@@ -330,7 +329,7 @@ fn emit(
     let down = Vec2::new(0.0, easel.span / PARTICLE_CELLS / at.cell.x);
     let row = |kind: ParticleKindId, salt: u64, n: usize, cell: Vec2, pixel: Vec2| {
         let mut row = placer.of_kind(kind, true, key(scene.seed ^ salt, n), cell);
-        let k = placer.kinds.kind(kind);
+        let k = placer.kinds().kind(kind);
         if k.lit && k.glow == 0.0 {
             let rgb = painting.light_at(scene, pixel, time, moves);
             row.tint = [rgb.x, rgb.y, rgb.z, 0.0];

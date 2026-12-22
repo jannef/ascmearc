@@ -7,7 +7,7 @@
 # `map` above 0; the shader's `wall_light`). Never a floor's glyphs (floors, water), whose tiles
 # would each be lit apart, seams and all. In even light objects change nothing. Presentation only: no rule reads it, so it is not in the
 # content fingerprint. It is part of the lighting (both modes), not an effect: reduced effects
-# leave it on. Without the file, or with a scene's tilt 0, that scene is drawn exactly as without
+# leave it on. With a scene's tilt 0 that scene is drawn exactly as without
 # shape light.
 #
 # lean         how much brighter a side must be than the cell for it to light its half fully:

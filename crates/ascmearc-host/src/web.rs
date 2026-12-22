@@ -213,9 +213,10 @@ impl ApplicationHandler for Host {
 
     /// The loop is over: the page is being left, the client quit, or the host failed. If no
     /// frame said quit, the client is asked to close here and given its last frame, so it
-    /// saves.
+    /// saves. The sound stops with it.
     fn exiting(&mut self, _: &ActiveEventLoop) {
         self.pump.last_frame(self.app.as_mut());
+        self.sound.stop();
         self.graphics = None;
         self.window = None;
     }

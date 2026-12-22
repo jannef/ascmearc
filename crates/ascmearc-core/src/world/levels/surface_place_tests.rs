@@ -344,3 +344,29 @@ fn the_first_arrival_in_a_dangerous_place_pays_once_however_it_is_reached() {
     assert_eq!(w.place_at(w.player_pos()), id);
     assert_eq!(paid(&w), 1, "{:?}", texts(&w));
 }
+
+/// An escort waiting in a town, made while its square is out of focus: it is put on its place as
+/// the square comes into focus, not at the focus's edge.
+#[test]
+fn an_escort_waiting_in_a_square_out_of_focus_stands_on_its_place_as_it_comes_near() {
+    let place = "the altar step";
+    let waits = format!("level = \"ceaptun\", at = \"{place}\"");
+    let mut w = (scene("").without_hunger().without_encounters())
+        .rewrite("quests", |t| {
+            t.replace("level = \"aelfham:3\", at = \"the moss bed\"", &waits)
+        })
+        .world_of("ascmearc");
+    run(&mut w, &format!("quest_given:{ESCORT}"));
+    let town = square_of("ceaptun");
+    come_down(&mut w, Chunk::new(town.x, town.y - 2));
+    for _ in 0..25 {
+        w.commit_queued(SURFACE);
+    }
+    assert_ne!(w.state.current().residency(town), Residency::Unmade);
+    assert!(w.state.actors.named("aelfrun").is_none(), "not made yet");
+    go(&mut w, town);
+    let level = w.content.level("ceaptun").expect("the town");
+    let (&at, _) = (level.places.iter().find(|(_, p)| p.name == place)).expect("the place");
+    let her = w.state.actors.named("aelfrun").expect("she waits");
+    assert_eq!(her.pos, placed_cell(&w, "ceaptun", at));
+}

@@ -257,7 +257,7 @@ impl<'a> PerceptionView<'a> {
     /// at the highest level). All of it is shown to the player.
     pub fn own_experience(&self) -> Progress {
         let rules = self.content.experience();
-        let factor = Factor::of(self.content, self.character.map(|c| &c.spec));
+        let factor = Factor::of(self.content, self.character);
         let level = rules.level_for(self.experience, factor);
         Progress {
             level,
@@ -316,9 +316,10 @@ impl<'a> PerceptionView<'a> {
     /// lineage whose template they hold (a half-elf). What the
     /// character screen names them.
     pub fn own_lineage(&self) -> Option<&'a str> {
-        let spec = &self.character?.spec;
-        let talents = &self.player.rare().talents;
-        Some((self.content.races()).lineage_of(&spec.race, |t| talents.has(t)))
+        Some(
+            self.character?
+                .lineage(self.content, &self.player.rare().talents),
+        )
     }
 
     /// The player's race, when the run has a character.
@@ -331,7 +332,7 @@ impl<'a> PerceptionView<'a> {
     /// changed into a creature type for good, or for a race without a body.
     pub fn own_looks(&self) -> Option<crate::body::Looks> {
         let c = self.character.filter(|c| c.species.is_none())?;
-        let race = crate::world::table_race(self.content, c, self.player);
+        let race = c.lineage(self.content, &self.player.rare().talents);
         crate::body::Looks::of(
             &self.content.races().looks,
             self.content.race(race)?,

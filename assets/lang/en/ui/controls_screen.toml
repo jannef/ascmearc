@@ -55,13 +55,6 @@ text = "! {shown:bare} is fixed for {owner:bare} and cannot be taken."
 [footer_browse]
 text = "{confirm:bare} keys   {erase:bare} reset   Esc back"
 
-# The help's footer: `shown`, the key that closes it besides Esc.
-[footer_close]
-text = "{shown:bare} or Esc close"
-
-[footer_close_plain]
-text = "Esc close"
-
 [footer_open]
 text = "{confirm:bare} replace or add   {erase:bare} remove   Esc done"
 

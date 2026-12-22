@@ -68,7 +68,7 @@ fn steps(a: vec2<i32>, b: vec2<i32>) -> bool {
     return a.x == b.x || a.y == b.y || open_at(vec2(b.x, a.y)) || open_at(vec2(a.x, b.y));
 }
 
-// The farthest a terrain's air reaches past its cell (`content::air_glow::MOST_REACH`), and the
+// The farthest a terrain's air reaches past its cell (`looks::air_glow::MOST_REACH`), and the
 // square about a cell it can come from.
 const MOST_REACH: i32 = 3;
 const SIDE: i32 = 2 * MOST_REACH + 1;

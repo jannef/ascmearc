@@ -17,10 +17,6 @@ text = "Settings and the saved run are kept under ascmearc/ keys in local storag
 [footer]
 text = "{up_down:bare} select   {confirm:bare} open folder   Esc back"
 
-# The footer with nothing to open (the web).
-[footer_back]
-text = "Esc back"
-
 [graveyard]
 text = "Graveyard"
 

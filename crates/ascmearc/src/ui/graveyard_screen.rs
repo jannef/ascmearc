@@ -12,7 +12,7 @@
 //! The words come from the content where its ids are known; an id another version wrote and
 //! this one lacks falls back to the entry's own words (its `killer`) or to plain "Died".
 
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
 use super::text::{data_line, graveyard_screen as T, label, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
@@ -303,7 +303,7 @@ impl GraveyardScreen {
         let pages = Self::pages(&blocks, room);
         self.pages.store(pages.len(), Ordering::Relaxed);
         let page = self.page.min(pages.len() - 1);
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, rows);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, rows);
         panel.glaze(console);
         let x = panel.inner_x();
         let right = x + panel.inner_w();
@@ -346,7 +346,7 @@ impl GraveyardScreen {
             ];
             ui_with(T::FOOTER_PAGES, &args)
         } else {
-            ui(T::FOOTER)
+            ui(ESC_BACK)
         };
         panel.footer(console, &footer);
     }

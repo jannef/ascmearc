@@ -7,10 +7,11 @@ use serde::de::DeserializeOwned;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
-#[derive(Clone)]
-pub(super) struct Parsed<'a> {
-    pub(super) path: &'a str,
-    text: &'a str,
+/// One file, parsed.
+#[derive(Clone, Debug)]
+pub struct Parsed<'a> {
+    pub path: &'a str,
+    pub text: &'a str,
     table: Spanned<DeTable<'a>>,
 }
 
@@ -27,7 +28,7 @@ impl<'a> Parsed<'a> {
     }
 
     /// The whole file as an `F`: the value and the errors `toml::from_str` gives for its text.
-    pub(super) fn read<F: DeserializeOwned>(self) -> Result<F, ContentError> {
+    pub fn read<F: DeserializeOwned>(self) -> Result<F, ContentError> {
         F::deserialize(toml::Deserializer::from(self.table)).map_err(|mut e| {
             e.set_input(Some(self.text));
             ContentError::new(self.path, e.to_string())
@@ -42,7 +43,7 @@ pub(super) fn text<'r>(row: &'r DeValue<'_>, key: &str) -> Option<&'r str> {
 
 impl ContentFiles {
     /// [`ContentFiles::table`], each file parsed.
-    pub(super) fn parsed(&self, name: &str) -> Result<Vec<Parsed<'_>>, ContentError> {
+    pub fn parsed(&self, name: &str) -> Result<Vec<Parsed<'_>>, ContentError> {
         (self.table(name).map(|(path, text)| Parsed::new(path, text))).collect()
     }
 }

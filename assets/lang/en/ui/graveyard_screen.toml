@@ -77,9 +77,6 @@ text = "Died {when:bare}."
 text = "Died {when:bare}, aged {age:bare}."
 
 # Footer: `up_down`, `next`, `prev`, the page keys.
-[footer]
-text = "Esc back"
-
 [footer_pages]
 text = "{up_down:bare} {next:bare} {prev:bare} page   Esc back"
 

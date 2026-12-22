@@ -156,8 +156,7 @@ impl Client {
         // The atlas's characters, so that the font holds what it draws (the content's glyphs).
         let chars = crate::render::atlas::glyph_set(start.content.glyphs());
         let font = Font::of(&chars).expect("the bundled font is valid");
-        let quality =
-            (start.content.0.particles().limits()).quality(start.settings.graphics_quality);
+        let quality = (start.content.3.particles.limits()).quality(start.settings.graphics_quality);
         let mut client = Self {
             args: args.clone(),
             capture: Capture::from_args(args),
@@ -250,7 +249,7 @@ impl Client {
             Some(capture) => capture.step(self.frames, self.rendering.visual.seconds, dt),
             None => dt,
         };
-        let quality = (self.content.0.particles().limits()).quality(self.settings.graphics_quality);
+        let quality = (self.content.3.particles.limits()).quality(self.settings.graphics_quality);
         (self.rendering).begin_frame(dt, self.reduced_effects, &self.settings, &quality);
         self.map.begin();
         self.begin();
@@ -321,8 +320,8 @@ impl Client {
         let shape = (self.map.shape_tilt(shared), self.content.3.shape_light);
         let glyphs = self.map.pack_glyphs(resend, shared, shape.1.lean);
         let dim = self.map.dim();
-        let (settings, content, run) = (&self.settings, &self.content, self.run.as_ref());
-        let particles = (self.map).pack_particles(resend, shared, settings, content, run, dim);
+        let (settings, content) = (&self.settings, &self.content);
+        let particles = (self.map).pack_particles(resend, shared, settings, content, dim);
         // The menu's window as frosted glass over the title scene, and the death
         // screen's and the end screen's over the world where the run ended.
         let effects = &self.rendering.effects;
@@ -348,13 +347,7 @@ impl Client {
         let (time, effects) = (self.rendering.visual.seconds, self.rendering.effects);
         let (tints, fading) = self.map.pack_tints(effects.screen_fades, time);
         let scale = self.rendering.layout.scale;
-        let warp = (self.map).pack_warp(
-            self.run.as_ref(),
-            &self.content.3.sway,
-            &effects,
-            time,
-            scale,
-        );
+        let warp = (self.map).pack_warp(self.run.as_ref(), &self.content.3, &effects, time, scale);
         // Before the capture is asked for: the last capture's frame is quiet too.
         let audio = self.audio(dt);
         let mut frame = Frame {
@@ -894,7 +887,7 @@ mod tests {
     #[test]
     fn the_particles_cross_once_and_time_alone_sends_none_again() {
         use crate::frontend::particles::EMITTER_FIELD;
-        use ascmearc_core::content::MaskSet;
+        use crate::looks::MaskSet;
         let mut world = ascmearc_core::World::new(CONTENT.clone(), "forest", None).expect("a run");
         let actions = ascmearc_core::action::parse_actions("skip:330m weather:heavy");
         for action in actions.expect("actions") {
@@ -908,7 +901,7 @@ mod tests {
         };
         let first = client.frame(&[resized], 0.0);
         let kinds = first.particles.kinds.expect("the kinds table");
-        assert_eq!(kinds.len(), CONTENT.particles().kinds().len());
+        assert_eq!(kinds.len(), GAME.3.particles.kinds().len());
         let emitters = first.particles.emitters.expect("the emitters");
         let fields = emitters.iter().filter(|e| e.flags & EMITTER_FIELD != 0);
         // The motes in the light's row too: it spawns only on roofed cells, of which there are
@@ -970,7 +963,7 @@ mod tests {
         let first = client.frame(&[resized], 0.0);
         assert!(!first.particles.emitters.expect("the emitters").is_empty());
         assert_eq!(first.particles.params.chain_depth, 3, "Max: the content's");
-        let limits = *CONTENT.particles().limits();
+        let limits = *GAME.3.particles.limits();
         for quality in [GraphicsQuality::Medium, GraphicsQuality::Low] {
             client.settings.graphics_quality = quality;
             let frame = client.frame(&[], 0.0);

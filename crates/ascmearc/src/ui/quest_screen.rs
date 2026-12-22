@@ -8,7 +8,7 @@
 //! is open.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{HINTS, Nav, Panel, Press, close_hint, wrap};
 use super::screens::{ScreenAction, ScreenName};
 use super::scroll::Scroll;
 use super::text::{quest_screen as T, ui, ui_with};
@@ -81,11 +81,9 @@ impl QuestScreen {
 
     /// Applies a key press: ↑↓ choose; Esc, Enter, or the screen's own key closes it.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
-        let key = press.binding.as_ref();
-        let own_key = key.is_some_and(|k| bindings.owner(k) == Some(KeyCommand::Quests));
         let n = self.quests.len().max(1);
         match press.nav {
-            _ if own_key => return ScreenAction::Close,
+            _ if press.is(bindings, KeyCommand::Quests) => return ScreenAction::Close,
             Nav::Back | Nav::Enter => return ScreenAction::Close,
             Nav::Up => self.selected = cursor::up(self.selected, n),
             Nav::Down => self.selected = cursor::down(self.selected, n),
@@ -148,7 +146,7 @@ impl QuestScreen {
         // Rows: margin, the list (or a line saying there is none), a gap, the details, a gap,
         // the footer, the frame.
         let body = list.len().max(1) as i32 + 1 + details.len() as i32;
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), width, body + 5);
+        let panel = Panel::new(console, &ui(T::TITLE), width, body + 5);
         info_tabs_line(console, &panel);
         let x = panel.inner_x();
         let mut y = panel.y + 2;
@@ -187,10 +185,7 @@ impl QuestScreen {
 
     /// The footer: the keys.
     fn footer(&self, bindings: &Bindings) -> String {
-        let close = match (bindings.keys_of(KeyCommand::Quests).first()).map(|k| k.display()) {
-            Some(own) => ui_with(T::CLOSE_OWN, &[("own", Arg::text(own))]),
-            None => ui(T::CLOSE),
-        };
+        let close = close_hint(bindings, KeyCommand::Quests);
         let choose = ui_with(T::CHOOSE, &[("keys", Arg::text(HINTS.up_down()))]);
         format!("{choose}   {close}")
     }

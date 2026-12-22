@@ -11,9 +11,9 @@
 //! player's choice is never overwritten.
 
 use crate::frontend::{FILL_PROBE, GpuInfo, GpuKind};
+pub use crate::looks::GraphicsQuality;
+use crate::looks::ParticleLimits;
 use crate::ui::text::{UiText, settings_screen as T};
-pub use ascmearc_core::content::GraphicsQuality;
-use ascmearc_core::content::ParticleLimits;
 
 /// Where the graphics quality came from.
 #[derive(Clone, Debug, Default, PartialEq)]

@@ -59,7 +59,3 @@ cooldown = 45
 mana = 10
 most = 4
 verb = "calls forth"
-
-[[creature.particles]]
-kind = "drow_priestess_sparkle"
-on = "attack"

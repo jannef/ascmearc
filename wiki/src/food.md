@@ -167,6 +167,24 @@ will take in you." You get nothing, and it costs you nothing.
 > gift you have from elsewhere brings it 100 sooner: it comes at 500, plus 100 for every gift
 > you are short of twelve. The craving goes on giving after it, but the day does not move.
 
+#### Becoming a ratfolk
+
+If a [polymorph](polymorph.md#a-change-for-good) makes you a [ratfolk](races.md#race-ratfolk),
+every one you ever ate counts. If you have eaten any, you are told as you change: "The ancient
+craving awakens in you." Nothing more happens until your next such meal. Then you get every step
+up to your count at once, in order, each with its line and its step toward evil. From 500 you also
+get every [profane gift](profane-gifts.md) you missed, with no limit, and the
+[thirteenth](profane-gifts.md#the-thirteenth-gift) dooms you as always.
+
+> **Example: 60 eaten, then a ratfolk.** A human has eaten 60 who think and drinks a potion of
+> polymorph that makes them a ratfolk. At the 61st they get the steps of 10, 25, and 50 together.
+> Had they eaten 720, the 721st would bring all eight steps and three gifts: those of 500, 600,
+> and 700.
+
+If you had already [surrendered to hunger](#surrender-to-hunger), you go on counting from your
+pick. A ratfolk who becomes something else stops craving, but keeps everything the craving has
+already done to them.
+
 #### Surrender to hunger
 
 Anyone else just keeps count, until they have eaten 100 [who think](#eating-those-who-think).

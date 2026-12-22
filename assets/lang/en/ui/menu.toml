@@ -4,6 +4,17 @@
 # The keys named in the footers are fixed (`Esc`): translate the words around them. The screen
 # fits each text to its panel (docs/dev/localization.md "UI text").
 
+# The ways out every screen's footer shares.
+[esc_back]
+text = "Esc back"
+
+[esc_close]
+text = "Esc close"
+
+# `own`, the screen's own key, as bound.
+[esc_close_own]
+text = "{own:bare} or Esc close"
+
 # The main menu's footer: `up_down`, the keys that select a row; `confirm`, the key that chooses
 # it.
 [footer]

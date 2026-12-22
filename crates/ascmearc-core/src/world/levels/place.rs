@@ -16,8 +16,13 @@ impl World {
     #[cold]
     pub(in crate::world) fn cross_place(&mut self, id: ActorId, from: Pos, to: Pos) {
         let level = self.state.current();
-        let place = level.record_at(to).id;
-        if place == level.record_at(from).id {
+        let (was, now) = (level.record_at(from), level.record_at(to));
+        let place = now.id;
+        if place == was.id {
+            // Another square of the same place (a town's outskirts), with a curse of its own.
+            if id == self.state.player && now.pervading != was.pervading {
+                self.pervade_line();
+            }
             return;
         }
         if id == self.state.player {
@@ -41,6 +46,10 @@ impl World {
         if let Some(key) = crate::content::data_line::arrival(&self.content, place) {
             self.say(crate::lang::data_line(Arg::said(key)));
         }
+        self.pervade_line();
+    }
+
+    fn pervade_line(&mut self) {
         if let Some(line) = pervade_line(&self.state, &self.content) {
             self.say(line);
         }

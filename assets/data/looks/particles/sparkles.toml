@@ -1,4 +1,4 @@
-# The sparkle where a caster's attack lands (`on = "attack"` in data/creatures/), a kind for
+# The sparkle where a caster's attack lands (`on = "attack"`), a kind for
 # each caster: their three colour stops differ by more than a tint. README.toml has the fields.
 
 [[particle]]
@@ -13,6 +13,11 @@ scale = 0.5
 fade_out = 0.6
 glow = 0.5
 
+[[placement]]
+creature = ["dark_wizard"]
+kind = "dark_wizard_sparkle"
+on = "attack"
+
 [[particle]]
 id = "drow_archmage_sparkle"
 glyphs = "·*+"
@@ -24,6 +29,11 @@ area = [0.15, 0.15]
 scale = 0.5
 fade_out = 0.6
 glow = 0.5
+
+[[placement]]
+creature = ["drow_archmage"]
+kind = "drow_archmage_sparkle"
+on = "attack"
 
 [[particle]]
 id = "drow_high_priestess_sparkle"
@@ -37,6 +47,11 @@ scale = 0.5
 fade_out = 0.6
 glow = 0.5
 
+[[placement]]
+creature = ["drow_high_priestess"]
+kind = "drow_high_priestess_sparkle"
+on = "attack"
+
 [[particle]]
 id = "drow_mage_sparkle"
 glyphs = "·*+"
@@ -48,6 +63,11 @@ area = [0.15, 0.15]
 scale = 0.5
 fade_out = 0.6
 glow = 0.5
+
+[[placement]]
+creature = ["drow_mage"]
+kind = "drow_mage_sparkle"
+on = "attack"
 
 [[particle]]
 id = "drow_matron_sparkle"
@@ -61,6 +81,11 @@ scale = 0.5
 fade_out = 0.6
 glow = 0.5
 
+[[placement]]
+creature = ["drow_matron"]
+kind = "drow_matron_sparkle"
+on = "attack"
+
 [[particle]]
 id = "drow_priestess_sparkle"
 glyphs = "·*+"
@@ -72,6 +97,11 @@ area = [0.15, 0.15]
 scale = 0.5
 fade_out = 0.6
 glow = 0.5
+
+[[placement]]
+creature = ["drow_priestess"]
+kind = "drow_priestess_sparkle"
+on = "attack"
 
 [[particle]]
 id = "duergar_mindbreaker_sparkle"
@@ -85,6 +115,11 @@ scale = 0.5
 fade_out = 0.6
 glow = 0.5
 
+[[placement]]
+creature = ["duergar_mindbreaker"]
+kind = "duergar_mindbreaker_sparkle"
+on = "attack"
+
 [[particle]]
 id = "duergar_priest_sparkle"
 glyphs = "·*+"
@@ -96,6 +131,11 @@ area = [0.15, 0.15]
 scale = 0.5
 fade_out = 0.6
 glow = 0.5
+
+[[placement]]
+creature = ["duergar_priest"]
+kind = "duergar_priest_sparkle"
+on = "attack"
 
 [[particle]]
 id = "goblin_wizard_sparkle"
@@ -109,6 +149,11 @@ scale = 0.5
 fade_out = 0.6
 glow = 0.5
 
+[[placement]]
+creature = ["goblin_wizard"]
+kind = "goblin_wizard_sparkle"
+on = "attack"
+
 [[particle]]
 id = "hobgoblin_warcaster_sparkle"
 glyphs = "·*+"
@@ -120,6 +165,11 @@ area = [0.15, 0.15]
 scale = 0.5
 fade_out = 0.6
 glow = 0.5
+
+[[placement]]
+creature = ["hobgoblin_warcaster"]
+kind = "hobgoblin_warcaster_sparkle"
+on = "attack"
 
 [[particle]]
 id = "kobold_shaman_sparkle"
@@ -133,6 +183,11 @@ scale = 0.5
 fade_out = 0.6
 glow = 0.5
 
+[[placement]]
+creature = ["kobold_shaman"]
+kind = "kobold_shaman_sparkle"
+on = "attack"
+
 [[particle]]
 id = "necromancer_sparkle"
 glyphs = "·*+"
@@ -144,6 +199,11 @@ area = [0.15, 0.15]
 scale = 0.5
 fade_out = 0.6
 glow = 0.5
+
+[[placement]]
+creature = ["necromancer"]
+kind = "necromancer_sparkle"
+on = "attack"
 
 [[particle]]
 id = "ogre_mage_sparkle"
@@ -157,6 +217,11 @@ scale = 0.5
 fade_out = 0.6
 glow = 0.5
 
+[[placement]]
+creature = ["ogre_mage"]
+kind = "ogre_mage_sparkle"
+on = "attack"
+
 [[particle]]
 id = "orc_high_shaman_sparkle"
 glyphs = "·*+"
@@ -169,6 +234,11 @@ scale = 0.5
 fade_out = 0.6
 glow = 0.6
 
+[[placement]]
+creature = ["orc_high_shaman"]
+kind = "orc_high_shaman_sparkle"
+on = "attack"
+
 [[particle]]
 id = "orc_shaman_sparkle"
 glyphs = "·*+"
@@ -180,3 +250,8 @@ area = [0.15, 0.15]
 scale = 0.5
 fade_out = 0.6
 glow = 0.5
+
+[[placement]]
+creature = ["orc_shaman"]
+kind = "orc_shaman_sparkle"
+on = "attack"
