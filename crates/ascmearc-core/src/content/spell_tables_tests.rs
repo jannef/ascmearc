@@ -61,7 +61,7 @@ fn no_degree_the_table_adds_is_lost_to_the_status_most() {
         let Some((status, base)) = data.effect.laid() else {
             continue;
         };
-        let most = content.status(status).max;
+        let most = CONTENT.status(status).max;
         let added = data.ranks.at_value(TOP).degrees;
         let at_ten = i32::from(base) + added;
         assert!(at_ten <= i32::from(most), "{id}: {at_ten} > {most}");
