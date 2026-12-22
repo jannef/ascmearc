@@ -296,7 +296,7 @@ impl World {
                 news,
             });
         }
-        // Not `ended`: the status only shows that diseases do.
+        // Not `ended`: the status only stands for the diseases that show, and has no end of its own.
         if let Some(status) = status
             && !actor.rare().diseases.shows()
             && actor.edit(&self.content).effects.remove(status)
