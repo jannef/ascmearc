@@ -5,36 +5,43 @@ sections your job needs before opening a PR.
 
 ## When to merge main
 
-- **Branches must be up to date to merge** (the owner, 2026-12-21; `main`'s protection is
-  `strict`; there is no merge queue). `ops/agents/merge-check.sh --merge` brings a PR that is
-  behind `main` up to date itself (`gh pr update-branch`, a merge commit), waits for the required
-  checks on the new head, checks it again, and merges pinned to that head. A finisher or author
-  merges main by hand only when that update conflicts (the script says so). A red `main` is fixed
-  before anything else.
+- **Branches need not be up to date to merge** (the owner, 2026-12-22: "just accept main breaking
+  sometimes"; requiring it cost every waiting PR a CI run per merge). Merge main into a branch only
+  for a conflict. Whoever merges looks at `main`'s CI after; a red `main` is fixed before anything
+  else merges.
 - **Conflicts**: resolve, push at once, and let CI check it.
 - **The full check list** (CLAUDE.md "Verification") runs once, before the PR opens.
 - **Keep PRs small**: one feature per PR.
 
 ## CI on a pull request
 
-On a pull request, `Linux (fmt, clippy, test)` runs clippy, rustdoc, and the tests only for the crates the
+On a pull request, clippy, rustdoc, and the tests run only for the crates the
 PR changes and every workspace crate that depends on them (`.github/scripts/affected-crates.sh`;
 CI's `What changed` job logs the set). `cargo fmt` stays workspace-wide; the orphan-snapshot
 check looks only under the crates tested.
 
+The tests run in three jobs side by side: `Core tests (only world)` and `Core tests (all but
+world)`, two halves of ascmearc-core's by one name filter and its `--skip`, and `Lints and the
+other crates' tests`. The required `Linux (fmt, clippy, test)` only joins them: it fails unless
+each passed (core's may be skipped when the PR cannot affect core), then runs the orphan check over
+the snapshots all three read. When one half outgrows the other, change the filter in `ci.yml`.
+
 - A change to `Cargo.lock`, the root `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`,
   `.cargo/`, `.github/`, or `crates/workspace-hack/` runs everything.
 - `docs/dev/cli.md` counts as `ascmearc-core` (its tests read it), `wiki/` as `xtask` (the worked
-  examples).
+  examples), and the renderer's sources as `ascmearc` too (its tests hold the shaders to the Rust
+  constants). A renamed file counts at both its places.
 - Other prose (`docs/`, `spec/`, `ops/`, Markdown at the root) runs none of them; any other
   file outside the crates (`assets/`, `mods/`, `tests/`, ...) runs everything.
 
 The other jobs, and some steps of `Linux (wiki, smoke, golden)`, run only when the PR touches
 what they read: each is a file pattern in the `What changed` job of `.github/workflows/ci.yml`,
 the one list. A skipped job counts as passing. The vast level, docs-check, hygiene, and language
-checks run on every PR that builds. A push to `main` runs the whole
-workspace and every job (the web build and its smoke test on the push only), so a break the
-filter missed shows there. When a crate starts reading a file outside its directory,
+checks run on every PR that builds. A run on `main` takes the whole
+workspace and every job (the web build and its smoke test there only), so a break the
+filter missed shows there. Not every commit on `main` gets one: a run finishes, only the newest
+commit waits, and those between are `cancelled`. A red `main` is seen within two runs; the merge
+that did it is among the commits since the last run that finished green. When a crate starts reading a file outside itself and its dependencies,
 add it to the script's `read_by` list; when a job starts reading more, widen its pattern.
 
 ## The integrator's merge
@@ -44,17 +51,19 @@ add it to the script's `read_by` list; when a job starts reading more, widen its
 - `ops/agents/merge-check.sh PR` is the check before every merge: it waits for the required
   checks, works out the squash locally (`git merge-tree` onto `origin/main`), and fails on a
   failing check, a conflict, a file list that differs from the PR's, a file only a merge commit
-  changed, a **revert** (a file or hunk that sets back, or a deletion of, what main changed
-  after the merge base, the last main the branch merged), a code PR without a `Review` comment,
-  or a draft. `--merge` first updates a PR that is behind `main`, checks again, then squash-merges the
-  head it checked; `--no-wait` reads CI as it
-  stands; `--local REF [--onto MAIN]` runs the merge-tree, scope, and revert checks without
+  changed, a **revert** (below), a code PR without a `Review` comment, or a draft. What each merge
+  commit on the branch changed by hand is printed as a warning: read it, a resolution that dropped
+  main's work fails nothing. It warns of the files `main`
+  changed since the branch did: read those as merged. `--merge` squash-merges the head it checked; `--no-wait` reads CI as it
+  stands; `--local REF [--onto MAIN]` runs the merge-tree, scope, merge-commit, and revert checks without
   GitHub. `--help` lists the rest.
 - A fix made only inside a merge commit's conflict resolution fails the scope check. Only the
   integrator lets it through, when scope is the sole `FAIL` and the file's diff has been read:
   `merge-check.sh --merge --allow-merge-only <PATH> "<REASON>" PR`. A finisher reports it instead.
-- The revert check judges only main's changes after the merge base: what the branch already has
-  of main is its own to change, as a deliberate deletion is (#3681). A revert failure is read,
+- A revert is a file or hunk that sets back what main changed after the branch
+  last changed that file itself, by a commit or by hand in a merge (a merge git made alone is
+  neither). What the branch had of main by then is its own to change, as a deliberate deletion is
+  (#3681). When main changed none of the files since, the check says it judged nothing. A revert failure is read,
   never overridden: a deliberate revert says so in the PR, and the integrator merges it by hand.
 
 ## The false-conflict trick
@@ -78,7 +87,6 @@ Take one side and regenerate; never resolve hunks in these by hand:
 |---|---|
 | `wiki/src/generated/*.md` | not committed; `cargo xtask wiki` writes them |
 | insta snapshots | take `main`'s (`git checkout --theirs -- <path>`), then `INSTA_UPDATE=always cargo test -p <crate>`, then read the diff |
-| `assets/campaigns/showcase/levels/vast.toml` | either side, then `cargo xtask gen-vast` (`--check` must pass) |
 | `THIRD_PARTY_LICENSES.html` | either side, then `cargo xtask licenses` once `Cargo.lock` is settled |
 | `Cargo.lock` | `main`'s, then `cargo build --workspace` re-resolves your additions |
 | `tests/golden/*.png` | `main`'s; refreshing them can wait (`golden.md`) |

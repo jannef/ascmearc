@@ -9,7 +9,7 @@ use ascmearc_core::content::{
 };
 use ascmearc_core::daylight::DayPhase;
 use ascmearc_core::dice::Dice;
-use ascmearc_core::skills::Effect;
+use ascmearc_core::skills::{Effect, MAX_VALUE};
 use ascmearc_core::talent::DelvingEffect;
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
@@ -205,7 +205,7 @@ pub(super) fn odds(_content: &Content) -> String {
 }
 
 /// The skill values the ladders show.
-const LADDER_VALUES: [u16; 10] = [1, 10, 25, 50, 75, 100, 125, 150, 200, 300];
+const LADDER_VALUES: [u16; 10] = [1, 10, 25, 50, 75, 100, 125, 150, 200, MAX_VALUE];
 
 /// What each skill gives the lookout, the stalk, and the slip away, by value.
 pub(super) fn ladders(content: &Content) -> String {

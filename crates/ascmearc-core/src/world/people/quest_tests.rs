@@ -131,7 +131,7 @@ giver = "elder"
 type = "kill"
 target = "pup"
 count = 2
-level = "yard"
+level = "scene"
 reward = { gold = 5, xp = 50 }
 offer = "Kill two pups."
 accept = "Good."
@@ -179,18 +179,19 @@ reminder = "My apples?"
 done = "Lovely apples."
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"E" = { terrain = "floor", creature = "elder" }
-"C" = { terrain = "floor", creature = "crone" }
-"p" = { terrain = "floor", creature = "pup" }
-"h" = { terrain = "floor", creature = "hunter" }
-"a" = { terrain = "floor", objects = ["qt_apple"] }
-"r" = { terrain = "floor", objects = ["qt_rock*26"] }
-">" = { terrain = "stairs_down", to = "cellar" }
-"<" = { terrain = "stairs_up", to = "yard" }
-"##;
+/// A lit level of `map`: `E` the elder, `C` the crone, `p` a pup, `h` the hunter, `a` an apple, `r`
+/// rocks, `>` the stairs down to the cellar, `<` those up to the yard.
+fn ground(map: &str) -> Scene {
+    scene(map)
+        .legend('E', "creature = \"elder\"")
+        .legend('C', "creature = \"crone\"")
+        .legend('p', "creature = \"pup\"")
+        .legend('h', "creature = \"hunter\"")
+        .legend('a', "objects = [\"qt_apple\"]")
+        .legend('r', "objects = [\"qt_rock*26\"]")
+        .legend('>', "terrain = \"stairs_down\", to = \"cellar\"")
+        .legend('<', "terrain = \"stairs_up\", to = \"scene\"")
+}
 
 /// The yard: the player between the elder (west) and the crone (east), apples to the south, and
 /// stairs down to the cellar.
@@ -208,30 +209,23 @@ const CELLAR: &str = "\
 #####
 ";
 
-/// The built-in content with `quests` (the fixture's by default) and the yard on `map`: the
-/// scenario `yard`.
+/// The yard on `map` over the cellar, with `quests` (the fixture's by default).
 fn yard_with(map: &str, quests: &str) -> Scene {
-    let level = |name: &str, map: &str| {
-        format!("name = \"{name}\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{LEGEND}")
-    };
-    (scene("").without_hunger())
+    (ground(map).without_hunger())
         .without_noticing()
         .without_hearing_checks()
+        .level("name = \"the Yard\"")
+        .also("cellar", ground(CELLAR).level("name = \"the Cellar\""))
+        .start("hp = 30\nstats = { strength = 30 }")
         .file("data/factions/zz_qt.toml", FACTIONS)
         .file("data/creatures/zz_qt.toml", CREATURES)
         .file("data/objects/zz_qt.toml", OBJECTS)
         .file("data/dialogue/zz_qt.toml", DIALOGUE)
         .file("data/quests/zz_qt.toml", quests)
-        .file("levels/yard.toml", &level("the Yard", map))
-        .file("levels/cellar.toml", &level("the Cellar", CELLAR))
-        .file(
-            "scenarios/yard.toml",
-            "name = \"Yard\"\nstart_level = \"yard\"\nhp = 30\nstats = { strength = 30 }\n",
-        )
 }
 
 fn world_on(map: &str) -> World {
-    yard_with(map, QUESTS).world_of("yard")
+    yard_with(map, QUESTS).world()
 }
 
 fn ask(world: &mut World, dir: Dir, topic: &str) -> Outcome {
@@ -455,7 +449,7 @@ fn a_talent_makes_a_quest_pay_more_gold() {
              granted = true\ndescription = \"d\"\nsystems = [\"talk\"]\neffects = [\
              { kind = \"quest_gold_percent\", value = 25 }]\n",
         )
-        .world_of("yard");
+        .world();
     w.player_takes("qt_patron", None);
     take(&mut w, Dir::W, "pups");
     kill(&mut w, "pup", 2);
@@ -588,7 +582,7 @@ fn a_quest_requiring_a_list_waits_for_all_of_them() {
         "giver = \"elder\"\nrequires = [\"pups\", \"cellar\"]\ntype = \"deliver\"",
         1,
     );
-    let mut w = yard_with(YARD, &quests).world_of("yard");
+    let mut w = yard_with(YARD, &quests).world();
     let done = |w: &mut World, ids: &[&str]| {
         let records: Vec<String> = (ids.iter())
             .map(|q| format!(r#""{q}": {{"stage": "done", "completed": 1}}"#))
@@ -614,7 +608,7 @@ fn a_quest_with_a_min_level_is_listed_but_refused_until_the_player_reaches_it() 
         "requires = \"pups\"\nmin_level = 3\nearly = \"Not yet, dear.\"",
         1,
     );
-    let mut w = yard_with(YARD, &quests).world_of("yard");
+    let mut w = yard_with(YARD, &quests).world();
     w.state.quests =
         crate::test_support::quests(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#);
     w.state.quests.rebuild(&w.content);
@@ -739,7 +733,7 @@ fn a_pack_of_any_size_takes_a_delivery_and_a_reward() {
     assert_eq!(w.state.player().inventory.len(), 27);
     // The pups' reward: gold, into the pack.
     w.state.quests = crate::test_support::quests(
-        r#"{"records": {"pups": {"stage": "active"}}, "kills": {"yard": {"pup": 2}}}"#,
+        r#"{"records": {"pups": {"stage": "active"}}, "kills": {"scene": {"pup": 2}}}"#,
     );
     w.state.quests.rebuild(&w.content);
     ask(&mut w, Dir::W, "quest-pups");

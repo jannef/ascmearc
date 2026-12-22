@@ -1,0 +1,29 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+┌─ Character ──────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│ Pr  Presence       8                                                         ↑
+│                                                                              │
+│ Lv  Level         1           Talents    11                                  │
+│ XP  Experience    0 / 128                                                    │
+│ HP  Hit points    15/15   MP  Mana       0/6                                 │
+│ Dv  Defence       17      Pv  Protection  4                                  │
+│     Stance        Neutral                                                    │
+│     Stamina       10/10                                                      │
+│     Shield        12                                                         │
+│     Alignment     Good                                                       │
+│     Faith         the Mynster                                                │
+│     Standing      Blessed                                                    │
+│     Status        Bleeding, Poisoned, Stiffening, Weakened, Earthed,         │
+│                   Proof against poison, Burdened                             │
+│     Immune to     fire                                                       │
+│     Resistant to  electricity, acid, poison                                  │
+│     Vulnerable to cold                                                       │
+│                                                                              │
+│ Carrying 19.6 kg (burdened)                                                  │
+│ Burdened over 18.7 kg, strained over 37.4 kg, overloaded over 56.1 kg        │
+│                                                                              │
+│ ↑↓ scroll   @ or Esc close   A skills                                        │
+└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Mag · 6 Qst · 7 Tal · 8 Story ───────────┘

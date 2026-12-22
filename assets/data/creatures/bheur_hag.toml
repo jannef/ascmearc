@@ -1,8 +1,7 @@
 # The hags: the bog hag's kin, shared types on the undead roster's formulas. The winter hag,
 # blue-white and gaunt, who walks before the blizzards and leaves the hungry behind her: the grey
 # staff she leans on strikes with the cold of deep winter, which numbs whoever it touches, and no
-# cold harms her. A caster (her spells announced until creature magic lands). Her blizzards and the
-# hunger she brings wait for mechanics of their own.
+# cold harms her. A caster. Her blizzards and the hunger she brings wait for mechanics of their own.
 [[creature]]
 id = "bheur_hag"
 level = 42

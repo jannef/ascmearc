@@ -333,6 +333,8 @@ pub struct Dialogue {
     /// The scope of its keys ([`scope`]: `ascmearc.peran`), given as its lines are keyed: its
     /// `name` is the lexicon word `speaker:<scope>` ([`Content::speaker_phrase`]).
     pub scope: String,
+    /// The file it was read from, for an error.
+    pub(super) file: String,
 }
 
 impl Dialogue {
@@ -362,15 +364,13 @@ impl Content {
     pub(super) fn check_topic_routes(&self) -> Result<(), ContentError> {
         for dialogue in &self.dialogues {
             for topic in dialogue.topics.iter().filter(|t| !t.route.is_empty()) {
-                let campaign = dialogue.campaign.as_deref().unwrap_or("none");
-                let file = format!("campaigns/{campaign}/data/dialogue");
                 let who = match &dialogue.speaker {
                     Speaker::Creature(c) => format!("creature `{}`", self.creature(*c).id),
                     Speaker::Npc(npc) => format!("npc `{npc}`"),
                 };
                 let bad = |m: String| {
                     ContentError::new(
-                        &file,
+                        &dialogue.file,
                         format!("dialogue of {who}: topic `{}`: {m}", topic.id),
                     )
                 };
@@ -397,11 +397,10 @@ pub(super) fn parse<'a>(
     content: &Content,
 ) -> Result<(Vec<Dialogue>, KeyedLines), ContentError> {
     let mut dialogues: Vec<Dialogue> = Vec::new();
-    let mut files: Vec<&str> = Vec::new();
     let mut keyed = KeyedLines::new();
     let mut scopes: Vec<String> = Vec::new();
     for (file, text) in table {
-        parse_file(file, text, content, &mut dialogues, &mut files)?;
+        parse_file(file, text, content, &mut dialogues)?;
         for d in &mut dialogues[scopes.len()..] {
             let scope = scope(d, content);
             d.scope = scope.clone();
@@ -417,7 +416,7 @@ pub(super) fn parse<'a>(
     }
     if dialogues.len() > usize::from(u16::MAX) {
         return Err(ContentError::new(
-            files.last().copied().unwrap_or("data/dialogue.toml"),
+            &dialogues[dialogues.len() - 1].file,
             "too many dialogues",
         ));
     }
@@ -434,13 +433,12 @@ pub(super) fn scope(d: &Dialogue, content: &Content) -> String {
     format!("{}.{speaker}", d.campaign.as_deref().unwrap_or("data"))
 }
 
-/// One file of the dialogue table, added to `dialogues` (and `files`, the file of each).
-fn parse_file<'a>(
-    file: &'a str,
+/// One file of the dialogue table, added to `dialogues`.
+fn parse_file(
+    file: &str,
     text: &str,
     content: &Content,
     dialogues: &mut Vec<Dialogue>,
-    files: &mut Vec<&'a str>,
 ) -> Result<(), ContentError> {
     let err = |m: String| ContentError::new(file, m);
     let parsed: DialogueFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -463,11 +461,11 @@ fn parse_file<'a>(
             Speaker::Npc(npc) => format!("npc `{npc}`"),
         };
         let bad = |m: String| err(format!("dialogue of {who}: {m}"));
-        if let Some(i) = dialogues.iter().position(|d| d.speaker == speaker) {
-            let also = if files[i] == file {
+        if let Some(first) = dialogues.iter().find(|d| d.speaker == speaker) {
+            let also = if first.file == file {
                 String::new()
             } else {
-                format!(" (also in {})", files[i])
+                format!(" (also in {})", first.file)
             };
             return Err(bad(format!("there is already one{also}")));
         }
@@ -556,8 +554,8 @@ fn parse_file<'a>(
             patron: spec.patron,
             campaign: campaign.clone(),
             scope: String::new(),
+            file: file.to_string(),
         });
-        files.push(file);
     }
     Ok(())
 }

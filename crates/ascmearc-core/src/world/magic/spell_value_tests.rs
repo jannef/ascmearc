@@ -17,7 +17,7 @@ use crate::character::CharacterSpec;
 use crate::content::{Factor, SpellMods};
 use crate::rng::Rng;
 use crate::skills::Trained;
-use crate::test_support::{last, run};
+use crate::test_support::{last, run, scene};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -526,21 +526,10 @@ fn values_are_saved_hashed_and_replayed() {
     assert_eq!(loaded.state(), w.state());
     // A replay with a deepening in it plays back to the same state: a wizard (Ray of frost her
     // class's) with two of its grimoire in her pack, read one after the other.
-    let mut files = crate::content::ContentFiles::builtin();
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{HALL}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\ncarry = [\"grimoire_of_ray_of_frost*2\"]\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let wizard: CharacterSpec = "human,wizard".parse().expect("a character");
-    let w = World::with_character(content, "hall", None, Some(&wizard)).expect("world");
+    let w = scene(HALL)
+        .start("carry = [\"grimoire_of_ray_of_frost*2\"]")
+        .character("human,wizard")
+        .world();
     crate::test_support::replays_and_saves(w, "read:a wait read:a");
 }
 

@@ -5,41 +5,12 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::door::{LOCK_DIFFICULTY, Lock};
 use crate::replay::Replay;
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
-use crate::test_support::draws;
-use crate::test_support::last_text as last_message;
+use crate::test_support::{Scene, builtin, draws, last_text as last_message, scene};
 use crate::world::*;
-
-/// A lit hall: the player west of a locked door (`L`, the usual difficulty), a hard one (`H`), an
-/// easy one (`E`), a trapped locked door (`T`), an unlocked closed door (`+`), and an open one.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#@L.#...#
-#.H.#...#
-#.E.#...#
-#.T.#...#
-#.+.#...#
-#.'.#...#
-#########
-'''
-[legend]
-"." = "floor"
-"#" = "wall"
-"+" = "door_closed"
-"'" = "door_open"
-"@" = { terrain = "floor", spawn = "player" }
-"L" = { terrain = "door_closed", locked = true }
-"H" = { terrain = "door_closed", locked = true, lock_difficulty = 50 }
-"E" = { terrain = "door_closed", lock = "pantry", lock_difficulty = 1 }
-"T" = { terrain = "door_closed", locked = true, trap = "spear" }
-"##;
 
 /// A status for the tests that keeps the player from picking locks.
 const SHAKING: &str = r#"
@@ -51,50 +22,46 @@ eases = 60
 blocks = ["pick_lock"]
 "#;
 
-/// The built-in content plus the hall and a status that blocks picking, with scenarios: `hall`
-/// (average stats, untrained), `deft` (Dexterity 18), `thief` (a human thief: trained in Open
-/// lock), and `deep` (the Depths 2); with `eager`, Open lock earns a mark on every try.
-fn files(eager: bool) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", HALL);
-    let statuses = files.table_text("status");
-    let statuses = format!("{statuses}{SHAKING}");
-    files.replace_table("status", &statuses);
-    for (name, extra) in [
-        ("hall", "start_level = \"hall\"\nhp = 1000\n"),
-        (
-            "deft",
-            "start_level = \"hall\"\nhp = 1000\nstats = { dexterity = 18 }\n",
-        ),
-        (
-            "thief",
-            "start_level = \"hall\"\ncharacter = { race = \"human\", \
-             class = \"thief\" }\n",
-        ),
-        ("deep", "start_level = \"depths:2\"\n"),
-    ] {
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!("name = \"{name}\"\n{extra}"),
-        );
-    }
-    if eager {
-        files.replace_in_table(
-            "skills",
-            "mark = [{ on = \"pick\", chance = 20 }]",
-            "mark = [{ on = \"pick\", chance = 100 }]",
-        );
-    }
-    files
+/// A lit hall: the player west of a locked door (`L`, the usual difficulty), a hard one (`H`), an
+/// easy one (`E`), a trapped locked door (`T`), an unlocked closed door (`+`), and an open one.
+fn hall() -> Scene {
+    scene(
+        "
+#########
+#@L.#...#
+#.H.#...#
+#.E.#...#
+#.T.#...#
+#.+.#...#
+#.'.#...#
+#########",
+    )
+    .legend('+', "terrain = \"door_closed\"")
+    .legend('\'', "terrain = \"door_open\"")
+    .legend('L', "terrain = \"door_closed\", locked = true")
+    .legend(
+        'H',
+        "terrain = \"door_closed\", locked = true, lock_difficulty = 50",
+    )
+    .legend(
+        'E',
+        "terrain = \"door_closed\", lock = \"pantry\", lock_difficulty = 1",
+    )
+    .legend(
+        'T',
+        "terrain = \"door_closed\", locked = true, trap = \"spear\"",
+    )
+    .file("data/status/zz_shaking.toml", SHAKING)
 }
 
-fn content(eager: bool) -> Arc<Content> {
-    Arc::new(Content::load(&files(eager)).expect("test content is valid"))
+/// The player of [`hall`] with `stats` (a scenario's lines).
+fn world(stats: &str) -> World {
+    hall().start(stats).world()
 }
 
-fn world(scenario: &str) -> World {
-    World::new(content(false), scenario, None).expect("world")
-}
+const DEFT: &str = "stats = { dexterity = 18 }";
+/// A human thief: trained in Open lock.
+const THIEF: &str = "character = { race = \"human\", class = \"thief\" }";
 
 fn open_lock(w: &World) -> SkillId {
     w.content().skill_id("open_lock").expect("Open lock")
@@ -149,7 +116,7 @@ fn pick_lock_in_menu(w: &World) -> Option<Option<Unavailable>> {
 
 #[test]
 fn only_those_trained_in_open_lock_may_pick_locks() {
-    let mut w = world("hall");
+    let mut w = world("");
     assert_eq!(pick_lock_in_menu(&w), None, "untrained: not in the menu");
     let out = w.apply(&Action::PickLock(Dir::E));
     assert!(!out.took_turn && out.elapsed.is_zero());
@@ -164,12 +131,12 @@ fn only_those_trained_in_open_lock_may_pick_locks() {
         "Open lock is listed as its use, not as a skill"
     );
     // A thief is trained in it from the start.
-    assert_eq!(pick_lock_in_menu(&world("thief")), Some(None));
+    assert_eq!(pick_lock_in_menu(&world(THIEF)), Some(None));
 }
 
 #[test]
 fn picking_nothing_or_an_unlocked_door_takes_no_time() {
-    let mut w = world("hall");
+    let mut w = world("");
     train(&mut w, 20);
     for dir in [Dir::S, Dir::N] {
         let out = w.apply(&Action::PickLock(dir));
@@ -185,10 +152,10 @@ fn picking_nothing_or_an_unlocked_door_takes_no_time() {
     assert_eq!(last_message(&w), "There is no lock there.", "an open door");
 }
 
-/// The player of `scenario`, trained in Open lock at `value`, put beside the door of row `row`
+/// The player with `stats`, trained in Open lock at `value`, put beside the door of row `row`
 /// (no walk down the aisle).
-fn picker(scenario: &str, value: u16, row: i32) -> World {
-    let mut w = World::new(content(false), scenario, None).expect("world");
+fn picker(stats: &str, value: u16, row: i32) -> World {
+    let mut w = world(stats);
     train(&mut w, value);
     crate::test_support::stand_at(&mut w, Pos::new(1, row));
     w
@@ -205,7 +172,7 @@ fn rig_pick(w: &mut World, made: bool) {
 /// An average picker barely trained (Open lock 1) beside the usual lock, their try rigged `made`
 /// or failed by one, then made: the world and what the try did.
 fn tried(made: bool) -> (World, Outcome) {
-    let mut w = picker("hall", 1, 1);
+    let mut w = picker("", 1, 1);
     rig_pick(&mut w, made);
     let out = w.apply(&Action::PickLock(Dir::E));
     (w, out)
@@ -256,7 +223,7 @@ fn a_picked_lock_takes_the_try_and_the_opening() {
 fn dexterity_and_open_lock_count_in_the_try() {
     // Dexterity 18 and Open lock 100: the roll that makes it at their edge, far under the lock's
     // difficulty alone.
-    let mut w = picker("deft", 100, 1);
+    let mut w = picker(DEFT, 100, 1);
     assert!(modifier(&w) > 0);
     rig_pick(&mut w, true);
     w.apply(&Action::PickLock(Dir::E));
@@ -266,7 +233,7 @@ fn dexterity_and_open_lock_count_in_the_try() {
 #[test]
 fn a_lock_out_of_reach_is_never_picked_even_on_a_natural_24() {
     // The hard lock (50) against Dexterity 18 and Open lock 100: no sure ends.
-    let mut w = picker("deft", 100, 2);
+    let mut w = picker(DEFT, 100, 2);
     let door = Pos::new(2, 2);
     assert!(modifier(&w) + 24 < w.lock_difficulty(door), "out of reach");
     crate::test_support::rig(&mut w, "lockpick/player", |r| {
@@ -304,7 +271,7 @@ fn springs_at(out: &Outcome, door: Pos) -> Vec<ActorId> {
 
 #[test]
 fn a_picked_trapped_lock_springs_its_trap_at_the_picker() {
-    let mut w = picker("hall", 1, 4);
+    let mut w = picker("", 1, 4);
     rig_pick(&mut w, true);
     let out = w.apply(&Action::PickLock(Dir::E));
     assert_eq!(springs_at(&out, Pos::new(2, 4)), [w.state.player]);
@@ -312,7 +279,7 @@ fn a_picked_trapped_lock_springs_its_trap_at_the_picker() {
 
 #[test]
 fn a_failed_try_at_a_trapped_lock_sets_nothing_off() {
-    let mut w = picker("hall", 1, 4);
+    let mut w = picker("", 1, 4);
     rig_pick(&mut w, false);
     let out = w.apply(&Action::PickLock(Dir::E));
     assert!(springs_at(&out, Pos::new(2, 4)).is_empty());
@@ -320,7 +287,13 @@ fn a_failed_try_at_a_trapped_lock_sets_nothing_off() {
 
 #[test]
 fn trying_trains_open_lock() {
-    let mut w = World::new(content(true), "hall", None).expect("world");
+    let mut w = hall()
+        .edit(
+            "skills",
+            "mark = [{ on = \"pick\", chance = 20 }]",
+            "mark = [{ on = \"pick\", chance = 100 }]",
+        )
+        .world();
     train(&mut w, 30);
     let id = open_lock(&w);
     w.apply(&Action::PickLock(Dir::E));
@@ -337,7 +310,7 @@ fn trying_trains_open_lock() {
 
 #[test]
 fn locks_are_harder_to_pick_the_more_dangerous_the_floor() {
-    let content = content(false);
+    let content = builtin();
     let depths = content.dungeon("depths").expect("the Depths");
     let percent = depths.plan(8).expect("a floor").locks_danger_percent;
     assert_eq!(percent, 90, "the Depths' locks harden");
@@ -346,7 +319,12 @@ fn locks_are_harder_to_pick_the_more_dangerous_the_floor() {
     assert_eq!(depths.locks_at(8, 8), 7);
     assert_eq!(depths.locks_at(1, 20), 18, "the danger, not the depth");
     // A lock on the Depths 2 (danger 2): its own difficulty and 90 % of 2; the usual one too.
-    let mut w = World::new(content.clone(), "deep", None).expect("world");
+    let mut w = scene("")
+        .file(
+            "scenarios/deep.toml",
+            "name = \"deep\"\nstart_level = \"depths:2\"\n",
+        )
+        .world_of("deep");
     assert_eq!(w.state.current_level, "depths:2");
     let here = w.player_pos();
     let plus = 1;
@@ -361,14 +339,14 @@ fn locks_are_harder_to_pick_the_more_dangerous_the_floor() {
     assert_eq!(w.lock_difficulty(plain), i32::from(LOCK_DIFFICULTY) + plus);
     assert_eq!(w.lock_difficulty(here.step(Dir::W)), 0, "no lock there");
     // Off a branch the lock's own difficulty alone.
-    let w = world("hall");
+    let w = world("");
     assert_eq!(w.lock_difficulty(Pos::new(2, 2)), 50);
     assert_eq!(w.lock_difficulty(Pos::new(2, 3)), 1);
 }
 
 #[test]
 fn a_status_that_blocks_picking_greys_it_out_and_refuses_it() {
-    let mut w = world("hall");
+    let mut w = world("");
     train(&mut w, 50);
     let out = w.apply(&Action::Afflict("shaking".into()));
     assert!(!out.took_turn);
@@ -389,8 +367,8 @@ fn a_status_that_blocks_picking_greys_it_out_and_refuses_it() {
 fn picking_replays() {
     // A thief (trained in Open lock from the start) tries the usual lock until it gives, then the
     // easy one.
-    let content = content(false);
-    let mut w = World::new(content.clone(), "thief", None).expect("world");
+    let mut w = world(THIEF);
+    let content = w.content().clone();
     let mut replay = Replay::new(&w);
     for action in parse_actions("pick:E*8 move:S*2 pick:E*8").expect("actions") {
         w.apply(&action);
@@ -413,13 +391,8 @@ fn picking_replays() {
 
 #[test]
 fn a_lock_difficulty_without_a_lock_is_reported() {
-    let legend = "{ terrain = \"door_closed\", lock_difficulty = 20 }";
-    let level = format!(
-        "name = \"x\"\nmap = '''\n#####\n#@X.#\n#####\n'''\n[legend]\n\"X\" = {legend}\n\
-         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n"
-    );
-    let mut files = files(false);
-    files.insert("levels/hall.toml", &level);
-    let err = Content::load(&files).unwrap_err().message;
+    let err = (scene("#####\n#@X.#\n#####"))
+        .legend('X', "terrain = \"door_closed\", lock_difficulty = 20")
+        .refusal();
     assert!(err.contains("has a `lock_difficulty` but no lock"), "{err}");
 }

@@ -1,8 +1,8 @@
 # Ascmearc — Sound as data, made by our own synthesiser
 
 Design for #2297, written against `origin/main` at e847397a7 (the game on its own engine).
-Nothing here is implemented; §10 cuts it into small PRs. **Approved by the owner on
-2026-12-01**, with the answers recorded in §13.
+It is built but for §10's rows 10 and 11, §14, and §15; §10 cut it into small PRs. **Approved by
+the owner on 2026-12-01**, with the answers recorded in §13.
 
 **The owner's request** (2026-12-01, binding): "implement audio that is purely data. basically
 our own synthesizer that produces appropriate 'terminal inspired' sound effects. Like it's
@@ -581,17 +581,16 @@ takes one.
   `seed`, when it names one) and `k`. The seed gives its jitter draws and its noise. Slot 0 has no jitter: it is the sound as
   written, and the one the golden tests hold (§8.1).
 - A sound with `variations` above 1 must have something to vary (a `jitter` of pitch, time,
-  or filter, or a noise layer): otherwise the load fails with "every rendering would be the
-  same". And a `jitter` must have something to move: its `pitch` needs a layer with `freq`,
+  or filter, a noise layer, a breath, or a unison with a `phase`): otherwise the load fails
+  with "every rendering would be the same". And a `jitter` must have something to move: its `pitch` needs a layer with `freq`,
   its `filter` a layer with a filter, and all three need `variations` above 1.
 - **The jitter is checked at its ends** ("Nothing is clamped"): the load fails if any number,
   with the jitter at either end of its range, leaves its own range, and the error names the
   number and the jitter. (A layer with the least `attack`, 0.0005 s, in a sound whose
   `jitter.time` is 0.1 is refused: a slot could make it 0.00045 s.) A slot's draw then lies
   between two ends that were both accepted.
-- **Which slot a play takes** is a hash of the turn's number, the event's place in the turn,
-  and the sound's id; if that is the slot the sound last played, the next one. It is never
-  core's random numbers, so sound cannot move the simulation and a replay sounds the same.
+- **Which slot a play takes** is the one after the slot the sound last played, whatever else
+  played between. It is never core's random numbers, so sound cannot move the simulation.
 
 ### 3.5 Limits and mix numbers: data
 

@@ -254,15 +254,15 @@ fn an_organist_on_another_level_plays_nothing_here() {
 fn the_organ_is_no_news_and_changes_nothing() {
     // A turn heard beside the organ says nothing of it, and the world plays out the same as
     // with no performer at all.
-    let mut files = crate::content::ContentFiles::builtin();
     let cues = include_str!("../../../../../assets/music/cues.toml");
     // The places' cues: everything before the performer's (its comment lines are comments).
     let cut = cues
         .split("[[cue]]\nperformer")
         .next()
         .expect("the places' cues");
-    files.insert("music/cues.toml", cut);
-    let quiet = std::sync::Arc::new(crate::content::Content::load(&files).expect("loads"));
+    let quiet = crate::test_support::scene("")
+        .file("music/cues.toml", cut)
+        .content();
     assert!(quiet.music().performers().is_empty());
     let mut a = town();
     let mut b = World::new(quiet, "ceaptun", None).expect("a run in Cēaptūn");

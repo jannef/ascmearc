@@ -560,7 +560,7 @@ fn what_only_a_unique_sets_never_rolls() {
         for seed in 0..400 {
             let mut rng = Rng::stream(seed, "unique-only-pool");
             let Some(stack) = (cell.roll(
-                &content,
+                content.view(""),
                 &mut rng,
                 level,
                 (

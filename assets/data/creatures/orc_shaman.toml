@@ -1,6 +1,6 @@
 # The orc tribe (content::orc_roster_tests checks the numbers). A war band's shaman, who howls its
-# curses from a few cells off (announced only, as every creature caster's) and leans on a staff (its
-# racial weapon). A dull red spark where its spells land.
+# curses from a few cells off and leans on a staff (its racial weapon). A dull red spark where its
+# spells land.
 [[creature]]
 id = "orc_shaman"
 level = 10

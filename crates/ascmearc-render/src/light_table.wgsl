@@ -73,7 +73,7 @@ const BLOCKS: u32 = 8u;
 // A solid feature set in a wall (a wall torch): its background lit as the wall is (`IN_WALL` in
 // lighting.rs).
 const IN_WALL: u32 = 16u;
-// A creature the player has noticed stands there: it shades the light behind it.
+// A creature stands there, shown or not: it shades the light behind it.
 const CASTER: u32 = 64u;
 // A light's falloff squared: softer, for a light far brighter than a lamp (a spell's).
 const SOFT: u32 = 1u;
@@ -87,6 +87,17 @@ const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 
 fn is_open(t: vec2<i32>) -> bool {
     return (light_flags(t) & (LIT | OPAQUE)) == LIT;
+}
+
+// A lit cell's colour saturation and its light's intensity gain in the alpha of its texel of the
+// composed light (`compose_light.wgsl`), two half floats in one full one: never a NaN, whose
+// exponent the gain's half (the high one) would have to be infinite for.
+fn pack_look(saturation: f32, gain: f32) -> f32 {
+    return bitcast<f32>(pack2x16float(vec2(saturation, gain)));
+}
+
+fn unpack_look(alpha: f32) -> vec2<f32> {
+    return unpack2x16float(bitcast<u32>(alpha));
 }
 
 // The cells the grid's light is read between at `frac` (0 to 1 each way) in light grid cell `t`,

@@ -1,6 +1,6 @@
 # The undead roster (batch 3). The bones of a young drake, raised: claws and a long bare tail, and
 # no breath left in it. Its bones turn a blade's point and shrug off arrows; a club shatters them,
-# and it leaves no corpse. Not yet in any dungeon's population.
+# and it leaves no corpse.
 [[creature]]
 id = "bone_drake"
 level = 27

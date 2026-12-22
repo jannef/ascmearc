@@ -4,7 +4,7 @@
 use crate::action::Action;
 use crate::test_support::Rolled;
 use crate::world::magic::caster_tests::{kobold_at, sp};
-use crate::world::magic::spell_type_tests::{cell, files, start};
+use crate::world::magic::spell_type_tests::{cell, pond_hall, start};
 use crate::world::*;
 
 /// The shipped creature `text` of id `id` as `new`, of the kobolds' side but undead (its `traits`
@@ -23,7 +23,6 @@ fn undead_kobold(text: &str, (id, new): (&str, &str), tags: &str) -> String {
 /// The spell types' lit hall, the player (a wizard) at (2, 3) knowing the healing spells, with
 /// mana, and an undead kobold and kobold shaman among the creature types.
 fn world(seed: u64) -> World {
-    let mut files = files();
     let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
     let shaman = include_str!("../../../../../assets/data/creatures/kobold_shaman.toml");
     let wight = undead_kobold(
@@ -33,10 +32,9 @@ fn world(seed: u64) -> World {
     );
     let tags = "traits = [\"kobold\", \"caster\", \"sapient\", \"breathing\", \"opens-doors\"]";
     let wight_shaman = undead_kobold(shaman, ("kobold_shaman", "wight_shaman"), tags);
-    files.insert("data/creatures/kobold_wight.toml", &wight);
-    files.insert("data/creatures/wight_shaman.toml", &wight_shaman);
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = start(content, seed);
+    let hall = (pond_hall().file("data/creatures/kobold_wight.toml", &wight))
+        .file("data/creatures/wight_shaman.toml", &wight_shaman);
+    let mut w = start(hall, seed);
     for spell in ["cure_wounds", "mend", "benison", "grave_feast"] {
         w.player_mut()
             .spells

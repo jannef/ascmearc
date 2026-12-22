@@ -1294,7 +1294,7 @@ mod tests {
     }
 
     /// A wizard whose race's spell is not Evocation starts trained in that spell's school and
-    /// Evocation, and no other school (the wizard design §4).
+    /// Evocation, and no other school (#2801 §4).
     #[test]
     fn a_wizards_starting_school_is_trained_beside_evocation() {
         let content = content();
@@ -1318,7 +1318,7 @@ mod tests {
     }
 
     /// A bard starts trained in its race's spell's school and no other school: one school, no
-    /// Evocation beside it (the bard design §4).
+    /// Evocation beside it (#2795 §4).
     #[test]
     fn a_bard_starts_trained_in_its_spells_school_alone() {
         let content = content();

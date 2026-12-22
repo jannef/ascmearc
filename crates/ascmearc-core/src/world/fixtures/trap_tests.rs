@@ -206,11 +206,12 @@ fn builtin_traps_load_and_bad_ones_are_reported() {
             .is_some_and(|l| l.traps.len() >= 7)
     );
     // A burst names a burst effect of data/effects.toml, a bolt a bolt one.
-    let mut builtin = ContentFiles::builtin();
     let traps = include_str!("../../../../../assets/data/traps.toml")
         .replace("spell = \"fireball\"", "spell = \"lightning_bolt\"");
-    builtin.insert("data/traps.toml", &traps);
-    let err = Content::load(&builtin).expect_err("a burst drawn as a bolt");
+    let err = scene("")
+        .file("data/traps.toml", &traps)
+        .load()
+        .expect_err("a burst drawn as a bolt");
     assert!(err.to_string().contains("burst effect"), "{err}");
 
     let bad = |traps: &str, legend: &str| {
@@ -220,9 +221,7 @@ fn builtin_traps_load_and_bad_ones_are_reported() {
             "#####\n#@.q#\n#####\n"
         };
         let scene = hall(map, legend).file("data/traps.toml", &traps_with(traps));
-        Content::load(&scene.files())
-            .map(|_| ())
-            .map_err(|e| e.to_string())
+        scene.load().map(|_| ()).map_err(|e| e.to_string())
     };
     let trap =
         |body: &str| format!("[[trap]]\nid = \"t\"\nname = \"t trap\"\nfg = \"#ffffff\"\n{body}");

@@ -24,7 +24,8 @@ same [text file](#text-mods) both apply: where they change the same line, the la
 
 If a mod is broken, **Apply** says what is wrong and the game keeps the mods it had. If a mod you
 had on is broken or missing when the game starts, the game starts without mods and the main menu
-tells you why.
+tells you why, each time you start it. To leave the mod off for good, open **Mods** and choose
+**Apply**.
 
 ## Mods and your saves
 
@@ -62,6 +63,8 @@ Every other `.toml` file in the folder is game content, at the same path it has 
 - A file at a new path **adds** to the game, where the game looks for files of its kind: a new
   creature is a new file in `data/creatures/`.
 - A mod cannot delete a game file.
+- Put the files themselves in the folder: a mod with a symbolic link to a folder or a content file
+  is refused.
 
 The game checks all the content, with the mods in, when it loads. A mistake (a misspelt field,
 a file in a place nothing reads, a creature that names an item that does not exist) stops the

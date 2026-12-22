@@ -347,7 +347,6 @@ impl Content {
         Ok(factions)
     }
 
-    /// Status effects and the healing rules (optional: none, and the default healing).
     /// Every status that something `follows` into must end: it eases, something cures it, or
     /// a resource brings it (Raging ends with Rage), so the one that
     /// follows it begins. Checked once the resources are loaded.
@@ -358,14 +357,9 @@ impl Content {
                     .is_some_and(|s| self.statuses[usize::from(s.0)].id == def.id)
             });
             if def.follows.is_some() && def.eases.is_none() && def.cured_by.is_empty() && !brought {
-                return Err(ContentError::new(
-                    "data/status/",
-                    format!(
-                        "status `{}`: follows: it never ends (it has no `eases` and no \
-                         `cured_by`, and no resource brings it)",
-                        def.id
-                    ),
-                ));
+                let m = "follows: it never ends (it has no `eases` and no `cured_by`, and no \
+                         resource brings it)";
+                return Err(self.statuses.err(&def.id, m));
             }
         }
         Ok(())
@@ -383,24 +377,20 @@ impl Content {
         Ok(())
     }
 
-    /// The classes', races', and birth signs' starting kits, once
-    /// the objects, gems, slots, and weapon skills they name are known.
     /// Resolves the creature types' gear once objects are known.
     pub(super) fn load_gear(&mut self) -> Result<(), ContentError> {
         let gear = (self.creatures.iter())
             .map(|c| {
-                gear::resolve(&c.gear_spec, self).map_err(|m| {
-                    ContentError::new("data/creatures/", format!("creature `{}`: {m}", c.id))
-                })
+                let gear = gear::resolve(&c.gear_spec, self);
+                let gear = gear.map_err(|m| self.creatures.err(&c.id, m))?;
+                if c.id == "player" && !gear.is_empty() {
+                    let m = "the player's gear is their starting kit";
+                    return Err(self.creatures.err(&c.id, m));
+                }
+                Ok(gear)
             })
             .collect::<Result<Vec<_>, _>>()?;
         for (creature, gear) in self.creatures.iter_mut().zip(gear) {
-            if creature.id == "player" && !gear.is_empty() {
-                return Err(ContentError::new(
-                    "data/creatures/",
-                    "creature `player`: the player's gear is their starting kit",
-                ));
-            }
             creature.gear = gear;
         }
         Ok(())
@@ -414,12 +404,8 @@ impl Content {
                 continue;
             };
             let me = CreatureId(i as u16);
-            let summon = summon::resolve(self, me, &spec).map_err(|m| {
-                ContentError::new(
-                    "data/creatures/",
-                    format!("creature `{}`: {m}", self.creatures[i].id),
-                )
-            })?;
+            let summon = summon::resolve(self, me, &spec)
+                .map_err(|m| self.creatures.err(&self.creatures[i].id, m))?;
             self.creatures[i].summon = Some(summon);
         }
         Ok(())

@@ -7,12 +7,12 @@
 use super::notice;
 use crate::action::parse_actions;
 use crate::check;
-use crate::content::{ContentFiles, NoticeRules, Stance};
+use crate::content::{NoticeRules, Stance};
 use crate::perception::{PerceivedLight, SeenLight};
 use crate::replay::Replay;
 use crate::skills::{Trained, Use};
 use crate::stats::{AVERAGE, PerStat, Stat, Stats};
-use crate::test_support::{draws, said, ungrade};
+use crate::test_support::{Scene, draws, said, scene, ungrade};
 use crate::world::*;
 
 /// A lit hall: the player at the west end, a kobold at `k`.
@@ -31,15 +31,9 @@ const HALL2: &str = "\
 ##############
 ";
 
-/// The built-in content with [`HALL`] at `ambient` light, the kobold without its torch; a
+/// The lit hall (`ambient`) on map `hall`, the kobold with its torch if `torch`, and a
 /// `lurker` (Dexterity 16, Stealth 100) when asked.
-fn content(ambient: u8, lurker: bool) -> Arc<Content> {
-    content_in(ambient, lurker, HALL, false)
-}
-
-/// [`content`] with the map `hall`, the kobold with its torch if `torch`.
-fn content_in(ambient: u8, lurker: bool, hall: &str, torch: bool) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
+fn hall(ambient: u8, lurker: bool, hall: &str, torch: bool) -> Scene {
     let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
     // Its torch would light it up (a beacon): this one goes without, unless asked.
     let mut kobold = if torch {
@@ -54,31 +48,21 @@ fn content_in(ambient: u8, lurker: bool, hall: &str, torch: bool) -> Arc<Content
             1,
         );
     }
-    files.insert("data/creatures/kobold.toml", &kobold);
-    files.insert(
-        "levels/test_look.toml",
-        &format!(
-            "name = \"Test\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{hall}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_look.toml",
-        "name = \"T\"\nstart_level = \"test_look\"\nhp = 1000\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
+    (scene(hall.trim_end()).file("data/creatures/kobold.toml", &kobold))
+        .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
+        .legend('k', "creature = \"kobold\"")
+        .seed(7)
 }
 
-/// The world of [`content`] (no lurker), every actor even (every score average, no skill).
+/// The world of [`hall`] (no lurker) on [`HALL`], every actor even (every score average, no
+/// skill).
 fn world(ambient: u8) -> World {
     world_in(ambient, HALL, false)
 }
 
 /// [`world`] on the map `hall`, the kobold with its torch if `torch`.
-fn world_in(ambient: u8, hall: &str, torch: bool) -> World {
-    let content = content_in(ambient, false, hall, torch);
-    let mut w = World::new(content, "test_look", Some(7)).expect("world");
+fn world_in(ambient: u8, map: &str, torch: bool) -> World {
+    let mut w = hall(ambient, false, map, torch).world();
     let built = w.content.clone();
     ungrade(&mut w);
     for actor in w.state.actors.values_mut() {
@@ -315,26 +299,15 @@ fn senses_beyond_sight_show_the_unnoticed_and_notice_nothing() {
 fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
     // Two dim rooms with a wall between: the cat's (darkvision) beyond, the kobold with it, the
     // familiar's nose too short to reach it.
-    let map = "##############\n#@....#......#\n#.....#..k...#\n#.....#......#\n##############\n";
-    let level = format!(
-        "name = \"Hall\"\nambient = [20, 20, 20, 0]\nmap = '''\n{map}'''\n[legend]\n\
-         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-         \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n"
-    );
-    let mut files = ContentFiles::builtin();
+    let map = "##############\n#@....#......#\n#.....#..k...#\n#.....#......#\n##############";
     let familiars = include_str!("../../../../../assets/data/familiars.toml");
-    files.insert(
-        "data/familiars.toml",
-        &familiars.replacen("nose = 6", "nose = 1", 1),
-    );
-    files.insert("levels/eyes_hall.toml", &level);
-    files.insert(
-        "scenarios/eyes_hall.toml",
-        "name = \"Hall\"\nstart_level = \"eyes_hall\"\nseed = 7\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    let spec = "human,witch".parse().expect("a character");
-    let mut w = World::with_character(content, "eyes_hall", Some(7), Some(&spec)).expect("world");
+    let hall = (scene(map).level("ambient = [20, 20, 20, 0]"))
+        .legend('k', "creature = \"kobold\"")
+        .file(
+            "data/familiars.toml",
+            &familiars.replacen("nose = 6", "nose = 1", 1),
+        );
+    let mut w = hall.character("human,witch").seed(7).world();
     crate::test_support::run(&mut w, "ally:cat");
     let cat = w.allies_of(w.state.player)[0];
     let data = CompanionData {
@@ -464,7 +437,7 @@ fn a_saved_snapshot_reads_the_saved_set_and_draws_nothing() {
 fn walking_into_a_lit_hall_with_a_lurker_replays() {
     // A lurker (Dexterity +3, Stealth 100) waits at the far end; the player walks at it, and
     // each turn's look draws for it until they notice it.
-    let mut w = World::new(content(100, true), "test_look", Some(7)).expect("world");
+    let mut w = hall(100, true, HALL, false).world();
     let mut replay = Replay::new(&w);
     for action in &parse_actions("move:E*6 wait*3").expect("actions") {
         w.apply(action);

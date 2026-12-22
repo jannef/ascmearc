@@ -16,9 +16,7 @@
 
 use super::talent::{Needs, TalentBook, TalentDef, TalentEffect, TalentId};
 use super::{Content, ContentError, Ref, StatusDef};
-use crate::talent::{
-    BeastEffect, GrowthEffect, MagicEffect, OffenceEffect, ResourceEffect, VigourEffect,
-};
+use crate::talent::{BeastEffect, GrowthEffect, MagicEffect, OffenceEffect, VigourEffect};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -230,7 +228,6 @@ fn forbidden(effect: &TalentEffect) -> bool {
                 | TalentEffect::Growth(GrowthEffect::SkillRolls { .. })
                 | TalentEffect::Growth(GrowthEffect::TakeUpSkills { .. })
                 | TalentEffect::Growth(GrowthEffect::Trains { .. })
-                | TalentEffect::Resource(ResourceEffect::GrantsResource { .. })
                 | TalentEffect::Beast(BeastEffect::Companion)
                 | TalentEffect::Growth(GrowthEffect::XpPercent { .. })
                 // No gift makes the player immune (the ratfolk craving is the one way).
@@ -425,12 +422,7 @@ pub(super) fn check_signatures(content: &Content) -> Result<(), ContentError> {
         let Some(gives) = creature.on_eat.as_ref().and_then(|e| e.gives.as_deref()) else {
             continue;
         };
-        let err = |m: String| {
-            ContentError::new(
-                "data/creatures/",
-                format!("creature `{}`: {m}", creature.id),
-            )
-        };
+        let err = |m: String| content.creatures.err(&creature.id, m);
         let gift = gift_of(gives).ok_or_else(|| err(format!("`gives` names no gift `{gives}`")))?;
         if gift.only.as_deref() != Some(creature.id.as_str()) {
             return Err(err(format!(
@@ -439,8 +431,8 @@ pub(super) fn check_signatures(content: &Content) -> Result<(), ContentError> {
         }
     }
     for gift in table.iter() {
-        let err =
-            |m: String| ContentError::new("data/profane/", format!("gift `{}`: {m}", gift.id));
+        let file = book.list.file(gift.talent);
+        let err = |m: String| ContentError::new(file, format!("gift `{}`: {m}", gift.id));
         if let Some(only) = &gift.only {
             let creature = content.creature(content.creature_id(only).expect("a `Ref` read it"));
             let gives = creature.on_eat.as_ref().and_then(|e| e.gives.as_deref());
@@ -694,6 +686,27 @@ mod tests {
             "{ kind = \"opens_slot\", slot = \"head\" }",
             "only a slot gated to a class",
         );
+        // What waits on a status is checked as the rest is.
+        for (effect, says) in [
+            (
+                "kind = \"opens_slot\", slot = \"head\"",
+                "only a slot gated to a class",
+            ),
+            (
+                "kind = \"meal_heals\", object = \"no_meal\", dice = \"1d6\"",
+                "unknown object `no_meal`",
+            ),
+            (
+                "kind = \"way\", attacks = \"melee\", objects = [\"no_blade\"], to_hit = 1, damage = 1, else_to_hit = 0, else_damage = 0",
+                "`no_blade` is not a weapon",
+            ),
+            (
+                "kind = \"cheaper_song\", song = \"no_song\", by = 1",
+                "no song `no_song`",
+            ),
+        ] {
+            refused(&format!("{{ {effect}, while = \"raging\" }}"), says);
+        }
         refused(
             "{ kind = \"kin_to\", tag = \"no-such-tag\" }",
             "no trait `no-such-tag`",

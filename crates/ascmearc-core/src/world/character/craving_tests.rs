@@ -6,10 +6,8 @@
 
 use crate::action::Meal;
 use crate::alignment::Score;
-use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::said;
+use crate::test_support::{Scene, said, scene};
 use crate::world::*;
 
 const LAW_FIRST: &str = "You feel as if you have gone against something fundamental.";
@@ -18,46 +16,24 @@ const NOURISHED: &str = "The flesh nourishes you.";
 const EMPOWERED: &str = "The flesh empowers you.";
 
 /// Food underfoot, nothing else about.
-pub(super) const PANTRY: &str = r##"
-name = "Pantry"
-ambient = [200, 200, 200, 0]
-map = '''
-#######
-#@....#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"##;
-
-pub(super) fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pantry.toml", PANTRY);
-    files.insert(
-        "scenarios/pantry.toml",
-        "name = \"pantry\"\nstart_level = \"pantry\"\nhp = 1000\n",
-    );
-    files
+pub(super) fn pantry() -> Scene {
+    scene("#######\n#@....#\n#######").level("ambient = [200, 200, 200, 0]")
 }
 
-pub(super) fn world_of(files: &ContentFiles, who: &str) -> World {
-    let content = Arc::new(Content::load(files).expect("the fixtures load"));
-    let spec: CharacterSpec = who.parse().expect("a character");
-    let mut w = World::with_character(content, "pantry", Some(7), Some(&spec)).expect("world");
+pub(super) fn world_of(pantry: &Scene, who: &str) -> World {
+    let mut w = pantry.clone().character(who).seed(7).world();
     w.edit_player().stats = Stats::new(PerStat::splat(12), PerStat::splat(40));
     w.player_mut().rare_mut().alignment = Some(Score::new(0));
     w
 }
 
 pub(super) fn ratfolk() -> World {
-    world_of(&files(), "ratfolk,thief")
+    world_of(&pantry(), "ratfolk,thief")
 }
 
 /// The craving an elf's: a ratfolk or a human craves nothing.
-fn uncraved() -> ContentFiles {
-    let mut files = files();
-    files.replace_in_table("rules/craving", "race = \"ratfolk\"", "race = \"elf\"");
-    files
+fn uncraved() -> Scene {
+    pantry().edit("rules/craving", "race = \"ratfolk\"", "race = \"elf\"")
 }
 
 /// A ratfolk who craves nothing ([`uncraved`]): the control whose marks are everything but the
@@ -67,7 +43,7 @@ pub(super) fn uncraving() -> World {
 }
 
 pub(super) fn human() -> World {
-    world_of(&files(), "human,thief")
+    world_of(&pantry(), "human,thief")
 }
 
 /// Lays a fresh corpse of `creature` on the player's cell and eats it, with room for it.
@@ -358,8 +334,7 @@ fn the_rows_are_saved_and_dumped() {
 
 #[test]
 fn the_loader_refuses_a_row_that_softens_hunger() {
-    let mut files = files();
-    files.insert(
+    let err = pantry().file(
         "data/talents/craving_nourished.toml",
         r#"[[talent]]
 id = "craving_nourished"
@@ -370,6 +345,6 @@ description = "x"
 effects = [{ kind = "hunger_percent", value = -10 }]
 "#,
     );
-    let err = Content::load(&files).expect_err("a softener refused");
+    let err = err.refusal();
     assert!(err.to_string().contains("softens hunger"), "{err}");
 }

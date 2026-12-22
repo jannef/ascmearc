@@ -67,7 +67,8 @@ pub struct Console {
     pub cells: Option<Cells>,
 }
 
-/// A console's cells as five grids of four bytes a cell, row-major, and its shiny cells.
+/// A console's cells as five grids of four bytes a cell (the ground's eight), row-major, and its
+/// shiny cells.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cells {
     /// Columns and rows, each at least 1 (an empty console is one transparent cell).
@@ -79,7 +80,7 @@ pub struct Cells {
     pub fg: Vec<u8>,
     /// The background, as [`Cells::fg`]; alpha 255, or 0 on a transparent cell.
     pub bg: Vec<u8>,
-    /// The animation table entry plus one (0 is still), the phase, the glow, the heat haze.
+    /// The animation table entry plus one (0 is still), the phase, the glow, and 0.
     pub anims: Vec<u8>,
     /// The ground on the cell. The snow on it as the player perceives it, which the
     /// shader draws over the ground: its depth in units of 2 mm (0 none), and what it does to the
@@ -87,7 +88,8 @@ pub struct Cells {
     /// ground's glyph is buried (its colour drifts toward the snow's shade), 255 left as it is
     /// (what the player acts on or finds the way by). Then the noise profile of its glyph's and of
     /// its background's colours ([`ConsoleParams::ground`]): the entry plus one, 0 none; the
-    /// glyph's with 128 added for petals, which keep their hue. Empty: all none.
+    /// glyph's with 128 added for petals, which keep their hue. Then how far the snow is packed,
+    /// from as it fell (0) to trodden firm (255), and three bytes of none. Empty: all none.
     pub ground: Vec<u8>,
     /// The cells whose thing shines, raw facts the shaders paint from, in any order: each its
     /// column, its row, its shine (1 to 255, polished), and its facets, how many surfaces of it
@@ -134,7 +136,7 @@ pub struct ConsoleParams {
     /// console's) it is off, and the console draws exactly as without it.
     pub shape_lean: f32,
     pub shape_tilt: f32,
-    /// A wall's face in basic light (`lighting.wgsl::wall_face`): the band of the cell (in
+    /// A wall's face in basic light (`lighting.wgsl::wall_light`): the band of the cell (in
     /// cells) its open neighbour's light lights fully, and the cells over which it then falls
     /// off to none (together at most 1). Read only with `shape_tilt` above 0.
     pub shape_face_band: f32,
@@ -197,12 +199,15 @@ pub struct Solid {
     /// A byte a cell, not 0 where a creature's glyph is drawn: where in the cell, a
     /// nibble each way (x the low one), 8 its middle and a sixteenth of a cell a step
     /// ([`creature_byte`]); empty for none. It casts a drop shadow there, so the shadow slides
-    /// with the glyph, and a sun's or a moon's shadow a cell tall.
+    /// with the glyph; it casts none from the sky.
     pub creatures: Vec<u8>,
     /// The atlas slot of each creature's glyph of [`Solid::creatures`], which shapes
-    /// its shadows; on a cell with no creature, of the glyph of a caster the map console does
+    /// its drop shadow; on a cell with no creature, of the glyph of a caster the map console does
     /// not draw (out of sight), which shapes its sky shadow; empty for none.
     pub creature_glyphs: Vec<u16>,
+    /// A byte a cell, how hot the terrain of a cell in sight is (255 the hottest), which the
+    /// GPU raises into the heat haze over it; empty for none.
+    pub heat: Vec<u8>,
 }
 
 /// [`Solid::casts`]: a drop shadow.
@@ -539,10 +544,9 @@ pub struct LightCells {
     /// `None` for a light that never has a light in its table (nothing reads it then).
     pub reach: Option<Vec<u8>>,
     /// Four `f32`s a cell as [`LightCells::base`]: the sky's light (the sun's, or by night the
-    /// brighter moon's), which the cloud shadows and the creatures' shadow lines scale; `None`
-    /// where there is none. Alpha 1 on a cell under the open sky that the game shades from it (the
-    /// light is then what would reach it), which the GPU shades by [`LightParams::sky`]; 0
-    /// elsewhere.
+    /// brighter moon's), which the cloud shadows scale; `None` where there is none. Alpha 1 on a
+    /// cell under the open sky that the game shades from it (the light is then what would reach
+    /// it), which the GPU shades by [`LightParams::sky`]; 0 elsewhere.
     pub sky: Option<Vec<u8>>,
     /// Four bytes a cell, each over 255: the share of the steady light (the base, the sky, the
     /// lights that are not [`PointLight::bright`]) a running ease starts from, per channel

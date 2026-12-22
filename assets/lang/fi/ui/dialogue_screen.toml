@@ -63,7 +63,7 @@ one = "{price:bare} kultaa yllä pitämäsi kirotun esineen poistamisesta."
 other = "{price:bare} kultaa kustakin {count:bare} kirotusta esineestä, joita pidät yllä: yhteensä {total:bare} kultaa."
 
 [per_unknown]
-of = "c8e227"
+of = "7bda41"
 by = "count.number"
 one = "{price:bare} kultaa yhdestä kantamastasi tuntemattomasta esineestä: yhteensä {total:bare} kultaa."
 other = "{price:bare} kultaa kustakin {count:bare} kantamastasi tuntemattomasta esineestä: yhteensä {total:bare} kultaa."

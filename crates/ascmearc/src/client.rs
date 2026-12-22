@@ -273,6 +273,7 @@ impl Client {
         // The input: the keys are routed, and a menu's choice is applied.
         let console = (self.console.cols(), self.console.rows());
         let chosen = self.input(Some(console));
+        self.pick_after_reset();
 
         // What the input asked: the language, the run's actions, then the saves.
         crate::settings::apply_language(&mut self.language, &self.settings);
@@ -745,6 +746,11 @@ mod tests {
         assert!(!save.exists(), "autosaved once");
         let last = client.frame(&[InputEvent::CloseRequested], 0.0);
         assert!(last.quit && save.is_file());
+        // On the web the page may stay after its last frame (the host failed), and the run go on
+        // in another tab: hiding this one leaves that save be.
+        std::fs::remove_file(&save).expect("the save");
+        client.on_page_hidden();
+        assert!(!save.exists(), "saved for the last time");
         assert!(!client.frame(&[], 0.0).quit, "asked once");
         std::fs::remove_dir_all(&dir).expect("the test's folder");
     }
@@ -1068,6 +1074,58 @@ mod tests {
             kind,
             multisampling: offered.to_vec(),
         })
+    }
+
+    // Reset picks the quality and the multisampling for the GPU again, and leaves the mods on.
+    #[test]
+    fn reset_picks_the_quality_again_and_keeps_the_mods() {
+        use crate::frontend::GpuKind::{Cpu, Integrated};
+        use crate::frontend::Multisampling::{self, Off};
+        let reset = [KeyCode::ArrowUp, KeyCode::ArrowUp, KeyCode::Enter].map(|k| press(k, ""));
+        let (mut client, dir) = kept("reset");
+        client.args = Args::parse_from(["ascmearc", "--screen", "settings"]);
+        client.open_startup_screens();
+        client.settings.mods = vec!["a".into()];
+        client.settings.font_px = 30;
+        client.frame(&[gpu_offering("llvmpipe", Cpu, &Multisampling::ALL)], 0.0);
+        client.frame(&reset, 0.0);
+        let expected = Settings {
+            mods: vec!["a".into()],
+            graphics_quality: GraphicsQuality::Low,
+            quality_source: client.settings.quality_source.clone(),
+            multisampling: Off,
+            multisampling_source: client.settings.multisampling_source.clone(),
+            ..Settings::default()
+        };
+        assert_eq!(*client.settings, expected);
+
+        // A GPU that is measured is measured again, with Medium meanwhile.
+        client.frame(
+            &[gpu_offering("Apple M5", Integrated, &Multisampling::ALL)],
+            0.0,
+        );
+        client.frame(&[InputEvent::FillMeasured(Some(0.02))], 0.0);
+        assert!(client.frame(&[press(KeyCode::Enter, "")], 0.0).measure_fill);
+        assert_eq!(client.settings.graphics_quality, GraphicsQuality::Medium);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // The mods turned on could not be used, so none are loaded: Apply with none on turns them off
+    // for good. The mods of `--mod` hold for the launch: Apply without a change saves nothing.
+    #[test]
+    fn apply_turns_off_mods_that_did_not_load() {
+        let (_, dir) = client_in("mods-gone");
+        let dir = dir.to_str().expect("UTF-8");
+        let saved = |flags: &[&str]| {
+            let flags = [&["--screen", "mods", "--config-dir", dir], flags].concat();
+            let mut client = Client::for_test(&args(&flags), CONTENT.clone(), None);
+            client.settings.mods = vec!["gone".into()];
+            client.open_startup_screens();
+            client.frame(&[press(KeyCode::Enter, "")], 0.0);
+            client.settings.mods.clone()
+        };
+        assert!(saved(&[]).is_empty());
+        assert_eq!(saved(&["--mod", "elsewhere"]), ["gone"]);
     }
 
     // The game picks the multisampling by the graphics quality's detection (Off, 2×, 4× for
@@ -1539,6 +1597,32 @@ mod tests {
         let slid = step.iter().take_while(|&&w| w == frames).count();
         assert!(slid > 2, "{step:?}");
         assert!(step[slid..].iter().all(|&w| w == still), "{step:?}");
+    }
+
+    // Heat haze alone moves a run while a hot cell is in sight, though nothing is sent; switched
+    // off, the heat goes from the host and the run is still.
+    #[test]
+    fn heat_haze_keeps_a_run_at_the_frame_pace_until_it_is_switched_off() {
+        use crate::settings::EffectSwitches;
+        let pace = *CONTENT.pace();
+        let every = |rate: f32| std::time::Duration::from_secs_f32(1.0 / rate);
+        let mut client = client();
+        let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
+        client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
+        client.settings.effects = EffectSwitches {
+            distortion: true,
+            ..EffectSwitches::ALL_OFF
+        };
+        let hot = |frame: &Frame| frame.solid.as_ref().map(|s| !s.heat.is_empty());
+        assert_eq!(hot(&client.frame(&[resized()], 0.0)), Some(true));
+        for _ in 0..5 {
+            let frame = client.frame(&[], 1.0 / 60.0);
+            let frames = every(pace.frames(client.settings.graphics_quality));
+            assert_eq!((hot(&frame), frame.wait), (None, frames));
+        }
+        client.settings.effects.distortion = false;
+        assert_eq!(hot(&client.frame(&[], 1.0 / 60.0)), Some(false));
+        assert_eq!(client.frame(&[], 1.0 / 60.0).wait, every(pace.still));
     }
 
     // After a flash the host's GPU eases the exposure back, which no frame shows: while

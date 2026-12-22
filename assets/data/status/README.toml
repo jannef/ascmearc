@@ -54,7 +54,7 @@
 #              listed: any
 #   damage_type the kind of damage the status is (poison): a target immune to it never suffers
 #              it, and a resistance shrinks each dose it is given
-#   cured_by   what cures it at once (a bandage, an antidote, a potion of clear head's
+#   cured_by   what cures it at once (an antidote, a potion of clear head's
 #              `clear_head`); `magical_healing`: every heal of hit points by magic, and the
 #              Phoenix's rising (spells, prayers, potions, altars, springs; Bleeding)
 #   treat      how the Heal skill treats it (the Heal ability): an Intelligence
@@ -82,12 +82,13 @@
 #   hides      true: a creature suffering it hides as a shut chest (a mimic's Disguised): it takes
 #              no turn, has seen no one, no creature sets on it, and perception shows the chest in
 #              its place, never it; only being found out ends it
-#   unseen     true: its sufferer is unseen by the player whatever the light and however near
-#              (Invisible): perception leaves it out, unless Blood scent, the companion's nose,
-#              Seeing, or a blow that just found it shows it; it sheds no light of its own type
-#              while it lasts (a will-o'-wisp's goes out), and is heard as ever
-#   sees_unseen true: its bearer, the player, sees the unseen and the shadowy while it lasts
-#              (Seeing)
+#   grants     the traits (traits/) its bearer has while it lasts, each with what it implies:
+#              ["invisible"] (Invisible), ["sees-invisible"] (Seeing), ["wades-free",
+#              "water-walker"] (Water walking)
+#   vision     the eyes it lends while it lasts, a profile of vision.toml ("darkvision",
+#              Owl-eyed's), bettering its bearer's own
+#   resist     what its bearer resists while it lasts, in percent by damage type, counted with what
+#              it wears, never immunity: { fire = 50 } (Warmed)
 #   flat_footed true: its sufferer is flat-footed while it lasts (Stunned): its
 #              Dexterity and Dodge count nothing toward its Defence, it makes no free blow out
 #              of its turn, and an attack on it is a sneak attack
@@ -114,9 +115,6 @@
 #              (Fire cloak's)
 #   blows      what its sufferer's melee blows do besides: { damage = "1d4", damage_type = "fire" },
 #              a rider as a worn elemental affix's, which reads no type rule (Brand's)
-#   wades_free its sufferer wades as if on dry land (Water walking's)
-#   ice_holds  ice never gives way under its sufferer, however thin, nor melts or shatters under
-#              them in a burst (Water walking's)
 #   escape     bonds: the difficulty of the automatic struggle when the status stops what the
 #              player tries, which is that check instead (Strength; a trained Escape artist the
 #              better of Strength and Dexterity plus the skill), and of a trained one's when it

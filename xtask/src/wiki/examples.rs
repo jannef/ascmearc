@@ -1,12 +1,13 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
 //! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills,
-//! Rage, Saving (the score), and Spell types) are hand-written. These tests rebuild each example's
-//! character through `ascmearc-core`, as `ascmearc-cli dump --character ... --layers stats,attacks`
-//! does, or its hypothetical one through the same rules, and check that every number the box states
-//! is the number the game computes: each check is a phrase the box must contain with the computed
-//! number in it. Editing an example, or the rules or data under it, without the other fails here.
+//! Rage, Saving (the score), Spell types, and The overworld) are hand-written. These tests rebuild
+//! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ... --layers
+//! stats,attacks` does, or its hypothetical one through the same rules, and check that every number
+//! the box states is the number the game computes: each check is a phrase the box must contain with
+//! the computed number in it. Editing an example, or the rules or data under it, without the other
+//! fails here.
 
-use super::util::stat_name;
+use super::util::{exact_time_words, stat_name};
 use std::sync::Arc;
 
 use ascmearc_core::burden::Burden;
@@ -18,6 +19,7 @@ use ascmearc_core::mana;
 use ascmearc_core::object::format_weight;
 use ascmearc_core::skills::{Effect, MAX_ENCHANT_LEVEL};
 use ascmearc_core::stats::{self, Stat};
+use ascmearc_core::time::Duration;
 use ascmearc_core::world::World;
 
 use super::util::signed;
@@ -423,6 +425,22 @@ fn burden_a_dwarf_warriors_starting_load() {
         &block,
         "Being a dwarf, that costs them nothing until they are strained",
     );
+}
+
+#[test]
+fn overworld_a_road_and_a_swamp() {
+    let content = content();
+    let block = example("overworld.md", "a road and a swamp");
+    let step = |id: &str| {
+        let terrain = content.terrain(content.terrain_id(id).expect("terrain"));
+        terrain.map_step.expect("a map step").as_seconds()
+    };
+    let time = |seconds| exact_time_words(Duration::seconds(seconds));
+    let road = i64::try_from(step("road")).expect("seconds");
+    let burdened = Burden::Burdened.slow(road).unsigned_abs();
+    says(&block, &format!("a road takes {}", time(step("road"))));
+    says(&block, &format!("a swamp takes {}", time(step("swamp"))));
+    says(&block, &format!("the road takes {}", time(burdened)));
 }
 
 #[test]

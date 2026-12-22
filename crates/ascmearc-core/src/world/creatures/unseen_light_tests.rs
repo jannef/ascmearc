@@ -4,11 +4,10 @@
 //! (`light/cache.rs`): a type's light, the player's lantern (open and hooded), glowing gear,
 //! Inner light, and a status's light (Lit, Burning, a fire cloak).
 
-use crate::content::{Content, ContentFiles, Trait};
+use crate::content::Trait;
 use crate::geom::Pos;
-use crate::test_support::run;
+use crate::test_support::{run, scene};
 use crate::world::*;
-use std::sync::Arc;
 
 /// A dark room: the player (a lantern ready, unlit, normal eyes) at its west end, `c` the one
 /// creature, far beyond any darkvision, and a torch `T` in the east end, out of the player's
@@ -23,21 +22,13 @@ const ROOM: &str = "\
 
 /// The room with `creature` (a built-in id) on `c`.
 fn room(creature: &str) -> World {
-    let level = format!(
-        "name = \"Dark\"\nambient = [0, 0, 0, 0]\nmap = '''\n{ROOM}'''\n\
-         [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-         \"T\" = {{ terrain = \"floor\", light = \"torch\" }}\n\
-         \"c\" = {{ terrain = \"floor\", creature = \"{creature}\" }}\n"
-    );
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/dark_room.toml", &level);
-    files.insert(
-        "scenarios/dark_room.toml",
-        "name = \"Dark\"\nstart_level = \"dark_room\"\nseed = 7\nhp = 1000\nvision = \"normal\"\n\
-         wield = [\"lantern\"]\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    let mut w = World::new(content, "dark_room", Some(7)).expect("world");
+    let mut w = scene(ROOM)
+        .level("ambient = [0, 0, 0, 0]")
+        .legend('T', "light = \"torch\"")
+        .legend('c', &format!("creature = \"{creature}\""))
+        .start("vision = \"normal\"\nwield = [\"lantern\"]")
+        .seed(7)
+        .world();
     crate::test_support::ungrade(&mut w);
     let id = creature_id(&w);
     // It neither moves nor acts: light alone is under test.

@@ -15,8 +15,8 @@
 //! - above 0 °C it melts `melt` µm of water per degree a day, keeping its density.
 //!
 //! Its depth is its water over its density. A cell holds the pack's depth times its terrain's
-//! `snow` percent, under the open sky only (`world/levels/snow.rs`). Integer math only, so it is
-//! the same on every platform.
+//! `snow` percent, under the open sky only (`world/levels/snow.rs`), unless a [`Mark`] makes its
+//! snow its own. Integer math only, so it is the same on every platform.
 
 use crate::content::{Content, SnowDef};
 use crate::geom::Pos;
@@ -105,6 +105,29 @@ pub fn tick(pack: Pack, t: Temperature, fell: u32, def: &SnowDef) -> Pack {
     }
 }
 
+/// A cell's own snow (`LevelState::snow_marks`): since `since` it holds the snow fallen since
+/// over `water` µm of what lay before, at `density` or the pack's if denser. A step keeps all the
+/// water and packs it ([`Cover::trodden`]); fire, heat, digging, and new ice keep none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Mark {
+    pub since: GameTime,
+    /// In µm of open ground's snow, before the cell's share.
+    pub water: u32,
+    /// In thousandths of a kg/m³.
+    pub density: u32,
+}
+
+impl Mark {
+    /// The snow cleared at `since`: only what falls after lies.
+    pub fn cleared(since: GameTime) -> Mark {
+        Mark {
+            since,
+            water: 0,
+            density: 0,
+        }
+    }
+}
+
 /// The snow cover of the moment as the ice curves keep it (`world/levels/ice_curve.rs`): the
 /// pack, and the running tally of the water fallen as snow this season (melt never takes from
 /// it) with its value at the start of each hour of the season, so how much has fallen since a
@@ -148,11 +171,52 @@ impl Cover<'_> {
         self.total.saturating_sub(then)
     }
 
-    /// How deep the snow fallen since `time` lies, in µm: at the pack's density, never deeper
-    /// than the pack (melt shrinks both).
-    pub fn fallen_depth(&self, time: GameTime) -> u32 {
-        let water = u32::try_from(self.fallen_since(time)).unwrap_or(u32::MAX);
-        depth(water, self.pack.density).min(self.pack.depth())
+    /// The water and the depth of open ground's snow with `mark`, in µm: the snow fallen since
+    /// it at the pack's density, never more than the pack (melt shrinks both), over the mark's
+    /// water, never more than the rest of the pack; the pack without a mark.
+    pub fn lying(&self, mark: Option<&Mark>) -> (u32, u32) {
+        let Some(m) = mark else {
+            return (self.pack.water, self.pack.depth());
+        };
+        let fresh = u32::try_from(self.fallen_since(m.since))
+            .unwrap_or(u32::MAX)
+            .min(self.pack.water);
+        let old = m.water.min(self.pack.water - fresh);
+        let deep = depth(fresh, self.pack.density) + depth(old, m.density.max(self.pack.density));
+        (fresh + old, deep)
+    }
+
+    /// How far the snow lying as `mark` makes it is packed, from the pack's density (0) to
+    /// `packed` (255): what shows a trail.
+    pub fn packed_share(&self, mark: Option<&Mark>, def: &SnowDef) -> u8 {
+        let (water, deep) = self.lying(mark);
+        let (pack, packed) = (u64::from(self.pack.density), u64::from(def.packed) * MILLI);
+        if deep == 0 || packed <= pack {
+            return 0;
+        }
+        let density = u64::from(water) * 1000 * MILLI / u64::from(deep);
+        (density.saturating_sub(pack).min(packed - pack) * 255 / (packed - pack)) as u8
+    }
+
+    /// The mark a step at `now` leaves on snow lying as `mark` makes it: its water, its density
+    /// `tread` percent of the way to `packed`, so its depth falls with each step and never
+    /// reaches zero. This hour's snow stays out of the mark, loose on top: it counts as fallen
+    /// since ([`Cover::fallen_since`] counts by the hour). Only on a cell with snow.
+    pub fn trodden(&self, mark: Option<&Mark>, now: GameTime, def: &SnowDef) -> Mark {
+        let (water, deep) = self.lying(mark);
+        let loose = u32::try_from(self.fallen_since(now)).map_or(water, |w| w.min(water));
+        let water = water - loose;
+        let deep = deep.saturating_sub(depth(loose, self.pack.density));
+        let packed = u64::from(def.packed) * MILLI;
+        let mut density = u64::from(water) * 1000 * MILLI / u64::from(deep.max(1));
+        if density < packed {
+            density += (packed - density) * u64::from(def.tread) / 100;
+        }
+        Mark {
+            since: now,
+            water,
+            density: u32::try_from(density).unwrap_or(u32::MAX),
+        }
     }
 }
 
@@ -166,7 +230,7 @@ pub(crate) fn share(
     p: Pos,
     (t, ground): (crate::content::TerrainId, Option<crate::content::TerrainId>),
 ) -> u32 {
-    if crate::ground::roofed(content, t, ground) || !level.record_at(p).kind.is_sky_exposed() {
+    if crate::ground::roofed(content, t, || ground) || !level.record_at(p).kind.is_sky_exposed() {
         return 0;
     }
     u32::from(
@@ -176,14 +240,13 @@ pub(crate) fn share(
     )
 }
 
-/// The snow at `p` on `level` under `cover`, in µm: the pack's depth times the cell's
-/// [`share`]; with `marked`, a mark there counted (only the snow fallen since it, never more).
+/// The snow at `p` on `level` under `cover`, in µm: the cell's [`share`] of open ground's snow
+/// with its mark ([`Cover::lying`]).
 pub(crate) fn on_cell(
     level: &crate::world::LevelState,
     content: &Content,
     cover: &Cover<'_>,
     p: Pos,
-    marked: bool,
 ) -> u32 {
     if cover.pack.water == 0 {
         return 0;
@@ -192,10 +255,7 @@ pub(crate) fn on_cell(
         return 0;
     };
     let share = u64::from(share(level, content, p, (t, level.ground_at(content, p))));
-    let lying = match level.snow_marks.get(&p).filter(|_| marked) {
-        Some(&since) => cover.fallen_depth(since),
-        None => cover.pack.depth(),
-    };
+    let (_, lying) = cover.lying(level.snow_marks.get(&p));
     (u64::from(lying) * share / 100) as u32
 }
 
@@ -231,6 +291,8 @@ mod tests {
             fresh: 100,
             settled: 350,
             settle: 1,
+            packed: 450,
+            tread: 40,
             melt: 3000,
             buries: 3,
             color: crate::color::Rgb::new(232, 238, 244),
@@ -310,5 +372,74 @@ mod tests {
             density: 350_000,
         };
         assert_eq!(tick(thin, Temperature::degrees(5), 0, &d), Pack::default());
+    }
+
+    #[test]
+    fn a_step_packs_the_snow_keeping_its_water() {
+        let d = def();
+        let cover = Cover {
+            pack: Pack {
+                water: 10_000,
+                density: FRESH,
+            },
+            ..Cover::NONE
+        };
+        let now = GameTime::from_seconds(1);
+        let once = cover.trodden(None, now, &d);
+        let packed = 450_000;
+        let density = FRESH + (packed - FRESH) * 40 / 100;
+        assert_eq!((once.water, once.density), (10_000, density));
+        assert_eq!(cover.lying(Some(&once)), (10_000, depth(10_000, density)));
+        let twice = cover.trodden(Some(&once), now, &d);
+        assert!(
+            density < twice.density && twice.density < packed,
+            "{}",
+            twice.density
+        );
+        // Cleared snow holds only what has fallen since, none here.
+        assert_eq!(cover.lying(Some(&Mark::cleared(now))), (0, 0));
+        // How far it is packed from the pack's density toward `packed`.
+        let share = |mark: Option<&Mark>| cover.packed_share(mark, &d);
+        assert_eq!(share(None), 0, "as it fell");
+        assert_eq!(share(Some(&once)), (140 * 255 / 350) as u8);
+        assert_eq!(
+            share(Some(&Mark {
+                density: packed,
+                ..once
+            })),
+            255
+        );
+        assert_eq!(share(Some(&Mark::cleared(now))), 0, "none lies");
+    }
+
+    #[test]
+    fn a_step_while_it_snows_adds_no_water_and_never_loosens_the_snow() {
+        let d = def();
+        // 0.6 mm of water has fallen in this hour, 0.4 mm in the one before.
+        let cover = Cover {
+            pack: Pack {
+                water: 5000,
+                density: 200_000,
+            },
+            start: 0,
+            total: 1000,
+            hours: &[0, 400],
+        };
+        let now = GameTime::from_seconds(3600 + 1800);
+        let firm = Mark {
+            since: GameTime::from_seconds(60),
+            water: 4000,
+            density: 440_000,
+        };
+        for (mark, water) in [(Mark::cleared(now), 600), (firm, 5000)] {
+            let (mut mark, mut deep) = (mark, cover.lying(Some(&mark)).1);
+            for _ in 0..5 {
+                mark = cover.trodden(Some(&mark), now, &d);
+                let lying = cover.lying(Some(&mark));
+                assert_eq!(lying.0, water);
+                assert!(lying.1 <= deep, "{} after {deep}", lying.1);
+                deep = lying.1;
+            }
+        }
     }
 }

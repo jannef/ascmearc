@@ -24,16 +24,16 @@
 //! [`UniqueDef::pool`]: crate::content::UniqueDef::pool
 
 use super::finder::Finder;
-use crate::content::{Content, UniqueDef};
+use crate::content::{Content, UniqueDef, View};
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::talent::TalentMods;
 use std::collections::BTreeSet;
 
-/// The drop pool's uniques open to a find of item level `level`: those whose own item level it
-/// reaches, none of them in `found`, by id.
-pub fn open<'a>(content: &'a Content, level: u8, found: &BTreeSet<String>) -> Vec<&'a UniqueDef> {
-    let mut open: Vec<&UniqueDef> = content
+/// The drop pool's uniques open in a run of `view`'s campaign to a find of item level `level`:
+/// those whose own item level it reaches, none of them in `found`, by id.
+pub fn open<'a>(view: View<'a, '_>, level: u8, found: &BTreeSet<String>) -> Vec<&'a UniqueDef> {
+    let mut open: Vec<&UniqueDef> = view
         .uniques()
         .filter(|u| u.pool && u.magic().level <= level && !found.contains(&u.id))
         .collect();
@@ -45,17 +45,17 @@ pub fn open<'a>(content: &'a Content, level: u8, found: &BTreeSet<String>) -> Ve
 /// the unique of the pool it is instead, if any, for `finder` (its `unique` percent), added to
 /// `found`. No draw while no unique is open to it.
 pub fn draw(
-    content: &Content,
+    view: View,
     rng: &mut Rng,
     level: u8,
     finder: &Finder,
     found: &mut BTreeSet<String>,
 ) -> Option<Stack> {
-    let open = open(content, level, found);
+    let open = open(view, level, found);
     if open.is_empty() {
         return None;
     }
-    let chance = TalentMods::scaled(u64::from(content.affixes().unique_pool), finder.unique);
+    let chance = TalentMods::scaled(u64::from(view.affixes().unique_pool), finder.unique);
     if u64::from(rng.below(10_000)) >= chance {
         return None;
     }

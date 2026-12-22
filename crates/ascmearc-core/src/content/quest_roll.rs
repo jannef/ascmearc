@@ -24,6 +24,7 @@
 //! a hash order; the draw is the world's (`world/people/quest_roll.rs`).
 
 use super::Content;
+use super::campaign::ours;
 use super::creature::CreatureId;
 use super::data_line::QUEST_TEXTS;
 use super::dialogue::{ID_SHAPE, is_id};
@@ -201,9 +202,7 @@ impl Content {
     fn branches_of<'a>(&'a self, campaign: Option<&'a str>) -> impl Iterator<Item = &'a str> + 'a {
         (self.dungeons())
             .filter(|d| d.portal.is_none())
-            .filter(move |d| {
-                d.campaign.is_none() || campaign.is_none() || d.campaign.as_deref() == campaign
-            })
+            .filter(move |d| ours(d.campaign.as_deref(), campaign))
             .map(|d| d.id.as_str())
     }
 
@@ -324,7 +323,7 @@ fn goal_for(content: &Content, def: &QuestDef, target: &str, count: u32) -> Resu
 /// A kill target as a quest writes it: a creature type, or `trait:` and a trait some type has.
 fn kill_target(content: &Content, target: &str) -> Result<KillTarget, String> {
     match target.strip_prefix(TRAIT_TARGET) {
-        Some(tag) if content.kinds_in(tag, None).next().is_some() => {
+        Some(tag) if content.kinds_tagged(tag).next().is_some() => {
             Ok(KillTarget::Trait(tag.into()))
         }
         Some(tag) => Err(format!("trait `{tag}`: no creature has it")),
@@ -494,7 +493,7 @@ pub(super) fn parse_pick(
                 if d.portal.is_some() {
                     return Err(format!("`pick`: `{b}` is a pit's, no dungeon branch"));
                 }
-                if campaign.is_some() && d.campaign.is_some() && d.campaign.as_deref() != campaign {
+                if !ours(d.campaign.as_deref(), campaign) {
                     return Err(format!("`pick`: branch `{b}` is another campaign's"));
                 }
             }

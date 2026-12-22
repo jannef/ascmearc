@@ -3,43 +3,23 @@
 //! its maximum, anyone else's lent rage of 12 only decaying; then it sleeps 1,000 turns, and the
 //! cloak says so.
 
-use crate::content::{BASE_TURN, Build, ContentFiles};
-use crate::test_support::texts;
+use crate::content::{BASE_TURN, Build};
+use crate::test_support::{Scene, scene, texts};
 use crate::time::Duration;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
 const CLOAK: &str = "beornhama";
 
-// A lit hall: the player and a kobold beside them.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@k...#
-#######
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
-
-fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", HALL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nvision = \"normal\"\n\
-         stats = { strength = 14, dexterity = 14, toughness = 12 }\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// A lit hall: the player and a kobold beside them.
+fn hall() -> Scene {
+    scene("#######\n#@k...#\n#######")
+        .legend('k', "creature = \"kobold\"")
+        .start("vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }")
 }
 
 fn world() -> World {
-    World::new(content(), "hall", Some(3)).expect("world")
+    hall().seed(3).world()
 }
 
 /// The player wears the cloak, identified; where it lies.

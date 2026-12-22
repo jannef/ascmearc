@@ -12,6 +12,7 @@ use super::almanac::Almanac;
 use super::cursor;
 use super::dialog_screen::Dialog;
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
+use super::scroll::Scroll;
 use super::text::{menu as T, ui, ui_with};
 use super::{ACCENT, PANEL_BG, TEXT, TEXT_DIM};
 use crate::frontend::{Key, KeyCode, KeyInput};
@@ -527,18 +528,21 @@ pub(super) struct Panel {
     pub y: i32,
     pub w: i32,
     pub h: i32,
+    /// The height asked for: more than `h` on a console too short for it.
+    full: i32,
 }
 
 impl Panel {
     /// Draws a frame of up to `w` by `h` cells, centered, and returns it.
     pub fn new(console: &mut Console, title: &str, w: i32, h: i32) -> Self {
         let (cols, rows) = (console.cols() as i32, console.rows() as i32);
-        let (w, h) = (w.min(cols), h.min(rows));
+        let (w, full, h) = (w.min(cols), h, h.min(rows));
         let panel = Self {
             x: (cols - w) / 2,
             y: (rows - h) / 2,
             w,
             h,
+            full,
         };
         console.frame(panel.x, panel.y, w, h, TEXT_DIM, PANEL_BG);
         // On the top frame, clear of its corners and a stroke of it.
@@ -559,10 +563,17 @@ impl Panel {
         (self.w - 4).max(1)
     }
 
-    /// Whether a body row may be drawn at `y`: above the gap over the footer, so a page cut
-    /// short by a small console still keeps the gap.
+    /// Whether a body row may be drawn at `y`: between the margin under the title and the gap
+    /// over the footer, which a page cut short by a small console still keeps.
     pub fn fits(&self, y: i32) -> bool {
-        y < self.y + self.h - 3
+        (self.y + 2..self.y + self.h - 3).contains(&y)
+    }
+
+    /// Where the body's first row goes, `scroll`ed when the console is too short for the page
+    /// (above the panel's own rows then: draw those that [`Panel::fits`]), and its arrows.
+    pub fn body_top(&self, console: &mut Console, scroll: &Scroll) -> i32 {
+        let (x, y) = (self.x + self.w - 1, self.y + 2);
+        y - scroll.window(console, (x, y), self.h - 5, self.full - 5)
     }
 
     /// Rows available between the top margin and the footer.

@@ -5,44 +5,26 @@
 //! rules; an avoided trap stays, trains Dodge, and replays.
 
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, TrapAvoid};
+use crate::content::TrapAvoid;
 use crate::skills::{SkillId, Use};
-use crate::test_support::draws;
-use crate::test_support::last;
-use crate::test_support::scene;
+use crate::test_support::{Scene, draws, last, scene};
 use crate::world::*;
 
-/// A lit hall on the built-in content, the player at `@` with `stats` (a scenario's TOML, no
-/// character: no talents): `a` a known arrow trap, `h` a hidden one, `p` a known pit, `o` an
-/// open door with a known arrow trap.
-fn world(map: &str, stats: &str) -> World {
-    world_with(map, stats, |_| {})
+/// A lit hall, the player at `@` with `stats` (a scenario's TOML, no character: no talents): `a` a
+/// known arrow trap, `h` a hidden one, `p` a known pit, `o` an open door with a known arrow trap.
+fn hall(map: &str, stats: &str) -> Scene {
+    (scene(map).without_hunger().start(stats).seed(7))
+        .legend('a', "trap = \"arrow\", known = true")
+        .legend('h', "trap = \"arrow\"")
+        .legend('p', "trap = \"pit\", known = true")
+        .legend(
+            'o',
+            "terrain = \"door_open\", trap = \"arrow\", known = true",
+        )
 }
 
-/// [`world`] on the built-in content with `edit` made to its files.
-fn world_with(map: &str, stats: &str, edit: impl FnOnce(&mut ContentFiles)) -> World {
-    let mut files = scene("").without_hunger().files();
-    edit(&mut files);
-    let legend = r#"
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", trap = "arrow", known = true }
-"h" = { terrain = "floor", trap = "arrow" }
-"p" = { terrain = "floor", trap = "pit", known = true }
-"o" = { terrain = "door_open", trap = "arrow", known = true }
-"#;
-    files.insert(
-        "levels/sidestep_hall.toml",
-        &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{legend}"),
-    );
-    files.insert(
-        "scenarios/sidestep_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"sidestep_hall\"\nseed = 7\nhp = 1000\n{stats}\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let w = World::new(content, "sidestep_hall", None).expect("world");
+fn world(map: &str, stats: &str) -> World {
+    let w = hall(map, stats).world();
     let talents = w.state.player().talent_mods(w.content());
     assert!(
         !talents.delving.sure_step && !talents.delving.pit_proof,
@@ -98,12 +80,11 @@ fn set_after(text: &str, anchor: &str, key: &str, value: &str) -> String {
 
 /// [`world`] on a fixture: the `[avoid]` bonus 6 and the arrow trap's difficulty 19.
 fn fixture_world(map: &str) -> World {
-    world_with(map, AVERAGE, |files| {
-        files.edit_table("traps", |t| {
-            let t = set_after(t, "[avoid]", "bonus", "6");
-            set_after(&t, "id = \"arrow\"", "difficulty", "19")
-        });
-    })
+    (hall(map, AVERAGE).rewrite("traps", |t| {
+        let t = set_after(t, "[avoid]", "bonus", "6");
+        set_after(&t, "id = \"arrow\"", "difficulty", "19")
+    }))
+    .world()
 }
 
 /// A step east onto the fixture's arrow trap, its check rigged on the natural roll that makes

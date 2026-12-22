@@ -3,30 +3,20 @@
 //! coming within [`World::stop_within`] in view; never one farther off).
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
-use crate::test_support::last_text as last;
+use crate::test_support::{last_text as last, scene};
 use crate::world::*;
 
 /// The built-in content with `map`, lit: the player at `@`, a kobold at `k`, fences
 /// (transparent, not walkable, never named as a statue is) at `F`.
 fn world(map: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_run.toml",
-        &format!(
-            "name = \"Test\"\nambient = [200, 200, 200, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n\
-             \"F\" = \"fence\"\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_run.toml",
-        "name = \"T\"\nstart_level = \"test_run\"\nhp = 400\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_run", Some(1)).expect("world")
+    scene(map)
+        .level("ambient = [200, 200, 200, 0]")
+        .legend('k', "creature = \"kobold\"")
+        .legend('F', "terrain = \"fence\"")
+        .start("hp = 400")
+        .seed(1)
+        .world()
 }
 
 fn run(w: &mut World, dir: Dir) -> Outcome {

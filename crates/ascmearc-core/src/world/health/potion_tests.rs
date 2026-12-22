@@ -3,10 +3,7 @@
 //! drinker and Nose for draughts; the content checks.
 
 use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
-use crate::test_support::draws;
-use crate::test_support::scene;
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{CONTENT as BUILTIN, Scene, draws, run, said, scene};
 use crate::world::*;
 
 /// Every potion type, by id.
@@ -22,30 +19,20 @@ const POTIONS: &[&str] = &[
 
 /// The test content: a lit hall, the player at `@` carrying `pack` (a scenario's `carry`), a
 /// potion of healing lying at `p` and two loaves of bread at `b`; `more` adds or replaces files.
-fn content_with(pack: &str, more: &[(&str, &str)]) -> Arc<Content> {
-    let mut files = scene("").without_decipher().files();
-    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
-    files.insert(
-        "levels/potion_hall.toml",
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n##########\n#@pb.....#\n\
-         ##########\n'''\n[legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-         \"p\" = { terrain = \"floor\", objects = [\"potion_of_healing\"] }\n\
-         \"b\" = { terrain = \"floor\", objects = [\"bread*2\"] }\n",
-    );
-    files.insert(
-        "scenarios/potion_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"potion_hall\"\nseed = 7\nhp = 1000\ncarry = {pack}\n"
-        ),
-    );
+fn potion_hall(pack: &str, more: &[(&str, &str)]) -> Scene {
+    let mut place = scene("##########\n#@pb.....#\n##########")
+        .legend('p', "objects = [\"potion_of_healing\"]")
+        .legend('b', "objects = [\"bread*2\"]")
+        .without_decipher()
+        .start(&format!("carry = {pack}"));
     for (path, text) in more {
-        files.insert(path, text);
+        place = place.file(path, text);
     }
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    place
 }
 
 fn world(pack: &str) -> World {
-    World::new(content_with(pack, &[]), "potion_hall", Some(7)).expect("world")
+    potion_hall(pack, &[]).seed(7).world()
 }
 
 fn id(w: &World, object: &str) -> ObjectId {
@@ -120,8 +107,8 @@ fn an_antidote_cures_poison_and_cure_disease_every_disease() {
 #[test]
 fn a_potion_of_mana_gives_mana_back() {
     let spec: CharacterSpec = "human,wizard".parse().expect("a character");
-    let content = content_with("[\"potion_of_mana\"]", &[]);
-    let mut w = World::with_character(content, "potion_hall", Some(7), Some(&spec)).expect("world");
+    let content = potion_hall("[\"potion_of_mana\"]", &[]).content();
+    let mut w = World::with_character(content, "scene", Some(7), Some(&spec)).expect("world");
     let max = w.state.player().max_mana();
     assert!(max > 0);
     w.player_mut().mana = 0;
@@ -264,11 +251,12 @@ fn thrifty_drinker_keeps_potions_by_its_chance_and_draws_only_when_held() {
     let sure = "[[talent]]\nid = \"thrifty_drinker\"\nname = \"Thrifty drinker\"\n\
                 tree = \"delver\"\ndescription = \"x\"\n\
                 effects = [{ kind = \"potion_kept\", chance = 100 }]\nsystems = [\"potions\"]\n";
-    let content = content_with(
+    let mut w = potion_hall(
         "[\"potion_of_antidote*3\"]",
         &[("data/talents/thrifty_drinker.toml", sure)],
-    );
-    let mut w = World::new(content, "potion_hall", Some(7)).expect("world");
+    )
+    .seed(7)
+    .world();
     w.player_takes("thrifty_drinker", None);
     run(&mut w, "eat:a");
     assert_eq!(count(&w, "potion_of_antidote"), 3);
@@ -293,7 +281,7 @@ fn content_refuses_a_potion_with_another_kinds_fields_or_a_split_colour() {
     };
     for (drink, fg) in [
         (
-            "kind = \"mana\"\ndice = \"1d4\"\ncures = [\"bandage\"]\ncolour = \"blue\"",
+            "kind = \"mana\"\ndice = \"1d4\"\ncures = [\"clear_head\"]\ncolour = \"blue\"",
             "#3c6ec8",
         ),
         ("kind = \"heal\"\ncolour = \"red\"", "#c83c3c"),
@@ -310,18 +298,15 @@ fn content_refuses_a_potion_with_another_kinds_fields_or_a_split_colour() {
             "#c83c3c",
         ),
     ] {
-        let mut files = ContentFiles::builtin();
-        files.insert("data/objects/odd_potion.toml", &potion(drink, fg));
-        assert!(Content::load(&files).is_err(), "{drink}");
+        assert!(
+            scene("")
+                .file("data/objects/odd_potion.toml", &potion(drink, fg))
+                .load()
+                .is_err(),
+            "{drink}"
+        );
     }
     // Too few words for the potion types is the author's: the draw tells the labels apart.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/potion_labels.toml",
-        "name = \"{label} {colour} potion\"\nplural = \"{label} {colour} potions\"\n\
-         fg = \"#c0c0c0\"\nsyllables = [1, 1]\n\
-         parts = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\"]\n",
-    );
     let mut more = String::new();
     for i in 0..3 {
         more.push_str(
@@ -332,6 +317,14 @@ fn content_refuses_a_potion_with_another_kinds_fields_or_a_split_colour() {
             .replace("odd_potion", &format!("odd_potion_{i}")),
         );
     }
-    files.insert("data/objects/odd_potions.toml", &more);
-    Content::load(&files).expect("loads");
+    scene("")
+        .file(
+            "data/potion_labels.toml",
+            "name = \"{label} {colour} potion\"\nplural = \"{label} {colour} potions\"\n\
+         fg = \"#c0c0c0\"\nsyllables = [1, 1]\n\
+         parts = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\"]\n",
+        )
+        .file("data/objects/odd_potions.toml", &more)
+        .load()
+        .expect("loads");
 }

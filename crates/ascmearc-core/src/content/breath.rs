@@ -102,12 +102,8 @@ pub(super) fn check_effects(content: &Content) -> Result<(), ContentError> {
         let Some(breath) = &def.breath else {
             continue;
         };
-        super::spell::check_effect(content, &breath.effect, EffectShape::Burst).map_err(|m| {
-            ContentError::new(
-                "data/creatures/",
-                format!("creature `{}`: breath: {m}", def.id),
-            )
-        })?;
+        super::spell::check_effect(content, &breath.effect, EffectShape::Burst)
+            .map_err(|m| content.creatures.err(&def.id, format!("breath: {m}")))?;
     }
     Ok(())
 }

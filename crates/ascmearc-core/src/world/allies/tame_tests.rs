@@ -5,41 +5,22 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::{Action, parse_actions};
-use crate::content::{ContentFiles, Stance};
+use crate::content::Stance;
 use crate::geom::Dir;
 use crate::replay::Replay;
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
-use crate::test_support::{builtin, last_text as last, texts};
+use crate::test_support::{builtin, last_text as last, scene, texts};
 use crate::world::*;
-use std::sync::Arc;
 
-/// A lit nook: the player below a beast walled in on three sides, so it cannot wander off.
-fn level(beast: &str, faction: Option<&str>) -> String {
-    let faction = faction.map_or(String::new(), |f| format!(", faction = \"{f}\""));
-    format!(
-        "name = \"Nook\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n##b##\n#.@.#\n#...#\n#####\n'''\n\
-         [legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n\
-         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-         \"b\" = {{ terrain = \"floor\", creature = \"{beast}\"{faction} }}\n"
-    )
-}
-
-/// The built-in content and the nook with `beast` (of `faction`, if given), the player a human
-/// of `class` carrying `carry`.
+/// The nook with `beast` (of `faction`, if given), walled in on three sides above the player so
+/// it cannot wander off; the player a human of `class` carrying `carry`.
 fn world_with(beast: &str, faction: Option<&str>, class: &str, carry: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/nook.toml", &level(beast, faction));
-    files.insert(
-        "campaigns/showcase/scenarios/nook.toml",
-        &format!(
-            "name = \"Nook\"\nstart_level = \"nook\"\n\
-             character = {{ race = \"human\", class = \"{class}\" }}\n\
-             carry = [{carry}]\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "nook", Some(7)).expect("world")
+    let faction = faction.map_or(String::new(), |f| format!(", faction = \"{f}\""));
+    let nook = scene("#####\n##b##\n#.@.#\n#...#\n#####");
+    let nook = nook.legend('b', &format!("creature = \"{beast}\"{faction}"));
+    let you = format!("character = {{ race = \"human\", class = \"{class}\" }}\ncarry = [{carry}]");
+    nook.start(&you).in_campaign("showcase").seed(7).world()
 }
 
 fn world(beast: &str) -> World {

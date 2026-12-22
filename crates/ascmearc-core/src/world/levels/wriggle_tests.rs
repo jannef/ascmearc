@@ -1,11 +1,10 @@
 //! Wriggling past (`wriggle.rs`): a step into a creature that keeps its post is a refusal
 //! untrained and an automatic Escape artist check trained.
 
-use crate::content::ContentFiles;
 use crate::geom::{Dir, Pos};
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::last_text as last;
+use crate::test_support::{last_text as last, scene};
 use crate::world::people::talk::Refusal;
 use crate::world::*;
 
@@ -13,21 +12,11 @@ use crate::world::*;
 const ROOM: &str = "#########\n#.@s....#\n#.......#\n#########\n";
 
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/wriggle.toml",
-        &format!(
-            "name = \"Wriggle\"\nambient = [255, 255, 255, 0]\nmap = '''\n{ROOM}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"s\" = {{ terrain = \"floor\", creature = \"shopkeeper\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/wriggle.toml",
-        "name = \"Wriggle\"\nstart_level = \"wriggle\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content.clone(), "wriggle", Some(3)).expect("world");
+    let mut w = scene(ROOM)
+        .legend('s', "creature = \"shopkeeper\"")
+        .seed(3)
+        .world();
+    let content = w.content().clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 500;
     me.hp = 500;

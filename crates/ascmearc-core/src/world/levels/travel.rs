@@ -472,7 +472,6 @@ impl World {
         for line in crate::world::fixtures::treasury::arrive_lines(&self.state, &self.content) {
             self.say(line);
         }
-        self.settle_in();
         Ok(())
     }
 
@@ -535,10 +534,10 @@ impl World {
     }
 
     /// The nearest walkable unoccupied cell around `p` that `allowed` lets in, from one cell
-    /// away out to `reach` (ring search, in row order), and one could walk to from `p` ([`walk_from`],
-    /// Never behind a wall, as inside a sealed room beside the stairs); `None` if there is
-    /// none. A neighbour is a step away, so
-    /// the walk is flooded only once the search goes past the first ring.
+    /// away out to `reach` (ring search, in row order), and one could walk to from `p`
+    /// ([`walk_from`]: never behind a wall, as inside a sealed room beside the stairs); `None` if
+    /// there is none. A neighbour is a step away, so the walk is flooded only once the search goes
+    /// past the first ring.
     pub(in crate::world) fn free_cell_within(
         &self,
         level_id: &str,

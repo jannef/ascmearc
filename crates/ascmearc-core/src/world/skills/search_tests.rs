@@ -4,42 +4,29 @@
 
 use super::search::{Hidden, Look};
 use crate::combat;
-use crate::content::{ContentFiles, TerrainId};
+use crate::content::TerrainId;
 use crate::perception::CellView;
-use crate::test_support::draws;
-use crate::test_support::scene;
-use crate::test_support::{builtin, run, said as texts};
+use crate::test_support::{builtin, draws, run, said as texts, scene};
 use crate::world::*;
 
 /// A hall on the built-in content, the player at `@` as `character` (`RACE,CLASS`); `S` is
 /// a secret door anyone finds (difficulty 1: all but a natural 2), `H` one nobody does (50: only a
 /// natural 24), `T` timber wall (not stone), `t` a secret door in it, and `a` a hidden alarm trap.
 fn world(map: &str, character: &str) -> World {
-    // Long tests rest: nobody starves meanwhile.
-    let mut files = scene("").without_hunger().files();
-    let legend = r#"
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"S" = { terrain = "door_closed", secret = 1 }
-"H" = { terrain = "door_closed", secret = 50 }
-"T" = "timber_wall"
-"t" = { terrain = "door_closed", secret = 1 }
-"a" = { terrain = "floor", trap = "alarm" }
-"#;
-    files.insert(
-        "levels/search_hall.toml",
-        &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{legend}"),
-    );
     let (race, class) = character.split_once(',').expect("race and class");
-    files.insert(
-        "scenarios/search_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"search_hall\"\nseed = 7\ncharacter = {{ race = \
-             \"{race}\", class = \"{class}\" }}\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "search_hall", None).expect("world")
+    scene(map)
+        .legend('S', "terrain = \"door_closed\", secret = 1")
+        .legend('H', "terrain = \"door_closed\", secret = 50")
+        .legend('T', "terrain = \"timber_wall\"")
+        .legend('t', "terrain = \"door_closed\", secret = 1")
+        .legend('a', "trap = \"alarm\"")
+        // Long tests rest: nobody starves meanwhile.
+        .without_hunger()
+        .start(&format!(
+            "character = {{ race = \"{race}\", class = \"{class}\" }}"
+        ))
+        .seed(7)
+        .world()
 }
 
 const WARRIOR: &str = "human,warrior";
@@ -368,28 +355,22 @@ fn secrets_save_and_replay() {
 fn levels_refuse_secrets_that_cannot_be() {
     for (legend, map, message) in [
         (
-            r#""X" = { terrain = "floor", secret = true }"#,
+            "secret = true",
             "#####\n#@X.#\n#####\n",
             "only an unlocked closed door",
         ),
         (
-            r#""X" = { terrain = "door_closed", secret = true, locked = true }"#,
+            "terrain = \"door_closed\", secret = true, locked = true",
             "#####\n#@X.#\n#####\n",
             "only an unlocked closed door",
         ),
         (
-            r#""X" = { terrain = "door_closed", secret = true }"#,
+            "terrain = \"door_closed\", secret = true",
             ".....\n.@X..\n.....\n",
             "no wall beside it",
         ),
     ] {
-        let mut files = ContentFiles::builtin();
-        let spawn = r#""@" = { terrain = "floor", spawn = "player" }"#;
-        files.insert(
-            "levels/bad.toml",
-            &format!("name = \"Bad\"\nmap = '''\n{map}'''\n[legend]\n{spawn}\n{legend}\n"),
-        );
-        let err = Content::load(&files).expect_err(legend);
+        let err = (scene(map).legend('X', legend)).load().expect_err(legend);
         assert!(err.message.contains(message), "{legend}: {}", err.message);
     }
 }

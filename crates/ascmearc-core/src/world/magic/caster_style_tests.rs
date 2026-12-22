@@ -9,20 +9,20 @@ use super::caster_tests::{kobold, reach, sp, world_with};
 use crate::action::Event;
 use crate::combat::Strike;
 use crate::content::{Role, WeaponSkillId};
-use crate::test_support::{run, said};
+use crate::test_support::{run, said, scene};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
 /// The built-in content with the wizard's Arcane bolt (level 6) as `body` says: its shape,
 /// resolution, and dice (as `cast_tests` tries the spells the casters do not have).
 fn content_with_bolt(body: &str) -> Arc<Content> {
-    let mut files = super::caster_tests::files();
     let text = format!(
         "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{body}\n"
     );
-    files.insert("data/spells/arcane_bolt.toml", &text);
-    Arc::new(Content::load(&files).expect("the spell loads"))
+    (scene("").without_miscasts())
+        .file("data/spells/arcane_bolt.toml", &text)
+        .content()
 }
 
 /// A level-18 wizard whose Arcane bolt is a ray (an attack roll, 3d6, up to 8 cells).
@@ -101,7 +101,7 @@ fn hits(strikes: &[Strike]) -> usize {
 
 #[test]
 fn the_classes_that_cast_start_on_the_ladder_and_warriors_do_not() {
-    let content = Arc::new(super::caster_tests::quiet());
+    let content = super::caster_tests::quiet();
     // A character of `class` with their creation picks drawn at random.
     let start = |class: &str| {
         let spec: crate::character::CharacterSpec =

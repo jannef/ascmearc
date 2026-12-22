@@ -2,8 +2,8 @@
 
 Design for #2304 (the epic), following #2303 (sourcing, format, pipeline) and
 `docs/design/audio.md` (the synthesiser; its §15 sketched music, its §10 is the plan this one
-interleaves with). Written against `origin/main` at 282da6243. Nothing here is implemented;
-§16 cuts it into small PRs.
+interleaves with). Written against `origin/main` at 282da6243. It is built;
+§16 cut it into small PRs.
 
 **The goal** (the owner, 2026-12-01, #2304): "push it all the way to 86A: Vorspiel playing on
 the title screen without my input." That is the prelude to Wagner's *Das Rheingold* (WWV 86A),

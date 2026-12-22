@@ -32,7 +32,7 @@ fn caster_of(content: Arc<Content>, spell: &str) -> World {
 }
 
 fn caster(spell: &str) -> World {
-    caster_of(Arc::new(quiet()), spell)
+    caster_of(quiet(), spell)
 }
 
 /// What `spell` uses up, as its data says.

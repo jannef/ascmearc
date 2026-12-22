@@ -4,13 +4,12 @@
 //! its blows, the self-buff step, the wisp's light, the stalker's hunt, creature sight of the
 //! invisible (and hearing and striking at it), and the roster rows.
 
-use crate::content::{Content, ContentFiles, Trait};
+use crate::content::Trait;
 use crate::geom::Pos;
 use crate::noise::SoundKind;
 use crate::perception::Perception;
-use crate::test_support::{CONTENT as BUILTIN, Rolled, rig_blow, run, said};
+use crate::test_support::{CONTENT as BUILTIN, Rolled, rig_blow, run, said, scene};
 use crate::world::*;
-use std::sync::Arc;
 
 /// A room, the player at its west end, then a second room behind a wall (no way between them
 /// but a corridor round the south): `s` a shadow, `d` a duergar warrior, `i` an invisible
@@ -27,23 +26,15 @@ const ROOM: &str = "\
 
 /// The fixture with `ambient` light (0 to 255, grey) and `map`.
 fn world_with(map: &str, ambient: u8) -> World {
-    let level = format!(
-        "name = \"Unseen\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{map}'''\n\
-         [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-         \"s\" = {{ terrain = \"floor\", creature = \"shadow\" }}\n\
-         \"d\" = {{ terrain = \"floor\", creature = \"duergar_warrior\" }}\n\
-         \"D\" = {{ terrain = \"floor\", creature = \"duergar_warrior\" }}\n\
-         \"i\" = {{ terrain = \"floor\", creature = \"invisible_stalker\" }}\n\
-         \"w\" = {{ terrain = \"floor\", creature = \"will_o_wisp\" }}\n"
-    );
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/unseen_room.toml", &level);
-    files.insert(
-        "scenarios/unseen_room.toml",
-        "name = \"Unseen\"\nstart_level = \"unseen_room\"\nseed = 7\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    let mut w = World::new(content, "unseen_room", Some(7)).expect("world");
+    let mut w = scene(map)
+        .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
+        .legend('s', "creature = \"shadow\"")
+        .legend('d', "creature = \"duergar_warrior\"")
+        .legend('D', "creature = \"duergar_warrior\"")
+        .legend('i', "creature = \"invisible_stalker\"")
+        .legend('w', "creature = \"will_o_wisp\"")
+        .seed(7)
+        .world();
     crate::test_support::ungrade(&mut w);
     w
 }

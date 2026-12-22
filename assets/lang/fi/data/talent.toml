@@ -147,7 +147,7 @@ description = { text = "Kutsu syvät metsät avuksesi (loitsu, maksaa manaa): ka
 description = { text = "Kutsu erämaa avuksesi (loitsu, maksaa manaa): susi tulee pimeydestä taistelemaan rinnallasi muutamaksi minuutiksi.", of = "ef40e0" }
 
 [call_the_elements]
-description = { text = "Kutsu alkuvoimat avuksesi (loitsu, maksaa manaa): maa, vesi, ilma tai tuli, sen mukaan kuin erämaa valitsee, nousee suureksi elementaaliksi taistelemaan rinnallasi muutamaksi minuutiksi.", of = "642527" }
+description = { text = "Kutsu alkuvoimat avuksesi (loitsu, maksaa manaa): maa, vesi, ilma tai tuli, sen mukaan kuin erämaa valitsee, nousee suureksi alkuhengeksi taistelemaan rinnallasi muutamaksi minuutiksi.", of = "642527" }
 
 [cause_wounds]
 description = { text = "Kosketus, joka avaa haavoja vierelläsi olevaan olentoon (loitsu, maksaa manaa), jos se osuu.", of = "8f4ff3" }
@@ -372,7 +372,7 @@ description = { text = "Örkkiveri on kuumaa: pahoin haavoittuneena lyöt kovemp
 description = { text = "Karistat sairauden pikemmin kuin useimmat: tauti tarvitsee yhden hyvän päivän vähemmän peräkkäin jättääkseen sinut, jos se ikinä jättää.", of = "ab46c1" }
 
 [fire_breath]
-description = { text = "Draakin henkäys: tulisuihku kohisee sinusta kohti valitsemaasi paikkaa ja polttaa jokaisen tiellään; sitten tulesi on hetken ehtynyt.", of = "c15aa1" }
+description = { text = "Siipikäärmeen henkäys: tulisuihku kohisee sinusta kohti valitsemaasi paikkaa ja polttaa jokaisen tiellään; sitten tulesi on hetken ehtynyt.", of = "c15aa1" }
 
 [flame_and_frost]
 description = { text = "Kaksi loitsua, jotka maksavat manaa: tulipallo tai purevan pakkasen purkaus paikkaan, johon tähtäät.", of = "a65476" }
@@ -426,7 +426,7 @@ description = { text = "Kevyet, hauraat luut: iskut osuvat kovemmin, raskaat isk
 description = { text = "Jokainen maahinen oppii lapsena vanhan harhan: osaat harhakuvan loitsun (maksaa manaa).", of = "6b3e3b" }
 
 [gnomish_illusionist]
-description = { text = "Harhat tulevat gnomeille luonnostaan: harhaloitsusi maksavat sinulle paljon vähemmän manaa.", of = "8778ce" }
+description = { text = "Harhat tulevat maahisille luonnostaan: harhaloitsusi maksavat sinulle paljon vähemmän manaa.", of = "8778ce" }
 
 [gourmand]
 description = { text = "Tuoreet raadot tekevät ruumiillesi kaksin verroin hyvää, etkä koskaan syö itseäsi pöhöön: lopetat, kun olet kylläinen.", of = "9c42ec" }
@@ -492,7 +492,7 @@ description = { text = "Jotakin sinusta ei ole enää aivan tässä: näet pime�
 description = { text = "Terät ja iskut kulkevat puoliksi lävitsesi, mutta haavasi umpeutuvat hitaasti, ja muut tuntevat sinussa puutteen.", of = "6bb5d4" }
 
 [holy_wrath]
-description = { text = "Jumalasi viha päälle ja taas pois (kyky): sen palaessa jokainen vuoro vie kestävyyttä ja manaa, jokainen lyöntisi osuu kaikkiin vierelläsi oleviin vihollisiin, ja jokainen epäpyhään osuva iskusi kantaa nopallisen sitä.", of = "33b895" }
+description = { text = "Jumalasi viha päälle ja taas pois (kyky): sen palaessa jokainen vuoro vie puhtia ja manaa, jokainen lyöntisi osuu kaikkiin vierelläsi oleviin vihollisiin, ja jokainen epäpyhään osuva iskusi kantaa nopallisen sitä.", of = "33b895" }
 
 [hoofed]
 description = { text = "Kaviot: mitkään saappaat eivät mahdu ja askeleesi kopisevat, mutta olet nopeampi ja potkusi osuvat lujaa.", of = "7cf803" }
@@ -513,7 +513,7 @@ refused = { text = "Sarvesi ovat tiellä.", of = "5e8029" }
 description = { text = "Yksisarvisen armo: verenvuotosi ja myrkytyksesi päättyvät, ja karistat taudin; sitten sarvi lepää päivän.", of = "8c91d3" }
 
 [hounds_bay]
-description = { text = "Hornanhurtan ulvonta: sen kuulevat heikommat viholliset pakenevat sinua hetken; sitten kurkkusi on tunnin käheä.", of = "12b032" }
+description = { text = "Bargestin ulvonta: sen kuulevat heikommat viholliset pakenevat sinua hetken; sitten kurkkusi on tunnin käheä.", of = "12b032" }
 
 [hounds_nose]
 description = { text = "Haistat veren lähellä olevista vuotavista olennoista pimeässäkin, ja tunnet hajusta, kuinka tuoretta ruoka on.", of = "85ac1f" }

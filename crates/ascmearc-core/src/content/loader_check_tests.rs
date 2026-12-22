@@ -2,7 +2,7 @@
 //! `gear_condition.toml`'s keys, on the built-in set with one file changed.
 
 use super::{Content, ContentFiles};
-use crate::test_support::builtin;
+use crate::test_support::{builtin, refused};
 
 fn load_err(files: &ContentFiles) -> String {
     Content::load(files).expect_err("refused").to_string()
@@ -102,8 +102,8 @@ fn the_dungeons_refuse_terrain_the_generators_cannot_build_with() {
     assert_ne!(solid, terrain);
     files.replace_table("terrain", &solid);
     let err = load_err(&files);
-    assert!(err.starts_with("data/dungeons.toml: "), "{err}");
-    assert!(err.contains("`fungus` must be walkable"), "{err}");
+    let wants = "data/terrain.toml: terrain `fungus`: the generators need it to be walkable";
+    assert_eq!(err, wants);
 }
 
 #[test]
@@ -123,4 +123,19 @@ fn gear_condition_keys_must_name_content() {
     );
     let err = edited("tag = \"undead\"", "tag = \"undeed\"");
     assert!(err.contains("unknown trait `undeed`"), "{err}");
+}
+
+/// `clamp` panics on a range the wrong way round.
+#[test]
+fn a_range_with_its_least_over_its_most_is_refused() {
+    refused(&[
+        ("surprise", "least = -4", "least = 7", "[notice]: least"),
+        ("races", "least = 850", "least = 1500", "[bulk]: least"),
+        (
+            "talents",
+            "at_least = 180",
+            "at_least = 500",
+            "`at_least` is at most `at_most`",
+        ),
+    ]);
 }

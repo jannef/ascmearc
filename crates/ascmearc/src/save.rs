@@ -298,7 +298,7 @@ type SavedAt = (String, u64, String);
 /// [`Saving::on_page_hidden`] runs between frames.
 #[derive(Debug, Default)]
 pub struct Saving {
-    /// Set once the quit command has saved, so the last frame does not save again.
+    /// Set once the quit command or the last frame has saved, so nothing saves the run again.
     quit_saved: bool,
     /// What the last autosave wrote.
     autosaved: Option<SavedAt>,
@@ -378,11 +378,11 @@ impl Saving {
     }
 
     /// Web: the page is being hidden or left (`Client::on_page_hidden`, between frames: a
-    /// hidden page runs none), so the run is saved as it stands, unless the quit command saved
-    /// it. Nothing is copied ahead of this in the frames: the listener reaches the client
-    /// itself. A run under way is saved as if a key had stopped it there
-    /// (`Game::settled_world`), and goes on on the page if it comes back. A failure is
-    /// only logged; the page is going.
+    /// hidden page runs none), so the run is saved as it stands, unless it was saved to quit: a
+    /// page whose host failed stays, and must not write over what another tab played since.
+    /// Nothing is copied ahead of this in the frames: the listener reaches the client itself. A
+    /// run under way is saved as if a key had stopped it there (`Game::settled_world`), and goes
+    /// on on the page if it comes back. A failure is only logged; the page is going.
     pub(crate) fn on_page_hidden(&self, store: &SaveStore, game: Option<&Game>) {
         let Some(game) = game.filter(|_| !self.quit_saved) else {
             return;
@@ -394,19 +394,18 @@ impl Saving {
 
     /// The frame that ends the client (`Client::frame`, when it answers `Frame::quit`): a
     /// window closed, or any other exit that skipped the quit command, still saves the run. On
-    /// the web the page is then reloaded (to the main menu): a host that ended would leave it
-    /// frozen.
-    pub(crate) fn on_quit(&self, store: &SaveStore, game: Option<&Game>) {
+    /// the web that is a page being left or a host that failed, never the player's quit
+    /// ([`Saving::commands`]): a reload here would start a failed host again, for ever.
+    pub(crate) fn on_quit(&mut self, store: &SaveStore, game: Option<&Game>) {
         // No game: the player quit from the main menu.
-        if let Some(game) = game
-            && !self.quit_saved
-            && let Err(e) = store.save_run(&game.save_id, &game.world)
-        {
+        let Some(game) = game.filter(|_| !self.quit_saved) else {
+            return;
+        };
+        match store.save_run(&game.save_id, &game.world) {
+            Ok(()) => self.quit_saved = true,
             // To the log file too: a game started from a desktop shortcut has no terminal.
-            tracing::error!("{e}");
+            Err(e) => tracing::error!("{e}"),
         }
-        #[cfg(target_arch = "wasm32")]
-        crate::storage::web::reload();
     }
 }
 

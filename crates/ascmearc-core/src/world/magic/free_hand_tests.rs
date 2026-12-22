@@ -6,12 +6,12 @@ use super::caster_tests::{quiet, sp, world_with};
 use crate::ability::{Ability, Unavailable};
 use crate::equipment;
 use crate::object::Stack;
-use crate::test_support::{last, run};
+use crate::test_support::{last, run, scene};
 use crate::world::*;
 
 /// A human of class `class` who knows `spells`, with plenty of mana.
 fn caster(class: &str, spells: &[&str]) -> World {
-    let mut w = world_with(Arc::new(quiet()), class);
+    let mut w = world_with(quiet(), class);
     for spell in spells {
         w.player_mut()
             .spells
@@ -124,7 +124,7 @@ fn a_tail_makes_no_sign() {
 /// components design §8): no kit fills the hands its spells sign with.
 #[test]
 fn every_class_kit_leaves_a_hand_for_its_spells() {
-    let content = Arc::new(quiet());
+    let content = quiet();
     for class in content.classes() {
         let spec: crate::character::CharacterSpec =
             format!("human,{}", class.id).parse().expect("a character");
@@ -169,17 +169,16 @@ fn every_class_kit_leaves_a_hand_for_its_spells() {
 
 #[test]
 fn a_staff_must_be_a_spell_hand() {
-    let mut files = crate::content::ContentFiles::builtin();
     let staff = include_str!("../../../../../assets/data/objects/quarterstaff.toml");
     let plain = staff.replacen("spell_hand = true\n", "", 1);
-    files.insert("data/objects/quarterstaff.toml", &plain);
-    let err = Content::load(&files).expect_err("refused").to_string();
+    let err = scene("")
+        .file("data/objects/quarterstaff.toml", &plain)
+        .refusal();
     assert!(err.contains("spell_hand"), "{err}");
 }
 
 #[test]
 fn a_signing_slot_is_a_hand() {
-    let mut files = crate::content::ContentFiles::builtin();
     let slots = include_str!("../../../../../assets/data/slots.toml");
     let neck = slots.replacen(
         "id = \"neck\"\nname = \"Neck\"\n",
@@ -187,8 +186,7 @@ fn a_signing_slot_is_a_hand() {
         1,
     );
     assert_ne!(neck, slots);
-    files.insert("data/slots.toml", &neck);
-    let err = Content::load(&files).expect_err("refused").to_string();
+    let err = scene("").file("data/slots.toml", &neck).refusal();
     assert!(err.contains("`signs` is for a `hand` slot"), "{err}");
 }
 

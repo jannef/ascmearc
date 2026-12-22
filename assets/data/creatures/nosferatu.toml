@@ -1,7 +1,7 @@
 # The undead roster (batch 4). The plague-bearing vampire of the old tales: bald and rat-toothed,
 # with long nails, quick and soundless, opening doors. Its bite drinks the life out of the living,
 # for good unless the body holds on (a temple's mending gives it back), and leaves filth fever
-# behind. Fire is its bane. Not yet in any dungeon's population.
+# behind. Fire is its bane.
 [[creature]]
 id = "nosferatu"
 level = 35

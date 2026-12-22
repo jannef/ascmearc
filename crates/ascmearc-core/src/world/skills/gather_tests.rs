@@ -7,10 +7,9 @@
 
 use crate::ability::{Ability, Source, Unavailable};
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{last_text as last_message, said_text as said};
+use crate::test_support::{last_text as last_message, said_text as said, scene};
 use crate::world::*;
 
 /// A cave with fungus at (5, 2), the player beside it at (4, 3), and at `k` a kobold (also
@@ -31,29 +30,25 @@ const FUNGUS: Pos = Pos::new(5, 2);
 /// The built-in content with [`ROOM`] at item level `depth`; the kobold only with `kobold`, the
 /// second fungus only with `two`. The player is a witch, trained in Herbalism.
 fn world(depth: u8, kobold: bool, two: bool) -> World {
-    let mut files = ContentFiles::builtin();
     let k = if kobold {
-        "{ terrain = \"floor\", creature = \"kobold\" }"
+        "creature = \"kobold\""
     } else {
-        "\"floor\""
+        "terrain = \"floor\""
     };
-    let f = if two { "\"fungus\"" } else { "\"floor\"" };
-    files.insert(
-        "levels/test_fungus.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nitem_level = {depth}\n\
-             map = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"F\" = \"fungus\"\n\"k\" = {k}\n\"f\" = {f}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_fungus.toml",
-        "name = \"T\"\nstart_level = \"test_fungus\"\n\
-         character = { race = \"human\", class = \"witch\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_fungus", None).expect("world")
+    let f = if two {
+        "terrain = \"fungus\""
+    } else {
+        "terrain = \"floor\""
+    };
+    scene(ROOM)
+        .level(&format!(
+            "ambient = [120, 120, 120, 0]\nitem_level = {depth}"
+        ))
+        .legend('F', "terrain = \"fungus\"")
+        .legend('k', k)
+        .legend('f', f)
+        .start("character = { race = \"human\", class = \"witch\" }")
+        .world()
 }
 
 fn herbalism(w: &World) -> SkillId {
@@ -178,7 +173,7 @@ fn the_untrained_are_refused_and_the_trained_find_more() {
     // Herbalism 100: `1d2` + 2, so three or four.
     for seed in 0..8 {
         let content = world(1, false, false).content.clone();
-        let mut w = World::new(content, "test_fungus", Some(seed)).expect("world");
+        let mut w = World::new(content, "scene", Some(seed)).expect("world");
         train(&mut w, Some(100));
         w.apply(&Action::Gather(Dir::NE));
         assert!((3..=4).contains(&herbs(&w)), "seed {seed}: {}", herbs(&w));
@@ -191,7 +186,7 @@ fn shallow_fungus_gives_only_the_common_herbs() {
     let rules = content.herbs();
     let common: Vec<_> = rules.at(1).into_iter().map(|(o, _)| o).collect();
     for seed in 0..6 {
-        let mut w = World::new(content.clone(), "test_fungus", Some(seed)).expect("world");
+        let mut w = World::new(content.clone(), "scene", Some(seed)).expect("world");
         train(&mut w, Some(200));
         w.apply(&Action::Gather(Dir::NE));
         for stack in &w.state.player().inventory {
@@ -293,7 +288,7 @@ fn a_level_gives_at_most_a_find_a_cell_of_fungus() {
 #[test]
 fn a_gather_replays() {
     let content = world(6, false, false).content.clone();
-    let mut w = World::new(content.clone(), "test_fungus", Some(7)).expect("world");
+    let mut w = World::new(content.clone(), "scene", Some(7)).expect("world");
     let mut replay = Replay::new(&w);
     for action in parse_actions("gather:NE wait gather:NE gather:NE").expect("actions") {
         w.apply(&action);

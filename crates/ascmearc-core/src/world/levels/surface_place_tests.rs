@@ -288,12 +288,11 @@ fn a_place_where_teleports_fail_anchors_those_in_it_alone() {
     let me = w.state.player;
     let at = w.player_pos();
     w.state.current_mut().record_at_mut(at).no_teleport = true;
-    w.settle_in();
     assert!(w.anchored(me));
     let (mut w, _) = in_the_wild();
     let beside = middle(Chunk::new(here.x + 1, here.y));
     w.state.current_mut().record_at_mut(beside).no_teleport = true;
-    w.settle_in();
+    w.level_anchor(me, &mut Vec::new());
     assert!(!w.anchored(me));
 }
 

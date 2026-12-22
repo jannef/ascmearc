@@ -3,13 +3,13 @@
 //! that slow it, Bind and Unbinding.
 
 use super::caster_tests::{kobold_at, sp};
-use super::spell_type_tests::{cast, cell, files, put_back, start, status};
+use super::spell_type_tests::{cast, cell, pond_hall, put_back, start, status};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::world::*;
 
 fn hall() -> World {
     let content = crate::test_support::builtin();
-    let mut w = start(Arc::new(Content::load(&files()).expect("content")), 7);
+    let mut w = start(pond_hall(), 7);
     for spell in ["flay", "bind", "renewal", "unbinding", "barkskin"] {
         w.player_mut()
             .spells

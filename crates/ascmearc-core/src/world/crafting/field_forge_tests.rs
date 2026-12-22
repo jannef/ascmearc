@@ -6,9 +6,9 @@
 use crate::ability::{Ability, Aim};
 use crate::action::parse_actions;
 use crate::beside::{Beside, Target};
-use crate::content::{ClassActive, ContentFiles, Offer, RecipeUse};
+use crate::content::{ClassActive, Offer, RecipeUse};
 use crate::object::Stack;
-use crate::test_support::{last_text as last, run};
+use crate::test_support::{last_text as last, run, scene};
 use crate::world::*;
 
 const FORGE: ClassActive = ClassActive::FieldForge;
@@ -26,43 +26,29 @@ const HALL: &str = "\
 /// The hall's player, a craftsperson trained in Mining, and in Metalcraft (so with Field forge)
 /// when `metal`, with nothing carried; a kobold at (6, 2) with `kobold`.
 fn world(metal: bool, kobold: bool) -> World {
-    let k = if kobold {
-        "{ terrain = \"floor\", creature = \"kobold\" }"
-    } else {
-        "\"floor\""
-    };
+    let k = if kobold { "creature = \"kobold\"" } else { "" };
     world_on(&HALL.replacen("#.@.....#", "#.@...k.#", 1), k, metal)
 }
 
 /// The player of [`world`] on `map` (`@` the player, `+` a closed door, `k` as `k` says).
 fn world_on(map: &str, k: &str, metal: bool) -> World {
-    world_asking(map, k, metal, None)
+    world_asking(map, k, metal, "apple")
 }
 
-/// [`world_on`], the showcase gardener's quest asking for `asking` in place of apples when given
+/// [`world_on`], the showcase gardener's quest asking for `asked` in place of apples
 /// (a fixed quest: its object is kept from the start, `untakeable.rs`).
-fn world_asking(map: &str, k: &str, metal: bool, asking: Option<&str>) -> World {
-    let mut files = ContentFiles::builtin();
-    if let Some(object) = asking {
-        let target = format!("target = \"{object}\"");
-        files.replace_in_table("quests", "target = \"apple\"", &target);
-    }
-    files.insert(
-        "levels/test_hall.toml",
-        &format!(
-            "name = \"Test\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"+\" = \"door_closed\"\n\"k\" = {k}\n"
-        ),
-    );
-    files.insert(
-        "campaigns/showcase/scenarios/test_hall.toml",
-        "name = \"T\"\nstart_level = \"test_hall\"\n\
-         character = { race = \"human\", class = \"craftsperson\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_hall", None).expect("world");
-    let metal_id = w.content.skill_id("metalcraft").expect("metalcraft");
+fn world_asking(map: &str, k: &str, metal: bool, asked: &str) -> World {
+    let mut w = (scene(map).in_campaign("showcase"))
+        .legend('+', "terrain = \"door_closed\"")
+        .legend('k', k)
+        .character("human,craftsperson")
+        .edit(
+            "quests",
+            "target = \"apple\"",
+            &format!("target = \"{asked}\""),
+        )
+        .world();
+    let content = w.content.clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
     me.hp = 1000;
@@ -72,7 +58,8 @@ fn world_asking(map: &str, k: &str, metal: bool, asking: Option<&str>) -> World 
         .set_equipment(Default::default(), &content);
     me.edit(&content).skills = Default::default();
     if metal {
-        me.edit(&content).skills.add(metal_id, 10);
+        let metalcraft = content.skill_id("metalcraft").expect("metalcraft");
+        me.edit(&content).skills.add(metalcraft, 10);
     }
     w.learn_mining();
     w
@@ -167,7 +154,7 @@ fn it_is_refused_with_no_time_without_an_ingot_or_open_ground() {
 /// The ingot is never a quest's object (`untakeable.rs`).
 #[test]
 fn a_quests_ingot_is_never_set() {
-    let mut w = world_asking(HALL, "\"floor\"", true, Some(crate::piece::ID));
+    let mut w = world_asking(HALL, "", true, crate::piece::ID);
     ingots(&mut w, 2);
     refused(
         &mut w,
@@ -286,7 +273,7 @@ fn a_pick_clears_it_to_floor_with_nothing_mined() {
 fn it_is_refused_where_it_would_block_the_way_through() {
     let blocks = "An anvil there would block the way through.";
     let refused_on = |map: &str, dir: &str| {
-        let mut w = world_on(map, "\"floor\"", true);
+        let mut w = world_on(map, "", true);
         ingots(&mut w, 1);
         refused(&mut w, &format!("use:field_forge:{dir}"), blocks);
         assert_eq!(carried(&w), 1, "nothing spent");
@@ -336,7 +323,7 @@ fn it_is_refused_where_it_would_block_the_way_through() {
 #.......#
 #########
 ",
-        "\"floor\"",
+        "",
         true,
     );
     ingots(&mut w, 1);

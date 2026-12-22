@@ -5,46 +5,24 @@
 
 use crate::action::{AttackKind, Positions};
 use crate::combat::{self, Category, Profile};
-use crate::content::{ContentFiles, Effect};
+use crate::content::Effect;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::noise::Act;
 use crate::stats::Stat;
-use crate::test_support::{builtin, run};
-use crate::world::creatures::fixture_factions::make_peace;
+use crate::test_support::{Scene, builtin, run, scene};
 use crate::world::*;
 
-// A lit room: the player, and a kobold behind a door.
-const LEVEL: &str = r##"
-name = "Vault"
-ambient = [255, 255, 255, 0]
-item_level = 3
-map = '''
-#########
-#@......#
-#.......#
-#.....k.#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
-
-fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    // At peace: the kobold stands by.
-    make_peace(&mut files);
-    files.insert("levels/vault.toml", LEVEL);
-    files.insert(
-        "scenarios/vault.toml",
-        "name = \"Vault\"\nstart_level = \"vault\"\n\
-         stats = { strength = 12, dexterity = 14, toughness = 10 }\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// A lit room: the player, and a kobold behind a door.
+fn vault() -> Scene {
+    scene("#########\n#@......#\n#.......#\n#.....k.#\n#########")
+        .level("item_level = 3")
+        .legend('k', "creature = \"kobold\"")
+        .start("stats = { strength = 12, dexterity = 14, toughness = 10 }")
+        .at_peace()
 }
 
 fn world() -> World {
-    World::new(content(), "vault", None).expect("world")
+    vault().world()
 }
 
 /// One `object` with the affixes `(id, value)` (each tier 1), magic or (with a name) rare.
@@ -566,7 +544,7 @@ const STEPS: &str = "equip:main_hand:a identify:a drop:b wait pickup";
 /// The vault, the player carrying a magic sword and seven magic arrows: the world, and its state
 /// before any step.
 fn carrying_magic() -> (World, WorldState) {
-    let mut w = World::new(content(), "vault", None).expect("world");
+    let mut w = vault().world();
     let sword = magic(&w, "long_sword", &[("sharp", 1), ("of_the_bear", 1)], false);
     carry(&mut w, sword);
     let mut arrows = magic(&w, "arrow", &[("sharp", 1)], true);

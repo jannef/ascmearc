@@ -1,5 +1,5 @@
-//! Visual effects from the perception snapshot: the particles' emitters, per-cell glow and
-//! heat haze in the map grid, and the screen fade on level change. Missiles in flight are
+//! Visual effects from the perception snapshot: the particles' emitters, per-cell glow in
+//! the map grid, and the screen fade on level change. Missiles in flight are
 //! [`super::missiles`].
 //!
 //! Only perceived things produce effects. Ambient emitters run on visible cells, seen creatures,
@@ -9,8 +9,8 @@
 //! visible cells: a splash where a creature steps into water, dust where a door opens or closes,
 //! a creature's `attack` emitters (a spell's sparkle) where its attack lands. Each is a row of
 //! the frame's emitter list ([`emit`]); the engine draws the particles, and none over a cell
-//! that is not visible (the cell mask, `ui/particle_mask.rs`). Remembered cells never glow,
-//! haze, or emit. What a missile still in flight lands as neither glows nor emits until it
+//! that is not visible (the cell mask, `ui/particle_mask.rs`). Remembered cells never glow
+//! or emit. What a missile still in flight lands as neither glows nor emits until it
 //! arrives. Each part runs only with its effect on (sparkles with particles).
 
 use super::creature_particles;
@@ -19,7 +19,6 @@ use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::color::LinearRgba;
-use crate::render::console::CellFx;
 use crate::render::grid::MapGrid;
 use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::post::ScreenTints;
@@ -39,18 +38,6 @@ pub const FADE_SECONDS: f32 = 0.25;
 /// With frozen visual time (`--freeze-time`), bursts are shown this long after they went off, so
 /// captures show them in flight.
 const FROZEN_BURST_AGE: f32 = 0.15;
-
-/// Heat haze rising from a hot cell: `(dx, dy, strength)` relative to the source (y down).
-const HAZE_PLUME: [(i32, i32, f32); 8] = [
-    (0, 0, 0.5),
-    (0, -1, 1.0),
-    (-1, -1, 0.45),
-    (1, -1, 0.45),
-    (0, -2, 0.75),
-    (-1, -2, 0.3),
-    (1, -2, 0.3),
-    (0, -3, 0.35),
-];
 
 /// Seed bit that keeps creature particle keys apart from cell keys.
 const CREATURE_KEY: u64 = 1 << 63;
@@ -248,7 +235,7 @@ pub(super) fn track(
 }
 
 /// What gives off particles in the map grid, kept until the view, the run, or the palette
-/// changes.
+/// changes, or the particles are off.
 #[derive(Debug, Default)]
 pub(super) struct Sources {
     key: Option<(IVec2, UVec2, Palette)>,
@@ -278,6 +265,8 @@ pub(super) fn emit(
 ) {
     let run_changed = watch.changed(game.revision());
     if !effects.particles {
+        // The change just looked at is not read: all of it is when they are on again.
+        sources.key = None;
         return;
     }
     let view = game.world.perception();
@@ -451,81 +440,37 @@ fn blocked_flows(
 }
 
 /// An effect strength in `[0, 1]` as a byte.
-fn byte(v: f32) -> u8 {
+pub(super) fn byte(v: f32) -> u8 {
     (v.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
-/// Writes the glow and heat haze of visible terrain into the map grid (after the map is drawn),
-/// and the glow of a glowing object on top of a pile in sight (a burning arrow; not one still
-/// `arriving` on screen). Haze rises from hot cells into the visible cells above them. A
-/// burning cell is the terrain the fire's clock draws it as (`fire`, `MapKey::fire`).
-pub(super) fn draw_cell_fx(
+/// Writes the glow of visible terrain into the map grid (after the map is drawn), and of a
+/// glowing object on top of a pile in sight (a burning arrow; not one still `arriving` on
+/// screen). A burning cell is the terrain the fire's clock draws it as (`fire`, `MapKey::fire`).
+pub(super) fn draw_glow(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
     arriving: &[(Pos, ObjectId)],
     fire: &[(Pos, TerrainId)],
 ) {
     let content = view.content();
-    let (cols, rows) = (grid.console.cols() as i32, grid.console.rows() as i32);
     let origin = grid.level_origin;
-    let at = |x: i32, y: i32| Pos::new(origin.x + x, origin.y + y);
-    let mut haze = vec![0.0f32; (cols * rows).max(0) as usize];
-    for y in 0..rows {
-        for x in 0..cols {
-            let CellView::Visible(t) = view.cell(at(x, y)) else {
+    for y in 0..grid.console.rows() as i32 {
+        for x in 0..grid.console.cols() as i32 {
+            let p = Pos::new(origin.x + x, origin.y + y);
+            let CellView::Visible(t) = view.cell(p) else {
                 continue;
             };
-            let t = super::shown_terrain(fire, at(x, y)).unwrap_or(t);
-            let def = content.terrain(t);
+            let def = content.terrain(super::shown_terrain(fire, p).unwrap_or(t));
             // An object lying on glowing terrain hides its glyph; it glows if it glows itself.
-            let top = view.objects(at(x, y)).first();
-            let object_glow = top
-                .filter(|s| !arriving.contains(&(at(x, y), s.object)))
-                .map(|s| content.object(s.object).glow);
-            if let Some(glow) = object_glow.filter(|g| *g > 0.0) {
-                grid.console.set_fx(
-                    x,
-                    y,
-                    CellFx {
-                        glow: byte(glow),
-                        haze: 0,
-                    },
-                );
-            } else if def.glow > 0.0 && top.is_none() {
-                grid.console.set_fx(
-                    x,
-                    y,
-                    CellFx {
-                        glow: byte(def.glow),
-                        haze: 0,
-                    },
-                );
-            }
-            if def.haze > 0.0 {
-                for (dx, dy, strength) in HAZE_PLUME {
-                    let (hx, hy) = (x + dx, y + dy);
-                    if (0..cols).contains(&hx) && (0..rows).contains(&hy) {
-                        let h = &mut haze[(hy * cols + hx) as usize];
-                        *h = h.max(def.haze * strength);
-                    }
+            let glow = match view.objects(p).first() {
+                Some(top) if !arriving.contains(&(p, top.object)) => {
+                    content.object(top.object).glow
                 }
-            }
-        }
-    }
-    for y in 0..rows {
-        for x in 0..cols {
-            let h = haze[(y * cols + x) as usize];
-            if h > 0.0 && view.is_visible(at(x, y)) {
-                let glow = grid.console.fx()[(y * cols + x) as usize].glow;
-                grid.console.set_fx(
-                    x,
-                    y,
-                    CellFx {
-                        glow,
-                        haze: byte(h),
-                    },
-                );
-            }
+                Some(_) => 0.0,
+                None => def.glow,
+            };
+            grid.console.set_glow(x, y, byte(glow));
         }
     }
 }
@@ -560,23 +505,15 @@ mod tests {
     }
 
     #[test]
-    fn haze_rises_over_visible_braziers_and_glow_marks_them() {
+    fn glow_marks_visible_braziers_only() {
         let world = room();
         let view = world.perception();
         let mut grid = grid_for(&world);
-        draw_cell_fx(&mut grid, &view, &[], &[]);
-        let fx = |x: i32, y: i32| grid.console.fx()[(y * 9 + x) as usize];
-        // The visible brazier at (2, 2) glows and heats the cells above it.
-        assert!(fx(2, 2).glow > 0);
-        assert_eq!(fx(2, 1).haze, 255);
-        assert!(fx(2, 2).haze > 0 && fx(2, 2).haze < fx(2, 1).haze);
-        assert!(fx(1, 1).haze > 0);
-        // The brazier behind the closed door is not visible: no glow, no haze.
-        assert_eq!(fx(6, 2), CellFx::NONE);
-        assert_eq!(fx(5, 1), CellFx::NONE);
-        assert_eq!(fx(6, 1), CellFx::NONE);
-        // Far from any brazier nothing changes.
-        assert_eq!(fx(3, 3), CellFx::NONE);
+        draw_glow(&mut grid, &view, &[], &[]);
+        let glow = |x: i32, y: i32| grid.console.glow()[(y * 9 + x) as usize];
+        assert!(glow(2, 2) > 0, "the visible brazier");
+        assert_eq!(glow(6, 2), 0, "the brazier behind the closed door");
+        assert_eq!(glow(3, 3), 0, "far from any brazier");
     }
 
     #[test]
@@ -682,6 +619,51 @@ mod tests {
                 .iter()
                 .all(|b| b.pos == to && matches!(b.source, Host::Creature(_)))
         );
+    }
+
+    /// Particles switched off, a turn played, and switched on again: what gives them off is what
+    /// is in sight now, not what was before.
+    #[test]
+    fn particles_switched_on_again_come_from_what_is_in_sight_now() {
+        let mut game = Tracked::new(Game::from_world(room(), "effects-1".into()));
+        let grid = grid_for(&game.world);
+        let placed = |game: &Tracked<Game>, particles, sources: &mut Sources, watch: &mut Seen| {
+            let effects = Effects {
+                particles,
+                ..crate::settings::Settings::default().effective_effects(false)
+            };
+            let content = game.world.content();
+            let placer = Placer {
+                kinds: content.particles(),
+                palette: Palette::Default,
+            };
+            let mut out = Emitters::default();
+            emit(
+                game,
+                &grid,
+                &Motion::default(),
+                &VisualTime::default(),
+                &effects,
+                &Bursts::default(),
+                &Missiles::default(),
+                placer,
+                &mut out,
+                sources,
+                watch,
+            );
+            out
+        };
+        let (mut sources, mut watch) = (Sources::default(), Seen::default());
+        let before = placed(&game, true, &mut sources, &mut watch);
+        // Through the door, the brazier behind it in sight.
+        for step in [Action::Move(Dir::N), Action::Open(Dir::E)] {
+            game.world.apply(&step);
+        }
+        placed(&game, false, &mut sources, &mut watch);
+        let after = placed(&game, true, &mut sources, &mut watch);
+        let fresh = placed(&game, true, &mut Sources::default(), &mut Seen::default());
+        assert_ne!(before, fresh, "another brazier in sight");
+        assert_eq!(after, fresh);
     }
 
     // The terrain's rows: one for each ambient placement of each visible cell, warm, keyed

@@ -551,7 +551,12 @@ pub(super) fn fill_loot(
                     grade,
                     classes: Vec::new(),
                 };
-                let found = cell.roll(content, rng, level, (&visit.finder, taken));
+                let found = cell.roll(
+                    content.view(visit.campaign),
+                    rng,
+                    level,
+                    (&visit.finder, taken),
+                );
                 add_to_pile(template.objects.entry(at).or_default(), &found, content);
             }
         }

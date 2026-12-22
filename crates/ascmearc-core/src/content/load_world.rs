@@ -16,10 +16,6 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
 impl Content {
-    /// Terrain (required): a file per terrain type in `data/terrain/`, in path order
-    /// (`NNN-<id>.toml`: the number keeps their order, and their ids are indices in it). An error
-    /// about one type names its file, one about the whole set the directory. Returns the doors'
-    /// `pieces`, which name materials: [`Content::resolve_pieces`] reads them once those load.
     /// Names every terrain before any is read, a plant's phases' own after it as
     /// [`phase_terrains`] makes them: the id-only first pass, so terrains name each other and
     /// what loads before them names them.
@@ -54,6 +50,10 @@ impl Content {
         Ok(())
     }
 
+    /// Terrain (required): a file per terrain type in `data/terrain/`, in path order
+    /// (`NNN-<id>.toml`: the number keeps their order, and their ids are indices in it). An error
+    /// about one type names its file, one about the whole set the directory. Returns the doors'
+    /// `pieces`, which name materials: [`Content::resolve_pieces`] reads them once those load.
     pub(super) fn load_terrain(
         &mut self,
         files: &ContentFiles,
@@ -440,6 +440,11 @@ impl Content {
         Ok(())
     }
 
+    /// An error about terrain `t`, in its file.
+    pub(crate) fn terrain_error(&self, t: TerrainId, message: &str) -> ContentError {
+        self.terrain.err(&self.terrain(t).id, message)
+    }
+
     pub(super) fn load_dungeons(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let mut defs = Vec::new();
         for (path, text) in files.table("dungeons") {
@@ -471,11 +476,9 @@ impl Content {
         }
         defs.sort_by(|a: &DungeonDef, b| a.id.cmp(&b.id));
         self.dungeons.fill(defs);
-        self.check_lairs()
-            .map_err(|m| ContentError::new("data/dungeons.toml", m))?;
+        self.check_lairs()?;
         if !self.dungeons.is_empty() {
-            crate::mapgen::Palette::resolve(self)
-                .map_err(|m| ContentError::new("data/dungeons.toml", m))?;
+            crate::mapgen::Palette::resolve(self)?;
         }
         Ok(())
     }
@@ -518,8 +521,7 @@ impl Content {
                 let strays = (0..self.creatures.len())
                     .map(|i| CreatureId(i as u16))
                     .filter(|&c| {
-                        let def = self.creature(c);
-                        def.campaign.is_none() || def.campaign == *campaign
+                        campaign::ours(self.creature(c).campaign.as_deref(), campaign.as_deref())
                     })
                     .filter(|&c| self.may_stray(c));
                 all.extend(strays);
@@ -634,7 +636,7 @@ impl Content {
                         "vault `{name}` is outdoor: it stamps in no dungeon"
                     ));
                 }
-                if vault.campaign.is_some() && vault.campaign != def.campaign {
+                if !campaign::ours(vault.campaign.as_deref(), def.campaign.as_deref()) {
                     let theirs = vault.campaign.as_deref().unwrap_or_default();
                     return Err(format!(
                         "vault `{name}` is {theirs}'s: a branch stamps its own campaign's or shared ones"

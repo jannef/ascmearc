@@ -43,7 +43,6 @@ cfg_if! {
         mod creature_magic_tests;
         mod den_tests;
         mod first_sight_tests;
-        pub(in crate::world) mod fixture_factions;
         mod weightless_tests;
         mod gaze_tests;
         mod incorporeal_tests;

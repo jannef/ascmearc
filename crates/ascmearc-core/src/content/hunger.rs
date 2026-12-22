@@ -10,7 +10,7 @@ use crate::dice::Dice;
 use crate::hunger::Hunger;
 use crate::rot::Stage;
 use crate::stats::{PerStat, Stat};
-use crate::time::{DAY, Duration, HOUR};
+use crate::time::Duration;
 use serde::{Deserialize, Deserializer};
 use std::collections::BTreeMap;
 
@@ -248,24 +248,10 @@ impl Food {
     }
 }
 
-/// A shelf life in data: whole hours or days, `"8h"`, `"30d"`.
+/// A shelf life in data: `"8h"`, `"30d"`.
 fn shelf_life<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Duration>, D::Error> {
     let text = String::deserialize(d)?;
-    let bad =
-        || serde::de::Error::custom(format!("bad shelf life `{text}` (expected e.g. 8h, 30d)"));
-    let (number, unit) = text.split_at(text.len().saturating_sub(1));
-    if number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(bad());
-    }
-    let n: u64 = number.parse().map_err(|_| bad())?;
-    let scale = match unit {
-        "h" => HOUR,
-        "d" => DAY,
-        _ => return Err(bad()),
-    };
-    n.checked_mul(scale)
-        .map(|s| Some(Duration::seconds(s)))
-        .ok_or_else(bad)
+    text.parse().map(Some).map_err(serde::de::Error::custom)
 }
 
 /// Corpses: what they are made of, and what each size of creature gives and
@@ -538,9 +524,9 @@ mod tests {
             (f.keeps, f.lasts),
             (Some(Duration::hours(8)), Some(Duration::hours(720)))
         );
-        for bad in ["8", "h", "8m", "-8h", "8 h", "1.5d", "never"] {
+        for bad in ["8", "h", "-8h", "8 h", "1.5d", "never"] {
             let e = food(bad, "30d").unwrap_err();
-            assert!(e.contains("bad shelf life"), "{bad}: {e}");
+            assert!(e.contains("bad duration"), "{bad}: {e}");
         }
         assert!(food("1h", "2h").expect("parses").check().is_ok());
     }

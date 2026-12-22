@@ -2,9 +2,8 @@
 //! else.
 //!
 //! A campaign is a directory `campaigns/<id>/` with a `campaign.toml` ([`CampaignDef`]) and what
-//! is the world's own: `levels/`, `scenarios/`, `vaults/`, and the tables `data/dungeons/`,
-//! `data/quests/`, `data/dialogue/`, and `data/creatures/` (its own creature types, numbered
-//! after the shared ones). Everything else under the assets root is shared engine data. Two
+//! is the world's own: `levels/`, `scenarios/`, `vaults/`, and any table under `data/` (its rows
+//! numbered after the shared ones). Everything else under the assets root is shared engine data. Two
 //! campaigns never link: a campaign's file names levels and creature types of its own campaign
 //! or shared ones, never another campaign's ([`Content::check_campaigns`]). Ids are global
 //! slugs, unique across every campaign (a clash is a content error naming both files).
@@ -156,6 +155,12 @@ fn misplaced(file: &str, what: &str, id: &str, campaign: &str) -> ContentError {
     )
 }
 
+/// Whether a reader of campaign `campaign` (`None`, or a run's `""`: outside every campaign) may
+/// meet an entry of campaign `owner` (`None`: shared): its own, or a shared one.
+pub(super) fn ours(owner: Option<&str>, campaign: Option<&str>) -> bool {
+    owner.is_none() || owner == campaign
+}
+
 /// What a run of campaign `campaign` reads: the entries of its own and the shared ones, never
 /// another campaign's (a run outside every campaign, `""`, reads the shared alone). It filters
 /// and never renumbers, as ids index the whole tables; for the rest it is the whole content. The
@@ -176,7 +181,7 @@ impl std::ops::Deref for View<'_, '_> {
 impl<'c, 's> View<'c, 's> {
     /// Whether an entry of campaign `owner` (`None`: shared) is the run's to read.
     fn ours(self, owner: Option<&str>) -> bool {
-        owner.is_none_or(|c| c == self.campaign)
+        ours(owner, Some(self.campaign))
     }
 
     pub fn content(self) -> &'c Content {
@@ -193,6 +198,17 @@ impl<'c, 's> View<'c, 's> {
 
     pub fn creatures(self) -> impl Iterator<Item = (super::CreatureId, &'c super::CreatureDef)> {
         (self.content.creatures.ids()).filter(move |(_, c)| self.ours(c.campaign.as_deref()))
+    }
+
+    pub fn uniques(self) -> impl Iterator<Item = &'c super::UniqueDef> {
+        (self.content.uniques.iter()).filter(move |u| self.ours(u.campaign.as_deref()))
+    }
+
+    pub fn dialogues(self) -> impl Iterator<Item = (super::DialogueId, &'c super::Dialogue)> {
+        (0..)
+            .map(super::DialogueId)
+            .zip(&self.content.dialogues)
+            .filter(move |(_, d)| self.ours(d.campaign.as_deref()))
     }
 
     pub fn guilds(self) -> impl Iterator<Item = &'c super::GuildDef> {
@@ -337,12 +353,14 @@ impl Content {
                 self.check_level(&file, &campaign.id, &lost.level)?;
             }
         }
-        // Levels: their stairs and their creatures.
+        // Levels: their ways out and their creatures.
         for level in self.levels.iter() {
             let owner = self.level_campaign(&level.id);
             let file = self.level_file(&level.id);
             if let Some(owner) = owner {
-                for to in level.stairs.iter().filter_map(|s| s.to.as_deref()) {
+                let stairs = level.stairs.iter().filter_map(|s| s.to.as_deref());
+                let hidden = level.hidden.values().filter_map(|h| h.to.as_deref());
+                for to in stairs.chain(hidden) {
                     self.check_level(file, owner, to)?;
                 }
             }
@@ -366,36 +384,35 @@ impl Content {
                 self.check_creature(&file, owner, spawn.creature)?;
             }
         }
-        for dungeon in self.dungeons.iter() {
-            let file = table_file(dungeon.campaign.as_deref(), "dungeons");
+        for (id, dungeon) in self.dungeons.ids() {
+            let file = self.dungeons.file(id);
             let lives = (dungeon.plans()).flat_map(|p| {
                 (p.creatures.iter()).chain(p.spawning.iter().flat_map(|s| &s.population))
             });
             for &creature in lives {
-                self.check_creature(&file, dungeon.campaign.as_deref(), creature)?;
+                self.check_creature(file, dungeon.campaign.as_deref(), creature)?;
             }
         }
         for dialogue in &self.dialogues {
-            let file = table_file(dialogue.campaign.as_deref(), "dialogue");
             if let super::Speaker::Creature(c) = dialogue.speaker {
-                self.check_creature(&file, dialogue.campaign.as_deref(), c)?;
+                self.check_creature(&dialogue.file, dialogue.campaign.as_deref(), c)?;
             }
         }
-        for quest in self.quests.iter().filter(|q| q.campaign.is_some()) {
+        for (id, quest) in (self.quests.ids()).filter(|(_, q)| q.campaign.is_some()) {
             let owner = quest.campaign.as_deref().unwrap_or_default();
-            let file = table_file(quest.campaign.as_deref(), "quests");
+            let file = self.quests.file(id);
             for place in quest.places() {
-                self.check_level(&file, owner, place)?;
+                self.check_level(file, owner, place)?;
             }
             // A tag is checked as the quest is read (`quest::check_trait`).
             if let Some(&super::KillTarget::Creature(creature)) = quest.kill_target() {
-                self.check_creature(&file, Some(owner), creature)?;
+                self.check_creature(file, Some(owner), creature)?;
             }
             for speaker in quest.speakers() {
                 let theirs = self.dialogue(speaker).campaign.as_deref();
                 if let Some(theirs) = theirs.filter(|&c| c != owner) {
                     let name = self.speaker_name(speaker);
-                    return Err(misplaced(&file, "speaker", &name, theirs));
+                    return Err(misplaced(file, "speaker", &name, theirs));
                 }
             }
         }
@@ -418,9 +435,9 @@ impl Content {
         }
     }
 
-    /// `file`, of campaign `owner` (`None`: shared data, or a file outside every campaign that
-    /// campaigns would own), names creature type `creature`: refused when it is another
-    /// campaign's, or a campaign's and `file` is shared data.
+    /// `file`, of campaign `owner` (`None`: shared data, or a fixture's level outside every
+    /// campaign, which may name anything), names creature type `creature`: refused when it is
+    /// another campaign's, or a campaign's and `file` is shared data.
     fn check_creature(
         &self,
         file: &str,
@@ -431,27 +448,12 @@ impl Content {
         let Some(theirs) = def.campaign.as_deref() else {
             return Ok(());
         };
-        let loose = owner.is_none() && !is_shared(file);
+        let loose = owner.is_none() && file.starts_with("levels/");
         if loose || owner == Some(theirs) {
             Ok(())
         } else {
             Err(misplaced(file, "creature", &def.id, theirs))
         }
-    }
-}
-
-/// Whether `file` is shared engine data (`data/...`, `vaults/...`) rather than a campaign's or a
-/// test fixture's level, scenario, or table outside every campaign.
-fn is_shared(file: &str) -> bool {
-    file.starts_with("vaults/") || file == "data/shops.toml"
-}
-
-/// The table directory of campaign `campaign` (`data/<name>` outside every campaign), for an
-/// error.
-pub(super) fn table_file(campaign: Option<&str>, name: &str) -> String {
-    match campaign {
-        Some(c) => format!("{CAMPAIGNS}/{c}/data/{name}"),
-        None => format!("data/{name}"),
     }
 }
 
@@ -520,7 +522,16 @@ mod tests {
 
     #[test]
     fn a_second_campaign_numbers_its_types_before_the_test_world_and_runs_apart() {
-        let files = with_ashland();
+        let mut files = with_ashland();
+        // The test world's own faction and faith, which a release build lacks.
+        for (table, file, id) in [
+            ("factions", "290-peaceful", "peaceful"),
+            ("faiths", "120-frogs", "frogs"),
+        ] {
+            let shared = files.get(&format!("data/{table}/{file}.toml")).expect(id);
+            let own = shared.replace(&format!("id = \"{id}\""), "id = \"showfolk\"");
+            files.insert(&format!("campaigns/showcase/data/{table}/x.toml"), &own);
+        }
         let content = Arc::new(Content::load(&files).expect("loads"));
         let order: Vec<_> = content.campaigns().iter().map(|c| c.id.as_str()).collect();
         assert_eq!(order, ["ashland", "showcase"]);
@@ -582,6 +593,12 @@ mod tests {
         );
         refused(
             &town_file,
+            &town("\"h\" = { terrain = \"floor\", hidden = { id = \"h\", terrain = \"mine\", to = \"depths:1\", name = \"H\" } }\n")
+                .replace("..v", ".hv"),
+            "names level `depths:1`, a level of campaign `showcase`",
+        );
+        refused(
+            &town_file,
             &town("").replace("creature = \"villager\"", "creature = \"hermit\""),
             "names creature `hermit`, a creature of campaign `showcase`",
         );
@@ -608,6 +625,13 @@ mod tests {
             "a speaker of campaign `showcase`",
         );
         // A shared file names shared types only.
+        let path = "data/dungeons/hellegeat.toml";
+        let pits = with_ashland().get(path).expect("the Pits").to_string();
+        refused(
+            path,
+            &pits.replacen("\"lemure\"", "\"lemure\", \"bard\"", 1),
+            "names creature `bard`, a creature of campaign `showcase`",
+        );
         let mut files = with_ashland();
         let shops = files.get("data/shops.toml").expect("shops").to_string();
         let keeper = shops.replacen("creature = \"shopkeeper\"", "creature = \"villager\"", 1);

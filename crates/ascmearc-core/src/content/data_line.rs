@@ -12,7 +12,7 @@
 //! it is about.
 
 use super::{Content, ContentError, StatusDef, TalentDef, TalentEffect, TalentId};
-use super::{OutcomeDef, RoomEffectDef};
+use super::{OutcomeDef, QuestId, RoomEffectDef};
 use crate::alignment::Band;
 use crate::lang::{Arg, Line, Msg, Template};
 use crate::talent::SlotEffect;
@@ -139,8 +139,7 @@ pub fn warmth(talent: &str, band: usize, slower: bool) -> String {
 
 /// The bands of every `temperature_speed` of talent `def`, its `while` effects' too.
 pub fn warmth_bands(def: &TalentDef) -> impl Iterator<Item = &[WarmthBand]> {
-    let whiles = def.effects_while.iter().map(|(_, e)| e);
-    (def.effects.iter().chain(whiles)).filter_map(|effect| match effect {
+    def.all_effects().filter_map(|effect| match effect {
         TalentEffect::Movement(MovementEffect::TemperatureSpeed { bands }) => {
             Some(bands.as_slice())
         }
@@ -256,8 +255,7 @@ pub fn reprieve(talent: &str) -> String {
 /// The reprieves of talent `def`, its `while` effects' too: each its `once` and its `message`.
 pub fn reprieves(def: &TalentDef) -> impl Iterator<Item = (&str, &str)> {
     use crate::talent::VigourEffect;
-    let whiles = def.effects_while.iter().map(|(_, e)| e);
-    (def.effects.iter().chain(whiles)).filter_map(|effect| match effect {
+    def.all_effects().filter_map(|effect| match effect {
         TalentEffect::Vigour(VigourEffect::Reprieve { once, message, .. }) => {
             Some((once.as_str(), message.as_str()))
         }
@@ -1000,8 +998,7 @@ fn fixture_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
         }
     }
     for (_, def) in content.talents().iter() {
-        let whiles = def.effects_while.iter().map(|(_, e)| e);
-        for effect in def.effects.iter().chain(whiles) {
+        for effect in def.all_effects() {
             if let TalentEffect::Slots(SlotEffect::BarsSlot { slot, refused, .. }) = effect {
                 add(barred(&def.id, slot), refused);
             }
@@ -1142,8 +1139,8 @@ fn saved_names(content: &mut Content) -> Result<(), ContentError> {
 /// by a person, a line takes the base form only; a rolled quest's words may name what the roll drew
 /// (`content/quest_roll.rs`'s roles), any other quest's none.
 fn quest_speech(content: &mut Content) -> Result<(), ContentError> {
-    let mut lines: Vec<(String, String, &[&str])> = Vec::new();
-    for def in content.quests() {
+    let mut lines: Vec<(QuestId, String, String, &[&str])> = Vec::new();
+    for (at, def) in content.quests.ids() {
         let id = &def.id;
         let roles: &'static [&'static str] = if def.is_rolled() {
             &super::quest_roll::ROLES
@@ -1151,7 +1148,7 @@ fn quest_speech(content: &mut Content) -> Result<(), ContentError> {
             &[]
         };
         let mut add = |path: String, text: &str, roles: &'static [&'static str]| {
-            lines.push((quest(id, &path), text.to_string(), roles));
+            lines.push((at, quest(id, &path), text.to_string(), roles));
         };
         // Its name (`QuestDef::name_arg`), which names no role.
         add("name".into(), &def.name, &[]);
@@ -1205,11 +1202,11 @@ fn quest_speech(content: &mut Content) -> Result<(), ContentError> {
             add("parting.betray".into(), &parting.betray, &[]);
         }
     }
-    for (key, text, roles) in lines {
+    for (at, key, text, roles) in lines {
         let line = Line::parse(&text);
         if let Some(role) = line.roles().into_iter().find(|r| !roles.contains(r)) {
             return Err(ContentError::new(
-                "data",
+                content.quests.file(at),
                 format!("`{key}`: \"{text}\" names `{role}`, which this line is not given"),
             ));
         }

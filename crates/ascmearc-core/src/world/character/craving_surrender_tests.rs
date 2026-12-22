@@ -9,8 +9,7 @@ use super::craving_tests::*;
 use crate::action::Action;
 use crate::content::{CravingRules, Need};
 use crate::talent::{Refusal, may_take};
-use crate::test_support::plain_marks;
-use crate::test_support::said;
+use crate::test_support::{plain_marks, said};
 use crate::world::*;
 
 const SURRENDER: &str = "surrender_to_hunger";
@@ -45,7 +44,7 @@ fn surrender(w: &mut World) {
 
 /// One of `who` who has eaten `eaten` sapients and then surrendered.
 fn surrendered(who: &str, eaten: u32) -> World {
-    let mut w = world_of(&files(), who);
+    let mut w = world_of(&pantry(), who);
     set_eaten(&mut w, eaten);
     surrender(&mut w);
     assert_eq!(w.laws_broken().craving_from(), Some(eaten));
@@ -233,13 +232,12 @@ fn a_halflings_own_pace_grows_by_the_rows_to_750() {
 
 #[test]
 fn the_loader_refuses_a_scale_below_a_hundred() {
-    let mut files = files();
     let text = include_str!("../../../../../assets/data/rules/craving.toml");
     assert!(text.contains("scale = 150"));
-    files.insert(
+    let err = pantry().file(
         "data/rules/craving.toml",
         &text.replace("scale = 150", "scale = 90"),
     );
-    let err = Content::load(&files).expect_err("a scale below 100 refused");
+    let err = err.refusal();
     assert!(err.to_string().contains("at least 100"), "{err}");
 }

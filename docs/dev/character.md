@@ -79,8 +79,8 @@ through them), then the rules that span modules.
 - **Every long action is `World::keep_at`**, which stops on any `say`; a worsening of hunger is
   said, so rest, eat, dig, pray, and the rest stop on it. `World::starving_stops_rest` stops a
   rest at each hit point lost to starving; bounded actions go on.
-- There is no multi-step movement (no run or travel command): a held key's repeats are the only
-  walking, so nothing else needs stopping.
+- A run (`Action::Run`, `Action::RunToStairs`) is a `keep_at` action too, so a new interruption
+  stops it as it stops a rest. A held key's repeats are single steps.
 - Presentation cannot read a food's age (`Stack::died` is crate-private); a trained eye is told
   freshness in words only.
 - A body's mass reads stored Strength and Toughness, never the effective ones.
@@ -112,7 +112,8 @@ through them), then the rules that span modules.
   given once, as the talent is taken or given (`class::hand_out`, `World::hand_down`), not read.
 - A sided talent is held only while `Actor::leans` its side (`TalentDef::held_for`); taken, it
   stays taken, so leaning back hands it back.
-- A class-tree talent no table names is parked: `granted` keeps it off every pick list.
+- A class-tree talent no table names is parked: `granted` keeps it off every pick list. It is kept
+  for a later source, such as a god's gift (the owner, #2803), so it is not dead data.
 - Talents draw from keyed streams only where their condition arises, so a run without them
   draws as before.
 - The loader trusts the data author (#1205): it checks only that the table is well formed.
@@ -282,8 +283,8 @@ through them), then the rules that span modules.
 ## Decisions
 
 Creation and classes:
-- Classes only raise starting scores, never lower one (#1800); they give hit points, train
-  skills and weapon skills, and give a kit.
+- Classes only raise starting scores, never lower one (#1800); they train skills
+  and weapon skills, and give a kit.
 - A class adds no hit points, mana, experience, rolls, or bonus talents (#2807): every character
   gets the same picks, every `talent_every` levels and at creation. Every table ends at the
   curve's top.
@@ -292,7 +293,13 @@ Creation and classes:
 - No player text says the game is deterministic (#256): randomness is "chance", "fate", or
   "random". A release build's new run gets a seed no one chose.
 - The status bar has no stats segment: it is full at common window sizes.
-- The berserker's table keeps Rage at 1 and nothing else (the owner, #2794).
+- Some things stay a class's own (the owner, #2804, #2805, #3101): the aristocrat's ring slots and
+  Stipend ("basically we want nothing from aristocrats generalized"), the merchant's Invest, and
+  the craftsperson's trades and Patron.
+- A row cut from a class's table leaves its level empty: nothing takes its place (the owner,
+  #2794). The berserker has no table (its Rage is the Howl's gift), and the wizard gains
+  nothing after level 1 (#2801).
+- No talent identifies items (the owner, #816): the look on demand is Appraise's use (#2806).
 
 Faith and piety:
 - Every new character starts with no faith (the owner, 2026-12-04, #2810: "the priest and the

@@ -159,103 +159,56 @@ weight = 100000
 value = 0
 "##;
 
-// A lit parlor: the sage east of the player, a goat, and a sage who is the elder.
-const PARLOR: &str = r##"
-name = "Parlor"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#@S.g...#
-#.......#
-#E......#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"S" = { terrain = "floor", creature = "sage" }
-"g" = { terrain = "floor", creature = "goat" }
-"E" = { terrain = "floor", creature = "sage", npc = "elder" }
-"##;
-
-// A lit den: a brigand next to the player.
-const DEN: &str = r##"
-name = "Den"
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#@b.#
-#####
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"b" = { terrain = "floor", creature = "brigand" }
-"##;
-
-// A room with the crone at `at`, lit or dark.
-fn crone_room(name: &str, lit: bool, at: (usize, usize)) -> String {
-    let mut rows: Vec<Vec<char>> = [
-        "###########",
-        "#@........#",
-        "#.........#",
-        "#.........#",
-        "#.........#",
-        "#.........#",
-        "###########",
-    ]
-    .iter()
-    .map(|r| r.chars().collect())
-    .collect();
-    rows[at.1][at.0] = 'c';
-    let map: Vec<String> = rows.into_iter().map(|r| r.into_iter().collect()).collect();
-    let ambient = if lit {
-        "ambient = [255, 255, 255, 0]\n"
-    } else {
-        ""
-    };
-    format!(
-        "name = \"{name}\"\n{ambient}map = '''\n{}\n'''\n[legend]\n\
-         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-         \"c\" = {{ terrain = \"floor\", creature = \"crone\" }}\n",
-        map.join("\n")
-    )
+/// A lit parlor: the sage east of the player, a goat, and a sage who is the elder.
+fn parlor() -> Scene {
+    scene("#########\n#@S.g...#\n#.......#\n#E......#\n#########")
+        .legend('S', "creature = \"sage\"")
+        .legend('g', "creature = \"goat\"")
+        .legend('E', "creature = \"sage\", npc = \"elder\"")
 }
 
-// A lit yard: those who will not make way around the player, and a walker on its round.
-const YARD: &str = r##"
-name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
+/// A lit den: a brigand next to the player.
+fn den() -> Scene {
+    scene("#####\n#@b.#\n#####").legend('b', "creature = \"brigand\"")
+}
+
+/// A room with the crone `away` cells east of the player, lit or dark.
+fn crone_room(lit: bool, away: usize) -> Scene {
+    let (near, far) = (".".repeat(away - 1), ".".repeat(8 - away));
+    let floor = "#.........#\n".repeat(4);
+    let room = scene(&format!("###########\n#@{near}c{far}#\n{floor}###########"));
+    let room = room.legend('c', "creature = \"crone\"");
+    if lit { room } else { room.level(DARK) }
+}
+
+/// No light but what is carried or lit.
+const DARK: &str = "ambient = [0, 0, 0, 0]";
+
+/// A lit yard: those who will not make way around the player, and a walker on its round.
+fn yard() -> Scene {
+    scene(
+        "
 ############
 #..........#
 #.s@m......#
 #.w.o.H....#
 #..........#
 #.....k....#
-############
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"s" = { terrain = "floor", creature = "sentry" }
-"m" = { terrain = "floor", creature = "goat", carry = ["tk_boulder"] }
-"w" = { terrain = "floor", creature = "warden" }
-"o" = { terrain = "floor", creature = "tk_ogre" }
-"H" = { terrain = "floor", creature = "giant" }
-"k" = { terrain = "floor", creature = "goat", route = "E4 W4" }
-"##;
-
-// The same yard in the dark.
-fn dark_yard() -> String {
-    YARD.replace("ambient = [255, 255, 255, 0]\n", "")
+############",
+    )
+    .legend('s', "creature = \"sentry\"")
+    .legend('m', "creature = \"goat\", carry = [\"tk_boulder\"]")
+    .legend('w', "creature = \"warden\"")
+    .legend('o', "creature = \"tk_ogre\"")
+    .legend('H', "creature = \"giant\"")
+    .legend('k', "creature = \"goat\", route = \"E4 W4\"")
 }
 
-// A lit room; below it, out of sight, a monk (who talks) or a goat walks up a corridor into the
-// room and back, silently.
-fn cloister(walker: &str) -> String {
-    format!(
-        r##"
-name = "Cloister"
-ambient = [255, 255, 255, 0]
-map = '''
+/// A lit room; below it, out of sight, a monk (who talks) or a goat walks up a corridor into the
+/// room and back, silently.
+fn cloister(walker: &str) -> Scene {
+    scene(
+        "
 ##########
 #@.......#
 #........#
@@ -265,13 +218,9 @@ map = '''
      #.#
      #.#
      #w#
-     ###
-'''
-[legend]
-"@" = {{ terrain = "floor", spawn = "player" }}
-"w" = {{ terrain = "floor", creature = "{walker}", route = "N6 S6" }}
-"##
+     ###",
     )
+    .legend('w', &format!("creature = \"{walker}\", route = \"N6 S6\""))
 }
 
 /// The built-in content with the fixtures above and a level and scenario of each id.
@@ -289,19 +238,19 @@ fn talk() -> Scene {
         .file("data/objects/zz_tk.toml", OBJECTS)
         .file("data/dialogue/zz_tk.toml", DIALOGUE);
     let levels = [
-        ("parlor", PARLOR.to_string()),
-        ("den", DEN.to_string()),
-        ("near", crone_room("Near", false, (3, 1))),
-        ("faint", crone_room("Faint", false, (5, 1))),
-        ("far", crone_room("Far", false, (7, 1))),
-        ("hall", crone_room("Hall", true, (3, 1))),
-        ("yard", YARD.to_string()),
-        ("dark_yard", dark_yard()),
+        ("parlor", parlor()),
+        ("den", den()),
+        ("near", crone_room(false, 2)),
+        ("faint", crone_room(false, 4)),
+        ("far", crone_room(false, 6)),
+        ("hall", crone_room(true, 2)),
+        ("yard", yard()),
+        ("dark_yard", yard().level(DARK)),
         ("cloister", cloister("monk")),
         ("pen", cloister("goat")),
     ];
-    for (id, text) in levels {
-        talk = (talk.file(&format!("levels/{id}.toml"), &text)).file(
+    for (id, level) in levels {
+        talk = (talk.also(id, level)).file(
             &format!("scenarios/{id}.toml"),
             &format!("name = \"{id}\"\nstart_level = \"{id}\"\n"),
         );
@@ -750,8 +699,8 @@ fn dialogue_data_is_validated() {
         assert!(err.contains(message), "{text}: {err}");
     }
     // A level's npc needs a dialogue of its own.
-    let parlor = PARLOR.replace("npc = \"elder\"", "npc = \"hermit\"");
-    let err = talk().file("levels/parlor.toml", &parlor).refusal();
+    let hermit = parlor().legend('E', "creature = \"sage\", npc = \"hermit\"");
+    let err = talk().also("parlor", hermit).refusal();
     assert!(err.contains("npc `hermit` has no dialogue"), "{err}");
 }
 

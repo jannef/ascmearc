@@ -78,7 +78,7 @@ smokes over it all.
 
 ![The character sheet of Brakka, a dwarf warrior](docs/screenshots/character-sheet.png)
 
-*The character sheet: one of nine pages about your character.*
+*The character sheet: one of eight pages about your character.*
 
 The wiki's [What's in the game](https://ascmearc.com/wiki/features.html) has more
 screenshots and a tour of every feature.
@@ -93,7 +93,8 @@ screenshots and a tour of every feature.
   silicon), or Linux, unpack it, and run it.
 - **New to the game?** Start with [Your first run](https://ascmearc.com/wiki/first-run.html).
   The [Controls](https://ascmearc.com/wiki/controls.html) page lists the keys, and in
-  the game `?` shows them as you have bound them. Every key can be rebound.
+  the game `?` shows them as you have bound them. Every key you play with can be rebound; the
+  menus' own keys are fixed.
 - **Everything else** is in the [wiki](https://ascmearc.com/wiki/): races, classes,
   creatures, spells, crafting, and every number the game keeps to itself.
 
@@ -140,8 +141,8 @@ cargo install --git https://github.com/jannef/ascmearc --tag v0.29.0 --locked as
   Debian and Ubuntu, `alsa-lib-devel` on Fedora).
 - The result is a bare binary in `~/.cargo/bin`, not a macOS `.app`; a local build has no
   quarantine flag, so Gatekeeper does not block it.
-- It shares settings and saves with the downloaded game, which use the same data folder. Saves are
-  shared between builds of the same major.minor version, and an older tag cannot load newer saves;
+- It shares settings and saves with the downloaded game, which use the same data folder. A save
+  loads only in the exact version that made it, so a run does not survive an update;
   `--portable DIR` keeps an old version's saves and settings apart.
 - `cargo install ascmearc` from crates.io is not offered: the crates are not published.
 

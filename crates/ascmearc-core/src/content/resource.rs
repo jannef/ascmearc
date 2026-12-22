@@ -1,6 +1,6 @@
 //! Alternative resources (`assets/data/resources.toml`): integer
 //! pools beside hit points and mana that a character holds once something grants them (a class
-//! ability, a talent), or from creation for the one marked `everyone` (stamina), each with its own rules: it may regenerate toward its maximum or decay
+//! ability, a song), or from creation for the one marked `everyone` (stamina), each with its own rules: it may regenerate toward its maximum or decay
 //! toward 0 over time, build up from events (a kill, a hit, a critical, being hit, a sneak
 //! attack), be spent by abilities, and end at zero, taking its bar with it until something
 //! grants it again.

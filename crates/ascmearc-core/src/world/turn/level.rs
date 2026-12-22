@@ -204,11 +204,10 @@ pub struct LevelState {
     /// beneath. A cell shows the ice terrain its thickness reaches, else the water.
     #[serde(with = "by_pos")]
     pub(crate) ice: BTreeMap<Pos, Ice>,
-    /// Snow reset by a step, fire or heat, or digging, by position: when (`world/levels/snow.rs`).
-    /// A marked cell holds only the snow fallen since. Kept for loaded chunks only; read by no
-    /// rule.
+    /// The cells whose snow a step packed or fire, heat, or digging cleared
+    /// (`world/levels/snow.rs`). Kept for loaded chunks only.
     #[serde(with = "by_pos")]
-    pub(crate) snow_marks: BTreeMap<Pos, GameTime>,
+    pub(crate) snow_marks: BTreeMap<Pos, crate::snow::Mark>,
     /// Shops, none overlapping another: who keeps each, what the player owes
     /// there, and how its keeper stands toward them.
     pub(crate) shops: Vec<Shop>,
@@ -371,7 +370,7 @@ impl LevelState {
     /// out of bounds).
     pub(crate) fn roofed_at(&self, content: &Content, p: Pos) -> bool {
         (self.terrain.get(p))
-            .is_some_and(|&t| crate::ground::roofed(content, t, self.ground_at(content, p)))
+            .is_some_and(|&t| crate::ground::roofed(content, t, || self.ground_at(content, p)))
     }
 
     /// The background of the cell at `p` as it is now, fully lit: its terrain's, or under a

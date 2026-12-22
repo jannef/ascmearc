@@ -9,31 +9,14 @@
 
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, ItemKind};
+use crate::content::ItemKind;
 use crate::damage::Damage;
 use crate::magic::describe;
 use crate::magic::{Affix, LootGrade, Magic, Numbers, Rarity, may_roll};
 use crate::rng::Rng;
 use crate::stats::Stat;
-use crate::world::creatures::fixture_factions::make_peace;
+use crate::test_support::{Scene, scene};
 use crate::world::*;
-
-// A lit cellar: the player beside packed earth (E) to dig, a kobold standing by.
-const CELLAR: &str = r##"
-name = "Cellar"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@E...#
-#.....#
-#k....#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"E" = "packed_earth"
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
 
 /// One fixture affix file: `id` with `effect` on `bases`, a single tier of `value`, in the
 /// shipped affix's `category` (every affix of one effect names one).
@@ -45,9 +28,8 @@ fn affix(kind: &str, id: &str, effect: &str, category: &str, bases: &str, value:
     )
 }
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    make_peace(&mut files);
+/// A lit cellar: the player beside packed earth (E) to dig, a kobold standing by.
+fn affix_cellar() -> Scene {
     let fixtures = [
         (
             "prefix",
@@ -90,26 +72,25 @@ fn files() -> ContentFiles {
             3,
         ),
     ];
+    let mut place = scene("#######\n#@E...#\n#.....#\n#k....#\n#######")
+        .legend('E', "terrain = \"packed_earth\"")
+        .legend('k', "creature = \"kobold\"")
+        .start("hp = 100\nstats = { strength = 10 }")
+        .at_peace();
     for (kind, id, effect, category, bases, value) in fixtures {
         let text = affix(kind, id, effect, category, bases, value);
-        files.insert(&format!("data/affixes/{id}.toml"), &text);
+        place = place.file(&format!("data/affixes/{id}.toml"), &text);
     }
-    files.insert("levels/affix_cellar.toml", CELLAR);
-    files.insert(
-        "scenarios/affix_cellar.toml",
-        "name = \"Cellar\"\nstart_level = \"affix_cellar\"\nhp = 100\n\
-         stats = { strength = 10 }\n",
-    );
-    files
+    place
 }
 
 static CONTENT: std::sync::LazyLock<Arc<Content>> =
-    std::sync::LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
+    std::sync::LazyLock::new(|| affix_cellar().content());
 
 /// A human warrior in the cellar.
 fn world() -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    World::with_character(CONTENT.clone(), "affix_cellar", Some(7), Some(&spec)).expect("world")
+    World::with_character(CONTENT.clone(), "scene", Some(7), Some(&spec)).expect("world")
 }
 
 fn run(w: &mut World, actions: &str) -> Outcome {

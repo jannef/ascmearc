@@ -4,59 +4,37 @@
 
 use crate::action::parse_actions;
 use crate::content::Stance;
-use crate::test_support::run;
+use crate::test_support::{Scene, run, scene};
 use crate::world::*;
 
 /// A lit hall: the player at the west end, a kobold a few cells east, its fellow farther on, a
 /// skeleton in the corner, and stairs down beside the player's start.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+fn hall() -> Scene {
+    let below = scene("##########\n#<.......#\n#........#\n#........#\n##########");
+    let hall = scene(
+        "
 ####################
 #@>..k.......K.....#
 #..................#
 #..................#
 #.................s#
-####################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"K" = { terrain = "floor", creature = "kobold" }
-"s" = { terrain = "floor", creature = "skeleton" }
-">" = { terrain = "stairs_down", to = "below" }
-"##;
-
-const BELOW: &str = r##"
-name = "Below"
-ambient = [255, 255, 255, 0]
-map = '''
-##########
-#<.......#
-#........#
-#........#
-##########
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "hall" }
-"##;
-
-fn content() -> Arc<Content> {
-    let mut files = crate::world::magic::caster_tests::files();
-    files.insert("levels/hall.toml", HALL);
-    files.insert("levels/below.toml", BELOW);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n",
+####################",
     );
-    Arc::new(Content::load(&files).expect("valid content"))
+    (hall.without_miscasts().legend('k', "creature = \"kobold\""))
+        .legend('K', "creature = \"kobold\"")
+        .legend('s', "creature = \"skeleton\"")
+        .legend('>', "terrain = \"stairs_down\", to = \"below\"")
+        .also(
+            "below",
+            below.legend('<', "terrain = \"stairs_up\", to = \"scene\""),
+        )
+        .character("human,witch")
+        .seed(7)
 }
 
 /// The witch in the hall, knowing Beguile, with mana to spare.
 fn world() -> World {
-    let spec = "human,witch".parse().expect("a character");
-    let mut w = World::with_character(content(), "hall", Some(7), Some(&spec)).expect("world");
+    let mut w = hall().world();
     let beguile = w.content().spell_id("beguile").expect("the spell");
     w.player_mut()
         .spells
@@ -72,7 +50,7 @@ fn see(w: &mut World) {
 }
 
 fn at(w: &World, x: i32, y: i32) -> Option<ActorId> {
-    w.state.actor_at("hall", Pos::new(x, y)).map(|a| a.id)
+    w.state.actor_at("scene", Pos::new(x, y)).map(|a| a.id)
 }
 
 fn last_said(w: &World) -> String {
@@ -214,7 +192,7 @@ fn the_charm_ends_when_the_player_leaves_and_it_stays_behind() {
     run(&mut w, "descend");
     assert_eq!(w.state.current_level, "below");
     let kobold = &w.state.actors[&near];
-    assert_eq!(kobold.level, "hall", "left behind");
+    assert_eq!(kobold.level, "scene", "left behind");
     assert_eq!(kobold.pos, Pos::new(3, 1));
     assert!(kobold.rare().ally.is_none(), "the charm is over");
     assert_eq!(kobold.rare().faction_override, None);
@@ -319,8 +297,7 @@ fn a_save_keeps_the_charm() {
 #[test]
 fn a_charm_plays_the_same_from_the_same_state() {
     let actions = "use:beguile:5,1 wait*3 move:E wait*60 descend";
-    let spec = "human,witch".parse().expect("a character");
-    let mut a = World::with_character(content(), "hall", Some(7), Some(&spec)).expect("world");
+    let mut a = hall().world();
     let beguile = a.content().spell_id("beguile").expect("the spell");
     a.player_mut()
         .spells

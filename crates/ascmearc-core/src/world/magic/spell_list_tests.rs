@@ -5,8 +5,7 @@
 
 use crate::content::{ActionKind, Reading, SpellPurpose, TalentEffect};
 use crate::talent::MagicEffect;
-use crate::test_support::scene;
-use crate::test_support::{builtin, run, said};
+use crate::test_support::{builtin, run, said, scene};
 use crate::world::*;
 
 /// The pack: a, two scrolls of magic missile; b, one of haste; c, one of web; d, one of sleep;
@@ -18,22 +17,12 @@ const PACK: &str = "carry = [\"scroll_of_magic_missile*2\", \"scroll_of_haste\",
 const HALL: &str = "#########\n#.......#\n#..@.r..#\n#.......#\n#########\n";
 
 fn world() -> World {
-    let mut files = scene("").without_decipher().files();
-    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{HALL}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = 500\n{PACK}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", Some(3)).expect("world")
+    scene(HALL)
+        .legend('r', "creature = \"rat\"")
+        .without_decipher()
+        .start(&format!("hp = 500\n{PACK}"))
+        .seed(3)
+        .world()
 }
 
 fn count(w: &World, object: &str) -> u32 {
@@ -227,7 +216,7 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
         }
         // A full caster: a cantrip at level 1 and at most thirteen spells in all (the spell types
         // design §8; the wizard's fewest: it starts with its spells and learns the rest from
-        // grimoires, the wizard design §4; the priest's rite is the prayer,
+        // grimoires, #2801 §4; the priest's rite is the prayer,
         // docs/dev/magic.md), the
         // druid's calls (summons) counted apart: they are its pack, not its spellbook. The
         // witch's thirteenth is Soulglass (the enchanting design §6, the owner's answer 11).

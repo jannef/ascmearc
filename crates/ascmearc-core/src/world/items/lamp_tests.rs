@@ -2,9 +2,8 @@
 //! what each costs and says, saves, and the content checks. The light it gives is tested with
 //! the rest of the light (`light_tests.rs`).
 
-use crate::content::ContentFiles;
 use crate::object::LightMode;
-use crate::test_support::{builtin, last as last_message};
+use crate::test_support::{builtin, last as last_message, scene};
 use crate::world::*;
 
 fn showcase() -> World {
@@ -128,10 +127,9 @@ fn the_mode_is_saved_with_the_item() {
 
 #[test]
 fn a_lantern_without_a_hood_goes_from_lit_to_unlit() {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("lights", |t| t.replace("hooded = \"lantern_hooded\"\n", ""));
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content, "showcase", None).expect("showcase");
+    let mut w = scene("")
+        .edit("lights", "hooded = \"lantern_hooded\"\n", "")
+        .world_of("showcase");
     w.apply(&Action::UseTool);
     assert_eq!(light_mode(&w), Some(LightMode::Lit));
     w.apply(&Action::UseTool);
@@ -141,18 +139,17 @@ fn a_lantern_without_a_hood_goes_from_lit_to_unlit() {
 
 #[test]
 fn a_hood_must_name_a_light_without_a_hood() {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("lights", |t| {
-        t.replace("hooded = \"lantern_hooded\"", "hooded = \"shutter\"")
-    });
-    let error = Content::load(&files).expect_err("unknown hood").to_string();
+    let hooded = "hooded = \"lantern_hooded\"";
+    let error = scene("")
+        .edit("lights", hooded, "hooded = \"shutter\"")
+        .refusal();
     assert!(error.contains("unknown light `shutter`"), "{error}");
-    let mut files = ContentFiles::builtin();
-    files.edit_table("lights", |t| {
-        t.replace("hollow = true", "hollow = true\nhooded = \"lantern\"")
-    });
-    let error = Content::load(&files)
-        .expect_err("a hood's hood")
-        .to_string();
+    let error = scene("")
+        .edit(
+            "lights",
+            "hollow = true",
+            "hollow = true\nhooded = \"lantern\"",
+        )
+        .refusal();
     assert!(error.contains("has a hood of its own"), "{error}");
 }

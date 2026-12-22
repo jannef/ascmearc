@@ -167,7 +167,7 @@ verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 
 [call_the_elements]
-description = { text = "Kutsu alkuvoimat rinnallesi: maa, vesi, ilma tai tuli, sen mukaan kuin erämaa valitsee, nousee suureksi elementaaliksi ja taistelee vierelläsi muutaman minuutin.", of = "f86cf4" }
+description = { text = "Kutsu alkuvoimat rinnallesi: maa, vesi, ilma tai tuli, sen mukaan kuin erämaa valitsee, nousee suureksi alkuhengeksi ja taistelee vierelläsi muutaman minuutin.", of = "f86cf4" }
 
 [call_the_elements.cast]
 message = { text = "Kutsut, ja alkuvoimat vastaavat.", of = "3e8881" }

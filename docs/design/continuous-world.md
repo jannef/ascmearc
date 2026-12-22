@@ -3,8 +3,8 @@
 **Approved by the owner, 2026-12-05** ("approve with these and start cracking"), with the six
 answers of "The owner's decisions" below written in. Written against `origin/main` at
 3ce4b3787; timings measured on Linux at cb0e90b69.
-Nothing here is built; §13 cuts it into PRs. Every statement about today's game names the file
-it was read from.
+The surface is built, the underground is not (#3025); §13 cuts it into PRs. Every statement about
+the game as it was then names the file it was read from.
 
 **The owner's direction (2026-12-05), in their words:**
 
@@ -317,7 +317,8 @@ neighbours.
 | A summon left in a chunk that leaves focus | its chunk | its stay pauses with it | yes: it is there when the player returns |
 | A level's spawner (`spawn.rs` `Spawner::at`) | the chunk record | pauses | yes: today's levels already put it off to `every` after arrival |
 | Cursed risings (`curse.rs`) | the chunk | pause | yes; today they would rise on return |
-| Fires, ice, zones, hallows, webs | the chunk | pause | yes |
+| Fires, zones, hallows, webs | the chunk | pause | yes |
+| Ice | the chunk | follows the weather | yes |
 | Blood drying, corpses rotting, food spoiling on the ground | the chunk | pause | yes (minor cheese below) |
 | Regrowth | — | none exists | — |
 
@@ -368,7 +369,8 @@ has to change is the few places that assume the level is small enough to scan or
 | Landings, blink, nearest free cell (`fixtures/landing.rs:42,68`, `collapse.rs:102`, `magic/spell_rule.rs:261`, `levels/travel.rs:582`) | flood from the level's way in | whole-level flood | flood from the cell, bounded by the reach and by the anchor's square widened by H |
 | Areas and bursts (`magic/spell.rs:99`) | cells within a radius | none | **no change**; cells out of focus untouched (§5.4) |
 | Fire (`levels/fire.rs`) | the level's `burn_due` queue | one queue | events due in focus taken; frozen chunks' events wait (§5.4) |
-| Ice (`levels/ice.rs:188`), field forge (`crafting/field_forge.rs:95`) | scan or flood the level | whole level | within focus |
+| Ice (`levels/ice.rs:188`) | scans the level | whole level | each loaded chunk |
+| Field forge (`crafting/field_forge.rs:95`) | floods the level | whole level | within focus |
 | Reaches of the level's size (`magic/corpse_spell.rs:226`, `people/escort_waits.rs:73`, `creatures/incorporeal.rs:88`, `levels/travel.rs:555`) | `max(width, height)` | level size | capped at focus |
 | Encounter placement (`levels/encounter_area.rs:96`) | the level's middle | one area | the chunk's middle |
 | Digging's edge (`crafting/dig.rs:79`) | every level edge unbreakable | level edge | the world's edge only |

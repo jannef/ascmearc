@@ -11,11 +11,12 @@
 //! modifier, a potential, a creature's to-hit, or how severe an effect is.
 //!
 //! Read-only: Esc, Enter, or its own key closes it; the Skills key opens the Skills screen over
-//! it (Esc there comes back here). It is read from the perception snapshot when
-//! it opens; no game time passes while it is open, so it cannot go stale.
+//! it (Esc there comes back here). It is read from the perception snapshot when it opens, and
+//! again when the run or the settings change (`screens::refresh`).
 
 use super::menu::{Nav, Panel, Press};
 use super::screens::{ScreenAction, ScreenName};
+use super::scroll::Scroll;
 use super::text::{character_screen as T, label, label_in, ui, ui_msg, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
@@ -162,6 +163,7 @@ pub struct CharacterScreen {
     /// The attacks they have ready: where each comes from, what it is made with, and its
     /// numbers (`+4 to hit, 1d8+2 slashing`), beside the stats.
     attacks: Vec<(String, String, String)>,
+    scroll: Scroll,
 }
 
 /// A line of the sheet's second column: its label (on a value's first line only), the value's
@@ -234,6 +236,7 @@ impl CharacterScreen {
                 oath_kills: None,
                 guilds: Vec::new(),
                 attacks: Vec::new(),
+                scroll: Scroll::default(),
             };
         };
         let content = view.content();
@@ -353,23 +356,27 @@ impl CharacterScreen {
                     )
                 })
                 .collect(),
+            scroll: Scroll::default(),
         }
     }
 
     /// Reads the run again: the page stays beneath the Skills page its key opens, which turns
     /// to the pages where actions are taken.
     pub fn refresh(&mut self, view: &PerceptionView<'_>) {
+        let scroll = std::mem::take(&mut self.scroll);
         *self = Self::new(Some(view));
+        self.scroll = scroll;
     }
 
     /// Applies a key press: Esc, Enter, or the screen's own key closes it; the Skills key opens
-    /// the Skills screen.
+    /// the Skills screen; ↑↓ scroll a sheet too long for the console.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
         let owner = (press.binding.as_ref()).and_then(|key| bindings.owner(key));
         match owner {
             Some(KeyCommand::Character) => ScreenAction::Close,
             Some(KeyCommand::Skills) => ScreenAction::Open(ScreenName::Skills),
             _ if matches!(press.nav, Nav::Back | Nav::Enter) => ScreenAction::Close,
+            _ if matches!(press.nav, Nav::Up | Nav::Down) => self.scroll.press(press.nav),
             _ => ScreenAction::Stay,
         }
     }
@@ -550,7 +557,7 @@ impl CharacterScreen {
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Character);
         let x = panel.inner_x();
         let fits = |y: i32| panel.fits(y);
-        let mut y = panel.y + 2;
+        let mut y = panel.body_top(console, &self.scroll);
         if fits(y) {
             console.print(x, y, &self.name, ACCENT);
         }
@@ -675,7 +682,7 @@ impl CharacterScreen {
             }
             None => close,
         };
-        panel.footer(console, &footer);
+        panel.footer(console, &self.scroll.footer(false, footer));
     }
 }
 

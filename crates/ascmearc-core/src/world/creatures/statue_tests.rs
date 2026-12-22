@@ -3,10 +3,9 @@
 //! what it carried (laid, solid, seen past, dug, kicked, broken), the scroll of restoration and
 //! the Heal skill ending it, and the basilisk's gaze that gives it.
 
-use crate::content::ContentFiles;
 use crate::skills::{SkillId, Trained};
 use crate::stats::Stat;
-use crate::test_support::{Wanted, rig, rig_each, run, texts};
+use crate::test_support::{Scene, Wanted, rig, rig_each, run, scene, texts};
 use crate::world::*;
 
 // A lit hall: the player by a pick-axe and a scroll of restoration, a kobold east of them on a
@@ -19,27 +18,15 @@ const HALL: &str = "
 ############
 ";
 
-fn files(scenario: &str) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/stone_hall.toml",
-        &format!(
-            "name = \"Stone hall\"\nambient = [255, 255, 255, 0]\nmap = '''{HALL}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\", objects = [\"pick_axe\", \
-             \"scroll_of_restoration\"] }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"kobold\", objects = [\"dagger\"] }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/stone_hall.toml",
-        &format!("name = \"Stone hall\"\nstart_level = \"stone_hall\"\nhp = 1000\n{scenario}\n"),
-    );
-    files
+fn stone_hall(scenario: &str) -> Scene {
+    scene(HALL)
+        .legend('@', "objects = [\"pick_axe\", \"scroll_of_restoration\"]")
+        .legend('k', "creature = \"kobold\", objects = [\"dagger\"]")
+        .start(scenario)
 }
 
 fn world(scenario: &str) -> World {
-    let content = Arc::new(Content::load(&files(scenario)).expect("test content is valid"));
-    World::new(content, "stone_hall", None).expect("world")
+    stone_hall(scenario).world()
 }
 
 fn stiffening(w: &World) -> StatusId {
@@ -224,10 +211,9 @@ fn a_kick_at_a_statue_earns_strength_marks() {
             false => format!("{l}\n"),
         })
         .collect();
-    let mut files = files("stats = { strength = 12 }");
-    files.insert("data/stats.toml", &stats);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "stone_hall", None).expect("world");
+    let mut w = stone_hall("stats = { strength = 12 }")
+        .file("data/stats.toml", &stats)
+        .world();
     stone_the_kobold(&mut w);
     let marks = w.state.player().rare().stat_marks[Stat::Strength];
     run(&mut w, "kick:E");
