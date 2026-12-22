@@ -158,34 +158,34 @@ fn asked(title: String, action: Action) -> Dialog {
         .cancel(ui(T::LEAVE_IT), ScreenAction::Close)
 }
 
-/// The question before reading a scroll (or casting a spell) whose
-/// burst may catch the player too, aimed by `aim` (as far as they know,
-/// [`Aim::catches_reader`]): read (cast) it anyway, aim again (back at the same cursor, the
-/// target remembered), or not.
+/// The question before `aim` looses a burst that may catch the player too (a scroll read, a flask
+/// thrown, a wand zapped, a spell cast), as far as they know ([`Aim::catches_reader`]): loose it
+/// anyway, aim again (back at the same cell), or not.
 pub(crate) fn burst_dialog(view: &PerceptionView<'_>, aim: Aim) -> Option<Dialog> {
     // The burst's noun ("fireball"), `spell_noun:<id>`.
     let noun = ("noun", aim.catches_reader(view)?.into());
-    let read = aim.action(view.content())?;
-    let AimKind::Read(item) = aim.kind else {
-        return Some(
-            Dialog::new(ui(T::TOO_CLOSE), ui_with(T::BURST_CAST, &[noun]))
-                .accept(ui(T::CAST_IT), read)
-                .decline(ui(T::AIM_AGAIN), ScreenAction::Aim(aim.kind))
-                .cancel(ui(T::DONT_CAST), ScreenAction::Close),
-        );
+    let action = aim.action(view.content())?;
+    let mut args = vec![noun];
+    let (ask, yes, no) = match aim.kind {
+        AimKind::Read(_) => (T::BURST_READ, T::READ_IT, T::DONT_READ),
+        AimKind::Throw(_) => (T::BURST_THROW, T::THROW_IT, T::DONT_THROW),
+        AimKind::Zap(_) => (T::BURST_ZAP, T::ZAP_IT, T::DONT_ZAP),
+        AimKind::Fire | AimKind::Ability(_) => (T::BURST_CAST, T::CAST_IT, T::DONT_CAST),
     };
-    let stack = view.inventory().get(item)?;
-    // An unknown scroll is a gamble: nothing warns of what it may do.
-    if view.lore().label(stack.object).is_some() {
-        return None;
+    if let AimKind::Read(item) | AimKind::Throw(item) | AimKind::Zap(item) = aim.kind {
+        let object = view.inventory().get(item)?.object;
+        // An unknown scroll is a gamble: nothing warns of what it may do.
+        if view.lore().label(object).is_some() {
+            return None;
+        }
+        let id = &view.content().object(object).id;
+        args.push(("item", Phrase::id(format!("object:{id}")).into()));
     }
-    let id = &view.content().object(stack.object).id;
-    let scroll = ("scroll", Phrase::id(format!("object:{id}")).into());
     Some(
-        Dialog::new(ui(T::TOO_CLOSE), ui_with(T::BURST_READ, &[noun, scroll]))
-            .accept(ui(T::READ_IT), read)
-            .decline(ui(T::AIM_AGAIN), ScreenAction::Aim(aim.kind))
-            .cancel(ui(T::DONT_READ), ScreenAction::Close),
+        Dialog::new(ui(T::TOO_CLOSE), ui_with(ask, &args))
+            .accept(ui(yes), action)
+            .decline(ui(T::AIM_AGAIN), ScreenAction::AimAgain(aim))
+            .cancel(ui(no), ScreenAction::Close),
     )
 }
 

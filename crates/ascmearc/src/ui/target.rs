@@ -3,8 +3,8 @@
 //! ADOM-like. It is an input mode like look mode, not a screen: no game time passes until the
 //! missile is loosed, the scroll read, or the ability used.
 //!
-//! The cursor starts on the last target if the player still sees it (a creature) or it lies on
-//! this level (a cell), else on the nearest creature in view that is hostile, else on the player.
+//! The cursor starts on the last target, a creature, if the player still sees it, else on the
+//! nearest creature in view that is hostile, else on the player.
 //! Tab and Shift-Tab cycle through the creatures in view, nearest first; the direction keys move
 //! the cursor freely. Enter (or the key that started it, [`Aim::confirmed_by`]) looses the missile
 //! and remembers the target; Esc cancels. Enter and Tab are fixed keys (`settings::fixed`).
@@ -80,37 +80,28 @@ pub struct Aim {
     pub at: Pos,
 }
 
-/// The last target, remembered for a quick shot again (`f`, then Enter): a creature, or a cell.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Target {
-    Creature(ActorId),
-}
-
-/// The last target the player loosed a missile at, on which level.
+/// The creature the player last loosed a missile at, and on which level: remembered for a quick
+/// shot again (`f`, then Enter).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct LastTarget(pub Option<(String, Target)>);
+pub struct LastTarget(pub Option<(String, ActorId)>);
 
 impl LastTarget {
     /// Remembers the creature the player sees under `aim`'s cursor; an empty cell (or the
     /// player's own) leaves no last target.
     pub fn remember(&mut self, view: &PerceptionView<'_>, aim: Aim) {
         self.0 = match view.actor_at(aim.at) {
-            Some(actor) if aim.at != view.viewer() => {
-                Some((view.level_id().to_string(), Target::Creature(actor.id)))
-            }
+            Some(actor) if aim.at != view.viewer() => Some((view.level_id().to_string(), actor.id)),
             _ => None,
         };
     }
 
     /// Where the last target is now, if the player still sees that creature.
     fn now(&self, view: &PerceptionView<'_>) -> Option<Pos> {
-        let (level, target) = self.0.as_ref()?;
+        let (level, id) = self.0.as_ref()?;
         if level != view.level_id() {
             return None;
         }
-        match *target {
-            Target::Creature(id) => view.actors().iter().find(|a| a.id == id).map(|a| a.pos),
-        }
+        view.actors().iter().find(|a| a.id == *id).map(|a| a.pos)
     }
 }
 
@@ -635,7 +626,7 @@ mod tests {
         let other = targets(&view).last().expect("creatures").0;
         let mut last = LastTarget::default();
         last.remember(&view, Aim { at: other, ..aim });
-        assert!(matches!(last.0, Some((_, Target::Creature(_)))));
+        assert!(last.0.is_some());
         assert_eq!(Aim::start(AimKind::Fire, &view, &last).at, other);
         // An empty cell is not remembered, and clears what was.
         last.remember(
@@ -646,7 +637,7 @@ mod tests {
             },
         );
         assert_eq!(last.0, None);
-        last.0 = Some(("hub".into(), Target::Creature(ActorId(0))));
+        last.0 = Some(("hub".into(), ActorId(0)));
         assert_eq!(Aim::start(AimKind::Fire, &view, &last).at, nearest);
         // With no one in view, the cursor starts on the player.
         let content = crate::test_support::CONTENT.clone();

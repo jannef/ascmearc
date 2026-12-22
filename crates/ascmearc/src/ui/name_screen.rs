@@ -103,9 +103,7 @@ impl NameScreen {
             Some(Edit::Back) => ScreenAction::Close,
             Some(Edit::Confirm) => ScreenAction::Open(ScreenName::Summary),
             Some(Edit::Random) => {
-                if !press.repeat {
-                    self.random();
-                }
+                self.random();
                 ScreenAction::Stay
             }
             Some(Edit::Erase) | None => ScreenAction::Stay,
@@ -227,13 +225,6 @@ mod tests {
             assert_ne!(s.text(), shown);
             shown = s.text().to_string();
         }
-        // A held key does not spin through names.
-        let held = Press {
-            repeat: true,
-            ..Press::edit(Edit::Random)
-        };
-        s.handle(&held);
-        assert_eq!(s.text(), shown);
     }
 
     #[test]

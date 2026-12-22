@@ -5,7 +5,7 @@
 # The keys named in the hint lines are fixed (`1`, `Esc`): translate the words around them. The
 # screen fits each text to its panel (docs/dev/localization.md "UI text").
 
-# Footer, several topics: `last`, the last topic's number; `confirm`, the key that asks the `>`
+# Footer, several topics: `last`, the last number (at most 9); `confirm`, the key that asks the `>`
 # topic.
 [ask_many]
 text = "1-{last:bare} or {confirm:bare}  ask"

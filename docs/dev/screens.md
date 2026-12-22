@@ -16,8 +16,9 @@ fixed in its code.
   screen beneath as it was left; sub-screens read what was chosen below them off the stack.
 - `input::route_keys` is the one reader of the frame's key events. A screen reads `press.nav`
   and `press.edit`, never a key code or a character, except list letters and digits and a text
-  field's typed text. Held-key repeats never open, close, choose, or act. An open or close
-  applies at once; after a menu choice, or an action while an object list stays open, the rest
+  field's typed text. A held key's repeats only move and type
+  (`Press::heeded`): they never open, close, choose, toggle, or act. An open or close applies at
+  once; after a menu choice, or an action while an object list stays open, the rest
   of the frame's presses are dropped.
 - **A screen that becomes the top again shows the run as it is now, never as it was when it
   opened**: every screen showing what an action can change rebuilds it in its `refresh`,
