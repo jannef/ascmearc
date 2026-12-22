@@ -11,7 +11,7 @@
 //! [`Message::display`]: crate::messages::Message::display
 
 use crate::action::{Outcome, parse_actions};
-use crate::content::{Content, LevelTemplate};
+use crate::content::{Content, ContentFiles, LevelTemplate};
 use crate::lang::{Entry, Msg, written_key};
 use crate::messages::english;
 use crate::rng::Rng;
@@ -30,7 +30,7 @@ pub(crate) use tables::{at_the_edge, refused, refused_files, replays_and_saves};
 
 /// The built-in content (`assets/`), loaded once for every test that shares it.
 pub(crate) static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::builtin().expect("built-in content")));
+    LazyLock::new(|| Arc::new(Content::load(&ContentFiles::builtin()).expect("built-in content")));
 
 /// What tests make once a run and read many times (a square of the world, by its seed and place):
 /// only for what its key alone decides.
@@ -50,7 +50,7 @@ impl<K: Ord, V> Memo<K, V> {
 /// Gives the Ascmearc `spans` (its `campaign.toml`'s `[[weather_override]]`s, in place of its
 /// own) and a fixture scenario of it, `later`, starting in Cēaptūn at noon on Frostmere 1, 1450:
 /// a run of `ascmearc` starts in 1444, one of `later` in 1450.
-pub(crate) fn weather_overrides(files: &mut crate::content::ContentFiles, spans: &str) {
+pub(crate) fn weather_overrides(files: &mut ContentFiles, spans: &str) {
     let campaign =
         format!("id = \"ascmearc\"\nname = \"The Ascmearc\"\nstart = \"ascmearc\"\n{spans}");
     files.insert("campaigns/ascmearc/campaign.toml", &campaign);
@@ -76,8 +76,8 @@ pub(crate) static UNEXPLODED: LazyLock<Arc<Content>> =
     LazyLock::new(|| Arc::new(Content::load(&unexploded_files()).expect("content")));
 
 /// The built-in files with [`UNEXPLODED`]'s chance, for a test that edits more.
-pub(crate) fn unexploded_files() -> crate::content::ContentFiles {
-    let mut files = crate::content::ContentFiles::builtin();
+pub(crate) fn unexploded_files() -> ContentFiles {
+    let mut files = ContentFiles::builtin();
     files.replace_in_table("loot_sources", "explode = 250", "explode = 0");
     files
 }
@@ -107,8 +107,8 @@ pub(crate) fn whole_worth_text(text: &str) -> String {
 }
 
 /// The built-in files with [`whole_worth_text`]'s weapon skills.
-pub(crate) fn whole_worth_files() -> crate::content::ContentFiles {
-    let mut files = crate::content::ContentFiles::builtin();
+pub(crate) fn whole_worth_files() -> ContentFiles {
+    let mut files = ContentFiles::builtin();
     files.edit_table("weapon_skills", whole_worth_text);
     files
 }

@@ -5,10 +5,7 @@
 use super::{Content, ContentFiles, ID_PREFIX};
 use crate::content::Trait;
 use crate::stats::Stat;
-
-fn builtin() -> Content {
-    Content::builtin().expect("content")
-}
+use crate::test_support::builtin;
 
 fn load_with(path: &str, text: &str) -> Result<Content, super::ContentError> {
     let mut files = ContentFiles::builtin();

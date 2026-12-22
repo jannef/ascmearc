@@ -163,7 +163,7 @@ mod tests {
     /// dice), those of a build by Strength + Toughness, each band's edge in the lower word.
     #[test]
     fn looks_go_by_the_bands() {
-        let content = Content::builtin().expect("content");
+        let content = crate::test_support::builtin();
         let race = content.race("human").expect("human");
         let dice = race.body.expect("a body").height;
         let mean = u16::try_from((dice.min() + dice.max()) / 2).expect("a height");

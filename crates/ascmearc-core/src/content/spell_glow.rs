@@ -219,7 +219,7 @@ mod tests {
     #[test]
     fn the_glow_is_not_in_the_fingerprint() {
         // Presentation only: a row's school decides a colour, never what creatures see.
-        let a = Content::builtin().unwrap().fingerprint_for("showcase");
+        let a = crate::test_support::builtin().fingerprint_for("showcase");
         let blessed = "status = \"blessed\"\nschool = \"enchantment\"";
         let text = shipped().replace(blessed, &blessed.replace("enchantment", "conjuration"));
         assert_eq!(a, load_with(&text).unwrap().fingerprint_for("showcase"));

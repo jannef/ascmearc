@@ -5,10 +5,7 @@ use crate::content::{Cutting, ItemHarm, TalentEffect};
 use crate::item_parts::ItemPart;
 use crate::magic::{Affix, LootCell, LootGrade, Quality, Rarity, Worked, loot};
 use crate::talent::FortuneEffect;
-
-fn content() -> Content {
-    Content::builtin().expect("built-in content")
-}
+use crate::test_support::builtin as content;
 
 fn object(c: &Content, id: &str) -> crate::content::ObjectId {
     c.object_id(id)
