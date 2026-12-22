@@ -29,7 +29,7 @@ jobs:
   # when no crate reads what changed), on a push, a manual run, or if this
   # job fails, the whole workspace (docs/dev/merging.md "CI on a pull request"). `core` says
   # whether ascmearc-core is among them (its tests are the `core` job's) and `others` is the rest.
-  # `build`, `wasm`, `deny`, `smoke`, `wiki`, and `abc` say whether the other jobs and steps have
+  # `release`, `wasm`, `deny`, `smoke`, `wiki`, and `abc` say whether the other jobs and steps have
   # anything to check on a pull request, from the files it touches: `true` on a push, a manual run, a PR that touches `.github/`, or one too big to list, and empty
   # (the job runs) if this job fails. Each pattern names what its job reads: widen it when the
   # job reads more.
@@ -42,7 +42,7 @@ jobs:
       crate_dirs: ${{ steps.diff.outputs.crate_dirs }}
       core: ${{ steps.diff.outputs.core }}
       others: ${{ steps.diff.outputs.others }}
-      build: ${{ steps.diff.outputs.build }}
+      release: ${{ steps.diff.outputs.release }}
       wasm: ${{ steps.diff.outputs.wasm }}
       deny: ${{ steps.diff.outputs.deny }}
       smoke: ${{ steps.diff.outputs.smoke }}
@@ -108,8 +108,12 @@ jobs:
             echo "crate_dirs=$crate_dirs"
             echo "core=$core"
             echo "others=$others"
-            # `Release configuration`.
-            echo "build=$(hits "$build")"
+            # `Release configuration`: only what no other job checks. The manifests, the lock file,
+            # build scripts, and the toolchain; the assets crate; the core's music loader, which
+            # the packed music runs at build time; the font; and each campaign's own file (its
+            # kind, its start), where a test campaign would come in. Not the rest of the content:
+            # core's tests load it, and refuse a file that names another campaign's.
+            echo "release=$(hits '(^|/)(Cargo\.toml|build\.rs)$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/(ascmearc-assets|ascmearc-core/src/content/music)|^assets/(fonts/|campaigns/[^/]+/campaign\.toml$)')"
             # `wasm32 check`: what a build reads, and clippy's configuration (it lints for wasm32).
             echo "wasm=$(hits "$build|^clippy\.toml$")"
             # `cargo-deny`: the dependency graph, and the licences' configuration and output.
@@ -371,10 +375,13 @@ jobs:
   # The release configuration (the plain build: the `showcase` feature is off by default, so no
   # test world; docs/dev/campaign.md): it builds (the `wasm32 check` job checks it for the web),
   # its content holds no campaign of kind `test` (`release_content`), and the CLI refuses the showcase as an unknown scenario.
+  # On a pull request only when it touches what this job alone checks (`release` in `changes`): in
+  # a month's failed runs it never caught anything alone. `main` runs it on every push, and a
+  # release is cut from a green `main`.
   release-config:
     name: Release configuration (no test world)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.build != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.release != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
