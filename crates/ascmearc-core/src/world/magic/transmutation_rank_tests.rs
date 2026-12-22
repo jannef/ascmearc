@@ -2,10 +2,9 @@
 //! degrees from its value are not lost to its status's max at the Presence that tops its
 //! ladder, and the value cuts the mana and widens the reach as written.
 
-use super::caster_tests::sp;
-use super::spell_type_tests::{pond_hall, start};
 use crate::content::{School, SpellData};
 use crate::stats::{PerStat, Stat, Stats};
+use crate::test_support::{pond_hall, spell_id, wizard_in};
 use crate::world::*;
 
 const SPELLS: [&str; 12] = [
@@ -25,19 +24,19 @@ const SPELLS: [&str; 12] = [
 
 /// A caster with Presence `presence`, every transmutation spell known at `value`.
 fn caster(presence: u8, value: u8) -> World {
-    let mut w = start(pond_hall(), 7);
+    let mut w = wizard_in(pond_hall(), 7);
     let mut stats = PerStat::splat(14);
     stats[Stat::Presence] = presence;
     w.edit_player().stats = Stats::new(stats, PerStat::splat(40));
     for spell in SPELLS {
         let known = crate::skills::Trained::at(value);
-        w.player_mut().spells.insert(sp(spell), known);
+        w.player_mut().spells.insert(spell_id(spell), known);
     }
     w
 }
 
 fn data<'a>(w: &'a World, spell: &str) -> &'a SpellData {
-    w.content().spell(sp(spell))
+    w.content().spell(spell_id(spell))
 }
 
 #[test]

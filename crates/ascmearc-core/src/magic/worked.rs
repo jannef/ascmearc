@@ -307,10 +307,7 @@ pub(crate) fn protected(content: &Content, quest: &BTreeSet<ObjectId>, stack: &S
 mod tests {
     use super::*;
     use crate::content::Content;
-
-    fn content() -> Content {
-        Content::builtin().expect("content")
-    }
+    use crate::test_support::builtin as content;
 
     fn def<'c>(content: &'c Content, id: &str) -> &'c ObjectDef {
         content.object(content.object_id(id).expect(id))

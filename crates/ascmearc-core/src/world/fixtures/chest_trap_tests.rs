@@ -12,7 +12,7 @@ use crate::check::{self, Checked};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{Scene, run, said_text as said, scene};
+use crate::test_support::{Scene, run, scene, times_said};
 use crate::world::skills::search::Hidden;
 use crate::world::*;
 
@@ -148,7 +148,7 @@ fn an_arrow_flies_out_of_a_chest_at_whoever_opens_it() {
     let mut w = world("");
     let outcome = w.apply(&Action::Move(Dir::N));
     let events = &outcome.events;
-    assert!(said(&w, "You open the coffer."));
+    assert!(times_said(&w, "You open the coffer.") > 0);
     assert!(sprung_at_player(&w, events, ARROW), "{events:?}");
     let from = (events.iter()).find_map(|e| match e {
         Event::Missile { from, .. } => Some(*from),
@@ -158,7 +158,10 @@ fn an_arrow_flies_out_of_a_chest_at_whoever_opens_it() {
     assert_eq!(terrain(&w, ARROW), "chest_open", "an arrow leaves it whole");
     assert!(!trapped(&w, ARROW), "its trap went with the lid");
     assert_eq!(lying(&w, ARROW, "bread"), 1);
-    assert!(said(&w, "Inside you find a bread.") || said(&w, "Inside you find a loaf of bread."));
+    assert!(
+        times_said(&w, "Inside you find a bread.") > 0
+            || times_said(&w, "Inside you find a loaf of bread.") > 0
+    );
 }
 
 #[test]
@@ -171,7 +174,7 @@ fn a_fireball_trap_springs_at_who_opens_a_coffer() {
 fn a_fireball_in_a_coffer_blows_it_apart() {
     let (w, _) = open_on_a_burst(FIRE, 0);
     assert_eq!(terrain(&w, FIRE), "chest_smashed");
-    assert!(said(&w, "The coffer is blown apart!"));
+    assert!(times_said(&w, "The coffer is blown apart!") > 0);
 }
 
 #[test]
@@ -238,7 +241,7 @@ fn a_frost_trap_springs_at_who_opens_a_kist() {
 fn a_frost_trap_blows_a_kist_apart_though_its_blast_is_nothing() {
     let (w, _) = open_on_a_burst(KIST, 0);
     assert_eq!(terrain(&w, KIST), "chest_smashed");
-    assert!(said(&w, "The kist is blown apart!"));
+    assert!(times_said(&w, "The kist is blown apart!") > 0);
 }
 
 #[test]
@@ -299,7 +302,7 @@ fn a_kick_that_smashes_a_trapped_chest_springs_its_trap_at_the_kicker() {
 fn a_spear_trap_leaves_the_kicked_chest_smashed() {
     let (w, _) = kick_the_spear_coffer(true);
     assert_eq!(terrain(&w, SPEAR), "chest_smashed");
-    assert!(said(&w, "The coffer bursts apart!"));
+    assert!(times_said(&w, "The coffer bursts apart!") > 0);
 }
 
 #[test]
@@ -322,8 +325,8 @@ fn a_kick_at_a_fireball_chest_blows_it_apart() {
     below(&mut w, 3);
     w.apply(&Action::Kick(Dir::N));
     assert_eq!(terrain(&w, FIRE), "chest_smashed");
-    assert!(said(&w, "The coffer is blown apart!"));
-    assert!(!said(&w, "The coffer bursts apart!"));
+    assert!(times_said(&w, "The coffer is blown apart!") > 0);
+    assert!(times_said(&w, "The coffer bursts apart!") == 0);
     assert!(lying(&w, FIRE, "gem") < 200, "gems are not spared");
 }
 
@@ -351,7 +354,7 @@ fn pick_lock_springs_the_trap() {
 #[test]
 fn a_picked_lock_opens_the_trapped_chest() {
     let (w, _) = pick_the_spear_coffer();
-    assert!(said(&w, "You pick the lock and open the coffer."));
+    assert!(times_said(&w, "You pick the lock and open the coffer.") > 0);
     assert_eq!(terrain(&w, SPEAR), "chest_open");
 }
 
@@ -372,7 +375,7 @@ fn disarming_a_chest_leaves_it_shut_and_failing_badly_at_a_burst_blows_it_apart(
     below(&mut w, 9);
     rig(&mut w, ALARM, |c| c == Checked::Made);
     run(&mut w, "disarm:N");
-    assert!(said(&w, "You disarm the alarm trap."));
+    assert!(times_said(&w, "You disarm the alarm trap.") > 0);
     assert!(!trapped(&w, ALARM));
     assert_eq!(terrain(&w, ALARM), "chest", "still shut");
 
@@ -391,9 +394,9 @@ fn disarming_a_chest_leaves_it_shut_and_failing_badly_at_a_burst_blows_it_apart(
         |c| matches!(c, Checked::Failed { by } if by >= 5),
     );
     run(&mut w, "disarm:N");
-    assert!(said(&w, "You set off the fireball trap!"));
+    assert!(times_said(&w, "You set off the fireball trap!") > 0);
     assert_eq!(terrain(&w, FIRE), "chest_smashed");
-    assert!(said(&w, "The coffer is blown apart!"));
+    assert!(times_said(&w, "The coffer is blown apart!") > 0);
 }
 
 #[test]
@@ -402,7 +405,7 @@ fn searching_finds_a_chests_trap_by_the_chests_sign() {
     train(&mut w, "search", 40);
     run(&mut w, "search:100");
     assert!(
-        said(&w, "You notice that the coffer is trapped: an arrow trap."),
+        times_said(&w, "You notice that the coffer is trapped: an arrow trap.") > 0,
         "{:?}",
         w.messages().iter().map(|m| &m.text).collect::<Vec<_>>()
     );
@@ -434,14 +437,8 @@ fn chest_wise_sees_a_chests_trap() {
             .iter()
             .all(|p| level.traps[p].known)
     );
-    assert!(said(
-        &w,
-        "You notice that the coffer is trapped: an arrow trap."
-    ));
-    assert!(said(
-        &w,
-        "You notice that the kist is trapped: a frost trap."
-    ));
+    assert!(times_said(&w, "You notice that the coffer is trapped: an arrow trap.") > 0);
+    assert!(times_said(&w, "You notice that the kist is trapped: a frost trap.") > 0);
     assert_eq!(w.perception().trap(FIRE), w.content().trap_id("fireball"));
 }
 

@@ -81,9 +81,9 @@ mod tests {
 
     #[test]
     fn the_shipped_registers_fit_the_content() {
-        let content = ascmearc_assets::content().expect("content");
+        let content = crate::wiki::util::builtin();
         let langs = crate::lang::load(&crate::workspace_root().join("assets/lang")).expect("loads");
-        let (races, spoken) = crate::lang::content_voices(&content);
+        let (races, spoken) = crate::lang::content_voices(content);
         let report = check_registers(&langs, &races, &spoken);
         assert!(report.errors.is_empty(), "{:?}", report.errors);
     }

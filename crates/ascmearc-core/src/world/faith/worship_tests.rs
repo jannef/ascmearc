@@ -9,7 +9,7 @@ use crate::ability::Ability;
 use crate::alignment::Score;
 use crate::content::Standing;
 use crate::piety::Piety;
-use crate::test_support::{english_of, said_text as said};
+use crate::test_support::{english_of, times_said};
 use crate::time::{DAWN, Duration};
 use crate::world::*;
 
@@ -86,14 +86,14 @@ fn nothing_to_mend_at_your_altar_is_worship_and_costs_nothing() {
     let mut w = at(&own("mynster"), "mynster", 0);
     let worship = rules(&w);
     assert!(pray(&mut w) > 0, "a prayer's time");
-    assert!(said(&w, "You worship."));
-    assert!(!said(&w, "You have nothing to pray for."));
+    assert!(times_said(&w, "You worship.") > 0);
+    assert!(times_said(&w, "You have nothing to pray for.") == 0);
     assert_eq!(piety(&w), worship.piety);
     assert_eq!(w.state.progress.prayer, None, "no strain");
     // A dark faith at an unhallowed altar, in the dark's words.
     let mut w = at(&own("howl"), "howl", 0);
     pray(&mut w);
-    assert!(said(&w, "You bow to the dark."));
+    assert!(times_said(&w, "You bow to the dark.") > 0);
     assert_eq!(piety(&w), worship.piety);
 }
 
@@ -103,8 +103,8 @@ fn an_ailment_your_standing_mends_is_the_prayer_not_worship() {
     hurt(&mut w);
     pray(&mut w);
     assert!(healed(&w));
-    assert!(said(&w, "You kneel and pray."));
-    assert!(!said(&w, "You worship."));
+    assert!(times_said(&w, "You kneel and pray.") > 0);
+    assert!(times_said(&w, "You worship.") == 0);
     assert_eq!(piety(&w), -25, "the half price");
 }
 
@@ -121,16 +121,16 @@ fn worship_stops_at_the_cap_and_says_so() {
         .insert(faith, Piety::new(worship.cap - 1));
     pray(&mut w);
     assert_eq!(piety(&w), worship.cap);
-    assert!(!said(&w, "Your god has all it wants of your worship."));
+    assert!(times_said(&w, "Your god has all it wants of your worship.") == 0);
     // At the cap: the line, then the hint, and nothing more, the next day too.
     next_dawn(&mut w);
     assert!(pray(&mut w) > 0);
-    assert!(said(&w, "Your god has all it wants of your worship."));
+    assert!(times_said(&w, "Your god has all it wants of your worship.") > 0);
     assert_eq!(piety(&w), worship.cap);
     // Above it (deeds took it there): the same.
     let mut w = at(&own("mynster"), "mynster", 300);
     pray(&mut w);
-    assert!(said(&w, "Your god has all it wants of your worship."));
+    assert!(times_said(&w, "Your god has all it wants of your worship.") > 0);
     assert_eq!(piety(&w), 300);
 }
 
@@ -143,7 +143,7 @@ fn anointed_worship_stops_at_the_cap() {
     let faith = w.state.player().rare().faith.expect("a faith");
     (w.state.progress.piety).insert(faith, Piety::new(worship.cap - worship.piety));
     pray(&mut w);
-    assert!(said(&w, "You worship."));
+    assert!(times_said(&w, "You worship.") > 0);
     assert_eq!(piety(&w), worship.cap);
 }
 
@@ -154,10 +154,10 @@ fn worship_counts_once_a_day_and_again_after_the_dawn() {
     assert_eq!(worship.daily, 1);
     pray(&mut w);
     assert_eq!(piety(&w), worship.piety);
-    assert!(!said(&w, "Your god has had your worship today."));
+    assert!(times_said(&w, "Your god has had your worship today.") == 0);
     // Again the same day: the hint, nothing more.
     pray(&mut w);
-    assert!(said(&w, "Your god has had your worship today."));
+    assert!(times_said(&w, "Your god has had your worship today.") > 0);
     assert_eq!(piety(&w), worship.piety);
     // Just before the dawn, still the same day.
     let dawn = w.state.time.next_at(DAWN);
@@ -181,8 +181,8 @@ fn a_god_that_does_not_hear_you_takes_your_worship_at_its_altar() {
     let worship = rules(&w);
     hurt(&mut w);
     assert!(pray(&mut w) > 0);
-    assert!(said(&w, "You worship."));
-    assert!(!said(&w, "You pray, but the Light does not know you."));
+    assert!(times_said(&w, "You worship.") > 0);
+    assert!(times_said(&w, "You pray, but the Light does not know you.") == 0);
     assert!(!healed(&w), "nothing mended");
     assert_eq!(piety(&w), -15 + worship.piety);
     assert_eq!(w.state.progress.prayer, None);
@@ -193,7 +193,10 @@ fn a_god_that_does_not_hear_you_takes_your_worship_at_its_altar() {
         w.standing(w.state.player().rare().faith.expect("faith")),
         Standing::Heard
     );
-    assert!(said(&w, "The Light hears you."), "the band's note");
+    assert!(
+        times_said(&w, "The Light hears you.") > 0,
+        "the band's note"
+    );
     // From the bottom: Shunned, the same, a day at a time.
     let mut w = at(&own("mynster"), "mynster", -200);
     pray(&mut w);
@@ -207,14 +210,14 @@ fn away_from_an_altar_nothing_changes() {
     let player = w.state.player;
     w.state.actors.get_mut(&player).expect("player").pos = AWAY;
     assert_eq!(pray(&mut w), 0);
-    assert!(said(&w, "You have nothing to pray for."));
+    assert!(times_said(&w, "You have nothing to pray for.") > 0);
     assert_eq!(piety(&w), 0);
     // Unheard and hurt: silence.
     let mut w = at(&own("mynster"), "mynster", -15);
     w.state.actors.get_mut(&player).expect("player").pos = AWAY;
     hurt(&mut w);
     assert!(pray(&mut w) > 0);
-    assert!(said(&w, "You pray, but the Light does not know you."));
+    assert!(times_said(&w, "You pray, but the Light does not know you.") > 0);
     assert_eq!(piety(&w), -15);
     assert_eq!(w.state.progress.worship, None);
 }
@@ -224,13 +227,13 @@ fn the_other_sides_altar_and_an_old_one_take_no_worship() {
     // The other side's: heresy, as ever.
     let mut w = at(&own("dark"), "mynster", 400);
     pray(&mut w);
-    assert!(!said(&w, "You worship."));
-    assert!(said(&w, "Your god sees where you kneel."));
+    assert!(times_said(&w, "You worship.") == 0);
+    assert!(times_said(&w, "Your god sees where you kneel.") > 0);
     assert_eq!(w.state.progress.worship, None);
     // An old one: the gamble.
     let mut w = at(&side("unaligned"), "mynster", 0);
     pray(&mut w);
-    assert!(!said(&w, "You worship."));
+    assert!(times_said(&w, "You worship.") == 0);
     assert_eq!(w.state.progress.worship, None);
 }
 
@@ -242,12 +245,12 @@ fn the_big_ones_worship_only_at_their_own_altar() {
     let worship = rules(&w);
     hurt(&mut w);
     pray(&mut w);
-    assert!(said(&w, "You hum with the stones."));
+    assert!(times_said(&w, "You hum with the stones.") > 0);
     assert_eq!(piety(&w), -50 + worship.piety);
     // Another faith's altar takes none.
     let mut w = at(&own("mynster"), "big_ones", -50);
     pray(&mut w);
-    assert!(!said(&w, "You worship."));
+    assert!(times_said(&w, "You worship.") == 0);
     assert_eq!((piety(&w), w.state.progress.worship), (-50, None));
 }
 
@@ -280,5 +283,5 @@ fn the_days_worship_saves_and_loads() {
     assert_eq!(back.state_hash(), w.state_hash());
     // The loaded run knows it has worshipped today.
     pray(&mut back);
-    assert!(said(&back, "Your god has had your worship today."));
+    assert!(times_said(&back, "Your god has had your worship today.") > 0);
 }

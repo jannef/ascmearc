@@ -195,10 +195,7 @@ pub fn mark(content: &Content, equipment: &Equipment, item: usize) -> Option<Arg
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn content() -> Content {
-        Content::builtin().expect("built-in content")
-    }
+    use crate::test_support::builtin as content;
 
     /// What an actor wears is one boxed list of slots and positions, empty for most creatures: 16
     /// bytes inline and no allocation while nothing is worn.

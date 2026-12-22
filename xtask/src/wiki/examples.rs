@@ -63,7 +63,7 @@ fn word(n: i32) -> String {
 }
 
 fn content() -> Arc<Content> {
-    Arc::new(ascmearc_assets::content().expect("content"))
+    super::util::builtin().clone()
 }
 
 /// A fresh run of the first campaign's start as `character` with its starting kit, as

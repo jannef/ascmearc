@@ -45,7 +45,7 @@ fn cell(content: &Content) -> &Vault {
 
 #[test]
 fn the_showcase_pair_loads() {
-    let content = Content::builtin().expect("content");
+    let content = crate::test_support::builtin();
     let seals = content.seals();
     assert_eq!(seals.mark("crown").expect("crown").scope, SealScope::Run);
     // The gate: between the antechamber and the cell, opening from the cell, to the east.
@@ -174,7 +174,7 @@ fn marks_are_ordered() {
 
 #[test]
 fn a_turned_vault_keeps_its_gates_inner_side() {
-    let content = Content::builtin().expect("content");
+    let content = crate::test_support::builtin();
     let vault = cell(&content);
     for turn in Turn::ALL {
         let turned = vault.turned(turn);

@@ -3,10 +3,12 @@
 //! and the draws a cast makes. Spells the casters do not have are
 //! tried as the wizard's Arcane bolt, its file replaced (the ability's id is the spell's).
 
-use super::caster_tests::{kobold, kobold_at, reach, sp, world_with};
 use crate::action::Event;
 use crate::combat::Strike;
-use crate::test_support::{Rolled, draws, last, rig_each, run, scene};
+use crate::test_support::{
+    Rolled, draws, kobold_at, last, learn, level_to_spent, no_miscasts, rig_each, run, scene,
+    showcase_caster, spell_id,
+};
 use crate::world::*;
 
 use crate::stats::{PerStat, Stat, Stats};
@@ -38,11 +40,11 @@ fn only(w: &mut World, target: ActorId) {
 
 /// A level-18 wizard knowing Arcane bolt, with `content`.
 fn wizard(content: Arc<Content>) -> World {
-    let mut w = world_with(content, "wizard");
-    reach(&mut w, 18);
+    let mut w = showcase_caster(content, "wizard");
+    level_to_spent(&mut w, 18);
     w.player_mut()
         .spells
-        .insert(sp("arcane_bolt"), crate::skills::Trained::at(10));
+        .insert(spell_id("arcane_bolt"), crate::skills::Trained::at(10));
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_forgets("frugal_caster");
@@ -88,7 +90,7 @@ fn ray_at_a_kobold() -> (World, ActorId, String) {
     let content =
         content_with_bolt("shape = \"ray\"\nresolution = \"attack\"\nrange = 6\ndamage = \"3d6\"");
     let mut w = wizard(content);
-    let target = kobold(&mut w, 1, 10_000);
+    let target = kobold_at(&mut w, (1, 0), 10_000);
     let label = format!("cast/strike/player/{}", w.state.actors.key(target));
     (w, target, label)
 }
@@ -142,7 +144,7 @@ fn nothing_holds_an_attack_spells_critical() {
 fn auto_cast(body: &str) -> (Vec<Strike>, i32, i32) {
     let body = format!("{body}\ndamage = \"2d6\"");
     let mut w = wizard(content_with_bolt(&body));
-    let target = kobold(&mut w, 2, 10_000);
+    let target = kobold_at(&mut w, (2, 0), 10_000);
     // A bolt's roll is its target's; a line's, one for all it strikes (`spell.rs`).
     let label = match body.contains("line") {
         true => "spell/bolt/player".to_string(),
@@ -186,7 +188,7 @@ fn evasion_halves_an_area_but_not_a_bolt() {
         // The same cast against the same roll, the kobold with Evasion and without.
         let hurt = |evades: bool| {
             let mut w = wizard(content.clone());
-            let target = kobold(&mut w, 2, 10_000);
+            let target = kobold_at(&mut w, (2, 0), 10_000);
             if evades {
                 let kobold = w.state.actors.get_mut(&target).expect("there");
                 kobold.take_talent(&content, "evasion", None);
@@ -207,8 +209,8 @@ fn a_line_strikes_everyone_on_it_and_a_bolt_the_first() {
         ("shape = \"bolt\"\nresolution = \"auto\"\nrange = 6", false),
     ] {
         let mut w = wizard(content_with_bolt(&format!("{body}\ndamage = \"2d6\"")));
-        let near = kobold(&mut w, 2, 100);
-        let far = kobold(&mut w, 4, 100);
+        let near = kobold_at(&mut w, (2, 0), 100);
+        let far = kobold_at(&mut w, (4, 0), 100);
         w.apply(&Action::Cast(
             "arcane_bolt".into(),
             Some(Pos::new(w.player_pos().x + 4, w.player_pos().y)),
@@ -251,7 +253,7 @@ fn touch_wizard() -> (World, ActorId) {
     let mut w = wizard(content_with_bolt(
         "shape = \"touch\"\nresolution = \"touch\"\ndamage = \"3d6\"",
     ));
-    let target = kobold(&mut w, 2, 10_000);
+    let target = kobold_at(&mut w, (2, 0), 10_000);
     (w, target)
 }
 
@@ -321,9 +323,9 @@ fn take_every_cut(w: &mut World) {
 
 #[test]
 fn a_stack_of_mana_cuts_never_takes_a_spell_below_half() {
-    let mut w = wizard(super::caster_tests::quiet());
+    let mut w = wizard(no_miscasts());
     let content = w.content().clone();
-    let bolt = content.spell_of(sp("arcane_bolt")).expect("the bolt");
+    let bolt = content.spell_of(spell_id("arcane_bolt")).expect("the bolt");
     let plain = w.state.player().spell_cost(&content, bolt);
     take_every_cut(&mut w);
     assert_eq!(w.state.player().spell_cost(&content, bolt), least(plain));
@@ -333,7 +335,9 @@ fn a_stack_of_mana_cuts_never_takes_a_spell_below_half() {
 fn a_cast_under_a_stack_of_mana_cuts_spends_half() {
     let (mut w, target) = touch_wizard();
     let content = w.content().clone();
-    let touch = content.spell_of(sp("arcane_bolt")).expect("the touch");
+    let touch = content
+        .spell_of(spell_id("arcane_bolt"))
+        .expect("the touch");
     let plain = w.state.player().spell_cost(&content, touch);
     take_every_cut(&mut w);
     cast_at(&mut w, (1, 0), (target, (1, 0)));
@@ -342,14 +346,14 @@ fn a_cast_under_a_stack_of_mana_cuts_spends_half() {
 
 #[test]
 fn armour_makes_spells_dearer() {
-    let mut w = world_with(super::caster_tests::quiet(), "wizard");
-    reach(&mut w, 18);
-    super::caster_tests::learn(&mut w, "arcane_bolt");
+    let mut w = showcase_caster(no_miscasts(), "wizard");
+    level_to_spent(&mut w, 18);
+    learn(&mut w, "arcane_bolt");
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_forgets("frugal_caster");
     let content = w.content().clone();
-    let bolt = content.spell_of(sp("arcane_bolt")).expect("the bolt");
+    let bolt = content.spell_of(spell_id("arcane_bolt")).expect("the bolt");
     assert_eq!(w.state.player().spell_cost(&content, bolt), 11);
     let plate = content.object_id("plate_armour").expect("plate");
     let me = w.player_mut();
@@ -362,20 +366,23 @@ fn armour_makes_spells_dearer() {
     assert_eq!(w.state.player().armour_spell_cost(&content), 44);
     // 6 × 1.8 × 1.44 = 15.55.
     assert_eq!(w.state.player().spell_cost(&content, bolt), 16);
-    assert_eq!(w.perception().own_spell_cost(sp("arcane_bolt")), Some(16));
+    assert_eq!(
+        w.perception().own_spell_cost(spell_id("arcane_bolt")),
+        Some(16)
+    );
 }
 
 #[test]
 fn willpower_climbs_the_reach_ladder_to_its_last_rung() {
-    let mut w = world_with(super::caster_tests::quiet(), "wizard");
-    reach(&mut w, 18);
+    let mut w = showcase_caster(no_miscasts(), "wizard");
+    level_to_spent(&mut w, 18);
     // The shipped Arcane bolt: length 6; `willpower 14 7, 18 8`, the old rounding's values.
     let mut reach_at = |score: u8| {
         let mut scores = PerStat::splat(14);
         scores[Stat::Willpower] = score;
         w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
         w.perception()
-            .own_spell_reach(sp("arcane_bolt"))
+            .own_spell_reach(spell_id("arcane_bolt"))
             .and_then(|r| r.range)
     };
     assert_eq!(
@@ -393,8 +400,8 @@ fn willpower_climbs_the_reach_ladder_to_its_last_rung() {
 
 #[test]
 fn a_spell_without_a_roll_draws_its_spellcraft_check_alone() {
-    let mut w = world_with(super::caster_tests::quiet(), "priest");
-    reach(&mut w, 3);
+    let mut w = showcase_caster(no_miscasts(), "priest");
+    level_to_spent(&mut w, 3);
     let rng = draws(&w);
     let mut events = Vec::new();
     let spent = w.cast_spell("blessing", None, &mut events);
@@ -421,7 +428,7 @@ const LADDER_BOLT: &str = "shape = \"bolt\"\nresolution = \"auto\"\nrange = 6\nd
 /// The player's own roll for Arcane bolt now, as text.
 fn own_roll(w: &World) -> String {
     let content = w.content().clone();
-    let bolt = content.spell(sp("arcane_bolt"));
+    let bolt = content.spell(spell_id("arcane_bolt"));
     let roll = w.state.player().spell_roll(&content, bolt, CastBy::Own);
     roll.map(|r| r.to_string()).unwrap_or_default()
 }
@@ -457,7 +464,7 @@ fn the_rung_is_the_count_of_rungs_the_score_reaches() {
 fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
     let content = content_with_bolt(LADDER_BOLT);
     let mut w = wizard(content.clone());
-    let target = kobold(&mut w, 2, 10_000);
+    let target = kobold_at(&mut w, (2, 0), 10_000);
     only(&mut w, target);
     for score in [10, 13, 16, 19] {
         scores(&mut w, &[(Stat::Intelligence, score)]);
@@ -467,12 +474,12 @@ fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
             let mut rng = crate::test_support::peek(&w, &label);
             // The Spellcraft check, and on a failure its total (`miscast.rs`).
             w.player_mut().weapon_skills = Default::default();
-            let (me, bolt) = (w.state.player(), content.spell(sp("arcane_bolt")));
+            let (me, bolt) = (w.state.player(), content.spell(spell_id("arcane_bolt")));
             let check = format!("miscast/check/{}", me.key);
             let failed = crate::check::roll(
                 &mut crate::test_support::peek(&w, &check),
                 me.cast_bonus(&content, bolt),
-                me.cast_difficulty(&content, (sp("arcane_bolt"), bolt)),
+                me.cast_difficulty(&content, (spell_id("arcane_bolt"), bolt)),
             ) != crate::check::Checked::Made;
             let before = draws(&w);
             let (_, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
@@ -495,9 +502,9 @@ fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
 /// the cost, the to-hit stay.
 #[test]
 fn a_rungs_boundary_changes_the_roll_and_nothing_else() {
-    let mut w = wizard(super::caster_tests::quiet());
+    let mut w = wizard(no_miscasts());
     let content = w.content().clone();
-    let fireball = content.spell(sp("fireball"));
+    let fireball = content.spell(spell_id("fireball"));
     let read = |w: &World| {
         let me = w.state.player();
         (
@@ -525,7 +532,7 @@ fn sure_hand_sends_back(again: impl Fn(i32) -> bool) -> (i32, u64) {
     w.player_takes("sure_hand", None);
     scores(&mut w, &[(Stat::Intelligence, 13)]);
     assert_eq!(own_roll(&w), "3d6");
-    let target = kobold(&mut w, 2, 10_000);
+    let target = kobold_at(&mut w, (2, 0), 10_000);
     only(&mut w, target);
     let label = format!("cast/auto/player/{}", w.state.actors.key(target));
     crate::test_support::rig(&mut w, &label, |rng| {
@@ -565,7 +572,7 @@ fn a_spell_that_names_intelligence_aims_by_it() {
     ));
     let content = w.content().clone();
     scores(&mut w, &[(Stat::Intelligence, 18), (Stat::Dexterity, 4)]);
-    let bolt = content.spell(sp("arcane_bolt"));
+    let bolt = content.spell(spell_id("arcane_bolt"));
     assert_eq!(w.state.player().spell_to_hit(&content, bolt), 4);
 }
 
@@ -576,6 +583,6 @@ fn a_spell_that_names_no_aim_aims_by_dexterity() {
     ));
     let content = w.content().clone();
     scores(&mut w, &[(Stat::Intelligence, 18), (Stat::Dexterity, 4)]);
-    let bolt = content.spell(sp("arcane_bolt"));
+    let bolt = content.spell(spell_id("arcane_bolt"));
     assert_eq!(w.state.player().spell_to_hit(&content, bolt), -3);
 }

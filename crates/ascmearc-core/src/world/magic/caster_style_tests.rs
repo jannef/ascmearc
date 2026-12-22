@@ -5,11 +5,12 @@
 //! ranks do to a rolling spell's roll, the critical held by nothing, Battle caster's armour and
 //! Spell guard, the style marked in use, and the classes' starting ranks.
 
-use super::caster_tests::{kobold, reach, sp, world_with};
 use crate::action::Event;
 use crate::combat::Strike;
 use crate::content::{Role, WeaponSkillId};
-use crate::test_support::{run, said, scene};
+use crate::test_support::{
+    kobold_at, learn, level_to_spent, no_miscasts, run, said, scene, showcase_caster, spell_id,
+};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
@@ -29,18 +30,18 @@ fn content_with_bolt(body: &str) -> Arc<Content> {
 fn ray_wizard() -> World {
     let content =
         content_with_bolt("shape = \"ray\"\nresolution = \"attack\"\nrange = 8\ndamage = \"3d6\"");
-    let mut w = world_with(content, "wizard");
-    reach(&mut w, 18);
-    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
+    let mut w = showcase_caster(content, "wizard");
+    level_to_spent(&mut w, 18);
+    learn(&mut w, "arcane_bolt");
     w
 }
 
 /// A level-18 wizard whose Arcane bolt is a touch (an attack roll beside the caster, 3d6).
 fn touch_wizard() -> World {
     let content = content_with_bolt("shape = \"touch\"\nresolution = \"touch\"\ndamage = \"3d6\"");
-    let mut w = world_with(content, "wizard");
-    reach(&mut w, 18);
-    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
+    let mut w = showcase_caster(content, "wizard");
+    level_to_spent(&mut w, 18);
+    learn(&mut w, "arcane_bolt");
     w
 }
 
@@ -101,7 +102,7 @@ fn hits(strikes: &[Strike]) -> usize {
 
 #[test]
 fn the_classes_that_cast_start_on_the_ladder_and_warriors_do_not() {
-    let content = super::caster_tests::quiet();
+    let content = no_miscasts();
     // A character of `class` with their creation picks drawn at random.
     let start = |class: &str| {
         let spec: crate::character::CharacterSpec =
@@ -197,7 +198,7 @@ fn trained_styles(w: &World) -> Vec<&'static str> {
 #[test]
 fn a_ray_trains_sniper_wherever_it_is_aimed_and_an_area_no_style() {
     let mut w = ray_wizard();
-    let target = kobold(&mut w, 5, 10_000);
+    let target = kobold_at(&mut w, (5, 0), 10_000);
     // A burst rolls no attack: no style trains.
     values(&mut w, &[("sniper", 10)]);
     cast(&mut w, "fireball", Some((5, 0)));
@@ -253,7 +254,7 @@ fn a_spell_on_oneself_out_of_armour_trains_no_style() {
 #[test]
 fn a_touch_that_rolls_to_hit_trains_toucher_and_a_touch_heal_no_style() {
     let mut w = touch_wizard();
-    let target = kobold(&mut w, 1, 10_000);
+    let target = kobold_at(&mut w, (1, 0), 10_000);
     // A heal laid on the creature beside: a touch, but no attack roll.
     w.state.actors.get_mut(&target).expect("there").hp = 1;
     values(&mut w, &[]);
@@ -269,7 +270,7 @@ fn a_touch_that_rolls_to_hit_trains_toucher_and_a_touch_heal_no_style() {
     assert_eq!(marks(&w, "toucher"), style_earned(&w, landed, level, 0));
     let content = w.content().clone();
     let me = w.state.player();
-    let touch = me.spell_skills(&content, content.spell(sp("arcane_bolt")));
+    let touch = me.spell_skills(&content, content.spell(spell_id("arcane_bolt")));
     assert_eq!(touch.style, Some(skill(&w, "toucher")));
     assert_eq!(touch.skill, None, "no school's skill");
 }
@@ -285,7 +286,7 @@ fn in_hindering_armour_every_spell_trains_battle_caster_with_full_marks() {
     assert_eq!(trained_styles(&w), ["battle_caster"]);
     assert_eq!(marks(&w, "battle_caster"), style_earned(&w, true, own, 10));
     // A spell that never rolls to hit, from afar: a success against the one it struck.
-    let target = kobold(&mut w, 3, 10_000);
+    let target = kobold_at(&mut w, (3, 0), 10_000);
     values(&mut w, &[("battle_caster", 10)]);
     cast(&mut w, "magic_missile", Some((3, 0)));
     assert_eq!(trained_styles(&w), ["battle_caster"]);
@@ -306,8 +307,8 @@ fn in_hindering_armour_every_spell_trains_battle_caster_with_full_marks() {
 fn snipers_reach_a_cell_farther_from_rank_five() {
     let mut w = ray_wizard();
     let content = w.content().clone();
-    let ray = content.spell(sp("arcane_bolt"));
-    let missile = content.spell(sp("magic_missile"));
+    let ray = content.spell(spell_id("arcane_bolt"));
+    let missile = content.spell(spell_id("magic_missile"));
     let range = |w: &mut World, spell, value: u16| {
         values(w, &[("sniper", value)]);
         (w.state.player().spell_reach(&content, spell).range).expect("a range")
@@ -324,7 +325,7 @@ fn snipers_reach_a_cell_farther_from_rank_five() {
     let at = Some(Pos::new(w.player_pos().x + base + 1, w.player_pos().y));
     w.player_mut()
         .spells
-        .insert(sp("arcane_bolt"), crate::skills::Trained::at(10));
+        .insert(spell_id("arcane_bolt"), crate::skills::Trained::at(10));
     w.player_mut().mana = 60;
     values(&mut w, &[("sniper", 40)]);
     assert!(!w.apply(&Action::Cast("arcane_bolt".into(), at)).took_turn);
@@ -355,7 +356,7 @@ fn a_touch_reaches_the_cell_beside_and_no_farther() {
         "cure_wounds",
         "mend",
     ] {
-        let reach = me.spell_reach(&content, content.spell(sp(id)));
+        let reach = me.spell_reach(&content, content.spell(spell_id(id)));
         assert_eq!((reach.range, reach.radius), (Some(1), None), "{id}");
     }
 }
@@ -367,7 +368,7 @@ fn touchers_bonus_reaches_a_touch_that_rolls_to_hit_from_rank_four() {
     // The roll of `id` as the menu shows it, with Toucher at `value`.
     let shown = |w: &mut World, id: &str, value: u16| {
         values(w, &[("toucher", value)]);
-        let spell = content.spell(sp(id));
+        let spell = content.spell(spell_id(id));
         let roll = w.state.player().spell_roll(&content, spell, CastBy::Own);
         roll.expect("a roll").to_string()
     };
@@ -399,7 +400,7 @@ fn battle_caster_is_marked_in_use_in_hindering_armour_only() {
 fn bolt_benefit(w: &World, distance: i32) -> crate::content::Benefit {
     let content = w.content();
     let me = w.state.player();
-    let skills = me.spell_skills(content, content.spell(sp("arcane_bolt")));
+    let skills = me.spell_skills(content, content.spell(spell_id("arcane_bolt")));
     let spells = content.weapon_skills().spell_attacks();
     me.benefit_of(content, skills).at_distance(distance, spells)
 }
@@ -444,7 +445,7 @@ fn sniper_aims_better_and_widens_its_critical_range_at_five_cells_and_more() {
 /// A Toucher-100 wizard and a kobold beside them, the kobold's key.
 fn touching() -> (World, ActorId, String) {
     let mut w = touch_wizard();
-    let target = kobold(&mut w, 1, 10_000);
+    let target = kobold_at(&mut w, (1, 0), 10_000);
     values(&mut w, &[("toucher", 100)]);
     let label = format!("cast/strike/player/{}", w.state.actors.key(target));
     (w, target, label)
@@ -480,7 +481,7 @@ fn a_touch_critical_passes_the_old_touch_cap() {
 
 #[test]
 fn sniper_and_toucher_teach_no_ability() {
-    let content = super::caster_tests::quiet();
+    let content = no_miscasts();
     let table = content.weapon_skills();
     let styles = [table.id("sniper"), table.id("toucher")];
     assert!(styles.iter().all(Option::is_some));
@@ -534,7 +535,7 @@ fn in_armour_battle_caster_is_the_style() {
 fn landed_in_plate() -> (World, i32) {
     let mut w = ray_wizard();
     in_plate(&mut w);
-    let target = kobold(&mut w, 3, 10_000);
+    let target = kobold_at(&mut w, (3, 0), 10_000);
     values(&mut w, &[("battle_caster", 40)]);
     let bare = w.defence_of(w.state.player).total();
     crate::test_support::rig_trial(
@@ -573,7 +574,7 @@ fn spell_guards_ward_goes_with_the_casters_next_action() {
 #[test]
 fn a_cast_sequence_replays_exactly() {
     let mut w = ray_wizard();
-    kobold(&mut w, 3, 10_000);
+    kobold_at(&mut w, (3, 0), 10_000);
     let here = w.player_pos();
     let at = format!("{},{}", here.x + 3, here.y);
     let script = format!("use:arcane_bolt:{at} use:arcane_bolt:{at} use:arcane_bolt:{at}");

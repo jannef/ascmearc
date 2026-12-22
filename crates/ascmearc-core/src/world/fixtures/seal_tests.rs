@@ -6,7 +6,7 @@
 use crate::content::{SealGate, SealStone};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{builtin, last_text, run, said_text};
+use crate::test_support::{builtin, last_text, run, times_said};
 use crate::world::*;
 
 const HOLDS: &str = "The gate does not move. It bears the sign of the hand.";
@@ -89,10 +89,7 @@ fn a_gate_opens_for_good_when_bumped_from_its_inner_side() {
         w.apply(&Action::Move(dir));
         assert_eq!(at(&w, g), "seal_gate_open", "from {from:?}");
         assert_eq!(w.player_pos(), inside, "the bump opens it, no step");
-        assert!(said_text(
-            &w,
-            "From this side the gate swings open, and stays open."
-        ));
+        assert!(times_said(&w, "From this side the gate swings open, and stays open.") > 0);
         assert!(w.state.time > time, "it takes a door's time");
         // Open, it is walked through both ways.
         w.apply(&Action::Move(dir));
@@ -205,7 +202,7 @@ fn a_teleport_fails_for_the_player_and_a_creature() {
         assert!(!w.teleport_away(victim, &mut Vec::new()));
         assert_eq!(w.state.actors[&victim].pos, here);
     }
-    assert!(said_text(&w, FAILS));
+    assert!(times_said(&w, FAILS) > 0);
 }
 
 #[test]
@@ -219,8 +216,8 @@ fn a_potion_of_blinking_fails() {
     let here = w.player_pos();
     run(&mut w, "eat:a");
     assert_eq!(w.player_pos(), here);
-    assert!(said_text(&w, FAILS));
-    assert!(!said_text(&w, "In a blink, you are elsewhere."));
+    assert!(times_said(&w, FAILS) > 0);
+    assert!(times_said(&w, "In a blink, you are elsewhere.") == 0);
 }
 
 #[test]
@@ -245,7 +242,7 @@ fn a_teleport_works_where_the_level_lets_it() {
     let (player, here) = (w.state.player, w.player_pos());
     assert!(w.teleport_away(player, &mut Vec::new()));
     assert_ne!(w.player_pos(), here);
-    assert!(!said_text(&w, FAILS));
+    assert!(times_said(&w, FAILS) == 0);
 }
 
 #[test]
@@ -289,7 +286,7 @@ fn a_hostile_ghost_seen_in_a_gate_is_struck_not_bumped() {
     let time = w.state.time;
     w.apply(&Action::Move(Dir::E));
     assert!(w.state.time > time, "a blow takes time");
-    assert!(!said_text(&w, HOLDS), "not told the sign");
+    assert!(times_said(&w, HOLDS) == 0, "not told the sign");
     assert_eq!(at(&w, g), "seal_gate");
     assert_eq!(w.player_pos(), here);
 }

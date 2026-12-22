@@ -261,14 +261,14 @@ mod tests {
         assert_eq!(worth(5), "a little good");
         assert_eq!(worth(-100), "strongly evil");
         assert_eq!(worth(-200), "very strongly evil");
-        let content = ascmearc_assets::content().expect("content");
-        let start = alignment_start(&content);
+        let content = crate::wiki::util::builtin();
+        let start = alignment_start(content);
         // Drow and duergar first (by name): a paladin of either starts Neutral, a dwarf Good.
         assert!(
             start.contains("| Paladin | Neutral (+100) | Neutral (+100) | Good (+550) |"),
             "{start}"
         );
-        let bands = alignment_bands(&content);
+        let bands = alignment_bands(content);
         assert!(bands.contains("| Saintly | +750 to +1000 |"), "{bands}");
         assert!(
             bands.contains("| Neutral | \u{2212}149 to +149 |"),
@@ -278,7 +278,7 @@ mod tests {
             bands.contains("| Wicked | \u{2212}1000 to \u{2212}750 |"),
             "{bands}"
         );
-        let deeds = alignment_deeds(&content);
+        let deeds = alignment_deeds(content);
         assert!(
             deeds.contains("| very strongly evil | \u{2212}150 |"),
             "{deeds}"

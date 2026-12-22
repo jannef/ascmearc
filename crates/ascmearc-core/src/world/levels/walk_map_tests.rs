@@ -11,9 +11,8 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::SURFACE;
 use crate::geom::Pos;
 use crate::replay::Replay;
-use crate::test_support::{last_text, run, stand_at, world};
+use crate::test_support::{kobold_at, last_text, run, stand_at, world};
 use crate::world::World;
-use crate::world::magic::caster_tests::kobold_at;
 use crate::world::turn::record::Residency;
 
 /// The walk's start, a square of the map.

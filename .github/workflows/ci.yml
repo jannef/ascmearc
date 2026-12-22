@@ -110,12 +110,13 @@ jobs:
             echo "core=$core"
             echo "others=$others"
             # `Release configuration`: only what no other job checks. The manifests, the lock file,
-            # build scripts, and the toolchain; the assets crate; the core's music loader and
-            # `ContentFiles`, which the packed music's build script calls; the font; and each
-            # campaign's own file (its kind, its start), where a test campaign would come in. Not
-            # the rest of the content: core's tests load it, and refuse a file that names another
-            # campaign's.
-            echo "release=$(hits '(^|/)(Cargo\.toml|build\.rs)$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/(ascmearc-assets|ascmearc-core/src/content/(music|files\.rs))|^assets/(fonts/|campaigns/[^/]+/campaign\.toml$)')"
+            # build scripts, and the toolchain; the assets crate; the music's loader (in core, or
+            # moved to the sfx crate, #3970) and `ContentFiles`, which the packed music's build
+            # script calls; the font; and each campaign's own file (its kind, its start), where a
+            # test campaign would come in. Not the rest of the content: `cargo xtask lang --check`
+            # loads it without the test world on every PR, so what names something only that world
+            # has is refused there.
+            echo "release=$(hits '(^|/)(Cargo\.toml|build\.rs)$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/(ascmearc-assets|ascmearc-core/src/content/(music|files\.rs)|ascmearc-sfx/src/files)|^assets/(fonts/|campaigns/[^/]+/campaign\.toml$)')"
             # `wasm32 check`: what a build reads, and clippy's configuration (it lints for wasm32).
             echo "wasm=$(hits "$build|^clippy\.toml$")"
             # `cargo-deny`: the dependency graph, and the licences' configuration and output.
@@ -129,7 +130,7 @@ jobs:
             # The music check: what can move a rendered bit or a limit. The music's crates, the core's
             # loader of the music and the sounds (the budget), their files, the golden hashes, the
             # check itself, the manifests (libm, the profile), and the toolchain.
-            echo "music=$(hits '(^|/)Cargo\.toml$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/(ascmearc-(music|score|sfx|synth)/|ascmearc-core/src/content/(music|sound))|^assets/(music/|(.*/)?sounds/)|^tests/music/|^xtask/src/music')"
+            echo "music=$(hits '(^|/)Cargo\.toml$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/(ascmearc-(music|score|sfx|synth)/|ascmearc-core/src/content/(music|sound))|^assets/(music/|(.*/)?sounds/)|^tests/music/|^xtask/src/(music|sfx/mod\.rs)')"
             # The abcjs oracle: its tool, the score crate's corpus and notes, the game's pieces
             # and their notes.
             echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music|tests/music/abcjs)/|^xtask/src/(abc_oracle|main)\.rs$')"
@@ -177,7 +178,7 @@ jobs:
           OTHERS: ${{ needs.changes.outputs.others || '--workspace --exclude ascmearc-core' }}
           # insta lists every snapshot file a test reads here, for the orphan check (#1537).
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
-      # Here, where the crate is already built as a library (`core` builds only its tests).
+      # Here, where the crate is already built as a library (`core-build` builds only its tests).
       - name: Core's doc tests
         if: needs.changes.outputs.core != 'false'
         run: cargo test $PACKAGES --doc --locked -- crates/ascmearc-core/
@@ -193,7 +194,7 @@ jobs:
   # ascmearc-core's tests, built once: `core-build` compiles the test binary and `core` runs it in
   # shares, each beside a checkout at the same path (the tests read `assets/` and the snapshots
   # there). The crate keeps its tests in `src/`: a file under `tests/` would cost a second build
-  # of the crate (4 minutes), and not be run here. `linux` runs its doc tests.
+  # of the crate (4 minutes), and fails `Build`, which takes one binary. `linux` runs its doc tests.
   core-build:
     name: Core tests (build)
     needs: changes
@@ -211,7 +212,8 @@ jobs:
           cat executables
           [ "$(wc -l < executables)" = 1 ]
           mv "$(cat executables)" core-tests
-      # A tar, as an artifact loses the executable bit.
+      # A tar, as an artifact loses the executable bit. Kept for three days, so that the failed
+      # shares alone can be run again.
       - name: Pack
         run: tar --use-compress-program 'zstd -T0 -3' -cf core-tests.tar.zst core-tests
       - uses: actions/upload-artifact@v4
@@ -219,7 +221,7 @@ jobs:
           name: core-tests
           path: core-tests.tar.zst
           compression-level: 0
-          retention-days: 1
+          retention-days: 3
           overwrite: true
 
   # Every test the binary lists is in exactly one share. The modules are dealt out in turn, whole:
@@ -511,15 +513,26 @@ jobs:
           name: ascmearc-web
           path: target/web/
           if-no-files-found: error
+      # The engine's web host, for `engine-web-smoke`: here, where xtask, the tools, and the
+      # engine's crates for the web are already built. Non-blocking (the upload too), as its test is.
+      - name: Build the engine's web host
+        id: host
+        continue-on-error: true
+        run: cargo xtask engine-web
+      - uses: actions/upload-artifact@v4
+        if: steps.host.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: engine-web
+          path: target/engine-web/
+          if-no-files-found: error
+          retention-days: 1
 
   # The web build played in headless Chromium (#2234): a run made, five turns, a reload and Quit
   # both resumed (`xtask/web-smoke.mjs`; docs/dev/cli.md "`cargo xtask` commands in detail"). After `web`, from its
   # artifact, so on pushes to main (and manual runs) only, never on PRs. Non-blocking for now: it is not a required check, and a
   # failure leaves the run green. WebGPU on SwiftShader (no GPU on the runner). It runs the
   # one command `cargo xtask web-smoke` runs (the script serves the build), without building xtask.
-  # Then the engine's web host (#2227; docs/dev/cli.md "`cargo xtask` commands in detail"), whatever the
-  # game's run did: `cargo xtask engine-web` builds its example, and `xtask/engine-web-smoke.mjs`
-  # drives it as `cargo xtask engine-web-smoke` does.
   web-smoke:
     name: Web smoke test (headless Chromium)
     needs: web
@@ -542,39 +555,32 @@ jobs:
           node xtask/web-smoke.mjs "$(command -v google-chrome)" target/web \
             target/xtask/web-smoke.png "$RUNNER_TEMP/web-smoke-profile" 2>&1 | tee target/xtask/web-smoke-output.txt
           exit "${PIPESTATUS[0]}"
-      # xtask builds the engine's audio output for `sfx --play`: cpal needs ALSA's headers.
-      - name: Install system dependencies
-        if: ${{ !cancelled() }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
-      - name: Install pinned toolchain
-        if: ${{ !cancelled() }}
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-        if: ${{ !cancelled() }}
-      # As the `web` job installs them: the engine's page is built as the game's is.
-      - name: Install wasm-bindgen-cli
-        if: ${{ !cancelled() }}
-        run: |
-          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
-          if ! wasm-bindgen --version 2>/dev/null | grep -q " $version\$"; then
-            cargo install wasm-bindgen-cli --version "$version" --locked
-          fi
-      - name: Install binaryen
-        if: ${{ !cancelled() }}
-        run: |
-          version=133
-          archive="binaryen-version_${version}-x86_64-linux.tar.gz"
-          curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$archive" "https://github.com/WebAssembly/binaryen/releases/download/version_${version}/${archive}"
-          echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  ${archive}" | sha256sum -c -
-          tar -xzf "$archive"
-          echo "$PWD/binaryen-version_${version}/bin" >> "$GITHUB_PATH"
-      - name: Build the engine's web host
-        if: ${{ !cancelled() }}
-        run: cargo xtask engine-web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-smoke
+          path: target/xtask/
+          if-no-files-found: ignore
+
+  # The engine's web host (#2227; docs/dev/cli.md "`cargo xtask` commands in detail"), driven as
+  # `cargo xtask engine-web-smoke` drives it, on the page `web` built. Non-blocking, as above; a
+  # page that did not build fails here.
+  engine-web-smoke:
+    name: Engine web host smoke test (headless Chromium)
+    needs: web
+    if: ${{ !cancelled() && needs.web.result == 'success' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine-web
+          path: target/engine-web/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Drive the engine's web host
-        if: ${{ !cancelled() }}
         run: |
           mkdir -p target/xtask
           node xtask/engine-web-smoke.mjs "$(command -v google-chrome)" target/engine-web \
@@ -583,7 +589,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: web-smoke
+          name: engine-web-smoke
           path: target/xtask/
           if-no-files-found: ignore
 

@@ -483,10 +483,7 @@ fn keeper(spec: &KeeperSpec, content: &Content) -> Result<Keeper, String> {
 mod tests {
     use super::*;
     use crate::content::table::Rules as _;
-
-    fn content() -> Content {
-        Content::builtin().expect("built-in content")
-    }
+    use crate::test_support::builtin as content;
 
     #[test]
     fn builtin_shops_load() {

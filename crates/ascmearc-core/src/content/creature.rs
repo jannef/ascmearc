@@ -1093,7 +1093,7 @@ mod immunity_tests {
 
     #[test]
     fn immune_ids_split_into_statuses_and_damage_types() {
-        let content = super::super::Content::builtin().expect("built-in content");
+        let content = crate::test_support::builtin();
         let ids = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let (statuses, kinds) =
             immunities(&content, &ids(&["poison", "poisoned", "fire"])).expect("both kinds");

@@ -8,7 +8,7 @@ use crate::content::{Factor, Power};
 use crate::dice::Roll;
 use crate::magic::Numbers;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, scene};
+use crate::test_support::{CONTENT, outfit, scene};
 use crate::world::*;
 
 /// A lit room: the player, and a kobold beside them; it has looked and noticed the player
@@ -27,20 +27,6 @@ fn stick() -> Stack {
 
 fn roll(text: &str) -> Roll {
     text.parse().expect("dice")
-}
-
-/// Actor `id` wields `stack` in its main hand, and carries nothing else.
-fn wield(w: &mut World, id: ActorId, stack: Stack) {
-    let content = w.content.clone();
-    let hand = (w.content().hand_slots().next()).expect("a hand");
-    let me = w.state.actors.get_mut(&id).expect("the actor");
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![stack], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(&[hand], 0, &content);
 }
 
 fn kobold(w: &World) -> ActorId {
@@ -96,7 +82,7 @@ fn the_ladder_is_the_owners() {
 fn the_players_blow_grows_with_their_level() {
     let mut w = world();
     let player = w.state.player;
-    wield(&mut w, player, stick());
+    outfit(&mut w, player, [stick()]);
     let plain = w.state.player().melee(w.content());
     assert!(plain.grows.is_some(), "the Stick marks its blow");
     for (level, dice, to_hit) in [
@@ -127,7 +113,7 @@ fn the_players_blow_grows_with_their_level() {
 fn a_creature_wielding_it_strikes_at_its_own_level() {
     let mut w = world();
     let foe = kobold(&w);
-    wield(&mut w, foe, stick());
+    outfit(&mut w, foe, [stick()]);
     reach(&mut w, 20);
     let level = u32::from(w.content().creature(w.state.actors[&foe].creature).level);
     let Some(Power::Grows(growth)) = &CONTENT.unique("stick").expect("the Stick").power else {
@@ -142,7 +128,7 @@ fn a_hit_rolls_the_rungs_dice() {
     // does more than the club's 1d6 ever could.
     let mut w = world();
     let player = w.state.player;
-    wield(&mut w, player, stick());
+    outfit(&mut w, player, [stick()]);
     reach(&mut w, 20);
     let foe = kobold(&w);
     let mut profile = w.state.player().melee(w.content());

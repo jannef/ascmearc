@@ -355,8 +355,8 @@ mod tests {
     /// and level are the talent's needs, so a retune moves the table with it.
     #[test]
     fn talents_table_reads_the_needs() {
-        let content = ascmearc_assets::content().expect("content");
-        let table = talents(&content);
+        let content = crate::wiki::util::builtin();
+        let table = talents(content);
         let book = content.talents();
         for id in ["pack_tactics", "hunters_bond", "sic"] {
             let def = book.get(book.id(id).expect(id));
@@ -368,7 +368,7 @@ mod tests {
                 .expect("a Handle animal need");
             let row = format!(
                 "{} | {handle} | {} | [ranger](class-ranger.md) at level {} |",
-                talent_link(&content, id, &def.name),
+                talent_link(content, id, &def.name),
                 def.needs.level,
                 def.needs.level
             );

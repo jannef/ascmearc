@@ -4,7 +4,7 @@
 //! drunk through `eat:`; their content checks.
 
 use crate::stats::Stat;
-use crate::test_support::{Scene, run, said, scene};
+use crate::test_support::{Scene, nutrition, run, said, scene, set_nutrition};
 use crate::world::*;
 
 /// A lit hall, the player at `@` carrying `pack`.
@@ -16,19 +16,6 @@ fn hall(pack: &str) -> Scene {
 
 fn world(pack: &str) -> World {
     hall(pack).world()
-}
-
-fn nutrition(w: &World) -> i32 {
-    w.state
-        .player()
-        .rare()
-        .satiation
-        .expect("hungers")
-        .nutrition
-}
-
-fn set_nutrition(w: &mut World, n: i32) {
-    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(n));
 }
 
 #[test]

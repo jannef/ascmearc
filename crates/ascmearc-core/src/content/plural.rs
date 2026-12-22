@@ -9,7 +9,7 @@ pub use ascmearc_lang::en::Plurals;
 mod tests {
     #[test]
     fn the_builtin_dictionary() {
-        let content = super::super::Content::builtin().expect("content");
+        let content = crate::test_support::builtin();
         // The dictionary's word, else the rule's.
         assert_eq!(content.plural("dwarf"), "dwarves");
         assert_eq!(content.plural("goblin"), "goblins");

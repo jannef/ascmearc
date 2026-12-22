@@ -673,12 +673,9 @@ mod tests {
     use crate::content::ContentFiles;
     use crate::dice::Dice;
     use crate::skills::SkillId;
+    use crate::test_support::builtin as content;
     use crate::test_support::scene;
     use std::collections::BTreeSet;
-
-    fn content() -> Content {
-        Content::builtin().expect("builtin content")
-    }
 
     fn spec(text: &str) -> CharacterSpec {
         text.parse().expect("a character")
