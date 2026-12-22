@@ -136,6 +136,11 @@ fn a_vortex_bursts_beside_its_target_instead_of_attacking_and_dies_of_it() {
         (events.iter()).any(|e| matches!(e, Event::Spell { effect, .. } if effect == "blaze")),
         "its burst is drawn"
     );
+    assert!((events.iter()).any(|e| matches!(e, Event::Died { actor, .. } if *actor == mote)));
+    assert!(
+        !said.iter().any(|l| l == "The ember mote dies."),
+        "{said:?}"
+    );
 }
 
 #[test]
@@ -184,6 +189,19 @@ fn death_throes_strike_the_radius_in_full_but_its_own_kind() {
         "{said:?}"
     );
     assert!(said.iter().any(|l| l == "The flame burns you."), "{said:?}");
+}
+
+#[test]
+fn who_dies_of_death_throes_is_told_once() {
+    let mut w = world("throes");
+    let near = all_of(&w, "hill_giant")[1];
+    w.state.actors.get_mut(&near).expect("a giant").hp = 1;
+    let dying = first_of(&w, "fire_elemental");
+    let mut events = kill(&mut w, dying);
+    w.perceive(&mut events);
+    let said = said(&w);
+    let told = said.iter().filter(|l| *l == "The hill giant dies.").count();
+    assert_eq!(told, 1, "{said:?}");
 }
 
 #[test]

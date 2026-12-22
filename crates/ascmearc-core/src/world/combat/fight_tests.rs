@@ -691,6 +691,35 @@ fn nothing_more_comes_from_a_dead_creature() {
     );
 }
 
+#[test]
+fn who_burns_to_death_is_told_once_and_only_if_seen() {
+    // The player strikes the turtle as one rat burns behind it and one beyond a wall.
+    let mut w = world_on("########\n#@tr#r.#\n########\n", "hp = 1000");
+    let (seen, unseen) = (ActorId(2), ActorId(3));
+    let grass = w.content.terrain_id("grass").expect("grass");
+    for rat in [seen, unseen] {
+        w.state.actors.get_mut(&rat).expect("a rat").hp = 1;
+        let at = w.state.actors[&rat].pos;
+        w.set_terrain(at, grass);
+        w.ignite(w.content.damage_type_id("fire"), &[at]);
+    }
+    let out = w.apply(&Action::Move(Dir::E));
+    assert!(
+        actor(&w, 2).is_none() && actor(&w, 3).is_none(),
+        "both died"
+    );
+    let died: Vec<ActorId> = (out.events.iter())
+        .filter_map(|e| match *e {
+            Event::Died { actor, .. } => Some(actor),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(died, [seen]);
+    let told = messages(&w);
+    let count = told.iter().filter(|l| *l == "The giant rat dies.").count();
+    assert_eq!(count, 1, "{told:?}");
+}
+
 /// The player beside a rat of 1 hit point that wields a sword and carries coins, their next
 /// blow at it a sure hit.
 fn beside_the_rat() -> World {

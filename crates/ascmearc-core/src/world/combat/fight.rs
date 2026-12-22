@@ -1790,6 +1790,7 @@ impl World {
             let dies = (target_actor.map(|a| content.creature(a.creature).dies_arg()))
                 .unwrap_or_else(|| Arg::from(msg::combat::VERB_DIES));
             said.push(death_message(&end, dies));
+            self.action.told.push(target);
         }
         for text in said {
             self.say(text);

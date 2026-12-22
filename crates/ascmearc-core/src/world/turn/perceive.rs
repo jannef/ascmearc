@@ -180,10 +180,11 @@ impl World {
     /// the attacks, traps, deaths, status effects, diseases, and walls giving way among them,
     /// each with whether it stops a rest. A creature's attack is said if the player saw the
     /// attacker or the target, or is the target, and kept for presentation if they saw both (the
-    /// player's own attacks were said, and only seen ones recorded, when made); a death is said
-    /// and kept with the attack that caused it, if the player saw who died. The player's own
-    /// death is always said, and settles whether they saw what killed them. A death of a status
-    /// effect is said if the player sees where it happened ("The giant rat bleeds to death.").
+    /// player's own attacks were said, and only seen ones recorded, when made); a death,
+    /// whatever its cause, is said and kept if the player sees where it happened ("The giant rat
+    /// bleeds to death."), and only kept if it was said with the blow
+    /// ([`ActionState::told`](crate::world::turn::scratch::ActionState::told)). The player's own
+    /// death is always said, and settles whether they saw what killed them.
     /// An attack on the player stops a rest; others' attacks and deaths only within
     /// [`World::stop_within`] of them. The player's own status effects are said as
     /// they begin (stopping a rest) and end (not stopping one); their diseases as they show and
@@ -200,14 +201,9 @@ impl World {
         let player = self.state.player;
         let content = self.content.clone();
         let mut reports: Vec<(Msg, bool)> = Vec::new();
-        // What came last: an attack (its attacker, its target, whether the player saw the
-        // target, and the attacker's creature type if the player saw that), or a trap (its
-        // target and whether the player saw it).
-        enum Last {
-            Attack(ActorId, ActorId, bool, Option<CreatureId>),
-            Trap(ActorId, bool),
-        }
-        let mut last: Option<Last> = None;
+        // Whether the last thing to strike was an attack, and its attacker's creature type if the
+        // player saw that.
+        let mut last: Option<Option<CreatureId>> = None;
         let mut killer_seen: Option<Option<CreatureId>> = None;
         let mut collapsed = 0;
         let perception = &self.perception;
@@ -336,8 +332,7 @@ impl World {
                         && !self.struck_unnoticed.contains(&attacker));
                 let sees_target = target == player || perception.sees_actors_at(to);
                 let creature = (self.actor_or_fallen(attacker)).map(|a| a.creature);
-                let by = creature.filter(|_| sees_attacker);
-                last = Some(Last::Attack(attacker, target, sees_target, by));
+                last = Some(creature.filter(|_| sees_attacker));
                 if attacker == player {
                     return true;
                 }
@@ -439,68 +434,37 @@ impl World {
                 }
                 actor == player
             }
-            Event::Died {
-                actor,
-                at,
-                of: Some(status),
-            } => {
+            Event::Died { actor, at, of } => {
                 if actor == player {
-                    reports.push((
-                        death_message(&End::You(self.you()), crate::msg::combat::VERB_DIES),
-                        true,
-                    ));
+                    killer_seen = last.filter(|_| of.is_none());
+                    let dies = crate::msg::combat::VERB_DIES;
+                    reports.push((death_message(&End::You(self.you()), dies), true));
+                    return true;
+                }
+                if self.action.told.contains(&actor) {
                     return true;
                 }
                 let seen = perception.sees_actors_at(at);
                 if let (true, Some(dead)) = (seen, self.actor_or_fallen(actor)) {
-                    let who = fight::creature(content.creature(dead.creature));
-                    let def = content.status(status);
-                    let dies = match def.dies {
-                        Some(_) => {
-                            crate::lang::Arg::said(crate::content::data_word::status_dies(&def.id))
+                    let def = content.creature(dead.creature);
+                    let said = match of.map(|status| content.status(status)) {
+                        None => death_message(&end(actor, true), def.dies_arg()),
+                        Some(status) => {
+                            let dies = match status.dies {
+                                Some(_) => crate::lang::Arg::said(
+                                    crate::content::data_word::status_dies(&status.id),
+                                ),
+                                None => crate::lang::Arg::from(crate::msg::combat::VERB_DIES),
+                            };
+                            Msg::new(msg::turn::DIES_OF_STATUS)
+                                .role("who", fight::creature(def))
+                                .role("dies", dies)
                         }
-                        None => crate::lang::Arg::from(crate::msg::combat::VERB_DIES),
                     };
-                    let said = Msg::new(msg::turn::DIES_OF_STATUS)
-                        .role("who", who)
-                        .role("dies", dies);
                     reports.push((said, close(at)));
                 }
                 seen
             }
-            Event::Died { actor, at, .. } => match last {
-                None => actor == player,
-                Some(Last::Attack(_, _, _, by)) if actor == player => {
-                    killer_seen = Some(by);
-                    reports.push((
-                        death_message(&End::You(self.you()), crate::msg::combat::VERB_DIES),
-                        true,
-                    ));
-                    true
-                }
-                // A trap's victim: the death records the trap, not who was seen.
-                Some(Last::Trap(..)) if actor == player => {
-                    reports.push((
-                        death_message(&End::You(self.you()), crate::msg::combat::VERB_DIES),
-                        true,
-                    ));
-                    true
-                }
-                // A death by the player's hand was said with their blow, and recorded only if
-                // they saw it.
-                Some(Last::Attack(attacker, ..)) if attacker == player => true,
-                Some(Last::Attack(_, target, seen, _) | Last::Trap(target, seen)) => {
-                    let seen = seen && target == actor;
-                    if seen {
-                        let dies = (self.actor_or_fallen(actor)).map_or_else(
-                            || crate::msg::combat::VERB_DIES.into(),
-                            |a| content.creature(a.creature).dies_arg(),
-                        );
-                        reports.push((death_message(&end(actor, true), dies), close(at)));
-                    }
-                    seen
-                }
-            },
             Event::TrapSprung { trap, at, victim } => {
                 last = None;
                 let seen = sprung_seen.next().unwrap_or(false);
@@ -534,7 +498,7 @@ impl World {
                 strike,
             } => {
                 let seen = target == player || perception.sees_actors_at(to);
-                last = Some(Last::Trap(target, seen));
+                last = None;
                 let def = content.trap(trap);
                 // A fall is said with the trap ("You fall into a pit.").
                 if seen && !matches!(def.effect, TrapEffect::Pit { .. }) {

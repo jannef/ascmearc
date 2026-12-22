@@ -27,6 +27,9 @@ pub(in crate::world) enum Long {
 pub(in crate::world) struct ActionState {
     /// Creatures that died, as they were: what they did is said when it is perceived.
     pub fallen: Vec<Actor>,
+    /// Those whose death was said as it happened, with the blow that dealt it: perception says
+    /// every other one the player sees.
+    pub told: Vec<ActorId>,
     /// What the player's kills earned them: said after the attack's own messages.
     pub news: Vec<Msg>,
     /// Notes the action earned: said after its own messages and the news, as notes that do not

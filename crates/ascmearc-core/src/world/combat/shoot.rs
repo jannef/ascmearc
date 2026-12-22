@@ -299,9 +299,12 @@ impl World {
                         events.push(event);
                     }
                 }
-                Event::Died { .. } => {
+                Event::Died { actor, .. } => {
                     if let Some((end, dies)) = &seen {
-                        said.push(death_message(end, dies.clone()));
+                        if !self.action.told.contains(&actor) {
+                            said.push(death_message(end, dies.clone()));
+                            self.action.told.push(actor);
+                        }
                         events.push(event);
                     }
                 }

@@ -211,6 +211,7 @@ impl World {
         let content = self.content.clone();
         let who = crate::world::combat::fight::creature(content.creature(creature));
         self.say(Msg::new(msg::fixtures::ALTAR_SLAY).role("who", who));
+        self.action.told.push(id);
         let (player, now) = (self.state.player, self.state.time);
         let mut body = (self.state.actors.get(&id)).map_or_else(Vec::new, |a| self.drops_of(a));
         body.extend(content.corpse_of(creature).map(|c| Stack::corpse(c, now)));
