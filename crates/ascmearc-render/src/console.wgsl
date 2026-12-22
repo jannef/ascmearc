@@ -15,11 +15,11 @@
 // `render/anim.rs` and `render/water.rs`.
 //
 // Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze distorts glyphs over
-// hot cells by shifting where their coverage is read. Both come from per-cell bytes next to the
-// animation data, and are off (0) on the UI console and with reduced effects, and on a map cell out
-// of sight (the LOS mask, `sight.wgsl`). The depth blur softens a glyph seen far below (a tower's
-// window view, one step per storey) and pulls it toward its background; it is off with haze (the
-// `distortion` switch).
+// hot cells by shifting where their coverage is read. The glow comes from a per-cell byte next to
+// the animation data, the haze from the solid field; both are off on the UI console and with
+// reduced effects, and on a map cell out of sight (the LOS mask, `sight.wgsl`). The depth blur
+// softens a glyph seen far below (a tower's window view, one step per storey) and pulls it toward
+// its background; it is off with haze (the `distortion` switch).
 //
 // Cells nothing was drawn into are transparent (background alpha 0), so layers below show through.
 //
@@ -157,6 +157,11 @@ const SNOW_TRACE: f32 = 0.3;
 // the snow's (from 0.8 of that, smoothly), to `SNOW_INK` of the snow's.
 const SNOW_CONTRAST: f32 = 0.4;
 const SNOW_INK: f32 = 0.12;
+// Snow trodden firm (`cell_trodden`) takes its colour times `TRODDEN_TINT`, greyer, a little
+// bluer, and darker, as it packs; and it covers the ground as its water would fresh, up to
+// `TRODDEN_COVER` times its depth, so a thin trail still reads as snow.
+const TRODDEN_TINT: vec3<f32> = vec3(0.70, 0.74, 0.82);
+const TRODDEN_COVER: f32 = 4.5;
 
 // The ground's noise (`TerrainDef::noise`): two value-noise fields over the level, shared by every
 // profile so neighbouring ground varies together: a broad one in patches about `GROUND_BROAD`
@@ -370,23 +375,13 @@ fn blurred_coverage(index: u32, local: vec2<f32>, r: f32) -> f32 {
 
 // --- Heat haze ---------------------------------------------------------------------
 
-// Haze strength of a cell (0 to 1), the grid's nearest for one past its edge.
-fn haze_of(cell: vec2<i32>) -> f32 {
-    let max_cell = vec2<i32>(params.grid_size) - vec2(1);
-    return cell_haze(draw_cell(clamp(cell, vec2(0), max_cell)));
-}
-
-// Haze strength at grid pixel `px`, interpolated between cell centers so it has no seams.
+// Haze strength at grid pixel `px` (0 to 1), from the solid field (`solid.wgsl`).
 fn haze_at(px: vec2<f32>) -> f32 {
     if params.haze_px <= 0.0 {
         return 0.0;
     }
-    let c = px / params.cell_size - vec2(0.5);
-    let base = vec2<i32>(floor(c));
-    let f = c - floor(c);
-    let top = mix(haze_of(base), haze_of(base + vec2(1, 0)), f.x);
-    let bottom = mix(haze_of(base + vec2(0, 1)), haze_of(base + vec2(1, 1)), f.x);
-    return mix(top, bottom, f.y);
+    let at = px / params.cell_size + SOLID_MARGIN;
+    return textureSampleLevel(solid_field, smooth_sampler, at / vec2<f32>(solid_size()), 0.0).b;
 }
 
 // Haze displacement at `p` (in cells) at time `t`, at most about 1: mostly sideways ripples that
@@ -540,11 +535,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // The snow on the ground (`snow_white`), over the cell's colours before the light.
     let snow = cell_snow(facts);
     if snow.r > 0u {
-        let cm = f32(snow.r) * 0.2;
+        let trodden = cell_trodden(facts);
+        let cm = f32(snow.r) * 0.2 * mix(1.0, TRODDEN_COVER, trodden);
         // Patches a cell or two across, ragged at their edges.
         let spot = 0.7 * level_noise(at * 0.6) + 0.3 * level_noise(at * 2.5);
         let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE);
-        let white = snow_white(at, light);
+        let white = snow_white(at, light) * mix(vec3(1.0), TRODDEN_TINT, trodden);
         bg = vec4(mix(bg.rgb, white, lies), bg.a);
         if snow.g == 0u || snow.g == SNOW_KEEP {
             // A glyph the snow does not bury (a way in, an object, a mountain) that is too light
@@ -566,7 +562,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         } else if snow.g != SNOW_KEEP {
             // The ground's glyph pales toward the snow's shade as the snow rises to bury it,
             // down to a faint trace; out of sight toward the snow as remembered.
-            let buried = f32(snow.g - 1u) / 253.0;
+            let buried = max(f32(snow.g - 1u) / 253.0, trodden);
             let under = select(white, params.snow_shade.rgb, light.lit);
             fg = mix(fg, under, buried * (1.0 - SNOW_TRACE) * lies);
         }

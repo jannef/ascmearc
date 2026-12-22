@@ -67,7 +67,8 @@ pub struct Console {
     pub cells: Option<Cells>,
 }
 
-/// A console's cells as five grids of four bytes a cell, row-major, and its shiny cells.
+/// A console's cells as five grids of four bytes a cell (the ground's eight), row-major, and its
+/// shiny cells.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cells {
     /// Columns and rows, each at least 1 (an empty console is one transparent cell).
@@ -79,7 +80,7 @@ pub struct Cells {
     pub fg: Vec<u8>,
     /// The background, as [`Cells::fg`]; alpha 255, or 0 on a transparent cell.
     pub bg: Vec<u8>,
-    /// The animation table entry plus one (0 is still), the phase, the glow, the heat haze.
+    /// The animation table entry plus one (0 is still), the phase, the glow, and 0.
     pub anims: Vec<u8>,
     /// The ground on the cell. The snow on it as the player perceives it, which the
     /// shader draws over the ground: its depth in units of 2 mm (0 none), and what it does to the
@@ -87,7 +88,8 @@ pub struct Cells {
     /// ground's glyph is buried (its colour drifts toward the snow's shade), 255 left as it is
     /// (what the player acts on or finds the way by). Then the noise profile of its glyph's and of
     /// its background's colours ([`ConsoleParams::ground`]): the entry plus one, 0 none; the
-    /// glyph's with 128 added for petals, which keep their hue. Empty: all none.
+    /// glyph's with 128 added for petals, which keep their hue. Then how far the snow is packed,
+    /// from as it fell (0) to trodden firm (255), and three bytes of none. Empty: all none.
     pub ground: Vec<u8>,
     /// The cells whose thing shines, raw facts the shaders paint from, in any order: each its
     /// column, its row, its shine (1 to 255, polished), and its facets, how many surfaces of it
@@ -203,6 +205,9 @@ pub struct Solid {
     /// its shadows; on a cell with no creature, of the glyph of a caster the map console does
     /// not draw (out of sight), which shapes its sky shadow; empty for none.
     pub creature_glyphs: Vec<u16>,
+    /// A byte a cell, how hot the terrain of a cell in sight is (255 the hottest), which the
+    /// GPU raises into the heat haze over it; empty for none.
+    pub heat: Vec<u8>,
 }
 
 /// [`Solid::casts`]: a drop shadow.
