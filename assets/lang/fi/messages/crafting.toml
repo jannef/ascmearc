@@ -309,7 +309,7 @@ trap_there = { text = "Siellä on ansa.", of = "274747" }
 trap_there_already = { text = "Siellä on jo ansa.", of = "a2fb24" }
 untrained_mining = { text = "Et osaa louhia: siihen tarvitaan louhinnan taitoa.", of = "3efe4c" }
 # `time`: how long it went on; `wall`: the terrain.
-wall_crumbles = { text = "Kaivettuasi {time:gen} {wall:nom} murenee.", of = "1e4b57" }
+wall_crumbles = { text = "Kaivat {time:gen}, ja {wall:nom} murenee.", of = "1e4b57" }
 # `item`: the item that warped.
 warps = { by = "item.number", one = "{item:Nom} vääntyy käsissäsi.", other = "{item:Nom} vääntyvät käsissäsi.", of = "344501" }
 warps_apart = { by = "item.number", one = "{item:Nom} vääntyy ja hajoaa.", other = "{item:Nom} vääntyvät ja hajoavat.", of = "4ca08a" }
