@@ -261,12 +261,13 @@ fn an_affix_whose_check_is_made_is_a_crystal_of_its_colour() {
 #[test]
 fn a_magic_stack_is_salvaged_whole_for_one_crystal() {
     let arrows = |w: &World| {
-        let one = sword(w, Rarity::Magic, 5, &[("flaming", 1)], true);
-        Stack::with_magic(object(w, "arrow"), 20, one.magic().expect("magic").clone())
+        let mut arrows = magic_item(w, "arrow", (Rarity::Magic, 5), &[("flaming", 1)], true);
+        arrows.count = 20;
+        arrows
     };
     let w = salvage(0, None, arrows, |w, s| rig_affixes(w, s, [0]));
-    assert_eq!(count(&w, "arrow"), 0, "{:?}", texts(&w));
-    assert_eq!(count(&w, "crystal_red"), 1, "{:?}", texts(&w));
+    assert_eq!(carried(&w, "arrow"), 0, "{:?}", texts(&w));
+    assert_eq!(carried(&w, "crystal_red"), 1, "{:?}", texts(&w));
 }
 
 #[test]
