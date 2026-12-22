@@ -123,9 +123,15 @@ fn a_landing_that_kills_the_player_is_the_teleport_s_doing() {
     let kobold = kobold_at(&mut w, (6, 0), 1000);
     let at = w.state.actors[&kobold].pos;
     w.player_mut().hp = 1;
-    w.teleport(&[(player, at)], &mut Vec::new());
+    w.state.actors.get_mut(&kobold).expect("there").hp = 1;
+    let mut events = Vec::new();
+    w.teleport(&[(player, at)], &mut events);
+    w.perceive(&mut events);
     let death = w.state.death.as_ref().expect("dead");
     assert_eq!(death.cause, Some(Cause::Teleport));
+    let said = said(&w);
+    let died: Vec<_> = said.iter().filter(|l| l.contains(" die")).collect();
+    assert_eq!(died, ["The kobold dies.", "You die..."], "{said:?}");
 }
 
 #[test]

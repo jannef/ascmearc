@@ -95,6 +95,10 @@ fn a_heal_with_no_hostile_in_sight_harms_the_caster() {
     backfire(&mut w, "cure_wounds", "rebound");
     // 2d6 force: 2 to 12 off, none resisted by a human.
     assert!((max - 12..=max - 2).contains(&w.state.player().hp));
+    w.player_mut().hp = 1;
+    backfire(&mut w, "cure_wounds", "rebound");
+    w.perceive(&mut Vec::new());
+    assert_eq!(crate::test_support::last(&w), "You die...");
 }
 
 #[test]

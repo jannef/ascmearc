@@ -122,6 +122,11 @@ impl World {
         self.say_news();
         // A dread thing seen for the first time (`first_sight.rs`).
         self.first_sight();
+        let me = self.state.player;
+        if (events.iter()).any(|e| matches!(e, Event::Died { actor, .. } if *actor == me)) {
+            let you = fight::End::You(self.you());
+            self.say(fight::death_message(&you, msg::combat::VERB_DIES));
+        }
     }
 
     /// The snapshot of the moment, as [`Perception::compute`] makes it with the snow cover.
@@ -184,7 +189,7 @@ impl World {
     /// whatever its cause, is said and kept if the player sees where it happened ("The giant rat
     /// bleeds to death."), and only kept if it was said with the blow
     /// ([`ActionState::told`](crate::world::turn::scratch::ActionState::told)). The player's own
-    /// death is always said, and settles whether they saw what killed them.
+    /// is said by [`World::perceive`], last, and settles whether they saw what killed them.
     /// An attack on the player stops a rest; others' attacks and deaths only within
     /// [`World::stop_within`] of them. The player's own status effects are said as
     /// they begin (stopping a rest) and end (not stopping one); their diseases as they show and
@@ -201,10 +206,10 @@ impl World {
         let player = self.state.player;
         let content = self.content.clone();
         let mut reports: Vec<(Msg, bool)> = Vec::new();
-        // Whether the last thing to strike was an attack, and its attacker's creature type if the
-        // player saw that.
-        let mut last: Option<Option<CreatureId>> = None;
-        let mut killer_seen: Option<Option<CreatureId>> = None;
+        events.extend(self.action.death.take());
+        // The types of those the player saw strike them.
+        let mut strikers: Vec<CreatureId> = Vec::new();
+        let mut dies = false;
         let mut collapsed = 0;
         let perception = &self.perception;
         // Others' fights and deaths stop a rest only within close reach of the player (`rest.rs`):
@@ -332,7 +337,9 @@ impl World {
                         && !self.struck_unnoticed.contains(&attacker));
                 let sees_target = target == player || perception.sees_actors_at(to);
                 let creature = (self.actor_or_fallen(attacker)).map(|a| a.creature);
-                last = Some(creature.filter(|_| sees_attacker));
+                if target == player {
+                    strikers.extend(creature.filter(|_| sees_attacker));
+                }
                 if attacker == player {
                     return true;
                 }
@@ -436,9 +443,7 @@ impl World {
             }
             Event::Died { actor, at, of } => {
                 if actor == player {
-                    killer_seen = last.filter(|_| of.is_none());
-                    let dies = crate::msg::combat::VERB_DIES;
-                    reports.push((death_message(&End::You(self.you()), dies), true));
+                    dies = true;
                     return true;
                 }
                 if self.action.told.contains(&actor) {
@@ -466,7 +471,6 @@ impl World {
                 seen
             }
             Event::TrapSprung { trap, at, victim } => {
-                last = None;
                 let seen = sprung_seen.next().unwrap_or(false);
                 if seen {
                     let def = content.trap(trap);
@@ -498,7 +502,6 @@ impl World {
                 strike,
             } => {
                 let seen = target == player || perception.sees_actors_at(to);
-                last = None;
                 let def = content.trap(trap);
                 // A fall is said with the trap ("You fall into a pit.").
                 if seen && !matches!(def.effect, TrapEffect::Pit { .. }) {
@@ -522,10 +525,8 @@ impl World {
                 seen
             }
         });
-        if let (Some(by), Some(death)) = (killer_seen, self.state.death.as_mut())
-            && death.cause.is_none()
-        {
-            death.by = death.by.and(by);
+        if let Some(death) = self.state.death.as_mut().filter(|_| dies) {
+            death.by = death.by.filter(|by| strikers.contains(by));
         }
         match collapsed {
             0 => {}

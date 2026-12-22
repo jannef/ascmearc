@@ -179,15 +179,21 @@ impl World {
         let mut said: Vec<Msg> = Vec::new();
         // Whom the last blow struck, as the player saw them (if they did).
         let mut seen: Option<(End, Arg)> = None;
+        // Another's blows among them (the death throes of one it killed) were said with their own.
+        let by = made.iter().find_map(|e| match *e {
+            Event::Attacked { attacker, .. } => Some(attacker),
+            _ => None,
+        });
         for event in made {
             match event {
                 Event::Attacked {
+                    attacker,
                     target,
                     to,
                     strike,
                     caught,
                     ..
-                } => {
+                } if Some(attacker) == by => {
                     let fallen = self.actor_or_fallen(target);
                     let def = fallen.map(|a| content.creature(a.creature));
                     let guard = Guard::of(fallen, &content, &self.state);
@@ -228,13 +234,10 @@ impl World {
                     }
                     events.push(event);
                 }
-                Event::Died { actor, .. } if actor == player => events.push(event),
-                Event::Died { actor, .. } => {
+                Event::Died { actor, .. } if !self.action.told.contains(&actor) => {
                     if let Some((end, dies)) = &seen {
-                        if !self.action.told.contains(&actor) {
-                            said.push(death_message(end, dies.clone()));
-                            self.action.told.push(actor);
-                        }
+                        said.push(death_message(end, dies.clone()));
+                        self.action.told.push(actor);
                         events.push(event);
                     }
                 }

@@ -6,8 +6,9 @@
 
 use crate::action::{AttackKind, Event, parse_actions};
 use crate::combat::Strike;
+use crate::damage::Damage;
 use crate::test_support::{CONTENT, said, scene};
-use crate::world::combat::fight::Harm;
+use crate::world::combat::fight::{Harm, Verb, Words};
 use crate::world::*;
 
 /// The maps, by scenario: each a lit hall.
@@ -202,6 +203,48 @@ fn who_dies_of_death_throes_is_told_once() {
     let said = said(&w);
     let told = said.iter().filter(|l| *l == "The hill giant dies.").count();
     assert_eq!(told, 1, "{said:?}");
+}
+
+#[test]
+fn a_spell_that_sets_off_death_throes_says_only_its_own_blows() {
+    let mut w = world("throes");
+    let (player, here) = (w.state.player, w.player_pos());
+    let near = all_of(&w, "hill_giant")[1];
+    w.state.actors.get_mut(&near).expect("a giant").hp = 1;
+    let dying = first_of(&w, "fire_elemental");
+    let (mut made, mut events) = (Vec::new(), Vec::new());
+    let blow = (Damage::new(100_000, None), Strike::Hit { critical: false });
+    w.spell_strikes(player, dying, (here, false), blow, false, &mut made);
+    let words = Words::named("fire", Verb::Burns, &CONTENT);
+    w.say_spell(words, made, &mut events);
+    w.perceive(&mut events);
+    let said = said(&w);
+    let giant: Vec<_> = said.iter().filter(|l| l.contains("giant")).collect();
+    assert_eq!(
+        giant,
+        ["The flame burns the hill giant.", "The hill giant dies."],
+        "{said:?}"
+    );
+    let died = |e: &&Event| matches!(e, Event::Died { actor, .. } if *actor == near);
+    assert_eq!(events.iter().filter(died).count(), 1, "and it is drawn");
+}
+
+#[test]
+fn a_player_killed_by_the_throes_of_anothers_kill_dies_last() {
+    let mut w = world("throes");
+    w.player_mut().hp = 1;
+    let (dying, by) = (first_of(&w, "fire_elemental"), first_of(&w, "hill_giant"));
+    let mut events = Vec::new();
+    assert!(w.hurt(dying, 100_000, Harm::Actor(by), &mut events));
+    w.perceive(&mut events);
+    let said = said(&w);
+    assert_eq!(
+        said.last().map(String::as_str),
+        Some("You die..."),
+        "{said:?}"
+    );
+    let killer = w.content().creature_id("fire_elemental");
+    assert_eq!(w.state.death.as_ref().expect("dead").by, killer);
 }
 
 #[test]
