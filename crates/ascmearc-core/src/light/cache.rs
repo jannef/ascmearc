@@ -192,9 +192,9 @@ impl LightCache {
             .collect()
     }
 
-    /// Call after the terrain at `p` on `level` changed: drops masks whose radius covers `p` (its
-    /// opacity may have changed) and re-derives the static light at `p`, on a world-sized level
-    /// onto the record of its chunk.
+    /// Call after the terrain at `p` on `level` changed, or the light placed there: drops masks
+    /// whose radius covers `p` (its opacity may have changed) and re-derives the static light at
+    /// `p`, on a world-sized level onto the record of its chunk.
     pub fn terrain_changed(&mut self, level: &mut LevelState, content: &Content, p: Pos) {
         let light = static_light(level, content, p);
         let dense = level.terrain.dense().is_some();
