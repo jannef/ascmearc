@@ -261,6 +261,7 @@ use turn::run::Toward;
 pub(crate) use turn::run_stairs::toward_stairs;
 use turn::scratch::{ActionState, BlowState, Counts, Long};
 use turn::stepwise::{After, Pending as RunPending};
+pub(crate) use turn::terrain::Terrain;
 
 use crate::action::{Action, Event, Outcome, Rest};
 use crate::alignment::Score;
