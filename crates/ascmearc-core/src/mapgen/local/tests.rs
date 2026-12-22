@@ -628,13 +628,13 @@ fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {
         return Ok(());
     }
     let at = ("showcase", seed);
-    let mine: Vec<Port> = (ports(&CONTENT, at, &a).into_iter())
-        .filter(|p| p.side == side)
-        .collect();
-    let theirs: Vec<Port> = (ports(&CONTENT, at, &b).into_iter())
-        .filter(|p| p.side == side.opposite())
-        .collect();
-    let key = |ps: &[Port]| {
+    static ROUTED: Memo<(u64, Pos), Vec<Port>> = Memo::new();
+    let mine = ROUTED.get((seed, cell), || ports(&CONTENT, at, &a));
+    let mine: Vec<&Port> = mine.iter().filter(|p| p.side == side).collect();
+    let theirs = ROUTED.get((seed, other), || ports(&CONTENT, at, &b));
+    let theirs = (theirs.iter()).filter(|p| p.side == side.opposite());
+    let theirs: Vec<&Port> = theirs.collect();
+    let key = |ps: &[&Port]| {
         ps.iter()
             .map(|p| (p.kind, p.at, p.width))
             .collect::<Vec<_>>()

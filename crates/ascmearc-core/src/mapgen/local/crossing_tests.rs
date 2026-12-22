@@ -22,12 +22,20 @@ const FORD: (&str, [Pos; 2]) = ("ascmearc", [Pos::new(85, 28), Pos::new(86, 28)]
 /// The pass, Beorggeat: mountains on every side but the road's, east.
 const PASS: (&str, Pos) = ("ascmearc", Pos::new(12, 28));
 
+/// The drainage of `campaign`'s surface for `seed`.
+fn fall_of(campaign: &str, seed: u64) -> Arc<fall::Fall> {
+    static FALLS: Memo<(String, u64), fall::Fall> = Memo::new();
+    FALLS.get((campaign.to_owned(), seed), || {
+        fall::Fall::of_world(&CONTENT, campaign, seed).expect("an overworld")
+    })
+}
+
 /// The terrain square `cell` of `campaign`'s surface is made with for `seed`.
 fn made(campaign: &str, seed: u64, cell: Pos) -> Arc<Grid<TerrainId>> {
     static MADE: Memo<(String, u64, Pos), Grid<TerrainId>> = Memo::new();
     MADE.get((campaign.to_owned(), seed, cell), || {
         let id = local_area_id(cell);
-        let fall = fall::Fall::of_world(&CONTENT, campaign, seed).expect("an overworld");
+        let fall = fall_of(campaign, seed);
         let made = crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE, &fall);
         let made = made.unwrap_or_else(|e| panic!("{campaign} {id} seed {seed}: {e}"));
         made.template().terrain.clone()
@@ -42,7 +50,7 @@ fn routed(campaign: &str, seed: u64, cell: Pos) -> Vec<Port> {
         return Vec::new();
     };
     let setting = Setting::read(&CONTENT, &area, seed, SQUARE);
-    let streams = fall::Fall::of(&CONTENT, area.overworld, seed).at(area.pos);
+    let streams = fall_of(campaign, seed).at(area.pos);
     ports::route_in(&CONTENT, &area, &setting, &streams, Some(campaign))
 }
 
