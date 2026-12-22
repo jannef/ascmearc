@@ -188,6 +188,10 @@ impl Steps {
                 step.filter(|_| !*trapped)
             }
         };
+        // Its first step was asked about; a later one never makes a thief of a debtor.
+        if at != from {
+            self.next = (self.next).filter(|&d| !view.steals_by_step(at.step(d)));
+        }
     }
 
     /// The step ([`World::keep_at`]'s `act`). A step onto a closed door opens it, and the run

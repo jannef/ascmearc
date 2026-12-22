@@ -94,16 +94,42 @@ fn leaving_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
             Dialog::new(sign(view, &shop), text).decline(ui(T::GO_BACK), Action::Move(dir))
         }
     } else {
-        let dialog = Dialog::new(sign(view, &shop), ui_with(T::THEFT, &owing));
-        let dialog = match gold >= owed {
-            true => dialog.accept(pay, Action::Pay(Some(dir))),
-            false => dialog,
-        };
-        dialog
-            .plain(ui(T::LEAVE_UNPAID), Action::Move(dir))
-            .cancel(ui(T::STAY), ScreenAction::Close)
+        let pay = (pay, Action::Pay(Some(dir)));
+        theft_dialog(view, (&shop, owed), pay, Action::Move(dir))
     };
     Some(dialog)
+}
+
+/// The question before the player leaves `shop` owing it `owed` by a way its keeper does not
+/// stand in: `pay` (its label and its action; only with the gold), `leave` without paying
+/// (theft), or stay.
+fn theft_dialog(
+    view: &PerceptionView<'_>,
+    (shop, owed): (&ShopView<'_>, u32),
+    (pay, paying): (String, Action),
+    leave: Action,
+) -> Dialog {
+    let owing = [
+        ("keeper", Arg::text(shop.keeper())),
+        ("owed", Arg::Number(owed.into())),
+    ];
+    let dialog = Dialog::new(sign(view, shop), ui_with(T::THEFT, &owing));
+    let dialog = match view.own_gold() >= owed {
+        true => dialog.accept(pay, paying),
+        false => dialog,
+    };
+    dialog
+        .plain(ui(T::LEAVE_UNPAID), ScreenAction::LeaveUnpaid(leave))
+        .cancel(ui(T::STAY), ScreenAction::Close)
+}
+
+/// The dialog `action`, any but a step, asks first if it could carry the player out of a shop
+/// they owe ([`PerceptionView::owed_if_done`]: the stairs, a blink, a charge).
+pub(crate) fn carried_out_dialog(view: &PerceptionView<'_>, action: &Action) -> Option<Dialog> {
+    let (shop, owed) = view.owed_if_done(action)?;
+    let pay = ui_with(T::PAY, &[("owed", Arg::Number(owed.into()))]);
+    let pay = (pay, Action::Pay(None));
+    Some(theft_dialog(view, (&shop, owed), pay, action.clone()))
 }
 
 /// The dialog dropping the inventory stacks `letters` opens first, if the shop the player stands

@@ -1181,3 +1181,69 @@ fn a_teleport_within_the_shop_is_no_theft_and_one_into_it_is_greeted() {
     w.teleport(&[(me, FRONT)], &mut Vec::new());
     assert!(said(&w, "Welcome to Grimbold's General Store!"));
 }
+
+/// Whether `action` asks a debtor first ([`crate::PerceptionView::owed_if_done`]).
+fn asks(w: &World, action: &str) -> bool {
+    let actions = parse_actions(action).expect("an action");
+    w.perception().owed_if_done(&actions[0]).is_some()
+}
+
+#[test]
+fn a_debtors_own_ways_out_ask_first() {
+    let mut w = holding(DAGGER);
+    apply(&mut w, "wish:scroll_of_blink wish:potion_of_blinking");
+    let read = format!("read:{}", carried_letter(&w, "scroll_of_blink"));
+    let drink = format!("eat:{}", carried_letter(&w, "potion_of_blinking"));
+    let light = format!("read:{}", carried_letter(&w, "scroll_of_light"));
+    // An unknown scroll or potion is a gamble; there are no stairs here, and no spell known.
+    for action in [&read, &drink, "ascend", "descend", "use:blink", "wait"] {
+        assert!(!asks(&w, action), "{action}");
+    }
+    apply(&mut w, "identify");
+    crate::world::test_casters::learn(&mut w, "blink");
+    w.player_mut().mana = 40;
+    for (dir, action) in [(StairsDir::Up, "ascend"), (StairsDir::Down, "descend")] {
+        w.state
+            .current_mut()
+            .record
+            .stairs
+            .push(crate::content::StairsLink {
+                pos: FRONT,
+                dir,
+                to: Some("hub".into()),
+                name: None,
+            });
+        assert!(asks(&w, action), "{action}");
+        w.state.current_mut().record.stairs.pop();
+    }
+    let ways = [read.as_str(), &drink, "use:blink"];
+    for action in ways {
+        assert!(asks(&w, action), "{action}");
+    }
+    assert!(!asks(&w, &light), "a light carries no one out");
+    apply(&mut w, "pay");
+    for action in ways {
+        assert!(!asks(&w, action), "{action} owing nothing");
+    }
+}
+
+/// Through a hole in the wall no keeper stands in the way: a run stops before it (its step then
+/// asks), and one that begins with it, or a charge through it, asks.
+#[test]
+fn a_debtor_goes_through_a_hole_only_asked() {
+    let mut w = holding(DAGGER);
+    for (at, id) in [(HOLE, "plank_floor"), (HOLE.step(Dir::E), "stairs_down")] {
+        let terrain = w.content().terrain_id(id).expect(id);
+        w.set_terrain(at, terrain);
+    }
+    for run in ["run:E", "run:>"] {
+        apply(&mut w, &format!("goto:60,14 {run}"));
+        assert_eq!(w.player_pos().x, EAST_END.x, "{run}: beside the hole");
+        assert_eq!(shop(&w).status, ShopStatus::Open, "{run}: no theft");
+    }
+    assert!(asks(&w, "run:>"));
+    w.player_takes("charge", None);
+    apply(&mut w, "goto:60,14 summon:kobold@64,14");
+    assert!(asks(&w, "use:charge:64,14"));
+    assert!(!asks(&w, "use:charge:62,14"), "within the shop");
+}

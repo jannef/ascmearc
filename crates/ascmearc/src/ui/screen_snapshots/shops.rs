@@ -44,6 +44,14 @@ cases! {
         keys: Some("Left"),
         ..BASE
     },
+    // Owing for a dagger, a known scroll of blink read: asked before it is.
+    shop_leaving_by_a_blink: Case {
+        name: "shop-leaving-by-a-blink",
+        scenario: "courtyard",
+        actions: concat!(shop!(), " goto:56,13 pickup wish:scroll_of_blink identify goto:54,14"),
+        keys: Some("r Down Enter"),
+        ..BASE
+    },
     // The one trap known beside the player, the trap hall's arrow trap (put beside it):
     // `a d` (Disarm a trap, after the thief's birth sign's stare, Bede, and Bluff's Throw
     // your voice) disarms it at once, with no prompt.

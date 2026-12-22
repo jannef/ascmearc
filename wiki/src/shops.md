@@ -206,8 +206,10 @@ have [dug](digging.md#digging) open. It does not matter what takes you out: a te
 [trap](traps.md), or a blow that drives you through the door makes you a thief too. Walking out of
 the door becomes theft only after the shopkeeper has warned you that you cannot pay (see
 [Leaving](#leaving)). Before you step out you are asked: pay and leave, leave without paying, or
-stay. If you leave without paying, the shopkeeper shouts "Stop,
-thief!", turns [hostile](creatures.md#factions), and comes after you. The goods you took are
+stay. The same question comes before you take the [stairs](terrain.md#stairs) or `<` up to the map, blink, or do anything
+else of your own that could take you out. There, paying only pays: give the command again to go. A
+scroll or potion you have not [identified](magic-items.md#unidentified-items) gives no such warning. If you leave without paying, the shopkeeper
+shouts "Stop, thief!", turns [hostile](creatures.md#factions), and comes after you. The goods you took are
 yours, stolen.
 
 A shopkeeper you attack turns on you the same way. So does one who catches you picking their

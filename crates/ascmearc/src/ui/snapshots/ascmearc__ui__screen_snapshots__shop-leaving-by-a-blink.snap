@@ -1,0 +1,25 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ This is a scroll of light!
+ This is a scroll of blink!
+
+
+
+
+
+
+
+                            ┌─ Grimbold's General Store ───────────────┐
+                            │                                          │
+                            │ You owe Grimbold 47 gold. Leave this way │
+                            │  without paying, and Grimbold will call  │
+                            │                it theft.                 │
+                            │                                          │
+                            │            Pay 47 gold  (y)              │
+                            │            Leave without paying          │
+                            │          > Stay  (n, Esc)                │
+                            │                                          │
+                            │ ↑/↓ choose  Enter select                 │
+                            └──────────────────────────────────────────┘

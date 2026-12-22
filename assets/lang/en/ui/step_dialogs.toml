@@ -124,6 +124,10 @@ text = "You owe {keeper:bare} {owed:bare} gold and have no gold. Put something b
 [owe_only]
 text = "You owe {keeper:bare} {owed:bare} gold and have only {gold:bare}. Put something back, or bring more gold."
 
+# The option that pays, and leaves the way out (the stairs, a blink) for the next command: `owed`.
+[pay]
+text = "Pay {owed:bare} gold"
+
 # The option that pays and leaves: `owed`.
 [pay_leave]
 text = "Pay {owed:bare} gold and leave"
@@ -157,7 +161,8 @@ text = "Stay back"
 [step_onto]
 text = "Step onto it"
 
-# Leaving a shop owing by a way that is not its door: `keeper`; `owed`.
+# Leaving a shop owing by a way that is not its door (a hole, the stairs, a blink): `keeper`;
+# `owed`.
 [theft]
 text = "You owe {keeper:bare} {owed:bare} gold. Leave this way without paying, and {keeper:bare} will call it theft."
 
