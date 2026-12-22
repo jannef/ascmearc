@@ -21,7 +21,7 @@
 //! What a **generated** chest holds is rolled by [`roll_contents`] from its band's loot table, on
 //! the level's chest stream (`mapgen/chest.rs`).
 
-use crate::content::{Content, MAX_ITEM_LEVEL};
+use crate::content::{MAX_ITEM_LEVEL, View};
 use crate::magic::LootGrade;
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::{Stack, add_to_pile};
@@ -144,12 +144,13 @@ pub fn destroyed(
 /// own generator, for the finder's `coins` and `gems`), laid after the items. A mimic standing
 /// in for the chest carries the same stacks from the same draws. Empty without bands.
 pub fn roll_contents(
-    content: &Content,
+    view: View,
     rng: &mut Rng,
     level: u8,
     finder: &Finder,
     found: &mut BTreeSet<String>,
 ) -> Vec<Stack> {
+    let content = view.content();
     let Some(band) = content.chests().band_of(level) else {
         return Vec::new();
     };
@@ -173,7 +174,7 @@ pub fn roll_contents(
             _ => LootGrade::Any,
         };
         let spec = Spec::new(Origin::Chest, at).grade(grade);
-        if let Some(stack) = loot::find(content, &spec, finder, found, rng) {
+        if let Some(stack) = loot::find(view, &spec, finder, found, rng) {
             add_to_pile(&mut holds, &[stack], content);
         }
     }

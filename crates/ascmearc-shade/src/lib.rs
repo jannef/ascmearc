@@ -81,24 +81,32 @@ pub const SNOW_TRACE: f32 = 0.3;
 /// (from 0.8 of that, smoothly), to [`SNOW_INK`] of the snow's. Mirrored in `console.wgsl`.
 pub const SNOW_CONTRAST: f32 = 0.4;
 pub const SNOW_INK: f32 = 0.12;
+/// Snow trodden firm takes its colour times this, greyer, a little bluer, and darker, as it
+/// packs; and it covers the ground as its water would fresh, up to this many times its depth.
+/// Mirrored in `console.wgsl`.
+pub const TRODDEN_TINT: [f32; 3] = [0.70, 0.74, 0.82];
+pub const TRODDEN_COVER: f32 = 4.5;
 
 /// The snow on a cell, flat (the shader draws it per pixel, `console.wgsl`'s `snow_on`): the
-/// linear `fg` and `bg` under `snow`, the cell's two bytes (`Cells::snow`: depth in 2 mm, and
-/// 0 for a glyph standing out of it, 1 to 254 how deeply it is buried, 255 left whole), lit by
+/// linear `fg` and `bg` under `snow`, the cell's bytes of it (`Cells::ground`: depth in 2 mm;
+/// 0 for a glyph standing out of it, 1 to 254 how deeply it is buried, 255 left whole; how far
+/// it is packed, which buries a glyph as deep and covers as its water would fresh), lit by
 /// `light` (`None`: remembered), with the snow's colour in full light and in shade `white`.
 pub fn snowed(
     fg: Vec3,
     bg: Vec3,
-    snow: [u8; 2],
+    snow: [u8; 3],
     light: Option<CellLight>,
     white: [Vec3; 2],
 ) -> (Vec3, Vec3) {
     let [color, shade] = white;
+    let trodden = f32::from(snow[2]) / 255.0;
     let snow_white = match light {
         Some(light) => shade.lerp(color, smooth(light.rgb.dot(LUMA) / 0.25)),
         None => Vec3::splat(shade.dot(LUMA)).lerp(shade, 0.5) * 0.1,
-    };
-    let lies = (f32::from(snow[0]) * 0.2 / SNOW_WHOLE).min(1.0);
+    } * Vec3::ONE.lerp(Vec3::from(TRODDEN_TINT), trodden);
+    let cover = 1.0 + (TRODDEN_COVER - 1.0) * trodden;
+    let lies = (f32::from(snow[0]) * 0.2 * cover / SNOW_WHOLE).min(1.0);
     let fg = match snow[1] {
         0 | 255 => {
             let ink = fg.dot(LUMA).max(1e-4);
@@ -108,7 +116,7 @@ pub fn snowed(
         }
         buried => {
             let under = if light.is_some() { shade } else { snow_white };
-            let buried = f32::from(buried - 1) / 253.0;
+            let buried = (f32::from(buried - 1) / 253.0).max(trodden);
             fg.lerp(under, buried * (1.0 - SNOW_TRACE) * lies)
         }
     };

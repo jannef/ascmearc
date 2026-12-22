@@ -1,4 +1,4 @@
-# The priest's enhancer of the prayer everyone has (docs/design/class-priest-paladin.md §6): an
+# The priest's enhancer of the prayer everyone has (#2796 §6): an
 # answered prayer costs less of the standing with the god (world/faith/pray.rs).
 [[talent]]
 id = "ordained"

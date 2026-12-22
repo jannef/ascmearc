@@ -159,7 +159,7 @@ fn replays_and_saves_carry_the_picks() {
 }
 
 /// A wizard starts with the spell of the raced row that names its race, and no other raced
-/// row's (the wizard design §4.1).
+/// row's (#2801 §4.1).
 #[test]
 fn a_wizard_starts_with_the_spell_of_its_race() {
     let content = CONTENT.clone();

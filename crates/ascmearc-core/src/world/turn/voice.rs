@@ -4,7 +4,7 @@
 //! noise path ([`World::make_noise`], [`Act::ThrowVoice`]): creatures that hear it and do not see
 //! its cell go and look there (the AI's listening step, `ai.rs`), as they go to any noise whose
 //! source they do not see. The player made it, so they do not hear it; the map shows where it
-//! sounded ([`Event::VoiceThrown`]). Bluff's use (the bard design §2): had by whoever is
+//! sounded ([`Event::VoiceThrown`]). Bluff's use (#2795 §2): had by whoever is
 //! trained in a skill with the `throw_voice` benefit, an ability in the one registry
 //! ([`crate::ability`]); each voice thrown marks Bluff ([`Use::ThrowVoice`]).
 
