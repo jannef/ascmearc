@@ -1062,6 +1062,11 @@ impl World {
             );
             combat::strike_with(&profile, &struck, &mut rng, lucky)
         });
+        // What turns a hit into nothing comes first, before anything the hit costs or causes: a
+        // unique armour's Negate (`negate.rs`), then Diamond soul's catch of a missile, for a
+        // point of stamina (`ascetic.rs`).
+        let blow = blow.map(|b| self.negated(target, b));
+        let blow = self.caught_shot(target, (missile, with), blow, events);
         self.ambushed((attacker, target), unseen, blow);
         let blow = blow.map(|b| self.lore_blow(attacker, target, b));
         // A greater familiar's bite at what its master hexed (`familiar.rs`).
@@ -1070,8 +1075,6 @@ impl World {
         let blow = blow.map(|b| self.holy_wrathed(attacker, target, b));
         // Lēohtfōt's momentum, on a bare-handed blow (`gather.rs`).
         let blow = blow.map(|b| self.momentum_blow((attacker, target), (kind, with), b));
-        // A unique armour's Negate (`negate.rs`): the hit comes to nothing, before anything comes of it.
-        let blow = blow.map(|b| self.negated(target, b));
         let blow = blow.map(|b| Self::thrust_share(b, share));
         if let Some(b) = blow {
             self.tally_paid(attacker, debt, b);
@@ -1080,8 +1083,6 @@ impl World {
             self.savage_spent(attacker, events);
         }
         self.glimpse(attacker, target, blow.is_some_and(|b| b.strike.is_hit()));
-        // Diamond soul's catch (`ascetic.rs`): a missile's hit undone for a point of stamina.
-        let blow = self.caught_shot(target, (missile, with), blow, events);
         // Fǣgerfōt's gathered Dodge: a miss adds, a hit empties (`gather.rs`).
         self.gather_on(target, kind, blow);
         events.push(Event::Attacked {

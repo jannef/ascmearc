@@ -5,7 +5,9 @@
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Noticed, beside, last_text, run, scene};
+use crate::test_support::{
+    CONTENT, Noticed, Rolled, beside, blow_label, last_text, rig_each, run, scene,
+};
 use crate::world::*;
 
 /// A lit hall: the player at the west end, an adder far down it, and room to step.
@@ -294,6 +296,54 @@ fn a_sneak_attack_that_lands_loses_the_gathering() {
     // One that lands (a spell's too: `ambushed` is the shared path) loses it all.
     w.ambushed((adder, player), true, Some(hit(3)));
     assert_eq!(gathered(&w), None);
+}
+
+/// `attacker`'s bare melee blow at `target`, who also wears the Masterpiece: rigged to hit, and
+/// the hit to be negated.
+fn negated_hit(w: &mut World, attacker: ActorId, target: ActorId) {
+    let content = w.content.clone();
+    crate::test_support::wear(w, target, unique("masterpiece"));
+    let strike = blow_label(w, attacker, target);
+    let negate = format!("negate/{}", w.state.actors.key(target));
+    rig_each(
+        w,
+        &[
+            (&strike, &|r| Rolled::Hit.rolls(r)),
+            (&negate, &|r| r.chance(50)),
+        ],
+    );
+    let mut profile = w.state.actors[&attacker].melee(&content);
+    // Past the mail's Protection.
+    profile.bonus += 20;
+    let kind = AttackKind::Melee;
+    let blow = w.attack_with(attacker, target, kind, Some(profile), &mut Vec::new());
+    let by = Some(Category::Armour);
+    assert_eq!(blow.expect("a blow").strike, Strike::Missed { by });
+}
+
+#[test]
+fn a_negated_sneak_attack_adds_to_the_gathering() {
+    let mut w = world(1);
+    wear(&mut w, unique("faegerfot"));
+    let (player, adder) = (w.state.player, adder_beside(&mut w));
+    let stunned = CONTENT.status_id("stunned").expect("stunned");
+    w.afflict(player, stunned, 1, None, &mut Vec::new());
+    w.player_mut().rare_mut().gathered = Some(Gathered::Dodge(7));
+    negated_hit(&mut w, adder, player);
+    assert_eq!(gathered(&w), Some(Gathered::Dodge(8)));
+}
+
+#[test]
+fn a_negated_blow_at_full_tilt_drives_no_one_back() {
+    let mut w = world(1);
+    wear(&mut w, unique("leohtfot"));
+    let (player, adder) = (w.state.player, adder_beside(&mut w));
+    w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(3));
+    let at = w.state.actors[&adder].pos;
+    negated_hit(&mut w, player, adder);
+    assert_eq!(gathered(&w), None, "spent, as by any miss");
+    w.tilt_knock(&mut Vec::new());
+    assert_eq!(w.state.actors[&adder].pos, at);
 }
 
 /// The adder's bite at the player in Fǣgerfōt, its attack roll rigged to `natural` (2: a

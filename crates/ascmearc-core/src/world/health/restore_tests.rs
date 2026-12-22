@@ -2,11 +2,11 @@
 //! foe restored at death; never the undead; nothing beyond its radius; a restored foe pays nothing
 //! and drops nothing; each death rolls again; the stone's curse; never rollable.
 
-use crate::action::parse_actions;
+use crate::action::{Meal, parse_actions};
 use crate::content::Power;
 use crate::magic::{LootGrade, loot};
 use crate::rng::Rng;
-use crate::test_support::{Scene, scene, texts, wear};
+use crate::test_support::{Scene, alone, scene, texts, wear};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -156,6 +156,32 @@ fn a_restored_foe_pays_no_experience_and_drops_nothing() {
     assert!(kill(&mut w, kobold, Harm::Actor(player)));
     assert!(w.player_xp() > 0);
     assert!(!w.state.current().objects_at(at).is_empty());
+}
+
+#[test]
+fn a_choking_eater_restored_is_told_their_bleeding_stopped() {
+    let choking = hall().edit("hunger", "choke = 0", "choke = 100");
+    let mut w = choking.seed(3).world();
+    alone(&mut w);
+    let content = w.content().clone();
+    let player = w.state.player;
+    let ring = unique(&w, "sure_stone");
+    wear(&mut w, player, ring);
+    let bleeding = content.status_id("bleeding").expect("bleeding");
+    w.afflict(player, bleeding, 5, None, &mut Vec::new());
+    let full = crate::hunger::Satiation::new(content.hunger().max);
+    w.edit_player().rare().satiation = Some(full);
+    let bread = content.object_id("bread").expect("bread");
+    let me = w.player_mut();
+    let at = me.inventory.len();
+    (me.edit(&content).inventory).push(Stack::one(bread), &content);
+    w.apply(&Action::Eat(Meal::Pack(at)));
+    assert!(w.state.death.is_none(), "restored");
+    let told = texts(&w)
+        .iter()
+        .filter(|t| *t == "The bleeding stops.")
+        .count();
+    assert_eq!(told, 1, "{:?}", texts(&w));
 }
 
 /// The world with the shipped stone on the player, the next `outcomes.len()` draws of the
