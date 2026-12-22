@@ -99,15 +99,18 @@ pub const MARKED: u8 = 32;
 /// Cell flag: a creature stands there, shown or not (`PerceptionView::unseen_casters`), and shades the light behind it
 /// (`light_table.wgsl`'s `light_way`). Never set with reduced effects.
 pub const CASTER: u8 = 64;
+/// Cell flag: the near face of smoke, [`LIT`] though its cell is out of sight, so what stood
+/// there was not seen ([`VisualLight::lit`]). No shader reads it.
+const SMOKE_FACE: u8 = 128;
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
 /// for a wall ([`IN_WALL`] too for a wall torch in it) and [`OCCUPIED`] for another glyph on
-/// it; [`BLOCKS`] on a wall seen or remembered; [`LIT`] alone on the face of smoke; nothing else
-/// if unseen or remembered.
+/// it; [`BLOCKS`] on a wall seen or remembered; [`LIT`] and [`SMOKE_FACE`] on the face of
+/// smoke; nothing else if unseen or remembered.
 pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     let t = match view.cell(p) {
         CellView::Visible(t) => t,
-        _ if view.smoke_face(p) => return LIT,
+        _ if view.smoke_face(p) => return LIT | SMOKE_FACE,
         CellView::Remembered(t) if !view.content().terrain(t).transparent => return BLOCKS,
         _ => return 0,
     };
@@ -701,7 +704,7 @@ impl VisualLight {
 
     /// Whether the player saw the cell at `p`, as last packed.
     pub fn lit(&self, p: Pos) -> bool {
-        self.flags_at(IVec2::new(p.x, p.y) - self.origin) & LIT != 0
+        self.flags_at(IVec2::new(p.x, p.y) - self.origin) & (LIT | SMOKE_FACE) == LIT
     }
 
     /// Whether the source of `key` is a light of the table, as last packed.

@@ -31,7 +31,7 @@ dim = 0.4
 glow = 0.4
 
 [zone]
-smoke = 1.0
+smoke = 0.3
 fouled = 0.4
 fire = 0.4
 
