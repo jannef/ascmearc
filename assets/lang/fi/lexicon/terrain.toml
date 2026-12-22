@@ -75,7 +75,7 @@ autumn_tree = { word = "ruskan värittämä/10 puu/18", forms = { loc = "ine" } 
 bare_bush = { word = "lehdetön/34*C pensas/41", forms = { loc = "ine" } }
 bare_tree = { word = "lehdetön/34*C puu/18", forms = { loc = "ine" } }
 barrow = "hauta|kumpu/1*H"
-bluebells = { word = "sini|kello/2", many = true }
+bluebells = { word = "sini|kello/1", many = true }
 bone_wall = "luu|muuri/5"
 boulder = "lohkare/48"
 bridge = "silta/9*I"
@@ -166,7 +166,7 @@ way_out = "sola|tie/19"
 weapon_rack = { word = "ase|teline/48", forms = { loc = "ine" } }
 web = { word = "seitti/5*C", many = true, forms = { loc = "ine" } }
 window = { word = "ikkuna/12", forms = { loc = "ine" } }
-withered_bluebells = { word = "kuihtunut/47 sini|kello/2", many = true }
+withered_bluebells = { word = "kuihtunut/47 sini|kello/1", many = true }
 withered_buttercups = { word = "kuihtunut/47 leinikki/5*A", many = true }
 withered_flowers = { word = "kuihtunut/47 keto|kukka/10*A", many = true }
 withered_grass = "kuihtunut/47 ruoho/1"

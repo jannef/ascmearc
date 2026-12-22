@@ -88,7 +88,6 @@ hand_over = "You hand over {what:a}."
 heap_up_stones = "You heap up stones to set an ingot on."
 heart_crystal_needed = "A rare takes a heart-crystal beside the crystal, and you have none."
 heart_goes_dark = "The heart-crystal goes dark with it."
-holds_all_it_can = "It holds all it can."
 # `item`: the item being imbued; `count`: the crystals spent; `title`: as above.
 imbue_wakes = "{item:The} drink{item:s} the {count:num} crystals and wake{item:s} as {title:a}."
 in_the_way_unfinished = "Something is in the way; you leave the trap unfinished."
@@ -131,7 +130,6 @@ made_no_finer = "It can be made no finer."
 made_plain = "You have made {what:a}."
 # `item`: the item being unbound, or enchanted without a crystal; `what`: what it is now.
 magic_goes_out = "The magic goes out of {item:the}. {item:They} {item:is} now {what:a}."
-magic_in_it_already = "There is magic in it already."
 # `what`: the rare material left.
 magic_left = "Where its magic was, {what:a} is left."
 # `what`: the item mended, as it is now.
@@ -144,7 +142,6 @@ more_than_the_work_takes = "That is more than the work takes."
 must_choose = "You must choose the {what:bare}."
 must_choose_gem = "You must choose the gem."
 must_choose_item = "You must choose the item."
-must_know_first = "You must know what is bound in it first."
 need_an_anvil = "You cannot make it good here; it will need an anvil."
 no_anvil_here = "There is no anvil here."
 no_craft_to_mend = "You know no craft that would mend it."
@@ -160,7 +157,6 @@ no_knife = "You have no knife."
 no_launcher_ready = "You have no {launcher:bare} ready."
 no_loose_gem = "That is no loose gem."
 no_magic_bound = "No magic can be bound in that."
-no_magic_in_it = "There is no magic in it."
 no_more_of_that_nature = "No more of that nature will take."
 no_open_ground = "There is no open ground there to set an anvil on."
 no_room_for_trap = "There is no room to rig a trap there."
@@ -209,8 +205,6 @@ put_down_knife = "you put down the knife"
 put_down_work = "you put down your work"
 # `item`, `stone`: as above.
 quicken_heart = "{item:The} take{item:s} {stone:poss} glow and the heart-crystal's, and hold{item:s} more."
-rare_already = "It is rare already: only a heart-crystal's Quicken adds to it."
-rare_unbind_first = "It is rare: unbind it, then imbue it anew."
 # What a rig takes, as the rig list and the wiki say it (`rig.rs::takes_words`): `what` an
 # object or a piece of stock, `n` the most it takes; `takes` what it takes besides the knife (one of
 # these again).
@@ -327,7 +321,6 @@ work_stopped = "{leave:Bare}."
 # `came`: what came; `leave`: as `work_stopped`'s.
 work_stopped_came = "{came:bare}; {leave:bare}."
 work_the = "{what:the}"
-would_not_hold_so_much = "It would not hold so much."
 you_hammer_damage_out = "You hammer the damage out."
 you_make = "You make {what:a}."
 # `what`: what was saved: a stack, a list of two or three, or a count of objects.
@@ -339,11 +332,35 @@ by = "count.number"
 one = "The crystal goes dark in your hands."
 other = "The crystals go dark in your hands."
 
+# Why an item cannot be enchanted: `n` how many the stack holds.
+[holds_all_it_can]
+by = "n.number"
+one = "It holds all it can."
+other = "They hold all they can."
+
+# `n`: as `holds_all_it_can`'s.
+[magic_in_it_already]
+by = "n.number"
+one = "There is magic in it already."
+other = "There is magic in them already."
+
 # `count`: the crystals the recipe takes.
 [must_choose_crystals]
 by = "count.number"
 one = "You must choose the crystal."
 other = "You must choose the crystals."
+
+# `n`: as `holds_all_it_can`'s.
+[must_know_first]
+by = "n.number"
+one = "You must know what is bound in it first."
+other = "You must know what is bound in them first."
+
+# `n`: as `holds_all_it_can`'s.
+[no_magic_in_it]
+by = "n.number"
+one = "There is no magic in it."
+other = "There is no magic in them."
 
 # What the seals take beyond the crystals the work names (`plan_uses`'s items): `n` how many more
 # of a crystal, `what` the crystal by its title.
@@ -351,6 +368,18 @@ other = "You must choose the crystals."
 by = "n.number"
 one = "{n:num} more {what:bare}"
 other = "{n:num} more {what:plural}"
+
+# `n`: as `holds_all_it_can`'s.
+[rare_already]
+by = "n.number"
+one = "It is rare already: only a heart-crystal's Quicken adds to it."
+other = "They are rare already: only a heart-crystal's Quicken adds to them."
+
+# `n`: as `holds_all_it_can`'s.
+[rare_unbind_first]
+by = "n.number"
+one = "It is rare: unbind it, then imbue it anew."
+other = "They are rare: unbind them, then imbue them anew."
 
 # `what`: one taken apart by its title, several counted.
 [set_to_taking_apart]
@@ -375,3 +404,9 @@ other = "{n:bare} crystals"
 by = "what.number"
 one = "Its body turns to glass: where it fell lies {what:a}."
 other = "Its body turns to glass: where it fell lie {what:a}."
+
+# `n`: as `holds_all_it_can`'s.
+[would_not_hold_so_much]
+by = "n.number"
+one = "It would not hold so much."
+other = "They would not hold so much."

@@ -53,9 +53,9 @@ smokestone = "savu|kivi/7"
 steel = { word = "teräksinen/38", forms = { compound = "teräs" } }
 stone = { word = "kivinen/38", forms = { compound = "kivi" } }
 tin = { word = "tinainen/38", forms = { compound = "tina" } }
-topaz = "topaasi/6"
+topaz = "topaasi/5"
 wax = { word = "vahainen/38", forms = { compound = "vaha" } }
 wood = { word = "puinen/38", forms = { compound = "puu" } }
 wool = { word = "villainen/38", forms = { compound = "villa" } }
 zinc = { word = "sinkkinen/38", forms = { compound = "sinkki" } }
-zircon = "zirkoni/5"
+zircon = "zirkoni/6"

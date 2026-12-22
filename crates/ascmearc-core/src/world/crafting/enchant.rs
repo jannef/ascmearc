@@ -385,7 +385,8 @@ fn resolve(
         return Err(Msg::new(msg::crafting::MUST_CHOOSE_CRYSTALS).role("count", count));
     }
     if let Some(text) = refusal(content, player, item, kind) {
-        return Err(text.into());
+        let n = player.inventory.get(item).map_or(1, |s| s.count);
+        return Err(Msg::new(text).role("n", i64::from(n)));
     }
     let stack = &player.inventory[item];
     let crystals: Vec<usize> = slots.crystals.clone().filter_map(pick).collect();
