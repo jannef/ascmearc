@@ -122,7 +122,7 @@ deeper = 1
 danger = 1
 
 # Mithril and adamantium lie deeper than any bounded branch reaches (the deepest, a Pit of
-# Hellegeat, stands at 30 at most, whatever the player's level): in practice only Grundlēas's
+# Hellegeat, stands at 46 at most, whatever the player's level): in practice only Grundlēas's
 # floors from 60 and 80 down.
 [[find]]
 ore = "mithril"

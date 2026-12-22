@@ -48,6 +48,7 @@ use super::creature::CreatureId;
 use super::de::OneOrMany;
 use super::dialogue::{DialogueId, ID_SHAPE, Speaker, is_id};
 use super::object::{ObjectId, parse_stacks};
+use super::overworld::parse_local_area;
 use super::quest_roll::{self, PickSpec, Rolled, Variant, VariantSpec};
 use super::table::{Keyed, Ref, Table};
 use super::traits::{TRAIT_TARGET, spoken};
@@ -876,7 +877,8 @@ fn resolve(
             }
             // An endless branch's floor may be a target: it is forgotten on leaving, but the
             // arrival is kept (`Quests::been_to`).
-            if !names_level(content, campaign, &target) {
+            // Nor an unnamed square of the map: no arrival there is remembered (`Quests::arrive`).
+            if !names_level(content, campaign, &target) || parse_local_area(&target).is_some() {
                 return Err(format!("unknown level `{target}`"));
             }
             Goal::Reach { level: target }

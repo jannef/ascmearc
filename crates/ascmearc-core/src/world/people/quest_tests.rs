@@ -878,10 +878,6 @@ fn quest_files_are_validated() {
         "unknown level `moon`",
     );
     bad(
-        &quest("type = \"reach\"\ntarget = \"local:49,23\""),
-        "unknown level `local:49,23`",
-    );
-    bad(
         &quest("type = \"reach\"\ntarget = \"cellar\"\ncount = 2"),
         "has no `count`",
     );

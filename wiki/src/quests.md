@@ -31,7 +31,8 @@ Talking about quests takes no time.
 
 - **Kill**: kill a number of [creatures](creatures.md) of one kind, or of any kind of one
   [sort](#sorts-of-creatures), sometimes in a particular place ("Kill 5 giant rats in
-  Cealdhlāw."). Only creatures you kill yourself count: with a weapon, a
+  Cealdhlāw."). Only creatures you kill yourself count, but for the
+  [named monsters of a sort](#sorts-of-creatures): with a weapon, a
   [shot](ranged.md#shooting-and-throwing), a [throw](ranged.md#shooting-and-throwing), or a wound
   you gave them that [bleeds them to death](status-effects.md#bleeding). One killed by someone
   else, or by a [trap](traps.md), does not count. Kills you made before you were given the quest
@@ -101,7 +102,8 @@ the +2; the quest stays done.
 Some kill quests ask for a whole **sort** of creature: "Kill 100 goblins: goblins, goblin
 archers, and goblin chiefs." Any creature of a kind that is of that sort counts, wherever you
 kill it. Every level, every dungeon, and the overworld all add up, unless the quest names a place.
-A named monster of the sort counts by its death, whoever or whatever killed it.
+A named monster of the sort counts by its death, whoever or whatever killed it. If the quest names
+a place, though, a named monster counts only when you kill it yourself, there.
 
 The quest says which kinds count. The table below lists every sort, by the word the game's data
 gives it, and the kinds of it. A sort is one of a creature's [traits](creature-traits.md).

@@ -105,7 +105,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Special rooms
 
-- A special room asks the player for a choice or holds a rare reward (#3663: rooms that only changed a rule inside them were cut). Only a curse covers a whole level, and only Defile lays one.
+- A special room asks the player for a choice or holds a rare reward (#3663: rooms that only changed a rule inside them were cut). Only a curse covers a whole level (outdoors, the square of the map it is laid in), and only Defile lays one.
 - The rules ask for the effects at a cell in one way. Percents multiply, glows add, and a flag holds if either source sets it.
 - An effect applies to the player and creatures alike unless it says otherwise.
 - The first glimpse of a room and the first entry each say a line, once. Perception knows a room only once it has been entered. A whole-level effect is never named, only felt: its line is said on every arrival.

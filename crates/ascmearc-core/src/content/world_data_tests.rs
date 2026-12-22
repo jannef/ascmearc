@@ -19,18 +19,29 @@ fn edited(edit: impl FnOnce(&str) -> String, levels: &[(&str, &str)]) -> Result<
     Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// What is met by arriving on a level is refused on the surface where no such arrival is told.
 #[test]
-fn a_lure_on_a_level_of_the_surface_is_refused() {
-    let path = "campaigns/ascmearc/data/quests/ysella.toml";
-    let files = ContentFiles::builtin();
-    let lure = files.get(path).expect(path);
-    let waits = "level = \"meynbew:4\", at = \"the crystal hollow\"";
-    let there = lure.replace(waits, "level = \"ceaptun\", at = \"the altar step\"");
-    let err = edited(str::to_owned, &[(path, &there)]).expect_err("a lure in a town's square");
-    assert!(
-        err.contains("lure quest `crystal_guardian` names level `ceaptun`"),
-        "{err}"
-    );
+fn a_quest_never_met_on_the_surface_is_refused() {
+    for (file, from, to, refusal) in [
+        (
+            "ysella",
+            "level = \"meynbew:4\", at = \"the crystal hollow\"",
+            "level = \"ceaptun\", at = \"the altar step\"",
+            "lure quest `crystal_guardian` names level `ceaptun`",
+        ),
+        (
+            "hild",
+            "target = \"fennmynster:3\"",
+            "target = \"local:14,27\"",
+            "unknown level `local:14,27`",
+        ),
+    ] {
+        let path = format!("campaigns/ascmearc/data/quests/{file}.toml");
+        let files = ContentFiles::builtin();
+        let there = files.get(&path).expect(file).replace(from, to);
+        let err = edited(str::to_owned, &[(&path, &there)]).expect_err(refusal);
+        assert!(err.contains(refusal), "{err}");
+    }
 }
 
 #[test]

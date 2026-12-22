@@ -52,6 +52,9 @@ mod page {
         /// The context's rate once it runs with its mixer; 0 before.
         #[wasm_bindgen(method)]
         pub fn rate(this: &Page) -> u32;
+        /// Closes the context: silence for good.
+        #[wasm_bindgen(method)]
+        pub fn stop(this: &Page);
     }
 }
 
@@ -103,6 +106,13 @@ impl Sound {
                 tracing::info!("audio open: {rate} Hz");
                 pump.event(ascmearc_engine::InputEvent::AudioOpened { rate });
             }
+        }
+    }
+
+    /// The loop is over: the context plays on by itself, so it is closed.
+    pub fn stop(&mut self) {
+        if let Some(page) = self.on.take().and_then(|on| on.page) {
+            page.stop();
         }
     }
 

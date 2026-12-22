@@ -27,8 +27,8 @@
 //! names its square, the rock's record underground). A location's square holds its entrance in
 //! the middle, a hidden one's revealed as the square is made if it was before; a hand-made
 //! level's square is the level, stamped centred with the land round it, under the level's own
-//! record, its burial and statues laid and its waiting people (a town's servant, an escort, what
-//! a forgotten floor dropped) placed as a level's are when it is made (§9.3, §9.4, the design's
+//! record, its burial and statues laid and its servant and what a forgotten floor dropped placed as
+//! a level's are when it is made, an escort waiting there as it comes into focus (§9.3, §9.4, the design's
 //! O16; `mapgen/local/placed.rs`, [`level_at`]); its land alone while the level is one of its
 //! own in the run (a dev scenario that starts on it). A town's outskirts (its houses in the squares
 //! beside its own) are made as land with the houses sited
@@ -146,7 +146,8 @@ impl World {
 
     /// Makes every unmade land square of world-sized level `id`'s focus, in world-coordinate
     /// order (module docs). Returns where each square made puts a player who arrives in it (its
-    /// generator's start), by chunk.
+    /// generator's start), by chunk. The escorts waiting in the focus are made then
+    /// (`escort_waits.rs`).
     pub(in crate::world) fn load_around(&mut self, id: &str) -> BTreeMap<Chunk, Pos> {
         let mut starts = BTreeMap::new();
         for c in self.unmade_squares(id, true) {
@@ -154,6 +155,8 @@ impl World {
                 starts.insert(c, start);
             }
         }
+        let content = self.content.clone();
+        crate::world::people::escort_waits::place_waiting(&mut self.state, &content);
         starts
     }
 
@@ -341,8 +344,8 @@ impl World {
         state.levels.get_mut(on)?.stamp(c, part, record);
         make_creatures(state, &content, (on, &template), by);
         if let Some((level, ..)) = level {
-            // Its people waiting as a level's are when it is made.
-            crate::world::people::escort_waits::place_waiting(state, &content, level);
+            // Its servant as a level's is when it is made; its escort comes in focus
+            // ([`World::load_around`]).
             crate::world::classes::stipend::place_servant(state, &content, level);
         }
         // The locations revealed and the quest objects lost before it was made.
