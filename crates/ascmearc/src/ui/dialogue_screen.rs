@@ -45,20 +45,38 @@ pub struct DialogueScreen {
     toward: Option<Dir>,
     /// What they said last.
     line: String,
-    /// Topic ids and names, in order.
-    topics: Vec<(String, String)>,
-    /// Per topic, for a service paid per thing: its price per thing and how many things now.
-    per_item: Vec<Option<(u32, u32)>>,
-    /// Per topic, whether the things it is paid per are cursed things worn (a temple's
-    /// decursing, `world/items/curse.rs`), not things the player does not know.
-    per_cursed: Vec<bool>,
-    /// Per topic, for a trader's offer for sale: its price and the item in words.
-    wares: Vec<Option<(u32, String)>>,
+    /// The topics, in order.
+    topics: Vec<Topic>,
     /// The gold the player carries.
     gold: u32,
     /// The selected topic.
     selected: usize,
     scroll: Scroll,
+}
+
+/// A topic to ask about.
+#[derive(Debug)]
+struct Topic {
+    id: String,
+    /// Its name with its price, as the row shows it.
+    name: String,
+    /// What it costs, if asking about it asks first.
+    cost: Option<Cost>,
+}
+
+/// What a topic that asks first is paid for.
+#[derive(Debug)]
+enum Cost {
+    /// A service paid per thing: its price per thing, how many things now, and whether they are
+    /// cursed things worn (a temple's decursing, `world/items/curse.rs`), not things the player
+    /// does not know.
+    Each {
+        price: u32,
+        items: u32,
+        cursed: bool,
+    },
+    /// A trader's offer for sale (`world/people/wares.rs`): its price and the item in words.
+    Ware { price: u32, ware: String },
 }
 
 impl DialogueScreen {
@@ -71,9 +89,6 @@ impl DialogueScreen {
             toward: None,
             line: ui(T::NOBODY),
             topics: Vec::new(),
-            per_item: Vec::new(),
-            per_cursed: Vec::new(),
-            wares: Vec::new(),
             gold: 0,
             selected: 0,
             scroll: Scroll::default(),
@@ -92,7 +107,8 @@ impl DialogueScreen {
             Some(proper) => proper,
             None => Phrase::id(format!("creature:{}", content.creature(actor.creature).id)),
         };
-        let topics: Vec<(String, String)> = (talk.topics.iter())
+        let services = (actor.dialogue).map(|d| &content.dialogue(d).services);
+        let topics: Vec<Topic> = (talk.topics.iter())
             .map(|t| {
                 let topic = ("topic", Arg::text(topic_name(&t.name)));
                 let name = match (t.price, t.items) {
@@ -103,28 +119,29 @@ impl DialogueScreen {
                     (Some(price), None) => ui_with(T::TOPIC_PRICE, &[topic, gold(price)]),
                     (None, _) => topic_name(&t.name),
                 };
-                (t.id.clone(), name)
-            })
-            .collect();
-        let per_item = (talk.topics.iter()).map(|t| t.price.zip(t.items)).collect();
-        let services = (actor.dialogue).map(|d| &content.dialogue(d).services);
-        let per_cursed = (talk.topics.iter())
-            .map(|t| {
-                (services.into_iter().flatten())
-                    .any(|s| s.id == t.id && s.does == ServiceKind::Decurse)
-            })
-            .collect();
-        let wares = (talk.topics.iter())
-            .map(|t| {
-                t.price.zip(
-                    t.ware
-                        .clone()
-                        .map(|w| super::text::word_in(content, w, "bare")),
-                )
+                let cost = match (t.price, &t.ware, t.items) {
+                    (Some(price), Some(ware), _) => Some(Cost::Ware {
+                        price,
+                        ware: super::text::word_in(content, ware.clone(), "bare"),
+                    }),
+                    // With nothing to pay it asks straight away.
+                    (Some(price @ 1..), None, Some(items @ 1..)) => Some(Cost::Each {
+                        price,
+                        items,
+                        cursed: (services.into_iter().flatten())
+                            .any(|s| s.id == t.id && s.does == ServiceKind::Decurse),
+                    }),
+                    _ => None,
+                };
+                Topic {
+                    id: t.id.clone(),
+                    name,
+                    cost,
+                }
             })
             .collect();
         let selected = (talk.asked.as_ref())
-            .and_then(|asked| topics.iter().position(|(id, _)| id == asked))
+            .and_then(|asked| topics.iter().position(|t| t.id == *asked))
             .unwrap_or(0);
         Self {
             with: Some(talk.with),
@@ -132,9 +149,6 @@ impl DialogueScreen {
             toward,
             line: super::text::speech(content, &talk.line),
             topics,
-            per_item,
-            per_cursed,
-            wares,
             gold: view.own_gold(),
             selected,
             scroll: Scroll::default(),
@@ -152,7 +166,10 @@ impl DialogueScreen {
             return;
         };
         let fresh = Self::new(Some(talk), Some(view));
-        let selected = match fresh.topics == self.topics {
+        let rows = |topics: &[Topic]| -> Vec<_> {
+            (topics.iter().map(|t| (t.id.clone(), t.name.clone()))).collect()
+        };
+        let selected = match rows(&fresh.topics) == rows(&self.topics) {
             true => self.selected,
             false => fresh.selected,
         };
@@ -194,7 +211,7 @@ impl DialogueScreen {
     }
 
     /// Asks about topic `i`, or only shows it if it was out of sight: the screen closes, the rules answer, and the answer reopens it. A
-    /// service paid per thing, with things to pay for, asks first ([`Self::pay_dialog`]).
+    /// service paid per thing, with things to pay for, asks first ([`Self::cost_dialog`]).
     fn ask(&mut self, i: usize) -> ScreenAction {
         self.selected = i;
         if !self.show_selected() {
@@ -203,49 +220,53 @@ impl DialogueScreen {
         let Some(dir) = self.toward else {
             return ScreenAction::Close;
         };
+        let topic = &self.topics[i];
         let ask = Action::Ask {
             dir,
-            topic: self.topics[i].0.clone(),
+            topic: topic.id.clone(),
         };
-        if let Some((price, ware)) = self.wares.get(i).cloned().flatten() {
-            return ScreenAction::Dialog(Box::new(self.offer_dialog(price, &ware, ask)));
-        }
-        match self.per_item.get(i).copied().flatten() {
-            Some((price, items)) if items > 0 && price > 0 => {
-                let cursed = self.per_cursed.get(i).copied().unwrap_or(false);
-                ScreenAction::Dialog(Box::new(self.pay_dialog(price, (items, cursed), ask)))
-            }
-            _ => ScreenAction::Act(ask),
+        match &topic.cost {
+            Some(cost) => ScreenAction::Dialog(Box::new(self.cost_dialog(cost, ask))),
+            None => ScreenAction::Act(ask),
         }
     }
 
-    /// The dialog a service paid per thing opens: what it costs in all for the `items` things at
-    /// `price` each, and pay (`ask`) or not; without the gold, only going back.
-    /// The things are cursed things worn with `cursed`.
-    fn pay_dialog(&self, price: u32, (items, cursed): (u32, bool), ask: Action) -> Dialog {
-        let total = price.saturating_mul(items);
-        let args = [
-            ("price", Arg::Number(price.into())),
-            ("count", Arg::Number(items.into())),
-            ("total", Arg::Number(total.into())),
-        ];
-        let text = ui_with(
-            if cursed {
-                T::PER_CURSED
-            } else {
-                T::PER_UNKNOWN
-            },
-            &args,
-        );
-        let title = &self.name;
+    /// The dialog a topic that costs `cost` opens: what it costs in all, and pay (`ask`) or not;
+    /// without the gold, only leaving it.
+    fn cost_dialog(&self, cost: &Cost, ask: Action) -> Dialog {
+        let (total, text, pay, not, back) = match cost {
+            Cost::Each {
+                price,
+                items,
+                cursed,
+            } => {
+                let total = price.saturating_mul(*items);
+                let total_arg = ("total", Arg::Number(total.into()));
+                let args = [
+                    gold(*price),
+                    ("count", Arg::Number((*items).into())),
+                    total_arg.clone(),
+                ];
+                let text = if *cursed {
+                    T::PER_CURSED
+                } else {
+                    T::PER_UNKNOWN
+                };
+                let pay = ui_with(T::PAY, &[total_arg]);
+                (total, ui_with(text, &args), pay, T::NOT_NOW, T::GO_BACK)
+            }
+            Cost::Ware { price, ware } => {
+                let text = ui_with(T::WARE, &[("ware", Arg::text(ware.as_str())), gold(*price)]);
+                (*price, text, ui(T::BUY_IT), T::LEAVE_IT, T::LEAVE_IT)
+            }
+        };
+        let title = self.name.clone();
         if self.gold >= total {
-            let pay = ui_with(T::PAY, &[("total", Arg::Number(total.into()))]);
-            Dialog::new(title.clone(), text)
+            Dialog::new(title, text)
                 .accept(pay, ask)
-                .cancel(ui(T::NOT_NOW), ScreenAction::Close)
+                .cancel(ui(not), ScreenAction::Close)
         } else {
-            Dialog::new(title.clone(), self.too_little(text))
-                .cancel(ui(T::GO_BACK), ScreenAction::Close)
+            Dialog::new(title, self.too_little(text)).cancel(ui(back), ScreenAction::Close)
         }
     }
 
@@ -259,22 +280,6 @@ impl DialogueScreen {
             T::HAVE,
             &[("asked", Arg::text(asked)), ("have", Arg::text(have))],
         )
-    }
-
-    /// The dialog a trader's offer opens (`world/people/wares.rs`): the item in words and its fixed
-    /// price, "Buy it" (`ask`) or "Leave it"; without the gold, only leaving it.
-    fn offer_dialog(&self, price: u32, ware: &str, ask: Action) -> Dialog {
-        let args = [("ware", Arg::text(ware)), gold(price)];
-        let text = ui_with(T::WARE, &args);
-        let title = &self.name;
-        if self.gold >= price {
-            Dialog::new(title.clone(), text)
-                .accept(ui(T::BUY_IT), ask)
-                .cancel(ui(T::LEAVE_IT), ScreenAction::Close)
-        } else {
-            Dialog::new(title.clone(), self.too_little(text))
-                .cancel(ui(T::LEAVE_IT), ScreenAction::Close)
-        }
     }
 
     pub fn draw(&self, console: &mut Console) {
@@ -299,9 +304,9 @@ impl DialogueScreen {
             y += 1;
         }
         y += 1;
-        let rows = (self.topics.iter().enumerate()).map(|(i, (_, name))| match i + 1 {
-            n @ 1..=9 => format!("{n}  {name}"),
-            _ => format!("   {name}"),
+        let rows = (self.topics.iter().enumerate()).map(|(i, topic)| match i + 1 {
+            n @ 1..=9 => format!("{n}  {}", topic.name),
+            _ => format!("   {}", topic.name),
         });
         for (i, row) in rows.enumerate() {
             if panel.fits(y) {
@@ -547,8 +552,8 @@ mod tests {
         let mut screen = DialogueScreen::new(Some(&talk), Some(&view));
         screen.gold = 1200;
         // The hermit sells no decursing: say the topic is one, as a temple's is.
-        if let Some(last) = screen.per_cursed.last_mut() {
-            *last = true;
+        if let Some(Cost::Each { cursed, .. }) = &mut screen.topics[6].cost {
+            *cursed = true;
         }
         let ScreenAction::Dialog(dialog) = screen.handle(&Press::typed('7'), &Bindings::default())
         else {

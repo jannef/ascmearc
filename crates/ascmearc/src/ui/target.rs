@@ -55,7 +55,7 @@ const CHARGE: Ability = Ability::Class(ClassActive::Charge);
 pub const PATH_GLYPH: char = '·';
 pub const PATH_COLOR: Rgb = Rgb::new(0xe0, 0xb0, 0x50);
 pub const PATH_ALPHA: f32 = 0.55;
-/// The cursor on a target the missile would not reach (blocked, or out of range): muted red.
+/// The cursor on a target refused ([`Refusal`]): muted red.
 const BLOCKED_BG: Rgb = Rgb::new(0xc8, 0x70, 0x60);
 
 /// What the player aims.
@@ -269,17 +269,19 @@ impl Aim {
         let range = self.range(view);
         let me = view.viewer();
         if spell.aims_corpse() {
-            return Line {
-                no_corpse: !view.corpse_at(self.at),
-                ..sight_line(view, self.at, range)
-            };
+            let mut line = sight_line(view, self.at, range);
+            if line.refusal.is_none() && !view.corpse_at(self.at) {
+                line.refusal = Some(Refusal::NoCorpse);
+            }
+            return line;
         }
         if spell.aims_lock() {
             // A lock beside is reached by touch, whether or not it lets the light through (a
             // closed door does not), so sight has no say.
+            let locked = view.locks_beside().contains(&self.at);
             return Line {
-                no_lock: !view.locks_beside().contains(&self.at),
-                ..Line::default()
+                cells: Vec::new(),
+                refusal: (!locked).then_some(Refusal::NoLock),
             };
         }
         match spell.shape {
@@ -297,11 +299,7 @@ impl Aim {
                 };
                 Line {
                     cells: cone_cells(me, self.at, range.unwrap_or(1), solid),
-                    blocked: false,
-                    out_of_range: false,
-                    unseen: self.at == me,
-                    no_corpse: false,
-                    no_lock: false,
+                    refusal: (self.at == me).then_some(Refusal::Unseen),
                 }
             }
             // A seeking one flies past whoever stands between.
@@ -399,47 +397,44 @@ impl Aim {
     }
 }
 
-impl Line {
-    /// Why a missile loosed along it would not reach the cursor, said after the target's
-    /// description: "Out of range.", "The way is blocked.", "You do not see there."; nothing
-    /// when it would.
-    pub fn status(&self) -> Option<String> {
-        let text = if self.out_of_range {
-            T::OUT_OF_RANGE
-        } else if self.unseen {
-            T::UNSEEN
-        } else if self.no_corpse {
-            T::NO_CORPSE
-        } else if self.no_lock {
-            T::NO_LOCK
-        } else if self.blocked {
-            T::BLOCKED
-        } else {
-            return None;
-        };
-        Some(ui(text))
-    }
-}
-
 /// The line of fire from the player to the cursor, as the player knows it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Line {
     /// The cells the path is drawn over, from the player's neighbor on: up to the cell before
     /// the cursor, or before the first cell known to be solid, or to the edge of the range.
     pub cells: Vec<Pos>,
-    /// Something solid the player knows of, or a creature they see, stands between them and the
-    /// cursor.
-    pub blocked: bool,
+    pub refusal: Option<Refusal>,
+}
+
+/// Why what is aimed would not reach the cursor. Where several hold, the first here is told.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
     /// The cursor lies beyond the range.
-    pub out_of_range: bool,
+    OutOfRange,
     /// For an ability that aims at a cell: the player does not see the cursor's cell, or it is
     /// solid.
-    pub unseen: bool,
+    Unseen,
     /// For a spell aimed at a corpse: the player sees none on the cursor's cell.
-    pub no_corpse: bool,
+    NoCorpse,
     /// For a spell aimed at a lock (Knock): the cursor's cell is no lock beside the player, as
     /// they know it.
-    pub no_lock: bool,
+    NoLock,
+    /// Something solid the player knows of, or a creature they see, stands between them and the
+    /// cursor.
+    Blocked,
+}
+
+impl Refusal {
+    /// It, said after the target's description: "Out of range.", "You do not see there.".
+    pub fn text(self) -> String {
+        ui(match self {
+            Refusal::OutOfRange => T::OUT_OF_RANGE,
+            Refusal::Unseen => T::UNSEEN,
+            Refusal::NoCorpse => T::NO_CORPSE,
+            Refusal::NoLock => T::NO_LOCK,
+            Refusal::Blocked => T::BLOCKED,
+        })
+    }
 }
 
 /// Whether `ability` is a weapon ability's shot (Gap shot, Volley), aimed as a shot is: its
@@ -504,27 +499,26 @@ fn line_of(
         CellView::Unknown => false,
     };
     let reach = range.map_or(i32::MAX, radius2);
-    let mut out = Line {
-        out_of_range: to.dist2(from) > reach,
-        ..Line::default()
-    };
+    let mut cells = Vec::new();
+    let mut blocked = from != to && solid(to);
     for p in from.ray(to).take_while(|&p| p != to) {
         if solid(p) {
-            out.blocked = true;
+            blocked = true;
             break;
         }
         if creatures_block && view.actor_at(p).is_some() {
-            out.blocked = true;
+            blocked = true;
         }
         if p.dist2(from) > reach {
             break;
         }
-        out.cells.push(p);
+        cells.push(p);
     }
-    if from != to && solid(to) {
-        out.blocked = true;
-    }
-    out
+    let refusal = match to.dist2(from) > reach {
+        true => Some(Refusal::OutOfRange),
+        false => blocked.then_some(Refusal::Blocked),
+    };
+    Line { cells, refusal }
 }
 
 /// The "line" of an ability aimed at `at` that reaches `range` cells: no cells to draw, whether
@@ -535,10 +529,13 @@ fn sight_line(view: &PerceptionView<'_>, at: Pos, range: Option<i32>) -> Line {
         CellView::Visible(t) => view.content().terrain(t).transparent,
         CellView::Remembered(_) | CellView::Unknown => false,
     };
+    let refusal = match range.is_some_and(|r| at.dist2(me) > radius2(r)) {
+        true => Some(Refusal::OutOfRange),
+        false => (!seen).then_some(Refusal::Unseen),
+    };
     Line {
-        out_of_range: range.is_some_and(|r| at.dist2(me) > radius2(r)),
-        unseen: !seen,
-        ..Line::default()
+        cells: Vec::new(),
+        refusal,
     }
 }
 
@@ -574,8 +571,8 @@ pub(super) fn emit_path(
     free.renew(own);
 }
 
-/// Draws the cursor at console cell `at` over level cell `p`: the look cursor, or on a target the
-/// missile would not reach, the same on a muted red.
+/// Draws the cursor at console cell `at` over level cell `p`: the look cursor, or on a target
+/// refused, the same on a muted red.
 pub fn draw_cursor(
     console: &mut Console,
     at: (i32, i32),
@@ -583,11 +580,7 @@ pub fn draw_cursor(
     p: Pos,
     line: &Line,
 ) {
-    let bg = if line.blocked || line.out_of_range || line.unseen {
-        BLOCKED_BG
-    } else {
-        look::CURSOR_BG
-    };
+    let bg = (line.refusal).map_or(look::CURSOR_BG, |_| BLOCKED_BG);
     look::draw_cursor_on(console, at, view, p, bg);
 }
 
@@ -745,25 +738,33 @@ mod tests {
             open,
             Line {
                 cells,
-                blocked: false,
-                out_of_range: false,
-                unseen: false,
-                no_corpse: false,
-                no_lock: false,
+                refusal: None,
             }
         );
         assert_eq!(line(&view, me, east, Some(4)).cells.len(), 4);
-        assert!(line(&view, me, east, Some(4)).out_of_range);
+        assert_eq!(
+            line(&view, me, east, Some(4)).refusal,
+            Some(Refusal::OutOfRange)
+        );
         // Into the west wall and beyond: the path stops before the wall.
         let beyond = Pos::new(me.x - 9, me.y);
         let walled = line(&view, me, beyond, Some(12));
-        assert!(walled.blocked && !walled.out_of_range);
+        assert_eq!(walled.refusal, Some(Refusal::Blocked));
+        // Beyond the range as well: that is told.
+        let far = line(&view, me, beyond, Some(8));
+        assert_eq!(far.refusal, Some(Refusal::OutOfRange));
         assert_eq!(walled.cells.len(), (me.x - 1) as usize);
         assert!(walled.cells.iter().all(|p| p.x >= 1));
         // Aimed at the wall itself: blocked too.
-        assert!(line(&view, me, Pos::new(0, me.y), Some(12)).blocked);
+        assert_eq!(
+            line(&view, me, Pos::new(0, me.y), Some(12)).refusal,
+            Some(Refusal::Blocked)
+        );
         // No range given (nothing ready): never out of range.
-        assert!(!line(&view, me, Pos::new(me.x + 6, me.y), None).out_of_range);
+        assert_ne!(
+            line(&view, me, Pos::new(me.x + 6, me.y), None).refusal,
+            Some(Refusal::OutOfRange)
+        );
     }
 
     #[test]
@@ -848,7 +849,7 @@ mod tests {
             let line = aim.line(&view);
             assert!(line.cells.is_empty(), "{id}: it flies nowhere");
             assert_eq!(
-                line.status().as_deref(),
+                line.refusal.map(Refusal::text).as_deref(),
                 Some("There is no corpse there."),
                 "{id}"
             );
@@ -873,7 +874,7 @@ mod tests {
         let kind = AimKind::Ability(Ability::Spell(knock));
         let aim = Aim::start(kind, &view, &LastTarget::default());
         assert_eq!(aim.at, Pos::new(8, 4));
-        assert_eq!(aim.line(&view).status(), None);
+        assert_eq!(aim.line(&view).refusal, None);
         assert_eq!(cursor_bg(&view, aim), look::CURSOR_BG);
         let bare = Aim {
             at: view.viewer(),
@@ -910,7 +911,7 @@ map = '''
         let kind = AimKind::Ability(Ability::Spell(knock));
         let aim = Aim::start(kind, &view, &LastTarget::default());
         assert_eq!(aim.at, Pos::new(2, 1));
-        assert_eq!(aim.line(&view).status(), None);
+        assert_eq!(aim.line(&view).refusal, None);
     }
 
     #[test]
@@ -956,7 +957,7 @@ map = '''
         let w = caster(Arc::new(Content::load(&files).expect("loads")), "wizard");
         let view = w.perception();
         let cone = line.line(&view);
-        assert!(!cone.blocked && !cone.out_of_range && !cone.unseen);
+        assert_eq!(cone.refusal, None);
         assert!(
             cone.cells.contains(&Pos::new(me.x + 2, me.y + 1)),
             "{cone:?}"
@@ -995,18 +996,8 @@ map = '''
             text,
             "Fire a flaming arrow: Tab or direction keys aim, Enter or f fires, Esc cancels."
         );
-        assert_eq!(Line::default().status(), None);
-        let far = Line {
-            out_of_range: true,
-            blocked: true,
-            ..Line::default()
-        };
-        assert_eq!(far.status().as_deref(), Some("Out of range."));
-        let walled = Line {
-            blocked: true,
-            ..Line::default()
-        };
-        assert_eq!(walled.status().as_deref(), Some("The way is blocked."));
+        assert_eq!(Refusal::OutOfRange.text(), "Out of range.");
+        assert_eq!(Refusal::Blocked.text(), "The way is blocked.");
         let throw = Aim {
             kind: AimKind::Throw(0),
             ..aim

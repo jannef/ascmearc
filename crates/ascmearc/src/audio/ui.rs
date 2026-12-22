@@ -13,6 +13,7 @@ use super::set::Packed;
 use super::{bus, duck, jitter, linear};
 use crate::frontend::{BUS_ALERTS, BUS_INTERFACE, BUS_WORLD, Play};
 use crate::settings::AudioSettings;
+use ascmearc_sfx::GameSound;
 use ascmearc_sfx::files::{Sounds, UiAct};
 
 /// One thing the interface did: an act and, for a changed volume, the bus its row governs, so
@@ -63,6 +64,39 @@ pub struct Request {
     pub turn: bool,
 }
 
+impl Request {
+    /// The play of `sound`, the set's `group`, from `buffer` under `settings`, `gain` dB loud but
+    /// for its jitter, which `count` picks: at once, in the middle, as wide as made.
+    pub fn new(
+        sound: &GameSound,
+        group: u32,
+        buffer: u32,
+        gain: f64,
+        count: u32,
+        settings: &AudioSettings,
+    ) -> Self {
+        let mix = &sound.mix;
+        Self {
+            play: Play {
+                buffer,
+                delay: 0.0,
+                gain: linear(gain + jitter(mix, group, count)),
+                pan: 0.0,
+                width: if settings.mono() { 0.0 } else { 1.0 },
+                bus: bus(mix.category),
+                priority: mix.priority.min(u32::from(u8::MAX)) as u8,
+                group,
+                instances: mix.instances.min(u32::from(u8::MAX)) as u8,
+                duck: duck(mix, settings),
+            },
+            slots: sound.sound.variations.max(1),
+            delay: 0.0,
+            cooldown: mix.cooldown,
+            turn: false,
+        }
+    }
+}
+
 /// The plays of `acts` under `settings`, by the map of `sounds`, numbered in `packed`'s set.
 /// `count` picks each play's loudness jitter, and moves on with every play.
 pub fn requests(
@@ -86,30 +120,14 @@ pub fn requests(
             let Some(buffer) = packed.number(&entry.sound, 0, None) else {
                 continue;
             };
-            let play = Play {
-                buffer,
-                delay: 0.0,
-                gain: linear(entry.gain + jitter(&sound.mix, group, *count)),
-                // The interface's sounds have no place (§5.4): in the middle, as wide as made.
-                pan: 0.0,
-                width: if settings.mono() { 0.0 } else { 1.0 },
-                bus: ui.bus.unwrap_or(bus(sound.mix.category)),
-                priority: sound.mix.priority.min(u32::from(u8::MAX)) as u8,
-                group,
-                instances: sound.mix.instances.min(u32::from(u8::MAX)) as u8,
-                duck: duck(&sound.mix, settings),
-            };
-            let request = Request {
-                play,
-                slots: sound.sound.variations.max(1),
-                delay: entry.delay,
-                cooldown: sound.mix.cooldown,
-                turn: false,
-            };
+            // The interface's sounds have no place (§5.4).
+            let mut request = Request::new(sound, group, buffer, entry.gain, *count, settings);
+            request.delay = entry.delay;
+            request.play.bus = ui.bus.unwrap_or(request.play.bus);
             // One sound at one moment is one play, the louder.
             let same = |(g, r): &&mut (u32, Request)| *g == group && r.delay == request.delay;
             match asked.iter_mut().find(same) {
-                Some((_, kept)) if kept.play.gain < play.gain => *kept = request,
+                Some((_, kept)) if kept.play.gain < request.play.gain => *kept = request,
                 Some(_) => {}
                 None => {
                     *count = count.wrapping_add(1);

@@ -194,7 +194,7 @@ fn the_aim_cursor_on_an_unmade_chunk_stays_on_the_world() {
     assert_eq!(*client.mode(), InputMode::Aim(aim));
     let view = client.run().expect("a run").world.perception();
     let line = aim.line(&view);
-    assert!(!line.blocked);
+    assert_ne!(line.refusal, Some(crate::ui::target::Refusal::Blocked));
     let between = [
         Pos::new(CORNER.x - 1, CORNER.y),
         Pos::new(CORNER.x - 2, CORNER.y),

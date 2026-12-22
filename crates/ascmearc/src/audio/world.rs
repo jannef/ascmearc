@@ -29,8 +29,6 @@
 use super::set::Packed;
 use super::turn::Perceived;
 use super::ui::Request;
-use super::{bus, duck, jitter, linear};
-use crate::frontend::Play;
 use crate::settings::AudioSettings;
 use ascmearc_core::noise::Volume;
 use ascmearc_sfx::files::{Heard, HeardVolume, Key, SoundMix, Sounds, Trigger};
@@ -180,26 +178,13 @@ pub fn requests(
         let Some(buffer) = packed.number(&play.sound.sound.id, 0, play.muffle) else {
             continue;
         };
-        let gain = play.gain + jitter(&play.sound.mix, play.group, *count);
+        let (sound, group) = (play.sound, play.group);
+        let mut request = Request::new(sound, group, buffer, play.gain, *count, settings);
         *count = count.wrapping_add(1);
-        requests.push(Request {
-            play: Play {
-                buffer,
-                delay: 0.0,
-                gain: linear(gain),
-                pan: play.pan,
-                width: if settings.mono() { 0.0 } else { 1.0 },
-                bus: bus(play.sound.mix.category),
-                priority: play.sound.mix.priority.min(u32::from(u8::MAX)) as u8,
-                group: play.group,
-                instances: play.sound.mix.instances.min(u32::from(u8::MAX)) as u8,
-                duck: duck(&play.sound.mix, settings),
-            },
-            slots: play.sound.sound.variations.max(1),
-            delay: play.at,
-            cooldown: play.sound.mix.cooldown,
-            turn: true,
-        });
+        request.play.pan = play.pan;
+        request.delay = play.at;
+        request.turn = true;
+        requests.push(request);
     }
     requests
 }

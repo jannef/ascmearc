@@ -962,8 +962,8 @@ fn draw_messages(
         let view = game.world.perception();
         let line = aim.line(&view);
         let mut about = look::describe(&view, aim.at, blood);
-        if let Some(status) = line.status() {
-            about = format!("{about} {status}");
+        if let Some(refusal) = line.refusal {
+            about = format!("{about} {}", refusal.text());
         }
         console.print_clipped(1, 0, &about, TEXT);
         let missile = match aim.kind {
