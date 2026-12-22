@@ -22,7 +22,7 @@ pub(in crate::world) mod record;
 pub(in crate::world) mod rest;
 mod room_index;
 pub(in crate::world) mod run;
-mod run_stairs;
+pub(in crate::world) mod run_stairs;
 mod schedule;
 pub(in crate::world) mod scratch;
 pub(in crate::world) mod stamp;

@@ -31,7 +31,7 @@
 
 use crate::action::Event;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::SURFACE;
+use crate::content::{Content, SURFACE};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::lang::{Arg, Msg};
@@ -39,21 +39,28 @@ use crate::mapgen::local::arrival;
 use crate::msg;
 use crate::world::World;
 
+/// The map of `campaign` and its square over cell `at` of `level`, where `level` is the surface.
+/// On a hand-made level placed on the surface but a level of its own in the run (a dev scenario
+/// that starts on it), the map at its square. `None` on any other level.
+pub(crate) fn map_above(
+    content: &Content,
+    campaign: &str,
+    level: &str,
+    at: Pos,
+) -> Option<(String, Pos)> {
+    let map = content.overworld_of(campaign)?;
+    let c = match level {
+        SURFACE => Chunk::of(at),
+        _ => content.world_of(campaign)?.chunk_of(level)?,
+    };
+    Some((map.id.clone(), Pos::new(c.x, c.y)))
+}
+
 impl World {
-    /// Where `<` on the surface leads: the campaign's map and the square under the player. On a
-    /// hand-made level placed on the surface but a level of its own in the run (a dev scenario
-    /// that starts on it), the map at its square. `None` on any other level.
+    /// Where `<` on the surface leads ([`map_above`]).
     pub(super) fn walk_exit(&self) -> Option<(String, Pos)> {
-        let map = self.content.overworld_of(&self.state.campaign)?;
-        let here = self.state.current_level.as_str();
-        let c = match here {
-            SURFACE => Chunk::of(self.player_pos()),
-            _ => self
-                .content
-                .world_of(&self.state.campaign)?
-                .chunk_of(here)?,
-        };
-        Some((map.id.clone(), Pos::new(c.x, c.y)))
+        let (level, at) = (&self.state.current_level, self.player_pos());
+        map_above(&self.content, &self.state.campaign, level, at)
     }
 
     /// Whether `>` on the map's cell `at` comes down onto the walk: the campaign has a map and

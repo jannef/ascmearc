@@ -129,6 +129,10 @@ text = "{keeper:bare} odottaa saavansa {owed:bare} kultaa, eikä sinulla ole kul
 of = "a6a7aa"
 text = "{keeper:bare} odottaa saavansa {owed:bare} kultaa, ja sinulla on vain {gold:bare}. Palauta jotakin tai tuo lisää kultaa."
 
+[pay]
+of = "747d86"
+text = "Maksa {owed:bare} kultaa"
+
 [pay_leave]
 of = "a8f08a"
 text = "Maksa {owed:bare} kultaa ja lähde"
