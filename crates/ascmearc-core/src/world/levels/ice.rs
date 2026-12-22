@@ -700,7 +700,7 @@ impl World {
         for p in self.burst(center, radius) {
             // Heat melts the snow it reaches (`snow.rs`).
             if shock == Shock::Heat {
-                self.mark_snow(p);
+                self.clear_snow(p);
             }
             let level = self.state.current();
             let Some(ice) = level.ice_at(p) else {

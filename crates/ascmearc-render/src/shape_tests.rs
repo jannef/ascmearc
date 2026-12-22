@@ -188,7 +188,7 @@ fn snow_on_a_wall_leaves_its_body_dim() {
         let mut frame = map(true, false, tilt);
         frame.map.params.snow_color = [1.0; 3];
         frame.map.cells.as_mut().unwrap().ground =
-            [[0; 4], [255, 0, 0, 0], [0; 4], [0; 4]].concat();
+            [[0; 8], [255, 0, 0, 0, 0, 0, 0, 0], [0; 8], [0; 8]].concat();
         let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], WALL)]);
         TestLight::Grid(grid).put(&mut frame);
         drawn(&gpu, &frame)[16 + 4][0]
