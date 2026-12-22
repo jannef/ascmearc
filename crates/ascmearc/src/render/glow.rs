@@ -115,7 +115,7 @@ fn glyphs_wanted(glows: &[GlowInstance], glow: &GlyphGlow) -> Option<Vec<char>> 
     (chars.len() > glow.chars.len() && glow.chars.len() < glyph_glow::MAX_GLYPHS).then_some(chars)
 }
 
-/// Packs the layer for the frame (`Frame::glow`): the shader parameters, the glows when the
+/// Packs the layer for the frame (`Frame::glow`): the shader parameters, the glows when
 /// they changed, and the glyph atlas when it was made again (a new glyph glows, or the cell
 /// height changed), or all of it when the host asked again (`resend`) or the consoles' atlas was
 /// rebuilt (the glowing glyphs are of the same font and content, so nothing made of them
