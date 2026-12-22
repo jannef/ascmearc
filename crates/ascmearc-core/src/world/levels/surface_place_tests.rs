@@ -6,7 +6,7 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, SURFACE};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{placed_cell, run, scene, stand_at};
+use crate::test_support::{placed_cell, run, scene, stand_at, texts};
 use crate::world::turn::record::Residency;
 use crate::world::{Stage, World};
 use std::sync::{Arc, LazyLock};
@@ -308,4 +308,39 @@ fn a_feature_stands_on_the_floor_of_its_own_place() {
     level.record_at_mut(at).floor = Some(floor);
     level.ground.remove(&at);
     assert_eq!(level.ground_at(&content, at), Some(floor));
+}
+
+#[test]
+fn the_first_arrival_in_a_dangerous_place_pays_once_however_it_is_reached() {
+    let mut w = campaign();
+    let danger = |id: &str| CONTENT.floor_danger(id, 1);
+    let world = CONTENT.world_of("ascmearc").expect("a surface");
+    let (id, square) = (CONTENT.levels())
+        .filter(|l| danger(&l.id) > 0)
+        .find_map(|l| Some((l.id.clone(), world.chunk_of(&l.id)?)))
+        .expect("a dangerous place");
+    // Down in the square, only to find the way in; the walk starts outside it.
+    let mut scout = campaign();
+    come_down(&mut scout, square);
+    let (from, step) = way_into(&scout, square);
+    let map = w.state.current_level.clone();
+    assert!(w.surface_ready());
+    w.travel(SURFACE, Some(from)).expect("beside the place");
+    assert_eq!((w.player_xp(), w.state.progress.peak_danger), (0, 0));
+
+    run(&mut w, &format!("move:{step}"));
+    assert_eq!(w.place_at(w.player_pos()), id);
+    let gain = CONTENT.experience().arrival_xp(danger(&id));
+    let line = format!("You gain {gain} experience for finding your way here.");
+    let paid = |w: &World| texts(w).iter().filter(|t| **t == line).count();
+    assert_eq!(paid(&w), 1, "{:?}", texts(&w));
+    assert_eq!(w.state.progress.peak_danger, danger(&id));
+
+    // Over the line again, and by the map in a run saved and loaded.
+    run(&mut w, &format!("move:{} move:{step}", step.opposite()));
+    let mut w = crate::save::decode(&crate::save::encode(&w), CONTENT.clone()).expect("loads");
+    w.travel(&map, Some(Pos::new(0, 0))).expect("up");
+    come_down(&mut w, square);
+    assert_eq!(w.place_at(w.player_pos()), id);
+    assert_eq!(paid(&w), 1, "{:?}", texts(&w));
 }

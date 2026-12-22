@@ -88,17 +88,11 @@ fn each_pit_pays_its_floors_once() {
     let mut w = start(4);
     jump(&mut w, "hellegeat@7:1");
     take(&mut w, StairsDir::Down);
-    let (endless, content) = (&w.state.endless, &w.content);
-    assert!(
-        !endless.pays(content, "hellegeat@7:1"),
-        "paid on the way down"
-    );
-    assert!(!endless.pays(content, "hellegeat@7:2"));
-    assert!(
-        endless.pays(content, "hellegeat@7:3"),
-        "deeper than reached"
-    );
-    assert!(endless.pays(content, "hellegeat@8:1"), "another Pit");
+    let been = |id| w.state.quests.been_to(&w.content, id);
+    assert!(been("hellegeat@7:1"), "paid on the way down");
+    assert!(been("hellegeat@7:2"));
+    assert!(!been("hellegeat@7:3"), "deeper than reached");
+    assert!(!been("hellegeat@8:1"), "another Pit");
 }
 
 #[test]
