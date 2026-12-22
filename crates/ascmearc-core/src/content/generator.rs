@@ -23,6 +23,7 @@
 //! place in the branch; a row pins one with a plain number (`lava = 40`).
 
 use super::table::Ref;
+use crate::rng::weight_sum;
 use serde::Deserialize;
 
 /// A kind of generator: which builder (`mapgen/`) makes a level.
@@ -31,6 +32,9 @@ use serde::Deserialize;
 pub enum GeneratorKind {
     /// Rooms joined by corridors, with doors at room entrances (ADOM-like).
     Rooms,
+    /// Rooms pushed apart round stairs they are given, joined side to side
+    /// (`mapgen/voronoi/`); it replaces `rooms`, dungeon by dungeon (#3962).
+    Voronoi,
     /// Cellular-automata caverns.
     Caves,
     /// Natural caverns of varied size joined by narrow winding tunnels (`mapgen/tunnels/`).
@@ -54,7 +58,7 @@ impl GeneratorKind {
     /// Smallest and largest supported `[width, height]`.
     pub fn size_limits(self) -> ([i32; 2], [i32; 2]) {
         match self {
-            GeneratorKind::Rooms => ([40, 15], [200, 100]),
+            GeneratorKind::Rooms | GeneratorKind::Voronoi => ([40, 15], [200, 100]),
             GeneratorKind::Caves => ([40, 30], [400, 300]),
             GeneratorKind::Tunnels => ([40, 20], [400, 300]),
             GeneratorKind::Passage => ([40, 15], [400, 300]),
@@ -85,6 +89,7 @@ impl GeneratorKind {
     pub fn name(self) -> &'static str {
         match self {
             GeneratorKind::Rooms => "rooms",
+            GeneratorKind::Voronoi => "voronoi",
             GeneratorKind::Caves => "caves",
             GeneratorKind::Tunnels => "tunnels",
             GeneratorKind::Passage => "passage",
@@ -101,6 +106,7 @@ impl GeneratorKind {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Generator {
     Rooms(RoomsParams),
+    Voronoi(VoronoiParams),
     Caves(CavesParams),
     Tunnels(TunnelsParams),
     Passage(PassageParams),
@@ -142,6 +148,7 @@ impl Generator {
                 ("lava_share", p.lava_share < 1),
             ],
             Generator::Tower(p) => vec![("least_side", p.least_side < 1)],
+            Generator::Voronoi(p) => vec![("fill", p.fill < 1)],
             _ => vec![],
         };
         if let Some((field, _)) = zero.iter().find(|(_, zero)| *zero) {
@@ -168,6 +175,7 @@ impl Generator {
             }
             Generator::Caves(p) if p.outline.check().is_err() => p.outline.check(),
             Generator::Castle(p) => p.spec.check(),
+            Generator::Voronoi(p) => p.check(),
             _ => self.hidden_caves().map_or(Ok(()), HiddenCaves::check),
         }
     }
@@ -185,6 +193,7 @@ impl Generator {
     pub fn kind(&self) -> GeneratorKind {
         match self {
             Generator::Rooms(_) => GeneratorKind::Rooms,
+            Generator::Voronoi(_) => GeneratorKind::Voronoi,
             Generator::Caves(_) => GeneratorKind::Caves,
             Generator::Tunnels(_) => GeneratorKind::Tunnels,
             Generator::Passage(_) => GeneratorKind::Passage,
@@ -201,6 +210,7 @@ impl Generator {
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub(super) enum GeneratorSpec {
     Rooms(RoomsOver),
+    Voronoi(VoronoiOver),
     Caves(CavesOver),
     Tunnels(TunnelsOver),
     Passage(PassageOver),
@@ -214,6 +224,7 @@ impl GeneratorSpec {
     pub(super) fn kind(&self) -> GeneratorKind {
         match self {
             GeneratorSpec::Rooms(_) => GeneratorKind::Rooms,
+            GeneratorSpec::Voronoi(_) => GeneratorKind::Voronoi,
             GeneratorSpec::Caves(_) => GeneratorKind::Caves,
             GeneratorSpec::Tunnels(_) => GeneratorKind::Tunnels,
             GeneratorSpec::Passage(_) => GeneratorKind::Passage,
@@ -230,6 +241,7 @@ impl GeneratorSpec {
         use GeneratorSpec::*;
         match (self, under) {
             (Rooms(a), Rooms(b)) => Rooms(a.over(b)),
+            (Voronoi(a), Voronoi(b)) => Voronoi(a.over(b)),
             (Caves(a), Caves(b)) => Caves(a.over(b)),
             (Tunnels(a), Tunnels(b)) => Tunnels(a.over(b)),
             (Passage(a), Passage(b)) => Passage(a.over(b)),
@@ -247,6 +259,7 @@ impl GeneratorSpec {
     pub(super) fn resolve(&self, defaults: &GeneratorDefaults, place: (u32, u32)) -> Generator {
         match self {
             GeneratorSpec::Rooms(o) => Generator::Rooms(o.resolve(&defaults.rooms)),
+            GeneratorSpec::Voronoi(o) => Generator::Voronoi(o.resolve(&defaults.voronoi)),
             GeneratorSpec::Caves(o) => Generator::Caves(o.resolve(&defaults.caves)),
             GeneratorSpec::Tunnels(o) => Generator::Tunnels(o.resolve(&defaults.tunnels)),
             GeneratorSpec::Passage(o) => Generator::Passage(o.resolve(&defaults.passage)),
@@ -262,7 +275,10 @@ impl GeneratorSpec {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GeneratorDefaults {
+    /// What a branch keeps to when it places its floors' stairs (`mapgen/stairs.rs`).
+    pub stairs: StairsParams,
     pub rooms: RoomsParams,
+    pub voronoi: VoronoiParams,
     pub caves: CavesParams,
     pub tunnels: TunnelsParams,
     pub passage: PassageParams,
@@ -301,6 +317,7 @@ impl GeneratorDefaults {
         // Checked here too, so the error names this file and not the branch that reads it.
         for spec in [
             GeneratorSpec::Rooms(RoomsOver::default()),
+            GeneratorSpec::Voronoi(VoronoiOver::default()),
             GeneratorSpec::Caves(CavesOver::default()),
             GeneratorSpec::Tunnels(TunnelsOver::default()),
             GeneratorSpec::Passage(PassageOver::default()),
@@ -472,6 +489,95 @@ params! {
         /// On a floor with seals, the chance (percent) that a gate's stone stands in an earlier
         /// region than the one just before the gate (`mapgen/seals.rs`).
         backtrack: u32,
+    }
+}
+
+/// `[stairs]`: how a branch places the stairs of the floors that are given them
+/// (`mapgen/stairs.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StairsParams {
+    /// The least distance (the longer of across and down) between two stairs of a floor.
+    pub apart: i32,
+}
+
+params! {
+    /// The voronoi generator's (`mapgen/voronoi/`): what makes one dungeon's floors look unlike
+    /// another's. A range is `[least, most]`.
+    VoronoiParams / VoronoiOver {
+        /// The weight of each shape a room may ask for.
+        shapes: RoomShapes,
+        /// The sizes a room may ask for, each `[weight, width range, height range]`, inside its
+        /// walls.
+        sizes: Vec<(u32, (i32, i32), (i32, i32))>,
+        /// Percent of the free ground the rooms ask for, walls and the rock round them counted:
+        /// how many rooms there are.
+        fill: i32,
+        /// Rounds of evening the regions out before the rooms are fitted: none leaves them as
+        /// they fell, in clusters and gaps; ten spread them evenly.
+        even: u32,
+        /// Loops at most, percent of the rooms, and how much longer (percent) the way round must
+        /// be than the corridor that closes one.
+        loops: usize,
+        detour: u32,
+        /// What a bend of a corridor costs, and the most a cell of rock costs beyond its price,
+        /// drawn cell by cell: dear bends run straight, uneven rock winds.
+        bend: u32,
+        wander: u32,
+        /// As the rooms generator's.
+        max_locked: usize,
+        vault_chance: u32,
+        lit_chance: u32,
+    }
+}
+
+/// The shapes of rooms, inside their walls (`mapgen/voronoi/`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoomShape {
+    Rectangle,
+    Oval,
+    Circle,
+    Octagon,
+    Cross,
+}
+
+/// The weight of each [`RoomShape`]; one left out never comes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct RoomShapes {
+    rectangle: u32,
+    oval: u32,
+    circle: u32,
+    octagon: u32,
+    cross: u32,
+}
+
+impl RoomShapes {
+    pub fn weights(&self) -> [(RoomShape, u32); 5] {
+        [
+            (RoomShape::Rectangle, self.rectangle),
+            (RoomShape::Oval, self.oval),
+            (RoomShape::Circle, self.circle),
+            (RoomShape::Octagon, self.octagon),
+            (RoomShape::Cross, self.cross),
+        ]
+    }
+}
+
+impl VoronoiParams {
+    /// What its numbers must agree on.
+    fn check(&self) -> Result<(), String> {
+        let drawn = |sum: Option<u32>| sum.is_some_and(|s| s > 0);
+        let range = |(least, most): (i32, i32)| (3..=most).contains(&least);
+        if !drawn(weight_sum(self.shapes.weights().map(|(_, w)| w))) {
+            Err("`shapes`: the weights sum to 1 at least".into())
+        } else if !drawn(weight_sum(self.sizes.iter().map(|(w, ..)| *w))) {
+            Err("`sizes`: the weights sum to 1 at least".into())
+        } else if !self.sizes.iter().all(|(_, w, h)| range(*w) && range(*h)) {
+            Err("`sizes`: each range is [least, most], from 3".into())
+        } else {
+            Ok(())
+        }
     }
 }
 

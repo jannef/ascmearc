@@ -67,7 +67,7 @@ impl Turn {
     }
 
     /// The size of a `w`×`h` rectangle afterwards.
-    fn size(self, w: i32, h: i32) -> (i32, i32) {
+    pub(crate) fn size(self, w: i32, h: i32) -> (i32, i32) {
         if self.quarters % 2 == 1 {
             (h, w)
         } else {
