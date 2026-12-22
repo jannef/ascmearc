@@ -11,10 +11,10 @@ did before you set out. Your class:
 - decides most of your [starting kit](starting-kit.md), its garb among it (a wizard's robe, a
   priest's habit).
 
-No [spells](magic.md) come with it at the start. Each class also gives
-**class abilities** as you reach its levels (see [Levels](#levels) below). Your
-[hit points](hit-points.md#hit-points) and [mana](mana.md) come from your [race](races.md), and
-every class gets the same skill rolls at each level. You keep your class for good.
+Most classes also give **class abilities**, at the start or as you reach their levels. Some of
+these are [spells](magic.md) (see [Levels](#levels) below). Your class adds
+no [hit points](hit-points.md#hit-points), [mana](mana.md), or skill rolls: those come from your
+[race](races.md) and your stats. You keep your class for good.
 
 The first eleven classes are adventurers. The last four are everyday folk: an
 [aristocrat](class-aristocrat.md), a [commoner](class-commoner.md), a
