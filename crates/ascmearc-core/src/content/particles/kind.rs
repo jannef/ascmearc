@@ -7,6 +7,7 @@ use super::ParticleKindId;
 use super::mask::{MaskNames, MaskSet};
 use super::shape;
 use crate::color::Rgb;
+use crate::content::Ref;
 use serde::Deserialize;
 use toml::Value;
 
@@ -195,7 +196,7 @@ pub(super) struct KindSpec {
     #[serde(default)]
     clip: bool,
     layer: Option<ParticleLayer>,
-    pub(super) then: Option<String>,
+    pub(super) then: Option<Ref<ParticleKind>>,
 }
 
 /// `value`, which must be a number from `min` to `max`. No value is ever clamped at draw time,

@@ -339,7 +339,7 @@ fn a_race_grants_only_a_known_talent() {
     assert_ne!(wrong.as_str(), races);
     files.insert("data/races.toml", &wrong);
     let err = Content::load(&files).expect_err("refused").to_string();
-    assert!(err.contains("grants unknown talent `versatiler`"), "{err}");
+    assert!(err.contains("unknown talent `versatiler`"), "{err}");
 }
 
 /// A race grants no talent of a class tree: a race's are given only outside them.

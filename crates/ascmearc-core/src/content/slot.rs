@@ -51,7 +51,11 @@ struct SlotSpec {
     /// Any weapon and anything thrown fits, besides what `fits` names.
     #[serde(default)]
     takes_weapons: bool,
-    /// Only a character of this class has the slot (a class id, checked once the classes load).
+    /// Only a character of this class has the slot (a class id).
+    #[serde(
+        default,
+        deserialize_with = "super::table::Ref::<super::ClassDef>::name"
+    )]
     class: Option<String>,
     /// Nobody has the slot until a talent opens it (a grown limb).
     #[serde(default)]

@@ -20,7 +20,8 @@
 //! quest that must be done first. Every id is checked as the towns load.
 
 use super::dialogue::Speaker;
-use super::{Content, ContentError, DialogueId};
+use super::table::Ref;
+use super::{Content, ContentError, CreatureDef, DialogueId, FactionDef, LevelTemplate, QuestDef};
 use crate::talent::FortuneEffect;
 use serde::Deserialize;
 
@@ -42,10 +43,11 @@ pub struct TownDef {
     #[serde(default)]
     pub told: String,
     /// Its own levels, by id: their shops are its shops, their folk talk of its trade.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<LevelTemplate>::names")]
     pub levels: Vec<String>,
     /// Its folk's faction (an id in `data/factions/`, its level's legend and shops placing them
     /// in it): the one the rite turns on the player (`world/people/town_outrage.rs`).
+    #[serde(deserialize_with = "Ref::<FactionDef>::name")]
     pub faction: String,
     /// What raises its shops' restocking (see the module docs).
     #[serde(default)]
@@ -67,6 +69,7 @@ pub struct TownServant {
     /// Its cell there.
     pub at: [i32; 2],
     /// Its creature type (`butler`, `patron`).
+    #[serde(deserialize_with = "Ref::<CreatureDef>::name")]
     pub creature: String,
     /// Its npc dialogue by the player's race id; `default` for every race not named.
     pub speech: std::collections::BTreeMap<String, String>,
@@ -77,7 +80,7 @@ pub struct TownServant {
 #[serde(deny_unknown_fields)]
 pub struct TownRestock {
     /// Hundredths of an item level for each quest named, by id, once it is done.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<QuestDef>::keys")]
     pub quests: std::collections::BTreeMap<String, u32>,
     /// The share of the player's stake's bonus it gets, if any.
     #[serde(default)]
@@ -91,7 +94,7 @@ pub struct InvestShare {
     /// In percent.
     pub share: u32,
     /// A quest that must be done first, by id; none: always.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<QuestDef>::name")]
     pub after: Option<String>,
 }
 
@@ -124,7 +127,7 @@ pub(super) fn parse<'a>(
         let parsed: TownFile =
             toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
         for town in &parsed.town {
-            check_restock(town, content)
+            check_faction(town)
                 .map_err(|m| ContentError::new(path, format!("town `{}`: {m}", town.id)))?;
             for servant in &town.servants {
                 check_servant(servant, content).map_err(|m| {
@@ -137,21 +140,10 @@ pub(super) fn parse<'a>(
     Ok(towns)
 }
 
-/// A town's levels and faction must be known (not the player's), and every quest its
-/// `[town.restock]` names.
-fn check_restock(town: &TownDef, content: &Content) -> Result<(), String> {
-    if let Some(l) = (town.levels.iter()).find(|l| content.level(l).is_none()) {
-        return Err(format!("unknown level `{l}` in `levels`"));
-    }
-    if town.faction == super::PLAYER_FACTION || content.factions().id(&town.faction).is_none() {
+/// A town's folk are not the player's faction.
+fn check_faction(town: &TownDef) -> Result<(), String> {
+    if town.faction == super::PLAYER_FACTION {
         return Err(format!("unknown faction `{}`", town.faction));
-    }
-    let Some(restock) = &town.restock else {
-        return Ok(());
-    };
-    let after = (restock.invest.iter()).filter_map(|i| i.after.as_ref());
-    if let Some(q) = (restock.quests.keys().chain(after)).find(|q| content.quest_id(q).is_none()) {
-        return Err(format!("unknown quest `{q}` in `restock`"));
     }
     Ok(())
 }
@@ -168,9 +160,6 @@ fn check_servant(servant: &TownServant, content: &Content) -> Result<(), String>
     let patron = effects
         .iter()
         .any(|e| matches!(e, TalentEffect::Fortune(FortuneEffect::Patron)));
-    if content.creature_id(&servant.creature).is_none() {
-        return Err(format!("unknown creature `{}`", servant.creature));
-    }
     if !servant.speech.contains_key("default") {
         return Err("`speech` needs a `default`".into());
     }

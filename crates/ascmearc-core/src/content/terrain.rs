@@ -96,9 +96,9 @@ pub enum Form {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum FormSpec {
-    Lies(String),
-    Stands(String),
-    InWall(String),
+    Lies(Ref<TerrainDef>),
+    Stands(Ref<TerrainDef>),
+    InWall(Ref<TerrainDef>),
     #[serde(untagged)]
     Fills(Form),
 }
@@ -156,7 +156,7 @@ pub(super) struct TerrainSpec {
     pub walk_percent: Option<u16>,
     /// Overworld terrain: the ground of the local area entered from it (`>` on the cell); none
     /// means the cell has no local area.
-    pub local: Option<String>,
+    pub local: Option<Ref<TerrainDef>>,
     /// Overworld terrain: what its land is like in local areas (the generator of its own local
     /// areas, or what it adds to its neighbors').
     pub landscape: Option<Landscape>,
@@ -166,14 +166,14 @@ pub(super) struct TerrainSpec {
     pub levels: Option<super::FieldLevels>,
     /// Overworld terrain where a road crosses a river (a bridge, a ford): on the walk its square
     /// is the river with the road across it on this terrain.
-    pub crossing: Option<String>,
+    pub crossing: Option<Ref<TerrainDef>>,
     /// Overworld terrain that is a way through the mountains (the pass): on the walk its square
     /// is rock with a way of this ground cut through it.
-    pub cut: Option<String>,
+    pub cut: Option<Ref<TerrainDef>>,
     /// For a closed door: the terrain it becomes when opened.
-    pub opens_to: Option<String>,
+    pub opens_to: Option<Ref<TerrainDef>>,
     /// For an open door: the terrain it becomes when closed.
-    pub closes_to: Option<String>,
+    pub closes_to: Option<Ref<TerrainDef>>,
     /// For a closed door that can be kicked in: a kick breaks it with a chance of the kicker's
     /// Strength in this, and the broken door is gone, its cell the ground it stood on. For a
     /// statue (`statue`): a kick breaks it as digging would, with the same chance.
@@ -192,14 +192,14 @@ pub(super) struct TerrainSpec {
     pub grave: bool,
     /// A place for one of the run's dead (`content/burial.rs`): the grave
     /// terrain it becomes when one is laid there.
-    pub burial: Option<String>,
+    pub burial: Option<Ref<TerrainDef>>,
     /// Who a place with `burial` is for: `fallen` (the default, the dead) or `departed` (those
     /// who left by an ending that was a loss, `world/fixtures/graves.rs`).
     pub holds: Option<super::burial::Holds>,
     pub stairs: Option<StairsDir>,
     /// Light preset the terrain emits (torch sconce, glowing fungus, rune). Opaque terrain (a wall
     /// torch set in its wall) sheds it from its cell into the open cells beside it.
-    pub light: Option<String>,
+    pub light: Option<Ref<super::LightPreset>>,
     /// How tall it stands for sun shadows, in cells, to a quarter (`0.5`), at most 7.75; default
     /// 1 for opaque terrain, 0 for transparent terrain.
     pub height: Option<f64>,
@@ -227,7 +227,7 @@ pub(super) struct TerrainSpec {
     pub stone: bool,
     /// The station it serves as (a makeshift anvil works as an anvil):
     /// a terrain id, one that works as nothing itself.
-    pub works_as: Option<String>,
+    pub works_as: Option<Ref<TerrainDef>>,
     /// Whether things grow on it (Bramble calls them up).
     #[serde(default)]
     pub plants: bool,
@@ -253,10 +253,10 @@ pub(super) struct TerrainSpec {
     /// open, taking this much work; none: it never breaks. Goes with `becomes`.
     pub hardness: Option<u16>,
     /// What a broken wall becomes (rubble): a walkable, transparent terrain.
-    pub becomes: Option<String>,
+    pub becomes: Option<Ref<TerrainDef>>,
     /// Solid rock deep in the ground: the terrain it shows as once a cell next to it is broken
     /// open (its wall face).
-    pub face: Option<String>,
+    pub face: Option<Ref<TerrainDef>>,
     /// Deep water: not walkable, but the player may dive in, and a creature that swims (Swim).
     #[serde(default)]
     pub swim: bool,
@@ -278,6 +278,7 @@ pub(super) struct TerrainSpec {
     pub haze: f32,
     #[serde(default)]
     pub particles: Vec<Placement>,
+    #[serde(default, deserialize_with = "super::Ref::<super::EffectDef>::name")]
     pub flames: Option<String>,
 }
 
@@ -313,15 +314,15 @@ pub struct BurnSpec {
     pub burns: u32,
     pub catch: Catch,
     #[serde(default)]
-    pub leaves: Option<String>,
-    pub burning: String,
+    pub leaves: Option<Ref<TerrainDef>>,
+    pub burning: Ref<TerrainDef>,
 }
 
 /// The `pieces` table of a breakable door as data writes it: its material by name.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct PiecesSpec {
-    pub material: String,
+    pub material: Ref<super::MaterialDef>,
     pub count: Dice,
 }
 
@@ -359,7 +360,7 @@ pub struct FreezeSpec {
     pub rate: u8,
     pub plunge: Dice,
     /// The kind of damage the plunge does (cold).
-    pub damage_type: Option<String>,
+    pub damage_type: Option<Ref<super::DamageTypeDef>>,
 }
 
 impl FreezeSpec {
@@ -425,16 +426,19 @@ pub(super) struct SeasonsSpec {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
 pub(super) enum PhaseSpec {
-    Named(String),
+    Named(Ref<TerrainDef>),
     Changed(toml::Table),
 }
 
 impl PhaseSpec {
-    /// The id of its terrain; `None` for fields without one.
-    pub(super) fn id(&self) -> Option<&str> {
+    /// Its terrain; `None` for fields without an `id`.
+    pub(super) fn id(&self, terrain: &Table<TerrainDef>) -> Option<TerrainId> {
         match self {
-            PhaseSpec::Named(id) => Some(id),
-            PhaseSpec::Changed(fields) => fields.get("id").and_then(|v| v.as_str()),
+            PhaseSpec::Named(id) => Some(id.id()),
+            PhaseSpec::Changed(fields) => {
+                let id = fields.get("id").and_then(|v| v.as_str())?;
+                Some(terrain.id(id).expect("named in the first pass"))
+            }
         }
     }
 }

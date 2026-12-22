@@ -126,7 +126,7 @@ pub(super) fn mine_floor(
         params.get_or_insert(p);
         // The plan's vaults and a layer boss's lair: the plot holds whichever the floor stamps.
         let names = (plan.vaults.iter()).chain(def.boss_at(d).map(|b| &b.vault));
-        let vaults = (names.filter_map(|n| content.vaults().iter().find(|v| v.id() == n)))
+        let vaults = (names.filter_map(|n| content.vault(n)))
             .map(|v| (v.width(), v.height()))
             .collect();
         floors.push(SiteFloor {

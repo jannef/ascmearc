@@ -17,11 +17,13 @@
 
 use super::level::{ItemPartSpec, hand_made, item_part, magic_of};
 use super::status::{OnHit, OnHitSpec};
-use super::table::Table;
+use super::table::{Ref, Table};
 use super::unique_parley::Parley;
 use super::{
-    Build, Content, ContentError, DamageTypeId, ItemKind, LightId, ObjectDef, ObjectId, Rarity,
-    ResourceId, SlotId, SpellId, StatusId, WeaponSkillId, ZoneKind,
+    Build, Content, ContentError, DamageTypeDef, DamageTypeId, ItemKind, LightId, LightPreset,
+    ObjectDef, ObjectId, Rarity, ResourceDef, ResourceId, SizeDef, SlotDef, SlotId, SpellData,
+    SpellId, StatusDef, StatusId, TerrainDef, VisionProfile, WeaponSkillDef, WeaponSkillId,
+    ZoneKind,
 };
 use crate::damage::Rider;
 use crate::dice::{Dice, Roll};
@@ -29,7 +31,6 @@ use crate::item_parts;
 use crate::magic::{Magic, Quality};
 use crate::object::Stack;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// How a placement names a unique item: `unique:widowmaker`.
 pub const UNIQUE: &str = "unique:";
@@ -513,7 +514,7 @@ impl Uniques {
     }
 
     pub fn get(&self, id: &str) -> Option<&UniqueDef> {
-        self.defs.id(id).map(|i| self.defs.at(i))
+        self.defs.named(id)
     }
 
     /// The unique item `id` as a placement makes it; an error for an unknown id.
@@ -543,7 +544,7 @@ struct UniqueSpec {
     /// A quest object.
     #[serde(default)]
     quest: bool,
-    object: String,
+    object: Ref<ObjectDef>,
     /// The kind its affixes work as, for a base with none (clothing).
     kind: Option<String>,
     affixes: Vec<String>,
@@ -555,14 +556,14 @@ struct UniqueSpec {
     power: Option<PowerSpec>,
     /// Kinds of damage its bearer is immune to.
     #[serde(default)]
-    immune: Vec<String>,
+    immune: Vec<Ref<DamageTypeDef>>,
     /// Resistances it gives, by kind, in percent (negative: a weakness).
-    #[serde(default)]
-    resist: BTreeMap<String, i32>,
+    #[serde(default, deserialize_with = "super::status::by_kind")]
+    resist: Vec<(DamageTypeId, i32)>,
     /// What its bashes add to their damage (a shield's).
     bash: Option<i32>,
     /// The traits its wearer has while it is worn.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::names")]
     grants: Vec<String>,
     /// The radius in cells within which it douses every light while worn.
     #[serde(default)]
@@ -587,7 +588,7 @@ struct UniqueSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BuildSpec {
-    resource: String,
+    resource: Ref<ResourceDef>,
     on: Build,
     amount: u16,
 }
@@ -595,23 +596,23 @@ struct BuildSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PowerSpec {
-    inflict: Option<String>,
+    inflict: Option<Ref<StatusDef>>,
     chance: Option<u8>,
     severity: Option<u16>,
     /// Damage of a kind its hits add besides (`inflict` only).
     added: Option<Rider>,
-    vision: Option<String>,
-    ward: Option<String>,
+    vision: Option<Ref<VisionProfile>>,
+    ward: Option<Ref<StatusDef>>,
     /// The chance in a hundred that a hit on its wearer comes to nothing.
     negate: Option<u8>,
     /// What its wearer is told (`ward` and `negate`).
     message: Option<String>,
     /// A light preset its wielder carries.
-    light: Option<String>,
+    light: Option<Ref<LightPreset>>,
     /// How many times as far it shoots (2 or more).
     range: Option<u8>,
     /// A resource a blow landing on its wearer pays into.
-    pain: Option<String>,
+    pain: Option<Ref<ResourceDef>>,
     /// What a hit pays (`pain` only).
     gain: Option<u16>,
     /// What a critical pays (`pain`), or the prayer strain it takes off (`shrive`).
@@ -635,7 +636,7 @@ struct PowerSpec {
     /// Whether it eats what it kills.
     devour: Option<bool>,
     /// The terrains its wearer walks as floor, the fire never harming them.
-    firewalk: Option<Vec<String>>,
+    firewalk: Option<Vec<Ref<TerrainDef>>>,
     /// What its wearer's kicks add (`firewalk` only).
     kick: Option<Rider>,
     /// The harm of the fire left where its wearer steps off (`firewalk` only).
@@ -650,8 +651,13 @@ struct PowerSpec {
     /// wearer (with `difficulty`, `tag`, and `unless`).
     parley: Option<String>,
     /// The tag a creature's type must carry to parley (`parley` only).
+    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::name")]
     tag: Option<String>,
     /// The tags of types that never parley (`parley` only).
+    #[serde(
+        default,
+        deserialize_with = "super::Ref::<super::TraitDef>::some_names"
+    )]
     unless: Option<Vec<String>>,
     /// The chance in a hundred that a hit takes from its target's pack.
     pilfer: Option<u8>,
@@ -660,7 +666,7 @@ struct PowerSpec {
     /// The chance in a hundred that a hit takes the target's weapon instead (`pilfer` only).
     disarm: Option<u8>,
     /// The weapon skill whose blows a worn power works with (`pilfer` only).
-    skill: Option<String>,
+    skill: Option<Ref<WeaponSkillDef>>,
     /// How many steps unseen make an approach.
     approach: Option<u8>,
     /// The chance in a hundred that a death near its wearer is undone.
@@ -681,7 +687,7 @@ struct PowerSpec {
     /// The percent of a blow's damage the thrust-through deals the one behind.
     thrust: Option<u8>,
     /// The slot whose emptiness wakes it (the feet).
-    barefoot: Option<String>,
+    barefoot: Option<Ref<SlotDef>>,
     /// How loud a barefoot wearer's steps are (`barefoot`), or the onset's steps (`onset`), in
     /// percent of a step's; or how loud a roar is where its wielder stands (`roar`).
     noise: Option<u16>,
@@ -698,7 +704,7 @@ struct PowerSpec {
     /// fixed number).
     turns: Option<Dice>,
     /// A damage spell its bearer casts free from a shield, by `on_block` and `on_bash`.
-    cast: Option<String>,
+    cast: Option<Ref<SpellData>>,
     /// The cast's reach in cells.
     length: Option<u8>,
     /// The cast's damage roll.
@@ -718,7 +724,7 @@ struct PowerSpec {
     /// What each hit taken from a creature adds to its damage against that creature (a Grudge).
     grudge: Option<u8>,
     /// The resource whose shortfall its wielder may pay in hit points (an Oath).
-    oath: Option<String>,
+    oath: Option<Ref<ResourceDef>>,
     /// The hit points a point of that resource costs (`oath` only).
     hp_per_point: Option<u8>,
     /// The damage dice by its wielder's level, a rung each `every` levels.
@@ -750,11 +756,11 @@ struct PowerSpec {
     /// The percent of its wearer's hit points below which the rage wakes in them.
     wakes: Option<u8>,
     /// The rage's pool (`wakes` only).
-    resource: Option<String>,
+    resource: Option<Ref<ResourceDef>>,
     /// How far its kills' roar reaches, in cells.
     roar: Option<u8>,
     /// What the roar makes a foe suffer (`roar` only).
-    status: Option<String>,
+    status: Option<Ref<StatusDef>>,
     /// Every death its wearer sees is theirs.
     credit: Option<bool>,
     phrase: String,
@@ -764,7 +770,7 @@ struct PowerSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BurstSpec {
-    spell: String,
+    spell: Ref<SpellData>,
     radius: u8,
     damage: String,
     /// Turns its cells stay iced.
@@ -776,7 +782,7 @@ struct BurstSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FellerSpec {
-    larger_than: String,
+    larger_than: Ref<SizeDef>,
     bonus: i32,
 }
 
@@ -810,8 +816,7 @@ pub(super) fn parse<'a>(
 
 fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
     let name = spec.name.trim();
-    let object = (content.object_id(&spec.object))
-        .ok_or_else(|| format!("unknown object `{}`", spec.object))?;
+    let object = spec.object.id();
     let def = content.object(object);
     let clothed = (spec.kind.as_deref())
         .map(|k| clothed_kind(k, def))
@@ -858,23 +863,15 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
         None => (None, spec.phrase.as_deref().map(|p| p.trim().to_string())),
     };
     let lore = (spec.lore.map(|l| l.trim().to_string())).filter(|l| !l.is_empty());
-    let kind = |name: &str| {
-        (content.damage_type_id(name)).ok_or_else(|| format!("unknown damage type `{name}`"))
-    };
-    let immune = (spec.immune.iter())
-        .map(|k| kind(k))
-        .collect::<Result<Vec<_>, _>>()?;
-    let resist = (spec.resist.iter())
-        .map(|(k, &percent)| {
-            if percent == 0 || !(crate::damage::MIN_RESISTANCE..crate::damage::IMMUNE).contains(&percent)
-            {
-                return Err(format!(
-                    "resist `{k}`: {percent} is not a resistance (-100 to 99, not 0; `immune` for all)"
-                ));
-            }
-            Ok((kind(k)?, percent))
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let immune = spec.immune.iter().map(|k| k.id()).collect();
+    let resists = crate::damage::MIN_RESISTANCE..crate::damage::IMMUNE;
+    if let Some(&(k, percent)) = (spec.resist.iter()).find(|(_, p)| *p == 0 || !resists.contains(p))
+    {
+        return Err(format!(
+            "resist `{}`: {percent} is not a resistance (-100 to 99, not 0; `immune` for all)",
+            content.damage_type(k).id
+        ));
+    }
     let bash = spec.bash.unwrap_or(0);
     if spec.counts_as_unarmoured && def.slot.as_deref() != Some("body") {
         return Err("`counts_as_unarmoured` needs a base worn on the body".into());
@@ -889,15 +886,13 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
     }
     let resource_build = (spec.resource_build)
         .map(|b| {
-            let id = (content.resource_id(&b.resource))
-                .ok_or_else(|| format!("resource_build: unknown resource `{}`", b.resource))?;
             if b.amount == 0 {
                 return Err("resource_build: `amount` is 1 or more".to_string());
             }
             if def.attack.is_none() {
                 return Err("resource_build: needs a weapon (it builds while wielded)".into());
             }
-            Ok((id, b.on, b.amount))
+            Ok((b.resource.id(), b.on, b.amount))
         })
         .transpose()?;
     Ok(UniqueDef {
@@ -908,9 +903,9 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
         stack,
         power,
         immune,
-        resist,
+        resist: spec.resist,
         bash,
-        grants: content.traits.granted(&spec.grants)?,
+        grants: content.traits.granted(&spec.grants),
         douse: spec.douse,
         silence: spec.silence,
         strain_decay,
@@ -1118,7 +1113,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     if p.oath.is_none() && p.hp_per_point.is_some() {
         return Err("power: `hp_per_point` belongs to `oath`".into());
     }
-    if let Some(power) = wielded_power(p, def, content)? {
+    if let Some(power) = wielded_power(p, def)? {
         return Ok(power);
     }
     if let Some(power) = launcher_power(p, def, content)? {
@@ -1143,22 +1138,14 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     }
     if let Some(status) = &p.inflict {
         let spec = OnHitSpec {
-            status: Some(status.clone()),
+            status: Some(*status),
             chance: p
                 .chance
                 .ok_or("power: `inflict` needs a `chance` (1 to 100)")?,
             severity: Some(p.severity.ok_or("power: `inflict` needs a `severity`")?),
             ..OnHitSpec::default()
         };
-        // The status diseases show as comes of a disease, never of a blow.
-        let known = |id: &str| {
-            let found = (content.status_id(id)).filter(|&s| Some(s) != content.disease_status)?;
-            let def = content.status(found);
-            Some((found, def.max, def.hold.is_some()))
-        };
-        let hit = spec
-            .resolve(known, |_| None)
-            .map_err(|m| format!("power: {m}"))?;
+        let hit = spec.resolve(content).map_err(|m| format!("power: {m}"))?;
         // A weapon's fear is a roar's (the fear rule's check), never an `inflict`.
         super::status::fear_riders(content, [&hit]).map_err(|m| format!("power: {m}"))?;
         return Ok(Power::Inflict {
@@ -1166,10 +1153,8 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
             added: p.added,
         });
     }
-    if let Some(light) = &p.light {
-        let id = (content.light_id(light))
-            .ok_or_else(|| format!("power: unknown light preset `{light}`"))?;
-        return Ok(Power::Light(id));
+    if let Some(light) = p.light {
+        return Ok(Power::Light(light.id()));
     }
     if let Some(chance) = p.negate {
         if !(1..=99).contains(&chance) {
@@ -1201,14 +1186,14 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
         let radius = p.radius.ok_or("power: `restore` needs a `radius`")?;
         return Ok(Power::Restore { chance, radius });
     }
-    if let Some(spell) = &p.cast {
+    if let Some(spell) = p.cast {
         return cast(p, spell, def, content).map(Power::Cast);
     }
     if let Some(below) = p.wakes {
         return wakes(p, below, content);
     }
     if let Some(radius) = p.roar {
-        return roar(p, radius, def, content).map(Power::Roar);
+        return roar(p, radius, def).map(Power::Roar);
     }
     if p.credit.is_some() {
         return match p.credit {
@@ -1272,7 +1257,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
         }
         return Ok(Power::Plant { per_turn });
     }
-    if let Some(slot) = &p.barefoot {
+    if let Some(slot) = p.barefoot {
         return barefoot(p, slot, def, content).map(Power::Barefoot);
     }
     if let Some(radius) = p.trapwise {
@@ -1284,9 +1269,8 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     if let Some(kind) = p.zone {
         return zone(p, kind, def);
     }
-    if let Some(pool) = &p.pain {
-        let resource = (content.resource_id(pool))
-            .ok_or_else(|| format!("power: unknown resource `{pool}`"))?;
+    if let Some(pool) = p.pain {
+        let resource = pool.id();
         let gain = p
             .gain
             .filter(|&g| g > 0)
@@ -1317,7 +1301,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
         });
     }
     if let Some(chance) = p.pilfer {
-        return pilfer(p, chance, def, content).map(Power::Pilfer);
+        return pilfer(p, chance, def).map(Power::Pilfer);
     }
     if let Some(steps) = p.approach {
         if steps == 0 {
@@ -1360,7 +1344,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
         return Ok(Power::Devour);
     }
     if let Some(terrains) = &p.firewalk {
-        return firewalk(p, terrains, def, content).map(Power::Firewalk);
+        return firewalk(p, terrains, def).map(Power::Firewalk);
     }
     if let Some(max) = p.momentum {
         return super::unique_parley::momentum(max, p.die, def);
@@ -1370,7 +1354,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     }
     if let Some(stat) = &p.parley {
         let (tag, unless) = (p.tag.as_deref(), p.unless.as_deref().unwrap_or_default());
-        return super::unique_parley::parley(stat, p.difficulty, (tag, unless), def, content)
+        return super::unique_parley::parley(stat, p.difficulty, (tag, unless), def)
             .map(Power::Parley);
     }
     if let Some(cells) = p.fork {
@@ -1398,14 +1382,10 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
             to_hit: p.to_hit.unwrap_or(0),
         });
     }
-    if let Some(vision) = &p.vision {
-        let index = (content.vision_index(vision))
-            .ok_or_else(|| format!("power: unknown vision profile `{vision}`"))?;
-        return Ok(Power::Vision(index));
+    if let Some(vision) = p.vision {
+        return Ok(Power::Vision(vision.id()));
     }
-    let ward = p.ward.as_deref().unwrap_or_default();
-    let status =
-        (content.status_id(ward)).ok_or_else(|| format!("power: unknown status `{ward}`"))?;
+    let status = p.ward.expect("the one named").id();
     let message = (p.message.as_deref().map(str::trim))
         .ok_or("power: `ward` needs a `message` (what the player is told)")?;
     Ok(Power::Ward {
@@ -1461,16 +1441,13 @@ fn grows(p: &PowerSpec, steps: &[String], def: &ObjectDef) -> Result<WeaponGrowt
 /// `kick` rider, and a `trail` (0 or more; with `turns` when above 0).
 fn firewalk(
     p: &PowerSpec,
-    terrains: &[String],
+    terrains: &[Ref<TerrainDef>],
     def: &ObjectDef,
-    content: &Content,
 ) -> Result<Firewalk, String> {
     if !def.kind.is_some_and(|k| k.is_armour()) {
         return Err("power: `firewalk` needs a base that is worn armour".into());
     }
-    let terrains = (terrains.iter())
-        .map(|t| (content.terrain_id(t)).ok_or_else(|| format!("power: unknown terrain `{t}`")))
-        .collect::<Result<Vec<_>, _>>()?;
+    let terrains = terrains.iter().map(|t| t.id()).collect();
     let kick = p
         .kick
         .ok_or("power: `firewalk` needs a `kick` (`{ damage_type, damage }`)")?;
@@ -1493,11 +1470,7 @@ fn firewalk(
 }
 
 /// The power of a `tally`, `grudge`, or `oath` table (each on a weapon), if it is one.
-fn wielded_power(
-    p: &PowerSpec,
-    def: &ObjectDef,
-    content: &Content,
-) -> Result<Option<Power>, String> {
+fn wielded_power(p: &PowerSpec, def: &ObjectDef) -> Result<Option<Power>, String> {
     let wielded = p.tally.is_some() || p.grudge.is_some() || p.oath.is_some();
     if wielded && def.attack.is_none() {
         return Err("power: `tally`, `grudge`, and `oath` need a weapon".into());
@@ -1514,11 +1487,10 @@ fn wielded_power(
         }
         return Ok(Some(Power::Grudge { per_hit }));
     }
-    let Some(oath) = &p.oath else {
+    let Some(oath) = p.oath else {
         return Ok(None);
     };
-    let resource =
-        (content.resource_id(oath)).ok_or_else(|| format!("power: unknown resource `{oath}`"))?;
+    let resource = oath.id();
     let hp_per_point = (p.hp_per_point.filter(|&n| n > 0))
         .ok_or("power: `oath` needs an `hp_per_point` (1 or more)")?;
     Ok(Some(Power::Oath {
@@ -1544,10 +1516,10 @@ fn launcher_power(
         return Err(format!("power: `{}` needs a launcher", named[at]));
     }
     if let Some(burst) = &p.burst {
-        let spell = (content.spell_id(&burst.spell))
-            .ok_or_else(|| format!("power: unknown spell `{}`", burst.spell))?;
+        let spell = burst.spell.id();
         if content.spell(spell).kind != super::SpellPurpose::Damage {
-            return Err(format!("power: `{}` is no damage spell", burst.spell));
+            let name = &content.spell(spell).id;
+            return Err(format!("power: `{name}` is no damage spell"));
         }
         if burst.radius > 3 {
             return Err("power: a `burst`'s `radius` is 0 to 3".into());
@@ -1564,8 +1536,7 @@ fn launcher_power(
         return Ok(Some(Power::Mark { extra: mark.extra }));
     }
     let feller = p.feller.as_ref().expect("the one named");
-    let larger_than = (content.size_index(&feller.larger_than))
-        .ok_or_else(|| format!("power: unknown size `{}`", feller.larger_than))?;
+    let larger_than = feller.larger_than.id();
     if feller.bonus <= 0 {
         return Err("power: a `feller`'s `bonus` is above 0".into());
     }
@@ -1579,13 +1550,16 @@ fn launcher_power(
 /// `length` (1 or more), `damage`, and at least one chance (1 to 100).
 fn cast(
     p: &PowerSpec,
-    spell: &str,
+    spell: Ref<SpellData>,
     def: &ObjectDef,
     content: &Content,
 ) -> Result<CastPower, String> {
-    let id = (content.spell_id(spell)).ok_or_else(|| format!("power: unknown spell `{spell}`"))?;
+    let id = spell.id();
     if content.spell(id).kind != super::SpellPurpose::Damage {
-        return Err(format!("power: `{spell}` is no damage spell"));
+        return Err(format!(
+            "power: `{}` is no damage spell",
+            content.spell(id).id
+        ));
     }
     if def.bash.is_none() {
         return Err("power: `cast` needs a shield (a base that bashes)".into());
@@ -1615,19 +1589,14 @@ fn cast(
 /// A `pilfer` power of `chance` on base item `def`: a chance (1 to 100) and a `disarm` chance
 /// that together make at most 100. With a `skill` (a weapon skill), a worn base that is no
 /// weapon; without one, a weapon, whose own blows it works with.
-fn pilfer(p: &PowerSpec, chance: u8, def: &ObjectDef, content: &Content) -> Result<Pilfer, String> {
+fn pilfer(p: &PowerSpec, chance: u8, def: &ObjectDef) -> Result<Pilfer, String> {
     let disarm = p.disarm.unwrap_or(0);
     if chance == 0 || u16::from(chance) + u16::from(disarm) > 100 {
         return Err(
             "power: `pilfer` and `disarm` are chances in a hundred, 1 to 100 together".into(),
         );
     }
-    let skill = (p.skill.as_deref())
-        .map(|s| {
-            (content.weapon_skills().id(s))
-                .ok_or_else(|| format!("power: unknown weapon skill `{s}`"))
-        })
-        .transpose()?;
+    let skill = p.skill.map(Ref::id);
     match skill {
         Some(_) if def.attack.is_some() || def.slot.is_none() => {
             return Err(
@@ -1658,10 +1627,10 @@ fn wakes(p: &PowerSpec, below: u8, content: &Content) -> Result<Power, String> {
     let every = (p.every)
         .filter(|&e| e > 0)
         .ok_or("power: `wakes` needs an `every` (base turns, 1 or more)")?;
-    let name = (p.resource.as_deref()).ok_or("power: `wakes` needs a `resource` (the rage's)")?;
     let resource =
-        (content.resource_id(name)).ok_or_else(|| format!("power: unknown resource `{name}`"))?;
+        (p.resource.map(Ref::id)).ok_or("power: `wakes` needs a `resource` (the rage's)")?;
     if content.resource(resource).status.is_none() {
+        let name = &content.resource(resource).id;
         return Err(format!("power: `{name}` brings no status to rage with"));
     }
     let stages = (p.stages)
@@ -1677,21 +1646,14 @@ fn wakes(p: &PowerSpec, below: u8, content: &Content) -> Result<Power, String> {
 
 /// A `roar` power of `radius` cells (1 or more) on base item `def` (a weapon), with its
 /// `status`, `turns`, and `noise`.
-fn roar(
-    p: &PowerSpec,
-    radius: u8,
-    def: &ObjectDef,
-    content: &Content,
-) -> Result<RoarPower, String> {
+fn roar(p: &PowerSpec, radius: u8, def: &ObjectDef) -> Result<RoarPower, String> {
     if radius == 0 {
         return Err("power: `roar` is a radius in cells, 1 or more".into());
     }
     if def.attack.is_none() {
         return Err("power: `roar` needs a weapon (a base that attacks)".into());
     }
-    let name = (p.status.as_deref()).ok_or("power: `roar` needs a `status`")?;
-    let status =
-        (content.status_id(name)).ok_or_else(|| format!("power: unknown status `{name}`"))?;
+    let status = (p.status.map(Ref::id)).ok_or("power: `roar` needs a `status`")?;
     let turns = p.turns.ok_or("power: `roar` needs `turns` (a roll)")?;
     let noise = p
         .noise
@@ -1708,12 +1670,12 @@ fn roar(
 /// itself does not go in, a `noise` percent (0 to 100), and what bare feet give.
 fn barefoot(
     p: &PowerSpec,
-    slot: &str,
+    slot: Ref<SlotDef>,
     def: &ObjectDef,
     content: &Content,
 ) -> Result<Barefoot, String> {
-    let id = (content.slot_id(slot)).ok_or_else(|| format!("power: unknown slot `{slot}`"))?;
-    if def.slot.as_deref() == Some(slot) {
+    let (id, slot) = (slot.id(), &content.slot(slot.id()).id);
+    if def.slot.as_ref() == Some(slot) {
         return Err(format!(
             "power: `barefoot` names `{slot}`, the item's own slot"
         ));

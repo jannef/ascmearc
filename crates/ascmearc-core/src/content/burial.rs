@@ -21,6 +21,7 @@
 //! at the next level; the deepest's leads nowhere and never opens.
 
 use super::level::{LevelTemplate, StairsLink};
+use super::table::Table;
 use super::{Content, ContentError, StairsDir, TerrainDef, TerrainId};
 use crate::geom::Pos;
 use crate::grid::Grid;
@@ -359,15 +360,15 @@ pub(super) fn check_terrain(defs: &[TerrainDef]) -> Result<(), String> {
 /// Orders every burial chain by depth and points each level's way down at the next (module
 /// docs): the chains, each its levels' ids from the churchyard down.
 pub(super) fn link_chains(
-    levels: &mut BTreeMap<String, LevelTemplate>,
-    level_path: impl Fn(&str) -> String,
+    levels: &mut Table<LevelTemplate>,
 ) -> Result<BTreeMap<String, Vec<String>>, ContentError> {
     let mut chains: BTreeMap<String, BTreeMap<u8, String>> = BTreeMap::new();
-    for level in levels.values() {
+    for level in levels.iter() {
         let Some(burial) = &level.burial else {
             continue;
         };
-        let err = |m: String| ContentError::new(&level_path(&level.id), m);
+        let err =
+            |m: String| ContentError::new(levels.file(levels.id(&level.id).expect("ours")), m);
         let chain = chains.entry(burial.chain.clone()).or_default();
         if let Some(other) = chain.insert(burial.depth, level.id.clone()) {
             return Err(err(format!(
@@ -380,7 +381,8 @@ pub(super) fn link_chains(
     for (chain, by_depth) in chains {
         let ids: Vec<String> = by_depth.values().cloned().collect();
         for (i, (&depth, id)) in by_depth.iter().enumerate() {
-            let err = |m: String| ContentError::new(&level_path(id), m);
+            let path = levels.file(levels.id(id).expect("listed")).to_string();
+            let err = |m: String| ContentError::new(&path, m);
             if usize::from(depth) != i {
                 return Err(err(format!(
                     "`[burial]`: depth {depth} of `{chain}`, but depth {i} has no level"
@@ -392,7 +394,7 @@ pub(super) fn link_chains(
                      `{chain}`"
                 )));
             }
-            let level = levels.get_mut(id).expect("listed");
+            let level = levels.named_mut(id).expect("listed");
             let up = (i > 0).then(|| ids[i - 1].as_str());
             if let Some(up) = up
                 && !(level.stairs.iter())

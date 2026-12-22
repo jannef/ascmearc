@@ -42,15 +42,7 @@ fn dressing_parses_and_divides_by_its_cells() {
 #[test]
 fn a_dens_own_population_resolves_against_the_creatures() {
     let content = &*CONTENT;
-    let creature =
-        |name: &str| (content.creature_id(name)).map(|c| (c, content.creature(c).unique));
-    let resolve = |names: &str| {
-        let mut effects = parse(&format!("{DEN}, population = [{names}] }}")).expect("parses");
-        effects
-            .resolve_populations(creature)
-            .map(|()| effects)
-            .map_err(|e| e.message)
-    };
+    let resolve = |names: &str| parse(&format!("{DEN}, population = [{names}] }}"));
     let effects = resolve("\"kobold\", \"animated_blade\"").expect("valid");
     let swarm = effects.get(RoomEffectId(0)).swarm.clone().expect("a den");
     let blade = content.creature_id("animated_blade").expect("blades");
@@ -59,5 +51,8 @@ fn a_dens_own_population_resolves_against_the_creatures() {
         vec![content.creature_id("kobold").expect("kobold"), blade]
     );
     let unknown = resolve("\"no_such_thing\"").unwrap_err();
-    assert!(unknown.contains("`no_such_thing` is unknown"), "{unknown}");
+    assert!(
+        unknown.contains("unknown creature `no_such_thing`"),
+        "{unknown}"
+    );
 }

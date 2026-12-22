@@ -148,7 +148,7 @@ fn bad_lines_are_refused() {
         ),
         (
             "tier = \"common\"\nwhen = { animal = [\"dragon\"] }",
-            "unknown `dragon`",
+            "unknown animal `dragon`",
         ),
         (
             "tier = \"common\"\nwhen = { skills = [\"juggling\"] }",

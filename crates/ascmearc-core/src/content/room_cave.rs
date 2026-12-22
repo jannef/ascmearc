@@ -4,7 +4,8 @@
 //! effect is `sealed = "dig"`, and no generator draws it for a room: only the hidden cave step
 //! makes one.
 
-use super::CreatureId;
+use super::table::Ref;
+use super::{CreatureDef, CreatureId};
 use serde::Deserialize;
 
 /// What a hidden cave holds besides its dead (`cave = { finds = [1, 2], ... }`).
@@ -43,7 +44,7 @@ impl Cave {
 #[serde(deny_unknown_fields)]
 pub(super) struct DwellersSpec {
     count: [u8; 2],
-    types: Vec<(String, u32)>,
+    types: Vec<(Ref<CreatureDef>, u32)>,
 }
 
 /// The dead a hidden cave holds: `count` of them, `[least, most]`, each drawn by weight among
@@ -52,11 +53,8 @@ pub(super) struct DwellersSpec {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dwellers {
     pub count: [u8; 2],
-    /// The types and their weights, resolved once the creatures load
-    /// (`RoomEffects::resolve_populations`).
+    /// The types and their weights.
     pub types: Vec<(CreatureId, u32)>,
-    /// `types` as data names them, until resolved.
-    pub(super) names: Vec<(String, u32)>,
 }
 
 impl DwellersSpec {
@@ -70,8 +68,7 @@ impl DwellersSpec {
         }
         Ok(Dwellers {
             count: self.count,
-            types: Vec::new(),
-            names: self.types,
+            types: (self.types.into_iter()).map(|(c, w)| (c.id(), w)).collect(),
         })
     }
 }

@@ -216,7 +216,7 @@ impl Content {
         let map = self.overworld_of(campaign)?;
         let at = Pos::new(c.x, c.y);
         if let Some(SurfaceChunk::Level(id)) = self.world_of(campaign).and_then(|w| w.surface(c)) {
-            return Some(Placed::Level(id, self.levels.get(id)?));
+            return Some(Placed::Level(id, self.levels.named(id)?));
         }
         let own = super::local_area_id(at);
         let stairs = (map.stairs.iter())
@@ -239,7 +239,7 @@ impl Content {
         let (town, names) = world.outskirts(c)?;
         let at = world.chunk_of(town)?;
         let vaults = (names.iter())
-            .filter_map(|n| self.vaults.iter().find(|v| v.id() == n))
+            .filter_map(|n| self.vaults.named(n))
             .collect();
         Some(((at.x - c.x, at.y - c.y), vaults))
     }
@@ -330,7 +330,7 @@ impl Content {
         let mut levels: BTreeMap<Chunk, String> = BTreeMap::new();
         for spec in &file.surface {
             let id = spec.level.as_str();
-            let level = (self.levels.get(id))
+            let level = (self.levels.named(id))
                 .filter(|_| self.level_campaign(id) == Some(campaign))
                 .ok_or_else(|| {
                     err(format!(

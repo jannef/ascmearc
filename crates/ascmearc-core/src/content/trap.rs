@@ -36,12 +36,11 @@
 //! shut chest, from the same list.
 
 use super::danger::MAX_DANGER;
-use super::de::OneOrMany;
 use super::effect::EffectShape;
 use super::object::{ObjectDef, ObjectId};
 use super::spell::{self, Bolt, Burst, SpellFields, check_effect, default_verb, one_kind};
 use super::spell_ladder::{Unit, parse_rungs};
-use super::table::Table;
+use super::table::{Ref, Table};
 use super::{Content, ContentError, DamageTypeId};
 use crate::color::Rgb;
 use crate::combat::{Attack, DEFAULT_CRIT, DEFAULT_THREAT};
@@ -175,11 +174,12 @@ pub(super) struct TrapSpec {
     sign: String,
     kind: Kind,
     /// `shot`: the object that flies (and lands).
-    object: Option<String>,
+    object: Option<Ref<ObjectDef>>,
     /// `shot`, `strike`, `burst`, `bolt`, `pit`.
     damage: Option<Dice>,
     /// `shot`, `strike`, `burst`, `bolt`, `pit`: the kind of damage it does.
-    damage_type: Option<OneOrMany<String>>,
+    #[serde(default, deserialize_with = "super::object::kinds")]
+    damage_type: crate::damage::Kinds,
     /// Its damage by the level's danger (`[trap.grows]`, [`TrapGrows`]).
     grows: Option<GrowsSpec>,
     /// `shot`, `strike`.
@@ -407,10 +407,6 @@ impl TrapDef {
 impl TrapSpec {
     /// Checks the spec and resolves it against `content`'s objects.
     pub(super) fn resolve(self, content: &Content) -> Result<TrapDef, String> {
-        let object = |name: &str| -> Option<(ObjectId, &ObjectDef)> {
-            let id = content.object_id(name)?;
-            Some((id, content.object(id)))
-        };
         let id = self.id.clone();
         let err = |m: String| format!("trap `{id}`: {m}");
         let kind = self.kind;
@@ -441,12 +437,12 @@ impl TrapSpec {
         )?;
         allowed(
             "damage_type",
-            self.damage_type.is_some(),
+            self.damage_type != crate::damage::Kinds::NONE,
             &[Shot, Strike, Burst, Bolt, Pit],
         )?;
         // What does damage does it of a kind.
         let damage_kind = if self.damage.is_some() {
-            one_kind(content, self.damage_type.as_ref()).map_err(err)?
+            one_kind(self.damage_type).map_err(err)?
         } else {
             None
         };
@@ -484,9 +480,10 @@ impl TrapSpec {
         let noun = || (self.noun.clone()).ok_or_else(|| err("needs a `noun`: what hits".into()));
         let (effect, noun) = match kind {
             Shot => {
-                let name = self.object.as_deref().unwrap_or_default();
-                let (object, def) = object(name)
-                    .ok_or_else(|| err(format!("`object` must name an object, not `{name}`")))?;
+                let object = self
+                    .object
+                    .ok_or_else(|| err("`object` must name an object".into()))?;
+                let (object, def) = (object.id(), content.object(object.id()));
                 (
                     TrapEffect::Shot {
                         object,

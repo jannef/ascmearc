@@ -2,8 +2,7 @@
 
 use super::{
     Content, ContentError, ContentFiles, CreatureId, Gems, HungerDef, ItemClassId, MaterialDef,
-    ObjectDef, SignPart, gem, grimoire, hunger, item_class, kit, load_table, object, part, slot,
-    validate::check_effects,
+    ObjectDef, grimoire, hunger, kit, load_table, object, part, slot, validate::check_effects,
 };
 use crate::content::Trait;
 use serde::Deserialize;
@@ -23,29 +22,19 @@ impl Content {
                 let at = |m: String| {
                     ContentError::new("data/races.toml", format!("race `{}`: {m}", r.id))
                 };
-                let kit = kit::resolve(&r.kit_spec, self).map_err(at)?;
-                let bare = (r.bare_spec.iter())
-                    .map(|s| {
-                        self.slot_id(s)
-                            .ok_or_else(|| at(format!("`bare`: unknown slot `{s}`")))
-                    })
-                    .collect::<Result<Vec<_>, _>>()?;
-                Ok((kit, bare))
+                kit::resolve(&r.kit_spec, self).map_err(at)
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let signs = |parts: &[SignPart]| {
-            (parts.iter())
-                .map(|p| {
-                    kit::resolve(&p.kit_spec, self).map_err(|m| {
-                        ContentError::new("data/horoscope.toml", format!("`{}`: {m}", p.id))
-                    })
-                })
-                .collect::<Result<Vec<_>, _>>()
+        let sign = |id: &str, kit_spec: &[kit::KitLineSpec]| {
+            kit::resolve(kit_spec, self)
+                .map_err(|m| ContentError::new("data/horoscope.toml", format!("`{id}`: {m}")))
         };
-        let (animals, elements) = (
-            signs(&self.horoscope.animals)?,
-            signs(&self.horoscope.elements)?,
-        );
+        let animals = (self.horoscope.animals.iter())
+            .map(|p| sign(&p.id, &p.kit_spec))
+            .collect::<Result<Vec<_>, _>>()?;
+        let elements = (self.horoscope.elements.iter())
+            .map(|p| sign(&p.id, &p.kit_spec))
+            .collect::<Result<Vec<_>, _>>()?;
         let scrolls = (self.classes.iter())
             .map(|c| {
                 (c.random_scrolls_spec.as_ref())
@@ -60,9 +49,8 @@ impl Content {
             class.kit = kit;
             class.random_scrolls = scrolls;
         }
-        for (race, (kit, bare)) in self.races.list.iter_mut().zip(races) {
+        for (race, kit) in self.races.list.iter_mut().zip(races) {
             race.kit = kit;
-            race.bare = bare;
         }
         for (part, kit) in (self.horoscope.animals.iter_mut()).zip(animals) {
             part.kit = kit;
@@ -78,14 +66,7 @@ impl Content {
     pub(super) fn load_gems(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/gems.toml";
         let text = files.get(path)?;
-        let object_id = |id: &str| self.objects.id(id);
-        let known = gem::Known {
-            object_id: &object_id,
-            objects: &self.objects,
-            classes: &self.item_classes,
-            parts: &self.parts,
-        };
-        self.gems = Gems::parse(path, text, &known)?.into();
+        self.gems = Gems::parse(path, text, &self.objects, &self.item_classes)?.into();
         Ok(())
     }
 
@@ -97,28 +78,29 @@ impl Content {
     pub(super) fn load_objects(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         for (path, def) in load_table(files, "materials", |f: MaterialFile| f.material)? {
             def.check().map_err(|m| ContentError::new(path, m))?;
-            self.materials.push(path, def)?;
+            self.materials.fill([def]);
         }
         let path = "data/parts.toml";
         self.parts = part::parse(path, files.get(path)?)?;
         let path = "data/slots.toml";
         self.slots = slot::parse(path, files.get(path)?)?;
-        let path = "data/item_classes.toml";
-        self.item_classes = item_class::parse(path, files.get(path)?)?;
+        // Every object file's was named in the first pass; the grimoires come after them.
         let mut specs = load_table(files, "objects", |f: ObjectFile| f.object)?;
         // A grimoire for every spell scroll, after every object file (`grimoire.rs`).
         let generated = grimoire::specs(files, &specs)?;
+        for (path, spec) in &generated.specs {
+            self.objects.name(path, &spec.id)?;
+        }
         specs.extend(generated.specs.iter().cloned());
         // Each object's file, for the errors found once every object is known.
         let mut paths = Vec::with_capacity(specs.len());
         let mut lit = Vec::with_capacity(specs.len());
         for (path, spec) in specs {
-            self.objects.name(path, &spec.id)?;
             let (entries, made_of) = (spec.materials.clone(), spec.made_of.clone());
             let (mut def, lit_as) = spec.resolve(
                 path,
                 self,
-                |entries| part::resolve(entries, |m| self.materials.id(m), |p| self.part_id(p)),
+                |entries| part::resolve(entries, &self.materials, &self.parts),
                 &self.slots,
                 &self.weapon_skills,
             )?;
@@ -172,11 +154,10 @@ impl Content {
         }
         // What is lit as it is loosed flies as an object that burns.
         for (i, lit_as) in lit.into_iter().enumerate() {
-            let Some(name) = lit_as else { continue };
-            let target = self.objects.id(&name);
+            let Some(target) = lit_as else { continue };
             let def = &self.objects[i];
-            let Some(target) = target.filter(|t| self.objects[usize::from(t.0)].burning.is_some())
-            else {
+            if self.objects[usize::from(target.0)].burning.is_none() {
+                let name = &self.objects[usize::from(target.0)].id;
                 return Err(ContentError::new(
                     paths[i],
                     format!(
@@ -185,7 +166,7 @@ impl Content {
                         def.id
                     ),
                 ));
-            };
+            }
             self.objects[i].lit = Some(target);
         }
         let mut of = BTreeMap::new();
@@ -227,12 +208,7 @@ impl Content {
         let def = HungerDef::parse(path, text, self)?;
         if let Some(corpses) = &def.corpses {
             self.resolve_corpse_gifts(corpses).map_err(err)?;
-            let material = self.materials.id(&corpses.material).ok_or_else(|| {
-                err(format!(
-                    "corpses: unknown material `{}` (data/materials.toml)",
-                    corpses.material
-                ))
-            })?;
+            let material = corpses.material;
             let class = (self.item_classes.iter().position(|c| c.corpses))
                 .map(|i| ItemClassId(i as u8))
                 .ok_or_else(|| {
@@ -269,9 +245,6 @@ impl Content {
                 && (self.creatures.iter())
                     .any(|c| c.on_eat.as_ref().is_some_and(|e| e.harm.is_some())));
         match &def.sickness {
-            Some(id) if self.status_id(id).is_none() => {
-                return Err(err(format!("unknown sickness `{id}` (data/status/)")));
-            }
             None if harms => {
                 return Err(err(
                     "rotten food's `harm` and `on_eat` harm need a `sickness`, a status in \
@@ -299,14 +272,7 @@ impl Content {
             on_eat.resolve(&tags);
             creature.on_eat = (!on_eat.is_empty()).then_some(on_eat);
         }
-        // What a corpse teaches is a skill with its words in `[corpses.skills]` (without
-        // `data/skills/` there are no skills, and corpses teach nothing).
-        if self.skills().is_empty() {
-            return Ok(());
-        }
-        if let Some(id) = (corpses.skills.keys()).find(|id| self.skill_id(id).is_none()) {
-            return Err(format!("corpses: skills: unknown skill `{id}`"));
-        }
+        // What a corpse teaches is a skill with its words in `[corpses.skills]`.
         for creature in &self.creatures {
             let Some(on_eat) = &creature.on_eat else {
                 continue;

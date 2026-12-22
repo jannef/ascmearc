@@ -4,7 +4,8 @@
 //!
 //! The rule itself lives in `world/crafting/rig.rs`.
 
-use super::{Content, TrapId};
+use super::table::{Ref, Table};
+use super::{Content, SkillDef, TrapDef, TrapId};
 use crate::skills::{Effect, SkillId, Use};
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -30,8 +31,10 @@ pub struct RigRules {
     /// The use each check, made or not, may mark [`RigRules::skill`] for (`disarm`).
     pub mark: Use,
     /// The rigs, in file order.
-    pub rigs: Vec<RigDef>,
+    pub rigs: Table<RigDef>,
 }
+
+super::table::record!(RigDef: RigId = "rig");
 
 /// One rig of the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -72,13 +75,12 @@ pub enum RigTakes {
 impl RigRules {
     /// The rig of id `id`.
     pub fn id(&self, id: &str) -> Option<RigId> {
-        let i = self.rigs.iter().position(|r| r.id == id)?;
-        u8::try_from(i).ok().map(RigId)
+        self.rigs.id(id)
     }
 
     /// The rig `id` is.
     pub fn rig(&self, id: RigId) -> &RigDef {
-        &self.rigs[usize::from(id.0)]
+        self.rigs.at(id)
     }
 
     /// What the check of rig `def` must reach: its own `difficulty`, else the file's.
@@ -88,7 +90,7 @@ impl RigRules {
 
     /// Every rig with its id, in file order.
     pub fn iter(&self) -> impl Iterator<Item = (RigId, &RigDef)> {
-        (self.rigs.iter().enumerate()).map(|(i, r)| (RigId(i as u8), r))
+        self.rigs.ids()
     }
 }
 
@@ -97,7 +99,7 @@ impl RigRules {
 pub(super) struct RigsFile {
     difficulty: i32,
     snaps_by: i32,
-    skill: String,
+    skill: Ref<SkillDef>,
     effect: Effect,
     mark: Use,
     stat: String,
@@ -109,7 +111,7 @@ pub(super) struct RigsFile {
 struct RigSpec {
     id: String,
     name: String,
-    trap: String,
+    trap: Ref<TrapDef>,
     seconds: u32,
     #[serde(default)]
     difficulty: Option<i32>,
@@ -139,19 +141,12 @@ impl super::table::Rules for RigRules {
         if parsed.rig.is_empty() {
             return Err("there must be at least one `[[rig]]`".into());
         }
-        if parsed.rig.len() > usize::from(u8::MAX) {
-            return Err("too many rigs".into());
-        }
-        let mut rigs: Vec<RigDef> = Vec::with_capacity(parsed.rig.len());
+        let mut rigs = Table::default();
         for spec in parsed.rig {
-            let rig = spec.resolve(content)?;
-            if rigs.iter().any(|r| r.id == rig.id) {
-                return Err(format!("duplicate rig id `{}`", rig.id));
-            }
-            rigs.push(rig);
+            rigs.push(Self::PATH, spec.resolve(content)?)
+                .map_err(|e| e.message)?;
         }
-        let skill = (content.skill_id(&parsed.skill))
-            .ok_or_else(|| format!("no skill `{}`", parsed.skill))?;
+        let skill = parsed.skill.id();
         if parsed.snaps_by < 1 {
             return Err("`snaps_by` must be at least 1".into());
         }
@@ -172,8 +167,7 @@ impl super::table::Rules for RigRules {
 impl RigSpec {
     fn resolve(self, content: &Content) -> Result<RigDef, String> {
         let id = self.id;
-        let trap = (content.trap_id(&self.trap))
-            .ok_or_else(|| format!("rig `{id}`: no trap `{}`", self.trap))?;
+        let trap = self.trap.id();
         if self.seconds == 0 {
             return Err(format!("rig `{id}`: `seconds` must be at least 1"));
         }
@@ -256,7 +250,7 @@ mod tests {
         let pit = "trap = \"rigged_pit\"\nseconds = 60\n";
         refused(
             "trap = \"nothing\"\nseconds = 60\ndig_tool = true\ncharges = 1\n",
-            "no trap",
+            "unknown trap `nothing`",
         );
         refused(pit, "exactly one");
         refused(&format!("{pit}dig_tool = true\n"), "needs `charges`");

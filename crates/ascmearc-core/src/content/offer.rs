@@ -85,6 +85,7 @@ struct PriceSpec {
 #[serde(deny_unknown_fields)]
 struct UniquesSpec {
     chance: u32,
+    #[serde(deserialize_with = "super::Ref::<super::UniqueDef>::names")]
     items: Vec<String>,
 }
 
@@ -120,7 +121,7 @@ pub(super) fn resolve(
         None => (0, Vec::new()),
     };
     for id in &uniques {
-        let def = (content.unique(id)).ok_or_else(|| bad(format!("unknown unique item `{id}`")))?;
+        let def = content.unique(id).expect("a `Ref` read it");
         if def.campaign.is_some() && def.campaign.as_deref() != campaign {
             return Err(bad(format!("`{id}` is another campaign's")));
         }

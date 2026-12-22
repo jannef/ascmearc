@@ -9,7 +9,7 @@ use super::TalentMods;
 use crate::action::AttackKind;
 use crate::content::{
     Affliction, Benefit, Content, DamageTypeDef, DamageTypeId, FreeBlowTrigger, ObjectId, OnHit,
-    Ref, Role, StatusDef, StatusId, WeaponSkillId,
+    Ref, Role, StatusDef, StatusId, WeaponAbility, WeaponSkillId,
 };
 use crate::damage::Kinds;
 use crate::world::FreeBlows;
@@ -142,7 +142,10 @@ pub enum OffenceEffect {
     WeaponEnergyPercent { value: i32 },
     /// Its weapon actives cost `value` points less stamina, at least 1: those named in
     /// `abilities` (ids in `data/weapon_abilities/`; Armour-breaker's Sunder and Gap shot).
-    WeaponStamina { value: i32, abilities: Vec<String> },
+    WeaponStamina {
+        value: i32,
+        abilities: Vec<Ref<WeaponAbility>>,
+    },
     /// Its Brace's blow is at `to_hit` more, and a foe it hits suffers `status` (one degree;
     /// Brace of steel).
     Brace { to_hit: i32, status: Ref<StatusDef> },
@@ -423,11 +426,8 @@ impl OffenceMods {
             OffenceEffect::AbilityValue { value } => self.ability_value += value,
             OffenceEffect::WeaponEnergyPercent { value } => self.weapon_energy_percent += value,
             OffenceEffect::WeaponStamina { value, abilities } => {
-                for id in abilities
-                    .iter()
-                    .filter_map(|a| content.weapon_ability_id(a))
-                {
-                    self.ability_stamina.push((id, value));
+                for a in abilities {
+                    self.ability_stamina.push((a.id(), value));
                 }
             }
             OffenceEffect::Brace { to_hit, status } => {

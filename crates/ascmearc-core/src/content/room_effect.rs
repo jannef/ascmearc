@@ -25,8 +25,9 @@
 use super::room_cave::{Cave, Dwellers, DwellersSpec};
 use super::room_lore::{LootSpec, RoomLoot};
 use super::room_treasury::{Sealed, SecretDoors, Treasury};
-use super::table::Table;
-use super::{Content, ContentError, ItemClassId, LightId, OutcomeTables, TerrainId};
+use super::table::{Ref, Table};
+use super::{ContentError, LightId, LightPreset, OutcomeTables};
+use super::{TerrainDef, TerrainId};
 use crate::alignment::Alignment;
 use crate::geom::Pos;
 use crate::light::Light;
@@ -84,8 +85,8 @@ struct RoomEffectSpec {
     rise: Option<RiseSpec>,
     #[serde(default)]
     unholy: bool,
-    feature: Option<String>,
-    sides: Option<BTreeMap<Alignment, String>>,
+    feature: Option<Ref<TerrainDef>>,
+    sides: Option<BTreeMap<Alignment, Ref<LightPreset>>>,
     offers: Option<OffersSpec>,
     dressing: Option<DressingSpec>,
     loot: Option<LootSpec>,
@@ -101,7 +102,7 @@ struct RoomEffectSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DressingSpec {
-    terrain: String,
+    terrain: Ref<TerrainDef>,
     per_cells: u16,
     most: u8,
 }
@@ -157,6 +158,7 @@ impl Offer {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RiseSpec {
+    #[serde(deserialize_with = "Ref::<super::FactionDef>::name")]
     faction: String,
     after: String,
 }
@@ -237,12 +239,12 @@ pub struct Swarm {
     pub purse: Option<Purse>,
     /// The den's own population (creature ids, families by their own id: an armoury's
     /// `animated_blade`): its sleepers are drawn only among these, whatever the branch's
-    /// population, hostile or not, and no stray; empty: the branch's. Resolved once the
-    /// creatures load ([`RoomEffects::resolve_populations`]) into [`Swarm::kinds`].
-    #[serde(default)]
-    pub population: Vec<String>,
-    /// `population` resolved.
-    #[serde(skip)]
+    /// population, hostile or not, and no stray; empty: the branch's.
+    #[serde(
+        default,
+        rename = "population",
+        deserialize_with = "super::table::Ref::<super::CreatureDef>::ids"
+    )]
     pub kinds: Vec<super::CreatureId>,
     /// Its sleepers are drawn this many dangers deeper than the floor's (0 to
     /// [`MAX_DEN_DANGER`]).
@@ -344,15 +346,12 @@ pub struct RoomEffectDef {
     /// floor cell nearest its middle; not walkable.
     pub feature: Option<TerrainId>,
     /// Whether such a room has a hidden side (good, neutral, or evil; drawn at generation), and
-    /// the light its feature gives for each (`None`: the feature terrain's own). Resolved after
-    /// the lights ([`RoomEffects::resolve_places`]).
+    /// the light its feature gives for each (`None`: the feature terrain's own).
     pub sides: Option<[Option<LightId>; 3]>,
     /// What it offers beside its feature, and the outcome table that draws it (an id in
     /// `data/outcomes/`, checked once those are loaded; none for Temper, which has its own rules,
     /// `data/rules/temper.toml`).
     pub offers: Option<(Offer, Option<String>)>,
-    /// The `sides` lights as data names them, until resolved.
-    side_lights: BTreeMap<Alignment, String>,
     /// The dead killed inside rise (a cursed room's).
     pub rise: Option<Rise>,
     /// Terrain generators stand along its walls (an armoury's racks).
@@ -360,10 +359,7 @@ pub struct RoomEffectDef {
     /// Consecrate lifts it for good (a cursed room).
     pub unholy: bool,
     /// The items generators lay on its floor (a scriptorium's scrolls; `mapgen/room_loot.rs`).
-    /// Resolved after the objects ([`RoomEffects::resolve_loot`]).
     pub loot: Option<RoomLoot>,
-    /// `loot` as data names it, until resolved.
-    loot_spec: Option<LootSpec>,
     /// How its doors are hidden (a treasure room's: all of them secret; `mapgen/treasury.rs`).
     pub secret_doors: Option<SecretDoors>,
     /// Whether it has no door at all (a greater treasure room's `sealed = "dig"`: a box in the
@@ -405,7 +401,7 @@ impl RoomEffectDef {
             && self.hoard.is_none()
             && self.feature.is_none()
             && self.dressing.is_none()
-            && self.loot_spec.is_none()
+            && self.loot.is_none()
             && self.secret_doors.is_none()
             && self.sealed.is_none()
             && self.treasure.is_none()
@@ -510,15 +506,11 @@ impl RoomEffects {
         self.defs.id(name)
     }
 
-    /// Resolves what effects with a feature need of content loaded after them: the lights of
-    /// their `sides` (by `light`), and the outcome tables they `offer` (in `outcomes`).
-    pub(super) fn resolve_places(
-        &mut self,
-        outcomes: &OutcomeTables,
-        light: impl Fn(&str) -> Option<LightId>,
-    ) -> Result<(), ContentError> {
+    /// Checks what effects with a feature need of content loaded after them: the outcome tables
+    /// they `offer` (in `outcomes`).
+    pub(super) fn resolve_places(&self, outcomes: &OutcomeTables) -> Result<(), ContentError> {
         let err = |m: String| ContentError::new("data/room_effects/", m);
-        for def in &mut self.defs {
+        for def in self.defs.iter() {
             if let Some((offer, Some(table))) = &def.offers
                 && outcomes.get(table).is_none()
             {
@@ -528,29 +520,6 @@ impl RoomEffects {
                     offer.id()
                 )));
             }
-            if let Some(lights) = &mut def.sides {
-                for (side, name) in &def.side_lights {
-                    let id = light(name).ok_or_else(|| {
-                        err(format!("effect `{}`: unknown light `{name}`", def.id))
-                    })?;
-                    let i = Alignment::ALL.iter().position(|a| a == side).unwrap_or(0);
-                    lights[i] = Some(id);
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// Resolves the effects' `loot` (`room_lore.rs`): `class` gives an item class by name.
-    pub(super) fn resolve_loot(
-        &mut self,
-        class: impl Fn(&str) -> Option<ItemClassId>,
-    ) -> Result<(), ContentError> {
-        for def in &mut self.defs {
-            let Some(spec) = &def.loot_spec else { continue };
-            def.loot = Some(spec.resolve(&class).map_err(|m| {
-                ContentError::new("data/room_effects/", format!("effect `{}`: {m}", def.id))
-            })?);
         }
         Ok(())
     }
@@ -560,76 +529,18 @@ impl RoomEffects {
         self.chance > 0 && self.per_level > 0 && !self.defs.is_empty()
     }
 
-    /// Checks the cursed rooms' `rise` factions against the factions loaded: each must be one.
-    pub(super) fn check_factions(&self, factions: &super::Factions) -> Result<(), ContentError> {
-        for def in &self.defs {
-            if let Some(rise) = &def.rise
-                && factions.id(&rise.faction).is_none()
-            {
-                return Err(ContentError::new(
-                    "data/room_effects/",
-                    format!(
-                        "effect `{}`: rise faction `{}` is unknown",
-                        def.id, rise.faction
-                    ),
-                ));
-            }
-        }
-        Ok(())
-    }
-
-    /// Resolves the dens' own `swarm.population` once the creatures load: `creature` gives a
-    /// name's type (a family's by its own id) and whether it is unique. Each must be a type.
-    pub(super) fn resolve_populations(
-        &mut self,
-        creature: impl Fn(&str) -> Option<(super::CreatureId, bool)>,
-    ) -> Result<(), ContentError> {
-        for def in &mut self.defs {
-            if let Some(dwellers) = &mut def.dwellers {
-                let mut types = Vec::new();
-                for (name, weight) in &dwellers.names {
-                    let (id, _) = creature(name).ok_or_else(|| {
-                        ContentError::new(
-                            "data/room_effects/",
-                            format!("effect `{}`: dweller `{name}` is unknown", def.id),
-                        )
-                    })?;
-                    types.push((id, *weight));
-                }
-                dwellers.types = types;
-            }
-            let Some(swarm) = &mut def.swarm else {
-                continue;
-            };
-            let mut kinds = Vec::new();
-            for name in &swarm.population {
-                let (id, _) = creature(name).ok_or_else(|| {
-                    ContentError::new(
-                        "data/room_effects/",
-                        format!("effect `{}`: swarm population `{name}` is unknown", def.id),
-                    )
-                })?;
-                kinds.push(id);
-            }
-            swarm.kinds = kinds;
-        }
-        Ok(())
-    }
-
     /// Parses one file's `text` as the whole table, on the built-in content (tests).
     #[cfg(test)]
     pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        Self::parse_table([(file, text)], &crate::test_support::builtin())
+        super::table::tests::in_builtin(|| Self::parse_table([(file, text)]))
     }
 
     /// Parses the room effect table (`data/room_effects.toml`, `chance` and `per_level`, then a
     /// file per effect in `data/room_effects/`; `ContentFiles::table`), the effects in the
-    /// table's order, naming the terrain of `content`.
+    /// table's order.
     pub(super) fn parse_table<'a>(
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
-        content: &Content,
     ) -> Result<Self, ContentError> {
-        let terrain = |name: &str| content.terrain_id(name);
         let mut chance: Option<(&str, u8)> = None;
         let mut per_level: Option<(&str, u8)> = None;
         let mut specs: Vec<(&str, RoomEffectSpec)> = Vec::new();
@@ -697,18 +608,10 @@ impl RoomEffects {
                 }
                 None => None,
             };
-            let feature = match &spec.feature {
-                Some(name) => {
-                    let id =
-                        terrain(name).ok_or_else(|| bad(format!("unknown terrain `{name}`")))?;
-                    Some(id)
-                }
-                None => None,
-            };
+            let feature = spec.feature.map(Ref::id);
             let dressing = match &spec.dressing {
                 Some(d) => {
-                    let id = terrain(&d.terrain)
-                        .ok_or_else(|| bad(format!("unknown terrain `{}`", d.terrain)))?;
+                    let id = d.terrain.id();
                     // `Dressing::pieces` divides by `per_cells` and clamps from 1 to `most`.
                     if d.per_cells == 0 || d.most == 0 {
                         return Err(bad("dressing: per_cells and most are at least 1".into()));
@@ -748,9 +651,12 @@ impl RoomEffects {
             if let Some(swarm) = &spec.swarm {
                 swarm.check().map_err(bad)?;
             }
-            if let Some(loot) = &spec.loot {
-                loot.check().map_err(bad)?;
-            }
+            let loot = spec
+                .loot
+                .as_ref()
+                .map(LootSpec::resolve)
+                .transpose()
+                .map_err(bad)?;
             if let Some(hoard) = &spec.hoard {
                 hoard.check().map_err(bad)?;
             }
@@ -772,14 +678,19 @@ impl RoomEffects {
                 temperature: spec.temperature,
                 hoard: spec.hoard,
                 feature,
-                sides: spec.sides.as_ref().map(|_| [None; 3]),
+                sides: spec.sides.as_ref().map(|lights| {
+                    let side = |a: &Alignment| Alignment::ALL.iter().position(|s| s == a);
+                    let mut by_side = [None; 3];
+                    for (a, light) in lights {
+                        by_side[side(a).unwrap_or(0)] = Some(light.id());
+                    }
+                    by_side
+                }),
                 offers,
-                side_lights: spec.sides.unwrap_or_default(),
                 rise,
                 unholy: spec.unholy,
                 dressing,
-                loot: None,
-                loot_spec: spec.loot,
+                loot,
                 secret_doors: spec.secret_doors,
                 sealed: spec.sealed,
                 treasure: spec.treasure,

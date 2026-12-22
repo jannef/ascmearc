@@ -31,7 +31,8 @@
 
 use super::creature::CreatureId;
 use super::dialogue_line::{self, DialogueLine};
-use super::{Content, ContentError};
+use super::table::Ref;
+use super::{Content, ContentError, FaithDef};
 use crate::geom::Pos;
 use crate::lang::template::Template;
 use serde::Deserialize;
@@ -50,11 +51,11 @@ struct DialogueFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DialogueSpec {
-    creature: Option<String>,
+    creature: Option<Ref<super::CreatureDef>>,
     npc: Option<String>,
     name: Option<String>,
     register: Option<String>,
-    faith: Option<String>,
+    faith: Option<Ref<FaithDef>>,
     address: Option<String>,
     greet: Option<DialogueLine>,
     #[serde(default)]
@@ -218,6 +219,7 @@ pub struct Service {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceTraining {
+    #[serde(deserialize_with = "Ref::<super::SkillDef>::name")]
     pub skill: String,
     pub value: u16,
 }
@@ -445,13 +447,10 @@ fn parse_file<'a>(
     let campaign = super::campaign::of_path(file).map(str::to_string);
     for spec in parsed.dialogue {
         let speaker = match (spec.creature, spec.npc) {
-            (Some(id), None) => match content.creature_id(&id) {
-                Some(_) if id == "player" => {
-                    return Err(err("the player has no dialogue of their own".into()));
-                }
-                Some(c) => Speaker::Creature(c),
-                None => return Err(err(format!("dialogue for unknown creature `{id}`"))),
-            },
+            (Some(c), None) if content.creature(c.id()).id == "player" => {
+                return Err(err("the player has no dialogue of their own".into()));
+            }
+            (Some(c), None) => Speaker::Creature(c.id()),
             (None, Some(npc)) => Speaker::Npc(npc),
             _ => {
                 return Err(err(
@@ -494,12 +493,6 @@ fn parse_file<'a>(
                 return Err(bad("its id is a topic's or another service's".into()));
             }
             match (service.does, &service.train) {
-                // Without a skills table no skill is known, and the teaching is never offered.
-                (ServiceKind::TrainSkill, Some(t))
-                    if !content.skills().is_empty() && content.skill_id(&t.skill).is_none() =>
-                {
-                    return Err(bad(format!("`train`: unknown skill `{}`", t.skill)));
-                }
                 (ServiceKind::TrainSkill, None) => {
                     return Err(bad("`train_skill` needs `train = { skill, value }`".into()));
                 }
@@ -521,12 +514,7 @@ fn parse_file<'a>(
         if let Some(r) = spec.register.as_deref().filter(|r| !is_id(r)) {
             return Err(bad(format!("register `{r}`: {ID_SHAPE}")));
         }
-        let faith = match spec.faith.as_deref() {
-            Some(f) => {
-                Some((content.faiths().id(f)).ok_or_else(|| bad(format!("unknown faith `{f}`")))?)
-            }
-            None => None,
-        };
+        let faith = spec.faith.map(Ref::id);
         if let Some(a) = spec.after.iter().find(|a| a.lines.is_empty()) {
             return Err(bad(format!(
                 "after `{}`: `lines` needs at least one line",

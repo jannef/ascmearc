@@ -11,8 +11,10 @@
 //! the player's faith's face (`content/faith.rs`). The uses are a closed list in code
 //! ([`PrayerUse`]): the file gives each one's place in the order and its words, once each.
 
+use super::table::Ref;
 use super::{
-    Content, ContentError, OutcomeKind, OutcomeTable, OutcomeTier, RoomEffectId, StatusId,
+    Content, ContentError, OutcomeKind, OutcomeTable, OutcomeTier, RoomEffectDef, RoomEffectId,
+    StatusDef, StatusId,
 };
 use crate::time::Duration;
 use serde::{Deserialize, Serialize};
@@ -322,7 +324,7 @@ pub struct RiteRules {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RiteFile {
-    ground: String,
+    ground: Ref<RoomEffectDef>,
     reach: u8,
 }
 
@@ -330,13 +332,12 @@ impl RiteFile {
     /// Resolves the ground: a known room effect, unholy (Consecrate lifts it) and one that can
     /// cover a whole level; the reach at least 1.
     fn resolve(self, content: &Content) -> Result<RiteRules, String> {
-        let ground = (content.room_effects().id(&self.ground))
-            .ok_or_else(|| format!("rite: unknown room effect `{}`", self.ground))?;
+        let ground = self.ground.id();
         let def = content.room_effect(ground);
         if !def.unholy || !def.can_pervade() {
             return Err(format!(
                 "rite: `{}` is not unholy or cannot cover a level",
-                self.ground
+                def.id
             ));
         }
         if self.reach == 0 {
@@ -395,7 +396,7 @@ pub(super) struct PrayerFile {
     patience: u16,
     heresy_strain: u16,
     price: Price,
-    release: Vec<String>,
+    release: Vec<Ref<StatusDef>>,
     favour: Vec<FavourFile>,
     place: PrayerPlace,
     wrath: WrathTiers,
@@ -528,9 +529,8 @@ impl super::table::Rules for PrayerRules {
         }
         let rite = parsed.rite.resolve(content)?;
         let mut release = Vec::new();
-        for id in &parsed.release {
-            let status =
-                (content.status_id(id)).ok_or_else(|| format!("release: unknown status `{id}`"))?;
+        for status in parsed.release.iter().map(|s| s.id()) {
+            let id = &content.status(status).id;
             let held = content.disease_status() == Some(status)
                 || (content.resources().iter()).any(|r| r.status == Some(status));
             if held {

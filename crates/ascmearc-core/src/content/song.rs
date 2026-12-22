@@ -7,7 +7,8 @@
 //! from then on (Inspire's Inspiration; `world/skills/song.rs`). A class enhances a song
 //! through its talents (`talent/song.rs`: the bard's Rousing song and Virtuoso), never owns it.
 
-use super::{ResourceCost, SongOn, StatusId};
+use super::table::{Ref, Table};
+use super::{ResourceCost, ResourceDef, SongOn, StatusDef, StatusId};
 use crate::stats::Stat;
 use crate::talent::SongEffect;
 use serde::Deserialize;
@@ -15,6 +16,8 @@ use serde::Deserialize;
 /// Index of a song in [`Content::songs`], in file order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SongId(pub u8);
+
+super::table::record!(SongDef: SongId = "song");
 
 /// What a song costs: one thing (the owner: no dual costs).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,7 +53,7 @@ pub struct SongDef {
 /// The songs, in file order (`Content::songs`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Songs {
-    pub list: Vec<SongDef>,
+    pub list: Table<SongDef>,
 }
 
 #[derive(Deserialize)]
@@ -69,11 +72,11 @@ struct SongEntry {
     #[serde(default)]
     least: u16,
     on: SongOn,
-    status: String,
+    status: Ref<StatusDef>,
     #[serde(default = "super::de::n_u16::<1>")]
     severity: u16,
     #[serde(default)]
-    resource: Option<String>,
+    resource: Option<Ref<ResourceDef>>,
     #[serde(default)]
     cost: u16,
     #[serde(default)]
@@ -87,17 +90,17 @@ struct SongEntry {
 impl Songs {
     /// The song called `id`.
     pub fn id(&self, id: &str) -> Option<SongId> {
-        (self.list.iter().position(|s| s.id == id)).and_then(|i| u8::try_from(i).ok().map(SongId))
+        self.list.id(id)
     }
 
     /// Every song with its id, in file order.
     pub fn iter(&self) -> impl Iterator<Item = (SongId, &SongDef)> {
-        (self.list.iter().enumerate()).map(|(i, s)| (SongId(i as u8), s))
+        self.list.ids()
     }
 
     /// Song `id`.
     pub fn get(&self, id: SongId) -> &SongDef {
-        &self.list[usize::from(id.0)]
+        self.list.at(id)
     }
 }
 
@@ -109,14 +112,10 @@ impl super::table::Rules for Songs {
         if parsed.song.len() > usize::from(u8::MAX) {
             return Err("too many songs".into());
         }
-        let mut list: Vec<SongDef> = Vec::new();
+        let mut list = Table::default();
         for e in parsed.song {
             let at = |m: &str| format!("song `{}`: {m}", e.id);
-            if list.iter().any(|s| s.id == e.id) {
-                return Err(at("named twice"));
-            }
-            let status = (content.status_id(&e.status))
-                .ok_or_else(|| at(&format!("unknown status `{}`", e.status)))?;
+            let status = e.status.id();
             if !(1..=10).contains(&e.severity) {
                 return Err(at("`severity` is 1 to 10"));
             }
@@ -125,8 +124,7 @@ impl super::table::Rules for Songs {
             }
             let cost = match (&e.resource, e.mana) {
                 (Some(r), 0) => {
-                    let resource = (content.resource_id(r))
-                        .ok_or_else(|| at(&format!("unknown resource `{r}`")))?;
+                    let resource = r.id();
                     if !(1..=100).contains(&e.cost) {
                         return Err(at("`cost` is 1 to 100"));
                     }
@@ -153,7 +151,7 @@ impl super::table::Rules for Songs {
                     return Err(at("a song on the singer has no `check` or `difficulty`"));
                 }
             };
-            list.push(SongDef {
+            let song = SongDef {
                 id: e.id,
                 name: e.name,
                 description: e.description,
@@ -163,7 +161,8 @@ impl super::table::Rules for Songs {
                 severity: e.severity,
                 cost,
                 check,
-            });
+            };
+            list.push(Self::PATH, song).map_err(|e| e.message)?;
         }
         // A talent that makes a song cheaper names one of these (the talents are loaded first).
         for (_, def) in content.talents().iter() {

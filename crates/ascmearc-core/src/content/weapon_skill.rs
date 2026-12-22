@@ -25,6 +25,7 @@
 //! The numbers are rules, never shown in the game: the player sees values, and a marks bar.
 
 use super::SpellMods;
+use super::table::{Ref, Table, record};
 use crate::dice::Dice;
 use crate::skills::{Gain, Growth};
 use serde::{Deserialize, Serialize};
@@ -535,6 +536,8 @@ impl WeaponSkillDef {
     }
 }
 
+record!(WeaponSkillDef: WeaponSkillId = "weapon skill");
+
 /// Which skills starting values may name: weapon skills (races, classes), fighting styles
 /// (classes' `styles`), or either (creatures).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -547,7 +550,7 @@ pub(super) enum Ranked {
 /// Every skill, and how marks are earned.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WeaponSkillTable {
-    skills: Vec<WeaponSkillDef>,
+    pub(super) skills: Table<WeaponSkillDef>,
     marks: Option<MarkRules>,
     /// The `worth` curves by name, as the file gives them.
     worth: BTreeMap<String, Growth>,
@@ -579,7 +582,7 @@ struct SkillSpec {
     role: String,
     grip: Option<Grip>,
     stance: Option<String>,
-    weapons: Option<Vec<String>>,
+    weapons: Option<Vec<Ref<WeaponSkillDef>>>,
     pair: Option<ListSpec>,
     curve: String,
     to_hit: Option<ListSpec>,
@@ -904,7 +907,7 @@ impl WeaponSkillTable {
     /// skills of the roles its grip fights with (a stance style's: blows', at least one), each
     /// once. Within a grip, at most one style names none (it takes the rest), and no weapon skill
     /// is named by two; a martial stance has at most one style.
-    fn resolve_styles(&mut self, weapons: &[Vec<String>]) -> Result<(), String> {
+    fn resolve_styles(&mut self, weapons: &[Vec<Ref<WeaponSkillDef>>]) -> Result<(), String> {
         for (i, names) in weapons.iter().enumerate() {
             let Some(fought) = self.skills[i].style.as_ref() else {
                 continue;
@@ -913,10 +916,8 @@ impl WeaponSkillTable {
             let roles = grip.map_or(STANCE_WEAPON_ROLES, Grip::weapon_roles);
             let style = self.skills[i].id.clone();
             let mut ids = Vec::new();
-            for name in names {
-                let id = (self.id(name)).ok_or_else(|| {
-                    format!("style `{style}`: `weapons`: unknown weapon skill `{name}`")
-                })?;
+            for id in names.iter().map(|w| w.id()) {
+                let name = &self.skill(id).id;
                 if !roles.contains(&self.skill(id).role) {
                     return Err(match grip {
                         Some(grip) => format!(
@@ -995,7 +996,7 @@ impl WeaponSkillTable {
 
     /// Every skill with its id, in file order.
     pub fn ids(&self) -> impl Iterator<Item = (WeaponSkillId, &WeaponSkillDef)> {
-        (self.skills.iter().enumerate()).map(|(i, s)| (WeaponSkillId(i as u8), s))
+        self.skills.ids()
     }
 
     /// Every fighting style with its id and configuration, in file order.
@@ -1005,12 +1006,12 @@ impl WeaponSkillTable {
     }
 
     pub fn skill(&self, id: WeaponSkillId) -> &WeaponSkillDef {
-        &self.skills[usize::from(id.0)]
+        self.skills.at(id)
     }
 
     /// The skill with data id `name`.
     pub fn id(&self, name: &str) -> Option<WeaponSkillId> {
-        self.ids().find(|(_, s)| s.id == name).map(|(id, _)| id)
+        self.skills.id(name)
     }
 
     /// The skill of an implicit role ([`Role::is_implicit`]): bare hands, throws, shields.
@@ -1089,14 +1090,12 @@ impl WeaponSkillTable {
     /// used).
     pub(super) fn starting_values(
         &self,
-        data: &BTreeMap<String, Dice>,
+        data: &[(WeaponSkillId, Dice)],
         ranked: Ranked,
     ) -> Result<Vec<(WeaponSkillId, Dice)>, String> {
         let mut ranks = Vec::new();
-        for (name, &dice) in data {
-            let id = self.id(name).ok_or_else(|| {
-                format!("unknown weapon skill `{name}` (data/weapon_skills.toml)")
-            })?;
+        for &(id, dice) in data {
+            let name = &self.skill(id).id;
             match (ranked, self.skill(id).is_style()) {
                 (Ranked::Weapons, true) => {
                     return Err(format!(
@@ -1122,6 +1121,14 @@ impl super::table::Rules for WeaponSkillTable {
     const PATH: &'static str = "data/weapon_skills.toml";
     type File = SkillFile;
 
+    /// Every skill is named before any is read: a style names the weapon skills it is fought
+    /// with.
+    fn read(text: &str, content: &super::Content) -> Result<Self, String> {
+        let mut named = Table::<WeaponSkillDef>::default();
+        (named.name_rows([(Self::PATH, text)], "skill")).map_err(|e| e.message)?;
+        Self::resolve(toml::from_str(text).map_err(|e| e.to_string())?, content)
+    }
+
     fn resolve(parsed: SkillFile, _: &super::Content) -> Result<Self, String> {
         let marks = parsed.marks;
         // `MarkRules::earned` multiplies a use's marks by a percent (at most 100) in a `u32`.
@@ -1146,18 +1153,12 @@ impl super::table::Rules for WeaponSkillTable {
             worth.insert(name, list.growth(&field, true)?);
         }
         parsed.rolls.gain.check()?;
-        if parsed.skill.len() > usize::from(u8::MAX) {
-            return Err("too many skills".into());
-        }
-        let mut skills: Vec<WeaponSkillDef> = Vec::new();
-        // Each style's weapons by name, resolved once every skill is known.
-        let mut weapons: Vec<Vec<String>> = Vec::new();
+        let mut skills: Table<WeaponSkillDef> = Table::default();
+        // Each style's weapons, checked once every skill is in.
+        let mut weapons: Vec<Vec<Ref<WeaponSkillDef>>> = Vec::new();
         for spec in parsed.skill {
             let id = &spec.id;
             let skill_err = |m: String| format!("skill `{id}`: {m}");
-            if skills.iter().any(|s| &s.id == id) {
-                return Err(format!("duplicate skill id `{id}`"));
-            }
             let role = Role::from_id(&spec.role).map_err(skill_err)?;
             if role.is_implicit() && skills.iter().any(|s| s.role == role) {
                 return Err(skill_err(format!(
@@ -1221,7 +1222,7 @@ impl super::table::Rules for WeaponSkillTable {
             }
             let (hidden, attack_cost) = (spec.hidden, spec.attack_cost);
             weapons.push(spec.weapons.unwrap_or_default());
-            skills.push(WeaponSkillDef {
+            let def = WeaponSkillDef {
                 id: spec.id,
                 name: spec.name,
                 phrase: spec.phrase,
@@ -1232,7 +1233,8 @@ impl super::table::Rules for WeaponSkillTable {
                 benefits,
                 hidden,
                 attack_cost,
-            });
+            };
+            skills.push(Self::PATH, def).map_err(|e| e.message)?;
         }
         let mut table = Self {
             skills,
@@ -1266,7 +1268,7 @@ mod tests {
     }
 
     fn parse(text: &str) -> Result<WeaponSkillTable, String> {
-        WeaponSkillTable::read(text, &Default::default())
+        super::super::table::scope(|| WeaponSkillTable::read(text, &Default::default()))
     }
 
     /// `worth`: a skill's curve read at its value, straight between the points at each
@@ -1729,7 +1731,7 @@ mod tests {
                 ),
                 "already a skill of role `unarmed`",
             ),
-            (format!("{MARKS}{ok}{ok}"), "duplicate skill id `a`"),
+            (format!("{MARKS}{ok}{ok}"), "duplicate weapon skill id `a`"),
             (
                 format!(
                     "{MARKS}{}",

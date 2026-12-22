@@ -32,10 +32,8 @@ pub(super) fn turned<'v>(vault: &'v Vault, rng: &mut Rng) -> Cow<'v, Vault> {
 
 /// The vaults `names` (a branch level's `vaults`, checked at load), in that order.
 pub(super) fn named<'c>(canvas: &Canvas<'c>, names: &[String]) -> Vec<&'c Vault> {
-    let vaults = canvas.content.vaults();
-    (names.iter())
-        .filter_map(|n| vaults.iter().find(|v| v.id() == n))
-        .collect()
+    let content = canvas.content;
+    names.iter().filter_map(|n| content.vault(n)).collect()
 }
 
 /// Every top-left corner where `vault` [`fits`], in row order.

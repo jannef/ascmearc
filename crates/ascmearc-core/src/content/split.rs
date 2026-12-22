@@ -41,7 +41,7 @@ pub struct Splits {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct DiesIntoSpec {
-    pub creatures: Vec<String>,
+    pub creatures: Vec<Ref<super::CreatureDef>>,
     pub count: Dice,
     pub spread: Option<i32>,
 }
@@ -101,10 +101,10 @@ impl Content {
         let spread = spec.spread.unwrap_or(1);
         let campaign = self.creature(me).campaign.as_deref();
         let pool = (spec.creatures.iter())
-            .map(|name| {
-                let c = (self.creature_id(name))
-                    .ok_or_else(|| format!("dies_into: unknown creature `{name}`"))?;
+            .map(|c| {
+                let c = c.id();
                 let other = self.creature(c);
+                let name = &other.id;
                 if other.campaign.is_some() && other.campaign.as_deref() != campaign {
                     return Err(format!(
                         "dies_into: creature `{name}` is campaign `{}`'s",

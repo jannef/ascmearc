@@ -47,12 +47,12 @@ fn phrase(key: String) -> Phrase {
 pub(super) fn word(content: &Content, key: &str) -> Option<LexWord> {
     let (kind, rest) = key.split_once('.')?;
     let name = match kind {
-        "dungeon" => &content.dungeons.get(rest)?.name,
-        "scenario" => &content.scenarios.get(rest)?.name,
+        "dungeon" => &content.dungeons.named(rest)?.name,
+        "scenario" => &content.scenarios.named(rest)?.name,
         "level" | "vault" if rest.contains(".legend.") => {
             let own = format!("{kind}:{rest}");
             let templates =
-                (content.levels.values()).chain(content.vaults.iter().map(|v| &v.template));
+                (content.levels.iter()).chain(content.vaults.iter().map(|v| &v.template));
             &templates
                 .flat_map(|t| t.places.values())
                 .find(|p| p.key == own)?
@@ -60,10 +60,10 @@ pub(super) fn word(content: &Content, key: &str) -> Option<LexWord> {
         }
         "level" => match rest.split_once(".hidden.") {
             Some((level, id)) => {
-                let level = content.levels.get(level)?;
+                let level = content.levels.named(level)?;
                 &level.hidden.values().find(|h| h.id == id)?.name
             }
-            None => &content.levels.get(rest)?.name,
+            None => &content.levels.named(rest)?.name,
         },
         _ => return None,
     };

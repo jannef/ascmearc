@@ -50,5 +50,5 @@ fn no_quest_leads_into_a_pit() {
                 pick = { creatures = [\"hellegeat\"] }\noffer = \"O.\"\naccept = \"A.\"\n\
                 reminder = \"R.\"\ndone = \"D.\"\n";
     let err = load(pick.to_string()).expect_err("a pick of a Pit's folk");
-    assert!(err.contains("unknown dungeon branch"), "{err}");
+    assert!(err.contains("a pit's, no dungeon branch"), "{err}");
 }

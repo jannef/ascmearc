@@ -3,7 +3,8 @@
 //! weight; the hindrance raises a somatic spell's mana cost and miscast difficulty
 //! (`world/magic/hindrance.rs`), and from `grip_at` puts every spell in the armoured grip.
 
-use super::{Content, ContentError, ItemClassId, ObjectDef};
+use super::table::Ref;
+use super::{ContentError, ItemClassDef, ItemClassId, ObjectDef};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -14,7 +15,8 @@ struct File {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Spec {
-    classes: Vec<String>,
+    #[serde(deserialize_with = "Ref::<ItemClassDef>::once")]
+    classes: Vec<ItemClassId>,
     per_kg: u32,
     grip_at: u32,
 }
@@ -45,11 +47,7 @@ impl Somatic {
 
 /// Reads and checks `[somatic]` of `data/spells.toml` (none: nothing hinders): every class one
 /// content has, none twice, and `per_kg` above 0.
-pub(super) fn parse(
-    path: &str,
-    text: &str,
-    content: &Content,
-) -> Result<Option<Somatic>, ContentError> {
+pub(super) fn parse(path: &str, text: &str) -> Result<Option<Somatic>, ContentError> {
     let err = |m: String| ContentError::new(path, format!("somatic: {m}"));
     let file: File = toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
     let Some(spec) = file.somatic else {
@@ -58,17 +56,8 @@ pub(super) fn parse(
     if spec.per_kg == 0 {
         return Err(err("`per_kg` must be at least 1".into()));
     }
-    let mut classes = Vec::new();
-    for name in &spec.classes {
-        let class = (content.item_class_id(name))
-            .ok_or_else(|| err(format!("unknown item class `{name}`")))?;
-        if classes.contains(&class) {
-            return Err(err(format!("`{name}` is named twice")));
-        }
-        classes.push(class);
-    }
     Ok(Some(Somatic {
-        classes,
+        classes: spec.classes,
         per_kg: spec.per_kg,
         grip_at: spec.grip_at,
     }))
@@ -82,11 +71,10 @@ mod tests {
 
     #[test]
     fn a_bad_table_is_refused() {
-        let content = crate::test_support::builtin();
         for (from, to, why) in [
             ("per_kg = 20", "per_kg = 0", "at least 1"),
             ("\"boots\"", "\"socks\"", "unknown item class `socks`"),
-            ("\"boots\"", "\"helmets\"", "`helmets` is named twice"),
+            ("\"boots\"", "\"helmets\"", "`helmets` is listed twice"),
             (
                 "grip_at = 10",
                 "grip_at = 10\nfrom = 1",
@@ -95,7 +83,8 @@ mod tests {
         ] {
             let text = SHIPPED.replace(from, to);
             assert_ne!(text, SHIPPED, "{from}");
-            let e = parse("x", &text, &content).expect_err(why);
+            let in_load = super::super::table::tests::in_builtin;
+            let e = in_load(|| parse("x", &text)).expect_err(why);
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
     }

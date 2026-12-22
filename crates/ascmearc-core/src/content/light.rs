@@ -98,7 +98,11 @@ pub struct LightPreset {
     /// The preset this light burns as with its hood lowered (the
     /// player's lantern, hooded): an id in `data/lights.toml`, itself without a hood. `None`:
     /// it has no hood.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "super::Ref::<LightPreset>::name"
+    )]
     pub hooded: Option<String>,
     /// Whether its own cell gets none of its light: a hooded lantern's hood keeps the light off
     /// whoever carries it, so it lights the cells around them but not them.

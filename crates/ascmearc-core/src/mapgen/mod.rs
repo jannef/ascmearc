@@ -678,7 +678,7 @@ fn terrain_counting(
     // A puzzle floor's walls nothing breaks (`walls`, checked at load): the palette's, and a
     // vault's stamped walls of the plain wall too (below).
     let plain_wall = pal.wall;
-    let walls = plan.walls.as_deref().and_then(|w| content.terrain_id(w));
+    let walls = plan.walls;
     let pal = match walls {
         Some(wall) => Palette { wall, ..pal },
         None => pal,

@@ -21,7 +21,7 @@
 //! The table's files may hold no status, but exactly one of them sets `[healing]`.
 
 use super::action::ActionKind;
-use super::disease::DiseaseId;
+use super::disease::{DiseaseDef, DiseaseId};
 use super::table::{Ref, Table};
 use super::{ContentError, DamageTypeDef, DamageTypeId, LightPreset, TraitSet, VisionProfile};
 use crate::damage::Rider;
@@ -319,8 +319,8 @@ pub(super) fn rider_checks<'a>(
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct OnHitSpec {
-    pub status: Option<String>,
-    pub disease: Option<String>,
+    pub status: Option<Ref<StatusDef>>,
+    pub disease: Option<Ref<DiseaseDef>>,
     pub chance: u8,
     pub severity: Option<u16>,
     /// A drain's stat id, or `"random"`.
@@ -336,13 +336,18 @@ impl OnHitSpec {
     /// Resolves its status by id (to the status, its `max`, and whether it is a hold; `None`:
     /// unknown, or one only a disease causes) or its disease, and checks the chance and the
     /// severity (a hold has none; only a hold has a `difficulty`).
-    pub(super) fn resolve(
-        &self,
-        status: impl Fn(&str) -> Option<(StatusId, u16, bool)>,
-        disease: impl Fn(&str) -> Option<DiseaseId>,
-    ) -> Result<OnHit, String> {
-        let name = (self.status.as_ref().or(self.disease.as_ref())).or(self.drain.as_ref());
+    pub(super) fn resolve(&self, content: &super::Content) -> Result<OnHit, String> {
+        let status = self.status.map(Ref::id);
+        let name = (status.map(|s| &content.status(s).id))
+            .or(self.disease.map(|d| &content.disease(d.id()).id))
+            .or(self.drain.as_ref());
         let name = name.map_or("", String::as_str);
+        // The status diseases show as comes of a disease, never of a blow.
+        if status.is_some() && status == content.disease_status {
+            return Err(format!(
+                "on_hit `{name}`: that status comes of a disease, not a blow"
+            ));
+        }
         if let Some(drain) = &self.drain {
             if self.damage.is_some() {
                 return Err(format!("on_hit `{name}`: `damage` belongs to a hold"));
@@ -355,10 +360,8 @@ impl OnHitSpec {
         if self.points.is_some() {
             return Err(format!("on_hit `{name}`: `points` belong to a `drain`"));
         }
-        let hold = (self.status.as_deref())
-            .and_then(&status)
-            .filter(|&(_, _, hold)| hold);
-        if let Some((found, _, _)) = hold {
+        let hold = status.filter(|&s| content.status(s).hold.is_some());
+        if let Some(found) = hold {
             if self.disease.is_some() || self.severity.is_some() || self.check.is_some() {
                 return Err(format!(
                     "on_hit `{name}`: a hold has no `severity` (its turns are drawn), no \
@@ -388,25 +391,19 @@ impl OnHitSpec {
             return Err(format!("on_hit `{name}`: `damage` belongs to a hold"));
         }
         let check = self.check.zip(self.difficulty);
-        let what = match (&self.status, &self.disease, self.severity) {
-            (Some(id), None, Some(severity)) => {
-                let (found, _, _) =
-                    status(id).ok_or_else(|| format!("on_hit: unknown status `{id}`"))?;
-                Affliction::Status {
-                    status: found,
-                    severity,
-                    check,
-                }
+        let what = match (status, self.disease, self.severity) {
+            (Some(status), None, Some(severity)) => Affliction::Status {
+                status,
+                severity,
+                check,
+            },
+            (Some(_), None, None) => {
+                return Err(format!("on_hit `{name}`: a status needs a `severity`"));
             }
-            (Some(id), None, None) => {
-                return Err(format!("on_hit `{id}`: a status needs a `severity`"));
-            }
-            (None, Some(id), None) => Affliction::Disease(
-                disease(id).ok_or_else(|| format!("on_hit: unknown disease `{id}`"))?,
-            ),
-            (None, Some(id), Some(_)) => {
+            (None, Some(disease), None) => Affliction::Disease(disease.id()),
+            (None, Some(_), Some(_)) => {
                 return Err(format!(
-                    "on_hit `{id}`: a disease has no `severity` (it is caught or resisted)"
+                    "on_hit `{name}`: a disease has no `severity` (it is caught or resisted)"
                 ));
             }
             _ => {
@@ -602,7 +599,11 @@ pub struct StatusDef {
     #[serde(skip)]
     pub grants: TraitSet,
     /// `grants` as written, resolved by `Content::load_statuses`.
-    #[serde(default, rename = "grants")]
+    #[serde(
+        default,
+        rename = "grants",
+        deserialize_with = "super::Ref::<super::TraitDef>::names"
+    )]
     pub(crate) grants_spec: Vec<String>,
     /// Its sufferer is flat-footed while it lasts (Stunned): its Dexterity and Dodge
     /// count nothing toward its Defence, it makes no free blow out of its turn, and an attack
@@ -683,13 +684,13 @@ pub struct StatusDef {
     pub resist: Vec<(DamageTypeId, i32)>,
     /// How a creature's rider of it is resisted when the rider names no check.
     pub rider_check: Option<RiderCheck>,
-    /// The body it gives its bearer while it lasts (`form` in data, a creature type's id;
-    /// `world/health/form.rs`): resolved once the creatures are known (`content/form.rs`).
-    #[serde(skip)]
+    /// The body it gives its bearer while it lasts (a creature type's id;
+    /// `world/health/form.rs`), checked once the creatures are known (`content/form.rs`).
+    #[serde(
+        default,
+        deserialize_with = "super::table::Ref::<super::CreatureDef>::maybe"
+    )]
     pub form: Option<super::CreatureId>,
-    /// `form` as written, until it is resolved.
-    #[serde(rename = "form")]
-    pub form_spec: Option<String>,
 }
 
 super::table::record!(StatusDef: StatusId = "status");
@@ -724,7 +725,10 @@ pub(super) fn parse(file: &str, text: &str) -> Result<(Healing, Table<StatusDef>
         named(content.damage_types());
         named(content.light_presets());
         named(content.vision_profiles());
-        parse_table([("data/status.toml", healing), (file, text)])
+        let files = [("data/status.toml", healing), (file, text)];
+        let mut list = Table::default();
+        list.name_rows(files, "status")?;
+        parse_table(files, list)
     })
 }
 
@@ -733,16 +737,8 @@ pub(super) fn parse(file: &str, text: &str) -> Result<(Healing, Table<StatusDef>
 /// order. `[healing]` is set in exactly one file.
 pub(super) fn parse_table<'a>(
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
+    mut list: Table<StatusDef>,
 ) -> Result<(Healing, Table<StatusDef>), ContentError> {
-    let files: Vec<_> = files.into_iter().collect();
-    let mut list: Table<StatusDef> = Table::default();
-    // Every status is named before any is read, so `follows` may name a later one.
-    for &(file, text) in &files {
-        let ids: Ids = toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
-        for status in ids.status {
-            list.name(file, &status.id)?;
-        }
-    }
     let mut healing: Option<(&str, Healing)> = None;
     for (file, text) in files {
         let err = |m: String| ContentError::new(file, m);
@@ -766,18 +762,6 @@ pub(super) fn parse_table<'a>(
         ));
     };
     Ok((healing, list))
-}
-
-/// A status file's ids alone.
-#[derive(Deserialize)]
-struct Ids {
-    #[serde(default)]
-    status: Vec<Named>,
-}
-
-#[derive(Deserialize)]
-struct Named {
-    id: String,
 }
 
 /// Percents per damage type written by name (`{ fire = 50 }`), in id order.
@@ -1042,22 +1026,30 @@ mod tests {
         assert!(parse("status.toml", &cured).is_ok());
     }
 
+    fn status(content: &super::super::Content, id: &str) -> StatusId {
+        content.status_id(id).expect(id)
+    }
+
     #[test]
     fn on_hit_entries_name_a_status_within_its_max_or_a_disease() {
-        let known = |id: &str| (id == "poisoned").then_some((StatusId(1), 10, false));
-        let disease = |id: &str| (id == "fever").then_some(DiseaseId(0));
-        let spec = |status: Option<&str>, disease: Option<&str>, chance, severity| OnHitSpec {
-            status: status.map(String::from),
-            disease: disease.map(String::from),
-            chance,
-            severity,
-            ..OnHitSpec::default()
-        };
+        let c = crate::test_support::builtin();
+        let (poisoned, fever) = (
+            status(&c, "poisoned"),
+            c.disease_id("red_ache").expect("ache"),
+        );
+        let spec =
+            |status: Option<StatusId>, disease: Option<DiseaseId>, chance, severity| OnHitSpec {
+                status: status.map(Ref::of),
+                disease: disease.map(Ref::of),
+                chance,
+                severity,
+                ..OnHitSpec::default()
+            };
         assert_eq!(
-            spec(Some("poisoned"), None, 10, Some(2)).resolve(known, disease),
+            spec(Some(poisoned), None, 10, Some(2)).resolve(&c),
             Ok(OnHit {
                 what: Affliction::Status {
-                    status: StatusId(1),
+                    status: poisoned,
                     severity: 2,
                     check: None,
                 },
@@ -1065,59 +1057,54 @@ mod tests {
             })
         );
         assert_eq!(
-            spec(None, Some("fever"), 25, None).resolve(known, disease),
+            spec(None, Some(fever), 25, None).resolve(&c),
             Ok(OnHit {
-                what: Affliction::Disease(DiseaseId(0)),
+                what: Affliction::Disease(fever),
                 chance: 25,
             })
         );
         for (bad, why) in [
             (
-                spec(Some("rotten"), None, 10, Some(2)),
-                "unknown status `rotten`",
+                spec(c.disease_status, None, 10, Some(2)),
+                "comes of a disease",
             ),
-            (spec(Some("poisoned"), None, 10, None), "needs a `severity`"),
-            (spec(None, Some("pox"), 10, None), "unknown disease `pox`"),
-            (spec(None, Some("fever"), 10, Some(1)), "has no `severity`"),
+            (spec(Some(poisoned), None, 10, None), "needs a `severity`"),
+            (spec(None, Some(fever), 10, Some(1)), "has no `severity`"),
             (spec(None, None, 10, None), "name either"),
             (
-                spec(Some("poisoned"), Some("fever"), 10, Some(1)),
+                spec(Some(poisoned), Some(fever), 10, Some(1)),
                 "name either",
             ),
         ] {
-            let e = bad.resolve(known, disease).unwrap_err();
+            let e = bad.resolve(&c).unwrap_err();
             assert!(e.contains(why), "{why}: {e}");
         }
     }
 
     #[test]
     fn on_hit_holds_take_a_grip_and_no_severity() {
-        let known = |id: &str| match id {
-            "held" => Some((StatusId(2), 12, true)),
-            "poisoned" => Some((StatusId(1), 10, false)),
-            _ => None,
-        };
-        let disease = |_: &str| None;
+        let c = crate::test_support::builtin();
+        let held = status(&c, "held");
         let hold = |difficulty, severity| OnHitSpec {
-            status: Some("held".into()),
+            status: Some(Ref::of(held)),
             chance: 10,
             difficulty,
             severity,
             ..OnHitSpec::default()
         };
         assert_eq!(
-            hold(Some(15), None).resolve(known, disease).map(|o| o.what),
+            hold(Some(15), None).resolve(&c).map(|o| o.what),
             Ok(Affliction::Hold {
-                status: StatusId(2),
+                status: held,
                 difficulty: Some(15),
                 damage: None,
                 check: None,
             })
         );
         assert_eq!(
-            hold(None, None).resolve(known, disease).map(|o| o.what),
+            hold(None, None).resolve(&c).map(|o| o.what),
             Ok(Affliction::Hold {
-                status: StatusId(2),
+                status: held,
                 difficulty: None,
                 damage: None,
                 check: None,
@@ -1129,16 +1116,16 @@ mod tests {
             ..hold(None, None)
         };
         assert_eq!(
-            gentle.resolve(known, disease).map(|o| o.what),
+            gentle.resolve(&c).map(|o| o.what),
             Ok(Affliction::Hold {
-                status: StatusId(2),
+                status: held,
                 difficulty: None,
                 damage: Some(1),
                 check: None,
             })
         );
         let gripping_poison = OnHitSpec {
-            status: Some("poisoned".into()),
+            status: Some(Ref::of(status(&c, "poisoned"))),
             severity: Some(1),
             ..hold(Some(15), None)
         };
@@ -1152,7 +1139,7 @@ mod tests {
             (gripping_poison, "`check` and `difficulty` go together"),
             (harmful_poison, "`damage` belongs to a hold"),
         ] {
-            let e = bad.resolve(known, disease).unwrap_err();
+            let e = bad.resolve(&c).unwrap_err();
             assert!(e.contains(why), "{why}: {e}");
         }
     }
@@ -1181,8 +1168,7 @@ mod tests {
 
     #[test]
     fn on_hit_drains_name_a_stat_or_random_with_points_and_a_difficulty() {
-        let known = |_: &str| None;
-        let disease = |_: &str| None;
+        let c = crate::test_support::builtin();
         let drain = |stat: &str, points, check, difficulty| OnHitSpec {
             drain: Some(stat.to_string()),
             chance: 100,
@@ -1192,7 +1178,7 @@ mod tests {
             ..OnHitSpec::default()
         };
         assert_eq!(
-            drain("strength", None, None, Some(14)).resolve(known, disease),
+            drain("strength", None, None, Some(14)).resolve(&c),
             Ok(OnHit {
                 what: Affliction::Drain(Drain {
                     stat: Some(Stat::Strength),
@@ -1205,7 +1191,7 @@ mod tests {
         );
         let random = drain("random", Some(2), Some(Stat::Toughness), Some(12));
         assert_eq!(
-            random.resolve(known, disease).map(|o| o.what),
+            random.resolve(&c).map(|o| o.what),
             Ok(Affliction::Drain(Drain {
                 stat: None,
                 points: 2,
@@ -1214,11 +1200,11 @@ mod tests {
             }))
         );
         let with_status = OnHitSpec {
-            status: Some("poisoned".into()),
+            status: Some(Ref::of(status(&c, "poisoned"))),
             ..drain("strength", None, None, Some(14))
         };
         let lone_points = OnHitSpec {
-            status: Some("poisoned".into()),
+            status: Some(Ref::of(status(&c, "poisoned"))),
             severity: Some(1),
             chance: 10,
             points: Some(1),
@@ -1230,7 +1216,7 @@ mod tests {
             (with_status, "names no `status`"),
             (lone_points, "belong to a `drain`"),
         ] {
-            let e = bad.resolve(known, disease).unwrap_err();
+            let e = bad.resolve(&c).unwrap_err();
             assert!(e.contains(why), "{why}: {e}");
         }
     }

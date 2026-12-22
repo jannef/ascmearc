@@ -4,7 +4,7 @@
 
 use super::kind::ParticleLayer;
 use super::mask::MaskSet;
-use super::{ParticleKindId, Particles};
+use super::{ParticleKind, ParticleKindId, Particles};
 use crate::color::Rgb;
 use crate::content::LevelKind;
 use crate::weather::Weather;
@@ -180,11 +180,8 @@ impl PlacementWhen {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Placement {
-    /// The kind's id, as written.
-    #[serde(rename = "kind")]
-    pub name: String,
     /// The kind it emits.
-    #[serde(skip)]
+    #[serde(deserialize_with = "crate::content::Ref::<ParticleKind>::read")]
     pub kind: ParticleKindId,
     #[serde(default)]
     pub on: ParticleTrigger,
@@ -203,7 +200,10 @@ pub struct Placement {
     #[serde(default = "one")]
     pub density: f32,
     /// `creatures` only: the creature tag it is emitted on.
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::content::Ref::<crate::content::TraitDef>::name"
+    )]
     pub tag: Option<String>,
 }
 
@@ -299,11 +299,7 @@ impl Particles {
         host: Host,
     ) -> Result<(), String> {
         let p = placement;
-        let name = p.name.clone();
-        let kind = self
-            .kind_id(&name)
-            .ok_or_else(|| format!("no particle kind `{name}`"))?;
-        p.kind = kind;
+        let (kind, name) = (p.kind, self.kind(p.kind).id.clone());
         let err = |m: String| format!("`{name}`: {m}");
         host.suits(p.on).map_err(err)?;
         let field = p.on == ParticleTrigger::Field;

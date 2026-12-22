@@ -157,9 +157,7 @@ pub(super) fn place(
             .map(|d| d.types.clone())
             .unwrap_or_default()
     } else {
-        (params.dead.iter())
-            .filter_map(|(name, w)| Some((content.creature_id(name)?, *w)))
-            .collect()
+        (params.dead.iter()).map(|&(c, w)| (c.id(), w)).collect()
     };
     Some(Hollows {
         rng,

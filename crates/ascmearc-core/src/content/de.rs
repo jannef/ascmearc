@@ -3,12 +3,26 @@
 
 use serde::Deserialize;
 
-/// One value as written (`trigger = "hit"`) or a list of them (`["hit", "kill"]`).
-#[derive(Clone, Debug, Deserialize)]
-#[serde(untagged)]
+/// One value as written (`trigger = "hit"`) or a list of them (`["hit", "kill"]`). Read by
+/// its shape, not by trying each (serde's `untagged`), so an error inside one is its own.
+#[derive(Clone, Debug)]
 pub(crate) enum OneOrMany<T> {
     One(T),
     Many(Vec<T>),
+}
+
+impl<'de, T: serde::de::DeserializeOwned> Deserialize<'de> for OneOrMany<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        let value = toml::Value::deserialize(d)?;
+        let many = matches!(value, toml::Value::Array(_));
+        let read = if many {
+            Vec::deserialize(value).map(OneOrMany::Many)
+        } else {
+            T::deserialize(value).map(OneOrMany::One)
+        };
+        read.map_err(D::Error::custom)
+    }
 }
 
 impl<T> OneOrMany<T> {

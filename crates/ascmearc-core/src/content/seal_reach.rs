@@ -20,7 +20,7 @@ pub(super) struct Ways(BTreeMap<String, BTreeSet<String>>);
 impl Ways {
     pub(super) fn new(content: &Content) -> Self {
         let mut ways = Ways(BTreeMap::new());
-        for level in content.levels.values() {
+        for level in content.levels.iter() {
             for to in level.stairs.iter().filter_map(|s| s.to.as_deref()) {
                 ways.add(&level.id, &place(content, to));
             }

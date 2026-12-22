@@ -1006,7 +1006,7 @@ fn level_files_mark_shops_with_known_kinds_and_posts() {
     for (text, why) in [
         (
             shop("tailor", "[2, 1, 5, 2]", "[5, 1]"),
-            "unknown kind `tailor`",
+            "unknown shop `tailor`",
         ),
         (shop("armourer", "[2, 1, 9, 2]", "[5, 1]"), "inside the map"),
         (shop("armourer", "[2, 1, 5, 2]", "[1, 2]"), "`post`"),

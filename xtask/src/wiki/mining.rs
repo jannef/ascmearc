@@ -186,8 +186,7 @@ pub(super) fn mining_dungeons(content: &Content) -> String {
             }
             Some(list) if list.is_empty() => "none".into(),
             Some(list) => (list.iter())
-                .filter_map(|m| content.material_id(m))
-                .map(|m| content.material(m).name.clone())
+                .map(|&m| content.material(m).name.clone())
                 .collect::<Vec<_>>()
                 .join(", "),
         };

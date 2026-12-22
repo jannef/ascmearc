@@ -80,13 +80,12 @@ pub(super) fn dress(
             continue;
         };
         let role = &s.roles[k];
-        let effect = (role.effect.as_deref()).and_then(|e| canvas.content.room_effects().id(e));
+        let effect = role.effect.map(|e| e.id());
         let room = special::taken(canvas) < budget;
         if room && effect.is_some_and(|e| made(canvas, rng, floor, (i, e))) {
             continue;
         }
-        let furniture = (role.furniture.as_ref())
-            .and_then(|f| Some((canvas.content.terrain_id(&f.terrain)?, f)));
+        let furniture = (role.furniture.as_ref()).map(|f| (f.terrain.id(), f));
         if let Some((terrain, f)) = furniture {
             let dressing = Dressing {
                 terrain,

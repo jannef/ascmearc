@@ -70,11 +70,8 @@ impl MaskSet {
 #[serde(deny_unknown_fields)]
 pub struct ContentMask {
     pub id: String,
-    /// The terrains' ids, as written.
-    #[serde(rename = "terrain")]
-    pub terrain_names: Vec<String>,
-    /// The terrains, once the terrain table is loaded.
-    #[serde(skip)]
+    /// The terrains.
+    #[serde(deserialize_with = "crate::content::Ref::<crate::content::TerrainDef>::ids")]
     pub terrain: Vec<TerrainId>,
 }
 
@@ -87,7 +84,7 @@ impl ContentMask {
                 self.id
             ));
         }
-        if self.terrain_names.is_empty() {
+        if self.terrain.is_empty() {
             return Err(format!("mask `{}`: it lists no terrain", self.id));
         }
         Ok(())
@@ -154,8 +151,7 @@ mod tests {
     fn a_content_mask_has_its_own_name_and_terrains() {
         let mask = |id: &str, terrain: &[&str]| ContentMask {
             id: id.into(),
-            terrain_names: terrain.iter().map(|s| s.to_string()).collect(),
-            terrain: Vec::new(),
+            terrain: (0..terrain.len() as u16).map(TerrainId).collect(),
         };
         assert_eq!(mask("grass", &["grass"]).check(), Ok(()));
         assert_eq!(

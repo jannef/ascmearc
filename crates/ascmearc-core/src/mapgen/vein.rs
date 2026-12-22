@@ -33,7 +33,7 @@
 
 use super::hidden_cave::{Hollow, Hollows};
 use super::{CARDINALS, Palette};
-use crate::content::{Content, LevelPlan, LevelTemplate, MaterialId, MiningRules, TerrainId};
+use crate::content::{Content, LevelPlan, LevelTemplate, MiningRules, TerrainId};
 use crate::geom::Dir;
 use crate::geom::Pos;
 use crate::grid::Grid;
@@ -60,9 +60,7 @@ pub(super) fn lay(
         return;
     };
     let mut rng = Rng::veins(seed, &template.id);
-    let ores: Option<Vec<MaterialId>> = (plan.ores.as_ref())
-        .map(|list| list.iter().filter_map(|m| content.material_id(m)).collect());
-    let ores = ores.as_deref();
+    let ores = plan.ores.as_deref();
     let (w, h) = (template.terrain.width(), template.terrain.height());
     let cave = |r: &crate::content::SpecialRoom| content.room_effect(r.effect).cave.is_some();
     let rooms: Vec<(crate::content::SpecialRoom, bool)> = (template.rooms.iter())

@@ -93,6 +93,6 @@ impl Content {
 
     /// The spell effect with id `id`.
     pub fn effect(&self, id: &str) -> Option<&EffectDef> {
-        self.effects.iter().find(|e| e.id == id)
+        self.effects.named(id)
     }
 }

@@ -2,33 +2,33 @@
 source: crates/ascmearc-synth/src/winds_tests.rs
 expression: report
 ---
-horn, pp at 44100 Hz: 94e3347c9a7db65c
+horn, pp at 44100 Hz: f7ab61ab52b9f27a
   22050 samples (0.5000 s), peak 0.1850, rms 0.0565, dc -0.00000, 221 crossings, centroid 394 Hz, -23.13 LUFS
-horn, ff at 44100 Hz: 3f2673364bfe0ad3
+horn, ff at 44100 Hz: 2d6ad99f5eacf2ef
   22050 samples (0.5000 s), peak 1.4410, rms 0.4376, dc -0.00000, 221 crossings, centroid 477 Hz, -5.12 LUFS
-horn, swelling at 44100 Hz: d98d60c9984293ad
+horn, swelling at 44100 Hz: f2cdc37fceb9d173
   22050 samples (0.5000 s), peak 1.4496, rms 0.2361, dc +0.00001, 165 crossings, centroid 395 Hz, -7.81 LUFS
-oboe at 44100 Hz: 1cae87f4c33ae6dc
+oboe at 44100 Hz: 1530021bbceac0fa
   22050 samples (0.5000 s), peak 0.6408, rms 0.1540, dc +0.00000, 1096 crossings, centroid 1315 Hz, -13.05 LUFS
-flute at 44100 Hz: ca3032baaa5ea27c
+flute at 44100 Hz: d3cc1ca493be9ec6
   22050 samples (0.5000 s), peak 0.4611, rms 0.2197, dc +0.00000, 943 crossings, centroid 1052 Hz, -10.33 LUFS
-horn, pp at 48000 Hz: 9ed0f341422f9a90
+horn, pp at 48000 Hz: 9c04561b2fcb6768
   24000 samples (0.5000 s), peak 0.1849, rms 0.0565, dc -0.00000, 221 crossings, centroid 394 Hz, -23.12 LUFS
-horn, ff at 48000 Hz: 40eee34ff1b7107d
+horn, ff at 48000 Hz: 53836beb3b69ef40
   24000 samples (0.5000 s), peak 1.4406, rms 0.4377, dc -0.00000, 223 crossings, centroid 478 Hz, -5.12 LUFS
-horn, swelling at 48000 Hz: da4d0ec63eb5a915
+horn, swelling at 48000 Hz: 803b4322e2a10ff9
   24000 samples (0.5000 s), peak 1.4476, rms 0.2361, dc +0.00001, 165 crossings, centroid 395 Hz, -7.81 LUFS
-oboe at 48000 Hz: f3c8d7b0dbc9ce07
+oboe at 48000 Hz: bc9f8397faa14439
   24000 samples (0.5000 s), peak 0.6411, rms 0.1541, dc +0.00000, 1080 crossings, centroid 1320 Hz, -13.03 LUFS
-flute at 48000 Hz: 883c8ee12f40d3fc
+flute at 48000 Hz: fda2faed58909e2c
   24000 samples (0.5000 s), peak 0.4623, rms 0.2197, dc +0.00000, 941 crossings, centroid 1052 Hz, -10.33 LUFS
-horn, pp at 96000 Hz: c3e9fdc950bb5c07
+horn, pp at 96000 Hz: 6c8ddab9ddd795ea
   48000 samples (0.5000 s), peak 0.1850, rms 0.0565, dc -0.00000, 221 crossings, centroid 394 Hz, -23.12 LUFS
-horn, ff at 96000 Hz: 1209d9250b31ce69
+horn, ff at 96000 Hz: c9c6fd5c5cbf6734
   48000 samples (0.5000 s), peak 1.4386, rms 0.4378, dc -0.00000, 221 crossings, centroid 478 Hz, -5.11 LUFS
-horn, swelling at 96000 Hz: b1aa9e5f7723d139
+horn, swelling at 96000 Hz: f4869e56687bc80d
   48000 samples (0.5000 s), peak 1.4526, rms 0.2362, dc +0.00001, 165 crossings, centroid 396 Hz, -7.80 LUFS
-oboe at 96000 Hz: 78b92267b1b67594
+oboe at 96000 Hz: 39d2394e2659a3dc
   48000 samples (0.5000 s), peak 0.6372, rms 0.1543, dc +0.00000, 1092 crossings, centroid 1325 Hz, -13.02 LUFS
-flute at 96000 Hz: 4c7444617897bd3e
+flute at 96000 Hz: b2fc51637121da2a
   48000 samples (0.5000 s), peak 0.4636, rms 0.2200, dc +0.00000, 942 crossings, centroid 1054 Hz, -10.32 LUFS

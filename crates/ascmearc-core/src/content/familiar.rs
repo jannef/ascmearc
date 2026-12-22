@@ -60,7 +60,9 @@ pub struct FamiliarPowers {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FamiliarTemplates {
+    #[serde(default, deserialize_with = "super::Ref::<super::TalentDef>::name")]
     pub good: Option<String>,
+    #[serde(default, deserialize_with = "super::Ref::<super::TalentDef>::name")]
     pub evil: Option<String>,
 }
 
@@ -81,7 +83,7 @@ impl FamiliarTier {
 #[serde(deny_unknown_fields)]
 pub(super) struct File {
     names: Vec<String>,
-    touch: String,
+    touch: super::Ref<super::SpellData>,
     nose: i32,
     rung_grade: u8,
     graded_rungs: u8,
@@ -89,7 +91,7 @@ pub(super) struct File {
     template: FamiliarTemplates,
     #[serde(default)]
     tier: Vec<TierSpec>,
-    arrives: BTreeMap<String, String>,
+    arrives: BTreeMap<super::Ref<super::CreatureDef>, String>,
 }
 
 /// A `[[tier]]` as written: `by_race` or `list`, and what it adds.
@@ -214,33 +216,27 @@ impl super::table::Rules for FamiliarRules {
                 spell.id
             ));
         }
-        let touch = (content.spell_id(&file.touch))
-            .filter(|&s| {
-                let spell = content.spell(s);
-                spell.kind == SpellPurpose::Hex && spell.effect.status.is_some()
-            })
-            .ok_or_else(|| {
-                format!(
-                    "`touch`: `{}` is no hex spell that lays a status",
-                    file.touch
-                )
-            })?;
+        let touch = file.touch.id();
+        let spell = content.spell(touch);
+        if spell.kind != SpellPurpose::Hex || spell.effect.status.is_none() {
+            return Err(format!(
+                "`touch`: `{}` is no hex spell that lays a status",
+                spell.id
+            ));
+        }
         for id in [&file.template.good, &file.template.evil]
             .into_iter()
             .flatten()
         {
-            let template = (content.talents().id(id)).and_then(|t| content.templates().template(t));
-            if template.is_none() {
+            let talent = content.talents().id(id).expect("a `Ref` read it");
+            if content.templates().template(talent).is_none() {
                 return Err(format!("`template`: `{id}` is no template"));
             }
         }
         let names = race_beasts::names(file.names)?;
-        let mut arrives = Vec::new();
-        for (name, line) in &file.arrives {
-            let id = (content.creature_id(name))
-                .ok_or_else(|| format!("`arrives`: unknown creature `{name}`"))?;
-            arrives.push((id, line.clone()));
-        }
+        let arrives = (file.arrives.iter())
+            .map(|(c, line)| (c.id(), line.clone()))
+            .collect();
         Ok(FamiliarRules {
             tiers,
             touch,

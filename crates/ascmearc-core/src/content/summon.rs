@@ -12,6 +12,7 @@
 
 use super::creature::CreatureDef;
 use super::status::StatusId;
+use super::table::Ref;
 use super::{Content, CreatureId, FactionId};
 use crate::dice::Dice;
 use serde::Deserialize;
@@ -24,7 +25,7 @@ pub const STATUS: &str = "summoning";
 #[serde(deny_unknown_fields)]
 pub(super) struct SummonSpec {
     #[serde(default)]
-    pub creatures: Vec<String>,
+    pub creatures: Vec<Ref<CreatureDef>>,
     pub tag: Option<String>,
     pub levels: Option<[u8; 2]>,
     pub count: Dice,
@@ -35,7 +36,7 @@ pub(super) struct SummonSpec {
     pub most: Option<u8>,
     pub verb: Option<String>,
     /// The faction the summoned fight for; none: the summoner's.
-    pub faction: Option<String>,
+    pub faction: Option<Ref<super::FactionDef>>,
 }
 
 /// A creature type's summoning, resolved.
@@ -109,10 +110,10 @@ pub(super) fn resolve(
             })
             .collect(),
         _ => (spec.creatures.iter())
-            .map(|name| {
-                let c = (content.creature_id(name))
-                    .ok_or_else(|| format!("summon: unknown creature `{name}`"))?;
+            .map(|c| {
+                let c = c.id();
                 let other = content.creature(c);
+                let name = &other.id;
                 if !may_call(other) {
                     return Err(format!(
                         "summon: creature `{name}` is campaign `{}`'s",
@@ -130,13 +131,7 @@ pub(super) fn resolve(
     if pool.is_empty() {
         return Err("summon: no creature fits the pool".into());
     }
-    let faction = match &spec.faction {
-        None => None,
-        Some(name) => Some(
-            (content.factions().id(name))
-                .ok_or_else(|| format!("summon: unknown faction `{name}`"))?,
-        ),
-    };
+    let faction = spec.faction.map(Ref::id);
     let mana = spec.mana.unwrap_or(0);
     let status = (content.status_id(STATUS))
         .ok_or_else(|| format!("summon: needs the `{STATUS}` status in data/status/"))?;
@@ -173,7 +168,8 @@ mod tests {
     use super::*;
 
     fn spec(text: &str) -> Result<(), String> {
-        let spec: SummonSpec = toml::from_str(text).map_err(|e| e.to_string())?;
+        let spec: SummonSpec = super::super::table::tests::in_builtin(|| toml::from_str(text))
+            .map_err(|e| e.to_string())?;
         spec.check()
     }
 

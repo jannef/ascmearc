@@ -262,9 +262,9 @@ pub(super) struct ObjectSpec {
     #[serde(default, deserialize_with = "super::status::by_kind")]
     pub protects: Vec<(DamageTypeId, i32)>,
     /// The weapon skill a weapon trains and draws on (`data/weapon_skills.toml`).
-    pub category: Option<String>,
+    pub category: Option<Ref<super::WeaponSkillDef>>,
     /// The armour skill a piece of armour names (an armour skill of `data/weapon_skills.toml`).
-    pub armour_skill: Option<String>,
+    pub armour_skill: Option<Ref<super::WeaponSkillDef>>,
     /// How far a missile weapon shoots, or a throwing weapon (anything else with a range) is
     /// thrown, in cells.
     pub range: Option<i32>,
@@ -275,7 +275,7 @@ pub(super) struct ObjectSpec {
     #[serde(default)]
     pub breaks: u8,
     /// Lit as it is shot or thrown: it flies and lands as this object (an object id).
-    pub lit: Option<String>,
+    pub lit: Option<Ref<ObjectDef>>,
     /// A key: the lock id it opens, or `*` for a skeleton key (every lock).
     pub key: Option<String>,
     /// The light it gives while it burns where it lies (a light preset id), with `burns`; without
@@ -724,7 +724,7 @@ impl ObjectSpec {
         parts: impl Fn(&[PartEntry]) -> Result<Vec<Part>, String>,
         slots: &[SlotDef],
         skills: &WeaponSkillTable,
-    ) -> Result<(ObjectDef, Option<String>), ContentError> {
+    ) -> Result<(ObjectDef, Option<ObjectId>), ContentError> {
         let err = |m: String| ContentError::new(file, format!("object `{}`: {m}", self.id));
         self.check_class(content).map_err(err)?;
         let parts = parts(&self.materials).map_err(err)?;
@@ -775,7 +775,7 @@ impl ObjectSpec {
         self.check_defence().map_err(err)?;
         self.check_protection().map_err(err)?;
         self.check_ranged().map_err(err)?;
-        let skill = self.skill(skills).map_err(err)?;
+        let skill = self.skill().map_err(err)?;
         self.check_spell_hand(slots, skill, skills).map_err(err)?;
         let armour_skill = self.armour_skill(skills).map_err(err)?;
         let bash = match (self.bash, self.shield) {
@@ -946,7 +946,7 @@ impl ObjectSpec {
             drink,
             flask,
         };
-        Ok((def, self.lit))
+        Ok((def, self.lit.map(Ref::id)))
     }
 
     /// Its wand, resolved: one that goes in a slot (the missile
@@ -1193,31 +1193,27 @@ impl ObjectSpec {
     }
 
     /// The weapon skill a weapon names (`category`); nothing but a weapon names one.
-    fn skill(&self, skills: &WeaponSkillTable) -> Result<Option<WeaponSkillId>, String> {
-        let Some(name) = &self.category else {
+    fn skill(&self) -> Result<Option<WeaponSkillId>, String> {
+        let Some(id) = self.category else {
             return Ok(None);
         };
         if self.damage.is_none() {
             return Err("`category` is for weapons, which have a `damage`".into());
         }
-        let id = skills
-            .id(name)
-            .ok_or_else(|| format!("unknown weapon skill `{name}` (data/weapon_skills.toml)"))?;
-        Ok(Some(id))
+        Ok(Some(id.id()))
     }
 
     /// The armour skill a piece of armour names (`armour_skill`): one of role `armour`, on
     /// something worn (which pieces must name one is checked once the armour classes are known,
     /// `Content::check_armour_skills`).
     fn armour_skill(&self, skills: &WeaponSkillTable) -> Result<Option<WeaponSkillId>, String> {
-        let Some(name) = &self.armour_skill else {
+        let Some(id) = self.armour_skill.map(Ref::id) else {
             return Ok(None);
         };
-        let id = (skills.id(name))
-            .filter(|&id| skills.skill(id).is_armour())
-            .ok_or_else(|| {
-                format!("`armour_skill`: `{name}` is no armour skill (data/weapon_skills.toml)")
-            })?;
+        if !skills.skill(id).is_armour() {
+            let name = &skills.skill(id).id;
+            return Err(format!("`armour_skill`: `{name}` is no armour skill"));
+        }
         if self.slot.is_none() {
             return Err("`armour_skill` is for armour worn (`slot`)".into());
         }

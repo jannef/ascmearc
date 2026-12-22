@@ -8,7 +8,9 @@
 //!
 //! The rule itself lives in `world/crafting/mine.rs`.
 
-use super::{ContentError, MaterialId, ObjectId, SkillId, TerrainId};
+use super::table::Ref;
+use super::{ContentError, MaterialDef, MaterialId, ObjectDef, ObjectId, SkillDef, SkillId};
+use super::{TerrainDef, TerrainId};
 use crate::color::Rgb;
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -152,9 +154,9 @@ impl MiningRules {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MiningFile {
-    skill: String,
+    skill: Ref<SkillDef>,
     stat: String,
-    ore: String,
+    ore: Ref<ObjectDef>,
     more_every: i32,
     most: u32,
     band: Vec<MiningBand>,
@@ -167,7 +169,7 @@ struct MiningFile {
 struct VeinsSpec {
     chance: u8,
     count: [u8; 2],
-    wall: String,
+    wall: Ref<TerrainDef>,
 }
 
 #[derive(Deserialize)]
@@ -180,8 +182,8 @@ struct VeinSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FindSpec {
-    ore: Option<String>,
-    piece: Option<String>,
+    ore: Option<Ref<MaterialDef>>,
+    piece: Option<Ref<MaterialDef>>,
     #[serde(default)]
     gem: bool,
     rarity: u32,
@@ -208,15 +210,13 @@ impl MiningRules {
     ) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: MiningFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let skill = (content.skill_id(&parsed.skill))
-            .ok_or_else(|| err(format!("unknown skill `{}`", parsed.skill)))?;
+        let skill = parsed.skill.id();
         let stat = Stat::from_id(&parsed.stat)
             .ok_or_else(|| err(format!("unknown stat `{}`", parsed.stat)))?;
-        let ore = (content.object_id(&parsed.ore))
-            .ok_or_else(|| err(format!("unknown object `{}`", parsed.ore)))?;
+        let ore = parsed.ore.id();
         let ore_def = content.object(ore);
         if !ore_def.stackable {
-            return Err(err(format!("ore `{}` must be stackable", parsed.ore)));
+            return Err(err(format!("ore `{}` must be stackable", ore_def.id)));
         }
         if parsed.more_every <= 0 {
             return Err(err("`more_every` must be above 0".into()));
@@ -237,17 +237,13 @@ impl MiningRules {
         if bands.is_empty() {
             return Err(err("there must be at least one `[[band]]`".into()));
         }
-        let material = |name: &str| {
-            (content.material_id(name)).ok_or_else(|| err(format!("unknown material `{name}`")))
-        };
         let veins = match &parsed.veins {
             None => None,
             Some(v) => {
-                let wall = (content.terrain_id(&v.wall))
-                    .ok_or_else(|| err(format!("unknown terrain `{}`", v.wall)))?;
+                let wall = v.wall.id();
                 let def = content.terrain(wall);
                 if def.breaks.is_none() || def.walkable {
-                    return Err(err(format!("veins: `{}` is no wall that breaks", v.wall)));
+                    return Err(err(format!("veins: `{}` is no wall that breaks", def.id)));
                 }
                 if v.chance > 100 {
                     return Err(err("veins: `chance` above 100".into()));
@@ -265,16 +261,16 @@ impl MiningRules {
         let mut finds: Vec<MiningFind> = Vec::new();
         let mut vein_looks: Vec<(usize, MaterialId, Rgb)> = Vec::new();
         for spec in parsed.find {
-            let what = match (&spec.ore, &spec.piece, spec.gem) {
-                (Some(name), None, false) => {
-                    let m = material(name)?;
+            let what = match (spec.ore.map(Ref::id), spec.piece.map(Ref::id), spec.gem) {
+                (Some(m), None, false) => {
+                    let name = &content.material(m).id;
                     if !ore_def.made_of(0).contains(&m) && ore_def.material() != m {
                         return Err(err(format!("there is no ore of `{name}`")));
                     }
                     Mined::Ore(m)
                 }
-                (None, Some(name), false) => {
-                    let m = material(name)?;
+                (None, Some(m), false) => {
+                    let name = &content.material(m).id;
                     if crate::piece::make(content, m, 1).is_none() {
                         return Err(err(format!("there are no pieces of `{name}`")));
                     }
@@ -344,10 +340,9 @@ impl MiningRules {
             veins,
         };
         for def in content.dungeons() {
-            for name in def.plans().flat_map(|p| p.ores.iter().flatten()) {
-                let known =
-                    (content.material_id(name)).is_some_and(|m| rules.ores().any(|o| o == m));
-                if !known {
+            for &m in def.plans().flat_map(|p| p.ores.iter().flatten()) {
+                if !rules.ores().any(|o| o == m) {
+                    let name = &content.material(m).id;
                     return Err(err(format!(
                         "dungeon `{}`: `ores` names `{name}`, which has no ore row",
                         def.id

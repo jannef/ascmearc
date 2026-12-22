@@ -210,7 +210,7 @@ impl Content {
     /// depth: every branch floor has a danger (`content/dungeon.rs` refuses one without),
     /// and depth reaches loot only through it (`per_depth`). Kept within 1 to [`MAX_ITEM_LEVEL`].
     pub fn item_level(&self, id: &str) -> u8 {
-        if let Some(template) = self.levels.get(id) {
+        if let Some(template) = self.levels.named(id) {
             return template.item_level;
         }
         u8::try_from(self.floor_danger(id, 0))
