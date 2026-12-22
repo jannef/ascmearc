@@ -126,7 +126,7 @@ pub struct CharacterScreen {
     /// to", "Vulnerable to", "Immune to") with the kinds it holds for, in that order.
     resistances: Vec<(ResistanceWord, String)>,
     weight: Weight,
-    /// What they carry against what they can; `None` outside a run.
+    /// What they carry against what they can.
     load: Load,
     /// Character level and experience.
     progress: Progress,

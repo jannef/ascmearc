@@ -56,8 +56,8 @@ pub struct ProfessionScreen {
 }
 
 impl ProfessionScreen {
-    /// The list of profession `skill`, read from the player's perception (`None` outside a
-    /// run: empty); `skill` `None` is the first profession there is (`--screen profession`).
+    /// The list of profession `skill`, read from the player's perception; `skill`
+    /// `None` is the first profession there is (`--screen profession`).
     pub fn new(view: &PerceptionView<'_>, skill: Option<SkillId>) -> Self {
         let content = view.content();
         // `--screen profession`: the first profession the player sees recipes of (Jewelcraft's

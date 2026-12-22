@@ -320,7 +320,8 @@ struct Choice {
 /// Choosing what goes in one slot, opened from the equipment screen.
 #[derive(Debug)]
 pub struct ItemScreen {
-    /// The slot's id (for the action) and name (the title; `slot:<id>`, nothing for one content lacks).
+    /// The slot's id (for the action) and name (the title; `slot:<id>`): nothing for a slot
+    /// content lacks.
     slot: String,
     name: Arg,
     /// How the slot is used: what putting on and taking off are called there (`verbs`).
