@@ -43,10 +43,10 @@ struct Pair<'a> {
     performance: Option<(&'a str, &'a str)>,
 }
 
-/// Loads, compiles, checks, and packs the pieces against the patches of the sound files. Content with no
-/// piece loads with the numbers of the shipped limits; content with a piece must have both
-/// `limits.toml` and `defaults.toml`. Every patch is checked as one, whether a piece names it
-/// or not.
+/// Loads, compiles, checks, and packs the pieces against the patches of the sound files. Content
+/// with no piece loads with the numbers of the shipped limits; content with a piece must have both
+/// `limits.toml` and `defaults.toml`. Every patch is checked as one, whether a piece names it or
+/// not.
 pub(in crate::content) fn load(files: &ContentFiles) -> Result<Pieces, ContentError> {
     load_packed(files).map(|(pieces, _)| pieces)
 }

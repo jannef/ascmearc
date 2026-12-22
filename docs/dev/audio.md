@@ -8,10 +8,10 @@ its threads are `client.md` "The engine's mixer"; `cargo xtask sfx` is in `cli.m
 
 ## The crates
 
-- **The synthesiser knows no game.** `crates/ascmearc-sfx` is the game's side of a sound: its
-  mix (category, priority, instances, cooldown, ducking), the sound files' form and loader, and
-  the sound set the host's set-up thread renders. It depends on the synthesiser and the music crate, never
-  the other way round.
+- **The synthesiser knows no game.** `crates/ascmearc-sfx` is the game's side of a sound: its mix
+  (category, priority, instances, cooldown, ducking), the sound files' form and loader, and the
+  sound set the host's set-up thread renders. It depends on the synthesiser and the music crate,
+  never the other way round.
 - **The workspace makes the synthesiser's types by their constructors**, never by a literal,
   and a match on one of its enumerations has a `_` arm (#2437; the rule is in the synthesiser's
   `sound` module docs).

@@ -53,9 +53,9 @@ impl Perceived {
 /// step out of sight still knows what the player saw.
 pub type Known = BTreeMap<ActorId, u32>;
 
-/// The happenings of `game`'s last shown turn, as the map of `sounds` asks of them, in the order of its events and then its new
-/// lines; `motion` is the effect's switch. `known` is what the last turn's snapshot showed, and
-/// becomes this one's.
+/// The happenings of `game`'s last shown turn, as the map of `sounds` asks of them, in the order
+/// of its events and then its new lines; `motion` is the effect's switch. `known` is what the last
+/// turn's snapshot showed, and becomes this one's.
 pub fn happenings(game: &Game, sounds: &Sounds, motion: bool, known: &mut Known) -> Vec<Perceived> {
     let world = &game.world;
     let (content, view) = (world.content(), world.perception());
