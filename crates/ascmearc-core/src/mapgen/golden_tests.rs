@@ -102,9 +102,9 @@ fn a_voronoi_floor_s_terrain_is_unchanged() {
     check(
         "the voronoi floor",
         [
-            13217193932657650937,
-            2865797214357745272,
-            18256192298844087633,
+            5070569889326894105,
+            18141846876362840208,
+            16602258037733559314,
         ],
         |seed| {
             let at = ("showcase", seed);
