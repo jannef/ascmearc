@@ -118,10 +118,20 @@ fn a_draw_is_made_once_however_the_count_moves() {
     cross(&mut w, 500);
     assert_eq!(told(&w, CONSUMED), 1);
     assert_eq!(w.laws_broken().craving_gifts(), 1);
-    // Set past a row without its draw: the next row's makes one, not two.
-    cross(&mut w, 800);
-    assert_eq!(w.laws_broken().craving_gifts(), 2);
-    assert_eq!(gifts_held(&w).len(), 2);
+}
+
+/// A human who ate 720 and became a ratfolk: the gifts of 500, 600, and 700 come at one meal.
+#[test]
+fn every_overdue_gift_comes_at_the_next_meal() {
+    let mut w = human();
+    set_eaten(&mut w, 720);
+    w.change_species(crate::content::Species::Race("ratfolk"));
+    eat(&mut w, "kobold");
+    assert_eq!((told(&w, CONSUMED), told(&w, AGAIN)), (1, 2));
+    assert_eq!(w.laws_broken().craving_gifts(), 3);
+    assert_eq!(gifts_held(&w).len(), 3);
+    eat(&mut w, "kobold");
+    assert_eq!(w.laws_broken().craving_gifts(), 3);
 }
 
 #[test]

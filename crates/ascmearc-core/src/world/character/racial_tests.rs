@@ -361,8 +361,7 @@ fn a_replay_that_takes_a_racial_talent_verifies() {
     )
     .expect("world");
     let mut replay = crate::replay::Replay::new(&w);
-    let character = w.state.character.as_ref().map(|c| c.spec.clone());
-    let factor = crate::content::Factor::of(w.content(), character.as_ref());
+    let factor = w.experience_factor();
     let need = w.content().experience().threshold_for(3, factor);
     let steps = format!("xp:{need} talent:lucky levelup:auto move:E wait");
     for action in parse_actions(&steps).expect("actions") {

@@ -7,7 +7,6 @@
 use super::craft_make::make_out_for_test;
 use super::rigged::bare;
 use crate::character::CharacterSpec;
-use crate::content::Factor;
 use crate::magic::worked::Quality;
 use crate::object::Stack;
 use crate::test_support::{CONTENT, Scene, carried, gives_pieces, run as act, scene, trained};
@@ -60,7 +59,7 @@ fn the_craftsperson_takes_makers_mark_at_level_sixty() {
     let content = CONTENT.clone();
     let mut w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let factor = Factor::of(&content, w.state.character.as_ref().map(|c| &c.spec));
+    let factor = w.experience_factor();
     let held = |w: &World| w.state.player().rare().talents.holds("makers_mark", None);
     for level in [59, 60] {
         assert!(!held(&w), "not before level 60");
@@ -159,7 +158,7 @@ fn at_the_patron() -> World {
     let spec: CharacterSpec = "human,craftsperson".parse().expect("a character");
     let mut w = World::start_run(CONTENT.clone(), "ceaptun", None, Some(&spec), None, true)
         .expect("a run in Cēaptūn");
-    let factor = Factor::of(&CONTENT, w.state.character.as_ref().map(|c| &c.spec));
+    let factor = w.experience_factor();
     let more = CONTENT.experience().threshold_for(60, factor) - w.player_xp();
     act(&mut w, &format!("xp:{more}"));
     while w.due().is_some() {

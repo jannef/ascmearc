@@ -33,7 +33,7 @@ impl World {
         let me = self.state.player();
         let book = self.content.talents();
         let holds = |t: TalentId| me.rare().talents.has(&book.get(t).id);
-        let race = self.state.character.as_ref().map(|c| c.spec.race.as_str());
+        let race = self.player_race().map(|r| r.id.as_str());
         !self.had_gift(gift.talent)
             && !gift.excludes.iter().any(|&t| holds(t))
             && !race.is_some_and(|r| gift.not_for.iter().any(|n| n == r))

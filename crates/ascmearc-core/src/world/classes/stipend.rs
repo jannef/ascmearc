@@ -142,11 +142,11 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
     let Some(character) = state.character.as_ref() else {
         return;
     };
-    let race = character.spec.race.clone();
-    if !state.player().rare().talents.has(&servant.talent) {
+    let talents = &state.player().rare().talents;
+    if !talents.has(&servant.talent) {
         return;
     }
-    let npc = servant.npc_for(&race).to_string();
+    let npc = (servant.npc_for(character.lineage(content, talents))).to_string();
     // The servant once a run, wherever it is: by its npc id.
     if state.actors.named(&npc).is_some() {
         return;

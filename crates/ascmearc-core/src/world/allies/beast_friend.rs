@@ -1,7 +1,7 @@
 //! Beast-friend: creatures of animal factions (`animal = true` in
 //! `data/factions/`: the vermin, the wildlife) are neutral to a player with the talent, and
 //! creatures whose type carries a tag a `kin_to` talent names (Rat-king's court's vermin) to its
-//! holder, until the player attacks one: from then on that creature type stands toward them as its
+//! holder, until the player attacks one (a sheeped kobold is a sheep here): from then on that creature type stands toward them as its
 //! faction does (`Progress::empathy_broken`, by creature type id, saved). Every stance between
 //! the player and a creature goes through [`befriended`]: [`World::stance`], the creatures'
 //! choice of whom to fight ([`crate::world::creatures::ai`]), and what look mode says. A rolled quest never asks
@@ -39,18 +39,18 @@ pub(crate) fn calms(content: &Content, player: &Actor, creature: CreatureId) -> 
 }
 
 impl World {
-    /// The player attacked `target`: a creature they befriended (Beast-friend, `kin_to`) is
-    /// theirs to fight from now on, and every creature of its type.
+    /// The player attacked `target` (alive, or fallen to the blow): a creature they befriended
+    /// (Beast-friend, `kin_to`) is theirs to fight from now on, and every creature of its type;
+    /// for one in a form, of the form's type and of its own.
     pub(in crate::world) fn break_empathy(&mut self, target: ActorId) {
-        let (Some(player), Some(other)) = (
-            self.state.actors.get(&self.state.player),
-            self.state.actors.get(&target),
-        ) else {
+        let Some(other) = self.actor_or_fallen(target) else {
             return;
         };
-        if befriended(&self.state, &self.content, player, other) {
-            let id = self.content.creature(other.creature).id.clone();
-            self.state.progress.empathy_broken.insert(id);
+        for kind in [other.creature, other.true_type()] {
+            if calms(&self.content, self.state.player(), kind) {
+                let id = self.content.creature(kind).id.clone();
+                self.state.progress.empathy_broken.insert(id);
+            }
         }
     }
 }

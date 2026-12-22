@@ -31,9 +31,7 @@ pub(crate) fn takes_in(
     altar: &Altar,
 ) -> Option<FaithId> {
     let church = altar.faith?;
-    let spec = &character?.spec;
-    let lineage = (content.races()).lineage_of(&spec.race, |t| player.rare().talents.has(t));
-    let race = content.race(lineage)?;
+    let race = content.race(character?.lineage(content, &player.rare().talents))?;
     (content.faiths_open(race))
         .contains(&church)
         .then_some(church)

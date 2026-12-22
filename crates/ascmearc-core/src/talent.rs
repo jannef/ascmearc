@@ -528,7 +528,7 @@ impl<'a> Candidate<'a> {
         level: u8,
     ) -> Self {
         let spec = character.map(|c| &c.spec);
-        let race = spec.and_then(|s| content.race(&s.race));
+        let race = character.and_then(|c| c.table(content));
         // Its eyes: a talent's (the half-elf template's, Deep-eyed's), else its race's.
         let talent_eyes = (!actor.rare().talents.is_empty())
             .then(|| actor.talent_mods(content).senses.vision)
@@ -541,8 +541,7 @@ impl<'a> Candidate<'a> {
             weapon_skills: &actor.weapon_skills,
             level,
             // Its lineage: a half-elf is a human holding the `half_elf` template (§3).
-            race: spec
-                .map(|s| (content.races()).lineage_of(&s.race, |t| actor.rare().talents.has(t))),
+            race: character.map(|c| c.lineage(content, &actor.rare().talents)),
             class: spec.map(|s| s.class.as_str()),
             eyes: talent_eyes
                 .map(|v| v.id.as_str())

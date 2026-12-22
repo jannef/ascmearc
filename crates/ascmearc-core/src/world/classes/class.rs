@@ -57,29 +57,19 @@ fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]
     }
 }
 
-/// The race `character`'s class table reads for `actor` (its raced rows): their lineage,
-/// so a half-elf (a human holding the half-elf template) reads `half_elf`, else their race.
-pub(crate) fn table_race<'a>(
-    content: &'a Content,
-    character: &'a Character,
-    actor: &Actor,
-) -> &'a str {
-    (content.races()).lineage_of(&character.spec.race, |t| actor.rare().talents.has(t))
-}
-
 /// The school skill `character`'s class trains for `actor` by its raced row
-/// ([`crate::content::ClassDef::school`]; the race read by [`table_race`]).
+/// ([`crate::content::ClassDef::school`]; the race their [`Character::lineage`]).
 pub(crate) fn class_school(
     content: &Content,
     character: &Character,
     actor: &Actor,
 ) -> Option<SkillId> {
     let class = character.spec.class(content).ok()?;
-    let (school, _) = class.school(content, table_race(content, character, actor))?;
+    let (school, _) = class.school(content, character.lineage(content, &actor.rare().talents))?;
     Some(school)
 }
 
-/// Gives `actor` (of `character` of race `race` as its class table reads it, [`table_race`];
+/// Gives `actor` (of `character` of race `race` as its class table reads it, [`Character::lineage`];
 /// none without a character) the talents their class gives up to level `level` that it does not
 /// hold yet, each with what it hands out; returns each talent given, in table order. A raced row
 /// is never given to one who holds another raced row of its level ([`other_raced`]).
@@ -135,7 +125,7 @@ pub(in crate::world) fn held_already(
     let Ok(class) = c.spec.class(content) else {
         return Vec::new();
     };
-    let race = table_race(content, c, actor);
+    let race = c.lineage(content, &actor.rare().talents);
     let book = content.talents();
     if !book.has_class_tree() {
         return Vec::new();
@@ -154,7 +144,7 @@ impl World {
         let content = self.content.clone();
         let character = self.state.character.clone();
         let race = (character.as_ref())
-            .map(|c| table_race(&content, c, self.state.player()).to_string())
+            .map(|c| (c.lineage(&content, &self.state.player().rare().talents)).to_string())
             .unwrap_or_default();
         let given = grant(
             &content,

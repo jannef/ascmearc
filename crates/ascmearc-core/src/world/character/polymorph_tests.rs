@@ -2,10 +2,10 @@
 //! species for good, by a race or a creature type, with the potion and the trap that cause it.
 
 use crate::character::CharacterSpec;
-use crate::content::{CreatureId, Species, Trap};
+use crate::content::{CreatureId, Need, Species, Trap};
 use crate::object::Stack;
 use crate::stats::Stat;
-use crate::test_support::{builtin, run};
+use crate::test_support::{builtin, level_to, run};
 use crate::world::*;
 
 /// A character of `spec` (`race,class`) in the showcase, carrying and wearing nothing.
@@ -230,4 +230,76 @@ fn a_polymorphed_wizard_gains_no_other_races_spell() {
         .filter(|t| w.state().player().rare().talents.has(t))
         .collect();
     assert_eq!(held.len(), 1, "{held:?}");
+}
+
+/// Whether the player meets talent `id`'s needs of a race.
+fn of_the_race_of(w: &World, id: &str) -> bool {
+    let content = w.content();
+    let def = content.talents().get(content.talents().id(id).expect(id));
+    (def.needs.iter())
+        .filter(|n| matches!(n, Need::Race(_)))
+        .all(|n| w.candidate().meets(content, &n, None, None))
+}
+
+#[test]
+fn a_half_elf_turned_dwarf_is_a_dwarf_to_every_rule() {
+    let mut w = world("half_elf,bard");
+    assert!(of_the_race_of(&w, "ageless") && !of_the_race_of(&w, "stone_sense"));
+    w.change_species(Species::Race("dwarf"));
+    assert_eq!(w.lineage(), Some("dwarf"));
+    assert!(of_the_race_of(&w, "stone_sense") && !of_the_race_of(&w, "ageless"));
+    // The template is still there: a human again, they are a half-elf.
+    w.change_species(Species::Race("human"));
+    assert_eq!(w.lineage(), Some("half_elf"));
+}
+
+#[test]
+fn a_ratfolk_turned_rat_is_no_ratfolk() {
+    let mut w = world("ratfolk,warrior");
+    assert!(w.craves());
+    let rat = rat(&w);
+    w.change_species(Species::Type(rat));
+    assert!(!w.craves());
+    assert_eq!(w.lineage(), Some("rat"));
+}
+
+#[test]
+fn a_change_between_paces_of_experience_keeps_the_level() {
+    let mut w = world("human,warrior");
+    level_to(&mut w, 5);
+    let (level, xp) = (w.player_level(), w.player_xp());
+    let pace = |w: &World, race: &str| w.content().race(race).expect(race).experience;
+    assert!(pace(&w, "elf") > pace(&w, "human"));
+    w.change_species(Species::Race("elf"));
+    assert_eq!(w.player_level(), level);
+    assert!(w.player_xp() > xp, "an elf's level takes more");
+    w.change_species(Species::Race("human"));
+    assert_eq!(w.player_level(), level);
+}
+
+#[test]
+fn a_changed_player_has_the_potentials_and_the_height_of_the_race() {
+    let mut w = world("human,warrior");
+    let content = w.content().clone();
+    let base = content.races().base_potential;
+    let born = |race: &str, stat: Stat| {
+        let def = content.race(race).expect(race);
+        let dice = def.potential[stat];
+        let average = (dice.min() + dice.max() + 1).div_euclid(2);
+        i32::from(def.potential_of(stat, base, average))
+    };
+    let before = w.state.player().stats;
+    w.change_species(Species::Race("halfling"));
+    let after = w.state.player().stats;
+    for stat in Stat::ALL {
+        let moved =
+            i32::from(before.potential(stat)) + born("halfling", stat) - born("human", stat);
+        assert_eq!(
+            i32::from(after.potential(stat)),
+            moved.clamp(1, 40).max(i32::from(after.score(stat))),
+            "{stat:?}"
+        );
+    }
+    let height = |w: &World| w.state.character.as_ref().expect("a character").height;
+    assert_eq!(height(&w), height(&world("halfling,warrior")));
 }

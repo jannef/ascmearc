@@ -1430,7 +1430,7 @@ impl<'a> PerceptionView<'a> {
         let class: Vec<crate::content::TalentId> = (self.character)
             .and_then(|c| {
                 let class = c.spec.class(self.content).ok()?;
-                let race = crate::world::table_race(self.content, c, self.player);
+                let race = c.lineage(self.content, &self.player.rare().talents);
                 Some(class.abilities_to(book, level, race))
             })
             .unwrap_or_default();

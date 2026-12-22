@@ -4,7 +4,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Profile, Strike};
-use crate::content::{Factor, Power};
+use crate::content::Power;
 use crate::dice::Roll;
 use crate::magic::Numbers;
 use crate::object::Stack;
@@ -39,8 +39,7 @@ fn kobold(w: &World) -> ActorId {
 
 /// The player at character level `level`.
 fn reach(w: &mut World, level: u8) {
-    let spec = w.state.character.as_ref().map(|c| c.spec.clone());
-    let factor = Factor::of(w.content(), spec.as_ref());
+    let factor = w.experience_factor();
     w.state.experience = w.content().experience().threshold_for(level, factor);
     assert_eq!(w.player_level(), level);
 }
