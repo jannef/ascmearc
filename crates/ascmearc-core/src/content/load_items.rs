@@ -1,8 +1,9 @@
 //! Loading materials, objects, gems, kits, and hunger.
 
+use super::parsed::{Parsed, read_rows};
 use super::{
     Content, ContentError, ContentFiles, CreatureId, Gems, HungerDef, ItemClassId, MaterialDef,
-    ObjectDef, grimoire, hunger, kit, load_table, object, part, slot, validate::check_effects,
+    ObjectDef, grimoire, hunger, kit, object, part, slot, validate::check_effects,
 };
 use crate::content::Trait;
 use serde::Deserialize;
@@ -71,8 +72,13 @@ impl Content {
     /// `data/objects.toml` and `data/objects/*.toml`; both optional), numbered in path order
     /// (the single file first), with `data/parts.toml`, `data/slots.toml`, and
     /// `data/item_classes.toml` between them.
-    pub(super) fn load_objects(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
-        for (path, def) in load_table(files, "materials", |f: MaterialFile| f.material)? {
+    pub(super) fn load_objects(
+        &mut self,
+        files: &ContentFiles,
+        materials: Vec<Parsed>,
+        objects: Vec<Parsed>,
+    ) -> Result<(), ContentError> {
+        for (path, def) in read_rows(materials, |f: MaterialFile| f.material)? {
             def.check().map_err(|m| ContentError::new(path, m))?;
             self.materials.fill([def]);
         }
@@ -81,7 +87,7 @@ impl Content {
         let path = "data/slots.toml";
         self.slots = slot::parse(path, files.get(path)?)?;
         // Every object file's was named in the first pass; the grimoires come after them.
-        let mut specs = load_table(files, "objects", |f: ObjectFile| f.object)?;
+        let mut specs = read_rows(objects, |f: ObjectFile| f.object)?;
         // A grimoire for every spell scroll, after every object file (`grimoire.rs`).
         let generated = grimoire::specs(files, &specs)?;
         for (path, spec) in &generated.specs {

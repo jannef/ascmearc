@@ -12,6 +12,7 @@ use super::creature::{BodyKind, CreatureSpec, Hide, NaturalAttackSpec, NaturalAt
 use super::damage_type::{DamageTypeDef, DamageTypeId};
 use super::faction::FactionDef;
 use super::light::LightPreset;
+use super::parsed::Parsed;
 use super::starter;
 use super::status::OnHitSpec;
 use super::table::{Ref, Table};
@@ -745,18 +746,21 @@ impl Content {
     /// the order [`Animated::specs`] and [`Mimics::specs`](super::mimic::Mimics::specs) give them,
     /// then each campaign's; and each family by its id (`animated_blade`) for its first member, so
     /// that populations and quests can name it (a creature file of that id is an error).
-    pub(super) fn name_creatures(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
-        let shared = |p: &&str| super::campaign::of_path(p).is_none();
-        let table = || files.table("creatures");
-        self.creatures
-            .name_rows(table().take_while(|(p, _)| shared(p)), "creature")?;
+    pub(super) fn name_creatures(
+        &mut self,
+        files: &ContentFiles,
+        table: &[Parsed],
+    ) -> Result<(), ContentError> {
+        let campaigns = |f: &Parsed| super::campaign::of_path(f.path).is_some();
+        let at = table.iter().position(campaigns).unwrap_or(table.len());
+        let (shared, campaigns) = table.split_at(at);
+        self.creatures.name_rows(shared, "creature")?;
         let (animated, mut families) = Animated::names(files)?;
         let (mimics, mimic_family) = super::mimic::Mimics::names(files)?;
         for (path, id) in animated.into_iter().chain(mimics) {
             self.creatures.name(path, &id)?;
         }
-        self.creatures
-            .name_rows(table().skip_while(|(p, _)| shared(p)), "creature")?;
+        self.creatures.name_rows(campaigns, "creature")?;
         families.extend(mimic_family);
         for (family, first) in families {
             if self.creature_id(&family).is_some() {
