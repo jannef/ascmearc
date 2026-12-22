@@ -477,6 +477,25 @@ fn rust_reaches_the_dagger_of_the_grown_hand_that_struck() {
 }
 
 #[test]
+fn rust_reaches_the_first_of_two_shields_whose_bash_opened() {
+    let mut w = world("warrior");
+    let iron = Some("iron");
+    let at = dressed(
+        &mut w,
+        &[
+            ("small_shield", "main_hand", iron),
+            ("small_shield", "off_hand", iron),
+        ],
+    );
+    // Without a rank in the style no second bash follows.
+    w.player_mut().weapon_skills = Default::default();
+    let rust = beside(&mut w, "rust_monster", Dir::E, 500, Noticed::ByPlayer);
+    rig_rusting_blow(&mut w, &[rust], at[0]);
+    w.player_attacks(rust, true, &mut Vec::new());
+    assert_eq!([at[0], at[1]].map(|i| damaged(&w, i)), [true, false]);
+}
+
+#[test]
 fn a_hit_that_lands_corrodes_through_the_blow() {
     let mut w = world("warrior");
     let player = w.state.player;

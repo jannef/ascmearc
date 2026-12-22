@@ -29,7 +29,8 @@ use crate::world::turn::phrase::something;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// The player's melee blow `blow`, `made` so, landed on `target`: the Pilfer powers that apply to it (module docs).
+    /// The player's melee blow `blow`, `made` so, landed on `target`: the Pilfer powers that apply
+    /// to it (module docs).
     pub(in crate::world) fn pilfer(
         &mut self,
         (attacker, target): (ActorId, ActorId),

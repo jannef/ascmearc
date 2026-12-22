@@ -30,7 +30,8 @@ use crate::world::magic::cast::Cast;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// What a resolved blow `made` so by `attacker` (from `from`) at `target` (on `to`) brings from a unique's Cast power (module docs).
+    /// What a resolved blow `made` so by `attacker` (from `from`) at `target` (on `to`) brings
+    /// from a unique's Cast power (module docs).
     pub(super) fn unique_spell(
         &mut self,
         (attacker, target): (ActorId, ActorId),
