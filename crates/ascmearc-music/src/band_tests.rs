@@ -65,9 +65,10 @@ fn a_band_plays_a_single_threads_bits() {
             // How the voices are shared hangs on the threads and the block, what a voice makes on
             // the rate and the tier: every pair of the one at one of the other, and one at every.
             let all = [1, 2, 3, 8].map(|threads| [(threads, 512), (threads, 97)]);
-            let ways = match (rate, quality) {
-                (48_000, Quality::MAX) => all.as_flattened(),
-                _ => &[(3, 97)],
+            let ways = if (rate, quality) == (THREE[1], Quality::MAX) {
+                all.as_flattened()
+            } else {
+                &[(3, 97)]
             };
             for &(threads, block) in ways {
                 let band = stream(&timed, None, Some(threads), (frames, block));
