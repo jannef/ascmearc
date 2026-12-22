@@ -162,6 +162,11 @@ impl LevelState {
         // at every warmth there is, and each thickness there is on each water at its warmth;
         // each with its ice now and the last tick it formed from none.
         let warmths = self.warmths(content, pervading);
+        // Mostly there is one, every cell's; only a warm or cold room makes each cell asked.
+        let warmth = |p: Pos| match warmths.first() {
+            Some(&w) if warmths.len() == 1 => w,
+            _ => self.warmth_at(content, p).tenths(),
+        };
         let mut groups: BTreeMap<(TerrainId, u32, i32), (u32, Option<u64>)> = BTreeMap::new();
         for (i, t) in content.terrain_defs().iter().enumerate() {
             if t.freeze.is_some() {
@@ -184,7 +189,7 @@ impl LevelState {
         };
         let iced: Vec<(Pos, Ice, i32)> = (self.ice.range(columns))
             .filter(|(p, _)| within(**p))
-            .map(|(p, i)| (*p, *i, self.warmth_at(content, *p).tenths()))
+            .map(|(p, i)| (*p, *i, warmth(*p)))
             .collect();
         for &(_, ice, w) in &iced {
             groups
@@ -244,7 +249,7 @@ impl LevelState {
             };
             (water.into_iter())
                 .filter(|(p, _)| !self.ice.contains_key(p))
-                .map(|(p, t)| (p, t, self.warmth_at(content, p).tenths()))
+                .map(|(p, t)| (p, t, warmth(p)))
                 .filter(|(_, t, w)| froze.contains(&(*t, *w)))
                 .collect()
         };
