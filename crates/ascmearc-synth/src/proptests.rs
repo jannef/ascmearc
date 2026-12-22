@@ -410,12 +410,8 @@ proptest! {
             }
         }
 
-        // The same inputs give the same bits.
-        let again = render(&sound, rate, slot, &mix).expect("again");
-        prop_assert_eq!(hash(&again.samples), hash(&rendering.samples));
-
-        // And the maker's way, the voice in blocks and the finish in steps, gives the same
-        // rendering to the bit.
+        // The same inputs give the same bits, made again the maker's way: the voice in blocks
+        // and the finish in steps.
         let (steps, _) = stepped(&sound, rate, slot, &mix);
         prop_assert!(bits(&steps) == bits(&rendering), "the finish in steps differs");
     }

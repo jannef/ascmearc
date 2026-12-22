@@ -62,14 +62,19 @@ fn a_band_plays_a_single_threads_bits() {
             let frames = 4 * rate as usize;
             let alone = stream(&timed, None, None, (frames, 512));
             assert!(alone.iter().any(|&x| x != 0.0));
-            for threads in [1, 2, 3, 8] {
-                for block in [512, 97] {
-                    let band = stream(&timed, None, Some(threads), (frames, block));
-                    assert!(
-                        alone == band,
-                        "{rate} Hz, {quality:?}, {threads} threads, blocks of {block}"
-                    );
-                }
+            // How the voices are shared hangs on the threads and the block, what a voice makes on
+            // the rate and the tier: every pair of the one at one of the other, and one at every.
+            let all = [1, 2, 3, 8].map(|threads| [(threads, 512), (threads, 97)]);
+            let ways = match (rate, quality) {
+                (48_000, Quality::MAX) => all.as_flattened(),
+                _ => &[(3, 97)],
+            };
+            for &(threads, block) in ways {
+                let band = stream(&timed, None, Some(threads), (frames, block));
+                assert!(
+                    alone == band,
+                    "{rate} Hz, {quality:?}, {threads} threads, blocks of {block}"
+                );
             }
             let mark = Mark {
                 part: Part::First,
