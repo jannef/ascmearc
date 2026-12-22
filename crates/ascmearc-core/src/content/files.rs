@@ -65,10 +65,7 @@ impl ContentFiles {
         let mut files = Self::shipped();
         let packed = PACKED.get_or_init(|| super::music::prepack(&files).expect("the music packs"));
         files.insert_prepacked(packed.clone());
-        files.files.retain(|path, _| {
-            let mut dirs = path.split('/').skip_while(|dir| *dir != "lang");
-            dirs.nth(1).is_none_or(|code| code == "en")
-        });
+        (files.files).retain(|path, _| !path.starts_with("lang/") || path.starts_with("lang/en/"));
         files
     }
 
@@ -198,8 +195,8 @@ impl ContentFiles {
         assert!(found, "no file of table `{name}` holds {from:?}");
     }
 
-    /// The built-in languages alone, `lang/`: what a test's own files without English load
-    /// English from (`english.rs`).
+    /// The built-in English alone, `lang/en/`: what a test's own files without English load it
+    /// from (`english.rs`).
     #[cfg(test)]
     pub(super) fn builtin_lang() -> Self {
         let builtin = Self::builtin();
