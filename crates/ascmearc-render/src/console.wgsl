@@ -64,7 +64,7 @@ struct ConsoleParams {
     // much a half gains at most (`shape_gain`); with the tilt 0 it is off.
     shape_lean: f32,
     shape_tilt: f32,
-    // A wall's face in basic light (`wall_face`): the band of cells it lights fully, and the
+    // A wall's face in basic light (`wall_light`): the band of cells it lights fully, and the
     // cells over which it then falls off to none.
     shape_face_band: f32,
     shape_face_fall: f32,

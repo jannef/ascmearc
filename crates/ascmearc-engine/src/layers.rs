@@ -136,7 +136,7 @@ pub struct ConsoleParams {
     /// console's) it is off, and the console draws exactly as without it.
     pub shape_lean: f32,
     pub shape_tilt: f32,
-    /// A wall's face in basic light (`lighting.wgsl::wall_face`): the band of the cell (in
+    /// A wall's face in basic light (`lighting.wgsl::wall_light`): the band of the cell (in
     /// cells) its open neighbour's light lights fully, and the cells over which it then falls
     /// off to none (together at most 1). Read only with `shape_tilt` above 0.
     pub shape_face_band: f32,
