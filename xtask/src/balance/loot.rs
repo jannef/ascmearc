@@ -49,7 +49,7 @@ fn find(
     rng: &mut Rng,
 ) -> Option<Stack> {
     let spec = Spec::new(Origin::Floor, level).grade(grade);
-    loot::find(c, &spec, finder, &mut BTreeSet::new(), rng)
+    loot::find(c.view(""), &spec, finder, &mut BTreeSet::new(), rng)
 }
 
 /// What a stack holds that core keeps to its rules (its magic, its make), read from its save
@@ -190,7 +190,7 @@ pub(super) fn probes() -> Vec<Probe> {
             let coin = ascmearc_core::wealth::currency(c);
             let coins = |finder: &Finder, rng: &mut Rng| -> u32 {
                 let found = &mut BTreeSet::new();
-                (ascmearc_core::chest::roll_contents(c, rng, 9, finder, found).iter())
+                (ascmearc_core::chest::roll_contents(c.view(""), rng, 9, finder, found).iter())
                     .filter(|s| s.object == coin)
                     .map(|s| s.count)
                     .sum()

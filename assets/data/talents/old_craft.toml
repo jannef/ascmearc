@@ -1,4 +1,4 @@
-# The witch's level 1 (docs/design/class-witch.md §3): every familiar spell costs her less mana.
+# The witch's level 1 (#2802 §3): every familiar spell costs her less mana.
 [[talent]]
 id = "old_craft"
 name = "Old craft"

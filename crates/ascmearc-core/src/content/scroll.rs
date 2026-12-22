@@ -157,7 +157,7 @@ impl ReadSpec {
 pub(super) fn check_spells(content: &Content) -> Result<(), String> {
     // The meals the talents name are objects (loaded after the talents).
     for (_, def) in content.talents().iter() {
-        for effect in &def.effects {
+        for effect in def.all_effects() {
             if let super::TalentEffect::Hunger(HungerEffect::MealHeals {
                 object: Some(object),
                 ..

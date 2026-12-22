@@ -369,7 +369,13 @@ fn graded(c: &Content, level: u8, grade: impl Fn(u32) -> bool) -> Rng {
 /// purse goes on top of the pile (`add_to_pile`), so the first find lies at the bottom.
 fn first_find(c: &Content, level: u8, mut rng: Rng) -> Stack {
     let finder = crate::magic::loot::Finder::NONE;
-    let holds = roll_contents(c, &mut rng, level, &finder, &mut Default::default());
+    let holds = roll_contents(
+        c.view(""),
+        &mut rng,
+        level,
+        &finder,
+        &mut Default::default(),
+    );
     holds.last().expect("a find").clone()
 }
 

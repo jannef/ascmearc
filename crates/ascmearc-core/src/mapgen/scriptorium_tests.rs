@@ -117,7 +117,7 @@ fn a_hoard_and_a_scriptorium_go_on_drawing_from_one_loot_stream() {
     hoard::fill(&mut on, &content, 3, (&visit, &mut loot));
     let after_hoard = loot.rng.clone();
     assert_ne!(after_hoard, fresh, "the hoard drew from the stream");
-    room_loot::fill(&mut on, &content, &mut loot);
+    room_loot::fill(&mut on, content.view(""), &mut loot);
     assert_ne!(
         loot.rng, after_hoard,
         "the scrolls drew on from the hoard's place"
@@ -133,7 +133,7 @@ fn a_hoard_and_a_scriptorium_lay_the_same_loot_from_the_same_seed() {
         let mut t = base.clone();
         let mut loot = Loot::new(seed, &t.id, &visit);
         hoard::fill(&mut t, &content, 3, (&visit, &mut loot));
-        room_loot::fill(&mut t, &content, &mut loot);
+        room_loot::fill(&mut t, content.view(""), &mut loot);
         t.objects
     };
     assert_eq!(lay(), lay());

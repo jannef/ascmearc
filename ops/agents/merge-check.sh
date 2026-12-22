@@ -8,8 +8,12 @@
 #   - the squash's file list equals the PR's file list (GitHub's pulls/N/files);
 #   - every file the squash changes was changed by the branch's own (non-merge) commits, not
 #     only by a merge commit's resolution;
-#   - the squash reverts nothing main changed after the merge base: no such file goes back to an
-#     older version of main's or is deleted, no hunk of such a main commit is undone;
+#   - what each merge commit on the branch changed by hand, over git's own merge of its parents, is
+#     printed for the integrator to read: a warning, never a failure;
+#   - the squash reverts nothing main changed in a file after the branch last changed that file
+#     itself: the file does not go back to an older version of main's, and no hunk of such a main
+#     commit is undone (a deleted file is a warning). A merge git made alone (--merge's update) is no change of
+#     the branch's, so the update hides nothing. When main changed none of the files, it says so;
 #   - a code PR (crates/, xtask/src/) has a `Review` comment (ops/agents/rules.md
 #     "Reviewing a PR");
 #   - GitHub's mergeable state.
@@ -20,12 +24,12 @@
 # conflict, it exits 1 ("behind main and conflicts: resolve by merging main"). A PR that main
 # overtakes during the CI wait, and that passes every other check, is updated the same way at the
 # end; after MERGE_CHECK_MAX_ROUNDS updates (default 5) it exits 1 instead. --no-wait reads CI
-# as it is instead of watching; without it, the script first waits for the required checks to appear (GitHub creates them a
-# little after a push; MERGE_CHECK_APPEAR_TIMEOUT seconds, default 300), then watches them.
+# as it is instead of waiting for every required check to be reported and done. MERGE_CHECK_APPEAR_TIMEOUT (seconds, default 300) limits
+# each wait for GitHub to catch up: the checks, the new head after an update, its commit.
 # --allow-merge-only lets one file through the scope check that a merge resolution alone changed
 # (a reviewed compile fix the merge required, #2288); the reason is printed with it. Repeatable.
 # --local checks a local commit's squash onto origin/main without GitHub: the merge-tree, scope,
-# and revert checks only (a branch before it is pushed, or a constructed test case); --onto
+# merge-commit, and revert checks only (a branch before it is pushed, or a constructed test case); --onto
 # replaces origin/main (to replay an old merge: the squash commit's parent).
 # Run it from any checkout of the repository; it creates no branches and no files there.
 set -uo pipefail
@@ -64,15 +68,35 @@ trap 'rm -rf "$TMP"' EXIT
 
 # --- CI -------------------------------------------------------------------------------------
 if [ -z "$LOCAL" ]; then
+APPEAR_TIMEOUT=${MERGE_CHECK_APPEAR_TIMEOUT:-300}
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner) || exit 1
 echo "== PR #$PR: $(gh pr view "$PR" --json title -q .title)"
+gh api "repos/$REPO/branches/main" -q .protection.required_status_checks.contexts > "$TMP/required.json" || exit 1
+read_checks() {
+  gh pr checks "$PR" --json name,bucket > "$TMP/checks.json" 2>/dev/null
+  [ -s "$TMP/checks.json" ] || echo '[]' > "$TMP/checks.json"
+}
+# GitHub moves refs/pull/N/head a little after the PR's head: fetch until the commit is here.
+fetch_head() { # <the PR's head commit>, and main
+  local waited=0
+  while :; do
+    git fetch -q origin main "refs/pull/$PR/head" || { echo "git fetch failed" >&2; exit 1; }
+    git cat-file -e "$1^{commit}" 2>/dev/null && return
+    if [ "$waited" -ge "$APPEAR_TIMEOUT" ]; then
+      echo "NOT READY: #$PR's head ${1:0:9} could not be fetched in ${waited}s (refs/pull/$PR/head lags): run it again"
+      exit 1
+    fi
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
 # main requires up-to-date branches: bring a PR that is behind up to date, then check again (the
 # whole script, exec'd; MERGE_CHECK_ROUND counts the updates across the execs). Returns when the
 # PR is not behind main.
 update_if_behind() {
-  git fetch -q origin main "refs/pull/$PR/head" || { echo "git fetch failed" >&2; exit 1; }
   local pre_head round=${MERGE_CHECK_ROUND:-0} max=${MERGE_CHECK_MAX_ROUNDS:-5}
   pre_head=$(gh pr view "$PR" --json headRefOid -q .headRefOid) || exit 1
+  fetch_head "$pre_head"
   git merge-base --is-ancestor origin/main "$pre_head" && return
   git merge-tree --write-tree --no-messages origin/main "$pre_head" >/dev/null 2>&1
   case $? in
@@ -85,41 +109,44 @@ update_if_behind() {
     exit 1
   fi
   echo "   behind main: updating the branch (a merge commit, update $((round + 1)) of at most $max)"
-  gh pr update-branch "$PR" || { echo "NOT READY: #$PR behind main and conflicts: resolve by merging main"; exit 1; }
-  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    [ "$(gh pr view "$PR" --json headRefOid -q .headRefOid)" != "$pre_head" ] && break
+  gh pr update-branch "$PR" || { echo "NOT READY: #$PR behind main, and gh pr update-branch failed"; exit 1; }
+  local waited=0
+  while [ "$(gh pr view "$PR" --json headRefOid -q .headRefOid)" = "$pre_head" ]; do
+    if [ "$waited" -ge "$APPEAR_TIMEOUT" ]; then
+      echo "NOT READY: #$PR still has its old head ${waited}s after the update: run it again"
+      exit 1
+    fi
     sleep 5
+    waited=$((waited + 5))
   done
   rm -rf "$TMP"
   export MERGE_CHECK_ROUND=$((round + 1))
-  exec "$0" "${ARGS[@]}"
+  exec bash "$0" "${ARGS[@]}"
 }
 [ "$MERGE" = 1 ] && update_if_behind
 if [ "$WAIT" = 1 ]; then
-  # Right after a push GitHub has not created the check runs yet, and `gh pr checks --watch`
-  # returns at once with "no required checks reported": wait for them to appear first.
-  APPEAR_TIMEOUT=${MERGE_CHECK_APPEAR_TIMEOUT:-300}
-  waited=0
-  until [ "$(gh pr checks "$PR" --required --json name 2>/dev/null | jq length 2>/dev/null)" -gt 0 ] 2>/dev/null; do
-    if [ "$waited" -ge "$APPEAR_TIMEOUT" ]; then
-      echo "   no required checks appeared in ${APPEAR_TIMEOUT}s"
-      break
-    fi
-    [ "$waited" = 0 ] && echo "   waiting for the required checks to appear (up to ${APPEAR_TIMEOUT}s)..."
-    sleep 15
-    waited=$((waited + 15))
-  done
+  # GitHub reports a check only once its job is created: a little after the push, and for a job
+  # that joins others (`Linux (fmt, clippy, test)`) only when they are done. So wait for every
+  # required check by name, and give up when nothing runs that could still bring a missing one.
   echo "   waiting for the required checks..."
-  gh pr checks "$PR" --required --watch --interval 30 >/dev/null 2>&1
+  idle=0
+  until read_checks; state=$(jq -r --slurpfile required "$TMP/required.json" '
+      map(select(.bucket == "pending").name) as $pending
+      | if ($required[0] - (map(.name) - $pending)) == [] then "done"
+        elif $pending != [] then "running" else "idle" end' "$TMP/checks.json")
+    [ "$state" = done ]; do
+    if [ "$state" = running ]; then idle=0; else idle=$((idle + 30)); fi
+    [ "$idle" -le "$APPEAR_TIMEOUT" ] || break
+    sleep 30
+  done
 fi
 echo "== CI"
-gh pr checks "$PR" --json name,bucket > "$TMP/checks.json" 2>/dev/null || echo '[]' > "$TMP/checks.json"
-gh pr checks "$PR" --required --json name > "$TMP/required.json" 2>/dev/null || echo '[]' > "$TMP/required.json"
-if [ "$(jq length "$TMP/required.json")" = 0 ]; then
-  fail "no required checks reported yet"
-fi
+read_checks
+while IFS= read -r name; do
+  fail "required check '$name' is not reported yet"
+done < <(jq -r --slurpfile required "$TMP/required.json" '$required[0] - map(.name) | .[]' "$TMP/checks.json")
 while IFS=$'\t' read -r bucket name; do
-  if jq -e --arg n "$name" 'any(.[]; .name == $n)' "$TMP/required.json" >/dev/null; then
+  if jq -e --arg n "$name" 'index($n)' "$TMP/required.json" >/dev/null; then
     case $bucket in
       pass|skipping) ok "$name: $bucket" ;;
       *) fail "required check '$name': $bucket" ;;
@@ -135,7 +162,7 @@ done < <(jq -r '.[] | [.bucket, .name] | @tsv' "$TMP/checks.json")
 gh pr view "$PR" --json headRefName,headRefOid,comments,commits > "$TMP/pr.json"
 HEAD_SHA=$(jq -r .headRefOid "$TMP/pr.json")
 BRANCH=$(jq -r .headRefName "$TMP/pr.json")
-git fetch -q origin main "refs/pull/$PR/head" || { echo "git fetch failed" >&2; exit 1; }
+fetch_head "$HEAD_SHA"
 else
   HEAD_SHA=$(git rev-parse --verify "$LOCAL^{commit}") || exit 1
   BRANCH=$LOCAL
@@ -143,7 +170,6 @@ fi
 
 # --- The squash, computed locally -------------------------------------------------------------
 MAIN=$(git rev-parse --verify "${ONTO:-origin/main}^{commit}") || exit 1
-# The last main the branch has, moved by each merge of main into it.
 BASE=$(git merge-base "$MAIN" "$HEAD_SHA")
 echo "== Squash of $BRANCH (${HEAD_SHA:0:9}) onto main (${MAIN:0:9}), merge base ${BASE:0:9}"
 
@@ -221,7 +247,9 @@ for p in ${ALLOW_PATHS[@]+"${ALLOW_PATHS[@]}"}; do
   for u in ${ALLOWED_USED[@]+"${ALLOWED_USED[@]}"}; do [ "$u" = "$p" ] && used=1; done
   [ "$used" = 1 ] || warn "--allow-merge-only $p: not a file changed only by a merge (unused)"
 done
-if [ -z "$OUTSIDE" ]; then
+if [ ! -s "$TMP/squash.names" ]; then
+  echo "none  scope: the squash changes no file"
+elif [ -z "$OUTSIDE" ]; then
   if [ "${#ALLOWED_USED[@]}" = 0 ]; then
     ok "scope: every changed file was changed by the branch's own commits"
   else
@@ -232,9 +260,29 @@ else
   while read -r f; do echo "        $f"; done <<<"$OUTSIDE"
 fi
 
+# --- The branch's merge commits ----------------------------------------------------------------
+# --remerge-diff merges the parents again, in a temporary object store, and compares the commit
+# with that: what is left was done by hand.
+echo "== Merge commits"
+MERGES=$(git rev-list --merges "$MAIN..$HEAD_SHA") || exit 1
+[ -n "$MERGES" ] || echo "none  the branch has no merge commits"
+for m in $MERGES; do
+  git show --remerge-diff --irreversible-delete --no-color --no-ext-diff --format= "$m" > "$TMP/by-hand" 2>&1 \
+    || { cat "$TMP/by-hand" >&2; exit 1; }
+  if [ ! -s "$TMP/by-hand" ]; then
+    ok "$(git log -1 --format='%h %s' "$m"): as git merges it"
+    continue
+  fi
+  warn "$(git log -1 --format='%h %s' "$m"): changed by hand, read it:"
+  head -n 200 "$TMP/by-hand" | sed 's/^/        /'
+  LINES_N=$(wc -l < "$TMP/by-hand" | tr -d ' ')
+  [ "$LINES_N" -le 200 ] || echo "        ... $((LINES_N - 200)) more lines: git show --remerge-diff ${m:0:9}"
+done
+
 # --- Revert audit ------------------------------------------------------------------------------
-# The rule: a file is reverted only when the squash undoes a change main made after the merge
-# base; what the branch already had of main, it may change like any of its own work (#3681).
+# The rule: a file is reverted only when the squash undoes a change main made after the branch last
+# changed the file itself, by a commit or by hand in a merge; what the branch already had of main
+# then, it may change like any of its own work (#3681).
 # A hunk of main commit C is undone when the squash's file looks like the file before C there
 # (C's hunk applies forward) and no longer like after it (it does not apply in reverse), while
 # main itself still has C's change (it applies in reverse to main's file).
@@ -253,19 +301,22 @@ split_hunks() { # <patch> <prefix>: one file per hunk, each with the patch's hea
 }
 
 echo "== Revert audit"
-REVERTS=0
+REVERTS=0 JUDGED=0
+# Each commit of the branch, newest first, with the files it changed; a merge's, those by hand.
+git log --topo-order --remerge-diff --no-renames --name-only --format='commit %H' \
+  "$MAIN..$HEAD_SHA" > "$TMP/touched" || { echo "git log --remerge-diff failed" >&2; exit 1; }
 while IFS=$'\t' read -r status path; do
-  main_changed=$(git rev-list -n 1 "$BASE..$MAIN" -- "$path")
+  last=$(P=$path awk '/^commit / { c = $2; next } $0 == ENVIRON["P"] { print c; exit }' "$TMP/touched")
+  base=$(git merge-base "$MAIN" "${last:-$HEAD_SHA}") || { echo "git merge-base failed" >&2; exit 1; }
+  main_changed=$(git rev-list -n 1 "$base..$MAIN" -- "$path")
+  # Deleting what main changed since is a conflict, unless the branch moved the file and git carried
+  # main's change along (#3704): never a revert here.
   if [ "$status" = D ]; then
-    if [ -n "$main_changed" ]; then
-      fail "deletes $path, which main changed after the merge base ($(git log -1 --format='%h %s' "$main_changed"))"
-      REVERTS=$((REVERTS + 1))
-    else
-      warn "deletes $path"
-    fi
+    warn "deletes $path${main_changed:+, which main changed since ($(git log -1 --format='%h %s' "$main_changed")): moved?}"
     continue
   fi
   [ -n "$main_changed" ] || continue
+  JUDGED=$((JUDGED + 1))
   new=$(git rev-parse "$TREE:$path")
   # Whole file: the squash's version equals an older version of main's.
   hit=
@@ -279,12 +330,12 @@ while IFS=$'\t' read -r status path; do
     REVERTS=$((REVERTS + 1))
     continue
   fi
-  # Hunks: of each main commit after the merge base that touched the file.
+  # Hunks: of each such main commit that touched the file.
   [ "$status" = M ] || continue
   rm -rf "$TMP/new" "$TMP/main" "$TMP"/hunk.*
   put "$TMP/new" "$path" "$new"
   put "$TMP/main" "$path" "$(git rev-parse "$MAIN:$path")"
-  for c in $(git rev-list --no-merges "$BASE..$MAIN" -- "$path"); do
+  for c in $(git rev-list --no-merges "$base..$MAIN" -- "$path"); do
     git diff --no-color --no-ext-diff --no-renames "$c^" "$c" -- "$path" > "$TMP/c.patch"
     rm -f "$TMP"/hunk.*
     split_hunks "$TMP/c.patch" "$TMP/hunk."
@@ -297,7 +348,11 @@ while IFS=$'\t' read -r status path; do
     done
   done
 done < "$TMP/squash"
-[ "$REVERTS" = 0 ] && ok "no reverts of main's work"
+if [ "$JUDGED" = 0 ]; then
+  echo "none  nothing to judge: main changed no file the squash keeps after the branch last did"
+elif [ "$REVERTS" = 0 ]; then
+  ok "no reverts of main's work, in the $JUDGED file(s) main changed after the branch last did"
+fi
 
 # --- Review ------------------------------------------------------------------------------------
 if [ -z "$LOCAL" ]; then
