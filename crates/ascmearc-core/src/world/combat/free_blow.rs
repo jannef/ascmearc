@@ -24,7 +24,7 @@
 //! from a stream of the approach's own, never the gameplay stream.
 
 use super::melee::MeleeBlow;
-use super::weapon_ability::Fired;
+use super::powers::{Fired, Moment};
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Category, Profile, Strike};
 use crate::content::{ObjectId, Stance, Trigger};
@@ -201,10 +201,11 @@ impl World {
             let fired = Fired {
                 other: attacker,
                 kind: AttackKind::Melee,
+                with: None,
                 skills: self.held_skills(target),
                 blow: None,
             };
-            self.weapon_trigger(target, Trigger::Parried, fired, events);
+            self.trigger(target, Moment::On(Trigger::Parried), fired, events);
         }
         let cue = Cue::Attacked { parried };
         let mut next = self.free_blow(attacker, target, cue);

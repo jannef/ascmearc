@@ -5,7 +5,7 @@
 //! from the abilities menu's Birth sign group and dispatched with the other actives by
 //! `World::use_gift` in `gifts.rs`; what a frightened creature does ([`World::frightened`],
 //! read by the AI); and Horn of plenty's healing. The picks that change a gift's numbers are
-//! read where the gift's rule lives: Relentless fury in `World::relentless`, Petrifying gaze in
+//! read where the gift's rule lives: Relentless fury in `gifts.rs`, Petrifying gaze in
 //! the stare, Wildfire in `World::blaze`, Second rising in `World::rise_from_ashes`; the
 //! passive picks are one read each at their hooks (Another head in `World::healing_rate`, Deep
 //! roots in `eat.rs`, Undertow in `World::step_price`, Tentacles in `Actor::off_hand_blow`,

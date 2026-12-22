@@ -2,7 +2,9 @@
 //! Fambles, the coins first, the disarm, the contest, a killing blow, and the load's
 //! refusals.
 
+use super::pilfer::{Taken, taken};
 use crate::action::AttackKind;
+use crate::content::Pilfer;
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{CONTENT, said, scene, times_said};
@@ -99,6 +101,22 @@ fn snaffling() -> World {
     let foe = kobold(&w);
     w.state.actors.get_mut(&foe).expect("kobold").hp = 10_000;
     w
+}
+
+#[test]
+fn a_roll_below_the_disarm_takes_the_weapon_and_below_both_a_stack() {
+    let p = Pilfer {
+        chance: 30,
+        contest: true,
+        disarm: 10,
+        skill: None,
+    };
+    let stack = |contest| Some(Taken::Stack { contest });
+    assert_eq!(
+        [9, 10, 39, 40].map(|roll| taken(p, roll, false)),
+        [Some(Taken::Weapon), stack(true), stack(true), None]
+    );
+    assert_eq!(taken(p, 10, true), stack(false), "the dead contest nothing");
 }
 
 #[test]

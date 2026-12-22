@@ -4,6 +4,7 @@
 //! rust; a troll's pace and what stops it.
 
 use super::corrode::chance;
+use super::powers::{Fired, Moment};
 use crate::action::AttackKind;
 use crate::content::ItemHarm;
 use crate::item_parts::ItemPart;
@@ -53,7 +54,15 @@ fn damaged(w: &World, item: usize) -> bool {
 fn hits(w: &mut World, (attacker, target): (ActorId, ActorId), n: usize) {
     for _ in 0..n {
         let skills = w.skills_of(attacker, AttackKind::Melee, None);
-        w.corrode((attacker, target), (AttackKind::Melee, None, skills));
+        let hit = |other| Fired {
+            other,
+            kind: AttackKind::Melee,
+            with: None,
+            skills,
+            blow: None,
+        };
+        w.trigger(attacker, Moment::HarmDone, hit(target), &mut Vec::new());
+        w.trigger(target, Moment::HarmTaken, hit(attacker), &mut Vec::new());
     }
 }
 

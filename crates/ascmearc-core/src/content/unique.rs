@@ -347,7 +347,7 @@ pub struct Barefoot {
 }
 
 /// A [`Power::Pilfer`]: when a blow takes, and what more comes of it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Pilfer {
     /// The chance in a hundred that a hit takes one thing from its target's pack.
     pub chance: u8,

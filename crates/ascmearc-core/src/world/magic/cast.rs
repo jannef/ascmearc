@@ -1154,7 +1154,7 @@ impl World {
                 self.ambushed((by, target), unseen, blow);
                 self.armour_struck((by, target), blow.strike);
                 self.spell_practised(target, skills, blow, made);
-                let spell = (AttackKind::Spell, skills);
+                let spell = (AttackKind::Spell, None, skills);
                 self.sneak_trigger((by, target), spell, (unseen, blow), made);
                 (blow.damage, blow.strike, caught)
             }
@@ -1204,7 +1204,7 @@ impl World {
         }
         let player = self.state.player;
         let kind = AttackKind::Spell;
-        self.resolve_triggers((player, target), (kind, skills), blow, made);
+        self.resolve_triggers((player, target), (kind, None, skills), blow, made);
     }
 }
 

@@ -2,15 +2,17 @@
 //! each changes the one rule it names, the two actives are used from the abilities menu with
 //! their cooldowns, and a character born under another sign keeps the rule as it was.
 
+use super::gifts::{Streak, streak_at};
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
-use crate::combat::{Blow, Profile, Strike};
+use crate::combat::{Blow, Strike};
 use crate::content::{Sign, SignActive, StatusId};
 use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{CONTENT as BUILTIN, last, run};
+use crate::world::combat::powers_tests::aimed;
 use crate::world::*;
 
 /// A human warrior in `scenario` (seed 7), born under the `element` `animal` (`None`: under no
@@ -118,46 +120,44 @@ fn slip_away_makes_a_step_out_of_reach_cheaper() {
 }
 
 #[test]
+fn a_streak_counts_the_blows_before_at_the_same_foe_this_turn_or_the_last() {
+    let (foe, other) = (ActorId(1), ActorId(2));
+    let streak = Some(Streak {
+        target: foe,
+        count: 4,
+        turn: 10,
+    });
+    let at = |target, turn| streak_at(streak, target, turn);
+    assert_eq!([at(foe, 10), at(foe, 11), at(foe, 12)], [4, 4, 0]);
+    assert_eq!((at(other, 10), streak_at(None, foe, 10)), (0, 0));
+}
+
+#[test]
 fn relentless_lands_more_surely_blow_after_blow_at_one_foe() {
     let mut w = born("showcase", Some(("wood", "manticore")));
     let me = w.player_pos();
     let player = w.state.player;
     let kobold = foe_at(&mut w, me.step(Dir::E));
-    let profile = Profile {
-        to_hit: 0,
-        ..w.state.player().melee(w.content())
+    let profile = w.state.player().melee(w.content());
+    let sharper = |w: &mut World, other: ActorId, kind: AttackKind| {
+        aimed(w, (player, other), kind, &profile).to_hit
     };
     let mut hits = Vec::new();
     for _ in 0..5 {
-        hits.push(
-            w.relentless(player, kobold, AttackKind::Melee, profile.clone())
-                .to_hit,
-        );
+        hits.push(sharper(&mut w, kobold, AttackKind::Melee));
         w.state.turn += 1;
     }
     assert_eq!(hits, [0, 1, 2, 3, 3], "+1 a blow, to +3");
     // Another foe starts it over; so does a turn spent on anything else.
     let other = ActorId(999);
-    assert_eq!(
-        w.relentless(player, other, AttackKind::Melee, profile.clone())
-            .to_hit,
-        0
-    );
+    assert_eq!(sharper(&mut w, other, AttackKind::Melee), 0);
     w.state.turn += 2;
-    assert_eq!(
-        w.relentless(player, other, AttackKind::Melee, profile.clone())
-            .to_hit,
-        0
-    );
+    assert_eq!(sharper(&mut w, other, AttackKind::Melee), 0);
     // A shot is no blow; and without the gift no streak is kept.
-    assert_eq!(
-        w.relentless(player, other, AttackKind::Ranged, profile.clone())
-            .to_hit,
-        0
-    );
+    assert_eq!(sharper(&mut w, other, AttackKind::Ranged), 0);
     let mut plain = born("showcase", None);
     let kobold = foe_at(&mut plain, me.step(Dir::E));
-    plain.relentless(player, kobold, AttackKind::Melee, profile.clone());
+    sharper(&mut plain, kobold, AttackKind::Melee);
     assert_eq!(plain.state.player().rare().streak, None);
 }
 

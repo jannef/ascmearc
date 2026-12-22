@@ -124,7 +124,7 @@ super::table::record!(MaterialDef: MaterialId = "material");
 
 /// A kind of item damage (`world/combat/item_damage.rs`): what leaves an item
 /// damaged, the smith's one state ([`crate::magic::Worked`]), and destroys one damaged already.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ItemHarm {
     /// Acid eating at it (the hezrou's filth, the ember beetle's blood, a pudding).

@@ -14,10 +14,10 @@
 //! Sworn foe is here too: against a creature whose type carries a sworn tag, the player's attacks
 //! hit likelier and do more damage.
 
-use super::weapon_ability::Fired;
+use super::powers::{Fired, Moment};
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::{Trait, Trigger, WeaponSkillId};
+use crate::content::{ObjectId, Trait, Trigger, WeaponSkillId};
 use crate::skills::Use;
 use crate::world::{ActorId, AttackSkills, World};
 
@@ -203,7 +203,7 @@ impl World {
     pub(in crate::world) fn sneak_trigger(
         &mut self,
         (attacker, target): (ActorId, ActorId),
-        (kind, skills): (AttackKind, AttackSkills),
+        (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
         (unseen, blow): (bool, Blow),
         events: &mut Vec<Event>,
     ) {
@@ -213,10 +213,11 @@ impl World {
         let fired = Fired {
             other: target,
             kind,
+            with,
             skills,
             blow: Some(blow),
         };
-        self.weapon_trigger(attacker, Trigger::SneakAttack, fired, events);
+        self.trigger(attacker, Moment::On(Trigger::SneakAttack), fired, events);
     }
 
     /// `profile` of an attack by `attacker` at `target`, with Sworn foe's to-hit and damage when

@@ -14,27 +14,23 @@
 
 use crate::action::AttackKind;
 use crate::combat::Profile;
-use crate::content::Power;
-use crate::world::{ActorId, World};
+use crate::content::{Content, Power};
+use crate::world::{Actor, ActorId, World};
 
-impl World {
-    /// `profile` against `target`: with every bane it carries for a trait `target` has.
-    pub(in crate::world) fn baned(&self, target: ActorId, mut profile: Profile) -> Profile {
-        if profile.banes.is_empty() {
-            return profile;
-        }
-        let Some(them) = self.state.actors.get(&target) else {
-            return profile;
-        };
-        let more: i32 = (profile.banes.iter())
-            .filter(|(tag, _)| them.is_named(&self.content, tag))
+use super::powers::CombatPower;
+
+impl Profile {
+    /// Its bane of `them`: every one it carries for a trait of theirs, together.
+    pub(in crate::world) fn bane_of(&self, content: &Content, them: &Actor) -> Option<CombatPower> {
+        let more: i32 = (self.banes.iter())
+            .filter(|(tag, _)| them.is_named(content, tag))
             .map(|(_, value)| value)
             .sum();
-        profile.to_hit += more;
-        profile.bonus += more;
-        profile
+        (more != 0).then_some(CombatPower::Bane(more))
     }
+}
 
+impl World {
     /// `profile` of a shot (`kind`) by `attacker` against `target`: with its launcher's Feller
     /// bonus if `target` is larger than its size (module docs).
     pub(in crate::world) fn felled(

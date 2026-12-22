@@ -72,7 +72,7 @@ fn normal_speed() -> u32 {
 /// `world/combat/corrode.rs`): the chance in percent (1 to 100) that a blow damages gear, whose,
 /// and by what kind of item damage (acid, rust, or fire; the material's `resists` of that kind
 /// withstands it, `world/combat/item_damage.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Corrodes {
     pub chance: u8,
@@ -92,7 +92,7 @@ pub struct Disarms {
 }
 
 /// Whose gear a creature's acid eats.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CorrodesWhat {
     /// A hit of its that lands eats at a piece the target wears (its filth, the hezrou's).

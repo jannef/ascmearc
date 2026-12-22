@@ -30,12 +30,13 @@
 //! player's pack alone, so a creature's gear is never eaten.
 
 use super::item_damage::Harmed;
+use super::powers::{CombatPower, Fired};
 use crate::action::AttackKind;
-use crate::content::{CorrodesWhat, ItemHarm, ObjectId};
+use crate::content::{Content, Corrodes, CorrodesWhat, ItemHarm};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
 use crate::rng::draw;
-use crate::world::{ActorId, AttackSkills, World};
+use crate::world::{Actor, ActorId, World};
 
 /// The chance in percent that harm of `chance` reaches the gear of one who resists its damage
 /// type by `resistance` percent: halved (rounded down) for any resistance at all.
@@ -81,38 +82,42 @@ pub(super) const fn lines(kind: ItemHarm) -> Lines {
     }
 }
 
+impl Actor {
+    /// Its harm to the gear of `them`, the player, on side `what`, from a hit of `kind`: their
+    /// armour when the hit was its own, their weapon when it was theirs on it.
+    pub(super) fn corrodes(
+        &self,
+        content: &Content,
+        kind: AttackKind,
+        what: CorrodesWhat,
+        them: Option<&Actor>,
+    ) -> Option<CombatPower> {
+        let harm = content.creature(self.creature).corrodes?;
+        let player = them.is_some_and(|a| a.key.is_player());
+        // The player's own touch eats no weapon of theirs.
+        let own = self.key.is_player() && what == CorrodesWhat::Weapon;
+        (kind == AttackKind::Melee && player && !own && harm.what.eats(what))
+            .then_some(CombatPower::Corrode(what, harm))
+    }
+}
+
 impl World {
-    /// A melee hit by `attacker` landed on `target`, struck `with` what [`World::resolve`] names,
-    /// drawing on `skills` ([`crate::world::Actor::struck_with`]): the harm of either reaches the
-    /// player's gear, as the module docs say.
+    /// `harm` of actor `bearer`'s reaches the player's gear on side `what`, by the melee hit `on`
+    /// (module docs).
     pub(super) fn corrode(
         &mut self,
-        (attacker, target): (ActorId, ActorId),
-        (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
+        bearer: ActorId,
+        (what, harm): (CorrodesWhat, Corrodes),
+        on: Fired,
     ) {
         let player = self.state.player;
-        if kind != AttackKind::Melee || self.state.death.is_some() {
-            return;
-        }
-        let (bearer, what) = if target == player {
-            (attacker, CorrodesWhat::Armour)
-        } else if attacker == player {
-            (target, CorrodesWhat::Weapon)
-        } else {
-            return;
-        };
-        let harm =
-            (self.actor_or_fallen(bearer)).and_then(|a| self.content.creature(a.creature).corrodes);
-        let Some(harm) = harm.filter(|a| a.what.eats(what)) else {
-            return;
-        };
         let resistance = (self.content.damage_type_id(harm.kind.id()))
             .map_or(0, |t| self.resistances_of(player).get(Some(t)));
         let mut rng = draw!(self, "corrode/{}", self.state.actors.key(bearer));
         if !rng.chance(chance(harm.chance, resistance)) {
             return;
         }
-        let struck = (self.state.player()).struck_with(&self.content, with, skills);
+        let struck = (self.state.player()).struck_with(&self.content, on.with, on.skills);
         let exposed = self.exposed(what, struck);
         if exposed.is_empty() {
             return;

@@ -8,7 +8,7 @@
 //!   [`Trigger::SpellBlocked`] for the target, with what it holds (`cast.rs::cast_single`, the
 //!   one place a spell's attack roll is made). A miss by Parry or Dexterity, a fumble, and every
 //!   spell with no attack roll (bursts, cones, lines, hexes asking a check) raise nothing.
-//! - **Effect**: [`WeaponDoes::ReflectSpell`] in [`World::weapon_trigger`], the one place triggered
+//! - **Effect**: [`WeaponDoes::ReflectSpell`] in [`World::use_ability`], the one place triggered
 //!   abilities fire, only marks the reflector ([`World::count_reflection`]) while its `per_turn` cap
 //!   allows; the cast code then casts the spell again ([`World::turn_back`]): from the reflector's
 //!   cell back along the way it came (cells it flew through empty) at its caster, with the
@@ -28,7 +28,7 @@
 //! [`WeaponDoes::ReflectSpell`]: crate::content::WeaponDoes::ReflectSpell
 
 use super::fight::creature;
-use super::weapon_ability::Fired;
+use super::powers::{Fired, Moment};
 use crate::action::{AttackKind, Event, SpellShape};
 use crate::combat::{Blow, Category};
 use crate::content::{Shape, SpellData, Trigger};
@@ -114,10 +114,11 @@ impl World {
         let fired = Fired {
             other: caster,
             kind: AttackKind::Spell,
+            with: None,
             skills: self.held_skills(reflector),
             blow: Some(Blow::missed(Some(Category::Shield))),
         };
-        self.weapon_trigger(reflector, Trigger::SpellBlocked, fired, events);
+        self.trigger(reflector, Moment::On(Trigger::SpellBlocked), fired, events);
         self.reflection.turning.take().filter(|&r| r == reflector)?;
         let back = (path.iter().rev().skip(1).copied()).chain([here]).collect();
         Some(Turned {
