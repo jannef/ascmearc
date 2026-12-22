@@ -379,7 +379,7 @@ pub enum Unavailable {
     /// components design §9, `world/magic/material.rs`).
     NoMaterial(crate::content::SpellMaterial),
     /// What the body the actor has in a form refuses (a bear casts nothing,
-    /// `World::refuse_in_body`): that body's type.
+    /// `World::why_not_in_body`): that body's type.
     InBody(crate::content::CreatureId),
 }
 

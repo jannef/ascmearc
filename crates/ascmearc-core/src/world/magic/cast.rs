@@ -73,7 +73,6 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::position_text;
 use crate::action::{AttackKind, Event, ReadTarget, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
-use crate::content::data_line;
 use crate::content::{
     Bolt, Burst, Content, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose, StatusId,
     Trait, merge_rider,
@@ -566,29 +565,7 @@ impl World {
         for disease in sick {
             self.end_disease(player, disease, events);
         }
-        let content = self.content.clone();
-        // Lines of data, by their keys (`docs/dev/localization.md` "Lines of data").
-        let said: Vec<String> = (events[from..].iter())
-            .filter_map(|e| match *e {
-                Event::Disease {
-                    disease,
-                    news: crate::action::DiseaseNews::Recovered,
-                    ..
-                } => Some(data_line::disease_recovered(&content.disease(disease).id)),
-                Event::Status {
-                    status,
-                    began: false,
-                    ..
-                } => {
-                    let def = content.status(status);
-                    def.end.as_ref().map(|_| data_line::status_end(def))
-                }
-                _ => None,
-            })
-            .collect();
-        for key in said {
-            self.say(data_line::said(key));
-        }
+        self.say_ended(&events[from..]);
         self.spell_landed(cast, player, true);
         true
     }

@@ -1,13 +1,49 @@
 //! Key presses in plain play (`Gameplay::press` with no prompt open): every play command. The
 //! developer keys are `input::dev`.
 
-use super::{Gameplay, InputMode, KeyCommand, Pressed};
+use super::{Ask, Gameplay, InputMode, KeyCommand, Pressed};
 use crate::game::PlayerAction;
-use crate::ui::step_dialogs::{depart_dialog, step_dialog, step_screen};
+use crate::ui::step_dialogs::{depart_dialog, step_asks};
 use crate::ui::{Aim, AimKind, ScreenAction, ScreenName, quit_dialog};
 use ascmearc_core::ability::Ability;
 use ascmearc_core::beside::Beside;
+use ascmearc_core::content::ClassActive;
 use ascmearc_core::{Action, Dir, Positions};
+
+impl KeyCommand {
+    /// What a command that only opens a screen or uses an ability asks of the screens. An
+    /// ability's own key (unbound by default) uses it as the menu does.
+    fn opens(self) -> Option<ScreenAction> {
+        let name = match self {
+            KeyCommand::Quit => return Some(quit_dialog(true).into()),
+            KeyCommand::ThrowVoice => return Some(ScreenAction::UseAbility(Ability::ThrowVoice)),
+            KeyCommand::Disarm => return Some(ScreenAction::UseAbility(Ability::Disarm)),
+            KeyCommand::PickLock => return Some(ScreenAction::UseAbility(Ability::PickLock)),
+            KeyCommand::Steal => return Some(ScreenAction::UseAbility(Ability::Steal)),
+            KeyCommand::Roundhouse => {
+                let roundhouse = Ability::Class(ClassActive::Roundhouse);
+                return Some(ScreenAction::UseAbility(roundhouse));
+            }
+            KeyCommand::Throw => ScreenName::Throw,
+            KeyCommand::Inventory => ScreenName::Inventory,
+            KeyCommand::Equipment => ScreenName::Equipment,
+            KeyCommand::Character => ScreenName::Character,
+            KeyCommand::Skills => ScreenName::Skills,
+            KeyCommand::WeaponSkills => ScreenName::WeaponSkills,
+            KeyCommand::Stances => ScreenName::Stances,
+            KeyCommand::Talents => ScreenName::Talents,
+            KeyCommand::Eat => ScreenName::Eat,
+            KeyCommand::Read => ScreenName::Read,
+            KeyCommand::Quests => ScreenName::Quests,
+            KeyCommand::Messages => ScreenName::Messages,
+            KeyCommand::Abilities => ScreenName::Abilities,
+            KeyCommand::Help => ScreenName::Help,
+            KeyCommand::Cancel => ScreenName::Pause,
+            _ => return None,
+        };
+        Some(ScreenAction::Open(name))
+    }
+}
 
 impl Gameplay<'_> {
     /// Applies `command` in plain play, `repeat` whether its key is held, `last` the ability
@@ -18,252 +54,95 @@ impl Gameplay<'_> {
         repeat: bool,
         last: Option<Ability>,
     ) -> Option<Pressed> {
-        let game = self.game.as_ref()?;
-        let mut open: Option<ScreenAction> = None;
-        let next = match command {
+        let open = |screen| Some((InputMode::Normal, Some(screen)));
+        if let Some(screen) = command.opens() {
+            return open(screen);
+        }
+        let game = self.game?;
+        let view = game.world.perception();
+        let action = match command {
             KeyCommand::Missile => {
-                let view = game.world.perception();
-                if let Some(item) = view.ready_wand().or(view.ready_rod()) {
-                    InputMode::Aim(Aim::start(AimKind::Zap(item), &view, self.last))
+                let kind = if let Some(item) = view.ready_wand().or(view.ready_rod()) {
+                    Some(AimKind::Zap(item))
                 } else if view.ready_to_fire().is_some() {
-                    InputMode::Aim(Aim::start(AimKind::Fire, &view, self.last))
-                } else if let Some(item) = view.ready_to_throw() {
-                    InputMode::Aim(Aim::start(AimKind::Throw(item), &view, self.last))
+                    Some(AimKind::Fire)
                 } else {
-                    // Nothing ready (or no ammunition): the rules say so, and take no time.
-                    let here = view.viewer();
-                    self.actions.write(PlayerAction(Action::Fire(here)));
-                    InputMode::Normal
+                    view.ready_to_throw().map(AimKind::Throw)
+                };
+                if let Some(kind) = kind {
+                    return Some((InputMode::Aim(Aim::start(kind, &view, self.last)), None));
                 }
+                // Nothing ready (or no ammunition): the rules say so, and take no time.
+                Action::Fire(view.viewer())
             }
-            KeyCommand::Throw => {
-                open = Some(ScreenAction::Open(ScreenName::Throw));
-                InputMode::Normal
-            }
-            KeyCommand::Look => InputMode::Look(game.world.player_pos()),
-            KeyCommand::Rest => InputMode::Rest,
-            KeyCommand::Move(dir) => {
-                // Diving into deep water (Swim), leaving a shop owing anything, stepping onto a
-                // known trap, setting out on the overworld Fainting or Starving, or walking into
-                // something that offers an action asks first, in the dialog: one
-                // dialog a step, the first that applies. The dive comes first because it always
-                // asks, and any other dialog's "go on" would step in unasked;
-                // its own "Dive in" is a plain move, which the rules still judge (the keeper turns
-                // back one who owes). A held key stops there (repeats never open the dialog).
-                // Walking into an anvil opens Metalcraft's screen for the trained.
-                let view = game.world.perception();
-                let screen = step_dialog(&view, dir)
-                    .map(ScreenAction::from)
-                    .or_else(|| step_screen(&view, dir).map(ScreenAction::Open));
-                match screen {
-                    Some(screen) if !repeat => open = Some(screen),
-                    Some(_) => {}
-                    None => {
-                        self.actions.write(PlayerAction(Action::Move(dir)));
-                    }
-                }
-                InputMode::Normal
-            }
-            // A run's first step asks what a step would: the dialog's answer is a plain
-            // step; with nothing to ask, the run.
-            KeyCommand::Run(dir) => {
-                let view = game.world.perception();
-                let screen = step_dialog(&view, dir)
-                    .map(ScreenAction::from)
-                    .or_else(|| step_screen(&view, dir).map(ScreenAction::Open));
-                match screen {
-                    Some(screen) => open = Some(screen),
-                    None => {
-                        self.actions.write(PlayerAction(Action::Run(dir)));
-                    }
-                }
-                InputMode::Normal
-            }
-            KeyCommand::Pay => {
-                self.actions.write(PlayerAction(Action::Pay(None)));
-                InputMode::Normal
-            }
-            KeyCommand::Wait => {
-                self.actions.write(PlayerAction(Action::Wait));
-                InputMode::Normal
-            }
-            KeyCommand::SearchLong => {
-                let turns = game.world.content().search().turns;
-                self.actions.write(PlayerAction(Action::Search(turns)));
-                InputMode::Normal
-            }
-            KeyCommand::Descend => {
-                self.actions.write(PlayerAction(Action::Descend));
-                InputMode::Normal
-            }
+            KeyCommand::Look => return Some((InputMode::Look(game.world.player_pos()), None)),
+            KeyCommand::Rest => return Some((InputMode::Rest, None)),
+            // What a step asks first, a run's first step asks too: the dialog's answer is a plain
+            // step; with nothing to ask, the step or the run. A held key stops there (repeats
+            // never open the dialog).
+            KeyCommand::Move(dir) | KeyCommand::Run(dir) => match step_asks(&view, dir) {
+                Some(_) if repeat => return Some((InputMode::Normal, None)),
+                Some(screen) => return open(screen),
+                None if command == KeyCommand::Run(dir) => Action::Run(dir),
+                None => Action::Move(dir),
+            },
+            KeyCommand::Pay => Action::Pay(None),
+            KeyCommand::Wait => Action::Wait,
+            KeyCommand::SearchLong => Action::Search(view.content().search().turns),
+            KeyCommand::Descend => Action::Descend,
             // On an ending's place, `<` asks first whether to leave the campaign (the dialog's
             // "leave" sends `Action::Depart`); elsewhere it climbs.
-            KeyCommand::Ascend => {
-                match depart_dialog(&game.world.perception()) {
-                    Some(dialog) => open = Some(ScreenAction::from(dialog)),
-                    None => {
-                        self.actions.write(PlayerAction(Action::Ascend));
-                    }
-                }
-                InputMode::Normal
-            }
-            KeyCommand::PickUp => {
-                // One stack is picked up at once; several are chosen from on a screen. With
-                // nothing here, the core says so.
-                let view = game.world.perception();
-                let letters = match view.objects(view.viewer()).len() {
-                    0 => Some(Positions::default()),
-                    1 => Some(Positions::of([0])),
-                    _ => None,
-                };
-                match letters {
-                    Some(letters) => {
-                        self.actions.write(PlayerAction(Action::PickUp(letters)));
-                    }
-                    None => open = Some(ScreenAction::Open(ScreenName::PickUp)),
-                }
-                InputMode::Normal
-            }
-            KeyCommand::Drop => {
-                if game.world.perception().inventory().is_empty() {
-                    self.actions
-                        .write(PlayerAction(Action::Drop(Positions::default())));
-                } else {
-                    open = Some(ScreenAction::Open(ScreenName::Drop));
-                }
-                InputMode::Normal
-            }
-            KeyCommand::Inventory => {
-                open = Some(ScreenAction::Open(ScreenName::Inventory));
-                InputMode::Normal
-            }
-            KeyCommand::Equipment => {
-                open = Some(ScreenAction::Open(ScreenName::Equipment));
-                InputMode::Normal
-            }
-            KeyCommand::Character => {
-                open = Some(ScreenAction::Open(ScreenName::Character));
-                InputMode::Normal
-            }
-            KeyCommand::Skills => {
-                open = Some(ScreenAction::Open(ScreenName::Skills));
-                InputMode::Normal
-            }
+            KeyCommand::Ascend => match depart_dialog(&view) {
+                Some(dialog) => return open(dialog.into()),
+                None => Action::Ascend,
+            },
+            // One stack is picked up at once; several are chosen from on a screen. With
+            // nothing here, the core says so.
+            KeyCommand::PickUp => match view.objects(view.viewer()).len() {
+                0 => Action::PickUp(Positions::default()),
+                1 => Action::PickUp(Positions::of([0])),
+                _ => return open(ScreenAction::Open(ScreenName::PickUp)),
+            },
+            KeyCommand::Drop if view.inventory().is_empty() => Action::Drop(Positions::default()),
+            KeyCommand::Drop => return open(ScreenAction::Open(ScreenName::Drop)),
             KeyCommand::MoreAggressive | KeyCommand::MoreDefensive => {
-                let now = game.world.perception().own_stance();
+                let now = view.own_stance();
                 let next = if command == KeyCommand::MoreAggressive {
                     now.more_aggressive()
                 } else {
                     now.more_defensive()
                 };
-                let id = game.world.content().stances().id(next).to_string();
-                self.actions.write(PlayerAction(Action::SetStance(id)));
-                InputMode::Normal
-            }
-            KeyCommand::Stances => {
-                open = Some(ScreenAction::Open(ScreenName::Stances));
-                InputMode::Normal
-            }
-            KeyCommand::WeaponSkills => {
-                open = Some(ScreenAction::Open(ScreenName::WeaponSkills));
-                InputMode::Normal
-            }
-            KeyCommand::Talents => {
-                open = Some(ScreenAction::Open(ScreenName::Talents));
-                InputMode::Normal
-            }
-            KeyCommand::Eat => {
-                open = Some(ScreenAction::Open(ScreenName::Eat));
-                InputMode::Normal
-            }
-            KeyCommand::Read => {
-                open = Some(ScreenAction::Open(ScreenName::Read));
-                InputMode::Normal
-            }
-            KeyCommand::Quests => {
-                open = Some(ScreenAction::Open(ScreenName::Quests));
-                InputMode::Normal
-            }
-            KeyCommand::Messages => {
-                open = Some(ScreenAction::Open(ScreenName::Messages));
-                InputMode::Normal
+                Action::SetStance(view.content().stances().id(next).to_string())
             }
             // Kick asks always: any way may be kicked; so does the run prefix.
-            KeyCommand::Kick | KeyCommand::RunPrefix => InputMode::Direction(command),
-            KeyCommand::Open => self.beside(Beside::Open, InputMode::Direction(command)),
-            KeyCommand::Close => self.beside(Beside::Close, InputMode::Direction(command)),
-            KeyCommand::Abilities => {
-                open = Some(ScreenAction::Open(ScreenName::Abilities));
-                InputMode::Normal
-            }
+            KeyCommand::Kick => return Some((InputMode::Way(Ask::Kick), None)),
+            KeyCommand::RunPrefix => return Some((InputMode::Way(Ask::Run), None)),
+            KeyCommand::Open => return Some((self.beside(Beside::Open), None)),
+            KeyCommand::Close => return Some((self.beside(Beside::Close), None)),
+            // The one creature in view next to the player, at once; among several, ask which way.
+            KeyCommand::Chat => return Some((self.beside(Beside::Chat), None)),
             // The ability used last, again; with none yet, the menu to choose one.
             KeyCommand::RepeatAbility => {
-                open = Some(last.map_or(
+                return open(last.map_or(
                     ScreenAction::Open(ScreenName::Abilities),
                     ScreenAction::UseAbility,
                 ));
-                InputMode::Normal
             }
-            // An ability's own key (unbound by default) uses it as the menu does.
-            KeyCommand::ThrowVoice => {
-                open = Some(ScreenAction::UseAbility(Ability::ThrowVoice));
-                InputMode::Normal
+            // A pipe ready: smoked; a light ready (a lantern): its next mode, at once.
+            KeyCommand::UseTool if view.ready_pipe().or(view.ready_light()).is_some() => {
+                Action::UseTool
             }
-            KeyCommand::Disarm => {
-                open = Some(ScreenAction::UseAbility(Ability::Disarm));
-                InputMode::Normal
+            KeyCommand::UseTool if view.dig_refusal().is_none() => {
+                return Some((self.beside(Beside::Dig), None));
             }
-            KeyCommand::PickLock => {
-                open = Some(ScreenAction::UseAbility(Ability::PickLock));
-                InputMode::Normal
-            }
-            KeyCommand::Steal => {
-                open = Some(ScreenAction::UseAbility(Ability::Steal));
-                InputMode::Normal
-            }
-            KeyCommand::Roundhouse => {
-                let roundhouse = ascmearc_core::content::ClassActive::Roundhouse;
-                open = Some(ScreenAction::UseAbility(Ability::Class(roundhouse)));
-                InputMode::Normal
-            }
-            // The one creature in view next to the player, at once; among several, ask which way.
-            KeyCommand::Chat => self.beside(Beside::Chat, InputMode::Direction(command)),
-            KeyCommand::UseTool => {
-                let view = game.world.perception();
-                if view.ready_pipe().is_some() || view.ready_light().is_some() {
-                    // A pipe ready: smoked; a light ready (a lantern): its next mode, at once.
-                    self.actions.write(PlayerAction(Action::UseTool));
-                    InputMode::Normal
-                } else if view.dig_refusal().is_none() {
-                    self.beside(Beside::Dig, InputMode::Direction(command))
-                } else {
-                    // Nothing to dig with, or untrained in Mining: the rules say so ("You have no
-                    // digging tool ready.").
-                    self.actions.write(PlayerAction(Action::Dig(Dir::N)));
-                    InputMode::Normal
-                }
-            }
-            KeyCommand::Help => {
-                open = Some(ScreenAction::Open(ScreenName::Help));
-                InputMode::Normal
-            }
-            KeyCommand::Cancel => {
-                open = Some(ScreenAction::Open(ScreenName::Pause));
-                InputMode::Normal
-            }
-            KeyCommand::Quit => {
-                open = Some(quit_dialog(true).into());
-                InputMode::Normal
-            }
-            // Other contexts' commands (aiming's, `--more--`'s, the screens'): `command_in`
-            // never finds them here.
-            KeyCommand::PrevTarget
-            | KeyCommand::MoreNext
-            | KeyCommand::MoreSkip
-            | KeyCommand::Back
-            | KeyCommand::TextBack
-            | KeyCommand::PrevPage => InputMode::Normal,
+            // Nothing to dig with, or untrained in Mining: the rules say so ("You have no
+            // digging tool ready.").
+            KeyCommand::UseTool => Action::Dig(Dir::N),
+            // The commands `opens` read, and other contexts' (aiming's, `--more--`'s, the
+            // screens'), which `command_in` never finds here.
+            _ => return Some((InputMode::Normal, None)),
         };
-        Some((next, open))
+        self.actions.write(PlayerAction(action));
+        Some((InputMode::Normal, None))
     }
 }

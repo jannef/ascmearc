@@ -61,15 +61,12 @@ pub struct TalentsScreen {
 }
 
 impl TalentsScreen {
-    /// The page for the player's talents and the others (`None` outside a run: none).
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
+    /// The page for the player's talents and the others.
+    pub fn new(view: &PerceptionView<'_>) -> Self {
         let mut screen = Self {
             items: Vec::new(),
             lines: Vec::new(),
             selected: 0,
-        };
-        let Some(view) = view else {
-            return screen;
         };
         let content = view.content();
         let book = content.talents();
@@ -282,7 +279,7 @@ mod tests {
         ]);
         let world =
             World::start_run(content, "showcase", Some(1), Some(&spec), None, true).expect("world");
-        let mut screen = TalentsScreen::new(Some(&world.perception()));
+        let mut screen = TalentsScreen::new(&world.perception());
         let drawn = text(&screen, 40);
         assert!(drawn.contains("Your talents"), "{drawn}");
         assert!(drawn.contains("Healthy"), "{drawn}");

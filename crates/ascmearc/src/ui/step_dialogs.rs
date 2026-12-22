@@ -14,10 +14,19 @@ use ascmearc_core::lang::{Arg, Phrase};
 use ascmearc_core::perception::{CellView, PerceptionView, ShopView};
 use ascmearc_core::{Action, Dir, Positions};
 
+/// What a step in `dir` asks first, if anything: a dialog ([`step_dialog`]) or the screen it opens
+/// instead ([`step_screen`]).
+pub(crate) fn step_asks(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenAction> {
+    (step_dialog(view, dir).map(ScreenAction::from))
+        .or_else(|| step_screen(view, dir).map(ScreenAction::Open))
+}
+
 /// The dialog a step in `dir` asks first, if any: diving into deep water, leaving a shop owing,
 /// stepping onto a known trap, setting out hungry on the overworld, an offer, or going out
-/// where an ending is offered (see the movement arm of `Gameplay::play`, `input/play.rs`).
-pub(crate) fn step_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
+/// where an ending is offered. One dialog a step, the first that applies: the dive comes first
+/// because it always asks, and any other dialog's "go on" would step in unasked; its own "Dive in"
+/// is a plain move, which the rules still judge (the keeper turns back one who owes).
+fn step_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
     (deep_water_dialog(view, dir))
         .or_else(|| leaving_dialog(view, dir))
         .or_else(|| trap_dialog(view, dir))
@@ -296,7 +305,7 @@ fn offered_at(view: &PerceptionView<'_>, dir: Dir) -> Option<(TerrainId, Offer)>
 /// The screen a step in `dir` opens instead, if any: walking into an anvil opens the profession
 /// screen of Temper's skill, Metalcraft, with all its recipes, for one trained in it (the owner);
 /// untrained, Temper's own list.
-pub(crate) fn step_screen(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenName> {
+fn step_screen(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenName> {
     let (_, offer) = offered_at(view, dir)?;
     if offer != Offer::Temper {
         return None;

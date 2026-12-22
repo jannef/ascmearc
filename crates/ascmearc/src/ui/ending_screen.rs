@@ -71,21 +71,17 @@ impl EndScreen {
         }
     }
 
-    /// The screen for the run's ending; `None` (a run still going, or none) shows that nothing
-    /// has ended.
-    pub fn ending(view: Option<&PerceptionView<'_>>) -> Self {
-        let ended = view.and_then(|v| {
-            let ending = v.ending()?;
-            Some((v, ending, v.content().ending(&ending.id)?))
-        });
-        let Some((view, ending, row)) = ended else {
+    /// The screen for the run's ending; a run still going shows that nothing has ended.
+    pub fn ending(view: &PerceptionView<'_>) -> Self {
+        let content = view.content();
+        let ended = (view.ending()).and_then(|e| Some((e, content.ending(&e.id)?)));
+        let Some((ending, row)) = ended else {
             return Self::new(ScreenName::Ending, ui(T::NOTHING), vec![Part::Gap]);
         };
         let heading = ui(match row.outcome {
             EndingOutcome::Victory => T::VICTORY,
             EndingOutcome::Loss => T::LOSS,
         });
-        let content = view.content();
         let mut parts = vec![Part::Title(data_line(row.line("title"))), Part::Gap];
         for paragraph in view.epilogue() {
             parts.extend([Part::Paragraph(ui_msg(paragraph)), Part::Gap]);
@@ -220,7 +216,7 @@ mod tests {
     }
 
     fn drawn(w: &World) -> (EndScreen, String) {
-        let screen = EndScreen::ending(Some(&w.perception()));
+        let screen = EndScreen::ending(&w.perception());
         let shown = draw_at(&screen, 80, 40);
         (screen, shown)
     }
@@ -272,8 +268,7 @@ mod tests {
 
     #[test]
     fn a_short_console_scrolls_under_the_heading() {
-        let mut screen =
-            EndScreen::ending(Some(&ended("move:W pickup move:W*4 depart").perception()));
+        let mut screen = EndScreen::ending(&ended("move:W pickup move:W*4 depart").perception());
         // The arrows beside the text, besides the footer's `↑↓`.
         let arrows = |t: &str| (t.matches('↑').count() - 1, t.matches('↓').count() - 1);
         let top = draw_at(&screen, 80, 25);

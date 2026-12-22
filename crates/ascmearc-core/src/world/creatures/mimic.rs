@@ -65,7 +65,11 @@ impl World {
     /// kicking, a step into it): a disguised mimic there is revealed and strikes them, and the
     /// action is refused with no time (`Some(Spent::NoTime)`); `None` where no mimic hides.
     /// A mimic the player sees for what it is (Chest-wise) is no chest to them: `None`.
-    pub(in crate::world) fn touch(&mut self, p: Pos, events: &mut Vec<Event>) -> Option<Spent> {
+    pub(in crate::world) fn touch_chest(
+        &mut self,
+        p: Pos,
+        events: &mut Vec<Event>,
+    ) -> Option<Spent> {
         let mimic = self.mimic_at(p).filter(|&m| !self.perception.shows(m))?;
         self.reveal_mimic(mimic, Reveal::Touch, events);
         Some(Spent::NoTime)

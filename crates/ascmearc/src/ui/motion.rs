@@ -17,6 +17,7 @@ use crate::game::Game;
 use crate::looks::Looks;
 use crate::render::console::Console;
 use crate::render::{Effects, VisualTime};
+use ascmearc_core::perception::{PerceptionView, SeenActor};
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{AttackKind, Event, Pos};
 use glam::{IVec2, Vec2};
@@ -203,12 +204,33 @@ pub struct Motion {
     slides: Vec<Slide>,
     lunges: Vec<Lunge>,
     flinches: Vec<Flinch>,
+    /// The creatures an effect still on its way moves or brings (`held.rs`): where each is drawn
+    /// until when (`None`: nowhere).
+    waits: Vec<(ActorId, Option<Pos>, f32)>,
     camera: Option<Ease>,
     /// The turn whose events started the current slides.
     turn: Option<u64>,
 }
 
 impl Motion {
+    /// Draws `actor` at `from` (`None`: not at all) until visual time `until`.
+    pub(super) fn wait(&mut self, actor: ActorId, from: Option<Pos>, until: f32) {
+        self.waits.push((actor, from, until));
+    }
+
+    /// The creatures drawn at `time`, and the cell each is drawn on: where it stands, but for
+    /// those an effect still on its way moves or brings.
+    pub(super) fn standing<'a>(
+        &self,
+        view: &PerceptionView<'a>,
+        time: f32,
+    ) -> impl Iterator<Item = (&'a SeenActor, Pos)> {
+        view.actors().iter().filter_map(move |a| {
+            let waits = self.waits.iter().find(|w| w.0 == a.id && w.2 > time);
+            Some((a, waits.map_or(Some(a.pos), |w| w.1)?))
+        })
+    }
+
     /// Where a creature standing at `pos` is drawn at `time`, in level cells.
     pub fn actor_pos(&self, actor: ActorId, pos: Pos, time: f32) -> Vec2 {
         let at = self
@@ -256,6 +278,7 @@ impl Motion {
         self.slides.clear();
         self.lunges.clear();
         self.flinches.clear();
+        self.waits.clear();
         if let Some(camera) = &mut self.camera {
             *camera = Ease::still(camera.to);
         }

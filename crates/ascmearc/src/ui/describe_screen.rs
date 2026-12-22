@@ -50,9 +50,9 @@ pub struct DescribeScreen {
 }
 
 impl DescribeScreen {
-    /// The description of inventory stack `item` (`None`, or a letter the player does not
-    /// carry: an empty screen that says so).
-    pub fn new(view: Option<&PerceptionView<'_>>, item: Option<usize>) -> Self {
+    /// The description of inventory stack `item` (a screen that says so for one the player does not
+    /// carry).
+    pub fn new(view: &PerceptionView<'_>, item: usize) -> Self {
         let empty = Self {
             glyph: ' ',
             fg: TEXT,
@@ -63,8 +63,7 @@ impl DescribeScreen {
             lines: Vec::new(),
             scroll: Scroll::default(),
         };
-        let Some(view) = view else { return empty };
-        let Some((item, stack)) = item.and_then(|i| Some((i, view.inventory().get(i)?))) else {
+        let Some(stack) = view.inventory().get(item) else {
             return empty;
         };
         let content = view.content();
@@ -249,10 +248,10 @@ mod tests {
         }
         let view = world.perception();
         let item = view.inventory().len() - 1;
-        let sword = text(&DescribeScreen::new(Some(&view), Some(item)));
+        let sword = text(&DescribeScreen::new(&view, item));
         assert!(has(&sword, "fine cut (worth "), "{sword:#?}");
         // Without the eye, no worth.
-        let plain = text(&DescribeScreen::new(Some(&armed().perception()), Some(3)));
+        let plain = text(&DescribeScreen::new(&armed().perception(), 3));
         assert!(!has(&plain, "(worth "), "{plain:#?}");
     }
 
@@ -272,7 +271,7 @@ mod tests {
                 "a Sharp emerald-pommelled long sword of the Bear",
             ]
         );
-        let sword = text(&DescribeScreen::new(Some(&view), Some(3)));
+        let sword = text(&DescribeScreen::new(&view, 3));
         assert!(
             has(&sword, ") Sharp emerald-pommelled long sword of the Bear"),
             "{sword:#?}"
@@ -288,18 +287,18 @@ mod tests {
         assert!(!has(&sword, "Item level"), "the item level stays hidden");
         assert!(has(&sword, "Prefix  Sharp: +2 damage"), "{sword:#?}");
         assert!(has(&sword, "Suffix  of the Bear: +2 to Strength"));
-        let helm = text(&DescribeScreen::new(Some(&view), Some(2)));
+        let helm = text(&DescribeScreen::new(&view, 2));
         assert!(has(&helm, "[ Dread Visage"));
         assert!(has(&helm, "Rare Masterwork iron helm · iron · 1.5 kg"));
         assert!(has(&helm, "Radiant: glows"));
-        let bow = text(&DescribeScreen::new(Some(&view), Some(1)));
+        let bow = text(&DescribeScreen::new(&view, 1));
         assert!(has(&bow, "} Marvellous short bow"), "{bow:#?}");
         assert!(has(&bow, "Unidentified"));
         assert!(!has(&bow, "Hunter") && !has(&bow, "Storm Song") && !has(&bow, "Prefix"));
         // Identified, its affixes show.
         world.apply(&Action::Identify(Positions::of([1])));
         let view = world.perception();
-        let bow = text(&DescribeScreen::new(Some(&view), Some(1)));
+        let bow = text(&DescribeScreen::new(&view, 1));
         assert!(has(&bow, "} Storm Song"), "{bow:#?}");
         assert!(has(&bow, "Prefix  Hunter's: +2 cells of range"), "{bow:#?}");
         assert!(has(&bow, "Suffix  of Celerity: attacks faster"));
@@ -309,7 +308,7 @@ mod tests {
             item: 2,
         });
         let view = world.perception();
-        let mut screen = DescribeScreen::new(Some(&view), Some(2));
+        let mut screen = DescribeScreen::new(&view, 2);
         assert!(has(&text(&screen), "Dread Visage (being worn)"));
         assert_eq!(screen.handle(&Press::typed('a')), ScreenAction::Stay);
         assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
@@ -317,11 +316,11 @@ mod tests {
 
     #[test]
     fn nothing_to_describe_says_so_and_small_consoles_draw() {
-        let screen = DescribeScreen::new(None, Some(0));
-        assert!(has(&text(&screen), "You carry no such thing."));
         let world = armed();
         let view = world.perception();
-        let screen = DescribeScreen::new(Some(&view), Some(3));
+        let screen = DescribeScreen::new(&view, view.inventory().len());
+        assert!(has(&text(&screen), "You carry no such thing."));
+        let screen = DescribeScreen::new(&view, 3);
         for (cols, rows) in [(30, 8), (12, 4), (0, 0)] {
             let mut console = Console::default();
             console.resize(cols, rows);

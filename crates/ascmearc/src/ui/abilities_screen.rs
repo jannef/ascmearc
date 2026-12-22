@@ -79,98 +79,96 @@ pub struct AbilitiesScreen {
 }
 
 impl AbilitiesScreen {
-    /// The menu of the player's abilities (`None` outside a run: none), the cursor on `last`
+    /// The menu of the player's abilities, the cursor on `last`
     /// (the ability used last) if it is listed, else on the first that can be used now.
-    pub fn new(view: Option<&PerceptionView<'_>>, last: Option<Ability>) -> Self {
-        let entries = view.map_or(Vec::new(), |view| {
-            let content = view.content();
-            (view.abilities().into_iter())
-                .map(|own| {
-                    let a = own.ability;
-                    let state = match own.unavailable {
-                        Some(why) => ui_msg(why.reason(content)),
-                        None => needs(a.aim(content)),
-                    };
-                    // What it costs, then why it cannot be used now, or what it asks for.
-                    let why = |cost: String| {
+    pub fn new(view: &PerceptionView<'_>, last: Option<Ability>) -> Self {
+        let content = view.content();
+        let entries = (view.abilities().into_iter())
+            .map(|own| {
+                let a = own.ability;
+                let state = match own.unavailable {
+                    Some(why) => ui_msg(why.reason(content)),
+                    None => needs(a.aim(content)),
+                };
+                // What it costs, then why it cannot be used now, or what it asks for.
+                let why = |cost: String| {
+                    let args = [
+                        ("cost", Arg::text(cost)),
+                        ("why", Arg::text(state.as_str())),
+                    ];
+                    ui_with(T::COST_WHY, &args)
+                };
+                let aim = |cost: String| {
+                    let args = [
+                        ("cost", Arg::text(cost)),
+                        ("aim", Arg::text(state.as_str())),
+                    ];
+                    ui_with(T::COST_AIM, &args)
+                };
+                // A spell says the roll it makes now with its type, as the character
+                // screen says a weapon's (the spell scaling design decision 11), and what
+                // it costs the player, first; short of mana, what they have; one cast at a
+                // place, that it is aimed (the row has no room for more).
+                let state = match a {
+                    Ability::Spell(spell) => {
+                        let head = spell_head(view, spell);
+                        match own.unavailable {
+                            Some(Unavailable::NoMana) => {
+                                let mana = Arg::Number(i64::from(view.own_mana().0));
+                                let args = [("cost", Arg::text(head)), ("mana", mana)];
+                                ui_with(T::SHORT_OF_MANA, &args)
+                            }
+                            Some(_) => why(head),
+                            None if state.is_empty() => head,
+                            None => ui_with(T::AIMED, &[("cost", Arg::text(head))]),
+                        }
+                    }
+                    // An active weapon ability says what it costs the player in
+                    // stamina, first (never its time).
+                    Ability::Weapon(_, id) if content.weapon_ability(id).active.is_some() => {
+                        let stamina = Arg::Number(i64::from(view.own_weapon_stamina(id)));
+                        let head = ui_with(T::STAMINA, &[("stamina", stamina)]);
+                        match own.unavailable {
+                            Some(_) => why(head),
+                            None if state.is_empty() => head,
+                            None => aim(head),
+                        }
+                    }
+                    // Charge says its stamina, a point and 1, 2, 3, ... for the paces; nothing
+                    // with Onrǣs worn.
+                    Ability::Class(ClassActive::Charge) => {
+                        let (base, per) = content.charge_cost().unwrap_or((0, 0));
+                        let pace = |n: u16| Arg::Number(i64::from(per) * i64::from(n));
                         let args = [
-                            ("cost", Arg::text(cost)),
-                            ("why", Arg::text(state.as_str())),
+                            ("base", Arg::Number(i64::from(base))),
+                            ("first", pace(1)),
+                            ("second", pace(2)),
+                            ("third", pace(3)),
                         ];
-                        ui_with(T::COST_WHY, &args)
-                    };
-                    let aim = |cost: String| {
-                        let args = [
-                            ("cost", Arg::text(cost)),
-                            ("aim", Arg::text(state.as_str())),
-                        ];
-                        ui_with(T::COST_AIM, &args)
-                    };
-                    // A spell says the roll it makes now with its type, as the character
-                    // screen says a weapon's (the spell scaling design decision 11), and what
-                    // it costs the player, first; short of mana, what they have; one cast at a
-                    // place, that it is aimed (the row has no room for more).
-                    let state = match a {
-                        Ability::Spell(spell) => {
-                            let head = spell_head(view, spell);
-                            match own.unavailable {
-                                Some(Unavailable::NoMana) => {
-                                    let mana = Arg::Number(i64::from(view.own_mana().0));
-                                    let args = [("cost", Arg::text(head)), ("mana", mana)];
-                                    ui_with(T::SHORT_OF_MANA, &args)
-                                }
-                                Some(_) => why(head),
-                                None if state.is_empty() => head,
-                                None => ui_with(T::AIMED, &[("cost", Arg::text(head))]),
-                            }
+                        let head = match view.own_charge_free() {
+                            true => ui_with(T::CHARGE_FREE, &[]),
+                            false => ui_with(T::CHARGE_STAMINA, &args),
+                        };
+                        match own.unavailable {
+                            Some(_) => why(head),
+                            None => aim(head),
                         }
-                        // An active weapon ability says what it costs the player in
-                        // stamina, first (never its time).
-                        Ability::Weapon(_, id) if content.weapon_ability(id).active.is_some() => {
-                            let stamina = Arg::Number(i64::from(view.own_weapon_stamina(id)));
-                            let head = ui_with(T::STAMINA, &[("stamina", stamina)]);
-                            match own.unavailable {
-                                Some(_) => why(head),
-                                None if state.is_empty() => head,
-                                None => aim(head),
-                            }
-                        }
-                        // Charge says its stamina, a point and 1, 2, 3, ... for the paces; nothing
-                        // with Onrǣs worn.
-                        Ability::Class(ClassActive::Charge) => {
-                            let (base, per) = content.charge_cost().unwrap_or((0, 0));
-                            let pace = |n: u16| Arg::Number(i64::from(per) * i64::from(n));
-                            let args = [
-                                ("base", Arg::Number(i64::from(base))),
-                                ("first", pace(1)),
-                                ("second", pace(2)),
-                                ("third", pace(3)),
-                            ];
-                            let head = match view.own_charge_free() {
-                                true => ui_with(T::CHARGE_FREE, &[]),
-                                false => ui_with(T::CHARGE_STAMINA, &args),
-                            };
-                            match own.unavailable {
-                                Some(_) => why(head),
-                                None => aim(head),
-                            }
-                        }
-                        _ => state.clone(),
-                    };
-                    let said: Arg = view.ability_phrase(a).into();
-                    let entry = Entry {
-                        ability: a,
-                        name: label(said.clone()),
-                        tag: components(view, a),
-                        said,
-                        description: describe(view, a),
-                        state,
-                        available: own.unavailable.is_none(),
-                    };
-                    (own.source, entry)
-                })
-                .collect()
-        });
+                    }
+                    _ => state.clone(),
+                };
+                let said: Arg = view.ability_phrase(a).into();
+                let entry = Entry {
+                    ability: a,
+                    name: label(said.clone()),
+                    tag: components(view, a),
+                    said,
+                    description: describe(view, a),
+                    state,
+                    available: own.unavailable.is_none(),
+                };
+                (own.source, entry)
+            })
+            .collect();
         let mut entries = PagedList::grouped(entries, |source| word(source.name(), "Bare"));
         let start = (entries.iter().position(|e| Some(e.ability) == last))
             .or_else(|| entries.iter().position(|e| e.available));
@@ -482,7 +480,7 @@ mod tests {
         // Away from a door, Listen is left out, and what acts on something beside the player is
         // greyed with nothing there.
         let world = thief_after("");
-        let screen = AbilitiesScreen::new(Some(&world.perception()), None);
+        let screen = AbilitiesScreen::new(&world.perception(), None);
         let text = drawn(&screen, 80, 30).join("\n");
         for expected in [
             " Abilities ",
@@ -517,7 +515,7 @@ mod tests {
         // Below the hall's door, Pick lock may be used, and Listen: every thief is trained in
         // it (the thief design §4.4).
         let world = thief_after("move:N*3");
-        let screen = AbilitiesScreen::new(Some(&world.perception()), None);
+        let screen = AbilitiesScreen::new(&world.perception(), None);
         let text = drawn(&screen, 80, 30).join("\n");
         for expected in [
             "  e  Listen at a door   in a direction",
@@ -531,7 +529,7 @@ mod tests {
     fn a_letter_uses_an_ability_that_can_be_used_and_says_why_not_otherwise() {
         let b = Bindings::default();
         let world = thief_after("");
-        let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
+        let mut screen = AbilitiesScreen::new(&world.perception(), None);
         assert_eq!(screen.handle(&Press::typed('d'), &b), ScreenAction::Stay);
         assert_eq!(screen.selected(), Some(Ability::Disarm));
         let text = drawn(&screen, 80, 30).join("\n");
@@ -546,7 +544,7 @@ mod tests {
         // Someone beside to rob (an ally): Steal can be used; the cursor starts on the first that
         // can be used (the birth sign's stare) unless another was used last.
         let world = thief_after("ally:panther");
-        let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
+        let mut screen = AbilitiesScreen::new(&world.perception(), None);
         let stare = Ability::Sign(ascmearc_core::content::SignActive::TransfixingStare);
         assert_eq!(screen.selected(), Some(stare));
         assert_eq!(
@@ -554,7 +552,7 @@ mod tests {
             ScreenAction::UseAbility(Ability::Steal)
         );
         let last = Some(Ability::Steal);
-        let mut screen = AbilitiesScreen::new(Some(&world.perception()), last);
+        let mut screen = AbilitiesScreen::new(&world.perception(), last);
         assert_eq!(screen.selected(), Some(Ability::Steal));
         let text = drawn(&screen, 80, 30).join("\n");
         assert!(
@@ -579,7 +577,7 @@ mod tests {
     #[test]
     fn a_tall_list_pages_and_never_covers_the_first_or_last_console_row() {
         let world = thief_after("");
-        let screen = AbilitiesScreen::new(Some(&world.perception()), None);
+        let screen = AbilitiesScreen::new(&world.perception(), None);
         // Room for five rows of list only, beside Salvage's description of five lines: the
         // thief's rows make three pages.
         let lines = drawn(&screen, 80, 18);
@@ -595,7 +593,7 @@ mod tests {
             "profess:mynster piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
              piety:2000",
         );
-        let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
+        let mut screen = AbilitiesScreen::new(&world.perception(), None);
         let flat = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
         let count = screen.entries.iter().count();
         for (cols, rows) in [(80, 30), (100, 30), (80, 24)] {
@@ -622,7 +620,7 @@ mod tests {
         // which a Finnish menu says in Finnish ("Bede" in English).
         let world = thief_after("profess:mynster");
         crate::ui::text::use_language("fi");
-        let screen = AbilitiesScreen::new(Some(&world.perception()), None);
+        let screen = AbilitiesScreen::new(&world.perception(), None);
         crate::ui::text::use_language("en");
         let pray = (screen.entries.iter())
             .find(|e| e.ability == Ability::Pray)
@@ -635,14 +633,17 @@ mod tests {
         let world = thief_after("");
         let view = world.perception();
         let last = view.abilities()[2].ability;
-        let screen = AbilitiesScreen::new(Some(&view), Some(last));
+        let screen = AbilitiesScreen::new(&view, Some(last));
         assert_eq!(screen.selected(), Some(last));
     }
 
     #[test]
     fn empty_and_tiny_consoles() {
         let b = Bindings::default();
-        let mut none = AbilitiesScreen::new(None, None);
+        let mut none = AbilitiesScreen {
+            entries: PagedList::empty(),
+            notice: None,
+        };
         let text = drawn(&none, 80, 30).join("\n");
         assert!(text.contains("You have no abilities."), "{text}");
         assert!(text.contains("a or Esc close"), "{text}");
@@ -653,13 +654,13 @@ mod tests {
         assert_eq!(none.handle(&a, &b), ScreenAction::Close);
         let world = thief_after("");
         let last = Some(Ability::Salvage);
-        let screen = AbilitiesScreen::new(Some(&world.perception()), last);
+        let screen = AbilitiesScreen::new(&world.perception(), last);
         for (cols, rows) in [(48, 12), (30, 8), (5, 3), (0, 0)] {
             assert_eq!(drawn(&screen, cols, rows).len(), rows as usize);
         }
         // A short console pages the list, showing the cursor's page: letters restart on it.
         let last = Some(Ability::Salvage);
-        let screen = AbilitiesScreen::new(Some(&world.perception()), last);
+        let screen = AbilitiesScreen::new(&world.perception(), last);
         let text = drawn(&screen, 80, 13).join("\n");
         assert!(text.contains("Page 8/8"), "{text}");
         assert!(text.contains("> a  Salvage"), "{text}");

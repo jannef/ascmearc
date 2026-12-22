@@ -46,14 +46,8 @@ pub struct ScribeScreen {
 }
 
 impl ScribeScreen {
-    /// The list, read from the player's perception (`None` outside a run: empty).
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
-        let Some(view) = view else {
-            return Self {
-                spells: PagedList::empty(),
-                blanks: 0,
-            };
-        };
+    /// The list, read from the player's perception.
+    pub fn new(view: &PerceptionView<'_>) -> Self {
         let content = view.content();
         let rows = (view.scribes().into_iter())
             .map(|own| {
@@ -140,7 +134,7 @@ mod tests {
         for action in ascmearc_core::action::parse_actions("xp:200000 levelup:auto").unwrap() {
             world.apply(&action);
         }
-        let mut screen = ScribeScreen::new(Some(&world.perception()));
+        let mut screen = ScribeScreen::new(&world.perception());
         screen.fit(100, 60);
         // Evocation first: a human's Magic missile.
         assert_eq!(
@@ -149,7 +143,5 @@ mod tests {
                 spell: "magic_missile".into()
             })
         );
-        let nothing = ScribeScreen::new(None);
-        assert!(nothing.spells.is_empty());
     }
 }

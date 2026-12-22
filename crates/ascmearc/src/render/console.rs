@@ -68,6 +68,18 @@ pub enum OverflowKind {
     Cut,
 }
 
+/// All a console draws in one cell ([`Console::picture`]).
+#[derive(Clone, Debug)]
+pub struct Picture {
+    cell: Option<Cell>,
+    anim: CellAnim,
+    glow: u8,
+    blur: u8,
+    tilted: bool,
+    shine: [u8; 2],
+    ground: [u8; 8],
+}
+
 /// A grid of cells; `None` cells are transparent.
 #[derive(Debug, Default)]
 pub struct Console {
@@ -291,6 +303,34 @@ impl Console {
             self.tilted[i] = false;
             self.shine[i] = [0; 2];
             self.ground[i] = [0; 8];
+            self.dirty = true;
+        }
+    }
+
+    /// All that is drawn in the cell at `(x, y)`, a hidden glyph too; `None` out of range.
+    pub fn picture(&self, x: i32, y: i32) -> Option<Picture> {
+        let i = self.index(x, y)?;
+        Some(Picture {
+            cell: self.cells[i],
+            anim: self.anims[i],
+            glow: self.glow[i],
+            blur: self.blur[i],
+            tilted: self.tilted[i],
+            shine: self.shine[i],
+            ground: self.ground[i],
+        })
+    }
+
+    /// Draws the cell at `(x, y)` as `picture`; out-of-range positions are ignored.
+    pub fn put_back(&mut self, x: i32, y: i32, picture: &Picture) {
+        if let Some(i) = self.index(x, y) {
+            self.cells[i] = picture.cell;
+            self.anims[i] = picture.anim;
+            self.glow[i] = picture.glow;
+            self.blur[i] = picture.blur;
+            self.tilted[i] = picture.tilted;
+            self.shine[i] = picture.shine;
+            self.ground[i] = picture.ground;
             self.dirty = true;
         }
     }

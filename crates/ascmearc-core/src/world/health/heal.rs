@@ -98,8 +98,7 @@ impl World {
             }
             Ailment::Disease(d) => content.disease(d).difficulty,
         };
-        let player = self.state.player;
-        let price = self.price_of(player, ActionKind::Heal);
+        let price = self.price_of(self.state.player, ActionKind::Heal);
         let made = check(&mut draw!(self, "heal/player"), modifier, difficulty);
         if self.trains(Use::Heal) {
             self.train(Use::Heal);

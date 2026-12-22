@@ -139,10 +139,9 @@ impl World {
             None => aura.severity,
             Some(kind) => {
                 let percent = self.resistances_of(target).get(Some(kind));
-                let dose = crate::damage::resist(i32::from(aura.severity), percent);
-                match u16::try_from(dose) {
-                    Ok(dose) if dose > 0 => dose,
-                    _ => return,
+                match crate::damage::dose(aura.severity, percent) {
+                    Some(dose) => dose,
+                    None => return,
                 }
             }
         };

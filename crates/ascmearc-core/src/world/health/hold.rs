@@ -11,14 +11,14 @@
 //!   above 100: staggered, transfixed, sluggish). Asked after the player's action, after every
 //!   creature's turn, and as the turn ends (`run_turn`). A hold no one caused (the dev
 //!   `afflict:held`) has no holder to lose: only its turns and a struggle end it.
-//! - **Struggling** ([`World::struggle`], asked before [`World::refuse_blocked`]): the held
+//! - **Struggling** ([`World::struggle`], asked before [`World::why_blocked`]): the held
 //!   player's step (not an attack: those go ahead) is an attempt to break free, a check of the
 //!   hold's `check` stat (Strength: the effective modifier, what talents add to its checks, and
 //!   what Knowledge gives against the holder, `knowledge.rs`) against the holder's grip, its
 //!   attack's `difficulty` (its `on_hit` entry), else the hold's own. Made, the hold ends and the
 //!   step goes ahead; failed, the turn is spent, a step's price ("You struggle, but the ghast
 //!   holds you fast."). Two draws of the gameplay stream. A held creature struggles by the same
-//!   check ([`World::creature_struggles`], asked by `World::held_back`, `lucky.rs`) when
+//!   check ([`World::creature_struggles`], asked by `World::struggle_first`, `lucky.rs`) when
 //!   it would step, unless it fights a hostile holder beside it instead.
 //! - **Bonds** (the owner: "any action that gets blocked by the webs, should instead be converted
 //!   into attempt to break free"): a status that is no hold carries `escape` as its difficulty in
@@ -28,7 +28,7 @@
 //!   action's price ("You struggle, but you are still caught in a web."). Holding still is no
 //!   struggle: the bonds ease as their status does. A creature in bonds struggles by the same
 //!   check when it would step ([`World::creature_struggles`]). A status that blocks and is neither a hold
-//!   nor bonds (Raging, Silenced) is refused by `refuse_blocked`, no time, as is a second status
+//!   nor bonds (Raging, Silenced) is refused by `why_blocked`, no time, as is a second status
 //!   blocking the same action, which asks on the next attempt.
 //! - **Escape artist** (no action, no ability row: the check is part of the attempt, the owner's
 //!   rule): trained, the check against a hold or bonds reads the better of its stat and
@@ -111,7 +111,7 @@ impl World {
     /// `plan`'s step: it attacks whoever holds it if that one is hostile and beside it; else it
     /// struggles ([`World::creature_struggles`]): free, its plan stands; still caught, it waits.
     /// Any other plan stands.
-    pub(in crate::world) fn held_back(
+    pub(in crate::world) fn struggle_first(
         &mut self,
         id: ActorId,
         plan: crate::world::creatures::ai::Plan,
@@ -167,54 +167,62 @@ impl World {
         let me = self.state.player();
         let trained = me.skills.trains_effect(&content, SkillEffect::Escape);
         if let Some(status) = me.effects.blocking(&content, kind) {
-            if content.status(status).hold.is_some() {
-                return self.struggle_hold(status, kind, trained);
-            }
-            let difficulty = content.status(status).escape?;
-            let modifier = match trained {
-                true => self.slipping(Stat::Strength),
-                false => me.check_modifier(&content, Stat::Strength),
+            let odds = self.struggle_odds(me, status)?;
+            let free = match content.status(status).hold {
+                Some(_) => self.struggle_hold(status, odds),
+                None => self.slip(status, odds, events),
             };
-            let free = self.slip(status, modifier, difficulty, events);
+            self.action.freed = free;
             return (!free).then(|| Spent::Turn(self.price_of(self.state.player, kind)));
         }
-        if !trained {
-            return None;
-        }
-        let (status, difficulty) = me.effects.iter().find_map(|e| {
-            let def = content.status(e.status);
-            def.escape.filter(|_| def.cost > 100).map(|d| (e.status, d))
+        let status = (me.effects.iter().map(|e| e.status)).find(|&s| {
+            let def = content.status(s);
+            trained && def.escape.is_some() && def.cost > 100
         })?;
-        let modifier = self.slipping(Stat::Strength);
-        self.slip(status, modifier, difficulty, events);
+        let odds = self.struggle_odds(me, status)?;
+        self.action.freed = self.slip(status, odds, events);
         None
     }
 
-    /// A struggle against hold `status`, which blocks actions of `kind`: `trained`, with what
-    /// [`World::slipping`] says, else with the hold's own stat; what comes of it is the same.
-    fn struggle_hold(
-        &mut self,
+    /// The modifier and the difficulty of `me`'s check to be free of `status`, for the player and
+    /// a creature alike (the owner, one rule for both): a hold's `check` stat against its
+    /// holder's grip (else the hold's own difficulty), or Strength against the bonds' `escape`;
+    /// one trained in Escape artist by the better of the stat and Dexterity ([`slipping`]).
+    /// `None` for a status that is neither a hold nor bonds (Silenced), or that `me` is not under.
+    pub(in crate::world) fn struggle_odds(
+        &self,
+        me: &Actor,
         status: StatusId,
-        kind: ActionKind,
-        trained: bool,
-    ) -> Option<Spent> {
+    ) -> Option<(i32, i32)> {
+        let content = &self.content;
+        let def = content.status(status);
+        let effect = me.effects.get(status)?;
+        let (stat, difficulty) = match def.hold {
+            Some(hold) => {
+                let holder = effect.by.and_then(|by| self.state.actors.get(&by));
+                let grip = (holder.and_then(|h| grip(content, h, status))).and_then(|(d, _)| d);
+                (hold.check, grip.unwrap_or(hold.difficulty))
+            }
+            None => (Stat::Strength, def.escape?),
+        };
+        let modifier = match me.skills.trains_effect(content, SkillEffect::Escape) {
+            true => slipping(content, me, stat),
+            false => me.check_modifier(content, stat),
+        };
+        Some((modifier, difficulty))
+    }
+
+    /// The player's struggle against hold `status` by its odds ([`World::struggle_odds`]).
+    /// Whether they broke free.
+    fn struggle_hold(&mut self, status: StatusId, (modifier, difficulty): (i32, i32)) -> bool {
         let content = self.content.clone();
         let player = self.state.player;
-        let hold = content.status(status).hold?;
-        let me = self.state.player();
-        let effect = *me.effects.get(status)?;
-        let holder = effect.by.and_then(|by| self.state.actors.get(&by));
-        let difficulty = holder
-            .and_then(|h| grip(&content, h, status))
-            .and_then(|(difficulty, _)| difficulty)
-            .unwrap_or(hold.difficulty);
-        let name = holder
+        let Some(effect) = self.state.player().effects.get(status).copied() else {
+            return false;
+        };
+        let name = (effect.by.and_then(|by| self.state.actors.get(&by)))
             .filter(|h| self.perception.sees_actors_at(h.pos))
             .map(|h| self.called_phrase(h));
-        let modifier = match trained {
-            true => self.slipping(hold.check),
-            false => me.check_modifier(&content, hold.check),
-        };
         // Know your enemy (Knowledge, `knowledge.rs`): the holder's.
         let modifier = modifier.saturating_add(self.resisting(player, effect.by));
         let free = check(
@@ -230,13 +238,13 @@ impl World {
                 None => msg::health::BREAK_FREE.into(),
             });
             // Said as it is: the status's own end ("You are free to move.") would repeat it.
-            return None;
+            return true;
         }
         self.say(match name {
             Some(name) => Msg::new(msg::health::STRUGGLE_HELD).role("who", name),
             None => msg::health::STRUGGLE_FREE.into(),
         });
-        Some(Spent::Turn(self.price_of(player, kind)))
+        false
     }
 
     /// The player's check against bonds `status` that are no hold, of `modifier` against
@@ -245,8 +253,7 @@ impl World {
     fn slip(
         &mut self,
         status: StatusId,
-        modifier: i32,
-        difficulty: i32,
+        (modifier, difficulty): (i32, i32),
         events: &mut Vec<Event>,
     ) -> bool {
         let free = check(&mut draw!(self, "hold/slip/player"), modifier, difficulty);
@@ -263,21 +270,12 @@ impl World {
         free
     }
 
-    /// What a trained player adds to a check against bonds (the owner: "better of the two with
-    /// the skill"): the better of `stat` and Dexterity, each with what talents add to that
-    /// stat's checks, plus Escape artist.
-    pub(in crate::world) fn slipping(&self, stat: Stat) -> i32 {
-        slipping(&self.content, self.state.player(), stat)
-    }
-
-    /// Creature `id`, its steps blocked by `status`, struggles as the player does (the owner,
-    /// One rule for both): the same check, the hold's `check` stat against its holder's
-    /// grip (else the hold's own difficulty), or Strength against the bonds' `escape`, with
-    /// Escape artist's better of the stat and Dexterity when it is trained in it. Two draws of
-    /// the gameplay stream (`hold/struggle/<actor key>`); a status that is neither a hold nor
-    /// bonds (Rooted) is no struggle and draws nothing. Made, the status ends (a seen creature
-    /// "breaks free"), and its step goes ahead; failed, it stays where it is. Creatures do not
-    /// train, and Knowledge is the player's alone. Whether it broke free.
+    /// Creature `id`, its steps blocked by `status`, struggles as the player does, by the same
+    /// odds ([`World::struggle_odds`]). Two draws of the gameplay stream
+    /// (`hold/struggle/<actor key>`); a status that is neither a hold nor bonds (Rooted) is no
+    /// struggle and draws nothing. Made, the status ends (a seen creature "breaks free"), and its
+    /// step goes ahead; failed, it stays where it is. Creatures do not train, and Knowledge is the
+    /// player's alone. Whether it broke free.
     pub(in crate::world) fn creature_struggles(
         &mut self,
         id: ActorId,
@@ -285,29 +283,14 @@ impl World {
         events: &mut Vec<Event>,
     ) -> bool {
         let content = self.content.clone();
-        let def = content.status(status);
         let Some(me) = self.state.actors.get(&id) else {
             return false;
         };
         let Some(effect) = me.effects.get(status).copied() else {
             return false;
         };
-        let (stat, difficulty) = match def.hold {
-            Some(hold) => {
-                let holder = effect.by.and_then(|by| self.state.actors.get(&by));
-                let grip = holder
-                    .and_then(|h| grip(&content, h, status))
-                    .and_then(|(difficulty, _)| difficulty);
-                (hold.check, grip.unwrap_or(hold.difficulty))
-            }
-            None => match def.escape {
-                Some(escape) => (Stat::Strength, escape),
-                None => return false,
-            },
-        };
-        let modifier = match me.skills.trains_effect(&content, SkillEffect::Escape) {
-            true => slipping(&content, me, stat),
-            false => me.check_modifier(&content, stat),
+        let Some((modifier, difficulty)) = self.struggle_odds(me, status) else {
+            return false;
         };
         let (key, pos) = (me.key, me.pos);
         if !check(
@@ -357,9 +340,9 @@ impl World {
     }
 }
 
-/// What `actor`, trained in Escape artist, adds to a check against bonds of `stat`
-/// ([`World::slipping`]): the better of `stat` and Dexterity, each with what talents add to that
-/// stat's checks, plus Escape artist.
+/// What `actor`, trained in Escape artist, adds to a check against bonds of `stat` (the owner:
+/// "better of the two with the skill"): the better of `stat` and Dexterity, each with what
+/// talents add to that stat's checks, plus Escape artist.
 fn slipping(content: &Content, actor: &Actor, stat: Stat) -> i32 {
     let of = |s: Stat| actor.check_modifier(content, s);
     (of(stat).max(of(Stat::Dexterity)))
