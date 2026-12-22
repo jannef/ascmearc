@@ -491,8 +491,9 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// what the glyphs cast for the drop shadows and the sky's ([`crate::render::casts`]), and with them
 /// the air on the cells in sight, where it holds smoke, dust, or falling snow, for the shader's
 /// fog, when `key.light_fx` says so ([`air_glow`], [`MapGrid::air`]; not on the overworld
-/// either); so, too, a visible thing's shine is written, the top object's, a known trap's none,
-/// the terrain's ([`shine`]), for the painted highlights.
+/// either), and the heat of the cells in sight, where one is hot, for the heat haze when
+/// `key.haze` says so (on the overworld too); so, too, a visible thing's shine is written, the
+/// top object's, a known trap's none, the terrain's ([`shine`]), for the painted highlights.
 fn draw_map(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,

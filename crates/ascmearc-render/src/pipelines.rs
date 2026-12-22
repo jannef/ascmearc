@@ -134,8 +134,8 @@ pub(super) struct Pipelines {
 /// The map's light, one texel a cell: the compose pass's target, full floats (light is far
 /// above 1 by a spell, and the cells' steps must not show).
 pub(super) const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
-/// The solid field (`solid.rs`): the solid's share (red) and the air's density (green), each 0
-/// to 1, read filtered.
+/// The solid field (`solid.rs`): the solid's share (red), the air's density (green), and the
+/// heat haze (blue), each 0 to 1, read filtered.
 pub(super) const SOLID_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 /// The air on each cell and the heat haze over it (`solid.rs`), 0 to 1 in the steps the
 /// client's air and heat came in.
