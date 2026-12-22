@@ -883,42 +883,33 @@ impl ObjectScreen {
     }
 
     /// The footer: the letters of the page shown, what they do, the page keys while there are
-    /// pages, and how to leave, keys as bound.
+    /// pages, and how to leave (all there is to an empty list), keys as bound.
     fn footer(&self, bindings: &Bindings) -> String {
-        let keys = HINTS;
-        let letters = self.entries.letters();
-        let with = |text: UiText| match &letters {
-            Some(l) => format!("{}   ", ui_with(text, &[("letters", Arg::text(l.clone()))])),
-            None => String::new(),
+        let close = match (self.list, self.dropping) {
+            (ObjectList::Inventory, Dropping::No) => close_hint(bindings, KeyCommand::Inventory),
+            (ObjectList::Inventory, Dropping::FromInventory) => ui(ESC_BACK),
+            _ => ui(T::ESC_CANCEL),
         };
+        let Some(letters) = self.entries.letters() else {
+            return close;
+        };
+        let with = |text: UiText| ui_with(text, &[("letters", Arg::text(letters.clone()))]);
         let page = (self.entries.hint()).map_or(String::new(), |hint| format!("{hint}   "));
-        let mark = |verb: UiText, esc: UiText| {
-            format!(
-                "{}{}   {}   {page}{}",
-                with(T::FOOTER_MARK),
-                ui_with(T::FOOTER_MARK_ALL, &[("own", Arg::text(keys.mark_all))]),
-                choose_one(verb),
-                ui(esc),
-            )
+        let mark = |verb: UiText| {
+            let all = ui_with(T::FOOTER_MARK_ALL, &[("own", Arg::text(HINTS.mark_all))]);
+            let mark = with(T::FOOTER_MARK);
+            format!("{mark}   {all}   {}   {page}{close}", choose_one(verb))
         };
         match self.list {
-            ObjectList::Inventory => match self.dropping {
-                Dropping::FromInventory => mark(T::VERB_DROP, ESC_BACK),
-                Dropping::FromPlay => mark(T::VERB_DROP, T::ESC_CANCEL),
-                Dropping::No => {
-                    let close = close_hint(bindings, KeyCommand::Inventory);
-                    let drop = if letters.is_some() {
-                        format!("{}   ", ui(T::FOOTER_DROP))
-                    } else {
-                        String::new()
-                    };
-                    format!("{page}{}{drop}{close}", with(T::FOOTER_LOOK))
-                }
-            },
-            ObjectList::PickUp => mark(T::VERB_PICK_UP, T::ESC_CANCEL),
+            ObjectList::Inventory if self.is_dropping() => mark(T::VERB_DROP),
+            ObjectList::Inventory => {
+                let (look, drop) = (with(T::FOOTER_LOOK), ui(T::FOOTER_DROP));
+                format!("{page}{look}   {drop}   {close}")
+            }
+            ObjectList::PickUp => mark(T::VERB_PICK_UP),
             list => {
                 let verb = list.spec().verb.unwrap_or(T::VERB_CHOOSE);
-                self.entries.footer_with_enter(verb, ui(T::ESC_CANCEL))
+                self.entries.footer(verb, close)
             }
         }
     }

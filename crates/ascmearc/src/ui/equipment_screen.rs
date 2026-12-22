@@ -447,10 +447,7 @@ impl ItemScreen {
         if self.choices.iter().any(|c| c.here) && panel.fits(y) && y > panel.y + 1 + count {
             console.print_in(x, y, &ui(take_off), TEXT_DIM, panel.inner_w());
         }
-        panel.footer(
-            console,
-            &self.choices.footer_with_enter(put_on, ui(ESC_BACK)),
-        );
+        panel.footer(console, &self.choices.footer(put_on, ui(ESC_BACK)));
     }
 }
 

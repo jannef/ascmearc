@@ -319,14 +319,6 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
         parts.join("   ")
     }
 
-    /// [`Self::footer`], naming Enter on an empty list too.
-    pub fn footer_with_enter(&self, verb: UiText, close: String) -> String {
-        match self.is_empty() {
-            true => format!("{}   {close}", choose_one(verb)),
-            false => self.footer(verb, close),
-        }
-    }
-
     /// Draws the list on `panel`: the page label on its frame, and in the rows `ys` the page
     /// shown, a header where a class begins and the `>` at the cursor; `row` draws an item's own
     /// columns. `none` is what an empty list says.
