@@ -3857,6 +3857,7 @@ dependencies = [
  "bitflags 2.13.2",
  "bytemuck",
  "crc32fast",
+ "errno",
  "getrandom",
  "libc",
  "libm",
