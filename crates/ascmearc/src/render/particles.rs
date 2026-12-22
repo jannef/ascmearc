@@ -315,6 +315,8 @@ pub struct Layer {
 pub(crate) struct Sent {
     /// The emitters as they were placed when the list last crossed, before the budget.
     placed: Option<Emitters>,
+    /// The budget it was fitted to.
+    budget: Option<Budget>,
     mask: Option<CellMask>,
     /// A field was left out for not fitting the budget alone, and the log has said so.
     logged: bool,
@@ -328,9 +330,10 @@ pub(crate) struct Fit<'a> {
 }
 
 /// Packs the layer for the frame (`Frame::particles`): the parameters, the `kinds` table if
-/// the caller made one, and the emitter list and the mask when they changed or the host asked
-/// again (`resend`). The list is sorted by layer, then kind (each run of one kind is one
-/// draw), and fitted to the frame's budget, when it is made, never on an idle frame.
+/// the caller made one, and the emitter list and the mask when they, or what the list is fitted
+/// to, changed or the host asked again (`resend`). The list is sorted by layer, then kind (each
+/// run of one kind is one draw), and fitted to the frame's budget, when it is made, never on an
+/// idle frame.
 pub(crate) fn compose(
     resend: bool,
     layer: &Layer,
@@ -352,10 +355,14 @@ pub(crate) fn compose(
         mask
     });
     let same = sent.placed.as_ref() == Some(&layer.emitters);
-    // A field's fill is its cells that have its masks: a new mask is a new fit.
-    let refit = mask.is_some() && layer.emitters.rows.iter().any(is_field);
+    // A fit reads the kinds, the budget (the graphics quality's and the view's), and for a field
+    // the mask, whose cells are its fill.
+    let budget = fit.map(|fit| fit.budget);
+    let rows = &layer.emitters.rows;
+    let refit = !rows.is_empty() && (kinds.is_some() || sent.budget != budget)
+        || mask.is_some() && rows.iter().any(is_field);
     let emitters = (resend || !same || refit).then(|| {
-        sent.placed = Some(layer.emitters.clone());
+        (sent.placed, sent.budget) = (Some(layer.emitters.clone()), budget);
         let mut list = layer.emitters.clone();
         if let Some(fit) = fit {
             let cells = |spawn: u16| cells_with(&layer.mask, spawn);
@@ -393,7 +400,7 @@ fn cells_with(mask: &CellMask, spawn: u16) -> u64 {
 mod tests {
     use super::*;
     use crate::test_support::CONTENT;
-    use ascmearc_core::content::MaskSet;
+    use ascmearc_core::content::{GraphicsQuality, MaskSet};
 
     #[test]
     fn fade_ramps_in_and_out() {
@@ -563,6 +570,17 @@ mod tests {
             masked.emitters.is_none(),
             "no field, nothing that gives way"
         );
+
+        // Another budget (the graphics quality's) fits the same list anew.
+        let limits = kinds.limits();
+        let mut fitted = |quality| {
+            let budget = Budget::of(limits, quality, 2000);
+            let fit = Some(Fit { kinds, budget });
+            compose(false, &layer, params, None, fit, &mut sent).emitters
+        };
+        assert!(fitted(GraphicsQuality::Max).is_some());
+        assert!(fitted(GraphicsQuality::Max).is_none());
+        assert!(fitted(GraphicsQuality::Low).is_some());
 
         let again = compose(true, &layer, params, None, None, &mut sent);
         assert!(again.emitters.is_some() && again.mask.is_some());

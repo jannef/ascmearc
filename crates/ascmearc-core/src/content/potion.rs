@@ -517,10 +517,8 @@ pub(super) fn check_gambles(content: &Content) -> Result<(), super::ContentError
         }) = &def.drink
             && content.outcomes().get(outcomes).is_none()
         {
-            return Err(super::ContentError::new(
-                &format!("data/objects/{}.toml", def.id),
-                format!("`drink`: no outcome table `{outcomes}` in data/outcomes/"),
-            ));
+            let m = format!("`drink`: no outcome table `{outcomes}` in data/outcomes/");
+            return Err(content.objects.err(&def.id, m));
         }
     }
     Ok(())

@@ -1,7 +1,7 @@
 # The yugoloths: mercenary fiends of the lower planes. The arcanaloth is their schemer and
 # dealmaker: a jackal-headed fiend in fine robes, learned in every spell and every contract, which
-# casts (its spells announced until creature magic is designed) and claws with poisoned nails. Not
-# yet in any dungeon's population: no danger window reaches it.
+# casts and claws with poisoned nails. Not yet in any dungeon's population: no danger window reaches
+# it.
 [[creature]]
 id = "arcanaloth"
 level = 46

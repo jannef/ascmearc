@@ -28,12 +28,6 @@ pub enum FortuneEffect {
     /// Loot it finds (what generated levels hold, what creatures drop) rolls magic and rare this
     /// percent more often: their rarity weights (Treasure hunter).
     LootMagicPercent { value: i32 },
-    /// Loot it finds (wherever a find counts the finder: `data/loot_sources.toml`) is this
-    /// percent more items: each count scaled, the fraction by chance (`magic::finder`).
-    LootQuantityPercent { value: i32 },
-    /// A rare find it makes is a unique of the drop pool this percent more often: `rare.unique`
-    /// scaled (`magic::finder`).
-    LootUniquePercent { value: i32 },
     /// The gold a quest gives, this percent more.
     QuestGoldPercent { value: i32 },
     /// Prices move this many percent more in its favour, before the cap.
@@ -42,10 +36,6 @@ pub enum FortuneEffect {
     GemWorth,
     /// A magic item it has carried this many hours since it held the effect is identified.
     IdentifyCarried { hours: u32 },
-    /// Coins it finds are this percent more: each purse's coins come that much more often, and
-    /// where they come anyway, that many more (`magic::finder::Finder::coins`,
-    /// `wealth::scale`). No talent has it yet.
-    CoinFindPercent { value: i32 },
     /// Loose gems it finds are this percent more (Hoard sense): each purse's gems come that much
     /// more often, and where they come anyway, that many more (`magic::finder::Finder::gems`,
     /// `wealth::scale`).
@@ -84,8 +74,7 @@ pub enum FortuneEffect {
 impl FortuneEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`FortuneEffect`]).
-    pub const KINDS: [&'static str; 17] = [
-        "coin_find_percent",
+    pub const KINDS: [&'static str; 14] = [
         "distrusted",
         "favour_percent",
         "gem_find_percent",
@@ -94,8 +83,6 @@ impl FortuneEffect {
         "identify_carried",
         "invest",
         "loot_magic_percent",
-        "loot_quantity_percent",
-        "loot_unique_percent",
         "patron",
         "quest_gold_percent",
         "starting_gems",
@@ -123,11 +110,6 @@ pub struct FortuneMods {
     pub patron: bool,
     /// Percent more often loot it finds rolls magic and rare.
     pub loot_magic_percent: i32,
-    /// Percent more items its finds are (`magic::finder::Finder::quantity`).
-    pub loot_quantity_percent: i32,
-    /// Percent more often a rare find of it is a unique of the drop pool
-    /// (`magic::finder::Finder::unique`).
-    pub loot_unique_percent: i32,
     /// Percent more gold from quests.
     pub quest_gold_percent: i32,
     /// Percent more favour in shops, before the cap.
@@ -137,8 +119,6 @@ pub struct FortuneMods {
     /// The hours a magic item must be carried to be identified, if it has the effect (the
     /// fewest counts).
     pub identify_carried: Option<u32>,
-    /// Percent more coins it finds (`magic::finder::Finder::coins`).
-    pub coin_find_percent: i32,
     /// Percent more loose gems it finds (`magic::finder::Finder::gems`).
     pub gem_find_percent: i32,
     /// No one makes way for it.
@@ -166,15 +146,12 @@ impl FortuneMods {
             | FortuneEffect::StartingGems { .. }
             | FortuneEffect::Heirloom { .. } => {}
             FortuneEffect::LootMagicPercent { value } => self.loot_magic_percent += value,
-            FortuneEffect::LootQuantityPercent { value } => self.loot_quantity_percent += value,
-            FortuneEffect::LootUniquePercent { value } => self.loot_unique_percent += value,
             FortuneEffect::QuestGoldPercent { value } => self.quest_gold_percent += value,
             FortuneEffect::FavourPercent { value } => self.favour_percent += value,
             FortuneEffect::GemWorth => self.gem_worth = true,
             FortuneEffect::IdentifyCarried { hours } => {
                 self.identify_carried = Some(self.identify_carried.map_or(hours, |h| h.min(hours)));
             }
-            FortuneEffect::CoinFindPercent { value } => self.coin_find_percent += value,
             FortuneEffect::GemFindPercent { value } => self.gem_find_percent += value,
             FortuneEffect::Distrusted => self.distrusted = true,
         }

@@ -628,7 +628,7 @@ pub struct StatusDef {
     /// The kind of damage it is (poison): a resistance to it shrinks
     /// every dose, immunity refuses it. `None`: nothing resists it (bleeding).
     pub damage_type: Option<Ref<DamageTypeDef>>,
-    /// The means that cure it (`bandage`): [`crate::World`]'s cure takes one of these.
+    /// The means that cure it (`clear_head`): [`crate::World`]'s cure takes one of these.
     #[serde(default)]
     pub cured_by: Vec<String>,
     /// Said when the player comes to suffer it: "You are bleeding."
@@ -893,7 +893,7 @@ mod tests {
     fn statuses_parse_with_defaults() {
         let text = format!(
             "{BLEEDING}wound = {{ big_hit = 1, critical = 2 }}\n\
-             cured_by = [\"bandage\"]\n\
+             cured_by = [\"clear_head\"]\n\
              [[status]]\nid = \"poisoned\"\nname = \"Poisoned\"\nmax = 10\nstacking = \"refresh\"\n\
              penalty = {{ from = 4, strength = -1, dexterity = -1 }}\n"
         );
@@ -909,7 +909,7 @@ mod tests {
         assert_eq!(wound.map(|w| w.degrees(true, true)), Some(2));
         assert_eq!(wound.map(|w| w.degrees(false, true)), Some(1));
         assert_eq!(wound.map(|w| w.degrees(false, false)), Some(0));
-        assert_eq!(bleeding.cured_by, ["bandage"]);
+        assert_eq!(bleeding.cured_by, ["clear_head"]);
         assert_eq!(poison.stacking, Stacking::Refresh);
         assert_eq!((poison.regen, poison.tick, poison.damage), (100, None, 0));
         assert_eq!(poison.penalty_at(3), None);

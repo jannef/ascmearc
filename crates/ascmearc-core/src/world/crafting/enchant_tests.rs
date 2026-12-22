@@ -327,6 +327,9 @@ fn a_stack_of_arrows_is_kindled_whole() {
     assert_eq!(stack.count, 40);
     checked(&w, 0);
     assert_eq!(w.state.player().inventory.len(), 1);
+    let name = &pack(&w)[0];
+    let line = format!("The arrows take the red crystal's glow. They are now {name}.");
+    assert!(said(&w, &line), "{:?}", texts(&w));
 }
 
 /// Ammunition holds one affix less than other equipment: plain arrows take one and no more,

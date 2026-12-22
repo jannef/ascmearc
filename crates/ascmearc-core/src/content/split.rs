@@ -10,6 +10,7 @@
 //! summons): the damage types by id, the pool's creatures by id (a shared type names shared
 //! types only, a campaign's its own too; never the player, a unique, or itself).
 
+use super::campaign::ours;
 use super::damage_type::DamageTypeDef;
 use super::table::Ref;
 use super::{Content, ContentError, CreatureId, DamageTypeId};
@@ -63,12 +64,7 @@ impl Content {
         for i in 0..self.creatures.len() {
             let me = CreatureId(i as u16);
             let (splits, dies_into) = self.creatures[i].split_spec.clone();
-            let err = |m: String| {
-                ContentError::new(
-                    "data/creatures/",
-                    format!("creature `{}`: {m}", self.creatures[i].id),
-                )
-            };
+            let err = |m: String| self.creatures.err(&self.creatures[i].id, m);
             let splits = (splits.as_ref())
                 .map(|s| self.resolve_splits(s))
                 .transpose()
@@ -105,7 +101,7 @@ impl Content {
                 let c = c.id();
                 let other = self.creature(c);
                 let name = &other.id;
-                if other.campaign.is_some() && other.campaign.as_deref() != campaign {
+                if !ours(other.campaign.as_deref(), campaign) {
                     return Err(format!(
                         "dies_into: creature `{name}` is campaign `{}`'s",
                         other.campaign.as_deref().unwrap_or_default()

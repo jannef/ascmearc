@@ -774,6 +774,14 @@ fn dead() -> (World, Outcome) {
 }
 
 #[test]
+fn no_one_is_recorded_as_their_own_killer() {
+    let mut w = doomed();
+    let (player, now) = (w.player_id(), w.time());
+    w.dies(player, Some(player), None, now, &mut Vec::new());
+    assert_eq!(w.death().expect("dead").by, None);
+}
+
+#[test]
 fn the_players_death_is_recorded_with_its_place_time_and_killer() {
     let (w, out) = dead();
     let death = w.death().expect("dead").clone();

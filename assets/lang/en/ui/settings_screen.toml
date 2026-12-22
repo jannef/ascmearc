@@ -335,7 +335,7 @@ text = "Preset: turns every effect below off."
 text = "Reset to defaults"
 
 [reset_help]
-text = "Restores these settings (not the key bindings)."
+text = "Restores the defaults on pages 2–5. Keys and mods stay."
 
 [temperature]
 text = "Temperature"

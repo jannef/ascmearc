@@ -49,7 +49,7 @@ chest_stands_there = { text = "Siinä seisoo arkku.", of = "4a2f27" }
 chips = { text = "{gem:Nom} lohkeaa.", of = "8fa662" }
 clear_the_ground = { text = "Raivaa maa siitä ensin.", of = "b65089" }
 # `item`: the item being unbound.
-clings_to_magic = { by = "item.number", one = "{item:Nom} pitää kiinni taiastaan.", other = "{item:Nom} pitävät kiinni taiastaan.", of = "f4d173" }
+clings_to_magic = { by = "item.number", one = "{item:Nom} pitää kiinni taiastaan.", other = "{item:Nom} pitävät kiinni taiastaan.", of = "cd014b" }
 # The open commission in the quest log: its name (`work`: the work, by its object), not made
 # yet, made, and what it asks.
 commission_name = { text = "Tilaustyö: {work:counted_nom}", of = "23335f" }
@@ -64,7 +64,7 @@ cracks_good_for_nothing = { by = "what.number", one = "{what:Nom} halkeaa eikä 
 # `crystal`: the crystal consumed.
 crush_crystal = { text = "Murskaat {crystal:acc} ja juot, mitä siinä on. Jotakin siitä jää sinuun.", of = "5a45d4" }
 # A seal's refusal: `colour`, the one crystal's colour (an adjective); `word`, the family sealed.
-crystal_holds_nothing_of = { text = "{colour:ine} kristallissa ei ole lainkaan {word:par}.", of = "7ee683" }
+crystal_holds_nothing_of = { text = "{colour:Ine} kristallissa ei ole lainkaan {word:par}.", of = "7ee683" }
 # `word`: the family sealed, as `crystal_holds_nothing_of`.
 crystals_hold_nothing_of = { text = "Kristalleissa ei ole lainkaan {word:par}.", of = "f3bbc4" }
 cut_the_stone = { text = "Hiot kiven.", of = "7778d5" }
@@ -76,9 +76,9 @@ dig_into = { text = "Kaivaudut {wall:ill}.", of = "956a35" }
 # `recipe`: the recipe's name.
 done_from_own_list = { text = "{recipe:Nom} tehdään omasta valikostaan.", of = "5675d4" }
 # `item`: the item being enchanted; `what`: what it is now.
-enchanted_now = { text = "{item:Nom} imee {stone:gen} hehkun. Se on nyt {what:counted_nom}.", of = "bb7852" }
+enchanted_now = { by = "item.number", one = "{item:Nom} imee {stone:gen} hehkun. Se on nyt {what:counted_nom}.", other = "{item:Nom} imevät {stone:gen} hehkun. Ne ovat nyt {what:counted_nom}.", of = "8f89e6" }
 # `item`, `stone`, `title`: as above.
-ennoble_wakes = { text = "{item:Nom} imee {stone:gen} hehkun ja herää: se on nyt {title:counted_nom}.", of = "f447a6" }
+ennoble_wakes = { by = "item.number", one = "{item:Nom} imee {stone:gen} hehkun ja herää: se on nyt {title:counted_nom}.", other = "{item:Nom} imevät {stone:gen} hehkun ja heräävät: ne ovat nyt {title:counted_nom}.", of = "a451fd" }
 fetter_crumbles = { text = "Sielunkahle murenee tyhjiin.", of = "0a6d5b" }
 # `affix`: the affix the soul-fetter keeps.
 fetter_holds = { text = "Sielunkahle pitää yhden lumouksen tallessa: {affix:bare}.", of = "56bfdd" }
@@ -95,7 +95,7 @@ heart_crystal_needed = { text = "Harvinainen esine vaatii kristallin lisäksi sy
 heart_goes_dark = { text = "Sydänkristalli sammuu sen mukana.", of = "022e34" }
 holds_all_it_can = { text = "Siihen ei mahdu enempää.", of = "10bccc" }
 # `item`: the item being imbued; `count`: the crystals spent; `title`: as above.
-imbue_wakes = { by = "count.number", one = "{item:Nom} juo kristallin ja herää: se on nyt {title:counted_nom}.", other = "{item:Nom} juo {count:num} kristallia ja herää: se on nyt {title:counted_nom}.", of = "58dc6c" }
+imbue_wakes = { by = "item.number", one = "{item:Nom} juo {count:num} kristallia ja herää: se on nyt {title:counted_nom}.", other = "{item:Nom} juovat {count:num} kristallia ja heräävät: ne ovat nyt {title:counted_nom}.", of = "c40ac8" }
 in_the_way_unfinished = { text = "Jokin on tiellä; jätät ansan kesken.", of = "a96b5e" }
 # `what`: the gem as it is now.
 it_is_now = { text = "Se on nyt {what:counted_nom}.", of = "ae2d20" }
@@ -135,7 +135,7 @@ made_masterwork = { text = "Olet tehnyt {what:counted_acc}!", of = "efadfc" }
 made_no_finer = { text = "Sitä ei voi tehdä hienommaksi.", of = "4a22bb" }
 made_plain = { text = "Olet tehnyt {what:counted_acc}.", of = "ef9b06" }
 # `item`: the item being unbound, or enchanted without a crystal; `what`: what it is now.
-magic_goes_out = { text = "Taika haihtuu {item:ela}. Se on nyt {what:counted_nom}.", of = "346113" }
+magic_goes_out = { by = "item.number", one = "Taika haihtuu {item:ela}. Se on nyt {what:counted_nom}.", other = "Taika haihtuu {item:ela}. Ne ovat nyt {what:counted_nom}.", of = "397aaa" }
 magic_in_it_already = { text = "Siinä on jo taikaa.", of = "8b1790" }
 # `what`: the rare material left.
 magic_left = { text = "Taian sijalle jää {what:counted_nom}.", of = "f7ec45" }
@@ -215,7 +215,7 @@ put_down_hammer = { text = "lasket vasaran käsistäsi", of = "ba35c7" }
 put_down_knife = { text = "lasket veitsen käsistäsi", of = "a8ffe3" }
 put_down_work = { text = "lasket työsi käsistäsi", of = "f21b6b" }
 # `item`, `stone`: as above.
-quicken_heart = { text = "{item:Nom} imee {stone:gen} ja sydänkristallin hehkun, ja siihen mahtuu nyt enemmän.", of = "823d6f" }
+quicken_heart = { by = "item.number", one = "{item:Nom} imee {stone:gen} ja sydänkristallin hehkun, ja siihen mahtuu nyt enemmän.", other = "{item:Nom} imevät {stone:gen} ja sydänkristallin hehkun, ja niihin mahtuu nyt enemmän.", of = "c40dc5" }
 rare_already = { text = "Se on jo harvinainen: vain sydänkristallilla tehty elävöitys lisää siihen.", of = "555ad0" }
 rare_unbind_first = { text = "Se on harvinainen: irrota sen taika ja kyllästä se sitten uudelleen.", of = "5c128c" }
 # What a rig takes, as the rig list and the wiki say it (`rig.rs::takes_words`): `what` an
@@ -274,9 +274,9 @@ stone_splits = { text = "Kivi halkeaa pahasti; jäljelle jäävä on pienempi.",
 stop_before_steel_spoils = { text = "Työ menee pieleen, mutta osaat lopettaa ennen kuin teräs pilaantuu.", of = "9cdf87" }
 stop_before_wood_spoils = { text = "Työ menee pieleen, mutta osaat lopettaa ennen kuin puu pilaantuu.", of = "9db684" }
 # `time`: how long it went on.
-stop_digging = { text = "Lopetat kaivamisen. Kaivoit {time:bare}.", of = "35bbf7" }
+stop_digging = { text = "Lopetat kaivamisen. Kaivoit {time:gen}.", of = "35bbf7" }
 # `came`: what came; `time`: how long it went on.
-stop_digging_came = { text = "{came:bare}; lopetat kaivamisen. Kaivoit {time:bare}.", of = "cc28d1" }
+stop_digging_came = { text = "{came:bare}; lopetat kaivamisen. Kaivoit {time:gen}.", of = "cc28d1" }
 take_in_lap = { text = "Otat {item:acc} syliisi ja aloitat.", of = "abfbe4" }
 # What a recipe takes, as the profession screen's row and line say it (`craft.rs::takes`): its
 # parts joined by `takes_listed` (`first` a part, `rest` the parts after it, one of these again),
@@ -309,7 +309,7 @@ trap_there = { text = "Siellä on ansa.", of = "274747" }
 trap_there_already = { text = "Siellä on jo ansa.", of = "a2fb24" }
 untrained_mining = { text = "Et osaa louhia: siihen tarvitaan louhinnan taitoa.", of = "3efe4c" }
 # `time`: how long it went on; `wall`: the terrain.
-wall_crumbles = { text = "Kaivettuasi {time:bare} {wall:nom} murenee.", of = "1e4b57" }
+wall_crumbles = { text = "Kaivat {time:gen}, ja {wall:nom} murenee.", of = "1e4b57" }
 # `item`: the item that warped.
 warps = { by = "item.number", one = "{item:Nom} vääntyy käsissäsi.", other = "{item:Nom} vääntyvät käsissäsi.", of = "344501" }
 warps_apart = { by = "item.number", one = "{item:Nom} vääntyy ja hajoaa.", other = "{item:Nom} vääntyvät ja hajoavat.", of = "4ca08a" }

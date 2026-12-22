@@ -112,6 +112,18 @@ fn a_fire_zone_burns_another_but_never_its_wearer() {
 }
 
 #[test]
+fn a_death_on_their_own_trail_is_the_fires_doing() {
+    let mut w = world(false);
+    let (here, player) = (w.player_pos(), w.state.player);
+    let trail = (ZoneKind::Fire, player, 5, None);
+    w.lay_cells(trail, vec![here], 60, &mut Vec::new());
+    w.player_mut().hp = 1;
+    w.apply(&Action::Wait);
+    let death = w.state.death.as_ref().expect("dead");
+    assert_eq!((death.by, death.cause), (None, Some(Cause::Fire)));
+}
+
+#[test]
 fn its_kick_burns_and_the_door_kicked_catches_fire() {
     let w = world(true);
     let kick = w.state.player().kick(w.content());

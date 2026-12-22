@@ -5,9 +5,9 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Architecture
 
 - The core is plain Rust: no engine, no platform I/O in the rules, no wall-clock time. It takes its content as input.
-- The app does rendering, input, UI, effects, and platform work. The ECS lives only there.
+- The app does rendering, input, UI, effects, and platform work.
 - A headless CLI on top of the core scripts, dumps, and verifies runs.
-- Presentation reads only the per-turn perception snapshot. Hidden information cannot leak by construction (a developer reveal mode excepted).
+- Presentation reads the per-turn perception snapshot, never the true level, with the exceptions of [`04-perception.md`](04-perception.md) "The perception snapshot".
 - A turn runs: the player acts; the other actors act in time order until the player may act again; the environment updates; perception; presentation events.
 - Gameplay never waits for animations, and never depends on frame rate, animation, or visual randomness.
 - Keep modules small with clear responsibilities. No speculative abstractions, no premature optimization.

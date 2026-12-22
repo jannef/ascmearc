@@ -236,8 +236,7 @@ Revise after review with one commit per revision.
 1. Read the PR body, its `## Review` comments with the integrator's replies, and the latest CI
    run (`gh pr checks PR`; `gh run view <id> --log-failed` through `tail`/`grep`). If CI is still
    running, say so in the report and stop; never wait on it.
-2. Merge main only if NOTES says so, or `merge-check.sh --merge` reports it is behind main and
-   conflicts (it brings a PR up to date itself otherwise): `git fetch origin && git merge origin/main`, once, resolved
+2. Merge main only if NOTES says so, or `merge-check.sh` reports a conflict: `git fetch origin && git merge origin/main`, once, resolved
    per `docs/dev/merging.md`. When the merge changes something the PR body states (numbers, a
    file list, what was verified), edit the body itself (`gh pr edit PR --body-file ...`).
 3. Fix failures at their cause (code, tests, snapshots after reading the insta diff, wiki,
@@ -360,13 +359,13 @@ owner holds no slot is stale: remove it.
 One PR at a time (`docs/dev/merging.md` "The integrator's merge"): `ops/agents/queue.sh` shows
 every open PR's state; `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash
 (conflicts, file list, scope, reverts, the `Review` comment), and only if every check passes
-squash-merges it. A PR behind `main` is first brought up to date (`gh pr update-branch`, a merge
-commit) and its checks re-run on the new head; if that update conflicts the script fails
-(resolve by merging main). Read its output, with the file list and what the branch's merge commits
+squash-merges it. The branch need not be up to date with `main`; a conflict fails
+(resolve by merging main). When `main` changed the same files after the branch's last CI run, read the
+combined result before merging: the script names them, with the `git diff` to read. Read its output, with the file list and what the branch's merge commits
 changed by hand (a warning, never a `FAIL`), and merge no PR whose body lacks `## Size`,
 comment-only ones included (#3776, #3777, #3779, #3790 merged without). Only the integrator
-merges by hand, as that section says. After a merge, check `main`'s CI; a red `main` is fixed
-before anything else.
+merges by hand, as that section says. Whoever merges looks at `main`'s CI after; a red `main`
+is fixed before anything else merges.
 
 ## Always
 
@@ -423,9 +422,10 @@ target dir, reused by agent after agent (the owner, 2026-12-03). `ops/agents/slo
 - **Acquire first**: `ops/agents/slot.sh acquire <SLUG> [BRANCH]`. With a BRANCH it checks out
   `origin/<BRANCH>` if that exists, else a new BRANCH from `origin/main`; without one, a detached
   `origin/main`. It prints `WORKTREE` (work there), `CARGO_TARGET_DIR`, and `CARGO_BUILD_JOBS`:
-  give every cargo command both. Don't clean the target: just build. If every slot is busy it
+  give every cargo command both. Don't clean the target: just build. If no slot is free for you it
   exits non-zero: acquire one on caccy instead ("The Linux build box"), and only when both
-  machines are full retry in a few minutes, or report. It empties a target over 40 GB itself, and
+  machines are full wait, or report. Asking puts you in that machine's line, first come, first
+  served: ask with the same command every minute or two, for five minutes' silence loses the place. It empties a target over 40 GB itself, and
   refuses while the disk has under 100 GB free: then stop and report to the integrator; never
   delete anything to make room.
 - **Never enter a slot you don't hold** (#3712): each command in it starts with

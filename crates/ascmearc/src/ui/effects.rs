@@ -235,7 +235,7 @@ pub(super) fn track(
 }
 
 /// What gives off particles in the map grid, kept until the view, the run, or the palette
-/// changes.
+/// changes, or the particles are off.
 #[derive(Debug, Default)]
 pub(super) struct Sources {
     key: Option<(IVec2, UVec2, Palette)>,
@@ -265,6 +265,8 @@ pub(super) fn emit(
 ) {
     let run_changed = watch.changed(game.revision());
     if !effects.particles {
+        // The change just looked at is not read: all of it is when they are on again.
+        sources.key = None;
         return;
     }
     let view = game.world.perception();
@@ -617,6 +619,51 @@ mod tests {
                 .iter()
                 .all(|b| b.pos == to && matches!(b.source, Host::Creature(_)))
         );
+    }
+
+    /// Particles switched off, a turn played, and switched on again: what gives them off is what
+    /// is in sight now, not what was before.
+    #[test]
+    fn particles_switched_on_again_come_from_what_is_in_sight_now() {
+        let mut game = Tracked::new(Game::from_world(room(), "effects-1".into()));
+        let grid = grid_for(&game.world);
+        let placed = |game: &Tracked<Game>, particles, sources: &mut Sources, watch: &mut Seen| {
+            let effects = Effects {
+                particles,
+                ..crate::settings::Settings::default().effective_effects(false)
+            };
+            let content = game.world.content();
+            let placer = Placer {
+                kinds: content.particles(),
+                palette: Palette::Default,
+            };
+            let mut out = Emitters::default();
+            emit(
+                game,
+                &grid,
+                &Motion::default(),
+                &VisualTime::default(),
+                &effects,
+                &Bursts::default(),
+                &Missiles::default(),
+                placer,
+                &mut out,
+                sources,
+                watch,
+            );
+            out
+        };
+        let (mut sources, mut watch) = (Sources::default(), Seen::default());
+        let before = placed(&game, true, &mut sources, &mut watch);
+        // Through the door, the brazier behind it in sight.
+        for step in [Action::Move(Dir::N), Action::Open(Dir::E)] {
+            game.world.apply(&step);
+        }
+        placed(&game, false, &mut sources, &mut watch);
+        let after = placed(&game, true, &mut sources, &mut watch);
+        let fresh = placed(&game, true, &mut Sources::default(), &mut Seen::default());
+        assert_ne!(before, fresh, "another brazier in sight");
+        assert_eq!(after, fresh);
     }
 
     // The terrain's rows: one for each ambient placement of each visible cell, warm, keyed

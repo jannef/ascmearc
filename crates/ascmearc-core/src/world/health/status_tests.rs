@@ -84,7 +84,7 @@ damage = 1
 eases = 30
 regen = 0
 wound = { big_hit = 1, critical = 2 }
-cured_by = ["bandage"]
+cured_by = ["clear_head"]
 start = "You are bleeding."
 end = "The bleeding stops."
 dies = "bleeds to death"
@@ -672,13 +672,13 @@ fn the_dev_skip_and_other_levels_pass_no_status_time() {
 }
 
 #[test]
-fn a_bandage_stops_the_bleeding_and_nothing_else() {
+fn a_cure_ends_what_names_it_and_nothing_else() {
     let mut w = world_on(ALONE, "hp = 1000");
     let player = w.player_id();
     afflict(&mut w, player, "bleeding", 3, None);
     afflict(&mut w, player, "poisoned", 3, None);
     let mut events = Vec::new();
-    assert!(w.cure(player, "bandage", &mut events));
+    assert!(w.cure(player, "clear_head", &mut events));
     assert_eq!(effect(&w, player, "bleeding"), None);
     assert!(effect(&w, player, "poisoned").is_some());
     assert_eq!(
@@ -690,8 +690,8 @@ fn a_bandage_stops_the_bleeding_and_nothing_else() {
         }]
     );
     assert!(
-        !w.cure(player, "bandage", &mut events),
-        "nothing left to bandage"
+        !w.cure(player, "clear_head", &mut events),
+        "nothing left to cure"
     );
     assert!(!w.cure(player, "antidote", &mut events));
 }

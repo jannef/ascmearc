@@ -60,10 +60,14 @@ pub(crate) fn over(content: &Content, terrain: TerrainId, ground: Option<Terrain
 /// own `roofed`, or, for what stands on ground (a feature or a door,
 /// `TerrainDef::stands_on_ground`), its ground's (else its default's), so a table on a roofed
 /// floor is indoors, and a door in a house's wall under its roof, shut as open.
-pub(crate) fn roofed(content: &Content, terrain: TerrainId, ground: Option<TerrainId>) -> bool {
+pub(crate) fn roofed(
+    content: &Content,
+    terrain: TerrainId,
+    ground: impl FnOnce() -> Option<TerrainId>,
+) -> bool {
     let def = content.terrain(terrain);
-    let under = ground.or(content.default_ground(terrain));
-    def.roofed || (def.stands_on_ground() && under.is_some_and(|g| content.terrain(g).roofed))
+    let under = || ground().or(content.default_ground(terrain));
+    def.roofed || (def.stands_on_ground() && under().is_some_and(|g| content.terrain(g).roofed))
 }
 
 /// Bare ground something may be put on (an anvil, a rigged trap, a web, a statue, a pit's mouth):

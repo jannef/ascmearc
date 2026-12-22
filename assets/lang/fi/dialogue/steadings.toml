@@ -27,7 +27,7 @@ mutter = [
 [ascmearc.eadwine.topic]
 wheat = { text = "Vehnää pitkillä pelloilla, papuja lyhyillä, ja yks kesannolla, vuoron perään. Sadonkorjuun jälkeen kärryt menee Cēaptūniin, myllylle ja torille. Hyvä vuosi, ni syödään hyvin koko talvi. Huono vuosi, ni syödään siemenviljat ja rukoillaan.", of = "07f8c2" }
 holtwic = { text = "Tietä ylös, siellä missä se loppuu. Mökkiläisiä, tusina taloa, ja vanha Wynflæd-mummo, joka tuntee metsän. Hyviä naapureita. Ne ei mee puihin pimeellä, enkä menis mäkään.", of = "4596a5" }
-lytelscraef = { text = "Vuoren juurella on luola, täältä etelään solan luona. Lytelscræf, sitä sanotaan. Rottia ja lepakoita ja pieniä koiranaamasia otuksia, kobolteja. Kundit menee sinne näyttämään ja tulee pureskeltuina takas. Useimmat tulee takas.", of = "8a705c" }
+lytelscraef = { text = "Vuoren juurella on luola, täältä etelään solan luona. Lytelscræf, sitä sanotaan. Rottia ja lepakoita ja pieniä koiranaamasia otuksia, kärmäläisiä. Kundit menee sinne näyttämään ja tulee pureskeltuina takas. Useimmat tulee takas.", of = "8a705c" }
 
 [ascmearc.eadwine.topic_name]
 wheat = { text = "Vehnä", of = "7c033b" }
@@ -76,11 +76,11 @@ lines = [
 mutter = [
     { text = "Hus! Mee, hus!", of = "a5080c" },
     { text = "Mun kädet on ihan loppu.", of = "3b8472" },
-    { text = "Lyön vetoo, et mä pärjäisin koboltille. Lyön vetoo.", of = "c8e9ef" },
+    { text = "Lyön vetoo, et mä pärjäisin kärmäläiselle. Lyön vetoo.", of = "c8e9ef" },
 ]
 
 [ascmearc.cola.topic]
-rumours = { text = "Se kuski, joka tulee viljan perään, se sanoo, et idässä nummilla on hautakumpu, Cealdhlāw, missä kuolleet dallailee öisin. Ja solan luona luola täynnä kobolteja. Ja jotain isoo vuoressa, joka savuaa. Mä menisin tsiigaa, mut Ēadwine sanoo, et kuka sit hoitais variksia.", of = "0555a7" }
+rumours = { text = "Se kuski, joka tulee viljan perään, se sanoo, et idässä nummilla on hautakumpu, Cealdhlāw, missä kuolleet dallailee öisin. Ja solan luona luola täynnä kärmäläisiä. Ja jotain isoo vuoressa, joka savuaa. Mä menisin tsiigaa, mut Ēadwine sanoo, et kuka sit hoitais variksia.", of = "0555a7" }
 
 [ascmearc.cola.topic_name]
 rumours = { text = "Huhut", of = "b80cbc" }

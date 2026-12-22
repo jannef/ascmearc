@@ -49,8 +49,7 @@ impl Content {
             let Some(creature) = def.form else {
                 continue;
             };
-            let err =
-                |m: String| ContentError::new("data/status/", format!("status `{}`: {m}", def.id));
+            let err = |m: String| self.statuses.err(&def.id, m);
             if def.blocks.contains(&ActionKind::Stairs) {
                 return Err(err(never_stairs()));
             }

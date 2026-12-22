@@ -63,7 +63,7 @@ id = "warded"
 name = "Warded"
 max = 1
 eases = 120
-cured_by = ["bandage"]
+cured_by = ["clear_head"]
 follows = "winded"
 "#;
 
@@ -436,7 +436,7 @@ fn whoever_caused_a_status_causes_what_follows_it_and_a_cure_ends_it_too() {
     let mut w = world(ALONE);
     afflict(&mut w, player, "warded", None);
     let mut events = Vec::new();
-    assert!(w.cure(player, "bandage", &mut events));
+    assert!(w.cure(player, "clear_head", &mut events));
     let (warded, winded) = (status(&w, "warded"), status(&w, "winded"));
     assert_eq!(
         events,

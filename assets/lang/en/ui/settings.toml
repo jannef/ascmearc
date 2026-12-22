@@ -228,6 +228,15 @@ text = "In play"
 [context_text]
 text = "Text fields"
 
+# What the main menu tells as the game starts: the settings file could not be read, and could not
+# be renamed either, so nothing is saved in this launch. `file`, its name.
+[file_left]
+text = "The game could not read your settings file and starts with the defaults. It leaves {file:bare} untouched, so what you change in Settings lasts only until you quit."
+
+# As above, the file renamed: `file`, its new name (`settings.toml.bad`).
+[file_set_aside]
+text = "The game could not read your settings file and starts with the defaults. It renamed the old file to {file:bare}."
+
 # A temperature in whole degrees: `degrees`, the number.
 [degrees_celsius]
 text = "{degrees:bare} °C"

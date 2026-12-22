@@ -4,7 +4,7 @@
 //! changes:
 //!
 //! - [`World::grant_resource`]: the actor holds it from now on, at its `start` (an ability, a
-//!   talent, the pool everyone holds; the dev action `resource:ID`, [`World::grant_resource_dev`]).
+//!   song, the pool everyone holds; the dev action `resource:ID`, [`World::grant_resource_dev`]).
 //! - [`World::gain_resource`]: an event builds up every resource the actor holds that builds on
 //!   it, called where the event happens: a kill in `fight.rs::dies`, a hit, a critical, and being
 //!   hit in `resolve`, a sneak attack that hits in `ambush.rs`.

@@ -281,7 +281,7 @@ fn content_refuses_a_potion_with_another_kinds_fields_or_a_split_colour() {
     };
     for (drink, fg) in [
         (
-            "kind = \"mana\"\ndice = \"1d4\"\ncures = [\"bandage\"]\ncolour = \"blue\"",
+            "kind = \"mana\"\ndice = \"1d4\"\ncures = [\"clear_head\"]\ncolour = \"blue\"",
             "#3c6ec8",
         ),
         ("kind = \"heal\"\ncolour = \"red\"", "#c83c3c"),

@@ -657,8 +657,7 @@ pub(super) fn parse<'a>(
 fn check_data(recipes: &Recipes, content: &Content) -> Result<(), ContentError> {
     for r in &recipes.list {
         let skill = &content.skill(r.skill).id;
-        let path = format!("data/recipes/{skill}/{}.toml", r.id);
-        let err = |m: String| ContentError::new(&path, format!("recipe `{}`: {m}", r.id));
+        let err = |m: String| recipes.list.err(&r.id, m);
         match r.uses {
             Some(RecipeUse::Enchant(_)) => {}
             Some(RecipeUse::Cut | RecipeUse::Set) => {

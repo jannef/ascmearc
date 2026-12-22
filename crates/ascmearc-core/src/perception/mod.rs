@@ -151,6 +151,7 @@ use crate::temperature::Temperature;
 use crate::weather::Weather;
 use crate::world::{ActorId, LevelState, WorldState};
 use std::collections::BTreeMap;
+use std::ops::RangeInclusive;
 
 /// Maximum sight distance, however bright the light.
 pub const VIEW_RADIUS: i32 = 40;
@@ -670,77 +671,59 @@ impl Perception {
     /// blood seen into the level's memory. Blood on a wall seen only from its clean side is
     /// remembered as it was.
     pub(crate) fn remember(&self, level: &mut LevelState, content: &Content) {
-        for &p in &self.blood {
-            if let Some(stain) = level.blood.get(&p)
-                && level.blood_memory.get(&p) != Some(stain)
-            {
-                level.blood_memory.insert(p, *stain);
-            }
-        }
-        for &p in &self.scorch {
-            if let Some(stain) = level.scorch.get(&p)
-                && level.scorch_memory.get(&p) != Some(stain)
-            {
-                level.scorch_memory.insert(p, *stain);
-            }
-        }
-        // The zones seen; with none seen and none remembered, nothing to look at.
-        if !self.zones.is_empty() || !level.zone_memory.is_empty() {
-            for &p in &self.visible_cells {
-                match self.zones.get(&p) {
-                    Some(&kind) => {
-                        level.zone_memory.insert(p, kind);
-                    }
-                    None => {
-                        level.zone_memory.remove(&p);
-                    }
-                }
-            }
-            // Smoke seen from outside it, on cells not seen.
-            for (&p, &kind) in &self.zones {
-                level.zone_memory.insert(p, kind);
-            }
-        }
+        let mut grounds = BTreeMap::new();
         for &p in &self.visible_cells {
             let terrain = self.disguise_at(p).map_or(level.terrain[p], |d| d.terrain);
             level.terrain.remember(p, terrain);
             // The ground a feature is seen standing on.
-            let feature = content.terrain(terrain).ground.is_some();
-            match level.ground_at(content, p).filter(|_| feature) {
-                Some(ground) if level.ground_memory.get(&p) != Some(&ground) => {
-                    level.ground_memory.insert(p, ground);
-                }
-                Some(_) => {}
-                None => {
-                    level.ground_memory.remove(&p);
-                }
+            if content.terrain(terrain).ground.is_some()
+                && let Some(ground) = level.ground_at(content, p)
+            {
+                grounds.insert(p, ground);
             }
-            if !level.blood.contains_key(&p) {
-                level.blood_memory.remove(&p);
-            }
-            if !level.scorch.contains_key(&p) {
-                level.scorch_memory.remove(&p);
-            }
-            if !self.sees_actors_at(p) {
-                continue;
-            }
-            match level.traps.get(&p).filter(|t| t.known) {
-                Some(trap) => {
-                    level.trap_memory.insert(p, trap.kind);
-                }
-                None => {
-                    level.trap_memory.remove(&p);
-                }
-            }
-            match level.objects.get(&p) {
-                Some(pile) if level.object_memory.get(&p) != Some(pile) => {
-                    level.object_memory.insert(p, pile.clone());
-                }
-                Some(_) => {}
-                None => {
-                    level.object_memory.remove(&p);
-                }
-            }
+        }
+        let view = self.sight.columns();
+        let seen = |p: &Pos| self.is_visible(*p);
+        let bare = |p: &Pos| seen(p) && !grounds.contains_key(p);
+        recall(&mut level.ground_memory, &view, bare, &grounds);
+        for (shown, lying, memory) in [
+            (&self.blood, &level.blood, &mut level.blood_memory),
+            (&self.scorch, &level.scorch, &mut level.scorch_memory),
+        ] {
+            let clean = |p: &Pos| seen(p) && !lying.contains_key(p);
+            let now = shown.iter().filter_map(|p| lying.get_key_value(p));
+            recall(memory, &view, clean, now);
+        }
+        // Smoke is seen from outside it too, on cells not seen.
+        let clear = |p: &Pos| seen(p) && !self.zones.contains_key(p);
+        recall(&mut level.zone_memory, &view, clear, &self.zones);
+
+        let open = |p: &Pos| self.sees_actors_at(*p);
+        let traps = (level.traps.range(view.clone()))
+            .filter(|(p, trap)| trap.known && open(p))
+            .map(|(p, trap)| (p, &trap.kind));
+        let none = |p: &Pos| open(p) && level.traps.get(p).is_none_or(|t| !t.known);
+        recall(&mut level.trap_memory, &view, none, traps);
+        let piles = level.objects.range(view.clone()).filter(|(p, _)| open(p));
+        let empty = |p: &Pos| open(p) && !level.objects.contains_key(p);
+        recall(&mut level.object_memory, &view, empty, piles);
+    }
+}
+
+/// Brings what is remembered of one layer up to what is seen: forgotten on the cells of `view`
+/// seen to hold nothing (`empty`), and as it is `now` on the cells seen to hold something.
+fn recall<'a, T: Clone + PartialEq + 'a>(
+    memory: &mut BTreeMap<Pos, T>,
+    view: &RangeInclusive<Pos>,
+    empty: impl Fn(&Pos) -> bool,
+    now: impl IntoIterator<Item = (&'a Pos, &'a T)>,
+) {
+    memory
+        .extract_if(view.clone(), |p, _| empty(p))
+        .for_each(drop);
+    for (p, thing) in now {
+        if memory.get(p) != Some(thing) {
+            memory.insert(*p, thing.clone());
         }
     }
 }
