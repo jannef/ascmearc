@@ -26,14 +26,6 @@ text = "Et osaa yhtään loitsua, jonka voisit kirjoittaa."
 of = "249d00"
 text = "Kirjuri: mikä loitsu?"
 
-[write]
-of = "1cc6e4"
-text = "{confirm:bare} kirjoita"
-
-[write_a]
-of = "014644"
-text = "a tai {confirm:bare} kirjoita"
-
-[write_letters]
-of = "972603"
-text = "a-{last:bare} tai {confirm:bare} kirjoita"
+[verb]
+of = "fc1324"
+text = "kirjoita"

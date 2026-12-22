@@ -12,16 +12,21 @@
 //! The list keeps a cursor on one item, and the page shown is always the cursor's: moving the
 //! cursor past a page's end turns the page, and turning it puts the cursor on its first item.
 //!
+//! The list reads its keys ([`PagedList::press`]), draws what every list shows
+//! ([`PagedList::draw`]), and words its footer ([`PagedList::footer`]); a screen decides what
+//! choosing does and draws its rows' own columns.
+//!
 //! Like every screen it is a plain state machine, testable without a window. How many rows a
 //! page may take is known only when drawing (the console's size): screens pass it in with
 //! [`PagedList::set_room`] before laying out, and key presses read the last one.
 
 use super::cursor;
-use super::menu::{Hints, Nav, Panel};
-use super::text::{label, paged_list as Text, ui_with};
-use super::{TEXT, TEXT_DIM};
+use super::menu::{HINTS, Nav, Panel, Press};
+use super::text::{UiText, label, paged_list as Text, ui, ui_with};
+use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::action::{LETTERS, letter};
+use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{Content, ItemClassId};
 use ascmearc_core::lang::Arg;
 use std::ops::Range;
@@ -29,9 +34,35 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// One row of a page: a class's header, or an item with its letter on the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Row<'a> {
+enum Row<'a> {
     Header(&'a str),
     Item { index: usize, letter: char },
+}
+
+/// What a press comes to on a list ([`PagedList::press`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pressed {
+    /// The way out: Esc, or Enter with nothing listed.
+    Close,
+    /// Item `index`, by its letter (the cursor stays where it was) or by Enter on the `>` row.
+    Choose(usize),
+    /// Anything else, the cursor moved if the key moves it.
+    Other,
+}
+
+/// An item as its screen draws it ([`PagedList::draw`]).
+pub struct Listed<'a, T> {
+    pub item: &'a T,
+    pub letter: char,
+    pub selected: bool,
+    pub y: i32,
+}
+
+impl<T> Listed<'_, T> {
+    /// The row's color: the accent under the cursor.
+    pub fn color(&self) -> Rgb {
+        if self.selected { ACCENT } else { TEXT }
+    }
 }
 
 /// A paged list of `T`, grouped by `K`: item classes, unless a list groups by something else.
@@ -120,6 +151,23 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
         }
     }
 
+    /// Applies a key press: a letter names an item of the page shown (even `j` and `k`, which
+    /// move selections elsewhere), and Enter the cursor's; the list keys move the cursor and
+    /// turn the page.
+    pub fn press(&mut self, press: &Press) -> Pressed {
+        if press.nav == Nav::Back || (self.is_empty() && press.nav == Nav::Enter) {
+            return Pressed::Close;
+        }
+        if let Some(c) = press.text.filter(char::is_ascii_lowercase) {
+            return self.at_letter(c).map_or(Pressed::Other, Pressed::Choose);
+        }
+        if press.nav == Nav::Enter {
+            return Pressed::Choose(self.cursor);
+        }
+        self.navigate(press.nav);
+        Pressed::Other
+    }
+
     /// Moves the cursor (Up and Down, wrapping around the list) or turns the page (the list
     /// page keys) for `nav`; returns whether `nav` was one of those.
     pub fn navigate(&mut self, nav: Nav) -> bool {
@@ -192,7 +240,7 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
 
     /// The rows of the page shown: a header where a class begins (and at the top), the items
     /// lettered from `a`.
-    pub fn rows(&self) -> Vec<Row<'_>> {
+    fn rows(&self) -> Vec<Row<'_>> {
         let page = self.page();
         let mut rows = Vec::new();
         for index in page.clone() {
@@ -226,13 +274,17 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
         (c.is_ascii_lowercase() && i < page.len()).then_some(page.start + i)
     }
 
-    /// The letter of the page shown's last item: `c` for `a-c`.
-    pub fn last_letter(&self) -> Option<char> {
-        letter(self.page().len().checked_sub(1)?)
+    /// The letters of the page shown: `a-c`, or `a` for one item.
+    pub fn letters(&self) -> Option<String> {
+        let last = letter(self.page().len().checked_sub(1)?)?;
+        Some(match last {
+            'a' => "a".to_string(),
+            last => format!("a-{last}"),
+        })
     }
 
     /// "Page 2/3" while there is more than one page.
-    pub fn page_label(&self) -> Option<String> {
+    fn page_label(&self) -> Option<String> {
         let pages = self.pages();
         (pages.len() > 1).then(|| {
             let here = page_of(&pages, self.cursor) + 1;
@@ -247,23 +299,87 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
     }
 
     /// The paging keys for a footer, `> < page`, while there is more than one page.
-    pub fn hint(&self, keys: &Hints) -> Option<String> {
-        self.page_label().map(|_| {
-            let (next, prev) = (keys.next_page, keys.prev_page);
-            ui_with(
-                Text::HINT,
-                &[("next", Arg::text(next)), ("prev", Arg::text(prev))],
-            )
-        })
+    pub fn hint(&self) -> Option<String> {
+        (self.page_count() > 1).then(page_keys)
     }
 
-    /// Draws the page label on the top of `panel`'s frame, at its right end.
-    pub fn draw_label(&self, console: &mut Console, panel: &Panel) {
+    /// What choosing does, for a footer: `a-c or Enter wield`; `None` for an empty list.
+    pub fn choose(&self, verb: UiText) -> Option<String> {
+        let letters = ("letters", Arg::text(self.letters()?));
+        let confirm = ("confirm", Arg::text(HINTS.confirm));
+        let verb = ("verb", Arg::text(ui(verb)));
+        Some(ui_with(Text::CHOOSE, &[letters, confirm, verb]))
+    }
+
+    /// The footer: what choosing does, the paging keys, and the way out, `close` (all there is
+    /// to an empty list).
+    pub fn footer(&self, verb: UiText, close: impl Into<Option<String>>) -> String {
+        let parts = [self.choose(verb), self.hint(), close.into()];
+        let parts: Vec<String> = parts.into_iter().flatten().collect();
+        parts.join("   ")
+    }
+
+    /// [`Self::footer`], naming Enter on an empty list too.
+    pub fn footer_with_enter(&self, verb: UiText, close: String) -> String {
+        match self.is_empty() {
+            true => format!("{}   {close}", choose_one(verb)),
+            false => self.footer(verb, close),
+        }
+    }
+
+    /// Draws the list on `panel`: the page label on its frame, and in the rows `ys` the page
+    /// shown, a header where a class begins and the `>` at the cursor; `row` draws an item's own
+    /// columns. `none` is what an empty list says.
+    pub fn draw(
+        &self,
+        console: &mut Console,
+        panel: &Panel,
+        ys: Range<i32>,
+        none: &str,
+        row: impl FnMut(&mut Console, Listed<'_, T>),
+    ) {
+        self.draw_with(console, panel, ys, none, true, row);
+    }
+
+    /// Like [`Self::draw`]; without the `>` unless `cursor`.
+    pub fn draw_with(
+        &self,
+        console: &mut Console,
+        panel: &Panel,
+        ys: Range<i32>,
+        none: &str,
+        cursor: bool,
+        mut row: impl FnMut(&mut Console, Listed<'_, T>),
+    ) {
         if let Some(label) = self.page_label() {
             let label = format!(" {label} ");
             let x = panel.x + panel.w - 2 - label.chars().count() as i32;
             if x > panel.x + 1 {
                 console.print(x, panel.y, &label, TEXT);
+            }
+        }
+        let x = panel.inner_x();
+        if self.is_empty() && !ys.is_empty() {
+            console.print_in(x + 2, ys.start, none, TEXT_DIM, panel.inner_w() - 2);
+        }
+        for (shown, y) in self.rows().into_iter().zip(ys) {
+            match shown {
+                Row::Header(name) => {
+                    console.print(x, y, name, TEXT_DIM);
+                }
+                Row::Item { index, letter } => {
+                    let selected = cursor && index == self.cursor;
+                    if selected {
+                        console.print(x, y, ">", ACCENT);
+                    }
+                    let listed = Listed {
+                        item: &self.items[index].1,
+                        letter,
+                        selected,
+                        y,
+                    };
+                    row(console, listed);
+                }
             }
         }
     }
@@ -282,16 +398,22 @@ fn page_of(pages: &[Range<usize>], index: usize) -> usize {
         .unwrap_or(pages.len() - 1)
 }
 
-/// Draws a class's header row at (`x`, `y`).
-pub fn draw_header(console: &mut Console, x: i32, y: i32, name: &str) {
-    console.print(x, y, name, TEXT_DIM);
+/// What Enter alone does, for a footer: `Enter drop`.
+pub fn choose_one(verb: UiText) -> String {
+    let confirm = ("confirm", Arg::text(HINTS.confirm));
+    ui_with(Text::CHOOSE_ONE, &[confirm, ("verb", Arg::text(ui(verb)))])
+}
+
+/// The keys that turn a page, for a footer: `> < page`.
+pub fn page_keys() -> String {
+    let (next, prev) = (Arg::text(HINTS.next_page), Arg::text(HINTS.prev_page));
+    ui_with(Text::HINT, &[("next", next), ("prev", prev)])
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::test_support::CONTENT;
-    use crate::ui::menu::HINTS;
 
     fn class(c: &Content, id: &str) -> ItemClassId {
         c.item_class_id(id).expect(id)
@@ -359,7 +481,7 @@ mod tests {
         list.set_room(100);
         assert_eq!(list.page(), 0..26);
         assert_eq!(list.tallest(), 27);
-        assert_eq!(list.last_letter(), Some('z'));
+        assert_eq!(list.letters().as_deref(), Some("a-z"));
         assert_eq!(list.page_label().as_deref(), Some("Page 1/2"));
         list.turn(true);
         assert_eq!((list.page(), list.cursor()), (26..40, 26));
@@ -431,9 +553,7 @@ mod tests {
         }
         assert_eq!((list.cursor(), list.page()), (26, 26..30));
         assert!(!list.navigate(Nav::Enter));
-        // The paging keys as bound name themselves in the hint.
-        let keys = HINTS;
-        assert_eq!(list.hint(&keys).as_deref(), Some("> < page"));
+        assert_eq!(list.hint().as_deref(), Some("> < page"));
     }
 
     #[test]
@@ -447,6 +567,6 @@ mod tests {
         list.navigate(Nav::NextPage);
         list.navigate(Nav::Down);
         assert_eq!(list.at_letter('a'), None);
-        assert_eq!(list.last_letter(), None);
+        assert_eq!(list.letters(), None);
     }
 }

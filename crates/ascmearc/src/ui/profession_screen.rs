@@ -10,11 +10,11 @@
 //! the forging wizard (the arrows too); a greyed one does nothing. The list keys turn the page; Esc closes it. Every key is the
 //! list's own, fixed.
 
-use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, truncated};
-use super::paged_list::{PagedList, Row, draw_header};
+use super::TEXT_DIM;
+use super::menu::{ESC_BACK, Panel, Press, truncated};
+use super::paged_list::{PagedList, Pressed};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{label, profession_screen as T, ui, ui_msg, ui_with};
-use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::Action;
 use ascmearc_core::content::{ItemClassId, RecipeId, RecipeUse};
@@ -141,25 +141,14 @@ impl ProfessionScreen {
     /// Applies a key press: a letter on the page shown, or Enter on the `>` row, makes that
     /// recipe; the list keys move the cursor and turn the page; Esc goes back.
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
-        if press.nav == Nav::Back || (self.recipes.is_empty() && press.nav == Nav::Enter) {
-            return ScreenAction::Close;
-        }
-        if let Some(c) = press.text.filter(char::is_ascii_lowercase) {
-            return match self.recipes.at_letter(c) {
-                Some(row) => {
-                    self.recipes.select(row);
-                    self.choose(row)
-                }
-                None => ScreenAction::Stay,
-            };
-        }
-        match press.nav {
-            Nav::Enter => return self.choose(self.recipes.cursor()),
-            nav => {
-                self.recipes.navigate(nav);
+        match self.recipes.press(press) {
+            Pressed::Close => ScreenAction::Close,
+            Pressed::Choose(row) => {
+                self.recipes.select(row);
+                self.choose(row)
             }
+            Pressed::Other => ScreenAction::Stay,
         }
-        ScreenAction::Stay
     }
 
     /// Makes the recipe of list item `row`, if it can be made now: a built-in one runs its own
@@ -194,73 +183,37 @@ impl ProfessionScreen {
         let count = self.recipes.tallest().max(1) as i32;
         let title = ui_with(T::TITLE, &[("profession", Arg::text(self.title.as_str()))]);
         let panel = Panel::new(console, &title, WIDTH, count + 7);
-        self.recipes.draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 2;
-        let top = panel.y + 2;
         // The name column fits the longest name ("x - Greater potion of presence") and a gap.
         let longest = (self.recipes.iter())
             .map(|e| e.name.chars().count() as i32)
             .max()
             .unwrap_or(0);
         let name_w = NAME_W.max(longest + 5);
-        if self.recipes.is_empty() && panel.fits(top) {
-            console.print_in(x + 2, top, &ui(T::NONE), TEXT_DIM, panel.inner_w() - 2);
-        }
-        for (row, y) in self.recipes.rows().into_iter().zip(top..) {
-            if !panel.fits(y) {
-                break;
-            }
-            let (index, letter) = match row {
-                Row::Header(name) => {
-                    draw_header(console, x, y, name);
-                    continue;
-                }
-                Row::Item { index, letter } => (index, letter),
-            };
-            let Some(entry) = self.recipes.get(index) else {
-                continue;
-            };
-            let selected = index == self.recipes.cursor();
+        let none = ui(T::NONE);
+        (self.recipes).draw(console, &panel, panel.body(), &none, |console, row| {
+            let (entry, y) = (row.item, row.y);
             // Greyed out when it cannot be made now; the reason in place of what it takes says
             // why, so it reads without color too.
-            let color = match (entry.why.is_some(), selected) {
-                (true, _) => TEXT_DIM,
-                (false, true) => ACCENT,
-                (false, false) => TEXT,
+            let color = match entry.why {
+                Some(_) => TEXT_DIM,
+                None => row.color(),
             };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
-            console.print(x + 2, y, &format!("{letter} - {}", entry.name), color);
+            console.print(x + 2, y, &format!("{} - {}", row.letter, entry.name), color);
             let state_x = x + 2 + name_w;
             let state = (entry.why.clone()).unwrap_or_else(|| ui_msg(entry.takes.clone()));
             // Cut by design: the selected recipe's is in full under the list.
             let room = (right - state_x).max(0) as usize;
             console.print(state_x, y, &truncated(&state, room), TEXT_DIM);
-        }
+        });
         // Under the list: what the selected recipe takes, in full.
         let under = panel.y + panel.h - 4;
         if let Some(entry) = self.recipes.selected().filter(|_| panel.fits(under)) {
             let text = ui_with(T::TAKES, &[("takes", entry.takes.clone().into())]);
             console.print_in(x, under, &text, TEXT_DIM, panel.inner_w());
         }
-        let keys = HINTS;
-        let confirm = ("confirm", Arg::text(keys.confirm.to_string()));
-        let choose = match self.recipes.last_letter() {
-            Some('a') => ui_with(T::MAKE_A, &[confirm]),
-            Some(last) => ui_with(
-                T::MAKE_LETTERS,
-                &[("last", Arg::text(last.to_string())), confirm],
-            ),
-            None => keys.confirm.to_string(),
-        };
-        let page = (self.recipes.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
-        if self.recipes.is_empty() {
-            panel.footer(console, &ui(ESC_BACK));
-        } else {
-            panel.footer(console, &format!("{choose}   {page}{}", ui(ESC_BACK)));
-        }
+        panel.footer(console, &self.recipes.footer(T::VERB, ui(ESC_BACK)));
     }
 }
 

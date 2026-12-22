@@ -19,8 +19,8 @@
 //! the items' are the content's.
 
 use super::cursor;
-use super::menu::{ESC_BACK, ESC_CLOSE, HINTS, Nav, Panel, Press};
-use super::paged_list::{PagedList, Row, draw_header};
+use super::menu::{ESC_BACK, ESC_CLOSE, Nav, Panel, Press};
+use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::scroll::Scroll;
 use super::text::{UiText, equipment_screen as T, label, ui, ui_msg, ui_with};
@@ -393,23 +393,11 @@ impl ItemScreen {
     /// Applies a key press: a listed stack's letter on the page shown, or Enter on the `>` row,
     /// chooses it; the list keys turn the page; Esc goes back to the equipment screen.
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
-        if press.nav == Nav::Back || (self.choices.is_empty() && press.nav == Nav::Enter) {
-            return ScreenAction::Close;
+        match self.choices.press(press) {
+            Pressed::Close => ScreenAction::Close,
+            Pressed::Choose(row) => self.choose(row),
+            Pressed::Other => ScreenAction::Stay,
         }
-        // Letters name the page's stacks (even `j` and `k`, which move selections elsewhere).
-        if let Some(c) = press.text.filter(char::is_ascii_lowercase) {
-            return match self.choices.at_letter(c) {
-                Some(row) => self.choose(row),
-                None => ScreenAction::Stay,
-            };
-        }
-        match press.nav {
-            Nav::Enter => return self.choose(self.choices.cursor()),
-            nav => {
-                self.choices.navigate(nav);
-            }
-        }
-        ScreenAction::Stay
     }
 
     /// Lays the list out for a console of `cols` by `rows`: a page takes the rows the frame, the
@@ -441,59 +429,28 @@ impl ItemScreen {
         let count = self.choices.tallest().max(self.rows).max(1) as i32;
         let title = ui_with(T::TITLE_CHOICE, &[("slot", self.name.clone())]);
         let panel = Panel::new(console, &title, WIDTH, count + 7);
-        self.choices.draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
-        if self.choices.is_empty() && panel.fits(panel.y + 2) {
-            let text = (self.barred.clone()).unwrap_or_else(|| ui(T::EMPTY_CHOICE));
-            console.print_in(x + 2, panel.y + 2, &text, TEXT_DIM, panel.inner_w() - 2);
-        }
-        for (row, y) in self.choices.rows().into_iter().zip(panel.y + 2..) {
-            if !panel.fits(y) {
-                break;
-            }
-            let (index, letter) = match row {
-                Row::Header(name) => {
-                    draw_header(console, x, y, name);
-                    continue;
-                }
-                Row::Item { index, letter } => (index, letter),
-            };
-            let Some(choice) = self.choices.get(index) else {
-                continue;
-            };
-            let selected = index == self.choices.cursor();
-            let color = if selected { ACCENT } else { TEXT };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
+        let none = (self.barred.clone()).unwrap_or_else(|| ui(T::EMPTY_CHOICE));
+        (self.choices).draw(console, &panel, panel.body(), &none, |console, row| {
+            let (choice, y, color) = (row.item, row.y, row.color());
             // `b - [ an iron helm (being worn)    1.5 kg`, the page's letter.
-            let label = format!("{letter} -");
+            let label = format!("{} -", row.letter);
             console.print(x + 2, y, &label, color);
             let mark = (choice.mark.clone()).map(|m| [("mark", m)]);
             let note = (mark.as_ref()).map(|args| (T::NAME_MARKED, &args[..]));
             let text = Text { color, note };
             choice.shown.draw(console, (x + 6, y), right, true, text);
-        }
+        });
         let (put_on, take_off) = verbs(self.kind);
         let y = panel.y + panel.h - 4;
         if self.choices.iter().any(|c| c.here) && panel.fits(y) && y > panel.y + 1 + count {
             console.print_in(x, y, &ui(take_off), TEXT_DIM, panel.inner_w());
         }
-        let keys = HINTS;
-        let confirm = ("confirm", Arg::text(keys.confirm));
-        let verb = ("verb", Arg::text(ui(put_on)));
-        let choose = match self.choices.last_letter() {
-            Some('a') => ui_with(T::USE_A, &[confirm, verb]),
-            Some(last) => {
-                let last = ("last", Arg::text(last.to_string()));
-                ui_with(T::USE_LETTERS, &[last, confirm, verb])
-            }
-            None => ui_with(T::USE_NONE, &[confirm, verb]),
-        };
-        let page = (self.choices.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
-        let back = ui(ESC_BACK);
-        panel.footer(console, &format!("{choose}   {page}{back}"));
+        panel.footer(
+            console,
+            &self.choices.footer_with_enter(put_on, ui(ESC_BACK)),
+        );
     }
 }
 

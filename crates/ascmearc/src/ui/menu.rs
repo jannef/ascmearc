@@ -22,6 +22,7 @@ use crate::render::console::{Cell, Console};
 use crate::settings::mods::Mods;
 use crate::settings::{TemperatureUnit, fixed};
 use ascmearc_core::lang::Arg;
+use std::ops::Range;
 
 /// A key press reduced to what menus care about: its fixed menu key (`settings::fixed::menu`),
 /// `KeyCommand::Back`'s keys, or Esc, which always backs out.
@@ -602,7 +603,12 @@ impl Panel {
     /// Whether a body row may be drawn at `y`: between the margin under the title and the gap
     /// over the footer, which a page cut short by a small console still keeps.
     pub fn fits(&self, y: i32) -> bool {
-        (self.y + 2..self.y + self.h - 3).contains(&y)
+        self.body().contains(&y)
+    }
+
+    /// The rows that [`Self::fits`] allows.
+    pub fn body(&self) -> Range<i32> {
+        self.y + 2..self.y + self.h - 3
     }
 
     /// Where the body's first row goes, `scroll`ed when the console is too short for the page

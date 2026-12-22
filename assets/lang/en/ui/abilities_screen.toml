@@ -108,10 +108,6 @@ text = "{stamina:bare} stamina"
 [title]
 text = "Abilities"
 
-# The footer's letters to use: `confirm`, the key that uses the `>` row.
-[use_a]
-text = "a or {confirm:bare} use"
-
-# The same, for the letters `a` to `last`.
-[use_letters]
-text = "a-{last:bare} or {confirm:bare} use"
+# What choosing a row does, in the footer.
+[verb]
+text = "use"

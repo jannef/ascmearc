@@ -59,19 +59,6 @@ text = "Equipment: {slot:Bare}"
 [title_equipment]
 text = "Equipment"
 
-# The choice's footer: `confirm`, the key that chooses the `>` row; `verb`, what choosing does
-# (`verb_*`).
-[use_a]
-text = "a or {confirm:bare} {verb:bare}"
-
-# The same, for the letters `a` to `last`.
-[use_letters]
-text = "a-{last:bare} or {confirm:bare} {verb:bare}"
-
-# The same, with nothing listed.
-[use_none]
-text = "{confirm:bare} {verb:bare}"
-
 # What choosing a stack does, by the slot: armour and the rest, a weapon, a quiver.
 [verb_put_on]
 text = "put on"

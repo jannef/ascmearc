@@ -7,14 +7,13 @@
 //! into the direction prompt; `rig:tripwire:E`); the list keys turn the page; Esc closes it.
 //! The keys are the list's own, fixed.
 
-use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press};
-use super::paged_list::{PagedList, Row, draw_header};
+use super::TEXT_DIM;
+use super::menu::{ESC_BACK, Panel, Press};
+use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::text::{rig_screen as T, ui, ui_msg, ui_with};
-use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::Action;
-use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::world::RigRow;
 
@@ -47,22 +46,11 @@ impl RigScreen {
     /// (one the player lacks something for stays greyed); the list keys move the cursor and
     /// turn the page; Esc goes back.
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
-        if press.nav == Nav::Back || (self.rigs.is_empty() && press.nav == Nav::Enter) {
-            return ScreenAction::Close;
+        match self.rigs.press(press) {
+            Pressed::Close => ScreenAction::Close,
+            Pressed::Choose(row) => self.choose(row),
+            Pressed::Other => ScreenAction::Stay,
         }
-        if let Some(c) = press.text.filter(char::is_ascii_lowercase) {
-            return match self.rigs.at_letter(c) {
-                Some(row) => self.choose(row),
-                None => ScreenAction::Stay,
-            };
-        }
-        match press.nav {
-            Nav::Enter => return self.choose(self.rigs.cursor()),
-            nav => {
-                self.rigs.navigate(nav);
-            }
-        }
-        ScreenAction::Stay
     }
 
     /// Picks the rig of list item `row`, if nothing is lacking for it.
@@ -81,44 +69,18 @@ impl RigScreen {
         self.fit(console.cols(), console.rows());
         let count = self.rigs.tallest().max(1) as i32;
         let panel = Panel::new(console, &ui(T::TITLE), WIDTH, count + 5);
-        self.rigs.draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
-        if self.rigs.is_empty() && panel.fits(panel.y + 2) {
-            console.print_in(
-                x + 2,
-                panel.y + 2,
-                &ui(T::NONE),
-                TEXT_DIM,
-                panel.inner_w() - 2,
-            );
-        }
-        for (row, y) in self.rigs.rows().into_iter().zip(panel.y + 2..) {
-            if !panel.fits(y) {
-                break;
-            }
-            let (index, letter) = match row {
-                Row::Header(name) => {
-                    draw_header(console, x, y, name);
-                    continue;
-                }
-                Row::Item { index, letter } => (index, letter),
+        let none = ui(T::NONE);
+        (self.rigs).draw(console, &panel, panel.body(), &none, |console, row| {
+            let (rig, y) = (row.item, row.y);
+            let color = match rig.lacking {
+                Some(_) if !row.selected => TEXT_DIM,
+                _ => row.color(),
             };
-            let Some(rig) = self.rigs.get(index) else {
-                continue;
-            };
-            let selected = index == self.rigs.cursor();
-            let color = match (selected, &rig.lacking) {
-                (true, _) => ACCENT,
-                (false, Some(_)) => TEXT_DIM,
-                (false, None) => TEXT,
-            };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
             // `a - Tripwire   up to 3 arrows          about 5 minutes`, or greyed with what is
             // lacking in place of the time.
-            console.print(x + 2, y, &format!("{letter} - {}", rig.name), color);
+            console.print(x + 2, y, &format!("{} - {}", row.letter, rig.name), color);
             console.print(x + 18, y, &ui_msg(rig.takes.clone()), color);
             let tail = match &rig.lacking {
                 Some(why) => ui_with(T::LACKING, &[("why", why.clone().into())]),
@@ -126,23 +88,8 @@ impl RigScreen {
             };
             let tail_x = right - tail.chars().count() as i32;
             console.print(tail_x, y, &tail, TEXT_DIM);
-        }
-        let keys = HINTS;
-        let confirm = ("confirm", Arg::text(keys.confirm));
-        let choose = match self.rigs.last_letter() {
-            Some('a') => ui_with(T::PICK_A, &[confirm]),
-            Some(last) => ui_with(
-                T::PICK_LETTERS,
-                &[("last", Arg::text(last.to_string())), confirm],
-            ),
-            None => ui_with(T::PICK_ONLY, &[confirm]),
-        };
-        let page = (self.rigs.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
-        if self.rigs.is_empty() {
-            panel.footer(console, &ui(ESC_BACK));
-        } else {
-            panel.footer(console, &format!("{choose}   {page}{}", ui(ESC_BACK)));
-        }
+        });
+        panel.footer(console, &self.rigs.footer(T::VERB, ui(ESC_BACK)));
     }
 }
 

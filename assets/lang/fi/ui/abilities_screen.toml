@@ -108,10 +108,6 @@ text = "{stamina:bare} puhtia"
 of = "1510d4"
 text = "Kyvyt"
 
-[use_a]
-of = "b70c56"
-text = "a tai {confirm:bare} käytä"
-
-[use_letters]
-of = "3ae999"
-text = "a-{last:bare} tai {confirm:bare} käytä"
+[verb]
+of = "9efdca"
+text = "käytä"

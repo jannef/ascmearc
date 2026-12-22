@@ -33,13 +33,6 @@ text = "Deepening {spell:Bare}"
 [learning]
 text = "Learning {spell:Bare}"
 
-# The footer: `letters`, the page's letters (`a-c`); `confirm`, the confirm key; `verb`, below.
-[either]
-text = "{letters:bare} or {confirm:bare} {verb:bare}"
-
-[either_none]
-text = "{confirm:bare} {verb:bare}"
-
 [esc_cancel]
 text = "Esc cancel"
 

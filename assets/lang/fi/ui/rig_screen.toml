@@ -8,18 +8,6 @@ text = "Ansat"
 of = "72d609"
 text = "Et osaa virittää yhtään ansaa."
 
-[pick_a]
-of = "942fd1"
-text = "a tai {confirm:bare} viritä"
-
-[pick_letters]
-of = "e15c88"
-text = "a-{last:bare} tai {confirm:bare} viritä"
-
-[pick_only]
-of = "1871fa"
-text = "{confirm:bare} viritä"
-
 [lacking]
 of = "05f916"
 text = "({why:bare})"
@@ -31,3 +19,7 @@ text = "noin {time:bare}"
 [title]
 of = "3a3120"
 text = "Mikä ansa viritetään?"
+
+[verb]
+of = "393a9d"
+text = "viritä"

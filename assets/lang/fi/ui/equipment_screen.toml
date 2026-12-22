@@ -56,18 +56,6 @@ text = "Varusteet: {slot:Bare}"
 of = "b68a3d"
 text = "Varusteet"
 
-[use_a]
-of = "35a5fe"
-text = "a tai {confirm:bare} {verb:bare}"
-
-[use_letters]
-of = "3440cc"
-text = "a-{last:bare} tai {confirm:bare} {verb:bare}"
-
-[use_none]
-of = "057fae"
-text = "{confirm:bare} {verb:bare}"
-
 [verb_put_on]
 of = "c18faf"
 text = "pue"

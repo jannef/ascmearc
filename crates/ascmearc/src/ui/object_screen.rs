@@ -43,11 +43,11 @@
 
 use super::character_screen::thresholds;
 use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, close_hint, wrap};
-use super::paged_list::{PagedList, Row, draw_header};
+use super::paged_list::{PagedList, Pressed, choose_one};
 use super::screens::ScreenAction;
 use super::target::AimKind;
 use super::text::{UiText, fit_joined, object_screen as T, ui, ui_msg, ui_with, word};
-use super::{ACCENT, ScreenName, TEXT, TEXT_DIM, rarity_color};
+use super::{ScreenName, TEXT, TEXT_DIM, rarity_color};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
 use ascmearc_core::burden::{Burden, Load};
@@ -666,21 +666,16 @@ impl ObjectScreen {
         self.looked
     }
 
-    /// The stack a letter names on the page shown, if any.
-    fn lettered(&self, press: &Press) -> Option<Item> {
-        let index = self.entries.at_letter(press.text?)?;
-        self.entries.get(index).map(|e| e.item)
-    }
-
     /// Applies a key press. Letters name the stacks of the page shown (never commands, even
     /// `h j k l`), and the list keys turn its pages. In the inventory a stack's letter opens its
     /// description, `D` turns on its drop mode (where it works as a
     /// selection screen that drops, and Esc turns the mode off again, or closes it when `d` in
     /// play opened it); it closes on Esc, Enter, or its own key when that names no stack.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
-        let letter = press.text.filter(char::is_ascii_lowercase);
         if self.read_only() {
-            if let Some(Item::Pack(i)) = self.lettered(press) {
+            let index = press.text.and_then(|c| self.entries.at_letter(c));
+            let item = index.and_then(|i| self.entries.get(i)).map(|e| e.item);
+            if let Some(Item::Pack(i)) = item {
                 self.looked = Some(i);
                 return ScreenAction::Open(super::ScreenName::Describe);
             }
@@ -705,46 +700,22 @@ impl ObjectScreen {
             self.marked = Positions::default();
             return ScreenAction::Stay;
         }
-        if press.nav == Nav::Back || self.entries.is_empty() && press.nav == Nav::Enter {
-            return ScreenAction::Close;
-        }
-        if self.list.picks_one() {
-            // One choice: its letter, or Enter on the `>` row.
-            if let Some(item) = self.lettered(press) {
-                return self.pick(item);
-            }
-            match press.nav {
-                _ if letter.is_some() => {}
-                Nav::Enter => {
-                    if let Some(item) = self.entries.selected().map(|e| e.item) {
-                        return self.pick(item);
-                    }
-                }
-                nav => {
-                    self.entries.navigate(nav);
-                }
-            }
-            return ScreenAction::Stay;
-        }
-        // Letters name stacks, before any key bound to marking.
-        if letter.is_some() {
-            if let Some(index) = press.text.and_then(|c| self.entries.at_letter(c)) {
-                self.entries.select(index);
-                self.toggle(index);
-            }
-            return ScreenAction::Stay;
-        }
+        let marks = !self.list.picks_one();
         match press.nav {
-            Nav::MarkAll => {
+            Nav::MarkAll if marks => {
                 let all = Positions::of(self.entries.iter().map(|e| e.item.position()));
                 self.marked = if self.marked == all {
                     Positions::default()
                 } else {
                     all
                 };
+                return ScreenAction::Stay;
             }
-            Nav::Mark => self.toggle(self.entries.cursor()),
-            Nav::Enter => {
+            Nav::Mark if marks => {
+                self.toggle(self.entries.cursor());
+                return ScreenAction::Stay;
+            }
+            Nav::Enter if marks && !self.entries.is_empty() => {
                 let chosen = match self.entries.selected() {
                     Some(entry) if self.marked.is_empty() => Positions::of([entry.item.position()]),
                     _ => self.marked.clone(),
@@ -754,9 +725,20 @@ impl ObjectScreen {
                     _ => Action::Drop(chosen),
                 });
             }
-            nav => {
-                self.entries.navigate(nav);
+            _ => {}
+        }
+        match self.entries.press(press) {
+            Pressed::Close => return ScreenAction::Close,
+            Pressed::Choose(index) if marks => {
+                self.entries.select(index);
+                self.toggle(index);
             }
+            Pressed::Choose(index) => {
+                if let Some(item) = self.entries.get(index).map(|e| e.item) {
+                    return self.pick(item);
+                }
+            }
+            Pressed::Other => {}
         }
         ScreenAction::Stay
     }
@@ -850,31 +832,16 @@ impl ObjectScreen {
         if read_only {
             super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Inventory);
         }
-        self.entries.draw_label(console, &panel);
-        let visible = (panel.h - extra).max(1) as usize;
         let (x, top) = (panel.inner_x(), panel.y + 1 + gap);
+        let bottom = top + (panel.h - extra).max(1);
         if self.entries.is_empty() {
             for (line, y) in said.iter().zip(top..) {
                 console.print(x + 2, y, line, TEXT_DIM);
             }
         }
-        let cursor = self.entries.cursor();
-        for (row, y) in self.entries.rows().into_iter().take(visible).zip(top..) {
-            let (index, letter) = match row {
-                Row::Header(name) => {
-                    draw_header(console, x, y, name);
-                    continue;
-                }
-                Row::Item { index, letter } => (index, letter),
-            };
-            let Some(entry) = self.entries.get(index) else {
-                continue;
-            };
-            let selected = !read_only && index == cursor;
-            let color = if selected { ACCENT } else { TEXT };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
+        let ys = top..bottom;
+        (self.entries).draw_with(console, &panel, ys, "", !read_only, |console, row| {
+            let (entry, y, color) = (row.item, row.y, row.color());
             // `a - ) a dagger`: the page's letter, the mark, the glyph in the object's color,
             // the name.
             let mark = if self.marked.contains(entry.item.position()) {
@@ -882,7 +849,7 @@ impl ObjectScreen {
             } else {
                 '-'
             };
-            let label = format!("{letter} {mark}");
+            let label = format!("{} {mark}", row.letter);
             console.print(x + 2, y, &label, color);
             let glyph_x = x + 3 + label.chars().count() as i32;
             console.print(glyph_x, y, &entry.glyph.to_string(), entry.fg);
@@ -903,12 +870,12 @@ impl ObjectScreen {
             let color = rarity_color(entry.rarity, entry.cursed, color);
             console.print_in(name_x, y, &name, color, room);
             console.print(weight_x, y, &weight, TEXT_DIM);
-        }
+        });
         let below = panel.y + panel.h - 2 - gap - summary.len() as i32;
         for (i, (line, color)) in summary.iter().enumerate() {
             let y = below + i as i32;
             // The frame of a panel cut short keeps its footer.
-            if y >= top + visible as i32 && y < panel.y + panel.h - 2 {
+            if y >= bottom && y < panel.y + panel.h - 2 {
                 console.print(x, y, line, *color);
             }
         }
@@ -919,33 +886,18 @@ impl ObjectScreen {
     /// pages, and how to leave, keys as bound.
     fn footer(&self, bindings: &Bindings) -> String {
         let keys = HINTS;
-        // `a-c` for the page's letters (`a` for one); none for an empty list.
-        let letters = (self.entries.last_letter()).map(|last| match last {
-            'a' => "a".to_string(),
-            last => format!("a-{last}"),
-        });
+        let letters = self.entries.letters();
         let with = |text: UiText| match &letters {
             Some(l) => format!("{}   ", ui_with(text, &[("letters", Arg::text(l.clone()))])),
             None => String::new(),
         };
-        let page = (self.entries.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
-        let confirm = || ("confirm", Arg::text(keys.confirm));
-        let either = |verb: UiText| {
-            let verb = ("verb", Arg::text(ui(verb)));
-            match &letters {
-                Some(l) => ui_with(
-                    T::EITHER,
-                    &[("letters", Arg::text(l.clone())), confirm(), verb],
-                ),
-                None => ui_with(T::EITHER_NONE, &[confirm(), verb]),
-            }
-        };
+        let page = (self.entries.hint()).map_or(String::new(), |hint| format!("{hint}   "));
         let mark = |verb: UiText, esc: UiText| {
             format!(
                 "{}{}   {}   {page}{}",
                 with(T::FOOTER_MARK),
                 ui_with(T::FOOTER_MARK_ALL, &[("own", Arg::text(keys.mark_all))]),
-                ui_with(T::EITHER_NONE, &[confirm(), ("verb", Arg::text(ui(verb)))]),
+                choose_one(verb),
                 ui(esc),
             )
         };
@@ -966,7 +918,7 @@ impl ObjectScreen {
             ObjectList::PickUp => mark(T::VERB_PICK_UP, T::ESC_CANCEL),
             list => {
                 let verb = list.spec().verb.unwrap_or(T::VERB_CHOOSE);
-                format!("{}   {page}{}", either(verb), ui(T::ESC_CANCEL))
+                self.entries.footer_with_enter(verb, ui(T::ESC_CANCEL))
             }
         }
     }

@@ -24,8 +24,8 @@
 //! recipe's, the steps', the stacks', and the plan's are core's.
 
 use super::dialog_screen::Dialog;
-use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press};
-use super::paged_list::{PagedList, Row, draw_header};
+use super::menu::{ESC_BACK, Nav, Panel, Press};
+use super::paged_list::{PagedList, Pressed, choose_one};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{craft_pick_screen as T, label, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
@@ -266,59 +266,48 @@ impl CraftPickScreen {
             };
         }
         let step = self.step;
-        if let Some(c) = press.text.filter(char::is_ascii_lowercase) {
-            return match self.lists[step].at_letter(c) {
-                Some(row) => {
-                    self.on_none[step] = false;
-                    self.lists[step].select(row);
-                    self.choose(row)
-                }
-                None => ScreenAction::Stay,
-            };
-        }
-        match press.nav {
-            Nav::Enter if self.on_none[step] => self.pick(None),
-            Nav::Enter => self.choose(self.lists[step].cursor()),
-            nav => {
-                self.navigate(nav);
-                ScreenAction::Stay
+        if press.text.filter(char::is_ascii_lowercase).is_none() {
+            if press.nav == Nav::Enter && self.on_none[step] {
+                return self.pick(None);
             }
+            if self.navigate(press.nav) {
+                return ScreenAction::Stay;
+            }
+        }
+        match self.lists[step].press(press) {
+            Pressed::Choose(row) => {
+                self.on_none[step] = false;
+                self.lists[step].select(row);
+                self.choose(row)
+            }
+            Pressed::Close | Pressed::Other => ScreenAction::Stay,
         }
     }
 
-    /// Moves the cursor of the step shown: through its list, and on an optional step onto and
-    /// off its None row, which stands above the list's first row (and wraps round below its
-    /// last).
-    fn navigate(&mut self, nav: Nav) {
+    /// Moves the cursor onto and off an optional step's None row, which stands above the list's
+    /// first row (and wraps round below its last); returns whether `nav` did. On the None row
+    /// of a list of one page the page keys do nothing.
+    fn navigate(&mut self, nav: Nav) -> bool {
         let step = self.step;
         let list = &mut self.lists[step];
         if !self.steps[step].optional || list.is_empty() {
-            list.navigate(nav);
-            return;
+            return false;
         }
         let last = list.len() - 1;
         let on_none = &mut self.on_none[step];
         match nav {
-            Nav::Up if *on_none => {
-                *on_none = false;
-                list.select(last);
+            Nav::Up if *on_none => list.select(last),
+            Nav::Down if *on_none => list.select(0),
+            Nav::Up if list.cursor() == 0 => {}
+            Nav::Down if list.cursor() == last => {}
+            Nav::NextPage | Nav::PrevPage if *on_none => {
+                *on_none = list.page_count() == 1;
+                return *on_none;
             }
-            Nav::Down if *on_none => {
-                *on_none = false;
-                list.select(0);
-            }
-            Nav::Up if list.cursor() == 0 => *on_none = true,
-            Nav::Down if list.cursor() == last => *on_none = true,
-            Nav::NextPage | Nav::PrevPage if list.page_count() > 1 => {
-                *on_none = false;
-                list.navigate(nav);
-            }
-            nav => {
-                if !*on_none {
-                    list.navigate(nav);
-                }
-            }
+            _ => return false,
         }
+        *on_none = !*on_none;
+        true
     }
 
     /// Picks list item `row`, if the stack holds enough.
@@ -391,7 +380,6 @@ impl CraftPickScreen {
         let label = ("label", Arg::from(step.label.clone()));
         let title = ui_with(T::TITLE_STEP, &[name(), label]);
         let panel = Panel::new(console, &title, WIDTH, count + 9);
-        self.list().draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 2;
         // The running choice: every step before the one shown.
@@ -426,39 +414,20 @@ impl CraftPickScreen {
             console.print_in(x + 2, y, &ui(T::NONE_ROW), color, panel.inner_w() - 2);
             y += 1;
         }
-        if self.list().is_empty() && panel.fits(y) {
-            let none = match (step.optional, step.kind) {
-                (true, CraftStepKind::Ornament) => T::EMPTY_ORNAMENT,
-                (true, CraftStepKind::Family) => T::EMPTY_FAMILY,
-                (true, CraftStepKind::Affix) => T::EMPTY_AFFIX,
-                (true, _) => T::EMPTY_HEAD,
-                (false, _) => T::EMPTY_REQUIRED,
+        let none = ui(match (step.optional, step.kind) {
+            (true, CraftStepKind::Ornament) => T::EMPTY_ORNAMENT,
+            (true, CraftStepKind::Family) => T::EMPTY_FAMILY,
+            (true, CraftStepKind::Affix) => T::EMPTY_AFFIX,
+            (true, _) => T::EMPTY_HEAD,
+            (false, _) => T::EMPTY_REQUIRED,
+        });
+        let (list, ys) = (self.list(), y..panel.body().end);
+        list.draw_with(console, &panel, ys, &none, !on_none, |console, row| {
+            let (option, y) = (row.item, row.y);
+            let color = match option.enough {
+                true => row.color(),
+                false => TEXT_DIM,
             };
-            console.print_in(x + 2, y, &ui(none), TEXT_DIM, panel.inner_w() - 2);
-        }
-        for (row, y) in self.list().rows().into_iter().zip(y..) {
-            if !panel.fits(y) {
-                break;
-            }
-            let (index, letter) = match row {
-                Row::Header(name) => {
-                    draw_header(console, x, y, name);
-                    continue;
-                }
-                Row::Item { index, letter } => (index, letter),
-            };
-            let Some(option) = self.list().get(index) else {
-                continue;
-            };
-            let selected = !on_none && index == self.list().cursor();
-            let color = match (option.enough, selected) {
-                (false, _) => TEXT_DIM,
-                (true, true) => ACCENT,
-                (true, false) => TEXT,
-            };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
             let takes = || [("n", Arg::Number(i64::from(option.takes)))];
             let state = match (step.kind, option.enough, option.each) {
                 (CraftStepKind::Family, _, _) => ui(T::STATE_CRYSTAL),
@@ -469,32 +438,17 @@ impl CraftPickScreen {
             };
             let state_x = right - state.chars().count() as i32;
             let room = (state_x - x - 3).max(0) as usize;
-            let name: String = format!("{letter} - {}", ui_msg(option.name.clone()))
+            let name: String = format!("{} - {}", row.letter, ui_msg(option.name.clone()))
                 .chars()
                 .take(room)
                 .collect();
             console.print(x + 2, y, &name, color);
             console.print(state_x, y, &state, TEXT_DIM);
-        }
-        let keys = HINTS;
-        let confirm = ("confirm", Arg::text(keys.confirm));
-        let mut hints = Vec::new();
-        match self.list().last_letter() {
-            Some('a') => hints.push(ui_with(T::CHOOSE_A, &[confirm])),
-            Some(last) => {
-                let last = ("last", Arg::text(last.to_string()));
-                hints.push(ui_with(T::CHOOSE_LETTERS, &[last, confirm]));
-            }
-            None if step.optional => hints.push(ui_with(T::CHOOSE_NONE, &[confirm])),
-            None => {}
-        }
-        if step.optional {
-            hints.push(ui(T::NONE_KEY));
-        }
-        if let Some(page) = self.list().hint(&keys) {
-            hints.push(page);
-        }
-        hints.push(ui(ESC_BACK));
+        });
+        let choose = (list.choose(T::VERB)).or_else(|| step.optional.then(|| choose_one(T::VERB)));
+        let none = step.optional.then(|| ui(T::NONE_KEY));
+        let hints = [choose, none, list.hint(), Some(ui(ESC_BACK))];
+        let hints: Vec<String> = hints.into_iter().flatten().collect();
         panel.footer(console, &hints.join("   "));
     }
 }

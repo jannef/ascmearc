@@ -15,12 +15,9 @@ text = "Stances"
 [held]
 text = "held now"
 
-# The footer's take: `a` alone, or the page's letters `a-{last}`.
-[take_a]
-text = "a or {confirm:bare} take"
-
-[take_letters]
-text = "a-{last:bare} or {confirm:bare} take"
-
 [title]
 text = "Which stance?"
+
+# What choosing a row does, in the footer.
+[verb]
+text = "take"
