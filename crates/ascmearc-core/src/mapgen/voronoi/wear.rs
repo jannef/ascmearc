@@ -31,12 +31,17 @@ const ALONG: i32 = 3;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Net {
+    /// How uneven the rock is that its caves grow in, in percent: what it was trained on.
+    pub rough: u32,
     pub hidden: usize,
     /// What a cell remembers from round to round, each an answer and an input.
     pub memories: usize,
     /// Whether it sees the floor along its row and along its column apart.
     #[serde(default)]
     pub directional: bool,
+    /// Whether it sees how far it is from the middle of its region's cave, across and down.
+    #[serde(default)]
+    pub placed: bool,
     /// In 4096ths, layer by layer and cell by cell, each cell's constant last.
     pub weights: Vec<i32>,
 }
@@ -44,27 +49,24 @@ pub struct Net {
 impl Net {
     /// The weights before the answers'.
     fn first(&self) -> usize {
-        let inputs = 6 + self.memories + 2 * usize::from(self.directional);
+        let inputs =
+            6 + self.memories + 2 * (usize::from(self.directional) + usize::from(self.placed));
         (inputs + 1) * self.hidden
     }
 
     pub(crate) fn check(&self) -> Result<(), String> {
         let want = self.first() + (self.hidden + 1) * (1 + self.memories);
         match self.weights.len() {
+            _ if self.rough > 1000 => Err("`rough` is at most 1000".into()),
             n if n == want => Ok(()),
             n => Err(format!("{n} weights, not {want}")),
         }
     }
 }
 
-impl Rock {
-    /// Wears the caves into the style of `net`; `smooth` is a noise from 0 to `most`.
-    pub fn wear(
-        &mut self,
-        net: &Net,
-        (smooth, most): (&Grid<i32>, i32),
-        mut draw: impl FnMut(u32) -> u32,
-    ) {
+impl Rock<'_> {
+    /// Wears each region into the style of its net; `smooth` is a noise from 0 to `most`.
+    pub fn wear(&mut self, (smooth, most): (&Grid<i32>, i32), mut draw: impl FnMut(u32) -> u32) {
         let (w, h) = (self.cave.width(), self.cave.height());
         let rings: Vec<(Pos, usize)> = (-5..=5)
             .flat_map(|y| (-5..=5).map(move |x| Pos::new(x, y)))
@@ -94,14 +96,17 @@ impl Rock {
             .collect();
         let own = (0..w * h).map(|_| i64::from(draw(2 * ONE as u32 + 1)) - ONE);
         let own = Grid::from_vec(w, h, own.collect());
-        let mut memory = Grid::new(w, h, vec![0; net.memories]);
-        let (first, second) = net.weights.split_at(net.first());
+        let mut memory = Grid::new(w, h, Vec::new());
         let (mut seen, mut felt, mut said) = (Vec::new(), Vec::new(), Vec::new());
         for _ in 0..ROUNDS {
             for i in (1..cells.len()).rev() {
                 cells.swap(i, draw(i as u32 + 1) as usize);
             }
             for &q in &cells {
+                let region = usize::from(self.owner[q]);
+                let net = self.nets[region];
+                let (first, second) = net.weights.split_at(net.first());
+                memory[q].resize(net.memories, 0);
                 let is = self.cave[q] != NOBODY;
                 seen.clear();
                 seen.push(if is { ONE } else { -ONE });
@@ -111,6 +116,13 @@ impl Rock {
                 seen.extend(&memory[q]);
                 if net.directional {
                     seen.extend([(1, 0), (0, 1)].map(|(x, y)| self.along(q, (x, y))));
+                }
+                if net.placed {
+                    let (middle, cells) = self.middle(region);
+                    let side = (i64::from(cells) << (2 * BITS)).isqrt() / 2;
+                    let off = |d: i32| i64::from(d.abs()) * ONE * ONE / side - ONE;
+                    let off = [off(q.x - middle.x), off(q.y - middle.y)];
+                    seen.extend(off.map(|v| v.clamp(-ONE, ONE)));
                 }
                 layer(first, &seen, &mut felt);
                 felt.iter_mut().for_each(|v| *v = (*v).clamp(-ONE, ONE));

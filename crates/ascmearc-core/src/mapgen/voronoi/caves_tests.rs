@@ -23,19 +23,18 @@ fn settings() -> Vec<CavesParams> {
             all.push(p);
         }
     }
-    let of = |cover, sizes: &[(u32, (i32, i32))], pull, rough, loops| CavesParams {
+    let of = |cover, sizes: &[(u32, (i32, i32))], pull, loops| CavesParams {
         cover,
         sizes: sizes.to_vec(),
         pull,
-        rough,
         loops,
         ..all[0].clone()
     };
-    let halls = of(70, &[(1, (230, 430)), (1, (80, 140))], 35, 70, 60);
-    let warren = of(25, &[(1, (12, 40))], 90, 200, 0);
+    let halls = of(70, &[(1, (230, 430)), (1, (80, 140))], 35, 60);
+    let warren = of(25, &[(1, (12, 40))], 90, 0);
     all.push(halls);
     all.extend(CONTENT.cave_styles().map(|style| CavesParams {
-        style: Some(style),
+        styles: vec![(1, style)],
         ..warren.clone()
     }));
     for p in &mut all {

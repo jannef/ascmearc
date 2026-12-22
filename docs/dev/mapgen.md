@@ -182,7 +182,7 @@ One line each of what a new one must keep; the module docs list the steps.
   draw a cell added, no rejection loop). Only caves draw an outline; the ring outline was
   removed (the owner, 2026-12-07, #3261). `growth = "regions"` (`mapgen/voronoi/caves.rs`) replaces
   both, dungeon by dungeon, by the rule of the voronoi floors above: the stairs are given, and the
-  first attempt stands. Its looks are styles, each the trained weights of one small net
+  first attempt stands. Each region draws one of the floor's styles, each the trained weights of one small net
   (`data/rules/cave_styles.toml`), never written by hand; whatever the weights say, the floor stays
   joined. `voronoi/rock.rs`, `wear.rs`, and `regions.rs` are to become a library of their own: no
   `Canvas`, `Content`, or `Rng` in what they add.

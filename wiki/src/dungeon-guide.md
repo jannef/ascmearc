@@ -426,9 +426,10 @@ At the bottom, the fourth floor holds the **crystal hollow**, where the
 Its way in is [hidden](overworld.md#hidden-locations): the mound looks like any other stretch of
 the wood.
 
-Behind it is not the inside of a hill but the fey's own country: three floors of twisting caves at
-4 °C, with no sun or moon. A dim violet [light](light.md#what-light-is) comes from nowhere, and
-everywhere is just bright enough to see by, dimly.
+Behind it is not the inside of a hill but the fey's own country: three floors of narrow ways that
+wind and cross, with a few wide hollows among them, at 4 °C. It has no sun or moon. A dim violet
+[light](light.md#what-light-is) comes from nowhere, and everywhere is just bright enough to see by,
+dimly.
 
 Its [danger](dungeons.md#who-lives-there-and-how-many) runs from 4 to 6, and only fey live there:
 [sprites](creatures.md#creature-sprite) and [pixies](creatures.md#creature-pixie),
@@ -453,11 +454,13 @@ until Wat One-Eye names its criminal and marks it on your map; the other three s
 rest of your life. No one trades in any of them. At the bottom of each, and nowhere else, the
 criminal waits in a room of their own:
 
-- **Wyrtholm**, the herb islet, is the caves under an islet out in Micelfenn (9 °C).
+- **Wyrtholm**, the herb islet, is the caves the water hollowed under an islet out in Micelfenn
+  (9 °C): long passages from one cave to the next.
   **Mother Sallow** brews there among the fen's leeches, frogs, crocodiles, wisps, mud golems, and
   marsh trolls, with footpads in her pay. Its traps are pits and alarms. Her **still-room** at the
   bottom holds her pots, her jars of potions, and angelica root.
-- **Wulfeshol**, the wolf's hole, is a cave under Deorcholt. **Black Wystan**'s footpads and their
+- **Wulfeshol**, the wolf's hole, is a cave under Deorcholt, half of it cut square into rooms by
+  the robbers. **Black Wystan**'s footpads and their
   archers keep watch there, with goblin bowmen he hires, and bats, centipedes, and barrow spiders
   in the dark. Its traps are pits, arrows, and alarms. At the bottom is the **robbers' hoard**: the
   coin of the Fennhām road with a rare thing among it, two footpads at the door, and him.

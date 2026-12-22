@@ -12,7 +12,7 @@ arrival = "The mound's dark gives onto a dim, violet place. Somewhere far off, p
 depth = 3
 
 [dungeon.level]
-generator = { kind = "caves" }
+generator = { kind = "caves", growth = "regions", cover = 50, pull = 65, sizes = [[1, [90, 150]], [3, [30, 55]]], styles = [[2, "worms"], [1, "river"]], outline = { box = 1, round = 0 } }
 size = [70, 30]
 # Fey tricks, not soldiers' traps.
 traps = ["pit", "alarm"]
