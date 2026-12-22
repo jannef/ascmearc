@@ -186,7 +186,7 @@ impl World {
         self.parley_turn(id);
         let plan = self.decide(id, &heard);
         let plan = self.frightened(id, plan);
-        let plan = self.held_back(id, plan, events);
+        let plan = self.struggle_first(id, plan, events);
         // In fire, it steps out of it (`fire.rs`).
         let plan = self.flee_fire(id, plan);
         // Rooted, it never moves (`rooted.rs`).

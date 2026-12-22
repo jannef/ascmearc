@@ -59,6 +59,9 @@ pub(in crate::world) struct ActionState {
     /// Whether the player's step this turn was a Swim check already (`swim.rs`): the turn asks
     /// no second.
     pub stroked: bool,
+    /// Whether the player broke free of something (`World::struggle`): refused after all, the
+    /// action has still changed that.
+    pub freed: bool,
     /// The intensity of what the player did (`health/hunger.rs`, `World::exert`): 0 for
     /// none, burned as its turn runs (`World::burn_exertion`).
     pub exertion: u16,

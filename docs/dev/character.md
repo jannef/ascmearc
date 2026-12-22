@@ -45,7 +45,7 @@ through them), then the rules that span modules.
 - `World::heal_by_magic`: every heal of hit points by magic; mundane healing (rest, Heal,
   Vigour, eating, a creature's `regen`) is not routed there.
 - `World::healing_rate`: the one healing pace.
-- `World::refuse_blocked`: a status's `blocks`. **A new `Action` variant gets an arm in
+- `World::why_blocked`: a status's `blocks`. **A new `Action` variant gets an arm in
   `kind_of`** (`None` for what is no action in the world).
 - Time passes in `World::live`, an event loop over the next moment, so splitting time never
   changes the result and deaths fall at their exact moment.
