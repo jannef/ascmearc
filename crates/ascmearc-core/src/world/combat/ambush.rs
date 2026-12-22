@@ -215,7 +215,7 @@ impl World {
             by: attacker,
             moment: Moments::on(Trigger::SneakAttack),
             other: target,
-            made: made,
+            made,
             blow: Some(blow),
         };
         self.trigger(fired, events);

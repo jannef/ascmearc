@@ -114,7 +114,11 @@ fn the_same_gear_put_on_in_another_order_gives_the_same_fight() {
         let mut w = ascetic();
         wears(&mut w, gear);
         w.player_mut().hp = 10_000;
-        beside(&mut w, "ogre", Dir::E, 10_000, Noticed::ByPlayer);
+        let foe = beside(&mut w, "goblin_chief", Dir::E, 10_000, Noticed::ByPlayer);
+        let loot = ["gold_coin", "apple", "short_sword", "dagger", "torch"];
+        let loot = loot.map(|id| Stack::new(CONTENT.object_id(id).expect(id), 1));
+        let foe = w.state.actors.get_mut(&foe).expect("the goblin");
+        (foe.edit(&CONTENT).inventory).set_stacks(loot.to_vec(), &CONTENT);
         let mut told = Vec::new();
         for _ in 0..20 {
             let out = w.apply(&Action::Move(Dir::E));
