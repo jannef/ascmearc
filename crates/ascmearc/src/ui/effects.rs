@@ -627,33 +627,32 @@ mod tests {
     fn particles_switched_on_again_come_from_what_is_in_sight_now() {
         let mut game = Tracked::new(Game::from_world(room(), "effects-1".into()));
         let grid = grid_for(&game.world);
-        let mut placed =
-            |game: &Tracked<Game>, particles, sources: &mut Sources, watch: &mut Seen| {
-                let effects = Effects {
-                    particles,
-                    ..crate::settings::Settings::default().effective_effects(false)
-                };
-                let content = game.world.content();
-                let placer = Placer {
-                    kinds: content.particles(),
-                    palette: Palette::Default,
-                };
-                let mut out = Emitters::default();
-                emit(
-                    game,
-                    &grid,
-                    &Motion::default(),
-                    &VisualTime::default(),
-                    &effects,
-                    &Bursts::default(),
-                    &Missiles::default(),
-                    placer,
-                    &mut out,
-                    sources,
-                    watch,
-                );
-                out
+        let placed = |game: &Tracked<Game>, particles, sources: &mut Sources, watch: &mut Seen| {
+            let effects = Effects {
+                particles,
+                ..crate::settings::Settings::default().effective_effects(false)
             };
+            let content = game.world.content();
+            let placer = Placer {
+                kinds: content.particles(),
+                palette: Palette::Default,
+            };
+            let mut out = Emitters::default();
+            emit(
+                game,
+                &grid,
+                &Motion::default(),
+                &VisualTime::default(),
+                &effects,
+                &Bursts::default(),
+                &Missiles::default(),
+                placer,
+                &mut out,
+                sources,
+                watch,
+            );
+            out
+        };
         let (mut sources, mut watch) = (Sources::default(), Seen::default());
         let before = placed(&game, true, &mut sources, &mut watch);
         // Through the door, the brazier behind it in sight.
