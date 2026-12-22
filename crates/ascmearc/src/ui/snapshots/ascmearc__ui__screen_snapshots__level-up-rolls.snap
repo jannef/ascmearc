@@ -28,7 +28,7 @@ expression: shown
             │                                                                          │
             │ 3 skill rolls a level: base 2, race 1                                    │
             │                                                                          │
-            │ Adds 1: at this value a bigger roll takes more than 57 marks, and the    │
+            │ Adds 1: at this value the first 57 marks count for nothing, and the      │
             │ skill has gathered 0. Running, jumping, climbing, and kicking: strength  │
             │ put to use.                                                              │
             │                                                                          │

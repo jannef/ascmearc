@@ -21,8 +21,8 @@ of = "fe9512"
 text = ", +1 luokkasi koulutuksesta"
 
 [explain_one]
-of = "239a8a"
-text = "Taito nousee yhdellä: tällä arvolla isompi heitto vaatii yli {taken:bare} merkintää, ja taitoon on kertynyt {marks:bare}."
+of = "564fac"
+text = "Taito nousee yhdellä: tällä arvolla ensimmäiset {taken:bare} merkintää eivät paina, ja taitoon on kertynyt {marks:bare}."
 
 [explain_own]
 of = "2d1716"

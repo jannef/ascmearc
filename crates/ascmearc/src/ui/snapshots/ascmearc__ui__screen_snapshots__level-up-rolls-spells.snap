@@ -33,7 +33,7 @@ expression: shown
             │                                                                          │
             │ 4 skill rolls a level: base 2, race 1, Intelligence 1                    │
             │                                                                          │
-            │ Adds 1: at this value a bigger roll takes more than 42 marks, and the    │
+            │ Adds 1: at this value the first 42 marks count for nothing, and the      │
             │ skill has gathered 0. Keeping your mind on the task, whatever happens    │
             │ around you: your mana comes back faster, and your pool runs a little     │
             │ deeper.                                                                  │

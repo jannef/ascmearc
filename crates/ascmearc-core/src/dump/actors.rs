@@ -124,9 +124,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 .collect();
             let skills: Vec<String> = (a.skills.iter())
                 .map(|(id, t)| {
-                    let ladder = content.ladder();
-                    let die = ladder.die(ladder.step(t.marks));
-                    format!("{} {} ({} {die})", content.skill(id).id, t.value, t.marks)
+                    format!("{} {} (marks {})", content.skill(id).id, t.value, t.marks)
                 })
                 .collect();
             let skills = if skills.is_empty() {

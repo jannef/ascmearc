@@ -4,7 +4,7 @@ name = "Escape artist"
 description = "Slipping out of bonds, grabs, and tight places."
 kind = "rules"
 # Marks: every automatic check against bonds, whatever comes of it (world/health/hold.rs), and every climb
-# out of a pit, and half the tries at wriggling past a creature in the way (world/levels/wriggle.rs).
+# out of a pit, and every try at wriggling past a creature in the way (world/levels/wriggle.rs).
 mark = [
     { on = "escape", chance = 500 },
     { on = "climb", chance = 500 },

@@ -6,8 +6,8 @@
 //! A use ([`Use`]) is reported where it happens: a step within earshot of a creature
 //! (`make_noise`), a sound that is news (`hear`), a dodged attack (`blow.rs`), an action under a
 //! load that slows the player (`apply`), a journey on the overworld (`player_moves`). Each of the
-//! player's trained skills with a mark rule for that use then gets a mark with the rule's chance,
-//! drawn from the training stream ([`crate::rng::Rng::training`]); untrained skills get none.
+//! player's trained skills with a mark rule for that use then gets the rule's marks
+//! ([`World::chance_marks`]), drawn from the training stream ([`crate::rng::Rng::training`]); untrained skills get none.
 //! Nothing is said: the player senses the marks only as the Skills screen's meter. A special
 //! room may make a skill's marks come more often while the player is inside, or more than one
 //! at a time (a scriptorium's two for Decipher script, `train` in `data/room_effects/`).
@@ -30,7 +30,7 @@ impl World {
     }
 
     /// The player made a meaningful use `used` of their skills: each trained skill with a mark
-    /// rule for it gets a mark with the rule's chance (one draw of the training stream per rule),
+    /// rule for it gets the rule's marks ([`World::chance_marks`]),
     /// scaled by the special rooms where they stand (a scriptorium's 200 for Decipher script
     /// gives two marks; `Here::train`).
     pub(in crate::world) fn train(&mut self, used: Use) {

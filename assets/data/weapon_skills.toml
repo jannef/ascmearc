@@ -49,7 +49,7 @@ spell_from = 8
 melee = 25
 armour = 25
 missile = 38
-caster = 60
+caster = 90
 
 # Fighting with a weapon in each hand (two-weapon fighting; the off hand holds only a light
 # weapon, `light_weapon` in objects.toml): both hands strike every melee attack, the main hand

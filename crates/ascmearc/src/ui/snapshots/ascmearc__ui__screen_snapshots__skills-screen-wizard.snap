@@ -24,11 +24,11 @@ expression: shown
 │   Staves             10  ────                                                                   │
 │   Bows               10  ────                                                                   │
 │                                                                                                 │
-│ Fighting styles                                                                                 │
-│   Sniper             10  ────                                                                   │
+│ Fighting styles                                                                                 ↓
 │                                                                                                 │
 │ Brewing potions, and telling one draught from another.                                          │
 │                                                                                                 │
+│ The meter is your next roll's size; it falls as the skill itself rises.                         │
 │                                                                                                 │
 │ ↑↓ choose   A or Esc close                                                                      │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

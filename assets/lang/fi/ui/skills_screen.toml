@@ -8,6 +8,10 @@ text = "{keys:bare} valitse"
 of = "be4492"
 text = "käytössä"
 
+[meter]
+of = "ebb335"
+text = "Mittari kertoo seuraavan heiton koon; se laskee, kun taito itse nousee."
+
 [none]
 of = "913e81"
 text = "Et ole harjaantunut yhteenkään taitoon."

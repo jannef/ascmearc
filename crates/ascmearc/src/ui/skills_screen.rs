@@ -2,12 +2,13 @@
 //! every skill the player has, in one list of sections (the skill scale design §11): the
 //! regular skills in skill order, then the weapon skills, the armour skills, then the
 //! fighting styles, the caster styles among them. Each row is a value and, dimmer, a short
-//! meter of how practised it is (its training marks' step on the one skill ladder, in quarters:
+//! meter of how practised it is (the step of its marks that count on the one skill ladder, in quarters:
 //! `━━──`): how big its next level-up roll is. The
 //! fighting styles the player fights or casts in now are marked `•` after the meter, and their
 //! heading carries the legend. Skills not held are not there: they do not exist for the player.
 //! Never a benefit's number, a mark, or a chance: perception has none of them. The selected
-//! regular skill's one-line description shows at the bottom.
+//! regular skill's one-line description shows at the bottom, and under it a line saying what the
+//! meter is and why it falls as a skill rises.
 //!
 //! Read-only: ↑↓ choose a row, across the sections (the list scrolls to keep it in view); Esc,
 //! Enter, or either of its own keys closes it. It is read from the perception snapshot when it
@@ -132,18 +133,18 @@ impl SkillsScreen {
 
     pub fn draw(&self, console: &mut Console, bindings: &Bindings) {
         // Rows: frame, margin, the lines (or a line saying there are none), a gap, the
-        // description (up to two lines), a gap, the footer, frame.
+        // description (up to two lines), what the meter is, a gap, the footer, frame.
         let width = super::info_tabs::panel_width(WIDTH).min(console.cols() as i32);
         let inner = width - 4;
         let list = self.lines.len().max(1) as i32;
-        let panel = Panel::new(console, &ui(T::TITLE), width, list + 8);
+        let panel = Panel::new(console, &ui(T::TITLE), width, list + 9);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Skills);
         let x = panel.inner_x();
         // A list taller than the panel scrolls to keep the chosen row in view, and up to a
         // section's first with its heading.
         let chosen = self.skills.get(self.selected).copied();
         self.scroll
-            .fit((panel.h - 8).max(1), self.lines.len() as i32);
+            .fit((panel.h - 9).max(1), self.lines.len() as i32);
         if let Some(chosen) = chosen {
             let up = chosen < self.scroll.rows().start;
             if up && matches!(self.lines[chosen - 1], Line::Heading { .. }) {
@@ -195,13 +196,17 @@ impl SkillsScreen {
         // Arrows on the frame where lines are hidden above or below.
         let last = top + self.scroll.rows().len() as i32 - 1;
         (self.scroll).arrows(console, panel.x + panel.w - 1, top, last);
-        let mut y = panel.y + panel.h - 5;
+        let mut y = panel.y + panel.h - 6;
         if let Some(Line::Skill(skill)) = chosen.map(|i| &self.lines[i]) {
             for line in wrap(&skill.description, inner).iter().take(2) {
                 if panel.fits(y) && y > panel.y + 1 {
                     console.print(x, y, line, TEXT_DIM);
                 }
                 y += 1;
+            }
+            let y = panel.y + panel.h - 4;
+            if panel.fits(y) {
+                console.print_in(x, y, &ui(T::METER), TEXT_DIM, inner);
             }
         }
         let choose = ui_with(T::CHOOSE, &[("keys", Arg::text(HINTS.up_down()))]);

@@ -340,7 +340,7 @@ mod tests {
         let shaman = actors.iter().find(|a| a.contains(" kobold_shaman at "));
         assert!(
             shaman.is_some_and(|s| s.ends_with(
-                "; skills concentration 20 (0 1d2), spellcraft 25 (0 1d2); unaware of player; \
+                "; skills concentration 20 (marks 0), spellcraft 25 (marks 0); unaware of player; \
                  resists fire 25"
             )),
             "{actors:#?}"
@@ -397,10 +397,10 @@ mod tests {
             ]
         );
         let actors = layer_rows(&world, Layer::Actors);
-        // Every actor's stats, then its trained skills with their marks and the ladder's die.
+        // Every actor's stats, then its trained skills with their marks.
         assert!(
             actors[0].contains(
-                "stats St 10/24 Dx 13/26 To 10/26 In 11/24 Wi 12/26 Pr 9/24; skills bluff 11 (0 1d2), detect_traps 17 (0 1d2), disable_device 22 (0 1d2), dodging 29 (0 1d2), escape_artist 6 (0 1d2), listen 7 (0 1d2), negotiation 8 (0 1d2), open_lock 17 (0 1d2), search 6 (0 1d2), spot 20 (0 1d2), steal 12 (0 1d2), stealth 15 (0 1d2); \
+                "stats St 10/24 Dx 13/26 To 10/26 In 11/24 Wi 12/26 Pr 9/24; skills bluff 11 (marks 0), detect_traps 17 (marks 0), disable_device 22 (marks 0), dodging 29 (marks 0), escape_artist 6 (marks 0), listen 7 (marks 0), negotiation 8 (marks 0), open_lock 17 (marks 0), search 6 (marks 0), spot 20 (marks 0), steal 12 (marks 0), stealth 15 (marks 0); \
                  nutrition 3600 (not_hungry)"
             ),
             "{}",

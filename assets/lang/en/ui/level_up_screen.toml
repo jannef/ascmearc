@@ -30,7 +30,7 @@ text = ", +1 as your class trains it"
 # A roll that adds exactly 1, as none of the skill's `marks` counts at its value: `taken`, how many
 # do not.
 [explain_one]
-text = "Adds 1: at this value a bigger roll takes more than {taken:bare} marks, and the skill has gathered {marks:bare}."
+text = "Adds 1: at this value the first {taken:bare} marks count for nothing, and the skill has gathered {marks:bare}."
 
 # `die`, the biggest die.
 [explain_own]

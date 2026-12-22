@@ -43,7 +43,7 @@ The passive skills help you more the higher they are:
   and anyone not trained in Swim at all finds that check much harder.
 - **[Negotiation](skills.md#skill-negotiation)** gets you better prices in [shops](shops.md): you pay less and are offered more. A healer
   or a sage who sells a [service](npcs.md#services) asks less too, though a temple never haggles. A deal made (goods
-  paid for, your own sold, or a service paid) trains it now and then.
+  paid for, your own sold, or a service paid) trains it.
 - **[Appraise](skills.md#skill-appraise)** now and then tells you what something you carry or wear really is.
   - Every hour of game time ([resting](resting.md#how-resting-works) too), if you carry anything you do not fully know, you have
     a small chance to learn one of those things, picked at random. That covers an [unidentified](magic-items.md#unidentified-items)
@@ -110,8 +110,8 @@ The passive skills help you more the higher they are:
 ## The numbers
 
 [Skill focus](talents-mind.md#talent-skill-focus) makes one skill you are trained in count 25 higher in the table below, the way a
-magic item's bonus does. It works past 100 too, since about there a skill only [grows](skills.md#why-a-high-skill-grows-slowly) by single points and is no
-ceiling. It stacks with [Master of none](class-bard.md#talent-master-of-none) and any magic item. Your Skills screen still shows the value
+magic item's bonus does. It works past 100 too, where a skill itself [grows](skills.md#why-a-high-skill-grows-slowly) by
+single points. It stacks with [Master of none](class-bard.md#talent-master-of-none) and any magic item. Your Skills screen still shows the value
 you trained. On most skills the +25 is worth 2 points of what the skill gives below 100, and 1
 past it. On Stealth's quiet, it is 15 % less noise below 100 and 7 % past it.
 
