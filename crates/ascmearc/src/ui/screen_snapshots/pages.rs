@@ -2,6 +2,16 @@
 
 use super::*;
 
+/// The tallest sheet a character reaches: see `character_screen_resistances`.
+const TALLEST: Case = Case {
+    character: Some("human,paladin"),
+    actions: "wish:unique:demonsoul equip:off_hand:l profess:mynster piety:750 \
+              use:lay_on_hands afflict:earthed afflict:poison_proof afflict:bleeding \
+              afflict:poisoned afflict:weakened afflict:stiffening",
+    screen: Some("character"),
+    ..BASE
+};
+
 cases! {
     // The character's pages.
     character_screen: Case {
@@ -58,12 +68,7 @@ cases! {
     // (Demonsoul, Earthed, Poison-proof); every row shows.
     character_screen_resistances: Case {
         name: "character-screen-resistances",
-        character: Some("human,paladin"),
-        actions: "wish:unique:demonsoul equip:off_hand:l profess:mynster piety:750 \
-                  use:lay_on_hands afflict:earthed afflict:poison_proof afflict:bleeding \
-                  afflict:poisoned afflict:weakened afflict:stiffening",
-        screen: Some("character"),
-        ..BASE
+        ..TALLEST
     },
     character_screen_lucky: Case {
         name: "character-screen-lucky",
@@ -303,4 +308,60 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
+    // The same sheet on a small console, scrolled to its top and to its end.
+    character_screen_small: Case {
+        name: "character-screen-small",
+        size: (80, 25),
+        ..TALLEST
+    },
+    character_screen_small_end: Case {
+        name: "character-screen-small-end",
+        keys: Some("Down Down Down Down Down Down Down Down Down Down Down Down Down"),
+        size: (80, 25),
+        ..TALLEST
+    },
+}
+
+/// Every row of a page too long for its console is reached: by ↑↓ or the page keys, and in a
+/// dialogue by the cursor, which the page follows.
+#[test]
+fn every_row_of_a_page_cut_short_is_reached() {
+    let dead = "afflict:bleeding*5 wait*40";
+    for (screen, scenario, actions, keys) in [
+        (Some("character"), "showcase", "wait", "Down"),
+        (Some("describe"), "showcase", "wait", "Down"),
+        (None, "arena", dead, "Down"),
+        (Some("equipment"), "showcase", "wait", ">"),
+        (Some("summary"), "showcase", "", ">"),
+        (Some("dialogue"), "ceaptun", "goto:26,24 chat:SE", "Down"),
+    ] {
+        let at = |rows| Case {
+            scenario,
+            seed: (scenario == "arena").then_some(3),
+            actions,
+            screen,
+            size: (80, rows),
+            ..BASE
+        };
+        // The page's rows, without the frame, the margins, and the hint line.
+        let body = |app: &App| -> Vec<String> {
+            let shown = shown(app);
+            let page: Vec<&str> = shown.lines().filter(|l| l.contains('│')).collect();
+            (page[1..page.len() - 2].iter())
+                .map(|l| l.trim_matches([' ', '│', '↑', '↓', '>']).to_string())
+                .collect()
+        };
+        let whole = body(&start(&at(60), CONTENT.clone()));
+        let mut app = start(&at(12), CONTENT.clone());
+        let mut seen = body(&app);
+        for _ in 0..whole.len() {
+            press_keys(&mut app, keys);
+            seen.extend(body(&app));
+        }
+        // But the gaps, which a short console gives up.
+        let missed: Vec<&String> = (whole.iter())
+            .filter(|row| !row.is_empty() && !seen.contains(row))
+            .collect();
+        assert!(missed.is_empty(), "{screen:?} with {keys}: {missed:#?}");
+    }
 }

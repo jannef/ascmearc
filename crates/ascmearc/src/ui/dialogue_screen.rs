@@ -21,6 +21,7 @@ use super::cursor;
 use super::dialog_screen::Dialog;
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
+use super::scroll::Scroll;
 use super::text::{dialogue_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT};
 use crate::input::{Bindings, KeyCommand};
@@ -57,6 +58,7 @@ pub struct DialogueScreen {
     gold: u32,
     /// The selected topic.
     selected: usize,
+    scroll: Scroll,
 }
 
 impl DialogueScreen {
@@ -74,6 +76,7 @@ impl DialogueScreen {
             wares: Vec::new(),
             gold: 0,
             selected: 0,
+            scroll: Scroll::default(),
         };
         let (Some(talk), Some(view)) = (talk, view) else {
             return nobody();
@@ -134,6 +137,7 @@ impl DialogueScreen {
             wares,
             gold: view.own_gold(),
             selected,
+            scroll: Scroll::default(),
         }
     }
 
@@ -171,17 +175,18 @@ impl DialogueScreen {
             .filter(|&i| i < n);
         match (number, press.nav) {
             (Some(i), _) => self.ask(i),
-            (None, Nav::Up) if n > 0 => {
-                self.selected = cursor::up(self.selected, n);
-                ScreenAction::Stay
-            }
-            (None, Nav::Down) if n > 0 => {
-                self.selected = cursor::down(self.selected, n);
+            (None, Nav::Up | Nav::Down) if n > 0 => {
+                let up = press.nav == Nav::Up;
+                let step = if up { cursor::up } else { cursor::down };
+                self.selected = step(self.selected, n);
+                // The topics are the page's last rows.
+                let first = self.scroll.len() - n as i32;
+                self.scroll.show(first + self.selected as i32);
                 ScreenAction::Stay
             }
             (None, Nav::Enter) if self.selected < n => self.ask(self.selected),
             (None, Nav::Enter) => ScreenAction::Close,
-            _ => ScreenAction::Stay,
+            _ => self.scroll.press(press.nav),
         }
     }
 
@@ -285,7 +290,7 @@ impl DialogueScreen {
         };
         let panel = Panel::new(console, &title, WIDTH, h);
         let x = panel.inner_x();
-        let mut y = panel.y + 2;
+        let mut y = panel.body_top(console, &self.scroll);
         for line in &said {
             if panel.fits(y) {
                 console.print_in(x, y, line, TEXT, panel.inner_w());
@@ -316,6 +321,7 @@ impl DialogueScreen {
                 format!("{}    {leave}", ui_with(T::ASK_MANY, &[last, confirm]))
             }
         };
+        let footer = self.scroll.footer(!self.topics.is_empty(), footer);
         panel.footer(console, &footer);
     }
 }

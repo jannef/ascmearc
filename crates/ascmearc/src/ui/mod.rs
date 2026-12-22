@@ -97,6 +97,7 @@ mod scorch;
 mod screen_snapshots;
 pub(crate) mod screens;
 mod scribe_screen;
+mod scroll;
 mod sensed;
 mod settings_screen;
 #[cfg(test)]

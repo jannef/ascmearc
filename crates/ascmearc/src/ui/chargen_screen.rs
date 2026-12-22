@@ -22,6 +22,7 @@ use super::character_screen::{birth_parts, fit_joined, fit_parts};
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
+use super::scroll::Scroll;
 use super::text::{UiText, chargen_screen as T, label, ui, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
@@ -519,6 +520,7 @@ pub struct SummaryScreen {
     /// empty without.
     fate: String,
     selected: usize,
+    scroll: Scroll,
 }
 
 impl SummaryScreen {
@@ -576,6 +578,7 @@ impl SummaryScreen {
             talents,
             fate: ui(T::FATE),
             selected: 0,
+            scroll: Scroll::default(),
         }
     }
 
@@ -646,7 +649,10 @@ impl SummaryScreen {
                     }
                 }
             },
-            _ => {}
+            _ => return self.scroll.press(press.nav),
+        }
+        if matches!(press.nav, Nav::Up | Nav::Down) {
+            self.scroll.show(self.selected as i32);
         }
         ScreenAction::Stay
     }
@@ -683,7 +689,7 @@ impl SummaryScreen {
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), width, h);
         panel.glaze(console);
         let x = panel.inner_x();
-        let mut y = panel.y + 2;
+        let mut y = panel.body_top(console, &self.scroll);
         for (i, (label, step)) in SUMMARY_ROWS.iter().enumerate() {
             if panel.fits(y) {
                 let label = ui(*label);
@@ -801,7 +807,7 @@ impl SummaryScreen {
             ),
             ui(T::BACK),
         );
-        panel.footer(console, &footer);
+        panel.footer(console, &self.scroll.footer(true, footer));
     }
 }
 
