@@ -62,10 +62,6 @@ text = "Ei otettu käyttöön: {why:bare}"
 of = "61c919"
 text = "Muutoksia ei ole vielä otettu käyttöön."
 
-[nothing_to_apply]
-of = "2b36b1"
-text = "Ei mitään käyttöön otettavaa."
-
 [opened]
 of = "b2ef96"
 text = "Avattu: {dir:bare}."

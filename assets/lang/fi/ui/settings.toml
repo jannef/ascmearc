@@ -294,6 +294,14 @@ text = "Pelissä"
 of = "02b77e"
 text = "Tekstikentät"
 
+[file_left]
+of = "fa596a"
+text = "Peli ei pystynyt lukemaan asetustiedostoasi ja käynnistyy oletuksilla. Se jättää tiedoston {file:bare} koskemattomaksi, joten Asetuksissa tekemäsi muutokset ovat voimassa vain, kunnes suljet pelin."
+
+[file_set_aside]
+of = "c78322"
+text = "Peli ei pystynyt lukemaan asetustiedostoasi ja käynnistyy oletuksilla. Vanha tiedosto sai nimen {file:bare}."
+
 [degrees_celsius]
 of = "e45942"
 text = "{degrees:bare} °C"

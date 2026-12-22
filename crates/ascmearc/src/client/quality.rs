@@ -112,6 +112,18 @@ impl Client {
         }
     }
 
+    /// Picks both again once Reset has made them nobody's choice: only that leaves Max unchosen
+    /// on a GPU the host has named (`pick_quality` picks at once, or plays Medium meanwhile).
+    pub(super) fn pick_after_reset(&mut self) {
+        let settings = &self.settings;
+        if settings.quality_source == QualitySource::Unchosen
+            && settings.graphics_quality == GraphicsQuality::Max
+            && let Some(gpu) = self.machine.gpu.clone()
+        {
+            self.pick_quality(Some(&gpu), None);
+        }
+    }
+
     /// Asks the host to measure its GPU in this frame.
     fn measure(&mut self) {
         self.machine.ask = true;
