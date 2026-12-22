@@ -23,6 +23,7 @@ impl Sounds {
         let (mut limits, mut mix, mut map) = (None, None, None);
         let mut families: Vec<(&str, File)> = Vec::new();
         for (path, text) in files {
+            table.texts.feed(path).feed(text);
             let blame = |message: String| Refused::new(path, message);
             let toml = |e: toml::de::Error| Refused::new(path, e.to_string());
             if path == LIMITS {

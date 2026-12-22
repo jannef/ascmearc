@@ -9,10 +9,10 @@ use std::sync::{Arc, LazyLock};
 /// `&CONTENT` for a `&Content`, `CONTENT.clone()` for an `Arc`.
 pub(crate) use crate::ui::text::BUILTIN as CONTENT;
 
-/// [`CONTENT`] with its sounds.
+/// [`CONTENT`] with its sounds and music.
 pub(crate) static GAME: LazyLock<GameContent> = LazyLock::new(|| {
-    let sounds = crate::audio::load(&ascmearc_assets::files(), &CONTENT).expect("they load");
-    GameContent(CONTENT.clone(), Arc::new(sounds))
+    let (sounds, music) = crate::audio::load(&ascmearc_assets::files(), &CONTENT).expect("they load");
+    GameContent(CONTENT.clone(), Arc::new(sounds), Arc::new(music))
 });
 
 /// A run of the arena that ended in death: the player bleeds out, unseen in the dark corner,

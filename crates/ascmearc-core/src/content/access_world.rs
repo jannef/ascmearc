@@ -3,7 +3,7 @@
 
 use super::{
     Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightPreset, MoonDef, Offer,
-    OutcomeTable, OutcomeTables, Particles, Pieces, RoomEffectDef, RoomEffectId, RoomEffects,
+    OutcomeTable, OutcomeTables, Particles, RoomEffectDef, RoomEffectId, RoomEffects,
     ScenarioDef, SkyDef, Spawning, TerrainId, Vault, VisionProfile, danger, parse_branch_level,
     parse_instance,
 };
@@ -335,12 +335,6 @@ impl Content {
     /// The particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
     pub fn particles(&self) -> &Particles {
         &self.particles
-    }
-
-    /// The pieces, compiled and packed, with their limits and warnings (`music/`):
-    /// presentation only.
-    pub fn music(&self) -> &Pieces {
-        &self.music
     }
 
     /// The effects of special rooms and how often generated levels get them

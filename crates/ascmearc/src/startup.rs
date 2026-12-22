@@ -121,7 +121,7 @@ pub fn prepare(args: &Args) -> Result<Prepared, Failed> {
     let (settings_store, settings, bindings) = settings::load_for(args);
     let (content, modless) = game::load_content(args, &settings).map_err(failed)?;
     // A score's warnings never stop it (docs/design/music.md §4.1): they go to the log.
-    for warning in content.0.music().warnings() {
+    for warning in content.2.warnings() {
         logging::warn_early(warning.clone());
     }
     settings::check_language(args, &settings, &content.0).map_err(failed)?;

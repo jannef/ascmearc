@@ -446,7 +446,7 @@ impl Client {
         (self.sound).place(self.run.is_some(), death);
         (self.sound).turn(
             self.run.as_ref(),
-            &self.content.1,
+            &self.content,
             self.rendering.effects.motion,
         );
         let (settings, content) = (&self.settings.audio, &*self.content);

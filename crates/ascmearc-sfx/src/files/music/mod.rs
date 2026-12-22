@@ -1,8 +1,7 @@
 //! The music (`music/`; docs/design/music.md §3, docs/dev/music.md "The loader"): each piece's
 //! score (`<id>.abc`) and its performance (`<id>.toml`), compiled at load, checked against the
 //! patches (the sounds of category `music`, `data/sounds/`) and the limits, and packed for the
-//! stream. Presentation only: no rule reads it and it is not in the content fingerprint. Integers
-//! only: the loader makes no sample.
+//! stream. Integers only: the loader makes no sample.
 //!
 //! - `load.rs`: the files paired by stem, each piece compiled, checked, and packed, every error
 //!   naming its file and line; or taken as packed ahead of the load ([`Prepacked`], the embedded
@@ -36,7 +35,6 @@ use std::sync::Arc;
 pub use cues::{Cue, Performer, Place};
 pub use file::PerformanceFile;
 pub use limits::MusicLimits;
-pub(in crate::content) use load::load;
 pub use load::prepack;
 
 /// A piece as it loaded: its id (the files' stem) and its packed bytes, what crosses to the
@@ -56,8 +54,8 @@ pub struct MusicPiece {
 /// A piece packed ahead of its load ([`prepack`]): by ascmearc-assets' build script, with its
 /// `packed-music` feature, for the embedded content (docs/dev/music.md "Packed at build time").
 /// The loader takes it in place of compiling the piece when `key` is the hash of the texts it is
-/// loading the piece from ([`crate::content::ContentFiles::insert_prepacked`]); a mod's file, or a
-/// content directory's, differs, and is compiled.
+/// loading the piece from ([`Pieces::load`]); a mod's file, or a content directory's, differs, and
+/// is compiled.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Prepacked {
     /// The hash (64-bit FNV-1a) of every text the piece was packed from: its score and
@@ -122,7 +120,7 @@ impl Pieces {
     /// of each cue whose creature type makes no music in this content, by `performs`: a typo, or
     /// the performer's campaign left out. The cues file is the whole game's, so a world without
     /// the organist loads.
-    pub(in crate::content) fn check_performers(&mut self, performs: impl Fn(&str) -> bool) {
+    pub fn check_performers(&mut self, performs: impl Fn(&str) -> bool) {
         for Performer { creature, .. } in &self.performers {
             if !performs(creature) {
                 self.warnings.push(format!(

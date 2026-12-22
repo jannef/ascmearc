@@ -21,7 +21,7 @@ const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
 
 /// The tavern's set's number.
 fn tavern(content: &GameContent) -> u32 {
-    (content.0.music().all().iter())
+    (content.2.all().iter())
         .position(|p| p.id == "tavern_set")
         .expect("the set") as u32
 }
@@ -225,7 +225,7 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
         if let Some(dir) = dir {
             run.apply(&Action::Move(dir));
         }
-        sound.turn(Some(run), &content.1, false);
+        sound.turn(Some(run), &content, false);
         sound.frame(&settings, &content, &[], FRAME, false).streams
     };
     let starts = |streams: &[StreamCommand]| {
@@ -330,7 +330,7 @@ fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
     let mut sound = in_a_run(&content);
     let awake = altered(&world, inside, id, &Default::default());
     assert_eq!(awake.world.perception().played().len(), 1);
-    sound.turn(Some(&awake), &content.1, false);
+    sound.turn(Some(&awake), &content, false);
     let streams = frame(&mut sound, &content, &settings);
     assert!(
         matches!(streams.first(), Some(StreamCommand::Play { slot: 1, .. })),
@@ -341,7 +341,7 @@ fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
     effects.add(asleep, content.0.status(asleep), 1, None);
     let asleep = altered(&world, inside, id, &effects);
     assert!(asleep.world.perception().played().is_empty());
-    sound.turn(Some(&asleep), &content.1, false);
+    sound.turn(Some(&asleep), &content, false);
     assert_eq!(
         frame(&mut sound, &content, &settings),
         [StreamCommand::Stop { slot: 1, fade }]
@@ -354,8 +354,8 @@ fn a_performer_no_cue_names_is_silent() {
     let (places, _) = (cues.split_once("[[cue]]\nperformer")).expect("a performer");
     let mut files = ascmearc_assets::files();
     files.insert("music/cues.toml", places);
-    let content = GameContent::load(&files).expect("loads").0;
-    let world = ascmearc_core::World::new(content, "ceaptun", None).expect("a run");
+    let content = GameContent::load(&files).expect("loads");
+    let world = ascmearc_core::World::new(content.0.clone(), "ceaptun", None).expect("a run");
     let mut game = crate::game::Game::from_world(world, "pip-1".into());
     // Up the road to the inn's row, then along it to the inn.
     for _ in 0..40 {
@@ -366,5 +366,5 @@ fn a_performer_no_cue_names_is_silent() {
         game.apply(&Action::Move(if north { Dir::N } else { Dir::E }));
     }
     assert_eq!(game.world.perception().played().len(), 1);
-    assert_eq!(super::music::heard(&game, 0.0), None);
+    assert_eq!(super::music::heard(&game, &content.2, 0.0), None);
 }

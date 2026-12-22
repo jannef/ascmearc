@@ -12,22 +12,23 @@ use ascmearc_core::replay::{Divergence, Replay};
 use ascmearc_core::world::WorldError;
 use ascmearc_core::{Action, Outcome, World};
 use ascmearc_sfx::files::Sounds;
+use ascmearc_sfx::files::music::Pieces;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 /// Loaded content, shared by the menu (scenario list) and every run, and beside it the sounds
-/// that answer what happens.
+/// and the pieces that answer what happens.
 #[derive(Debug, Clone)]
-pub struct GameContent(pub Arc<Content>, pub Arc<Sounds>);
+pub struct GameContent(pub Arc<Content>, pub Arc<Sounds>, pub Arc<Pieces>);
 
 impl GameContent {
-    /// Loads the content of `files`, then its sounds; the error names the file, and the mod it is
+    /// Loads the content of `files`, then its sounds and music; the error names the file, and the mod it is
     /// from.
     pub fn load(files: &ContentFiles) -> Result<Self, String> {
         let load = || {
             let content = Content::load(files)?;
-            let sounds = crate::audio::load(files, &content)?;
-            Ok(Self(Arc::new(content), Arc::new(sounds)))
+            let (sounds, music) = crate::audio::load(files, &content)?;
+            Ok(Self(Arc::new(content), Arc::new(sounds), Arc::new(music)))
         };
         load().map_err(|e: ContentError| format!("invalid content: {e}"))
     }

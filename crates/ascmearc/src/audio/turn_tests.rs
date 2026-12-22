@@ -356,12 +356,12 @@ fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
     let strike = hit(AttackKind::Thrown, 3);
     run.last_outcome.events = vec![hit(AttackKind::Spell, 1), strike];
     run.applied += 1;
-    sound.turn(Some(&run), &content.1, false);
+    sound.turn(Some(&run), &content, false);
     let first = sound.frame(&settings, &content, &[], 0.02, false);
     // Both hits fall on the turn's start without motion: one play.
     assert_eq!(first.plays.len(), 1, "{:?}", first.plays);
     // The same turn is not heard twice.
-    sound.turn(Some(&run), &content.1, false);
+    sound.turn(Some(&run), &content, false);
     assert!(
         sound
             .frame(&settings, &content, &[], 0.02, false)
@@ -386,7 +386,7 @@ fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
         to: "b".into(),
     }];
     run.applied += 1;
-    sound.turn(Some(&run), &content.1, false);
+    sound.turn(Some(&run), &content, false);
     assert!(
         sound
             .frame(&settings, &delayed, &[], 0.02, false)
@@ -397,7 +397,7 @@ fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
     // The next turn is shown: the door's play is dropped, the alert's stays.
     run.last_outcome.events.clear();
     run.applied += 1;
-    sound.turn(Some(&run), &content.1, false);
+    sound.turn(Some(&run), &content, false);
     let mut later = Vec::new();
     for _ in 0..40 {
         later.extend(sound.frame(&settings, &delayed, &[], 0.02, false).plays);

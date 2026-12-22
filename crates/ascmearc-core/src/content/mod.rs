@@ -148,7 +148,6 @@ mod mining;
 mod miscast;
 mod mods;
 mod monster_pool;
-pub mod music;
 mod names;
 mod oath;
 mod object;
@@ -446,7 +445,6 @@ pub use mods::{ModStamp, describe as describe_mods, is_text_path, merges_by_id};
 #[cfg(test)]
 pub(crate) use mods::{pride_month, test_mod};
 pub use monster_pool::{MonsterPool, VaultMonsters};
-pub use music::{MusicLimits, MusicPiece, Pieces};
 pub use names::Names;
 pub use oath::{OathBand, OathRules, TREE as OATH_TREE};
 pub use object::{MAX_VALUE, ObjectDef, ObjectId, counted, weapon_noun, weapon_noun_phrase};

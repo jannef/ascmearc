@@ -12,7 +12,7 @@ use crate::frontend::{
 };
 use crate::game::Game;
 use crate::test_support::{CONTENT, GAME};
-use ascmearc_core::content::music::Place;
+use ascmearc_sfx::files::music::Place;
 use clap::Parser;
 
 /// Long enough that no sound is still in its cooldown.
@@ -172,7 +172,7 @@ fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
     let at = (delay / f64::from(DT)).ceil() as usize - 1;
     assert_eq!(streamed(&mut client, 8), [(at, "play"), (at, "set")]);
     let content = CONTENT.clone();
-    let (index, cued) = content.music().cue(Place::Title).expect("a cue");
+    let (index, cued) = GAME.2.cue(Place::Title).expect("a cue");
     assert_eq!(
         (*piece, cued.id.as_str()),
         (index as u32, "rheingold_vorspiel")
@@ -195,7 +195,7 @@ fn plays(client: &mut Client, events: &[InputEvent], frames: usize) -> Vec<(usiz
         for command in client.frame(events, DT).audio.streams {
             match command {
                 StreamCommand::Play { piece, .. } => {
-                    let id = &content.music().all()[piece as usize].id;
+                    let id = &GAME.2.all()[piece as usize].id;
                     out.push((
                         frame,
                         if id == "wagner_death" {

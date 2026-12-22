@@ -1,5 +1,5 @@
 //! `cargo xtask music --check [--bless]` (docs/design/music.md §3.4, §9.4, §15.6; M4b): the
-//! built-in pieces as the game loads them (`ascmearc_core`'s loader over the embedded assets),
+//! built-in pieces as the game loads them (`ascmearc_sfx`'s loader over the embedded assets),
 //! held to what a built-in piece promises. It fails on:
 //!
 //! - a construct a built-in score may not hold (§3.4): annotations and chord symbols, lyrics,
@@ -72,7 +72,10 @@ const HAND: &[&str] = &[
 pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     let files = ascmearc_assets::files();
     let content = Content::load(&files).map_err(|e| format!("the content does not load: {e}"))?;
-    let music = content.music();
+    let mut music = crate::sfx::shipped_music()?;
+    music.check_performers(|id| {
+        (content.creature_id(id)).is_some_and(|c| content.creature(c).performs.is_some())
+    });
     let mut failures = Vec::new();
     for warning in music.warnings() {
         failures.push(format!("a built-in score warns: {warning}"));

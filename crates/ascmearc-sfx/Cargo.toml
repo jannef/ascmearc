@@ -12,6 +12,8 @@ repository.workspace = true
 [dependencies]
 # The music stream's controls and mark as the engine's seam carries them (src/music.rs).
 ascmearc-music.workspace = true
+# The scores the pieces are compiled from (src/files/music/).
+ascmearc-score = { workspace = true, features = ["serde"], optional = true }
 ascmearc-synth.workspace = true
 # The sound files, their form and their loader (src/form.rs, src/files/). A `[[sound]]` entry is read as a
 # toml table and split into the mix's fields and the synthesiser's sound.
@@ -19,7 +21,7 @@ serde = { workspace = true, optional = true }
 toml = { workspace = true, optional = true }
 
 [features]
-serde = ["dep:serde", "dep:toml", "ascmearc-synth/serde"]
+serde = ["dep:serde", "dep:toml", "dep:ascmearc-score", "ascmearc-music/serde", "ascmearc-synth/serde"]
 
 [dev-dependencies]
 insta.workspace = true

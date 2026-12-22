@@ -42,8 +42,7 @@ use super::{linear, world};
 use crate::frontend::{BUS_MUSIC, Mark, StreamCommand};
 use crate::game::GameContent;
 use crate::settings::AudioSettings;
-use ascmearc_core::content::Content;
-use ascmearc_core::content::music::Place;
+use ascmearc_sfx::files::music::{Pieces, Place};
 use ascmearc_core::noise::Volume;
 use ascmearc_music::{Part, Quality};
 use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
@@ -83,9 +82,9 @@ struct Sent {
 /// What the client has told the host of the music.
 #[derive(Debug, Default)]
 pub struct Music {
-    /// The content whose cued pieces were loaded, their numbers (each its index among the
-    /// content's pieces), and the quality they were loaded at.
-    loaded: Option<(Arc<Content>, Vec<u32>, Quality)>,
+    /// The pieces whose cued ones were loaded, their numbers (each its index among the
+    /// pieces), and the quality they were loaded at.
+    loaded: Option<(Arc<Pieces>, Vec<u32>, Quality)>,
     /// The place the player is in, and the clock when it began.
     place: Option<(Option<Place>, f64)>,
     /// The piece slot 0 was told to play, and the mono it was last told.
@@ -110,16 +109,15 @@ pub struct Now<'a> {
     pub clock: f64,
 }
 
-/// The performance `game`'s last shown turn let the player hear, the loudest a cue gives a piece
-/// (a performer with no cue is silent), placed from where
-/// the player looks from (`PerceptionView::played`: perception only); `since` is when the
+/// The performance `game`'s last shown turn let the player hear, the loudest a cue of `music` gives a
+/// piece (a performer with no cue is silent), placed from where the player looks from (`PerceptionView::played`: perception only); `since` is when the
 /// client first showed the level.
-pub fn heard(game: &crate::game::Game, since: f64) -> Option<Placed> {
+pub fn heard(game: &crate::game::Game, music: &Pieces, since: f64) -> Option<Placed> {
     let view = game.world.perception();
     let content = game.world.content();
     let (played, piece) = view.played().iter().find_map(|played| {
         let performer = &content.creature(played.creature).id;
-        Some((played, content.music().performed_by(performer)?))
+        Some((played, music.performed_by(performer)?))
     })?;
     let viewer = view.viewer();
     Some(Placed {
@@ -151,9 +149,9 @@ impl Music {
             _ => self.place = Some((now.place, now.clock)),
         }
         let quality = now.settings.music_quality;
-        let current = |loaded: &Option<(Arc<Content>, Vec<u32>, Quality)>| {
+        let current = |loaded: &Option<(Arc<Pieces>, Vec<u32>, Quality)>| {
             (loaded.as_ref())
-                .is_some_and(|(of, _, q)| Arc::ptr_eq(of, &now.content.0) && *q == quality)
+                .is_some_and(|(of, _, q)| Arc::ptr_eq(of, &now.content.2) && *q == quality)
         };
         if !current(&self.loaded) && now.open {
             if let Some((_, pieces, _)) = self.loaded.take() {
@@ -169,7 +167,7 @@ impl Music {
                         .map(|piece| StreamCommand::Forget { piece }),
                 );
             }
-            let music = now.content.0.music();
+            let music = &now.content.2;
             let mut numbers: Vec<u32> = Vec::new();
             let cued = (music.cues().iter().map(|cue| &cue.piece))
                 .chain(music.performers().iter().map(|p| &p.piece));
@@ -188,7 +186,7 @@ impl Music {
                     });
                 }
             }
-            self.loaded = Some((Arc::clone(&now.content.0), numbers, quality));
+            self.loaded = Some((Arc::clone(&now.content.2), numbers, quality));
         }
         // Nothing is said of a content whose pieces the host has not been given: before the
         // first device, and while none is open for a new content or quality.
@@ -203,7 +201,7 @@ impl Music {
         }
         let wanted = (now.place)
             .filter(|_| !muted && !now.quiet)
-            .and_then(|place| now.content.0.music().cue(place))
+            .and_then(|place| now.content.2.cue(place))
             .map(|(index, _)| index as u32);
         match (self.playing, wanted) {
             (Some((piece, mono)), Some(wanted)) if piece == wanted => {

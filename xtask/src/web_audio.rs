@@ -198,8 +198,8 @@ fn spec() -> Result<serde_json::Value, String> {
 /// 0 through the worker, and the desktop mixer's hash of the same stream (docs/design/music.md
 /// §11.4).
 fn music_spec(rate: u32, frames: usize) -> Result<serde_json::Value, String> {
-    let content = ascmearc_assets::content().map_err(|e| e.to_string())?;
-    let piece = (content.music().all().iter())
+    let music = crate::sfx::shipped_music()?;
+    let piece = (music.all().iter())
         .find(|piece| piece.id == "fixture")
         .ok_or("the content has no music fixture")?;
     let play = StreamCommand::Play {
@@ -246,7 +246,7 @@ fn music_spec(rate: u32, frames: usize) -> Result<serde_json::Value, String> {
     Ok(json!({
         "piece": crate::pr_assets::base64(&ascmearc_music::request(Quality::Auto, &piece.packed)),
         "kind": 1,
-        "musicKib": content.music().limits().music_kib,
+        "musicKib": music.limits().music_kib,
         "play": play_words,
         "levels": words(&levels),
         "rate": rate,

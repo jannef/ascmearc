@@ -13,6 +13,7 @@
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
 //! - `mix.rs`: `mix.toml`, every number in a range in the code.
 //! - `map.rs`: `map.toml`, the event map: which happening plays which sound.
+//! - `music/`: the pieces, `music/`'s scores and cues, against the patches.
 //! - `render_tests.rs`: the game's sounds rendered, held by their hashes and the same at every
 //!   rate.
 //! - `finish_tests.rs`: the game's sounds finished in steps, as the maker will, the same bits as
@@ -24,6 +25,7 @@ mod limits;
 mod load;
 mod map;
 mod mix;
+pub mod music;
 #[cfg(test)]
 mod render_tests;
 #[cfg(test)]
@@ -74,6 +76,29 @@ pub struct Sounds {
     limits: SoundLimits,
     mix: SoundMix,
     map: SoundMap,
+    /// Every file's text: what a piece packed ahead was packed from (`music/load.rs`).
+    texts: Key,
+}
+
+/// A 64-bit FNV-1a hash of texts, each fed with its length first, so no two runs of texts
+/// hash as one.
+#[derive(Clone, Debug)]
+struct Key(u64);
+
+impl Default for Key {
+    fn default() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+}
+
+impl Key {
+    fn feed(&mut self, text: &str) -> &mut Self {
+        let length = (text.len() as u64).to_le_bytes();
+        for &b in length.iter().chain(text.as_bytes()) {
+            self.0 = (self.0 ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        self
+    }
 }
 
 impl Sounds {

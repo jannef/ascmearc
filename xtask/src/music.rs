@@ -6,7 +6,7 @@
 //! docs/dev/music.md "The export", "The timed score").
 //!
 //! A piece's performance is the `.toml` of its stem beside it, read as the game reads it
-//! (`ascmearc_core`'s `PerformanceFile`: its `[score]` compiled, its `[play]` joined to the
+//! (`ascmearc_sfx`'s `PerformanceFile`: its `[score]` compiled, its `[play]` joined to the
 //! score). Without one, each voice is played on the patch `sine`, and a score with no `Q:` at
 //! its start at a quarter to 120 a minute: enough to proofread a transcription in a sequencer.
 //! `defaults.toml` is `assets/music/`'s. Nothing here is read by the game or committed.
@@ -21,7 +21,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use ascmearc_core::content::music::PerformanceFile;
+use ascmearc_sfx::files::music::PerformanceFile;
 use ascmearc_music::{Playback, PlaybackLimits, Quality, TimedScore};
 use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_score::perform::file::Defaults;

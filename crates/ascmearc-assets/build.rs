@@ -52,7 +52,7 @@ fn main() {
     std::fs::write(out_dir.join("builtin_assets.rs"), out).expect("write builtin_assets.rs");
 
     #[cfg(feature = "packed-music")]
-    packed_music::write(&assets, showcase, &out_dir);
+    packed_music::write(&files, &out_dir);
 
     #[cfg(feature = "font-subset")]
     font_subset::write(

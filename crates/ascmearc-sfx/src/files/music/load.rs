@@ -16,13 +16,12 @@
 
 use super::file::PerformanceFile;
 use super::{MusicLimits, MusicPiece, Pieces, Prepacked, cues, voices};
-use crate::content::{ContentError, ContentFiles};
+use super::super::{Key, Refused, Sounds};
 use ascmearc_music::{PackedPiece, PlaybackLimits, Refusal, pack};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
-use ascmearc_sfx::files::Sounds;
 use ascmearc_synth::validate_patch;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -43,32 +42,44 @@ struct Pair<'a> {
     performance: Option<(&'a str, &'a str)>,
 }
 
-/// Loads, compiles, checks, and packs the pieces against the patches of the sound files. Content with no
-/// piece loads with the numbers of the shipped limits; content with a piece must have both
-/// `limits.toml` and `defaults.toml`. Every patch is checked as one, whether a piece names it
-/// or not.
-pub(in crate::content) fn load(files: &ContentFiles) -> Result<Pieces, ContentError> {
-    load_packed(files).map(|(pieces, _)| pieces)
+impl Pieces {
+    /// Loads, compiles, checks, and packs the pieces of `files`, the `music/` folder's as
+    /// `(path, text)`, against the patches of `sounds`; a piece of `ahead` packed from the same
+    /// texts is taken as it is. With no piece they are the numbers of the shipped limits; with
+    /// one both `limits.toml` and `defaults.toml` must be there. Every patch is checked as one,
+    /// whether a piece names it or not.
+    pub fn load<'a>(
+        files: impl IntoIterator<Item = (&'a str, &'a str)>,
+        sounds: &Sounds,
+        ahead: &[Prepacked],
+    ) -> Result<Pieces, Refused> {
+        load_packed(files, sounds, ahead).map(|(pieces, _)| pieces)
+    }
 }
 
-/// Loads the sounds and the music of `files` as [`load`] does, every check made, and gives each
-/// piece as packed with the hash of its texts: what ascmearc-assets' build script embeds with
-/// its `packed-music` feature, its error the build's.
-pub fn prepack(files: &ContentFiles) -> Result<Vec<Prepacked>, ContentError> {
-    load_packed(files).map(|(_, packed)| packed)
+/// Loads the music as [`Pieces::load`] does, every check made, and gives each piece as packed
+/// with the hash of its texts: what ascmearc-assets' build script embeds with its `packed-music`
+/// feature, its error the build's.
+pub fn prepack<'a>(
+    files: impl IntoIterator<Item = (&'a str, &'a str)>,
+    sounds: &Sounds,
+) -> Result<Vec<Prepacked>, Refused> {
+    load_packed(files, sounds, &[]).map(|(_, packed)| packed)
 }
 
-/// [`load`], with each piece as [`Prepacked`].
-fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), ContentError> {
-    let sounds =
-        Sounds::load(files.table("sounds")).map_err(|e| ContentError::new(&e.file, e.message))?;
+/// [`Pieces::load`], with each piece as [`Prepacked`].
+fn load_packed<'a>(
+    files: impl IntoIterator<Item = (&'a str, &'a str)>,
+    sounds: &Sounds,
+    ahead: &[Prepacked],
+) -> Result<(Pieces, Vec<Prepacked>), Refused> {
     let (mut limits, mut defaults, mut cue_file) = (None, None, None);
     let mut limits_text = "";
     let mut pairs: BTreeMap<&str, Pair> = BTreeMap::new();
-    for (path, text) in files.under(DIR) {
-        let name = &path[DIR.len()..];
+    for (path, text) in files {
+        let name = path.strip_prefix(DIR).unwrap_or(path);
         if name.contains('/') {
-            return Err(ContentError::new(
+            return Err(Refused::new(
                 path,
                 "the music folder holds no folders: a piece is `music/<id>.abc` and \
                  `music/<id>.toml`",
@@ -80,7 +91,6 @@ fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), Content
             // The walk takes no other file.
             (None, None) => continue,
         };
-        files.mark([path]);
         match (stem, abc) {
             ("limits", false) => {
                 limits = Some(MusicLimits::from_toml(text).map_err(blame(path))?);
@@ -91,7 +101,7 @@ fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), Content
             // Not read: `README.toml` is for authors.
             ("README", false) => {}
             (stem, true) if NOT_PIECES.contains(&stem) => {
-                return Err(ContentError::new(
+                return Err(Refused::new(
                     path,
                     format!("`{stem}` names one of the music folder's own files, not a piece"),
                 ));
@@ -103,7 +113,7 @@ fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), Content
     let limits = match (limits, pairs.values().find_map(|p| p.score)) {
         (Some(limits), _) => limits,
         (None, Some((path, _))) => {
-            return Err(ContentError::new(
+            return Err(Refused::new(
                 path,
                 format!("pieces are checked against {LIMITS}, and it is missing"),
             ));
@@ -113,7 +123,7 @@ fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), Content
     for patch in sounds.patches() {
         validate_patch(patch, &limits.patch()).map_err(|e| {
             let file = sounds.patch_file(&patch.id).unwrap_or("data/sounds/");
-            ContentError::new(file, format!("patch `{}`: {e}", patch.id))
+            Refused::new(file, format!("patch `{}`: {e}", patch.id))
         })?;
     }
     let mut table = Pieces {
@@ -134,17 +144,14 @@ fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), Content
     }
     let Some((defaults_path, defaults_text)) = defaults else {
         let path = pairs.values().find_map(|p| p.score.or(p.performance));
-        return Err(ContentError::new(
+        return Err(Refused::new(
             path.map_or(DIR, |(p, _)| p),
             format!("pieces are performed from {DEFAULTS}, and it is missing"),
         ));
     };
     let parsed: Defaults = toml::from_str(defaults_text).map_err(toml_error(defaults_path))?;
     // The texts every piece is packed from: the sounds' table, and the music's two files.
-    let mut shared = Key::new();
-    for (path, text) in files.table_unread("sounds") {
-        shared.feed(path).feed(text);
-    }
+    let mut shared = sounds.texts.clone();
     shared.feed(LIMITS).feed(limits_text);
     shared.feed(defaults_path).feed(defaults_text);
     let mut packed = Vec::new();
@@ -157,13 +164,13 @@ fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), Content
                 defaults: (defaults_path, defaults_text),
             },
             (Some((path, _)), None) => {
-                return Err(ContentError::new(
+                return Err(Refused::new(
                     path,
                     format!("the score has no performance file: write {DIR}{id}.toml beside it"),
                 ));
             }
             (None, Some((path, _))) => {
-                return Err(ContentError::new(
+                return Err(Refused::new(
                     path,
                     format!("the performance has no score: {DIR}{id}.abc is missing"),
                 ));
@@ -175,11 +182,11 @@ fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), Content
         key.feed(piece.performance.0).feed(piece.performance.1);
         let key = key.0;
         // Packed ahead from these very texts (the embedded content's): taken as it is.
-        if let Some(ahead) = files.prepacked(id, key) {
+        if let Some(ahead) = (ahead.iter()).find(|p| p.key == key && p.piece.id == id) {
             packed.push(ahead.clone());
             continue;
         }
-        let (loaded, warnings) = piece.load(&parsed, &sounds, &limits)?;
+        let (loaded, warnings) = piece.load(&parsed, sounds, &limits)?;
         packed.push(Prepacked {
             key,
             piece: loaded,
@@ -203,7 +210,7 @@ fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), Content
     let total: usize = cued.iter().map(|p| p.timed_size).sum();
     let most = u64::from(limits.music_kib) * 1024;
     if total as u64 > most {
-        return Err(ContentError::new(
+        return Err(Refused::new(
             LIMITS,
             format!(
                 "the cued pieces' timed scores are {} KiB together: the limit `music_kib` is {}",
@@ -217,28 +224,9 @@ fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), Content
     Ok((table, packed))
 }
 
-/// A 64-bit FNV-1a hash of texts, each fed with its length first, so no two runs of texts
-/// hash as one.
-#[derive(Clone)]
-struct Key(u64);
-
-impl Key {
-    fn new() -> Self {
-        Self(0xcbf2_9ce4_8422_2325)
-    }
-
-    fn feed(&mut self, text: &str) -> &mut Self {
-        let length = (text.len() as u64).to_le_bytes();
-        for &b in length.iter().chain(text.as_bytes()) {
-            self.0 = (self.0 ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
-        }
-        self
-    }
-}
-
 /// A cue whose piece is not in the folder: `who` is its place or its performer.
-fn no_piece(who: &str, piece: &str) -> ContentError {
-    ContentError::new(
+fn no_piece(who: &str, piece: &str) -> Refused {
+    Refused::new(
         CUES,
         format!("{who} names the piece `{piece}`, and there is no {DIR}{piece}.abc"),
     )
@@ -259,7 +247,7 @@ impl Piece<'_> {
         defaults: &Defaults,
         sounds: &Sounds,
         limits: &MusicLimits,
-    ) -> Result<(MusicPiece, Vec<String>), ContentError> {
+    ) -> Result<(MusicPiece, Vec<String>), Refused> {
         let (score_path, score_text) = self.score;
         let (perf_path, perf_text) = self.performance;
         let file: PerformanceFile = toml::from_str(perf_text).map_err(toml_error(perf_path))?;
@@ -272,7 +260,7 @@ impl Piece<'_> {
         let score = &compiled.score;
         file.join(score, &sources).map_err(|e| self.placed(&e))?;
         if score.channels.len() > limits.channels as usize {
-            return Err(ContentError::new(
+            return Err(Refused::new(
                 score_path,
                 format!(
                     "the score has {} voices: the limit `channels` is {}",
@@ -299,10 +287,10 @@ impl Piece<'_> {
             .map_err(|r| self.refused(&r, &compiled, &file, &sources, sounds))?;
         // Read once, for the peak and the timed score's size (`pack` read it back to check it).
         let read = PackedPiece::read(&packed)
-            .map_err(|e| ContentError::new(score_path, format!("cannot be read back: {e}")))?;
+            .map_err(|e| Refused::new(score_path, format!("cannot be read back: {e}")))?;
         let (peak, size) = (read.peak, read.timed_size());
         if size as u64 > u64::from(limits.piece_kib) * 1024 {
-            return Err(ContentError::new(
+            return Err(Refused::new(
                 score_path,
                 format!(
                     "its timed score is {} KiB: the limit `piece_kib` is {}",
@@ -332,7 +320,7 @@ impl Piece<'_> {
         file: &PerformanceFile,
         sources: &Sources<'_>,
         sounds: &Sounds,
-    ) -> ContentError {
+    ) -> Refused {
         if let Some(d) = voices::place(refusal, compiled, file, sources) {
             return self.placed(&d);
         }
@@ -363,35 +351,35 @@ impl Piece<'_> {
                            `[music.hall]`";
                 at_offset(perf_path, perf_text, at, why.into())
             }
-            other => ContentError::new(self.score.0, format!("cannot be packed: {other}")),
+            other => Refused::new(self.score.0, format!("cannot be packed: {other}")),
         }
     }
 
     /// The compile's first error, in the file it names.
-    fn placed(&self, error: &Diagnostic) -> ContentError {
+    fn placed(&self, error: &Diagnostic) -> Refused {
         let file = match error.origin() {
             Origin::Performance => self.performance.0,
             Origin::Defaults => self.defaults.0,
             _ => self.score.0,
         };
-        ContentError::new(file, error.to_string())
+        Refused::new(file, error.to_string())
     }
 }
 
 /// An error at byte `offset` of `text`, as `line:column: message` (columns in characters).
-fn at_offset(path: &str, text: &str, offset: usize, message: String) -> ContentError {
+fn at_offset(path: &str, text: &str, offset: usize, message: String) -> Refused {
     let before = text.get(..offset).unwrap_or(text);
     let line = before.matches('\n').count() + 1;
     let column = before.rsplit('\n').next().unwrap_or("").chars().count() + 1;
-    ContentError::new(path, format!("{line}:{column}: {message}"))
+    Refused::new(path, format!("{line}:{column}: {message}"))
 }
 
-fn blame(path: &str) -> impl Fn(String) -> ContentError + '_ {
-    move |message| ContentError::new(path, message)
+fn blame(path: &str) -> impl Fn(String) -> Refused + '_ {
+    move |message| Refused::new(path, message)
 }
 
-fn toml_error(path: &str) -> impl Fn(toml::de::Error) -> ContentError + '_ {
-    move |e| ContentError::new(path, e.to_string())
+fn toml_error(path: &str) -> impl Fn(toml::de::Error) -> Refused + '_ {
+    move |e| Refused::new(path, e.to_string())
 }
 
 /// Bytes as KiB, rounded up.
