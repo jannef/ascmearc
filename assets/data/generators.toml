@@ -85,9 +85,10 @@ seeds = 4
 tip_weight = 3
 # Regions (`cover` is what the caves ask for together, at most 70): the cells a cave asks for, by
 # weight; how much softer (at most 90) the rock is straight towards a cave it is linked with, so
-# caves stretch and meet; how uneven the rock is, which roughens their walls; and the chance of a
-# loop where two regions meet whose caves are far apart by the links. A branch may name the `style`
-# the grown caves are worn into (rules/cave_styles.toml); without one they stay as they grew.
+# caves stretch and meet; how uneven the rock is (percent, at most 1000), which roughens their
+# walls; and the chance of a loop where two regions meet whose caves are far apart by the links. A
+# branch may name the `style` the grown caves are worn into (rules/cave_styles.toml); without one
+# they stay as they grew.
 sizes = [[1, [160, 300]], [3, [45, 85]]]
 pull = 55
 rough = 100

@@ -78,8 +78,9 @@ pub(super) const NOBODY: u16 = u16::MAX;
 
 /// How far apart two cells are.
 pub(super) fn distance(a: Pos, b: Pos) -> i32 {
-    let (dx, dy) = ((a.x - b.x) * SUB * ACROSS, (a.y - b.y) * SUB * DOWN);
-    (dx * dx + dy * dy).isqrt()
+    let across = i64::from((a.x - b.x) * SUB * ACROSS);
+    let down = i64::from((a.y - b.y) * SUB * DOWN);
+    (across * across + down * down).isqrt() as i32
 }
 
 /// The least room of the stair at `p`, its walls counted.

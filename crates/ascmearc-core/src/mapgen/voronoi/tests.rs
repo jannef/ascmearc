@@ -1,7 +1,7 @@
 //! What a floor is by construction, whatever the seed, the size, and the stairs it is given.
 
 use super::*;
-use crate::content::Generator;
+use crate::content::{Generator, GeneratorKind};
 use crate::mapgen::connect::{distances, flood, reach};
 use crate::mapgen::stairs::of_floor;
 use crate::mapgen::{Palette, generate_measured};
@@ -261,4 +261,13 @@ fn the_first_attempt_stands() {
 fn the_first_attempt_stands_for_many_seeds() {
     let failed = retried(20..1000);
     assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+#[test]
+fn the_largest_floor_has_a_distance_across_it() {
+    let (w, h) = GeneratorKind::Caves.size_limits().1.into();
+    let corner = Pos::new(w - 1, h - 1);
+    let (dx, dy) = (f64::from(corner.x * 160), f64::from(corner.y * 272));
+    let far = regions::distance(Pos::new(0, 0), corner);
+    assert_eq!(far, dx.hypot(dy) as i32);
 }

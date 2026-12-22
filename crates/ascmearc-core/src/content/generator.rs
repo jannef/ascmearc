@@ -639,16 +639,19 @@ params! {
 impl CavesParams {
     /// What the numbers of a cave grown from regions must agree on.
     fn check_regions(&self) -> Result<(), String> {
-        let range = |(least, most): (i32, i32)| (12..=most).contains(&least);
+        let range = |(least, most): (i32, i32)| (12..=most).contains(&least) && most <= 10_000;
         if !weight_sum(self.sizes.iter().map(|s| s.0)).is_some_and(|sum| sum > 0) {
             Err("`sizes`: the weights sum to 1 at least".into())
         } else if !self.sizes.iter().all(|(_, cells)| range(*cells)) {
-            Err("`sizes`: each range is [least, most], from 12".into())
+            Err("`sizes`: each range is [least, most], from 12 to 10000".into())
         } else if self.pull > 90 || self.cover > 70 {
             Err("a cave grown from regions: `pull` is at most 90, `cover` at most 70".into())
+        } else if self.rough > 1000 {
+            Err("a cave grown from regions: `rough` is at most 1000".into())
         } else if self.outline.round > 0 {
             Err("a cave grown from regions has the outline they give it: `round = 0`".into())
         } else {
+            self.outline.check()?;
             self.hidden_caves.check()
         }
     }
@@ -1404,7 +1407,13 @@ mod tests {
                 "the weights sum",
             ),
             (format!("{boxed}, sizes = [[1, [11, 20]]]"), "from 12"),
+            (format!("{boxed}, sizes = [[1, [12, 10001]]]"), "to 10000"),
             (format!("{boxed}, cover = 71"), "`cover` at most 70"),
+            (format!("{boxed}, rough = 1001"), "`rough` is at most 1000"),
+            (
+                ", outline = { box = 0, round = 0 }".into(),
+                "sum to 1 at least",
+            ),
             (format!("{boxed}, style = \"x\""), "cave style"),
         ] {
             refused(&[(branch, growth, &regions(&more), said)]);
