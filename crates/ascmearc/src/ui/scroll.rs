@@ -72,16 +72,19 @@ impl Scroll {
         self.top.load(Ordering::Relaxed).min(self.most())
     }
 
-    /// Moves the window: ↑↓ by a row, the page keys by its height. The screen stays open.
+    /// Moves the window: ↑↓ by a row, the page keys by its height; a page not drawn yet stays
+    /// where it opens. The screen stays open.
     pub fn press(&mut self, nav: Nav) -> ScreenAction {
         let by = match nav {
             Nav::Up => -1,
             Nav::Down => 1,
             Nav::PrevPage => -self.room(),
             Nav::NextPage => self.room(),
-            _ => 0,
+            _ => return ScreenAction::Stay,
         };
-        self.move_to(self.first() + by);
+        if self.len() > 0 {
+            self.move_to(self.first() + by);
+        }
         ScreenAction::Stay
     }
 

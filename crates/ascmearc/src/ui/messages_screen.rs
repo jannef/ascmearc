@@ -185,6 +185,19 @@ mod tests {
         assert_eq!(shown(&screen, 80, 24).join("\n"), newest);
     }
 
+    /// A key before the first picture, or one that scrolls nothing, leaves it on the newest.
+    #[test]
+    fn stays_on_the_newest_until_scrolled() {
+        let world = chatty();
+        let view = world.perception();
+        let open = || MessagesScreen::new(Some(&view), world.content());
+        let mut screen = open();
+        screen.handle(&press(Nav::Up), &Bindings::default());
+        assert_eq!(shown(&screen, 80, 24), shown(&open(), 80, 24));
+        screen.handle(&press(Nav::Other), &Bindings::default());
+        assert_eq!(shown(&screen, 80, 14), shown(&open(), 80, 14));
+    }
+
     #[test]
     fn long_messages_wrap_with_their_further_lines_indented() {
         let mut screen = MessagesScreen::new(None, &Arc::default());
