@@ -4,10 +4,9 @@
 use super::form_tests::{FORMS, shape, unshape};
 use crate::action::{Action, Positions};
 use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
 use crate::equipment::Equipment;
 use crate::object::Stack;
-use crate::test_support::said_text;
+use crate::test_support::{said_text, scene};
 use crate::world::combat::fight::Harm;
 use crate::world::magic::caster_tests::kobold_at;
 use crate::world::*;
@@ -184,19 +183,19 @@ fn death_in_form_ends_the_run() {
 
 /// A gift of the tests' own whose resistance needs a body with slots.
 static NEEDY: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/status/990-bear_form.toml",
-        "[[status]]\nid = \"bear_form\"\nname = \"Bear-shaped\"\nmax = 1\neases = 60\n\
+    scene("")
+        .file(
+            "data/status/990-bear_form.toml",
+            "[[status]]\nid = \"bear_form\"\nname = \"Bear-shaped\"\nmax = 1\neases = 60\n\
          form = \"bear\"\n",
-    );
-    files.insert(
-        "data/profane/zz_needy.toml",
-        "[[gift]]\nid = \"needy\"\nname = \"Needy\"\nkind = \"boon\"\ntier = \"lesser\"\n\
+        )
+        .file(
+            "data/profane/zz_needy.toml",
+            "[[gift]]\nid = \"needy\"\nname = \"Needy\"\nkind = \"boon\"\ntier = \"lesser\"\n\
          weight = 1\ndescription = \"A test's.\"\nline = \"A test's.\"\neffects = [\n\
          { kind = \"resist\", damage = \"poison\", value = 50, needs = \"slots\" },\n]\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+        )
+        .content()
 });
 
 #[test]

@@ -2,9 +2,8 @@
 //! `flask.rs`'s (`flask_tests.rs`); these check that each file casts what it says and harms its
 //! drinker as the design's §6 table says.
 
-use crate::content::{ContentFiles, ZoneKind};
-use crate::test_support::{builtin, run, said as texts};
-use crate::world::creatures::fixture_factions::make_peace;
+use crate::content::ZoneKind;
+use crate::test_support::{builtin, run, said as texts, scene};
 use crate::world::*;
 
 // A training dummy takes a lot and never fights back; a dead one is undead.
@@ -23,25 +22,14 @@ const PACK: &str = "carry = [\"flask_of_oil*2\", \"stinking_flask*2\", \"flask_o
 
 /// A lit hall of `map` (`@` the player, `D` a dummy, `Z` a dead one, `+` a shut door).
 fn hall(map: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    make_peace(&mut files);
-    files.insert("data/creatures/dummies.toml", DUMMIES);
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"D\" = {{ terrain = \"floor\", creature = \"dummy\" }}\n\
-             \"Z\" = {{ terrain = \"floor\", creature = \"dead_dummy\" }}\n\
-             \"+\" = {{ terrain = \"door_closed\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n{PACK}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", None).expect("world")
+    scene(map)
+        .legend('D', "creature = \"dummy\"")
+        .legend('Z', "creature = \"dead_dummy\"")
+        .legend('+', "terrain = \"door_closed\"")
+        .start(PACK)
+        .at_peace()
+        .file("data/creatures/dummies.toml", DUMMIES)
+        .world()
 }
 
 /// The hall every throw is made in: the dummy six cells east of the player.

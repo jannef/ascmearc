@@ -4,6 +4,7 @@
 //! changes nothing; the objective names the tag's types; `what` renames the noun.
 
 use crate::content::{ContentFiles, TrapId};
+use crate::test_support::scene;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -36,9 +37,9 @@ done = "Thanks."
 
 /// The arena (kobolds, a kobold archer and shaman, giant rats), with both quests above active.
 fn arena() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/quests/tag_test.toml", QUESTS);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let content = scene("")
+        .file("data/quests/tag_test.toml", QUESTS)
+        .content();
     let mut w = World::new(content, "arena", None).expect("run");
     w.state.quests = crate::test_support::quests(
         r#"{"records": {"cull": {"stage": "active"}, "arena_cull": {"stage": "active"}}}"#,
@@ -182,10 +183,10 @@ fn a_faction_override_changes_no_tag() {
 
 #[test]
 fn what_renames_the_noun() {
-    let mut files = ContentFiles::builtin();
     let quests = QUESTS.replace("count = 150\n", "count = 150\nwhat = \"scalies\"\n");
-    files.insert("data/quests/tag_test.toml", &quests);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let content = scene("")
+        .file("data/quests/tag_test.toml", &quests)
+        .content();
     let mut w = World::new(content, "arena", None).expect("run");
     w.state.quests = crate::test_support::quests(r#"{"records": {"cull": {"stage": "active"}}}"#);
     w.state.quests.rebuild(&w.content);
@@ -225,9 +226,7 @@ fn tag_targets_are_checked_at_load() {
         let quest = first_quest()
             .replace("trait:kobold", target)
             .replace("count = 150", &format!("count = {count}"));
-        let mut files = ContentFiles::builtin();
-        files.insert("data/quests/tag_test.toml", &quest);
-        load(&files)
+        load(&scene("").file("data/quests/tag_test.toml", &quest).files())
     };
     assert_eq!(with_quest("trait:goblin", 999), Ok(()));
     assert_eq!(with_quest("trait:marsh-thing", 5), Ok(()));
@@ -240,17 +239,19 @@ fn tag_targets_are_checked_at_load() {
     );
     // A tag only another campaign's creatures carry: the hermit is the showcase's, so an
     // Ascmearc quest may not ask for it.
-    let mut files = ContentFiles::builtin();
-    files.edit_table("creatures", |text| {
-        text.replace(
-            "name = \"old hermit\"\ntraits = [\"sapient\", \"breathing\"]\n",
-            "name = \"old hermit\"\ntraits = [\"sapient\", \"breathing\", \"hermit\"]\n",
-        )
-    });
-    files.insert("data/traits/hermit.toml", "[[trait]]\nid = \"hermit\"\n");
     let quest = first_quest().replace("trait:kobold", "trait:hermit");
-    files.insert("campaigns/ascmearc/data/quests/tag_test.toml", &quest);
-    let error = load(&files).expect_err("refused");
+    let error = load(
+        &scene("")
+            .edit(
+                "creatures",
+                "name = \"old hermit\"\ntraits = [\"sapient\", \"breathing\"]\n",
+                "name = \"old hermit\"\ntraits = [\"sapient\", \"breathing\", \"hermit\"]\n",
+            )
+            .file("data/traits/hermit.toml", "[[trait]]\nid = \"hermit\"\n")
+            .file("campaigns/ascmearc/data/quests/tag_test.toml", &quest)
+            .files(),
+    )
+    .expect_err("refused");
     assert!(
         error.contains("trait `hermit`: only creatures of campaign `showcase` have it"),
         "{error}"

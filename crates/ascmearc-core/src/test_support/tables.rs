@@ -3,7 +3,6 @@
 
 use super::{rig, scene};
 use crate::action::parse_actions;
-use crate::content::Content;
 use crate::replay::Replay;
 use crate::world::World;
 
@@ -25,7 +24,7 @@ pub(crate) fn refused(rows: &[(&str, &str, &str, &str)]) {
 pub(crate) fn refused_files(rows: &[(&str, impl AsRef<str>, &str)]) {
     for (path, text, message) in rows {
         let text = text.as_ref();
-        let err = Content::load(&scene("").file(path, text).files()).expect_err("refused");
+        let err = scene("").file(path, text).load().expect_err("refused");
         assert_eq!(err.file, *path, "{text:?}");
         assert!(err.to_string().contains(message), "{path}: {text:?}: {err}");
     }

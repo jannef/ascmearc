@@ -4,64 +4,34 @@
 //! walker, Beast-friend. Each changes the one rule it names.
 
 use crate::action::AttackKind;
-use crate::content::{ContentFiles, Stance};
+use crate::content::Stance;
 use crate::light::Light;
-use crate::test_support::draws;
-use crate::test_support::run;
+use crate::test_support::{CONTENT, Scene, draws, run, scene};
 use crate::world::*;
-use std::sync::LazyLock;
+
+/// A tough player (Strength and Toughness 40) on `map`.
+fn tough(map: Scene) -> World {
+    map.start("hp = 20\nstats = { strength = 40, toughness = 40 }")
+        .world()
+}
 
 /// A pitch-dark corridor: the player at its west end, a giant rat seven cells east.
-const DEN: &str = r#"
-name = "Den"
-ambient = [0, 0, 0, 0]
-map = '''
-##########
-#@......r#
-##########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"#;
+fn den() -> World {
+    let den = scene("##########\n#@......r#\n##########").level("ambient = [0, 0, 0, 0]");
+    tough(den.legend('r', "creature = \"rat\""))
+}
 
 /// A lit fen below freezing: still water (~), marsh (m), reeds (r), ice 5 cm thick (i), and
 /// thin ice (t), the player on the floor west of them.
-const FEN: &str = r#"
-name = "Fen"
-temperature = -5
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#@~mrit.#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"~" = "water"
-"m" = "marsh"
-"r" = "reeds"
-"i" = { terrain = "water", ice = 50 }
-"t" = { terrain = "water", ice = 20 }
-"#;
-
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    for (name, level) in [("den", DEN), ("fen", FEN)] {
-        files.insert(&format!("levels/{name}.toml"), level);
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!(
-                "name = \"{name}\"\nstart_level = \"{name}\"\nhp = 20\n\
-                 stats = {{ strength = 40, toughness = 40 }}\n"
-            ),
-        );
-    }
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
-
-fn world(scenario: &str) -> World {
-    World::new(CONTENT.clone(), scenario, None).expect("scenario starts")
+fn fen() -> World {
+    let fen = scene("#########\n#@~mrit.#\n#########").level("temperature = -5");
+    let fen = (fen
+        .legend('~', "terrain = \"water\"")
+        .legend('m', "terrain = \"marsh\""))
+    .legend('r', "terrain = \"reeds\"")
+    .legend('i', "terrain = \"water\", ice = 50")
+    .legend('t', "terrain = \"water\", ice = 20");
+    tough(fen)
 }
 
 /// The player takes talent `id` (one rank more), without a level to pick it at, and looks
@@ -97,7 +67,7 @@ fn terrain<'a>(world: &'a World, id: &str) -> &'a crate::content::TerrainDef {
 
 #[test]
 fn the_eyes_are_the_profile_as_the_talents_change_it() {
-    let mut w = world("den");
+    let mut w = den();
     assert_eq!(w.eyes().threshold, 40);
     give(&mut w, "night_eyes");
     assert_eq!(w.eyes().threshold, 20, "half the light");
@@ -112,7 +82,7 @@ fn the_eyes_are_the_profile_as_the_talents_change_it() {
         "named as the base profile"
     );
     // Dark adaptation gives low-light eyes darkvision of their own.
-    let mut w = world("den");
+    let mut w = den();
     w.state.vision = "low_light".into();
     give(&mut w, "dark_adaptation");
     assert_eq!((w.eyes().threshold, w.eyes().darkvision), (12, 2));
@@ -120,7 +90,7 @@ fn the_eyes_are_the_profile_as_the_talents_change_it() {
 
 #[test]
 fn dark_adaptation_is_for_darkvision_or_low_light_eyes() {
-    let w = world("den");
+    let w = den();
     let book = CONTENT.talents();
     let def = book.get(book.id("dark_adaptation").expect("the talent"));
     let player = w.state.player();
@@ -147,7 +117,7 @@ fn dark_adaptation_is_for_darkvision_or_low_light_eyes() {
 
 #[test]
 fn dark_adaptation_sees_farther_in_the_dark() {
-    let mut w = world("den");
+    let mut w = den();
     let rat = creature(&w);
     w.state.vision = "darkvision".into();
     // The player has noticed it (`notice.rs`): what is asked here is whether their eyes reach it.
@@ -166,7 +136,7 @@ fn dark_adaptation_sees_farther_in_the_dark() {
 
 #[test]
 fn blood_scent_sees_a_bleeding_creature_in_the_dark() {
-    let mut w = world("den");
+    let mut w = den();
     let rat = creature(&w);
     w.state.vision = "darkvision".into();
     give(&mut w, "blood_scent");
@@ -185,7 +155,7 @@ fn blood_scent_sees_a_bleeding_creature_in_the_dark() {
 fn a_full_moon_lets_hounds_nose_smell_blood_two_cells_farther() {
     // Hound's nose reaches six cells: the rat bleeds seven off. The built-in moon is full at
     // the start of the 16th (the flavour; underground all the same).
-    let mut w = world("den");
+    let mut w = den();
     let rat = creature(&w);
     w.state.vision = "darkvision".into();
     give(&mut w, "hounds_nose");
@@ -209,7 +179,7 @@ fn a_full_moon_lets_hounds_nose_smell_blood_two_cells_farther() {
 
 #[test]
 fn lamplighter_burns_the_lantern_brighter() {
-    let mut w = world("showcase");
+    let mut w = crate::test_support::world("showcase");
     run(&mut w, "use_tool");
     let preset = |w: &World, id: &str| {
         let light = CONTENT.light_id(id).expect("preset");
@@ -243,7 +213,7 @@ fn lamplighter_burns_the_lantern_brighter() {
 
 #[test]
 fn ambusher_steps_up_the_sneak_attack_on_a_creature_that_has_not_seen_you() {
-    let mut w = world("den");
+    let mut w = den();
     let (player, rat) = (w.player_id(), creature(&w));
     assert!(
         w.unaware(rat, player),
@@ -258,7 +228,7 @@ fn ambusher_steps_up_the_sneak_attack_on_a_creature_that_has_not_seen_you() {
     assert!(w.unaware(rat, player));
     assert!(w.sneaking(player, rat, false));
     // Nor is one that sees the player, in the light.
-    let mut lit = world("den");
+    let mut lit = den();
     give(&mut lit, "ambusher");
     let rat = creature(&lit);
     lit.state.current_mut().record.ambient = Light::new(255, 255, 255, 0);
@@ -270,7 +240,7 @@ fn ambusher_steps_up_the_sneak_attack_on_a_creature_that_has_not_seen_you() {
 
 #[test]
 fn a_swimmer_wades_as_they_walk() {
-    let mut w = world("fen");
+    let mut w = fen();
     let player = w.player_id();
     let price = |w: &World, id: &str| w.step_price(player, terrain(w, id), false);
     let floor = price(&w, "floor");
@@ -290,7 +260,7 @@ fn a_swimmer_wades_as_they_walk() {
 #[test]
 fn a_swimmer_takes_no_harm_from_a_plunge() {
     let plunge = |swimmer: bool| {
-        let mut w = world("fen");
+        let mut w = fen();
         if swimmer {
             give(&mut w, "swimmer");
         }
@@ -307,7 +277,7 @@ fn a_swimmer_takes_no_harm_from_a_plunge() {
 
 #[test]
 fn natures_ward_never_catches_a_disease_wading() {
-    let mut w = world("fen");
+    let mut w = fen();
     let marsh = CONTENT.terrain_id("marsh").expect("marsh");
     give(&mut w, "natures_ward");
     let rng = draws(&w);
@@ -315,14 +285,14 @@ fn natures_ward_never_catches_a_disease_wading() {
     w.wade(marsh, 360_000);
     assert_eq!(draws(&w), rng, "nothing drawn");
     assert!(w.state.player().rare().diseases.is_empty());
-    let mut other = world("fen");
+    let mut other = fen();
     other.wade(marsh, 360_000);
     assert_ne!(draws(&other), rng, "exposed, they check");
 }
 
 #[test]
 fn a_beast_friend_is_left_be_by_animals_until_they_attack_one() {
-    let mut w = world("den");
+    let mut w = den();
     let (player, rat) = (w.player_id(), creature(&w));
     assert_eq!(w.stance(player, rat), Stance::Hostile);
     give(&mut w, "beast_friend");
@@ -339,7 +309,7 @@ fn a_beast_friend_is_left_be_by_animals_until_they_attack_one() {
 
 #[test]
 fn a_beast_friend_sees_animals_as_neutral() {
-    let mut w = world("den");
+    let mut w = den();
     w.state.current_mut().record.ambient = Light::new(255, 255, 255, 0);
     look(&mut w);
     let hostile = |w: &World| {
@@ -362,7 +332,7 @@ fn a_beast_friend_sees_animals_as_neutral() {
 
 #[test]
 fn a_swimmer_wades_the_deeper_shallows_as_they_walk() {
-    let mut w = world("fen");
+    let mut w = fen();
     let player = w.player_id();
     give(&mut w, "swimmer");
     let price = |w: &World, id: &str| w.step_price(player, terrain(w, id), false);

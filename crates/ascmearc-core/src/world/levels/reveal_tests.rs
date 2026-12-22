@@ -5,9 +5,9 @@
 //! hidden barrow in the Wildlands' Mirefen leading into the Depths, revealed by the hermit's
 //! second quest.
 
-use crate::content::{ContentFiles, RevealWhen};
+use crate::content::RevealWhen;
 use crate::dump::{self, Layer};
-use crate::test_support::{last_text as last, texts};
+use crate::test_support::{Scene, last_text as last, scene, texts};
 use crate::world::*;
 
 const OVERWORLD: &str =
@@ -35,30 +35,30 @@ fn overworld_with(legend: &str) -> String {
     format!("{head}map = '''\n{}\n'''{tail}", map.join("\n"))
 }
 
-/// The built-in content with the barrow hidden in the Wildlands and the hermit's `depths`
-/// quest revealing it `when` (none: it reveals nothing).
-fn files(when: Option<RevealWhen>) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "campaigns/showcase/levels/overworld.toml",
-        &overworld_with(LEGEND),
-    );
-    let when = when.map(RevealWhen::id);
-    if let Some(when) = when {
-        let reveals = format!(
-            "target = \"depths:3\"\nreveals = {{ location = \"old_barrow\", when = \"{when}\" }}\n\
-             where = \"{WHERE}\""
-        );
-        files.insert(
+/// The Wildlands with the barrow hidden in them, and the hermit's `depths` quest's target line
+/// and `more`, if any.
+fn wilds(more: &str) -> Scene {
+    let target = "target = \"depths:3\"";
+    scene("")
+        .file(
+            "campaigns/showcase/levels/overworld.toml",
+            &overworld_with(LEGEND),
+        )
+        .file(
             "campaigns/showcase/data/quests/showcase.toml",
-            &QUESTS.replacen("target = \"depths:3\"", &reveals, 1),
-        );
-    }
-    files
+            &QUESTS.replacen(target, &format!("{target}{more}"), 1),
+        )
 }
 
+/// [`wilds`], the quest revealing the barrow `when` (none: it reveals nothing).
 fn content(when: Option<RevealWhen>) -> Arc<Content> {
-    Arc::new(Content::load(&files(when)).expect("content"))
+    let reveals = when.map_or(String::new(), |when| {
+        format!(
+            "\nreveals = {{ location = \"old_barrow\", when = \"{}\" }}\nwhere = \"{WHERE}\"",
+            when.id()
+        )
+    });
+    wilds(&reveals).content()
 }
 
 /// A run of `scenario` on the fixture content.
@@ -326,20 +326,13 @@ fn reveals_survive_a_save_and_replay_exactly() {
     ));
 }
 
-/// The content error loading `files` gives.
-fn error(files: &ContentFiles) -> String {
-    Content::load(files).expect_err("refused").to_string()
-}
-
 #[test]
 fn content_checks_hidden_locations_and_reveals() {
     let with = |legend: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
+        scene("").file(
             "campaigns/showcase/levels/overworld.toml",
             &overworld_with(legend),
-        );
-        files
+        )
     };
     let hidden = |terrain: &str, at: &str, to: &str| {
         format!(
@@ -365,11 +358,10 @@ fn content_checks_hidden_locations_and_reveals() {
             "hidden location `bar:row`",
         ),
     ] {
-        let message = error(&with(&legend));
+        let message = with(&legend).refusal();
         assert!(message.contains(says), "{legend}: {message}");
     }
     // A hand-made level may hide one too (Gimmwīc's crystal portal).
-    let mut files = ContentFiles::builtin();
     let arena = include_str!("../../../../../assets/campaigns/showcase/levels/arena.toml")
         .replacen(
             "[legend]\n",
@@ -378,28 +370,18 @@ fn content_checks_hidden_locations_and_reveals() {
             1,
         );
     let arena = arena.replacen("\n###########.", "\n###########9", 1);
-    files.insert("campaigns/showcase/levels/arena.toml", &arena);
-    Content::load(&files).expect("a hidden location on a hand-made level");
+    (scene("")
+        .file("campaigns/showcase/levels/arena.toml", &arena)
+        .load())
+    .expect("a hidden location on a hand-made level");
     // A quest reveals a location the overworld hides.
-    let mut files = files_with_quest_reveal("nowhere");
+    let reveals = |location: &str| wilds(&format!("\nreveals = {{ location = \"{location}\" }}"));
+    let refused = reveals("nowhere").refusal();
     assert!(
-        error(&files).contains("no hidden location `nowhere`"),
-        "{}",
-        error(&files)
+        refused.contains("no hidden location `nowhere`"),
+        "{refused}"
     );
-    files = files_with_quest_reveal("old_barrow");
-    assert!(Content::load(&files).is_ok());
-}
-
-/// The fixture with the hermit's `depths` quest revealing `location`.
-fn files_with_quest_reveal(location: &str) -> ContentFiles {
-    let mut files = files(None);
-    let reveals = format!("target = \"depths:3\"\nreveals = {{ location = \"{location}\" }}");
-    files.insert(
-        "campaigns/showcase/data/quests/showcase.toml",
-        &QUESTS.replacen("target = \"depths:3\"", &reveals, 1),
-    );
-    files
+    assert!(reveals("old_barrow").load().is_ok());
 }
 
 #[test]
@@ -415,19 +397,12 @@ fn a_quest_reveals_every_location_of_its_list() {
     assert_eq!(rows[y][x], '.', "the mound lies on the plain");
     rows[y][x] = '3';
     let map: Vec<String> = rows.into_iter().map(String::from_iter).collect();
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "campaigns/showcase/levels/overworld.toml",
-        &format!("{head}map = '''\n{}\n'''{tail}", map.join("\n")),
-    );
-    let reveals = "target = \"depths:3\"\nreveals = [{ location = \"old_barrow\" }, \
-                   { location = \"old_mound\" }]";
-    files.insert(
-        "campaigns/showcase/data/quests/showcase.toml",
-        &QUESTS.replacen("target = \"depths:3\"", reveals, 1),
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content, "showcase", None).expect("run");
+    let mut w = wilds("\nreveals = [{ location = \"old_barrow\" }, { location = \"old_mound\" }]")
+        .file(
+            "campaigns/showcase/levels/overworld.toml",
+            &format!("{head}map = '''\n{}\n'''{tail}", map.join("\n")),
+        )
+        .world_of("showcase");
     w.state.quests =
         crate::test_support::quests(r#"{"records": {"rats": {"stage": "done", "completed": 1}}}"#);
     w.state.quests.rebuild(&w.content);

@@ -3,30 +3,10 @@
 //! or rare by the tier's odds, wielded with a rank by its level), how it shows, and the family
 //! read as one kind by first kills, kill quests, and tag objectives.
 
-use crate::content::ContentFiles;
 use crate::magic::Rarity;
-use crate::test_support::spoken;
+use crate::test_support::{Scene, scene, spoken};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
-
-// A lit hall: the player between a blade of level 5 (west) and one of 12 (east), one of 20
-// further on.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#.......#
-#.a@b.c.#
-#.......#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", creature = "animated_blade_5" }
-"b" = { terrain = "floor", creature = "animated_blade_12" }
-"c" = { terrain = "floor", creature = "animated_blade_20" }
-"##;
 
 const QUESTS: &str = r#"
 [[quest]]
@@ -54,19 +34,18 @@ reminder = "Things."
 done = "Thanks."
 "#;
 
-fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", HALL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\n",
-    );
-    files.insert("data/quests/blade_test.toml", QUESTS);
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// A lit hall: the player between a blade of level 5 (west) and one of 12 (east), one of 20
+/// further on.
+fn place() -> Scene {
+    scene("#########\n#.......#\n#.a@b.c.#\n#.......#\n#########")
+        .legend('a', "creature = \"animated_blade_5\"")
+        .legend('b', "creature = \"animated_blade_12\"")
+        .legend('c', "creature = \"animated_blade_20\"")
+        .file("data/quests/blade_test.toml", QUESTS)
 }
 
 fn hall() -> World {
-    let mut w = World::new(content(), "hall", None).expect("run");
+    let mut w = place().world();
     w.state.quests = crate::test_support::quests(
         r#"{"records": {"blades": {"stage": "active"}, "things": {"stage": "active"}}}"#,
     );
@@ -85,7 +64,7 @@ fn id(content: &Content, creature: &str) -> crate::content::CreatureId {
 
 #[test]
 fn one_type_per_level_in_a_row_one_family() {
-    let content = content();
+    let content = place().content();
     let first = id(&content, "animated_blade_5");
     for level in 5..=20u8 {
         let c = id(&content, &format!("animated_blade_{level}"));
@@ -114,7 +93,7 @@ fn one_type_per_level_in_a_row_one_family() {
 
 #[test]
 fn the_numbers_follow_the_quick_role() {
-    let content = content();
+    let content = place().content();
     let def = |c: &str| content.creature(id(&content, c));
     let scores = |c: &str| crate::stats::Stat::ALL.map(|s| def(c).stats.score(s));
     // St Dx To In Wi Pr: the base (11 + 0.4 L, 10 + 0.25 L, 12 + 0.4 L, 2, 16 + 0.35 L, 2), then
@@ -222,7 +201,7 @@ fn first_piece(content: &Content, creature: &str, graded: impl Fn(u32) -> bool) 
 
 #[test]
 fn a_grade_roll_below_the_rare_odds_makes_the_piece_rare() {
-    let content = content();
+    let content = place().content();
     let (_, rare) = odds(&content, "animated_blade_20");
     let piece = first_piece(&content, "animated_blade_20", |roll| roll < rare);
     assert_eq!(piece, Rarity::Rare);
@@ -230,7 +209,7 @@ fn a_grade_roll_below_the_rare_odds_makes_the_piece_rare() {
 
 #[test]
 fn a_grade_roll_between_the_odds_makes_the_piece_magic_or_better() {
-    let content = content();
+    let content = place().content();
     let (magic, rare) = odds(&content, "animated_blade_20");
     let piece = first_piece(&content, "animated_blade_20", |roll| {
         (rare..magic).contains(&roll)
@@ -240,7 +219,7 @@ fn a_grade_roll_between_the_odds_makes_the_piece_magic_or_better() {
 
 #[test]
 fn a_grade_roll_past_the_magic_odds_leaves_the_piece_plain() {
-    let content = content();
+    let content = place().content();
     let (magic, _) = odds(&content, "animated_blade_20");
     let piece = first_piece(&content, "animated_blade_20", |roll| roll >= magic);
     assert!(piece < Rarity::Magic, "{piece:?}");
@@ -300,7 +279,7 @@ fn a_blade_fights_with_its_weapon() {
 #[test]
 fn a_blade_survives_a_save() {
     let w = hall();
-    let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("decodes");
+    let loaded = crate::save::decode(&crate::save::encode(&w), place().content()).expect("decodes");
     assert_eq!(loaded.state_hash(), w.state_hash());
     let blade = at(&w, Pos::new(6, 2));
     assert_eq!(

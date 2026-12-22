@@ -8,8 +8,8 @@
 //! it.
 
 use crate::action::AttackKind;
-use crate::content::{ContentFiles, STAMINA};
-use crate::test_support::said;
+use crate::content::STAMINA;
+use crate::test_support::{Rolled, Scene, rig_blow, said, scene};
 use crate::world::*;
 
 const CREATURES: &str = r##"
@@ -45,44 +45,22 @@ speed = 100
 base_hp = 1000
 "##;
 
-fn level(map: &str) -> String {
-    format!(
-        r##"name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
-{map}'''
-[legend]
-"@" = {{ terrain = "floor", spawn = "player" }}
-"p" = {{ terrain = "floor", creature = "ch_post" }}
-"f" = {{ terrain = "floor", creature = "ch_friend" }}
-"e" = {{ terrain = "floor", creature = "ch_ear" }}
-"+" = {{ terrain = "door_closed" }}
-"##
-    )
-}
-
 /// A world on `map` where nobody but the player acts, the player has Charge and 40 stamina.
 fn world(map: &str) -> World {
-    world_with(map, "")
+    world_in(scene(map))
 }
 
-/// [`world`] with `more` after the level file's legend (`[[shop]]`, `[[pile]]` tables).
-fn world_with(map: &str, more: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/zz_ch_test.toml", CREATURES);
-    files.insert("levels/ch_yard.toml", &format!("{}{more}", level(map)));
-    files.insert(
-        "scenarios/ch_yard.toml",
-        "name = \"Yard\"\nstart_level = \"ch_yard\"\nhp = 1000\nstats = { toughness = 14 }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "ch_yard", None).expect("world");
+/// [`world`] of `yard`.
+fn world_in(yard: Scene) -> World {
+    let mut w = (yard.legend('p', "creature = \"ch_post\""))
+        .legend('f', "creature = \"ch_friend\"")
+        .legend('e', "creature = \"ch_ear\"")
+        .legend('+', "terrain = \"door_closed\"")
+        .file("data/creatures/zz_ch_test.toml", CREATURES)
+        .start("stats = { toughness = 14 }")
+        .still()
+        .world();
     let player = w.player_id();
-    for actor in w.state.actors.values_mut() {
-        if actor.id != player {
-            actor.energy = -1_000_000_000;
-        }
-    }
     w.player_takes("charge", None);
     let stamina = w.content().resource_id(STAMINA).expect("stamina");
     w.grant_resource(player, stamina);
@@ -204,10 +182,14 @@ fn a_charge_moves_at_least_a_cell_and_its_refusals_take_no_time() {
 fn a_charge_out_of_a_shop_owing_is_refused() {
     // A shop of four cells, its door open at (3, 2), a dagger at the player's feet.
     let map = "##########\n#.@#.....#\n#..'...p.#\n##########\n";
-    let shop = "\"'\" = { terrain = \"door_open\" }\n[[pile]]\nat = [2, 1]\nobjects = [\"dagger\"]\n\
+    let shop = "[[pile]]\nat = [2, 1]\nobjects = [\"dagger\"]\n\
                 [[shop]]\nkind = \"weaponsmith\"\nkeeper = \"Orvald\"\narea = [1, 1, 2, 2]\n\
                 post = [1, 1]\n";
-    let mut w = world_with(map, shop);
+    let mut w = world_in(
+        scene(map)
+            .level(shop)
+            .legend('\'', "terrain = \"door_open\""),
+    );
     assert_eq!(w.state.current().shops[0].exits, [Pos::new(3, 2)]);
     use_(&mut w, "pickup");
     use_(&mut w, "move:S");
@@ -309,6 +291,8 @@ fn a_foe_felled_on_the_way_does_not_stop_the_charge() {
     w.player_takes("whirling_charge", None);
     let passed = at(&w, 3, 1);
     w.state.actors.get_mut(&passed).expect("the post").hp = 1;
+    let player = w.state.player;
+    rig_blow(&mut w, (player, passed), Rolled::Hit);
     let outcome = use_(&mut w, "use:charge:8,2");
     assert!(outcome.took_turn, "{:#?}", said(&w));
     assert!(!w.state.actors.contains_key(&passed), "{:#?}", said(&w));
@@ -396,13 +380,13 @@ fn a_charge_enters_each_cell_as_a_step_does() {
     let pile = "[[pile]]\nat = [3, 1]\nobjects = [\"dagger\"]\n";
     let map = "##########\n#@.....p.#\n##########\n";
     let seen = |w: &World| said(w).iter().any(|m| m == "You see here a dagger.");
-    let mut w = world_with(map, pile);
+    let mut w = world_in(scene(map).level(pile));
     let outcome = use_(&mut w, "use:charge:7,1");
     assert!(outcome.took_turn, "{:#?}", said(&w));
     assert_eq!(w.state.player().pos, Pos::new(6, 1));
     assert!(seen(&w), "{:#?}", said(&w));
     // Two steps onto the same cell say the same.
-    let mut w = world_with(map, pile);
+    let mut w = world_in(scene(map).level(pile));
     w.apply(&Action::Move(Dir::E));
     assert!(!seen(&w));
     w.apply(&Action::Move(Dir::E));

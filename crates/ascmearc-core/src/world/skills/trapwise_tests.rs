@@ -6,48 +6,35 @@
 
 use crate::action::{Action, Event};
 use crate::combat::Category;
-use crate::content::ContentFiles;
 use crate::geom::{Dir, Pos};
 use crate::magic::LootGrade;
 use crate::noise::Act;
 use crate::rng::Rng;
-use crate::test_support::{run, said};
+use crate::test_support::{Scene, run, said, scene};
 use crate::world::*;
 
-// The player; a hidden pit two cells east and a hidden spear trap four east of it; a hidden pit
-// ten cells off; a trapped door south-east of the start; a kobold in the far corner. Lit.
-const LEVEL: &str = r##"
-name = "Floor"
-ambient = [200, 200, 200, 0]
-map = '''
+/// The player; a hidden pit two cells east and a hidden spear trap four east of it; a hidden pit
+/// ten cells off; a trapped door south-east of the start; a kobold in the far corner. Lit.
+fn floor() -> Scene {
+    scene(
+        "
 ###############
 #@.p.s.......q#
 #..d..........#
 #............k#
-###############
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"p" = { terrain = "floor", trap = "pit" }
-"s" = { terrain = "floor", trap = "spear" }
-"q" = { terrain = "floor", trap = "pit" }
-"d" = { terrain = "door_closed", trap = "spear" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/floor.toml", LEVEL);
-    files.insert(
-        "scenarios/floor.toml",
-        "name = \"Floor\"\nstart_level = \"floor\"\nvision = \"normal\"\nhp = 1000\n",
-    );
-    files
+###############",
+    )
+    .level("ambient = [200, 200, 200, 0]")
+    .legend('p', "trap = \"pit\"")
+    .legend('s', "trap = \"spear\"")
+    .legend('q', "trap = \"pit\"")
+    .legend('d', "terrain = \"door_closed\", trap = \"spear\"")
+    .legend('k', "creature = \"kobold\"")
+    .start("vision = \"normal\"")
 }
 
 fn world() -> World {
-    let content = Arc::new(Content::load(&files()).expect("test content is valid"));
-    World::new(content, "floor", Some(1)).expect("world")
+    floor().seed(1).world()
 }
 
 /// Actor `who` takes up `stack` in `slot`; returns its inventory index.
@@ -230,12 +217,14 @@ fn hushfoot_rewards_bare_feet_only() {
 #[test]
 fn the_load_refuses_the_powers_out_of_place() {
     let bad = |body: &str| {
-        let mut files = files();
-        files.insert(
-            "data/uniques/zz_bad.toml",
-            &format!("[[unique]]\nid = \"zz_bad\"\nname = \"Bad\"\nlevel = 20\n{body}\n"),
-        );
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+        floor()
+            .file(
+                "data/uniques/zz_bad.toml",
+                &format!("[[unique]]\nid = \"zz_bad\"\nname = \"Bad\"\nlevel = 20\n{body}\n"),
+            )
+            .load()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     };
     for (body, why) in [
         (

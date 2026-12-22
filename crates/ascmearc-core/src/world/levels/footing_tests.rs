@@ -1,57 +1,32 @@
 //! Balance on rough ground and when Staggered (`world/levels/footing.rs`).
 
-use crate::content::ContentFiles;
 use crate::skills::{SkillId, Trained, Use};
+use crate::test_support::{CONTENT, Scene, scene};
 use crate::world::*;
-use std::sync::{Arc, LazyLock};
 
-const YARD: &str = r#"
-name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
-##########
-#@.bur~m.#
-##########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"b" = { terrain = "bush" }
-"u" = { terrain = "rubble" }
-"r" = { terrain = "reeds" }
-"~" = { terrain = "water" }
-"m" = { terrain = "marsh" }
-"#;
-
-const SCENARIO: &str = "name = \"yard\"\nstart_level = \"yard\"\nhp = 100\n";
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/yard.toml", YARD);
-    files.insert("scenarios/yard.toml", SCENARIO);
-    files
+fn yard() -> Scene {
+    scene("##########\n#@.bur~m.#\n##########")
+        .legend('b', "terrain = \"bush\"")
+        .legend('u', "terrain = \"rubble\"")
+        .legend('r', "terrain = \"reeds\"")
+        .legend('~', "terrain = \"water\"")
+        .legend('m', "terrain = \"marsh\"")
+        .start("hp = 100")
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 /// The same, with Balance's new marks made certain.
-static EAGER: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = files();
-    files.replace_in_table(
-        "skills",
-        "{ on = \"rough_step\", chance = 10 }",
-        "{ on = \"rough_step\", chance = 100 }",
-    );
-    files.replace_in_table(
-        "skills",
-        "{ on = \"staggered\", chance = 20 }",
-        "{ on = \"staggered\", chance = 100 }",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
-
-fn world(content: &Arc<Content>) -> World {
-    World::new(content.clone(), "yard", Some(1)).expect("world")
+fn eager() -> Scene {
+    yard()
+        .edit(
+            "skills",
+            "{ on = \"rough_step\", chance = 10 }",
+            "{ on = \"rough_step\", chance = 100 }",
+        )
+        .edit(
+            "skills",
+            "{ on = \"staggered\", chance = 20 }",
+            "{ on = \"staggered\", chance = 100 }",
+        )
 }
 
 fn balance(w: &World) -> SkillId {
@@ -99,7 +74,7 @@ fn stagger(w: &mut World) {
 
 #[test]
 fn rough_ground_costs_less_by_the_curve_and_water_is_not_rough() {
-    let mut w = world(&CONTENT);
+    let mut w = yard().seed(1).world();
     assert_eq!(price(&w, "floor"), 6000);
     // Bush doubles a step, reeds and rubble add half; 60 % of it spared at 100, all at 200.
     for (value, bush, reeds) in [
@@ -123,7 +98,7 @@ fn rough_ground_costs_less_by_the_curve_and_water_is_not_rough() {
 
 #[test]
 fn the_overworld_is_no_rough_ground() {
-    let w = World::new(CONTENT.clone(), "world", None).expect("world");
+    let w = yard().world_of("world");
     let bush = w.content().terrain_id("bush").expect("bush");
     assert!(!w.rough_step(w.content().terrain(bush)));
 }
@@ -143,7 +118,7 @@ fn rough_steps_mark_balance_one_chance_in_ten_and_water_none() {
         ]
     );
 
-    let mut w = world(&EAGER);
+    let mut w = eager().seed(1).world();
     set_balance(&mut w, Some(10));
     let walk = crate::action::parse_actions("move:E move:E move:E move:E move:E move:E move:E")
         .expect("walk");
@@ -158,7 +133,7 @@ fn rough_steps_mark_balance_one_chance_in_ten_and_water_none() {
     assert_eq!(earned, [0, 1, 2, 3, 3, 3]);
 
     // Untrained: nothing to mark.
-    let mut w = world(&EAGER);
+    let mut w = eager().seed(1).world();
     set_balance(&mut w, None);
     w.apply(&walk[0]);
     w.apply(&walk[1]);
@@ -167,7 +142,7 @@ fn rough_steps_mark_balance_one_chance_in_ten_and_water_none() {
 
 #[test]
 fn staggers_extra_cost_is_eased_by_balance() {
-    let mut w = world(&CONTENT);
+    let mut w = yard().seed(1).world();
     let player = w.player_id();
     let status = w.content().status_id("staggered").expect("staggered");
     assert_eq!(w.content().status(status).cost, 150);
@@ -185,7 +160,7 @@ fn staggers_extra_cost_is_eased_by_balance() {
 
 #[test]
 fn an_action_taken_staggered_marks_balance_and_the_stagger_wears_off() {
-    let mut w = world(&EAGER);
+    let mut w = eager().seed(1).world();
     set_balance(&mut w, Some(10));
     let status = w.content().status_id("staggered").expect("staggered");
     stagger(&mut w);

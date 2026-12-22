@@ -9,13 +9,13 @@ use super::miscast::{Aim, entry_for};
 use crate::check;
 use crate::content::{ContentFiles, Miscast, MishapEffect, ZoneKind};
 use crate::dice::Dice;
-use crate::test_support::{CONTENT as BUILTIN, builtin, said};
+use crate::test_support::{CONTENT as BUILTIN, builtin, said, scene};
 use crate::world::*;
 
 /// The built-in content with every spell at `difficulty` ([`every_spell_at`]: 1, no cast ever
 /// fails; 78, every cast fails, by far), and, with `only`, the table cut to that one entry
 /// covering every total.
-fn content(difficulty: u8, only: Option<&str>) -> Arc<Content> {
+pub(in crate::world) fn content(difficulty: u8, only: Option<&str>) -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/miscast.toml",
@@ -230,15 +230,15 @@ fn an_unprotected_harm_can_kill() {
 #[test]
 fn the_loader_keeps_what_could_kill_off_the_protected_half() {
     let load = |effect: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "data/miscasts/glimmer.toml",
-            &format!(
-                "[[miscast]]\nid = \"glimmer\"\nfrom = 1\nto = 2\nmessage = \"x\"\n\
+        scene("")
+            .file(
+                "data/miscasts/glimmer.toml",
+                &format!(
+                    "[[miscast]]\nid = \"glimmer\"\nfrom = 1\nto = 2\nmessage = \"x\"\n\
                  seen = \"{{who:The}}\"\neffect = {{ {effect} }}\n"
-            ),
-        );
-        Content::load(&files)
+                ),
+            )
+            .load()
     };
     for refused in [
         "kind = \"backfire\"",

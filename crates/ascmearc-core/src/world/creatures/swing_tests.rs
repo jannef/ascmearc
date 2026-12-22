@@ -3,14 +3,13 @@
 //! that ignore the unseen, and newest knowledge winning over where it last saw them.
 
 use crate::action::{AttackKind, Event};
-use crate::content::{ActionKind, Content, ContentFiles};
+use crate::content::ActionKind;
 use crate::geom::{Dir, Pos};
 use crate::noise::{Heard, SoundKind, Volume};
-use crate::test_support::{known, noticed, run, said};
+use crate::test_support::{known, noticed, run, said, scene};
 use crate::world::allies::ally::AllySource;
 use crate::world::creatures::ai::Route;
 use crate::world::*;
-use std::sync::Arc;
 
 /// A lit room, the player at its west end.
 const ROOM: &str = "\
@@ -30,19 +29,9 @@ const CORRIDOR: &str = "\
 
 /// The fixture: `map` lit to the full, built-in content otherwise (noticing and hearing on).
 fn world_with(map: &str) -> World {
-    let level = format!(
-        "name = \"Swing\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n\
-         [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-         \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n"
-    );
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/swing_room.toml", &level);
-    files.insert(
-        "scenarios/swing_room.toml",
-        "name = \"Swing\"\nstart_level = \"swing_room\"\nseed = 7\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    let mut w = World::new(content, "swing_room", Some(7)).expect("world");
+    let mut w = (scene(map).seed(7))
+        .legend('k', "creature = \"kobold\"")
+        .world();
     crate::test_support::ungrade(&mut w);
     w
 }

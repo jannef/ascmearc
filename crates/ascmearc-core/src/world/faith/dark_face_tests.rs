@@ -3,8 +3,7 @@
 //! on one unseen), a hold's holder webbed, the brim, and nothing for the holy face.
 
 use crate::alignment::Score;
-use crate::content::ContentFiles;
-use crate::test_support::{run, said_text as said};
+use crate::test_support::{run, said_text as said, scene};
 use crate::world::*;
 
 /// A lit hall: the player at (1, 1), a peaceful kobold beside them at `k` (2, 1), another at `j`
@@ -26,25 +25,14 @@ const H: Pos = Pos::new(20, 2);
 /// The fixture: [`HALL`], the player a priest, Callous (the dark answers), with full hit points
 /// and some mana, and Blessed (a piety of 1500: release, the hunger use, one answer a prayer).
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_dark.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{HALL}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"kobold\", faction = \"peaceful\" }}\n\
-             \"j\" = {{ terrain = \"floor\", creature = \"kobold\", faction = \"peaceful\" }}\n\
-             \"h\" = {{ terrain = \"floor\", creature = \"kobold\", faction = \"peaceful\" }}\n\
-             \"s\" = {{ terrain = \"floor\", creature = \"skeleton\", faction = \"peaceful\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_dark.toml",
-        "name = \"T\"\nstart_level = \"test_dark\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_dark", None).expect("world");
-    let content = w.content.clone();
+    let mut w = scene(HALL)
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('k', "creature = \"kobold\", faction = \"peaceful\"")
+        .legend('j', "creature = \"kobold\", faction = \"peaceful\"")
+        .legend('h', "creature = \"kobold\", faction = \"peaceful\"")
+        .legend('s', "creature = \"skeleton\", faction = \"peaceful\"")
+        .world();
+    let content = w.content().clone();
     let me = w.player_mut();
     me.rare_mut().alignment = Some(Score::new(-150));
     me.rare_mut().faith = content.faiths().id("dark");

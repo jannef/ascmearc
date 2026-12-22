@@ -4,8 +4,9 @@
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
-use crate::content::{ContentFiles, Trait};
+use crate::content::Trait;
 use crate::skills::Trained;
+use crate::test_support::scene;
 use crate::world::*;
 
 /// A creature that says it has no vitals (the trait `no-vitals`), of no kind that implies it.
@@ -31,36 +32,20 @@ const HALL: &str = "\
 ################
 ";
 
-/// The built-in content with [`HALL`].
+/// [`HALL`], nobody but the player acting.
 pub(super) fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/zz_vt_test.toml", STONE);
-    files.insert(
-        "levels/test_vitals.toml",
-        &format!(
-            "name = \"Test\"\nambient = [255, 255, 255, 0]\nmap = '''\n{HALL}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"g\" = {{ terrain = \"floor\", creature = \"goblin\" }}\n\
-             \"s\" = {{ terrain = \"floor\", creature = \"skeleton\" }}\n\
-             \"G\" = {{ terrain = \"floor\", creature = \"ghost\" }}\n\
-             \"d\" = {{ terrain = \"floor\", creature = \"draugr\" }}\n\
-             \"m\" = {{ terrain = \"floor\", creature = \"mud_golem\" }}\n\
-             \"o\" = {{ terrain = \"floor\", creature = \"vt_stone\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_vitals.toml",
-        "name = \"T\"\nstart_level = \"test_vitals\"\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_vitals", None).expect("world");
+    let hall = (scene(HALL.trim_end()).file("data/creatures/zz_vt_test.toml", STONE))
+        .legend('g', "creature = \"goblin\"")
+        .legend('s', "creature = \"skeleton\"")
+        .legend('G', "creature = \"ghost\"")
+        .legend('d', "creature = \"draugr\"")
+        .legend('m', "creature = \"mud_golem\"")
+        .legend('o', "creature = \"vt_stone\"");
+    let mut w = hall.still().world();
     crate::test_support::noticed(&mut w);
     let player = w.state.player;
-    for actor in w.state.actors.values_mut() {
-        if actor.id != player {
-            actor.energy = -1_000_000_000;
-            actor.hp = 10_000;
-        }
+    for actor in w.state.actors.values_mut().filter(|a| a.id != player) {
+        actor.hp = 10_000;
     }
     w
 }

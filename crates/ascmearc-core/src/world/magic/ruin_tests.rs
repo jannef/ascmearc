@@ -4,11 +4,10 @@
 
 use super::caster_tests::{reach, sp, world_with};
 use super::spell::Caster;
-use crate::content::{Burst, ContentFiles, DamageTypeId};
+use crate::content::{Burst, DamageTypeId};
 use crate::magic::{Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::draws;
-use crate::test_support::{builtin, said};
+use crate::test_support::{builtin, draws, said, scene};
 use crate::world::*;
 
 fn kind(w: &World, id: &str) -> DamageTypeId {
@@ -147,13 +146,17 @@ fn a_whole_stack_lost_takes_its_pile_with_it() {
 #[test]
 fn quest_objects_and_uniques_survive_any_number_of_casts() {
     // Fire takes every apple and every long sword it reaches, here.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/ruin.toml",
-        "[[ruin]]\ntype = \"fire\"\nclass = \"food\"\npercent = 100\nsays = [\"a\", \"b\"]\n\
-         [[ruin]]\ntype = \"fire\"\nclass = \"melee_weapons\"\npercent = 100\nsays = [\"a\", \"b\"]\n",
+    let mut w = world_with(
+        scene("")
+            .file(
+                "data/ruin.toml",
+                "[[ruin]]\ntype = \"fire\"\nclass = \"food\"\npercent = 100\n\
+             says = [\"a\", \"b\"]\n[[ruin]]\ntype = \"fire\"\n\
+             class = \"melee_weapons\"\npercent = 100\nsays = [\"a\", \"b\"]\n",
+            )
+            .content(),
+        "wizard",
     );
-    let mut w = world_with(Arc::new(Content::load(&files).expect("content")), "wizard");
     // The showcase's apples quest asks for apples; its letter is delivered.
     let at = lay(&mut w, "apple", 5);
     lay(&mut w, "bread", 3);

@@ -5,7 +5,7 @@
 use crate::character::CharacterSpec;
 use crate::combat::{SURE_HIT, roll_natural};
 use crate::content::ContentFiles;
-use crate::test_support::{blow_label, run};
+use crate::test_support::{Scene, blow_label, run, scene};
 use crate::world::combat::gather::Gathered;
 use crate::world::*;
 
@@ -36,29 +36,19 @@ natural = { defence = 0, protection = 0, name = "hide" }
 const GUARDED: &str = "[[status]]\nid = \"wt_guarded\"\nname = \"Guarded\"\nmax = 1\neases = 600\n\
                        combat = { parry = 30 }\n";
 
-/// The content with `map` (`@` the player, `f` a foe, `o` the ox, `.` floor), lit; Kinbane's
-/// trample takes at most `steps` steps an attack when given, else its own.
-fn content(map: &str, steps: Option<u16>) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/zz_wt_trample.toml", CREATURES);
-    files.insert("data/status/zz_wt_trample.toml", GUARDED);
+/// `map` (`@` the player, `f` a foe, `o` the ox, `.` floor), lit; Kinbane's trample takes at
+/// most `steps` steps an attack when given, else its own.
+fn line(map: &str, steps: Option<u16>) -> Scene {
+    let mut line = (scene(map.trim_end()).legend('f', "creature = \"wt_foe\""))
+        .legend('o', "creature = \"wt_ox\"")
+        .file("data/creatures/zz_wt_trample.toml", CREATURES)
+        .file("data/status/zz_wt_trample.toml", GUARDED);
     if let Some(steps) = steps {
-        files.edit_table("profane", |text| capped(text, steps));
+        for (path, text) in ContentFiles::builtin().table("profane") {
+            line = line.file(path, &capped(text, steps));
+        }
     }
-    files.insert(
-        "levels/wt_line.toml",
-        &format!(
-            "name = \"Line\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"f\" = {{ terrain = \"floor\", creature = \"wt_foe\" }}\n\
-             \"o\" = {{ terrain = \"floor\", creature = \"wt_ox\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/wt_line.toml",
-        "name = \"Line\"\nstart_level = \"wt_line\"\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    line
 }
 
 /// `text` with every trample effect's `steps` set to `steps`.
@@ -88,8 +78,8 @@ fn berserker(
 ) -> World {
     let spec: CharacterSpec = "human,berserker".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
-    let content = content(map, steps);
-    let mut w = World::start_run(content.clone(), "wt_line", Some(7), Some(&spec), None, true)
+    let content = line(map, steps).content();
+    let mut w = World::start_run(content.clone(), "scene", Some(7), Some(&spec), None, true)
         .expect("world");
     // Born under no sign, so a sign's gifts leave the rules as the tests set them.
     crate::test_support::born_under(&mut w, None);

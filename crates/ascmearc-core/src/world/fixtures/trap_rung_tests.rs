@@ -4,8 +4,9 @@
 //! hit points; a door's and a chest's trap read the same rungs.
 
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, TrapEffect};
+use crate::content::TrapEffect;
 use crate::dice::Roll;
+use crate::test_support::{Scene, scene};
 use crate::world::*;
 
 /// A lit hall: the player beside the west wall, a trapped closed door east of them.
@@ -18,26 +19,16 @@ const HALL: &str = "\
 
 /// Builtin content with the hall at `danger` (none at 0), its player of 1000 hit points without
 /// a character (a run with one gives its own).
-fn content_at(danger: u8) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
+fn rungs(danger: u8) -> Scene {
     let header = if danger == 0 {
         String::new()
     } else {
         format!("danger = {danger}\npopulation = [\"kobold\"]\nspawn = {{ chance = 0 }}\n")
     };
-    files.insert(
-        "levels/test_rungs.toml",
-        &format!(
-            "name = \"Test\"\nambient = [200, 200, 200, 0]\n{header}map = '''\n{HALL}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"d\" = {{ terrain = \"door_closed\", trap = \"fireball\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_rungs.toml",
-        "name = \"T\"\nstart_level = \"test_rungs\"\nhp = 1000\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
+    scene(HALL)
+        .level("ambient = [200, 200, 200, 0]")
+        .level(&header)
+        .legend('d', "terrain = \"door_closed\", trap = \"fireball\"")
 }
 
 fn roll(text: &str) -> Roll {
@@ -67,7 +58,7 @@ fn losses(w: &mut World, id: &str, times: usize) -> Vec<i32> {
 #[test]
 fn a_sprung_trap_reads_the_levels_danger() {
     for (danger, want) in [(0, "1d4"), (2, "1d4"), (3, "2d4"), (10, "3d6"), (30, "8d6")] {
-        let mut w = World::new(content_at(danger), "test_rungs", None).expect("world");
+        let mut w = rungs(danger).world();
         assert_eq!(w.danger(&w.state.current().record.id), danger);
         let want = roll(want);
         let lost = losses(&mut w, "fireball", 12);
@@ -87,7 +78,7 @@ fn a_sprung_trap_reads_the_levels_danger() {
 /// `spring_trap`): opened on a level of danger 30, its fireball is the deep one.
 #[test]
 fn a_doors_trap_reads_the_same_rungs() {
-    let mut w = World::new(content_at(30), "test_rungs", None).expect("world");
+    let mut w = rungs(30).world();
     let full = w.state.player().hp;
     w.apply(&Action::Open(Dir::E));
     let lost = full - w.state.player().hp;
@@ -112,7 +103,7 @@ fn worst(def: &crate::content::TrapDef, danger: u8) -> i32 {
 /// rung, critical included, reaches the fewest hit points any of them started with.
 #[test]
 fn the_lowest_rung_never_kills_a_fresh_character() {
-    let content = content_at(0);
+    let content = rungs(0).content();
     // A rigged trap (`data/rigs.toml`) lies only where its rigger set it, known to them.
     let rigged = |t: &&crate::content::TrapDef| t.id.starts_with("rigged_");
     let damaging: Vec<&str> = (content.trap_defs().iter())
@@ -129,7 +120,7 @@ fn the_lowest_rung_never_kills_a_fresh_character() {
                     .expect("a character");
                 let mut w = World::start_run(
                     content.clone(),
-                    "test_rungs",
+                    "scene",
                     Some(seed),
                     Some(&spec),
                     None,
@@ -165,7 +156,6 @@ fn the_lowest_rung_never_kills_a_fresh_character() {
 #[test]
 fn bad_rungs_are_refused() {
     let refused = |grows: &str, kind: &str, words: &str| {
-        let mut files = ContentFiles::builtin();
         let extra = match kind {
             "alarm" => "kind = \"alarm\"\nnoise = { sound = \"bell\", loudness = 300 }\n",
             _ => "kind = \"pit\"\ndamage = \"1d4\"\ndamage_type = \"bludgeoning\"\n",
@@ -175,8 +165,7 @@ fn bad_rungs_are_refused() {
              [trap.grows]\ndamage = \"{grows}\"\n",
             include_str!("../../../../../assets/data/traps.toml")
         );
-        files.insert("data/traps.toml", &text);
-        let e = Content::load(&files).expect_err(grows).to_string();
+        let e = scene("").file("data/traps.toml", &text).refusal();
         assert!(e.contains(words), "{grows}: {e}");
     };
     refused("3 1d6", "pit", "`danger`, then rungs");

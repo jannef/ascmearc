@@ -3,57 +3,45 @@
 //! and wield.
 
 use crate::action::{letter, parse_actions};
-use crate::content::ContentFiles;
 use crate::equipment;
 use crate::replay::Replay;
-use crate::test_support::last_text as last_message;
-use crate::world::creatures::fixture_factions::make_peace;
+use crate::test_support::{Scene, last_text as last_message, scene};
 use crate::world::*;
-
-// The player stands on a pile of arms and armor in a fully lit room; a kobold with a short sword
-// stands in sight, and one with a spear and a jerkin behind a closed door.
-const LEVEL: &str = r##"
-name = "Armory"
-ambient = [255, 255, 255, 0]
-map = '''
-###########
-#@....#...#
-#.....+.k.#
-#...v.#...#
-###########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player", objects = ["quarterstaff", "small_shield", "short_sword", "leather_jerkin", "chain_mail", "silver_ring*2", "short_bow", "arrow*12", "iron_helm"] }
-"v" = { terrain = "floor", creature = "kobold", carry = ["copper_coin*3", "short_sword"], wield = "short_sword" }
-"k" = { terrain = "floor", creature = "kobold", carry = ["spear", "leather_jerkin"], wield = ["spear"], wear = "leather_jerkin" }
-"##;
 
 // Inventory letters once everything is picked up.
 const PICK_ALL: &str = "pickup";
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    // At peace: the kobolds stand by.
-    make_peace(&mut files);
-    files.insert("levels/armory.toml", LEVEL);
-    // Strong enough to carry the whole armory (22.7 kg) unburdened: up to 25 kg.
-    files.insert(
-        "scenarios/armory.toml",
-        "name = \"Armory\"\nstart_level = \"armory\"\n\
-         stats = { strength = 18, toughness = 14 }\n",
-    );
-    files
-}
-
-fn content() -> Arc<Content> {
-    Arc::new(Content::load(&files()).expect("test content is valid"))
+/// The player stands on a pile of arms and armor in a fully lit room; a kobold with a short sword
+/// stands in sight, and one with a spear and a jerkin behind a closed door.
+fn armory() -> Scene {
+    scene("###########\n#@....#...#\n#.....+.k.#\n#...v.#...#\n###########")
+        .legend(
+            '@',
+            "objects = [\"quarterstaff\", \"small_shield\", \"short_sword\", \
+\"leather_jerkin\", \"chain_mail\", \"silver_ring*2\", \"short_bow\", \
+\"arrow*12\", \"iron_helm\"]",
+        )
+        .legend(
+            'v',
+            "creature = \"kobold\", carry = [\"copper_coin*3\", \"short_sword\"], \
+wield = \"short_sword\"",
+        )
+        .legend(
+            'k',
+            "creature = \"kobold\", carry = [\"spear\", \"leather_jerkin\"], wield = \
+[\"spear\"], wear = \"leather_jerkin\"",
+        )
+        // Strong enough to carry the whole armory (22.7 kg) unburdened: up to 25 kg.
+        .start("stats = { strength = 18, toughness = 14 }")
+        // The kobolds stand by.
+        .at_peace()
 }
 
 /// The armory with everything picked up: a quarterstaff, b small shield, c short sword,
 /// d leather jerkin, e chain mail, f and g silver rings, h short bow, i 12 arrows, j iron helm.
 /// Nothing is worn: the arrows, quivered as they were picked up (`quiver.rs`), are put away.
 fn world() -> World {
-    let mut w = World::new(content(), "armory", None).expect("world");
+    let mut w = armory().world();
     run(&mut w, PICK_ALL);
     assert_eq!(last_message(&w), "You ready 12 arrows in your quiver.");
     run(&mut w, "remove:missiles");
@@ -182,9 +170,7 @@ fn rings_fit_either_hand() {
 
 /// The armory as a human of `class`, everything picked up.
 fn world_as(class: &str) -> World {
-    let spec: crate::character::CharacterSpec =
-        format!("human,{class}").parse().expect("a character");
-    let mut w = World::with_character(content(), "armory", None, Some(&spec)).expect("world");
+    let mut w = armory().character(&format!("human,{class}")).world();
     // The arrows quivered as they are picked up are put away, as in `world`.
     run(&mut w, &format!("{PICK_ALL} remove:missiles"));
     w
@@ -382,7 +368,7 @@ fn equipment_survives_a_save() {
 
 #[test]
 fn equipping_replays() {
-    let mut fresh = World::new(content(), "armory", None).expect("world");
+    let mut fresh = armory().world();
     let mut replay = Replay::new(&fresh);
     for action in parse_actions(&format!("{PICK_ALL} {DRESSING} drop:e")).expect("parse") {
         fresh.apply(&action);
@@ -392,7 +378,7 @@ fn equipping_replays() {
     assert!(text.contains("\"equip:main_hand:a\"") && text.contains("\"remove:missiles\""));
     let (played, divergence) = Replay::from_json(&text)
         .expect("replay parses")
-        .play(content())
+        .play(armory().content())
         .expect("plays");
     assert_eq!(divergence, None);
     assert_eq!(played.state_hash(), fresh.state_hash());
@@ -458,43 +444,30 @@ fn creatures_wear_and_wield_what_they_carry_and_are_seen_doing_it() {
 
 #[test]
 fn spawn_equipment_is_checked() {
-    for (entry, message) in [
+    let carried = r#"carry = ["copper_coin*3", "short_sword"], wield = "short_sword""#;
+    let entry = format!("creature = \"kobold\", {carried}");
+    for (kobold, message) in [
         (
-            r#"{ terrain = "floor", creature = "kobold", wield = "spear" }"#,
+            r#"creature = "kobold", wield = "spear""#,
             "wields `spear`, which it does not carry",
         ),
         (
-            r#"{ terrain = "floor", creature = "kobold", carry = ["spear", "club"], wield = ["spear", "club"] }"#,
+            r#"creature = "kobold", carry = ["spear", "club"], wield = ["spear", "club"]"#,
             "cannot wield `club`: no free slot fits it",
         ),
         (
-            r#"{ terrain = "floor", creature = "kobold", carry = ["apple"], wield = "apple" }"#,
+            r#"creature = "kobold", carry = ["apple"], wield = "apple""#,
             "cannot wield `apple`",
         ),
-        (
-            r#"{ terrain = "floor", wear = "spear" }"#,
-            "but no creature",
-        ),
+        (r#"wear = "spear""#, "but no creature"),
     ] {
-        let mut files = files();
-        files.insert("levels/armory.toml", &LEVEL.replace(
-            r#""v" = { terrain = "floor", creature = "kobold", carry = ["copper_coin*3", "short_sword"], wield = "short_sword" }"#,
-            &format!("\"v\" = {entry}"),
-        ));
-        let err = Content::load(&files).expect_err(entry);
-        assert!(err.message.contains(message), "{entry}: {}", err.message);
+        let err = armory().edit("levels/scene.toml", &entry, kobold).refusal();
+        assert!(err.contains(message), "{kobold}: {err}");
     }
     // Two rings go on both hands.
-    let mut files = files();
-    files.insert(
-        "levels/armory.toml",
-        &LEVEL.replace(
-            r#"carry = ["copper_coin*3", "short_sword"], wield = "short_sword""#,
-            r#"carry = ["silver_ring*2"], wear = ["silver_ring", "silver_ring"]"#,
-        ),
-    );
-    let content = Content::load(&files).expect("two rings");
-    let level = content.level("armory").expect("level");
+    let rings = r#"carry = ["silver_ring*2"], wear = ["silver_ring", "silver_ring"]"#;
+    let content = armory().edit("levels/scene.toml", carried, rings).content();
+    let level = content.level("scene").expect("level");
     let ring = content.object_id("silver_ring").expect("ring");
     let ringed = (level.creatures.iter()).find(|c| c.carry.iter().any(|s| s.object == ring));
     let ringed = ringed.expect("a kobold with two rings");

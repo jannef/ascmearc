@@ -3,42 +3,33 @@
 //! time, with nothing to walk to.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
-use crate::test_support::last_text as last;
+use crate::test_support::{last_text as last, scene};
 use crate::world::*;
 
 /// The built-in content with `map`, lit: the player at `@`, a kobold at `k`, fences
 /// (transparent, not walkable) at `F`, a secret door at `S`, an alarm trap the player knows of at `^` and a hidden one
 /// at `_`, stairs at `<` and `>` (to a level of their own).
 fn world(map: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    let legend = "[legend]\n\
-                  \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-                  \"k\" = { terrain = \"floor\", creature = \"kobold\" }\n\
-                  \"F\" = \"fence\"\n\
-                  \"S\" = { terrain = \"door_closed\", secret = true }\n\
-                  \"^\" = { terrain = \"floor\", trap = \"alarm\", known = true }\n\
-                  \"_\" = { terrain = \"floor\", trap = \"alarm\" }\n\
-                  \">\" = { terrain = \"stairs_down\", to = \"test_below\" }\n\
-                  \"<\" = { terrain = \"stairs_up\", to = \"test_below\" }\n";
-    files.insert(
-        "levels/test_run.toml",
-        &format!("name = \"Test\"\nambient = [200, 200, 200, 0]\nmap = '''\n{map}'''\n{legend}"),
-    );
-    files.insert(
-        "levels/test_below.toml",
-        "name = \"Below\"\nambient = [200, 200, 200, 0]\nmap = '''\n#####\n#<.>#\n#####\n'''\n\
-         [legend]\n\
-         \"<\" = { terrain = \"stairs_up\", to = \"test_run\" }\n\
-         \">\" = { terrain = \"stairs_down\", to = \"test_run\" }\n",
-    );
-    files.insert(
-        "scenarios/test_run.toml",
-        "name = \"T\"\nstart_level = \"test_run\"\nhp = 400\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_run", Some(1)).expect("world")
+    scene(map)
+        .level("ambient = [200, 200, 200, 0]")
+        .legend('k', "creature = \"kobold\"")
+        .legend('F', "terrain = \"fence\"")
+        .legend('S', "terrain = \"door_closed\", secret = true")
+        .legend('^', "trap = \"alarm\", known = true")
+        .legend('_', "trap = \"alarm\"")
+        .legend('>', "terrain = \"stairs_down\", to = \"test_below\"")
+        .legend('<', "terrain = \"stairs_up\", to = \"test_below\"")
+        .also(
+            "test_below",
+            scene("#####\n#<.>#\n#####")
+                .level("name = \"Below\"\nambient = [200, 200, 200, 0]")
+                .legend('<', "terrain = \"stairs_up\", to = \"scene\"")
+                .legend('>', "terrain = \"stairs_down\", to = \"scene\""),
+        )
+        .start("hp = 400")
+        .seed(1)
+        .world()
 }
 
 fn down(w: &mut World) -> Outcome {
@@ -71,7 +62,7 @@ fn the_nearest_stairs_are_the_nearest_walk_and_the_run_stops_on_them() {
         Pos::new(3, 8),
         "on the stairs nearer by the walk"
     );
-    assert_eq!(w.state.current_level, "test_run", "not taken");
+    assert_eq!(w.state.current_level, "scene", "not taken");
     assert_eq!(w.messages().len(), said + 1, "only what is here");
     assert_eq!(last(&w), "There is a staircase down here.");
     // On them, the run says so and takes no time; the stairs key takes them.

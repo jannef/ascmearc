@@ -4,13 +4,10 @@
 //! heart); the chalice handed in; the branches' arrival lines; and a replay.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::dump::{self, Layer};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::plain_marks;
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{plain_marks, run as act, scene, texts};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -301,7 +298,6 @@ fn grave_goods_gives_a_trained_healer_a_hundred_marks() {
 fn a_reward_naming_an_unknown_skill_is_refused() {
     let hild = "campaigns/ascmearc/data/quests/hild.toml";
     let text = include_str!("../../../../../assets/campaigns/ascmearc/data/quests/hild.toml");
-    let mut files = ContentFiles::builtin();
     for (from, expect) in [
         ("skills = { healing = ", "unknown skill `healing`"),
         (
@@ -309,9 +305,10 @@ fn a_reward_naming_an_unknown_skill_is_refused() {
             "reward: skill `heal` needs `start` or `marks`",
         ),
     ] {
-        files.insert(hild, &text.replace("skills = { heal = ", from));
-        let err = Content::load(&files).expect_err(expect);
-        assert!(err.to_string().contains(expect), "{err}");
+        let err = scene("")
+            .file(hild, &text.replace("skills = { heal = ", from))
+            .refusal();
+        assert!(err.contains(expect), "{err}");
     }
 }
 

@@ -5,49 +5,31 @@
 
 use crate::action::{Meal, parse_actions};
 use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
 use crate::hunger::Hunger;
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat};
-use crate::test_support::{run, texts};
+use crate::test_support::{Scene, run, scene, texts};
 use crate::world::*;
 
 /// The built-in hunger file, to edit for a test.
 const HUNGER: &str = include_str!("../../../../../assets/data/hunger.toml");
 
-/// Rations underfoot, nothing else about.
-const PANTRY: &str = r##"
-name = "Pantry"
-ambient = [200, 200, 200, 0]
-map = '''
-#######
-#@....#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player", objects = ["ration*9"] }
-"##;
-
-/// The built-in content with the pantry, and `data/hunger.toml` edited by `edits`.
-fn content_with(edits: &[(&str, &str)]) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pantry.toml", PANTRY);
-    files.insert(
-        "scenarios/pantry.toml",
-        "name = \"pantry\"\nstart_level = \"pantry\"\nhp = 1000\n",
-    );
+/// A pantry, rations underfoot and nothing else about, and `data/hunger.toml` edited by `edits`.
+fn pantry(edits: &[(&str, &str)]) -> Scene {
     let mut hunger = HUNGER.to_string();
     for (from, to) in edits {
         assert!(hunger.contains(from), "{from}");
         hunger = hunger.replace(from, to);
     }
-    files.insert("data/hunger.toml", &hunger);
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    scene("#######\n#@....#\n#######")
+        .level("ambient = [200, 200, 200, 0]")
+        .legend('@', "objects = [\"ration*9\"]")
+        .file("data/hunger.toml", &hunger)
 }
 
 fn as_character(content: &Arc<Content>, spec: &str) -> World {
     let spec: CharacterSpec = spec.parse().expect("a character");
-    World::with_character(content.clone(), "pantry", None, Some(&spec)).expect("world")
+    World::with_character(content.clone(), "scene", None, Some(&spec)).expect("world")
 }
 
 const HALFLING: &str = "halfling,thief";
@@ -86,7 +68,7 @@ fn pass(w: &mut World, seconds: u64) {
 
 #[test]
 fn halflings_are_given_second_breakfast_and_others_are_not() {
-    let content = content_with(&[]);
+    let content = pantry(&[]).content();
     assert!(
         as_character(&content, HALFLING)
             .state
@@ -107,7 +89,7 @@ fn halflings_are_given_second_breakfast_and_others_are_not() {
 
 #[test]
 fn bloated_never_slows_a_halfling() {
-    let content = content_with(&[]);
+    let content = pantry(&[]).content();
     // Four waits Bloated against four Satiated: the same for a halfling, ×1.25 for a human.
     let waits = |spec: &str, n: i32| {
         let mut w = as_character(&content, spec);
@@ -122,7 +104,7 @@ fn bloated_never_slows_a_halfling() {
 #[test]
 fn a_halfling_holds_twice_as_much_and_the_bands_stay() {
     // Overeating always comes back up: a halfling eats on where a human vomits.
-    let content = content_with(&[("vomit = 50", "vomit = 100")]);
+    let content = pantry(&[("vomit = 50", "vomit = 100")]).content();
     let mut human = as_character(&content, HUMAN);
     set_nutrition(&mut human, 6000);
     human.apply(&Action::Eat(Meal::Floor(0)));
@@ -139,7 +121,7 @@ fn a_halfling_holds_twice_as_much_and_the_bands_stay() {
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert!(texts(&w).iter().any(|t| t == "You vomit!"));
     // What does not fit is lost at the doubled most, too.
-    let content = content_with(&[("vomit = 50", "vomit = 0")]);
+    let content = pantry(&[("vomit = 50", "vomit = 0")]).content();
     let mut w = as_character(&content, HALFLING);
     set_nutrition(&mut w, 12_000);
     w.apply(&Action::Eat(Meal::Floor(0)));
@@ -161,7 +143,7 @@ fn a_halfling_holds_twice_as_much_and_the_bands_stay() {
 /// (less 15 % for the Wood year's Evergreen), a point a minute at 100.
 #[test]
 fn a_bloated_halfling_digests_eight_hours_at_its_pace() {
-    let content = content_with(&[]);
+    let content = pantry(&[]).content();
     let mut w = as_character(&content, HALFLING);
     set_nutrition(&mut w, 13_000);
     let percent = w.state.player().talent_mods(&content).hunger.hunger_percent;
@@ -174,26 +156,16 @@ fn a_bloated_halfling_digests_eight_hours_at_its_pace() {
     assert_eq!(nutrition(&w), 13_000 - burned as i32);
 }
 
-/// The content with every `bloated` rule's chance sure, so each use is a mark to each stat.
-fn sure_bloated() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pantry.toml", PANTRY);
-    files.insert(
-        "scenarios/pantry.toml",
-        "name = \"pantry\"\nstart_level = \"pantry\"\nhp = 1000\n",
-    );
-    files.replace_in_table(
+/// `spec` with `nutrition_at` after eight hours: the marks gained by each stat (a halfling's
+/// count once: no `marks_percent`), and the nutrition left.
+fn eight_hours_sure(spec: &str, nutrition_at: i32) -> (PerStat<i32>, i32) {
+    // Every `bloated` rule's chance sure, so each use is a mark to each stat.
+    let sure = pantry(&[]).edit(
         "stats",
         "on = \"bloated\"\nchance = 5",
         "on = \"bloated\"\nchance = 100",
     );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-}
-
-/// `spec` with `nutrition_at` after eight hours: the marks gained by each stat (a halfling's
-/// count once: no `marks_percent`), and the nutrition left.
-fn eight_hours_sure(spec: &str, nutrition_at: i32) -> (PerStat<i32>, i32) {
-    let mut w = as_character(&sure_bloated(), spec);
+    let mut w = as_character(&sure.content(), spec);
     set_nutrition(&mut w, nutrition_at);
     let before = marks(&w);
     pass(&mut w, 8 * 3600);
@@ -229,7 +201,7 @@ fn a_bloated_human_trains_nothing_by_it() {
 
 #[test]
 fn bloated_training_does_not_depend_on_how_time_is_cut() {
-    let content = content_with(&[]);
+    let content = pantry(&[]).content();
     let fed = || {
         let mut w = as_character(&content, HALFLING);
         set_nutrition(&mut w, 13_000);
@@ -257,7 +229,7 @@ fn bloated_training_does_not_depend_on_how_time_is_cut() {
 
 #[test]
 fn a_halfling_eating_and_resting_bloated_replays() {
-    let content = content_with(&[]);
+    let content = pantry(&[]).content();
     let mut w = as_character(&content, HALFLING);
     let mut replay = Replay::new(&w);
     let actions = "eat:floor:a eat:floor:a eat:floor:a eat:floor:a eat:floor:a rest:6h wait";

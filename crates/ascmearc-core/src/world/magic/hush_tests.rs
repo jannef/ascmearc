@@ -2,42 +2,23 @@
 //! spell is cast and no scroll read, by the player or a creature, and nothing else is stopped;
 //! and its prayer strain passing twice as fast (`pray.rs`, `World::keep_strain_pace`).
 
-use crate::content::ContentFiles;
 use crate::object::Stack;
-use crate::test_support::{last, run};
+use crate::test_support::{CONTENT, Scene, last, run, scene};
 use crate::time::Duration;
 use crate::world::faith::pray::Strain;
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit hall: the player, a rat two cells east, and another three cells east.
-const LEVEL: &str = r##"
-name = "Cloister"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#.@.r.r.#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"##;
-
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/cloister.toml", LEVEL);
-    files.insert(
-        "scenarios/cloister.toml",
-        "name = \"Cloister\"\nstart_level = \"cloister\"\nhp = 30\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
+fn cloister() -> Scene {
+    scene("#########\n#.@.r.r.#\n#########")
+        .legend('r', "creature = \"rat\"")
+        .start("hp = 30")
+}
 
 /// The player carries Swīge (`a`), worn if `worn`, and a scroll of light (`b`), and knows
 /// Light, with mana to spare.
 fn world(worn: bool) -> World {
-    let mut w = World::new(CONTENT.clone(), "cloister", Some(1)).expect("world");
+    let mut w = cloister().seed(1).world();
     let content = CONTENT.clone();
     let swige = content.unique("swige").expect("Swīge").stack.clone();
     let scroll = Stack::one(content.object_id("scroll_of_light").expect("a scroll"));

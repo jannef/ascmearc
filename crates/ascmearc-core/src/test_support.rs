@@ -19,6 +19,7 @@ use crate::world::{ActorId, World};
 use std::collections::BTreeMap;
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
+mod peace;
 mod scene;
 mod tables;
 pub(crate) use crate::world::test_actors::{

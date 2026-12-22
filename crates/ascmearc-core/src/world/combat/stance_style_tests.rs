@@ -6,10 +6,10 @@
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::content::CombatStance::{self, *};
-use crate::content::{Content, ContentFiles, WeaponSkillId};
+use crate::content::{Content, WeaponSkillId};
 use crate::equipment;
 use crate::geom::Dir;
-use crate::test_support::run;
+use crate::test_support::{Scene, run, scene};
 use crate::weapon_skills::Trained;
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
@@ -38,18 +38,16 @@ const TALENT: &str = "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance
                       effects = [{ kind = \"stance\", stance = \"zephyr\" }]\n\
                       systems = [\"stances\"]\n";
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("stances", |text| format!("{text}{STANCE}"));
-    files.edit_table("weapon_skills", |text| format!("{text}{STYLE}"));
-    files.insert("data/weapon_abilities/gust.toml", ABILITY);
-    files.insert("data/weapon_abilities/gale.toml", FLURRY);
-    files.insert("data/talents/zephyr_stance.toml", TALENT);
-    files
+fn fixtures() -> Scene {
+    scene("")
+        .rewrite("stances", |text| format!("{text}{STANCE}"))
+        .rewrite("weapon_skills", |text| format!("{text}{STYLE}"))
+        .file("data/weapon_abilities/gust.toml", ABILITY)
+        .file("data/weapon_abilities/gale.toml", FLURRY)
+        .file("data/talents/zephyr_stance.toml", TALENT)
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| fixtures().content());
 
 fn zephyr() -> CombatStance {
     CONTENT.stances().find("zephyr").expect("the zephyr stance")
@@ -205,10 +203,11 @@ fn the_flurry_strikes_once_outside_its_style() {
 #[test]
 fn the_loader_refuses_a_style_of_no_martial_stance() {
     for stance in ["gale", "aggressive"] {
-        let mut files = files();
         let bad = STYLE.replace("stance = \"zephyr\"", &format!("stance = \"{stance}\""));
-        files.edit_table("weapon_skills", |text| text.replace(STYLE, &bad));
-        let e = Content::load(&files).expect_err("refused");
+        let e = fixtures()
+            .edit("weapon_skills", STYLE, &bad)
+            .load()
+            .expect_err("refused");
         assert!(
             e.message.contains(&format!("no martial stance `{stance}`")),
             "{}",
@@ -219,13 +218,14 @@ fn the_loader_refuses_a_style_of_no_martial_stance() {
 
 #[test]
 fn the_loader_refuses_a_style_with_both_a_grip_and_a_stance() {
-    let mut files = files();
     let bad = STYLE.replace(
         "stance = \"zephyr\"",
         "stance = \"zephyr\"\ngrip = \"unarmed\"",
     );
-    files.edit_table("weapon_skills", |text| text.replace(STYLE, &bad));
-    let e = Content::load(&files).expect_err("refused");
+    let e = fixtures()
+        .edit("weapon_skills", STYLE, &bad)
+        .load()
+        .expect_err("refused");
     assert!(
         e.message
             .contains("a style is fought in a `grip` or a `stance`"),

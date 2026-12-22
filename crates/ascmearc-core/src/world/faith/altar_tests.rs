@@ -4,52 +4,24 @@
 //! the plain price; the standing at one's own altar; a spent altar; and what the abilities menu
 //! says there. Heresy at the other side's altar: `heresy_tests.rs`.
 
+use super::sacrifice_tests::{ALTAR, chapel};
 use crate::ability::{Ability, Unavailable};
 use crate::alignment::Score;
-use crate::content::ContentFiles;
 use crate::piety::Piety;
-use crate::test_support::{english_of, said_text as said};
+use crate::test_support::{Scene, english_of, said_text as said};
 use crate::world::*;
 
-/// A chapel with one altar at (5, 2), the player beside it at (4, 3).
-const ROOM: &str = "\
-###########
-#.........#
-#....A....#
-#...@.....#
-#.........#
-###########
-";
-
-/// The altar.
-const ALTAR: Pos = Pos::new(5, 2);
-
-/// The built-in content with [`ROOM`], its altar written `altar` (a legend entry, `{ terrain =
+/// The [`chapel`] with its altar written `altar` (a legend entry, `{ terrain =
 /// "altar", faith = "mynster" }`), and a human female `class` of faith `faith` (`None`: faithless)
 /// at Neutral, hurt to half her hit points (something to pray for), with no strain.
 fn at(altar: &str, class: &str, faith: Option<&str>) -> World {
-    at_seeded(altar, class, faith, None)
+    at_in(chapel(altar), class, faith)
 }
 
-/// [`at`], on the run of `seed`.
-fn at_seeded(altar: &str, class: &str, faith: Option<&str>, seed: Option<u64>) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_chapel.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"A\" = {altar}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_chapel.toml",
-        &format!(
-            "name = \"T\"\nstart_level = \"test_chapel\"\n\
-             character = {{ race = \"human\", class = \"{class}\" }}\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_chapel", seed).expect("world");
+/// [`at`] in `chapel` (its seed).
+fn at_in(chapel: Scene, class: &str, faith: Option<&str>) -> World {
+    let mut w = chapel.character(&format!("human,{class}")).world();
+    let content = w.content.clone();
     let faith = faith.map(|f| w.content.faiths().id(f).expect("a faith"));
     let me = w.player_mut();
     me.rare_mut().faith = faith;
@@ -62,12 +34,12 @@ fn at_seeded(altar: &str, class: &str, faith: Option<&str>, seed: Option<u64>) -
 
 /// An altar of `side`, unnamed.
 fn side(side: &str) -> String {
-    format!("{{ terrain = \"altar\", side = \"{side}\" }}")
+    format!("terrain = \"altar\", side = \"{side}\"")
 }
 
 /// An altar named for `faith`, its church's home altar with `home`.
 fn named(faith: &str, home: bool) -> String {
-    format!("{{ terrain = \"altar\", faith = \"{faith}\", home = {home} }}")
+    format!("terrain = \"altar\", faith = \"{faith}\", home = {home}")
 }
 
 fn hurt(w: &mut World) {
@@ -241,7 +213,7 @@ fn your_standing_is_asked_at_your_own_altar() {
 
 #[test]
 fn a_spent_altar_refuses_free_and_the_menu_names_the_prayer_by_the_altar() {
-    let spent = "{ terrain = \"spent_altar\", faith = \"mynster\" }";
+    let spent = "terrain = \"spent_altar\", faith = \"mynster\"";
     let mut w = at(spent, "warrior", Some("mynster"));
     assert_eq!(pray(&mut w), 0);
     assert!(said(&w, "Whatever listened here has stopped."));
@@ -277,7 +249,7 @@ fn pray_says_beside_a_living_altar_what_a_prayer_there_is() {
     let w = at(&named("mynster", false), "warrior", Some("big_ones"));
     assert_eq!(text(&w).as_deref(), Some("This is not your god's altar."));
     // Nothing at a spent one.
-    let spent = "{ terrain = \"spent_altar\", faith = \"dark\" }";
+    let spent = "terrain = \"spent_altar\", faith = \"dark\"";
     let w = at(spent, "warrior", Some("mynster"));
     assert_eq!(text(&w), None);
 }

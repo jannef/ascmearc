@@ -23,44 +23,27 @@ fg = "#806040"
 weight = 4000
 "##;
 
-// Room A (x 1..3) and room B (x 5..9) separated by a closed door at (4, 2).
-// A rat patrols room B. Stairs down at (1, 3) lead to level "turn_below".
-const TOP: &str = r##"
-name = "Top"
-ambient = [255, 255, 255, 0]
-map = '''
-###########
-#@..#.....#
-#...+.r...#
-#>..#.....#
-###########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"#" = "turn_wall"
-">" = { terrain = "stairs_down", to = "turn_below" }
-"r" = { terrain = "floor", creature = "turn_rat", route = "E2 W2" }
-"##;
+/// Room A (x 1..3) and room B (x 5..9) separated by a closed door at (4, 2).
+/// A rat patrols room B. Stairs down at (1, 3) lead to level "turn_below".
+fn top_level() -> Scene {
+    scene("###########\n#@..#.....#\n#...+.r...#\n#>..#.....#\n###########")
+        .legend('#', "terrain = \"turn_wall\"")
+        .legend('>', "terrain = \"stairs_down\", to = \"turn_below\"")
+        .legend('r', "creature = \"turn_rat\", route = \"E2 W2\"")
+}
 
-const BELOW: &str = r##"
-name = "Below"
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#<..#
-#####
-'''
-[legend]
-"#" = "turn_wall"
-"<" = { terrain = "stairs_up", to = "turn_top" }
-"##;
+fn below() -> Scene {
+    scene("#####\n#<..#\n#####")
+        .legend('#', "terrain = \"turn_wall\"")
+        .legend('<', "terrain = \"stairs_up\", to = \"turn_top\"")
+}
 
 /// The levels above, scenario `turn_test` starting on the top one.
 fn grounds() -> Scene {
     (scene("").file("data/terrain/zz-turn.toml", TERRAIN))
         .file("data/creatures/turn.toml", CREATURES)
-        .file("levels/turn_top.toml", TOP)
-        .file("levels/turn_below.toml", BELOW)
+        .also("turn_top", top_level())
+        .also("turn_below", below())
         .file(
             "scenarios/turn_test.toml",
             "name = \"Test\"\nstart_level = \"turn_top\"\nseed = 7\n",
