@@ -12,24 +12,16 @@
 #     printed for the integrator to read: a warning, never a failure;
 #   - the squash reverts nothing main changed in a file after the branch last changed that file
 #     itself: the file does not go back to an older version of main's, and no hunk of such a main
-#     commit is undone (a deleted file is a warning). A merge git made alone (--merge's update) is no change of
-#     the branch's, so the update hides nothing. When main changed none of the files, it says so;
+#     commit is undone (a deleted file is a warning). A merge git made alone is no change of
+#     the branch's. It names the files main changed since, to be read as merged, or says there are none;
 #   - a code PR (crates/, xtask/src/) has a `Review` comment (ops/agents/rules.md
 #     "Reviewing a PR");
 #   - GitHub's mergeable state.
 # Exits 1 with the reasons on any failure. --merge squash-merges when everything passes (pinned
-# to the checked head commit) and pulls main. main requires up-to-date branches (no merge queue):
-# with --merge, a PR behind main is first brought up to date (`gh pr update-branch`, a merge
-# commit, never a rebase) and the whole check runs again on the new head; if that update would
-# conflict, it exits 1 ("behind main and conflicts: resolve by merging main"). A PR that main
-# overtakes during the CI wait, and that passes every other check, is updated the same way at the
-# end; after MERGE_CHECK_MAX_ROUNDS updates (default 5) it exits 1 instead. --no-wait reads CI
-# as it is instead of waiting for every required check to be reported and done. MERGE_CHECK_APPEAR_TIMEOUT (seconds, default 300) limits
-# each wait for GitHub to catch up: the checks, the new head after an update, its commit.
-# Each update costs a whole CI run and each merge puts every other PR behind, so --merge jobs stand
-# in a line, oldest first, shared by every worktree of this clone (`merge-line` in its .git;
-# MERGE_LINE names another): a job updates its branch only as one of the first two. It leaves the
-# line when it ends, when a required check fails, or, killed, when the next job looks.
+# to the checked head commit) and pulls main. The branch need not be up to date with main, only
+# free of conflicts with it. --no-wait reads CI as it is instead of waiting for every required
+# check to be reported and done. MERGE_CHECK_APPEAR_TIMEOUT (seconds, default 300) limits each wait
+# for GitHub to catch up: the checks, the head commit.
 # --allow-merge-only lets one file through the scope check that a merge resolution alone changed
 # (a reviewed compile fix the merge required, #2288); the reason is printed with it. Repeatable.
 # --local checks a local commit's squash onto origin/main without GitHub: the merge-tree, scope,
@@ -44,7 +36,6 @@ usage() {
   echo "   or: $0 --local <REF> [--onto <MAIN>] [--allow-merge-only <PATH> <REASON>]..." >&2
   exit 2
 }
-ARGS=("$@")
 WAIT=1 MERGE=0 PR='' LOCAL='' ONTO=''
 ALLOW_PATHS=() ALLOW_REASONS=()
 while [ $# -gt 0 ]; do
@@ -69,9 +60,7 @@ warn() { echo "warn  $*"; }
 ok() { echo "ok    $*"; }
 
 TMP=$(mktemp -d) || exit 1
-PLACE=
-trap 'rm -rf "$TMP"; leave_line' EXIT
-leave_line() { [ -z "$PLACE" ] || rm -f "$LINE/$PLACE"; PLACE=; }
+trap 'rm -rf "$TMP"' EXIT
 
 # --- CI -------------------------------------------------------------------------------------
 if [ -z "$LOCAL" ]; then
@@ -97,75 +86,6 @@ fetch_head() { # <the PR's head commit>, and main
     waited=$((waited + 5))
   done
 }
-# The merge line: a file per job, named <when it joined>-<PR>-<pid> and holding when that process
-# started (its pid may be another's later). `exec` keeps both, so an updated job keeps its place.
-LINE=${MERGE_LINE:-$(git rev-parse --path-format=absolute --git-common-dir)/merge-line}
-started() { LC_ALL=C TZ=UTC ps -o lstart= -p "$1" 2>/dev/null; }
-take_place() { # sets $place, this job's in the line, joining it if need be; says it when it changed
-  local name before=${place:-}
-  mkdir -p "$LINE" || exit 1
-  while :; do
-    place=0 PLACE=
-    for name in $(ls "$LINE" | sort -n); do
-      if [ "$(started "${name##*-}" || echo gone)" != "$(cat "$LINE/$name" 2>/dev/null)" ]; then
-        rm -f "$LINE/$name"
-        continue
-      fi
-      place=$((place + 1))
-      [ "${name##*-}" = $$ ] && PLACE=$name && break
-    done
-    [ -n "$PLACE" ] && break
-    name=$(date +%s)-$PR-$$
-    started $$ > "$LINE/.$name" && mv "$LINE/.$name" "$LINE/$name" || exit 1
-  done
-  [ "$place" = "$before" ] || echo "   #$PR is number $place in the merge line"
-}
-wait_for_turn() { # until this job is among the first two; fails if it had to wait
-  local waited=0
-  while take_place; [ "$place" -gt 2 ]; do
-    waited=1
-    sleep 15
-  done
-  return "$waited"
-}
-# main requires up-to-date branches: bring a PR that is behind up to date, then check again (the
-# whole script, exec'd; MERGE_CHECK_ROUND counts the updates across the execs). Returns when the
-# PR is not behind main.
-update_if_behind() {
-  local pre_head round=${MERGE_CHECK_ROUND:-0} max=${MERGE_CHECK_MAX_ROUNDS:-5}
-  while :; do
-    pre_head=$(gh pr view "$PR" --json headRefOid -q .headRefOid) || exit 1
-    fetch_head "$pre_head"
-    git merge-base --is-ancestor origin/main "$pre_head" && return
-    git merge-tree --write-tree --no-messages origin/main "$pre_head" >/dev/null 2>&1
-    case $? in
-      0) ;;
-      1) echo "NOT READY: #$PR behind main and conflicts: resolve by merging main"; exit 1 ;;
-      *) echo "git merge-tree failed" >&2; exit 1 ;;
-    esac
-    # Main may have moved during a wait: look again after one.
-    wait_for_turn && break
-  done
-  if [ "$round" -ge "$max" ]; then
-    echo "NOT READY: #$PR still behind main after $round update(s) (MERGE_CHECK_MAX_ROUNDS=$max): run it again"
-    exit 1
-  fi
-  echo "   behind main: updating the branch (a merge commit, update $((round + 1)) of at most $max)"
-  gh pr update-branch "$PR" || { echo "NOT READY: #$PR behind main, and gh pr update-branch failed"; exit 1; }
-  local waited=0
-  while [ "$(gh pr view "$PR" --json headRefOid -q .headRefOid)" = "$pre_head" ]; do
-    if [ "$waited" -ge "$APPEAR_TIMEOUT" ]; then
-      echo "NOT READY: #$PR still has its old head ${waited}s after the update: run it again"
-      exit 1
-    fi
-    sleep 5
-    waited=$((waited + 5))
-  done
-  rm -rf "$TMP"
-  export MERGE_CHECK_ROUND=$((round + 1))
-  exec bash "$0" "${ARGS[@]}"
-}
-[ "$MERGE" = 1 ] && take_place && update_if_behind
 if [ "$WAIT" = 1 ]; then
   # GitHub reports a check only once its job is created: a little after the push, and for a job
   # that joins others (`Linux (fmt, clippy, test)`) only when they are done. So wait for every
@@ -179,11 +99,6 @@ if [ "$WAIT" = 1 ]; then
     [ "$state" = done ]; do
     if [ "$state" = running ]; then idle=0; else idle=$((idle + 30)); fi
     [ "$idle" -le "$APPEAR_TIMEOUT" ] || break
-    if [ -n "$PLACE" ] && jq -e --slurpfile required "$TMP/required.json" \
-      'any(.[]; (.bucket == "fail" or .bucket == "cancel") and (.name | IN($required[0][])))' "$TMP/checks.json" >/dev/null; then
-      echo "   a required check failed: #$PR leaves the merge line"
-      leave_line
-    fi
     sleep 30
   done
 fi
@@ -348,7 +263,7 @@ split_hunks() { # <patch> <prefix>: one file per hunk, each with the patch's hea
 }
 
 echo "== Revert audit"
-REVERTS=0 JUDGED=0
+REVERTS=0 JUDGED=()
 # Each commit of the branch, newest first, with the files it changed; a merge's, those by hand.
 git log --topo-order --remerge-diff --no-renames --name-only --format='commit %H' \
   "$MAIN..$HEAD_SHA" > "$TMP/touched" || { echo "git log --remerge-diff failed" >&2; exit 1; }
@@ -363,7 +278,7 @@ while IFS=$'\t' read -r status path; do
     continue
   fi
   [ -n "$main_changed" ] || continue
-  JUDGED=$((JUDGED + 1))
+  JUDGED+=("$path")
   new=$(git rev-parse "$TREE:$path")
   # Whole file: the squash's version equals an older version of main's.
   hit=
@@ -395,10 +310,11 @@ while IFS=$'\t' read -r status path; do
     done
   done
 done < "$TMP/squash"
-if [ "$JUDGED" = 0 ]; then
+if [ "${#JUDGED[@]}" = 0 ]; then
   echo "none  nothing to judge: main changed no file the squash keeps after the branch last did"
 elif [ "$REVERTS" = 0 ]; then
-  ok "no reverts of main's work, in the $JUDGED file(s) main changed after the branch last did"
+  ok "no reverts of main's work, in the ${#JUDGED[@]} file(s) main changed after the branch last did"
+  warn "read those as merged: git diff ${MAIN:0:9} ${TREE:0:9} -- ${JUDGED[*]}"
 fi
 
 # --- Review ------------------------------------------------------------------------------------
@@ -433,15 +349,7 @@ read -r STATE DRAFT MERGEABLE MSS NOW_HEAD < <(jq -r '[.state, .isDraft, .mergea
 [ "$DRAFT" = false ] || fail "the PR is a draft"
 [ "$NOW_HEAD" = "$HEAD_SHA" ] || fail "the branch moved during the check (now ${NOW_HEAD:0:9}): run it again"
 case "$MERGEABLE/$MSS" in
-  MERGEABLE/CLEAN|MERGEABLE/UNSTABLE|MERGEABLE/HAS_HOOKS) ok "$MERGEABLE/$MSS" ;;
-  MERGEABLE/BEHIND)
-    if [ "$MERGE" = 0 ]; then
-      warn "$MERGEABLE/$MSS: --merge updates the branch"
-    else
-      # Main moved during the CI wait: update and check again, unless something else failed.
-      [ "${#FAILS[@]}" = 0 ] && update_if_behind
-      fail "behind main: run it again"
-    fi ;;
+  MERGEABLE/CLEAN|MERGEABLE/UNSTABLE|MERGEABLE/HAS_HOOKS|MERGEABLE/BEHIND) ok "$MERGEABLE/$MSS" ;;
   *) fail "mergeable state $MERGEABLE/$MSS" ;;
 esac
 fi

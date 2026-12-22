@@ -184,7 +184,7 @@ A successful compile does not verify anything visual. Before opening a PR:
   then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).
 - `main` is branch-protected: PRs only, linear history, and every CI job but the web build, the web
-  smoke test, and the abcjs oracle must pass on an up-to-date branch.
+  smoke test, and the abcjs oracle must pass (branches need not be up to date).
 - **Keep PRs small**: one feature per PR. Merging, hot files, generated files, and saves:
   `docs/dev/merging.md`.
 - **Design documents** pending the owner's approval are draft PRs that touch only
