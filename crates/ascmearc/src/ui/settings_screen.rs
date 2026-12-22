@@ -588,7 +588,7 @@ impl SettingsScreen {
                 Row::Audio(a) => a.change(&mut settings.audio, step),
                 Row::Page(_) | Row::Files | Row::Reset | Row::Back => {}
             },
-            Nav::Enter if !press.repeat => match row {
+            Nav::Enter => match row {
                 Row::Page(page) => return self.open(page),
                 Row::FontSize => {}
                 Row::GraphicsQuality => step_quality(settings, false),

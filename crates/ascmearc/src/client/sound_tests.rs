@@ -312,3 +312,20 @@ fn a_sound_stopped_on_the_title_is_told_when_a_run_begins() {
     client.frame(&[], DT);
     assert_eq!(said(&client), before + 1);
 }
+
+/// At `--more--` only a key that turns the page is a page turned: any other command is silent.
+#[test]
+fn a_command_that_does_nothing_at_more_is_silent() {
+    use crate::audio::Ui;
+    use crate::input::InputMode;
+    use ascmearc_core::content::UiAct;
+    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
+    let mut client = client(&[], Some(Game::from_world(world, "pip-1".into())));
+    *client.mode = InputMode::More(0);
+    let mut turned = |key: InputEvent| {
+        client.frame(&[key], DT);
+        client.ui.read().any(|act| *act == Ui::act(UiAct::More))
+    };
+    assert!(!turned(typed('i')), "the inventory's key does nothing here");
+    assert!(turned(press(KeyCode::Space)));
+}

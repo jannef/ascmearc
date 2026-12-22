@@ -26,9 +26,10 @@
 
 use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::keys::REBINDABLE;
+use crate::storage::Backend;
 use crate::ui::text::{settings as T, ui, ui_with};
 use ascmearc_core::lang::Arg;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The file's name in the config folder, and the web download's.
 pub const FILE_NAME: &str = "ascmearc-keys.toml";
@@ -246,6 +247,14 @@ pub enum KeymapFile {
     Browser,
 }
 
+/// Writes a keymap's `text` to `path`, whole or not at all.
+fn write(path: &Path, text: &str) -> std::io::Result<()> {
+    let file = path.file_name().and_then(|name| name.to_str());
+    let name = file.ok_or(std::io::ErrorKind::InvalidFilename)?;
+    let dir = path.parent().unwrap_or(Path::new("")).to_path_buf();
+    Backend::Dir(dir).write(name, text.as_bytes())
+}
+
 impl KeymapFile {
     /// Writes `bindings` there. The message says where it went.
     pub fn export(&self, bindings: &Bindings) -> Result<String, String> {
@@ -253,14 +262,8 @@ impl KeymapFile {
         match self {
             KeymapFile::Nowhere => Err(ui(T::KEYMAP_NOT_STORED)),
             KeymapFile::Path(path) => {
-                let write = || -> std::io::Result<()> {
-                    if let Some(dir) = path.parent() {
-                        std::fs::create_dir_all(dir)?;
-                    }
-                    std::fs::write(path, text)
-                };
                 let shown = ("path", Arg::text(path.display().to_string()));
-                write()
+                write(path, &text)
                     .map(|()| ui_with(T::KEYMAP_EXPORTED, std::slice::from_ref(&shown)))
                     .map_err(|e| {
                         ui_with(
@@ -325,7 +328,7 @@ pub fn command(args: &crate::cli::Args) -> Result<String, String> {
     }
     if let Some(path) = &args.export_keys {
         let at = ("path", Arg::text(path.display().to_string()));
-        std::fs::write(path, export(&bindings)).map_err(|e| {
+        write(path, &export(&bindings)).map_err(|e| {
             ui_with(
                 T::KEYS_CANNOT_WRITE,
                 &[at.clone(), ("error", Arg::text(e.to_string()))],
@@ -661,5 +664,14 @@ mod tests {
         );
         assert_eq!(b.to_map(), customized().to_map());
         assert!(KeymapFile::Nowhere.export(&b).is_err());
+        // An export over an old file puts a new one in its place, whole, and never writes into
+        // the old one: another name of it still reads as it was.
+        let old = dir.join("old.toml");
+        std::fs::hard_link(dir.join(FILE_NAME), &old).unwrap();
+        file.export(&Bindings::default()).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&old).unwrap(),
+            export(&customized())
+        );
     }
 }
