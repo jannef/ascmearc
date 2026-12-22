@@ -24,7 +24,7 @@ use crate::rng::draw;
 use crate::stats::Stat;
 use crate::world::{ActorId, World};
 
-use super::powers::{CombatPower, Moments, Situation, Ways};
+use super::powers::{CombatPower, Moments, Situation};
 
 /// The status the Ring power's din gives.
 const STAGGERED: &str = "staggered";
@@ -57,10 +57,6 @@ impl Pain {
 impl CombatPower for Pain {
     fn when(&self) -> Moments {
         Moments::LANDED
-    }
-
-    fn how(&self) -> Ways {
-        Ways::ANY
     }
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
@@ -97,10 +93,6 @@ impl CombatPower for Scars {
         Moments::LANDED
     }
 
-    fn how(&self) -> Ways {
-        Ways::ANY
-    }
-
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
         if on.critical() {
             world.scarred(on.owner, self.0);
@@ -128,10 +120,6 @@ impl Ring {
 impl CombatPower for Ring {
     fn when(&self) -> Moments {
         Moments::LANDED
-    }
-
-    fn how(&self) -> Ways {
-        Ways::ANY
     }
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {

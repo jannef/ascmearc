@@ -7,8 +7,8 @@
 //! the player with its cooldown off strikes in melee rather than cast, so a caster thief (the
 //! pixie, the nymph) steals too; on its cooldown it fights as its type does.
 //!
-//! **When** ([`World::snatch`], hooked in `blow.rs` after a blow's riders): a melee hit of the
-//! thief's lands on the player and leaves them alive, and the thief does not carry its cooldown
+//! **When** ([`Snatch`], after a blow's riders): a melee hit of the thief's
+//! lands on the player and leaves them alive, and the thief does not carry its cooldown
 //! status (`theft`). Then the contest the player's Steal makes ([`World::
 //! steal_contest_of`]: its Dexterity modifier, its skills' Steal benefit, and its `hand` (a
 //! snatch mid-fight, -7 for every thief so far) against the player's Willpower modifier, four
@@ -31,14 +31,35 @@
 //! creature is said; "Something" for one the player does not see: they feel the hand). The
 //! message history keeps it, so the player knows what to look for in the drop.
 
-use crate::action::{AttackKind, Event};
-use crate::content::{SMALL_LOOT, Takes};
+use crate::action::Event;
+use crate::content::{SMALL_LOOT, Steals, Takes};
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::world::combat::fight;
+use crate::world::combat::powers::{CombatPower, Moments, Situation, Ways};
 use crate::world::turn::phrase::something;
 use crate::world::{ActorId, World};
+
+/// A creature type's theft.
+#[derive(Debug)]
+pub(in crate::world) struct Snatch(pub(in crate::world) Steals);
+
+impl CombatPower for Snatch {
+    fn when(&self) -> Moments {
+        Moments::WOUND_DEALT
+    }
+
+    fn how(&self) -> Ways {
+        Ways::MELEE
+    }
+
+    fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
+        if on.other == world.state.player && on.owner != on.other {
+            world.snatch(on.owner, &self.0, events);
+        }
+    }
+}
 
 impl World {
     /// Whether creature `thief` would rather strike its target `target` to steal than do
@@ -58,30 +79,15 @@ impl World {
             && !me.effects.has(steals.status)
     }
 
-    /// Creature `thief`'s melee blow hit `victim` and left them alive: it may steal (module
+    /// Creature `thief`'s melee blow hit the player and left them alive: it may steal (module
     /// docs).
-    pub(in crate::world) fn snatch(
-        &mut self,
-        thief: ActorId,
-        victim: ActorId,
-        kind: AttackKind,
-        events: &mut Vec<Event>,
-    ) {
-        let player = self.state.player;
-        if kind != AttackKind::Melee || victim != player || thief == player {
-            return;
-        }
+    fn snatch(&mut self, thief: ActorId, steals: &Steals, events: &mut Vec<Event>) {
+        let victim = self.state.player;
         let content = self.content.clone();
         let Some(me) = self.state.actors.get(&thief) else {
             return;
         };
-        let Some(steals) = content.creature(me.creature).steals.clone() else {
-            return;
-        };
-        if me.effects.has(steals.status)
-            || fight::leaves_nothing(me)
-            || !self.state.actors.contains_key(&victim)
-        {
+        if me.effects.has(steals.status) || fight::leaves_nothing(me) {
             return;
         }
         let mut rng = draw!(self, "snatch/{}/{}", me.key, self.state.actors.key(victim));
