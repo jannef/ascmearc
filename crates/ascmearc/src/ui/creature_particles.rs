@@ -68,7 +68,7 @@ pub(super) fn emit(
         out.push(slid(*row, motion, *id, at));
     }
     let placements = view.content().particles().placements();
-    for actor in view.actors() {
+    for (actor, _) in motion.standing(&view, now) {
         for (i, placement) in placements.iter().enumerate() {
             let Some(Some(start)) = state.answers.get(&(i, actor.id)) else {
                 continue;

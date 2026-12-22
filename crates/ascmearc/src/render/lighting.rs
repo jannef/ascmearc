@@ -60,6 +60,7 @@ use crate::frontend::{
     SkyShadow,
 };
 use crate::game::Game;
+use crate::ui::held::Held;
 use ascmearc_core::Pos;
 use ascmearc_core::content::{Content, Form, LightId, MAX_DARKEN, Stability, ZoneKind};
 use ascmearc_core::fov::radius2;
@@ -242,6 +243,8 @@ pub struct Setup<'a> {
     pub glyph_shadows: bool,
     /// The painted highlights' numbers (`Highlights::numbers`).
     pub sheen: [f32; 32],
+    /// What is lit as it was for now (`MapGrid::held`); `None`: nothing.
+    pub held: Option<&'a Held>,
 }
 
 impl Setup<'_> {
@@ -255,6 +258,7 @@ impl Setup<'_> {
         shadows: false,
         glyph_shadows: false,
         sheen: [0.0; 32],
+        held: None,
     };
 }
 
@@ -264,6 +268,15 @@ struct Slot {
     pos: Pos,
     preset: LightId,
     flash: bool,
+}
+
+/// How a cell was lit, for as long as it is held as it was (`ui/held.rs`).
+#[derive(Clone, Copy, Debug)]
+pub struct WasLit {
+    flags: u8,
+    light: CellLight,
+    /// The light it eases from, without the flashes.
+    steady: Option<Vec4>,
 }
 
 /// The game's light for the map grid, packed for the GPU when the snapshot changes
@@ -302,14 +315,14 @@ pub struct VisualLight {
 }
 
 /// What a pack is made for beside the snapshot: the grid's cells, and all [`VisualLight::pack`]
-/// reads of the settings.
-type Made = (IVec2, UVec2, [bool; 4]);
+/// reads of the settings, and how much is held ([`Held::count`]).
+type Made = (IVec2, UVec2, [bool; 4], usize);
 
 fn made_for(origin: IVec2, size: UVec2, setup: &Setup) -> Made {
     let flat = setup.mode == LightMode::Flat;
     let eases = setup.ease.is_some();
     let reads = [flat, setup.shadows, setup.glyph_shadows, eases];
-    (origin, size, reads)
+    (origin, size, reads, setup.held.map_or(0, Held::count))
 }
 
 /// Red, green, and blue with the UV channel folded in ([`UV_TINT`]).
@@ -349,6 +362,8 @@ impl VisualLight {
     /// and share of the table's lights, so that at a cell's centre the GPU's sum is the game's
     /// light exactly. Nothing here moves with time: the GPU adds that ([`VisualLight::params`]).
     /// `hidden` are the casters out of sight the glyph shadows draw (`MapGrid::hidden_casters`).
+    /// A new source `setup.held` holds back gives none yet, and a cell of its whose light changed
+    /// keeps what it had, steady.
     pub fn pack(
         &mut self,
         view: &PerceptionView<'_>,
@@ -408,7 +423,8 @@ impl VisualLight {
         let mut sky = vec![Vec4::ZERO; n];
         let mut points = Collector::new(size, content.light_slots());
         let mut slots = Vec::new();
-        for source in view.light_sources() {
+        let dark = |s: &SeenLight| setup.held.is_some_and(|h| h.is_dark(s.key));
+        for source in view.light_sources().iter().filter(|s| !dark(s)) {
             let lit = |i: usize| flags[i] & LIT != 0;
             let cells = (source.contributions.iter())
                 .filter_map(|&(p, light)| Some((index(p).filter(|&i| lit(i))?, light_vec(light))));
@@ -494,7 +510,7 @@ impl VisualLight {
         let Collected {
             lights,
             reach,
-            share,
+            mut share,
             back,
         } = points.finish();
 
@@ -525,9 +541,19 @@ impl VisualLight {
         }
 
         // Light that grew eases in from the share it had.
-        let lit_steady: Vec<_> = (0..n)
+        let mut lit_steady: Vec<_> = (0..n)
             .map(|i| (flags[i] & LIT != 0).then(|| folded(steady[i]).extend(0.0)))
             .collect();
+        for cell in setup.held.iter().flat_map(|h| &h.cells) {
+            let Some(i) = index(cell.at) else { continue };
+            let was = cell.light;
+            if (was.flags ^ flags[i]) & (LIT | OPAQUE | BLOCKS) != 0 || was.steady != lit_steady[i]
+            {
+                (flags[i], cells[i], lit_steady[i]) = (was.flags, was.light, was.steady);
+                base_rgb[i] = was.light.rgb.extend(0.0).to_array();
+                (share[i], sky[i], shade[i]) = (Default::default(), Vec4::ZERO, false);
+            }
+        }
         let fields = (lit_steady.iter())
             .map(|s| s.map_or(0.0, |s| s.max_element()))
             .collect();
@@ -656,6 +682,27 @@ impl VisualLight {
             origin: self.origin.to_array(),
             viewer: [self.viewer.x, self.viewer.y],
         }
+    }
+
+    /// Whether the player saw the cell at `p`, as last packed.
+    pub fn lit(&self, p: Pos) -> bool {
+        self.flags_at(IVec2::new(p.x, p.y) - self.origin) & LIT != 0
+    }
+
+    /// Whether the source of `key` is a light of the table, as last packed.
+    pub fn has(&self, key: u64) -> bool {
+        self.lights.iter().any(|l| l.key == key32(key))
+    }
+
+    /// How the cell at `p` is lit, as last packed; `None` outside the grid.
+    pub fn was(&self, p: Pos) -> Option<WasLit> {
+        let p = IVec2::new(p.x, p.y);
+        let i = cell_index(self.origin, self.size, p)?;
+        Some(WasLit {
+            flags: self.flags[i] & !MARKED,
+            light: self.cells[i],
+            steady: self.easing.at(p).map(|(_, to)| to),
+        })
     }
 
     /// The flags of cell `cell` of the grid, 0 outside it.

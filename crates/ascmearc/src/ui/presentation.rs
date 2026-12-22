@@ -22,7 +22,7 @@ use super::sway::{self, WorldSway};
 use super::vignette::{self, Vignette};
 use super::{
     DevOverlays, MapKey, altar_halo, death_burn, death_scene, fields, fire_burn, fire_dabs, flames,
-    glyphs, particle_mask, rain, sensed, spell_glow, target, title_scene,
+    glyphs, held, particle_mask, rain, sensed, spell_glow, target, title_scene,
 };
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{self, LightMode, LightParams};
@@ -145,6 +145,7 @@ struct Memory {
     anims: Seen,
     switches: Option<(Effects, bool)>,
     motion: Seen,
+    held: Seen,
     bursts: Seen,
     dying: Seen,
     missiles: Seen,
@@ -376,6 +377,14 @@ impl MapPresentation {
             layout_changed,
             &mut m.motion,
         );
+        held::track(
+            game,
+            visual,
+            effects,
+            (&mut self.grid, &self.light),
+            (motion, &self.dying),
+            &mut m.held,
+        );
         let (bursts, tints) = (&mut self.bursts, &mut self.tints);
         effects::track(game, visual, effects, bursts, tints, &mut m.bursts);
         dying::track(game, visual, effects, &mut self.dying, &mut m.dying);
@@ -385,7 +394,7 @@ impl MapPresentation {
         slow_eyes::track(game, visual, effects, &mut self.eyes, &mut m.eyes);
         vignette::track(game, visual, effects, &mut self.vignette, &mut m.vignette);
         sway::track(game, &looks.sway, visual, &mut self.sway, &mut m.sway);
-        m.fire.update(game, &looks.fire, visual, effects);
+        (m.fire).update(game, &looks.fire, visual, effects, &self.grid.held.cells);
 
         super::draw_map_layer(
             game,
@@ -429,6 +438,7 @@ impl MapPresentation {
             shadows: creature_shadows,
             glyph_shadows: self.grid.shadows,
             sheen: looks.shape_light.highlights.numbers(),
+            held: Some(&self.grid.held),
         };
         let moment = Moment {
             transients: &self.transients,

@@ -12,7 +12,8 @@
 //!   nobody up), and overlap it.
 //!
 //! What an effect causes (a flinch, a death, a wall's dust) is told after it and falls as it
-//! strikes, or as a missile passes the cell; never before what was told earlier.
+//! strikes, or as a missile passes the cell; never before what was told earlier. The map it changes
+//! is drawn as it was until then ([`super::held`]).
 //!
 //! All this with the `motion` effect on. Without it nothing flies or lunges, and the spells' still
 //! flashes play one after another, whoever cast them: overlapping they would flicker.

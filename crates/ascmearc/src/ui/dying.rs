@@ -155,6 +155,11 @@ pub(super) struct Dying {
 }
 
 impl Dying {
+    /// Whether `actor` was in sight the turn before.
+    pub(super) fn saw(&self, actor: ActorId) -> bool {
+        self.seen.iter().any(|l| l.actor == actor)
+    }
+
     /// Starts a morph (or a fade) for each perceived death of a creature in `seen` (the
     /// player's excepted), when the blow that killed it lands in a turn shown at `start`
     /// (`ui/moments.rs`: until then its glyph stays as it was); those of the turn

@@ -32,7 +32,7 @@ fn grid() -> MapGrid {
 
 /// The dabs pushed at visual time `now` (the fire's clock read then).
 fn dabs(game: &Tracked<Game>, fire: &mut Fire, now: f32, effects: &Effects) -> Vec<FreeGlyph> {
-    fire.update(game, &GAME.3.fire, &at(now), effects);
+    fire.update(game, &GAME.3.fire, &at(now), effects, &[]);
     let mut free = FreeGlyphs::default();
     let palette = Palette::default();
     emit(
@@ -52,9 +52,9 @@ fn alight(effects: &Effects) -> (Tracked<Game>, Fire) {
     let mut game = courtyard();
     let mut fire = Fire::default();
     game.apply(&"weather:clear".parse().expect("an action"));
-    fire.update(&game, &GAME.3.fire, &at(0.0), effects);
+    fire.update(&game, &GAME.3.fire, &at(0.0), effects, &[]);
     game.apply(&"zone:fire@14,5,0".parse().expect("an action"));
-    fire.update(&game, &GAME.3.fire, &at(10.0), effects);
+    fire.update(&game, &GAME.3.fire, &at(10.0), effects, &[]);
     (game, fire)
 }
 
