@@ -106,14 +106,8 @@ impl SignScreen {
         let born = ui_with(T::BORN_SIGN, &[date, sign, age]);
         let legend = format!(
             "{} {}",
-            crate::ui::text::data_line(ascmearc_core::content::data_line::description(
-                "sign_animal",
-                &animal.id
-            )),
-            crate::ui::text::data_line(ascmearc_core::content::data_line::description(
-                "sign_element",
-                &element.id
-            ))
+            super::text::description("sign_animal", &animal.id),
+            super::text::description("sign_element", &element.id)
         );
         let lucky = c.lucky(content);
         let book = content.talents();
@@ -137,9 +131,7 @@ impl SignScreen {
                 };
                 Gift {
                     name,
-                    words: crate::ui::text::data_line(
-                        ascmearc_core::content::data_line::description("talent", &def.id),
-                    ),
+                    words: super::text::description("talent", &def.id),
                     look,
                 }
             })

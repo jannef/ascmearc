@@ -18,8 +18,8 @@ expression: shown
                     │   j  Salvage            on something you carry           │
                     │   k  Make do and mend   nothing to mend                  │
                     │   l  Field forge        in a direction                   │
-                    │ Weapon skills                                            │
-                    │   m  Shield bash        you hold no shield               │
+                    │                                                          │
+                    │                                                          │
                     │                                                          │
                     │                                                          │
                     │ Your recipes as a smith.                                 │
@@ -29,5 +29,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-m or Enter use   > < page   Esc close                  │
+                    │ a-l or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

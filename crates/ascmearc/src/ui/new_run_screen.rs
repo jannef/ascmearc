@@ -18,7 +18,7 @@ use super::text::{label_in, new_run_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::{CampaignKind, Content, data_line};
+use ascmearc_core::content::{CampaignKind, Content};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::time::GameTime;
 
@@ -83,9 +83,7 @@ impl NewRunScreen {
                         content,
                         Arg::from(ascmearc_core::content::place_word::scenario(&s.id)),
                     ),
-                    description: crate::ui::text::data_line(data_line::description(
-                        "scenario", &s.id,
-                    )),
+                    description: super::text::description("scenario", &s.id),
                     seed: s.seed,
                     character: s.character.clone(),
                     start: s.start,

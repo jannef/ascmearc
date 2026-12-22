@@ -79,30 +79,42 @@ impl World {
         self.guard(room, hoard);
     }
 
+    /// Who may come at the player on level `place` when something calls them: the hostile kinds of
+    /// its own population and of the generic list, never a unique, and the odds they are drawn
+    /// by. `None` on a level nothing lives on.
+    pub(super) fn hostile_candidates(
+        &self,
+        place: &str,
+    ) -> Option<(Vec<Candidate>, Vec<Candidate>, danger::Odds)> {
+        let content = &self.content;
+        let (_, _, spawning) = content.spawning(place)?;
+        let player = content.ids().player?;
+        let hostile = |list| {
+            let mut kinds = content.candidates(list, &self.state.progress.uniques);
+            kinds.retain(|&(c, ..)| {
+                !content.creature(c).unique && content.stance(c, player) == Stance::Hostile
+            });
+            kinds
+        };
+        let odds = content.draw_odds_at(place)?;
+        Some((
+            hostile(&spawning.population),
+            hostile(&spawning.generic),
+            odds,
+        ))
+    }
+
     /// The guardians of `room` come (module docs). Returns them, in the order they came.
     fn guard(&mut self, room: &SpecialRoom, hoard: Treasure) -> Vec<ActorId> {
         let id = self.state.current_level.clone();
         let place = self.place_at(room.min).to_owned();
-        let Some((_, _, spawning)) = self.content.spawning(&place) else {
+        let Some((own, generic, odds)) = self.hostile_candidates(&place) else {
             return Vec::new();
         };
-        let spawning = spawning.clone();
         let danger = self.danger(&place).saturating_add(hoard.danger);
         if danger == 0 {
             return Vec::new();
         }
-        let player = self.content.ids().player;
-        let content = self.content.clone();
-        let fit = |list: Vec<Candidate>| -> Vec<Candidate> {
-            (list.into_iter())
-                .filter(|&(c, ..)| !content.creature(c).unique)
-                .filter(|&(c, ..)| player.is_some_and(|p| content.stance(c, p) == Stance::Hostile))
-                .collect()
-        };
-        let once = &self.state.progress.uniques;
-        let own = fit(content.candidates(&spawning.population, once));
-        let generic = fit(content.candidates(&spawning.generic, once));
-        let odds = (content.draw_odds_at(&place)).unwrap_or(spawning.odds);
         let (cells, edge) = self.guard_cells(room);
         let mut unseen: Vec<Pos> = (edge.iter().copied())
             .filter(|&p| !self.perception.sees_actors_at(p))

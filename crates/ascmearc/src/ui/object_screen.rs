@@ -41,12 +41,12 @@
 //! fastens it on the player's kept beast beside them ([`Action::Give`]; with two, input asks
 //! which way first).
 
-use super::character_screen::{fit_joined, thresholds};
+use super::character_screen::thresholds;
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::target::AimKind;
-use super::text::{UiText, object_screen as T, ui, ui_msg, ui_with, word};
+use super::text::{UiText, fit_joined, object_screen as T, ui, ui_msg, ui_with, word};
 use super::{ACCENT, ScreenName, TEXT, TEXT_DIM, rarity_color};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
@@ -893,7 +893,7 @@ impl ObjectScreen {
             let name_x = glyph_x + 2;
             let weight = format_weight(entry.weight);
             let weight_x = panel.x + panel.w - 3 - weight.chars().count() as i32;
-            let room = (weight_x - name_x - 1).max(0) as usize;
+            let room = weight_x - name_x - 1;
             let name = match &entry.mark {
                 Some(m) => ui_with(
                     T::NAME_MARKED,
@@ -904,13 +904,8 @@ impl ObjectScreen {
                 ),
                 None => entry.name.clone(),
             };
-            let name: String = name.chars().take(room).collect();
-            console.print(
-                name_x,
-                y,
-                &name,
-                rarity_color(entry.rarity, entry.cursed, color),
-            );
+            let color = rarity_color(entry.rarity, entry.cursed, color);
+            console.print_in(name_x, y, &name, color, room);
             console.print(weight_x, y, &weight, TEXT_DIM);
         }
         let below = panel.y + panel.h - 2 - gap - summary.len() as i32;

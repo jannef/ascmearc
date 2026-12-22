@@ -92,7 +92,7 @@ far = 5
 #             launcher     missile weapons name it; their shots train it
 #             thrown       every throw trains it (things only thrown, a rock, name it too)
 #             unarmed      bare hands and natural attacks
-#             shield_bash  bashing with a held shield (an ability)
+#             shield_bash  bashing with a held shield
 #             armour       an armour skill: worn pieces name it (`armour_skill`, objects/);
 #                          the attacks aimed at its wearer and the wearer's gestured casts
 #                          train it ([marks]); it gives only `max_dex`, `protection`, and

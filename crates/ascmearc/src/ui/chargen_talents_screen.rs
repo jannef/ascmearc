@@ -16,9 +16,8 @@
 //!
 //! A plain state machine like every screen, testable without a window.
 
-use super::character_screen::fit_joined;
 use super::chargen_screen::{Draft, WIDTH};
-use super::menu::{HINTS, Nav, Panel, Press, truncated};
+use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{chargen_talents_screen as T, label, ui, ui_with};
@@ -182,9 +181,7 @@ impl ChargenTalentsScreen {
                 let entry = Entry {
                     talent: Some(id),
                     name: label(content.talent_phrase(id)),
-                    description: crate::ui::text::data_line(
-                        ascmearc_core::content::data_line::description("talent", &def.id),
-                    ),
+                    description: super::text::description("talent", &def.id),
                     ways,
                     done: false,
                 };
@@ -410,8 +407,7 @@ impl ChargenTalentsScreen {
             (None, Some(entry)) => (entry.description.clone(), TEXT_DIM),
             (None, None) => (String::new(), TEXT_DIM),
         };
-        let words: Vec<String> = text.split(' ').map(String::from).collect();
-        let lines = fit_joined(&words, " ", panel.inner_w());
+        let lines = wrap(&text, panel.inner_w());
         for (line, y) in lines.iter().take(3).zip(panel.y + panel.h - 6..) {
             if panel.fits(y) && y >= top + count {
                 console.print(x, y, line, color);

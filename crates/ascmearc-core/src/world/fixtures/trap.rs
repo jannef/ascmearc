@@ -58,6 +58,15 @@ use crate::world::{ActorId, World, fnv1a};
 /// How far past its victim a trap's missile flies on, at most, when it misses.
 const OVERSHOOT: usize = 8;
 
+/// A trap's `damage` to one whose talents change it by `talents` percent (Trap sense: half) and
+/// whose gear takes `worn` percent off (of Wariness): together at most `most` percent off (the
+/// `[harm]` `most_cut` of `data/traps.toml`), rounded down, and at least 1: a trap always hurts.
+pub(super) fn trap_harm(damage: i32, talents: i32, worn: i32, most: i32) -> i32 {
+    let percent = (talents - worn).max(-most);
+    let harm = TalentMods::scaled(u64::try_from(damage).unwrap_or(0), percent);
+    i32::try_from(harm).unwrap_or(i32::MAX).max(1)
+}
+
 impl World {
     /// Actor `victim` has just stepped onto `at`: a trap there goes off ([`World::spring_trap`]),
     /// unless it is on a door or a chest, which only opening or kicking it sets off, or the
@@ -314,8 +323,7 @@ impl World {
     /// hit's blood, the damage, which may kill (a trap's kill earns no one anything, but a rigged
     /// trap's is its rigger's, the player's, unless it is the rigger it kills), and if it lives the
     /// statuses its wound causes. The target's talents and what it wears scale the damage first
-    /// (Trap sense: half; of Wariness: its percent less; together at most the `[harm]` `most_cut`
-    /// of `data/traps.toml` off; rounded down, at least 1).
+    /// ([`trap_harm`]).
     fn trap_deals(
         &mut self,
         trap: TrapId,
@@ -327,16 +335,11 @@ impl World {
         if blow.damage <= 0 {
             return;
         }
-        // Trap sense's percent and what the target wears (of Wariness: less), together never
-        // more than `most_cut` off: a trap always hurts.
-        let most = self.content.trap_harm().most_cut;
-        let percent = (self.state.actors.get(&target)).map_or(0, |a| {
+        if let Some(a) = self.state.actors.get(&target) {
+            let talents = a.talent_mods(&self.content).delving.trap_damage_percent;
             let worn = a.mods().get(Effect::TrapDamage);
-            (a.talent_mods(&self.content).delving.trap_damage_percent - worn).max(-most)
-        });
-        if percent != 0 {
-            let scaled = TalentMods::scaled(u64::try_from(blow.damage).unwrap_or(0), percent);
-            blow.damage = i32::try_from(scaled).unwrap_or(i32::MAX).max(1);
+            let most = self.content.trap_harm().most_cut;
+            blow.damage = trap_harm(blow.damage, talents, worn, most);
         }
         self.spill(u32::from(trap.0), target, source, blow, 0);
         let by = self.blow.rigger.filter(|&rigger| rigger != target);

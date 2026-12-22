@@ -13,7 +13,7 @@ use super::cursor;
 use super::dialog_screen::Dialog;
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
 use super::scroll::Scroll;
-use super::text::{menu as T, ui, ui_with};
+use super::text::{fit_joined, menu as T, ui, ui_with};
 use super::{ACCENT, PANEL_BG, TEXT, TEXT_DIM};
 use crate::frontend::{Key, KeyCode, KeyInput};
 use crate::input::{Bindings, Context, KeyBinding};
@@ -663,24 +663,9 @@ impl Panel {
     }
 }
 
-/// Greedy word wrap to `width` cells.
+/// `text` in lines of at most `width` cells, broken between words.
 pub(super) fn wrap(text: &str, width: i32) -> Vec<String> {
-    let width = width.max(1) as usize;
-    let mut lines = Vec::new();
-    let mut line = String::new();
-    for word in text.split_whitespace() {
-        if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
-            lines.push(std::mem::take(&mut line));
-        }
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
-    }
-    if !line.is_empty() {
-        lines.push(line);
-    }
-    lines
+    fit_joined(text.split_whitespace(), " ", width)
 }
 
 /// `text` wrapped to `width` cells ([`wrap`]); a word longer than that (a path) is broken.

@@ -28,13 +28,13 @@
 //! [`Action::Gather`]: crate::action::Action::Gather
 
 use crate::action::Event;
-use crate::content::{ActionKind, Content};
+use crate::content::{ActionKind, Content, HerbRules};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, Msg};
 use crate::magic::loot::pick_weighted;
 use crate::msg;
 use crate::object::Stack;
-use crate::rng::draw;
+use crate::rng::{Rng, draw};
 use crate::skills::{SkillId, Use};
 use crate::time::Duration;
 use crate::world::turn::rest::Ended;
@@ -75,16 +75,14 @@ impl World {
         let rules = content.herbs();
         if !ways.contains(&dir) {
             let picked = self.state.current().terrain_at(here.step(dir)) == Some(rules.picked);
-            self.say(if picked {
+            return self.refuse(if picked {
                 msg::skills::PICKED_OVER
             } else {
                 msg::skills::NOTHING_TO_GATHER
             });
-            return Spent::Nothing;
         }
         if unskilled(self.state.player(), &content).is_some() {
-            self.say(msg::skills::GATHER_UNTRAINED);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::GATHER_UNTRAINED);
         }
         self.say(msg::skills::GATHER_START);
         Spent::Gather(Gathering {
@@ -122,21 +120,8 @@ impl World {
         let rules = content.herbs();
         let me = self.state.player();
         let value = me.skills.value(rules.skill).unwrap_or(0);
-        let mut rng = draw!(self, "gather/player");
-        let dice = rules.count.roll(&mut rng).max(1);
-        let count = dice + i32::from(value / rules.value_per_count);
-        let table = rules.at(self.state.current().record_at(fungus).item_level);
-        // Each herb found, joined to a stack of its kind, in the order first found.
-        let mut stacks: Vec<Stack> = Vec::new();
-        for _ in 0..count {
-            let Some(&herb) = pick_weighted(&mut rng, &table) else {
-                break;
-            };
-            match stacks.iter_mut().find(|s| s.object == herb) {
-                Some(stack) => stack.count += 1,
-                None => stacks.push(Stack::new(herb, 1)),
-            }
-        }
+        let level = self.state.current().record_at(fungus).item_level;
+        let mut stacks = herbs_found(rules, value, level, &mut draw!(self, "gather/player"));
         if stacks.is_empty() {
             self.say(msg::skills::NOTHING_WORTH_GATHERING);
         } else {
@@ -155,6 +140,24 @@ impl World {
             self.train(Use::Gather);
         }
     }
+}
+
+/// The herbs one of skill value `value` gathers at item level `level`: each joined to a stack of
+/// its kind, in the order first found.
+pub(super) fn herbs_found(rules: &HerbRules, value: u16, level: u8, rng: &mut Rng) -> Vec<Stack> {
+    let count = rules.count.roll(rng).max(1) + i32::from(value / rules.value_per_count);
+    let table = rules.at(level);
+    let mut stacks: Vec<Stack> = Vec::new();
+    for _ in 0..count {
+        let Some(&herb) = pick_weighted(rng, &table) else {
+            break;
+        };
+        match stacks.iter_mut().find(|s| s.object == herb) {
+            Some(stack) => stack.count += 1,
+            None => stacks.push(Stack::new(herb, 1)),
+        }
+    }
+    stacks
 }
 
 /// The herbs found (at least one stack), however many kinds, said counted: one stack's phrase

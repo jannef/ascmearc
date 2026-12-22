@@ -11,11 +11,10 @@ use super::chargen_talents_screen::ChargenTalentsScreen;
 use super::controls_screen::ControlsScreen;
 use super::craft_pick_screen::CraftPickScreen;
 use super::credits_screen::CreditsScreen;
-use super::death_screen::DeathScreen;
 use super::describe_screen::DescribeScreen;
 use super::dialog_screen::DialogScreen;
 use super::dialogue_screen::DialogueScreen;
-use super::ending_screen::EndingScreen;
+use super::ending_screen::EndScreen;
 use super::equipment_screen::{EquipmentScreen, ItemScreen};
 use super::files_screen::FilesScreen;
 use super::graveyard_screen::GraveyardScreen;
@@ -153,8 +152,6 @@ modal!(AbilitiesScreen => Abilities, handle(bindings), draw(bindings), fit);
 modal!(ScribeScreen => Scribe, handle(), draw(), fit);
 modal!(RigScreen => Rig, handle(), draw(), fit);
 modal!(StanceScreen => Stances, handle(), draw(), fit);
-modal!(DeathScreen => Death, handle(), draw(clock));
-modal!(EndingScreen => Ending, handle(), draw(clock));
 modal!(LevelUpScreen => LevelUp, handle(), draw(), fit);
 modal!(DialogScreen => Dialog, handle(), draw());
 
@@ -171,6 +168,19 @@ impl ModalScreen for MainMenu {
     }
     fn draw(&self, console: &mut Console, show: &Show<'_>) {
         MainMenu::draw(self, console, show.notice, show.settings.temperature)
+    }
+}
+
+/// The run's end: the death screen, or an ending's.
+impl ModalScreen for EndScreen {
+    fn name(&self) -> ScreenName {
+        self.name
+    }
+    fn handle(&mut self, press: &Press, _keys: &mut Keys<'_>) -> ScreenAction {
+        EndScreen::handle(self, press)
+    }
+    fn draw(&self, console: &mut Console, show: &Show<'_>) {
+        EndScreen::draw(self, console, show.clock)
     }
 }
 

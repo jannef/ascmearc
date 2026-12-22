@@ -95,9 +95,6 @@ pub enum Action {
     },
     /// Take off what is in a slot (an id in `data/slots.toml`). Takes the time of its action.
     Remove(String),
-    /// Bash whoever stands in a direction with the shield the player holds: a melee blow with the
-    /// shield's own damage, drawing on and training shield bashing. Takes the time of `melee`.
-    Bash(Dir),
     /// Shoot the readied missile weapon's ammunition at this cell:
     /// one shot flies along the line through it, as far as the weapon shoots. Takes the time of
     /// `shoot` (plus `reload` for a missile weapon that needs it).

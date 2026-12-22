@@ -34,13 +34,15 @@
 //! [`Action::Forage`]: crate::action::Action::Forage
 
 use crate::action::Event;
-use crate::content::{ActionKind, Content, ForageGround, Landscape, LevelKind, parse_local_area};
+use crate::content::{
+    ActionKind, Content, ForageGround, Landscape, LevelKind, ObjectId, parse_local_area,
+};
 use crate::geom::Pos;
-use crate::lang::Msg;
+use crate::lang::{MessageId, Msg};
 use crate::magic::loot::pick_weighted;
 use crate::msg;
 use crate::object::Stack;
-use crate::rng::draw;
+use crate::rng::{Rng, draw};
 use crate::skills::{Effect, Use};
 use crate::time::Duration;
 use crate::world::levels::encounter::Watch;
@@ -94,8 +96,7 @@ impl World {
         let content = self.content.clone();
         let me = self.state.player();
         if !crate::ability::Ability::Forage.had_by(me, &content) {
-            self.say(msg::skills::FORAGE_UNTRAINED);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::FORAGE_UNTRAINED);
         }
         let rules = content.forage();
         if forage_ground(
@@ -106,8 +107,7 @@ impl World {
         )
         .is_none()
         {
-            self.say(msg::skills::NOTHING_TO_FORAGE);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::NOTHING_TO_FORAGE);
         }
         self.say(msg::skills::FORAGE_START);
         Spent::Forage(rules.seconds)
@@ -153,21 +153,11 @@ impl World {
             return;
         };
         let bonus = self.state.player().skill_effect(&content, Effect::Forage);
-        let chance = (i32::from(ground.chance) + bonus).clamp(0, 100);
         let mut rng = draw!(self, "forage/food/player");
-        let found = rng.chance(chance.unsigned_abs());
-        let find = found
-            .then(|| pick_weighted(&mut rng, &ground.finds).copied())
-            .flatten();
-        match find {
+        match find(i32::from(ground.chance) + bonus, &ground.finds, &mut rng) {
             Some(object) => {
                 let count = ground.count.roll(&mut rng).max(1);
-                let mut stacks = [Stack::new(object, count.unsigned_abs())];
-                crate::rot::made_at(&mut stacks, &content, self.state.time);
-                let [stack] = stacks;
-                let what = self.lore().phrase(&stack);
-                self.say(Msg::new(msg::skills::FORAGED).role("what", what));
-                self.edit_player().inventory.add(stack, &content);
+                self.take_find(object, count.unsigned_abs(), msg::skills::FORAGED);
                 self.forage_herbs(ground);
             }
             None => self.say(msg::skills::NOTHING_TO_EAT),
@@ -185,19 +175,27 @@ impl World {
         if ground.herbs.is_empty() || !me.skills.trains_effect(&content, Effect::Herbs) {
             return;
         }
-        let chance = me.skill_effect(&content, Effect::Herbs).clamp(0, 100);
+        let chance = me.skill_effect(&content, Effect::Herbs);
         let mut rng = draw!(self, "forage/herbs/player");
-        if !rng.chance(chance.unsigned_abs()) {
-            return;
+        if let Some(herb) = find(chance, &ground.herbs, &mut rng) {
+            self.take_find(herb, 1, msg::skills::HERBS_BESIDES);
         }
-        let Some(&herb) = pick_weighted(&mut rng, &ground.herbs) else {
-            return;
-        };
-        let mut stacks = [Stack::new(herb, 1)];
+    }
+
+    /// The player takes `count` of `object`, found just now and so fresh, said by `line`.
+    fn take_find(&mut self, object: ObjectId, count: u32, line: MessageId) {
+        let content = self.content.clone();
+        let mut stacks = [Stack::new(object, count)];
         crate::rot::made_at(&mut stacks, &content, self.state.time);
         let [stack] = stacks;
         let what = self.lore().phrase(&stack);
-        self.say(Msg::new(msg::skills::HERBS_BESIDES).role("what", what));
+        self.say(Msg::new(line).role("what", what));
         self.edit_player().inventory.add(stack, &content);
     }
+}
+
+/// One of `finds` by its weight, `chance` percent of the time.
+fn find(chance: i32, finds: &[(ObjectId, u32)], rng: &mut Rng) -> Option<ObjectId> {
+    let found = rng.chance(chance.clamp(0, 100).unsigned_abs());
+    found.then(|| pick_weighted(rng, finds).copied()).flatten()
 }

@@ -38,7 +38,7 @@ does. The game never shows what a stance adds. You feel it in the fight.
   stance, not the one you had before. The [Wild guard](talents-body.md#talent-wild-guard) talent halves its cost to
   your Dodge.
 
-A stance changes how long every attack takes: a blow, a [shield bash](abilities.md#ability-shield-bash), a [kick](doors.md#kicking-a-door-open), a [shot](ranged.md#shooting-and-throwing), or a
+A stance changes how long every attack takes: a blow, a [shield bash](weapon-skills.md#weapon-skill-shield-bash), a [kick](doors.md#kicking-a-door-open), a [shot](ranged.md#shooting-and-throwing), or a
 throw. It does not change reloading or kicking a [door](doors.md). Each attack takes the time it would
 as you begin it, so a rise of skill it earns you makes the next attack quicker, not that one.
 

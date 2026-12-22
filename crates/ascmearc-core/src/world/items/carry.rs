@@ -45,8 +45,8 @@ impl World {
             self.say(msg::items::NOTHING_TO_PICK_UP);
             return false;
         }
-        let Some(mut chosen) = self.chosen(positions, pile.len(), msg::items::NO_SUCH_THING_HERE)
-        else {
+        let Some(mut chosen) = chosen(positions, pile.len()) else {
+            self.say(msg::items::NO_SUCH_THING_HERE);
             return false;
         };
         let content = self.content.clone();
@@ -117,11 +117,11 @@ impl World {
             self.say(msg::items::NOT_CARRYING_ANYTHING);
             return Spent::Nothing;
         }
-        let Some(chosen) = self.chosen(positions, len, msg::items::CARRY_NO_SUCH_THING) else {
-            return Spent::Nothing;
+        let Some(chosen) = chosen(positions, len) else {
+            return self.refuse(msg::items::CARRY_NO_SUCH_THING);
         };
         // A cursed thing worn stays on (`curse.rs`).
-        let chosen = self.without_bound(&chosen);
+        let chosen = self.leave_bound_on(&chosen);
         if chosen.is_empty() {
             return Spent::Nothing;
         }
@@ -142,25 +142,15 @@ impl World {
         self.say(Msg::new(msg::items::DROP).role("what", what));
         spent
     }
+}
 
-    /// The stacks `positions` names in a list of `len` stacks, every one for none. A
-    /// position past the end is refused with the message `missing` (no letter: positions are
-    /// not what the player sees).
-    pub(in crate::world) fn chosen(
-        &mut self,
-        positions: &Positions,
-        len: usize,
-        missing: impl Into<Msg>,
-    ) -> Option<Positions> {
-        if positions.is_empty() {
-            return Some(Positions::of(0..len));
-        }
-        if positions.iter().any(|i| i >= len) {
-            self.say(missing);
-            return None;
-        }
-        Some(positions.clone())
+/// The stacks `positions` names in a list of `len` stacks, every one for none; `None` with a
+/// position past the end.
+pub(in crate::world) fn chosen(positions: &Positions, len: usize) -> Option<Positions> {
+    if positions.is_empty() {
+        return Some(Positions::of(0..len));
     }
+    (positions.iter().all(|i| i < len)).then(|| positions.clone())
 }
 
 /// The stacks of `stacks` that `chosen` names, and the others, each in order.

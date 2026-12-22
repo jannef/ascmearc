@@ -170,23 +170,34 @@ pub(crate) fn run(world: &mut World, actions: &str) -> Vec<Outcome> {
         .collect()
 }
 
+/// Whether every attack the player makes in `actions` from `world` hits.
+fn all_hit(world: &mut World, actions: &str) -> bool {
+    let outcomes = run(world, actions);
+    let mut strikes = (outcomes.iter().flat_map(|o| &o.events))
+        .filter_map(|e| match e {
+            Event::Attacked {
+                attacker, strike, ..
+            } if *attacker == world.player_id() => Some(*strike),
+            _ => None,
+        })
+        .peekable();
+    strikes.peek().is_some() && strikes.all(|s| s.is_some_and(|s| s.is_hit()))
+}
+
 /// Reseeds `world` so that every attack the player makes in `actions` hits.
 pub(crate) fn rig_hits(world: &mut World, actions: &str) {
-    rig_trial(
-        world,
-        |w| run(w, actions),
-        |w, outcomes| {
-            let mut strikes = (outcomes.iter().flat_map(|o| &o.events))
-                .filter_map(|e| match e {
-                    Event::Attacked {
-                        attacker, strike, ..
-                    } if *attacker == w.player_id() => Some(*strike),
-                    _ => None,
-                })
-                .peekable();
-            strikes.peek().is_some() && strikes.all(|s| s.is_some_and(|s| s.is_hit()))
-        },
-    );
+    rig_trial(world, |w| all_hit(w, actions), |_, hit| hit);
+}
+
+/// `world` started again under the first run seed by which every attack the player makes in
+/// `actions` hits: for a replay, which starts from its seed.
+pub(crate) fn started_to_hit(world: &World, actions: &str) -> World {
+    let start = |seed| {
+        let scenario = &world.state().scenario;
+        World::new(world.content().clone(), scenario, Some(seed)).expect("world")
+    };
+    let seed = (0..2_000).find(|&seed| all_hit(&mut start(seed), actions));
+    start(seed.expect("a seed under which all hit"))
 }
 
 /// Every message in the log, with its counted repeats.

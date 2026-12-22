@@ -598,7 +598,7 @@ magic, but these work as the boots or body armour they are worn as.
 
 Some give more besides their power, as the table says: an immunity or a weakness to a kind of
 [damage](damage-types.md#armour-and-resistance), damage added to a shield's
-[bashes](abilities.md#ability-shield-bash), going [unseen](creature-tricks.md#when-you-are-invisible), or a darkness about you: while you wear it, every light within
+[bashes](weapon-skills.md#weapon-skill-shield-bash), going [unseen](creature-tricks.md#when-you-are-invisible), or a darkness about you: while you wear it, every light within
 that many cells of you gives no light, the lamps, the fires, and the lights others carry, your
 own too. Nothing is used up: the lights shine again once you are gone or take it off.
 Hǣrsceorp counts as no body armour at all, so [Step of the wind](class-ascetic.md#talent-step-of-the-wind)

@@ -18,12 +18,12 @@
 //!
 //! Like every screen these are plain state machines, testable without a window.
 
-use super::character_screen::{birth_parts, fit_joined, fit_parts};
+use super::character_screen::birth_parts;
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
 use super::scroll::Scroll;
-use super::text::{UiText, chargen_screen as T, label, ui, ui_with, word};
+use super::text::{UiText, chargen_screen as T, fit_joined, fit_parts, label, ui, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::character::{CharacterSpec, NAMELESS, Start, check_name, random_name};
@@ -304,9 +304,7 @@ impl ChoiceScreen {
                     Choice {
                         id: r.id.clone(),
                         name: label(content.race_phrase(&r.id)),
-                        description: crate::ui::text::data_line(
-                            ascmearc_core::content::data_line::description("race", &r.id),
-                        ),
+                        description: super::text::description("race", &r.id),
                         details,
                     }
                 })
@@ -316,9 +314,7 @@ impl ChoiceScreen {
                 .map(|c| Choice {
                     id: c.id.clone(),
                     name: label(content.class_phrase(&c.id)),
-                    description: crate::ui::text::data_line(
-                        ascmearc_core::content::data_line::description("class", &c.id),
-                    ),
+                    description: super::text::description("class", &c.id),
                     details: vec![adjustments(&c.stats)],
                 })
                 .collect(),

@@ -15,7 +15,7 @@ Here, Allies. A group you have nothing in is left out. Profane holds what a [pro
 gave you and your birth sign did not (Frost breath, or Hate-wyrm's heart's Fire breath).
 
 - Beside each ability is what it asks for once you choose it, such as `in a direction`.
-- An ability you cannot use right now is greyed out, with the reason: `you hold no shield`, `not
+- An ability you cannot use right now is greyed out, with the reason: `you have no knife`, `not
   usable yet` for a [skill](skills.md) whose use is not in the game yet, or `you are winded` while a
   [status effect](buffs.md) keeps you from it (while [raging](rage.md#no-holding-back), every
   ability that strikes no foe is: `you are raging`). One that works on
@@ -61,9 +61,6 @@ you never choose them, they work by themselves as you fight. They have their own
   you (see [What it mends](prayer.md#what-it-mends)). Pray too often and your god's wrath comes
   with the answer. On or next to an [altar](altars-forges-springs.md#praying-at-an-altar)
   it prays at the altar instead; at an old altar anyone may use it, with a faith or without.
-- **Shield bash**: anyone can bash with a shield (see [Weapon skills](weapon-skills.md)), so it is always in the menu,
-  and you can use it while you hold a shield. It strikes whoever stands in the direction you
-  choose, in the time of a blow.
 - **Skill uses**: a [skill](skills.md) that lets you do something puts its ability in the menu,
   in the skill's place among the Skills, once you are trained in it. These are **Disarm a trap**,
   **Listen at a door**, **Pick lock**, **Steal**, **Intimidate**, **Heal**, **Wedge a door**,
@@ -193,14 +190,13 @@ everything three times as slowly, 12 seconds a degree.
 If you use an ability often, you can give it a key in the [Controls](controls-rebinding.md) screen. None has a key by
 default. The names there are:
 
-- [shield bash](abilities.md#ability-shield-bash): "Bash with your shield"
 - [disarming](traps.md#disarming-traps): "Disarm a trap"
 - [picking a lock](doors.md#picking-locks): "Pick a lock"
 - [stealing](skill-uses.md#stealing): "Steal"
 - [throwing your voice](hearing.md#throwing-your-voice): "Throw your voice"
 
 The key uses the ability just as the menu would, asking for a direction or a place if it needs
-one. Without a shield, the bash key says so at once and takes no time. `a` ("Abilities") and `X`
+one. `a` ("Abilities") and `X`
 ("Use the last ability again") can be rebound like every key. Either of them also uses an ability
 that is being aimed at a place, as `Enter` does.
 

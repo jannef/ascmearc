@@ -2,10 +2,9 @@
 //! fields join attacks and Defence, `cost` slows every action, `blocks` refuses actions and greys
 //! out abilities, `follows` begins a status as another ends, and all of it saves and replays.
 
-use crate::ability::{Ability, OwnAbility, Unavailable};
+use crate::ability::{Ability, Unavailable};
 use crate::burden::Burden;
 use crate::combat::{Category, Defence, Profile};
-use crate::equipment;
 use crate::stats::Stat;
 use crate::status::Effect;
 use crate::test_support::{Scene, last_text, refuses, run, said as messages, scene, status};
@@ -243,54 +242,29 @@ fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
     // Anything else goes on: a step.
     assert!(w.apply(&Action::Move(Dir::S)).took_turn);
     assert_eq!(w.state.player().pos, Pos::new(1, 2));
-    // With a shield to bash with, the shield bash is greyed out while it lasts, and refused.
+    // An ability that costs a blocked action is greyed out while it lasts, and refused.
     let mut w = world(ALONE);
-    let player = w.player_id();
     let content = w.content().clone();
-    let buckler = content.object_id("buckler").expect("a buckler");
-    let me = w.state.actors.get_mut(&player).expect("the player");
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(buckler, 1), &content);
-    let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, me.equipment(), buckler).expect("a hand");
-    me.edit(&content).inventory.put_on(
-        &equipment::slots_taken(&content, buckler, slot),
-        item,
-        &content,
-    );
-    run(&mut w, "afflict:fumbling");
-    let fumbling = status(&w, "fumbling");
-    let bash = |w: &World| {
+    w.player_takes("vigour", None);
+    let vigour = |w: &World| {
         (w.perception().abilities().into_iter())
-            .find(|a| a.ability == Ability::ShieldBash)
-            .expect("everyone can bash")
+            .find(|a| a.ability == Ability::Vigour)
+            .expect("the talent's")
+            .unavailable
     };
-    assert_eq!(
-        bash(&w),
-        OwnAbility {
-            ability: Ability::ShieldBash,
-            source: crate::ability::Source::WeaponSkill,
-            unavailable: Some(Unavailable::While(fumbling)),
-        }
-    );
-    let why = Unavailable::While(fumbling);
+    assert_eq!(vigour(&w), None);
+    run(&mut w, "afflict:restless");
+    let why = Unavailable::While(status(&w, "restless"));
+    assert_eq!(vigour(&w), Some(why));
     assert_eq!(
         crate::test_support::english_of(&content, &why.reason(&content)),
-        "you are fumbling"
+        "you are restless"
     );
-    assert_eq!(why.id(&content), "while:fumbling");
-    refuses(
-        &mut w,
-        Action::Bash(Dir::E),
-        "You cannot fight while fumbling.",
-    );
-    // Worn off, the bash is back.
+    assert_eq!(why.id(&content), "while:restless");
+    refuses(&mut w, "use:vigour", "You cannot hold back while restless.");
+    // Worn off, it is back.
     run(&mut w, "wait*10");
-    assert_eq!(effect(&w, player, "fumbling"), None);
-    // With nobody beside to bash.
-    let none = Unavailable::NoTarget(crate::beside::Target::Foe);
-    assert_eq!(bash(&w).unavailable, Some(none));
+    assert_eq!(vigour(&w), None);
 }
 
 #[test]

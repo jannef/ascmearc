@@ -10,7 +10,9 @@ use crate::combat::Category;
 use crate::content::{Grip, ObjectId, WeaponSkillId};
 use crate::equipment;
 use crate::replay::Replay;
-use crate::test_support::{CONTENT as BUILTIN, Rolled, Scene, rig_each, rig_hits, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, Rolled, Scene, rig_each, rig_hits, scene, started_to_hit,
+};
 use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
 
@@ -318,21 +320,19 @@ fn styles_train_only_in_their_configuration() {
     assert_eq!(training(&w, "sword_and_board"), Trained::default());
     // Its marks are the weapon's: the same rules, the same curve.
     assert_eq!(training(&w, "duelist"), training(&w, "long_blades"));
-    // With a buckler beside it: sword and board, not duelist; a bash trains it too.
+    // With a buckler beside it: sword and board, not duelist.
     let mut w = yard();
     arm(&mut w, &["st_sword", "st_buckler"]);
-    for action in ["move:E", "move:E", "bash:E", "bash:E"] {
-        w.apply(&parse_actions(action).expect("an action")[0]);
-    }
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
     assert!(training(&w, "sword_and_board") != Trained::default());
     assert_eq!(training(&w, "duelist"), Trained::default());
-    // A buckler alone is no style: bashing trains shield bashing only.
+    // A buckler alone is no style: the bare hand strikes, and trains unarmed only.
     let mut w = yard();
     arm(&mut w, &["st_buckler"]);
-    for _ in 0..4 {
-        w.apply(&parse_actions("bash:E").expect("a bash")[0]);
-    }
-    assert!(training(&w, "shield_bash") != Trained::default());
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
+    assert!(training(&w, "unarmed") != Trained::default());
     let styles: Vec<_> = (w.state.player().weapon_skills.trained())
         .filter(|(s, _)| w.content().weapon_skills().skill(*s).is_style())
         .collect();
@@ -714,10 +714,9 @@ fn starting_styles_roll_from_their_own_stream_and_move_no_other_roll() {
 /// the world, and its replay.
 fn twin_blades() -> (Arc<Content>, World, Replay) {
     let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"st_sword\", \"st_dagger\"]\n";
-    let mut w = ground(YARD).level(pile).world();
-    let content = w.content().clone();
     let actions = "pickup equip:main_hand:a equip:off_hand:b move:E*2";
-    rig_hits(&mut w, actions);
+    let mut w = started_to_hit(&ground(YARD).level(pile).world(), actions);
+    let content = w.content().clone();
     let mut replay = Replay::new(&w);
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);

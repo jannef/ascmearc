@@ -5,6 +5,7 @@ expression: shown
  You learn Clotting.
  Your thoughts run keen and clear.
 
+
             ┌─ Abilities ──────────────────────────────────────────────────────────────┐
             │                                                                          │
             │ Faith                                                                    │
@@ -18,13 +19,11 @@ expression: shown
             │   f  Scribe            a scroll of a spell you know                      │
             │   g  Salvage           on something you carry                            │
             │   h  Make do and mend  nothing to mend                                   │
-            │ Weapon skills                                                            │
-            │   i  Shield bash       you hold no shield                                │
             │                                                                          │
             │ A crackle of lightning from your fingers toward a place you aim at: it   │
             │ strikes the first creature in its way. Range 5.                          │
             │                                                                          │
             │                                                                          │
             │                                                                          │
-            │ a-i or Enter use   Esc close                                             │
+            │ a-h or Enter use   Esc close                                             │
             └──────────────────────────────────────────────────────────────────────────┘

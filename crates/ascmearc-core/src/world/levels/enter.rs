@@ -135,7 +135,7 @@ impl World {
                 (_, StairsDir::Up, _) => self.up_here(&level.record.id, stairs),
             });
         }
-        parts.extend(self.arrival_features());
+        parts.extend(self.tell_features());
         // Goods for sale say their price.
         parts.extend(match self.state.current().objects_at(to) {
             [] => None,

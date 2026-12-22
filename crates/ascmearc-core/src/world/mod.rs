@@ -56,7 +56,7 @@
 //! Weapon skills ([`crate::weapon_skills`], `fight.rs`): every attack
 //! draws on a skill (the weapon's, unarmed, thrown, shield bashing) for its to-hit, damage,
 //! threat, and cost, and the player's hits earn marks toward its next rank
-//! ("You feel more skilled with daggers."). A shield bash ([`Action::Bash`]) is a blow with a
+//! ("You feel more skilled with daggers."). A shield bash (`Actor::bash`) is a blow with a
 //! held shield.
 //! Digging (`dig.rs`): walls that break give way to a digging tool, turn after turn like a rest,
 //! and to explosions stronger than they are hard; they become rubble.
@@ -1846,7 +1846,6 @@ impl World {
             Action::Pay(then) => return self.pay_then(*then, events),
             Action::Equip { slot, item } => return self.equip(slot, *item),
             Action::Remove(slot) => return self.remove(slot),
-            Action::Bash(dir) => return self.bash(*dir, events),
             Action::Fire(at) => return self.fire(*at, events),
             Action::Throw { item, at } => return self.throw(*item, *at, events),
             Action::Rest(goal) => {

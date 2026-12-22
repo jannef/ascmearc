@@ -200,6 +200,39 @@ pub fn label_in(content: &Content, name: impl Into<Arg>) -> String {
     word_in(content, name, ascmearc_core::lang::LABEL_FORM)
 }
 
+/// The description of `id` of a `kind` of data ("talent", "race") in the current language.
+pub fn description(kind: &str, id: &str) -> String {
+    data_line(ascmearc_core::content::data_line::description(kind, id))
+}
+
+/// `parts` joined with ` · ` into lines of at most `width` characters, a new line where the next
+/// part would not fit: `Age 27 · born 3 Seedtide 1417 · year of the Fire Manticore`.
+pub fn fit_parts(parts: &[String], width: i32) -> Vec<String> {
+    fit_joined(parts, " · ", width)
+}
+
+/// `parts` joined with `sep` into lines of at most `width` characters, a new line where the next
+/// part would not fit.
+pub fn fit_joined<S: AsRef<str>>(
+    parts: impl IntoIterator<Item = S>,
+    sep: &str,
+    width: i32,
+) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for part in parts {
+        let part = part.as_ref();
+        let len = |s: &str| s.chars().count() as i32;
+        match lines.last_mut() {
+            Some(line) if len(line) + len(sep) + len(part) <= width => {
+                line.push_str(sep);
+                line.push_str(part);
+            }
+            _ => lines.push(part.to_string()),
+        }
+    }
+    lines
+}
+
 #[cfg(test)]
 thread_local! {
     /// The language this thread's UI text is shown in, English as its fallback: the screen

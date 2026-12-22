@@ -24,6 +24,7 @@ use crate::msg;
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::wealth::{self, PurseSpec, Source};
+use crate::world::items::carry;
 use crate::world::{Actor, ActorId, Spent, World};
 
 /// What came of [`World::identify`].
@@ -83,8 +84,8 @@ impl World {
     /// Takes no time; says what each turned out to be, or that there was nothing to learn.
     pub(in crate::world) fn identify_dev(&mut self, positions: &Positions) -> Spent {
         let len = self.state.player().inventory.len();
-        let Some(chosen) = self.chosen(positions, len, msg::items::CARRY_NO_SUCH_THING) else {
-            return Spent::Nothing;
+        let Some(chosen) = carry::chosen(positions, len) else {
+            return self.refuse(msg::items::CARRY_NO_SUCH_THING);
         };
         let learned = (chosen.iter())
             .filter(|&i| matches!(self.identify(i), Identified::Now(_)))

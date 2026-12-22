@@ -48,7 +48,8 @@ impl World {
         self.step_onto_trap(at, self.state.player, events)
     }
 
-    /// Whether the player avoids a known trap at `at` (module docs); says so if they do.
+    /// Whether the player avoids a known trap at `at` (module docs); if they do, says so
+    /// and trains Dodge.
     fn sidesteps(&mut self, at: Pos) -> bool {
         let level = self.state.current();
         // Feet no trap springs under need no sidestep, nor its draw (`trapwise.rs`).

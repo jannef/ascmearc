@@ -3,6 +3,7 @@
 //! nothing, no lean and no deed, the hooks, the shares of the draw, exhaustion, the explosion,
 //! and a spent altar kept as terrain alone.
 
+use super::outcome::states_on;
 use crate::ability::Ability;
 use crate::alignment::Score;
 use crate::content::{Amount, OutcomeDef, OutcomeKind, OutcomeTable};
@@ -341,27 +342,32 @@ fn favour_gives_experience() {
 }
 
 #[test]
-fn hunger_moves_one_state_and_never_past_satiated_or_into_starving() {
+fn hunger_moves_by_states_and_never_past_satiated_or_into_starving() {
+    use crate::hunger::Hunger::{Bloated, Fainting, Hungry, NotHungry, Satiated, Starving, Weak};
+    for (at, states, to) in [
+        (NotHungry, 1, Satiated),
+        (NotHungry, 2, Satiated),
+        (NotHungry, -1, Hungry),
+        (Hungry, -2, Fainting),
+        (Weak, -8, Fainting),
+        (Fainting, 1, Weak),
+        // Beyond the ends already: no further, and back.
+        (Bloated, 1, Bloated),
+        (Bloated, -1, Satiated),
+        (Starving, -1, Starving),
+        (Starving, 1, Fainting),
+    ] {
+        assert_eq!(states_on(at, states), to, "{at:?} {states}");
+    }
+}
+
+#[test]
+fn an_outcome_feeds_the_player_a_state() {
     use crate::hunger::Hunger;
     let mut w = world("neutral", false);
-    let before = w.player_hunger().expect("hungers");
-    assert_eq!(before, Hunger::NotHungry);
+    assert_eq!(w.player_hunger(), Some(Hunger::NotHungry));
     befall(&mut w, "sated");
     assert_eq!(w.player_hunger(), Some(Hunger::Satiated));
-    befall(&mut w, "sated");
-    assert_eq!(
-        w.player_hunger(),
-        Some(Hunger::Satiated),
-        "never past Satiated"
-    );
-    for _ in 0..8 {
-        befall(&mut w, "hungry");
-    }
-    assert_eq!(
-        w.player_hunger(),
-        Some(Hunger::Fainting),
-        "never into Starving"
-    );
 }
 
 #[test]

@@ -4,6 +4,7 @@ expression: shown
 ---
  Welcome to Showcase. Press┌─ Controls ────────────────────────────────────────────────────┐
                            │                                                             ↑ │
+                           │   Use the last ability again           X                      │
                            │   Pay the shopkeeper                   p                      │
                            │   Use a tool (dig, light, smoke)       u                      │
                            │   Chat                                 C                      │
@@ -27,7 +28,6 @@ expression: shown
                            │   Previous info page                   (none)                 │
                            │                                                               │
                            │ Ability keys (all in the abilities menu too)                  │
-                           │   Bash with your shield                (none)                 │
                            │   Throw your voice                     (none)                 │
                            │   Disarm a trap                        (none)                 │
                            │   Pick a lock                          (none)                 │
