@@ -283,7 +283,6 @@ use crate::time::{Duration, GameTime};
 use crate::weapon_skills::WeaponSkills;
 use crate::weather;
 use serde::{Deserialize, Serialize};
-use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -1623,9 +1622,9 @@ impl World {
                 self.perceive(&mut events);
             }
             Spent::Rest(until, goal) => self.rest(until, goal, &mut events),
-            Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, Cell::new(None)))),
+            Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, None))),
             Spent::RunToStairs(way) => {
-                let toward = Toward::Stairs(way, Cell::new(false), self.counts.said);
+                let toward = Toward::Stairs(way, false, self.counts.said);
                 run = Some(self.begin_run(toward));
             }
             Spent::Meal(dish) => self.dine(dish, &mut events),
@@ -1772,6 +1771,12 @@ impl World {
         self.counts.said += 1;
     }
 
+    /// Says `why` the player's action is refused: it takes no time.
+    fn refuse(&mut self, why: impl Into<Msg>) -> Spent {
+        self.say(why);
+        Spent::Nothing
+    }
+
     /// Logs a message that does not stop a rest; logged during a long action, the message line
     /// passes over it ([`crate::lang::Entry::passing`]).
     fn note(&mut self, msg: impl Into<Msg>) {
@@ -1813,7 +1818,9 @@ impl World {
         let (done, kind) = match action {
             Action::Move(dir) => return self.player_moves(*dir, events),
             Action::Run(dir) => return self.start_running(*dir, events),
-            Action::RunToStairs(way) => return self.start_running_to_stairs(*way),
+            Action::RunToStairs(way) => {
+                return (self.start_running_to_stairs(*way)).unwrap_or_else(|why| self.refuse(why));
+            }
             Action::Open(dir) => return self.open_door(here.step(*dir), events),
             Action::Kick(dir) => return self.kick(*dir, events),
             Action::PickLock(dir) => return self.pick_lock(*dir, events),
@@ -1842,7 +1849,9 @@ impl World {
             Action::Bash(dir) => return self.bash(*dir, events),
             Action::Fire(at) => return self.fire(*at, events),
             Action::Throw { item, at } => return self.throw(*item, *at, events),
-            Action::Rest(goal) => return self.start_rest(*goal),
+            Action::Rest(goal) => {
+                return self.start_rest(*goal).unwrap_or_else(|why| self.refuse(why));
+            }
             Action::Encounter(choice) => return self.answer_encounter(*choice),
             Action::Parting(choice) => return self.answer_parting(*choice),
             Action::Chat(dir) => return self.chat(*dir, events),

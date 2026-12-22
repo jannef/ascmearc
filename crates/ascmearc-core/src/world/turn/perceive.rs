@@ -5,7 +5,7 @@
 use crate::action::{AttackKind, Breach, DiseaseNews, Event, MissileEnd};
 use crate::content::{CreatureId, TrapEffect, data_line};
 use crate::geom::Pos;
-use crate::lang::Msg;
+use crate::lang::{MessageId, Msg};
 use crate::msg;
 use crate::noise;
 use crate::perception::{Perception, VIEW_RADIUS};
@@ -70,18 +70,25 @@ impl World {
         seen
     }
 
-    /// Phase 4: recomputes perception, updates memory, tells the player about a special room they
-    /// are in for the first time and the feature of the ground they arrived on, says what news they heard and how the weather changed, reports
-    /// the attacks they perceived, and drops events they did not see.
-    pub(in crate::world) fn perceive(&mut self, events: &mut Vec<Event>) {
-        let now = self.state.time;
-        // The ice of the moment (after a skip or on arrival), under the weather it had.
+    /// Brings the level the player is on up to the clock, before it is looked at: the ice of the
+    /// moment (after a skip or on arrival, under the weather it had), a dev weather past its
+    /// time, fires burnt out, and food rotted away.
+    fn catch_up(&mut self) {
         self.update_ice();
-        if self.state.weather_override.is_some_and(|o| o.until <= now) {
-            self.state.weather_override = None;
-        }
+        let now = self.state.time;
+        self.state.weather_override = (self.state.weather_override).filter(|o| o.until > now);
         self.burn_out();
         self.rot_away();
+    }
+
+    /// Phase 4: brings the level up to the clock ([`World::catch_up`]), then recomputes
+    /// perception with the player's look (which rolls whom and what they notice), updates memory,
+    /// tells the player about a special room they are in for the first time and the feature of
+    /// the ground they arrived on, says what news they heard (which trains their hearing) and how
+    /// the weather changed, reports the attacks they perceived, and drops events they did not see.
+    pub(in crate::world) fn perceive(&mut self, events: &mut Vec<Event>) {
+        self.catch_up();
+        let now = self.state.time;
         let before = self.weather_seen();
         let then = std::mem::replace(&mut self.perceived_at, now);
         let dazzled = self.perception.dazzled();
@@ -104,18 +111,17 @@ impl World {
         self.announce_feature();
         self.hear();
         self.say_mutters();
-        if let (Some(from), Some(to)) = (before, self.weather_seen()) {
-            self.weather_news(from, to);
+        if let (Some(from), Some(to)) = (before, self.weather_seen())
+            && let Some((line, stops_rest)) = weather_line(from, to)
+        {
+            self.tell(line, stops_rest);
         }
         self.birthday_news(then);
-        let reports = self.perceive_events(events);
+        events.extend(self.action.death.take());
+        let (reports, strikers) = self.perceive_events(events);
         self.struck_unnoticed.clear();
         for (text, stops_rest) in reports {
-            if stops_rest {
-                self.say(text);
-            } else {
-                self.note(text);
-            }
+            self.tell(text, stops_rest);
         }
         // What kills earned the player meanwhile (a creature their wound bled to death), and a
         // weapon skill a blocked blow raised (`fight.rs`).
@@ -124,8 +130,21 @@ impl World {
         self.first_sight();
         let me = self.state.player;
         if (events.iter()).any(|e| matches!(e, Event::Died { actor, .. } if *actor == me)) {
+            // What killed the player is known only if they saw its kind strike them.
+            if let Some(death) = &mut self.state.death {
+                death.by = death.by.filter(|by| strikers.contains(by));
+            }
             let you = fight::End::You(self.you());
             self.say(fight::death_message(&you, msg::combat::VERB_DIES));
+        }
+    }
+
+    /// Says `text` if it stops a rest, else notes it.
+    fn tell(&mut self, text: impl Into<Msg>, stops_rest: bool) {
+        if stops_rest {
+            self.say(text);
+        } else {
+            self.note(text);
         }
     }
 
@@ -189,7 +208,8 @@ impl World {
     /// whatever its cause, is said and kept if the player sees where it happened ("The giant rat
     /// bleeds to death."), and only kept if it was said with the blow
     /// ([`ActionState::told`](crate::world::turn::scratch::ActionState::told)). The player's own
-    /// is said by [`World::perceive`], last, and settles whether they saw what killed them.
+    /// is said by [`World::perceive`], last. Returns, too, the types of those the player saw
+    /// strike them.
     /// An attack on the player stops a rest; others' attacks and deaths only within
     /// [`World::stop_within`] of them. The player's own status effects are said as
     /// they begin (stopping a rest) and end (not stopping one); their diseases as they show and
@@ -199,17 +219,15 @@ impl World {
     /// if the player sees its cell, and one blasted open is said ("The wall collapses!"; digging
     /// says its own).
     pub(in crate::world) fn perceive_events(
-        &mut self,
+        &self,
         events: &mut Vec<Event>,
-    ) -> Vec<(Msg, bool)> {
+    ) -> (Vec<(Msg, bool)>, Vec<CreatureId>) {
         use fight::{End, Guard, Words, attack_message, death_message};
         let player = self.state.player;
         let content = self.content.clone();
         let mut reports: Vec<(Msg, bool)> = Vec::new();
-        events.extend(self.action.death.take());
         // The types of those the player saw strike them.
         let mut strikers: Vec<CreatureId> = Vec::new();
-        let mut dies = false;
         let mut collapsed = 0;
         let perception = &self.perception;
         // Others' fights and deaths stop a rest only within close reach of the player (`rest.rs`):
@@ -442,11 +460,7 @@ impl World {
                 actor == player
             }
             Event::Died { actor, at, of } => {
-                if actor == player {
-                    dies = true;
-                    return true;
-                }
-                if self.action.told.contains(&actor) {
+                if actor == player || self.action.told.contains(&actor) {
                     return true;
                 }
                 let seen = perception.sees_actors_at(at);
@@ -525,15 +539,12 @@ impl World {
                 seen
             }
         });
-        if let Some(death) = self.state.death.as_mut().filter(|_| dies) {
-            death.by = death.by.filter(|by| strikers.contains(by));
-        }
         match collapsed {
             0 => {}
             1 => reports.push((msg::turn::WALL_COLLAPSES.into(), true)),
             _ => reports.push((msg::turn::WALLS_COLLAPSE.into(), true)),
         }
-        reports
+        (reports, strikers)
     }
 
     /// A message for each sound the player perceives that is news ([`noise::news`]): a patrol
@@ -562,10 +573,7 @@ impl World {
         for sound in told.iter().filter(|s| s.kind != noise::SoundKind::Voice) {
             let text = sound.message(viewer);
             if !said.contains(&text) {
-                match sound.kind.calm() {
-                    true => self.note(text.clone()),
-                    false => self.say(text.clone()),
-                }
+                self.tell(text.clone(), !sound.kind.calm());
                 said.push(text);
             }
         }
@@ -581,50 +589,35 @@ impl World {
             self.train(Use::Overhear);
         }
     }
+}
 
-    /// A message when the weather the player sees changes under the open sky (never on
-    /// arriving there: the status bar shows it), each a weather and whether it snows. Rain or
-    /// snow starting or growing heavier (turning to the other's heavy kind too) stops a rest;
-    /// clouds gathering or parting, and rain or snow easing, stopping, or turning to the other
-    /// no heavier, are only logged.
-    pub(super) fn weather_news(&mut self, from: (Weather, bool), to: (Weather, bool)) {
-        use Weather::{Clear, HeavyRain, Overcast, Rain};
-        let text = match (from, to) {
-            ((_, false), (_, false)) => return self.rain_news(from.0, to.0),
-            ((Rain | HeavyRain, false), (Rain | HeavyRain, true)) => msg::turn::RAIN_TURNS_TO_SNOW,
-            ((Rain | HeavyRain, true), (Rain | HeavyRain, false)) => msg::turn::SNOW_TURNS_TO_RAIN,
-            ((Clear | Overcast, _), (Rain | HeavyRain, true)) => msg::turn::STARTS_TO_SNOW,
-            ((Rain, true), (HeavyRain, true)) => msg::turn::SNOW_GROWS_HEAVY,
-            ((HeavyRain, true), (Rain, true)) => msg::turn::SNOW_EASES,
-            ((Rain | HeavyRain, true), (Overcast, _)) => msg::turn::SNOW_STOPS,
-            ((Rain | HeavyRain, true), (Clear, _)) => msg::turn::SNOW_STOPS_SKY_CLEARS,
-            _ => return,
-        };
-        if to.0.is_rain() && to.0 > from.0 {
-            self.say(text);
-        } else {
-            self.note(text);
-        }
-    }
-
-    /// The rain's news: [`World::weather_news`] where no snow falls.
-    fn rain_news(&mut self, from: Weather, to: Weather) {
-        use Weather::{Clear, HeavyRain, Overcast, Rain};
-        let text = match (from, to) {
-            (Clear, Overcast) => msg::turn::CLOUDS_GATHER,
-            (Overcast, Clear) => msg::turn::SKY_CLEARS,
-            (Clear | Overcast, Rain) => msg::turn::STARTS_TO_RAIN,
-            (Clear | Overcast, HeavyRain) => msg::turn::STARTS_TO_POUR,
-            (Rain, HeavyRain) => msg::turn::RAIN_GROWS_HEAVY,
-            (HeavyRain, Rain) => msg::turn::RAIN_EASES,
-            (Rain | HeavyRain, Overcast) => msg::turn::RAIN_STOPS,
-            (Rain | HeavyRain, Clear) => msg::turn::RAIN_STOPS_SKY_CLEARS,
-            _ => return,
-        };
-        if to.is_rain() && to > from {
-            self.say(text);
-        } else {
-            self.note(text);
-        }
-    }
+/// The line for a change of the weather the player sees under the open sky (never on arriving
+/// there: the status bar shows it), each a weather and whether it snows, and whether it stops a
+/// rest: rain or snow starting or growing heavier (turning to the other's heavy kind too) does;
+/// clouds gathering or parting, and rain or snow easing, stopping, or turning to the other no
+/// heavier, do not.
+pub(super) fn weather_line(
+    (from, snowed): (Weather, bool),
+    (to, snows): (Weather, bool),
+) -> Option<(MessageId, bool)> {
+    use Weather::{Clear, HeavyRain, Overcast, Rain};
+    let line = match (from, to) {
+        (Clear, Overcast) => msg::turn::CLOUDS_GATHER,
+        (Overcast, Clear) => msg::turn::SKY_CLEARS,
+        (Rain | HeavyRain, Rain | HeavyRain) if snows && !snowed => msg::turn::RAIN_TURNS_TO_SNOW,
+        (Rain | HeavyRain, Rain | HeavyRain) if snowed && !snows => msg::turn::SNOW_TURNS_TO_RAIN,
+        (Clear | Overcast, Rain | HeavyRain) if snows => msg::turn::STARTS_TO_SNOW,
+        (Clear | Overcast, Rain) => msg::turn::STARTS_TO_RAIN,
+        (Clear | Overcast, HeavyRain) => msg::turn::STARTS_TO_POUR,
+        (Rain, HeavyRain) if snows => msg::turn::SNOW_GROWS_HEAVY,
+        (Rain, HeavyRain) => msg::turn::RAIN_GROWS_HEAVY,
+        (HeavyRain, Rain) if snows => msg::turn::SNOW_EASES,
+        (HeavyRain, Rain) => msg::turn::RAIN_EASES,
+        (Rain | HeavyRain, Overcast) if snowed => msg::turn::SNOW_STOPS,
+        (Rain | HeavyRain, Overcast) => msg::turn::RAIN_STOPS,
+        (Rain | HeavyRain, Clear) if snowed => msg::turn::SNOW_STOPS_SKY_CLEARS,
+        (Rain | HeavyRain, Clear) => msg::turn::RAIN_STOPS_SKY_CLEARS,
+        _ => return None,
+    };
+    Some((line, to.is_rain() && to > from))
 }

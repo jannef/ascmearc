@@ -5,7 +5,7 @@
 use crate::action::{Event, MAX_REST, Rest};
 use crate::content::{ActionKind, LevelKind, StatUse};
 use crate::geom::Pos;
-use crate::lang::Msg;
+use crate::lang::{MessageId, Msg};
 use crate::light::Sun;
 use crate::msg;
 use crate::perception::VIEW_RADIUS;
@@ -164,7 +164,7 @@ impl World {
     }
 
     /// A long action's watch as it begins ([`World::keep_at`]): who is in view, and what was said.
-    pub(in crate::world) fn keep_begin(&mut self) -> Keep {
+    pub(in crate::world) fn keep_begin(&self) -> Keep {
         Keep {
             said: self.counts.said,
             // What is noted meanwhile passes the message line by, but for the last
@@ -383,10 +383,11 @@ impl World {
     }
 
     /// When a rest toward `goal` ends: a rest for a while at most [`MAX_REST`] from now, one to
-    /// dawn or dusk at the sun's crossing, even past that.
-    pub(in crate::world) fn start_rest(&mut self, goal: Rest) -> Spent {
-        if self.refused_afloat(msg::turn::CANNOT_REST_IN_DEEP_WATER) {
-            return Spent::Nothing;
+    /// dawn or dusk at the sun's crossing, even past that. Refused in deep water, and at that
+    /// very moment.
+    pub(in crate::world) fn start_rest(&self, goal: Rest) -> Result<Spent, MessageId> {
+        if self.swimming() {
+            return Err(msg::turn::CANNOT_REST_IN_DEEP_WATER);
         }
         let now = self.state.time;
         // Sunrise and sunset are solved from the sun's path on demand; where the sun neither
@@ -399,9 +400,8 @@ impl World {
         };
         let until = crossing.unwrap_or(now + MAX_REST);
         if until == now {
-            self.say(msg::turn::DO_NOT_REST);
-            return Spent::Nothing;
+            return Err(msg::turn::DO_NOT_REST);
         }
-        Spent::Rest(until, goal)
+        Ok(Spent::Rest(until, goal))
     }
 }
