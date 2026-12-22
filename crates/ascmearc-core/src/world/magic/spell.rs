@@ -100,19 +100,10 @@ pub(crate) fn burst_cells(center: Pos, radius: i32, opaque: impl Fn(Pos) -> bool
     if opaque(center) {
         return Vec::new();
     }
-    let radius = radius.max(0);
-    let los = LineOfSight::compute(center, radius, &opaque);
-    let r2 = radius2(radius);
-    let mut cells = Vec::new();
-    for y in center.y - radius..=center.y + radius {
-        for x in center.x - radius..=center.x + radius {
-            let p = Pos::new(x, y);
-            if p.dist2(center) <= r2 && los.contains(p) && !opaque(p) {
-                cells.push(p);
-            }
-        }
-    }
-    cells
+    LineOfSight::compute(center, radius, &opaque)
+        .cells()
+        .filter(|&p| !opaque(p))
+        .collect()
 }
 
 /// The cells a cone from `from` toward `toward` reaches, `length` cells long: within that distance
@@ -125,23 +116,16 @@ pub fn cone_cells(from: Pos, toward: Pos, length: i32, opaque: impl Fn(Pos) -> b
     if (dx, dy) == (0, 0) {
         return Vec::new();
     }
-    let length = length.max(0);
-    let los = LineOfSight::compute(from, length, &opaque);
-    let r2 = radius2(length);
     let way = dx * dx + dy * dy;
-    let mut cells = Vec::new();
-    for y in from.y - length..=from.y + length {
-        for x in from.x - length..=from.x + length {
-            let p = Pos::new(x, y);
-            let (vx, vy) = (i64::from(x - from.x), i64::from(y - from.y));
-            let dot = vx * dx + vy * dy;
-            let inside = dot > 0 && 2 * dot * dot >= (vx * vx + vy * vy) * way;
-            if p != from && inside && p.dist2(from) <= r2 && los.contains(p) && !opaque(p) {
-                cells.push(p);
-            }
-        }
-    }
-    cells
+    let inside = |p: Pos| {
+        let (vx, vy) = (i64::from(p.x - from.x), i64::from(p.y - from.y));
+        let dot = vx * dx + vy * dy;
+        dot > 0 && 2 * dot * dot >= (vx * vx + vy * vy) * way
+    };
+    LineOfSight::compute(from, length, &opaque)
+        .cells()
+        .filter(|&p| inside(p) && !opaque(p))
+        .collect()
 }
 
 /// The cells a bolt from `from` toward `to` runs over: the straight line after `from` up to and

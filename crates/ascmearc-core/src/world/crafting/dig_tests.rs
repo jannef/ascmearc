@@ -109,13 +109,14 @@ fn work_follows_power_and_strength() {
 #[test]
 fn a_tool_goes_in_the_tool_slot_and_digs_from_there() {
     let content = content_of(CELLAR, LIT, "");
+    let ready = |w: &World| w.state.player().dig_tool(&w.content).map(|(tool, _)| tool);
     let mut w = World::new(content.clone(), "cellar", None).expect("world");
     w.learn_mining();
     run(&mut w, "pickup");
     // Not ready yet: nothing to dig with, and no time passes.
     assert_eq!(dig(&mut w, "E"), 0);
     assert_eq!(last_message(&w), "You have no digging tool ready.");
-    assert_eq!(w.perception().ready_to_dig(), None);
+    assert_eq!(ready(&w), None);
     run(&mut w, "equip:main_hand:a");
     assert_eq!(last_message(&w), "A pick-axe does not go there.");
     run(&mut w, "equip:tool:a");
@@ -128,10 +129,10 @@ fn a_tool_goes_in_the_tool_slot_and_digs_from_there() {
             .as_deref(),
         Some("in use")
     );
-    assert_eq!(w.perception().ready_to_dig(), content.object_id("pick_axe"));
+    assert_eq!(ready(&w), content.object_id("pick_axe"));
     // A swap: the mattock takes its place.
     run(&mut w, "equip:tool:b");
-    assert_eq!(w.perception().ready_to_dig(), content.object_id("mattock"));
+    assert_eq!(ready(&w), content.object_id("mattock"));
 }
 
 #[test]

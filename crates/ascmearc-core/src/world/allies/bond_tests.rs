@@ -145,8 +145,7 @@ fn the_shared_sight_is_the_companions_eyes_plus_its_nose() {
             if level.is_opaque(&w.content, p) {
                 continue;
             }
-            let hound_sees =
-                sight::sees_by(&w.state, &w.content, &mut w.lights, &los, &eye, p).is_some();
+            let hound_sees = sight::sees(&w.state, &w.content, &mut w.lights, &los, &eye, p);
             let expected = alone.in_sight(p) || hound_sees || nose.contains(&p);
             assert_eq!(shared.in_sight(p), expected, "cell {p:?}");
             by_hound += usize::from(hound_sees && !alone.in_sight(p));

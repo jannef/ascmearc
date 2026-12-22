@@ -102,7 +102,7 @@ fn sight_reaches(
     let stops = level.sight_stops(content, me.pos, state.time);
     let in_sight = crate::fov::reveals(me.pos, reach, stops, at);
     let eye = me.eyes(content, &content.vision_profiles()[def.vision]);
-    sight::sees_from(state, content, lights, me.pos, in_sight, &eye, at).is_some()
+    sight::sees_from(state, content, lights, me.pos, in_sight, &eye, at)
 }
 
 impl World {

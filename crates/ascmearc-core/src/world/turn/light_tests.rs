@@ -208,7 +208,8 @@ pub(in crate::world) fn check_invariants(world: &World) -> Result<(), TestCaseEr
             prop_assert_eq!(light.uv, 0, "UV is never exposed to eyes without UV sight");
         }
         // A sanctuary's glow adds to the ambient light; a wall carries no light of its own.
-        let ambient = view.ambient();
+        let ambient =
+            (view.vision()).perceive(world.state.current().record_at(view.viewer()).ambient);
         let base = view.base_light(p).expect("visible");
         let glow = world.effects_at(view.level_id(), p).glow();
         let glow = view.vision().perceive(glow);
@@ -278,7 +279,10 @@ fn darkness_hides_everything_but_the_players_cell() {
 fn ambient_light_lights_everything_in_sight() {
     let w = world_with("######\n#@...#\n######\n", [60, 60, 60, 0], "normal");
     let view = w.perception();
-    assert_eq!(view.ambient(), Light::new(60, 60, 60, 0));
+    assert_eq!(
+        view.base_light(view.viewer()),
+        Some(Light::new(60, 60, 60, 0))
+    );
     for x in 0..6 {
         assert!(visible(&view, Pos::new(x, 1)), "({x}, 1)");
     }
@@ -366,9 +370,10 @@ fn light_beyond_a_sources_reach_is_dark_to_every_rule() {
             Light::DARK,
             "{p}: creature sight and Stealth find it dark"
         );
-        let lit = crate::sight::lit_for(&w.state, w.content(), &mut cold, eye, p);
+        let me = w.player_pos();
+        let seen = crate::sight::sees_from(&w.state, w.content(), &mut cold, me, true, eye, p);
         assert!(
-            !lit,
+            !seen,
             "{p}: a creature with the same eyes sees nothing on it"
         );
     }
