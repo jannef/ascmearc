@@ -143,3 +143,20 @@ fn every_creature_of_the_undead_faction_is_undead() {
         );
     }
 }
+
+/// A reader outside every campaign meets the shared types alone, one inside meets its own too.
+#[test]
+fn a_campaigns_types_are_met_in_it_alone() {
+    let c = builtin();
+    let owners = |campaign| -> Vec<Option<&str>> {
+        let ids = c.traits().iter().map(|t| t.id.as_str());
+        ids.flat_map(|id| c.kinds_in(id, campaign))
+            .map(|k| c.creature(k).campaign.as_deref())
+            .collect()
+    };
+    for campaign in [None, Some("showcase")] {
+        let owners = owners(campaign);
+        assert!(owners.contains(&None) && owners.contains(&campaign));
+        assert!(owners.iter().all(|o| o.is_none() || *o == campaign));
+    }
+}

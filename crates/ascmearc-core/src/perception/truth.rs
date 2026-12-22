@@ -268,7 +268,7 @@ impl<'a> PerceptionView<'a> {
         let (CellView::Visible(t) | CellView::Remembered(t)) = self.cell(p) else {
             return false;
         };
-        crate::ground::roofed(self.content, t, self.ground(p))
+        crate::ground::roofed(self.content, t, || self.ground(p))
     }
 
     /// The ground under the feature far below the air cell at `p` ([`Self::below`]), as
@@ -600,7 +600,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// Whether the player reads `stack`'s make: they are trained in the profession that works
-    /// its main material (`data/stock.toml`; the class-craftsperson design §3).
+    /// its main material (`data/stock.toml`; #2805 §3).
     fn reads_make(&self, stack: &Stack) -> bool {
         let content = self.content;
         (stack.parts(content).first())

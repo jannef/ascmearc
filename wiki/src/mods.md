@@ -24,7 +24,8 @@ same [text file](#text-mods) both apply: where they change the same line, the la
 
 If a mod is broken, **Apply** says what is wrong and the game keeps the mods it had. If a mod you
 had on is broken or missing when the game starts, the game starts without mods and the main menu
-tells you why.
+tells you why, each time you start it. To leave the mod off for good, open **Mods** and choose
+**Apply**.
 
 ## Mods and your saves
 

@@ -136,22 +136,6 @@ impl World {
         own.saturating_add(harder)
     }
 
-    /// What finding `hidden` at `at` takes the player: its difficulty, a hidden trap less the
-    /// talents' `trap_ease` (disarming is not eased).
-    pub(super) fn finding(&self, hidden: Hidden, at: Pos) -> i32 {
-        let ease = match hidden {
-            Hidden::Trap(_) => {
-                self.state
-                    .player()
-                    .talent_mods(&self.content)
-                    .delving
-                    .trap_ease
-            }
-            Hidden::Door(_) | Hidden::Mimic(_) | Hidden::Hollow => 0,
-        };
-        self.difficulty_of(hidden, at) - ease
-    }
-
     /// What the player adds to a check of `look` for `hidden`: the stat's modifier (of the
     /// effective score), the skill's benefit (Search's or Spot's; for a hidden
     /// trap Detect traps' in their place, both looks), and the race's bonus; less the passive
@@ -283,7 +267,7 @@ impl World {
         let hidden = self.hidden_near(reach);
         let mut found = false;
         for (at, hidden) in hidden {
-            let difficulty = self.finding(hidden, at);
+            let difficulty = self.difficulty_of(hidden, at);
             let modifier = self.search_modifier(Look::Active, hidden) + self.stone_find(at);
             if check(
                 &mut draw!(self, "search/active/{},{}", at.x, at.y),
@@ -320,7 +304,7 @@ impl World {
             if !self.notices(at, hidden) {
                 continue;
             }
-            let difficulty = self.finding(hidden, at);
+            let difficulty = self.difficulty_of(hidden, at);
             let modifier = self.search_modifier(Look::Passive, hidden) + self.stone_find(at);
             if check(
                 &mut draw!(self, "search/passive/{},{}", at.x, at.y),

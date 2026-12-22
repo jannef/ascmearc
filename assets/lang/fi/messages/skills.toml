@@ -60,8 +60,8 @@ picked_over = { text = "Tästä sienestä on jo kerätty.", of = "e346df" }
 read_magic = { text = "Luet {before:counted_ill} sidotun taian: {after:counted_nom}.", of = "596bde" }
 realise = { text = "Tajuat, että {before:counted_nom} on {after:counted_nom}.", of = "a9d193" }
 recognise = { text = "Tunnistat, mitä {before:counted_nom} on: {after:counted_nom}.", of = "5ec551" }
-search_broken_by = { text = "{came:bare}; lopetat etsittyäsi {time:bare}.", of = "999e41" }
-searched_nothing = { text = "Etsit {time:bare} etkä löydä mitään.", of = "d31268" }
+search_broken_by = { text = "{came:bare}; lopetat etsittyäsi {time:gen}.", of = "999e41" }
+searched_nothing = { text = "Etsit {time:gen} etkä löydä mitään.", of = "d31268" }
 secret_door = { text = "Löydät salaoven!", of = "594322" }
 set_off = { text = "Laukaiset {trap:acc}!", of = "4573be" }
 sounds_hollow = { text = "Seinä kumisee tässä ontolta.", of = "33465c" }
@@ -70,7 +70,7 @@ step_over = { text = "Astut kevyesti {trap:gen} yli.", of = "7d469b" }
 stole = { text = "Varastat {who:abl} {what:counted_acc}.", of = "b02fb4" }
 stop_foraging = { text = "Lopetat ruoan etsimisen.", of = "7876e1" }
 stop_gathering = { text = "Lopetat keräämisen.", of = "7f0957" }
-stop_searching = { text = "Lopetat etsittyäsi {time:bare}.", of = "8d7c35" }
+stop_searching = { text = "Lopetat etsittyäsi {time:gen}.", of = "8d7c35" }
 threaten = { text = "Uhkailet {who:par}.", of = "78c980" }
 wedge = { text = "Isket kiilan oven alle.", of = "40fb7d" }
 wedge_untrained = { text = "Et osaa kiilata ovea.", of = "442283" }

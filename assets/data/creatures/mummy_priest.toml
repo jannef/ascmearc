@@ -1,7 +1,6 @@
 # The undead roster (batch 2). A priest wrapped and laid in the tomb with the rites it once spoke,
-# risen still speaking them: a caster (its spells announced until magic is designed) whose touch is
-# cold and carries mummy rot. Its dry wrappings take fire all too well, and it was laid down with
-# things worth taking. Not yet in any dungeon's population: it waits for a tomb.
+# risen still speaking them: a caster whose touch is cold and carries mummy rot. Its dry wrappings
+# take fire all too well, and it was laid down with things worth taking.
 [[creature]]
 id = "mummy_priest"
 level = 20

@@ -1,8 +1,7 @@
 # The undead roster (batch 3). A sorcerer who would not die, its name from Old English līc, a
-# corpse: dry bones in rotting robes, a caster (its spells announced until magic is designed) whose
-# cold touch holds the living fast and dims their wits for good unless the will holds (a temple's
-# mending gives it back). It keeps things worth taking, opens doors, bleeds nothing, and leaves only
-# dust. Not yet in any dungeon's population.
+# corpse: dry bones in rotting robes, a caster whose cold touch holds the living fast and dims their
+# wits for good unless the will holds (a temple's mending gives it back). It keeps things worth
+# taking, opens doors, bleeds nothing, and leaves only dust. Not yet in any dungeon's population.
 [[creature]]
 id = "lich"
 level = 30

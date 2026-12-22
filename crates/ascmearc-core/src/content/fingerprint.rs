@@ -1,13 +1,16 @@
 //! The content fingerprint a save is pinned to.
 
 use super::table::{Record, Table};
-use super::{Content, ObjectId, campaign::of_path};
+use super::{
+    Content, ObjectId,
+    campaign::{of_path, ours},
+};
 use std::collections::BTreeSet;
 
 /// The ids of `table` up to the last a run of campaign `campaign` may meet: indices count, so only
 /// the other campaigns' rows after it go.
 fn numbered<'a, T: Record>(table: &'a Table<T>, campaign: &str) -> Vec<&'a str> {
-    let ours = |id: T::Id| of_path(table.file(id)).is_none_or(|c| c == campaign);
+    let ours = |id: T::Id| ours(of_path(table.file(id)), Some(campaign));
     let mut ids: Vec<_> = table.ids().collect();
     while ids.pop_if(|(id, _)| !ours(*id)).is_some() {}
     ids.into_iter().map(|(_, row)| row.id()).collect()
@@ -31,7 +34,7 @@ impl Content {
                 hash = (hash ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
             }
         };
-        let ours = |owner: Option<&str>| owner.is_none_or(|c| c == campaign);
+        let ours = |owner: Option<&str>| ours(owner, Some(campaign));
         let creatures = numbered(&self.creatures, campaign);
         let gone: BTreeSet<ObjectId> = self.corpses[creatures.len()..]
             .iter()

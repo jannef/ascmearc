@@ -41,7 +41,7 @@ escort_puts_on = { text = "{who:Nom} pukee ylleen {what:acc}.", of = "7cd33d" }
 escort_readies = { text = "{who:Nom} ottaa {what:acc} valmiiksi.", of = "90d223" }
 escort_wields = { text = "{who:Nom} tarttuu {what:ill}.", of = "bfa934" }
 # Set on given to escorts: `who`, the escorts, a list.
-escorts_refuse = { text = "{who:And} eivät lähde etsimään tappelua.", of = "5f3a02" }
+escorts_refuse = { by = "who.number", one = "{who:And} ei lähde etsimään tappelua.", other = "{who:And} eivät lähde etsimään tappelua.", of = "5f3a02" }
 failed = { text = "Epäonnistui.", of = "af8206" }
 # A failed escort quest: `who`, the escort.
 failed_dead = { text = "Epäonnistui: {who:nom} on kuollut.", of = "ec874e" }
@@ -155,7 +155,7 @@ welcome_shop = { text = "{shop:Bare} toivottaa sinut tervetulleeksi!", of = "675
 # A wizard of a quarrel the player takes the side of: `who`.
 with_you = { text = "{who:Nom} on nyt puolellasi.", of = "b5f0b1" }
 # The same, and `heard` the wizards it turns against the player, a list.
-with_you_heard = { text = "{who:Nom} on nyt puolellasi. {heard:And} ovat varmasti kuulleet sen.", of = "8bb71e" }
+with_you_heard = { by = "heard.number", one = "{who:Nom} on nyt puolellasi. {heard:And} on varmasti kuullut sen.", other = "{who:Nom} on nyt puolellasi. {heard:And} ovat varmasti kuulleet sen.", of = "8bb71e" }
 you_carry = { text = "Mukanasi {have:bare} / {need:bare}.", of = "bc4a43" }
 you_owe = { text = "Olet {who:all} velkaa {owed:bare} kultaa.", of = "6c5096" }
 

@@ -1,4 +1,4 @@
-# Pilgrim: the temple's services. Needs nothing: the Wayfarer tree's free talent (`free_per_tree`).
+# Pilgrim: the temple's services. Needs nothing: the Wayfarer tree's free talent.
 [[talent]]
 id = "pious"
 name = "Pious"

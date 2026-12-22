@@ -1,4 +1,4 @@
-//! Holy wrath as a toggle (`world/classes/holy_wrath.rs`; the priest and paladin design §4):
+//! Holy wrath as a toggle (`world/classes/holy_wrath.rs`; #2796 §4):
 //! on and off from the abilities menu, its stamina and mana taken every turn it lasts, and every
 //! swing while it is on striking all the hostiles beside the player.
 

@@ -23,10 +23,10 @@ pub struct ContentFiles {
     pub(super) text: Vec<bool>,
     /// Each file a mod supplied, with the index in `mods` of the last that did.
     pub(super) origin: BTreeMap<String, usize>,
-    /// The texts a mod's language file was laid over, oldest first (the base's, then earlier
-    /// mods'): a language file merges by id ([`ContentFiles::overlay`]), so [`ContentFiles::
-    /// in_dir`] gives these before the file itself.
-    pub(super) layers: BTreeMap<String, Vec<String>>,
+    /// Every text of a language file mods were laid over, oldest first, each with the name an
+    /// error gives it (`lang/...`, then `mods/<id>/lang/...`): it merges by id
+    /// ([`ContentFiles::overlay`]), so [`ContentFiles::in_dir`] gives them all.
+    pub(super) layers: BTreeMap<String, Vec<(String, String)>>,
     /// The language the content will be shown in ([`ContentFiles::will_show`]).
     pub(super) shown: Option<String>,
     /// Pieces packed ahead of the load ([`ContentFiles::insert_prepacked`]): the music's loader
@@ -311,27 +311,29 @@ impl ContentFiles {
     /// Files directly under `dir/` with their stem (`levels/hub.toml` → `hub`), then those
     /// directly under each campaign's `dir/` (`campaigns/showcase/levels/hub.toml`), the
     /// campaigns in [`ContentFiles::campaign_order`]: each `(path, stem, text)`. A language file
-    /// a mod was laid over comes once per layer, the oldest first (`layers`), so a reader that
-    /// adds each in turn merges them by id, the last laid winning.
+    /// a mod was laid over comes once per layer, the oldest first, its path the layer's name
+    /// (`layers`), so a reader that adds each in turn merges them by id, the last laid winning.
     pub(super) fn in_dir<'a>(&'a self, dir: &'a str) -> Vec<(&'a str, &'a str, &'a str)> {
         let under = |prefix: String| {
             self.files.iter().flat_map(move |(path, text)| {
                 let stem = (path.strip_prefix(&prefix))
                     .and_then(|rest| rest.strip_suffix(".toml"))
                     .filter(|stem| !stem.contains('/'));
-                let layers = stem.map_or(&[][..], |_| {
-                    self.layers.get(path).map_or(&[][..], Vec::as_slice)
-                });
-                (layers.iter().map(String::as_str))
-                    .chain(std::iter::once(text.as_ref()))
-                    .filter_map(move |text| Some((path.as_str(), stem?, text)))
+                if stem.is_some() {
+                    self.mark([path.as_str()]);
+                }
+                let layers = self.layers.get(path);
+                let whole = (layers.is_none()).then_some((path.as_str(), text.as_ref()));
+                (layers.into_iter().flatten())
+                    .map(|(name, text)| (name.as_str(), text.as_str()))
+                    .chain(whole)
+                    .filter_map(move |(name, text)| Some((name, stem?, text)))
             })
         };
         let mut all: Vec<_> = under(format!("{dir}/")).collect();
         for campaign in self.campaign_order() {
             all.extend(under(format!("{CAMPAIGNS}/{campaign}/{dir}/")));
         }
-        self.mark(all.iter().map(|(p, ..)| *p));
         all
     }
 
@@ -349,7 +351,7 @@ impl ContentFiles {
 #[derive(Clone, Debug, Default)]
 pub(super) struct Kept {
     files: BTreeMap<String, Cow<'static, str>>,
-    layers: BTreeMap<String, Vec<String>>,
+    layers: BTreeMap<String, Vec<(String, String)>>,
 }
 
 impl Kept {

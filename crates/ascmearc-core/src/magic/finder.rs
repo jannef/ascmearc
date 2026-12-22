@@ -53,11 +53,9 @@ impl Finder {
     pub fn of(talents: &TalentMods) -> Self {
         let fortune = &talents.fortune;
         Self {
-            quantity: fortune.loot_quantity_percent,
             rarity: fortune.loot_magic_percent,
-            unique: fortune.loot_unique_percent,
-            coins: fortune.coin_find_percent,
             gems: fortune.gem_find_percent,
+            ..Self::NONE
         }
     }
 

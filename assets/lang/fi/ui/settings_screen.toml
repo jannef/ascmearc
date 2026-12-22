@@ -418,8 +418,8 @@ of = "566678"
 text = "Palauta oletukset"
 
 [reset_help]
-of = "fda5e5"
-text = "Palauttaa nämä asetukset (ei näppäimiä)."
+of = "629d0d"
+text = "Nollaa sivut 2–5. Näppäimet ja modit säilyvät."
 
 [temperature]
 of = "334bb9"

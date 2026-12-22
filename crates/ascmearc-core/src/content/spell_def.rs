@@ -1383,7 +1383,7 @@ fn look(
 
 /// With spell effects in content, every spell's `effect` names an effect of its shape
 /// (checked once effects are loaded, after the objects).
-pub(super) fn check_effects(content: &Content) -> Result<(), String> {
+pub(super) fn check_effects(content: &Content) -> Result<(), ContentError> {
     for spell in content.spells() {
         let Some(effect) = &spell.look.effect else {
             continue;
@@ -1392,7 +1392,7 @@ pub(super) fn check_effects(content: &Content) -> Result<(), String> {
             Shape::Burst | Shape::Cone => EffectShape::Burst,
             _ => EffectShape::Bolt,
         };
-        check_effect(content, effect, shape).map_err(|m| format!("spell `{}`: {m}", spell.id))?;
+        check_effect(content, effect, shape).map_err(|m| content.spells.err(&spell.id, m))?;
     }
     Ok(())
 }
@@ -1538,14 +1538,10 @@ pub(super) fn check_summons(content: &Content) -> Result<(), ContentError> {
             .iter()
             .find(|&&c| content.creature(c).id == "player")
         {
-            return Err(ContentError::new(
-                "data/spells/",
-                format!(
-                    "spell `{}`: summon: `{}` cannot be called",
-                    def.id,
-                    content.creature(c).id
-                ),
-            ));
+            let called = &content.creature(c).id;
+            return Err(
+                (content.spells).err(&def.id, format!("summon: `{called}` cannot be called"))
+            );
         }
     }
     Ok(())

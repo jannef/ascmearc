@@ -1,7 +1,6 @@
 # The undead roster (batch 3). The dullahan of the Irish tales: a rider-knight with no head on its
 # shoulders, quick as a horseman, and the sight of it close sends the living running. It bears a
-# long sword or a glaive, now and then an enchanted one, and opens doors. Not yet in any dungeon's
-# population.
+# long sword or a glaive, now and then an enchanted one, and opens doors.
 [[creature]]
 id = "headless_knight"
 level = 29

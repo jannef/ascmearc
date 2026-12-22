@@ -10,6 +10,7 @@
 //! Implications are closed once here: a trait's `closure`, a type's set, a source's grants are
 //! finished sets, and nothing walks an implication in play.
 
+use super::campaign::ours;
 use super::creature::CreatureId;
 use super::table::{Ref, Table};
 use super::{Content, ContentError, ContentFiles, load_table};
@@ -339,18 +340,21 @@ impl Content {
             .filter(move |&c| self.kind_has(c, t))
     }
 
-    /// The types with the trait of id `id` that a run of campaign `campaign` can meet: the shared
-    /// ones and that campaign's (every one when `campaign` is `None`, outside every campaign).
+    /// [`Content::kinds_with`] for a trait by its id; none for a word no file declares.
+    pub fn kinds_tagged(&self, id: &str) -> impl Iterator<Item = CreatureId> + '_ {
+        let with = self.trait_id(id).map(|t| self.kinds_with(t));
+        with.into_iter().flatten()
+    }
+
+    /// Those of [`Content::kinds_tagged`] that a run of campaign `campaign` can meet: the shared
+    /// ones and that campaign's.
     pub fn kinds_in<'a>(
         &'a self,
         id: &str,
         campaign: Option<&'a str>,
     ) -> impl Iterator<Item = CreatureId> + 'a {
-        let with = self.trait_id(id).map(|t| self.kinds_with(t));
-        with.into_iter().flatten().filter(move |&c| {
-            let theirs = self.creature(c).campaign.as_deref();
-            campaign.is_none() || theirs.is_none() || theirs == campaign
-        })
+        (self.kinds_tagged(id))
+            .filter(move |&c| ours(self.creature(c).campaign.as_deref(), campaign))
     }
 
     /// The declared trait `id` of `list` (a data list's name), or the error for a word no file

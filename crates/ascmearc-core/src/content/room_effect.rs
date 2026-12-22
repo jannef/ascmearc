@@ -510,16 +510,14 @@ impl RoomEffects {
     /// Checks what effects with a feature need of content loaded after them: the outcome tables
     /// they `offer` (in `outcomes`).
     pub(super) fn resolve_places(&self, outcomes: &OutcomeTables) -> Result<(), ContentError> {
-        let err = |m: String| ContentError::new("data/room_effects/", m);
         for def in self.defs.iter() {
             if let Some((offer, Some(table))) = &def.offers
                 && outcomes.get(table).is_none()
             {
-                return Err(err(format!(
-                    "effect `{}`: `offers.{}` names no outcome table `{table}` (data/outcomes/)",
-                    def.id,
-                    offer.id()
-                )));
+                let offer = offer.id();
+                let m =
+                    format!("`offers.{offer}` names no outcome table `{table}` (data/outcomes/)");
+                return Err(self.defs.err(&def.id, m));
             }
         }
         Ok(())

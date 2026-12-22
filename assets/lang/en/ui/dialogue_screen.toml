@@ -71,7 +71,7 @@ other = "{price:bare} gold for each of the {count:bare} cursed things you wear: 
 # An appraisal, per thing carried and not known: `price`, each; `count`, how many; `total`.
 [per_unknown]
 by = "count.number"
-one = "{price:bare} gold for each of the one thing you carry and do not know: {total:bare} gold in all."
+one = "{price:bare} gold for the one thing you carry and do not know."
 other = "{price:bare} gold for each of the {count:bare} things you carry and do not know: {total:bare} gold in all."
 
 # Refusing the wizard spoken to, in a quarrel: `who`.
