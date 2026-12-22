@@ -28,7 +28,6 @@ mod air_glow;
 mod almanac;
 mod altar_halo;
 mod blood;
-mod blows;
 pub(crate) mod cell_colour;
 mod character_screen;
 mod characters_screen;

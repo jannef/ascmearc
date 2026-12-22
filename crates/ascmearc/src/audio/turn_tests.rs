@@ -160,15 +160,16 @@ fn the_moments_are_the_presentations_and_without_motion_the_turns_start() {
         ]
     );
     let at = |i: usize| seen[i].at as f32;
-    assert_eq!(at(0), moments::blow(&content, &events, 0));
+    let moments = moments::moments(&content, &events, true);
+    assert_eq!(at(0), moments[0].lands);
     assert!(
         at(0) > 0.0,
         "a lunge reaches its target after the turn begins"
     );
-    assert_eq!(at(1), moments::launches(&content, &events)[0].1);
-    assert_eq!(at(2), moments::blow(&content, &events, 2));
+    assert_eq!(at(1), moments[1].begins);
+    assert_eq!(at(2), moments[2].lands);
     assert!(at(2) > at(1), "a shot strikes after it is loosed");
-    assert_eq!(at(3), moments::death(&content, &events, 3));
+    assert_eq!(at(3), moments[3].lands);
     assert_eq!(at(3), at(2), "the death falls with the blow that caused it");
     let (_, _, start, timeline) = moments::spells(&content, &events)[0];
     assert_eq!(

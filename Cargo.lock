@@ -196,6 +196,7 @@ dependencies = [
  "glam",
  "insta",
  "postcard",
+ "proptest",
  "read-fonts",
  "serde",
  "serde_json",

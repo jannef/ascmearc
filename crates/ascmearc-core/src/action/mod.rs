@@ -714,6 +714,10 @@ impl FromStr for Positions {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Event {
+    /// One creature's action, the player's too, is over: what follows is not its doing. Kept
+    /// between what the player perceived, once however many ended there, and it names nobody:
+    /// an action they perceived nothing of leaves no trace.
+    ActionEnds,
     ActorMoved {
         actor: ActorId,
         from: Pos,

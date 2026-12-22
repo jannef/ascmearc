@@ -177,11 +177,11 @@ pub(super) fn track(
         now
     };
     let events = &game.last_outcome.events;
-    for (i, event) in events.iter().enumerate() {
-        // What waits for its moment does with the `motion` effect alone; frozen, all are in flight.
-        let at = |moment: fn(&Content, &[Event], usize) -> f32| match visual.frozen {
-            true => start,
-            false if effects.motion => start + moment(content, events, i),
+    let moments = moments::moments(content, events, true);
+    for (i, (event, moment)) in events.iter().zip(moments).enumerate() {
+        // What waits for its strike does with the `motion` effect alone; frozen, all are in flight.
+        let lands = match effects.motion && !visual.frozen {
+            true => start + moment.lands,
             false => start,
         };
         let seed = turn.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ ((i as u64) << 40);
@@ -194,20 +194,20 @@ pub(super) fn track(
             // chest kicked open or blown apart throws the smashed chest's.
             Event::DoorOpened { pos }
             | Event::DoorClosed { pos }
-            | Event::DoorKicked { pos }
-            | Event::ChestBroken { pos }
-            | Event::WallBroken { pos, .. } => {
-                let start = at(moments::breaks);
+            | Event::DoorKicked { pos } => {
                 bursts.trigger(&view, *pos, ParticleTrigger::Toggle, seed, start);
+            }
+            Event::ChestBroken { pos } | Event::WallBroken { pos, .. } => {
+                bursts.trigger(&view, *pos, ParticleTrigger::Toggle, seed, lands);
             }
             // A door that breaks is gone: it throws its own splinters over the ground it leaves.
             &Event::DoorBroken { pos, door } => {
                 let door = Host::Terrain(door);
-                bursts.start(&view, door, pos, ParticleTrigger::Break, seed, at(moments::breaks));
+                bursts.start(&view, door, pos, ParticleTrigger::Break, seed, lands);
             }
             &Event::Attacked { attacker, to, .. } => {
                 let creature = view.actors().iter().find(|a| a.id == attacker);
-                bursts.attack(&view, creature.map(|a| a.creature), to, seed, at(moments::blow));
+                bursts.attack(&view, creature.map(|a| a.creature), to, seed, lands);
             }
             // A death shows as the creature's glyph morphing into its corpse (`dying`), what it
             // dropped, and the message line;
@@ -216,7 +216,8 @@ pub(super) fn track(
             // screen). A fall through the ice splashes as the step into the water there (the ice
             // is gone). A trap shows as itself once known, and in the message line. A thrown
             // voice shows as a sound marker where it sounded (`sounds`).
-            Event::Died { .. }
+            Event::ActionEnds
+            | Event::Died { .. }
             | Event::Missile { .. }
             | Event::Spell { .. }
             | Event::Status { .. }

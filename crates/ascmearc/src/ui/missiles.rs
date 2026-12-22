@@ -4,7 +4,7 @@
 //!
 //! A missile flies from the edge of its shooter's cell (or from where it came into view) to
 //! where it ends, at [`SPEED`] cells a second (at least [`MIN_SECONDS`]), easing out a little; the
-//! missiles of one turn fly one after another among its spells (`moments::begins`). Its glyph is its
+//! missiles of one turn fly in the order they are told (`ui/moments.rs`). Its glyph is its
 //! object's `missile` glyph turned along the flight (an arrow `→`), tumbling if it `spins` (a
 //! thrown dagger), else its own glyph upright (a sling stone `•`); it fades in and out at the
 //! ends and leaves a short, faint trail. It is lit like any free glyph, but a burning one is a
@@ -20,7 +20,7 @@
 //! is there at once; the embers and the puff run with `particles`. With frozen visual time a
 //! missile is shown halfway, and new input completes every flight.
 
-use super::moments;
+use super::moments::{self, Span};
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::particles::EMITTER_MARKED;
 use crate::game::Game;
@@ -40,7 +40,7 @@ use glam::Vec2;
 pub const SPEED: f32 = 30.0;
 /// The shortest flight, in seconds (a shot at a neighbor).
 pub const MIN_SECONDS: f32 = 0.06;
-/// The pause between two missiles of one turn, in seconds.
+/// The pause between two missiles of one action, in seconds.
 const GAP: f32 = 0.05;
 /// How much a flight eases out: 0 is constant speed; it starts this much faster than average and
 /// ends this much slower.
@@ -194,10 +194,19 @@ fn flight(event: &Event) -> Option<Flight> {
     Flight::new(*object, *from, path, *end)
 }
 
-/// How long what follows the missile `event` in its turn waits for it (`moments::begins`);
-/// `None` if it is no missile.
-pub(super) fn takes(event: &Event, motion: bool) -> Option<f32> {
-    flight(event).map(|f| if motion { f.seconds + GAP } else { 0.0 })
+/// The [`Span`] of the missile `event` (`motion` off: it is there at once).
+pub(super) fn span(event: &Event, motion: bool) -> Option<Span> {
+    let seconds = flight(event)?.seconds;
+    Some(match motion {
+        true => Span {
+            strikes: seconds,
+            over: seconds + GAP,
+        },
+        false => Span {
+            strikes: 0.0,
+            over: 0.0,
+        },
+    })
 }
 
 /// A turn's perceived missiles with the index of each one's event, as they fly when the turn
@@ -209,27 +218,20 @@ fn schedule(
 ) -> impl Iterator<Item = (usize, Flight)> {
     (events
         .iter()
-        .zip(moments::begins(content, events, motion))
+        .zip(moments::moments(content, events, motion))
         .enumerate())
-    .filter_map(move |(i, (event, begins))| {
+    .filter_map(move |(i, (event, moment))| {
         let mut flight = flight(event)?;
         flight.flies = motion;
-        flight.start = if motion { begins } else { 0.0 };
+        flight.start = if motion { moment.begins } else { 0.0 };
         Some((i, flight))
     })
 }
 
-/// When each of a turn's perceived missiles is loosed (`motion` on), in seconds after the turn
-/// began, with its event's index: the moment of its launch's sound (`ui/moments.rs`).
-pub(super) fn launches(content: &Content, events: &[Event]) -> impl Iterator<Item = (usize, f32)> {
-    schedule(content, events, true).map(|(i, flight)| (i, flight.start))
-}
-
-/// When the last missile loosed before `events[i]` reaches `cell` as it flies (`motion` on),
-/// in seconds after the turn began: the moment a shot or a throw strikes whoever stands there
-/// (`ui/blows.rs`). Past the end of its flight, its arrival; `None` if no missile came before.
-pub(super) fn reaches(content: &Content, events: &[Event], i: usize, cell_at: Pos) -> Option<f32> {
-    let (_, flight) = schedule(content, &events[..i], true).last()?;
+/// When the missile `event` reaches `cell_at` as it flies, in seconds after it was loosed: the
+/// moment it strikes whoever stands there. Past the end of its flight, its arrival.
+pub(super) fn reaches(event: &Event, cell_at: Pos) -> Option<f32> {
+    let flight = flight(event)?;
     let span = flight.to - flight.from;
     let length = span.length_squared();
     if length == 0.0 {

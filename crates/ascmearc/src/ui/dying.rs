@@ -11,7 +11,7 @@
 //! longer has a creature once it is dead, so [`Dying`] remembers each seen creature's glyph and
 //! colour as the last turn showed it, and a perceived `Event::Died` of one of them (not the
 //! player) starts a [`Fade`] where it died, when the blow that killed it lands on screen
-//! (`ui/blows.rs`: the killer's lunge reaching it, the arrow arriving); until then the glyph
+//! (`ui/moments.rs`: the killer's lunge reaching it, the arrow arriving); until then the glyph
 //! stays as it was. What the death left (the objects there now that were not there under it the
 //! turn before: its corpse, its drops) is not drawn until the blow lands, and a morph's whole
 //! pile not until the morph ends ([`Dying::left`]), so the creature never stands on its own
@@ -22,7 +22,7 @@
 //! time (`--freeze-time T`) the last turn's began at visual time 0, so a capture shows the moment
 //! `T` seconds in (past [`MORPH_SECONDS`], nothing).
 
-use super::blows;
+use super::moments;
 use super::motion::ease_out;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
@@ -157,7 +157,7 @@ pub(super) struct Dying {
 impl Dying {
     /// Starts a morph (or a fade) for each perceived death of a creature in `seen` (the
     /// player's excepted), when the blow that killed it lands in a turn shown at `start`
-    /// ([`blows::death_lands`]: until then its glyph stays as it was); those of the turn
+    /// (`ui/moments.rs`: until then its glyph stays as it was); those of the turn
     /// before still waiting start now, and a level change ends them all. `ground` is a cell as
     /// the turn shows it.
     fn start(
@@ -171,6 +171,7 @@ impl Dying {
         for fade in &mut self.fades {
             fade.start = fade.start.min(start);
         }
+        let moments = moments::moments(content, events, true);
         for (i, event) in events.iter().enumerate() {
             match *event {
                 Event::Died { actor, at, .. } if actor != player => {
@@ -184,7 +185,7 @@ impl Dying {
                         None if last.at == at => new_in(pile, &last.under),
                         None => Vec::new(),
                     };
-                    let from = match blows::killing_blow(events, i).map(|b| &events[b]) {
+                    let from = match killing_blow(events, i).map(|b| &events[b]) {
                         Some(Event::Attacked { from, .. }) => Some(*from),
                         _ => None,
                     };
@@ -196,7 +197,7 @@ impl Dying {
                         glyph: last.glyph,
                         fg: last.fg,
                         at,
-                        start: start + blows::death_lands(content, events, i),
+                        start: start + moments[i].lands,
                         into: top,
                         side,
                         held,
@@ -224,6 +225,17 @@ impl Dying {
             .map(|f| f.at)
             .collect()
     }
+}
+
+/// The blow that killed: the last blow that landed on the creature of the death `events[i]`
+/// (an `Event::Died`) before it, if one did (not for a trap's spell or bleeding).
+fn killing_blow(events: &[Event], i: usize) -> Option<usize> {
+    let Event::Died { actor, .. } = events[i] else {
+        return None;
+    };
+    events[..i].iter().rposition(|e| {
+        matches!(*e, Event::Attacked { target, strike: Some(s), .. } if target == actor && s.is_hit())
+    })
 }
 
 /// The stacks of `now` beyond those of `before` (as many of each object as `now` has more).
@@ -441,7 +453,7 @@ mod tests {
             t: 0.0,
         };
         for events in [melee, ranged] {
-            let lands = blows::death_lands(&CONTENT, &events, events.len() - 1);
+            let lands = moments::moments(&CONTENT, &events, true)[events.len() - 1].lands;
             assert!(lands > 0.0, "the blow takes a moment to land");
             let mut dying = Dying {
                 seen: vec![last(3, 'r')],
@@ -481,7 +493,7 @@ mod tests {
             ..Dying::default()
         };
         dying.start(&CONTENT, &events, ActorId(0), 0.0, corpse);
-        let lands = blows::death_lands(&CONTENT, &events, 1);
+        let lands = moments::moments(&CONTENT, &events, true)[1].lands;
         let mid = dying.fades[0].look(lands + MORPH_SECONDS / 2.0);
         assert!(mid.offset.x < 0.0 && mid.turn < 0.0);
     }
@@ -518,7 +530,7 @@ mod tests {
         use ascmearc_core::AttackKind;
         let (corpse, dagger, bone) = (ObjectId(7), ObjectId(2), ObjectId(5));
         let events = vec![killed(AttackKind::Melee, (4, 6)), died(3, (5, 6))];
-        let lands = blows::death_lands(&CONTENT, &events, 1);
+        let lands = moments::moments(&CONTENT, &events, true)[1].lands;
         let mut rat = last(3, 'r');
         rat.under = vec![dagger, bone];
         let pile = |top| {

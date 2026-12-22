@@ -1104,10 +1104,10 @@ animates the happening, so sound and picture cannot drift apart:
 
 | Happening | Its moment |
 |---|---|
-| a melee blow | the lunge's contact (`ui/blows.rs::lands`) |
+| a melee blow | the lunge's contact (`ui/moments.rs`) |
 | a shot's or a throw's blow, a missile's end | when the missile reaches the cell (`ui/missiles.rs`) |
-| a launch | when that missile starts (a turn's missiles fly one after another) |
-| a spell's `cast`, `impact`, `linger` | the starts of its timeline's phases (`render/spells.rs`'s `Timeline`); a turn's casts run one after another, and so do their sounds |
+| a launch | when that missile starts (`ui/moments.rs`: in the order told, one action's one after another) |
+| a spell's `cast`, `impact`, `linger` | the starts of its timeline's phases (`render/spells.rs`'s `Timeline`); placed as a launch is |
 | a death | when the blow that caused it lands |
 | a level change | with its fade |
 | everything else, and every heard sound | when the turn is shown |

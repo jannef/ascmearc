@@ -332,6 +332,7 @@ impl World {
             | Event::Identified { .. }
             | Event::VoiceThrown { .. }
             | Event::Ordered { .. } => true,
+            Event::ActionEnds => true,
             // An ally departed where the player sees.
             Event::Departed { at, .. } => perception.sees_actors_at(at),
             Event::Missile { ref path, .. } => !path.is_empty(),
@@ -537,6 +538,15 @@ impl World {
                     reports.extend(said.map(|text| (text, true)));
                 }
                 seen
+            }
+        });
+        // An action's end stands only after something kept of it.
+        let mut told = false;
+        events.retain(|e| match e {
+            Event::ActionEnds => std::mem::take(&mut told),
+            _ => {
+                told = true;
+                true
             }
         });
         match collapsed {

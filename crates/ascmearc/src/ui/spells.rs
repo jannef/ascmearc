@@ -21,7 +21,7 @@
 //!   sickness"; [`Spells::shake`] moves the map camera by whole pixels).
 //!
 //! Everything is a function of [`VisualTime`] (`render::spells`). The effects of one turn play
-//! one after another among its missiles (`moments::begins`). New input does not cut them short (they hold nothing back); a level change
+//! in the order they are told (`ui/moments.rs`). New input does not cut them short (they hold nothing back); a level change
 //! does. With the `motion` effect off (or reduced effects) an effect is a brief still flash of its
 //! cells: no travel, light, darkening, or shake. With frozen visual time (`--freeze-time T`)
 //! the last turn began at visual time 0: a capture shows it `T` seconds in.
@@ -29,7 +29,7 @@
 use super::afterimage;
 use super::embers;
 use super::gathering;
-use super::moments;
+use super::moments::{self, Span};
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::frontend::particles::{EMITTER_MARKED, EMITTER_UNDIMMED};
@@ -54,7 +54,7 @@ use ascmearc_core::perception::CellView;
 use ascmearc_core::{Event, Pos, SpellShape};
 use glam::{Vec2, Vec3};
 
-/// The pause between two effects of one turn, in seconds.
+/// The pause between two effects of one action, in seconds.
 const GAP: f32 = 0.08;
 /// Seed bit that keeps spell effects' randomness apart from other sources'.
 const SPELL_KEY: u64 = 1 << 60;
@@ -449,11 +449,11 @@ pub(super) fn schedule<'a>(
 ) -> impl Iterator<Item = (usize, usize, f32, Timeline)> + 'a {
     (events
         .iter()
-        .zip(moments::begins(content, events, motion))
+        .zip(moments::moments(content, events, motion))
         .enumerate())
-    .filter_map(move |(i, (event, begins))| {
+    .filter_map(move |(i, (event, moment))| {
         let (index, timeline) = timeline(content, event, motion)?;
-        Some((i, index, begins, timeline))
+        Some((i, index, moment.begins, timeline))
     })
 }
 
@@ -477,28 +477,13 @@ fn timeline(content: &Content, event: &Event, motion: bool) -> Option<(usize, Ti
     Some((index, timeline))
 }
 
-/// How long what follows the spell `event` in its turn waits for it (`moments::begins`): until
-/// it has struck. `None` if it is no spell.
-pub(super) fn takes(content: &Content, event: &Event, motion: bool) -> Option<f32> {
-    timeline(content, event, motion).map(|(_, t)| t.linger_start() + GAP)
-}
-
-/// When the last spell before `events[i]` that reached `at` strikes there (`motion` on), in
-/// seconds after the turn began; `None` if none did.
-pub(super) fn strikes(content: &Content, events: &[Event], i: usize, at: Pos) -> Option<f32> {
-    let reached = |event: &Event| match event {
-        // The walls a burst breaks are none of its `cells`.
-        Event::Spell {
-            shape: SpellShape::Burst { center, radius },
-            ..
-        } => center.chebyshev(at) <= *radius,
-        Event::Spell { cells, .. } => cells.contains(&at),
-        _ => false,
-    };
-    (schedule(content, &events[..i], true))
-        .filter(|&(e, ..)| reached(&events[e]))
-        .last()
-        .map(|(_, _, begins, timeline)| begins + timeline.impact_start())
+/// The [`Span`] of the spell `event`: what follows it in its action waits until it has struck.
+pub(super) fn span(content: &Content, event: &Event, motion: bool) -> Option<Span> {
+    let (_, timeline) = timeline(content, event, motion)?;
+    Some(Span {
+        strikes: timeline.impact_start(),
+        over: timeline.linger_start() + GAP,
+    })
 }
 
 /// Reads the spell events of each new outcome (once, even one that took no turn: the dev
@@ -1394,34 +1379,6 @@ mod tests {
             ..Effects::ALL_ON
         };
         assert_eq!(spark_shares(&unglowing, &times).0[3], vec![0.0]);
-    }
-
-    /// A flask's splash follows the flask that flew: a turn's spells wait for the missiles told
-    /// before them, and its missiles for the spells.
-    #[test]
-    fn spells_and_missiles_take_turns_in_the_order_they_are_told() {
-        let mut world = arena();
-        let splash = (world
-            .apply(&"effect:fireball@30,12".parse().expect("parses"))
-            .events)
-            .remove(0);
-        let flask = Event::Missile {
-            object: ascmearc_core::content::ObjectId(0),
-            from: Some(Pos::new(22, 12)),
-            path: (23..=30).map(|x| Pos::new(x, 12)).collect(),
-            end: ascmearc_core::MissileEnd::Fell,
-        };
-        let events = [flask.clone(), splash, flask];
-        let content = world.content().clone();
-        let loosed = moments::launches(&content, &events);
-        let (_, _, bursts, timeline) = moments::spells(&content, &events)[0];
-        assert_eq!(loosed[0], (0, 0.0));
-        let flight = 7.5 / crate::ui::missiles::SPEED;
-        assert!(bursts >= flight, "{bursts} after the flask's {flight}");
-        assert!(
-            loosed[1].1 >= bursts + timeline.linger_start(),
-            "{loosed:?}"
-        );
     }
 
     /// Frozen time (captures): a second cast right after the first is timed by its own effect,

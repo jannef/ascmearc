@@ -10,6 +10,7 @@
 //! lunges, completed with them; with frozen visual time it shows the moment the freeze names.
 
 use super::flinch::{self, Flinch, Look};
+use super::moments::{self, Moment};
 use super::{camera_origin, map_area};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
@@ -128,10 +129,10 @@ impl Lunge {
     }
 }
 
-/// The lunges a turn's `events` start at `now`: one for each melee attack (the last per actor).
-fn lunges(events: &[Event], now: f32) -> Vec<Lunge> {
+/// The lunges of a turn's `events`, seen at their `moments` from `now`: one for each melee attack (the last per actor).
+fn lunges(events: &[Event], moments: &[Moment], now: f32) -> Vec<Lunge> {
     let mut lunges: Vec<Lunge> = Vec::new();
-    for event in events {
+    for (event, moment) in events.iter().zip(moments) {
         if let &Event::Attacked {
             attacker,
             kind: AttackKind::Melee,
@@ -146,7 +147,7 @@ fn lunges(events: &[Event], now: f32) -> Vec<Lunge> {
                 actor: attacker,
                 from,
                 reach: way.normalize_or_zero() * LUNGE_REACH,
-                start: now,
+                start: now + moment.begins,
             });
         }
     }
@@ -318,16 +319,17 @@ pub(super) fn track(
                 Event::ActorMoved { actor, from, to } => actor == player && from.chebyshev(to) > 1,
                 _ => false,
             });
+            let moments = moments::moments(view.content(), events, true);
             if animate {
                 // Only creatures seen where their last step took them slide.
                 let standing = |id| view.actors().iter().find(|a| a.id == id).map(|a| a.pos);
                 motion.slides = slides(events, now, standing);
-                motion.lunges = lunges(events, now);
+                motion.lunges = lunges(events, &moments, now);
             }
             if effects.motion {
                 // Frozen, the flinches began at visual time 0: the freeze names their moment.
                 let start = if visual.frozen { 0.0 } else { now };
-                motion.flinches = flinch::flinches(view.content(), events, start);
+                motion.flinches = flinch::flinches(events, &moments, start);
             }
         }
     }
@@ -494,7 +496,7 @@ mod tests {
             attack(5, AttackKind::Spell, (2, 2), (6, 2)),
         ];
         let mut motion = Motion {
-            lunges: lunges(&events, 1.0),
+            lunges: lunges(&events, &[Moment::default(); 3], 1.0),
             ..Motion::default()
         };
         assert_eq!(motion.lunges.len(), 1);
