@@ -231,6 +231,10 @@ fn quests_of_the_town_and_fire_in_the_deep_raise_the_return() {
         &["grave_goods", "barrow_rats", "taken_under_the_hill"],
     );
     assert_eq!(w.invest_bonus(), 2 * rules.per_quest);
+    // The partner is the campaign's own: none in a run of another.
+    let mut other = w.clone();
+    other.state.campaign = "showcase".into();
+    assert_eq!(other.invest_bonus(), 0);
     // Fire in the deep is the town's (Wulfrun's) and adds its own on top.
     done(&mut w, &["grave_goods", "barrow_rats", "fire_deep"]);
     assert_eq!(w.invest_bonus(), 3 * rules.per_quest + 6);

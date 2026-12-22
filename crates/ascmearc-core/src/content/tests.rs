@@ -41,6 +41,21 @@ fn fingerprint_is_stable_and_tracks_ids() {
     let last = SpellId(u16::try_from(with_spell.spells().len() - 1).expect("few"));
     assert_eq!(with_spell.spell_id("zap"), Some(last), "last in path order");
     assert_ne!(a, with_spell.fingerprint_for("showcase"));
+    // Factions and faiths too: saves name both by index, so the same ones reordered differ.
+    for (from, to) in [
+        (
+            "data/factions/050-goblins.toml",
+            "data/factions/015-goblins.toml",
+        ),
+        ("data/faiths/030-spark.toml", "data/faiths/005-spark.toml"),
+    ] {
+        let mut files = ContentFiles::builtin();
+        let text = files.get(from).expect(from).to_string();
+        files.remove(from);
+        files.insert(to, &text);
+        let moved = Content::load(&files).expect("loads");
+        assert_ne!(a, moved.fingerprint_for("showcase"), "{to}");
+    }
 }
 
 #[test]
