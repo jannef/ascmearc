@@ -43,13 +43,14 @@ pub fn loot(
     let mut uniques: BTreeMap<String, u32> = BTreeMap::new();
     let mut levels: BTreeMap<u8, u32> = BTreeMap::new();
     let mut stacks = 0u32;
+    let view = content.view("");
     for i in 0..rolls {
         let mut rng = Rng::stream(seed, &format!("probe/loot/{i}"));
         let mut found = BTreeSet::new();
         let found = match origin {
-            Origin::Chest => chest::roll_contents(content, &mut rng, level, finder, &mut found),
+            Origin::Chest => chest::roll_contents(view, &mut rng, level, finder, &mut found),
             _ => loot::finds(
-                content,
+                view,
                 &Spec::new(origin, level),
                 finder,
                 &mut found,
@@ -217,7 +218,7 @@ mod tests {
         };
         let mut rng = Rng::stream(1, "probe/test");
         let magic: Vec<Stack> =
-            chest::roll_contents(&content, &mut rng, 20, &lucky, &mut BTreeSet::new())
+            chest::roll_contents(content.view(""), &mut rng, 20, &lucky, &mut BTreeSet::new())
                 .into_iter()
                 .filter(|s| s.rarity() != Rarity::Normal)
                 .collect();

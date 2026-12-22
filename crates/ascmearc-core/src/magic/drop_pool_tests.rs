@@ -41,7 +41,7 @@ fn find(
     rng: &mut Rng,
 ) -> Option<Stack> {
     let spec = Spec::new(origin, level).grade(grade);
-    loot::find(c, &spec, &Finder::NONE, &mut BTreeSet::new(), rng)
+    loot::find(c.view(""), &spec, &Finder::NONE, &mut BTreeSet::new(), rng)
 }
 
 /// Rare finds of the floor row at item level `level`, one a seed, with no finder, none found.
@@ -75,10 +75,30 @@ fn a_unique_is_a_member_of_the_pool_by_its_pool_flag() {
 #[test]
 fn at_the_top_item_level_every_unique_of_the_pool_is_open() {
     let c = &**CONTENT;
-    let open: BTreeSet<String> = (open(c, MAX_ITEM_LEVEL, &BTreeSet::new()).into_iter())
+    let open: BTreeSet<String> = (open(c.view(""), MAX_ITEM_LEVEL, &BTreeSet::new()).into_iter())
         .map(|u| u.id.clone())
         .collect();
     assert_eq!(open, pool_ids(c));
+}
+
+/// A campaign's own unique of the pool is open to its runs alone.
+#[test]
+fn a_campaigns_pool_unique_is_open_to_its_own_runs() {
+    let mut files = crate::content::ContentFiles::builtin();
+    let shared = "data/uniques/scrift.toml";
+    let (_, scrift) = files
+        .table("uniques")
+        .find(|&(path, _)| path == shared)
+        .expect("a file");
+    let scrift = scrift.to_string();
+    files.remove(shared);
+    files.insert("campaigns/ascmearc/data/uniques/scrift.toml", &scrift);
+    let c = Content::load(&files).expect("content");
+    let opens = |campaign: &str| {
+        (open(c.view(campaign), MAX_ITEM_LEVEL, &BTreeSet::new()).iter()).any(|u| u.id == "scrift")
+    };
+    assert!(opens("ascmearc"));
+    assert!(!opens("showcase"));
 }
 
 /// A rare find that is a unique is one of the pool, never one content places, however sure the
@@ -101,7 +121,7 @@ fn a_unique_from_the_pool_comes_as_its_data_makes_it() {
     let level = stone.magic().level;
     let spec = Spec::new(Origin::Floor, level).grade(LootGrade::Rare);
     let none = &Finder::NONE;
-    let find = |rng: &mut Rng| loot::find(&sure, &spec, none, &mut BTreeSet::new(), rng);
+    let find = |rng: &mut Rng| loot::find(sure.view(""), &spec, none, &mut BTreeSet::new(), rng);
     let mut rng = crate::test_support::rigged_stream("rares", |r| {
         find(r).is_some_and(|s| member(&sure, &s) == Some(stone.id.as_str()))
     });
@@ -116,8 +136,12 @@ fn a_unique_comes_only_where_the_item_level_reaches_its_own() {
     let found = BTreeSet::new();
     for u in c.uniques().filter(|u| u.pool) {
         let level = u.magic().level;
-        assert!(open(&c, level, &found).iter().any(|o| o.id == u.id));
-        assert!(!open(&c, level - 1, &found).iter().any(|o| o.id == u.id));
+        assert!(open(c.view(""), level, &found).iter().any(|o| o.id == u.id));
+        assert!(
+            !open(c.view(""), level - 1, &found)
+                .iter()
+                .any(|o| o.id == u.id)
+        );
     }
     let lowest = (c.uniques().filter(|u| u.pool))
         .map(|u| u.magic().level)
@@ -138,7 +162,7 @@ fn a_unique_comes_only_where_the_item_level_reaches_its_own() {
 fn a_hit_draws_the_base_the_rarity_and_the_pool_and_never_an_affix() {
     let c = sure();
     let spec = Spec::new(Origin::Floor, MAX_ITEM_LEVEL).grade(LootGrade::Rare);
-    let open = open(&c, MAX_ITEM_LEVEL, &BTreeSet::new()).len();
+    let open = open(c.view(""), MAX_ITEM_LEVEL, &BTreeSet::new()).len();
     let rare = c.affixes().rarity_weight(Rarity::Rare);
     for seed in 0..300 {
         let mut rng = Rng::stream(seed, "hit");
@@ -188,7 +212,13 @@ fn only_a_rare_find_of_a_pool_row_draws_and_never_for_a_unique_found() {
         }
         let spec = Spec::new(Origin::Floor, MAX_ITEM_LEVEL).grade(LootGrade::Rare);
         let (mut floor, mut stipend) = (Rng::stream(seed, "f"), Rng::stream(seed, "f"));
-        let a = loot::find(&c, &spec, &Finder::NONE, &mut all.clone(), &mut floor);
+        let a = loot::find(
+            c.view(""),
+            &spec,
+            &Finder::NONE,
+            &mut all.clone(),
+            &mut floor,
+        );
         let b = find(
             &c,
             Origin::Stipend,
@@ -209,7 +239,13 @@ fn chance(c: &Content, finder: &Finder) -> u32 {
 fn pool_draw(finder: &Finder, draw: u32) -> Option<Stack> {
     let c = &**CONTENT;
     let mut rng = drawing("pool", &[(10_000, draw)]);
-    drop_pool::draw(c, &mut rng, MAX_ITEM_LEVEL, finder, &mut BTreeSet::new())
+    drop_pool::draw(
+        c.view(""),
+        &mut rng,
+        MAX_ITEM_LEVEL,
+        finder,
+        &mut BTreeSet::new(),
+    )
 }
 
 /// A rare find is a unique of the pool on a chance draw under `rare.unique` (per 10 000), and
@@ -278,7 +314,7 @@ fn finds_give_each_unique_once_and_none_already_found() {
     };
     let mut found = BTreeSet::new();
     let stacks = loot::finds(
-        &c,
+        c.view(""),
         &spec,
         &Finder::NONE,
         &mut found,
@@ -294,7 +330,7 @@ fn finds_give_each_unique_once_and_none_already_found() {
     let first = pool.iter().next().expect("a pool").clone();
     let mut found = BTreeSet::from([first.clone()]);
     let stacks = loot::finds(
-        &c,
+        c.view(""),
         &spec,
         &Finder::NONE,
         &mut found,
@@ -304,7 +340,7 @@ fn finds_give_each_unique_once_and_none_already_found() {
     assert_eq!(pooled(&stacks).len(), pool.len() - 1);
     let mut found = pool.clone();
     let stacks = loot::finds(
-        &c,
+        c.view(""),
         &spec,
         &Finder::NONE,
         &mut found,
