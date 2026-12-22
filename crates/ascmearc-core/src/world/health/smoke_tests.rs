@@ -4,7 +4,7 @@
 
 use crate::content::ZoneKind;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{cast_untrained, kobold_at, pond_hall, run, spell_id, wizard_in};
+use crate::test_support::{cast_untrained, kobold_at, pond_hall, run, scene, spell_id, wizard_in};
 use crate::world::*;
 
 fn hall(seed: u64) -> World {
@@ -69,6 +69,33 @@ fn smoke_stops_sight_both_ways_and_light_passes() {
         Some(ZoneKind::Smoke)
     );
     assert!(!w.perception().is_visible(Pos::new(6, 1)));
+}
+
+#[test]
+fn the_near_face_of_smoke_shows_its_light_and_nothing_of_what_is_in_it() {
+    let (face, inside) = (Pos::new(7, 1), Pos::new(8, 1));
+    for torch in [true, false] {
+        let hall = (scene("###############\n#@...T.k......#\n###############").at_peace())
+            .level("ambient = [0, 0, 0, 0]")
+            .legend('k', "objects = [\"dagger\"]");
+        let mut w = match torch {
+            true => hall.legend('T', "light = \"torch\""),
+            false => hall.legend('T', ""),
+        }
+        .world();
+        w.state.current_mut().object_memory.clear();
+        run(&mut w, "zone:smoke@8,1,1");
+        let view = w.perception();
+        // Lit, the face shows as smoke with the torch's light on it; in the dark no eye finds it.
+        assert_eq!(view.zone_at(face), torch.then_some(ZoneKind::Smoke));
+        assert_eq!(view.light(face).is_some(), torch);
+        let lit =
+            |p| (view.light_sources().iter()).any(|s| s.contributions.iter().any(|c| c.0 == p));
+        assert_eq!(lit(face), torch);
+        // Its cell is not seen, nor what lies there, nor the smoke behind it.
+        assert!(!view.is_visible(face) && view.objects(face).is_empty());
+        assert!(!lit(inside) && view.light(inside).is_none() && view.zone_at(inside).is_none());
+    }
 }
 
 #[test]

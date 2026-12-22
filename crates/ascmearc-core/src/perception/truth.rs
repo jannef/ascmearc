@@ -124,13 +124,26 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The zone on `p` as the player knows it (`world/magic/zone.rs`): what lies there where they see
-    /// the cell, what they last saw there where they remember it, and nothing on a hidden cell.
+    /// the cell or the face of smoke on it, what they last saw there where they remember it, and
+    /// nothing on a hidden cell.
     pub fn zone_at(&self, p: Pos) -> Option<ZoneKind> {
+        if self.smoke_face(p) {
+            return Some(ZoneKind::Smoke);
+        }
         match self.cell(p) {
             CellView::Unknown => None,
             CellView::Visible(_) => self.snapshot.zones.get(&p).copied(),
             CellView::Remembered(_) => self.level.zone_memory.get(&p).copied(),
         }
+    }
+
+    /// Whether the player sees the smoke on `p` from outside: the near face of a cloud, seen as a
+    /// wall is though it blocks sight. The cell is not visible, and nothing in it is known; the
+    /// light on the smoke is ([`PerceptionView::light`]).
+    #[inline]
+    pub fn smoke_face(&self, p: Pos) -> bool {
+        let zones = &self.snapshot.zones;
+        !zones.is_empty() && zones.contains_key(&p) && !self.snapshot.is_visible(p)
     }
 
     /// Where the stairs or location at `p` lead, by name (keys of data, `Content::level_name_arg`)
@@ -1742,9 +1755,10 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// Perceived light at a visible cell (dark on a wall, which drawing lights from the open
-    /// cells seen beside it); `None` for cells not in view.
+    /// cells seen beside it) or on the face of smoke ([`PerceptionView::smoke_face`]); `None` for
+    /// cells not in view.
     pub fn light(&self, p: Pos) -> Option<PerceivedLight> {
-        if !self.snapshot.is_visible(p) {
+        if !self.snapshot.is_visible(p) && !self.smoke_face(p) {
             return None;
         }
         let light = self.snapshot.light[p];

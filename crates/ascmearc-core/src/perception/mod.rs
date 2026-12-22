@@ -225,7 +225,8 @@ pub(crate) struct Perception {
     /// of the player: they feel
     /// its cold.
     draught: bool,
-    /// The zones on the cells the player sees (`world/magic/zone.rs`), by position.
+    /// The zones on the cells the player sees (`world/magic/zone.rs`), by position, and the near
+    /// face of smoke seen from outside ([`PerceptionView::smoke_face`]).
     zones: BTreeMap<Pos, ZoneKind>,
     /// The player's allies, wherever they are (`world/allies/ally.rs`), in actor id order: the player
     /// knows their own.
@@ -294,14 +295,20 @@ impl Viewing<'_> {
     }
 }
 
-/// The zones on the cells the player sees, by position: smoke is seen where sight stops at it,
-/// though what is in it is not.
-fn zones_seen(v: &Viewing, los: &Los, seeing: &Seeing) -> BTreeMap<Pos, ZoneKind> {
+/// The zones on the cells the player sees, by position: smoke is seen where sight stops at it, if
+/// the `light` there shows it, though what is in it is not.
+fn zones_seen(
+    v: &Viewing,
+    los: &Los,
+    seeing: &Seeing,
+    light: &Window<Light>,
+) -> BTreeMap<Pos, ZoneKind> {
     let (level, now) = (v.level, v.state.time);
     if level.zones.is_empty() {
         return BTreeMap::new();
     }
-    let smoke = (los.cells.iter()).filter(|&&p| level.smoky(p, now));
+    let smoke = (los.cells.iter())
+        .filter(|&&p| level.smoky(p, now) && seeing.sees(v, light[p], p.dist2(v.viewer)));
     (seeing.visible_cells.iter().chain(smoke))
         .filter_map(|&p| Some((p, level.zone_at(p, now)?.kind())))
         .collect()
@@ -448,8 +455,8 @@ impl Perception {
         let mut lighting = lighting::light(&v, &los, lights);
         let mut seeing = Seeing::see(&v, &los, &lighting.light, lights);
         seeing.see_walls(&v, &los, &lighting.light, lighting.ambient);
-        let sources = lighting.sources(&seeing);
-        let zones = zones_seen(&v, &los, &seeing);
+        let zones = zones_seen(&v, &los, &seeing, &lighting.light);
+        let sources = lighting.sources(|p| seeing.is_visible(p) || zones.contains_key(&p));
         // Blood and char: on an open cell in sight; on a wall, where a stained face is seen.
         let blood = snow::unburied(&v, cover, stained(&v, &seeing, &level.blood));
         let snow = snow::seen(&v, &seeing, cover);

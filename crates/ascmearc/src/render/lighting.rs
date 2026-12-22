@@ -102,10 +102,12 @@ pub const CASTER: u8 = 64;
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
 /// for a wall ([`IN_WALL`] too for a wall torch in it) and [`OCCUPIED`] for another glyph on
-/// it; [`BLOCKS`] on a wall seen or remembered; nothing else if unseen or remembered.
+/// it; [`BLOCKS`] on a wall seen or remembered; [`LIT`] alone on the face of smoke; nothing else
+/// if unseen or remembered.
 pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     let t = match view.cell(p) {
         CellView::Visible(t) => t,
+        _ if view.smoke_face(p) => return LIT,
         CellView::Remembered(t) if !view.content().terrain(t).transparent => return BLOCKS,
         _ => return 0,
     };

@@ -3,9 +3,9 @@
 # dims what lies in it, and glows with the light of the lamps, torches, fires, and carried lights
 # that reaches it, fading with the distance from each through the air: a lamp in falling snow gets a
 # soft ball of lit air, a fire's smoke glows over it, a torch lights a cloud of smoke. The sun, the
-# moons, and the ambient light no air, so a bright day stays clear. Shown on cells in sight only, a
-# fire's smoke drifting in from out of sight too; walls stop it. Drawn per pixel on the GPU from
-# each cell's density.
+# moons, and the ambient light no air, so a bright day stays clear. Shown on cells in sight and the
+# near face of a smoke zone only, a fire's smoke drifting in from out of sight too; walls stop it.
+# Drawn per pixel on the GPU from each cell's density.
 # Behind the `glow` effect switch (off with reduced effects), not at the lowest graphics quality,
 # and never on the overworld.
 #

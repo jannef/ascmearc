@@ -498,11 +498,11 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// Steady light at a visible cell that no single source gives: ambient light plus sky light
-    /// (under the open sky: the sun's and the moons') plus a sanctuary's glow; `None` for cells
-    /// not in view. With every [`SeenLight`] contribution to the cell added, it is
+    /// (under the open sky: the sun's and the moons') plus a sanctuary's glow; `None` where
+    /// [`PerceptionView::light`] is. With every [`SeenLight`] contribution to the cell added, it is
     /// [`PerceptionView::light`].
     pub fn base_light(&self, p: Pos) -> Option<Light> {
-        self.snapshot.is_visible(p).then(|| self.snapshot.base[p])
+        (self.is_visible(p) || self.smoke_face(p)).then(|| self.snapshot.base[p])
     }
 
     /// Sounds the player heard during the last turn from sources they do not see, in the order
