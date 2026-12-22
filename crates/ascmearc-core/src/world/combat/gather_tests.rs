@@ -283,6 +283,10 @@ fn every_miss_gathered_is_a_point_of_dodge() {
     w.gather_on(player, AttackKind::Spell, Some(missed));
     w.gather_on(player, AttackKind::Spell, Some(hit(3)));
     assert_eq!(gathered(&w), Some(Gathered::Dodge(32)));
+    // A shot's miss and a throw's feed it as a blow's does.
+    w.gather_on(player, AttackKind::Ranged, Some(missed));
+    w.gather_on(player, AttackKind::Thrown, Some(missed));
+    assert_eq!(gathered(&w), Some(Gathered::Dodge(34)));
 }
 
 #[test]
