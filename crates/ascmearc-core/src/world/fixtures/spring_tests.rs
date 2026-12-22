@@ -203,6 +203,19 @@ fn a_drink_runs_the_spring_dry_on_a_draw_under_its_exhaust() {
 }
 
 #[test]
+fn a_spring_run_dry_loses_the_light_placed_on_it() {
+    let mut w = (scene(ROOM).legend('S', "terrain = \"spring\", light = \"lamp\""))
+        .legend('k', "terrain = \"floor\"")
+        .world();
+    let exhaust = u32::from(table(&w).exhaust);
+    drink_drawing(&mut w, exhaust - 1);
+    assert_eq!(w.state.current().terrain_at(SPRING), table(&w).spent);
+    let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
+    let light = |w: &World| w.perception().light(SPRING).map(|l| l.rgb);
+    assert_eq!(light(&w), light(&loaded));
+}
+
+#[test]
 fn a_bad_spring_is_refused() {
     let head = "seconds = 10\nkinds = { bane = 1 }\nexhaust = 0\n[[outcome]]\nkind = \"bane\"\n\
                 tier = \"minor\"\nid = \"x\"\nweight = 1\nmessage = \"X.\"\n";

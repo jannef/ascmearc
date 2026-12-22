@@ -10,8 +10,8 @@ use super::wriggle::Wriggled;
 use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
-    ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, SURFACE,
-    StairsDir, TerrainId, Trait, place_word,
+    ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, LightId,
+    SURFACE, StairsDir, TerrainId, Trait, place_word,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
@@ -62,6 +62,17 @@ impl World {
         {
             self.counts.reshaped += 1;
         }
+    }
+
+    /// Changes the light placed at `p` on the current level, `None` for none: the one write of
+    /// it on a level made, as the light cached there follows.
+    pub(in crate::world) fn set_light(&mut self, p: Pos, light: Option<LightId>) {
+        let level = self.state.current_mut();
+        match light {
+            Some(id) => level.lights.insert(p, id),
+            None => level.lights.remove(&p),
+        };
+        self.lights.terrain_changed(level, &self.content, p);
     }
 
     /// The player strikes at `target`, which they `seen` or not, in melee, moving against it.
