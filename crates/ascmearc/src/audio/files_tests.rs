@@ -234,7 +234,7 @@ sound = "door"
 fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
     for (path, text, says) in [
         (
-            "map.toml",
+            "data/sounds/map.toml",
             "[[on]]\nevent = \"dance\"\n",
             "TOML parse error at line 2",
         ),
