@@ -1,4 +1,4 @@
-//! The gods' gifts (`world/faith/gifts.rs`; the priest and paladin design §3): a band of piety
+//! The gods' gifts (`world/faith/gifts.rs`; #2796 §3): a band of piety
 //! reached with the player's own faith gives its gifts, and nothing given is taken back.
 
 use crate::alignment::Alignment;

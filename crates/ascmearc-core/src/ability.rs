@@ -40,7 +40,7 @@ use std::borrow::Cow;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Ability {
     /// Throw your voice: [`Action::ThrowVoice`] at a cell the player
-    /// sees. Bluff's use (the bard design §2): had by whoever is trained in a skill with
+    /// sees. Bluff's use (#2795 §2): had by whoever is trained in a skill with
     /// the `throw_voice` benefit.
     ThrowVoice,
     /// A birth sign's active gift: [`Action::Gift`], had by whoever's
