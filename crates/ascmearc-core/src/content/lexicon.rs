@@ -262,7 +262,7 @@ impl Content {
 
     /// A talent with what was chosen for it, as a sentence names it: the talent's phrase, or
     /// with a choice `character.talent_chosen` ("Weapon Focus (long blades)", as
-    /// [`TalentDef::name_for`] writes it).
+    /// [`TalentDef::name_for`](super::TalentDef::name_for) writes it).
     pub fn talent_arg(&self, id: TalentId, choice: Option<&str>) -> Arg {
         let def = self.talents().get(id);
         let (Some(kind), Some(choice)) = (def.choice, choice) else {

@@ -1,4 +1,4 @@
-//! The raw content files a [`Content`] is loaded from, and which of them were read.
+//! The raw content files a [`Content`](super::Content) is loaded from, and which of them were read.
 
 use super::music::Prepacked;
 use super::{CAMPAIGNS, ContentError, ModStamp, walk};
@@ -14,7 +14,7 @@ use std::path::Path;
 #[derive(Clone, Debug, Default)]
 pub struct ContentFiles {
     pub(super) files: BTreeMap<String, Cow<'static, str>>,
-    /// The paths a loader has looked up: [`Content::load`] fails on any file it was
+    /// The paths a loader has looked up: [`Content::load`](super::Content::load) fails on any file it was
     /// given that is not among them ([`ContentFiles::check_all_read`]).
     pub(super) read: RefCell<BTreeSet<String>>,
     /// The mods laid over the files ([`ContentFiles::overlay`]), in order.

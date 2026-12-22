@@ -742,7 +742,7 @@ impl Content {
 
     /// Names every creature type before any is read (the id-only first pass): the shared
     /// files' rows, then the generated types (animated, then mimics) from their files alone, in
-    /// the order [`Animated::specs`] and [`Mimics::specs`] give them, then each campaign's; and
+    /// the order [`Animated::specs`] and [`Mimics::specs`](super::mimic::Mimics::specs) give them, then each campaign's; and
     /// each family by its id (`animated_blade`) for its first member, so that populations and
     /// quests can name it (a creature file of that id is an error).
     pub(super) fn name_creatures(&mut self, files: &ContentFiles) -> Result<(), ContentError> {

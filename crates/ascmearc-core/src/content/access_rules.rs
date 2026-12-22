@@ -3,7 +3,7 @@
 use super::{Content, HungerDef, MiningRules, OutcomeTable, RequiredIds, TagDrops};
 
 impl Content {
-    /// The plural of `word` by the plural dictionary ([`Plurals::plural`]): "wolves", "goblins".
+    /// The plural of `word` by the plural dictionary ([`Plurals::plural`](crate::lang::en::Plurals::plural)): "wolves", "goblins".
     pub fn plural(&self, word: &str) -> String {
         self.plurals.plural(word)
     }
@@ -25,7 +25,7 @@ impl Content {
     }
 
     /// Material drops by creature tag (`data/drops/`), in path order; a creature type's own
-    /// resolved rows are [`CreatureDef::drops`].
+    /// resolved rows are [`CreatureDef::drops`](super::CreatureDef::drops).
     pub fn tag_drops(&self) -> &[TagDrops] {
         &self.drops
     }

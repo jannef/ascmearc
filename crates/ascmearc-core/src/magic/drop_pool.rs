@@ -4,7 +4,7 @@
 //!   placed ones (the outlaws' four, Sigeric's Star, the pedlar's three) never are.
 //! - **When it asks**: step 3b of a find ([`super::loot::find`]), right after its rarity is
 //!   drawn and before any affix: only for a find whose rarity came out **rare**
-//!   ([`Rarity::Rare`]) and whose source's row says `pool = true` (`data/loot_sources.toml`: a
+//!   ([`Rarity::Rare`](crate::content::Rarity::Rare)) and whose source's row says `pool = true` (`data/loot_sources.toml`: a
 //!   level's floor loot, its vaults' loot cells, its chests and treasure rooms, a mimic's carry,
 //!   hoards, dens, a room's own loot, what a creature drops, what a feature leaves). Gear
 //!   creatures wear, shops' goods, kits, a trader's offer, quest pay, a quarrel's hoard, and a

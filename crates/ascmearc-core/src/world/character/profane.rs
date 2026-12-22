@@ -109,7 +109,7 @@ impl World {
     /// Gives the player `gift` (§7.3): an `undoes` with a gift it names held takes that away and
     /// is not taken (that gift's `undone` line, then this one's `instead`); else every gift its
     /// `replaces` names is taken away (each one's `undone` line), and it is taken with its `stat`
-    /// handed out (its `line`, then "You are <name>."), and recorded for good. Whether it was
+    /// handed out (its `line`, then "You are `<name>`."), and recorded for good. Whether it was
     /// taken. A gift ever had ([`World::had_gift`]) is refused, silently; excludes and races are
     /// the pool's business ([`World::may_take_gift`]), not this.
     pub(in crate::world) fn bestow_gift(&mut self, gift: TalentId) -> bool {

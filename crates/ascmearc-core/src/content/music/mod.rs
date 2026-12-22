@@ -57,8 +57,7 @@ pub struct MusicPiece {
 /// A piece packed ahead of its load ([`prepack`]): by ascmearc-assets' build script, with its
 /// `packed-music` feature, for the embedded content (docs/dev/music.md "Packed at build time").
 /// The loader takes it in place of compiling the piece when `key` is the hash of the texts it is
-/// loading the piece from ([`ContentFiles::insert_prepacked`](crate::content::ContentFiles::
-/// insert_prepacked)); a mod's file, or a content directory's, differs, and is compiled.
+/// loading the piece from ([`crate::content::ContentFiles::insert_prepacked`]); a mod's file, or a content directory's, differs, and is compiled.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Prepacked {
     /// The hash (64-bit FNV-1a) of every text the piece was packed from: its score and

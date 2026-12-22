@@ -355,7 +355,7 @@ impl MiningRules {
 }
 
 /// Adds the wall terrain of a vein of `metal`: a copy of `wall` with the id `vein_<metal>`, named
-/// "vein of <metal> ore", drawn in `fg` on the wall's own ground.
+/// "vein of `<metal>` ore", drawn in `fg` on the wall's own ground.
 fn add_vein_terrain(
     content: &mut super::Content,
     wall: TerrainId,
