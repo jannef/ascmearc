@@ -65,6 +65,7 @@ const LAYERS: [Layer; 7] = [
     Layer::Particles,
     Layer::Tint,
 ];
+/// In the order the pipelines are made, which counts ([`Pipelines::new`]).
 const LIGHTS: [LightMode; 3] = [LightMode::Basic, LightMode::Dynamic, LightMode::Flat];
 
 /// The scene's pipelines, by layer, light, and whether into [`HDR_FORMAT`]: each built the first
@@ -514,6 +515,9 @@ const SHINY_ATTRIBUTES: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![0 
 impl Pipelines {
     /// Compiles the shaders and builds every pipeline but the scene's, which are for an output of
     /// format `output`, at `samples` a pixel.
+    ///
+    /// The order they are made in, here and in [`LIGHTS`], is a measured one: another cost about
+    /// 1 µs a frame on the GPU (#4094), the cause unknown. Measure before changing it.
     pub(super) fn new(device: &wgpu::Device, output: TextureFormat, samples: u32) -> Self {
         let layout = |label: &str, entries: &[BindGroupLayoutEntry]| {
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
