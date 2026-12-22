@@ -91,7 +91,13 @@ impl World {
         let healer = self.state.player();
         let modifier = healer.check_modifier(&content, Stat::Intelligence)
             + healer.skill_effect(&content, Effect::Heal);
-        let difficulty = heal::difficulty(me, &content, ailment);
+        let difficulty = match ailment {
+            Ailment::Status(s) => {
+                let severity = me.effects.get(s).map_or(1, |e| e.severity);
+                (content.status(s).treat.as_ref()).map_or(0, |t| t.difficulty_at(severity))
+            }
+            Ailment::Disease(d) => content.disease(d).difficulty,
+        };
         let price = self.price_of(self.state.player, ActionKind::Heal);
         let made = check(&mut draw!(self, "heal/player"), modifier, difficulty);
         if self.trains(Use::Heal) {
