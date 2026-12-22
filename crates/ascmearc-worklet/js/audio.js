@@ -162,11 +162,12 @@ export class Sound {
 
 // The page's sound, for the engine's web host: a context at the browser's rate, made now (it
 // starts suspended), resumed on the player's first gesture on `canvas`. What it returns is the
-// host's handle: `commands`, `sounds`, `load`, `streams`, and `rate` (0 until the context runs
-// with its mixer). The host sends no stream command before then.
+// host's handle: `commands`, `sounds`, `load`, `streams`, `rate` (0 until the context runs
+// with its mixer), and `stop`, for good. The host sends no stream command before it runs.
 export function start(canvas, cacheMb, musicKib) {
   const host = {
     sound: null, rate: () => 0, commands: () => {}, sounds: () => {}, load: () => {}, streams: () => {},
+    stop: () => {},
   };
   const Context = globalThis.AudioContext;
   if (!Context || typeof AudioWorkletNode === 'undefined') {
@@ -213,6 +214,7 @@ export function start(canvas, cacheMb, musicKib) {
   host.commands = (words) => host.sound?.commands(words);
   host.load = (piece, kind, bytes) => host.sound?.load(piece, kind, bytes);
   host.streams = (words) => host.sound?.streams(words);
+  host.stop = () => { context.close().catch(() => {}); };
   host.sounds = (bytes) => {
     if (host.sound) host.sound.sounds(bytes);
     else held = Uint8Array.from(bytes);

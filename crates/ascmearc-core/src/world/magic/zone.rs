@@ -7,7 +7,7 @@
 //!   `creature_turn` and `run_turn`) or steps onto it ([`World::zone_tread`], from `after_tread`)
 //!   takes its harm, one number rolled as it is laid, through `spell_hurts`, then the fire type's
 //!   rule. A flyer keeps above it, as above rime and slick. Each
-//!   cell sheds a fire's light (`LightCache::sources`); ice under it melts as it is laid; a cold
+//!   cell sheds a fire's light; ice under it melts as it is laid; a cold
 //!   spell's `douses` puts it out cell by cell ([`LevelState::clear_zone_cells`]).
 //! - **fouled** (Reek): a creature that starts its turn in it suffers the poison type's rule, no
 //!   harm (the poison-immune nothing, `afflict`). It does not block sight.
