@@ -1,4 +1,4 @@
-//! Holy wrath, the Mynster's gift (the priest and paladin design §4): a toggle, its
+//! Holy wrath, the Mynster's gift (#2796 §4): a toggle, its
 //! talent's `holy_wrath { dice, stamina, mana, status }`.
 //!
 //! - **On** ([`World::holy_wrath`], `use:holy_wrath`): the player suffers its status (Holy wrath),

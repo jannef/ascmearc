@@ -431,7 +431,7 @@ impl World {
         let spec = Spec::new(Origin::Quarrel, hoard.item_level).count(u32::from(hoard.rare));
         // Its row asks no drop pool: nothing is found of it.
         let none = &mut std::collections::BTreeSet::new();
-        stacks.extend(loot::finds(content, &spec, &finder, none, &mut rng));
+        stacks.extend(loot::finds(self.view(), &spec, &finder, none, &mut rng));
         let grimoires = content.grimoires().all();
         for _ in 0..hoard.grimoires {
             if grimoires.is_empty() {

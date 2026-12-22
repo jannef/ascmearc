@@ -347,7 +347,6 @@ impl Content {
         Ok(factions)
     }
 
-    /// Status effects and the healing rules (optional: none, and the default healing).
     /// Every status that something `follows` into must end: it eases, something cures it, or
     /// a resource brings it (Raging ends with Rage), so the one that
     /// follows it begins. Checked once the resources are loaded.
@@ -383,8 +382,6 @@ impl Content {
         Ok(())
     }
 
-    /// The classes', races', and birth signs' starting kits, once
-    /// the objects, gems, slots, and weapon skills they name are known.
     /// Resolves the creature types' gear once objects are known.
     pub(super) fn load_gear(&mut self) -> Result<(), ContentError> {
         let gear = (self.creatures.iter())

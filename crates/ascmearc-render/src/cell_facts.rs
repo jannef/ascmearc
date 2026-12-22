@@ -15,8 +15,9 @@ use std::borrow::Cow;
 use std::iter::repeat;
 use std::num::NonZero;
 
-/// A console's cell ([`Cells`]): the seam's four bytes of each of its grids as a word, the first
-/// byte lowest, so `cell_facts.wgsl`'s shifts are the bytes' places.
+/// A console's cell ([`Cells`]): the seam's four bytes of each of its grids as a word (the
+/// ground's eight as two), the first byte lowest, so `cell_facts.wgsl`'s shifts are the bytes'
+/// places.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
 pub(super) struct DrawFacts {
@@ -25,6 +26,7 @@ pub(super) struct DrawFacts {
     bg: u32,
     anim: u32,
     ground: u32,
+    tread: u32,
 }
 
 /// A cell of the map's light ([`LightCells`]) but its reach: the base light's red, green, and
@@ -38,12 +40,13 @@ pub(super) struct LightFacts {
 }
 
 /// A solid cell ([`Solid`]): solid, its height noise, its own air, and the air's word; and the
-/// creature's glyph, the casts, and the creature's place.
+/// creature's glyph, the casts, and the creature's place; and its heat.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
 pub(super) struct SolidFacts {
     cell: u32,
     stands: u32,
+    heat: u32,
 }
 
 /// The places of [`SolidFacts`]' fields (`cell_facts.wgsl`'s constants of the same names).
@@ -81,23 +84,21 @@ fn words(bytes: &[u8]) -> &[[u8; 4]] {
 /// The console's cells as the GPU reads them, their bytes words, the first lowest.
 pub(super) fn draw(cells: &Cells) -> Vec<DrawFacts> {
     let n = (cells.size[0] * cells.size[1]) as usize;
-    let [glyphs, fg, bg, anims, ground] = [
-        &cells.glyphs,
-        &cells.fg,
-        &cells.bg,
-        &cells.anims,
-        &cells.ground,
-    ]
-    .map(|v| exactly(words(v), n));
+    let [glyphs, fg, bg, anims] =
+        [&cells.glyphs, &cells.fg, &cells.bg, &cells.anims].map(|v| exactly(words(v), n));
+    let ground = exactly(cells.ground.as_chunks::<8>().0, n);
     let word = u32::from_le_bytes;
     (glyphs.iter().zip(&*fg).zip(&*bg).zip(&*anims).zip(&*ground))
-        .map(|((((&g, &f), &b), &a), &r)| DrawFacts {
-            glyph: word(g),
-            fg: word(f),
-            bg: word(b),
-            anim: word(a),
-            ground: word(r),
-        })
+        .map(
+            |((((&g, &f), &b), &a), &[r0, r1, r2, r3, t0, t1, t2, t3])| DrawFacts {
+                glyph: word(g),
+                fg: word(f),
+                bg: word(b),
+                anim: word(a),
+                ground: word([r0, r1, r2, r3]),
+                tread: word([t0, t1, t2, t3]),
+            },
+        )
         .collect()
 }
 
@@ -126,28 +127,32 @@ pub(super) fn light(cells: &LightCells, n: usize) -> Vec<LightFacts> {
 /// The map's solid cells as the GPU reads them.
 pub(super) fn solid(solid: &Solid) -> Vec<SolidFacts> {
     let n = solid.cells.len();
-    let [air, casts, creatures, noise] = [
+    let [air, casts, creatures, noise, heat] = [
         &solid.air,
         &solid.casts,
         &solid.creatures,
         &solid.height_noise,
+        &solid.heat,
     ]
     .map(|v| exactly(v, n));
     let [spread, glyphs] = [&solid.air_spread, &solid.creature_glyphs].map(|v| exactly(v, n));
     let bytes = solid.cells.iter().zip(&*air).zip(&*casts).zip(&*creatures);
-    (bytes.zip(spread.iter().zip(&*glyphs)).zip(&*noise))
-        .map(
-            |(((((&cell, &air), &casts), &place), (&spread, &glyph)), &noise)| SolidFacts {
-                cell: u32::from(cell != 0)
-                    | u32::from(noise & HEIGHT_NOISE_BITS) << HEIGHT_NOISE_SHIFT
-                    | u32::from(air) << OWN_AIR_SHIFT
-                    | u32::from(spread) << AIR_WORD_SHIFT,
-                stands: u32::from(glyph)
-                    | u32::from(casts) << CASTS_SHIFT
-                    | u32::from(place) << PLACE_SHIFT,
-            },
-        )
-        .collect()
+    (bytes
+        .zip(spread.iter().zip(&*glyphs))
+        .zip(noise.iter().zip(&*heat)))
+    .map(
+        |(((((&cell, &air), &casts), &place), (&spread, &glyph)), (&noise, &heat))| SolidFacts {
+            cell: u32::from(cell != 0)
+                | u32::from(noise & HEIGHT_NOISE_BITS) << HEIGHT_NOISE_SHIFT
+                | u32::from(air) << OWN_AIR_SHIFT
+                | u32::from(spread) << AIR_WORD_SHIFT,
+            stands: u32::from(glyph)
+                | u32::from(casts) << CASTS_SHIFT
+                | u32::from(place) << PLACE_SHIFT,
+            heat: heat.into(),
+        },
+    )
+    .collect()
 }
 
 /// The sRGB standard's decode of a byte, correctly rounded.

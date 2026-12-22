@@ -5,7 +5,7 @@
 //! A frame moves when it sends what the host does not hold (a payload sent only when it
 //! changed was sent; a layer's parameters but its clock differ from the last frame's), when its
 //! tints fade or it has a warp (both move with the time while they are there), or when what the
-//! host holds moves by itself on the GPU with the visual time: an animated or hazy cell, a
+//! host holds moves by itself on the GPU with the visual time: an animated or hot cell, a
 //! glyph on a curve or with a look, glints with motion on, particle emitters, the burn mask, an
 //! exposure that eases after a flash (the host says, `InputEvent::ExposureEasing`). Only when
 //! none of that holds are the free glyphs compared with the last still frame's (a producer that
@@ -23,9 +23,13 @@ use crate::frontend::{
 /// What the host holds of the frames so far, as far as it moves by itself.
 #[derive(Debug, Default)]
 pub(super) struct Motion {
-    /// What moves of the map console's cells and of the UI console's ([`Cells::anims`]).
-    map: Animated,
-    ui: Animated,
+    /// Some cell of the map console and of the UI console has an animation table entry (a
+    /// wave, a flow, a shimmer, a cycle, glints; [`Cells::anims`]).
+    map: bool,
+    ui: bool,
+    /// Some cell is hot ([`Solid::heat`](crate::frontend::Solid::heat)): its haze moves while
+    /// the map console draws it.
+    heat: bool,
     /// Some glow has glints (moving only with the glow's motion on).
     glints: bool,
     /// There are particle emitters.
@@ -79,11 +83,15 @@ impl Motion {
     pub(super) fn moves(&mut self, frame: &Frame, fading: bool, run: bool) -> bool {
         let mut changed = frame.atlas.is_some() || frame.anims.is_some();
         if let Some(cells) = &frame.map.cells {
-            self.map = Animated::of(cells);
+            self.map = animated(cells);
             changed = true;
         }
         if let Some(cells) = &frame.ui.cells {
-            self.ui = Animated::of(cells);
+            self.ui = animated(cells);
+            changed = true;
+        }
+        if let Some(solid) = &frame.solid {
+            self.heat = !solid.heat.is_empty();
             changed = true;
         }
         changed |= frame.light.is_some() || frame.burn.field.is_some();
@@ -114,8 +122,7 @@ impl Motion {
             self.params = params;
             changed = true;
         }
-        let animated =
-            self.map.moves(frame.map.params.haze_px) || self.ui.moves(frame.ui.params.haze_px);
+        let animated = self.map || self.ui || (self.heat && frame.map.params.haze_px > 0.0);
         let glints = self.glints && frame.glow.params.motion > 0.0;
         let post = fading || frame.post.warp.is_some();
         let gpu = self.curves || glints || self.emitters || frame.burn.params.on || self.exposure;
@@ -159,27 +166,9 @@ impl StillGlyphs {
     }
 }
 
-/// What of a console's cells moves with the time: a cell with an animation table entry (a
-/// wave, a flow, a shimmer, a cycle, glints), and one with heat haze.
-#[derive(Clone, Copy, Debug, Default)]
-struct Animated {
-    entries: bool,
-    haze: bool,
-}
-
-impl Animated {
-    fn of(cells: &Cells) -> Self {
-        let (anims, _) = cells.anims.as_chunks::<4>();
-        Animated {
-            entries: anims.iter().any(|a| a[0] != 0),
-            haze: anims.iter().any(|a| a[3] != 0),
-        }
-    }
-
-    /// Whether they move, the haze only when the console draws it (`haze_px` above 0).
-    fn moves(self, haze_px: f32) -> bool {
-        self.entries || (self.haze && haze_px > 0.0)
-    }
+/// Whether some cell has an animation table entry.
+fn animated(cells: &Cells) -> bool {
+    cells.anims.as_chunks::<4>().0.iter().any(|a| a[0] != 0)
 }
 
 /// Whether a glow's quad has glints (not an own halo).

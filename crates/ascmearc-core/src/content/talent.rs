@@ -545,9 +545,6 @@ impl TalentEffect {
             },
             // A status or a damage type, as a creature's `immune` list (`creature::immunities`).
             TalentEffect::Vigour(VigourEffect::Immune { to }) => {
-                if content.status_ids().next().is_none() && content.damage_types().is_empty() {
-                    return Ok(());
-                }
                 match (content.status_id(to), content.damage_type_id(to)) {
                     (Some(_), Some(_)) => Err(format!(
                         "`immune`: `{to}` is both a status and a damage type"
@@ -611,9 +608,6 @@ impl TalentEffect {
             // The same rule as a creature's `[creature.invisible]`: its statuses and a cooldown
             // the spent status holds.
             TalentEffect::Stealth(StealthEffect::Fade { cooldown }) => {
-                if content.status_ids().next().is_none() {
-                    return Ok(());
-                }
                 super::fading(content, *cooldown).map(|_| ())
             }
             TalentEffect::Faith(FaithEffect::Smite {
@@ -1059,6 +1053,11 @@ pub struct ResourceCost {
 }
 
 impl TalentDef {
+    /// The plain effects, then those that wait on a status.
+    pub fn all_effects(&self) -> impl Iterator<Item = &TalentEffect> {
+        (self.effects.iter()).chain(self.effects_while.iter().map(|(_, e)| e))
+    }
+
     /// Whether `holder` holds it: always without a `side` of its own, else while they lean to
     /// that side ([`crate::world::Actor::leans`]: the sign of their alignment, never their faith).
     pub fn held_for(&self, holder: &crate::world::Actor) -> bool {
@@ -1123,11 +1122,8 @@ impl TalentBook {
     }
 
     /// Whether the terrain the effects name (`terrain_as`) is in `content`, once its terrain has
-    /// loaded (after the talents; content without terrain has nothing to check them by).
+    /// loaded (after the talents).
     pub(super) fn check_terrain(&self, content: &Content) -> Result<(), ContentError> {
-        if content.terrain_defs().is_empty() {
-            return Ok(());
-        }
         for (_, def) in self.iter() {
             for effect in &def.effects {
                 let TalentEffect::Movement(MovementEffect::TerrainAs { terrains, like, .. }) =
@@ -1432,7 +1428,7 @@ fn resolve_needs(spec: NeedsSpec, content: &Content) -> Result<Needs, String> {
 /// that names something else, in words.
 pub(super) fn check_heirlooms(content: &Content) -> Result<(), String> {
     for (_, def) in content.talents().iter() {
-        for effect in &def.effects {
+        for effect in def.all_effects() {
             let (kind, named): (&str, Vec<&String>) = match effect {
                 TalentEffect::Fortune(FortuneEffect::Heirloom {
                     weapons, fallback, ..
@@ -1461,15 +1457,12 @@ pub(super) fn check_heirlooms(content: &Content) -> Result<(), String> {
 /// an opening a slot gated to a class or grown. The first that does not, in words.
 pub(super) fn check_slots(content: &Content) -> Result<(), String> {
     for (_, def) in content.talents().iter() {
-        for effect in &def.effects {
+        for effect in def.all_effects() {
             let TalentEffect::Slots(effect) = effect else {
                 continue;
             };
             let id = effect.slot();
             let bad = |m: &str| format!("talent `{}`: `{id}`: {m}", def.id);
-            if content.slots().is_empty() {
-                continue;
-            }
             let Some(slot) = content.slot_id(id) else {
                 return Err(bad("no such slot in data/slots.toml"));
             };

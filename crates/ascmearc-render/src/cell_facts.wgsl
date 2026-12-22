@@ -15,11 +15,13 @@ struct DrawFacts {
     // The glyph's and the background's sRGB colour, and their alpha.
     fg: u32,
     bg: u32,
-    // The animation table's entry plus one (0 still), its phase, the glow, and the heat haze.
+    // The animation table's entry plus one (0 still), its phase, and the glow.
     anim: u32,
     // The snow's depth and what it does to the glyph, then the glyph's and the background's
     // noise profile plus one, the glyph's with `PETALS`.
     ground: u32,
+    // How far the snow is packed, unorm in the low byte; the rest none.
+    tread: u32,
 }
 
 struct DrawPlane {
@@ -55,6 +57,8 @@ struct SolidFacts {
     cell: u32,
     // The creature's glyph, what the grid's glyph casts, and where in the cell the creature is.
     stands: u32,
+    // How hot the cell is in sight, a byte (`Solid::heat`).
+    heat: u32,
 }
 
 struct SolidPlane {
@@ -86,7 +90,6 @@ const FLOW_SHIFT: u32 = 16u;
 const BLUR_SHIFT: u32 = 24u;
 const PHASE_SHIFT: u32 = 8u;
 const GLOW_SHIFT: u32 = 16u;
-const HAZE_SHIFT: u32 = 24u;
 const SNOW_MODE_SHIFT: u32 = 8u;
 const GLYPH_NOISE_SHIFT: u32 = 16u;
 const BG_NOISE_SHIFT: u32 = 24u;
@@ -171,18 +174,19 @@ fn cell_phase(d: DrawFacts) -> u32 {
     return (d.anim >> PHASE_SHIFT) & BYTE;
 }
 
-// How much the glyph glows, and the heat haze's strength, 0 to 1.
+// How much the glyph glows, 0 to 1.
 fn cell_glow(d: DrawFacts) -> f32 {
     return f32((d.anim >> GLOW_SHIFT) & BYTE) / 255.0;
-}
-
-fn cell_haze(d: DrawFacts) -> f32 {
-    return f32(d.anim >> HAZE_SHIFT) / 255.0;
 }
 
 // The snow's depth in 2 mm, and what it does to the glyph (`Cells::ground`).
 fn cell_snow(d: DrawFacts) -> vec2<u32> {
     return vec2(d.ground & BYTE, (d.ground >> SNOW_MODE_SHIFT) & BYTE);
+}
+
+// How far the snow is packed, from as it fell (0) to trodden firm (1).
+fn cell_trodden(d: DrawFacts) -> f32 {
+    return f32(d.tread & BYTE) / 255.0;
 }
 
 // The glyph's noise profile plus one (0 none), whether it is petals', and the background's.
@@ -289,6 +293,11 @@ fn is_solid(s: vec2<i32>) -> bool {
 // The cell's own air, 0 to 1.
 fn own_air(s: vec2<i32>) -> f32 {
     return f32((solid_cell(s).cell >> OWN_AIR_SHIFT) & BYTE) / 255.0;
+}
+
+// How hot the cell in sight is, 0 to 1.
+fn cell_heat(s: vec2<i32>) -> f32 {
+    return f32(solid_cell(s).heat) / 255.0;
 }
 
 // The air a terrain gives there (`air_word`); 0 off the plane: a shut cell out of sight.

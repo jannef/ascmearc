@@ -86,6 +86,8 @@ automatically refine our ways of working even if I do not remember to ask for it
 
 - reads the last week's merged and closed PRs, their reviews, finishers' fixes, reverts, and the
   bugs filed;
+- reads the last `Ignored tests` run (`gh run list --workflow ignored-tests.yml --limit 1`), whose
+  failure nothing else reports, and fixes or files a red one;
 - finds the repeated failures: the same kind of finding in several reviews, fixes that needed a
   finisher, band-aids, size overruns, docs growth;
 - opens one PR to `rules.md` and the briefs that changes the rules behind them, sized by "Every

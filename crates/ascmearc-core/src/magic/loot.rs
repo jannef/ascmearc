@@ -80,7 +80,9 @@
 use super::drop_pool;
 pub use super::finder::Finder;
 use super::{Affix, AffixKind, Magic, Quality, Rarity, may_roll};
-use crate::content::{AffixDef, Content, FactionId, ItemClassId, ItemKind, ObjectDef, ObjectId};
+use crate::content::{
+    AffixDef, Content, FactionId, ItemClassId, ItemKind, ObjectDef, ObjectId, View,
+};
 use crate::gem;
 use crate::ident::Ident;
 use crate::object::Stack;
@@ -383,12 +385,13 @@ impl<'a> Spec<'a> {
 /// the drop pool none of `found` (step 3b), which then joins it. `None` when content has no base
 /// item found at that level.
 pub fn find(
-    content: &Content,
+    view: View,
     spec: &Spec,
     finder: &Finder,
     found: &mut BTreeSet<String>,
     rng: &mut Rng,
 ) -> Option<Stack> {
+    let content = view.content();
     // Step 0: the item level, perhaps higher.
     let spec = &Spec {
         level: item_level(content, spec, rng),
@@ -408,7 +411,7 @@ pub fn find(
     if rarity == Rarity::Rare && spec.origin.rule(content).pool {
         let finder = taken(content, spec, finder);
         let level = spec.level.max(1);
-        if let Some(unique) = drop_pool::draw(content, rng, level, &finder, found) {
+        if let Some(unique) = drop_pool::draw(view, rng, level, &finder, found) {
             return Some(unique);
         }
     }
@@ -438,14 +441,14 @@ pub fn item_level(content: &Content, spec: &Spec, rng: &mut Rng) -> u8 {
 /// The spec's items: [`count`] of them ([`find`] each, those found, `found` as [`find`] keeps
 /// it), in order.
 pub fn finds(
-    content: &Content,
+    view: View,
     spec: &Spec,
     finder: &Finder,
     found: &mut BTreeSet<String>,
     rng: &mut Rng,
 ) -> Vec<Stack> {
-    (0..count(content, spec, finder, rng))
-        .filter_map(|_| find(content, spec, finder, found, rng))
+    (0..count(&view, spec, finder, rng))
+        .filter_map(|_| find(view, spec, finder, found, rng))
         .collect()
 }
 

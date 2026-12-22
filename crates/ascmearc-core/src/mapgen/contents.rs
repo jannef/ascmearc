@@ -171,7 +171,7 @@ fn fill_floor(
         hoard::fill(template, content, danger, (visit, &mut loot));
     }
     population::leave_unborne(template, content, &monsters);
-    room_loot::fill(template, content, &mut loot);
+    room_loot::fill(template, content.view(visit.campaign), &mut loot);
     if let Some(hollows) = &mut hollows {
         hidden_cave::fill_loot(template, content, hollows, (&mut loot, visit));
         let danger = content.floor_danger(&id, visit.player_level);
