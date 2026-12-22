@@ -21,12 +21,11 @@
 //! lone trees are the square's own and keep off it. Streams already run in the hollows' way:
 //! the fall sends them downhill (`fall.rs`).
 
-use super::Setting;
 use super::cover::{Woods, plant_woods_where};
 use super::fields::Fields;
 use super::land::{Claim, Land};
 use super::noise::World;
-use crate::content::Open;
+use crate::content::{Landscape, Open};
 use crate::geom::Pos;
 use crate::grid::Grid;
 
@@ -115,8 +114,8 @@ impl Lie {
     }
 }
 
-/// Grows open country with the levels of `open` (module docs).
-pub(super) fn grow(land: &mut Land, fields: &Fields, setting: &Setting, open: Open) {
+/// Grows `landscape`, open country with the levels of `open` (module docs).
+pub(super) fn grow(land: &mut Land, fields: &Fields, landscape: Landscape, open: Open) {
     let (w, h) = (land.width(), land.height());
     let (k, world) = (land.kit, land.world);
     let lie = Lie::of(world, (w, h));
@@ -150,7 +149,7 @@ pub(super) fn grow(land: &mut Land, fields: &Fields, setting: &Setting, open: Op
     }
     // The copses: the woods in the hollows, and wherever a woodier neighbour draws the canopy
     // level below the land's own; on the rim as every land has them.
-    let own = (land.content.lands().get(setting.landscape)).map_or(i32::MAX, |d| d.levels.canopy);
+    let own = (land.content.lands().get(landscape)).map_or(i32::MAX, |d| d.levels.canopy);
     let may = Grid::from_vec(
         w,
         h,
