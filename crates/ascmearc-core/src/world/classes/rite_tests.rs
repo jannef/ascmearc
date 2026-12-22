@@ -175,9 +175,9 @@ fn an_altar_made_old_casts_its_new_light_when_the_rite_ends() {
     let beside = Pos::new(5, 3);
     run(&mut w, "use:consecrate");
     let seen = w.perception().light(beside).expect("seen").rgb;
-    run(&mut w, "wait");
-    let settled = w.perception().light(beside).expect("seen").rgb;
-    assert_eq!(seen, settled, "seen at once, not a turn later");
+    let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
+    let after = loaded.perception().light(beside).expect("seen").rgb;
+    assert_eq!(seen, after, "at once, not once the run is loaded");
 }
 
 #[test]

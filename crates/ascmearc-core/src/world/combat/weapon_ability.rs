@@ -333,6 +333,7 @@ impl World {
             let died = self.hurt(target, amount, super::fight::Harm::Actor(by), &mut made);
             if died && by == player && seen_them {
                 self.action.news.push(death_message(&end, names.2.clone()));
+                self.action.told.push(target);
             }
             if by != player || seen_them {
                 events.extend(made);

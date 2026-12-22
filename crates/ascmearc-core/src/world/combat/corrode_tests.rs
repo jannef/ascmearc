@@ -52,7 +52,8 @@ fn damaged(w: &World, item: usize) -> bool {
 /// `n` melee hits of `attacker` on `target`, as far as acid goes.
 fn hits(w: &mut World, (attacker, target): (ActorId, ActorId), n: usize) {
     for _ in 0..n {
-        w.corrode((attacker, target), (AttackKind::Melee, None));
+        let skills = w.skills_of(attacker, AttackKind::Melee, None);
+        w.corrode((attacker, target), (AttackKind::Melee, None, skills));
     }
 }
 
@@ -467,4 +468,31 @@ fn the_player_sees_the_trolls_wounds_close() {
     let kobold = beside(&mut w, "kobold", 1);
     assert_eq!(w.regenerating_hp(kobold), None);
     assert_eq!(w.regenerating_hp(w.state.player), None);
+}
+
+#[test]
+fn a_kick_at_the_rust_monster_never_rusts_the_sword_in_hand() {
+    let mut w = world("warrior");
+    let player = w.state.player;
+    let (at, rust) = against_rust(&mut w);
+    let harm = (w
+        .content()
+        .creature(w.state.actors[&rust].creature)
+        .corrodes)
+        .expect("corrodes");
+    let holds = withstands(&w, Some(at[1]), harm.kind);
+    let blow = crate::test_support::blow_label(&w, player, rust);
+    let corrode = format!("corrode/{}", w.state.actors.key(rust));
+    rig_each(
+        &mut w,
+        &[
+            (&blow, &|rng| Rolled::Hit.rolls(rng)),
+            (&corrode, &|rng| rng.chance(chance(harm.chance, 0))),
+            ("item_damage/withstands/player", &|rng| !rng.chance(holds)),
+        ],
+    );
+    let hp = w.state.actors[&rust].hp;
+    w.player_kicks(rust, Dir::E, true, &mut Vec::new());
+    assert!(w.state.actors[&rust].hp < hp, "the kick landed");
+    assert!(!damaged(&w, at[1]));
 }

@@ -358,8 +358,9 @@ scaling it.
   and a performer with no cue is silent.
 - **Heard**: each turn, a performer who is **playing** (alive, calm, going about his routine, able
   to act, beside his instrument) is a noise of his `loudness` at the instrument, carried by
-  `noise::propagate` and heard at the stage `noise::steady` gives it, with no draw (`PerceptionView::played`). It is no noise anyone else
-  hears: it wakes no one, gives no message, stops no rest, and changes no state hash.
+  `noise::propagate` and heard at the stage `noise::steady` gives it, with no draw
+  (`PerceptionView::played`). It is no noise anyone else hears: it wakes no one, gives no message,
+  stops no rest, and changes no state hash.
 - **The clock** is the client's, from the first frame it shows the level in this run; nothing of
   the run's time, since a turn is no fixed time. The player joins the performance where it has
   got to.

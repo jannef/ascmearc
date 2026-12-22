@@ -57,3 +57,13 @@ fn a_shield_is_kept_in_the_save() {
     assert_eq!(shield(&loaded), shield(&w));
     assert!(shield(&w).is_some());
 }
+
+#[test]
+fn a_shield_never_saves_its_bearer_from_turning_to_stone() {
+    let mut w = shielded(1);
+    let player = w.state.player;
+    let stiffening = w.content().status_id("stiffening").expect("stiffening");
+    let max = w.content().status(stiffening).max;
+    w.afflict(player, stiffening, max, None, &mut Vec::new());
+    assert_eq!(w.death().map(|d| d.of), Some(Some(stiffening)));
+}

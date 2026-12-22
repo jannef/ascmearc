@@ -2,6 +2,7 @@
 //! each group is made anew whole (`World::after_action` for the action's and the blow's, as a
 //! world is made or loaded for the counts), so no field outlives its group by being forgotten.
 
+use crate::action::Event;
 use crate::lang::Msg;
 use crate::world::combat::{gather, trample, weapon_active};
 use crate::world::levels::encounter;
@@ -28,6 +29,12 @@ pub(in crate::world) enum Long {
 pub(in crate::world) struct ActionState {
     /// Creatures that died, as they were: what they did is said when it is perceived.
     pub fallen: Vec<Actor>,
+    /// Those whose death was said as it happened, with the blow that dealt it: perception says
+    /// every other one the player sees.
+    pub told: Vec<ActorId>,
+    /// The player's death ([`Event::Died`]): kept apart, for the blow that brought it on may keep
+    /// none of its events. Perceived, and said, last.
+    pub death: Option<Event>,
     /// What the player's kills earned them: said after the attack's own messages.
     pub news: Vec<Msg>,
     /// Notes the action earned: said after its own messages and the news, as notes that do not

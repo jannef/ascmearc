@@ -691,6 +691,35 @@ fn nothing_more_comes_from_a_dead_creature() {
     );
 }
 
+#[test]
+fn who_burns_to_death_is_told_once_and_only_if_seen() {
+    // The player strikes the turtle as one rat burns behind it and one beyond a wall.
+    let mut w = world_on("########\n#@tr#r.#\n########\n", "hp = 1000");
+    let (seen, unseen) = (ActorId(2), ActorId(3));
+    let grass = w.content.terrain_id("grass").expect("grass");
+    for rat in [seen, unseen] {
+        w.state.actors.get_mut(&rat).expect("a rat").hp = 1;
+        let at = w.state.actors[&rat].pos;
+        w.set_terrain(at, grass);
+        w.ignite(w.content.damage_type_id("fire"), &[at]);
+    }
+    let out = w.apply(&Action::Move(Dir::E));
+    assert!(
+        actor(&w, 2).is_none() && actor(&w, 3).is_none(),
+        "both died"
+    );
+    let died: Vec<ActorId> = (out.events.iter())
+        .filter_map(|e| match *e {
+            Event::Died { actor, .. } => Some(actor),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(died, [seen]);
+    let told = messages(&w);
+    let count = told.iter().filter(|l| *l == "The giant rat dies.").count();
+    assert_eq!(count, 1, "{told:?}");
+}
+
 /// The player beside a rat of 1 hit point that wields a sword and carries coins, their next
 /// blow at it a sure hit.
 fn beside_the_rat() -> World {
@@ -1245,4 +1274,33 @@ fn the_stances_to_hit_counts_in_the_attack_roll() {
     );
     assert!(neutral.iter().all(|n| aggressive.contains(n)) && aggressive.len() > neutral.len());
     assert!(defensive.iter().all(|n| neutral.contains(n)) && neutral.len() > defensive.len());
+}
+
+#[test]
+fn a_second_blow_never_falls_on_the_dead_player() {
+    let mut w = scene("#####\n#@g.#\n#####")
+        .legend(
+            'g',
+            "creature = \"goblin_chief\", carry = [\"club\", \"short_sword\"]",
+        )
+        .world();
+    let content = w.content.clone();
+    let (player, chief) = (w.state.player, ActorId(1));
+    let mut them = w.edit_actor(chief).expect("the chief");
+    for (id, slot) in [("club", "main_hand"), ("short_sword", "off_hand")] {
+        let object = content.object_id(id).expect(id);
+        let item = (them.inventory.iter()).position(|s| s.object == object);
+        let slot = content.slot_id(slot).expect(slot);
+        (them.inventory).put_on(&[slot], item.expect(id), &content);
+    }
+    drop(them);
+    assert!(w.state.actors[&chief].off_hand(&content).is_some());
+    w.player_mut().hp = 1;
+    crate::test_support::rig_blow(&mut w, (chief, player), crate::test_support::Rolled::Hit);
+    let mut events = Vec::new();
+    w.attack(chief, player, AttackKind::Melee, &mut events);
+    w.perceive(&mut events);
+    let count = |f: fn(&Event) -> bool| events.iter().filter(|e| f(e)).count();
+    assert_eq!(count(|e| matches!(e, Event::Died { .. })), 1);
+    assert_eq!(count(|e| matches!(e, Event::Attacked { .. })), 1);
 }
