@@ -4,8 +4,8 @@ Design for #2181, written against `origin/main` at dffc338d3 (version 0.23.1) an
 owner's review of 2026-11-27 (§0). **Step 3 of three** the owner laid out for religion: (1) the
 lore, approved in `docs/design/religions.md` (#2176; "the lore" below), (2) one prayer for
 everyone, approved in `docs/design/prayer.md` (#2179; "prayer" below), (3) piety, this document.
-Conversions between faiths come later still; nothing here blocks them (§13). Nothing here is
-implemented.
+Conversions between faiths come later still; nothing here blocks them (§13). It is
+built.
 
 **The owner's brief** (binding): "Then we probably want to have some sort of piety system, so the
 religion can drive gameplay (like in ADOM)." With the owner's general rules from the recent

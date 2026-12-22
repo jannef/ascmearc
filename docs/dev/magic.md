@@ -247,7 +247,6 @@ punishes in a god's name any other way. The tier comes from the strain after the
 - An arc is told by its blow, with no preview on aiming (Q4).
 - A corpse spell reads no stage of the corpse (Q10).
 - Sheep's balance is left for later (the owner).
-- Spellcraft has no benefit until the owner gives it a rule (#1270).
 - Mana regeneration at level 60 takes a night's sleep, not the design's few hours: left for
   the owner.
 - Rays, bolts, and touches aim with their `aim` stat. Spellcraft does not aim spells.

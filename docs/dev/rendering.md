@@ -6,8 +6,9 @@ what the picture may read, the order of the layers, how effects are made, and wh
 
 ## Perception only
 
-- **Everything drawn reads the perception snapshot**, never ground truth. The one reader of
-  ground truth is the dev reveal overlay (`ui/dev.rs`).
+- **Everything drawn reads the perception snapshot**, never ground truth, but for
+  the causes of effects on seen cells (below; `spec/04-perception.md` "The perception snapshot")
+  and the dev reveal overlay (`ui/dev.rs`).
 - **The game's light is the simple CPU model the rules need, and the GPU makes everything
   visual from it.** Core's light serves sight and the rules; the client packs the perceived
   light once a turn (`VisualLight::pack`), and the GPU composes the drawn light from it. What
