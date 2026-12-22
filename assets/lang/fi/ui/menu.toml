@@ -1,5 +1,17 @@
 # The main menu, the pause menu, and the quit dialogs (`crates/ascmearc/src/ui/menu.rs`).
 
+[esc_back]
+of = "03caaf"
+text = "Esc takaisin"
+
+[esc_close]
+of = "12c352"
+text = "Esc sulje"
+
+[esc_close_own]
+of = "2a7cbf"
+text = "{own:bare} tai Esc sulje"
+
 [footer]
 of = "4b5b5f"
 text = "{up_down:bare} valitse   {confirm:bare} hyväksy"

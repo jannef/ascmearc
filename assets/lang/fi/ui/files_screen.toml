@@ -12,10 +12,6 @@ text = "Asetukset ja tallennettu seikkailu säilytetään selaimen paikallisessa
 of = "2d2a6e"
 text = "{up_down:bare} valitse   {confirm:bare} avaa kansio   Esc takaisin"
 
-[footer_back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [graveyard]
 of = "88d921"
 text = "Hautausmaa"

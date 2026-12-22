@@ -4,10 +4,6 @@
 of = "0aaf34"
 text = "{name:bare}: {stats:bare}"
 
-[back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [born]
 of = "8b70b7"
 by = "age.number"

@@ -346,7 +346,7 @@ impl SettingsScreen {
             Some(page) => ui_with(T::PAGE_TITLE, &[("page", Arg::text(ui(page.label())))]),
             None => ui(T::TITLE),
         };
-        let panel = Panel::new(console, &format!(" {title} "), 60, height);
+        let panel = Panel::new(console, &title, 60, height);
         panel.glaze(console);
         let label_w = 22;
         let mut own = settings.clone();

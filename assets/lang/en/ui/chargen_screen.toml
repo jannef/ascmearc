@@ -10,10 +10,6 @@
 [alignment]
 text = "Alignment"
 
-# The footer's hint to go back.
-[back]
-text = "Esc back"
-
 # The footer's hint to choose a row: `keys`, the keys that move the cursor.
 [choose]
 text = "{keys:bare} choose"

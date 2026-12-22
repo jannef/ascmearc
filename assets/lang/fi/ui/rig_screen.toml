@@ -1,9 +1,5 @@
 # The rig list (`crates/ascmearc/src/ui/rig_screen.rs`).
 
-[esc_back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [group_traps]
 of = "789551"
 text = "Ansat"

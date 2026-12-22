@@ -16,10 +16,6 @@ text = "Levels {first:bare} to {last:bare} next"
 [after_one]
 text = "Level {level:bare} next"
 
-# Footer, the way back from a talent's choices.
-[back]
-text = "Esc back"
-
 # Footer, a letter chooses: `last`, the page's last letter; `confirm`, the key that chooses the
 # `>` row.
 [choose_range]

@@ -4,10 +4,6 @@
 of = "e96f79"
 text = "noin {time:bare}"
 
-[back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [blanks]
 of = "a5c33c"
 by = "n.number"

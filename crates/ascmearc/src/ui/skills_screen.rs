@@ -14,7 +14,7 @@
 //! opens; no game time passes while it is open, so it cannot go stale.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{HINTS, Nav, Panel, Press, close_hint, wrap};
 use super::screens::ScreenAction;
 use super::scroll::Scroll;
 use super::text::{label, skills_screen as T, ui, ui_with};
@@ -117,12 +117,8 @@ impl SkillsScreen {
     /// Applies a key press: ↑↓ choose; Esc, Enter, or one of the screen's own keys (`Skills`,
     /// `WeaponSkills`) closes it.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
-        let own_key = press.binding.as_ref().is_some_and(|key| {
-            matches!(
-                bindings.owner(key),
-                Some(KeyCommand::Skills | KeyCommand::WeaponSkills)
-            )
-        });
+        let own_key =
+            press.is(bindings, KeyCommand::Skills) || press.is(bindings, KeyCommand::WeaponSkills);
         let n = self.skills.len().max(1);
         match press.nav {
             _ if own_key => return ScreenAction::Close,
@@ -140,7 +136,7 @@ impl SkillsScreen {
         let width = super::info_tabs::panel_width(WIDTH).min(console.cols() as i32);
         let inner = width - 4;
         let list = self.lines.len().max(1) as i32;
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), width, list + 8);
+        let panel = Panel::new(console, &ui(T::TITLE), width, list + 8);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Skills);
         let x = panel.inner_x();
         // A list taller than the panel scrolls to keep the chosen row in view, and up to a
@@ -209,10 +205,7 @@ impl SkillsScreen {
             }
         }
         let choose = ui_with(T::CHOOSE, &[("keys", Arg::text(HINTS.up_down()))]);
-        let close = match bindings.keys_of(KeyCommand::Skills).first() {
-            Some(key) => ui_with(T::CLOSE_OWN, &[("own", Arg::text(key.display()))]),
-            None => ui(T::CLOSE),
-        };
+        let close = close_hint(bindings, KeyCommand::Skills);
         let footer = format!("{choose}   {close}");
         panel.footer(console, &footer);
     }

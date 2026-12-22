@@ -8,9 +8,6 @@
 [about]
 text = "about {time:bare}"
 
-[back]
-text = "Esc back"
-
 # The blank scrolls carried: `n`, how many (at least one).
 [blanks]
 by = "n.number"

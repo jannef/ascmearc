@@ -11,7 +11,7 @@
 //! perception snapshot when it opens.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{HINTS, Nav, Panel, Press, close_hint, wrap};
 use super::screens::{ScreenAction, ScreenName};
 use super::scroll::Scroll;
 use super::text::{UiText, label, talents_screen as T, ui, ui_msg, ui_with};
@@ -154,11 +154,9 @@ impl TalentsScreen {
 
     /// Applies a key press: ↑↓ choose; Esc, Enter, or the screen's own key closes it.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
-        let key = press.binding.as_ref();
-        let own_key = key.is_some_and(|k| bindings.owner(k) == Some(KeyCommand::Talents));
         let n = self.items.len().max(1);
         match press.nav {
-            _ if own_key => return ScreenAction::Close,
+            _ if press.is(bindings, KeyCommand::Talents) => return ScreenAction::Close,
             Nav::Back | Nav::Enter => return ScreenAction::Close,
             Nav::Up => self.selected = cursor::up(self.selected, n),
             Nav::Down => self.selected = cursor::down(self.selected, n),
@@ -169,7 +167,7 @@ impl TalentsScreen {
 
     pub fn draw(&self, console: &mut Console, bindings: &Bindings) {
         let h = self.lines.len() as i32 + EXTRA;
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, h);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, h);
         super::info_tabs::draw_tabs(console, &panel, ScreenName::Talents);
         let x = panel.inner_x();
         // Scroll to keep the selected talent's lines (and its tree's heading) in view.
@@ -203,10 +201,7 @@ impl TalentsScreen {
             }
         }
         let choose = ui_with(T::CHOOSE, &[("keys", Arg::text(HINTS.up_down()))]);
-        let close = match bindings.keys_of(KeyCommand::Talents).first() {
-            Some(key) => ui_with(T::CLOSE_OWN, &[("own", Arg::text(key.display()))]),
-            None => ui(T::CLOSE),
-        };
+        let close = close_hint(bindings, KeyCommand::Talents);
         let footer = format!("{choose}   {close}");
         panel.footer(console, &footer);
     }

@@ -13,10 +13,11 @@ use super::cursor;
 use super::dialog_screen::Dialog;
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
 use super::scroll::Scroll;
+pub use super::text::menu::{ESC_BACK, ESC_CLOSE};
 use super::text::{fit_joined, menu as T, ui, ui_with};
 use super::{ACCENT, PANEL_BG, TEXT, TEXT_DIM};
 use crate::frontend::{Key, KeyCode, KeyInput};
-use crate::input::{Bindings, Context, KeyBinding};
+use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::render::console::{Cell, Console};
 use crate::settings::mods::Mods;
 use crate::settings::{TemperatureUnit, fixed};
@@ -170,6 +171,11 @@ impl Press {
         })
     }
 
+    /// Whether the press is one of `command`'s keys: a screen's own key closes it.
+    pub fn is(&self, bindings: &Bindings, command: KeyCommand) -> bool {
+        (self.binding.as_ref()).is_some_and(|key| bindings.owner(key) == Some(command))
+    }
+
     /// Whether the press came from the numpad. Its digits are navigation on screens, so
     /// a screen that reads a typed digit as a choice (a dialogue's topic) leaves these alone;
     /// text fields still type them.
@@ -261,6 +267,15 @@ fn pair(a: &str, b: &str) -> String {
         format!("{a}{b}")
     } else {
         format!("{a}/{b}")
+    }
+}
+
+/// A footer's way out of a screen that `command`, which opened it, closes too: `C or Esc close`,
+/// the key as bound.
+pub fn close_hint(bindings: &Bindings, command: KeyCommand) -> String {
+    match bindings.key_name(command) {
+        Some(key) => ui_with(T::ESC_CLOSE_OWN, &[("own", Arg::text(key))]),
+        None => ui(ESC_CLOSE),
     }
 }
 
@@ -552,7 +567,7 @@ pub(super) struct Panel {
 }
 
 impl Panel {
-    /// Draws a frame of up to `w` by `h` cells, centered, and returns it.
+    /// Draws a frame of up to `w` by `h` cells, centered, `title` (if any) on it, and returns it.
     pub fn new(console: &mut Console, title: &str, w: i32, h: i32) -> Self {
         let (cols, rows) = (console.cols() as i32, console.rows() as i32);
         let (w, full, h) = (w.min(cols), h, h.min(rows));
@@ -565,7 +580,9 @@ impl Panel {
         };
         console.frame(panel.x, panel.y, w, h, TEXT_DIM, PANEL_BG);
         // On the top frame, clear of its corners and a stroke of it.
-        console.print_in(panel.x + 2, panel.y, title, ACCENT, w - 4);
+        if !title.is_empty() {
+            console.print_in(panel.x + 2, panel.y, &format!(" {title} "), ACCENT, w - 4);
+        }
         panel
     }
 

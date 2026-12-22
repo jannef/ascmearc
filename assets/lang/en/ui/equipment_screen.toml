@@ -32,12 +32,6 @@ text = "You carry nothing that goes here."
 [empty_slots]
 text = "Nothing can be worn here."
 
-[esc_back]
-text = "Esc back"
-
-[esc_close]
-text = "Esc close"
-
 # How choosing what a slot holds takes it off, by the slot: a weapon's or a quiver's, anything
 # else's.
 [hint_put_away]

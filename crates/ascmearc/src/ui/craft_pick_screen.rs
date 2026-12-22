@@ -24,7 +24,7 @@
 //! recipe's, the steps', the stacks', and the plan's are core's.
 
 use super::dialog_screen::Dialog;
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{craft_pick_screen as T, label, ui, ui_msg, ui_with};
@@ -375,8 +375,7 @@ impl CraftPickScreen {
         self.fit(console.cols(), console.rows());
         let count = self.list().tallest().max(1) as i32;
         let Some(step) = self.steps.get(self.step) else {
-            let title = format!(" {} ", ui(T::TITLE_EMPTY));
-            let panel = Panel::new(console, &title, WIDTH, 6);
+            let panel = Panel::new(console, &ui(T::TITLE_EMPTY), WIDTH, 6);
             let none = ui(T::NOTHING_TO_CHOOSE);
             console.print_in(
                 panel.inner_x(),
@@ -385,12 +384,12 @@ impl CraftPickScreen {
                 TEXT_DIM,
                 panel.inner_w(),
             );
-            panel.footer(console, &ui(T::ESC_BACK));
+            panel.footer(console, &ui(ESC_BACK));
             return;
         };
         let name = || ("name", Arg::text(self.name.clone()));
         let label = ("label", Arg::from(step.label.clone()));
-        let title = format!(" {} ", ui_with(T::TITLE_STEP, &[name(), label]));
+        let title = ui_with(T::TITLE_STEP, &[name(), label]);
         let panel = Panel::new(console, &title, WIDTH, count + 9);
         self.list().draw_label(console, &panel);
         let x = panel.inner_x();
@@ -495,7 +494,7 @@ impl CraftPickScreen {
         if let Some(page) = self.list().hint(&keys) {
             hints.push(page);
         }
-        hints.push(ui(T::ESC_BACK));
+        hints.push(ui(ESC_BACK));
         panel.footer(console, &hints.join("   "));
     }
 }

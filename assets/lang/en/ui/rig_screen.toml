@@ -3,10 +3,6 @@
 # The keys named in the hint lines are fixed (`a`, `Enter`, `Esc`): translate the words around
 # them. The screen fits each text to its panel (docs/dev/localization.md "UI text").
 
-# The footer when the list is empty.
-[esc_back]
-text = "Esc back"
-
 # The group header over the rigs.
 [group_traps]
 text = "Traps"

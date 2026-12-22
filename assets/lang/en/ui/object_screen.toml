@@ -40,18 +40,8 @@ text = "{letters:bare} or {confirm:bare} {verb:bare}"
 [either_none]
 text = "{confirm:bare} {verb:bare}"
 
-[esc_back]
-text = "Esc back"
-
 [esc_cancel]
 text = "Esc cancel"
-
-[esc_close]
-text = "Esc close"
-
-# The inventory's own key, as bound (`own`).
-[esc_close_own]
-text = "{own:bare} or Esc close"
 
 [footer_drop]
 text = "D drop"

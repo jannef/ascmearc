@@ -14,7 +14,7 @@
 //! it (Esc there comes back here). It is read from the perception snapshot when it opens, and
 //! again when the run or the settings change (`screens::refresh`).
 
-use super::menu::{Nav, Panel, Press};
+use super::menu::{Nav, Panel, Press, close_hint};
 use super::screens::{ScreenAction, ScreenName};
 use super::scroll::Scroll;
 use super::text::{
@@ -548,7 +548,7 @@ impl CharacterScreen {
             side.drain(faith_lines);
         }
         let h = fixed + rows(side.len());
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, h);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, h);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Character);
         let x = panel.inner_x();
         let fits = |y: i32| panel.fits(y);
@@ -666,10 +666,7 @@ impl CharacterScreen {
                 console.print(x, y, line, TEXT_DIM);
             }
         }
-        let close = match bindings.keys_of(KeyCommand::Character).first() {
-            Some(key) => ui_with(T::CLOSE_OWN, &[("own", Arg::text(key.display()))]),
-            None => ui(T::CLOSE),
-        };
+        let close = close_hint(bindings, KeyCommand::Character);
         let footer = match bindings.keys_of(KeyCommand::Skills).first() {
             Some(key) => {
                 let skills = ui_with(T::SKILLS, &[("own", Arg::text(key.display()))]);

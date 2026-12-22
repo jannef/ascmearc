@@ -1,9 +1,5 @@
 # Character creation's talents step (`crates/ascmearc/src/ui/chargen_talents_screen.rs`).
 
-[back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [chance]
 of = "f6eea2"
 text = "Sattuma"

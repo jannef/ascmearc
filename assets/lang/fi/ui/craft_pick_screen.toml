@@ -69,10 +69,6 @@ text = "Mikään kantamasi ei käy; ilman koristetta se jää koruttomaksi."
 of = "33a625"
 text = "Mikään kantamasi ei käy."
 
-[esc_back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [header_chosen]
 of = "47920a"
 text = "{name:bare} — {chosen:bare}"

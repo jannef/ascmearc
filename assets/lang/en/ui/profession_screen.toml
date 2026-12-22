@@ -5,9 +5,6 @@
 # text to its panel: a translation longer than the room is cut with `…`, which the screen
 # snapshots check (docs/dev/localization.md "UI text").
 
-[back]
-text = "Esc back"
-
 # The list when the character knows no recipe of the profession.
 [none]
 text = "You know no recipe of it."

@@ -3,9 +3,6 @@
 # The keys named in the hint lines are fixed (`a`, `Enter`, `Esc`): translate the words around
 # them. The screen fits each text to its panel (docs/dev/localization.md "UI text").
 
-[esc_back]
-text = "Esc back"
-
 # The group header over the martial stances (those a talent teaches).
 [group_martial]
 text = "Martial stances"

@@ -23,7 +23,7 @@
 //! Its words are `assets/lang/en/ui/abilities_screen.toml` (`T::…`, [`super::text`]): the worked
 //! example of the UI text path (docs/dev/localization.md "UI text").
 
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{ESC_CLOSE, HINTS, Nav, Panel, Press, close_hint, wrap};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::text::{abilities_screen as T, label, ui, ui_msg, ui_msg_in, ui_with, word};
@@ -194,8 +194,7 @@ impl AbilitiesScreen {
     /// the page; Esc closes the menu, and so does its own key when that names no row.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
         self.notice = None;
-        let own_key = (press.binding.as_ref())
-            .is_some_and(|key| bindings.owner(key) == Some(KeyCommand::Abilities));
+        let own_key = press.is(bindings, KeyCommand::Abilities);
         if press.nav == Nav::Back {
             return ScreenAction::Close;
         }
@@ -278,8 +277,7 @@ impl AbilitiesScreen {
         let width = self.width(console.cols());
         let description = self.description_lines(console.cols());
         let height = (count + FRAME + description).min(console.rows() as i32 - OUTSIDE);
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, width, height);
+        let panel = Panel::new(console, &ui(T::TITLE), width, height);
         // On a console too short for the whole panel the list comes first: the description
         // has the lines left.
         let description = description.min(panel.h - FRAME - count).max(0);
@@ -360,11 +358,9 @@ impl AbilitiesScreen {
         let keys = HINTS;
         let page = (self.entries.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
         let confirm = ("confirm", Arg::text(keys.confirm));
-        let close = match bindings.keys_of(KeyCommand::Abilities).first() {
-            Some(key) if self.entries.is_empty() => {
-                ui_with(T::CLOSE_OWN, &[("own", Arg::text(key.display()))])
-            }
-            _ => ui(T::CLOSE),
+        let close = match self.entries.is_empty() {
+            true => close_hint(bindings, KeyCommand::Abilities),
+            false => ui(ESC_CLOSE),
         };
         let used = match self.entries.last_letter() {
             Some('a') => ui_with(T::USE_A, &[confirm]),

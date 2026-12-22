@@ -3,14 +3,6 @@
 # The keys named in the footer are fixed (`Esc`): translate the words around them. The screen
 # fits each text to its panel (docs/dev/localization.md "UI text").
 
-# The footer's way out.
-[close]
-text = "Esc close"
-
-# The footer's way out: `own`, the key that opens the history.
-[close_own]
-text = "{own:bare} or Esc close"
-
 # The dim first line: `count`, how many messages the log keeps.
 [note]
 by = "count.number"

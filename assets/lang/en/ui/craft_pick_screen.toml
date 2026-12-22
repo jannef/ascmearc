@@ -69,9 +69,6 @@ text = "Nothing carried would do; None leaves it plain."
 [empty_required]
 text = "Nothing carried will do."
 
-[esc_back]
-text = "Esc back"
-
 # The header with picks made: `name`, the recipe's ("Long sword"); `chosen`, the picks, a list of
 # `chosen_step`.
 [header_chosen]

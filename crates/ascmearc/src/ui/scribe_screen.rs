@@ -10,7 +10,7 @@
 //! and schools' names are their lexicon ids as labels (`text::label`), the time in words core's
 //! (`Duration::spoken`).
 
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::text::{label, scribe_screen as T, ui, ui_with};
@@ -114,8 +114,7 @@ impl ScribeScreen {
         // Rows: margin, the blanks' line, a gap, the list, a gap, the footer, the frame.
         self.fit(console.cols(), console.rows());
         let count = self.spells.tallest().max(1) as i32;
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, WIDTH, count + 7);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, count + 7);
         self.spells.draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
@@ -166,7 +165,7 @@ impl ScribeScreen {
             None => ui_with(T::WRITE, &[confirm]),
         };
         let page = (self.spells.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
-        let back = ui(T::BACK);
+        let back = ui(ESC_BACK);
         if self.spells.is_empty() {
             panel.footer(console, &back);
         } else {

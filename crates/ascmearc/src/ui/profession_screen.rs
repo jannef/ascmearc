@@ -10,7 +10,7 @@
 //! the forging wizard (the arrows too); a greyed one does nothing. The list keys turn the page; Esc closes it. Every key is the
 //! list's own, fixed.
 
-use super::menu::{HINTS, Nav, Panel, Press, truncated};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, truncated};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{label, profession_screen as T, ui, ui_msg, ui_with};
@@ -192,10 +192,7 @@ impl ProfessionScreen {
         // Rows: margin, the list, a gap, the line under it, a gap, the footer, the frame.
         self.fit(console.cols(), console.rows());
         let count = self.recipes.tallest().max(1) as i32;
-        let title = format!(
-            " {} ",
-            ui_with(T::TITLE, &[("profession", Arg::text(self.title.as_str()))])
-        );
+        let title = ui_with(T::TITLE, &[("profession", Arg::text(self.title.as_str()))]);
         let panel = Panel::new(console, &title, WIDTH, count + 7);
         self.recipes.draw_label(console, &panel);
         let x = panel.inner_x();
@@ -260,9 +257,9 @@ impl ProfessionScreen {
         };
         let page = (self.recipes.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
         if self.recipes.is_empty() {
-            panel.footer(console, &ui(T::BACK));
+            panel.footer(console, &ui(ESC_BACK));
         } else {
-            panel.footer(console, &format!("{choose}   {page}{}", ui(T::BACK)));
+            panel.footer(console, &format!("{choose}   {page}{}", ui(ESC_BACK)));
         }
     }
 }

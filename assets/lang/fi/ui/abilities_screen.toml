@@ -40,14 +40,6 @@ text = "ei puhtia"
 of = "f45888"
 text = "{base:bare} puhtia + {first:bare}, {second:bare}, {third:bare}… askelista"
 
-[close]
-of = "12c352"
-text = "Esc sulje"
-
-[close_own]
-of = "2a7cbf"
-text = "{own:bare} tai Esc sulje"
-
 [component_material]
 of = "a9caf1"
 text = "A"

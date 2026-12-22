@@ -22,7 +22,7 @@
 //! (`ascmearc_core::world::skill_roll`), never pre-rolled: the roll is drawn when the skill is
 //! chosen. The talent steps stay words. It reads the perception snapshot.
 
-use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, truncated, wrap};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::skills_screen::meter;
@@ -107,7 +107,7 @@ impl LevelUpScreen {
     /// the stack does not open it then).
     pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
         let mut screen = Self {
-            title: format!(" {} ", ui(T::TITLE)),
+            title: ui(T::TITLE),
             after: None,
             step: Step::Talent,
             left: String::new(),
@@ -147,7 +147,7 @@ impl LevelUpScreen {
         if due.talents > 0 {
             parts.push(ui_with(T::TITLE_TALENT, &count(due.talents)));
         }
-        screen.title = format!(" {} ", parts.join(" · "));
+        screen.title = parts.join(" · ");
         let later: Vec<String> = (view.dues().iter().skip(1))
             .map(|d| d.level.to_string())
             .collect();
@@ -452,7 +452,7 @@ impl LevelUpScreen {
             parts.push(hint);
         }
         if self.choosing.is_some() {
-            parts.push(ui(T::BACK));
+            parts.push(ui(ESC_BACK));
         } else if let Some(after) = &self.after {
             parts.push(after.clone());
         }

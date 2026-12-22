@@ -28,14 +28,6 @@ text = "Sinulla ei ole mitään, mikä sopisi tähän."
 of = "7520ef"
 text = "Tähän ei voi pukea mitään."
 
-[esc_back]
-of = "03caaf"
-text = "Esc takaisin"
-
-[esc_close]
-of = "12c352"
-text = "Esc sulje"
-
 [hint_put_away]
 of = "38956f"
 text = "Valitse paikalla oleva pannaksesi sen pois."

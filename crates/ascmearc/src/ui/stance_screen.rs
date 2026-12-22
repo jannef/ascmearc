@@ -6,7 +6,7 @@
 //! stance (`Action::SetStance`); the list keys move the cursor and turn the page; Esc closes it.
 //! The keys are the list's own, fixed. `+` and `-` in play stay the quick steps.
 
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::text::{label_in, stance_screen as T, ui, ui_msg_in, ui_with};
@@ -113,8 +113,7 @@ impl StanceScreen {
         // Rows: margin, the list, a gap, the footer, the frame.
         self.fit(console.cols(), console.rows());
         let count = self.entries.tallest().max(1) as i32;
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, WIDTH, count + 5);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, count + 5);
         self.entries.draw_label(console, &panel);
         let x = panel.inner_x();
         for (row, y) in self.entries.rows().into_iter().zip(panel.y + 2..) {
@@ -160,10 +159,10 @@ impl StanceScreen {
                 T::TAKE_LETTERS,
                 &[("last", Arg::text(last.to_string())), confirm],
             ),
-            None => return panel.footer(console, &ui(T::ESC_BACK)),
+            None => return panel.footer(console, &ui(ESC_BACK)),
         };
         let page = (self.entries.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
-        panel.footer(console, &format!("{take}   {page}{}", ui(T::ESC_BACK)));
+        panel.footer(console, &format!("{take}   {page}{}", ui(ESC_BACK)));
     }
 }
 

@@ -12,10 +12,6 @@ text = "Seuraavaksi tasot {first:bare}–{last:bare}"
 of = "4c42ed"
 text = "Seuraavaksi taso {level:bare}"
 
-[back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [choose_range]
 of = "bc1475"
 text = "a-{last:bare} tai {confirm:bare} valitse"

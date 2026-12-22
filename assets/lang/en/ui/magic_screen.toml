@@ -8,9 +8,6 @@
 [aimed]
 text = "{cost:bare}, aimed"
 
-[close]
-text = "Esc close"
-
 # The player's mana: `mana`, what they have; `max`, their most.
 [mana]
 text = "Mana {mana:bare}/{max:bare}"

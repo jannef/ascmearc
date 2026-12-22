@@ -1,9 +1,5 @@
 # A profession's screen (`crates/ascmearc/src/ui/profession_screen.rs`).
 
-[back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [none]
 of = "b93d8c"
 text = "Et tunne yhtään sen ohjetta."

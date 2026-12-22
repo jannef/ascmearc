@@ -7,7 +7,7 @@
 //! into the direction prompt; `rig:tripwire:E`); the list keys turn the page; Esc closes it.
 //! The keys are the list's own, fixed.
 
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::text::{rig_screen as T, ui, ui_msg, ui_with};
@@ -80,8 +80,7 @@ impl RigScreen {
         // Rows: margin, the list, a gap, the footer, the frame.
         self.fit(console.cols(), console.rows());
         let count = self.rigs.tallest().max(1) as i32;
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, WIDTH, count + 5);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, count + 5);
         self.rigs.draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
@@ -140,9 +139,9 @@ impl RigScreen {
         };
         let page = (self.rigs.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
         if self.rigs.is_empty() {
-            panel.footer(console, &ui(T::ESC_BACK));
+            panel.footer(console, &ui(ESC_BACK));
         } else {
-            panel.footer(console, &format!("{choose}   {page}{}", ui(T::ESC_BACK)));
+            panel.footer(console, &format!("{choose}   {page}{}", ui(ESC_BACK)));
         }
     }
 }

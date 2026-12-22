@@ -42,7 +42,7 @@
 //! which way first).
 
 use super::character_screen::thresholds;
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, close_hint, wrap};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::target::AimKind;
@@ -298,7 +298,7 @@ impl ObjectList {
     }
 
     fn title(self) -> String {
-        format!(" {} ", ui(self.spec().title))
+        ui(self.spec().title)
     }
 
     fn empty(self) -> UiText {
@@ -562,7 +562,7 @@ impl ObjectScreen {
     /// The panel's title: the list's, or the inventory's drop mode's.
     fn title(&self) -> String {
         match self.is_dropping() {
-            true => format!(" {} ", ui(T::TITLE_DROP)),
+            true => ui(T::TITLE_DROP),
             false => self.list.title(),
         }
     }
@@ -690,12 +690,8 @@ impl ObjectScreen {
                 }
                 return ScreenAction::Stay;
             }
-            let own_key = press
-                .binding
-                .as_ref()
-                .is_some_and(|key| bindings.owner(key) == Some(KeyCommand::Inventory));
             match press.nav {
-                _ if own_key => return ScreenAction::Close,
+                _ if press.is(bindings, KeyCommand::Inventory) => return ScreenAction::Close,
                 Nav::Back | Nav::Enter => return ScreenAction::Close,
                 Nav::NextPage | Nav::PrevPage => {
                     self.entries.navigate(press.nav);
@@ -955,15 +951,10 @@ impl ObjectScreen {
         };
         match self.list {
             ObjectList::Inventory => match self.dropping {
-                Dropping::FromInventory => mark(T::VERB_DROP, T::ESC_BACK),
+                Dropping::FromInventory => mark(T::VERB_DROP, ESC_BACK),
                 Dropping::FromPlay => mark(T::VERB_DROP, T::ESC_CANCEL),
                 Dropping::No => {
-                    let close = match bindings.keys_of(KeyCommand::Inventory).first() {
-                        Some(key) => {
-                            ui_with(T::ESC_CLOSE_OWN, &[("own", Arg::text(key.display()))])
-                        }
-                        None => ui(T::ESC_CLOSE),
-                    };
+                    let close = close_hint(bindings, KeyCommand::Inventory);
                     let drop = if letters.is_some() {
                         format!("{}   ", ui(T::FOOTER_DROP))
                     } else {

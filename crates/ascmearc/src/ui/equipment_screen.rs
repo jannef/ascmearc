@@ -19,7 +19,7 @@
 //! the items' are the content's.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{ESC_BACK, ESC_CLOSE, HINTS, Nav, Panel, Press};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::scroll::Scroll;
@@ -199,14 +199,10 @@ impl EquipmentScreen {
                 return self.open(i, super::ScreenName::Describe);
             }
         }
-        let own_key = press
-            .binding
-            .as_ref()
-            .is_some_and(|key| bindings.owner(key) == Some(KeyCommand::Equipment));
         let rows = self.rows.len().max(1);
         match press.nav {
             Nav::Back => return ScreenAction::Close,
-            _ if own_key => return ScreenAction::Close,
+            _ if press.is(bindings, KeyCommand::Equipment) => return ScreenAction::Close,
             Nav::Up => self.cursor = cursor::up(self.cursor, rows),
             Nav::Down => self.cursor = cursor::down(self.cursor, rows),
             Nav::Enter if self.rows.is_empty() => return ScreenAction::Close,
@@ -231,10 +227,9 @@ impl EquipmentScreen {
     pub fn draw(&self, console: &mut Console) {
         // Rows: margin, the slots, a gap, the totals, the weight, a gap, the footer, the frame.
         let count = self.rows.len().max(1) as i32;
-        let title = format!(" {} ", ui(T::TITLE_EQUIPMENT));
         let panel = Panel::new(
             console,
-            &title,
+            &ui(T::TITLE_EQUIPMENT),
             super::info_tabs::panel_width(WIDTH),
             count + 8,
         );
@@ -307,7 +302,7 @@ impl EquipmentScreen {
         let lower = ui_with(T::CHOOSE_SLOT, &[("last", Arg::text(last.to_string()))]);
         let upper = last.to_ascii_uppercase().to_string();
         let upper = ui_with(T::LOOK, &[("last", Arg::text(upper))]);
-        let close = ui(T::ESC_CLOSE);
+        let close = ui(ESC_CLOSE);
         let footer = format!("{lower}   {upper}   {close}");
         panel.footer(console, &self.scroll.footer(true, footer));
     }
@@ -445,7 +440,6 @@ impl ItemScreen {
         self.fit(console.cols(), console.rows());
         let count = self.choices.tallest().max(self.rows).max(1) as i32;
         let title = ui_with(T::TITLE_CHOICE, &[("slot", self.name.clone())]);
-        let title = format!(" {title} ");
         let panel = Panel::new(console, &title, WIDTH, count + 7);
         self.choices.draw_label(console, &panel);
         let x = panel.inner_x();
@@ -498,7 +492,7 @@ impl ItemScreen {
             None => ui_with(T::USE_NONE, &[confirm, verb]),
         };
         let page = (self.choices.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
-        let back = ui(T::ESC_BACK);
+        let back = ui(ESC_BACK);
         panel.footer(console, &format!("{choose}   {page}{back}"));
     }
 }

@@ -1,9 +1,5 @@
 # The stance menu (`crates/ascmearc/src/ui/stance_screen.rs`).
 
-[esc_back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [group_martial]
 of = "162315"
 text = "Kamppailulajien asennot"

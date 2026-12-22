@@ -22,10 +22,6 @@ by = "n.number"
 one = "Yksi hahmo on kuollut."
 other = "{n:Num} hahmoa on kuollut."
 
-[footer_back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [footer_choose]
 of = "c8f3e3"
 text = "{keys:bare} valitse"

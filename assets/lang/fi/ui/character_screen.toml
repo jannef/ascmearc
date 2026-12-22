@@ -61,14 +61,6 @@ text = "tanakka"
 of = "907d59"
 text = "Luokka"
 
-[close]
-of = "12c352"
-text = "Esc sulje"
-
-[close_own]
-of = "2a7cbf"
-text = "{own:bare} tai Esc sulje"
-
 [defence]
 of = "2b1534"
 text = "Torjunta"

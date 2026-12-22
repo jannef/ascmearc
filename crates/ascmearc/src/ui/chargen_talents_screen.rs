@@ -17,7 +17,7 @@
 //! A plain state machine like every screen, testable without a window.
 
 use super::chargen_screen::{Draft, WIDTH};
-use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, truncated, wrap};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{chargen_talents_screen as T, label, ui, ui_with};
@@ -362,7 +362,6 @@ impl ChargenTalentsScreen {
             (_, 0) => ui_with(T::TITLE_TALENTS, &[left(self.left() as i64)]),
             (_, n) => ui_with(T::TITLE_TRADE, &[left(i64::from(n))]),
         };
-        let title = format!(" {title} ");
         let panel = Panel::new(console, &title, WIDTH, count + EXTRA);
         panel.glaze(console);
         list.draw_label(console, &panel);
@@ -419,7 +418,7 @@ impl ChargenTalentsScreen {
         if let Some(hint) = list.hint(&keys) {
             footer = format!("{footer}   {hint}");
         }
-        footer = format!("{footer}   {}", ui(T::BACK));
+        footer = format!("{footer}   {}", ui(ESC_BACK));
         panel.footer(console, &footer);
     }
 }
