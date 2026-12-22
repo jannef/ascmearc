@@ -39,7 +39,9 @@ what they read (the release configuration and the smoke tests: what they alone c
 the one list. A skipped job counts as passing. The vast level, docs-check, hygiene, and language
 checks run on every PR that builds. A run on `main` takes the whole
 workspace and every job (the web build and its smoke test there only), so a break the
-filter missed shows there. Not every commit on `main` gets one: a run finishes, only the newest
+filter missed shows there. One gap is accepted (the owner, 2026-12-22): shared data that names something only the test
+world has (a unique, for example) passes on a PR and first fails on `main`, in the release configuration;
+if that happens too often, #3980 has the fix, to refuse it at load. Not every commit on `main` gets one: a run finishes, only the newest
 commit waits, and those between are `cancelled`. A red `main` is seen within two runs; the merge
 that did it is among the commits since the last run that finished green. When a crate starts reading a file outside itself and its dependencies,
 add it to the script's `read_by` list; when a job starts reading more, widen its pattern.
