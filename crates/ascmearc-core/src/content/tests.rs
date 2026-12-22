@@ -11,6 +11,29 @@ fn builtin_content_loads() {
     assert!(content.glyphs().contains(&'#'));
 }
 
+/// What a test's own load leaves out (`ContentFiles::builtin`) is another language, and the music
+/// packed ahead is the music the shared content compiled.
+#[test]
+fn a_tests_own_load_is_the_shared_content_in_english() {
+    let own = Content::load(&ContentFiles::builtin()).expect("content");
+    let shared = crate::test_support::builtin();
+    for campaign in ["ascmearc", "showcase"] {
+        assert_eq!(
+            own.fingerprint_for(campaign),
+            shared.fingerprint_for(campaign)
+        );
+    }
+    assert_eq!(own.music().all(), shared.music().all());
+    assert_eq!(own.music().warnings(), shared.music().warnings());
+    let codes = |c: &Content| {
+        c.languages()
+            .map(|l| l.code().to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(codes(&own), ["en"]);
+    assert_eq!(codes(&shared), ["en", "fi"]);
+}
+
 #[test]
 fn fingerprint_is_stable_and_tracks_ids() {
     let a = crate::test_support::builtin().fingerprint_for("showcase");

@@ -388,7 +388,7 @@ mod tests {
             (good, good, bad, "mods/last/lang/fi/ui/menu.toml"),
             (bad, good, good, "lang/fi/ui/menu.toml"),
         ] {
-            let mut files = ContentFiles::builtin();
+            let mut files = ContentFiles::shipped();
             files.insert(path, base);
             files.overlay(named("first"), [(path, first)]);
             files.overlay(named("last"), [(path, last)]);

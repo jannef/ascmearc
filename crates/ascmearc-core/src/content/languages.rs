@@ -192,7 +192,7 @@ mod tests {
 
     /// The built-in content with a small test language, `xx`, whose `lang.toml` is `lang`.
     fn with_xx(lang: &str) -> Result<Content, ContentError> {
-        let mut files = ContentFiles::builtin();
+        let mut files = ContentFiles::shipped();
         files.insert("lang/xx/lang.toml", lang);
         files.insert("lang/xx/messages/doors.toml", "open = \"Ovi aukeaa.\"\n");
         let title = "[title]\ntext = \"Asetukset\"\n";
@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn a_content_loaded_to_show_a_language_holds_it_parsed() {
-        let mut files = ContentFiles::builtin();
+        let mut files = ContentFiles::shipped();
         files.will_show("fi");
         let content = Content::load(&files).expect("loads");
         assert_eq!(held(&content), ["fi"]);
@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn a_language_reads_its_words_lines_of_data_and_dialogue() {
-        let mut files = ContentFiles::builtin();
+        let mut files = ContentFiles::shipped();
         let fi = "name = \"suomi\"\ncode = \"zz\"\nmorphology = \"fi\"\nfallback = \"en\"\n";
         files.insert("lang/zz/lang.toml", fi);
         files.insert("lang/zz/lexicon/creature.toml", "rat = \"rotta/10\"\n");
@@ -324,7 +324,7 @@ mod tests {
 
     #[test]
     fn a_language_folder_without_a_lang_toml_is_refused() {
-        let mut files = ContentFiles::builtin();
+        let mut files = ContentFiles::shipped();
         files.insert("lang/yy/messages/doors.toml", "open = \"Ovi aukeaa.\"\n");
         let err = Content::load(&files).expect_err("refused");
         assert!(
