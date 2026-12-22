@@ -36,8 +36,9 @@
 //! (`tuhat`), which [`Word::parse`] refuses as "not implemented"; Kotus's compound types 50 and 51
 //! are no class here, as a compound is written with `|` or as agreeing words. Where Kotus allows
 //! several plurals (classes 2, 4, 6, 11, 13, 14) one of them is given. The module judges a word's
-//! shape, not its meaning: a word that fits its class inflects by it. Nothing here panics on any
-//! input.
+//! shape, not its meaning: a word that fits its class inflects by it. So `aika` and `poika`, which
+//! Kotus lists under D, are written with L (`aika/9*L`: `ajan`), as `taika/9*D` is `taian`. Nothing
+//! here panics on any input.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 #![deny(missing_docs)]
