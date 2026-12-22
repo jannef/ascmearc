@@ -12,7 +12,7 @@
 //! it is about.
 
 use super::{Content, ContentError, StatusDef, TalentDef, TalentEffect, TalentId};
-use super::{OutcomeDef, RoomEffectDef};
+use super::{OutcomeDef, QuestId, RoomEffectDef};
 use crate::alignment::Band;
 use crate::lang::{Arg, Line, Msg, Template};
 use crate::talent::SlotEffect;
@@ -1139,8 +1139,8 @@ fn saved_names(content: &mut Content) -> Result<(), ContentError> {
 /// by a person, a line takes the base form only; a rolled quest's words may name what the roll drew
 /// (`content/quest_roll.rs`'s roles), any other quest's none.
 fn quest_speech(content: &mut Content) -> Result<(), ContentError> {
-    let mut lines: Vec<(String, String, &[&str])> = Vec::new();
-    for def in content.quests() {
+    let mut lines: Vec<(QuestId, String, String, &[&str])> = Vec::new();
+    for (at, def) in content.quests.ids() {
         let id = &def.id;
         let roles: &'static [&'static str] = if def.is_rolled() {
             &super::quest_roll::ROLES
@@ -1148,7 +1148,7 @@ fn quest_speech(content: &mut Content) -> Result<(), ContentError> {
             &[]
         };
         let mut add = |path: String, text: &str, roles: &'static [&'static str]| {
-            lines.push((quest(id, &path), text.to_string(), roles));
+            lines.push((at, quest(id, &path), text.to_string(), roles));
         };
         // Its name (`QuestDef::name_arg`), which names no role.
         add("name".into(), &def.name, &[]);
@@ -1202,11 +1202,11 @@ fn quest_speech(content: &mut Content) -> Result<(), ContentError> {
             add("parting.betray".into(), &parting.betray, &[]);
         }
     }
-    for (key, text, roles) in lines {
+    for (at, key, text, roles) in lines {
         let line = Line::parse(&text);
         if let Some(role) = line.roles().into_iter().find(|r| !roles.contains(r)) {
             return Err(ContentError::new(
-                "data",
+                content.quests.file(at),
                 format!("`{key}`: \"{text}\" names `{role}`, which this line is not given"),
             ));
         }

@@ -41,7 +41,7 @@ crate::content::table::record!(ParticleKind: ParticleKindId = "particle kind");
 /// Everything under `data/particles/`, checked.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Particles {
-    kinds: Table<ParticleKind>,
+    pub(super) kinds: Table<ParticleKind>,
     /// The content's masks, in order: a mask's index is its bit ([`MaskSet::content`]).
     masks: Vec<ContentMask>,
     names: MaskNames,

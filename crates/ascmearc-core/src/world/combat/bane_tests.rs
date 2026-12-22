@@ -115,7 +115,7 @@ fn every_shipped_bane_has_its_creatures() {
         .collect();
     for tag in banes {
         assert!(
-            CONTENT.kinds_in(tag, None).next().is_some(),
+            CONTENT.kinds_tagged(tag).next().is_some(),
             "no creature is a {tag}"
         );
     }

@@ -176,7 +176,7 @@ pub(super) fn resolve(
         }
         for spec in &own.rows {
             let row = resolve_row(spec, content, DropFrom::Own)
-                .map_err(|m| ContentError::new("data/creatures", format!("{}: {m}", def.id)))?;
+                .map_err(|m| content.creatures.err(&def.id, m))?;
             rows.push(row);
         }
         let percent = u32::from(content.size(def.size).drops);
