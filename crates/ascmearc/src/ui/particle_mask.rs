@@ -10,7 +10,6 @@
 //! - `ground`: open ground (walkable, see-through, not water); `still_water`; `roofed`.
 //! - the content's own (`[[mask]]`): the cell has one of the mask's terrains.
 
-use crate::client::watch::{Seen, Tracked};
 use crate::frontend::particles::CellMask;
 use crate::game::Game;
 use crate::looks::{GlyphAnim, Looks, MaskSet};
@@ -125,19 +124,12 @@ pub(super) fn write(seen: &[u16], marked: &[Pos], origin: IVec2, size: UVec2, la
 /// Looks at what the player sees of the map grid and `margin` cells round it, when the view or
 /// the run changed: the mask's bits from the run's perception. Before the frame's emitters are
 /// placed (a field is as large as what is in sight, [`Mask::sight`]).
-pub(super) fn look(
-    game: &Tracked<Game>,
-    looks: &Looks,
-    grid: &MapGrid,
-    mask: &mut Mask,
-    watch: &mut Seen,
-) {
-    let run_changed = watch.changed(game.revision());
+pub(super) fn look((game, changed): (&Game, bool), looks: &Looks, grid: &MapGrid, mask: &mut Mask) {
     let margin = looks.particles.limits().margin;
     let origin = grid.level_origin - IVec2::splat(margin as i32);
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * UVec2::splat(margin);
     let key = (origin, size);
-    if run_changed || mask.key != Some(key) {
+    if changed || mask.key != Some(key) {
         mask.key = Some(key);
         let view = game.world.perception();
         let cell = |p| view.cell(p);

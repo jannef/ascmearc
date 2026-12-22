@@ -17,15 +17,16 @@ use super::creature_particles;
 use super::held;
 use super::moments;
 use super::motion::Motion;
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::looks::{Looks, ParticleTrigger, Particles, Placement, Source};
+use crate::render::Effects;
 use crate::render::color::LinearRgba;
 use crate::render::grid::MapGrid;
 use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::post::ScreenTints;
 use crate::render::rng::cell_key;
-use crate::render::{Effects, VisualTime};
 use crate::settings::Palette;
 use ascmearc_core::content::{CreatureId, ObjectId, TerrainId};
 use ascmearc_core::perception::{CellView, PerceptionView};
@@ -59,8 +60,6 @@ struct Burst {
 #[derive(Debug, Default)]
 pub struct Bursts {
     list: Vec<Burst>,
-    /// The turn whose events were read last.
-    turn: Option<u64>,
 }
 
 impl Bursts {
@@ -141,31 +140,24 @@ impl Bursts {
 pub(super) fn track(
     game: &Tracked<Game>,
     looks: &Looks,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     bursts: &mut Bursts,
     tints: &mut ScreenTints,
-    watch: &mut Seen,
 ) {
-    let run_changed = watch.changed(game.revision());
-    let now = visual.seconds;
+    let now = beat.now;
     let kinds = &looks.particles;
     // A burst's row is kept until its kind's whole chain has lived out.
     let life = |b: &Burst| {
         (kinds.on(b.source).get(b.emitter)).map_or(0.0, |e| particles::lasts(kinds, e.kind))
     };
-    if bursts.list.iter().any(|b| now - b.start >= life(b)) {
-        bursts.list.retain(|b| now - b.start < life(b));
-    }
-    if !run_changed {
-        return;
-    }
-    let turn = game.world.turn();
-    if bursts.turn.replace(turn) == Some(turn) || !effects.particles {
+    bursts.list.retain(|b| now - b.start < life(b));
+    if !beat.turned || !effects.particles {
         return;
     }
     let view = game.world.perception();
-    let start = if visual.frozen {
+    let turn = game.world.turn();
+    let start = if beat.frozen {
         now - FROZEN_BURST_AGE
     } else {
         now
@@ -174,7 +166,7 @@ pub(super) fn track(
     let moments = moments::moments(looks, events, true);
     for (i, (event, moment)) in events.iter().zip(moments).enumerate() {
         // What waits for its strike does with the `motion` effect alone; frozen, all are in flight.
-        let lands = match effects.motion && !visual.frozen {
+        let lands = match effects.motion && !beat.frozen {
             true => start + moment.lands,
             false => start,
         };
@@ -231,7 +223,7 @@ pub(super) fn track(
             Event::LevelChanged { .. } => {
                 bursts.list.clear();
                 tints.clear();
-                if !visual.frozen && effects.screen_fades {
+                if !beat.frozen && effects.screen_fades {
                     tints.flash(LinearRgba::BLACK, FADE_SECONDS, now);
                 }
             }
@@ -259,17 +251,15 @@ pub(super) fn emit(
     game: &Tracked<Game>,
     grid: &MapGrid,
     motion: &Motion,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     bursts: &Bursts,
     placer: Placer,
     out: &mut Emitters,
     sources: &mut Sources,
-    watch: &mut Seen,
 ) {
-    let run_changed = watch.changed(game.revision());
     if !effects.particles {
-        // The change just looked at is not read: all of it is when they are on again.
+        // What changes meanwhile is read when they are on again.
         sources.key = None;
         return;
     }
@@ -277,7 +267,8 @@ pub(super) fn emit(
     let size = UVec2::new(grid.console.cols(), grid.console.rows());
     let held = grid.held.count() + grid.held.things.len();
     let view_key = (grid.level_origin, size, placer.palette, held);
-    if run_changed || sources.key != Some(view_key) {
+    let changed = beat.changed || sources.key.is_none();
+    if changed || sources.key != Some(view_key) {
         sources.key = Some(view_key);
         sources.terrain.clear();
         let shown = |p| !held::waits(&grid.held.cells, p);
@@ -297,7 +288,7 @@ pub(super) fn emit(
             out.push(placer.row(e, key(seed, i), cell(p)));
         }
     }
-    for (actor, stands) in motion.standing(&view, visual.seconds) {
+    for (actor, stands) in motion.standing(&view, beat.now) {
         let placements = placer.kinds().on(Source::Creature(actor.creature));
         // A creature's particles move with it while it slides: the row carries the move, and
         // the engine eases them along it.
@@ -314,7 +305,7 @@ pub(super) fn emit(
     creature_particles::emit(
         game,
         motion,
-        visual.seconds,
+        (beat.now, changed),
         placer,
         out,
         &mut sources.creatures,
@@ -462,7 +453,9 @@ pub(super) fn byte(v: f32) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::render::VisualTime;
     use crate::test_support::LOOKS;
+    use crate::ui::presentation::LastBeat;
     use crate::ui::{AnimTable, MapKey, draw_map};
     use ascmearc_core::content::Content;
     use ascmearc_core::{Action, Dir, World};
@@ -641,39 +634,44 @@ mod tests {
     fn particles_switched_on_again_come_from_what_is_in_sight_now() {
         let mut game = Tracked::new(Game::from_world(room(), "effects-1".into()));
         let grid = grid_for(&game.world);
-        let placed = |game: &Tracked<Game>, particles, sources: &mut Sources, watch: &mut Seen| {
-            let effects = Effects {
-                particles,
-                ..crate::settings::Settings::default().effective_effects(false)
+        let placed =
+            |game: &Tracked<Game>, particles, sources: &mut Sources, last: &mut LastBeat| {
+                let effects = Effects {
+                    particles,
+                    ..crate::settings::Settings::default().effective_effects(false)
+                };
+                let placer = Placer {
+                    looks: &LOOKS,
+                    palette: Palette::Default,
+                };
+                let mut out = Emitters::default();
+                emit(
+                    game,
+                    &grid,
+                    &Motion::default(),
+                    &last.beat(game, &VisualTime::default()),
+                    &effects,
+                    &Bursts::default(),
+                    placer,
+                    &mut out,
+                    sources,
+                );
+                out
             };
-            let placer = Placer {
-                looks: &LOOKS,
-                palette: Palette::Default,
-            };
-            let mut out = Emitters::default();
-            emit(
-                game,
-                &grid,
-                &Motion::default(),
-                &VisualTime::default(),
-                &effects,
-                &Bursts::default(),
-                placer,
-                &mut out,
-                sources,
-                watch,
-            );
-            out
-        };
-        let (mut sources, mut watch) = (Sources::default(), Seen::default());
-        let before = placed(&game, true, &mut sources, &mut watch);
+        let (mut sources, mut last) = (Sources::default(), LastBeat::default());
+        let before = placed(&game, true, &mut sources, &mut last);
         // Through the door, the brazier behind it in sight.
         for step in [Action::Move(Dir::N), Action::Open(Dir::E)] {
             game.world.apply(&step);
         }
-        placed(&game, false, &mut sources, &mut watch);
-        let after = placed(&game, true, &mut sources, &mut watch);
-        let fresh = placed(&game, true, &mut Sources::default(), &mut Seen::default());
+        placed(&game, false, &mut sources, &mut last);
+        let after = placed(&game, true, &mut sources, &mut last);
+        let fresh = placed(
+            &game,
+            true,
+            &mut Sources::default(),
+            &mut LastBeat::default(),
+        );
         assert_ne!(before, fresh, "another brazier in sight");
         assert_eq!(after, fresh);
     }

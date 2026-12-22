@@ -18,11 +18,12 @@
 //! landing time after visual time 0, so a capture shows its moment.
 
 use super::moments;
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::frontend;
 use crate::game::Game;
 use crate::looks::Looks;
-use crate::render::{Effects, Rect, VisualTime};
+use crate::render::{Effects, Rect};
 use ascmearc_core::Event;
 use ascmearc_core::combat::Strike;
 use glam::Vec2;
@@ -44,7 +45,6 @@ const HARD_SHARE: f32 = 0.15;
 /// shadows of the blows running.
 #[derive(Debug, Default)]
 pub(crate) struct Vignette {
-    turn: Option<u64>,
     hp: Option<i32>,
     shadows: Vec<Shadow>,
 }
@@ -81,29 +81,16 @@ pub(super) fn is_hard(critical: bool, lost: i32, max: i32) -> bool {
 pub(super) fn track(
     game: &Tracked<Game>,
     looks: &Looks,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     vignette: &mut Vignette,
-    watch: &mut Seen,
 ) {
-    let now = visual.seconds;
+    let now = beat.now;
     if !effects.screen_fades {
         vignette.shadows.clear();
     }
-    if vignette
-        .shadows
-        .iter()
-        .any(|s| s.alpha(now) == 0.0 && now > s.start)
-    {
-        vignette
-            .shadows
-            .retain(|s| now <= s.start || s.alpha(now) > 0.0);
-    }
-    if !watch.changed(game.revision()) {
-        return;
-    }
-    let turn = game.world.turn();
-    if vignette.turn.replace(turn) == Some(turn) {
+    (vignette.shadows).retain(|s| now <= s.start || s.alpha(now) > 0.0);
+    if !beat.turned {
         return;
     }
     let (hp, max) = game.world.perception().own_hp();
@@ -118,13 +105,10 @@ pub(super) fn track(
     if !effects.screen_fades {
         return;
     }
-    // Frozen, the turn began at visual time 0, and only its blows show.
-    let begun = if visual.frozen {
+    // Frozen, only the last turn's blows show.
+    if beat.frozen {
         vignette.shadows.clear();
-        0.0
-    } else {
-        now
-    };
+    }
     let player = game.world.player_id();
     let moments = moments::moments(looks, events, true);
     for (event, moment) in events.iter().zip(moments) {
@@ -146,7 +130,7 @@ pub(super) fn track(
         // stacked, three would darken the edge by half.
         let shadow = Shadow {
             from: way.normalize(),
-            start: begun + moment.lands,
+            start: beat.start + moment.lands,
         };
         if !vignette.shadows.contains(&shadow) {
             vignette.shadows.push(shadow);
