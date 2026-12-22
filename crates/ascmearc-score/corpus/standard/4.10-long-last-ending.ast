@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "A last ending of two bars closed by a repeat sign"
+  K: C
+body
+  music: bar(|:) _ C _ bar(|) ending(1) _ D _ bar(:|) ending(2) _ E _ bar(|) _ F _ bar(:|)

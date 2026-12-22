@@ -38,7 +38,8 @@
 #   gain         dB, a trim after the loudness is made equal, by ear (-24 to 6; default 0)
 #   duck         dB the other categories are turned down while it starts (0 to 12; default 0)
 #   variations   renderings of it kept, its slots (1 to the limits' `variations`; default 1).
-#                Above 1 it needs something to vary: a jitter of pitch, time, or filter, or a noise
+#                Above 1 it needs something to vary: a jitter of pitch, time, or filter, a noise,
+#                a breath, or a unison with a phase
 #   jitter       how the slots differ: { pitch, time, filter, gain }, each optional
 #                  pitch    semitones every layer's freq moves, up or down (0 to 12)
 #                  time     share every time of the sound is longer or shorter by (0 to 0.5)

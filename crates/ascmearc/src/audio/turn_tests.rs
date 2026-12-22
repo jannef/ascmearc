@@ -269,6 +269,40 @@ fn the_director_merges_one_sound_and_staggers_the_others() {
 }
 
 #[test]
+fn a_sound_never_repeats_a_rendering_while_it_has_another() {
+    // Each turn two steps, the second in the first's cooldown and so dropped, a hit, and a miss:
+    // each sound still goes through its own slots, whatever else the turn plays or drops.
+    let content = crate::test_support::CONTENT.clone();
+    let settings = AudioSettings::default();
+    let of = |id| content.sounds().get(id).expect("a sound");
+    let step = Happening::new(Trigger::Step).word(Key::Who, "other");
+    let strike =
+        |word| (Happening::new(Trigger::Attack).word(Key::Kind, "melee")).word(Key::Strike, word);
+    let (stagger, cooldown) = (content.sounds().mix().turn.stagger, of("step").mix.cooldown);
+    assert!(stagger < cooldown);
+    let seen = [
+        at(0.0, step),
+        at((stagger + cooldown) / 2.0, step),
+        at(1.0, strike("hit")),
+        at(2.0, strike("missed")),
+    ];
+    let mut sound = Sound::new(false);
+    sound.event(&InputEvent::AudioOpened { rate: 48000 });
+    sound.frame(&settings, &content, &[], 0.02, false);
+    let packed = Packed::of(&content);
+    for turn in 0..9 {
+        sound.shown = Some(seen.to_vec());
+        let plays = sound.frame(&settings, &content, &[], 5.0, false).plays;
+        let buffers: Vec<u32> = plays.iter().map(|p| p.buffer).collect();
+        let slots = ["step", "hit", "miss"].map(|id| {
+            let slot = turn % of(id).sound.variations;
+            packed.number(id, slot, None).expect("a buffer")
+        });
+        assert_eq!(buffers, slots, "turn {turn}");
+    }
+}
+
+#[test]
 fn the_turns_cap_keeps_the_highest_priorities_and_reduced_audio_the_loudest_kinds() {
     let content = crate::test_support::CONTENT.clone();
     let step = Happening::new(Trigger::Step).word(Key::Who, "other");
@@ -500,14 +534,12 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
         for (heard, request) in seen.iter().zip(&asked) {
             let volume = Volume::ALL[heard.happening.fact(Key::Volume).expect("a volume") as usize];
             let class = mix.heard.of(volume);
-            let slot = (0..4)
-                .find(|&slot| {
-                    packed.number("step", slot, class.lowpass) == Some(request.play.buffer)
-                })
-                .expect("the step at its volume's muffle class");
+            // The step at its volume's muffle class.
+            let step = packed.number("step", 0, class.lowpass);
+            assert_eq!(Some(request.play.buffer), step);
             let (dx, _) = heard.place.expect("a place");
             lines.push(format!(
-                "turn {turn:>2}: footsteps {:<5} {dx:>3} cells  slot {slot}  muffle {:?}  gain {:.3}  pan {}",
+                "turn {turn:>2}: footsteps {:<5} {dx:>3} cells  muffle {:?}  gain {:.3}  pan {}",
                 volume.name(),
                 class.lowpass,
                 request.play.gain,

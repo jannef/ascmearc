@@ -11,7 +11,7 @@ Run
   Security and choose Open Anyway, or run `xattr -dr com.apple.quarantine Ascmearc.app`.
 
 To build a version from source instead, see the README on GitHub ("Install a specific version
-from source": `cargo install --git ... --tag vX.Y.Z --locked ascmearc`).
+from source": `cargo install --git ... --tag vX.Y.Z --locked ascmearc-app`).
 
 Run `ascmearc --help` for command-line options. `ascmearc-cli` is the headless development tool.
 
@@ -31,9 +31,10 @@ To keep settings, saves, and logs with the game (a USB stick, say), create an em
 
 Keys
 ----
-Every key can be rebound in Controls (main menu or pause menu). Esc always backs out. Controls can
-export your keys to `ascmearc-keys.toml` in the settings folder and import them back (or run
-`ascmearc --export-keys FILE` / `ascmearc --import-keys FILE`). If your keys ever get in the way, `ascmearc --reset-keys` puts them all back.
+Every key you play with can be rebound in Controls (main menu or pause menu); the menus' own keys
+are fixed. Esc always backs out. Controls can export your keys to `ascmearc-keys.toml` in the
+settings folder and import them back (or run `ascmearc --export-keys FILE` / `ascmearc
+--import-keys FILE`). If your keys ever get in the way, `ascmearc --reset-keys` puts them all back.
 
 Logs and crash reports
 ----------------------
@@ -50,7 +51,7 @@ Copyright (C) 2026 Janne Lê Forsell. Ascmearc is free software under the GNU Ge
 version 3; see LICENSE, with additional terms under its section 7(b) in NOTICE. It comes with
 ABSOLUTELY NO WARRANTY. Source code: https://github.com/jannef/ascmearc
 
-Four of its libraries (ascmearc-lang, -music, -score, -synth) are licensed under either of the
+Five of its libraries (ascmearc-fi, -lang, -music, -score, -synth) are licensed under either of the
 Apache License, Version 2.0, or the MIT License, at your option; see NOTICE-LIBRARIES,
 LICENSE-APACHE, and LICENSE-MIT. The game's Credits screen, on the main menu, shows these notices.
 
