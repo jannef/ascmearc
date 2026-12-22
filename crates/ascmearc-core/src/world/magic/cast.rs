@@ -85,6 +85,7 @@ use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::rng::draw;
 use crate::talent::{MagicMods, ManaPrice};
+use crate::world::combat::blow::Made;
 use crate::world::combat::fight;
 use crate::world::combat::reflect::{Shot, Turned};
 use crate::world::health::fear::Fright;
@@ -1091,7 +1092,7 @@ impl World {
                 self.ambushed((by, target), unseen, blow);
                 self.armour_struck((by, target), blow.strike);
                 self.spell_practised(target, skills, blow, made);
-                let spell = (AttackKind::Spell, skills);
+                let spell = Made::handless(AttackKind::Spell, skills);
                 self.sneak_trigger((by, target), spell, (unseen, blow), made);
                 (blow.damage, blow.strike, caught)
             }
@@ -1140,8 +1141,8 @@ impl World {
             return;
         }
         let player = self.state.player;
-        let kind = AttackKind::Spell;
-        self.resolve_triggers((player, target), (kind, skills), blow, made);
+        let spell = Made::handless(AttackKind::Spell, skills);
+        self.resolve_triggers((player, target), spell, blow, made);
     }
 }
 

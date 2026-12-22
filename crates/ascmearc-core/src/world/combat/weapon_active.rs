@@ -89,7 +89,8 @@ impl Actor {
             _ => AttackKind::Melee,
         };
         let skills = self.attack_skills(content, kind, None);
-        self.abilities_through(content, skills).contains(&id)
+        self.abilities_through(content, skills.trained())
+            .contains(&id)
     }
 
     /// The stamina weapon active `id` costs it: its own, less its talents' discounts

@@ -23,8 +23,9 @@
 //! Gatekeeper gift's blow is struck by chance, by the stance ([`World::gatekeeper_odds`]), drawn
 //! from a stream of the approach's own, never the gameplay stream.
 
+use super::blow::Made;
 use super::melee::MeleeBlow;
-use super::weapon_ability::Fired;
+use super::powers::{Moments, Situation};
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Category, Profile, Strike};
 use crate::content::{Stance, Trigger};
@@ -199,13 +200,14 @@ impl World {
         // A parry fires the target's weapon abilities (Staggering block) as the attack ends,
         // before the free blows it may bring.
         if parried && self.stands(attacker) && self.stands(target) {
-            let fired = Fired {
+            let fired = Situation {
+                by: target,
+                moment: Moments::on(Trigger::Parried),
                 other: attacker,
-                kind: AttackKind::Melee,
-                skills: self.held_skills(target),
+                made: Made::handless(AttackKind::Melee, self.held_skills(target)),
                 blow: None,
             };
-            self.weapon_trigger(target, Trigger::Parried, fired, events);
+            self.trigger(fired, events);
         }
         let cue = Cue::Attacked { parried };
         let mut next = self.free_blow(attacker, target, cue);

@@ -5,6 +5,7 @@
 
 use super::corrode::chance;
 use super::hands::Hand;
+use super::powers::{Moments, Situation};
 use crate::action::AttackKind;
 use crate::content::ItemHarm;
 use crate::item_parts::ItemPart;
@@ -54,8 +55,20 @@ fn damaged(w: &World, item: usize) -> bool {
 /// `n` melee hits of `attacker` on `target`, as far as acid goes.
 fn hits(w: &mut World, (attacker, target): (ActorId, ActorId), n: usize) {
     for _ in 0..n {
-        let made = made(w, attacker, AttackKind::Melee);
-        w.corrode((attacker, target), made);
+        let asked = [
+            (attacker, target, Moments::HARM_DONE),
+            (target, attacker, Moments::HARM_TAKEN),
+        ];
+        for (by, other, moment) in asked {
+            let on = Situation {
+                by,
+                moment,
+                other,
+                made: made(w, attacker, AttackKind::Melee),
+                blow: None,
+            };
+            w.trigger(on, &mut Vec::new());
+        }
     }
 }
 

@@ -15,8 +15,7 @@
 //! Spells, breath, blasts, traps, and harm that is no attack never ask.
 
 use crate::action::Event;
-use crate::combat::{Blow, Strike};
-use crate::content::Power;
+use crate::content::{Power, ResourceId};
 use crate::lang::Msg;
 use crate::magic::scars::Scar;
 use crate::msg;
@@ -25,63 +24,122 @@ use crate::rng::draw;
 use crate::stats::Stat;
 use crate::world::{ActorId, World};
 
+use super::powers::{CombatPower, Moments, Situation, Ways};
+
 /// The status the Ring power's din gives.
 const STAGGERED: &str = "staggered";
 
-impl World {
-    /// `blow` landed on actor `target`: the powers of the uniques it wears that answer it (module
-    /// docs). Nothing for a miss.
-    pub(in crate::world) fn struck(
-        &mut self,
-        target: ActorId,
-        blow: Blow,
-        events: &mut Vec<Event>,
-    ) {
-        // A hit soaked or resisted to nothing landed too.
-        if !blow.strike.is_hit() {
-            return;
-        }
-        let critical = blow.strike == Strike::Hit { critical: true };
-        let Some(actor) = self.state.actors.get(&target) else {
-            return;
-        };
-        let powers: Vec<(usize, Power)> = (actor.equipment().items())
-            .filter_map(|(_, item)| {
-                let id = actor.inventory.get(item)?.magic()?.unique.as_deref()?;
-                let power = self.content.unique(id)?.power.clone()?;
-                Some((item, power))
-            })
-            .collect();
-        for (item, power) in powers {
-            match power {
-                Power::Pain {
-                    resource,
-                    gain,
-                    critical: more,
-                } if blow.damage > 0 => {
-                    let max = self.resource_max(target, resource);
-                    let Some(actor) = self.state.actors.get_mut(&target) else {
-                        return;
-                    };
-                    if let Some(pool) = actor
-                        .rare_held_mut()
-                        .and_then(|r| r.resources.get_mut(resource))
-                    {
-                        let paid = if critical { more } else { gain };
-                        pool.value = pool.value.saturating_add(paid).min(max);
-                    }
-                }
-                Power::Scars if critical => self.scarred(target, item),
-                Power::Ring {
-                    cells,
-                    stagger,
-                    difficulty,
-                } => self.ring(target, critical, (cells, stagger, difficulty), events),
-                _ => {}
-            }
+/// Pain: what a hit and a critical pay into a pool.
+#[derive(Debug)]
+pub(super) struct Pain {
+    resource: ResourceId,
+    gain: u16,
+    critical: u16,
+}
+
+impl Pain {
+    pub(super) fn of(power: &Power) -> Option<Self> {
+        match *power {
+            Power::Pain {
+                resource,
+                gain,
+                critical,
+            } => Some(Self {
+                resource,
+                gain,
+                critical,
+            }),
+            _ => None,
         }
     }
+}
 
+impl CombatPower for Pain {
+    fn when(&self) -> Moments {
+        Moments::LANDED
+    }
+
+    fn how(&self) -> Ways {
+        Ways::ANY
+    }
+
+    fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
+        if on.blow.is_none_or(|b| b.damage <= 0) {
+            return;
+        }
+        let max = world.resource_max(on.by, self.resource);
+        let pool = (world.state.actors.get_mut(&on.by))
+            .and_then(|a| a.rare_held_mut())
+            .and_then(|r| r.resources.get_mut(self.resource));
+        if let Some(pool) = pool {
+            let paid = if on.critical() {
+                self.critical
+            } else {
+                self.gain
+            };
+            pool.value = pool.value.saturating_add(paid).min(max);
+        }
+    }
+}
+
+/// Scars, on the piece at this pack position.
+#[derive(Debug)]
+pub(super) struct Scars(usize);
+
+impl Scars {
+    pub(super) fn of(item: usize, power: &Power) -> Option<Self> {
+        matches!(power, Power::Scars).then_some(Self(item))
+    }
+}
+
+impl CombatPower for Scars {
+    fn when(&self) -> Moments {
+        Moments::LANDED
+    }
+
+    fn how(&self) -> Ways {
+        Ways::ANY
+    }
+
+    fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
+        if on.critical() {
+            world.scarred(on.by, self.0);
+        }
+    }
+}
+
+/// Ring: heard so many cells away, the degrees it staggers, and its check's difficulty.
+#[derive(Debug)]
+pub(super) struct Ring(u8, u16, i32);
+
+impl Ring {
+    pub(super) fn of(power: &Power) -> Option<Self> {
+        match *power {
+            Power::Ring {
+                cells,
+                stagger,
+                difficulty,
+            } => Some(Self(cells, stagger, difficulty)),
+            _ => None,
+        }
+    }
+}
+
+impl CombatPower for Ring {
+    fn when(&self) -> Moments {
+        Moments::LANDED
+    }
+
+    fn how(&self) -> Ways {
+        Ways::ANY
+    }
+
+    fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
+        world.ring(on.by, on.critical(), self, events);
+    }
+}
+
+impl World {
     /// The piece `item` actor `wearer` wears takes a scar, drawn among the three.
     fn scarred(&mut self, wearer: ActorId, item: usize) {
         let mut rng = draw!(self, "unique/scar/{}", self.state.actors.key(wearer));
@@ -106,7 +164,7 @@ impl World {
         &mut self,
         wearer: ActorId,
         critical: bool,
-        (cells, stagger, difficulty): (u8, u16, i32),
+        &Ring(cells, stagger, difficulty): &Ring,
         events: &mut Vec<Event>,
     ) {
         let Some(me) = self.state.actors.get(&wearer) else {
