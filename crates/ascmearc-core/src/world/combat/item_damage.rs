@@ -11,7 +11,7 @@
 //!   damaged either: it withstands every harm, a failed attempt too, drawing nothing; a spell's
 //!   ruin spares it (`ruin.rs`), and creatures' gear of it is never found damaged
 //!   (`gear_condition.rs`). Unlike a protected item it may still be salvaged or set with a gem.
-//! - **Withstood**: [`World::withstands`], the one check every source makes, first: protected
+//! - **Withstood**: [`World::withstand`], the one chance every source asks, first: protected
 //!   or proof, it withstands everything, drawing nothing. Else the item's
 //!   main part's material withstands the [`ItemHarm`] by its `resists` chance in percent
 //!   (`data/materials/`): 0 never, 100 always, neither drawing; else one gameplay draw. A failed
@@ -43,27 +43,27 @@ pub(in crate::world) enum Harmed {
 }
 
 impl World {
-    /// Whether the player's item at pack position `at` withstands `harm` (module docs): the
-    /// one check every source of item damage makes.
-    pub(super) fn withstands(&mut self, at: usize, harm: ItemHarm) -> bool {
+    /// The chance in percent that the player's item at pack position `at` withstands `harm`
+    /// (module docs).
+    pub(super) fn withstand(&self, at: usize, harm: ItemHarm) -> u8 {
         let content = &self.content;
         let stack = &self.state.player().inventory[at];
         if self.item_protected(stack) || proof(content, stack) {
-            return true;
+            return 100;
         }
         let main = stack.parts(content).first().map(|p| p.material);
-        let chance = main.map_or(0, |m| content.material(m).resists().of(harm));
-        match chance {
-            0 => false,
-            100.. => true,
-            chance => draw!(self, "item_damage/withstands/player").chance(u32::from(chance)),
-        }
+        main.map_or(0, |m| content.material(m).resists().of(harm))
     }
 
     /// `harm` reaches the player's item at pack position `at`, one item: withstood, damaged, or
     /// destroyed (module docs). Its state so far is the stack's (a craft's attempt counted).
     pub(in crate::world) fn harm_item(&mut self, at: usize, harm: ItemHarm) -> Harmed {
-        if self.withstands(at, harm) {
+        let withstood = match self.withstand(at, harm) {
+            0 => false,
+            100.. => true,
+            chance => draw!(self, "item_damage/withstands/player").chance(u32::from(chance)),
+        };
+        if withstood {
             return Harmed::Withstood;
         }
         let content = self.content.clone();

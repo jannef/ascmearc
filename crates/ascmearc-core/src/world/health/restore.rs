@@ -1,8 +1,8 @@
 //! The Restore power of a unique (the Cracked Resurrection Stone; docs/dev/items.md
 //! "Unique items"): whatever dies within its radius of one who wears it, the wearer too, friend
 //! or foe, is by its chance restored to full health instead, never the undead. The one check,
-//! [`World::restored`], runs where a death is decided and before anything of the death procedure:
-//! in [`World::spared`] (every death of [`World::hurt`]: blow, missile, spell, trap, status,
+//! [`World::try_restore`], runs where a death is decided and before anything of the death procedure:
+//! in [`World::undo_death`] (every death of [`World::hurt`]: blow, missile, spell, trap, status,
 //! disease, starving, drowning, fall, fire, and altar; and a disease's Toughness run out), and
 //! alone in the two deaths nothing else undoes (a vortex's burst, the player choking on food).
 //! Restored, the creature did not die: no `Died` event, no corpse or loot, no experience
@@ -23,7 +23,7 @@ impl World {
     /// cures (`cure_by_magic`: Bleeding and the like) ends; its other statuses, diseases, and
     /// hunger stay, so what killed it may kill it again, and that death rolls again. The undead
     /// are never restored. Returns whether it was, so the caller goes on as if it lived.
-    pub(in crate::world) fn restored(&mut self, id: ActorId, events: &mut Vec<Event>) -> bool {
+    pub(in crate::world) fn try_restore(&mut self, id: ActorId, events: &mut Vec<Event>) -> bool {
         let Some(actor) = self.state.actors.get(&id) else {
             return false;
         };

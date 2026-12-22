@@ -555,7 +555,7 @@ impl World {
             if o.choke > 0 && rng.chance(u32::from(o.choke)) {
                 // A Restore power near may undo it (`restore.rs`).
                 let from = events.len();
-                if self.restored(self.state.player, events) {
+                if self.try_restore(self.state.player, events) {
                     self.say_ended(&events[from..]);
                 } else {
                     self.die_of(Cause::Choked(what), self.state.time);

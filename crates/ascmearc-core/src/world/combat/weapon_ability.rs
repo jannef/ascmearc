@@ -231,7 +231,7 @@ impl World {
                     self.extra_damage(by, fired, (dice, kind), events);
                 }
                 WeaponDoes::FreeShot => self.free_shot(by, fired, events),
-                WeaponDoes::ReflectSpell { per_turn } => self.reflect_ready(by, per_turn),
+                WeaponDoes::ReflectSpell { per_turn } => self.count_reflection(by, per_turn),
                 // Switches are read where their events are; actives have no trigger.
                 _ => {}
             }
@@ -568,7 +568,8 @@ impl World {
     /// eases a degree (gone at none, an [`Event::Status`] end: "You find your feet again."), but
     /// those given during that action. The player's sleep (Asleep, `den.rs`) ends so too: one
     /// who acts is awake, unless it has them sleep on (`World::doze`). A creature's
-    /// sleep never ends by its turns.
+    /// sleep never ends by its turns. Its count of reflections starts again, and the player's
+    /// action taken Staggered trains Balance.
     pub(in crate::world) fn spend_actions(&mut self, id: ActorId, events: &mut Vec<Event>) {
         let fresh: Vec<StatusId> = (self.fresh.iter())
             .filter(|(a, _)| *a == id)
@@ -604,7 +605,6 @@ impl World {
                 });
             }
         }
-        // An action taken Staggered trains Balance.
         if was_staggered && id == self.state.player {
             self.train_staggered();
         }

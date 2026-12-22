@@ -1089,6 +1089,8 @@ impl World {
         let def = shot.def;
         let (amount, strike, caught) = match def.resolution {
             Resolution::Attack | Resolution::Touch => {
+                // No blow, but an attack all the same (`approach.rs`).
+                self.approach_struck(by, AttackKind::Spell);
                 // From the dark at the lit (a Nightside unique, `nightside.rs`).
                 let dark = self.out_of_the_dark(by, target);
                 let attack = Attack {
