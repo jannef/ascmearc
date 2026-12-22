@@ -25,6 +25,7 @@ mod knock_away;
 pub(in crate::world) mod knockback;
 mod lurk;
 mod martial_stance;
+pub(in crate::world) mod melee;
 mod natural;
 mod negate;
 pub(in crate::world) mod nightside;

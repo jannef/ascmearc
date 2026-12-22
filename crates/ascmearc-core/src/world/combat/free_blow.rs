@@ -25,6 +25,7 @@
 //! Gatekeeper gift's blow is struck by chance, by the stance ([`World::gatekeeper_odds`]), drawn
 //! from a stream of the approach's own, never the gameplay stream.
 
+use super::melee::MeleeBlow;
 use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Category, Profile, Strike};
@@ -511,6 +512,18 @@ impl World {
         })
     }
 
+    /// Strikes `blow`, at a target the player, striking, `seen` or not: as [`World::strike_melee`].
+    pub(super) fn strike_more(
+        &mut self,
+        blow: FreeBlow,
+        seen: bool,
+        events: &mut Vec<Event>,
+    ) -> Option<Blow> {
+        let me = self.state.actors.get(&blow.by)?;
+        let made = MeleeBlow::of(me, blow.with, blow.profile, &self.content);
+        self.strike_melee((blow.by, blow.at), seen, made, blow.kind.noisy(), events)
+    }
+
     /// Strikes `blow`, a blow like any other (`fight.rs`). The player's is said as they strike
     /// it, or, in another's turn, after that turn's reports: what is said meanwhile is held
     /// ([`World::say`]) and joins the news, which `perceive` says last. Returns the blow.
@@ -519,22 +532,14 @@ impl World {
         blow: FreeBlow,
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
-        let player = self.state.player;
-        let (by, at) = (blow.by, blow.at);
-        if by != player {
-            let skills = self.skills_of(by, AttackKind::Melee, blow.with);
-            let kind = (AttackKind::Melee, blow.with, skills);
-            let noisy = blow.kind.noisy();
-            return self.resolve(by, at, kind, blow.profile, noisy, events);
-        }
-        let seen =
-            (self.state.actors.get(&at)).is_some_and(|a| self.perception.sees_actors_at(a.pos));
-        if !blow.kind.out_of_turn() {
-            return self.player_blow(at, seen, Some(blow), events);
+        let seen = (self.state.actors.get(&blow.at))
+            .is_some_and(|a| self.perception.sees_actors_at(a.pos));
+        if blow.by != self.state.player || !blow.kind.out_of_turn() {
+            return self.strike_more(blow, seen, events);
         }
         let earlier = std::mem::take(&mut self.action.news);
         self.action.held = Some(Vec::new());
-        let struck = self.player_blow(at, seen, Some(blow), events);
+        let struck = self.strike_more(blow, seen, events);
         let held = self.action.held.take().unwrap_or_default();
         self.action.news = earlier;
         self.action.news.extend(held);

@@ -4,7 +4,7 @@
 //! the weapon from the player's main hand as it fights them. Enemy-only: no creature disarms
 //! another, and the player's own Disarm is trap work (`disarm.rs`), which shares nothing with it.
 //!
-//! **When** ([`World::knock_away`], hooked in `fight.rs` after a blow's riders): a melee hit of
+//! **When** ([`World::knock_away`], hooked in `blow.rs` after a blow's riders): a melee hit of
 //! the creature's lands on the player and leaves them alive, and the player's main hand (the
 //! first hand slot) holds a weapon (a thing with an attack: a shield alone is not knocked away).
 //! Then, in order, each from the gameplay stream:

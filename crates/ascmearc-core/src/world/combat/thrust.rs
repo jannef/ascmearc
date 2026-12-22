@@ -17,12 +17,12 @@
 //!
 //! [`Power::Thrust`]: crate::content::Power::Thrust
 
-use super::fight::Words;
+use super::melee::MeleeBlow;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::{Content, ObjectId};
+use crate::content::ObjectId;
 use crate::geom::Pos;
-use crate::world::{Actor, ActorId, AttackSkills, World};
+use crate::world::{ActorId, AttackSkills, World};
 
 impl World {
     /// `blow` as the thrust-through under way deals it: `share` percent of its damage.
@@ -67,20 +67,22 @@ impl World {
             thrust: None,
             ..profile
         };
+        let blow = MeleeBlow {
+            with,
+            profile,
+            skills,
+            kick: false,
+        };
         self.blow.thrusting = Some(percent);
+        let seen = self.perception.sees_actors_at(behind);
         if attacker == self.state.player {
             // Said after the first blow's own lines, as a kill's news is.
             let outer = self.action.held.replace(Vec::new());
-            let seen = self.perception.sees_actors_at(behind);
-            let words = |me: &Actor, content: &Content, damage| {
-                Words::of(me, AttackKind::Melee, with, damage, content)
-            };
-            let strike = (with, profile, skills);
-            self.player_strikes(them, seen, strike, (&words, false), events);
+            self.strike_melee((attacker, them), seen, blow, false, events);
             let lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
             self.action.news.extend(lines);
         } else {
-            self.resolve(attacker, them, (kind, with, skills), profile, false, events);
+            self.strike_melee((attacker, them), seen, blow, false, events);
         }
         self.blow.thrusting = None;
     }
