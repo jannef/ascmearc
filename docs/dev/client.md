@@ -170,8 +170,9 @@ surface are the host's.
   first waits only for its own: software WebGPU compiles each slowly): switching the light mode
   chooses another pipeline. Each
   bind group entry is visible only to the stages that read it (a test holds the layouts).
-- **No unsafe** but the Dock icon's AppKit call (`crates/ascmearc-host/src/dock.rs`) and the
-  speakers' CoreAudio read: the uniforms are packed by hand.
+- **No unsafe** but the Dock icon's AppKit call (`crates/ascmearc-host/src/dock.rs`), the
+  speakers' CoreAudio read, and the sound threads' priority on macOS
+  (`crates/ascmearc-audio/src/priority.rs`): the uniforms are packed by hand.
 - **The layer order** is in `rendering.md` "The layers".
 - **Bloom has no tonemapping**: a colour within display range is unchanged, so a frame with
   nothing overbright is the same picture with bloom and without. Two halos, a tight one and a
