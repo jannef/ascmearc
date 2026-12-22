@@ -38,7 +38,7 @@ use crate::game::Game;
 use crate::looks::{EffectLook, FILL_GLYPH, Looks, ParticleTrigger, Source};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
-use crate::render::grid::MapGrid;
+use crate::render::grid::{MapGrid, point};
 use crate::render::lighting::{SpellLight, SpellLights};
 use crate::render::particles::{Emitters, Placer, Row, gradient, key};
 use crate::render::post::emissive;
@@ -74,10 +74,6 @@ const TIP: f32 = 1.0;
 const HEAD_SCALE: f32 = 0.6;
 /// How bright a bolt's still flash is (the `motion` effect off), as a strength.
 const STILL_BOLT: f32 = 0.8;
-
-fn cell(p: Pos) -> Vec2 {
-    Vec2::new(p.x as f32, p.y as f32)
-}
 
 /// One perceived effect playing.
 #[derive(Clone, Debug, PartialEq)]
@@ -116,7 +112,7 @@ impl Cast {
         let SpellShape::Burst { center, .. } = self.shape else {
             return None;
         };
-        let (from, to) = (cell(self.origin), cell(center));
+        let (from, to) = (point(self.origin), point(center));
         let way = (to - from).normalize_or_zero();
         (way != Vec2::ZERO).then(|| (from + way * 0.5, to))
     }
@@ -133,7 +129,7 @@ impl Cast {
 fn travel_distance(origin: Pos, shape: &SpellShape) -> f32 {
     match shape {
         SpellShape::Burst { center, .. } if *center != origin => {
-            (cell(*center) - cell(origin)).length() - 0.5
+            (point(*center) - point(origin)).length() - 0.5
         }
         SpellShape::Burst { .. } => 0.0,
         SpellShape::Bolt { path } => path.len() as f32,
@@ -342,7 +338,7 @@ impl Spells {
             // The burst's edge is half a cell past its radius.
             let reach = *radius as f32 + 0.5 + ripple.reach;
             rings.push(frontend::Ring {
-                center: grid.to_screen(cell(*center) + 0.5).to_array(),
+                center: grid.to_screen(point(*center) + 0.5).to_array(),
                 radius: x * reach * unit,
                 width: ripple.width * unit,
                 strength: ripple.pixels * scale * (1.0 - x),
@@ -407,7 +403,7 @@ impl Spells {
                         add(at);
                     }
                 }
-                (SpellShape::Burst { center, .. }, _) => add(cell(*center)),
+                (SpellShape::Burst { center, .. }, _) => add(point(*center)),
                 (SpellShape::Bolt { path }, phase) if def.head.is_some() || def.tail > 0.0 => {
                     // A ray (or a trailing bolt): from its head (front) as it flies, then from
                     // where it struck.
@@ -428,7 +424,7 @@ impl Spells {
                     let lit = path[..shown.min(path.len())].iter().enumerate();
                     for (i, &p) in lit {
                         if i % 2 == 1 || i + 1 == shown {
-                            add(cell(p));
+                            add(point(p));
                         }
                     }
                 }
@@ -754,7 +750,7 @@ pub(super) fn emit(
 fn ember_lights(c: &Cast, rgb: Vec3, out: &mut SpellLights) {
     let mut add = |at: Pos, radius: i32| {
         out.lights.push(SpellLight {
-            at: cell(at) + Vec2::splat(0.5),
+            at: point(at) + Vec2::splat(0.5),
             rgb,
             radius,
         })
@@ -784,12 +780,12 @@ pub(super) fn burst_cell(
     if def.fill > 0.0 {
         let mut body = glow(gradient(&def.colors, 1.25 - heat, paint), heat * 0.5);
         body.alpha = alpha * def.fill * (heat / FILL_FULL).min(1.0);
-        put(cell(p), FILL_GLYPH, body, FILL_SCALE, 0.0);
+        put(point(p), FILL_GLYPH, body, FILL_SCALE, 0.0);
     }
     let mut color = glow(gradient(&def.colors, 1.0 - heat, paint), heat);
     color.alpha = alpha;
     put(
-        cell(p),
+        point(p),
         glyphs[heat_glyph(heat, glyphs.len())],
         color,
         1.0,
@@ -952,7 +948,7 @@ fn emitters(placer: Placer, c: &Cast, def: &EffectLook, aspect: f32, out: &mut E
                 for &p in &c.cells {
                     // A burst reaches its cells as it grows; a ray's head as it passes them; a
                     // bolt strikes them all at once.
-                    let passes = |line| ray_share(line, cell(p) + 0.5) * c.timeline.travel;
+                    let passes = |line| ray_share(line, point(p) + 0.5) * c.timeline.travel;
                     let reach = center.map_or(0.0, |o| {
                         let d = burst_distance(p.x - o.x, p.y - o.y, aspect);
                         def.grow * (d / edge).min(1.0)
@@ -964,7 +960,7 @@ fn emitters(placer: Placer, c: &Cast, def: &EffectLook, aspect: f32, out: &mut E
                         ParticleTrigger::Impact => 0.0,
                         _ => c.timeline.linger_start(),
                     };
-                    let row = placer.row(e, key(seed ^ cell_key(p.x, p.y), 0), cell(p));
+                    let row = placer.row(e, key(seed ^ cell_key(p.x, p.y), 0), point(p));
                     out.push(row.burst(c.start + at).with(own));
                 }
             }
@@ -1008,7 +1004,7 @@ mod tests {
             ..Default::default()
         };
         let impact = spells.casts[0].start + spells.casts[0].timeline.impact_start();
-        let center = grid.to_screen(cell(Pos::new(player.x + 3, player.y)) + 0.5);
+        let center = grid.to_screen(point(Pos::new(player.x + 3, player.y)) + 0.5);
         let first = spells.rings(&LOOKS, &grid, impact, 2.0);
         assert_eq!(first.len(), 1);
         assert_eq!(first[0].center, center.to_array());

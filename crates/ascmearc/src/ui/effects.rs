@@ -23,12 +23,12 @@ use crate::game::Game;
 use crate::looks::{Looks, ParticleTrigger, Particles, Placement, Source};
 use crate::render::Effects;
 use crate::render::color::LinearRgba;
-use crate::render::grid::MapGrid;
+use crate::render::grid::{MapGrid, point};
 use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::post::ScreenTints;
 use crate::render::rng::cell_key;
 use crate::settings::Palette;
-use ascmearc_core::content::{CreatureId, ObjectId, TerrainId};
+use ascmearc_core::content::{ObjectId, TerrainId};
 use ascmearc_core::perception::{CellView, PerceptionView};
 use ascmearc_core::{Event, Pos};
 use glam::{IVec2, UVec2, Vec2};
@@ -63,41 +63,19 @@ pub struct Bursts {
 }
 
 impl Bursts {
-    /// Sets off the `trigger` emitters of the terrain seen at `pos`, if it is visible.
-    fn trigger(
-        &mut self,
-        (view, kinds): (&PerceptionView<'_>, &Particles),
-        pos: Pos,
-        trigger: ParticleTrigger,
-        seed: u64,
-        start: f32,
-    ) {
-        let CellView::Visible(terrain) = view.cell(pos) else {
-            return;
-        };
-        self.start(
-            (view, kinds),
-            Source::Terrain(terrain),
-            pos,
-            trigger,
-            seed,
-            start,
-        );
-    }
-
-    /// Sets off the `trigger` emitters of `source` at `pos`, if it is visible.
+    /// Sets off the `trigger` emitters of `source`, if there is one, at `pos`, if it is visible.
     fn start(
         &mut self,
         (view, kinds): (&PerceptionView<'_>, &Particles),
-        source: Source,
+        source: Option<Source>,
         pos: Pos,
         trigger: ParticleTrigger,
         seed: u64,
         start: f32,
     ) {
-        if !view.is_visible(pos) {
+        let Some(source) = source.filter(|_| view.is_visible(pos)) else {
             return;
-        }
+        };
         for (emitter, e) in kinds.on(source).iter().enumerate() {
             if e.on == trigger {
                 self.list.push(Burst {
@@ -110,28 +88,13 @@ impl Bursts {
             }
         }
     }
+}
 
-    /// A perceived attack by a creature of type `attacker` (if still seen) on `to`: its
-    /// `attack` emitters where the attack lands.
-    fn attack(
-        &mut self,
-        (view, kinds): (&PerceptionView<'_>, &Particles),
-        attacker: Option<CreatureId>,
-        to: Pos,
-        seed: u64,
-        start: f32,
-    ) {
-        if let Some(creature) = attacker {
-            let source = Source::Creature(creature);
-            self.start(
-                (view, kinds),
-                source,
-                to,
-                ParticleTrigger::Attack,
-                seed,
-                start,
-            );
-        }
+/// The terrain seen at `pos`, if it is visible.
+fn ground(view: &PerceptionView<'_>, pos: Pos) -> Option<Source> {
+    match view.cell(pos) {
+        CellView::Visible(terrain) => Some(Source::Terrain(terrain)),
+        _ => None,
     }
 }
 
@@ -171,9 +134,9 @@ pub(super) fn track(
             false => start,
         };
         let seed = turn.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ ((i as u64) << 40);
-        match event {
+        let (source, pos, trigger, at) = match event {
             Event::ActorMoved { to, .. } => {
-                bursts.trigger((&view, kinds), *to, ParticleTrigger::Step, seed, start);
+                (ground(&view, *to), *to, ParticleTrigger::Step, start)
             }
             // A door's dust as it swings, a wall's as it gives way: the toggle burst of the
             // terrain the cell turned into. A kick that holds shakes dust off the closed door. A
@@ -181,19 +144,19 @@ pub(super) fn track(
             Event::DoorOpened { pos }
             | Event::DoorClosed { pos }
             | Event::DoorKicked { pos } => {
-                bursts.trigger((&view, kinds), *pos, ParticleTrigger::Toggle, seed, start);
+                (ground(&view, *pos), *pos, ParticleTrigger::Toggle, start)
             }
             Event::ChestBroken { pos } | Event::WallBroken { pos, .. } => {
-                bursts.trigger((&view, kinds), *pos, ParticleTrigger::Toggle, seed, lands);
+                (ground(&view, *pos), *pos, ParticleTrigger::Toggle, lands)
             }
             // A door that breaks is gone: it throws its own splinters over the ground it leaves.
             &Event::DoorBroken { pos, door } => {
-                let door = Source::Terrain(door);
-                bursts.start((&view, kinds), door, pos, ParticleTrigger::Break, seed, lands);
+                (Some(Source::Terrain(door)), pos, ParticleTrigger::Break, lands)
             }
             &Event::Attacked { attacker, to, .. } => {
                 let creature = view.actors().iter().find(|a| a.id == attacker);
-                bursts.attack((&view, kinds), creature.map(|a| a.creature), to, seed, lands);
+                let source = creature.map(|a| Source::Creature(a.creature));
+                (source, to, ParticleTrigger::Attack, lands)
             }
             // A death shows as the creature's glyph morphing into its corpse (`dying`), what it
             // dropped, and the message line;
@@ -219,15 +182,17 @@ pub(super) fn track(
             | Event::VoiceThrown { .. }
             // An order and an ally's departure: the A3 slice gives them looks.
             | Event::Ordered { .. }
-            | Event::Departed { .. } => {}
+            | Event::Departed { .. } => continue,
             Event::LevelChanged { .. } => {
                 bursts.list.clear();
                 tints.clear();
                 if !beat.frozen && effects.screen_fades {
                     tints.flash(LinearRgba::BLACK, FADE_SECONDS, now);
                 }
+                continue;
             }
-        }
+        };
+        bursts.start((&view, kinds), source, pos, trigger, seed, at);
     }
 }
 
@@ -285,7 +250,7 @@ pub(super) fn emit(
         let placements = placer.kinds().on(Source::Object(object)).iter().enumerate();
         for (i, e) in placements.filter(ambient) {
             let seed = OBJECT_KEY | cell_key(p.x, p.y);
-            out.push(placer.row(e, key(seed, i), cell(p)));
+            out.push(placer.row(e, key(seed, i), point(p)));
         }
     }
     for (actor, stands) in motion.standing(&view, beat.now) {
@@ -295,7 +260,7 @@ pub(super) fn emit(
         let slide = motion.slide(actor.id, stands);
         for (i, e) in placements.iter().enumerate().filter(ambient) {
             let seed = CREATURE_KEY | u64::from(actor.id.0);
-            let row = placer.row(e, key(seed, i), cell(stands));
+            let row = placer.row(e, key(seed, i), point(stands));
             out.push(match slide {
                 Some((from, began, ended)) => row.slid(from, began, ended),
                 None => row,
@@ -312,13 +277,9 @@ pub(super) fn emit(
     );
     for b in &bursts.list {
         if let Some(e) = placer.kinds().on(b.source).get(b.emitter) {
-            out.push(placer.row(e, key(b.seed, 0), cell(b.pos)).burst(b.start));
+            out.push(placer.row(e, key(b.seed, 0), point(b.pos)).burst(b.start));
         }
     }
-}
-
-fn cell(p: Pos) -> Vec2 {
-    Vec2::new(p.x as f32, p.y as f32)
 }
 
 /// The rows of the visible terrain among the `size` cells from `origin`, those `shown`: each
@@ -343,7 +304,7 @@ fn terrain_rows(
             .enumerate()
         {
             if e.on == ParticleTrigger::Ambient {
-                let row = placer.row(e, key(cell_key(p.x, p.y), i), cell(p));
+                let row = placer.row(e, key(cell_key(p.x, p.y), i), point(p));
                 out.push_ambient(row, far(p));
             }
         }
@@ -356,7 +317,7 @@ fn terrain_rows(
             .enumerate()
         {
             if e.on == ParticleTrigger::Obstacle {
-                let row = placer.row(e, key(cell_key(p.x, p.y), i), cell(p));
+                let row = placer.row(e, key(cell_key(p.x, p.y), i), point(p));
                 out.push_ambient(row.turned(down), far(p));
             }
         }
@@ -553,8 +514,9 @@ mod tests {
         let mut bursts = Bursts::default();
         for event in &splash.events {
             if let Event::ActorMoved { to, .. } = event {
-                bursts.trigger(
+                bursts.start(
                     (&view, &LOOKS.particles),
+                    ground(&view, *to),
                     *to,
                     ParticleTrigger::Step,
                     1,
@@ -566,17 +528,21 @@ mod tests {
         assert!(bursts.list.iter().all(|b| b.pos == Pos::new(2, 3)));
 
         let mut bursts = Bursts::default();
-        bursts.trigger(
+        let door = Pos::new(4, 2);
+        bursts.start(
             (&view, &LOOKS.particles),
-            Pos::new(4, 2),
+            ground(&view, door),
+            door,
             ParticleTrigger::Toggle,
             1,
             0.0,
         );
         assert!(!bursts.list.is_empty(), "the visible door puffs dust");
         let mut hidden = Bursts::default();
-        hidden.trigger(
+        let water = view.content().terrain_id("water").expect("water");
+        hidden.start(
             (&view, &LOOKS.particles),
+            Some(Source::Terrain(water)),
             Pos::new(6, 1),
             ParticleTrigger::Step,
             1,
@@ -618,7 +584,14 @@ mod tests {
         let shaman = view.content().creature_id("kobold_shaman");
         let to = *struck.first().expect("an attack");
         let mut bursts = Bursts::default();
-        bursts.attack((&view, &LOOKS.particles), shaman, to, 1, 0.0);
+        bursts.start(
+            (&view, &LOOKS.particles),
+            shaman.map(Source::Creature),
+            to,
+            ParticleTrigger::Attack,
+            1,
+            0.0,
+        );
         assert_eq!(bursts.list.len(), usize::from(view.is_visible(to)));
         assert!(
             bursts

@@ -14,13 +14,12 @@ use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::render::Effects;
 use crate::render::color::LinearRgba;
-use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
-use crate::render::grid::MapGrid;
+use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Own};
+use crate::render::grid::{MapGrid, point};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Event;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::noise::{PerceivedSound, SoundKind, Volume};
-use glam::Vec2;
 
 /// The marker glyph: a dotted ring, "something here, not seen".
 pub const MARKER: char = '◌';
@@ -61,7 +60,7 @@ pub(super) fn emit(
     beat: &Beat,
     effects: &Effects,
     settings: &Tracked<Settings>,
-    free: &mut FreeGlyphs,
+    (own, free): (&mut Own, &mut FreeGlyphs),
 ) {
     let view = game.world.perception();
     let age = if beat.frozen {
@@ -73,11 +72,12 @@ pub(super) fn emit(
     let thrown = thrown_voices(&game.last_outcome.events);
     for sound in view.sounds().iter().chain(&thrown) {
         let (still, ring) = marker(grid, sound, color, effects.glyph_animation.then_some(age));
-        free.push(still);
+        own.push(still);
         if let Some(ring) = ring {
-            free.push(ring);
+            own.push(ring);
         }
     }
+    free.renew(own);
 }
 
 /// Where the player's voice sounded during the last turn (`events`), as loud sounds.
@@ -101,7 +101,7 @@ fn marker(
     color: Rgb,
     age: Option<f32>,
 ) -> (FreeGlyph, Option<FreeGlyph>) {
-    let at = Vec2::new(sound.pos.x as f32, sound.pos.y as f32);
+    let at = point(sound.pos);
     let alpha = alpha(sound.volume);
     let base = LinearRgba::from_srgb_u8(color.r, color.g, color.b);
     let still = FreeGlyph::upright(grid.to_screen(at), MARKER, base.with_alpha(alpha));
@@ -117,6 +117,7 @@ fn marker(
 mod tests {
     use super::*;
     use ascmearc_core::Pos;
+    use glam::Vec2;
 
     fn sound(volume: Volume) -> PerceivedSound {
         PerceivedSound {

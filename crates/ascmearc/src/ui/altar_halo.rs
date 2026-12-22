@@ -13,12 +13,12 @@ use crate::game::Game;
 use crate::render::atlas::{Font, GlyphAtlas};
 use crate::render::color::LinearRgba;
 use crate::render::glow::{GlowInstance, Glows};
-use crate::render::grid::MapGrid;
+use crate::render::grid::{MapGrid, point};
 use crate::render::lighting::{OCCUPIED, cell_flags};
 use ascmearc_core::Pos;
 use ascmearc_core::content::LightId;
 use ascmearc_core::perception::PerceptionView;
-use glam::{Vec2, Vec4};
+use glam::Vec4;
 
 /// How strong an altar's halo is, against a spell glow's 1: a quiet sign, not a beacon. At 0.7
 /// an old altar's grey, a pale colour about a thin gold `_` in a dark room, read as a hard grey
@@ -51,7 +51,7 @@ pub(super) fn emit(
     for &(pos, glyph, tint) in &halos.0 {
         let ink = ink(&font.0, atlas.px, glyph, grid.cell);
         out.push(GlowInstance {
-            center: grid.to_screen(Vec2::new(pos.x as f32, pos.y as f32)) + ink.center(),
+            center: grid.to_screen(point(pos)) + ink.center(),
             color: tint,
             own: true,
             keep,

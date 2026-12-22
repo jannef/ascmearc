@@ -42,8 +42,8 @@ pub struct MapGrid {
     /// shapes (`ui::place_creature_shadows`).
     pub hidden_casters: Vec<ascmearc_core::perception::HiddenCaster>,
     /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,
-    /// its linear colour), with the air on the cells in [`MapGrid::solid`]; `None` with it off.
-    pub air: Option<([f32; 2], [f32; 3])>,
+    /// its linear colour), with the air on the cells in [`MapGrid::solid`]; all 0 with it off.
+    pub air: ([f32; 2], [f32; 3]),
     /// The snow's linear colours for the shader, in full light and in shade
     /// (`ConsoleParams::snow_*`; `[snow]` in `data/weather.toml`), with the snow on the cells
     /// (`Console::set_ground`).
@@ -51,6 +51,11 @@ pub struct MapGrid {
     /// The ground's noise profiles for the shader (`ConsoleParams::ground`), which the cells
     /// name (`Console::set_ground`).
     pub ground: [[f32; 4]; 2 * crate::frontend::GROUND_PROFILES],
+}
+
+/// Level position `p` as a point: its cell's top-left corner, in cells.
+pub fn point(p: Pos) -> Vec2 {
+    Vec2::new(p.x as f32, p.y as f32)
 }
 
 impl MapGrid {

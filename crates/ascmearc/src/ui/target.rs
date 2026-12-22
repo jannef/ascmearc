@@ -34,7 +34,7 @@ use crate::input::{InputMode, KeyCommand};
 use crate::render::color::LinearRgba;
 use crate::render::console::Console;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Own};
-use crate::render::grid::MapGrid;
+use crate::render::grid::{MapGrid, point};
 use crate::settings::fixed;
 use crate::settings::{Role, Settings};
 use ascmearc_core::ability::Ability;
@@ -45,7 +45,6 @@ use ascmearc_core::lang::{Arg, Phrase};
 use ascmearc_core::perception::{CellView, PerceptionView};
 use ascmearc_core::world::{ActorId, cone_cells};
 use ascmearc_core::{Action, Dir, Pos, ReadTarget};
-use glam::Vec2;
 
 /// The warrior's Charge, aimed as a rush is: the straight line to the foe, which a wall or a
 /// creature on it blocks.
@@ -565,7 +564,7 @@ pub(super) fn emit_path(
     let c = settings.palette.apply(PATH_COLOR, Role::Fg);
     let color = LinearRgba::from_srgb_u8(c.r, c.g, c.b).with_alpha(PATH_ALPHA);
     for p in path_cells(&view, **mode) {
-        let at = grid.to_screen(Vec2::new(p.x as f32, p.y as f32));
+        let at = grid.to_screen(point(p));
         own.push(FreeGlyph::upright(at, PATH_GLYPH, color));
     }
     free.renew(own);

@@ -11,7 +11,7 @@ use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::looks::EffectLook;
 use crate::render::color::LinearRgba;
-use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
+use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Own};
 use crate::render::grid::MapGrid;
 use crate::render::post::emissive;
 use crate::render::rng::{self, Rng};
@@ -38,7 +38,7 @@ pub(super) struct Burning {
 }
 
 /// Draws the flames of the burning cells in sight: a cell in the fire's field (`fire_burn.rs`)
-/// by its clock, from when it has caught all over until it burns out, coming in and going.
+/// by its clock, from when it has caught all over until it burns out.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn emit(
     game: &Tracked<Game>,
@@ -46,7 +46,7 @@ pub(super) fn emit(
     visual: &VisualTime,
     effects: &Effects,
     settings: &Tracked<Settings>,
-    free: &mut FreeGlyphs,
+    (own, free): (&mut Own, &mut FreeGlyphs),
     (fire, looks): (&Fire, &[EffectLook]),
     burning: &mut Burning,
 ) {
@@ -77,14 +77,10 @@ pub(super) fn emit(
             }
         }
     }
-    if burning.cells.is_empty() {
-        return;
-    }
     let paint = |c: Rgb| settings.palette.apply(c, Role::Fg);
     let time = visual.seconds;
     for &(p, i) in &burning.cells {
-        let shown = fire.flames(p);
-        if shown <= 0.0 {
+        if !fire.flames(p) {
             continue;
         }
         let def = &looks[i];
@@ -107,12 +103,13 @@ pub(super) fn emit(
             HEAT
         };
         let mut put = |at: Vec2, ch: char, color: LinearRgba, scale: f32, turn: f32| {
-            free.push(FreeGlyph {
+            own.push(FreeGlyph {
                 scale,
                 turn,
                 ..FreeGlyph::upright(grid.to_screen(at), ch, color)
             });
         };
-        burst_cell(&mut put, p, heat * shown, shown, def, &glyphs, &glow, paint);
+        burst_cell(&mut put, p, heat, 1.0, def, &glyphs, &glow, paint);
     }
+    free.renew(own);
 }

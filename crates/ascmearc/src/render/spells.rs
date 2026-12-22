@@ -9,6 +9,7 @@
 //! grows to its full size and burns, a bolt flashes), and **linger** (a burst cools from its edge
 //! in, a bolt's afterglow dies down).
 
+use super::grid::point;
 use super::rng::Rng;
 use crate::looks::{EffectLook, Shake};
 use ascmearc_core::Pos;
@@ -295,7 +296,7 @@ pub fn bolt_strokes(
 ) -> Vec<Stroke> {
     // Work in cell widths, so the line is as jagged across as up and down on screen.
     let screen = Vec2::new(1.0, aspect.max(f32::EPSILON));
-    let center = |p: Pos| (Vec2::new(p.x as f32, p.y as f32) + 0.5) * screen;
+    let center = |p: Pos| (point(p) + 0.5) * screen;
     let to_level = |v: Vec2| v / screen;
     let base: Vec<Vec2> = std::iter::once(origin)
         .chain(path.iter().copied())
@@ -371,7 +372,7 @@ pub fn bolt_strokes(
 /// center of the path's last cell, never through the cell centers between (the path may step),
 /// in level cells; `None` without a path.
 pub fn ray_line(origin: Pos, path: &[Pos]) -> Option<(Vec2, Vec2)> {
-    let center = |p: Pos| Vec2::new(p.x as f32, p.y as f32) + 0.5;
+    let center = |p: Pos| point(p) + 0.5;
     let last = path.last().copied()?;
     let (from, to) = (center(origin), center(last));
     (from != to).then_some((from, to))
@@ -395,12 +396,7 @@ pub fn ray_strokes(origin: Pos, path: &[Pos], aspect: f32) -> Vec<Stroke> {
     let at = |k: usize| from.lerp(to, k as f32 / n as f32);
     let nearest = |v: Vec2| {
         (path.iter().enumerate())
-            .map(|(i, p)| {
-                (
-                    i,
-                    (Vec2::new(p.x as f32, p.y as f32) + 0.5 - v).length_squared(),
-                )
-            })
+            .map(|(i, p)| (i, (point(*p) + 0.5 - v).length_squared()))
             .fold((0, f32::MAX), |best, x| if x.1 < best.1 { x } else { best })
             .0
     };

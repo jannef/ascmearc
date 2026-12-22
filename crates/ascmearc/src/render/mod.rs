@@ -138,12 +138,11 @@ pub(crate) struct Rendering {
     pub font: Font,
     pub visual: VisualTime,
     pub effects: Effects,
-    /// How the map reads its light (`Settings::light_mode`) and whether creatures cast shadows
-    /// (`Settings::shadows`), made with the effects.
+    /// How the map reads its light (`Settings::light_mode`), and whether creatures cast shadows
+    /// and open cells beside solid terrain are shadowed (`Settings::shadows`), made with the
+    /// effects.
     pub light_mode: LightMode,
-    pub creature_shadows: bool,
-    /// Whether open cells beside solid terrain are shadowed (`Settings::shadows`, as above).
-    pub corner_shadows: bool,
+    pub shadows: bool,
     /// What the layout last laid out for: glyph animation and the palette, and the content.
     animated: Option<(bool, Palette)>,
     content: Seen,
@@ -178,8 +177,7 @@ impl Rendering {
                 .effective_effects(args.reduced_effects)
                 .within(quality),
             light_mode: settings.light_mode(args.reduced_effects, quality.light),
-            creature_shadows: settings.shadows(args.reduced_effects, quality.light),
-            corner_shadows: settings.shadows(args.reduced_effects, quality.light),
+            shadows: settings.shadows(args.reduced_effects, quality.light),
             animated: None,
             content: Seen::default(),
             settings: Seen::default(),
@@ -204,8 +202,7 @@ impl Rendering {
         }
         self.effects = settings.effective_effects(reduced).within(quality);
         self.light_mode = settings.light_mode(reduced, quality.light);
-        self.creature_shadows = settings.shadows(reduced, quality.light);
-        self.corner_shadows = self.creature_shadows;
+        self.shadows = settings.shadows(reduced, quality.light);
     }
 
     /// Fits `console` to the surface; rebuilds the atlas when the font size or display scale
@@ -337,6 +334,7 @@ impl Rendering {
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
         let ui = params(console, layout.origin, screen, false, false);
+        let ([air_dim, air_glow], air_color) = grid.air;
         let map = frontend::ConsoleParams {
             level_origin: grid.level_origin.to_array(),
             dim,
@@ -346,9 +344,9 @@ impl Rendering {
             shape_face_fall: shape.face_fall,
             occlusion: if grid.shadows { OCCLUSION } else { 0.0 },
             drop: if grid.shadows { DROP } else { 0.0 },
-            air_dim: grid.air.map_or(0.0, |([dim, _], _)| dim),
-            air_glow: grid.air.map_or(0.0, |([_, glow], _)| glow),
-            air_color: grid.air.map_or([0.0; 3], |(_, color)| color),
+            air_dim,
+            air_glow,
+            air_color,
             snow_color: grid.snow[0],
             snow_shade: grid.snow[1],
             ground: grid.ground,

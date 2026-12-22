@@ -18,11 +18,12 @@
 //! [`PerceptionView::weather`]: ascmearc_core::perception::PerceptionView::weather
 //! [`PerceptionView::snows`]: ascmearc_core::perception::PerceptionView::snows
 
+use super::fields;
 use crate::client::watch::Tracked;
 use crate::game::Game;
-use crate::looks::{MaskSet, ParticleTrigger, Placement, Source};
+use crate::looks::{MaskSet, Placement, Source};
 use crate::render::Effects;
-use crate::render::particles::{Emitters, Placer, Row, key};
+use crate::render::particles::{Emitters, Placer, key};
 use glam::IVec2;
 
 /// Seed salts that keep the rain's emitters apart from each other and from a cell's own
@@ -43,23 +44,14 @@ fn salt(spawn: MaskSet) -> u64 {
     }
 }
 
-/// The rows of a weather's `fields` over the `size` cells from `origin`: one each, two on the
-/// same cells kept apart by their keys.
-fn fields(placer: Placer, fields: &[Placement], origin: IVec2, size: IVec2, out: &mut Emitters) {
-    for (i, field) in fields.iter().enumerate() {
-        if field.on != ParticleTrigger::Field {
-            continue;
-        }
-        let same = fields[..i].iter().filter(|f| f.spawn == field.spawn);
-        let light = field.when.light.unwrap_or_default();
-        let light = [light.min.unwrap_or(0.0), light.max.unwrap_or(f32::MAX)];
-        let row = placer.row(
-            field,
-            key(salt(field.spawn), same.count()),
-            origin.as_vec2(),
-        );
-        out.push(row.field(size, field.spawn.bits(), light));
-    }
+/// The rows of a weather's `placements` over `sight`: two on the same cells kept apart by
+/// their keys.
+fn rows(placer: Placer, placements: &[Placement], sight: (IVec2, IVec2), out: &mut Emitters) {
+    let keyed = |i: usize, field: &Placement| {
+        let same = placements[..i].iter().filter(|f| f.spawn == field.spawn);
+        Some(key(salt(field.spawn), same.count()))
+    };
+    fields::rows(placer, placements, keyed, sight, out);
 }
 
 /// Places the weather's particles over `sight`, the rectangle of the mask's cells in sight
@@ -77,14 +69,14 @@ pub(super) fn emit(
         return;
     }
     let view = game.world.perception();
-    let (Some(weather), Some((origin, size))) = (view.weather(), sight) else {
+    let (Some(weather), Some(sight)) = (view.weather(), sight) else {
         return;
     };
     let source = match view.snows() {
         true => Source::Snow(weather),
         false => Source::Weather(weather),
     };
-    fields(placer, placer.kinds().on(source), origin, size, out);
+    rows(placer, placer.kinds().on(source), sight, out);
 }
 
 #[cfg(test)]
@@ -112,14 +104,9 @@ mod tests {
         };
         let rows = |weather: Weather| {
             let mut out = Emitters::default();
-            let (origin, size) = (IVec2::new(-4, 3), IVec2::new(20, 10));
-            fields(
-                placer,
-                kinds.on(Source::Weather(weather)),
-                origin,
-                size,
-                &mut out,
-            );
+            let sight = (IVec2::new(-4, 3), IVec2::new(20, 10));
+            let placements = kinds.on(Source::Weather(weather));
+            super::rows(placer, placements, sight, &mut out);
             out.rows().to_vec()
         };
         assert!(rows(Weather::Clear).is_empty() && rows(Weather::Overcast).is_empty());
@@ -153,13 +140,8 @@ mod tests {
         // While it snows, flakes only: one field under the open sky, slow, faint, never glowing.
         for weather in [Weather::Rain, Weather::HeavyRain] {
             let mut out = Emitters::default();
-            fields(
-                placer,
-                kinds.on(Source::Snow(weather)),
-                IVec2::ZERO,
-                IVec2::new(4, 4),
-                &mut out,
-            );
+            let sight = (IVec2::ZERO, IVec2::new(4, 4));
+            super::rows(placer, kinds.on(Source::Snow(weather)), sight, &mut out);
             let [row] = out.rows() else {
                 panic!("one field of flakes in {weather}");
             };
