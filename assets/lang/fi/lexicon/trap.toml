@@ -1,6 +1,6 @@
 # Traps by name (`trap:<id>`).
 arrow = "nuoli|ansa/9"
-pit = "kuoppa/9*B"
+pit = "kuoppa/10*B"
 alarm = "hälytys|ansa/9"
 fireball = "tuli|pallo|ansa/9"
 frost = "pakkas|ansa/9"

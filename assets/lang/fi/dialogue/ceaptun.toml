@@ -50,7 +50,7 @@ fire_deep = [
     { text = "Se lohikäärme on kuulemma kaputt. Malmia nousee, ja fyrkkaa sen mukana.", of = "15bc62" },
 ]
 gnome_letter = [
-    { text = "Syvyyksien gnomeja kauppaamassa kiviä torilla. En ikinä uskonu, et näkisin sen.", of = "708943" },
+    { text = "Syvyyksien maahisia kauppaamassa kiviä torilla. En ikinä uskonu, et näkisin sen.", of = "708943" },
     { text = "Ne syvämaahiset on kovia tinkaamaan, mut niiden kamat on tosi fiinejä.", of = "4681bb" },
 ]
 
@@ -282,7 +282,7 @@ lines = [
     { text = "Obsidiaani leikkaa terävästi, mut se on lasia, ja lasi menee rikki. Ei loitsuja.", of = "531679" },
     { text = "Jade on kovaa ja nättiä ja vähän taikuuden ystävä. Kääpiöt diggaa sitä.", of = "c44bf4" },
     { text = "Silkki on kevyin kangas. Villa on lämmintä. Kumpikaan ei pysäytä terää.", of = "67c5d1" },
-    { text = "Jalokivet? Kysy gnomeilta. Rubiinit ja safiirit on vaikeita hioa, kuulemma.", of = "70c6de" },
+    { text = "Jalokivet? Kysy maahisilta. Rubiinit ja safiirit on vaikeita hioa, kuulemma.", of = "70c6de" },
 ]
 mutter = [
     { text = "Rauta on kovaa, teräs kovempaa, mithril on... mitä se olikaan?", of = "7935be" },
