@@ -195,6 +195,11 @@ impl<T: Copy> Window<T> {
         )
     }
 
+    /// The box's columns, as the range of a map by position (`Pos` sorts by x first).
+    pub fn columns(&self) -> std::ops::RangeInclusive<Pos> {
+        Pos::new(self.min.x, 0)..=Pos::new(self.max.x, self.height - 1)
+    }
+
     /// Grows the box to hold `min..=max` too (clipped to the grid), keeping every cell's value.
     pub fn cover(&mut self, min: Pos, max: Pos) {
         let min = Pos::new(min.x.max(0), min.y.max(0));
