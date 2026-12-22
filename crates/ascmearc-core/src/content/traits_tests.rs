@@ -92,12 +92,8 @@ fn every_built_in_trait_is_borne_granted_or_implied() {
         .for_each(|s| used.add(s.grants));
     content.uniques().for_each(|u| used.add(u.grants));
     for (_, talent) in content.talents().iter() {
-        let all = talent
-            .effects
-            .iter()
-            .chain(talent.effects_while.iter().map(|(_, e)| e));
         let mut mods = crate::talent::MovementMods::default();
-        for effect in all {
+        for effect in talent.all_effects() {
             if let crate::content::TalentEffect::Movement(m) = effect {
                 mods.add(&content, m.clone());
             }

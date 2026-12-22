@@ -13,7 +13,7 @@
 
 use super::place::Thing;
 use super::{Loot, Visit};
-use crate::content::{Content, LevelTemplate};
+use crate::content::{Content, LevelTemplate, View};
 use crate::geom::Pos;
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::add_to_pile;
@@ -51,7 +51,7 @@ pub(super) fn fill(
         let fork = rng.fork();
         lay(
             template,
-            content,
+            content.view(visit.campaign),
             (&visit.finder, taken),
             (fork, &floor),
             Some(&spec),
@@ -72,17 +72,18 @@ pub(super) fn floor(template: &LevelTemplate, i: usize) -> Vec<Pos> {
 /// and `taken` are the uniques the level may not lay again.
 pub(super) fn lay(
     template: &mut LevelTemplate,
-    content: &Content,
+    view: View,
     (finder, taken): (&Finder, &mut BTreeSet<String>),
     (fork, floor): (Fork, &[Pos]),
     spec: Option<&Spec>,
     purse: &PurseSpec,
 ) {
+    let content = view.content();
     if let Some(spec) = spec {
         let items = &mut fork.items();
         for _ in 0..loot::count(content, spec, finder, items) {
             let p = floor[items.index(floor.len())];
-            if let Some(stack) = loot::find(content, spec, finder, taken, items) {
+            if let Some(stack) = loot::find(view, spec, finder, taken, items) {
                 add_to_pile(template.objects.entry(p).or_default(), &[stack], content);
             }
         }

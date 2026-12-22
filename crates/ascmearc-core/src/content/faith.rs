@@ -296,7 +296,7 @@ impl FaithDef {
 /// Every faith, in path order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Faiths {
-    defs: Table<FaithDef>,
+    pub(super) defs: Table<FaithDef>,
 }
 
 impl Faiths {
