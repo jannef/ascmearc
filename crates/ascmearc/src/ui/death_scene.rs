@@ -20,7 +20,7 @@ use super::particle_mask;
 use crate::client::watch::{Revision, Tracked};
 use crate::frontend::particles::EmitterRow;
 use crate::game::GameContent;
-use crate::render::console::{Cell, CellFx};
+use crate::render::console::Cell;
 use crate::render::death::{Look, Moment, Sheet};
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -297,9 +297,7 @@ fn cells(cover: &Cover, grid: &mut MapGrid) {
             match cover.cells[(c.y * cover.size.x + c.x) as usize] {
                 Look::Paper(cell, glow, _) => {
                     grid.console.put(x, y, cell);
-                    if glow > 0 {
-                        grid.console.set_fx(x, y, CellFx { glow, haze: 0 });
-                    }
+                    grid.console.set_glow(x, y, glow);
                 }
                 Look::Burnt(..) | Look::Night(_) => grid.console.put(x, y, night),
             }

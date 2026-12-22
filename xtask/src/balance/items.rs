@@ -74,7 +74,13 @@ fn finds(content: &Content, seed: u64, label: &str, levels: &[u8], grade: LootGr
     (0..DRAWS as usize)
         .filter_map(|i| {
             let spec = Spec::new(Origin::Floor, levels[i % levels.len()]).grade(grade);
-            loot::find(content, &spec, &Finder::NONE, &mut pool.clone(), &mut rng)
+            loot::find(
+                content.view(""),
+                &spec,
+                &Finder::NONE,
+                &mut pool.clone(),
+                &mut rng,
+            )
         })
         .collect()
 }

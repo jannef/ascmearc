@@ -54,6 +54,27 @@ fn baked(solid: Solid) -> Option<impl Fn(u32, u32) -> [f32; 4]> {
     })
 }
 
+/// The heat haze (the field's blue) rises over a hot cell: strongest a cell above it, less on it,
+/// none below it, and fading to either side.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn the_haze_rises_over_a_hot_cell() {
+    let mut heat = vec![0; 30];
+    heat[4 * 5 + 2] = 255;
+    let Some(field) = baked(Solid {
+        size: [5, 6],
+        cells: vec![0; 30],
+        heat,
+        ..Solid::default()
+    }) else {
+        return;
+    };
+    let haze = |x: u32, y: u32| field(x * SOLID_TEXELS + 4, y * SOLID_TEXELS + 4)[2];
+    assert!(haze(2, 3) > haze(2, 4) && haze(2, 4) > 0.0, "above, on");
+    assert_eq!(haze(2, 5), 0.0, "below");
+    assert!(haze(2, 3) > haze(1, 3) && haze(1, 3) > haze(0, 3), "aside");
+}
+
 /// The middle texel of cell (x, y)'s first texel column.
 fn left_edge(x: u32, y: u32) -> (u32, u32) {
     (x * SOLID_TEXELS, y * SOLID_TEXELS + SOLID_TEXELS / 2)

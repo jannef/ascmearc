@@ -1,25 +1,29 @@
 //! The content fingerprint a save is pinned to.
 
-use super::{Content, ObjectId};
+use super::table::{Record, Table};
+use super::{Content, ObjectId, campaign::of_path};
 use std::collections::BTreeSet;
 
+/// The ids of `table` up to the last a run of campaign `campaign` may meet: indices count, so only
+/// the other campaigns' rows after it go.
+fn numbered<'a, T: Record>(table: &'a Table<T>, campaign: &str) -> Vec<&'a str> {
+    let ours = |id: T::Id| of_path(table.file(id)).is_none_or(|c| c == campaign);
+    let mut ids: Vec<_> = table.ids().collect();
+    while ids.pop_if(|(id, _)| !ours(*id)).is_some() {}
+    ids.into_iter().map(|(_, row)| row.id()).collect()
+}
+
 impl Content {
-    /// A stable hash (64-bit FNV-1a) of the ordered terrain, creature, level, light, dungeon,
-    /// object, slot, skill, room effect, weapon skill, status, disease, trap, damage type,
-    /// resource, stance, and shop ids, and the mods laid over the files with what they hold, as a
-    /// run of campaign `campaign` sees them: the levels and dungeon branches of other campaigns
-    /// left out, and so are the creature types of other campaigns numbered after every one the run
-    /// may meet, with their corpses (the objects after every other). A save of a campaign then
+    /// A stable hash (64-bit FNV-1a) of the ordered ids of every table a save names by index,
+    /// the levels and dungeon branches, and the mods laid over the files with what they hold, as a
+    /// run of campaign `campaign` sees them: the levels and branches of other campaigns left out,
+    /// and so are their creature types, factions, and faiths numbered after every one the run may
+    /// meet, with their corpses (the objects after every other). A save of a campaign then
     /// loads in a build that holds more campaigns or fewer, as long as its indices are the same: a
     /// release build without the test world (whose types come last) and a developer build with it.
     ///
-    /// `TerrainId`, `CreatureId`, `LightId`, `ObjectId`, `SlotId`, `SkillId`, `RoomEffectId`,
-    /// `WeaponSkillId`, `WeaponAbilityId` (never saved, but the menu's and the tests'),
-    /// `StatusId`, `DiseaseId`, `TrapId`, `DamageTypeId`, `ResourceId`, a martial
-    /// `CombatStance`, `SpellId`, and `ShopId` are
-    /// indices, so a save
-    /// is only meaningful for content with the same ids in the same order; saves record this
-    /// fingerprint to detect a mismatch.
+    /// **A table whose id type is `Serialize` is listed here**: a save is only meaningful for
+    /// content with the same ids in the same order. The id of a table left out derives no serde.
     pub fn fingerprint_for(&self, campaign: &str) -> u64 {
         let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
         let mut feed = |bytes: &[u8]| {
@@ -28,11 +32,8 @@ impl Content {
             }
         };
         let ours = |owner: Option<&str>| owner.is_none_or(|c| c == campaign);
-        // Indices count: only the other campaigns' types after the last the run may meet go.
-        let creatures = (self.creatures.iter())
-            .rposition(|c| ours(c.campaign.as_deref()))
-            .map_or(0, |i| i + 1);
-        let gone: BTreeSet<ObjectId> = self.corpses[creatures..]
+        let creatures = numbered(&self.creatures, campaign);
+        let gone: BTreeSet<ObjectId> = self.corpses[creatures.len()..]
             .iter()
             .flatten()
             .copied()
@@ -42,9 +43,9 @@ impl Content {
             .map_or(0, |i| i + 1);
         let groups: &[Vec<&str>] = &[
             self.terrain.iter().map(|t| t.id.as_str()).collect(),
-            (self.creatures[..creatures].iter())
-                .map(|c| c.id.as_str())
-                .collect(),
+            creatures,
+            numbered(&self.factions.defs, campaign),
+            numbered(&self.faiths.defs, campaign),
             (self.levels.iter())
                 .map(|l| l.id.as_str())
                 .filter(|id| ours(self.level_campaign(id)))

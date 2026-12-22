@@ -3,24 +3,22 @@
 //! clock.
 //!
 //! **A cell's snow** ([`crate::snow::on_cell`]): none where it is not under the open sky (a place that is not
-//! sky-exposed, a dungeon, a rock chunk, a tunnel; terrain `roofed`); there, the pack's depth
-//! times its terrain's `snow` percent. The rules read it so ([`World::snow_at`]): a step is
-//! dearer by its depth band ([`World::snow_step`], `world/turn/schedule.rs`).
+//! sky-exposed, a dungeon, a rock chunk, a tunnel; terrain `roofed`); there, the pack's depth,
+//! or its mark's, times its terrain's `snow` percent. The rules read it so ([`World::snow_at`]):
+//! a step is dearer by its depth band ([`World::snow_step`], `world/turn/schedule.rs`).
 //!
-//! **Marks** (`LevelState::snow_marks`): "the snow here was reset at T", written by a step onto
-//! a cell with snow (any creature's, the player's too: footprints; none of one that flies or is
-//! incorporeal, [`World::tread_snow`]), fire or heat (a cell that
-//! catches fire, a heat burst), digging, and ice forming on water, which held none
-//! ([`crate::world::LevelState::ice_formed`]: a cell holds the snow fallen since it could hold
-//! any). A marked cell holds only the snow fallen since T
-//! (times its terrain's percent), never more than an unmarked cell would. A mark is dropped once
-//! fresh snow has filled it (at once when the pack has melted), as the clock moves
-//! ([`World::update_snow`]); a square stored keeps none (`world/turn/stored.rs`). No rule reads
-//! marks: what is drawn, look mode, and the dump do (perception counts them).
+//! **Marks** (`LevelState::snow_marks`, [`crate::snow::Mark`]): a step onto a cell with snow
+//! (any creature's, the player's too; none of one that flies or is incorporeal,
+//! [`World::tread_snow`]) packs it, so its depth falls with each step and never reaches zero.
+//! Fire or heat (a cell that catches fire, a heat burst), digging, and ice forming on water,
+//! which held none ([`crate::world::LevelState::ice_formed`]), clear it: the cell holds only the
+//! snow fallen since. A mark is dropped once fresh snow has filled it (at once when the pack has
+//! melted), as the clock moves ([`World::update_snow`]); a square stored keeps none
+//! (`world/turn/stored.rs`).
 
 use crate::content::{Content, Trait};
 use crate::geom::Pos;
-use crate::snow::Cover;
+use crate::snow::{Cover, Mark};
 use crate::time::GameTime;
 use crate::world::{ActorId, World, WorldState};
 
@@ -46,9 +44,9 @@ impl crate::world::LevelState {
     /// Drops the marks fresh snow has filled under `cover`: where the snow fallen since a mark
     /// reaches the pack's (all of them when the pack has melted).
     pub(in crate::world) fn drop_filled_marks(&mut self, cover: &Cover<'_>) {
-        let deep = cover.pack.depth();
+        let water = u64::from(cover.pack.water);
         self.snow_marks
-            .retain(|_, &mut since| cover.fallen_depth(since) < deep);
+            .retain(|_, mark| cover.fallen_since(mark.since) < water);
     }
 
     /// Ice formed at `p` at the middle of tick `k`: the snow there lies from then on, a mark,
@@ -59,17 +57,18 @@ impl crate::world::LevelState {
             return;
         }
         let time = GameTime::from_seconds(crate::ice::tick_moment(k));
-        let mark = self.snow_marks.entry(p).or_insert(time);
-        *mark = (*mark).max(time);
+        let mark = self.snow_marks.entry(p).or_insert(Mark::cleared(time));
+        if mark.since < time {
+            *mark = Mark::cleared(time);
+        }
     }
 }
 
 impl World {
-    /// The snow at `p` on the player's level as the rules know it, in µm: marks not counted
-    /// (module docs).
+    /// The snow at `p` on the player's level, in µm (module docs).
     pub(in crate::world) fn snow_at(&self, p: Pos) -> u32 {
         let cover = self.ice_curves.cover().unwrap_or(Cover::NONE);
-        crate::snow::on_cell(self.state.current(), &self.content, &cover, p, false)
+        crate::snow::on_cell(self.state.current(), &self.content, &cover, p)
     }
 
     /// How much dearer a step onto `p` is for its snow, in percent: its depth band's `step`
@@ -82,20 +81,30 @@ impl World {
             .map_or(0, |band| u32::from(band.step))
     }
 
-    /// Actor `id` has stepped onto `at`: a footprint there (module docs), unless it flies,
-    /// floats, or is incorporeal (`CreatureDef::flies`; nothing of an incorporeal one presses
-    /// down, as on ice).
+    /// Actor `id` has stepped onto `at`: it packs the snow there (module docs), unless it
+    /// flies, floats, or is incorporeal (`CreatureDef::flies`; nothing of an incorporeal one
+    /// presses down, as on ice).
     pub(in crate::world) fn tread_snow(&mut self, id: ActorId, at: Pos) {
-        if !self.has_trait(id, Trait::Weightless) {
-            self.mark_snow(at);
+        let Some(def) = self.content.climate().snow() else {
+            return;
+        };
+        if self.has_trait(id, Trait::Weightless) || self.snow_at(at) == 0 {
+            return;
         }
+        let (cover, now) = (
+            self.ice_curves.cover().unwrap_or(Cover::NONE),
+            self.state.time,
+        );
+        let marks = &mut self.state.current_mut().snow_marks;
+        let mark = cover.trodden(marks.get(&at), now, def);
+        marks.insert(at, mark);
     }
 
-    /// Resets the snow at `p` on the player's level now, if it holds any (module docs).
-    pub(in crate::world) fn mark_snow(&mut self, p: Pos) {
+    /// Clears the snow at `p` on the player's level now, if it holds any (module docs).
+    pub(in crate::world) fn clear_snow(&mut self, p: Pos) {
         if self.snow_at(p) > 0 {
             let now = self.state.time;
-            self.state.current_mut().snow_marks.insert(p, now);
+            (self.state.current_mut().snow_marks).insert(p, Mark::cleared(now));
         }
     }
 

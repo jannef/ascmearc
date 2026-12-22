@@ -610,7 +610,7 @@ pub(crate) fn found_with(
     use crate::magic::loot::{self, Origin, Spec};
     let spec = Spec::new(Origin::Floor, level).grade(grade);
     let found = &mut pool_found(content);
-    loot::find(content, &spec, &finder, found, rng)
+    loot::find(content.view(""), &spec, &finder, found, rng)
 }
 
 /// `count` of `object` made as a kit's magic line makes it ([`crate::magic::loot::make`] of the

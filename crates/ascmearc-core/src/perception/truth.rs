@@ -213,13 +213,22 @@ impl<'a> PerceptionView<'a> {
         let marked = self.snapshot.snow.as_ref().and_then(|s| s.marked_at(p));
         let t = match self.cell(p) {
             CellView::Visible(t) => match marked {
-                Some(mm) => return mm,
+                Some((mm, _)) => return mm,
                 None => t,
             },
             CellView::Remembered(t) => t,
             CellView::Unknown => return 0,
         };
         self.pack_on(self.level, p, (t, self.ground(p)))
+    }
+
+    /// How far the snow the player sees at `p` is packed, from as it fell (0) to trodden firm
+    /// (255): a seen cell's mark's ([`crate::snow::Cover::packed_share`]), 0 elsewhere.
+    pub fn trodden(&self, p: Pos) -> u8 {
+        let marked = self.snapshot.snow.as_ref().and_then(|s| s.marked_at(p));
+        marked
+            .filter(|_| self.snapshot.is_visible(p))
+            .map_or(0, |(_, packed)| packed)
     }
 
     /// Today's pack on cell `p` of `level` showing `cell` (a terrain and its ground), in mm.
@@ -591,7 +600,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// Whether the player reads `stack`'s make: they are trained in the profession that works
-    /// its main material (`data/stock.toml`; the class-craftsperson design §3).
+    /// its main material (`data/stock.toml`; #2805 §3).
     fn reads_make(&self, stack: &Stack) -> bool {
         let content = self.content;
         (stack.parts(content).first())
