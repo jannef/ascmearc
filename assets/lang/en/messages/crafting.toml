@@ -43,7 +43,7 @@ chest_stands_there = "A chest stands there."
 chips = "{gem:The} chips."
 clear_the_ground = "Clear the ground there first."
 # `item`: the item being unbound.
-clings_to_magic = "{item:The} clings to its magic."
+clings_to_magic = "{item:The} cling{item:s} to {item:their} magic."
 # The open commission in the quest log: its name (`work`: the work, by its object), not made
 # yet, made, and what it asks.
 commission_name = "Commission: {work:a}"
@@ -71,9 +71,9 @@ dig_into = "You dig into {wall:the}."
 # `recipe`: the recipe's name.
 done_from_own_list = "{recipe:bare} is done from its own list."
 # `item`: the item being enchanted; `what`: what it is now.
-enchanted_now = "{item:The} takes {stone:poss} glow. It is now {what:a}."
+enchanted_now = "{item:The} take{item:s} {stone:poss} glow. {item:They} {item:is} now {what:a}."
 # `item`, `stone`, `title`: as above.
-ennoble_wakes = "{item:The} takes {stone:poss} glow and wakes as {title:a}."
+ennoble_wakes = "{item:The} take{item:s} {stone:poss} glow and wake{item:s} as {title:a}."
 fetter_crumbles = "The soul-fetter crumbles to nothing."
 # `affix`: the affix the soul-fetter keeps.
 fetter_holds = "The soul-fetter holds one enchantment fast: {affix:bare}."
@@ -90,7 +90,7 @@ heart_crystal_needed = "A rare takes a heart-crystal beside the crystal, and you
 heart_goes_dark = "The heart-crystal goes dark with it."
 holds_all_it_can = "It holds all it can."
 # `item`: the item being imbued; `count`: the crystals spent; `title`: as above.
-imbue_wakes = "{item:The} drinks the {count:num} crystals and wakes as {title:a}."
+imbue_wakes = "{item:The} drink{item:s} the {count:num} crystals and wake{item:s} as {title:a}."
 in_the_way_unfinished = "Something is in the way; you leave the trap unfinished."
 # `what`: the gem as it is now.
 it_is_now = "It is now {what:a}."
@@ -130,7 +130,7 @@ made_masterwork = "You have made {what:a}!"
 made_no_finer = "It can be made no finer."
 made_plain = "You have made {what:a}."
 # `item`: the item being unbound, or enchanted without a crystal; `what`: what it is now.
-magic_goes_out = "The magic goes out of {item:the}. It is now {what:a}."
+magic_goes_out = "The magic goes out of {item:the}. {item:They} {item:is} now {what:a}."
 magic_in_it_already = "There is magic in it already."
 # `what`: the rare material left.
 magic_left = "Where its magic was, {what:a} is left."
@@ -208,7 +208,7 @@ put_down_hammer = "you put down the hammer"
 put_down_knife = "you put down the knife"
 put_down_work = "you put down your work"
 # `item`, `stone`: as above.
-quicken_heart = "{item:The} takes {stone:poss} glow and the heart-crystal's, and holds more."
+quicken_heart = "{item:The} take{item:s} {stone:poss} glow and the heart-crystal's, and hold{item:s} more."
 rare_already = "It is rare already: only a heart-crystal's Quicken adds to it."
 rare_unbind_first = "It is rare: unbind it, then imbue it anew."
 # What a rig takes, as the rig list and the wiki say it (`rig.rs::takes_words`): `what` an

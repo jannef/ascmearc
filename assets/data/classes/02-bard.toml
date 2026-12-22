@@ -21,7 +21,7 @@ kit = [
 ]
 # Spell scrolls more, each a random spell below difficulty 18.
 random_scrolls = { count = "1d4", below_difficulty = 18 }
-# The level table (the bard design §5: 1, 6, 12, 18, 25, 50, 60). The first spell is the race's
+# The level table (#2795 §5: 1, 6, 12, 18, 25, 50, 60). The first spell is the race's
 # (the raced rows, §4.1: storytellers Phantasm, charmers Mesmerise or Evil eye, warrior
 # poets Blessing), and it trains that spell's school alone by `school_dice`, the bard's Spellcraft
 # dice: no other school, no Evocation, no Mend (the owner: "3.5 bard, not 5e healer bard"). Its
@@ -31,7 +31,7 @@ random_scrolls = { count = "1d4", below_difficulty = 18 }
 # the songs: Rousing song at 18 makes Inspire a point cheaper, Virtuoso at 60 every song free and a
 # degree greater. Practised feint (+4 to the feint rider, rules/feint.toml, as the thief's) at 6.
 # Jack of all trades at 25 takes every skill up but the schools, and every weapon and style to 10
-# (Travelled hands folded in, the bard design §3); Master of none raises every skill 5 at 50. Throw
+# (Travelled hands folded in, #2795 §3); Master of none raises every skill 5 at 50. Throw
 # your voice is Bluff's use, the bard's from level 1 as anyone's trained in Bluff.
 school_dice = "2d4+4"
 abilities = [

@@ -1,6 +1,5 @@
 //! The rite (`world/classes/rite.rs`, `consecrate.rs`, `defile.rs`; the spells of
-//! `docs/design/class-priest-paladin.md`
-//! §7): the altar half making an altar old, the deed on every use, an old altar's lack of work,
+//! #2796 §7): the altar half making an altar old, the deed on every use, an old altar's lack of work,
 //! bare ground, the new light, a save, anyone who knows the spell casting it, and its side.
 
 use crate::alignment::{Alignment, Score};
