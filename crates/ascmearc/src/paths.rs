@@ -405,8 +405,12 @@ pub fn open_folder(dir: &Path) -> Result<(), String> {
         "xdg-open"
     };
     std::fs::create_dir_all(dir).map_err(|e| format!("Cannot make {}: {e}.", dir.display()))?;
+    // `xdg-open` with no desktop runs a text browser, which would take the game's terminal.
     let mut child = std::process::Command::new(opener)
         .arg(dir)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
         .spawn()
         .map_err(|e| format!("Cannot run {opener}: {e}."))?;
     // Reap it in the background so it never lingers as a zombie.

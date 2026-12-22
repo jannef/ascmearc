@@ -36,14 +36,13 @@ impl Screen {
             return Ok(());
         }
         out.queue(terminal::BeginSynchronizedUpdate)?;
-        let mut cursor = None;
-        for (i, cell) in grid.iter().enumerate() {
-            if !fresh && self.shown[i] == *cell {
+        let (columns, mut cursor) = (usize::from(columns), None);
+        for (at, cell) in grid.iter().enumerate() {
+            if !fresh && self.shown[at] == *cell {
                 continue;
             }
-            let at = i as u16;
             if cursor != Some(at) {
-                out.queue(MoveTo(at % columns, at / columns))?;
+                out.queue(MoveTo((at % columns) as u16, (at / columns) as u16))?;
             }
             if self.colours != Some((cell.fg, cell.bg)) {
                 let rgb = |[r, g, b]: [u8; 3]| Color::Rgb { r, g, b };

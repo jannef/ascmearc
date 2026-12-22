@@ -250,8 +250,10 @@ The same `ascmearc-host` built for wasm32 runs the `App` on a `<canvas>` with We
 - **The numpad is told apart only with the kitty protocol**; without it, Home, PageUp, End,
   and PageDown are default diagonals for every client (`settings/bindings.rs`).
 - **Stderr points at the log file** while the alternate screen is up. Leaving restores the
-  terminal on quit, on an error, and on a panic; SIGTERM, SIGHUP, and SIGINT from outside are
-  `CloseRequested`, so the run is saved. Ctrl+C in raw mode is a key.
+  terminal on quit, on an error, and on a panic of the host's thread (a helper's, which the
+  game survives, only goes to the log). SIGTERM, SIGHUP, and SIGINT from outside are
+  `CloseRequested`, and an error gives the client its last frame, so the run is saved. Ctrl+C
+  in raw mode is a key.
 - **Sound is the window host's output** (`ascmearc-audio`'s `sound.rs`), never hushed for
   focus. **No sound over SSH, by design** (the owner, 2026-12-15): the game sounds on the
   machine it runs on.

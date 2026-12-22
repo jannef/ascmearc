@@ -14,9 +14,10 @@ mod light;
 mod screen;
 
 use ascmearc_audio::sound::Sound;
+use ascmearc_engine::KeyInput;
 use ascmearc_pump::interrupt::{Interrupt, SIGHUP_CODE};
 use ascmearc_pump::{App, Exit, Pump};
-use crossterm::event::{self, Event, KeyEvent, KeyboardEnhancementFlags};
+use crossterm::event::{self, Event, KeyboardEnhancementFlags};
 use crossterm::{cursor, execute, terminal};
 use std::io::{self, Read};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,18 +37,25 @@ static STDERR: std::sync::Mutex<Option<std::os::fd::OwnedFd>> = std::sync::Mutex
 /// Runs the client in the terminal until a frame says quit, and returns how the run ended:
 /// [`Exit::Quit`], or [`Exit::Interrupted`] when a signal asked the client to close, or the
 /// terminal was lost (SIGHUP's code, a hangup's). The terminal is left as it was found: on quit,
-/// on an error, and on a panic. With `ascii`, only ASCII characters are drawn. The client's
+/// on an error, and on a panic of its own thread. With `ascii`, only ASCII characters are drawn. The client's
 /// sound plays on the machine the game runs on: its news join each frame's input; a terminal
 /// has no focus to lose. Meanwhile stderr goes to `errors` (or nowhere), so that nothing
 /// written to it lands on the picture.
 pub fn run(app: &mut impl App, ascii: bool, errors: Option<std::fs::File>) -> io::Result<Exit> {
     let previous = std::panic::take_hook();
+    let host = std::thread::current().id();
     std::panic::set_hook(Box::new(move |info| {
-        restore();
+        // The game survives a helper thread's panic, and the picture stays up.
+        if std::thread::current().id() == host {
+            restore();
+        }
         previous(info);
     }));
     let mut sound = Sound::start(app.sound(), || app.streams());
-    let result = enter(errors).and_then(|()| run_entered(app, &mut sound, ascii));
+    let mut pump = Pump::default();
+    let result = enter(errors).and_then(|()| run_entered(app, &mut pump, &mut sound, ascii));
+    // After an error no frame has said quit: the client saves in this one.
+    pump.last_frame(app);
     restore();
     sound.stop();
     result
@@ -109,13 +117,18 @@ fn restore() {
     }
 }
 
-fn run_entered(app: &mut impl App, sound: &mut Sound, ascii: bool) -> io::Result<Exit> {
+fn run_entered(
+    app: &mut impl App,
+    pump: &mut Pump,
+    sound: &mut Sound,
+    ascii: bool,
+) -> io::Result<Exit> {
     let mut interrupt = Interrupt::install();
     let mut out = io::BufWriter::new(io::stdout());
     let (mut keys, mut screen) = (keys::Keys::default(), screen::Screen::default());
     let (mut size, mut cell) = (terminal::size()?, GUESSED_CELL);
     let mut picture = compose::Picture::default();
-    let (mut pump, mut closing, mut last) = (Pump::default(), None, Instant::now());
+    let (mut closing, mut last) = (None, Instant::now());
     let terminal_events = read_events();
     let mut lost = false;
     while !pump.quit() {
@@ -125,7 +138,7 @@ fn run_entered(app: &mut impl App, sound: &mut Sound, ascii: bool) -> io::Result
         };
         let mut next = terminal_events.recv_timeout(timeout);
         while let Ok(key) = next {
-            keys.push(&key);
+            keys.push(key);
             next = terminal_events.recv_timeout(Duration::ZERO);
         }
         // Measured each turn of the loop: the kitty protocol's reader sees no resize, and a
@@ -162,8 +175,8 @@ fn run_entered(app: &mut impl App, sound: &mut Sound, ascii: bool) -> io::Result
         if !said.contains(&0) {
             cell = said;
         }
+        picture.take(shown);
         if pump.may_draw() {
-            picture.take(shown);
             let grid = picture.compose([size.0, size.1], ascii);
             screen.draw(&grid, size.0, &mut out)?;
         }
@@ -175,7 +188,7 @@ fn run_entered(app: &mut impl App, sound: &mut Sound, ascii: bool) -> io::Result
 /// terminal that hung up (a closed window, a dropped SSH), and the loop must still see the
 /// signal and save. With the kitty protocol the host reads the bytes itself (`keys::kitty`), for
 /// the associated text crossterm 0.29 does not read. The channel closes when reading fails.
-fn read_events() -> Receiver<KeyEvent> {
+fn read_events() -> Receiver<Vec<KeyInput>> {
     let (send, events) = mpsc::channel();
     let kitty = KITTY.load(Ordering::SeqCst);
     std::thread::spawn(move || {
@@ -198,7 +211,7 @@ fn read_events() -> Receiver<KeyEvent> {
                 }
             } else {
                 match event::read() {
-                    Ok(Event::Key(key)) => Some(key),
+                    Ok(Event::Key(key)) => keys::presses(&key),
                     Ok(_) => None,
                     Err(_) => break,
                 }
