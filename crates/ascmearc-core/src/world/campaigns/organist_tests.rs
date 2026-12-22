@@ -111,12 +111,7 @@ fn outside_it_is_heard_unseen_as_the_noise_rules_carry_it() {
     let content = world.content();
     let loudness = loudness(&world);
     let field = crate::noise::propagate(world.state.current(), content, ORGAN, loudness, 1);
-    let volume = crate::noise::steady(
-        content,
-        world.state.player(),
-        loudness,
-        field.at(OUTSIDE),
-    );
+    let volume = crate::noise::steady(content, world.state.player(), loudness, field.at(OUTSIDE));
     assert_eq!(Some(heard[0].volume), volume);
 }
 
