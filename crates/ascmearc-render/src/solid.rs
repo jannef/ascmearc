@@ -1,11 +1,12 @@
-//! The solid field (`solid.wgsl`): how much of the solid lies about each point of the map and how
-//! thick the air is there, made on the GPU from the map's solid cells and their air ([`Solid`]),
-//! which the client sends when they change. Two draws of one triangle before the scene's pass,
-//! the air spread over the cells and then the field, and only on a frame the cells or the cell's
-//! shape changed: a still scene, or one whose cells only scroll their light, costs nothing. The
-//! console's ambient occlusion and fog read it (`console.wgsl`'s `occlusion_at`, `air_at`), and
-//! the cells themselves, so a solid cell shades none of itself and holds no air, and what casts
-//! shadows there (`sky_shadow.wgsl`).
+//! The solid field (`solid.wgsl`): how much of the solid lies about each point of the map, how
+//! thick the air is there, and how strong the heat haze, made on the GPU from the map's solid
+//! cells, their air, and their heat ([`Solid`]), which the client sends when they change. Two draws
+//! of one triangle before the scene's pass, the air and the haze spread over the cells and then the
+//! field, and only on a frame the cells or the cell's shape changed: a still scene, or one whose
+//! cells only scroll their light, costs nothing. The console's ambient occlusion, fog, and haze
+//! read it (`console.wgsl`'s `occlusion_at`, `air_at`, `haze_at`), and the cells themselves, so a
+//! solid cell shades none of itself and holds no air, and what casts shadows there
+//! (`sky_shadow.wgsl`).
 
 use super::bytes;
 use super::cell_facts::{self, Plane, SolidFacts};
@@ -23,7 +24,7 @@ pub(super) const SOLID_TEXELS: u32 = 8;
 #[derive(Debug)]
 pub(super) struct SolidField {
     pub cells: Plane,
-    /// The air on each cell, a texel a cell (`solid.wgsl`'s `spread`).
+    /// The air on each cell and the haze over it, a texel a cell (`solid.wgsl`'s `spread`).
     air: Texels,
     /// The pass's target, which the console reads through its sampler.
     pub field: Texels,
