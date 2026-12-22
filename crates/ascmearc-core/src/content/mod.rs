@@ -109,8 +109,6 @@ pub mod grimoire;
 mod guild;
 #[cfg(test)]
 mod hellegeat_tests;
-#[cfg(test)]
-mod zz_probe_tests;
 mod herbs;
 mod horoscope;
 mod hunger;

@@ -74,7 +74,9 @@ fn with_every_draw_dread_basilisks_are_drawn() {
 #[test]
 fn a_statue_is_of_a_nobody_of_the_floor_s_holding_nothing() {
     let content = basilisks();
-    let legionnaire = content.creature_id("hobgoblin_legionnaire").expect("a type");
+    let legionnaire = content
+        .creature_id("hobgoblin_legionnaire")
+        .expect("a type");
     let level = with_statues(&content);
     for (&p, statue) in &level.statues {
         assert!(terrain_is(&content, &level, p, Leaving::Statue), "{p}");
