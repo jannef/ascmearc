@@ -11,7 +11,7 @@ enter = { text = "Seinillä on telineittäin vanhoja aseita. Kaikki eivät kuite
 [cursed]
 enter = { text = "Ilma on kylmää, ja kuolleet ovat lähellä.", of = "073991" }
 near = { text = "Kylmä veto haisee haudalta.", of = "b8db6e" }
-pervade = { text = "Kuolleet eivät lepää tässä paikassa.", of = "da008d" }
+pervade = { text = "Kuolleet eivät lepää tässä paikassa.", of = "29ed40" }
 
 [forge]
 enter = { text = "Kylmä ahjo, ja alasin odottamassa.", of = "043e49" }
