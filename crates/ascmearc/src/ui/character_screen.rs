@@ -11,8 +11,8 @@
 //! modifier, a potential, a creature's to-hit, or how severe an effect is.
 //!
 //! Read-only: Esc, Enter, or its own key closes it; the Skills key opens the Skills screen over
-//! it (Esc there comes back here). It is read from the perception snapshot when
-//! it opens; no game time passes while it is open, so it cannot go stale.
+//! it (Esc there comes back here). It is read from the perception snapshot when it opens, and
+//! again when the run or the settings change (`screens::refresh`).
 
 use super::menu::{Nav, Panel, Press};
 use super::screens::{ScreenAction, ScreenName};

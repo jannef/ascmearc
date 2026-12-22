@@ -1,7 +1,6 @@
 # The undead roster (batch 4). A king of the old tombs, wrapped in gilded linen and laid down with
-# his treasure: a caster (its spells announced until magic is designed) whose fist carries mummy
-# rot. Its resin-hard wrappings turn blows, but they take fire all too well. It opens doors. Not yet
-# in any dungeon's population: it waits for a tomb.
+# his treasure: a caster whose fist carries mummy rot. Its resin-hard wrappings turn blows, but they
+# take fire all too well. It opens doors.
 [[creature]]
 id = "mummy_lord"
 level = 36

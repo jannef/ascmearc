@@ -67,7 +67,7 @@ fn water(
     (seed, id): (u64, &str),
     size: (i32, i32),
 ) -> Result<Terrain, GenError> {
-    let pal = Palette::resolve(content).map_err(GenError::Content)?;
+    let pal = Palette::resolve(content)?;
     let terrain = Grid::new(size.0, size.1, pal.deep_water);
     Ok(Terrain::local(
         seed,
@@ -84,7 +84,7 @@ fn rock(
     (id, c): (&str, Chunk),
     size: (i32, i32),
 ) -> Result<Terrain, GenError> {
-    let pal = Palette::resolve(content).map_err(GenError::Content)?;
+    let pal = Palette::resolve(content)?;
     let mut terrain = faced(&pal, size, |_| false);
     veins(content, seed, (id, c), &pal, &mut terrain);
     let template = plain(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
@@ -102,7 +102,7 @@ fn pass(
     ground: TerrainId,
     (size, fall): ((i32, i32), &Fall),
 ) -> Result<Terrain, GenError> {
-    let pal = Palette::resolve(content).map_err(GenError::Content)?;
+    let pal = Palette::resolve(content)?;
     let (cut, mouth) = super::local::pass_way(content, (campaign, seed), (id, pos), size, fall);
     let mut terrain = faced(&pal, size, |p| cut[p]);
     for (p, open) in cut.iter() {

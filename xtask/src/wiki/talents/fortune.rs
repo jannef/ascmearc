@@ -85,15 +85,6 @@ pub(super) fn text(content: &Content, effect: &FortuneEffect) -> String {
              and rare; what creatures drop, always magic: rare)",
             percent(value)
         ),
-        FortuneEffect::LootQuantityPercent { value } => format!(
-            "the items you [find](magic-items.md#every-place-items-come-from) wherever your \
-             talents count {} (the fraction by chance)",
-            percent(value)
-        ),
-        FortuneEffect::LootUniquePercent { value } => format!(
-            "the chance a rare find is a unique of [the drop pool](magic-items.md#the-drop-pool) {}",
-            percent(value)
-        ),
         FortuneEffect::QuestGoldPercent { value } => {
             format!("gold from quests {}", percent(value))
         }
@@ -104,11 +95,6 @@ pub(super) fn text(content: &Content, effect: &FortuneEffect) -> String {
         FortuneEffect::IdentifyCarried { hours } => format!(
             "a magic item you carry for {hours} hours (counted from when you gain this) is \
              identified"
-        ),
-        FortuneEffect::CoinFindPercent { value } => format!(
-            "coins found {}: a purse's coins come that much more often, and where they come \
-             anyway that many more",
-            percent(value)
         ),
         FortuneEffect::GemFindPercent { value } => format!(
             "the chance a find is a loose gem {} (anything found, and what creatures drop)",

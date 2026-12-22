@@ -1,7 +1,7 @@
 # The summoners (content::summoner_roster_tests checks the numbers): the goblin tribe's
 # hedge-wizard, who whistles up its kin and the wolves they ride from somewhere out of sight (a
-# summoner: `[creature.summon]`). Its other spells are announced only, as every creature's; it keeps
-# a quarterstaff (its racial weapon) for whoever gets past what it called.
+# summoner: `[creature.summon]`). It keeps a quarterstaff (its racial weapon) for whoever gets past
+# what it called.
 [[creature]]
 id = "goblin_wizard"
 level = 8

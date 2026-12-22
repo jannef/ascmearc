@@ -4,7 +4,8 @@
 //! pinned), and marks the hidden stairs, `>`, exactly where the floor leads down (a Pit's last
 //! floor leads nowhere, and its lair has none); no other vault has a `>`.
 
-use super::{Content, CreatureId, DungeonDef};
+use super::campaign::ours;
+use super::{Content, ContentError, CreatureId, DungeonDef};
 use crate::content::Trait;
 
 impl Content {
@@ -36,7 +37,7 @@ impl Content {
             let Some(vault) = self.vaults.named_mut(name) else {
                 continue;
             };
-            if vault.is_outdoor() || (vault.campaign.is_some() && vault.campaign != def.campaign) {
+            if vault.is_outdoor() || !ours(vault.campaign.as_deref(), def.campaign.as_deref()) {
                 return Err(format!(
                     "layer boss `{id}`: vault `{name}` is no dungeon vault of the branch's campaign"
                 ));
@@ -74,14 +75,14 @@ impl Content {
     }
 
     /// Checks, once every branch is loaded, that only lairs mark stairs.
-    pub(super) fn check_lairs(&self) -> Result<(), String> {
+    pub(super) fn check_lairs(&self) -> Result<(), ContentError> {
         let lairs: Vec<&str> = (self.dungeons.iter())
             .flat_map(|d| d.bosses.iter().map(|b| b.vault.as_str()))
             .collect();
         match (self.vaults.iter()).find(|v| v.down.is_some() && !lairs.contains(&v.id())) {
-            Some(v) => Err(format!(
-                "vault `{}`: a vault cannot have stairs, but a layer boss's lair",
-                v.id()
+            Some(v) => Err(ContentError::new(
+                &v.file(),
+                "a vault cannot have stairs, but a layer boss's lair",
             )),
             None => Ok(()),
         }

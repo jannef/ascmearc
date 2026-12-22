@@ -37,6 +37,7 @@
 //! its file says `turns = false`, for text that depends on direction or a layout that must not
 //! turn. A vault a branch level names keeps the way its file draws it.
 
+use super::campaign::ours;
 use super::dungeon::{DungeonDef, parse_branch_level};
 use super::level::{LevelKind, LevelTemplate};
 use super::{Content, TerrainId};
@@ -232,7 +233,7 @@ impl Vault {
     /// Whether the vault may be stamped on branch `def`'s level at `depth`: a dungeon vault,
     /// shared or of the branch's campaign, and on a branch or level its `dungeons` name, if any.
     pub fn stamps_on(&self, def: &DungeonDef, depth: u32) -> bool {
-        if self.is_outdoor() || (self.campaign.is_some() && self.campaign != def.campaign) {
+        if self.is_outdoor() || !ours(self.campaign.as_deref(), def.campaign.as_deref()) {
             return false;
         }
         self.dungeons.is_empty()

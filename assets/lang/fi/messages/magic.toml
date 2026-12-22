@@ -26,7 +26,7 @@ driven_back = { by = "who.person", you = "Joudut perääntymään.", other = "{w
 effect_dev = { text = "Efekti: {id:bare} (dev).", of = "0b2b10" }
 effect_reaches_no_cell = { text = "Efekti `{id:bare}` ei ulotu siellä yhteenkään ruutuun.", of = "23e844" }
 feel_stat_return = { text = "Tunnet {stat:gen} palaavan.", of = "1e09a6" }
-forgotten = { text = "Olet unohtanut loitsut {spells:and}.", of = "5a9677" }
+forgotten = { by = "spells.number", one = "Olet unohtanut loitsun {spells:and}.", other = "Olet unohtanut loitsut {spells:and}.", of = "5a9677" }
 gain_experience_for_learning = { text = "Saat {xp:bare} kokemuspistettä {spell:Gen} oppimisesta.", of = "73f17e" }
 give_blood = { text = "Annat vertasi, ja voima kuohahtaa sisälläsi.", of = "050c8b" }
 grimoire_crumbles = { text = "Loitsukirja murenee tomuksi.", of = "8acaeb" }
@@ -95,7 +95,7 @@ read_it_on_what = { text = "Mihin luet sen? Nimeä mukanasi oleva tavara: `read:
 read_on_yourself = { text = "Se luetaan itseesi: `read:a`.", of = "1011e7" }
 read_the = { text = "Luet {what:acc}.", of = "9237c4" }
 # `faces`: a list of `reroll_face`s, each a face's number.
-reroll = { text = "Silmäluvut {faces:and} heitetään uudelleen.", of = "9ae6d0" }
+reroll = { by = "faces.number", one = "Silmäluku {faces:and} heitetään uudelleen.", other = "Silmäluvut {faces:and} heitetään uudelleen.", of = "9ae6d0" }
 reroll_face = { text = "{n:bare}", of = "caa21b" }
 # A spell's roll in the abilities menu: `roll` the dice ("4d6+2") or the clause so far; `kind` a
 # damage type; `rule` its type's rule, a line of data.

@@ -11,16 +11,16 @@ expression: shown
 
                     ┌─ Asetukset ──────────────────────────────────────────────┐
                     │                                                          │
-                    │ > 1  Näppäimet                                           │
+                    │   1  Näppäimet                                           │
                     │   2  Grafiikka                                           │
                     │   3  Tehosteet                                           │
                     │   4  Ääni                                                │
                     │   5  Kieli ja yksiköt                                    │
                     │                                                          │
                     │   Missä tiedostoni?                                      │
-                    │   Palauta oletukset                                      │
+                    │ > Palauta oletukset                                      │
                     │   Takaisin                                               │
                     │                                                          │
-                    │ Pelin näppäimet ja niiden vaihtaminen.                   │
+                    │ Nollaa sivut 2–5. Näppäimet ja modit säilyvät.           │
                     │ ↑↓ valitse   Enter avaa   1–5 sivu   Esc takaisin        │
                     └──────────────────────────────────────────────────────────┘

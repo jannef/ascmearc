@@ -1,8 +1,8 @@
 # Ascmearc — Sound as data, made by our own synthesiser
 
 Design for #2297, written against `origin/main` at e847397a7 (the game on its own engine).
-Nothing here is implemented; §10 cuts it into small PRs. **Approved by the owner on
-2026-12-01**, with the answers recorded in §13.
+It is built but for §10's rows 10 and 11, §14, and §15; §10 cut it into small PRs. **Approved by
+the owner on 2026-12-01**, with the answers recorded in §13.
 
 **The owner's request** (2026-12-01, binding): "implement audio that is purely data. basically
 our own synthesizer that produces appropriate 'terminal inspired' sound effects. Like it's

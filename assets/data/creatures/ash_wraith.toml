@@ -1,7 +1,6 @@
 # The delf wave (Fyrdelf). What is left of a miner the delf's
-# fires took: grey ash held together by hate. A caster (its spells announced until magic is
-# designed) whose touch is cold as the grave; it shrugs off cold and poison, bleeds nothing, and
-# leaves nothing behind.
+# fires took: grey ash held together by hate. A caster whose touch is cold as the grave; it shrugs
+# off cold and poison, bleeds nothing, and leaves nothing behind.
 [[creature]]
 id = "ash_wraith"
 level = 15

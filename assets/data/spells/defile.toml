@@ -1,4 +1,4 @@
-# Defile (the priest and paladin design docs/design/class-priest-paladin.md §7): Consecrate's
+# Defile (#2796 §7): Consecrate's
 # wicked mirror, a spell (`world/classes/rite.rs`). Beside an altar, it leaves the altar old, no
 # god's; elsewhere it curses the ground (`world/classes/defile_ground.rs`). Refused, free, with
 # nothing to do, and for a caster who does not lean evil. Its numbers are Consecrate's.

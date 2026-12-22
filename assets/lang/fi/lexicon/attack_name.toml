@@ -49,7 +49,7 @@
 "badger.0" = "puraisu/2"
 "balefire.0" = "kosketus/39"
 "balgura.0" = { word = "kynsi/28", many = true }
-"balor.0" = "liekehtivä/10 ruoska/9"
+"balor.0" = "liekehtivä/10 ruoska/10"
 "banshee.0" = "kosketus/39"
 "barbed_devil.0" = { word = "kynsi/28", many = true }
 "barghest.0" = "puraisu/2"
@@ -118,16 +118,16 @@
 "drow_blademaster.0" = { word = "kaksois|sapeli/6", many = true }
 "drow_captain.0" = "myrkky|pitkä|miekka/9*A"
 "drow_crossbowman.0" = "lyhyt|miekka/9*A"
-"drow_high_priestess.0" = "ruoska/9"
+"drow_high_priestess.0" = "ruoska/10"
 "drow_mage.0" = "myrkytetty/1*C tikari/6"
-"drow_matron.0" = "ruoska/9"
-"drow_priestess.0" = "ruoska/9"
+"drow_matron.0" = "ruoska/10"
+"drow_priestess.0" = "ruoska/10"
 "drow_stalker.0" = "myrkky|tikari/6"
 "drow_warrior.0" = "myrkky|lyhyt|miekka/9*A"
 "drowned.0" = "nyrkki/5*A"
 "drowned_king.0" = "isku/1"
 "dryad.0" = "sivallus/39"
-"duergar_mindbreaker.0" = "mielen|ruoska/9"
+"duergar_mindbreaker.0" = "mielen|ruoska/10"
 "duergar_miner.0" = "nyrkki/5*A"
 "duergar_skeleton.0" = "kynsi/28"
 "duergar_spider_rider.0" = "hämähäkin puraisu/2"
@@ -158,7 +158,7 @@
 "galvanic_homunculus.0" = "kosketus/39"
 "gargoyle.0" = { word = "kynsi/28", many = true }
 "gatewarden.0" = { word = "kynsi/28", many = true }
-"gatewarden.1" = "väkä|ruoska/9"
+"gatewarden.1" = "väkä|ruoska/10"
 "ghast.0" = { word = "kynsi/28", many = true }
 "ghost.0" = "kosketus/39"
 "ghost_dragon.0" = "puraisu/2"

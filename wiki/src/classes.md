@@ -4,17 +4,17 @@ Your class is the last choice of a new run (see [Your character](character.md)).
 did before you set out. Your class:
 
 - changes your starting [stats](stats.md);
-- adds to your [hit points](hit-points.md#hit-points);
-- trains you in a handful of [skills](skills.md#which-skills-you-start-with), and sets how many skill rolls
-  each level gives and which skills it is known for (see [Improving a skill](skills.md#improving-a-skill));
+- trains you in a handful of [skills](skills.md#which-skills-you-start-with), and sets which of them
+  it is known for (see [Improving a skill](skills.md#improving-a-skill));
 - gives you your first values in a few [weapon skills](weapon-skills.md) (a berserker has learned
   one of two) and [fighting styles](fighting-styles.md) (a thief or an ascetic one of two);
 - decides most of your [starting kit](starting-kit.md), its garb among it (a wizard's robe, a
   priest's habit).
 
-No [spells](magic.md) come with it at the start. Each class also gives
-**class abilities** as you reach its levels, and bonus
-[talents](talents.md) (see [Levels](#levels) below). You keep your class for good.
+Most classes also give **class abilities**, at the start or as you reach their levels. Some of
+these are [spells](magic.md) (see [Levels](#levels) below). Your class adds
+no [hit points](hit-points.md#hit-points), [mana](mana.md), or skill rolls: those come from your
+[race](races.md) and your stats. You keep your class for good.
 
 The first eleven classes are adventurers. The last four are everyday folk: an
 [aristocrat](class-aristocrat.md), a [commoner](class-commoner.md), a
@@ -67,9 +67,11 @@ Howl's: goblins and lizardfolk may be priests too.
 
 ## Levels
 
-Each class's level table gives an ability at levels 1, 6, 12, 18, 25, 32, 40, 50, and 60. It also
-gives a bonus [talent](talents.md) at a few levels in between, from the trees it names. Every
-class ends at level 60.
+Most classes have a level table: the abilities they give, and the level each comes at. Every table
+is its own. The [warrior](class-warrior.md) gains abilities at levels 1, 6, 18, and 50, the
+[wizard](class-wizard.md) only at level 1, and the [berserker](class-berserker.md) none at all.
+Your class gives you no more [talents](talents.md#when-you-get-a-talent) as you level: everyone
+picks one every third level. Every class ends at level 60.
 
 An ability comes the moment you reach its level ("You gain Pack mule.") and works from then on. The
 game describes each in words; the class's page gives the exact numbers. A stat an ability raises rises

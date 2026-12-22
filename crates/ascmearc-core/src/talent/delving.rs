@@ -55,14 +55,12 @@ pub enum DelvingEffect {
     PitProof,
     /// It can disarm traps (the Disarm ability) without Disable device.
     Disarm,
-    /// Hidden traps are this much easier for it to find (no talent carries it).
-    TrapEase { value: i32 },
 }
 
 impl DelvingEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`DelvingEffect`]).
-    pub const KINDS: [&'static str; 19] = [
+    pub const KINDS: [&'static str; 18] = [
         "chest_wise",
         "dig_percent",
         "disarm",
@@ -81,7 +79,6 @@ impl DelvingEffect {
         "stone_sense",
         "sure_step",
         "trap_damage_percent",
-        "trap_ease",
     ];
 }
 
@@ -128,8 +125,6 @@ pub struct DelvingMods {
     pub pit_proof: bool,
     /// It can disarm traps without Disable device.
     pub disarm: bool,
-    /// How much easier hidden traps are for it to find (no talent carries it).
-    pub trap_ease: i32,
 }
 
 impl DelvingMods {
@@ -156,7 +151,6 @@ impl DelvingMods {
             DelvingEffect::SureStep => self.sure_step = true,
             DelvingEffect::PitProof => self.pit_proof = true,
             DelvingEffect::Disarm => self.disarm = true,
-            DelvingEffect::TrapEase { value } => self.trap_ease += value,
         }
     }
 }

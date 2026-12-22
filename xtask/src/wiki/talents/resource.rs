@@ -3,7 +3,7 @@
 //! `ascmearc-core/src/talent/resource.rs`.
 
 use super::resource_name;
-use crate::wiki::util::{Term, link, signed};
+use crate::wiki::util::signed;
 use ascmearc_core::content::{Content, OverTime};
 use ascmearc_core::talent::ResourceEffect;
 
@@ -48,13 +48,6 @@ pub(super) fn text(content: &Content, effect: &ResourceEffect) -> String {
                 "{} {way} pace {}",
                 resource_name(content, &id).to_lowercase(),
                 percent(value)
-            )
-        }
-        ResourceEffect::GrantsResource { resource } => {
-            let name = resource_name(content, &resource);
-            format!(
-                "you hold {} from now on",
-                link(Term::Resource, &content.resource(resource.id()).id, &name)
             )
         }
     }

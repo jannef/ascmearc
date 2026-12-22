@@ -19,7 +19,7 @@
 //! ```
 
 use super::table::Ref;
-use super::{Content, SpellData, SpellId};
+use super::{Content, ContentError, SpellData, SpellId};
 use crate::talent::HungerEffect;
 use serde::Deserialize;
 
@@ -154,7 +154,7 @@ impl ReadSpec {
 }
 
 /// The meals the talents name are objects (checked once objects are loaded).
-pub(super) fn check_spells(content: &Content) -> Result<(), String> {
+pub(super) fn check_spells(content: &Content) -> Result<(), ContentError> {
     // The meals the talents name are objects (loaded after the talents).
     for (_, def) in content.talents().iter() {
         for effect in def.all_effects() {
@@ -165,10 +165,8 @@ pub(super) fn check_spells(content: &Content) -> Result<(), String> {
                 && !content.object_defs().is_empty()
                 && content.object_id(object).is_none()
             {
-                return Err(format!(
-                    "talent `{}`: `meal_heals` names an unknown object `{object}`",
-                    def.id
-                ));
+                let m = format!("`meal_heals` names an unknown object `{object}`");
+                return Err(content.talents().list.err(&def.id, m));
             }
         }
     }
