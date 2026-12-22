@@ -7,8 +7,7 @@
 //! weapon's ability, a wand, a rod, a song, a creature's summoning.
 
 use crate::action::Action;
-use crate::msg;
-use crate::world::{ActorId, Spent, World};
+use crate::world::{ActorId, World};
 
 impl World {
     /// Whether actor `id` stands within the silence of a unique worn on its level.
@@ -26,19 +25,15 @@ impl World {
             })
     }
 
-    /// Refuses the player's `action`, taking no time, when it is a spell or the reading of a
-    /// scroll and they stand in a unique's silence; `None` lets it go ahead.
-    pub(in crate::world) fn refuse_hushed(&mut self, action: &Action) -> Option<Spent> {
+    /// Whether a unique's silence stops the player's `action`: a spell or the reading of a scroll
+    /// where they stand in it.
+    pub(in crate::world) fn hushes(&self, action: &Action) -> bool {
         let spoken = match action {
             Action::Cast(id, _) | Action::CastOn(id, _) => self.content.spell_id(id).is_some(),
             Action::Read { item, .. } => (self.state.player().inventory.get(*item))
                 .is_some_and(|s| self.content.object(s.object).read.is_some()),
             _ => false,
         };
-        if !spoken || !self.hushed(self.state.player) {
-            return None;
-        }
-        self.say(msg::uniques::HUSHED);
-        Some(Spent::Nothing)
+        spoken && self.hushed(self.state.player)
     }
 }

@@ -61,6 +61,11 @@ pub const fn effective(total: i32) -> i32 {
     }
 }
 
+/// `percent` of `whole`, rounded up: a share of someone's mana or hit points.
+pub fn share(whole: i32, percent: u16) -> i32 {
+    (whole.max(0) * i32::from(percent) + 99) / 100
+}
+
 /// `amount` less `percent` of it, rounded to the nearest (half up): what a target of that
 /// resistance takes. A negative percent is a vulnerability and adds; 100 takes everything.
 pub fn resist(amount: i32, percent: i32) -> i32 {
@@ -331,6 +336,13 @@ impl Protection {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_share_is_rounded_up_and_of_a_debt_nothing() {
+        for (whole, percent, part) in [(10, 25, 3), (8, 25, 2), (1, 1, 1), (9, 0, 0), (-5, 50, 0)] {
+            assert_eq!(share(whole, percent), part, "{percent} % of {whole}");
+        }
+    }
 
     #[test]
     fn resistance_rounds_to_the_nearest_half_up() {
