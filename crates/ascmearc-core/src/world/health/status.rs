@@ -39,7 +39,7 @@
 //!   only logged and lets a rest go on. Nothing is said of a creature's statuses but its death
 //!   ("The giant rat bleeds to death."); look mode shows those that show.
 //! - **Cures**: [`World::cure`] ends what a named means cures (`cured_by`: magical healing stops
-//!   bleeding; diseases list their own), for potions and priests to use.
+//!   bleeding; diseases list their own), for potions, remedies eaten, and priests.
 //! - **Endings**: a status that ends, worn off or cured, may be followed by another (`follows`;
 //!   buffs, hexes, and cooldowns are `world/health/buff.rs`).
 
