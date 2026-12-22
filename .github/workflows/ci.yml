@@ -20,6 +20,10 @@ env:
   # its file and line without it, and no step prints a backtrace.
   CARGO_PROFILE_DEV_DEBUG: none
 
+# The caches (`rust-cache`: the built dependencies): only `main` saves them, and a pull request
+# restores `main`'s. A pull request's own could serve no other, and would push `main`'s out of the
+# repository's 10 GB. When its lock file differs, `main`'s latest is nearly as good.
+
 jobs:
   # Design documents pending the owner's approval are PRs that only touch docs/design/
   # (docs/dev/merging.md, "Design documents"). They don't build: the required jobs below are
@@ -153,6 +157,8 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       - name: Format
         run: cargo fmt --all --check
       # Clippy and the tests cover `needs.changes.outputs.packages`: the whole workspace, or on a
@@ -205,6 +211,8 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       - name: Build
         run: |
           cargo test --package ascmearc-core --locked --tests --no-run --message-format json-render-diagnostics \
@@ -324,6 +332,8 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       # Every code path CLAUDE.md, spec/, and docs/dev/ name must exist (#1667).
       - name: The docs name code that exists
         run: cargo xtask docs-check
@@ -385,6 +395,8 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       # Clippy, not only a check: the web-only code (`cfg(target_arch = "wasm32")`) is linted
       # nowhere else (#2591).
       - name: Clippy (the client and core)
@@ -428,6 +440,8 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       - run: cargo xtask abc-oracle --check
 
   # The release configuration (the plain build: the `showcase` feature is off by default, so no
@@ -452,6 +466,8 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       - name: Build
         run: cargo build --locked --package ascmearc-app --package ascmearc-cli
       # An integration test: one small harness, not the crate's whole test build (#1593).
