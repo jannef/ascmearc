@@ -6,7 +6,7 @@
 //! out of the engine's seam (docs/design/tui-client.md §4), and the snow over it ([`snowed`]).
 //! Mirrored on the GPU in `lighting.wgsl` and `console.wgsl`: change both together.
 
-use glam::Vec3;
+use glam::{IVec2, Vec3};
 
 /// Lowest exposure (linear) of visible terrain, so dim cells stay readable and a little brighter
 /// than remembered terrain. Mirrored in `lighting.wgsl`.
@@ -38,6 +38,21 @@ impl CellLight {
         saturation: 1.0,
         gain: 1.0,
     };
+}
+
+/// The light of a solid cell, which has none of its own: the brightest open cell's seen beside a
+/// face it shows the viewer, who is `toward` it, or, with no such face, beyond the corner of the
+/// room they stand in; [`CellLight::DARK`] with none. `open` is the light of the open cell in
+/// sight that many cells from it. Mirrored in `compose_light.wgsl`'s `compose`.
+pub fn solid_light(toward: IVec2, open: impl Fn(IVec2) -> Option<CellLight>) -> CellLight {
+    let toward = toward.signum();
+    let (dx, dy) = (toward.with_y(0), toward.with_x(0));
+    let (x, y) = (open(dx).is_some(), open(dy).is_some());
+    let beside = (-1..=1).flat_map(|k| [(x, dx.with_y(k)), (y, dy.with_x(k))]);
+    (beside.chain([(!x && !y, toward)]))
+        .filter_map(|(shown, d)| open(d).filter(|_| shown))
+        .max_by(|a, b| a.rgb.dot(LUMA).total_cmp(&b.rgb.dot(LUMA)))
+        .unwrap_or(CellLight::DARK)
 }
 
 /// How bright a surface under light `light` (one channel; 1.0 = fully lit) is relative to its

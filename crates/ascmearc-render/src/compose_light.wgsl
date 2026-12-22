@@ -6,8 +6,8 @@
 //   a pure function of its key, its stability, and the frame's visual time, with what scales
 //   all of its light alike (its fade, the spells' darkening, slow eyes);
 // - `compose`, into the map's light texture (one texel a cell: red, green, and blue light, and
-//   in alpha the intensity gain the shading applies), which every shader that lights by the map
-//   reads (`lighting.wgsl`).
+//   in alpha its colour saturation and the intensity gain the shading applies, `pack_look`), which
+//   every shader that lights by the map reads (`lighting.wgsl`).
 //
 // A cell's light is its base light (ambient, what is not a light of the table) and the
 // sky's (the sun's under the cloud shadows and the terrain's shadows), with the table's
@@ -17,7 +17,7 @@
 // alone (they never ease). In dynamic light the table's lights are left out of the open cells,
 // which `lighting.wgsl::sources_at` lights per pixel. A solid cell in sight takes the light of
 // the brightest open cell seen beside one of its faces toward the viewer, the table's lights
-// included, flat, in both modes.
+// included, flat, in both modes, its saturation with it.
 
 // `LightParams` in `frontend/layers.rs`, as `bytes::compose` packs it.
 struct ComposeParams {
@@ -333,7 +333,7 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
     let flags = light_flags(t);
     if (flags & LIT) == 0u {
-        return vec4(0.0, 0.0, 0.0, 1.0);
+        return vec4(0.0);
     }
     if (flags & BLOCKS) == 0u {
         return cell_light(t, !switched(DYNAMIC) || (flags & OPAQUE) != 0u);
@@ -341,9 +341,9 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     // A solid cell in sight carries no light of the game's: it takes the light of the brightest
     // open cell seen beside a face it shows the viewer, the table's lights and all, so a wall
     // lit only on its far side stays dark on the near one, also where the far side shows
-    // through a door (`MapLight::at` in the terminal host does the same).
+    // through a door (`ascmearc_shade::solid_light` on the CPU: change both together).
     let toward = vec2<i32>(sign(compose_params.viewer - vec2<f32>(t)));
-    var brightest = vec4(0.0, 0.0, 0.0, 1.0);
+    var brightest = vec4(0.0, 0.0, 0.0, pack_look(1.0, 1.0));
     for (var k = 0; k < 9; k++) {
         let d = vec2(k % 3 - 1, k / 3 - 1);
         let q = t + d;
@@ -367,8 +367,8 @@ fn faces(t: vec2<i32>, d: vec2<i32>, toward: vec2<i32>) -> bool {
     return (x && toward.x == d.x) || (y && toward.y == d.y) || corner;
 }
 
-// The light at the centre of light grid cell `t`, a lit one, and its intensity gain: the steady
-// light and, with `lights_too`, the table's.
+// The light at the centre of light grid cell `t`, a lit one, as its texel: the steady light and,
+// with `lights_too`, the table's.
 fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
     let centre = vec2<f32>(t) + 0.5;
     let ease = eased(t);
@@ -404,7 +404,7 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
     }
     weight += vec2(steady.r + steady.g + steady.b);
     let gain = select(1.0, weight.x / weight.y, weight.y > 0.0);
-    return vec4(steady + lights, gain);
+    return vec4(steady + lights, pack_look(light_saturation(t), gain));
 }
 
 // What of `compose`'s light on light grid cell `t` a full shadow of a glyph would take

@@ -89,6 +89,17 @@ fn is_open(t: vec2<i32>) -> bool {
     return (light_flags(t) & (LIT | OPAQUE)) == LIT;
 }
 
+// A lit cell's colour saturation and its light's intensity gain in the alpha of its texel of the
+// composed light (`compose_light.wgsl`), two half floats in one full one: never a NaN, whose
+// exponent the gain's half (the high one) would have to be infinite for.
+fn pack_look(saturation: f32, gain: f32) -> f32 {
+    return bitcast<f32>(pack2x16float(vec2(saturation, gain)));
+}
+
+fn unpack_look(alpha: f32) -> vec2<f32> {
+    return unpack2x16float(bitcast<u32>(alpha));
+}
+
 // The cells the grid's light is read between at `frac` (0 to 1 each way) in light grid cell `t`,
 // an open one, and their weights, summing to 1: bilinear between the centres of its cell and the
 // three nearest, leaving out those not open (and the diagonal unless an orthogonal one next to

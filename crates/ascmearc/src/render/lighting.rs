@@ -64,7 +64,7 @@ use ascmearc_core::content::{Content, Form, LightId, MAX_DARKEN, Stability, Zone
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::{Light, SHADOW_ONE};
 use ascmearc_core::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
-use ascmearc_shade::CellLight;
+use ascmearc_shade::{CellLight, solid_light};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
@@ -654,7 +654,7 @@ impl VisualLight {
     }
 
     /// The steady light at level position `at` (fractional; cell `p` spans `p` to `p + 1`):
-    /// the snapshot's, as the game has it, read between the cells' centres as the console
+    /// the snapshot's, as the game has it (solid terrain's from beside it), read between the cells' centres as the console
     /// shader reads the grid (`grid_light_at`); `None` if that cell is not lit. Nothing of what
     /// the GPU adds is in it (flicker, shadows, the client's own lights): the death scene's
     /// sheet takes it once, when the player dies.
@@ -665,7 +665,16 @@ impl VisualLight {
         if flags & LIT == 0 {
             return None;
         }
-        let light = |c: IVec2| cell_index(IVec2::ZERO, self.size, c).map(|i| self.cells[i]);
+        let own = |c: IVec2| cell_index(IVec2::ZERO, self.size, c).map(|i| self.cells[i]);
+        // Solid terrain takes the light of the open cells beside it.
+        let light = |c: IVec2| {
+            if self.flags_at(c) & BLOCKS == 0 {
+                return own(c);
+            }
+            let open = |q| own(q).filter(|_| self.flags_at(q) & (LIT | BLOCKS) == LIT);
+            let viewer = IVec2::new(self.viewer.x, self.viewer.y);
+            Some(solid_light(viewer - self.origin - c, |d| open(c + d)))
+        };
         if flags & OPAQUE != 0 {
             return light(cell);
         }
@@ -1105,7 +1114,10 @@ mod tests {
                 };
                 let expected = Vec3::from_array(seen.rgb.map(f32::from)) / 255.0;
                 let cell = cell.expect("visible cells are lit");
-                assert!((cell.rgb - expected).abs().max_element() < 1e-4, "{p}");
+                // Solid terrain's own light is none; it is sampled in its neighbours'.
+                if light.flags[i] & BLOCKS == 0 {
+                    assert!((cell.rgb - expected).abs().max_element() < 1e-4, "{p}");
+                }
                 // A share is a byte over 128: half a step of it at most off.
                 let off = (summed(&light, i) - expected).abs();
                 assert!(off.cmple(expected / 200.0 + 1e-3).all(), "{p}: {off}");
@@ -1747,6 +1759,30 @@ mod tests {
         );
         let actions = ascmearc_core::action::parse_actions(&actions).expect("actions parse");
         showcase(&actions)
+    }
+
+    /// A wall seen with darkvision is as bright and as colourful on the death scene's sheet as the
+    /// open cell it takes its light from, as the GPU and the terminal draw it: in full colour
+    /// beside the start room's torches.
+    #[test]
+    fn a_wall_is_sampled_in_the_light_of_the_open_cells_beside_it() {
+        let world =
+            showcase(&ascmearc_core::action::parse_actions("vision:darkvision").expect("ok"));
+        let view = world.perception();
+        let light = whole_level(&world);
+        let me = view.viewer();
+        // The first wall seen straight up from the player, and the floor before it.
+        let up = |n| Pos::new(me.x, me.y - n);
+        let n = (1..).find(|&n| light.flags_at(IVec2::new(me.x, me.y - n)) & BLOCKS != 0);
+        let wall = up(n.expect("a wall above"));
+        let of = |p: Pos| light.sample(center(p)).expect("lit");
+        let beside = (-1..=1).map(|dx| of(Pos::new(wall.x + dx, wall.y + 1)));
+        let brightest = beside.max_by(|a, b| {
+            let luma = |c: &CellLight| c.rgb.dot(ascmearc_shade::LUMA);
+            luma(a).total_cmp(&luma(b))
+        });
+        assert_eq!(Some(of(wall)), brightest);
+        assert_eq!(of(wall).saturation, 1.0);
     }
 
     #[test]

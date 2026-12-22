@@ -108,9 +108,15 @@ fn again(gpu: &Gpu, renderer: &mut Renderer, mut frame: Frame, params: &LightPar
 
 /// The light the renderer made: red, green, blue, and the gain of each cell.
 fn light(gpu: &Gpu, renderer: &Renderer) -> Vec<[f32; 4]> {
+    // The gain is the alpha's high half float (`pack_look`), a positive one.
+    let half = |h: u16| f32::from_bits((u32::from(h) + (112 << 10)) << 13);
     let bytes = renderer.compose.light.read(gpu);
     (bytes.as_chunks::<16>().0.iter())
-        .map(|texel| [0, 4, 8, 12].map(|i| f32::from_ne_bytes(texel[i..i + 4].try_into().unwrap())))
+        .map(|texel| [0, 4, 8, 12].map(|i| u32::from_ne_bytes(texel[i..i + 4].try_into().unwrap())))
+        .map(|[r, g, b, look]| {
+            let [r, g, b] = [r, g, b].map(f32::from_bits);
+            [r, g, b, half((look >> 16) as u16)]
+        })
         .collect()
 }
 
@@ -148,7 +154,7 @@ fn one(light: PointLight) -> LightParams {
 
 /// A cell's light is its base light and the table's lights its reach names, each its colour
 /// times its falloff at the cell's centre and the headroom its base leaves to full light,
-/// squared (none over full light); a cell out of sight has none; the gain is 1.
+/// squared (none over full light); a cell out of sight has none; a lit one's gain is 1.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_cell_is_its_base_light_and_the_lights_its_reach_names() {
@@ -166,7 +172,7 @@ fn a_cell_is_its_base_light_and_the_lights_its_reach_names() {
         &reds,
         &[0.25 + 2.0 * shows(0.25), 2.0 * falloff(1.0), 0.5, 0.0, 1.0],
     );
-    assert!(cells.iter().all(|c| near(c[3], 1.0)), "{cells:?}");
+    assert!(cells[..3].iter().all(|c| near(c[3], 1.0)), "{cells:?}");
 }
 
 /// A light flickers by its key, its stability, and the visual time alone: within its amount,

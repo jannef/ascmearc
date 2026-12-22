@@ -4,8 +4,8 @@
 //! client's (`ascmearc_shade::shade`).
 
 use ascmearc_engine::{Light, LightCells, LightParams};
-use ascmearc_shade::{CellLight, LUMA};
-use glam::Vec3;
+use ascmearc_shade::{CellLight, solid_light};
+use glam::{IVec2, Vec3};
 
 /// The light flags' bit of a lit cell (`light_table.wgsl`'s `LIT`).
 const LIT: u8 = 1;
@@ -35,34 +35,20 @@ impl MapLight {
     /// The light of the map console's cell `cell` (column, row): `None` where it is not lit (a
     /// remembered cell, or past the light). The base light and the sky's, and each table light
     /// the cell's reach names at the cell's centre, by its share; times what the spells'
-    /// darkening keeps (but of a bright light) and slow eyes. A solid cell takes the light of
-    /// the brightest open cell lit beside a face it shows the viewer, as the compose pass has it
-    /// (`compose_light.wgsl::faces`).
+    /// darkening keeps (but of a bright light) and slow eyes. A solid cell takes an open
+    /// neighbour's ([`solid_light`]).
     pub fn at(&self, params: &LightParams, cell: [i32; 2]) -> Option<CellLight> {
         let (i, flags) = self.lit(cell)?;
         if flags[0] & BLOCKS == 0 {
             return Some(self.open(params, cell, i, flags));
         }
-        let open_at = |q: [i32; 2]| self.lit(q).filter(|(_, f)| f[0] & BLOCKS == 0);
-        let toward =
-            [0, 1].map(|a| (params.viewer[a] - params.origin[a] - MARGIN - cell[a]).signum());
-        let faces = |[dx, dy]: [i32; 2]| {
-            let x = dx != 0 && open_at([cell[0] + dx, cell[1]]).is_some();
-            let y = dy != 0 && open_at([cell[0], cell[1] + dy]).is_some();
-            let corner = dx != 0 && dy != 0 && !x && !y && toward == [dx, dy];
-            (x && toward[0] == dx) || (y && toward[1] == dy) || corner
-        };
-        let near = (-1..=1).flat_map(|y| (-1..=1).map(move |x| [x, y]));
-        let open = near.filter(|&d| faces(d)).filter_map(|[dx, dy]| {
-            let q = [cell[0] + dx, cell[1] + dy];
-            let (i, flags) = open_at(q)?;
+        let cell = IVec2::from(cell);
+        let toward = IVec2::from(params.viewer) - IVec2::from(params.origin) - MARGIN - cell;
+        Some(solid_light(toward, |d| {
+            let q = (cell + d).to_array();
+            let (i, flags) = self.lit(q).filter(|(_, f)| f[0] & BLOCKS == 0)?;
             Some(self.open(params, q, i, flags))
-        });
-        let luma = |l: &CellLight| l.rgb.dot(LUMA);
-        Some(
-            open.max_by(|a, b| luma(a).total_cmp(&luma(b)))
-                .unwrap_or(CellLight::DARK),
-        )
+        }))
     }
 
     /// The index and the flags of the map console's cell `cell`, if it is lit.

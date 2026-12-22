@@ -2,11 +2,11 @@
 // shader. The client's `render/lighting.rs` mirrors the shading (`shade`): change both together.
 //
 // `light_values` holds each cell's light (red, green, blue: 1.0 = fully lit, more = overbright)
-// and in alpha its intensity gain (light stability): the compose pass's target
-// (`compose_light.wgsl`), made on the GPU from the game's light. The cells' light facts
-// (`cell_facts.wgsl`) mark cells that are lit (visible) and opaque and hold their colour
-// saturation. Both cover the console with a margin of `MARGIN` cells. Consoles without light (the
-// UI) get one cell of none, so every lookup misses and their cells are drawn as they are.
+// and in alpha its colour saturation and its intensity gain (light stability): the compose pass's
+// target (`compose_light.wgsl`), made on the GPU from the game's light. The cells' light facts
+// (`cell_facts.wgsl`) mark cells that are lit (visible) and opaque. Both cover the console with a
+// margin of `MARGIN` cells. Consoles without light (the UI) get one cell of none, so every lookup
+// misses and their cells are drawn as they are.
 //
 // Three modes (`LightMode` in `frontend/layers.rs`), a pipeline each, built from this one source
 // with the pipeline constants `REAL_LIGHTS` and `FLAT_LIGHT`: basic light is the grid alone,
@@ -56,8 +56,9 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
         if (light_flags(t) & LIT) == 0u {
             return CellLight(vec3(0.0), 1.0, 1.0, false);
         }
-        let own = textureLoad(light_values, t, 0);
-        return CellLight(own.rgb * kept, light_saturation(t), own.a, true);
+        var own = composed(t);
+        own.rgb *= kept;
+        return own;
     }
     var light = grid_light_at(cell, frac);
     light.rgb *= kept;
@@ -197,18 +198,20 @@ fn in_wall(cell: vec2<i32>) -> bool {
 }
 
 // Basic light's walls: the light at a point of wall cell `cell` (`is_wall`), `frac` its
-// place in the cell (0 to 1 on each axis). A wall is lit by the open cells (`is_open`) beside its
-// faces, and at a room's inner corner, where neither side is open, by the one diagonally across it:
-// each gives its light at its point nearest here (`grid_light_at`, so a row's band is continuous
-// from tile to tile and with the floor beside it), all of it within `band` cells of it on each
-// axis, then an eased drop over `fall` cells to none. They join softly, their weights as a union
-// (`1 - (1 - a)(1 - b)`), so a wall between a bright hall and a dark corridor shows the hall's
-// light on the hall's side only. Where none reaches there is no light: the body is drawn at the
-// readability floor (`TERRAIN_FLOOR`), about as dim as a remembered wall.
-fn wall_light(cell: vec2<i32>, frac: vec2<f32>, band: f32, fall: f32) -> vec3<f32> {
+// place in the cell (0 to 1 on each axis), whose light flat is `own`. A wall is lit by the open
+// cells (`is_open`) beside its faces, and at a room's inner corner, where neither side is open, by
+// the one diagonally across it: each gives its light, saturation and all, at its point nearest
+// here (`grid_light_at`, so a row's band is continuous from tile to tile and with the floor beside
+// it), all of it within `band` cells of it on each axis, then an eased drop over `fall` cells to
+// none. They join softly, their weights as a union (`1 - (1 - a)(1 - b)`), so a wall between a
+// bright hall and a dark corridor shows the hall's light on the hall's side only. Where none
+// reaches there is no light: the body is drawn at the readability floor (`TERRAIN_FLOOR`), about
+// as dim as a remembered wall, in the saturation of `own`.
+fn wall_light(cell: vec2<i32>, frac: vec2<f32>, band: f32, fall: f32, own: CellLight) -> CellLight {
     let t = cell + vec2(MARGIN);
     let f = clamp(frac, vec2(0.0), vec2(1.0));
     var sum = vec4(0.0);
+    var saturation = 0.0;
     var dark = 1.0;
     for (var k = 0; k < 9; k++) {
         let d = vec2(k % 3 - 1, k / 3 - 1);
@@ -222,10 +225,15 @@ fn wall_light(cell: vec2<i32>, frac: vec2<f32>, band: f32, fall: f32) -> vec3<f3
         if d.x != 0 && d.y != 0 && (is_open(t + vec2(d.x, 0)) || is_open(t + vec2(0, d.y))) {
             continue;
         }
-        sum += vec4(grid_light_at(cell + d, at).rgb, 1.0) * weight;
+        let light = grid_light_at(cell + d, at);
+        sum += vec4(light.rgb, 1.0) * weight;
+        saturation += light.saturation * weight;
         dark *= 1.0 - weight;
     }
-    return sum.rgb / max(sum.w, 1e-6) * (1.0 - dark);
+    let lit = 1.0 - dark;
+    let whole = max(sum.w, 1e-6);
+    let colour = mix(own.saturation, saturation / whole, lit);
+    return CellLight(sum.rgb / whole * lit, colour, own.gain, true);
 }
 
 // The brightness (luma) of light grid cell `t`'s light less the sun's a shadow would take, or
@@ -244,6 +252,13 @@ fn lights_shown(t: vec2<i32>) -> f32 {
     return textureLoad(light_taken, t, 0).a;
 }
 
+// Light grid cell `t`'s light, a lit one's, as the compose pass made it.
+fn composed(t: vec2<i32>) -> CellLight {
+    let texel = textureLoad(light_values, t, 0);
+    let look = unpack_look(texel.a);
+    return CellLight(texel.rgb, look.x, look.y, true);
+}
+
 // The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls
 // take their own light flat; open cells interpolate between the centers of their cell and the
 // nearest open neighbors (`grid_weights`).
@@ -253,22 +268,21 @@ fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
     if (flags & LIT) == 0u {
         return CellLight(vec3(0.0), 1.0, 1.0, false);
     }
-    // Red, green, and blue light, and the gain.
-    let own = textureLoad(light_values, t, 0);
     if (flags & OPAQUE) != 0u {
-        return CellLight(own.rgb, light_saturation(t), own.a, true);
+        return composed(t);
     }
     var grid = grid_weights(t, frac);
-    var sum = vec4(0.0);
-    var saturation = 0.0;
+    var sum = CellLight(vec3(0.0), 0.0, 0.0, true);
     for (var k = 0; k < 4; k++) {
         let w = grid.weights[k];
         if w > 0.0 {
-            sum += textureLoad(light_values, grid.cells[k], 0) * w;
-            saturation += light_saturation(grid.cells[k]) * w;
+            let light = composed(grid.cells[k]);
+            sum.rgb += light.rgb * w;
+            sum.saturation += light.saturation * w;
+            sum.gain += light.gain * w;
         }
     }
-    return CellLight(sum.rgb, saturation, sum.a, true);
+    return sum;
 }
 
 // `knee` in lighting.rs: how overbright the light is, 0 at full light approaching 1.

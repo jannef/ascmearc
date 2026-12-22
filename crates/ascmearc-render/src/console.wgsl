@@ -521,14 +521,15 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) {
         let tilted = fg_texel.a < TILTED_ALPHA;
         if !tilted || in_wall(cell) {
-            bg_light.rgb = wall_light(
+            bg_light = wall_light(
                 cell,
                 local / params.cell_size,
                 params.shape_face_band,
                 params.shape_face_fall,
+                light,
             );
             if !tilted {
-                light.rgb = bg_light.rgb;
+                light = bg_light;
             }
         }
     }
