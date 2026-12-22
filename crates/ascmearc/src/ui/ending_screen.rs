@@ -16,16 +16,15 @@
 use super::death_screen::date;
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::{MenuChoice, ScreenAction};
+use super::scroll::{Line, Scroll};
 use super::text::{data_line, ending_screen as T, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use crate::settings::Clock;
-use ascmearc_core::color::Rgb;
 use ascmearc_core::content::EndingOutcome;
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::time::GameTime;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The width the screen's text is wrapped to.
 const TEXT_W: i32 = 44;
@@ -52,15 +51,8 @@ pub struct EndingScreen {
     /// The character went into the graveyard's list (`graveyard.rs`, written by
     /// `screens::on_ending`): a loss is listed there, a victory is not.
     pub remembered: bool,
-    /// Rows scrolled down from the top.
-    first: usize,
-    /// The furthest it scrolls, as last drawn: drawing knows the console, presses do not.
-    last: AtomicUsize,
+    scroll: Scroll,
 }
-
-/// One row under the heading: its text, its colour, and whether it is centred (else set from
-/// the text's left edge, as the epilogue's paragraphs are).
-type Row = (String, Rgb, bool);
 
 impl EndingScreen {
     /// The screen for the run's ending; `None` (a run still going, or none) shows that nothing
@@ -79,8 +71,7 @@ impl EndingScreen {
                 lines: Vec::new(),
                 when: None,
                 remembered: false,
-                first: 0,
-                last: AtomicUsize::new(0),
+                scroll: Scroll::default(),
             };
         };
         let heading = ui(match row.outcome {
@@ -123,8 +114,7 @@ impl EndingScreen {
             lines,
             when: Some(ending.time),
             remembered: false,
-            first: 0,
-            last: AtomicUsize::new(0),
+            scroll: Scroll::default(),
         }
     }
 
@@ -132,34 +122,29 @@ impl EndingScreen {
     /// menu.
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
         match press.nav {
-            Nav::Enter | Nav::Back => return ScreenAction::Choose(MenuChoice::LeaveRun),
-            Nav::Up => self.first = self.first.saturating_sub(1),
-            Nav::Down => self.first = (self.first + 1).min(self.last.load(Ordering::Relaxed)),
-            _ => {}
+            Nav::Enter | Nav::Back => ScreenAction::Choose(MenuChoice::LeaveRun),
+            Nav::Up | Nav::Down => self.scroll.press(press.nav),
+            _ => ScreenAction::Stay,
         }
-        ScreenAction::Stay
     }
 
     /// The rows under the heading, wrapped: the title, the epilogue's paragraphs (a blank row
     /// between), the coda, the epitaph's facts (the empty line the date and time), and the
     /// save's fate, a gap between each part.
-    fn rows(&self, clock: Clock) -> Vec<Row> {
-        let mut rows: Vec<Row> = Vec::new();
-        let centred = |rows: &mut Vec<Row>, text: &str, color| {
-            rows.extend(wrap(text, TEXT_W).into_iter().map(|l| (l, color, true)));
+    fn rows(&self, clock: Clock) -> Vec<Line> {
+        let mut rows: Vec<Line> = Vec::new();
+        let centred = |rows: &mut Vec<Line>, text: &str, color| {
+            let pad = |l: &str| " ".repeat((TEXT_W as usize).saturating_sub(l.chars().count()) / 2);
+            rows.extend((wrap(text, TEXT_W).into_iter()).map(|l| (pad(&l) + &l, color)));
         };
-        let gap = |rows: &mut Vec<Row>| rows.push((String::new(), TEXT, true));
+        let gap = |rows: &mut Vec<Line>| rows.push((String::new(), TEXT));
         centred(&mut rows, &self.title, ACCENT);
         gap(&mut rows);
         for (i, paragraph) in self.epilogue.iter().enumerate() {
             if i > 0 {
                 gap(&mut rows);
             }
-            rows.extend(
-                wrap(paragraph, TEXT_W)
-                    .into_iter()
-                    .map(|l| (l, TEXT, false)),
-            );
+            rows.extend(wrap(paragraph, TEXT_W).into_iter().map(|l| (l, TEXT)));
         }
         if !self.epilogue.is_empty() {
             gap(&mut rows);
@@ -201,31 +186,11 @@ impl EndingScreen {
         console.print(cx(&self.heading), y, &self.heading, ACCENT);
         let rule = "═".repeat(self.heading.chars().count());
         console.print(cx(&rule), y + 1, &rule, TEXT_DIM);
-        let shown = (panel.h - EXTRA).max(0) as usize;
-        let last = rows.len().saturating_sub(shown);
-        self.last.store(last, Ordering::Relaxed);
-        let first = self.first.min(last);
-        let top = y + 3;
-        let rows_shown = rows.iter().skip(first).take(shown);
-        for ((text, color, centre), y) in rows_shown.zip(top..) {
-            let x = if *centre { cx(text) } else { left };
-            console.print(x, y, text, *color);
-        }
-        let arrow_x = panel.x + panel.w - 3;
-        if first > 0 {
-            console.print(arrow_x, top, "↑", TEXT_DIM);
-        }
-        if first < last {
-            console.print(arrow_x, top + shown as i32 - 1, "↓", TEXT_DIM);
-        }
+        let (top, room) = (y + 3, panel.h - EXTRA);
+        self.scroll.text(console, (left, top), room, &rows);
+        (self.scroll).arrows(console, panel.x + panel.w - 3, top, top + room - 1);
         let leave = ui_with(T::FOOTER, &[("confirm", Arg::text(HINTS.confirm))]);
-        let footer = if last > 0 {
-            let up_down = Arg::text(HINTS.up_down());
-            format!("{}   {leave}", ui_with(T::SCROLL, &[("up_down", up_down)]))
-        } else {
-            leave
-        };
-        panel.footer(console, &footer);
+        panel.footer(console, &self.scroll.footer(false, leave));
     }
 }
 

@@ -13,6 +13,7 @@ use super::chargen_screen::ScenarioPick;
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
+use super::scroll::Scroll;
 use super::text::{label_in, new_run_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
@@ -191,12 +192,10 @@ impl NewRunScreen {
         let described = (self.scenarios.get(self.selected))
             .map_or(0, |info| wrap(&info.description, 60 - 4 - 2).len() as i32);
         let fixed = 5 + described + 3 * i32::from(field.is_some());
-        let room = usize::try_from(console.rows() as i32 - fixed).map_or(1, |r| r.max(1));
         let at = (self.rows.iter())
             .position(|r| matches!(r, Row::Scenario(i) if *i == self.selected))
             .unwrap_or(0);
-        let first = (at + 1).saturating_sub(room);
-        let shown = self.rows.len().min(room);
+        let scroll = Scroll::showing(at, console.rows() as i32 - fixed, self.rows.len());
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, h);
         panel.glaze(console);
         let x = panel.inner_x();
@@ -204,7 +203,7 @@ impl NewRunScreen {
         if self.scenarios.is_empty() {
             console.print_in(x, y, &ui(T::NONE), TEXT, panel.inner_w());
         }
-        for row in self.rows.iter().skip(first).take(shown) {
+        for row in &self.rows[scroll.rows()] {
             match row {
                 Row::Heading(name) => {
                     console.print(x, y, name, TEXT_DIM);
@@ -217,12 +216,7 @@ impl NewRunScreen {
             y += 1;
         }
         // Rows above or below the ones shown, marked as the character lists mark theirs.
-        if first > 0 {
-            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
-        }
-        if first + shown < self.rows.len() {
-            console.print(panel.x + panel.w - 3, y, "↓", TEXT_DIM);
-        }
+        scroll.arrows_around(console, panel.x + panel.w - 3, panel.y + 2);
         y += 1;
         if let Some(info) = self.scenarios.get(self.selected) {
             for line in wrap(&info.description, panel.inner_w() - 2) {

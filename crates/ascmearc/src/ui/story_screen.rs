@@ -15,12 +15,12 @@
 
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::{ScreenAction, ScreenName};
+use super::scroll::{Line, Scroll};
 use super::text::{story_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 /// The panel's width as the run begins, as the sign reveal's.
 const OPENING_WIDTH: i32 = 72;
@@ -37,10 +37,7 @@ pub struct StoryScreen {
     paragraphs: Vec<String>,
     /// As the run begins (`true`), or page 8.
     opening: bool,
-    /// Lines scrolled down from the top.
-    first: usize,
-    /// The console's size as last fitted (columns, rows), packed: presses scroll by its layout.
-    console: AtomicU64,
+    scroll: Scroll,
 }
 
 impl StoryScreen {
@@ -74,8 +71,7 @@ impl StoryScreen {
             .map(super::text::ui_msg)
             .collect(),
             opening,
-            first: 0,
-            console: AtomicU64::new(u64::MAX),
+            scroll: Scroll::default(),
         }
     }
 
@@ -85,30 +81,13 @@ impl StoryScreen {
         self.opening
     }
 
-    /// Lays the text out for a console `cols` by `rows`: drawing knows it, presses do not.
-    pub fn fit(&self, cols: u32, rows: u32) {
-        let size = (u64::from(cols) << 32) | u64::from(rows);
-        self.console.store(size, Ordering::Relaxed);
-    }
-
     /// Applies a key press: up and down scroll a line; Enter and Esc close it.
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
-        let (lines, shown) = match self.console.load(Ordering::Relaxed) {
-            u64::MAX => (self.lines(self.width()).len(), usize::MAX),
-            size => {
-                let (cols, rows) = ((size >> 32) as i32, (size & 0xffff_ffff) as i32);
-                let lines = self.lines(self.width().min(cols)).len();
-                (lines, visible(lines, rows))
-            }
-        };
-        let last = lines.saturating_sub(shown);
         match press.nav {
-            Nav::Back | Nav::Enter => return ScreenAction::Close,
-            Nav::Up => self.first = self.first.saturating_sub(1),
-            Nav::Down => self.first = (self.first + 1).min(last),
-            _ => {}
+            Nav::Back | Nav::Enter => ScreenAction::Close,
+            Nav::Up | Nav::Down => self.scroll.press(press.nav),
+            _ => ScreenAction::Stay,
         }
-        ScreenAction::Stay
     }
 
     /// The panel's width before the console clips it.
@@ -122,67 +101,39 @@ impl StoryScreen {
 
     /// The text's lines in a panel `width` wide: the paragraphs wrapped, a blank line between
     /// (a margin of one cell each side, inside the panel's own).
-    fn lines(&self, width: i32) -> Vec<String> {
+    fn lines(&self, width: i32) -> Vec<Line> {
         let inner = (width - 6).max(8);
         if self.paragraphs.is_empty() {
-            return wrap(&ui(T::UNWRITTEN), inner);
+            let unwritten = wrap(&ui(T::UNWRITTEN), inner).into_iter();
+            return unwritten.map(|l| (l, TEXT_DIM)).collect();
         }
         let mut lines = Vec::new();
         for (i, paragraph) in self.paragraphs.iter().enumerate() {
             if i > 0 {
-                lines.push(String::new());
+                lines.push((String::new(), TEXT));
             }
-            lines.extend(wrap(paragraph, inner));
+            lines.extend(wrap(paragraph, inner).into_iter().map(|l| (l, TEXT)));
         }
         lines
     }
 
     pub fn draw(&self, console: &mut Console) {
-        let (cols, rows) = (console.cols() as i32, console.rows() as i32);
-        self.fit(cols as u32, rows as u32);
-        let width = self.width().min(cols);
+        let width = self.width().min(console.cols() as i32);
         let lines = self.lines(width);
-        let shown = visible(lines.len(), rows);
-        let panel = Panel::new(console, &self.title, width, shown as i32 + EXTRA);
+        let panel = Panel::new(console, &self.title, width, lines.len() as i32 + EXTRA);
         if !self.opening {
             super::info_tabs::draw_tabs(console, &panel, ScreenName::Story);
         }
-        let first = self.first.min(lines.len().saturating_sub(shown));
-        let x = panel.inner_x() + 1;
-        let color = if self.paragraphs.is_empty() {
-            TEXT_DIM
-        } else {
-            TEXT
-        };
-        for (line, y) in lines.iter().skip(first).take(shown).zip(panel.y + 2..) {
-            console.print(x, y, line, color);
-        }
-        if first > 0 {
-            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
-        }
-        if first + shown < lines.len() {
-            let y = panel.y + 2 + shown as i32;
-            console.print(panel.x + panel.w - 3, y, "↓", TEXT_DIM);
-        }
-        let keys = HINTS;
+        let (x, y) = (panel.inner_x() + 1, panel.y + 2);
+        self.scroll.text(console, (x, y), panel.h - EXTRA, &lines);
+        (self.scroll).arrows_around(console, panel.x + panel.w - 3, y);
         let close = if self.opening {
-            ui_with(T::CLOSE_CONTINUE, &[("confirm", Arg::text(keys.confirm))])
+            ui_with(T::CLOSE_CONTINUE, &[("confirm", Arg::text(HINTS.confirm))])
         } else {
             ui(T::CLOSE_ESC)
         };
-        let footer = if shown < lines.len() {
-            let scroll = ui_with(T::SCROLL, &[("up_down", Arg::text(keys.up_down()))]);
-            format!("{scroll}   {close}")
-        } else {
-            close
-        };
-        panel.footer(console, &footer);
+        panel.footer(console, &self.scroll.footer(false, close));
     }
-}
-
-/// How many of `lines` the panel shows at once in a console `rows` high.
-fn visible(lines: usize, rows: i32) -> usize {
-    lines.min((rows - EXTRA).max(1) as usize)
 }
 
 #[cfg(test)]
@@ -266,19 +217,19 @@ mod tests {
         let arrows = |t: &str| (t.matches('↑').count() - 1, t.matches('↓').count() - 1);
         assert_eq!(arrows(&top), (0, 1), "{top}");
         assert!(top.contains("scroll   Enter continue"), "{top}");
-        let last = all - visible(all, rows as i32);
+        let last = all - screen.scroll.rows().len();
         for _ in 0..all + 3 {
             assert_eq!(screen.handle(&Press::nav(Nav::Down)), ScreenAction::Stay);
         }
-        assert_eq!(screen.first, last, "stops at the end");
+        assert_eq!(screen.scroll.rows().start, last, "stops at the end");
         let bottom = shown(&screen, 80, rows).join("\n");
         assert_eq!(arrows(&bottom), (1, 0), "{bottom}");
         screen.handle(&Press::nav(Nav::Up));
-        assert_eq!(screen.first, last - 1);
+        assert_eq!(screen.scroll.rows().start, last - 1);
         for _ in 0..all {
             screen.handle(&Press::nav(Nav::Up));
         }
-        assert_eq!(screen.first, 0, "stops at the top");
+        assert_eq!(screen.scroll.rows().start, 0, "stops at the top");
     }
 
     #[test]

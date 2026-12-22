@@ -65,10 +65,6 @@ text = "Esc close"
 [footer_open]
 text = "{confirm:bare} replace or add   {erase:bare} remove   Esc done"
 
-# Before the close hint, when the list scrolls: `up_down`, the scroll keys.
-[footer_scroll]
-text = "{up_down:bare} scroll"
-
 # `name`, the command; `shown`, the key.
 [has_already]
 text = "{name:bare} has {shown:bare} already."

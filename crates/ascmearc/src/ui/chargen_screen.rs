@@ -379,11 +379,9 @@ impl ChoiceScreen {
         let panel = Panel::new(console, &self.step.title(), WIDTH, rows + 12);
         panel.glaze(console);
         let x = panel.inner_x();
-        let visible = (panel.h - 12).clamp(1, rows);
-        let first = (self.selected as i32 - visible + 1).clamp(0, rows - visible);
-        for row in first..first + visible {
-            let y = panel.y + 2 + row - first;
-            let i = row as usize;
+        let scroll = Scroll::showing(self.selected, panel.h - 12, rows as usize);
+        let top = panel.y + 2;
+        for (i, y) in scroll.rows().zip(top..) {
             let random = ui(T::RANDOM);
             let name = self
                 .choices
@@ -391,12 +389,7 @@ impl ChoiceScreen {
                 .map_or(random.as_str(), |c| c.name.as_str());
             panel.row(console, y, i == self.selected, name, "", 0);
         }
-        if first > 0 {
-            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
-        }
-        if first + visible < rows {
-            console.print(panel.x + panel.w - 3, panel.y + 2 + visible, "↓", TEXT_DIM);
-        }
+        scroll.arrows_around(console, panel.x + panel.w - 3, top);
         let footer_y = panel.y + panel.h - 2;
         let (description, details) = match self.choices.get(self.selected) {
             Some(c) => (c.description.clone(), c.details.clone()),
@@ -404,7 +397,7 @@ impl ChoiceScreen {
         };
         let lines = wrap(&description, panel.inner_w() - 2).into_iter().take(3);
         let text = (lines.map(|l| (l, TEXT_DIM))).chain(details.into_iter().map(|l| (l, TEXT)));
-        for (y, (line, color)) in (panel.y + 3 + visible..).zip(text) {
+        for (y, (line, color)) in (top + scroll.rows().len() as i32 + 1..).zip(text) {
             if y < footer_y - 1 {
                 console.print(x + 2, y, &line, color);
             }
