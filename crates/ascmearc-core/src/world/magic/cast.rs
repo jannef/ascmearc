@@ -320,8 +320,8 @@ impl World {
     /// check (`miscast.rs`), or the scroll read (used up, unless Scroll savant keeps it, said
     /// as read, and its type learned), or the wand's charge; what came of the check and the
     /// reading is kept on the cast. Whether it goes off: a cast that fizzles does not, nor a
-    /// scroll the reader fails to make out (`decipher.rs`) or no longer has, and the caller ends
-    /// the cast there, its time spent and nothing else.
+    /// scroll the reader fails to make out (`decipher.rs`), and the caller ends the cast there,
+    /// its time spent and nothing else.
     #[must_use]
     pub(in crate::world) fn pay_cast(&mut self, cast: &Cast<'_>) -> bool {
         match cast.pay {

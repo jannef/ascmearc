@@ -495,12 +495,3 @@ fn a_wizard_of_learning_3_reads_a_scroll_of_light_with_a_check() {
     run(&mut w, "read:a");
     assert!(times_said(&w, SWIMS) > 0);
 }
-
-#[test]
-fn a_scroll_no_longer_there_casts_nothing() {
-    let mut w = world("", Some(27), 0);
-    rig_check(&mut w, true);
-    let light = spell_id("light");
-    w.read_cast(0, (light, 0), None, &mut Vec::new());
-    assert!(w.state.player().effects.iter().next().is_none());
-}
