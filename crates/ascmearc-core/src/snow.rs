@@ -198,12 +198,15 @@ impl Cover<'_> {
         (density.saturating_sub(pack).min(packed - pack) * 255 / (packed - pack)) as u8
     }
 
-    /// The mark a step at `now` leaves on snow lying as `mark` makes it: all its water, its
-    /// density `tread` percent of the way to `packed`, so its depth falls with each step and
-    /// never reaches zero. Snow falling in this hour is told apart from it again as fresh
-    /// ([`Cover::fallen_since`] counts by the hour). Only on a cell with snow.
+    /// The mark a step at `now` leaves on snow lying as `mark` makes it: its water, its density
+    /// `tread` percent of the way to `packed`, so its depth falls with each step and never
+    /// reaches zero. This hour's snow stays out of the mark, loose on top: it counts as fallen
+    /// since ([`Cover::fallen_since`] counts by the hour). Only on a cell with snow.
     pub fn trodden(&self, mark: Option<&Mark>, now: GameTime, def: &SnowDef) -> Mark {
         let (water, deep) = self.lying(mark);
+        let loose = u32::try_from(self.fallen_since(now)).map_or(water, |w| w.min(water));
+        let water = water - loose;
+        let deep = deep.saturating_sub(depth(loose, self.pack.density));
         let packed = u64::from(def.packed) * MILLI;
         let mut density = u64::from(water) * 1000 * MILLI / u64::from(deep.max(1));
         if density < packed {
@@ -407,5 +410,36 @@ mod tests {
             255
         );
         assert_eq!(share(Some(&Mark::cleared(now))), 0, "none lies");
+    }
+
+    #[test]
+    fn a_step_while_it_snows_adds_no_water_and_never_loosens_the_snow() {
+        let d = def();
+        // 0.6 mm of water has fallen in this hour, 0.4 mm in the one before.
+        let cover = Cover {
+            pack: Pack {
+                water: 5000,
+                density: 200_000,
+            },
+            start: 0,
+            total: 1000,
+            hours: &[0, 400],
+        };
+        let now = GameTime::from_seconds(3600 + 1800);
+        let firm = Mark {
+            since: GameTime::from_seconds(60),
+            water: 4000,
+            density: 440_000,
+        };
+        for (mark, water) in [(Mark::cleared(now), 600), (firm, 5000)] {
+            let (mut mark, mut deep) = (mark, cover.lying(Some(&mark)).1);
+            for _ in 0..5 {
+                mark = cover.trodden(Some(&mark), now, &d);
+                let lying = cover.lying(Some(&mark));
+                assert_eq!(lying.0, water);
+                assert!(lying.1 <= deep, "{} after {deep}", lying.1);
+                deep = lying.1;
+            }
+        }
     }
 }

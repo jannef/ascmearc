@@ -378,6 +378,10 @@ mod tests {
         let pale = [trace(0.0), trace(linear(&green).y), trace(0.0)];
         assert_eq!(grid[0], cell('a', pale, [255; 3]));
         assert_eq!(grid[1], cell('b', [srgb(0.12); 3], [255; 3]));
+        // A centimetre trodden firm covers the ground whole, in the trodden tint, its glyph buried.
+        picture.map.1.ground[..5].copy_from_slice(&[5, 1, 0, 0, 255]);
+        let grid = picture.compose([2, 1], false);
+        assert_eq!(grid[0], cell('a', pale, [0.70, 0.74, 0.82].map(srgb)));
     }
 
     /// The camera's slide within a cell snaps to the nearest column.

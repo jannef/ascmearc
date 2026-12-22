@@ -59,9 +59,10 @@ pub(super) fn snow_falls(content: &Content) -> String {
     }
     let _ = writeln!(
         out,
-        "\nRain falls as snow at or below {} °C. Lying snow settles: each hour it closes {}% of \
-         the gap to {}% of its fresh depth. Above 0 °C it melts {} of water a day for every \
-         degree of warmth. Blood is hidden once {} cm of snow has fallen on it.",
+        "\nRain falls as snow at or below {} °C. Lying snow settles: each hour its density \
+         closes {}% of the gap to settled snow's, which lies {}% as deep as fresh snow. Above \
+         0 °C it melts {} of water a day for every degree of warmth. Blood is hidden once {} cm \
+         of snow has fallen on it.",
         snow.snow_below,
         snow.settle,
         u32::from(snow.fresh) * 100 / u32::from(snow.settled.max(1)),
@@ -71,8 +72,9 @@ pub(super) fn snow_falls(content: &Content) -> String {
     if snow.tread > 0 {
         let _ = writeln!(
             out,
-            "\nEach step packs the snow it lands in: it closes {}% of the gap to {}% of its fresh \
-             depth, keeping all its water.",
+            "\nEach step packs the snow it lands in, keeping all its water: its density \
+             closes {}% of the gap to firmly trodden snow's, which lies {}% as deep as fresh snow. \
+             Snow that fell since the clock last struck the hour is not packed yet.",
             snow.tread,
             u32::from(snow.fresh) * 100 / u32::from(snow.packed.max(1)),
         );
