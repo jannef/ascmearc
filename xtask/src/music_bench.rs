@@ -19,7 +19,6 @@ use std::time::{Duration, Instant};
 use ascmearc_audio::ahead::Ahead;
 use ascmearc_audio::priority::{self, Qos};
 use ascmearc_audio::{Command, Mixer, Supply};
-use ascmearc_core::content::Content;
 use ascmearc_engine::{BUS_MUSIC, BUSES, Mark, MixParams, RenderAhead, Stream};
 use ascmearc_music::{Band, MusicStream, Part, Quality, TimedScore};
 use ascmearc_synth::Crew;
@@ -87,9 +86,8 @@ pub(crate) fn bench(
 ) -> Result<(), String> {
     // The clock stands in for CoreAudio's real-time thread.
     priority::raise();
-    let files = ascmearc_assets::files();
-    let content = Content::load(&files).map_err(|e| format!("the content does not load: {e}"))?;
-    let piece = (content.music().all().iter())
+    let music = crate::sfx::shipped_music()?;
+    let piece = (music.all().iter())
         .find(|piece| piece.id == "rheingold_vorspiel")
         .ok_or("no Vorspiel")?;
     let timed = TimedScore::build(&piece.packed, rate, quality)

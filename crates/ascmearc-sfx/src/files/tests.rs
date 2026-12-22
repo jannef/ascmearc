@@ -1,5 +1,6 @@
-//! The sound files' tests: the shipped numbers, the files, and each refusal naming its file. Each range of the vocabulary is the synthesiser's to test
-//! (`ascmearc-synth`'s `check_tests.rs`); here only that its refusal reaches the file.
+//! The sound files' tests: the shipped numbers, the files, and each refusal naming its file. Each
+//! range of the vocabulary is the synthesiser's to test (`ascmearc-synth`'s `check_tests.rs`);
+//! here only that its refusal reaches the file.
 
 use super::*;
 use crate::Category;
@@ -21,29 +22,41 @@ decay = 0.03
 ";
 
 /// Files as the content hands them over: `(path, text)`, the base folder's before a campaign's.
-type Files = BTreeMap<(bool, String), String>;
+pub(super) type Files = BTreeMap<(bool, String), String>;
 
-fn insert(files: &mut Files, path: &str, text: &str) {
+pub(super) fn insert(files: &mut Files, path: &str, text: &str) {
     files.insert((path.starts_with("campaigns/"), path.into()), text.into());
 }
 
-fn load(files: &Files) -> Result<Sounds, Refused> {
-    Sounds::load((files.iter()).map(|((_, path), text)| (path.as_str(), text.as_str())))
+/// The files under `dir`, as a loader takes them.
+pub(super) fn under<'a>(files: &'a Files, dir: &str) -> Vec<(&'a str, &'a str)> {
+    (files.iter().filter(|((_, path), _)| path.contains(dir)))
+        .map(|((_, path), text)| (path.as_str(), text.as_str()))
+        .collect()
+}
+
+pub(super) fn load(files: &Files) -> Result<Sounds, Refused> {
+    Sounds::load(under(files, "data/sounds/"))
+}
+
+/// The files of `assets/<dir>/` as they ship.
+pub(super) fn shipped_files(dir: &str) -> Files {
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+    let mut files = Files::new();
+    for entry in std::fs::read_dir(assets.join(dir)).expect("the folder") {
+        let path = entry.expect("a file").path();
+        let name = path.file_name().expect("a name").to_string_lossy();
+        if name.ends_with(".abc") || (name.ends_with(".toml") && name != "README.toml") {
+            let text = std::fs::read_to_string(&path).expect("reads");
+            insert(&mut files, &format!("{dir}/{name}"), &text);
+        }
+    }
+    files
 }
 
 /// The sounds as they ship.
 pub(super) fn shipped() -> Sounds {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/data/sounds");
-    let mut files = Files::new();
-    for entry in std::fs::read_dir(dir).expect("the folder") {
-        let path = entry.expect("a file").path();
-        let name = path.file_name().expect("a name").to_string_lossy();
-        if name.ends_with(".toml") && name != "README.toml" {
-            let text = std::fs::read_to_string(&path).expect("reads");
-            insert(&mut files, &format!("data/sounds/{name}"), &text);
-        }
-    }
-    load(&files).expect("the shipped sounds load")
+    load(&shipped_files("data/sounds")).expect("the shipped sounds load")
 }
 
 /// The shipped limits and mix files, with the sound files `sounds` (`(path, text)`).

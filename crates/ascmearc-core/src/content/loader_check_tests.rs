@@ -1,7 +1,7 @@
 //! The loader's whole-set checks: every file read, the ids the engine names, and
 //! `gear_condition.toml`'s keys, on the built-in set with one file changed.
 
-use super::{Content, ContentFiles};
+use super::{Content, ContentFiles, is_content_file};
 use crate::test_support::{builtin, refused};
 
 fn load_err(files: &ContentFiles) -> String {
@@ -26,6 +26,29 @@ fn a_file_no_loader_reads_is_refused() {
     let mut files = ContentFiles::builtin();
     files.insert("data/town/README.toml", "# notes\n");
     Content::load(&files).expect("a README is no content");
+}
+
+#[test]
+fn the_sounds_and_the_music_are_the_clients() {
+    // Broken ones load here, and saves stay valid: the client reads and refuses them.
+    let mut files = ContentFiles::builtin();
+    files.insert("data/sounds/map.toml", "no map");
+    files.insert("music/cues.toml", "no cues");
+    files.insert("music/more/t.toml", "no piece");
+    let content = Content::load(&files).expect("the simulation reads neither");
+    let fingerprint = |content: &Content| content.fingerprint_for("showcase");
+    assert_eq!(fingerprint(&content), fingerprint(&builtin()));
+}
+
+#[test]
+fn only_toml_and_the_scores_are_content() {
+    assert!(is_content_file("data/creatures/rat.toml"));
+    assert!(is_content_file("music/t.toml"));
+    assert!(is_content_file("music/t.abc"));
+    assert!(!is_content_file("music/README.md"));
+    assert!(!is_content_file("music/more/t.abc"));
+    assert!(!is_content_file("data/t.abc"));
+    assert!(!is_content_file("campaigns/showcase/music/t.abc"));
 }
 
 #[test]

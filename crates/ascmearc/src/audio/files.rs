@@ -1,20 +1,30 @@
-//! The sound files as the client loads them, beside the content: `ascmearc_sfx::files` reads and
-//! checks them, and here what the event map names of the simulation gets its numbers, each
-//! refusal the map's.
+//! The sound files and the music as the client loads them, beside the content:
+//! `ascmearc_sfx::files` reads and checks them, and here what the event map names of the
+//! simulation gets its numbers, each refusal the map's.
 
 use ascmearc_core::content::{Content, ContentError, ContentFiles};
 use ascmearc_core::noise::{SoundKind, Volume};
 use ascmearc_core::perception::SeenActor;
-use ascmearc_sfx::files::{Happening, Key, SoundMap, Sounds, Trigger};
+use ascmearc_sfx::files::music::Pieces;
+use ascmearc_sfx::files::{Happening, Key, Refused, SoundMap, Sounds, Trigger};
 
-/// The sounds of `files`, whose content is loaded.
-pub fn load(files: &ContentFiles, content: &Content) -> Result<Sounds, ContentError> {
-    (Sounds::load(files.table("sounds")))
-        .and_then(|mut sounds| {
-            sounds.resolve(|key, name| ids(content, key, name))?;
-            Ok(sounds)
-        })
-        .map_err(|e| files.blame(ContentError::new(&e.file, e.message)))
+/// The sounds and the pieces of `files`, whose content is loaded.
+pub fn load(files: &ContentFiles, content: &Content) -> Result<(Sounds, Pieces), ContentError> {
+    // The embedded pieces, packed when the game was built (docs/dev/music.md).
+    #[cfg(feature = "packed-music")]
+    let ahead = ascmearc_assets::packed_music();
+    #[cfg(not(feature = "packed-music"))]
+    let ahead = Vec::new();
+    let load = || {
+        let mut sounds = Sounds::load(files.table("sounds"))?;
+        sounds.resolve(|key, name| ids(content, key, name))?;
+        let mut music = Pieces::load(files.under("music/"), &sounds, &ahead)?;
+        music.check_performers(|id| {
+            (content.creature_id(id)).is_some_and(|c| content.creature(c).performs.is_some())
+        });
+        Ok((sounds, music))
+    };
+    load().map_err(|e: Refused| files.blame(ContentError::new(&e.file, e.message)))
 }
 
 /// The numbers of what `key` calls `name`, or why it has none ([`SoundMap::resolve`]).

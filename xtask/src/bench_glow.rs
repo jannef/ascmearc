@@ -77,7 +77,7 @@ fn level() -> String {
 }
 
 /// Copies the TOML files under `from` to `to`, keeping the paths, and the music's ABC scores
-/// beside their performance files (`content/music/load.rs` refuses a performance without one).
+/// beside their performance files (`ascmearc-sfx`'s `files/music/load.rs` refuses a performance without one).
 fn copy_toml(from: &Path, to: &Path) -> Result<(), String> {
     let entries = std::fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))?;
     for entry in entries {

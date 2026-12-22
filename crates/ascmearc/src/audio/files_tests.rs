@@ -20,7 +20,7 @@ fn shipped(happening: &Happening) -> Vec<String> {
 fn with_map(map: &str) -> Result<Sounds, ContentError> {
     let mut files: ContentFiles = ascmearc_assets::files();
     files.insert("data/sounds/map.toml", map);
-    load(&files, &CONTENT)
+    load(&files, &CONTENT).map(|(sounds, _)| sounds)
 }
 
 #[test]
@@ -247,34 +247,54 @@ sound = "door"
 
 #[test]
 fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
+    let score = include_str!("../../../../assets/music/fixture.abc");
+    let score = score.replacen("C,4 |", "C,4 C, |", 1);
     for (path, text, says) in [
         (
-            "map.toml",
+            "data/sounds/map.toml",
             "[[on]]\nevent = \"dance\"\n",
             "TOML parse error at line 2",
         ),
         (
-            "map.toml",
+            "data/sounds/map.toml",
             "[[on]]\nevent = \"step\"\nterrain = \"lava_lake\"\nsound = \"step\"\n",
             "no terrain is `lava_lake`",
         ),
         (
-            "interface.toml",
+            "data/sounds/interface.toml",
             "[[sound]]\nid = 3\n",
             "TOML parse error at line 1",
         ),
+        // A bar with a beat too many, on the score's line 17.
+        ("music/fixture.abc", &score, ": 17:"),
     ] {
         let mut files = ascmearc_assets::files();
         let stamp = ModStamp {
             id: "loud".into(),
             version: "1".into(),
         };
-        let path = format!("data/sounds/{path}");
-        files.overlay(stamp, [(path.as_str(), text)]);
+        files.overlay(stamp, [(path, text)]);
         let Err(error) = GameContent::load(&files) else {
             panic!("{path} is refused");
         };
         assert!(error.contains(&format!("mods/loud/{path}: ")), "{error}");
         assert!(error.contains(says), "{error}");
+    }
+}
+
+#[test]
+fn a_cue_for_a_creature_that_does_not_perform_warns() {
+    // No creature of the content's (a world without the organist's campaign), or one that makes
+    // no music. The game logs it and `cargo xtask music --check` fails on it.
+    assert!(GAME.2.warnings().is_empty(), "{:?}", GAME.2.warnings());
+    let cues = include_str!("../../../../assets/music/cues.toml");
+    for creature in ["bagpiper", "rat"] {
+        let mut files = ascmearc_assets::files();
+        let cues = cues.replacen("\"organist\"", &format!("\"{creature}\""), 1);
+        files.insert("music/cues.toml", &cues);
+        let music = GameContent::load(&files).expect("loads").2;
+        let warnings = music.warnings();
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].starts_with(&format!("music/cues.toml: `{creature}`")));
     }
 }

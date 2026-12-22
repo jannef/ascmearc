@@ -275,13 +275,14 @@ volume; the loop is not exported; a unison or a note with its own ramps takes a 
 
 ## The loader
 
-`crates/ascmearc-core/src/content/music/` loads `assets/music/` with the content, after the
-sounds, whose music-category patches it plays. A piece is `<id>.abc` with `<id>.toml`; one
-without the other, a folder under `music/`, or a score named `limits`, `defaults`, `cues`, or
-`README` fails the load. `limits.toml` and `defaults.toml` are required once there is a piece;
-`cues.toml` says which piece plays where (`[[cue]]`: a `place`, `"title"` or `"death"`, or a
-`performer`, a creature type), each once. `assets/music/README.toml`
-is the authors' reference to every key.
+`crates/ascmearc-sfx/src/files/music/` loads `assets/music/` after the sounds, whose music-category
+patches it plays; the client loads both at start, beside the content
+(`crates/ascmearc/src/audio/files.rs`). The simulation reads neither. A piece is `<id>.abc` with
+`<id>.toml`; one without the other, a folder under `music/`, or a score named `limits`, `defaults`,
+`cues`, or `README` fails the load. `limits.toml` and `defaults.toml` are required once there is a
+piece; `cues.toml` says which piece plays where (`[[cue]]`: a `place`, `"title"` or `"death"`, or a
+`performer`, a creature type), each once. `assets/music/README.toml` is the authors' reference to
+every key.
 
 **The checks, in order**, each refusal naming its file and, where it has one, its line: every
 patch, named or not; the performance file and the compile; the join of its halves; the score's
@@ -301,7 +302,7 @@ runs the loader over the embedded pieces and stores each packed piece with a has
 it was made from. At load a piece is taken as packed only when that hash matches the texts being
 loaded; any other (a mod's, an edit) is compiled at load. The checks that read every piece run
 at load either way. An error fails the build with the load's message. Off by default: it builds
-ascmearc-core a second time, for the host (`docs/dev/merging.md` "One build of ascmearc-core").
+the loader and the crates below it a second time, for the host.
 
 ### The performance file
 
@@ -313,9 +314,9 @@ contract is their types and checks. Who checks what:
 | Check | Where |
 |---|---|
 | the score's own fields, and a `[[score.voice]]` for each voice | `ascmearc-score` |
-| every `[[play.voice]]` names a voice of the score once, and each has one | core, the join |
+| every `[[play.voice]]` names a voice of the score once, and each has one | `ascmearc-sfx`, the join |
 | each voice's patch, its voices, the hall | `ascmearc-music`, `pack` |
-| game policy: `channels`, the pool, the sizes | core, the loader |
+| game policy: `channels`, the pool, the sizes | `ascmearc-sfx`, the loader |
 
 ### The check
 

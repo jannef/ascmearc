@@ -11,13 +11,15 @@ repository.workspace = true
 
 [dependencies]
 ascmearc-core.workspace = true
+# The packed pieces' type, with `packed-music`.
+ascmearc-sfx = { workspace = true, features = ["serde"], optional = true }
 serde.workspace = true
 toml.workspace = true
 
-# The font subsetter, built and run only with `font-subset` (`font_subset.rs`); the core, built
-# for the build script and run to pack the music only with `packed-music` (`packed_music.rs`).
+# The font subsetter, built and run only with `font-subset` (`font_subset.rs`); the
+# music's loader, run to pack the music only with `packed-music` (`packed_music.rs`).
 [build-dependencies]
-ascmearc-core = { workspace = true, optional = true }
+ascmearc-sfx = { workspace = true, features = ["serde"], optional = true }
 read-fonts = { workspace = true, optional = true }
 skera = { workspace = true, optional = true }
 
@@ -30,12 +32,11 @@ showcase = []
 # place of 3.3 MB); the web build turns it on through the game's own `font-subset` feature
 # (docs/dev/rendering.md, "The font").
 font-subset = ["dep:read-fonts", "dep:skera"]
-# The music compiled and packed at build time: `Content::load` takes each embedded piece as packed
-# in place of compiling it (a mod's file is still compiled at load). Off by default: the build
-# script then builds ascmearc-core a second time, for the host, so a dev build stays one build of
-# it (docs/dev/merging.md); the web build and the release builds turn it on
-# (docs/dev/music.md, "Packed at build time").
-packed-music = ["dep:ascmearc-core"]
+# The music compiled and packed at build time (`packed_music`): the game takes each embedded piece
+# as packed in place of compiling it (a mod's file is still compiled at load). Off by default: the
+# build script then builds the score, music and synthesiser crates for the host; the web build and
+# the release builds turn it on (docs/dev/music.md, "Packed at build time").
+packed-music = ["dep:ascmearc-sfx"]
 
 [lints]
 workspace = true

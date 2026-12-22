@@ -41,6 +41,7 @@ use crate::write_file as write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use ascmearc_sfx::files::music::Pieces;
 use ascmearc_sfx::files::{SoundLimits, SoundMix, Sounds};
 use ascmearc_sfx::{Category, GameSound, Mix, validate, validate_mix};
 use ascmearc_synth::sound::PatchLimits;
@@ -237,6 +238,12 @@ fn game_form(table: &toml::Table) -> bool {
 /// The game's own sounds, as they ship.
 pub(crate) fn shipped() -> Result<Sounds, String> {
     Sounds::load(ascmearc_assets::files().table("sounds")).map_err(|e| e.to_string())
+}
+
+/// The game's own pieces, as they ship, compiled here.
+pub(crate) fn shipped_music() -> Result<Pieces, String> {
+    let files = ascmearc_assets::files();
+    Pieces::load(files.under("music/"), &shipped()?, &[]).map_err(|e| e.to_string())
 }
 
 /// The limits the sounds at `from` are checked against and the loudness they are rendered at:

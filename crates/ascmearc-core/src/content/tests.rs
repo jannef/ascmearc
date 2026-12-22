@@ -12,7 +12,7 @@ fn builtin_content_loads() {
 }
 
 /// What a test's own load leaves out (`ContentFiles::builtin`) is another language and nothing
-/// else, and the music packed ahead is the music the shared content compiled.
+/// else.
 #[test]
 fn a_tests_own_load_is_the_shared_content_in_english() {
     let (own, mut shipped) = (ContentFiles::builtin(), ContentFiles::shipped());
@@ -20,8 +20,6 @@ fn a_tests_own_load_is_the_shared_content_in_english() {
     assert!(own.files == shipped.files, "the same files");
     let own = Content::load(&own).expect("content");
     let shared = crate::test_support::builtin();
-    assert_eq!(own.music().all(), shared.music().all());
-    assert_eq!(own.music().warnings(), shared.music().warnings());
     let codes = |c: &Content| {
         c.languages()
             .map(|l| l.code().to_string())

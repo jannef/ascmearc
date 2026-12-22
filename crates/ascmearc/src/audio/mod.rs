@@ -45,8 +45,8 @@ use crate::frontend::{
 use crate::game::{Game, GameContent};
 use crate::render::rng::Rng;
 use crate::settings::AudioSettings;
-use ascmearc_core::content::music::Place;
 use ascmearc_sfx::files::Sounds;
+use ascmearc_sfx::files::music::Place;
 use ascmearc_sfx::{Category, Mix};
 pub use files::load;
 pub use makers::{MUSIC, MusicMaker, SetMaker};
@@ -137,7 +137,7 @@ impl Sound {
     /// Reads the run's last shown turn, once: what the player perceived happen in it, for the
     /// frame to play. `motion` is the effect's switch: without it every moment is the turn's
     /// start. Nothing of it reaches the simulation.
-    pub fn turn(&mut self, run: Option<&Tracked<Game>>, sounds: &Sounds, motion: bool) {
+    pub fn turn(&mut self, run: Option<&Tracked<Game>>, content: &GameContent, motion: bool) {
         let Some(run) = run else {
             (self.applied, self.shown, self.placed) = (None, None, None);
             self.known.clear();
@@ -162,8 +162,8 @@ impl Sound {
             return;
         }
         let since = self.levels.get(level).copied().unwrap_or(self.clock);
-        self.placed = music::heard(run, since);
-        self.shown = Some(turn::happenings(run, sounds, motion, &mut self.known));
+        self.placed = music::heard(run, &content.2, since);
+        self.shown = Some(turn::happenings(run, &content.1, motion, &mut self.known));
     }
 
     /// The maker the host renders the set's buffers with, asked for once when it starts; none
@@ -406,7 +406,7 @@ fn mix_params(content: &GameContent) -> MixParams {
         wake: mix.setup.wake as f32,
         cache_mb: sounds.limits().cache_mb as f32,
         resume_fade: mix.music.resume_fade as f32,
-        music_kib: content.0.music().limits().music_kib,
+        music_kib: content.2.limits().music_kib,
         ahead: RenderAhead {
             lead: mix.music.ahead.lead as f32,
             spare_cores: mix.music.ahead.spare_cores,

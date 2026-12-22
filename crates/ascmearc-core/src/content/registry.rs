@@ -172,8 +172,6 @@ content! {
         pub(super) run_climates: BTreeMap<String, Climate>,
         /// Particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
         pub(super) particles: Particles,
-        /// The pieces, compiled and packed (`music/`): presentation only.
-        pub(super) music: Pieces,
         pub(super) skills: SkillBook,
         /// The faiths (`data/faiths/`): none without the files.
         pub(super) faiths: Faiths,
@@ -344,7 +342,6 @@ content! {
             content.sky = files.one("data/sky.toml", sky::parse)?;
             // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
             content.particles = particles::load(files)?;
-            content.music = music::load(files)?;
         }
         rules climate: Climate => climate;
         rules actions: ActionCosts => action_costs;
@@ -496,12 +493,6 @@ content! {
             spell_type::lay_immunities(&mut content);
             // A status's form is a creature type that may take it.
             content.check_forms()?;
-            // The music's cues name performers (music/cues.toml).
-            let mut music = std::mem::take(&mut content.music);
-            music.check_performers(|id| {
-                (content.creatures.named(id)).is_some_and(|c| c.performs.is_some())
-            });
-            content.music = music;
             content.load_gems(files)?;
             // Recipes after stock, terrain, and gems: a stock part's materials must be the
             // profession's, and an ornament needs the result's ornament part.

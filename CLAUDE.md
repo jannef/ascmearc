@@ -58,10 +58,10 @@ screen, a scenario, a dump layer, or an action. For example:
 ```
 crates/ascmearc-fi     plain Rust, no dependency: Finnish nominal inflection by Kotus class, a typed API (Word, Case, Number, Possessive); lang's `fi` uses it (docs/dev/localization.md)
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
-crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 text to an event list, and its MIDI export (docs/dev/music.md; core's music loader and xtask use it)
-crates/ascmearc-music  plain Rust between score and synth: a piece packed, timed for a rate, and walked into the player (docs/dev/music.md; used by core, the client's audio, the worklet, and xtask)
+crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 text to an event list, and its MIDI export (docs/dev/music.md; sfx's music loader and xtask use it)
+crates/ascmearc-music  plain Rust between score and synth: a piece packed, timed for a rate, and walked into the player (docs/dev/music.md; used by sfx, the client's audio, the worklet, and xtask)
 crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; sfx loads the sound files into its types, xtask renders them)
-crates/ascmearc-sfx    the game's side of a sound on the synth: its place in the mix (category, priority, ...), the sound files' form and loader, the event map, and the sound set the host's set-up thread renders (docs/dev/audio.md)
+crates/ascmearc-sfx    the game's side of a sound on the synth: its place in the mix (category, priority, ...), the sound files' and the music's loaders, the event map, and the sound set the host's set-up thread renders (docs/dev/audio.md)
 crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)

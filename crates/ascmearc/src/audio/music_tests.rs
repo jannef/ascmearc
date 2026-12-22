@@ -21,23 +21,23 @@ const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
 
 /// The Vorspiel's number: its index among the content's pieces.
 fn vorspiel(content: &GameContent) -> u32 {
-    let (index, piece) = content.0.music().cue(Place::Title).expect("a title cue");
+    let (index, piece) = content.2.cue(Place::Title).expect("a title cue");
     assert_eq!(piece.id, "rheingold_vorspiel");
     index as u32
 }
 
 /// The death music's number.
 fn death(content: &GameContent) -> u32 {
-    let (index, piece) = content.0.music().cue(Place::Death).expect("a death cue");
+    let (index, piece) = content.2.cue(Place::Death).expect("a death cue");
     assert_eq!(piece.id, "wagner_death");
     index as u32
 }
 
 /// The tavern's set's number: the organist's cue, loaded after the places' pieces.
 fn tavern(content: &GameContent) -> u32 {
-    let performer = &content.0.music().performers()[0];
+    let performer = &content.2.performers()[0];
     assert_eq!(performer.piece, "tavern_set");
-    (content.0.music().all().iter())
+    (content.2.all().iter())
         .position(|p| p.id == "tavern_set")
         .expect("the set") as u32
 }
@@ -189,7 +189,7 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
             panic!("{first:?}");
         };
         assert_eq!((*piece, *kind), (number, MUSIC));
-        let packed = &content.0.music().all()[number as usize].packed;
+        let packed = &content.2.all()[number as usize].packed;
         assert_eq!(
             bytes[..],
             ascmearc_music::request(Quality::Auto, packed)[..]
@@ -306,7 +306,7 @@ fn another_music_quality_loads_the_pieces_again() {
         let StreamCommand::Load { piece, bytes, .. } = command else {
             panic!("{streams:?}");
         };
-        let packed = &content.0.music().all()[*piece as usize].packed;
+        let packed = &content.2.all()[*piece as usize].packed;
         assert_eq!(bytes[..], ascmearc_music::request(Quality::MAX, packed)[..]);
     }
     assert!(
@@ -326,7 +326,7 @@ fn another_music_quality_loads_the_pieces_again() {
 fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
     let content = GAME.clone();
     let piece = vorspiel(&content);
-    let packed = &content.0.music().all()[piece as usize].packed;
+    let packed = &content.2.all()[piece as usize].packed;
     let sound = Sound::new(false);
     let mut makers = sound.streams();
     assert_eq!(makers.len(), 1);

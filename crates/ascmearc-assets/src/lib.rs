@@ -42,18 +42,18 @@ pub const FONT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/font-subset.tt
 #[cfg(not(feature = "font-subset"))]
 pub const FONT: &[u8] = FULL_FONT;
 
-/// The content compiled into the binary from `assets/`, its texts borrowed from the binary; with
-/// the `packed-music` feature, with its music packed at build time
-/// ([`ContentFiles::insert_prepacked`]).
+/// The content compiled into the binary from `assets/`, its texts borrowed from the binary.
 pub fn files() -> ContentFiles {
     let mut files = ContentFiles::default();
     for (path, text) in embedded::FILES {
         files.insert_static(path, text);
     }
-    #[cfg(feature = "packed-music")]
-    files.insert_prepacked(packed::packed_music());
     files
 }
+
+/// The embedded music, packed at build time, for `ascmearc_sfx::files::music::Pieces::load`.
+#[cfg(feature = "packed-music")]
+pub use packed::packed_music;
 
 /// Loads the built-in content.
 pub fn content() -> Result<Content, ContentError> {
@@ -91,18 +91,15 @@ mod tests {
     }
 
     /// The pieces packed at build time are what the load packs from the same files, each with
-    /// the hash of those files' texts (so the load takes it), and the ones the content holds.
+    /// the hash of those files' texts (so the load takes it).
     #[cfg(feature = "packed-music")]
     #[test]
     fn the_music_packed_at_build_time_is_the_loads() {
-        let mut plain = files();
-        plain.insert_prepacked(Vec::new());
-        let at_load = ascmearc_core::content::music::prepack(&plain).expect("packs");
-        let built = packed::packed_music();
-        assert!(!built.is_empty());
-        assert_eq!(built, at_load);
-        let content = content().expect("loads");
-        let held: Vec<_> = built.into_iter().map(|p| p.piece).collect();
-        assert_eq!(content.music().all(), held);
+        let files = files();
+        let sounds = ascmearc_sfx::files::Sounds::load(files.table("sounds")).expect("they load");
+        let music = files.under("music/");
+        let at_load = ascmearc_sfx::files::music::prepack(music, &sounds).expect("packs");
+        assert!(!at_load.is_empty());
+        assert_eq!(packed_music(), at_load);
     }
 }
