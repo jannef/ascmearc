@@ -470,10 +470,15 @@ fn plucked(w: &World) -> usize {
         .count()
 }
 
-/// A kobold east of the player shoots one arrow at them, its attack roll rigged to come to
-/// `rolled`; the attack's strike.
+/// A kobold east of the player shoots one arrow at them ([`shot_by`]).
 fn shot_at(w: &mut World, rolled: Rolled) -> Option<Strike> {
-    let shooter = super::class_active_tests::beside(w, "kobold", 50);
+    let shooter = beside(w, "kobold", 50);
+    shot_by(w, shooter, rolled)
+}
+
+/// `shooter` shoots one arrow at the player, its attack roll rigged to come to `rolled`; the
+/// attack's strike.
+fn shot_by(w: &mut World, shooter: ActorId, rolled: Rolled) -> Option<Strike> {
     let player = w.state.player;
     let content = w.content().clone();
     let arrow = content.object_id("arrow").expect("arrows");
@@ -552,6 +557,32 @@ fn a_caught_shot_falls_at_the_feet() {
 fn a_caught_shot_is_told() {
     let (w, _, _) = caught(Rolled::Hit);
     assert_eq!(plucked(&w), 1, "{:?}", w.action.news);
+}
+
+/// A sneak shot, by a shooter under Savage: caught, it neither loses what Fǣgerfōt gathered nor
+/// spends Savage, as a hit would.
+#[test]
+fn a_caught_shot_counts_as_a_miss_for_both_sides() {
+    let mut w = ascetic(40);
+    set_stamina(&mut w, 10);
+    let content = w.content.clone();
+    let (player, shooter) = (w.state.player, beside(&mut w, "kobold", 50));
+    let feet = content.slot_id("feet").expect("the feet");
+    let boots = content.unique("faegerfot").expect("Fǣgerfōt").stack.clone();
+    let me = w.player_mut();
+    let at = me.inventory.len();
+    me.edit(&content).inventory.push(boots, &content);
+    me.edit(&content).inventory.put_on(&[feet], at, &content);
+    me.rare_mut().gathered = Some(Gathered::Dodge(7));
+    let status = |id: &str| content.status_id(id).expect(id);
+    w.afflict(player, status("stunned"), 1, None, &mut Vec::new());
+    w.afflict(shooter, status("savage"), 2, None, &mut Vec::new());
+    shot_by(&mut w, shooter, Rolled::Hit);
+    assert_eq!(plucked(&w), 1);
+    let gathered = w.state.player().rare().gathered;
+    assert_eq!(gathered, Some(Gathered::Dodge(8)));
+    let savage = w.state.actors[&shooter].effects.get(status("savage"));
+    assert_eq!(savage.map(|e| e.severity), Some(2));
 }
 
 #[test]
