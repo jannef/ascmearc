@@ -38,8 +38,8 @@
 //!   them ("The giant rat bites you. You feel sick."); a status ending ("The bleeding stops.") is
 //!   only logged and lets a rest go on. Nothing is said of a creature's statuses but its death
 //!   ("The giant rat bleeds to death."); look mode shows those that show.
-//! - **Cures**: [`World::cure`] ends what a named means cures (`cured_by`: a bandage stops the
-//!   bleeding; diseases list their own), for the Heal skill, potions, and priests to use.
+//! - **Cures**: [`World::cure`] ends what a named means cures (`cured_by`: magical healing stops
+//!   bleeding; diseases list their own), for potions, remedies eaten, and priests.
 //! - **Endings**: a status that ends, worn off or cured, may be followed by another (`follows`;
 //!   buffs, hexes, and cooldowns are `world/health/buff.rs`).
 
@@ -207,10 +207,8 @@ impl World {
     }
 
     /// Cures actor `id` with `cure`, a means named in the statuses' and diseases' `cured_by`
-    /// (`bandage`, `remove_disease`): every status of its that the means cures ends (and what
-    /// `follows` it begins), and every disease (showing or not). Returns whether any did. Eating
-    /// a remedy applies its cures (`world/health/eat.rs`); the Heal skill's bandaging, potions,
-    /// and priests will too.
+    /// (`antidote`, `remove_disease`): every status of its that the means cures ends (and what
+    /// `follows` it begins), and every disease (showing or not). Returns whether any did.
     pub(crate) fn cure(&mut self, id: ActorId, cure: &str, events: &mut Vec<Event>) -> bool {
         let content = self.content.clone();
         let Some(actor) = self.state.actors.get_mut(&id) else {

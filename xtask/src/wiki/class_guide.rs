@@ -126,7 +126,7 @@ const GUIDES: &[Guide] = &[
         kind: Kind::Folk,
         role: "Everyday folk",
         difficulty: "Hard",
-        plays: "A club and a few turnips. Levels come quickest, and their bonus talents come from any tree.",
+        plays: "A club and a few turnips. They learned one trade growing up, picked by chance.",
     },
     Guide {
         id: "craftsperson",

@@ -43,7 +43,7 @@ silent = { text = "Taivaan Sammakot eivät vastaa", of = "17dafe" }
 
 [glimmering]
 description = { text = "Maahisten Valo, kiveen kätketty: tekeminen, uteliaisuus ja sairaiden hoito. Se ei käännytä ketään pois.", of = "4cdea1" }
-altar_description = { text = "Se on Hohteen: sen päällä hehkuu kide sinipunaisen valkoisena.", of = "e87371" }
+altar_description = { text = "Se on Hohteen: sen päällä hehkuu kristalli sinipunaisen valkoisena.", of = "e87371" }
 
 [glimmering.piety]
 favoured = { text = "Kivi hohtaa sinulle.", of = "c5fdb9" }

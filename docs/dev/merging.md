@@ -5,12 +5,10 @@ sections your job needs before opening a PR.
 
 ## When to merge main
 
-- **Branches must be up to date to merge** (the owner, 2026-12-21; `main`'s protection is
-  `strict`; there is no merge queue). `ops/agents/merge-check.sh --merge` brings a PR that is
-  behind `main` up to date itself (`gh pr update-branch`, a merge commit), waits for the required
-  checks on the new head, checks it again, and merges pinned to that head. A finisher or author
-  merges main by hand only when that update conflicts (the script says so). A red `main` is fixed
-  before anything else.
+- **Branches need not be up to date to merge** (the owner, 2026-12-22: "just accept main breaking
+  sometimes"; requiring it cost every waiting PR a CI run per merge). Merge main into a branch only
+  for a conflict. Whoever merges looks at `main`'s CI after; a red `main` is fixed before anything
+  else merges.
 - **Conflicts**: resolve, push at once, and let CI check it.
 - **The full check list** (CLAUDE.md "Verification") runs once, before the PR opens.
 - **Keep PRs small**: one feature per PR.
@@ -53,15 +51,15 @@ add it to the script's `read_by` list; when a job starts reading more, widen its
   failing check, a conflict, a file list that differs from the PR's, a file only a merge commit
   changed, a **revert** (below), a code PR without a `Review` comment, or a draft. What each merge
   commit on the branch changed by hand is printed as a warning: read it, a resolution that dropped
-  main's work fails nothing. `--merge` first updates a PR that is behind `main`, checks again, then squash-merges the
-  head it checked; `--no-wait` reads CI as it
+  main's work fails nothing. It warns of the files `main`
+  changed since the branch did: read those as merged. `--merge` squash-merges the head it checked; `--no-wait` reads CI as it
   stands; `--local REF [--onto MAIN]` runs the merge-tree, scope, merge-commit, and revert checks without
   GitHub. `--help` lists the rest.
 - A fix made only inside a merge commit's conflict resolution fails the scope check. Only the
   integrator lets it through, when scope is the sole `FAIL` and the file's diff has been read:
   `merge-check.sh --merge --allow-merge-only <PATH> "<REASON>" PR`. A finisher reports it instead.
 - A revert is a file or hunk that sets back what main changed after the branch
-  last changed that file itself, by a commit or by hand in a merge (`--merge`'s own update is
+  last changed that file itself, by a commit or by hand in a merge (a merge git made alone is
   neither). What the branch had of main by then is its own to change, as a deliberate deletion is
   (#3681). When main changed none of the files since, the check says it judged nothing. A revert failure is read,
   never overridden: a deliberate revert says so in the PR, and the integrator merges it by hand.

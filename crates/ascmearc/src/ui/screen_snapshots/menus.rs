@@ -235,11 +235,12 @@ cases! {
         screen: Some("settings"),
         ..BASE
     },
-    // The list in Finnish.
+    // The list in Finnish, on Reset: its help fits.
     settings_screen_fi: Case {
         name: "settings-screen-fi",
         actions: "wait",
         screen: Some("settings"),
+        keys: Some("Up Up"),
         lang: Some("fi"),
         ..BASE
     },

@@ -93,10 +93,11 @@ PR). Most PRs change no doc. Each file stays under 400 lines; `cargo xtask hygie
 Hard rules:
 - `ascmearc-core` never depends on the engine, a window, or the GPU, never reads wall-clock time, and never does platform I/O
   inside the rules. Iteration order in core must be deterministic (no `HashMap` iteration).
-- Rendering, UI, and dumps read the per-turn **perception snapshot** only — never ground truth.
+- Rendering, UI, and dumps read the per-turn **perception snapshot**, never ground truth; only drawing
+  the causes of effects on seen cells may read the true level.
   Every realistic effect on a seen cell shows, whatever its cause; a leak is only an unseen thing
   drawn, named, or a hidden number shown (`spec/04-perception.md` "The perception snapshot").
-  The only exception is an explicit dev "reveal" mode.
+  The only other exception is an explicit dev "reveal" mode.
 - Gameplay outcomes never depend on frame rate, animation, or visual randomness.
 - Player text lives in `assets/lang/` (messages, UI text, lines of data), never as English in
   code; text no language translates carries a `// lang: <kind>` mark, which `cargo xtask lang
@@ -184,7 +185,7 @@ A successful compile does not verify anything visual. Before opening a PR:
   then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).
 - `main` is branch-protected: PRs only, linear history, and every CI job but the web build, the web
-  smoke test, and the abcjs oracle must pass on an up-to-date branch.
+  smoke test, and the abcjs oracle must pass (branches need not be up to date).
 - **Keep PRs small**: one feature per PR. Merging, hot files, generated files, and saves:
   `docs/dev/merging.md`.
 - **Design documents** pending the owner's approval are draft PRs that touch only

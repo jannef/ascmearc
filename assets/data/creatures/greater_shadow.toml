@@ -1,7 +1,7 @@
 # The undead roster (batch 4). A shadow grown old and deep on the strength it has drunk: a darkness
 # the shape of a man that drifts through walls and doors, whose cold touch drains the strength out
 # of the living, for good unless the will holds (a temple's mending gives it back). Blades and clubs
-# pass half through it, and it leaves nothing behind. Not yet in any dungeon's population.
+# pass half through it, and it leaves nothing behind.
 [[creature]]
 id = "greater_shadow"
 level = 31

@@ -6,6 +6,7 @@
 //! `world/levels/encounter_area.rs` (the square of the walk and who stands where). In a campaign
 //! without tables nobody meets anybody.
 
+use super::campaign::ours;
 use super::table::Ref;
 use super::{Content, ContentError, CreatureDef, CreatureId, Landscape};
 use crate::daylight::DayPhase;
@@ -504,8 +505,8 @@ pub(super) fn parse<'a>(
     }
     // Entries are unique within a campaign; `replaces` names its tables.
     for t in &tables {
-        let file = super::campaign::table_file(Some(&t.campaign), "encounters");
-        let err = |m: String| ContentError::new(&file, format!("encounter table `{}`: {m}", t.id));
+        let file = seen[&(t.campaign.clone(), t.id.clone())];
+        let err = |m: String| ContentError::new(file, format!("encounter table `{}`: {m}", t.id));
         for r in &t.replaces {
             if !tables
                 .iter()
@@ -587,7 +588,7 @@ fn entry(spec: EntrySpec, campaign: &str, content: &Content) -> Result<Encounter
     for m in &spec.group {
         let c = m.creature.id();
         let def = content.creature(c);
-        if def.campaign.as_deref().is_some_and(|own| own != campaign) {
+        if !ours(def.campaign.as_deref(), Some(campaign)) {
             return Err(format!(
                 "creature `{}` is campaign `{}`'s",
                 def.id,
@@ -703,7 +704,7 @@ fn when(spec: WhenSpec, campaign: &str, content: &Content) -> Result<When, Strin
         .flatten()
     {
         let quest = content.quest_id(q).map(|id| content.quest(id));
-        if !quest.is_some_and(|d| d.campaign.as_deref().is_none_or(|c| c == campaign)) {
+        if !quest.is_some_and(|d| ours(d.campaign.as_deref(), Some(campaign))) {
             return Err(format!("`when`: no quest `{q}` of the campaign"));
         }
     }
@@ -711,8 +712,8 @@ fn when(spec: WhenSpec, campaign: &str, content: &Content) -> Result<When, Strin
         None => None,
         Some(VariantSpec { quest, variant }) => {
             let def = content.quest_id(&quest).map(|id| content.quest(id));
-            let def = (def.filter(|d| d.campaign.as_deref().is_none_or(|c| c == campaign)))
-                .ok_or_else(|| {
+            let def =
+                (def.filter(|d| ours(d.campaign.as_deref(), Some(campaign)))).ok_or_else(|| {
                     format!("`when.quest_variant`: no quest `{quest}` of the campaign")
                 })?;
             if def.variant(&variant).is_none() {

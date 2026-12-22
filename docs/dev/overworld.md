@@ -90,14 +90,15 @@ each said in a comment; none runs every turn.
   it moves on by the time it was frozen (`LevelState::shift_chunk`). **Each timed type is shifted
   by an exhaustive destructure** (no `..`): a new field fails to compile until it is shifted or
   named untimed.
-- **Nothing writes into a frozen chunk**: the guards sit at the writers every rule goes through
+- **Nothing but the weather's ice writes into a frozen chunk**: the guards sit at the writers every rule goes through
   (`World::set_terrain`, `LevelState::stain`, `LevelState::char`, `World::lands_on`,
   `World::free_cell_within`, `World::lay_web`, ...); a missile, bolt, or ray stops at its line as
   at a wall.
 - **A creature stepping in** is the one thing that enters a frozen chunk: every move by rule
   within a level goes through `World::move_actor`, and one that crosses into a frozen chunk
   freezes there and then.
-- The ice, statuses, and the player's memory are not shifted. Dense levels keep their rule: what
+- The ice, statuses, and the player's memory are not shifted: a loaded chunk's ice follows the
+  weather, frozen or not. Dense levels keep their rule: what
   came due while the player was away happens on their return.
 - Freezing and thawing run on the anchor's move, an arrival, a departure, and a square made in
   the ring, never on an ordinary step.

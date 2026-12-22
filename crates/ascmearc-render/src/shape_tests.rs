@@ -7,7 +7,7 @@ use super::tests::{frame, linear};
 use super::*;
 use ascmearc_engine::{
     Atlas, Bitmap, Burn, BurnField, BurnParams, Cells, GLYPH_CRISP, GLYPH_LIT, GLYPH_SHAPED,
-    GlyphInstance, LightCells, PointLight, SkyShadow, TILTED_ALPHA,
+    GlyphInstance, LightCells, LightMode, PointLight, SkyShadow, TILTED_ALPHA,
 };
 
 const SIZE: [u32; 2] = [16, 4];
@@ -205,7 +205,7 @@ fn a_wall_shows_each_side_its_own_light() {
         return;
     };
     let mut frame = map(true, false, TILT);
-    let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], 1), ([3, 1], 1)]);
+    let grid = with_flags(grid([0.0; 6]), &[([2, 1], WALL), ([1, 1], 1), ([3, 1], 1)]);
     let grid = with_light(grid, [1, 1], [1.0, 0.0, 0.0]);
     let grid = with_light(grid, [3, 1], [0.0, 0.0, 1.0]);
     TestLight::Grid(grid).put(&mut frame);
@@ -215,6 +215,56 @@ fn a_wall_shows_each_side_its_own_light() {
         left[0] > left[2] && right[2] > right[0],
         "{left:?} {right:?}"
     );
+}
+
+/// A wall is as colourful as the light it takes, in every mode, whatever its own saturation (none
+/// under darkvision, as it has no light of its own): each side as its own neighbour's.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_wall_takes_its_neighbours_saturation_with_its_light() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let picture = |mode, tilt| {
+        let mut frame = map(true, false, tilt);
+        let grid = with_flags(grid([0.0; 6]), &[([2, 1], WALL), ([1, 1], 1), ([3, 1], 1)]);
+        let grid = with_light(grid, [1, 1], [1.0, 0.0, 0.0]);
+        let grid = with_light(grid, [3, 1], [0.0, 0.0, 1.0]);
+        TestLight::Grid(grid).put(&mut frame);
+        frame.light_params.mode = mode;
+        let flags = &mut frame.light.as_mut().expect("light").flags;
+        for x in [2, 3] {
+            flags[(6 + x) * 4 + 1] = 0;
+        }
+        let picture = drawn(&gpu, &frame);
+        [5, 6].map(|x| picture[16 + x])
+    };
+    use LightMode::{Basic, Dynamic, Flat};
+    for (mode, tilt) in [(Basic, TILT), (Basic, 0.0), (Dynamic, 0.0), (Flat, 0.0)] {
+        let [left, right] = picture(mode, tilt);
+        assert!(left[0] > left[2], "{mode:?}, tilt {tilt}: {left:?}");
+        if tilt > 0.0 {
+            // Green, in neither light, is what the grey one's side shows of it.
+            assert!(right[1] > left[1], "{left:?} {right:?}");
+        }
+    }
+}
+
+/// A wall with no lit open cell beside a face it shows keeps its own saturation: under darkvision
+/// it is grey, as what is about it is.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_wall_that_takes_no_light_keeps_its_own_saturation() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let mut frame = map(true, false, 0.0);
+    frame.map.cells.as_mut().expect("cells").fg[4..7].copy_from_slice(&[255, 0, 0]);
+    let grid = with_flags(grid([0.0; 6]), &[([2, 1], WALL)]);
+    TestLight::Grid(grid).put(&mut frame);
+    frame.light.as_mut().expect("light").flags[(6 + 2) * 4 + 1] = 0;
+    let [r, g, b, _] = drawn(&gpu, &frame)[16 + 5];
+    assert!(r > 0 && r == g && g == b, "{r} {g} {b}");
 }
 
 /// Between two lights alike, both outer halves are brighter and neither darker: each half is lit

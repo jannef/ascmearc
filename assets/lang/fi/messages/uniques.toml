@@ -11,7 +11,7 @@ flames_from_your_shield = { text = "Kilvestäsi leimahtaa liekkejä!", of = "e3f
 # The Parley power: a thinking creature will not fight the player.
 holds_back = { text = "{who:Nom} pidättäytyy eikä käy kimppuusi.", of = "a5ee38" }
 # The Spread power (Smitte): the player's hexes spread from the one they hit.
-hexes_spread = { text = "Kirouksesi tarttuvat {who:Gen} lähellä oleviin!", of = "f06c92" }
+hexes_spread = { text = "Kirouksesi tarttuvat {who:gen} lähellä oleviin!", of = "f06c92" }
 # A unique sling's hail falls where its stone stopped (Hagolscūr).
 hail_falls = { text = "Rakeita sataa rajusti!", of = "da3adc" }
 # A spell or a scroll refused in a unique's silence (Swīge).
@@ -29,7 +29,7 @@ owed_a_little = { text = "Sille ollaan velkaa vähän.", of = "c9e5e3" }
 owed_much = { text = "Sille ollaan velkaa paljon.", of = "1900ce" }
 # The Wakes power (Beornhama's): its rage sleeps; it wakes in its wearer.
 rage_sleeps = { text = "Karhu nukkuu siinä.", of = "624e87" }
-rage_wakes = { text = "Karhu herää: {who:Nom} raivostuu!", of = "4fdb11" }
+rage_wakes = { text = "Karhu herää: {who:nom} raivostuu!", of = "4fdb11" }
 rage_wakes_you = { text = "Sinussa herää karhu!", of = "1f6e0a" }
 
 # The Restore power: a death near the stone's wearer undone.

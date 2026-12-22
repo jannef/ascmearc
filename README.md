@@ -78,7 +78,7 @@ smokes over it all.
 
 ![The character sheet of Brakka, a dwarf warrior](docs/screenshots/character-sheet.png)
 
-*The character sheet: one of nine pages about your character.*
+*The character sheet: one of eight pages about your character.*
 
 The wiki's [What's in the game](https://ascmearc.com/wiki/features.html) has more
 screenshots and a tour of every feature.
@@ -140,8 +140,8 @@ cargo install --git https://github.com/jannef/ascmearc --tag v0.29.0 --locked as
   Debian and Ubuntu, `alsa-lib-devel` on Fedora).
 - The result is a bare binary in `~/.cargo/bin`, not a macOS `.app`; a local build has no
   quarantine flag, so Gatekeeper does not block it.
-- It shares settings and saves with the downloaded game, which use the same data folder. Saves are
-  shared between builds of the same major.minor version, and an older tag cannot load newer saves;
+- It shares settings and saves with the downloaded game, which use the same data folder. A save
+  loads only in the exact version that made it, so a run does not survive an update;
   `--portable DIR` keeps an old version's saves and settings apart.
 - `cargo install ascmearc` from crates.io is not offered: the crates are not published.
 

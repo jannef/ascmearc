@@ -375,7 +375,7 @@ impl LevelState {
     /// out of bounds).
     pub(crate) fn roofed_at(&self, content: &Content, p: Pos) -> bool {
         (self.terrain.get(p))
-            .is_some_and(|&t| crate::ground::roofed(content, t, self.ground_at(content, p)))
+            .is_some_and(|&t| crate::ground::roofed(content, t, || self.ground_at(content, p)))
     }
 
     /// The background of the cell at `p` as it is now, fully lit: its terrain's, or under a

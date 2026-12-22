@@ -1,6 +1,6 @@
 # The drow (content::drow_roster_tests checks the numbers). A high priestess of the spider goddess,
-# second only to the matron of her house: prayers from afar (announced only) and a scourge whose
-# snakes sicken and weaken.
+# second only to the matron of her house: prayers from afar and a scourge whose snakes sicken and
+# weaken.
 [[creature]]
 id = "drow_high_priestess"
 level = 44

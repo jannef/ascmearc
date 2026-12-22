@@ -214,28 +214,6 @@ fn stubborn_raises_toughness_by_two_and_the_hit_points_with_it() {
     );
 }
 
-/// A talent the class gives as a level comes holds the resource it grants from that level on.
-#[test]
-fn a_talent_given_at_a_level_holds_what_it_grants() {
-    let talent = "[[talent]]\nid = \"granter\"\nname = \"Granter\"\ntree = \"class\"\n\
-                  granted = true\ndescription = \"Grants.\"\n\
-                  effects = [{ kind = \"grants_resource\", resource = \"inspiration\" }]\n";
-    let haggler = "{ level = 1, talent = \"haggler\" },";
-    let s = (crate::test_support::scene("").file("data/talents/granter.toml", talent))
-        .edit(
-            "classes",
-            haggler,
-            &format!("{haggler} {{ level = 2, talent = \"granter\" }},"),
-        )
-        .character("human,merchant");
-    let mut w = s.world_of("showcase");
-    let inspiration = w.content().resource_id("inspiration").expect("inspiration");
-    let held = |w: &World| w.state.player().rare().resources.get(inspiration).is_some();
-    assert!(!held(&w));
-    reach(&mut w, 2);
-    assert!(holds(&w, "granter") && held(&w));
-}
-
 #[test]
 fn class_levels_replay_exactly() {
     let mut w = world("commoner");

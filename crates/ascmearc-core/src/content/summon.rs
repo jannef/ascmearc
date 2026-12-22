@@ -10,6 +10,7 @@
 //! (as every ability limit is, `ability.rs`): [`STATUS`], given `ceil(cooldown / eases)`
 //! degrees.
 
+use super::campaign::ours;
 use super::creature::CreatureDef;
 use super::status::StatusId;
 use super::table::Ref;
@@ -94,9 +95,7 @@ pub(super) fn resolve(
 ) -> Result<Summon, String> {
     let def = content.creature(me);
     // Whether the summoner's file may name `other`: shared types, and its own campaign's.
-    let may_call = |other: &CreatureDef| {
-        other.campaign.is_none() || other.campaign.as_deref() == def.campaign.as_deref()
-    };
+    let may_call = |other: &CreatureDef| ours(other.campaign.as_deref(), def.campaign.as_deref());
     let pool: Vec<CreatureId> = match (&spec.tag, spec.levels) {
         (Some(tag), Some([lo, hi])) => (0..content.creatures.len())
             .map(|i| CreatureId(i as u16))

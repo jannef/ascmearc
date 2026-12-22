@@ -758,9 +758,8 @@ pub(super) fn parse<'a>(
                 Speaker::Creature(c) => content.creature(*c).id.clone(),
                 Speaker::Npc(npc) => npc.clone(),
             };
-            return Err(err(format!(
-                "the dialogue of `{who}` {what} `{quest}`, which is no quest"
-            )));
+            let m = format!("the dialogue of `{who}` {what} `{quest}`, which is no quest");
+            return Err(ContentError::new(&d.file, m));
         }
     }
     Ok(quests)
@@ -1213,7 +1212,7 @@ pub(super) fn check_trait(
     if content.kinds_in(tag, owner).next().is_some() {
         return Ok(tag.to_string());
     }
-    match content.kinds_in(tag, None).next() {
+    match content.kinds_tagged(tag).next() {
         Some(c) => Err(format!(
             "trait `{tag}`: only creatures of campaign `{}` have it",
             content.creature(c).campaign.as_deref().unwrap_or_default()

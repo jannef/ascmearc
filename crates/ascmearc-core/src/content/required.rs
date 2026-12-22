@@ -97,7 +97,7 @@ pub(super) fn resolve(content: &Content) -> Result<RequiredIds, ContentError> {
         MISSILE_PUFF,
     )?;
     if let Some(puff) = missile_puff {
-        let err = |m: String| ContentError::new("data/particles/", m);
+        let err = |m: String| ContentError::new(content.particles.kinds.file(puff), m);
         if !content.particles.kind(puff).is_burst() {
             return Err(err(format!(
                 "the particle kind `{MISSILE_PUFF}` is a burst (`count`): the game sets it \

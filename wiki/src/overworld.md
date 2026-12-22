@@ -17,6 +17,10 @@ crossed by a bridge or at a ford.
 
 {{#include generated/terrain-overworld.md}}
 
+> **Example: a road and a swamp.** At a normal pace, a step onto a road takes 15 minutes, and one
+> onto a swamp takes 17 minutes and 15 seconds. When you are [burdened](burden.md#burden-levels), the
+> road takes 18 minutes and 45 seconds.
+
 Most land is crossed as quickly as a road, since a walker finds the open ways through a wood.
 Swamp, farmland behind its fences, and hills are slower. The
 [survival](skill-benefits.md) skill makes every journey quicker, by up to a fifth. The

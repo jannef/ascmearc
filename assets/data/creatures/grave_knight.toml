@@ -1,6 +1,6 @@
 # The undead roster (batch 3). A knight who broke his oath and was buried in his armour, risen still
 # keeping the sword-and-shield drill he knew in life: heavy mail or plate, and a long sword that is
-# now and then enchanted. It opens doors. Not yet in any dungeon's population.
+# now and then enchanted. It opens doors.
 [[creature]]
 id = "grave_knight"
 level = 22

@@ -64,7 +64,7 @@ struct ConsoleParams {
     // much a half gains at most (`shape_gain`); with the tilt 0 it is off.
     shape_lean: f32,
     shape_tilt: f32,
-    // A wall's face in basic light (`wall_face`): the band of cells it lights fully, and the
+    // A wall's face in basic light (`wall_light`): the band of cells it lights fully, and the
     // cells over which it then falls off to none.
     shape_face_band: f32,
     shape_face_fall: f32,
@@ -81,7 +81,7 @@ struct ConsoleParams {
     // right under what stands on a cell loses; 0 off.
     drop: f32,
     air_color: vec4<f32>,
-    // The snow on the ground (`snow_on`): its linear colour in full light and in shade.
+    // The snow on the ground (`snow_white`): its linear colour in full light and in shade.
     snow_color: vec4<f32>,
     snow_shade: vec4<f32>,
     // The ground's noise profiles (`ground_noise`), two rows each.
@@ -521,14 +521,15 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) {
         let tilted = fg_texel.a < TILTED_ALPHA;
         if !tilted || in_wall(cell) {
-            bg_light.rgb = wall_light(
+            bg_light = wall_light(
                 cell,
                 local / params.cell_size,
                 params.shape_face_band,
                 params.shape_face_fall,
+                light,
             );
             if !tilted {
-                light.rgb = bg_light.rgb;
+                light = bg_light;
             }
         }
     }

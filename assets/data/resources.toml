@@ -1,5 +1,5 @@
 # Alternative resources: integer pools beside hit points and mana that a character holds once
-# something grants them (a class ability, a talent), or from creation (`everyone`: stamina). A
+# something grants them (a class ability, a song), or from creation (`everyone`: stamina). A
 # character may hold any number of them at once; creatures hold none. The player sees each one they
 # hold in the status bar after MP and on the character screen; never how fast it changes.
 #

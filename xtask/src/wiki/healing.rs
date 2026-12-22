@@ -122,7 +122,7 @@ fn causing<'a>(
     let mut found = Vec::new();
     for (_, c) in order::creatures(content) {
         let thrown = c.throw.as_ref().map(|t| &t.attack);
-        for attack in c.attack.iter().chain(thrown) {
+        for attack in c.natural_attacks().chain(thrown) {
             for o in &attack.on_hit {
                 if let Some(detail) = what(&o.what) {
                     found.push(Causing {
@@ -146,6 +146,11 @@ fn causing<'a>(
             }
         }
     }
+    // Two equal claws are one row.
+    found.dedup_by(|a, b| {
+        a.creature.id == b.creature.id
+            && (&a.attack, a.chance, &a.detail) == (&b.attack, b.chance, &b.detail)
+    });
     found
 }
 
@@ -204,8 +209,9 @@ fn status_detail(def: &StatusDef, status: usize, what: &Affliction) -> Option<St
 /// sickness of food.
 fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
     // The creatures are only counted here: the Who causes it table names them.
-    let creatures = causing(content, |what| status_detail(def, status, what)).len();
-    let attacks = match creatures {
+    let mut creatures = causing(content, |what| status_detail(def, status, what));
+    creatures.dedup_by_key(|c| c.creature.id.as_str());
+    let attacks = match creatures.len() {
         0 => None,
         1 => Some("[a creature's attack](status-list.md#who-causes-it)".to_string()),
         n => Some(format!(
@@ -931,4 +937,26 @@ pub(super) fn diseases(content: &Content) -> String {
         );
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_natural_attack_that_causes_a_status_is_in_who_causes_it() {
+        let content = ascmearc_assets::content().expect("content");
+        let table = status_causes(&content);
+        for (_, c) in order::creatures(&content) {
+            let name = link(Term::Creature, &c.id, &capital(&c.name));
+            for attack in c.natural_attacks() {
+                for o in &attack.on_hit {
+                    if matches!(o.what, Affliction::Status { .. } | Affliction::Hold { .. }) {
+                        let row = format!("| {name} | {} | {}% |", attack.name, o.chance);
+                        assert!(table.contains(&row), "no row {row}");
+                    }
+                }
+            }
+        }
+    }
 }

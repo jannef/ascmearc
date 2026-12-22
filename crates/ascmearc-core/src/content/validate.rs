@@ -120,14 +120,11 @@ impl Content {
                     && other.campaign == def.campaign
             });
             if !fits {
-                return Err(ContentError::new(
-                    "data/dungeons/",
-                    format!(
-                        "dungeon `{}`: `below = \"{below}\"` is no level of another bounded \
-                         branch of its campaign",
-                        def.id
-                    ),
-                ));
+                let m = format!(
+                    "`below = \"{below}\"` is no level of another bounded \
+                     branch of its campaign"
+                );
+                return Err(self.dungeons.err(&def.id, m));
             }
         }
         // A bottom: `bottom` names a hand-made level of the same
@@ -145,14 +142,11 @@ impl Content {
             let fits = self.levels.named(bottom).is_some_and(back)
                 && self.level_campaign(bottom) == def.campaign.as_deref();
             if !fits {
-                return Err(ContentError::new(
-                    "data/dungeons/",
-                    format!(
-                        "dungeon `{}`: `bottom = \"{bottom}\"` is no hand-made level of its \
-                         campaign with a `<` back to `{deepest}`",
-                        def.id
-                    ),
-                ));
+                let m = format!(
+                    "`bottom = \"{bottom}\"` is no hand-made level of its \
+                     campaign with a `<` back to `{deepest}`"
+                );
+                return Err(self.dungeons.err(&def.id, m));
             }
         }
         // A way above: `above` names a level of another, bounded branch of its campaign that keeps
@@ -172,14 +166,11 @@ impl Content {
                     && other.hidden_location(depth).is_some_and(down)
             });
             if !fits {
-                return Err(ContentError::new(
-                    "data/dungeons/",
-                    format!(
-                        "dungeon `{}`: `above = \"{above}\"` is no level of another bounded \
-                         branch of its campaign keeping a hidden way down to `{first}`",
-                        def.id
-                    ),
-                ));
+                let m = format!(
+                    "`above = \"{above}\"` is no level of another bounded \
+                     branch of its campaign keeping a hidden way down to `{first}`"
+                );
+                return Err(self.dungeons.err(&def.id, m));
             }
         }
         // Checked after the branches' own ways, whose errors say more.
@@ -258,9 +249,7 @@ impl Content {
                 let plan = def.plan(depth)?;
                 Some((plan.danger?, depth, plan.spawning.as_ref()?))
             });
-            self.check_population(areas).map_err(|m| {
-                ContentError::new("data/dungeons/", format!("dungeon `{}`: {m}", def.id))
-            })?;
+            (self.check_population(areas)).map_err(|m| self.dungeons.err(&def.id, m))?;
         }
         for level in self.levels.iter() {
             let area = level.spawning.iter().map(|(rule, s)| (*rule, 1, s));
@@ -310,10 +299,7 @@ impl Content {
             let campaign = def.campaign.as_deref().unwrap_or_default();
             for (level, hidden) in def.hidden_locations() {
                 let err = |m: String| {
-                    ContentError::new(
-                        "data/dungeons/",
-                        format!("dungeon `{}`: hidden location `{}` {m}", def.id, hidden.id),
-                    )
+                    (self.dungeons).err(&def.id, format!("hidden location `{}` {m}", hidden.id))
                 };
                 if let Some(first) = seen.insert((campaign, &hidden.id), level.clone()) {
                     return Err(err(format!("is kept on level `{first}` already")));

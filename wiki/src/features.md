@@ -77,7 +77,7 @@ against your weight: a laden dwarf breaks through where a light elf crosses, and
 ## Your character
 
 You make a [character](character.md) at the start of every run. There are thirteen
-[races](races.md), each with its own eyes, and twelve [classes](classes.md) to choose from, from [berserker](class-berserker.md) and
+[races](races.md), each with its own eyes, and fifteen [classes](classes.md) to choose from, from [berserker](class-berserker.md) and
 [wizard](class-wizard.md) to [aristocrat](class-aristocrat.md), though not every class is open
 to every race ([Who may take which](classes.md#who-may-take-which)). Your year of birth gives you a
 [horoscope](horoscope.md) sign. Characters are not balanced, on purpose: some are a challenge.

@@ -243,7 +243,7 @@ counts in full when you lean the other way, and for less the further toward evil
 are. From Neutral at 0, one meal takes you to −300, which is Callous. A Saintly character at 1000
 falls to 700, still Good, and an Evil one at −500 only to −650.
 
-Once your score falls to 0 or below, a [paladin](class-paladin.md)'s holy powers are gone (see
+Once your score falls to 0 or below, the powers that belong to good are gone (see
 [What it changes](alignment.md#what-it-changes)).
 
 See also: [Food and corpses](food.md), [The dungeons one by one](dungeon-guide.md), and
