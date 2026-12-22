@@ -87,6 +87,10 @@ pub enum QuestKind {
     /// while the run lasts, and counted as no quest (no giver, experience, rank, or record).
     #[serde(skip_deserializing)]
     Errand,
+    /// The thirteenth profane gift's doom (`world/character/profane_taken.rs`): as the errand,
+    /// never in a quest file and counted as no quest.
+    #[serde(skip_deserializing)]
+    Doom,
 }
 
 impl QuestKind {
@@ -101,6 +105,7 @@ impl QuestKind {
             QuestKind::Lure => "lure",
             QuestKind::Commission => "commission",
             QuestKind::Errand => "errand",
+            QuestKind::Doom => "doom",
         }
     }
 }
@@ -942,6 +947,7 @@ fn resolve(
         // Never read from a file (`skip_deserializing`).
         QuestKind::Commission => return Err("a commission is no quest of a file".into()),
         QuestKind::Errand => return Err("an errand is no quest of a file".into()),
+        QuestKind::Doom => return Err("a doom is no quest of a file".into()),
     };
     let reward = reward(&spec.reward, content)?;
     let on_accept = spec

@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
- Aika hyppää eteenpäin: 110 tuntia (dev).
+ Aika hyppää eteenpäin: 4 päivää ja 14 tuntia (dev).
 
 
                      ┌────────────────────────────────────────────────────────┐

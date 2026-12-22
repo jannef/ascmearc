@@ -347,6 +347,9 @@ fn deeds_text(content: &Content, d: &ascmearc_core::content::DeedsWhen) -> Vec<S
     if !faiths.is_empty() {
         parts.push(format!("following {}", or_list(&faiths)));
     }
+    if d.doomed {
+        parts.push("[doomed by the thirteenth gift](profane-gifts.md#the-thirteenth-gift)".into());
+    }
     parts
 }
 

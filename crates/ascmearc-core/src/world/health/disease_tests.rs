@@ -269,7 +269,7 @@ fn a_disease_incubates_unseen_then_shows_as_diseased_and_is_named_after_a_progre
     assert_eq!(times_said_part(&w, "The fever breaks."), 1);
     assert_eq!(
         messages(&w).last().map(String::as_str),
-        Some("You rest for 24 hours.")
+        Some("You rest for 1 day.")
     );
 }
 

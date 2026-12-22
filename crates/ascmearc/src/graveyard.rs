@@ -866,10 +866,11 @@ cause = "starved"
             .map(|g| content.talents().get(g.talent).id.clone())
             .collect();
         for id in gifts {
-            if w.death().is_some() {
-                break;
-            }
             w.apply(&Action::Profane(id));
+        }
+        // The thirteenth's doom comes with the first moment lived after its day.
+        for action in ascmearc_core::action::parse_actions("skip:13d wait").expect("actions") {
+            w.apply(&action);
         }
         let fallen = Fallen::of_death(&w, 1_793_318_400).expect("taken");
         assert_eq!(fallen.cause, PROFANE, "{fallen:?}");

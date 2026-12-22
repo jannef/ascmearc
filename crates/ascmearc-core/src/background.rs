@@ -104,6 +104,8 @@ pub struct Deeds<'a> {
     pub slain: &'a BTreeSet<String>,
     /// The faith the character follows as the run ends, by id.
     pub faith: Option<&'a str>,
+    /// Whether they left with the thirteenth gift's doom on them (`Progress::doom`).
+    pub doomed: bool,
 }
 
 impl Witness<'_> {
@@ -124,6 +126,7 @@ impl Witness<'_> {
         (when.ending.is_empty() || when.ending.iter().any(|e| e == d.ending))
             && when.outcome.is_none_or(|o| o == d.outcome)
             && when.slain.iter().all(|c| d.slain.contains(c))
+            && (!when.doomed || d.doomed)
             && (when.faith.is_empty() || d.faith.is_some_and(|f| when.faith.iter().any(|w| w == f)))
     }
 

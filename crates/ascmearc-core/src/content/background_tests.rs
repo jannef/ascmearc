@@ -208,6 +208,10 @@ fn bad_lines_are_refused() {
             "tier = \"common\"\nwhen = { faith = [\"mynster\"] }",
             "`when.faith` is the epilogue's",
         ),
+        (
+            "tier = \"common\"\nwhen = { doomed = true }",
+            "`when.doomed` is the epilogue's",
+        ),
     ] {
         let err = refused(&line(body));
         assert!(err.contains(why), "{body}: {err}");

@@ -668,6 +668,7 @@ fn deeds<'a>(
         outcome,
         slain,
         faith,
+        doomed: false,
     }
 }
 
@@ -695,6 +696,10 @@ fn the_epilogue_reads_what_the_end_did() {
             faith: ids(&["hearth", "mynster"]),
             ..DeedsWhen::default()
         },
+        DeedsWhen {
+            doomed: true,
+            ..DeedsWhen::default()
+        },
     ];
     let fits = |w: &Witness, deeds: &DeedsWhen| {
         let line = w.fits(
@@ -714,18 +719,21 @@ fn the_epilogue_reads_what_the_end_did() {
     // While the opening story is told, nothing of the end holds.
     assert!(asks.iter().all(|a| !fits(&w, a)));
     assert!(fits(&w, &DeedsWhen::default()));
-    w.deeds = Some(deeds(
-        "stonebiters_road",
-        EndingOutcome::Victory,
-        &slain,
-        Some("mynster"),
-    ));
+    w.deeds = Some(Deeds {
+        doomed: true,
+        ..deeds(
+            "stonebiters_road",
+            EndingOutcome::Victory,
+            &slain,
+            Some("mynster"),
+        )
+    });
     assert!(asks.iter().all(|a| fits(&w, a)));
     let empty = BTreeSet::new();
     w.deeds = Some(deeds("the_cart_road", EndingOutcome::Loss, &empty, None));
     assert_eq!(
         asks.iter().map(|a| fits(&w, a)).collect::<Vec<_>>(),
-        [true, false, false, false]
+        [true, false, false, false, false]
     );
     // `slain` holds when every one is slain.
     let both = DeedsWhen {

@@ -25,26 +25,22 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("corpse-effects.md", corpse_effects),
 ];
 
-/// How long `points` of nutrition last at the plain rate of burning, in whole minutes: "36
-/// hours", "1 hour and 15 minutes".
+/// How long `points` of nutrition last at the plain rate of burning, in whole minutes: "1
+/// day and 12 hours", "1 hour and 15 minutes".
 fn lasts(def: &HungerDef, points: i32) -> String {
     let points = u64::try_from(points).unwrap_or(0);
     let seconds = points * u64::from(def.burn_seconds);
     time_words(Duration::seconds(seconds / 60 * 60))
 }
 
-/// A shelf life, exactly: "30 days", "1 day", "36 hours", "8 hours" (food does not show its age in
+/// A shelf life, exactly: "30 days", "1 day and 12 hours", "8 hours" (food does not show its age in
 /// the game).
 fn shelf(d: Option<Duration>) -> String {
     let Some(d) = d else {
         // An everlasting corpse (a keeper of Grundlēas's): it never rots.
         return "never (*everlasting*)".into();
     };
-    match d.as_seconds() {
-        DAY => "1 day".into(),
-        s if s > DAY && s % DAY == 0 => format!("{} days", s / DAY),
-        _ => time_words(d),
-    }
+    time_words(d)
 }
 
 /// The states of hunger from the most fed down: the nutrition of each, when a human who eats

@@ -31,6 +31,7 @@ chance_beyond = { text = "kykyjesi ulottumattomissa", of = "07c7f0" }
 chance_certain = { text = "varmaa", of = "55c856" }
 chance_easy = { text = "helppoa", of = "537a1e" }
 chance_struggle = { text = "työlästä", of = "cdb52b" }
+days_and_hours = { by = "slot.form", gen = "{days:gen} ja {hours:gen}", else = "{days:bare} ja {hours:bare}", of = "3d9383" }
 dir_east = { by = "slot.form", ela = "idästä", ill = "itään", ine = "idässä", else = "itä", of = "53723c" }
 dir_north = { by = "slot.form", ela = "pohjoisesta", ill = "pohjoiseen", ine = "pohjoisessa", else = "pohjoinen", of = "ef93de" }
 dir_north_east = { by = "slot.form", ela = "koillisesta", ill = "koilliseen", ine = "koillisessa", else = "koillinen", of = "ae934d" }
@@ -156,6 +157,13 @@ weather_clear = { text = "selkeää", of = "6e127e" }
 weather_heavy_rain = { text = "rankkasade", of = "aa3ee6" }
 weather_overcast = { text = "pilvistä", of = "807b78" }
 weather_rain = { text = "sade", of = "a3b55a" }
+
+# `n`: how many days.
+[days]
+of = "4962b6"
+by = "n.number"
+one = { by = "slot.form", gen = "{n:bare} päivän", else = "{n:bare} päivä" }
+other = "{n:bare} päivää"
 
 # `n`: how many hours.
 [hours]

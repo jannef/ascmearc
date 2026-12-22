@@ -75,6 +75,9 @@ pub struct Progress {
     /// The factions turned against the player for the rest of the run: an outraged town's
     /// (`world/people/town_outrage.rs`).
     pub(crate) turned_factions: BTreeSet<crate::content::FactionId>,
+    /// When the Profane takes the player, once the thirteenth gift has doomed them
+    /// (`world/character/profane_taken.rs`).
+    pub(crate) doom: Option<crate::time::GameTime>,
 }
 
 impl Progress {
@@ -94,6 +97,7 @@ impl Progress {
             && self.piety.is_empty()
             && self.worship.is_none()
             && self.turned_factions.is_empty()
+            && self.doom.is_none()
     }
 
     /// Whether `what` has happened, of what may happen once in a life.

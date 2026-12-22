@@ -1,7 +1,8 @@
 # The Ascmearc's epilogue, its first paragraph: how you went over Beorggeat, a set of lines for
 # each way of leaving there (data/endings/beorggeat.toml), so every ending is told something.
 # The format is the background's chapters' (docs/dev/character.md "The background story"): no `tier`,
-# `effects`, or `set`; `when` may also ask `ending`, `outcome`, `slain`, and `faith`.
+# `effects`, or `set`; `when` may also ask `ending`, `outcome`, `slain`, `faith`,
+# and `doomed` (the thirteenth profane gift's doom on you as you leave).
 [chapter]
 id = "crossing"
 name = "The crossing"

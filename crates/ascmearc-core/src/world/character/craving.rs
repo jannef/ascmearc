@@ -14,8 +14,7 @@
 //! row that strips them ([`World::strip_softeners`]); at a row that draws, and at every
 //! `[again]` past the last row, a profane gift drawn and given, and the deed
 //! [`Deed::CravingGift`] ([`World::craving_draws`], each draw made once: `laws.craving_gifts`);
-//! and the band's news said with the meal. A gift that is the thirteenth ever received ends the
-//! character there (`bestow_gift`, `profane_taken.rs`), and the meal with them.
+//! and the band's news said with the meal.
 //!
 //! What a row does later is read off the rows whose talent the player holds (a row's talent is
 //! given at its count and never taken): the stance floor that [`World::set_stance`] keeps
@@ -187,10 +186,6 @@ impl World {
             }
         }
         let drew = self.craving_draws(count, scale);
-        // The Profane took them (`profane_taken.rs`): the meal ends with them.
-        if self.state.death.is_some() {
-            return first;
-        }
         if crossed || drew {
             // The band crossed, said with the meal, before the hunger news.
             self.say_news();
@@ -200,9 +195,8 @@ impl World {
 
     /// The profane draws due at `count` corpses, read at `scale` ([`CravingRules::draws_at`], each made once:
     /// `laws.craving_gifts` counts them): `[again]`'s message, then each draw ([`World::draw_gift`])
-    /// given ([`World::bestow_gift`], which may end the character, `profane_taken.rs`) and the
-    /// deed [`Deed::CravingGift`], or "Nothing more of it will take in you." and no deed.
-    /// Whether any draw was made.
+    /// given ([`World::bestow_gift`]) and the deed [`Deed::CravingGift`], or "Nothing more of it
+    /// will take in you." and no deed. Whether any draw was made.
     fn craving_draws(&mut self, count: u32, scale: u32) -> bool {
         let content = self.content.clone();
         let rules = content.craving();
@@ -224,14 +218,11 @@ impl World {
             laws.craving_gifts = laws.craving_gifts.saturating_add(1);
             match self.draw_gift(rolls) {
                 Some(gift) => {
-                    if self.bestow_gift(gift) && self.state.death.is_none() {
+                    if self.bestow_gift(gift) {
                         self.player_did(Deed::CravingGift);
                     }
                 }
                 None => self.say(msg::character::NOTHING_MORE_TAKES),
-            }
-            if self.state.death.is_some() {
-                break;
             }
         }
         true
