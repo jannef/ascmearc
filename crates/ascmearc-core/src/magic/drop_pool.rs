@@ -30,8 +30,8 @@ use crate::rng::Rng;
 use crate::talent::TalentMods;
 use std::collections::BTreeSet;
 
-/// The drop pool's uniques open in a run of `view`'s campaign to a find of item level `level`: those whose own item level it
-/// reaches, none of them in `found`, by id.
+/// The drop pool's uniques open in a run of `view`'s campaign to a find of item level `level`:
+/// those whose own item level it reaches, none of them in `found`, by id.
 pub fn open<'a>(view: View<'a, '_>, level: u8, found: &BTreeSet<String>) -> Vec<&'a UniqueDef> {
     let mut open: Vec<&UniqueDef> = view
         .uniques()

@@ -431,8 +431,8 @@ impl Content {
     }
 
     /// `file`, of campaign `owner` (`None`: shared data, or a fixture's level outside every
-    /// campaign, which may name anything), names creature type `creature`: refused when it is another
-    /// campaign's, or a campaign's and `file` is shared data.
+    /// campaign, which may name anything), names creature type `creature`: refused when it is
+    /// another campaign's, or a campaign's and `file` is shared data.
     fn check_creature(
         &self,
         file: &str,

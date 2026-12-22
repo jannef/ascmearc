@@ -31,7 +31,7 @@
 use crate::action::Event;
 use crate::content::{
     ActionKind, Content, CreatureSpawn, DialogueId, MAX_ITEM_LEVEL, Rarity, StatUse, TalentId,
-    TownServant,
+    TownServant, View,
 };
 use crate::equipment::Equipment;
 use crate::geom::Pos;
@@ -63,11 +63,12 @@ impl Stipend {
 /// item at most, unless the stipend's finder has `quantity`, then its purse's loose gems). Drawn
 /// from the level's own stream, forked.
 pub(crate) fn of_level(
-    content: &Content,
+    view: View,
     seed: u64,
     level: u8,
     mods: &crate::talent::TalentMods,
 ) -> (u32, Vec<Stack>) {
+    let content = view.content();
     let rules = content.stipend();
     let fork = Rng::stream(seed, &format!("stipend/{level}")).fork();
     let mut rng = fork.items();
@@ -87,7 +88,7 @@ pub(crate) fn of_level(
         // Its row asks no drop pool: nothing is found of it.
         let none = &mut std::collections::BTreeSet::new();
         for _ in 0..loot::count(content, &spec, &finder, &mut rng) {
-            let find = loot::find(content.view(""), &spec, &finder, none, &mut rng);
+            let find = loot::find(view, &spec, &finder, none, &mut rng);
             let find = find.filter(|s| {
                 s.rarity() != Rarity::Normal || rules.keep.contains(&content.object(s.object).class)
             });
@@ -184,7 +185,7 @@ impl World {
             return;
         }
         for level in before + 1..=after {
-            let (gold, find) = of_level(&content, self.state.seed, level, &mods);
+            let (gold, find) = of_level(self.view(), self.state.seed, level, &mods);
             let stipend = &mut self.state.stipend;
             stipend.gold = stipend.gold.saturating_add(gold);
             object::add_to_pile(&mut stipend.items, &find, &content);
