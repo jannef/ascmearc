@@ -152,3 +152,49 @@ fn the_harder_land_holds_its_ground() {
     }
     assert!(faults.is_empty(), "{} edges: {faults:#?}", faults.len());
 }
+
+/// Two squares side by side (a location's, a river's, and a crossing's too) read their facing
+/// rims against the same levels, so no wood or pool changes density along the line between
+/// them.
+#[test]
+fn facing_rims_read_the_same_levels() {
+    use super::super::{SIZE, Setting, fields::levels_at, ports::rim_cell, world_area};
+    let mut faults = Vec::new();
+    for campaign in ["showcase", "ascmearc"] {
+        let map = CONTENT.overworld_of(campaign).expect("the map");
+        let square = |at: Pos| {
+            let area = world_area(&CONTENT, campaign, at)?;
+            Some((at, Setting::read(&CONTENT, &area, 1, SIZE)))
+        };
+        let squares: std::collections::BTreeMap<Pos, Setting> = map
+            .terrain
+            .iter()
+            .filter_map(|(at, _)| square(at))
+            .collect();
+        for (at, near) in &squares {
+            for dir in [Dir::E, Dir::S] {
+                let Some(far) = squares.get(&at.step(dir)) else {
+                    continue;
+                };
+                let read = |s: &Setting, side: Dir, o: i32| {
+                    let own = CONTENT.lands().get(s.landscape).expect("a land").levels;
+                    let l = levels_at(s, own, SIZE, rim_cell(SIZE, side, o));
+                    [l.canopy, l.age, l.height, l.wetness]
+                };
+                let apart = (0..N)
+                    .flat_map(|o| {
+                        let (a, b) = (read(near, dir, o), read(far, dir.opposite(), o));
+                        (0..4).map(move |i| (a[i] - b[i]).abs())
+                    })
+                    .max();
+                if apart > Some(1) {
+                    faults.push(format!(
+                        "{campaign} {at} {dir:?}: {apart:?} ({:?}/{:?})",
+                        near.landscape, far.landscape
+                    ));
+                }
+            }
+        }
+    }
+    assert!(faults.is_empty(), "{} edges: {faults:#?}", faults.len());
+}

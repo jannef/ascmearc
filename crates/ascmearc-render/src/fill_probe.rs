@@ -35,6 +35,7 @@ use super::particles::ParticleLayer;
 use super::pipelines::HDR_FORMAT;
 use super::solid::SolidField;
 use super::store::{Texels, Uniform};
+use super::{Multisampled, bloom};
 use ascmearc_engine::{EmitterRow, KindRow, ParticleParams, Particles, particles};
 use std::collections::VecDeque;
 use std::sync::{Arc, OnceLock};
@@ -224,7 +225,7 @@ pub(super) struct FillProbe {
     _frame_params: Uniform,
     frame_group: BindGroup,
     /// The multisampled target, unless there is one sample a pixel, and what it resolves into.
-    samples: Option<wgpu::TextureView>,
+    samples: Option<Multisampled>,
     target: wgpu::TextureView,
     hdr: bool,
     /// The desktop's polling thread, which ends when this is dropped (`None`: it could not start).
@@ -265,30 +266,15 @@ impl FillProbe {
         } else {
             inputs.output
         };
-        let texture = |label, sample_count| {
-            let texture = device.create_texture(&wgpu::TextureDescriptor {
-                label: Some(label),
-                size: wgpu::Extent3d {
-                    width: SIZE[0],
-                    height: SIZE[1],
-                    depth_or_array_layers: 1,
-                },
-                mip_level_count: 1,
-                sample_count,
-                dimension: wgpu::TextureDimension::D2,
-                format,
-                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            });
-            texture.create_view(&wgpu::TextureViewDescriptor::default())
-        };
+        let none = wgpu::TextureUsages::empty();
+        let target = bloom::texture(gpu, "fill probe", SIZE, format, none);
         Self {
             layer,
             _frame_params: frame_params,
             frame_group,
-            samples: (inputs.samples > 1).then(|| texture("fill probe samples", inputs.samples)),
-            target: texture("fill probe", 1),
+            samples: (inputs.samples > 1)
+                .then(|| Multisampled::new(device, SIZE, format, inputs.samples)),
+            target: bloom::view(&target),
             hdr: inputs.hdr,
             #[cfg(not(target_arch = "wasm32"))]
             poller: poller(device.clone()),
@@ -359,13 +345,10 @@ impl FillProbe {
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("fill probe"),
-                color_attachments: &[Some(match &self.samples {
-                    Some(samples) => wgpu::RenderPassColorAttachment {
-                        resolve_target: Some(&self.target),
-                        ..super::attachment(samples)
-                    },
-                    None => super::attachment(&self.target),
-                })],
+                color_attachments: &[Some(Multisampled::attachment(
+                    self.samples.as_ref(),
+                    &self.target,
+                ))],
                 ..Default::default()
             });
             pass.set_bind_group(0, &self.frame_group, &[]);
