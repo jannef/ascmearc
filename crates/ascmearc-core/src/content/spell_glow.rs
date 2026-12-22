@@ -11,7 +11,8 @@
 //! is a buff or hex spell's (which says whether its glow is a buff's or a hex's), never a sleep's
 //! (`sleeps`: never glows). A buff or hex spell's status without a row simply does not glow.
 
-use super::{Content, ContentError, School, SpellPurpose, StatusId};
+use super::table::Ref;
+use super::{Content, ContentError, School, SpellPurpose, StatusDef, StatusId};
 use crate::color::Rgb;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -77,7 +78,7 @@ struct SchoolRow {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct StatusRow {
-    status: String,
+    status: Ref<StatusDef>,
     school: School,
     /// For a status no spell lays (a lure quest's binding, `world/people/lure.rs`): whether it is a
     /// `"buff"` or a `"hex"`. A spell's status takes its spell's kind and names none.
@@ -120,9 +121,8 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<SpellGl
     }
     let mut glow = SpellGlow::default();
     for row in &file.status {
-        let name = &row.status;
-        let status =
-            (content.status_id(name)).ok_or_else(|| err(format!("unknown status `{name}`")))?;
+        let status = row.status.id();
+        let name = &content.status(status).id;
         if content.status(status).seen.is_none() {
             return Err(err(format!(
                 "status `{name}` glows but has no `seen`: a glow shows only what others see \

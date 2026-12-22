@@ -45,12 +45,12 @@ impl Content {
             (self.creatures[..creatures].iter())
                 .map(|c| c.id.as_str())
                 .collect(),
-            (self.levels.keys())
+            (self.levels.iter())
+                .map(|l| l.id.as_str())
                 .filter(|id| ours(self.level_campaign(id)))
-                .map(String::as_str)
                 .collect(),
             self.lights.iter().map(|l| l.id.as_str()).collect(),
-            (self.dungeons.values())
+            (self.dungeons.iter())
                 .filter(|d| ours(d.campaign.as_deref()))
                 .map(|d| d.id.as_str())
                 .collect(),

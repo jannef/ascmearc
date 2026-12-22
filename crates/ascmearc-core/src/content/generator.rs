@@ -22,6 +22,7 @@
 //! from the branch's first floor of that kind to its last, so a floor's value depends on its
 //! place in the branch; a row pins one with a plain number (`lava = 40`).
 
+use super::table::Ref;
 use serde::Deserialize;
 
 /// A kind of generator: which builder (`mapgen/`) makes a level.
@@ -527,7 +528,7 @@ pub struct HiddenCaves {
     /// The dead it holds, `[[creature, weight], ...]`, in place of the hidden cave effect's own
     /// `dwellers` list (a dwarven branch's skeletons); empty: the effect's.
     #[serde(default)]
-    pub dead: Vec<(String, u32)>,
+    pub dead: Vec<(Ref<super::CreatureDef>, u32)>,
 }
 
 impl HiddenCaves {
@@ -1011,7 +1012,7 @@ pub struct CastleRole {
     pub beside: Option<String>,
     /// The room effect it is made, where one fits (`room_effects/`).
     #[serde(default)]
-    pub effect: Option<String>,
+    pub effect: Option<Ref<super::RoomEffectDef>>,
     /// Else (or with no effect) the furniture stood along its walls (`mapgen/dress.rs`).
     #[serde(default)]
     pub furniture: Option<Furniture>,
@@ -1022,7 +1023,7 @@ pub struct CastleRole {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Furniture {
-    pub terrain: String,
+    pub terrain: Ref<super::TerrainDef>,
     pub per_cells: u16,
     pub most: u8,
 }
@@ -1160,11 +1161,13 @@ mod tests {
     fn the_built_in_defaults_give_every_kind_its_parameters() {
         let files = crate::content::ContentFiles::builtin();
         let text = files.get("data/generators.toml").expect("the file");
-        GeneratorDefaults::parse(text).expect("parses");
+        let parse =
+            |text: &str| super::super::table::tests::in_builtin(|| GeneratorDefaults::parse(text));
+        parse(text).expect("parses");
         let bad = text.replace("rock = 45", "rock = 45\nfill = 3");
-        assert!(GeneratorDefaults::parse(&bad).is_err(), "an unknown field");
+        assert!(parse(&bad).is_err(), "an unknown field");
         let bad = text.replace("flood = [10, 85]", "flood = [10, 185]");
-        let err = GeneratorDefaults::parse(&bad).unwrap_err();
+        let err = parse(&bad).unwrap_err();
         assert!(err.contains("[minster] flood: 0 to 100"), "{err}");
     }
 }

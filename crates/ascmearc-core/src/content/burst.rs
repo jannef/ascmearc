@@ -9,7 +9,7 @@
 
 use super::damage_type::{DamageTypeDef, DamageTypeId};
 use super::effect::EffectShape;
-use super::spell_type::{RiderSpec, TypeRider};
+use super::spell_type::TypeRider;
 use super::table::Ref;
 use super::{Content, ContentError};
 use crate::dice::Dice;
@@ -38,7 +38,7 @@ pub(super) struct BurstSpec {
     pub noun: Option<String>,
     pub verb: Option<String>,
     #[serde(default)]
-    pub rider: Vec<RiderSpec>,
+    pub rider: Vec<TypeRider>,
     #[serde(default)]
     pub douses: bool,
     #[serde(default)]
@@ -72,18 +72,14 @@ pub struct CreatureBurst {
 }
 
 impl BurstSpec {
-    /// Resolves the burst against `content` (its damage type and the riders' statuses, already
-    /// loaded), checked.
-    pub(super) fn resolve(&self, content: &Content) -> Result<CreatureBurst, String> {
+    /// The burst as the creature has it.
+    pub(super) fn resolve(&self) -> CreatureBurst {
         let kind = self.damage_type.id();
-        let riders = (self.rider.iter())
-            .map(|r| super::spell_type::rider(r, content).map_err(|m| format!("burst: {m}")))
-            .collect::<Result<_, _>>()?;
         let verb = match self.when {
             BurstWhen::Dies => "comes apart",
             BurstWhen::Touches => "bursts",
         };
-        Ok(CreatureBurst {
+        CreatureBurst {
             damage: self.damage,
             kind,
             radius: self.radius,
@@ -91,10 +87,10 @@ impl BurstSpec {
             effect: self.effect.clone(),
             noun: self.noun.clone().unwrap_or_else(|| "burst".into()),
             verb: self.verb.clone().unwrap_or_else(|| verb.into()),
-            riders,
+            riders: self.rider.clone(),
             douses: self.douses,
             gust: self.gust,
-        })
+        }
     }
 }
 

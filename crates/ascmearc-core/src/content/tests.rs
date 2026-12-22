@@ -312,9 +312,10 @@ fn bad_effects_are_reported_with_the_terrain() {
     };
     let err = refused("\n[[terrain.particles]]\nkind = \"ct_none\"\n").unwrap_err();
     assert_eq!(err.file, PATH);
-    assert_eq!(
-        err.message,
-        "terrain `ct_wall`: particles: no particle kind `ct_none`"
+    assert!(
+        err.message.contains("unknown particle kind `ct_none`"),
+        "{}",
+        err.message
     );
     let sparks = "\n[[terrain.particles]]\nkind = \"sconce_sparks\"\n";
     let err = refused(&format!("{sparks}on = \"step\"\n")).unwrap_err();
@@ -518,7 +519,7 @@ fn a_lair_draws_its_strays_from_the_populations_only() {
     let spawning =
         |branch: &str| (content.dungeon(branch).and_then(|d| d.spawning.as_ref())).expect(branch);
     let mut lives = BTreeSet::new();
-    for d in content.dungeons.values() {
+    for d in content.dungeons.iter() {
         // A tower's household stays in its tower.
         if d.campaign.as_deref() == Some("ascmearc")
             && d.tower.is_none()
@@ -617,15 +618,13 @@ fn builtin_races_classes_and_signs_are_named_and_described() {
         assert!(!class.description.is_empty() && !class.name.is_empty());
     }
     let h = content.horoscope();
-    for part in h.animals.iter().chain(&h.elements) {
-        assert!(
-            !part.description.is_empty() && !part.name.is_empty(),
-            "{}",
-            part.id
-        );
+    let animals = (h.animals.iter()).map(|p| (&p.id, &p.name, &p.description, &p.stats));
+    let elements = (h.elements.iter()).map(|p| (&p.id, &p.name, &p.description, &p.stats));
+    for (id, name, description, stats) in animals.chain(elements) {
+        assert!(!description.is_empty() && !name.is_empty(), "{id}");
         // The horoscope stays flat and small.
-        for (_, by) in part.stats.iter() {
-            assert!(by.is_fixed() && by.min().abs() <= 2, "{} {by}", part.id);
+        for (_, by) in stats.iter() {
+            assert!(by.is_fixed() && by.min().abs() <= 2, "{id} {by}");
         }
     }
 }
@@ -654,8 +653,7 @@ fn scenario_characters_and_race_eyes_must_exist() {
     let err = Content::load(&files).unwrap_err();
     assert_eq!(err.file, "data/races.toml");
     assert!(
-        err.message
-            .contains("race `dwarf`: unknown vision profile `tremorsense`"),
+        err.message.contains("unknown vision profile `tremorsense`"),
         "{}",
         err.message
     );
@@ -1020,7 +1018,7 @@ fn bad_objects_are_reported() {
                 "materials = [\"iron\", { part = \"ct_part\", of = \"iron\", share = 5 }]\n\
                  weight = 5\nvalue = 1\n",
             ),
-            "unknown part `ct_part` (data/parts.toml)",
+            "unknown part `ct_part`",
         ),
         (
             format!(
@@ -1212,15 +1210,11 @@ fn bad_creature_stats_are_reported() {
             "attack = { damage = \"1d1\", name = \"bite\", verb = \"bites\" }",
             "2 to 1000 sides",
         ),
-        (
-            "ct_rat",
-            "size = \"ct_size\"",
-            "creature `ct_rat`: unknown size `ct_size`",
-        ),
+        ("ct_rat", "size = \"ct_size\"", "unknown size `ct_size`"),
         (
             "ct_rat",
             "rarity = \"ct_rarity\"",
-            "creature `ct_rat`: unknown rarity `ct_rarity`",
+            "unknown creature rarity `ct_rarity`",
         ),
     ];
     for (creature, fields, expected) in cases {
@@ -1252,7 +1246,7 @@ fn bad_creature_stats_are_reported() {
     let err = Content::load(&files).unwrap_err();
     assert_eq!(err.file, "scenarios/test.toml");
     assert!(
-        err.message.contains("spells: unknown spell `ct_spell`"),
+        err.message.contains("unknown spell `ct_spell`"),
         "{}",
         err.message
     );

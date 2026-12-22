@@ -55,7 +55,7 @@ fn a_run_mark_loads_and_a_broken_file_is_refused() {
             file,
             "id = \"eye\"",
             "id = \"hand\"",
-            "mark `hand` is given twice",
+            "duplicate seal mark id `hand`",
         ),
         (
             file,
@@ -78,7 +78,7 @@ fn walls_are_a_solid_terrain_nothing_breaks_with_no_veins_beside_them() {
     let content = depths_with("walls = \"adamant\"").expect("loads");
     let def = content.dungeon("depths").expect("depths");
     let plan = def.plan(1).expect("depth 1");
-    assert_eq!(plan.walls.as_deref(), Some("adamant"));
+    assert_eq!(plan.walls, content.terrain_id("adamant"));
     // Every sealed room is banned from its draws.
     let rooms = content.room_effects();
     let sealed: Vec<_> = (0..rooms.defs().len())

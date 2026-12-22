@@ -14,11 +14,14 @@
 //! keeper is spawned at its post from the `[keeper]` template, so every shopkeeper is alike.
 
 use super::Content;
-use super::creature::CreatureId;
-use super::faction::FactionId;
+use super::creature::{CreatureDef, CreatureId};
+use super::faction::{FactionDef, FactionId};
+use super::item_class::ItemClassDef;
 use super::item_class::ItemClassId;
 use super::level::{CreatureSpawn, equip_ids};
+use super::object::ObjectDef;
 use super::object::{ObjectId, parse_stacks};
+use super::table::{Ref, Table, record};
 use crate::geom::Pos;
 use crate::lang::{Arg, Phrase};
 use crate::object::Stack;
@@ -28,8 +31,6 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct ShopId(pub u8);
 
-/// The most kinds of shop there can be: [`ShopId`] is a `u8`.
-pub const MAX_SHOPS: usize = 256;
 /// The most the player's favour moves a price, in percent either way.
 pub const MAX_FAVOUR: i32 = 50;
 /// The most favour there can be once talents lift the cap (the
@@ -39,8 +40,8 @@ pub const MOST_FAVOUR: i32 = 90;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ShopFile {
-    currency: String,
-    outraged: String,
+    currency: Ref<ObjectDef>,
+    outraged: Ref<FactionDef>,
     #[serde(default)]
     presence: u8,
     #[serde(default)]
@@ -53,7 +54,7 @@ pub(super) struct ShopFile {
     #[serde(default)]
     floor: u8,
     #[serde(default)]
-    staples: Vec<String>,
+    staples: Vec<Ref<ObjectDef>>,
     keeper: KeeperSpec,
     #[serde(default)]
     shop: Vec<ShopSpec>,
@@ -62,7 +63,7 @@ pub(super) struct ShopFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct KeeperSpec {
-    creature: String,
+    creature: Ref<CreatureDef>,
     #[serde(default)]
     carry: Vec<String>,
     #[serde(default)]
@@ -77,19 +78,21 @@ struct ShopSpec {
     id: String,
     name: String,
     title: String,
-    stock: Vec<String>,
+    stock: Vec<Ref<ItemClassDef>>,
     #[serde(default)]
-    always: Vec<String>,
+    always: Vec<Ref<ObjectDef>>,
     #[serde(default)]
-    never: Vec<String>,
+    never: Vec<Ref<ObjectDef>>,
     #[serde(default)]
-    buys: Vec<String>,
+    buys: Vec<Ref<ItemClassDef>>,
     items: [u8; 2],
     markup: u16,
     pays: u8,
     #[serde(default = "super::de::yes")]
     generated: bool,
 }
+
+record!(ShopDef: ShopId = "shop");
 
 /// A kind of shop.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -191,7 +194,7 @@ pub struct Shops {
     /// Goods every shop that stocks them draws whatever its `floor`: healing, cures, identify.
     pub staples: Vec<ObjectId>,
     pub keeper: Keeper,
-    defs: Vec<ShopDef>,
+    defs: Table<ShopDef>,
 }
 
 impl Shops {
@@ -205,8 +208,7 @@ impl Shops {
     }
 
     pub fn id(&self, name: &str) -> Option<ShopId> {
-        let i = self.defs.iter().position(|d| d.id == name)?;
-        Some(ShopId(u8::try_from(i).ok()?))
+        self.defs.id(name)
     }
 
     /// Whether generated levels get shops at all.
@@ -404,17 +406,11 @@ impl super::table::Rules for Shops {
     type File = ShopFile;
 
     fn resolve(parsed: ShopFile, content: &super::Content) -> Result<Self, String> {
-        let currency = content
-            .object_id(&parsed.currency)
-            .ok_or_else(|| format!("unknown currency object `{}`", parsed.currency))?;
+        let (currency, outraged) = (parsed.currency.id(), parsed.outraged.id());
         if !content.object(currency).stackable {
-            return Err(format!(
-                "the currency `{}` must be stackable",
-                parsed.currency
-            ));
+            let name = &content.object(currency).id;
+            return Err(format!("the currency `{name}` must be stackable"));
         }
-        let outraged = (content.factions().id(&parsed.outraged))
-            .ok_or_else(|| format!("unknown faction `{}`", parsed.outraged))?;
         // A bundle is a stack, never empty ([`crate::rng::Rng::range`] gives `least` when the
         // range is empty).
         let [least, most] = parsed.bundle;
@@ -422,43 +418,21 @@ impl super::table::Rules for Shops {
             return Err("`bundle` must be [least, most] from 1".into());
         }
         let keeper = keeper(&parsed.keeper, content).map_err(|m| format!("keeper: {m}"))?;
-        if parsed.shop.len() > MAX_SHOPS {
-            return Err(format!("at most {MAX_SHOPS} kinds of shop"));
-        }
         if parsed.floor > 100 {
             return Err("`floor` is a percent, at most 100".into());
         }
-        let staples = (parsed.staples.iter())
-            .map(|o| (content.object_id(o)).ok_or_else(|| format!("unknown staple `{o}`")))
-            .collect::<Result<Vec<_>, _>>()?;
-        let mut defs: Vec<ShopDef> = Vec::new();
+        let staples: Vec<ObjectId> = parsed.staples.iter().map(|o| o.id()).collect();
+        let mut defs: Table<ShopDef> = Table::default();
         for spec in parsed.shop {
-            let bad = |m: String| format!("shop `{}`: {m}", spec.id);
-            if defs.iter().any(|d| d.id == spec.id) {
-                return Err(format!("duplicate shop id `{}`", spec.id));
-            }
             let [least, most] = spec.items;
-            let classes = |ids: &[String]| -> Result<Vec<ItemClassId>, String> {
-                (ids.iter())
-                    .map(|c| {
-                        (content.item_class_id(c)).ok_or_else(|| {
-                            bad(format!("unknown item class `{c}` (data/item_classes.toml)"))
-                        })
-                    })
-                    .collect()
+            let classes = |ids: &[Ref<ItemClassDef>]| -> Vec<ItemClassId> {
+                ids.iter().map(|c| c.id()).collect()
             };
-            let (stock, buys) = (classes(&spec.stock)?, classes(&spec.buys)?);
-            let objects = |ids: &[String], field: &str| {
-                (ids.iter())
-                    .map(|o| {
-                        (content.object_id(o))
-                            .ok_or_else(|| bad(format!("unknown object `{o}` in `{field}`")))
-                    })
-                    .collect::<Result<Vec<_>, _>>()
-            };
-            let always = objects(&spec.always, "always")?;
-            let never = objects(&spec.never, "never")?;
-            defs.push(ShopDef {
+            let (stock, buys) = (classes(&spec.stock), classes(&spec.buys));
+            let objects =
+                |ids: &[Ref<ObjectDef>]| -> Vec<ObjectId> { ids.iter().map(|o| o.id()).collect() };
+            let (always, never) = (objects(&spec.always), objects(&spec.never));
+            let def = ShopDef {
                 id: spec.id,
                 name: spec.name,
                 title: spec.title,
@@ -470,7 +444,8 @@ impl super::table::Rules for Shops {
                 markup: spec.markup,
                 pays: spec.pays,
                 generated: spec.generated,
-            });
+            };
+            defs.push(Self::PATH, def).map_err(|e| e.message)?;
         }
         Ok(Self {
             currency,
@@ -491,10 +466,10 @@ impl super::table::Rules for Shops {
 /// The shopkeeper template: a creature type (not the player), what it carries, and what of that
 /// it wields and wears.
 fn keeper(spec: &KeeperSpec, content: &Content) -> Result<Keeper, String> {
-    let creature = content
-        .creature_id(&spec.creature)
-        .filter(|_| spec.creature != "player")
-        .ok_or_else(|| format!("unknown creature `{}`", spec.creature))?;
+    let creature = spec.creature.id();
+    if content.creature(creature).id == "player" {
+        return Err("unknown creature `player`".into());
+    }
     let carry = parse_stacks(&spec.carry, content).map_err(|m| format!("carry: {m}"))?;
     let equipment = equip_ids(&spec.wield, &spec.wear, &carry, content)?;
     Ok(Keeper {
@@ -714,7 +689,7 @@ mod tests {
             (
                 "currency = \"gold_coin\"",
                 "currency = \"mithril\"",
-                "unknown currency",
+                "unknown object `mithril`",
             ),
             (
                 "outraged = \"outraged\"",
@@ -726,7 +701,7 @@ mod tests {
             (
                 "\"potion_of_healing\", \"scroll_of_identify\",",
                 "\"potion_of_healing\", \"nothing\",",
-                "unknown staple",
+                "unknown object `nothing`",
             ),
             (
                 "creature = \"shopkeeper\"",
@@ -746,14 +721,14 @@ mod tests {
         ] {
             assert!(good.contains(from), "{from}");
             let text = good.replacen(from, to, 1);
-            let e = Shops::read(&text, &c).unwrap_err();
+            let e = super::super::table::tests::in_builtin(|| Shops::read(&text, &c)).unwrap_err();
             assert!(e.contains(why), "{why}: {}", e);
         }
         let twice = format!(
             "{good}\n[[shop]]\nid = \"fletcher\"\nname = \"x\"\ntitle = \"{{keeper}}\"\n\
              stock = [\"missiles\"]\nitems = [1, 2]\nmarkup = 100\npays = 0\n"
         );
-        let e = Shops::read(&twice, &c).unwrap_err();
+        let e = super::super::table::tests::in_builtin(|| Shops::read(&twice, &c)).unwrap_err();
         assert!(e.contains("duplicate shop id"), "{}", e);
     }
 }

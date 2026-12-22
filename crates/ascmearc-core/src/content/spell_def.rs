@@ -19,11 +19,13 @@ use super::somatic::Somatic;
 use super::spell::{Burst, BurstIce, SpellFields, check_effect, default_verb};
 use super::spell_component::{Component, MaterialSpec, SpellMaterial, checked, material};
 use super::spell_ladder::{Ladder, RungValue, Unit};
-use super::spell_type::SpellType;
+use super::spell_type::{SpellType, TypeSpec};
 use super::status::StatusDef;
-use super::table::{Ref, Table};
+use super::table::{Ref, Rules, Table};
 use super::trap::TrapNoise;
-use super::{Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId};
+use super::{
+    Content, ContentError, CreatureId, DamageTypeDef, DamageTypeId, DifficultyCurve, StatusId,
+};
 use crate::dice::Roll;
 use crate::noise::MAX_LOUDNESS;
 use crate::stats::{PerStat, Stat};
@@ -291,15 +293,14 @@ pub struct Ratio {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RulesFile {
+pub(super) struct RulesFile {
     cast_marks: u8,
     shapes: ShapesSpec,
     resolution: ResolutionSpec,
     #[serde(default)]
     mana: ManaSpec,
-    /// Read by [`super::spell_type::parse`], once the statuses it names are known.
-    #[serde(default, rename = "types")]
-    _types: serde::de::IgnoredAny,
+    #[serde(default)]
+    types: BTreeMap<Ref<DamageTypeDef>, TypeSpec>,
     /// Read by [`super::somatic::parse`], once the item classes it names are loaded (after the
     /// objects, which load after the spells).
     #[serde(default, rename = "somatic")]
@@ -365,31 +366,39 @@ pub struct SpellRules {
     pub cast_marks: u8,
 }
 
-impl SpellRules {
-    pub(super) fn parse(path: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let file: RulesFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl Rules for SpellRules {
+    const PATH: &'static str = "data/spells.toml";
+    type File = RulesFile;
+
+    fn resolve(file: RulesFile, content: &Content) -> Result<Self, String> {
         let s = &file.shapes;
         let shapes = [s.ray, s.bolt, s.touch, s.myself, s.cone, s.line];
         // `shape_cost` indexes it, and its length is the largest radius (a clamp's top).
         if s.burst.is_empty() {
-            return Err(err(
-                "shapes: `burst` has a value per radius, at least one".into()
-            ));
+            return Err("shapes: `burst` has a value per radius, at least one".into());
         }
         let r = &file.resolution;
         let resolutions = [r.attack, r.auto, r.area, r.touch];
+        let mut types = BTreeMap::new();
+        for (kind, spec) in file.types {
+            let name = &content.damage_type(kind.id()).id;
+            let rule =
+                super::spell_type::resolve(spec).map_err(|m| format!("types: `{name}`: {m}"))?;
+            types.insert(kind.id(), rule);
+        }
         Ok(SpellRules {
             shapes,
             burst: s.burst.clone(),
             resolutions,
             mana_curve: file.mana.curve,
-            types: BTreeMap::new(),
+            types,
             somatic: None,
             cast_marks: file.cast_marks,
         })
     }
+}
 
+impl SpellRules {
     /// What `shape` multiplies the base cost by, in percent; a burst's at `radius` (its largest
     /// beyond the table).
     pub fn shape_cost(&self, shape: Shape, radius: u8) -> u16 {
@@ -465,7 +474,7 @@ struct SpellSpec {
     components: Vec<Component>,
     /// What it uses up as it goes off (`{ gem = 300 }`, `{ herbs = 2 }`; the design's §9).
     material: Option<MaterialSpec>,
-    damage_type: Option<String>,
+    damage_type: Option<Ref<DamageTypeDef>>,
     range: Option<u8>,
     radius: Option<u8>,
     length: Option<u8>,
@@ -618,6 +627,7 @@ pub struct SpellEffect {
     pub crystal: bool,
     /// A burst's targets: only creatures with one of these tags, friend or foe (Rebuke); empty:
     /// everyone.
+    #[serde(deserialize_with = "super::Ref::<super::TraitDef>::names")]
     pub only_tags: Vec<String>,
     /// An area hex's targets: only those standing on this ground (Bramble).
     pub only_terrain: Option<OnlyTerrain>,
@@ -764,10 +774,11 @@ pub struct SpellZone {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpellSummon {
-    /// The pool as written: each called creature is one of these, each as likely.
-    pub creatures: Vec<String>,
-    /// The pool resolved once every creature type is known ([`resolve_summons`]).
-    #[serde(skip)]
+    /// The pool: each called creature is one of these, each as likely.
+    #[serde(
+        rename = "creatures",
+        deserialize_with = "super::table::Ref::<super::CreatureDef>::ids"
+    )]
     pub pool: Vec<CreatureId>,
     /// How many come at its base (its `count` ladder grows it): at least 1, at most
     /// [`summon::MAX_COUNT`].
@@ -970,14 +981,10 @@ impl SpellData {
 /// Reads `data/spells.toml` and the spells of `data/spells/` (`files`, in path order, the cost
 /// table's own file left out).
 pub(super) fn parse<'a>(
-    (path, text): (&str, &str),
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<(SpellRules, Table<SpellData>), ContentError> {
-    let rules = SpellRules {
-        types: super::spell_type::parse(path, text, content)?,
-        ..SpellRules::parse(path, text)?
-    };
+) -> Result<Table<SpellData>, ContentError> {
+    let rules = content.spell_rules();
     let mut list = Table::default();
     for (file, text) in files {
         let err = |m: String| ContentError::new(file, m);
@@ -985,11 +992,11 @@ pub(super) fn parse<'a>(
         for spec in parsed.spell {
             let id = spec.id.clone();
             let spell =
-                resolve(spec, &rules, content).map_err(|m| err(format!("spell `{id}`: {m}")))?;
+                resolve(spec, rules, content).map_err(|m| err(format!("spell `{id}`: {m}")))?;
             list.push(file, spell)?;
         }
     }
-    Ok((rules, list))
+    Ok(list)
 }
 
 /// A base roll (`damage`, `heal`, a heal's `mana`) as written: a [`Roll`] that never rolls
@@ -1053,14 +1060,7 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
     if casts == 0 {
         return Err("`casts` is at least 1".into());
     }
-    let damage_type = match &spec.damage_type {
-        None => None,
-        Some(name) => Some(
-            content
-                .damage_type_id(name)
-                .ok_or_else(|| format!("unknown damage type `{name}`"))?,
-        ),
-    };
+    let damage_type = spec.damage_type.map(Ref::id);
     let damage = match (&spec.damage, spec.kind) {
         (Some(d), SpellPurpose::Damage) => Some(base_roll("damage", d)?),
         (None, SpellPurpose::Damage) => return Err("a `damage` spell needs `damage`".into()),
@@ -1474,7 +1474,7 @@ fn check_spell_effect(
     if e.web && (e.status.is_some() || e.zone.is_some()) {
         return Err("a `web` hex has no `status` or `zone`: the webs do the catching".into());
     }
-    if e.summon.as_ref().is_some_and(|s| s.creatures.is_empty()) {
+    if e.summon.as_ref().is_some_and(|s| s.pool.is_empty()) {
         return Err("summon: `creatures` names at least one".into());
     }
     for (name, roll) in [("heal", e.heal), ("mana", e.mana)] {
@@ -1528,42 +1528,25 @@ fn corpse_fits(effect: &SpellEffect, kind: SpellPurpose, shape: Shape) -> Result
     Ok(())
 }
 
-/// Every spell's `only_tags` names a declared trait.
-pub(super) fn check_only_tags(content: &Content) -> Result<(), String> {
-    for spell in content.spells() {
-        for tag in &spell.effect.only_tags {
-            (content.declared("only_tags", tag))
-                .map_err(|m| format!("spell `{}`: {m}", spell.id))?;
-        }
-    }
-    Ok(())
-}
-
-/// Resolves every summon spell's pool once the creature types are known: each a known type, not
-/// the player's, not a unique, not an animated thing.
-pub(super) fn resolve_summons(content: &mut Content) -> Result<(), ContentError> {
-    for i in 0..content.spells.len() {
-        let Some(call) = &content.spells[i].effect.summon else {
+/// Checks every summon spell's pool once the creature types are known: none is the player's.
+pub(super) fn check_summons(content: &Content) -> Result<(), ContentError> {
+    for def in content.spells.iter() {
+        let Some(call) = &def.effect.summon else {
             continue;
         };
-        let mut pool = Vec::new();
-        for name in &call.creatures {
-            let err = |m: String| {
-                ContentError::new(
-                    "data/spells/",
-                    format!("spell `{}`: summon: {m}", content.spells[i].id),
-                )
-            };
-            let c = (content.creature_id(name))
-                .ok_or_else(|| err(format!("unknown creature `{name}`")))?;
-            let def = content.creature(c);
-            if def.id == "player" {
-                return Err(err(format!("`{name}` cannot be called")));
-            }
-            pool.push(c);
-        }
-        if let Some(call) = content.spells[i].effect.summon.as_mut() {
-            call.pool = pool;
+        if let Some(&c) = call
+            .pool
+            .iter()
+            .find(|&&c| content.creature(c).id == "player")
+        {
+            return Err(ContentError::new(
+                "data/spells/",
+                format!(
+                    "spell `{}`: summon: `{}` cannot be called",
+                    def.id,
+                    content.creature(c).id
+                ),
+            ));
         }
     }
     Ok(())
@@ -1576,7 +1559,19 @@ mod tests {
     const SHIPPED: &str = include_str!("../../../../assets/data/spells.toml");
 
     fn rules() -> SpellRules {
-        SpellRules::parse("data/spells.toml", SHIPPED).expect("valid")
+        read(SHIPPED).expect("valid")
+    }
+
+    /// The cost table `text`, its names read against the built-in content.
+    fn read(text: &str) -> Result<SpellRules, String> {
+        let content = crate::test_support::builtin();
+        super::super::table::scope(|| {
+            super::super::table::tests::named(content.damage_types());
+            super::super::table::tests::named(content.status_defs());
+            super::super::table::tests::named(&content.lights);
+            super::super::table::tests::named(content.traits());
+            SpellRules::read(text, &content)
+        })
     }
 
     /// Parses spell files `text` against the shipped cost table and the built-in content.
@@ -1584,8 +1579,8 @@ mod tests {
         let content = crate::test_support::builtin();
         super::super::table::scope(|| {
             super::super::table::tests::named(content.status_defs());
-            let (_, list) = parse(("data/spells.toml", SHIPPED), [("s", text)], &content)?;
-            Ok(list)
+            super::super::table::tests::named(content.damage_types());
+            parse([("s", text)], &content)
         })
     }
 
@@ -1793,8 +1788,8 @@ damage = "2d6"
         ] {
             let text = SHIPPED.replace(from, to);
             assert_ne!(text, SHIPPED, "{from}");
-            let e = SpellRules::parse("x", &text).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
+            let e = read(&text).unwrap_err();
+            assert!(e.contains(why), "{why}: {e}");
         }
     }
 
@@ -2217,8 +2212,7 @@ damage = "2d6"
             ..spell("spark")
         };
         assert_eq!(r.mana(&light, 0), 4);
-        let plain = SpellRules::parse(
-            "data/spells.toml",
+        let plain = read(
             "cast_marks = 1\n[shapes]\nray = 100\nbolt = 100\ntouch = 100\nself = 100\ncone = 160\nline = 180\n\
              burst = [180]\n[resolution]\nattack = { cost = 100 }\nauto = { cost = 100 }\n\
              area = { cost = 100 }\ntouch = { cost = 70 }\n",

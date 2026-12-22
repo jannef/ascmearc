@@ -1,11 +1,11 @@
 //! Loading terrain, lights, sight, and dungeon branches.
 
-use super::table::Table;
+use super::table::{Ref, Table};
 use super::terrain::{Form, FormSpec, Pieces, PiecesSpec, ShadowShape};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
-    LightId, LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon,
-    duplicate_id, load_table, terrain, validate::check_effects,
+    LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon, load_table,
+    terrain, validate::check_effects,
 };
 use crate::noise::MAX_LOUDNESS;
 
@@ -20,6 +20,40 @@ impl Content {
     /// (`NNN-<id>.toml`: the number keeps their order, and their ids are indices in it). An error
     /// about one type names its file, one about the whole set the directory. Returns the doors'
     /// `pieces`, which name materials: [`Content::resolve_pieces`] reads them once those load.
+    /// Names every terrain before any is read, a plant's phases' own after it as
+    /// [`phase_terrains`] makes them: the id-only first pass, so terrains name each other and
+    /// what loads before them names them.
+    pub(super) fn name_terrain(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
+        for (file, text) in files.table("terrain") {
+            let rows: toml::Table =
+                toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
+            let rows = rows.get("terrain").and_then(toml::Value::as_array);
+            for row in rows.into_iter().flatten() {
+                let Some(id) = row.get("id").and_then(toml::Value::as_str) else {
+                    continue;
+                };
+                self.terrain.name(file, id)?;
+                let seasons = row.get("seasons").and_then(toml::Value::as_table);
+                for (phase, fields) in seasons.into_iter().flat_map(|s| {
+                    let phases = crate::leaves::Phase::ALL.iter();
+                    phases.filter_map(|p| Some((p.id(), s.get(p.id())?.as_table()?)))
+                }) {
+                    let Some(made) = fields.get("id").and_then(toml::Value::as_str) else {
+                        return Err(ContentError::new(
+                            file,
+                            format!(
+                                "terrain `{id}`: seasons: `{phase}`: its fields need the `id` of \
+                                 the terrain they make"
+                            ),
+                        ));
+                    };
+                    self.terrain.name(file, made)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn load_terrain(
         &mut self,
         files: &ContentFiles,
@@ -31,23 +65,10 @@ impl Content {
         if specs.is_empty() {
             return Err(err("no terrain types: the table is missing".into()));
         }
-        for (file, spec) in &specs {
-            self.terrain.name(file, &spec.id)?;
-        }
-        let resolve =
-            |file: &str, name: &Option<String>| -> Result<Option<TerrainId>, ContentError> {
-                name.as_ref()
-                    .map(|n| {
-                        self.terrain.id(n).ok_or_else(|| {
-                            ContentError::new(file, format!("unknown terrain `{n}`"))
-                        })
-                    })
-                    .transpose()
-            };
         let mut defs = Vec::with_capacity(specs.len());
         for &(file, ref spec) in &specs {
             let err = |m: String| ContentError::new(file, m);
-            let light = self.resolve_light(file, spec.light.as_deref())?;
+            let light = spec.light.map(Ref::id);
             let height = match spec.height {
                 None => u8::from(!spec.transparent) * crate::light::HEIGHT_ONE,
                 // Quarters up to 7.75, the most the drawing's casts byte holds.
@@ -75,7 +96,7 @@ impl Content {
                 (None, None) => None,
                 (Some(hardness), Some(_)) => Some(Breakable {
                     hardness,
-                    becomes: resolve(file, &spec.becomes)?.expect("given"),
+                    becomes: spec.becomes.expect("given").id(),
                 }),
                 _ => {
                     return Err(err(format!(
@@ -150,7 +171,7 @@ impl Content {
                 facets: spec.facets,
                 fg: spec.fg,
                 bg: spec.bg.unwrap_or_default(),
-                ground: resolve(file, &ground.cloned())?,
+                ground: ground.map(|g| g.id()),
                 form,
                 walkable: spec.walkable,
                 transparent: spec.transparent,
@@ -158,20 +179,20 @@ impl Content {
                 walk_percent: spec.walk_percent,
                 // Filled in once the tuning loads (`time_map_steps`).
                 map_step: None,
-                local: resolve(file, &spec.local)?,
+                local: spec.local.map(Ref::id),
                 landscape: spec.landscape,
                 levels: spec.levels,
-                crossing: resolve(file, &spec.crossing)?,
-                cut: resolve(file, &spec.cut)?,
-                opens_to: resolve(file, &spec.opens_to)?,
-                closes_to: resolve(file, &spec.closes_to)?,
+                crossing: spec.crossing.map(Ref::id),
+                cut: spec.cut.map(Ref::id),
+                opens_to: spec.opens_to.map(Ref::id),
+                closes_to: spec.closes_to.map(Ref::id),
                 kicked_in: spec.sturdiness.filter(|_| spec.opens_to.is_some()),
                 // Filled in after the materials load (`resolve_pieces`).
                 pieces: None,
                 chest: spec.chest,
                 statue: spec.sturdiness.filter(|_| spec.statue),
                 grave: spec.grave,
-                burial: resolve(file, &spec.burial)?,
+                burial: spec.burial.map(Ref::id),
                 holds: spec.holds.unwrap_or_default(),
                 stairs: spec.stairs,
                 light,
@@ -190,19 +211,16 @@ impl Content {
                 snow_hides: spec.snow_hides,
                 stains: spec.stains,
                 stone: spec.stone,
-                works_as: resolve(file, &spec.works_as)?,
+                works_as: spec.works_as.map(Ref::id),
                 plants: spec.plants,
                 // Filled in once every terrain is made (`seasons`).
                 leaves: None,
-                burn: match &spec.burn {
-                    None => None,
-                    Some(b) => Some(Burn {
-                        burns: b.burns,
-                        catch: b.catch,
-                        leaves: resolve(file, &b.leaves)?,
-                        burning: resolve(file, &Some(b.burning.clone()))?.expect("given"),
-                    }),
-                },
+                burn: spec.burn.as_ref().map(|b| Burn {
+                    burns: b.burns,
+                    catch: b.catch,
+                    leaves: b.leaves.map(Ref::id),
+                    burning: b.burning.id(),
+                }),
                 remains: false,
                 step_noise: spec.step_noise,
                 toggle_noise: spec.toggle_noise,
@@ -213,28 +231,14 @@ impl Content {
                     .or(((spec.walkable || spec.transparent) && !spec.blocks_sound).then_some(0)),
                 swim: spec.swim,
                 brink: spec.brink,
-                freeze: match &spec.freeze {
-                    None => None,
-                    Some(f) => {
-                        let kind = match &f.damage_type {
-                            None => None,
-                            Some(name) => Some(self.damage_type_id(name).ok_or_else(|| {
-                                ContentError::new(
-                                    file,
-                                    format!(
-                                        "terrain `{}`: `freeze`: unknown damage type `{name}`",
-                                        spec.id
-                                    ),
-                                )
-                            })?),
-                        };
-                        Some(f.resolve(kind))
-                    }
-                },
+                freeze: spec
+                    .freeze
+                    .as_ref()
+                    .map(|f| f.resolve(f.damage_type.map(Ref::id))),
                 ice: spec.ice,
                 conducts: spec.conducts,
                 breaks,
-                face: resolve(file, &spec.face)?,
+                face: spec.face.map(Ref::id),
                 anim: spec.anim.clone(),
                 glow: spec.glow,
                 haze: spec.haze,
@@ -360,13 +364,11 @@ impl Content {
                 let terrain = &self.terrain(id).id;
                 ContentError::new(&file, format!("terrain `{terrain}`: `pieces`: {m}"))
             };
-            let material = self
-                .material_id(&spec.material)
-                .ok_or_else(|| err(&format!("unknown material `{}`", spec.material)))?;
+            let material = spec.material.id();
             if crate::piece::make(self, material, 1).is_none() {
                 return Err(err(&format!(
                     "no piece is made of `{}` (a material with a group)",
-                    spec.material
+                    self.material(material).id
                 )));
             }
             if spec.count.max() < 1 {
@@ -384,6 +386,8 @@ impl Content {
         let path = "data/lights.toml";
         let text = files.get(path)?;
         let err = |m: String| ContentError::new(path, m);
+        // Every light is named before any is read: a hood names another.
+        self.lights.name_rows([(path, text)], "light")?;
         let parsed: LightFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         if !(1..=MOST_LIGHT_SLOTS).contains(&parsed.slots) {
             let slots = parsed.slots;
@@ -397,34 +401,47 @@ impl Content {
                 .stability
                 .check()
                 .map_err(|m| err(format!("light `{}`: stability: {m}", preset.id)))?;
-            self.lights.push(path, preset)?;
+            self.lights.fill([preset]);
         }
         // A hood names another light, which has no hood of its own.
         for preset in &self.lights {
             let Some(hooded) = &preset.hooded else {
                 continue;
             };
-            match self.light_id(hooded).map(|id| self.light(id)) {
-                None => {
-                    return Err(err(format!(
-                        "light `{}`: hooded: unknown light `{hooded}`",
-                        preset.id
-                    )));
-                }
-                Some(other) if other.hooded.is_some() => {
-                    return Err(err(format!(
-                        "light `{}`: hooded: `{hooded}` has a hood of its own",
-                        preset.id
-                    )));
-                }
-                Some(_) => {}
+            if self
+                .lights
+                .named(hooded)
+                .is_some_and(|other| other.hooded.is_some())
+            {
+                return Err(err(format!(
+                    "light `{}`: hooded: `{hooded}` has a hood of its own",
+                    preset.id
+                )));
             }
         }
         Ok(())
     }
 
+    /// Names the dungeon branches before any is read, in id order (the order they are kept
+    /// in): the id-only first pass, so what loads before them names them.
+    pub(super) fn name_dungeons(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
+        let mut ids: Vec<(String, &str)> = Vec::new();
+        for (path, text) in files.table("dungeons") {
+            let rows: toml::Table =
+                toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
+            let rows = rows.get("dungeon").and_then(toml::Value::as_array);
+            let rows = rows.into_iter().flatten();
+            ids.extend(rows.filter_map(|r| Some((r.get("id")?.as_str()?.to_string(), path))));
+        }
+        ids.sort();
+        for (id, path) in ids {
+            self.dungeons.name(path, &id)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn load_dungeons(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
-        let mut seen: BTreeMap<String, &str> = BTreeMap::new();
+        let mut defs = Vec::new();
         for (path, text) in files.table("dungeons") {
             let parsed: dungeon::DungeonFile =
                 toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
@@ -436,10 +453,7 @@ impl Content {
             }
             let resolved = parsed.resolve(path, self)?;
             for mut def in resolved {
-                if let Some(first) = seen.insert(def.id.clone(), path) {
-                    return Err(duplicate_id("dungeon", &def.id, path, first));
-                }
-                if self.levels.contains_key(&def.id) {
+                if self.levels.named(&def.id).is_some() {
                     return Err(ContentError::new(
                         path,
                         format!("dungeon `{}` has the same id as a level", def.id),
@@ -447,15 +461,16 @@ impl Content {
                 }
                 def.campaign = campaign::of_path(path).map(str::to_string);
                 def.check_walls(self)
-                    .and_then(|()| self.check_cave_dead(&def))
                     .and_then(|()| self.fit_tower(&mut def))
                     .and_then(|()| self.pin_vaults(&def))
                     .and_then(|()| self.check_castle(&def))
                     .and_then(|()| self.pin_lairs(&def))
                     .map_err(|m| ContentError::new(path, format!("dungeon `{}`: {m}", def.id)))?;
-                self.dungeons.insert(def.id.clone(), def);
+                defs.push(def);
             }
         }
+        defs.sort_by(|a: &DungeonDef, b| a.id.cmp(&b.id));
+        self.dungeons.fill(defs);
         self.check_lairs()
             .map_err(|m| ContentError::new("data/dungeons.toml", m))?;
         if !self.dungeons.is_empty() {
@@ -479,7 +494,7 @@ impl Content {
         // A Pit's folk stay in it: though shared, its population is in no
         // other area's list. So do a tower's household, its floors' animated things.
         // Every plan's folk count: a row may add a type to some depths alone.
-        let branches = (self.dungeons.values())
+        let branches = (self.dungeons.iter())
             .filter(|d| d.portal.is_none() && d.tower.is_none())
             .flat_map(|d| {
                 (d.spawning
@@ -487,8 +502,8 @@ impl Content {
                     .chain(d.plans().filter_map(|p| p.spawning.as_ref())))
                 .map(move |s| (d.campaign.clone(), s))
             });
-        let levels = (self.levels.iter()).filter_map(|(id, l)| {
-            let campaign = self.level_campaigns.get(id).cloned().flatten();
+        let levels = (self.levels.iter()).filter_map(|l| {
+            let campaign = self.level_campaign(&l.id).map(str::to_string);
             Some((campaign, &l.spawning.as_ref()?.1))
         });
         for (campaign, s) in branches.chain(levels) {
@@ -512,7 +527,7 @@ impl Content {
             all.into_iter().collect()
         };
         // A branch's lists: its template's spawning's, then each plan's ([`DungeonDef::plans`]).
-        let lists: Vec<Vec<Vec<CreatureId>>> = (self.dungeons.values())
+        let lists: Vec<Vec<Vec<CreatureId>>> = (self.dungeons.iter())
             .map(|d| {
                 (d.spawning
                     .iter()
@@ -522,12 +537,12 @@ impl Content {
             })
             .collect();
         let level_lists: Vec<Vec<CreatureId>> = (self.levels.iter())
-            .map(|(id, l)| {
-                let campaign = self.level_campaigns.get(id).cloned().flatten();
+            .map(|l| {
+                let campaign = self.level_campaign(&l.id).map(str::to_string);
                 (l.spawning.as_ref()).map_or_else(Vec::new, |(_, s)| generic(&campaign, s.pool))
             })
             .collect();
-        for (d, lists) in self.dungeons.values_mut().zip(lists) {
+        for (d, lists) in self.dungeons.iter_mut().zip(lists) {
             let mut lists = lists.into_iter();
             if let Some(s) = d.spawning.as_mut() {
                 s.generic = lists.next().unwrap_or_default();
@@ -536,7 +551,7 @@ impl Content {
                 s.generic = lists.next().unwrap_or_default();
             }
         }
-        for ((_, l), list) in self.levels.iter_mut().zip(level_lists) {
+        for (l, list) in self.levels.iter_mut().zip(level_lists) {
             if let Some((_, s)) = l.spawning.as_mut() {
                 s.generic = list;
             }
@@ -548,7 +563,7 @@ impl Content {
     /// that may be drawn there (a family's top counts), its population's or its strays'.
     pub(super) fn fill_rosters(&mut self) {
         let none = BTreeSet::new();
-        let tops: Vec<Option<u32>> = (self.dungeons.values())
+        let tops: Vec<Option<u32>> = (self.dungeons.iter())
             .map(|d| {
                 d.endless?;
                 let s = d.spawning.as_ref()?;
@@ -560,30 +575,15 @@ impl Content {
                 Some(d.plan(1)?.danger?.deepest_at(top))
             })
             .collect();
-        for (d, top) in self.dungeons.values_mut().zip(tops) {
+        for (d, top) in self.dungeons.iter_mut().zip(tops) {
             if let (Some(e), Some(top)) = (d.endless.as_mut(), top) {
                 e.roster_depth = top;
             }
         }
     }
 
-    /// Checks the creatures branch `def`'s hidden caves hold in place of the effect's own
-    /// (`hidden_caves.dead`): each a creature type.
-    fn check_cave_dead(&self, def: &DungeonDef) -> Result<(), String> {
-        let dead = (def.plans())
-            .filter_map(|p| p.generator.hidden_caves())
-            .flat_map(|h| h.dead.iter());
-        for (name, _) in dead {
-            if self.creature_id(name).is_none() {
-                return Err(format!("`hidden_caves.dead`: unknown creature `{name}`"));
-            }
-        }
-        Ok(())
-    }
-
     /// Checks a castle branch (`mapgen/castle/`): its castle floors of one size (the curtain is
-    /// the branch's), each floor's named vaults within the plot side by side, and its roles'
-    /// room effects and furniture known.
+    /// the branch's), and each floor's named vaults within the plot side by side.
     fn check_castle(&self, def: &DungeonDef) -> Result<(), String> {
         let mut size = None;
         for depth in 1..=def.depth {
@@ -602,10 +602,9 @@ impl Content {
             }
             size = Some(here);
             let names = (def.vaults(depth).iter()).chain(def.boss_at(depth).map(|b| &b.vault));
-            let sizes: Vec<(i32, i32)> = (names
-                .filter_map(|n| self.vaults.iter().find(|v| v.id() == n)))
-            .map(|v| (v.width(), v.height()))
-            .collect();
+            let sizes: Vec<(i32, i32)> = (names.filter_map(|n| self.vaults.named(n)))
+                .map(|v| (v.width(), v.height()))
+                .collect();
             let wide = sizes.iter().map(|v| v.0).sum::<i32>() + sizes.len() as i32 - 1;
             let tall = sizes.iter().map(|v| v.1).max().unwrap_or(0);
             if !sizes.is_empty() && !p.plot_holds((wide, tall), here) {
@@ -615,24 +614,6 @@ impl Content {
                      great spaces)",
                     here.0, here.1
                 ));
-            }
-            for role in &p.spec.roles {
-                if let Some(e) = &role.effect
-                    && self.room_effects.id(e).is_none()
-                {
-                    return Err(format!(
-                        "castle role `{}`: unknown room effect `{e}`",
-                        role.id
-                    ));
-                }
-                if let Some(f) = &role.furniture
-                    && self.terrain_id(&f.terrain).is_none()
-                {
-                    return Err(format!(
-                        "castle role `{}`: unknown terrain `{}`",
-                        role.id, f.terrain
-                    ));
-                }
             }
         }
         Ok(())
@@ -644,9 +625,10 @@ impl Content {
         for depth in 1..=def.depth {
             let names = def.vaults(depth);
             for name in names {
-                let vault = (self.vaults.iter_mut())
-                    .find(|v| v.id() == name)
-                    .ok_or_else(|| format!("unknown vault `{name}`"))?;
+                // A `Ref` read the name (`dungeon.rs`).
+                let Some(vault) = self.vaults.named_mut(name) else {
+                    continue;
+                };
                 if vault.is_outdoor() {
                     return Err(format!(
                         "vault `{name}` is outdoor: it stamps in no dungeon"
@@ -684,7 +666,7 @@ impl Content {
                 && let super::Generator::Mines(p) = &plan.generator
             {
                 let sizes: Vec<(i32, i32)> = (names.iter())
-                    .filter_map(|n| self.vaults.iter().find(|v| v.id() == n))
+                    .filter_map(|n| self.vaults.named(n))
                     .map(|v| (v.width(), v.height()))
                     .collect();
                 let gaps = super::MinesParams::PLOT_RING * (sizes.len() as i32 - 1);
@@ -717,19 +699,6 @@ impl Content {
         }
         self.visions = Table::new(profiles.into_iter().map(|p| (path, p)))?;
         Ok(())
-    }
-
-    /// Resolves an optional light preset name used in `file`.
-    pub(super) fn resolve_light(
-        &self,
-        file: &str,
-        name: Option<&str>,
-    ) -> Result<Option<LightId>, ContentError> {
-        name.map(|n| {
-            self.light_id(n)
-                .ok_or_else(|| ContentError::new(file, format!("unknown light `{n}`")))
-        })
-        .transpose()
     }
 }
 
@@ -863,9 +832,6 @@ fn phase_terrains<'a>(
                     format!("terrain `{}`: seasons: `{}`: {m}", spec.id, phase.id()),
                 )
             };
-            if look.id().is_none() {
-                return Err(err("its fields need the `id` of the terrain they make"));
-            }
             if fields.contains_key("seasons") {
                 return Err(err("a phase's terrain has no `seasons` of its own"));
             }
@@ -902,8 +868,7 @@ fn seasons(
         let own = TerrainId(i as u16);
         let mut phases = [own; 7];
         for (look, phase) in phases.iter_mut().zip(seasons.phases()) {
-            let name = phase.id().expect("given (`phase_terrains`)");
-            *look = (ids.id(name)).ok_or_else(|| err(format!("unknown terrain `{name}`")))?;
+            *look = phase.id(ids).expect("given (`phase_terrains`)");
         }
         if phases[Phase::Summer as usize] != own {
             return Err(err("the plant itself is summer's terrain".into()));

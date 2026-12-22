@@ -222,12 +222,12 @@ pub(super) fn check(content: &Content) -> Result<(), ContentError> {
             }
         }
     }
-    let levels = (content.levels.iter()).map(|(id, template)| Place {
-        file: content.level_file(id),
-        campaign: content.level_campaigns.get(id).and_then(|c| c.as_deref()),
+    let levels = (content.levels.iter()).map(|template| Place {
+        file: content.level_file(&template.id).to_string(),
+        campaign: content.level_campaign(&template.id),
         template,
-        kept: vec![id.clone()],
-        may: vec![id.clone()],
+        kept: vec![template.id.clone()],
+        may: vec![template.id.clone()],
     });
     let vaults = content.vaults.iter().map(|v| {
         let kept = (named.get(&(v.campaign.as_deref(), v.id())).cloned()).unwrap_or_default();

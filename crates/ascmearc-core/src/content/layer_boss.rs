@@ -32,9 +32,10 @@ impl Content {
                 ));
             }
             let name = &boss.vault;
-            let vault = (self.vaults.iter_mut())
-                .find(|v| v.id() == name)
-                .ok_or_else(|| format!("layer boss `{id}`: unknown vault `{name}`"))?;
+            // A `Ref` read the name (`dungeon.rs`).
+            let Some(vault) = self.vaults.named_mut(name) else {
+                continue;
+            };
             if vault.is_outdoor() || (vault.campaign.is_some() && vault.campaign != def.campaign) {
                 return Err(format!(
                     "layer boss `{id}`: vault `{name}` is no dungeon vault of the branch's campaign"
@@ -74,7 +75,7 @@ impl Content {
 
     /// Checks, once every branch is loaded, that only lairs mark stairs.
     pub(super) fn check_lairs(&self) -> Result<(), String> {
-        let lairs: Vec<&str> = (self.dungeons.values())
+        let lairs: Vec<&str> = (self.dungeons.iter())
             .flat_map(|d| d.bosses.iter().map(|b| b.vault.as_str()))
             .collect();
         match (self.vaults.iter()).find(|v| v.down.is_some() && !lairs.contains(&v.id())) {
@@ -90,7 +91,7 @@ impl Content {
     /// to its lair
     /// (`world/levels/stair_followers.rs`).
     pub fn is_layer_boss(&self, c: CreatureId) -> bool {
-        (self.dungeons.values()).any(|d| d.bosses.iter().any(|b| b.creature == c))
+        (self.dungeons.iter()).any(|d| d.bosses.iter().any(|b| b.creature == c))
     }
 }
 

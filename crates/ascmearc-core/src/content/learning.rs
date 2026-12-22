@@ -43,8 +43,9 @@
 //! `radius`, `turns`), `value_loss` (`points`), `forget` (`spells` or `all = true`), and
 //! `backfire`'s `full`; `learn` is the study's only.
 
-use super::table::Table;
-use super::{Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId, ZoneKind};
+use super::table::{Ref, Table};
+use super::{Content, ContentError, CreatureDef, CreatureId, DamageTypeDef, DamageTypeId};
+use super::{DifficultyCurve, StatusDef, StatusId, ZoneKind};
 use crate::dice::Dice;
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -320,16 +321,16 @@ struct MishapSpec {
 #[serde(deny_unknown_fields)]
 pub(super) struct EffectSpec {
     kind: String,
-    status: Option<String>,
+    status: Option<Ref<StatusDef>>,
     severity: Option<u16>,
     percent: Option<u8>,
     stat: Option<String>,
     points: Option<u8>,
     difficulty: Option<i32>,
     times: Option<u8>,
-    creature: Option<String>,
+    creature: Option<Ref<CreatureDef>>,
     dice: Option<String>,
-    damage: Option<String>,
+    damage: Option<Ref<DamageTypeDef>>,
     full: Option<bool>,
     loudness: Option<u16>,
     zone: Option<String>,
@@ -337,7 +338,7 @@ pub(super) struct EffectSpec {
     turns: Option<u16>,
     spells: Option<u8>,
     all: Option<bool>,
-    gate: Option<String>,
+    gate: Option<Ref<CreatureDef>>,
 }
 
 /// Parses the mishap files, in path order; statuses and creatures must be loaded.
@@ -481,29 +482,22 @@ pub(super) fn resolve_effect(
             }
         }
         "boon" => {
-            let name = e.status.ok_or("a `boon` effect needs a `status`")?;
-            let status = (content.status_id(&name)).ok_or(format!("unknown status `{name}`"))?;
+            let status = e.status.ok_or("a `boon` effect needs a `status`")?.id();
             let severity = e.severity.unwrap_or(1);
             MishapEffect::Boon { status, severity }
         }
         "harm" => {
             let text = e.dice.ok_or("a `harm` effect needs `dice`")?;
             let dice: Dice = text.parse().map_err(|m| format!("dice `{text}`: {m}"))?;
-            let damage = match e.damage {
-                Some(name) => Some(
-                    (content.damage_type_id(&name))
-                        .ok_or(format!("unknown damage type `{name}`"))?,
-                ),
-                None => None,
-            };
+            let damage = e.damage.map(Ref::id);
             MishapEffect::Harm { dice, damage }
         }
         "teleport" => MishapEffect::Teleport,
         "lose_mark" => MishapEffect::LoseMark,
         "learn" => MishapEffect::Learn,
         "status" => {
-            let name = e.status.ok_or("a `status` effect needs a `status`")?;
-            let status = (content.status_id(&name)).ok_or(format!("unknown status `{name}`"))?;
+            let status = e.status.ok_or("a `status` effect needs a `status`")?.id();
+            let name = &content.status(status).id;
             let severity = e.severity.unwrap_or(1);
             // Fear is the fear rule's: a Willpower difficulty, and only fear has one.
             match (content.status(status).flees, e.difficulty) {
@@ -546,14 +540,14 @@ pub(super) fn resolve_effect(
             }
         }
         "summon" => {
-            let name = e.creature.ok_or("a `summon` effect needs a `creature`")?;
-            let creature =
-                (content.creature_id(&name)).ok_or(format!("unknown creature `{name}`"))?;
+            let creature = e
+                .creature
+                .ok_or("a `summon` effect needs a `creature`")?
+                .id();
             MishapEffect::Summon { creature }
         }
         "portal" => {
-            let name = e.gate.ok_or("a `portal` effect needs a `gate`")?;
-            let gate = (content.creature_id(&name)).ok_or(format!("unknown creature `{name}`"))?;
+            let gate = e.gate.ok_or("a `portal` effect needs a `gate`")?.id();
             MishapEffect::Portal { gate }
         }
         "mark" => MishapEffect::Mark {
@@ -642,10 +636,12 @@ mod tests {
             "[[mishap]]\nid = \"x\"\nband = \"{band}\"\nweight = 1\nmessage = \"Oops.\"\n\
              effect = {effect}\n"
         );
-        parse(
-            [("data/mishaps/x.toml", text.as_str())].into_iter(),
-            &content,
-        )
+        crate::content::table::tests::in_builtin(|| {
+            parse(
+                [("data/mishaps/x.toml", text.as_str())].into_iter(),
+                &content,
+            )
+        })
     }
 
     #[test]

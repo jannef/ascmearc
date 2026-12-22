@@ -79,14 +79,14 @@ impl Content {
     /// A hand-made level. Generated levels (`depths:3`, `local:12,30`) are not stored here; see
     /// [`Content::has_level`] and [`crate::mapgen`].
     pub fn level(&self, id: &str) -> Option<&LevelTemplate> {
-        self.levels.get(id)
+        self.levels.named(id)
     }
 
     /// The line said as the player arrives on level `id` by stairs: a hand-made level's
     /// `arrival`, or its branch's on a branch's first level. It is said by its key,
     /// [`super::data_line::arrival`].
     pub fn arrival(&self, id: &str) -> Option<&str> {
-        if let Some(template) = self.levels.get(id) {
+        if let Some(template) = self.levels.named(id) {
             return template.arrival.as_deref();
         }
         match self.branch_level(id)? {
@@ -98,7 +98,7 @@ impl Content {
     /// Whether `id` names a hand-made level, a level of a dungeon branch, or a local area of
     /// campaign `campaign`'s overworld (`""`: of the one outside every campaign).
     pub fn has_level(&self, campaign: &str, id: &str) -> bool {
-        self.levels.contains_key(id)
+        self.levels.id(id).is_some()
             || self.branch_level(id).is_some()
             || self.local_area(campaign, id).is_some()
     }
@@ -106,7 +106,7 @@ impl Content {
     /// [`Self::level_display_name`] as the game says it: a hand-made level's name, a line of
     /// data, or a branch level's ([`DungeonDef::level_name_arg`]).
     pub fn level_name_arg(&self, id: &str) -> Option<crate::lang::Arg> {
-        if self.levels.contains_key(id) {
+        if self.levels.id(id).is_some() {
             return Some(super::place_word::level(id).into());
         }
         self.branch_level(id)
@@ -132,7 +132,7 @@ impl Content {
     /// The name a player would know a level by: a hand-made level's name or a branch level's
     /// generated name (e.g. "The Depths 3"). `None` for unknown ids and local areas.
     pub fn level_display_name(&self, id: &str) -> Option<String> {
-        if let Some(level) = self.levels.get(id) {
+        if let Some(level) = self.levels.named(id) {
             return Some(level.name.clone());
         }
         self.branch_level(id)
@@ -148,7 +148,7 @@ impl Content {
             Some((branch, _)) => (branch, true),
             None => (branch, false),
         };
-        let def = self.dungeons.get(branch)?;
+        let def = self.dungeons.named(branch)?;
         (def.portal.is_some() == pit).then_some(())?;
         def.plan(depth).map(|_| (def, depth))
     }
@@ -157,7 +157,7 @@ impl Content {
     /// rule, the depth to read it at (1 on a hand-made level), and its spawning rules. `None`:
     /// danger 0, nothing comes (the overworld, local areas, every level that gives no `danger`).
     pub fn spawning(&self, id: &str) -> Option<(DangerRule, u32, &Spawning)> {
-        if let Some(template) = self.levels.get(id) {
+        if let Some(template) = self.levels.named(id) {
             let (rule, spawning) = template.spawning.as_ref()?;
             return Some((*rule, 1, spawning));
         }
@@ -224,10 +224,10 @@ impl Content {
     pub fn way_into(&self, id: &str) -> Option<&str> {
         let leads = |to: &Option<crate::ident::Ident>| to.as_deref() == Some(id);
         (self.levels.iter())
-            .find(|(_, l)| {
+            .find(|l| {
                 l.stairs.iter().any(|s| leads(&s.to)) || l.hidden.values().any(|h| leads(&h.to))
             })
-            .map(|(from, _)| from.as_str())
+            .map(|from| from.id.as_str())
     }
 
     /// Whether stairs on level `from` leading to level `to` are a way out: from a floor of
@@ -244,18 +244,18 @@ impl Content {
     /// of each branch whose `below` is `id`, in id order. Level `id` gets a staircase up to each
     /// (`mapgen/way_up.rs`).
     pub fn ways_up_from(&self, id: &str) -> Vec<String> {
-        (self.dungeons.values())
+        (self.dungeons.iter())
             .filter(|d| d.below.as_deref() == Some(id))
             .map(|d| d.level_id(d.depth))
             .collect()
     }
 
     pub fn dungeon(&self, id: &str) -> Option<&DungeonDef> {
-        self.dungeons.get(id)
+        self.dungeons.named(id)
     }
 
     pub fn dungeons(&self) -> impl Iterator<Item = &DungeonDef> {
-        self.dungeons.values()
+        self.dungeons.iter()
     }
 
     /// The caves generator's configured parameters, which a floor's last attempt of any
@@ -269,16 +269,21 @@ impl Content {
         &self.vaults
     }
 
+    /// The vault named `id`.
+    pub fn vault(&self, id: &str) -> Option<&Vault> {
+        self.vaults.named(id)
+    }
+
     pub fn levels(&self) -> impl Iterator<Item = &LevelTemplate> {
-        self.levels.values()
+        self.levels.iter()
     }
 
     pub fn scenario(&self, id: &str) -> Option<&ScenarioDef> {
-        self.scenarios.get(id)
+        self.scenarios.named(id)
     }
 
     pub fn scenarios(&self) -> impl Iterator<Item = &ScenarioDef> {
-        self.scenarios.values()
+        self.scenarios.iter()
     }
 
     /// The outcome tables (`data/outcomes/`): what a place's ability

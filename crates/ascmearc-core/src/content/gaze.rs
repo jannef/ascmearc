@@ -8,7 +8,6 @@
 //! `ceil(cooldown / eases)` degrees, as a summoning's (`summon.rs`).
 
 use super::Content;
-use super::disease::DiseaseId;
 use super::status::{OnHit, OnHitSpec, StatusId};
 use serde::Deserialize;
 
@@ -65,15 +64,8 @@ impl Gaze {
 }
 
 impl GazeSpec {
-    /// Resolves the gaze against `content` (the cooldown status, already loaded); `status`
-    /// resolves a status id as a natural attack's riders do (to the status, its `max`, and
-    /// whether it is a hold), `disease` a disease id.
-    pub(super) fn resolve(
-        &self,
-        content: &Content,
-        status: impl Fn(&str) -> Option<(StatusId, u16, bool)>,
-        disease: impl Fn(&str) -> Option<DiseaseId>,
-    ) -> Result<Gaze, String> {
+    /// Resolves the gaze against `content` (the cooldown status, already loaded) and its riders.
+    pub(super) fn resolve(&self, content: &Content) -> Result<Gaze, String> {
         let chance = self.chance.unwrap_or(100);
         let cooldown = self.cooldown.unwrap_or(DEFAULT_COOLDOWN);
         // A glance is read only of a gaze that may be averted.
@@ -82,10 +74,7 @@ impl GazeSpec {
         }
         let glance = self.glance.unwrap_or(DEFAULT_GLANCE);
         let riders = (self.riders.iter())
-            .map(|r| {
-                r.resolve(&status, &disease)
-                    .map_err(|m| format!("gaze: {m}"))
-            })
+            .map(|r| r.resolve(content).map_err(|m| format!("gaze: {m}")))
             .collect::<Result<Vec<_>, String>>()?;
         let found = (content.status_id(STATUS))
             .ok_or_else(|| format!("gaze: needs the `{STATUS}` status in data/status/"))?;

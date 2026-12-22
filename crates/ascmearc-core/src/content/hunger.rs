@@ -4,7 +4,8 @@
 //! The rules are in [`crate::hunger`], [`crate::rot`], and
 //! `world/health/hunger.rs`.
 
-use super::{Content, ContentError, CorpseGifts};
+use super::table::Ref;
+use super::{Content, ContentError, CorpseGifts, MaterialDef, MaterialId, StatusDef};
 use crate::dice::Dice;
 use crate::hunger::Hunger;
 use crate::rot::Stage;
@@ -100,7 +101,7 @@ struct HungerFile {
     starving: Starve,
     activity: Activities,
     overeating: Overeating,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<StatusDef>::name")]
     sickness: Option<String>,
     rotten: Rotten,
     freshness: Freshness,
@@ -159,12 +160,12 @@ pub struct Overeating {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CorpseSpec {
-    material: String,
-    size: BTreeMap<String, Food>,
+    material: Ref<MaterialDef>,
+    size: BTreeMap<Ref<super::SizeDef>, Food>,
     #[serde(default)]
     by_tag: BTreeMap<String, CorpseGifts>,
     #[serde(default)]
-    skills: BTreeMap<String, SkillNews>,
+    skills: super::table::Keyed<super::SkillDef, SkillNews>,
 }
 
 /// What the eater is told when a corpse teaches a skill (`[corpses.skills]`): `learn` the first
@@ -271,8 +272,8 @@ fn shelf_life<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Duration>, D::Er
 /// how long it keeps.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Corpses {
-    /// A material id in `data/materials.toml`, resolved when objects are made.
-    pub material: String,
+    /// A material in `data/materials.toml`.
+    pub material: MaterialId,
     /// What a corpse gives, by the index of its creature's size in [`super::Content::sizes`].
     pub sizes: Vec<Food>,
     /// What a corpse gives the stats by default, by creature tag (`[corpses.by_tag]`): laid
@@ -359,8 +360,6 @@ impl HungerDef {
 
     /// Parses `data/hunger.toml`, naming the sizes of `content`.
     pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let sizes = content.sizes.len();
-        let size_index = |id: &str| content.size_index(id);
         let err = |m: String| ContentError::new(file, m);
         let parsed: HungerFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         // A point burned every 0 seconds would never let time pass.
@@ -409,7 +408,7 @@ impl HungerDef {
             return Err(err("[freshness]: `most` must be 0 to 100".into()));
         }
         let corpses = (parsed.corpses)
-            .map(|c| Corpses::resolve(c, sizes, size_index))
+            .map(|c| Corpses::resolve(c, content))
             .transpose()
             .map_err(|m| err(format!("corpses: {m}")))?;
         Ok(Self {
@@ -433,26 +432,24 @@ impl HungerDef {
 }
 
 impl Corpses {
-    fn resolve(
-        spec: CorpseSpec,
-        sizes: usize,
-        size_index: impl Fn(&str) -> Option<usize>,
-    ) -> Result<Self, String> {
-        let mut by_size: Vec<Option<Food>> = vec![None; sizes];
-        for (id, food) in spec.size {
-            let i = size_index(&id).ok_or_else(|| format!("size: unknown size `{id}`"))?;
+    fn resolve(spec: CorpseSpec, content: &Content) -> Result<Self, String> {
+        let mut by_size: Vec<Option<Food>> = vec![None; content.sizes.len()];
+        for (size, food) in spec.size {
+            let id = &content.sizes[size.id()].id;
             food.check().map_err(|m| format!("size {id}: {m}"))?;
-            by_size[i] = Some(food);
+            by_size[size.id()] = Some(food);
         }
         let sizes = by_size
             .into_iter()
             .collect::<Option<Vec<Food>>>()
             .ok_or("size: every size in data/sizes.toml needs what its corpses give")?;
         Ok(Self {
-            material: spec.material,
+            material: spec.material.id(),
             sizes,
             by_tag: spec.by_tag,
-            skills: spec.skills,
+            skills: (spec.skills.0.into_iter())
+                .map(|(id, news)| (content.skill(id).id.clone(), news))
+                .collect(),
         })
     }
 }
@@ -462,7 +459,8 @@ mod tests {
     use super::*;
 
     fn parse(text: &str) -> Result<HungerDef, ContentError> {
-        HungerDef::parse("hunger.toml", text, &crate::test_support::builtin())
+        let content = crate::test_support::builtin();
+        super::super::table::tests::in_builtin(|| HungerDef::parse("hunger.toml", text, &content))
     }
 
     fn builtin() -> String {

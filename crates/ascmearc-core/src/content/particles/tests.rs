@@ -25,6 +25,11 @@ fn files(limits: &str, text: &str) -> ContentFiles {
     files
 }
 
+/// The particle table of `files`, read in a load (the built-in content's, unless in one).
+fn load(files: &ContentFiles) -> Result<Particles, ContentError> {
+    crate::content::table::tests::within(|| super::load(files))
+}
+
 /// The particle table of `text` under the shipped limits.
 pub(in crate::content) fn table(text: &str) -> Result<Particles, ContentError> {
     load(&files(SHIPPED, text))
@@ -48,8 +53,11 @@ fn refused(text: &str) -> String {
 
 /// What placing `kind` with `rest` on `host` says.
 fn place(table: &Particles, kind: &str, rest: &str, host: Host) -> Result<Placement, String> {
-    let mut placement: Placement =
-        toml::from_str(&format!("kind = \"{kind}\"\n{rest}")).map_err(|e| e.to_string())?;
+    let mut placement: Placement = crate::content::table::tests::in_builtin(|| {
+        crate::content::table::tests::named(table.kinds());
+        toml::from_str(&format!("kind = \"{kind}\"\n{rest}"))
+    })
+    .map_err(|e| e.to_string())?;
     table.place(&mut placement, host).map(|()| placement)
 }
 
@@ -71,7 +79,7 @@ fn the_table_is_read_from_every_file_and_errors_name_theirs() {
     assert_eq!(err.file, "data/particles/zz.toml");
     assert_eq!(
         err.message,
-        "duplicate particle id `spark` (also in data/particles/test.toml)"
+        "duplicate particle kind id `spark` (also in data/particles/test.toml)"
     );
     // A kind's own mistake names its file and its id.
     set.insert(
@@ -197,7 +205,7 @@ fn then_names_a_burst_of_one_to_four() {
     assert!(self::table(&(drip.clone() + &kind("ring", "count = 4"))).is_ok());
     assert_eq!(
         refused(&drip),
-        "particle `drip`: `then` names no particle kind `ring`"
+        "TOML parse error at line 7, column 8\n  |\n7 | then = \"ring\"\n  |        ^^^^^^\nunknown particle kind `ring`\n"
     );
     for extra in ["count = 5", "rate = 1"] {
         assert_eq!(
@@ -397,7 +405,7 @@ fn a_placement_names_what_exists_and_suits_its_host() {
 
     assert_eq!(
         at("dust", "", TERRAIN).unwrap_err(),
-        "no particle kind `dust`"
+        "TOML parse error at line 1, column 8\n  |\n1 | kind = \"dust\"\n  |        ^^^^^^\nunknown particle kind `dust`\n"
     );
     // The trigger its host has.
     let flows = Host::Terrain { flows: true };
@@ -498,7 +506,7 @@ fn a_placements_own_fields_are_checked() {
         "`sparks`: `on = \"creatures\"` needs a `tag`"
     );
     assert_eq!(
-        at("puff", "on = \"cast\"\ntag = \"mage\"", Host::Free),
+        at("puff", "on = \"cast\"\ntag = \"undead\"", Host::Free),
         "`puff`: `tag` is for `on = \"creatures\"`: this is `cast`"
     );
     // A density above 0 and at most 1.
@@ -572,7 +580,7 @@ fn placements_of_their_own_load_with_the_table() {
     );
     assert_eq!(
         refused("[[placement]]\nkind = \"mote\"\non = \"field\"\n"),
-        "placement: no particle kind `mote`"
+        "TOML parse error at line 2, column 8\n  |\n2 | kind = \"mote\"\n  |        ^^^^^^\nunknown particle kind `mote`\n"
     );
 }
 
@@ -604,12 +612,17 @@ fn masks_and_tags_are_checked_against_the_world() {
     );
     let err = builtin_with(&extra("lawn", "kobold")).unwrap_err();
     assert_eq!(err.file, "data/particles/zz_test.toml");
-    assert_eq!(err.message, "mask `grass`: no terrain `lawn`");
+    assert!(
+        err.message.contains("unknown terrain `lawn`"),
+        "{}",
+        err.message
+    );
     let err = builtin_with(&extra("tall_grass", "koboldd")).unwrap_err();
     assert_eq!(err.file, "data/particles/zz_test.toml");
-    assert_eq!(
-        err.message,
-        "placement: `zz_breath`: no trait `koboldd` in data/traits/"
+    assert!(
+        err.message.contains("unknown trait `koboldd`"),
+        "{}",
+        err.message
     );
 }
 
@@ -692,8 +705,12 @@ fn every_builtin_kind_and_placement_loads() {
         .chain(weather)
         .collect();
     for p in &placed {
-        assert_eq!(table.kind(p.kind).id, p.name);
-        assert_eq!((p.density, p.tint), (1.0, None), "{}", p.name);
+        assert_eq!(
+            (p.density, p.tint),
+            (1.0, None),
+            "{}",
+            table.kind(p.kind).id
+        );
     }
     let puff = content.ids().missile_puff.expect("the engine names it");
     assert_eq!(table.kind(puff).id, "missile_puff");

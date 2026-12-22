@@ -10,7 +10,9 @@ fn content() -> Content {
 
 fn parse(text: &str) -> Result<OutcomeTables, ContentError> {
     let content = content();
-    OutcomeTables::parse(std::iter::once(("data/outcomes/test.toml", text)), &content)
+    crate::content::table::tests::in_builtin(|| {
+        OutcomeTables::parse(std::iter::once(("data/outcomes/test.toml", text)), &content)
+    })
 }
 
 const HEAD: &str = "seconds = 60\nkinds = { boon = 35, nothing = 30, bane = 35 }\n\

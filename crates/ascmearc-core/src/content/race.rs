@@ -9,13 +9,16 @@
 //! [`super::kit`]), and may give them natural armour, resistances, eyes that strong light dazzles
 //! ([`LightBlind`]), a bonus on disease checks, and a stomach for rotten food.
 
+use super::faith::FaithDef;
 use super::kit::{Kit, KitLineSpec};
 use super::skill::{OptionalSkill, OptionalSpec};
+use super::table::{Keyed, Ref, Table};
 use super::weapon_skill::Ranked;
 use super::{
     Content, ContentError, DamageTypeId, FACTORS, FaithId, Hide, PassiveSearch, SlotId, TalentBook,
     WeaponSkillId,
 };
+use super::{SkillDef, WeaponSkillDef};
 use crate::dice::Dice;
 use crate::light::Light;
 use crate::skills::{self, SkillId};
@@ -88,6 +91,7 @@ struct RaceSpec {
     name: String,
     description: String,
     /// Required but on a lineage row, which takes its race's.
+    #[serde(default, deserialize_with = "Ref::<super::VisionProfile>::name")]
     vision: Option<String>,
     lineage: Option<Lineage>,
     age: [u16; 2],
@@ -117,33 +121,33 @@ struct RaceSpec {
     mana: u16,
     #[serde(default)]
     alignment: i32,
-    size: Option<String>,
+    size: Option<Ref<super::SizeDef>>,
     #[serde(default)]
     ignores_burdened: bool,
     passive_search: Option<PassiveSearch>,
     #[serde(default)]
     search: i32,
     #[serde(default)]
-    skills: BTreeMap<String, Dice>,
+    skills: Keyed<SkillDef, Dice>,
     #[serde(default)]
-    optional_skills: BTreeMap<String, OptionalSpec>,
+    optional_skills: Keyed<SkillDef, OptionalSpec>,
     #[serde(default)]
     class_skill: Dice,
     #[serde(default)]
     rolls: u8,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<super::TalentDef>::names")]
     talents: Vec<String>,
     #[serde(default = "super::de::n_u16::<100>")]
     experience: u16,
     #[serde(default)]
-    weapon_skills: BTreeMap<String, Dice>,
+    weapon_skills: Keyed<WeaponSkillDef, Dice>,
     #[serde(default)]
     kit: Vec<KitLineSpec>,
-    #[serde(default)]
-    bare: Vec<String>,
-    faith: Option<String>,
-    #[serde(default)]
-    faiths: Vec<String>,
+    #[serde(default, deserialize_with = "Ref::<super::SlotDef>::ids")]
+    bare: Vec<SlotId>,
+    faith: Option<Ref<FaithDef>>,
+    #[serde(default, deserialize_with = "Ref::<FaithDef>::once")]
+    faiths: Vec<FaithId>,
 }
 
 /// A lineage row's race and template (`lineage = { race = "human", template = "half_elf" }`):
@@ -152,6 +156,7 @@ struct RaceSpec {
 #[serde(deny_unknown_fields)]
 pub struct Lineage {
     /// The race its characters are, by id: a race that is no lineage.
+    #[serde(deserialize_with = "Ref::<RaceDef>::name")]
     pub race: String,
     /// The template they are given, by id in `data/templates/`.
     pub template: String,
@@ -202,21 +207,12 @@ pub(super) fn check_lineages(
     Ok(())
 }
 
-/// Resolves the races' granted talents against the talents: each exists, and none is of a class
-/// tree (`Talents::regrant` gives a race only talents outside them, so one would be dropped).
-/// Content without the `racial` tree (a fixture's talents) grants nothing, so it checks nothing.
+/// Checks the races' granted talents: none is of a class tree (`Talents::regrant` gives a race
+/// only talents outside them, so one would be dropped).
 pub(super) fn check_talents(races: &Races, talents: &TalentBook) -> Result<(), ContentError> {
-    if talents.tree_id("racial").is_none() {
-        return Ok(());
-    }
     for race in &races.list {
         for id in &race.talents {
-            let Some(talent) = talents.id(id) else {
-                return Err(ContentError::new(
-                    "data/races.toml",
-                    format!("race `{}` grants unknown talent `{id}`", race.id),
-                ));
-            };
+            let talent = talents.id(id).expect("a `Ref` read it");
             if talents.tree(talents.get(talent).tree).class {
                 return Err(ContentError::new(
                     "data/races.toml",
@@ -343,15 +339,13 @@ pub struct RaceDef {
     /// What the race adds to a new character's pack after the class's kit; filled in by the loader
     /// once objects are known.
     pub kit: Kit,
-    /// The slots, by id as written, the race's starting kits leave bare; resolved into `bare`.
-    pub(super) bare_spec: Vec<String>,
     /// The slots every kit leaves bare for the race: nothing of any kit is worn or wielded
-    /// there (the halflings' feet); filled in by the loader once slots are known.
+    /// there (the halflings' feet).
     pub bare: Vec<SlotId>,
     /// The faith as written (`faith`) and the others open (`faiths`); resolved into `faith` and
     /// `faiths` once the faiths are known ([`super::faith`]).
-    pub(super) faith_spec: Option<String>,
-    pub(super) faiths_spec: Vec<String>,
+    pub(super) faith_spec: Option<Ref<FaithDef>>,
+    pub(super) faiths_spec: Vec<FaithId>,
     /// The faith of their people, which every new character of the race starts with (`None`
     /// without faiths).
     pub faith: Option<FaithId>,
@@ -383,6 +377,8 @@ impl RaceDef {
     }
 }
 
+super::table::record!(RaceDef = "race");
+
 /// Every race, and the base every potential starts from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Races {
@@ -393,7 +389,7 @@ pub struct Races {
     /// The bands of the words said of a body.
     pub looks: Looks,
     /// In file order: the order offered.
-    pub list: Vec<RaceDef>,
+    pub list: Table<RaceDef>,
 }
 
 impl Races {
@@ -405,11 +401,11 @@ impl Races {
     /// Parses `data/races.toml`, naming the visions, sizes, skills, weapon skills, and damage
     /// types of `content`.
     pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let has_vision = |id: &str| content.vision(id).is_some();
-        let size_index = |id: &str| content.size_index(id);
-        let skill_id = |id: &str| content.skill_id(id);
         let weapon_table = &content.weapon_skills;
         let err = |m: String| ContentError::new(file, m);
+        // Every race is named before any is read: a lineage row names its race.
+        let mut list: Table<RaceDef> = Table::default();
+        list.name_rows([(file, text)], "race")?;
         let parsed: RaceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         if parsed.race.is_empty() {
             return Err(err("at least one race is required".into()));
@@ -424,12 +420,8 @@ impl Races {
                     .map_or(Vec::new(), |t| t.keys().cloned().collect())
             })
             .collect();
-        let mut list: Vec<RaceDef> = Vec::new();
         for (n, spec) in parsed.race.into_iter().enumerate() {
             let id = &spec.id;
-            if list.iter().any(|r| &r.id == id) {
-                return Err(err(format!("duplicate race id `{id}`")));
-            }
             let row = written.get(n).map_or(&[][..], |w| &w[..]);
             match (&spec.lineage, &spec.vision) {
                 (Some(_), _) => {
@@ -441,11 +433,6 @@ impl Races {
                     }
                 }
                 (None, None) => return Err(err(format!("race `{id}`: no `vision`"))),
-                (None, Some(vision)) if !has_vision(vision) => {
-                    return Err(err(format!(
-                        "race `{id}`: unknown vision profile `{vision}`"
-                    )));
-                }
                 (None, Some(_)) => {}
             }
             let body = match (spec.height, spec.shape, &spec.lineage) {
@@ -497,13 +484,13 @@ impl Races {
                     GROWTH.end()
                 )));
             }
-            let size_id = spec.size.as_deref().unwrap_or(super::MEDIUM);
-            let size = size_index(size_id)
-                .ok_or_else(|| err(format!("race `{id}`: unknown size `{size_id}`")))?;
-            let skills = skills::grants(&spec.skills, skill_id)
-                .map_err(|m| err(format!("race `{id}`: skills: {m}")))?;
-            let optional_skills = super::skill::optional_skills(&spec.optional_skills, skill_id)
-                .map_err(|m| err(format!("race `{id}`: optional_skills: {m}")))?;
+            let size = (spec
+                .size
+                .map(Ref::id)
+                .or_else(|| content.size_index(super::MEDIUM)))
+            .ok_or_else(|| err(format!("race `{id}`: no `size`, and no `medium` size")))?;
+            let skills = skills::grants(spec.skills.0);
+            let optional_skills = super::skill::optional_skills(spec.optional_skills);
             // The top keeps every level's threshold within the experience counter.
             if spec.experience > *FACTORS.end() {
                 return Err(err(format!(
@@ -513,9 +500,9 @@ impl Races {
                 )));
             }
             let weapon_skills = (weapon_table
-                .starting_values(&spec.weapon_skills, Ranked::Weapons))
+                .starting_values(&spec.weapon_skills.0, Ranked::Weapons))
             .map_err(|m| err(format!("race `{id}`: {m}")))?;
-            list.push(RaceDef {
+            list.fill([RaceDef {
                 id: spec.id,
                 name: spec.name,
                 description: spec.description,
@@ -549,13 +536,12 @@ impl Races {
                 weapon_skills,
                 kit_spec: spec.kit,
                 kit: Kit::default(),
-                bare_spec: spec.bare,
-                bare: Vec::new(),
+                bare: spec.bare,
                 faith_spec: spec.faith,
                 faiths_spec: spec.faiths,
                 faith: None,
                 faiths: Vec::new(),
-            });
+            }]);
         }
         resolve_lineages(&mut list, &written).map_err(err)?;
         Ok(Self {
@@ -616,7 +602,7 @@ fn resolve_lineages(list: &mut [RaceDef], written: &[Vec<String>]) -> Result<(),
             merged.kit_spec = row.kit_spec;
         }
         if wrote("bare") {
-            merged.bare_spec = row.bare_spec;
+            merged.bare = row.bare;
         }
         if wrote("faith") {
             merged.faith_spec = row.faith_spec;
@@ -634,10 +620,7 @@ mod tests {
 
     fn parse(text: &str) -> Result<Races, ContentError> {
         let content = crate::test_support::builtin();
-        super::super::table::scope(|| {
-            super::super::table::tests::named(content.damage_types());
-            Races::parse("races.toml", text, &content)
-        })
+        super::super::table::tests::in_builtin(|| Races::parse("races.toml", text, &content))
     }
 
     fn skill(id: &str) -> SkillId {
@@ -811,7 +794,7 @@ mod tests {
         let text = format!("{ONE}optional_skills = {{ juggling = {{ chance = 5, dice = 2 }} }}\n");
         let err = parse(&text).expect_err("an unknown skill");
         assert!(
-            (err.message).contains("optional_skills: unknown skill `juggling`"),
+            (err.message).contains("unknown skill `juggling`"),
             "{}",
             err.message
         );
@@ -851,11 +834,11 @@ mod tests {
             ),
             (
                 format!("{ONE}skills = {{ luck = 5 }}\n"),
-                "race `human`: skills: unknown skill `luck`",
+                "unknown skill `luck`",
             ),
             (
                 format!("{ONE}weapon_skills = {{ whips = 10 }}\n"),
-                "race `human`: unknown weapon skill `whips`",
+                "unknown weapon skill `whips`",
             ),
             (
                 format!("{ONE}{}", &ONE[ONE.find("[[race]]").expect("a race")..]),

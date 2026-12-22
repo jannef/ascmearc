@@ -7,7 +7,7 @@
 //! are no talents, and no level asks for one.
 
 use super::de::OneOrMany;
-use super::table::Table;
+use super::table::{Keyed, Table};
 use super::{
     ActionKind, Content, ContentError, ItemKind, Ref, ResourceDef, ResourceId, Role, SkillDef,
     StatusDef, StatusId, WeaponSkillId,
@@ -595,6 +595,13 @@ impl TalentEffect {
             TalentEffect::Growth(GrowthEffect::WeaponValues { skills, .. }) => {
                 skills.iter().try_for_each(|id| weapon_skill(id))
             }
+            TalentEffect::Offence(OffenceEffect::WeaponStamina { abilities, .. }) => {
+                let mut named = abilities.iter().map(|a| content.weapon_ability(a.id()));
+                match named.find(|a| a.active.is_none()) {
+                    Some(a) => Err(format!("`{}` is no active weapon ability", a.id)),
+                    None => Ok(()),
+                }
+            }
             TalentEffect::Offence(OffenceEffect::UnarmedDie { sides }) => {
                 nonzero("unarmed_die", "sides", u32::from(*sides))
             }
@@ -1107,10 +1114,12 @@ impl TalentBook {
         self.iter().filter(move |(_, t)| t.tree == tree)
     }
 
-    /// Adds a talent defined outside `data/talents/` (a profane gift, `content/profane.rs`),
-    /// after every other; its id is checked unique by the caller.
-    pub(super) fn add(&mut self, file: &str, def: TalentDef) -> Result<TalentId, ContentError> {
-        self.list.push(file, def)
+    /// Brings a talent defined outside `data/talents/` (a profane gift, `content/profane.rs`; a
+    /// template), named in the first pass ([`TalentBook::name_rows`]).
+    pub(super) fn add(&mut self, def: TalentDef) -> TalentId {
+        let id = self.list.id(&def.id).expect("named in the first pass");
+        self.list.fill([def]);
+        id
     }
 
     /// Whether the terrain the effects name (`terrain_as`) is in `content`, once its terrain has
@@ -1222,7 +1231,7 @@ struct TalentFile {
 struct TalentSpec {
     id: String,
     name: String,
-    tree: String,
+    tree: Ref<TreeDef>,
     choice: Option<Choice>,
     description: String,
     #[serde(default)]
@@ -1230,7 +1239,7 @@ struct TalentSpec {
     #[serde(default)]
     effects: Vec<EffectSpec>,
     #[serde(default)]
-    systems: Vec<String>,
+    systems: Vec<Ref<SystemDef>>,
     #[serde(default)]
     granted: bool,
     #[serde(default)]
@@ -1286,24 +1295,28 @@ fn split_effects(
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields, default)]
 struct NeedsSpec {
-    talents: Vec<String>,
+    talents: Vec<Ref<TalentDef>>,
     stats: BTreeMap<String, u8>,
-    skills: BTreeMap<String, u16>,
-    weapon_skills: BTreeMap<String, u16>,
+    skills: Keyed<SkillDef, u16>,
+    weapon_skills: Keyed<super::WeaponSkillDef, u16>,
     any_weapon_skill: Option<AnySpec>,
     chosen: Option<u16>,
     level: u8,
-    race: Option<OneOrMany<String>>,
+    race: Option<OneOrMany<Ref<super::RaceDef>>>,
     /// A race the character must not be.
+    #[serde(default, deserialize_with = "Ref::<super::RaceDef>::name")]
     not_race: Option<String>,
     /// A skill the race must not teach everyone (a Crafts trade's own).
     race_lacks: Option<Ref<SkillDef>>,
     /// One vision profile or several, any one of which will do.
-    eyes: Option<OneOrMany<String>>,
+    eyes: Option<OneOrMany<Ref<super::VisionProfile>>>,
+    #[serde(default, deserialize_with = "Ref::<super::ClassDef>::name")]
     class: Option<String>,
     /// A class ability held, by its id (`active = "rage"`), from whatever gives it.
     active: Option<String>,
+    #[serde(default, deserialize_with = "Ref::<super::Animal>::name")]
     animal: Option<String>,
+    #[serde(default, deserialize_with = "Ref::<super::Element>::name")]
     element: Option<String>,
     lucky: bool,
     /// Only at character creation: never a level's pick.
@@ -1323,32 +1336,24 @@ struct AnySpec {
     #[serde(default)]
     roles: Vec<super::Role>,
     #[serde(default)]
-    of: Vec<String>,
+    of: Vec<Ref<super::WeaponSkillDef>>,
     value: u16,
 }
 
-/// Resolves `any_weapon_skill` against `content`'s weapon skills; `None` without them.
-fn resolve_any(spec: AnySpec, content: &Content) -> Result<Option<AnyWeaponSkill>, String> {
+/// Resolves `any_weapon_skill` against `content`'s weapon skills.
+fn resolve_any(spec: AnySpec, content: &Content) -> AnyWeaponSkill {
     let table = content.weapon_skills();
-    if table.skills().is_empty() {
-        return Ok(None);
-    }
-    let mut named = Vec::new();
-    for name in &spec.of {
-        let id =
-            (table.id(name)).ok_or_else(|| format!("needs an unknown weapon skill `{name}`"))?;
-        named.push(id);
-    }
+    let named: Vec<WeaponSkillId> = spec.of.iter().map(|w| w.id()).collect();
     let skills: Vec<WeaponSkillId> = (table.ids())
         .filter(|(id, def)| spec.roles.contains(&def.role) || named.contains(id))
         .map(|(id, _)| id)
         .collect();
-    Ok(Some(AnyWeaponSkill {
+    AnyWeaponSkill {
         skills,
         value: spec.value,
         roles: spec.roles,
         named,
-    }))
+    }
 }
 
 /// A talent as read, before the talents it needs are known.
@@ -1358,63 +1363,23 @@ struct Pending<'a> {
 }
 
 /// Resolves `spec`'s prerequisites against `content` and the talent `ids`.
-fn resolve_needs(
-    spec: NeedsSpec,
-    ids: &Table<TalentDef>,
-    content: &Content,
-) -> Result<Needs, String> {
-    let mut talents = Vec::new();
-    for name in spec.talents {
-        let id = (ids.id(&name)).ok_or_else(|| format!("needs an unknown talent `{name}`"))?;
-        talents.push(id);
-    }
+fn resolve_needs(spec: NeedsSpec, content: &Content) -> Result<Needs, String> {
+    let talents = spec.talents.into_iter().map(Ref::id).collect();
     let mut stats = PerStat::splat(0u8);
     for (name, score) in spec.stats {
         let stat = Stat::from_id(&name).ok_or_else(|| format!("needs an unknown stat `{name}`"))?;
         stats[stat] = score;
     }
-    // Content without skills (no `data/skills/`) has nothing to measure a skill need by:
-    // it is left out, as skill affixes are; weapon skills likewise.
-    let mut skills = Vec::new();
-    for (name, value) in spec.skills {
-        if content.skills().is_empty() {
-            break;
-        }
-        let id =
-            (content.skill_id(&name)).ok_or_else(|| format!("needs an unknown skill `{name}`"))?;
-        skills.push((id, value));
-    }
-    let mut weapon_skills = Vec::new();
-    for (name, value) in spec.weapon_skills {
-        if content.weapon_skills().skills().is_empty() {
-            break;
-        }
-        let id = (content.weapon_skills().id(&name))
-            .ok_or_else(|| format!("needs an unknown weapon skill `{name}`"))?;
-        weapon_skills.push((id, value));
-    }
-    let any_weapon_skill = match spec.any_weapon_skill {
-        Some(any) => resolve_any(any, content)?,
-        None => None,
-    };
-    // A race, class, or eyes is checked against its table when the content has one; without
-    // (a fixture), the need stays and is simply never met.
-    let race = spec
+    let (skills, weapon_skills) = (spec.skills.0, spec.weapon_skills.0);
+    let any_weapon_skill = spec.any_weapon_skill.map(|any| resolve_any(any, content));
+    let races = &content.races().list;
+    let race = (spec
         .race
         .as_ref()
         .map_or(&[][..], OneOrMany::as_slice)
-        .to_vec();
-    for race in race.iter().chain(&spec.not_race) {
-        if !content.races().list.is_empty() && content.race(race).is_none() {
-            return Err(format!("needs an unknown race `{race}`"));
-        }
-    }
-    if let Some(class) = &spec.class
-        && !content.classes().is_empty()
-        && content.class(class).is_none()
-    {
-        return Err(format!("needs an unknown class `{class}`"));
-    }
+        .iter())
+    .map(|r| races[r.id()].id.clone())
+    .collect();
     let active = match &spec.active {
         Some(id) => Some(
             super::ClassActive::from_id(id)
@@ -1425,18 +1390,17 @@ fn resolve_needs(
     // A skill no race teaches everyone asks nothing: the need is left out, and so are its words.
     let race_lacks = (spec.race_lacks.map(|s| s.id()))
         .filter(|&id| content.races().teaching(id).next().is_some());
-    let eyes = spec
+    let eyes = (spec
         .eyes
         .as_ref()
         .map_or(&[][..], OneOrMany::as_slice)
-        .to_vec();
-    if let Some(unknown) = eyes.iter().find(|e| content.vision(e).is_none()) {
-        return Err(format!("needs unknown eyes `{unknown}` (a vision profile)"));
-    }
+        .iter())
+    .map(|e| content.vision_profiles()[e.id()].id.clone())
+    .collect();
     let either = match spec.either {
         Some(alternatives) => {
             // Content without skills (a fixture) leaves a skill alternative out, as above.
-            let alternatives = resolve_needs(*alternatives, ids, content)?;
+            let alternatives = resolve_needs(*alternatives, content)?;
             alternatives.iter().collect()
         }
         None => Vec::new(),
@@ -1543,64 +1507,49 @@ pub(super) fn check_trades(content: &Content) -> Result<(), String> {
 /// Parses the talent table: the settings (`[[tree]]`, `[[system]]`) and the talents, resolved
 /// against `content`, which must have its skills, weapon skills, races, classes, vision profiles,
 /// and damage types already.
+impl TalentBook {
+    /// Names the trees, systems, and talents of `files` (`data/talents/`) before any is read:
+    /// a talent may need one defined after it, and what loads before the talents may name them.
+    pub(super) fn name_rows(&mut self, files: &super::ContentFiles) -> Result<(), ContentError> {
+        self.trees.name_rows(files.table("talents"), "tree")?;
+        self.systems.name_rows(files.table("talents"), "system")?;
+        self.list.name_rows(files.table("talents"), "talent")?;
+        // The profane gifts and the templates are talents too, added after the others in this
+        // order (`profane::parse`, `template::parse`); none without the talents.
+        if files.table("talents").next().is_some() {
+            self.list.name_rows(files.table("profane"), "gift")?;
+            self.list.name_rows(files.table("templates"), "template")?;
+        }
+        Ok(())
+    }
+}
+
+/// Reads the talent table into `book`, whose rows [`TalentBook::name_rows`] named.
 pub(super) fn parse<'a>(
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
+    mut book: TalentBook,
     content: &Content,
 ) -> Result<TalentBook, ContentError> {
-    let mut first_file = None;
-    let (mut trees, mut systems) = (Table::default(), Table::default());
     let mut pending: Vec<Pending<'a>> = Vec::new();
     for (file, text) in files {
-        first_file.get_or_insert(file);
         let parsed: TalentFile =
             toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
-        for tree in parsed.tree {
-            trees.push(file, tree)?;
-        }
-        for system in parsed.system {
-            systems.push(file, system)?;
-        }
+        book.trees.fill(parsed.tree);
+        book.systems.fill(parsed.system);
         pending.extend(parsed.talent.into_iter().map(|spec| Pending { file, spec }));
     }
-    let first_file = first_file.unwrap_or("data/talents/");
-    let mut book = TalentBook {
-        trees,
-        systems,
-        list: Table::default(),
-        mark_percent: 0,
-    };
-    if book.trees.len() > usize::from(u8::MAX) || book.systems.len() > usize::from(u8::MAX) {
-        return Err(ContentError::new(
-            first_file,
-            "too many trees or systems (at most 255)",
-        ));
-    }
-    // Every id first, so a talent may need one defined after it.
-    for p in &pending {
-        let spec = &p.spec;
-        if spec.id.is_empty() || spec.id.contains(':') || spec.id.contains(char::is_whitespace) {
+    for p in pending {
+        let spec = p.spec;
+        if spec.id.contains(':') || spec.id.contains(char::is_whitespace) {
             return Err(ContentError::new(
                 p.file,
                 format!("`{}` is no talent id", spec.id),
             ));
         }
-        book.list.name(p.file, &spec.id)?;
-    }
-    for p in pending {
-        let spec = p.spec;
         let err = |m: String| ContentError::new(p.file, format!("talent `{}`: {m}", spec.id));
-        let tree = (book.tree_id(&spec.tree))
-            .ok_or_else(|| err(format!("unknown tree `{}`", spec.tree)))?;
-        let mut systems = Vec::new();
-        for name in &spec.systems {
-            let id = (book.system_id(name)).ok_or_else(|| {
-                err(format!(
-                    "names a system `{name}` that is not in the list (data/talents/systems/)"
-                ))
-            })?;
-            systems.push(id);
-        }
-        let needs = resolve_needs(spec.needs, &book.list, content).map_err(err)?;
+        let tree = spec.tree.id();
+        let systems = spec.systems.iter().map(|s| s.id()).collect();
+        let needs = resolve_needs(spec.needs, content).map_err(err)?;
         let (effects, effects_while) =
             split_effects(spec.effects, content, spec.choice).map_err(err)?;
         book.list.fill([TalentDef {
@@ -1644,13 +1593,29 @@ mod tests {
     fn load(settings: &str, talents: &[(&str, &str)]) -> Result<Content, ContentError> {
         // Background stories name talents of the built-in set.
         let mut files = crate::test_support::scene("").without_stories().files();
+        // The shipped systems stay: weapon abilities name them.
+        let systems: Vec<(String, String)> = (files.table("talents"))
+            .filter(|(path, _)| path.starts_with("data/talents/systems/"))
+            .map(|(path, text)| (path.to_string(), text.to_string()))
+            .collect();
         files.remove("data/talents.toml");
         files.remove("data/talents/");
+        for (path, text) in &systems {
+            files.insert(path, text);
+        }
         // The profane gifts are talents of a tree these settings lack.
         files.remove("data/profane/");
         files.remove("campaigns/ascmearc/data/profane/");
-        // So are the templates.
+        // So are the templates, and what the classes, the races, and the signs give.
         files.remove("data/templates/");
+        let classes: Vec<String> = files.table("classes").map(|(p, _)| p.to_string()).collect();
+        for path in classes {
+            strip(&mut files, &path, "class", &["abilities", "creation_bonus"]);
+        }
+        strip(&mut files, "data/races.toml", "race", &["talents"]);
+        for row in ["animal", "element", "lucky"] {
+            strip(&mut files, "data/horoscope.toml", row, &["grants"]);
+        }
         // And the familiar's top-rung templates.
         let rung = "good = \"celestial\"\nevil = \"infernal\"\n";
         files.replace_in_table("familiars", rung, "");
@@ -1659,6 +1624,22 @@ mod tests {
             files.insert(&format!("data/talents/{name}.toml"), text);
         }
         Content::load(&files)
+    }
+
+    /// File `path` with `keys` left out of each of its `[[row]]`s.
+    fn strip(files: &mut crate::content::ContentFiles, path: &str, row: &str, keys: &[&str]) {
+        let mut doc: toml::Table = toml::from_str(files.get(path).expect(path)).expect(path);
+        let rows = doc.get_mut(row).and_then(toml::Value::as_array_mut);
+        for r in rows
+            .into_iter()
+            .flatten()
+            .filter_map(toml::Value::as_table_mut)
+        {
+            for key in keys {
+                r.remove(*key);
+            }
+        }
+        files.insert(path, &toml::to_string(&doc).expect("toml"));
     }
 
     const SETTINGS: &str = r#"
@@ -1670,12 +1651,6 @@ description = "Hit points."
 id = "shadow"
 name = "Shadow"
 description = "Stealth."
-[[system]]
-id = "hit_points"
-name = "Hit points"
-[[system]]
-id = "stealth"
-name = "Stealth"
 "#;
 
     const HEALTHY: &str = r#"
@@ -1946,7 +1921,7 @@ systems = ["hit_points"]
         );
         assert!(
             bad("effects = [{ kind = \"dodge\", value = 1 }]\nneeds = { eyes = \"xray\" }")
-                .contains("unknown eyes")
+                .contains("unknown vision profile `xray`")
         );
         assert!(
             bad("effects = [{ kind = \"weapon_values\", to = 10, skills = [\"x\"] }]")
@@ -1986,7 +1961,7 @@ systems = ["hit_points"]
                 SETTINGS,
                 &[("healthy", HEALTHY), ("hardy", HARDY), ("x", no_system)]
             ))
-            .contains("not in the list")
+            .contains("unknown system `nope`")
         );
     }
 

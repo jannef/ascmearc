@@ -234,7 +234,7 @@ fn the_loader_refuses_a_ground_that_is_none() {
     for (header, legend, want) in [
         ("ground = \"wall\"", legend, "names no plain ground"),
         ("ground = \"altar\"", legend, "names no plain ground"),
-        ("ground = \"nothing\"", legend, "names no plain ground"),
+        ("ground = \"nothing\"", legend, "unknown terrain `nothing`"),
         (
             "",
             "\"A\" = { terrain = \"altar\", ground = \"door_open\" }\n\"B\" = \"sconce\"",

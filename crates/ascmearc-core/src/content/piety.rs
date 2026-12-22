@@ -19,10 +19,10 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KillTable {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::keys")]
     pub tags: BTreeMap<String, i32>,
     #[serde(default, rename = "while")]
-    pub while_status: BTreeMap<String, i32>,
+    pub while_status: BTreeMap<super::Ref<super::StatusDef>, i32>,
 }
 
 /// A table of deeds: a side's base (`[side.good]`, `[side.evil]`) or a faith's own
@@ -153,7 +153,7 @@ struct SacrificeSpec {
     corpse: u32,
     living: u32,
     #[serde(default)]
-    coins: BTreeMap<String, u32>,
+    coins: super::table::Keyed<super::ObjectDef, u32>,
 }
 
 /// The sacrifice (`[sacrifice]`, `world/faith/sacrifice.rs`): what an offering's worth in gold
@@ -338,14 +338,6 @@ fn check_table(
     if worths.into_iter().any(|w| w.abs() > LIMIT) {
         return Err(err(format!("every worth is -{LIMIT} to {LIMIT}")));
     }
-    for tag in table.kills.tags.keys() {
-        content.declared("kills.tags", tag).map_err(err)?;
-    }
-    for status in table.kills.while_status.keys() {
-        if content.status_id(status).is_none() {
-            return Err(err(format!("kills: unknown status `{status}`")));
-        }
-    }
     let living = side == Some(Alignment::Evil);
     offering::check(content, &table.offerings, &table.offences, living).map_err(err)?;
     Ok(())
@@ -363,10 +355,11 @@ fn sacrifice_rules(
     }
     let coins_class = content.item_class_id("coins");
     let mut coins = BTreeMap::new();
-    for (id, per) in spec.coins {
-        let object = (content.object_id(&id))
-            .filter(|&o| Some(content.object(o).class) == coins_class)
-            .ok_or_else(|| format!("[sacrifice] coins: `{id}` is no coin"))?;
+    for (object, per) in spec.coins.0 {
+        let id = &content.object(object).id;
+        if Some(content.object(object).class) != coins_class {
+            return Err(format!("[sacrifice] coins: `{id}` is no coin"));
+        }
         if per == 0 {
             return Err(format!(
                 "[sacrifice] coins: at least one `{id}` to a gold coin"
@@ -399,9 +392,7 @@ fn merge(content: &Content, rules: &PietyRules, def: &FaithDef) -> Option<FaithT
         .map(|b| b.kills.while_status.clone())
         .unwrap_or_default();
     while_status.extend(own.kills.while_status);
-    let statuses = (while_status.iter())
-        .filter_map(|(s, &w)| Some((content.status_id(s)?, w)))
-        .collect();
+    let statuses = (while_status.iter()).map(|(s, &w)| (s.id(), w)).collect();
     let mut rows = base.map(|b| b.offerings.clone()).unwrap_or_default();
     rows.extend(own.offerings);
     let mut offences = base.map(|b| b.offences.clone()).unwrap_or_default();
@@ -542,7 +533,7 @@ mod tests {
     }
 
     fn parse(text: &str) -> Result<PietyRules, String> {
-        PietyRules::read(text, &content())
+        super::super::table::tests::in_builtin(|| PietyRules::read(text, &content()))
     }
 
     /// The shipped file with `from` replaced by `to`.
@@ -716,7 +707,10 @@ mod tests {
             ]),
             kills: KillTable {
                 tags: BTreeMap::from([("zz_beast".to_string(), -2)]),
-                while_status: BTreeMap::from([(status.clone(), 6)]),
+                while_status: BTreeMap::from([(
+                    crate::content::Ref::of(content.status_id(&status).unwrap()),
+                    6,
+                )]),
             },
             offerings: vec![class("coins", 100), class("food", 50)],
             offences: Vec::new(),

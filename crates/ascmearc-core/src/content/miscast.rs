@@ -127,16 +127,11 @@ impl super::table::Rules for MiscastRules {
     const PATH: &'static str = "data/miscast.toml";
     type File = toml::Table;
 
-    fn resolve(mut table: toml::Table, content: &super::Content) -> Result<Self, String> {
-        let factions = &content.factions;
-        let faction = match table.remove("backfire_faction") {
-            None => None,
-            Some(toml::Value::String(name)) => Some(
-                (factions.id(&name))
-                    .ok_or_else(|| format!("unknown `backfire_faction` `{name}`"))?,
-            ),
-            Some(_) => return Err("`backfire_faction` must be a faction id".to_string()),
-        };
+    fn resolve(mut table: toml::Table, _: &super::Content) -> Result<Self, String> {
+        let faction = (table.remove("backfire_faction"))
+            .map(super::Ref::<super::FactionDef>::read)
+            .transpose()
+            .map_err(|e| format!("`backfire_faction`: {e}"))?;
         let mut parsed: Self = table.try_into().map_err(|e| e.to_string())?;
         parsed.backfire_faction = faction;
         if parsed.armour_percent < 1 {

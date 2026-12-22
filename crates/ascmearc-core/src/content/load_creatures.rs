@@ -1,6 +1,7 @@
 //! Loading creature types and what hangs on them: factions, gear, throws, summons, and drops.
 
 use super::aura::touch_key;
+use super::burst::BurstSpec;
 use super::table::Ref;
 use super::{
     COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions,
@@ -12,7 +13,6 @@ use crate::lang::{Line, Template};
 use crate::stats::Stats;
 use crate::weapon_skills::WeaponSkills;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 impl Content {
     /// The creature table: `data/creatures.toml` and `data/creatures/*.toml`, numbered in path
@@ -21,21 +21,22 @@ impl Content {
         let Some((first_file, _)) = files.table("creatures").next() else {
             return Err(ContentError::new("data/creatures.toml", "file is missing"));
         };
-        let mut specs = load_table(files, "creatures", |f: CreatureFile| f.creature)?;
         // Animated types after the shared files, before every campaign's (docs/dev/creatures.md),
-        // each named by its body's file.
+        // each named by its body's file; then the mimics.
         let generated = self.animated.specs(self)?;
-        let at = (specs.iter())
-            .position(|(p, _)| campaign::of_path(p).is_some())
-            .unwrap_or(specs.len());
         let file = |p: &str| (files.table("animated").map(|(q, _)| q)).find(|q| *q == p);
         let generated =
             (generated.into_iter()).map(|(p, spec)| (file(&p).unwrap_or(animated::RULES), spec));
-        // Then the mimics (docs/dev/creatures.md).
         let mimics = self.mimics.specs(self)?;
-        let generated = generated.chain(mimics.into_iter().map(|spec| (mimic::RULES, spec)));
+        let generated: Vec<_> = generated
+            .chain(mimics.into_iter().map(|spec| (mimic::RULES, spec)))
+            .collect();
+        // Every type was named in the first pass ([`Content::name_creatures`]).
+        let shared = |p: &&str| campaign::of_path(p).is_none();
+        let mut specs = load_table(files, "creatures", |f: CreatureFile| f.creature)?;
+        let at = (specs.iter().position(|(p, _)| !shared(p))).unwrap_or(specs.len());
         specs.splice(at..at, generated);
-        for (path, mut spec) in specs {
+        for (i, (path, mut spec)) in specs.into_iter().enumerate() {
             let err = |m: String| ContentError::new(path, m);
             let traits = (self.traits.of_kind(&spec.traits, &spec.lacks))
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
@@ -50,7 +51,7 @@ impl Content {
             if spec.plural.is_none() {
                 spec.plural = Some(self.plural(&spec.name));
             }
-            let id = self.creatures.name(path, &spec.id)?;
+            let id = CreatureId(i as u16);
             // A creature of speed 0 never gains the energy to act, and the scheduler would wait
             // on it for ever.
             if spec.speed == 0 {
@@ -88,14 +89,6 @@ impl Content {
                     missing.id()
                 )));
             }
-            // Without races (no characters) a creature's race means nothing, and is not checked.
-            let unknown = |r: &&str| self.race(r).is_none() && !self.races.list.is_empty();
-            if let Some(race) = spec.race.as_deref().filter(unknown) {
-                return Err(err(format!(
-                    "creature `{}`: unknown race `{race}`",
-                    spec.id
-                )));
-            }
             let has_stats = !spec.stats.is_empty() || !spec.potential.is_empty();
             if spec.id == "player" && (has_stats || spec.base_hp != 0 || spec.mana != 0) {
                 return Err(err(
@@ -109,14 +102,14 @@ impl Content {
                     "creature `player`: the player's skills come from their race and class".into(),
                 ));
             }
-            if spec.id == "player" && !spec.weapon_skills.is_empty() {
+            if spec.id == "player" && !spec.weapon_skills.0.is_empty() {
                 return Err(err(
                     "creature `player`: the player's weapon skills come from their race and class"
                         .into(),
                 ));
             }
-            let values: BTreeMap<String, Dice> = (spec.weapon_skills.iter())
-                .map(|(id, &value)| (id.clone(), Dice::fixed(i32::from(value))))
+            let values: Vec<_> = (spec.weapon_skills.0.iter())
+                .map(|&(id, value)| (id, Dice::fixed(i32::from(value))))
                 .collect();
             let values = (self
                 .weapon_skills
@@ -124,19 +117,13 @@ impl Content {
             .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let values = values.iter().map(|&(id, dice)| (id, dice.max() as u16));
             let weapon_skills = WeaponSkills::from_values(values);
-            // The status diseases show as comes of a disease, never of a blow.
-            let status = |id: &str| {
-                let found = self
-                    .status_id(id)
-                    .filter(|&s| Some(s) != self.disease_status)?;
-                let def = self.status(found);
-                Some((found, def.max, def.hold.is_some()))
-            };
             // One natural attack or several, each struck in turn (`[[creature.attack]]`).
             let written = spec.attack.as_ref().map_or(&[][..], |a| a.0.as_slice());
             let mut attacks = Vec::new();
             for a in written {
-                let attack = (a.clone().resolve(status, |id| self.disease_id(id)))
+                let attack = a
+                    .clone()
+                    .resolve(self)
                     .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
                 attacks.push(attack);
             }
@@ -144,17 +131,14 @@ impl Content {
             let mut attack = attacks.next();
             let mut more_attacks: Vec<_> = attacks.collect();
             let mut breath = (spec.breath.as_ref())
-                .map(|b| b.resolve(self, status, |id| self.disease_id(id)))
-                .transpose()
-                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
-            let mut gaze = (spec.gaze.as_ref())
-                .map(|g| g.resolve(self, status, |id| self.disease_id(id)))
-                .transpose()
-                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
-            let burst = (spec.burst.as_ref())
                 .map(|b| b.resolve(self))
                 .transpose()
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
+            let mut gaze = (spec.gaze.as_ref())
+                .map(|g| g.resolve(self))
+                .transpose()
+                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
+            let burst = spec.burst.as_ref().map(BurstSpec::resolve);
             let steals = (spec.steals.as_ref())
                 .map(|t| t.resolve(self))
                 .transpose()
@@ -171,23 +155,22 @@ impl Content {
                 .transpose()
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let mut throw = (spec.throw.clone())
-                .map(|t| t.resolve(self, status, |id| self.disease_id(id)))
+                .map(|t| t.resolve(self))
                 .transpose()
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let stats = Stats::from_data(&spec.stats, &spec.potential)
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
-            let size_id = spec.size.as_deref().unwrap_or(MEDIUM);
-            let size = (self.size_index(size_id))
-                .ok_or_else(|| err(format!("creature `{}`: unknown size `{size_id}`", spec.id)))?;
-            let rarity_id = spec.rarity.as_deref().unwrap_or(COMMON);
-            let rarity = (self.creature_rarities.iter())
-                .position(|r| r.id == rarity_id)
-                .ok_or_else(|| {
+            let size =
+                (spec.size.map(Ref::id).or_else(|| self.size_index(MEDIUM))).ok_or_else(|| {
                     err(format!(
-                        "creature `{}`: unknown rarity `{rarity_id}`",
+                        "creature `{}`: no `size`, and no `{MEDIUM}` size",
                         spec.id
                     ))
                 })?;
+            // `common` is required (`creature_rarity::parse`).
+            let rarity = (spec.rarity.map(Ref::id))
+                .or_else(|| self.creature_rarities.id(COMMON))
+                .unwrap_or_default();
             let blood = creature::blood(spec.blood.as_deref())
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let (immune, immune_kinds) = creature::immunities(self, &spec.immune)
@@ -236,10 +219,14 @@ impl Content {
                 area_cooldown: creature_spells::area_cooldown(self, &spec).map_err(err)?,
                 faction: self.creature_faction(&spec).map_err(err)?,
                 factions: self.creature_factions(&spec).map_err(err)?,
-                vision: self.vision_index(&spec.vision).ok_or_else(|| {
+                vision: (spec
+                    .vision
+                    .map(Ref::id)
+                    .or_else(|| self.vision_index("normal")))
+                .ok_or_else(|| {
                     err(format!(
-                        "creature `{}`: unknown vision profile `{}`",
-                        spec.id, spec.vision
+                        "creature `{}`: no `vision`, and no `normal` one",
+                        spec.id
                     ))
                 })?,
             };
@@ -297,7 +284,7 @@ impl Content {
                 "a creature with id `player` is required",
             ));
         }
-        self.name_families()
+        Ok(())
     }
 
     /// The faction a creature type names (none: it stands neutral to all). With factions
@@ -391,7 +378,8 @@ impl Content {
             return Ok(());
         }
         let specs = load_table(files, "factions", |f: faction::FactionFile| f.faction)?;
-        self.factions = Factions::resolve(specs)?;
+        let specs = specs.into_iter().map(|(_, spec)| spec).collect();
+        self.factions = Factions::resolve(specs, std::mem::take(&mut self.factions.defs))?;
         Ok(())
     }
 

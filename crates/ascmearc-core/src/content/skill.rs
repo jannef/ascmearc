@@ -6,13 +6,12 @@
 //! marks set ([`Ladder`], `[ladder]`) and the rolls' rules ([`RollRules`], `[rolls]`).
 
 use super::ContentError;
-use super::table::Table;
+use super::table::{Keyed, Table};
 use crate::dice::Dice;
 use crate::skills::{
     Benefit, BenefitSpec, Effect, Ladder, MarkRule, RollRules, SkillId, SkillKind,
 };
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// `{ chance = 30, dice = "2d4" }`: a skill a new character may start with, by a class's or a
 /// race's `optional_skills` (one table, one parser: [`optional_skills`]).
@@ -34,23 +33,17 @@ pub struct OptionalSkill {
     pub dice: Dice,
 }
 
-/// Resolves `optional_skills` as a class or a race writes them, in skill order: each a known
-/// skill.
-pub(super) fn optional_skills(
-    specs: &BTreeMap<String, OptionalSpec>,
-    skill_id: impl Fn(&str) -> Option<SkillId>,
-) -> Result<Vec<OptionalSkill>, String> {
-    let mut out = Vec::with_capacity(specs.len());
-    for (name, o) in specs {
-        let skill = skill_id(name).ok_or_else(|| format!("unknown skill `{name}`"))?;
-        out.push(OptionalSkill {
+/// `optional_skills` as a class or a race writes them, in skill order.
+pub(super) fn optional_skills(specs: Keyed<SkillDef, OptionalSpec>) -> Vec<OptionalSkill> {
+    let mut out: Vec<_> = (specs.0.into_iter())
+        .map(|(skill, o)| OptionalSkill {
             skill,
             chance: o.chance,
             dice: o.dice,
-        });
-    }
+        })
+        .collect();
     out.sort_by_key(|o| o.skill);
-    Ok(out)
+    out
 }
 
 #[derive(Deserialize)]

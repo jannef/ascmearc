@@ -477,7 +477,7 @@ impl Content {
                 spans.insert(c.id.clone(), checked);
             }
         }
-        for s in self.scenarios.values() {
+        for s in self.scenarios.iter() {
             if let Some(spans) = s.campaign.as_ref().and_then(|c| spans.get(c)) {
                 let climate = Climate {
                     spans: spans.clone(),
@@ -576,11 +576,13 @@ mod tests {
     }
 
     fn parse(text: &str) -> Result<Climate, String> {
-        let content = crate::content::Content {
-            particles: table(),
-            ..Default::default()
-        };
-        Climate::read(text, &content)
+        crate::content::table::scope(|| {
+            let content = crate::content::Content {
+                particles: table(),
+                ..Default::default()
+            };
+            Climate::read(text, &content)
+        })
     }
 
     fn months(chances: [u8; 4]) -> String {
@@ -657,7 +659,7 @@ mod tests {
                     &good,
                     "[[rain.particles]]\nkind = \"mist\"\non = \"field\"\n",
                 ),
-                "[rain]: particles: no particle kind `mist`",
+                "unknown particle kind `mist`",
             ),
             (
                 file(

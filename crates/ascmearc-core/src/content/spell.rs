@@ -134,13 +134,9 @@ impl Bolt {
     }
 }
 
-/// The one kind of damage a spell or a trap does, from its `damage_type` (`names`): one at
-/// most; none is an untyped spell.
-pub(super) fn one_kind(
-    content: &Content,
-    names: Option<&super::de::OneOrMany<String>>,
-) -> Result<Option<DamageTypeId>, String> {
-    let kinds = content.resolve_kinds(names)?;
+/// The one kind of damage a spell or a trap does, from its `damage_type`: one at most; none is
+/// an untyped spell.
+pub(super) fn one_kind(kinds: crate::damage::Kinds) -> Result<Option<DamageTypeId>, String> {
     if kinds.iter().count() > 1 {
         return Err("`damage_type` names one kind here".into());
     }

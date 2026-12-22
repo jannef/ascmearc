@@ -14,10 +14,9 @@
 //! and a day of the month: born in that year and on that day, a character has a title and one
 //! gift more.
 
-use super::talent::TalentBook;
-
-use super::ContentError;
 use super::kit::{Kit, KitLineSpec};
+use super::table::{Keyed, Record, Ref, Table};
+use super::{Content, ContentError, ContentFiles, LightPreset, TalentDef};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stat, adjustments};
 use serde::{Deserialize, Serialize};
@@ -45,9 +44,9 @@ struct FlavourSpec {
     birth_month_cooldown: u32,
     #[serde(default)]
     full_moon_reach: i32,
-    full_moon_light: Option<String>,
+    full_moon_light: Option<Ref<LightPreset>>,
     #[serde(default)]
-    seasons: BTreeMap<String, SeasonSpec>,
+    seasons: Keyed<Element, SeasonSpec>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -66,7 +65,7 @@ struct SignSpec {
     description: String,
     #[serde(default)]
     stats: BTreeMap<Stat, Dice>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<TalentDef>::names")]
     grants: Vec<String>,
     #[serde(default)]
     alignment: i32,
@@ -74,9 +73,30 @@ struct SignSpec {
     kit: Vec<KitLineSpec>,
 }
 
-/// An animal or an element of the horoscope.
+/// An animal of the horoscope.
+pub type Animal = SignPart<false>;
+/// An element of the horoscope.
+pub type Element = SignPart<true>;
+
+impl Record for Animal {
+    type Id = usize;
+    const KIND: &'static str = "animal";
+    fn id(&self) -> &str {
+        &self.id
+    }
+}
+
+impl Record for Element {
+    type Id = usize;
+    const KIND: &'static str = "element";
+    fn id(&self) -> &str {
+        &self.id
+    }
+}
+
+/// An animal ([`Animal`]) or an element ([`Element`]) of the horoscope.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SignPart {
+pub struct SignPart<const ELEMENT: bool> {
     pub id: String,
     pub name: String,
     /// One line for the wiki: what those born under it are like.
@@ -101,7 +121,9 @@ pub struct SignPart {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lucky {
+    #[serde(deserialize_with = "Ref::<Animal>::name")]
     pub animal: String,
+    #[serde(deserialize_with = "Ref::<Element>::name")]
     pub element: String,
     /// The day of the month, 1 to 30.
     pub day: u32,
@@ -109,17 +131,17 @@ pub struct Lucky {
     pub title: String,
     /// The reveal's line of legend.
     pub description: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<TalentDef>::names")]
     pub grants: Vec<String>,
 }
 
 /// The animals and elements, in the order the years go through them.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Horoscope {
     /// A year that starts a great cycle: the first animal's and the first element's.
     pub anchor_year: i64,
-    pub animals: Vec<SignPart>,
-    pub elements: Vec<SignPart>,
+    pub animals: Table<Animal>,
+    pub elements: Table<Element>,
     /// The lucky days, in file order.
     pub lucky: Vec<Lucky>,
     /// The calendar and the moons' small touches on the gifts (`[flavour]`); none without the
@@ -138,13 +160,8 @@ pub struct Flavour {
     /// Cells added to the gifts with a reach while a full moon is up (Hound's nose, the
     /// Transfixing stare, Eyes of the heights at night).
     pub full_moon_reach: i32,
-    /// The light preset Inner light burns as while a full moon is up, as written; resolved by
-    /// the loader into `full_moon_light`.
-    pub(super) full_moon_light_spec: Option<String>,
     /// The light preset Inner light burns as while a full moon is up.
     pub full_moon_light: Option<crate::content::LightId>,
-    /// The elements' seasons, as written; resolved by the loader into `seasons`.
-    pub(super) season_specs: BTreeMap<String, SeasonSpec>,
     /// The elements' seasons, by element id: while the calendar is in one, the element's first
     /// gift is a little stronger.
     pub seasons: BTreeMap<String, Season>,
@@ -226,16 +243,40 @@ impl Flavour {
         self.full_moon_light.filter(|_| full_moon_up(time, sky))
     }
 
-    fn parse(spec: FlavourSpec) -> Self {
-        Self {
+    /// The `[flavour]` table: each season names an element of `elements` and two months of the
+    /// calendar by name, and is `more` 0 to 10 stronger.
+    fn parse(
+        spec: FlavourSpec,
+        elements: &Table<Element>,
+        calendar: &super::Calendar,
+    ) -> Result<Self, String> {
+        let mut seasons = BTreeMap::new();
+        for (element, spec) in spec.seasons.0 {
+            let element = &elements.at(element).id;
+            let month = |name: &str| {
+                (calendar.month_number(name)).ok_or_else(|| {
+                    format!("flavour: `{element}`'s season names an unknown month `{name}`")
+                })
+            };
+            if !(0..=10).contains(&spec.more) {
+                return Err(format!(
+                    "flavour: `{element}`'s season: `more` must be 0 to 10"
+                ));
+            }
+            let season = Season {
+                from: month(&spec.from)?,
+                to: month(&spec.to)?,
+                more: spec.more,
+            };
+            seasons.insert(element.clone(), season);
+        }
+        Ok(Self {
             birthday_healing: spec.birthday_healing,
             birth_month_cooldown: spec.birth_month_cooldown,
             full_moon_reach: spec.full_moon_reach,
-            full_moon_light_spec: spec.full_moon_light,
-            full_moon_light: None,
-            season_specs: spec.seasons,
-            seasons: BTreeMap::new(),
-        }
+            full_moon_light: spec.full_moon_light.map(Ref::id),
+            seasons,
+        })
     }
 }
 
@@ -262,67 +303,68 @@ impl Sign {
 }
 
 impl Horoscope {
-    /// Parses `data/horoscope.toml`.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
+    /// Where the horoscope is.
+    const PATH: &'static str = "data/horoscope.toml";
+
+    /// Names the animals and the elements before anything is read (talents ask for them):
+    /// the id-only first pass; [`Horoscope::parse`] brings the rows.
+    pub(super) fn name_rows(files: &ContentFiles) -> Result<Self, ContentError> {
+        let text = files.get(Self::PATH)?;
+        let mut named = Self::default();
+        (named.animals).name_rows([(Self::PATH, text)], "animal")?;
+        (named.elements).name_rows([(Self::PATH, text)], "element")?;
+        Ok(named)
+    }
+
+    /// Parses `data/horoscope.toml` into `named`, the first pass's.
+    pub(super) fn parse(
+        files: &ContentFiles,
+        mut named: Self,
+        content: &Content,
+    ) -> Result<Self, ContentError> {
+        let file = Self::PATH;
+        let text = files.get(file)?;
         let err = |m: String| ContentError::new(file, m);
         let parsed: HoroscopeFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         // A year's sign indexes both lists.
-        let parts = |kind: &str, specs: Vec<SignSpec>| -> Result<Vec<SignPart>, ContentError> {
-            if specs.is_empty() {
+        for (kind, rows) in [
+            ("animal", parsed.animal.len()),
+            ("element", parsed.element.len()),
+        ] {
+            if rows == 0 {
                 return Err(err(format!("at least one {kind} is required")));
             }
-            let mut list: Vec<SignPart> = Vec::new();
-            for spec in specs {
-                let id = &spec.id;
-                if list.iter().any(|p| &p.id == id) {
-                    return Err(err(format!("duplicate {kind} id `{id}`")));
-                }
-                // `Horoscope::alignment` reads only the animal's: an element's would be lost.
-                if kind == "element" && spec.alignment != 0 {
-                    return Err(err(format!(
-                        "element `{id}`: only an animal nudges the alignment"
-                    )));
-                }
-                list.push(SignPart {
-                    id: spec.id,
-                    name: spec.name,
-                    description: spec.description,
-                    stats: adjustments(&spec.stats),
-                    grants: spec.grants,
-                    alignment: spec.alignment,
-                    kit_spec: spec.kit,
-                    kit: Kit::default(),
-                });
-            }
-            Ok(list)
-        };
-        let animals = parts("animal", parsed.animal)?;
-        let elements = parts("element", parsed.element)?;
+        }
+        if let Some(e) = parsed.element.iter().find(|e| e.alignment != 0) {
+            // `Horoscope::alignment` reads only the animal's: an element's would be lost.
+            return Err(err(format!(
+                "element `{}`: only an animal nudges the alignment",
+                e.id
+            )));
+        }
+        named
+            .animals
+            .fill(parsed.animal.into_iter().map(SignPart::from));
+        named
+            .elements
+            .fill(parsed.element.into_iter().map(SignPart::from));
         let mut lucky: Vec<Lucky> = Vec::new();
         for spec in parsed.lucky {
-            let pair = format!("{} {}", spec.element, spec.animal);
-            if !animals.iter().any(|a| a.id == spec.animal)
-                || !elements.iter().any(|e| e.id == spec.element)
-            {
-                return Err(err(format!(
-                    "lucky day `{pair}`: no such animal or element"
-                )));
-            }
-            if lucky
-                .iter()
-                .any(|l| l.animal == spec.animal && l.element == spec.element)
-            {
+            if (lucky.iter()).any(|l| l.animal == spec.animal && l.element == spec.element) {
+                let pair = format!("{} {}", spec.element, spec.animal);
                 return Err(err(format!("lucky day `{pair}` twice")));
             }
             lucky.push(spec);
         }
-        let flavour = parsed.flavour.map(Flavour::parse);
+        let flavour = (parsed.flavour)
+            .map(|f| Flavour::parse(f, &named.elements, &content.calendar))
+            .transpose()
+            .map_err(err)?;
         Ok(Self {
             anchor_year: parsed.anchor_year,
-            animals,
-            elements,
             lucky,
             flavour,
+            ..named
         })
     }
 
@@ -353,7 +395,7 @@ impl Horoscope {
     }
 
     /// The animal and the element of `year` (any year, also before the calendar's first).
-    pub fn parts_of_year(&self, year: i64) -> (&SignPart, &SignPart) {
+    pub fn parts_of_year(&self, year: i64) -> (&Animal, &Element) {
         let since = year - self.anchor_year;
         let at = |n: usize| since.rem_euclid(n as i64) as usize;
         (
@@ -374,14 +416,15 @@ impl Horoscope {
     /// What `sign` adds to a new character's alignment score: its
     /// animal's nudge (elements have none); 0 if this horoscope lacks the animal.
     pub fn alignment(&self, sign: &Sign) -> i32 {
-        (self.animals.iter().find(|a| a.id == sign.animal)).map_or(0, |a| a.alignment)
+        self.animals.named(&sign.animal).map_or(0, |a| a.alignment)
     }
 
     /// The animal and the element of `sign`; `None` if this horoscope lacks either.
-    pub fn parts(&self, sign: &Sign) -> Option<(&SignPart, &SignPart)> {
-        let animal = self.animals.iter().find(|a| a.id == sign.animal)?;
-        let element = self.elements.iter().find(|e| e.id == sign.element)?;
-        Some((animal, element))
+    pub fn parts(&self, sign: &Sign) -> Option<(&Animal, &Element)> {
+        Some((
+            self.animals.named(&sign.animal)?,
+            self.elements.named(&sign.element)?,
+        ))
     }
 
     /// The sign as players say it: element, then animal (`Fire Manticore`).
@@ -393,114 +436,19 @@ impl Horoscope {
     }
 }
 
-/// Resolves the `[flavour]` table's light preset against the loaded lights: an unknown one is
-/// an error.
-pub(super) fn resolve_flavour(
-    horoscope: &mut Horoscope,
-    light_id: impl Fn(&str) -> Option<crate::content::LightId>,
-) -> Result<(), ContentError> {
-    let Some(flavour) = horoscope.flavour.as_mut() else {
-        return Ok(());
-    };
-    if let Some(name) = &flavour.full_moon_light_spec {
-        let id = light_id(name).ok_or_else(|| {
-            ContentError::new(
-                "data/horoscope.toml",
-                format!("flavour: `full_moon_light` names an unknown light `{name}`"),
-            )
-        })?;
-        flavour.full_moon_light = Some(id);
-    }
-    Ok(())
-}
-
-/// Resolves the `[flavour]` table's seasons: each names an element of the horoscope and two
-/// months of the calendar by name, and is `more` 0 to 10 stronger; anything else is an error.
-pub(super) fn resolve_seasons(
-    horoscope: &mut Horoscope,
-    calendar: &super::Calendar,
-) -> Result<(), ContentError> {
-    let err = |m: String| ContentError::new("data/horoscope.toml", m);
-    let elements: Vec<String> = horoscope.elements.iter().map(|e| e.id.clone()).collect();
-    let Some(flavour) = horoscope.flavour.as_mut() else {
-        return Ok(());
-    };
-    for (element, spec) in &flavour.season_specs {
-        if !elements.contains(element) {
-            return Err(err(format!(
-                "flavour: a season for an unknown element `{element}`"
-            )));
-        }
-        let month = |name: &str| {
-            calendar.month_number(name).ok_or_else(|| {
-                err(format!(
-                    "flavour: `{element}`'s season names an unknown month `{name}`"
-                ))
-            })
-        };
-        if !(0..=10).contains(&spec.more) {
-            return Err(err(format!(
-                "flavour: `{element}`'s season: `more` must be 0 to 10"
-            )));
-        }
-        let season = Season {
-            from: month(&spec.from)?,
-            to: month(&spec.to)?,
-            more: spec.more,
-        };
-        flavour.seasons.insert(element.clone(), season);
-    }
-    Ok(())
-}
-
-/// Resolves the horoscope and the talents against each other: every
-/// talent a sign or a lucky day grants exists, and every sign a talent asks for (`animal`,
-/// `element`) is in the horoscope. Without a horoscope a talent that asks for a sign is never
-/// taken; without talents, nothing is granted.
-pub(super) fn check_talents(h: &Horoscope, talents: &TalentBook) -> Result<(), ContentError> {
-    let file = "data/horoscope.toml";
-    let err = |m: String| ContentError::new(file, m);
-    // Content without the `stars` tree (a fixture's talents) grants nothing.
-    if talents.tree_id("stars").is_none() {
-        return Ok(());
-    }
-    let granted = |what: &str, ids: &[String]| -> Result<(), ContentError> {
-        match ids.iter().find(|id| talents.id(id).is_none()) {
-            Some(id) => Err(err(format!("{what} grants an unknown talent `{id}`"))),
-            None => Ok(()),
-        }
-    };
-    for a in &h.animals {
-        granted(&format!("animal `{}`", a.id), &a.grants)?;
-    }
-    for e in &h.elements {
-        granted(&format!("element `{}`", e.id), &e.grants)?;
-    }
-    for l in &h.lucky {
-        granted(
-            &format!("lucky day `{} {}`", l.element, l.animal),
-            &l.grants,
-        )?;
-    }
-    for (_, def) in talents.iter() {
-        if let Some(animal) = &def.needs.animal
-            && !h.animals.iter().any(|a| &a.id == animal)
-        {
-            return Err(err(format!(
-                "talent `{}` needs an unknown animal `{animal}`",
-                def.id
-            )));
-        }
-        if let Some(element) = &def.needs.element
-            && !h.elements.iter().any(|e| &e.id == element)
-        {
-            return Err(err(format!(
-                "talent `{}` needs an unknown element `{element}`",
-                def.id
-            )));
+impl<const ELEMENT: bool> From<SignSpec> for SignPart<ELEMENT> {
+    fn from(spec: SignSpec) -> Self {
+        Self {
+            id: spec.id,
+            name: spec.name,
+            description: spec.description,
+            stats: adjustments(&spec.stats),
+            grants: spec.grants,
+            alignment: spec.alignment,
+            kit_spec: spec.kit,
+            kit: Kit::default(),
         }
     }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -558,7 +506,12 @@ mod tests {
     }
 
     fn parse(text: &str) -> Result<Horoscope, ContentError> {
-        Horoscope::parse("horoscope.toml", text)
+        let mut files = ContentFiles::builtin();
+        files.insert(Horoscope::PATH, text);
+        let content = crate::test_support::builtin();
+        super::super::table::tests::in_builtin(|| {
+            Horoscope::parse(&files, Horoscope::name_rows(&files)?, &content)
+        })
     }
 
     #[test]

@@ -17,12 +17,13 @@ impl Names {
     /// Reads `text` (a list by race id), each a race of `content`.
     pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(path, m);
-        let by_race: BTreeMap<String, Vec<String>> =
+        let by_race: BTreeMap<super::Ref<super::RaceDef>, Vec<String>> =
             toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        let races = &content.races().list;
+        let by_race: BTreeMap<String, Vec<String>> = (by_race.into_iter())
+            .map(|(r, names)| (races[r.id()].id.clone(), names))
+            .collect();
         for (race, names) in &by_race {
-            if content.race(race).is_none() {
-                return Err(err(format!("unknown race `{race}`")));
-            }
             for name in names {
                 match check_name(name) {
                     Ok(checked) if checked == name => {}
@@ -47,7 +48,8 @@ mod tests {
     use super::*;
 
     fn parse(text: &str) -> Result<Names, ContentError> {
-        Names::parse("data/names.toml", text, &crate::test_support::builtin())
+        let content = crate::test_support::builtin();
+        super::super::table::tests::in_builtin(|| Names::parse("data/names.toml", text, &content))
     }
 
     #[test]

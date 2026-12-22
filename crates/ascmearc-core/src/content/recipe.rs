@@ -16,8 +16,9 @@
 //! professions share: each one's line in the abilities menu, and the bands ([`RecipeSettings`]).
 //! Recipes are known by skill value (`from`), never learned: there is no state.
 
-use super::table::Table;
-use super::{Content, ContentError, Landscape, MaterialId, ObjectId, TerrainId};
+use super::table::{Keyed, Ref, Table};
+use super::{Content, ContentError, Landscape, MaterialDef, MaterialId, ObjectDef, ObjectId};
+use super::{SkillDef, TerrainDef, TerrainId};
 use crate::dice::Dice;
 use crate::skills::SkillId;
 use crate::stats::Stat;
@@ -457,7 +458,7 @@ struct RecipesFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProfessionSpec {
-    skill: String,
+    skill: Ref<SkillDef>,
     description: String,
     #[serde(default)]
     stat: Option<Stat>,
@@ -491,7 +492,7 @@ struct RecipeSpec {
     ornament: bool,
     difficulty: Option<i32>,
     seconds: Option<u32>,
-    station: Option<String>,
+    station: Option<Ref<TerrainDef>>,
     #[serde(default)]
     knife: bool,
     #[serde(default)]
@@ -505,16 +506,17 @@ struct RecipeSpec {
     verb: Option<String>,
     failure: Option<ObjectSpec>,
     fumble: Option<ObjectSpec>,
-    brittle: Option<String>,
+    brittle: Option<Ref<ObjectDef>>,
+    #[serde(default, deserialize_with = "Ref::<super::RaceDef>::name")]
     race: Option<String>,
     #[serde(default)]
-    finer: BTreeMap<String, BTreeMap<String, u8>>,
+    finer: BTreeMap<String, Keyed<MaterialDef, u8>>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ResultSpec {
-    object: String,
+    object: Ref<ObjectDef>,
     #[serde(default = "one")]
     count: CountSpec,
 }
@@ -535,7 +537,7 @@ fn one() -> CountSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ObjectSpec {
-    object: String,
+    object: Ref<ObjectDef>,
 }
 
 /// A chosen part's source: `"stock"`, or a table (`{ input = "arrowhead", stock = ["bone"],
@@ -562,8 +564,8 @@ struct SourcesSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct InputSpec {
-    object: Option<String>,
-    material: Option<String>,
+    object: Option<Ref<ObjectDef>>,
+    material: Option<Ref<MaterialDef>>,
     group: Option<String>,
     count: u32,
     #[serde(default)]
@@ -588,20 +590,17 @@ pub(super) fn parse<'a>(
     let err = |m: String| ContentError::new(path, m);
     let file: RecipesFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
     for row in &file.profession {
-        let skill = (content.skill_id(&row.skill))
-            .ok_or_else(|| err(format!("profession: unknown skill `{}`", row.skill)))?;
+        let skill = row.skill.id();
+        let name = &content.skill(skill).id;
         if recipes.description(skill).is_some() {
-            return Err(err(format!("profession `{}` is listed twice", row.skill)));
+            return Err(err(format!("profession `{name}` is listed twice")));
         }
         if row.description.is_empty() {
-            return Err(err(format!(
-                "profession `{}`: empty description",
-                row.skill
-            )));
+            return Err(err(format!("profession `{name}`: empty description")));
         }
         let empty = |line: &Option<String>| line.as_ref().is_some_and(String::is_empty);
         if empty(&row.verb) || empty(&row.failed) || empty(&row.fumbled) {
-            return Err(err(format!("profession `{}`: an empty line", row.skill)));
+            return Err(err(format!("profession `{name}`: an empty line")));
         }
         recipes.professions.push(ProfessionText {
             skill,
@@ -758,14 +757,7 @@ fn place(path: &str) -> Option<(&str, &str)> {
 /// result with an ornament part; `failure` and `fumble` stackable objects; `brittle` an object,
 /// only with an `optional` part (and an `optional` part only with it); a station that is terrain.
 fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<RecipeDef, String> {
-    let station = match &spec.station {
-        Some(id) => Some(
-            content
-                .terrain_id(id)
-                .ok_or(format!("unknown station `{id}`"))?,
-        ),
-        None => None,
-    };
+    let station = spec.station.map(Ref::id);
     let common = |name: String| RecipeDef {
         id: spec.id.clone(),
         skill,
@@ -845,9 +837,9 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
         return Err("`enchant` and `crystals` are only for `use = \"enchant\"`".into());
     }
     let result = spec.result.as_ref().ok_or("needs a `result` or a `use`")?;
-    let object = (content.object_id(&result.object))
-        .ok_or_else(|| format!("unknown result object `{}`", result.object))?;
+    let object = result.object.id();
     let def = content.object(object);
+    let named = &def.id;
     let count = match &result.count {
         CountSpec::Dice(dice) if dice.min() < 1 => {
             return Err(format!("result count `{dice}` may make none"));
@@ -865,7 +857,7 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
         RecipeCount::Fletch => true,
     };
     if many && !def.stackable {
-        return Err(format!("`{}` does not stack: count 1", result.object));
+        return Err(format!("`{named}` does not stack: count 1"));
     }
     let difficulty = spec.difficulty.ok_or("needs a `difficulty`")?;
     let seconds = spec
@@ -878,7 +870,7 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
     let mut parts = Vec::new();
     for (name, source) in &spec.parts {
         let part = part_index(content, object, name)
-            .ok_or_else(|| format!("`{}` has no part `{name}`", result.object))?;
+            .ok_or_else(|| format!("`{named}` has no part `{name}`"))?;
         let source = part_source(content, skill, object, part, source, &inputs)
             .map_err(|m| format!("part `{name}`: {m}"))?;
         parts.push(RecipePart { part, source });
@@ -887,16 +879,16 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
     if spec.ornament {
         let placed = content.gems().ornament(def.class);
         if def.ornament.is_none() && placed.is_none() {
-            return Err(format!("`{}` has no ornament part", result.object));
+            return Err(format!("`{named}` has no ornament part"));
         }
     }
     let stackable = |field: &str, spec: &Option<ObjectSpec>| -> Result<Option<ObjectId>, String> {
         let Some(ObjectSpec { object }) = spec else {
             return Ok(None);
         };
-        let id = (content.object_id(object))
-            .ok_or_else(|| format!("unknown {field} object `{object}`"))?;
+        let id = object.id();
         if !content.object(id).stackable {
+            let object = &content.object(id).id;
             return Err(format!("{field} object `{object}` does not stack"));
         }
         Ok(Some(id))
@@ -905,11 +897,8 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
     let fumble = stackable("fumble", &spec.fumble)?;
     let optional =
         (parts.iter()).any(|p| matches!(p.source, PartSource::Sources { optional: true, .. }));
-    let brittle = match &spec.brittle {
+    let brittle = match spec.brittle.map(Ref::id) {
         Some(id) => {
-            let id = content
-                .object_id(id)
-                .ok_or_else(|| format!("unknown brittle object `{id}`"))?;
             if !optional {
                 return Err("`brittle` is only for a recipe with an `optional` part".into());
             }
@@ -920,21 +909,14 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
         }
         None => None,
     };
-    let race = match &spec.race {
-        // Content without races (fixtures) has nobody to make it.
-        Some(id) if content.race(id).is_none() && !content.races().list.is_empty() => {
-            return Err(format!("unknown race `{id}`"));
-        }
-        race => race.clone(),
-    };
+    let race = spec.race.clone();
     let mut finer = Vec::new();
     for (name, by) in &spec.finer {
         let part = part_index(content, object, name)
-            .ok_or_else(|| format!("`{}` has no part `{name}`", result.object))?;
+            .ok_or_else(|| format!("`{named}` has no part `{name}`"))?;
         let made_of = def.made_of(part);
-        for (material, &points) in by {
-            let m = (content.material_id(material))
-                .ok_or_else(|| format!("finer `{name}`: unknown material `{material}`"))?;
+        for &(m, points) in &by.0 {
+            let material = &content.material(m).id;
             if !made_of.contains(&m) {
                 return Err(format!(
                     "finer `{name}`: `{material}` is not what it may be made of"
@@ -969,14 +951,8 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
 /// that exists, a group some material has (a gem names no group); a count above 0.
 fn input(content: &Content, spec: &InputSpec) -> Result<RecipeInput, String> {
     let kind = match (&spec.object, &spec.material, &spec.group) {
-        (Some(object), None, None) => InputKind::Object(
-            (content.object_id(object))
-                .ok_or_else(|| format!("unknown input object `{object}`"))?,
-        ),
-        (None, Some(material), None) => InputKind::Material(
-            (content.material_id(material))
-                .ok_or_else(|| format!("unknown input material `{material}`"))?,
-        ),
+        (Some(object), None, None) => InputKind::Object(object.id()),
+        (None, Some(material), None) => InputKind::Material(material.id()),
         (None, None, Some(group)) => {
             if (content.material_id(group)).is_some_and(|m| content.material(m).gem.is_some()) {
                 return Err(format!(

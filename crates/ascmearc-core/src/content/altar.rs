@@ -11,7 +11,8 @@
 //! dungeon level's `altars` sets its own, `content/dungeon.rs`), the faith among the kind's
 //! faiths by their `altar_weight` ([`Content::altar_table`]).
 
-use super::{Content, ContentError, Face, FaithId, LightId, TerrainId};
+use super::table::Ref;
+use super::{Content, ContentError, Face, FaithId, LightId, LightPreset, TerrainId};
 use crate::alignment::Alignment;
 use crate::lang::Phrase;
 use serde::{Deserialize, Serialize};
@@ -252,7 +253,7 @@ enum FaceSpec {
 struct KindSpec {
     name: String,
     description: Option<String>,
-    glow: Option<String>,
+    glow: Option<Ref<LightPreset>>,
     face: Option<FaceSpec>,
 }
 
@@ -279,13 +280,7 @@ impl Content {
         let specs = [file.good, file.unaligned, file.evil, file.crude];
         let mut kinds = Vec::new();
         for spec in specs {
-            let glow = match &spec.glow {
-                Some(name) => Some(
-                    self.light_id(name)
-                        .ok_or_else(|| err(format!("unknown light `{name}`")))?,
-                ),
-                None => None,
-            };
+            let glow = spec.glow.map(Ref::id);
             kinds.push(AltarKind {
                 name: spec.name,
                 description: spec.description,

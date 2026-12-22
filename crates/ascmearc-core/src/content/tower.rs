@@ -174,8 +174,8 @@ impl Content {
             self.terrain_id(id)
                 .ok_or_else(|| format!("a tower needs terrain `{id}`"))?;
         }
-        let mine = |level: &str| self.level_campaigns.get(level).cloned().flatten() == def.campaign;
-        let clearing = (self.levels.get(&tower.clearing))
+        let mine = |level: &str| self.level_campaign(level) == def.campaign.as_deref();
+        let clearing = (self.levels.named(&tower.clearing))
             .filter(|l| mine(&l.id) && l.kind == LevelKind::Outdoor)
             .ok_or_else(|| {
                 format!(
@@ -226,7 +226,7 @@ impl Content {
         }
         let highest = def.level_id(tower.depth());
         let last = *tower.stairs.last().unwrap_or(&up);
-        let top = (self.levels.get(&tower.top)).filter(|l| mine(&l.id));
+        let top = (self.levels.named(&tower.top)).filter(|l| mine(&l.id));
         let back = top.is_some_and(|l| {
             (l.stairs.iter()).any(|s| {
                 s.dir == StairsDir::Down

@@ -4,8 +4,8 @@
 //! the player's is derived from their quest records ([`GuildDef::rank`]), never saved, and no
 //! rule reads it.
 
-use super::table::Table;
-use super::{Content, ContentError, DialogueId, MaterialId, QuestId};
+use super::table::{Ref, Table};
+use super::{Content, ContentError, DialogueId, MaterialDef, MaterialId, QuestDef, QuestId};
 use crate::color::Rgb;
 use serde::Deserialize;
 
@@ -94,9 +94,9 @@ struct GuildSpec {
 #[serde(deny_unknown_fields)]
 struct RankSpec {
     title: String,
-    material: String,
-    given: Option<String>,
-    done: Option<String>,
+    material: Ref<MaterialDef>,
+    given: Option<Ref<QuestDef>>,
+    done: Option<Ref<QuestDef>>,
 }
 
 /// Parses the guilds table (`table`: its files in order), against `content`'s materials,
@@ -127,8 +127,8 @@ fn resolve(spec: GuildSpec, campaign: Option<&str>, content: &Content) -> Result
             spec.master
         )
     })?;
-    let quest = |id: &str| {
-        let q = (content.quest_id(id)).ok_or_else(|| format!("unknown quest `{id}`"))?;
+    let quest = |q: Ref<QuestDef>| {
+        let (q, id) = (q.id(), &content.quest(q.id()).id);
         if content.quest(q).campaign.as_deref() != campaign {
             return Err(format!("quest `{id}` is another campaign's"));
         }
@@ -137,16 +137,15 @@ fn resolve(spec: GuildSpec, campaign: Option<&str>, content: &Content) -> Result
     let mut ranks = Vec::with_capacity(spec.ranks.len());
     for r in spec.ranks {
         let title = r.title.as_str();
-        let material = (content.material_id(&r.material))
-            .ok_or_else(|| format!("rank `{title}`: unknown material `{}`", r.material))?;
+        let material = r.material.id();
         let by = match (r.given, r.done) {
             (Some(_), Some(_)) => {
                 return Err(format!(
                     "rank `{title}`: reached by `given` or `done`, not both"
                 ));
             }
-            (Some(q), None) => Some(RankBy::Given(quest(&q)?)),
-            (None, Some(q)) => Some(RankBy::Done(quest(&q)?)),
+            (Some(q), None) => Some(RankBy::Given(quest(q)?)),
+            (None, Some(q)) => Some(RankBy::Done(quest(q)?)),
             (None, None) => None,
         };
         ranks.push(RankDef {

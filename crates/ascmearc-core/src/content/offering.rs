@@ -14,7 +14,8 @@
 //!
 //! [`PietyRules::table`]: super::PietyRules::table
 
-use super::{Content, CreatureId, ItemClassId, ObjectId, OutcomeTier};
+use super::table::Ref;
+use super::{Content, CreatureId, ItemClassDef, ItemClassId, ObjectDef, ObjectId, OutcomeTier};
 use crate::object::Stack;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -28,9 +29,9 @@ pub const ANY: &str = "any";
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OfferingRow {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<ItemClassDef>::name")]
     pub class: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<ObjectDef>::name")]
     pub object: Option<String>,
     #[serde(default)]
     pub corpse: Option<String>,
@@ -59,9 +60,9 @@ impl Default for OfferingRow {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OffenceRow {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<ItemClassDef>::name")]
     pub class: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<ObjectDef>::name")]
     pub object: Option<String>,
     #[serde(default)]
     pub corpse: Option<String>,
@@ -178,12 +179,13 @@ fn key(
         false => Err(format!("no trait `{t}` in data/traits/")),
     };
     match (class, object, corpse, living) {
-        (Some(class), None, None, None) => (content.item_class_id(class))
-            .map(Key::Class)
-            .ok_or_else(|| format!("unknown item class `{class}`")),
-        (None, Some(object), None, None) => (content.object_id(object))
-            .map(Key::Object)
-            .ok_or_else(|| format!("unknown object `{object}`")),
+        // A `Ref` read the class or the object.
+        (Some(class), None, None, None) => {
+            Ok(Key::Class(content.item_class_id(class).expect(class)))
+        }
+        (None, Some(object), None, None) => {
+            Ok(Key::Object(content.object_id(object).expect(object)))
+        }
         (None, None, Some(t), None) => tag(t).map(Key::Corpse),
         (None, None, None, Some(t)) => tag(t).map(Key::Living),
         _ => Err("a row names one `class`, `object`, `corpse`, or `living`".into()),
@@ -332,7 +334,6 @@ mod tests {
                 object: Some("gold_coin".into()),
                 ..class("coins")
             },
-            class("unicorns"),
             OfferingRow {
                 corpse: Some("unicorn".into()),
                 ..OfferingRow::default()

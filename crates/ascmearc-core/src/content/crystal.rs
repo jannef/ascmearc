@@ -16,7 +16,8 @@
 //! to both.
 
 use super::creature::CreatureId;
-use super::{Content, ObjectId, Ref, SkillDef};
+use super::table::Table;
+use super::{Content, ObjectDef, ObjectId, Ref, SkillDef};
 use crate::magic::Affix;
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -36,6 +37,8 @@ pub struct CrystalColour {
     /// The affix categories an enchanter may roll with it, in file order.
     pub families: Vec<String>,
 }
+
+super::table::record!(CrystalColour = "crystal colour");
 
 /// The rare materials.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,7 +67,7 @@ pub struct RareMaterials {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Crystals {
     /// The colours, in file order.
-    pub colours: Vec<CrystalColour>,
+    pub colours: Table<CrystalColour>,
     /// Each affix category with the words a seal names it by, in file order.
     pub families: Vec<(String, String)>,
     /// The levels from each of which a creature leaves Soulglass one more crystal.
@@ -123,7 +126,7 @@ impl super::table::Rules for EnchantingRules {
 impl Crystals {
     /// The colour with id `id`.
     pub fn colour(&self, id: &str) -> Option<&CrystalColour> {
-        self.colours.iter().find(|c| c.id == id)
+        self.colours.named(id)
     }
 
     /// The colour whose crystal object is `object`; `None` for anything that is no crystal (a
@@ -168,40 +171,31 @@ impl super::table::Rules for Crystals {
     type File = File;
 
     fn resolve(spec: File, content: &super::Content) -> Result<Self, String> {
-        let object = |id: &str| -> Result<ObjectId, String> {
-            content
-                .object_id(id)
-                .ok_or_else(|| format!("unknown object `{id}`"))
-        };
         if spec.colour.is_empty() {
             return Err("at least one [[colour]]".into());
         }
         let categories: Vec<&str> = (content.affixes().all().iter())
             .map(|a| a.category.as_str())
             .collect();
-        let mut colours: Vec<CrystalColour> = Vec::with_capacity(spec.colour.len());
+        let mut colours: Table<CrystalColour> = Table::default();
         for c in spec.colour {
-            if colours.iter().any(|o| o.id == c.id) {
-                return Err(format!("colour `{}` twice", c.id));
-            }
-            let id = object(&c.object)?;
+            let id = c.object.id();
+            let name = &content.object(id).id;
             if !content.object(id).stackable {
-                return Err(format!("colour `{}`: `{}` must stack", c.id, c.object));
+                return Err(format!("colour `{}`: `{name}` must stack", c.id));
             }
             if colours.iter().any(|o| o.object == id) {
-                return Err(format!("colour `{}`: `{}` is another's", c.id, c.object));
+                return Err(format!("colour `{}`: `{name}` is another's", c.id));
             }
-            if let Some(m) = (c.tags.iter()).find_map(|t| content.declared("tags", t).err()) {
-                return Err(format!("colour `{}`: {m}", c.id));
-            }
-            colours.push(CrystalColour {
+            let colour = CrystalColour {
                 id: c.id,
                 name: c.name,
                 object: id,
                 nature: c.nature,
                 tags: c.tags,
                 families: c.families,
-            });
+            };
+            colours.push(Self::PATH, colour).map_err(|e| e.message)?;
         }
         if let Some(lost) = (categories.iter())
             .find(|cat| !colours.iter().any(|c| c.families.iter().any(|f| f == *cat)))
@@ -228,18 +222,15 @@ impl super::table::Rules for Crystals {
         if r.materials.is_empty() {
             return Err("[rare] needs at least one material".into());
         }
-        let materials = (r.materials.iter())
-            .map(|m| object(m))
-            .collect::<Result<Vec<_>, _>>()?;
+        let materials: Vec<_> = r.materials.iter().map(|m| m.id()).collect();
         if materials
             .iter()
             .any(|&m| colours.iter().any(|c| c.object == m))
         {
             return Err("[rare] a rare material is no crystal".into());
         }
-        let dragon = object(&r.dragon)?;
-        content.declared("[rare] tag", &r.tag)?;
-        let (heart, fetter) = (object(&r.heart)?, object(&r.fetter)?);
+        let dragon = r.dragon.id();
+        let (heart, fetter) = (r.heart.id(), r.fetter.id());
         if !materials.contains(&heart) || !materials.contains(&fetter) || heart == fetter {
             return Err("[rare] `heart` and `fetter` are two of the `materials`".into());
         }
@@ -287,8 +278,9 @@ pub(super) struct File {
 struct ColourSpec {
     id: String,
     name: String,
-    object: String,
+    object: Ref<ObjectDef>,
     nature: String,
+    #[serde(deserialize_with = "super::Ref::<super::TraitDef>::names")]
     tags: Vec<String>,
     families: Vec<String>,
 }
@@ -309,13 +301,14 @@ struct YieldSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RareSpec {
-    materials: Vec<String>,
+    materials: Vec<Ref<ObjectDef>>,
     level: u8,
     chance: u8,
+    #[serde(deserialize_with = "super::Ref::<super::TraitDef>::name")]
     tag: String,
-    dragon: String,
-    heart: String,
-    fetter: String,
+    dragon: Ref<ObjectDef>,
+    heart: Ref<ObjectDef>,
+    fetter: Ref<ObjectDef>,
     salvage_level: u8,
     salvage_chance: u8,
 }

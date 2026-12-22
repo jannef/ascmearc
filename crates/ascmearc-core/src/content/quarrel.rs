@@ -9,9 +9,10 @@
 //! own); every side is a taker and not the giver; sides and a parting need `feud`.
 
 use super::Content;
-use super::FactionId;
 use super::dialogue::{DialogueId, Speaker};
 use super::quest::{QuestKind, Reward, RewardSpec, reward};
+use super::table::Ref;
+use super::{FactionDef, FactionId};
 use crate::wealth::Purse;
 use serde::Deserialize;
 
@@ -43,7 +44,7 @@ pub(super) struct QuarrelSpec {
     pub(super) sides: Vec<SideSpec>,
     pub(super) parting: Option<PartingDef>,
     pub(super) hoard: Option<QuarrelHoard>,
-    pub(super) feud: Option<String>,
+    pub(super) feud: Option<Ref<FactionDef>>,
 }
 
 /// Someone who may complete a quest, while they are the player's ally
@@ -145,7 +146,7 @@ impl Quarrel {
 impl Content {
     /// The creature type a level places unique character `npc` as (a legend's `npc`), if any.
     pub fn npc_creature(&self, npc: &str) -> Option<super::CreatureId> {
-        (self.levels.values())
+        (self.levels.iter())
             .flat_map(|l| &l.creatures)
             .find(|s| s.npc.as_deref() == Some(npc))
             .map(|s| s.creature)
@@ -224,12 +225,7 @@ pub(super) fn resolve(
     if parting.is_some() && takers.is_empty() {
         return Err("`parting` is asked by a taker: the quest has none".into());
     }
-    let feud = match spec.feud {
-        Some(f) => Some(
-            (content.factions().id(&f)).ok_or_else(|| format!("`feud`: unknown faction `{f}`"))?,
-        ),
-        None => None,
-    };
+    let feud = spec.feud.map(Ref::id);
     let turns = !sides.is_empty() || parting.is_some();
     match (turns, feud.is_some()) {
         (true, false) => return Err("sides and a parting need `feud`".into()),

@@ -124,6 +124,14 @@ pub(super) struct VaultFields {
     pub danger: Option<DangerRange>,
 }
 
+impl super::table::Record for Vault {
+    type Id = usize;
+    const KIND: &'static str = "vault";
+    fn id(&self) -> &str {
+        &self.template.id
+    }
+}
+
 impl Vault {
     /// Checks the vault rules for a parsed vault file.
     pub(super) fn new(mut template: LevelTemplate, content: &Content) -> Result<Self, String> {

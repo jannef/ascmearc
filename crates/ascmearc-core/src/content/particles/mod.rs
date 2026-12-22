@@ -29,27 +29,24 @@ pub use mask::{CONTENT_MASKS, ContentMask, MaskSet};
 pub(super) use placement::Host;
 pub use placement::{ParticleTrigger, Placement, PlacementWhen, Span, Sun};
 
+use crate::content::Table;
 use mask::MaskNames;
-use std::collections::BTreeMap;
 
 /// A particle kind: its index in the data's order (the kinds table's row).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ParticleKindId(pub u16);
 
+crate::content::table::record!(ParticleKind: ParticleKindId = "particle kind");
+
 /// Everything under `data/particles/`, checked.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Particles {
-    kinds: Vec<ParticleKind>,
-    ids: BTreeMap<String, ParticleKindId>,
+    kinds: Table<ParticleKind>,
     /// The content's masks, in order: a mask's index is its bit ([`MaskSet::content`]).
     masks: Vec<ContentMask>,
     names: MaskNames,
     /// The placements with no host of their own (`[[placement]]`).
     placements: Vec<Placement>,
-    /// The file each mask and each placement of its own is in, for the checks against the rest
-    /// of the content.
-    mask_files: Vec<String>,
-    placement_files: Vec<String>,
     limits: ParticleLimits,
 }
 
@@ -60,11 +57,11 @@ impl Particles {
     }
 
     pub fn kind(&self, id: ParticleKindId) -> &ParticleKind {
-        &self.kinds[usize::from(id.0)]
+        self.kinds.at(id)
     }
 
     pub fn kind_id(&self, id: &str) -> Option<ParticleKindId> {
-        self.ids.get(id).copied()
+        self.kinds.id(id)
     }
 
     /// The content's masks, in the order of their bits.

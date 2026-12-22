@@ -1,6 +1,7 @@
 //! Scenarios (`assets/campaigns/<id>/scenarios/*.toml`): a named starting setup for a run.
 
-use super::ContentError;
+use super::table::Ref;
+use super::{ContentError, SpellData, VisionProfile};
 use crate::character::{CharacterSpec, check_name};
 use crate::stats::{Stat, Stats};
 use crate::time::{GameTime, HOUR, MINUTE, parse_time_of_day};
@@ -57,7 +58,7 @@ pub struct ScenarioDef {
     pub character_talents: Vec<String>,
     /// Without a character: the player's vision profile (an id in `data/vision.toml`; default
     /// `normal`).
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<VisionProfile>::name")]
     vision: Option<String>,
     /// Starting date `[year, month, day]` (all from 1); default `[1444, 11, 11]`.
     #[serde(default = "default_date")]
@@ -107,12 +108,11 @@ pub struct ScenarioDef {
     /// Spells the player knows at the start of a run of it (`spells = ["haste"]`, ids in
     /// `data/spells/`), on top of what their class gives, for the scenario's own character and a
     /// chosen one alike (a test world's fixture: `glow`).
-    #[serde(default, rename = "spells")]
-    pub(super) spells_spec: Vec<String>,
-    /// The spells of `spells`; filled in by the loader.
-    #[serde(skip)]
-    pub spells: Vec<super::SpellId>,
+    #[serde(default)]
+    pub spells: Vec<Ref<SpellData>>,
 }
+
+super::table::record!(ScenarioDef = "scenario");
 
 /// A scenario's `character` table: a race and a class, as a [`CharacterSpec`] is
 /// written, and the character's name.
@@ -212,11 +212,8 @@ mod tests {
     #[test]
     fn start_date_and_time_are_read_and_validated() {
         let parse = |extra: &str| {
-            ScenarioDef::parse(
-                "s",
-                "s",
-                &format!("name = \"S\"\nstart_level = \"hub\"\n{extra}"),
-            )
+            let text = format!("name = \"S\"\nstart_level = \"hub\"\n{extra}");
+            super::super::table::tests::in_builtin(|| ScenarioDef::parse("s", "s", &text))
         };
         let def = parse("start_date = [2, 4, 12]\nstart_time = \"21:45\"").unwrap();
         assert_eq!(def.start.to_string(), "0002-04-12 21:45:00");
@@ -234,11 +231,8 @@ mod tests {
     #[test]
     fn the_player_stats_are_read_and_validated() {
         let parse = |extra: &str| {
-            ScenarioDef::parse(
-                "s",
-                "s",
-                &format!("name = \"S\"\nstart_level = \"hub\"\n{extra}"),
-            )
+            let text = format!("name = \"S\"\nstart_level = \"hub\"\n{extra}");
+            super::super::table::tests::in_builtin(|| ScenarioDef::parse("s", "s", &text))
         };
         assert_eq!(parse("").unwrap().player_stats, Stats::default());
         let def =
@@ -263,11 +257,8 @@ mod tests {
     #[test]
     fn a_character_replaces_the_eyes_and_stats() {
         let parse = |extra: &str| {
-            ScenarioDef::parse(
-                "s",
-                "s",
-                &format!("name = \"S\"\nstart_level = \"hub\"\n{extra}"),
-            )
+            let text = format!("name = \"S\"\nstart_level = \"hub\"\n{extra}");
+            super::super::table::tests::in_builtin(|| ScenarioDef::parse("s", "s", &text))
         };
         assert_eq!(parse("").unwrap().character, None);
         assert_eq!(parse("").unwrap().vision(), "normal");

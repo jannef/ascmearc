@@ -26,7 +26,7 @@
 use super::ContentError;
 use super::gem::Cutting;
 use super::material::{ANY, MaterialDef, MaterialId};
-use super::table::Table;
+use super::table::{Ref, Table};
 
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -73,13 +73,26 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Table<PartDef>, ContentErr
 
 /// One part of an object as written in its `materials`: a material id (an unnamed part, the
 /// shorthand) or a table.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(untagged)]
+#[derive(Clone, Debug)]
 pub(super) enum PartEntry {
     /// `"steel"`: an unnamed part of that material.
-    Material(String),
+    Material(Ref<MaterialDef>),
     /// `{ part = "setting", of = "ruby", share = 10 }`.
     Part(PartTable),
+}
+
+/// Read by its shape, not by trying each (serde's `untagged`), so an unknown name is its own
+/// error.
+impl<'de> Deserialize<'de> for PartEntry {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        let value = toml::Value::deserialize(d)?;
+        let read = match value {
+            toml::Value::String(_) => Ref::deserialize(value).map(PartEntry::Material),
+            _ => PartTable::deserialize(value).map(PartEntry::Part),
+        };
+        read.map_err(D::Error::custom)
+    }
 }
 
 /// A part written as a table.
@@ -87,9 +100,9 @@ pub(super) enum PartEntry {
 #[serde(deny_unknown_fields)]
 pub(super) struct PartTable {
     /// What part it is: a part id in `data/parts.toml`.
-    part: Option<String>,
+    part: Option<Ref<PartDef>>,
     /// What it is made of: a material id.
-    of: String,
+    of: Ref<MaterialDef>,
     /// Its share of the object's weight, in percent (not for the main part).
     share: Option<u32>,
     /// What it may be made of: groups and materials ([`construction`]).
@@ -126,11 +139,11 @@ impl Part {
 
 /// Resolves an object's `materials`: the first entry is the main part, which takes the share the
 /// others leave; every other part names its `part` and gives its `share`, and the others' shares
-/// leave the main part some. `material` and `part_id` look ids up.
+/// leave the main part some; `materials` and `names` name them in errors.
 pub(super) fn resolve(
     entries: &[PartEntry],
-    material: impl Fn(&str) -> Option<MaterialId>,
-    part_id: impl Fn(&str) -> Option<PartId>,
+    materials: &[MaterialDef],
+    names: &[PartDef],
 ) -> Result<Vec<Part>, String> {
     if entries.is_empty() {
         return Err("`materials` lists its parts, at least one: `materials = [\"steel\"]`".into());
@@ -138,20 +151,19 @@ pub(super) fn resolve(
     if entries.len() > MAX_OBJECT_PARTS {
         return Err(format!("at most {MAX_OBJECT_PARTS} parts in `materials`"));
     }
-    let known = |id: &str| material(id).ok_or_else(|| format!("unknown material `{id}`"));
     let mut parts = Vec::with_capacity(entries.len());
     let mut named = BTreeSet::new();
     let mut others = 0;
     for (i, entry) in entries.iter().enumerate() {
-        let (name, of, share) = match entry {
-            PartEntry::Material(of) => (None, of, None),
-            PartEntry::Part(t) => (t.part.as_deref(), &t.of, t.share),
+        let (name, material, share) = match entry {
+            PartEntry::Material(of) => (None, of.id(), None),
+            PartEntry::Part(t) => (t.part.map(Ref::id), t.of.id(), t.share),
         };
+        let of = &materials[usize::from(material.0)].id;
         let part = match name {
-            Some(id) => {
-                let found =
-                    part_id(id).ok_or_else(|| format!("unknown part `{id}` (data/parts.toml)"))?;
+            Some(found) => {
                 if !named.insert(found) {
+                    let id = &names[usize::from(found.0)].id;
                     return Err(format!("part `{id}` twice in `materials`"));
                 }
                 Some(found)
@@ -174,7 +186,7 @@ pub(super) fn resolve(
             }
             (0, None) => 0,
             (_, None) => {
-                let name = name.unwrap_or(of);
+                let name = part.map_or(of, |p| &names[usize::from(p.0)].id);
                 return Err(format!(
                     "part `{name}` needs a `share` (percent of the weight)"
                 ));
@@ -187,7 +199,7 @@ pub(super) fn resolve(
         others += share;
         parts.push(Part {
             part,
-            material: known(of)?,
+            material,
             share: share as u8,
             gem: None,
         });
@@ -450,13 +462,13 @@ mod tests {
         struct Object {
             materials: Vec<PartEntry>,
         }
-        let object: Object = toml::from_str(text).map_err(|e| e.to_string())?;
         let (materials, kinds) = (materials(), kinds());
-        resolve(
-            &object.materials,
-            |id| (materials.iter().position(|m| m.id == id)).map(|i| MaterialId(i as u16)),
-            |id| (kinds.iter().position(|k| k.id == id)).map(|i| PartId(i as u8)),
-        )
+        let object: Object = super::super::table::scope(|| {
+            super::super::table::tests::named(&materials);
+            super::super::table::tests::named(&kinds);
+            toml::from_str(text).map_err(|e| e.to_string())
+        })?;
+        resolve(&object.materials, &materials, &kinds)
     }
 
     fn named(name: &str, plural: &str, text: &str) -> (String, String) {
@@ -555,7 +567,7 @@ mod tests {
             ),
             (
                 r#"materials = ["steel", { part = "grip", of = "leather", share = 5, size = 2 }]"#,
-                "did not match",
+                "unknown field `size`",
             ),
         ] {
             let err = parse_parts(text).expect_err(text);

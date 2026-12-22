@@ -3,7 +3,8 @@
 //!
 //! The rule itself lives in `world/skills/gather.rs`.
 
-use super::{ObjectId, TerrainId};
+use super::table::Ref;
+use super::{ObjectDef, ObjectId, SkillDef, TerrainDef, TerrainId};
 use crate::dice::Dice;
 use crate::skills::SkillId;
 use serde::Deserialize;
@@ -67,19 +68,19 @@ impl HerbRules {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct HerbsFile {
-    terrain: String,
-    picked: String,
+    terrain: Ref<TerrainDef>,
+    picked: Ref<TerrainDef>,
     seconds: u32,
     count: Dice,
     value_per_count: u16,
-    skill: String,
+    skill: Ref<SkillDef>,
     herb: Vec<HerbSpec>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct HerbSpec {
-    object: String,
+    object: Ref<ObjectDef>,
     find: u32,
     #[serde(default)]
     deeper: i32,
@@ -92,18 +93,14 @@ impl super::table::Rules for HerbRules {
     type File = HerbsFile;
 
     fn resolve(parsed: HerbsFile, content: &super::Content) -> Result<Self, String> {
-        let terrain = (content.terrain_id(&parsed.terrain))
-            .ok_or_else(|| format!("unknown terrain `{}`", parsed.terrain))?;
-        let picked = (content.terrain_id(&parsed.picked))
-            .ok_or_else(|| format!("unknown terrain `{}`", parsed.picked))?;
+        let (terrain, picked) = (parsed.terrain.id(), parsed.picked.id());
         if picked == terrain {
             return Err("`picked` must be another terrain than `terrain`".into());
         }
         if content.terrain(terrain).walkable && !content.terrain(picked).walkable {
             return Err("`picked` must be walkable, as `terrain` is".into());
         }
-        let skill = (content.skill_id(&parsed.skill))
-            .ok_or_else(|| format!("unknown skill `{}`", parsed.skill))?;
+        let skill = parsed.skill.id();
         if parsed.seconds == 0 {
             return Err("`seconds` must be at least 1".into());
         }
@@ -112,19 +109,19 @@ impl super::table::Rules for HerbRules {
         }
         let mut herbs: Vec<Herb> = Vec::new();
         for spec in parsed.herb {
-            let object = (content.object_id(&spec.object))
-                .ok_or_else(|| format!("unknown object `{}`", spec.object))?;
+            let object = spec.object.id();
+            let name = &content.object(object).id;
             if !content.object(object).stackable {
-                return Err(format!("herb `{}` must be stackable", spec.object));
+                return Err(format!("herb `{name}` must be stackable"));
             }
             if herbs.iter().any(|h| h.object == object) {
-                return Err(format!("herb `{}` is listed twice", spec.object));
+                return Err(format!("herb `{name}` is listed twice"));
             }
             if spec.find == 0 {
-                return Err(format!("herb `{}`: `find` must be above 0", spec.object));
+                return Err(format!("herb `{name}`: `find` must be above 0"));
             }
             if spec.level == 0 {
-                return Err(format!("herb `{}`: `level` must be 1 or more", spec.object));
+                return Err(format!("herb `{name}`: `level` must be 1 or more"));
             }
             herbs.push(Herb {
                 object,

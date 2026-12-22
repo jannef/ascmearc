@@ -11,7 +11,6 @@
 
 use super::Content;
 use super::creature::{NaturalAttack, NaturalAttackSpec};
-use super::disease::DiseaseId;
 use super::object::{ObjectDef, ObjectId};
 use super::status::{OnHitSpec, StatusId};
 use super::table::Ref;
@@ -71,14 +70,8 @@ pub struct Throw {
 }
 
 impl ThrowSpec {
-    /// Checks the throw and resolves it (`status` and `disease` as for a natural attack,
-    /// [`NaturalAttackSpec::resolve`]).
-    pub(super) fn resolve(
-        self,
-        content: &Content,
-        status: impl Fn(&str) -> Option<(StatusId, u16, bool)>,
-        disease: impl Fn(&str) -> Option<DiseaseId>,
-    ) -> Result<Throw, String> {
+    /// Checks the throw and resolves it.
+    pub(super) fn resolve(self, content: &Content) -> Result<Throw, String> {
         let object = content.object(self.object.id());
         if self.damage.is_none() && object.flask.is_none() {
             let id = &object.id;
@@ -105,7 +98,7 @@ impl ThrowSpec {
             to_hit: self.to_hit,
             on_hit: self.on_hit,
         }
-        .resolve(status, disease)
+        .resolve(content)
         .map_err(|m| m.replacen("attack:", "throw:", 1))?;
         Ok(Throw {
             attack,

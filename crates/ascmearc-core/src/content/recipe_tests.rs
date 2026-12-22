@@ -72,7 +72,7 @@ fn every_check_at_load_refuses() {
         (
             SWORD,
             sword("").replace("object = \"long_sword\"", "object = \"moonblade\""),
-            "unknown result object",
+            "unknown object `moonblade`",
         ),
         (
             SWORD,
@@ -100,7 +100,7 @@ fn every_check_at_load_refuses() {
         (
             SWORD,
             sword("").replace("\"anvil\"", "\"forge_of_ages\""),
-            "unknown station",
+            "unknown terrain `forge_of_ages`",
         ),
         (
             SWORD,
@@ -125,7 +125,7 @@ fn every_check_at_load_refuses() {
         (
             SWORD,
             sword("inputs = [{ object = \"moonstone\", count = 1 }]\n"),
-            "unknown input object",
+            "unknown object `moonstone`",
         ),
         (
             SWORD,
@@ -321,7 +321,7 @@ fn every_check_of_the_formats_second_half_refuses() {
         (
             ARROWS,
             arrows("").replace("\"brittle_arrow\"", "\"splinter\""),
-            "unknown brittle object `splinter`",
+            "unknown object `splinter`",
         ),
         (
             ARROWS,
@@ -369,7 +369,7 @@ fn every_check_of_the_formats_second_half_refuses() {
         (
             AMULET,
             amulet("inputs = [{ material = \"moonrock\", count = 1 }]\n"),
-            "unknown input material `moonrock`",
+            "unknown material `moonrock`",
         ),
         (
             AMULET,
@@ -394,7 +394,7 @@ fn every_check_of_the_formats_second_half_refuses() {
         (
             AMULET,
             amulet("failure = { object = \"moonstone\" }\n"),
-            "unknown failure object `moonstone`",
+            "unknown object `moonstone`",
         ),
         (
             AMULET,
@@ -404,7 +404,7 @@ fn every_check_of_the_formats_second_half_refuses() {
         (
             AMULET,
             amulet("fumble = { object = \"moonstone\" }\n"),
-            "unknown fumble object `moonstone`",
+            "unknown object `moonstone`",
         ),
         (
             AMULET,
@@ -635,6 +635,10 @@ fn the_pipe_is_a_halflings_and_its_wood_and_trim_make_it_finer() {
         row(
             "[recipe.finer]\nhilt = { steel = 1 }\n",
             "has no part `hilt`",
+        ),
+        row(
+            "[recipe.finer]\nmain = { mithrill = 1 }\n",
+            "unknown material `mithrill`",
         ),
         row(
             "[recipe.finer]\nmain = { wood = 1 }\n",

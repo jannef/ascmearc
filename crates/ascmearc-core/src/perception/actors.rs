@@ -188,7 +188,7 @@ fn effects(content: &Content, seen: &[&Actor]) -> Vec<(ActorId, StatusId)> {
 pub(super) fn shape(a: &Actor, content: &Content) -> Option<Shape> {
     let def = content.creature(a.creature);
     if let Some(tier) = content.animated().family_tier(def.animated.as_ref()) {
-        let slot = content.slot_id(tier.shown_by.as_deref()?)?;
+        let slot = tier.shown_by?.id();
         let stack = a.inventory.get(a.equipment().get(slot)?)?;
         return Some(Shape {
             glyph: if tier.item_glyph {

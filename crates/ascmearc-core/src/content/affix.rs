@@ -21,8 +21,9 @@
 //! (stats, hit points, mana, Dodge, Deflection, natural armour, regeneration, moving, carrying,
 //! stealth, light) always global. Effects apply while the item is worn or wielded.
 
-use super::table::Table;
-use super::{Content, ContentError, DamageTypeId, LightId, ResourceId};
+use super::table::{Ref, Table};
+use super::{Content, ContentError, DamageTypeDef, DamageTypeId, LightId, LightPreset};
+use super::{ResourceDef, ResourceId, SkillDef};
 use crate::skills::SkillId;
 use crate::stats::Stat;
 use serde::{Deserialize, Serialize};
@@ -905,12 +906,12 @@ struct AffixSpec {
     #[serde(default)]
     cursed: bool,
     /// The skill an affix of effect `skill` adds to (an id in `data/skills/`).
-    skill: Option<String>,
+    skill: Option<Ref<SkillDef>>,
     /// The damage type an affix of effect `elemental` adds or one of effect `resistance`
     /// resists (an id in `data/damage_types.toml`).
-    damage_type: Option<String>,
+    damage_type: Option<Ref<DamageTypeDef>>,
     /// The resource a pooled affix changes (an id in `data/resources.toml`).
-    resource: Option<String>,
+    resource: Option<Ref<ResourceDef>>,
     tiers: Vec<TierSpec>,
 }
 
@@ -921,7 +922,7 @@ struct TierSpec {
     dice: Option<u8>,
     min: Option<i32>,
     max: Option<i32>,
-    light: Option<String>,
+    light: Option<Ref<LightPreset>>,
 }
 
 /// Parses the affix table: `files` is `ContentFiles::table("affixes")` (`data/affixes.toml`,
@@ -1000,12 +1001,10 @@ pub(super) fn parse<'a>(
     };
     for (file, kind, spec) in specs {
         // Without skills (no `data/skills/`) skill affixes have nothing to raise: left out;
-        // so are typed affixes without damage types (nothing to add or resist), and pooled ones
-        // without resources (no pool to change).
+        // so are typed affixes without damage types (nothing to add or resist).
         let effect = Effect::from_id(&spec.effect);
         if (effect == Some(Effect::Skill) && content.skills().is_empty())
             || (effect.is_some_and(Effect::is_typed) && content.damage_types().is_empty())
-            || (effect.is_some_and(Effect::is_pooled) && content.resources().is_empty())
         {
             continue;
         }
@@ -1026,13 +1025,13 @@ impl AffixSpec {
     /// family's weight (at least 1).
     fn expand(self, kind: AffixKind, content: &Content) -> Result<Vec<AffixDef>, String> {
         if self.effect != Effect::Bane.id() {
-            return Ok(vec![self.resolve(kind, content)?]);
+            return Ok(vec![self.resolve(kind)?]);
         }
         const TAG: &str = "{tag}";
         if !self.id.contains(TAG) || !self.name.contains(TAG) {
             return Err(format!("a bane's `id` and `name` hold `{TAG}`"));
         }
-        let template = self.resolve(kind, content)?;
+        let template = self.resolve(kind)?;
         let kinds = content.foe_kinds();
         let share = (template.weight / kinds.len().max(1) as u32).max(1);
         Ok((kinds.iter())
@@ -1046,25 +1045,17 @@ impl AffixSpec {
             .collect())
     }
 
-    fn resolve(self, kind: AffixKind, content: &Content) -> Result<AffixDef, String> {
-        let skill = |id: &str| content.skill_id(id);
-        let damage = |id: &str| content.damage_type_id(id);
-        let resource = |id: &str| content.resource_id(id);
-        let light = |id: &str| content.light_id(id);
+    fn resolve(self, kind: AffixKind) -> Result<AffixDef, String> {
         let effect = Effect::from_id(&self.effect)
             .ok_or_else(|| format!("unknown effect `{}`", self.effect))?;
-        let skill = match (effect, &self.skill) {
-            (Effect::Skill, Some(id)) => {
-                Some(skill(id).ok_or_else(|| format!("unknown skill `{id}`"))?)
-            }
+        let skill = match (effect, self.skill) {
+            (Effect::Skill, Some(skill)) => Some(skill.id()),
             (Effect::Skill, None) => return Err("effect `skill` names its `skill`".into()),
             (_, Some(_)) => return Err("`skill` is for affixes of effect `skill`".into()),
             (_, None) => None,
         };
-        let damage_type = match (effect.is_typed(), &self.damage_type) {
-            (true, Some(id)) => {
-                Some(damage(id).ok_or_else(|| format!("unknown damage type `{id}`"))?)
-            }
+        let damage_type = match (effect.is_typed(), self.damage_type) {
+            (true, Some(kind)) => Some(kind.id()),
             (true, None) => {
                 return Err(format!("effect `{}` names its `damage_type`", effect.id()));
             }
@@ -1075,10 +1066,8 @@ impl AffixSpec {
             }
             (false, None) => None,
         };
-        let resource = match (effect.is_pooled(), &self.resource) {
-            (true, Some(id)) => {
-                Some(resource(id).ok_or_else(|| format!("unknown resource `{id}`"))?)
-            }
+        let resource = match (effect.is_pooled(), self.resource) {
+            (true, Some(resource)) => Some(resource.id()),
             (true, None) => return Err(format!("effect `{}` names its `resource`", effect.id())),
             (false, Some(_)) => {
                 return Err("`resource` is for affixes of a resource's effects \
@@ -1132,7 +1121,7 @@ impl AffixSpec {
                     dice,
                     min: 0,
                     max: 0,
-                    light: Some(light(&id).ok_or_else(|| format!("unknown light `{id}`"))?),
+                    light: Some(id.id()),
                 },
                 (Effect::Light, ..) => {
                     return Err(format!(
@@ -1216,7 +1205,7 @@ tool = ["Tooth"]
     fn parse_files<'a>(
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
     ) -> Result<Affixes, ContentError> {
-        parse(files, &crate::test_support::builtin())
+        crate::content::table::tests::in_builtin(|| parse(files, &crate::test_support::builtin()))
     }
 
     fn stamina_id() -> Option<ResourceId> {
@@ -1522,11 +1511,6 @@ tiers = [{ level = 1, min = 1, max = 2 }]
         ]
         .concat();
         assert!(parse_with(&same).is_ok(), "the author's call");
-        // Without resources in content, pooled affixes are left out, as skill affixes are
-        // without skills.
-        let text = format!("{HEAD}\n{two}");
-        let a = parse([("data/affixes.toml", text.as_str())], &Content::default()).expect("valid");
-        assert!(a.is_empty());
     }
 
     /// A bane entry makes one affix per kind of creature, in their order, its id and name the

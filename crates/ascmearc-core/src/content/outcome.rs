@@ -26,9 +26,11 @@
 //! apply them in the order [`OutcomeEffect`] lists them.
 
 use super::spell::{Burst, SpellFields, check_effect, one_kind};
+use super::table::{Ref, Table};
 use super::trap::TrapNoise;
 use super::{
-    Content, ContentError, DamageTypeId, DiseaseId, EffectShape, ObjectId, StatusId, TerrainId,
+    Content, ContentError, DamageTypeId, DiseaseDef, DiseaseId, EffectShape, ObjectDef, ObjectId,
+    StatusDef, StatusId, TerrainDef, TerrainId,
 };
 use crate::dice::Dice;
 use crate::magic::loot::LootGrade;
@@ -212,6 +214,8 @@ pub struct OutcomeEffect {
     pub flaw: bool,
 }
 
+super::table::record!(OutcomeDef = "outcome");
+
 /// One outcome of a table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OutcomeDef {
@@ -242,7 +246,7 @@ pub struct OutcomeTable {
     pub exhaust: u8,
     /// What the feature becomes, spent.
     pub spent: Option<TerrainId>,
-    pub outcomes: Vec<OutcomeDef>,
+    pub outcomes: Table<OutcomeDef>,
 }
 
 impl OutcomeTable {
@@ -275,7 +279,7 @@ struct TableSpec {
     kinds: KindsSpec,
     #[serde(default = "super::de::n_u8::<50>")]
     exhaust: u8,
-    spent: Option<String>,
+    spent: Option<Ref<TerrainDef>>,
     #[serde(default)]
     outcome: Vec<OutcomeSpec>,
 }
@@ -311,7 +315,7 @@ struct OutcomeSpec {
 struct EffectSpec {
     heal: Option<String>,
     #[serde(default)]
-    cure: Vec<String>,
+    cure: Vec<Ref<StatusDef>>,
     cure_by: Option<String>,
     #[serde(default)]
     mend: bool,
@@ -338,7 +342,7 @@ struct EffectSpec {
     summon: Option<SummonSpec>,
     #[serde(default)]
     disease: bool,
-    catch: Option<String>,
+    catch: Option<Ref<DiseaseDef>>,
     wither: Option<Dice>,
     drain_stat: Option<DrainSpec>,
     #[serde(default)]
@@ -348,7 +352,7 @@ struct EffectSpec {
     #[serde(default)]
     teleport: bool,
     explode: Option<ExplodeSpec>,
-    becomes: Option<String>,
+    becomes: Option<Ref<TerrainDef>>,
     rarity: Option<String>,
     gift: Option<Dice>,
     wrath: Option<Dice>,
@@ -363,7 +367,7 @@ struct EffectSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct StatusSpec {
-    id: String,
+    id: Ref<StatusDef>,
     #[serde(default = "super::de::n_u16::<1>")]
     degrees: u16,
 }
@@ -379,7 +383,7 @@ struct DrainSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ObjectSpec {
-    object: String,
+    object: Ref<ObjectDef>,
     count: Dice,
     #[serde(default = "super::de::n_u32::<1>")]
     weight: u32,
@@ -389,7 +393,8 @@ struct ObjectSpec {
 #[serde(deny_unknown_fields)]
 struct HarmSpec {
     damage: Dice,
-    damage_type: Option<super::de::OneOrMany<String>>,
+    #[serde(default, deserialize_with = "super::object::kinds")]
+    damage_type: crate::damage::Kinds,
 }
 
 #[derive(Deserialize)]
@@ -407,7 +412,8 @@ struct ExplodeSpec {
     spell: String,
     radius: i32,
     damage: Dice,
-    damage_type: Option<super::de::OneOrMany<String>>,
+    #[serde(default, deserialize_with = "super::object::kinds")]
+    damage_type: crate::damage::Kinds,
     #[serde(default)]
     heat: bool,
     noise: Option<TrapNoise>,
@@ -461,21 +467,13 @@ fn resolve(id: &str, spec: TableSpec, content: &Content) -> Result<OutcomeTable,
     if weight_sum(kinds).is_none() {
         return Err(WEIGHTS_OVERFLOW.into());
     }
-    let terrain = |name: &str| {
-        content
-            .terrain_id(name)
-            .ok_or_else(|| format!("unknown terrain `{name}`"))
-    };
-    let spent = spec.spent.as_deref().map(terrain).transpose()?;
+    let spent = spec.spent.map(Ref::id);
     if spec.exhaust > 0 && spent.is_none() {
         return Err("a table that may be spent (`exhaust` above 0) needs `spent`".into());
     }
-    let mut outcomes: Vec<OutcomeDef> = Vec::new();
+    let mut outcomes = Table::default();
     for o in spec.outcome {
         let bad = |m: String| format!("outcome `{}`: {m}", o.id);
-        if outcomes.iter().any(|d| d.id == o.id) {
-            return Err(format!("duplicate outcome `{}`", o.id));
-        }
         // One of its messages is drawn.
         let mut messages = o.messages;
         messages.extend(o.message);
@@ -483,7 +481,7 @@ fn resolve(id: &str, spec: TableSpec, content: &Content) -> Result<OutcomeTable,
             return Err(bad("needs a `message` or `messages`".into()));
         }
         let effect = resolve_effect(o.effect, content).map_err(bad)?;
-        outcomes.push(OutcomeDef {
+        let def = OutcomeDef {
             id: o.id,
             table: id.to_string(),
             kind: o.kind,
@@ -492,7 +490,8 @@ fn resolve(id: &str, spec: TableSpec, content: &Content) -> Result<OutcomeTable,
             messages,
             otherwise: o.otherwise,
             effect,
-        });
+        };
+        outcomes.push(id, def).map_err(|e| e.message)?;
     }
     if weight_sum(outcomes.iter().map(|o| o.weight)).is_none() {
         return Err(WEIGHTS_OVERFLOW.into());
@@ -526,14 +525,14 @@ fn amount(text: &str) -> Result<Amount, String> {
     Ok(Amount::Dice(dice))
 }
 
-fn harmful(spec: Option<HarmSpec>, content: &Content) -> Result<Option<Harmful>, String> {
+fn harmful(spec: Option<HarmSpec>) -> Result<Option<Harmful>, String> {
     let Some(spec) = spec else {
         return Ok(None);
     };
     if spec.damage.min() < 0 {
         return Err("`damage` dice never roll below 0".into());
     }
-    let kind = one_kind(content, spec.damage_type.as_ref())?;
+    let kind = one_kind(spec.damage_type)?;
     Ok(Some(Harmful {
         damage: spec.damage,
         kind,
@@ -541,21 +540,17 @@ fn harmful(spec: Option<HarmSpec>, content: &Content) -> Result<Option<Harmful>,
 }
 
 fn resolve_effect(e: EffectSpec, content: &Content) -> Result<OutcomeEffect, String> {
-    let status = |name: &str| {
-        content
-            .status_id(name)
-            .ok_or_else(|| format!("unknown status `{name}`"))
-    };
-    let cure = e.cure.iter().map(|s| status(s)).collect::<Result<_, _>>()?;
+    let cure = e.cure.iter().map(|s| s.id()).collect();
     let specs = e
         .status
         .map_or_else(Vec::new, super::de::OneOrMany::into_vec);
     let mut effect_status = Vec::new();
     for s in specs {
-        let id = status(&s.id)?;
+        let id = s.id.id();
         // No dose of nothing; more than the status's `max` is clamped as it is given.
         if s.degrees == 0 {
-            return Err(format!("status `{}`: `degrees` is at least 1", s.id));
+            let name = &content.status(id).id;
+            return Err(format!("status `{name}`: `degrees` is at least 1"));
         }
         effect_status.push((id, s.degrees));
     }
@@ -567,13 +562,9 @@ fn resolve_effect(e: EffectSpec, content: &Content) -> Result<OutcomeEffect, Str
         )),
         None => None,
     };
-    let objects = (e.objects.iter())
-        .map(|o| {
-            let id = (content.object_id(&o.object))
-                .ok_or_else(|| format!("unknown object `{}`", o.object))?;
-            Ok((id, o.count, o.weight))
-        })
-        .collect::<Result<Vec<_>, String>>()?;
+    let objects: Vec<_> = (e.objects.iter())
+        .map(|o| (o.object.id(), o.count, o.weight))
+        .collect();
     if !objects.is_empty() {
         match weight_sum(objects.iter().map(|o| o.2)) {
             Some(0) => return Err("`objects` weights are not all 0".into()),
@@ -601,7 +592,7 @@ fn resolve_effect(e: EffectSpec, content: &Content) -> Result<OutcomeEffect, Str
             let fields = SpellFields {
                 spell: Some(x.spell.clone()),
                 damage: Some(x.damage),
-                kind: one_kind(content, x.damage_type.as_ref())?,
+                kind: one_kind(x.damage_type)?,
                 radius: Some(x.radius),
                 heat: x.heat,
                 ..SpellFields::default()
@@ -624,22 +615,7 @@ fn resolve_effect(e: EffectSpec, content: &Content) -> Result<OutcomeEffect, Str
         }
         None => None,
     };
-    let catch = match &e.catch {
-        Some(name) => Some(
-            content
-                .disease_id(name)
-                .ok_or_else(|| format!("unknown disease `{name}`"))?,
-        ),
-        None => None,
-    };
-    let becomes = match &e.becomes {
-        Some(name) => Some(
-            content
-                .terrain_id(name)
-                .ok_or_else(|| format!("unknown terrain `{name}`"))?,
-        ),
-        None => None,
-    };
+    let (catch, becomes) = (e.catch.map(Ref::id), e.becomes.map(Ref::id));
     let rarity = match e.rarity.as_deref() {
         None => LootGrade::Any,
         Some(_) if e.loot.is_none() => return Err("`rarity` is for `loot`".into()),
@@ -672,8 +648,8 @@ fn resolve_effect(e: EffectSpec, content: &Content) -> Result<OutcomeEffect, Str
         know_traps: e.know_traps,
         identify: e.identify,
         forget: e.forget,
-        burn: harmful(e.burn, content)?,
-        smite: harmful(e.smite, content)?,
+        burn: harmful(e.burn)?,
+        smite: harmful(e.smite)?,
         lose_coins: e.lose_coins,
         snuff: e.snuff,
         summon,

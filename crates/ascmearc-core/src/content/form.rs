@@ -42,29 +42,23 @@ impl Content {
         Ok(())
     }
 
-    /// Resolves each status's `form` to its creature type, once the creatures are known; a
-    /// form's `blocks` never hold `stairs`, and its type is never `rooted`.
-    pub(super) fn resolve_forms(&mut self) -> Result<(), ContentError> {
-        let mut forms = Vec::new();
-        for (i, def) in self.statuses.iter().enumerate() {
-            let Some(name) = &def.form_spec else {
+    /// Checks each status's `form` once the creatures are known: a form's `blocks` never hold
+    /// `stairs`, and its type is never `rooted`.
+    pub(super) fn check_forms(&self) -> Result<(), ContentError> {
+        for def in self.statuses.iter() {
+            let Some(creature) = def.form else {
                 continue;
             };
             let err =
                 |m: String| ContentError::new("data/status/", format!("status `{}`: {m}", def.id));
-            let creature = (self.creature_id(name))
-                .ok_or_else(|| err(format!("form: unknown creature `{name}`")))?;
             if def.blocks.contains(&ActionKind::Stairs) {
                 return Err(err(never_stairs()));
             }
             // A form's bearer may be the player, whom the rules of the rooted never weigh.
             if self.kind_has(creature, super::Trait::Rooted) {
+                let name = &self.creature(creature).id;
                 return Err(err(format!("form: `{name}` is `rooted`")));
             }
-            forms.push((i, creature));
-        }
-        for (i, creature) in forms {
-            self.statuses[i].form = Some(creature);
         }
         Ok(())
     }
