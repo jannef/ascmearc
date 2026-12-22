@@ -7,8 +7,9 @@
 //!   walkable cells within `reach` steps of the player ([`Dir::ALL`] steps) that no door, wall, or
 //!   other special room cuts off; the player stands in it, so it is entered (look mode names it).
 //! - **Inside an unholy room** (a cursed room, one it made or not), it lays
-//!   the effect over the whole level (`LevelState::pervading`).
-//! - **Refused** free otherwise: in a special room of another kind, on a level a whole effect
+//!   the effect over the whole place: the level, or outdoors the square
+//!   (`LevelState::pervading_at`).
+//! - **Refused** free otherwise: in a special room of another kind, in a place a whole effect
 //!   already covers, and on the overworld.
 //! - **In a town** (`Content::town_at`) it curses as anywhere, and the town turns on the player
 //!   (`world/people/town_outrage.rs`, the design §6).
@@ -36,7 +37,7 @@ pub(super) enum Curse {
 /// refused. Shared by the rite and its question (`rite.rs`).
 pub(super) fn curse_at(level: &LevelState, content: &Content, here: Pos) -> Option<Curse> {
     let rules = content.prayer().rite;
-    if level.record.kind == LevelKind::Overworld || level.record.pervading.is_some() {
+    if level.record.kind == LevelKind::Overworld || level.pervading_at(here).is_some() {
         return None;
     }
     if let Some(room) = level.room_at(here) {
@@ -73,6 +74,7 @@ impl World {
     /// turns the town.
     pub(super) fn defile_ground(&mut self, curse: Curse) {
         let ground = self.content.prayer().rite.ground;
+        let here = self.player_pos();
         let level = self.state.current_mut();
         let line = match curse {
             Curse::Room(cells) => {
@@ -83,7 +85,7 @@ impl World {
                 msg::classes::GROUND_DEFILED
             }
             Curse::Level => {
-                level.record.pervading = Some(ground);
+                level.record_at_mut(here).pervading = Some(ground);
                 msg::classes::LEVEL_DEFILED
             }
         };

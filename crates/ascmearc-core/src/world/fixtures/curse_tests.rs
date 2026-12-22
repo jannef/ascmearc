@@ -240,7 +240,7 @@ fn the_nearest_level_stands_in_when_none_has_the_dead_s() {
 #[test]
 fn on_a_cursed_level_the_dead_rise_anywhere() {
     let mut w = world(true);
-    assert!(said(&w, "The dead do not rest on this level."));
+    assert!(said(&w, "The dead do not rest in this place."));
     kill(&mut w, OUTSIDE, None);
     kill(&mut w, INSIDE, None);
     assert_eq!(w.risings().len(), 2);
@@ -345,7 +345,7 @@ fn consecrate_lifts_a_whole_cursed_level() {
     run(&mut w, "use:consecrate");
     assert!(said(
         &w,
-        "A stillness settles over the whole level: it is consecrated."
+        "A stillness settles over the whole place: it is consecrated."
     ));
     assert_eq!(w.state.current().record.pervading, None);
 }
