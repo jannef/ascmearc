@@ -276,6 +276,10 @@ struct Slot {
 pub struct WasLit {
     flags: u8,
     light: CellLight,
+    /// Its steady light: the packed base, with as much of the table's lights as showed over it.
+    base: Vec3,
+    /// The sky's light apart, as packed.
+    sky: Vec4,
     /// The light it eases from, without the flashes.
     steady: Option<Vec4>,
 }
@@ -551,8 +555,8 @@ impl VisualLight {
             if (was.flags ^ flags[i]) & (LIT | OPAQUE | BLOCKS) != 0 || was.steady != lit_steady[i]
             {
                 (flags[i], cells[i], lit_steady[i]) = (was.flags, was.light, was.steady);
-                base_rgb[i] = was.light.rgb.extend(0.0).to_array();
-                (share[i], sky[i], shade[i]) = (Default::default(), Vec4::ZERO, false);
+                (base_rgb[i], share[i]) = (was.base.extend(0.0).to_array(), Default::default());
+                (sky[i], shade[i]) = (was.sky.with_w(0.0), was.sky.w > 0.0);
             }
         }
         let fields = (lit_steady.iter())
@@ -699,9 +703,30 @@ impl VisualLight {
     pub fn was(&self, p: Pos) -> Option<WasLit> {
         let p = IVec2::new(p.x, p.y);
         let i = cell_index(self.origin, self.size, p)?;
+        let texel = |bytes: &[u8]| {
+            let mut floats = bytes[16 * i..].chunks(4);
+            let next = |_| floats.next().and_then(|b| b.try_into().ok());
+            Vec4::from_array(
+                std::array::from_fn(next).map(|b| f32::from_ne_bytes(b.unwrap_or_default())),
+            )
+        };
+        let light = self.cells[i];
+        let base = texel(&self.packed.base).truncate();
+        let sky = (self.packed.sky.as_deref()).map_or(Vec4::ZERO, texel);
+        // A shaded cell's light is without the sky's. What is left are the table's lights: they
+        // show over the rest as the GPU has it (`light_table.wgsl::adapted`).
+        let day = base
+            + if sky.w > 0.0 {
+                Vec3::ZERO
+            } else {
+                sky.truncate()
+            };
+        let room = (1.0 - (base + sky.truncate()).dot(ascmearc_shade::LUMA)).max(0.0);
         Some(WasLit {
             flags: self.flags[i] & !MARKED,
-            light: self.cells[i],
+            light,
+            base: base + (light.rgb - day).max(Vec3::ZERO) * room * room,
+            sky,
             steady: self.easing.at(p).map(|(_, to)| to),
         })
     }
@@ -1182,6 +1207,30 @@ mod tests {
             lit > 100 && reached > 50,
             "{lit} lit, {reached} by the table"
         );
+    }
+
+    /// A cell held as it was is as bright as it was: a lamp shows over the day only as far as
+    /// the GPU lets it (`light_table.wgsl::adapted`), not whole.
+    #[test]
+    fn a_held_cell_is_lit_as_it_was() {
+        let world = clear_skies("courtyard");
+        let light = whole_level(&world);
+        let (mut lamps, view) = (0, world.perception());
+        for i in 0..light.cells.len() {
+            let p = Pos::new(i as i32 % view.width(), i as i32 / view.width());
+            let sky = light.packed.sky.as_ref().expect("the sun");
+            if light.flags[i] & (LIT | BLOCKS) != LIT || words(sky, i)[3] == 1.0f32.to_bits() {
+                continue;
+            }
+            let day = floats(&light.packed.base, i) + floats(sky, i);
+            let room = (1.0 - day.dot(ascmearc_shade::LUMA)).max(0.0);
+            let lamp = summed(&light, i) - day;
+            let was = light.was(p).expect("in the grid");
+            let off = was.base + was.sky.truncate() - (day + lamp * room * room);
+            assert!(off.abs().max_element() < 0.01, "{p}: {off}");
+            lamps += usize::from(lamp.max_element() * (1.0 - room * room) > 0.02);
+        }
+        assert!(lamps > 0, "a lamp by day");
     }
 
     /// `scenario`'s world in clear weather.
