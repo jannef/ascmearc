@@ -18,6 +18,7 @@
 //! uniques = { chance = 200, items = ["brosinga_mene"] }
 //! ```
 
+use super::campaign::ours;
 use super::dialogue::{ID_SHAPE, is_id};
 use super::{Content, MAX_ITEM_LEVEL};
 use serde::Deserialize;
@@ -122,7 +123,7 @@ pub(super) fn resolve(
     };
     for id in &uniques {
         let def = content.unique(id).expect("a `Ref` read it");
-        if def.campaign.is_some() && def.campaign.as_deref() != campaign {
+        if !ours(def.campaign.as_deref(), campaign) {
             return Err(bad(format!("`{id}` is another campaign's")));
         }
     }

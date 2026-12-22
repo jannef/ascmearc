@@ -155,6 +155,12 @@ fn misplaced(file: &str, what: &str, id: &str, campaign: &str) -> ContentError {
     )
 }
 
+/// Whether a reader of campaign `campaign` (`None`, or a run's `""`: outside every campaign) may
+/// meet an entry of campaign `owner` (`None`: shared): its own, or a shared one.
+pub(super) fn ours(owner: Option<&str>, campaign: Option<&str>) -> bool {
+    owner.is_none() || owner == campaign
+}
+
 /// What a run of campaign `campaign` reads: the entries of its own and the shared ones, never
 /// another campaign's (a run outside every campaign, `""`, reads the shared alone). It filters
 /// and never renumbers, as ids index the whole tables; for the rest it is the whole content. The
@@ -175,7 +181,7 @@ impl std::ops::Deref for View<'_, '_> {
 impl<'c, 's> View<'c, 's> {
     /// Whether an entry of campaign `owner` (`None`: shared) is the run's to read.
     fn ours(self, owner: Option<&str>) -> bool {
-        owner.is_none_or(|c| c == self.campaign)
+        ours(owner, Some(self.campaign))
     }
 
     pub fn content(self) -> &'c Content {
@@ -378,36 +384,35 @@ impl Content {
                 self.check_creature(&file, owner, spawn.creature)?;
             }
         }
-        for dungeon in self.dungeons.iter() {
-            let file = table_file(dungeon.campaign.as_deref(), "dungeons");
+        for (id, dungeon) in self.dungeons.ids() {
+            let file = self.dungeons.file(id);
             let lives = (dungeon.plans()).flat_map(|p| {
                 (p.creatures.iter()).chain(p.spawning.iter().flat_map(|s| &s.population))
             });
             for &creature in lives {
-                self.check_creature(&file, dungeon.campaign.as_deref(), creature)?;
+                self.check_creature(file, dungeon.campaign.as_deref(), creature)?;
             }
         }
         for dialogue in &self.dialogues {
-            let file = table_file(dialogue.campaign.as_deref(), "dialogue");
             if let super::Speaker::Creature(c) = dialogue.speaker {
-                self.check_creature(&file, dialogue.campaign.as_deref(), c)?;
+                self.check_creature(&dialogue.file, dialogue.campaign.as_deref(), c)?;
             }
         }
-        for quest in self.quests.iter().filter(|q| q.campaign.is_some()) {
+        for (id, quest) in (self.quests.ids()).filter(|(_, q)| q.campaign.is_some()) {
             let owner = quest.campaign.as_deref().unwrap_or_default();
-            let file = table_file(quest.campaign.as_deref(), "quests");
+            let file = self.quests.file(id);
             for place in quest.places() {
-                self.check_level(&file, owner, place)?;
+                self.check_level(file, owner, place)?;
             }
             // A tag is checked as the quest is read (`quest::check_trait`).
             if let Some(&super::KillTarget::Creature(creature)) = quest.kill_target() {
-                self.check_creature(&file, Some(owner), creature)?;
+                self.check_creature(file, Some(owner), creature)?;
             }
             for speaker in quest.speakers() {
                 let theirs = self.dialogue(speaker).campaign.as_deref();
                 if let Some(theirs) = theirs.filter(|&c| c != owner) {
                     let name = self.speaker_name(speaker);
-                    return Err(misplaced(&file, "speaker", &name, theirs));
+                    return Err(misplaced(file, "speaker", &name, theirs));
                 }
             }
         }
@@ -449,15 +454,6 @@ impl Content {
         } else {
             Err(misplaced(file, "creature", &def.id, theirs))
         }
-    }
-}
-
-/// The table directory of campaign `campaign` (`data/<name>` outside every campaign), for an
-/// error.
-pub(super) fn table_file(campaign: Option<&str>, name: &str) -> String {
-    match campaign {
-        Some(c) => format!("{CAMPAIGNS}/{c}/data/{name}"),
-        None => format!("data/{name}"),
     }
 }
 

@@ -79,10 +79,10 @@ mod way_up;
 
 use crate::chest::Chest;
 use crate::content::{
-    Altar, AltarWeights, CavesParams, Content, CreatureId, CreatureSpawn, DungeonDef, FaithId,
-    Flow, Generator, GeneratorKind, Growth, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId,
-    Place, RoomOdds, Seals, Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink,
-    TerrainId, Trap, Vault, VaultMonsters, secret_look, sibling,
+    Altar, AltarWeights, CavesParams, Content, ContentError, CreatureId, CreatureSpawn, DungeonDef,
+    FaithId, Flow, Generator, GeneratorKind, Growth, LevelKind, LevelPlan, LevelTemplate, LightId,
+    ObjectId, Place, RoomOdds, Seals, Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir,
+    StairsLink, TerrainId, Trap, Vault, VaultMonsters, secret_look, sibling,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -124,6 +124,12 @@ pub enum GenError {
     Exhausted(u32),
 }
 
+impl From<ContentError> for GenError {
+    fn from(e: ContentError) -> Self {
+        Self::Content(e.to_string())
+    }
+}
+
 /// The terrain and light ids generators build with.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Palette {
@@ -148,11 +154,14 @@ pub(crate) struct Palette {
 
 impl Palette {
     /// Looks up the ids generators need; content with dungeon branches must provide them.
-    pub(crate) fn resolve(content: &Content) -> Result<Self, String> {
+    pub(crate) fn resolve(content: &Content) -> Result<Self, ContentError> {
+        let missing = |dir: &str, what: String| ContentError {
+            file: dir.into(),
+            message: format!("procedural generation needs {what}"),
+        };
         let terrain = |id: &str| {
-            content
-                .terrain_id(id)
-                .ok_or_else(|| format!("procedural generation needs terrain `{id}`"))
+            (content.terrain_id(id))
+                .ok_or_else(|| missing("data/terrain/", format!("terrain `{id}`")))
         };
         let pal = Palette {
             void: terrain("void")?,
@@ -168,38 +177,44 @@ impl Palette {
             fungus: terrain("fungus")?,
             lamp: content
                 .light_id("lamp")
-                .ok_or("procedural generation needs light `lamp`")?,
+                .ok_or_else(|| missing("data/lights.toml", "light `lamp`".into()))?,
         };
         let def = |t: TerrainId| content.terrain(t);
         let checks = [
+            (pal.void, !def(pal.void).walkable, "not walkable"),
+            (pal.wall, !def(pal.wall).walkable, "not walkable"),
+            (pal.floor, def(pal.floor).walkable, "walkable"),
+            (pal.fungus, def(pal.fungus).walkable, "walkable"),
             (
-                !def(pal.void).walkable && !def(pal.wall).walkable,
-                "`void` and `wall` must not be walkable",
+                pal.water,
+                def(pal.water).walkable && !def(pal.water).flows(),
+                "walkable and still (generated pools have no flow)",
             ),
             (
-                def(pal.floor).walkable && def(pal.water).walkable && def(pal.fungus).walkable,
-                "`floor`, `water`, and `fungus` must be walkable",
-            ),
-            (
-                !def(pal.water).flows(),
-                "`water` must be still water (generated pools have no flow)",
-            ),
-            (
+                pal.door_closed,
                 def(pal.door_closed).opens_to == Some(pal.door_open),
-                "`door_closed` must open to `door_open`",
+                "a door that opens to `door_open`",
             ),
             (
-                def(pal.stairs_up).stairs == Some(StairsDir::Up)
-                    && def(pal.stairs_down).stairs == Some(StairsDir::Down),
-                "`stairs_up` and `stairs_down` must be stairs up and down",
+                pal.stairs_up,
+                def(pal.stairs_up).stairs == Some(StairsDir::Up),
+                "stairs up",
             ),
             (
+                pal.stairs_down,
+                def(pal.stairs_down).stairs == Some(StairsDir::Down),
+                "stairs down",
+            ),
+            (
+                pal.sconce,
                 def(pal.sconce).transparent && def(pal.sconce).light.is_some(),
-                "`sconce` must be transparent (it stands in a room's corner) and emit light",
+                "transparent (it stands in a room's corner) and a light",
             ),
         ];
-        match checks.iter().find(|(ok, _)| !ok) {
-            Some((_, problem)) => Err(format!("procedural generation: {problem}")),
+        match checks.iter().find(|(_, ok, _)| !ok) {
+            Some((t, _, want)) => {
+                Err(content.terrain_error(*t, &format!("the generators need it {want}")))
+            }
             None => Ok(pal),
         }
     }
@@ -669,7 +684,7 @@ fn terrain_counting(
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     effort.kind = Some(plan.generator.kind());
     effort.size = (plan.width, plan.height);
-    let pal = Palette::resolve(content).map_err(GenError::Content)?;
+    let pal = Palette::resolve(content)?;
     // A tower is built of its own terrain (`tower.rs`).
     let pal = match def.tower {
         Some(_) => tower::palette(content, pal).map_err(GenError::Content)?,

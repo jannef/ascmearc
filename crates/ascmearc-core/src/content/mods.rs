@@ -16,6 +16,13 @@ pub struct ModStamp {
     pub version: String,
 }
 
+impl ModStamp {
+    /// Its file at `path`, as an error names it.
+    fn file(&self, path: &str) -> String {
+        format!("mods/{}/{path}", self.id)
+    }
+}
+
 impl fmt::Display for ModStamp {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{} {}", self.id, self.version)
@@ -64,16 +71,23 @@ impl ContentFiles {
         let mut text = true;
         for (path, new) in files {
             text &= is_text_path(path);
-            let under = (self.files.get(path))
-                .filter(|_| merges_by_id(path))
-                .map(|text| text.to_string());
-            let mut layers = self.layers.remove(path).unwrap_or_default();
+            let under = (self.files.get(path)).filter(|_| merges_by_id(path));
+            let layers = under.map(|under| {
+                let mut layers = self.layers.get(path).cloned().unwrap_or_else(|| {
+                    let name = (self.mod_of(path)).map_or(path.to_string(), |m| m.file(path));
+                    vec![(name, under.to_string())]
+                });
+                layers.push((stamp.file(path), new.to_string()));
+                layers
+            });
             self.insert(path, new);
-            if let Some(under) = under {
-                layers.push(under);
+            if let Some(layers) = layers {
+                // Its layers say whose each text is.
+                self.origin.remove(path);
                 self.layers.insert(path.to_string(), layers);
+            } else {
+                self.origin.insert(path.to_string(), index);
             }
-            self.origin.insert(path.to_string(), index);
         }
         self.mods.push(stamp);
         self.text.push(text);
@@ -92,7 +106,8 @@ impl ContentFiles {
             .collect()
     }
 
-    /// The mod that supplied the file at `path`, if any (the last one laid that has it).
+    /// The mod that supplied the file at `path`, if any (the last one laid that has it); none for
+    /// a language file in layers.
     pub fn mod_of(&self, path: &str) -> Option<&ModStamp> {
         self.origin.get(path).map(|&i| &self.mods[i])
     }
@@ -120,8 +135,8 @@ impl ContentFiles {
     /// (`mods/pride_month/campaigns/...`); any other file's error, with mods on, lists them.
     pub(super) fn blame(&self, mut err: ContentError) -> ContentError {
         if let Some(stamp) = self.mod_of(&err.file) {
-            err.file = format!("mods/{}/{}", stamp.id, err.file);
-        } else if !self.mods.is_empty() {
+            err.file = stamp.file(&err.file);
+        } else if !self.mods.is_empty() && !err.file.starts_with("mods/") {
             err.message = format!("{} (loaded {})", err.message, describe(&self.mods));
         }
         err
@@ -218,11 +233,15 @@ fn read_mod_dir(root: &std::path::Path) -> Vec<(String, String)> {
 mod tests {
     use super::*;
 
-    fn stamp() -> ModStamp {
+    fn named(id: &str) -> ModStamp {
         ModStamp {
-            id: "pride_month".into(),
+            id: id.into(),
             version: "1.0.0".into(),
         }
+    }
+
+    fn stamp() -> ModStamp {
+        named("pride_month")
     }
 
     fn with_pride() -> ContentFiles {
@@ -299,6 +318,81 @@ mod tests {
         let err = Content::load(&files).expect_err("unread");
         assert_eq!(err.file, "mods/pride_month/data/creaturez/rat.toml");
         assert!(err.message.contains("no loader reads"), "{err}");
+    }
+
+    /// A mod's file that is wrong only beside other tables is named too, whichever check finds it:
+    /// each row edits one file of its table, the first that holds the text left of the arrow, and
+    /// renames it, as a mod's file need not be named after its entry.
+    #[test]
+    fn a_check_across_tables_names_the_mod_at_fault() {
+        let rows = r#"
+            dungeons: below = "fyrdelf:12" -> below = "utgang:1"
+            dungeons: bottom = "gimmwic" -> bottom = "lictun"
+            dungeons: above = "lytelscraef:2" -> above = "lytelscraef:1"
+            dungeons: "rust_monster", "earth -> "bard", "rust_monster", "earth
+            status: eases = 60\nform = "bear" -> follows = "exhausted"
+            status: form = "bear" -> form = "bear"\nblocks = ["stairs"]
+            classes: { wield = "short_bow" } -> { wield = "no_bow" }
+            creatures: "arrow*12" -> "no_arrow*12"
+            creatures: least = 8 } -> least = 0 }
+            creatures: effect = "petrifying_breath" -> effect = "pale_ray"
+            creatures: gives = "hate_wyrms_heart" -> gives = "wyrm_blooded"
+            profane: weight = 10\ndescription = "A wyrm's -> weight = 0\nonly = "rat"\ndescription = "A wyrm's
+            factions: gear = { bone = 25 -> gear = { bone = 95
+            faiths: talent = "lay_on_hands" -> talent = "sworn_foe"
+            spells: creatures = ["wolf"] -> creatures = ["player"]
+            spells: effect = "pale_ray" -> effect = "blaze"
+            terrain: flames = "blaze" -> flames = "pale_ray"
+            talents: talent = "sworn_foe" -> talent = "nobody"
+            talents: like = "floor" -> like = "flor"
+            talents: object = "angelica_root" -> object = "nothing"
+            talents: fallback = "long_sword" -> fallback = "torch"
+            talents: "scroll_of_identify" -> "scroll_of_nothing"
+            objects: outcomes = "trolls_blood" -> outcomes = "nothing"
+            objects: armour_skill = "light_armour" ->
+            room_effects: drink = "spring" -> drink = "nothing"
+            miscasts: from = 17 -> from = 18
+            encounters: id = "ascdun_goblins" -> id = "ascdun_kobolds"
+            dialogue: quest = "gnome_letter" -> quest = "nothing""#;
+        for row in rows
+            .trim()
+            .lines()
+            .map(|row| row.trim().replace("\\n", "\n"))
+        {
+            let (table, edit) = row.split_once(": ").expect("a table");
+            let (from, to) = edit.split_once(" ->").expect("an edit");
+            let mut files = ContentFiles::builtin();
+            let (old, text) = (files.table(table))
+                .filter(|(path, _)| !path.ends_with("README.toml") && path.matches('/').count() > 1)
+                .find(|(_, text)| text.contains(from))
+                .map(|(path, text)| (path.to_string(), text.replacen(from, to.trim(), 1)))
+                .unwrap_or_else(|| panic!("no file of `{table}` holds {from}"));
+            let path = old.replace(".toml", "_b.toml");
+            files.remove(&old);
+            files.overlay(named("innocent"), []);
+            files.overlay(named("guilty"), [(path.as_str(), text.as_str())]);
+            let err = Content::load(&files).expect_err(&row);
+            assert_eq!(err.file, format!("mods/guilty/{path}"), "{row}: {err}");
+        }
+    }
+
+    /// Two mods' layers of one language file: the error names the one whose text is wrong, or
+    /// neither when it is the game's own.
+    #[test]
+    fn a_broken_layer_of_a_language_file_names_its_own_mod() {
+        let path = "lang/fi/ui/menu.toml";
+        let (good, bad) = ("", "[title\n");
+        for (base, first, last, file) in [
+            (good, bad, good, "mods/first/lang/fi/ui/menu.toml"),
+            (good, good, bad, "mods/last/lang/fi/ui/menu.toml"),
+            (bad, good, good, "lang/fi/ui/menu.toml"),
+        ] {
+            let mut files = ContentFiles::builtin();
+            files.insert(path, base);
+            files.overlay(named("first"), [(path, first)]);
+            files.overlay(named("last"), [(path, last)]);
+            assert_eq!(Content::load(&files).expect_err("broken").file, file);
+        }
     }
 
     #[test]
