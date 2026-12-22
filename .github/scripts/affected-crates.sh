@@ -10,11 +10,12 @@ set -euo pipefail
 # What every crate builds with: the workspace manifest, the lock file, the toolchain, cargo's
 # and clippy's configuration, CI itself, and the crate that pins every member's features.
 everything='^(Cargo\.lock|Cargo\.toml|rust-toolchain\.toml|clippy\.toml|\.cargo/|\.github/|crates/workspace-hack/)'
-# Files outside the crates that a crate's code or tests read, and the crate that reads them
-# (its dependents follow).
+# Files a crate's code or tests read from outside itself and its dependencies, and that crate: it
+# (and its dependents) counts as changed besides the crate that holds the file.
 read_by=(
   "docs/dev/cli.md ascmearc-core"
   "wiki/ xtask"
+  "crates/ascmearc-render/src/ ascmearc"
 )
 # Prose no crate reads (docs-check and the wiki's links are checked by another job).
 prose='^(docs/|spec/|ops/)|^[^/]+\.md$'
@@ -37,7 +38,7 @@ while IFS= read -r file; do
     case "$file" in "$dir"*) owner=$name ;; esac
   done <<< "$dirs"
   for entry in "${read_by[@]}"; do
-    case "$file" in "${entry% *}"*) owner=${entry#* } ;; esac
+    case "$file" in "${entry% *}"*) owner+=$'\n'${entry#* } ;; esac
   done
   if [ -n "$owner" ]; then
     changed+=("$owner")
