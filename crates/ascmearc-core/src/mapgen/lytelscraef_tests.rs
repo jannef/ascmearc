@@ -102,7 +102,7 @@ fn the_kobolds_cache_with_its_chest_is_on_the_bottom_floor_for_certain() {
         let chest = &floor.chests[&chests[0]];
         assert_eq!(
             chest.level,
-            CONTENT.item_level("lytelscraef:3"),
+            CONTENT.item_level("lytelscraef:3", 0),
             "seed {seed}"
         );
         assert!(!chest.holds.is_empty(), "seed {seed}: it holds something");

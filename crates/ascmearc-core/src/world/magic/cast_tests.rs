@@ -6,28 +6,27 @@
 use super::caster_tests::{kobold, kobold_at, reach, sp, world_with};
 use crate::action::Event;
 use crate::combat::Strike;
-use crate::test_support::{last, run};
+use crate::test_support::{Rolled, draws, last, rig_each, run, scene};
 use crate::world::*;
 
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{Rolled, draws, rig_each};
 
 /// The built-in content with the wizard's Arcane bolt (level 6) as `body` says: its shape,
 /// resolution, and dice.
 fn content_with_bolt(body: &str) -> Arc<Content> {
-    let mut files = super::caster_tests::files();
     let text = format!(
         "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{body}\n"
     );
-    files.insert("data/spells/arcane_bolt.toml", &text);
     // A deaf kobold: no hearing check draws on the stream counts.
     let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
-    files.insert(
-        "data/creatures/kobold.toml",
-        &kobold.replacen("ears = -2\n", "", 1),
-    );
-    Arc::new(Content::load(&files).expect("the spell loads"))
+    (scene("").without_miscasts())
+        .file("data/spells/arcane_bolt.toml", &text)
+        .file(
+            "data/creatures/kobold.toml",
+            &kobold.replacen("ears = -2\n", "", 1),
+        )
+        .content()
 }
 
 /// Only the player and `target` (a deaf kobold) left on the level: no one else hears the casting
@@ -322,7 +321,7 @@ fn take_every_cut(w: &mut World) {
 
 #[test]
 fn a_stack_of_mana_cuts_never_takes_a_spell_below_half() {
-    let mut w = wizard(Arc::new(super::caster_tests::quiet()));
+    let mut w = wizard(super::caster_tests::quiet());
     let content = w.content().clone();
     let bolt = content.spell_of(sp("arcane_bolt")).expect("the bolt");
     let plain = w.state.player().spell_cost(&content, bolt);
@@ -343,7 +342,7 @@ fn a_cast_under_a_stack_of_mana_cuts_spends_half() {
 
 #[test]
 fn armour_makes_spells_dearer() {
-    let mut w = world_with(Arc::new(super::caster_tests::quiet()), "wizard");
+    let mut w = world_with(super::caster_tests::quiet(), "wizard");
     reach(&mut w, 18);
     super::caster_tests::learn(&mut w, "arcane_bolt");
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
@@ -368,7 +367,7 @@ fn armour_makes_spells_dearer() {
 
 #[test]
 fn willpower_climbs_the_reach_ladder_to_its_last_rung() {
-    let mut w = world_with(Arc::new(super::caster_tests::quiet()), "wizard");
+    let mut w = world_with(super::caster_tests::quiet(), "wizard");
     reach(&mut w, 18);
     // The shipped Arcane bolt: length 6; `willpower 14 7, 18 8`, the old rounding's values.
     let mut reach_at = |score: u8| {
@@ -394,7 +393,7 @@ fn willpower_climbs_the_reach_ladder_to_its_last_rung() {
 
 #[test]
 fn a_spell_without_a_roll_draws_its_spellcraft_check_alone() {
-    let mut w = world_with(Arc::new(super::caster_tests::quiet()), "priest");
+    let mut w = world_with(super::caster_tests::quiet(), "priest");
     reach(&mut w, 3);
     let rng = draws(&w);
     let mut events = Vec::new();
@@ -496,7 +495,7 @@ fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
 /// the cost, the to-hit stay.
 #[test]
 fn a_rungs_boundary_changes_the_roll_and_nothing_else() {
-    let mut w = wizard(Arc::new(super::caster_tests::quiet()));
+    let mut w = wizard(super::caster_tests::quiet());
     let content = w.content().clone();
     let fireball = content.spell(sp("fireball"));
     let read = |w: &World| {

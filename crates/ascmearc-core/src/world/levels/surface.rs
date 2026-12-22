@@ -71,6 +71,7 @@ pub(in crate::world) fn surface(
         floor: None,
         seals: Default::default(),
         no_teleport: false,
+        item_level: 1,
         ground_noise_pct: map.ground_noise_pct,
         pervading: None,
         temperature: None,
@@ -315,13 +316,14 @@ impl World {
         {
             record.name = Name::new(name);
         }
-        // A town's outskirts are the town's place: its
-        // record's id and name, so a step between them is no arrival.
+        // A town's outskirts are the town's place: its record's id and name, so a step between
+        // them is no arrival, and its item level.
         let world = content.world_of(&state.campaign);
         if let Some((town, _)) = world.and_then(|w| w.outskirts(c))
             && let Some(level) = content.level(town)
         {
             record.id = Ident::new(town);
+            record.item_level = level.item_level;
             record.name = Name::new(
                 (content.said_level_name(&state.campaign, town))
                     .unwrap_or_else(|| Phrase::literal(&level.name).into()),

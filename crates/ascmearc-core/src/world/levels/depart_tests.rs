@@ -2,9 +2,9 @@
 //! player carries and which uniques were slain, and a run that is over refusing every action.
 
 use crate::action::Action;
-use crate::content::{Content, ContentFiles};
+use crate::content::Content;
 use crate::geom::Pos;
-use crate::test_support::{run, said_text, world};
+use crate::test_support::{run, said_text, scene, world};
 use crate::world::World;
 use std::sync::Arc;
 
@@ -81,11 +81,8 @@ fn carrying_stonebiter_is_the_victory() {
 /// The quarry's rows and two more on the road: with Stonebiter while the quarrel's maker lives,
 /// and with it once she is slain.
 fn with_deeds() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    let (path, text) = (files.table("endings"))
-        .find(|(p, _)| p.ends_with("showcase/data/endings/quarry.toml"))
-        .map(|(p, t)| (p.to_string(), t.to_string()))
-        .expect("the quarry's rows");
+    let path = "campaigns/showcase/data/endings/quarry.toml";
+    let text = include_str!("../../../../../assets/campaigns/showcase/data/endings/quarry.toml");
     let more = r#"
 [[ending]]
 id = "road_while_she_lives"
@@ -111,8 +108,7 @@ title = "She is slain"
 ask = "Leave, she slain?"
 record = "Left, she slain."
 "#;
-    files.insert(&path, &format!("{text}{more}"));
-    Arc::new(Content::load(&files).expect("valid content"))
+    scene("").file(path, &format!("{text}{more}")).content()
 }
 
 #[test]
@@ -291,10 +287,10 @@ fn a_replay_and_a_save_keep_the_epilogue() {
     assert_eq!(back.ending().map(|e| &e.told), Some(&told));
     let bytes = crate::save::encode(&w);
     // A save naming an epilogue line the content lacks is refused (saves are pinned).
-    let mut files = ContentFiles::builtin();
     let id = format!("id = \"{}\"", told[0].line);
-    files.edit_table("epilogue", |t| t.replace(&id, "id = \"renamed_line\""));
-    let renamed = Arc::new(Content::load(&files).expect("valid"));
+    let renamed = scene("")
+        .edit("epilogue", &id, "id = \"renamed_line\"")
+        .content();
     let refused = crate::save::decode(&bytes, renamed)
         .err()
         .map(|e| e.to_string());

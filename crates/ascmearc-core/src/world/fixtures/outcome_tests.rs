@@ -5,8 +5,8 @@
 
 use crate::ability::Ability;
 use crate::alignment::Score;
-use crate::content::{Amount, ContentFiles, OutcomeDef, OutcomeKind, OutcomeTable};
-use crate::test_support::{builtin, said_text as said};
+use crate::content::{Amount, OutcomeDef, OutcomeKind, OutcomeTable};
+use crate::test_support::{builtin, said_text as said, scene};
 use crate::world::*;
 
 /// A room with an altar at (5, 2), the player beside it at (4, 3), and at `k` a kobold
@@ -33,31 +33,19 @@ fn world(side: &str, kobold: bool) -> World {
 
 /// [`world`], with the outcome table `table` in place of the built-in one when given.
 fn world_with(side: &str, kobold: bool, table: Option<&str>) -> World {
-    let mut files = ContentFiles::builtin();
-    let k = if kobold {
-        "{ terrain = \"floor\", creature = \"kobold\" }"
-    } else {
-        "\"floor\""
-    };
-    files.insert(
-        "levels/test_altar.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [[room]]\neffect = \"altar\"\narea = [0, 0, 10, 6]\nside = \"{side}\"\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"A\" = \"altar\"\n\"k\" = {k}\n"
-        ),
-    );
-    files.insert(
-        "campaigns/showcase/scenarios/test_altar.toml",
-        "name = \"T\"\nstart_level = \"test_altar\"\n\
-         character = { race = \"human\", class = \"warrior\" }\n",
-    );
+    let mut chapel = (scene(ROOM).level("ambient = [120, 120, 120, 0]"))
+        .level(&format!(
+            "[[room]]\neffect = \"altar\"\narea = [0, 0, 10, 6]\nside = \"{side}\""
+        ))
+        .legend('A', "terrain = \"altar\"")
+        .legend('k', if kobold { "creature = \"kobold\"" } else { "" })
+        .in_campaign("showcase")
+        .character("human,warrior");
     if let Some(table) = table {
-        files.insert("data/outcomes/dead_altar.toml", table);
+        chapel = chapel.file("data/outcomes/dead_altar.toml", table);
     }
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_altar", None).expect("world");
+    let mut w = chapel.world();
+    let content = w.content().clone();
     // Sturdy enough for any outcome but the explosion's tests.
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;

@@ -6,11 +6,10 @@
 //! picks, variants, and placeholders; Quarry sense and Sworn foe.
 
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, TrapId};
+use crate::content::TrapId;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{builtin, run as act, texts};
+use crate::test_support::{builtin, run as act, scene, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -66,9 +65,10 @@ where = "Under the mountain."
 "#;
 
 fn content_with(quests: &str) -> Arc<Content> {
-    let mut files = scene("").without_hunger().files();
-    files.insert("campaigns/ascmearc/data/quests/roll_test.toml", quests);
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    scene("")
+        .without_hunger()
+        .file("campaigns/ascmearc/data/quests/roll_test.toml", quests)
+        .content()
 }
 
 /// A run in Cēaptūn with the test quests, `seed` its seed, the player beside Godgifu.
@@ -401,9 +401,9 @@ done = "Gone."
 
 /// The arena with the demilich quest, and a kobold made the demilich (a unique type).
 fn arena() -> (World, ActorId) {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/quests/named_test.toml", NAMED);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let content = scene("")
+        .file("data/quests/named_test.toml", NAMED)
+        .content();
     let mut w = World::new(content.clone(), "arena", None).expect("run");
     let kobold = content.creature_id("kobold").expect("kobold");
     let lich = content.creature_id("demilich").expect("demilich");
@@ -488,9 +488,10 @@ fn wulfruns_drake_dead_first_meets_the_quest_as_it_is_given() {
 #[test]
 fn picks_variants_and_placeholders_are_checked_at_load() {
     let bad = |quests: &str, expect: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert("campaigns/ascmearc/data/quests/roll_test.toml", quests);
-        let err = Content::load(&files).expect_err(quests);
+        let err = scene("")
+            .file("campaigns/ascmearc/data/quests/roll_test.toml", quests)
+            .load()
+            .expect_err(quests);
         assert!(
             err.to_string().contains(expect),
             "{err} (expected {expect:?})"
@@ -565,14 +566,17 @@ fn picks_variants_and_placeholders_are_checked_at_load() {
     );
     bad(&variants("target2 = \"x\""), "unknown field");
     // Fits: each variant's own words stand in for the quest's.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "campaigns/ascmearc/data/quests/roll_test.toml",
-        "[[quest]]\nid = \"q\"\nname = \"Q\"\ngiver = \"godgifu\"\ntype = \"kill\"\n\
+    assert!(
+        scene("")
+            .file(
+                "campaigns/ascmearc/data/quests/roll_test.toml",
+                "[[quest]]\nid = \"q\"\nname = \"Q\"\ngiver = \"godgifu\"\ntype = \"kill\"\n\
          [[quest.variant]]\nid = \"a\"\ntarget = \"rat\"\noffer = \"A.\"\nreminder = \"R.\"\n\
-         done = \"D.\"\n",
+         done = \"D.\"\n"
+            )
+            .load()
+            .is_ok()
     );
-    assert!(Content::load(&files).is_ok());
 }
 
 // The bounties system's talents.

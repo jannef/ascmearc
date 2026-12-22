@@ -11,10 +11,8 @@ use crate::content::{ContentFiles, DamageTypeId};
 use crate::damage::{Damage, IMMUNE, MAX_RESISTANCE, ResistanceWord};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::scene;
-use crate::test_support::{Rolled, rig_blow, said};
+use crate::test_support::{CONTENT, Rolled, rig_blow, said, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit room beside the built-in content: the player (`@`) between a salamander (`s`, immune
 /// to fire and poison, with a fiery lick) and a frostling (`f`, half resistant to cold, poison,
@@ -62,33 +60,14 @@ resist = { cold = 50, poison = 50, slashing = 50, fire = -50 }
 attack = { damage = "1d2", damage_type = "cold", name = "touch", verb = "chills" }
 "##;
 
-fn files() -> ContentFiles {
-    let mut files = scene("").without_decipher().files();
-    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
-    files.insert("data/creatures/salamander.toml", CREATURES);
-    files.insert(
-        "levels/dmgtest.toml",
-        &format!(
-            "name = \"Kinds\"\nambient = [255, 255, 255, 0]\nmap = '''\n{MAP}'''\n\n\
-             [legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"s\" = {{ terrain = \"floor\", creature = \"salamander\" }}\n\
-             \"f\" = {{ terrain = \"floor\", creature = \"frostling\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/dmgtest.toml",
-        "name = \"Kinds\"\nstart_level = \"dmgtest\"\nhp = 60\n\
-         carry = [\"scroll_of_fireball\", \"long_sword\", \"club\"]\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 fn world() -> World {
-    World::new(CONTENT.clone(), "dmgtest", None).expect("world")
+    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
+    let kinds = scene(MAP.trim_end()).without_decipher();
+    let kinds = kinds.file("data/creatures/salamander.toml", CREATURES);
+    let kinds = (kinds.legend('s', "creature = \"salamander\""))
+        .legend('f', "creature = \"frostling\"")
+        .start("hp = 60\ncarry = [\"scroll_of_fireball\", \"long_sword\", \"club\"]");
+    kinds.world()
 }
 
 fn kind(id: &str) -> DamageTypeId {
@@ -670,11 +649,7 @@ fn descriptions_say_kinds_added_damage_and_resistances() {
 
 #[test]
 fn bad_typed_data_is_refused() {
-    let bad = |path: &str, text: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(path, text);
-        Content::load(&files).expect_err("refused").to_string()
-    };
+    let bad = |path: &str, text: &str| scene("").file(path, text).refusal();
     let object = |fields: &str| {
         bad(
             "data/objects/zz_test.toml",
@@ -765,7 +740,7 @@ fn fights_with_resistances_replay_exactly() {
     }
     let verified = (crate::replay::Replay::from_json(&replay.to_json()))
         .expect("json")
-        .run(CONTENT.clone())
+        .run(w.content.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
 }

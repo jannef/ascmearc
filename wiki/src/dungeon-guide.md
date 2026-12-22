@@ -407,10 +407,12 @@ Inside are four floors of rooms and passages at 12 °C, cut by no one. A faint v
 of the first three floors is grown over with glowing crystal. Its
 [danger](dungeons.md#who-lives-there-and-how-many) runs from 22 on the first floor to 25 on the
 fourth, and only the earth's own live there:
-[earth elementals](creatures.md#creature-earth-elemental) and
 [greater earth elementals](creatures.md#creature-greater-earth-elemental),
-[basilisks](creatures.md#creature-basilisk), [stone giants](creatures.md#creature-stone-giant),
-and [stone trolls](creatures.md#creature-stone-troll). It has traps (pits, lightning, and frost),
+[basilisks](creatures.md#creature-basilisk), [hill giants](creatures.md#creature-hill-giant),
+[stone giants](creatures.md#creature-stone-giant), [hill trolls](creatures.md#creature-hill-troll),
+and [korreds](creatures.md#creature-korred). Hill trolls keep to the first two floors, basilisks to
+the first three, greater earth elementals and stone giants to the last two, and korreds to the
+fourth. It has traps (pits, lightning, and frost),
 no shops, and no ore.
 
 At the bottom, the fourth floor holds the **crystal hollow**, where the

@@ -38,7 +38,7 @@ fn townsfolk(w: &World) -> FactionId {
 /// The player at Cēaptūn, standing beside one of its plain folk (no npc, no shop), seen; that
 /// one, and the way to it.
 fn beside_a_villager() -> (World, ActorId, Dir) {
-    let mut w = World::new(Arc::new(quiet()), "ceaptun", None).expect("Cēaptūn");
+    let mut w = World::new(quiet(), "ceaptun", None).expect("Cēaptūn");
     let faction = townsfolk(&w);
     let level = w.state.current().record.id;
     let player = w.state.player;
@@ -110,7 +110,7 @@ fn a_kill_still_turns_the_town() {
 
 #[test]
 fn a_spell_on_an_ally_drops_it_from_the_players_side() {
-    let mut w = world_with(Arc::new(quiet()), "wizard");
+    let mut w = world_with(quiet(), "wizard");
     learn(&mut w, "arcane_bolt");
     alone(&mut w);
     run(&mut w, "ally:panther");

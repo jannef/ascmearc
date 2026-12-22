@@ -10,7 +10,8 @@ Desktop modding; the player's guide is `wiki/src/mods.md`.
   way to delete a game file: a mod that changes one field of a dungeon, generator, land, or
   limits file ships the whole file. Particles, sounds, and music are files like any other.
 - Mods are data, never code. Every `.toml` under the folder is content, and so is a score
-  directly under `music/` (`content::is_content_file`); other files are left alone.
+  directly under `music/` (`content::is_content_file`); other files are left alone. A symbolic link to a folder or in a
+  content file's place is refused.
 - **A language file merges by id** instead: a mod's file under `lang/` holds only the entries it
   changes or adds. A language's `lang.toml` is one table and is replaced whole. A mod adds a
   language with `lang/<code>/` files.

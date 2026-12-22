@@ -493,20 +493,10 @@ id = "wind"
 name = "Wind stance"
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "fg_rat", carry = ["fg_coin*7", "fg_sword"], wield = "fg_sword" }
-"k" = { terrain = "floor", creature = "fg_brute" }
-"t" = { terrain = "floor", creature = "fg_turtle" }
-"l" = { terrain = "floor", creature = "fg_lurker" }
-"##;
-
-/// The built-in content with the fixtures above, a level and a scenario named "fight": the
-/// level on `map` with `level` header lines (and `legend` lines), the scenario with `scenario`
-/// lines.
-fn pit(map: &str, level: &str, scenario: &str, legend: &str) -> Scene {
-    (scene("")
+/// The built-in content with the fixtures above, on `map` named "The Pit" with `level` header
+/// lines, the scenario with `scenario` lines.
+fn pit(map: &str, level: &str, scenario: &str) -> Scene {
+    (scene(map.trim_end())
         .without_hunger()
         .without_noticing()
         .without_hearing_checks())
@@ -514,20 +504,22 @@ fn pit(map: &str, level: &str, scenario: &str, legend: &str) -> Scene {
     .file("data/creatures/zz_fg.toml", CREATURES)
     .file("data/objects/zz_fg.toml", OBJECTS)
     .file("data/stances.toml", STANCES)
-    .file(
-        "levels/fight.toml",
-        &format!("name = \"The Pit\"\n{level}\nmap = '''\n{map}'''\n{LEGEND}{legend}"),
+    .level("name = \"The Pit\"")
+    .level(level)
+    .legend(
+        'r',
+        "creature = \"fg_rat\", carry = [\"fg_coin*7\", \"fg_sword\"], wield = \"fg_sword\"",
     )
-    .file(
-        "scenarios/fight.toml",
-        &format!("name = \"Fight\"\nstart_level = \"fight\"\n{scenario}\n"),
-    )
+    .legend('k', "creature = \"fg_brute\"")
+    .legend('t', "creature = \"fg_turtle\"")
+    .legend('l', "creature = \"fg_lurker\"")
+    .start(scenario)
 }
 
 /// A test world on `map`, fully lit; the scenario has `extra` lines (the player's `hp` beyond
 /// their Toughness, their stats).
 fn world_on(map: &str, extra: &str) -> World {
-    (pit(map, "ambient = [255, 255, 255, 0]", extra, "")).world_of("fight")
+    pit(map, "ambient = [255, 255, 255, 0]", extra).world()
 }
 
 fn actor(world: &World, id: u32) -> Option<&Actor> {
@@ -782,6 +774,14 @@ fn dead() -> (World, Outcome) {
 }
 
 #[test]
+fn no_one_is_recorded_as_their_own_killer() {
+    let mut w = doomed();
+    let (player, now) = (w.player_id(), w.time());
+    w.dies(player, Some(player), None, now, &mut Vec::new());
+    assert_eq!(w.death().expect("dead").by, None);
+}
+
+#[test]
 fn the_players_death_is_recorded_with_its_place_time_and_killer() {
     let (w, out) = dead();
     let death = w.death().expect("dead").clone();
@@ -826,9 +826,8 @@ fn something_unseen_kills_the_player_in_the_dark() {
         "#####\n#@l.#\n#####\n",
         "ambient = [0, 0, 0, 0]",
         "hp = 0\nstats = { toughness = 1 }",
-        "",
     )
-    .world_of("fight");
+    .world();
     let player = w.state.player;
     rig_blow(&mut w, (ActorId(1), player), 6, 24);
     let last = w.apply(&Action::Wait);
@@ -887,15 +886,21 @@ fn a_fight_saved_midway_goes_on_the_same() {
 /// The archer test world on `map` (`a`: a kobold archer with a bow and 9 arrows ready, `b`:
 /// with the bow alone), the player with hit points to spare.
 fn archery(map: &str) -> World {
-    let legend = "\"a\" = { terrain = \"floor\", creature = \"fg_archer\", carry = [\"fg_bow\", \
-                  \"fg_arrow*9\"], wield = [\"fg_bow\", \"fg_arrow\"] }\n\"b\" = { terrain = \
-                  \"floor\", creature = \"fg_archer\", carry = [\"fg_bow\"], wield = \"fg_bow\" }\n";
     let archer = "[[creature]]\nid = \"fg_archer\"\nname = \"kobold archer\"\nglyph = \"k\"\n\
                   fg = \"#a0a040\"\nweight = 20000\nfaction = \"fg_kobolds\"\ncombat = \"ranged\"\n\
                   range = 6\nstats = { strength = 8, dexterity = 16 }\n";
-    (pit(map, "ambient = [255, 255, 255, 0]", "hp = 1000", legend))
+    (pit(map, "ambient = [255, 255, 255, 0]", "hp = 1000"))
+        .legend(
+            'a',
+            "creature = \"fg_archer\", carry = [\"fg_bow\", \"fg_arrow*9\"], \
+             wield = [\"fg_bow\", \"fg_arrow\"]",
+        )
+        .legend(
+            'b',
+            "creature = \"fg_archer\", carry = [\"fg_bow\"], wield = \"fg_bow\"",
+        )
         .file("data/creatures/zz_fg_archer.toml", archer)
-        .world_of("fight")
+        .world()
 }
 
 /// The archer across the room from the player, its next shot rigged to roll `natural`.
@@ -1116,10 +1121,9 @@ fn a_cowards_flight_makes_half_the_noise() {
             "#######\n#.....#\n#..@k.#\n#.....#\n#######\n",
             "ambient = [255, 255, 255, 0]",
             "",
-            "",
         ))
         .file("data/creatures/zz_fg.toml", &creatures)
-        .world_of("fight");
+        .world();
         take(&mut w, stance);
         let to = Pos::new(2, 2);
         w.state.actors.get_mut(&ActorId(0)).expect("player").pos = to;

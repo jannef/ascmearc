@@ -76,6 +76,7 @@ pub fn maybe_crash_test() {
 #[cfg(not(target_arch = "wasm32"))]
 mod desktop {
     use std::fs;
+    use std::io::Write;
     use std::path::{Path, PathBuf};
     use std::sync::OnceLock;
 
@@ -137,7 +138,8 @@ mod desktop {
             previous(info);
             let Some(paths) = PATHS.get() else { return };
             if let Some(text) = on_panic(paths, &info.to_string()) {
-                eprintln!("{text}");
+                // Not `eprintln!`: a panic in the hook, with stderr gone, aborts the game.
+                let _ = writeln!(std::io::stderr(), "{text}");
             }
         }));
     }
@@ -210,7 +212,7 @@ mod desktop {
     /// `crash-<stamp>.txt`, or `crash-<stamp>-<n>.txt` when a report of that second exists:
     /// a second panic never overwrites the first's report.
     fn write_report_at(dir: &Path, stamp: &str, report: &str) -> std::io::Result<PathBuf> {
-        use std::io::{ErrorKind, Write};
+        use std::io::ErrorKind;
         for n in 1.. {
             let name = match n {
                 1 => format!("crash-{stamp}.txt"),

@@ -88,17 +88,25 @@ impl Mod {
 }
 
 /// Every content file under `dir` (a `.toml`, or a score in `music/`:
-/// [`is_content_file`]), as (path under the mod with `/` separators, text).
+/// [`is_content_file`]), as (path under the mod with `/` separators, text). A symbolic
+/// link to a folder or in a content file's place is refused: it may lead out of the mod, or round
+/// in a circle.
 fn collect(dir: &Path, rel: &str, files: &mut Vec<(String, String)>) -> std::io::Result<()> {
     for entry in std::fs::read_dir(dir)? {
-        let path = entry?.path();
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        let path = entry.path();
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         let rel = if rel.is_empty() {
             name.into_owned()
         } else {
             format!("{rel}/{name}")
         };
-        if path.is_dir() {
+        if kind.is_symlink() && (path.is_dir() || is_content_file(&rel)) {
+            let m = format!("{rel} is a symbolic link: a mod holds its own files");
+            return Err(std::io::Error::other(m));
+        }
+        if kind.is_dir() {
             collect(&path, &rel, files)?;
         } else if is_content_file(&rel) {
             files.push((rel, std::fs::read_to_string(&path)?));
@@ -241,5 +249,27 @@ mod tests {
         let err = Mod::read(&repo_mods().join("pride_month/campaigns")).expect_err("no mod.toml");
         assert!(err.contains("mod.toml"), "{err}");
         assert!(scan(Path::new("/no/such/folder")).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_mods_symbolic_links_are_refused_where_content_would_be() {
+        let dir = std::env::temp_dir().join(format!("ascmearc-mod-links-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let read = |to: &str, name| {
+            let link = dir.join(name);
+            std::os::unix::fs::symlink(to, &link).expect("a link");
+            let read = collect(&dir, "", &mut Vec::new()).map_err(|e| e.to_string());
+            std::fs::remove_file(link).expect("removed");
+            read
+        };
+        let reads = [read(".", "round"), read("x", "x.toml"), read("x", "README")];
+        std::fs::remove_dir_all(&dir).expect("removed");
+        let refused = |name| {
+            Err(format!(
+                "{name} is a symbolic link: a mod holds its own files"
+            ))
+        };
+        assert_eq!(reads, [refused("round"), refused("x.toml"), Ok(())]);
     }
 }

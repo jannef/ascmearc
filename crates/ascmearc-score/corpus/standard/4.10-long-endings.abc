@@ -1,0 +1,7 @@
+%abc-2.1
+% 4.10: "The Nth ending starts with [N and ends with one of ||, :| |] or [|.", however many bars
+% it has: a pass that skips an ending skips every bar of it.
+X:1
+T:Endings of two bars
+K:C
+|: C |1 D :|2 E | F :|3 G |]

@@ -1,4 +1,5 @@
-use crate::content::{Content, ContentFiles, LevelTemplate};
+use crate::content::{Content, LevelTemplate};
+use crate::test_support::scene;
 use crate::world::World;
 use crate::world::levels::travel::level_template;
 use std::sync::Arc;
@@ -31,14 +32,14 @@ population_count = 30
 "#;
 
 fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/zz_chief.toml", CHIEF);
     let dungeons = format!(
         "{}{LAIR}",
         include_str!("../../../../../assets/data/dungeons.toml")
     );
-    files.insert("data/dungeons.toml", &dungeons);
-    Arc::new(Content::load(&files).expect("content"))
+    scene("")
+        .file("data/creatures/zz_chief.toml", CHIEF)
+        .file("data/dungeons.toml", &dungeons)
+        .content()
 }
 
 fn chiefs(content: &Content, t: &LevelTemplate) -> usize {

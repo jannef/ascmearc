@@ -580,6 +580,11 @@ impl TalentEffect {
                     "`skill` names a skill, or is for the chosen one: `choice = \"skill\"`".into(),
                 ),
             },
+            TalentEffect::Fortune(FortuneEffect::StartingGold {
+                at_least, at_most, ..
+            }) if at_least > at_most => {
+                Err("`starting_gold`: `at_least` is at most `at_most`".into())
+            }
             TalentEffect::Fortune(FortuneEffect::Heirloom { weapons, .. }) => {
                 for race in weapons.keys() {
                     if !content.races().list.is_empty() && content.race(race).is_none() {

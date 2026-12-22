@@ -434,9 +434,7 @@ impl World {
         feature: Pos,
     ) {
         let content = self.content.clone();
-        let level = content
-            .item_level(self.place_at(feature))
-            .saturating_add(bonus);
+        let level = (self.state.current().record_at(feature).item_level).saturating_add(bonus);
         let talents = self.state.player().talent_mods(&content);
         let finder = loot::Finder::of(&talents);
         let fork = draw!(self, "outcome/loot/{},{}", feature.x, feature.y).fork();

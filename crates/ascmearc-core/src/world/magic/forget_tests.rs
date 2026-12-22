@@ -7,9 +7,8 @@
 use super::caster_tests::{kobold, sp};
 use super::learn_tests::{given, kitted, set_decipher};
 use super::miscast::Aim;
-use crate::content::{ContentFiles, Miscast};
-use crate::test_support::draws;
-use crate::test_support::{run, said};
+use crate::content::Miscast;
+use crate::test_support::{draws, run, said, scene};
 use crate::world::*;
 
 /// The built-in entry `id`.
@@ -229,15 +228,15 @@ fn a_creatures_values_and_spells_are_its_kinds() {
 #[test]
 fn the_protected_half_may_lose_value_but_never_forget() {
     let load = |effect: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "data/miscasts/glimmer.toml",
-            &format!(
-                "[[miscast]]\nid = \"glimmer\"\nfrom = 1\nto = 2\nmessage = \"x\"\n\
+        scene("")
+            .file(
+                "data/miscasts/glimmer.toml",
+                &format!(
+                    "[[miscast]]\nid = \"glimmer\"\nfrom = 1\nto = 2\nmessage = \"x\"\n\
                  seen = \"{{who:The}}\"\neffect = {{ {effect} }}\n"
-            ),
-        );
-        Content::load(&files)
+                ),
+            )
+            .load()
     };
     for refused in [
         "kind = \"forget\", spells = 1",
@@ -252,11 +251,14 @@ fn the_protected_half_may_lose_value_but_never_forget() {
     }
     assert!(load("kind = \"value_loss\", points = 20").is_ok());
     // Neither is a study's mishap.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/mishaps/zz.toml",
-        "[[mishap]]\nid = \"zz\"\nband = \"slight\"\nweight = 1\nmessage = \"x\"\n\
-         effect = { kind = \"value_loss\", points = 10 }\n",
+    assert!(
+        scene("")
+            .file(
+                "data/mishaps/zz.toml",
+                "[[mishap]]\nid = \"zz\"\nband = \"slight\"\nweight = 1\nmessage = \"x\"\n\
+         effect = { kind = \"value_loss\", points = 10 }\n"
+            )
+            .load()
+            .is_err()
     );
-    assert!(Content::load(&files).is_err());
 }

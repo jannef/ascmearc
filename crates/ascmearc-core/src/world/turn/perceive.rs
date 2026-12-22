@@ -561,7 +561,7 @@ impl World {
         if let (Some(by), Some(death)) = (killer_seen, self.state.death.as_mut())
             && death.cause.is_none()
         {
-            death.by = by;
+            death.by = death.by.and(by);
         }
         match collapsed {
             0 => {}

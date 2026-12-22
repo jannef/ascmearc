@@ -7,16 +7,12 @@ use crate::test_support::run;
 use crate::time::Duration;
 use crate::world::creatures::ai::Plan;
 use crate::world::magic::caster_tests::{kobold_at, sp};
-use crate::world::magic::spell_type_tests::{cast, cell, files, start};
+use crate::world::magic::spell_type_tests::{cast, cell, pond_hall, start};
 use crate::world::*;
-use std::sync::LazyLock;
-
-static HALL: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("content")));
 
 /// The hall (a pond at x 5 to 7, y 2 to 4; the player at (2, 3)) with Fireball and Frost known.
 fn hall() -> World {
-    let mut w = start(HALL.clone(), 1);
+    let mut w = start(pond_hall(), 1);
     for spell in ["fireball", "frost"] {
         w.player_mut()
             .spells

@@ -2,11 +2,11 @@
 //! the player tries, what it adds up to, what it costs, its marks, and a pit's shorter climb.
 
 use crate::ability::Ability;
-use crate::content::{ContentFiles, StatusId};
+use crate::content::StatusId;
 use crate::geom::{Dir, Pos};
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::draws;
+use crate::test_support::{draws, scene};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -17,29 +17,14 @@ const SNARED: &str = "[[status]]\nid = \"zz_snared\"\nname = \"Snared\"\nseen = 
 /// The player, room to step west, and a pit east.
 const ROOM: &str = "#########\n#...@p..#\n#.......#\n#########\n";
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    let statuses = files.table_text("status");
-    let statuses = format!("{statuses}{SNARED}");
-    files.replace_table("status", &statuses);
-    files.insert(
-        "levels/escape.toml",
-        &format!(
-            "name = \"Escape\"\nambient = [255, 255, 255, 0]\nmap = '''\n{ROOM}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"p\" = {{ terrain = \"floor\", trap = \"pit\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/escape.toml",
-        "name = \"Escape\"\nstart_level = \"escape\"\n",
-    );
-    files
-}
-
 fn world() -> World {
-    let content = Arc::new(Content::load(&files()).expect("test content is valid"));
-    let mut w = World::new(content.clone(), "escape", Some(3)).expect("world");
+    let mut w = scene(ROOM)
+        .legend('p', "trap = \"pit\"")
+        .start("hp = 500")
+        .file("data/status/zz_snared.toml", SNARED)
+        .seed(3)
+        .world();
+    let content = w.content().clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 500;
     me.hp = 500;
@@ -237,12 +222,8 @@ fn the_data_checks_refuse_a_bad_escape() {
             "grip",
         ),
     ] {
-        let mut files = ContentFiles::builtin();
-        let statuses = files.table_text("status");
-        let text =
-            format!("{statuses}[[status]]\nid = \"zz_bad\"\nname = \"Bad\"\nmax = 3\n{fields}");
-        files.replace_table("status", &text);
-        let error = Content::load(&files).expect_err(why).to_string();
+        let text = format!("[[status]]\nid = \"zz_bad\"\nname = \"Bad\"\nmax = 3\n{fields}");
+        let error = scene("").file("data/status/zz_bad.toml", &text).refusal();
         assert!(error.contains(why), "{why}: {error}");
     }
 }

@@ -2,8 +2,7 @@
 //! arrival until the room is entered, the enter line, one line however many rooms, and saving.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
-use crate::test_support::run;
+use crate::test_support::{Scene, run, scene};
 use crate::world::*;
 
 /// A lit hall, its east part (x 9 on, walls included) a treasure room behind a closed door at
@@ -18,30 +17,15 @@ const HALL: &str = "\
 
 const LINE: &str = "Something tells you there is wealth hidden on this level.";
 
-/// The built-in content with [`HALL`] as level `test_treasury` (its room a treasure room, or, with
-/// `second`, a second one over the hall's west end too) and a plain level `other`.
+/// [`HALL`] with a treasure room of each of `rooms`' areas, and the plain hall as level `other`.
 fn world(rooms: &[[i32; 4]]) -> World {
-    let mut files = ContentFiles::builtin();
-    let rooms: String = (rooms.iter())
-        .map(|[x0, y0, x1, y1]| {
-            format!("[[room]]\neffect = \"treasury\"\narea = [{x0}, {y0}, {x1}, {y1}]\n")
-        })
-        .collect();
-    let level = |name: &str, rooms: &str| {
-        format!(
-            "name = \"{name}\"\nambient = [120, 120, 120, 0]\nmap = '''\n{HALL}'''\n{rooms}\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"+\" = \"door_closed\"\n"
-        )
+    let plain = || {
+        (scene(HALL).level("ambient = [120, 120, 120, 0]")).legend('+', "terrain = \"door_closed\"")
     };
-    files.insert("levels/test_treasury.toml", &level("Test", &rooms));
-    files.insert("levels/other.toml", &level("Other", ""));
-    files.insert(
-        "scenarios/test_treasury.toml",
-        "name = \"T\"\nstart_level = \"test_treasury\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_treasury", None).expect("world")
+    let hall = rooms.iter().fold(plain(), |hall, area| {
+        hall.level(&format!("[[room]]\neffect = \"treasury\"\narea = {area:?}"))
+    });
+    hall.also("other", plain()).world()
 }
 
 /// How many times a message starting with `start` was said.
@@ -66,13 +50,13 @@ fn the_hint_is_said_on_every_arrival_until_the_room_is_entered() {
     assert_eq!(told(&w, LINE), 1, "at the start of a run");
     w.travel("other", None).expect("travels");
     assert_eq!(told(&w, LINE), 1, "not on a level without one");
-    w.travel("test_treasury", None).expect("travels back");
+    w.travel("scene", None).expect("travels back");
     assert_eq!(told(&w, LINE), 2, "again on the way back");
     // Saved and loaded, it still nags.
     let bytes = crate::save::encode(&w);
     let mut w = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     w.travel("other", None).expect("travels");
-    w.travel("test_treasury", None).expect("travels back");
+    w.travel("scene", None).expect("travels back");
     assert_eq!(told(&w, LINE), 3);
     // In through the door: the enter line, and never the hint again.
     for action in parse_actions("move:SE move:E*7 open:E move:E move:E").expect("actions") {
@@ -91,7 +75,7 @@ fn the_hint_is_said_on_every_arrival_until_the_room_is_entered() {
         1
     );
     w.travel("other", None).expect("travels");
-    w.travel("test_treasury", None).expect("travels back");
+    w.travel("scene", None).expect("travels back");
     assert_eq!(told(&w, LINE), 3, "left once the room is entered");
 }
 
@@ -108,32 +92,20 @@ const VAULT: &str = "\
 const GREAT: &str = "Something tells you a fortune lies walled up on this level.";
 const BREACH: Pos = Pos { x: 5, y: 2 };
 
-/// The built-in content with [`VAULT`] as level `test_vault`, its room a greater treasure room
-/// with `room` added to its `[[room]]` table (its breach, by default), and a plain level `other`;
-/// or why it is refused.
-fn vault_content(room: &str) -> Result<Arc<Content>, crate::content::ContentError> {
-    let mut files = ContentFiles::builtin();
-    let level = format!(
-        "name = \"Vault\"\nambient = [120, 120, 120, 0]\nmap = '''\n{VAULT}'''\n\
-         [[room]]\neffect = \"great_treasury\"\narea = [5, 0, 12, 4]\n{room}\n\
-         [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\", objects = [\"pick_axe\"] }}\n"
-    );
-    files.insert("levels/test_vault.toml", &level);
-    files.insert(
-        "levels/other.toml",
-        "name = \"Other\"\nambient = [120, 120, 120, 0]\nmap = '''\n#####\n#@..#\n#####\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/test_vault.toml",
-        "name = \"V\"\nstart_level = \"test_vault\"\n",
-    );
-    Content::load(&files).map(Arc::new)
+/// [`VAULT`] with a room of `effect` and `room` added to its `[[room]]` table (its breach), and a
+/// plain level `other`.
+fn vault_with(effect: &str, room: &str) -> Scene {
+    let other = scene("#####\n#@..#\n#####").level("ambient = [120, 120, 120, 0]");
+    (scene(VAULT).level("ambient = [120, 120, 120, 0]"))
+        .level(&format!(
+            "[[room]]\neffect = \"{effect}\"\narea = [5, 0, 12, 4]\n{room}"
+        ))
+        .legend('@', "objects = [\"pick_axe\"]")
+        .also("other", other)
 }
 
 fn vault() -> World {
-    let content = vault_content("breach = [5, 2]").expect("fixture content is valid");
-    World::new(content, "test_vault", None).expect("world")
+    vault_with("great_treasury", "breach = [5, 2]").world()
 }
 
 /// The player put beside the breach at (4, 2), searching one turn under a run seed rigged so
@@ -166,23 +138,11 @@ fn the_greater_treasury_never_pervades_and_is_breached_where_set() {
 
 #[test]
 fn a_level_file_s_sealed_room_needs_a_breach() {
-    let refused = |room: &str| {
-        let err = vault_content(room).expect_err("refused");
-        err.message
-    };
+    let refused = |room: &str| vault_with("great_treasury", room).refusal();
     assert!(refused("").contains("needs a `breach`"));
     // Another effect has no breach.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_vault.toml",
-        &format!(
-            "name = \"Vault\"\nmap = '''\n{VAULT}'''\n[[room]]\neffect = \"treasury\"\n\
-             area = [5, 0, 12, 4]\nbreach = [5, 2]\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n"
-        ),
-    );
-    let err = Content::load(&files).expect_err("refused");
-    assert!(err.message.contains("not `sealed`"), "{}", err.message);
+    let err = vault_with("treasury", "breach = [5, 2]").refusal();
+    assert!(err.contains("not `sealed`"), "{err}");
 }
 
 #[test]
@@ -241,7 +201,7 @@ fn the_breach_found_is_still_known_after_a_save() {
 fn the_hint_still_nags_on_arrival_once_the_breach_is_found() {
     let mut w = found();
     w.travel("other", None).expect("travels");
-    w.travel("test_vault", None).expect("travels back");
+    w.travel("scene", None).expect("travels back");
     assert_eq!(told(&w, GREAT), 2);
 }
 
@@ -295,7 +255,7 @@ fn the_hint_is_never_said_again_once_the_room_is_entered() {
     let mut w = dug();
     run(&mut w, "move:E move:E");
     w.travel("other", None).expect("travels");
-    w.travel("test_vault", None).expect("travels back");
+    w.travel("scene", None).expect("travels back");
     assert_eq!(told(&w, GREAT), 1);
 }
 

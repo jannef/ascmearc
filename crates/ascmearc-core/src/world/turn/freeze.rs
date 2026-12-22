@@ -315,6 +315,7 @@ impl ChunkRecord {
             floor: _,
             seals: _,
             no_teleport: _,
+            item_level: _,
             ground_noise_pct: _,
             pervading: _,
             temperature: _,

@@ -4,17 +4,13 @@
 
 use crate::test_support::{draws, rig, said_text};
 use crate::world::magic::caster_tests::kobold_at;
-use crate::world::magic::spell_type_tests::{files, start};
+use crate::world::magic::spell_type_tests::{pond_hall, start};
 use crate::world::*;
-use std::sync::LazyLock;
-
-static HALL: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("content")));
 
 /// The hall (`spell_type_tests`: the player at (2, 3), a pond at x 5 to 7), and a large spider
 /// at (12, 3) that has seen no one.
 fn hall() -> (World, ActorId) {
-    let mut w = start(HALL.clone(), 1);
+    let mut w = start(pond_hall(), 1);
     let content = w.content.clone();
     let id = kobold_at(&mut w, (10, 0), 10_000);
     let spider = w.content().creature_id("large_spider").expect("a spider");

@@ -3,34 +3,14 @@
 //! and drops nothing; each death rolls again; the stone's curse; never rollable.
 
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, Power};
+use crate::content::Power;
 use crate::magic::{LootGrade, loot};
 use crate::rng::Rng;
-use crate::test_support::texts;
+use crate::test_support::{Scene, scene, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
 const STONE: &str = "cracked_resurrection_stone";
-
-// A lit hall: the player, a kobold (carrying a dagger) two cells off, a skeleton ten cells off
-// (on the radius), and a giant rat sixteen off (beyond it).
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-###################
-#@.k.......s.....r#
-#.................#
-###################
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold", carry = ["dagger"] }
-"s" = { terrain = "floor", creature = "skeleton" }
-"r" = { terrain = "floor", creature = "rat" }
-"##;
 
 /// A stone of the test's own that never fails (`restore = 100`), so a test of who is restored
 /// does not hang on a draw; the shipped stone's half is measured on its own.
@@ -43,20 +23,25 @@ affixes = ["of_mending=10"]
 power = { restore = 100, radius = 10, phrase = "Nothing near it dies." }
 "#;
 
-fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", HALL);
-    files.insert("data/uniques/sure_stone.toml", SURE);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nvision = \"normal\"\n\
-         stats = { strength = 14, dexterity = 14, toughness = 12 }\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// A lit hall: the player, a kobold (carrying a dagger) two cells off, a skeleton ten cells off
+/// (on the radius), and a giant rat sixteen off (beyond it).
+fn hall() -> Scene {
+    scene(
+        "
+###################
+#@.k.......s.....r#
+#.................#
+###################",
+    )
+    .legend('k', "creature = \"kobold\", carry = [\"dagger\"]")
+    .legend('s', "creature = \"skeleton\"")
+    .legend('r', "creature = \"rat\"")
+    .start("vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }")
+    .file("data/uniques/sure_stone.toml", SURE)
 }
 
 fn world() -> World {
-    World::new(content(), "hall", Some(3)).expect("world")
+    hall().seed(3).world()
 }
 
 fn of_type(w: &World, creature: &str) -> Option<ActorId> {
@@ -242,7 +227,7 @@ fn its_curse_binds_it_until_a_temple_lifts_it() {
 /// shop's, a kit's, crafting's, an heirloom) never is one.
 #[test]
 fn the_stone_is_never_rolled() {
-    let content = content();
+    let content = hall().content();
     let stone = content.unique(STONE).expect("stone");
     let ring = stone.object;
     let own: Vec<(String, i32)> = (stone.magic().affixes.iter())

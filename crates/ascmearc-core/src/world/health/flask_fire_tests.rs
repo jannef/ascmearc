@@ -4,9 +4,8 @@
 //! (`flask_tests.rs`) and `zone.rs`'s (`zone_tests.rs`); these check that each file does what the
 //! design's §4.4 and §6 tables say.
 
-use crate::content::{ContentFiles, ZoneKind};
-use crate::test_support::{run, said as texts};
-use crate::world::creatures::fixture_factions::make_peace;
+use crate::content::ZoneKind;
+use crate::test_support::{run, said as texts, scene};
 use crate::world::magic::caster_tests::sp;
 use crate::world::*;
 
@@ -21,23 +20,12 @@ const PACK: &str = "carry = [\"flask_of_fire*2\", \"flask_of_frost*2\", \"pitch_
 
 /// A lit hall of `map` (`@` the player, `D` a dummy).
 fn hall(map: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    make_peace(&mut files);
-    files.insert("data/creatures/dummies.toml", DUMMY);
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"D\" = {{ terrain = \"floor\", creature = \"dummy\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n{PACK}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", None).expect("world")
+    scene(map)
+        .legend('D', "creature = \"dummy\"")
+        .start(PACK)
+        .at_peace()
+        .file("data/creatures/dummies.toml", DUMMY)
+        .world()
 }
 
 /// The dummy four cells east of the player, in reach of every flask here.

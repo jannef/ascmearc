@@ -309,6 +309,8 @@ fn cluster(stem: &[char]) -> (usize, usize) {
 }
 
 /// `stem` in the weak grade (`miekka` → `mieka`), or why the letter does not fit the word.
+/// Where a `k` falls away and leaves the same vowel on both sides after another vowel, an
+/// apostrophe stands for it (`vaaka` → `vaa'a`, but `haka` → `haa`).
 pub(crate) fn weaken(stem: &[char], grad: Grad) -> Result<Vec<char>, String> {
     let (start, end) = cluster(stem);
     let cluster: Vec<char> = stem[start..end].to_vec();
@@ -322,7 +324,17 @@ pub(crate) fn weaken(stem: &[char], grad: Grad) -> Result<Vec<char>, String> {
         ));
     }
     let mut out = stem[..end - strong.chars().count()].to_vec();
+    // `ik` ~ `j` (`aika` → `aja`): a `j` takes in the `i` of the diphthong before it.
+    if weak == "j" && matches!(out[..], [.., a, 'i'] if is_vowel(a)) {
+        out.pop();
+    }
     out.extend(weak.chars());
+    if let [.., a, b] = out[..]
+        && is_vowel(a)
+        && b == stem[end]
+    {
+        out.push('\'');
+    }
     out.extend_from_slice(&stem[end..]);
     Ok(out)
 }

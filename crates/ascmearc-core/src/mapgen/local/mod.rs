@@ -123,8 +123,7 @@ pub(super) struct Setting {
     /// What the square and the eight around it are made as, for the borders between lands
     /// (`borders.rs`).
     pub around: borders::Around,
-    /// The field levels of the neighboring cells' land (a road cell's: the land it is made as;
-    /// a cell with no land of its own, the mountains: its terrain's `levels`).
+    /// The field levels the neighbouring squares are made with ([`borders::levels`]).
     pub neighbors: Vec<(Dir, FieldLevels)>,
     /// The corners of the square a diagonal road crosses (from this cell to the diagonal one, or
     /// between the two cells beside that corner): the corner rule opens them (`road.rs`).
@@ -179,12 +178,12 @@ fn crossings(content: &Content, overworld: &LevelTemplate, pos: Pos) -> Vec<Dir>
 }
 
 /// The land a road cell at `pos` of `overworld` is made as, and its ground: the land of most of
-/// its neighbors (sides count double), else none.
+/// its neighbors (sides count double), else grassy plains (a river's gorge between mountains).
 fn road_land(
     content: &Content,
     overworld: &LevelTemplate,
     pos: Pos,
-) -> Option<(Landscape, Option<TerrainId>)> {
+) -> (Landscape, Option<TerrainId>) {
     let mut lands: BTreeMap<Landscape, (i32, Option<TerrainId>)> = BTreeMap::new();
     for dir in Dir::ALL {
         let Some(t) = overworld.terrain.get(pos.step(dir)) else {
@@ -205,7 +204,10 @@ fn road_land(
     lands
         .into_iter()
         .max_by_key(|(land, (weight, _))| (*weight, std::cmp::Reverse(*land)))
-        .map(|(l, (_, g))| (l, g))
+        .map_or_else(
+            || (Landscape::Plains, content.terrain_id("grass")),
+            |(l, (_, g))| (l, g),
+        )
 }
 
 impl Setting {
@@ -220,7 +222,12 @@ impl Setting {
             rivers: *content.lands().rivers(),
             lakes: Vec::new(),
             around: borders::Around::of(content, area.overworld, area.pos),
-            neighbors: Vec::new(),
+            neighbors: (Dir::ALL.into_iter())
+                .filter_map(|d| {
+                    let levels = borders::levels(content, area.overworld, area.pos.step(d))?;
+                    Some((d, levels))
+                })
+                .collect(),
             crossings: crossings(content, area.overworld, area.pos),
             world: World {
                 seed,
@@ -229,16 +236,11 @@ impl Setting {
             size,
             crossing: crossing::of(content, area),
         };
-        let levels = |land: Landscape| content.lands().get(land).map(|d| d.levels);
         for dir in Dir::ALL {
             let Some(t) = area.neighbor(dir) else {
                 continue;
             };
             let def = content.terrain(t);
-            // Mountains raise the height towards their side, so crags close most of it.
-            if let Some(l) = def.levels {
-                setting.neighbors.push((dir, l));
-            }
             // A location counts as a road (a steading is one by its `landscape`, below).
             if def.stairs.is_some() && def.landscape != Some(Landscape::Road) {
                 setting.roads.push(dir);
@@ -254,31 +256,13 @@ impl Setting {
                 setting.roads.push(dir);
             }
             match def.landscape {
-                Some(Landscape::Road) => {
-                    setting.roads.push(dir);
-                    // Its land, as its own area is made, so the levels meet at the edge.
-                    if let Some((land, _)) = road_land(content, area.overworld, area.pos.step(dir))
-                        && let Some(l) = levels(land)
-                    {
-                        setting.neighbors.push((dir, l));
-                    }
-                }
-                // A river's square is land made as a road's is, the river through it.
-                Some(Landscape::River) => {
-                    if let Some((land, _)) = road_land(content, area.overworld, area.pos.step(dir))
-                        && let Some(l) = levels(land)
-                    {
-                        setting.neighbors.push((dir, l));
-                    }
-                }
+                Some(Landscape::Road) => setting.roads.push(dir),
                 Some(Landscape::Lake) => setting.lakes.push(dir),
-                Some(land) => setting.neighbors.extend(levels(land).map(|l| (dir, l))),
-                None => {}
+                _ => {}
             }
         }
         if area.landscape == Landscape::Road {
-            let most = road_land(content, area.overworld, area.pos);
-            let (land, ground) = most.unwrap_or((Landscape::Plains, None));
+            let (land, ground) = road_land(content, area.overworld, area.pos);
             setting.landscape = land;
             setting.ground = ground.unwrap_or(area.ground);
         }
@@ -490,7 +474,7 @@ fn make_in(
             folk: Default::default(),
             pervading: None,
             shops: Vec::new(),
-            item_level: content.item_level(id),
+            item_level: content.item_level(id, 0),
             loot: Vec::new(),
             monsters: Vec::new(),
             outside_cap: Default::default(),

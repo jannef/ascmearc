@@ -9,7 +9,7 @@ use super::tests::describe;
 use super::*;
 use crate::content::{FieldBlocks, local_area_id};
 use crate::grid::Grid;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, Memo};
 
 /// Farmland cells of the Ascmearc, each with its neighbour to the east and to the south farmland
 /// too.
@@ -210,9 +210,10 @@ fn every_farmland_square_has_one_lane_on_towards_a_road_or_town() {
     }
     assert!(!led.is_empty(), "farmland lies by the roads");
     for seed in 1..=3 {
+        let routed = Memo::new();
         let lanes = |p: Pos, side: Dir| {
-            ports(&CONTENT, ("ascmearc", seed), &local_area_id(p))
-                .into_iter()
+            let all = routed.get(p, || ports(&CONTENT, ("ascmearc", seed), &local_area_id(p)));
+            all.iter()
                 .filter(|port| port.side == side && port.kind == PortKind::Lane)
                 .map(|port| (port.at, port.width))
                 .collect::<Vec<_>>()

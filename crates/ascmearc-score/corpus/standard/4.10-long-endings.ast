@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "Endings of two bars"
+  K: C
+body
+  music: bar(|:) _ C _ bar(|) ending(1) _ D _ bar(:|) ending(2) _ E _ bar(|) _ F _ bar(:|) ending(3) _ G _ bar(|])

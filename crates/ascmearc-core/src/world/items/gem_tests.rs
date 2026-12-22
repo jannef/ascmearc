@@ -7,42 +7,23 @@
 
 use crate::action::{Positions, parse_actions};
 use crate::color::Rgb;
-use crate::content::{ContentFiles, Cutting, ObjectId, dull};
+use crate::content::{Cutting, ObjectId, dull};
 use crate::item_parts::{GemCut, ItemPart};
 use crate::magic::describe::lines;
 use crate::magic::{Affix, LootGrade, Magic, Rarity};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::builtin;
+use crate::test_support::{Scene, builtin, scene};
 use crate::world::*;
 
-// A lit room: the player beside a pile with two rubies and a large fine emerald on top.
-const LEVEL: &str = r##"
-name = "Gems"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@g...#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"g" = { terrain = "floor", objects = ["gem:ruby*2"] }
-
-[[item]]
-at = [2, 1]
-object = "gem"
-parts = [{ of = "emerald", size = "large", cut = "fine" }]
-"##;
-
-fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/gems.toml", LEVEL);
-    files.insert(
-        "scenarios/gems.toml",
-        "name = \"Gems\"\nstart_level = \"gems\"\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// A lit room: the player beside a pile with two rubies and a large fine emerald on top.
+fn place() -> Scene {
+    scene("#######\n#@g...#\n#######")
+        .level(
+            "[[item]]\nat = [2, 1]\nobject = \"gem\"\nparts = [{ of = \"emerald\", \
+size = \"large\", cut = \"fine\" }]",
+        )
+        .legend('g', "objects = [\"gem:ruby*2\"]")
 }
 
 fn object(content: &Content, id: &str) -> ObjectId {
@@ -122,9 +103,7 @@ fn bad_gem_data_is_reported() {
         ),
     ];
     for (file, text, expected) in cases {
-        let mut files = ContentFiles::builtin();
-        files.insert(file, &text);
-        let err = Content::load(&files).expect_err(expected);
+        let err = scene("").file(file, &text).load().expect_err(expected);
         assert!(
             err.message.contains(expected),
             "{expected}: {}",
@@ -400,8 +379,8 @@ fn only_identical_gems_stack() {
 
 #[test]
 fn placements_and_items_name_their_gems() {
-    let content = content();
-    let level = content.level("gems").expect("level");
+    let content = place().content();
+    let level = content.level("scene").expect("level");
     let pile = &level.objects[&Pos::new(2, 1)];
     let names: Vec<String> = pile.iter().map(|s| s.describe(&content)).collect();
     assert_eq!(names, ["a large fine emerald", "2 rubies"]);
@@ -449,13 +428,10 @@ fn placements_and_items_name_their_gems() {
         ),
     ];
     for (from, to, expected) in cases {
-        let mut files = ContentFiles::builtin();
-        files.insert("levels/gems.toml", &LEVEL.replace(from, to));
-        files.insert(
-            "scenarios/gems.toml",
-            "name = \"Gems\"\nstart_level = \"gems\"\n",
-        );
-        let err = Content::load(&files).expect_err(expected);
+        let err = place()
+            .edit("levels/scene.toml", from, to)
+            .load()
+            .expect_err(expected);
         assert!(
             err.message.contains(expected),
             "{expected}: {}",
@@ -546,7 +522,7 @@ fn a_set_items_main_part_is_no_gem() {
 /// The arena with the run seed rigged so that its first creature that drops loot drops a gem
 /// when it dies: the world, that creature, and what it drops.
 fn gem_dropper() -> (World, Actor, Vec<Stack>) {
-    let mut w = World::new(content(), "arena", None).expect("world");
+    let mut w = place().world_of("arena");
     let kobold = (w.state().actors.values())
         .find(|a| w.content().creature(a.creature).loot > 0)
         .cloned()
@@ -590,8 +566,7 @@ fn the_same_creature_drops_the_same() {
 
 /// The gem room after picking up its pile, with the replay of it.
 fn picked_up() -> (World, Replay) {
-    let content = content();
-    let mut w = World::new(content, "gems", None).expect("world");
+    let mut w = place().world();
     let mut replay = Replay::new(&w);
     for action in parse_actions("move:E pickup").expect("actions") {
         w.apply(&action);

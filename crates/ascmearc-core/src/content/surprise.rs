@@ -143,6 +143,9 @@ impl super::table::Rules for SurpriseRules {
 
     fn resolve(parsed: SurpriseFile, content: &super::Content) -> Result<Self, String> {
         let _content = content;
+        if parsed.notice.is_some_and(|n| n.least > n.most) {
+            return Err("[notice]: least is at most most".into());
+        }
         Ok(Self {
             missile_reach: parsed.sneak.missile_reach,
             multiplier: parsed.sneak.multiplier,

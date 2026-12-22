@@ -89,9 +89,8 @@ fn bands(land: &mut Land, fields: &Fields, fen: &Fen) {
     }
 }
 
-/// Deep water far above the water level, off the rim, where water lies all around; and none
-/// that shuts walkable ground off from the middle (an island in a deep pool): such deep water,
-/// ring by ring from the island out, is left shallow.
+/// Deep water far above the water level, off the rim, where water lies all around, and none that
+/// cuts off an island ([`reach_islands`]).
 fn deep(land: &mut Land, fields: &Fields, fen: &Fen) {
     let k = land.kit;
     let deep: Vec<Pos> = (land.cells())
@@ -102,14 +101,18 @@ fn deep(land: &mut Land, fields: &Fields, fen: &Fen) {
                 && Dir::ALL.iter().all(|d| land.is_water(p.step(*d)))
         })
         .collect();
-    if deep.is_empty() {
-        return;
-    }
     for &p in &deep {
         land.set(p, k.deep_water);
     }
+    reach_islands(land, &deep);
+}
+
+/// Leaves shallow, ring by ring from the island out, what of the `deep` water shuts walkable
+/// ground off from the middle.
+pub(super) fn reach_islands(land: &mut Land, deep: &[Pos]) {
+    let k = land.kit;
     let (w, h, middle) = (land.width(), land.height(), land.center());
-    if !land.is_walkable(middle) {
+    if deep.is_empty() || !land.is_walkable(middle) {
         return;
     }
     loop {

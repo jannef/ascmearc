@@ -4,7 +4,7 @@
 
 use super::class_active_tests::world;
 use crate::stats::Stat;
-use crate::test_support::{draws, rig_check, said_text};
+use crate::test_support::{draws, rig_check, said_text, scene};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -162,9 +162,9 @@ fn one_stage_rages_at_one_degree() {
 #[test]
 fn two_sources_rage_at_two_stages() {
     let w = world("berserker");
-    let mut files = crate::content::ContentFiles::builtin();
-    files.insert("data/talents/test_stage.toml", STAGE);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let content = scene("")
+        .file("data/talents/test_stage.toml", STAGE)
+        .content();
     let mut w = World::from_state(content, w.state().clone()).expect("restores");
     w.player_takes("test_stage", None);
     crate::test_support::run(&mut w, "use:rage");

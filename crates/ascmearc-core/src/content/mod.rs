@@ -243,6 +243,8 @@ mod spell_glow;
 mod spell_ladder;
 mod spell_mod;
 mod spell_rank;
+#[cfg(test)]
+mod spell_tables_tests;
 mod spell_type;
 mod spin;
 mod split;
@@ -399,10 +401,10 @@ pub use gem::{
     Cut, CutId, Cutting, GemDef, GemSize, GemSizeId, Gems, Ornament, ROUGH_SATURATION, dull,
 };
 pub use generator::{
-    Bore, CASTLE_INSET, CastleParams, CastleRole, CastleSpec, CavesParams, Curve, Furniture,
-    Generator, GeneratorDefaults, GeneratorKind, Growth, HiddenCaves, Loops, MinesParams,
-    MinesSpec, MinsterParams, MinsterSpec, Outline, ParamRamp, PassageParams, RampCurve,
-    RoomsParams, TowerParams, TunnelsParams,
+    Bore, CASTLE_INSET, CastleParams, CastleRole, CastleSpec, CavesParams, Curve, Generator,
+    GeneratorDefaults, GeneratorKind, Growth, HiddenCaves, Loops, MinesParams, MinesSpec,
+    MinsterParams, MinsterSpec, Outline, ParamRamp, PassageParams, RampCurve, RoomsParams,
+    TowerParams, TunnelsParams,
 };
 pub use guild::{GuildDef, RankBy, RankDef};
 pub use herbs::{Herb, HerbRules};

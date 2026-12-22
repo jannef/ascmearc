@@ -61,8 +61,10 @@ export async function open({ chrome, dir, out, profile, ok, expected = [], flags
   // Muted: a page's sound never reaches a speaker (the audio smoke test plays some). The
   // autoplay policy is the desktop browser's: a context runs only after the user's activation.
   const started = Date.now();
-  const proc = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--enable-unsafe-webgpu',
-    '--mute-audio', '--autoplay-policy=document-user-activation-required',
+  // The mock keychain: on macOS Chromium asks for the login keychain's password otherwise, in a
+  // dialog on the desktop.
+  const proc = spawn(chrome, ['--headless=new', '--use-mock-keychain', `--user-data-dir=${profile}`,
+    '--enable-unsafe-webgpu', '--mute-audio', '--autoplay-policy=document-user-activation-required',
     ...gpu, ...flags, '--window-size=1280,720', '--remote-debugging-port=9333', 'about:blank'],
     { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
   // Chromium and every process it started (its group): none outlives the script, however it ends.

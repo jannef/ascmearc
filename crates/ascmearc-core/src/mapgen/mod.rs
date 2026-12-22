@@ -104,7 +104,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 32;
+pub const MAPGEN_VERSION: u32 = 33;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -777,7 +777,7 @@ fn terrain_counting(
         let size = (plan.width, plan.height);
         let mut canvas = Canvas::new(content, pal, odds, vaults, size);
         canvas.outline = outline.clone();
-        canvas.item_level = content.item_level(id);
+        canvas.item_level = content.item_level(id, shape.player_level);
         canvas.least = content
             .spawning(id)
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
@@ -867,7 +867,7 @@ fn terrain_counting(
             });
         }
         stairs.extend(extra);
-        let item_level = content.item_level(id);
+        let item_level = content.item_level(id, shape.player_level);
         // A vault's chests are of the floor's level.
         let chests = (canvas.chests.into_iter())
             .map(|(p, chest)| {

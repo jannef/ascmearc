@@ -99,7 +99,10 @@ impl World {
         let found = match rules.finds[row].what {
             Mined::Ore(metal) => Some(ore(&content, rules, metal, count)),
             Mined::Piece(material) => crate::piece::make(&content, material, count),
-            Mined::Gem => crate::gem::uncut(&content, &mut rng, content.item_level(&here)),
+            Mined::Gem => {
+                let level = self.state.current().record_at(at).item_level;
+                crate::gem::uncut(&content, &mut rng, level)
+            }
         };
         if let Some(found) = found {
             self.lay_mined(at, found);

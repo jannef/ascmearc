@@ -2,45 +2,27 @@
 //! through stone (`perception/sensed.rs`), and identifies what they carry long enough
 //! (`World::appraise_carried`).
 
-use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::perception::Sensed;
+use crate::test_support::{CONTENT, Scene, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit room, and past its east wall: a plain dagger, Gorb, a chest, a kobold wielding the
 /// Dierne, a kobold with nothing, a mimic, and far off another dagger.
-const LEVEL: &str = r##"
-name = "Curio"
-ambient = [255, 255, 255, 0]
-map = '''
-######################
-#@..#dmckKM.........o#
-######################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"d" = { terrain = "floor", objects = ["dagger"] }
-"o" = { terrain = "floor", objects = ["dagger"] }
-"m" = { terrain = "floor", objects = ["unique:gorb"] }
-"c" = { terrain = "chest", objects = ["gold_coin*5"] }
-"k" = { terrain = "floor", creature = "kobold", carry = ["unique:dierne"], wield = ["unique:dierne"] }
-"K" = { terrain = "floor", creature = "kobold" }
-"M" = { terrain = "floor", chest = 3, mimic = true, objects = ["dagger"] }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/curio.toml", LEVEL);
-    files.insert(
-        "scenarios/curio.toml",
-        "name = \"Curio\"\nstart_level = \"curio\"\nhp = 30\n",
-    );
-    files
+fn curio() -> Scene {
+    scene("######################\n#@..#dmckKM.........o#\n######################")
+        .legend('d', "objects = [\"dagger\"]")
+        .legend('o', "objects = [\"dagger\"]")
+        .legend('m', "objects = [\"unique:gorb\"]")
+        .legend('c', "terrain = \"chest\", objects = [\"gold_coin*5\"]")
+        .legend(
+            'k',
+            "creature = \"kobold\", carry = [\"unique:dierne\"], wield = [\"unique:dierne\"]",
+        )
+        .legend('K', "creature = \"kobold\"")
+        .legend('M', "chest = 3, mimic = true, objects = [\"dagger\"]")
+        .start("hp = 30")
 }
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
 
 fn fyrwit() -> Stack {
     CONTENT.unique("fyrwit").expect("the Fyrwit").stack.clone()
@@ -48,7 +30,7 @@ fn fyrwit() -> Stack {
 
 /// The curio room, the player wearing the Fyrwit or not, and carrying `more` besides.
 fn world(worn: bool, more: Vec<Stack>) -> World {
-    let mut w = World::new(CONTENT.clone(), "curio", Some(1)).expect("world");
+    let mut w = curio().seed(1).world();
     let content = w.content.clone();
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();

@@ -7,11 +7,10 @@
 use crate::action::{AttackKind, parse_actions};
 use crate::character::CharacterSpec;
 use crate::combat::Category;
-use crate::content::{ContentFiles, Grip, ObjectId, WeaponSkillId};
+use crate::content::{Grip, ObjectId, WeaponSkillId};
 use crate::equipment;
 use crate::replay::Replay;
-use crate::test_support::CONTENT as BUILTIN;
-use crate::test_support::{Rolled, Scene, rig_each, scene};
+use crate::test_support::{CONTENT as BUILTIN, Rolled, Scene, rig_each, scene};
 use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
 
@@ -699,16 +698,16 @@ fn the_same_seed_gives_the_same_starting_style() {
 fn starting_styles_roll_from_their_own_stream_and_move_no_other_roll() {
     // Without them the stats and the weapon skills are the same.
     let table = BUILTIN.weapon_skills();
-    let mut files = ContentFiles::builtin();
-    files.edit_table("classes", |text| {
-        // Kit lines that go with what a class trains go too (some would name a style the class
-        // no longer trains).
-        (text.lines())
-            .filter(|l| !l.starts_with("style") && !l.contains("trained ="))
-            .map(|l| format!("{l}\n"))
-            .collect()
-    });
-    let without = Content::load(&files).expect("valid");
+    let without = scene("")
+        .rewrite("classes", |text| {
+            // Kit lines that go with what a class trains go too (some would name a style the class
+            // no longer trains).
+            (text.lines())
+                .filter(|l| !l.starts_with("style") && !l.contains("trained ="))
+                .map(|l| format!("{l}\n"))
+                .collect()
+        })
+        .content();
     let start = BUILTIN.scenario("showcase").expect("showcase").start;
     for character in ["human,thief", "human,ascetic", "half_orc,berserker"] {
         let spec: CharacterSpec = character.parse().expect("a character");

@@ -4,12 +4,12 @@
 
 use crate::action::{AttackKind, parse_actions};
 use crate::combat::{Blow, Strike};
-use crate::content::{ContentFiles, HAUL_GRAMS, StatUse};
+use crate::content::{HAUL_GRAMS, StatUse};
 use crate::object::Stack;
 use crate::skills::Use;
 use crate::stats::{PerStat, Stat};
 use crate::temperature::Temperature;
-use crate::test_support::plain_marks;
+use crate::test_support::{Scene, plain_marks, scene};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -25,48 +25,26 @@ fn sure_stats() -> String {
 }
 
 /// A yard: the player at `@`, water at `~`, an old altar at `A`, a kobold at `k`.
-const YARD: &str = "\
+fn place() -> Scene {
+    scene(
+        "
 #######
 #@.k..#
 #.~~..#
 #A....#
-#######
-";
+#######",
+    )
+    .legend('~', "terrain = \"water\"")
+    .legend('A', "terrain = \"altar\", side = \"unaligned\"")
+    .legend('k', "creature = \"kobold\"")
+    .file("data/stats.toml", &sure_stats())
+}
 
-static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let stats = sure_stats();
-    let level = format!(
-        r##"name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
-{YARD}'''
-[legend]
-"@" = {{ terrain = "floor", spawn = "player" }}
-"~" = {{ terrain = "water" }}
-"A" = {{ terrain = "altar", side = "unaligned" }}
-"k" = {{ terrain = "floor", creature = "kobold" }}
-"##
-    );
-    let mut files = ContentFiles::builtin();
-    files.insert("data/stats.toml", &stats);
-    files.insert("levels/sp_yard.toml", &level);
-    files.insert(
-        "scenarios/sp_yard.toml",
-        "name = \"Yard\"\nstart_level = \"sp_yard\"\nhp = 1000\n",
-    );
-    Arc::new(Content::load(&files).expect("content"))
-});
+static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| place().content());
 
 /// The yard, nobody but the player acting.
 fn yard() -> World {
-    let mut w = World::new(SURE.clone(), "sp_yard", Some(7)).expect("world");
-    let player = w.player_id();
-    for actor in w.state.actors.values_mut() {
-        if actor.id != player {
-            actor.energy = -1_000_000_000;
-        }
-    }
-    w
+    place().seed(7).still().world()
 }
 
 fn run(world: &mut World, actions: &str) {
@@ -476,7 +454,7 @@ fn a_deal_trains_presence_more_when_negotiation_bettered_it() {
 
 #[test]
 fn the_first_chat_with_someone_trains_presence_twice_and_later_ones_once() {
-    let mut w = World::new(SURE.clone(), "ceaptun", Some(7)).expect("world");
+    let mut w = place().seed(7).world_of("ceaptun");
     plain_marks(&mut w);
     let player = w.state.player;
     // Someone who will talk, beside the player.
@@ -494,7 +472,7 @@ fn the_first_chat_with_someone_trains_presence_twice_and_later_ones_once() {
 
 #[test]
 fn the_first_chat_with_the_business_partner_trains_presence_twice() {
-    let mut w = World::new(SURE.clone(), "ceaptun", Some(7)).expect("world");
+    let mut w = place().seed(7).world_of("ceaptun");
     plain_marks(&mut w);
     let player = w.state.player;
     let wulfrun = (w.state.actors.values())
@@ -520,7 +498,7 @@ fn inspiring_song_trains_presence() {
 
 #[test]
 fn a_guild_rank_won_trains_presence() {
-    let mut w = World::new(SURE.clone(), "ceaptun", None).expect("a run in Cēaptūn");
+    let mut w = place().world_of("ceaptun");
     let player = w.state.player;
     w.state.actors.get_mut(&player).expect("player").pos = Pos::new(81, 27).step(Dir::N);
     w.perceive(&mut Vec::new());

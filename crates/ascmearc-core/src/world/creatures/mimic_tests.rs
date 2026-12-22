@@ -7,111 +7,49 @@
 
 use crate::action::parse_actions;
 use crate::chest::{ChestLook, ChestState};
-use crate::content::ContentFiles;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{run, said_text as said};
+use crate::test_support::{Scene, run, said_text as said, scene};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
 /// A lit hall: the player at the west end of row 2; on row 1 a mimic disguised as a coffer
 /// (`M`, x 3) carrying a dagger and coins, and a real coffer (`C`, x 7); a kobold (`k`) in the
 /// far corner that hunts the player.
-const HALL: &str = r##"
-name = "Mimic hall"
-ambient = [255, 255, 255, 0]
-item_level = 2
-map = '''
-###########
-#..M...C..#
-#@........#
-#.........#
-###########
-'''
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"M" = { terrain = "floor", chest = 2, mimic = true, objects = ["dagger", "gold_coin*12"] }
-"C" = { terrain = "chest", objects = ["bread"] }
-"##;
+fn hall() -> Scene {
+    scene("###########\n#..M...C..#\n#@........#\n#.........#\n###########")
+        .level("item_level = 2")
+        .legend(
+            'M',
+            "chest = 2, mimic = true, objects = [\"dagger\", \"gold_coin*12\"]",
+        )
+        .legend('C', "terrain = \"chest\", objects = [\"bread\"]")
+        // Knock goes off when cast.
+        .without_miscasts()
+}
 
 /// The same hall with a real coffer where the mimic stands, holding what it carries.
-const TWIN: &str = r##"
-name = "Mimic hall"
-ambient = [255, 255, 255, 0]
-item_level = 2
-map = '''
-###########
-#..M...C..#
-#@........#
-#.........#
-###########
-'''
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"M" = { terrain = "chest", chest = 2, objects = ["dagger", "gold_coin*12"] }
-"C" = { terrain = "chest", objects = ["bread"] }
-"##;
+fn twin() -> Scene {
+    scene("###########\n#..M...C..#\n#@........#\n#.........#\n###########")
+        .level("item_level = 2")
+        .legend(
+            'M',
+            "terrain = \"chest\", chest = 2, objects = [\"dagger\", \"gold_coin*12\"]",
+        )
+        .legend('C', "terrain = \"chest\", objects = [\"bread\"]")
+}
 
 /// The hall with a kobold in the east of row 3, which hunts the player.
-const KOBOLDS: &str = r##"
-name = "Mimic hall"
-ambient = [255, 255, 255, 0]
-item_level = 2
-map = '''
-###########
-#..M...C..#
-#@........#
-#........k#
-###########
-'''
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"M" = { terrain = "floor", chest = 2, mimic = true }
-"C" = "chest"
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
+fn kobolds() -> Scene {
+    scene("###########\n#..M...C..#\n#@........#\n#........k#\n###########")
+        .level("item_level = 2")
+        .legend('M', "chest = 2, mimic = true")
+        .legend('C', "terrain = \"chest\"")
+        .legend('k', "creature = \"kobold\"")
+}
 
 const MIMIC: Pos = Pos::new(3, 1);
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    // No miscasts: Knock goes off when cast.
-    files.remove("data/miscasts/");
-    files.insert("levels/mimic_hall.toml", HALL);
-    files.insert("levels/mimic_twin.toml", TWIN);
-    files.insert("levels/mimic_kobolds.toml", KOBOLDS);
-    for (name, level, extra) in [
-        ("mimics", "mimic_hall", "hp = 1000\n"),
-        ("twin", "mimic_twin", "hp = 1000\n"),
-        ("kobolds", "mimic_kobolds", "hp = 1000\n"),
-        (
-            "keen",
-            "mimic_hall",
-            "hp = 1000\nstats = { intelligence = 20, willpower = 20 }\n",
-        ),
-    ] {
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!("name = \"{name}\"\nstart_level = \"{level}\"\n{extra}"),
-        );
-    }
-    files
-}
-
-fn content() -> Arc<Content> {
-    Arc::new(Content::load(&files()).expect("fixture content is valid"))
-}
-
-fn world(scenario: &str) -> World {
-    World::new(content(), scenario, None).expect("world")
-}
 
 /// The mimic's actor.
 fn mimic(w: &World) -> ActorId {
@@ -135,7 +73,7 @@ fn below(w: &mut World, x: i32) {
 
 #[test]
 fn a_legend_places_a_disguised_mimic_of_the_chests_level_carrying_its_objects() {
-    let w = world("mimics");
+    let w = hall().world();
     let id = mimic(&w);
     let actor = &w.state.actors[&id];
     assert_eq!(actor.pos, MIMIC);
@@ -144,26 +82,15 @@ fn a_legend_places_a_disguised_mimic_of_the_chests_level_carrying_its_objects() 
     assert!(disguised(&w));
     assert!(!w.state.current().chests.contains_key(&MIMIC), "no chest");
     // A mimic is never locked or trapped, and stands on no chest.
-    let mut bad = files();
-    bad.insert(
-        "levels/mimic_hall.toml",
-        &HALL.replace("mimic = true,", "mimic = true, locked = true,"),
-    );
-    assert!(Content::load(&bad).is_err());
-    let mut bad = files();
-    bad.insert(
-        "levels/mimic_hall.toml",
-        &HALL.replace(
-            "{ terrain = \"floor\", chest = 2, mimic",
-            "{ terrain = \"chest\", chest = 2, mimic",
-        ),
-    );
-    assert!(Content::load(&bad).is_err());
+    let bad = |from: &str, to: &str| hall().edit("levels/scene.toml", from, to).load();
+    assert!(bad("mimic = true,", "mimic = true, locked = true,").is_err());
+    let on_chest = "{ terrain = \"chest\", chest = 2, mimic";
+    assert!(bad("{ terrain = \"floor\", chest = 2, mimic", on_chest).is_err());
 }
 
 #[test]
 fn a_disguised_mimic_is_a_chest_in_every_snapshot() {
-    let (mut w, mut twin) = (world("mimics"), world("twin"));
+    let (mut w, mut twin) = (hall().world(), twin().world());
     for _ in 0..2 {
         let strip = |w: &World| {
             let mut json = dump::json(w, &[Layer::View, Layer::Memory], false);
@@ -191,7 +118,7 @@ fn a_disguised_mimic_is_a_chest_in_every_snapshot() {
 #[test]
 fn a_touch_reveals_it_with_a_free_blow_and_no_time() {
     for actions in ["move:N", "open:N", "kick:N"] {
-        let mut w = world("mimics");
+        let mut w = hall().world();
         below(&mut w, 3);
         let (turn, hp) = (w.state.turn, w.state.player().hp);
         run(&mut w, actions);
@@ -210,7 +137,7 @@ fn a_touch_reveals_it_with_a_free_blow_and_no_time() {
 
 #[test]
 fn knock_reveals_it_without_a_blow_and_spends_the_mana() {
-    let mut w = world("mimics");
+    let mut w = hall().world();
     let content = w.content.clone();
     crate::world::magic::caster_tests::learn(&mut w, "knock");
     let me = w.player_mut();
@@ -222,7 +149,7 @@ fn knock_reveals_it_without_a_blow_and_spends_the_mana() {
     assert!(said(&w, "The coffer lurches: it is a mimicling!"));
     assert!(w.state.player().mana < 40, "the cast paid");
     // The reveal itself strikes no blow (the mimic's own turn may, after).
-    let mut w = world("mimics");
+    let mut w = hall().world();
     let (id, hp) = (mimic(&w), w.state.player().hp);
     w.reveal_mimic(id, super::mimic::Reveal::Knocked, &mut Vec::new());
     assert!(!disguised(&w));
@@ -232,7 +159,7 @@ fn knock_reveals_it_without_a_blow_and_spends_the_mana() {
 #[test]
 fn a_blow_or_harm_reveals_it() {
     // A missile stops at it.
-    let mut w = world("mimics");
+    let mut w = hall().world();
     let content = w.content.clone();
     w.edit_player().inventory.set_stacks(Vec::new(), &content);
     let dagger = w.content().object_id("dagger").expect("dagger");
@@ -243,7 +170,7 @@ fn a_blow_or_harm_reveals_it() {
     assert!(!disguised(&w));
     assert!(said(&w, "The coffer shudders: it is a mimicling!"));
     // A burst.
-    let mut w = world("mimics");
+    let mut w = hall().world();
     let mut events = Vec::new();
     let id = mimic(&w);
     w.hurt(id, 1, Harm::Place, &mut events);
@@ -252,13 +179,17 @@ fn a_blow_or_harm_reveals_it() {
 
 #[test]
 fn searching_and_spot_find_it_out() {
-    let mut w = world("keen");
+    let mut w = hall()
+        .start("stats = { intelligence = 20, willpower = 20 }")
+        .world();
     below(&mut w, 3);
     run(&mut w, "search:100");
     assert!(!disguised(&w));
     assert!(said(&w, "You notice the coffer breathing: a mimicling!"));
     // In passing, only those who notice everything notice it: trained in Spot.
-    let mut w = world("keen");
+    let mut w = hall()
+        .start("stats = { intelligence = 20, willpower = 20 }")
+        .world();
     below(&mut w, 2);
     // Resting: a wait would search.
     run(&mut w, "rest:3m");
@@ -282,7 +213,7 @@ fn searching_and_spot_find_it_out() {
 
 #[test]
 fn chest_wise_sees_a_mimic_it_close_by_and_it_stays_disguised() {
-    let mut w = world("mimics");
+    let mut w = hall().world();
     w.player_takes("chest_wise", None);
     below(&mut w, 6);
     assert!(w.perception().actor_at(MIMIC).is_none(), "too far");
@@ -295,7 +226,7 @@ fn chest_wise_sees_a_mimic_it_close_by_and_it_stays_disguised() {
 #[test]
 fn chest_wise_slips_its_grip() {
     let held = |slick: bool| {
-        let mut w = world("mimics");
+        let mut w = hall().world();
         if slick {
             w.player_takes("chest_wise", None);
         }
@@ -312,7 +243,7 @@ fn chest_wise_slips_its_grip() {
 
 #[test]
 fn it_takes_no_turn_and_no_creature_sets_on_it() {
-    let mut w = world("kobolds");
+    let mut w = kobolds().world();
     let id = mimic(&w);
     let kobold = (w.state.actors.values())
         .find(|a| w.content().creature(a.creature).id == "kobold")
@@ -331,7 +262,7 @@ fn it_takes_no_turn_and_no_creature_sets_on_it() {
 
 #[test]
 fn killed_it_drops_the_chests_loot() {
-    let mut w = world("mimics");
+    let mut w = hall().world();
     let id = mimic(&w);
     let mut events = Vec::new();
     let player = w.state.player;
@@ -348,7 +279,7 @@ fn killed_it_drops_the_chests_loot() {
 
 #[test]
 fn a_disguised_mimic_is_unaware_so_a_sneak_attack_lands() {
-    let mut w = world("mimics");
+    let mut w = hall().world();
     let id = mimic(&w);
     let player = w.state.player;
     assert!(w.unaware(id, player), "disguised, it has seen no one");
@@ -356,7 +287,7 @@ fn a_disguised_mimic_is_unaware_so_a_sneak_attack_lands() {
 
 #[test]
 fn mimics_survive_a_save() {
-    let mut w = world("mimics");
+    let mut w = hall().world();
     below(&mut w, 3);
     run(&mut w, "move:N");
     let bytes = crate::save::encode(&w);
@@ -366,8 +297,8 @@ fn mimics_survive_a_save() {
 
 #[test]
 fn mimics_replay_exactly() {
-    let content = content();
-    let mut w = World::new(content.clone(), "mimics", None).expect("world");
+    let mut w = hall().world();
+    let content = w.content().clone();
     let mut replay = Replay::new(&w);
     for action in parse_actions("move:E*2 move:N move:N wait").expect("actions") {
         w.apply(&action);
@@ -380,7 +311,7 @@ fn mimics_replay_exactly() {
 
 #[test]
 fn the_dumps_hide_it_but_the_dev_layers() {
-    let w = world("mimics");
+    let w = hall().world();
     let view = dump::ascii(&w, &[Layer::View]);
     let truth = dump::ascii(&w, &[Layer::Truth]);
     let row = |dump: &str| dump.lines().nth(3).map(str::to_string).unwrap_or_default();

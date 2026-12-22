@@ -4,11 +4,10 @@
 //! stay hidden; the memory layer shows the marks once the player is back on the map; a replay.
 
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, TerrainId};
+use crate::content::TerrainId;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{run as act, scene, texts};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -205,13 +204,15 @@ fn a_rumour_replays_exactly() {
 #[test]
 fn routes_are_validated() {
     // Only a campaign's dialogue has an overworld to mark.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/dialogue/rmp_wanderer.toml",
-        "[[dialogue]]\nnpc = \"wanderer\"\nlines = [\"x\"]\n\
+    let err = scene("")
+        .file(
+            "data/dialogue/rmp_wanderer.toml",
+            "[[dialogue]]\nnpc = \"wanderer\"\nlines = [\"x\"]\n\
          [[dialogue.topic]]\nid = \"road\"\nname = \"The road\"\nreply = \"r\"\n\
          route = [[0, 0], [1, 0]]\n",
-    );
-    let err = Content::load(&files).expect_err("no overworld").message;
+        )
+        .load()
+        .expect_err("no overworld")
+        .message;
     assert!(err.contains("needs its campaign's overworld"), "{err}");
 }

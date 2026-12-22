@@ -3,8 +3,7 @@
 //! leaving a level do.
 
 use crate::action::Event;
-use crate::content::ContentFiles;
-use crate::test_support::{run, texts};
+use crate::test_support::{run, scene, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -56,33 +55,15 @@ impl Default for Fixture<'_> {
     }
 }
 
-fn level(name: &str, map: &str, rooms: &str, legend: &str) -> String {
-    format!(
-        "name = \"{name}\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{rooms}\
-         [legend]\n{legend}\n"
-    )
-}
-
 fn world_of(f: &Fixture) -> World {
-    let mut files = ContentFiles::builtin();
-    let top = format!(
-        "\"@\" = {{ {}, spawn = \"player\" }}\n\
-         \"k\" = {{ terrain = \"floor\", {} }}\n\
-         \"f\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n",
-        f.stairs, f.k
-    );
-    files.insert("levels/test_top.toml", &level("Top", f.top, "", &top));
-    let below = "\"<\" = { terrain = \"stairs_up\", to = \"test_top\" }\n";
-    files.insert(
-        "levels/test_below.toml",
-        &level("Below", f.below, f.below_rooms, below),
-    );
-    files.insert(
-        "scenarios/test_top.toml",
-        "name = \"T\"\nstart_level = \"test_top\"\nhp = 100\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_top", None).expect("world");
+    let below = (scene(f.below).level(&format!("name = \"Below\"\n{}", f.below_rooms)))
+        .legend('<', "terrain = \"stairs_up\", to = \"scene\"");
+    let mut w = (scene(f.top).level("name = \"Top\"").start("hp = 100"))
+        .legend('@', f.stairs)
+        .legend('k', f.k)
+        .legend('f', "creature = \"kobold\"")
+        .also("test_below", below)
+        .world();
     // Each creature has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(&mut w);
     w
@@ -134,13 +115,13 @@ fn the_one_beside_follows_down_and_up_and_the_one_two_cells_off_stays() {
     let me = w.state.player().pos;
     assert_eq!(w.state.actors[&k].level, "test_below");
     assert_eq!(w.state.actors[&k].pos.chebyshev(me), 1, "beside the player");
-    assert_eq!(w.state.actors[&f].level, "test_top");
+    assert_eq!(w.state.actors[&f].level, "scene");
     assert_eq!(w.state.actors[&f].pos, post, "frozen where it was");
     told(&w, "The kobold follows you down the stairs.");
     // Back up: still beside the player, it comes again.
     run(&mut w, "ascend");
-    assert_eq!(w.state.current_level, "test_top");
-    assert_eq!(w.state.actors[&k].level, "test_top");
+    assert_eq!(w.state.current_level, "scene");
+    assert_eq!(w.state.actors[&k].level, "scene");
     told(&w, "The kobold follows you up the stairs.");
 }
 
@@ -149,8 +130,8 @@ fn a_followed_vault_monster_counts_toward_the_new_levels_cap() {
     use crate::world::creatures::spawn::Spawner;
     let mut w = world();
     let k = beside(&w);
-    let spawner = Spawner::new(1, "test_top", w.state.time, Duration::seconds(60), 0);
-    let top = w.state.levels.get_mut("test_top").expect("top");
+    let spawner = Spawner::new(1, "scene", w.state.time, Duration::seconds(60), 0);
+    let top = w.state.levels.get_mut("scene").expect("top");
     top.record.spawner = Some(Box::new(spawner));
     top.record
         .spawner
@@ -161,7 +142,7 @@ fn a_followed_vault_monster_counts_toward_the_new_levels_cap() {
     run(&mut w, "descend");
     assert_eq!(w.state.actors[&k].level, "test_below");
     assert_eq!(w.hostiles_here(), 1, "it counts on the new level");
-    let top = &w.state.levels["test_top"];
+    let top = &w.state.levels["scene"];
     assert!(
         top.record
             .spawner
@@ -195,7 +176,7 @@ fn a_follower_keeps_its_hit_points_and_statuses_and_hunts_on() {
     assert_eq!(actor.mind.last_seen, Some(w.state.player().pos));
     assert_eq!((actor.mind.noise, actor.mind.post), (None, None));
     assert_eq!(actor.patrol, None, "the old level's beat is no use here");
-    assert_eq!(actor.rare().home.as_deref(), Some("test_top"));
+    assert_eq!(actor.rare().home.as_deref(), Some("scene"));
     assert!(actor.rare().ally.is_none(), "no ally, no order, no retinue");
     assert!(
         !w.unaware(k, w.state.player),
@@ -218,7 +199,7 @@ fn none_kept_still_or_out_of_action_follows() {
         let k = beside(&w);
         afflict(&mut w, k, status);
         run(&mut w, "descend");
-        assert_eq!(w.state.actors[&k].level, "test_top", "{status}");
+        assert_eq!(w.state.actors[&k].level, "scene", "{status}");
     }
 }
 
@@ -243,7 +224,7 @@ fn one_that_has_not_noticed_the_player_stays() {
     actor.noticed.clear();
     actor.mind.last_seen = None;
     run(&mut w, "descend");
-    assert_eq!(w.state.actors[&k].level, "test_top");
+    assert_eq!(w.state.actors[&k].level, "scene");
 }
 
 #[test]
@@ -260,7 +241,7 @@ fn peaceful_ones_keepers_npcs_and_those_who_keep_their_place_stay() {
         let id = beside(&w);
         run(&mut w, "descend");
         assert_eq!(w.state.current_level, "test_below", "{k}");
-        assert_eq!(w.state.actors[&id].level, "test_top", "{k}");
+        assert_eq!(w.state.actors[&id].level, "scene", "{k}");
     }
 }
 
@@ -270,7 +251,7 @@ fn an_npc_stays_though_it_turned_hostile() {
     let k = beside(&w);
     w.state.actors.set_npc(k, Some("someone".into()));
     run(&mut w, "descend");
-    assert_eq!(w.state.actors[&k].level, "test_top");
+    assert_eq!(w.state.actors[&k].level, "scene");
 }
 
 #[test]
@@ -295,7 +276,7 @@ fn a_found_out_mimic_stays() {
     let disguise = w.content.disguise_status().expect("disguised");
     w.edit_actor(id).expect("mimic").effects.remove(disguise);
     run(&mut w, "descend");
-    assert_eq!(w.state.actors[&id].level, "test_top");
+    assert_eq!(w.state.actors[&id].level, "scene");
 }
 
 /// Three around the player, for the room below.
@@ -373,7 +354,7 @@ fn an_ally_keeps_its_place_and_the_follower_stays_behind() {
         run(&mut w, "descend");
         assert_eq!(w.state.actors[&wolf].level, "test_below", "{order}");
         assert_eq!(w.state.actors[&wolf].pos, Pos::new(4, 1), "{order}");
-        assert_eq!(w.state.actors[&k].level, "test_top", "{order}");
+        assert_eq!(w.state.actors[&k].level, "scene", "{order}");
     }
 }
 
@@ -400,7 +381,7 @@ fn it_never_arrives_on_ground_a_hostile_shuns() {
     let k = beside(&w);
     run(&mut w, "descend");
     assert_eq!(w.state.current_level, "test_below");
-    assert_eq!(w.state.actors[&k].level, "test_top");
+    assert_eq!(w.state.actors[&k].level, "scene");
 }
 
 #[test]
@@ -412,7 +393,7 @@ fn it_does_not_come_out_to_the_overworld() {
     let k = beside(&w);
     run(&mut w, "ascend");
     assert_eq!(w.state.current_level, "overworld");
-    assert_eq!(w.state.actors[&k].level, "test_top");
+    assert_eq!(w.state.actors[&k].level, "scene");
     assert!(w.state.actors[&k].rare().home.is_none());
 }
 
@@ -427,7 +408,7 @@ fn it_counts_toward_the_new_levels_cap_and_its_kill_for_its_home() {
     w.hurt(k, 1000, Harm::Actor(player), &mut events);
     assert!(!w.state.actors.contains_key(&k), "dead");
     let kills: Vec<_> = w.state.quests.kills().collect();
-    assert_eq!(kills, [("test_top", "kobold", 1)]);
+    assert_eq!(kills, [("scene", "kobold", 1)]);
 }
 
 #[test]

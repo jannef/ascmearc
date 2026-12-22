@@ -3,10 +3,10 @@
 //! goes through a save as it was.
 
 use crate::action::Breach;
-use crate::content::{Content, ContentFiles, TerrainId};
+use crate::content::TerrainId;
 use crate::geom::Pos;
 use crate::perception::CellView;
-use crate::test_support::{run, stand_at};
+use crate::test_support::{run, scene, stand_at};
 use crate::world::*;
 
 // A lit corridor the player stands in; behind its south wall, out of sight, a room with a
@@ -27,21 +27,11 @@ const IN_THE_ROOM: Pos = Pos { x: 1, y: 3 };
 const IN_THE_CORRIDOR: Pos = Pos { x: 1, y: 1 };
 
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/rooms.toml",
-        &format!(
-            "name = \"Rooms\"\nambient = [255, 255, 255, 0]\nmap = '''{MAP}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"W\" = \"wall\"\n\
-             \"g\" = \"tall_grass\"\n\"S\" = {{ terrain = \"door_closed\", secret = true }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/rooms.toml",
-        "name = \"Rooms\"\nstart_level = \"rooms\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "rooms", None).expect("world")
+    scene(MAP)
+        .legend('W', "terrain = \"wall\"")
+        .legend('g', "terrain = \"tall_grass\"")
+        .legend('S', "terrain = \"door_closed\", secret = true")
+        .world()
 }
 
 fn terrain(w: &World, id: &str) -> TerrainId {

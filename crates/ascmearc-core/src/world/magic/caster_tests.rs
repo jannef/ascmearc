@@ -8,24 +8,17 @@ use crate::character::CharacterSpec;
 use crate::content::{Factor, LevelKind, SpellId, StatusId};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{last, run, said};
+use crate::test_support::{last, run, said, scene};
 use crate::world::*;
 use std::sync::LazyLock;
 
-static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(|| Arc::new(quiet()));
+static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(quiet);
 
-/// The built-in files without the miscast table (`data/miscasts/`): a failed Spellcraft check
+/// The built-in content without the miscast table (`data/miscasts/`): a failed Spellcraft check
 /// befalls nothing, so the tests of a cast's own draws and effects read the cast alone (miscasts
 /// are `miscast_tests.rs`').
-pub(in crate::world) fn files() -> crate::content::ContentFiles {
-    let mut files = crate::content::ContentFiles::builtin();
-    files.remove("data/miscasts/");
-    files
-}
-
-/// The built-in content as [`files`] has it: no miscasts.
-pub(in crate::world) fn quiet() -> Content {
-    Content::load(&files()).expect("content")
+pub(in crate::world) fn quiet() -> Arc<Content> {
+    scene("").without_miscasts().content()
 }
 
 /// A human of `class` in the showcase (seed 7), with their kit, born under no sign, every score

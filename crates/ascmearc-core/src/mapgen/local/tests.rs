@@ -3,10 +3,11 @@ use crate::content::{Turn, Vault, local_area_id};
 use crate::grid::Grid;
 use crate::mapgen::shallows::laid;
 use crate::rng::parse_seed;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, Memo};
 use proptest::prelude::*;
 use std::collections::{BTreeSet, VecDeque};
 use std::fmt::Write as _;
+use std::sync::Arc;
 
 fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
     crate::mapgen::generate(
@@ -16,6 +17,12 @@ fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
         None,
     )
     .expect("generates")
+}
+
+/// [`area`], made once for every test that asks: squares many edges share.
+fn kept_area(seed: u64, cell: Pos) -> Arc<LevelTemplate> {
+    static MADE: Memo<(u64, Pos), LevelTemplate> = Memo::new();
+    MADE.get((seed, cell), || area(seed, cell.x, cell.y))
 }
 
 /// The showcase's square at `(x, y)` as the world makes it (a river's square too).
@@ -621,13 +628,13 @@ fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {
         return Ok(());
     }
     let at = ("showcase", seed);
-    let mine: Vec<Port> = (ports(&CONTENT, at, &a).into_iter())
-        .filter(|p| p.side == side)
-        .collect();
-    let theirs: Vec<Port> = (ports(&CONTENT, at, &b).into_iter())
-        .filter(|p| p.side == side.opposite())
-        .collect();
-    let key = |ps: &[Port]| {
+    static ROUTED: Memo<(u64, Pos), Vec<Port>> = Memo::new();
+    let mine = ROUTED.get((seed, cell), || ports(&CONTENT, at, &a));
+    let mine: Vec<&Port> = mine.iter().filter(|p| p.side == side).collect();
+    let theirs = ROUTED.get((seed, other), || ports(&CONTENT, at, &b));
+    let theirs = (theirs.iter()).filter(|p| p.side == side.opposite());
+    let theirs: Vec<&Port> = theirs.collect();
+    let key = |ps: &[&Port]| {
         ps.iter()
             .map(|p| (p.kind, p.at, p.width))
             .collect::<Vec<_>>()
@@ -640,7 +647,7 @@ fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {
         cell,
         side
     );
-    let (la, lb) = (area(seed, cell.x, cell.y), area(seed, other.x, other.y));
+    let (la, lb) = (kept_area(seed, cell), kept_area(seed, other));
     for (port, there) in mine.iter().zip(&theirs) {
         let (ca, cb) = (port.cells(SIZE), there.cells(SIZE));
         prop_assert_eq!(ca.len(), cb.len());
@@ -864,7 +871,7 @@ fn streams_run_on_from_spring_to_water() {
             loop {
                 let streams = fall.at(cell);
                 let name = local_area_id(cell);
-                let level = area(seed, cell.x, cell.y);
+                let level = kept_area(seed, cell);
                 let ports = ports(&CONTENT, ("showcase", seed), &name);
                 squares += 1;
                 let Some((down, _)) = streams.out else {

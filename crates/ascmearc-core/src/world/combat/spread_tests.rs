@@ -3,48 +3,18 @@
 //! already carrying a hex keeps the longer; her familiar's touch counts while it is beside her.
 
 use crate::action::AttackKind;
-use crate::character::CharacterSpec;
 use crate::combat::Profile;
-use crate::content::{ContentFiles, StatusId};
+use crate::content::StatusId;
 use crate::object::Stack;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
-/// A lit room: the witch, the kobold she cuts beside her, two more within 3 cells of it (2 and
-/// 3 away), and one 4 away.
-const LEVEL: &str = r##"
-name = "Smittestue"
-ambient = [255, 255, 255, 0]
-map = '''
-###########
-#@k.k.k...#
-#....k....#
-#.........#
-###########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/smittestue.toml", LEVEL);
-    files.insert(
-        "scenarios/smittestue.toml",
-        "name = \"Smittestue\"\nstart_level = \"smittestue\"\nhp = 100\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
-/// A human witch in the room, her familiar beside her.
+/// A human witch in a lit room, her familiar beside her: the kobold she cuts beside her, two
+/// more within 3 cells of it (2 and 3 away), and one 4 away.
 fn world() -> World {
-    let spec: CharacterSpec = "human,witch".parse().expect("a character");
-    let mut w =
-        World::with_character(CONTENT.clone(), "smittestue", Some(3), Some(&spec)).expect("world");
+    let room = scene("###########\n#@k.k.k...#\n#....k....#\n#.........#\n###########");
+    let room = room.legend('k', "creature = \"kobold\"").start("hp = 100");
+    let mut w = room.character("human,witch").seed(3).world();
     w.give_familiar();
     w
 }

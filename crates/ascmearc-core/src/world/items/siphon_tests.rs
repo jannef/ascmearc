@@ -7,11 +7,10 @@
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::Strike;
-use crate::content::ContentFiles;
 use crate::damage::Damage;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::run;
+use crate::test_support::{run, scene};
 use crate::world::classes::class_active_tests::beside;
 use crate::world::magic::spell::Caster;
 use crate::world::*;
@@ -36,9 +35,9 @@ tiers = [{ level = 1, min = 1, max = 2 }]
 "#;
 
 fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/affixes/zz_fixture.toml", AFFIXES);
-    Arc::new(Content::load(&files).expect("fixture affixes are valid"))
+    scene("")
+        .file("data/affixes/zz_fixture.toml", AFFIXES)
+        .content()
 }
 
 /// A human ranger in the showcase (seed 7) with their kit (a short bow, arrows, stamina), born

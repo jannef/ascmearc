@@ -4,11 +4,8 @@
 //! eye for traps notices them in passing.
 
 use crate::combat::Category;
-use crate::content::ContentFiles;
-use crate::test_support::draws;
-use crate::test_support::run;
+use crate::test_support::{CONTENT, Scene, draws, run, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// Test races beside the built-in ones, each with one gift.
 const RACES: &str = r##"
@@ -85,79 +82,51 @@ const ROOM: &str = "\
 #######
 ";
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    // The raced rows (the wizard's; the bard's) name every race: the test races
-    // start as humans do.
+/// `map` beside the test races, who start as humans do: the raced rows (the wizard's; the
+/// bard's) name every race.
+fn raced(map: &str) -> Scene {
     let ids: Vec<String> = (RACES.lines())
         .filter_map(|l| l.strip_prefix("id = "))
         .map(|id| format!(", {id}"))
         .collect();
-    files.edit_table("classes", |text| {
-        let human = format!("races = [\"human\"{}", ids.concat());
-        text.replace("races = [\"human\"", &human)
-    });
-    files.edit_table("races", |text| format!("{text}{RACES}"));
-    files.insert(
-        "levels/racetest.toml",
-        &format!(
-            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n{ROOM}'''\n\n\
-             [legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\", objects = [\"bread\"] }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/racetest.toml",
-        "name = \"Room\"\nstart_level = \"racetest\"\nhp = 30\n",
-    );
-    files.insert(
-        "levels/glaretest.toml",
-        &format!(
-            "name = \"Corridor\"\nambient = [60, 60, 60, 0]\nmap = '''\n{CORRIDOR}'''\n\n\
-             [legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"B\" = {{ terrain = \"floor\", light = \"brazier\" }}\n"
-        ),
-    );
-    // A secret door west of the player, a hidden alarm trap east.
-    files.insert(
-        "levels/traptest.toml",
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n#S@a#\n#####\n'''\n\n\
-         [legend]\n\
-         \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-         \"S\" = { terrain = \"door_closed\", secret = 1 }\n\
-         \"a\" = { terrain = \"floor\", trap = \"alarm\" }\n",
-    );
-    files.insert(
-        "scenarios/traptest.toml",
-        "name = \"Hall\"\nstart_level = \"traptest\"\nhp = 30\n",
-    );
-    files.insert(
-        "scenarios/glaretest.toml",
-        "name = \"Corridor\"\nstart_level = \"glaretest\"\nhp = 30\n",
-    );
-    files
+    let human = format!("races = [\"human\"{}", ids.concat());
+    let raced = scene(map.trim_end()).edit("classes", "races = [\"human\"", &human);
+    let races = crate::content::ContentFiles::builtin().table_text("races") + RACES;
+    raced.file("data/races.toml", &races).start("hp = 30")
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
+fn room() -> Scene {
+    raced(ROOM).legend('@', "objects = [\"bread\"]")
+}
+
+fn glare() -> Scene {
+    let corridor = raced(CORRIDOR).level("ambient = [60, 60, 60, 0]");
+    corridor.legend('B', "light = \"brazier\"")
+}
+
+/// A secret door west of the player, a hidden alarm trap east.
+fn trap() -> Scene {
+    let hall = raced("#####\n#S@a#\n#####").legend('S', "terrain = \"door_closed\", secret = 1");
+    hall.legend('a', "trap = \"alarm\"")
+}
 
 /// A run in the room as a `race` warrior.
 fn world(race: &str) -> World {
-    world_in("racetest", race)
+    world_in(room(), race)
 }
 
-/// A run of `scenario` as a `race` warrior.
-fn world_in(scenario: &str, race: &str) -> World {
-    seeded(scenario, race, 1)
+/// A run of `scene` as a `race` warrior.
+fn world_in(scene: Scene, race: &str) -> World {
+    seeded(scene, race, 1)
 }
 
-/// A run of `scenario` as a `race` warrior, from `seed`, born under no sign (so a sign's gifts,
+/// A run of `scene` as a `race` warrior, from `seed`, born under no sign (so a sign's gifts,
 /// leave the race's rules alone).
-fn seeded(scenario: &str, race: &str, seed: u64) -> World {
-    let spec: CharacterSpec = format!("{race},warrior").parse().expect("spec");
-    let mut w =
-        World::with_character(CONTENT.clone(), scenario, Some(seed), Some(&spec)).expect("world");
+fn seeded(scene: Scene, race: &str, seed: u64) -> World {
+    let mut w = scene
+        .character(&format!("{race},warrior"))
+        .seed(seed)
+        .world();
     crate::test_support::born_under(&mut w, None);
     w
 }
@@ -182,7 +151,7 @@ fn a_races_natural_armour_adds_to_defence_and_protection() {
     let soak = scaled.state.player().soaked_by(scaled.content(), race);
     assert_eq!(soak, Some("scales"));
     // Without a character, the player goes by their creature type: no hide.
-    let plain = World::new(CONTENT.clone(), "racetest", Some(1)).expect("world");
+    let plain = room().seed(1).world();
     assert_eq!(plain.protection_of(plain.state.player).base, 0);
 }
 
@@ -205,7 +174,7 @@ fn a_races_resistances_shrink_what_the_player_takes_and_are_told_in_words() {
 
 #[test]
 fn strong_light_dazzles_light_blind_eyes_cutting_sight_and_to_hit() {
-    let mut w = world_in("glaretest", "blind");
+    let mut w = world_in(glare(), "blind");
     let me = w.state.player;
     let far = Pos::new(1, 1);
     // In the dim end, the corridor is seen to the brazier.
@@ -229,7 +198,7 @@ fn strong_light_dazzles_light_blind_eyes_cutting_sight_and_to_hit() {
     assert!(said(&w, "Your eyes adjust to the dimmer light."));
     assert!(w.perception().is_visible(Pos::new(13, 1)));
     // Other eyes are never dazzled.
-    let mut human = world_in("glaretest", "human");
+    let mut human = world_in(glare(), "human");
     run(&mut human, "move:E*8");
     assert!(!human.perception().dazzled());
     assert!(human.perception().is_visible(far));
@@ -246,7 +215,7 @@ fn a_races_disease_bonus_wins_checks_against_catching_a_disease() {
     let caught = |race: &str| {
         (0..40)
             .filter(|&seed| {
-                let mut w = seeded("racetest", race, seed);
+                let mut w = seeded(room(), race, seed);
                 let me = w.state.player;
                 w.expose(me, fever, None)
             })
@@ -288,14 +257,14 @@ fn a_stomach_for_rotten_food_eats_it_unharmed() {
 #[test]
 fn an_eye_for_traps_notices_traps_in_passing_but_not_secret_doors() {
     // One check a turn for the trap beside them, none for the secret door.
-    let mut w = world_in("traptest", "trapwise");
+    let mut w = world_in(trap(), "trapwise");
     let checked = |w: &World| draws(w) + 1;
     let once = checked(&w);
     // A turn of rest: a wait would search.
     run(&mut w, "rest:6s");
     assert_eq!(draws(&w), once, "one check, for the trap");
     // A warrior of a race without the eye notices neither.
-    let mut human = world_in("traptest", "human");
+    let mut human = world_in(trap(), "human");
     let before = draws(&human);
     run(&mut human, "rest:6s");
     assert_eq!(draws(&human), before, "no check at all");
@@ -314,9 +283,7 @@ fn the_evil_races_start_callous_or_evil_with_a_neutral_class() {
         ("ratfolk", Band::Callous),
     ] {
         // Before the stars: the race's part alone (a warrior's is 0) falls in its band.
-        let spec: CharacterSpec = format!("{race},warrior").parse().expect("spec");
-        let w = World::with_character(CONTENT.clone(), "racetest", Some(1), Some(&spec))
-            .expect("world");
+        let w = room().character(&format!("{race},warrior")).seed(1).world();
         let sign = (w.character().and_then(|c| c.sign.as_ref())).expect("a sign");
         let nudge = CONTENT.horoscope().alignment(sign);
         let mut theirs = w.state().player().clone();

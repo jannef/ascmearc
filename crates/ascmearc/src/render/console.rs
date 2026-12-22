@@ -6,6 +6,7 @@
 //! for the grid shader.
 
 use ascmearc_core::color::Rgb;
+use glam::IVec2;
 
 /// One console cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,6 +91,8 @@ pub struct Console {
     /// The panels made glass since the last clear ([`Console::glaze`]): each one's index in
     /// `panels` and its background.
     glass: Vec<(usize, Rgb)>,
+    /// The cells whose glyph is not shown ([`Console::hide`]), by index, sorted.
+    hidden: Vec<usize>,
     /// What did not fit since the last clear.
     overflows: Vec<Overflow>,
     /// Set when cells change; cleared when the frame takes them (`Rendering::compose`).
@@ -236,9 +239,35 @@ impl Console {
             .then(|| (y as u32 * self.cols + x as u32) as usize)
     }
 
-    /// The cell at `(x, y)`; `None` if it is out of range or transparent.
+    /// The cell at `(x, y)` as it shows, a hidden glyph blank; `None` if it is out of range or
+    /// transparent.
     pub fn get(&self, x: i32, y: i32) -> Option<Cell> {
-        self.index(x, y).and_then(|i| self.cells[i])
+        let i = self.index(x, y)?;
+        let mut cell = self.cells[i]?;
+        if self.hidden.binary_search(&i).is_ok() {
+            cell.ch = ' ';
+        }
+        Some(cell)
+    }
+
+    /// The hidden cells ([`Console::hide`]), as indices of [`Console::cells`], sorted.
+    pub fn hidden(&self) -> &[usize] {
+        &self.hidden
+    }
+
+    /// Hides the glyphs of `cells`, where glyphs on the free-glyph layer stand in for them, and
+    /// shows every other: the cells keep what was drawn into them, so a glyph comes back, and
+    /// casts its shadow meanwhile, without drawing the console again.
+    pub fn hide(&mut self, cells: &[IVec2]) {
+        let mut hidden: Vec<usize> = (cells.iter())
+            .filter_map(|at| self.index(at.x, at.y))
+            .collect();
+        hidden.sort_unstable();
+        hidden.dedup();
+        if self.hidden != hidden {
+            self.hidden = hidden;
+            self.dirty = true;
+        }
     }
 
     /// Recolours the glyph of the cell at `(x, y)`, keeping everything else of it; nothing for
@@ -331,19 +360,6 @@ impl Console {
             && self.ground[i] != ground
         {
             self.ground[i] = ground;
-            self.dirty = true;
-        }
-    }
-
-    /// Removes the glyph at `(x, y)` but keeps the background, e.g. where a glyph on the
-    /// free-glyph layer stands in for it.
-    pub fn clear_glyph(&mut self, x: i32, y: i32) {
-        if let Some(i) = self.index(x, y)
-            && let Some(cell) = &mut self.cells[i]
-        {
-            cell.ch = ' ';
-            self.anims[i] = CellAnim::STILL;
-            self.shine[i] = [0; 2];
             self.dirty = true;
         }
     }
@@ -497,16 +513,28 @@ mod tests {
         c.put(0, 0, Cell::BLANK);
         c.animate(0, 0, wave);
         assert_eq!(c.anims()[0], wave);
-        // A new cell is still unless animated again; a cleared glyph stops animating.
+        // A new cell is still unless animated again.
         c.put(0, 0, Cell::BLANK);
         assert_eq!(c.anims()[0], CellAnim::STILL);
-        c.animate(0, 0, wave);
-        c.clear_glyph(0, 0);
-        assert_eq!(c.anims()[0], CellAnim::STILL);
-        assert_eq!(c.get(0, 0).map(|cell| cell.ch), Some(' '));
-        // Clearing a transparent cell's glyph leaves it transparent.
-        c.clear_glyph(1, 0);
-        assert_eq!(c.get(1, 0), None);
+    }
+
+    /// A hidden glyph reads blank and comes back; only a changed list is sent.
+    #[test]
+    fn a_hidden_glyph_comes_back() {
+        let mut c = Console::default();
+        c.resize(2, 1);
+        c.print(0, 0, "a", Rgb::WHITE);
+        let shown = |c: &Console| [0, 1].map(|x| c.get(x, 0).map(|cell| cell.ch));
+        let [at, clear, off] = [0, 1, 2].map(|x| IVec2::new(x, 0));
+        for (cells, ch, sent) in [
+            (vec![clear, at, off, at], ' ', true),
+            (vec![at, clear], ' ', false),
+            (vec![], 'a', true),
+        ] {
+            c.dirty = false;
+            c.hide(&cells);
+            assert_eq!((shown(&c), c.dirty), ([Some(ch), None], sent), "{cells:?}");
+        }
     }
 
     #[test]

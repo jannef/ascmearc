@@ -23,17 +23,20 @@ traps_per_level = [3, 5]
 loot = [2, 5]
 purse = { gems = { chance = 18 } }
 chests = { chance = 40, count = [1, 2] }
-# Danger 12 on the first floor, 4 more a floor, and half the player's levels past 10, at most 30
-# more, read as each floor is made: a level-1 fool meets lemures and dretches, a level-40 one
-# hezrous and bone devils. The folk keep their own factions, so demons and devils fight each
-# other on its floors (the Blood War); only what a gate calls is `loosed`. None of them strays out
-# of a Pit, and nothing strays in.
+# Danger 12 on the first floor, 4 more a floor, and half the player's levels past 10, never above 46
+# in all, read as each floor is made: a level-1 fool meets lemures and dretches, a level-40 one
+# hezrous and bone devils, a level-60 one mariliths and arcanaloths. The loot is of the same danger.
+# The folk reach level 46, the highest danger: a draw deeper than any of them can answer comes from
+# the generic list, which is no fiends. The folk keep their own factions, so demons and devils
+# fight each other on its floors (the Blood War); only what a gate calls is `loosed`. None of them
+# strays out of a Pit, and nothing strays in.
 # The Pits: hell's iron, and the gold that brings so many there (data/mining.toml).
 ores = ["iron", "gold"]
-danger = { base = 12, per_depth = 4, player = { percent = 50, from = 10, max = 30 } }
+danger = { base = 12, per_depth = 4, player = { percent = 50, from = 10, max = 46 } }
 population = ["lemure", "dretch", "imp", "quasit", "hell_hound", "bearded_devil", "nightmare",
   "mezzoloth", "balgura", "barbed_devil", "incubus", "succubus", "chasme", "canoloth", "hezrou",
-  "bone_devil", "night_hag", "vrock", "nycaloth", "erinyes"]
+  "bone_devil", "night_hag", "vrock", "nycaloth", "erinyes", "cambion", "marilith", "chain_devil",
+  "glabrezu", "arcanaloth"]
 stray = 0
 above_danger = 10
 # A forgotten floor keeps no trade, as Grundlēas's.

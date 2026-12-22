@@ -6,39 +6,11 @@
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::action::Rest;
-use crate::character::CharacterSpec;
 use crate::combat::Strike;
-use crate::content::{Build, ClassActive, ContentFiles, ResourceId};
-use crate::test_support::scene;
-use crate::test_support::{Rolled, last, rig_blow, run};
+use crate::content::{Build, ClassActive, ResourceId};
+use crate::test_support::{Rolled, Scene, last, refused, rig_blow, run, scene};
 use crate::time::Duration;
 use crate::world::*;
-
-// A lit hall without creatures; a den with a kobold east of the player.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#@......#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"##;
-
-const DEN: &str = r##"
-name = "Den"
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#@k.#
-#####
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
 
 // Grit builds on everything a fight brings and never changes over time.
 const GRIT: &str = "\n[[resource]]\nid = \"grit\"\nname = \"Grit\"\nshort = \"Grit\"\nmax = 1000\n\
@@ -49,37 +21,28 @@ const GRIT: &str = "\n[[resource]]\nid = \"grit\"\nname = \"Grit\"\nshort = \"Gr
 const POISE: &str = "\n[[resource]]\nid = \"poise\"\nname = \"Poise\"\nshort = \"Poise\"\nmax = 10\n\
                      regenerates = 6\nresting = false\n";
 
-/// The built-in content with the hall, the den, a scenario of each, Grit, and Poise; Rage costs 6
-/// Poise when `costly`.
-fn content(costly: bool) -> Arc<Content> {
-    let mut files = scene("").without_hunger().files();
+/// `map`, lit, with Grit and Poise; Rage costs 6 Poise when `costly`.
+fn pools(map: &str, costly: bool) -> Scene {
     // Stamina, held by everyone, held only once granted here: these are the granted pools.
     let resources =
         include_str!("../../../../../assets/data/resources.toml").replace("everyone = true\n", "");
-    files.insert("data/resources.toml", &format!("{resources}{GRIT}{POISE}"));
-    files.insert("levels/hall.toml", HALL);
-    files.insert("levels/den.toml", DEN);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n",
-    );
-    files.insert(
-        "scenarios/den.toml",
-        "name = \"Den\"\nstart_level = \"den\"\nhp = 1000\n",
-    );
+    let mut pools = (scene(map).without_hunger())
+        .file("data/resources.toml", &format!("{resources}{GRIT}{POISE}"))
+        .legend('k', "creature = \"kobold\"");
     if costly {
         let rage = include_str!("../../../../../assets/data/talents/rage.toml");
         let costly = rage.replace(
             "systems = [",
             "resource = { id = \"poise\", cost = 6 }\nsystems = [",
         );
-        files.insert("data/talents/rage.toml", &costly);
+        pools = pools.file("data/talents/rage.toml", &costly);
     }
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    pools
 }
 
-fn world(scenario: &str) -> World {
-    World::new(content(false), scenario, None).expect("world")
+/// A hall without creatures.
+fn hall() -> Scene {
+    pools("#########\n#@......#\n#########", false)
 }
 
 fn id(w: &World, name: &str) -> ResourceId {
@@ -101,7 +64,7 @@ fn set(w: &mut World, name: &str, value: u16) {
 
 #[test]
 fn granting_holds_it_at_its_start_and_takes_no_time() {
-    let mut w = world("hall");
+    let mut w = hall().world();
     assert!(
         w.perception().own_resources().is_empty(),
         "nobody starts with one"
@@ -130,7 +93,7 @@ fn granting_holds_it_at_its_start_and_takes_no_time() {
 
 #[test]
 fn rage_decays_a_point_a_base_turn_and_ends_at_zero_with_its_bar() {
-    let mut w = world("hall");
+    let mut w = hall().world();
     run(&mut w, "resource:rage wait");
     assert_eq!(held(&w, "rage"), Some(11), "a wait is a base turn");
     run(&mut w, "wait*10");
@@ -157,7 +120,7 @@ fn rage_decays_a_point_a_base_turn_and_ends_at_zero_with_its_bar() {
 #[test]
 fn it_makes_no_difference_how_time_is_cut_up() {
     let by = |actions: &str| {
-        let mut w = world("hall");
+        let mut w = hall().world();
         run(&mut w, "resource:rage resource:stamina resource:poise");
         set(&mut w, "stamina", 1);
         set(&mut w, "poise", 2);
@@ -172,7 +135,7 @@ fn it_makes_no_difference_how_time_is_cut_up() {
     assert_eq!(waits.1, rests.1, "the same time passed");
     let get =
         |pools: &crate::resource::Pools, w: &World, n: &str| pools.get(id(w, n)).map(|p| p.value);
-    let w = world("hall");
+    let w = hall().world();
     assert_eq!(get(&waits.0, &w, "rage"), Some(2));
     assert_eq!(
         get(&rests.0, &w, "rage"),
@@ -198,7 +161,7 @@ fn it_makes_no_difference_how_time_is_cut_up() {
         "none back while resting"
     );
     // One long rest and many short waits end the rage at the same moment.
-    let mut w = world("hall");
+    let mut w = hall().world();
     run(&mut w, "resource:rage");
     w.apply(&Action::Rest(Rest::For(Duration::seconds(71))));
     assert_eq!(held(&w, "rage"), Some(1));
@@ -208,7 +171,7 @@ fn it_makes_no_difference_how_time_is_cut_up() {
 
 #[test]
 fn a_regenerating_resource_stays_at_its_maximum_and_never_ends() {
-    let mut w = world("hall");
+    let mut w = hall().world();
     run(&mut w, "resource:poise");
     assert_eq!(held(&w, "poise"), Some(10), "it starts full");
     run(&mut w, "wait*5");
@@ -233,7 +196,7 @@ fn a_regenerating_resource_stays_at_its_maximum_and_never_ends() {
 
 #[test]
 fn spending_is_refused_when_short_and_ends_one_that_ends_at_zero() {
-    let mut w = world("hall");
+    let mut w = hall().world();
     let player = w.state.player;
     let (rage, poise) = (id(&w, "rage"), id(&w, "poise"));
     let mut events = Vec::new();
@@ -269,7 +232,7 @@ fn spending_is_refused_when_short_and_ends_one_that_ends_at_zero() {
 
 #[test]
 fn several_resources_are_held_at_once_in_resource_order() {
-    let mut w = world("hall");
+    let mut w = hall().world();
     run(&mut w, "resource:inspiration resource:rage resource:poise");
     let order: Vec<String> = (w.perception().own_resources().iter())
         .map(|r| w.content().resource(r.resource).id.clone())
@@ -288,7 +251,7 @@ fn several_resources_are_held_at_once_in_resource_order() {
 
 #[test]
 fn events_build_what_is_held_up_to_its_maximum() {
-    let mut w = world("hall");
+    let mut w = hall().world();
     let player = w.state.player;
     w.gain_resource(player, Build::Kill);
     assert!(
@@ -312,7 +275,7 @@ fn events_build_what_is_held_up_to_its_maximum() {
 
 #[test]
 fn rage_builds_on_hits_taken_criticals_and_kills_but_not_on_hits_dealt() {
-    let mut w = world("hall");
+    let mut w = hall().world();
     let player = w.state.player;
     run(&mut w, "resource:rage");
     w.gain_resource(player, Build::Hit);
@@ -338,9 +301,10 @@ fn rage_builds_on_hits_taken_criticals_and_kills_but_not_on_hits_dealt() {
     );
 }
 
-/// The den holding Grit (none yet), its kobold with `hp` hit points: the world, the kobold.
+/// A den with a kobold east of the player, holding Grit (none yet), its kobold with `hp` hit
+/// points: the world, the kobold.
 fn den_with_grit(hp: i32) -> (World, ActorId) {
-    let mut w = World::new(content(false), "den", Some(3)).expect("world");
+    let mut w = pools("#####\n#@k.#\n#####", false).seed(3).world();
     run(&mut w, "resource:grit");
     let kobold = *(w.state.actors.keys())
         .find(|&&id| id != w.state.player)
@@ -410,8 +374,8 @@ fn a_kill_builds_fifty() {
 
 #[test]
 fn a_class_active_that_costs_a_resource_is_unavailable_without_it_and_spends_it() {
-    let spec: CharacterSpec = "human,berserker".parse().expect("spec");
-    let mut w = World::with_character(content(true), "hall", None, Some(&spec)).expect("world");
+    let hall = pools("#########\n#@......#\n#########", true);
+    let mut w = hall.character("human,berserker").world();
     let rage = Ability::Class(ClassActive::Rage);
     let poise = id(&w, "poise");
     let me = w.state.player();
@@ -449,32 +413,19 @@ fn a_class_active_that_costs_a_resource_is_unavailable_without_it_and_spends_it(
 
 #[test]
 fn a_cost_must_name_a_resource() {
-    let mut files = ContentFiles::builtin();
-    let rage = include_str!("../../../../../assets/data/talents/rage.toml");
-    let bad = rage.replace("systems = [", "resource = { id = \"mirth\" }\nsystems = [");
-    files.insert("data/talents/rage.toml", &bad);
-    let err = Content::load(&files)
-        .expect_err("unknown resource")
-        .to_string();
-    assert!(err.contains("mirth"), "{err}");
-}
-
-#[test]
-fn a_zeal_resource_is_unknown() {
-    let mut files = ContentFiles::builtin();
-    let rage = include_str!("../../../../../assets/data/talents/rage.toml");
-    let bad = rage.replace(
-        "systems = [",
-        "resource = { id = \"zeal\", cost = 3 }\nsystems = [",
-    );
-    files.insert("data/talents/rage.toml", &bad);
-    let err = Content::load(&files).expect_err("zeal is gone").to_string();
-    assert!(err.contains("unknown resource `zeal`"), "{err}");
+    let row = |cost, said| ("data/talents/rage.toml", "systems = [", cost, said);
+    refused(&[
+        row("resource = { id = \"mirth\" }\nsystems = [", "mirth"),
+        row(
+            "resource = { id = \"zeal\", cost = 3 }\nsystems = [",
+            "unknown resource `zeal`",
+        ),
+    ]);
 }
 
 #[test]
 fn creatures_are_shown_none_and_the_dumps_show_the_players_own() {
-    let mut w = world("hall");
+    let mut w = hall().world();
     run(&mut w, "resource:rage resource:poise wait");
     let header = crate::dump::ascii(&w, &[]);
     assert!(
@@ -498,21 +449,20 @@ fn creatures_are_shown_none_and_the_dumps_show_the_players_own() {
 
 #[test]
 fn resources_are_saved_and_hashed_and_replay() {
-    let content = content(false);
-    let w = World::new(content.clone(), "hall", None).expect("world");
+    let w = hall().world();
     let (w, _) = crate::test_support::replays_and_saves(
         w,
         "resource:rage resource:poise wait*2 rest:30s wait*8",
     );
     assert_eq!(held(&w, "rage"), None, "it ran out");
     assert_eq!(held(&w, "poise"), Some(10));
-    let mut other = World::new(content.clone(), "hall", None).expect("world");
+    let mut other = hall().world();
     run(&mut other, "resource:rage wait wait");
     let state = other.state().clone();
-    let restored = World::from_state(content.clone(), state).expect("restores");
+    let restored = World::from_state(other.content.clone(), state).expect("restores");
     assert_eq!(restored.state_hash(), other.state_hash());
     assert_eq!(held(&restored, "rage"), Some(10));
-    let mut plain = World::new(content.clone(), "hall", None).expect("world");
+    let mut plain = hall().world();
     run(&mut plain, "wait wait");
     assert_ne!(
         plain.state_hash(),

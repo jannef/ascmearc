@@ -5,64 +5,43 @@
 
 use super::super::enchant::{EnchantBand, enchant_out_for_test};
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, Rarity};
+use crate::content::Rarity;
 use crate::magic::{Affix, Magic, Quality};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::Trained;
-use crate::stats::{PerStat, Stats};
-use crate::test_support::{last_text as last, run as apply, said_text as said};
+use crate::test_support::{Scene, last_text as last, run as apply, said_text as said, scene};
+use crate::world::crafting::rigged::at_bench;
 use crate::world::*;
 use std::sync::LazyLock;
 
-const ROOM: &str = "\
+/// A room, a long sword and four red crystals east of the player. A wizard is always trained in
+/// Enchanting, for the replay.
+fn bench() -> Scene {
+    scene(
+        "
 #########
 #.......#
 #.@.....#
 #.......#
-#########
-";
+#########",
+    )
+    .level("ambient = [120, 120, 120, 0]")
+    .level("[[item]]\nat = [3, 2]\nobject = \"long_sword\"")
+    .level("[[item]]\nat = [3, 2]\nobject = \"crystal_red\"\ncount = 4")
+    .edit(
+        "classes",
+        "enchanting = { chance = 30,",
+        "enchanting = { chance = 100,",
+    )
+}
 
-/// The built-in content with [`ROOM`]: a long sword and four red crystals lie east of the
-/// player. A wizard is always trained in Enchanting, for the replay.
-static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("classes", |text| {
-        text.replace(
-            "enchanting = { chance = 30,",
-            "enchanting = { chance = 100,",
-        )
-    });
-    files.insert(
-        "levels/test_seal.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             [[item]]\nat = [3, 2]\nobject = \"long_sword\"\n\
-             [[item]]\nat = [3, 2]\nobject = \"crystal_red\"\ncount = 4\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_seal.toml",
-        "name = \"T\"\nstart_level = \"test_seal\"\n\
-         character = { race = \"human\", class = \"commoner\" }\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
+static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| bench().content());
 
 /// The room; the player carries nothing, Enchanting 100, every score 10, `seed` their fate.
 fn world(seed: u64) -> World {
-    let mut w = World::new(FIXTURE.clone(), "test_seal", Some(seed)).expect("world");
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
-    let id = w.content.skill_id("enchanting").expect("enchanting");
+    let mut w = at_bench(bench(), false, seed);
+    let id = w.content.skill_id("enchanting").expect("Enchanting");
     let mut all: Vec<_> = (w.player_mut().skills.iter())
         .filter(|(s, _)| *s != id)
         .collect();
@@ -493,9 +472,7 @@ fn imbues_seals_are_paid_by_the_first_crystal_of_their_colour() {
 
 #[test]
 fn a_sealed_kindle_replays() {
-    let wizard: crate::character::CharacterSpec = "human,wizard".parse().expect("spec");
-    let mut w =
-        World::with_character(FIXTURE.clone(), "test_seal", Some(5), Some(&wizard)).expect("world");
+    let mut w = bench().character("human,wizard").seed(5).world();
     let mut replay = Replay::new(&w);
     for action in parse_actions("move:E pickup").expect("actions") {
         w.apply(&action);

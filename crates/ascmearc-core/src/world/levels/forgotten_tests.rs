@@ -155,11 +155,11 @@ fn what_a_thief_carries_or_wears_a_chest_and_a_statue_hold_all_come_off() {
 
 #[test]
 fn a_campaign_without_a_lost_and_found_drops_them_at_the_players_feet() {
-    let mut files = crate::content::ContentFiles::builtin();
     // The Ascmearc's own, without `lost_and_found`.
     let text = "id = \"ascmearc\"\nname = \"The Ascmearc\"\nstart = \"ascmearc\"\n";
-    files.insert("campaigns/ascmearc/campaign.toml", text);
-    let content = std::sync::Arc::new(Content::load(&files).expect("content"));
+    let content = crate::test_support::scene("")
+        .file("campaigns/ascmearc/campaign.toml", text)
+        .content();
     let mut w = World::new(content, BRANCH, Some(3)).expect("world");
     run(&mut w, "wish:sealed_letter drop:b");
     jump(&mut w, 2);
@@ -233,13 +233,14 @@ fn a_wanted_unique_on_a_forgotten_floor_counts_as_slain() {
 /// come again.
 #[test]
 fn another_campaigns_kill_quest_wants_no_unique() {
-    let mut files = crate::content::ContentFiles::builtin();
-    files.insert(
-        "campaigns/showcase/data/quests/far.toml",
-        "[[quest]]\nid = \"far\"\nname = \"Far\"\ngiver = \"gardener\"\ntype = \"kill\"\n\
-         target = \"demilich\"\noffer = \"O.\"\naccept = \"A.\"\nreminder = \"R.\"\ndone = \"D.\"\n",
-    );
-    let content = std::sync::Arc::new(crate::content::Content::load(&files).expect("loads"));
+    let content = crate::test_support::scene("")
+        .file(
+            "campaigns/showcase/data/quests/far.toml",
+            "[[quest]]\nid = \"far\"\nname = \"Far\"\ngiver = \"gardener\"\n\
+             type = \"kill\"\ntarget = \"demilich\"\noffer = \"O.\"\naccept = \"A.\"\n\
+             reminder = \"R.\"\ndone = \"D.\"\n",
+        )
+        .content();
     let mut w = World::new(content, BRANCH, Some(5)).expect("world");
     far_away(&mut w, "demilich", None);
     jump(&mut w, 2);

@@ -4,8 +4,7 @@
 //! (peaceful kobolds) with fixture spells and talents (the druid's calls themselves:
 //! `caster_tests.rs`).
 
-use crate::content::ContentFiles;
-use crate::test_support::{last as last_said, run, said};
+use crate::test_support::{Scene, last as last_said, run, said, scene};
 use crate::world::*;
 
 /// Two rats for five minutes, three of them at once.
@@ -82,22 +81,20 @@ effects = [{ kind = "summon_bias", tag = "vermin", weight = 0 }]
 systems = ["allies"]
 "#;
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    for (path, text) in [
+fn fixtures() -> Scene {
+    [
         ("data/spells/zz_call_rats.toml", RATS),
         ("data/spells/zz_call_one.toml", ONE),
         ("data/spells/zz_call_mixed.toml", MIXED),
         ("data/spells/zz_hard.toml", HARD),
         ("data/talents/zz_summons.toml", TALENTS),
-    ] {
-        files.insert(path, text);
-    }
-    files
+    ]
+    .into_iter()
+    .fold(scene(""), |s, (path, text)| s.file(path, text))
 }
 
 fn content() -> Arc<Content> {
-    Arc::new(Content::load(&files()).expect("the fixtures load"))
+    fixtures().content()
 }
 
 /// The buffs and hexes hall, the player knowing the fixture calls.
@@ -274,10 +271,8 @@ fn a_slain_call_leaves_no_corpse_and_nothing_else() {
 #[test]
 fn a_summon_spell_is_checked_as_it_loads() {
     let refused = |text: &str, says: &str| {
-        let mut files = files();
-        files.insert("data/spells/zz_bad.toml", text);
-        let err = Content::load(&files).expect_err("refused");
-        assert!(err.message.contains(says), "{says}: {}", err.message);
+        let err = fixtures().file("data/spells/zz_bad.toml", text).refusal();
+        assert!(err.contains(says), "{says}: {err}");
     };
     let call = |effect: &str, more: &str| {
         format!(
@@ -324,16 +319,10 @@ fn a_summon_spell_is_checked_as_it_loads() {
             .replace("zz_hard", "zz_bad"),
         "`count` is for a `summon` spell's count",
     );
-    let mut files = files();
-    files.insert(
-        "data/spells/zz_good.toml",
-        &call(
-            fine,
-            "[spell.grows]\ncount = \"willpower 14 1d2, 18 2d2\"\ndegrees = \"presence 14 8\"\n",
-        )
-        .replace("zz_bad", "zz_good"),
-    );
-    let content = Content::load(&files).expect("loads");
+    let grows =
+        "[spell.grows]\ncount = \"willpower 14 1d2, 18 2d2\"\ndegrees = \"presence 14 8\"\n";
+    let good = call(fine, grows).replace("zz_bad", "zz_good");
+    let content = fixtures().file("data/spells/zz_good.toml", &good).content();
     let good = content.spell(content.spell_id("zz_good").expect("the spell"));
     assert!(good.grows.count.is_some() && good.grows.degrees.is_some());
     assert_eq!(

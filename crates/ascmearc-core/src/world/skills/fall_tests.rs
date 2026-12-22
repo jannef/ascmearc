@@ -2,26 +2,18 @@
 //! fall into a pit, never below 1. The roll is the fall's own: a twin without the skill, on the
 //! same stream, falls as hard before the cut.
 
-use crate::content::ContentFiles;
+use crate::test_support::scene;
 use crate::world::*;
 
 /// Builtin content, a lit hall at danger 30 (the pit's `4d6` rung), the player of 1000 hit
 /// points without a character (no talents).
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_fall.toml",
-        "name = \"Test\"\nambient = [200, 200, 200, 0]\n\
-         danger = 30\npopulation = [\"kobold\"]\nspawn = { chance = 0 }\n\
-         map = '''\n#####\n#@..#\n#####\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/test_fall.toml",
-        "name = \"T\"\nstart_level = \"test_fall\"\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_fall", None).expect("world")
+    scene("#####\n#@..#\n#####")
+        .level(
+            "ambient = [200, 200, 200, 0]\ndanger = 30\npopulation = \
+[\"canoloth\"]\nspawn = { chance = 0 }",
+        )
+        .world()
 }
 
 /// The pit sprung under the player of `w` at Dodging `dodging` (untrained at `None`): what it

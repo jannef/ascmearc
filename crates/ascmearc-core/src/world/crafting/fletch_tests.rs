@@ -3,77 +3,42 @@
 //! nothing (brittle); the arrowheads of Metalcraft; the sling stones and the flaming arrows; wood
 //! free in the woods; the knife and the launcher; the ranger's Fletcher; the marks; and a replay.
 
-use super::rigged::{recipe_seconds, rig_recipe};
+use super::rigged::{at_bench, recipe_seconds, rig_recipe};
 use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, ObjectId};
+use crate::content::ObjectId;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last_text as last_message};
+use crate::test_support::{CONTENT as BUILTIN, Scene, last_text as last_message, scene};
 use crate::world::*;
 use crate::world::{CraftStepKind, RecipeLack};
-use std::sync::LazyLock;
 
 /// A hall with an anvil at (5, 2), the player beside it at (4, 3), and at `k` a kobold, when
 /// asked for.
-const ROOM: &str = "\
+fn bench() -> Scene {
+    scene(
+        "
 ###########
 #.........#
 #....A....#
 #...@.....#
 #.........#
 #.......k.#
-###########
-";
-
-/// The built-in content with [`ROOM`] twice: with no one in it, and with a kobold.
-static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    for (name, k) in [
-        ("test_alone", "\"floor\""),
-        (
-            "test_watched",
-            "{ terrain = \"floor\", creature = \"kobold\" }",
-        ),
-    ] {
-        files.insert(
-            &format!("levels/{name}.toml"),
-            &format!(
-                "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-                 [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-                 \"A\" = \"anvil\"\n\"k\" = {k}\n"
-            ),
-        );
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!(
-                "name = \"T\"\nstart_level = \"{name}\"\n\
-                 character = {{ race = \"human\", class = \"commoner\" }}\n"
-            ),
-        );
-    }
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
+###########",
+    )
+    .level("ambient = [120, 120, 120, 0]")
+    .legend('A', "terrain = \"anvil\"")
+}
 
 /// A hall with no one in it, or with a kobold in sight. The player is a human commoner carrying
 /// nothing, every score 10 (a modifier of 0), trained in Woodcraft at 1 (the least, which adds
 /// nothing to a batch's count; the untrained make none), `seed` their fate.
 fn world(kobold: bool, seed: u64) -> World {
-    let scenario = if kobold { "test_watched" } else { "test_alone" };
-    let mut w = World::new(FIXTURE.clone(), scenario, Some(seed)).expect("world");
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    let mut w = at_bench(bench(), kobold, seed);
     set_skill(&mut w, "woodcraft", Some(1));
     w
 }
