@@ -146,7 +146,7 @@ impl World {
         let cast = Cast::by_flask(by, &content, flask);
         self.spell_goes_off(&cast, (center, center), events);
         if by == self.state.player {
-            self.died_by_own(Cause::Flask(object));
+            self.died_undealt(Cause::Flask(object));
         }
     }
 }

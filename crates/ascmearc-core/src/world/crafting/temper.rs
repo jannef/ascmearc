@@ -236,12 +236,8 @@ impl Job for Tempering {
         self.craft.kind()
     }
 
-    fn on(&self, _: &Content) -> Vec<Option<usize>> {
-        vec![Some(self.item)]
-    }
-
-    fn found(&mut self, now: &[Option<usize>]) {
-        self.item = super::work::one(now);
+    fn item(&mut self) -> Option<&mut usize> {
+        Some(&mut self.item)
     }
 
     fn leave(&self) -> Msg {

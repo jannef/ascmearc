@@ -908,25 +908,15 @@ impl World {
                 self.die_of(Cause::Drowned, self.state.time);
             }
             Harm::Drowning => self.dies(id, None, None, self.state.time, events),
-            Harm::Place | Harm::Fire => {
+            // No creature and no status: the place is what killed them, and earns no one anything.
+            Harm::Place | Harm::Fire | Harm::Trap(_) => {
                 self.dies(id, None, None, self.state.time, events);
-                if id == self.state.player
-                    && let Some(death) = &mut self.state.death
-                {
-                    death.cause = Some(match harm {
+                if id == self.state.player {
+                    self.died_undealt(match harm {
+                        Harm::Trap(trap) => Cause::Trap(trap),
                         Harm::Fire => Cause::Fire,
                         _ => Cause::Altar,
                     });
-                }
-            }
-            Harm::Trap(trap) => {
-                // No creature and no status: the trap is what killed them,
-                // and a trap's kill earns no one anything.
-                self.dies(id, None, None, self.state.time, events);
-                if id == self.state.player
-                    && let Some(death) = &mut self.state.death
-                {
-                    death.cause = Some(Cause::Trap(trap));
                 }
             }
         }
@@ -948,9 +938,10 @@ impl World {
                 && (self.rise_from_ashes(events) || self.reprieve(events)))
     }
 
-    /// The player, if dead of what they themselves cast, read, or broke, died of `cause`. A death
-    /// another dealt meanwhile (the burst of a creature it killed) stays that one's.
-    pub(in crate::world) fn died_by_own(&mut self, cause: Cause) {
+    /// The player, if dead by no one else's hand (a trap, a fire, what they themselves cast, read,
+    /// or broke), died of `cause`. A death another dealt meanwhile (the burst of a creature it
+    /// killed) stays that one's.
+    pub(in crate::world) fn died_undealt(&mut self, cause: Cause) {
         if let Some(death) = &mut self.state.death
             && death.by.is_none()
         {

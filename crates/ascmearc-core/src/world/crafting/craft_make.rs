@@ -1097,7 +1097,7 @@ impl Job for Crafting {
         Some(Watch::Forage)
     }
 
-    fn on(&self, _: &Content) -> Vec<Option<usize>> {
+    fn on(&mut self, _: &Content) -> Vec<Option<usize>> {
         self.picks().to_vec()
     }
 

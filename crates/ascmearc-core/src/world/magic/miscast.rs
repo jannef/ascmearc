@@ -351,7 +351,7 @@ impl World {
             | MishapEffect::Portal { .. } => {}
         }
         if caster == player && alive {
-            self.died_by_own(Cause::Miscast(cast.spell));
+            self.died_undealt(Cause::Miscast(cast.spell));
         }
     }
 

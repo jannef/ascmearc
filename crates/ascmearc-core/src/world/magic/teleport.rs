@@ -186,12 +186,8 @@ impl World {
                 continue;
             };
             let harm = crate::damage::share(max, percent);
-            if harm > 0
-                && self.hurt(id, harm, Harm::Place, events)
-                && id == self.state.player
-                && let Some(death) = &mut self.state.death
-            {
-                death.cause = Some(Cause::Teleport);
+            if harm > 0 && self.hurt(id, harm, Harm::Place, events) && id == self.state.player {
+                self.died_undealt(Cause::Teleport);
             }
         }
     }

@@ -72,10 +72,8 @@ impl World {
             by: None,
             when: self.state.time,
         };
-        if self.hurt(player, hp, harm, events)
-            && let Some(death) = &mut self.state.death
-        {
-            death.cause = Some(Cause::Oath);
+        if self.hurt(player, hp, harm, events) {
+            self.died_undealt(Cause::Oath);
         }
     }
 }
