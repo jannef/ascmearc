@@ -222,6 +222,7 @@ pub(super) struct Inputs<'a> {
 #[derive(Debug)]
 pub(super) struct FillProbe {
     layer: ParticleLayer,
+    group: BindGroup,
     _frame_params: Uniform,
     frame_group: BindGroup,
     /// The multisampled target, unless there is one sample a pixel, and what it resolves into.
@@ -244,7 +245,7 @@ impl FillProbe {
         let mut layer = ParticleLayer::new(gpu);
         let (kind, emitters) = rows();
         let params = params(inputs.params.atlas_columns, inputs.params.supersample);
-        layer.take(
+        let _ = layer.take(
             gpu,
             &mut Particles {
                 params,
@@ -257,7 +258,7 @@ impl FillProbe {
         // No walls: the probe's particles are drawn whole.
         let solid = SolidField::new(device);
         let layout = inputs.particles_layout;
-        layer.bind(device, layout, smooth, sampler, inputs.lit, &solid);
+        let group = layer.group(device, layout, smooth, sampler, inputs.lit, &solid);
         let screen = SIZE.map(|side| side as f32);
         let frame_params = Uniform::new(device, "fill probe", &bytes::frame(screen, TIME));
         let frame_group = super::group(device, inputs.frame_layout, &[frame_params.binding()]);
@@ -270,6 +271,7 @@ impl FillProbe {
         let target = bloom::texture(gpu, "fill probe", SIZE, format, none);
         Self {
             layer,
+            group,
             _frame_params: frame_params,
             frame_group,
             samples: (inputs.samples > 1)
@@ -353,7 +355,7 @@ impl FillProbe {
             });
             pass.set_bind_group(0, &self.frame_group, &[]);
             for _ in 0..layers {
-                self.layer.draw(&mut pass, pipeline, false);
+                self.layer.draw(&mut pass, pipeline, &self.group, false);
             }
         }
         let done: Done = Arc::default();

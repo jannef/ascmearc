@@ -72,7 +72,6 @@ pub(super) struct Compose {
     stale: bool,
     /// The visual time the light was last made at, and whether it moved then.
     made: Option<(f32, bool)>,
-    groups: Option<[BindGroup; 2]>,
     /// How many times the light was made (the tests count them).
     #[cfg(test)]
     pub runs: u32,
@@ -99,7 +98,6 @@ impl Compose {
             moves: false,
             stale: true,
             made: None,
-            groups: None,
             #[cfg(test)]
             runs: 0,
         }
@@ -132,15 +130,11 @@ impl Compose {
             made |= self.light.resize(&gpu.device, size);
             made |= self.taken.resize(&gpu.device, size);
         }
-        if made {
-            self.groups = None;
-        }
         self.stale = true;
         made
     }
 
-    /// Takes the frame's parameters. True when the table's buffer was made anew (the scene's
-    /// groups name it).
+    /// Takes the frame's parameters. True when the table's buffer was made anew.
     #[must_use]
     pub(super) fn params(&mut self, gpu: &Gpu, params: &LightParams, time: f32) -> bool {
         self.mode = params.mode;
@@ -157,10 +151,25 @@ impl Compose {
         let made = self.table.set(gpu, &table);
         self.table_bytes = table;
         self.stale = true;
-        if made {
-            self.groups = None;
-        }
         made
+    }
+
+    /// The bind groups of [`Compose::run`]'s passes: the modulation's, and the light's.
+    pub(super) fn groups(&self, device: &wgpu::Device, pipelines: &Pipelines) -> [BindGroup; 2] {
+        let table = || self.table.buffer.as_entire_binding();
+        let modulate = [(0, self.params.binding()), (11, table())];
+        let compose = [
+            (0, self.params.binding()),
+            (9, self.flags.binding()),
+            (10, super::view(&self.mods)),
+            (11, table()),
+            (18, self.cells.binding()),
+            (20, self.reach.binding()),
+        ];
+        [
+            super::group_at(device, &pipelines.modulate_layout, &modulate),
+            super::group_at(device, &pipelines.compose_layout, &compose),
+        ]
     }
 
     /// Makes the light for visual time `time`, if it would differ from the one last made. True
@@ -171,6 +180,7 @@ impl Compose {
         pipelines: &Pipelines,
         encoder: &mut wgpu::CommandEncoder,
         frame: &BindGroup,
+        [modulate, compose]: &[BindGroup; 2],
         time: f32,
     ) -> bool {
         // A light that moved when it was last made is made once more when it has stopped: an
@@ -188,47 +198,15 @@ impl Compose {
         let mut params = self.still.clone();
         params[bytes::COMPOSE_TIME..bytes::COMPOSE_TIME + 4].copy_from_slice(&time.to_ne_bytes());
         self.params.write(gpu, &params);
-        let device = &gpu.device;
-        let view = super::view;
-        let groups = self.groups.get_or_insert_with(|| {
-            let group = |layout, entries: &[(u32, BindingResource<'_>)]| {
-                super::group_at(device, layout, entries)
-            };
-            [
-                group(
-                    &pipelines.modulate_layout,
-                    &[
-                        (0, self.params.binding()),
-                        (11, self.table.buffer.as_entire_binding()),
-                    ],
-                ),
-                group(
-                    &pipelines.compose_layout,
-                    &[
-                        (0, self.params.binding()),
-                        (9, self.flags.binding()),
-                        (10, view(&self.mods)),
-                        (11, self.table.buffer.as_entire_binding()),
-                        (18, self.cells.binding()),
-                        (20, self.reach.binding()),
-                    ],
-                ),
-            ]
-        });
         let passes = [
             (
                 "light modulation",
                 &self.mods,
                 &pipelines.modulate,
-                &groups[0],
+                modulate,
             ),
-            ("light compose", &self.light, &pipelines.compose, &groups[1]),
-            (
-                "light taken",
-                &self.taken,
-                &pipelines.compose_sky,
-                &groups[1],
-            ),
+            ("light compose", &self.light, &pipelines.compose, compose),
+            ("light taken", &self.taken, &pipelines.compose_sky, compose),
         ];
         for (label, target, pipeline, group) in passes {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

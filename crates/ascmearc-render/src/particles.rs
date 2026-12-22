@@ -33,8 +33,6 @@ pub(super) struct ParticleLayer {
     emitter_rows: Vec<EmitterRow>,
     chain_depth: u32,
     pub(super) list: Vec<ParticleDraw>,
-    /// `None` when a buffer or a texture it names was made anew.
-    pub(super) group: Option<BindGroup>,
     /// A list was cut to what the device binds, and the log has said so.
     cut: bool,
 }
@@ -52,14 +50,15 @@ impl ParticleLayer {
             emitter_rows: Vec::new(),
             chain_depth: 0,
             list: Vec::new(),
-            group: None,
             cut: false,
         }
     }
 
     /// Takes what the frame carries of the particles, and makes the draws again when a list
-    /// or the chains' depth changed.
-    pub(super) fn take(&mut self, gpu: &Gpu, particles: &mut Particles) {
+    /// or the chains' depth changed. True when a buffer the group names was made anew.
+    #[must_use]
+    pub(super) fn take(&mut self, gpu: &Gpu, particles: &mut Particles) -> bool {
+        let mut made = false;
         self.params.write(gpu, &bytes::particles(&particles.params));
         let mut changed = self.chain_depth != particles.params.chain_depth;
         self.chain_depth = particles.params.chain_depth;
@@ -68,9 +67,7 @@ impl ParticleLayer {
             let most = self.kinds.most(gpu);
             cut |= kinds.len() > most;
             kinds.truncate(most);
-            if self.kinds.set(gpu, &bytes::kinds(&kinds)) {
-                self.group = None;
-            }
+            made |= self.kinds.set(gpu, &bytes::kinds(&kinds));
             self.kind_rows = kinds;
             changed = true;
         }
@@ -78,9 +75,7 @@ impl ParticleLayer {
             let most = self.emitters.most(gpu);
             cut |= emitters.len() > most;
             emitters.truncate(most);
-            if self.emitters.set(gpu, &bytes::emitters(&emitters)) {
-                self.group = None;
-            }
+            made |= self.emitters.set(gpu, &bytes::emitters(&emitters));
             self.emitter_rows = emitters;
             changed = true;
         }
@@ -88,41 +83,31 @@ impl ParticleLayer {
             self.cut = true;
             tracing::warn!("a particle list is past the device's largest buffer, and was cut");
         }
-        if let Some(mask) = particles.mask.take()
-            && self.mask.set(gpu, mask.size, &mask.bits)
-        {
-            self.group = None;
+        if let Some(mask) = particles.mask.take() {
+            made |= self.mask.set(gpu, mask.size, &mask.bits);
         }
         if changed {
             self.list =
                 frontend::particles::draws(&self.kind_rows, &self.emitter_rows, self.chain_depth);
-            self.write_draws(gpu);
+            let (kinds, emitters) = (self.kind_rows.len() as u32, self.emitter_rows.len() as u32);
+            made |= (self.draws).set(gpu, &bytes::particle_draws(&self.list, kinds, emitters));
         }
+        made
     }
 
-    fn write_draws(&mut self, gpu: &Gpu) {
-        let (kinds, emitters) = (self.kind_rows.len() as u32, self.emitter_rows.len() as u32);
-        if (self.draws).set(gpu, &bytes::particle_draws(&self.list, kinds, emitters)) {
-            self.group = None;
-        }
-    }
-
-    /// Makes the bind group if it was dropped: the layer's own, the smooth atlas and its
-    /// sampler, and the map's light ([`Lit`]).
-    pub(super) fn bind(
-        &mut self,
+    /// The bind group: the layer's own, the smooth atlas and its sampler, and the map's light
+    /// ([`Lit`]).
+    pub(super) fn group(
+        &self,
         device: &wgpu::Device,
         layout: &wgpu::BindGroupLayout,
         smooth: &Texels,
         sampler: &wgpu::Sampler,
         lit: Lit<'_>,
         solid: &SolidField,
-    ) {
-        if self.group.is_some() {
-            return;
-        }
+    ) -> BindGroup {
         let view = super::view;
-        let entries = [
+        let mut entries = vec![
             (0, self.params.binding()),
             (1, self.draws.buffer.as_entire_binding()),
             (2, self.kinds.buffer.as_entire_binding()),
@@ -132,16 +117,9 @@ impl ParticleLayer {
             (13, view(&solid.field)),
             (14, solid.cells.binding()),
             (17, self.mask.binding()),
-        ]
-        .into_iter()
-        .chain(lit.bindings())
-        .map(|(binding, resource)| wgpu::BindGroupEntry { binding, resource })
-        .collect::<Vec<_>>();
-        self.group = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("particles"),
-            layout,
-            entries: &entries,
-        }));
+        ];
+        entries.extend(lit.bindings());
+        super::group_at(device, layout, &entries)
     }
 
     /// The vertices of draw `draw`: its quad's four, numbered from four times its row in the
@@ -157,11 +135,9 @@ impl ParticleLayer {
         &self,
         pass: &mut wgpu::RenderPass<'_>,
         pipeline: &wgpu::RenderPipeline,
+        group: &BindGroup,
         over: bool,
     ) {
-        let Some(group) = &self.group else {
-            return;
-        };
         let mut set = false;
         for (i, draw) in self.list.iter().enumerate() {
             if draw.over != over || draw.instances == 0 {
