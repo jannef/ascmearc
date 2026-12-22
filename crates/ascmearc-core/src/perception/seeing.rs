@@ -265,29 +265,16 @@ impl Seeing {
 
         // Wall completion: opaque cells bounding a transparent cell seen by eye (the companion's
         // too, within its own sight).
-        for q in seen {
-            for w in Dir::ALL.map(|d| q.step(d)) {
+        for (open, reach2, grid) in [
+            (seen, seeing.reach2, &los.grid),
+            (bond_seen, i32::MAX, los.lit_grid()),
+        ] {
+            for w in (open.iter()).flat_map(|q| Dir::ALL.map(|d| q.step(d))) {
                 if seeing.sight.get(w) == Some(&Sight::Hidden)
                     && v.is_opaque(w)
-                    && w.dist2(viewer) <= seeing.reach2
+                    && w.dist2(viewer) <= reach2
                 {
-                    seeing.sight[w] = if los.grid[w] {
-                        Sight::Seen
-                    } else {
-                        Sight::Edge
-                    };
-                    seeing.visible_cells.push(w);
-                }
-            }
-        }
-        for q in bond_seen {
-            for w in Dir::ALL.map(|d| q.step(d)) {
-                if seeing.sight.get(w) == Some(&Sight::Hidden) && v.is_opaque(w) {
-                    seeing.sight[w] = if los.lit_grid()[w] {
-                        Sight::Seen
-                    } else {
-                        Sight::Edge
-                    };
+                    seeing.sight[w] = if grid[w] { Sight::Seen } else { Sight::Edge };
                     seeing.visible_cells.push(w);
                 }
             }
@@ -364,7 +351,7 @@ impl Seeing {
             if self.sight.get(p) != Some(&Sight::Hidden) {
                 continue;
             }
-            if sight::sees_by(state, content, lights, &bond.los, &bond.eye, p).is_some() {
+            if sight::sees(state, content, lights, &bond.los, &bond.eye, p) {
                 self.show(p);
                 bond_seen.push(p);
             }
@@ -389,9 +376,7 @@ impl Seeing {
             .filter(|a| beast.noticed.contains_key(&a.key) && hostile(state, content, beast, a))
             .filter(|a| !world::invisible_to(beast, a))
             .filter(|a| bond.los.contains(a.pos))
-            .filter(|a| {
-                sight::sees_by(state, content, lights, &bond.los, &bond.eye, a.pos).is_some()
-            })
+            .filter(|a| sight::sees(state, content, lights, &bond.los, &bond.eye, a.pos))
             .map(|a| a.id)
             .collect::<Vec<_>>();
         self.bond_known.extend(noticed);

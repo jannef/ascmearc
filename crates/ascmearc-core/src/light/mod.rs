@@ -16,10 +16,8 @@
 //! not bounce in any rule. On levels under the open sky the sun and the sky add their light by
 //! day ([`Sun`]), and the moons by night ([`Moon`]), where [`astro`] puts them; [`Sky`] puts them
 //! together. Their light comes into roofed rooms a few steps through open doors, windows, and
-//! gaps in a roof, less at each step ([`SkyView`]). A special room
-//! changes the light inside it: a shadowed room keeps only part of every
-//! bit of it, a sanctuary adds a glow; perception and creature sight apply that to each part of a
-//! cell's light alike ([`Light::percent`]).
+//! gaps in a roof, less at each step ([`SkyView`]). A darkness leaves
+//! no light on its cells, and a sanctuary adds a glow, for perception and creature sight alike.
 
 pub mod almanac;
 mod area;
@@ -92,8 +90,7 @@ impl Light {
         self.zip(other, u16::max)
     }
 
-    /// `percent` of the light, channel by channel, rounded down (a shadowed room's); 100 leaves it
-    /// as it is.
+    /// `percent` of the light, channel by channel, rounded down; 100 leaves it as it is.
     pub fn percent(self, percent: u16) -> Light {
         if percent == 100 {
             return self;
@@ -150,9 +147,9 @@ pub fn falloff(color: Light, radius: i32, d2: i32) -> Light {
 }
 
 /// The light one source adds to the transparent cells the viewer has in line of sight, as the eye
-/// perceives it on each (`perceive`, e.g. dropping UV, and a shadowed room keeping only part of
-/// it), from the cells it lights (a mask's, or the sun's). Cells with no perceived light are left
-/// out; the order is kept.
+/// perceives it on each (`perceive`, e.g. dropping UV, and a darkness leaving none), from the
+/// cells it lights (a mask's, or the sun's). Cells with no perceived light are left out; the
+/// order is kept.
 pub(crate) fn lit_in_sight(
     cells: &[(Pos, Light)],
     in_sight: impl Fn(Pos) -> bool,

@@ -8,7 +8,6 @@
 use super::{Light, falloff};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, LightId, LightPreset, Trait};
-use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::world::{ActorId, LevelState, WorldState};
 use std::collections::BTreeMap;
@@ -81,22 +80,8 @@ impl Mask {
         is_opaque: impl Fn(Pos) -> bool,
     ) -> Self {
         let r = preset.radius.max(0);
-        let side = 2 * r + 1;
-        let offset = |p: Pos| {
-            let (dx, dy) = (p.x - origin.x + r, p.y - origin.y + r);
-            ((0..side).contains(&dx) && (0..side).contains(&dy))
-                .then_some((dy * side + dx) as usize)
-        };
-        let mut lit = vec![false; (side * side) as usize];
-        compute_fov(origin, r, &is_opaque, |p| {
-            if let Some(i) = offset(p) {
-                lit[i] = true;
-            }
-        });
         let mut cells = Vec::new();
-        for (i, _) in lit.iter().enumerate().filter(|(_, lit)| **lit) {
-            let i = i as i32;
-            let p = Pos::new(origin.x + i % side - r, origin.y + i / side - r);
+        for p in crate::sight::LineOfSight::compute(origin, r, &is_opaque).cells() {
             // A hollow light (a hooded lantern) leaves its own cell dark.
             if is_opaque(p) || (preset.hollow && p == origin) {
                 continue;
@@ -553,6 +538,7 @@ fn cell_key(level: &str, separator: u8, p: Pos) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fov::compute_fov;
     use proptest::prelude::*;
     use std::collections::BTreeSet;
 

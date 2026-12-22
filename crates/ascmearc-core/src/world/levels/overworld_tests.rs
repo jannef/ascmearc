@@ -6,6 +6,7 @@ use crate::content::{LevelKind, SURFACE};
 use crate::daylight::{SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT};
 use crate::fov::radius2;
 use crate::grid::Grid;
+use crate::light::Light;
 use crate::perception::Emitter;
 use crate::test_support::{Scene, last_text as last_message, scene};
 use crate::world::turn::light_tests::check_invariants;
@@ -401,7 +402,12 @@ fn overworld_sight_reaches_as_far_as_daylight_and_mountains_block_it() {
 #[test]
 fn the_sky_lights_the_overworld_and_local_areas_by_day_only() {
     let mut world = moonless_world();
-    let ambient = |world: &World| world.perception().ambient();
+    // The base light of the player's cell but the sky's.
+    let ambient = |world: &World| {
+        let view = world.perception();
+        let base = view.base_light(view.viewer()).expect("own cell");
+        base.saturating_sub(view.sky().map_or(Light::DARK, |s| s.glow()))
+    };
     let view = world.perception();
     assert!(
         view.sun().is_some_and(|s| s.is_up()),

@@ -715,12 +715,6 @@ impl<'a> PerceptionView<'a> {
         Some((cost, self.player.rod_reach(effect)))
     }
 
-    /// The digging tool the player has ready, if any.
-    #[cfg(test)]
-    pub fn ready_to_dig(&self) -> Option<ObjectId> {
-        self.player.dig_tool(self.content).map(|(tool, _)| tool)
-    }
-
     /// Why the player cannot dig now, in the rules' words (no digging tool ready, or untrained
     /// in Mining: `world::dig_refusal`), or `None` when `u` may ask for a direction.
     pub fn dig_refusal(&self) -> Option<crate::lang::MessageId> {
