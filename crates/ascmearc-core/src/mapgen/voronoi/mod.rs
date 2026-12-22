@@ -15,9 +15,14 @@
 //!
 //! Every step of it finds what it needs by construction, so the generator's own first attempt
 //! stands; the attempts of `mapgen/mod.rs` are insurance.
+//!
+//! Caves grow from the same regions (`caves.rs`, `rock.rs`).
 
+pub(super) mod caves;
 mod links;
 mod regions;
+mod rock;
+pub(super) mod wear;
 
 use super::rooms::{self, Room};
 use super::stairs::Given;
@@ -58,6 +63,10 @@ impl Rect {
 
     fn grown(&self, by: i32) -> Self {
         Self::new(self.x - by, self.y - by, self.w + 2 * by, self.h + 2 * by)
+    }
+
+    fn middle(&self) -> Pos {
+        Pos::new(self.x + self.w / 2, self.y + self.h / 2)
     }
 
     /// The cells between two boxes, along the longer of the two ways; negative if they overlap.
@@ -209,6 +218,19 @@ pub(super) fn build(
     Some(())
 }
 
+/// The stairs the floor of `size` gets, the ways up first; `None` for some no floor can take.
+fn given_stairs(size: (i32, i32), needs: Needs, given: &Given) -> Option<Vec<Pos>> {
+    let down: &[Pos] = if needs.down { &given.down } else { &[] };
+    let stairs: Vec<Pos> = given.up.iter().chain(down).copied().collect();
+    let clear = |(i, a): (usize, &Pos)| {
+        (stairs[..i].iter()).all(|b| hall(*a).grown(1).gap(&hall(*b).grown(1)) >= 0)
+    };
+    let sound = !given.up.is_empty()
+        && stairs.iter().all(|s| stair_cells(size).any(|c| c == *s))
+        && stairs.iter().enumerate().all(clear);
+    sound.then_some(stairs)
+}
+
 /// Steps 1 to 3: the rooms on the canvas, not yet joined (the hand-made ones, the stairs', then
 /// the others), and whose region each cell is. `None` for stairs a floor cannot take or a named
 /// vault with no spot, which `stairs.rs` never gives.
@@ -219,18 +241,10 @@ fn lay_out(
     p: &VoronoiParams,
 ) -> Option<(Vec<Room>, Grid<u16>)> {
     let size = (canvas.width(), canvas.height());
+    let stairs = given_stairs(size, needs, given)?;
     let down: &[Pos] = if needs.down { &given.down } else { &[] };
-    let stairs: Vec<Pos> = given.up.iter().chain(down).copied().collect();
-    let clear = |(i, a): (usize, &Pos)| {
-        (stairs[..i].iter()).all(|b| hall(*a).grown(1).gap(&hall(*b).grown(1)) >= 0)
-    };
-    if given.up.is_empty()
-        || !stairs.iter().all(|s| stair_cells(size).any(|c| c == *s))
-        || !stairs.iter().enumerate().all(clear)
-    {
-        return None;
-    }
-    let made = hand_made(canvas, rng, (needs, &stairs), p)?;
+    let others = usize::from(rng.chance(p.vault_chance));
+    let made = hand_made(canvas, rng, (needs, &stairs), (others, &[]))?;
     let boxes: Vec<Rect> = made.iter().map(|(_, r)| *r).collect();
     let round_stairs: Vec<(Pos, Wish)> = stairs.iter().map(|s| (*s, wish(rng, p))).collect();
     // What a room takes with its walls and the cell of rock its region keeps round them.
@@ -288,21 +302,21 @@ fn room(r: Rect, doors: Vec<(Pos, Dir)>, vault: bool) -> Room {
     }
 }
 
-/// Step 2: the vaults the level names, and by the kind's chance the first other one that fits
-/// beside them, each with its spot. `None` if the named ones do not fit.
+/// Step 2: the vaults the level names, and the first `others` more that fit beside them, each with
+/// its spot; with `points`, on the spot nearest one of them. `None` if the named ones do not fit.
 fn hand_made<'c>(
     canvas: &Canvas<'c>,
     rng: &mut Rng,
     (needs, stairs): (Needs, &[Pos]),
-    p: &VoronoiParams,
+    (others, points): (usize, &[Pos]),
 ) -> Option<Vec<(Cow<'c, Vault>, Rect)>> {
     let named = vault::named(canvas, needs.vaults);
-    let more = match rng.chance(p.vault_chance) {
-        true => vault::shuffled(canvas, rng),
-        false => Vec::new(),
+    let more = match others {
+        0 => Vec::new(),
+        _ => vault::shuffled(canvas, rng),
     };
-    let sets = (more.into_iter().map(Some).chain([None]))
-        .map(|other| -> Vec<&Vault> { named.iter().copied().chain(other).collect() });
+    let sets = (more.chunks(others.max(1)).chain([[].as_slice()]))
+        .map(|others| -> Vec<&Vault> { named.iter().chain(others).copied().collect() });
     let (w, h) = (canvas.width(), canvas.height());
     // Every spot clear of the stairs, turned either way.
     let spots = |v: &&Vault| -> Vec<Rect> {
@@ -317,9 +331,19 @@ fn hand_made<'c>(
         let all = sizes.into_iter().flat_map(at);
         all.filter(|r| clear_of_stairs(r, stairs)).collect()
     };
+    let near = |ways: &Vec<Rect>| -> Vec<Rect> {
+        let off = |p: &Pos, r: &Rect| regions::distance(r.middle(), *p);
+        (points.iter())
+            .filter_map(|p| ways.iter().min_by_key(|r| off(p, r)).copied())
+            .collect()
+    };
     for vaults in sets {
         let ways: Vec<Vec<Rect>> = vaults.iter().map(spots).collect();
-        let placed = (0..TRIES).find_map(|_| place(rng, &ways, stairs));
+        // Any other spot only where those beside the points leave none.
+        let near: Vec<Vec<Rect>> = ways.iter().map(near).collect();
+        let placed = [near, ways]
+            .iter()
+            .find_map(|ways| (0..TRIES).find_map(|_| place(rng, ways, stairs)));
         // The way the stairs left them.
         let placed = placed.or_else(|| {
             let sizes: Vec<_> = named.iter().map(|v| (v.width(), v.height())).collect();
@@ -344,8 +368,9 @@ fn place(rng: &mut Rng, ways: &[Vec<Rect>], stairs: &[Pos]) -> Option<Vec<Rect>>
             .collect();
         // Off the way between the stairs, and away from the others already placed.
         let liking = |s: &&Rect| {
-            let middle = Pos::new(s.x + s.w / 2, s.y + s.h / 2);
-            let far: i32 = (stairs.iter()).map(|p| regions::distance(middle, *p)).sum();
+            let far: i32 = (stairs.iter())
+                .map(|p| regions::distance(s.middle(), *p))
+                .sum();
             let apart = placed.iter().map(|o| s.gap(o)).min().unwrap_or(10).min(10);
             far + 2 * regions::CELL * apart
         };

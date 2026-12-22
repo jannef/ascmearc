@@ -316,8 +316,9 @@ are as dangerous as the deep workings just above Fyrdelf's bottom (see the table
 **Dēopgang**, the deep way, goes down from the foot of Grægweall in the south-west corner. It is
 the deepest [danger](dungeons.md#who-lives-there-and-how-many) of the march, 14 on its first floor
 to 24 on its eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, where deep-gnome
-traders sometimes keep a [general store](shops.md); floors 5 to 11 are the wild deep, wide caves.
-Duergar, drow, trolls, elementals of stone and water, and the dead of old cave-ins live there.
+traders sometimes keep a [general store](shops.md); floors 5 to 11 are the wild deep:
+chambers and bent passages at first, and from the ninth floor caves full of pillars of rock. Duergar,
+drow, trolls, elementals of stone and water, and the dead of old cave-ins live there.
 Secret doors and [chests](chests.md) are commoner than elsewhere, and its rock gives only silver
 and gold for ore, so a [miner](mining.md) finds [gems](gems.md) more often. The eleventh floor's
 stairs down lead to [Gimmwīc](ascmearc.md#gimmwīc), the deep gnomes' town.

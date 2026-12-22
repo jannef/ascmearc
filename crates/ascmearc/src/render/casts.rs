@@ -78,18 +78,21 @@ fn caster(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> Option<
             seen,
         })
     };
-    let hidden = (hidden.binary_search_by_key(&p, |c| c.pos).ok()).map(|i| Caster {
-        height: hidden[i].height,
-        glyph_height: hidden[i].glyph_height,
-        stands_up: false,
-        shadow: hidden[i].shadow,
-        height_noise: hidden[i].height_noise,
-        seen: false,
-    });
+    let unseen = || {
+        let i = hidden.binary_search_by_key(&p, |c| c.pos).ok()?;
+        Some(Caster {
+            height: hidden[i].height,
+            glyph_height: hidden[i].glyph_height,
+            stands_up: false,
+            shadow: hidden[i].shadow,
+            height_noise: hidden[i].height_noise,
+            seen: false,
+        })
+    };
     match view.cell(p) {
         CellView::Visible(t) => of(t, true),
-        CellView::Remembered(t) => hidden.or_else(|| of(t, false)),
-        CellView::Unknown => hidden,
+        CellView::Remembered(t) => unseen().or_else(|| of(t, false)),
+        CellView::Unknown => unseen(),
     }
 }
 

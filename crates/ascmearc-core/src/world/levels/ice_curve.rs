@@ -25,16 +25,17 @@
 //! (its spans included) and no dev or spell override: the warm and cold sums from the last midwinter, hour by hour, kept up as the clock moves
 //! ([`IceCurves::leaves_to`]). Not state either.
 
-use crate::chunk::{CHUNK, Chunk};
+use crate::chunk::Chunk;
 use crate::content::{Climate, Content, SkyDef, TerrainId};
 use crate::geom::Pos;
-use crate::ice::{self, Ice};
+use crate::ice;
 use crate::leaves::{self, Sums};
 use crate::snow::{self, Cover, Pack};
 use crate::temperature::Temperature;
 use crate::time::{GameTime, HOUR};
 use crate::weather::Override;
-use crate::world::{LevelState, World};
+use crate::world::World;
+use crate::world::turn::freeze::of_chunk;
 
 /// The ice of each kind of water that freezes under the open sky at one warmth (module docs),
 /// as of one tick.
@@ -249,19 +250,6 @@ impl IceCurves {
     }
 }
 
-impl LevelState {
-    /// The ice in loaded chunk `c`, by cell (cells are ordered by x, then y: its columns).
-    pub(in crate::world) fn ice_in(&self, c: Chunk) -> Vec<(Pos, Ice)> {
-        let o = c.origin();
-        let columns = Pos::new(o.x, i32::MIN)..Pos::new(o.x + CHUNK, i32::MIN);
-        let rows = o.y..o.y + CHUNK;
-        (self.ice.range(columns))
-            .filter(|(p, _)| rows.contains(&p.y))
-            .map(|(p, i)| (*p, *i))
-            .collect()
-    }
-}
-
 impl World {
     /// Lets the ice of loaded chunk `c` of level `id` go as the chunk is stored (module docs):
     /// each cell of it shows its water again, and none of it is kept.
@@ -270,8 +258,11 @@ impl World {
         let Some(level) = self.state.levels.get_mut(id) else {
             return;
         };
-        for (p, ice) in level.ice_in(c) {
-            level.set_ice((&content, &mut self.lights), p, ice.water, 0);
+        let iced: Vec<(Pos, TerrainId)> = (of_chunk(&level.ice, c))
+            .map(|(p, ice)| (*p, ice.water))
+            .collect();
+        for (p, water) in iced {
+            level.set_ice((&content, &mut self.lights), p, water, 0);
         }
     }
 
@@ -298,8 +289,7 @@ impl World {
         let water: Vec<(Pos, TerrainId, i32)> = (cells.iter().enumerate())
             .filter(|(_, t)| content.terrain(**t).freeze.is_some())
             .map(|(i, t)| {
-                let i = i as i32;
-                let p = Pos::new(o.x + i % CHUNK, o.y + i / CHUNK);
+                let p = c.cell(i);
                 let warmth = flat.unwrap_or_else(|| level.warmth_at(&content, p).tenths());
                 (p, *t, warmth)
             })

@@ -19,11 +19,10 @@
 //! potion without a `throw` table as loud), and a flask's spell is cast there.
 //!
 //! **The splash** is the spell the flask names, cast by the thrower (its blows, kills, and zone
-//! are theirs) from where it breaks, through the cast path's shared code at the flask's rung of
-//! each ladder and nobody's stats or hooks ([`Cast::by_flask`], `Pay::Flask`: no school marks, no
-//! triggers): a burst damage spell strikes as a scroll's burst does ([`World::cast_burst_at`],
-//! its spell type's rules, riders, and zone), a burst hex lays its zone or its status on everyone
-//! in its cells but the thrower, a ray's or a bolt's hex falls on whoever stands where it broke.
+//! are theirs) from where it breaks, as any spell goes off ([`World::spell_goes_off`]), at the
+//! flask's rung of each ladder and nobody's stats or hooks ([`Cast::by_flask`], `Pay::Flask`: no
+//! school marks, no triggers): always a burst, one of no radius for a spell without one, which
+//! falls on whoever stands where it broke.
 //! A death of the player by their own flask is [`Cause::Flask`].
 //!
 //! **What the player learns**: a flask whose breaking cell they see is said ("A sweet mist puffs
@@ -33,18 +32,13 @@
 //! potion shatters; the draught soaks away." where seen, and nothing is learned.
 
 use super::object_phrase;
-use crate::action::{AttackKind, Event, MissileEnd, SpellShape};
-use crate::content::{
-    ActionKind, Burst, ObjectId, Shape, SpellPurpose, SpellZone, StatusId, TrapNoise,
-};
+use crate::action::{AttackKind, Event, MissileEnd};
+use crate::content::{ActionKind, ObjectId, TrapNoise};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::noise::{Act, SHATTER_NOISE, SoundKind};
-use crate::world::combat::fight;
-use crate::world::health::fear::Fright;
 use crate::world::magic::cast::Cast;
-use crate::world::magic::spell::{Caster, burst_cells};
 use crate::world::{ActorId, AttackSkills, Cause, Spent, World};
 
 impl World {
@@ -150,114 +144,9 @@ impl World {
             }
         }
         let cast = Cast::by_flask(by, &content, flask);
-        self.splash(&cast, center, events);
+        self.spell_goes_off(&cast, (center, center), events);
         if by == self.state.player {
             self.died_by_own(Cause::Flask(object));
-        }
-    }
-
-    /// `cast`, a flask's splash, goes off where it broke, at `center`, by its kind and shape
-    /// (module docs). Its effect shows there: it flies nowhere (the flask flew).
-    fn splash(&mut self, cast: &Cast<'_>, center: Pos, events: &mut Vec<Event>) {
-        let def = cast.def;
-        let radius = cast.reach.radius.unwrap_or(0);
-        let level = self.state.current();
-        let opaque = |p: Pos| p != center && level.is_opaque(&self.content, p);
-        let cells = match def.shape {
-            Shape::Burst => burst_cells(center, radius, opaque),
-            _ => vec![center],
-        };
-        let effect = def.look.effect.clone().unwrap_or_default();
-        match def.kind {
-            SpellPurpose::Damage => {
-                let burst = Burst {
-                    spell: effect,
-                    radius,
-                    damage: cast.roll.unwrap_or_default(),
-                    reroll: 0,
-                    kind: def.damage_type,
-                    blast: def.look.blast,
-                    ice: def.look.ice,
-                };
-                let mut made = Vec::new();
-                let only = &def.effect.only_tags;
-                let caster = Caster::Actor(cast.by);
-                let rolled =
-                    self.cast_burst_at(caster, (center, center), (&burst, only), &mut made);
-                self.spell_type_spreads(cast.by, (def, cast.reach.jumps), rolled, &mut made);
-                self.spell_lands(cast.by, (def, &cast.riders), made, Some(cast), events);
-                self.lay_spell_zone(cast, cells, events);
-            }
-            _ => {
-                // A hex of a type that flashes flashes too (`world/magic/flash.rs`).
-                self.flash(def.damage_type, center, &cells);
-                if !effect.is_empty() && def.shape == Shape::Burst {
-                    events.push(Event::Spell {
-                        effect,
-                        origin: center,
-                        shape: SpellShape::Burst { center, radius },
-                        cells: cells.clone(),
-                        cast: None,
-                    });
-                }
-                match (def.effect.zone, def.effect.laid(), cast.degrees) {
-                    (Some(SpellZone { .. }), _, _) => self.lay_spell_zone(cast, cells, events),
-                    (None, Some((status, _)), Some(degrees)) => {
-                        self.splash_hex(cast, &cells, (status, degrees), events);
-                    }
-                    // Web: tar that sets into webs (`world/levels/web.rs`).
-                    _ if def.effect.web => {
-                        self.lay_webs(&cells, Some(cast.by), events);
-                    }
-                    _ => {}
-                }
-            }
-        }
-    }
-
-    /// A flask's hex: its status, at `degrees`, on everyone on `cells` but the thrower (of the
-    /// spell's tags and ground, if it names them), each the player sees named ("The kobold is
-    /// drowsy.").
-    fn splash_hex(
-        &mut self,
-        cast: &Cast<'_>,
-        cells: &[Pos],
-        (status, degrees): (StatusId, u16),
-        events: &mut Vec<Event>,
-    ) {
-        let near = self.state.in_focus(&self.state.current_level);
-        let caught: Vec<ActorId> = (self.state.actors.of(&near))
-            .filter(|a| a.id != cast.by && cells.contains(&a.pos))
-            .filter(|a| self.is_of_tags(a, &cast.def.effect.only_tags))
-            .filter(|a| self.stands_on(a.pos, cast.def.effect.only_terrain))
-            .filter(|a| self.sees_flash(a, cast.def.effect.only_sighted))
-            .map(|a| a.id)
-            .collect();
-        let content = self.content.clone();
-        let word = (content.seen_phrase(status)).unwrap_or_else(|| fight::word("hexed"));
-        for id in caught {
-            if !self.state.actors.contains_key(&id) || self.state.death.is_some() {
-                continue;
-            }
-            // A vial of nightmares' dread is the Fear spell's, by the fear rule (`fear.rs`).
-            let fear = self.spell_fear(cast.def, (status, degrees));
-            let fright = self.lay_status(Some(cast.by), id, (status, degrees), fear, events);
-            let them = &self.state.actors[&id];
-            if id != self.state.player && self.perception.sees_actors_at(them.pos) {
-                let who = self.called_phrase(them);
-                let line = match fright {
-                    None | Some(Fright::Quails) => Some(
-                        Msg::new(msg::health::IS_STATUS)
-                            .role("who", who)
-                            .role("status", word.clone()),
-                    ),
-                    Some(_) => self.hex_words(who, status, fright),
-                };
-                if let Some(line) = line {
-                    self.say(line);
-                }
-            }
-            self.spell_landed(cast, id, true);
         }
     }
 }

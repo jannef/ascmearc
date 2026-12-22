@@ -377,11 +377,7 @@ impl<T> LevelGrid<T> {
     pub fn iter(&self) -> impl Iterator<Item = (Pos, &T)> {
         let chunks = self.chunks.iter().flat_map(|chunks| chunks.iter());
         let chunked = chunks.flat_map(|(chunk, cells)| {
-            let o = chunk.origin();
-            (cells.iter().enumerate()).map(move |(i, c)| {
-                let i = i as i32;
-                (Pos::new(o.x + i % CHUNK, o.y + i / CHUNK), c)
-            })
+            (cells.iter().enumerate()).map(move |(i, c)| (chunk.cell(i), c))
         });
         self.dense.iter().chain(chunked)
     }

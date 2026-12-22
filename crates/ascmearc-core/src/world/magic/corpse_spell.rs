@@ -5,7 +5,7 @@
 //! fresh one, so nothing about its age is told. Refused, with no time and no mana, with no corpse.
 //!
 //! - **Charnel burst**, a burst of harm: goes off where the corpse lies, flying nowhere, and
-//!   spatters its blood (`cast.rs::cast_damage`, one arm; [`World::corpse_bursts`]).
+//!   spatters its blood ([`World::corpse_bursts`]).
 //! - **Grave feast**, a touch that heals: [`World::cast_feast`], its roll in hit points and its
 //!   `mana` in mana back to the caster, each held to its maximum.
 //! - **Rouse the dead**, a summon with `rise` in place of `summon`: [`World::cast_rise`]. The

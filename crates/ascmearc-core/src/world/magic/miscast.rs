@@ -439,17 +439,18 @@ impl World {
         let Some(me) = self.state.actors.get(&caster) else {
             return;
         };
-        let echo = Cast::by_creature(me, &content, (cast.spell, cast.def));
+        let spell = (cast.spell, cast.def);
         match aim {
             Aim::Player(target) => {
-                self.perform(&echo, target, events);
+                self.perform(&Cast::echo(me, &content, spell), target, events);
             }
             Aim::Creature(on) => {
                 let here = me.pos;
                 let Some(at) = self.state.actors.get(&on).map(|a| a.pos) else {
                     return;
                 };
-                self.creature_spell_does((caster, here), &echo, (on, at), events);
+                let echo = Cast::by_creature(me, &content, spell);
+                self.spell_goes_off(&echo, (here, at), events);
             }
         }
     }

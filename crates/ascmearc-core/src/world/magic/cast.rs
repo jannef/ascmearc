@@ -52,6 +52,9 @@
 //!   fizzle stops the spell there, its mana and time spent; any other entry follows the
 //!   spell, which goes off in full, never weakened.
 //!
+//! What a buff, a heal, a hex, or a damage spell does once it goes off is every caster's alike
+//! (`goes_off.rs`); this file is the player's front to it, and the kinds only they cast.
+//!
 //! A scroll read and a wand used cast through the same path at their own rungs, paid by the
 //! scroll or a charge instead of mana ([`World::read_cast`], [`World::wand_cast`]).
 //!
@@ -67,15 +70,14 @@
 //! [`Action::Cast`]: crate::action::Action::Cast
 //! [`Action::CastOn`]: crate::action::Action::CastOn
 
-use super::spell::{Caster, burst_cells};
 use super::spell_rung::CastBy;
 use crate::ability::{Ability, Unavailable};
 use crate::action::position_text;
 use crate::action::{AttackKind, Event, ReadTarget, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
 use crate::content::{
-    Bolt, Burst, Content, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose, StatusId,
-    Trait, merge_rider,
+    Content, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose, StatusId, Trait,
+    TrapNoise, merge_rider,
 };
 use crate::content::{ObjectId, SpellId};
 use crate::damage::{Damage, Kinds};
@@ -275,7 +277,7 @@ impl World {
             _ => None,
         };
         let done = match cast.def.kind {
-            SpellPurpose::Buff => self.cast_buff(cast, events),
+            SpellPurpose::Buff => self.paid_goes_off(cast, self.player_pos(), events),
             SpellPurpose::Heal if cast.def.aims_corpse() => self.cast_feast(cast, at, events),
             SpellPurpose::Heal => self.cast_heal(cast, at, events),
             SpellPurpose::Cleanse => self.cleanse(cast, events),
@@ -350,7 +352,7 @@ impl World {
             }
             Pay::Wand(item, _) => self.use_charge(item),
             // The flask broke as it landed (`flask.rs`).
-            Pay::Creature | Pay::Flask | Pay::Power => {}
+            Pay::Creature | Pay::Flask | Pay::Power | Pay::Echo => {}
         }
         true
     }
@@ -385,17 +387,23 @@ impl World {
         cast.outcome.set(outcome);
     }
 
-    /// A buff: its status on the caster, at the degrees its ladder and hooks give.
-    fn cast_buff(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
-        let (Some((status, _)), Some(severity)) = (cast.def.effect.laid(), cast.degrees) else {
-            return false;
-        };
-        let player = self.state.player;
+    /// `cast`, which nothing refuses any more, is paid for and goes off at `at` (`goes_off.rs`),
+    /// from the player's cell or its corpse's. A death of the player by it is put down to the
+    /// spell. Whether it was cast: always.
+    fn paid_goes_off(&mut self, cast: &Cast<'_>, at: Pos, events: &mut Vec<Event>) -> bool {
         if !self.pay_cast(cast) {
             return true;
         }
-        self.afflict(player, status, severity, Some(player), events);
-        self.spell_landed(cast, player, true);
+        self.say_cast_message(cast.def);
+        let mut from = self.player_pos();
+        if cast.def.aims_corpse() {
+            self.corpse_bursts(cast.def, at);
+            from = at;
+        }
+        self.spell_goes_off(cast, (from, at), events);
+        if !matches!(cast.pay, Pay::Scroll(..)) {
+            self.died_by_own(Cause::Spell(cast.spell));
+        }
         true
     }
 
@@ -479,28 +487,15 @@ impl World {
             self.say(Msg::new(msg::magic::NOT_HURT).role("who", who));
             return false;
         }
-        let Some(heal) = cast.roll else {
-            return false;
-        };
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        let mut rng = draw!(
-            self,
-            "cast/heal/{}/{}",
-            self.state.actors.key(cast.by),
-            self.state.actors.key(target)
-        );
-        let back = heal.roll(&mut rng, cast.reroll).max(0);
-        self.spell_heals(target, back, events);
-        self.spell_landed(cast, target, back > 0);
-        true
+        let at = actor.pos;
+        self.paid_goes_off(cast, at, events)
     }
 
     /// `target` gets `back` hit points of a heal by magic ([`World::heal_by_magic`]: its
-    /// bleeding stops too), never past its maximum; said.
-    pub(in crate::world) fn spell_heals(
+    /// bleeding stops too), never past its maximum; said, a creature's only where it is seen.
+    pub(super) fn spell_heals(
         &mut self,
+        cast: &Cast<'_>,
         target: ActorId,
         back: i32,
         events: &mut Vec<Event>,
@@ -511,8 +506,16 @@ impl World {
         if target == self.state.player {
             self.say(msg::magic::WOUNDS_CLOSE);
         } else {
-            let who = self.called_phrase(&self.state.actors[&target]);
-            self.say(Msg::new(msg::magic::LOOKS_BETTER).role("who", who));
+            let them = &self.state.actors[&target];
+            let line = match cast.as_creatures_do() {
+                false => Some(msg::magic::LOOKS_BETTER),
+                true => (self.perception.sees_actors_at(them.pos))
+                    .then_some(msg::creatures::LOOKS_BETTER),
+            };
+            if let Some(line) = line {
+                let who = self.called_phrase(them);
+                self.say(Msg::new(line).role("who", who));
+            }
         }
         self.heal_by_magic(target, back, events);
     }
@@ -553,125 +556,26 @@ impl World {
         true
     }
 
-    /// A hex: its status, at the degrees its ladder and hooks give, on the creature the player
-    /// sees at `at` within reach, that means them harm.
+    /// A hex at `at`: one of an area or that lays a zone flies as a burst or a line does and goes
+    /// off whether or not it finds anyone; any other falls on the creature the player sees
+    /// there, within reach, that means them harm.
     fn cast_hex(&mut self, cast: &Cast<'_>, at: Option<Pos>, events: &mut Vec<Event>) -> bool {
-        if let (Some(at), Some(push)) = (at, cast.def.effect.push) {
+        let (Some(at), effect) = (at, &cast.def.effect) else {
+            return false;
+        };
+        if let Some(push) = effect.push {
             return self.cast_gale(cast, at, push, events);
         }
-        if let (Some(at), Some(charm)) = (at, &cast.def.effect.charm) {
+        if let Some(charm) = &effect.charm {
             return self.cast_charm(cast, charm, at);
         }
-        if let (Some(at), Some(_)) = (at, cast.def.effect.zone) {
-            let (range, radius) = (
-                cast.reach.range.unwrap_or(1),
-                cast.reach.radius.unwrap_or(1),
-            );
-            let done = self.cast_zone(cast, (at, range, radius), events);
-            // A zone laid is its work done, whoever comes to it.
-            let landed = Outcome {
-                landed: done,
-                ..cast.outcome.get()
-            };
-            cast.outcome.set(landed);
-            return done;
-        }
-        if let (Some(at), true) = (at, cast.def.effect.web) {
-            let done = self.cast_web(cast, at, events);
-            // Webs laid are its work done, as a zone's (`world/levels/web.rs`).
-            let landed = Outcome {
-                landed: done,
-                ..cast.outcome.get()
-            };
-            cast.outcome.set(landed);
-            return done;
-        }
-        let (Some(at), Some((status, _)), Some(severity)) =
-            (at, cast.def.effect.laid(), cast.degrees)
-        else {
-            return false;
-        };
-        if cast.def.shape == Shape::Burst {
-            return self.cast_area_hex(cast, at, (status, severity), events);
-        }
-        let Some(target) = self.hex_target(at, cast.reach.range.unwrap_or(1)) else {
-            return false;
-        };
-        let player = self.state.player;
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        let fear = self.spell_fear(cast.def, (status, severity));
-        let fright = self.lay_status(Some(player), target, (status, severity), fear, events);
-        let who = self.called_phrase(&self.state.actors[&target]);
-        if let Some(line) = self.hex_words(who, status, fright) {
-            self.say(line);
-        }
-        self.spell_landed(cast, target, self.suffers(target, status));
-        true
-    }
-
-    /// A hex over an area (Sleep, Bramble): it flies as a burst does and goes off around the
-    /// first creature in its way or the cell aimed at, and its status, at its degrees, falls on
-    /// everyone it reaches but the caster, friend or foe; each the player sees is
-    /// named. It goes off whether or not it finds anyone.
-    fn cast_area_hex(
-        &mut self,
-        cast: &Cast<'_>,
-        at: Pos,
-        (status, severity): (crate::content::StatusId, u16),
-        events: &mut Vec<Event>,
-    ) -> bool {
         let range = cast.reach.range.unwrap_or(1);
-        if !self.can_loose_here() || !self.within_reach(at, range, crate::msg::combat::AIM_CAST) {
-            return false;
-        }
-        let player = self.state.player;
-        let here = self.player_pos();
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
-        let center = self.burst_center(here, at, range);
-        self.sound_at(cast.def.look.noise, center);
-        let level = self.state.current();
-        let opaque = |p: Pos| p != center && level.is_opaque(&self.content, p);
-        let cells = burst_cells(center, cast.reach.radius.unwrap_or(1), opaque);
-        // A hex of a type that flashes flashes too (`world/magic/flash.rs`).
-        self.flash(cast.def.damage_type, here, &cells);
-        if let Some(effect) = &cast.def.look.effect {
-            events.push(Event::Spell {
-                effect: effect.clone(),
-                origin: here,
-                shape: SpellShape::Burst {
-                    center,
-                    radius: cast.reach.radius.unwrap_or(1),
-                },
-                cells: cells.clone(),
-                cast: None,
-            });
-        }
-        let near = self.state.in_focus(&self.state.current_level);
-        let caught: Vec<ActorId> = (self.state.actors.of(&near))
-            .filter(|a| a.id != player && cells.contains(&a.pos))
-            .filter(|a| self.is_of_tags(a, &cast.def.effect.only_tags))
-            .filter(|a| self.stands_on(a.pos, cast.def.effect.only_terrain))
-            .filter(|a| self.sees_flash(a, cast.def.effect.only_sighted))
-            .map(|a| a.id)
-            .collect();
-        let fear = |w: &World| w.spell_fear(cast.def, (status, severity));
-        for id in caught {
-            let fright = self.lay_status(Some(player), id, (status, severity), fear(self), events);
-            let pos = self.state.actors[&id].pos;
-            if self.perception.sees_actors_at(pos) {
-                let who = self.called_phrase(&self.state.actors[&id]);
-                if let Some(line) = self.hex_words(who, status, fright) {
-                    self.say(line);
-                }
-            }
-            self.spell_landed(cast, id, self.suffers(id, status));
-        }
-        true
+        let aimed = if cast.def.shape == Shape::Burst || effect.zone.is_some() {
+            self.can_loose_here() && self.within_reach(at, range, crate::msg::combat::AIM_CAST)
+        } else {
+            self.hex_target(at, range).is_some()
+        };
+        aimed && self.paid_goes_off(cast, at, events)
     }
 
     /// The fear spell `def` lays as `status` at `degrees`, by the fear rule (`fear.rs`): its
@@ -686,11 +590,12 @@ impl World {
         self.fear_of("spell", laid, e.difficulty, e.takes_mindless)
     }
 
-    /// What the player is told of hex `status` laid on `who` (`fright`: how its fear took):
+    /// What the player is told of `cast`'s hex `status` laid on `who` (`fright`: how its fear took):
     /// "The kobold is asleep." (its `seen` word, else "hexed"); a fear its will held off, "The
     /// kobold's will holds."; nothing of one paid no heed.
-    pub(in crate::world) fn hex_words(
+    pub(super) fn hex_words(
         &self,
+        cast: &Cast<'_>,
         who: crate::lang::Phrase,
         status: StatusId,
         fright: Option<Fright>,
@@ -701,11 +606,14 @@ impl World {
             None | Some(Fright::Quails) => {
                 let word =
                     (self.content.seen_phrase(status)).unwrap_or_else(|| fight::word("hexed"));
-                Some(
-                    Msg::new(msg::magic::IS_STATUS)
-                        .role("who", who)
-                        .role("status", word),
-                )
+                let line = match cast.pay {
+                    Pay::Creature | Pay::Power => msg::creatures::IS_STATUS,
+                    Pay::Flask => msg::health::IS_STATUS,
+                    Pay::Mana(_) | Pay::Scroll(..) | Pay::Wand(..) | Pay::Echo => {
+                        msg::magic::IS_STATUS
+                    }
+                };
+                Some(Msg::new(line).role("who", who).role("status", word))
             }
         }
     }
@@ -744,8 +652,7 @@ impl World {
         self.state.here().kind.is_sky_exposed() && !level.roofed_at(&self.content, here)
     }
 
-    /// A damage spell at `at`, by its shape (module docs); everyone it harms who lives suffers
-    /// its status too. A death of the player by it is put down to the spell.
+    /// A damage spell at `at`, by its shape (module docs).
     fn cast_damage(&mut self, cast: &Cast<'_>, at: Option<Pos>, events: &mut Vec<Event>) -> bool {
         let def = cast.def;
         // A burst about its caster goes off on their own cell (`range = 0`).
@@ -780,89 +687,7 @@ impl World {
             self.say(msg::magic::NOTHING_TO_BURST);
             return false;
         }
-        let player = self.state.player;
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        let roll = cast.roll.unwrap_or_default();
-        let reroll = cast.reroll;
-        self.say_cast_message(def);
-        let here = self.player_pos();
-        // Before the cast: who stands in its way may fall (`zone.rs`).
-        let radius = cast.reach.radius.unwrap_or(1);
-        let zone = self.zone_cells(cast, (here, at, range), radius);
-        let effect = def.look.effect.clone().unwrap_or_default();
-        let mut made = Vec::new();
-        let mut turned = None;
-        let rolled = match def.shape {
-            Shape::Burst => {
-                let burst = Burst {
-                    spell: effect,
-                    radius: cast.reach.radius.unwrap_or(1),
-                    damage: roll,
-                    reroll,
-                    kind: def.damage_type,
-                    blast: def.look.blast,
-                    ice: def.look.ice,
-                };
-                // A corpse burst goes off where the corpse lies: it flies nowhere.
-                let (origin, center) = if def.aims_corpse() {
-                    self.corpse_bursts(def, at);
-                    (at, at)
-                } else {
-                    (here, self.burst_center(here, at, range))
-                };
-                self.sound_at(def.look.noise, center);
-                let only = &def.effect.only_tags;
-                let aim = (origin, center);
-                self.cast_burst_at(Caster::Actor(player), aim, (&burst, only), &mut made)
-            }
-            Shape::Line => {
-                let bolt = Bolt {
-                    spell: effect,
-                    length: range,
-                    damage: roll,
-                    reroll,
-                    kind: def.damage_type,
-                };
-                let path = self.bolt_line(here, at, range);
-                self.sound_at(def.look.noise, here);
-                let rolled = self.cast_bolt(Caster::Actor(player), here, &path, &bolt, &mut made);
-                self.spell_type_cell(def.damage_type, path.last().copied(), &mut made);
-                rolled
-            }
-            Shape::Cone => {
-                self.sound_at(def.look.noise, here);
-                let caster = Caster::Actor(player);
-                let cone = (&effect[..], roll, reroll, def.damage_type);
-                self.cast_cone(caster, (here, at, range), cone, &mut made)
-            }
-            Shape::Ray | Shape::Bolt | Shape::Touch => {
-                self.sound_at(def.look.noise, here);
-                let own = matches!(cast.pay, Pay::Mana(_));
-                let aim = (here, at, range);
-                let by = (def, own.then_some(cast.skills));
-                let rolled;
-                let shot = (&effect[..], roll, reroll);
-                (turned, rolled) = self.cast_single(player, aim, shot, by, &mut made);
-                rolled
-            }
-            Shape::Myself => 0,
-        };
-        self.spell_type_spreads(player, (def, cast.reach.jumps), rolled, &mut made);
-        self.spell_lands(player, (def, &cast.riders), made, Some(cast), events);
-        self.lay_spell_zone(cast, zone, events);
-        // Spell reflection: the spell a shield blocked goes back at its caster (`reflect.rs`),
-        // its riders the caster's.
-        if let Some(turned) = turned {
-            let mut back = Vec::new();
-            self.turn_back(&turned, &mut back);
-            self.spell_lands(turned.reflector, (def, &cast.riders), back, None, events);
-        }
-        if !matches!(cast.pay, Pay::Scroll(..)) {
-            self.died_by_own(Cause::Spell(cast.spell));
-        }
-        true
+        self.paid_goes_off(cast, at, events)
     }
 
     /// Says what `by`'s cast `def` did (`made`, its events) and gives everyone it harmed who
@@ -1161,13 +986,15 @@ enum Pay {
     Flask,
     /// A unique's power, free (`unique_spell.rs`).
     Power,
+    /// The player's own spell again, by a miscast (`miscast.rs`): paid for already.
+    Echo,
 }
 
 impl Pay {
     /// Who casts a spell paid so, for its rung: its own cast, or a scroll's or wand's rungs.
     fn cast_by(self) -> CastBy {
         match self {
-            Pay::Mana(_) | Pay::Creature | Pay::Flask | Pay::Power => CastBy::Own,
+            Pay::Mana(_) | Pay::Creature | Pay::Flask | Pay::Power | Pay::Echo => CastBy::Own,
             Pay::Scroll(_, rungs) => CastBy::Scroll(rungs),
             Pay::Wand(_, rungs) => CastBy::Wand(rungs),
         }
@@ -1221,10 +1048,39 @@ impl<'c> Cast<'c> {
         fizzled
     }
 
-    /// The school and caster style it is cast in when paid in mana (the caster's own spell: its
-    /// aim and triggers), else none (a scroll, a wand, a creature's, a flask's).
+    /// The school and caster style of a spell that is its caster's own, which its attack roll is
+    /// aimed and triggers with: none in particular for a creature's or a unique's power. `None`
+    /// for one aimed as an item is, by Dexterity: a scroll, a wand, and a miscast's echo.
     pub(in crate::world) fn own_skills(&self) -> Option<AttackSkills> {
-        matches!(self.pay, Pay::Mana(_)).then_some(self.skills)
+        match self.pay {
+            Pay::Mana(_) => Some(self.skills),
+            Pay::Creature | Pay::Power => Some(AttackSkills::default()),
+            Pay::Scroll(..) | Pay::Wand(..) | Pay::Flask | Pay::Echo => None,
+        }
+    }
+
+    /// Whether its heal is drawn and told as a creature's: its own spell, or a unique's power.
+    pub(super) fn as_creatures_do(&self) -> bool {
+        matches!(self.pay, Pay::Creature | Pay::Power)
+    }
+
+    /// Whether it goes off as a burst: a flask's splash does whatever its spell's shape.
+    pub(super) fn bursts(&self) -> bool {
+        self.def.shape == Shape::Burst || matches!(self.pay, Pay::Flask)
+    }
+
+    /// What is heard of it where it goes off: of a flask, its breaking alone (`flask.rs`).
+    pub(super) fn noise(&self) -> Option<TrapNoise> {
+        (self.def.look.noise).filter(|_| !matches!(self.pay, Pay::Flask))
+    }
+
+    /// What it laid is its work done, whoever comes to it.
+    pub(super) fn work_done(&self) {
+        let outcome = self.outcome.get();
+        self.outcome.set(Outcome {
+            landed: true,
+            ..outcome
+        });
     }
 
     /// Who casts it, for its rung: the caster's own cast, a scroll's, or a wand's.
@@ -1243,6 +1099,11 @@ impl<'c> Cast<'c> {
         Self::settle(caster, content, spell, Pay::Creature)
     }
 
+    /// `caster`'s, the player's, own spell once more, by its miscast (`miscast.rs`).
+    pub(super) fn echo(caster: &Actor, content: &Content, spell: (SpellId, &'c SpellData)) -> Self {
+        Self::settle(caster, content, spell, Pay::Echo)
+    }
+
     /// The splash of `flask` thrown by `by` (`flask.rs`): the spell it names at its rung of
     /// each of the spell's ladders ([`Flask::splash`]), with no caster's stats, hooks, school,
     /// or style (glass, not skill).
@@ -1257,7 +1118,7 @@ impl<'c> Cast<'c> {
             skills: AttackSkills::default(),
             reach: Reach {
                 range: Some(flask.range),
-                radius: splash.radius,
+                radius: splash.radius.or(Some(0)),
                 jumps: def.effect.arcs.map(i32::from),
             },
             roll: splash.roll,

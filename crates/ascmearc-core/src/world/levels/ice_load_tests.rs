@@ -11,6 +11,7 @@ use crate::replay::Replay;
 use crate::test_support::{run, stand_at, world};
 use crate::world::World;
 use crate::world::levels::snow_tests::SNOWY;
+use crate::world::turn::freeze::of_chunk;
 use crate::world::turn::record::Residency;
 
 fn anchor(w: &World) -> Chunk {
@@ -175,8 +176,8 @@ fn a_replay_of_squares_stored_and_loaded_in_the_frost_verifies() {
     let mut replay = Replay::new(&a);
     let near = |dx: i32| Chunk::new(home.x + dx, home.y);
     let melt = |w: &World| {
-        let ice = w.state.current().ice_in(home);
-        let (p, _) = ice.first().expect("ice at home");
+        let ice = &w.state.current().ice;
+        let (p, _) = of_chunk(ice, home).next().expect("ice at home");
         format!("thaw:{},{},0", p.x, p.y)
     };
     let parts: [&dyn Fn(&World) -> String; 6] = [
