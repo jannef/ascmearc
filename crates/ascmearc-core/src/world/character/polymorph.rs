@@ -63,9 +63,8 @@ impl World {
         let rules = content.experience();
         let level = self.player_level();
         // What a species gives by the player's level: its own, then half of it a level gained.
-        let given = |own: i32, up_to: u8| {
-            own + own / 2 * i32::from(level.min(up_to).saturating_sub(1))
-        };
+        let given =
+            |own: i32, up_to: u8| own + own / 2 * i32::from(level.min(up_to).saturating_sub(1));
         let (old_hp, old_mana) = old.map_or((0, 0), |t| (t.hp, t.mana));
         let hp = given(new.hp, rules.hp_level()) - given(old_hp, rules.hp_level());
         let mana = given(new.mana, rules.mana_level()) - given(old_mana, rules.mana_level());
