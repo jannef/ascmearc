@@ -68,10 +68,6 @@ impl Mods {
         ctrl: true,
         ..Mods::NONE
     };
-    pub const ALT: Mods = Mods {
-        alt: true,
-        ..Mods::NONE
-    };
 
     /// The modifiers held now.
     pub fn held(keys: &crate::input::Held) -> Self {
@@ -396,6 +392,11 @@ mod tests {
     use crate::settings::keys::CODES;
     use ascmearc_core::Dir;
 
+    const ALT: Mods = Mods {
+        alt: true,
+        ..Mods::NONE
+    };
+
     fn key(text: &str) -> KeyBinding {
         KeyBinding::from_text(text).expect("a key")
     }
@@ -611,10 +612,10 @@ mod tests {
             assert!(!b.keys_of(KeyCommand::Run(dir)).is_empty(), "{dir:?}");
         }
         let up = input(KeyCode::ArrowUp, Key::ArrowUp);
-        assert_eq!(b.lookup(&up, Mods::ALT), Some(KeyCommand::Run(Dir::N)));
+        assert_eq!(b.lookup(&up, ALT), Some(KeyCommand::Run(Dir::N)));
         assert_eq!(b.lookup(&up, Mods::NONE), Some(KeyCommand::Move(Dir::N)));
         let num3 = input(KeyCode::Numpad3, Key::Character("3".into()));
-        assert_eq!(b.lookup(&num3, Mods::ALT), Some(KeyCommand::Run(Dir::SE)));
+        assert_eq!(b.lookup(&num3, ALT), Some(KeyCommand::Run(Dir::SE)));
         // Ctrl is no default modifier any more: macOS keeps Ctrl+arrows for Spaces.
         assert_eq!(b.lookup(&up, Mods::CTRL), None);
         assert!(
@@ -627,10 +628,10 @@ mod tests {
         let chord = KeyBinding::from_text("Alt+s").unwrap();
         alt_s.bind_primary(KeyCommand::SearchLong, chord).unwrap();
         let search = Some(KeyCommand::SearchLong);
-        assert_eq!(alt_s.lookup(&typed(KeyCode::KeyS, "ß"), Mods::ALT), search);
-        assert_eq!(alt_s.lookup(&typed(KeyCode::KeyS, "s"), Mods::ALT), search);
+        assert_eq!(alt_s.lookup(&typed(KeyCode::KeyS, "ß"), ALT), search);
+        assert_eq!(alt_s.lookup(&typed(KeyCode::KeyS, "s"), ALT), search);
         let dead = input(KeyCode::KeyS, Key::Dead(None));
-        assert_eq!(alt_s.lookup(&dead, Mods::ALT), search);
+        assert_eq!(alt_s.lookup(&dead, ALT), search);
         for platform in [Platform::Mac, Platform::Desktop, Platform::Web] {
             for (key, command) in &b.0 {
                 assert_eq!(refusal(key, *command, platform), None, "{key:?}");

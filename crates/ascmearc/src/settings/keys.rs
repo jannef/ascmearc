@@ -31,7 +31,7 @@ struct KeyRow {
 }
 
 /// What the text ids of the commands' names begin with.
-const TEXT_PREFIX: &str = "settings.command_";
+const TEXT_PREFIX: &str = "ui.settings.command_";
 
 const fn at(
     context: Context,
