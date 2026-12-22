@@ -354,11 +354,10 @@ fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
 
 #[test]
 fn a_performer_no_cue_names_is_silent() {
+    let cues = include_str!("../../../../assets/music/cues.toml");
+    let (places, _) = (cues.split_once("[[cue]]\nperformer")).expect("a performer");
     let mut files = ascmearc_assets::files();
-    let cues = files.get_optional("music/cues.toml").expect("the cues");
-    let (places, _) = cues.split_once("[[cue]]\nperformer").expect("a performer");
-    let places = places.to_string();
-    files.insert("music/cues.toml", &places);
+    files.insert("music/cues.toml", places);
     let content = Arc::new(Content::load(&files).expect("loads"));
     let world = ascmearc_core::World::new(content, "ceaptun", None).expect("a run");
     let mut game = crate::game::Game::from_world(world, "pip-1".into());
