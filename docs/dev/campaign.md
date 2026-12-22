@@ -76,8 +76,8 @@ default: a plain build, `cargo install` included, is a release build, and dev co
 - Without a scenario named, the game starts `Content::default_scenario`: the showcase where it is
   built in, else the first campaign's start.
 - **Guards**: `crates/ascmearc-assets/tests/release_content.rs` checks the release content holds
-  one campaign and nothing of kind `test`; CI's `release-config` job builds the release
-  configuration, runs it, and expects `ascmearc-cli dump --scenario showcase` to fail; the
+  one campaign and nothing of kind `test`; CI's `release-config` job (on `main`, and on a PR that
+  touches what it alone checks) builds the release configuration, runs it, and expects `ascmearc-cli dump --scenario showcase` to fail; the
   `Release` workflow and `cargo xtask web` check the binaries hold no
   `campaigns/showcase/campaign.toml`.
 
