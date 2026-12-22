@@ -691,6 +691,27 @@ mod tests {
             "{ kind = \"opens_slot\", slot = \"head\" }",
             "only a slot gated to a class",
         );
+        // What waits on a status is checked as the rest is.
+        for (effect, says) in [
+            (
+                "kind = \"opens_slot\", slot = \"head\"",
+                "only a slot gated to a class",
+            ),
+            (
+                "kind = \"meal_heals\", object = \"no_meal\", dice = \"1d6\"",
+                "unknown object `no_meal`",
+            ),
+            (
+                "kind = \"way\", attacks = \"melee\", objects = [\"no_blade\"], to_hit = 1, damage = 1, else_to_hit = 0, else_damage = 0",
+                "`no_blade` is not a weapon",
+            ),
+            (
+                "kind = \"cheaper_song\", song = \"no_song\", by = 1",
+                "no song `no_song`",
+            ),
+        ] {
+            refused(&format!("{{ {effect}, while = \"raging\" }}"), says);
+        }
         refused(
             "{ kind = \"kin_to\", tag = \"no-such-tag\" }",
             "no trait `no-such-tag`",

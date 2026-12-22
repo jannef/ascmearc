@@ -1,6 +1,7 @@
 # Every skill you lack but the schools of magic, taken up a little (the levels stream), whatever
 # skills the game has; and every weapon skill and fighting style held below 10 raised to it, but
-# the hidden styles (the bard design §3: Travelled hands folded in; a bard keeps to its own school).
+# the hidden styles (#2795 §3: Travelled hands folded in; a bard keeps to its own school).
+# The bard's alone: taking up every skill was once anyone's pick, and the owner cut it (#955).
 [[talent]]
 id = "jack_of_all_trades"
 name = "Jack of all trades"

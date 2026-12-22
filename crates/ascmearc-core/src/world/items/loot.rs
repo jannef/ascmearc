@@ -123,7 +123,7 @@ impl World {
         let fork = rng.fork();
         let items = &mut fork.items();
         let mut dropped: Vec<Stack> = (0..loot::count(&self.content, &spec, &finder, items))
-            .filter_map(|_| loot::find(&self.content, &spec, &finder, &mut found, items))
+            .filter_map(|_| loot::find(self.view(), &spec, &finder, &mut found, items))
             .collect();
         let purse = PurseSpec::of(&self.content, Source::Drop, level, None);
         dropped.extend(wealth::purse(&self.content, &purse, &finder, fork));
