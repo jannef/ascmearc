@@ -803,8 +803,8 @@ impl ScreenStack {
     }
 
     /// Applies one key press to the top screen; settings and bindings change in place. A held
-    /// key's repeats only move and type ([`Press::heeded`]), so no screen reads
-    /// [`Press::repeat`] itself.
+    /// key's repeats only move and type ([`Press::heeded`]), so no screen but Settings, whose
+    /// Left and Right change a value, reads [`Press::repeat`] itself.
     pub fn handle(
         &mut self,
         press: &Press,

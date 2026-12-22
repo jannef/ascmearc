@@ -559,6 +559,12 @@ impl SettingsScreen {
             Nav::Right => 1,
             _ => 0,
         };
+        // A held key goes on changing a number (the font size, a volume), never a choice.
+        let number = match row {
+            Row::FontSize => true,
+            Row::Audio(a) => a.percent(&mut settings.audio).is_some(),
+            _ => false,
+        };
         // A locked row changes nothing (the cursor never stops on one: this is a safeguard).
         let locked = row.locked(settings, limits);
         let past = (&*settings, limits);
@@ -567,6 +573,7 @@ impl SettingsScreen {
             Nav::Up => self.selected = step_past_locked(rows, self.selected, past, cursor::up),
             Nav::Down => self.selected = step_past_locked(rows, self.selected, past, cursor::down),
             Nav::Left | Nav::Right | Nav::Enter if locked => {}
+            Nav::Left | Nav::Right if press.repeat && !number => {}
             Nav::Left | Nav::Right => match row {
                 Row::FontSize => {
                     let px = settings.font_px as i32 + step;
@@ -1354,6 +1361,34 @@ mod tests {
         assert_eq!(s.audio.master, 30);
         press(&mut screen, &mut s, Nav::Down);
         assert_eq!(row(&screen), Row::Audio(Audio::Master));
+    }
+
+    #[test]
+    fn a_held_key_slides_a_number_and_flips_no_switch() {
+        let held = Press {
+            repeat: true,
+            ..Press::nav(Nav::Left)
+        };
+        for page in [Page::Graphics, Page::Effects, Page::Sound, Page::Language] {
+            let (mut screen, mut s) = on(page);
+            for (at, row) in page.rows().iter().enumerate() {
+                screen.selected = at;
+                let before = s.clone();
+                screen.handle(&held, &mut s, &[], &ParticleLimits::default());
+                let slides = matches!(
+                    row,
+                    Row::FontSize
+                        | Row::Audio(
+                            Audio::Master
+                                | Audio::Interface
+                                | Audio::Game
+                                | Audio::Alerts
+                                | Audio::Music
+                        )
+                );
+                assert_eq!(s != before, slides, "{row:?}");
+            }
+        }
     }
 
     #[test]

@@ -25,6 +25,7 @@ use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap_hard};
 use super::text::{UiText, controls_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::client::watch::Tracked;
+use crate::frontend::KeyCode;
 use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::render::console::Console;
 use crate::settings::keymap::{self, KeymapFile};
@@ -374,9 +375,9 @@ impl ControlsScreen {
     }
 
     fn capture(&mut self, press: &Press, bindings: &mut Bindings) {
-        // Esc itself: a key bound to Back is one to bind here.
-        let bound = |key| bindings.owner_in(Context::Menu, key) == Some(KeyCommand::Back);
-        if press.nav == Nav::Back && !press.binding.as_ref().is_some_and(bound) {
+        // Esc itself, which no command can have: a key bound to Back is one to bind here.
+        let esc = KeyBinding::Code(KeyCode::Escape);
+        if press.nav == Nav::Back && press.binding.as_ref().is_none_or(|key| *key == esc) {
             self.mode = Mode::Browse;
             self.message = vec![ui(T::CANCELLED)];
             return;

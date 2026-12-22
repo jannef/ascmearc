@@ -247,8 +247,12 @@ pub enum KeymapFile {
     Browser,
 }
 
-/// Writes a keymap's `text` to `path`, whole or not at all.
+/// Writes a keymap's `text` to `path`, whole or not at all; straight into what is there and no
+/// regular file (`/dev/stdout`, a pipe, a link), which a rename would replace.
 fn write(path: &Path, text: &str) -> std::io::Result<()> {
+    if std::fs::symlink_metadata(path).is_ok_and(|there| !there.is_file()) {
+        return std::fs::write(path, text);
+    }
     let file = path.file_name().and_then(|name| name.to_str());
     let name = file.ok_or(std::io::ErrorKind::InvalidFilename)?;
     let dir = path.parent().unwrap_or(Path::new("")).to_path_buf();
@@ -673,5 +677,16 @@ mod tests {
             std::fs::read_to_string(&old).unwrap(),
             export(&customized())
         );
+        // A link, as `/dev/stdout` is, is written through.
+        #[cfg(unix)]
+        {
+            let link = dir.join("link.toml");
+            std::os::unix::fs::symlink(&old, &link).unwrap();
+            KeymapFile::Path(link).export(&Bindings::default()).unwrap();
+            assert_eq!(
+                std::fs::read_to_string(&old).unwrap(),
+                export(&Bindings::default())
+            );
+        }
     }
 }
