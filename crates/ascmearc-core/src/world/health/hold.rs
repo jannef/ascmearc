@@ -52,7 +52,6 @@ use crate::msg;
 use crate::rng::draw;
 use crate::skills::{Effect as SkillEffect, Use};
 use crate::stats::Stat;
-use crate::status::Effect;
 use crate::world::Actor;
 use crate::world::{ActorId, Spent, World};
 
@@ -73,22 +72,19 @@ impl World {
     /// Ends every hold on the current level whose holder no longer holds (module docs).
     pub(in crate::world) fn loosen_holds(&mut self, events: &mut Vec<Event>) {
         let near = self.state.in_focus(&self.state.current_level);
-        let mut loose: Vec<(ActorId, Effect)> = Vec::new();
+        let mut loose: Vec<(ActorId, StatusId)> = Vec::new();
         for actor in self.state.actors.of(&near) {
             for e in actor.effects.iter() {
                 let Some(holder) = e.by else {
                     continue;
                 };
                 if self.content.status(e.status).hold.is_some() && !self.holds(holder, actor.id) {
-                    loose.push((actor.id, *e));
+                    loose.push((actor.id, e.status));
                 }
             }
         }
-        for (id, e) in loose {
-            if let Some(actor) = self.state.actors.get_mut(&id) {
-                actor.edit(&self.content).effects.remove(e.status);
-            }
-            self.ended(id, &[e], events);
+        for (id, status) in loose {
+            self.end_statuses(id, &[status], events);
         }
     }
 
@@ -259,11 +255,7 @@ impl World {
         let free = check(&mut draw!(self, "hold/slip/player"), modifier, difficulty);
         self.struggled();
         if free {
-            let player = self.state.player;
-            if let Some(effect) = self.state.player().effects.get(status).copied() {
-                self.edit_player().effects.remove(status);
-                self.ended(player, &[effect], events);
-            }
+            self.end_statuses(self.state.player, &[status], events);
         } else if let Some(seen) = self.content.seen_phrase(status) {
             self.say(Msg::new(msg::health::STRUGGLE_STILL).role("status", seen));
         }
@@ -282,11 +274,7 @@ impl World {
         status: StatusId,
         events: &mut Vec<Event>,
     ) -> bool {
-        let content = self.content.clone();
-        let Some(me) = self.state.actors.get(&id) else {
-            return false;
-        };
-        let Some(effect) = me.effects.get(status).copied() else {
+        let Some(me) = (self.state.actors.get(&id)).filter(|a| a.effects.has(status)) else {
             return false;
         };
         let Some((modifier, difficulty)) = self.struggle_odds(me, status) else {
@@ -300,10 +288,7 @@ impl World {
         ) {
             return false;
         }
-        if let Some(me) = self.state.actors.get_mut(&id) {
-            me.edit(&content).effects.remove(status);
-        }
-        self.ended(id, &[effect], events);
+        self.end_statuses(id, &[status], events);
         if self.perception.sees_actors_at(pos) {
             let who = self.called_phrase(&self.state.actors[&id]);
             self.say(Msg::new(msg::health::BREAKS_FREE).role("who", who));

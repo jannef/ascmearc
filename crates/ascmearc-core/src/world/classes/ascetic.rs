@@ -302,14 +302,7 @@ impl World {
             return Spent::Nothing;
         };
         self.say(msg::classes::STILL_YOUR_MIND);
-        let me = self.player_mut();
-        let ended: Vec<crate::status::Effect> = (ends.iter())
-            .filter_map(|&status| me.effects.get(status).copied())
-            .collect();
-        for e in &ended {
-            me.edit(&content).effects.remove(e.status);
-        }
-        self.ended(player, &ended, events);
+        self.end_statuses(player, &ends, events);
         Spent::NoTime
     }
 }

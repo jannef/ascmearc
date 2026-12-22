@@ -25,7 +25,7 @@
 //!   lifts.
 
 use crate::action::{Action, Event};
-use crate::content::{ActionKind, TalentActive};
+use crate::content::{ActionKind, StatusId, TalentActive};
 use crate::geom::Dir;
 use crate::lang::Msg;
 use crate::msg;
@@ -172,6 +172,27 @@ impl World {
             Some(other) if self.may_strike(self.state.player, other.id) => ActionKind::Melee,
             _ => ActionKind::Step,
         }
+    }
+
+    /// Every status of `statuses` that actor `id` suffers ends early, all at once, in their order
+    /// ([`World::ended`]). Returns what ended, as it last was.
+    pub(in crate::world) fn end_statuses(
+        &mut self,
+        id: ActorId,
+        statuses: &[StatusId],
+        events: &mut Vec<Event>,
+    ) -> Vec<Effect> {
+        let Some(actor) = self.state.actors.get_mut(&id) else {
+            return Vec::new();
+        };
+        let ended: Vec<Effect> = (statuses.iter())
+            .filter_map(|&s| actor.effects.get(s).copied())
+            .collect();
+        for e in &ended {
+            actor.edit(&self.content).effects.remove(e.status);
+        }
+        self.ended(id, &ended, events);
+        ended
     }
 
     /// Statuses have just ended on actor `id`, worn off or cured (`ended`, their effects as they
