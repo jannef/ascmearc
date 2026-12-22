@@ -637,9 +637,6 @@ pub struct World {
     /// read from (`mapgen/local/fall.rs`): made once as the world is made or loaded (none for a
     /// campaign with no overworld), and shared with the worker; derived, never saved.
     fall: Option<Arc<crate::mapgen::Fall>>,
-    /// The chunked level whose every chunk's ice was last brought up to the clock, and the
-    /// ice's tick then (`world/levels/ice.rs`, [`World::update_ice`]); not state, never saved.
-    ice_ticked: Option<(String, u64)>,
     /// The level whose plants were last shown in their phases, and the phases then
     /// (`world/levels/leaves.rs`, [`World::update_leaves`]); not state, never saved.
     leaves_shown: Option<(String, [crate::leaves::Phase; crate::leaves::PROTOTYPES])>,
@@ -1322,7 +1319,6 @@ impl World {
             chunk_cache: Default::default(),
             worker: Default::default(),
             fall,
-            ice_ticked: None,
             leaves_shown,
             leaf_hour,
             ice_curves,
