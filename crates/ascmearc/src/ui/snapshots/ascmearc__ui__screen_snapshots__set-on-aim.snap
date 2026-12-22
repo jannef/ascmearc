@@ -1,32 +1,22 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: shown
+expression: "render(case, content.clone())"
 ---
- Welcome to Showcase. Press ? for controls.
- Two dire wargs come to your side.
-                    ┌─ Abilities ──────────────────────────────────────────────┐
-                    │                                                          │
-                    │ Birth sign                                               │
-                    │ > a  Transfixing stare  at a place you see               │
-                    │ Faith                                                    │
-                    │   b  Pray               you have no god yet              │
-                    │ Skills                                                   │
-                    │   c  Throw your voice   at a place you see               │
-                    │   d  Disarm a trap      no known trap beside you         │
-                    │   e  Pick lock          no lock beside you               │
-                    │   f  Steal              in a direction                   │
-                    │   g  Rig a trap         a trap beside you                │
-                    │   h  Salvage            on something you carry           │
-                    │ Allies                                                   │
-                    │   i  Come to heel                                        │
-                    │   j  Hold here                                           │
-                    │   k  Set on             at a place you see               │
-                    │                                                          │
-                    │ The basilisk's stare: a foe nearby that sees you slows   │
-                    │ to a crawl a moment; your eyes then rest two hours.      │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │ a-k or Enter use   Esc close                             │
-                    └──────────────────────────────────────────────────────────┘
+ You, on stone floor.
+ Set on: Tab or direction keys aim, Enter or a uses it, Esc cancels.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+       @

@@ -15,7 +15,7 @@ Here, Allies. A group you have nothing in is left out. Profane holds what a [pro
 gave you and your birth sign did not (Frost breath, or Hate-wyrm's heart's Fire breath).
 
 - Beside each ability is what it asks for once you choose it, such as `in a direction`.
-- An ability you cannot use right now is greyed out, with the reason: `you hold no shield`, `not
+- An ability you cannot use right now is greyed out, with the reason: `you have no knife`, `not
   usable yet` for a [skill](skills.md) whose use is not in the game yet, or `you are winded` while a
   [status effect](buffs.md) keeps you from it (while [raging](rage.md#no-holding-back), every
   ability that strikes no foe is: `you are raging`). One that works on
