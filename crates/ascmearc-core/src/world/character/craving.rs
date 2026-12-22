@@ -145,8 +145,8 @@ impl World {
         rules.stance_floor(&self.content, &self.state.player().rare().talents)
     }
 
-    /// Whether the player's hunger softeners are stripped: worn Sustenance does nothing for them
-    /// ([`World::hunger_percent`]).
+    /// Whether the player's hunger softeners are stripped: worn Sustenance and a template's
+    /// softening do nothing for them ([`World::hunger_percent`]).
     pub(in crate::world) fn unshielded(&self) -> bool {
         (self.content.craving()).unshielded(&self.content, &self.state.player().rare().talents)
     }
@@ -245,14 +245,28 @@ impl World {
         });
     }
 
-    /// Takes every hunger softener the player holds from them for good (in the order held):
-    /// out of their talents and boons, its id into `Progress::stripped`, a line for each; then,
-    /// if any went or Sustenance is worn, that nothing shields them any more.
+    /// What the templates the player holds slow their hunger by (a percent, 0 or less): what
+    /// they are, never stripped, but it counts for nothing once [`World::unshielded`].
+    pub(in crate::world) fn template_shield(&self) -> i32 {
+        let content = &self.content;
+        let book = content.talents();
+        (self.state.player().rare().talents.iter())
+            .filter_map(|t| content.templates().template(book.id(&t.id)?))
+            .map(|t| TalentMods::of(content, book.get(t.talent).effects.iter().cloned()))
+            .map(|mods| mods.hunger.hunger_percent.min(0))
+            .sum()
+    }
+
+    /// Takes every hunger softener the player holds from them for good (in the order held), but
+    /// a template: out of their talents and boons, its id into `Progress::stripped`, a line for
+    /// each; then, if any went, a template softened, or Sustenance is worn, that nothing shields
+    /// them any more.
     fn strip_softeners(&mut self) {
         let content = self.content.clone();
         let book = content.talents();
         let softeners: Vec<(String, TalentId)> = (self.state.player().rare().talents.iter())
             .filter_map(|t| book.id(&t.id))
+            .filter(|&t| content.templates().template(t).is_none())
             .filter(|&t| {
                 TalentMods::of(&content, book.get(t).effects.iter().cloned())
                     .hunger
@@ -269,7 +283,7 @@ impl World {
             self.say(Msg::new(msg::character::CRAVING_TAKES).role("talent", name));
         }
         let sustained = self.state.player().mods().get(Effect::Hunger) > 0;
-        if !softeners.is_empty() || sustained {
+        if !softeners.is_empty() || sustained || self.template_shield() < 0 {
             self.say(msg::character::NOTHING_SHIELDS_YOU);
         }
     }

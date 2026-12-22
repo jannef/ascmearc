@@ -16,16 +16,23 @@ use crate::world::*;
 fn paladin(oath: bool) -> World {
     let mut w = world("paladin");
     let content = w.content().clone();
+    let sword = match oath {
+        true => content.unique("oath").expect("the Oath").stack.clone(),
+        false => Stack::new(content.object_id("long_sword").expect("a sword"), 1),
+    };
+    wielding(&mut w, sword);
+    w
+}
+
+/// The player with hit points to spare, carrying nothing but `sword`, in hand.
+fn wielding(w: &mut World, sword: Stack) {
+    let content = w.content().clone();
     let me = w.player_mut();
     me.edit(&content).inventory.set_stacks(Vec::new(), &content);
     me.edit(&content)
         .inventory
         .set_equipment(Default::default(), &content);
     me.edit(&content).hp_base = 200;
-    let sword = match oath {
-        true => content.unique("oath").expect("the Oath").stack.clone(),
-        false => Stack::new(content.object_id("long_sword").expect("a sword"), 1),
-    };
     let hand = content.hand_slots().next().expect("a hand");
     let slots = crate::equipment::slots_taken(&content, sword.object, hand);
     let me = w.player_mut();
@@ -33,7 +40,18 @@ fn paladin(oath: bool) -> World {
     me.edit(&content).inventory.put_on(&slots, 0, &content);
     let max = w.state.player().max_hp();
     w.player_mut().hp = max - 50;
-    w
+}
+
+/// Uses `active` at `at` wielding the Oath with `held` stamina: the points it was short, by the
+/// hit points paid.
+pub(in crate::world) fn short_at(w: &mut World, active: ClassActive, at: Pos, held: u16) -> i32 {
+    let oath = w.content().unique("oath").expect("the Oath").stack.clone();
+    wielding(w, oath);
+    set_stamina(w, held);
+    let before = w.state.player().hp;
+    let spent = w.use_class_at(active, at, &mut Vec::new());
+    assert!(matches!(spent, Spent::Turn(_)), "{:#?}", said(w));
+    (before - w.state.player().hp) / hp_per_point(w)
 }
 
 fn unavailable(w: &World, active: ClassActive) -> Option<Unavailable> {
@@ -127,13 +145,7 @@ fn its_melee_hits_build_a_point_of_stamina() {
         let player = w.state.player;
         let mut profile = w.state.player().melee(w.content());
         profile.to_hit += 200;
-        let blow = w.attack_with(
-            player,
-            foe,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        );
+        let blow = w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
         assert!(blow.is_some_and(|b| b.strike.is_hit()));
         assert_eq!(held_stamina(&w), Some(built), "the Oath: {oath}");
     }

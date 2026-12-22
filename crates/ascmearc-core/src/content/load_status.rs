@@ -1,13 +1,14 @@
 //! Loading statuses and diseases.
 
+use super::parsed::Parsed;
 use super::{Content, ContentError, ContentFiles, disease, status};
 
 impl Content {
     /// Statuses (optional: none): `data/status.toml` (the healing rules) and a file per status in
     /// `data/status/`, in path order (`NNN-<id>.toml`: the number keeps their order).
-    pub(super) fn load_statuses(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
+    pub(super) fn load_statuses(&mut self, table: Vec<Parsed>) -> Result<(), ContentError> {
         let named = std::mem::take(&mut self.statuses);
-        let (healing, mut list) = status::parse_table(files.table("status"), named)?;
+        let (healing, mut list) = status::parse_table(table, named)?;
         for def in list.iter_mut() {
             def.grants = self.traits.granted(&def.grants_spec);
         }

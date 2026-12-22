@@ -280,12 +280,12 @@ fn every_miss_gathered_is_a_point_of_dodge() {
     );
     // A spell neither feeds nor breaks it.
     let missed = Blow::missed(Some(Category::Dodge));
-    w.gather_on(player, AttackKind::Spell, Some(missed));
-    w.gather_on(player, AttackKind::Spell, Some(hit(3)));
+    w.gather_on(player, AttackKind::Spell, missed);
+    w.gather_on(player, AttackKind::Spell, hit(3));
     assert_eq!(gathered(&w), Some(Gathered::Dodge(32)));
     // A shot's miss and a throw's feed it as a blow's does.
-    w.gather_on(player, AttackKind::Ranged, Some(missed));
-    w.gather_on(player, AttackKind::Thrown, Some(missed));
+    w.gather_on(player, AttackKind::Ranged, missed);
+    w.gather_on(player, AttackKind::Thrown, missed);
     assert_eq!(gathered(&w), Some(Gathered::Dodge(34)));
 }
 
@@ -298,12 +298,12 @@ fn a_sneak_attack_that_lands_loses_the_gathering() {
     w.player_mut().rare_mut().gathered = Some(Gathered::Dodge(7));
     // A sneak attack that misses keeps it; a plain hit is `gather_on`'s.
     let missed = Blow::missed(Some(Category::Dodge));
-    w.ambushed((adder, player), true, Some(missed));
+    w.ambushed((adder, player), true, missed);
     assert_eq!(gathered(&w), Some(Gathered::Dodge(7)), "missed: kept");
-    w.ambushed((adder, player), false, Some(hit(3)));
+    w.ambushed((adder, player), false, hit(3));
     assert_eq!(gathered(&w), Some(Gathered::Dodge(7)), "not a sneak attack");
     // One that lands (a spell's too: `ambushed` is the shared path) loses it all.
-    w.ambushed((adder, player), true, Some(hit(3)));
+    w.ambushed((adder, player), true, hit(3));
     assert_eq!(gathered(&w), None);
 }
 
@@ -325,7 +325,7 @@ fn negated_hit(w: &mut World, attacker: ActorId, target: ActorId) {
     // Past the mail's Protection.
     profile.bonus += 20;
     let kind = AttackKind::Melee;
-    let blow = w.attack_with(attacker, target, kind, Some(profile), &mut Vec::new());
+    let blow = w.attack_with(attacker, target, kind, profile, &mut Vec::new());
     let by = Some(Category::Armour);
     assert_eq!(blow.expect("a blow").strike, Strike::Missed { by });
 }
@@ -366,14 +366,8 @@ fn bitten(w: &mut World, natural: i32) -> u16 {
     );
     crate::test_support::rig(w, &label, |r| crate::combat::roll_natural(r) == natural);
     let profile = w.state.actors[&foe].melee(w.content());
-    let blow = (w.attack_with(
-        foe,
-        player,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    ))
-    .expect("a blow");
+    let blow =
+        (w.attack_with(foe, player, AttackKind::Melee, profile, &mut Vec::new())).expect("a blow");
     assert_eq!(blow.strike.is_hit(), natural == 24);
     gathered(w).map_or(0, |g| match g {
         Gathered::Dodge(n) => n,

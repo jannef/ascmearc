@@ -32,11 +32,11 @@ struct File {
 pub(in crate::content) fn load(files: &ContentFiles) -> Result<Particles, ContentError> {
     let mut kinds = Table::default();
     // The kinds named first: a kind's `then`, and the placements, name any.
-    kinds.name_rows(files.table(TABLE), "particle")?;
+    let files = files.parsed(TABLE)?;
+    kinds.name_rows(&files, "particle")?;
     let mut parsed: Vec<(&str, File)> = Vec::new();
-    for (path, text) in files.table(TABLE) {
-        let file = toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
-        parsed.push((path, file));
+    for file in files {
+        parsed.push((file.path, file.read()?));
     }
     let mut table = Particles {
         kinds,

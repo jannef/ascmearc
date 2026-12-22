@@ -250,6 +250,31 @@ fn a_weapon_and_two_shields_fight_in_sword_and_board_with_two_bashes() {
 }
 
 #[test]
+fn a_block_with_a_third_hands_shield_trains_sword_and_board_alone() {
+    let mut w = world(&["extra_arm"]);
+    hold(
+        &mut w,
+        &[
+            ("main_hand", "short_sword"),
+            ("off_hand", "dagger"),
+            ("third_hand", "small_shield"),
+        ],
+    );
+    let marks = |w: &World| {
+        ["sword_and_board", "twin_blades"]
+            .map(|id| w.state.player().weapon_skills.get(style(w, id)).marks)
+    };
+    let before = marks(&w);
+    let player = w.player_id();
+    let rat = (w.state.actors.keys().copied().find(|&id| id != player)).expect("the rat");
+    let by = Some(Category::Shield);
+    w.armour_struck((rat, player), crate::combat::Strike::Missed { by });
+    let after = marks(&w);
+    assert!(after[0] > before[0], "the style the shield guards in");
+    assert_eq!(after[1], before[1], "no style of two weapons");
+}
+
+#[test]
 fn two_shields_and_a_weapon_bash_and_strike() {
     let mut w = world(&["extra_arm"]);
     hold(

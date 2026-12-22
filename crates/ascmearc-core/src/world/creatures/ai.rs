@@ -207,12 +207,12 @@ impl World {
                 kind: AttackKind::Melee,
                 ..
             } if self.bursts_on_touch(id) => self.creature_bursts(id, events),
-            Plan::Attack { target, kind } => {
+            Plan::Attack { target, .. } => {
+                let kind = AttackKind::Melee;
                 let skills = self.skills_of(id, kind, None);
                 let with = self.state.actors[&id].blow_item(&self.content);
-                let with = with.filter(|_| kind == AttackKind::Melee);
                 let price = self.attack_price(id, kind.action(), with, skills);
-                self.attack(id, target, kind, events);
+                self.attack(id, target, events);
                 price
             }
             Plan::Summon => self.creature_summons(id, events),

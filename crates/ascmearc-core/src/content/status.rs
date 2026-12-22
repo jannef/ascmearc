@@ -22,6 +22,7 @@
 
 use super::action::ActionKind;
 use super::disease::{DiseaseDef, DiseaseId};
+use super::parsed::Parsed;
 use super::table::{Ref, Table};
 use super::{ContentError, DamageTypeDef, DamageTypeId, LightPreset, TraitSet, VisionProfile};
 use crate::damage::Rider;
@@ -725,9 +726,12 @@ pub(super) fn parse(file: &str, text: &str) -> Result<(Healing, Table<StatusDef>
         named(content.damage_types());
         named(content.light_presets());
         named(content.vision_profiles());
-        let files = [("data/status.toml", healing), (file, text)];
+        let files = vec![
+            Parsed::new("data/status.toml", healing)?,
+            Parsed::new(file, text)?,
+        ];
         let mut list = Table::default();
-        list.name_rows(files, "status")?;
+        list.name_rows(&files, "status")?;
         parse_table(files, list)
     })
 }
@@ -735,14 +739,15 @@ pub(super) fn parse(file: &str, text: &str) -> Result<(Healing, Table<StatusDef>
 /// Parses the status table (`data/status.toml`, the healing rules, then a file per status in
 /// `data/status/`; `ContentFiles::table`): the healing rules and the statuses in the table's
 /// order. `[healing]` is set in exactly one file.
-pub(super) fn parse_table<'a>(
-    files: impl IntoIterator<Item = (&'a str, &'a str)>,
+pub(super) fn parse_table(
+    files: Vec<Parsed>,
     mut list: Table<StatusDef>,
 ) -> Result<(Healing, Table<StatusDef>), ContentError> {
     let mut healing: Option<(&str, Healing)> = None;
-    for (file, text) in files {
+    for table in files {
+        let file = table.path;
         let err = |m: String| ContentError::new(file, m);
-        let parsed: StatusFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        let parsed: StatusFile = table.read()?;
         if let Some(h) = parsed.healing {
             if let Some((first, _)) = healing {
                 return Err(err(format!("`[healing]` is set in {first} too")));

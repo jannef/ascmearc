@@ -477,7 +477,7 @@ fn a_turned_free_glyph_takes_its_highlight_toward_the_light() {
             turn: [-1.0, 0.0],
             color: [0.1, 0.1, 0.1, 1.0],
             glyph: [1, GLYPH_CRISP | GLYPH_SHAPED | GLYPH_LIT, 0, 0],
-            tilt: [TILT, std::f32::consts::PI, shine, 1.0],
+            tilt: [TILT, shine, 1.0],
             light: [1.5, 0.5, 1.5, 0.5],
             ..GlyphInstance::default()
         };
@@ -503,7 +503,7 @@ fn free_bar(gpu: &Gpu, x: f32, color: [f32; 3]) -> Vec<[u8; 4]> {
         turn: [1.0, 0.0],
         color: [color[0], color[1], color[2], 1.0],
         glyph: [1, GLYPH_CRISP | GLYPH_SHAPED, 0, 0],
-        tilt: [TILT, 0.0, 0.0, 0.0],
+        tilt: [TILT, 0.0, 0.0],
         ..GlyphInstance::default()
     };
     free.glyphs.instances = Some(vec![glyph]);

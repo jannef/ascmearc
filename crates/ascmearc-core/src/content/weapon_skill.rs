@@ -25,6 +25,7 @@
 //! The numbers are rules, never shown in the game: the player sees values, and a marks bar.
 
 use super::SpellMods;
+use super::parsed::Parsed;
 use super::table::{Ref, Table, record};
 use crate::dice::Dice;
 use crate::skills::{Gain, Growth};
@@ -66,7 +67,7 @@ pub enum Role {
     Unarmed,
     /// Bashing with a held shield (the bash attack).
     ShieldBash,
-    /// A fighting style: every attack made in its configuration
+    /// A fighting style: every hit made in its configuration
     /// ([`Style`]) trains it, and its benefits add to the weapon skill's.
     Style,
     /// An armour skill (the spell components design §7): pieces of armour name it
@@ -1125,8 +1126,9 @@ impl super::table::Rules for WeaponSkillTable {
     /// with.
     fn read(text: &str, content: &super::Content) -> Result<Self, String> {
         let mut named = Table::<WeaponSkillDef>::default();
-        (named.name_rows([(Self::PATH, text)], "skill")).map_err(|e| e.message)?;
-        Self::resolve(toml::from_str(text).map_err(|e| e.to_string())?, content)
+        let file = Parsed::new(Self::PATH, text).map_err(|e| e.message)?;
+        (named.name_rows([&file], "skill")).map_err(|e| e.message)?;
+        Self::resolve(file.read().map_err(|e| e.message)?, content)
     }
 
     fn resolve(parsed: SkillFile, _: &super::Content) -> Result<Self, String> {

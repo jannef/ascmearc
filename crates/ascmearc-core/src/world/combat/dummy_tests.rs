@@ -221,7 +221,7 @@ fn a_dummy_teaches_fewer_marks_than_a_level_one_foe() {
     let mut foe = whole_town();
     foe.practise(unarmed, true, 1);
     let full = foe.state.player().weapon_skills.get(unarmed).marks;
-    w.practise_on(post, (AttackKind::Melee, unarmed), true, 1);
+    w.practise_on(post, (AttackKind::Melee, unarmed), 1);
     let got = w.state.player().weapon_skills.get(unarmed).marks;
     assert!(0 < got && got < full, "{got} of {full}");
     // Without talents, its percent of the plain marks, rounded.
@@ -312,10 +312,10 @@ fn a_dummy_teaches_blows_nothing_past_value_20() {
     nearly(&mut w, "unarmed", 20);
     let unarmed = skill(&w, "unarmed");
     let before = w.state.player().weapon_skills.get(unarmed);
-    w.practise_on(post, (AttackKind::Melee, unarmed), true, 1);
-    w.practise_on(post, (AttackKind::Thrown, unarmed), true, 1);
+    w.practise_on(post, (AttackKind::Melee, unarmed), 1);
+    w.practise_on(post, (AttackKind::Thrown, unarmed), 1);
     assert_eq!(w.state.player().weapon_skills.get(unarmed), before);
     // Shots go on to 40.
-    w.practise_on(post, (AttackKind::Ranged, unarmed), true, 1);
+    w.practise_on(post, (AttackKind::Ranged, unarmed), 1);
     assert!(w.state.player().weapon_skills.get(unarmed).marks > before.marks);
 }

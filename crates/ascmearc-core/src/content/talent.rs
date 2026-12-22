@@ -7,6 +7,7 @@
 //! are no talents, and no level asks for one.
 
 use super::de::OneOrMany;
+use super::parsed::Parsed;
 use super::table::{Keyed, Table};
 use super::{
     ActionKind, Content, ContentError, ItemKind, Ref, ResourceDef, ResourceId, Role, SkillDef,
@@ -1497,17 +1498,22 @@ pub(super) fn check_trades(content: &Content) -> Result<(), ContentError> {
 /// against `content`, which must have its skills, weapon skills, races, classes, vision profiles,
 /// and damage types already.
 impl TalentBook {
-    /// Names the trees, systems, and talents of `files` (`data/talents/`) before any is read:
+    /// Names the trees, systems, and talents (`data/talents/`) before any is read:
     /// a talent may need one defined after it, and what loads before the talents may name them.
-    pub(super) fn name_rows(&mut self, files: &super::ContentFiles) -> Result<(), ContentError> {
-        self.trees.name_rows(files.table("talents"), "tree")?;
-        self.systems.name_rows(files.table("talents"), "system")?;
-        self.list.name_rows(files.table("talents"), "talent")?;
+    pub(super) fn name_rows(
+        &mut self,
+        talents: &[Parsed],
+        gifts: &[Parsed],
+        templates: &[Parsed],
+    ) -> Result<(), ContentError> {
+        self.trees.name_rows(talents, "tree")?;
+        self.systems.name_rows(talents, "system")?;
+        self.list.name_rows(talents, "talent")?;
         // The profane gifts and the templates are talents too, added after the others in this
         // order (`profane::parse`, `template::parse`); none without the talents.
-        if files.table("talents").next().is_some() {
-            self.list.name_rows(files.table("profane"), "gift")?;
-            self.list.name_rows(files.table("templates"), "template")?;
+        if !talents.is_empty() {
+            self.list.name_rows(gifts, "gift")?;
+            self.list.name_rows(templates, "template")?;
         }
         Ok(())
     }
@@ -1515,14 +1521,14 @@ impl TalentBook {
 
 /// Reads the talent table into `book`, whose rows [`TalentBook::name_rows`] named.
 pub(super) fn parse<'a>(
-    files: impl IntoIterator<Item = (&'a str, &'a str)>,
+    files: Vec<Parsed<'a>>,
     mut book: TalentBook,
     content: &Content,
 ) -> Result<TalentBook, ContentError> {
     let mut pending: Vec<Pending<'a>> = Vec::new();
-    for (file, text) in files {
-        let parsed: TalentFile =
-            toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
+    for table in files {
+        let file = table.path;
+        let parsed: TalentFile = table.read()?;
         book.trees.fill(parsed.tree);
         book.systems.fill(parsed.system);
         pending.extend(parsed.talent.into_iter().map(|spec| Pending { file, spec }));

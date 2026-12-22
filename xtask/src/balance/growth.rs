@@ -237,7 +237,13 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
                     }
                     (Held::Weapon(id), _) => {
                         let hit = rng.chance(HITS);
-                        let earned = marks.earned(hit, u32::from(level), u16::from(t.value));
+                        // A miss teaches only a caster style.
+                        let casts = (table.skill(id).style.as_ref()).is_some_and(|s| s.casts());
+                        let earned = if hit || casts {
+                            marks.earned(hit, u32::from(level), u16::from(t.value))
+                        } else {
+                            0
+                        };
                         let mut percent = earned * table.worth(id, u16::from(t.value));
                         let mut got = 0;
                         while percent > 0 {

@@ -5,7 +5,7 @@
 //! resistance as a dose, the plunge is cold, spells and traps are typed, and fights with
 //! resistances replay.
 
-use crate::action::{AttackKind, Event};
+use crate::action::Event;
 use crate::combat::{Blow, Strike};
 use crate::content::{ContentFiles, DamageTypeId};
 use crate::damage::{Damage, IMMUNE, MAX_RESISTANCE, ResistanceWord};
@@ -267,7 +267,7 @@ fn the_salamanders_fiery_lick_is_never_soaked() {
     );
     let salamander = actor_of(&w, "salamander");
     rig_blow(&mut w, (salamander, player), Rolled::Hit);
-    let blow = w.attack(salamander, player, AttackKind::Melee, &mut Vec::new());
+    let blow = w.attack(salamander, player, &mut Vec::new());
     assert_eq!(
         blow.map(|b| b.strike),
         Some(Strike::Hit { critical: false })
@@ -571,7 +571,7 @@ fn chilled() -> (World, Vec<Event>) {
     let player = w.state.player;
     rig_blow(&mut w, (frostling, player), Rolled::Hit);
     let mut events = Vec::new();
-    w.attack(frostling, player, AttackKind::Melee, &mut events);
+    w.attack(frostling, player, &mut events);
     (w, events)
 }
 

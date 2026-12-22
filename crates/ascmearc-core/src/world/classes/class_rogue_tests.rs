@@ -291,11 +291,11 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
         profile
     );
     // A hit, unseen or not, draws nothing of its own.
-    let hit = Some(Blow {
+    let hit = Blow {
         strike: Strike::Hit { critical: false },
         damage: 2,
         kind: None,
-    });
+    };
     let rng = draws(&w);
     w.ambushed((player, player), false, hit);
     w.ambushed((player, player), true, hit);

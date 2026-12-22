@@ -426,7 +426,7 @@ fn a_hit_that_lands_corrodes_through_the_blow() {
         ],
     );
     let mut events = Vec::new();
-    w.resolve(hezrou, player, kind, Some(profile), false, &mut events);
+    w.resolve(hezrou, player, kind, profile, false, &mut events);
     assert!(damaged(&w, mail));
 }
 

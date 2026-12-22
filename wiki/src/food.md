@@ -136,10 +136,12 @@ of turns instead of 5%. Starving costs 2 hit points every 10 minutes instead of 
 slows you no more than before.
 
 At the same count the craving takes away everything that eases your hunger, for good:
-[Lean](talents-body.md#talent-lean), [Long fast](talents-body.md#talent-long-fast), and the wood
+[Lean](talents-body.md#talent-lean), [Long fast](talents-body.md#talent-long-fast),
+[Ageless](talents-origins.md#talent-ageless), and the wood
 sign's [Evergreen](horoscope.md#talent-evergreen), whichever you have. You hear "The craving
 takes Lean from you." for each, then "Nothing shields you from hunger any more." You can never
-take them again. Magic that sustains you (*of Sustenance*) does nothing for you from then on,
+take them again. A [half-elf](races.md#race-half-elf) stays one, but from then on they hunger as
+fast as a human would. Magic that sustains you (*of Sustenance*) does nothing for you from then on,
 but a curse of *of Hunger* still makes you hungrier.
 
 > **Example: a ratfolk at 100 who is Weak.** A ratfolk with Strength 14 and Dexterity 14 has

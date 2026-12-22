@@ -6,8 +6,9 @@
 use super::weapon_active::Aimed;
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
-use crate::combat::{Category, Defence, Strike};
+use crate::combat::{Attack, Category, Defence, Profile, Strike};
 use crate::content::{STAMINA, WeaponDoes};
+use crate::dice::Dice;
 use crate::equipment;
 use crate::test_support::{Rolled, rig_blow, said, scene};
 use crate::weapon_skills::WeaponSkills;
@@ -783,9 +784,41 @@ fn a_vital_strike_that_hits_is_a_critical() {
 }
 
 #[test]
-fn mighty_swing_rolls_the_dice_twice() {
-    // The greatsword does 20d2 (and Strength's bonus); rigged alike, the swing's first twenty
-    // dice are the plain blow's, and twenty more come on top.
+fn a_technique_changes_the_plain_blow_it_is_struck_as() {
+    use crate::world::combat::weapon_active::{ALL_PROTECTION, technique_profile};
+    let mut plain = Profile::bare(&Attack::unarmed(None));
+    (plain.damage, plain.to_hit) = (Dice::of(2, 6).into(), 5);
+    let swung = Profile {
+        damage: Dice::of(4, 6).into(),
+        to_hit: 3,
+        ..plain.clone()
+    };
+    let sure = Profile {
+        sure_critical: true,
+        ..plain.clone()
+    };
+    let sundered = Profile {
+        penetration: ALL_PROTECTION,
+        ..plain.clone()
+    };
+    for (effect, struck) in [
+        (WeaponDoes::DoubleDice { to_hit: -2 }, swung),
+        (WeaponDoes::SureCritical, sure),
+        (WeaponDoes::IgnoreProtection, sundered),
+        (WeaponDoes::ReachBlow { reach: 2 }, plain.clone()),
+    ] {
+        assert_eq!(
+            technique_profile(effect, plain.clone()),
+            struck,
+            "{effect:?}"
+        );
+    }
+}
+
+/// Struck as [`a_technique_changes_the_plain_blow_it_is_struck_as`] says: rigged alike, the
+/// greatsword's 20d2 are the plain blow's, and twenty dice more come on top.
+#[test]
+fn a_mighty_swing_does_the_technique_s_harm() {
     let lost = |action: &str| {
         let mut w = world("#####\n#@p.#\n#####\n");
         give(&mut w, "wt_greatsword");

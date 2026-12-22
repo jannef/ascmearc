@@ -501,19 +501,16 @@ impl World {
         &mut self,
         (attacker, target): (ActorId, ActorId),
         (kind, skills): (AttackKind, AttackSkills),
-        blow: Option<Blow>,
+        blow: Blow,
         events: &mut Vec<Event>,
     ) {
-        let Some(b) = blow else {
-            return;
-        };
         let at = |other, skills| Fired {
             other,
             kind,
             skills,
-            blow: Some(b),
+            blow: Some(blow),
         };
-        match b.strike {
+        match blow.strike {
             Strike::Hit { critical } => {
                 self.weapon_trigger(attacker, Trigger::Hit, at(target, skills), events);
                 if critical {

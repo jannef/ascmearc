@@ -54,7 +54,7 @@ fn harm(w: &mut World, (attacker, target): (ActorId, ActorId), profile: Profile)
         attacker,
         target,
         AttackKind::Melee,
-        Some(profile),
+        profile,
         &mut Vec::new(),
     );
     let after = w.state.actors.get(&target).map_or(0, |a| a.hp);

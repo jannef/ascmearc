@@ -50,13 +50,7 @@ fn kill(w: &mut World, nutrition: i32) -> Pos {
         let mut profile: Profile = w.state.player().melee(w.content());
         profile.to_hit += 100;
         profile.bonus += 1000;
-        w.attack_with(
-            player,
-            foe,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        );
+        w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
     }
     assert!(!w.state.actors.contains_key(&foe), "the kobold is dead");
     w.say_news();

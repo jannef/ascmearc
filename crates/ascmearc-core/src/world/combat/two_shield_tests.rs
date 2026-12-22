@@ -8,7 +8,7 @@ use crate::content::{Grip, ObjectId};
 use crate::dump::{self, Layer};
 use crate::equipment::{self, Equipment};
 use crate::test_support::{
-    Rolled, kobold_at, level_to_spent, no_miscasts, rig_each, rig_training, said, showcase_caster,
+    Rolled, kobold_at, level_to_spent, no_miscasts, rig_each, rig_hits, said, showcase_caster,
 };
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
@@ -114,7 +114,8 @@ fn a_bump_with_two_shields_is_a_bash_and_trains_the_style_which_then_is_held() {
     );
     kobold_at(&mut w, (1, 0), 10_000);
     let bump = Action::Move(Dir::E);
-    rig_training(&mut w, |w| drop(w.apply(&bump)), |d| d < 25);
+    crate::test_support::whole_worth(&mut w);
+    rig_hits(&mut w, "move:E");
     let out = w.apply(&bump);
     assert_eq!(bashes(&w, &out.events), 1, "{:?}", said(&w));
     let me = w.state.player();
@@ -260,7 +261,7 @@ fn a_creature_with_two_shields_bashes() {
         );
     }
     let mut events = Vec::new();
-    w.attack(kobold, w.player_id(), AttackKind::Melee, &mut events);
+    w.attack(kobold, w.player_id(), &mut events);
     let bash = (events.iter()).any(|e| {
         matches!(e, Event::Attacked { attacker, with: Some(o), .. } if *attacker == kobold && *o == object)
     });

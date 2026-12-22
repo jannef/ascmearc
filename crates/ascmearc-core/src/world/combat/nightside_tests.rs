@@ -118,13 +118,7 @@ fn a_shot_out_of_the_dark_hits_the_lit_more_often() {
         let content = w.content().clone();
         let mut profile: Profile = w.state.player().melee(&content);
         profile.to_hit -= 6;
-        let blow = w.attack_with(
-            player,
-            foe,
-            AttackKind::Ranged,
-            Some(profile),
-            &mut Vec::new(),
-        );
+        let blow = w.attack_with(player, foe, AttackKind::Ranged, profile, &mut Vec::new());
         blow.is_some_and(|b| b.strike.is_hit())
     };
     let (worn, plain) = (world(true), world(false));
