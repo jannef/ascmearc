@@ -28,8 +28,8 @@
 //! the middle, a hidden one's revealed as the square is made if it was before; a hand-made
 //! level's square is the level, stamped centred with the land round it, under the level's own
 //! record, its burial and statues laid and its servant and what a forgotten floor dropped placed as
-//! a level's are when it is made, an escort waiting there as it comes into focus (§9.3, §9.4, the design's
-//! O16; `mapgen/local/placed.rs`, [`level_at`]); its land alone while the level is one of its
+//! a level's are when it is made, an escort waiting there as it comes into focus (§9.3, §9.4,
+//! the design's O16; `mapgen/local/placed.rs`, [`level_at`]); its land alone while the level is one of its
 //! own in the run (a dev scenario that starts on it). A town's outskirts (its houses in the squares
 //! beside its own) are made as land with the houses sited
 //! in them, under the town's id and name. A crossing is the river with the road across it,
