@@ -379,7 +379,7 @@ impl World {
             return Plan::Wait;
         };
         // 1. A target: the nearest hostile of its master's it sees, within its order's reach (a
-        // familiar's, what its master hexed first: `familiar.rs::look_for_quarry`).
+        // familiar's, what its master hexed first: `familiar.rs::look_for_target`).
         let hostile = move |state: &WorldState, content: &Content, _me: &Actor, a: &Actor| {
             let master = &state.actors[&master];
             stance_between(state, content, master, a) == Stance::Hostile
@@ -395,14 +395,14 @@ impl World {
             .is_some_and(|a| a.source.is_escort());
         let target = match order {
             // An escort is no fighter (`escort.rs`): it strikes only at what stands beside it.
-            _ if escort => self.look_for_quarry(id, &near(pos, 1)),
+            _ if escort => self.look_for_target(id, &near(pos, 1)),
             // 4. On the leash: drawn too far from its master, it breaks off and heels.
             Order::Follow if leashed => None,
-            Order::Follow => self.look_for_quarry(id, &hostile),
-            Order::Stay { at } => self.look_for_quarry(id, &near(at, rules.stay_reach)),
-            Order::Hunt { at } => (self.look_for_sic(id, &hostile))
-                .or_else(|| self.look_for_quarry(id, &near(at, rules.hunt_reach)))
-                .or_else(|| self.look_for_quarry(id, &hostile)),
+            Order::Follow => self.look_for_target(id, &hostile),
+            Order::Stay { at } => self.look_for_target(id, &near(at, rules.stay_reach)),
+            Order::Hunt { at } => (self.look_for_quarry(id, &hostile))
+                .or_else(|| self.look_for_target(id, &near(at, rules.hunt_reach)))
+                .or_else(|| self.look_for_target(id, &hostile)),
         };
         // 2. Fight it as a creature would.
         if let Some((target, at, by_nose)) = target {
@@ -442,7 +442,7 @@ impl World {
 
     /// Ally `id` looks for something to fight, as a creature looks: the nearest
     /// `wanted` it sees (`ai.rs::look_for`), else, with a nose, the nearest it smells
-    /// (`companion.rs::smelled`), flagged so. A familiar asks [`World::look_for_quarry`] first
+    /// (`companion.rs::smelled`), flagged so. A familiar asks [`World::look_for_target`] first
     /// (`familiar.rs`: what its master hexed).
     pub(super) fn look_or_smell(
         &mut self,

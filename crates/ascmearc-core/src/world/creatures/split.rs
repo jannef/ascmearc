@@ -11,7 +11,7 @@
 //!   new half shares its side, its summoner, its master if it is a summoned ally (never a kept
 //!   beast's place), and its mind (it knows what the first knew). No draw: the placement is
 //!   the cells' order.
-//! - **Dying into** ([`World::let_out`], one line in `fight.rs::dies`, before the creature
+//! - **Dying into** ([`World::dies_into`], one line in `fight.rs::dies`, before the creature
 //!   leaves the world): its type's `dies_into` count is rolled on the gameplay stream, each
 //!   one drawn from the pool (`below(pool.len())`) and made on the next of the free cells within
 //!   `spread` of the corpse, of the dead one's faction. Only on the player's level.
@@ -118,7 +118,7 @@ impl World {
 
     /// Creature `id`, dying, lets out what its type's `dies_into` says (module docs). Returns
     /// what the player is told, said with its death.
-    pub(in crate::world) fn let_out(&mut self, id: ActorId) -> Option<Msg> {
+    pub(in crate::world) fn dies_into(&mut self, id: ActorId) -> Option<Msg> {
         let content = self.content.clone();
         let me = self.state.actors.get(&id)?;
         let def = content.creature(me.creature);

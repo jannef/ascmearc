@@ -96,7 +96,7 @@ impl World {
 
     /// Companion `id` looks for what it hunts for Sic 'em, `ally_decides`'s target if it senses it
     /// now: the hunt's cell moves with it where the player sees that (the module docs).
-    pub(super) fn look_for_sic(
+    pub(super) fn look_for_quarry(
         &mut self,
         id: ActorId,
         hostile: &dyn Fn(&WorldState, &Content, &Actor, &Actor) -> bool,

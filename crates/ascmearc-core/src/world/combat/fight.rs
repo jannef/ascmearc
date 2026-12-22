@@ -1059,7 +1059,7 @@ impl World {
             // Malison: a death under the player's hex pays them mana (`malison.rs`).
             self.hex_tithe(id);
             // What crawls out of its corpse (`split.rs`).
-            let crawled = self.let_out(id);
+            let crawled = self.dies_into(id);
             // Turned to stone, it leaves a statue (`statue.rs`); an everlasting creature always
             // leaves its corpse.
             let stoned = of.is_some_and(|s| self.content.status(s).statue)
