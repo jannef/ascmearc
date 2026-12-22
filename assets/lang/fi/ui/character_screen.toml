@@ -174,10 +174,6 @@ text = "{talent:bare} (käytetty)"
 of = "e01153"
 text = "Asento"
 
-[stance_neutral]
-of = "fab11a"
-text = "Neutraali"
-
 [standing]
 of = "74d71c"
 text = "Suosio"
@@ -249,7 +245,3 @@ text = "Mukana"
 [year_of]
 of = "c3aae5"
 text = "{sign:gen} vuosi"
-
-[you]
-of = "9b6184"
-text = "Sinä"
