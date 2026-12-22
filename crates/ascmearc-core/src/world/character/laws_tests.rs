@@ -4,25 +4,12 @@
 //! teaches Spellcraft up to its cap, and is a sapient eaten.
 
 use crate::action::Meal;
-use crate::content::{ContentFiles, Trait};
+use crate::content::Trait;
 use crate::test_support::{run, said};
 use crate::world::*;
 
 const EATEN: &str = "You feel as if you have gone against something fundamental.";
 const WITNESSED: &str = "Your crime is witnessed.";
-
-/// Food underfoot, nothing else about.
-const PANTRY: &str = r##"
-name = "Pantry"
-ambient = [200, 200, 200, 0]
-map = '''
-#######
-#@....#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"##;
 
 /// A call of one creature of `pool`, many kept.
 fn call(id: &str, pool: &str) -> String {
@@ -43,21 +30,14 @@ effect = {{ summon = {{ creatures = ["{pool}"], count = "1", most = 12, minutes 
     )
 }
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pantry.toml", PANTRY);
-    files.insert(
-        "scenarios/pantry.toml",
-        "name = \"pantry\"\nstart_level = \"pantry\"\nhp = 1000\n",
-    );
-    files.insert("data/spells/zz_call_imp.toml", &call("zz_call_imp", "imp"));
-    files.insert("data/spells/zz_call_rat.toml", &call("zz_call_rat", "rat"));
-    files
-}
-
-fn world_of(files: &ContentFiles, scenario: &str) -> World {
-    let content = Arc::new(Content::load(files).expect("the fixtures load"));
-    let mut w = World::new(content.clone(), scenario, Some(7)).expect("world");
+/// A run of `scenario` (`scene`: food underfoot, nothing else about) with the fixture calls
+/// known and mana to cast them.
+fn world_of(scenario: &str) -> World {
+    let pantry = super::craving_tests::pantry()
+        .file("data/spells/zz_call_imp.toml", &call("zz_call_imp", "imp"))
+        .file("data/spells/zz_call_rat.toml", &call("zz_call_rat", "rat"));
+    let mut w = pantry.seed(7).world_of(scenario);
+    let content = w.content().clone();
     for id in ["zz_call_imp", "zz_call_rat"] {
         let spell = content.spell_id(id).expect("a fixture spell");
         w.player_mut()
@@ -89,7 +69,7 @@ fn told(w: &World, text: &str) -> Vec<String> {
 
 #[test]
 fn every_sapient_corpse_eaten_is_counted_and_the_first_is_felt() {
-    let mut w = world_of(&files(), "pantry");
+    let mut w = world_of("scene");
     eat(&mut w, "rat");
     assert_eq!(w.laws_broken().eaten(), 0, "a rat is no thinking thing");
     assert!(told(&w, EATEN).is_empty());
@@ -105,7 +85,7 @@ fn every_sapient_corpse_eaten_is_counted_and_the_first_is_felt() {
 
 #[test]
 fn every_fiend_the_player_summons_is_counted_and_the_first_is_witnessed() {
-    let mut w = world_of(&files(), "glow");
+    let mut w = world_of("glow");
     run(&mut w, "use:zz_call_rat");
     assert_eq!(w.laws_broken().summoned(), 0, "a rat is no fiend");
     assert!(told(&w, WITNESSED).is_empty());
@@ -120,7 +100,7 @@ fn every_fiend_the_player_summons_is_counted_and_the_first_is_witnessed() {
 
 #[test]
 fn the_counts_are_saved_and_dumped() {
-    let mut w = world_of(&files(), "pantry");
+    let mut w = world_of("scene");
     eat(&mut w, "kobold");
     let json = serde_json::to_string(&w.state).expect("saved");
     let back: WorldState = serde_json::from_str(&json).expect("restored");
@@ -166,7 +146,7 @@ fn master_ordgars_corpse_teaches_spellcraft_and_is_a_sapient_eaten() {
     const LEARN: &str = "Something stirs behind your eyes, and the shape of a spell makes sense.";
     const RISE: &str = "The shapes of spells come clearer.";
     // Untrained: learned at 5, and the first sapient eaten.
-    let mut w = world_of(&files(), "pantry");
+    let mut w = world_of("scene");
     set_spellcraft(&mut w, None);
     eat(&mut w, "ordgar");
     assert_eq!(spellcraft(&w), Some(5));
@@ -174,7 +154,7 @@ fn master_ordgars_corpse_teaches_spellcraft_and_is_a_sapient_eaten() {
     assert_eq!(w.laws_broken().eaten(), 1);
     assert_eq!(told(&w, EATEN), [EATEN]);
     // Trained: raised by 5, never past 40, and nothing said once there.
-    let mut w = world_of(&files(), "pantry");
+    let mut w = world_of("scene");
     set_spellcraft(&mut w, Some(20));
     eat(&mut w, "ordgar");
     assert_eq!(spellcraft(&w), Some(25));
@@ -193,7 +173,7 @@ fn master_ordgars_corpse_teaches_spellcraft_and_is_a_sapient_eaten() {
 fn master_ordgars_corpse_teaches_decipher_script_too() {
     const LEARN: &str = "Strange letters swim before your eyes, and settle into sense.";
     const RISE: &str = "The letters come clearer.";
-    let mut w = world_of(&files(), "pantry");
+    let mut w = world_of("scene");
     let id = w.content().skill_id("decipher_script").expect("the skill");
     let mut skills = crate::skills::Skills::default();
     for (other, trained) in w.state.player().skills.iter().filter(|(s, _)| *s != id) {

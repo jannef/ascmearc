@@ -103,7 +103,10 @@ fn hall(map: &str, kobold: &str, deer: &str) -> Scene {
         .legend('k', &format!("creature = \"{kobold}\""))
         .legend('q', &format!("creature = \"{deer}\""))
         .legend('>', "terrain = \"stairs_down\", to = \"al_below\"")
-        .also("al_below", below.legend('<', "terrain = \"stairs_up\", to = \"scene\""))
+        .also(
+            "al_below",
+            below.legend('<', "terrain = \"stairs_up\", to = \"scene\""),
+        )
 }
 
 /// The hall on `map` with the fixtures above, under `allies.toml` `allies`; the

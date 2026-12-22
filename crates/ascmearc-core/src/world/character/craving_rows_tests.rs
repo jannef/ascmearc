@@ -5,12 +5,11 @@
 //! refusals.
 
 use super::craving_tests::*;
-use crate::test_support::Scene;
 use crate::content::{CombatStance, Sign};
 use crate::hunger::{Hunger, Satiation};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::Stat;
-use crate::test_support::{draws, said};
+use crate::test_support::{Scene, draws, said};
 use crate::world::*;
 
 const HUNGER: &str = include_str!("../../../../../assets/data/hunger.toml");
@@ -589,12 +588,14 @@ fn the_floor_is_a_reason_the_stance_menu_gives() {
 fn with_zephyr() -> Scene {
     let stances = crate::content::ContentFiles::builtin().table_text("stances");
     let stance = "\n[[stance]]\nid = \"zephyr\"\nname = \"Zephyr stance\"\n";
-    pantry().file("data/stances.toml", &format!("{stances}{stance}")).file(
-        "data/talents/zephyr_stance.toml",
-        "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance\"\ntree = \"finesse\"\n\
+    pantry()
+        .file("data/stances.toml", &format!("{stances}{stance}"))
+        .file(
+            "data/talents/zephyr_stance.toml",
+            "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance\"\ntree = \"finesse\"\n\
          description = \"You know the zephyr stance.\"\n\
          effects = [{ kind = \"stance\", stance = \"zephyr\" }]\nsystems = [\"stances\"]\n",
-    )
+        )
 }
 
 #[test]

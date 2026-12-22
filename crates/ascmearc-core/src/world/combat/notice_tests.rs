@@ -25,9 +25,13 @@ const CORRIDOR: &str = "\
 /// seeing with `eyes`; `notice` off switches `[notice]` off.
 fn world_with(ambient: u8, notice: bool, eyes: &str) -> World {
     let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
-    let kobold = (kobold.replacen("vision = \"darkvision\"", &format!("vision = \"{eyes}\""), 1))
-        // Its torch would light the player up: this one goes without.
-        .replacen("light = \"torch\"\n", "", 1);
+    let kobold = (kobold.replacen(
+        "vision = \"darkvision\"",
+        &format!("vision = \"{eyes}\""),
+        1,
+    ))
+    // Its torch would light the player up: this one goes without.
+    .replacen("light = \"torch\"\n", "", 1);
     let mut corridor = (scene(CORRIDOR.trim_end()).legend('k', "creature = \"kobold\""))
         .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
         .file("data/creatures/kobold.toml", &kobold);
@@ -572,7 +576,9 @@ fn no_draws_and_sight_alone_without_the_rules() {
 /// modifier 0) and no skill (Spot 0).
 fn lit_room_with(creature: &str) -> (World, ActorId) {
     let room = scene(CORRIDOR.trim_end()).level("ambient = [100, 100, 100, 0]");
-    let mut w = room.legend('k', &format!("creature = \"{creature}\"")).world();
+    let mut w = room
+        .legend('k', &format!("creature = \"{creature}\""))
+        .world();
     let content = w.content().clone();
     ungrade(&mut w);
     let player = w.state.player;

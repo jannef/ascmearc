@@ -9,7 +9,6 @@ use crate::object::Stack;
 use crate::test_support::{CONTENT, last_text, run, scene};
 use crate::world::*;
 
-
 /// A martial stance that plants (N7), two Protection a turn.
 const ROOTED: &str = "\n[[stance]]\nid = \"wt_rooted\"\nname = \"Rooted stance\"\nplant = 2\n";
 

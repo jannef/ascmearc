@@ -3,8 +3,8 @@
 //! out a rest the same way; a creature that does not lurk closes in.
 
 use crate::action::{Rest, parse_actions};
-use crate::time::Duration;
 use crate::test_support::scene;
+use crate::time::Duration;
 use crate::world::*;
 
 /// A lit corridor: the player at the west end, an Unseelie meenlock at `m`.

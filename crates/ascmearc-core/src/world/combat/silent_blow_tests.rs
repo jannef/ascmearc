@@ -8,7 +8,6 @@ use crate::object::Stack;
 use crate::test_support::{CONTENT, scene};
 use crate::world::*;
 
-
 /// A creature with keen ears that never stirs from where it stands.
 const LISTENER: &str = r##"
 [[creature]]
@@ -35,8 +34,14 @@ verb = "bites"
 /// fight.
 fn world() -> World {
     let hall = scene("######################\n#@k..l...............#\n######################");
-    let hall = hall.legend('k', "creature = \"kobold\"").legend('l', "creature = \"listener\"");
-    (hall.file("data/creatures/listener.toml", LISTENER).start("hp = 300").seed(1)).world()
+    let hall = hall
+        .legend('k', "creature = \"kobold\"")
+        .legend('l', "creature = \"listener\"");
+    (hall
+        .file("data/creatures/listener.toml", LISTENER)
+        .start("hp = 300")
+        .seed(1))
+    .world()
 }
 
 /// The player wields `stack` in their main hand, and carries nothing else.

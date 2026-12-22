@@ -24,7 +24,10 @@ fn hall() -> Scene {
         .legend('K', "creature = \"kobold\"")
         .legend('s', "creature = \"skeleton\"")
         .legend('>', "terrain = \"stairs_down\", to = \"below\"")
-        .also("below", below.legend('<', "terrain = \"stairs_up\", to = \"scene\""))
+        .also(
+            "below",
+            below.legend('<', "terrain = \"stairs_up\", to = \"scene\""),
+        )
         .character("human,witch")
         .seed(7)
 }

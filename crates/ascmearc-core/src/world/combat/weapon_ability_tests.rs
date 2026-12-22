@@ -175,8 +175,13 @@ fn without_abilities(mut scene: Scene) -> Scene {
     for (path, _) in files.table("weapon_abilities") {
         scene = scene.file(path, "");
     }
-    for (path, text) in files.table("talents").filter(|(_, t)| t.contains("weapon_stamina")) {
-        let kept: Vec<&str> = (text.lines()).filter(|l| !l.contains("weapon_stamina")).collect();
+    for (path, text) in files
+        .table("talents")
+        .filter(|(_, t)| t.contains("weapon_stamina"))
+    {
+        let kept: Vec<&str> = (text.lines())
+            .filter(|l| !l.contains("weapon_stamina"))
+            .collect();
         scene = scene.file(path, &kept.join("\n"));
     }
     scene
@@ -190,15 +195,29 @@ fn content(map: &str, abilities: bool) -> Arc<Content> {
         .file("data/creatures/zz_wa_test.toml", CREATURES)
         .legend('p', "creature = \"wa_post\"")
         .legend('b', "creature = \"wa_brute\"")
-        .legend('s', "creature = \"wa_spearman\", carry = [\"spear\"], wield = \"spear\"")
-        .legend('n', "creature = \"wa_novice\", carry = [\"spear\"], wield = \"spear\"")
+        .legend(
+            's',
+            "creature = \"wa_spearman\", carry = [\"spear\"], wield = \"spear\"",
+        )
+        .legend(
+            'n',
+            "creature = \"wa_novice\", carry = [\"spear\"], wield = \"spear\"",
+        )
         .legend(
             'a',
             "creature = \"wa_archer\", carry = [\"short_bow\", \"arrow*5\"], \
              wield = [\"short_bow\", \"arrow\"]",
         )
-        .legend('A', "creature = \"wa_archer\", carry = [\"short_bow\"], wield = \"short_bow\"");
-    if abilities { yard } else { without_abilities(yard) }.content()
+        .legend(
+            'A',
+            "creature = \"wa_archer\", carry = [\"short_bow\"], wield = \"short_bow\"",
+        );
+    if abilities {
+        yard
+    } else {
+        without_abilities(yard)
+    }
+    .content()
 }
 
 /// A world on `map` where the posts, spearmen, and archers never get to act: they only stand
@@ -837,9 +856,16 @@ fn spell_content(bolt: &str, abilities: bool) -> Arc<Content> {
         "[[spell]]\ncomponents = [\"verbal\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{bolt}\n"
     );
-    let spells = (scene("").without_miscasts().file("data/objects/zz_wa_test.toml", OBJECTS))
-        .file("data/spells/arcane_bolt.toml", &text);
-    if abilities { spells } else { without_abilities(spells) }.content()
+    let spells = (scene("")
+        .without_miscasts()
+        .file("data/objects/zz_wa_test.toml", OBJECTS))
+    .file("data/spells/arcane_bolt.toml", &text);
+    if abilities {
+        spells
+    } else {
+        without_abilities(spells)
+    }
+    .content()
 }
 
 /// An attack ray, 3d6, a die more at Intelligence 16, aimed with Intelligence.

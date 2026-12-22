@@ -303,7 +303,10 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
     let familiars = include_str!("../../../../../assets/data/familiars.toml");
     let hall = (scene(map).level("ambient = [20, 20, 20, 0]"))
         .legend('k', "creature = \"kobold\"")
-        .file("data/familiars.toml", &familiars.replacen("nose = 6", "nose = 1", 1));
+        .file(
+            "data/familiars.toml",
+            &familiars.replacen("nose = 6", "nose = 1", 1),
+        );
     let mut w = hall.character("human,witch").seed(7).world();
     crate::test_support::run(&mut w, "ally:cat");
     let cat = w.allies_of(w.state.player)[0];

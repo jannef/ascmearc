@@ -131,7 +131,10 @@ fn fixture(map: &str) -> World {
         .start("stats = { strength = 30, dexterity = 30 }")
         .file("data/factions/zz_cp.toml", FACTIONS)
         .file("data/creatures/zz_cp.toml", CREATURES)
-        .also("cp_below", below.legend('<', "terrain = \"stairs_up\", to = \"scene\""))
+        .also(
+            "cp_below",
+            below.legend('<', "terrain = \"stairs_up\", to = \"scene\""),
+        )
         .world()
 }
 

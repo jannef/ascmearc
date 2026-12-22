@@ -887,7 +887,10 @@ fn archery(map: &str) -> World {
             "creature = \"fg_archer\", carry = [\"fg_bow\", \"fg_arrow*9\"], \
              wield = [\"fg_bow\", \"fg_arrow\"]",
         )
-        .legend('b', "creature = \"fg_archer\", carry = [\"fg_bow\"], wield = \"fg_bow\"")
+        .legend(
+            'b',
+            "creature = \"fg_archer\", carry = [\"fg_bow\"], wield = \"fg_bow\"",
+        )
         .file("data/creatures/zz_fg_archer.toml", archer)
         .world()
 }

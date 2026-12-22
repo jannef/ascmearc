@@ -12,7 +12,6 @@ use crate::rng::Rng;
 use crate::test_support::{CONTENT, peek, scene};
 use crate::world::*;
 
-
 /// A biter with hit points to spare, no Protection, and a bite that always poisons.
 const ADDER: &str = r##"
 [[creature]]
@@ -39,7 +38,11 @@ on_hit = [{ status = "poisoned", chance = 100, severity = 1 }]
 /// A lit room: the player, and an adder beside them whose every bite poisons.
 fn world() -> World {
     let workshop = scene("######\n#@a..#\n######").legend('a', "creature = \"adder\"");
-    (workshop.file("data/creatures/adder.toml", ADDER).start("hp = 30").seed(1)).world()
+    (workshop
+        .file("data/creatures/adder.toml", ADDER)
+        .start("hp = 30")
+        .seed(1))
+    .world()
 }
 
 fn masterpiece() -> Stack {

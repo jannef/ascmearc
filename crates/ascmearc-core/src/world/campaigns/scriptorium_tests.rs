@@ -17,7 +17,8 @@ const HALL: &str = "\
 
 fn world() -> World {
     let hall = scene(HALL.trim_end()).legend('S', "terrain = \"shelves\"");
-    hall.level("[[room]]\neffect = \"scriptorium\"\narea = [12, 0, 24, 6]").world()
+    hall.level("[[room]]\neffect = \"scriptorium\"\narea = [12, 0, 24, 6]")
+        .world()
 }
 
 #[test]

@@ -14,7 +14,6 @@ use crate::stats::Stat;
 use crate::test_support::{CONTENT, Rolled, english_of, rig_blow, scene};
 use crate::world::*;
 
-
 /// A biter with hit points to spare and keen ears.
 const ADDER: &str = r##"
 [[creature]]
@@ -39,10 +38,17 @@ verb = "bites"
 
 /// A lit hall: the player between two adders, and a third far down the hall, listening.
 fn world(seed: u64) -> World {
-    let hall = scene("########################\n#b@a................c..#\n########################");
-    let hall = (hall.legend('a', "creature = \"adder\"").legend('b', "creature = \"adder\""))
-        .legend('c', "creature = \"adder\"");
-    let mut w = (hall.file("data/creatures/adder.toml", ADDER).start("hp = 300").seed(1)).world();
+    let hall =
+        scene("########################\n#b@a................c..#\n########################");
+    let hall = (hall
+        .legend('a', "creature = \"adder\"")
+        .legend('b', "creature = \"adder\""))
+    .legend('c', "creature = \"adder\"");
+    let mut w = (hall
+        .file("data/creatures/adder.toml", ADDER)
+        .start("hp = 300")
+        .seed(1))
+    .world();
     w.reseed(seed);
     w
 }

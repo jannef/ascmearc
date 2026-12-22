@@ -4,7 +4,7 @@
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
-use crate::content::{Role};
+use crate::content::Role;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
 use crate::test_support::{CONTENT, Rolled, Scene, rig_blow, scene};

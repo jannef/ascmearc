@@ -6,8 +6,7 @@
 
 use crate::action::{AttackKind, parse_actions};
 use crate::combat::{Category, Defence, Target};
-use crate::test_support::{Scene, draws, scene};
-use crate::test_support::texts;
+use crate::test_support::{Scene, draws, scene, texts};
 use crate::world::*;
 
 /// A hall split by a wall: the player in the west part, a goblin at `k` beside them, another

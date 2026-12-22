@@ -9,9 +9,9 @@ use crate::content::{Grip, SlotId, WeaponSkillId};
 use crate::equipment;
 use crate::object::Stack;
 use crate::stats::Stat;
+use crate::test_support::{builtin, scene};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::combat::attacks::AttackSource;
-use crate::test_support::{builtin, scene};
 use crate::world::*;
 
 /// A human warrior in a lit corridor, a rat beside them, holding nothing, with `gifts`.

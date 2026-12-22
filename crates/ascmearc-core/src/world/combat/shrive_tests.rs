@@ -6,10 +6,9 @@ use crate::action::AttackKind;
 use crate::combat::Strike;
 use crate::content::Power;
 use crate::object::Stack;
-use crate::world::faith::pray::Strain;
 use crate::test_support::{CONTENT, scene};
+use crate::world::faith::pray::Strain;
 use crate::world::*;
-
 
 /// A creature of traits `tags` with hit points to spare and nothing to fight back with.
 fn creature(id: &str, tags: &str) -> String {
@@ -44,7 +43,10 @@ fn world(stack: Option<Stack>, strain: Option<u16>) -> World {
     let chapel = (scene("#######\n#g@b..#\n#######").start("hp = 30"))
         .legend('g', "creature = \"zz_ghoul\"")
         .legend('b', "creature = \"zz_brute\"")
-        .file("data/creatures/zz_ghoul.toml", &creature("zz_ghoul", "\"undead\""))
+        .file(
+            "data/creatures/zz_ghoul.toml",
+            &creature("zz_ghoul", "\"undead\""),
+        )
         .file("data/creatures/zz_brute.toml", &creature("zz_brute", ""));
     let mut w = chapel.seed(1).world();
     let content = CONTENT.clone();

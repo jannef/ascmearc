@@ -11,7 +11,6 @@ use crate::test_support::{CONTENT as BUILTIN, said_text as said};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
-
 /// The ten keepers of Grundlēas, from the shallowest.
 const KEEPERS: [&str; 10] = [
     "gnaegan",
@@ -29,7 +28,11 @@ const KEEPERS: [&str; 10] = [
 /// A human warrior with their kit in a pantry, food underfoot and nothing else about (seed 7):
 /// born under the Phoenix, as it happens.
 fn eater() -> World {
-    super::craving_tests::pantry().character("human,warrior").kit().seed(7).world()
+    crate::world::character::craving_tests::pantry()
+        .character("human,warrior")
+        .kit()
+        .seed(7)
+        .world()
 }
 
 /// Lays a fresh corpse of `creature` on the player's cell and eats it, hungry.

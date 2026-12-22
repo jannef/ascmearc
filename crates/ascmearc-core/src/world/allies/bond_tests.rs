@@ -56,7 +56,9 @@ fn hall_with(kobold: bool, door: char, beast: &str) -> World {
 /// The hall: two dim rooms, `door` between them, and a kobold in the far one when `kobold`.
 fn bond_hall(kobold: bool, door: char) -> Scene {
     let k = if kobold { "k" } else { "." };
-    let map = format!("##############\n#@....#......#\n#.....{door}..{k}...#\n#.....#......#\n##############");
+    let map = format!(
+        "##############\n#@....#......#\n#.....{door}..{k}...#\n#.....#......#\n##############"
+    );
     let hall = scene(&map).level("ambient = [20, 20, 20, 0]");
     hall.legend('k', "creature = \"kobold\"").seed(7)
 }
@@ -208,7 +210,9 @@ fn a_dazzled_player_keeps_the_companions_view() {
         "#".repeat(32)
     );
     let corridor = scene(&corridor).level("ambient = [60, 60, 60, 0]");
-    let corridor = corridor.legend('B', "light = \"brazier\"").character("drow,ranger");
+    let corridor = corridor
+        .legend('B', "light = \"brazier\"")
+        .character("drow,ranger");
     let mut w = corridor.kit().seed(7).world();
     let beast = w.companion().expect("the ranger's beast");
     put(&mut w, beast, Pos::new(25, 1));

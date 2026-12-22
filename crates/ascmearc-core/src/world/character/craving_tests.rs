@@ -26,7 +26,6 @@ pub(super) fn world_of(pantry: &Scene, who: &str) -> World {
     w.player_mut().rare_mut().alignment = Some(Score::new(0));
     w
 }
-}
 
 pub(super) fn ratfolk() -> World {
     world_of(&pantry(), "ratfolk,thief")

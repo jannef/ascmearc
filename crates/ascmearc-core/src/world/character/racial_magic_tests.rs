@@ -4,8 +4,8 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::character::CharacterSpec;
-use crate::content::{Content, ContentFiles, School, Trait};
-use crate::test_support::{CONTENT, run, said};
+use crate::content::{Content, School, Trait};
+use crate::test_support::{CONTENT, run, said, scene};
 use crate::world::magic::caster_tests::{quiet, sp, world_with};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
@@ -77,19 +77,7 @@ fn a_racial_spell_is_cast_and_paid_as_any_and_known_at_value_ten() {
 
 /// An empty lit room, the player in it, holding the duergar's Invisibility.
 fn room() -> World {
-    let level = "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-                 ########\n\
-                 #@.....#\n\
-                 ########\n'''\n\
-                 [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n";
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/fade_room.toml", level);
-    files.insert(
-        "scenarios/fade_room.toml",
-        "name = \"Room\"\nstart_level = \"fade_room\"\nseed = 7\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    let mut w = World::new(content, "fade_room", Some(7)).expect("world");
+    let mut w = scene("########\n#@.....#\n########").seed(7).world();
     w.player_takes("duergar_invisibility", None);
     w
 }

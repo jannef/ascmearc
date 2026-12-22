@@ -200,7 +200,10 @@ fn world(map: &str) -> World {
         .legend('p', "creature = \"wt_post\"")
         .legend('P', "creature = \"wt_plate\"")
         .legend('b', "creature = \"wt_bones\"")
-        .legend('g', "creature = \"wt_guard\", carry = [\"wt_tower\"], wield = \"wt_tower\"")
+        .legend(
+            'g',
+            "creature = \"wt_guard\", carry = [\"wt_tower\"], wield = \"wt_tower\"",
+        )
         .legend('f', "creature = \"wt_friend\"")
         .legend('+', "terrain = \"door_closed\"");
     // Toughness 14: a pool of 12, so a refill to 12 is within the maximum (the pool is kept

@@ -6,8 +6,8 @@ use crate::action::{AttackKind, parse_actions};
 use crate::blood::{CAP, RED, Stain};
 use crate::combat::{Blow, Strike};
 use crate::geom::Dir;
+use crate::test_support::{CONTENT, Scene, scene};
 use crate::time;
-use crate::test_support::{CONTENT, Scene, builtin, scene};
 use crate::world::*;
 
 /// A lit test level beside the built-in content: the player (`@`), a giant rat (`r`, 12 hit
@@ -152,7 +152,11 @@ fn bloodless_creatures_leave_none_and_bad_blood_is_refused() {
     // The rat's own file, whichever that is (the table is a directory, one creature a file).
     let rat_with = |blood: &str| {
         let marker = "id = \"rat\"\n";
-        hall().edit("creatures", marker, &format!("{marker}blood = \"{blood}\"\n"))
+        hall().edit(
+            "creatures",
+            marker,
+            &format!("{marker}blood = \"{blood}\"\n"),
+        )
     };
     let mut w = rat_with("none").world();
     let rat = actor_of(&w, "rat");
@@ -220,7 +224,7 @@ fn blood_is_saved() {
     strike(&mut w, rat, hit(30, true), 2);
     w.apply(&Action::Wait);
     assert!(!blood(&w).is_empty());
-    let loaded = crate::save::decode(&crate::save::encode(&w), builtin()).expect("loads");
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
     assert_eq!(blood(&loaded), blood(&w));
     assert_eq!(
         loaded.state().current().blood_memory,

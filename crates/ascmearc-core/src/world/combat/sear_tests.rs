@@ -7,9 +7,9 @@ use crate::combat::{Blow, Strike};
 use crate::content::{Burst, DamageTypeId};
 use crate::dice::Roll;
 use crate::geom::Dir;
+use crate::test_support::{CONTENT, scene};
 use crate::time;
 use crate::world::magic::spell::Caster;
-use crate::test_support::{CONTENT, scene};
 use crate::world::*;
 
 /// A lit hall: the player (`@`), a giant rat (`r`, peaceful), room for a burst east.
@@ -23,7 +23,8 @@ const MAP: &str = "\
 
 fn world() -> World {
     let hall = scene(MAP.trim_end());
-    hall.legend('r', "creature = \"rat\", faction = \"peaceful\"").world()
+    hall.legend('r', "creature = \"rat\", faction = \"peaceful\"")
+        .world()
 }
 
 fn kind(id: &str) -> Option<DamageTypeId> {

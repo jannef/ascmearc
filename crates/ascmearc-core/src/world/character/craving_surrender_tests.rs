@@ -9,8 +9,7 @@ use super::craving_tests::*;
 use crate::action::Action;
 use crate::content::{CravingRules, Need};
 use crate::talent::{Refusal, may_take};
-use crate::test_support::plain_marks;
-use crate::test_support::said;
+use crate::test_support::{plain_marks, said};
 use crate::world::*;
 
 const SURRENDER: &str = "surrender_to_hunger";

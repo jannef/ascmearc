@@ -11,7 +11,6 @@ use crate::content::{Content, Stance};
 use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
 use crate::world::stance_between;
 
-
 fn spec(text: &str) -> CharacterSpec {
     text.parse().expect("a character")
 }
@@ -38,11 +37,20 @@ fn kitted(spec: &str, seed: u64) -> World {
 /// to a quiet floor.
 fn hall(seed: u64) -> World {
     let below = scene("##########\n#<.......#\n#........#\n##########");
-    let hall = scene("######################\n#@..k...k...........>#\n#....................#\n#....................#\n######################");
+    let hall = scene(
+        "######################\n#@..k...k...........>#\n#....................#\n#....................#\n######################",
+    );
     let hall = (hall.legend('k', "creature = \"kobold\""))
         .legend('>', "terrain = \"stairs_down\", to = \"famil_below\"")
-        .also("famil_below", below.legend('<', "terrain = \"stairs_up\", to = \"scene\""));
-    let mut w = hall.start("hp = 100").character("human,witch").seed(seed).world();
+        .also(
+            "famil_below",
+            below.legend('<', "terrain = \"stairs_up\", to = \"scene\""),
+        );
+    let mut w = hall
+        .start("hp = 100")
+        .character("human,witch")
+        .seed(seed)
+        .world();
     w.give_familiar();
     w
 }

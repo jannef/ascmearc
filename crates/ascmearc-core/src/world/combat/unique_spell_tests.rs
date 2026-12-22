@@ -13,7 +13,6 @@ use crate::rng::Rng;
 use crate::test_support::{said, scene};
 use crate::world::*;
 
-
 /// A shield whose power always goes off, so a test sees each trigger without a rigged draw.
 const SURE: &str = r#"
 [[unique]]
@@ -31,7 +30,9 @@ fn world() -> World {
     let you = "vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }";
     let pit = pit.level("ambient = [200, 200, 200, 0]").start(you);
     let pit = pit.legend('o', "creature = \"kobold\"");
-    pit.file("data/uniques/test_sure_fire.toml", SURE).seed(1).world()
+    pit.file("data/uniques/test_sure_fire.toml", SURE)
+        .seed(1)
+        .world()
 }
 
 fn kobold_at(w: &World, at: Pos) -> ActorId {
@@ -296,9 +297,14 @@ fn lamps() -> World {
 #...................#
 #####################",
     );
-    let lamps = lamps.level("ambient = [0, 0, 0, 0]").start("vision = \"normal\"");
+    let lamps = lamps
+        .level("ambient = [0, 0, 0, 0]")
+        .start("vision = \"normal\"");
     let lamps = lamps.legend('l', "light = \"lamp\"");
-    lamps.legend('s', "creature = \"burning_skull\"").seed(1).world()
+    lamps
+        .legend('s', "creature = \"burning_skull\"")
+        .seed(1)
+        .world()
 }
 
 #[test]

@@ -37,7 +37,9 @@ verb = "bites"
 "##;
 
 fn world(seed: u64) -> World {
-    let hall = scene(HALL).legend('a', "creature = \"adder\"").start("hp = 300");
+    let hall = scene(HALL)
+        .legend('a', "creature = \"adder\"")
+        .start("hp = 300");
     let mut w = (hall.file("data/creatures/adder.toml", ADDER).seed(1)).world();
     w.reseed(seed);
     w

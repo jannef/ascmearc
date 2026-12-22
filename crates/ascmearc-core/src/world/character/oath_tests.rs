@@ -5,8 +5,7 @@
 //! given once as the total reaches it; the total saved.
 
 use super::craving_tests::{pantry, world_of};
-use crate::test_support::spoken;
-use crate::test_support::{run, said, said_text};
+use crate::test_support::{run, said, said_text, spoken};
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::*;
 
