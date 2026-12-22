@@ -34,19 +34,18 @@ impl World {
         self.content.creature(actor.creature).training
     }
 
-    /// The player used weapon skill or style `skill` in an attack of `kind` at `target`, an
-    /// opponent of `level`: its marks ([`World::practise`]), a dummy's share of them below its
-    /// value, nothing from it up, where the first blow at it is told so (once until the skill or
+    /// The player hit `target`, an opponent of `level`, with weapon skill or style `skill` in an
+    /// attack of `kind`: its marks ([`World::practise`]), a dummy's share of them below its
+    /// value, nothing from it up, where the first hit on it is told so (once until the skill or
     /// its value changes, [`crate::world::WorldState::dummy_told`]).
     pub(super) fn practise_on(
         &mut self,
         target: ActorId,
         (kind, skill): (AttackKind, WeaponSkillId),
-        success: bool,
         level: u32,
     ) {
         let Some(training) = self.dummy(target) else {
-            self.practise(skill, success, level);
+            self.practise(skill, true, level);
             return;
         };
         let most = match kind {
@@ -62,7 +61,7 @@ impl World {
             }
             return;
         }
-        self.practise_at(skill, success, level, training.percent);
+        self.practise_at(skill, true, level, training.percent);
     }
 
     /// A missile (`lands`, if anything comes down) loosed at the dummy on cell `at`, hit or

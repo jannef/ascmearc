@@ -35,7 +35,7 @@ cfg_if! {
         mod invest_tests;
         mod lay_on_hands_tests;
         mod merchants_eye_tests;
-        mod oath_paid_tests;
+        pub(in crate::world) mod oath_paid_tests;
         mod rage_tests;
         mod rite_tests;
         mod rite_town_tests;

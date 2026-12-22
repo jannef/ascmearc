@@ -23,8 +23,9 @@
 //! - **Cost**: its talent's `resource` (1 stamina) and, for the cells moved, `per_cell` for the
 //!   first, twice that for the second, three times for the third, and so on (1, 2, 3, ...;
 //!   [`charge_price`]), all spent as the charge begins; refused while the player holds less than
-//!   the whole distance costs. **Time**: the steps' (each priced as the step onto its terrain
-//!   is); the blow comes free, with its exertion.
+//!   the whole distance costs (an Oath pays the rest: `oath_paid.rs`).
+//!   **Time**: the steps' (each priced as the step onto its terrain is); the blow comes free,
+//!   with its exertion.
 //! - **The onset** (Onrǣs'; `onset.rs`): worn, the charge costs nothing (so it reaches as
 //!   far as the player sees a foe on an open way), its steps are as loud as the power says, and
 //!   its blow, if it hits, drives the foe back.
@@ -37,12 +38,14 @@
 //!
 //! Nothing is drawn deciding; the trap and the blows draw as theirs always do.
 
+use crate::ability::{class_cost, class_short};
 use crate::action::Event;
 use crate::burden;
-use crate::content::{ActionKind, ClassActive, LevelKind};
+use crate::content::{ActionKind, ClassActive, LevelKind, ResourceCost};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
+use crate::world::classes::onset::Onset;
 use crate::world::combat::free_blow::{Free, FreeBlow};
 use crate::world::levels::enter::Entry;
 use crate::world::levels::ice::Footing;
@@ -61,7 +64,6 @@ impl World {
     /// Charge at `at` (the module docs); `use_class_at` has checked the ability.
     pub(super) fn charge(&mut self, at: Pos, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
-        let player = self.state.player;
         let Some(per_cell) = self.state.player().talent_mods(&content).martial.charge else {
             return Spent::Nothing;
         };
@@ -70,19 +72,31 @@ impl World {
             Err(why) => return self.refuse(why),
         };
         let onset = self.state.player().onset(&content);
-        let base = (content.class_active(ClassActive::Charge)).and_then(|a| a.resource);
-        let base = base.filter(|_| onset.is_none());
         let cells = u16::try_from(path.len()).unwrap_or(u16::MAX);
-        let price = base.map(|b| charge_price(b.amount, per_cell, cells));
-        if let (Some(cost), Some(amount)) = (base, price) {
-            let held =
-                (self.state.player().rare().resources.get(cost.resource)).map_or(0, |p| p.value);
-            if held < amount {
-                self.say(msg::classes::SHORT_OF_BREATH_FOR_CHARGE);
-                return Spent::Nothing;
-            }
-            self.spend_resource(player, cost.resource, amount, events);
+        let me = self.state.player();
+        let price = class_cost(me, &content, ClassActive::Charge).map(|base| ResourceCost {
+            amount: charge_price(base.amount, per_cell, cells),
+            ..base
+        });
+        if price.is_some_and(|cost| class_short(me, &content, cost).is_some()) {
+            return self.refuse(msg::classes::SHORT_OF_BREATH_FOR_CHARGE);
         }
+        let blood = price.map_or(0, |cost| self.pay_class_cost(cost, events));
+        let spent = self.charge_along(target, path, onset, events);
+        self.pay_in_blood(blood, events);
+        spent
+    }
+
+    /// The charge itself, paid for: along `path`, then the blow at `target` (the module docs).
+    fn charge_along(
+        &mut self,
+        target: ActorId,
+        path: Vec<Pos>,
+        onset: Option<Onset>,
+        events: &mut Vec<Event>,
+    ) -> Spent {
+        let content = self.content.clone();
+        let player = self.state.player;
         self.say(msg::classes::CHARGE);
         let whirling = self
             .state

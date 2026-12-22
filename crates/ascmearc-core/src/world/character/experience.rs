@@ -35,7 +35,7 @@ pub struct Progress {
     pub(crate) due: Vec<Due>,
     /// The highest level the player has lost (Unmade,
     /// `World::lose_level`): a level up to it, gained again, gives back its hit points and mana
-    /// but not its choices, which were made the first time. 0: none lost.
+    /// but not its choices or its stipend, which came the first time. 0: none lost.
     pub(crate) peak: u8,
     /// The highest danger of any place the player arrived on, as arrival paid for it
     /// ([`World::discover_level`]): the score's danger term (`perception/score.rs`). A

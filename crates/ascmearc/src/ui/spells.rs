@@ -21,14 +21,15 @@
 //!   sickness"; [`Spells::shake`] moves the map camera by whole pixels).
 //!
 //! Everything is a function of [`VisualTime`] (`render::spells`). The effects of one turn play
-//! one after another. New input does not cut them short (they hold nothing back); a level change
+//! one after another among its missiles (`moments::begins`). New input does not cut them short (they hold nothing back); a level change
 //! does. With the `motion` effect off (or reduced effects) an effect is a brief still flash of its
-//! cells: no travel, light, darkening, or shake. With frozen visual time (`--freeze-time T`) each
-//! effect of the last turn shows its moment `T` seconds after it began.
+//! cells: no travel, light, darkening, or shake. With frozen visual time (`--freeze-time T`)
+//! the last turn began at visual time 0: a capture shows it `T` seconds in.
 
 use super::afterimage;
 use super::embers;
 use super::gathering;
+use super::moments;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::frontend::particles::{EMITTER_MARKED, EMITTER_UNDIMMED};
@@ -171,9 +172,8 @@ pub struct Spells {
 }
 
 impl Spells {
-    /// Casts for the perceived spell `events` of one outcome, the first beginning at `now`, each
-    /// after the one before has struck; with frozen visual time all at visual time 0, so the
-    /// frozen moment is how long after they began; without `motion`, still flashes. `viewer`
+    /// Casts for the perceived spell `events` of one outcome shown from `now` ([`schedule`]);
+    /// with frozen visual time, from visual time 0; without `motion`, still flashes. `viewer`
     /// decides how hard each shakes the view.
     fn start(
         &mut self,
@@ -197,7 +197,7 @@ impl Spells {
                 continue;
             };
             let def = &content.effects()[index];
-            let start = if frozen { 0.0 } else { now + begins };
+            let start = if frozen { begins } else { now + begins };
             let mut sorted = cells.clone();
             sorted.sort();
             sorted.dedup();
@@ -440,35 +440,65 @@ impl Spells {
 
 /// An outcome's perceived spell `events` as they play when the turn begins at visual time 0:
 /// each one's event index, its effect's index in `data/effects.toml`, when it begins, and its
-/// timeline, one after another as each has struck (with `motion`; without it, still flashes).
+/// timeline (with `motion`; without it, still flashes).
 /// The moments a spell's sounds are asked of (`audio/turn.rs`).
 pub(super) fn schedule<'a>(
     content: &'a Content,
     events: &'a [Event],
     motion: bool,
 ) -> impl Iterator<Item = (usize, usize, f32, Timeline)> + 'a {
-    let mut next = 0.0;
-    events.iter().enumerate().filter_map(move |(i, event)| {
-        let Event::Spell {
-            effect,
-            origin,
-            shape,
-            ..
-        } = event
-        else {
-            return None;
-        };
-        let index = content.effects().iter().position(|e| e.id == *effect)?;
-        let def = &content.effects()[index];
-        let timeline = if motion {
-            Timeline::new(def, travel_distance(*origin, shape))
-        } else {
-            Timeline::still()
-        };
-        let start = next;
-        next = start + timeline.linger_start() + GAP;
-        Some((i, index, start, timeline))
+    (events
+        .iter()
+        .zip(moments::begins(content, events, motion))
+        .enumerate())
+    .filter_map(move |(i, (event, begins))| {
+        let (index, timeline) = timeline(content, event, motion)?;
+        Some((i, index, begins, timeline))
     })
+}
+
+/// The effect of `event`, if it is a spell's: its index in `data/effects.toml` and its timeline.
+fn timeline(content: &Content, event: &Event, motion: bool) -> Option<(usize, Timeline)> {
+    let Event::Spell {
+        effect,
+        origin,
+        shape,
+        ..
+    } = event
+    else {
+        return None;
+    };
+    let index = content.effects().iter().position(|e| e.id == *effect)?;
+    let timeline = if motion {
+        Timeline::new(&content.effects()[index], travel_distance(*origin, shape))
+    } else {
+        Timeline::still()
+    };
+    Some((index, timeline))
+}
+
+/// How long what follows the spell `event` in its turn waits for it (`moments::begins`): until
+/// it has struck. `None` if it is no spell.
+pub(super) fn takes(content: &Content, event: &Event, motion: bool) -> Option<f32> {
+    timeline(content, event, motion).map(|(_, t)| t.linger_start() + GAP)
+}
+
+/// When the last spell before `events[i]` that reached `at` strikes there (`motion` on), in
+/// seconds after the turn began; `None` if none did.
+pub(super) fn strikes(content: &Content, events: &[Event], i: usize, at: Pos) -> Option<f32> {
+    let reached = |event: &Event| match event {
+        // The walls a burst breaks are none of its `cells`.
+        Event::Spell {
+            shape: SpellShape::Burst { center, radius },
+            ..
+        } => center.chebyshev(at) <= *radius,
+        Event::Spell { cells, .. } => cells.contains(&at),
+        _ => false,
+    };
+    (schedule(content, &events[..i], true))
+        .filter(|&(e, ..)| reached(&events[e]))
+        .last()
+        .map(|(_, _, begins, timeline)| begins + timeline.impact_start())
 }
 
 /// Reads the spell events of each new outcome (once, even one that took no turn: the dev
@@ -1160,7 +1190,7 @@ mod tests {
     }
 
     #[test]
-    fn effects_of_a_turn_play_one_after_another_or_all_at_the_frozen_moment() {
+    fn effects_of_a_turn_play_one_after_another() {
         let mut world = arena();
         let mut events = world
             .apply(&"effect:fireball@40,10".parse().expect("parses"))
@@ -1180,7 +1210,10 @@ mod tests {
         assert_ne!(a.key, b.key);
         let mut frozen = Spells::default();
         frozen.start(&content, &events, 0.12, true, true, viewer, 1);
-        assert!(frozen.casts.iter().all(|c| c.start == 0.0));
+        // Frozen, the turn began at visual time 0.
+        for (c, live) in frozen.casts.iter().zip(&spells.casts) {
+            assert!((c.start - (live.start - 5.0)).abs() < 1e-6);
+        }
         // The bolt draws out along its path, then lights it every other cell.
         let bolt = &frozen.casts[1];
         let SpellShape::Bolt { path } = &bolt.shape else {
@@ -1192,7 +1225,12 @@ mod tests {
         );
         let mut alone = Spells::default();
         alone.casts.push(bolt.clone());
-        let lit = alone.lights(&content, bolt.timeline.impact_start() + 0.01, true, true);
+        let lit = alone.lights(
+            &content,
+            bolt.start + bolt.timeline.impact_start() + 0.01,
+            true,
+            true,
+        );
         assert_eq!(lit.lights.len(), path.len() / 2 + path.len() % 2);
     }
 
@@ -1356,6 +1394,34 @@ mod tests {
             ..Effects::ALL_ON
         };
         assert_eq!(spark_shares(&unglowing, &times).0[3], vec![0.0]);
+    }
+
+    /// A flask's splash follows the flask that flew: a turn's spells wait for the missiles told
+    /// before them, and its missiles for the spells.
+    #[test]
+    fn spells_and_missiles_take_turns_in_the_order_they_are_told() {
+        let mut world = arena();
+        let splash = (world
+            .apply(&"effect:fireball@30,12".parse().expect("parses"))
+            .events)
+            .remove(0);
+        let flask = Event::Missile {
+            object: ascmearc_core::content::ObjectId(0),
+            from: Some(Pos::new(22, 12)),
+            path: (23..=30).map(|x| Pos::new(x, 12)).collect(),
+            end: ascmearc_core::MissileEnd::Fell,
+        };
+        let events = [flask.clone(), splash, flask];
+        let content = world.content().clone();
+        let loosed = moments::launches(&content, &events);
+        let (_, _, bursts, timeline) = moments::spells(&content, &events)[0];
+        assert_eq!(loosed[0], (0, 0.0));
+        let flight = 7.5 / crate::ui::missiles::SPEED;
+        assert!(bursts >= flight, "{bursts} after the flask's {flight}");
+        assert!(
+            loosed[1].1 >= bursts + timeline.linger_start(),
+            "{loosed:?}"
+        );
     }
 
     /// Frozen time (captures): a second cast right after the first is timed by its own effect,
