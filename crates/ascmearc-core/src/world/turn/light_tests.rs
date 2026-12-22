@@ -898,7 +898,7 @@ fn turn_cost() {
     let cold = World::from_state(vast.content().clone(), vast.state().clone()).expect("restore");
     let ms = start.elapsed().as_secs_f64() * 1000.0;
     println!("vast 400×300: {ms:.3} ms to restore with a cold light cache");
-    assert!(cold.lights.cached_masks("vast") > 0);
+    assert!(cold.lights.cached_masks("scene") > 0);
     let (avg, max) = time_turns(vast, 300);
     println!("vast 400×300: avg {avg:.3} ms, max {max:.3} ms per turn (825 lights, 60 carried)");
     // The same caverns under the open sky just after sunrise, when shadows are longest.
@@ -907,11 +907,11 @@ fn turn_cost() {
     for level in state.levels.values_mut() {
         level.record.kind = crate::content::LevelKind::Outdoor;
     }
-    state.time = crate::time::GameTime::from_calendar(1, 1, 1, 6, 15).expect("valid");
+    state.time = crate::time::GameTime::from_calendar(1, 1, 1, 9, 30).expect("valid");
     let outdoors = World::from_state(vast.content().clone(), state).expect("restore");
     assert!(outdoors.perception().sun().is_some_and(|s| s.is_up()));
     let (avg, max) = time_turns(outdoors, 300);
-    println!("vast 400×300 outdoors at 06:15: avg {avg:.3} ms, max {max:.3} ms per turn");
+    println!("vast 400×300 outdoors at 09:30: avg {avg:.3} ms, max {max:.3} ms per turn");
 }
 
 /// Cells in line of sight from the player (independent of light), computed directly.

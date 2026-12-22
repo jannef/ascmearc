@@ -1,4 +1,4 @@
-//! Writing scrolls (the wizard design §2): anyone who knows the spell, the price, the
+//! Writing scrolls (#2801 §2): anyone who knows the spell, the price, the
 //! time, interruption, the check at the end, the scroll made known at its own rung, every
 //! shipped spell writable, the refusals, the dumps, saves and replays.
 

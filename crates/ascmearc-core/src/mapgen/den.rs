@@ -99,7 +99,7 @@ pub(super) fn fill(
         let finds = (&visit.finder, taken);
         super::hoard::lay(
             template,
-            content,
+            content.view(visit.campaign),
             finds,
             (fork, &floor),
             Some(&spec),

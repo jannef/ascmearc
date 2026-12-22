@@ -216,7 +216,7 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
         }
         // A full caster: a cantrip at level 1 and at most thirteen spells in all (the spell types
         // design §8; the wizard's fewest: it starts with its spells and learns the rest from
-        // grimoires, the wizard design §4; the priest's rite is the prayer,
+        // grimoires, #2801 §4; the priest's rite is the prayer,
         // docs/dev/magic.md), the
         // druid's calls (summons) counted apart: they are its pack, not its spellbook. The
         // witch's thirteenth is Soulglass (the enchanting design §6, the owner's answer 11).

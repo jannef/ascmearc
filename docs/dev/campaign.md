@@ -8,9 +8,8 @@ is.
 
 A campaign is a directory `assets/campaigns/<id>/` holding one world: `campaign.toml`
 (`content/campaign.rs::CampaignDef`), `levels/` (its overworld and every hand-made level),
-`scenarios/`, optional `vaults/`, and its own tables under `data/`: `dungeons/`, `quests/`,
-`dialogue/`, `creatures/` (its people and bosses), `uniques/`, `endings/`, `background/`,
-`world.toml`. Everything else under `assets/` is shared engine data. There are two: the Ascmearc
+`scenarios/`, optional `vaults/`, and its own rows of any table under `data/` (its people and
+bosses in `creatures/`). Everything else under `assets/` is shared engine data. There are two: the Ascmearc
 (`kind = "campaign"`, the world to play) and the showcase (`kind = "test"`, the test world). The
 release build, New run, and the wiki describe only campaigns of kind `campaign`.
 
@@ -48,8 +47,8 @@ release build, New run, and the wiki describe only campaigns of kind `campaign`.
 `World::from_state`) is the scenario's campaign, `""` for a fixture outside every campaign.
 Local areas belong to the campaign's overworld (`cargo dev-cli gen --campaign`). The fingerprint
 is `Content::fingerprint_for(campaign)`: the shared groups, that campaign's levels and branches,
-and the creature types up to the last the run may meet. **A save of a real campaign therefore
-loads in a developer build that also holds the test world.**
+and the creature types, factions, and faiths up to the last the run may meet. **A save of a real
+campaign therefore loads in a developer build that also holds the test world.**
 
 ## New run
 

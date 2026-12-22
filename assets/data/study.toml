@@ -39,7 +39,7 @@ crumble = 25
 easy = 96
 struggle = 36
 
-# Writing a scroll of a spell one knows on a blank scroll (scribing; the wizard design §2): open to
+# Writing a scroll of a spell one knows on a blank scroll (scribing; #2801 §2): open to
 # anyone who knows the spell, if a scroll of it exists. It takes the study's `turns` (no Quick
 # study) and, at the end, `mana_times` the spell's mana; then the study's check, as a first learning's:
 #

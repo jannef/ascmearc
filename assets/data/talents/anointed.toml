@@ -1,4 +1,4 @@
-# The paladin's enhancer of piety, which everyone has (docs/design/class-priest-paladin.md §6):
+# The paladin's enhancer of piety, which everyone has (#2796 §6):
 # every gain in the god's favour is more, from deeds, kills, worship, and offerings
 # (world/faith/piety.rs); a loss is not.
 [[talent]]

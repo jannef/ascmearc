@@ -1,4 +1,4 @@
-# Knock (the wizard design §3): a word at the lock beside the caster, and the lock of that locked
+# Knock (#2801 §3): a word at the lock beside the caster, and the lock of that locked
 # door or shut chest springs open. Nothing opens of itself and no trap is touched; a mimic taken for
 # a chest is found out, with no blow (`world/fixtures/knock.rs`). Where nothing locked stands it is
 # refused, with no time and no mana. Once the wizard's alone, now anyone's who learns it from its

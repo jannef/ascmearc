@@ -1,4 +1,4 @@
-//! Knock (docs/design/class-wizard.md §3): a
+//! Knock (#2801 §3): a
 //! Transmutation spell anyone may learn (`data/spells/knock.toml`, `[spell.effect] unlock`), a
 //! touch cast at the lock beside the caster (`use:knock:X,Y`), or read from its scroll; priced,
 //! checked, and paid on the one cast path (`world/magic/cast.rs`). The lock of the locked door or

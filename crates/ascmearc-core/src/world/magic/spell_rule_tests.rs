@@ -641,7 +641,7 @@ fn a_shatter_breaks_a_wall_and_a_door_where_it_lands() {
     );
 }
 
-/// Phantasm (the bard design §4.2) is Fear's fright on a ray, the first hex ray with one: a
+/// Phantasm (#2795 §4.2) is Fear's fright on a ray, the first hex ray with one: a
 /// minded foe whose Willpower check against its difficulty fails, rigged one short of its edge,
 /// is frightened, and so runs.
 #[test]

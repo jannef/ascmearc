@@ -1,6 +1,5 @@
 //! The rite (`docs/dev/character.md` "Faiths, altars, and the rite"; the ground half and the spells
-//! from
-//! `docs/design/class-priest-paladin.md` §7): one rite with two names, **Consecrate**
+//! from #2796 §7): one rite with two names, **Consecrate**
 //! (`consecrate.rs`) and **Defile** (`defile.rs`), each the other's mirror, and each a spell
 //! (`data/spells/consecrate.toml`, `defile.toml`: `effect = { rite = ... }`), cast through the
 //! one cast path (`world/magic/cast.rs`), from a class row, a scroll, or a grimoire. What the two
