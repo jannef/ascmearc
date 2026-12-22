@@ -11,7 +11,7 @@ fn world() -> World {
     scene("#####\n#@..#\n#####")
         .level(
             "ambient = [200, 200, 200, 0]\ndanger = 30\npopulation = \
-[\"kobold\"]\nspawn = { chance = 0 }",
+[\"canoloth\"]\nspawn = { chance = 0 }",
         )
         .world()
 }

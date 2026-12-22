@@ -60,7 +60,7 @@ fn rule_text(rule: DangerRule, branch: bool) -> String {
     if let Some(p) = rule.player {
         let _ = write!(
             text,
-            ", +{}% of each of your levels past {}, at most {}",
+            ", +{}% of each of your levels past {}, never above {} in all",
             p.percent, p.from, p.max
         );
     }

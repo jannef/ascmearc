@@ -120,7 +120,7 @@ fn mithril_and_adamantium_veins_lie_only_very_deep() {
         (rules.vein_table(danger, None).iter())
             .any(|&(row, w)| w > 0 && rules.finds[row].what == Mined::Ore(m))
     };
-    // Deeper than any bounded branch reaches (a Pit of Hellegeat stands at 30 at most).
+    // Deeper than any bounded branch reaches (a Pit of Hellegeat stands at 46 at most).
     for (metal, from) in [("mithril", 60), ("adamantium", 80)] {
         assert!(!in_table(from - 1, metal), "{metal} above {from}");
         assert!(in_table(from, metal), "{metal} at {from}");

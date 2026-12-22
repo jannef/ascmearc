@@ -205,15 +205,15 @@ impl Content {
     }
 
     /// The item level of loot on level `id`: a dungeon branch level's danger
-    /// ([`Content::floor_danger`], its fixed part where it grows with the player; still rising on
+    /// ([`Content::floor_danger`], for a player of `player_level`; still rising on
     /// an endless branch); a hand-made level's `item_level` (default 1); else 1. Never the
     /// depth: every branch floor has a danger (`content/dungeon.rs` refuses one without),
     /// and depth reaches loot only through it (`per_depth`). Kept within 1 to [`MAX_ITEM_LEVEL`].
-    pub fn item_level(&self, id: &str) -> u8 {
+    pub fn item_level(&self, id: &str, player_level: u8) -> u8 {
         if let Some(template) = self.levels.named(id) {
             return template.item_level;
         }
-        u8::try_from(self.floor_danger(id, 0))
+        u8::try_from(self.floor_danger(id, player_level))
             .unwrap_or(MAX_ITEM_LEVEL)
             .clamp(1, MAX_ITEM_LEVEL)
     }

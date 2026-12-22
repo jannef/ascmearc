@@ -784,6 +784,7 @@ content! {
             content.validate()?;
             content.check_topic_routes()?;
             content.check_campaigns()?;
+            content.check_populations()?;
             content.load_run_climates()?;
             // After the levels' own checks: it places checked levels.
             content.load_worlds(files)?;

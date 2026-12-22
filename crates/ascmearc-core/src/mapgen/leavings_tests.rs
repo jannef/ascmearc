@@ -44,9 +44,9 @@ fn terrain_is(content: &Content, level: &LevelTemplate, p: Pos, leaving: Leaving
     content.leaving(leaving) == Some(Laid::Terrain(level.terrain[p]))
 }
 
-/// Every draw dread: the basilisks, with kobolds for the statues to be of.
+/// Every draw dread: the basilisks, with hobgoblins for the statues to be of.
 fn basilisks() -> Content {
-    content("\"basilisk\", \"kobold\"", 16, 1, None)
+    content("\"basilisk\", \"hobgoblin_legionnaire\"", 16, 1, None)
 }
 
 /// The basilisks' floor from the first seed that lays statues.
@@ -74,11 +74,13 @@ fn with_every_draw_dread_basilisks_are_drawn() {
 #[test]
 fn a_statue_is_of_a_nobody_of_the_floor_s_holding_nothing() {
     let content = basilisks();
-    let kobold = content.creature_id("kobold").expect("kobold");
+    let legionnaire = content
+        .creature_id("hobgoblin_legionnaire")
+        .expect("a type");
     let level = with_statues(&content);
     for (&p, statue) in &level.statues {
         assert!(terrain_is(&content, &level, p, Leaving::Statue), "{p}");
-        assert_eq!(statue.of, kobold, "a nobody of the floor's");
+        assert_eq!(statue.of, legionnaire, "a nobody of the floor's");
         assert!(statue.holds.is_empty(), "holding nothing");
     }
 }

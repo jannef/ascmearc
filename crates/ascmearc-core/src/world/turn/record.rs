@@ -54,6 +54,9 @@ pub struct ChunkRecord {
     pub(crate) seals: Option<Box<Seals>>,
     /// Whether every teleport that starts or would end here fails (`world/fixtures/seal.rs`).
     pub(crate) no_teleport: bool,
+    /// The item level of its loot, as it was made: a Pit's went by the player's level then
+    /// ([`crate::content::Content::item_level`]).
+    pub(crate) item_level: u8,
     /// How strongly its ground's colours vary, in hundredths (`LevelTemplate::ground_noise_pct`):
     /// presentation only, no rule reads it.
     pub(crate) ground_noise_pct: u16,

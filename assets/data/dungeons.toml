@@ -139,8 +139,8 @@
 #   danger     how dangerous its floors are, and the item level of their loot: every floor
 #              needs one (depth reaches loot only through it): `danger = 4` is `{ base = 4, per_depth = 1 }`, the floor at depth d
 #              `base + (d - 1) × per_depth` (at most 99 a floor); `player = {
-#              percent, from, max }` adds percent % of each player level past `from`, at most
-#              `max` (an area that grows with the player). One value: a row's replaces the
+#              percent, from, max }` adds percent % of each player level past `from`, never
+#              above `max` in all (an area that grows with the player; its loot too). One value: a row's replaces the
 #              template's whole. With a danger, also:
 #   population  creature ids that live there (default `creatures`); each type's level is its
 #              danger, and draws favour types at about the floor's
