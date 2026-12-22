@@ -66,7 +66,7 @@ const OCTAVE: u32 = 0x9e3779b9u;
 // The cloud noise's seed.
 const CLOUD_SEED: u32 = 0x636c6f75u;
 // The sky's diffuse light on open ground against the direct beam's on ground facing it
-// (`sky_shaded`).
+// (`sky_shaded`; the terminal host's `DIFFUSE`).
 const DIFFUSE: f32 = 0.1;
 // The most steps of a shadow walked to find its length and its tip.
 const TIP_STEPS: i32 = 40;

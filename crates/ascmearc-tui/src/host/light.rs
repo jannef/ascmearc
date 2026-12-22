@@ -4,13 +4,16 @@
 //! client's (`ascmearc_shade::shade`).
 
 use ascmearc_engine::{Light, LightCells, LightParams};
-use ascmearc_shade::{CellLight, solid_light};
-use glam::{IVec2, Vec3};
+use ascmearc_shade::{CellLight, LUMA, solid_light};
+use glam::{IVec2, Vec3, Vec4};
 
 /// The light flags' bit of a lit cell (`light_table.wgsl`'s `LIT`).
 const LIT: u8 = 1;
 /// The light flags' bit of a cell that stops light.
 const BLOCKS: u8 = 8;
+
+/// The sky's diffuse light against its beam (`compose_light.wgsl`'s `DIFFUSE`).
+const DIFFUSE: f32 = 0.1;
 
 /// The cells the light grid has past the map console's on each side (the frontend's `Light`).
 const MARGIN: i32 = 1;
@@ -33,7 +36,8 @@ impl MapLight {
     }
 
     /// The light of the map console's cell `cell` (column, row): `None` where it is not lit (a
-    /// remembered cell, or past the light). The base light and the sky's, and each table light
+    /// remembered cell, or past the light). The base light and the sky's, in or out of the
+    /// terrain's shadow, and each table light
     /// the cell's reach names at the cell's centre, by its share; times what the spells'
     /// darkening keeps (but of a bright light) and slow eyes. A solid cell takes an open
     /// neighbour's ([`solid_light`]).
@@ -72,13 +76,18 @@ impl MapLight {
                 u32::from_ne_bytes(std::array::from_fn(|b| cell[k * 4 + b]))
             }))
         };
-        let rgb = |bytes: &[u8]| {
-            words(bytes).map_or(Vec3::ZERO, |[r, g, b, _]| {
-                Vec3::new(f32::from_bits(r), f32::from_bits(g), f32::from_bits(b))
-            })
+        let texel = |bytes: &[u8]| {
+            words(bytes).map_or(Vec4::ZERO, |w| Vec4::from_array(w.map(f32::from_bits)))
         };
-        let sky = self.cells.sky.as_deref().map_or(Vec3::ZERO, rgb);
-        let mut light = (rgb(&self.cells.base) + sky) * (params.keep * params.eyes);
+        let sky = self.cells.sky.as_deref().map_or(Vec4::ZERO, texel);
+        // In the terrain's shadow (alpha 1), the grey `compose_light.wgsl::sky_shaded` leaves.
+        let sky = if sky.w > 0.5 {
+            let beam = params.sky.elevation.clamp(0.0, 90.0).to_radians().sin();
+            Vec3::splat(sky.truncate().dot(LUMA) * DIFFUSE / (beam + DIFFUSE))
+        } else {
+            sky.truncate()
+        };
+        let mut light = (texel(&self.cells.base).truncate() + sky) * (params.keep * params.eyes);
         if let Some(reach) = self.cells.reach.as_deref().and_then(words) {
             let share =
                 Vec3::from_array([0, 8, 16].map(|s| ((reach[3] >> s) & 0xff) as f32 / 128.0));
@@ -174,6 +183,25 @@ mod tests {
         let expected = Vec3::new(steady + 0.3, steady + 0.15, steady + 0.1875);
         assert!((light.rgb - expected).length() < 1e-6, "{light:?}");
         assert_eq!((light.saturation, light.gain), (0.2, 1.0));
+    }
+
+    /// Ground the game shades from the sky (its alpha 1) keeps the grey a whole shadow leaves of
+    /// that light, not the light that would reach it.
+    #[test]
+    fn shaded_ground_keeps_only_the_grey_of_the_sky() {
+        let mut light = grid();
+        let sky = light.cells.sky.as_mut().expect("the sky");
+        sky[4 * 16..5 * 16]
+            .copy_from_slice([0.9f32, 0.6, 0.3, 1.0].map(f32::to_ne_bytes).as_flattened());
+        let mut params = LightParams::default();
+        params.sky.elevation = 30.0;
+        let lit = light.at(&params, [0, 0]).expect("lit");
+        // The sun at 30 degrees: the sky's diffuse 0.1 against the beam's 0.5.
+        let kept = Vec3::new(0.9, 0.6, 0.3).dot(LUMA) * 0.1 / 0.6;
+        assert!(
+            (lit.rgb - Vec3::splat(0.1 + kept)).length() < 1e-5,
+            "{lit:?}"
+        );
     }
 
     /// A wall takes the light of the brightest open cell seen beside it, never its own nor a
