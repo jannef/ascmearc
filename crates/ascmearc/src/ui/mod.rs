@@ -535,37 +535,32 @@ fn draw_map(
         let (x, y) = ((i % size[0]) as i32, (i / size[0]) as i32);
         Pos::new(ox + x - margin, oy + y - margin)
     };
-    // How hot the terrain in sight is, which the GPU raises into the heat haze.
-    let heat: Vec<u8> = (0..size[0] * size[1])
-        .filter(|_| key.haze)
-        .map(|i| match shown(at(i)) {
-            CellView::Visible(t) => effects::byte(content.terrain(t).haze),
-            _ => 0,
-        })
-        .collect();
-    let heat = if heat.iter().any(|&h| h > 0) {
-        heat
-    } else {
-        Vec::new()
-    };
-    let solid = (grid.shadows || fog || !heat.is_empty()).then(|| {
+    // Which cells are solid, and how hot the terrain in sight is, which the GPU raises into the
+    // heat haze.
+    let (cells, mut heat): (Vec<u8>, Vec<u8>) = if grid.shadows || fog || key.haze {
         let near_solid = view.near_solid();
-        let cells = (0..size[0] * size[1]).map(at).map(|p| {
-            // An object standing in the open (a solid feature in no wall: a standing stone, a
-            // boulder) shows its ground, which is shaded as the open ground about it.
-            let solid = |t| {
-                let def = content.terrain(t);
-                let object = def.stands_up() && cell_colour::wall_of(view, p, t).is_none();
-                !def.walkable && !def.transparent && !object
-            };
-            // A wall not seen beside the floor seen shades it too (`near_solid`).
-            let solid = match shown(p) {
-                CellView::Visible(t) => solid(t),
-                CellView::Remembered(t) => solid(t) || near_solid.binary_search(&p).is_ok(),
-                CellView::Unknown => near_solid.binary_search(&p).is_ok(),
-            };
-            u8::from(solid)
+        // An object standing in the open (a solid feature in no wall: a standing stone, a
+        // boulder) shows its ground, which is shaded as the open ground about it.
+        let solid = |p, t| {
+            let def = content.terrain(t);
+            let object = def.stands_up() && cell_colour::wall_of(view, p, t).is_none();
+            !def.walkable && !def.transparent && !object
+        };
+        // A wall not seen beside the floor seen shades it too (`near_solid`).
+        let near = |p| near_solid.binary_search(&p).is_ok();
+        let facts = (0..size[0] * size[1]).map(at).map(|p| match shown(p) {
+            CellView::Visible(t) => (solid(p, t), effects::byte(content.terrain(t).haze)),
+            CellView::Remembered(t) => (solid(p, t) || near(p), 0),
+            CellView::Unknown => (near(p), 0),
         });
+        facts.map(|(solid, heat)| (u8::from(solid), heat)).unzip()
+    } else {
+        Default::default()
+    };
+    if !key.haze || heat.iter().all(|&h| h == 0) {
+        heat = Vec::new();
+    }
+    let solid = (grid.shadows || fog || !heat.is_empty()).then(|| {
         let (air, air_spread) = if fog {
             let at = grid.level_origin - glam::IVec2::splat(margin);
             air_glow::of_view(view, &key.fire, at, glam::UVec2::from(size))
@@ -587,7 +582,7 @@ fn draw_map(
             .map(|s| (&s.creatures, &s.creature_glyphs));
         crate::frontend::Solid {
             size,
-            cells: cells.collect(),
+            cells,
             air,
             air_spread,
             casts,
