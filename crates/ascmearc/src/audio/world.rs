@@ -107,8 +107,9 @@ pub(super) fn placing(
     }
 }
 
-/// The plays of a shown turn's happenings `seen` under `settings`, by the map of `sounds`, numbered
-/// in `packed`'s set. `count` picks each play's loudness jitter, and moves on with every play.
+/// The plays of a shown turn's happenings `seen` under `settings`, by the map of `sounds`,
+/// numbered in `packed`'s set. `count` picks each play's loudness jitter, and moves on with every
+/// play.
 pub fn requests(
     seen: &[Perceived],
     sounds: &Sounds,

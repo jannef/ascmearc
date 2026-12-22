@@ -99,6 +99,17 @@ fn a_stone_brings_hail_down_where_it_stops() {
         "{:?}",
         said(&w)
     );
+    // The hail's blows are its own, not the stone's too, which struck nobody.
+    let own = said(&w);
+    assert!(
+        own.contains(&"You shoot a sling stone.".to_string()),
+        "{own:?}"
+    );
+    assert!(
+        !own.iter()
+            .any(|l| l.starts_with("You") && l.contains("kobold")),
+        "{own:?}"
+    );
     let rime: Vec<_> = (w.zones().iter())
         .filter(|z| z.kind() == ZoneKind::Rime)
         .collect();

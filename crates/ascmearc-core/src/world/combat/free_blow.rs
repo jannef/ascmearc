@@ -163,7 +163,7 @@ impl World {
     }
 
     /// Whether actor `id` still stands to strike or be struck: alive, and the run not over.
-    fn stands(&self, id: ActorId) -> bool {
+    pub(in crate::world) fn stands(&self, id: ActorId) -> bool {
         self.state.death.is_none() && self.state.actors.contains_key(&id)
     }
 

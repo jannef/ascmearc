@@ -301,7 +301,7 @@ same rule; Finnish commoners speak the old Stadin slangi of 1920 to the 1950s (#
 
 - **Asking gives the quest** (#422): no accepting, no declining. No abandoning a quest and no cap
   on active quests (the owner).
-- A kill goal on a unique is met by its death at any hand, whenever (no softlock). Progress is
+- A unique counts toward a kill goal by its death at any hand, whenever (no softlock). Progress is
   said through one place, `World::apply`'s before-and-after of the active quests.
 - Every change to the records goes through `Quests::edit`, which keeps the protected quest
   objects. **Nothing takes a quest's object** from the player, and they cannot part with it:

@@ -312,6 +312,26 @@ fn the_deep_ones_hit_holds_until_a_miss_another_target_or_a_step() {
 }
 
 #[test]
+fn the_dead_player_grips_no_one() {
+    let mut w = born("water", "kraken", 11);
+    let kobold = foe_beside(&mut w, Dir::E);
+    let player = w.state.player;
+    // Killed by what their own blow landed on: its barbs.
+    assert!(w.hurt(player, 10_000, Harm::Barbs, &mut Vec::new()));
+    let news = w.action.news.len();
+    let blow = Some(hit());
+    w.grip(
+        player,
+        kobold,
+        AttackKind::Melee,
+        blow.as_ref(),
+        &mut Vec::new(),
+    );
+    assert!(!suffers(&w, kobold, "held"));
+    assert_eq!(w.action.news.len(), news);
+}
+
+#[test]
 fn without_the_grip_a_hit_holds_nothing() {
     let mut w = born("water", "kraken", 12);
     let player = w.state.player;

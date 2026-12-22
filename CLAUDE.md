@@ -180,7 +180,7 @@ A successful compile does not verify anything visual. Before opening a PR:
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, rustdoc, test, orphan
   snapshots; on a PR, clippy, rustdoc, and tests only for the crates it changes and their dependents:
   `docs/dev/merging.md` "CI on a pull request"); Linux (docs-check, hygiene, lang, music `--check`, wiki `--check-links`, smoke, the window smoke test; the job keeps "golden" in its name, a required check's, though CI runs no goldens); wasm32;
-  the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
+  the release configuration (on `main`, and on a PR only for what it alone checks); cargo-deny and the licences; the web build on pushes to `main`,
   then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).
 - `main` is branch-protected: PRs only, linear history, and every CI job but the web build, the web

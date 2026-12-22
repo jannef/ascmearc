@@ -109,9 +109,9 @@ pub struct Now<'a> {
     pub clock: f64,
 }
 
-/// The performance `game`'s last shown turn let the player hear, the loudest a cue of `music` gives a
-/// piece (a performer with no cue is silent), placed from where the player looks from (`PerceptionView::played`: perception only); `since` is when the
-/// client first showed the level.
+/// The performance `game`'s last shown turn let the player hear, the loudest a cue of `music`
+/// gives a piece (a performer with no cue is silent), placed from where the player looks from
+/// (`PerceptionView::played`: perception only); `since` is when the client first showed the level.
 pub fn heard(game: &crate::game::Game, music: &Pieces, since: f64) -> Option<Placed> {
     let view = game.world.perception();
     let content = game.world.content();

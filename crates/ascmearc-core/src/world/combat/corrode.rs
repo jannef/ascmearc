@@ -7,8 +7,8 @@
 //!   chance; made, one piece the player wears (armour or a shield) is drawn: "The acid eats at
 //!   your chain mail."
 //! - **`weapon`** (the ember beetle's acid blood): a melee hit of the player's that strikes it
-//!   rolls the chance on what struck (the weapon in hand, or the shield that bashed): "Your long
-//!   sword comes away pitted."
+//!   rolls the chance on what struck (the weapon in hand, or the shield that bashed; nothing for
+//!   a kick): "Your long sword comes away pitted."
 //! - **`both`** (the rust monster's feelers and the black pudding): each of the two, at
 //!   the chance.
 //! - The chance is halved for a player who resists the damage type of the kind's id at all
@@ -35,7 +35,7 @@ use crate::content::{CorrodesWhat, ItemHarm, ObjectId};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
 use crate::rng::draw;
-use crate::world::{ActorId, World};
+use crate::world::{ActorId, AttackSkills, World};
 
 /// The chance in percent that harm of `chance` reaches the gear of one who resists its damage
 /// type by `resistance` percent: halved (rounded down) for any resistance at all.
@@ -82,13 +82,13 @@ pub(super) const fn lines(kind: ItemHarm) -> Lines {
 }
 
 impl World {
-    /// A melee hit by `attacker` landed on `target`, struck `with` what [`World::resolve`] names
-    /// (none: the main hand's weapon): the harm of either reaches the player's gear, as the
-    /// module docs say.
+    /// A melee hit by `attacker` landed on `target`, struck `with` what [`World::resolve`] names,
+    /// drawing on `skills` ([`crate::world::Actor::struck_with`]): the harm of either reaches the
+    /// player's gear, as the module docs say.
     pub(super) fn corrode(
         &mut self,
         (attacker, target): (ActorId, ActorId),
-        (kind, with): (AttackKind, Option<ObjectId>),
+        (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
     ) {
         let player = self.state.player;
         if kind != AttackKind::Melee || self.state.death.is_some() {
@@ -112,7 +112,8 @@ impl World {
         if !rng.chance(chance(harm.chance, resistance)) {
             return;
         }
-        let exposed = self.exposed(what, with);
+        let struck = (self.state.player()).struck_with(&self.content, with, skills);
+        let exposed = self.exposed(what, struck);
         if exposed.is_empty() {
             return;
         }
@@ -152,9 +153,9 @@ impl World {
     }
 
     /// Where in the player's pack lies what acid of `what` may reach, the body armour first: what
-    /// they wear (armour and shields) for `armour`, what struck (`with`, else the main hand's
-    /// weapon) for `weapon`. Never a stack of several.
-    fn exposed(&self, what: CorrodesWhat, with: Option<ObjectId>) -> Vec<usize> {
+    /// they wear (armour and shields) for `armour`, the piece that `struck` for `weapon`. Never a
+    /// stack of several.
+    fn exposed(&self, what: CorrodesWhat, struck: Option<usize>) -> Vec<usize> {
         let content = &self.content;
         let me = self.state.player();
         let mut items: Vec<usize> = match what {
@@ -177,14 +178,7 @@ impl World {
                 worn.sort_by_key(body);
                 worn
             }
-            CorrodesWhat::Weapon => match with {
-                None => me.weapon_item(content).into_iter().collect(),
-                Some(object) => (me.in_hands(content).into_iter())
-                    .map(|(item, _)| item)
-                    .rfind(|&item| me.inventory[item].object == object)
-                    .into_iter()
-                    .collect(),
-            },
+            CorrodesWhat::Weapon => struck.into_iter().collect(),
         };
         items.retain(|&item| {
             let stack = &me.inventory[item];

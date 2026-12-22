@@ -49,26 +49,11 @@ fn box_share(cell: vec2<i32>, at: vec2<f32>, sides: vec2<f32>) -> f32 {
         * (normal_below(high.y) - normal_below(low.y));
 }
 
-// A value noise over the level, 0 to 1, in pieces a cell width across, at `p` in cell widths.
-fn level_noise(p: vec2<f32>, seed: u32) -> f32 {
-    let i = vec2<i32>(floor(p));
-    let u = smoothstep(vec2(0.0), vec2(1.0), p - floor(p));
-    let h = array(i, i + vec2(1, 0), i + vec2(0, 1), i + vec2(1, 1));
-    var v = array(0.0, 0.0, 0.0, 0.0);
-    for (var k = 0; k < 4; k++) {
-        var x = (bitcast<u32>(h[k].x) * 0x8da6b343u) ^ (bitcast<u32>(h[k].y) * 0xd8163841u) ^ seed;
-        x = (x ^ (x >> 16u)) * 0x85ebca6bu;
-        x = (x ^ (x >> 13u)) * 0xc2b2ae35u;
-        v[k] = f32((x ^ (x >> 16u)) >> 8u) / 16777216.0;
-    }
-    return mix(mix(v[0], v[1], u.x), mix(v[2], v[3], u.x), u.y);
-}
-
 // Where the air's Gaussian is centred for the point `at` (in cells of the mask, whose cells are
 // `aspect` cell widths): moved up to `AIR_WAVER` cell widths each way by the level's noise.
 fn air_shift(at: vec2<f32>, aspect: vec2<f32>) -> vec2<f32> {
     let p = (at + vec2<f32>(solid.level_origin)) * aspect;
-    let n = vec2(level_noise(p, 0u), level_noise(p, 0x9e3779b9u)) - 0.5;
+    let n = vec2(level_noise(p), seeded_noise(p, 0x9e3779b9u)) - 0.5;
     return at + n * (2.0 * AIR_WAVER) / aspect;
 }
 

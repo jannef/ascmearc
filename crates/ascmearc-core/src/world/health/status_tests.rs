@@ -779,3 +779,43 @@ fn wounds_and_poison_replay() {
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
 }
+
+/// The player alone, suffering each of `statuses` (id, severity) in turn, after `seconds`.
+fn suffered(statuses: &[(&str, u16)], hp: i32, seconds: u64) -> World {
+    let mut w = world_on("####\n#@.#\n####\n", "hp = 30");
+    let (player, now) = (w.state.player, w.state.time);
+    for &(id, severity) in statuses {
+        let status = w.content().status_id(id).expect(id);
+        w.afflict(player, status, severity, None, &mut Vec::new());
+    }
+    w.player_mut().hp = hp;
+    w.pass_time([player].into_iter(), now, seconds, &mut Vec::new());
+    w
+}
+
+#[test]
+fn a_tick_that_costs_no_hit_points_is_no_harm() {
+    for (id, seconds) in [("holy_wrath", 6), ("ebbing", 20)] {
+        let w = suffered(&[(id, 1), ("asleep", 1)], 30, seconds);
+        let asleep = w.content().status_id("asleep").expect("asleep");
+        assert!(w.state.player().effects.has(asleep), "{id} wakes no one");
+    }
+    let w = suffered(&[("holy_wrath", 1), ("swallowed", 3)], 1, 6);
+    let swallowed = w.content().status_id("swallowed");
+    assert_eq!(w.death().map(|d| d.of), Some(swallowed));
+}
+
+#[test]
+fn nothing_comes_over_the_dead_player() {
+    let mut w = suffered(&[], 1, 0);
+    let player = w.state.player;
+    let harm = crate::world::combat::fight::Harm::Barbs;
+    assert!(w.hurt(player, 1, harm, &mut Vec::new()));
+    let death = w.death().cloned();
+    let stiffening = w.content().status_id("stiffening").expect("stiffening");
+    let max = w.content().status(stiffening).max;
+    let mut events = Vec::new();
+    w.afflict(player, stiffening, max, None, &mut events);
+    assert_eq!(events, []);
+    assert_eq!(w.death().cloned(), death);
+}
