@@ -133,7 +133,7 @@ impl Easing {
     }
 
     /// The cell at level position `p` in the last composite, if it was lit.
-    fn at(&self, p: IVec2) -> Option<(Vec4, Vec4)> {
+    pub fn at(&self, p: IVec2) -> Option<(Vec4, Vec4)> {
         let d = p - self.origin;
         if d.x < 0 || d.y < 0 || d.x as u32 >= self.size.x || d.y as u32 >= self.size.y {
             return None;

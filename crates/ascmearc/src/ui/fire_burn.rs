@@ -29,6 +29,7 @@
 //! field: cells change whole at the turn's end, as the game has them. With `glow` off nothing
 //! glows (the front's heat, the embers); the colours stay.
 
+use super::held::{self, HeldCell};
 use crate::client::watch::Tracked;
 use crate::frontend::{
     BURN_LOOKS, Burn, BurnField, BurnLook, BurnMode, BurnParams, MAP_SPAN_MOST, MapTexel,
@@ -150,13 +151,16 @@ impl Clock {
 /// The fire's field and its clock, from frame to frame (`Memory::fire` in `presentation.rs`).
 #[derive(Default)]
 pub(super) struct Fire {
-    /// The level and the session's action count the field was made for, and the game time.
-    made: Option<(String, u64)>,
+    /// The level, the session's action count, and the count of cells held (`held.rs`) the field
+    /// was made for, and the game time.
+    made: Option<(String, u64, usize)>,
     g: f64,
     clock: Clock,
     /// The shown time this frame.
     d: f64,
     cells: BTreeMap<Pos, Entry>,
+    /// What an effect still on its way lights: no fire yet.
+    waiting: Vec<Pos>,
     /// The moments the texels of the cells beside the field hold (outside it).
     beside: BTreeMap<Pos, (f64, f64)>,
     /// The burning terrains, by look.
@@ -180,6 +184,7 @@ impl Fire {
         look: &FireLook,
         visual: &VisualTime,
         effects: &Effects,
+        held: &[HeldCell],
     ) {
         let view = game.world.perception();
         if !effects.motion {
@@ -188,9 +193,9 @@ impl Fire {
         }
         let now = visual.seconds;
         let g = view.time().seconds() as f64;
-        let key = (view.level_id().to_string(), game.applied);
+        let key = (view.level_id().to_string(), game.applied, held.len());
         if self.made.as_ref() != Some(&key) {
-            let level = self.made.as_ref().map(|(level, _)| level.as_str());
+            let level = self.made.as_ref().map(|(level, ..)| level.as_str());
             if level == Some(key.0.as_str()) {
                 self.clock.turn(g, now, look);
             } else {
@@ -199,7 +204,7 @@ impl Fire {
             }
             self.made = Some(key);
             self.g = g;
-            self.make(&view, look);
+            self.make(&view, look, held);
         }
         self.d = self.clock.at(now, look.catch_up);
         let d = self.d;
@@ -279,18 +284,19 @@ impl Fire {
         }
     }
 
-    /// How much of its standing flames (`flames.rs`) a cell in sight shows, 0 or 1: none on
-    /// a burning cell in the field, whose fire the mask paints (the flames' glyphs, a cell
-    /// each, would show the cells), all of them elsewhere.
+    /// How much of its standing flames (`flames.rs`) a cell in sight shows, 0 or 1: none on a
+    /// cell whose effect has not lit it yet, nor on a burning cell in the field, whose fire the
+    /// mask paints (the flames' glyphs, a cell each, would show the cells), all of them elsewhere.
     pub(super) fn flames(&self, p: Pos) -> f32 {
         match self.cells.get(&p) {
             Some(e) if matches!(e.kind, Kind::Burning { .. }) => 0.0,
+            None if self.waiting.contains(&p) => 0.0,
             _ => 1.0,
         }
     }
 
     /// Makes the field from what the player sees at game time `self.g`.
-    fn make(&mut self, view: &PerceptionView<'_>, look: &FireLook) {
+    fn make(&mut self, view: &PerceptionView<'_>, look: &FireLook, held: &[HeldCell]) {
         let content = view.content();
         let g = self.g;
         self.generation += 1;
@@ -302,7 +308,12 @@ impl Fire {
         let mut cells = BTreeMap::new();
         // The burning cells, and when soot comes beside each.
         let mut sooting = Vec::new();
+        self.waiting.clear();
         for (p, blaze) in view.blazes() {
+            if held::waits(held, p) && !old.contains_key(&p) {
+                self.waiting.push(p);
+                continue;
+            }
             let def = content.terrain(blaze.from);
             let Some(burn) = &def.burn else {
                 continue;
