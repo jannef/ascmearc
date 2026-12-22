@@ -5,8 +5,8 @@ use super::*;
 use crate::Category;
 use std::path::Path;
 
-const SHIPPED_LIMITS: &str = include_str!("../../../../../assets/data/sounds/limits.toml");
-const SHIPPED_MIX: &str = include_str!("../../../../../assets/data/sounds/mix.toml");
+const SHIPPED_LIMITS: &str = include_str!("../../../../assets/data/sounds/limits.toml");
+const SHIPPED_MIX: &str = include_str!("../../../../assets/data/sounds/mix.toml");
 
 const BEEP: &str = "\
 [[sound]]
