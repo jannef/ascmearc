@@ -4,7 +4,7 @@
 
 use super::caster_tests::kobold_at;
 use super::spell_type_tests::{HALL_CONTENT, start};
-use crate::test_support::{run, said, scene};
+use crate::test_support::{run, said, stand_at, world};
 use crate::world::*;
 use proptest::prelude::*;
 
@@ -130,43 +130,42 @@ fn a_landing_that_kills_the_player_is_the_teleport_s_doing() {
 
 #[test]
 fn a_level_where_teleports_fail_says_so_on_arrival() {
-    let mut w = scene("####\n#@.#\n####")
-        .legend('@', "terrain = \"stairs_down\", to = \"showcase\"")
-        .world();
-    w.visit("showcase", Some("scene")).expect("a level");
-    let below = w.state.levels.get_mut("showcase").expect("made");
+    let mut w = world("showcase");
+    let hub = w.state.current_level.clone();
+    let down = w.content().terrain_id("stairs_down").expect("stairs");
+    let level = w.state.current();
+    let (at, to) = (level.record.stairs.iter())
+        .filter(|s| level.terrain.get(s.pos) == Some(&down))
+        .find_map(|s| Some((s.pos, s.to.as_deref()?.to_owned())))
+        .expect("a way down");
+    w.visit(&to, Some(&hub)).expect("a level");
+    let below = w.state.levels.get_mut(&to).expect("made");
     below.record.no_teleport = true;
+    stand_at(&mut w, at);
     run(&mut w, "descend");
-    assert_eq!(w.state.current_level, "showcase");
+    assert_eq!(w.state.current_level, to);
     let anchor = w.content().tuning().teleport.expect("the rule").anchor;
     let line = w.content().status(anchor).start.clone().expect("a line");
     assert_eq!(said(&w).iter().filter(|l| **l == line).count(), 1);
 }
 
-/// A swap of the player with a creature of `kind` that stands on `terrain`: the world, the
-/// creature, and where each stood.
-fn swapped(kind: &str, terrain: &str) -> (World, ActorId, Pos, Pos) {
-    let mut w = start(HALL_CONTENT.clone(), 1);
-    let (player, here) = (w.state.player, w.player_pos());
-    let other = kobold_at(&mut w, (8, 0), 1000);
-    let there = w.state.actors[&other].pos;
-    let content = w.content.clone();
-    let terrain = content.terrain_id(terrain).expect("a terrain");
-    // All round it too, so no floor is beside it.
-    for (dx, dy) in (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| (dx, dy))) {
-        w.set_terrain(Pos::new(there.x + dx, there.y + dy), terrain);
-    }
-    let creature = content.creature_id(kind).expect("a creature");
-    let them = w.state.actors.get_mut(&other).expect("there");
-    them.edit(&content).creature = creature;
-    assert!(w.teleport(&[(player, there), (other, here)], &mut Vec::new()));
-    (w, other, here, there)
-}
-
 #[test]
 fn a_teleport_onto_a_cell_one_may_not_stand_on_lands_on_the_nearest_one_may() {
     for (kind, terrain) in [("fetch", "wall"), ("nightwing", "deep_water")] {
-        let (mut w, other, here, there) = swapped(kind, terrain);
+        let mut w = start(HALL_CONTENT.clone(), 1);
+        let (player, here) = (w.state.player, w.player_pos());
+        let other = kobold_at(&mut w, (8, 0), 1000);
+        let there = w.state.actors[&other].pos;
+        let content = w.content.clone();
+        let terrain = content.terrain_id(terrain).expect("a terrain");
+        // All round it too, so no floor is beside it.
+        for (dx, dy) in (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| (dx, dy))) {
+            w.set_terrain(Pos::new(there.x + dx, there.y + dy), terrain);
+        }
+        let creature = content.creature_id(kind).expect("a creature");
+        let them = w.state.actors.get_mut(&other).expect("there");
+        them.edit(&content).creature = creature;
+        assert!(w.teleport(&[(player, there), (other, here)], &mut Vec::new()));
         let to = w.player_pos();
         assert!(w.lands_on(to), "{kind}: on {to:?}");
         assert_eq!(to.chebyshev(there), 2, "{kind}: the nearest");
