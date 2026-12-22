@@ -33,6 +33,11 @@
 { # Read whole before it runs: a job waits for an hour, and this file may change meanwhile.
 set -uo pipefail
 
+# The agents' key, where there is one: the default is refused or hangs while the Mac is locked.
+if [ -z "${GIT_SSH_COMMAND:-}" ] && [ -f "$HOME/.ssh/config-agents" ]; then
+  export GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config-agents -o BatchMode=yes"
+fi
+
 usage() {
   echo "usage: $0 [--no-wait] [--merge] [--allow-merge-only <PATH> <REASON>]... <PR>" >&2
   echo "   or: $0 --local <REF> [--onto <MAIN>] [--allow-merge-only <PATH> <REASON>]..." >&2

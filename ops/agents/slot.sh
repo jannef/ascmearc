@@ -23,6 +23,11 @@
 # CARGO_BUILD_JOBS: 4 on macOS, 6 on Linux. Works on macOS's bash 3.2.
 set -uo pipefail
 
+# The agents' key, where there is one: the default is refused or hangs while the Mac is locked.
+if [ -z "${GIT_SSH_COMMAND:-}" ] && [ -f "$HOME/.ssh/config-agents" ]; then
+  export GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config-agents -o BatchMode=yes"
+fi
+
 MAX_GB=40
 MIN_FREE_GB=100
 LAPSE_MIN=5
