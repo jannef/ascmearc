@@ -5,22 +5,24 @@
 //! - **The table**: the new species' racial table (`Content::species`) replaces the old one's:
 //!   each stored score moves by the difference of the two adjustments (dice at their average,
 //!   rounded half up), within the scores' range, its potential by the difference of the two
-//!   races' own (`RaceDef::potential_of`); `hp_base` and `mana_base` by the difference of the tables' `hp` and `mana`, plus half of it for each level gained up to
-//!   `hp_level` and `mana_level`; the eyes are the new table's, and
-//!   the height is what one born to the race would have had. Hit points keep their share.
+//!   races' own (`RaceDef::potential_of`); `hp_base` and `mana_base` by the difference of the
+//!   tables' `hp` and `mana`, plus half of it for each level gained up to `hp_level` and
+//!   `mana_level`; the eyes are the new table's, and the height is what one born to the race
+//!   would have had. Hit points keep their share.
 //! - **The layers**: the old race's talents go and the new table's come (a type's kin talent);
 //!   gifts, boons, and templates stay (`stars::grant`).
 //! - **The gear**: what is worn in a slot the new body lacks drops (a body that is not
 //!   `sapient` has none), then the heaviest stack until the load is within the carry limit.
 //! - Level, skills, talents, spells, faith, and alignment are kept, and the experience at the
 //!   same share of the way to the next level, as the new race counts it.
-//! - Every rule that asks the race from then on reads the new one (`Character::table`, `Character::lineage`).
+//! - Every rule that asks the race from then on reads the new one (`Character::table`,
+//!   `Character::lineage`).
 //!
 //! Its sources are the potion of polymorph and the polymorph trap, each a race drawn at random
 //! among those the player is not ([`World::polymorph`]).
 
 use crate::action::Positions;
-use crate::content::{Species, Trait};
+use crate::content::{Species, Trait, data_line};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
@@ -62,7 +64,7 @@ impl World {
         for stat in Stat::ALL {
             delta[stat] = adjustment(Some(new), stat) - adjustment(old, stat);
         }
-        let potentials = self.born_potentials();
+        let (potentials, craved) = (self.born_potentials(), self.craves());
         let rules = content.experience();
         let (level, pace) = (self.player_level(), self.experience_factor());
         // What a species gives by the player's level: its own, then half of it a level gained.
@@ -95,12 +97,15 @@ impl World {
             let height = crate::character::height(race, self.state.seed);
             self.state.character.as_mut().expect("a character").height = height;
         }
+        let mut bent = self.state.character.as_ref().expect("a character").bent;
         let me = self.player_mut();
         let before = me.max_hp();
         {
             let mut edit = me.edit(&content);
             for stat in Stat::ALL {
-                (edit.stats).shift(stat, delta[stat], born[stat] - potentials[stat]);
+                let (score, potential) = bent[stat];
+                let raised = born[stat] - potentials[stat] - potential;
+                bent[stat] = edit.stats.shift(stat, delta[stat] - score, raised);
             }
             edit.hp_base += hp;
         }
@@ -120,7 +125,11 @@ impl World {
         drop(edit);
         let after = me.max_hp();
         me.hp = kept_share(me.hp, before, after);
+        self.state.character.as_mut().expect("a character").bent = bent;
         self.say(Msg::new(msg::character::SPECIES_CHANGED).role("species", said));
+        if !craved && self.craves() && self.state.progress.laws.eaten > 0 {
+            self.say(data_line::said(data_line::craving("first")));
+        }
         self.regrant();
         self.shed_unfitting(own);
         self.shed_overload();

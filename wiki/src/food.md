@@ -170,9 +170,10 @@ will take in you." You get nothing, and it costs you nothing.
 #### Becoming a ratfolk
 
 If a [polymorph](polymorph.md#a-change-for-good) makes you a [ratfolk](races.md#race-ratfolk),
-every one you ever ate counts. Nothing happens at the change itself. At your next such meal you get
-every step up to your count at once, in order, each with its line and its step toward evil. From
-500 you also get every [profane gift](profane-gifts.md) you missed, with no limit, and the
+every one you ever ate counts. If you have eaten any, you are told as you change: "The ancient
+craving awakens in you." Nothing more happens until your next such meal. Then you get every step
+up to your count at once, in order, each with its line and its step toward evil. From 500 you also
+get every [profane gift](profane-gifts.md) you missed, with no limit, and the
 [thirteenth](profane-gifts.md#the-thirteenth-gift) dooms you as always.
 
 > **Example: 60 eaten, then a ratfolk.** A human has eaten 60 who think and drinks a potion of

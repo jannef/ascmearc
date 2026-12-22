@@ -4,7 +4,7 @@
 use crate::character::CharacterSpec;
 use crate::content::{CreatureId, Need, Species, Trap};
 use crate::object::Stack;
-use crate::stats::Stat;
+use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{builtin, level_to, run};
 use crate::world::*;
 
@@ -275,6 +275,33 @@ fn a_change_between_paces_of_experience_keeps_the_level() {
     assert!(w.player_xp() > xp, "an elf's level takes more");
     w.change_species(Species::Race("human"));
     assert_eq!(w.player_level(), level);
+}
+
+/// Round by every race and home, through a save: what the bounds of a score and the floor under a
+/// potential held back on the way comes home too.
+#[test]
+fn a_change_round_every_race_and_back_leaves_the_body_as_it_was() {
+    let mut w = world("human,warrior");
+    level_to(&mut w, 5);
+    let (mut scores, mut potentials) = (PerStat::splat(14), PerStat::splat(22));
+    (scores[Stat::Strength], potentials[Stat::Strength]) = (25, 39);
+    (scores[Stat::Dexterity], potentials[Stat::Dexterity]) = (1, 20);
+    w.edit_player().stats = Stats::new(scores, potentials);
+    let body = |w: &World| {
+        let me = w.state.player();
+        let height = w.state.character.as_ref().expect("a character").height;
+        (me.stats, me.hp_base, me.mana_base, height, w.player_xp())
+    };
+    let before = body(&w);
+    let content = w.content().clone();
+    let races = content.races().list.iter().filter(|r| r.lineage.is_none());
+    for race in races.filter(|r| r.id != "human") {
+        w.change_species(Species::Race(&race.id));
+        assert_ne!(body(&w), before, "{}", race.id);
+        w = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
+        w.change_species(Species::Race("human"));
+        assert_eq!(body(&w), before, "{}", race.id);
+    }
 }
 
 #[test]

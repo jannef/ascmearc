@@ -1,8 +1,9 @@
 //! Beast-friend: creatures of animal factions (`animal = true` in
 //! `data/factions/`: the vermin, the wildlife) are neutral to a player with the talent, and
 //! creatures whose type carries a tag a `kin_to` talent names (Rat-king's court's vermin) to its
-//! holder, until the player attacks one (a sheeped kobold is a sheep here): from then on that creature type stands toward them as its
-//! faction does (`Progress::empathy_broken`, by creature type id, saved). Every stance between
+//! holder, until the player attacks one (a sheeped kobold is a sheep here): from then on that
+//! creature type stands toward them as its faction does (`Progress::empathy_broken`, by creature
+//! type id, saved). Every stance between
 //! the player and a creature goes through [`befriended`]: [`World::stance`], the creatures'
 //! choice of whom to fight ([`crate::world::creatures::ai`]), and what look mode says. A rolled quest never asks
 //! a Beast-friend to kill a creature type of an animal faction ([`calms`], `world/people/quest_roll.rs`).

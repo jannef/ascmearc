@@ -171,6 +171,9 @@ pub struct Character {
     /// The creature type they were changed into for good (`World::change_species`, a rat):
     /// their species in place of their race, whose id `spec.race` still keeps.
     pub species: Option<CreatureId>,
+    /// What the bounds of a score and of a potential added to each at the last change of race
+    /// ([`Stats::shift`]): the next change takes it back first, so going round gains nothing.
+    pub bent: PerStat<(i32, i32)>,
 }
 
 /// A familiar remembered by its caster ([`Character::familiar`]): its kind, its name, and the
@@ -477,6 +480,7 @@ impl CharacterSpec {
             story: Vec::new(),
             familiar: None,
             species: None,
+            bent: PerStat::splat((0, 0)),
         };
         let kit = kit::roll(content, &character, &trained, seed);
         // A lineage's character is of its race (a half-elf a human), and holds its template from
