@@ -87,7 +87,6 @@ Take one side and regenerate; never resolve hunks in these by hand:
 |---|---|
 | `wiki/src/generated/*.md` | not committed; `cargo xtask wiki` writes them |
 | insta snapshots | take `main`'s (`git checkout --theirs -- <path>`), then `INSTA_UPDATE=always cargo test -p <crate>`, then read the diff |
-| `assets/campaigns/showcase/levels/vast.toml` | either side, then `cargo xtask gen-vast` (`--check` must pass) |
 | `THIRD_PARTY_LICENSES.html` | either side, then `cargo xtask licenses` once `Cargo.lock` is settled |
 | `Cargo.lock` | `main`'s, then `cargo build --workspace` re-resolves your additions |
 | `tests/golden/*.png` | `main`'s; refreshing them can wait (`golden.md`) |

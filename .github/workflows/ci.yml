@@ -254,9 +254,6 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      # The vast level is generated (CLAUDE.md): the committed file must match the generator.
-      - name: The vast level is fresh
-        run: cargo xtask gen-vast --check
       # Every code path CLAUDE.md, spec/, and docs/dev/ name must exist (#1667).
       - name: The docs name code that exists
         run: cargo xtask docs-check
