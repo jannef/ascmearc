@@ -4,7 +4,7 @@
 //! statuses, `drain_stat`); the loader's checks.
 
 use crate::stats::Stat;
-use crate::test_support::{Scene, run, said, scene};
+use crate::test_support::{Scene, run, said, scene, severity};
 use crate::world::*;
 
 /// A lit hall, the player at `@` carrying `pack`.
@@ -16,11 +16,6 @@ fn hall(pack: &str) -> Scene {
 
 fn world(pack: &str) -> World {
     hall(pack).world()
-}
-
-fn severity(w: &World, id: &str) -> Option<u16> {
-    let status = w.content.status_id(id).expect(id);
-    w.state.player().effects.get(status).map(|e| e.severity)
 }
 
 /// A fixture gamble, `odd`, drawing from the table `odd` (`table`'s text).
@@ -40,8 +35,8 @@ fn trolls_blood_lends_renewing_and_poisons_at_once() {
     let mut w = world("[\"trolls_blood\"]");
     let out = run(&mut w, "eat:a");
     assert!(out[0].took_turn);
-    assert_eq!(severity(&w, "renewing"), Some(3));
-    assert_eq!(severity(&w, "poisoned"), Some(2));
+    assert_eq!(severity(&w, w.state.player, "renewing"), Some(3));
+    assert_eq!(severity(&w, w.state.player, "poisoned"), Some(2));
     let lines = said(&w);
     assert!(
         lines.iter().any(|m| m == "It is a vial of troll's blood."),

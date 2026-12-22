@@ -1,18 +1,17 @@
 //! The familiar spells (`familiar_spell.rs`): a cast brings a familiar, one of its tier alive
 //! refuses it, a higher tier's sends a lower one away, the one remembered comes back, Old
 //! craft's cut, and the spell's rung lifting the familiar's grade. A human witch in the showcase
-//! (`caster_tests::world_with`, no miscasts).
+//! (`test_support::showcase_caster`, no miscasts).
 
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{last, run};
-use crate::world::magic::caster_tests::{learn, quiet, world_with};
+use crate::test_support::{last, learn, no_miscasts, run, showcase_caster};
 use crate::world::*;
 use std::sync::LazyLock;
 
-static QUIET: LazyLock<Arc<Content>> = LazyLock::new(quiet);
+static QUIET: LazyLock<Arc<Content>> = LazyLock::new(no_miscasts);
 
 fn witch() -> World {
-    world_with(QUIET.clone(), "witch")
+    showcase_caster(QUIET.clone(), "witch")
 }
 
 /// The familiar is gone, as if it had died.

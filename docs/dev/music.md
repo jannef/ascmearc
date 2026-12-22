@@ -280,7 +280,7 @@ sounds, whose music-category patches it plays. A piece is `<id>.abc` with `<id>.
 without the other, a folder under `music/`, or a score named `limits`, `defaults`, `cues`, or
 `README` fails the load. `limits.toml` and `defaults.toml` are required once there is a piece;
 `cues.toml` says which piece plays where (`[[cue]]`: a `place`, `"title"` or `"death"`, or a
-`performer` with its `instrument` and `loudness`), each place once. `assets/music/README.toml`
+`performer`, a creature type), each once. `assets/music/README.toml`
 is the authors' reference to every key.
 
 **The checks, in order**, each refusal naming its file and, where it has one, its line: every
@@ -291,7 +291,7 @@ against `music_kib`, which is what the audio side may hold at once. A piece no c
 checked and never sent. Every limit's ceiling lives in the crate that enforces it.
 
 **Warnings** never stop a piece: the game logs them at start-up, and `cargo xtask music
---check` fails a built-in piece on one. A performer whose creature or instrument is not loaded
+--check` fails a built-in piece on one. A cue whose creature is not loaded, or does not `perform`,
 plays nowhere, with a warning.
 
 ### Packed at build time
@@ -353,11 +353,14 @@ player **hears the performer through the perception system**, from the instrumen
 louder and muffled through walls and doors by the effects' own law, the Music row still
 scaling it.
 
-- **Heard**: each turn, a performer of the cue's creature type who is **playing** (alive, calm,
-  going about his routine, able to act, beside his instrument) is a noise of the cue's
-  `loudness` at the instrument, carried by `noise::propagate` and heard at the stage
-  `noise::steady` gives it, with no draw (`PerceptionView::played`). It is no noise anyone else
-  hears: it wakes no one, gives no message, stops no rest, and changes no state hash.
+- **The cue**: core knows no piece. A creature type that `performs` names its instrument and
+  loudness in its own file; the client finds the piece by the performer's type in `cues.toml`,
+  and a performer with no cue is silent.
+- **Heard**: each turn, a performer who is **playing** (alive, calm, going about his routine, able
+  to act, beside his instrument) is a noise of his `loudness` at the instrument, carried by
+  `noise::propagate` and heard at the stage `noise::steady` gives it, with no draw
+  (`PerceptionView::played`). It is no noise anyone else hears: it wakes no one, gives no message,
+  stops no rest, and changes no state hash.
 - **The clock** is the client's, from the first frame it shows the level in this run; nothing of
   the run's time, since a turn is no fixed time. The player joins the performance where it has
   got to.

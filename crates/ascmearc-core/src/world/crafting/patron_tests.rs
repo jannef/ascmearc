@@ -5,7 +5,7 @@
 use super::patron::{self, Patron};
 use crate::character::CharacterSpec;
 use crate::magic::worked::Quality;
-use crate::test_support::{CONTENT, english_of, run as act, texts};
+use crate::test_support::{CONTENT, carried, english_of, run as act, stand_and_look, texts};
 use crate::world::*;
 
 /// The patron's corner of the Gæsthūs, and the cell west of it.
@@ -35,12 +35,6 @@ fn the_patron(world: &World) -> Option<&Actor> {
     })
 }
 
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
-}
-
 fn skill(name: &str) -> crate::skills::SkillId {
     CONTENT.skill_id(name).expect("a skill")
 }
@@ -51,20 +45,8 @@ fn at_the_patron(character: &str) -> World {
     act(&mut w, "xp:60000 levelup:auto");
     assert!(w.state.player().rare().talents.has("patron"), "{character}");
     w.edit_player().skills.add(skill("metalcraft"), 40);
-    put_player(&mut w, BESIDE);
+    stand_and_look(&mut w, BESIDE);
     w
-}
-
-fn carried(w: &World, object: &str) -> u32 {
-    let id = CONTENT.object_id(object).expect("an object");
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == id)
-        .map(|s| s.count)
-        .sum()
-}
-
-fn gold(w: &World) -> u32 {
-    carried(w, "gold_coin")
 }
 
 /// The open commission's object id.
@@ -226,14 +208,14 @@ fn a_commission_is_offered_logged_handed_in_and_paid_then_the_next() {
     let worth = u32::try_from(fine.value(&CONTENT)).expect("worth");
     let status = w.perception().commission().expect("open").status;
     assert_eq!(english_of(&CONTENT, &status), "Return to your patron.");
-    let coins = gold(&w);
+    let coins = carried(&w, "gold_coin");
     act(&mut w, "chat:E");
     assert!(
         spoke(&w).contains(&format!("{worth} gold, as agreed")),
         "{}",
         spoke(&w)
     );
-    assert_eq!(gold(&w), coins + worth);
+    assert_eq!(carried(&w, "gold_coin"), coins + worth);
     assert!(w.state.patron.open.is_none());
     assert_eq!(
         carried(&w, &CONTENT.object(object).id),
@@ -255,7 +237,7 @@ fn a_commission_is_offered_logged_handed_in_and_paid_then_the_next() {
 fn nothing_to_commission_is_idle_and_the_patrons_death_drops_the_commission() {
     let mut w = run("human,craftsperson");
     act(&mut w, "xp:60000 levelup:auto");
-    put_player(&mut w, BESIDE);
+    stand_and_look(&mut w, BESIDE);
     // Every skill forgotten: nothing to ask for.
     w.edit_player().skills = crate::skills::Skills::default();
     act(&mut w, "chat:E");

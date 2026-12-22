@@ -6,8 +6,8 @@
 
 use crate::content::{MishapEffect, Trait};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{draws, run, scene};
-use crate::world::classes::class_active_tests::{beside, suffers, world};
+use crate::test_support::{Noticed, beside, draws, run, scene, severity};
+use crate::world::classes::class_active_tests::world;
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::health::fear::{Fear, Fright};
 use crate::world::*;
@@ -31,7 +31,7 @@ fn will(w: &mut World, id: ActorId, score: u8) {
 fn a_spells_fear_passes_the_mindless_by_and_draws_nothing() {
     let mut w = world("berserker");
     let player = w.state.player;
-    let bones = beside(&mut w, "skeleton", 50);
+    let bones = beside(&mut w, "skeleton", Dir::E, 50, Noticed::ByPlayer);
     let before = draws(&w);
     let f = spell_fear(&w, "fear");
     assert_eq!(
@@ -39,7 +39,7 @@ fn a_spells_fear_passes_the_mindless_by_and_draws_nothing() {
         Fright::NoHeed
     );
     assert_eq!(draws(&w), before, "no draw");
-    assert!(!suffers(&w, bones, "frightened"));
+    assert!(severity(&w, bones, "frightened").is_none());
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn rebuke_takes_the_mindless_dead_with_no_check() {
         w.frighten(Some(player), bones, f, &mut Vec::new()),
         Fright::Quails
     );
-    assert!(suffers(&w, bones, "frightened"));
+    assert!(severity(&w, bones, "frightened").is_some());
     assert_eq!(draws(&w), before, "no draw");
 }
 
@@ -114,7 +114,7 @@ fn a_vial_of_nightmares_drunk_is_resisted_by_willpower() {
                 .expect("carried");
             let letter = crate::action::letter(item).expect("a letter");
             run(&mut w, &format!("eat:{letter}"));
-            took |= suffers(&w, player, "frightened");
+            took |= severity(&w, player, "frightened").is_some();
         }
         assert_eq!(took, afraid, "Willpower {score}");
     }
@@ -129,7 +129,7 @@ fn a_flinch_is_resisted_by_willpower_and_the_mindless_never_flinch() {
         .expect("flinch");
     let MishapEffect::Status {
         status,
-        severity,
+        severity: degrees,
         difficulty,
     } = flinch.effect
     else {
@@ -139,16 +139,16 @@ fn a_flinch_is_resisted_by_willpower_and_the_mindless_never_flinch() {
     let player = w.state.player;
     // Will 40 (+15) always reaches 14.
     will(&mut w, player, 40);
-    let fear = w.fear_of("miscast", (status, severity), difficulty, false);
+    let fear = w.fear_of("miscast", (status, degrees), difficulty, false);
     assert_eq!(
-        w.lay_status(None, player, (status, severity), fear, &mut Vec::new()),
+        w.lay_status(None, player, (status, degrees), fear, &mut Vec::new()),
         Some(Fright::Stands)
     );
-    assert!(!suffers(&w, player, "frightened"));
+    assert!(severity(&w, player, "frightened").is_none());
     // A skeleton that miscasts pays its own flinch no heed.
-    let bones = beside(&mut w, "skeleton", 50);
+    let bones = beside(&mut w, "skeleton", Dir::E, 50, Noticed::ByPlayer);
     assert_eq!(
-        w.lay_status(None, bones, (status, severity), fear, &mut Vec::new()),
+        w.lay_status(None, bones, (status, degrees), fear, &mut Vec::new()),
         Some(Fright::NoHeed)
     );
 }

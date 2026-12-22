@@ -4,7 +4,7 @@
 
 use super::class_active_tests::world;
 use crate::stats::Stat;
-use crate::test_support::{draws, rig_check, said_text, scene};
+use crate::test_support::{draws, rig_check, scene, times_said};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -62,7 +62,7 @@ fn a_big_hit_made_check_keeps_calm() {
     hurt(&mut w, damage, Harm::Actor(by));
     w.say_news();
     assert!(!raging(&w));
-    assert!(said_text(&w, "Your blood rises, but you master it."));
+    assert!(times_said(&w, "Your blood rises, but you master it.") > 0);
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn the_mastered_line_waits_for_the_blows_own() {
     let mut w = berserker(true);
     let (by, damage) = (other(&w), big(&w));
     hurt(&mut w, damage, Harm::Actor(by));
-    assert!(!said_text(&w, "Your blood rises, but you master it."));
+    assert!(times_said(&w, "Your blood rises, but you master it.") == 0);
 }
 
 #[test]

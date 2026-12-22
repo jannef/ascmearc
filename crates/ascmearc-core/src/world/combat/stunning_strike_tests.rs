@@ -12,9 +12,9 @@ use crate::content::{ClassActive, StatusId};
 use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::{builtin, last, run};
+use crate::test_support::{Noticed, beside, builtin, last, run};
 use crate::world::classes::class_active_tests::{
-    active_cost, at_normal_speed, beside, held_stamina, reach, set_stamina, stamina, suffers, world,
+    active_cost, at_normal_speed, held_stamina, reach, set_stamina, stamina, suffers, world,
 };
 use crate::world::*;
 
@@ -74,7 +74,7 @@ fn a_strike_is_refused_short_of_stamina() {
     let turn = w.state.turn;
     let cost = active_cost(&w, "stunning_strike");
     assert_eq!(cost.resource, stamina(&w), "paid in stamina");
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     set_stamina(&mut w, cost.amount - 1);
     assert_eq!(own(&w), Some(Some(Unavailable::Short(stamina(&w)))));
     run(&mut w, "use:stunning_strike:E");
@@ -90,7 +90,7 @@ fn a_strike_is_refused_short_of_stamina() {
 fn a_strike_with_a_weapon_in_hand_is_refused_before_the_stamina_is_spent() {
     let mut w = ascetic(12);
     let turn = w.state.turn;
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     set_stamina(&mut w, 3);
     let content = w.content().clone();
     let dagger = content.object_id("dagger").expect("a dagger");
@@ -112,7 +112,7 @@ fn a_strike_with_a_weapon_in_hand_is_refused_before_the_stamina_is_spent() {
 #[test]
 fn a_strike_spends_its_stamina() {
     let mut w = ascetic(12);
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     stunning_strike(&mut w, kobold);
     let cost = active_cost(&w, "stunning_strike").amount;
     assert_eq!(held_stamina(&w), Some(5 - cost));
@@ -121,7 +121,7 @@ fn a_strike_spends_its_stamina() {
 #[test]
 fn a_wounding_strike_stuns() {
     let mut w = ascetic(12);
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     // Its next action, which ends the stun, not yet come.
     w.state.actors.get_mut(&kobold).expect("kobold").energy = -100_000;
     let turn = w.state.turn;
@@ -142,7 +142,7 @@ fn stunned_is_flat_footed_by_the_field() {
     assert!(def.flat_footed);
     assert!(def.per_action && def.cost == 150);
     let player = w.state.player;
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     w.state
         .actors
         .get_mut(&kobold)
@@ -177,7 +177,7 @@ fn stunned_is_flat_footed_by_the_field() {
 #[test]
 fn the_stunned_foes_next_action_ends_it() {
     let mut w = ascetic(12);
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let status = stunned(&w);
     let def = w.content().status(status).clone();
     (w.edit_actor(kobold).expect("kobold").effects).add(status, &def, 1, None);

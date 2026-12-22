@@ -5,7 +5,7 @@
 use crate::action::AttackKind;
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT, said, scene};
+use crate::test_support::{CONTENT, said, scene, times_said};
 use crate::world::*;
 
 /// A lit hall: the player beside a kobold with a short sword in hand and coins and apples in its
@@ -235,10 +235,7 @@ fn the_fambles_with_a_knife_take_when_the_contest_is_won() {
     rig_contest(&mut w, true);
     strike(&mut w);
     assert_eq!(carried(&w, "gold_coin"), 5);
-    assert!(crate::test_support::said_text(
-        &w,
-        "You lift 5 gold coins from the kobold."
-    ));
+    assert!(times_said(&w, "You lift 5 gold coins from the kobold.") > 0);
     assert!(at_its_feet(&w).is_empty(), "the Fambles never disarm");
 }
 

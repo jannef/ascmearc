@@ -7,7 +7,7 @@ use crate::action::{parse_actions, position_text};
 use crate::content::{ActionKind, ClassActive, ItemHarm};
 use crate::item_list::ItemList;
 use crate::magic::Worked;
-use crate::test_support::{last, run, scene};
+use crate::test_support::{last, refuses, run, scene};
 use crate::world::*;
 
 const MEND: ClassActive = ClassActive::MakeDo;
@@ -81,11 +81,11 @@ fn without_it_a_mend_is_refused_with_no_time() {
     // Trained in no profession.
     w.edit_player().skills = Default::default();
     damage(&mut w, 0, 0);
-    let before = w.state.time;
-    let out = run(&mut w, "use:make_do_and_mend:a");
-    assert!(!out[0].took_turn);
-    assert_eq!(w.state.time, before);
-    assert_eq!(last(&w), "You have no such ability.");
+    refuses(
+        &mut w,
+        "use:make_do_and_mend:a",
+        "You have no such ability.",
+    );
     assert!(worked(&w, 0).damaged);
 }
 
@@ -122,41 +122,34 @@ fn mending_needs_the_materials_profession() {
     // Woodcraft gives the ability, but a steel sword is Metalcraft's to mend.
     trained_in(&mut w, "woodcraft");
     damage(&mut w, 0, 0);
-    let before = w.state.time;
-    let out = run(&mut w, "use:make_do_and_mend:a");
-    assert!(!out[0].took_turn);
-    assert_eq!(w.state.time, before);
-    assert_eq!(last(&w), "You are not trained in Metalcraft.");
+    refuses(
+        &mut w,
+        "use:make_do_and_mend:a",
+        "You are not trained in Metalcraft.",
+    );
     assert!(worked(&w, 0).damaged);
 }
 
 #[test]
 fn what_cannot_be_mended_is_refused_with_no_time() {
     let mut w = world(-100);
-    let refused = |w: &mut World, text: &str, said: &str| {
-        let before = w.state.time;
-        let out = run(w, text);
-        assert!(!out[0].took_turn, "{text}");
-        assert_eq!(w.state.time, before, "{text}");
-        assert_eq!(last(w), said, "{text}");
-    };
-    refused(&mut w, "use:make_do_and_mend", "Use it on what?");
-    refused(&mut w, "use:make_do_and_mend:z", "You carry no such thing.");
-    refused(
+    refuses(&mut w, "use:make_do_and_mend", "Use it on what?");
+    refuses(&mut w, "use:make_do_and_mend:z", "You carry no such thing.");
+    refuses(
         &mut w,
         "use:make_do_and_mend:a",
         "There is nothing wrong with it.",
     );
     // Wool is cloth: no profession works it.
     damage(&mut w, 1, 0);
-    refused(
+    refuses(
         &mut w,
         "use:make_do_and_mend:b",
         "You know no craft that would mend it.",
     );
     damage(&mut w, 0, 0);
     run(&mut w, "equip:main_hand:a");
-    refused(&mut w, "use:make_do_and_mend:a", "Take it off first.");
+    refuses(&mut w, "use:make_do_and_mend:a", "Take it off first.");
 }
 
 #[test]

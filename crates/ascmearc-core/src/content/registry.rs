@@ -499,9 +499,11 @@ content! {
             spell_type::lay_immunities(&mut content);
             // A status's form is a creature type that may take it.
             content.check_forms()?;
-            // The music's performers name creatures and terrain (music/cues.toml).
+            // The music's cues name performers (music/cues.toml).
             let mut music = std::mem::take(&mut content.music);
-            music.resolve(|id| content.creature_id(id), |id| content.terrain_id(id));
+            music.check_performers(|id| {
+                (content.creatures.named(id)).is_some_and(|c| c.performs.is_some())
+            });
             content.music = music;
             content.load_gems(files)?;
             // Recipes after stock, terrain, and gems: a stock part's materials must be the

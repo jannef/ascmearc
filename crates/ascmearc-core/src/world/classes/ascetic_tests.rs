@@ -2,7 +2,7 @@
 //! refused before its stamina is spent, the spend, and what it gives.
 
 use super::class_active_tests::{
-    active_cost, at_normal_speed, beside, held_stamina, reach, set_stamina, stamina, suffers, world,
+    active_cost, at_normal_speed, held_stamina, reach, set_stamina, stamina, suffers, world,
 };
 use crate::ability::{Ability, Unavailable};
 use crate::action::{AttackKind, parse_actions};
@@ -12,7 +12,9 @@ use crate::content::ClassActive;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::rng::Rng;
-use crate::test_support::{Rolled, builtin, last, rig_blow, rig_each, run, scene, spoken};
+use crate::test_support::{
+    Noticed, Rolled, beside, builtin, last, rig_blow, rig_each, run, scene, spoken, wear,
+};
 use crate::world::*;
 
 /// Why the player cannot use `active` now, as the abilities menu has it; `None` without it.
@@ -58,7 +60,7 @@ const ROUNDHOUSE: ClassActive = ClassActive::Roundhouse;
 
 /// A kobold of `hp` beside the player at `dir`.
 fn kobold_at(w: &mut World, dir: Dir, hp: i32) -> ActorId {
-    let id = beside(w, "kobold", hp);
+    let id = beside(w, "kobold", Dir::E, hp, Noticed::ByPlayer);
     let at = w.player_pos().step(dir);
     w.state.actors.get_mut(&id).expect("the kobold").pos = at;
     id
@@ -472,19 +474,8 @@ fn plucked(w: &World) -> usize {
 
 /// A kobold east of the player shoots one arrow at them ([`shot_by`]).
 fn shot_at(w: &mut World, rolled: Rolled) -> Option<Strike> {
-    let shooter = beside(w, "kobold", 50);
+    let shooter = beside(w, "kobold", Dir::E, 50, Noticed::ByPlayer);
     shot_by(w, shooter, rolled)
-}
-
-/// The player puts on unique `id`, on their `slot`.
-fn wear(w: &mut World, slot: &str, id: &str) {
-    let content = w.content.clone();
-    let slot = content.slot_id(slot).expect(slot);
-    let stack = content.unique(id).expect(id).stack.clone();
-    let me = w.player_mut();
-    let at = me.inventory.len();
-    me.edit(&content).inventory.push(stack, &content);
-    me.edit(&content).inventory.put_on(&[slot], at, &content);
 }
 
 /// `shooter` shoots one arrow at the player, as if from a weapon that keeps a Tally, its attack
@@ -580,8 +571,10 @@ fn a_caught_shot_counts_as_a_miss_for_both_sides() {
     let mut w = ascetic(40);
     set_stamina(&mut w, 10);
     let content = w.content.clone();
-    let (player, shooter) = (w.state.player, beside(&mut w, "kobold", 50));
-    wear(&mut w, "feet", "faegerfot");
+    let player = w.state.player;
+    let shooter = beside(&mut w, "kobold", Dir::E, 50, Noticed::ByPlayer);
+    let boots = content.unique("faegerfot").expect("Fǣgerfōt").stack.clone();
+    wear(&mut w, player, boots);
     w.player_mut().rare_mut().gathered = Some(Gathered::Dodge(7));
     let them = w.state.actors.get_mut(&shooter).expect("the shooter");
     them.rare_mut().tallies.owed = 5;
@@ -706,7 +699,9 @@ fn a_caught_traps_arrow_is_told() {
 #[test]
 fn a_negated_traps_arrow_costs_no_stamina() {
     let mut w = ascetic(40);
-    wear(&mut w, "body", "masterpiece");
+    let mail = w.content.unique("masterpiece").expect("the mail");
+    let (player, mail) = (w.state.player, mail.stack.clone());
+    wear(&mut w, player, mail);
     let (w, events, _) = trap_shot_at(w, Rolled::Hit);
     assert!(!trap_hit(&events));
     assert_eq!(held_stamina(&w), Some(10), "nothing spent");

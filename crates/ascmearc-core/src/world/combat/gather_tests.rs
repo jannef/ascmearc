@@ -5,7 +5,9 @@
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Rolled, blow_label, last_text, rig_each, run, scene};
+use crate::test_support::{
+    CONTENT, Noticed, Rolled, beside, blow_label, last_text, rig_each, run, scene,
+};
 use crate::world::*;
 
 /// A lit hall: the player at the west end, an adder far down it, and room to step.
@@ -190,7 +192,7 @@ fn a_bump_after_steps_spends_it_in_play() {
 
 #[test]
 fn full_tilt_pays_for_the_flurry() {
-    use crate::world::classes::class_active_tests::{beside, world as class_world};
+    use crate::world::classes::class_active_tests::world as class_world;
     let mut w = class_world("ascetic");
     let content = w.content.clone();
     w.edit_player()
@@ -209,7 +211,7 @@ fn full_tilt_pays_for_the_flurry() {
     me.edit(&content).inventory.put_on(&[feet], at, &content);
     let stamina = w.content().resource_id("stamina").expect("stamina");
     w.player_mut().rare_mut().resources.set(stamina, 5);
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let player = w.state.player;
     let held = |w: &World| {
         w.state
@@ -300,11 +302,7 @@ fn a_sneak_attack_that_lands_loses_the_gathering() {
 /// the hit to be negated.
 fn negated_hit(w: &mut World, attacker: ActorId, target: ActorId) {
     let content = w.content.clone();
-    let body = CONTENT.slot_id("body").expect("the body");
-    let me = w.state.actors.get_mut(&target).expect("the target");
-    let at = me.inventory.len();
-    (me.edit(&content).inventory).push(unique("masterpiece"), &content);
-    me.edit(&content).inventory.put_on(&[body], at, &content);
+    crate::test_support::wear(w, target, unique("masterpiece"));
     let strike = blow_label(w, attacker, target);
     let negate = format!("negate/{}", w.state.actors.key(target));
     rig_each(

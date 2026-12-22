@@ -3,7 +3,7 @@ use crate::content::{Turn, Vault, local_area_id};
 use crate::grid::Grid;
 use crate::mapgen::shallows::laid;
 use crate::rng::parse_seed;
-use crate::test_support::{CONTENT, Memo};
+use crate::test_support::{CONTENT, Memo, open_ground, stamps, walked};
 use proptest::prelude::*;
 use std::collections::{BTreeSet, VecDeque};
 use std::fmt::Write as _;
@@ -236,25 +236,6 @@ fn an_areas_beasts_graze_away_from_the_middle() {
     }
 }
 
-/// Cells the player can walk to from `from` (8-way moves).
-fn player_reach(level: &LevelTemplate, from: Pos) -> Grid<bool> {
-    let terrain = &level.terrain;
-    let walkable = |p: Pos| terrain.get(p).is_some_and(|t| CONTENT.terrain(*t).walkable);
-    let mut seen = Grid::new(terrain.width(), terrain.height(), false);
-    seen[from] = true;
-    let mut queue = VecDeque::from([from]);
-    while let Some(p) = queue.pop_front() {
-        for dir in Dir::ALL {
-            let q = p.step(dir);
-            if walkable(q) && !seen[q] {
-                seen[q] = true;
-                queue.push_back(q);
-            }
-        }
-    }
-    seen
-}
-
 /// Share of the cells (permille) with one of `terrain`.
 fn share(level: &LevelTemplate, terrain: &[&str]) -> usize {
     let ids: Vec<TerrainId> = terrain.iter().map(|t| id(t)).collect();
@@ -284,7 +265,7 @@ fn check(level: &LevelTemplate, cell: Pos) -> Result<(), TestCaseError> {
     let def = content.terrain(terrain[start]);
     prop_assert!(def.walkable && def.move_cost <= 100, "start on {}", def.id);
     prop_assert!((w / 3..2 * w / 3).contains(&start.x) && (h / 3..2 * h / 3).contains(&start.y));
-    let reach = player_reach(level, start);
+    let reach = walked(level, start, |p| open_ground(level, p));
     for (p, t) in terrain.iter() {
         prop_assert!(
             !content.terrain(*t).walkable || reach[p],
@@ -394,21 +375,6 @@ fn roads_lead_to_the_neighboring_roads() {
     }
 }
 
-/// Positions where `vault`'s terrain (all but its open ground) appears verbatim in `level`.
-fn stamped_at(level: &LevelTemplate, vault: &Vault) -> Vec<Pos> {
-    let void = id("void");
-    let v = &vault.template.terrain;
-    let fits = |at: Pos| {
-        v.iter().all(|(p, t)| {
-            *t == void || level.terrain.get(Pos::new(at.x + p.x, at.y + p.y)) == Some(t)
-        })
-    };
-    (0..level.terrain.height())
-        .flat_map(|y| (0..level.terrain.width()).map(move |x| Pos::new(x, y)))
-        .filter(|at| fits(*at))
-        .collect()
-}
-
 /// The first area of [`CELLS`] (by seed, then cell) with an outdoor vault stamped turned, the
 /// vault as it lies and where.
 fn with_ruins() -> (LevelTemplate, Vault, Pos) {
@@ -417,9 +383,12 @@ fn with_ruins() -> (LevelTemplate, Vault, Pos) {
         .flat_map(|seed| CELLS.iter().map(move |(_, x, y)| (seed, *x, *y)))
         .find_map(|(seed, x, y)| {
             let level = area(seed, x, y);
-            let lies = (outdoor.iter())
-                .flat_map(|v| Turn::ALL.into_iter().skip(1).map(move |t| v.turned(t)))
-                .find_map(|t| stamped_at(&level, &t).first().copied().map(|at| (t, at)));
+            let lies = (outdoor.iter()).find_map(|v| {
+                let turned = stamps(&level, v)
+                    .into_iter()
+                    .find(|(_, t)| *t != Turn::NONE);
+                turned.map(|(at, t)| (v.turned(t), at))
+            });
             lies.map(|(vault, at)| (level, vault, at))
         })
         .expect("ruins on some area")

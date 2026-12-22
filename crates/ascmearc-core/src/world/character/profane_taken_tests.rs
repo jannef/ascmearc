@@ -5,7 +5,7 @@ use super::TAKEN_AT;
 use crate::action::Action;
 use crate::character::CharacterSpec;
 use crate::content::TalentId;
-use crate::test_support::{builtin, said_text as said};
+use crate::test_support::{builtin, times_said};
 use crate::world::{Cause, World};
 
 fn world() -> World {
@@ -53,10 +53,7 @@ fn the_twelfth_gift_leaves_the_character_be() {
     assert_eq!(TAKEN_AT, 13);
     receive_up_to(&mut w, TAKEN_AT - 1);
     assert!(w.death().is_none());
-    assert!(!said(
-        &w,
-        "The Profane takes you, and nothing of you is left..."
-    ));
+    assert!(times_said(&w, "The Profane takes you, and nothing of you is left...") == 0);
 }
 
 #[test]
@@ -70,14 +67,13 @@ fn the_thirteenth_gift_ends_the_character() {
     assert_eq!(death.cause, Some(Cause::Profane));
     assert_eq!((death.by, death.of), (None, None));
     assert_eq!(death.place, w.state.current().record.name);
-    assert!(said(
-        &w,
-        "The flesh that was given is called back to the one that gave it."
-    ));
-    assert!(said(
-        &w,
-        "The Profane takes you, and nothing of you is left..."
-    ));
+    assert!(
+        times_said(
+            &w,
+            "The flesh that was given is called back to the one that gave it."
+        ) > 0
+    );
+    assert!(times_said(&w, "The Profane takes you, and nothing of you is left...") > 0);
     assert_eq!(
         crate::test_support::epitaph(w.content(), Cause::Profane),
         "Taken by the Profane"

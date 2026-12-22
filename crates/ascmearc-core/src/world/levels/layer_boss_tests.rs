@@ -382,7 +382,7 @@ fn every_keeper_leaves_a_profane_corpse() {
     let err = rat_king_with(&[]).expect_err("refused");
     assert!(err.contains(profane), "{err}");
     // The other nine: each names its own signature, and draws.
-    let content = Content::builtin().expect("content loads");
+    let content = crate::test_support::builtin();
     let grundleas = content.dungeon("grundleas").expect("Grundlēas");
     assert_eq!(grundleas.bosses.len(), 10);
     for boss in &grundleas.bosses {

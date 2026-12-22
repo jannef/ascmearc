@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::content::{ContentFiles, Turn, validate_route};
-use crate::test_support::{CONTENT, rig_level, rigged_stream};
+use crate::test_support::{CONTENT, any_way, rig_level, rigged_stream, stamps, walked};
 use std::borrow::Cow;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::BTreeSet;
 
 fn shared(id: &str) -> &'static Vault {
     (CONTENT.vaults().iter())
@@ -13,55 +13,14 @@ fn shared(id: &str) -> &'static Vault {
         .expect("the vault")
 }
 
-/// Every way `vault` lies stamped on `level`, by the top-left corner: its terrain as laid, so
-/// shallows the floor graded deeper (`shallows.rs`) still match its `shallow_water`.
-pub(super) fn stamps(level: &LevelTemplate, vault: &Vault) -> Vec<(Pos, Turn)> {
-    let (lw, lh) = (level.terrain.width(), level.terrain.height());
-    let mut found = Vec::new();
-    for turn in Turn::ALL {
-        let turned = vault.turned(turn);
-        let v = &turned.template.terrain;
-        for y in 0..=lh - v.height() {
-            for x in 0..=lw - v.width() {
-                let at = Pos::new(x, y);
-                let same = v.iter().all(|(p, t)| {
-                    let here = level.terrain.get(Pos::new(at.x + p.x, at.y + p.y));
-                    here.map(|h| shallows::laid(*h)) == Some(*t)
-                });
-                if same {
-                    found.push((at, turn));
-                }
-            }
-        }
-    }
-    found
-}
-
 /// The cells reachable from the up stairs, doors and water and all (no locked door stops this:
 /// a kick opens one; nor a secret door: a search finds one).
-pub(super) fn reached(level: &LevelTemplate) -> BTreeSet<Pos> {
+pub(super) fn reached(level: &LevelTemplate) -> Grid<bool> {
     let up = (level.stairs.iter())
         .find(|s| s.dir == StairsDir::Up)
         .expect("stairs up")
         .pos;
-    let passable = |p: Pos| {
-        level.secrets.contains_key(&p)
-            || level.terrain.get(p).is_some_and(|t| {
-                let def = CONTENT.terrain(*t);
-                def.walkable || def.is_closed_door() || def.is_open_door()
-            })
-    };
-    let mut seen = BTreeSet::from([up]);
-    let mut queue = VecDeque::from([up]);
-    while let Some(p) = queue.pop_front() {
-        for dir in Dir::ALL {
-            let q = p.step(dir);
-            if passable(q) && seen.insert(q) {
-                queue.push_back(q);
-            }
-        }
-    }
-    seen
+    walked(level, up, |p| any_way(level, p))
 }
 
 /// A floor of `level_id` (of `campaign`) on which `vault` lies turned, the first seed's, with
@@ -86,7 +45,7 @@ fn flooded_cell_and_guard_post_come_turned_and_their_doors_lead_out() {
             let reach = reached(&level);
             for (door, _) in &vault.turned(turn).entrances {
                 let door = Pos::new(at.x + door.x, at.y + door.y);
-                assert!(reach.contains(&door), "{id} on {}: {door}", floor.1);
+                assert!(reach[door], "{id} on {}: {door}", floor.1);
             }
         }
     }

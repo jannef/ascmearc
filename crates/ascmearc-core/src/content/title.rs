@@ -664,7 +664,7 @@ mod tests {
 
     #[test]
     fn the_shipped_scene_loads_with_its_sky_its_land_and_its_particles() {
-        let content = Content::builtin().unwrap();
+        let content = crate::test_support::builtin();
         let scene = content.title();
         assert!(!scene.clouds.is_empty() && !scene.ridges.is_empty());
         assert!(!scene.features.is_empty() && !scene.lights.is_empty());
@@ -757,7 +757,7 @@ mod tests {
 
     #[test]
     fn the_scene_is_not_in_the_fingerprint() {
-        let a = Content::builtin().unwrap().fingerprint_for("showcase");
+        let a = crate::test_support::builtin().fingerprint_for("showcase");
         let text = shipped().replace("seed = ", "seed = 1");
         assert_ne!(text, shipped());
         assert_eq!(a, load_with(&text).unwrap().fingerprint_for("showcase"));
