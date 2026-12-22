@@ -249,11 +249,10 @@ mod tests {
             Some("no knife")
         );
         assert_eq!(screen.handle(&press('a')), ScreenAction::Stay);
-        // The first profession with no skill named, and nothing outside a run.
+        // The first profession with no skill named.
         assert_eq!(
             ProfessionScreen::new(&world.perception(), None).skill(),
             Some(metal)
         );
-        assert!(ProfessionScreen::new(None, None).recipes.is_empty());
     }
 }

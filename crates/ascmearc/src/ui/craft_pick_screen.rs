@@ -498,7 +498,7 @@ mod tests {
         assert_eq!((recipe, picks.len()), (sword, 2));
         assert_eq!(picks[1], None);
         // The dialog names what will be made and how.
-        let dialog = craft_dialog(Some(&view), screen.chosen());
+        let dialog = craft_dialog(&view, screen.chosen());
         assert_eq!(dialog.title, "Forge");
         assert_eq!(
             dialog.text,
@@ -633,7 +633,7 @@ mod tests {
         let (_, picks) = screen.chosen().expect("chosen");
         assert_eq!(picks.len(), 5);
         assert!(picks[2].is_some() && picks[3].is_none() && picks[4].is_none());
-        let dialog = craft_dialog(Some(&view), screen.chosen());
+        let dialog = craft_dialog(&view, screen.chosen());
         assert!(
             dialog
                 .text

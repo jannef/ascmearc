@@ -1543,7 +1543,7 @@ mod tests {
         }
         let mut forge = ScreenStack::default();
         let sword = CONTENT.recipes().id("short_sword");
-        let wizard = CraftPickScreen::new(Some(&world.perception()), sword);
+        let wizard = CraftPickScreen::new(&world.perception(), sword);
         forge.screens.push(Screen::CraftPick(wizard));
         stacks.push(forge);
 
@@ -3500,10 +3500,7 @@ mod tests {
             items: None,
             ware: Some(ascmearc_core::lang::Arg::text("A ring")),
         });
-        let screen = Screen::Dialogue(DialogueScreen::new(
-            Some(&stale),
-            Some(&game.world.perception()),
-        ));
+        let screen = Screen::Dialogue(DialogueScreen::new(Some(&stale), &game.world.perception()));
         let ask = Action::Ask {
             dir: Dir::SE,
             topic: "stairs".into(),

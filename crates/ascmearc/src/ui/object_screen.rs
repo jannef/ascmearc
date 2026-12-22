@@ -1094,7 +1094,7 @@ mod tests {
         // the scroll read.
         let mut screen = ObjectScreen::new(
             ObjectList::Identify(IdentifyBy::Scroll(4)),
-            Some(&world.perception()),
+            &world.perception(),
         );
         let names: Vec<&str> = screen.entries.iter().map(|e| e.name.as_str()).collect();
         let mut unknown = vec!["a dagger (magic) (+0 hit, 1d4, range 5)"];
@@ -1112,7 +1112,7 @@ mod tests {
         let spell = world.content().spell_id("identify").expect("Identify");
         let mut screen = ObjectScreen::new(
             ObjectList::Identify(IdentifyBy::Spell(spell)),
-            Some(&world.perception()),
+            &world.perception(),
         );
         assert_eq!(screen.entries.iter().count(), unknown.len() + 1);
         assert_eq!(
