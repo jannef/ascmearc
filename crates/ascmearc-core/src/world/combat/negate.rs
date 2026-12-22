@@ -22,12 +22,9 @@ pub(super) struct Negate(u8, String);
 impl Negate {
     /// `actor`'s, if a unique item it wears has the power.
     pub(super) fn of(actor: &Actor, content: &Content) -> Option<Self> {
-        actor.equipment().items().find_map(|(_, item)| {
-            let id = actor.inventory.get(item)?.magic()?.unique.as_deref()?;
-            match content.unique(id)?.power.as_ref()? {
-                Power::Negate { chance, .. } => Some(Self(*chance, data_line::ward(id))),
-                _ => None,
-            }
+        actor.worn_uniques(content).find_map(|u| match u.power {
+            Some(Power::Negate { chance, .. }) => Some(Self(chance, data_line::ward(&u.id))),
+            _ => None,
         })
     }
 }
