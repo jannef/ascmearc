@@ -59,7 +59,7 @@ impl CombatPower for Pickpocket {
             Some(skill) => on.made.skills.skill == Some(skill),
             None => world.state.player().struck_with(on.made.hand) == Some(self.item),
         };
-        let another = on.by == world.state.player && on.other != on.by;
+        let another = on.owner == world.state.player && on.other != on.owner;
         if let Some(blow) = on.blow
             && another
             && works

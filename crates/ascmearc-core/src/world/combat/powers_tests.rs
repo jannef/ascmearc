@@ -4,7 +4,6 @@
 use std::collections::BTreeSet;
 
 use super::powers::{CombatPower, Moments, Ways};
-use crate::content::Trigger;
 use crate::object::Stack;
 use crate::test_support::{CONTENT, Noticed, beside};
 use crate::world::classes::class_active_tests::{reach, world};
@@ -46,18 +45,25 @@ const GEAR: [(&str, &str); 5] = [
 
 #[test]
 fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
-    // Every power the content's talents, uniques, weapon skills, and creatures give.
+    // Every power the content's talents, weapon skills, uniques, and creatures give. A weapon
+    // ability's moments are its data's.
     let mut found = BTreeSet::new();
     let mut note = |w: &World| {
         for p in w.state.player().powers(&CONTENT) {
-            found.insert((name(&*p), format!("{:?} {:?}", p.when(), p.how())));
+            let when = match name(&*p).as_str() {
+                "Triggered" => Moments::default(),
+                _ => p.when(),
+            };
+            found.insert((name(&*p), format!("{when:?} {:?}", p.how())));
         }
     };
-    let mut w = ascetic();
-    let skill = CONTENT.weapon_skills().id("marksman").expect("marksman");
-    w.player_mut().weapon_skills.raise_to(skill, 40);
-    note(&w);
-    w.player_mut().weapon_skills = Default::default();
+    let mut w = world("ascetic");
+    for (_, talent) in CONTENT.talents().iter() {
+        w.player_mut().take_talent(&CONTENT, &talent.id, None);
+    }
+    for (skill, _) in CONTENT.weapon_skills().ids() {
+        w.player_mut().weapon_skills.raise_to(skill, 100);
+    }
     for unique in CONTENT.uniques() {
         wears(&mut w, &[("main_hand", &unique.id)]);
         note(&w);
@@ -72,7 +78,7 @@ fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
         ("Ring", Moments::LANDED, Ways::ANY),
         ("Pain", Moments::LANDED, Ways::ANY),
         ("Scars", Moments::LANDED, Ways::ANY),
-        ("Weapon", Moments::on(Trigger::Critical), Ways::ANY),
+        ("Triggered", Moments::default(), Ways::ANY),
         ("Pickpocket", Moments::BEFORE_HARM, Ways::MELEE),
         ("Corrode", Moments::HARM_DONE, Ways::MELEE),
         ("Corrode", Moments::HARM_TAKEN, Ways::MELEE),
@@ -91,7 +97,7 @@ fn powers_act_by_kind_then_slot_however_the_gear_was_put_on() {
         let me = w.state.player();
         // Which unique each pack position is, so two of a kind are told apart.
         (me.powers(&CONTENT).iter())
-            .filter(|p| name(&***p) != "Weapon")
+            .filter(|p| name(&***p) != "Triggered")
             .map(|p| match format!("{p:?}").split_once("item: ") {
                 Some((_, item)) => gear[item[..1].parse::<usize>().expect("an item")]
                     .1

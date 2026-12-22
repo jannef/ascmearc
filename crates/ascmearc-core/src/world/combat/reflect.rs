@@ -113,7 +113,7 @@ impl World {
     ) -> Option<Turned<'s>> {
         self.reflection.turning = None;
         let fired = Situation {
-            by: reflector,
+            owner: reflector,
             moment: Moments::on(Trigger::SpellBlocked),
             other: caster,
             made: Made::handless(AttackKind::Spell, self.held_skills(reflector)),

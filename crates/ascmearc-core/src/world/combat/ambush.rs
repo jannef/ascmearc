@@ -212,7 +212,7 @@ impl World {
             return;
         }
         let fired = Situation {
-            by: attacker,
+            owner: attacker,
             moment: Moments::on(Trigger::SneakAttack),
             other: target,
             made,

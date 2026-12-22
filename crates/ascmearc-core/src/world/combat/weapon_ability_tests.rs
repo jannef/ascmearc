@@ -596,7 +596,7 @@ fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
     assert!(landed && severity(&w, post, "staggered") == 1);
     // Staggering fist and Trip, on a critical: fired as the critical line fires them.
     let fired = |w: &World, skill: &str, style: &str| Situation {
-        by: player,
+        owner: player,
         moment: Moments::on(Trigger::Critical),
         other: post,
         made: Made::handless(

@@ -201,7 +201,7 @@ impl World {
         // before the free blows it may bring.
         if parried && self.stands(attacker) && self.stands(target) {
             let fired = Situation {
-                by: target,
+                owner: target,
                 moment: Moments::on(Trigger::Parried),
                 other: attacker,
                 made: Made::handless(AttackKind::Melee, self.held_skills(target)),

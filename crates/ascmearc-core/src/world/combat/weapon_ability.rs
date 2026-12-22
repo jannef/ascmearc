@@ -46,30 +46,29 @@ use crate::rng::draw;
 use crate::talent::TalentMods;
 use crate::world::{Actor, ActorId, AttackSkills, Spent, World};
 
-/// A weapon ability, and the moments its data's triggers are raised at.
+/// A triggered weapon ability, and the moments its data's triggers are raised at.
 #[derive(Debug)]
-pub(super) struct Weapon {
+pub(super) struct Triggered {
     id: WeaponAbilityId,
     fires: Moments,
 }
 
-impl Weapon {
-    /// Every one `actor` knows, in path order.
+impl Triggered {
+    /// Every triggered one `actor` knows, in path order.
     pub(super) fn all_of(actor: &Actor, content: &Content) -> Vec<Self> {
         let known = actor.abilities_through(content, actor.weapon_skills.trained().map(|(s, _)| s));
         let fires = |id| {
             let triggers = content.weapon_ability(id).triggers.iter();
             triggers.fold(Moments::default(), |all, &t| all.and(Moments::on(t)))
         };
-        let weapon = |id| Self {
-            id,
-            fires: fires(id),
-        };
-        known.into_iter().map(weapon).collect()
+        (known.into_iter().map(|id| (id, fires(id))))
+            .filter(|&(_, fires)| fires != Moments::default())
+            .map(|(id, fires)| Self { id, fires })
+            .collect()
     }
 }
 
-impl CombatPower for Weapon {
+impl CombatPower for Triggered {
     fn when(&self) -> Moments {
         self.fires
     }
@@ -80,7 +79,7 @@ impl CombatPower for Weapon {
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
         // Only through the skills concerned.
-        let me = world.state.actors.get(&on.by);
+        let me = world.state.actors.get(&on.owner);
         let brought = me.map(|me| me.abilities_through(&world.content, on.made.skills.trained()));
         if brought.is_some_and(|ids| ids.contains(&self.id)) {
             world.use_ability(self.id, *on, events);
@@ -196,10 +195,10 @@ impl World {
         self.skills_of(id, AttackKind::Melee, None)
     }
 
-    /// Weapon ability `id` of the actor asked fires (the design §4.3). No draw to decide; an
+    /// Weapon ability `id` of `fired`'s owner fires (the design §4.3). No draw to decide; an
     /// effect draws as it lands.
     fn use_ability(&mut self, id: WeaponAbilityId, fired: Situation, events: &mut Vec<Event>) {
-        let by = fired.by;
+        let by = fired.owner;
         let content = self.content.clone();
         match content.weapon_ability(id).effect {
             WeaponDoes::Status {
@@ -469,7 +468,7 @@ impl World {
                 continue;
             };
             let approached = Situation {
-                by: keeper,
+                owner: keeper,
                 moment: Moments::on(Trigger::Approaches),
                 other: mover,
                 made: Made::handless(kind, skills),
@@ -497,7 +496,7 @@ impl World {
         }
         let skills = self.skills_of(attacker, AttackKind::Melee, None);
         let hit = Situation {
-            by: attacker,
+            owner: attacker,
             moment: Moments::on(Trigger::BothHandsHit),
             other: target,
             made: Made::handless(AttackKind::Melee, skills),
@@ -519,14 +518,14 @@ impl World {
     ) {
         let mut raise = |world: &mut World, trigger: Trigger| {
             let mut on = Situation {
-                by: attacker,
+                owner: attacker,
                 moment: Moments::on(trigger),
                 other: target,
                 made,
                 blow: Some(blow),
             };
             if trigger.defending() {
-                (on.by, on.other) = (target, attacker);
+                (on.owner, on.other) = (target, attacker);
                 on.made.skills = world.held_skills(target);
             }
             world.trigger(on, events);

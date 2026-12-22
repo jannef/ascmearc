@@ -21,7 +21,7 @@ use super::blow::Made;
 use super::corrode::Corrode;
 use super::pilfer::Pickpocket;
 use super::struck::{Pain, Ring, Scars};
-use super::weapon_ability::Weapon;
+use super::weapon_ability::Triggered;
 
 /// Moments of a fight, a bit each: when a power works, or the one moment it is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -76,12 +76,12 @@ impl Ways {
     }
 }
 
-/// What an actor is asked about: who is asked and when, the other side of the attack, what the
-/// attack is made of (its skills those concerned: the one struck's are what it holds), and what it
-/// came to, if it was rolled.
+/// What an actor is asked about: the `owner` of the powers asked for (the attacker or the one
+/// attacked) and when, the other side of the attack, what the attack is made of (its skills those
+/// concerned: the one struck's are what it holds), and what it came to, if it was rolled.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::world) struct Situation {
-    pub(in crate::world) by: ActorId,
+    pub(in crate::world) owner: ActorId,
     pub(in crate::world) moment: Moments,
     pub(in crate::world) other: ActorId,
     pub(in crate::world) made: Made,
@@ -131,7 +131,7 @@ impl Actor {
         add(&mut all, worn.iter().filter_map(|&(_, p)| Ring::of(p)));
         add(&mut all, worn.iter().filter_map(|&(_, p)| Pain::of(p)));
         add(&mut all, worn.iter().filter_map(|&(i, p)| Scars::of(i, p)));
-        add(&mut all, Weapon::all_of(self, content));
+        add(&mut all, Triggered::all_of(self, content));
         add(
             &mut all,
             worn.iter().filter_map(|&(i, p)| Pickpocket::of(i, p)),
@@ -145,16 +145,16 @@ impl Actor {
 }
 
 impl World {
-    /// The powers of the actor asked (alive, or fallen this action) that work in the situation
-    /// `on` act in turn, until the player dies. Asked anew at each moment: an earlier power may
+    /// The powers of `on`'s owner (alive, or fallen this action) that work in that situation
+    /// act in turn, until the player dies. Asked anew at each moment: an earlier power may
     /// have eaten what the next came from. Returns the blow as they leave it.
     pub(in crate::world) fn trigger(
         &mut self,
         mut on: Situation,
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
-        let asked = self.actor_or_fallen(on.by);
-        let mut powers = asked.map_or_else(Vec::new, |a| a.powers(&self.content));
+        let owner = self.actor_or_fallen(on.owner);
+        let mut powers = owner.map_or_else(Vec::new, |a| a.powers(&self.content));
         powers.retain(|p| p.when().meets(on.moment) && p.how().meets(Ways::of(on.made.kind)));
         for power in powers {
             if self.state.death.is_some() {

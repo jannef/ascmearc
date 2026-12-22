@@ -101,14 +101,14 @@ impl CombatPower for Corrode {
     }
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
-        if on.other == world.state.player && on.by != on.other {
+        if on.other == world.state.player && on.owner != on.other {
             world.corrode(self.0, on);
         }
     }
 }
 
 impl World {
-    /// `harm` of the actor asked reaches the player's gear, by the melee hit `on` (module docs).
+    /// `harm` of `on`'s owner reaches the player's gear, by the melee hit `on` (module docs).
     fn corrode(&mut self, harm: Corrodes, on: &Situation) {
         let player = self.state.player;
         let what = match on.moment {
@@ -117,7 +117,7 @@ impl World {
         };
         let resistance = (self.content.damage_type_id(harm.kind.id()))
             .map_or(0, |t| self.resistances_of(player).get(Some(t)));
-        let mut rng = draw!(self, "corrode/{}", self.state.actors.key(on.by));
+        let mut rng = draw!(self, "corrode/{}", self.state.actors.key(on.owner));
         if !rng.chance(chance(harm.chance, resistance)) {
             return;
         }

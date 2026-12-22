@@ -59,9 +59,9 @@ fn hits(w: &mut World, (attacker, target): (ActorId, ActorId), n: usize) {
             (attacker, target, Moments::HARM_DONE),
             (target, attacker, Moments::HARM_TAKEN),
         ];
-        for (by, other, moment) in asked {
+        for (owner, other, moment) in asked {
             let on = Situation {
-                by,
+                owner,
                 moment,
                 other,
                 made: made(w, attacker, AttackKind::Melee),

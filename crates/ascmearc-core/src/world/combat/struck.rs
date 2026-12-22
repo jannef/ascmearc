@@ -67,8 +67,8 @@ impl CombatPower for Pain {
         if on.blow.is_none_or(|b| b.damage <= 0) {
             return;
         }
-        let max = world.resource_max(on.by, self.resource);
-        let pool = (world.state.actors.get_mut(&on.by))
+        let max = world.resource_max(on.owner, self.resource);
+        let pool = (world.state.actors.get_mut(&on.owner))
             .and_then(|a| a.rare_held_mut())
             .and_then(|r| r.resources.get_mut(self.resource));
         if let Some(pool) = pool {
@@ -103,7 +103,7 @@ impl CombatPower for Scars {
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
         if on.critical() {
-            world.scarred(on.by, self.0);
+            world.scarred(on.owner, self.0);
         }
     }
 }
@@ -135,7 +135,7 @@ impl CombatPower for Ring {
     }
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
-        world.ring(on.by, on.critical(), self, events);
+        world.ring(on.owner, on.critical(), self, events);
     }
 }
 

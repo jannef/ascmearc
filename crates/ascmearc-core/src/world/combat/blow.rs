@@ -95,7 +95,7 @@ impl Stroke {
     /// Its attacker is asked for its powers at `moment` (`powers.rs`).
     fn attacker_at(self, moment: Moments, blow: Blow) -> Situation {
         Situation {
-            by: self.attacker,
+            owner: self.attacker,
             moment,
             other: self.target,
             made: self.made,
@@ -106,7 +106,7 @@ impl Stroke {
     /// Its target is.
     fn target_at(self, moment: Moments, blow: Blow) -> Situation {
         Situation {
-            by: self.target,
+            owner: self.target,
             other: self.attacker,
             ..self.attacker_at(moment, blow)
         }

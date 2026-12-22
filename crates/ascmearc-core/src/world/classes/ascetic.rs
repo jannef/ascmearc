@@ -132,7 +132,7 @@ impl CombatPower for Catch {
             || fight::word("missile"),
             |o| Phrase::id(format!("object:{}", world.content.object(o).id)),
         );
-        if world.caught_missile(on.by, self, noun, events) {
+        if world.caught_missile(on.owner, self, noun, events) {
             on.blow = Some(Blow::missed(None));
         }
     }
