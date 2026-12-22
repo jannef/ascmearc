@@ -38,7 +38,7 @@ text = "ammatti {n:bare}"
 
 [explain]
 of = "46eaf9"
-text = "Heitto {dice:bare}: sen {marks:bare} merkinnästä {counted:bare} painaa tällä arvolla."
+text = "Heitto {dice:bare}: taidon {marks:bare} merkinnästä {counted:bare} painaa tällä arvolla."
 
 [explain_one]
 of = "564fac"
