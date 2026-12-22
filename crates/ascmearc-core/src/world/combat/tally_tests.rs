@@ -77,13 +77,7 @@ fn strike(w: &mut World, foe: ActorId, to_hit: i32) -> Option<crate::combat::Blo
     let player = w.state.player;
     let mut profile = w.state.player().melee(w.content());
     profile.to_hit += to_hit;
-    w.attack_with(
-        player,
-        foe,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    )
+    w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new())
 }
 
 fn owed(w: &World) -> u32 {

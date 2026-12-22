@@ -225,15 +225,10 @@ impl World {
 
     /// `blow`, an attack of `kind` at `target`: a miss gathers its Dodge, a hit empties it, if
     /// it wears Fǣgerfōt (module docs). A spell's never counts.
-    pub(in crate::world) fn gather_on(
-        &mut self,
-        target: ActorId,
-        kind: AttackKind,
-        blow: Option<Blow>,
-    ) {
-        let (Some(blow), false) = (blow, kind == AttackKind::Spell) else {
+    pub(in crate::world) fn gather_on(&mut self, target: ActorId, kind: AttackKind, blow: Blow) {
+        if kind == AttackKind::Spell {
             return;
-        };
+        }
         let content = &self.content;
         let Some(actor) = self.state.actors.get_mut(&target) else {
             return;

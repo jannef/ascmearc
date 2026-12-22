@@ -19,9 +19,9 @@ impl World {
         attacker: ActorId,
         target: ActorId,
         shrive: Option<Shrive>,
-        blow: Option<Blow>,
+        blow: Blow,
     ) {
-        let (Some(shrive), Some(blow)) = (shrive, blow) else {
+        let Some(shrive) = shrive else {
             return;
         };
         let Strike::Hit { critical } = blow.strike else {

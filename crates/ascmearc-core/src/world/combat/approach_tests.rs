@@ -101,13 +101,7 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
         w.state.unseen_steps = steps;
         let mut profile = w.state.player().melee(w.content());
         profile.to_hit += 100;
-        w.attack_with(
-            player,
-            foe,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        );
+        w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
         let sneak = w.sneak_log.last().map(|&(_, _, unseen)| unseen);
         (sneak, w.state.unseen_steps)
     };
@@ -131,13 +125,7 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
     w.state.unseen_steps = 3;
     let mut profile = w.state.player().melee(w.content());
     profile.to_hit += 100;
-    w.attack_with(
-        player,
-        foe,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
     let sneak = w.sneak_log.last().map(|&(_, _, unseen)| unseen);
     assert_eq!(sneak, Some(false));
 }

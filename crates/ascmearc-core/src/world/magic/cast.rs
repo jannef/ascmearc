@@ -1151,11 +1151,11 @@ impl World {
                     self.state.actors.key(target)
                 );
                 let blow = combat::strike(&profile, &against, &mut rng);
-                self.ambushed((by, target), unseen, Some(blow));
+                self.ambushed((by, target), unseen, blow);
                 self.armour_struck((by, target), blow.strike);
                 self.spell_practised(target, skills, blow, made);
                 let spell = (AttackKind::Spell, skills);
-                self.sneak_trigger((by, target), spell, (unseen, Some(blow)), made);
+                self.sneak_trigger((by, target), spell, (unseen, blow), made);
                 (blow.damage, blow.strike, caught)
             }
             Resolution::Auto | Resolution::Area => (
@@ -1204,7 +1204,7 @@ impl World {
         }
         let player = self.state.player;
         let kind = AttackKind::Spell;
-        self.resolve_triggers((player, target), (kind, skills), Some(blow), made);
+        self.resolve_triggers((player, target), (kind, skills), blow, made);
     }
 }
 

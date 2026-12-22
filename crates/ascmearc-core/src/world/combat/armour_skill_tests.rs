@@ -66,13 +66,7 @@ fn blow(w: &mut World, (attacker, target): (ActorId, ActorId), rolled: Rolled) -
     rig_blow(w, (attacker, target), rolled);
     let profile = w.state.actors[&attacker].melee(w.content());
     let mut events = Vec::new();
-    let blow = w.attack_with(
-        attacker,
-        target,
-        AttackKind::Melee,
-        Some(profile),
-        &mut events,
-    );
+    let blow = w.attack_with(attacker, target, AttackKind::Melee, profile, &mut events);
     blow.expect("a blow").strike
 }
 
@@ -294,7 +288,7 @@ fn shield_styles_after(held: [Option<&str>; 2], by: Category) -> [u32; 2] {
             kobold,
             player,
             AttackKind::Melee,
-            Some(profile.clone()),
+            profile.clone(),
             &mut events,
         )
     };

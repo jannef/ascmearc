@@ -145,13 +145,7 @@ fn its_melee_hits_build_a_point_of_stamina() {
         let player = w.state.player;
         let mut profile = w.state.player().melee(w.content());
         profile.to_hit += 200;
-        let blow = w.attack_with(
-            player,
-            foe,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        );
+        let blow = w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
         assert!(blow.is_some_and(|b| b.strike.is_hit()));
         assert_eq!(held_stamina(&w), Some(built), "the Oath: {oath}");
     }

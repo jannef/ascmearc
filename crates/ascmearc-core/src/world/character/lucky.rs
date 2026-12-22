@@ -51,7 +51,7 @@ impl World {
         true
     }
 
-    /// `attacker`'s attack of `kind` at `target` has been rolled (`blow`, if it was): with
+    /// `attacker`'s attack of `kind` at `target` has come to `blow`: with
     /// Drowning grip, a melee blow lets go of every creature it held but `target`, a hit that
     /// leaves `target` alive holds it, and a miss lets go of it too.
     pub(in crate::world) fn grip(
@@ -59,7 +59,7 @@ impl World {
         attacker: ActorId,
         target: ActorId,
         kind: AttackKind,
-        blow: Option<&Blow>,
+        blow: &Blow,
         events: &mut Vec<Event>,
     ) {
         if kind != AttackKind::Melee || attacker == target || self.state.death.is_some() {
@@ -68,7 +68,7 @@ impl World {
         let Some(status) = self.grip_of(attacker) else {
             return;
         };
-        let hit = blow.is_some_and(|b| b.strike.is_hit());
+        let hit = blow.strike.is_hit();
         let keep = (hit && self.state.actors.contains_key(&target)).then_some(target);
         self.let_go(attacker, keep);
         let Some(target) = keep else {

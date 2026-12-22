@@ -94,12 +94,11 @@ fn a_block_from_beside_casts_at_the_attacker() {
     let kobold = kobold_at(&w, there);
     let (hp, mine) = (w.state.actors[&kobold].hp, w.state.player().hp);
     let mut events = Vec::new();
-    let blow = Some(BLOCKED);
     w.unique_spell(
         (kobold, player),
         (AttackKind::Melee, None),
         (there, here),
-        blow,
+        BLOCKED,
         &mut events,
     );
     // The cone strikes the kobold (and whoever stands behind it in the fan).
@@ -151,7 +150,7 @@ fn a_block_from_range_or_a_hit_casts_nothing() {
             (kobold, player),
             (kind, None),
             (from, here),
-            Some(blow),
+            blow,
             &mut events,
         );
         assert!(
