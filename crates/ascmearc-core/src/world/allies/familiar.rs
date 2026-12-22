@@ -21,8 +21,8 @@
 //!   below): a greater familiar's senses are its master's (`perception/seeing.rs`), and its blow
 //!   bites harder at what she has hexed ([`World::familiar_bite`]); a fiend familiar's master is
 //!   paid for what dies under her hex (`world/magic/malison.rs`);
-//! - **the harrying** ([`World::quarry`], from `ally.rs::ally_plan`): a familiar picks the nearest
-//!   creature under a hex of its master's before any other, under its order's reach.
+//! - **the harrying** ([`World::look_for_quarry`], from `ally.rs::ally_decides`): a familiar picks
+//!   the nearest creature under a hex of its master's before any other, under its order's reach.
 //!
 //! Nothing here draws but a new familiar's name. A run without a familiar calls none of it to any
 //! effect.
@@ -260,10 +260,10 @@ impl World {
         }
     }
 
-    /// What ally `id` finds to fight under `wanted` (`ally.rs::ally_plan`): a familiar, the
-    /// nearest creature it sees under a hex of its master's first (the harrying); else, and for
-    /// every other ally, the nearest it senses (`ally.rs::senses`).
-    pub(super) fn quarry(
+    /// Ally `id` looks for something to fight under `wanted` (`ally.rs::ally_decides`): a
+    /// familiar, the nearest creature it sees under a hex of its master's first (the harrying);
+    /// else, and for every other ally, the nearest it senses (`ally.rs::look_or_smell`).
+    pub(super) fn look_for_quarry(
         &mut self,
         id: ActorId,
         wanted: &dyn Fn(&WorldState, &Content, &Actor, &Actor) -> bool,
@@ -277,11 +277,11 @@ impl World {
                 wanted(s, c, me, a)
                     && (a.effects.iter()).any(|e| e.by == Some(master) && hexes.contains(&e.status))
             };
-            if let Some((target, at)) = self.nearest_in_sight(id, &hexed) {
+            if let Some((target, at)) = self.look_for(id, &hexed) {
                 return Some((target, at, false));
             }
         }
-        self.senses(id, wanted)
+        self.look_or_smell(id, wanted)
     }
 }
 

@@ -140,7 +140,7 @@ impl World {
         // player, which the player knows from what they are), else swaps places with them
         // unless they will not make way. Only what the player sees of them is said.
         // What they take for a chest is a mimic (`mimic.rs`): their hand on it finds it out.
-        if let Some(spent) = self.touch(to, events) {
+        if let Some(spent) = self.touch_chest(to, events) {
             return spent;
         }
         let level = self.state.current();

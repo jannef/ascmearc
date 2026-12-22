@@ -290,11 +290,14 @@ fn the_familiar_goes_for_what_she_hexed_before_what_is_nearer() {
     // Where whatever kind it is sees both.
     let at = crate::geom::Pos::new(3, 2);
     w.state.actors.get_mut(&familiar).unwrap().pos = at;
-    assert_eq!(w.quarry(familiar, &hostile).map(|q| q.0), Some(near));
+    assert_eq!(
+        w.look_for_quarry(familiar, &hostile).map(|q| q.0),
+        Some(near)
+    );
     let hexed = status(&w, "ill_wished");
     w.afflict(far, hexed, 1, Some(player), &mut Vec::new());
     assert_eq!(
-        w.quarry(familiar, &hostile).map(|q| q.0),
+        w.look_for_quarry(familiar, &hostile).map(|q| q.0),
         Some(far),
         "her hexed first"
     );
@@ -303,7 +306,10 @@ fn the_familiar_goes_for_what_she_hexed_before_what_is_nearer() {
     let familiar = w.familiar().unwrap();
     w.state.actors.get_mut(&familiar).unwrap().pos = at;
     w.afflict(far, hexed, 1, None, &mut Vec::new());
-    assert_eq!(w.quarry(familiar, &hostile).map(|q| q.0), Some(near));
+    assert_eq!(
+        w.look_for_quarry(familiar, &hostile).map(|q| q.0),
+        Some(near)
+    );
 }
 
 // ---- the kept beast's rules ----------------------------------------------------------------
