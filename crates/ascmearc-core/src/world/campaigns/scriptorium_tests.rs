@@ -1,7 +1,6 @@
 //! The scriptorium (design §9.4): look mode and the messages name the room and its shelves.
 
-use crate::content::ContentFiles;
-use crate::test_support::run;
+use crate::test_support::{run, scene};
 use crate::world::*;
 
 /// A lit hall, 25 wide: the west part plain, the east part (x 12 on) a scriptorium with its
@@ -16,24 +15,9 @@ const HALL: &str = "\
 #########################
 ";
 
-/// The built-in content with [`HALL`].
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{HALL}'''\n\
-             [[room]]\neffect = \"scriptorium\"\narea = [12, 0, 24, 6]\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"S\" = {{ terrain = \"shelves\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", None).expect("world")
+    let hall = scene(HALL.trim_end()).legend('S', "terrain = \"shelves\"");
+    hall.level("[[room]]\neffect = \"scriptorium\"\narea = [12, 0, 24, 6]").world()
 }
 
 #[test]

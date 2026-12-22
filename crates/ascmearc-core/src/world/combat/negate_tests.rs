@@ -4,29 +4,14 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::ContentFiles;
 use crate::item_parts::ItemPart;
 use crate::magic::loot::LootGrade;
 use crate::magic::{Rarity, worn_powers};
 use crate::object::Stack;
 use crate::rng::Rng;
-use crate::test_support::peek;
+use crate::test_support::{CONTENT, peek, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
-/// A lit room: the player, and an adder beside them whose every bite poisons.
-const LEVEL: &str = r##"
-name = "Workshop"
-ambient = [255, 255, 255, 0]
-map = '''
-######
-#@a..#
-######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", creature = "adder" }
-"##;
 
 /// A biter with hit points to spare, no Protection, and a bite that always poisons.
 const ADDER: &str = r##"
@@ -51,22 +36,10 @@ verb = "bites"
 on_hit = [{ status = "poisoned", chance = 100, severity = 1 }]
 "##;
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/adder.toml", ADDER);
-    files.insert("levels/workshop.toml", LEVEL);
-    files.insert(
-        "scenarios/workshop.toml",
-        "name = \"Workshop\"\nstart_level = \"workshop\"\nhp = 30\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
+/// A lit room: the player, and an adder beside them whose every bite poisons.
 fn world() -> World {
-    World::new(CONTENT.clone(), "workshop", Some(1)).expect("world")
+    let workshop = scene("######\n#@a..#\n######").legend('a', "creature = \"adder\"");
+    (workshop.file("data/creatures/adder.toml", ADDER).start("hp = 30").seed(1)).world()
 }
 
 fn masterpiece() -> Stack {

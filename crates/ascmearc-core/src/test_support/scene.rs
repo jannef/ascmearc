@@ -25,6 +25,7 @@ pub(crate) struct Scene {
     changes: Vec<Change>,
     seed: Option<u64>,
     character: Option<String>,
+    kit: bool,
     still: bool,
 }
 
@@ -40,7 +41,7 @@ pub(crate) fn scene(map: &str) -> Scene {
 
 impl Scene {
     /// Lines of the level after its map (`ambient = [0, 0, 0, 0]` for a dark one, a `[[room]]`,
-    /// `[[pile]]`): an `ambient` here replaces the lit default.
+    /// `[[pile]]`): a `name` or an `ambient` here replaces `Scene` or the lit default.
     pub(crate) fn level(mut self, line: &str) -> Self {
         self.header += &format!("{line}\n");
         self
@@ -54,7 +55,7 @@ impl Scene {
 
     /// What stands or lies on the floor at `glyph`, a legend entry's fields: `creature = "rat"`,
     /// `objects = ["ration*2"]` (`docs/dev/content.md`), on floor unless they name a `terrain`. At
-    /// `@` they join the player's.
+    /// `@` they join the player's spawn.
     pub(crate) fn legend(mut self, glyph: char, fields: &str) -> Self {
         self.legend.push((glyph, fields.into()));
         self
@@ -105,6 +106,11 @@ impl Scene {
     /// `attack_cost`, left out.
     pub(crate) fn without_quick_fists(self) -> Self {
         self.edit("weapon_skills", "attack_cost = 700\n", "")
+    }
+
+    /// No spell miscasts: no Spellcraft check after a cast (`data/miscasts/` left out).
+    pub(crate) fn without_miscasts(self) -> Self {
+        self.without("data/miscasts/")
     }
 
     /// Every scroll reads: its check's difficulty out of reach below any modifier.
@@ -184,6 +190,12 @@ impl Scene {
         self.edit("surprise", &heard, "")
     }
 
+    /// Another level, `id`, made as `other`'s map, header, and legend: where stairs lead
+    /// (`to = "scene"` back).
+    pub(crate) fn also(self, id: &str, other: Scene) -> Self {
+        self.file(&format!("levels/{id}.toml"), &other.level_text())
+    }
+
     /// The run's seed, in place of the scenario's.
     pub(crate) fn seed(mut self, seed: u64) -> Self {
         self.seed = Some(seed);
@@ -193,6 +205,13 @@ impl Scene {
     /// The player's character (`human,ranger`), in place of the scenario's.
     pub(crate) fn character(mut self, spec: &str) -> Self {
         self.character = Some(spec.into());
+        self
+    }
+
+    /// The character starts with their kit and creation picks, as a chosen one does
+    /// ([`World::start_run`]'s `kit`).
+    pub(crate) fn kit(mut self) -> Self {
+        self.kit = true;
         self
     }
 
@@ -213,22 +232,7 @@ impl Scene {
             }
         }
         if !self.map.is_empty() {
-            let at = |glyph| (self.legend.iter()).filter(move |(g, _)| (*g == '@') == glyph);
-            let own: String = at(true).map(|(_, f)| format!(", {f}")).collect();
-            let unless = |text: &str, key: &str, line: &'static str| {
-                if text.contains(key) { "" } else { line }
-            };
-            let lit = unless(&self.header, "ambient", "ambient = [255, 255, 255, 0]\n");
-            let mut level = format!(
-                "name = \"Scene\"\n{lit}map = '''\n{}\n'''\n{}[legend]\n\
-                 \"@\" = {{ terrain = \"floor\", spawn = \"player\"{own} }}\n",
-                self.map, self.header
-            );
-            for (glyph, fields) in at(false) {
-                let floor = unless(fields, "terrain", "terrain = \"floor\", ");
-                level += &format!("\"{glyph}\" = {{ {floor}{fields} }}\n");
-            }
-            files.insert("levels/scene.toml", &level);
+            files.insert("levels/scene.toml", &self.level_text());
             let hp = unless(&self.start, "hp", "hp = 1000\n");
             let scenario = format!(
                 "name = \"Scene\"\nstart_level = \"scene\"\n{hp}{}",
@@ -237,6 +241,24 @@ impl Scene {
             files.insert("scenarios/scene.toml", &scenario);
         }
         files
+    }
+
+    /// The level's file: the map, the header, and the legend (`@` the player's spawn).
+    fn level_text(&self) -> String {
+        let lit = unless(&self.header, "ambient", "ambient = [255, 255, 255, 0]\n");
+        let named = unless(&self.header, "name =", "name = \"Scene\"\n");
+        let mut level = format!(
+            "{named}{lit}map = '''\n{}\n'''\n{}[legend]\n",
+            self.map, self.header
+        );
+        let own = (self.legend.iter()).filter(|(g, _)| *g == '@');
+        let player = own.fold("spawn = \"player\"".to_string(), |p, (_, f)| p + ", " + f);
+        let others = (self.legend.iter()).filter(|(g, _)| *g != '@');
+        for (glyph, fields) in std::iter::once(('@', &player)).chain(others.map(|(g, f)| (*g, f))) {
+            let floor = unless(fields, "terrain", "terrain = \"floor\", ");
+            level += &format!("\"{glyph}\" = {{ {floor}{fields} }}\n");
+        }
+        level
     }
 
     /// The content, shared by every world of the same level and changes while one is alive or
@@ -273,7 +295,8 @@ impl Scene {
     pub(crate) fn world_of(&self, scenario: &str) -> World {
         let spec =
             (self.character.as_deref()).map(|s| s.parse::<CharacterSpec>().expect("a character"));
-        let mut world = World::with_character(self.content(), scenario, self.seed, spec.as_ref())
+        let (content, seed) = (self.content(), self.seed);
+        let mut world = World::start_run(content, scenario, seed, spec.as_ref(), None, self.kit)
             .expect("world");
         if self.still {
             let state = world.state_mut();
@@ -289,4 +312,9 @@ impl Scene {
     pub(crate) fn refusal(&self) -> String {
         (Content::load(&self.files()).expect_err("refused")).to_string()
     }
+}
+
+/// `line`, unless `text` says `key`.
+fn unless<'a>(text: &str, key: &str, line: &'a str) -> &'a str {
+    if text.contains(key) { "" } else { line }
 }

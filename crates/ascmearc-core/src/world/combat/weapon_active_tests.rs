@@ -7,9 +7,9 @@ use super::weapon_active::Aimed;
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::combat::{Category, Defence, Strike};
-use crate::content::{ContentFiles, STAMINA, WeaponDoes};
+use crate::content::{STAMINA, WeaponDoes};
 use crate::equipment;
-use crate::test_support::{Rolled, rig_blow, said};
+use crate::test_support::{Rolled, rig_blow, said, scene};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
@@ -193,45 +193,20 @@ faction = "peaceful"
 speed = 100
 base_hp = 1000
 "##;
-
-fn level(map: &str) -> String {
-    format!(
-        r##"name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
-{map}'''
-[legend]
-"@" = {{ terrain = "floor", spawn = "player" }}
-"p" = {{ terrain = "floor", creature = "wt_post" }}
-"P" = {{ terrain = "floor", creature = "wt_plate" }}
-"b" = {{ terrain = "floor", creature = "wt_bones" }}
-"g" = {{ terrain = "floor", creature = "wt_guard", carry = ["wt_tower"], wield = "wt_tower" }}
-"f" = {{ terrain = "floor", creature = "wt_friend" }}
-"+" = {{ terrain = "door_closed" }}
-"##
-    )
-}
-
 /// A world on `map` where nobody but the player acts, and the player holds stamina.
 fn world(map: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/objects/zz_wt_test.toml", OBJECTS);
-    files.insert("data/creatures/zz_wt_test.toml", CREATURES);
-    files.insert("levels/wt_yard.toml", &level(map));
-    files.insert(
-        "scenarios/wt_yard.toml",
-        // Toughness 14: a pool of 12, so a refill to 12 is within the maximum (the pool is kept
-        // within it after every action, `keep_resources_within_max`).
-        "name = \"Yard\"\nstart_level = \"wt_yard\"\nhp = 1000\nstats = { toughness = 14 }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "wt_yard", None).expect("world");
+    let yard = (scene(map.trim_end()).file("data/objects/zz_wt_test.toml", OBJECTS))
+        .file("data/creatures/zz_wt_test.toml", CREATURES)
+        .legend('p', "creature = \"wt_post\"")
+        .legend('P', "creature = \"wt_plate\"")
+        .legend('b', "creature = \"wt_bones\"")
+        .legend('g', "creature = \"wt_guard\", carry = [\"wt_tower\"], wield = \"wt_tower\"")
+        .legend('f', "creature = \"wt_friend\"")
+        .legend('+', "terrain = \"door_closed\"");
+    // Toughness 14: a pool of 12, so a refill to 12 is within the maximum (the pool is kept
+    // within it after every action, `keep_resources_within_max`).
+    let mut w = yard.start("stats = { toughness = 14 }").still().world();
     let player = w.player_id();
-    for actor in w.state.actors.values_mut() {
-        if actor.id != player {
-            actor.energy = -1_000_000_000;
-        }
-    }
     let stamina = w.content().resource_id(STAMINA).expect("stamina");
     w.grant_resource(player, stamina);
     refill(&mut w);

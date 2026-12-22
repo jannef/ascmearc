@@ -6,35 +6,22 @@ use crate::action::Action;
 use crate::content::ZoneKind;
 use crate::geom::Pos;
 use crate::object::Stack;
-use crate::test_support::run;
+use crate::test_support::{run, scene};
 use crate::world::*;
 
 // The player and an open hall east, lit; a kobold far off east on the row below.
-const LEVEL: &str = r##"
-name = "Range"
-ambient = [200, 200, 200, 0]
-map = '''
+fn world() -> World {
+    let range = scene(
+        "
 ################
 #..............#
 #@.............#
 #..............#
 #.............k#
-################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
-
-fn world() -> World {
-    let mut files = crate::content::ContentFiles::builtin();
-    files.insert("levels/range.toml", LEVEL);
-    files.insert(
-        "scenarios/range.toml",
-        "name = \"Range\"\nstart_level = \"range\"\nvision = \"normal\"\nhp = 1000\n",
+################",
     );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "range", Some(1)).expect("world")
+    let range = range.level("ambient = [200, 200, 200, 0]").start("vision = \"normal\"");
+    range.legend('k', "creature = \"kobold\"").seed(1).world()
 }
 
 /// The player readies `launcher` and twenty bolts.

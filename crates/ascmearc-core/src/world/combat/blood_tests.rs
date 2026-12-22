@@ -5,11 +5,10 @@
 use crate::action::{AttackKind, parse_actions};
 use crate::blood::{CAP, RED, Stain};
 use crate::combat::{Blow, Strike};
-use crate::content::ContentFiles;
 use crate::geom::Dir;
 use crate::time;
+use crate::test_support::{CONTENT, Scene, builtin, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit test level beside the built-in content: the player (`@`), a giant rat (`r`, 12 hit
 /// points, small, peaceful) with a pillar east of it, a cave beetle (`a`, ichor) in a pool of
@@ -25,30 +24,14 @@ const MAP: &str = "\
 ##############
 ";
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/bloodtest.toml",
-        &format!(
-            "name = \"Blood\"\nambient = [255, 255, 255, 0]\nmap = '''\n{MAP}'''\n\n\
-             [legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\", faction = \"peaceful\" }}\n\
-             \"a\" = {{ terrain = \"floor\", creature = \"beetle\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/bloodtest.toml",
-        "name = \"Blood\"\nstart_level = \"bloodtest\"\n",
-    );
-    files
+fn hall() -> Scene {
+    scene(MAP)
+        .legend('r', "creature = \"rat\", faction = \"peaceful\"")
+        .legend('a', "creature = \"beetle\"")
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 fn world() -> World {
-    let mut w = World::new(CONTENT.clone(), "bloodtest", None).expect("world");
+    let mut w = hall().world();
     crate::test_support::ungrade(&mut w);
     w
 }
@@ -168,20 +151,15 @@ fn water_takes_no_blood_and_ichor_is_its_own_colour() {
 fn bloodless_creatures_leave_none_and_bad_blood_is_refused() {
     // The rat's own file, whichever that is (the table is a directory, one creature a file).
     let rat_with = |blood: &str| {
-        let mut files = files();
         let marker = "id = \"rat\"\n";
-        files.edit_table("creatures", |t| {
-            t.replace(marker, &format!("{marker}blood = \"{blood}\"\n"))
-        });
-        files
+        hall().edit("creatures", marker, &format!("{marker}blood = \"{blood}\"\n"))
     };
-    let content = Arc::new(Content::load(&rat_with("none")).expect("valid"));
-    let mut w = World::new(content, "bloodtest", None).expect("world");
+    let mut w = rat_with("none").world();
     let rat = actor_of(&w, "rat");
     strike(&mut w, rat, hit(30, true), 3);
     assert!(blood(&w).is_empty());
-    let e = Content::load(&rat_with("crimson")).expect_err("not a colour");
-    assert!(e.to_string().contains("blood"), "{e}");
+    let e = rat_with("crimson").refusal();
+    assert!(e.contains("blood"), "{e}");
 }
 
 #[test]
@@ -242,7 +220,7 @@ fn blood_is_saved() {
     strike(&mut w, rat, hit(30, true), 2);
     w.apply(&Action::Wait);
     assert!(!blood(&w).is_empty());
-    let loaded = crate::save::decode(&crate::save::encode(&w), CONTENT.clone()).expect("loads");
+    let loaded = crate::save::decode(&crate::save::encode(&w), builtin()).expect("loads");
     assert_eq!(blood(&loaded), blood(&w));
     assert_eq!(
         loaded.state().current().blood_memory,

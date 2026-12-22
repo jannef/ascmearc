@@ -4,25 +4,15 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::ContentFiles;
 use crate::object::Stack;
-use crate::test_support::{last_text, run};
+use crate::test_support::{CONTENT, last_text, run, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit hall: the player at the west end, an adder far down it, and room to step.
-const LEVEL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+const HALL: &str = "
 ##########################
 #@......................a#
-##########################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", creature = "adder" }
-"##;
+##########################";
 
 /// A biter with hit points to spare that never stirs (asleep is not needed: deaf and blind).
 const ADDER: &str = r##"
@@ -46,22 +36,9 @@ name = "bite"
 verb = "bites"
 "##;
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/adder.toml", ADDER);
-    files.insert("levels/hall.toml", LEVEL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 300\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 fn world(seed: u64) -> World {
-    let mut w = World::new(CONTENT.clone(), "hall", Some(1)).expect("world");
+    let hall = scene(HALL).legend('a', "creature = \"adder\"").start("hp = 300");
+    let mut w = (hall.file("data/creatures/adder.toml", ADDER).seed(1)).world();
     w.reseed(seed);
     w
 }

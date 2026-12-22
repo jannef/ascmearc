@@ -5,7 +5,8 @@
 //! refusals.
 
 use super::craving_tests::*;
-use crate::content::{CombatStance, ContentFiles, Sign};
+use crate::test_support::Scene;
+use crate::content::{CombatStance, Sign};
 use crate::hunger::{Hunger, Satiation};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::Stat;
@@ -49,15 +50,13 @@ fn hunger(w: &World) -> Hunger {
 }
 
 /// The craving's files with `data/hunger.toml` edited (each `from` replaced by `to`).
-fn hunger_edited(edits: &[(&str, &str)]) -> ContentFiles {
-    let mut files = files();
+fn hunger_edited(edits: &[(&str, &str)]) -> Scene {
     let mut text = HUNGER.to_string();
     for (from, to) in edits {
         assert!(text.contains(from), "{from}");
         text = text.replace(from, to);
     }
-    files.insert("data/hunger.toml", &text);
-    files
+    pantry().file("data/hunger.toml", &text)
 }
 
 /// `w`'s ratfolk carried across every row up to `count` (as [`ratfolk_at`]).
@@ -530,8 +529,7 @@ fn from_four_hundred_poison_does_nothing() {
 
 #[test]
 fn the_loader_refuses_an_immune_gift_and_a_falling_floor() {
-    let mut gift = files();
-    gift.insert(
+    let gift = pantry().file(
         "data/profane/zz_immune.toml",
         r#"[[gift]]
 id = "zz_immune"
@@ -544,18 +542,17 @@ line = "x"
 effects = [{ kind = "immune", to = "poison" }]
 "#,
     );
-    let err = Content::load(&gift).expect_err("an immune gift refused");
+    let err = gift.refusal();
     assert!(err.to_string().contains("may not carry"), "{err}");
-    let mut floor = files();
     let craving = include_str!("../../../../../assets/data/rules/craving.toml");
-    floor.insert(
+    let floor = pantry().file(
         "data/rules/craving.toml",
         &craving.replace(
             "stance_floor = \"aggressive\"",
             "stance_floor = \"defensive\"",
         ),
     );
-    let err = Content::load(&floor).expect_err("a falling floor refused");
+    let err = floor.refusal();
     assert!(err.to_string().contains("stance_floor"), "{err}");
 }
 
@@ -589,18 +586,15 @@ fn the_floor_is_a_reason_the_stance_menu_gives() {
 }
 
 /// The craving's files with a martial stance (`zephyr`) and the talent that teaches it.
-fn with_zephyr() -> ContentFiles {
-    let mut files = files();
-    files.edit_table("stances", |text| {
-        format!("{text}\n[[stance]]\nid = \"zephyr\"\nname = \"Zephyr stance\"\n")
-    });
-    files.insert(
+fn with_zephyr() -> Scene {
+    let stances = crate::content::ContentFiles::builtin().table_text("stances");
+    let stance = "\n[[stance]]\nid = \"zephyr\"\nname = \"Zephyr stance\"\n";
+    pantry().file("data/stances.toml", &format!("{stances}{stance}")).file(
         "data/talents/zephyr_stance.toml",
         "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance\"\ntree = \"finesse\"\n\
          description = \"You know the zephyr stance.\"\n\
          effects = [{ kind = \"stance\", stance = \"zephyr\" }]\nsystems = [\"stances\"]\n",
-    );
-    files
+    )
 }
 
 #[test]

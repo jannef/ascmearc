@@ -4,12 +4,11 @@
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
-use crate::content::{ContentFiles, Role};
+use crate::content::{Role};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::{Rolled, rig_blow};
+use crate::test_support::{CONTENT, Rolled, Scene, rig_blow, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit test level beside the built-in content: the player (`@`) next to an iron tortoise
 /// (`t`), hostile, whose carapace soaks everything bare hands do and whose bite always
@@ -47,31 +46,15 @@ verb = "bites"
 on_hit = [{ status = "poisoned", chance = 100, severity = 1 }]
 "##;
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/tortoise.toml", TORTOISE);
-    files.insert(
-        "levels/pvtest.toml",
-        &format!(
-            "name = \"Shell\"\nambient = [255, 255, 255, 0]\nmap = '''\n{MAP}'''\n\n\
-             [legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"t\" = {{ terrain = \"floor\", creature = \"tortoise\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/pvtest.toml",
-        "name = \"Shell\"\nstart_level = \"pvtest\"\nhp = 30\n",
-    );
-    files
+fn shell() -> Scene {
+    (scene(MAP.trim_end()).file("data/creatures/tortoise.toml", TORTOISE))
+        .legend('t', "creature = \"tortoise\"")
+        .legend('r', "creature = \"rat\"")
+        .start("hp = 30")
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 fn world() -> World {
-    World::new(CONTENT.clone(), "pvtest", None).expect("world")
+    shell().world()
 }
 
 /// The actor of creature type `id`.
@@ -372,7 +355,7 @@ fn weapons_and_missiles_carry_their_penetration() {
 /// player's first blow glances off its carapace, so the replay starts from the same seed.
 fn fight() -> (World, crate::replay::Replay) {
     let play = |seed: u64| {
-        let mut w = World::new(CONTENT.clone(), "pvtest", Some(seed)).expect("world");
+        let mut w = shell().seed(seed).world();
         let mut replay = crate::replay::Replay::new(&w);
         for action in crate::action::parse_actions("move:E*3").expect("actions") {
             w.apply(&action);
@@ -397,7 +380,7 @@ fn a_fight_against_protection_replays_exactly() {
     let (a, replay) = fight();
     let verified = (crate::replay::Replay::from_json(&replay.to_json()))
         .expect("json")
-        .run(CONTENT.clone())
+        .run(a.content.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), a.state_hash());
 }

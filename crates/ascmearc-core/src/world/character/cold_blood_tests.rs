@@ -2,46 +2,22 @@
 //! temperature where they stand, told in words as they cross a band; water waded at a plain
 //! step's price and noise; deep water still a Swim check; and their Swim from birth.
 
-use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
 use crate::noise::{self, Act};
 use crate::temperature::Temperature;
-use crate::test_support::draws;
+use crate::test_support::{draws, scene};
 use crate::world::*;
-use std::sync::{Arc, LazyLock};
-
-const MERE: &str = r#"
-name = "Mere"
-temperature = 15
-ambient = [255, 255, 255, 0]
-map = '''
-#########
-#@.wrsd.#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"w" = { terrain = "water" }
-"r" = { terrain = "running_water", flow = "E" }
-"s" = { terrain = "shallow_water" }
-"d" = { terrain = "deep_water" }
-"#;
 
 const DEEP: Pos = Pos::new(6, 1);
 
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/mere.toml", MERE);
-    files.insert(
-        "scenarios/mere.toml",
-        "name = \"mere\"\nstart_level = \"mere\"\nhp = 100\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
-
+/// A `race` warrior in a mere at 15 degrees: water, running water, shallow water, deep water.
 fn world(race: &str, seed: u64) -> World {
-    let spec: CharacterSpec = format!("{race},warrior").parse().expect("a character");
-    World::with_character(CONTENT.clone(), "mere", Some(seed), Some(&spec)).expect("world")
+    let mere = scene("#########\n#@.wrsd.#\n#########").level("temperature = 15");
+    let mere = (mere.legend('w', "terrain = \"water\""))
+        .legend('r', "terrain = \"running_water\", flow = \"E\"")
+        .legend('s', "terrain = \"shallow_water\"")
+        .legend('d', "terrain = \"deep_water\"");
+    let you = format!("{race},warrior");
+    mere.start("hp = 100").character(&you).seed(seed).world()
 }
 
 fn lizard() -> World {
@@ -172,7 +148,7 @@ fn crossing_a_band_is_told() {
         assert_eq!(w.messages().len(), told, "told once at {c} °C");
     }
     // Restored, the band is kept: nothing is said again.
-    let again = World::from_state(CONTENT.clone(), w.state().clone()).expect("restores");
+    let again = World::from_state(w.content.clone(), w.state().clone()).expect("restores");
     let mut again = again;
     let told = again.messages().len();
     again.apply(&Action::Wait);

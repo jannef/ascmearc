@@ -6,44 +6,19 @@ use crate::combat::Category;
 use crate::content::ContentFiles;
 use crate::geom::Dir;
 use crate::object::Stack;
-use crate::test_support::{last_text, run};
+use crate::test_support::{CONTENT, last_text, run, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
-/// A lit room with space to step, and nobody else.
-const LEVEL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#.....#
-#..@..#
-#.....#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"##;
 
 /// A martial stance that plants (N7), two Protection a turn.
 const ROOTED: &str = "\n[[stance]]\nid = \"wt_rooted\"\nname = \"Rooted stance\"\nplant = 2\n";
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("stances", |text| format!("{text}{ROOTED}"));
-    files.insert("levels/hall.toml", LEVEL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 30\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
+/// A lit room with space to step, and nobody else.
 fn world() -> World {
-    World::new(CONTENT.clone(), "hall", Some(1)).expect("world")
+    let stances = ContentFiles::builtin().table_text("stances");
+    let hall = scene("#######\n#.....#\n#..@..#\n#.....#\n#######").start("hp = 30");
+    let hall = hall.file("data/stances.toml", &format!("{stances}{ROOTED}"));
+    hall.seed(1).world()
 }
 
 fn eorthfaest() -> Stack {
@@ -175,7 +150,7 @@ fn planted_the_bearer_stands_fast_and_is_never_caught_unawares() {
 #[test]
 fn a_planted_stance_adds_its_protection_for_every_turn_in_place() {
     let mut w = world();
-    w.player_mut().stance = CONTENT.stances().find("wt_rooted").expect("the stance");
+    w.player_mut().stance = w.content().stances().find("wt_rooted").expect("the stance");
     let base = protection(&w);
     run(&mut w, "wait*4");
     assert_eq!(turns(&w), Some(3));

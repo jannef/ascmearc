@@ -4,54 +4,21 @@
 //! each is fought in, the stat each costs, and what falls when the gift goes.
 
 use crate::action::{AttackKind, Event, parse_actions};
-use crate::character::CharacterSpec;
 use crate::combat::Category;
-use crate::content::{ContentFiles, Grip, SlotId, WeaponSkillId};
+use crate::content::{Grip, SlotId, WeaponSkillId};
 use crate::equipment;
 use crate::object::Stack;
 use crate::stats::Stat;
 use crate::weapon_skills::WeaponSkills;
 use crate::world::combat::attacks::AttackSource;
+use crate::test_support::{builtin, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
-/// A lit corridor: the player at its west end, a rat beside them.
-const DEN: &str = r#"
-name = "Den"
-ambient = [255, 255, 255, 0]
-map = '''
-######
-#@r..#
-######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"#;
-
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/limb_den.toml", DEN);
-    files.insert(
-        "scenarios/limb_den.toml",
-        "name = \"Den\"\nstart_level = \"limb_den\"\nhp = 20\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
-
-/// A human warrior in the den, holding nothing, with `gifts`.
+/// A human warrior in a lit corridor, a rat beside them, holding nothing, with `gifts`.
 fn world(gifts: &[&str]) -> World {
-    let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let mut w = World::start_run(
-        CONTENT.clone(),
-        "limb_den",
-        Some(1),
-        Some(&spec),
-        None,
-        false,
-    )
-    .expect("world");
+    let content = builtin();
+    let den = scene("######\n#@r..#\n######").legend('r', "creature = \"rat\"");
+    let mut w = (den.start("hp = 20").character("human,warrior").seed(1)).world();
     let me = w.player_mut();
     me.edit(&content)
         .inventory

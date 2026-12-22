@@ -93,30 +93,17 @@ const LISTENER: &str = "
 #.................>#
 ####################";
 
-const BELOW: &str = r##"
-name = "Below"
-ambient = [255, 255, 255, 0]
-map = '''
-##########
-#<.......#
-#........#
-#........#
-##########
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "scene" }
-"##;
-
 const ALLIES: &str = include_str!("../../../../../assets/data/allies.toml");
 
-/// The hall on `map`, its stairs down to the lit floor below; `k` and `q` are `kobold` and
+/// The hall on `map`, its stairs down to a lit floor below; `k` and `q` are `kobold` and
 /// `deer`.
 fn hall(map: &str, kobold: &str, deer: &str) -> Scene {
+    let below = scene("##########\n#<.......#\n#........#\n#........#\n##########");
     (scene(map))
         .legend('k', &format!("creature = \"{kobold}\""))
         .legend('q', &format!("creature = \"{deer}\""))
         .legend('>', "terrain = \"stairs_down\", to = \"al_below\"")
-        .file("levels/al_below.toml", BELOW)
+        .also("al_below", below.legend('<', "terrain = \"stairs_up\", to = \"scene\""))
 }
 
 /// The hall on `map` with the fixtures above, under `allies.toml` `allies`; the

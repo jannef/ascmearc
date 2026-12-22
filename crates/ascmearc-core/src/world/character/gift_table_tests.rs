@@ -4,25 +4,13 @@
 
 use crate::action::Meal;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, GiftTier, Sign};
+use crate::content::{GiftTier, Sign};
 use crate::dump::{self, Layer};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{CONTENT as BUILTIN, said_text as said};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
-/// Food underfoot, nothing else about.
-const PANTRY: &str = r##"
-name = "Pantry"
-ambient = [200, 200, 200, 0]
-map = '''
-#######
-#@....#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"##;
 
 /// The ten keepers of Grundlēas, from the shallowest.
 const KEEPERS: [&str; 10] = [
@@ -38,17 +26,10 @@ const KEEPERS: [&str; 10] = [
     "nithdraca",
 ];
 
-/// A human warrior in the pantry (seed 7): born under the Phoenix, as it happens.
+/// A human warrior with their kit in a pantry, food underfoot and nothing else about (seed 7):
+/// born under the Phoenix, as it happens.
 fn eater() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pantry.toml", PANTRY);
-    files.insert(
-        "scenarios/pantry.toml",
-        "name = \"pantry\"\nstart_level = \"pantry\"\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    World::start_run(content, "pantry", Some(7), Some(&spec), None, true).expect("world")
+    super::craving_tests::pantry().character("human,warrior").kit().seed(7).world()
 }
 
 /// Lays a fresh corpse of `creature` on the player's cell and eats it, hungry.

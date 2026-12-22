@@ -11,7 +11,7 @@ use crate::action::AttackKind;
 use crate::combat::{Category, Strike};
 use crate::content::Trigger;
 use crate::equipment;
-use crate::test_support::said;
+use crate::test_support::{Scene, said, scene};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
@@ -169,70 +169,42 @@ base_hp = 1000
 weapon_skills = { bows = 50 }
 "##;
 
-fn level(map: &str) -> String {
-    format!(
-        r##"name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
-{map}'''
-[legend]
-"@" = {{ terrain = "floor", spawn = "player" }}
-"p" = {{ terrain = "floor", creature = "wa_post" }}
-"b" = {{ terrain = "floor", creature = "wa_brute" }}
-"s" = {{ terrain = "floor", creature = "wa_spearman", carry = ["spear"], wield = "spear" }}
-"n" = {{ terrain = "floor", creature = "wa_novice", carry = ["spear"], wield = "spear" }}
-"a" = {{ terrain = "floor", creature = "wa_archer", carry = ["short_bow", "arrow*5"], wield = ["short_bow", "arrow"] }}
-"A" = {{ terrain = "floor", creature = "wa_archer", carry = ["short_bow"], wield = "short_bow" }}
-"##
-    )
-}
-
-/// Empties every weapon ability file, and drops the talent effects naming them.
-fn leave_out_abilities(files: &mut crate::content::ContentFiles) {
-    let files_of = |table| {
-        files
-            .table(table)
-            .map(|(p, t)| (p.to_string(), t.to_string()))
-    };
-    let edited: Vec<(String, String)> = (files_of("weapon_abilities").map(|(p, _)| (p, "".into())))
-        .chain(
-            files_of("talents")
-                .filter(|(_, t)| t.contains("weapon_stamina"))
-                .map(|(p, t)| {
-                    let kept: Vec<&str> = t
-                        .lines()
-                        .filter(|l| !l.contains("weapon_stamina"))
-                        .collect();
-                    (p, kept.join("\n"))
-                }),
-        )
-        .collect();
-    for (path, text) in edited {
-        files.insert(&path, &text);
+/// Every weapon ability file emptied, and the talent effects naming them dropped.
+fn without_abilities(mut scene: Scene) -> Scene {
+    let files = crate::content::ContentFiles::builtin();
+    for (path, _) in files.table("weapon_abilities") {
+        scene = scene.file(path, "");
     }
+    for (path, text) in files.table("talents").filter(|(_, t)| t.contains("weapon_stamina")) {
+        let kept: Vec<&str> = (text.lines()).filter(|l| !l.contains("weapon_stamina")).collect();
+        scene = scene.file(path, &kept.join("\n"));
+    }
+    scene
 }
 
 /// The game's content with the test objects, creatures, and `map`; `abilities` false leaves the
 /// weapon abilities out.
 fn content(map: &str, abilities: bool) -> Arc<Content> {
-    let mut files = crate::world::magic::caster_tests::files();
-    files.insert("data/objects/zz_wa_test.toml", OBJECTS);
-    files.insert("data/creatures/zz_wa_test.toml", CREATURES);
-    files.insert("levels/wa_yard.toml", &level(map));
-    files.insert(
-        "scenarios/wa_yard.toml",
-        "name = \"Yard\"\nstart_level = \"wa_yard\"\nhp = 1000\n",
-    );
-    if !abilities {
-        leave_out_abilities(&mut files);
-    }
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    let yard = (scene(map.trim_end()).without_miscasts())
+        .file("data/objects/zz_wa_test.toml", OBJECTS)
+        .file("data/creatures/zz_wa_test.toml", CREATURES)
+        .legend('p', "creature = \"wa_post\"")
+        .legend('b', "creature = \"wa_brute\"")
+        .legend('s', "creature = \"wa_spearman\", carry = [\"spear\"], wield = \"spear\"")
+        .legend('n', "creature = \"wa_novice\", carry = [\"spear\"], wield = \"spear\"")
+        .legend(
+            'a',
+            "creature = \"wa_archer\", carry = [\"short_bow\", \"arrow*5\"], \
+             wield = [\"short_bow\", \"arrow\"]",
+        )
+        .legend('A', "creature = \"wa_archer\", carry = [\"short_bow\"], wield = \"short_bow\"");
+    if abilities { yard } else { without_abilities(yard) }.content()
 }
 
 /// A world on `map` where the posts, spearmen, and archers never get to act: they only stand
 /// (what they do comes of the triggers alone).
 pub(super) fn world(map: &str) -> World {
-    let mut w = World::new(content(map, true), "wa_yard", None).expect("world");
+    let mut w = World::new(content(map, true), "scene", None).expect("world");
     crate::test_support::noticed(&mut w);
     let content = w.content().clone();
     for actor in w.state.actors.values_mut() {
@@ -564,7 +536,7 @@ fn the_sneak_attack_trigger_draws_nothing_without_the_rank() {
     // data.
     let run = |abilities: bool| {
         let content = content("#####\n#@p.#\n#####\n", abilities);
-        let mut w = World::new(content, "wa_yard", None).expect("world");
+        let mut w = World::new(content, "scene", None).expect("world");
         let (player, post) = (w.player_id(), at(&w, 2, 1));
         give(&mut w, player, "dagger");
         values(&mut w, player, &[("daggers", 40)]);
@@ -774,7 +746,7 @@ fn measure_parries_shots_and_throws() {
 fn no_draws_while_no_rank_qualifies() {
     let run = |abilities: bool| {
         let content = content("#######\n#@b...#\n#######\n", abilities);
-        let mut w = World::new(content, "wa_yard", None).expect("world");
+        let mut w = World::new(content, "scene", None).expect("world");
         let player = w.player_id();
         give(&mut w, player, "wa_knife");
         give(&mut w, player, "wa_shield");
@@ -859,19 +831,15 @@ fn the_menu_lists_what_ranks_teach_greyed_as_firing_by_itself() {
 /// The game's content with the test objects and the wizard's Arcane bolt as `bolt` says (its
 /// shape, resolution, and dice); `abilities` false leaves the weapon abilities out.
 fn spell_content(bolt: &str, abilities: bool) -> Arc<Content> {
-    let mut files = crate::world::magic::caster_tests::files();
-    files.insert("data/objects/zz_wa_test.toml", OBJECTS);
     // Spoken only, so a caster with a weapon and a shield in hand still casts it (a gesture
     // would need a free hand: the spell components design §8).
     let text = format!(
         "[[spell]]\ncomponents = [\"verbal\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{bolt}\n"
     );
-    files.insert("data/spells/arcane_bolt.toml", &text);
-    if !abilities {
-        leave_out_abilities(&mut files);
-    }
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    let spells = (scene("").without_miscasts().file("data/objects/zz_wa_test.toml", OBJECTS))
+        .file("data/spells/arcane_bolt.toml", &text);
+    if abilities { spells } else { without_abilities(spells) }.content()
 }
 
 /// An attack ray, 3d6, a die more at Intelligence 16, aimed with Intelligence.
@@ -1223,29 +1191,23 @@ fn reflection_draws_nothing_without_a_qualifying_rank() {
 /// the first (from 0) under which the champion's shield blocks the zap, so a replay starts from
 /// the same seed: the content, the world, and its replay.
 fn champion() -> (Arc<Content>, World, crate::replay::Replay) {
-    let mut files = crate::world::magic::caster_tests::files();
-    files.insert("data/objects/zz_wa_test.toml", OBJECTS);
-    files.insert(
-        "data/creatures/zz_wa_champion.toml",
-        "[[creature]]\nid = \"wa_champion\"\nname = \"champion\"\nglyph = \"C\"\n\
-         fg = \"#806040\"\nweight = 60000\nfaction = \"vermin\"\nspeed = 1000\nbase_hp = 1000\n\
-         weapon_skills = { long_blades = 10, sword_and_board = 100 }\n",
-    );
-    files.insert(
-        "levels/wa_range.toml",
-        "name = \"Range\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#@...C#\n\
-         #######\n'''\n[legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-         \"C\" = { terrain = \"floor\", creature = \"wa_champion\", \
-         carry = [\"wa_knife\", \"wa_shield\"], wield = [\"wa_knife\", \"wa_shield\"] }\n",
-    );
-    files.insert(
-        "scenarios/wa_range.toml",
-        "name = \"Range\"\nstart_level = \"wa_range\"\nhp = 1000\n\
-         carry = [\"wand_of_scorching_ray\"]\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let range = (scene("#######\n#@...C#\n#######").without_miscasts())
+        .file("data/objects/zz_wa_test.toml", OBJECTS)
+        .file(
+            "data/creatures/zz_wa_champion.toml",
+            "[[creature]]\nid = \"wa_champion\"\nname = \"champion\"\nglyph = \"C\"\n\
+             fg = \"#806040\"\nweight = 60000\nfaction = \"vermin\"\nspeed = 1000\nbase_hp = 1000\n\
+             weapon_skills = { long_blades = 10, sword_and_board = 100 }\n",
+        )
+        .legend(
+            'C',
+            "creature = \"wa_champion\", carry = [\"wa_knife\", \"wa_shield\"], \
+             wield = [\"wa_knife\", \"wa_shield\"]",
+        )
+        .start("carry = [\"wand_of_scorching_ray\"]");
+    let content = range.content();
     let play = |seed: u64| {
-        let mut w = World::new(content.clone(), "wa_range", Some(seed)).expect("world");
+        let mut w = range.clone().seed(seed).world();
         let (player, champion) = (w.player_id(), at(&w, 5, 1));
         let mut replay = crate::replay::Replay::new(&w);
         let mut blocked = false;

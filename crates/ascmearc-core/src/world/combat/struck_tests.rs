@@ -3,7 +3,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{ContentFiles, Power, ResourceId};
+use crate::content::{Power, ResourceId};
 use crate::magic::loot::LootGrade;
 use crate::magic::scars::Scar;
 use crate::magic::{Rarity, worn_powers};
@@ -11,25 +11,9 @@ use crate::noise::SoundKind;
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::stats::Stat;
-use crate::test_support::{Rolled, english_of, rig_blow};
+use crate::test_support::{CONTENT, Rolled, english_of, rig_blow, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
-/// A lit hall: the player between two adders, and a third far down the hall, listening.
-const LEVEL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-########################
-#b@a................c..#
-########################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", creature = "adder" }
-"b" = { terrain = "floor", creature = "adder" }
-"c" = { terrain = "floor", creature = "adder" }
-"##;
 
 /// A biter with hit points to spare and keen ears.
 const ADDER: &str = r##"
@@ -53,22 +37,12 @@ name = "bite"
 verb = "bites"
 "##;
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/adder.toml", ADDER);
-    files.insert("levels/hall.toml", LEVEL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 300\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
+/// A lit hall: the player between two adders, and a third far down the hall, listening.
 fn world(seed: u64) -> World {
-    let mut w = World::new(CONTENT.clone(), "hall", Some(1)).expect("world");
+    let hall = scene("########################\n#b@a................c..#\n########################");
+    let hall = (hall.legend('a', "creature = \"adder\"").legend('b', "creature = \"adder\""))
+        .legend('c', "creature = \"adder\"");
+    let mut w = (hall.file("data/creatures/adder.toml", ADDER).start("hp = 300").seed(1)).world();
     w.reseed(seed);
     w
 }

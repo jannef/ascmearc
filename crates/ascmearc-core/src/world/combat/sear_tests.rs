@@ -4,13 +4,13 @@
 
 use crate::action::{AttackKind, parse_actions};
 use crate::combat::{Blow, Strike};
-use crate::content::{Burst, ContentFiles, DamageTypeId};
+use crate::content::{Burst, DamageTypeId};
 use crate::dice::Roll;
 use crate::geom::Dir;
 use crate::time;
 use crate::world::magic::spell::Caster;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A lit hall: the player (`@`), a giant rat (`r`, peaceful), room for a burst east.
 const MAP: &str = "\
@@ -21,29 +21,9 @@ const MAP: &str = "\
 ##################
 ";
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/seartest.toml",
-        &format!(
-            "name = \"Sear\"\nambient = [255, 255, 255, 0]\nmap = '''\n{MAP}'''\n\n\
-             [legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\", faction = \"peaceful\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/seartest.toml",
-        "name = \"Sear\"\nstart_level = \"seartest\"\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 fn world() -> World {
-    World::new(CONTENT.clone(), "seartest", None).expect("world")
+    let hall = scene(MAP.trim_end());
+    hall.legend('r', "creature = \"rat\", faction = \"peaceful\"").world()
 }
 
 fn kind(id: &str) -> Option<DamageTypeId> {
@@ -175,7 +155,7 @@ fn char_is_perceived_remembered_and_saved_as_blood_is() {
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Scorch);
     assert!(rows[2].chars().nth(12).is_some_and(|c| c.is_ascii_digit()));
     assert!(!level(&w).scorch_memory.is_empty());
-    let loaded = crate::save::decode(&crate::save::encode(&w), CONTENT.clone()).expect("loads");
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
     assert_eq!(level(&loaded).scorch, level(&w).scorch);
     assert_eq!(level(&loaded).scorch_memory, level(&w).scorch_memory);
     assert_eq!(loaded.state_hash(), w.state_hash());

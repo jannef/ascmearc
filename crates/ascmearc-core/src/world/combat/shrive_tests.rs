@@ -4,26 +4,12 @@
 
 use crate::action::AttackKind;
 use crate::combat::Strike;
-use crate::content::{ContentFiles, Power};
+use crate::content::Power;
 use crate::object::Stack;
 use crate::world::faith::pray::Strain;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
-/// A lit room: the player, a ghoul (undead) and a brute (not) beside them.
-const LEVEL: &str = r##"
-name = "Chapel"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#g@b..#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"g" = { terrain = "floor", creature = "zz_ghoul" }
-"b" = { terrain = "floor", creature = "zz_brute" }
-"##;
 
 /// A creature of traits `tags` with hit points to spare and nothing to fight back with.
 fn creature(id: &str, tags: &str) -> String {
@@ -52,24 +38,15 @@ verb = "claws"
     )
 }
 
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/creatures/zz_ghoul.toml",
-        &creature("zz_ghoul", "\"undead\""),
-    );
-    files.insert("data/creatures/zz_brute.toml", &creature("zz_brute", ""));
-    files.insert("levels/chapel.toml", LEVEL);
-    files.insert(
-        "scenarios/chapel.toml",
-        "name = \"Chapel\"\nstart_level = \"chapel\"\nhp = 30\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
-
-/// The player wields Scrift (or `stack`), with `strain` of prayer strain (none: never prayed).
+/// The player wields Scrift (or `stack`), with `strain` of prayer strain (none: never prayed),
+/// in a lit room, a ghoul (undead) and a brute (not) beside them.
 fn world(stack: Option<Stack>, strain: Option<u16>) -> World {
-    let mut w = World::new(CONTENT.clone(), "chapel", Some(1)).expect("world");
+    let chapel = (scene("#######\n#g@b..#\n#######").start("hp = 30"))
+        .legend('g', "creature = \"zz_ghoul\"")
+        .legend('b', "creature = \"zz_brute\"")
+        .file("data/creatures/zz_ghoul.toml", &creature("zz_ghoul", "\"undead\""))
+        .file("data/creatures/zz_brute.toml", &creature("zz_brute", ""));
+    let mut w = chapel.seed(1).world();
     let content = CONTENT.clone();
     let stack = stack.unwrap_or_else(|| content.unique("scrift").expect("Scrift").stack.clone());
     let me = w.player_mut();

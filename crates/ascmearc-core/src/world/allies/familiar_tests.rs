@@ -7,51 +7,10 @@ use super::*;
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::Blow;
-use crate::content::{Content, ContentFiles, Stance};
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::content::{Content, Stance};
+use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
 use crate::world::stance_between;
-use std::sync::{Arc, LazyLock};
 
-/// The builtin content with a lit hall of two kobolds, stairs down to a quiet floor.
-static HALL: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/famil_hall.toml", HALL_LEVEL);
-    files.insert("levels/famil_below.toml", BELOW_LEVEL);
-    files.insert(
-        "scenarios/famil_hall.toml",
-        "name = \"Hall\"\nstart_level = \"famil_hall\"\nhp = 100\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
-
-const HALL_LEVEL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-######################
-#@..k...k...........>#
-#....................#
-#....................#
-######################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-">" = { terrain = "stairs_down", to = "famil_below" }
-"##;
-
-const BELOW_LEVEL: &str = r##"
-name = "Below"
-ambient = [255, 255, 255, 0]
-map = '''
-##########
-#<.......#
-#........#
-##########
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "famil_hall" }
-"##;
 
 fn spec(text: &str) -> CharacterSpec {
     text.parse().expect("a character")
@@ -75,15 +34,15 @@ fn kitted(spec: &str, seed: u64) -> World {
     w
 }
 
-/// A human witch in the hall (no kit, no story), with a familiar.
+/// A human witch (no kit, no story) with a familiar, in a lit hall of two kobolds, stairs down
+/// to a quiet floor.
 fn hall(seed: u64) -> World {
-    let mut w = World::with_character(
-        HALL.clone(),
-        "famil_hall",
-        Some(seed),
-        Some(&spec("human,witch")),
-    )
-    .expect("world");
+    let below = scene("##########\n#<.......#\n#........#\n##########");
+    let hall = scene("######################\n#@..k...k...........>#\n#....................#\n#....................#\n######################");
+    let hall = (hall.legend('k', "creature = \"kobold\""))
+        .legend('>', "terrain = \"stairs_down\", to = \"famil_below\"")
+        .also("famil_below", below.legend('<', "terrain = \"stairs_up\", to = \"scene\""));
+    let mut w = hall.start("hp = 100").character("human,witch").seed(seed).world();
     w.give_familiar();
     w
 }
@@ -193,7 +152,7 @@ fn a_witch_begins_with_no_familiar() {
 #[test]
 fn a_restored_run_makes_no_second_familiar() {
     let w = hall(3);
-    let again = World::from_state(HALL.clone(), w.state().clone()).expect("restored");
+    let again = World::from_state(w.content.clone(), w.state().clone()).expect("restored");
     assert_eq!(again.allies_of(again.state.player).len(), 1);
     assert_eq!(again.state_hash(), w.state_hash());
 }

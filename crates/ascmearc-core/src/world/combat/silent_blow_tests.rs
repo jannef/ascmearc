@@ -3,27 +3,11 @@
 
 use crate::action::AttackKind;
 use crate::combat::Profile;
-use crate::content::ContentFiles;
 use crate::noise::SoundKind;
 use crate::object::Stack;
+use crate::test_support::{CONTENT, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
-/// A lit hall: the player, a kobold beside them, and a listener down the hall, in earshot of a
-/// fight.
-const LEVEL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-######################
-#@k..l...............#
-######################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"l" = { terrain = "floor", creature = "listener" }
-"##;
 
 /// A creature with keen ears that never stirs from where it stands.
 const LISTENER: &str = r##"
@@ -47,22 +31,12 @@ name = "bite"
 verb = "bites"
 "##;
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/listener.toml", LISTENER);
-    files.insert("levels/hall.toml", LEVEL);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 300\n",
-    );
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
+/// A lit hall: the player, a kobold beside them, and a listener down the hall, in earshot of a
+/// fight.
 fn world() -> World {
-    World::new(CONTENT.clone(), "hall", Some(1)).expect("world")
+    let hall = scene("######################\n#@k..l...............#\n######################");
+    let hall = hall.legend('k', "creature = \"kobold\"").legend('l', "creature = \"listener\"");
+    (hall.file("data/creatures/listener.toml", LISTENER).start("hp = 300").seed(1)).world()
 }
 
 /// The player wields `stack` in their main hand, and carries nothing else.

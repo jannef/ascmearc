@@ -4,7 +4,7 @@
 //! dwarf; oath kills counting only the oaths' tags and only the player's own kills; each band
 //! given once as the total reaches it; the total saved.
 
-use super::craving_tests::{files, world_of};
+use super::craving_tests::{pantry, world_of};
 use crate::test_support::spoken;
 use crate::test_support::{run, said, said_text};
 use crate::world::classes::war_cry_tests::foe_at;
@@ -14,11 +14,11 @@ use crate::world::*;
 const FREE_LEVELS: [u8; 5] = [10, 20, 30, 40, 50];
 
 fn dwarf() -> World {
-    world_of(&files(), "dwarf,warrior")
+    world_of(&pantry(), "dwarf,warrior")
 }
 
 fn human() -> World {
-    world_of(&files(), "human,warrior")
+    world_of(&pantry(), "human,warrior")
 }
 
 fn creature(w: &World, id: &str) -> crate::content::CreatureId {
@@ -326,15 +326,12 @@ fn the_oath_kills_are_saved_and_dumped() {
 
 #[test]
 fn the_loader_refuses_a_band_of_another_tree() {
-    let mut files = files();
-    files.insert(
+    let err = pantry().file(
         "data/rules/oaths.toml",
         "talent = \"slayers_oath\"\n[[band]]\nkills = 10\ntalent = \"hardy\"\nmessage = \"x\"\n",
     );
-    let err = Content::load(&files).expect_err("a band of the vigour tree refused");
+    let err = err.refusal();
     assert!(err.to_string().contains("no granted talent"), "{err}");
-    let mut files = super::craving_tests::files();
-    files.insert("data/rules/oaths.toml", "talent = \"hardy\"\n");
-    let err = Content::load(&files).expect_err("a talent without a tag choice refused");
+    let err = (pantry().file("data/rules/oaths.toml", "talent = \"hardy\"\n")).refusal();
     assert!(err.to_string().contains("kind of creature"), "{err}");
 }
