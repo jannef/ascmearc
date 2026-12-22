@@ -44,8 +44,9 @@ the status bar has no room for.
 ## Messages
 
 The message line shows this turn's messages: everything said since you last acted, one after
-another, wrapped at the ends of words. Rows they leave free show earlier messages, one per row;
-those from before the last turn are dimmed. A message repeated in a row is shown once with a count,
+another, wrapped at the ends of words. Rows they leave free show earlier messages, each
+starting on a row of its own; one too long for the rows left is not shown. Those from before the last
+turn are dimmed. A message repeated in a row is shown once with a count,
 as in `You open the door. (×2)`.
 
 When a turn says more than the two rows hold, the line shows what fits, then `--more--`, and
@@ -56,7 +57,7 @@ nothing happens that you have not read.
 A [rest](resting.md#how-resting-works), a long [dig](digging.md), or any other long work counts as
 one turn here: what stopped it shows the same way. What was only written down while you worked,
 without stopping you (footsteps, someone muttering, a status wearing off), never waits at
-`--more--`: the line passes over it, showing the latest of it in the rows left free, and the
+`--more--`: the line passes over it, showing the latest of it that fits whole in the rows left free, and the
 message history keeps all of it. Both keys can be rebound in their own
 group in Controls. Skipping has no key until you bind one, but `Esc` always skips. A screen that
 opens by itself, such as someone answering you, comes first: `--more--` waits beneath it until it

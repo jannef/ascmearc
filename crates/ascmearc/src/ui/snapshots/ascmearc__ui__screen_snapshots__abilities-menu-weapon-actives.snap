@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You feel more skilled at fighting with weapon and shield. You have learned the staggering block. Yo
- You┌─ Abilities ─────────────────────────────────────────────────────────────────────────────┐
+ You feel more skilled with spears. You have learned the brace. You have learned the lunge.
+    ┌─ Abilities ─────────────────────────────────────────────────────────────────────────────┐
     │                                                                                         │
     │ Birth sign                                                                              │
     │ > a  Transfixing stare                  at a place you see                              │
