@@ -261,3 +261,9 @@ pub(crate) fn born_under(w: &mut World, sign: Option<crate::content::Sign>) {
     w.regrant();
     w.perceive(&mut Vec::new());
 }
+
+/// Actor `on` takes the sheep's status, as the spell lays it.
+pub(crate) fn sheep(w: &mut World, on: ActorId) {
+    let sheeped = status(w, "sheeped");
+    w.afflict(on, sheeped, 1, None, &mut Vec::new());
+}

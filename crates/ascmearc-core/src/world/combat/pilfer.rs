@@ -23,7 +23,6 @@ use crate::combat::Blow;
 use crate::content::{ObjectId, Pilfer, Power};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
-use crate::object;
 use crate::rng::draw;
 use crate::world::turn::phrase::something;
 use crate::world::{ActorId, AttackSkills, World};
@@ -132,10 +131,7 @@ impl World {
         let at = them.pos;
         let stack = them.edit(&content).inventory.remove_one(item, &content);
         let what = Phrase::id(format!("object:{}", content.object(stack.object).id));
-        let floor = self.state.current_mut();
-        let mut pile = floor.objects_at(at).to_vec();
-        object::add_to_pile(&mut pile, &[stack], &content);
-        floor.set_pile(at, pile);
+        self.fall(at, &[stack]);
         let line = Msg::new(msg::uniques::PLUCKED).role("who", who);
         self.say(line.role("what", what));
     }

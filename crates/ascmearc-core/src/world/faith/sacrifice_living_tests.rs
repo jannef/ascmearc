@@ -191,6 +191,10 @@ fn the_summoned_the_unique_and_a_god_of_the_light_leave_a_creature_be() {
     sleep(&mut w, matron);
     pray(&mut w);
     assert!(alive(&w, matron));
+    // Nor in a sheep's body.
+    crate::test_support::sheep(&mut w, matron);
+    pray(&mut w);
+    assert!(alive(&w, matron));
     // The Mynster takes no living thing.
     let mut w = at(&own("mynster"), "mynster", 0);
     let kobold = ally_on_the_altar(&mut w, "kobold");

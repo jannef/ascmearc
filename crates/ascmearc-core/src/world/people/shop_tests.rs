@@ -1144,3 +1144,40 @@ fn a_warned_debtors_run_to_the_stairs_stops_at_the_door() {
     assert_eq!(shop(&w).status, ShopStatus::Open, "no theft");
     assert!(!said(&w, "Stop, thief!"));
 }
+
+#[test]
+fn whatever_carries_a_debtor_out_makes_a_thief() {
+    type Leave = fn(&mut World);
+    let ways: [(&str, Leave); 3] = [
+        ("a teleport", |w| {
+            let me = w.state.player;
+            assert!(w.teleport(&[(me, OUTSIDE)], &mut Vec::new()));
+        }),
+        ("a blow that drives them", |w| {
+            let me = w.state.player;
+            assert_eq!(w.drive_back(me, Dir::W, &mut Vec::new()), Some(FRONT));
+        }),
+        ("another level", |w| {
+            w.travel("gimmwic", None).expect("there")
+        }),
+    ];
+    for (way, leave) in ways {
+        let mut w = holding(DAGGER);
+        leave(&mut w);
+        let level = &w.state.levels["courtyard"];
+        assert_eq!(level.shops[0].status, ShopStatus::Outraged, "{way}");
+        assert!(level.shops[0].unpaid.is_empty(), "{way}");
+        assert!(said(&w, "Stop, thief!"), "{way}");
+    }
+}
+
+#[test]
+fn a_teleport_within_the_shop_is_no_theft_and_one_into_it_is_greeted() {
+    let mut w = holding(DAGGER);
+    let me = w.state.player;
+    w.teleport(&[(me, ROOT)], &mut Vec::new());
+    assert!(shop(&w).is_open() && !shop(&w).unpaid.is_empty());
+    let mut w = courtyard();
+    w.teleport(&[(me, FRONT)], &mut Vec::new());
+    assert!(said(&w, "Welcome to Grimbold's General Store!"));
+}

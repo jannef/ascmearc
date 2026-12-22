@@ -271,11 +271,7 @@ impl World {
             self.say(Msg::new(msg::classes::RECEIVE).role("what", what));
         }
         if !left.is_empty() {
-            let here = self.player_pos();
-            let level = self.state.current_mut();
-            let mut pile = level.objects_at(here).to_vec();
-            object::add_to_pile(&mut pile, &left, &content);
-            level.set_pile(here, pile);
+            self.fall(self.player_pos(), &left);
             let what = self.listed_arg(&left);
             self.say(Msg::new(msg::classes::SET_DOWN_TOO_MUCH).role("what", what));
         }

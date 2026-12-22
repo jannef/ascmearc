@@ -126,15 +126,7 @@ impl World {
                 let level = lost.level.clone();
                 place_lost(&mut self.state, &content, &level);
             }
-            None => {
-                let here = self.state.current_level.clone();
-                let at = self.state.player().pos;
-                if let Some(level) = self.state.levels.get_mut(&here) {
-                    let mut pile = level.objects_at(at).to_vec();
-                    object::add_to_pile(&mut pile, &found, &content);
-                    level.set_pile(at, pile);
-                }
-            }
+            None => self.fall(self.player_pos(), &found),
         }
     }
 

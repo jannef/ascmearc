@@ -216,6 +216,8 @@ fn a_wanted_unique_on_a_forgotten_floor_counts_as_slain() {
         w.view(),
         w.state.actors[&sallow].creature
     ));
+    // Whatever body it was left in.
+    crate::test_support::sheep(&mut w, sallow);
     jump(&mut w, 2);
     assert!(!w.state.actors.contains_key(&sallow));
     assert!(

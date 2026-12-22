@@ -202,9 +202,11 @@ If Wulfrun dies, your stake dies with her.
 ## Theft
 
 Leaving a shop owing anything by any way but the door is theft, for example through a wall you
-have [dug](digging.md#digging) open. The door becomes theft only after the shopkeeper has warned
-you that you cannot pay (see [Leaving](#leaving)). You are asked first: pay and
-leave, leave without paying, or stay. If you leave without paying, the shopkeeper shouts "Stop,
+have [dug](digging.md#digging) open. It does not matter what takes you out: a teleport, a
+[trap](traps.md), or a blow that drives you through the door makes you a thief too. Walking out of
+the door becomes theft only after the shopkeeper has warned you that you cannot pay (see
+[Leaving](#leaving)). Before you step out you are asked: pay and leave, leave without paying, or
+stay. If you leave without paying, the shopkeeper shouts "Stop,
 thief!", turns [hostile](creatures.md#factions), and comes after you. The goods you took are
 yours, stolen.
 
@@ -213,8 +215,8 @@ pocket with the [Steal](skills.md#skill-steal) skill ("Ælfric catches you steal
 thief!\""; see [Stealing](skill-uses.md#stealing)). A purse lifted unnoticed leaves the shop
 open, but the shopkeeper cannot pay for what you sell until they have gold again.
 
-Shopkeepers are tough, quick, and well armed. Stealing is always your choice, and the town
-stays safe unless you make it otherwise. An angry shopkeeper trades no more.
+Shopkeepers are tough, quick, and well armed. The town stays safe unless you make it
+otherwise. An angry shopkeeper trades no more.
 
 While you owe for something, you cannot [shoot or throw](ranged.md#shooting-and-throwing) it.
 
