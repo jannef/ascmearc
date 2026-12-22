@@ -447,48 +447,18 @@ fn make_in(
             continue;
         };
         let mut template = LevelTemplate {
-            id: id.to_string(),
             name: capitalized(&content.terrain(area.terrain).name),
-            arrival: None,
-            ambient: crate::light::Light::DARK,
-            kind: LevelKind::Outdoor,
             player_start: Some(start),
-            terrain: land.terrain,
             ground: land.under,
             floor: Some(land.ground),
             creatures: land.creatures,
-            stairs: Vec::new(),
             lights: land.lights,
-            altars: Default::default(),
             flow: land.flow,
             objects: land.objects,
-            traps: Default::default(),
             locks: land.locks,
-            chests: Default::default(),
-            statues: Default::default(),
-            secrets: Default::default(),
-            hidden: Default::default(),
-            places: Default::default(),
-            regions: Vec::new(),
-            rooms: Vec::new(),
-            folk: Default::default(),
-            pervading: None,
-            shops: Vec::new(),
-            item_level: content.item_level(id, 0),
-            loot: Vec::new(),
-            monsters: Vec::new(),
-            outside_cap: Default::default(),
-            // Under the open sky: the weather's temperature, and ice as it brings.
-            temperature: None,
-            ice: Default::default(),
-            // Local areas have no danger.
-            spawning: None,
-            burial: None,
-            below: None,
-            storey: 0,
-            ground_noise_pct: 100,
-            seals: Default::default(),
-            no_teleport: false,
+            // Under the open sky the temperature and the ice are the weather's, and a local area
+            // has no danger.
+            ..LevelTemplate::bare(content, id, LevelKind::Outdoor, land.terrain)
         };
         if last {
             let route = |c: &CreatureSpawn| crate::content::validate_route(&template, content, c);

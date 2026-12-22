@@ -900,18 +900,14 @@ fn terrain_counting(
                 )
             })
             .collect();
+        // A tower's floors stand under the sky, and so does a climbing castle's roof.
+        let kind = match def.tower.is_some() || def.is_roof(depth) {
+            true => LevelKind::Outdoor,
+            false => LevelKind::Dungeon,
+        };
         let mut template = LevelTemplate {
-            id: id.to_string(),
             name: def.level_name(depth),
-            arrival: None,
             ambient: plan.ambient,
-            // A tower's floors stand under the sky, and so does a
-            // climbing castle's roof.
-            kind: match def.tower.is_some() || def.is_roof(depth) {
-                true => LevelKind::Outdoor,
-                false => LevelKind::Dungeon,
-            },
-            terrain: canvas.terrain,
             ground: canvas.ground,
             floor: Some(canvas.pal.floor),
             player_start: Some(up),
@@ -924,29 +920,19 @@ fn terrain_counting(
             traps: canvas.traps,
             locks: canvas.locks,
             chests,
-            statues: BTreeMap::new(),
             secrets: canvas.secrets,
             hidden: (boss.zip(canvas.lair))
                 .map(|(b, lair)| layer_boss_stairs(content, b, lair, down_to.clone()))
                 .into_iter()
                 .collect(),
             places: canvas.places,
-            regions: Vec::new(),
             rooms: canvas.rooms,
-            folk: Default::default(),
-            pervading: None,
             shops: canvas.shops,
             item_level,
-            loot: Vec::new(),
             // Its vaults' pools, until they are drawn: a key one carries counts (`connect.rs`).
             monsters: canvas.monsters,
-            outside_cap: Default::default(),
             // Under the open sky it is the weather's.
             temperature: plan.temperature.filter(|_| !def.is_roof(depth)),
-            ice: Default::default(),
-            // Its branch's, asked of [`Content::spawning`].
-            spawning: None,
-            burial: None,
             // A tower's floor stands over its clearing, `depth` storeys up: its air cells show
             // the clearing (docs/dev/world.md).
             below: def.tower.as_ref().map(|t| t.clearing.clone()),
@@ -957,6 +943,8 @@ fn terrain_counting(
             ground_noise_pct: plan.ground_noise_pct,
             seals: canvas.seals,
             no_teleport: plan.no_teleport,
+            // What lives there is its branch's, asked of [`Content::spawning`].
+            ..LevelTemplate::bare(content, id, kind, canvas.terrain)
         };
         // A level that keeps a hidden way's far end picks its cell now (`hidden.rs`).
         let hides = |t: &mut LevelTemplate| {
