@@ -1852,7 +1852,9 @@ impl World {
             Action::Fire(at) => return self.fire(*at, events),
             Action::Throw { item, at } => return self.throw(*item, *at, events),
             Action::Rest(goal) => {
-                return self.start_rest(*goal).unwrap_or_else(|why| self.refuse(why));
+                return self
+                    .start_rest(*goal)
+                    .unwrap_or_else(|why| self.refuse(why));
             }
             Action::Encounter(choice) => return self.answer_encounter(*choice),
             Action::Parting(choice) => return self.answer_parting(*choice),

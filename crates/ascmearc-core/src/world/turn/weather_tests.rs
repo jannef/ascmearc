@@ -449,6 +449,10 @@ fn the_snow_is_news_as_the_rain_is() {
     ] {
         let (line, stops_rest) = super::perceive::weather_line(from, to).expect("news");
         let line = english_of(&CONTENT, &line.into());
-        assert_eq!((line.as_str(), stops_rest), (text, said), "{from:?} to {to:?}");
+        assert_eq!(
+            (line.as_str(), stops_rest),
+            (text, said),
+            "{from:?} to {to:?}"
+        );
     }
 }
