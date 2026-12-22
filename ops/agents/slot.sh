@@ -5,15 +5,19 @@
 #   slot.sh acquire SLUG [BRANCH]       take a free slot; prints its worktree and the env to build with.
 #                                       A target over MAX_GB is emptied first, and the acquire is
 #                                       refused while the disk has under MIN_FREE_GB free
+#                                       When none is free for SLUG it fails and SLUG has a place in
+#                                       line (first come, first served): ask again within LAPSE_MIN
+#                                       minutes, the same way, to keep it
 #   slot.sh release SLUG [--discard]    give SLUG's slot back (refuses unpushed or uncommitted work)
 #   slot.sh mine SLUG                   print the worktree of the slot SLUG holds; fail if it holds none
-#   slot.sh status                      each slot: lock owner and age, branch, target and incremental size
+#   slot.sh status                      each slot: lock owner and age, branch, target and incremental size; the line
 #   slot.sh trim [N] [--max-gb G] [--force]  delete target/**/incremental; say if a target is still over G GB
 #   slot.sh init N                      create slots 1..N (skips those that exist)
 #
 # A slot is <root>/slot-<n>/ holding wt/ (the worktree), target/ (CARGO_TARGET_DIR), and, while
 # taken, .lock/ (made with mkdir, which is atomic; .lock/owner says who). The target sits beside
-# the worktree, so cleaning the worktree never touches it.
+# the worktree, so cleaning the worktree never touches it. <root>/.line/ holds the line: a file per
+# waiting SLUG with the time it first asked, touched each time it asks again.
 # Root: $ASCMEARC_SLOTS, else /build/slots on Linux, ~/projects/warlock-slots on macOS.
 # Repository (for init): $ASCMEARC_REPO, else /build/ascmearc on Linux, ~/projects/warlock on macOS.
 # CARGO_BUILD_JOBS: 4 on macOS, 6 on Linux. Works on macOS's bash 3.2.
@@ -21,6 +25,7 @@ set -uo pipefail
 
 MAX_GB=40
 MIN_FREE_GB=100
+LAPSE_MIN=5
 
 if [ "$(uname -s)" = Linux ]; then
   ROOT=${ASCMEARC_SLOTS:-/build/slots}
@@ -35,7 +40,7 @@ fi
 die() { echo "slot.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '5,12p' "$0" | sed 's/^# *//' >&2
+  sed -n '5,15p' "$0" | sed 's/^# *//' >&2
   exit 2
 }
 
@@ -98,18 +103,37 @@ cmd_init() {
   done
 }
 
+line() { # who waits, first come first: "<asked since> <slug>" each
+  local f
+  find "$ROOT/.line" -type f -mmin "+$LAPSE_MIN" -exec rm -f {} + 2>/dev/null
+  for f in "$ROOT"/.line/*; do [ -f "$f" ] && echo "$(cat "$f") ${f##*/}"; done | sort -k1,1n -k2
+}
+
 cmd_acquire() {
   local slug=${1:-} branch=${2:-} d
-  [ -n "$slug" ] || usage
+  case "$slug" in '' | .* | */*) usage ;; esac
   if d=$(slot_of "$slug"); then
     die "$slug already holds $d (one slot per agent); release it first"
   fi
   [ -n "$(slots)" ] || die "no slots under $ROOT (slot.sh init N)"
-  local got=""
-  for d in $(slots); do
-    if mkdir "$d/.lock" 2>/dev/null; then got=$d; break; fi
-  done
-  [ -n "$got" ] || die "all slots under $ROOT are busy (slot.sh status); wait a few minutes and retry, or report"
+  local got="" free=0 waiting place mine="$ROOT/.line/$slug"
+  mkdir -p "$ROOT/.line"
+  waiting=$(line)
+  if [ -f "$mine" ]; then
+    touch "$mine"
+  else
+    date +%s > "$ROOT/.line/.$slug" && mv "$ROOT/.line/.$slug" "$mine"
+    waiting=$(line)
+  fi
+  place=$(awk -v s="$slug" '$2 == s { print NR }' <<< "$waiting")
+  for d in $(slots); do [ -d "$d/.lock" ] || free=$((free + 1)); done
+  # The first in line take the free slots, one each; nobody goes before them.
+  if [ "${place:-1}" -le "$free" ]; then
+    for d in $(slots); do
+      if mkdir "$d/.lock" 2>/dev/null; then got=$d; break; fi
+    done
+  fi
+  [ -n "$got" ] || die "all slots under $ROOT are busy or go to those before you (slot.sh status): $slug is number $place in line; ask again within $LAPSE_MIN minutes to keep the place, or report"
   d=$got
   printf 'slug=%s\nbranch=%s\nstart=%s\nstarted=%s\nhost=%s\n' "$slug" "$branch" \
     "$(date +%s)" "$(date '+%Y-%m-%d %H:%M')" "$(uname -n)" > "$d/.lock/owner"
@@ -122,7 +146,6 @@ cmd_acquire() {
     echo "slot.sh: ${d##*/}'s target was $(gb "$size")G (over ${MAX_GB}G); emptied it" >&2
     rm -rf "${d:?}/target/"*
   fi
-  local free
   free=$(free_gb)
   if [ "${free:-0}" -lt "$MIN_FREE_GB" ]; then
     rm -rf "$d/.lock"
@@ -135,6 +158,9 @@ cmd_acquire() {
   elif [ -z "$branch" ]; then
     git -C "$wt" checkout -q --detach origin/main || ok=0
   else
+    # A branch deleted on GitHub is gone here too. This name only: pruning every branch would make
+    # `release` refuse the slot of an agent whose PR has just merged.
+    git -C "$wt" fetch -q --prune origin "+refs/heads/$branch*:refs/remotes/origin/$branch*" || ok=0
     if git -C "$wt" rev-parse -q --verify "refs/heads/$branch" >/dev/null \
       && [ -n "$(git -C "$wt" rev-list "refs/heads/$branch" --not --remotes=origin)" ]; then
       echo "slot.sh: a local branch $branch has commits no origin branch has; push or delete it first" >&2
@@ -149,6 +175,7 @@ cmd_acquire() {
     rm -rf "$d/.lock"
     die "could not check out ${branch:-origin/main} in $wt; the slot is free again"
   fi
+  rm -f "$mine"
   echo "WORKTREE=$wt"
   echo "CARGO_TARGET_DIR=$d/target"
   echo "CARGO_BUILD_JOBS=$JOBS"
@@ -214,6 +241,7 @@ cmd_status() {
     printf '%-8s %-24s %-8s %-36s %7sG %7sG\n' "${d##*/}" "$owner" "$age" "$branch" \
       "$(gb "$(kb "$d/target")")" "$(gb "$(incremental_kb "$d/target")")"
   done
+  line | awk -v now="$now" '{ printf "waiting %d: %s, %dm\n", NR, $2, (now - $1) / 60 }'
 }
 
 cmd_trim() {

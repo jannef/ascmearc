@@ -362,7 +362,9 @@ every open PR's state; `ops/agents/merge-check.sh --merge PR` waits for CI, chec
 (conflicts, file list, scope, reverts, the `Review` comment), and only if every check passes
 squash-merges it. A PR behind `main` is first brought up to date (`gh pr update-branch`, a merge
 commit) and its checks re-run on the new head; if that update conflicts the script fails
-(resolve by merging main). Read its output, the file list included, and merge no PR whose body lacks `## Size`,
+(resolve by merging main). The jobs stand in a line, oldest first, and only the first two update
+their branches: one that waits says its number, so leave it running. Read its output, with the file list and what the branch's merge commits
+changed by hand (a warning, never a `FAIL`), and merge no PR whose body lacks `## Size`,
 comment-only ones included (#3776, #3777, #3779, #3790 merged without). Only the integrator
 merges by hand, as that section says. After a merge, check `main`'s CI; a red `main` is fixed
 before anything else.
@@ -422,9 +424,10 @@ target dir, reused by agent after agent (the owner, 2026-12-03). `ops/agents/slo
 - **Acquire first**: `ops/agents/slot.sh acquire <SLUG> [BRANCH]`. With a BRANCH it checks out
   `origin/<BRANCH>` if that exists, else a new BRANCH from `origin/main`; without one, a detached
   `origin/main`. It prints `WORKTREE` (work there), `CARGO_TARGET_DIR`, and `CARGO_BUILD_JOBS`:
-  give every cargo command both. Don't clean the target: just build. If every slot is busy it
+  give every cargo command both. Don't clean the target: just build. If no slot is free for you it
   exits non-zero: acquire one on caccy instead ("The Linux build box"), and only when both
-  machines are full retry in a few minutes, or report. It empties a target over 40 GB itself, and
+  machines are full wait, or report. Asking puts you in that machine's line, first come, first
+  served: ask with the same command every minute or two, for five minutes' silence loses the place. It empties a target over 40 GB itself, and
   refuses while the disk has under 100 GB free: then stop and report to the integrator; never
   delete anything to make room.
 - **Never enter a slot you don't hold** (#3712): each command in it starts with
