@@ -8,10 +8,10 @@ coins = { word = "raha/9", many = true }
 food = "ruoka/10*D"
 gems = { word = "jalo|kivi/7", many = true }
 gloves = { word = "käsine/48", many = true }
-helmets = { word = "kypärä/12", many = true }
+helmets = { word = "kypärä/10", many = true }
 household = { word = "talous|tavara/12", many = true }
 light_sources = { word = "valon|lähde/48*F", many = true }
-materials = { word = "materiaali/6", many = true }
+materials = { word = "materiaali/5", many = true }
 melee_weapons = { word = "lähi|ase/48", many = true }
 miscellaneous = { word = "sekalainen/38", many = true, forms = { label = "Sekalaista" } }
 missile_weapons = { word = "ampuma-ase/48", many = true }
@@ -21,5 +21,5 @@ rings = { word = "sormus/39", many = true }
 rods = { word = "valtikka/14*A", many = true }
 scrolls = { word = "käärö/1", many = true }
 shields = { word = "kilpi/7*E", many = true }
-tools = { word = "työ|kalu/2", many = true }
+tools = { word = "työ|kalu/1", many = true }
 wands = { word = "taika|sauva/9", many = true }

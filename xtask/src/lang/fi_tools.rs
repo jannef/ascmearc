@@ -158,7 +158,7 @@ fn between<'a>(text: &'a str, open: &str, close: &str) -> Option<&'a str> {
 }
 
 /// `word` without its `/class` mark, and the mark.
-fn split_mark(word: &str) -> (&str, Option<&str>) {
+pub fn split_mark(word: &str) -> (&str, Option<&str>) {
     match word.rfind('/') {
         Some(slash) => (&word[..slash], Some(&word[slash + 1..])),
         None => (word, None),

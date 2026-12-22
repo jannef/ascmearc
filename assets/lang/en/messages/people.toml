@@ -43,7 +43,7 @@ escort_wields = "{who:The} wield{who:s} {what:the}."
 escorts_refuse = "{who:And} will not go looking for a fight."
 failed = "Failed."
 # A failed escort quest: `who`, the escort.
-failed_dead = "Failed: {who:The} is dead."
+failed_dead = "Failed: {who:the} is dead."
 gain_experience = "You gain {xp:bare} experience."
 # The player gives an escort something: `what`, one of the stack.
 give_escort = "You give {what:the} to {who:the}."

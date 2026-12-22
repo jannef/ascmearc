@@ -26,6 +26,7 @@ mod lines;
 mod mods;
 mod neutral;
 mod registers;
+mod rules;
 mod words;
 
 use crate::workspace_root;
@@ -617,6 +618,9 @@ pub fn check(langs: &BTreeMap<String, LangFiles>, strict: &[String]) -> Report {
             &mut report,
         );
         check_lexicon(code, files, language.morphology(), &mut report);
+        if code == rules::FINNISH {
+            rules::check_finnish_words(files, &mut report);
+        }
         let registers = language.registers();
         let unknown =
             (registers.groups()).filter(|(_, register)| registers.get(register).is_none());
@@ -669,7 +673,8 @@ fn check_entries(
             let english_roles = (source.filter(|_| !is_english)).map(|s| s.template.roles());
             let problems =
                 shape_problems(&entry.template, english_roles.as_deref(), forms, numbers);
-            for problem in problems {
+            for problem in (problems.into_iter()).chain(rules::text_problems(code, &entry.template))
+            {
                 report.errors.push(format!("{code}: {id}: {problem}"));
             }
             if let Some(src) = source.filter(|_| !is_english) {
