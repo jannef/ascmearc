@@ -1,6 +1,6 @@
 //! Classes and their abilities (docs/dev/character.md).
 
-mod ascetic;
+pub(in crate::world) mod ascetic;
 mod charge;
 pub(in crate::world) mod class;
 mod class_ability;

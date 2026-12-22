@@ -5,7 +5,8 @@
 //! together, Light-footed spent by one action), no draw while no rank qualifies, the three
 //! talents, the menu's rows, and the news of a rank that teaches one.
 
-use super::weapon_ability::Fired;
+use super::blow::Made;
+use super::powers::{Moments, Situation};
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::combat::{Category, Strike};
@@ -594,24 +595,28 @@ fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
     }
     assert!(landed && severity(&w, post, "staggered") == 1);
     // Staggering fist and Trip, on a critical: fired as the critical line fires them.
-    let fired = |w: &World, skill: &str, style: &str| Fired {
+    let fired = |w: &World, skill: &str, style: &str| Situation {
+        owner: player,
+        moment: Moments::on(Trigger::Critical),
         other: post,
-        kind: AttackKind::Melee,
-        skills: AttackSkills {
-            skill: w.content().weapon_skills().id(skill),
-            style: w.content().weapon_skills().id(style),
-        },
+        made: Made::handless(
+            AttackKind::Melee,
+            AttackSkills {
+                skill: w.content().weapon_skills().id(skill),
+                style: w.content().weapon_skills().id(style),
+            },
+        ),
         blow: None,
     };
     let mut w = world("#####\n#@p.#\n#####\n");
     values(&mut w, player, &[("serpent_style", 40)]);
     let f = fired(&w, "unarmed", "serpent_style");
-    w.weapon_trigger(player, Trigger::Critical, f, &mut Vec::new());
+    w.trigger(f, &mut Vec::new());
     assert_eq!(severity(&w, post, "staggered"), 1);
     let mut w = world("#####\n#@p.#\n#####\n");
     values(&mut w, player, &[("staff_fighter", 40)]);
     let f = fired(&w, "staves", "staff_fighter");
-    w.weapon_trigger(player, Trigger::Critical, f, &mut Vec::new());
+    w.trigger(f, &mut Vec::new());
     assert_eq!(severity(&w, post, "pinned"), 1, "a turn");
     // Trip through a real critical: a staff that threatens on every roll.
     let mut w = world("#####\n#@p.#\n#####\n");
@@ -627,7 +632,7 @@ fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
     let mut w = world("#####\n#@p.#\n#####\n");
     values(&mut w, player, &[("marksman", 40)]);
     let f = fired(&w, "bows", "marksman");
-    w.weapon_trigger(player, Trigger::Critical, f, &mut Vec::new());
+    w.trigger(f, &mut Vec::new());
     assert!((1..=3).contains(&severity(&w, post, "pinned")));
 }
 

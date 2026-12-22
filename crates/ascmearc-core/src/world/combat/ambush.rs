@@ -14,12 +14,13 @@
 //! Sworn foe is here too: against a creature whose type carries a sworn tag, the player's attacks
 //! hit likelier and do more damage.
 
-use super::weapon_ability::Fired;
-use crate::action::{AttackKind, Event};
+use super::blow::Made;
+use super::powers::{Moments, Situation};
+use crate::action::Event;
 use crate::combat::{Blow, Profile};
 use crate::content::{Trait, Trigger, WeaponSkillId};
 use crate::skills::Use;
-use crate::world::{ActorId, AttackSkills, World};
+use crate::world::{ActorId, World};
 
 impl World {
     /// Whether `attacker` sneak-attacks `target`, a blow or (`missile`) not (tests ask it;
@@ -197,26 +198,27 @@ impl World {
     }
 
     /// The `sneak_attack` weapon-ability trigger (Knife in the dark, Hunter's shot): `blow`, an
-    /// attack of `kind` by `attacker` on `target` made with `skills`, was `unseen` (it is
+    /// attack by `attacker` on `target` `made` so, was `unseen` (it is
     /// [`World::sneaks`]) and hit. Raised after the attack's own line and its `hit` triggers, before
     /// the damage is dealt, as they are.
     pub(in crate::world) fn sneak_trigger(
         &mut self,
         (attacker, target): (ActorId, ActorId),
-        (kind, skills): (AttackKind, AttackSkills),
+        made: Made,
         (unseen, blow): (bool, Blow),
         events: &mut Vec<Event>,
     ) {
         if !unseen || !blow.strike.is_hit() {
             return;
         }
-        let fired = Fired {
+        let fired = Situation {
+            owner: attacker,
+            moment: Moments::on(Trigger::SneakAttack),
             other: target,
-            kind,
-            skills,
+            made,
             blow: Some(blow),
         };
-        self.weapon_trigger(attacker, Trigger::SneakAttack, fired, events);
+        self.trigger(fired, events);
     }
 
     /// `profile` of an attack by `attacker` at `target`, with Sworn foe's to-hit and damage when

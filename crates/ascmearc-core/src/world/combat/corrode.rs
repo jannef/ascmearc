@@ -29,14 +29,14 @@
 //! roll, only the material's draw ([`World::spell_eats_gear`]). Item damage is kept for the
 //! player's pack alone, so a creature's gear is never eaten.
 
-use super::blow::Made;
 use super::item_damage::Harmed;
-use crate::action::AttackKind;
-use crate::content::{CorrodesWhat, ItemHarm};
+use super::powers::{CombatPower, Moments, Situation, Ways};
+use crate::action::Event;
+use crate::content::{Corrodes, CorrodesWhat, ItemHarm};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
 use crate::rng::draw;
-use crate::world::{ActorId, World};
+use crate::world::World;
 
 /// The chance in percent that harm of `chance` reaches the gear of one who resists its damage
 /// type by `resistance` percent: halved (rounded down) for any resistance at all.
@@ -82,33 +82,46 @@ pub(super) const fn lines(kind: ItemHarm) -> Lines {
     }
 }
 
-impl World {
-    /// A melee hit by `attacker`, `made` so, landed on `target`: the harm of either reaches the
-    /// player's gear, as the module docs say.
-    pub(super) fn corrode(&mut self, (attacker, target): (ActorId, ActorId), made: Made) {
-        let player = self.state.player;
-        if made.kind != AttackKind::Melee || self.state.death.is_some() {
-            return;
+/// A creature type's harm to the player's gear.
+#[derive(Debug)]
+pub(super) struct Corrode(pub(super) Corrodes);
+
+impl CombatPower for Corrode {
+    /// Its filth after its own hit, its blood after a hit on it.
+    fn when(&self) -> Moments {
+        match self.0.what {
+            CorrodesWhat::Armour => Moments::HARM_DONE,
+            CorrodesWhat::Weapon => Moments::HARM_TAKEN,
+            CorrodesWhat::Both => Moments::HARM_DONE.and(Moments::HARM_TAKEN),
         }
-        let (bearer, what) = if target == player {
-            (attacker, CorrodesWhat::Armour)
-        } else if attacker == player {
-            (target, CorrodesWhat::Weapon)
-        } else {
-            return;
-        };
-        let harm =
-            (self.actor_or_fallen(bearer)).and_then(|a| self.content.creature(a.creature).corrodes);
-        let Some(harm) = harm.filter(|a| a.what.eats(what)) else {
-            return;
+    }
+
+    fn how(&self) -> Ways {
+        Ways::MELEE
+    }
+
+    fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
+        if on.other == world.state.player && on.owner != on.other {
+            world.corrode(self.0, on);
+        }
+    }
+}
+
+impl World {
+    /// `harm` of `on`'s owner reaches the player's gear, by the melee hit `on` (module docs).
+    fn corrode(&mut self, harm: Corrodes, on: &Situation) {
+        let player = self.state.player;
+        let what = match on.moment {
+            Moments::HARM_DONE => CorrodesWhat::Armour,
+            _ => CorrodesWhat::Weapon,
         };
         let resistance = (self.content.damage_type_id(harm.kind.id()))
             .map_or(0, |t| self.resistances_of(player).get(Some(t)));
-        let mut rng = draw!(self, "corrode/{}", self.state.actors.key(bearer));
+        let mut rng = draw!(self, "corrode/{}", self.state.actors.key(on.owner));
         if !rng.chance(chance(harm.chance, resistance)) {
             return;
         }
-        let struck = (self.state.player()).struck_with(made.hand);
+        let struck = (self.state.player()).struck_with(on.made.hand);
         let exposed = self.exposed(what, struck);
         if exposed.is_empty() {
             return;

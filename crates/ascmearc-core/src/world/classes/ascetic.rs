@@ -24,14 +24,15 @@
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Blow;
-use crate::content::{ActionKind, ObjectId, Role, TrapId};
+use crate::content::{ActionKind, Content, ResourceCost, Role, TrapId};
 use crate::geom::Dir;
 use crate::lang::{MessageId, Msg, Phrase};
 use crate::msg;
 use crate::talent::PalmBlow;
 use crate::world::combat::fight;
 use crate::world::combat::melee::{Leaves, MeleeAttack, MeleeBlow};
-use crate::world::{ActorId, AttackSkills, Spent, World};
+use crate::world::combat::powers::{CombatPower, Moments, Situation, Ways};
+use crate::world::{Actor, ActorId, AttackSkills, Spent, World};
 
 // --- Roundhouse -------------------------------------------------------------------------
 
@@ -106,26 +107,52 @@ impl World {
 
 // --- Diamond soul's catch ----------------------------------------------------------------
 
+/// Diamond soul's catch, with what it costs.
+#[derive(Debug)]
+pub(in crate::world) struct Catch(ResourceCost);
+
+impl Catch {
+    /// `actor`'s, if its talents have it.
+    pub(in crate::world) fn of(actor: &Actor, content: &Content) -> Option<Self> {
+        actor.talent_mods(content).martial.catch_missiles.map(Self)
+    }
+}
+
+impl CombatPower for Catch {
+    fn when(&self) -> Moments {
+        Moments::AVERT
+    }
+
+    fn how(&self) -> Ways {
+        Ways::MISSILE
+    }
+
+    fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
+        let noun = on.made.with.map_or_else(
+            || fight::word("missile"),
+            |o| Phrase::id(format!("object:{}", world.content.object(o).id)),
+        );
+        if world.caught_missile(on.owner, self, noun, events) {
+            on.blow = Some(Blow::missed(None));
+        }
+    }
+}
+
 impl World {
     /// Diamond soul's catch: a missile (a shot or a throw, `resolve`; a trap's, `trap_strikes`)
-    /// that hit actor `target` is caught, if it has the catch (`catch_missiles`), holds no
-    /// weapon and no shield, and holds its cost (a point of stamina), which is spent by itself. The
+    /// that hit actor `target` is caught by its `catch`, if it holds no weapon and no
+    /// shield, and holds its cost (a point of stamina), which is spent by itself. The
     /// hit is then a miss, the missile's flight ends on the target's cell, where it falls
     /// (`caught`), and the player is told after the attack's own words: "You pluck the arrow
     /// from the air." (`noun`, what flew). Returns whether it was caught. No draw.
-    pub(super) fn caught_missile(
+    fn caught_missile(
         &mut self,
         target: ActorId,
+        &Catch(cost): &Catch,
         noun: Phrase,
         events: &mut Vec<Event>,
     ) -> bool {
         let Some(me) = self.state.actors.get(&target) else {
-            return false;
-        };
-        if me.rare().talents.is_empty() {
-            return false;
-        }
-        let Some(cost) = me.talent_mods(&self.content).martial.catch_missiles else {
             return false;
         };
         if me.weapon_item(&self.content).is_some() || me.shield_item(&self.content).is_some() {
@@ -139,29 +166,6 @@ impl World {
             (self.action.news).push(Msg::new(msg::classes::PLUCK_FROM_AIR).role("missile", noun));
         }
         true
-    }
-
-    /// `blow`, a shot or throw (`missile`) made `with` an object at actor `target`, as it
-    /// stands once Diamond soul's catch has had its say (`resolve`'s one line): a hit caught is
-    /// a plain miss.
-    pub(in crate::world) fn caught_shot(
-        &mut self,
-        target: ActorId,
-        (missile, with): (bool, Option<ObjectId>),
-        blow: Blow,
-        events: &mut Vec<Event>,
-    ) -> Blow {
-        if !missile || !blow.strike.is_hit() {
-            return blow;
-        }
-        let noun = with.map_or_else(
-            || fight::word("missile"),
-            |o| Phrase::id(format!("object:{}", self.content.object(o).id)),
-        );
-        if self.caught_missile(target, noun, events) {
-            return Blow::missed(None);
-        }
-        blow
     }
 
     /// `blow`, trap `trap`'s at actor `target`, a missile if it `flew`, as it stands once
@@ -178,8 +182,12 @@ impl World {
         if !flew || !blow.strike.is_hit() {
             return blow;
         }
+        let me = self.state.actors.get(&target);
+        let Some(catch) = me.and_then(|me| Catch::of(me, &self.content)) else {
+            return blow;
+        };
         let noun = self.content.trap_noun_phrase(trap);
-        if self.caught_missile(target, noun, events) {
+        if self.caught_missile(target, &catch, noun, events) {
             return Blow::missed(None);
         }
         blow

@@ -8,7 +8,7 @@
 //!   [`Trigger::SpellBlocked`] for the target, with what it holds (`cast.rs::cast_single`, the
 //!   one place a spell's attack roll is made). A miss by Parry or Dexterity, a fumble, and every
 //!   spell with no attack roll (bursts, cones, lines, hexes asking a check) raise nothing.
-//! - **Effect**: [`WeaponDoes::ReflectSpell`] in [`World::weapon_trigger`], the one place triggered
+//! - **Effect**: [`WeaponDoes::ReflectSpell`] in [`World::trigger`], the one place triggered
 //!   abilities fire, only marks the reflector ([`World::count_reflection`]) while its `per_turn` cap
 //!   allows; the cast code then casts the spell again ([`World::turn_back`]): from the reflector's
 //!   cell back along the way it came (cells it flew through empty) at its caster, with the
@@ -27,8 +27,9 @@
 //! [`Trigger::SpellBlocked`]: crate::content::Trigger::SpellBlocked
 //! [`WeaponDoes::ReflectSpell`]: crate::content::WeaponDoes::ReflectSpell
 
+use super::blow::Made;
 use super::fight::creature;
-use super::weapon_ability::Fired;
+use super::powers::{Moments, Situation};
 use crate::action::{AttackKind, Event, SpellShape};
 use crate::combat::{Blow, Category};
 use crate::content::{Shape, SpellData, Trigger};
@@ -111,13 +112,14 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Option<Turned<'s>> {
         self.reflection.turning = None;
-        let fired = Fired {
+        let fired = Situation {
+            owner: reflector,
+            moment: Moments::on(Trigger::SpellBlocked),
             other: caster,
-            kind: AttackKind::Spell,
-            skills: self.held_skills(reflector),
+            made: Made::handless(AttackKind::Spell, self.held_skills(reflector)),
             blow: Some(Blow::missed(Some(Category::Shield))),
         };
-        self.weapon_trigger(reflector, Trigger::SpellBlocked, fired, events);
+        self.trigger(fired, events);
         self.reflection.turning.take().filter(|&r| r == reflector)?;
         let back = (path.iter().rev().skip(1).copied()).chain([here]).collect();
         Some(Turned {

@@ -18,8 +18,8 @@
 //! An animated thing carries only what it is, and a mimic what is inside it: neither is ever
 //! robbed. No deed: plunder taken in a fight is no theft (`steal.rs::got_away_with`).
 
-use super::blow::Made;
-use crate::action::AttackKind;
+use super::powers::{CombatPower, Moments, Situation, Ways};
+use crate::action::Event;
 use crate::combat::Blow;
 use crate::content::{Pilfer, Power};
 use crate::lang::{Msg, Phrase};
@@ -28,55 +28,49 @@ use crate::rng::draw;
 use crate::world::turn::phrase::something;
 use crate::world::{ActorId, World};
 
-impl World {
-    /// The player's melee blow `blow`, `made` so, landed on `target`: the Pilfer powers that apply
-    /// to it (module docs).
-    pub(in crate::world) fn pilfer(
-        &mut self,
-        (attacker, target): (ActorId, ActorId),
-        made: Made,
-        blow: Blow,
-    ) {
-        if !blow.strike.is_hit()
-            || attacker != self.state.player
-            || made.kind != AttackKind::Melee
-            || attacker == target
+/// A Pilfer power, of the unique at pack position `item`.
+#[derive(Debug)]
+pub(super) struct Pickpocket {
+    power: Pilfer,
+    item: usize,
+}
+
+impl Pickpocket {
+    pub(super) fn of(item: usize, power: &Power) -> Option<Self> {
+        match *power {
+            Power::Pilfer(power) => Some(Self { power, item }),
+            _ => None,
+        }
+    }
+}
+
+impl CombatPower for Pickpocket {
+    fn when(&self) -> Moments {
+        Moments::BEFORE_HARM
+    }
+
+    fn how(&self) -> Ways {
+        Ways::MELEE
+    }
+
+    fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
+        // The weapon's own works with its blows, a worn one's with its skill's.
+        let works = match self.power.skill {
+            Some(skill) => on.made.skills.skill == Some(skill),
+            None => world.state.player().struck_with(on.made.hand) == Some(self.item),
+        };
+        let another = on.owner == world.state.player && on.other != on.owner;
+        if let Some(blow) = on.blow
+            && another
+            && works
+            && world.state.actors.contains_key(&on.other)
         {
-            return;
-        }
-        for power in self.pilfers_of(made) {
-            if !self.state.actors.contains_key(&target) {
-                return;
-            }
-            self.pilfers(target, power, blow);
+            world.pilfers(on.other, self.power, blow);
         }
     }
+}
 
-    /// The Pilfer powers the player's melee blow `made` so carries: what it wears with the
-    /// blow's skill, and the weapon's own.
-    fn pilfers_of(&self, made: Made) -> Vec<Pilfer> {
-        let content = &self.content;
-        let me = self.state.player();
-        let struck = me.struck_with(made.hand);
-        let mut powers = Vec::new();
-        for (_, item) in me.equipment().items() {
-            let unique = (me.inventory.get(item))
-                .and_then(|s| s.magic()?.unique.as_deref())
-                .and_then(|id| content.unique(id));
-            let Some(Power::Pilfer(p)) = unique.and_then(|u| u.power.as_ref()) else {
-                continue;
-            };
-            let applies = match p.skill {
-                Some(skill) => made.skills.skill == Some(skill),
-                None => struck == Some(item),
-            };
-            if applies {
-                powers.push(*p);
-            }
-        }
-        powers
-    }
-
+impl World {
     /// One Pilfer power `p` of the player's blow `blow`, which hit `target` (module docs).
     fn pilfers(&mut self, target: ActorId, p: Pilfer, blow: Blow) {
         let content = self.content.clone();
