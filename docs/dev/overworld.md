@@ -25,7 +25,7 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
 - **Which place a cell is** is `LevelState::record_at`: a level's chunk record, or on a chunked
   level its chunk's. Every rule that reads a danger, an item level, a temperature, the weather
   over it, or a town reads the place at the cell it acts at; the player's place
-  (`WorldState::here`) decides the sky and light they see. A step into a chunk of another place
+  (`WorldState::here`) decides the sky and light they see. A move into a chunk of another place
   is an arrival there (`World::cross_place`).
 - Sight stops at a chunk not loaded, as at a wall, so nothing perceived lies outside the loaded
   chunks.

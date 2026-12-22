@@ -253,7 +253,7 @@ impl FromStr for Action {
                  ask:DIR:TOPIC, steal:DIR, tame:DIR, throw_voice:X,Y, pray, stance:NAME, vision:ID, skip:DURATION, \
                  weather:clear|overcast|rain|heavy, effect:ID@X,Y[>X,Y], identify[:LETTERS], \
                  afflict:STATUS, drain:N, infect:DISEASE, reveal:ID, quest_roll:ID:TARGET, \
-                 rank:SKILL:N, freeze:X,Y,R, thaw:X,Y,R, zone:KIND@X,Y,R)"
+                 weapon:SKILL:N, freeze:X,Y,R, thaw:X,Y,R, zone:KIND@X,Y,R)"
             )),
         }
     }

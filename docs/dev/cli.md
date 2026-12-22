@@ -59,7 +59,8 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   hashes), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
   `target/music/`; plays nothing (`music.md`).
 - `fuzz <abc | timed> [--minutes N]`: libFuzzer; needs nightly and `cargo-fuzz`; not in CI.
-- `hygiene`: conflict markers, backup files, and any `docs/dev/` file over 400 lines.
+- `hygiene`: conflict markers, backup files, any `docs/dev/` file over 400 lines, and a
+  command that builds an ascmearc-core of its own (`merging.md` "One build of ascmearc-core").
 - `msrv [--install]`, `no-std [--install]`: the `MIT OR Apache-2.0` crates on their
   `rust-version` and on `thumbv7em-none-eabihf` (`releases.md`).
 - `icon [--out DIR]`: every size, `sheet.png`, `.icns`, `.ico`, the web and Linux icons into

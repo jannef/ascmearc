@@ -20,8 +20,8 @@
 //!   floor makes the first with its `<` to the mouth, not back down.
 //! - **The orphan rule** ([`World::drop_orphan_pits`], after an action that changed level, once
 //!   the floors left are forgotten): on an arrival outside every Pit, a record whose `from` level
-//!   is gone or holds no `>` into its Pit is dropped (a Pit opened on an endless floor, left and
-//!   forgotten with its mouth).
+//!   is gone or holds no `>` into its Pit ([`mouth`]) is dropped (a Pit opened on an endless
+//!   floor, left and forgotten with its mouth).
 //! - **The warden**: the portal branch's boss row places each Pit's warden in its hall on
 //!   the last floor (`mapgen::generate_for`). Its death ([`World::seal_pit`], one line in
 //!   `fight.rs::creature_dies`) seals its own Pit and no other: `sealed` is set, and the slain
@@ -44,7 +44,7 @@ use crate::content::{
 };
 use crate::geom::Pos;
 use crate::msg;
-use crate::world::{ActorId, World, WorldState};
+use crate::world::{ActorId, LevelState, World, WorldState};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -135,6 +135,14 @@ impl WorldState {
     }
 }
 
+/// The cell of Pit `s`'s mouth on `level`, if it is there: its `>` into the Pit.
+fn mouth(content: &Content, level: &LevelState, s: u32) -> Option<Pos> {
+    let into = |to: &str| pit_of(content, to) == Some((s, 1));
+    (level.stairs())
+        .find(|link| link.dir == StairsDir::Down && link.to.as_deref().is_some_and(into))
+        .map(|link| link.pos)
+}
+
 /// The integer of the `n`-th Pit opened in the run of `seed`: a key of its own (`pit/<n>`),
 /// never 0.
 fn pit_integer(seed: u64, n: usize) -> u32 {
@@ -195,7 +203,8 @@ impl World {
             if let Some(stairs) = self.content.ids().stairs_down {
                 self.set_terrain(at, stairs);
             }
-            self.state.current_mut().record.stairs.push(StairsLink {
+            let place = self.state.current_mut().record_at_mut(at);
+            place.stairs.push(StairsLink {
                 pos: at,
                 dir: StairsDir::Down,
                 to: Some(to.into()),
@@ -227,7 +236,8 @@ impl World {
     }
 
     /// Sealed Pit `s`'s mouth closes: its `>` on the level it opened on becomes rubble and leads
-    /// nowhere, and the player is told if they stand on that level (module docs).
+    /// nowhere, and the player is told if they stand on that level (module docs). One on a stored
+    /// chunk stays until an arrival that loads it.
     fn close_mouth(&mut self, s: u32) {
         let Some(from) = self.state.pits.get(&s).map(|p| p.from.clone()) else {
             return;
@@ -236,21 +246,18 @@ impl World {
         let Some(level) = self.state.levels.get_mut(&from) else {
             return;
         };
-        let Some(i) = (level.record.stairs.iter()).position(|link| {
-            link.dir == StairsDir::Down
-                && (link.to.as_deref()).and_then(|to| pit_of(&content, to)) == Some((s, 1))
-        }) else {
+        let Some(at) = mouth(&content, level, s).filter(|&at| level.terrain.get(at).is_some())
+        else {
             return;
         };
-        let at = level.record.stairs.remove(i).pos;
+        (level.record_at_mut(at).stairs).retain(|link| link.pos != at);
         let Some(rubble) = content.ids().rubble else {
             return;
         };
-        if self.state.current_level != from {
-            return self.set_terrain_on(&from, [(at, rubble)]);
+        self.set_terrain_on(&from, [(at, rubble)]);
+        if self.state.current_level == from {
+            self.say(msg::levels::STAIR_CRUMBLES);
         }
-        self.set_terrain(at, rubble);
-        self.say(msg::levels::STAIR_CRUMBLES);
     }
 
     /// After an action that changed level, on an arrival outside every Pit: a sealed Pit's mouth
@@ -271,12 +278,7 @@ impl World {
         let content = self.content.clone();
         let levels = &self.state.levels;
         self.state.pits.retain(|&s, pit| {
-            levels.get(&pit.from).is_some_and(|level| {
-                (level.record.stairs.iter()).any(|link| {
-                    link.dir == StairsDir::Down
-                        && (link.to.as_deref()).and_then(|to| pit_of(&content, to)) == Some((s, 1))
-                })
-            })
+            (levels.get(&pit.from)).is_some_and(|level| mouth(&content, level, s).is_some())
         });
     }
 }

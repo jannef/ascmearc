@@ -130,6 +130,7 @@ impl World {
         self.counts.perceivable += u64::from(id == self.state.player && from != to);
         if crossed {
             self.stepped_in(id, to);
+            self.cross_place(id, from, to);
         }
     }
 

@@ -4,21 +4,19 @@
 //! use-tool command ([`World::use_tool`], `items/lamp.rs`), ahead of a lantern.
 //!
 //! Refused, taking no time: no rules file, a smoker not of the rules' race, a smoker who is not
-//! Bloated, deep water. Then a rest of the rules' `seconds` ([`World::keep_at`], stopped as a
+//! Bloated, deep water. Then a rest of the rules' `seconds` ([`World::rest_until`], stopped as a
 //! rest is), and at its end the belly drawn down to `leaves` points above the least of Not
 //! hungry (on an interrupted smoke, the share of the drop the time smoked is), with a draw of the
 //! training stream for a mark in an evenly drawn stat for every `per` points it took.
 
 use crate::action::Event;
-use crate::content::{ActionKind, ItemKind};
+use crate::content::ItemKind;
 use crate::hunger::Hunger;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::stats::Stat;
 use crate::time::GameTime;
-use crate::world::levels::encounter::Watch;
 use crate::world::turn::rest::Ended;
-use crate::world::turn::scratch::Long;
 use crate::world::{Actor, Spent, World};
 
 impl Actor {
@@ -55,25 +53,14 @@ impl World {
         Spent::Smoke(self.state.time + crate::time::Duration::seconds(u64::from(rules.seconds)))
     }
 
-    /// Smokes until `until`: a rest ([`World::keep_at`], healing as a rest heals), then the belly
+    /// Smokes until `until`: a rest ([`World::rest_until`], healing as a rest heals), then the belly
     /// drawn down and the marks (the module docs), the share of them the time smoked is if it
     /// was stopped early.
     pub(in crate::world) fn smoke(&mut self, until: GameTime, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let rules = content.pipe();
         let start = self.state.time;
-        let wait = self.price_of(self.state.player, ActionKind::Wait);
-        self.action.long = Long::Rest;
-        let ended = self.keep_at(
-            events,
-            |w| w.state.time < until,
-            |w, _| {
-                let price = wait.min(w.price_until(until));
-                w.watch_roll(Watch::Rest, price);
-                price
-            },
-        );
-        self.action.long = Long::None;
+        let ended = self.rest_until(until, events);
         let smoked = self.state.time.since(start);
         let text = match ended {
             Ended::Died => return,

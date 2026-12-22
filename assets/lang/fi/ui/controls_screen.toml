@@ -98,6 +98,10 @@ text = "Komennon {name:bare} näppäimet. Vihjeet näyttävät ensimmäisen."
 of = "b0d782"
 text = "{name:bare}: oletusnäppäimet palautettu."
 
+[keys_reset_but]
+of = "ed57bc"
+text = "{name:bare}: oletusnäppäimet palautettu, paitsi {shown:bare} (käytössä muualla)."
+
 [moved]
 of = "ff3202"
 text = "{shown:bare} siirtyi komennolle {to:bare} (oli: {from:bare})."

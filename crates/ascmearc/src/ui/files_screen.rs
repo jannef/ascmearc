@@ -60,7 +60,7 @@ impl FilesScreen {
             Nav::Back => return ScreenAction::Close,
             Nav::Up => self.selected = cursor::up(self.selected, self.rows()),
             Nav::Down => self.selected = cursor::down(self.selected, self.rows()),
-            Nav::Enter if !press.repeat => match self.entries.get(self.selected) {
+            Nav::Enter => match self.entries.get(self.selected) {
                 None => return ScreenAction::Close,
                 Some(entry) => {
                     self.status = Some(match &entry.dir {

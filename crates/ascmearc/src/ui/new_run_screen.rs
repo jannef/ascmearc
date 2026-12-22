@@ -116,7 +116,7 @@ impl NewRunScreen {
         Some(ScenarioPick {
             id: info.id.clone(),
             seed: self.seed(info),
-            shows_seed: matches!(self.seed, Seed::Field(_)),
+            shows_seed: self.types(),
             character: info.character.clone(),
             start: info.start,
         })
@@ -131,6 +131,11 @@ impl NewRunScreen {
         }
     }
 
+    /// Whether the screen has a seed field to type in.
+    pub fn types(&self) -> bool {
+        matches!(self.seed, Seed::Field(_))
+    }
+
     /// Characters the seed field accepts. Letters double as hjkl navigation elsewhere, so with a
     /// seed field the arrow keys navigate and typed characters go to the seed.
     fn accepts(ch: char) -> bool {
@@ -141,7 +146,6 @@ impl NewRunScreen {
         let count = self.scenarios.len();
         if let Seed::Field(seed) = &mut self.seed
             && let Some(ch) = press.text.filter(|ch| Self::accepts(*ch))
-            && !press.repeat
         {
             if seed.chars().count() < MAX_SEED_LEN {
                 seed.push(ch);

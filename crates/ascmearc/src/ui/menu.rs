@@ -151,6 +151,25 @@ impl Press {
         }
     }
 
+    /// The press as a screen gets it: a held key's repeat only moves (the arrows, the page
+    /// keys) and, on a screen that `types`, types and erases; `None` for the repeats of any
+    /// other key, which choose and toggle nothing. A repeated `j` is only a move, never the
+    /// row it names on a lettered list.
+    pub fn heeded(&self, types: bool) -> Option<Self> {
+        let typed = self.edit == Some(Edit::Erase) || self.edit.is_none() && self.text.is_some();
+        if !self.repeat || types && typed {
+            return Some(self.clone());
+        }
+        let moves = matches!(
+            self.nav,
+            Nav::Up | Nav::Down | Nav::Left | Nav::Right | Nav::NextPage | Nav::PrevPage
+        );
+        moves.then(|| Self {
+            text: None,
+            ..self.clone()
+        })
+    }
+
     /// Whether the press came from the numpad. Its digits are navigation on screens, so
     /// a screen that reads a typed digit as a choice (a dialogue's topic) leaves these alone;
     /// text fields still type them.

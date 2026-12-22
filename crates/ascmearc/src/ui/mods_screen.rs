@@ -104,8 +104,8 @@ impl ModsScreen {
             Nav::Down if press.shift => self.shift(1),
             Nav::Up => self.selected = cursor::up(self.selected, rows),
             Nav::Down => self.selected = cursor::down(self.selected, rows),
-            Nav::Mark if !press.repeat => self.toggle(),
-            Nav::Enter if !press.repeat => {
+            Nav::Mark => self.toggle(),
+            Nav::Enter => {
                 if self.selected_mod().is_some() {
                     self.toggle();
                 } else {

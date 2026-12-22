@@ -16,7 +16,7 @@ use crate::input::Bindings;
 use crate::settings::{Settings, SettingsStore};
 use crate::{game, graveyard, logging, paths, settings, ui};
 use ascmearc_core::content::Content;
-use ascmearc_core::lang::Arg;
+use ascmearc_core::lang::{Arg, Msg};
 use std::sync::Arc;
 
 /// The start failed, and the player was told why: the binary exits with an error.
@@ -94,7 +94,8 @@ pub struct Prepared {
     settings_store: SettingsStore,
     settings: Settings,
     bindings: Bindings,
-    notice: Option<String>,
+    /// Why the mods turned on could not be used.
+    modless: Option<Msg>,
     run: Option<Game>,
 }
 
@@ -120,7 +121,7 @@ pub fn locate(args: &Args) {
 pub fn prepare(args: &Args) -> Result<Prepared, Failed> {
     logging::maybe_crash_test();
     let (settings_store, settings, bindings) = settings::load_for(args);
-    let (content, notice) = game::load_content(args, &settings).map_err(failed)?;
+    let (content, modless) = game::load_content(args, &settings).map_err(failed)?;
     // A score's warnings never stop it (docs/design/music.md §4.1): they go to the log.
     for warning in content.music().warnings() {
         logging::warn_early(warning.clone());
@@ -138,7 +139,7 @@ pub fn prepare(args: &Args) -> Result<Prepared, Failed> {
         settings_store,
         settings,
         bindings,
-        notice,
+        modless,
         run,
     })
 }
@@ -153,13 +154,17 @@ impl Prepared {
         // Settings that could not be read turn no mods on, so there is never a notice of both.
         let unread = (self.settings_store.notice.as_ref())
             .map(|(text, file)| ui::text::ui_with(*text, &[("file", Arg::text(file.as_str()))]));
+        let modless = (self.modless).map(|why| {
+            let why = ("why", Arg::text(ui::text::ui_msg(why)));
+            ui::text::ui_with(ui::text::mods_screen::MODLESS, &[why])
+        });
         let start = Start {
             content: self.content,
             settings_store: self.settings_store,
             settings: self.settings,
             bindings: self.bindings,
             graveyard,
-            notice: unread.or(self.notice),
+            notice: unread.or(modless),
             run: self.run,
         };
         Client::new(args, start)

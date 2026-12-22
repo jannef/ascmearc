@@ -97,7 +97,7 @@ impl World {
         self.state.ending = Some(Ending {
             turn: self.state.turn,
             time: self.state.time,
-            place: Arg::from(self.state.current().record.name),
+            place: self.here_called(),
             id,
             told,
         });

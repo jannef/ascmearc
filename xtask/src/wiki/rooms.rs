@@ -194,7 +194,7 @@ pub(super) fn special_rooms(content: &Content) -> String {
             let _ = write!(said, " From outside: \"{near}\"");
         }
         if let Some(pervade) = &e.pervade {
-            let _ = write!(said, " Over a whole level: \"{pervade}\"");
+            let _ = write!(said, " Over a whole place: \"{pervade}\"");
         }
         let mut only: Vec<String> = Vec::new();
         if e.cave.is_some() {

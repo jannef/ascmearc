@@ -1,0 +1,24 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Wished for: a gleaming scarlet potion (dev).
+ This is a flask of fire!
+
+
+
+
+
+
+
+                             ┌─ Too close ───────────────────────────┐
+                             │                                       │
+                             │ The fireball may catch you too. Throw │
+                             │       the flask of fire anyway?       │
+                             │                                       │
+                             │          Throw it  (y)                │
+                             │          Aim again  (n)               │
+                             │        > Don't throw it  (Esc)        │
+                             │                                       │
+                             │ ↑/↓ choose  Enter select              │
+                             └───────────────────────────────────────┘

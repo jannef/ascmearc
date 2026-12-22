@@ -9,34 +9,39 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 
-# Cargo resolves features per command: `cargo dev-cli` or `cargo xtask` sees only its
-# own tree, and the game's tree and the tests' dev-dependencies turn on more features in crates
+# Cargo resolves features per command: `cargo dev-cli`, `cargo xtask`, or `cargo test -p
+# ascmearc-core` sees only its own tree, and the whole workspace's turns on more features in crates
 # below ascmearc-core. A feature set that differs anywhere below a crate gives it another
 # fingerprint, so ascmearc-core was built once per tree. The features below are the difference (a
-# dependency's features reach everything built on it, proc macros included); ascmearc-cli and
-# xtask depend on this crate to take them on.
-# Check it after a dependency update: docs/dev/merging.md, "One build of ascmearc-core".
+# dependency's features reach everything built on it, proc macros included); the binaries, xtask,
+# the client, and ascmearc-core's tests depend on this crate to take them on. Each crate named here
+# is itself below them, so it names every feature the workspace turns on in it.
+# `cargo xtask hygiene` checks it: docs/dev/merging.md, "One build of ascmearc-core".
 [dependencies]
-# flate2 -> crc32fast, miniz_oxide -> simd-adler32: default features, as png has them.
-crc32fast = "1"
-simd-adler32 = "0.3"
-# The client (`ascmearc`, which depends on this crate) built once for the window, the terminal and
-# the tests: the window's tree turns these on below it, the terminal's does not (#3530).
 bitflags = { version = "2", features = ["std"] }
-bytemuck = { version = "1", features = ["extern_crate_alloc"] }
+bytemuck = { version = "1", features = ["aarch64_simd", "derive", "extern_crate_alloc", "min_const_generics"] }
+crc32fast = "1"
 libc = { version = "0.2", features = ["extra_traits"] }
-once_cell = { version = "1", features = ["default"] }
-tracing-core = { version = "0.1", features = ["default"] }
-# ascmearc-synth -> libm: `arch` and `default`, as fontdue and naga turn them on in the game's
-# tree (the synthesiser's bits do not depend on them: its crate docs, "Bit-exact everywhere").
+# The synthesiser's bits do not depend on these (its crate docs, "Bit-exact everywhere").
 libm = { version = "0.2", features = ["arch", "default"] }
-# rand_chacha -> ppv-lite86 -> zerocopy.
+num-traits = { version = "0.2", features = ["libm"] }
+once_cell = { version = "1", features = ["default"] }
+simd-adler32 = "0.3"
+smallvec = { version = "1", features = ["const_generics", "const_new", "union"] }
+tracing-core = { version = "0.1", features = ["default"] }
 zerocopy = { version = "0.8", features = ["derive"] }
 
-# Proc macros (serde_derive and thiserror-impl on syn 3) build on this on the host.
+# Its random source does not build for the page.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+getrandom = { version = "0.4", features = ["std", "sys_rng"] }
+
+[target.'cfg(unix)'.dependencies]
+errno = "0.3"
+rustix = { version = "1", features = ["event", "fs", "net", "pipe", "process", "pty", "shm", "stdio", "system", "termios", "time"] }
+
+# Proc macros build on these on the host.
 [build-dependencies]
-syn = { version = "3", features = ["full"] }
-# And the proc macros on syn 2: the tests' tree turns on these two.
+syn = { version = "3", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
 syn2 = { package = "syn", version = "2", features = ["extra-traits", "visit-mut"] }
 
 # The workspace lints (`[workspace.lints]` in the root Cargo.toml) restated, since

@@ -59,7 +59,7 @@ repository = "https://github.com/jannef/ascmearc"
 [workspace.dependencies]
 # Each binary turns the test world on through its own `showcase` feature (docs/dev/campaign.md).
 ascmearc = { path = "crates/ascmearc" }
-ascmearc-assets = { path = "crates/ascmearc-assets", default-features = false }
+ascmearc-assets = { path = "crates/ascmearc-assets" }
 ascmearc-core = { path = "crates/ascmearc-core" }
 ascmearc-audio = { path = "crates/ascmearc-audio" }
 ascmearc-engine = { path = "crates/ascmearc-engine" }
@@ -145,8 +145,11 @@ unwrap_used = "warn"
 private_intra_doc_links = "allow"
 
 # Fast iteration: optimize dependencies (wgpu, the font rasterizer) even in dev builds.
+# Debug info for backtraces alone (function, file, and line): core builds in two thirds of the CPU
+# time and memory (#2632). To see variables in a debugger: `CARGO_PROFILE_DEV_DEBUG=full`.
 [profile.dev]
 opt-level = 1
+debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 3

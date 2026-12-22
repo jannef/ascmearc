@@ -97,8 +97,7 @@ impl World {
     pub(super) fn placed_arrival(&self, to: &str, from: &str) -> Option<Pos> {
         let surface = self.state.levels.get(SURFACE)?;
         let (_, origin) = super::surface::level_at(&self.state, &self.content, to)?;
-        let records = std::iter::once(&surface.record).chain(surface.chunks.values());
-        let back = (records.flat_map(|r| r.stairs.iter()))
+        let back = (surface.stairs())
             .find(|s| s.to.as_deref() == Some(from))
             .map(|s| s.pos);
         let start = (self.content.level(to)?.player_start)

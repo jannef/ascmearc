@@ -54,6 +54,14 @@ What merged work taught, with its best evidence (measured; Ir is callgrind's ins
 
 ## Rejected
 
+### Dev build settings for ascmearc-core, and mapgen as a crate (#2632), 2026-12-22
+
+On Linux, CPU seconds, with line tables only: the library 580 to 650, its tests 1,122 to 1,189 to
+build and 2,452 to 2,801 to run. `lto = "off"`: 475 to 487, 814, and 2,924, so a filtered run gains
+about 480 and the full suite comes out even. 64 codegen units: the library 642. `opt-level = 0`: the
+tests build in 177 but run 1.9 to 2.9 times slower. `opt-level = 2`: 1,316 and 2,225 for the tests.
+mapgen as a crate (not built): 3 % of core's generated code, and it needs `content` (57 %) below it.
+
 ### The title screen's wash on the GPU (#3487, branch `title-wash-gpu-3487`), 2026-12-16
 
 The wash at rest once per layout plus a title branch in `compose_light.wgsl` (+315 lines). On
@@ -110,7 +118,9 @@ On Mac about 11 MB of the fixed memory is ours; Metal's drawing pool (about 85 M
 render encoder), its copy pool (56.5 MB, any `write_buffer`), and about 2.2 MB a command buffer
 (wgpu-core gives each render pass its own; a frame has about 16) are the rest. A frame latency
 of 1 (two drawables) saved one drawable's memory only, and risks lost frames on slower GPUs or
-120 Hz displays. Left: fewer render passes (bloom's are most), no copies a frame (mapped buffers).
+120 Hz displays. No copies a frame (mapped buffers) saves nothing: wgpu copies once itself as it
+makes the device, so the copy pool is there without ours (16 bare passes a frame held 237 MB with
+no copy of ours, 239 MB with one each frame; measured 2026-12-22).
 
 ### Creatures on a task skip their full look (#3272 first draft), 2026-12-12
 
