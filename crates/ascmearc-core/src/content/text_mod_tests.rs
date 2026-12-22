@@ -1,4 +1,4 @@
-//! Text mods (docs/dev/mods.md "Text, looks, and saves"): a mod whose files all lie under `lang/` is
+//! Text mods (docs/dev/mods.md "Presentation and saves"): a mod whose files all lie under `lang/` is
 //! told apart by its paths, merges its language files with the game's by id, and leaves the
 //! fingerprint and the saved mods alone; a mod with content as well pins saves by its content.
 
@@ -123,27 +123,35 @@ fn text_never_moves_the_fingerprint() {
     assert_eq!(fp(&pride), fp(&pride_and_text));
 }
 
-/// Looks pin nothing either: content mods that differ only in a look share a fingerprint, ones
-/// that differ in a creature do not, and a mod of looks alone is no content mod.
+/// Looks, sounds, and music pin nothing either: content mods that differ only in one share a
+/// fingerprint, ones that differ in a creature do not, and a mod of them alone is no content mod.
 #[test]
-fn looks_never_move_the_fingerprint() {
+fn presentation_never_moves_the_fingerprint() {
     let fp = |c: &Content| c.fingerprint_for("ascmearc");
-    let look = |text: &str| ("data/looks/pace.toml".to_string(), text.to_string());
-    let pride_and = |look| {
+    let pride_and = |path: &str, text: &str| {
         let mut files = pride_month();
-        files.push(look);
+        files.push((path.to_string(), text.to_string()));
         files
     };
-    let one = pride_and(look("still = 1"));
-    let mut creature = one.clone();
-    creature[0].1 += "# changed\n";
-    let other = load(&[("pride_month", pride_and(look("still = 2")))]);
-    let one = load(&[("pride_month", one)]);
-    assert_eq!(fp(&one), fp(&other));
-    assert_ne!(fp(&one), fp(&load(&[("pride_month", creature)])));
-    let alone = load(&[("looks", vec![look("still = 1")])]);
-    assert!(alone.content_mods().is_empty());
-    assert_eq!(fp(&alone), fp(&crate::test_support::builtin()));
+    let plain = load(&[("pride_month", pride_month())]);
+    for path in [
+        "data/looks/pace.toml",
+        "data/sounds/map.toml",
+        "music/tune.abc",
+    ] {
+        let one = pride_and(path, "a = 1");
+        let mut creature = one.clone();
+        creature[0].1 += "# changed\n";
+        let other = load(&[("pride_month", pride_and(path, "a = 2"))]);
+        let one = load(&[("pride_month", one)]);
+        assert_eq!(fp(&one), fp(&other), "{path}");
+        assert_eq!(fp(&one), fp(&plain), "{path}");
+        let creature = load(&[("pride_month", creature)]);
+        assert_ne!(fp(&one), fp(&creature), "{path}");
+        let alone = load(&[("alone", vec![(path.into(), "a = 1".into())])]);
+        assert!(alone.content_mods().is_empty(), "{path}");
+        assert_eq!(fp(&alone), fp(&crate::test_support::builtin()), "{path}");
+    }
 }
 
 /// A text mod can add a language (design §11, since L8 reads every language under `lang/`): the

@@ -257,7 +257,8 @@ content! {
         pub(super) mods: Vec<ModStamp>,
         /// Those of them with a file a rule reads: the ones saves and replays record.
         pub(super) content_mods: Vec<ModStamp>,
-        /// A hash of the content files those mods supplied (not their text), for the fingerprint.
+        /// A hash of the content files those mods supplied (not their presentation), for
+        /// the fingerprint.
         pub(super) mod_digest: u64,
     }
 

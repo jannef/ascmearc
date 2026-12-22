@@ -72,7 +72,7 @@ struct HeaderOut<'a> {
     game_version: &'a str,
     content_fingerprint: u64,
     mapgen_version: u32,
-    /// The content mods the run was played with, in order. Mods of text and looks alone are
+    /// The content mods the run was played with, in order. Mods of presentation alone are
     /// never listed: a save loads with or without them.
     mods: &'a [ModStamp],
     /// The state's campaign and scenario; the save carries the campaign's content fingerprint.

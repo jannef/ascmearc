@@ -2,10 +2,11 @@
 //! laid wins; a language file merges by id instead. The core reads no mod folder (the binaries
 //! do, `ascmearc-assets`' `mods`): it takes the merged [`ContentFiles`] with the list of mods
 //! laid over them, which a [`Content`] keeps for the saves and replays it makes, and folds into
-//! its fingerprint. A mod whose files are all text (`lang/`) or looks (`data/looks/`) changes how
-//! the game reads or looks, never what a save means: saves, replays, and the fingerprint leave it
-//! out.
+//! its fingerprint. A mod whose files are all presentation (text, looks, sounds, and music)
+//! changes how the game reads, looks, or sounds, never what a save means: saves, replays, and the
+//! fingerprint leave it out.
 
+use super::walk::MUSIC;
 use super::{Content, ContentError, ContentFiles};
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -44,8 +45,8 @@ pub fn describe(mods: &[ModStamp]) -> String {
 /// Where the languages are: a file under it is text, never content.
 const LANG: &str = "lang/";
 
-/// Where the looks are, which only the client reads.
-const LOOKS: &str = "data/looks/";
+/// Where the looks, the sounds, and the music are, which only the client reads.
+const CLIENTS: [&str; 3] = ["data/looks/", "data/sounds/", MUSIC];
 
 /// Whether a mod's file at `path` is text (a language's file, under `lang/`): a mod whose files
 /// all are is a text mod.
@@ -53,10 +54,10 @@ pub fn is_text_path(path: &str) -> bool {
     path.starts_with(LANG)
 }
 
-/// Whether no rule reads a mod's file at `path`: text or a look. By path, never by a flag the mod
-/// sets, so no mod can call itself harmless while it changes a rule.
-fn is_shown_only(path: &str) -> bool {
-    is_text_path(path) || path.starts_with(LOOKS)
+/// Whether no rule reads a mod's file at `path`: text, a look, a sound, or music. By path, never
+/// by a flag the mod sets, so no mod can call itself harmless while it changes a rule.
+fn is_presentation(path: &str) -> bool {
+    is_text_path(path) || CLIENTS.iter().any(|dir| path.starts_with(dir))
 }
 
 /// Whether a language file at `path` merges with the one it is laid over by id, rather than
@@ -76,9 +77,9 @@ impl ContentFiles {
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
     ) {
         let index = self.mods.len();
-        let mut shown_only = true;
+        let mut presentation = true;
         for (path, new) in files {
-            shown_only &= is_shown_only(path);
+            presentation &= is_presentation(path);
             let under = (self.files.get(path)).filter(|_| merges_by_id(path));
             let layers = under.map(|under| {
                 let mut layers = self.layers.get(path).cloned().unwrap_or_else(|| {
@@ -98,7 +99,7 @@ impl ContentFiles {
             }
         }
         self.mods.push(stamp);
-        self.shown_only.push(shown_only);
+        self.presentation.push(presentation);
     }
 
     /// The mods laid over these files, in the order they were laid.
@@ -109,8 +110,8 @@ impl ContentFiles {
     /// Those of the mods that are content mods, with a file a rule reads: what saves and replays
     /// record.
     fn content_mods(&self) -> Vec<ModStamp> {
-        (self.mods.iter().zip(&self.shown_only))
-            .filter(|(_, shown_only)| !**shown_only)
+        (self.mods.iter().zip(&self.presentation))
+            .filter(|(_, presentation)| !**presentation)
             .map(|(stamp, _)| stamp.clone())
             .collect()
     }
@@ -122,8 +123,9 @@ impl ContentFiles {
     }
 
     /// A hash (64-bit FNV-1a) of every content file a mod supplied, path and text as merged:
-    /// the part of the content the mods made, for the fingerprint. Text and looks are left
-    /// out, a content mod's too: they change how the game reads or looks, never what a save means.
+    /// the part of the content the mods made, for the fingerprint. Presentation is left
+    /// out, a content mod's too: it changes how the game reads, looks, or sounds, never what a
+    /// save means.
     fn mod_digest(&self) -> u64 {
         let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
         let mut feed = |bytes: &[u8]| {
@@ -131,7 +133,7 @@ impl ContentFiles {
                 hash = (hash ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
             }
         };
-        for path in self.origin.keys().filter(|p| !is_shown_only(p)) {
+        for path in self.origin.keys().filter(|p| !is_presentation(p)) {
             feed(path.as_bytes());
             feed(&[0]);
             feed(self.files[path].as_bytes());
