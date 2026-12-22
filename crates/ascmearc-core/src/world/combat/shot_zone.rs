@@ -22,14 +22,11 @@ impl World {
         let Some(me) = self.state.actors.get(&shooter) else {
             return;
         };
-        let content = &self.content;
-        let launcher = me.launcher_item(content).and_then(|i| me.inventory.get(i));
-        let unique = launcher.and_then(|s| content.unique(s.magic()?.unique.as_deref()?));
         let Some(&Power::Zone {
             kind,
             radius,
             turns,
-        }) = unique.and_then(|u| u.power.as_ref())
+        }) = me.launcher_power(&self.content)
         else {
             return;
         };

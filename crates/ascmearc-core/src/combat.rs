@@ -289,40 +289,17 @@ pub struct Profile {
     /// power of the unique weapon it is made with (Inflict; a natural
     /// attack's `on_hit` is read from its creature).
     pub on_hit: Vec<crate::content::OnHit>,
-    /// A hit also strikes whoever stands right behind the one struck, for this percent of the
-    /// damage: the thrust-through of the unique weapon it is made with (Gār's Thrust power,
-    /// `world/combat/thrust.rs`); `None` for every other attack.
-    pub thrust: Option<u8>,
     /// To hit and damage against creatures of a tag, from bane affixes (a bow of orc-bane,
     /// arrows of undead-bane), by tag in the order first met: added where the attack meets its
     /// target (`World::resolve`), only when the target's type carries the tag.
     pub banes: Vec<(String, i32)>,
-    /// The prayer strain its hits take off its wielder: the power of the unique weapon it is
-    /// made with (Scrift's Shrive; `world/combat/shrive.rs`).
-    pub shrive: Option<crate::content::Shrive>,
     /// Damage added once to a hit's roll, after a critical has multiplied it and before the
     /// soak (a Tally's debt paid: `world/combat/tally.rs`).
     pub once: i32,
-    /// What the unique weapon it is made with keeps of the blows its bearer takes (a Tally's
-    /// debt, a Grudge's): read where the attack meets its target (`World::resolve`).
-    pub keeps: Option<crate::content::Keeps>,
-    /// The damage dice and to-hit by the wielder's level of the unique weapon it is made with
-    /// (the Stick's Grows): set in place of its dice where it meets its target
-    /// (`World::resolve`, `world/combat/grows.rs`), and for the player's own attacks shown.
-    pub grows: Option<crate::content::WeaponGrowth>,
-    /// A hit on a foe at full health is a sure critical (Satisfaction's FirstBlood), decided
-    /// where it meets its target (`World::resolve`, `world/combat/first_blood.rs`).
-    pub first_blood: bool,
-    /// Its blows make no noise (the Dierne's Silent power): read where a blow is resolved
-    /// (`World::resolve`).
-    pub silent: bool,
-    /// Its blows spill no blood (the Dierne's Silent power, `blood = false`).
-    pub bloodless: bool,
-    /// What it kills its wielder eats, whole (Gorb's Devour power, `world/combat/devour.rs`).
-    pub devour: bool,
-    /// How far its wielder's hexes on the one it hits spread (Smitte's Spread), in cells: read
-    /// where a blow lands (`World::resolve`, `world/combat/spread.rs`).
-    pub spreads: Option<u8>,
+    /// The power of the unique weapon it is made with, one thrown or shot with too: read by each
+    /// power's rule where the blow has its say (`World::resolve`). Never Inflict or Range, which
+    /// are in the numbers.
+    pub power: Option<crate::content::Power>,
 }
 
 /// What an attack is made with, as data gives it: a weapon (`data/objects.toml`) or a creature's
@@ -450,17 +427,9 @@ impl Profile {
             kinds: attack.kinds,
             riders: Vec::new(),
             on_hit: Vec::new(),
-            thrust: None,
             banes: Vec::new(),
-            shrive: None,
             once: 0,
-            keeps: None,
-            grows: None,
-            first_blood: false,
-            silent: false,
-            bloodless: false,
-            devour: false,
-            spreads: None,
+            power: None,
         }
     }
 
@@ -791,17 +760,9 @@ mod tests {
             kinds: Kinds::NONE,
             riders: Vec::new(),
             on_hit: Vec::new(),
-            thrust: None,
             banes: Vec::new(),
-            shrive: None,
             once: 0,
-            keeps: None,
-            grows: None,
-            first_blood: false,
-            silent: false,
-            bloodless: false,
-            devour: false,
-            spreads: None,
+            power: None,
         }
     }
 

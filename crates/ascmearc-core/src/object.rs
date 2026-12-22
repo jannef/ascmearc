@@ -29,7 +29,9 @@
 
 use crate::color::Rgb;
 use crate::combat::Attack;
-use crate::content::{Content, Cutting, DamageTypeId, MaterialId, ObjectId, Part, Rarity};
+use crate::content::{
+    Content, Cutting, DamageTypeId, MaterialId, ObjectId, Part, Power, Rarity, UniqueDef,
+};
 use crate::item_parts::{self, ItemPart};
 use crate::lang::{Modifier, Phrase, Word};
 use crate::magic::scars::{Scar, Scars};
@@ -265,6 +267,16 @@ impl Stack {
     /// Whether it is a unique item: never harmed, never crafted, never spent.
     pub fn is_unique(&self) -> bool {
         self.rarity() == Rarity::Unique
+    }
+
+    /// The unique item it is, if it is one.
+    pub fn unique<'c>(&self, content: &'c Content) -> Option<&'c UniqueDef> {
+        content.unique(self.magic()?.unique.as_deref()?)
+    }
+
+    /// The power of the unique item it is, if it is one with a power.
+    pub fn power<'c>(&self, content: &'c Content) -> Option<&'c Power> {
+        self.unique(content)?.power.as_ref()
     }
 
     /// Whether the player knows what it does: a normal item always, a magic or rare one once
