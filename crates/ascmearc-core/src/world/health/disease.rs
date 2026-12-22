@@ -243,16 +243,19 @@ impl World {
                 news,
             });
         }
-        // No Toughness left kills, or, spared, a point of it comes back. Else the hit points go
-        // (never the last one unless it kills), and what is left is cut down to the new most.
+        // No Toughness left kills; a point of it comes back first, for one who is spared to live
+        // by. Else the hit points go (never the last one unless it kills), and what is left is
+        // cut down to the new most.
         let of = content.disease_status();
         let harm = if def.kills {
             Harm::Status { of, by, when }
         } else {
             Harm::Spared
         };
-        let wasted = def.kills && no_toughness;
-        if wasted {
+        if def.kills && no_toughness {
+            if let Some(actor) = self.state.actors.get_mut(&id) {
+                actor.edit(&content).rare().damage.mend_one(Stat::Toughness);
+            }
             if !self.spared(id, harm, events) {
                 self.dies(id, by, of, when, events);
                 return false;
@@ -263,9 +266,6 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return false;
         };
-        if wasted {
-            actor.edit(&content).rare().damage.mend_one(Stat::Toughness);
-        }
         actor.hp = actor.hp.min(actor.max_hp());
         // Damage to the mental stats lowers the most mana the same way.
         actor.mana = actor.mana.min(actor.max_mana());

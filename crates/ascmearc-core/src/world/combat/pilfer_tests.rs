@@ -337,3 +337,28 @@ fn a_kick_takes_nothing_with_snaffle_in_hand() {
     assert!(w.state.actors[&foe].hp < 10_000, "the kick landed");
     assert_eq!(at_its_feet(&w), Vec::<String>::new());
 }
+
+#[test]
+fn a_plain_dagger_in_a_grown_hand_takes_nothing_with_snaffle_in_the_main_hand() {
+    let mut w = snaffling();
+    w.apply(&Action::Profane("extra_arm".into()));
+    let arms = [
+        ("main_hand", unique("snaffle")),
+        ("third_hand", object("dagger")),
+    ];
+    equip(&mut w, &arms);
+    let me = w.state.player();
+    let struck = |with| {
+        me.struck_with(
+            w.content(),
+            with,
+            w.skills_of(w.state.player, AttackKind::Melee, with),
+        )
+    };
+    assert_eq!(struck(None), Some(0), "Snaffle's own blow");
+    assert_eq!(
+        struck(CONTENT.object_id("dagger")),
+        None,
+        "the third hand's"
+    );
+}

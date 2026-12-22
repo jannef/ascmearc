@@ -804,3 +804,18 @@ fn a_tick_that_costs_no_hit_points_is_no_harm() {
     let swallowed = w.content().status_id("swallowed");
     assert_eq!(w.death().map(|d| d.of), Some(swallowed));
 }
+
+#[test]
+fn nothing_comes_over_the_dead_player() {
+    let mut w = suffered(&[], 1, 0);
+    let player = w.state.player;
+    let harm = crate::world::combat::fight::Harm::Barbs;
+    assert!(w.hurt(player, 1, harm, &mut Vec::new()));
+    let death = w.death().cloned();
+    let stiffening = w.content().status_id("stiffening").expect("stiffening");
+    let max = w.content().status(stiffening).max;
+    let mut events = Vec::new();
+    w.afflict(player, stiffening, max, None, &mut events);
+    assert_eq!(events, []);
+    assert_eq!(w.death().cloned(), death);
+}

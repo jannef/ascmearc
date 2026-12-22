@@ -62,7 +62,7 @@ impl World {
         blow: Option<&Blow>,
         events: &mut Vec<Event>,
     ) {
-        if kind != AttackKind::Melee || attacker == target {
+        if kind != AttackKind::Melee || attacker == target || self.state.death.is_some() {
             return;
         }
         let Some(status) = self.grip_of(attacker) else {

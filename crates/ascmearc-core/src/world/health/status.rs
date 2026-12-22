@@ -103,6 +103,10 @@ impl World {
         by: Option<ActorId>,
         events: &mut Vec<Event>,
     ) {
+        // Nothing comes over the dead player.
+        if id == self.state.player && self.state.death.is_some() {
+            return;
+        }
         // Immune by its type (an animated thing never bleeds), and a
         // wound's status (Bleeding) takes only where there is blood: never on the bloodless.
         let wound = self.content.status(status).wound.is_some();
