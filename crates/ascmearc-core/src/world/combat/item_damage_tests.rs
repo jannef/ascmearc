@@ -6,7 +6,7 @@ use super::item_damage::Harmed;
 use crate::content::{ContentFiles, ItemHarm};
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::test_support::draws;
+use crate::test_support::{draws, rig};
 use crate::world::classes::class_active_tests::world;
 use crate::world::*;
 
@@ -26,45 +26,34 @@ fn sword_of(material: &str) -> World {
     w
 }
 
-/// What `harm` does to an undamaged sword of `material`.
-fn harmed(material: &str, harm: ItemHarm) -> Harmed {
-    sword_of(material).harm_item(0, harm)
-}
-
 #[test]
-fn a_materials_sure_ends_decide_with_no_draw() {
-    // Adamantium withstands everything, cloth nothing but rust; iron always rusts.
-    for harm in ItemHarm::RESISTED {
-        assert_eq!(harmed("adamantium", harm), Harmed::Withstood, "{harm:?}");
+fn an_item_withstands_harm_by_its_materials_chance() {
+    use ItemHarm::{Acid, Fire, Rust, Work};
+    for (material, harm, percent) in [
+        ("cloth", Acid, 0),
+        ("cloth", Fire, 0),
+        ("cloth", Rust, 100),
+        ("iron", Rust, 0),
+        ("steel", Acid, 20),
+        ("gold", Acid, 95),
+        ("mithril", Rust, 100),
+        ("mithril", Work, 0),
+        ("adamantium", Acid, 100),
+        ("adamantium", Work, 100),
+    ] {
+        let sword = sword_of(material);
+        assert_eq!(sword.withstand(0, harm), percent, "{material}, {harm:?}");
     }
-    assert_eq!(harmed("cloth", ItemHarm::Acid), Harmed::Damaged);
-    assert_eq!(harmed("cloth", ItemHarm::Fire), Harmed::Damaged);
-    assert_eq!(harmed("cloth", ItemHarm::Rust), Harmed::Withstood);
-    assert_eq!(harmed("iron", ItemHarm::Rust), Harmed::Damaged);
 }
 
 #[test]
-fn a_materials_chance_between_is_one_draw_of_it() {
-    // Steel withstands acid 20 in 100, gold 95.
-    let content = sword_of("steel").content().clone();
-    let acid = |id: &str| {
-        let m = content.material_id(id).expect(id);
-        content.material(m).resists().of(ItemHarm::Acid)
-    };
-    assert_eq!((acid("steel"), acid("gold")), (20, 95));
-    for (material, chance) in [("steel", 20), ("gold", 95)] {
-        for withstood in [true, false] {
-            let mut w = sword_of(material);
-            crate::test_support::rig(&mut w, "item_damage/withstands/player", |r| {
-                r.chance(chance) == withstood
-            });
-            let expected = if withstood {
-                Harmed::Withstood
-            } else {
-                Harmed::Damaged
-            };
-            assert_eq!(w.harm_item(0, ItemHarm::Acid), expected, "{material}");
-        }
+fn a_chance_between_is_one_draw_of_it() {
+    for (withstood, came) in [(true, Harmed::Withstood), (false, Harmed::Damaged)] {
+        let mut w = sword_of("steel");
+        rig(&mut w, "item_damage/withstands/player", |r| {
+            r.chance(20) == withstood
+        });
+        assert_eq!(w.harm_item(0, ItemHarm::Acid), came);
     }
 }
 
@@ -73,10 +62,9 @@ fn no_material_withstands_a_failed_attempt_and_the_extremes_draw_nothing() {
     // Mithril withstands rust at 100, but not a failed attempt.
     let mut w = sword_of("mithril");
     let rng = draws(&w);
-    assert!(w.withstands(0, ItemHarm::Rust));
-    assert!(!w.withstands(0, ItemHarm::Work));
-    assert_eq!(draws(&w), rng, "0 and 100 draw nothing");
+    assert_eq!(w.harm_item(0, ItemHarm::Rust), Harmed::Withstood);
     assert_eq!(w.harm_item(0, ItemHarm::Work), Harmed::Damaged);
+    assert_eq!(draws(&w), rng, "0 and 100 draw nothing");
     let worked = w.state.player().inventory[0]
         .worked()
         .cloned()

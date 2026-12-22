@@ -189,7 +189,8 @@ impl World {
     /// Actor `attacker`'s attack that rolls to hit, finding `target` `unaware` of it or not:
     /// if it was, `target` is aware of `attacker` from now on ([`World::aware_of`]); and how the
     /// attack found it, for its words when the attacker is the player ([`Caught`]): asleep;
-    /// unaware; else flat-footed by a status (Stunned). Draws nothing.
+    /// unaware; else flat-footed by a status (Stunned). A sleeper the player struck is kept in
+    /// `action.sleeper_struck`, for the line it wakes with (`den.rs::wake`). Draws nothing.
     pub(in crate::world) fn caught_by(
         &mut self,
         attacker: ActorId,

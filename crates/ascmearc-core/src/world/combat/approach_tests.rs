@@ -5,6 +5,7 @@ use crate::action::AttackKind;
 use crate::noise::{self, Act};
 use crate::object::Stack;
 use crate::test_support::{CONTENT, Scene, run, scene};
+use crate::world::test_casters::{cast_untrained, learn};
 use crate::world::*;
 
 /// A lit hall, and a kobold walled off in a closet at its east end.
@@ -62,6 +63,19 @@ fn steps_unseen_count_to_the_power_s_three_and_a_step_seen_starts_again() {
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(&mut w);
     run(&mut w, "move:W");
+    assert_eq!(w.state.unseen_steps, 0);
+}
+
+#[test]
+fn an_attack_spell_spends_the_steps() {
+    let mut w = hall().without_miscasts().world();
+    shod(&mut w);
+    let foe = kobold(&w);
+    let beside = w.player_pos().step(Dir::E);
+    w.state.actors.get_mut(&foe).expect("kobold").pos = beside;
+    learn(&mut w, "ray_of_frost");
+    w.state.unseen_steps = 3;
+    cast_untrained(&mut w, "ray_of_frost", beside, Some(foe));
     assert_eq!(w.state.unseen_steps, 0);
 }
 

@@ -1333,7 +1333,7 @@ impl World {
             self.wake(id);
             return false;
         }
-        if self.spared(id, harm, events) {
+        if self.undo_death(id, harm, events) {
             return false;
         }
         match harm {
@@ -1374,16 +1374,16 @@ impl World {
         true
     }
 
-    /// Whether something undoes the death `harm` brings actor `id`, asked before any of it: a
-    /// Restore power near it (`restore.rs`), else the player's once in a life, Rise from the ashes
-    /// and the reprieves, but never from starving.
-    pub(in crate::world) fn spared(
+    /// Undoes the death `harm` brings actor `id`, before any of it, by the first that can, spending
+    /// it: a Restore power near it (`restore.rs`), else the player's once in a life, Rise from the
+    /// ashes and the reprieves, but never from starving. Whether it lives.
+    pub(in crate::world) fn undo_death(
         &mut self,
         id: ActorId,
         harm: Harm,
         events: &mut Vec<Event>,
     ) -> bool {
-        self.restored(id, events)
+        self.try_restore(id, events)
             || (id == self.state.player
                 && !matches!(harm, Harm::Starving(_))
                 && (self.rise_from_ashes(events) || self.reprieve(events)))
