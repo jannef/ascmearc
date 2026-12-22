@@ -74,36 +74,36 @@ impl World {
         let difficulty = crate::world::classes::war_cry::threat(me, &content, rules.difficulty);
         let (pos, level) = (me.pos, me.level);
         // Said after the blow's own lines, as a kill's news is.
-        let outer = self.action.held.replace(Vec::new());
-        if wielder == self.state.player {
-            self.say(msg::uniques::ROAR_YOURS);
-        } else if self.perception.sees_actors_at(pos) {
-            let who = self.called_phrase(&self.state.actors[&wielder]);
-            self.say(Msg::new(msg::uniques::ROAR).role("who", who));
-        }
-        let loudness = u32::from(power.noise).min(u32::from(MAX_LOUDNESS));
-        if loudness > 0 {
-            self.spread_noise(Noise {
-                kind: SoundKind::Roar,
-                at: pos,
-                loudness: loudness as u16,
-                maker: Some(wielder),
-            });
-        }
-        let reach = radius2(i32::from(power.radius));
-        let ids = self.state.in_focus(&level);
-        let near: Vec<ActorId> = (self.state.actors.of(&ids))
-            .filter(|a| a.id != wielder && a.pos.dist2(pos) <= reach)
-            .map(|a| a.id)
-            .collect();
-        for id in near {
-            let heard = (self.state.actors.get(&id)).is_none_or(|a| a.mind.heard_roar);
-            if !self.may_strike(wielder, id) || heard || !self.sees_now(id, wielder) {
-                continue;
+        let lines = self.aside(|w| {
+            if wielder == w.state.player {
+                w.say(msg::uniques::ROAR_YOURS);
+            } else if w.perception.sees_actors_at(pos) {
+                let who = w.called_phrase(&w.state.actors[&wielder]);
+                w.say(Msg::new(msg::uniques::ROAR).role("who", who));
             }
-            self.quail(id, wielder, (power, difficulty), events);
-        }
-        let lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
+            let loudness = u32::from(power.noise).min(u32::from(MAX_LOUDNESS));
+            if loudness > 0 {
+                w.spread_noise(Noise {
+                    kind: SoundKind::Roar,
+                    at: pos,
+                    loudness: loudness as u16,
+                    maker: Some(wielder),
+                });
+            }
+            let reach = radius2(i32::from(power.radius));
+            let ids = w.state.in_focus(&level);
+            let near: Vec<ActorId> = (w.state.actors.of(&ids))
+                .filter(|a| a.id != wielder && a.pos.dist2(pos) <= reach)
+                .map(|a| a.id)
+                .collect();
+            for id in near {
+                let heard = (w.state.actors.get(&id)).is_none_or(|a| a.mind.heard_roar);
+                if !w.may_strike(wielder, id) || heard || !w.sees_now(id, wielder) {
+                    continue;
+                }
+                w.quail(id, wielder, (power, difficulty), events);
+            }
+        });
         self.action.news.extend(lines);
     }
 

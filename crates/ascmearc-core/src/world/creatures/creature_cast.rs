@@ -277,30 +277,29 @@ impl World {
         // it says meanwhile is held, then logged. A hurt to the player stops a rest all the same
         // (`rest.rs`, `World::stirs`).
         let far = on != self.state.player && !self.near_player(id) && !self.near_player(on);
-        let outer = far.then(|| self.action.held.replace(Vec::new()));
-        self.say_cast(id, def, on);
-        if !fizzled {
-            let from = events.len();
-            self.spell_goes_off(&cast, (here, at), events);
-            let by = crate::action::SpellCast {
-                by: id,
-                school: def.school,
-            };
-            crate::world::magic::spell::mark_cast(&mut events[from..], here, by);
-        }
-        // The miscast its check drew, if any: in its place, or after it (`miscast.rs`).
-        self.after_cast(
-            id,
-            &cast,
-            crate::world::magic::miscast::Aim::Creature(on),
-            events,
-        );
-        if let Some(outer) = outer {
-            let lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
-            match &mut self.action.held {
-                Some(outer) => outer.extend(lines),
-                None => lines.into_iter().for_each(|line| self.note(line)),
+        let mut goes_off = |w: &mut Self| {
+            w.say_cast(id, def, on);
+            if !fizzled {
+                let from = events.len();
+                w.spell_goes_off(&cast, (here, at), events);
+                let by = crate::action::SpellCast {
+                    by: id,
+                    school: def.school,
+                };
+                crate::world::magic::spell::mark_cast(&mut events[from..], here, by);
             }
+            // The miscast its check drew, if any: in its place, or after it (`miscast.rs`).
+            let aim = crate::world::magic::miscast::Aim::Creature(on);
+            w.after_cast(id, &cast, aim, events);
+        };
+        if !far {
+            goes_off(self);
+            return price;
+        }
+        let lines = self.aside(goes_off);
+        match &mut self.action.held {
+            Some(outer) => outer.extend(lines),
+            None => lines.into_iter().for_each(|line| self.note(line)),
         }
         price
     }

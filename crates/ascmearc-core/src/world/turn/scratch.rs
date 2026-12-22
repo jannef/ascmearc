@@ -40,8 +40,7 @@ pub(in crate::world) struct ActionState {
     /// Notes the action earned: said after its own messages and the news, as notes that do not
     /// stop a rest (an alignment band crossed, `alignment.rs`).
     pub notes: Vec<Msg>,
-    /// While the player strikes a free blow in another's turn: what is said meanwhile, to join
-    /// the news (`free_blow.rs`).
+    /// What is said while an act's lines are held back ([`World::aside`]).
     pub held: Option<Vec<Msg>>,
     /// The sleeper the player's attack found asleep (`surprise.rs`): its waking is said after
     /// the attack's own line ("You hit the sleeping goblin.").

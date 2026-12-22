@@ -56,11 +56,11 @@ impl World {
             pile.remove(i);
         }
         level.set_pile(at, pile);
-        let outer = self.action.held.replace(Vec::new());
         let what = object_phrase(&self.content, food.object);
-        self.say(Msg::new(msg::uniques::DEVOURS).role("what", what));
-        self.consume(&food, burden, true, events);
-        let lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
+        let lines = self.aside(|w| {
+            w.say(Msg::new(msg::uniques::DEVOURS).role("what", what));
+            w.consume(&food, burden, true, events);
+        });
         self.action.news.extend(lines);
     }
 }

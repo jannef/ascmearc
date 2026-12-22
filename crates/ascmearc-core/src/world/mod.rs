@@ -1767,8 +1767,7 @@ impl World {
 
     /// Logs a message: a template's (`msg::doors::LOCKED`, or a [`Msg`] with its roles), or
     /// finished text, a literal line until its subsystem is converted (`docs/dev/localization.md`).
-    /// It stops a rest. While the player strikes in another's turn (a free blow, `free_blow.rs`),
-    /// it is held instead, to be said with the news after that turn's reports.
+    /// It stops a rest. Inside a [`World::aside`] it is held instead.
     fn say(&mut self, msg: impl Into<Msg>) {
         if let Some(held) = &mut self.action.held {
             held.push(msg.into());
@@ -1776,6 +1775,22 @@ impl World {
         }
         self.note(msg);
         self.counts.said += 1;
+    }
+
+    /// Does `act` and returns what is said meanwhile, unsaid: the caller gives it its place. Inside
+    /// another, the outer one goes on where it was.
+    fn aside(&mut self, act: impl FnOnce(&mut Self)) -> Vec<Msg> {
+        let outer = self.action.held.replace(Vec::new());
+        act(self);
+        std::mem::replace(&mut self.action.held, outer).unwrap_or_default()
+    }
+
+    /// Does `act`, and what is said meanwhile joins the news, or what an outer
+    /// [`World::aside`] holds.
+    fn told_after(&mut self, act: impl FnOnce(&mut Self)) {
+        let lines = self.aside(act);
+        let action = &mut self.action;
+        (action.held.as_mut().unwrap_or(&mut action.news)).extend(lines);
     }
 
     /// Says `why` the player's action is refused: it takes no time.
