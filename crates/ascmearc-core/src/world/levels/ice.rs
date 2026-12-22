@@ -437,9 +437,8 @@ impl World {
         self.update_leaves();
     }
 
-    /// Actor `id` steps from `from` onto `to` on the player's level: decides whether ice there
-    /// holds it (it may break through), before the step is priced and taken. See the module
-    /// docs.
+    /// Actor `id` sets its weight on `to`, stepping from `from` on the player's level, before the
+    /// step is priced and taken: ice there holds it, or breaks. See the module docs.
     pub(in crate::world) fn tread(&mut self, id: ActorId, from: Pos, to: Pos) -> Footing {
         // The weightless put nothing on the ice.
         if self.has_trait(id, Trait::Weightless) {
@@ -609,7 +608,7 @@ impl World {
 
     /// The Swim check of a player who plunged in, trained in it (no draw otherwise): Toughness and
     /// [`Effect::Swim`] against the `[plunge]` difficulty of
-    /// `data/rules/tuning.toml`. Whether it was made; a mark either way.
+    /// `data/rules/tuning.toml`. Whether it was made, which it then says; a mark either way.
     fn keeps_afloat(&mut self) -> bool {
         let content = self.content.clone();
         let me = self.state.player();

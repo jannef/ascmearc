@@ -31,7 +31,7 @@ impl Unmade<'_> {
 
 impl World {
     /// Commits level `unmade`: a generated one's contents drawn for the run as it is now, then
-    /// the level put in the state.
+    /// the level put in the state and its shops stocked.
     pub(in crate::world) fn commit(&mut self, unmade: Unmade<'_>) {
         let content = self.content.clone();
         let template = match unmade {
