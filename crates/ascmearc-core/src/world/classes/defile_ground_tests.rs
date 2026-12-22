@@ -3,9 +3,9 @@
 //! `desecrate` on every use, an altar taken before the ground, and a save.
 
 use crate::alignment::Score;
-use crate::content::{ContentFiles, CreatureSpawn, LevelKind};
+use crate::content::{CreatureSpawn, LevelKind};
 use crate::piety::Piety;
-use crate::test_support::{run, said_text as said};
+use crate::test_support::{Scene, run, said_text as said, scene};
 use crate::world::*;
 
 /// Two rooms joined by a door at (8, 2); the player at (6, 3), so the wall and the door stand
@@ -28,48 +28,13 @@ fn west_cells(least_x: i32) -> Vec<Pos> {
         .collect()
 }
 
-/// The built-in content with [`HALL`] (`header` added to its level file: an `effect`, a
-/// `[[room]]`; `A` an altar cell by `altar`), edited by `edit` (on the files), and a human
-/// priestess of `faith` at Neutral, piety 0, holding both rites with mana to spare.
-fn priest_with(
-    header: &str,
-    altar: &str,
-    faith: &str,
-    edit: impl FnOnce(&mut ContentFiles),
-) -> World {
-    // No Spellcraft check after a cast: Defile always goes off.
-    let mut files = crate::world::magic::caster_tests::files();
-    let map = if altar.is_empty() {
-        HALL.to_string()
-    } else {
-        HALL.replacen("#.....@.#", "#....A@.#", 1)
-    };
-    let altar = if altar.is_empty() {
-        String::new()
-    } else {
-        format!("\"A\" = {altar}\n")
-    };
-    // A `[[room]]` goes after the legend, a top-level key before the map.
-    let (header, rooms) = match header.starts_with("[[") {
-        true => ("", header),
-        false => (header, ""),
-    };
-    files.insert(
-        "levels/test_defile.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\n{header}map = '''\n{map}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"+\" = \"door_closed\"\n{altar}{rooms}"
-        ),
-    );
-    files.insert(
-        "scenarios/test_defile.toml",
-        "name = \"T\"\nstart_level = \"test_defile\"\n\
-         character = { race = \"human\", class = \"priest\" }\n",
-    );
-    edit(&mut files);
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_defile", None).expect("world");
+/// A human priestess of `faith` at Neutral, piety 0, in `hall`, holding both rites, which always
+/// go off, with mana to spare.
+fn priest_in(hall: Scene, faith: &str) -> World {
+    let mut w = (hall.without_miscasts())
+        .legend('+', "terrain = \"door_closed\"")
+        .character("human,priest")
+        .world();
     let faith = w.content.faiths().id(faith).expect("a faith");
     w.state.progress.piety.insert(faith, Piety::new(0));
     // Leaning one point to the faith's side: the rite is held by the sign of the alignment.
@@ -89,7 +54,7 @@ fn priest_with(
 }
 
 fn priest(header: &str) -> World {
-    priest_with(header, "", "dark", |_| {})
+    priest_in(scene(HALL).level(header), "dark")
 }
 
 fn cursed(w: &World) -> crate::content::RoomEffectId {
@@ -184,12 +149,13 @@ fn defile_is_refused_where_it_cannot_curse() {
 
 #[test]
 fn cursing_a_towns_ground_turns_the_town() {
-    let mut w = priest_with("", "", "dark", |files| {
-        files.insert(
+    let mut w = priest_in(
+        scene(HALL).file(
             "data/towns/test_town.toml",
-            "[[town]]\nid = \"test_town\"\nname = \"Testwīc\"\nlevels = [\"test_defile\"]\nfaction = \"peaceful\"\n",
-        );
-    });
+            "[[town]]\nid = \"test_town\"\nname = \"Testwīc\"\nlevels = [\"scene\"]\nfaction = \"peaceful\"\n",
+        ),
+        "dark",
+    );
     // It asks first; bare ground elsewhere asks nothing.
     let defile = crate::ability::Ability::Spell(w.content.spell_id("defile").expect("Defile"));
     assert!(w.perception().rite_turns_town(defile));
@@ -248,12 +214,9 @@ fn the_dead_rise_on_defiled_ground_and_consecrate_lifts_it() {
 
 #[test]
 fn an_altar_is_taken_before_the_ground() {
-    let mut w = priest_with(
-        "",
-        "{ terrain = \"altar\", faith = \"mynster\" }",
-        "dark",
-        |_| {},
-    );
+    let hall = scene(&HALL.replacen("#.....@.#", "#....A@.#", 1));
+    let altar = "terrain = \"altar\", faith = \"mynster\"";
+    let mut w = priest_in(hall.legend('A', altar), "dark");
     run(&mut w, "use:defile");
     assert!(
         said(&w, "The altar's light changes. No god holds it now."),
@@ -269,9 +232,7 @@ fn an_altar_is_taken_before_the_ground() {
 
 #[test]
 fn the_reach_is_data() {
-    let mut w = priest_with("", "", "dark", |files| {
-        files.replace_in_table("prayer", "reach = 4", "reach = 2");
-    });
+    let mut w = priest_in(scene(HALL).edit("prayer", "reach = 4", "reach = 2"), "dark");
     run(&mut w, "use:defile");
     let [room] = w.state.current().rooms() else {
         panic!("one room");
@@ -285,6 +246,6 @@ fn defiled_ground_is_saved() {
     run(&mut w, "use:defile");
     let json = serde_json::to_string(&w.state).expect("saves");
     let back: WorldState = serde_json::from_str(&json).expect("loads");
-    let level = &back.levels["test_defile"];
+    let level = &back.levels["scene"];
     assert_eq!(level.rooms(), w.state.current().rooms());
 }

@@ -91,9 +91,8 @@ fn raced(map: &str) -> Scene {
         .collect();
     let human = format!("races = [\"human\"{}", ids.concat());
     let raced = scene(map.trim_end()).edit("classes", "races = [\"human\"", &human);
-    raced
-        .file("data/races/zz_test.toml", RACES)
-        .start("hp = 30")
+    let races = crate::content::ContentFiles::builtin().table_text("races") + RACES;
+    raced.file("data/races.toml", &races).start("hp = 30")
 }
 
 fn room() -> Scene {

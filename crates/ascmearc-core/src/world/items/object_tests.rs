@@ -1,39 +1,11 @@
 //! Objects: piles, picking up and dropping, inventories, weights, and memory.
 
 use crate::action::{Positions, parse_actions};
-use crate::content::ContentFiles;
 use crate::dump::{Layer, layer_rows};
 use crate::perception::CellView;
 use crate::replay::Replay;
-use crate::test_support::{last_text as last_message, texts};
-use crate::world::creatures::fixture_factions::make_peace;
+use crate::test_support::{Scene, last_text as last_message, scene, texts};
 use crate::world::*;
-
-// Room A (x 1..5) with a pile, some arrows, a single dagger, and a heap of daggers; a closed door
-// at (6, 2) to room B, where a ruby lies and a kobold carrying a spear and coins stands. Fully
-// lit, so sight is line of sight.
-const LEVEL: &str = r##"
-name = "Store"
-ambient = [255, 255, 255, 0]
-map = '''
-###########
-#@.ae.#...#
-#..d..+.b.#
-#.....#..k#
-###########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", objects = ["dagger", "arrow*5"] }
-"e" = { terrain = "floor", objects = ["arrow*3"] }
-"d" = { terrain = "floor", objects = ["dagger"] }
-"b" = { terrain = "floor", objects = ["gem:ruby"] }
-"k" = { terrain = "floor", creature = "kobold", carry = ["spear", "gold_coin*3"] }
-
-[[pile]]
-at = [5, 3]
-objects = ["dagger*30"]
-"##;
 
 const PILE: Pos = Pos::new(3, 1);
 const ARROWS: Pos = Pos::new(4, 1);
@@ -42,20 +14,26 @@ const RUBY: Pos = Pos::new(8, 2);
 const HEAP: Pos = Pos::new(5, 3);
 const DOOR: Pos = Pos::new(6, 2);
 
-fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    // At peace: the kobold only carries objects here; it neither hunts the player nor blocks them.
-    make_peace(&mut files);
-    files.insert("levels/store.toml", LEVEL);
-    files.insert(
-        "scenarios/store.toml",
-        "name = \"Store\"\nstart_level = \"store\"\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// Room A (x 1..5) with a pile, some arrows, a single dagger, and a heap of daggers; a closed door
+/// at (6, 2) to room B, where a ruby lies and a kobold carrying a spear and coins stands. Fully
+/// lit, so sight is line of sight.
+fn store() -> Scene {
+    scene("###########\n#@.ae.#...#\n#..d..+.b.#\n#.....#..k#\n###########")
+        .level("[[pile]]\nat = [5, 3]\nobjects = [\"dagger*30\"]")
+        .legend('a', "objects = [\"dagger\", \"arrow*5\"]")
+        .legend('e', "objects = [\"arrow*3\"]")
+        .legend('d', "objects = [\"dagger\"]")
+        .legend('b', "objects = [\"gem:ruby\"]")
+        .legend(
+            'k',
+            "creature = \"kobold\", carry = [\"spear\", \"gold_coin*3\"]",
+        )
+        // At peace: the kobold only carries objects here; it neither hunts the player nor blocks them.
+        .at_peace()
 }
 
 fn world() -> World {
-    World::new(content(), "store", None).expect("world")
+    store().world()
 }
 
 fn run(w: &mut World, actions: &str) -> Outcome {

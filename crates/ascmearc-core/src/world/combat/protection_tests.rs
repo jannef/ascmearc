@@ -7,7 +7,8 @@ use crate::combat::Strike;
 use crate::content::Role;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Rolled, Scene, rig_blow, scene};
+use crate::rng::Rng;
+use crate::test_support::{CONTENT, Rolled, Scene, blow_label, rig_blow, rig_each, scene};
 use crate::world::*;
 
 /// A lit test level beside the built-in content: the player (`@`) next to an iron tortoise
@@ -243,7 +244,18 @@ fn bitten(armoured: bool) -> (World, crate::combat::Blow) {
     }
     let player = w.state.player;
     let tortoise = actor_of(&w, "tortoise");
-    rig_blow(&mut w, (tortoise, player), Rolled::Hit);
+    // The bite hits, and the player's check against its poison (`drain/resist/<key>`) fails.
+    let bite = blow_label(&w, tortoise, player);
+    let resist = format!("drain/resist/{}", w.state.actors.key(player));
+    rig_each(
+        &mut w,
+        &[
+            (&bite, &|rng: &mut Rng| Rolled::Hit.rolls(rng)),
+            (&resist, &|rng: &mut Rng| {
+                crate::combat::roll_natural(rng) == crate::combat::FUMBLE
+            }),
+        ],
+    );
     let blow = w.attack(tortoise, player, AttackKind::Melee, &mut Vec::new());
     (w, blow.expect("a blow"))
 }

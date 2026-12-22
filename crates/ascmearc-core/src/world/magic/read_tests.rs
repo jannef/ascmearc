@@ -3,12 +3,10 @@
 //! by one's own scroll; loot; saves and replays.
 
 use crate::action::{ReadTarget, SpellShape, parse_actions};
-use crate::content::{ContentFiles, Reading, SpellPurpose};
+use crate::content::{Reading, SpellPurpose};
 use crate::magic::{Affix, LootGrade, Magic, Rarity};
 use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{builtin, run, said as texts};
-use crate::world::creatures::fixture_factions::make_peace;
+use crate::test_support::{builtin, run, said as texts, scene};
 use crate::world::*;
 
 // A training dummy takes a lot and never fights back.
@@ -28,25 +26,15 @@ fn world_with(map: &str, hp: u16) -> World {
 
 /// [`world_with`] under white `ambient` light (0: dark).
 fn hall(map: &str, hp: u16, ambient: u16) -> World {
-    let mut files = scene("").without_decipher().files();
-    make_peace(&mut files);
-    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
-    files.insert("data/creatures/dummy.toml", DUMMY);
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"D\" = {{ terrain = \"floor\", creature = \"dummy\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = {hp}\n{PACK}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", None).expect("world")
+    scene(map)
+        .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
+        .legend('D', "creature = \"dummy\"")
+        .legend('r', "creature = \"rat\"")
+        .without_decipher()
+        .start(&format!("hp = {hp}\n{PACK}"))
+        .at_peace()
+        .file("data/creatures/dummy.toml", DUMMY)
+        .world()
 }
 
 fn world(map: &str) -> World {
@@ -308,16 +296,11 @@ fn a_lit_readers_light_wears_off_with_the_status() {
 #[test]
 fn bad_readings_are_reported() {
     let bad = |read: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "data/objects/scroll_of_folly.toml",
-            &format!(
+        scene("").file("data/objects/scroll_of_folly.toml", &format!(
                 "[[object]]\nid = \"scroll_of_folly\"\nname = \"scroll of folly\"\nglyph = \"?\"\n\
                  fg = \"#ffffff\"\nclass = \"scrolls\"\nmaterials = [\"paper\"]\nweight = 50\n\
                  value = 10\nstackable = true\n[object.read]\n{read}\n"
-            ),
-        );
-        Content::load(&files).expect_err("refused").to_string()
+            )).refusal()
     };
     let err = bad("kind = \"burst\"\nspell = \"fireball\"");
     assert!(err.contains("unknown variant `burst`"), "{err}");

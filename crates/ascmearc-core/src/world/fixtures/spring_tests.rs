@@ -4,7 +4,7 @@
 
 use crate::ability::Ability;
 use crate::content::{ContentFiles, OutcomeDef, OutcomeKind, OutcomeTable};
-use crate::test_support::said_text as said;
+use crate::test_support::{said_text as said, scene};
 use crate::world::*;
 
 /// A room with a spring at (5, 2), the player beside it at (4, 3), and at `k` a kobold (also
@@ -24,28 +24,17 @@ const SPRING: Pos = Pos::new(5, 2);
 
 /// The built-in content with [`ROOM`], a spring room; the kobold only with `kobold`.
 fn world(kobold: bool) -> World {
-    let mut files = ContentFiles::builtin();
     let k = if kobold {
-        "{ terrain = \"floor\", creature = \"kobold\" }"
+        "creature = \"kobold\""
     } else {
-        "\"floor\""
+        "terrain = \"floor\""
     };
-    files.insert(
-        "levels/test_spring.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [[room]]\neffect = \"spring\"\narea = [0, 0, 10, 6]\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"S\" = \"spring\"\n\"k\" = {k}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_spring.toml",
-        "name = \"T\"\nstart_level = \"test_spring\"\n\
-         character = { race = \"human\", class = \"priest\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_spring", None).expect("world");
+    let mut w = scene(ROOM)
+        .level("ambient = [120, 120, 120, 0]\n[[room]]\neffect = \"spring\"\narea = [0, 0, 10, 6]")
+        .legend('S', "terrain = \"spring\"")
+        .legend('k', &k)
+        .start("character = { race = \"human\", class = \"priest\" }")
+        .world();
     // Everyone starts faithless; a prayer here is the Mynster's.
     crate::test_support::profess(&mut w, "mynster");
     w

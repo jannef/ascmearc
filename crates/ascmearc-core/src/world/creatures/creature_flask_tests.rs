@@ -7,30 +7,18 @@
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, ZoneKind};
 use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as texts};
+use crate::test_support::{builtin, run, said as texts, scene};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
 /// A lit hall of `map` (`@` the player, `k` a kobold alchemist, `g` a goblin firebomber, `c` a
 /// cult chymist), the player with plenty of hit points.
 fn hall(map: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"kobold_alchemist\" }}\n\
-             \"g\" = {{ terrain = \"floor\", creature = \"goblin_firebomber\" }}\n\
-             \"c\" = {{ terrain = \"floor\", creature = \"cult_chymist\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", None).expect("world")
+    scene(map)
+        .legend('k', "creature = \"kobold_alchemist\"")
+        .legend('g', "creature = \"goblin_firebomber\"")
+        .legend('c', "creature = \"cult_chymist\"")
+        .world()
 }
 
 fn first_of(w: &World, creature: &str) -> ActorId {

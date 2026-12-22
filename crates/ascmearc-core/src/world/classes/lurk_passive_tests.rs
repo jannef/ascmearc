@@ -4,9 +4,8 @@
 //! them and ends a search. No ability, no status.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::stats::{AVERAGE, PerStat, Stats};
-use crate::test_support::ungrade;
+use crate::test_support::{scene, ungrade};
 use crate::world::combat::notice;
 use crate::world::*;
 
@@ -21,26 +20,16 @@ const CORRIDOR: &str = "\
 /// The built-in content with [`CORRIDOR`] in the dark, the kobolds without their torches; every
 /// actor even (every score average, no skill), the player with Lurk if `lurk`.
 fn world(lurk: bool) -> World {
-    let mut files = ContentFiles::builtin();
     let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
-    files.insert(
-        "data/creatures/kobold.toml",
-        &kobold.replacen("light = \"torch\"\n", "", 1),
-    );
-    files.insert(
-        "levels/test_lurk_passive.toml",
-        &format!(
-            "name = \"Test\"\nambient = [0, 0, 0, 0]\nmap = '''\n{CORRIDOR}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_lurk_passive.toml",
-        "name = \"T\"\nstart_level = \"test_lurk_passive\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_lurk_passive", None).expect("world");
+    let mut w = scene(CORRIDOR)
+        .level("ambient = [0, 0, 0, 0]")
+        .legend('k', "creature = \"kobold\"")
+        .file(
+            "data/creatures/kobold.toml",
+            &kobold.replacen("light = \"torch\"\n", "", 1),
+        )
+        .world();
+    let content = w.content().clone();
     ungrade(&mut w);
     for actor in w.state.actors.values_mut() {
         actor.edit(&content).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
@@ -48,7 +37,7 @@ fn world(lurk: bool) -> World {
     }
     if lurk {
         w.player_takes("lurk", None);
-    }
+    };
     w
 }
 

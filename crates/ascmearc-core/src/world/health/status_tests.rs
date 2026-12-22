@@ -8,8 +8,7 @@ use crate::content::StatusId;
 use crate::replay::Replay;
 use crate::stats::Stat;
 use crate::status::Effect;
-use crate::test_support::draws;
-use crate::test_support::{Scene, run, said as messages, scene};
+use crate::test_support::{Scene, draws, run, said as messages, scene};
 use crate::world::*;
 
 // The kobolds fight the vermin too.
@@ -117,8 +116,6 @@ regen = 50
 /// A lit level of `map` (`r` a rat, `k` a brute, `b` a biter, `n` a nipper, `>` the stairs down
 /// to a room) and the player with `scenario`'s lines.
 fn pit(map: &str, scenario: &str) -> Scene {
-    let below = "name = \"Below\"\nambient = [255, 255, 255, 0]\nmap = '''\n####\n#<.#\n####\n'''\n\
-                 [legend]\n\"<\" = { terrain = \"stairs_up\", to = \"scene\" }\n";
     (scene(map.trim_end()).without_hunger().start(scenario))
         .legend('>', "terrain = \"stairs_down\", to = \"status_below\"")
         .legend('r', "creature = \"status_rat\"")
@@ -130,7 +127,10 @@ fn pit(map: &str, scenario: &str) -> Scene {
         .file("data/status/010-bleeding.toml", BLEEDING)
         .file("data/status/040-poisoned.toml", POISONED)
         .file("data/status/zz_weary.toml", WEARY)
-        .file("levels/status_below.toml", below)
+        .also(
+            "status_below",
+            scene("####\n#<.#\n####").legend('<', "terrain = \"stairs_up\", to = \"scene\""),
+        )
 }
 
 fn world_on(map: &str, scenario: &str) -> World {

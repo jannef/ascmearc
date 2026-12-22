@@ -2,9 +2,8 @@
 //! the stat +1 for good and its potential +1d2, the hit points and mana that follow, the marks
 //! of the `elixir` use, Quick study of the body, and where elixirs come from.
 
-use crate::content::ContentFiles;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{run, said};
+use crate::test_support::{run, said, scene};
 use crate::world::*;
 
 /// The six elixirs, by id, with the stat each raises.
@@ -20,18 +19,10 @@ const ELIXIRS: &[(&str, Stat)] = &[
 /// A lit hall with the player carrying `pack` (a scenario's `carry`), seeded `seed`, every stat
 /// 11 with a potential of `potential`.
 fn world_seeded(pack: &str, seed: u64, potential: u8) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/elixir_hall.toml",
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n######\n#@...#\n######\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/elixir_hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"elixir_hall\"\nseed = 7\ncarry = {pack}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "elixir_hall", Some(seed)).expect("world");
+    let mut w = scene("######\n#@...#\n######")
+        .start(&format!("carry = {pack}"))
+        .seed(seed)
+        .world();
     w.edit_player().stats = Stats::new(PerStat::splat(11), PerStat::splat(potential));
     let max = w.state.player().max_hp();
     w.player_mut().hp = max;
@@ -220,16 +211,11 @@ fn an_old_altar_may_leave_an_elixir() {
 #[test]
 fn content_refuses_an_elixir_without_a_stat_or_with_another_kinds_fields() {
     let load = |drink: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "data/objects/elixir_of_test.toml",
-            &format!(
+        scene("").file("data/objects/elixir_of_test.toml", &format!(
                 "[[object]]\nid = \"elixir_of_test\"\nname = \"elixir of test\"\nglyph = \"!\"\n\
                  fg = \"#e8c860\"\nclass = \"potions\"\nmaterials = [\"glass\"]\nweight = 250\n\
                  value = 1\nstackable = true\n[object.drink]\ncolour = \"gold\"\n{drink}"
-            ),
-        );
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+            )).load().map(|_| ()).map_err(|e| e.to_string())
     };
     load("kind = \"elixir\"\nstat = \"strength\"\npotential = \"1d2\"\n").expect("valid");
     // Points and potential are the author's: a roll below 0 lifts nothing.

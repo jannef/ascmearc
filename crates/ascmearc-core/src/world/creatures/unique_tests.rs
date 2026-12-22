@@ -5,42 +5,28 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Strike};
-use crate::content::{Affliction, ContentFiles, OnHit, Power, StatusId};
+use crate::content::{Affliction, OnHit, Power, StatusId};
 use crate::magic::describe::{self, LineKind};
 use crate::magic::{Affix, Rarity};
-use crate::test_support::{Rolled, draws, rig, rig_blow};
-use crate::test_support::{last as last_message, run};
+use crate::test_support::{Rolled, Scene, draws, last as last_message, rig, rig_blow, run, scene};
 use crate::world::*;
 
-// A dark room: the player, and a giant rat three cells off (no light of its own).
-const LEVEL: &str = r##"
-name = "Den"
-ambient = [0, 0, 0, 0]
-map = '''
-#######
-#@..r.#
-#.....#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"##;
+/// A dark room: the player, and a giant rat three cells off (no light of its own).
+fn level() -> Scene {
+    scene("#######\n#@..r.#\n#.....#\n#######")
+        .level("ambient = [0, 0, 0, 0]")
+        .legend('r', "creature = \"rat\"")
+}
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/den.toml", LEVEL);
-    files.insert(
-        "scenarios/den.toml",
-        "name = \"Den\"\nstart_level = \"den\"\nvision = \"normal\"\n\
-         stats = { strength = 14, dexterity = 14, toughness = 12 }\n",
-    );
-    files
+fn den() -> Scene {
+    scene("#######\n#@..r.#\n#.....#\n#######")
+        .level("ambient = [0, 0, 0, 0]")
+        .legend('r', "creature = \"rat\"")
+        .start("vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }")
 }
 
 fn world() -> World {
-    let content = Arc::new(Content::load(&files()).expect("test content is valid"));
-    World::new(content, "den", Some(1)).expect("world")
+    den().seed(1).world()
 }
 
 fn unique(w: &World, id: &str) -> Stack {
@@ -318,17 +304,13 @@ fn unidentified_it_hides_its_name_affixes_power_and_lore() {
 /// and take the first tier that rolls the value, or past the ladder its last; read at load.
 #[test]
 fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
-    let load = |object: &str, affixes: &str| {
-        let mut files = files();
-        files.insert(
-            "data/uniques/test_set.toml",
-            &format!(
+    let load =
+        |object: &str, affixes: &str| {
+            den().file("data/uniques/test_set.toml", &format!(
                 "[[unique]]\nid = \"test_set\"\nname = \"Test Set\"\nobject = \"{object}\"\n\
                  affixes = [{affixes}]\nlevel = 12\n"
-            ),
-        );
-        Content::load(&files)
-    };
+            )).load()
+        };
     let tiers = |content: &Content, id: &str| content.affixes().get(id).expect(id).tiers.clone();
     let content = load("gold_ring", "\"mystic=40\"").expect("a value past the top tier");
     let magic = content.unique("test_set").expect("loaded").magic();
@@ -403,17 +385,13 @@ fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
 /// check left is that each affix exists.
 #[test]
 fn a_unique_follows_no_affix_rule() {
-    let load = |object: &str, affixes: &str| {
-        let mut files = files();
-        files.insert(
-            "data/uniques/test_set.toml",
-            &format!(
+    let load =
+        |object: &str, affixes: &str| {
+            den().file("data/uniques/test_set.toml", &format!(
                 "[[unique]]\nid = \"test_set\"\nname = \"Test Set\"\nobject = \"{object}\"\n\
                  affixes = [{affixes}]\nlevel = 12\n"
-            ),
-        );
-        Content::load(&files)
-    };
+            )).load()
+        };
     for (object, affixes) in [
         // Nothing, or less than the first tier rolls.
         ("gold_ring", "\"mystic=0\""),
@@ -460,14 +438,12 @@ fn a_unique_follows_no_affix_rule() {
 #[test]
 fn an_item_writes_an_affix_with_its_value_within_the_ladder() {
     let load = |affixes: &str| {
-        let mut files = files();
-        files.insert(
-            "levels/den.toml",
-            &format!(
-                "{LEVEL}[[item]]\nat = [2, 1]\nobject = \"gold_ring\"\naffixes = [{affixes}]\n"
-            ),
-        );
-        Content::load(&files).map_err(|e| e.to_string())
+        level()
+            .level(&format!(
+                "[[item]]\nat = [2, 1]\nobject = \"gold_ring\"\naffixes = [{affixes}]"
+            ))
+            .load()
+            .map_err(|e| e.to_string())
     };
     load("\"mystic=7\"").expect("a value the ladder rolls");
     let e = load("\"mystic=30\"").expect_err("past the ladder");
@@ -479,27 +455,19 @@ fn an_item_writes_an_affix_with_its_value_within_the_ladder() {
 
 #[test]
 fn a_unique_is_placed_by_its_id() {
-    let level = |objects: &str| {
-        format!(
-            "name = \"Twice\"\nmap = '''\n####\n#@.#\n####\n'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             [[pile]]\nat = [2, 1]\nobjects = {objects}\n"
-        )
-    };
     // A unique of the test's own: the shipped ones are placed already (the criminals' gear).
-    let files = || {
-        let mut files = files();
-        files.insert(
+    let place = |map: &str| {
+        scene(map).file(
             "data/uniques/test_blade.toml",
             "[[unique]]\nid = \"test_blade\"\nname = \"Test Blade\"\nobject = \"stiletto\"\n\
              affixes = [\"of_celerity=8\"]\n",
-        );
-        files
+        )
     };
     let load = |objects: &str| {
-        let mut files = files();
-        files.insert("levels/twice.toml", &level(objects));
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+        (place("####\n#@o#\n####").legend('o', &format!("objects = {objects}")))
+            .load()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     };
     // Placements are not counted: content places each once, the author's promise.
     load(r#"["unique:test_blade", "unique:test_blade"]"#).expect("twice loads");
@@ -510,16 +478,13 @@ fn a_unique_is_placed_by_its_id() {
         "{unknown}"
     );
     // Once is fine, and a legend wields it by the same name.
-    let mut files = files();
-    files.insert(
-        "levels/once.toml",
-        "name = \"Once\"\nmap = '''\n#####\n#@.k#\n#####\n'''\n[legend]\n\
-         \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-         \"k\" = { terrain = \"floor\", creature = \"kobold\", carry = [\"unique:test_blade\"], \
-         wield = \"unique:test_blade\" }\n",
-    );
-    let content = Content::load(&files).expect("one placement");
-    let spawn = &content.level("once").expect("level").creatures[0];
+    let content = (place("#####\n#@.k#\n#####"))
+        .legend(
+            'k',
+            "creature = \"kobold\", carry = [\"unique:test_blade\"], wield = \"unique:test_blade\"",
+        )
+        .content();
+    let spawn = &content.level("scene").expect("level").creatures[0];
     assert_eq!(spawn.carry.len(), 1);
     assert!(spawn.equipment.holds(0), "wielded");
 }
@@ -882,15 +847,10 @@ fn silverstrike_shoots_twice_as_far_as_its_bow() {
 #[test]
 fn the_load_checks_light_and_range_powers() {
     let load = |object: &str, power: &str| {
-        let mut files = files();
-        files.insert(
-            "data/uniques/test_power.toml",
-            &format!(
+        den().file("data/uniques/test_power.toml", &format!(
                 "[[unique]]\nid = \"test_power\"\nname = \"Test Power\"\nobject = \"{object}\"\n\
                  affixes = [\"keen=1\"]\npower = {{ {power}, phrase = \"It does.\" }}\n"
-            ),
-        );
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+            )).load().map(|_| ()).map_err(|e| e.to_string())
     };
     load("war_hammer", "light = \"torch\"").expect("a light preset");
     load("short_bow", "range = 3").expect("three times as far");

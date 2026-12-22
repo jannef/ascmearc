@@ -3,91 +3,56 @@
 //! plants underground left as they are.
 
 use crate::action::{Action, Rest, parse_actions};
-use crate::content::{Content, ContentFiles};
+use crate::content::Content;
 use crate::geom::Pos;
 use crate::leaves::{Sums, advance, autumn_from, year_start};
 use crate::replay::Replay;
-use crate::test_support::run;
+use crate::test_support::{Scene, run, scene};
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
 use crate::world::World;
 use crate::world::levels::ice_curve::IceCurves;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
 /// A row of trees under the open sky, the player west of it, open grass east of it.
-const WOOD: &str = r##"
-name = "Wood"
-kind = "outdoor"
-# Lit as by day whatever the sky: what is seen is the subject, not the light.
-ambient = [255, 255, 255, 0]
-map = '''
-############
-#@.TTTT...g#
-############
-'''
-[legend]
-"#" = "wall"
-"." = "grass"
-"g" = "grass"
-"T" = "tree"
-"@" = { terrain = "grass", spawn = "player" }
-"##;
+fn wood() -> Scene {
+    scene("############\n#@.TTTT...g#\n############")
+        // Lit as by day whatever the sky: what is seen is the subject, not the light.
+        .level("kind = \"outdoor\"")
+        .legend('.', "terrain = \"grass\"")
+        .legend('g', "terrain = \"grass\"")
+        .legend('T', "terrain = \"tree\"")
+        .legend('@', "terrain = \"grass\"")
+}
 
 /// [`WOOD`] with a lane below the trees, a kobold far east on it walking west toward the player.
-const GLADE: &str = r##"
-name = "Glade"
-kind = "outdoor"
-ambient = [255, 255, 255, 0]
-map = '''
-############
-#@.TTTT...g#
-#.........r#
-############
-'''
-[legend]
-"#" = "wall"
-"." = "grass"
-"g" = "grass"
-"T" = "tree"
-"@" = { terrain = "grass", spawn = "player" }
-"r" = { terrain = "grass", creature = "kobold", route = "W8 E8" }
-"##;
+fn glade() -> Scene {
+    scene("############\n#@.TTTT...g#\n#.........r#\n############")
+        .level("kind = \"outdoor\"")
+        .legend('.', "terrain = \"grass\"")
+        .legend('g', "terrain = \"grass\"")
+        .legend('T', "terrain = \"tree\"")
+        .legend('@', "terrain = \"grass\"")
+        .legend(
+            'r',
+            "terrain = \"grass\", creature = \"kobold\", route = \"W8 E8\"",
+        )
+}
 
 /// A meadow: grass, wildflowers, and tall grass under the open sky.
-const MEADOW: &str = r##"
-name = "Meadow"
-kind = "outdoor"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@.*"O#
-#######
-#..O..#
-#######
-'''
-[legend]
-"#" = "wall"
-"." = "grass"
-"*" = "flowers"
-'"' = "tall_grass"
-"O" = "standing_stone"
-"@" = { terrain = "grass", spawn = "player" }
-"##;
+fn meadow() -> Scene {
+    scene("#######\n#@.*\"O#\n#######\n#..O..#\n#######")
+        .level("kind = \"outdoor\"")
+        .legend('.', "terrain = \"grass\"")
+        .legend('*', "terrain = \"flowers\"")
+        .legend('"', "terrain = \"tall_grass\"")
+        .legend('O', "terrain = \"standing_stone\"")
+        .legend('@', "terrain = \"grass\"")
+}
 
 /// A cellar with a tree in it: no sky.
-const CELLAR: &str = r##"
-name = "Cellar"
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#@.T#
-#####
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"T" = "tree"
-"@" = { terrain = "floor", spawn = "player" }
-"##;
+fn cellar() -> Scene {
+    scene("#####\n#@.T#\n#####").legend('T', "terrain = \"tree\"")
+}
 
 /// A climate 6 °C at every moment under a clear sky: a degree-day of warmth a day above 5 °C,
 /// and in the autumn four of cold a day below 10 °C. No plant strays from the sums.
@@ -115,33 +80,20 @@ bare = 12
 spread = 0
 "##;
 
-fn files() -> ContentFiles {
+/// `place` under steady weather, four days after midwinter (noon of Deepwinter 21): bare.
+fn wintry(place: Scene) -> Scene {
     let month = "[[month]]\ntemperature = 6\nclear = 100\novercast = 0\nrain = 0\nheavy_rain = 0\n";
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/weather.toml",
-        &format!("swing = 0\n{}{STEADY}", month.repeat(12)),
-    );
-    files.insert("levels/wood.toml", WOOD);
-    files.insert("levels/cellar.toml", CELLAR);
-    files.insert("levels/glade.toml", GLADE);
-    files.insert("levels/meadow.toml", MEADOW);
-    // Four days after midwinter (noon of Deepwinter 21): bare.
-    let start = "hp = 100\nstart_date = [1444, 12, 25]\nstart_time = \"12:00\"\n";
-    for level in ["wood", "cellar", "glade", "meadow"] {
-        files.insert(
-            &format!("scenarios/{level}.toml"),
-            &format!("name = \"{level}\"\nstart_level = \"{level}\"\n{start}"),
-        );
-    }
-    files
+    place
+        .start("hp = 100\nstart_date = [1444, 12, 25]\nstart_time = \"12:00\"")
+        .file(
+            "data/weather.toml",
+            &format!("swing = 0\n{}{STEADY}", month.repeat(12)),
+        )
+        .seed(1)
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
-fn world(scenario: &str) -> World {
-    World::new(CONTENT.clone(), scenario, Some(1)).expect("world")
+fn world(place: Scene) -> World {
+    wintry(place).world()
 }
 
 const TREE: Pos = Pos::new(3, 1);
@@ -161,7 +113,7 @@ fn later(w: &mut World, days: u64) {
 
 #[test]
 fn a_bare_tree_lets_sight_through_and_one_in_leaf_blocks_it() {
-    let mut w = world("wood");
+    let mut w = world(wood());
     assert_eq!(terrain(&w, TREE), "bare_tree");
     assert!(!w.state.current().is_opaque(w.content(), TREE));
     // 44 degree-days: the leaves are out in full.
@@ -172,7 +124,7 @@ fn a_bare_tree_lets_sight_through_and_one_in_leaf_blocks_it() {
 
 #[test]
 fn the_player_sees_through_a_bare_wood_and_not_through_one_in_leaf() {
-    let mut w = world("wood");
+    let mut w = world(wood());
     assert!(w.perception().is_visible(BEYOND), "through the bare trees");
     later(&mut w, 40);
     assert!(!w.perception().is_visible(BEYOND), "the leaves hide it");
@@ -180,7 +132,7 @@ fn the_player_sees_through_a_bare_wood_and_not_through_one_in_leaf() {
 
 #[test]
 fn the_autumn_turns_the_leaves_and_brings_them_down() {
-    let mut w = world("wood");
+    let mut w = world(wood());
     // Midsummer's day of the next year: summer's green.
     later(&mut w, 178);
     assert_eq!(terrain(&w, TREE), "tree");
@@ -201,7 +153,7 @@ fn the_autumn_turns_the_leaves_and_brings_them_down() {
 /// green) at midsummer, and their winter's again once the leaves are down.
 #[test]
 fn the_grass_and_the_flowers_follow_the_trees_year() {
-    let mut w = world("meadow");
+    let mut w = world(meadow());
     let plants = [Pos::new(2, 1), Pos::new(3, 1), Pos::new(4, 1)];
     let own = ["grass", "flowers", "tall_grass"];
     // The terrain each plant shows in `phase`.
@@ -232,7 +184,7 @@ fn the_grass_and_the_flowers_follow_the_trees_year() {
 /// midsummer, in the world and in what the player sees.
 #[test]
 fn a_feature_stands_on_the_grass_as_the_year_has_it() {
-    let mut w = world("meadow");
+    let mut w = world(meadow());
     let stone = Pos::new(5, 1);
     let under = |w: &World| {
         w.state
@@ -260,7 +212,7 @@ fn a_feature_stands_on_the_grass_as_the_year_has_it() {
 /// green again at midsummer, with no entry of its own then.
 #[test]
 fn a_feature_on_its_default_ground_follows_the_year() {
-    let mut w = world("meadow");
+    let mut w = world(meadow());
     let stone = Pos::new(3, 3);
     let grass = w.content().terrain_id("grass").expect("built in");
     let year = (w.content().terrain(grass).leaves.clone()).expect("a plant's year");
@@ -272,7 +224,7 @@ fn a_feature_on_its_default_ground_follows_the_year() {
 
 #[test]
 fn a_tree_under_no_sky_keeps_its_leaves() {
-    let w = world("cellar");
+    let w = world(cellar());
     assert_eq!(terrain(&w, Pos::new(3, 1)), "tree");
 }
 
@@ -300,7 +252,7 @@ fn the_sums_after_a_skip_are_the_sums_hour_by_hour() {
 /// shared climate has the leaves in summer's green.
 #[test]
 fn a_campaigns_cold_span_holds_the_leaves_back() {
-    let mut files = files();
+    let mut files = wintry(wood()).files();
     crate::test_support::weather_overrides(
         &mut files,
         "[[weather_override]]\nfrom = \"Frostmere 1\"\nuntil = \"Greenleaf 1\"\nyear = 1450\n\
@@ -308,7 +260,7 @@ fn a_campaigns_cold_span_holds_the_leaves_back() {
     );
     files.insert(
         "campaigns/ascmearc/scenarios/later.toml",
-        "name = \"Later\"\nstart_level = \"wood\"\nstart_date = [1450, 5, 1]\n\
+        "name = \"Later\"\nstart_level = \"scene\"\nstart_date = [1450, 5, 1]\n\
          start_time = \"12:00\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("content"));
@@ -329,7 +281,7 @@ fn a_campaigns_cold_span_holds_the_leaves_back() {
 
 #[test]
 fn the_prototypes_are_worked_out_once_a_game_hour() {
-    let mut w = world("wood");
+    let mut w = world(wood());
     let h = w.state.time.seconds() / HOUR;
     let kept = w.leaf_hour.expect("the hour's leaves");
     assert_eq!(kept.0, h);
@@ -349,12 +301,12 @@ fn the_prototypes_are_worked_out_once_a_game_hour() {
 
 #[test]
 fn a_tree_seen_shows_its_prototype_s_leaves() {
-    let w = world("wood");
+    let w = world(wood());
     let seen = w.seen_leaves().expect("under the open sky");
     assert_eq!(w.perception().leaf(TREE), Some(seen.at(TREE)));
 }
 
-/// The skip from the start of a run of [`CONTENT`] to 2 seconds before the hour its trees go
+/// The skip from the start of a run  to 2 seconds before the hour its trees go
 /// from half-bare to bare: the 72nd of the autumn (12 degree-days of cold at 4 a day).
 fn skip_to_the_fall(w: &World) -> String {
     let def = w.content().climate().leaves().expect("leaves").clone();
@@ -367,7 +319,7 @@ fn skip_to_the_fall(w: &World) -> String {
 
 #[test]
 fn a_rest_stopped_partway_leaves_the_trees_of_its_hour() {
-    let mut w = world("glade");
+    let mut w = world(glade());
     let skip = skip_to_the_fall(&w);
     run(&mut w, &skip);
     assert_eq!(terrain(&w, TREE), "half_bare_tree");
@@ -393,7 +345,7 @@ fn a_rest_stopped_partway_leaves_the_trees_of_its_hour() {
 
 #[test]
 fn a_rest_across_the_leaves_fall_replays() {
-    let mut w = world("glade");
+    let mut w = world(glade());
     let mut replay = Replay::new(&w);
     let text = format!("{} rest:6h wait rest:2h", skip_to_the_fall(&w));
     for action in parse_actions(&text).expect("actions") {

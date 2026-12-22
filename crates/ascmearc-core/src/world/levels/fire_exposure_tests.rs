@@ -6,17 +6,13 @@
 use crate::content::LevelKind;
 use crate::time::{Duration, GameTime};
 use crate::weather::{Override, Weather};
-use crate::world::magic::spell_type_tests::{cell, files, start};
+use crate::world::magic::spell_type_tests::{cell, pond_hall, start};
 use crate::world::*;
-use std::sync::LazyLock;
-
-static HALL: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("content")));
 
 /// The hall (open floor x 1 to 18, y 1 to 5, a pond at x 5 to 7, y 2 to 4) as an outdoor level
 /// under `weather`, which lasts the day.
 fn outdoors(weather: Weather) -> World {
-    let mut w = start(HALL.clone(), 1);
+    let mut w = start(pond_hall(), 1);
     w.state.current_mut().record.kind = LevelKind::Outdoor;
     w.state.weather_override = Some(Override::lasting(weather, w.time(), Duration::hours(24)));
     w

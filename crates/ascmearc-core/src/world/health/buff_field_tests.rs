@@ -4,41 +4,23 @@
 
 use crate::action::{Action, AttackKind, Event, parse_actions};
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, StatusId, Trait};
+use crate::content::{StatusId, Trait};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::said_text as said;
-use crate::test_support::{Rolled, blow_label, draws, rig_blow};
+use crate::test_support::{Rolled, Scene, blow_label, draws, rig_blow, said_text as said, scene};
 use crate::world::magic::caster_tests::{kobold_at, sp};
 use crate::world::*;
 use std::sync::LazyLock;
 
-const POND: &str = r#"
-name = "Pond"
-temperature = -5
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#@t~#
-#####
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"~" = { terrain = "water" }
-"t" = { terrain = "water", ice = 20 }
-"#;
-
 const THIN: Pos = Pos::new(2, 1);
 
-static PONDED: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pond.toml", POND);
-    files.insert(
-        "scenarios/pond.toml",
-        "name = \"pond\"\nstart_level = \"pond\"\nhp = 100\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
+fn place() -> Scene {
+    scene("#####\n#@t~#\n#####")
+        .level("temperature = -5")
+        .legend('~', "terrain = \"water\"")
+        .legend('t', "terrain = \"water\", ice = 20")
+        .start("hp = 100")
+}
 
 // Without background stories: the kit's weapons alone.
 static BUILTIN: LazyLock<Arc<Content>> =
@@ -214,7 +196,7 @@ fn a_creatures_bite_on_the_cloaked_is_answered_in_its_own_turn() {
 }
 
 fn pond(seed: u64) -> World {
-    World::new(PONDED.clone(), "pond", Some(seed)).expect("world")
+    place().seed(seed).world()
 }
 
 fn price(w: &World, terrain: &str) -> i64 {

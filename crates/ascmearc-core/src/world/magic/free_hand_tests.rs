@@ -11,7 +11,7 @@ use crate::world::*;
 
 /// A human of class `class` who knows `spells`, with plenty of mana.
 fn caster(class: &str, spells: &[&str]) -> World {
-    let mut w = world_with(Arc::new(quiet()), class);
+    let mut w = world_with(quiet(), class);
     for spell in spells {
         w.player_mut()
             .spells
@@ -124,7 +124,7 @@ fn a_tail_makes_no_sign() {
 /// components design §8): no kit fills the hands its spells sign with.
 #[test]
 fn every_class_kit_leaves_a_hand_for_its_spells() {
-    let content = Arc::new(quiet());
+    let content = quiet();
     for class in content.classes() {
         let spec: crate::character::CharacterSpec =
             format!("human,{}", class.id).parse().expect("a character");

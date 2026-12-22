@@ -3,20 +3,21 @@
 //! empty cell aimed at); a wall still stops it. With `shove = false` its force never shoves.
 
 use super::caster_tests::kobold_at;
-use super::spell_type_tests::{HALL_CONTENT, cast, cell, put_back, start};
+use super::spell_type_tests::{cast, cell, pond_hall, put_back, start};
 use crate::action::{Event, SpellShape};
+use crate::test_support::Scene;
 use crate::world::*;
 
-/// The hall of `spell_type_tests` with `content`, the player moved to (2, 5), on its open south
+/// The hall of `spell_type_tests` with what `hall` changes, the player moved to (2, 5), on its open south
 /// row.
-fn hall_with(content: Arc<Content>) -> World {
-    let mut w = start(content, 1);
+fn hall_with(hall: Scene) -> World {
+    let mut w = start(hall, 1);
     w.player_mut().pos = cell(2, 5);
     w
 }
 
 fn hall() -> World {
-    hall_with(HALL_CONTENT.clone())
+    hall_with(pond_hall())
 }
 
 fn pos(w: &World, id: ActorId) -> Pos {
@@ -57,9 +58,7 @@ fn it_flies_past_the_one_in_front_to_the_one_aimed_at_and_never_shoves() {
     assert!(!shoved, "no shove");
     // Without `shove = false` its force would knock it a cell away: every hit is a big one
     // against 6 hit points.
-    let mut files = super::spell_type_tests::files();
-    files.replace_in_table("spells", "shove = false\n", "");
-    let mut w = hall_with(Arc::new(Content::load(&files).expect("content")));
+    let mut w = hall_with(pond_hall().edit("spells", "shove = false\n", ""));
     let (struck, shoved, _) = at_the_one_behind(&mut w);
     assert_eq!(struck.len(), 1);
     assert!(shoved, "force's shove");
@@ -114,7 +113,7 @@ fn aimed_at_an_empty_cell_it_strikes_the_first_at_or_past_it() {
 fn a_wall_still_stops_it() {
     // On the north row, the hall's wall at (19, 1) stands between the player and the closet's
     // kobold at (20, 1); one more kobold stands in the open short of the wall.
-    let mut w = start(HALL_CONTENT.clone(), 1);
+    let mut w = start(pond_hall(), 1);
     w.player_mut().pos = cell(2, 1);
     let (open, _) = kobold(&mut w, 3, 300);
     let closet = (w.state.actors.values())
@@ -153,7 +152,7 @@ fn a_wall_still_stops_it() {
 
 #[test]
 fn only_magic_missile_seeks_and_the_other_force_spells_still_shove() {
-    let content = HALL_CONTENT.clone();
+    let content = pond_hall().content();
     let spell = |id: &str| content.spell(content.spell_id(id).expect("a spell"));
     let missile = spell("magic_missile");
     assert!(missile.seeking && !missile.shove);

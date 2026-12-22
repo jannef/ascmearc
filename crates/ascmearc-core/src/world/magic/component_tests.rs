@@ -10,7 +10,7 @@ use crate::world::*;
 
 /// A human wizard who knows `spells`, with plenty of mana, suffering `status` (none when empty).
 fn caster(spells: &[&str], status: &str) -> World {
-    let mut w = world_with(Arc::new(quiet()), "wizard");
+    let mut w = world_with(quiet(), "wizard");
     for spell in spells {
         w.player_mut()
             .spells

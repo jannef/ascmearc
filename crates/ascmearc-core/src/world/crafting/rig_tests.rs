@@ -9,8 +9,7 @@ use crate::action::parse_actions;
 use crate::content::{ClassActive, ContentFiles, Trap};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{Rolled, builtin, rig, run, said as texts};
+use crate::test_support::{Rolled, builtin, rig, run, said as texts, scene};
 use crate::world::*;
 
 /// A lit hall on the built-in content, the player at `@` as a human craftsperson trained in
@@ -32,32 +31,20 @@ fn world_as(map: &str, trained: bool, race: &str, class: &str) -> World {
 /// [`world_as`], the showcase gardener's quest asking for `asking` in place of apples when given
 /// (a fixed quest: its object is kept from the start, `untakeable.rs`).
 fn world_asking(map: &str, trained: bool, race: &str, class: &str, asking: Option<&str>) -> World {
-    let mut files = scene("").without_hunger().files();
-    if let Some(object) = asking {
-        let target = format!("target = \"{object}\"");
-        files.replace_in_table("quests", "target = \"apple\"", &target);
-    }
-    let legend = r#"
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"+" = { terrain = "door_closed" }
-"~" = { terrain = "shallow_water" }
-"_" = { terrain = "altar" }
-"#;
-    files.insert(
-        "levels/rig_hall.toml",
-        &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{legend}"),
-    );
-    files.insert(
-        "campaigns/showcase/scenarios/rig_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"rig_hall\"\nseed = 7\ncharacter = {{ race = \"{race}\", \
-             class = \"{class}\" }}\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content.clone(), "rig_hall", None).expect("world");
+    let asked = asking.unwrap_or("apple");
+    let mut w = (scene(map).without_hunger().in_campaign("showcase"))
+        .legend('r', "creature = \"rat\"")
+        .legend('+', "terrain = \"door_closed\"")
+        .legend('~', "terrain = \"shallow_water\"")
+        .legend('_', "terrain = \"altar\"")
+        .character(&format!("{race},{class}"))
+        .edit(
+            "quests",
+            "target = \"apple\"",
+            &format!("target = \"{asked}\""),
+        )
+        .seed(7)
+        .world();
     crate::test_support::born_under(&mut w, None);
     if trained {
         let disable = w

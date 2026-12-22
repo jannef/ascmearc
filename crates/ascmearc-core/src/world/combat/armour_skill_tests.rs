@@ -8,9 +8,9 @@ use crate::combat::{Category, Strike};
 use crate::content::{MarkRules, WeaponSkillId};
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{Rolled, rig_blow, run};
+use crate::test_support::{Rolled, rig_blow, run, scene};
 use crate::weapon_skills::Trained;
-use crate::world::magic::caster_tests::{files, kobold, quiet, sp, world_with};
+use crate::world::magic::caster_tests::{kobold, quiet, sp, world_with};
 use crate::world::*;
 
 /// A human wizard (every score 14) wearing and holding nothing, a kobold beside them; the
@@ -25,9 +25,7 @@ fn bare() -> (World, ActorId) {
 /// they cast.
 fn alone() -> World {
     // Marks worth whole, so an attack's marks are its earned marks.
-    let mut files = files();
-    files.edit_table("weapon_skills", crate::test_support::whole_worth_text);
-    let content = Arc::new(crate::content::Content::load(&files).expect("content"));
+    let content = scene("").without_miscasts().whole_weapon_marks().content();
     let mut w = world_with(content.clone(), "wizard");
     let me = w.player_mut();
     for (_, item) in me.equipment().items().collect::<Vec<_>>() {

@@ -5,23 +5,13 @@
 //! blunder, the refusals with no time, Intelligence the check's stat, the mark, and a replay.
 
 use super::craft_make::make_out_for_test;
-use crate::content::{ContentFiles, RecipeId};
+use crate::content::RecipeId;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::Stat;
-use crate::test_support::{builtin, run as apply};
+use crate::test_support::{builtin, run as apply, scene};
 use crate::world::*;
-
-/// A cave with glowing fungus on five sides of the player (a gather picks a cell over).
-const ROOM: &str = "\
-#######
-#.FFF.#
-#.F@F.#
-#.....#
-#.....#
-#######
-";
 
 /// The built-in content with [`ROOM`]; the player (a witch) carries nothing and has Alchemy at
 /// `value`.
@@ -30,27 +20,22 @@ fn world(value: u16) -> World {
 }
 
 /// [`world`], the showcase gardener's quest asking for `asking` in place of apples when given (a
-/// fixed quest: its object is kept from the start, `untakeable.rs`).
+/// fixed quest: its object is kept from the start, `untakeable.rs`), in a cave with glowing fungus
+/// on five sides of the player (a gather picks a cell over).
 fn world_asking(value: u16, asking: Option<&str>) -> World {
-    let mut files = ContentFiles::builtin();
-    if let Some(object) = asking {
-        let target = format!("target = \"{object}\"");
-        files.replace_in_table("quests", "target = \"apple\"", &target);
-    }
-    files.insert(
-        "levels/test_still.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"F\" = \"fungus\"\n"
-        ),
-    );
-    files.insert(
-        "campaigns/showcase/scenarios/test_still.toml",
-        "name = \"T\"\nstart_level = \"test_still\"\n\
-         character = { race = \"human\", class = \"witch\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_still", Some(3)).expect("world");
+    let asked = asking.unwrap_or("apple");
+    let mut w = scene("#######\n#.FFF.#\n#.F@F.#\n#.....#\n#.....#\n#######")
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('F', "terrain = \"fungus\"")
+        .in_campaign("showcase")
+        .character("human,witch")
+        .edit(
+            "quests",
+            "target = \"apple\"",
+            &format!("target = \"{asked}\""),
+        )
+        .world();
+    let content = w.content.clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
     me.hp = 1000;
@@ -393,21 +378,14 @@ fn a_brew_from_gathered_herbs_replays() {
 
 #[test]
 fn a_flask_of_fire_from_a_found_essence_replays() {
-    // A witch south of an essence of fire and a flask of oil lying on the floor.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_brewery.toml",
-        "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n#####\n#.@.#\n#.E.#\n#####\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-         \"E\" = { terrain = \"floor\", objects = [\"essence_of_fire\", \"flask_of_oil\"] }\n",
-    );
-    files.insert(
-        "scenarios/test_brewery.toml",
-        "name = \"T\"\nstart_level = \"test_brewery\"\n\
-         character = { race = \"human\", class = \"witch\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_brewery", Some(3)).expect("world");
+    // A witch north of an essence of fire and a flask of oil lying on the floor.
+    let mut w = scene("#####\n#.@.#\n#.E.#\n#####")
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('E', "objects = [\"essence_of_fire\", \"flask_of_oil\"]")
+        .start("character = { race = \"human\", class = \"witch\" }")
+        .seed(3)
+        .world();
+    let content = w.content().clone();
     let mut replay = Replay::new(&w);
     // Levels for Alchemy past the flask's 50 (the dev grant and the rolls), then the brew.
     // The oil identified (the dev `identify`): an unknown flask is no input.

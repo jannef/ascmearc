@@ -6,10 +6,9 @@
 use super::rigged::{rig_naturals, rig_temper};
 use super::temper::Craft;
 use crate::ability::Ability;
-use crate::content::ContentFiles;
 use crate::magic::{Affix, Aspect, Effect, Magic, Mods, Numbers, Rarity, Worked, may_roll};
 use crate::object::{Stack, add_to_inventory};
-use crate::test_support::said_text as said;
+use crate::test_support::{said_text as said, scene};
 use crate::world::*;
 
 /// A forge with its anvil at (5, 2), the player beside it at (4, 3), and at `k` a kobold (also
@@ -30,28 +29,18 @@ const ANVIL: Pos = Pos::new(5, 2);
 /// The built-in content with [`ROOM`], a forge; the kobold only with `kobold`. The player (a
 /// craftsperson, trained in Metalcraft) carries only what a test gives them.
 fn world(kobold: bool) -> World {
-    let mut files = ContentFiles::builtin();
     let k = if kobold {
-        "{ terrain = \"floor\", creature = \"kobold\" }"
+        "creature = \"kobold\""
     } else {
-        "\"floor\""
+        "terrain = \"floor\""
     };
-    files.insert(
-        "levels/test_forge.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [[room]]\neffect = \"forge\"\narea = [0, 0, 10, 6]\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"A\" = \"anvil\"\n\"k\" = {k}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_forge.toml",
-        "name = \"T\"\nstart_level = \"test_forge\"\n\
-         character = { race = \"dwarf\", class = \"craftsperson\" }\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_forge", None).expect("world");
+    let mut w = scene(ROOM)
+        .level("ambient = [120, 120, 120, 0]\n[[room]]\neffect = \"forge\"\narea = [0, 0, 10, 6]")
+        .legend('A', "terrain = \"anvil\"")
+        .legend('k', &k)
+        .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
+        .world();
+    let content = w.content().clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
     me.hp = 1000;

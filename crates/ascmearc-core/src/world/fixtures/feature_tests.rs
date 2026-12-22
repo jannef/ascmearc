@@ -3,7 +3,7 @@
 //! cannot be stood on (a statue) is named, with its place's note, on arriving beside it.
 
 use crate::action::Rest;
-use crate::content::ContentFiles;
+use crate::test_support::scene;
 use crate::time::Duration;
 use crate::world::*;
 
@@ -27,32 +27,21 @@ const ALTAR: &str = "There is an altar here.";
 const RUNE: &str = "There is a faint rune here.";
 
 fn world_with(start: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_top.toml",
-        &format!(
-            "name = \"Top\"\nambient = [120, 120, 120, 0]\nmap = '''\n{TOP}'''\n\
-             [[room]]\neffect = \"hearth\"\narea = [3, 0, 3, 3]\n[legend]\n\
-             \"A\" = \"altar\"\n\"R\" = \"uv_rune\"\n\
-             \"C\" = {{ terrain = \"altar\", objects = [\"silver_chalice\"] }}\n\
-             \"@\" = {{ terrain = \"{start}\", spawn = \"player\" }}\n\
-             \">\" = {{ terrain = \"stairs_down\", to = \"test_below\" }}\n"
-        ),
-    );
-    files.insert(
-        "levels/test_below.toml",
-        &format!(
-            "name = \"Below\"\nambient = [120, 120, 120, 0]\nmap = '''\n{BELOW}'''\n\
-             [legend]\n\"A\" = \"altar\"\n\
-             \"<\" = {{ terrain = \"stairs_up\", to = \"test_top\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_feature.toml",
-        "name = \"T\"\nstart_level = \"test_top\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_feature", None).expect("world")
+    scene(TOP)
+        .level("ambient = [120, 120, 120, 0]\n[[room]]\neffect = \"hearth\"\narea = [3, 0, 3, 3]")
+        .legend('A', "terrain = \"altar\"")
+        .legend('R', "terrain = \"uv_rune\"")
+        .legend('C', "terrain = \"altar\", objects = [\"silver_chalice\"]")
+        .legend('@', &format!("terrain = \"{start}\""))
+        .legend('>', "terrain = \"stairs_down\", to = \"test_below\"")
+        .also(
+            "test_below",
+            scene(BELOW)
+                .level("ambient = [120, 120, 120, 0]")
+                .legend('A', "terrain = \"altar\"")
+                .legend('<', "terrain = \"stairs_up\", to = \"scene\""),
+        )
+        .world()
 }
 
 /// How many times `line` was said.
@@ -131,9 +120,9 @@ fn arriving_on_another_level_on_an_altar_names_it() {
     assert_eq!(w.state.current_level, "test_below");
     let altars = times(&w, ALTAR);
     // Carried back up onto the top level's altar (as a fall or a teleport would).
-    w.state.current_level = "test_top".into();
+    w.state.current_level = "scene".into();
     let id = w.state.player;
-    w.state.actors.set_level(id, "test_top");
+    w.state.actors.set_level(id, "scene");
     let player = w.player_mut();
     player.pos = Pos::new(3, 1);
     w.apply(&Action::Wait);
@@ -153,21 +142,13 @@ const STATUE: &str = "There is a worn statue here. Stone, old, and worn smooth w
                       touched it. Letters say: hello.";
 
 fn statue_world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [120, 120, 120, 0]\nmap = '''\n{HALL}'''\n[legend]\n\
-             \"S\" = {{ terrain = \"statue\", name = \"a figure\", note = \"Letters say: hello.\" }}\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_statue.toml",
-        "name = \"T\"\nstart_level = \"test_hall\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_statue", None).expect("world")
+    scene(HALL)
+        .level("ambient = [120, 120, 120, 0]")
+        .legend(
+            'S',
+            "terrain = \"statue\", name = \"a figure\", note = \"Letters say: hello.\"",
+        )
+        .world()
 }
 
 #[test]
@@ -190,7 +171,7 @@ fn a_statue_is_named_with_its_note_on_arriving_beside_it_once() {
     assert_eq!(place.note.as_deref(), Some("Letters say: hello."));
 }
 
-/// A row of walkable cells: webs (`W`; here they catch no one, `data/rules/webs.toml` left out), glowing fungus (`F`), a test terrain named in the
+/// A row of walkable cells: webs (`W`; here they catch no one), glowing fungus (`F`), a test terrain named in the
 /// plural (`B`), an open chest with a dagger in it (`C`), stairs down with a dagger on them
 /// (`>`), and plain floor with a dagger (`d`).
 const ROW: &str = "\
@@ -205,30 +186,19 @@ const BELLS: &str = "[[terrain]]\nid = \"test_bells\"\nform = \"ground\"\nname =
 
 fn row_world() -> World {
     // Webs hold nobody: the catch's difficulty out of reach below any modifier.
-    let mut files = (crate::test_support::scene("").edit(
-        "rules/webs",
-        "difficulty = 12",
-        "difficulty = -1000",
-    ))
-    .file("data/terrain/999-test_bells.toml", BELLS)
-    .files();
-    files.insert(
-        "levels/test_row.toml",
-        &format!(
-            "name = \"Row\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROW}'''\n[legend]\n\
-             \"W\" = \"web\"\n\"F\" = \"fungus\"\n\"B\" = \"test_bells\"\n\
-             \"C\" = {{ terrain = \"chest_open\", objects = [\"dagger\"] }}\n\
-             \">\" = {{ terrain = \"stairs_down\", to = \"test_row\", objects = [\"dagger\"] }}\n\
-             \"d\" = {{ terrain = \"floor\", objects = [\"dagger\"] }}\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_row.toml",
-        "name = \"T\"\nstart_level = \"test_row\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_row", None).expect("world")
+    (scene(ROW).level("ambient = [120, 120, 120, 0]"))
+        .legend('W', "terrain = \"web\"")
+        .legend('F', "terrain = \"fungus\"")
+        .legend('B', "terrain = \"test_bells\"")
+        .legend('C', "terrain = \"chest_open\", objects = [\"dagger\"]")
+        .legend(
+            '>',
+            "terrain = \"stairs_down\", to = \"scene\", objects = [\"dagger\"]",
+        )
+        .legend('d', "objects = [\"dagger\"]")
+        .edit("rules/webs", "difficulty = 12", "difficulty = -1000")
+        .file("data/terrain/999-test_bells.toml", BELLS)
+        .world()
 }
 
 /// What one step east says: one line.

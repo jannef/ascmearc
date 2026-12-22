@@ -5,10 +5,10 @@
 //! end with its mark, and an interruption that spends nothing.
 
 use super::craft_make::make_out_for_test;
-use crate::content::{ContentFiles, RecipeId};
+use crate::content::RecipeId;
 use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{last_text as said, run as apply};
+use crate::test_support::{last_text as said, run as apply, scene};
 use crate::world::*;
 
 /// A forge with its anvil at (5, 2), the player beside it at (4, 3), and at `k` a kobold, when
@@ -26,32 +26,22 @@ const ROOM: &str = "\
 /// The built-in content with [`ROOM`] and a ring of metal stock (no aspect) to forge; the kobold
 /// only with `kobold`. The player (a craftsperson) carries nothing and has Metalcraft 50.
 fn world(kobold: bool) -> World {
-    let mut files = ContentFiles::builtin();
     let k = match kobold {
-        true => "{ terrain = \"floor\", creature = \"kobold\" }",
-        false => "\"floor\"",
+        true => "creature = \"kobold\"",
+        false => "terrain = \"floor\"",
     };
-    files.insert(
-        "levels/test_forge.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [[room]]\neffect = \"forge\"\narea = [0, 0, 10, 6]\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"A\" = \"anvil\"\n\"k\" = {k}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_forge.toml",
-        "name = \"T\"\nstart_level = \"test_forge\"\n\
-         character = { race = \"dwarf\", class = \"craftsperson\" }\n",
-    );
-    files.insert(
-        "data/recipes/metalcraft/ring.toml",
-        "[[recipe]]\nid = \"ring\"\nresult = { object = \"iron_ring\" }\ndifficulty = 5\n\
+    let mut w = scene(ROOM)
+        .level("ambient = [120, 120, 120, 0]\n[[room]]\neffect = \"forge\"\narea = [0, 0, 10, 6]")
+        .legend('A', "terrain = \"anvil\"")
+        .legend('k', &k)
+        .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
+        .file(
+            "data/recipes/metalcraft/ring.toml",
+            "[[recipe]]\nid = \"ring\"\nresult = { object = \"iron_ring\" }\ndifficulty = 5\n\
          seconds = 600\nstation = \"anvil\"\n[recipe.parts]\nmain = \"stock\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content.clone(), "test_forge", None).expect("world");
+        )
+        .world();
+    let content = w.content().clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
     me.hp = 1000;

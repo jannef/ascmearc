@@ -4,7 +4,7 @@
 //! the petrified, never a victory, the epitaphs cycling, down the chain, never opening a way
 //! down, out of the state hash, and kept by a save.
 
-use crate::content::ContentFiles;
+use crate::test_support::scene;
 use crate::world::levels::travel::instantiate_level;
 use crate::world::*;
 use std::collections::BTreeMap;
@@ -12,20 +12,15 @@ use std::collections::BTreeMap;
 /// The builtin content with a rooms branch peopled by basilisks among kobolds, every draw dread
 /// (so a basilisk is drawn, and its statues laid), and a scenario starting on its floor.
 fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    let branch = "\n[[dungeon]]\nid = \"lair\"\nname = \"Lair\"\ndepth = 1\n[dungeon.level]\ngenerator = { kind = \"rooms\" }\n\
+    let branch = "[[dungeon]]\nid = \"lair\"\nname = \"Lair\"\ndepth = 1\n[dungeon.level]\ngenerator = { kind = \"rooms\" }\n\
          size = [80, 40]\ndanger = 16\npopulation = [\"basilisk\", \"kobold\"]\n\
          dread_one_in = 1\nspawn = { every = \"1m\", chance = 100 }\n";
-    let dungeons = format!(
-        "{}{branch}",
-        include_str!("../../../../../assets/data/dungeons.toml")
-    );
-    files.insert("data/dungeons.toml", &dungeons);
-    files.insert(
-        "scenarios/lair.toml",
-        "name = \"Lair\"\nstart_level = \"lair:1\"\nhp = 1000\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    (scene("").file("data/dungeons/zz_lair.toml", branch))
+        .file(
+            "scenarios/lair.toml",
+            "name = \"Lair\"\nstart_level = \"lair:1\"\nhp = 1000\n",
+        )
+        .content()
 }
 
 /// One turned to stone: only these name statues.
@@ -285,8 +280,7 @@ fn the_epitaphs_cycle_and_those_past_the_last_plinth_are_not_shown() {
 #[test]
 fn the_departed_fill_the_chain_down_and_never_open_its_way() {
     // A crypt below the mausoleum, with two plinths and a plot.
-    let mut files = ContentFiles::builtin();
-    files.insert(
+    let content = (scene("").file(
         "campaigns/showcase/levels/mausoleum_crypt.toml",
         r#"name = "Test crypt"
 map = '''
@@ -304,8 +298,8 @@ departed_epitaphs = ["Below: {name}."]
 "G" = "grave_plot"
 "<" = { terrain = "stairs_up", to = "mausoleum" }
 "#,
-    );
-    let content = Arc::new(Content::load(&files).expect("loads"));
+    ))
+    .content();
     let mut w = World::new(content.clone(), "mausoleum", None).expect("world");
     let crypt = (content
         .level("mausoleum_crypt")

@@ -3,8 +3,26 @@
 //! ([`crate::test_support::rig_all_at`]), and a test names the margin it wants, not a roll.
 
 use crate::combat::roll_natural;
-use crate::test_support::rig_all_at;
+use crate::stats::{PerStat, Stats};
+use crate::test_support::{Scene, rig_all_at};
 use crate::world::World;
+
+/// A run of `bench` on `seed`, at `k` a kobold in sight or no one: the player a human commoner
+/// with 1000 hit points and every score 10 (a modifier of 0), carrying nothing.
+pub(super) fn at_bench(bench: Scene, kobold: bool, seed: u64) -> World {
+    let k = if kobold { "creature = \"kobold\"" } else { "" };
+    let bench = bench.legend('k', k).character("human,commoner").seed(seed);
+    let mut w = bench.world();
+    let content = w.content.clone();
+    w.player_mut().hp = 1000;
+    let mut me = w.edit_player();
+    me.hp_base = 1000;
+    me.inventory.set_stacks(Vec::new(), &content);
+    (me.inventory).set_equipment(Default::default(), &content);
+    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    drop(me);
+    w
+}
 
 /// The natural roll a check with `modifier` against `against` comes to `margin` on
 /// (`check::margin`). Panics when no roll of two dice does.

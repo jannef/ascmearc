@@ -9,7 +9,7 @@ use crate::world::*;
 /// The player's `spell`, turned back at them by a kobold three cells east: its way back (the
 /// kobold's cell first) and the cells flashing after.
 fn turned_back(spell: &str) -> (Vec<Pos>, Vec<Pos>) {
-    let mut w = world_with(Arc::new(quiet()), "wizard");
+    let mut w = world_with(quiet(), "wizard");
     let reflector = kobold(&mut w, 3, 10_000);
     let (caster, here) = (w.state.player, w.player_pos());
     let content = w.content.clone();

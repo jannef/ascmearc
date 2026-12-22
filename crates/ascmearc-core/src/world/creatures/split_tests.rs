@@ -4,8 +4,8 @@
 //! up to its cap, and the engulfing statuses hold, hurt, and block as data says.
 
 use super::split::Split;
-use crate::content::{ActionKind, ContentFiles, StatusId};
-use crate::test_support::{Rolled, rig_blow, run, said};
+use crate::content::{ActionKind, StatusId};
+use crate::test_support::{Rolled, rig_blow, run, said, scene};
 use crate::world::*;
 
 /// A breeder of its own kind at no cost, for the self-pool.
@@ -31,26 +31,20 @@ most = 3
 
 /// A lit hall: the player at (3, 2), `{c}` beside them east.
 fn world_with(creature: &str, wield: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/zz_breeder.toml", BREEDER);
-    files.insert(
-        "levels/split_hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-             ###########\n#.........#\n#..@C.....#\n#.........#\n#.........#\n###########\n\
-             '''\n[legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"C\" = {{ terrain = \"floor\", creature = \"{creature}\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/split_hall.toml",
-        &format!(
-            "name = \"Hall\"\nstart_level = \"split_hall\"\nseed = 5\nhp = 1000\n\
-             wield = [\"{wield}\"]\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    World::new(content, "split_hall", Some(5)).expect("world")
+    scene(
+        "
+###########
+#.........#
+#..@C.....#
+#.........#
+#.........#
+###########",
+    )
+    .legend('C', &format!("creature = \"{creature}\""))
+    .start(&format!("wield = [\"{wield}\"]"))
+    .file("data/creatures/zz_breeder.toml", BREEDER)
+    .seed(5)
+    .world()
 }
 
 fn of_kind<'w>(w: &'w World, kind: &str) -> Vec<&'w Actor> {
@@ -410,15 +404,10 @@ fn bad_splits_and_dies_into_are_refused() {
             "cannot crawl out",
         ),
     ] {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "data/creatures/zz_bad.toml",
-            &format!(
+        let err = scene("").file("data/creatures/zz_bad.toml", &format!(
                 "[[creature]]\nid = \"zz_bad\"\nname = \"bad\"\nglyph = \"b\"\nfg = \"#ffffff\"\n\
                  faction = \"vermin\"\nweight = 1000\n{text}\n"
-            ),
-        );
-        let err = Content::load(&files).expect_err(text).to_string();
+            )).refusal();
         assert!(err.contains(says), "{text}: {err}");
     }
 }

@@ -3,9 +3,8 @@
 //! go, else fights; low-level casters are rare and know only the weakest spells.
 
 use crate::action::{AttackKind, Event, parse_actions};
-use crate::content::ContentFiles;
 use crate::replay::Replay;
-use crate::test_support::run;
+use crate::test_support::{run, scene};
 use crate::world::*;
 
 /// The built-in content with `map`: the player at `@`, a caster of type `caster` at `k`, a
@@ -30,22 +29,12 @@ fn world(map: &str, caster: &str, friend: &str) -> World {
 
 /// [`world`] as it starts, gear and all.
 fn fresh(map: &str, caster: &str, friend: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_room.toml",
-        &format!(
-            "name = \"Test\"\nambient = [200, 200, 200, 0]\nmap = '''\n{map}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"k\" = {{ terrain = \"floor\", creature = \"{caster}\" }}\n\
-             \"f\" = {{ terrain = \"floor\", creature = \"{friend}\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_room.toml",
-        "name = \"T\"\nstart_level = \"test_room\"\nhp = 400\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_room", None).expect("world")
+    scene(map)
+        .level("ambient = [200, 200, 200, 0]")
+        .legend('k', &format!("creature = \"{caster}\""))
+        .legend('f', &format!("creature = \"{friend}\""))
+        .start("hp = 400")
+        .world()
 }
 
 /// A hall, the player four cells from the caster.
@@ -277,13 +266,13 @@ fn every_caster_has_an_area_cooldown_and_only_a_caster() {
             def.id
         );
     }
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/creatures/odd.toml",
-        "[[creature]]\nid = \"odd\"\nname = \"odd\"\nglyph = \"o\"\nfg = \"#808080\"\n\
+    let err = scene("")
+        .file(
+            "data/creatures/odd.toml",
+            "[[creature]]\nid = \"odd\"\nname = \"odd\"\nglyph = \"o\"\nfg = \"#808080\"\n\
          weight = 30000\narea_cooldown = 30\n",
-    );
-    let err = Content::load(&files).expect_err("no spells").to_string();
+        )
+        .refusal();
     assert!(err.contains("`area_cooldown` needs `spells`"), "{err}");
 }
 

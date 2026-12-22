@@ -4,9 +4,8 @@
 //! replays; the content checks.
 
 use crate::action::{MissileEnd, SpellShape};
-use crate::content::{ContentFiles, ZoneKind};
-use crate::test_support::{run, said as texts};
-use crate::world::creatures::fixture_factions::make_peace;
+use crate::content::ZoneKind;
+use crate::test_support::{Scene, run, said as texts, scene};
 use crate::world::*;
 
 // A training dummy takes a lot and never fights back.
@@ -29,54 +28,31 @@ fn flask(id: &str, spell: &str, (colour, fg): (&str, &str)) -> String {
 const PACK: &str = "carry = [\"fire_flask*3\", \"sleeping_draught*2\", \"weakness_flask*2\", \
      \"slick_flask\", \"potion_of_healing\"]";
 
-/// The test content: the fixture flasks (three greater potions out, so the labels go round),
-/// and `more` files on top.
-fn files_with(more: &[(&str, &str)]) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    make_peace(&mut files);
-    for gone in ["wit", "will", "presence"] {
-        files.remove(&format!("data/objects/greater_potion_of_{gone}.toml"));
-        // And the brew that makes it.
-        files.remove(&format!(
-            "data/recipes/alchemy/greater_potion_of_{gone}.toml"
-        ));
-    }
+/// A hall of `map` (`@` the player, `D` a dummy, `r` a giant rat) with the fixture flasks in the
+/// pack (three greater potions out, so the labels go round), the shipped factions at peace.
+fn hall(map: &str) -> Scene {
     let fire = flask("fire_flask", "fireball", ("scarlet", "#e04020"));
     let weakness = flask("weakness_flask", "hex_of_weakness", ("indigo", "#4830a0"));
     let slick = flask("slick_flask", "slick", ("colourless", "#c0c8cc"));
-    files.insert("data/objects/fire_flask.toml", &fire);
-    files.insert("data/objects/weakness_flask.toml", &weakness);
-    files.insert("data/objects/slick_flask.toml", &slick);
-    files.insert("data/creatures/dummy.toml", DUMMY);
-    for (path, text) in more {
-        files.insert(path, text);
+    let mut hall = (scene(map).at_peace())
+        .legend('D', "creature = \"dummy\"")
+        .legend('r', "creature = \"rat\"")
+        .start(PACK)
+        .file("data/objects/fire_flask.toml", &fire)
+        .file("data/objects/weakness_flask.toml", &weakness)
+        .file("data/objects/slick_flask.toml", &slick)
+        .file("data/creatures/dummy.toml", DUMMY);
+    for gone in ["wit", "will", "presence"] {
+        // The potion and the brew that makes it.
+        hall = (hall.without(&format!("data/objects/greater_potion_of_{gone}.toml"))).without(
+            &format!("data/recipes/alchemy/greater_potion_of_{gone}.toml"),
+        );
     }
-    files
-}
-
-/// A hall of `map` (`@` the player, `D` a dummy, `r` a giant rat) under white `ambient` light,
-/// the player with `hp` hit points beyond their Toughness.
-fn hall(map: &str, hp: u16, ambient: u16) -> World {
-    let mut files = files_with(&[]);
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"D\" = {{ terrain = \"floor\", creature = \"dummy\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = {hp}\n{PACK}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "hall", None).expect("world")
+    hall
 }
 
 fn world(map: &str) -> World {
-    hall(map, 1000, 255)
+    hall(map).world()
 }
 
 fn lost(w: &World, id: ActorId) -> i32 {
@@ -235,7 +211,9 @@ fn an_unknown_flask_is_learned_when_its_breaking_is_seen() {
 
 #[test]
 fn a_flask_breaking_unseen_is_heard_and_teaches_nothing() {
-    let mut w = hall("############\n#@..D......#\n############\n", 1000, 0);
+    let mut w = (hall("############\n#@..D......#\n############"))
+        .level("ambient = [0, 0, 0, 0]")
+        .world();
     let dummy = at(&w, Pos::new(4, 1));
     let draught = w.content.object_id("sleeping_draught").expect("draught");
     assert!(!w.perception.is_visible(Pos::new(4, 1)), "dark");
@@ -318,7 +296,9 @@ fn refused_throws_take_no_time_and_keep_the_flask() {
 
 #[test]
 fn a_flask_thrown_too_close_catches_its_thrower_and_may_kill_them() {
-    let mut w = hall("############\n#@.........#\n############\n", 0, 255);
+    let mut w = (hall("############\n#@.........#\n############"))
+        .start("hp = 0")
+        .world();
     w.player_mut().hp = 1;
     run(&mut w, "throw:a:2,1");
     let death = w.state.death.as_ref().expect("dead");
@@ -346,11 +326,10 @@ fn content_refuses_a_flask_of_no_spell_and_nothing_else() {
         )
     };
     let bad = flask("spell = \"no_such\"");
-    let files = files_with(&[("data/objects/odd_flask.toml", &bad)]);
-    let err = Content::load(&files).expect_err("no spell").to_string();
+    let err = (hall("#@#").file("data/objects/odd_flask.toml", &bad)).refusal();
     assert!(err.contains("unknown spell `no_such`"), "{err}");
     // The data author is trusted: any spell, rung, and range load.
     let odd = flask("spell = \"haste\"\nrungs = 9\nrange = 1");
-    let files = files_with(&[("data/objects/odd_flask.toml", &odd)]);
-    Content::load(&files).expect("loads");
+    let odd = hall("#@#").file("data/objects/odd_flask.toml", &odd);
+    odd.load().expect("loads");
 }

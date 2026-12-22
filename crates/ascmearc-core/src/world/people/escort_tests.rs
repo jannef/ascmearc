@@ -6,8 +6,8 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::Command;
-use crate::content::{CombatStance, ContentFiles, QuestKind};
-use crate::test_support::{run, texts};
+use crate::content::{CombatStance, QuestKind};
+use crate::test_support::{Scene, run, scene, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -32,7 +32,7 @@ id = "hereswith_home"
 name = "Hereswith"
 giver = "wise_woman"
 type = "escort"
-target = "hamlet"
+target = "scene"
 escort = "hereswith"
 joins = "Oh, thank you! I'll keep right behind you."
 reward = { gold = 30, xp = 40 }
@@ -42,64 +42,31 @@ thanks = "Home! I never thought I'd see it again."
 done = "You found her! Bless you."
 "##;
 
-// The hamlet: the wise woman south of the player, stairs down at the east end.
-const HAMLET: &str = r##"
-name = "Hamlet"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#@....#
-#w...>#
-#######
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"@" = { terrain = "floor", spawn = "player" }
-"w" = { terrain = "floor", creature = "villager", npc = "wise_woman" }
-">" = { terrain = "stairs_down", to = "cave" }
-"##;
-
-// The cave: stairs up at the west end, Hereswith with a club at the east end.
-const CAVE: &str = r##"
-name = "Cave"
-ambient = [255, 255, 255, 0]
-map = '''
-##########
-#<......e#
-#........#
-##########
-'''
-[legend]
-"#" = "wall"
-"." = "floor"
-"<" = { terrain = "stairs_up", to = "hamlet" }
-"e" = { terrain = "floor", creature = "villager", npc = "hereswith", carry = ["club"], wield = "club" }
-"##;
-
-fn files(quest: &str) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    for (table, extra) in [("dialogue", DIALOGUE), ("quests", quest)] {
-        let (path, text) = files.table(table).next().expect(table);
-        let (path, text) = (path.to_string(), format!("{text}{extra}"));
-        files.insert(&path, &text);
-    }
-    files.insert("levels/hamlet.toml", HAMLET);
-    files.insert("levels/cave.toml", CAVE);
-    files.insert(
-        "scenarios/hamlet.toml",
-        "name = \"hamlet\"\nstart_level = \"hamlet\"\nhp = 200\n\
-         carry = [\"long_sword\", \"great_sword\", \"apple\"]\n",
-    );
-    files
+/// The hamlet, the wise woman south of the player, stairs down at the east end to the cave, on
+/// content with `quest`.
+fn hamlet(quest: &str) -> Scene {
+    scene("#######\n#@....#\n#w...>#\n#######")
+        .legend('w', "creature = \"villager\", npc = \"wise_woman\"")
+        .legend('>', "terrain = \"stairs_down\", to = \"cave\"")
+        .also("cave", cave())
+        .file("data/dialogue/zz_escort.toml", DIALOGUE)
+        .file("data/quests/zz_escort.toml", quest)
+        .start("hp = 200\ncarry = [\"long_sword\", \"great_sword\", \"apple\"]")
 }
 
-fn content() -> Arc<Content> {
-    Arc::new(Content::load(&files(QUEST)).expect("test content is valid"))
+/// The cave: stairs up at the west end, Hereswith with a club at the east end.
+fn cave() -> Scene {
+    scene("##########\n#<......e#\n#........#\n##########")
+        .legend('<', "terrain = \"stairs_up\", to = \"scene\"")
+        .legend(
+            'e',
+            "creature = \"villager\", npc = \"hereswith\", carry = [\"club\"], wield \
+= \"club\"",
+        )
 }
 
 fn world() -> World {
-    World::new(content(), "hamlet", None).expect("world")
+    hamlet(QUEST).world()
 }
 
 fn heard(w: &World, line: &str) -> bool {
@@ -179,9 +146,9 @@ fn home_together_the_quest_completes_and_she_stays() {
     assert_eq!(stage(&w), Some(Stage::Active));
     let gold = object(&w, "gold_coin");
     run(&mut w, "move:W*6 ascend");
-    assert_eq!(w.state.current_level, "hamlet");
+    assert_eq!(w.state.current_level, "scene");
     let e = hereswith(&w);
-    assert_eq!(e.level, "hamlet", "she came up the stairs");
+    assert_eq!(e.level, "scene", "she came up the stairs");
     assert!(e.rare().ally.is_none(), "no longer following");
     assert_eq!(e.stance, CombatStance::Neutral);
     assert_eq!(e.rare().faction_override, None, "her own faction back");
@@ -198,7 +165,7 @@ fn home_together_the_quest_completes_and_she_stays() {
     // She stays: the player goes down, and she does not come.
     let at = hereswith(&w).pos;
     run(&mut w, "descend");
-    assert_eq!(hereswith(&w).level, "hamlet");
+    assert_eq!(hereswith(&w).level, "scene");
     assert_eq!(hereswith(&w).pos, at);
 }
 
@@ -206,7 +173,7 @@ fn home_together_the_quest_completes_and_she_stays() {
 fn home_alone_does_not_complete_it() {
     let mut w = world();
     run(&mut w, &format!("{FOUND} order:stay move:W*6 ascend"));
-    assert_eq!(w.state.current_level, "hamlet");
+    assert_eq!(w.state.current_level, "scene");
     assert_eq!(hereswith(&w).level, "cave", "left behind, holding");
     assert_eq!(stage(&w), Some(Stage::Active));
     assert_eq!(
@@ -336,7 +303,7 @@ fn her_death_fails_the_quest_and_locks_nothing_else() {
 fn the_load_checks() {
     let bad = |from: &str, to: &str| {
         let quest = QUEST.replace(from, to);
-        Content::load(&files(&quest)).expect_err(to).to_string()
+        hamlet(&quest).refusal()
     };
     assert!(bad("escort = \"hereswith\"\n", "").contains("needs `escort`"));
     assert!(bad("joins = ", "accept = ").contains("needs `joins`"));

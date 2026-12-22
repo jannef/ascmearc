@@ -220,9 +220,7 @@ fn builtin_traps_load_and_bad_ones_are_reported() {
             "#####\n#@.q#\n#####\n"
         };
         let scene = hall(map, legend).file("data/traps.toml", &traps_with(traps));
-        Content::load(&scene.files())
-            .map(|_| ())
-            .map_err(|e| e.to_string())
+        scene.load().map(|_| ()).map_err(|e| e.to_string())
     };
     let trap =
         |body: &str| format!("[[trap]]\nid = \"t\"\nname = \"t trap\"\nfg = \"#ffffff\"\n{body}");

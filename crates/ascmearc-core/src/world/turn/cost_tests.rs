@@ -120,56 +120,39 @@ faction = "cost_foes"
 attack_cost = 500
 "##;
 
-// A closed door east of the player, stairs down below them, a row of packed earth (a step takes
-// 90 % of a normal one), and a walker of normal speed pacing its own row.
-const YARD: &str = r##"
-name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
+/// A closed door east of the player, stairs down below them, a row of packed earth (a step takes
+/// 90 % of a normal one), and a walker of normal speed pacing its own row.
+fn yard() -> Scene {
+    scene(
+        "
 ############
 #@......+..#
 #>.........#
 #,,,,,,,,,,#
 #w.........#
-############
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"," = "cost_packed_earth"
-">" = { terrain = "stairs_down", to = "cost_cellar" }
-"w" = { terrain = "floor", creature = "cost_walker", route = "E9 W9" }
-"##;
+############",
+    )
+    .legend(',', "terrain = \"cost_packed_earth\"")
+    .legend('>', "terrain = \"stairs_down\", to = \"cost_cellar\"")
+    .legend('w', "creature = \"cost_walker\", route = \"E9 W9\"")
+}
 
-const CELLAR: &str = r##"
-name = "Cellar"
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#<..#
-#####
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "cost_yard" }
-"##;
+fn cellar() -> Scene {
+    scene("#####\n#<..#\n#####").legend('<', "terrain = \"stairs_up\", to = \"cost_yard\"")
+}
 
-// The player surrounded by foes (ids 1 to 4: grunt, brute, archer, shaman).
-const PIT: &str = r##"
-name = "Pit"
-ambient = [255, 255, 255, 0]
-map = '''
-#######
-#..g..#
-#.B@a.#
-#..s..#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"g" = { terrain = "floor", creature = "cost_grunt" }
-"B" = { terrain = "floor", creature = "cost_brute" }
-"a" = { terrain = "floor", creature = "cost_archer", carry = ["cost_bow", "cost_arrow*30"], wield = ["cost_bow", "cost_arrow"] }
-"s" = { terrain = "floor", creature = "cost_shaman" }
-"##;
+/// The player surrounded by foes (ids 1 to 4: grunt, brute, archer, shaman).
+fn pit() -> Scene {
+    scene("#######\n#..g..#\n#.B@a.#\n#..s..#\n#######")
+        .legend('g', "creature = \"cost_grunt\"")
+        .legend('B', "creature = \"cost_brute\"")
+        .legend(
+            'a',
+            "creature = \"cost_archer\", carry = [\"cost_bow\", \"cost_arrow*30\"], \
+wield = [\"cost_bow\", \"cost_arrow\"]",
+        )
+        .legend('s', "creature = \"cost_shaman\"")
+}
 
 // The archer's bow and arrows, and where they are readied.
 const OBJECTS: &str = r##"
@@ -201,33 +184,19 @@ slot = "missiles"
 ammo = "arrow"
 "##;
 
-// An overworld: a road east to a tower (a location leading into the keep), plains around.
-const WILDS: &str = r##"
-name = "Wilds"
-kind = "overworld"
-map = '''
-......
-.@==T.
-......
-'''
-[legend]
-"." = "cost_plains"
-"=" = "cost_road"
-"@" = { terrain = "cost_road", spawn = "player" }
-"T" = { terrain = "cost_tower", to = "cost_keep" }
-"##;
+/// An overworld: a road east to a tower (a location leading into the keep), plains around.
+fn wilds() -> Scene {
+    scene("......\n.@==T.\n......")
+        .level("ambient = [0, 0, 0, 0]\nkind = \"overworld\"")
+        .legend('.', "terrain = \"cost_plains\"")
+        .legend('=', "terrain = \"cost_road\"")
+        .legend('@', "terrain = \"cost_road\"")
+        .legend('T', "terrain = \"cost_tower\", to = \"cost_keep\"")
+}
 
-const KEEP: &str = r##"
-name = "Keep"
-ambient = [255, 255, 255, 0]
-map = '''
-#####
-#<..#
-#####
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "cost_wilds" }
-"##;
+fn keep() -> Scene {
+    scene("#####\n#<..#\n#####").legend('<', "terrain = \"stairs_up\", to = \"cost_wilds\"")
+}
 
 /// The levels above as scenarios `cost_<level>` on the fixture definitions, the player at
 /// `player_speed`, a melee attack costing 1400 (as two-weapon fighting might) and a punch the
@@ -252,21 +221,17 @@ fn grounds(player_speed: u32) -> Scene {
     // and walks to 4 cells from them and back.
     let row = format!("#@{}w{}#", ".".repeat(93), ".".repeat(5));
     let wall = "#".repeat(row.len());
-    let hall = format!(
-        "name = \"Hall\"\nambient = [255, 255, 255, 0]\n\
-         map = '''\n{wall}\n{row}\n{wall}\n'''\n[legend]\n\
-         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-         \"w\" = {{ terrain = \"floor\", creature = \"cost_stalker\", route = \"W90 E90\" }}\n"
-    );
+    let hall = scene(&format!("{wall}\n{row}\n{wall}"))
+        .legend('w', "creature = \"cost_stalker\", route = \"W90 E90\"");
     for (name, level) in [
-        ("yard", YARD),
-        ("cellar", CELLAR),
-        ("pit", PIT),
-        ("wilds", WILDS),
-        ("keep", KEEP),
-        ("hall", &hall),
+        ("yard", yard()),
+        ("cellar", cellar()),
+        ("pit", pit()),
+        ("wilds", wilds()),
+        ("keep", keep()),
+        ("hall", hall),
     ] {
-        grounds = grounds.file(&format!("levels/cost_{name}.toml"), level);
+        grounds = grounds.also(&format!("cost_{name}"), level);
     }
     for name in ["yard", "pit", "wilds", "hall"] {
         grounds = grounds.file(

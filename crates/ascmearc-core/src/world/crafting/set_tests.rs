@@ -5,87 +5,44 @@
 //! graded, the gold amulet's required gem, the bone amulet by Woodcraft, and a replay.
 
 use super::craft_make::make_out_for_test;
-use super::rigged::{natural_for, rig_naturals};
+use super::rigged::{at_bench, natural_for, rig_naturals};
 use super::set::set_out_for_test;
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, RecipeId};
+use crate::content::RecipeId;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::plain_marks;
-use crate::test_support::{last_text as last, run as apply, said_text as said, texts};
+use crate::test_support::{
+    Scene, last_text as last, plain_marks, run as apply, said_text as said, scene, texts,
+};
 use crate::world::*;
-use std::sync::LazyLock;
 
-const ROOM: &str = "\
+/// A hall, a long sword and a medium fine ruby on the floor east of the player, and at `k` a
+/// kobold, when asked for.
+fn bench() -> Scene {
+    scene(
+        "
 ###########
 #.........#
 #.@.......#
 #.........#
 #.......k.#
-###########
-";
-
-/// The built-in content with [`ROOM`], with no one in it or with a kobold; a long sword and a
-/// medium fine ruby lie east of the player.
-static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| fixture(false));
-
-/// [`FIXTURE`] with Set open to the untrained character the scenario starts as (`from = 0`), for
-/// a replay, which starts as the scenario does.
-static OPEN: LazyLock<Arc<Content>> = LazyLock::new(|| fixture(true));
-
-fn fixture(open: bool) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    if open {
-        files.insert(
-            "data/recipes/jewelcraft/set.toml",
-            "[[recipe]]\nid = \"set\"\nuse = \"set\"\ndifficulty = 12\nseconds = 1200\n",
-        );
-    }
-    for (name, k) in [
-        ("test_alone", "\"floor\""),
-        (
-            "test_watched",
-            "{ terrain = \"floor\", creature = \"kobold\" }",
-        ),
-    ] {
-        files.insert(
-            &format!("levels/{name}.toml"),
-            &format!(
-                "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-                 [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"k\" = {k}\n\
-                 [[item]]\nat = [3, 2]\nobject = \"long_sword\"\n\
-                 [[item]]\nat = [3, 2]\nobject = \"gem\"\n\
-                 parts = [{{ of = \"ruby\", size = \"medium\", cut = \"fine\" }}]\n"
-            ),
-        );
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!(
-                "name = \"T\"\nstart_level = \"{name}\"\n\
-                 character = {{ race = \"human\", class = \"commoner\" }}\n"
-            ),
-        );
-    }
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
+###########",
+    )
+    .level("ambient = [120, 120, 120, 0]")
+    .level("[[item]]\nat = [3, 2]\nobject = \"long_sword\"")
+    .level(
+        "[[item]]\nat = [3, 2]\nobject = \"gem\"\nparts = [{ of = \"ruby\", size \
+= \"medium\", cut = \"fine\" }]",
+    )
 }
 
 /// A hall, alone or watched. The player is a human commoner carrying nothing, Jewelcraft and
 /// Woodcraft 100 with no marks, every score 10 (a modifier of 0), `seed` their fate.
 fn world(kobold: bool, seed: u64) -> World {
-    let scenario = if kobold { "test_watched" } else { "test_alone" };
-    let mut w = World::new(FIXTURE.clone(), scenario, Some(seed)).expect("world");
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    let mut w = at_bench(bench(), kobold, seed);
     for id in ["jewelcraft", "woodcraft"] {
         train(&mut w, id, 100);
     }
@@ -497,9 +454,20 @@ fn the_bone_amulet_is_woodcrafts_by_hand() {
 fn a_setting_replays() {
     // As the scenario starts: a long sword and a medium fine ruby lie east of the player.
     // A gnome, trained in Jewelcraft from birth: the untrained make nothing.
-    let gnome: crate::character::CharacterSpec = "gnome,commoner".parse().expect("spec");
-    let mut w =
-        World::with_character(OPEN.clone(), "test_alone", Some(8), Some(&gnome)).expect("world");
+    // Set open to the untrained character the scenario starts as (`from = 0`).
+    let mut w = bench()
+        .file(
+            "data/recipes/jewelcraft/set.toml",
+            "[[recipe]]
+id = \"set\"
+use = \"set\"
+difficulty = 12
+seconds = 1200
+",
+        )
+        .character("gnome,commoner")
+        .seed(8)
+        .world();
     let mut replay = Replay::new(&w);
     for action in parse_actions("move:E pickup").expect("actions") {
         w.apply(&action);
@@ -524,7 +492,7 @@ fn a_setting_replays() {
         "{:?}",
         texts(&w)
     );
-    let (verified, divergence) = replay.play(OPEN.clone()).expect("replays");
+    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
     assert_eq!(divergence, None);
     assert_eq!(verified.state_hash(), w.state_hash());
 }

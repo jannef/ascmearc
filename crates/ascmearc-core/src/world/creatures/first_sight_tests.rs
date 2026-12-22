@@ -2,7 +2,7 @@
 //! and remembered in the save.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
+use crate::test_support::scene;
 use crate::world::*;
 
 // A lit hall split by a door: the player, a pixie in sight, and a second pixie and a nymph
@@ -15,22 +15,10 @@ const HALL: &str = "
 ";
 
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/sight_hall.toml",
-        &format!(
-            "name = \"Sight hall\"\nambient = [255, 255, 255, 0]\nmap = '''{HALL}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"p\" = {{ terrain = \"floor\", creature = \"pixie\", faction = \"peaceful\" }}\n\
-             \"n\" = {{ terrain = \"floor\", creature = \"nymph\", faction = \"peaceful\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/sight_hall.toml",
-        "name = \"Sight hall\"\nstart_level = \"sight_hall\"\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "sight_hall", None).expect("world")
+    scene(HALL)
+        .legend('p', "creature = \"pixie\", faction = \"peaceful\"")
+        .legend('n', "creature = \"nymph\", faction = \"peaceful\"")
+        .world()
 }
 
 fn said(w: &World, line: &str) -> usize {

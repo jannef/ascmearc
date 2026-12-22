@@ -26,39 +26,33 @@ ears = 3
 weight = 1000
 "##;
 
-// The player in a closet behind a closed door; a rat walks the hall outside, back and forth.
-const CLOSET: &str = r##"
-name = "Closet"
-ambient = [255, 255, 255, 0]
-map = '''
+/// The player in a closet behind a closed door; a rat walks the hall outside, back and forth.
+fn closet() -> Scene {
+    scene(
+        "
 ##############################
 #...........................r#
 #############+################
             #@#
-            ###
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "hearing_rat", route = "W26 E26" }
-"##;
+            ###",
+    )
+    .legend('r', "creature = \"hearing_rat\", route = \"W26 E26\"")
+}
 
-// A lit yard: a mole sits still, two rats walk side by side.
-const YARD: &str = r##"
-name = "Yard"
-ambient = [255, 255, 255, 0]
-map = '''
+/// A lit yard: a mole sits still, two rats walk side by side.
+fn yard() -> Scene {
+    scene(
+        "
 ###########
 #@....m...#
 #.........#
 #..r......#
 #..r......#
-###########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"m" = { terrain = "floor", creature = "hearing_mole" }
-"r" = { terrain = "floor", creature = "hearing_rat", route = "E4 W4" }
-"##;
+###########",
+    )
+    .legend('m', "creature = \"hearing_mole\"")
+    .legend('r', "creature = \"hearing_rat\", route = \"E4 W4\"")
+}
 
 /// The levels above as scenarios `hearing_closet` and `hearing_yard` on `creatures`, the player's
 /// steps 50 loud (and their ears `ears`, a line of the player's type).
@@ -70,8 +64,8 @@ fn grounds_of(creatures: &str, ears: &str) -> Scene {
             &format!("{player}footsteps = 60\nears = 1\n"),
             &format!("{player}footsteps = 50\n{ears}"),
         )
-        .file("levels/hearing_closet.toml", CLOSET)
-        .file("levels/hearing_yard.toml", YARD)
+        .also("hearing_closet", closet())
+        .also("hearing_yard", yard())
         .file(
             "scenarios/hearing_closet.toml",
             "name = \"Closet\"\nstart_level = \"hearing_closet\"\n",

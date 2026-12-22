@@ -13,25 +13,17 @@ use crate::item_parts::ItemPart;
 use crate::magic::describe::lines;
 use crate::magic::{Affix, LootGrade, Magic, Mods, Rarity};
 use crate::object::Stack;
-use crate::test_support::builtin;
+use crate::test_support::{Scene, builtin, scene};
 use crate::variant::Source;
 use crate::world::*;
 
-// A lit room: the player beside a bronze long sword, and a pile of a tin chain mail shirt on a
-// steel dagger.
-const LEVEL: &str = r##"
-name = "Variants"
-ambient = [255, 255, 255, 0]
-map = '''
-########
-#@sm...#
-########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"s" = { terrain = "floor", objects = ["long_sword:bronze"] }
-"m" = { terrain = "floor", objects = ["chain_mail:tin", "dagger"] }
-"##;
+/// A lit room: the player beside a bronze long sword, and a pile of a tin chain mail shirt on a
+/// steel dagger.
+fn level() -> Scene {
+    scene("########\n#@sm...#\n########")
+        .legend('s', "objects = [\"long_sword:bronze\"]")
+        .legend('m', "objects = [\"chain_mail:tin\", \"dagger\"]")
+}
 
 /// Materials on steel's scale, as the built-in lists give them.
 const MATERIALS: &[(&str, &str)] = &[
@@ -106,11 +98,16 @@ const FOUND: &[(&str, &str)] = &[
 
 /// Built-in content with [`MATERIALS`] as often found as [`FOUND`] says, these construction
 /// lists, and the level.
-fn test_files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
+fn variants() -> Scene {
+    let mut place = level().file(
+        // The hand-made dagger's stone is gone from this dagger's list: its bone alone.
+        "data/recipes/woodcraft/dagger_by_hand.toml",
+        "[[recipe]]\nid = \"dagger_by_hand\"\nresult = { object = \"dagger\" }\ndifficulty = 10\n\
+         seconds = 1800\nknife = true\n[recipe.parts]\nmain = { stock = [\"bone\"] }\n",
+    );
     for (id, fields) in MATERIALS {
         let found = (FOUND.iter()).find(|(m, _)| m == id).map_or("", |(_, f)| f);
-        files.insert(
+        place = place.file(
             &format!("data/materials/{id}.toml"),
             &format!("[[material]]\nid = \"{id}\"\nname = \"{id}\"\n{fields}\n{found}\n"),
         );
@@ -124,35 +121,24 @@ fn test_files() -> ContentFiles {
         ("gold_ring", "[\"any\"]"),
         ("iron_helm", "[\"metal\", \"hide\", \"bone\"]"),
     ] {
-        made_of(&mut files, id, list);
+        place = made_of(place, id, list);
     }
-    // The hand-made dagger's stone is gone from this dagger's list: its bone alone.
-    files.insert(
-        "data/recipes/woodcraft/dagger_by_hand.toml",
-        "[[recipe]]\nid = \"dagger_by_hand\"\nresult = { object = \"dagger\" }\ndifficulty = 10\n\
-         seconds = 1800\nknife = true\n[recipe.parts]\nmain = { stock = [\"bone\"] }\n",
-    );
-    files.insert("levels/variants.toml", LEVEL);
-    files.insert(
-        "scenarios/variants.toml",
-        "name = \"Variants\"\nstart_level = \"variants\"\n",
-    );
-    files
+    place
 }
 
 /// `id`'s object file with its main part's construction list `list` (whatever it had).
-fn made_of(files: &mut ContentFiles, id: &str, list: &str) {
+fn made_of(place: Scene, id: &str, list: &str) -> Scene {
     let path = format!("data/objects/{id}.toml");
-    let text = (files.table("objects"))
-        .find(|(p, _)| *p == path)
-        .map(|(_, t)| t.to_string())
-        .unwrap_or_else(|| panic!("{path}"));
+    let text = object_file(&path);
     let kept: Vec<&str> = text.lines().filter(|l| !l.starts_with("made_of")).collect();
-    files.insert(&path, &format!("{}\nmade_of = {list}\n", kept.join("\n")));
+    place.file(&path, &format!("{}\nmade_of = {list}\n", kept.join("\n")))
 }
 
-fn content() -> Arc<Content> {
-    Arc::new(Content::load(&test_files()).expect("test content is valid"))
+fn object_file(path: &str) -> String {
+    (ContentFiles::builtin().table("objects"))
+        .find(|(p, _)| *p == path)
+        .map(|(_, t)| t.to_string())
+        .unwrap_or_else(|| panic!("{path}"))
 }
 
 fn object(content: &Content, id: &str) -> ObjectId {
@@ -175,12 +161,11 @@ fn materials_check_their_properties() {
         ("color = \"red\"", "color"),
     ];
     for (fields, expected) in cases {
-        let mut files = ContentFiles::builtin();
-        files.insert(
+        let odd = scene("").file(
             "data/materials/odd.toml",
             &format!("[[material]]\nid = \"odd\"\nname = \"odd\"\n{fields}\n"),
         );
-        let err = Content::load(&files).expect_err(expected);
+        let err = odd.load().expect_err(expected);
         assert!(
             err.message.contains(expected),
             "{expected}: {}",
@@ -188,13 +173,12 @@ fn materials_check_their_properties() {
         );
     }
     // A gem is set, never made into anything: it has no group.
-    let mut files = ContentFiles::builtin();
-    files.insert(
+    let ruby = scene("").file(
         "data/materials/ruby.toml",
         "[[material]]\nid = \"ruby\"\nname = \"ruby\"\nprecious = true\ngroup = \"stone\"\n\
          gem = { color = \"#d3213b\", value = 300, rarity = 5 }\n",
     );
-    let err = Content::load(&files).expect_err("a gem with a group");
+    let err = ruby.load().expect_err("a gem with a group");
     assert!(err.message.contains("never what one is made of"), "{err}");
     // Found weights: nothing below their own level, the weight there, and `per_level` for
     // each level past it (counted from its own level), never below 0.
@@ -224,7 +208,7 @@ fn materials_check_their_properties() {
 
 #[test]
 fn construction_lists_name_groups_and_materials_and_keep_their_own() {
-    let content = content();
+    let content = variants().content();
     let id = |m: &str| content.material_id(m).expect(m);
     let sword = content.object(object(&content, "long_sword"));
     // Groups, sorted by id; the grip has no list: only its own leather.
@@ -270,9 +254,9 @@ fn construction_lists_name_groups_and_materials_and_keep_their_own() {
         ("long_sword", "[]", "one group or material at least"),
     ];
     for (object, list, expected) in cases {
-        let mut files = test_files();
-        made_of(&mut files, object, list);
-        let err = Content::load(&files).expect_err(expected);
+        let err = made_of(variants(), object, list)
+            .load()
+            .expect_err(expected);
         assert!(
             err.message.contains(expected),
             "{expected}: {}",
@@ -280,9 +264,8 @@ fn construction_lists_name_groups_and_materials_and_keep_their_own() {
         );
     }
     // Given twice for the main part: in its table and as the object's.
-    let mut files = test_files();
     let path = "data/objects/long_sword.toml";
-    let text = (files.table("objects"))
+    let text = (variants().files().table("objects"))
         .find(|(p, _)| *p == path)
         .map(|(_, t)| {
             t.replace(
@@ -291,20 +274,18 @@ fn construction_lists_name_groups_and_materials_and_keep_their_own() {
             )
         })
         .expect("long sword");
-    files.insert(path, &text);
-    let err = Content::load(&files).expect_err("twice");
+    let err = (variants().file(path, &text).load()).expect_err("twice");
     assert!(err.message.contains("given twice"), "{err}");
     // In its table alone it is the same list.
     let kept: Vec<&str> = text.lines().filter(|l| !l.starts_with("made_of")).collect();
-    files.insert(path, &kept.join("\n"));
-    let again = Content::load(&files).expect("the table's list");
+    let again = variants().file(path, &kept.join("\n")).content();
     let table = again.object(again.object_id("long_sword").expect("sword"));
     assert_eq!(table.made_of(0), metals);
 }
 
 #[test]
 fn a_variant_weighs_strikes_protects_and_costs_by_its_material() {
-    let content = content();
+    let content = variants().content();
     // A bronze long sword: its blade (90%) 112% as heavy, 1800 g × (90 × 1.12 + 10) / 100.
     let sword = variant(&content, "long_sword", "bronze");
     assert_eq!(sword.weight(&content), 1994);
@@ -342,7 +323,7 @@ fn a_variant_weighs_strikes_protects_and_costs_by_its_material() {
 
 #[test]
 fn a_variant_is_named_and_drawn_by_its_material() {
-    let content = content();
+    let content = variants().content();
     let name = |s: &Stack| s.describe(&content);
     assert_eq!(
         name(&variant(&content, "long_sword", "bronze")),
@@ -459,7 +440,7 @@ fn a_variant_is_named_and_drawn_by_its_material() {
 
 #[test]
 fn only_a_base_items_list_makes_a_variant() {
-    let content = content();
+    let content = variants().content();
     let check = |id: &str, part: ItemPart| {
         crate::item_parts::check(content.object(object(&content, id)), &[part], &content)
     };
@@ -490,22 +471,13 @@ fn only_a_base_items_list_makes_a_variant() {
     );
     assert!(check("long_sword", grip).is_err());
     // Placements name a material; one off the list is a content error.
-    let mut files = test_files();
-    files.insert(
-        "levels/variants.toml",
-        &LEVEL.replace("long_sword:bronze", "long_sword:bone"),
-    );
-    let err = Content::load(&files).expect_err("a bone long sword");
+    let bone = variants().edit("levels/scene.toml", "long_sword:bronze", "long_sword:bone");
+    let err = bone.load().expect_err("a bone long sword");
     assert!(err.message.contains("long_sword:bone"), "{err}");
-    let mut files = test_files();
-    files.insert(
-        "levels/variants.toml",
-        &format!(
-            "{LEVEL}\n[[item]]\nat = [2, 1]\nobject = \"dagger\"\nparts = [{{ of = \"bone\" }}]\n"
-        ),
-    );
-    let content = Content::load(&files).expect("an [[item]] of bone");
-    let level = content.level("variants").expect("level");
+    let content = variants()
+        .level("[[item]]\nat = [2, 1]\nobject = \"dagger\"\nparts = [{ of = \"bone\" }]")
+        .content();
+    let level = content.level("scene").expect("level");
     let pile = &level.objects[&Pos::new(2, 1)];
     let names: Vec<String> = pile.iter().map(|s| s.describe(&content)).collect();
     assert!(names.contains(&"a bone dagger".to_string()), "{names:?}");
@@ -513,8 +485,8 @@ fn only_a_base_items_list_makes_a_variant() {
 
 #[test]
 fn variants_fight_with_their_material() {
-    let content = content();
-    let mut w = World::new(content.clone(), "variants", None).expect("world");
+    let content = variants().content();
+    let mut w = variants().world();
     let plain = w.state.player().melee(&content);
     for action in parse_actions("move:E pickup equip:main_hand:a").expect("actions") {
         w.apply(&action);
@@ -541,7 +513,7 @@ fn variants_fight_with_their_material() {
 const PICKED: &str = "move:E pickup move:E pickup:a equip:body:b";
 
 fn picked_up() -> World {
-    let mut w = World::new(content(), "variants", None).expect("world");
+    let mut w = variants().world();
     for action in parse_actions(PICKED).expect("actions") {
         w.apply(&action);
     }
@@ -582,8 +554,8 @@ fn variants_loaded_are_named_as_before() {
 
 #[test]
 fn variants_picked_up_replay_exactly() {
-    let content = content();
-    let mut w = World::new(content.clone(), "variants", None).expect("world");
+    let content = variants().content();
+    let mut w = variants().world();
     let mut replay = crate::replay::Replay::new(&w);
     for action in parse_actions(PICKED).expect("actions") {
         w.apply(&action);
@@ -596,13 +568,13 @@ fn variants_picked_up_replay_exactly() {
 
 #[test]
 fn a_variant_of_a_material_on_its_base_items_list_is_valid() {
-    let content = content();
+    let content = variants().content();
     assert!(variant(&content, "long_sword", "bronze").is_valid_for(&content));
 }
 
 #[test]
 fn a_variant_of_a_material_off_its_base_items_list_is_not() {
-    let content = content();
+    let content = variants().content();
     let bone = ItemPart::material(&content, None, content.material_id("bone").expect("bone"));
     let odd = Stack::one(object(&content, "long_sword")).with_parts(vec![bone]);
     assert!(!odd.is_valid_for(&content));
@@ -610,7 +582,7 @@ fn a_variant_of_a_material_off_its_base_items_list_is_not() {
 
 #[test]
 fn loot_and_gear_draw_materials_by_how_often_they_are_found() {
-    let content = content();
+    let content = variants().content();
     let id = |m: &str| content.material_id(m).expect(m);
     let sword = content.object(object(&content, "long_sword"));
     let weights = |source, level| crate::variant::weights(&content, sword, source, level);
@@ -667,13 +639,12 @@ fn loot_and_gear_draw_materials_by_how_often_they_are_found() {
 fn worse_but_dearer_is_very_rare_except_in_jewellery() {
     // Gold as common as bronze: still very rare on a sword (worse to hit than steel, dearer)
     // and mail (thinner), but not on a ring (worth only) or a helm of iron for damage.
-    let mut files = test_files();
-    files.insert(
+    let place = variants().file(
         "data/materials/gold.toml",
         "[[material]]\nid = \"gold\"\nname = \"gold\"\nprecious = true\ngroup = \"metal\"\n\
          to_hit = -2\ndamage = 1\nprotection = 50\nvalue = 2000\nrarity = { weight = 800 }\n",
     );
-    let content = Content::load(&files).expect("content");
+    let content = place.content();
     let gold = content.material_id("gold").expect("gold");
     let weight_of = |id: &str| {
         let def = content.object(content.object_id(id).expect(id));
@@ -706,7 +677,7 @@ fn found_many(content: &Content, seed: u64) -> Vec<Stack> {
 
 #[test]
 fn the_same_stream_finds_the_same_variants() {
-    let content = content();
+    let content = variants().content();
     assert_eq!(found_many(&content, 1), found_many(&content, 1));
 }
 

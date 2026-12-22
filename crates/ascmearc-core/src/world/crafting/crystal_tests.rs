@@ -7,17 +7,17 @@
 
 use crate::action::{Meal, parse_actions};
 use crate::alignment::Score;
-use crate::content::{ContentFiles, ObjectId, Rarity};
+use crate::content::{ObjectId, Rarity};
 use crate::magic::{Affix, Magic};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::plain_marks;
-use crate::test_support::{said_text as said, texts};
+use crate::test_support::{
+    CONTENT as FIXTURE, Scene, plain_marks, said_text as said, scene, texts,
+};
 use crate::world::crafting::rigged::{natural_for, rig_naturals};
 use crate::world::*;
-use std::sync::LazyLock;
 
 const ROOM: &str = "\
 #######
@@ -27,27 +27,16 @@ const ROOM: &str = "\
 #######
 ";
 
-static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_crystal.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"c\" = {{ terrain = \"floor\", objects = [\"crystal_blue\", \"crystal_blue\"] }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_crystal.toml",
-        "name = \"T\"\nstart_level = \"test_crystal\"\n\
-         character = { race = \"human\", class = \"commoner\" }\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
-});
+fn place() -> Scene {
+    scene(ROOM)
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('c', "objects = [\"crystal_blue\", \"crystal_blue\"]")
+        .start("character = { race = \"human\", class = \"commoner\" }")
+}
 
 /// A human commoner alone in a room, carrying nothing, every score 10, `seed` their fate.
 fn world(seed: u64) -> World {
-    let mut w = World::new(FIXTURE.clone(), "test_crystal", Some(seed)).expect("world");
+    let mut w = place().seed(seed).world();
     let content = w.content.clone();
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
@@ -193,7 +182,7 @@ fn the_rare_materials_are_no_crystals_and_are_not_consumed() {
 #[test]
 fn eating_a_crystal_replays() {
     // As the scenario starts: two blue crystals lie east of the player.
-    let mut w = World::new(FIXTURE.clone(), "test_crystal", Some(5)).expect("world");
+    let mut w = place().seed(5).world();
     let mut replay = Replay::new(&w);
     let start = w.state.player().inventory.len();
     for action in parse_actions("move:E pickup").expect("actions") {

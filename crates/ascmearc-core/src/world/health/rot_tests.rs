@@ -4,78 +4,42 @@
 //! eating rotten food of any kind, shops and rotten food, the dev dump, saves, and replays.
 
 use crate::action::{Meal, Positions, parse_actions};
-use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::rot::{self, Stage as Age};
-use crate::test_support::{builtin, run, texts};
+use crate::test_support::{Scene, builtin, run, scene, texts};
 use crate::world::*;
 
-/// The built-in hunger file, to edit for a test.
-const HUNGER: &str = include_str!("../../../../../assets/data/hunger.toml");
-
 /// Food underfoot (two loaves of bread on top, keeping five days and lasting ten; a food
-/// ration, keeping a month), and stairs down to the cellar.
-const LARDER: &str = r##"
-name = "Larder"
-ambient = [200, 200, 200, 0]
-map = '''
-#########
-#@.....>#
-#########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player", objects = ["bread*2", "ration"] }
-">" = { terrain = "stairs_down", to = "cellar" }
-"##;
-
-/// Apples on the floor (keeping two weeks, lasting four), and a kobold who fights no one,
-/// carrying a loaf of bread.
-const CELLAR: &str = r##"
-name = "Cellar"
-ambient = [200, 200, 200, 0]
-map = '''
-#######
-#<a..k#
-#######
-'''
-[legend]
-"<" = { terrain = "stairs_up", to = "larder" }
-"a" = { terrain = "floor", objects = ["apple*2"] }
-"k" = { terrain = "floor", creature = "kobold", faction = "peaceful", carry = ["bread"] }
-"##;
+/// ration, keeping a month), and stairs down to a cellar: apples on the floor (keeping two weeks,
+/// lasting four), and a kobold who fights no one, carrying a loaf of bread. The player burns a
+/// point of nutrition a day (so rests of weeks never starve them).
+fn place() -> Scene {
+    let cellar = (scene("#######\n#<a..k#\n#######").level("ambient = [200, 200, 200, 0]"))
+        .legend('<', "terrain = \"stairs_up\", to = \"scene\"")
+        .legend('a', "objects = [\"apple*2\"]")
+        .legend(
+            'k',
+            "creature = \"kobold\", faction = \"peaceful\", carry = [\"bread\"]",
+        );
+    (scene("#########\n#@.....>#\n#########").level("ambient = [200, 200, 200, 0]"))
+        .legend('@', "objects = [\"bread*2\", \"ration\"]")
+        .legend('>', "terrain = \"stairs_down\", to = \"cellar\"")
+        .also("cellar", cellar)
+        // In the showcase, for its gardener's quest.
+        .file(
+            "campaigns/showcase/scenarios/larder.toml",
+            "name = \"larder\"\nstart_level = \"scene\"\nhp = 1000\n",
+        )
+        .edit("hunger", "burn_seconds = 60", "burn_seconds = 86400")
+}
 
 /// The bread's shelf life: it keeps five days and lasts ten.
 const KEEPS: u64 = 5 * 24;
 const LASTS: u64 = 10 * 24;
 
-/// The built-in content with the test levels, and a player who burns a point of nutrition a day
-/// (so rests of weeks never starve them), with `data/hunger.toml` edited further by `edits`.
-fn content_with(edits: &[(&str, &str)]) -> Arc<Content> {
-    Arc::new(Content::load(&files_with(edits)).expect("test content is valid"))
-}
-
-/// The files of [`content_with`].
-fn files_with(edits: &[(&str, &str)]) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    for (name, level) in [("larder", LARDER), ("cellar", CELLAR)] {
-        files.insert(&format!("levels/{name}.toml"), level);
-    }
-    files.insert(
-        "campaigns/showcase/scenarios/larder.toml",
-        "name = \"larder\"\nstart_level = \"larder\"\nhp = 1000\n",
-    );
-    let mut hunger = HUNGER.replace("burn_seconds = 60", "burn_seconds = 86400");
-    for (from, to) in edits {
-        assert!(hunger.contains(from), "{from}");
-        hunger = hunger.replace(from, to);
-    }
-    files.insert("data/hunger.toml", &hunger);
-    files
-}
-
 fn content() -> Arc<Content> {
-    content_with(&[])
+    place().content()
 }
 
 fn larder(content: &Arc<Content>) -> World {
@@ -240,10 +204,10 @@ fn rests_of_any_length_lose_the_food_at_the_same_moment_without_being_stopped() 
 /// stays, rotten, and no step of time ends at it.
 #[test]
 fn a_quests_food_never_rots_away_from_the_pack() {
-    let mut files = files_with(&[]);
     // The showcase gardener's quest asks for bread in place of apples.
-    files.replace_in_table("quests", "target = \"apple\"", "target = \"bread\"");
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let content = place()
+        .edit("quests", "target = \"apple\"", "target = \"bread\"")
+        .content();
     let mut w = larder(&content);
     run(&mut w, "pickup");
     assert!(w.quest_objects().contains(&object(&w, "bread")));
@@ -271,9 +235,9 @@ fn a_quests_food_never_rots_away_from_the_pack() {
 /// while other food beside it rots away.
 #[test]
 fn a_quests_food_never_rots_away_from_the_floor() {
-    let mut files = files_with(&[]);
-    files.replace_in_table("quests", "target = \"apple\"", "target = \"bread\"");
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let content = place()
+        .edit("quests", "target = \"apple\"", "target = \"bread\"")
+        .content();
     let mut w = larder(&content);
     run(&mut w, "pickup");
     let bread = object(&w, "bread");
@@ -325,9 +289,9 @@ fn stacks_of_food_keep_the_oldest_age_when_they_join() {
 fn rotted_food_leaves_the_piles_of_other_levels_when_the_player_comes() {
     // The showcase gardener's quest asks for a dagger in place of apples: a quest's apples would
     // never rot away.
-    let mut files = files_with(&[]);
-    files.replace_in_table("quests", "target = \"apple\"", "target = \"dagger\"");
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let content = place()
+        .edit("quests", "target = \"apple\"", "target = \"dagger\"")
+        .content();
     let mut w = larder(&content);
     run(&mut w, "move:E*6");
     let arrived = w.time();
@@ -399,7 +363,7 @@ fn old_food_is_eaten_as_fresh() {
 /// The larder's bread rotten (past its five days), eaten with the rotten food's vomit chance
 /// edited to `vomit`: the world, and the nutrition before the meal.
 fn rotten_bread_eaten(vomit: &str) -> (World, i32) {
-    let content = content_with(&[("[rotten]\nvomit = 50", vomit)]);
+    let content = (place().edit("hunger", "[rotten]\nvomit = 50", vomit)).content();
     let mut w = larder(&content);
     run(&mut w, &format!("skip:{KEEPS}h"));
     let before = w.state.player().rare().satiation.unwrap().nutrition;
@@ -431,7 +395,7 @@ fn rotten_food_may_come_back_up() {
 /// Rotten bread kept down, its grave rot check (`disease/expose/player`, drawn as the meal ends)
 /// rigged to fail by one (`caught`) or be made at its edge: whether the eater caught it.
 fn rotten_bread_exposes(caught: bool) -> bool {
-    let content = content_with(&[("[rotten]\nvomit = 50", "[rotten]\nvomit = 0")]);
+    let content = (place().edit("hunger", "[rotten]\nvomit = 50", "[rotten]\nvomit = 0")).content();
     let rot = content.disease_id("grave_rot").expect("grave rot");
     let mut w = larder(&content);
     run(&mut w, &format!("skip:{KEEPS}h"));

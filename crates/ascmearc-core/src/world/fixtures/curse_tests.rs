@@ -6,7 +6,7 @@
 use crate::alignment::Score;
 use crate::content::{ContentFiles, CreatureId, CreatureSpawn};
 use crate::dump::{self, Layer};
-use crate::test_support::{builtin, run, said_text as said};
+use crate::test_support::{Scene, builtin, run, said_text as said, scene};
 use crate::world::*;
 
 /// A hall, 30 wide, with a cursed room over x 10 to 19. Lit, so the player sees all of it.
@@ -25,39 +25,26 @@ const OUTSIDE: Pos = Pos::new(3, 2);
 
 /// The fixture content: the hall (cursed room, or the whole level cursed with `pervaded`) and a
 /// plain level beside it.
-fn content(pervaded: bool) -> Arc<Content> {
-    // No Spellcraft check after a cast: Consecrate always goes off.
-    let mut files = crate::world::magic::caster_tests::files();
+fn curse(pervaded: bool) -> Scene {
     let (room, header) = if pervaded {
-        (String::new(), "effect = \"cursed\"\n")
+        ("", "effect = \"cursed\"\n")
     } else {
-        (
-            "[[room]]\neffect = \"cursed\"\narea = [10, 0, 19, 4]\n".to_string(),
-            "",
-        )
+        ("[[room]]\neffect = \"cursed\"\narea = [10, 0, 19, 4]\n", "")
     };
-    files.insert(
-        "levels/test_curse.toml",
-        &format!(
-            "name = \"Test\"\n{header}ambient = [120, 120, 120, 0]\nmap = '''\n{HALL}'''\n\
-             {room}[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n"
-        ),
-    );
-    files.insert(
-        "levels/test_curse_away.toml",
-        "name = \"Away\"\nambient = [120, 120, 120, 0]\nmap = '''\n#####\n#@..#\n#####\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/test_curse.toml",
-        "name = \"T\"\nstart_level = \"test_curse\"\n",
-    );
-    Arc::new(Content::load(&files).expect("fixture content is valid"))
+    scene(HALL)
+        .level("ambient = [120, 120, 120, 0]")
+        .level(header)
+        .level(room)
+        .also(
+            "test_curse_away",
+            scene("#####\n#@..#\n#####").level("ambient = [120, 120, 120, 0]"),
+        )
+        // Consecrate always goes off.
+        .without_miscasts()
 }
 
 fn world(pervaded: bool) -> World {
-    World::new(content(pervaded), "test_curse", None).expect("world")
+    curse(pervaded).world()
 }
 
 /// The creature standing at `p`, if any.
@@ -274,9 +261,9 @@ fn a_frozen_level_s_dead_rise_when_the_player_returns() {
     w.travel("test_curse_away", None).expect("away");
     run(&mut w, "rest:10m");
     // Nothing rose while the player was away...
-    let rising = w.state.levels["test_curse"].risings.clone();
+    let rising = w.state.levels["scene"].risings.clone();
     assert_eq!(rising.len(), 1);
-    w.travel("test_curse", None).expect("back");
+    w.travel("scene", None).expect("back");
     assert!(at(&w, INSIDE).is_none());
     // ...and it rises on the first turn back.
     run(&mut w, "wait");
@@ -293,7 +280,7 @@ fn risings_are_saved_and_dumped() {
     kill(&mut w, INSIDE, None);
     let json = serde_json::to_string(&w.state).expect("saves");
     let back: WorldState = serde_json::from_str(&json).expect("loads");
-    assert_eq!(back.levels["test_curse"].risings, w.state.current().risings);
+    assert_eq!(back.levels["scene"].risings, w.state.current().risings);
     assert!(json.contains("risings"));
     let text = dump::ascii(&w, &[Layer::Actors]);
     assert!(text.contains("rising rat at (11, 2) as "), "{text}");

@@ -4,8 +4,8 @@
 
 use super::caster_tests::sp;
 use crate::check::{self, Checked};
-use crate::content::{ContentFiles, Reading};
-use crate::test_support::{builtin, last, rig_all_at, run};
+use crate::content::Reading;
+use crate::test_support::{builtin, last, rig_all_at, run, scene};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -17,21 +17,10 @@ const HALL: &str = "#######\n#.....#\n#..@..#\n#.....#\n#######\n";
 /// A lit hall of `map` (`@` the player, `r` a giant rat), the player with `mana` base mana and
 /// `pack`, knowing Magic missile and Fireball (no talent).
 fn world_with(map: &str, mana: u16, pack: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = 500\nmana = {mana}\n{pack}\n"),
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "hall", None).expect("world");
+    let mut w = scene(map)
+        .legend('r', "creature = \"rat\"")
+        .start(&format!("hp = 500\nmana = {mana}\n{pack}"))
+        .world();
     let me = w.player_mut();
     me.spells
         .insert(sp("magic_missile"), crate::skills::Trained::at(10));
@@ -286,6 +275,6 @@ fn writing_saves_and_replays() {
     // A level-1 wizard in the hall with its pack (two blanks) writes the spells its class gives.
     let content = world().content.clone();
     let spec: crate::character::CharacterSpec = "human,wizard".parse().expect("spec");
-    let w = World::with_character(content, "hall", None, Some(&spec)).expect("world");
+    let w = World::with_character(content, "scene", None, Some(&spec)).expect("world");
     crate::test_support::replays_and_saves(w, "scribe:ray_of_frost wait scribe:burning_hands");
 }

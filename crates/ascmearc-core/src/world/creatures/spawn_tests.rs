@@ -2,20 +2,17 @@
 //! danger of a level, where and what comes, the cap, uniques, frozen floors, the talents, and
 //! determinism.
 
-use crate::content::{ContentFiles, CreatureSpawn, LevelTemplate};
-use crate::test_support::{builtin, rig_level, run, said};
+use crate::content::{CreatureSpawn, LevelTemplate};
+use crate::test_support::{Scene, builtin, rig_level, run, said, scene};
 use crate::time::{Duration, GameTime};
 use crate::world::*;
 use std::collections::BTreeSet;
 
 /// A dark hall of 70 by 19 floor cells (the player's lantern lights a few around them), where
 /// kobolds of danger 3 live, a chief among them who comes once a run.
-const HAUNT: &str = r#"name = "Haunt"
-danger = 3
-population = ["kobold", "kobold_archer", "kobold_shaman", "chief"]
-population_count = 6
-spawn = { every = "10m", chance = 100 }
-map = '''
+fn lair() -> Scene {
+    scene(
+        "
 ########################################################################
 #@.....................................................................#
 #......................................................................#
@@ -36,12 +33,27 @@ map = '''
 #......................................................................#
 #.....................................................................>#
 #......................................................................#
-########################################################################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-">" = { terrain = "stairs_down", to = "barrow:1" }
-"#;
+########################################################################",
+    )
+    .level(
+        "ambient = [0, 0, 0, 0]\ndanger = 3\npopulation = [\"kobold\", \
+\"kobold_archer\", \"kobold_shaman\", \"chief\"]\npopulation_count = \
+6\nspawn = { every = \"10m\", chance = 100 }",
+    )
+    .legend('>', "terrain = \"stairs_down\", to = \"barrow:1\"")
+    .start("wield = [\"lantern\"]\nhp = 900")
+    .file("data/creatures/zz_chief.toml", CHIEF)
+    .file("data/dungeons.toml", &dungeons_with(BARROW))
+}
+
+/// The shipped dungeons' file, `more` after it.
+fn dungeons_with(more: &str) -> String {
+    let shipped = include_str!("../../../../../assets/data/dungeons.toml");
+    format!("{shipped}{more}")
+}
+
+/// Who lives in [`lair`].
+const FOLK: &str = r#"population = ["kobold", "kobold_archer", "kobold_shaman", "chief"]"#;
 
 /// A kobold chief: a unique type, of the haunt's danger.
 const CHIEF: &str = r##"[[creature]]
@@ -90,34 +102,8 @@ population = ["chief", "kobold"]
 population_count = 30
 "#;
 
-fn content() -> Arc<Content> {
-    content_with(HAUNT)
-}
-
-/// The builtin content with the haunt as `haunt`, the chief, and the barrow.
-fn content_with(haunt: &str) -> Arc<Content> {
-    Arc::new(Content::load(&files_with(haunt)).expect("content"))
-}
-
-/// The files of [`content_with`].
-fn files_with(haunt: &str) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/haunt.toml", haunt);
-    files.insert("data/creatures/zz_chief.toml", CHIEF);
-    let dungeons = format!(
-        "{}{BARROW}",
-        include_str!("../../../../../assets/data/dungeons.toml")
-    );
-    files.insert("data/dungeons.toml", &dungeons);
-    files.insert(
-        "scenarios/haunt.toml",
-        "name = \"Haunt\"\nstart_level = \"haunt\"\nwield = [\"lantern\"]\nhp = 900\n",
-    );
-    files
-}
-
 fn haunt(seed: u64) -> World {
-    World::new(content(), "haunt", Some(seed)).expect("world")
+    lair().seed(seed).world()
 }
 
 /// The creatures on the player's level but the player.
@@ -137,10 +123,8 @@ fn strays_come_from_every_hostile_type_but_those_kept_out() {
     let warden = "[[creature]]\nid = \"warden\"\nname = \"barrow warden\"\nglyph = \"W\"\n\
                   fg = \"#808080\"\nfaction = \"undead\"\nlevel = 3\nstray = false\n\
                   weight = 60000\n";
-    let mut files = files_with(HAUNT);
-    files.insert("data/creatures/zz_warden.toml", warden);
-    let content = Content::load(&files).expect("content");
-    let (_, _, spawning) = content.spawning("haunt").expect("rules");
+    let content = (lair().file("data/creatures/zz_warden.toml", warden)).content();
+    let (_, _, spawning) = content.spawning("scene").expect("rules");
     let id = |name| content.creature_id(name).expect(name);
     assert!(!spawning.population.contains(&id("lich")));
     assert!(
@@ -156,7 +140,7 @@ fn strays_come_from_every_hostile_type_but_those_kept_out() {
 #[test]
 fn the_danger_is_the_rule_at_the_depth() {
     let w = haunt(1);
-    assert_eq!(w.danger("haunt"), 3);
+    assert_eq!(w.danger("scene"), 3);
     assert_eq!(
         (
             w.danger("barrow:1"),
@@ -176,17 +160,19 @@ fn the_danger_is_the_rule_at_the_depth() {
 
 #[test]
 fn a_player_scaled_level_follows_the_character() {
-    let scaled = HAUNT.replace(
-        "danger = 3",
-        "danger = { base = 2, player = { percent = 100, from = 1, max = 5 } }",
-    );
-    let content = content_with(&scaled);
-    let mut w = World::new(content, "haunt", Some(1)).expect("world");
-    assert_eq!(w.danger("haunt"), 2);
+    let mut w = lair()
+        .edit(
+            "levels/scene.toml",
+            "danger = 3",
+            "danger = { base = 2, player = { percent = 100, from = 1, max = 5 } }",
+        )
+        .seed(1)
+        .world();
+    assert_eq!(w.danger("scene"), 2);
     run(&mut w, "xp:691");
-    assert_eq!((w.player_level(), w.danger("haunt")), (3, 4));
+    assert_eq!((w.player_level(), w.danger("scene")), (3, 4));
     run(&mut w, "levelup:auto xp:100000");
-    assert_eq!(w.danger("haunt"), 5);
+    assert_eq!(w.danger("scene"), 5);
 }
 
 #[test]
@@ -208,7 +194,7 @@ fn only_levels_with_a_danger_keep_a_spawner() {
 fn what_comes_comes_out_of_sight_near_the_danger_and_within_the_cap() {
     for seed in 0..12 {
         let mut w = haunt(seed);
-        let danger = w.danger("haunt");
+        let danger = w.danger("scene");
         let mut chiefs = 0;
         for _ in 0..30 {
             let seen = w.computed_perception();
@@ -253,14 +239,11 @@ fn what_comes_comes_out_of_sight_near_the_danger_and_within_the_cap() {
 #[test]
 fn an_incorporeal_creature_is_never_placed_inside_a_wall() {
     // The hall with a wall pillar in every other cell, haunted by stone haunts only.
-    let hall = HAUNT
-        .replace(
-            r#"population = ["kobold", "kobold_archer", "kobold_shaman", "chief"]"#,
-            r#"population = ["stone_haunt"]"#,
-        )
-        .replace("......", ".#.#.#");
+    let hall = lair()
+        .edit("levels/scene.toml", FOLK, "population = [\"stone_haunt\"]")
+        .edit("levels/scene.toml", "......", ".#.#.#");
     for seed in 0..6 {
-        let mut w = World::new(content_with(&hall), "haunt", Some(seed)).expect("world");
+        let mut w = hall.clone().seed(seed).world();
         for _ in 0..20 {
             w.attempt(true);
         }
@@ -315,8 +298,10 @@ fn each_attempt_due_brings_one() {
 /// The haunt with its cap counted by its walkable cells, one in a thousand: one for its floor.
 fn counted_haunt() -> World {
     let by_cells = "population_count = { per_1000 = 1, least = 0, most = 9 }";
-    let content = content_with(&HAUNT.replace("population_count = 6", by_cells));
-    World::new(content, "haunt", Some(9)).expect("world")
+    lair()
+        .edit("levels/scene.toml", "population_count = 6", by_cells)
+        .seed(9)
+        .world()
 }
 
 /// The haunt's spawner, to change.
@@ -327,7 +312,7 @@ fn spawner(w: &mut World) -> &mut crate::world::creatures::spawn::Spawner {
 #[test]
 fn an_attempt_is_held_at_the_cap_its_records_count_gives() {
     let mut w = counted_haunt();
-    let (_, _, spawning) = w.content.spawning("haunt").expect("a danger");
+    let (_, _, spawning) = w.content.spawning("scene").expect("a danger");
     let cells = crate::world::creatures::spawn::Spawner::count(
         &w.content,
         w.state.current().terrain.iter().map(|(_, t)| t),
@@ -373,8 +358,8 @@ fn a_turns_end_makes_the_attempt_due() {
 
 #[test]
 fn creatures_that_come_by_the_clock_replay_exactly() {
-    let content = content();
-    let mut w = World::new(content.clone(), "haunt", Some(9)).expect("world");
+    let content = lair().content();
+    let mut w = haunt(9);
     let mut replay = crate::replay::Replay::new(&w);
     for action in crate::action::parse_actions("skip:10m wait").expect("actions") {
         w.apply(&action);
@@ -408,7 +393,7 @@ fn floors_the_player_left_stay_frozen() {
     run(&mut w, "rest:24h");
     // Nothing came to the haunt meanwhile; back there, its clock starts again on arrival.
     assert!(
-        (w.state.actors.values()).all(|a| a.level != "haunt"),
+        (w.state.actors.values()).all(|a| a.level != "scene"),
         "{:?}",
         w.state
             .actors
@@ -417,7 +402,7 @@ fn floors_the_player_left_stay_frozen() {
             .collect::<Vec<_>>()
     );
     run(&mut w, "ascend");
-    assert_eq!(w.state.current_level, "haunt");
+    assert_eq!(w.state.current_level, "scene");
     let haunt = w
         .state
         .current()
@@ -469,26 +454,25 @@ fn the_spawn_dev_action_brings_one_and_replays() {
 
 /// A run on a floor of a branch of danger 3 whose vault holds twelve of a monster pool.
 fn crowded_run() -> World {
-    let mut files = files_with(HAUNT);
-    files.insert(
-        "vaults/crowd.toml",
-        "name = \"Crowd\"\nmap = '''\n########\n#mmmmmm#\n#......#\n#mmmmmm#\n####+###\n'''\n\
-         [legend]\n\"m\" = { terrain = \"floor\", monsters = { pool = \"level\" } }\n",
-    );
-    let dungeons = format!(
-        "{}{BARROW}\n[[dungeon]]\nid = \"crowded\"\nname = \"Crowded\"\ndepth = 1\n[dungeon.level]\ngenerator = {{ kind = \"rooms\" }}\n\
+    let crowded = format!(
+        "{BARROW}\n[[dungeon]]\nid = \"crowded\"\nname = \"Crowded\"\ndepth = 1\n[dungeon.level]\ngenerator = {{ kind = \"rooms\" }}\n\
          size = [80, 40]\ndanger = 3\npopulation = [\"kobold\", \"rat\"]\n\
          population_count = 25\nspawn = {{ every = \"1m\", chance = 100 }}\n\
-         [[dungeon.levels]]\nfrom = 1\nvaults = [\"crowd\"]\n",
-        include_str!("../../../../../assets/data/dungeons.toml")
+         [[dungeon.levels]]\nfrom = 1\nvaults = [\"crowd\"]\n"
     );
-    files.insert("data/dungeons.toml", &dungeons);
-    files.insert(
-        "scenarios/crowded.toml",
-        "name = \"Crowded\"\nstart_level = \"crowded:1\"\nwield = [\"lantern\"]\nhp = 900\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
-    World::new(content, "crowded", Some(5)).expect("world")
+    lair()
+        .file(
+            "vaults/crowd.toml",
+            "name = \"Crowd\"\nmap = '''\n########\n#mmmmmm#\n#......#\n#mmmmmm#\n####+###\n'''\n\
+             [legend]\n\"m\" = { terrain = \"floor\", monsters = { pool = \"level\" } }\n",
+        )
+        .file("data/dungeons.toml", &dungeons_with(&crowded))
+        .file(
+            "scenarios/crowded.toml",
+            "name = \"Crowded\"\nstart_level = \"crowded:1\"\nwield = [\"lantern\"]\nhp = 900\n",
+        )
+        .seed(5)
+        .world_of("crowded")
 }
 
 /// The creatures of the floor the cap counts go, and only those; returns those it does not.
@@ -542,8 +526,6 @@ fn barrow_floor(content: &Content, seed: u64) -> LevelTemplate {
 
 /// The builtin content with the barrow at its danger but nobody living there: the same maps.
 fn without_population() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/zz_chief.toml", CHIEF);
     // Every floor keeps its danger (its item level); nobody lives there.
     let plain: String = (BARROW.lines())
         .map(|l| match l.starts_with("population = [\"kobold\"") {
@@ -551,12 +533,9 @@ fn without_population() -> Arc<Content> {
             false => format!("{l}\n"),
         })
         .collect();
-    let dungeons = format!(
-        "{}{plain}",
-        include_str!("../../../../../assets/data/dungeons.toml")
-    );
-    files.insert("data/dungeons.toml", &dungeons);
-    Arc::new(Content::load(&files).expect("content"))
+    lair()
+        .file("data/dungeons.toml", &dungeons_with(&plain))
+        .content()
 }
 
 /// Steps on foot (eight ways) from `from` over `level`'s walkable cells, doors, and secret doors; `u32::MAX`
@@ -610,7 +589,7 @@ impl Floors {
 }
 
 static FLOORS: std::sync::LazyLock<Floors> = std::sync::LazyLock::new(|| {
-    let content = content();
+    let content = lair().content();
     let plain = without_population();
     let laid = |t: &LevelTemplate| {
         (t.rooms.iter())
@@ -781,9 +760,9 @@ fn the_populations_gear_is_rolled_as_it_is_laid_down() {
 fn the_populations_gear_moves_no_creature() {
     // From the level's gear stream after the generator's creatures: without gear tables, the
     // same population, bare.
-    let mut files = files_with(HAUNT);
-    files.edit_table("creatures", crate::world::items::gear_tests::without_gear);
-    let ungeared = Content::load(&files).expect("valid without gear");
+    let ungeared = lair()
+        .rewrite("creatures", crate::world::items::gear_tests::without_gear)
+        .content();
     let bare = |t: &LevelTemplate| -> Vec<_> {
         (t.creatures.iter())
             .map(|s| (s.creature, s.pos, s.route.clone()))
@@ -804,7 +783,7 @@ fn the_same_seed_lays_down_the_same_population() {
 /// A unique type comes once a run: once on a floor, never on a floor made after it was met.
 #[test]
 fn a_unique_comes_once_in_a_population_too() {
-    let content = content();
+    let content = lair().content();
     let chief = |t: &LevelTemplate| {
         (t.creatures.iter())
             .filter(|s| content.creature(s.creature).unique)
@@ -873,24 +852,22 @@ weight = 30000
 /// of `seed` (`None`: one rigged so that the first attempt's dread draw, its first draw from
 /// the spawn stream, comes `dread` or not).
 fn dread_haunt(odds: &str, seed: Option<u64>, dread: bool) -> World {
-    let haunt = HAUNT.replace(
-        "population = [\"kobold\", \"kobold_archer\", \"kobold_shaman\", \"chief\"]",
-        &format!("population = [\"kobold\", \"kobold_archer\", \"zz_shade\"]\n{odds}"),
-    );
-    let mut files = files_with(&haunt);
-    files.insert("data/creatures/zz_shade.toml", SHADE);
-    let content = Arc::new(Content::load(&files).expect("content"));
+    let folk = format!("population = [\"kobold\", \"kobold_archer\", \"zz_shade\"]\n{odds}");
+    let haunt = lair()
+        .edit("levels/scene.toml", FOLK, &folk)
+        .file("data/creatures/zz_shade.toml", SHADE);
+    let content = haunt.content();
     let seed = seed.unwrap_or_else(|| {
-        let (_, _, spawning) = content.spawning("haunt").expect("rules");
+        let (_, _, spawning) = content.spawning("scene").expect("rules");
         let one_in = content
-            .draw_odds_at("haunt")
+            .draw_odds_at("scene")
             .unwrap_or(spawning.odds)
             .dread_one_in;
-        crate::test_support::rig_seed("spawn/haunt", |rng| {
+        crate::test_support::rig_seed("spawn/scene", |rng| {
             (rng.below(u32::from(one_in)) == 0) == dread
         })
     });
-    World::new(content, "haunt", Some(seed)).expect("world")
+    haunt.seed(seed).world()
 }
 
 /// The creature type a forced attempt brings to `w`.
@@ -972,12 +949,12 @@ dread = { steps = [[300, 7]] }
 "#;
 
 fn dread_branches() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("dungeons", |t| {
-        set_after(t, "[defaults]", "dread_one_in", "97")
-    });
-    files.insert("data/dungeons/zz_dread.toml", DREAD_BRANCHES);
-    Arc::new(Content::load(&files).expect("content"))
+    scene("")
+        .rewrite("dungeons", |t| {
+            set_after(t, "[defaults]", "dread_one_in", "97")
+        })
+        .file("data/dungeons/zz_dread.toml", DREAD_BRANCHES)
+        .content()
 }
 
 fn dread_one_in(content: &Content, id: &str) -> u16 {

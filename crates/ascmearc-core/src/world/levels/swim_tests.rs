@@ -1,58 +1,34 @@
 //! Swim (`step_price`, `wade`, `world/levels/ice.rs`): wading made cheaper, and a
 //! plunge through the ice halved by a check.
 
-use crate::content::ContentFiles;
 use crate::skills::{Effect, SkillId, Trained, Use};
 use crate::stats::Stat;
-use crate::test_support::{draws, peek};
+use crate::test_support::{CONTENT, Scene, draws, peek, scene};
 use crate::world::*;
-use std::sync::{Arc, LazyLock};
-
-const POND: &str = r#"
-name = "Pond"
-temperature = -5
-ambient = [255, 255, 255, 0]
-map = '''
-########
-#@.~,mb#
-#.t~~~~#
-########
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"~" = { terrain = "water" }
-"," = { terrain = "shallow_water" }
-"m" = { terrain = "marsh" }
-"b" = { terrain = "bush" }
-"t" = { terrain = "water", ice = 20 }
-"#;
 
 const THIN: Pos = Pos::new(2, 2);
-const SCENARIO: &str = "name = \"pond\"\nstart_level = \"pond\"\nhp = 100\n";
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/pond.toml", POND);
-    files.insert("scenarios/pond.toml", SCENARIO);
-    files
+fn pond() -> Scene {
+    scene("########\n#@.~,mb#\n#.t~~~~#\n########")
+        .level("temperature = -5")
+        .legend('~', "terrain = \"water\"")
+        .legend(',', "terrain = \"shallow_water\"")
+        .legend('m', "terrain = \"marsh\"")
+        .legend('b', "terrain = \"bush\"")
+        .legend('t', "terrain = \"water\", ice = 20")
+        .start("hp = 100")
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 /// The same, a step's wading mark made certain.
-static EAGER: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = files();
-    files.replace_in_table(
+fn eager() -> Scene {
+    pond().edit(
         "skills",
         "{ on = \"wade\", chance = 10 }",
         "{ on = \"wade\", chance = 100 }",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
+    )
+}
 
 fn world(seed: u64) -> World {
-    World::new(CONTENT.clone(), "pond", Some(seed)).expect("world")
+    pond().seed(seed).world()
 }
 
 fn swim(w: &World) -> SkillId {
@@ -137,7 +113,7 @@ fn swim_never_goes_past_the_talents_that_spare_all_of_it() {
 
 #[test]
 fn a_journey_on_the_overworld_is_none_of_swims_business() {
-    let mut w = World::new(EAGER.clone(), "world", None).expect("world");
+    let mut w = eager().world_of("world");
     set_swim(&mut w, None);
     let plain = price(&w, "marsh");
     set_swim(&mut w, Some(200));
@@ -160,7 +136,7 @@ fn wading_steps_mark_swim_one_chance_in_ten() {
         [(Use::Wade, 10), (Use::Swim, 100), (Use::Stroke, 25)]
     );
 
-    let mut w = World::new(EAGER.clone(), "pond", Some(1)).expect("world");
+    let mut w = eager().seed(1).world();
     set_swim(&mut w, Some(10));
     let walk = crate::action::parse_actions("move:E move:E move:E move:E move:E").expect("walk");
     // Dry floor, water, shallow water, marsh: a mark for each wading step, none on the floor...
@@ -177,7 +153,7 @@ fn wading_steps_mark_swim_one_chance_in_ten() {
     assert_eq!(marks(&w), Some(3));
 
     // Untrained: no marks and nothing drawn; one who wades free still earns them.
-    let mut w = World::new(EAGER.clone(), "pond", Some(1)).expect("world");
+    let mut w = eager().seed(1).world();
     set_swim(&mut w, None);
     let water = w.content().terrain_id("water").expect("water");
     let training = w.state.training.clone();
@@ -334,10 +310,10 @@ fn walking_onto_thin_ice_plunges_then_asks_the_check() {
 #[test]
 fn walking_onto_thin_ice_marks_swim_for_its_check() {
     // Without the wading mark, the step into the water earns only the check's.
-    let mut files = files();
-    files.replace_in_table("skills", "{ on = \"wade\", chance = 10 }, ", "");
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content, "pond", Some(1)).expect("world");
+    let mut w = pond()
+        .edit("skills", "{ on = \"wade\", chance = 10 }, ", "")
+        .seed(1)
+        .world();
     set_swim(&mut w, Some(200));
     crate::test_support::run(&mut w, "move:SE");
     assert_eq!(w.player_pos(), THIN);

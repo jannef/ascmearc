@@ -1,18 +1,16 @@
 //! Deep water's paper and its swimming creatures (`world/levels/swim.rs`).
 
-use crate::content::{ContentFiles, Trait};
+use crate::content::Trait;
 use crate::object::Stack;
+use crate::test_support::{Scene, scene};
 use crate::world::creatures::ai::Route;
 use crate::world::*;
-use std::sync::{Arc, LazyLock};
 
-/// A pond between the player, on its east shore, and a creature on its west.
-fn pond(creature: &str) -> String {
-    format!(
-        r#"
-name = "Pond"
-ambient = [255, 255, 255, 0]
-map = '''
+/// A pond between the player, on its east shore, and a creature on its west, and paper that a turn
+/// in deep water always ruins.
+fn pond(creature: &str) -> Scene {
+    scene(
+        "
 #########
 #.......#
 #.~~~~~.#
@@ -20,40 +18,20 @@ map = '''
 #.~~~~~.#
 #.......#
 #########
-'''
-[legend]
-"@" = {{ terrain = "floor", spawn = "player" }}
-"~" = {{ terrain = "deep_water" }}
-"c" = {{ terrain = "floor", creature = "{creature}" }}
-"#
+",
+    )
+    .legend('~', "terrain = \"deep_water\"")
+    .legend('c', &format!("creature = \"{creature}\""))
+    .in_campaign("showcase")
+    .edit(
+        "rules/swim",
+        "paper = { made = 2, failed = 20 }",
+        "paper = { made = 100, failed = 100 }",
     )
 }
 
-/// The built-in content with the ponds, and paper that a turn in deep water always ruins.
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    for creature in ["kobold", "crocodile"] {
-        files.insert(&format!("levels/{creature}_pond.toml"), &pond(creature));
-        files.insert(
-            &format!("campaigns/showcase/scenarios/{creature}_pond.toml"),
-            &format!("name = \"{creature}_pond\"\nstart_level = \"{creature}_pond\"\nhp = 100\n"),
-        );
-    }
-    let swim = include_str!("../../../../../assets/data/rules/swim.toml");
-    let swim = swim.replace(
-        "paper = { made = 2, failed = 20 }",
-        "paper = { made = 100, failed = 100 }",
-    );
-    files.insert("data/rules/swim.toml", &swim);
-    files
-}
-
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
 fn pond_world(creature: &str, seed: u64) -> World {
-    let mut w =
-        World::new(CONTENT.clone(), &format!("{creature}_pond"), Some(seed)).expect("world");
+    let mut w = pond(creature).seed(seed).world();
     w.player_mut().hp = 100_000;
     w
 }
