@@ -16,7 +16,8 @@ use crate::lang::{Entry, Msg, written_key};
 use crate::messages::english;
 use crate::rng::Rng;
 use crate::world::{ActorId, World};
-use std::sync::{Arc, LazyLock};
+use std::collections::BTreeMap;
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
 mod peace;
 mod scene;
@@ -30,6 +31,21 @@ pub(crate) use tables::{at_the_edge, refused, refused_files, replays_and_saves};
 /// The built-in content (`assets/`), loaded once for every test that shares it.
 pub(crate) static CONTENT: LazyLock<Arc<Content>> =
     LazyLock::new(|| Arc::new(Content::builtin().expect("built-in content")));
+
+/// What tests make once a run and read many times (a square of the world, by its seed and place):
+/// only for what its key alone decides.
+pub(crate) struct Memo<K, V>(Mutex<BTreeMap<K, Arc<OnceLock<Arc<V>>>>>);
+
+impl<K: Ord, V> Memo<K, V> {
+    pub(crate) const fn new() -> Self {
+        Self(Mutex::new(BTreeMap::new()))
+    }
+
+    pub(crate) fn get(&self, key: K, make: impl FnOnce() -> V) -> Arc<V> {
+        let slot = Arc::clone(self.0.lock().expect("a memo").entry(key).or_default());
+        Arc::clone(slot.get_or_init(|| Arc::new(make())))
+    }
+}
 
 /// Gives the Ascmearc `spans` (its `campaign.toml`'s `[[weather_override]]`s, in place of its
 /// own) and a fixture scenario of it, `later`, starting in Cēaptūn at noon on Frostmere 1, 1450:

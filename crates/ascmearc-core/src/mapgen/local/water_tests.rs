@@ -48,18 +48,30 @@ fn a_band_reads_alike_from_every_square_beside_it() {
     let mut compared = 0;
     for campaign in ["showcase", "ascmearc"] {
         for seed in [1, 2] {
-            let wet = world_beside_water(campaign, seed);
-            for (a, setting) in &wet {
-                let mine = water::Bands::of(setting, SQUARE);
-                let my_depths = water::Depths::of(&mine);
+            let read = |setting: &Setting| {
+                let bands = water::Bands::of(setting, SQUARE);
+                let depths = water::Depths::of(&bands);
+                (bands, depths)
+            };
+            let wet: BTreeMap<Pos, _> = (world_beside_water(campaign, seed).iter())
+                .map(|(p, setting)| (*p, read(setting)))
+                .collect();
+            for (a, (mine, my_depths)) in &wet {
                 for dir in Dir::ALL {
                     let b = a.step(dir);
-                    let Some(area) = world_area(&CONTENT, campaign, b) else {
-                        continue;
+                    let dry;
+                    let (theirs, their_depths) = match wet.get(&b) {
+                        // The pair is compared from the other square.
+                        Some(_) if b < *a => continue,
+                        Some(theirs) => theirs,
+                        None => {
+                            let Some(area) = world_area(&CONTENT, campaign, b) else {
+                                continue;
+                            };
+                            dry = read(&Setting::read(&CONTENT, &area, seed, SQUARE));
+                            &dry
+                        }
                     };
-                    let theirs = Setting::read(&CONTENT, &area, seed, SQUARE);
-                    let theirs = water::Bands::of(&theirs, SQUARE);
-                    let their_depths = water::Depths::of(&theirs);
                     let (dx, dy) = dir.delta();
                     let (w, h) = SQUARE;
                     let near = |p: Pos| (-1..=w).contains(&p.x) && (-1..=h).contains(&p.y);
@@ -71,15 +83,18 @@ fn a_band_reads_alike_from_every_square_beside_it() {
                                 continue;
                             }
                             compared += 1;
-                            let at = format!("{campaign} seed {seed}: {a} {p} against {b} {q}");
                             // Where it is water: how deep, and the flow (a square with no
                             // water near enough reads none where the other reads dry land).
                             let wet = |d: Option<(i32, Option<Dir>)>| d.filter(|(d, _)| *d > 0);
-                            assert_eq!(wet(mine.depth(p)), wet(theirs.depth(q)), "{at}");
                             assert_eq!(
-                                mine.deep(&my_depths, p),
-                                theirs.deep(&their_depths, q),
-                                "{at}"
+                                wet(mine.depth(p)),
+                                wet(theirs.depth(q)),
+                                "{campaign} seed {seed}: {a} {p} against {b} {q}"
+                            );
+                            assert_eq!(
+                                mine.deep(my_depths, p),
+                                theirs.deep(their_depths, q),
+                                "{campaign} seed {seed}: {a} {p} against {b} {q}"
                             );
                         }
                     }
@@ -100,9 +115,10 @@ fn a_stream_into_a_lake_ends_in_its_deep_water_and_its_port_holds() {
     for campaign in ["showcase", "ascmearc"] {
         let map = CONTENT.overworld_of(campaign).expect("an overworld");
         for seed in 0..2 {
+            let fall = fall::Fall::of(&CONTENT, map, seed);
             for (cell, setting) in beside_water(campaign, seed) {
                 let area = CONTENT.local_area_at(map, cell).expect("an area");
-                let streams = fall::Fall::of(&CONTENT, map, seed).at(cell);
+                let streams = fall.at(cell);
                 let ports = ports::route(&CONTENT, &area, &setting, &streams);
                 if !(ports.iter())
                     .any(|p| p.kind == PortKind::Stream && setting.lakes.contains(&p.side))
