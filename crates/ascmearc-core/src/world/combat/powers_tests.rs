@@ -45,8 +45,8 @@ const GEAR: [(&str, &str); 5] = [
 
 #[test]
 fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
-    // Every power the content's talents, weapon skills, uniques, creatures, and statuses give. A weapon
-    // ability's moments are its data's.
+    // Every power the content's talents, weapon skills, uniques, creatures, and statuses give. A
+    // weapon ability's moments are its data's.
     let mut found = BTreeSet::new();
     let mut note = |w: &World| {
         for p in w.state.player().powers(&CONTENT) {

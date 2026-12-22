@@ -8,7 +8,6 @@ use crate::geom::Pos;
 use crate::object::Stack;
 use crate::stats::Stat;
 use crate::test_support::{CONTENT as BUILTIN, last};
-use crate::world::combat::powers::Moments;
 use crate::world::*;
 
 /// A kitted human warrior in the showcase (seed 7), alone on the level, carrying only what they
@@ -109,11 +108,7 @@ fn snatch_until(w: &mut World, thief: ActorId, tries: u32) -> Option<u32> {
     let before = w.state.actors[&thief].inventory.len();
     for n in 1..=tries {
         clear_status(w, thief, "theft");
-        w.asked(
-            (thief, player),
-            (Moments::WOUND_DEALT, AttackKind::Melee),
-            &mut Vec::new(),
-        );
+        w.wound(thief, player, AttackKind::Melee, &mut Vec::new());
         if w.state.actors[&thief].inventory.len() > before {
             return Some(n);
         }
@@ -152,11 +147,7 @@ fn rig_snatch(w: &mut World, thief: ActorId, made: bool) {
 fn snatch(w: &mut World, thief: ActorId, made: bool) {
     rig_snatch(w, thief, made);
     let player = w.state.player;
-    w.asked(
-        (thief, player),
-        (Moments::WOUND_DEALT, AttackKind::Melee),
-        &mut Vec::new(),
-    );
+    w.wound(thief, player, AttackKind::Melee, &mut Vec::new());
 }
 
 /// The arena with a pixie (a thief of small things) east of the player, who carries 3 loaves and
@@ -238,11 +229,7 @@ fn a_thief_s_shot_takes_nothing() {
     let (mut w, pixie) = pixie_and_purse();
     rig_snatch(&mut w, pixie, true);
     let player = w.state.player;
-    w.asked(
-        (pixie, player),
-        (Moments::WOUND_DEALT, AttackKind::Ranged),
-        &mut Vec::new(),
-    );
+    w.wound(pixie, player, AttackKind::Ranged, &mut Vec::new());
     assert_eq!(carries(&w, player, "gold_coin"), 40);
 }
 
@@ -262,16 +249,8 @@ fn a_snatch_is_the_players_steal_contest_against_their_willpower() {
     let mut strong = w.clone();
     willpower(&mut strong, 18);
     let player = w.state.player;
-    w.asked(
-        (nymph, player),
-        (Moments::WOUND_DEALT, AttackKind::Melee),
-        &mut Vec::new(),
-    );
-    strong.asked(
-        (nymph, player),
-        (Moments::WOUND_DEALT, AttackKind::Melee),
-        &mut Vec::new(),
-    );
+    w.wound(nymph, player, AttackKind::Melee, &mut Vec::new());
+    strong.wound(nymph, player, AttackKind::Melee, &mut Vec::new());
     assert_eq!(carries(&w, nymph, "bread"), 1, "a will of 10 loses it");
     assert_eq!(carries(&strong, nymph, "bread"), 0, "a will of 18 keeps it");
 }
@@ -409,11 +388,7 @@ fn it_never_steals_from_a_creature() {
         .set_stacks(vec![Stack::new(bread, 2)], &content);
     for _ in 0..200 {
         clear_status(&mut w, nymph, "theft");
-        w.asked(
-            (nymph, victim),
-            (Moments::WOUND_DEALT, AttackKind::Melee),
-            &mut Vec::new(),
-        );
+        w.wound(nymph, victim, AttackKind::Melee, &mut Vec::new());
     }
     assert_eq!(carries(&w, victim, "bread"), 2);
     assert!(w.state.actors[&nymph].inventory.is_empty());

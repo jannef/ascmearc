@@ -282,22 +282,29 @@ pub(in crate::world) fn made(w: &World, id: ActorId, kind: AttackKind) -> Made {
 }
 
 impl World {
-    /// Actor `owner` is asked for its powers at `moment` of a plain attack of `kind`, `other` the
-    /// other side of it.
-    pub(in crate::world) fn asked(
+    /// Actor `attacker`'s attack of `kind` wounded actor `target` and left it alive: the powers of
+    /// both act.
+    pub(crate) fn wound(
         &mut self,
-        (owner, other): (ActorId, ActorId),
-        (moment, kind): (Moments, AttackKind),
+        attacker: ActorId,
+        target: ActorId,
+        kind: AttackKind,
         events: &mut Vec<Event>,
     ) {
-        let on = Situation {
-            owner,
-            moment,
-            other,
-            made: made(self, owner, kind),
-            blow: None,
-        };
-        self.trigger(on, events);
+        let made = made(self, attacker, kind);
+        for (owner, other, moment) in [
+            (target, attacker, Moments::WOUND_TAKEN),
+            (attacker, target, Moments::WOUND_DEALT),
+        ] {
+            let on = Situation {
+                owner,
+                moment,
+                other,
+                made,
+                blow: None,
+            };
+            self.trigger(on, events);
+        }
     }
 
     /// Actor `attacker`'s plain attack of `kind` on actor `target` with `profile`, with its noise.

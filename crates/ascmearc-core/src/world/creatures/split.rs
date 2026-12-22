@@ -3,8 +3,9 @@
 //! `content/split.rs`.
 //!
 //! - **Splitting** ([`Halves`], after a blow that left its target alive): a blow of a kind
-//!   its type's `splits` lists (the sword's slashing and piercing; never the mace's bludgeoning, fire, or acid) that leaves it with at least
-//!   `2 × least` hit points halves them: it keeps the greater half, and a second creature of
+//!   its type's `splits` lists (the sword's slashing and piercing; never the mace's
+//!   bludgeoning, fire, or acid) that leaves it with at least `2 × least` hit points halves them:
+//!   it keeps the greater half, and a second creature of
 //!   its type (`travel::make_creature`, no gear, the spawner's cap ignored) takes the other on
 //!   the nearest free cell beside it ([`World::summon_cells`] at 1; none free: no split). The
 //!   new half shares its side, its summoner, its master if it is a summoned ally (never a kept

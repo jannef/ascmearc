@@ -10,7 +10,6 @@ use crate::stats::{PerStat, Stats};
 use crate::test_support::{
     Rolled, Scene, blow_label, draws, kobold_at, rig_blow, scene, spell_id, status, times_said,
 };
-use crate::world::combat::powers::Moments;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -57,11 +56,7 @@ fn cloaked(seed: u64, hp: i32) -> (World, ActorId, ActorId) {
 fn the_cloak_burns_whoever_lands_a_blow_in_melee_and_only_them() {
     let (mut w, player, kobold) = cloaked(1, 1000);
     let mut events = Vec::new();
-    w.asked(
-        (player, kobold),
-        (Moments::WOUND_TAKEN, AttackKind::Melee),
-        &mut events,
-    );
+    w.wound(kobold, player, AttackKind::Melee, &mut events);
     let lost = 1000 - w.state.actors[&kobold].hp;
     assert!((1..=6).contains(&lost), "1d6, not {lost}");
     assert!(times_said(&w, "The fire burns the kobold.") > 0);
@@ -75,33 +70,17 @@ fn the_cloak_burns_whoever_lands_a_blow_in_melee_and_only_them() {
     );
     // A shot is no blow up close, and one's own blow is not struck back at.
     let hp = w.state.actors[&kobold].hp;
-    w.asked(
-        (player, kobold),
-        (Moments::WOUND_TAKEN, AttackKind::Ranged),
-        &mut Vec::new(),
-    );
-    w.asked(
-        (player, kobold),
-        (Moments::WOUND_TAKEN, AttackKind::Spell),
-        &mut Vec::new(),
-    );
+    w.wound(kobold, player, AttackKind::Ranged, &mut Vec::new());
+    w.wound(kobold, player, AttackKind::Spell, &mut Vec::new());
     assert_eq!(w.state.actors[&kobold].hp, hp);
     let mine = w.state.player().hp;
-    w.asked(
-        (player, player),
-        (Moments::WOUND_TAKEN, AttackKind::Melee),
-        &mut Vec::new(),
-    );
+    w.wound(player, player, AttackKind::Melee, &mut Vec::new());
     assert_eq!(w.state.player().hp, mine);
     // Without the status, nothing and no draw.
     let mut plain = showcase(1);
     let (player, kobold) = (plain.state.player, kobold_at(&mut plain, (1, 0), 50));
     let rng = draws(&plain);
-    plain.asked(
-        (player, kobold),
-        (Moments::WOUND_TAKEN, AttackKind::Melee),
-        &mut Vec::new(),
-    );
+    plain.wound(kobold, player, AttackKind::Melee, &mut Vec::new());
     assert_eq!(plain.state.actors[&kobold].hp, 50);
     assert_eq!(draws(&plain), rng);
 }
@@ -121,22 +100,14 @@ fn cloaked_rigged(burns: bool) -> (World, ActorId, ActorId) {
 #[test]
 fn the_cloaks_fire_burns_the_striker_when_the_riders_draw_falls_under_its_chance() {
     let (mut w, player, kobold) = cloaked_rigged(true);
-    w.asked(
-        (player, kobold),
-        (Moments::WOUND_TAKEN, AttackKind::Melee),
-        &mut Vec::new(),
-    );
+    w.wound(kobold, player, AttackKind::Melee, &mut Vec::new());
     assert!(w.state.actors[&kobold].effects.has(status(&w, "burning")));
 }
 
 #[test]
 fn the_cloaks_fire_does_not_burn_the_striker_when_the_riders_draw_falls_on_its_chance() {
     let (mut w, player, kobold) = cloaked_rigged(false);
-    w.asked(
-        (player, kobold),
-        (Moments::WOUND_TAKEN, AttackKind::Melee),
-        &mut Vec::new(),
-    );
+    w.wound(kobold, player, AttackKind::Melee, &mut Vec::new());
     assert!(!w.state.actors[&kobold].effects.has(status(&w, "burning")));
 }
 
@@ -147,11 +118,7 @@ fn one_immune_to_fire_is_neither_hurt_nor_burnt_by_the_cloak() {
     w.edit_actor(kobold).expect("there").creature = id;
     let burning = status(&w, "burning");
     for _ in 0..50 {
-        w.asked(
-            (player, kobold),
-            (Moments::WOUND_TAKEN, AttackKind::Melee),
-            &mut Vec::new(),
-        );
+        w.wound(kobold, player, AttackKind::Melee, &mut Vec::new());
         let actor = &w.state.actors[&kobold];
         assert_eq!(actor.hp, 1000);
         assert!(!actor.effects.has(burning));
@@ -162,11 +129,7 @@ fn one_immune_to_fire_is_neither_hurt_nor_burnt_by_the_cloak() {
 fn a_kill_of_the_cloak_is_the_wearers_unlike_the_barbs() {
     let (mut w, player, kobold) = cloaked(3, 1);
     let xp = w.player_xp();
-    w.asked(
-        (player, kobold),
-        (Moments::WOUND_TAKEN, AttackKind::Melee),
-        &mut Vec::new(),
-    );
+    w.wound(kobold, player, AttackKind::Melee, &mut Vec::new());
     assert!(!w.state.actors.contains_key(&kobold), "burnt to death");
     assert!(w.player_xp() > xp, "it earned its experience");
     assert!(times_said(&w, "The kobold dies.") > 0, "{:?}", w.messages());

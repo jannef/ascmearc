@@ -4,8 +4,9 @@
 //! the weapon from the player's main hand as it fights them. Enemy-only: no creature disarms
 //! another, and the player's own Disarm is trap work (`disarm.rs`), which shares nothing with it.
 //!
-//! **When** ([`KnockAway`], after a blow's riders): a melee hit of the creature's lands on the player and leaves them alive, and the player's main hand (the
-//! first hand slot) holds a weapon (a thing with an attack: a shield alone is not knocked away).
+//! **When** ([`KnockAway`], after a blow's riders): a melee hit of the creature's lands on
+//! the player and leaves them alive, and the player's main hand (the first hand slot) holds a
+//! weapon (a thing with an attack: a shield alone is not knocked away).
 //! Then, in order, each from the gameplay stream:
 //! - the chance, one draw; missed, nothing more;
 //! - the open cells beside the player, in row order: walkable, no deep water (`swim`), no closed
