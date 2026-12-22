@@ -26,7 +26,6 @@ use crate::light::Area;
 use crate::msg;
 use crate::perception::PerceptionView;
 use crate::world::{Spent, World};
-use std::cell::Cell;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -146,26 +145,12 @@ fn none_known(way: StairsDir, known: bool) -> MessageId {
     }
 }
 
-/// A run to the stairs' next step from `at` ([`toward_stairs`]), none onto a known trap: then
-/// `trapped` is set, and the run stops beside it.
-pub(super) fn stairs_step(
-    view: &PerceptionView,
-    at: Pos,
-    way: StairsDir,
-    trapped: &Cell<bool>,
-) -> Option<Dir> {
-    let step = toward_stairs(view, at, view.focus(), way)?;
-    let onto_trap = view.trap(at.step(step)).is_some();
-    trapped.set(onto_trap);
-    (!onto_trap).then_some(step)
-}
-
 impl World {
     /// The player's run to the nearest stairs going `way` they know of (the way on first):
     /// refused, taking no time, with a plain message when they stand on such stairs and know of
     /// no better ones to walk to, know of none in focus, know of no walk to any, or the
     /// walk's next step is onto a known trap.
-    pub(in crate::world) fn start_running_to_stairs(&mut self, way: StairsDir) -> Spent {
+    pub(in crate::world) fn start_running_to_stairs(&self, way: StairsDir) -> Result<Spent, Msg> {
         let view = self.perception();
         let at = self.player_pos();
         let focus = view.focus();
@@ -176,19 +161,16 @@ impl World {
             && let Some(here) = terrain_at(&view, at)
         {
             let what = Phrase::id(format!("terrain:{}", view.content().terrain(here).id));
-            self.say(Msg::new(msg::turn::ON_STAIRS_ALREADY).role("what", what));
-            return Spent::Nothing;
+            return Err(Msg::new(msg::turn::ON_STAIRS_ALREADY).role("what", what));
         }
         if let Some(step) = toward {
             // The walk goes on over a known trap: the player takes that step, not the run.
             if view.trap(at.step(step)).is_some() {
-                self.say(TRAP_IN_THE_WAY);
-                return Spent::Nothing;
+                return Err(TRAP_IN_THE_WAY.into());
             }
-            return Spent::RunToStairs(way);
+            return Ok(Spent::RunToStairs(way));
         }
         let known = focus.cells().any(|p| stairs(&view, p, way));
-        self.say(none_known(way, known));
-        Spent::Nothing
+        Err(none_known(way, known).into())
     }
 }

@@ -64,7 +64,8 @@ impl World {
             .map_or(Coarse::Usual, Coarse::Strode)
     }
 
-    /// The price of a stride's waits at once for creature `id`.
+    /// The price of a stride's waits at once for creature `id`, noted as paid ahead
+    /// ([`World::pays_ahead`]).
     pub(in crate::world) fn waits_ahead(&mut self, id: ActorId) -> i64 {
         let wait = self.price_of(id, ActionKind::Wait);
         self.pays_ahead(id, wait)
