@@ -37,9 +37,9 @@ static STDERR: std::sync::Mutex<Option<std::os::fd::OwnedFd>> = std::sync::Mutex
 /// Runs the client in the terminal until a frame says quit, and returns how the run ended:
 /// [`Exit::Quit`], or [`Exit::Interrupted`] when a signal asked the client to close, or the
 /// terminal was lost (SIGHUP's code, a hangup's). The terminal is left as it was found: on quit,
-/// on an error, and on a panic of its own thread. With `ascii`, only ASCII characters are drawn. The client's
-/// sound plays on the machine the game runs on: its news join each frame's input; a terminal
-/// has no focus to lose. Meanwhile stderr goes to `errors` (or nowhere), so that nothing
+/// on an error, and on a panic of its own thread. With `ascii`, only ASCII characters are drawn.
+/// The client's sound plays on the machine the game runs on: its news join each frame's input; a
+/// terminal has no focus to lose. Meanwhile stderr goes to `errors` (or nowhere), so that nothing
 /// written to it lands on the picture.
 pub fn run(app: &mut impl App, ascii: bool, errors: Option<std::fs::File>) -> io::Result<Exit> {
     let previous = std::panic::take_hook();

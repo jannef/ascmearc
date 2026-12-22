@@ -339,11 +339,12 @@ pub fn kitty(bytes: &[u8]) -> Option<(Option<Vec<KeyInput>>, usize)> {
     };
     let mut presses = presses(&KeyEvent::new_with_kind_and_state(code, mods, kind, state));
     // On another layout than the US one, the key in its place on that one: its physical key.
-    let base_key = field(0, 2).filter(|&c| c != 0).and_then(char::from_u32);
+    let base_key = field(0, 2).and_then(char::from_u32).map(us_layout);
     if let (Term::Char(_), Some(base)) = (code, base_key)
+        && base != Code::Unidentified
         && let Some(key) = presses.as_mut().and_then(|keys| keys.last_mut())
     {
-        key.key_code = us_layout(base);
+        key.key_code = base;
     }
     Some((presses, taken))
 }
@@ -554,6 +555,8 @@ mod tests {
             (b"\x1b[57419u", Code::Numpad8),
             (b"\x1b[57427u", Code::Numpad5),
             (b"\x1b[57427~", Code::Numpad5),
+            // The numpad's comma, on a layout whose US key is the numpad's point.
+            (b"\x1b[57416::57409;;44u", Code::NumpadDecimal),
         ] {
             assert_eq!(kitty_frames(bytes)[0].last().unwrap().0, code);
         }
