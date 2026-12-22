@@ -4,7 +4,7 @@
 //! steps), the player's blows in another's turn said after what they answer, and none of it
 //! drawing or changing anything while the switches are off or the triggers do not fire.
 
-use super::free_blow::Bash;
+use super::hands::Bash;
 use crate::action::AttackKind;
 use crate::combat::{Attack, Profile};
 use crate::content::ObjectId;

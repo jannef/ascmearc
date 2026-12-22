@@ -406,6 +406,7 @@ fn the_dead_player_strikes_no_blow_with_a_grown_limb() {
     let harm = crate::world::combat::fight::Harm::Barbs;
     assert!(w.hurt(player, 10_000, harm, &mut Vec::new()));
     let mut events = Vec::new();
-    w.extra_limbs(player, rat, true, &mut events);
+    let first = crate::combat::Blow::plain(1, None);
+    w.further_blows((player, rat), true, Some(first), &mut events);
     assert_eq!(events, []);
 }

@@ -1,9 +1,7 @@
-//! Free blows: the blows a melee attack may bring beyond its first, and
-//! the blows others get in. [`World::second_blow`] (`fight.rs`) is the one place each is
-//! decided, on its [`Cue`]:
+//! Free blows: the blows the end of a melee attack may bring, and the blows others get in.
+//! [`World::free_blow`] is the one place each is decided, on its [`Cue`] (an attack's own further
+//! blows at its target are its hands', `hands.rs`):
 //!
-//! - the **second blow** of an attack, at its target: the off hand's, or Sword and Board's
-//!   shield bash after a hit;
 //! - a **cleave**: when an attack's blows kill its target, a blow at another hostile beside the
 //!   striker, the next clockwise from where the target fell; one per attack, or with great
 //!   cleave another after each cleave that kills;
@@ -72,13 +70,10 @@ impl FreeBlows {
     }
 }
 
-/// What happened that may give a blow more, as [`World::second_blow`] is asked: by the striker,
+/// What happened that may give a blow more, as [`World::free_blow`] is asked: by the striker,
 /// at the target.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) enum Cue {
-    /// The first blow of the striker's melee attack on the target came to this (`None`: nothing
-    /// was rolled): the second blow.
-    First(Option<Blow>),
     /// The striker's melee attack on the target is over, `parried` if one of its blows missed by
     /// the target's Parry: a cleave if it killed the target, else its riposte.
     Attacked { parried: bool },
@@ -118,7 +113,7 @@ impl Free {
     }
 }
 
-/// A blow more ([`World::second_blow`]): who strikes whom, what it is, and with what.
+/// A blow more ([`World::free_blow`]): who strikes whom, what it is, and with what.
 #[derive(Clone, Debug)]
 pub(in crate::world) struct FreeBlow {
     pub(in crate::world) by: ActorId,
@@ -128,26 +123,6 @@ pub(in crate::world) struct FreeBlow {
     /// the striker wields (else its natural attack or bare hands).
     pub(in crate::world) with: Option<ObjectId>,
     pub(in crate::world) profile: Profile,
-}
-
-/// A shield bash that may follow a blow that hit.
-pub(super) struct Bash {
-    /// The shield, and what the bash does.
-    pub(super) blow: (ObjectId, Profile),
-    /// Its style's chance to follow, in percent.
-    pub(super) chance: u8,
-}
-
-impl Bash {
-    /// The bash, if it follows the first blow, which `hit` or not. `rng` is asked for only when
-    /// there is a chance to roll.
-    pub(super) fn follows(
-        self,
-        hit: bool,
-        rng: impl FnOnce() -> Rng,
-    ) -> Option<(ObjectId, Profile)> {
-        (hit && self.chance > 0 && rng().chance(u32::from(self.chance))).then_some(self.blow)
-    }
 }
 
 /// Whether `blow` missed by its target's Parry.
@@ -189,6 +164,24 @@ impl World {
         self.state.death.is_none() && self.state.actors.contains_key(&id)
     }
 
+    /// The free blow, by actor `striker` at `target`, that `cue` gives, if any. The one place a
+    /// blow outside an attack's own is decided; it neither draws nor spends:
+    /// - [`Cue::Attacked`]: `striker`'s attack is over: a cleave if it killed `target`, else
+    ///   `target`'s riposte;
+    /// - [`Cue::Cleaved`]: another cleave, with great cleave, after one that killed `target`;
+    /// - [`Cue::Leaves`]: `target` steps away from beside `striker`: the opportunist's blow;
+    /// - [`Cue::Approaches`]: `target` stepped up beside `striker`: the gatekeeper's blow.
+    fn free_blow(&self, striker: ActorId, target: ActorId, cue: Cue) -> Option<FreeBlow> {
+        match cue {
+            // One free blow an attack: a cleave, else the riposte.
+            Cue::Attacked { parried } => (self.cleave(striker, target, false))
+                .or_else(|| self.riposte(striker, target, parried)),
+            Cue::Cleaved => self.cleave(striker, target, true),
+            Cue::Leaves => self.opportunist(striker, target),
+            Cue::Approaches => self.gatekeeper(striker, target),
+        }
+    }
+
     /// The free blows the end of actor `attacker`'s melee attack on `target` brings, `parried`
     /// if one of its blows missed by the target's Parry: a cleave if it killed the target (and
     /// with great cleave another after each cleave that kills), else the target's riposte.
@@ -214,14 +207,14 @@ impl World {
             self.weapon_trigger(target, Trigger::Parried, fired, events);
         }
         let cue = Cue::Attacked { parried };
-        let mut next = self.second_blow(attacker, target, cue, events);
+        let mut next = self.free_blow(attacker, target, cue);
         while let Some(blow) = next {
             let (by, at, kind) = (blow.by, blow.at, blow.kind);
             self.strike_free(blow, events);
             next = match kind {
                 Free::Cleave => {
                     self.trample_on(by, at, events);
-                    self.second_blow(by, at, Cue::Cleaved, events)
+                    self.free_blow(by, at, Cue::Cleaved)
                 }
                 _ => None,
             };
@@ -253,7 +246,7 @@ impl World {
             .map(|other| other.id)
             .collect();
         for other in behind {
-            if let Some(blow) = self.second_blow(other, id, Cue::Leaves, events) {
+            if let Some(blow) = self.free_blow(other, id, Cue::Leaves) {
                 self.strike_free(blow, events);
             }
         }
@@ -288,7 +281,7 @@ impl World {
             let blow = if lurk {
                 self.gatekeeper_blow(keeper, id)
             } else {
-                self.second_blow(keeper, id, Cue::Approaches, events)
+                self.free_blow(keeper, id, Cue::Approaches)
                     .filter(|_| self.gatekeeper_draw(keeper, id))
             };
             if let Some(blow) = blow {
