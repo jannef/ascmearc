@@ -264,18 +264,24 @@ jobs:
 
   # The job's name is a required check of main's branch protection: renaming it means updating
   # the protection in the same step. A skipped required check passes, so this job is skipped only
-  # when there is nothing to build; `always()` runs it, and fails it, when a part was cancelled.
+  # when there is nothing to build, and runs, and fails, when a part failed or timed out. In a
+  # cancelled run GitHub reports it `cancelled`, as it does every job that has not started: not a
+  # failure, and it does not pass either (only success, skipped, and neutral do).
   linux-result:
     name: Linux (fmt, clippy, test)
     needs: [changes, linux, core]
-    if: ${{ always() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Every part passed
         run: |
           echo "lints and other crates: $LINUX; core: $CORE (core to be tested: ${CORE_NEEDED:-unknown})"
-          [ "$LINUX" = success ]
-          [ "$CORE" = success ] || { [ "$CORE" = skipped ] && [ "$CORE_NEEDED" = false ]; }
+          bad=0
+          [ "$LINUX" = success ] ||
+            { echo "::error::Lints and the other crates' tests: $LINUX"; bad=1; }
+          [ "$CORE" = success ] || { [ "$CORE" = skipped ] && [ "$CORE_NEEDED" = false ]; } ||
+            { echo "::error::Core tests: ${CORE/#skipped/skipped, for Core tests (build) did not succeed}"; bad=1; }
+          exit $bad
         env:
           LINUX: ${{ needs.linux.result }}
           CORE: ${{ needs.core.result }}
@@ -302,6 +308,11 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    env:
+      # Our crates unoptimised: this job compiles far longer than it runs what it compiled. (The
+      # synthesiser and the music crate keep their own level, Cargo.toml.) Not for the tests: they
+      # run as much longer as they compile faster.
+      CARGO_PROFILE_DEV_OPT_LEVEL: 0
     steps:
       - uses: actions/checkout@v5
       - name: Install system dependencies
@@ -430,6 +441,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.release != 'false' }}
     runs-on: ubuntu-latest
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: 0 # as in `screens`
     steps:
       - uses: actions/checkout@v5
       - name: Install system dependencies
