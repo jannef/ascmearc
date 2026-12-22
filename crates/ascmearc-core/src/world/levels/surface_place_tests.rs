@@ -270,9 +270,9 @@ fn a_feature_stands_on_the_floor_of_its_own_place() {
     let content = w.content.clone();
     let at = w.player_pos();
     let [stairs, floor] = ["stairs_down", "sand"].map(|t| content.terrain_id(t).expect("terrain"));
+    w.set_terrain(at, stairs);
     let level = w.state.current_mut();
     level.record_at_mut(at).floor = Some(floor);
     level.ground.remove(&at);
-    level.terrain.change(at, stairs);
     assert_eq!(level.ground_at(&content, at), Some(floor));
 }
