@@ -80,6 +80,16 @@ pub(in crate::world) fn keeper_favour(content: &Content, shops: &Shops, actor: &
     }
 }
 
+/// What killing one is: a `foe` ([`World::foe_of_itself`]), a beast (a neutral creature that does
+/// not talk), which may be hunted, or someone peaceful.
+pub(super) fn kill_deed(foe: bool, nature: Alignment, talks: bool) -> Deed {
+    match (foe, nature) {
+        (true, _) => Deed::KilledHostile,
+        (false, Alignment::Neutral) if !talks => Deed::Hunted,
+        (false, _) => Deed::KilledPeaceful,
+    }
+}
+
 impl World {
     /// The one place an alignment score changes: `actor`'s moves by a deed worth `amount` (good
     /// if positive), diminishing as [`crate::alignment::Score::shifted`] says. The player is
@@ -129,10 +139,9 @@ impl World {
         }
     }
 
-    /// The player killed `victim`, still in the world: killing someone hostile of itself
-    /// ([`World::foe_of_itself`]) is worth what their alignment says (an evil one: a little
-    /// good); killing someone not hostile is evil, the more so if they are good, but a beast (a
-    /// neutral creature that does not talk) may be hunted. Their god notices the kill by its
+    /// The player killed `victim`, still in the world ([`kill_deed`]): killing a foe is worth
+    /// what their alignment says (an evil one: a little good); killing someone peaceful is evil,
+    /// the more so if they are good. Their god notices the kill by its
     /// kind and the victim's tags ([`World::please_kill`]).
     pub(in crate::world) fn judge_kill(&mut self, victim: ActorId) {
         let Some(actor) = self.state.actors.get(&victim) else {
@@ -144,13 +153,7 @@ impl World {
         let talks = (self.content)
             .dialogue_of(creature, actor.rare().npc.as_deref())
             .is_some();
-        let deed = if self.foe_of_itself(actor) {
-            Deed::KilledHostile
-        } else if nature == Alignment::Neutral && !talks {
-            Deed::Hunted
-        } else {
-            Deed::KilledPeaceful
-        };
+        let deed = kill_deed(self.foe_of_itself(actor), nature, talks);
         let shift = self.content.alignment().shift;
         let amount = match deed {
             Deed::KilledHostile => shift.kill_hostile.of(nature),

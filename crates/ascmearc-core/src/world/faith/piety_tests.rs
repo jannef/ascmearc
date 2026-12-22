@@ -3,6 +3,7 @@
 //! status, linearity within the play range, the dawn that moves nothing, the band notes, the
 //! standing prayer reads, the craving left alone, and saves.
 
+use super::piety::earned;
 use crate::action::{Action, Meal};
 use crate::alignment::Score;
 use crate::character::CharacterSpec;
@@ -425,33 +426,33 @@ fn the_player_sees_a_word_and_pray_says_why_it_will_fail() {
     );
 }
 
-/// A paladin of the Mynster after `deed`, and the same paladin without Anointed: their scores,
-/// and Anointed's percent.
-fn anointed_after(deed: Deed) -> (i32, i32, i32) {
+#[test]
+fn a_gain_grows_by_its_percent_and_stops_at_its_room_and_a_loss_is_whole() {
+    for (worth, more, room, moved) in [
+        (10, 25, None, 12), // Rounded down.
+        (10, 0, None, 10),
+        (10, 25, Some(11), 11),
+        (10, 25, Some(0), 0),
+        (0, 25, None, 0),
+        (-10, 25, None, -10),
+        (-10, 25, Some(0), -10),
+    ] {
+        assert_eq!(earned(worth, more, room), moved, "{worth} {more} {room:?}");
+    }
+}
+
+#[test]
+fn anointed_grows_its_paladins_gains() {
     let mut w = world_of("human,paladin");
     profess(&mut w, "mynster");
     let percent = i32::from(w.state.player().talent_mods(w.content()).faith.piety_gain);
     let mut plain = w.clone();
     plain.player_forgets("anointed");
-    w.player_did(deed);
-    plain.player_did(deed);
+    w.player_did(Deed::Consecrated);
+    plain.player_did(Deed::Consecrated);
     let score = |w: &World| score(w, "mynster").expect("a score");
-    (score(&w), score(&plain), percent)
-}
-
-#[test]
-fn anointed_raises_a_gain_by_its_percent_rounded_down() {
-    let (anointed, plain, percent) = anointed_after(Deed::Consecrated);
-    assert!(plain > 0 && percent > 0, "a gain, and Anointed held");
-    assert_ne!(plain * percent % 100, 0, "a gain whose share rounds");
-    assert_eq!(anointed, plain + plain * percent / 100);
-}
-
-#[test]
-fn anointed_leaves_a_loss_whole() {
-    let (anointed, plain, percent) = anointed_after(Deed::Theft);
-    assert!(plain < 0 && percent > 0, "a loss, and Anointed held");
-    assert_eq!(anointed, plain);
+    assert!(percent > 0, "Anointed held");
+    assert_eq!(score(&w), earned(score(&plain), percent, None));
 }
 
 #[test]
