@@ -76,9 +76,9 @@ impl World {
         let seen = self.perception.sees_actors_at(behind);
         if attacker == self.state.player {
             // Said after the first blow's own lines, as a kill's news is.
-            let outer = self.action.held.replace(Vec::new());
-            self.strike_melee((attacker, them), seen, blow, false, events);
-            let lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
+            let lines = self.aside(|w| {
+                w.strike_melee((attacker, them), seen, blow, false, events);
+            });
             self.action.news.extend(lines);
         } else {
             self.strike_melee((attacker, them), seen, blow, false, events);

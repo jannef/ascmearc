@@ -119,16 +119,13 @@ impl World {
         }
         // The blow-up is said after the burst's own report ("A fireball explodes!"), which is
         // said as the turn is perceived: held meanwhile, it joins the news.
-        let outer = self.action.held.replace(Vec::new());
-        let climb = self.spring_trap(p, victim, events);
-        if self.state.current().is_shut_chest(&self.content, p) {
-            self.break_chest(p, Breaking::BlownUp, events);
-        }
-        let lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
-        match &mut self.action.held {
-            Some(outer) => outer.extend(lines),
-            None => self.action.news.extend(lines),
-        }
+        let mut climb = 0;
+        self.told_after(|w| {
+            climb = w.spring_trap(p, victim, events);
+            if w.state.current().is_shut_chest(&w.content, p) {
+                w.break_chest(p, Breaking::BlownUp, events);
+            }
+        });
         (climb, true)
     }
 
