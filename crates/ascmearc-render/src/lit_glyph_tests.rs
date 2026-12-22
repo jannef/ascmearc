@@ -193,7 +193,8 @@ fn the_bands_take_the_glyph_s_light() {
 }
 
 /// In dynamic light a glyph takes the point sources too: a light at its cell's centre that
-/// reaches the cell, the grid's light none, lights it as the light's colour.
+/// reaches the cell, the grid's light none, lights it as the light's colour, and so does a free
+/// light (a spell's flash), which no reach names.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn in_dynamic_light_a_glyph_takes_the_point_sources() {
@@ -220,9 +221,16 @@ fn in_dynamic_light_a_glyph_takes_the_point_sources() {
         exposure(0.0, 0.2),
     );
     assert_near(
-        rows(&gpu, &scene(TestLight::Sources(sources), glyph())),
+        rows(&gpu, &scene(TestLight::Sources(sources.clone()), glyph())),
         exposure(0.5, 0.2),
     );
+    let unreached = LightSources {
+        reach: vec![0; sources.reach.len()],
+        ..sources
+    };
+    let mut free = scene(TestLight::Sources(unreached), glyph());
+    free.light_params.reached = 0;
+    assert_near(rows(&gpu, &free), exposure(0.5, 0.2));
 }
 
 /// A glyph's look is made of unlit colours and lit after it is made: at the far end of its breath,
