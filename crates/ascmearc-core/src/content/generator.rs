@@ -141,6 +141,7 @@ impl Generator {
                 ("lamp_every", p.lamp_every < 1),
                 ("lava_share", p.lava_share < 1),
             ],
+            Generator::Tower(p) => vec![("least_side", p.least_side < 1)],
             _ => vec![],
         };
         if let Some((field, _)) = zero.iter().find(|(_, zero)| *zero) {
@@ -153,8 +154,10 @@ impl Generator {
             Generator::Tunnels(p) if p.cavern_kinds.is_empty() => {
                 Err("`cavern_kinds` names at least one kind".into())
             }
-            Generator::Minster(p) if p.grains.is_empty() => {
-                Err("`grains` gives at least one range".into())
+            // Past about 86 the halves of a bent tunnel can be longer than the whole, without end.
+            Generator::Tunnels(p) if !(0..=65).contains(&p.bend) => Err("`bend` is 0 to 65".into()),
+            Generator::Minster(p) if p.grains.is_empty() || p.grains.iter().any(|g| g[0] < 1) => {
+                Err("`grains` gives at least one range, each from 1 or more".into())
             }
             Generator::Caves(p)
                 if p.growth == Growth::Branching && p.cover > MAX_BRANCHING_COVER =>
@@ -1227,6 +1230,7 @@ mod tests {
             ("hollow_area", "300", "0"),
             ("lamp_every", "12", "0"),
             ("lava_share", "5", "0"),
+            ("least_side", "3", "-1"),
         ] {
             let [from, to] = [given, zero].map(|v| format!("\n{field} = {v}"));
             refused(&[("generators", &from, &to, &least(field))]);
@@ -1235,6 +1239,8 @@ mod tests {
         let dressing = "furniture: per_cells and most are at least 1";
         refused(&[
             ("generators", grains, "grains = []", "`grains`"),
+            ("generators", grains, "grains = [[-9, 6]]", "`grains`"),
+            ("generators", "bend = 50", "bend = 100", "`bend`"),
             ("generators", "per_cells = 14", "per_cells = 0", dressing),
             ("generators", "14, most = 2", "14, most = 0", dressing),
         ]);

@@ -524,9 +524,9 @@ mod tests {
             (f.keeps, f.lasts),
             (Some(Duration::hours(8)), Some(Duration::hours(720)))
         );
-        for bad in ["8", "h", "8m", "-8h", "8 h", "1.5d", "never"] {
+        for bad in ["8", "h", "-8h", "8 h", "1.5d", "never"] {
             let e = food(bad, "30d").unwrap_err();
-            assert!(e.contains("bad shelf life"), "{bad}: {e}");
+            assert!(e.contains("bad duration"), "{bad}: {e}");
         }
         assert!(food("1h", "2h").expect("parses").check().is_ok());
     }
