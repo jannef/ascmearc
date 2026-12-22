@@ -597,7 +597,7 @@ pub struct HiddenLocation {
     pub to: Option<Ident>,
     /// What it is called once known.
     pub name: String,
-    /// What the player is told as a quest reveals it, instead of "<Giver> marks <name> on your
+    /// What the player is told as a quest reveals it, instead of "`<Giver>` marks `<name>` on your
     /// map." (a way that opens before their eyes: Gimmwīc's crystal portal).
     #[serde(default)]
     pub opens: Option<String>,

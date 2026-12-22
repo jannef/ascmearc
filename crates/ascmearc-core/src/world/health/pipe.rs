@@ -1,6 +1,6 @@
 //! Smoking a pipe (`data/rules/pipe.toml`, `content/pipe.rs`; docs/dev/character.md "Hunger and burden"): a
 //! halfling's hour of ease on a full belly. A pipe (an object of kind
-//! [`ItemKind::Pipe`](crate::content::ItemKind::Pipe)) ready in the Tool slot is smoked with the
+//! [`ItemKind::Pipe`]) ready in the Tool slot is smoked with the
 //! use-tool command ([`World::use_tool`], `items/lamp.rs`), ahead of a lantern.
 //!
 //! Refused, taking no time: no rules file, a smoker not of the rules' race, a smoker who is not

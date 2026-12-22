@@ -29,7 +29,7 @@ pub enum MagicEffect {
     /// caster), in [`crate::world::World::spend_mana`].
     ManaCostPercent { value: i32 },
     /// What rods cost in mana, this percent more (negative: less; never below 1; Channeler), before
-    /// [`TalentEffect::ManaCostPercent`].
+    /// [`MagicEffect::ManaCostPercent`].
     RodCostPercent { value: i32 },
     /// The active Blood magic: give `hp` hit points (never the last) for `mana` mana.
     BloodMagic { hp: i32, mana: i32 },
@@ -252,7 +252,7 @@ impl MagicMods {
     }
 
     /// The mana the per-level effects give at character `level` (Deep well), as
-    /// [`VigourMods::hp_at`] does hit points.
+    /// [`VigourMods::hp_at`](super::VigourMods::hp_at) does hit points.
     pub fn mana_at(&self, level: u8) -> i32 {
         per_levels_at(&self.mana_per_levels, level)
     }

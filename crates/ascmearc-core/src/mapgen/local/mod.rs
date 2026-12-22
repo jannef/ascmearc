@@ -295,7 +295,7 @@ impl Setting {
 }
 
 /// The terrain of the local area `id` (`local:x,y`) for the run with `seed` ([`super::Terrain`]:
-/// its ruins' loot is laid with its contents, [`super::contents`]); the sides `requested` names
+/// its ruins' loot is laid with its contents, [`super::contents()`]); the sides `requested` names
 /// have its ports instead of the routers' (`gen --edge`).
 pub(super) fn generate(
     content: &Content,
@@ -579,9 +579,10 @@ type Outskirts<'c> = ((i32, i32), Vec<&'c crate::content::Vault>);
 /// spring rising in it and its streams ending in a pond as `(spring, pond)` say: the land and its
 /// start (the middle, for arrivals not from a side; a steading's yard), and the start of each
 /// other bank a river's band parts it into (`reach::banks`). The `last` attempt always
-/// has both ([`reach::join`]). A steading's square (`farm_plan`, its plan's stream) has its farm
-/// laid after the streams, its road ending in its yard, and no ruins, and its household (`folk`)
-/// placed last. A town's outskirts (`outskirts`) have their vaults sited once the courses are laid.
+/// has both ([`reach::join_banks`]). A steading's square (`farm_plan`, its plan's stream) has its
+/// farm laid after the streams, its road ending in its yard, and no ruins, and its household
+/// (`folk`) placed last. A town's outskirts (`outskirts`) have their vaults sited once the courses
+/// are laid.
 fn build<'c>(
     view: View<'c, 'c>,
     kit: Kit,

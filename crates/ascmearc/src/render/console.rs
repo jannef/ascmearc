@@ -31,7 +31,7 @@ pub struct CellAnim {
     pub entry: u8,
     /// Phase in 1/256 cycles.
     pub phase: u8,
-    /// Running water's flow on this cell ([`super::anim::flow_byte`]); 0 is none.
+    /// Running water's flow on this cell ([`super::water::flow_byte`]); 0 is none.
     pub flow: u8,
 }
 

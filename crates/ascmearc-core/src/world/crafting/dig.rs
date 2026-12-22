@@ -55,8 +55,8 @@ pub const UNTRAINED: MessageId = msg::crafting::UNTRAINED_MINING;
 /// Why `digger` cannot dig at all now, in the words the player is told, or `None` when they
 /// can: without a digging tool ready, or untrained in the skill
 /// `data/mining.toml` names (Mining; no rule without that file). The one check, read by
-/// [`World::start_dig`] and by perception ([`crate::PerceptionView::dig_refusal`]), so the
-/// game asks for no direction where the rules would refuse. Creatures do not dig.
+/// [`World::start_dig`] and by perception ([`crate::perception::PerceptionView::dig_refusal`]), so
+/// the game asks for no direction where the rules would refuse. Creatures do not dig.
 pub fn dig_refusal(digger: &crate::world::Actor, content: &Content) -> Option<MessageId> {
     if digger.dig_tool(content).is_none() {
         return Some(msg::crafting::NO_DIGGING_TOOL);

@@ -17,7 +17,7 @@
 //! A key is **unique** (no two decisions share one) and **stable** (it names *what* is decided,
 //! never how many things came before it). Three forms:
 //!
-//! - **A moment's draw**, [`crate::draw!`]: `draw!(self, "<rule>/<decision>/<actor key>")` in a
+//! - **A moment's draw**, [`draw!`]: `draw!(self, "<rule>/<decision>/<actor key>")` in a
 //!   `World` method. Its label names the rule and whom it concerns; the key is the label, the
 //!   second of game time, and how many draws of that label the second has seen already
 //!   (`<label>@<second>#<n>`, counted by [`Draws`], kept in the state). So the key is unique
@@ -31,7 +31,7 @@
 //!   `spawn/<level id>`): sequential within one subsystem, kept in the state. Only that
 //!   subsystem's own draws move it.
 //!
-//! **Actor keys** ([`crate::actor::Actor::key`]): `player`, or for a creature the level it was
+//! **Actor keys** ([`crate::world::Actor::key`]): `player`, or for a creature the level it was
 //! made on, its cell there, the second, and a counter of the creatures made on that cell in that
 //! second (`depths:1/12,5@3600#0`), given as it is made (`world/levels/travel.rs::make_creature`)
 //! and kept as those parts (`world/turn/actor_key.rs`), which print as that text.
@@ -97,7 +97,7 @@
 //!
 //! | Stream | Label |
 //! |---|---|
-//! | Every rule's roll in play | `<rule>/<decision>/<actor key>@<second>#<n>` ([`crate::draw!`]; the labels are listed at their sites, `docs/dev/merging.md` "Random streams") |
+//! | Every rule's roll in play | `<rule>/<decision>/<actor key>@<second>#<n>` ([`draw!`]; the labels are listed at their sites, `docs/dev/merging.md` "Random streams") |
 //! | A rolled quest's draw | `quest/<quest id>` |
 //! | A quarrel's hoard (`world/people/quarrel.rs`): one fork, its items and its purse apart | `hoard/<quest id>` |
 //! | Appraising | `appraise/<hour>` |

@@ -18,7 +18,7 @@
 //!   nothing lost but the time. It makes no noise.
 //! - **The check**, as the last of the turns: two gameplay draws, the player's Willpower modifier
 //!   (and what their talents add to Willpower checks) + Handle animal's `tame` benefit + `[tame]
-//!   food` if they gave food + [`crate::talent::TalentMods::tame`] (the ranger's Animal
+//!   food` if they gave food + [`crate::talent::BeastMods::tame`] (the ranger's Animal
 //!   companion), against `[tame] difficulty` + `per_level` × the beast's level. Food: one item of
 //!   the first stack carried that is food but a quest's object (`untakeable.rs`), eaten by the
 //!   beast as the check is made (none carried, no bonus; an interrupted try eats none).

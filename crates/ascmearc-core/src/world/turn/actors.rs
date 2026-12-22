@@ -10,8 +10,8 @@
 //! walk goes in id order. Reading is [`Actors::get`] and the walks; what changes the actors goes
 //! through the methods here, which keep the index. An actor's level changes only in
 //! [`Actors::set_level`], its position on a chunked level only in [`Actors::set_pos`] (every
-//! move goes through it), its ally only in [`Actors::set_ally`], and its npc id only in
-//! [`Actors::set_npc`]. The index is derived: never saved or hashed (the actors serialize as a
+//! move goes through it), its ally only in [`Actors::set_ally`], and its npc id never
+//! after it is placed. The index is derived: never saved or hashed (the actors serialize as a
 //! map by id, the bytes a `BTreeMap` of them writes), rebuilt on load. So are the ids in focus
 //! kept for each chunked level as a turn begins ([`Actors::keep_focus`], `kept.rs`),
 //! which the same methods keep in step, and the ids loaded ([`Actors::keep_loaded`]).
@@ -62,7 +62,7 @@ pub struct Actors {
     /// The ids of the actors carrying each npc id (`Actor::npc`), by the npc id: one for a named
     /// character (the load and placement refuse a second: `World::from_state`,
     /// `travel::make_creature`), any number for an encounter party's voice
-    /// (`Content::is_voice`). An actor's npc id changes only in [`Actors::set_npc`].
+    /// (`Content::is_voice`). An actor's npc id never changes.
     by_npc: BTreeMap<Ident, BTreeSet<ActorId>>,
     /// The ids in focus and those loaded on each chunked level, kept as a turn begins
     /// ([`Actors::keep_focus`], [`Actors::keep_loaded`]): a chunk entered or left in `by_chunk`
@@ -427,16 +427,15 @@ impl Actors {
     }
 
     /// Actor `id`, to change. Never its level, nor its position: [`Actors::set_level`] and
-    /// [`Actors::set_pos`] move it; nor its ally: [`Actors::set_ally`]; nor its npc id:
-    /// [`Actors::set_npc`].
+    /// [`Actors::set_pos`] move it; nor its ally: [`Actors::set_ally`]; nor its npc id, which
+    /// never changes.
     #[inline]
     pub fn get_mut(&mut self, id: &ActorId) -> Option<&mut Actor> {
         self.store.get_mut(*id)
     }
 
-    /// Every actor, to change. Never their levels, positions, allies, or npc ids:
-    /// [`Actors::set_level`], [`Actors::set_pos`], [`Actors::set_ally`], and
-    /// [`Actors::set_npc`] change them.
+    /// Every actor, to change. Never their levels, positions, or allies ([`Actors::set_level`],
+    /// [`Actors::set_pos`], and [`Actors::set_ally`] change them), or npc ids.
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Actor> {
         self.store.values_mut().inspect(|a| probe::read(a.id))
     }
@@ -582,8 +581,8 @@ impl Actors {
 }
 
 /// What the actor map hands its readers, watched by a test (`cfg(test)` only: elsewhere
-/// [`probe::read`] is empty and inlined away). A test watches some ids ([`probe::watch`]) and
-/// asks whether any reader was handed one of them ([`probe::touched`]): the continuous world's
+/// [`probe::read`] is empty and inlined away). A test watches some ids (`probe::watch`) and
+/// asks whether any reader was handed one of them (`probe::touched`): the continuous world's
 /// rules read no actor outside their bound (`docs/design/continuous-world.md` §6.3).
 pub(crate) mod probe {
     #[cfg(not(test))]

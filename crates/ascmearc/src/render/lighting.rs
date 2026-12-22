@@ -81,7 +81,7 @@ pub const OPAQUE: u8 = 2;
 /// it; a glow's halo fades over it (`glow.wgsl`), so it never lies over another glyph.
 pub const OCCUPIED: u8 = 4;
 /// Cell flag: terrain the player knows to stop light (seen or remembered): dynamic light's
-/// shadows stop at it (`lighting.wgsl`'s `shadowed`, [`super::light_sources::shadowed`]).
+/// shadows stop at it (`lighting.wgsl`'s `shadowed`).
 pub const BLOCKS: u8 = 8;
 /// Cell flag: a solid feature set in a wall the player sees or remembers (a wall torch,
 /// [`crate::ui::cell_colour::wall_of`]): in basic light its background is lit as that wall's

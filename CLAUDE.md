@@ -19,6 +19,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Run the headless CLI | `cargo dev-cli --help` (with the test world) |
 | Tests | `cargo test --workspace` |
 | Lint | `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings` |
+| Rustdoc (its links resolve; private items too, the docs are the developers') | `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items` |
 | WASM check | `cargo clippy -p ascmearc -p ascmearc-app -p ascmearc-core --target wasm32-unknown-unknown -- -D warnings`, then `cargo clippy -p ascmearc-worklet --target wasm32-unknown-unknown -- -D warnings` alone (CI's `wasm32 check`) |
 | Dependency audit | `cargo deny --all-features check` |
 | Screenshot smoke test | `cargo xtask smoke` |
@@ -176,8 +177,8 @@ A successful compile does not verify anything visual. Before opening a PR:
 - Work is tracked in GitHub issues under milestones (and Housekeeping); use the `gh` CLI.
 - One branch and PR per issue (or a tight group of related issues); reference issues with
   `Closes #N`. CI must be green before a squash merge into `main`.
-- CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, test, orphan
-  snapshots; on a PR, clippy and tests only for the crates it changes and their dependents:
+- CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, rustdoc, test, orphan
+  snapshots; on a PR, clippy, rustdoc, and tests only for the crates it changes and their dependents:
   `docs/dev/merging.md` "CI on a pull request"); Linux (gen-vast `--check`, docs-check, hygiene, lang, music `--check`, wiki `--check-links`, smoke, the window smoke test; the job keeps "golden" in its name, a required check's, though CI runs no goldens); wasm32;
   the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
   then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: development happens on macOS, so run the full local check there

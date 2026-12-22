@@ -64,7 +64,8 @@ pub struct SeenActor {
     #[serde(skip)]
     pub ally: bool,
     /// It is the player's kept beast, a companion or a familiar (`world/allies/companion.rs`,
-    /// `familiar.rs`): its name is in [`PerceptionView::allies`] under its id.
+    /// `familiar.rs`): its name is in
+    /// [`PerceptionView::allies`](crate::perception::PerceptionView::allies) under its id.
     #[serde(skip)]
     pub companion: bool,
     /// Its grade, which anyone sees: −1 lesser, +1 greater, 0
@@ -236,8 +237,9 @@ pub struct SeenLight {
     /// What gives the light.
     pub emitter: Emitter,
     /// Perceived light this source adds to each visible open cell it reaches.
-    /// Summed over all sources plus [`PerceptionView::base_light`] this gives
-    /// [`PerceptionView::light`].
+    /// Summed over all sources plus
+    /// [`PerceptionView::base_light`](crate::perception::PerceptionView::base_light) this gives
+    /// [`PerceptionView::light`](crate::perception::PerceptionView::light).
     pub contributions: Vec<(Pos, Light)>,
 }
 

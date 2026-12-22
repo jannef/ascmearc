@@ -2,7 +2,7 @@
 //! under it blurred, with a tint over the blur, and the UI console is drawn over it crisp. A menu
 //! panel over the title scene is the use.
 //!
-//! For each frost, over the [`Screen`](super::screen::Screen) as it stands (the scene, the
+//! For each frost, over the [`Screen`] as it stands (the scene, the
 //! tints, and the frosts before it; no UI): the screen taken to half its size, each texel the
 //! mean of four (bloom's `blur` with no reach), blurred across and then down with bloom's
 //! `blur` at the frost's sigma ([`blur_size`], at the tight halo's scale), and laid over the

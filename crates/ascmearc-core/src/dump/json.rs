@@ -20,7 +20,7 @@ pub fn json(world: &World, layers: &[Layer], include_state: bool) -> Value {
     json_in(world, layers, include_state, "en")
 }
 
-/// [`json`] with the logged words (the messages, the quest log, a parting's speaker) in the
+/// [`json()`] with the logged words (the messages, the quest log, a parting's speaker) in the
 /// language `code` (`--lang`; English for what it lacks).
 pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str) -> Value {
     let view = world.perception();

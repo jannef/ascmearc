@@ -20,7 +20,7 @@
 //!   allows, its weight) are local; the rest (stats, hit points, Defence, regeneration, speed,
 //!   carrying, stealth, light) global.
 //! - **Loot** ([`loot`]): the item level is the floor's danger (`Content::item_level`); rarity is a weighted draw.
-//! - **Capacity** ([`capacity`]): an item holds 1 to 6 affixes by its make (its quality, its
+//! - **Capacity** ([`capacity()`]): an item holds 1 to 6 affixes by its make (its quality, its
 //!   main material's `binding`, a set gem, jewellery); every item made is trimmed to it as the
 //!   last step of its making, loot and hand-made items alike (docs/dev/items.md).
 

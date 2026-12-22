@@ -23,7 +23,7 @@
 //!   ([`World::allies_lapse`]). Its kill pays as any of its type,
 //!   and it counts in no level's population (`spawn.rs`).
 //!
-//! [`Actor::risen`]: crate::world::Actor::risen
+//! [`Actor::risen`]: crate::world::turn::actor_rare::Rare::risen
 
 use super::cast::Cast;
 use crate::action::Event;

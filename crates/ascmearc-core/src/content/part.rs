@@ -367,7 +367,7 @@ pub fn phrase(parts: &[Part], materials: &[MaterialDef], names: &[PartDef]) -> S
 /// `written_for` is the main part's material the name was written for (its base item's): a main
 /// part of another material (a variant) is named first, in place of that material's word
 /// if the name says it ("iron helm": "bronze helm"; "iron-shod boots": "bronze-shod boots"),
-/// else before the name ("bronze long sword"), so the order is [ornament] [material] name.
+/// else before the name ("bronze long sword"), so the order is `[ornament] [material] name`.
 pub fn names(
     name: &str,
     plural: &str,

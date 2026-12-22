@@ -1,6 +1,6 @@
 //! Field forge (the craftsperson design §7.7):
 //! Metalcraft's active (anyone trained in `data/rules/mend.toml`'s `skill` has it),
-//! [`ClassActive::FieldForge`], aimed in a direction (`use:field_forge:E`).
+//! [`crate::content::ClassActive::FieldForge`], aimed in a direction (`use:field_forge:E`).
 //!
 //! - **Takes**: one ingot of any metal carried (a [`crate::piece`] of a material of the `metal`
 //!   group, the first such stack in the pack that is not unpaid goods), spent at the end; a
