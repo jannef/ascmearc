@@ -82,8 +82,8 @@ pub(super) fn of_kind(k: &ParticleKind) -> [f32; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::particles::kind::{AlphaPoint, GlyphPick, Lean};
-    use crate::content::particles::mask::MaskSet;
+    use crate::looks::particles::kind::{AlphaPoint, GlyphPick, Lean};
+    use crate::looks::particles::mask::MaskSet;
 
     fn still() -> ParticleKind {
         ParticleKind {

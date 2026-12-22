@@ -370,7 +370,7 @@ pub(super) struct LegendDetail {
     faith: Option<Ref<FaithDef>>,
     /// The altar on this cell is its church's own (only with `faith`).
     home: Option<bool>,
-    /// Which way running water on this cell flows; required on terrain with a `flow` animation
+    /// Which way running water on this cell flows; required on terrain that `flows`
     /// and allowed nowhere else.
     flow: Option<Dir>,
     /// Flow speed in percent of the terrain's (default 100).

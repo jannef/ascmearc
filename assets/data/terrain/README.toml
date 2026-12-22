@@ -56,7 +56,7 @@
 # stands on it; default false), works_as (gameplay: a terrain id it serves as a station of, one
 # that works as nothing itself: a makeshift anvil works as the anvil, for every recipe made there
 # and for Temper, and walking into it is walking into the anvil; default none),
-# anim (presentation-only, §4.3), noise (presentation-only: a profile of ../ground_noise.toml by
+# noise (presentation-only: a profile of ../ground_noise.toml by
 # id, how the map varies its colours over the land; default none), petals (presentation-only:
 # its glyph keeps its hue under the noise, only lightening and darkening, as a flower's do;
 # default false), shine
@@ -80,7 +80,7 @@
 # broken: walkable, transparent open ground, rubble) go together; terrain without them never
 # breaks, and neither does a cell on a level's edge. The data breaks only solid terrain. face (solid rock deep in the ground: the terrain it shows as once a cell
 # next to it is broken open, its wall face).
-# Terrain with a "flow" anim is running water: every cell of it needs a flow direction from the
+# Terrain with `flows` is running water: every cell of it needs a flow direction from the
 # level legend (the arrows in legend.toml).
 # Ice (gameplay): water that freezes has a `freeze` table: `below` (ice grows while
 # the air is colder than this, °C; it melts above 0), `rate` (how fast, in percent
@@ -127,17 +127,9 @@
 # terrain the road is laid as over the water when the walk makes its square, the river running
 # through it), and cut (the pass: the ground of the way cut through the rock its square is on
 # the walk).
-# Presentation-only effects: glow (0-1, the glyph blooms), haze (0-1, heat haze rises
-# above the cell), and [[terrain.particles]] placements of a particle kind (the kinds and every
-# field are in particles/README.toml):
-#   kind      the id of a kind in particles/
-#   on        "ambient" (default; a continuous kind, while in view), "step" (a burst when a
-#             creature is seen stepping in), "toggle" (a burst when a cell is seen turning into
-#             this terrain: a door opening or closing, a wall giving way), "break" (a burst when
-#             a closed door of this terrain is seen breaking: its splinters), or "obstacle" (running
-#             water only: a continuous kind where the flow runs into anything but running water;
-#             turned with the flow, so `y` points downstream)
-#   tint, density, when   optional (particles/README.toml)
+# Presentation-only effects: glow (0-1, the glyph blooms) and haze (0-1, heat haze rises
+# above the cell). How its glyph moves and the particles it gives off are the client's, by its id:
+# ../looks/anim.toml and the placements of ../looks/particles/.
 #
 # One file per entity, `NNN-<id>.toml`: the number keeps the order the game reads them in
 # (their ids are indices in that order), in steps of 10 so a new one fits between two.

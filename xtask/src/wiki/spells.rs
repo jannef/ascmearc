@@ -417,35 +417,29 @@ fn entry_words(mods: &SpellMods) -> String {
     }
 }
 
-/// The glowing statuses (`data/spell_glow.toml`): each buff's and hex's spell, the status it
+/// The glowing statuses (`data/looks/spell_glow.toml`): each buff's and hex's spell, the status it
 /// marks, and its school's colour; buffs first, then hexes, each by spell name.
 pub(super) fn glow(content: &Content) -> String {
-    let mut rows: Vec<(bool, &SpellData, &ascmearc_core::content::GlowingStatus)> = (content
-        .spells())
-    .iter()
-    .filter(|s| matches!(s.kind, SpellPurpose::Buff | SpellPurpose::Hex))
-    .filter_map(|s| {
-        let (status, _) = s.effect.laid()?;
-        Some((
-            s.kind == SpellPurpose::Hex,
-            s,
-            content.spell_glow().of(status)?,
-        ))
-    })
-    .collect();
+    let glow = crate::spell_glow::SpellGlow::built_in();
+    let mut rows: Vec<_> = (content.spells().iter())
+        .filter(|s| matches!(s.kind, SpellPurpose::Buff | SpellPurpose::Hex))
+        .filter_map(|s| {
+            let status = content.status(s.effect.laid()?.0);
+            Some((s.kind == SpellPurpose::Hex, s, status, glow.of(&status.id)?))
+        })
+        .collect();
     rows.sort_by(|a, b| (a.0, &a.1.name).cmp(&(b.0, &b.1.name)));
     let mut out =
         String::from("| Spell | Kind | Status | School | Colour |\n|---|---|---|---|---|\n");
-    for (hex, spell, row) in rows {
-        let status = content.status(row.status);
+    for (hex, spell, status, (school, color)) in rows {
         let _ = writeln!(
             out,
             "| {} | {} | {} | {} | `{}` |",
             link(Term::Spell, &spell.id, &spell.name),
             if hex { "hex" } else { "buff" },
             link(Term::Status, &status.id, &status.name),
-            link(Term::School, row.school.id(), row.school.id()),
-            content.spell_glow().color(row.school),
+            link(Term::School, school.id(), school.id()),
+            color,
         );
     }
     out

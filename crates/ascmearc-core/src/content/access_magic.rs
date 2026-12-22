@@ -2,8 +2,7 @@
 //! enchanting, rods, and spell effects.
 
 use super::{
-    AirGlow, Content, DamageTypeId, EffectDef, Miscast, Mishap, SpellGlow, SpellId, SpellRules,
-    SpellType, StatusId,
+    Content, DamageTypeId, EffectDef, Miscast, Mishap, SpellId, SpellRules, SpellType, StatusId,
 };
 
 impl Content {
@@ -46,21 +45,8 @@ impl Content {
     }
 
     /// The spell effects of `data/effects.toml`, in file order.
-    /// Presentation only: no rule reads them.
     pub fn effects(&self) -> &[EffectDef] {
         &self.effects
-    }
-
-    /// The glowing statuses of `data/spell_glow.toml`: the renderer makes
-    /// their bearers' glyphs glow. Presentation only.
-    pub fn spell_glow(&self) -> &SpellGlow {
-        &self.spell_glow
-    }
-
-    /// What the air holds and how it glows in the light (`data/air_glow.toml`). Presentation
-    /// only.
-    pub fn air_glow(&self) -> &AirGlow {
-        &self.air_glow
     }
 
     /// The spell effect with id `id`.

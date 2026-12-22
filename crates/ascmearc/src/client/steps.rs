@@ -202,7 +202,7 @@ impl Client {
         let shown = Shown {
             game: self.run.as_ref(),
             stack: &self.screens,
-            limits: self.content.0.particles().limits(),
+            limits: self.content.3.particles.limits(),
             mode: &self.mode,
             settings: &self.settings,
             bindings: &self.bindings,

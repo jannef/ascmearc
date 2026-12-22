@@ -1,11 +1,11 @@
-# Particles (docs/design/particles.md, docs/dev/rendering.md "Particles"). Presentation only: no
-# rule of the game reads this folder. One file a family; a mod replaces a file whole.
+# Particles (docs/design/particles.md, docs/dev/rendering.md "Particles"). One file a family; a
+# mod replaces a file whole.
 #
 # A file holds any of:
 #   [[particle]]    a kind: how one sort of particle is born, moves, and looks
 #   [[mask]]        a mask of the content's: { id, terrain = [terrain ids] }, the cells in sight
 #                   that have one of those terrains; at most 8
-#   [[placement]]   a placement with no host of its own (`field`, `creatures`, `cast`)
+#   [[placement]]   where and when a kind is emitted, beside its kind
 #   [limits]        the limits, in exactly one file (limits.toml)
 #
 # Units: cells (x in cell widths, y in cell heights, y down) and seconds. A position is the
@@ -66,9 +66,10 @@
 #                    4) are born. It may have a `then` of its own, at most the limits'
 #                    `chain_depth` steps below a kind that is placed; a cycle fails the load.
 #
-# A placement names a kind. It is written on the thing that emits ([[terrain.particles]],
-# [[creature.particles]], [[object.particles]], [[effect.particles]] in data/effects.toml,
-# [[rain.particles]] in data/weather.toml) or as a [[placement]] here:
+# A placement names a kind and what emits it, by id: one of these lists, or none for `field`,
+# `creatures`, and `cast` alone. What is placed on one thing comes in the files' order.
+#   terrain, creature, object, effect (data/effects.toml), weather
+#   snow      true, with `weather`: drawn while its rain falls as snow, the others while it does not
 #   kind      a kind's id
 #   on        when (default "ambient"). Continuous, so of a kind with a `rate`:
 #               ambient    terrain, object, creature: at each such cell, object on top of its
@@ -76,9 +77,9 @@
 #               obstacle   running water: where the flow meets a known cell that is not running
 #                          water, turned downstream
 #               flight     object, spell effect with a projectile: from it while it flies
-#               field      a weather, or a [[placement]]: on every cell of the view that has all
+#               field      a weather, or no host: on every cell of the view that has all
 #                          the `where` masks
-#               creatures  a [[placement]]: on every creature in sight with the `tag`
+#               creatures  no host: on every creature in sight with the `tag`
 #             A burst, so of a kind with a `count`:
 #               step       terrain: when a creature is seen stepping in
 #               toggle     terrain: when the cell is seen becoming this terrain
@@ -86,7 +87,7 @@
 #               attack     creature: at its target when it is seen attacking
 #               impact     spell effect: from each cell as the effect reaches it
 #               linger     spell effect: from each cell as the effect starts to fade
-#               cast       a [[placement]]: at a caster seen casting
+#               cast       no host: at a caster seen casting
 #   where     a field only, and required there: mask names (at least one), the cells it spawns on
 #   when      conditions, all of which must hold: sun = "up" or "down"; weather = [weather ids];
 #             temperature = { min, max } in °C (either may be left out); level = ["dungeon",
@@ -104,8 +105,8 @@
 # A kind placed on a field must keep within the limits' `field_slots` (rate × life + 1) and
 # within `margin` cells of its cell at every moment of its longest life.
 #
-# The engine draws every field of a kind. A [[placement]] `field` is drawn while its `when`
+# The engine draws every field of a kind. A `field` with no host is drawn while its `when`
 # holds (`within` is not read there: a field's sources are every cell), and a `creatures`
-# [[placement]] while its `when` holds but for `when.light`, as is a `cast` one, tinted by the
-# spell's school. Loaded and checked but not drawn yet: the `when` of a placement written on a host,
+# placement while its `when` holds but for `when.light`, as is a `cast` one, tinted by the
+# spell's school. Loaded and checked but not drawn yet: the `when` of a placement with a host,
 # and `when.light` on a `creatures` or `cast` placement.

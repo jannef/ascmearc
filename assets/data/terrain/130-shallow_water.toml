@@ -14,13 +14,8 @@ bg = "#0e1822"
 noise = "water"
 move_cost = 150
 step_noise = 200
-anim = { kind = "wave", speed = 0.12, amount = 0.03, glint = 0.3 }
 # It freezes like a pool (a flooded room in a cold place), and a fall through into it, ankle-deep,
 # barely hurts.
 freeze = { below = 0, plunge = 1, damage_type = "cold" }
 # Electricity runs far through water this shallow: the cheapest cell to cross.
 conducts = 8
-
-[[terrain.particles]]
-kind = "shallow_splash"
-on = "step"

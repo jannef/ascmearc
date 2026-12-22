@@ -187,7 +187,7 @@ Particles (#2268, 2026-12-01, Apple M5 Pro, Metal): the engine's particle pipeli
 (`crates/ascmearc-render/src/particle_tests.rs`): 1920x1080 offscreen at four samples a pixel, 160 by 45 cells of
 12 by 24 pixels, every glyph all ink (the worst there is for fill), a field over the whole view,
 sixty frames and one readback. Not yet measured on lavapipe or in a browser, so
-`assets/data/particles/limits.toml` keeps its provisional numbers.
+`assets/data/looks/particles/limits.toml` keeps its provisional numbers.
 
 | Frame | Instances | ms a frame |
 |---|---|---|

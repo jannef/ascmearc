@@ -51,8 +51,7 @@
 //! flies and lands as that other object: a flaming arrow lands as a burning arrow, which gives
 //! the `light` of a preset where it lies for `burns` seconds, then is gone. The rest is
 //! presentation only: the `missile` glyph it flies as (pointing right, turned along its flight),
-//! whether it `spins`, how much it `glow`s where it lies, and its `particles` (`ambient` while
-//! it lies in view on top of its pile, `flight` while it flies).
+//! whether it `spins`, and how much it `glow`s where it lies.
 //!
 //! Base items: an object that may be found magic says what `kind` of
 //! item it is ([`ItemKind`]: a weapon, a missile weapon, ammunition, body armour, a helmet, a
@@ -86,7 +85,6 @@ use super::item_class::{ItemClassDef, ItemClassId};
 use super::light::{LightId, LightPreset};
 use super::material::MaterialId;
 use super::part::{self, Part, PartDef, PartEntry, PartId};
-use super::particles::Placement;
 use super::potion::{Drink, DrinkSpec, Flask, ThrowSpec};
 use super::rod::Rod;
 use super::scroll::{ReadSpec, Reading};
@@ -294,10 +292,6 @@ pub(super) struct ObjectSpec {
     /// Presentation: how much its glyph glows where it lies, 0 to 1.
     #[serde(default)]
     pub glow: f32,
-    /// Presentation: particle placements, `ambient` (while it lies in view on top of its pile) or
-    /// `flight` (while it flies).
-    #[serde(default)]
-    pub particles: Vec<Placement>,
     /// The kind of item it is for magic: what affixes it may roll. None: never magic, never
     /// loot.
     pub kind: Option<ItemKind>,
@@ -440,8 +434,6 @@ pub struct ObjectDef {
     pub spins: bool,
     /// Presentation: how much its glyph glows where it lies.
     pub glow: f32,
-    /// Presentation: its particle placements (`data/particles/`).
-    pub particles: Vec<Placement>,
     /// The kind of item it is for magic; `None`: never magic, never loot.
     pub kind: Option<ItemKind>,
     /// What an attack with it costs instead of the action's (`melee`, or `shoot` for a missile
@@ -574,7 +566,6 @@ impl ObjectDef {
             missile: None,
             spins: false,
             glow: 0.0,
-            particles: Vec::new(),
             food: Some(food),
             cures: Vec::new(),
             corpse: Some(id),
@@ -925,7 +916,6 @@ impl ObjectSpec {
             missile: self.missile,
             spins: self.spins,
             glow: self.glow,
-            particles: self.particles,
             kind: self.kind,
             attack_cost: self.attack_cost,
             tier: self.tier,
@@ -1428,7 +1418,6 @@ mod tests {
             missile: None,
             spins: false,
             glow: 0.0,
-            particles: Vec::new(),
             kind: None,
             attack_cost: None,
             tier: None,

@@ -47,7 +47,7 @@ pub struct Breath {
     /// The cooldown status, and the degrees of it a breath gives.
     pub status: StatusId,
     pub degrees: u16,
-    /// The burst effect drawn over the cone (`data/effects.toml`; presentation only).
+    /// The burst effect drawn over the cone (`data/effects.toml`).
     pub effect: String,
     /// What strikes, in the messages: "fire" ("The fire burns you.").
     pub noun: String,

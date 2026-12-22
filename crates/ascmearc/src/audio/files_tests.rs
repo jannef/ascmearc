@@ -249,6 +249,7 @@ sound = "door"
 fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
     let score = include_str!("../../../../assets/music/fixture.abc");
     let giddy = "[reel]\nstatuses = [\"giddy\"]\npixels = [1, 1]\nseconds = 3\nease = 1\n";
+    let lawn = "[[placement]]\nkind = \"breath\"\nterrain = [\"lawn\"]\n";
     let score = score.replacen("C,4 |", "C,4 C, |", 1);
     for (path, text, says) in [
         (
@@ -276,6 +277,22 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
         ("data/looks/sway.toml", giddy, "at line 2"),
         ("data/looks/sway.toml", giddy, "unknown status `giddy`"),
         ("data/looks/swaying.toml", "", "no loader reads this file"),
+        ("data/looks/particles/zz.toml", lawn, "at line 3"),
+        (
+            "data/looks/particles/zz.toml",
+            lawn,
+            "unknown terrain `lawn`",
+        ),
+        (
+            "data/looks/anim.toml",
+            "[terrain]\nponds = { kind = \"wave\" }\n",
+            "unknown terrain `ponds`",
+        ),
+        (
+            "data/looks/effects.toml",
+            "effect = []\n",
+            "effect `blaze` has no look",
+        ),
     ] {
         let mut files = ascmearc_assets::files();
         let stamp = ModStamp {

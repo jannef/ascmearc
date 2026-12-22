@@ -5,8 +5,8 @@
 
 use super::kind::{ParticleKind, THEN_COUNT};
 use super::{ParticleKindId, Particles, reach};
-use crate::content::ContentError;
-use crate::content::Table;
+use ascmearc_core::content::ContentError;
+use ascmearc_core::content::Table;
 
 /// Sets every kind's `then` (`thens`, in the kinds' order) and refuses a cycle, naming it, and a
 /// follow-up that is not a burst of 1 to [`THEN_COUNT`].
@@ -107,7 +107,7 @@ impl Particles {
     /// Checks the kind `root` as one that is placed (on a field, if `field`), against the limits
     /// file: its chain's depth, its whole tree against the emitter limit, and on a field its
     /// slots a cell and its reach.
-    pub(in crate::content) fn check_placed(
+    pub(in crate::looks) fn check_placed(
         &self,
         root: ParticleKindId,
         field: bool,

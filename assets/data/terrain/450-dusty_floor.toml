@@ -10,7 +10,3 @@ bg = "#181715"
 noise = "stone"
 # The dust deadens steps.
 step_noise = 70
-
-# Dust motes hanging in the air.
-[[terrain.particles]]
-kind = "floor_dust"

@@ -12,8 +12,3 @@ noise = "stone"
 move_cost = 150
 # Loose stones clatter.
 step_noise = 150
-
-# Dust and grit thrown up where a wall gives way.
-[[terrain.particles]]
-kind = "rubble_dust"
-on = "toggle"

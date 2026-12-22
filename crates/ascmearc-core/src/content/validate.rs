@@ -1,9 +1,8 @@
 //! The cross-checks run once everything is loaded.
 
-use super::particles::Host;
 use super::{
-    Content, ContentError, CreatureId, DangerRule, GlyphAnim, LevelKind, LevelTemplate, Particles,
-    Placement, Spawning, StairsDir, danger,
+    Content, ContentError, CreatureId, DangerRule, LevelKind, LevelTemplate, Spawning, StairsDir,
+    danger,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -326,36 +325,17 @@ impl Content {
     }
 }
 
-/// Checks the presentation-only animation and effect fields of a terrain, creature, or object
-/// type, and gives its particle placements checked and resolved against the particle `table`.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn check_effects(
+/// Checks how much a terrain, creature, or object type glows and hazes.
+pub(super) fn check_glow(
     file: &str,
     kind: &str,
     id: &str,
-    anim: Option<&GlyphAnim>,
     glow: f32,
     haze: f32,
-    particles: &[Placement],
-    table: &Particles,
-) -> Result<Vec<Placement>, ContentError> {
-    let err = |m: String| ContentError::new(file, format!("{kind} `{id}`: {m}"));
-    if let Some(anim) = anim {
-        anim.check().map_err(err)?;
+) -> Result<(), ContentError> {
+    if glow.is_finite() && haze.is_finite() {
+        return Ok(());
     }
-    if !glow.is_finite() || !haze.is_finite() {
-        return Err(err("`glow` and `haze` must be numbers".into()));
-    }
-    let host = match kind {
-        "terrain" => Host::Terrain {
-            flows: anim.is_some_and(GlyphAnim::is_flow),
-        },
-        "creature" => Host::Creature,
-        _ => Host::Object,
-    };
-    let mut placed = particles.to_vec();
-    for placement in &mut placed {
-        (table.place(placement, host)).map_err(|m| err(format!("particles: {m}")))?;
-    }
-    Ok(placed)
+    let m = format!("{kind} `{id}`: `glow` and `haze` must be numbers");
+    Err(ContentError::new(file, m))
 }

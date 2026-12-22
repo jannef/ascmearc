@@ -12,10 +12,9 @@
 
 use super::death_scene::{self, DeathScene};
 use super::pace::ByQuality;
+use crate::looks::{GraphicsQuality, ParticleKind, ParticleKindId, Particles};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{
-    Content, ContentError, GraphicsQuality, ParticleKind, ParticleKindId, Ref,
-};
+use ascmearc_core::content::{ContentError, Ref};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -463,8 +462,12 @@ impl Check<'_> {
     }
 
     /// Particle kind `id`, which runs for as long as the menu stands: one with a `rate`.
-    pub(super) fn kind(&self, content: &Content, id: ParticleKindId) -> Result<(), ContentError> {
-        let kind = content.particles().kind(id);
+    pub(super) fn kind(
+        &self,
+        particles: &Particles,
+        id: ParticleKindId,
+    ) -> Result<(), ContentError> {
+        let kind = particles.kind(id);
         let name = &kind.id;
         if kind.rate <= 0.0 {
             return Err(self.err(format!(
@@ -476,20 +479,24 @@ impl Check<'_> {
 }
 
 /// Parses and checks `data/looks/title.toml` against the loaded particle kinds.
-pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<TitleScene, ContentError> {
+pub(super) fn parse(
+    path: &str,
+    text: &str,
+    particles: &Particles,
+) -> Result<TitleScene, ContentError> {
     let c = Check { path };
     let mut scene: TitleScene = toml::from_str(text).map_err(|e| c.err(e.to_string()))?;
     check(&c, &scene)?;
     for field in &mut scene.fields {
         c.within("field.density", field.density, 0.001, 1.0)?;
-        c.kind(content, field.kind)?;
+        c.kind(particles, field.kind)?;
     }
     for emitter in &mut scene.emitters {
         c.place("emitter.at", emitter.at)?;
-        c.kind(content, emitter.kind)?;
+        c.kind(particles, emitter.kind)?;
     }
     if let Some(death) = &mut scene.death {
-        death_scene::check(&c, death, content)?;
+        death_scene::check(&c, death, particles)?;
     }
     Ok(scene)
 }

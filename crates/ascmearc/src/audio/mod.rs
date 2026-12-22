@@ -163,7 +163,12 @@ impl Sound {
         }
         let since = self.levels.get(level).copied().unwrap_or(self.clock);
         self.placed = music::heard(run, &content.2, since);
-        self.shown = Some(turn::happenings(run, &content.1, motion, &mut self.known));
+        self.shown = Some(turn::happenings(
+            run,
+            (&content.3, &content.1),
+            motion,
+            &mut self.known,
+        ));
     }
 
     /// The maker the host renders the set's buffers with, asked for once when it starts; none

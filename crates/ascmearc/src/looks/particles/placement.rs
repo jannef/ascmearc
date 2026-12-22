@@ -1,13 +1,16 @@
-//! A placement (docs/design/particles.md §3.2): where and when a kind is emitted. Written on the
-//! thing that emits (`[[terrain.particles]]`, a creature's, an object's, a spell effect's, a
-//! weather's) or as a `[[placement]]` of its own beside the kinds.
+//! A placement (docs/design/particles.md §3.2): where and when a kind is emitted, a
+//! `[[placement]]` beside its kind that names what emits it ([`Source`]), or nothing.
 
 use super::kind::ParticleLayer;
 use super::mask::MaskSet;
 use super::{ParticleKind, ParticleKindId, Particles};
-use crate::color::Rgb;
-use crate::content::LevelKind;
-use crate::weather::Weather;
+use crate::looks::EffectLook;
+use ascmearc_core::color::Rgb;
+use ascmearc_core::content::{
+    Content, CreatureDef, CreatureId, EffectDef, LevelKind, ObjectDef, ObjectId, Ref, TerrainDef,
+    TerrainId, TraitDef,
+};
+use ascmearc_core::weather::Weather;
 use serde::Deserialize;
 
 /// When a placement emits. A closed list; the client turns each into emitters.
@@ -180,8 +183,22 @@ impl PlacementWhen {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Placement {
+    /// What emits it, by kind of thing ([`Placement::sources`]).
+    #[serde(default, deserialize_with = "Ref::<TerrainDef>::once")]
+    terrain: Vec<TerrainId>,
+    #[serde(default, deserialize_with = "Ref::<CreatureDef>::once")]
+    creature: Vec<CreatureId>,
+    #[serde(default, deserialize_with = "Ref::<ObjectDef>::once")]
+    object: Vec<ObjectId>,
+    #[serde(default, deserialize_with = "Ref::<EffectDef>::once")]
+    effect: Vec<usize>,
+    #[serde(default)]
+    weather: Vec<Weather>,
+    /// With `weather`: while its rain falls as snow; the others are drawn while it does not.
+    #[serde(default)]
+    snow: bool,
     /// The kind it emits.
-    #[serde(deserialize_with = "crate::content::Ref::<ParticleKind>::read")]
+    #[serde(deserialize_with = "Ref::<ParticleKind>::read")]
     pub kind: ParticleKindId,
     #[serde(default)]
     pub on: ParticleTrigger,
@@ -200,10 +217,7 @@ pub struct Placement {
     #[serde(default = "one")]
     pub density: f32,
     /// `creatures` only: the creature tag it is emitted on.
-    #[serde(
-        default,
-        deserialize_with = "crate::content::Ref::<crate::content::TraitDef>::name"
-    )]
+    #[serde(default, deserialize_with = "Ref::<TraitDef>::name")]
     pub tag: Option<String>,
 }
 
@@ -211,11 +225,44 @@ fn one() -> f32 {
     1.0
 }
 
-/// What a placement is written on.
+/// What emits a placement's particles.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Source {
+    Terrain(TerrainId),
+    Creature(CreatureId),
+    Object(ObjectId),
+    /// A spell effect, by its place among the content's.
+    Effect(usize),
+    Weather(Weather),
+    /// A weather while its rain falls as snow.
+    Snow(Weather),
+}
+
+impl Placement {
+    /// What it is on; nothing for one that names none.
+    pub(super) fn sources(&self) -> Result<Vec<Source>, String> {
+        if self.snow && self.weather.is_empty() {
+            return Err("`snow` is for a placement on a `weather`".into());
+        }
+        let falls = if self.snow {
+            Source::Snow
+        } else {
+            Source::Weather
+        };
+        Ok((self.terrain.iter().map(|&t| Source::Terrain(t)))
+            .chain(self.creature.iter().map(|&c| Source::Creature(c)))
+            .chain(self.object.iter().map(|&o| Source::Object(o)))
+            .chain(self.effect.iter().map(|&e| Source::Effect(e)))
+            .chain(self.weather.iter().map(|&w| falls(w)))
+            .collect())
+    }
+}
+
+/// What the check of a placement asks of its [`Source`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::content) enum Host {
+pub(super) enum Host {
     Terrain {
-        /// Whether it is running water (a `flow` animation).
+        /// Whether it is running water.
         flows: bool,
     },
     Creature,
@@ -225,20 +272,32 @@ pub(in crate::content) enum Host {
         projectile: bool,
     },
     Weather,
-    /// A `[[placement]]` of its own.
+    /// None: a placement that names nothing.
     Free,
 }
 
 impl Host {
+    pub(super) fn of(source: Source, content: &Content, effects: &[EffectLook]) -> Self {
+        match source {
+            Source::Terrain(t) => Host::Terrain {
+                flows: content.terrain(t).flows(),
+            },
+            Source::Creature(_) => Host::Creature,
+            Source::Object(_) => Host::Object,
+            Source::Effect(e) => Host::Effect {
+                projectile: effects[e].projectile.is_some(),
+            },
+            Source::Weather(_) | Source::Snow(_) => Host::Weather,
+        }
+    }
+
     /// Whether a placement on this host may have the trigger `on`; if not, why.
     fn suits(self, on: ParticleTrigger) -> Result<(), String> {
         use ParticleTrigger as T;
         let (what, fits) = match self {
             Host::Terrain { flows } => {
                 if on == T::Obstacle && !flows {
-                    return Err(
-                        "`obstacle` placements need a `flow` animation (running water)".into(),
-                    );
+                    return Err("`obstacle` placements need terrain that `flows`".into());
                 }
                 let fits = matches!(
                     on,
@@ -273,8 +332,8 @@ impl Host {
             Host::Free => {
                 if !matches!(on, T::Field | T::Creatures | T::Cast) {
                     return Err(format!(
-                        "a `[[placement]]` of its own is `field`, `creatures`, or `cast`: `{}` \
-                         is written on the thing that emits",
+                        "a placement on nothing is `field`, `creatures`, or `cast`: `{}` names \
+                         what emits it (`terrain`, `creature`, `object`, `effect`, `weather`)",
                         on.name()
                     ));
                 }
@@ -293,11 +352,7 @@ impl Particles {
     /// Checks `placement`, written on `host`, and resolves its names: its kind and masks exist,
     /// its trigger suits its host and has the kind of emission it needs, and the kind as placed
     /// is within the limits (its chain's depth and budget; on a field, its slots and reach).
-    pub(in crate::content) fn place(
-        &self,
-        placement: &mut Placement,
-        host: Host,
-    ) -> Result<(), String> {
+    pub(super) fn place(&self, placement: &mut Placement, host: Host) -> Result<(), String> {
         let p = placement;
         let (kind, name) = (p.kind, self.kind(p.kind).id.clone());
         let err = |m: String| format!("`{name}`: {m}");

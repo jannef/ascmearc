@@ -15,6 +15,12 @@ area = [0.35, 0.1]
 scale = 0.6
 fade_out = 0.4
 
+# A splash when something wades in.
+[[placement]]
+terrain = ["water", "running_water"]
+kind = "splash"
+on = "step"
+
 [[particle]]
 id = "foam"
 glyphs = "·.,"
@@ -28,6 +34,13 @@ area = [0.4, 0.08]
 wander = [0.08, 0.0]
 scale = 0.5
 fade_out = 0.6
+
+# Flecks of foam where the current runs into a bank, a rock, or a pool (turned with the flow:
+# y is downstream), spreading sideways along it.
+[[placement]]
+terrain = ["running_water"]
+kind = "foam"
+on = "obstacle"
 
 [[particle]]
 id = "shallow_splash"
@@ -43,6 +56,11 @@ area = [0.35, 0.1]
 scale = 0.55
 fade_out = 0.4
 
+[[placement]]
+terrain = ["shallow_water", "knee_deep_water", "thigh_deep_water"]
+kind = "shallow_splash"
+on = "step"
+
 [[particle]]
 id = "fountain_spray"
 glyphs = "'`.,"
@@ -56,3 +74,8 @@ offset = [0.0, -0.45]
 area = [0.1, 0.0]
 scale = 0.55
 fade_out = 0.3
+
+# Spray arcing up and falling back into the basin.
+[[placement]]
+terrain = ["fountain"]
+kind = "fountain_spray"

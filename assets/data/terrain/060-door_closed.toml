@@ -16,16 +16,6 @@ muffle = 30
 sturdiness = 30
 pieces = { material = "wood", count = "1d3" }
 
-# Dust shaken loose when the door swings.
-[[terrain.particles]]
-kind = "door_dust"
-on = "toggle"
-
-# Splinters fly when it breaks.
-[[terrain.particles]]
-kind = "splinters"
-on = "break"
-
 # Burnt out, it is gone to the floor it stood on: fire leaves no wood to work.
 [terrain.burn]
 burns = 90
