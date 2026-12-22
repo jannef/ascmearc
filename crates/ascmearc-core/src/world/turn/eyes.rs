@@ -22,7 +22,7 @@ impl WorldState {
         } else {
             player.eyes(content, base)
         };
-        eyes_with(&base, &player.talent_mods(content))
+        eyes_with(&base, player.talent_mods(content))
     }
 }
 

@@ -216,7 +216,7 @@ impl World {
         };
         let mut talents = actor
             .talent_mods(&self.content)
-            .into_owned()
+            .clone()
             .resource
             .resource_builds;
         // A unique it wields builds as a talent does (the Oath's stamina).

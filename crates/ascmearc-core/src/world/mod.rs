@@ -1235,7 +1235,7 @@ impl World {
         if let Some(actor) = state
             .actors
             .values()
-            .find(|a| !a.effects.is_valid_for(&content, &a.talent_mods(&content)))
+            .find(|a| !a.effects.is_valid_for(&content, a.talent_mods(&content)))
         {
             return Err(WorldError::InconsistentState(format!(
                 "actor {} suffers status effects this content does not have",

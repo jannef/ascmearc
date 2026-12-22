@@ -181,7 +181,7 @@ impl World {
     /// (`Progress::peak`): it paid the first time.
     pub(in crate::world) fn grow_stipend(&mut self, before: u8, after: u8) {
         let content = self.content.clone();
-        let mods = self.state.player().talent_mods(&content).into_owned();
+        let mods = self.state.player().talent_mods(&content).clone();
         let before = before.max(self.state.progress.peak);
         if !mods.fortune.stipend || after <= before {
             return;

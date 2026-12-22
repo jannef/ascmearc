@@ -325,17 +325,14 @@ impl Actor {
     }
 
     /// What its talents do to it ([`Talents::mods`](crate::talent::Talents::mods)), the one
-    /// aggregation the rules read, beside [`Actor::mods`]. Without talents (most creatures),
-    /// nothing; with them, the sum stored as they change
-    /// ([`Talents::summed`](crate::talent::Talents::summed)): the rules read it many times a turn,
-    /// so it is summed once, not on every read. In a body without equipment slots (a type not
-    /// `sapient`: a beast's form), the effects that need them lie dormant.
-    pub fn talent_mods(&self, content: &Content) -> Cow<'_, TalentMods> {
-        if self.rare().talents.is_empty() {
-            Cow::Borrowed(&*crate::talent::NO_TALENTS)
-        } else {
-            (self.rare().talents).summed(content, &self.effects, self.slotted(content))
-        }
+    /// aggregation the rules read, beside [`Actor::mods`]: nothing without talents (most
+    /// creatures), else the sum stored as they, its body, or a status one of them counts under
+    /// change (`actor_derived.rs`), since the rules read it many times a turn. In a body without
+    /// equipment slots (a type not `sapient`: a beast's form), the effects that need them lie
+    /// dormant.
+    pub fn talent_mods(&self, content: &Content) -> &TalentMods {
+        debug_assert!(self.talents_fit(content), "the talents' sum is stale");
+        self.rare().talents.summed()
     }
 
     /// Whether its body has equipment slots (a `sapient` type), which the talents' sum reads:
@@ -358,20 +355,10 @@ impl Actor {
         (self.edit(content).rare().talents).forget(content, slotted, id);
     }
 
-    /// Sums its talents again for its body ([`Talents::resum`](crate::talent::Talents::resum)): as
-    /// the body changes, and as a save is read back.
-    pub(crate) fn resum_talents(&mut self, content: &Content) {
-        if self.rare().talents.is_empty() {
-            return;
-        }
-        let slotted = self.slotted(content);
-        (self.edit(content).rare().talents).resum(content, slotted);
-    }
-
     /// Whether its talents' stored sum is the one made afresh (debug builds' check).
     #[cfg(any(debug_assertions, test))]
     pub(crate) fn talents_summed(&self, content: &Content) -> bool {
-        (self.rare().talents).summed_afresh(content, self.slotted(content))
+        (self.rare().talents).summed_afresh(content, &self.effects, self.slotted(content))
     }
 
     /// [`Actor::speed`], worked out afresh from its inputs (`actor_derived.rs`).
@@ -440,7 +427,7 @@ impl Actor {
     /// off its scores, if anything.
     fn penalty(&self, content: &Content) -> Option<PerStat<i32>> {
         let mods = self.talent_mods(content);
-        let mut by = (self.effects).penalty_for(content, &mods);
+        let mut by = (self.effects).penalty_for(content, mods);
         if let Some(hunger) = self.hunger(content)
             && hunger.is_weak()
             && !mods.hunger.no_hunger_weakness
@@ -879,13 +866,8 @@ impl Actor {
             .flat_map(|s| s.resists(content).iter().copied());
         let magic = self.mods();
         // Talents (Elemental ward) count as gear does.
-        let talents = (self
-            .talent_mods(content)
-            .into_owned()
-            .defence
-            .resist
-            .into_iter())
-        .filter_map(|(element, r)| Some((content.damage_type_id(&element)?, r)));
+        let talents = (self.talent_mods(content).clone().defence.resist.into_iter())
+            .filter_map(|(element, r)| Some((content.damage_type_id(&element)?, r)));
         // And so do its status effects' (a potion's Fire-proof).
         let lent = (self.effects.iter()).flat_map(|e| content.status(e.status).resist.iter());
         // And a unique's own (Demonsoul's), with its immunities.

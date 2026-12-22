@@ -81,7 +81,7 @@ impl World {
         let content = self.content.clone();
         let player = self.state.player;
         let me = self.state.player();
-        let mods = me.talent_mods(&content).into_owned();
+        let mods = me.talent_mods(&content).clone();
         let Some(grace) = mods.sign.horns_grace else {
             return Spent::Nothing;
         };

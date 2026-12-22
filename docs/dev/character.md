@@ -102,8 +102,8 @@ through them), then the rules that span modules.
   lacks, whatever its `needs`, at creation and each level; nothing is taken away. A table naming
   a talent already held gives a pick in its place (`class::held_already`).
 - **A talent is taken once** (#952); a talent with a `choice` once per choice.
-- The stored sum (`Talents::summed`) is resummed by every `&mut` method of `Talents`, and by
-  `World::reshape` and `from_state`; it is never saved or hashed (debug builds check it before
+- The stored sum (`Talents::summed`) is made again where an actor's edit ends (`Actor::edit`), when
+  its talents, its body, or a status of a `while` effect changed; it is never saved or hashed (debug builds check it before
   each action). It reads only the talents, their choices, the content, the body, and the statuses
   of `while` effects: nothing else goes into it.
 - A `while = "STATUS"` effect is read only by `Talents::mods`; a kind whose reader is not the sum

@@ -182,7 +182,7 @@ fn the_save_holds_a_lengthened_easing() {
     assert!(wear >= 600, "past the status's own pace: {wear}");
     let content = w.content.clone();
     let talents = w.state.player().talent_mods(&content);
-    assert!(w.state.player().effects.is_valid_for(&content, &talents));
+    assert!(w.state.player().effects.is_valid_for(&content, talents));
 }
 
 #[test]

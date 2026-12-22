@@ -178,13 +178,13 @@ fn wyrm_blooded_replaces_ember_veined_and_its_glow() {
     let base = total(&w);
     give(&mut w, "ember_veined");
     let glow = w.content.light_id("ember_glow").expect("the preset");
-    let mods = w.state.player().talent_mods(&w.content).into_owned();
+    let mods = w.state.player().talent_mods(&w.content).clone();
     assert_eq!(mods.senses.inner_light, Some(glow));
     assert_eq!(total(&w), base + 50);
     give(&mut w, "wyrm_blooded");
     assert!(times_said(&w, "The glow under your skin goes out.") > 0);
     assert!(!holds(&w, "ember_veined") && holds(&w, "wyrm_blooded"));
-    let mods = w.state.player().talent_mods(&w.content).into_owned();
+    let mods = w.state.player().talent_mods(&w.content).clone();
     assert_eq!(mods.senses.inner_light, None);
     assert_eq!(total(&w), base + 50);
 }
@@ -229,7 +229,7 @@ fn scaled_excludes_the_brittle_and_the_hollow() {
 fn wing_shouldered_bars_the_cloak() {
     let mut w = born("griffin");
     give(&mut w, "wing_shouldered");
-    let mods = w.state.player().talent_mods(&w.content).into_owned();
+    let mods = w.state.player().talent_mods(&w.content).clone();
     let cloak = w.content.slot_id("cloak").expect("a cloak slot");
     assert!(mods.slots.barred(cloak).is_some());
 }

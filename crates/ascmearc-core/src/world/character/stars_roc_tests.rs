@@ -39,7 +39,7 @@ fn unborn() -> World {
 }
 
 fn mods(w: &World) -> crate::talent::TalentMods {
-    w.state.player().talent_mods(w.content()).into_owned()
+    w.state.player().talent_mods(w.content()).clone()
 }
 
 /// The gifts held, by id, in grant order (a class's abilities left out).

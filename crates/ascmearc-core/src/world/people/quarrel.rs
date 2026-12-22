@@ -431,7 +431,7 @@ impl World {
         let fork = Rng::stream(self.state.seed, &format!("hoard/{}", def.id)).fork();
         let mut rng = fork.items();
         let mut stacks = Vec::new();
-        let finder = loot::Finder::of(&self.state.player().talent_mods(content));
+        let finder = loot::Finder::of(self.state.player().talent_mods(content));
         let spec = Spec::new(Origin::Quarrel, hoard.item_level).count(u32::from(hoard.rare));
         // Its row asks no drop pool: nothing is found of it.
         let none = &mut std::collections::BTreeSet::new();

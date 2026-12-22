@@ -24,7 +24,6 @@ use crate::status::Effects;
 use crate::weapon_skills::WeaponSkills;
 use crate::world::Actor;
 use serde::{Deserialize, Serialize};
-use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 mod ally;
@@ -105,18 +104,15 @@ impl std::fmt::Debug for Talents {
     }
 }
 
-/// What [`Talents::mods`] sums without statuses, made as the talents or the body change (the
-/// player's are read some 300 times a turn). Statuses are not in it: the `while` effects are summed
-/// afresh while one of theirs is held.
+/// What [`Talents::mods`] sums, kept for the body and the statuses it was made for (the player's
+/// is read some 300 times a turn).
 #[derive(Clone, Debug, PartialEq)]
 struct Summed {
-    /// Whether the body summed for has equipment slots (`TalentDef::needs_slots`): a read for
-    /// another body sums afresh.
+    /// Whether the body summed for has equipment slots (`TalentDef::needs_slots`).
     slotted: bool,
-    /// Every talent's effects but those under a status.
+    /// The statuses the held talents' `while` effects count under, and whether each was held.
+    whiles: Vec<(StatusId, bool)>,
     mods: TalentMods,
-    /// The statuses the held talents' `while` effects count under.
-    whiles: Vec<StatusId>,
 }
 
 impl Talents {
@@ -142,7 +138,7 @@ impl Talents {
     /// made only to spend a level), summing again with `content` for a body `slotted` or not.
     pub(crate) fn forget(&mut self, content: &Content, slotted: bool, id: &str) {
         self.0.retain(|t| t.id != id);
-        self.resum(content, slotted);
+        self.resum(content, &Effects::default(), slotted);
     }
 
     /// The first talent held that the content does not have, if any (a saved state is refused
@@ -179,7 +175,7 @@ impl Talents {
                 choice: choice.map(str::to_string),
             });
         }
-        self.resum(content, slotted);
+        self.resum(content, &Effects::default(), slotted);
     }
 
     /// Replaces the granted talents held (those `content` marks `granted` outside a class tree:
@@ -201,7 +197,7 @@ impl Talents {
             choice: None,
         });
         self.0.splice(0..0, given);
-        self.resum(content, slotted);
+        self.resum(content, &Effects::default(), slotted);
     }
 
     /// What every talent held does, summed ([`TalentMods`]), with the effects that count only
@@ -210,66 +206,6 @@ impl Talents {
     /// equipment slots (`slotted` false: a beast's), the effects that need them lie dormant
     /// (`TalentDef::needs_slots`). Talents the content no longer has do nothing.
     pub fn mods(&self, content: &Content, effects: &Effects, slotted: bool) -> TalentMods {
-        self.sum(content, Some(effects), slotted)
-    }
-
-    /// Sums the talents again with `content` for a body `slotted` or not: every `&mut` method
-    /// ends here, and so do a change of body (`World::reshape`) and a save read back
-    /// (`World::from_state`).
-    pub(crate) fn resum(&mut self, content: &Content, slotted: bool) {
-        self.1 = (!self.0.is_empty()).then(|| {
-            Box::new(Summed {
-                slotted,
-                mods: self.sum(content, None, slotted),
-                whiles: self.whiles(content),
-            })
-        });
-    }
-
-    /// [`Talents::mods`], as stored: the same sum, borrowed. Summed afresh for a body other than
-    /// the one stored, and while a status that one of their `while` effects counts under is held
-    /// (rarely: a raging berserker's), so the effects add up in the very order [`Talents::mods`]
-    /// adds them.
-    pub fn summed(
-        &self,
-        content: &Content,
-        effects: &Effects,
-        slotted: bool,
-    ) -> Cow<'_, TalentMods> {
-        match &self.1 {
-            Some(kept)
-                if kept.slotted == slotted && !kept.whiles.iter().any(|s| effects.has(*s)) =>
-            {
-                Cow::Borrowed(&kept.mods)
-            }
-            _ => Cow::Owned(self.mods(content, effects, slotted)),
-        }
-    }
-
-    /// Whether the stored sum is the one `content` makes afresh for a body `slotted` or not
-    /// (debug builds check it before each action, `World::check_derived`).
-    #[cfg(any(debug_assertions, test))]
-    pub(crate) fn summed_afresh(&self, content: &Content, slotted: bool) -> bool {
-        let mut fresh = Self(self.0.clone(), None);
-        fresh.resum(content, slotted);
-        self.1 == fresh.1
-    }
-
-    /// The statuses the `while` effects of the talents held count under.
-    fn whiles(&self, content: &Content) -> Vec<StatusId> {
-        let book = content.talents();
-        let mut whiles: Vec<StatusId> = (self.0.iter())
-            .filter_map(|taken| book.id(&taken.id))
-            .flat_map(|id| book.get(id).effects_while.iter().map(|(s, _)| *s))
-            .collect();
-        whiles.sort_unstable();
-        whiles.dedup();
-        whiles
-    }
-
-    /// What every talent held does, summed, with the `while` effects whose status `effects`
-    /// holds (none without `effects`), and those that need slots only when `slotted`.
-    fn sum(&self, content: &Content, effects: Option<&Effects>, slotted: bool) -> TalentMods {
         let mut mods = TalentMods::default();
         if self.0.is_empty() {
             return mods;
@@ -292,12 +228,58 @@ impl Talents {
                 mods.add(content, effect.clone(), taken.choice.as_deref());
             }
             for (status, effect) in &def.effects_while {
-                if effects.is_some_and(|e| e.has(*status)) {
+                if effects.has(*status) {
                     mods.add(content, effect.clone(), taken.choice.as_deref());
                 }
             }
         }
         mods
+    }
+
+    /// Stores [`Talents::mods`]: every `&mut` method ends here, with no status held, and the
+    /// actor's edit makes it again for its own body and statuses (`Actor::edit`).
+    pub(crate) fn resum(&mut self, content: &Content, effects: &Effects, slotted: bool) {
+        self.1 = (!self.0.is_empty()).then(|| {
+            let book = content.talents();
+            let mut whiles: Vec<(StatusId, bool)> = (self.0.iter())
+                .filter_map(|taken| book.id(&taken.id))
+                .flat_map(|id| book.get(id).effects_while.iter())
+                .map(|&(status, _)| (status, effects.has(status)))
+                .collect();
+            whiles.sort_unstable();
+            whiles.dedup();
+            Box::new(Summed {
+                slotted,
+                whiles,
+                mods: self.mods(content, effects, slotted),
+            })
+        });
+    }
+
+    /// Whether the stored sum is for a body `slotted` or not that suffers `effects`.
+    pub(crate) fn fits(&self, effects: &Effects, slotted: bool) -> bool {
+        self.1.as_ref().map_or(self.0.is_empty(), |kept| {
+            kept.slotted == slotted && (kept.whiles.iter()).all(|&(s, held)| effects.has(s) == held)
+        })
+    }
+
+    /// [`Talents::mods`], as stored.
+    pub fn summed(&self) -> &TalentMods {
+        self.1.as_ref().map_or(&NO_TALENTS, |kept| &kept.mods)
+    }
+
+    /// Whether the stored sum is the one `content` makes afresh for a body `slotted` or not that
+    /// suffers `effects` (debug builds check it before each action, `World::check_derived`).
+    #[cfg(any(debug_assertions, test))]
+    pub(crate) fn summed_afresh(
+        &self,
+        content: &Content,
+        effects: &Effects,
+        slotted: bool,
+    ) -> bool {
+        let mut fresh = self.clone();
+        fresh.resum(content, effects, slotted);
+        self.1 == fresh.1
     }
 }
 
@@ -594,9 +576,7 @@ impl<'a> Candidate<'a> {
             Need::Eyes(ids) => ids.iter().any(|id| self.eyes == Some(id.as_str())),
             Need::Class(id) => self.class == Some(id.as_str()),
             // Held from any source: a class's table or a gift (both are talents held).
-            Need::Active(active) => (self.talents)
-                .summed(content, &Effects::default(), true)
-                .has_active(*active),
+            Need::Active(active) => self.talents.summed().has_active(*active),
             Need::Animal(id) => self.sign.is_some_and(|s| s.is_animal(id)),
             Need::Element(id) => self.sign.is_some_and(|s| s.is_element(id)),
             Need::Lucky => self.lucky,
@@ -766,11 +746,8 @@ mod tests {
         let mut rage = Effects::default();
         rage.add(raging, content.status(raging), 1, None);
         let same = |t: &Talents, effects: &Effects| {
-            assert!(t.summed_afresh(&content, true));
-            assert!(
-                *t.summed(&content, effects, true) == t.mods(&content, effects, true),
-                "{t:?}"
-            );
+            assert!(t.fits(effects, true) && t.summed_afresh(&content, effects, true));
+            assert!(*t.summed() == t.mods(&content, effects, true), "{t:?}");
         };
         let mut talents = Talents::default();
         same(&talents, &calm);
@@ -778,19 +755,21 @@ mod tests {
         same(&talents, &calm);
         talents.take(&content, true, "wild_guard", None);
         same(&talents, &calm);
+        assert!(!talents.fits(&rage, true), "a rage asks for another sum");
+        talents.resum(&content, &rage, true);
         same(&talents, &rage);
         assert_ne!(
             talents.mods(&content, &calm, true),
             talents.mods(&content, &rage, true),
             "the rage counts"
         );
-        same(&talents, &calm);
+        assert!(!talents.fits(&calm, true), "and so does its end");
         talents.regrant(&content, true, &["hardy"]);
         same(&talents, &calm);
         talents.forget(&content, true, "wild_guard");
         same(&talents, &calm);
         talents.forget(&content, true, "hardy");
-        assert!(*talents.summed(&content, &calm, true) == TalentMods::default());
+        assert!(*talents.summed() == TalentMods::default());
     }
 
     /// A sum stored for a body with slots is not handed to one without, and a body's change
@@ -801,13 +780,10 @@ mod tests {
         let calm = Effects::default();
         let mut talents = Talents::default();
         talents.take(&content, true, "extra_arm", None);
-        assert!(*talents.summed(&content, &calm, false) == talents.mods(&content, &calm, false));
-        talents.resum(&content, false);
-        assert!(talents.summed_afresh(&content, false));
-        assert!(matches!(
-            talents.summed(&content, &calm, false),
-            Cow::Borrowed(_)
-        ));
+        assert!(!talents.fits(&calm, false));
+        talents.resum(&content, &calm, false);
+        assert!(talents.fits(&calm, false) && talents.summed_afresh(&content, &calm, false));
+        assert!(*talents.summed() == talents.mods(&content, &calm, false));
     }
 
     #[test]
