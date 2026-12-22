@@ -1,9 +1,10 @@
 //! Skills (`assets/data/skills/`, one file per skill): what can be trained, how
-//! it trains, and what it gives. Adding a skill is one file; what an actor has of them is
+//! it trains, and what it gives. Adding a skill is one file and its place in a group; what an actor has of them is
 //! [`crate::skills::Skills`].
 //!
 //! `assets/data/skills.toml` holds how skills grow at level-up: the ladder of dice their
-//! marks set ([`Ladder`], `[ladder]`) and the rolls' rules ([`RollRules`], `[rolls]`).
+//! marks set ([`Ladder`], `[ladder]`) and the rolls' rules ([`RollRules`], `[rolls]`),
+//! and the headings the screens list the skills under ([`SkillGroup`], `[[group]]`).
 
 use super::ContentError;
 use super::table::{Keyed, Table};
@@ -12,6 +13,7 @@ use crate::skills::{
     Benefit, BenefitSpec, Effect, Ladder, MarkRule, RollRules, SkillId, SkillKind,
 };
 use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// `{ chance = 30, dice = "2d4" }`: a skill a new character may start with, by a class's or a
 /// race's `optional_skills` (one table, one parser: [`optional_skills`]).
@@ -52,7 +54,19 @@ struct SkillFile {
     ladder: Option<Ladder>,
     rolls: Option<RollRules>,
     #[serde(default)]
+    group: Vec<GroupSpec>,
+    #[serde(default)]
     skill: Vec<SkillSpec>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GroupSpec {
+    id: String,
+    name: String,
+    skills: Vec<String>,
+    #[serde(default)]
+    under: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -93,10 +107,23 @@ impl SkillDef {
     }
 }
 
+/// A heading the screens list skills under, for looks only.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SkillGroup {
+    pub id: String,
+    pub name: String,
+    /// Its skills in the order listed, each with the skill it stands under, if any.
+    pub skills: Vec<(SkillId, Option<SkillId>)>,
+}
+
+super::table::record!(SkillGroup = "skill group");
+
 /// Every skill, and how they grow at level-up.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SkillBook {
     pub list: Table<SkillDef>,
+    /// The headings, in order: every skill is under exactly one.
+    pub groups: Table<SkillGroup>,
     /// The dice a level-up roll throws, by the skill's marks.
     pub ladder: Ladder,
     /// How many rolls Intelligence adds, and what a roll costs.
@@ -112,13 +139,15 @@ impl SkillBook {
 
     /// Parses the skill table (`data/skills.toml`, the ladder and the rolls, then a file per
     /// skill in `data/skills/`; `ContentFiles::table`), the skills in the table's order.
-    /// `[ladder]` and `[rolls]` are each set in at most one file.
+    /// `[ladder]` and `[rolls]` are each set in at most one file. Every skill has one place in
+    /// the groups.
     pub(super) fn parse_table<'a>(
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
     ) -> Result<Self, ContentError> {
         let mut ladder: Option<(&str, Ladder)> = None;
         let mut rolls: Option<(&str, RollRules)> = None;
         let mut list: Table<SkillDef> = Table::default();
+        let mut groups = Vec::new();
         for (file, text) in files {
             let err = |m: String| ContentError::new(file, m);
             let parsed: SkillFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -135,6 +164,7 @@ impl SkillBook {
                 }
                 rolls = Some((file, r));
             }
+            groups.extend(parsed.group.into_iter().map(|g| (file, g)));
             for spec in parsed.skill {
                 let id = &spec.id;
                 let benefits = (spec.benefit.into_iter())
@@ -159,8 +189,10 @@ impl SkillBook {
                 list.push(file, def)?;
             }
         }
+        let groups = placed(&list, groups)?;
         Ok(Self {
             list,
+            groups,
             ladder: ladder.map(|(_, l)| l).unwrap_or_default(),
             rolls: rolls.map(|(_, r)| r).unwrap_or_default(),
         })
@@ -172,12 +204,53 @@ impl SkillBook {
     }
 }
 
+/// The groups `specs` write (each with its file) of the skills of `list`, each in one place.
+fn placed(
+    list: &Table<SkillDef>,
+    specs: Vec<(&str, GroupSpec)>,
+) -> Result<Table<SkillGroup>, ContentError> {
+    let mut groups = Table::default();
+    let mut seen = BTreeSet::new();
+    for (file, mut spec) in specs {
+        let err = |m: String| ContentError::new(file, format!("skill group `{}`: {m}", spec.id));
+        let mut skills = Vec::new();
+        let mut place = |name: &str, parent| {
+            let id = (list.id(name)).ok_or_else(|| err(format!("unknown skill `{name}`")))?;
+            if !seen.insert(id) {
+                return Err(err(format!("skill `{name}` already has a place")));
+            }
+            skills.push((id, parent));
+            Ok(id)
+        };
+        for name in &spec.skills {
+            let parent = place(name, None)?;
+            for child in spec.under.remove(name).unwrap_or_default() {
+                place(&child, Some(parent))?;
+            }
+        }
+        if let Some(parent) = spec.under.keys().next() {
+            return Err(err(format!("`under.{parent}` is not one of its `skills`")));
+        }
+        let group = SkillGroup {
+            id: spec.id,
+            name: spec.name,
+            skills,
+        };
+        groups.push(file, group)?;
+    }
+    match list.ids().find(|(id, _)| !seen.contains(id)) {
+        Some((_, def)) => Err(list.err(&def.id, "it is in no `[[group]]` (data/skills.toml)")),
+        None => Ok(groups),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::skills::{Effect, Use};
 
-    const ONE: &str = "[[skill]]\nid = \"stealth\"\nname = \"Stealth\"\n\
+    const ONE: &str = "[[group]]\nid = \"thievery\"\nname = \"Thievery\"\nskills = [\"stealth\"]\n\
+                       [[skill]]\nid = \"stealth\"\nname = \"Stealth\"\n\
                        description = \"Moving unheard.\"\nkind = \"passive\"\n";
 
     fn parse(text: &str) -> Result<SkillBook, ContentError> {
@@ -254,6 +327,22 @@ mod tests {
                 (
                     format!("[increase]\nmarks = 4\n{ONE}"),
                     "unknown field `increase`",
+                ),
+                (
+                    ONE.replace("[\"stealth\"]", "[]"),
+                    "skill `stealth`: it is in no `[[group]]`",
+                ),
+                (
+                    ONE.replace("[\"stealth\"]", "[\"stealth\", \"stealth\"]"),
+                    "skill `stealth` already has a place",
+                ),
+                (
+                    ONE.replace("[\"stealth\"]", "[\"stealth\", \"listen\"]"),
+                    "skill group `thievery`: unknown skill `listen`",
+                ),
+                (
+                    ONE.replace("[\"stealth\"]", "[]\nunder.stealth = []"),
+                    "`under.stealth` is not one of its `skills`",
                 ),
                 (format!("{ONE}level = 3\n"), "unknown field `level`"),
                 (

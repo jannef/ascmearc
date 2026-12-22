@@ -1,0 +1,31 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+
+┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Body                                                                                            │
+│ > Athletics          23  ────                                                                   │
+│   Balance             8  ────                                                                   │
+│   Swim               18  ────                                                                   │
+│ People                                                                                          │
+│   Intimidate          8  ────                                                                   │
+│ Wilds                                                                                           │
+│   Heal                6  ────                                                                   │
+│ Weapons                                                                                         │
+│   Long blades        20  ────                                                                   │
+│   Spears              1  ────                                                                   │
+│ Armour                                                                                          │
+│   Light armour       20  ────                                                                   │
+│   Heavy armour       10  ────                                                                   │
+│ Fighting styles                • in use                                                         │
+│   Sword and Board    10  ────  •                                                                │
+│                                                                                                 │
+│ Running, jumping, climbing, and kicking: strength put to use.                                   │
+│                                                                                                 │
+│ The meter is your next roll's size; it falls as the skill itself rises.                         │
+│                                                                                                 │
+│ ↑↓ choose   A or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

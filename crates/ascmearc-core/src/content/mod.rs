@@ -494,7 +494,7 @@ pub use seal::{SealGate, SealMark, SealRules, SealScope, SealStone, Seals};
 pub use search::{PassiveSearch, SEARCH_TURNS, SearchRules, Secret, secret_look};
 pub use shop::{Keeper, MAX_FAVOUR, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
-pub use skill::{OptionalSkill, SkillBook, SkillDef};
+pub use skill::{OptionalSkill, SkillBook, SkillDef, SkillGroup};
 pub use sky::{
     IndoorLight, MOON_DISTANCE, MOON_INCLINATION, MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef,
 };

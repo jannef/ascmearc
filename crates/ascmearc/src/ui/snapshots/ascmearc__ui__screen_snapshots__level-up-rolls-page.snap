@@ -1,0 +1,29 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ S┌─ Taso 11 · Taitoheitot 4 ───────────────────────────────────── Sivu 2/3 ─┐
+ t│                                                                          │
+  │ Ihmiset                                                                  │
+  │ > a  Huijaus                   8  ────  +1                               │
+  │   b  Pelottelu                11  ────  +1                               │
+  │ Erämaa                                                                   │
+  │   c  Eläinten käsittely        3  ────  +1                               │
+  │   d  Haavanhoito              17  ────  +1                               │
+  │   e  Yrttitieto                9  ────  +1                               │
+  │   f  Erätaito                  3  ────  +1                               │
+  │ Käsityöt                                                                 │
+  │   g  Alkemia                  52  ────  +1                               │
+  │   h  Lumoaminen                5  ────  +1                               │
+  │ Aseet                                                                    │
+  │   i  Tikarit ja veitset       10  ────  +1                               │
+  │                                                                          │
+  │ 4 taitoheittoa tasoa kohden: perus 2, kansa 1, Äly 1                     │
+  │                                                                          │
+  │ Taito nousee yhdellä: tällä arvolla ensimmäiset 20 merkintää eivät       │
+  │ paina, ja taitoon on kertynyt 0. Valehtelu pokkana, harhautus, äänen     │
+  │ heittäminen ja puhumalla ohi pääseminen.                                 │
+  │                                                                          │
+  │                                                                          │
+  │ a-i tai Enter heitä   > < sivu                                           │
+ T└──────────────────────────────────────────────────────────────────────────┘t

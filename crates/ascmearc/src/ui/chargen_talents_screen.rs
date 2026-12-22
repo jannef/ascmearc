@@ -69,9 +69,9 @@ pub struct ChargenTalentsScreen {
     /// The race's free picks still to mark (a dwarf's Sworn foe), with their talents, which the
     /// list offers first; kept by `rebuild`.
     free: (u8, Vec<TalentId>),
-    entries: PagedList<Entry, Group>,
+    entries: PagedList<Entry>,
     /// A talent's choices, listed in its place.
-    choosing: Option<PagedList<Entry, Group>>,
+    choosing: Option<PagedList<Entry>>,
     /// Why a press did nothing, until the next.
     notice: Option<String>,
 }
@@ -215,11 +215,11 @@ impl ChargenTalentsScreen {
     }
 
     /// The list shown: a talent's choices while they are listed, else the talents.
-    fn list(&self) -> &PagedList<Entry, Group> {
+    fn list(&self) -> &PagedList<Entry> {
         self.choosing.as_ref().unwrap_or(&self.entries)
     }
 
-    fn list_mut(&mut self) -> &mut PagedList<Entry, Group> {
+    fn list_mut(&mut self) -> &mut PagedList<Entry> {
         self.choosing.as_mut().unwrap_or(&mut self.entries)
     }
 

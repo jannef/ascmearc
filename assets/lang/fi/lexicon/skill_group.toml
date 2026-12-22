@@ -1,0 +1,8 @@
+# The headings the skills are listed under (`skill_group:<id>`), said alone.
+body = "Keho/1"
+crafts = { word = "Käsi|työ/19", plural_only = true }
+magic = "Taikuus/40"
+people = { word = "Ihminen/38", plural_only = true }
+senses = { word = "Aisti/5", plural_only = true }
+thievery = { word = "Varkaan taito/1*F", plural_only = true }
+wilds = "Erä|maa/18"

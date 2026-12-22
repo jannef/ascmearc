@@ -7,8 +7,10 @@
 //! header row with its name, and keep their own order within a class. A page holds as many rows
 //! as fit the screen, headers included, and at most 26 items; letters run down a page's items
 //! from `a`, restarting on every page, and never name a header. A class split across pages
-//! repeats its header at the top of the next. Pages turn with the `Context::Menu` commands
-//! `NextListPage` and `PrevListPage` (`>` and PageDown, `<` and PageUp); there is no scrolling.
+//! repeats its header at the top of the next. A list may nest instead ([`PagedList::nested`]): an
+//! item stands under a path of headings, and a page repeats those its first item is under. Pages
+//! turn with the `Context::Menu` commands `NextListPage` and `PrevListPage` (`>` and PageDown, `<`
+//! and PageUp); there is no scrolling.
 //! The list keeps a cursor on one item, and the page shown is always the cursor's: moving the
 //! cursor past a page's end turns the page, and turning it puts the cursor on its first item.
 //!
@@ -32,10 +34,10 @@ use ascmearc_core::lang::Arg;
 use std::ops::Range;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// One row of a page: a class's header, or an item with its letter on the page.
+/// One row of a page: a header and how deep it stands, or an item with its letter on the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Row<'a> {
-    Header(&'a str),
+    Header(usize, &'a str),
     Item { index: usize, letter: char },
 }
 
@@ -54,6 +56,8 @@ pub enum Pressed {
 pub struct Listed<'a, T> {
     pub item: &'a T,
     pub letter: char,
+    /// How many headings below its group's it stands under: [`INDENT`] columns each.
+    pub depth: usize,
     pub selected: bool,
     pub y: i32,
 }
@@ -65,13 +69,26 @@ impl<T> Listed<'_, T> {
     }
 }
 
-/// A paged list of `T`, grouped by `K`: item classes, unless a list groups by something else.
+/// Columns a nested row stands in from the one it is under.
+pub const INDENT: usize = 2;
+
+/// Which headings of `path` (all of it but its last, its own name) a list writes above it, where
+/// the row before it on the page has the path `before`: those not there already, as a heading or
+/// as that row itself.
+pub fn headings(before: Option<&[String]>, path: &[String]) -> Range<usize> {
+    let above = path.len().saturating_sub(1);
+    let same = (before.unwrap_or_default().iter().zip(&path[..above]))
+        .take_while(|(a, b)| a == b)
+        .count();
+    same..above
+}
+
+/// A paged list of `T`, grouped under headers.
 #[derive(Debug)]
-pub struct PagedList<T, K = ItemClassId> {
-    /// The items in list order (grouped by class), each with its class.
-    items: Vec<(K, T)>,
-    /// The headers: each class's name, by class.
-    names: Vec<(K, String)>,
+pub struct PagedList<T> {
+    /// The items in list order, each with its path: the headings it stands under, then its own
+    /// name (empty in a list that does not nest).
+    items: Vec<(Vec<String>, T)>,
     /// The selected item (an index into `items`); the page shown is the one it is on.
     cursor: usize,
     /// Rows a page may take, headers included, as last drawn.
@@ -86,21 +103,25 @@ impl<T> PagedList<T> {
     }
 }
 
-impl<T, K: Copy + Ord> PagedList<T, K> {
+impl<T> PagedList<T> {
     /// The list of `items`, each with its group, grouped in group order (a stable sort: within a
     /// group they keep the order given), each group headed by `name(group)`, the cursor on the
     /// first.
-    pub fn grouped(mut items: Vec<(K, T)>, name: impl Fn(K) -> String) -> Self {
+    pub fn grouped<K: Copy + Ord>(mut items: Vec<(K, T)>, name: impl Fn(K) -> String) -> Self {
         items.sort_by_key(|(class, _)| *class);
-        let mut names: Vec<(K, String)> = Vec::new();
-        for &(class, _) in &items {
-            if names.last().is_none_or(|(c, _)| *c != class) {
-                names.push((class, name(class)));
-            }
-        }
+        let path = |class| vec![name(class), String::new()];
+        Self::nested(
+            (items.into_iter())
+                .map(|(class, item)| (path(class), item))
+                .collect(),
+        )
+    }
+
+    /// The list of `items` in the order given, each with its path: the headings it stands under,
+    /// outermost first, then its own name. A heading that is no item itself is a dim line.
+    pub fn nested(items: Vec<(Vec<String>, T)>) -> Self {
         Self {
             items,
-            names,
             cursor: 0,
             room: AtomicUsize::new(usize::MAX),
         }
@@ -108,12 +129,7 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
 
     /// An empty list.
     pub fn empty() -> Self {
-        Self {
-            items: Vec::new(),
-            names: Vec::new(),
-            cursor: 0,
-            room: AtomicUsize::new(usize::MAX),
-        }
+        Self::nested(Vec::new())
     }
 
     pub fn len(&self) -> usize {
@@ -132,6 +148,12 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
     /// Every item, in list order.
     pub fn iter(&self) -> impl Iterator<Item = &T> {
         self.items.iter().map(|(_, item)| item)
+    }
+
+    /// The most columns an item's name takes, its indent with it, `width` its own.
+    pub fn widest(&self, width: impl Fn(&T) -> usize) -> usize {
+        let widths = (self.items.iter()).map(|(p, item)| INDENT * (p.len() - 2) + width(item));
+        widths.max().unwrap_or(0)
     }
 
     /// The index of the selected item.
@@ -210,8 +232,7 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
         while start < self.items.len() {
             let (mut end, mut rows) = (start, 0);
             while end < self.items.len() && end - start < LETTERS {
-                let header = end == start || self.items[end].0 != self.items[end - 1].0;
-                let need = 1 + usize::from(header);
+                let need = 1 + self.headings(start, end).len();
                 if end > start && rows + need > room {
                     break;
                 }
@@ -244,10 +265,9 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
         let page = self.page();
         let mut rows = Vec::new();
         for index in page.clone() {
-            let class = self.items[index].0;
-            if index == page.start || class != self.items[index - 1].0 {
-                rows.push(Row::Header(self.name(class)));
-            }
+            let path = &self.items[index].0;
+            let above = self.headings(page.start, index);
+            rows.extend(above.map(|depth| Row::Header(depth, &path[depth])));
             let letter = letter(index - page.start).unwrap_or('?');
             rows.push(Row::Item { index, letter });
         }
@@ -259,10 +279,8 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
     pub fn tallest(&self) -> usize {
         let pages = self.pages();
         let rows = |page: &Range<usize>| {
-            let headers = (page.clone())
-                .filter(|&i| i == page.start || self.items[i].0 != self.items[i - 1].0)
-                .count();
-            page.len() + headers
+            let headers = page.clone().map(|i| self.headings(page.start, i).len());
+            page.len() + headers.sum::<usize>()
         };
         pages.iter().map(rows).max().unwrap_or(0)
     }
@@ -356,7 +374,12 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
         }
         for (shown, y) in self.rows().into_iter().zip(ys) {
             match shown {
-                Row::Header(name) => {
+                Row::Header(0, name) => {
+                    console.print(x, y, name, TEXT_DIM);
+                }
+                // In the column of the names it stands among: after the `>` and the letter.
+                Row::Header(depth, name) => {
+                    let x = x + 5 + (INDENT * (depth - 1)) as i32;
                     console.print(x, y, name, TEXT_DIM);
                 }
                 Row::Item { index, letter } => {
@@ -367,6 +390,7 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
                     let listed = Listed {
                         item: &self.items[index].1,
                         letter,
+                        depth: self.items[index].0.len() - 2,
                         selected,
                         y,
                     };
@@ -376,10 +400,10 @@ impl<T, K: Copy + Ord> PagedList<T, K> {
         }
     }
 
-    fn name(&self, class: K) -> &str {
-        (self.names.iter())
-            .find(|(c, _)| *c == class)
-            .map_or("", |(_, name)| name.as_str())
+    /// The headings written above item `index` on the page that starts at `start`.
+    fn headings(&self, start: usize, index: usize) -> Range<usize> {
+        let before = (index > start).then(|| self.items[index - 1].0.as_slice());
+        headings(before, &self.items[index].0)
     }
 }
 
@@ -425,7 +449,7 @@ mod tests {
     fn shown(list: &PagedList<String>) -> Vec<String> {
         (list.rows().into_iter())
             .map(|row| match row {
-                Row::Header(name) => format!("[{name}]"),
+                Row::Header(depth, name) => format!("{}[{name}]", " ".repeat(depth)),
                 Row::Item { index, letter } => format!("{letter} {}", list.get(index).unwrap()),
             })
             .collect()
@@ -446,7 +470,7 @@ mod tests {
             ["dagger", "club", "ruby", "opal"]
         );
         let rows = list.rows();
-        assert_eq!(rows[0], Row::Header("Melee weapons"));
+        assert_eq!(rows[0], Row::Header(0, "Melee weapons"));
         assert_eq!(
             rows[1],
             Row::Item {
@@ -454,7 +478,7 @@ mod tests {
                 letter: 'a'
             }
         );
-        assert_eq!(rows[3], Row::Header("Gems"));
+        assert_eq!(rows[3], Row::Header(0, "Gems"));
         assert_eq!(
             rows[4],
             Row::Item {
@@ -492,6 +516,32 @@ mod tests {
         assert_eq!((list.page(), list.cursor()), (0..26, 0));
         list.turn(false);
         assert_eq!(list.page(), 0..26);
+    }
+
+    /// A nested list writes a heading once where it begins, item or not, and a page that begins
+    /// inside one repeats every heading its first item is under; letters name the items alone.
+    #[test]
+    fn a_nested_list_repeats_the_headings_a_page_begins_under() {
+        let items = [
+            "Magic/Craft",
+            "Magic/Craft/Fire/Bolt",
+            "Magic/Craft/Fire/Ball",
+            "Body/Run",
+        ];
+        let path = |s: &str| s.split('/').map(str::to_string).collect::<Vec<_>>();
+        let items = (items.iter()).map(|s| (path(s), path(s).pop().expect("a name")));
+        let mut list = PagedList::nested(items.collect());
+        let first = ["[Magic]", "a Craft", "  [Fire]", "b Bolt"];
+        assert_eq!(
+            shown(&list),
+            [&first[..], &["c Ball", "[Body]", "d Run"]].concat()
+        );
+        list.set_room(4);
+        assert_eq!(shown(&list), first);
+        assert_eq!(list.tallest(), 4);
+        list.turn(true);
+        assert_eq!(shown(&list), ["[Magic]", " [Craft]", "  [Fire]", "a Ball"]);
+        assert_eq!(list.at_letter('a'), Some(2));
     }
 
     #[test]

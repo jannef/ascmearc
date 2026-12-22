@@ -17,7 +17,6 @@ use super::screens::ScreenAction;
 use super::text::{label, scribe_screen as T, ui, ui_with};
 use crate::render::console::Console;
 use ascmearc_core::Action;
-use ascmearc_core::content::School;
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
 
@@ -40,7 +39,7 @@ struct Writable {
 
 #[derive(Debug)]
 pub struct ScribeScreen {
-    spells: PagedList<Writable, School>,
+    spells: PagedList<Writable>,
     /// How many blank scrolls the player carries.
     blanks: u32,
 }
