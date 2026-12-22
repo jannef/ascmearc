@@ -22,7 +22,9 @@ use crate::world::{Actor, ActorId, World};
 use super::blow::Made;
 use super::corrode::Corrode;
 use super::knock_away::KnockAway;
+use super::negate::Negate;
 use super::pilfer::Pickpocket;
+use super::roar::Roar;
 use super::strike_back::{Barbs, Retaliation};
 use super::struck::{Pain, Ring, Scars};
 use super::weapon_ability::Triggered;
@@ -136,11 +138,14 @@ impl Actor {
                 Some((item, content.unique(id)?.power.as_ref()?))
             })
             .collect();
+        // Negate costs nothing, so it is asked before the catch.
+        add(&mut all, Negate::of(self, content));
         add(&mut all, Catch::of(self, content));
         add(&mut all, worn.iter().filter_map(|&(_, p)| Ring::of(p)));
         add(&mut all, worn.iter().filter_map(|&(_, p)| Pain::of(p)));
         add(&mut all, worn.iter().filter_map(|&(i, p)| Scars::of(i, p)));
         add(&mut all, Triggered::all_of(self, content));
+        add(&mut all, worn.iter().filter_map(|&(i, p)| Roar::of(i, p)));
         add(
             &mut all,
             worn.iter().filter_map(|&(i, p)| Pickpocket::of(i, p)),
