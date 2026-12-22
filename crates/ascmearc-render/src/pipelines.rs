@@ -65,7 +65,7 @@ const LAYERS: [Layer; 7] = [
     Layer::Particles,
     Layer::Tint,
 ];
-const LIGHTS: [LightMode; 3] = [LightMode::Flat, LightMode::Basic, LightMode::Dynamic];
+const LIGHTS: [LightMode; 3] = [LightMode::Basic, LightMode::Dynamic, LightMode::Flat];
 
 /// The scene's pipelines, by layer, light, and whether into [`HDR_FORMAT`]: each built the first
 /// time it is asked for.
@@ -599,29 +599,6 @@ impl Pipelines {
         let (mods, map_light) = (MODS_FORMAT, LIGHT_FORMAT);
         Self {
             scenes: Scenes::default(),
-            bright: step("bright"),
-            blur: step("blur"),
-            reduce: step("reduce"),
-            adapt: pass(
-                "exposure adapt",
-                &bloom_layout,
-                &bloom,
-                "adapt",
-                EXPOSURE_FORMAT,
-            ),
-            composite: build(Recipe {
-                after: Some(&sight_layout),
-                ..Recipe::cover(
-                    "bloom composite",
-                    &bloom_layout,
-                    &bloom,
-                    "composite",
-                    HDR_FORMAT,
-                )
-            }),
-            present: pass("bloom present", &bloom_layout, &bloom, "present", output),
-            ui: screen("ui console", &console_layout, &modules.console),
-            frost: screen("frost", &frost_layout, &frost),
             modulate: pass(
                 "light modulation",
                 &modulate_layout,
@@ -654,6 +631,29 @@ impl Pipelines {
             ),
             sky_shadow: shadow("sky shadows", ["shadow_vertex", "shadow_fragment"]),
             drop_shadow: shadow("drop shadows", ["drop_vertex", "drop_fragment"]),
+            bright: step("bright"),
+            blur: step("blur"),
+            reduce: step("reduce"),
+            adapt: pass(
+                "exposure adapt",
+                &bloom_layout,
+                &bloom,
+                "adapt",
+                EXPOSURE_FORMAT,
+            ),
+            composite: build(Recipe {
+                after: Some(&sight_layout),
+                ..Recipe::cover(
+                    "bloom composite",
+                    &bloom_layout,
+                    &bloom,
+                    "composite",
+                    HDR_FORMAT,
+                )
+            }),
+            present: pass("bloom present", &bloom_layout, &bloom, "present", output),
+            ui: screen("ui console", &console_layout, &modules.console),
+            frost: screen("frost", &frost_layout, &frost),
             modules,
             device: device.clone(),
             output,
