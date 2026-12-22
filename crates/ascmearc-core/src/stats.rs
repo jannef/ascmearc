@@ -4,8 +4,8 @@
 //!
 //! Every actor has a **score** in each stat, [`AVERAGE`] (10) unless its creature type (or, for
 //! the player, the scenario) says otherwise, and a **potential**: the natural ceiling the score
-//! could grow towards, ADOM-like. Only eating a corpse raises a score yet ([`Stats::raise`], up
-//! to the potential), and status effects and hunger lower the scores the rules
+//! could grow towards, ADOM-like. Training raises a score ([`Stats::train`]), a fresh corpse its
+//! potential too ([`Stats::widen`]), and status effects and hunger lower the scores the rules
 //! use for a while ([`Stats::adjusted_by`]: strong poison, Weak).
 //!
 //! The **modifier** of a score follows D&D 3.5: `floor((score − 10) / 2)` ([`modifier`]). It is

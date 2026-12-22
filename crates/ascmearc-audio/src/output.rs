@@ -1,6 +1,6 @@
 //! The host's handle on the desktop's output (docs/design/audio.md §2.3): what the game's
 //! thread does for a sound, and nothing more. Each frame it forwards the frame's
-//! [`Audio`](ascmearc_engine::Audio): the mixer's numbers, the sound set, and the stream
+//! [`Audio`]: the mixer's numbers, the sound set, and the stream
 //! commands to the set-up thread's channel (which never blocks), and the levels and the plays
 //! to the audio thread's command ring through the [`Feed`]. It reads the set-up thread's news
 //! with `try_recv`: a device opened (a new mixer's ring, so the feed sends everything again) or

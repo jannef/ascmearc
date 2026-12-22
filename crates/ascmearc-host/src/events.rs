@@ -1,5 +1,5 @@
 //! winit's window events as the client's, for both hosts that have a winit window (the
-//! desktop's, [`super::window`], and the page's canvas, [`super::web`]): a pure function of
+//! desktop's, [`super::window`], and the page's canvas, `web.rs`): a pure function of
 //! winit's event, so the tests need no window.
 
 use super::keys;

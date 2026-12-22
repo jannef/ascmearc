@@ -78,7 +78,7 @@ fn transients(w: &mut World) -> (crate::world::ActorId, Pos, Pos) {
     // A footprint beside the player.
     let print = Pos::new(here.x + 1, here.y);
     let now = w.state.time;
-    w.state.current_mut().snow_marks.insert(print, now);
+    (w.state.current_mut().snow_marks).insert(print, crate::snow::Mark::cleared(now));
     (kobold, fire, print)
 }
 

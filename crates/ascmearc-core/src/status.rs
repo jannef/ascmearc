@@ -233,8 +233,8 @@ impl Effects {
     }
 
     /// [`Effects::penalty`] for a sufferer with `talents`: a status that never lowers its scores
-    /// takes nothing, and the lowerings shrink by what its talents say ([`VigourMods::penalty`]:
-    /// poison resistance, Unbowed).
+    /// takes nothing, and the lowerings shrink by what its talents say
+    /// ([`VigourMods::penalty`](crate::talent::VigourMods::penalty): poison resistance, Unbowed).
     pub fn penalty_for(&self, content: &Content, talents: &TalentMods) -> Option<PerStat<i32>> {
         let mut total: Option<PerStat<i32>> = None;
         for e in &self.0 {

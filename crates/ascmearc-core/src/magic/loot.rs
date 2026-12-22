@@ -70,7 +70,7 @@
 //!    row adds its `ornament` percent to step 7's chance;
 //! 10. **the trim** ([`finished`], the very last step of every path that completes an item,
 //!     creature gear's after its condition): an item with more affixes than its capacity
-//!     ([`super::capacity`]) loses them one at a time, one `index` draw each; none when it fits.
+//!     ([`super::capacity()`]) loses them one at a time, one `index` draw each; none when it fits.
 //!
 //! What is found is unidentified (its gems and material show at once: materials are not
 //! hidden). A find is always an item: coins and loose gems are each source's purse

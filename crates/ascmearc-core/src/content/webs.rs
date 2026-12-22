@@ -16,7 +16,8 @@ pub struct WebRules {
     pub severity: u16,
     /// The catch check's difficulty.
     pub difficulty: i32,
-    /// What a size adds to the catch check, by its index in [`Content::sizes`].
+    /// What a size adds to the catch check, by its index in
+    /// [`Content::sizes`](super::Content::sizes).
     pub size: Vec<i32>,
 }
 

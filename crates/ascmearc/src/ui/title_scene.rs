@@ -84,7 +84,7 @@ impl Memory {
 
 /// The kinds table as the scene draws it: each kind's size against a dab (`dab`, from
 /// [`Memory::dab`]), and a lit kind lit by its emitter's tint, the scene's lights there
-/// ([`emitters`]), not by the visual light, which here is the wash.
+/// ([`Memory::emitters`]), not by the visual light, which here is the wash.
 pub(super) fn kinds(rows: &mut [KindRow], dab: f32) {
     for row in rows {
         row.shape[2] *= dab;
