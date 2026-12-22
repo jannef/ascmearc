@@ -205,16 +205,33 @@ cases! {
         character: Some("human,wizard"),
         run: true,
         screen: Some("skills"),
-        // Past Concentration, Decipher script, Evocation (its one school), and Heal.
-        keys: Some("Down Down Down Down"),
+        // Past Spellcraft, Evocation, Magic missile, Concentration, and Decipher script.
+        keys: Some("Down Down Down Down Down"),
         ..BASE
     },
-    // A wizard's: Concentration, its first skill, its description saying what it gives in
-    // words; an elf's, so Enchantment (Blessing's school) beside Evocation.
+    // A wizard's: the spells under their schools, and those under Spellcraft; an elf's, so
+    // Enchantment (Blessing's school) beside Evocation.
     skills_screen_wizard: Case {
         name: "skills-screen-wizard",
         run: true,
         character: Some("elf,wizard"),
+        screen: Some("skills"),
+        ..BASE
+    },
+    skills_screen_warrior: Case {
+        name: "skills-screen-warrior",
+        run: true,
+        character: Some("human,warrior"),
+        screen: Some("skills"),
+        ..BASE
+    },
+    // A spell learned from a grimoire (Blink) whose school the wizard is not trained in: the
+    // school a dim line over it.
+    skills_screen_unknown_school: Case {
+        name: "skills-screen-unknown-school",
+        seed: Some(1),
+        character: Some("human,wizard"),
+        actions: "read:l",
         screen: Some("skills"),
         ..BASE
     },

@@ -35,7 +35,7 @@ struct Entry {
 #[derive(Debug)]
 pub struct StanceScreen {
     /// The stances, the martial ones grouped apart (`true`).
-    entries: PagedList<Entry, bool>,
+    entries: PagedList<Entry>,
 }
 
 impl StanceScreen {

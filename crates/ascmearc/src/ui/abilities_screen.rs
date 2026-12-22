@@ -30,7 +30,7 @@ use super::text::{abilities_screen as T, label, ui, ui_msg, ui_msg_in, ui_with, 
 use super::{ACCENT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::ability::{Ability, Aim, Source, Unavailable};
+use ascmearc_core::ability::{Ability, Aim, Unavailable};
 use ascmearc_core::content::{ClassActive, SpellId};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
@@ -72,7 +72,7 @@ struct Entry {
 #[derive(Debug)]
 pub struct AbilitiesScreen {
     /// The abilities, grouped by source and paged; its cursor is the `>` row.
-    entries: PagedList<Entry, Source>,
+    entries: PagedList<Entry>,
     /// Why the ability just chosen cannot be used now, shown in place of the description until
     /// the next press.
     notice: Option<String>,
@@ -450,6 +450,7 @@ mod tests {
     use crate::input::KeyBinding;
     use crate::ui::menu::Nav;
     use ascmearc_core::World;
+    use ascmearc_core::ability::Source;
     use ascmearc_core::action::parse_actions;
 
     /// The showcase's thief after `walk`.

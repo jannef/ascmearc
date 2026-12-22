@@ -22,13 +22,10 @@ text = "The meter is your next roll's size; it falls as the skill itself rises."
 [none]
 text = "You are not trained in any skill."
 
-# The sections' headings: the regular skills, the weapon skills, the armour skills, the fighting
-# styles (the caster styles among them).
+# The headings of the weapon skills, the armour skills, and the fighting styles (the caster styles
+# among them), the level-up screen's too; the skills' own are data (`skill_group:<id>`).
 [armour]
 text = "Armour"
-
-[skills]
-text = "Skills"
 
 [styles]
 text = "Fighting styles"

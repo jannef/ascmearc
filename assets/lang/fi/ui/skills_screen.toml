@@ -20,10 +20,6 @@ text = "Et ole harjaantunut yhteenkään taitoon."
 of = "f0ec53"
 text = "Panssarit"
 
-[skills]
-of = "ecba07"
-text = "Taidot"
-
 [styles]
 of = "5f8547"
 text = "Taistelutyylit"

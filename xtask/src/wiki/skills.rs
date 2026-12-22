@@ -5,7 +5,9 @@
 use super::util::{Term, anchored, capital, factor, link, percent, percent_of, signed_or_zero};
 use ascmearc_core::burden::Burden;
 use ascmearc_core::check::{CONTEST_WAYS, contest_ways, ways};
-use ascmearc_core::content::{Content, OptionalSkill, RecipeCount, Stance, TalentEffect, Trait};
+use ascmearc_core::content::{
+    Content, OptionalSkill, RecipeCount, SkillDef, Stance, TalentEffect, Trait,
+};
 use ascmearc_core::dice::Dice;
 use ascmearc_core::skills::{Effect, MOST_MARKS, SkillId, Use};
 use ascmearc_core::stats::Stat;
@@ -32,14 +34,11 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("heal-targets.md", heal_targets),
 ];
 
-/// Every skill in the order the Skills screen lists them: what kind it is, what it is about,
-/// what it gives (the benefits table has the numbers), and when it earns a training mark (with
-/// the chance).
+/// Every skill, a table for each heading of the Skills screen, in its order: what kind it is,
+/// what it is about, what it gives (the benefits table has the numbers), and when it earns a
+/// training mark (with the chance).
 pub(super) fn skills(content: &Content) -> String {
-    let mut out = String::from(
-        "| Skill | Kind | What it is about | Gives | Trains on |\n|---|---|---|---|---|\n",
-    );
-    for skill in content.skills() {
+    by_group(content, SKILLS_HEAD, |out, skill| {
         let gives: Vec<String> = (skill.benefits.iter())
             .map(|b| match gated_effect(b.effect) {
                 true => format!("{} (**trained only**)", effect_name(b.effect)),
@@ -74,6 +73,21 @@ pub(super) fn skills(content: &Content) -> String {
             skill.kind.name(),
             skill.description
         );
+    })
+}
+
+const SKILLS_HEAD: &str =
+    "| Skill | Kind | What it is about | Gives | Trains on |\n|---|---|---|---|---|\n";
+
+/// A table headed `head` for each heading of the Skills screen, under its name, `row` writing each
+/// skill's rows in the screen's order.
+fn by_group(content: &Content, head: &str, row: impl Fn(&mut String, &SkillDef)) -> String {
+    let mut out = String::new();
+    for group in content.skill_groups() {
+        let _ = write!(out, "\n**{}**\n\n{head}", group.name);
+        for &(skill, _) in &group.skills {
+            row(&mut out, content.skill(skill));
+        }
     }
     out
 }
@@ -183,17 +197,18 @@ fn effect_name(effect: Effect) -> &'static str {
 /// The values the benefits table shows (the skill's value as a column, few enough to read).
 const BENEFIT_VALUES: [u16; 6] = [0, 10, 20, 50, 100, 200];
 
-/// What each skill's benefits give at a range of values, from the data: one row per benefit, the
-/// skill named on its first row, the values as columns.
+/// What each skill's benefits give at a range of values, from the data, a table for each heading
+/// of the Skills screen: one row per benefit, the skill named on its first row, the values as
+/// columns.
 pub(super) fn skill_benefits(content: &Content) -> String {
-    let mut out = String::from("| Skill | Benefit |");
+    let mut head = String::from("| Skill | Benefit |");
     for value in BENEFIT_VALUES {
-        let _ = write!(out, " {value} |");
+        let _ = write!(head, " {value} |");
     }
-    out.push_str("\n|---|---|");
-    out.push_str(&"---:|".repeat(BENEFIT_VALUES.len()));
-    out.push('\n');
-    for skill in content.skills() {
+    head.push_str("\n|---|---|");
+    head.push_str(&"---:|".repeat(BENEFIT_VALUES.len()));
+    head.push('\n');
+    by_group(content, &head, |out, skill| {
         // Knowledge's resist is read above a creature's level, not at the value: its own table.
         // Bluff's Throw your voice gives no points, only the ability: nothing to tabulate.
         let benefits = (skill.benefits.iter())
@@ -210,8 +225,7 @@ pub(super) fn skill_benefits(content: &Content) -> String {
             }
             out.push('\n');
         }
-    }
-    out
+    })
 }
 
 /// The highest value the Dodging table goes to.

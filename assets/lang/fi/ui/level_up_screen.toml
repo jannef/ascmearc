@@ -74,18 +74,6 @@ text = "Valitse ensin kyky."
 of = "28fac9"
 text = "Ei mitään valittavaa."
 
-[armour]
-of = "f0ec53"
-text = "Panssarit"
-
-[skills]
-of = "ecba07"
-text = "Taidot"
-
-[styles]
-of = "5f8547"
-text = "Taistelutyylit"
-
 [verb_choose]
 of = "396e48"
 text = "valitse"
@@ -93,10 +81,6 @@ text = "valitse"
 [verb_roll]
 of = "037a11"
 text = "heitä"
-
-[weapons]
-of = "e95c3b"
-text = "Aseet"
 
 [sources]
 of = "860549"

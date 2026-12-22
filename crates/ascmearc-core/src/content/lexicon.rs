@@ -19,6 +19,7 @@
 //! | `resource:<id>` | its `name` in lower case ("rage") |
 //! | `room:<id>` | a special room's `name` ("teeming den", `data/room_effects/`) |
 //! | `skill:<id>` | its `name` in lower case ("open lock") |
+//! | `skill_group:<id>` | a heading of the skills' as written ("Magic") |
 //! | `status:<id>` | its `name` in lower case ("hasted") |
 //! | `trait:<id>` | a creature trait as the player reads it, its hyphens spaces ([`super::spoken`]: "marsh thing") |
 //! | `terrain:<id>` | its `name` ("stone wall") |
@@ -146,6 +147,7 @@ impl Lexicon for Content {
                 Some(LexWord::new(&effects.get(effects.id(key)?).name))
             }
             "skill" => Some(labelled(&self.skill(self.skill_id(key)?).name)),
+            "skill_group" => Some(LexWord::new(&self.skills.groups.named(key)?.name)),
             "status" => Some(labelled(&self.status(self.status_id(key)?).name)),
             // A creature trait as a word ("marsh thing"), its number guessed as `word:`'s is.
             "trait" => {
@@ -206,6 +208,11 @@ impl Content {
     /// A skill by its name: `skill:<id>` ("Your {skill:bare} improves": "open lock").
     pub fn skill_phrase(&self, id: crate::skills::SkillId) -> Phrase {
         Phrase::id(format!("skill:{}", self.skill(id).id))
+    }
+
+    /// A heading of the skills by its name: `skill_group:<id>`.
+    pub fn skill_group_phrase(&self, group: &super::SkillGroup) -> Phrase {
+        Phrase::id(format!("skill_group:{}", group.id))
     }
 
     /// A status by its name: `status:<id>` ("You are still {status:bare}": "hasted").

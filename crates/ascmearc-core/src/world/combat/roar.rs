@@ -2,7 +2,7 @@
 //! wielder's every kill with it is a shout that frightens the foes who see it.
 //!
 //! - **When**: a melee blow struck with the weapon itself (not a kick, not another hand's)
-//!   kills ([`World::roar`], read once in `World::resolve` where a blow's kill is settled).
+//!   kills ([`Roar`]).
 //! - **The shout**: a noise of the power's loudness (a roar, where the wielder stands; a
 //!   special room scales it as any noise), and a line for the player.
 //! - **Who quails**: every foe of the wielder (hostile to them) within the power's radius (the
@@ -20,9 +20,9 @@
 //!
 //! [`Power::Roar`]: crate::content::Power::Roar
 
-use super::blow::Made;
-use crate::action::{AttackKind, Event};
-use crate::content::{Power, RoarPower};
+use super::powers::{CombatPower, Moments, Situation, Ways};
+use crate::action::Event;
+use crate::content::{Power, RoarPower, Trigger};
 use crate::fov::radius2;
 use crate::lang::Msg;
 use crate::msg;
@@ -30,23 +30,44 @@ use crate::noise::{MAX_LOUDNESS, Noise, SoundKind};
 use crate::world::health::fear::{Degrees, Fear, Fright};
 use crate::world::{ActorId, World};
 
-impl World {
-    /// `wielder`'s blow, `made` so, killed: a roar if the weapon has the power (module docs).
-    pub(super) fn roar(&mut self, wielder: ActorId, made: Made, events: &mut Vec<Event>) {
-        if made.kind != AttackKind::Melee || self.state.death.is_some() {
-            return;
+/// A Roar power, of the weapon at pack position `item`.
+#[derive(Debug)]
+pub(super) struct Roar {
+    power: RoarPower,
+    item: usize,
+}
+
+impl Roar {
+    pub(super) fn of(item: usize, power: &Power) -> Option<Self> {
+        match *power {
+            Power::Roar(power) => Some(Self { power, item }),
+            _ => None,
         }
+    }
+}
+
+impl CombatPower for Roar {
+    fn when(&self) -> Moments {
+        Moments::on(Trigger::Kill)
+    }
+
+    fn how(&self) -> Ways {
+        Ways::MELEE
+    }
+
+    fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
+        let me = world.state.actors.get(&on.owner);
+        if me.is_some_and(|me| me.struck_with(on.made.hand) == Some(self.item)) {
+            world.roar(on.owner, self.power, events);
+        }
+    }
+}
+
+impl World {
+    /// `wielder`'s blow with a weapon of `power` killed: a roar (module docs).
+    fn roar(&mut self, wielder: ActorId, power: RoarPower, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let Some(me) = self.state.actors.get(&wielder) else {
-            return;
-        };
-        let power = (me.struck_with(made.hand))
-            .and_then(|item| me.inventory.get(item)?.magic()?.unique.as_deref())
-            .and_then(|id| match content.unique(id)?.power {
-                Some(Power::Roar(power)) => Some(power),
-                _ => None,
-            });
-        let Some(power) = power else {
             return;
         };
         let rules = content.intimidate();

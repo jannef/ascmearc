@@ -1,7 +1,8 @@
 //! The Skills screen (`A`, or `S` on the character screen; `W` opens it at its Weapons section):
-//! every skill the player has, in one list of sections (the skill scale design §11): the
-//! regular skills in skill order, then the weapon skills, the armour skills, then the
-//! fighting styles, the caster styles among them. Each row is a value and, dimmer, a short
+//! every skill the player has, in one list of sections ([`super::skill_rows`], the level-up
+//! screen's rolls too): the skills under their headings, a skill or a spell indented under the one
+//! it stands under (a dim line if the player lacks it), then the weapon skills, the armour skills,
+//! then the fighting styles, the caster styles among them. Each row is a value and, dimmer, a short
 //! meter of how practised it is (the step of its marks that count on the one skill ladder, in quarters:
 //! `━━──`): how big its next level-up roll is. The
 //! fighting styles the player fights or casts in now are marked `•` after the meter, and their
@@ -16,13 +17,14 @@
 
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, close_hint, wrap};
+use super::paged_list::{INDENT, headings};
 use super::screens::ScreenAction;
 use super::scroll::Scroll;
-use super::text::{label, skills_screen as T, ui, ui_with};
+use super::skill_rows::{SkillRow, skill_rows};
+use super::text::{UiText, skills_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::content::Section;
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::skills::PROGRESS_STEPS;
@@ -35,39 +37,17 @@ const NAME_W: i32 = 18;
 /// The mark of a fighting style in use, after its meter.
 pub const IN_USE: char = '•';
 
-/// A held skill as shown.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Skill {
-    name: String,
-    value: u16,
-    /// How practised it is, in quarters (0 to 4).
-    progress: u8,
-    /// A fighting style the player fights or casts in now.
-    in_use: bool,
-    /// A regular skill's one-line description (empty for a weapon skill or style).
-    description: String,
-}
-
 /// A line of the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Line {
-    /// A section's heading, and the legend of the in-use mark while a row under it is marked.
+    /// A section's heading, or `depth` steps under it a skill the player lacks above one they
+    /// have; and the legend of the in-use mark while a row of the section is marked.
     Heading {
         name: String,
+        depth: usize,
         legend: bool,
     },
-    Skill(Skill),
-    /// A gap between sections.
-    Gap,
-}
-
-/// The sections, in order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Part {
-    Skills,
-    Weapons,
-    Armour,
-    Styles,
+    Skill(SkillRow),
 }
 
 #[derive(Debug)]
@@ -91,11 +71,11 @@ impl SkillsScreen {
     /// first fighting style, else the first row.
     pub fn at_weapons(view: &PerceptionView<'_>) -> Self {
         let lines = lines(view);
-        let heading = |part: Part| {
-            let name = heading(part);
+        let heading = |name: UiText| {
+            let name = ui(name);
             (lines.iter()).position(|l| matches!(l, Line::Heading { name: n, .. } if *n == name))
         };
-        let at = heading(Part::Weapons).or_else(|| heading(Part::Styles));
+        let at = heading(T::WEAPONS).or_else(|| heading(T::STYLES));
         Self::of(lines, at)
     }
 
@@ -141,14 +121,16 @@ impl SkillsScreen {
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Skills);
         let x = panel.inner_x();
         // A list taller than the panel scrolls to keep the chosen row in view, and up to a
-        // section's first with its heading.
+        // section's first with its headings.
         let chosen = self.skills.get(self.selected).copied();
         self.scroll
             .fit((panel.h - 9).max(1), self.lines.len() as i32);
         if let Some(chosen) = chosen {
-            let up = chosen < self.scroll.rows().start;
-            if up && matches!(self.lines[chosen - 1], Line::Heading { .. }) {
-                self.scroll.show(chosen as i32 - 1);
+            if chosen < self.scroll.rows().start {
+                let above = (self.lines[..chosen].iter().rev())
+                    .take_while(|l| matches!(l, Line::Heading { .. }))
+                    .count();
+                self.scroll.show((chosen - above) as i32);
             }
             self.scroll.show(chosen as i32);
         }
@@ -158,7 +140,7 @@ impl SkillsScreen {
         }
         let name_w = (self.lines.iter())
             .filter_map(|l| match l {
-                Line::Skill(s) => Some(s.name.chars().count() as i32 + 1),
+                Line::Skill(s) => Some((s.indent() + s.name().chars().count()) as i32 + 1),
                 _ => None,
             })
             .fold(NAME_W, i32::max)
@@ -171,8 +153,13 @@ impl SkillsScreen {
                 break;
             }
             match line {
-                Line::Heading { name, legend } => {
-                    console.print_in(x, y, name, TEXT_DIM, inner);
+                Line::Heading {
+                    name,
+                    depth,
+                    legend,
+                } => {
+                    let step = (INDENT * depth) as i32;
+                    console.print_in(x + step, y, name, TEXT_DIM, inner - step);
                     if *legend {
                         console.print(mark_x, y, &IN_USE.to_string(), ACCENT);
                         let room = x + inner - mark_x - 2;
@@ -183,14 +170,14 @@ impl SkillsScreen {
                     let selected = chosen == Some(i);
                     let color = if selected { ACCENT } else { TEXT };
                     console.print(x, y, if selected { ">" } else { " " }, ACCENT);
-                    console.print_in(x + 2, y, &skill.name, color, name_w - 1);
+                    let step = skill.indent() as i32;
+                    console.print_in(x + 2 + step, y, skill.name(), color, name_w - 1 - step);
                     console.print(x + 2 + name_w, y, &format!("{:>3}", skill.value), color);
                     console.print(x + 2 + name_w + 5, y, &meter(skill.progress), TEXT_DIM);
                     if skill.in_use {
                         console.print(mark_x, y, &IN_USE.to_string(), ACCENT);
                     }
                 }
-                Line::Gap => {}
             }
         }
         // Arrows on the frame where lines are hidden above or below.
@@ -216,62 +203,22 @@ impl SkillsScreen {
     }
 }
 
-/// A section's heading.
-fn heading(part: Part) -> String {
-    ui(match part {
-        Part::Skills => T::SKILLS,
-        Part::Weapons => T::WEAPONS,
-        Part::Armour => T::ARMOUR,
-        Part::Styles => T::STYLES,
-    })
-}
-
-/// The lines of what `view` shows of the player's skills: each section that has a row, headed,
-/// a gap between sections.
+/// The lines of what `view` shows of the player's skills ([`skill_rows`]) under their headings.
 fn lines(view: &PerceptionView<'_>) -> Vec<Line> {
-    let content = view.content();
-    let table = content.weapon_skills();
-    let in_use = view.own_styles_in_use();
-    let skills: Vec<Skill> = (view.own_skills().iter())
-        .map(|s| Skill {
-            name: label(content.skill_phrase(s.skill)),
-            value: s.value,
-            progress: s.progress,
-            in_use: false,
-            description: super::text::description("skill", &content.skill(s.skill).id),
-        })
-        .collect();
-    let held = view.own_weapon_skills_held();
-    let weapons = |section: Section| -> Vec<Skill> {
-        (held.iter())
-            .filter(|s| table.skill(s.skill).role.section() == section)
-            .map(|s| Skill {
-                name: label(content.weapon_skill_phrase(s.skill)),
-                value: s.value,
-                progress: s.progress,
-                in_use: in_use.contains(&s.skill),
-                description: String::new(),
-            })
-            .collect()
-    };
+    let rows = skill_rows(view);
     let mut lines = Vec::new();
-    for (part, rows) in [
-        (Part::Skills, skills),
-        (Part::Weapons, weapons(Section::Weapons)),
-        (Part::Armour, weapons(Section::Armour)),
-        (Part::Styles, weapons(Section::Styles)),
-    ] {
-        if rows.is_empty() {
-            continue;
+    for (i, row) in rows.iter().enumerate() {
+        let before = i.checked_sub(1).map(|i| rows[i].path.as_slice());
+        for depth in headings(before, &row.path) {
+            let name = row.path[depth].clone();
+            let marked = |r: &SkillRow| r.in_use && r.path[0] == name;
+            lines.push(Line::Heading {
+                depth,
+                legend: depth == 0 && rows.iter().any(marked),
+                name,
+            });
         }
-        if !lines.is_empty() {
-            lines.push(Line::Gap);
-        }
-        lines.push(Line::Heading {
-            name: heading(part),
-            legend: rows.iter().any(|s| s.in_use),
-        });
-        lines.extend(rows.into_iter().map(Line::Skill));
+        lines.push(Line::Skill(row.clone()));
     }
     lines
 }
@@ -321,10 +268,10 @@ mod tests {
         // name column is as wide as the longest name and a space ("Daggers and knives").
         for expected in [
             " Skills ",
-            "> Bluff               11  ────",
+            "  Bluff               11  ────",
             "  Detect traps        17  ────",
             "  Disable device      22  ────",
-            "  Dodging             29  ────",
+            "> Dodging             29  ────",
             "  Escape artist        6  ────",
             "  Listen               7  ────",
             "  Negotiation          8  ────",
@@ -333,7 +280,7 @@ mod tests {
             "  Spot                20  ────",
             "  Steal               12  ────",
             "  Stealth             15  ────",
-            "Lying with a straight face",
+            "Rolling, diving, and twisting",
             "↑↓ choose   A or Esc close",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
@@ -357,7 +304,7 @@ mod tests {
         let world = showcase();
         let b = Bindings::default();
         let mut screen = SkillsScreen::new(&world.perception());
-        for _ in 0..11 {
+        for _ in 0..9 {
             assert_eq!(
                 screen.handle(&Press::nav(Nav::Down), &b),
                 ScreenAction::Stay
@@ -394,7 +341,7 @@ mod tests {
         }
         // In a short console the list scrolls to keep the selection in view.
         let b = Bindings::default();
-        for _ in 0..11 {
+        for _ in 0..9 {
             screen.handle(&Press::nav(Nav::Down), &b);
         }
         let text = drawn(&screen, 60, 13).join("\n");

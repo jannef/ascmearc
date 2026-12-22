@@ -72,6 +72,7 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
         add("altar", kind.id());
     }
     content.skills().iter().for_each(|d| add("skill", &d.id));
+    (content.skill_groups().iter()).for_each(|g| add("skill_group", &g.id));
     content
         .terrain_defs()
         .iter()
