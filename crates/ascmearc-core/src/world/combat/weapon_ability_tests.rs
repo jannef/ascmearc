@@ -921,7 +921,12 @@ fn cast_at_kobold(w: &mut World, kobold: ActorId, action: &str) -> Vec<(ActorId,
     let action = format!("{action}:{},{}", at.x, at.y);
     let actions = crate::action::parse_actions(&action).expect("an action");
     let out = w.apply(&actions[0]);
-    (out.events.iter())
+    spell_blows(&out.events)
+}
+
+/// The spell blows among `events`: (attacker, target, strike).
+fn spell_blows(events: &[Event]) -> Vec<(ActorId, ActorId, Strike)> {
+    (events.iter())
         .filter_map(|e| match *e {
             Event::Attacked {
                 attacker,
@@ -951,7 +956,7 @@ fn rig_cast(w: &mut World, kobold: ActorId, action: &str, premise: impl Fn(&Blow
     );
 }
 
-/// Whether the first blow is the player's spell, blocked by the kobold's shield.
+/// Whether the first blow is a spell a shield blocked.
 fn blocked_first(blows: &Blows) -> bool {
     blows.first().is_some_and(|b| b.2 == BLOCKED)
 }
@@ -975,6 +980,32 @@ fn a_blocked_spell_is_turned_back_at_its_caster() {
     let player = w.player_id();
     assert_eq!(blows.len(), 2, "{blows:?}");
     assert_eq!((blows[1].0, blows[1].1), (kobold, player), "at its caster");
+}
+
+#[test]
+fn a_creatures_spell_the_player_blocks_is_turned_back_at_it() {
+    let content = spell_content(RAY, true);
+    let (mut w, kobold) = reflector(content.clone(), "wizard", 0);
+    let player = w.player_id();
+    w.edit_player()
+        .inventory
+        .set_equipment(Default::default(), &content);
+    give(&mut w, player, "wa_knife");
+    give(&mut w, player, "wa_shield");
+    let skills = [("long_blades", 10), ("sword_and_board", 100)];
+    values(&mut w, player, &skills);
+    w.edit_player().hp_base = 10_000;
+    w.player_mut().hp = 10_000;
+    w.state.actors.get_mut(&kobold).expect("kobold").mana = 1_000;
+    let bolt = content.spell_id("arcane_bolt").expect("the bolt");
+    let cast = |w: &mut World| -> Blows {
+        let mut events = Vec::new();
+        w.creature_casts(kobold, (bolt, player), &mut events);
+        spell_blows(&events)
+    };
+    crate::test_support::rig_trial(&mut w, cast, |_, blows| blocked_first(&blows));
+    let whose: Vec<_> = cast(&mut w).iter().map(|b| (b.0, b.1)).collect();
+    assert_eq!(whose, [(kobold, player), (player, kobold)]);
 }
 
 #[test]

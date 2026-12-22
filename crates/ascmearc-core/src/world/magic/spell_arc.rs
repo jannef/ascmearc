@@ -1,6 +1,6 @@
 //! How a spell of a type that arcs or conducts spreads from those it harmed (`arc` and `conducts`
 //! in
-//! `[types]`, `data/spells.toml`): [`World::spell_type_spreads`], one line in `cast_damage`, before
+//! `[types]`, `data/spells.toml`): [`World::spell_type_spreads`], one line in `spell_harms`, before
 //! `spell_lands` says and walks all it struck. It reads the cast's events in order, each new strike
 //! appended and read in its turn, so every creature harmed conducts and then arcs once, however it
 //! came to be struck (one struck through the water only arcs).

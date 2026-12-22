@@ -139,7 +139,7 @@ the wiki states it.
 - What a damage type's spells do beyond their damage is its `[types]` entry, read at one hook
   on the cast path each. `Caster::Trap` and `Caster::Place` read no type.
 - A spread (an arc or conducting) strikes each harmed creature once, with no relay through a
-  line of waders, and only `cast_damage` calls it, so a reflected or a mishap's spell spreads
+  line of waders, and only `spell_harms` calls it, so a reflected or a mishap's spell spreads
   nothing. An arc needs a line clear of what is opaque.
 - `immune_tags` is laid on the creature types at load, so every reader of immunity sees it and
   no creature file names it.

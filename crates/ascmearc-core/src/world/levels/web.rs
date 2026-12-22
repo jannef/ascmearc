@@ -20,7 +20,7 @@
 //! Determinism: one check per catch (`web/catch/<actor>`); nothing else draws, and a level
 //! without webs costs a look at its terrain on a step.
 
-use crate::action::{Event, SpellShape};
+use crate::action::Event;
 use crate::check::check;
 use crate::content::{LevelKind, TerrainId, Trait, WebRules};
 use crate::geom::Pos;
@@ -29,8 +29,6 @@ use crate::msg;
 use crate::rng::draw;
 use crate::skills::Effect as SkillEffect;
 use crate::stats::Stat;
-use crate::world::magic::cast::Cast;
-use crate::world::magic::spell::burst_cells;
 use crate::world::{ActorId, LevelState, World};
 use serde::{Deserialize, Serialize};
 
@@ -220,91 +218,6 @@ impl World {
             }
         }
         under
-    }
-
-    /// The cells a web spell `cast` by `by` from `here` at `at` goes off over: a burst about the
-    /// first creature in its way or the cell aimed at, within `range`, of `radius`.
-    pub(in crate::world) fn web_cells(
-        &self,
-        (here, at): (Pos, Pos),
-        (range, radius): (i32, i32),
-    ) -> (Pos, Vec<Pos>) {
-        let center = self.burst_center(here, at, range);
-        let level = self.state.current();
-        let opaque = |p: Pos| p != center && level.is_opaque(&self.content, p);
-        (center, burst_cells(center, radius, opaque))
-    }
-
-    /// The player's Web (a hex with `web`; `cast.rs::cast_hex`): it flies as a burst does, and
-    /// lays its webs where it goes off whether or not it finds anyone; whoever stands there makes
-    /// the catch check at once, the caster too. Whether it was cast.
-    pub(in crate::world) fn cast_web(
-        &mut self,
-        cast: &Cast<'_>,
-        at: Pos,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let (range, radius) = (
-            cast.reach.range.unwrap_or(1),
-            cast.reach.radius.unwrap_or(1),
-        );
-        if !self.can_loose_here() || !self.within_reach(at, range, crate::msg::combat::AIM_CAST) {
-            return false;
-        }
-        let here = self.player_pos();
-        let (center, cells) = self.web_cells((here, at), (range, radius));
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
-        self.sound_at(cast.def.look.noise, center);
-        // A hex of a type that flashes flashes too (`world/magic/flash.rs`).
-        self.flash(cast.def.damage_type, here, &cells);
-        if let Some(effect) = &cast.def.look.effect {
-            events.push(Event::Spell {
-                effect: effect.clone(),
-                origin: here,
-                shape: SpellShape::Burst { center, radius },
-                cells: cells.clone(),
-                cast: None,
-            });
-        }
-        let player = self.state.player;
-        for (id, caught) in self.lay_webs(&cells, Some(player), events) {
-            if id != player {
-                self.spell_landed(cast, id, caught);
-            }
-        }
-        true
-    }
-
-    /// A creature's Web (`creature_cast.rs`): its webs on the burst's cells about the hostile on
-    /// `at`, cast from `here`, by `id`.
-    pub(in crate::world) fn creature_webs(
-        &mut self,
-        id: ActorId,
-        cast: &Cast<'_>,
-        (here, at): (Pos, Pos),
-        events: &mut Vec<Event>,
-    ) {
-        let (range, radius) = (
-            cast.reach.range.unwrap_or(1),
-            cast.reach.radius.unwrap_or(1),
-        );
-        let (center, cells) = self.web_cells((here, at), (range, radius));
-        self.sound_at(cast.def.look.noise, center);
-        // A hex of a type that flashes flashes too (`world/magic/flash.rs`).
-        self.flash(cast.def.damage_type, here, &cells);
-        if let Some(effect) = &cast.def.look.effect {
-            events.push(Event::Spell {
-                effect: effect.clone(),
-                origin: here,
-                shape: SpellShape::Burst { center, radius },
-                cells: cells.clone(),
-                cast: None,
-            });
-        }
-        self.lay_webs(&cells, Some(id), events);
     }
 
     /// The dev action `web:X,Y,R` ([`crate::action::Action::Web`]): webs on the cells around
