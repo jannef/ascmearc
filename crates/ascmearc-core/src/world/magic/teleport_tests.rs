@@ -66,7 +66,6 @@ fn a_level_where_teleports_fail_anchors_everyone_on_it() {
     let mut w = start(HALL_CONTENT.clone(), 1);
     let kobold = kobold_at(&mut w, (6, 0), 1000);
     w.state.current_mut().record.no_teleport = true;
-    w.settle_in();
     assert!(w.anchored(w.state.player) && w.anchored(kobold));
     // Held through stretches as long as its easing while they stay; eased that long after.
     let anchor = w.content().tuning().teleport.expect("the rule").anchor;

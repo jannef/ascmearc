@@ -1138,7 +1138,6 @@ impl World {
         world.hold_song_pools();
         // Every character holds stamina (the `everyone` pool) from creation; creatures never do.
         world.hold_everyones_pool();
-        world.settle_in();
         // The player's first look (`notice.rs`): who is in view when they arrive, and what its
         // snapshot shows remembered, as a load of this state remembers it.
         world.look_round();

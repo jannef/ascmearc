@@ -8,13 +8,15 @@
 //!   moved, and the failure is said. A level where teleports fail lays it on everyone there
 //!   (`no_teleport`, [`World::level_anchor`]). Nothing else holds anyone: a rooted type is moved
 //!   too, and every status that blocks a step (a hold, a web, a pin) ends.
-//! - **The landing**: any walkable cell in focus, traps and ice too. One that lands on a creature is
-//!   set down on the nearest free cell one could walk to from there (`travel.rs::free_cell_within`,
-//!   in ring order: deterministic, cascading past a crowd), and each of the two loses the rule's
-//!   share of its own maximum hit points, rounded up.
+//! - **The landing**: any walkable cell in focus, traps and ice too, or one only the lander may
+//!   stand on (a ghost's wall, a flyer's deep water); sent to any other, it is set down on the
+//!   nearest free walkable cell. One that lands on a creature is set down on the nearest free cell
+//!   one could walk to from there (`travel.rs::free_cell_within`, in ring order: deterministic,
+//!   cascading past a crowd), and each of the two loses the rule's share of its own maximum hit
+//!   points, rounded up.
 
 use crate::action::Event;
-use crate::content::ActionKind;
+use crate::content::{ActionKind, Trait};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -23,33 +25,23 @@ use crate::world::combat::fight::{Cause, Harm};
 use crate::world::{ActorId, World};
 
 impl World {
-    /// Whether actor `id` holds the anchor status (module docs).
+    /// Whether actor `id` holds the anchor status, or is where teleports fail, which lays it as
+    /// time next passes (module docs).
     pub(in crate::world) fn anchored(&self, id: ActorId) -> bool {
         let anchor = self.content.tuning().teleport.map(|t| t.anchor);
-        (self.state.actors.get(&id)).is_some_and(|a| anchor.is_some_and(|s| a.effects.has(s)))
+        let here = self.state.current();
+        (self.state.actors.get(&id)).is_some_and(|a| {
+            here.record.no_teleport && a.level == here.record.id
+                || anchor.is_some_and(|s| a.effects.has(s))
+        })
     }
 
     /// Where teleports fail (the level's `no_teleport`), `id` holds the anchor, its easing begun
-    /// anew: each stretch of time (`World::pass_time`) and on arrival ([`World::settle_in`]), so it
-    /// eases only once they leave.
+    /// anew by each stretch of time (`World::pass_time`), so it eases only once they leave.
     pub(in crate::world) fn level_anchor(&mut self, id: ActorId, events: &mut Vec<Event>) {
         let no_teleport = self.state.current().record.no_teleport;
         if let Some(t) = self.content.tuning().teleport.filter(|_| no_teleport) {
             self.afflict(id, t.anchor, 1, None, events);
-        }
-    }
-
-    /// The player has just arrived on the current level (or a run starts on it): everyone in
-    /// focus takes its anchor at once ([`World::level_anchor`]).
-    pub(in crate::world) fn settle_in(&mut self) {
-        if !self.state.current().record.no_teleport {
-            return;
-        }
-        let ids: Vec<ActorId> = (self.state.in_focus(&self.state.current_level).iter())
-            .copied()
-            .collect();
-        for id in ids {
-            self.level_anchor(id, &mut Vec::new());
         }
     }
 
@@ -125,12 +117,19 @@ impl World {
             self.unhold(id, events);
             let struck =
                 (self.state.actor_at(&level, to).map(|a| a.id)).filter(|o| !ids.contains(o));
+            let here = self.state.current();
+            let stands = (here.terrain.get(to))
+                .is_some_and(|t| self.open_to(id, self.content.terrain(*t)))
+                || self.has_trait(id, Trait::Incorporeal) && here.phaseable(&self.content, to);
             let to = match struck {
-                Some(_) => {
-                    (self.free_cell_within(&level, to, reach, |q| self.lands_on(q))).unwrap_or(from)
-                }
-                None => to,
-            };
+                None if stands => Some(to),
+                Some(_) if stands => self.free_cell_within(&level, to, reach, |q| self.lands_on(q)),
+                // No walk leads out of a wall or a lake: the nearest cell, walk or none.
+                _ => (here.margin().cells())
+                    .filter(|&q| self.lands_on(q) && self.state.actor_at(&level, q).is_none())
+                    .min_by_key(|q| q.chebyshev(to)),
+            }
+            .unwrap_or(from);
             // A creature goes on from where it lands (back to its post, if it had left one).
             self.move_actor(id, to);
             events.push(Event::ActorMoved {
