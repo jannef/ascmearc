@@ -4,8 +4,7 @@
 //! the undead or a fiend all of it. The strain never goes below 0. Only the player prays, so a
 //! creature wielding it feels nothing; nor does a player who has never prayed (no strain). Read
 //! once a blow is resolved (`World::resolve`), from the attack's profile
-//! ([`Profile::power`]), so another weapon's blows and a kick
-//! take nothing off. No draw, no word: the strain is hidden.
+//! ([`Profile::power`]), so another weapon's blows and a kick take nothing off. No draw, no word: the strain is hidden.
 
 use crate::combat::{Blow, Profile, Strike};
 use crate::content::{Power, Trait};

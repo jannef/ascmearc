@@ -1,9 +1,8 @@
 //! A unique weapon's Spread power (Smitte; docs/dev/items.md "Unique items"): a hit
 //! with it on a creature carrying hexes of its wielder's spreads them.
 //!
-//! - **The cut**: a hit on one it leaves alive, made with the weapon
-//!   ([`Profile::power`]), or the melee touch of the
-//!   wielder's familiar while it stands beside her (Chebyshev 1).
+//! - **The cut**: a hit on one it leaves alive, made with the weapon ([`Profile::power`]), or the
+//!   melee touch of the wielder's familiar while it stands beside her (Chebyshev 1).
 //! - **The hexes**: every status on the one cut that is a hex ([`Content::hex_statuses`]) and
 //!   whose giver is the wielder.
 //! - **The spread**: each goes to every creature on the level within the power's cells of the one

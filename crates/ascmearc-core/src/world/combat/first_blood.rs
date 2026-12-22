@@ -2,8 +2,8 @@
 //! items"): every hit it lands on a foe at full health is a sure critical, with no confirmation
 //! roll ([`Profile::sure_critical`]); the weapon's own multiplier and whatever adds to it count as
 //! ever. No other condition and no saved state: a foe already wounded takes an ordinary blow.
-//! The profile of every attack made with it carries the power ([`Profile::power`]); the target's hit points are read where the attack meets it
-//! (`World::resolve`).
+//! Its attacks carry the power ([`Profile::power`]); the target's hit points are read where they
+//! meet it (`World::resolve`).
 
 use crate::combat::Profile;
 use crate::content::Power;

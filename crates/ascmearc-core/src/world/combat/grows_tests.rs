@@ -83,7 +83,10 @@ fn the_players_blow_grows_with_their_level() {
     let player = w.state.player;
     outfit(&mut w, player, [stick()]);
     let plain = w.state.player().melee(w.content());
-    assert!(plain.grows.is_some(), "the Stick marks its blow");
+    assert!(
+        matches!(plain.power, Some(Power::Grows(_))),
+        "the Stick marks its blow"
+    );
     for (level, dice, to_hit) in [
         (1, "1d4", 0),
         (5, "1d6", 0),
@@ -96,7 +99,7 @@ fn the_players_blow_grows_with_their_level() {
         assert_eq!(grown.to_hit, plain.to_hit + to_hit, "level {level}");
         // Strength and everything else that adds to damage adds as ever.
         assert_eq!(grown.bonus, plain.bonus);
-        assert!(grown.grows.is_none(), "worked once");
+        assert!(grown.power.is_none(), "worked once");
         // The character sheet shows the blow as it strikes.
         let own = w
             .state
