@@ -444,7 +444,7 @@ impl World {
         let spec = loot::Spec::new(loot::Origin::Feature, level).grade(grade);
         for _ in 0..loot::count(&content, &spec, &finder, rng) {
             let mut found = self.state.uniques_dropped.clone();
-            let item = loot::find(&content, &spec, &finder, &mut found, rng);
+            let item = loot::find(self.view(), &spec, &finder, &mut found, rng);
             self.state.note_dropped(&content, &item);
             if let Some(stack) = item {
                 let at = self.foot_of(feature);

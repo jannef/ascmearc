@@ -54,8 +54,7 @@ impl World {
         let talent = (me.rare().talents.iter())
             .filter_map(|taken| book.id(&taken.id).map(|id| book.get(id)))
             .find(|def| {
-                let whiles = def.effects_while.iter().map(|(_, e)| e);
-                def.effects.iter().chain(whiles).any(|effect| {
+                def.all_effects().any(|effect| {
                     matches!(effect, TalentEffect::Slots(SlotEffect::BarsSlot { slot: s, refused: r, .. })
                         if s == slot && r == refused)
                 })

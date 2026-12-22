@@ -58,8 +58,8 @@ fn a_find_never_reads_quantity() {
             };
             let (mut a, mut b) = (BTreeSet::new(), BTreeSet::new());
             assert_eq!(
-                loot::find(&CONTENT, &spec, &finder, &mut a, &mut plain),
-                loot::find(&CONTENT, &spec, &with, &mut b, &mut more),
+                loot::find(CONTENT.view(""), &spec, &finder, &mut a, &mut plain),
+                loot::find(CONTENT.view(""), &spec, &with, &mut b, &mut more),
                 "the same item"
             );
             assert_eq!(plain, more, "from the same draws");
@@ -116,7 +116,14 @@ fn likelier_rarities_never_change_how_many_are_found() {
     for seed in 0..200 {
         let finds = |finder: &Finder| {
             let mut rng = Rng::stream(seed, "finder-test");
-            loot::finds(&CONTENT, &spec, finder, &mut BTreeSet::new(), &mut rng).len()
+            loot::finds(
+                CONTENT.view(""),
+                &spec,
+                finder,
+                &mut BTreeSet::new(),
+                &mut rng,
+            )
+            .len()
         };
         assert_eq!(finds(&Finder::NONE), finds(&quality(100)), "seed {seed}");
     }
@@ -195,14 +202,20 @@ fn no_item_step_reads_coins_or_gems() {
             let fresh = Rng::stream(seed, "finder-test");
             let mut plain = fresh.clone();
             let taken = &mut BTreeSet::new();
-            let none = loot::finds(&CONTENT, &spec, &quantity(50), taken, &mut plain);
+            let none = loot::finds(CONTENT.view(""), &spec, &quantity(50), taken, &mut plain);
             for wealth in WEALTHY {
                 let finder = Finder {
                     quantity: 50,
                     ..wealth
                 };
                 let mut rng = fresh.clone();
-                let found = loot::finds(&CONTENT, &spec, &finder, &mut BTreeSet::new(), &mut rng);
+                let found = loot::finds(
+                    CONTENT.view(""),
+                    &spec,
+                    &finder,
+                    &mut BTreeSet::new(),
+                    &mut rng,
+                );
                 assert_eq!(found, none, "{finder:?}, seed {seed}");
                 assert_eq!(rng, plain, "from the same draws");
             }
@@ -281,7 +294,11 @@ fn no_modifier_of_one_kind_changes_another_kind_in_a_chest() {
                 let mut rng = Rng::stream(seed, "finder-test");
                 let taken = &mut BTreeSet::new();
                 kinds(&crate::chest::roll_contents(
-                    &CONTENT, &mut rng, level, finder, taken,
+                    CONTENT.view(""),
+                    &mut rng,
+                    level,
+                    finder,
+                    taken,
                 ))
             });
         }
@@ -311,7 +328,11 @@ fn chest(seed: u64, finder: &Finder) -> Kinds {
     let mut rng = Rng::stream(seed, "finder-test");
     let taken = &mut BTreeSet::new();
     kinds(&crate::chest::roll_contents(
-        &CONTENT, &mut rng, 9, finder, taken,
+        CONTENT.view(""),
+        &mut rng,
+        9,
+        finder,
+        taken,
     ))
 }
 
