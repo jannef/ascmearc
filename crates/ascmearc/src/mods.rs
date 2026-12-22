@@ -85,7 +85,8 @@ pub fn load_at_startup(
 }
 
 /// The Mods screen's Apply: loads the content with the mods chosen and, when it loads, swaps
-/// it in and keeps the choice in the settings; either way the screen tells how it went.
+/// it in and keeps the choice in the settings (the mods of `--mod`, left as they are, are no
+/// choice); either way the screen tells how it went.
 pub fn apply(
     choices: &Queue<MenuChoice>,
     args: &Args,
@@ -104,9 +105,13 @@ pub fn apply(
         });
         match loaded {
             Ok(new) => {
+                let flagged =
+                    !args.mods.is_empty() && content.0.mods().iter().map(|m| &m.id).eq(ids);
+                if !flagged {
+                    settings.mods = ids.clone();
+                }
                 crate::ui::text::use_content(new.clone());
                 content.0 = new;
-                settings.mods = ids.clone();
                 stack.mods_applied(Ok(ids.clone()));
             }
             Err(e) => stack.mods_applied(Err(e)),

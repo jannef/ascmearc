@@ -117,6 +117,10 @@ pub struct Settings {
     /// The code of the language the game is shown in (`assets/lang/<code>/`; `ui::text`), English
     /// when the content has no such language. `--lang` sets it for the session.
     pub language: String,
+    /// What the file says where `--lang` or `--lighting` holds instead: written back as it was,
+    /// until the player changes that row (`None` then, and without the flag).
+    pub file_language: Option<String>,
+    pub file_lighting: Option<Lighting>,
     /// The mods turned on, by folder name, in the order they are laid (desktop; `mods.rs`). Set by
     /// the Mods screen's Apply once the content has loaded with them.
     pub mods: Vec<String>,
@@ -386,6 +390,8 @@ impl Default for Settings {
             clock: Clock::H24,
             temperature: TemperatureUnit::Celsius,
             language: DEFAULT_LANGUAGE.to_string(),
+            file_language: None,
+            file_lighting: None,
             mods: Vec::new(),
             graphics_quality: GraphicsQuality::Max,
             quality_source: QualitySource::Unchosen,
@@ -403,7 +409,7 @@ pub struct Loaded {
     pub bindings: Bindings,
     /// Problems found, each worth a log line; the rest of the file was still used.
     pub warnings: Vec<String>,
-    /// The file could not be read at all (not TOML, not UTF-8): it is set aside as
+    /// The file could not be read at all (an I/O error, not UTF-8, not TOML): it is set aside as
     /// `settings.toml.bad` so the defaults are never written over it.
     damaged: bool,
     /// The file's `game_version`: the build that wrote it, if it says.
@@ -411,11 +417,11 @@ pub struct Loaded {
 }
 
 impl Loaded {
-    fn defaults(warnings: Vec<String>) -> Self {
+    fn defaults() -> Self {
         Self {
             settings: Settings::default(),
             bindings: Bindings::default(),
-            warnings,
+            warnings: Vec::new(),
             damaged: false,
             written_by: None,
         }
@@ -424,7 +430,8 @@ impl Loaded {
     fn damaged(warnings: Vec<String>) -> Self {
         Self {
             damaged: true,
-            ..Self::defaults(warnings)
+            warnings,
+            ..Self::defaults()
         }
     }
 }
@@ -692,11 +699,11 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
         font_px: settings.font_px,
         reduced_effects: settings.reduced_effects,
         reduce_motion_sickness: settings.reduce_motion_sickness,
-        lighting: settings.lighting.id(),
+        lighting: settings.file_lighting.unwrap_or(settings.lighting).id(),
         palette: settings.palette.id(),
         clock: settings.clock.id(),
         temperature: settings.temperature.id(),
-        language: &settings.language,
+        language: (settings.file_language.as_ref()).unwrap_or(&settings.language),
         graphics_quality: (settings.quality_source != QualitySource::Unchosen)
             .then(|| settings.graphics_quality.name()),
         multisampling: (settings.multisampling_source != QualitySource::Unchosen)
@@ -715,6 +722,8 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
 #[derive(Debug, Clone, Default)]
 pub struct SettingsStore {
     backend: Option<Backend>,
+    /// What the main menu tells of a file [`SettingsStore::load`] could not read.
+    pub notice: Option<UiText>,
 }
 
 impl SettingsStore {
@@ -726,7 +735,10 @@ impl SettingsStore {
             None if args.headless() || args.replay.is_some() => None,
             None => storage::default_backend(Folder::Config, "settings last for this session only"),
         };
-        Self { backend }
+        Self {
+            backend,
+            notice: None,
+        }
     }
 
     /// Whether the settings are kept: a choice made now lasts.
@@ -738,20 +750,22 @@ impl SettingsStore {
     pub fn at(dir: std::path::PathBuf) -> Self {
         Self {
             backend: Some(Backend::Dir(dir)),
+            notice: None,
         }
     }
 
     /// Reads the file. Missing means defaults, silently; unreadable or damaged means defaults
-    /// with a warning, and a damaged file is renamed `settings.toml.bad` (as an unusable save
-    /// is), so the first change in Settings does not write the defaults over the player's keys.
+    /// with a warning and a notice, and the file is renamed `settings.toml.bad` (as an unusable
+    /// save is), so the first change in Settings does not write the defaults over the player's
+    /// keys; where it cannot be renamed, the store keeps nothing from then on.
     /// A file that read but had entries dropped or replaced (each a warning, with the value: an
     /// unknown setting, effect, or command, a value out of range or of the wrong type) is written
     /// back at once from what was loaded, so its warnings are logged on this start only; unless a
     /// newer build wrote it (its `game_version`): this build leaves it as it is, so the newer
     /// build's entries are kept, and warns on every start.
-    pub fn load(&self) -> Loaded {
-        let Some(backend) = &self.backend else {
-            return Loaded::defaults(Vec::new());
+    pub fn load(&mut self) -> Loaded {
+        let Some(backend) = self.backend.clone() else {
+            return Loaded::defaults();
         };
         let place = backend.describe(FILE_NAME);
         let mut loaded = match backend.read(FILE_NAME) {
@@ -775,15 +789,24 @@ impl SettingsStore {
                     "cannot read {place}: not UTF-8; using defaults"
                 )]),
             },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Loaded::defaults(Vec::new()),
-            Err(e) => Loaded::defaults(vec![format!("cannot read {place}: {e}; using defaults")]),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Loaded::defaults(),
+            Err(e) => Loaded::damaged(vec![format!("cannot read {place}: {e}; using defaults")]),
         };
         if loaded.damaged {
             let bad = format!("{FILE_NAME}.bad");
-            loaded.warnings.push(match backend.rename(FILE_NAME, &bad) {
-                Ok(()) => format!("the damaged file was kept as {}", backend.describe(&bad)),
-                Err(e) => format!("cannot set the damaged file aside: {e}"),
-            });
+            let (notice, warning) = match backend.rename(FILE_NAME, &bad) {
+                Ok(()) => {
+                    let bad = backend.describe(&bad);
+                    (T::FILE_SET_ASIDE, format!("the file was kept as {bad}"))
+                }
+                Err(e) => {
+                    self.backend = None;
+                    let why = format!("cannot set the file aside, so no settings are saved: {e}");
+                    (T::FILE_LEFT, why)
+                }
+            };
+            self.notice = Some(notice);
+            loaded.warnings.push(warning);
         }
         loaded
     }
@@ -821,7 +844,7 @@ impl SettingsStore {
 /// Loads the settings for this run, logging what was wrong with the file (if anything). With
 /// `--reset-keys` every key is put back to its default, and the file is written at once.
 pub fn load_for(args: &Args) -> (SettingsStore, Settings, Bindings) {
-    let store = SettingsStore::from_args(args);
+    let mut store = SettingsStore::from_args(args);
     let mut loaded = store.load();
     for warning in &loaded.warnings {
         crate::logging::warn_early(warning.clone());
@@ -833,13 +856,13 @@ pub fn load_for(args: &Args) -> (SettingsStore, Settings, Bindings) {
             Err(e) => crate::logging::warn_early(format!("keys reset for this launch only: {e}")),
         }
     }
-    // `--lang` chooses the language for this launch, as the settings screen would.
+    // `--lang` and `--lighting` hold for this launch; the file keeps its own.
+    let settings = &mut loaded.settings;
     if let Some(code) = &args.lang {
-        loaded.settings.language = code.clone();
+        settings.file_language = Some(std::mem::replace(&mut settings.language, code.clone()));
     }
-    // `--lighting` chooses the lighting for this launch, as the settings screen would.
     if let Some(lighting) = args.lighting {
-        loaded.settings.lighting = lighting;
+        settings.file_lighting = Some(std::mem::replace(&mut settings.lighting, lighting));
     }
     (store, loaded.settings, loaded.bindings)
 }
@@ -922,7 +945,7 @@ mod tests {
 
     #[test]
     fn settings_round_trip_through_disk() {
-        let store = temp_store("roundtrip");
+        let mut store = temp_store("roundtrip");
         let settings = Settings {
             font_px: 24,
             reduced_effects: true,
@@ -941,6 +964,8 @@ mod tests {
             clock: Clock::H12,
             temperature: TemperatureUnit::Fahrenheit,
             language: "fi".into(),
+            file_language: None,
+            file_lighting: None,
             mods: vec!["pride_month".into(), "other".into()],
             graphics_quality: GraphicsQuality::Low,
             quality_source: QualitySource::Player,
@@ -1276,7 +1301,7 @@ mod tests {
 
     #[test]
     fn damaged_file_falls_back_to_defaults_with_a_warning() {
-        let store = temp_store("damaged");
+        let mut store = temp_store("damaged");
         let backend = store.backend.clone().expect("backend");
         backend.write(FILE_NAME, b"font_px = [[[").expect("write");
         let loaded = store.load();
@@ -1326,7 +1351,7 @@ mod tests {
     /// is rewritten without it, keeping everything else, and the next start is quiet.
     #[test]
     fn a_file_with_dropped_entries_is_rewritten_once() {
-        let store = temp_store("heal-effect");
+        let mut store = temp_store("heal-effect");
         let backend = store.backend.clone().expect("backend");
         let text = "font_px = 22\nmods = [\"b\", \"a\"]\n\
                     [effects]\ncircles = true\nglow = false\n\
@@ -1353,7 +1378,7 @@ mod tests {
 
     #[test]
     fn unknown_top_level_keys_are_dropped_from_the_file() {
-        let store = temp_store("heal-top");
+        let mut store = temp_store("heal-top");
         let backend = store.backend.clone().expect("backend");
         backend
             .write(FILE_NAME, b"mystery = 1\nfont_px = 400\n")
@@ -1370,7 +1395,7 @@ mod tests {
     /// nothing is written in its place until a setting is changed.
     #[test]
     fn a_damaged_file_is_not_rewritten() {
-        let store = temp_store("heal-damaged");
+        let mut store = temp_store("heal-damaged");
         let backend = store.backend.clone().expect("backend");
         let bytes = b"[effects]\ncircles = true\nfont_px = [[[";
         backend.write(FILE_NAME, bytes).expect("write");
@@ -1378,7 +1403,7 @@ mod tests {
         assert_eq!(backend.read("settings.toml.bad").expect("bad"), bytes);
         let missing = backend.read(FILE_NAME).expect_err("not written");
         assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
-        let bad_utf8 = temp_store("heal-utf8");
+        let mut bad_utf8 = temp_store("heal-utf8");
         let backend = bad_utf8.backend.clone().expect("backend");
         backend
             .write(FILE_NAME, b"font_px = \xff\n")
@@ -1438,7 +1463,7 @@ mod tests {
     /// build knows it and left as it is: switching back to the newer build finds its entries.
     #[test]
     fn a_newer_builds_file_is_not_rewritten() {
-        let store = temp_store("heal-newer");
+        let mut store = temp_store("heal-newer");
         let backend = store.backend.clone().expect("backend");
         let text = "game_version = \"999.0.0\"\nfont_px = 22\n\
                     [effects]\nsparkles = false\n[bindings]\nwait = [\"w\"]\nfly = [\"F\"]\n";
@@ -1458,7 +1483,7 @@ mod tests {
     /// An older build's file is healed and stamped with this version.
     #[test]
     fn an_older_builds_file_is_rewritten_with_this_version() {
-        let store = temp_store("heal-older");
+        let mut store = temp_store("heal-older");
         let backend = store.backend.clone().expect("backend");
         let text = "game_version = \"0.0.1\"\nfont_px = 22\n[effects]\ncircles = true\n";
         backend.write(FILE_NAME, text.as_bytes()).expect("write");
@@ -1475,7 +1500,7 @@ mod tests {
     /// A heal whose write fails is one more warning, and the file stays as it was.
     #[test]
     fn a_failed_rewrite_is_one_more_warning() {
-        let store = temp_store("heal-unwritable");
+        let mut store = temp_store("heal-unwritable");
         let Some(Backend::Dir(dir)) = store.backend.clone() else {
             unreachable!()
         };
@@ -1489,20 +1514,52 @@ mod tests {
         assert_eq!(file_text(&store), text);
     }
 
-    /// A file that cannot be read (an I/O error) means defaults and a warning, and no write.
+    /// A file that cannot be read (an I/O error: here a folder has its name) is set aside as a
+    /// damaged one is; one that cannot be set aside is never written over.
     #[test]
-    fn an_unreadable_file_is_not_rewritten() {
-        let store = temp_store("heal-unreadable");
+    fn an_unreadable_file_is_set_aside_or_left_alone() {
+        let mut store = temp_store("unreadable");
         let Some(Backend::Dir(dir)) = store.backend.clone() else {
             unreachable!()
         };
-        std::fs::create_dir_all(dir.join(FILE_NAME)).expect("dir");
+        let bad = dir.join("settings.toml.bad");
+        std::fs::create_dir_all(dir.join(FILE_NAME).join("old")).expect("dir");
         let loaded = store.load();
         assert_eq!(loaded.settings, Settings::default());
-        assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
+        assert_eq!(loaded.warnings.len(), 2, "{:?}", loaded.warnings);
         assert!(loaded.warnings[0].starts_with("cannot read"));
-        assert!(dir.join(FILE_NAME).is_dir(), "nothing written in its place");
-        assert!(!dir.join(format!("{FILE_NAME}.tmp")).exists());
+        assert!(bad.join("old").is_dir(), "set aside");
+        assert_eq!(store.notice, Some(T::FILE_SET_ASIDE));
+
+        // The folder now stands where the next one would go.
+        std::fs::write(dir.join(FILE_NAME), b"font_px = \xff\n").expect("write");
+        store.load();
+        (store.save(&Settings::default(), &Bindings::default())).expect("nothing to write");
+        let text = std::fs::read(dir.join(FILE_NAME)).expect("still there");
+        assert_eq!(text, b"font_px = \xff\n");
+        assert_eq!(store.notice, Some(T::FILE_LEFT));
+    }
+
+    #[test]
+    fn a_launch_flag_is_not_saved_with_another_setting() {
+        use clap::Parser;
+        let Some(Backend::Dir(dir)) = temp_store("launch-flags").backend else {
+            unreachable!()
+        };
+        let dir = dir.to_str().expect("UTF-8");
+        let flags = ["--lang", "fi", "--lighting", "dynamic"];
+        let args = Args::parse_from(["ascmearc", "--config-dir", dir].iter().chain(&flags));
+        let (mut store, mut settings, bindings) = load_for(&args);
+        let shown = (settings.language.as_str(), settings.lighting);
+        assert_eq!(shown, ("fi", Lighting::Dynamic));
+        settings.font_px = 20;
+        store.save(&settings, &bindings).expect("save");
+        let saved = store.load().settings;
+        let expected = Settings {
+            font_px: 20,
+            ..Settings::default()
+        };
+        assert_eq!(saved, expected);
     }
 
     #[test]
@@ -1520,7 +1577,7 @@ mod tests {
     #[test]
     fn reset_keys_puts_the_defaults_back_and_saves_them() {
         use clap::Parser;
-        let store = temp_store("reset-keys");
+        let mut store = temp_store("reset-keys");
         let Some(Backend::Dir(dir)) = store.backend.clone() else {
             unreachable!()
         };

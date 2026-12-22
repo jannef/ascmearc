@@ -294,6 +294,14 @@ text = "Pelissä"
 of = "02b77e"
 text = "Tekstikentät"
 
+[file_left]
+of = "675ab5"
+text = "Peli ei pystynyt lukemaan asetustiedostoasi ja käynnistyy oletuksilla. Se jättää tiedoston koskemattomaksi, joten Asetuksissa tekemäsi muutokset kestävät vain siihen asti, kun suljet pelin."
+
+[file_set_aside]
+of = "13c7db"
+text = "Peli ei pystynyt lukemaan asetustiedostoasi ja käynnistyy oletuksilla. Vanha tiedosto sai nimen settings.toml.bad."
+
 [degrees_celsius]
 of = "e45942"
 text = "{degrees:bare} °C"

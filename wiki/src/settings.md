@@ -10,8 +10,9 @@ Under the pages are two more rows:
 
 - **Where are my files?** opens a screen showing where your settings, save, and logs are, and
   why, with **Open folder** for each. See [Saving](saving.md#portable-mode).
-- **Reset to defaults** puts every setting on every page back to its default. Your
-  [keys](controls-rebinding.md) stay as they are.
+- **Reset to defaults** puts every setting on pages 2 to 5 back to its default. The game picks the
+  graphics quality and the multisampling for your graphics card again, as it did the first time.
+  Your [keys](controls-rebinding.md) and your [mods](mods.md) stay as they are.
 
 ## Controls
 
@@ -120,7 +121,9 @@ by color alone: the selected row is marked with `>`, and a refused choice starts
 On the desktop your settings, [key bindings](controls-rebinding.md) included, are kept in
 the file `settings.toml` in the game's configuration folder. In the browser they are kept with the
 page (see [Saving](saving.md#where-saves-are-kept)). A damaged settings file does no harm: the game
-uses the default for anything it cannot read. If you edit the file by hand, the game writes it back
+uses the default for anything it cannot read. When it cannot read the file at all, the main menu
+says so, and the game renames the file `settings.toml.bad` before it saves a new one. If it cannot
+rename it either, it leaves the file alone and saves no settings until you start it again. If you edit the file by hand, the game writes it back
 on the next start without what it could not use (your comments go too), and its log file names
 each entry it dropped. A file a newer version of the game wrote is left as it is.
 

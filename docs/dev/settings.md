@@ -6,7 +6,8 @@ The rules are `spec/05-interface.md`; the file's schema is the `settings/mod.rs`
 
 - `settings.toml` in the config folder; changes apply live and are written at once. A bad value
   is a warning and its default; a file that does not read at all is renamed `settings.toml.bad`,
-  so the first change does not write defaults over the player's keys.
+  so the first change does not write defaults over the player's keys; if it cannot be renamed,
+  nothing is saved in that launch.
 - A file that reads but had entries dropped is written back at once, so its warnings show on
   one start only. No former ids are kept or mapped: a cut entry just goes.
 - A file a newer build wrote is never healed (`settings::newer_version`): the older build warns
