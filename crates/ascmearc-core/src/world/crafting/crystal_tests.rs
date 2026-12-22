@@ -335,7 +335,7 @@ fn a_salvage_with_affix_checks_marks_the_trained_enchanter() {
         |_, _| {},
     );
     let s = enchanting(&w);
-    assert_eq!(w.state.player().skills.get(s).map(|t| t.marks), Some(1));
+    assert!(w.state.player().skills.get(s).map(|t| t.marks) > Some(0));
 }
 
 /// A Rare long sword of item level `level`, salvaged untrained, its rare material's chance

@@ -7,8 +7,8 @@ treating a wound; those uses are explained on [Using your skills](skill-uses.md)
 
 - An untrained skill does not exist for you. It is not shown anywhere, and it gives you nothing.
   That is not the same as a skill at 0: a skill you are trained in at 0 is shown, and it can grow.
-- A trained skill has a **value**, usually between 5 and 30 when you start. 100 is a master. Past
-  100 a skill still grows, but slowly.
+- A trained skill has a **value**, usually between 5 and 30 when you start. 100 is a master. The
+  higher it stands, the slower it grows, and past 100 a point at a time.
 - `A` shows your **[Skills](the-screen.md#skills)** screen. It lists every skill you are trained in, then your
   [weapon skills](weapon-skills.md#seeing-your-skills) and fighting styles, each with its value and a
   small meter (`━━──`) of how practised it is, which is how big its next roll will
@@ -104,9 +104,11 @@ Some [creatures](creatures.md) are trained in skills too: deer listen well, and 
 
 In short: **using a skill builds up practice, and each new level turns that practice into points.**
 
-**Training marks.** Each time you use a skill in a way that matters, it may earn a **training
-mark**. The chance is in the table of skills above. Skills you use all the time, such as
-[balance](skills.md#skill-balance), earn marks rarely, so they do not race ahead.
+**Training marks.** Each time you use a skill in a way that matters, it may earn **training
+marks**. How many is in the table of skills above, in percent of a mark: at 25% one use in four
+earns a mark, at 300% every use earns three. Skills you use all the time, such as
+[balance](skills.md#skill-balance), earn marks rarely, and what you do now and then earns several
+at once.
 
 - **[Stealth](skills.md#skill-stealth)**: a step of yours that a [creature](creatures.md) nearby fails to [hear](hearing.md#the-hearing-check).
 - **[Listen](skills.md#skill-listen)**: [hearing](hearing.md) something new, and every turn spent [listening at a door](hearing.md#listening-at-a-door).
@@ -114,18 +116,18 @@ mark**. The chance is in the table of skills above. Skills you use all the time,
   of ("You deftly avoid the arrow trap."). It counts as a dodge only when your Dexterity or
   Dodge is why the blow missed (see [why an attack missed](combat.md#why-an-attack-missed)). A blow that would have missed
   anyone, or one your armour or shield stopped, is no dodge.
-- **Balance**: doing anything but waiting while your load slows you down (5 %), a step onto rough
-  ground that slows you (10 %: bush, reeds, rubble, ice; not water), and an action taken while
-  [staggered](status-list.md#status-staggered) (20 %).
+- **Balance**: doing anything but waiting while your load slows you down, a step onto rough
+  ground that slows you (bush, reeds, rubble, ice; not water), and an action taken while
+  [staggered](status-list.md#status-staggered).
 - **[Survival](skills.md#skill-survival)**: a journey on the [overworld](overworld.md#travel).
-- **[Herbalism](skills.md#skill-herbalism)**: a forage that runs its time, one time in four, and every
+- **[Herbalism](skills.md#skill-herbalism)**: a forage that runs its time, and every
   [gather](herbs.md#gathering) that runs its time.
 - **[Mining](skills.md#skill-mining)**: every wall you dig through.
-- **[Swim](skills.md#skill-swim)**: a step wading through [water](terrain.md#water) or [marsh](terrain.md#terrain-marsh) now and then (10 %), every [plunge through the ice](temperature.md#falling-in), and a
-  quarter of the checks in [deep water](terrain.md#deep-water) (one every turn you spend there), made or not.
+- **[Swim](skills.md#skill-swim)**: a step wading through [water](terrain.md#water) or [marsh](terrain.md#terrain-marsh) now and then, every [plunge through the ice](temperature.md#falling-in), and
+  the checks in [deep water](terrain.md#deep-water) (one every turn you spend there), made or not.
 - **[Steal](skills.md#skill-steal)**: every attempt to steal, whatever comes of it.
-- **[Bluff](skills.md#skill-bluff)**: one [feint](skill-uses.md#feinting) in ten, one
-  [voice thrown](hearing.md#throwing-your-voice) in ten, and every try at [talking your way past](encounters.md#talking-past) a party, whatever comes of
+- **[Bluff](skills.md#skill-bluff)**: one [feint](skill-uses.md#feinting) in four, one
+  [voice thrown](hearing.md#throwing-your-voice) in two, and every try at [talking your way past](encounters.md#talking-past) a party, whatever comes of
   them.
 - **[Open lock](skills.md#skill-open-lock)**: a try at picking a lock, whether it works or not.
 - **[Heal](skills.md#skill-heal)**: a try at treating yourself, whether it works or not.
@@ -138,8 +140,8 @@ as two (see [How races grow](races.md#how-races-grow)). A wizard's
 [Haggler](class-merchant.md#talent-haggler) for Appraise. Marks gather until a roll on the
 skill spends them, up to 255; a skill with 255 earns no more until a roll spends some. Marks
 alone never raise a skill: only a skill roll you spend on it does. The
-Skills screen's meter shows how practised a skill is (the step its marks have reached on the ladder
-below), never the marks.
+Skills screen's meter shows how practised a skill is (the step the marks that count have reached on
+the ladder below), never the marks.
 
 **Skill rolls.** Every level gives you a number of **skill rolls** (see [Experience](experience.md)). You spend each
 one on a trained skill of your choice, before you do anything else. Nothing stops you putting every
@@ -148,11 +150,8 @@ on the Magic page, not in the Skills screen (see
 [How well you know a spell](learning-spells.md#how-well-you-know-a-spell)).
 
 A roll throws the die the skill's marks have reached on the ladder, adds it to the skill, and
-spends half of the skill's marks (rounded up). So a second roll on the same skill that level is a
-step or two smaller (50 marks → 25 → 12 → 6 → 3: `3d3`, `2d4`, `1d5`, `1d3`, `1d2`). A skill with
-no marks still gains 1 or 2. Past 100, a roll adds half its result, rounded up. No skill goes past
-255. The game says "Your
-stealth improves."
+spends half of the skill's marks (rounded up). So a second roll on the same skill that level is
+smaller. No skill goes past 255. The game says "Your stealth improves."
 
 - A skill your **[class](classes.md) is known for** throws the die one step up the ladder. So does a **[trade](talents-origins.md#crafts-a-craftspersons-trades)** of yours; a skill that is both still goes up one step, not two.
 - Any **other skill your class trains**, or a skill **your [race](races.md) trains**, adds 1 to the roll.
@@ -162,11 +161,32 @@ Both stack: a [halfling](races.md#race-halfling) [thief](class-thief.md)'s steal
 [Weapon skills](weapon-skills.md#raising-a-weapon-skill) and fighting styles grow by these same
 rolls, on the same ladder: you may spend a level's roll on one you have.
 
+### Why a high skill grows slowly
+
+The higher a skill stands, the more of its marks **do not count**: two and a half for every point
+of its value. Only the marks past those choose the die. When none is left over, the roll adds
+exactly 1, with no step up and no +1 from your class or race. Every skill, weapon skill, fighting
+style, and spell follows this one rule.
+
+{{#include generated/skill-drag.md}}
+
+So put a level's rolls on several skills: a roll spends half of all the skill's marks, also those
+that did not count, and the next one on the same skill often adds only 1. From 102 on even full
+marks leave nothing over, so the last points come one at a time.
+
+> **Example: a thief's stealth.** A [thief](class-thief.md) has
+> [Stealth](skills.md#skill-stealth) at 40 and 160 marks in it.
+>
+> - A value of 40 takes the first 100, so 60 count, and the ladder gives `3d3`. A thief is known
+>   for stealth, one step up: `3d4`, 3 to 12.
+> - The roll spends 80 marks and leaves 80, fewer than the value takes. A second roll that level
+>   adds exactly 1.
+
 The level-up screen shows these numbers before you choose. It lists your skills, then your weapon
 skills and fighting styles under their own headings. Beside each it shows the dice a roll on it
-adds (`1d3`, `1d2+1`, `1d5+1`; `(1d3)/2` past 100). A weapon skill's roll is divided sooner: by
-2 from 50, by 4 from 70 (`(1d2+1)/4`), by 5 from 90, and by 10 from 100. For the selected skill it explains how
-they came about (`Rolls 1d5+1: practice (20 marks) gives 1d5, +1 as your class trains it.`), with a
+adds (`1d3`, `1d2+1`, `1d5+1`, or a bare `+1` when no mark counts). For the selected skill it explains how
+they came about (`Rolls 1d5+1: the marks that count at this value (20 of 70) give 1d5, +1 as your
+class trains it.`), with a
 line saying where your rolls come from (`3 skill rolls a level: base 2, race 1`). The roll itself
 is thrown only when you choose.
 

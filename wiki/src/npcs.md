@@ -256,7 +256,7 @@ of its own. You roll your [Dexterity](stats.md#stat-dexterity) modifier plus the
 against 11 plus their [Willpower](stats.md#stat-willpower) modifier. The bonus is the same as for
 slipping [bonds](held.md#slipping-bonds): +8 at 100, +12 at 200. If you make it, you swap
 places ("You wriggle past Eadric."). If you fail, the step's time is spent and you stay where you
-are. Each try may train the skill (half the time).
+are. Each try trains the skill.
 
 Wriggling does not help with a [shop's](shops.md) keeper, who never lets you by, with someone who
 cannot move at all, or while swimming.

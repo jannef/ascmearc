@@ -16,26 +16,21 @@ text = "Levels {first:bare} to {last:bare} next"
 [after_one]
 text = "Level {level:bare} next"
 
-# A skill's roll explained, one sentence: `dice`, what it adds; `marks`, the practice words;
-# `practice`, the die the practice gives; `known`, `explain_own` or `explain_trade` when one
-# applies; `trained`, `explain_class` or `explain_race`; `halved`, `explain_halved` or
-# `explain_divided`. Each of those is empty when it does not apply, and starts with its own
-# punctuation when it does.
+# A skill's roll explained, one sentence: `dice`, what it adds; `counted`, how many of the skill's
+# `marks` count at its value; `practice`, the die those give; `known`, `explain_own` or
+# `explain_trade` when one applies; `trained`, `explain_class` or `explain_race`. Each of the last
+# two is empty when it does not apply, and starts with its own punctuation when it does.
 [explain]
-text = "Rolls {dice:bare}: practice ({marks:bare}) gives {practice:bare}{known:bare}{trained:bare}{halved:bare}."
+text = "Rolls {dice:bare}: the marks that count at this value ({counted:bare} of {marks:bare}) give {practice:bare}{known:bare}{trained:bare}."
 
 # What a skill's roll gets from your class, when it trains the skill.
 [explain_class]
 text = ", +1 as your class trains it"
 
-# The roll's halving, `cap`, the value the skill rises by half from.
-[explain_halved]
-text = "; from {cap:bare} on the skill rises by half, rounded up"
-
-# The roll's division where it is more than halving (a weapon skill's): `cap`, the value it is
-# divided from; `by`, what by.
-[explain_divided]
-text = "; from {cap:bare} on the skill rises by the roll divided by {by:bare}, rounded up"
+# A roll that adds exactly 1, as none of the skill's `marks` counts at its value: `taken`, how many
+# do not.
+[explain_one]
+text = "Adds 1: at this value a bigger roll takes more than {taken:bare} marks, and the skill has gathered {marks:bare}."
 
 # `die`, the biggest die.
 [explain_own]
@@ -76,16 +71,6 @@ other = "You have {n:bare} skill rolls to spend."
 # What Esc says while a talent is due.
 [left_talent]
 text = "You must choose a talent first."
-
-# A skill's marks.
-[marks]
-by = "n.number"
-one = "1 mark"
-other = "{n:bare} marks"
-
-# No marks at all (a count of nothing is `many` to the languages, so the screen asks for this).
-[marks_none]
-text = "no marks"
 
 # The list has no rows.
 [nothing]

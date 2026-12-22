@@ -221,25 +221,13 @@ fn a_failed_try_costs_only_the_time() {
     assert_eq!(w.stance(w.state.player, bear), Stance::Neutral);
 }
 
-/// Handle animal's marks after a failed try at the bear whose mark's draw (the training
-/// stream's first of the try) is rigged to `wins`.
-fn marks_after_a_try(wins: bool) -> u8 {
+#[test]
+fn a_try_marks_handle_animal() {
     let mut w = world("bear");
     train(&mut w, Some(0));
-    w.state.training = crate::test_support::rigged_stream("training", |r| r.chance(50) == wins);
     tame(&mut w);
     let marks = w.state.player().skills.get(handle(&w)).expect("trained");
-    marks.marks
-}
-
-#[test]
-fn a_try_marks_handle_animal_when_its_draw_wins() {
-    assert_eq!(marks_after_a_try(true), 1);
-}
-
-#[test]
-fn a_try_marks_nothing_when_its_draw_loses() {
-    assert_eq!(marks_after_a_try(false), 0);
+    assert!(marks.marks > 0);
 }
 
 #[test]

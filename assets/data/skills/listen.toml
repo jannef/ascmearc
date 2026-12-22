@@ -3,6 +3,6 @@ id = "listen"
 name = "Listen"
 description = "Hearing what others miss: faint steps, a door far off."
 kind = "passive"
-mark = [{ on = "hear", chance = 30 }, { on = "overhear", chance = 5 }, { on = "listen", chance = 100 }]
+mark = [{ on = "hear", chance = 75 }, { on = "overhear", chance = 12 }, { on = "listen", chance = 100 }]
 # Listen, on your side of the hearing check (data/surprise.toml `[heard]`): +8 at 100, +12 at 200.
 benefit = [{ effect = "listen", curve = [[0, 0], [100, 8], [200, 12]] }]

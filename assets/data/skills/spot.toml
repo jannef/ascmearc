@@ -4,10 +4,10 @@ name = "Spot"
 description = "Noticing what is hiding or out of place at a glance."
 kind = "passive"
 mark = [
-  { on = "spot", chance = 50 },
-  { on = "lookout", chance = 50 },
-  { on = "sight", chance = 25 },
-  { on = "search", chance = 3 },
+  { on = "spot", chance = 100 },
+  { on = "lookout", chance = 100 },
+  { on = "sight", chance = 50 },
+  { on = "search", chance = 6 },
 ]
 # Noticing hidden features in passing: secret doors, hollow walls, and
 # disguised mimics, not traps (Detect traps); trained at all, you notice them (else only elves

@@ -875,7 +875,7 @@ fn a_miss_dodge_had_no_part_in_trains_no_dodging() {
 }
 
 /// The showcase's player, marks counting once, Spellcraft at `value` (untrained with `None`),
-/// after spending a point of mana, Spellcraft's 25 % draw rigged to `wins`: the training
+/// after spending a point of mana, Spellcraft's 60 % draw rigged to `wins`: the training
 /// stream's second draw, after Willpower's 30 % for the `cast` use.
 fn spent_mana(value: Option<u16>, wins: bool) -> Option<u8> {
     let mut w = crate::test_support::world("showcase");
@@ -883,7 +883,7 @@ fn spent_mana(value: Option<u16>, wins: bool) -> Option<u8> {
     set(&mut w, "spellcraft", value);
     w.state.training = rigged_stream("training", |r| {
         r.chance(30);
-        r.chance(25) == wins
+        r.chance(60) == wins
     });
     w.player_mut().mana = 50;
     assert!(w.spend_mana(w.player_id(), 1));

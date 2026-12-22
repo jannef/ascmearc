@@ -3,7 +3,7 @@ id = "negotiation"
 name = "Negotiation"
 description = "Haggling, striking a bargain, and knowing when to walk away."
 kind = "rules"
-mark = [{ on = "deal", chance = 25 }]
+mark = [{ on = "deal", chance = 150 }]
 # Haggling gets better prices in shops (shops.toml), 20 % at 100 (once Appraise's), and
 # at a healer's and a sage's (`service.rs`; a temple's price stays flat).
 benefit = [{ effect = "bargain", curve = [[0, 0], [100, 20], [200, 30]] }]

@@ -13,20 +13,16 @@ of = "4c42ed"
 text = "Seuraavaksi taso {level:bare}"
 
 [explain]
-of = "1e1a39"
-text = "Heitto {dice:bare}: harjoitus ({marks:bare}) antaa {practice:bare}{known:bare}{trained:bare}{halved:bare}."
+of = "2d5417"
+text = "Heitto {dice:bare}: {marks:bare} merkinnästä {counted:bare} painaa tällä arvolla ja antaa {practice:bare}{known:bare}{trained:bare}."
 
 [explain_class]
 of = "fe9512"
 text = ", +1 luokkasi koulutuksesta"
 
-[explain_halved]
-of = "d34457"
-text = "; arvosta {cap:bare} alkaen taito nousee puolella, ylöspäin pyöristäen"
-
-[explain_divided]
-of = "6e7e66"
-text = "; arvosta {cap:bare} alkaen taito nousee heiton tuloksella jaettuna luvulla {by:bare}, ylöspäin pyöristäen"
+[explain_one]
+of = "239a8a"
+text = "Taito nousee yhdellä: tällä arvolla isompi heitto vaatii yli {taken:bare} merkintää, ja taitoon on kertynyt {marks:bare}."
 
 [explain_own]
 of = "2d1716"
@@ -73,16 +69,6 @@ other = "Sinulla on {n:bare} taitoheittoa käyttämättä."
 [left_talent]
 of = "c82ab8"
 text = "Valitse ensin kyky."
-
-[marks]
-of = "be10c0"
-by = "n.number"
-one = "1 merkintä"
-other = "{n:bare} merkintää"
-
-[marks_none]
-of = "defa09"
-text = "ei merkintöjä"
 
 [nothing]
 of = "28fac9"

@@ -3,7 +3,7 @@ id = "dodging"
 name = "Dodging"
 description = "Rolling, diving, and twisting out of harm's way."
 kind = "passive"
-mark = [{ on = "dodge", chance = 40 }]
+mark = [{ on = "dodge", chance = 80 }]
 # Three ladders on thresholds of their own, interleaved, so something improves often as the skill
 # grows:
 # - Dodge +1 at 20, 40, 60, 80, and 100, then +1 for every 25 past 100;

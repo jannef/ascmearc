@@ -12,25 +12,25 @@ expression: shown
             ┌─ Level 2 · Skill rolls 3 ────────────────────────────────────────────────┐
             │                                                                          │
             │ Skills                                                                   │
-            │ > a  Athletics         23  ────  1d3                                     │
-            │   b  Balance            8  ────  1d2+1                                   │
-            │   c  Heal               6  ────  1d2                                     │
-            │   d  Intimidate         8  ────  1d2+1                                   │
-            │   e  Swim              18  ────  1d2+1                                   │
+            │ > a  Athletics         23  ────  +1                                      │
+            │   b  Balance            8  ────  +1                                      │
+            │   c  Heal               6  ────  +1                                      │
+            │   d  Intimidate         8  ────  +1                                      │
+            │   e  Swim              18  ────  +1                                      │
             │ Weapons                                                                  │
-            │   f  Long blades       20  ────  1d2+1                                   │
+            │   f  Long blades       20  ────  +1                                      │
             │   g  Spears             1  ────  1d2                                     │
             │ Armour                                                                   │
-            │   h  Light armour      20  ────  1d2+1                                   │
-            │   i  Heavy armour      10  ────  1d2+1                                   │
+            │   h  Light armour      20  ────  +1                                      │
+            │   i  Heavy armour      10  ────  +1                                      │
             │ Fighting styles                                                          │
-            │   j  Sword and Board   10  ────  1d2+1                                   │
+            │   j  Sword and Board   10  ────  +1                                      │
             │                                                                          │
             │ 3 skill rolls a level: base 2, race 1                                    │
             │                                                                          │
-            │ Rolls 1d3: practice (no marks) gives 1d2, one die up to 1d3 as your      │
-            │ class's own skill. Running, jumping, climbing, and kicking: strength put │
-            │ to use.                                                                  │
+            │ Adds 1: at this value a bigger roll takes more than 57 marks, and the    │
+            │ skill has gathered 0. Running, jumping, climbing, and kicking: strength  │
+            │ put to use.                                                              │
             │                                                                          │
             │                                                                          │
             │ a-j or Enter roll   Level 3 next                                         │

@@ -3,7 +3,7 @@ id = "woodcraft"
 name = "Woodcraft"
 description = "Working wood: carving, carpentry, and the making of bows, arrows, and bolts."
 kind = "action"
-mark = [{ on = "craft", chance = 100 }, { on = "whittle", chance = 100 }, { on = "wedge", chance = 100 }, { on = "salvage", chance = 100 }]
+mark = [{ on = "craft", chance = 400 }, { on = "whittle", chance = 400 }, { on = "wedge", chance = 400 }, { on = "salvage", chance = 400 }]
 # Whittling (the Whittle recipe, for those trained, with a knife; rules/temper.toml's rules, for wood):
 # the same, added to the Dexterity check of an attempt.
 # Wedging (the Wedge ability, for those trained): the same curve, added to the

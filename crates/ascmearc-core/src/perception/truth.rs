@@ -778,14 +778,18 @@ impl<'a> PerceptionView<'a> {
     /// how practised it is, coarsely. Untrained skills are not here; nor is anything of a
     /// creature's skills, a mark, or a benefit.
     pub fn own_skills(&self) -> Vec<OwnSkill> {
-        let ladder = self.content.ladder();
         (self.player.skills.iter())
             .map(|(skill, trained)| OwnSkill {
                 skill,
                 value: u16::from(trained.value),
-                progress: skills::progress(trained, ladder),
+                progress: self.progress(self.skill_roll(skill)),
             })
             .collect()
+    }
+
+    /// How practised a skill is whose level-up roll would be `roll` ([`skills::progress`]).
+    fn progress(&self, roll: Option<SkillRoll>) -> u8 {
+        roll.map_or(0, |r| skills::progress(r.counted(), self.content.ladder()))
     }
 
     /// The player's own status effects, the most important first:
@@ -1099,9 +1103,9 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// How practised the player's spell `spell` is, as [`PerceptionView::own_skills`] tells a
-    /// skill's: its marks' step on the ladder in quarters; `None` for a spell they do not know.
+    /// skill's, in quarters; `None` for a spell they do not know.
     pub fn own_spell_progress(&self, spell: crate::content::SpellId) -> Option<u8> {
-        (self.own_spell(spell)).map(|t| skills::progress(t, self.content.ladder()))
+        (self.own_spell(spell)).map(|_| self.progress(self.spell_roll(spell)))
     }
 
     /// The spells the player could write a scroll of (Scribe), in menu
@@ -1282,21 +1286,17 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The weapon skills and fighting styles the player holds, in the table's order:
-    /// each one's value and how practised it is, its marks' step on the ladder
+    /// each one's value and how practised it is, by the marks that count
     /// ([`skills::progress`]). Those not held are not here.
     pub fn own_weapon_skills_held(&self) -> Vec<OwnWeaponSkill> {
         let table = self.content.weapon_skills();
-        let ladder = self.content.ladder();
         let own = &self.player.weapon_skills;
         (table.ids())
             .filter(|&(id, _)| own.holds(id))
-            .map(|(id, _)| {
-                let trained = own.get(id);
-                OwnWeaponSkill {
-                    skill: id,
-                    value: u16::from(trained.value),
-                    progress: skills::progress(trained, ladder),
-                }
+            .map(|(id, _)| OwnWeaponSkill {
+                skill: id,
+                value: own.value(id),
+                progress: self.progress(self.weapon_skill_roll(id)),
             })
             .collect()
     }

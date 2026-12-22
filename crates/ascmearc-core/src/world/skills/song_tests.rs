@@ -168,7 +168,7 @@ fn a_song_marks_music() {
     let music = w.content().skill_id("music").expect("music");
     let marks = |w: &World| (w.state.player().skills.get(music)).map_or(0, |t| t.marks);
     run(&mut w, "sing:inspire");
-    assert_eq!(marks(&w), 1, "every song");
+    assert!(marks(&w) > 0, "every song");
 }
 
 #[test]

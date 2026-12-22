@@ -3,7 +3,7 @@ id = "stealth"
 name = "Stealth"
 description = "Moving unheard and unseen: soft steps, quiet doors, and staying unnoticed by watching eyes."
 kind = "passive"
-mark = [{ on = "sneak", chance = 15 }]
+mark = [{ on = "sneak", chance = 30 }]
 # Quiet, on your side of a listener's hearing check for your steps and doors, and Hide, on your
 # side of a watcher's noticing check (data/surprise.toml `[notice]`, `[heard]`): each +12 at 15,
 # +16 at 100, +20 at 200. Stalking unseen on

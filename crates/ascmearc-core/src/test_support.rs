@@ -97,26 +97,25 @@ pub(crate) fn unexploded_files() -> ContentFiles {
 }
 
 /// `text`, a `data/weapon_skills.toml`, with every weapon skill's marks worth whole: each
-/// `[worth]` curve 100 at every value, so a use's marks are its earned marks
-/// (`MarkRules::earned`), each drawn as a certain chance. Panics without a `[worth]` curve.
+/// `[worth]` 100, so a use's marks are its earned marks
+/// (`MarkRules::earned`), each drawn as a certain chance. Panics without a `[worth]`.
 pub(crate) fn whole_worth_text(text: &str) -> String {
-    let whole = format!("[{}]", ["100"; 11].join(", "));
     let mut out = String::with_capacity(text.len());
     let (mut inside, mut found) = (false, 0);
     for line in text.lines() {
         if line.starts_with('[') {
             inside = line == "[worth]";
         }
-        match line.split_once(" = [") {
+        match line.split_once(" = ") {
             Some((key, _)) if inside => {
                 found += 1;
-                out.push_str(&format!("{key} = {whole}"));
+                out.push_str(&format!("{key} = 100"));
             }
             _ => out.push_str(line),
         }
         out.push('\n');
     }
-    assert!(found > 0, "no `[worth]` curve in data/weapon_skills.toml");
+    assert!(found > 0, "no `[worth]` in data/weapon_skills.toml");
     out
 }
 

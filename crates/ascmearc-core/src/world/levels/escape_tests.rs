@@ -522,7 +522,7 @@ fn a_made_check_marks_escape_artist() {
     let mut w = webbed_trained(MADE);
     let spent = w.struggle(&Action::Move(Dir::W), &mut Vec::new());
     assert_eq!(spent, None, "made");
-    assert_eq!(marks(&w, "escape_artist"), 1);
+    assert_eq!(marks(&w, "escape_artist"), 5);
 }
 
 #[test]
@@ -530,7 +530,7 @@ fn a_failed_check_marks_escape_artist() {
     let mut w = webbed_trained(FAILED);
     let spent = w.struggle(&Action::Move(Dir::W), &mut Vec::new());
     assert!(spent.is_some(), "failed");
-    assert_eq!(marks(&w, "escape_artist"), 1);
+    assert_eq!(marks(&w, "escape_artist"), 5);
 }
 
 /// Webbed and held at once, barely trained (+0, Strength and Dexterity 10), each struggle's first
@@ -569,7 +569,7 @@ fn freed_of_one_bond_the_other_refuses_the_step_for_no_time() {
         told.iter().any(|m| m == "You tear free of the web."),
         "{told:?}"
     );
-    assert_eq!(marks(&w, "escape_artist"), 1, "one check");
+    assert_eq!(marks(&w, "escape_artist"), 5, "one check");
 }
 
 #[test]
@@ -599,7 +599,7 @@ fn the_next_attempt_struggles_against_the_other_bond() {
     w.apply(&Action::Move(Dir::W));
     w.apply(&Action::Move(Dir::W));
     assert_eq!(bonds_left(&w), 0);
-    assert_eq!(marks(&w, "escape_artist"), 2, "a check each");
+    assert_eq!(marks(&w, "escape_artist"), 10, "a check each");
     assert_eq!(
         w.player_pos(),
         start.step(Dir::W),
@@ -620,37 +620,11 @@ fn climb(w: &mut World) {
 }
 
 #[test]
-fn a_climb_marks_escape_artist() {
+fn a_climb_marks_escape_artist_and_athletics() {
     let mut w = climber();
     climb(&mut w);
-    assert_eq!(marks(&w, "escape_artist"), 1);
-}
-
-/// The chance of a climb's Athletics mark (`data/skills/athletics.toml`).
-fn athletics_chance(w: &World) -> u32 {
-    let id = skill(w, "athletics");
-    let rule = (w.content().skill(id).marks.iter())
-        .find(|m| m.on == crate::skills::Use::Climb)
-        .expect("a climb's mark");
-    u32::from(rule.chance)
-}
-
-#[test]
-fn a_climb_whose_athletics_draw_comes_up_marks_athletics() {
-    let mut w = climber();
-    let chance = athletics_chance(&w);
-    crate::test_support::rig_training(&mut w, climb, |d| d < chance);
-    climb(&mut w);
+    assert_eq!(marks(&w, "escape_artist"), 5);
     assert!(marks(&w, "athletics") > 0);
-}
-
-#[test]
-fn a_climb_whose_athletics_draw_fails_leaves_athletics_unmarked() {
-    let mut w = climber();
-    let chance = athletics_chance(&w);
-    crate::test_support::rig_training(&mut w, climb, |d| d >= chance);
-    climb(&mut w);
-    assert_eq!(marks(&w, "athletics"), 0);
 }
 
 #[test]

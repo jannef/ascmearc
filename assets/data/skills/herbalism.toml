@@ -8,5 +8,5 @@ kind = "passive"
 # at 200. Marked by a forage that ran its time, now and then, and by every gather from the glowing
 # fungus that ran its time (Gather, herbs.toml), where a trained gatherer finds one herb more for
 # every 50 of Herbalism.
-mark = [{ on = "forage", chance = 25 }, { on = "gather", chance = 100 }]
+mark = [{ on = "forage", chance = 150 }, { on = "gather", chance = 500 }]
 benefit = [{ effect = "herbs", curve = [[0, 25], [100, 60], [200, 80]] }]

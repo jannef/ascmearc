@@ -69,33 +69,33 @@ The warrior's [Drilled](class-warrior.md#talent-drilled) (half again in every we
 [fighting style](fighting-styles.md), and [armour skill](#armour-skills)) makes a hit worth 5 marks instead of 3, and
 an attack that misses your armour 2 instead of 1.
 
-What a hit earns counts toward the skill's training marks at a share that falls as the skill
-rises (the table below). Below one whole mark, the rest is a chance of one. The marks gather, up to
+What a hit earns counts toward the skill's training marks at a share (the last table below). Below
+one whole mark, the rest is a chance of one. The marks gather, up to
 255, as your other skills' do. Fighting alone raises nothing: a weapon skill grows only by the
 [skill rolls](skills.md#improving-a-skill) you spend on it.
 
 - **Your level's skill rolls.** You may spend any of your level's rolls on a weapon skill or a
   fighting style you have, instead of another skill. The more marks it has gathered, the bigger
-  the die (the same [ladder](skills.md#improving-a-skill) as your other skills: 50 marks throw
-  `3d3`). A weapon or style your class or race starts you in adds 1.
+  the die (the same [ladder](skills.md#improving-a-skill) as your other skills). A weapon or style your class or race starts you in adds 1.
 
-As a skill nears mastery, a roll adds only part of what it shows (the last column). Missile
+As with every skill, the higher the value, the more of its marks do not count for a roll (see
+[why a high skill grows slowly](skills.md#why-a-high-skill-grows-slowly)). Missile
 weapons count for more than weapons up close: a shot is slower than a blow. The caster styles,
-trained by casting, count for more again (the Caster column). You start every skill with no marks.
+trained by casting, count for more again (the Caster row). You start every skill with no marks.
 
 {{#include generated/weapon-marks.md}}
 
 > **Example: a warrior's long blades.** A [warrior](class-warrior.md) has
-> [long blades](weapon-skills.md#weapon-skill-long-blades) at 55 and has gathered 60 marks in
+> [long blades](weapon-skills.md#weapon-skill-long-blades) at 55 and has gathered 200 marks in
 > them since their last roll.
 >
-> - **A hit:** against a foe of level 5 or more it earns 3 marks. Melee marks are worth 20% at
->   50 and 16% at 60, so at 55, halfway, **18%**: the hit is a 54% chance of one more mark.
-> - **Their level's roll:** 60 marks are past the ladder's 50, so the ladder gives `3d3`. A
+> - **A hit:** against a foe of level 5 or more it earns 3 marks. Melee marks
+>   count at 25%: the hit is a 75% chance of one more mark.
+> - **Their level's roll:** a value of 55 takes the first 137, so 63 count. That is
+>   past the ladder's 50, so the ladder gives `3d3`. A
 >   warrior starts in long blades, so the roll adds 1: `3d3+1`, 4 to 10.
-> - **Near mastery:** at 55 the result is divided by 2, rounded up, so they gain **2 to 5**. The
->   level-up screen shows it as `(3d3+1)/2`. The roll spends half their marks: 30 are left.
-> - At 75 the same roll is divided by 4 (1 to 3), and from 100 by 10 (always 1).
+> - **A second roll:** the first spent half of all their marks, so 100 are left, fewer than the
+>   value takes. Another roll that level adds exactly 1.
 
 ## Armour skills
 

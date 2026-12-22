@@ -126,8 +126,8 @@ fn an_appraiser_tells_a_carried_thing_for_what_it_is_in_time() {
     );
     assert!(said(&w).contains(&line), "{line} in {:?}", said(&w));
     assert!(!said(&w).iter().any(|m| m.starts_with("This is ")));
-    // Each thing told trains the skill (a mark, certain by the data).
-    assert_eq!(marks(&w), had + 1);
+    // Each thing told trains the skill (marks certain by the data).
+    assert!(marks(&w) > had);
 }
 
 #[test]

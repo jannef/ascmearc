@@ -3,11 +3,17 @@
 //! points of Intelligence from `intelligence_from`, and the talents'), kept in the level's `Due`
 //! until spent. Each is spent with `advance:SKILL` ([`crate::action::Action::Advance`]) on a
 //! trained skill of the player's choice, any number on one skill: the dice are [`skill_roll`]'s,
-//! the die the skill's training marks set on the ladder (`[ladder]` in `data/skills.toml`), one
+//! the die the marks that count set on the ladder (`[ladder]` in `data/skills.toml`), one
 //! step up for a skill the class is known for, and the roll adds 1 for any other skill the class
 //! trains or a skill the race trains. Half the marks are spent by the roll, so the next roll on
-//! the same skill is smaller: the shrinking dice are the only brake. Rolls draw from the
-//! `levels` stream, never the gameplay stream, and only when the player chooses the skill.
+//! the same skill is smaller. Rolls draw from the `levels` stream, never the gameplay stream, and
+//! only when the player chooses the skill.
+//!
+//! **Diminishing returns** have one rule, the same for every skill, weapon skill, style, and
+//! spell: the higher the value, the more marks do not count
+//! ([`crate::skills::RollRules::taken`], `[rolls] drag`), and where none counts the roll adds
+//! exactly 1. How fast a skill grows against another is set by how it gathers its marks alone,
+//! never here.
 //!
 //! No skill rolls by itself: marks gather to 255 ([`crate::skills::MOST_MARKS`]) and
 //! stay there until a spent roll drains them ([`World::mark_skill`], where every mark is added).
@@ -15,13 +21,13 @@
 //! Weapon skills and styles grow the same way ([`SkillRef::Weapon`]): a level's roll may
 //! be spent on one the player holds (`advance:long_blades`), its marks on the same scale and
 //! the same ladder ([`World::mark_weapon`], where every weapon mark is added; a first mark adds
-//! the skill at value 1), a step up for a weapon the class is `known_for`, +1 for one the class
-//! or the race starts in, and its value gains the result divided by the weapon table's `gain`.
+//! the skill at value 1), a step up for a weapon the class is `known_for`, and +1 for one the class
+//! or the race starts in.
 //!
 //! Spells grow the same way ([`SkillRef::Spell`]): a level's roll may be spent on a spell
 //! the player knows (`advance:fireball`), its marks on the same scale and the same ladder
-//! ([`World::mark_spell`]), with no step up and no +1 (no class or race lists a spell), its
-//! value gaining the result by the skills' `gain`, up to [`crate::skills::MAX_VALUE`]; a spell
+//! ([`World::mark_spell`]), with no step up and no +1 (no class or race lists a spell),
+//! up to [`crate::skills::MAX_VALUE`]; a spell
 //! at that value is refused. A deepening made (`world/magic/learn.rs`) gives the spell one free
 //! roll at once, the same roll ([`World::roll_skill`]), no roll of the level's spent.
 //!
@@ -113,7 +119,10 @@ pub enum SkillRef {
 pub struct SkillRoll {
     /// The skill's training marks.
     pub marks: u8,
-    /// The die the marks set on the ladder.
+    /// How many marks do not count at the skill's value ([`crate::skills::RollRules::taken`]).
+    pub taken: u8,
+    /// The die the marks that count set on the ladder; a plain 1, with no step up and no bonus,
+    /// where none counts.
     pub practice: Dice,
     /// Whether the class is known for the skill, or it is a trade of the player's (the Crafts
     /// talents): one step up the ladder, never two.
@@ -124,24 +133,26 @@ pub struct SkillRoll {
     pub die: Dice,
     /// Why the roll adds 1, if it does.
     pub bonus: Option<RollBonus>,
-    /// What the result is divided by at the skill's value, rounded up (`gain`; 1: whole).
-    pub divisor: u16,
-    /// The value that divisor starts from (0 when whole).
-    pub divided_from: u16,
 }
 
 impl SkillRoll {
-    /// The dice rolled, the bonus added (before any halving).
+    /// The marks that count: those past what the value takes.
+    pub fn counted(&self) -> u8 {
+        self.marks.saturating_sub(self.taken)
+    }
+
+    /// The dice rolled, the bonus added.
     pub fn dice(&self) -> Dice {
         self.die.plus(i32::from(self.bonus.is_some()))
     }
 }
 
 /// The level-up roll on `skill`, trained as `trained`, of a player of `character` whose trades
-/// are `trades` (`CraftMods::trades`): the die the skill's marks set on the ladder, one step up for a skill the class is known for or a trade (the step is one,
+/// are `trades` (`CraftMods::trades`): the die the marks that count at its value set on the
+/// ladder (none: exactly 1), one step up for a skill the class is known for or a trade (the step is one,
 /// whatever gives it), +1 for any other skill the class trains or a skill the race trains or a
 /// held talent teaches (`taught`, `GrowthMods::trains`: the half-elf template's Spot; for a
-/// weapon skill or style, one either starts in), divided by its `gain` at its value. `school` is
+/// weapon skill or style, one either starts in). `school` is
 /// the school the class trains by its raced row ([`crate::world::class_school`]), a skill
 /// the class trains like its own.
 pub fn skill_roll(
@@ -153,8 +164,20 @@ pub fn skill_roll(
 ) -> SkillRoll {
     let class = character.and_then(|c| c.spec.class(content).ok());
     let race = character.and_then(|c| c.table(content));
-    let rules = content.skill_rolls();
-    let (classes, trade, trains, racial, gain) = match skill {
+    let one = Dice::fixed(1);
+    let mut roll = SkillRoll {
+        marks: trained.marks,
+        taken: content.skill_rolls().taken(trained.value),
+        practice: one,
+        known: false,
+        trade: false,
+        die: one,
+        bonus: None,
+    };
+    if roll.counted() == 0 {
+        return roll;
+    }
+    let (classes, trade, trains, racial) = match skill {
         SkillRef::Skill(id) => {
             let classes = class.is_some_and(|c| c.is_known_for(id));
             (
@@ -162,41 +185,29 @@ pub fn skill_roll(
                 !classes && trades.contains(&id),
                 class.is_some_and(|c| c.trains(id)) || school == Some(id),
                 race.is_some_and(|r| r.teaches(id)) || taught.contains(&id),
-                &rules.gain,
             )
         }
-        SkillRef::Weapon(id) => {
-            let table = content.weapon_skills();
-            (
-                class.is_some_and(|c| c.is_known_for_weapon(id)),
-                false,
-                class.is_some_and(|c| c.starts_in(id)),
-                race.is_some_and(|r| r.starts_in(id)),
-                table.gain(),
-            )
-        }
+        SkillRef::Weapon(id) => (
+            class.is_some_and(|c| c.is_known_for_weapon(id)),
+            false,
+            class.is_some_and(|c| c.starts_in(id)),
+            race.is_some_and(|r| r.starts_in(id)),
+        ),
         // No class or race lists a spell: no step up, no +1 (module docs).
-        SkillRef::Spell(_) => (false, false, false, false, &rules.gain),
+        SkillRef::Spell(_) => (false, false, false, false),
     };
-    let known = classes || trade;
-    let trains = trains && !classes;
-    let bonus = match (trains, racial) {
+    roll.known = classes || trade;
+    roll.trade = trade;
+    roll.bonus = match (trains && !classes, racial) {
         (true, _) => Some(RollBonus::Class),
         (false, true) => Some(RollBonus::Race),
         (false, false) => None,
     };
     let ladder = content.ladder();
-    let step = ladder.step(trained.marks);
-    SkillRoll {
-        marks: trained.marks,
-        practice: ladder.die(step),
-        known,
-        trade,
-        die: ladder.die(step + usize::from(known)),
-        bonus,
-        divisor: gain.divisor(u16::from(trained.value)),
-        divided_from: gain.from(u16::from(trained.value)),
-    }
+    let step = ladder.step(roll.counted());
+    roll.practice = ladder.die(step);
+    roll.die = ladder.die(step + usize::from(roll.known));
+    roll
 }
 
 impl World {
@@ -289,14 +300,12 @@ impl World {
             }
             SkillRef::Weapon(id) => {
                 let before = self.state.player().weapon_abilities(&content);
-                let gain = content.weapon_skills().gain();
-                (self.player_mut().weapon_skills).roll(id, rolled, gain, content.skill_rolls());
+                (self.player_mut().weapon_skills).roll(id, rolled, content.skill_rolls());
                 self.ranks_news(id, &before);
             }
             SkillRef::Spell(spell) => {
-                let rules = content.skill_rolls();
                 let mut grown = trained;
-                grown.grow(rolled, &rules.gain, rules);
+                grown.grow(rolled, content.skill_rolls());
                 self.player_mut().set_spell(spell, grown);
                 let name = content.spell_phrase(content.spell(spell));
                 self.say(Msg::new(msg::magic::SPELL_IMPROVES).role("spell", name));

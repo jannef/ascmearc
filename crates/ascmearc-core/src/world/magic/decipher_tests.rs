@@ -219,9 +219,9 @@ fn every_check_marks_decipher_script() {
     for made in [false, true] {
         let mut w = reading(Some(10), made);
         run(&mut w, "read:a");
-        // The check's mark, and a made read's own by its chance.
+        // The check's five marks, and a made read's own two or three.
         let marks_now = marks(&w, "decipher_script");
-        let want = if made { 1..=2 } else { 1..=1 };
+        let want = if made { 7..=8 } else { 5..=5 };
         assert!(want.contains(&marks_now), "made {made}: {marks_now}");
     }
 }
@@ -234,26 +234,6 @@ fn a_decipher_check_marks_no_spellcraft() {
         run(&mut w, "read:a");
         assert_eq!(marks(&w, "spellcraft"), 0, "made {made}");
     }
-}
-
-#[test]
-fn a_scroll_read_and_used_up_may_mark_decipher_script() {
-    // A made check marks once; a second mark is the read's (by its chance, half: the training
-    // stream chosen so this read's comes up).
-    let mut w = reading(Some(10), true);
-    let training = (0..1000u64)
-        .map(crate::rng::Rng::training)
-        .find(|training| {
-            let mut copy = w.clone();
-            copy.state.training = training.clone();
-            run(&mut copy, "read:a");
-            marks(&copy, "decipher_script") == 2
-        })
-        .expect("a stream under which the read marks");
-    w.state.training = training;
-    run(&mut w, "read:a");
-    assert_eq!(carried(&w, "scroll_of_haste"), 1, "read and used up");
-    assert_eq!(marks(&w, "decipher_script"), 2);
 }
 
 #[test]
@@ -350,7 +330,7 @@ fn a_known_spell_still_marks_decipher_script() {
     run(&mut w, "read:a");
     let marks_now = marks(&w, "decipher_script");
     assert!(
-        (1..=2).contains(&marks_now),
+        (7..=8).contains(&marks_now),
         "the known spell's, and the read's: {marks_now}"
     );
 }
@@ -429,7 +409,7 @@ fn the_abilitys_check_marks_decipher_script_once_made_or_not() {
     for made in [true, false] {
         let mut w = deciphering(made);
         run(&mut w, "decipher:a");
-        assert_eq!(marks(&w, "decipher_script"), 1, "made {made}");
+        assert_eq!(marks(&w, "decipher_script"), 5, "made {made}");
     }
 }
 

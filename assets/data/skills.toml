@@ -1,8 +1,8 @@
 # Skills, ADOM-like: what a character or creature has trained in. The Skills screen lists them in
 # the order they are read, by id. Adding a skill is one file in skills/.
 #
-# An actor is trained in some skills, each with a value (0 to 255; 100 is a master, and points
-# past it come slowly). A skill it is not trained in does not exist for it: it is never shown and
+# An actor is trained in some skills, each with a value (0 to 255; 100 is a master, and the last
+# points before it, and all past it, come slowly). A skill it is not trained in does not exist for it: it is never shown and
 # gives nothing (not the same as a value of 0). Races and classes train characters in skills
 # (`skills` in races.toml and classes/, as dice, rolled when the character is made; a skill
 # both train sums the two); creature types may list theirs (`skills` in creatures.toml). Skills
@@ -13,12 +13,12 @@
 # How skills grow (ADOM-like): by skill rolls. Every level gives skill rolls
 # (the class's `rolls`, classes/README.toml; the race's, races.toml; and Intelligence's, below),
 # each spent by the player on a trained skill of their choice (`advance:SKILL`). A roll throws the
-# die its skill's training marks have reached on the ladder, one step up for a skill the class is
-# known for (`known_for`), +1 for any other skill the class or the race trains; it adds the result
-# to the value (divided by `gain`'s divisor at the value, rounded up) and spends `spend` percent of the marks
+# die its skill's training marks, less what its value takes (`drag`), have reached on the ladder,
+# one step up for a skill the class is known for (`known_for`), +1 for any other skill the class or
+# the race trains; it adds the result to the value and spends `spend` percent of all the marks
 # (rounded up), so the next roll on the same skill is a step or two smaller. Marks are a reservoir
 # the next roll cashes in, 0 to 255: full marks stay full until a roll drains them, and no skill
-# rolls by itself. A skill without marks still rolls the lowest die.
+# rolls by itself. A skill with no marks left to count rises by exactly 1.
 #
 # The ladder and its scale of marks are shared with the weapon skills and styles
 # (weapon_skills.toml: their marks counted onto it at their `worth`).
@@ -35,13 +35,16 @@ marks = [0, 5, 12, 25, 50, 100, 150, 200, 255]
 #                 `intelligence_from`, and one more for every `intelligence_every` points above
 #                 it (14: +1, 18: +2, 22: +3)
 #           spend     percent of a skill's marks a roll on it spends, rounded up
-#           gain      [value, divisor] points, rising in value: from each point's value on, a
-#                     roll adds its result divided by the divisor, rounded up, at least 1 (whole
-#                     below the first point): [[100, 2]], half from 100 on. The weapon skills
-#                     read their own (weapon_skills.toml)
+#           drag      the marks that do not count for a roll, in percent of the skill's value:
+#                     250, two and a half marks a point, so at 40 the first 100 marks count for
+#                     nothing, and from 102 on every roll adds 1. The one rule of diminishing
+#                     returns, for every skill, weapon skill, style, and spell. It never balances
+#                     one skill against another: how a skill earns its marks does that (`mark` in
+#                     skills/, [marks] and [worth] in weapon_skills.toml, `cast_marks` in
+#                     spells.toml)
 [rolls]
 base = 2
 intelligence_from = 14
 intelligence_every = 4
 spend = 50
-gain = [[100, 2]]
+drag = 250

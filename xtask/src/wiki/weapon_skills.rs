@@ -103,8 +103,7 @@ pub fn skills(content: &Content) -> String {
 }
 
 /// How marks are earned: what an attempt and a hit earn, how the opponent's level scales it,
-/// and, by value, what they are worth for a skill of each curve and what a roll adds
-/// (`[worth]`, `[rolls] gain`).
+/// and what they are worth for a skill of each curve (`[worth]`).
 pub fn marks(content: &Content) -> String {
     let table = content.weapon_skills();
     let Some(rules) = table.marks() else {
@@ -156,44 +155,14 @@ pub fn marks(content: &Content) -> String {
         }
         out.push('\n');
     }
-    let curves = table.worth_curves();
-    let gain = table.gain();
     out.push_str(
-        "\nWhat you earn then counts toward the skill's training marks at the share below for \
-         its value (straight between the rows, the same as 100 above it): at 40%, a hit worth 3 \
-         is 1 mark and a 20% chance of a second. A level-up roll spent on the skill adds what \
-         its dice show, divided as the last column says (rounded up, at least 1):\n\n| Value |",
+        "\nWhat you earn then counts toward the skill's training marks at the share below: at 25%, \
+         a hit worth 3 is a 75% chance of a mark.\n\n| Skills | Share |\n|---|---:|\n",
     );
-    for name in curves.keys() {
-        let _ = write!(out, " {} |", capital(name));
-    }
-    out.push_str(" A roll adds |\n|:---:|");
-    out.push_str(&":---:|".repeat(curves.len()));
-    out.push_str(":---:|\n");
-    for value in (0..=100).step_by(usize::from(STEP)) {
-        let _ = write!(out, "| {value} |");
-        for curve in curves.values() {
-            let _ = write!(out, " {}% |", curve.at(value));
-        }
-        let adds = match gain.divisor(value) {
-            1 => "all of it".to_string(),
-            2 => "half".to_string(),
-            d => format!("a {}", ordinal_part(d)),
-        };
-        let _ = writeln!(out, " {adds} |");
+    for (name, share) in table.worths() {
+        let _ = writeln!(out, "| {} | {share}% |", capital(name));
     }
     out
-}
-
-/// A divisor as a part: 4 "quarter", 5 "fifth", 10 "tenth".
-fn ordinal_part(d: u16) -> String {
-    match d {
-        3 => "third".into(),
-        4 => "quarter".into(),
-        5 => "fifth".into(),
-        10 => "tenth".into(),
-        d => format!("{d}th"),
-    }
 }
 
 /// The target dummies: every creature type with a

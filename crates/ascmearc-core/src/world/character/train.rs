@@ -57,16 +57,10 @@ impl World {
         marks
     }
 
-    /// `earned` marks of weapon skill `id` at `value` (`MarkRules::earned`, the stance's and the
-    /// talents' after) on the one scale of marks: times its `worth` there, in percent
-    /// ([`World::chance_marks`]).
-    pub(in crate::world) fn worth_marks(
-        &mut self,
-        id: WeaponSkillId,
-        value: u16,
-        earned: u32,
-    ) -> u32 {
-        let worth = self.content.weapon_skills().worth(id, value);
+    /// `earned` marks of weapon skill `id` (`MarkRules::earned`, the stance's and the talents'
+    /// after) on the one scale of marks: times its `worth`, in percent ([`World::chance_marks`]).
+    pub(in crate::world) fn worth_marks(&mut self, id: WeaponSkillId, earned: u32) -> u32 {
+        let worth = self.content.weapon_skills().worth(id);
         self.chance_marks(earned.saturating_mul(worth))
     }
 

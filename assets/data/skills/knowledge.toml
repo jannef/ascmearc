@@ -11,5 +11,5 @@ kind = "passive"
 # (not at the value): nothing at or below it, +2 at 5 above, +6 at 40 above and past (at most 6).
 # The player's only: creatures resisting each other get nothing. Standing above the level at all
 # also tells, in look mode, what the creature resists (no marks).
-mark = [{ on = "discover", chance = 100 }, { on = "resist", chance = 25 }]
+mark = [{ on = "discover", chance = 200 }, { on = "resist", chance = 50 }]
 benefit = [{ effect = "resist", curve = [[0, 0], [5, 2], [40, 6]] }]

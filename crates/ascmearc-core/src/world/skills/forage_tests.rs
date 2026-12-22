@@ -18,7 +18,7 @@ fn content(eager: bool, chance: Option<u8>) -> Arc<Content> {
     if eager {
         ground = ground.edit(
             "skills",
-            "{ on = \"forage\", chance = 25 }",
+            "{ on = \"forage\", chance = 150 }",
             "{ on = \"forage\", chance = 100 }",
         );
     }

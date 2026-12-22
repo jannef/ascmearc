@@ -85,7 +85,7 @@ You cannot salvage:
 
 ## Training
 
-Each skill you rolled earns a [training mark](skills.md#improving-a-skill) if you are trained in it,
+Each skill you rolled earns [training marks](skills.md#improving-a-skill) if you are trained in it,
 whatever came of the check. So does Enchanting, if any affix was checked.
 
 ## The numbers

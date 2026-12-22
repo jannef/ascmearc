@@ -9,9 +9,10 @@
 #   kind          what it is for: "passive" (it works by itself, all the time), "action" (used as
 #                 an action, once actions for it exist), or "rules" (rules read it when something
 #                 calls for it)
-#   mark          when it earns training marks: a list of { on = USE, chance = PERCENT }, a mark
-#                 with that chance (1 to 100) on each such use, so skills used often do not race
-#                 ahead. Uses: "sneak" (a step a creature's hearing check misses, or a
+#   mark          when it earns training marks: a list of { on = USE, chance = PERCENT }: on each
+#                 such use a mark for each whole hundred, and the rest a chance of one more. This
+#                 is the one place a skill is balanced against another (../skills.toml `drag`):
+#                 low for one used all the time, high for one used now and then. Uses: "sneak" (a step a creature's hearing check misses, or a
 #                 creature's look you stay unnoticed by, surprise.toml [notice], [heard]), "hear" (hearing something new: a sound that is
 #                 news), "search" (a turn spent searching, whatever it finds), "spot" (noticing
 #                 something hidden in passing, not a trap), "find_trap" (finding a hidden trap,

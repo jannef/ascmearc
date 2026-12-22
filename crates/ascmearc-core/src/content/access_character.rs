@@ -154,7 +154,7 @@ impl Content {
         &self.skills.ladder
     }
 
-    /// The skill rolls' rules: Intelligence's extra rolls, the marks a roll spends, the soft cap
+    /// The skill rolls' rules: Intelligence's extra rolls, the marks a roll spends, the marks a value takes
     /// (`[rolls]` in `data/skills.toml`).
     pub fn skill_rolls(&self) -> &RollRules {
         &self.skills.rolls
