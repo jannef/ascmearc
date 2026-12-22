@@ -662,5 +662,9 @@ fn still_shadows_are_drawn_once_and_changed_ones_again() {
         draw(&gpu, &mut renderer, size);
         let drawn = renderer.sky_shadows.buffer.read(&gpu) != paint;
         assert_eq!(drawn, again, "{name}");
+        // Another size is another buffer, all zeros until it is drawn.
+        draw(&gpu, &mut renderer, [size[0] + CELL, size[1]]);
+        let resized = renderer.sky_shadows.buffer.read(&gpu);
+        assert!(resized.contains(&255), "{name}, resized");
     }
 }
