@@ -16,11 +16,9 @@ pub struct Keys {
 }
 
 impl Keys {
-    /// A key from the terminal, for a frame to come.
-    pub fn push(&mut self, event: &KeyEvent) {
-        if let Some(presses) = presses(event) {
-            self.waiting.push_back(presses);
-        }
+    /// A key from the terminal ([`presses`]), for a frame to come.
+    pub fn push(&mut self, presses: Vec<KeyInput>) {
+        self.waiting.push_back(presses);
     }
 
     /// Whether a frame has keys to send.
@@ -49,7 +47,7 @@ impl Keys {
 
 /// A terminal key as the presses it stands for, its modifiers' first; `None` for a release
 /// (the host makes its own) and for a key the client has no name for.
-fn presses(event: &KeyEvent) -> Option<Vec<KeyInput>> {
+pub fn presses(event: &KeyEvent) -> Option<Vec<KeyInput>> {
     if event.kind == KeyEventKind::Release {
         return None;
     }
@@ -63,12 +61,17 @@ fn presses(event: &KeyEvent) -> Option<Vec<KeyInput>> {
             Key::Control,
         ),
         (mods.contains(KeyModifiers::ALT), Code::AltLeft, Key::Alt),
+        (
+            mods.contains(KeyModifiers::SUPER),
+            Code::SuperLeft,
+            Key::Super,
+        ),
     ]
     .into_iter()
     .filter(|(held, ..)| *held)
     .map(|(_, key_code, logical_key)| press(key_code, logical_key, None))
     .collect();
-    let plain = !mods.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
+    let plain = !mods.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER);
     let pad = event.state.contains(KeyEventState::KEYPAD);
     let mut key = match event.code {
         Term::Char(' ') => press(Code::Space, Key::Space, Some(" ")),
@@ -208,9 +211,10 @@ fn keypad(c: char) -> Code {
 /// The key at the start of `bytes` in the kitty protocol, read by the host itself: every key an
 /// escape code, with the alternate keys and the associated text, which crossterm 0.29 does not
 /// read. A key whose text differs from it is the character typed, with no Alt (Option+2 for `@`
-/// on a Finnish Mac); otherwise it is the key with its modifiers (Alt+h). Returns the key (`None`
-/// for bytes that are no key) and how many bytes it took; `None` while it is not whole.
-pub fn kitty(bytes: &[u8]) -> Option<(Option<KeyEvent>, usize)> {
+/// on a Finnish Mac); otherwise it is the key with its modifiers (Alt+h). Returns the key's
+/// [`presses`] (`None` for bytes that are no key) and how many bytes it took; `None` while it is
+/// not whole.
+pub fn kitty(bytes: &[u8]) -> Option<(Option<Vec<KeyInput>>, usize)> {
     // With every key an escape code a lone escape is the start of a key cut off by a read.
     if bytes == b"\x1b" {
         return None;
@@ -226,7 +230,7 @@ pub fn kitty(bytes: &[u8]) -> Option<(Option<KeyEvent>, usize)> {
         };
         let c = valid.chars().next()?;
         let key = (!c.is_control()).then(|| KeyEvent::new(Term::Char(c), KeyModifiers::NONE));
-        return Some((key, c.len_utf8()));
+        return Some((key.as_ref().and_then(presses), c.len_utf8()));
     };
     let end = rest.iter().position(|byte| (0x40..=0x7e).contains(byte))?;
     let (params, last) = (&rest[..end], rest[end]);
@@ -260,6 +264,7 @@ pub fn kitty(bytes: &[u8]) -> Option<(Option<KeyEvent>, usize)> {
         (1, KeyModifiers::SHIFT),
         (2, KeyModifiers::ALT),
         (4, KeyModifiers::CONTROL),
+        (8, KeyModifiers::SUPER),
     ] {
         mods.set(modifier, mask & bit != 0);
     }
@@ -332,8 +337,16 @@ pub fn kitty(bytes: &[u8]) -> Option<(Option<KeyEvent>, usize)> {
     } else {
         KeyEventState::NONE
     };
-    let key = KeyEvent::new_with_kind_and_state(code, mods, kind, state);
-    Some((Some(key), taken))
+    let mut presses = presses(&KeyEvent::new_with_kind_and_state(code, mods, kind, state));
+    // On another layout than the US one, the key in its place on that one: its physical key.
+    let base_key = field(0, 2).and_then(char::from_u32).map(us_layout);
+    if let (Term::Char(_), Some(base)) = (code, base_key)
+        && base != Code::Unidentified
+        && let Some(key) = presses.as_mut().and_then(|keys| keys.last_mut())
+    {
+        key.key_code = base;
+    }
+    Some((presses, taken))
 }
 
 fn function(n: u8) -> Option<Code> {
@@ -374,8 +387,8 @@ mod tests {
     #[test]
     fn a_character_is_its_us_key_and_types_itself() {
         let mut keys = Keys::default();
-        keys.push(&event(Term::Char('k'), KeyModifiers::NONE));
-        keys.push(&event(Term::Char('>'), KeyModifiers::SHIFT));
+        keys.push(presses(&event(Term::Char('k'), KeyModifiers::NONE)).unwrap());
+        keys.push(presses(&event(Term::Char('>'), KeyModifiers::SHIFT)).unwrap());
         assert_eq!(frame(&mut keys), [(Code::KeyK, Pressed, Some("k".into()))]);
         assert_eq!(
             frame(&mut keys),
@@ -398,7 +411,7 @@ mod tests {
     #[test]
     fn a_modifier_is_held_with_its_key_for_one_frame() {
         let mut keys = Keys::default();
-        keys.push(&event(Term::Up, KeyModifiers::ALT));
+        keys.push(presses(&event(Term::Up, KeyModifiers::ALT)).unwrap());
         assert_eq!(
             frame(&mut keys),
             [
@@ -421,8 +434,8 @@ mod tests {
         let mut keys = Keys::default();
         let mut numpad = event(Term::Char('7'), KeyModifiers::NONE);
         numpad.state = KeyEventState::KEYPAD;
-        keys.push(&numpad);
-        keys.push(&event(Term::Char('7'), KeyModifiers::NONE));
+        keys.push(presses(&numpad).unwrap());
+        keys.push(presses(&event(Term::Char('7'), KeyModifiers::NONE)).unwrap());
         assert_eq!(frame(&mut keys)[0].0, Code::Numpad7);
         assert_eq!(frame(&mut keys)[1].0, Code::Digit7);
     }
@@ -445,7 +458,7 @@ mod tests {
         ] {
             let mut key = event(code, KeyModifiers::NONE);
             key.state = state;
-            keys.push(&key);
+            keys.push(presses(&key).unwrap());
         }
         let pressed: Vec<Code> = (0..5).map(|_| frame(&mut keys).last().unwrap().0).collect();
         assert_eq!(
@@ -463,10 +476,10 @@ mod tests {
     #[test]
     fn back_tab_is_shift_and_tab_and_a_release_is_dropped() {
         let mut keys = Keys::default();
-        keys.push(&event(Term::BackTab, KeyModifiers::SHIFT));
+        keys.push(presses(&event(Term::BackTab, KeyModifiers::SHIFT)).unwrap());
         let mut release = event(Term::Char('a'), KeyModifiers::NONE);
         release.kind = KeyEventKind::Release;
-        keys.push(&release);
+        assert_eq!(presses(&release), None);
         assert_eq!(
             frame(&mut keys),
             [(Code::ShiftLeft, Pressed, None), (Code::Tab, Pressed, None)]
@@ -478,7 +491,7 @@ mod tests {
     fn kitty_frames(mut bytes: &[u8]) -> Vec<Vec<(Code, ButtonState, Option<String>)>> {
         let mut keys = Keys::default();
         while let Some((key, taken)) = kitty(bytes) {
-            keys.push(&key.expect("a key"));
+            keys.push(key.expect("a key"));
             bytes = &bytes[taken..];
         }
         assert!(bytes.is_empty(), "{bytes:?} left");
@@ -507,6 +520,32 @@ mod tests {
         }
     }
 
+    /// Super is held with its key, which then types nothing.
+    #[test]
+    fn a_kitty_key_with_super_holds_super() {
+        assert_eq!(
+            kitty_frames(b"\x1b[113;9u")[0],
+            [
+                (Code::SuperLeft, Pressed, None),
+                (Code::KeyQ, Pressed, None)
+            ]
+        );
+    }
+
+    /// The Cyrillic `ф` is on the US layout's `a`: that physical key, held with Alt or typing
+    /// itself.
+    #[test]
+    fn a_kitty_key_of_another_layout_is_its_physical_key() {
+        assert_eq!(
+            kitty_frames(b"\x1b[1092::97;3u")[0],
+            [(Code::AltLeft, Pressed, None), (Code::KeyA, Pressed, None)]
+        );
+        assert_eq!(
+            kitty_frames(b"\x1b[1092::97;;1092u")[0],
+            [(Code::KeyA, Pressed, Some("ф".into()))]
+        );
+    }
+
     /// KP_8 with Num Lock on, with its text, and KP_Up and KP_Begin with it off, in a kitty
     /// protocol read of our own: the numpad's keys, never the text.
     #[test]
@@ -516,6 +555,8 @@ mod tests {
             (b"\x1b[57419u", Code::Numpad8),
             (b"\x1b[57427u", Code::Numpad5),
             (b"\x1b[57427~", Code::Numpad5),
+            // The numpad's comma, on a layout whose US key is the numpad's point.
+            (b"\x1b[57416::57409;;44u", Code::NumpadDecimal),
         ] {
             assert_eq!(kitty_frames(bytes)[0].last().unwrap().0, code);
         }
@@ -581,11 +622,8 @@ mod tests {
                 }
             }
             let mut rest = &bytes[..];
-            while let Some((key, taken)) = kitty(rest) {
+            while let Some((_, taken)) = kitty(rest) {
                 assert!(taken > 0 && taken <= rest.len(), "{bytes:?}");
-                if let Some(key) = key {
-                    Keys::default().push(&key);
-                }
                 rest = &rest[taken..];
             }
         }

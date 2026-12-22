@@ -36,14 +36,13 @@ impl Screen {
             return Ok(());
         }
         out.queue(terminal::BeginSynchronizedUpdate)?;
-        let mut cursor = None;
-        for (i, cell) in grid.iter().enumerate() {
-            if !fresh && self.shown[i] == *cell {
+        let (columns, mut cursor) = (usize::from(columns), None);
+        for (at, cell) in grid.iter().enumerate() {
+            if !fresh && self.shown[at] == *cell {
                 continue;
             }
-            let at = i as u16;
             if cursor != Some(at) {
-                out.queue(MoveTo(at % columns, at / columns))?;
+                out.queue(MoveTo((at % columns) as u16, (at / columns) as u16))?;
             }
             if self.colours != Some((cell.fg, cell.bg)) {
                 let rgb = |[r, g, b]: [u8; 3]| Color::Rgb { r, g, b };
@@ -98,5 +97,17 @@ mod tests {
         );
         screen.forget();
         assert_eq!(drawn(&mut screen, &grid).matches('a').count(), 5);
+    }
+
+    /// A tiny font on a big screen: more cells than a `u16` counts.
+    #[test]
+    fn a_grid_of_more_cells_than_a_u16_is_drawn_in_its_place() {
+        let (mut screen, mut grid) = (Screen::default(), vec![cell('a'); 400 * 200]);
+        screen.draw(&grid, 400, &mut Vec::new()).expect("drawn");
+        *grid.last_mut().expect("a cell") = cell('b');
+        let mut out = Vec::new();
+        screen.draw(&grid, 400, &mut out).expect("drawn");
+        let text = String::from_utf8(out).expect("text");
+        assert!(text.contains("\x1b[200;400Hb"), "{text:?}");
     }
 }
