@@ -48,13 +48,22 @@ pub(in crate::world) trait Job {
         None
     }
 
+    /// The pack position of the stack it works on, for a job of one stack.
+    fn item(&mut self) -> Option<&mut usize> {
+        None
+    }
+
     /// The pack positions it works on, in pick order (`None` for a pick that is none).
-    fn on(&self, _content: &Content) -> Vec<Option<usize>> {
-        Vec::new()
+    fn on(&mut self, _content: &Content) -> Vec<Option<usize>> {
+        self.item().map(|item| Some(*item)).into_iter().collect()
     }
 
     /// Where the stacks of [`Job::on`] are now that the time is up, in the same order.
-    fn found(&mut self, _now: &[Option<usize>]) {}
+    fn found(&mut self, now: &[Option<usize>]) {
+        if let (Some(item), &[Some(at)]) = (self.item(), now) {
+            *item = at;
+        }
+    }
 
     /// What the player does as the work is cut short, in lower case: "you put down your work"
     /// (said inside `crafting.work_stopped` and `work_stopped_came`).
@@ -197,11 +206,6 @@ impl World {
             }
         }
     }
-}
-
-/// The one stack `now` names, for a job of one stack: found, so it is there.
-pub(in crate::world) fn one(now: &[Option<usize>]) -> usize {
-    now.first().copied().flatten().expect("the stack worked on")
 }
 
 /// The stat the work `spent` begins would train at its end ([`Job::stat`], asked of the stacks

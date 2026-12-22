@@ -58,12 +58,8 @@ pub(in crate::world) struct Mending {
 }
 
 impl Job for Mending {
-    fn on(&self, _: &crate::content::Content) -> Vec<Option<usize>> {
-        vec![Some(self.item)]
-    }
-
-    fn found(&mut self, now: &[Option<usize>]) {
-        self.item = super::work::one(now);
+    fn item(&mut self) -> Option<&mut usize> {
+        Some(&mut self.item)
     }
 
     fn stat(&self, w: &World) -> Option<Stat> {

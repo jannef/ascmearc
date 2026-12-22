@@ -85,12 +85,8 @@ impl Job for Deciphering {
         ActionKind::Decipher
     }
 
-    fn on(&self, _: &Content) -> Vec<Option<usize>> {
-        vec![Some(self.item)]
-    }
-
-    fn found(&mut self, now: &[Option<usize>]) {
-        self.item = crate::world::crafting::work::one(now);
+    fn item(&mut self) -> Option<&mut usize> {
+        Some(&mut self.item)
     }
 
     fn leave(&self) -> crate::lang::Msg {

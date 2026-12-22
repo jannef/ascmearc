@@ -209,7 +209,7 @@ pub(in crate::world) struct Setting {
 }
 
 impl Job for Setting {
-    fn on(&self, _: &Content) -> Vec<Option<usize>> {
+    fn on(&mut self, _: &Content) -> Vec<Option<usize>> {
         vec![Some(self.item), Some(self.gem)]
     }
 

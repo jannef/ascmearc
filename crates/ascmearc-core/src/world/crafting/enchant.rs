@@ -656,7 +656,7 @@ pub(in crate::world) struct Enchanting {
 }
 
 impl Job for Enchanting {
-    fn on(&self, content: &Content) -> Vec<Option<usize>> {
+    fn on(&mut self, content: &Content) -> Vec<Option<usize>> {
         self.in_pack(content)
     }
 
