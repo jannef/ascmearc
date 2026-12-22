@@ -13,6 +13,7 @@
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::{ScreenAction, ScreenName};
+use super::scroll::Scroll;
 use super::text::{UiText, label, talents_screen as T, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
@@ -175,20 +176,16 @@ impl TalentsScreen {
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, h);
         super::info_tabs::draw_tabs(console, &panel, ScreenName::Talents);
         let x = panel.inner_x();
-        let room = (panel.h - EXTRA).max(1) as usize;
         // Scroll to keep the selected talent's lines (and its tree's heading) in view.
         let at = (self.lines.iter())
             .rposition(|l| matches!(l, Line::Needs(i) | Line::Name(i) if *i == self.selected))
             .unwrap_or(0);
-        let first = (at + 1)
-            .saturating_sub(room)
-            .min(self.lines.len().saturating_sub(room));
-        let first = match self.lines.get(first) {
-            // Never start on a talent's needs, away from its name.
-            Some(Line::Needs(_)) if first < at => first + 1,
-            _ => first,
-        };
-        for (line, y) in self.lines.iter().skip(first).take(room).zip(panel.y + 2..) {
+        let scroll = Scroll::showing(at, panel.h - EXTRA, self.lines.len());
+        let rows = scroll.rows();
+        // Never start on a talent's needs, away from its name.
+        let away = rows.start < at && matches!(self.lines[rows.start], Line::Needs(_));
+        let shown = self.lines.iter().skip(rows.start + usize::from(away));
+        for (line, y) in shown.take(rows.len()).zip(panel.y + 2..) {
             match line {
                 Line::Section(text) => {
                     console.print(x, y, text, ACCENT);
@@ -200,17 +197,7 @@ impl TalentsScreen {
                 Line::Needs(i) => draw_needs(console, x + 8, y, &self.items[*i].needs, &panel),
             }
         }
-        if first > 0 {
-            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
-        }
-        if first + room < self.lines.len() {
-            console.print(
-                panel.x + panel.w - 3,
-                panel.y + 2 + room as i32,
-                "↓",
-                TEXT_DIM,
-            );
-        }
+        scroll.arrows_around(console, panel.x + panel.w - 3, panel.y + 2);
         if let Some(item) = self.items.get(self.selected) {
             let lines = wrap(&item.description, panel.inner_w());
             for (line, y) in lines.iter().take(3).zip(panel.y + panel.h - 6..) {

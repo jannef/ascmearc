@@ -22,6 +22,7 @@
 
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap_hard};
+use super::scroll::Scroll;
 use super::text::{UiText, controls_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::client::watch::Tracked;
@@ -40,7 +41,7 @@ enum Mode {
     Browse,
     /// Waiting for a key for the command at the selected row.
     Capture,
-    /// The `?` help: nothing can be changed; `selected` is the first row shown.
+    /// The `?` help: nothing can be changed or selected.
     ReadOnly,
 }
 
@@ -124,8 +125,9 @@ const WIDEST: i32 = 80;
 /// "Export keys…", "Import keys…", and "Back"; in help, the notes and every command.
 #[derive(Debug)]
 pub struct ControlsScreen {
-    /// The selected row; in help, the first row shown.
     selected: usize,
+    /// The `?` help's.
+    scroll: Scroll,
     mode: Mode,
     /// The command whose keys are open under it, if one is.
     open: Option<Open>,
@@ -141,6 +143,7 @@ impl ControlsScreen {
     pub fn new(keymap: KeymapFile) -> Self {
         let mut screen = Self {
             selected: 0,
+            scroll: Scroll::default(),
             mode: Mode::Browse,
             open: None,
             message: Vec::new(),
@@ -154,6 +157,7 @@ impl ControlsScreen {
     pub fn help() -> Self {
         Self {
             selected: 0,
+            scroll: Scroll::default(),
             mode: Mode::ReadOnly,
             open: None,
             message: Vec::new(),
@@ -364,10 +368,8 @@ impl ControlsScreen {
         match press.nav {
             _ if help_key => return true,
             Nav::Back => return true,
-            Nav::Up => self.selected = self.selected.saturating_sub(1),
-            Nav::Down => {
-                let last = self.rows().len().saturating_sub(1);
-                self.selected = (self.selected + 1).min(last);
+            Nav::Up | Nav::Down => {
+                self.scroll.press(press.nav);
             }
             _ => {}
         }
@@ -491,16 +493,17 @@ impl ControlsScreen {
         panel.glaze(console);
         let value_w = (panel.w - label_w - 11).max(1) as usize;
         let message_rows = if read_only { 0 } else { 6 };
-        let visible = (panel.body_rows() - message_rows).max(1) as usize;
-        let first = if read_only {
-            self.selected
-        } else {
-            self.selected.saturating_sub(visible - 1)
-        }
-        .min(count.saturating_sub(visible));
+        let room = (panel.body_rows() - message_rows).max(1);
+        let scroll = match read_only {
+            true => {
+                self.scroll.fit(room, count as i32);
+                &self.scroll
+            }
+            false => &Scroll::showing(self.selected, room, count),
+        };
         let capturing = self.mode == Mode::Capture;
-        for (i, row) in rows.iter().enumerate().skip(first).take(visible) {
-            let y = panel.y + 2 + (i - first) as i32;
+        for (i, y) in scroll.rows().zip(panel.y + 2..) {
+            let row = &rows[i];
             // Help has nothing to select.
             let selected = !read_only && i == self.selected;
             match row {
@@ -558,13 +561,8 @@ impl ControlsScreen {
                 }
             }
         }
-        if first > 0 {
-            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
-        }
-        let more = first + visible < count;
-        if more {
-            console.print(panel.x + panel.w - 3, panel.y + panel.h - 2, "↓", TEXT_DIM);
-        }
+        let (x, bottom) = (panel.x + panel.w - 3, panel.y + panel.h - 2);
+        scroll.arrows(console, x, panel.y + 1, bottom);
         if !read_only {
             self.draw_message(console, &panel, bindings);
         }
@@ -574,15 +572,7 @@ impl ControlsScreen {
                 Some(key) => ui_with(T::FOOTER_CLOSE, &[("shown", Arg::text(key))]),
                 None => ui(T::FOOTER_CLOSE_PLAIN),
             };
-            let scroll = if first > 0 || more {
-                format!(
-                    "{}   ",
-                    ui_with(T::FOOTER_SCROLL, &[("up_down", Arg::text(keys.up_down()))])
-                )
-            } else {
-                String::new()
-            };
-            format!("{scroll}{close}")
+            scroll.footer(false, close)
         } else if self.open.is_some() {
             let args = [
                 ("confirm", Arg::text(keys.confirm)),
@@ -1150,6 +1140,8 @@ mod tests {
                 for selected in [0, 7, 40, last] {
                     screen.selected = selected;
                     screen.draw(&mut console, &b);
+                    screen.scroll.show(selected as i32);
+                    screen.draw(&mut console, &b);
                 }
             }
         }
@@ -1210,7 +1202,6 @@ mod tests {
 
         let mut console = Console::default();
         console.resize(80, 130);
-        help.selected = 0;
         help.draw(&mut console, &b);
         let text: Vec<String> = (0..130).map(|y| line(&console, y)).collect();
         let has = |needle: &str| text.iter().any(|l| l.contains(needle));

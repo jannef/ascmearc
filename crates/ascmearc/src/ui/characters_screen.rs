@@ -13,6 +13,7 @@ use super::cursor;
 use super::dialog_screen::Dialog;
 use super::menu::{HINTS, Nav, Panel, Press};
 use super::screens::{MenuChoice, ScreenAction};
+use super::scroll::Scroll;
 use super::text::{characters_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
@@ -151,30 +152,22 @@ impl CharactersScreen {
         let panel = Panel::new(console, &title, WIDTH, rows + below);
         panel.glaze(console);
         let x = panel.inner_x();
-        let visible = (panel.h - below).clamp(1, rows);
-        let first = (self.selected as i32 - visible + 1).clamp(0, rows - visible);
+        let scroll = Scroll::showing(self.selected, panel.h - below, rows as usize);
         if self.characters.is_empty() {
             let none = ui(T::NO_CHARACTERS);
             console.print_in(x + 2, panel.y + 2, &none, TEXT_DIM, panel.inner_w() - 2);
         }
-        for row in first..(first + visible).min(self.characters.len() as i32) {
-            let character = &self.characters[row as usize];
-            let y = panel.y + 2 + row - first;
-            panel.row(
-                console,
-                y,
-                row as usize == self.selected,
-                character.name(),
-                "",
-                0,
-            );
+        let top = panel.y + 2;
+        let shown = self.characters.iter().enumerate().skip(scroll.rows().start);
+        for ((row, character), y) in shown.zip(top..).take(scroll.rows().len()) {
+            panel.row(console, y, row == self.selected, character.name(), "", 0);
             if let Some(summary) = &character.summary {
                 let colour = if summary.this_version() {
                     TEXT
                 } else {
                     TEXT_DIM
                 };
-                let kind = self.kinds.get(row as usize).map_or("", String::as_str);
+                let kind = self.kinds.get(row).map_or("", String::as_str);
                 console.print(x + RACE_X, y, kind, colour);
                 let level = if summary.this_version() {
                     let level = Arg::Number(i64::from(summary.level));
@@ -186,12 +179,7 @@ impl CharactersScreen {
                 console.print(lx, y, &level, TEXT);
             }
         }
-        if first > 0 {
-            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
-        }
-        if first + visible < rows {
-            console.print(panel.x + panel.w - 3, panel.y + 2 + visible, "↓", TEXT_DIM);
-        }
+        scroll.arrows_around(console, panel.x + panel.w - 3, top);
         let details = match self.characters.get(self.selected) {
             Some(SavedCharacter {
                 summary: Some(summary),
@@ -210,7 +198,7 @@ impl CharactersScreen {
             None => Vec::new(),
         };
         let bottom = panel.y + panel.h - (below - 7);
-        for (y, line) in (panel.y + 3 + visible..).zip(details) {
+        for (y, line) in (top + scroll.rows().len() as i32 + 1..).zip(details) {
             if y < bottom {
                 console.print_in(x + 2, y, &line, TEXT_DIM, panel.inner_w() - 2);
             }
