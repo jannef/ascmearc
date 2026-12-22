@@ -310,14 +310,13 @@ fn lock_rooms(
         Some(Key::Lock(ref id)) => Lock::new(Some(id)),
         _ => Lock::new(None),
     };
-    let stairs = |p: Pos| canvas.content.terrain(canvas.get(p)).stairs.is_some();
     let mut dead_ends: Vec<usize> = (0..rooms.len())
         .filter(|&i| {
             let room = &rooms[i];
             i != up_room
                 && !room.vault
                 && room.doors.len() == 1
-                && !canvas.cells().any(|p| room.contains(p) && stairs(p))
+                && !canvas.stairs().any(|p| room.contains(p))
                 && !sealed(canvas, room)
         })
         .collect();

@@ -115,6 +115,13 @@ fn fault(size: (i32, i32), given: &Given, p: &VoronoiParams, seed: u64) -> Resul
     {
         return Err("a stair moved".into());
     }
+    let hidden = |p: &Pos| {
+        (canvas.rooms.iter())
+            .any(|r| CONTENT.room_effect(r.effect).secret_doors.is_some() && r.contains(*p))
+    };
+    if given.up.iter().chain(&given.down).any(hidden) {
+        return Err("a stair is behind secret doors".into());
+    }
     if let Some(p) = laid
         .cells()
         .find(|p| laid.stamped[*p] && laid.get(*p) != canvas.get(*p))

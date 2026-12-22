@@ -87,29 +87,20 @@ pub(super) fn stair_cells((w, h): (i32, i32)) -> impl Iterator<Item = Pos> {
 /// Whether hand-made rooms of the sizes `rooms`, as their files draw them, all find a spot
 /// together on a floor of `size` with these `stairs`.
 pub(super) fn hand_made_fit(size: (i32, i32), rooms: &[(i32, i32)], stairs: &[Pos]) -> bool {
-    fn fit(ways: &[Vec<Rect>], placed: &mut Vec<Rect>) -> bool {
-        let Some((spots, rest)) = ways.split_first() else {
+    fn fit(size: (i32, i32), rooms: &[(i32, i32)], stairs: &[Pos], placed: &mut Vec<Rect>) -> bool {
+        let Some((room, rest)) = rooms.split_first() else {
             return true;
         };
-        spots.iter().any(|s| {
+        spots(size, *room, stairs).any(|s| {
             placed.iter().all(|o| s.gap(o) >= BOXES_APART) && {
-                placed.push(*s);
-                let fits = fit(rest, placed);
+                placed.push(s);
+                let fits = fit(size, rest, stairs, placed);
                 placed.pop();
                 fits
             }
         })
     }
-    match rooms {
-        // The first spot is enough for one.
-        [room] => spots(size, *room, stairs).next().is_some(),
-        _ => {
-            let ways: Vec<Vec<Rect>> = (rooms.iter())
-                .map(|r| spots(size, *r, stairs).collect())
-                .collect();
-            fit(&ways, &mut Vec::new())
-        }
-    }
+    fit(size, rooms, stairs, &mut Vec::new())
 }
 
 /// Every spot of a hand-made room of `room`'s size that is clear of the `stairs`, in row order.

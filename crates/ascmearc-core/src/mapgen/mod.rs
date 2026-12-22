@@ -392,6 +392,11 @@ impl<'a> Canvas<'a> {
         t == self.pal.void || t == self.pal.wall
     }
 
+    /// Every cell a staircase stands on: a floor may have more than one each way.
+    pub fn stairs(&self) -> impl Iterator<Item = Pos> + '_ {
+        (self.cells()).filter(|p| self.content.terrain(self.get(*p)).stairs.is_some())
+    }
+
     /// Whether a vault was stamped on `p`.
     pub fn is_stamped(&self, p: Pos) -> bool {
         self.stamped.get(p).copied().unwrap_or(false)
