@@ -16,7 +16,8 @@
 //! turn before: its corpse, its drops) is not drawn until the blow lands, and a morph's whole
 //! pile not until the morph ends ([`Dying::left`]), so the creature never stands on its own
 //! corpse and the morph lands on a clear cell. A creature not seen the turn before (a run loaded
-//! or replayed onto its death) just vanishes. With the `motion` effect off (reduced effects)
+//! or replayed onto its death) just vanishes. The next turn lands
+//! the deaths still waiting. With the `motion` effect off (reduced effects)
 //! there is neither: the corpse shows at once. A level change ends them all. With frozen visual
 //! time (`--freeze-time T`) the last turn's began at visual time 0, so a capture shows the moment
 //! `T` seconds in (past [`MORPH_SECONDS`], nothing).
@@ -155,8 +156,9 @@ pub(super) struct Dying {
 impl Dying {
     /// Starts a morph (or a fade) for each perceived death of a creature in `seen` (the
     /// player's excepted), when the blow that killed it lands in a turn shown at `start`
-    /// ([`blows::death_lands`]: until then its glyph stays as it was); a level change ends
-    /// them all. `ground` is a cell as the turn shows it.
+    /// ([`blows::death_lands`]: until then its glyph stays as it was); those of the turn
+    /// before still waiting start now, and a level change ends them all. `ground` is a cell as
+    /// the turn shows it.
     fn start(
         &mut self,
         content: &Content,
@@ -165,6 +167,9 @@ impl Dying {
         start: f32,
         ground: impl Fn(Pos) -> Ground,
     ) {
+        for fade in &mut self.fades {
+            fade.start = fade.start.min(start);
+        }
         for (i, event) in events.iter().enumerate() {
             match *event {
                 Event::Died { actor, at, .. } if actor != player => {
@@ -617,6 +622,24 @@ mod tests {
             shown[i] = sent.clone();
         }
         shown
+    }
+
+    /// The next turn completes the last: a death still waiting for its blow falls at once, so
+    /// that nothing dead stands on as the player plays on.
+    #[test]
+    fn a_new_turn_lands_the_deaths_still_waiting() {
+        use ascmearc_core::AttackKind;
+        let events = [killed(AttackKind::Melee, (4, 6)), died(3, (5, 6))];
+        let mut dying = Dying {
+            seen: vec![last(3, 'r')],
+            ..Dying::default()
+        };
+        dying.start(&CONTENT, &events, ActorId(0), 1.0, corpse);
+        assert!(dying.fades[0].start > 1.01, "waiting");
+        dying.start(&CONTENT, &[], ActorId(0), 1.01, bare);
+        assert_eq!(dying.fades[0].start, 1.01);
+        dying.start(&CONTENT, &[], ActorId(0), 1.1, bare);
+        assert_eq!(dying.fades[0].start, 1.01, "one under way goes on");
     }
 
     // The client: a creature seen the turn before and seen dying leaves its glyph fading in

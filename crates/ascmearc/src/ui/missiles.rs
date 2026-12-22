@@ -156,7 +156,8 @@ impl Missiles {
             .collect()
     }
 
-    /// Flights for a turn's perceived `events`, shown from `now` ([`schedule`]); with frozen visual time all of them halfway; without `motion`, none flying.
+    /// Flights for a turn's perceived `events`, shown from `now` ([`schedule`]); with frozen
+    /// visual time all of them halfway; without `motion`, none flying.
     fn start(
         &mut self,
         content: &Content,

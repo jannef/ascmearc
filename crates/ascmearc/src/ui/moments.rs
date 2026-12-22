@@ -28,7 +28,7 @@ pub(super) fn begins(
 }
 
 /// When the blow `events[i]` lands: a melee blow at its lunge's contact, a shot or a throw when
-/// its missile reaches the target, anything else at once (`blows.rs`).
+/// its missile reaches the target, a spell's as it strikes, anything else at once (`blows.rs`).
 pub(crate) fn blow(content: &Content, events: &[Event], i: usize) -> f32 {
     blows::lands(content, events, i)
 }
