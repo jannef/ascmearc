@@ -14,6 +14,8 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::str::FromStr;
 
+#[cfg(test)]
+mod fuzz_tests;
 mod text;
 
 pub use text::{MOST_COORDINATE, MOST_REPEATS, format_actions, parse_actions};
