@@ -248,7 +248,7 @@ level fits one chunk" would change.
 | **Stored** | every other made chunk, every other depth | its compact record | nothing |
 
 Other depths are never in focus: a stair or a fall moves the anchor to the new depth (§7.4).
-A cache of recently evicted chunks (32, natively; 8 on the web) keeps their loaded form so a
+A cache of recently evicted chunks (32) keeps the terrain their generator made so a
 return does not regenerate; it is **not state**: a stored record round-trips exactly to the
 loaded form (a property test), so whether a chunk came from the cache or from its record
 cannot change anything.
@@ -567,7 +567,7 @@ The per-turn work of a frozen chunk is zero; of a stored chunk, zero.
 | | Count | Each | Total |
 |---|---|---|---|
 | Focus + ring, loaded | 25 | 14,400 cells × (2 B terrain + 4 B memory) + layers ≈ 100 KB | ≈ 2.5 MB |
-| Eviction cache | 32 native, 8 web | ≈ 100 KB | ≈ 3.2 MB / 0.8 MB |
+| Eviction cache | 32 | the generated terrain, 14,400 cells × 2 B = 28.8 KB | 0.92 MB |
 | Actors ever made | tens of thousands after 2,000 squares | measured in O13 | budget in O13; the fallback of §7.1 if over |
 
 **Eviction**: a chunk leaves the 5 × 5 when the anchor moves; it goes to the cache, least
