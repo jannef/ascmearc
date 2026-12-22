@@ -615,3 +615,17 @@ fn a_wait_whose_check_fails_hurts_by_how_far_it_missed() {
         last(&w)
     );
 }
+#[test]
+fn zz_probe_brimwolf() {
+    for (kind, old) in [("brimwolf", true), ("brimwolf", false), ("elder_water_elemental", false)] {
+        let mut files = files();
+        if old { files.replace_in_table("data/creatures/brimwolf.toml", "\"aquatic\", ", ""); }
+        files.insert("levels/mere.toml", &format!("name = \"P\"\nambient = [255, 255, 255, 0]\nmap = '''\n###########\n#.@~~~~.k.#\n###########\n'''\n[legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\"~\" = {{ terrain = \"deep_water\" }}\n\"k\" = {{ terrain = \"floor\", creature = \"{kind}\" }}\n"));
+        let mut w = World::new(Arc::new(Content::load(&files).unwrap()), "mere", Some(5)).unwrap();
+        w.player_mut().hp = 1_000_000;
+        let id = (w.state.actors.keys().copied()).find(|id| *id != w.state.player).unwrap();
+        let mut least = 99;
+        for _ in 0..15 { w.apply(&Action::Wait); least = least.min(w.state.actors[&id].pos.x); }
+        println!("PROBE {kind} old data {old}: leftmost x {least} (water is x 3 to 6)");
+    }
+}

@@ -109,6 +109,7 @@ fn a_pits_loot_is_of_the_danger_it_was_made_at() {
     let made_at = danger(&w);
     assert!(made_at > w.content.floor_danger("hellegeat@7:5", 1));
     jump(&mut w, "hellegeat@7:5");
-    let level = |w: &World| u32::from(w.content.item_level("hellegeat@7:5"));
-    assert_eq!(level(&w), made_at);
+    // Fewer levels since change nothing: it is of the danger then.
+    w.state.experience = 0;
+    assert_eq!(u32::from(w.state.current().record.item_level), made_at);
 }

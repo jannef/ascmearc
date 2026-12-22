@@ -799,10 +799,10 @@ pub(in crate::world) fn make_creature(
         state.progress.uniques.insert(def.id.clone());
     }
     // Its gear is of the place it comes to (`LevelState::record_at`).
-    let place = (state.levels.get(id)).map_or(id, |l| l.record_at(spawn.pos).id.as_str());
+    let item_level = (state.levels.get(id)).map_or(1, |l| l.record_at(spawn.pos).item_level);
     let text = key.to_string();
     let (carry, equipment) =
-        placed_gear(content, (&state.campaign, state.seed), place, &text, spawn);
+        placed_gear(content, (&state.campaign, state.seed), item_level, &text, spawn);
     // An animated thing is made of its body or its pieces.
     let mut rng = crate::animated::stream(state.seed, &text);
     let (mut carry, equipment) =
@@ -893,14 +893,13 @@ pub(in crate::world) fn make_creature(
     actor_id
 }
 
-/// What creature `spawn`, placed in place `level` (a level's or a chunk's record) as the actor
-/// keyed `key`, carries and of that wears and wields: its fixed kit (or the gear its generated
-/// level rolled), or else its type's gear, rolled now from `gear/<actor key>` at the place's item
-/// level.
+/// What creature `spawn`, placed as the actor keyed `key`, carries and of that wears and wields:
+/// its fixed kit (or the gear its generated level rolled), or else its type's gear, rolled now
+/// from `gear/<actor key>` at `item_level`, the place's.
 fn placed_gear(
     content: &Content,
     (campaign, seed): (&str, u64),
-    level: &str,
+    item_level: u8,
     key: &str,
     spawn: &CreatureSpawn,
 ) -> (Vec<Stack>, Equipment) {
@@ -909,7 +908,6 @@ fn placed_gear(
     }
     let mut rng = crate::rng::Rng::gear(seed, key);
     let mut condition = crate::gear::condition::stream(seed, key);
-    let item_level = content.item_level(level);
     let pack = crate::gear::equip(
         content,
         &mut rng,

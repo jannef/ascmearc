@@ -23,14 +23,15 @@ traps_per_level = [3, 5]
 loot = [2, 5]
 purse = { gems = { chance = 18 } }
 chests = { chance = 40, count = [1, 2] }
-# Danger 12 on the first floor, 4 more a floor, and half the player's levels past 10, at most 30
-# more, read as each floor is made: a level-1 fool meets lemures and dretches, a level-40 one
-# hezrous and bone devils. The folk keep their own factions, so demons and devils fight each
+# Danger 12 on the first floor, 4 more a floor, and half the player's levels past 10, never above 46
+# in all, read as each floor is made: a level-1 fool meets lemures and dretches, a level-40 one
+# hezrous and bone devils. The loot is of the same danger. At 46 the strongest kinds (level 38) are
+# as far below as a draw reaches (8 levels): a higher `max` needs stronger fiends. The folk keep their own factions, so demons and devils fight each
 # other on its floors (the Blood War); only what a gate calls is `loosed`. None of them strays out
 # of a Pit, and nothing strays in.
 # The Pits: hell's iron, and the gold that brings so many there (data/mining.toml).
 ores = ["iron", "gold"]
-danger = { base = 12, per_depth = 4, player = { percent = 50, from = 10, max = 30 } }
+danger = { base = 12, per_depth = 4, player = { percent = 50, from = 10, max = 46 } }
 population = ["lemure", "dretch", "imp", "quasit", "hell_hound", "bearded_devil", "nightmare",
   "mezzoloth", "balgura", "barbed_devil", "incubus", "succubus", "chasme", "canoloth", "hezrou",
   "bone_devil", "night_hag", "vrock", "nycaloth", "erinyes"]

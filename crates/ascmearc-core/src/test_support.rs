@@ -689,6 +689,7 @@ pub(crate) fn chunked_world_made(
         floor: None,
         seals: None,
         no_teleport: false,
+        item_level: 1,
         ground_noise_pct: 100,
         pervading: None,
         temperature: None,

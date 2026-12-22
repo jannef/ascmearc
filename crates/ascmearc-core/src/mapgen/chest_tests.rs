@@ -435,7 +435,7 @@ fn the_ascmearc_s_vaults_bring_their_chests_of_the_floor_s_level() {
             let (mut locks, mut traps) = (0, 0);
             for (p, own) in &vault.template.chests {
                 let chest = &level.chests[&shift(*p)];
-                assert_eq!(chest.level, c.item_level(floor), "{id}: the floor's level");
+                assert_eq!(chest.level, c.item_level(floor, 0), "{id}: the floor's level");
                 assert!(
                     !chest.holds.is_empty(),
                     "{id}: a chest at {p} holds something"

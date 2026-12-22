@@ -111,9 +111,9 @@ impl World {
         if !rng.chance(u32::from(chance)) {
             return Vec::new();
         }
-        let place = (self.state.levels.get(actor.level.as_str()))
-            .map_or(actor.level.as_str(), |l| l.record_at(actor.pos).id.as_str());
-        let level = drop_level(&self.content, place, actor);
+        let floor = (self.state.levels.get(actor.level.as_str()))
+            .map_or(1, |l| l.record_at(actor.pos).item_level);
+        let level = drop_level(&self.content, floor, actor);
         let wearer = self.content.creature(actor.true_type()).level;
         let spec = Spec::new(Origin::Drop, level).wearer(wearer, actor.own_faction(&self.content));
         // Treasure hunter, Hoard sense: the player's, whoever made the kill.
@@ -146,11 +146,10 @@ impl World {
 }
 
 /// The item level of what `actor`, a creature, drops: its
-/// true creature type's level (under any form), at least the item level of `place`, the place
-/// it dies in (its level's record there, `LevelState::record_at`), at most [`MAX_ITEM_LEVEL`].
+/// true creature type's level (under any form), at least `floor`, the item level of the place it
+/// dies in (`LevelState::record_at`), at most [`MAX_ITEM_LEVEL`].
 /// Floor loot keeps the level's own item level.
-pub(crate) fn drop_level(content: &Content, place: &str, actor: &Actor) -> u8 {
-    let floor = content.item_level(place);
+pub(crate) fn drop_level(content: &Content, floor: u8, actor: &Actor) -> u8 {
     let creature = content.creature(actor.true_type()).level;
     floor.max(creature).clamp(1, MAX_ITEM_LEVEL)
 }

@@ -490,7 +490,7 @@ fn make_in(
             folk: Default::default(),
             pervading: None,
             shops: Vec::new(),
-            item_level: content.item_level(id),
+            item_level: content.item_level(id, 0),
             loot: Vec::new(),
             monsters: Vec::new(),
             outside_cap: Default::default(),

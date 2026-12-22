@@ -762,7 +762,7 @@ fn terrain_counting(
         let size = (plan.width, plan.height);
         let mut canvas = Canvas::new(content, pal, odds, vaults, size);
         canvas.outline = outline.clone();
-        canvas.item_level = content.item_level(id);
+        canvas.item_level = content.item_level(id, shape.player_level);
         canvas.least = content
             .spawning(id)
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
@@ -852,7 +852,7 @@ fn terrain_counting(
             });
         }
         stairs.extend(extra);
-        let item_level = content.item_level(id);
+        let item_level = content.item_level(id, shape.player_level);
         // A vault's chests are of the floor's level.
         let chests = (canvas.chests.into_iter())
             .map(|(p, chest)| {

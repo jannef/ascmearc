@@ -439,3 +439,26 @@ fn a_backfired_scroll_of_a_type_carries_its_rule() {
     w.backfire_spell(scroll.spell, object, &mut events);
     assert!(w.state.player().effects.has(sluggish));
 }
+#[test]
+fn zz_probe_noise() {
+    for (spell, old) in [("frost", true), ("frost", false), ("rime", false)] {
+        let mut f = files();
+        if old { f.replace_in_table("data/spells/frost.toml", "noise = { sound = \"explosion\", loudness = 40 }", ""); }
+        let c = Arc::new(Content::load(&f).unwrap());
+        let mut woke = 0;
+        for seed in 0..20 {
+            let mut w = start(c.clone(), seed);
+            w.player_mut().spells.insert(sp("rime"), crate::skills::Trained::at(10));
+            let sleeper = kobold_at(&mut w, (14, 0), 10_000);
+            put_back(&mut w, sleeper, cell(16, 3));
+            let asleep = status(&w, "asleep");
+            let content = w.content.clone();
+            let a = w.state.actors.get_mut(&sleeper).unwrap();
+            a.edit(&content).effects.add(asleep, content.status(asleep), 1, None);
+            let dist = if spell == "frost" { cell(10, 3) } else { cell(4, 3) };
+            cast(&mut w, spell, dist, None);
+            woke += u32::from(!w.state.actors[&sleeper].effects.has(asleep));
+        }
+        println!("PROBE {spell} old data {old}: sleeper woke in {woke} of 20");
+    }
+}

@@ -80,7 +80,7 @@ impl World {
                 // A shop's goods are of the place it stands in (`LevelState::record_at`).
                 let danger = match town {
                     Some(_) => 0,
-                    None => content.item_level(&level.record_at(shop.min).id),
+                    None => level.record_at(shop.min).item_level,
                 };
                 let from = shop.stocked.max(1);
                 if from >= player {

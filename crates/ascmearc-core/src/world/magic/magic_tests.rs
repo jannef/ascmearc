@@ -663,16 +663,17 @@ fn a_drop_rolls_at_the_creatures_level_at_least_the_floors() {
     let w = world();
     let content = w.content();
     let kobold = a_kobold(&w);
-    assert_eq!(content.item_level(&kobold.level), 3);
+    let floor = w.state.current().record.item_level;
+    assert_eq!(floor, 3);
     assert!(content.creature(kobold.creature).level < 3);
     assert_eq!(
-        crate::world::items::loot::drop_level(content, &kobold.level, &kobold),
+        crate::world::items::loot::drop_level(content, floor, &kobold),
         3,
         "the floor's"
     );
     let (deeper, level) = deeper_than_the_floor(&w);
     assert_eq!(
-        crate::world::items::loot::drop_level(content, &deeper.level, &deeper),
+        crate::world::items::loot::drop_level(content, floor, &deeper),
         level
     );
 }

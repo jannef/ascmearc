@@ -457,7 +457,7 @@ impl<'a> PerceptionView<'a> {
         let level = match (self.level.chests.get(&p), self.snapshot.disguise_at(p)) {
             (Some(chest), _) => chest.level,
             (None, Some(d)) => d.level,
-            (None, None) => self.content.item_level(&self.level.record_at(p).id),
+            (None, None) => self.level.record_at(p).item_level,
         };
         let band = self.content.chests().band_index(level)?;
         let wise = || {

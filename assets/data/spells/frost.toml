@@ -19,6 +19,7 @@ effect = "frost_burst"
 noun = "frost"
 verb = "bites"
 message = "Bitter cold bursts from your hands!"
+noise = { sound = "explosion", loudness = 40 }
 
 [spell.grows]
 damage = "intelligence 13 6d6, 19 6d6+2, 25 6d6+4"
