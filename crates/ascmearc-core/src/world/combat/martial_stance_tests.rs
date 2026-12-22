@@ -5,7 +5,7 @@
 use crate::character::CharacterSpec;
 use crate::content::CombatStance::{self, *};
 use crate::content::Content;
-use crate::test_support::{last, run, scene};
+use crate::test_support::{english_of, last, run, scene};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
@@ -101,15 +101,20 @@ fn the_end_of_a_rage_taken_from_a_martial_stance_is_aggressive() {
 }
 
 #[test]
-fn only_the_stance_talent_makes_a_martial_stance_known() {
-    let mut w = world("warrior");
-    let out = run(&mut w, "stance:zephyr").remove(0);
-    assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(last(&w), "You do not know the zephyr stance.");
-    assert_eq!(stance(&w), Neutral);
-    w.player_takes("zephyr_stance", None);
-    run(&mut w, "stance:zephyr");
-    assert_eq!(stance(&w), zephyr());
+fn only_a_stance_there_is_and_the_player_knows_may_be_taken() {
+    let words = |w: &World, id: &str| {
+        (w.state.player().stance_to_take(&CONTENT, id)).map_err(|why| english_of(&CONTENT, &why))
+    };
+    let w = world("warrior");
+    for (id, why) in [
+        ("sideways", "There is no stance `sideways`."),
+        ("zephyr", "You do not know the zephyr stance."),
+        ("frenzy", "Only rage brings the frenzy."),
+    ] {
+        assert_eq!(words(&w, id), Err(why.into()), "{id}");
+    }
+    assert_eq!(words(&w, "aggressive"), Ok(Aggressive));
+    assert_eq!(words(&knowing("warrior"), "zephyr"), Ok(zephyr()));
 }
 
 #[test]
@@ -118,12 +123,4 @@ fn a_martial_stance_comes_back_from_a_save() {
     run(&mut w, "stance:zephyr");
     let back = crate::save::decode(&crate::save::encode(&w), CONTENT.clone()).expect("loads");
     assert_eq!(back.perception().own_stance(), zephyr());
-}
-
-#[test]
-fn a_stance_by_no_id_is_refused_by_name() {
-    let mut w = world("warrior");
-    run(&mut w, "stance:sideways");
-    assert_eq!(last(&w), "There is no stance `sideways`.");
-    assert_eq!(stance(&w), Neutral);
 }

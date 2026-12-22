@@ -1,6 +1,6 @@
 //! The stance menu's rows (the client's `ui/stance_screen.rs`): every stance the player
 //! knows, each with why it may not be taken now ([`Actor::stance_refusal`], the one check, which
-//! `stance:` refuses by too: `World::stance_refused`, `frenzy.rs`).
+//! `stance:` refuses by too: [`Actor::stance_to_take`]).
 
 use crate::content::{CombatStance, Content};
 use crate::lang::Msg;

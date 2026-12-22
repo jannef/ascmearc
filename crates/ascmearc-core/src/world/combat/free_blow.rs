@@ -25,9 +25,10 @@
 //! Gatekeeper gift's blow is struck by chance, by the stance ([`World::gatekeeper_odds`]), drawn
 //! from a stream of the approach's own, never the gameplay stream.
 
+use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Category, Profile, Strike};
-use crate::content::{ObjectId, Stance};
+use crate::content::{ObjectId, Stance, Trigger};
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use crate::world::{Actor, ActorId, World};
@@ -128,6 +129,26 @@ pub(in crate::world) struct FreeBlow {
     pub(in crate::world) profile: Profile,
 }
 
+/// A shield bash that may follow a blow that hit.
+pub(super) struct Bash {
+    /// The shield, and what the bash does.
+    pub(super) blow: (ObjectId, Profile),
+    /// Its style's chance to follow, in percent.
+    pub(super) chance: u8,
+}
+
+impl Bash {
+    /// The bash, if it follows the first blow, which `hit` or not. `rng` is asked for only when
+    /// there is a chance to roll.
+    pub(super) fn follows(
+        self,
+        hit: bool,
+        rng: impl FnOnce() -> Rng,
+    ) -> Option<(ObjectId, Profile)> {
+        (hit && self.chance > 0 && rng().chance(u32::from(self.chance))).then_some(self.blow)
+    }
+}
+
 /// Whether `blow` missed by its target's Parry.
 pub(in crate::world) fn parried(blow: Option<Blow>) -> bool {
     blow.is_some_and(|b| {
@@ -180,6 +201,17 @@ impl World {
     ) {
         self.begin_chain(attacker);
         self.trample_on(attacker, target, events);
+        // A parry fires the target's weapon abilities (Staggering block) as the attack ends,
+        // before the free blows it may bring.
+        if parried && self.stands(attacker) && self.stands(target) {
+            let fired = Fired {
+                other: attacker,
+                kind: AttackKind::Melee,
+                skills: self.held_skills(target),
+                blow: None,
+            };
+            self.weapon_trigger(target, Trigger::Parried, fired, events);
+        }
         let cue = Cue::Attacked { parried };
         let mut next = self.second_blow(attacker, target, cue, events);
         while let Some(blow) = next {
