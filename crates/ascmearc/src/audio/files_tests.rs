@@ -3,8 +3,9 @@
 //! creature tags one creature carries).
 
 use super::files::{heard, load, tags};
+use crate::game::GameContent;
 use crate::test_support::{CONTENT, GAME};
-use ascmearc_core::content::{ContentError, ContentFiles};
+use ascmearc_core::content::{ContentError, ContentFiles, ModStamp};
 use ascmearc_core::noise::{SoundKind, Volume};
 use ascmearc_sfx::files::{Happening, Key, Sounds, Trigger};
 
@@ -227,4 +228,37 @@ sound = "door"
         plays(Volume::Loud),
     );
     assert_eq!(all, (0, 1, 1));
+}
+
+#[test]
+fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
+    for (path, text, says) in [
+        (
+            "map.toml",
+            "[[on]]\nevent = \"dance\"\n",
+            "TOML parse error at line 2",
+        ),
+        (
+            "map.toml",
+            "[[on]]\nevent = \"step\"\nterrain = \"lava_lake\"\nsound = \"step\"\n",
+            "no terrain is `lava_lake`",
+        ),
+        (
+            "interface.toml",
+            "[[sound]]\nid = 3\n",
+            "TOML parse error at line 1",
+        ),
+    ] {
+        let mut files = ascmearc_assets::files();
+        let stamp = ModStamp {
+            id: "loud".into(),
+            version: "1".into(),
+            hash: 0,
+        };
+        let path = format!("data/sounds/{path}");
+        files.overlay(stamp, [(path.as_str(), text)]);
+        let error = GameContent::load(&files).err().expect("refused");
+        assert!(error.contains(&format!("mods/loud/{path}: ")), "{error}");
+        assert!(error.contains(says), "{error}");
+    }
 }
