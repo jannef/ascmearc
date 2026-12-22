@@ -518,6 +518,54 @@ fn skills_a_thief_disarms_an_arrow_trap() {
 }
 
 #[test]
+fn skills_a_thiefs_stealth() {
+    use ascmearc_core::skills::Trained;
+    use ascmearc_core::world::{SkillRef, skill_roll};
+    let content = content();
+    let block = example("skills.md", "a thief's stealth");
+    let world = run(&content, "human,thief");
+    let id = content.skill_id("stealth").expect("stealth");
+    let roll = |trained| {
+        let none = (&[][..], &[][..], None);
+        skill_roll(
+            &content,
+            world.character(),
+            none,
+            SkillRef::Skill(id),
+            trained,
+        )
+    };
+    let mut trained = Trained {
+        value: 40,
+        marks: 160,
+    };
+    says(
+        &block,
+        &format!("at {} and {} marks", trained.value, trained.marks),
+    );
+    let first = roll(trained);
+    says(
+        &block,
+        &format!("the first {}, so {} count", first.taken, first.counted()),
+    );
+    says(&block, &format!("the ladder gives `{}`", first.practice));
+    assert!(first.known);
+    let dice = first.dice();
+    says(
+        &block,
+        &format!("`{dice}`, {} to {}", dice.min(), dice.max()),
+    );
+    trained.grow(dice.min(), content.skill_rolls());
+    let left = trained.marks;
+    says(
+        &block,
+        &format!("spends {} marks and leaves {left}", first.marks - left),
+    );
+    assert_eq!(roll(trained).dice().max(), 1);
+    says(&block, "adds exactly 1");
+}
+
+#[test]
 fn skills_a_thief_creeps_up_on_a_goblin() {
     let content = content();
     let block = example("skill-uses.md", "a thief creeps up on a goblin");
@@ -1543,87 +1591,59 @@ fn weapon_skills_a_warriors_long_blades() {
     let block = example("weapon-skills.md", "a warrior's long blades");
     let table = content.weapon_skills();
     let id = table.id("long_blades").expect("long blades");
-    let (value, marks) = (55, 60);
+    let (value, marks) = (55, 200);
     says(&block, &format!("long blades at {value}"));
     says(&block, &format!("{marks} marks"));
 
-    // A hit's marks: the worth's points at 50 and 60, and its reading at 55, halfway.
-    let (low, high, worth) = (
-        table.worth(id, 50),
-        table.worth(id, 60),
-        table.worth(id, u16::from(value)),
+    // A hit's marks.
+    let (earned, worth) = (
+        (table.marks().expect("marks")).earned(true, 5, u16::from(value)),
+        table.worth(id),
     );
-    assert_eq!(worth, low - (low - high) / 2, "55 is halfway");
-    let earned = table
-        .marks()
-        .expect("marks")
-        .earned(true, 5, u16::from(value));
     says(&block, &format!("level 5 or more it earns {earned} marks"));
+    let chance = earned * worth;
+    assert!(chance < 100, "less than a mark for certain");
     says(
         &block,
-        &format!(
-            "worth {low}% at 50 and {high}% at 60, so at {value}, halfway, **{worth}%**: the hit \
-             is a {}% chance",
-            earned * worth
-        ),
+        &format!("count at {worth}%: the hit is a {chance}% chance"),
     );
-    assert!(earned * worth < 100, "less than a mark for certain");
 
-    // Her level's roll: the ladder's step of her marks, +1 for the class's own skill.
+    // Their level's roll: the ladder's step of the marks that count, +1 for the class's own skill.
     let world = run(&content, "human,warrior");
-    let trained = Trained { value, marks };
-    let roll = skill_roll(
-        &content,
-        world.character(),
-        (&[], &[], None),
-        SkillRef::Weapon(id),
-        trained,
+    let roll = |value, marks| {
+        let trained = Trained { value, marks };
+        let none = (&[][..], &[][..], None);
+        skill_roll(
+            &content,
+            world.character(),
+            none,
+            SkillRef::Weapon(id),
+            trained,
+        )
+    };
+    let first = roll(value, marks);
+    let (taken, counted, dice) = (first.taken, first.counted(), first.dice());
+    says(
+        &block,
+        &format!("takes the first {taken}, so {counted} count"),
     );
     let ladder = content.ladder();
-    let step = ladder.step(marks);
-    says(&block, &format!("past the ladder's {}", ladder.marks[step]));
-    assert!(!roll.known);
-    assert_eq!(roll.bonus, Some(RollBonus::Class));
-    let dice = roll.dice();
-    says(&block, &format!("the ladder gives `{}`", roll.practice));
+    let at = ladder.marks[ladder.step(counted)];
+    says(&block, &format!("past the ladder's {at}"));
+    assert_eq!((first.known, first.bonus), (false, Some(RollBonus::Class)));
+    says(&block, &format!("the ladder gives `{}`", first.practice));
     says(
         &block,
         &format!("`{dice}`, {} to {}", dice.min(), dice.max()),
     );
 
-    // Divided near mastery, and half the marks spent.
-    let gain = table.gain();
-    assert_eq!(roll.divisor, gain.divisor(u16::from(value)));
-    let gained = |at: u16| {
-        let of = |n: i32| gain.of(at, u32::try_from(n).expect("positive"));
-        (of(dice.min()), of(dice.max()))
-    };
-    let (least, most) = gained(u16::from(value));
-    says(
-        &block,
-        &format!(
-            "divided by {}, rounded up, so they gain **{least} to {most}**",
-            roll.divisor
-        ),
-    );
-    says(&block, &format!("`({dice})/{}`", roll.divisor));
-    let mut after = trained;
-    after.grow(dice.max(), gain, content.skill_rolls());
+    // Half of all the marks are spent, and the next roll has none that count.
+    let mut after = Trained { value, marks };
+    after.grow(dice.min(), content.skill_rolls());
     says(&block, &format!("{} are left", after.marks));
-    let (least, most) = gained(75);
-    says(
-        &block,
-        &format!(
-            "At 75 the same roll is divided by {} ({least} to {most})",
-            gain.divisor(75)
-        ),
-    );
-    let (least, most) = gained(100);
-    assert_eq!((least, most), (1, 1));
-    says(
-        &block,
-        &format!("from 100 by {} (always 1)", gain.divisor(100)),
-    );
+    let second = roll(after.value, after.marks);
+    assert_eq!((second.counted(), second.dice().max()), (0, 1));
+    says(&block, "adds exactly 1");
 }
 
 /// What a loose `gem` of `size` and `cut` is worth, and what spell `spell` asks a gem be worth.

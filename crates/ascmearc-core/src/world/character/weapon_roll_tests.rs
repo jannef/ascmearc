@@ -2,7 +2,7 @@
 //! appear at value 1, marks
 //! never roll by themselves, a level's roll may be spent on one
 //! (`advance:long_blades`), and the roll is the regular skills' (the one ladder of marks, a
-//! step up for `known_for`, +1 for a class's or race's weapon, `gain`'s divisor).
+//! step up for `known_for`, +1 for a class's or race's weapon).
 
 use crate::character::CharacterSpec;
 use crate::content::WeaponSkillId;
@@ -95,33 +95,29 @@ fn long_blades_never_rolls_by_itself() {
     assert!(w.due().is_none(), "no level's rolls touched");
 }
 
-/// A weapon use's marks on the one scale: its earned marks times the skill's `worth` at
-/// its value, in percent; each whole hundred a mark, the rest a chance of one more, drawn from
+/// A weapon use's marks on the one scale: its earned marks times the skill's `worth`, in
+/// percent; each whole hundred a mark, the rest a chance of one more, drawn from
 /// the training stream.
 #[test]
 fn a_blows_marks_are_its_earned_marks_at_the_skills_worth() {
     let w = world("human,warrior");
     let long = weapon(&w, "long_blades");
-    let (value, earned) = (40, 5);
-    let percent = earned * w.content().weapon_skills().worth(long, value);
+    let earned = 5;
+    let percent = earned * w.content().weapon_skills().worth(long);
     assert!(
         percent > 100 && !percent.is_multiple_of(100),
         "the premise: a mark and a chance of one more"
     );
     for (draw, more) in [(0, 1), (99, 0)] {
         let mut x = w.clone();
-        rig_training(
-            &mut x,
-            |c| _ = c.worth_marks(long, value, earned),
-            |d| d == draw,
-        );
-        let marks = x.worth_marks(long, value, earned);
+        rig_training(&mut x, |c| _ = c.worth_marks(long, earned), |d| d == draw);
+        let marks = x.worth_marks(long, earned);
         assert_eq!(marks, percent / 100 + more, "draws of {draw}");
     }
 }
 
 /// The roll on a weapon skill is the regular one, its step read from the marks on the one
-/// ladder whatever the value: the most marks a skill holds, 255, throw the top die; +1
+/// ladder: the most marks a skill holds, 255, throw the top die at value 0; +1
 /// for a weapon the class starts in.
 #[test]
 fn a_weapon_roll_reads_its_step_from_the_marks() {
@@ -136,7 +132,7 @@ fn a_weapon_roll_reads_its_step_from_the_marks() {
             character,
             (&[], &[], None),
             SkillRef::Weapon(long),
-            Trained { value: 55, marks },
+            Trained { value: 0, marks },
         )
     };
     let top = roll(255);
@@ -146,9 +142,8 @@ fn a_weapon_roll_reads_its_step_from_the_marks() {
     let at = ladder.marks[middle];
     assert_eq!(roll(at).practice, ladder.die(middle));
     assert_eq!(roll(at - 1).practice, ladder.die(middle - 1));
-    // The warrior starts in long blades: +1. Value 55 is past `gain`'s 50: divided by 2.
+    // The warrior starts in long blades: +1.
     assert_eq!(top.bonus, Some(RollBonus::Class));
-    assert_eq!(top.divisor, 2);
 }
 
 /// The player sees a held weapon skill's value and its meter: its marks' step on the
@@ -160,10 +155,10 @@ fn the_player_sees_a_weapon_skills_meter() {
     let daggers = weapon(&w, "daggers");
     let ladder = w.content().ladder();
     let middle = ladder.marks[ladder.top() / 2];
-    set(&mut w, "daggers", 20, middle);
+    set(&mut w, "daggers", 1, middle + 2);
     let own = w.perception().own_weapon_skills_held();
     let row = own.iter().find(|s| s.skill == daggers).expect("held");
-    assert_eq!((row.value, row.progress), (20, 2));
+    assert_eq!((row.value, row.progress), (1, 2));
 }
 
 /// The skills the player does not hold are not among those they see.

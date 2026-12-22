@@ -4,9 +4,9 @@ name = "Balance"
 description = "Sure footing under a heavy load or on bad ground."
 kind = "passive"
 mark = [
-    { on = "burdened", chance = 5 },
-    { on = "rough_step", chance = 10 },
-    { on = "staggered", chance = 20 },
+    { on = "burdened", chance = 12 },
+    { on = "rough_step", chance = 25 },
+    { on = "staggered", chance = 60 },
 ]
 # Burdened ×1.25 becomes ×1.10 at 100 (Strained ×1.5, ×1.2). Footing: percent of what rough
 # ground (bush, reeds, rubble, ice; not water) adds to a step that is spared. Steady ease:

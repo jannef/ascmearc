@@ -172,7 +172,7 @@ fn every_attempt_marks_woodcraft() {
     whittle(&mut w, false);
     let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
     let marks = (w.state.player().skills.get(woodcraft)).map_or(0, |t| t.marks);
-    assert_eq!(marks, 1);
+    assert!(marks > 0);
 }
 
 #[test]

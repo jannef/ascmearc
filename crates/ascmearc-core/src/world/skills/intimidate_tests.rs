@@ -212,7 +212,7 @@ fn a_threat_takes_a_turn_speaks_aloud_and_marks_the_skill() {
     assert!(out.took_turn);
     assert_eq!(w.state.time, waited.state.time, "a turn, as a wait");
     assert!(said(&w, "You threaten the kobold."));
-    assert_eq!(marks(&w), before + 1, "a mark a threat");
+    assert!(marks(&w) > before, "a threat marks");
     // The kobold heard it as it was spoken (what it heard is forgotten as its turn is done).
     let mut w = bully(30, Some(10));
     let kobold = foe_at(&mut w, "kobold", at, 3);

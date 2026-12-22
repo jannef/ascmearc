@@ -263,7 +263,7 @@ batch that runs its full time rolls a check on your [Dexterity](stats.md), helpe
 Woodcraft, and the result decides how much of the count you get and how well it is made: a good
 enough check makes the whole batch Fine, Marvellous, or Masterwork (see
 [Ammunition](ammunition.md#fine-marvellous-and-masterwork-ammunition)). If you are trained in
-Woodcraft, it earns a training mark for every finished batch. Fletch as often as you like.
+Woodcraft, it earns training marks for every finished batch. Fletch as often as you like.
 
 A [ranger](class-ranger.md)'s [Fletcher](class-ranger.md#talent-fletcher) makes this far quicker and
 surer, and rangers start with a knife. But even a ranger's arrows need heads not to be brittle.
@@ -295,7 +295,7 @@ The check is 2d12 plus your [Dexterity](stats.md) modifier, what Woodcraft gives
 add to Dexterity checks, against 13 plus 2 for every attempt ever made on the item, plus the
 [work](crafting.md#which-skill-makes-what) of the item's wood (wood −1, hardwood 0, ironwood +3).
 The odds are those of the [forge table](altars-forges-springs.md#forges), one better for plain
-wood. If you are trained in Woodcraft, it earns a training mark for every finished attempt.
+wood. If you are trained in Woodcraft, it earns training marks for every finished attempt.
 
 ## Foraging
 
@@ -315,12 +315,12 @@ a [rest](resting.md#how-resting-works), stops it, and a forage cut short finds n
 with the land's chance below, plus what your [Survival](skills.md#skill-survival) gives (the benefits table: up to 30 more). Then
 one of the land's finds is picked by the shares shown, and you gather a few of it, fresh, into your
 pack ("You gather 2 handfuls of berries."). Otherwise: "You find nothing worth eating." Either way,
-your [Survival](skills.md#skill-survival) may earn a training mark.
+your [Survival](skills.md#skill-survival) earns training marks.
 
 If you are also trained in **[Herbalism](skills.md#skill-herbalism)**, a forage that finds something may find a herb
 besides: one of the land's herbs below, picked by the shares shown ("Your eye for herbs finds an
 angelica root besides."). The chance is 25 % at 0, 60 % at 100, and 80 % at 200. Land with no herbs
-gives none. A forage trains Herbalism one time in four, whatever it finds.
+gives none. A forage trains Herbalism, whatever it finds.
 
 {{#include generated/foraging.md}}
 

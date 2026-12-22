@@ -167,14 +167,6 @@ fn a_try_is_dexterity_and_escape_artist_against_the_tuning_and_the_creatures_ner
     }
 }
 
-/// The chance of a wriggle's Escape artist mark (`data/skills/escape_artist.toml`).
-fn wriggle_chance(w: &World) -> u32 {
-    let rule = (w.content().skill(skill(w)).marks.iter())
-        .find(|m| m.on == crate::skills::Use::Wriggle)
-        .expect("a wriggle's mark");
-    u32::from(rule.chance)
-}
-
 /// A direct try at wriggling past the shopkeeper: a turn's end would spend the marks on a skill
 /// roll.
 fn try_past(w: &mut World) {
@@ -183,21 +175,9 @@ fn try_past(w: &mut World) {
 }
 
 #[test]
-fn a_try_whose_mark_draw_comes_up_marks_escape_artist() {
+fn a_try_marks_escape_artist() {
     let mut w = world();
     train(&mut w, 100);
-    let chance = wriggle_chance(&w);
-    crate::test_support::rig_training(&mut w, try_past, |d| d < chance);
     try_past(&mut w);
     assert!(marks(&w) > 0);
-}
-
-#[test]
-fn a_try_whose_mark_draw_fails_leaves_escape_artist_unmarked() {
-    let mut w = world();
-    train(&mut w, 100);
-    let chance = wriggle_chance(&w);
-    crate::test_support::rig_training(&mut w, try_past, |d| d >= chance);
-    try_past(&mut w);
-    assert_eq!(marks(&w), 0);
 }

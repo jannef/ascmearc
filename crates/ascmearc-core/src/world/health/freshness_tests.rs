@@ -9,7 +9,7 @@ use crate::time::GameTime;
 use crate::world::*;
 
 fn content(eager: bool) -> Arc<Content> {
-    let judged = "{ on = \"judged\", chance = 10 }";
+    let judged = "{ on = \"judged\", chance = 50 }";
     let sure = "{ on = \"judged\", chance = 100 }";
     match eager {
         true => scene("").edit("skills", judged, sure).content(),

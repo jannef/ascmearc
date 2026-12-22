@@ -1050,12 +1050,12 @@ impl<'c> Cast<'c> {
 
     /// The school and caster style of a spell that is its caster's own, which its attack roll is
     /// aimed and triggers with: none in particular for a creature's or a unique's power. `None`
-    /// for one aimed as an item is, by Dexterity: a scroll, a wand, and a miscast's echo.
+    /// for one aimed as an item is, by Dexterity: a scroll and a wand.
     pub(in crate::world) fn own_skills(&self) -> Option<AttackSkills> {
         match self.pay {
-            Pay::Mana(_) => Some(self.skills),
+            Pay::Mana(_) | Pay::Echo => Some(self.skills),
             Pay::Creature | Pay::Power => Some(AttackSkills::default()),
-            Pay::Scroll(..) | Pay::Wand(..) | Pay::Flask | Pay::Echo => None,
+            Pay::Scroll(..) | Pay::Wand(..) | Pay::Flask => None,
         }
     }
 

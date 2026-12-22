@@ -16,8 +16,8 @@
 //! are one sequence: the frame names the level whose choices are shown, and the levels after it.
 //!
 //! **Numbers on the skill-roll step** (the owner, 2026-10-27): each skill shows the dice a
-//! roll on it adds (`2d4+1`; `(1d5+1)/2` from the soft cap on), the description below explains
-//! them (the marks, the die they give, the class's step, the +1 and why), and a line names where
+//! roll on it adds (`2d4+1`; `+1` where no mark counts), the description below explains
+//! them (the marks, those the value takes, the die they give, the class's step, the +1 and why), and a line names where
 //! the level's rolls come from (class, race, Intelligence, talents). The dice are the rule's own
 //! (`ascmearc_core::world::skill_roll`), never pre-rolled: the roll is drawn when the skill is
 //! chosen. The talent steps stay words. It reads the perception snapshot.
@@ -180,7 +180,7 @@ impl LevelUpScreen {
                 .map(|s| {
                     let def = content.skill(s.skill);
                     let roll = view.skill_roll(s.skill);
-                    let dice = roll.map_or_else(String::new, |r| roll_dice(&r));
+                    let dice = roll.map_or_else(String::new, |r| r.dice().to_string());
                     let explained = roll.map_or_else(String::new, |r| explain_roll(&r));
                     let entry = Entry {
                         name: label(content.skill_phrase(s.skill)),
@@ -407,7 +407,7 @@ fn weapon_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
         .map(|s| {
             let def = table.skill(s.skill);
             let roll = view.weapon_skill_roll(s.skill);
-            let dice = roll.map_or_else(String::new, |r| roll_dice(&r));
+            let dice = roll.map_or_else(String::new, |r| r.dice().to_string());
             let group = match def.role.section() {
                 Section::Styles => Group::Styles,
                 Section::Armour => Group::Armour,
@@ -438,7 +438,7 @@ fn spell_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
                 return None;
             }
             let roll = view.spell_roll(spell);
-            let dice = roll.map_or_else(String::new, |r| roll_dice(&r));
+            let dice = roll.map_or_else(String::new, |r| r.dice().to_string());
             let progress = view.own_spell_progress(spell).unwrap_or(0);
             let entry = Entry {
                 name: label(content.spell_phrase(def)),
@@ -482,22 +482,15 @@ fn roll_sources(count: RollCount) -> Option<String> {
     Some(ui_with(T::SOURCES, &args))
 }
 
-/// What a roll adds to the skill, as dice: `2d4+1`, or `(1d5+1)/2` where `gain` divides it.
-fn roll_dice(roll: &SkillRoll) -> String {
-    let dice = roll.dice();
-    match roll.divisor {
-        1 => dice.to_string(),
-        d => format!("({dice})/{d}"),
-    }
-}
-
-/// The dice explained, before the skill's own description: "Rolls 2d4+1: practice (25 marks)
-/// gives 1d5, one die up to 2d4 as your class's own skill, +1 as your race trains it."
+/// The dice explained, before the skill's own description: "Rolls 2d4+1: the marks that count at
+/// this value (12 of 37) give 1d5, one die up to 2d4 as your class's own skill, +1 as your race
+/// trains it."
 fn explain_roll(roll: &SkillRoll) -> String {
-    let marks = match roll.marks {
-        0 => ui(T::MARKS_NONE),
-        n => ui_with(T::MARKS, &[("n", Arg::Number(i64::from(n)))]),
-    };
+    let marks = ("marks", Arg::Number(i64::from(roll.marks)));
+    if roll.counted() == 0 {
+        let taken = ("taken", Arg::Number(i64::from(roll.taken)));
+        return ui_with(T::EXPLAIN_ONE, &[taken, marks]);
+    }
     // The clauses that apply, each empty when it does not: the sentence is one entry.
     let die = [("die", Arg::text(roll.die.to_string()))];
     let known = match (roll.known, roll.trade) {
@@ -510,24 +503,15 @@ fn explain_roll(roll: &SkillRoll) -> String {
         Some(RollBonus::Race) => ui(T::EXPLAIN_RACE),
         None => String::new(),
     };
-    let cap = ("cap", Arg::Number(i64::from(roll.divided_from)));
-    let halved = match roll.divisor {
-        1 => String::new(),
-        2 => ui_with(T::EXPLAIN_HALVED, &[cap]),
-        d => ui_with(
-            T::EXPLAIN_DIVIDED,
-            &[cap, ("by", Arg::Number(i64::from(d)))],
-        ),
-    };
     ui_with(
         T::EXPLAIN,
         &[
             ("dice", Arg::text(roll.dice().to_string())),
-            ("marks", Arg::text(marks)),
+            ("counted", Arg::Number(i64::from(roll.counted()))),
+            marks,
             ("practice", Arg::text(roll.practice.to_string())),
             ("known", Arg::text(known)),
             ("trained", Arg::text(trained)),
-            ("halved", Arg::text(halved)),
         ],
     )
 }

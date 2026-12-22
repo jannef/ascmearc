@@ -97,7 +97,7 @@ The column is the danger the step starts at.
 - **[A pit](traps.md#trap-pit)** hurts you in the fall, and you lose your next action climbing out.
   [Dodging](skills.md#skill-dodging) takes a little off the fall, but it always hurts at least 1.
   Trained in [Escape artist](skills.md#skill-escape-artist), the climb takes half that from 50 and
-  nothing from 100. Each climb trains Escape artist, and half the time
+  nothing from 100. Each climb trains Escape artist, and
   [Athletics](skills.md#skill-athletics) too, though Athletics does not shorten it.
 - **[An alarm](traps.md#trap-alarm)** rings a bell that every creature within
   [earshot](hearing.md#what-makes-noise) hears. Those who have [enemies](creatures.md#factions) come

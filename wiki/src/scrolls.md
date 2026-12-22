@@ -30,9 +30,9 @@ If you make it, the scroll works as described below. If you fail, you are told "
 swims before your eyes.". The [turn](time.md#what-takes-time) is spent, you keep the scroll, a
 [label](#unknown-scrolls) stays unknown, and nothing else happens. You may try again at once.
 
-Every check, made or failed, earns those trained in Decipher script a [training
-mark](skills.md#improving-a-skill) in it. Every scroll
-you read and use up, check or not, earns one more half the time. Reading a scroll trains no
+Every check, made or failed, earns those trained in Decipher script [training
+marks](skills.md#improving-a-skill) in it. Every scroll
+you read and use up, check or not, earns a few more. Reading a scroll trains no
 [Spellcraft](skills.md#skill-spellcraft): only casting does.
 
 {{#include generated/decipher-chances.md}}
@@ -48,7 +48,7 @@ After the ten minutes you make the same check as for reading, with the same rule
 spell you know is made out at once. If you make it,
 you learn the kind: every scroll of that kind shows by its name from now on, and you keep this
 one, unread. If you fail, the ten minutes are gone and the scroll stays a label. You may try
-again. Every check earns a [training mark](skills.md#improving-a-skill) in Decipher script, just as
+again. Every check earns [training marks](skills.md#improving-a-skill) in Decipher script, just as
 reading does.
 
 ## Unknown scrolls

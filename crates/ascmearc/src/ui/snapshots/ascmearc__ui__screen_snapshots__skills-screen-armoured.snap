@@ -6,7 +6,6 @@ expression: shown
  An iron helm does not go there.
 
 
-
       ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
       │                                                                                                 │
       │ Skills                                                                                          │
@@ -21,7 +20,7 @@ expression: shown
       │   Swim                3  ────                                                                   │
       │                                                                                                 │
       │ Weapons                                                                                         │
-      │   Long blades        20  ━───                                                                   │
+      │   Long blades        20  ────                                                                   │
       │   Shield bashing     10  ────                                                                   │
       │                                                                                                 │
       │ Armour                                                                                          │
@@ -34,6 +33,7 @@ expression: shown
       │                                                                                                 │
       │ Spells that ward: undead turned away, and hexes undone.                                         │
       │                                                                                                 │
+      │ The meter is your next roll's size; it falls as the skill itself rises.                         │
       │                                                                                                 │
       │ ↑↓ choose   A or Esc close                                                                      │
       └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

@@ -17,24 +17,24 @@ expression: shown
             ┌─ Level 2 · Skill rolls 4 ────────────────────────────────────────────────┐
             │                                                                          │
             │ Skills                                                                   │
-            │ > a  Concentration     17  ────  1d3                                     │
-            │   b  Decipher script   24  ────  1d3                                     │
-            │   c  Enchanting         6  ────  1d2                                     │
-            │   d  Evocation         32  ────  1d2+1                                   │
-            │   e  Heal               3  ────  1d2                                     │
-            │   f  Knowledge         20  ────  1d3                                     │
-            │   g  Spellcraft        18  ────  1d3                                     │
+            │ > a  Concentration     17  ────  +1                                      │
+            │   b  Decipher script   24  ────  +1                                      │
+            │   c  Enchanting         6  ────  +1                                      │
+            │   d  Evocation         32  ────  +1                                      │
+            │   e  Heal               3  ────  +1                                      │
+            │   f  Knowledge         20  ────  +1                                      │
+            │   g  Spellcraft        18  ────  +1                                      │
             │ Weapons                                                                  │
-            │   h  Staves            10  ────  1d2+1                                   │
+            │   h  Staves            10  ────  +1                                      │
             │ Fighting styles                                                          │
-            │   i  Sniper            10  ────  1d2+1                                   │
+            │   i  Sniper            10  ────  +1                                      │
             │ Spells                                                                   │
-            │   j  Magic missile     10  ────  1d2                                     │
+            │   j  Magic missile     10  ────  +1                                      │
             │                                                                          │
             │ 4 skill rolls a level: base 2, race 1, Intelligence 1                    │
             │                                                                          │
-            │ Rolls 1d3: practice (no marks) gives 1d2, one die up to 1d3 as your      │
-            │ class's own skill. Keeping your mind on the task, whatever happens       │
+            │ Adds 1: at this value the first 42 marks count for nothing, and the      │
+            │ skill has gathered 0. Keeping your mind on the task, whatever happens    │
             │ around you: your mana comes back faster, and your pool runs a little     │
             │ deeper.                                                                  │
             │                                                                          │

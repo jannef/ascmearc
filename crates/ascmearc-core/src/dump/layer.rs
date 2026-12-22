@@ -126,7 +126,7 @@ pub enum Layer {
     /// Not a map: the player's progression: the choices a level still asks
     /// for (`due level 3: 3 skill rolls, 1 talent`), where a level's skill rolls come from
     /// (`rolls a level 3 (class 2, race 1, intelligence 0, talents 0)`) and the dice a roll on
-    /// each trained skill adds (`roll dice athletics 1d3, balance +2`; `/2` past the soft cap),
+    /// each trained skill adds (`roll dice athletics 1d3, balance +2`),
     /// the talents they may take now by id with the choices
     /// each may be taken for (`takeable healthy, weapon_focus:{bows,slings}`), and the creature
     /// types whose first kill has paid (`discovered kobold, rat`), the animal types a

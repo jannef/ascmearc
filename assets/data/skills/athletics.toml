@@ -6,10 +6,10 @@ kind = "rules"
 # Marked by kicks, and now and then by acting under a load that slows and by journeys on the
 # overworld, so the speed below grows with plain play.
 mark = [
-    { on = "kick", chance = 20 },
-    { on = "climb", chance = 50 },
-    { on = "burdened", chance = 5 },
-    { on = "travel", chance = 5 },
+    { on = "kick", chance = 80 },
+    { on = "climb", chance = 250 },
+    { on = "burdened", chance = 12 },
+    { on = "travel", chance = 20 },
 ]
 # Kicking a door in: added to the Strength the kick is rolled against, +8 at 100
 # (a closed door: 33 % at Strength 10 becomes 60 %), +12 at 200. Speed: percent quicker in

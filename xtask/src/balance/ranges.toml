@@ -539,136 +539,136 @@ from = "measured 43.8 (2026-12-05, 200 seeds), above the plain stipend's; no des
 # 255 held to it.
 
 [growth_fighter_long_blades_l5]
-range = [52, 64]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [38, 46]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 42.2"
 
 [growth_fighter_long_blades_l10]
 range = [74, 90]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 82.0"
 
 [growth_fighter_long_blades_l25]
-range = [106, 130]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [102, 125]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 113.7"
 
 [growth_fighter_long_blades_l45]
-range = [139, 169]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [120, 147]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 133.7"
 
 [growth_fighter_sword_and_board_l5]
-range = [59, 73]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [35, 43]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 38.7"
 
 [growth_fighter_sword_and_board_l10]
-range = [83, 101]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [75, 91]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 83.0"
 
 [growth_fighter_sword_and_board_l25]
-range = [123, 151]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [114, 139]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 126.5"
 
 [growth_fighter_sword_and_board_l45]
-range = [177, 217]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [150, 183]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 166.5"
 
 [growth_fighter_long_blades_step_l1_10]
-range = [5.5, 6.9]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [2.7, 4.1]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 3.4"
 
 [growth_fighter_long_blades_step_l11_25]
-range = [7.3, 8]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [0, 1.4]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.7"
 
 [growth_fighter_long_blades_step_l26_45]
-range = [7.3, 8]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [0, 0.7]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.0"
 
 [growth_thief_stealth_l5]
-range = [39, 49]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [32, 39]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 35.3"
 
 [growth_thief_stealth_l10]
-range = [80, 98]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [69, 84]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 76.6"
 
 [growth_thief_stealth_l25]
-range = [172, 210]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [102, 125]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 113.2"
 
 [growth_thief_stealth_l45]
-range = [229, 255]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [120, 147]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 133.2"
 
 [growth_thief_daggers_l5]
-range = [58, 70]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [28, 35]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 31.5"
 
 [growth_thief_daggers_l10]
-range = [78, 96]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [58, 71]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 64.4"
 
 [growth_thief_daggers_l25]
-range = [114, 140]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [110, 134]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 122.1"
 
 [growth_thief_daggers_l45]
-range = [167, 205]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [146, 179]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 162.6"
 
 [growth_thief_stealth_step_l1_10]
-range = [3.1, 4.5]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [2.3, 3.7]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 3.0"
 
 [growth_thief_stealth_step_l11_25]
-range = [7.1, 8]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [0.1, 1.5]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.8"
 
 [growth_thief_stealth_step_l26_45]
-range = [7.3, 8]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [0, 0.7]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.0"
 
 [growth_caster_spellcraft_l5]
-range = [32, 42]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [22, 27]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 24.1"
 
 [growth_caster_spellcraft_l10]
-range = [62, 76]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [44, 53]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 48.5"
 
 [growth_caster_spellcraft_l25]
-range = [143, 175]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [98, 120]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 109.2"
 
 [growth_caster_spellcraft_l45]
-range = [229, 255]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [116, 142]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 129.2"
 
 [growth_caster_sniper_l5]
-range = [51, 63]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [23, 29]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 26.0"
 
 [growth_caster_sniper_l10]
-range = [76, 92]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [51, 63]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 56.9"
 
 [growth_caster_sniper_l25]
-range = [119, 145]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [114, 140]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 126.9"
 
 [growth_caster_sniper_l45]
-range = [178, 218]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [163, 200]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 181.5"
 
 [growth_caster_spellcraft_step_l1_10]
-range = [1.5, 2.9]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [0.4, 1.8]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 1.1"
 
 [growth_caster_spellcraft_step_l11_25]
-range = [4.6, 6.0]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [1.1, 2.5]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 1.8"
 
 [growth_caster_spellcraft_step_l26_45]
-range = [7.2, 8]
-from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+range = [0, 0.7]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.0"
 
 # The snow on open ground on a date of the winter, cm: today's measured mean (200 seeds,
 # Helsinki's climate) ± a band for the seeds' scatter.
@@ -706,48 +706,48 @@ range = [0, 2]
 from = "gone before the warm months (the season's reckoning starts bare)"
 
 [growth_mage_spellcraft_l5]
-range = [31, 41]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [22, 26]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 24.0"
 
 [growth_mage_spellcraft_l10]
-range = [62, 76]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [44, 54]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 48.7"
 
 [growth_mage_spellcraft_l25]
-range = [143, 175]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [98, 120]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 109.1"
 
 [growth_mage_spellcraft_l45]
-range = [229, 255]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [116, 142]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 129.1"
 
 [growth_mage_magic_missile_l5]
-range = [48, 58]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [37, 45]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 41.1"
 
 [growth_mage_magic_missile_l10]
-range = [107, 131]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [76, 93]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 84.8"
 
 [growth_mage_magic_missile_l25]
-range = [230, 255]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [122, 148]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 135.0"
 
 [growth_mage_magic_missile_l45]
-range = [229, 255]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [171, 209]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 189.6"
 
 [growth_mage_spellcraft_step_l1_10]
-range = [1.5, 2.9]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [0.4, 1.8]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 1.1"
 
 [growth_mage_spellcraft_step_l11_25]
-range = [4.6, 6]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [1.1, 2.5]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 1.8"
 
 [growth_mage_spellcraft_step_l26_45]
-range = [7.2, 8]
-from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+range = [0, 0.7]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.0"
 
 # The conifers' (pines' and spruces') share of the trees a land grows, percent: the woods are mostly
 # conifers, as Finland's are (about 80 %), leafy trees in young stands, at the edges, and here and
@@ -816,3 +816,47 @@ from = "target Mistmoon 13 to 30; measured, #3543, 20 seeds, ten prototypes, spr
 [leaves_bare_day_latest]
 range = [285, 299]
 from = "target bare by Mistmoon 30; measured, #3543, 20 seeds, latest prototype, spread 30: 293.1 (Mistmoon 24), latest 294"
+
+[growth_tinker_disable_device_l5]
+range = [20, 25]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 22.7"
+
+[growth_tinker_disable_device_l10]
+range = [25, 31]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 27.8"
+
+[growth_tinker_disable_device_l25]
+range = [73, 89]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 81.2"
+
+[growth_tinker_disable_device_l45]
+range = [106, 130]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 117.9"
+
+[growth_tinker_listen_l5]
+range = [24, 29]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 26.4"
+
+[growth_tinker_listen_l10]
+range = [56, 68]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 62.2"
+
+[growth_tinker_listen_l25]
+range = [109, 134]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 121.5"
+
+[growth_tinker_listen_l45]
+range = [146, 178]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 162.0"
+
+[growth_tinker_disable_device_step_l1_10]
+range = [0, 0.7]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.0"
+
+[growth_tinker_disable_device_step_l11_25]
+range = [0.5, 1.9]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 1.2"
+
+[growth_tinker_disable_device_step_l26_45]
+range = [0, 1.1]
+from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.4"

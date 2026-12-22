@@ -90,6 +90,7 @@ It takes no time. Press `@` or `Esc` to close it, or `A` for your skills.
 your [weapon skills](weapon-skills.md), and your [fighting styles](fighting-styles.md) (the
 [caster styles](schools.md#caster-styles) among them). Each shows its value and a small meter of how
 practised it is, which is how big its next [roll at a level-up](skills.md#improving-a-skill) will be.
+The meter falls as the skill rises, for a [higher skill needs more practice](skills.md#why-a-high-skill-grows-slowly).
 A `•` after the meter marks the styles you fight or cast in now. `W` opens the same screen at your
 weapon skills. Pick a row with the arrow keys; a skill's row tells what it does. It takes no time.
 Press `A`, `W`, or `Esc` to close it.

@@ -1,9 +1,10 @@
 //! Skill rolls at level-up: every level gives everyone's base, the race's, and
 //! Intelligence's rolls, refused around until spent; each throws the die the skill's marks set
-//! on the ladder (one step up for a known-for skill, +1 for a class's or race's other skill),
+//! on the ladder, less what the value takes (one step up for a known-for skill, +1 for a class's or race's other skill),
 //! spends half the marks, and draws from the levels stream only; replays and saves agree.
 
 use crate::character::CharacterSpec;
+use crate::dice::Dice;
 use crate::skills::Trained;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::draws;
@@ -118,36 +119,75 @@ fn shown(character: &str, id: &str, value: u8, marks: u8) -> SkillRoll {
     w.perception().skill_roll(skill).expect("trained")
 }
 
+/// The one rule of diminishing returns: two and a half marks for each point of value do not
+/// count, what is left sets the die on the ladder, and with nothing left a roll adds exactly 1, no
+/// class's gift with it. The same for a skill, a weapon skill, and a spell.
+#[test]
+fn marks_less_two_and_a_half_times_the_value_set_the_die() {
+    let content: &Content = &BUILTIN;
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
+    let w = World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec));
+    let character = w.expect("world").state.character.clone();
+    let stealth = SkillRef::Skill(content.skill_id("stealth").expect("a skill"));
+    let known = SkillRef::Skill(content.skill_id("athletics").expect("a skill"));
+    let daggers = content.weapon_skills().id("daggers").expect("a skill");
+    let frost = SkillRef::Spell(content.spell_id("frost").expect("a spell"));
+    let ladder = content.ladder();
+    for (marks, value, counted) in [
+        (100, 0, 100),
+        (100, 20, 50),
+        (100, 40, 0),
+        (100, 60, 0),
+        (255, 100, 5),
+        (255, 101, 3),
+        (255, 102, 0),
+        (255, 255, 0),
+        (0, 0, 0),
+    ] {
+        let dice = |skill| {
+            let trained = Trained { value, marks };
+            let none = (&[][..], &[][..], None);
+            skill_roll(content, character.as_ref(), none, skill, trained).dice()
+        };
+        let step = ladder.step(counted);
+        let (plain, up) = match counted {
+            0 => (Dice::fixed(1), Dice::fixed(1)),
+            _ => (ladder.die(step), ladder.die(step + 1)),
+        };
+        for skill in [stealth, SkillRef::Weapon(daggers), frost] {
+            assert_eq!(dice(skill), plain, "{marks} marks at {value}: {skill:?}");
+        }
+        assert_eq!(dice(known), up, "{marks} marks at {value}, known for");
+    }
+}
+
 #[test]
 fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
     let dice = |c: &str, id: &str, value: u8, marks: u8| {
         let roll = shown(c, id, value, marks);
-        (roll.dice().to_string(), roll.bonus, roll.divisor == 2)
+        (roll.dice().to_string(), roll.bonus)
     };
     let w = "human,warrior";
-    assert_eq!(dice(w, "stealth", 10, 0), ("1d2".into(), None, false));
-    assert_eq!(dice(w, "athletics", 10, 0), ("1d3".into(), None, false));
-    let balance = dice(w, "balance", 10, 0);
-    assert_eq!(balance, ("1d2+1".into(), Some(RollBonus::Class), false));
-    let search = dice("dwarf,warrior", "search", 10, 0);
-    assert_eq!(search, ("1d2+1".into(), Some(RollBonus::Race), false));
-    let stealth = dice("halfling,thief", "stealth", 10, 0);
-    assert_eq!(stealth, ("1d3+1".into(), Some(RollBonus::Race), false));
-    assert_eq!(dice(w, "stealth", 10, 50), ("3d3".into(), None, false));
-    let athletics = shown(w, "athletics", 10, 50);
+    assert_eq!(dice(w, "stealth", 0, 1), ("1d2".into(), None));
+    assert_eq!(dice(w, "athletics", 0, 1), ("1d3".into(), None));
+    let balance = dice(w, "balance", 0, 1);
+    assert_eq!(balance, ("1d2+1".into(), Some(RollBonus::Class)));
+    let search = dice("dwarf,warrior", "search", 0, 1);
+    assert_eq!(search, ("1d2+1".into(), Some(RollBonus::Race)));
+    let stealth = dice("halfling,thief", "stealth", 0, 1);
+    assert_eq!(stealth, ("1d3+1".into(), Some(RollBonus::Race)));
+    assert_eq!(dice(w, "stealth", 0, 50), ("3d3".into(), None));
+    let athletics = shown(w, "athletics", 0, 50);
     assert_eq!(
         (athletics.practice, athletics.known),
         ("3d3".parse().unwrap(), true)
     );
     assert_eq!(athletics.die.to_string(), "3d4");
-    assert_eq!(dice(w, "stealth", 100, 255), ("4d5".into(), None, true));
-    // What the rule rolls stays within the dice shown (halved past the soft cap).
-    for (id, value, marks) in [("athletics", 10, 50), ("stealth", 100, 255)] {
+    assert_eq!(dice(w, "balance", 200, 255), ("+1".into(), None));
+    // What the rule rolls stays within the dice shown.
+    for (id, value, marks) in [("athletics", 0, 50), ("stealth", 200, 255)] {
         let roll = shown(w, id, value, marks);
-        let (mut low, mut high) = (roll.dice().min(), roll.dice().max());
-        if roll.divisor == 2 {
-            (low, high) = ((low + 1) / 2, (high + 1) / 2);
-        }
+        let (low, high) = (roll.dice().min(), roll.dice().max());
         let (got_low, got_high) = gains(w, id, value, marks, 12);
         assert!(
             i32::from(got_low) >= low && i32::from(got_high) <= high,
@@ -257,28 +297,15 @@ fn least(dice: &crate::dice::Dice) -> i32 {
 #[test]
 fn a_roll_adds_what_its_dice_roll() {
     // 50 marks on stealth: 3d3.
-    assert_eq!(gain_at("stealth", 10, 50, most), 9);
-    assert_eq!(gain_at("stealth", 10, 50, least), 3);
-}
-
-#[test]
-fn past_the_soft_cap_a_roll_adds_half_rounded_up() {
-    // 4d5 (4 to 20) is 2 to 10.
-    assert_eq!(gain_at("stealth", 100, 255, most), 10);
-    assert_eq!(gain_at("stealth", 100, 255, least), 2);
-}
-
-#[test]
-fn far_past_the_soft_cap_a_roll_adds_one() {
-    assert_eq!(gain_at("stealth", 150, 0, most), 1);
-    assert_eq!(gain_at("stealth", 150, 0, least), 1);
+    assert_eq!(gain_at("stealth", 0, 50, most), 9);
+    assert_eq!(gain_at("stealth", 0, 50, least), 3);
 }
 
 #[test]
 fn a_roll_spends_half_the_marks_and_draws_from_the_levels_stream_only() {
     let mut w = world("human,warrior");
     reach(&mut w, 2);
-    set(&mut w, "athletics", 20, 50);
+    set(&mut w, "athletics", 0, 50);
     let gameplay = draws(&w);
     let training = w.state.training.clone();
     let levels = w.state.levels_rng.clone();
@@ -292,11 +319,15 @@ fn a_roll_spends_half_the_marks_and_draws_from_the_levels_stream_only() {
         w.state.levels_rng, levels,
         "the rolls drew from the levels stream"
     );
-    // The meter shows the ladder step: 12 marks is 1d5, a quarter.
-    let view = w.perception();
-    let own = view.own_skills();
-    let athletics = own.iter().find(|s| s.skill == skill(&w, "athletics"));
-    assert_eq!(athletics.map(|s| s.progress), Some(1));
+    // The meter shows the ladder step of the marks that count: 12 is 1d5, a quarter; none at 20.
+    let meter = |w: &World| {
+        let own = w.perception().own_skills();
+        (own.iter().find(|s| s.skill == skill(w, "athletics"))).map(|s| s.progress)
+    };
+    set(&mut w, "athletics", 0, 12);
+    assert_eq!(meter(&w), Some(1));
+    set(&mut w, "athletics", 20, 12);
+    assert_eq!(meter(&w), Some(0));
 }
 
 #[test]

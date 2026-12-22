@@ -7,7 +7,7 @@ use ascmearc_core::burden::Burden;
 use ascmearc_core::check::{CONTEST_WAYS, contest_ways, ways};
 use ascmearc_core::content::{Content, OptionalSkill, RecipeCount, Stance, TalentEffect, Trait};
 use ascmearc_core::dice::Dice;
-use ascmearc_core::skills::{Effect, SkillId, Use};
+use ascmearc_core::skills::{Effect, MOST_MARKS, SkillId, Use};
 use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::{CraftEffect, StealthEffect};
 use std::fmt::Write as _;
@@ -22,6 +22,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("skill-resist.md", skill_resist),
     ("skill-grants.md", skill_grants),
     ("skill-ladder.md", skill_ladder),
+    ("skill-drag.md", skill_drag),
     ("skill-rolls.md", skill_rolls),
     ("noticing.md", noticing),
     ("stealing.md", stealing),
@@ -961,6 +962,24 @@ pub(super) fn skill_ladder(content: &Content) -> String {
             average(die),
             average(up)
         );
+    }
+    out
+}
+
+/// How many marks do not count at each value ([`ascmearc_core::skills::RollRules::taken`]), and
+/// the die full marks still give there.
+fn skill_drag(content: &Content) -> String {
+    let (rules, ladder) = (content.skill_rolls(), content.ladder());
+    let mut out = String::from(
+        "| Value | Marks that do not count | A roll with full marks (255) |\n|---:|---:|---|\n",
+    );
+    for value in (0..=100).step_by(10).chain([102]) {
+        let taken = rules.taken(value);
+        let die = match MOST_MARKS - taken {
+            0 => Dice::fixed(1).to_string(),
+            left => ladder.die(ladder.step(left)).to_string(),
+        };
+        let _ = writeln!(out, "| {value} | {taken} | `{die}` |");
     }
     out
 }

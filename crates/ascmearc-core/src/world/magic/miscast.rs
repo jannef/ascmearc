@@ -26,7 +26,8 @@
 //!   [`World::teleport_away`], stat marks, a [`Drain`] (`times` over, each its
 //!   own draw and check), stat damage that mends (`miscast_stat_damage`), a summon beside the
 //!   caster, harm through [`World::resisted`] and [`World::hurt`], the mana refunded, the spell
-//!   again ([`Cast::by_creature`]: already paid), a swap of places (a creature's never with the
+//!   again (already paid, aimed as it was: [`Cast::echo`], [`Cast::by_creature`]), a swap of
+//!   places (a creature's never with the
 //!   player), a boon on someone near, a thunderclap's sound of the entry's loudness on the
 //!   caster's cell ([`World::sound_at`]), a zone around the caster (`zone.rs`; none on the
 //!   overworld), the spell's value lost or the spell forgotten (`forget.rs`), and a Pit opened

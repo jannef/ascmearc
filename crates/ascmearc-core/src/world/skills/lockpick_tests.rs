@@ -287,13 +287,7 @@ fn a_failed_try_at_a_trapped_lock_sets_nothing_off() {
 
 #[test]
 fn trying_trains_open_lock() {
-    let mut w = hall()
-        .edit(
-            "skills",
-            "mark = [{ on = \"pick\", chance = 20 }]",
-            "mark = [{ on = \"pick\", chance = 100 }]",
-        )
-        .world();
+    let mut w = hall().world();
     train(&mut w, 30);
     let id = open_lock(&w);
     w.apply(&Action::PickLock(Dir::E));

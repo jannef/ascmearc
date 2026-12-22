@@ -3,7 +3,7 @@ id = "jewelcraft"
 name = "Jewelcraft"
 description = "Cutting and setting gems, and the working of stone and amber."
 kind = "action"
-mark = [{ on = "craft", chance = 100 }, { on = "salvage", chance = 100 }]
+mark = [{ on = "craft", chance = 500 }, { on = "salvage", chance = 400 }]
 # Its craft (docs/dev/items.md; salvage.toml; the jeweller's recipes, data/recipes/jewelcraft/):
 # added to the check of salvaging a gem, jade, or amber, and of cutting a gem, +8 at 100, +12 at
 # 200, read for this skill alone.

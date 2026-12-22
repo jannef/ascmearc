@@ -239,12 +239,12 @@ fn marks_fall_on_steps_in_the_water_and_never_on_wade() {
     let mut w = pool()
         .edit(
             "skills",
-            "{ on = \"stroke\", chance = 25 }",
+            "{ on = \"stroke\", chance = 60 }",
             "{ on = \"stroke\", chance = 100 }",
         )
         .edit(
             "skills",
-            "{ on = \"wade\", chance = 10 }",
+            "{ on = \"wade\", chance = 25 }",
             "{ on = \"wade\", chance = 100 }",
         )
         .seed(3)

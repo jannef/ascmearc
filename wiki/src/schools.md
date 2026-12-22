@@ -50,8 +50,8 @@ You can learn and cast every spell without its school skill. You only lack the b
 
 A school skill is like any other skill: you have it only if your class (or your background)
 gives it to you, and it grows when you [improve it](skills.md#improving-a-skill). Casting a
-spell of its school trains it one time in four (a spell that fizzles does not), and reading a
-grimoire of its school to the end always does. Spells of other schools never train it.
+spell of its school trains it four times in five (a spell that fizzles does not), and reading a
+grimoire of its school to the end trains it more. Spells of other schools never train it.
 
 A wizard learns the school skills faster: with
 [Arcane training](class-wizard.md#talent-arcane-training), each training mark a school skill

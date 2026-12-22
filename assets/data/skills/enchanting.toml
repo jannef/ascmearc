@@ -8,7 +8,7 @@ kind = "action"
 # 200), beside Appraise's look at anything. Marks: every salvage that made a check on a magic item's
 # affixes (rules/enchanting.toml), and every enchanting recipe worked to its end
 # (data/recipes/enchanting/), whatever came of either.
-mark = [{ on = "craft", chance = 100 }, { on = "salvage", chance = 100 }]
+mark = [{ on = "craft", chance = 500 }, { on = "salvage", chance = 400 }]
 # Its craft (docs/dev/items.md; the enchanter's recipes): added to the Willpower check of an
 # enchanting recipe and of salvage's affix checks, +8 at 100, +12 at 200, read for this skill
 # alone. Its reach, `enchant_level`: the item level an enchanting recipe rolls its affixes at
