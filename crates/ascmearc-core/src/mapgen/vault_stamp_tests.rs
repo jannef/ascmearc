@@ -196,7 +196,12 @@ fn hosts() -> Vec<Host> {
             None => vec![String::new()],
         };
         for growth in &growths {
-            for outline in &outlines {
+            // A cave grown from regions has no outline but the box.
+            let regions = growth.contains("regions");
+            for outline in outlines
+                .iter()
+                .filter(|o| !regions || o.contains("round = 0"))
+            {
                 let generator = format!("kind = \"{kind}\", {forced}{growth}{outline}");
                 let n = hosts.len();
                 hosts.push(Host { n, generator, size });
@@ -207,12 +212,13 @@ fn hosts() -> Vec<Host> {
 }
 
 /// The ways a cave grows ([`Growth`]).
-const GROWTHS: [Growth; 2] = [Growth::Automata, Growth::Branching];
+const GROWTHS: [Growth; 3] = [Growth::Automata, Growth::Branching, Growth::Regions];
 
 fn growth_name(growth: Growth) -> &'static str {
     match growth {
         Growth::Automata => "automata",
         Growth::Branching => "branching",
+        Growth::Regions => "regions",
     }
 }
 

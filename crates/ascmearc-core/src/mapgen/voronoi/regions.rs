@@ -1,14 +1,15 @@
-//! The physics of a voronoi floor: every room asks for a shape and a size and holds a region of
-//! the floor, the cells nearest it, and the regions push each other about until each holds its
-//! room. The steps, once the first regions are drawn:
+//! The physics of a voronoi floor, of rooms or of caves ([`super::caves`]): every room asks for a
+//! shape and a size, every cave for a number of cells, and holds a region of the floor, the cells
+//! nearest it, and the regions push each other about until each holds what it asks for. The steps
+//! ([`Floor::settle`]), once the first regions are drawn:
 //!
-//! 1. A region that cannot hold its room grows, and one with ground to spare shrinks. A point
-//!    drifts to the middle of its region. A stair's room never moves; a hand-made room slides,
-//!    pushed by the small regions beside it, and never into another or a stair.
-//! 2. A room whose region stays too small asks for less every few steps: narrower, lower, at last
-//!    3×3, and an ordinary one that finds no place even so is dropped. The ground round a stair
-//!    always holds 3×3, so this ends.
-//! 3. It stops at the first step where every room fits, so the floor stays as uneven as it can.
+//! 1. A region that is too small grows, and one with ground to spare shrinks. A point drifts to
+//!    the middle of its region. A stair's never moves; a hand-made room slides, pushed by the
+//!    small regions beside it, and never into another or a stair.
+//! 2. What does not fit asks for less every few steps (a room: narrower, lower, at last 3×3), and
+//!    where even the least finds no place it is dropped, unless it holds a stair. The ground round
+//!    a stair always holds the least, so this ends.
+//! 3. It stops at the first step where everything fits, so the floor stays as uneven as it can.
 //!
 //! A room keeps one cell inside its region on every side of its walls, so two cells of rock at
 //! least lie between any two rooms, and a corridor finds its way round every one of them.
@@ -49,20 +50,20 @@ pub(super) struct Wish {
     pub h: i32,
 }
 
-/// A room with its region: round a stair, which pins it, or a point that drifts.
+/// What asks for `W` with its region: round a stair, which pins it, or a point that drifts.
 #[derive(Clone, Debug)]
-struct Site {
-    stair: Option<Pos>,
+pub(super) struct Site<W> {
+    pub stair: Option<Pos>,
     /// In [`SUB`]ths of a cell.
     x: i32,
     y: i32,
     reach: i32,
-    wish: Wish,
+    pub wish: W,
     /// Steps it did not fit.
     age: i32,
 }
 
-/// What the physics settled on.
+/// What the physics settled on for a floor of rooms.
 pub(super) struct Settled {
     /// Where each hand-made room stands, in the order given.
     pub boxes: Vec<Rect>,
@@ -86,6 +87,12 @@ pub(super) fn hall(p: Pos) -> Rect {
     Rect::new(p.x, p.y, 1, 1).grown(2)
 }
 
+/// A point anywhere on a floor of `size`, in [`SUB`]ths of a cell.
+pub(super) fn anywhere(rng: &mut Rng, (w, h): (i32, i32)) -> (i32, i32) {
+    let x = rng.range(2 * SUB, (w - 3) * SUB);
+    (x, rng.range(2 * SUB, (h - 3) * SUB))
+}
+
 /// Settles the floor of `size` cells: the given `stairs`, each with the room it asks for, the
 /// hand-made `boxes` where they first stand, and `rooms` more. `even` rounds first spread the
 /// points out.
@@ -95,84 +102,56 @@ pub(super) fn settle(
     (stairs, boxes, rooms): (&[(Pos, Wish)], &[Rect], &[Wish]),
     even: u32,
 ) -> Settled {
-    let (w, h) = size;
-    let mut sites: Vec<Site> = Vec::new();
-    for &(p, wish) in stairs {
-        sites.push(Site {
-            stair: Some(p),
-            x: p.x * SUB,
-            y: p.y * SUB,
-            reach: 0,
-            wish,
-            age: 0,
-        });
-    }
-    for &wish in rooms {
-        sites.push(Site {
-            stair: None,
-            x: rng.range(2 * SUB, (w - 3) * SUB),
-            y: rng.range(2 * SUB, (h - 3) * SUB),
-            reach: 0,
-            wish,
-            age: 0,
-        });
-    }
-    let mut floor = Floor {
-        size,
-        halls: stairs.iter().map(|(p, _)| hall(*p)).collect(),
-        boxes: (boxes.iter())
-            .map(|b| (b.x * SUB, b.y * SUB, b.w, b.h))
-            .collect(),
-        sites,
-    };
+    let points = (rooms.iter()).map(|&wish| (anywhere(rng, size), 0, wish));
+    let points = points.collect();
+    let mut floor = Floor::new(size, (stairs, boxes, points));
     for _ in 0..even {
         let owner = floor.regions();
         floor.drift(&owner);
         floor.make_way();
     }
-    loop {
-        let owner = floor.regions();
-        // Every place each room fits, its walls and the rock round them inside its region.
-        let mut places: Vec<Vec<Pos>> = vec![Vec::new(); floor.sites.len()];
-        floor.places(&owner, (0, 0), |i, at| places[i].push(at));
-        let bad: Vec<bool> = places.iter().map(Vec::is_empty).collect();
-        if !bad.contains(&true) {
-            let rooms = (floor.sites.iter().zip(&places))
-                .map(|(s, places)| {
-                    let at = places[rng.index(places.len())];
-                    s.room(at)
-                })
-                .collect();
-            return Settled {
-                boxes: (0..boxes.len()).map(|i| floor.box_at(i)).collect(),
-                rooms,
-                owner,
-            };
-        }
-        let mut roomy = vec![false; floor.sites.len()];
-        floor.places(&owner, (2, 1), |i, _| roomy[i] = true);
-        floor.push_boxes(&bad);
-        floor.drift(&owner);
-        floor.make_way();
-        for ((s, bad), roomy) in floor.sites.iter_mut().zip(&bad).zip(roomy) {
-            if *bad {
-                s.reach += GROW;
-                s.age += 1;
-                if s.age % PATIENCE == 0 && s.least() && s.stair.is_none() {
-                    s.age = -1;
-                } else if s.age % PATIENCE == 0 {
-                    s.ask_less();
-                }
-            } else if roomy {
-                s.reach -= SHRINK;
-            }
-        }
-        // Dropped: there was no room for it at all.
-        floor.sites.retain(|s| s.age >= 0);
+    let fit = |floor: &Floor<Wish>, owner: &Grid<u16>| {
+        let mut fit = vec![(false, false); floor.sites.len()];
+        floor.places(owner, (0, 0), |i, _| fit[i].0 = true);
+        floor.places(owner, (2, 1), |i, _| fit[i].1 = true);
+        fit
+    };
+    let owner = floor.settle(fit, |s| {
+        let keep = !s.least() || s.stair.is_some();
+        s.ask_less();
+        keep
+    });
+    // Every place each room fits, its walls and the rock round them inside its region.
+    let mut places: Vec<Vec<Pos>> = vec![Vec::new(); floor.sites.len()];
+    floor.places(&owner, (0, 0), |i, at| places[i].push(at));
+    let rooms = (floor.sites.iter().zip(&places))
+        .map(|(s, places)| s.room(places[rng.index(places.len())]))
+        .collect();
+    Settled {
+        boxes: (0..boxes.len()).map(|i| floor.box_at(i)).collect(),
+        rooms,
+        owner,
     }
 }
 
-impl Site {
+/// The cell such a point lies in.
+pub(super) fn cell((x, y): (i32, i32)) -> Pos {
+    Pos::new(x / SUB, y / SUB)
+}
+
+/// How far a region of `cells` cells reaches, were it round.
+pub(super) fn reach(cells: i32) -> i32 {
+    (cells * ACROSS * DOWN * 100 / 314).isqrt() * SUB
+}
+
+impl<W> Site<W> {
+    /// The cell its point lies in.
+    pub fn cell(&self) -> Pos {
+        cell((self.x, self.y))
+    }
+}
+
+impl Site<Wish> {
     /// Whether it asks for the least a room may be.
     fn least(&self) -> bool {
         self.wish.w <= 3 && self.wish.h <= 3
@@ -204,17 +183,115 @@ impl Site {
 }
 
 /// The floor between two steps.
-struct Floor {
+pub(super) struct Floor<W> {
     size: (i32, i32),
     /// The stairs' least rooms.
     halls: Vec<Rect>,
     /// The hand-made rooms: a corner in [`SUB`]ths of a cell, and the size in cells.
     boxes: Vec<(i32, i32, i32, i32)>,
-    sites: Vec<Site>,
+    pub sites: Vec<Site<W>>,
 }
 
-impl Floor {
-    fn box_at(&self, i: usize) -> Rect {
+impl Floor<Wish> {
+    /// Calls `found` with every site and place where the room it asks for, `more` cells wider and
+    /// taller, lies inside its region with its walls and a cell of rock round them; a stair's only
+    /// where the stair is inside. The place is the corner of that rock.
+    fn places(&self, owner: &Grid<u16>, more: (i32, i32), mut found: impl FnMut(usize, Pos)) {
+        let (w, h) = self.size;
+        let first = self.boxes.len();
+        let need: Vec<(i32, i32)> = (self.sites.iter())
+            .map(|s| (s.wish.w + 4 + more.0, s.wish.h + 4 + more.1))
+            .collect();
+        // For each column, whose cells end a long enough run along the row, and in how many rows
+        // one after the other.
+        let mut down = vec![(NOBODY, 0); w as usize];
+        for y in 1..h - 1 {
+            let mut run = (NOBODY, 0);
+            for x in 1..w - 1 {
+                let o = owner[Pos::new(x, y)];
+                run = (o, if run.0 == o { run.1 + 1 } else { 1 });
+                let column = &mut down[x as usize];
+                let Some(i) = usize::from(o).checked_sub(first) else {
+                    *column = (NOBODY, 0);
+                    continue;
+                };
+                let (nw, nh) = need[i];
+                if run.1 < nw {
+                    *column = (NOBODY, 0);
+                    continue;
+                }
+                *column = (o, if column.0 == o { column.1 + 1 } else { 1 });
+                let at = Pos::new(x - nw + 1, y - nh + 1);
+                let inner = Rect::new(at.x + 2, at.y + 2, nw - 4, nh - 4);
+                if column.1 >= nh && self.sites[i].stair.is_none_or(|s| inner.contains(s)) {
+                    found(i, at);
+                }
+            }
+        }
+    }
+}
+
+/// What a floor starts from: the stairs, each with what is asked for round it, the hand-made rooms
+/// where they first stand, and points in [`SUB`]ths of a cell with their first reach.
+type Start<'a, W> = (&'a [(Pos, W)], &'a [Rect], Vec<((i32, i32), i32, W)>);
+
+impl<W: Copy> Floor<W> {
+    pub fn new(size: (i32, i32), (stairs, boxes, points): Start<W>) -> Self {
+        let site = |stair, (x, y), reach, wish| Site {
+            stair,
+            x,
+            y,
+            reach,
+            wish,
+            age: 0,
+        };
+        let round = (stairs.iter()).map(|&(p, w)| site(Some(p), (p.x * SUB, p.y * SUB), 0, w));
+        let points = points.into_iter().map(|(at, r, w)| site(None, at, r, w));
+        Self {
+            size,
+            halls: stairs.iter().map(|(p, _)| hall(*p)).collect(),
+            boxes: (boxes.iter())
+                .map(|b| (b.x * SUB, b.y * SUB, b.w, b.h))
+                .collect(),
+            sites: round.chain(points).collect(),
+        }
+    }
+
+    /// The steps, until everything fits: `fit` says of each site whether its region holds what it
+    /// asks for, and whether it has ground to spare; `less` makes one that waited ask for less, or
+    /// drops it (`false`). Whose region each cell is at the end.
+    pub fn settle(
+        &mut self,
+        fit: impl Fn(&Self, &Grid<u16>) -> Vec<(bool, bool)>,
+        less: impl Fn(&mut Site<W>) -> bool,
+    ) -> Grid<u16> {
+        loop {
+            let owner = self.regions();
+            let fit = fit(self, &owner);
+            let bad: Vec<bool> = fit.iter().map(|(fits, _)| !fits).collect();
+            if !bad.contains(&true) {
+                return owner;
+            }
+            self.push_boxes(&bad);
+            self.drift(&owner);
+            self.make_way();
+            let mut fit = fit.into_iter();
+            self.sites.retain_mut(|s| match fit.next() {
+                Some((false, _)) => {
+                    s.reach += GROW;
+                    s.age += 1;
+                    s.age % PATIENCE != 0 || less(s)
+                }
+                Some((_, true)) => {
+                    s.reach -= SHRINK;
+                    true
+                }
+                _ => true,
+            });
+        }
+    }
+
+    pub fn box_at(&self, i: usize) -> Rect {
         let (x, y, w, h) = self.boxes[i];
         Rect::new((x + SUB / 2) / SUB, (y + SUB / 2) / SUB, w, h)
     }
@@ -269,43 +346,6 @@ impl Floor {
             }
         }
         owner
-    }
-
-    /// Calls `found` with every site and place where the room it asks for, `more` cells wider and
-    /// taller, lies inside its region with its walls and a cell of rock round them; a stair's only
-    /// where the stair is inside. The place is the corner of that rock.
-    fn places(&self, owner: &Grid<u16>, more: (i32, i32), mut found: impl FnMut(usize, Pos)) {
-        let (w, h) = self.size;
-        let first = self.boxes.len();
-        let need: Vec<(i32, i32)> = (self.sites.iter())
-            .map(|s| (s.wish.w + 4 + more.0, s.wish.h + 4 + more.1))
-            .collect();
-        // For each column, whose cells end a long enough run along the row, and in how many rows
-        // one after the other.
-        let mut down = vec![(NOBODY, 0); w as usize];
-        for y in 1..h - 1 {
-            let mut run = (NOBODY, 0);
-            for x in 1..w - 1 {
-                let o = owner[Pos::new(x, y)];
-                run = (o, if run.0 == o { run.1 + 1 } else { 1 });
-                let column = &mut down[x as usize];
-                let Some(i) = usize::from(o).checked_sub(first) else {
-                    *column = (NOBODY, 0);
-                    continue;
-                };
-                let (nw, nh) = need[i];
-                if run.1 < nw {
-                    *column = (NOBODY, 0);
-                    continue;
-                }
-                *column = (o, if column.0 == o { column.1 + 1 } else { 1 });
-                let at = Pos::new(x - nw + 1, y - nh + 1);
-                let inner = Rect::new(at.x + 2, at.y + 2, nw - 4, nh - 4);
-                if column.1 >= nh && self.sites[i].stair.is_none_or(|s| inner.contains(s)) {
-                    found(i, at);
-                }
-            }
-        }
     }
 
     /// Each point goes two fifths of the way to the middle of its region.

@@ -173,10 +173,20 @@ impl Generator {
                     "a branching cave's `cover` is at most {MAX_BRANCHING_COVER}: the growth never fills more"
                 ))
             }
+            Generator::Caves(p) if p.growth == Growth::Regions => p.check_regions(),
             Generator::Caves(p) if p.outline.check().is_err() => p.outline.check(),
             Generator::Castle(p) => p.spec.check(),
             Generator::Voronoi(p) => p.check(),
             _ => self.hidden_caves().map_or(Ok(()), HiddenCaves::check),
+        }
+    }
+
+    /// Whether its floors are given their stairs (`mapgen/stairs.rs`) and never place them.
+    pub(crate) fn is_given_stairs(&self) -> bool {
+        match self {
+            Generator::Voronoi(_) => true,
+            Generator::Caves(p) => p.growth == Growth::Regions,
+            _ => false,
         }
     }
 
@@ -591,13 +601,25 @@ params! {
         /// The kept cave must cover at least this percent of the inner area (automata).
         min_cave: i32,
         /// The percent of the inner area a branching cave grows to, at most
-        /// [`MAX_BRANCHING_COVER`].
+        /// [`MAX_BRANCHING_COVER`], and what the caves of a regions' floor ask for together.
         cover: i32,
         /// The cells a branching cave starts from.
         seeds: usize,
         /// The weight of the cell straight ahead of a branch's tip, against 1 where it turns or
         /// forks (branching).
         tip_weight: u32,
+        /// The cells a cave asks for, each `[weight, [least, most]]` (regions).
+        sizes: Vec<(u32, (i32, i32))>,
+        /// How much softer (percent) the rock is straight towards a cave it is linked with
+        /// (regions).
+        pull: u32,
+        /// How uneven the rock is, in percent (regions).
+        rough: u32,
+        /// Chance (percent) of a loop between two regions that meet and are far apart by the
+        /// links (regions).
+        loops: u32,
+        /// The style the grown caves are worn into (regions); none: they stay as they grew.
+        style: Option<Ref<super::CaveStyle>>,
         /// Side of the blocks lamps are scattered over.
         lamp_block: i32,
         /// Chance (percent) that a cave level gets a vault (besides the ones its branch level
@@ -611,6 +633,24 @@ params! {
         hidden_caves: HiddenCaves,
         /// The shape each floor grows inside (`mapgen/outline.rs`).
         outline: Outline,
+    }
+}
+
+impl CavesParams {
+    /// What the numbers of a cave grown from regions must agree on.
+    fn check_regions(&self) -> Result<(), String> {
+        let range = |(least, most): (i32, i32)| (12..=most).contains(&least);
+        if !weight_sum(self.sizes.iter().map(|s| s.0)).is_some_and(|sum| sum > 0) {
+            Err("`sizes`: the weights sum to 1 at least".into())
+        } else if !self.sizes.iter().all(|(_, cells)| range(*cells)) {
+            Err("`sizes`: each range is [least, most], from 12".into())
+        } else if self.pull > 90 || self.cover > 70 {
+            Err("a cave grown from regions: `pull` is at most 90, `cover` at most 70".into())
+        } else if self.outline.round > 0 {
+            Err("a cave grown from regions has the outline they give it: `round = 0`".into())
+        } else {
+            self.hidden_caves.check()
+        }
     }
 }
 
@@ -657,6 +697,9 @@ pub enum Growth {
     /// A few seeds grown one cell at a time, tips before flanks (`mapgen/growth.rs`): thin,
     /// forking passages with many dead ends.
     Branching,
+    /// Caves of the sizes asked for, each grown in a region of its own round the stairs the floor
+    /// is given (`mapgen/voronoi/caves.rs`); it replaces the others, dungeon by dungeon (#4061).
+    Regions,
 }
 
 /// A floor's hidden caves (`mapgen/hidden_cave.rs`): small
@@ -1352,5 +1395,25 @@ mod tests {
         let growth = "growth = \"branching\"";
         let dark = format!("{growth}, lamp_block = 0");
         refused(&[(branch, growth, &dark, &least("lamp_block"))]);
+        let regions = |more: &str| format!("growth = \"regions\"{more}");
+        let boxed = ", outline = { box = 1, round = 0 }";
+        for (more, said) in [
+            (String::new(), "`round = 0`"),
+            (
+                format!("{boxed}, sizes = [[0, [12, 20]]]"),
+                "the weights sum",
+            ),
+            (format!("{boxed}, sizes = [[1, [11, 20]]]"), "from 12"),
+            (format!("{boxed}, cover = 71"), "`cover` at most 70"),
+            (format!("{boxed}, style = \"x\""), "cave style"),
+        ] {
+            refused(&[(branch, growth, &regions(&more), said)]);
+        }
+        refused(&[(
+            "rules/cave_styles",
+            "weights = [",
+            "weights = [7,",
+            "63 weights, not 62",
+        )]);
     }
 }

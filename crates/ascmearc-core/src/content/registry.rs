@@ -604,6 +604,10 @@ content! {
                 default_legend.insert(legend_char(path, &key)?, entry);
             }
 
+        }
+        // The generators name them.
+        rules cave_styles: super::cave_style::CaveStyles;
+        do {
             let path = "data/dungeons.toml";
             let text = files.get(path)?;
             content.draw_odds =

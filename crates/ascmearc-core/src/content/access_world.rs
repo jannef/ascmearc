@@ -263,6 +263,15 @@ impl Content {
         &self.generators.caves
     }
 
+    pub(crate) fn cave_style(&self, style: super::Ref<super::CaveStyle>) -> &super::CaveStyle {
+        self.cave_styles.list.at(style.id())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn cave_styles(&self) -> impl Iterator<Item = super::Ref<super::CaveStyle>> {
+        (self.cave_styles.list.ids()).map(|(id, _)| super::Ref::of(id))
+    }
+
     /// How a branch places its floors' stairs (`mapgen/stairs.rs`).
     pub(crate) fn stairs_params(&self) -> super::StairsParams {
         self.generators.stairs
