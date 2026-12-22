@@ -895,7 +895,11 @@ fn the_load_checks_light_and_range_powers() {
     load("war_hammer", "light = \"torch\"").expect("a light preset");
     load("short_bow", "range = 3").expect("three times as far");
     for (object, power, needle) in [
-        ("war_hammer", "light = \"nothing\"", "unknown light preset"),
+        (
+            "war_hammer",
+            "light = \"nothing\"",
+            "unknown light `nothing`",
+        ),
         ("short_bow", "range = 1", "2 or more"),
         ("war_hammer", "range = 2", "needs a base that shoots"),
         ("short_bow", "range = 2, light = \"torch\"", "name one of"),

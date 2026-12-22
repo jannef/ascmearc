@@ -183,7 +183,8 @@ pub struct Terraces {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Beast {
-    /// The creature's id (checked against `data/creatures/` when the file loads).
+    /// The creature's id.
+    #[serde(deserialize_with = "super::table::Ref::<super::CreatureDef>::name")]
     pub creature: String,
     /// How many, least and most.
     pub count: (i32, i32),
@@ -348,7 +349,7 @@ impl super::table::Rules for Lands {
     /// creatures.
     fn resolve(
         mut parsed: BTreeMap<String, toml::Value>,
-        content: &super::Content,
+        _: &super::Content,
     ) -> Result<Self, String> {
         let mut table =
             |key: &str| (parsed.remove(key)).ok_or_else(|| format!("`[{key}]` is missing"));
@@ -509,16 +510,10 @@ impl super::table::Rules for Lands {
                 }
             }
             let beast = match spec.beast {
-                Some(b) => {
-                    if content.creature_id(&b.creature).is_none() {
-                        let c = &b.creature;
-                        return Err(format!("`{id}.beast.creature`: unknown creature `{c}`"));
-                    }
-                    Some(Beast {
-                        count: range("beast.count", b.count)?,
-                        creature: b.creature,
-                    })
-                }
+                Some(b) => Some(Beast {
+                    count: range("beast.count", b.count)?,
+                    creature: b.creature,
+                }),
                 None => None,
             };
             let def = LandDef {
@@ -603,7 +598,7 @@ mod tests {
             ),
             (
                 text.replacen("creature = \"boar\"", "creature = \"nobody\"", 1),
-                "`forest.beast.creature`: unknown creature `nobody`",
+                "unknown creature `nobody`",
             ),
             (
                 text.replacen("springs = 8", "springs = 1008", 1),

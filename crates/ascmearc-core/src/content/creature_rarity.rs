@@ -6,6 +6,7 @@
 //! Every creature type has a rarity, [`COMMON`] unless it names another.
 
 use super::ContentError;
+use super::table::Table;
 use serde::Deserialize;
 
 /// The rarity of every creature type that names none; the file must have it.
@@ -28,22 +29,21 @@ pub struct CreatureRarity {
     pub factor: u16,
 }
 
+super::table::record!(CreatureRarity = "creature rarity");
+
 /// Parses `data/creature_rarities.toml`.
-pub(super) fn parse(file: &str, text: &str) -> Result<Vec<CreatureRarity>, ContentError> {
+pub(super) fn parse(file: &str, text: &str) -> Result<Table<CreatureRarity>, ContentError> {
     let err = |m: String| ContentError::new(file, m);
     let parsed: RarityFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-    let mut tiers: Vec<CreatureRarity> = Vec::new();
+    let mut tiers = Table::default();
     for tier in parsed.rarity {
-        if tiers.iter().any(|t| t.id == tier.id) {
-            return Err(err(format!("duplicate rarity id `{}`", tier.id)));
-        }
         // A draw's weights: a factor of 0 would leave a pool of such types nothing to draw.
         if tier.factor == 0 {
             return Err(err(format!("rarity `{}`: factor 0", tier.id)));
         }
-        tiers.push(tier);
+        tiers.push(file, tier)?;
     }
-    if !tiers.iter().any(|t| t.id == COMMON) {
+    if tiers.id(COMMON).is_none() {
         return Err(err(format!(
             "a rarity with id `{COMMON}` is required: it is the rarity of whatever names none"
         )));
@@ -72,7 +72,10 @@ mod tests {
                 common.replace("\"common\"", "\"rare\""),
                 "`common` is required",
             ),
-            (format!("{common}{common}"), "duplicate rarity id `common`"),
+            (
+                format!("{common}{common}"),
+                "duplicate creature rarity id `common`",
+            ),
             (common.replace("100", "0"), "factor 0"),
             (
                 common.replace("factor = 100\n", ""),

@@ -1,22 +1,21 @@
-//! A special room's `loot` (a scriptorium's): parsed and checked, resolved once the objects are
-//! known, and refused when it names nothing.
+//! A special room's `loot` (a scriptorium's): parsed and checked, and refused when it names
+//! nothing.
 
-use super::{Content, ContentFiles, ItemClassId, RoomEffectId, RoomEffects};
+use super::{Content, ContentFiles, RoomEffectId, RoomEffects};
 
 fn parse(extra: &str) -> Result<RoomEffects, String> {
     let text =
         format!("[[effect]]\nid = \"x\"\nname = \"x\"\nmark = \"x\"\nenter = \"In.\"\n{extra}\n");
-    RoomEffects::parse("e.toml", &text).map_err(|e| e.message)
+    super::table::tests::in_builtin(|| RoomEffects::parse("e.toml", &text)).map_err(|e| e.message)
 }
 
 #[test]
 fn loot_is_checked_and_resolved() {
-    let mut effects = parse("loot = { class = \"scrolls\", count = [2, 4] }").expect("valid");
-    assert_eq!(effects.get(RoomEffectId(0)).loot, None, "until resolved");
-    (effects.resolve_loot(|n| (n == "scrolls").then_some(ItemClassId(7)))).expect("resolves");
+    let effects = parse("loot = { class = \"scrolls\", count = [2, 4] }").expect("valid");
     let loot = effects.get(RoomEffectId(0)).loot.expect("loot");
-    assert_eq!((loot.class, loot.count), (ItemClassId(7), [2, 4]));
-    let e = parse("loot = { class = \"c\", count = [3, 2] }").unwrap_err();
+    let scrolls = crate::test_support::builtin().item_class_id("scrolls");
+    assert_eq!((Some(loot.class), loot.count), (scrolls, [2, 4]));
+    let e = parse("loot = { class = \"scrolls\", count = [3, 2] }").unwrap_err();
     assert!(e.contains("loot.count"), "{e}");
     // A name that is no class is refused once the content loads.
     let mut files = ContentFiles::builtin();

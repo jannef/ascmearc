@@ -11,9 +11,9 @@
 //! finished sets, and nothing walks an implication in play.
 
 use super::creature::CreatureId;
-use super::{Content, ContentError, ContentFiles, duplicate_id, load_table};
+use super::table::{Ref, Table};
+use super::{Content, ContentError, ContentFiles, load_table};
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// The prefix of a kill quest's `target` that names a trait (`trait:goblin`).
 pub const TRAIT_TARGET: &str = "trait:";
@@ -163,11 +163,12 @@ pub struct TraitDef {
     pub closure: TraitSet,
 }
 
-/// The registry: the declared traits by place, and their places by id.
+super::table::record!(TraitDef: TraitId = "trait");
+
+/// The registry: the declared traits by place.
 #[derive(Clone, Debug, Default)]
 pub struct Traits {
-    defs: Vec<TraitDef>,
-    ids: BTreeMap<String, TraitId>,
+    defs: Table<TraitDef>,
 }
 
 #[derive(Deserialize)]
@@ -182,77 +183,82 @@ struct TraitFile {
 struct TraitSpec {
     id: String,
     means: Option<String>,
-    #[serde(default)]
-    implies: Vec<String>,
+    #[serde(default, deserialize_with = "Ref::<TraitDef>::ids")]
+    implies: Vec<TraitId>,
+}
+
+/// A trait's id alone, for the first pass that gives the traits their places.
+#[derive(Deserialize)]
+struct TraitIds {
+    #[serde(rename = "trait", default)]
+    traits: Vec<TraitIdRow>,
+}
+
+#[derive(Deserialize)]
+struct TraitIdRow {
+    id: String,
 }
 
 impl Traits {
     /// The registry of `data/traits/`; empty without the folder (a fixture that names no trait).
     pub(super) fn load(files: &ContentFiles) -> Result<Self, ContentError> {
-        let specs = load_table(files, "traits", |f: TraitFile| f.traits)?;
-        let Some(&(first, _)) = specs.first() else {
+        let ids = load_table(files, "traits", |f: TraitIds| f.traits)?;
+        let Some(&(first, _)) = ids.first() else {
             return Ok(Self::default());
         };
-        let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
-        for (path, spec) in &specs {
-            let id = spec.id.as_str();
-            if id.is_empty() || id.contains(|c: char| c == ':' || c.is_whitespace()) {
+        for (path, row) in &ids {
+            let id = row.id.as_str();
+            if id.contains(|c: char| c == ':' || c.is_whitespace()) {
                 let m = format!("trait `{id}`: an id is a word without `:` or whitespace");
                 return Err(ContentError::new(path, m));
             }
-            if let Some(first) = seen.insert(id, path) {
-                return Err(duplicate_id("trait", id, path, first));
-            }
         }
         // The rules' traits take their own places; the rest follow in path order.
-        let named = |id: &str| Trait::ALL.iter().any(|(_, name)| *name == id);
-        let mut order: Vec<&(&str, TraitSpec)> = Vec::new();
+        let mut defs = Table::<TraitDef>::default();
         for (_, name) in Trait::ALL {
-            let spec = specs.iter().find(|(_, s)| s.id == *name).ok_or_else(|| {
+            let (path, _) = ids.iter().find(|(_, s)| s.id == *name).ok_or_else(|| {
                 ContentError::new(first, format!("the rules' trait `{name}` has no file"))
             })?;
-            order.push(spec);
+            defs.name(path, name)?;
         }
-        order.extend(specs.iter().filter(|(_, s)| !named(&s.id)));
-        if order.len() > MOST {
-            let m = format!("{} traits: a set holds {MOST}", order.len());
+        let named = |id: &str| Trait::ALL.iter().any(|(_, name)| *name == id);
+        for (path, row) in ids.iter().filter(|(_, s)| !named(&s.id)) {
+            defs.name(path, &row.id)?;
+        }
+        if ids.len() > MOST {
+            let m = format!("{} traits: a set holds {MOST}", ids.len());
             return Err(ContentError::new(first, m));
         }
-        let ids: BTreeMap<String, TraitId> = (order.iter().enumerate())
-            .map(|(i, (_, s))| (s.id.clone(), TraitId(i as u8)))
-            .collect();
-        let mut defs = Vec::new();
-        for (path, spec) in &order {
-            let implies = (spec.implies.iter())
-                .map(|t| {
-                    ids.get(t).copied().ok_or_else(|| {
-                        let m = format!("trait `{}`: `implies` names no trait `{t}`", spec.id);
-                        ContentError::new(path, m)
-                    })
-                })
-                .collect::<Result<Vec<_>, _>>()?;
-            defs.push(TraitDef {
-                id: spec.id.clone(),
-                means: spec.means.clone(),
-                implies,
+        let mut rows: Vec<Option<TraitDef>> = vec![None; ids.len()];
+        for (_, spec) in load_table(files, "traits", |f: TraitFile| f.traits)? {
+            let at = defs.id(&spec.id).expect("named above").place();
+            rows[at] = Some(TraitDef {
+                id: spec.id,
+                means: spec.means,
+                implies: spec.implies,
                 closure: TraitSet::NONE,
             });
         }
-        let mut traits = Self { defs, ids };
-        for (i, (path, spec)) in order.iter().enumerate() {
+        defs.fill(rows.into_iter().flatten());
+        let mut traits = Self { defs };
+        for i in 0..traits.defs.len() {
             let me = TraitId(i as u8);
             if (traits.defs[i].implies.iter()).any(|&t| traits.close(&[t], &[]).has(me)) {
-                let m = format!("trait `{}`: its implications come back to it", spec.id);
-                return Err(ContentError::new(path, m));
+                let m = format!(
+                    "trait `{}`: its implications come back to it",
+                    traits.defs[i].id
+                );
+                return Err(ContentError::new(traits.defs.file(me), m));
             }
-            traits.defs[i].closure = traits.close(&[me], &[]);
+            let closure = traits.close(&[me], &[]);
+            traits.defs[i].closure = closure;
         }
         Ok(traits)
     }
 
     /// The trait with id `id`, if one is declared.
     pub(super) fn id(&self, id: &str) -> Option<TraitId> {
-        self.ids.get(id).copied()
+        self.defs.id(id)
     }
 
     /// `listed` and everything they imply, never passing through one of `lacks`.
@@ -268,24 +274,24 @@ impl Traits {
         set
     }
 
-    /// The traits `names` name, as `what` lists them (a creature's `traits`, a status's
-    /// `grants`): a word no file declares is the error.
-    pub(super) fn ids(&self, what: &str, names: &[String]) -> Result<Vec<TraitId>, String> {
+    /// The traits `names` name (a creature's `traits`, a status's `grants`), each read by a
+    /// [`Ref`].
+    fn ids(&self, names: &[String]) -> Vec<TraitId> {
         (names.iter())
-            .map(|t| (self.id(t)).ok_or_else(|| format!("{what}: no trait `{t}` in data/traits/")))
+            .map(|t| self.id(t).expect("a `Ref` read it"))
             .collect()
     }
 
     /// The set a source's `grants` give: each with what it implies.
-    pub(super) fn granted(&self, names: &[String]) -> Result<TraitSet, String> {
-        Ok(self.close(&self.ids("grants", names)?, &[]))
+    pub(super) fn granted(&self, names: &[String]) -> TraitSet {
+        self.close(&self.ids(names), &[])
     }
 
     /// A creature type's set: its `traits` closed, less its `lacks`, each of which must refuse
     /// a trait the type would have by implication and does not list.
     pub(super) fn of_kind(&self, traits: &[String], lacks: &[String]) -> Result<TraitSet, String> {
-        let listed = self.ids("traits", traits)?;
-        let lacks = self.ids("lacks", lacks)?;
+        let listed = self.ids(traits);
+        let lacks = self.ids(lacks);
         let whole = self.close(&listed, &[]);
         if let Some(&stale) = (lacks.iter()).find(|t| listed.contains(t) || !whole.has(**t)) {
             let id = &self.defs[stale.place()].id;

@@ -14,8 +14,8 @@
 //!
 //! The file is optional: without it there are no factions and everyone is neutral to everyone.
 
-use super::table::Table;
-use super::{ContentError, MaterialId};
+use super::table::{Ref, Table};
+use super::{ContentError, MaterialDef, MaterialId};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -43,14 +43,14 @@ pub(super) struct FactionSpec {
     pub name: String,
     /// Factions this one is hostile to (and that are hostile to it).
     #[serde(default)]
-    pub hostile: Vec<String>,
+    pub hostile: Vec<Ref<FactionDef>>,
     /// Animals (Beast-friend's).
     #[serde(default)]
     pub animal: bool,
     /// The faction one of its creatures joins when the player attacks it (the Seelie court's
     /// wrath); none: it stays.
     #[serde(default)]
-    pub provoked: Option<String>,
+    pub provoked: Option<Ref<FactionDef>>,
     /// The faction a creature joins when the player strikes it and it would not fight them
     /// otherwise (`World::provoke`); one at most.
     #[serde(default)]
@@ -69,7 +69,7 @@ pub(super) struct FactionSpec {
     /// draws for an item that may be made of it, `gear = { bone = 40, iron = 25 }`
     /// ([`FactionDef::gear`]).
     #[serde(default)]
-    pub gear: BTreeMap<String, u8>,
+    pub gear: BTreeMap<Ref<MaterialDef>, u8>,
 }
 
 #[derive(Deserialize)]
@@ -97,10 +97,8 @@ pub struct FactionDef {
     pub friendly_to_all: bool,
     /// The materials its creatures favour for their gear and drops, by material id,
     /// each with its percent of the draws for an item whose main part may be made of it
-    /// ([`crate::variant::weights`]); together at most 100. Resolved once the materials are
-    /// loaded ([`Factions::resolve_gear`]).
+    /// ([`crate::variant::weights`]); together at most 100.
     pub gear: Vec<(MaterialId, u8)>,
-    gear_names: BTreeMap<String, u8>,
 }
 
 super::table::record!(FactionDef: FactionId = "faction");
@@ -115,7 +113,7 @@ impl FactionDef {
 /// Every faction and the hostility between them.
 #[derive(Clone, Debug, Default)]
 pub struct Factions {
-    defs: Table<FactionDef>,
+    pub(super) defs: Table<FactionDef>,
     /// The faction with `struck`, if any: the one a creature the player strikes joins when it
     /// would not fight them otherwise (`World::provoke`).
     struck: Option<FactionId>,
@@ -126,18 +124,15 @@ pub struct Factions {
 }
 
 impl Factions {
-    /// Resolves the factions of `data/factions/`: unique ids, known hostile and provoked ids,
-    /// and a [`PLAYER_FACTION`].
-    pub(super) fn resolve(specs: Vec<(&str, FactionSpec)>) -> Result<Self, ContentError> {
-        let mut ids: Table<FactionDef> = Table::default();
-        for (path, spec) in &specs {
-            ids.name(path, &spec.id)?;
-        }
-        let specs: Vec<FactionSpec> = specs.into_iter().map(|(_, spec)| spec).collect();
+    /// Resolves the factions of `data/factions/`, whose ids `ids` holds already
+    /// ([`Table::name_rows`]): a [`PLAYER_FACTION`], and gear at most 100 percent.
+    pub(super) fn resolve(
+        specs: Vec<FactionSpec>,
+        ids: Table<FactionDef>,
+    ) -> Result<Self, ContentError> {
         Self::rows(specs, ids).map_err(|m| ContentError::new("data/factions/", m))
     }
 
-    /// The factions of `specs`, whose ids `ids` holds already.
     fn rows(specs: Vec<FactionSpec>, mut ids: Table<FactionDef>) -> Result<Self, String> {
         if ids.id(PLAYER_FACTION).is_none() {
             return Err(format!(
@@ -163,13 +158,7 @@ impl Factions {
         let mut hostile = vec![false; n * n];
         for (a, spec) in specs.iter().enumerate() {
             for other in &spec.hostile {
-                let Some(b) = ids.id(other) else {
-                    return Err(format!(
-                        "faction `{}` is hostile to unknown faction `{other}`",
-                        spec.id
-                    ));
-                };
-                let b = usize::from(b.0);
+                let b = usize::from(other.id().0);
                 hostile[a * n + b] = true;
                 hostile[b * n + a] = true;
             }
@@ -184,25 +173,23 @@ impl Factions {
         }
         let mut defs = Vec::with_capacity(n);
         for s in specs {
-            let provoked = match &s.provoked {
-                None => None,
-                Some(other) => Some(ids.id(other).ok_or_else(|| {
-                    format!(
-                        "faction `{}` is provoked into unknown faction `{other}`",
-                        s.id
-                    )
-                })?),
-            };
+            let mut gear: Vec<_> = s.gear.iter().map(|(m, &p)| (m.id(), p)).collect();
+            if gear.iter().map(|(_, p)| u32::from(*p)).sum::<u32>() > 100 {
+                return Err(format!(
+                    "faction `{}`: `gear` is at most 100 percent in all",
+                    s.id
+                ));
+            }
+            gear.sort_unstable();
             defs.push(FactionDef {
                 id: s.id,
                 name: s.name,
                 animal: s.animal,
-                provoked,
+                provoked: s.provoked.map(Ref::id),
                 hostile_to_all: s.hostile_to_all,
                 hostile_to_others: s.hostile_to_others,
                 friendly_to_all: s.friendly_to_all,
-                gear: Vec::new(),
-                gear_names: s.gear,
+                gear,
             });
         }
         ids.fill(defs);
@@ -211,36 +198,6 @@ impl Factions {
             struck,
             hostile,
         })
-    }
-
-    /// Resolves each faction's `gear` by `material` (a material's id and whether it has a
-    /// group, which is what an item of another material may be made of): known materials, together
-    /// at most 100 percent (each one's share of the draw is out of the whole, `variant.rs`).
-    pub(super) fn resolve_gear(
-        &mut self,
-        material: impl Fn(&str) -> Option<MaterialId>,
-    ) -> Result<(), String> {
-        for def in &mut self.defs {
-            let mut gear = Vec::with_capacity(def.gear_names.len());
-            for (name, &percent) in &def.gear_names {
-                let Some(id) = material(name) else {
-                    return Err(format!(
-                        "faction `{}`: `gear` names unknown material `{name}`",
-                        def.id
-                    ));
-                };
-                gear.push((id, percent));
-            }
-            if gear.iter().map(|(_, p)| u32::from(*p)).sum::<u32>() > 100 {
-                return Err(format!(
-                    "faction `{}`: `gear` is at most 100 percent in all",
-                    def.id
-                ));
-            }
-            gear.sort_unstable();
-            def.gear = gear;
-        }
-        Ok(())
     }
 
     pub fn is_empty(&self) -> bool {
@@ -400,9 +357,14 @@ hostile_to_all = true
     }
 
     fn resolve(text: &str) -> Result<Factions, String> {
-        let file: FactionFile = toml::from_str(text).map_err(|e| e.to_string())?;
-        let specs = file.faction.into_iter().map(|f| ("f.toml", f)).collect();
-        Factions::resolve(specs).map_err(|e| e.message)
+        let (mut ids, content) = (Table::default(), crate::test_support::builtin());
+        super::super::table::scope(|| {
+            super::super::table::tests::named(&content.materials);
+            ids.name_rows([("f.toml", text)], "faction")
+                .map_err(|e| e.message)?;
+            let file: FactionFile = toml::from_str(text).map_err(|e| e.to_string())?;
+            Factions::resolve(file.faction, ids).map_err(|e| e.message)
+        })
     }
 
     const FILE: &str = r#"
@@ -537,7 +499,7 @@ friendly_to_all = true
             ),
             (
                 "[[faction]]\nid = \"player\"\nname = \"p\"\nprovoked = \"wrath\"\n",
-                "provoked into unknown faction `wrath`",
+                "unknown faction `wrath`",
             ),
             (
                 "[[faction]]\nid = \"player\"\nname = \"p\"\nstruck = true\n\
@@ -553,25 +515,25 @@ friendly_to_all = true
 
     #[test]
     fn gear_names_known_materials_within_a_hundred_percent() {
-        let material = |name: &str| match name {
-            "bone" => Some(MaterialId(0)),
-            "iron" => Some(MaterialId(1)),
-            _ => None,
-        };
         let with = |gear: &str| {
-            let mut f = resolve(&format!(
+            resolve(&format!(
                 "[[faction]]\nid = \"player\"\nname = \"p\"\n\n[[faction]]\nid = \"orcs\"\n\
                  name = \"orcs\"\ngear = {gear}\n"
             ))
-            .expect("valid");
-            f.resolve_gear(material).map(|()| f)
         };
         let f = with("{ iron = 15, bone = 55 }").expect("valid");
         let orcs = f.def(f.id("orcs").expect("orcs"));
-        assert_eq!(orcs.gear, [(MaterialId(0), 55), (MaterialId(1), 15)]);
+        let material = |name| {
+            crate::test_support::builtin()
+                .material_id(name)
+                .expect(name)
+        };
+        let mut both = [(material("bone"), 55), (material("iron"), 15)];
+        both.sort_unstable();
+        assert_eq!(orcs.gear, both);
         assert!(f.def(f.id("player").expect("player")).gear.is_empty());
         for (gear, expected) in [
-            ("{ mithril = 10 }", "unknown material `mithril`"),
+            ("{ moonrock = 10 }", "unknown material `moonrock`"),
             ("{ bone = 60, iron = 41 }", "at most 100"),
         ] {
             let err = with(gear).expect_err(gear);

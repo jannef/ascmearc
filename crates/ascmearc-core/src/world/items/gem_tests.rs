@@ -98,7 +98,7 @@ fn bad_gem_data_is_reported() {
         (
             "data/gems.toml",
             gems.replace("object = \"gem\"", "object = \"opal\""),
-            "no such object",
+            "unknown object `opal`",
         ),
         (
             "data/gems.toml",
@@ -108,12 +108,12 @@ fn bad_gem_data_is_reported() {
         (
             "data/gems.toml",
             gems.replace("part = \"studs\"", "part = \"facet\""),
-            "no part `facet`",
+            "unknown part `facet`",
         ),
         (
             "data/gems.toml",
             gems.replace("class = \"helmets\"", "class = \"hats\""),
-            "no such item class",
+            "unknown item class `hats`",
         ),
         (
             "data/gems.toml",
@@ -422,13 +422,21 @@ fn placements_and_items_name_their_gems() {
             "objects = [\"gem:steel\"]",
             "is no gem",
         ),
-        ("cut = \"fine\"", "cut = \"sparkly\"", "no cut `sparkly`"),
+        (
+            "cut = \"fine\"",
+            "cut = \"sparkly\"",
+            "unknown cut `sparkly`",
+        ),
         (
             "of = \"emerald\"",
             "of = \"steel\"",
             "only a gem has a `size`",
         ),
-        ("of = \"emerald\"", "of = \"marble\"", "no such material"),
+        (
+            "of = \"emerald\"",
+            "of = \"marble\"",
+            "unknown material `marble`",
+        ),
         (
             "of = \"emerald\"",
             "part = \"pommel\", of = \"emerald\"",

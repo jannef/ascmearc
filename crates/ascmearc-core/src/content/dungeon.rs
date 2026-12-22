@@ -159,19 +159,23 @@
 use super::Content;
 use super::ContentError;
 use super::altar::AltarWeights;
-use super::creature::CreatureId;
+use super::creature::{CreatureDef, CreatureId};
 use super::danger::{
     CountSpec, DangerRule, DangerSpec, Odds, OddsSpec, SpawnSpec, Spawning, SpawningSpec, StrayPool,
 };
 use super::dread::{DreadCurve, DreadCurveSpec};
+use super::faith::FaithDef;
 use super::faith::FaithId;
 use super::generator::{GeneratorDefaults, GeneratorKind, GeneratorSpec};
 use super::level::{HiddenLocation, HiddenSpec};
 use super::object::ObjectId;
 use super::room_effect::{RoomEffectDef, RoomEffectId, RoomEffects};
 use super::seal::SealScope;
-use super::shop::{ShopId, Shops};
+use super::shop::{ShopDef, ShopId, Shops};
+use super::table::Ref;
+use super::terrain::{TerrainDef, TerrainId};
 use super::tower::{self, BranchKind, Tower};
+use super::trap::TrapDef;
 use super::trap::TrapId;
 use crate::light::Light;
 use crate::temperature::Temperature;
@@ -243,7 +247,7 @@ struct LevelSpec {
     /// Left out of a tower: its clearing's.
     size: Option<[i32; 2]>,
     ambient: Option<Light>,
-    creatures: Option<Vec<String>>,
+    creatures: Option<Vec<Ref<CreatureDef>>>,
     /// How many items of loot lie on the floor of each level, `[fewest, most]`.
     loot: Option<[u8; 2]>,
     /// Its floor's coins and loose gems, rolled once a level after the floor loot (the purse
@@ -255,16 +259,16 @@ struct LevelSpec {
     temperature: Option<i8>,
     /// The key (an object) to the rooms the generators lock; none: no locked rooms.
     key: Option<String>,
-    traps: Option<Vec<String>>,
+    traps: Option<Vec<Ref<TrapDef>>>,
     traps_per_level: Option<[u32; 2]>,
     secret_doors: Option<[u32; 2]>,
     hidden_danger_percent: Option<u16>,
     locks_danger_percent: Option<u16>,
     /// The only ores its walls give a miner (`data/mining.toml`); none: every ore.
-    ores: Option<Vec<String>>,
+    ores: Option<Vec<Ref<super::MaterialDef>>>,
     /// The wall terrain it is built with, one with no `hardness` (`"adamant"`); none: the
     /// generators' own.
-    walls: Option<String>,
+    walls: Option<Ref<TerrainDef>>,
     /// Whether every teleport that starts or would end there fails (`world/fixtures/seal.rs`).
     no_teleport: Option<bool>,
     /// How strongly the ground's colours vary on its floors, 0 to 10
@@ -275,7 +279,7 @@ struct LevelSpec {
     /// How dangerous its floors are, and their loot's item level; every floor needs one.
     danger: Option<DangerSpec>,
     /// The creature types that live there; default: `creatures`.
-    population: Option<Vec<String>>,
+    population: Option<Vec<Ref<CreatureDef>>>,
     population_count: Option<CountSpec>,
     stray: Option<u8>,
     /// Where its strays come from; default: every type that may stray.
@@ -291,8 +295,9 @@ struct LevelSpec {
     /// The weights its altar rooms draw their altar's side by; default `data/altars.toml`'s.
     altars: Option<AltarWeights>,
     /// The church (a faith id) its generated altars of that church's side are named for.
-    altar_faith: Option<String>,
+    altar_faith: Option<Ref<FaithDef>>,
     /// Vaults (by id) stamped on each of these levels, and nowhere else.
+    #[serde(default, deserialize_with = "Ref::<super::Vault>::some_names")]
     vaults: Option<Vec<String>>,
     /// A hidden location the level keeps on a cell its generator picks (`mapgen/hidden.rs`); on
     /// one level only.
@@ -332,7 +337,7 @@ impl LevelSpec {
             hidden_danger_percent: self.hidden_danger_percent.or(under.hidden_danger_percent),
             locks_danger_percent: self.locks_danger_percent.or(under.locks_danger_percent),
             ores: self.ores.clone().or_else(|| under.ores.clone()),
-            walls: self.walls.clone().or_else(|| under.walls.clone()),
+            walls: self.walls.or(under.walls),
             no_teleport: self.no_teleport.or(under.no_teleport),
             ground_noise: self.ground_noise.or(under.ground_noise),
             seals: self.seals.or(under.seals),
@@ -352,10 +357,7 @@ impl LevelSpec {
             room_effects: table(&self.room_effects, &under.room_effects),
             shops: shops(&self.shops, &under.shops),
             altars: self.altars.or(under.altars),
-            altar_faith: self
-                .altar_faith
-                .clone()
-                .or_else(|| under.altar_faith.clone()),
+            altar_faith: self.altar_faith.or(under.altar_faith),
             vaults: self.vaults.clone().or_else(|| under.vaults.clone()),
             hidden: self.hidden.clone().or_else(|| under.hidden.clone()),
         }
@@ -408,7 +410,8 @@ struct EndlessSpec {
 #[serde(deny_unknown_fields)]
 struct BossSpec {
     depth: u32,
-    creature: String,
+    creature: Ref<CreatureDef>,
+    #[serde(deserialize_with = "Ref::<super::Vault>::name")]
     vault: String,
 }
 
@@ -444,8 +447,8 @@ pub struct Endless {
 struct RoomOddsSpec {
     chance: Option<u8>,
     per_level: Option<u8>,
-    favoured: Option<BTreeMap<String, u8>>,
-    banned: Option<Vec<String>>,
+    favoured: Option<BTreeMap<Ref<RoomEffectDef>, u8>>,
+    banned: Option<Vec<Ref<RoomEffectDef>>>,
 }
 
 /// A level's `shops` table, falling back as [`RoomOddsSpec`] does.
@@ -453,9 +456,9 @@ struct RoomOddsSpec {
 #[serde(deny_unknown_fields)]
 struct ShopOddsSpec {
     chance: Option<u8>,
-    kinds: Option<Vec<String>>,
+    kinds: Option<Vec<Ref<ShopDef>>>,
     names: Option<Vec<String>>,
-    keeper: Option<String>,
+    keeper: Option<Ref<CreatureDef>>,
 }
 
 /// How often a generated level's rooms are special, and which effects they get: the shared odds of
@@ -549,26 +552,20 @@ impl RoomOddsSpec {
     }
 
     /// The odds, the shared ones filling in what the table leaves out.
-    fn resolve(&self, rooms: &RoomEffects) -> Result<RoomOdds, String> {
+    fn resolve(&self, rooms: &RoomEffects) -> RoomOdds {
         let shared = RoomOdds::shared(rooms);
-        let id =
-            |e: &str| (rooms.id(e)).ok_or_else(|| format!("unknown effect `{e}` (room_effects/)"));
-        let mut favoured = Vec::new();
-        for (name, &share) in self.favoured.iter().flatten() {
-            favoured.push((id(name)?, share));
-        }
+        let favoured = (self.favoured.iter().flatten()).map(|(e, &share)| (e.id(), share));
+        let mut favoured: Vec<_> = favoured.collect();
         favoured.sort();
-        let mut banned = (self.banned.iter().flatten())
-            .map(|e| id(e))
-            .collect::<Result<Vec<_>, _>>()?;
+        let mut banned: Vec<_> = self.banned.iter().flatten().map(|e| e.id()).collect();
         banned.sort();
         banned.dedup();
-        Ok(RoomOdds {
+        RoomOdds {
             chance: self.chance.unwrap_or(shared.chance),
             per_level: self.per_level.unwrap_or(shared.per_level),
             favoured,
             banned,
-        })
+        }
     }
 }
 
@@ -579,32 +576,23 @@ impl ShopOddsSpec {
             chance: self.chance.or(under.chance),
             kinds: self.kinds.clone().or_else(|| under.kinds.clone()),
             names: self.names.clone().or_else(|| under.names.clone()),
-            keeper: self.keeper.clone().or_else(|| under.keeper.clone()),
+            keeper: self.keeper.or(under.keeper),
         }
     }
 
     /// The odds, the shared ones filling in what the table leaves out; `creature_id` resolves
     /// the keeper's creature type.
-    fn resolve(
-        &self,
-        shops: &Shops,
-        creature_id: impl Fn(&str) -> Option<CreatureId>,
-    ) -> Result<ShopOdds, String> {
-        let shared = ShopOdds::shared(shops);
+    fn resolve(&self, content: &Content) -> Result<ShopOdds, String> {
+        let shared = ShopOdds::shared(&content.shops);
         let kinds = match &self.kinds {
-            Some(names) => (names.iter())
-                .map(|k| {
-                    shops
-                        .id(k)
-                        .ok_or_else(|| format!("unknown shop `{k}` (shops.toml)"))
-                })
-                .collect::<Result<Vec<_>, _>>()?,
+            Some(kinds) => kinds.iter().map(|k| k.id()).collect(),
             None => shared.kinds,
         };
-        let keeper = match &self.keeper {
-            Some(k) => (creature_id(k))
-                .filter(|_| k != "player")
-                .ok_or_else(|| format!("unknown keeper creature `{k}`"))?,
+        let keeper = match self.keeper.map(Ref::id) {
+            Some(k) if content.creature(k).id == "player" => {
+                return Err("unknown keeper creature `player`".into());
+            }
+            Some(k) => k,
             None => shared.keeper,
         };
         Ok(ShopOdds {
@@ -702,13 +690,13 @@ pub struct LevelPlan {
     /// How much harder its locks are to pick, in percent of the floor's danger
     /// ([`DungeonDef::locks_at`]).
     pub locks_danger_percent: u16,
-    /// The only ores (metal ids) its walls give a miner (`world/crafting/mine.rs`;
+    /// The only ores (metals) its walls give a miner (`world/crafting/mine.rs`;
     /// checked against `data/mining.toml`'s ore rows); `None`: every ore of the table.
-    pub ores: Option<Vec<String>>,
+    pub ores: Option<Vec<super::MaterialId>>,
     /// The wall terrain (an id) it is built with in place of the generators' wall, one nothing
     /// breaks; such a floor has no veins and no sealed rooms ([`DungeonDef::check_walls`]).
     /// `None`: the generators' own.
-    pub walls: Option<String>,
+    pub walls: Option<TerrainId>,
     /// Whether everyone on it holds the teleport anchor.
     pub no_teleport: bool,
     /// Its floors' ground noise in hundredths (100: as written), a level's own key's twin.
@@ -747,6 +735,8 @@ pub struct LevelPlan {
     /// (`Content::validate`).
     pub hidden: Option<HiddenLocation>,
 }
+
+super::table::record!(DungeonDef = "dungeon");
 
 /// A validated dungeon branch.
 #[derive(Clone, Debug)]
@@ -883,7 +873,6 @@ impl DungeonDef {
     /// its draws, and its veins are never laid (`mapgen/vein.rs`).
     pub(super) fn check_walls(&mut self, content: &super::Content) -> Result<(), String> {
         let rooms = &content.room_effects;
-        let wall = |id: &str| content.terrain_id(id).map(|t| content.terrain(t));
         let effects = |keep: &dyn Fn(&RoomEffectDef) -> bool| -> Vec<RoomEffectId> {
             (0..rooms.defs().len())
                 .map(|i| RoomEffectId(i as u8))
@@ -896,10 +885,11 @@ impl DungeonDef {
             .count();
         for plan in self.plans_mut() {
             check_seals(plan, marks)?;
-            let Some(id) = &plan.walls else {
+            let Some(wall) = plan.walls else {
                 continue;
             };
-            let def = wall(id).ok_or_else(|| format!("`walls`: unknown terrain `{id}`"))?;
+            let def = content.terrain(wall);
+            let id = &def.id;
             if def.walkable || def.transparent || def.breaks.is_some() || def.burn.is_some() {
                 return Err(format!(
                     "`walls = \"{id}\"`: a solid, opaque terrain nothing breaks or burns"
@@ -1071,13 +1061,6 @@ impl DungeonDef {
     }
 }
 
-/// A creature's id and level by name.
-fn creature_of(content: &Content, name: &str) -> Option<(CreatureId, u8)> {
-    content
-        .creature_id(name)
-        .map(|c| (c, content.creature(c).level))
-}
-
 /// An endless branch's `[[dungeon.endless.boss]]` rows, or a portal branch's `boss`, by depth:
 /// each depth once and one the branch has (`deepest`: none for an endless branch), each creature
 /// known. What the content alone can tell (unique, the lair's marks) `Content` checks.
@@ -1085,7 +1068,6 @@ fn resolve_bosses(
     id: &str,
     rows: &[BossSpec],
     deepest: Option<u32>,
-    creature_id: impl Fn(&str) -> Option<(CreatureId, u8)>,
 ) -> Result<Vec<LayerBoss>, String> {
     let mut bosses: Vec<LayerBoss> = Vec::new();
     for row in rows {
@@ -1101,11 +1083,9 @@ fn resolve_bosses(
                 row.depth
             ));
         }
-        let (creature, _) = creature_id(&row.creature)
-            .ok_or_else(|| format!("dungeon `{id}`: unknown layer boss `{}`", row.creature))?;
         bosses.push(LayerBoss {
             depth: row.depth,
-            creature,
+            creature: row.creature.id(),
             vault: row.vault.clone(),
         });
     }
@@ -1181,7 +1161,6 @@ impl LevelSpec {
         content: &Content,
         generators: &GeneratorDefaults,
     ) -> Result<LevelPlan, String> {
-        let creature_id = |name: &str| creature_of(content, name);
         let generator = self.generator.as_ref().ok_or("needs a `generator`")?;
         if (generator.kind() == GeneratorKind::Tower) != at.tower {
             return Err(if at.tower {
@@ -1202,13 +1181,7 @@ impl LevelSpec {
             (None, false) => return Err("needs a `size`".into()),
         };
         generator.kind().check_size(size)?;
-        let creatures = (self.creatures.iter().flatten())
-            .map(|c| {
-                creature_id(c)
-                    .map(|(c, _)| c)
-                    .ok_or_else(|| format!("unknown creature `{c}`"))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let creatures: Vec<_> = self.creatures.iter().flatten().map(|c| c.id()).collect();
         let spawning = SpawningSpec {
             danger: self.danger,
             population: self.population.clone(),
@@ -1223,14 +1196,8 @@ impl LevelSpec {
             stray_pool: self.stray_pool,
             spawn: self.spawn.clone(),
         }
-        .resolve(true, &creatures, creature_id, content.draw_odds)?;
-        let traps = (self.traps.iter().flatten())
-            .map(|t| {
-                content
-                    .trap_id(t)
-                    .ok_or_else(|| format!("unknown trap `{t}`"))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        .resolve(true, &creatures, content.draw_odds)?;
+        let traps: Vec<_> = self.traps.iter().flatten().map(|t| t.id()).collect();
         let traps_per_level = self.traps_per_level.unwrap_or(TRAPS_PER_LEVEL);
         // Each `[least, most]` is a range a draw is made in: never empty.
         let [least, most] = traps_per_level;
@@ -1263,11 +1230,10 @@ impl LevelSpec {
             ),
             None => None,
         };
-        let room_odds = (self.room_effects.clone().unwrap_or_default())
-            .resolve(&content.room_effects)
-            .map_err(|m| format!("room_effects: {m}"))?;
+        let room_odds =
+            (self.room_effects.clone().unwrap_or_default()).resolve(&content.room_effects);
         let shop_odds = (self.shops.clone().unwrap_or_default())
-            .resolve(&content.shops, |name| content.creature_id(name))
+            .resolve(content)
             .map_err(|m| format!("shops: {m}"))?;
         let hidden = match &self.hidden {
             Some(h) => Some(super::level::parse_generated_hidden(h, content)?),
@@ -1275,10 +1241,9 @@ impl LevelSpec {
         };
         let altars = self.altars.unwrap_or(content.altars.weights);
         altars.check()?;
-        let altar_faith = match &self.altar_faith {
-            Some(name) => {
-                let id = (content.faiths.id(name))
-                    .ok_or_else(|| format!("`altar_faith`: unknown faith `{name}`"))?;
+        let altar_faith = match self.altar_faith.map(Ref::id) {
+            Some(id) => {
+                let name = &content.faiths.get(id).id;
                 let side = content
                     .faiths
                     .get(id)
@@ -1321,9 +1286,11 @@ impl LevelSpec {
             ores: if at.tower {
                 Some(Vec::new())
             } else {
-                self.ores.clone()
+                self.ores
+                    .as_ref()
+                    .map(|v| v.iter().map(|m| m.id()).collect())
             },
-            walls: self.walls.clone(),
+            walls: self.walls.map(Ref::id),
             no_teleport: self.no_teleport.unwrap_or(false),
             ground_noise_pct: super::level::ground_noise_pct(self.ground_noise)?,
             seals: self.seals.unwrap_or_default(),
@@ -1361,9 +1328,6 @@ impl DungeonFile {
                 return Err(err(format!(
                     "dungeon id `{id}` must be non-empty, without `:`, `@`, or spaces"
                 )));
-            }
-            if defs.iter().any(|d| d.id == id) {
-                return Err(err(format!("duplicate dungeon id `{id}`")));
             }
             let template =
                 (spec.level.take()).ok_or_else(|| at("needs a `[dungeon.level]`".into()))?;
@@ -1571,9 +1535,7 @@ impl DungeonFile {
                 (None, None) => &[],
             };
             let deepest = spec.endless.is_none().then_some(depth_of);
-            let bosses =
-                resolve_bosses(&id, rows, deepest, |name: &str| creature_of(content, name))
-                    .map_err(err)?;
+            let bosses = resolve_bosses(&id, rows, deepest).map_err(err)?;
             let dread = (spec.endless.as_mut())
                 .and_then(|e| e.dread.take())
                 .map(DreadCurveSpec::resolve)
@@ -1631,8 +1593,8 @@ mod tests {
     use crate::test_support::builtin;
 
     fn resolve(text: &str) -> Result<Vec<DungeonDef>, ContentError> {
-        let file: DungeonFile =
-            toml::from_str(text).map_err(|e| ContentError::new("d", e.to_string()))?;
+        let file: DungeonFile = super::super::table::tests::in_builtin(|| toml::from_str(text))
+            .map_err(|e| ContentError::new("d", e.to_string()))?;
         file.resolve("d", &builtin())
     }
 
@@ -2160,8 +2122,6 @@ mod tests {
         assert!(resolve(tiny).unwrap_err().message.contains("outside"));
         let range = branch("a", 2, "[[dungeon.levels]]\nfrom = 2\nto = 3\n");
         assert!(resolve(&range).is_err());
-        let dup = format!("{}{}", branch("a", 2, ""), branch("a", 2, ""));
-        assert!(resolve(&dup).unwrap_err().message.contains("duplicate"));
         let bare = "[[dungeon]]\nid = \"a\"\ndepth = 2\n[dungeon.level]\ngenerator = \"rooms\"\nsize = [80, 21]\n";
         assert!(
             resolve(bare).is_err(),

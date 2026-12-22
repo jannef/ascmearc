@@ -17,9 +17,9 @@ use super::ContentError;
 use super::item_class::{ItemClassDef, ItemClassId};
 use super::object::{MAX_VALUE, ObjectDef, ObjectId};
 use super::part::{PartDef, PartId};
+use super::table::{Ref, Table};
 use crate::color::Rgb;
 use serde::Deserialize;
-use std::collections::BTreeSet;
 
 /// How much of its colour's saturation a rough (uncut) gem shows, in percent.
 pub const ROUGH_SATURATION: u32 = 50;
@@ -56,6 +56,9 @@ pub struct Cutting {
     pub size: GemSizeId,
     pub cut: CutId,
 }
+
+super::table::record!(GemSize: GemSizeId = "gem size");
+super::table::record!(Cut: CutId = "cut");
 
 /// A gem size.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -107,8 +110,8 @@ pub struct Ornament {
 pub struct Gems {
     /// The object a loose gem is: what it is made of is its gem, with a size and cut.
     pub object: ObjectId,
-    sizes: Vec<GemSize>,
-    cuts: Vec<Cut>,
+    sizes: Table<GemSize>,
+    cuts: Table<Cut>,
     plain: Cutting,
     ornaments: Vec<Ornament>,
 }
@@ -116,7 +119,7 @@ pub struct Gems {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct GemsFile {
-    object: String,
+    object: Ref<ObjectDef>,
     size: Vec<SizeSpec>,
     cut: Vec<CutSpec>,
     #[serde(default)]
@@ -155,20 +158,11 @@ struct CutSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct OrnamentSpec {
-    class: String,
-    part: String,
+    class: Ref<ItemClassDef>,
+    part: Ref<PartDef>,
     chance: u8,
     #[serde(default)]
     colour: bool,
-}
-
-/// What `data/gems.toml` is checked against: the objects, item classes, and part names loaded
-/// before it.
-pub(super) struct Known<'a> {
-    pub object_id: &'a dyn Fn(&str) -> Option<ObjectId>,
-    pub objects: &'a [ObjectDef],
-    pub classes: &'a [ItemClassDef],
-    pub parts: &'a [PartDef],
 }
 
 /// The one entry of `plain` that is true, as an index: names leave it unsaid.
@@ -186,51 +180,45 @@ fn the_plain(what: &str, plain: impl Iterator<Item = bool>) -> Result<u8, String
 
 impl Gems {
     /// Parses `data/gems.toml`.
-    pub(super) fn parse(file: &str, text: &str, known: &Known<'_>) -> Result<Self, ContentError> {
+    pub(super) fn parse(
+        file: &str,
+        text: &str,
+        objects: &[ObjectDef],
+        classes: &[ItemClassDef],
+    ) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: GemsFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let object = (known.object_id)(&parsed.object)
-            .ok_or_else(|| err(format!("`object = \"{}\"`: no such object", parsed.object)))?;
-        let def = &known.objects[usize::from(object.0)];
+        let object = parsed.object.id();
+        let def = &objects[usize::from(object.0)];
         if def.kind.is_some() || def.food.is_some() || def.slot.is_some() {
             return Err(err(format!(
                 "`object = \"{}\"`: a loose gem is no magic item, food, or equipment",
-                parsed.object
+                def.id
             )));
         }
-        // Sizes and cuts are named by `u8` ids.
-        if parsed.size.len() > 256 || parsed.cut.len() > 256 {
-            return Err(err("at most 256 sizes and 256 cuts".into()));
-        }
-        let mut ids = BTreeSet::new();
-        let mut sizes = Vec::with_capacity(parsed.size.len());
+        let mut sizes = Table::default();
         for s in &parsed.size {
-            if !ids.insert(s.id.clone()) {
-                return Err(err(format!("duplicate size id `{}`", s.id)));
-            }
-            sizes.push(GemSize {
+            let size = GemSize {
                 id: s.id.clone(),
                 name: s.name.clone(),
                 value: s.value,
                 weight: s.weight,
                 find: s.find,
                 per_level: s.per_level,
-            });
+            };
+            sizes.push(file, size)?;
         }
-        let mut ids = BTreeSet::new();
-        let mut cuts = Vec::with_capacity(parsed.cut.len());
+        let mut cuts = Table::default();
         for c in &parsed.cut {
-            if !ids.insert(c.id.clone()) {
-                return Err(err(format!("duplicate cut id `{}`", c.id)));
-            }
-            cuts.push(Cut {
+            let cut = Cut {
                 id: c.id.clone(),
                 name: c.name.clone(),
                 value: c.value,
                 find: c.find,
                 per_level: c.per_level,
                 rough: c.rough,
-            });
+            };
+            cuts.push(file, cut)?;
         }
         let plain = Cutting {
             size: GemSizeId(the_plain("size", parsed.size.iter().map(|s| s.plain)).map_err(err)?),
@@ -238,23 +226,21 @@ impl Gems {
         };
         let mut ornaments: Vec<Ornament> = Vec::with_capacity(parsed.ornament.len());
         for o in &parsed.ornament {
-            let bad = |m: String| err(format!("ornament of `{}`: {m}", o.class));
-            let class = (known.classes.iter().position(|c| c.id == o.class))
-                .ok_or_else(|| bad("no such item class (data/item_classes.toml)".into()))?;
-            let class = ItemClassId(class as u8);
-            let part = (known.parts.iter().position(|p| p.id == o.part))
-                .ok_or_else(|| bad(format!("no part `{}` (data/parts.toml)", o.part)))?;
+            let class = o.class.id();
             if ornaments.iter().any(|x| x.class == class) {
-                return Err(bad("one ornament per class".into()));
+                let class = &classes[usize::from(class.0)].id;
+                return Err(err(format!(
+                    "ornament of `{class}`: one ornament per class"
+                )));
             }
             ornaments.push(Ornament {
                 class,
-                part: PartId(part as u8),
+                part: o.part.id(),
                 chance: o.chance,
                 colour: o.colour,
             });
         }
-        for def in known.objects {
+        for def in objects {
             let placed = ornaments.iter().any(|o| o.class == def.class);
             if !placed && def.ornament.is_some() {
                 return Err(err(format!(
@@ -291,13 +277,11 @@ impl Gems {
     }
 
     pub fn size_id(&self, name: &str) -> Option<GemSizeId> {
-        let i = self.sizes.iter().position(|s| s.id == name)?;
-        Some(GemSizeId(i as u8))
+        self.sizes.id(name)
     }
 
     pub fn cut_id(&self, name: &str) -> Option<CutId> {
-        let i = self.cuts.iter().position(|c| c.id == name)?;
-        Some(CutId(i as u8))
+        self.cuts.id(name)
     }
 
     /// The plain size and cut: what names leave unsaid, and what a placed gem is unless it says

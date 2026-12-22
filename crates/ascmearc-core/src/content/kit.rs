@@ -363,11 +363,7 @@ mod tests {
         assert!(CONTENT.races().list.iter().all(|r| !r.kit.is_empty()));
         // The birth signs give nothing yet: the hook is there for the horoscope.
         let h = CONTENT.horoscope();
-        assert!(
-            h.animals
-                .iter()
-                .chain(&h.elements)
-                .all(|p| p.kit.is_empty())
-        );
+        assert!(h.animals.iter().all(|p| p.kit.is_empty()));
+        assert!(h.elements.iter().all(|p| p.kit.is_empty()));
     }
 }

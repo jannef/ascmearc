@@ -303,9 +303,9 @@ fn a_reward_naming_an_unknown_skill_is_refused() {
     let text = include_str!("../../../../../assets/campaigns/ascmearc/data/quests/hild.toml");
     let mut files = ContentFiles::builtin();
     for (from, expect) in [
-        ("skills = { healing = ", "reward: unknown skill `healing`"),
+        ("skills = { healing = ", "unknown skill `healing`"),
         (
-            "skills = { heal = { taught = \"T.\" }, heal_x = ",
+            "skills = { heal = { taught = \"T.\" }, stealth = ",
             "reward: skill `heal` needs `start` or `marks`",
         ),
     ] {

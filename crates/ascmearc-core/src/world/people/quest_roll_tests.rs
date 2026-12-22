@@ -529,7 +529,7 @@ fn picks_variants_and_placeholders_are_checked_at_load() {
     );
     bad(
         &quest("type = \"kill\"\npick = { creatures = [\"moon\"] }", "O."),
-        "unknown dungeon branch `moon`",
+        "unknown dungeon `moon`",
     );
     bad(
         &quest("type = \"kill\"\npick = { tags = [\"dragonish\"] }", "O."),

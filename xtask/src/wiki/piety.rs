@@ -171,9 +171,8 @@ pub(super) fn piety_kills(content: &Content) -> String {
             );
         }
         for (status, &worth) in &table.kills.while_status {
-            let name = (content.status_id(status)).map_or(status.clone(), |s| {
-                link(Term::Status, status, &content.status(s).name)
-            });
+            let status = content.status(status.id());
+            let name = link(Term::Status, &status.id, &status.name);
             let _ = writeln!(
                 out,
                 "| {who} | A hostile kill while {name} | {} |",

@@ -8,7 +8,8 @@
 //! One table names a skill (`[merchants_eye]`): without it, no one has that use; and one a status
 //! (`[teleport]`): without it, no one is anchored and a landing on someone harms neither.
 
-use super::{BodyKind, StatusId};
+use super::table::Ref;
+use super::{BodyKind, SkillDef, StatusDef, StatusId};
 use crate::skills::SkillId;
 use serde::Deserialize;
 
@@ -78,7 +79,7 @@ pub struct TeleportRules {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TeleportFile {
-    anchor: String,
+    anchor: Ref<StatusDef>,
     collision_percent: u16,
 }
 
@@ -95,7 +96,7 @@ pub struct SkillBar {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SkillBarFile {
-    skill: String,
+    skill: Ref<SkillDef>,
     from: u16,
 }
 
@@ -249,7 +250,7 @@ impl super::table::Rules for Tuning {
     const PATH: &'static str = "data/rules/tuning.toml";
     type File = toml::Table;
 
-    fn resolve(mut table: toml::Table, content: &super::Content) -> Result<Self, String> {
+    fn resolve(mut table: toml::Table, _: &super::Content) -> Result<Self, String> {
         let look: Option<SkillBarFile> = (table.remove("merchants_eye"))
             .map(|look| look.try_into())
             .transpose()
@@ -267,9 +268,7 @@ impl super::table::Rules for Tuning {
             }
         };
         if let Some(look) = &look {
-            let skill = content
-                .skill_id(&look.skill)
-                .ok_or_else(|| format!("`merchants_eye.skill`: unknown skill `{}`", look.skill))?;
+            let skill = look.skill.id();
             within("merchants_eye.from", i32::from(look.from), 1, 200)?;
             t.merchants_eye = Some(SkillBar {
                 skill,
@@ -277,8 +276,7 @@ impl super::table::Rules for Tuning {
             });
         }
         if let Some(f) = &teleport {
-            let anchor = (content.status_id(&f.anchor))
-                .ok_or_else(|| format!("`teleport.anchor`: unknown status `{}`", f.anchor))?;
+            let anchor = f.anchor.id();
             within(
                 "teleport.collision_percent",
                 i32::from(f.collision_percent),
@@ -355,12 +353,12 @@ mod tests {
             (
                 "anchor = \"anchored\"",
                 "anchor = \"nowhere\"",
-                "teleport.anchor",
+                "unknown status `nowhere`",
             ),
             (
                 "skill = \"appraise\"",
                 "skill = \"haggling\"",
-                "merchants_eye.skill",
+                "unknown skill `haggling`",
             ),
             (
                 "least_percent = 25",

@@ -20,8 +20,10 @@
 //!
 //! The table is optional: without it nobody has a faith, and a race may not name one.
 
-use super::table::Table;
-use super::{Content, ContentError, Face, LightId, PrayerUse, Races, Standing, load_table};
+use super::table::{Ref, Table};
+use super::{
+    Content, ContentError, Face, LightId, LightPreset, PrayerUse, Races, Standing, load_table,
+};
 use crate::alignment::Alignment;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -208,7 +210,7 @@ pub(super) struct FaithSpec {
     /// Its side where it is not its face's (`good`, `evil`, `unaligned`).
     side: Option<super::altar::SideSpec>,
     /// The light of an altar named for it (`lights.toml`); default its side's.
-    glow: Option<String>,
+    glow: Option<Ref<LightPreset>>,
     /// What look mode says of an altar named for it.
     altar_description: Option<String>,
     /// How often a generated altar of its kind is its, beside the kind's other faiths.
@@ -318,13 +320,9 @@ impl Faiths {
         self.defs.id(id)
     }
 
-    /// Resolves the faiths of `data/faiths/`: unique ids, a `glow` naming a light (`light`), and
-    /// a faith with no face saying how it does not answer (`answers = false` or `listens =
-    /// "altar"`).
-    fn resolve(
-        specs: Vec<(&str, FaithSpec)>,
-        light: impl Fn(&str) -> Option<LightId>,
-    ) -> Result<Self, ContentError> {
+    /// Resolves the faiths of `data/faiths/`: unique ids, and a faith with no face saying how it
+    /// does not answer (`answers = false` or `listens = "altar"`).
+    fn resolve(specs: Vec<(&str, FaithSpec)>) -> Result<Self, ContentError> {
         let mut table: Table<FaithDef> = Table::default();
         for (path, spec) in &specs {
             table.name(path, &spec.id)?;
@@ -346,12 +344,7 @@ impl Faiths {
                         .into(),
                 ));
             }
-            let glow = match &spec.glow {
-                Some(name) => {
-                    Some(light(name).ok_or_else(|| err(format!("unknown light `{name}`")))?)
-                }
-                None => None,
-            };
+            let glow = spec.glow.map(Ref::id);
             let face = spec.face.face();
             let side = match (spec.side, face) {
                 (Some(side), _) => Some(side.side()),
@@ -388,37 +381,18 @@ pub(super) fn resolve_races(races: &mut Races, faiths: &Faiths) -> Result<(), Co
     for race in &mut races.list {
         let err =
             |m: String| ContentError::new("data/races.toml", format!("race `{}`: {m}", race.id));
-        let named = (race.faith_spec.iter()).chain(&race.faiths_spec);
         if faiths.is_empty() {
-            if let Some(name) = named.into_iter().next() {
-                return Err(err(format!(
-                    "unknown faith `{name}` (there is no data/faiths/)"
-                )));
-            }
             continue;
         }
-        let known = |name: &str| {
-            faiths
-                .id(name)
-                .ok_or_else(|| err(format!("unknown faith `{name}`")))
-        };
-        let Some(default) = &race.faith_spec else {
+        let Some(default) = race.faith_spec.map(Ref::id) else {
             return Err(err("a race professes a faith (`faith`)".into()));
         };
-        let default = known(default)?;
-        let mut others = Vec::new();
-        for name in &race.faiths_spec {
-            let id = known(name)?;
-            if id == default {
-                return Err(err(format!("`faiths` names its own `{name}`")));
-            }
-            if others.contains(&id) {
-                return Err(err(format!("`faiths` names `{name}` twice")));
-            }
-            others.push(id);
+        if race.faiths_spec.contains(&default) {
+            let name = &faiths.get(default).id;
+            return Err(err(format!("`faiths` names its own `{name}`")));
         }
         race.faith = Some(default);
-        race.faiths = others;
+        race.faiths = race.faiths_spec.clone();
     }
     Ok(())
 }
@@ -432,7 +406,7 @@ impl Content {
     ) -> Result<(), ContentError> {
         let specs = load_table(files, "faiths", |f: FaithFile| f.faith)?;
         if !specs.is_empty() {
-            self.faiths = Faiths::resolve(specs, |name| self.light_id(name))?;
+            self.faiths = Faiths::resolve(specs)?;
         }
         Ok(())
     }
@@ -449,12 +423,7 @@ impl Content {
 
     /// Resolves `class`'s `faith` (`data/classes/README.toml`).
     fn resolve_class_faith(&self, class: &mut super::ClassDef) -> Result<(), ContentError> {
-        let Some(name) = &class.faith_spec else {
-            return Ok(());
-        };
-        let err = |m: String| ContentError::new(&class.file, format!("class `{}`: {m}", class.id));
-        let faith = (self.faiths.id(name)).ok_or_else(|| err(format!("unknown faith `{name}`")))?;
-        class.faith = Some(faith);
+        class.faith = class.faith_spec.map(Ref::id);
         Ok(())
     }
 

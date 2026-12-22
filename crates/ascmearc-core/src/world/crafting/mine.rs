@@ -90,11 +90,9 @@ impl World {
         if !made {
             return;
         }
-        let ores: Option<Vec<MaterialId>> = (branch)
-            .and_then(|(branch, depth)| branch.plan(depth)?.ores.as_ref())
-            .map(|list| list.iter().filter_map(|m| content.material_id(m)).collect());
+        let ores = branch.and_then(|(branch, depth)| branch.plan(depth)?.ores.as_deref());
         let danger = content.floor_danger(&here, self.player_level());
-        let table = rules.at(danger, ores.as_deref());
+        let table = rules.at(danger, ores);
         let Some(&row) = pick_weighted(&mut rng, &table) else {
             return;
         };

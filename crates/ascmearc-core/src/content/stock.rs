@@ -10,7 +10,8 @@
 //! Jewelcraft's; fur comes in pelts). Nothing in code names a group or a skill:
 //! [`Stock::profession_of`] reads this table.
 
-use super::{Content, MaterialId, SkillId};
+use super::table::Ref;
+use super::{Content, MaterialDef, MaterialId, SkillDef, SkillId};
 use crate::stats::Stat;
 use serde::Deserialize;
 
@@ -123,12 +124,9 @@ impl super::table::Rules for Stock {
 
     fn resolve(parsed: StockFile, content: &super::Content) -> Result<Self, String> {
         let mut stock = Stock::default();
-        // Content without skills (a fixture) has no professions.
-        let skills = !content.skills().is_empty();
         let profession =
             |spec: &ProfessionSpec, of: &str, verb_key: String| -> Result<Profession, String> {
-                let skill = (content.skill_id(&spec.skill))
-                    .ok_or_else(|| format!("{of}: unknown skill `{}`", spec.skill))?;
+                let skill = spec.skill.id();
                 if spec.verb.is_empty() {
                     return Err(format!("{of}: `verb` is empty"));
                 }
@@ -155,11 +153,10 @@ impl super::table::Rules for Stock {
             }
             let profession = match (row.skill, row.stat, row.verb) {
                 (None, None, None) => None,
-                (Some(skill), Some(stat), Some(verb)) if skills => {
+                (Some(skill), Some(stat), Some(verb)) => {
                     let key = super::data_line::stock_verb(Some(&row.group));
                     Some(profession(&ProfessionSpec { skill, stat, verb }, &of, key)?)
                 }
-                (Some(_), Some(_), Some(_)) => None,
                 _ => {
                     return Err(format!("{of}: `skill`, `stat`, and `verb` go together"));
                 }
@@ -173,7 +170,7 @@ impl super::table::Rules for Stock {
                 unit: row.unit,
             });
         }
-        if let Some(gems) = parsed.gems.as_ref().filter(|_| skills) {
+        if let Some(gems) = &parsed.gems {
             let key = super::data_line::stock_verb(None);
             stock.gems = Some(profession(gems, "`gems`", key)?);
         }
@@ -191,9 +188,8 @@ impl super::table::Rules for Stock {
             seen.push(p);
         }
         for row in parsed.material {
-            let of = format!("material `{}`", row.material);
-            let material = (content.material_id(&row.material))
-                .ok_or_else(|| format!("{of}: unknown material"))?;
+            let material = row.material.id();
+            let of = format!("material `{}`", content.material(material).id);
             if content.material(material).group.is_none() {
                 return Err(format!("{of} has no group"));
             }
@@ -215,10 +211,9 @@ impl super::table::Rules for Stock {
                 return Err(format!("{of}: names neither a skill nor a form word"));
             }
             let profession = match row.skill {
-                // Content without skills (a fixture) has no professions.
-                Some(skill) if skills => {
-                    let id = (content.skill_id(&skill))
-                        .ok_or_else(|| format!("{of}: unknown skill `{skill}`"))?;
+                Some(skill) => {
+                    let id = skill.id();
+                    let skill = &content.skill(id).id;
                     let named = (stock.groups.iter().filter_map(|g| g.profession.as_ref()))
                         .chain(&stock.gems)
                         .find(|p| p.skill == id);
@@ -252,9 +247,9 @@ pub(super) struct StockFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MaterialSpec {
-    material: String,
+    material: Ref<MaterialDef>,
     #[serde(default)]
-    skill: Option<String>,
+    skill: Option<Ref<SkillDef>>,
     #[serde(default)]
     name: Option<String>,
     #[serde(default)]
@@ -264,7 +259,7 @@ struct MaterialSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProfessionSpec {
-    skill: String,
+    skill: Ref<SkillDef>,
     stat: Stat,
     verb: String,
 }
@@ -280,7 +275,7 @@ struct GroupSpec {
     #[serde(default = "super::de::n_u32::<1>")]
     unit: u32,
     #[serde(default)]
-    skill: Option<String>,
+    skill: Option<Ref<SkillDef>>,
     #[serde(default)]
     stat: Option<Stat>,
     #[serde(default)]

@@ -10,7 +10,7 @@
 //! a reordering.
 
 use super::table::Table;
-use super::{Content, ContentError, StatusId};
+use super::{ContentError, StatusId};
 use crate::stats::Stat;
 use serde::{Deserialize, Serialize};
 
@@ -124,7 +124,7 @@ struct ResourceSpec {
     ends_at_zero: bool,
     ended: Option<String>,
     lacking: Option<String>,
-    status: Option<String>,
+    status: Option<super::Ref<super::StatusDef>>,
     #[serde(default)]
     builds: Vec<BuildSpec>,
     max_from: Option<MaxFromSpec>,
@@ -226,16 +226,8 @@ impl ResourceDef {
 
 /// Parses `data/resources.toml`: resources with unique ids, at most one way of changing over
 /// time (a point at least a second), `ended` only on one that ends at zero, `everyone` on one
-/// resource at most, and a `status` of `content` (with whether it eases by itself).
-pub(super) fn parse(
-    file: &str,
-    text: &str,
-    content: &Content,
-) -> Result<Table<ResourceDef>, ContentError> {
-    let status = |name: &str| {
-        let id = content.status_id(name)?;
-        Some((id, content.status(id).eases.is_some()))
-    };
+/// resource at most.
+pub(super) fn parse(file: &str, text: &str) -> Result<Table<ResourceDef>, ContentError> {
     let err = |m: String| ContentError::new(file, m);
     let parsed: ResourceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
     let mut list: Table<ResourceDef> = Table::default();
@@ -262,13 +254,7 @@ pub(super) fn parse(
         if spec.ended.is_some() && !spec.ends_at_zero {
             return Err(err("`ended` is said when it ends: it needs `ends_at_zero`"));
         }
-        let tied = match &spec.status {
-            None => None,
-            Some(name) => match status(name) {
-                None => return Err(err(&format!("names an unknown status `{name}`"))),
-                Some((id, _)) => Some(id),
-            },
-        };
+        let tied = spec.status.map(|s| s.id());
         let builds: Vec<(Build, u16)> = spec.builds.iter().map(|b| (b.on, b.amount)).collect();
         let max_from = match spec.max_from {
             None => None,
@@ -320,7 +306,7 @@ mod tests {
     use super::*;
 
     fn parse(file: &str, text: &str) -> Result<Table<ResourceDef>, ContentError> {
-        super::parse(file, text, &crate::test_support::builtin())
+        super::super::table::tests::in_builtin(|| super::parse(file, text))
     }
 
     const RAGE: &str = "[[resource]]\nid = \"rage\"\nname = \"Rage\"\nshort = \"Rage\"\n\

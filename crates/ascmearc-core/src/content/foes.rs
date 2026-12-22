@@ -12,6 +12,7 @@ use serde::Deserialize;
 #[serde(deny_unknown_fields)]
 pub struct FoeRules {
     /// Creature tags, each once.
+    #[serde(deserialize_with = "super::Ref::<super::TraitDef>::names")]
     pub kinds: Vec<String>,
 }
 
@@ -19,9 +20,8 @@ impl super::table::Rules for FoeRules {
     const PATH: &'static str = "data/rules/foes.toml";
     type File = Self;
 
-    fn resolve(parsed: Self, content: &super::Content) -> Result<Self, String> {
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
         for (i, kind) in parsed.kinds.iter().enumerate() {
-            content.declared("kinds", kind)?;
             if parsed.kinds[..i].contains(kind) {
                 return Err(format!("`kinds`: `{kind}` twice"));
             }
@@ -71,7 +71,7 @@ mod tests {
         let err = with("kinds = [\"orc\", \"orc\"]\n").expect_err("twice");
         assert!(err.contains("twice"), "{err}");
         let err = with("kinds = [\"elf\"]\n").expect_err("no trait");
-        assert!(err.contains("no trait `elf`"), "{err}");
+        assert!(err.contains("unknown trait `elf`"), "{err}");
         assert!(with("kinds = []\n").is_ok(), "no kinds");
     }
 }

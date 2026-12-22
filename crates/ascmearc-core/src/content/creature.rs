@@ -6,7 +6,6 @@ use super::animated::AnimatedDef;
 use super::aura::{Aura, AuraSpec, Cry};
 use super::breath::{Breath, BreathSpec};
 use super::burst::{BurstSpec, CreatureBurst};
-use super::disease::DiseaseId;
 use super::faction::{FactionDef, FactionId};
 use super::gaze::{Gaze, GazeSpec};
 use super::gear::{Gear, GearLineSpec, GearSpec};
@@ -103,10 +102,6 @@ fn default_sight() -> i32 {
     DEFAULT_SIGHT
 }
 
-fn normal_vision() -> String {
-    "normal".into()
-}
-
 /// Index of a creature definition in [`super::Content::creatures`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CreatureId(pub u16);
@@ -160,7 +155,7 @@ pub(super) struct CreatureSpec {
     /// Base weight in grams, without anything carried.
     pub weight: u32,
     /// Its size (`data/sizes.toml`); none: medium.
-    pub size: Option<String>,
+    pub size: Option<Ref<super::SizeDef>>,
     /// The faction it belongs to (`data/factions/`).
     pub faction: Option<Ref<FactionDef>>,
     /// Instead of `faction`: the factions one of its creatures may join, by weight
@@ -169,10 +164,10 @@ pub(super) struct CreatureSpec {
     #[serde(default)]
     pub factions: BTreeMap<Ref<FactionDef>, u32>,
     /// Its traits, ids in `data/traits/` (`["goblin", "archer", "opens-doors"]`): what it is.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::names")]
     pub traits: Vec<String>,
     /// Traits its own would imply that it lacks all the same (a ghost's `mindless`).
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::names")]
     pub lacks: Vec<String>,
     /// An `incorporeal` type's Defence inside solid terrain.
     #[serde(default)]
@@ -181,10 +176,11 @@ pub(super) struct CreatureSpec {
     #[serde(default)]
     pub alignment: Alignment,
     /// The race it is one of (`data/races.toml`), if any.
+    #[serde(default, deserialize_with = "Ref::<super::RaceDef>::name")]
     pub race: Option<String>,
-    /// Its eyes: a vision profile in `data/vision.toml`.
-    #[serde(default = "normal_vision")]
-    pub vision: String,
+    /// Its eyes: a vision profile in `data/vision.toml`; none: `normal`.
+    #[serde(default)]
+    pub vision: Option<Ref<super::VisionProfile>>,
     /// How far it sees, in cells.
     #[serde(default = "default_sight")]
     pub sight: i32,
@@ -248,7 +244,7 @@ pub(super) struct CreatureSpec {
     #[serde(default = "super::de::yes")]
     pub stray: bool,
     /// How often a population or a spawn draws it (`data/creature_rarities.toml`); none: common.
-    pub rarity: Option<String>,
+    pub rarity: Option<Ref<super::CreatureRarity>>,
     /// Whether it is dread: a random draw brings it only in
     /// the one draw in `dread_one_in` made among the dread types; default false.
     #[serde(default)]
@@ -349,11 +345,11 @@ pub(super) struct CreatureSpec {
     pub grade_words: Option<[String; 2]>,
     /// Its values in weapon skills, by skill id.
     #[serde(default)]
-    pub weapon_skills: BTreeMap<String, u16>,
+    pub weapon_skills: super::table::Keyed<super::WeaponSkillDef, u16>,
     /// The weapon its kind favours: it carries one by a high chance.
-    pub racial_weapon: Option<String>,
+    pub racial_weapon: Option<Ref<super::ObjectDef>>,
     /// The burning object its torch falls as where it dies (`world/combat/torch.rs`).
-    pub torch: Option<String>,
+    pub torch: Option<Ref<super::ObjectDef>>,
     /// What it may spawn with, line by line.
     #[serde(default)]
     pub gear: Vec<GearLineSpec>,
@@ -418,7 +414,7 @@ pub struct OnEat {
     #[serde(default)]
     pub vomit: u8,
     /// What it teaches, per skill id in `data/skills/` (a caster's corpse, Decipher script).
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<super::SkillDef>::keys")]
     pub skills: BTreeMap<String, SkillGift>,
     /// A profane corpse's signature gift, sure: a gift id in `data/profane/` whose `only` is
     /// this creature (`docs/dev/character.md`).
@@ -611,20 +607,12 @@ pub(super) fn blood(spec: Option<&str>) -> Result<Option<Rgb>, String> {
 }
 
 impl NaturalAttackSpec {
-    /// Resolves the attack's defaults; `status` resolves a status
-    /// id to the status and its `max`, `disease` a disease id.
-    pub(super) fn resolve(
-        self,
-        status: impl Fn(&str) -> Option<(StatusId, u16, bool)>,
-        disease: impl Fn(&str) -> Option<DiseaseId>,
-    ) -> Result<NaturalAttack, String> {
+    /// Resolves the attack's defaults and its riders.
+    pub(super) fn resolve(self, content: &super::Content) -> Result<NaturalAttack, String> {
         let threat = self.threat.unwrap_or(DEFAULT_THREAT);
         let crit = self.crit.unwrap_or(DEFAULT_CRIT);
         let on_hit = (self.on_hit.iter())
-            .map(|o| {
-                o.resolve(&status, &disease)
-                    .map_err(|m| format!("attack: {m}"))
-            })
+            .map(|o| o.resolve(content).map_err(|m| format!("attack: {m}")))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(NaturalAttack {
             attack: Attack {

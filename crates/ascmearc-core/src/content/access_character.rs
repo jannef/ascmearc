@@ -24,7 +24,7 @@ impl Content {
 
     /// The race with id `id`.
     pub fn race(&self, id: &str) -> Option<&RaceDef> {
-        self.races.list.iter().find(|r| r.id == id)
+        self.races.list.named(id)
     }
 
     /// The names offered to new characters, by race (`data/names.toml`).

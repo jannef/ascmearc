@@ -24,7 +24,8 @@
 //! loaded (`Content::fill_generic`): by default every type of the campaign that may stray
 //! ([`StrayPool::All`]), or only what lives in its populations ([`StrayPool::Populations`]).
 
-use super::creature::CreatureId;
+use super::creature::{CreatureDef, CreatureId};
+use super::table::Ref;
 use crate::time::Duration;
 use serde::Deserialize;
 
@@ -406,7 +407,7 @@ impl SpawnSpec {
 #[derive(Clone, Debug, Default, Deserialize)]
 pub(super) struct SpawningSpec {
     pub(super) danger: Option<DangerSpec>,
-    pub(super) population: Option<Vec<String>>,
+    pub(super) population: Option<Vec<Ref<CreatureDef>>>,
     pub(super) population_count: Option<CountSpec>,
     #[serde(flatten)]
     pub(super) odds: OddsSpec,
@@ -488,13 +489,12 @@ impl DangerSpec {
 impl SpawningSpec {
     /// The danger rule and what lives there, or `None` without a `danger` (then no other field
     /// may be given). `default_population` is what lives there without a `population` (a
-    /// branch's patrols); `creature` resolves a type to its id and level; `defaults` are the
-    /// odds of `data/dungeons.toml`'s `[defaults]`, required with a `danger`.
+    /// branch's patrols); `defaults` are the odds of `data/dungeons.toml`'s `[defaults]`,
+    /// required with a `danger`.
     pub(super) fn resolve(
         self,
         branch: bool,
         default_population: &[CreatureId],
-        creature: impl Fn(&str) -> Option<(CreatureId, u8)>,
         defaults: Option<Odds>,
     ) -> Result<Option<(DangerRule, Spawning)>, String> {
         let Some(danger) = self.danger else {
@@ -518,14 +518,7 @@ impl SpawningSpec {
         };
         let rule = danger.resolve(u8::from(branch), branch)?;
         let mut population = match &self.population {
-            Some(names) => names
-                .iter()
-                .map(|n| {
-                    creature(n)
-                        .map(|(c, _)| c)
-                        .ok_or(format!("unknown creature `{n}`"))
-                })
-                .collect::<Result<Vec<_>, _>>()?,
+            Some(names) => names.iter().map(|c| c.id()).collect(),
             None => default_population.to_vec(),
         };
         population.sort();
@@ -611,14 +604,21 @@ mod tests {
         neutral: 100,
     };
 
+    /// The spawning `text` gives, its creatures the built-in content's, with `defaults`.
+    fn rule_with(
+        text: &str,
+        defaults: Option<Odds>,
+    ) -> Result<Option<(DangerRule, Spawning)>, String> {
+        let content = crate::test_support::builtin();
+        let spec: SpawningSpec = super::super::table::scope(|| {
+            super::super::table::tests::named(content.creature_defs());
+            toml::from_str(text).map_err(|e| e.to_string())
+        })?;
+        spec.resolve(true, &[], defaults)
+    }
+
     fn rule(text: &str) -> Result<Option<(DangerRule, Spawning)>, String> {
-        let spec: SpawningSpec = toml::from_str(text).map_err(|e| e.to_string())?;
-        let known = |n: &str| match n {
-            "rat" => Some((CreatureId(3), 1)),
-            "kobold" => Some((CreatureId(1), 2)),
-            _ => None,
-        };
-        spec.resolve(true, &[], known, Some(ODDS))
+        rule_with(text, Some(ODDS))
     }
 
     #[test]
@@ -644,9 +644,7 @@ mod tests {
             }
         );
         // Without the defaults a danger is refused.
-        let spec: SpawningSpec = toml::from_str("danger = 2\npopulation = [\"rat\"]\n").unwrap();
-        let known = |_: &str| Some((CreatureId(3), 1));
-        assert!(spec.resolve(true, &[], known, None).is_err());
+        assert!(rule_with("danger = 2\npopulation = [\"rat\"]\n", None).is_err());
     }
 
     #[test]
@@ -656,7 +654,14 @@ mod tests {
             .unwrap();
         assert_eq!((r.at(1, 1), r.at(3, 30)), (4, 6));
         // Sorted by id, once each; the defaults.
-        assert_eq!(s.population, vec![CreatureId(1), CreatureId(3)]);
+        let id = |name| {
+            crate::test_support::builtin()
+                .creature_id(name)
+                .expect(name)
+        };
+        let mut both = vec![id("rat"), id("kobold")];
+        both.sort();
+        assert_eq!(s.population, both);
         assert_eq!((s.every, s.chance, s.odds, s.cap), (EVERY, 60, ODDS, None));
         let (r, _) = rule("danger = { base = 2, per_depth = 3 }\npopulation = [\"rat\"]\n")
             .unwrap()

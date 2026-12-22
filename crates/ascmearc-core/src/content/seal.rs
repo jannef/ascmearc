@@ -11,6 +11,7 @@
 //! and see-through, the open gate walkable, the stone solid, none of them a door or with a `hardness`.
 
 use super::TerrainId;
+use super::table::Table;
 use crate::color::Rgb;
 use crate::geom::{Dir, Pos};
 use serde::{Deserialize, Serialize};
@@ -34,6 +35,8 @@ pub enum SealScope {
     Run,
 }
 
+super::table::record!(SealMark = "seal mark");
+
 /// One mark of `data/seals.toml`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -49,7 +52,7 @@ pub struct SealMark {
 /// `data/seals.toml`, resolved: the marks in file order and the three terrains.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SealRules {
-    pub marks: Vec<SealMark>,
+    pub marks: Table<SealMark>,
     pub gate: TerrainId,
     pub gate_open: TerrainId,
     pub stone: TerrainId,
@@ -78,18 +81,15 @@ impl super::table::Rules for SealRules {
     type File = File;
 
     fn resolve(file: File, content: &super::Content) -> Result<Self, String> {
-        let mut marks: Vec<SealMark> = Vec::new();
+        let mut marks = Table::default();
         for spec in file.mark {
             if spec.id.is_empty() || spec.id.contains([':', ' ']) {
                 return Err(format!("mark `{}`: an id without `:` or spaces", spec.id));
             }
-            if marks.iter().any(|m| m.id == spec.id) {
-                return Err(format!("mark `{}` is given twice", spec.id));
-            }
             if spec.name.trim().is_empty() {
                 return Err(format!("mark `{}` needs a `name`", spec.id));
             }
-            marks.push(spec);
+            marks.push(Self::PATH, spec).map_err(|e| e.message)?;
         }
         let terrain = |id: &str, walkable: bool| {
             let t =

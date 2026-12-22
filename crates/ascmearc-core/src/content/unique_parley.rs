@@ -2,7 +2,7 @@
 //! Fǣgerfōt's Gather (a count on the wearer, `world/combat/gather.rs`), and the Friþwebbe's Parley
 //! (`world/creatures/parley.rs`). The `power` table's other fields are `unique.rs`'s.
 
-use super::{Content, ObjectDef, Power};
+use super::{ObjectDef, Power};
 use crate::stats::Stat;
 
 /// A [`Power::Parley`]: what a creature's Willpower is checked against as it first becomes aware
@@ -49,16 +49,10 @@ pub(super) fn parley(
     difficulty: Option<i32>,
     (tag, unless): (Option<&str>, &[String]),
     def: &ObjectDef,
-    content: &Content,
 ) -> Result<Parley, String> {
     let stat = Stat::from_id(stat).ok_or_else(|| format!("power: unknown stat `{stat}`"))?;
     let difficulty = difficulty.ok_or("power: `parley` needs a `difficulty`")?;
     let tag = tag.ok_or("power: `parley` needs a `tag` (the creatures that check)")?;
-    for t in std::iter::once(tag).chain(unless.iter().map(String::as_str)) {
-        content
-            .declared("parley", t)
-            .map_err(|m| format!("power: {m}"))?;
-    }
     if def.slot.is_none() || def.attack.is_some() {
         return Err("power: `parley` needs a base that is worn".into());
     }

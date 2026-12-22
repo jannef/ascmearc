@@ -14,8 +14,9 @@ use super::faction::FactionDef;
 use super::light::LightPreset;
 use super::starter;
 use super::status::OnHitSpec;
-use super::table::Ref;
-use super::{Content, ContentError, ContentFiles, CreatureId, ItemClassId, ObjectId, SlotId};
+use super::table::{Ref, Table};
+use super::{Content, ContentError, ContentFiles, CreatureId, ItemClassDef, ObjectDef, ObjectId};
+use super::{ItemClassId, SlotDef, SlotId};
 use crate::damage::Kinds;
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -23,6 +24,9 @@ use std::collections::BTreeMap;
 
 /// The rules file.
 pub(super) const RULES: &str = "data/animated.toml";
+
+/// Generated types' ids with their files, and families' ids with their first members'.
+pub(super) type Names<'a> = (Vec<(&'a str, String)>, Vec<(String, String)>);
 
 /// The prefix of a generated type's id (`animated_candlestick`).
 pub const ID_PREFIX: &str = "animated_";
@@ -60,7 +64,7 @@ pub struct Animated {
     /// In file order.
     pub tiers: Vec<Tier>,
     /// The household bodies, in path order (their types' order).
-    pub bodies: Vec<Body>,
+    pub bodies: Table<Body>,
     /// Each tier's slot lines, resolved (by tier index).
     pub lines: Vec<Vec<Line>>,
 }
@@ -82,9 +86,11 @@ pub struct Drops {
 pub struct Common {
     /// As a creature file's `faction`.
     pub faction: Option<Ref<FactionDef>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::names")]
     pub traits: Vec<String>,
-    pub vision: String,
+    /// As a creature file's `vision`.
+    #[serde(deserialize_with = "Ref::<super::VisionProfile>::read")]
+    pub vision: usize,
     pub sight: i32,
     pub ears: i32,
     /// Status ids it never suffers (`diseased`: every disease).
@@ -130,7 +136,7 @@ pub struct Tier {
     #[serde(default)]
     pub dice_steps: i32,
     /// Its types' size (data/sizes.toml).
-    pub size: String,
+    pub size: Ref<super::SizeDef>,
     /// How loud its steps are.
     #[serde(default)]
     pub footsteps: u16,
@@ -145,11 +151,11 @@ pub struct Tier {
     pub fg: Option<String>,
     /// A family: the slot whose piece it is shown by (in its material's colour; with
     /// `item_glyph`, by its glyph too).
-    pub shown_by: Option<String>,
+    pub shown_by: Option<Ref<SlotDef>>,
     #[serde(default)]
     pub item_glyph: bool,
     /// A family's rarity (`data/creature_rarities.toml`); none: common.
-    pub rarity: Option<String>,
+    pub rarity: Option<Ref<super::CreatureRarity>>,
     /// A family's speed by level; none: the default.
     pub speed: Option<Ramp>,
     /// A family's natural Defence by level, and its hide's name.
@@ -173,7 +179,7 @@ pub struct Tier {
     /// it wields what it fights with.
     pub attack: Option<BodyAttack>,
     /// The traits its types add to every animated type's (gauntlets: `opens-doors`).
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::names")]
     pub traits: Vec<String>,
     /// The words of its lesser and greater grade (the blades' "notched" and
     /// "keen"): with them its types are graded, without them never (the household things, the
@@ -225,8 +231,8 @@ impl Ramp {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SlotLine {
-    pub slot: String,
-    pub classes: Vec<String>,
+    pub slot: Ref<SlotDef>,
+    pub classes: Vec<Ref<ItemClassDef>>,
     #[serde(default = "super::de::n_u8::<100>")]
     pub chance: u8,
     #[serde(default)]
@@ -263,9 +269,9 @@ pub struct BodyAttack {
 #[serde(deny_unknown_fields)]
 pub struct BodySpec {
     pub id: String,
-    pub object: String,
+    pub object: Ref<ObjectDef>,
     pub level: u8,
-    pub rarity: Option<String>,
+    pub rarity: Option<Ref<super::CreatureRarity>>,
     pub speed: Option<u32>,
     pub attack: BodyAttack,
     #[serde(default)]
@@ -278,6 +284,14 @@ pub struct BodySpec {
     pub light: Option<Ref<LightPreset>>,
     /// Its burst, as a creature file's `[creature.burst]` (the lantern's death throes).
     pub(super) burst: Option<BurstSpec>,
+}
+
+impl super::table::Record for Body {
+    type Id = usize;
+    const KIND: &'static str = "animated body";
+    fn id(&self) -> &str {
+        &self.spec.id
+    }
 }
 
 /// A household body, its object resolved.
@@ -371,10 +385,9 @@ impl Animated {
             creature: rules.creature,
             groups: rules.group,
             tiers,
-            bodies: Vec::new(),
+            bodies: Table::default(),
             lines,
         };
-        let mut seen: BTreeMap<String, String> = BTreeMap::new();
         for (path, text) in bodies {
             let err = |m: String| ContentError::new(path, m);
             if super::campaign::of_path(path).is_some() {
@@ -383,11 +396,8 @@ impl Animated {
             let file: BodyFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
             for spec in file.body {
                 let tier = household.ok_or_else(|| err("no tier of bodies".into()))?;
-                if let Some(first) = seen.insert(spec.id.clone(), path.to_string()) {
-                    return Err(super::duplicate_id("animated body", &spec.id, path, &first));
-                }
                 let body = out.resolve(spec, tier, path, content).map_err(err)?;
-                out.bodies.push(body);
+                out.bodies.push(path, body)?;
             }
         }
         Ok(out)
@@ -401,8 +411,7 @@ impl Animated {
         content: &Content,
     ) -> Result<Body, String> {
         let id = &spec.id;
-        let object = (content.object_id(&spec.object))
-            .ok_or_else(|| format!("body `{id}`: unknown object `{}`", spec.object))?;
+        let object = spec.object.id();
         let def = content.object(object);
         let count = match spec.count {
             None => (1, 1),
@@ -502,10 +511,10 @@ impl Animated {
         CreatureSpec {
             // It weighs what it is made of, which it carries: of its own, nothing to speak of.
             weight: 1,
-            size: Some(tier.size.clone()),
+            size: Some(tier.size),
             faction: self.creature.faction,
             traits: self.creature.traits.clone(),
-            vision: self.creature.vision.clone(),
+            vision: Some(Ref::of(self.creature.vision)),
             sight: self.creature.sight,
             ears: Some(self.creature.ears),
             footsteps: tier.footsteps,
@@ -527,11 +536,46 @@ impl Animated {
         tier.is_family().then_some(tier)
     }
 
-    /// The families' ids with their first members' (`animated_blade`, `animated_blade_5`).
-    pub(super) fn families(&self) -> impl Iterator<Item = (&str, String)> {
-        (self.tiers.iter())
-            .filter(|t| t.is_family())
-            .map(|t| (t.family.as_str(), format!("{}_{}", t.family, t.levels[0])))
+    /// The ids [`Animated::specs`] gives, in its order and each with its file, and the families'
+    /// ids with their first members' (`animated_blade`, `animated_blade_5`): from the files
+    /// alone, for the creatures' first pass ([`Content::name_creatures`]).
+    fn names(files: &ContentFiles) -> Result<Names<'_>, ContentError> {
+        let read = |path, text| {
+            toml::from_str::<toml::Table>(text).map_err(|e| ContentError::new(path, e.to_string()))
+        };
+        let rows = |table: &toml::Table, key: &str| {
+            let rows = table.get(key).and_then(toml::Value::as_array);
+            rows.cloned().unwrap_or_default()
+        };
+        let text = |row: &toml::Value, key: &str| {
+            (row.get(key)
+                .and_then(toml::Value::as_str)
+                .unwrap_or_default())
+            .to_string()
+        };
+        let (mut ids, mut families) = (Vec::new(), Vec::new());
+        for tier in rows(&read(RULES, files.get(RULES)?)?, "tier") {
+            if tier.get("bodies").and_then(toml::Value::as_bool) == Some(true) {
+                for (path, body) in files.table("animated").filter(|(p, _)| *p != RULES) {
+                    for row in rows(&read(path, body)?, "body") {
+                        ids.push((path, format!("{ID_PREFIX}{}", text(&row, "id"))));
+                    }
+                }
+                continue;
+            }
+            let family = format!("{ID_PREFIX}{}", text(&tier, "id"));
+            let levels = (tier.get("levels").and_then(toml::Value::as_array)).map(|l| {
+                l.iter()
+                    .filter_map(toml::Value::as_integer)
+                    .collect::<Vec<_>>()
+            });
+            let Some(&[from, to]) = levels.as_deref() else {
+                continue;
+            };
+            ids.extend((from..=to).map(|level| (RULES, format!("{family}_{level}"))));
+            families.push((family.clone(), format!("{family}_{from}")));
+        }
+        Ok((ids, families))
     }
 
     fn spec(&self, index: usize, body: &Body, content: &Content) -> Result<CreatureSpec, String> {
@@ -619,19 +663,13 @@ fn family_lines(tier: &Tier, content: &Content) -> Result<Vec<Line>, String> {
     }
     let mut lines = Vec::new();
     for line in &tier.slots {
-        let slot = (content.slot_id(&line.slot))
-            .ok_or_else(|| format!("tier `{id}`: unknown slot `{}`", line.slot))?;
-        let classes = (line.classes.iter())
-            .map(|c| {
-                (content.item_class_id(c))
-                    .ok_or_else(|| format!("tier `{id}`: unknown class `{c}`"))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let slot = line.slot.id();
+        let slot_name = &content.slot(slot).id;
+        let classes: Vec<ItemClassId> = line.classes.iter().map(|c| c.id()).collect();
         // The draw indexes the classes.
         if classes.is_empty() {
             return Err(format!(
-                "tier `{id}`: slot `{}`: `classes` is empty",
-                line.slot
+                "tier `{id}`: slot `{slot_name}`: `classes` is empty"
             ));
         }
         // Tried more than once, its pieces go to the slots of its slot's kind (`fits`).
@@ -646,8 +684,8 @@ fn family_lines(tier: &Tier, content: &Content) -> Result<Vec<Line>, String> {
             );
             if slots.len() < usize::from(line.count) {
                 return Err(format!(
-                    "tier `{id}`: slot `{}`: `count` {} needs as many slots of its kind",
-                    line.slot, line.count
+                    "tier `{id}`: slot `{slot_name}`: `count` {} needs as many slots of its kind",
+                    line.count
                 ));
             }
         }
@@ -660,8 +698,8 @@ fn family_lines(tier: &Tier, content: &Content) -> Result<Vec<Line>, String> {
             count: line.count,
         });
     }
-    if let Some(shown) = &tier.shown_by
-        && !tier.slots.iter().any(|l| l.slot == *shown)
+    if let Some(shown) = tier.shown_by
+        && !tier.slots.iter().any(|l| l.slot == shown)
     {
         return Err(format!(
             "tier `{id}`: `shown_by` names no slot of its `slots`"
@@ -702,14 +740,25 @@ impl Content {
         (self.animated.family_tier(def.animated.as_ref())).map(|t| (t.levels[0], t.levels[1]))
     }
 
-    /// Names each family by its id (`animated_blade`) for its first member, so that populations
-    /// and quests can name it; a creature file of that id is an error.
-    pub(super) fn name_families(&mut self) -> Result<(), ContentError> {
-        let named: Vec<(String, String)> = (self.animated.families())
-            .map(|(f, first)| (f.to_string(), first))
-            .chain(self.mimics.first())
-            .collect();
-        for (family, first) in named {
+    /// Names every creature type before any is read (the id-only first pass): the shared
+    /// files' rows, then the generated types (animated, then mimics) from their files alone, in
+    /// the order [`Animated::specs`] and [`Mimics::specs`] give them, then each campaign's; and
+    /// each family by its id (`animated_blade`) for its first member, so that populations and
+    /// quests can name it (a creature file of that id is an error).
+    pub(super) fn name_creatures(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
+        let shared = |p: &&str| super::campaign::of_path(p).is_none();
+        let table = || files.table("creatures");
+        self.creatures
+            .name_rows(table().take_while(|(p, _)| shared(p)), "creature")?;
+        let (animated, mut families) = Animated::names(files)?;
+        let (mimics, mimic_family) = super::mimic::Mimics::names(files)?;
+        for (path, id) in animated.into_iter().chain(mimics) {
+            self.creatures.name(path, &id)?;
+        }
+        self.creatures
+            .name_rows(table().skip_while(|(p, _)| shared(p)), "creature")?;
+        families.extend(mimic_family);
+        for (family, first) in families {
             if self.creature_id(&family).is_some() {
                 return Err(ContentError::new(
                     RULES,

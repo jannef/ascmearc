@@ -8,7 +8,6 @@
 //! (`summon.rs`).
 
 use super::damage_type::{DamageTypeDef, DamageTypeId};
-use super::disease::DiseaseId;
 use super::effect::EffectShape;
 use super::status::{OnHit, OnHitSpec, StatusId};
 use super::table::Ref;
@@ -61,14 +60,8 @@ pub struct Breath {
 
 impl BreathSpec {
     /// Resolves the breath against `content` (its damage type and the cooldown status, already
-    /// loaded): checked, with the status's degrees; `status` and `disease` resolve its riders
-    /// as a gaze's (`gaze.rs`).
-    pub(super) fn resolve(
-        &self,
-        content: &Content,
-        status_of: impl Fn(&str) -> Option<(StatusId, u16, bool)>,
-        disease_of: impl Fn(&str) -> Option<DiseaseId>,
-    ) -> Result<Breath, String> {
+    /// loaded): checked, with the status's degrees and its riders.
+    pub(super) fn resolve(&self, content: &Content) -> Result<Breath, String> {
         let kind = self.damage_type.id();
         let status = (content.status_id(STATUS))
             .ok_or_else(|| format!("breath: needs the `{STATUS}` status in data/status/"))?;
@@ -85,10 +78,7 @@ impl BreathSpec {
                 )
             })?;
         let riders = (self.riders.iter())
-            .map(|r| {
-                r.resolve(&status_of, &disease_of)
-                    .map_err(|m| format!("breath: {m}"))
-            })
+            .map(|r| r.resolve(content).map_err(|m| format!("breath: {m}")))
             .collect::<Result<Vec<_>, String>>()?;
         Ok(Breath {
             damage: self.damage,

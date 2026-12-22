@@ -7,6 +7,7 @@
 //! `radius` to make such an event for captures.
 
 use super::particles::Host;
+use super::table::Table;
 use super::{ContentError, Particles, Placement};
 use crate::color::Rgb;
 use serde::Deserialize;
@@ -106,6 +107,8 @@ pub struct Ripple {
     /// How long it takes from the center to its reach, from the start of the impact.
     pub seconds: f32,
 }
+
+super::table::record!(EffectDef = "spell effect");
 
 /// One spell effect.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -269,17 +272,17 @@ struct EffectFile {
     effect: Vec<EffectDef>,
 }
 
-/// Parses and checks `data/effects.toml`: the effects in file order, ids unique, their
-/// particle placements resolved against the particle table.
+/// Parses and checks `data/effects.toml`: the effects in file order, their particle placements
+/// resolved against the particle table.
 pub(super) fn parse(
     file: &str,
     text: &str,
     particles: &Particles,
-) -> Result<Vec<EffectDef>, ContentError> {
+) -> Result<Table<EffectDef>, ContentError> {
     let err = |m: String| ContentError::new(file, m);
-    let mut parsed: EffectFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-    for i in 0..parsed.effect.len() {
-        let effect = &mut parsed.effect[i];
+    let parsed: EffectFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    let mut effects = Table::default();
+    for mut effect in parsed.effect {
         let id = effect.id.clone();
         (effect.check()).map_err(|m| err(format!("effect `{id}`: {m}")))?;
         let host = Host::Effect {
@@ -289,17 +292,15 @@ pub(super) fn parse(
             (particles.place(placement, host))
                 .map_err(|m| err(format!("effect `{id}`: particles: {m}")))?;
         }
-        if parsed.effect[..i].iter().any(|e| e.id == id) {
-            return Err(err(format!("effect `{id}` is defined twice")));
-        }
+        effects.push(file, effect)?;
     }
-    Ok(parsed.effect)
+    Ok(effects)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::ParticleTrigger;
+    use crate::content::{ParticleKindId, ParticleTrigger};
 
     const BALL: &str = r##"
 [[effect]]
@@ -329,12 +330,11 @@ on = "impact"
     /// Embers a ball may leave (`afterglow`), a line of it.
     const EMBERS: &str = "afterglow = { color = \"#a02808\", seconds = 2.0, light = [90, 24, 6] }";
 
-    fn parse(file: &str, text: &str) -> Result<Vec<EffectDef>, ContentError> {
-        super::parse(
-            file,
-            text,
-            &crate::content::particles::tests::table(EMBER).unwrap(),
-        )
+    fn parse(file: &str, text: &str) -> Result<Table<EffectDef>, ContentError> {
+        crate::content::table::tests::in_builtin(|| {
+            let particles = crate::content::particles::tests::table(EMBER).unwrap();
+            super::parse(file, text, &particles)
+        })
     }
 
     const BOLT: &str = r##"
@@ -364,7 +364,7 @@ branches = 0.3
         assert_eq!((ball.shape, ball.radius), (EffectShape::Burst, 2));
         assert_eq!(ball.light.map(|l| l.color), Some([800, 400, 100]));
         assert_eq!(ball.particles[0].on, ParticleTrigger::Impact);
-        assert_eq!(ball.particles[0].name, "ember");
+        assert_eq!(ball.particles[0].kind, ParticleKindId(0), "ember");
         assert_eq!(ball.glyphs().collect::<String>(), "▓▒░*");
         assert_eq!(
             (bolt.shape, bolt.radius, bolt.grow),
@@ -396,7 +396,7 @@ branches = 0.3
     #[test]
     fn rejects_bad_effects() {
         for (bad, why) in [
-            (format!("{BALL}{BALL}"), "twice"),
+            (format!("{BALL}{BALL}"), "duplicate spell effect id `ball`"),
             (BALL.replace("\"ball\"", "\"fire ball\""), "effect id"),
             (BALL.replace("\"ball\"", "\"ball@2\""), "effect id"),
             (BALL.replace("speed = 20", "speed = 0"), "speed"),
@@ -447,7 +447,7 @@ branches = 0.3
             ),
             (
                 BALL.replace("\"ember\"", "\"spark\""),
-                "effect `ball`: particles: no particle kind `spark`",
+                "unknown particle kind `spark`",
             ),
             (
                 BALL.replace("\"impact\"", "\"flight\""),

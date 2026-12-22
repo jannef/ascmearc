@@ -6,7 +6,8 @@
 //! checks: only on a steading's cell (a location whose square is its own: stairs and a `local`
 //! ground), a known creature type, an npc that speaks.
 
-use super::creature::CreatureId;
+use super::creature::{CreatureDef, CreatureId};
+use super::table::Ref;
 use super::terrain::TerrainDef;
 use super::{Content, Speaker};
 use serde::Deserialize;
@@ -31,7 +32,7 @@ pub enum FarmPart {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct FolkSpec {
-    creature: String,
+    creature: Ref<CreatureDef>,
     npc: Option<String>,
     at: FarmPart,
 }
@@ -62,8 +63,7 @@ pub(super) fn parse(
     };
     (specs.iter())
         .map(|s| {
-            let creature = (content.creature_id(&s.creature))
-                .ok_or_else(|| format!("`folk` names unknown creature `{}`", s.creature))?;
+            let creature = s.creature.id();
             if let Some(npc) = &s.npc
                 && !speaks(npc)
             {

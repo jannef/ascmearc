@@ -104,9 +104,7 @@ pub struct DeathScene {
     /// The light a burning cell throws on the paper about it.
     pub heat: Rgb,
     /// The particle kind that rises from a burning cell.
-    #[serde(rename = "embers")]
-    pub embers_name: String,
-    #[serde(skip)]
+    #[serde(deserialize_with = "super::Ref::<super::ParticleKind>::read")]
     pub embers: ParticleKindId,
     /// The share of the burning cells embers rise from.
     pub embers_share: f32,
@@ -117,9 +115,7 @@ pub struct DeathScene {
     /// The share of the dabs that lie as ash.
     pub ash_dabs: f32,
     /// The particle kind that lifts off the ash.
-    #[serde(rename = "ash_flakes")]
-    pub ash_flakes_name: String,
-    #[serde(skip)]
+    #[serde(deserialize_with = "super::Ref::<super::ParticleKind>::read")]
     pub ash_flakes: ParticleKindId,
     /// The share of the ash cells flakes lift off.
     pub ash_share: f32,
@@ -175,11 +171,11 @@ pub(super) fn check(
     c.within("death.flame_dabs", death.flame_dabs, 1.0, 4.0)?;
     c.within("death.glow", death.glow, 0.0, 1.0)?;
     c.within("death.embers_share", death.embers_share, 0.0, 1.0)?;
-    death.embers = c.kind(content, &death.embers_name)?;
+    c.kind(content, death.embers)?;
     c.within("death.ash", death.ash, 0.0, 10.0)?;
     c.glyphs("death.ash_glyphs", &death.ash_glyphs, 16)?;
     c.within("death.ash_share", death.ash_share, 0.0, 1.0)?;
     c.within("death.ash_dabs", death.ash_dabs, 0.0, 1.0)?;
-    death.ash_flakes = c.kind(content, &death.ash_flakes_name)?;
+    c.kind(content, death.ash_flakes)?;
     Ok(())
 }

@@ -18,7 +18,7 @@
 
 use super::spell_ladder::{Ladder, Unit};
 use super::table::{Ref, Table};
-use super::{Content, ContentError, StatusId, TrapNoise};
+use super::{Content, ContentError, StatusDef, StatusId, TrapNoise};
 use crate::noise::MAX_LOUDNESS;
 use crate::stats::Stats;
 use serde::Deserialize;
@@ -143,7 +143,7 @@ struct RodEffectSpec {
     noise: Option<TrapNoise>,
     kind: String,
     power: Option<u16>,
-    status: Option<String>,
+    status: Option<Ref<StatusDef>>,
     severity: Option<u16>,
     up_to_level: Option<u8>,
     difficulty: Option<i32>,
@@ -226,8 +226,11 @@ fn resolve(spec: RodEffectSpec, content: &Content) -> Result<RodEffect, String> 
         }
         "teleport" => RodDoes::Teleport,
         _ => {
-            let name = spec.status.ok_or("a `status` effect needs a `status`")?;
-            let status = (content.status_id(&name)).ok_or(format!("unknown status `{name}`"))?;
+            let status = spec
+                .status
+                .ok_or("a `status` effect needs a `status`")?
+                .id();
+            let name = &content.status(status).id;
             // `Effects::add` clamps it to 1 to the status's max.
             let severity = spec.severity.unwrap_or(1);
             // Fear is the fear rule's: a Willpower difficulty, and only fear has one.
