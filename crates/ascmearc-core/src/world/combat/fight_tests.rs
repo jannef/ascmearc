@@ -1246,3 +1246,31 @@ fn the_stances_to_hit_counts_in_the_attack_roll() {
     assert!(neutral.iter().all(|n| aggressive.contains(n)) && aggressive.len() > neutral.len());
     assert!(defensive.iter().all(|n| neutral.contains(n)) && neutral.len() > defensive.len());
 }
+
+#[test]
+fn a_second_blow_never_falls_on_the_dead_player() {
+    let mut w = scene("#####\n#@g.#\n#####")
+        .legend(
+            'g',
+            "creature = \"goblin_chief\", carry = [\"club\", \"short_sword\"]",
+        )
+        .world();
+    let content = w.content.clone();
+    let (player, chief) = (w.state.player, ActorId(1));
+    let mut them = w.edit_actor(chief).expect("the chief");
+    for (id, slot) in [("club", "main_hand"), ("short_sword", "off_hand")] {
+        let object = content.object_id(id).expect(id);
+        let item = (them.inventory.iter()).position(|s| s.object == object);
+        let slot = content.slot_id(slot).expect(slot);
+        (them.inventory).put_on(&[slot], item.expect(id), &content);
+    }
+    drop(them);
+    assert!(w.state.actors[&chief].off_hand(&content).is_some());
+    w.player_mut().hp = 1;
+    crate::test_support::rig_blow(&mut w, (chief, player), crate::test_support::Rolled::Hit);
+    let mut events = Vec::new();
+    w.attack(chief, player, AttackKind::Melee, &mut events);
+    let count = |f: fn(&Event) -> bool| events.iter().filter(|e| f(e)).count();
+    assert_eq!(count(|e| matches!(e, Event::Died { .. })), 1);
+    assert_eq!(count(|e| matches!(e, Event::Attacked { .. })), 1);
+}

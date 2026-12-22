@@ -982,6 +982,22 @@ fn a_spell_turned_back_is_said() {
 }
 
 #[test]
+fn a_caster_their_own_spell_turned_back_kills_died_by_the_reflectors_hand() {
+    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
+    rig_cast(&mut w, kobold, "use:arcane_bolt", |blows| {
+        blocked_first(blows) && blows.get(1).is_some_and(|b| b.2.is_hit())
+    });
+    (w.player_mut().hp, w.player_mut().mana) = (1, 40);
+    freeze(&mut w);
+    let at = w.state.actors[&kobold].pos;
+    let cast = format!("use:arcane_bolt:{},{}", at.x, at.y);
+    w.apply(&crate::action::parse_actions(&cast).expect("an action")[0]);
+    let death = w.death().expect("dead");
+    let kobolds = w.content().creature_id("kobold");
+    assert_eq!((death.by, death.cause), (kobolds, None));
+}
+
+#[test]
 fn a_second_blocked_spell_in_the_reflectors_turn_is_not_turned_back() {
     // The kobold never acts: one reflection, then none until its turn.
     let (mut w, kobold, _) = blocked_bolt();

@@ -148,11 +148,8 @@ impl World {
         }
         let cast = Cast::by_flask(by, &content, flask);
         self.splash(&cast, center, events);
-        if by == self.state.player
-            && let Some(death) = &mut self.state.death
-        {
-            death.by = None;
-            death.cause = Some(Cause::Flask(object));
+        if by == self.state.player {
+            self.died_by_own(Cause::Flask(object));
         }
     }
 

@@ -97,8 +97,8 @@ impl Actor {
 impl World {
     /// The blows of actor `attacker`'s grown limbs at `target`, after its melee attack's first
     /// and second (module docs): each weapon's, then each shield's bash after a `first_hit`, by
-    /// chance; in display order, each struck before the next is decided, none once `target` is
-    /// gone. Whether one was parried.
+    /// chance; in display order, each struck before the next is decided, none once either
+    /// no longer stands. Whether one was parried.
     pub(in crate::world) fn extra_limbs(
         &mut self,
         attacker: ActorId,
@@ -115,9 +115,7 @@ impl World {
             .collect();
         let mut parried = false;
         for (slot, item) in held {
-            if !(self.state.actors.contains_key(&target)
-                && self.state.actors.contains_key(&attacker))
-            {
+            if !self.stands(attacker) || !self.stands(target) {
                 break;
             }
             let Some(blow) = self.extra_blow(attacker, slot, item, first_hit) else {

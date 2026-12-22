@@ -50,7 +50,8 @@ whole costs you nothing. A shield is not the kind you carry on your arm.
   add up.
 - Each shield lasts as long as what gave it says. When its time is up it is gone, whatever is
   left of it.
-- It soaks every kind of harm: blows, traps, poison, bleeding, starving.
+- It soaks every kind of harm: blows, traps, poison, bleeding, starving. It does not save you from
+  turning to [stone](status-list.md#status-stiffening).
 
 For now only [Lay on hands](abilities.md#ability-lay-on-hands) gives one: the healing past your
 maximum becomes a shield for a minute. The status bar shows it beside your hit points
@@ -65,7 +66,9 @@ bleeds to death."
 
 When **you** reach 0 hit points, you die: "You die..." The run is over. A screen tells you what
 killed you, where, when, and after how many turns. It names the killer if you saw it, says "Bled to
-death" if your wounds did it, or says you starved (see [Hunger](hunger.md)).
+death" if your wounds did it, or says you starved (see [Hunger](hunger.md)). Killed by your own
+spell, scroll, or flask, you are told so. But if the [burst](creature-powers.md#bursts) of a
+creature you killed with it is what kills you, the screen names that creature.
 
 There is no going back. Your save is deleted at once (see [Saving](saving.md)). Your character
 is remembered in the [graveyard](saving.md#your-characters-and-the-graveyard) on the main menu,

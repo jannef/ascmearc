@@ -335,3 +335,35 @@ fn the_burning_skull_the_magma_crawler_and_the_balor_burst_when_they_die() {
         assert_eq!(burst.radius, radius, "{id}");
     }
 }
+
+#[test]
+fn a_caster_killed_by_the_burst_of_what_they_killed_died_of_the_burst() {
+    let at = Pos::new(3, 1);
+    let mut acts = parse_actions("read:a:3,1").expect("an action");
+    acts.insert(0, Action::Cast("magic_missile".into(), Some(at)));
+    for action in acts {
+        let mut w = scene("#######\n#@.w..#\n#######")
+            .without_decipher()
+            // Too little experience for a level's hit points before the wave strikes.
+            .edit("creatures", "level = 55\nxp = 285", "level = 55\nxp = 1")
+            .start("carry = [\"scroll_of_magic_missile\"]")
+            .legend('w', "creature = \"brimwolf\"")
+            .still()
+            .world();
+        let spell = w.content().spell_id("magic_missile").expect("the spell");
+        let me = w.player_mut();
+        me.spells.insert(spell, crate::skills::Trained::at(100));
+        (me.hp, me.mana) = (1, 100);
+        let wolf = first_of(&w, "brimwolf");
+        w.state.actors.get_mut(&wolf).expect("the wolf").hp = 1;
+        crate::test_support::rig(&mut w, "miscast/check/player", |rng| {
+            crate::combat::roll_natural(rng) == crate::combat::HIGHEST
+        });
+        w.apply(&action);
+        let death = w
+            .death()
+            .unwrap_or_else(|| panic!("{action:?}: {:?}", said(&w)));
+        let brimwolf = w.content().creature_id("brimwolf");
+        assert_eq!((death.by, death.cause), (brimwolf, None), "{action:?}");
+    }
+}

@@ -360,12 +360,8 @@ impl World {
             | MishapEffect::Zone { .. }
             | MishapEffect::Portal { .. } => {}
         }
-        if caster == player
-            && alive
-            && let Some(death) = &mut self.state.death
-        {
-            death.by = None;
-            death.cause = Some(Cause::Miscast(cast.spell));
+        if caster == player && alive {
+            self.died_by_own(Cause::Miscast(cast.spell));
         }
     }
 
