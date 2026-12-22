@@ -26,6 +26,10 @@
 # step_noise of 100; a sound loses 10 a cell, 14 diagonally, and a closed door muffles 30; at most
 # 300; default 0: it moves silently) and hearing (the faintest loudness it hears, 1 to 300; default
 # none: it is deaf).
+# Music (presentation only): performs = { instrument, loudness }: a terrain id, and how loud it plays
+# there (1 to 300; a voice is 50, a song 80, a howl 150). It plays while it stands beside (or on) the
+# instrument, calm and able to act, and the player hears it as any noise; music/cues.toml says which
+# piece.
 #
 # Behavior (nothing here is shown to the player but the faction's
 # stance toward them):

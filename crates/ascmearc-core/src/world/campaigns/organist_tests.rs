@@ -8,6 +8,8 @@ use crate::world::*;
 /// The organ in the inn's south-west corner, and the organist on the stool beside it.
 const ORGAN: Pos = Pos::new(49, 8);
 const ORGANIST: Pos = Pos::new(50, 8);
+/// His file.
+const FILE: &str = "campaigns/ascmearc/data/creatures/organist.toml";
 /// Inside the inn, across from the organ, in its light.
 const INSIDE: Pos = Pos::new(58, 4);
 /// Two steps out of the inn's door, on the square.
@@ -37,10 +39,11 @@ fn played(world: &World) -> Vec<crate::perception::Played> {
     world.perception().played().to_vec()
 }
 
-fn tavern_set(world: &World) -> usize {
-    (world.content().music().all().iter())
-        .position(|p| p.id == "tavern_set")
-        .expect("the set is a piece")
+/// How loud the organist plays.
+fn loudness(world: &World) -> u16 {
+    let organist = world.state.actors[&organist(world)].creature;
+    let performs = world.content().creature(organist).performs;
+    performs.expect("he performs").loudness
 }
 
 #[test]
@@ -66,7 +69,8 @@ fn the_player_hears_the_organ_from_the_organ_in_the_inn() {
     let played = played(&world);
     assert_eq!(played.len(), 1, "{played:?}");
     let heard = played[0];
-    assert_eq!(heard.piece, tavern_set(&world));
+    let organist = world.content().creature_id("organist");
+    assert_eq!(Some(heard.creature), organist);
     assert_eq!(heard.at, ORGAN);
     assert!(heard.seen);
 }
@@ -105,15 +109,9 @@ fn outside_it_is_heard_unseen_as_the_noise_rules_carry_it() {
     assert_eq!(heard[0].at, ORGAN);
     // The organ's loudness, carried to the player, at the stage a steady sound is heard.
     let content = world.content();
-    let performer = &content.music().performers()[0];
-    let field =
-        crate::noise::propagate(world.state.current(), content, ORGAN, performer.loudness, 1);
-    let volume = crate::noise::steady(
-        content,
-        world.state.player(),
-        performer.loudness,
-        field.at(OUTSIDE),
-    );
+    let loudness = loudness(&world);
+    let field = crate::noise::propagate(world.state.current(), content, ORGAN, loudness, 1);
+    let volume = crate::noise::steady(content, world.state.player(), loudness, field.at(OUTSIDE));
     assert_eq!(Some(heard[0].volume), volume);
 }
 
@@ -124,13 +122,11 @@ fn a_shut_door_muffles_it() {
     let mut world = town();
     put_player(&mut world, OUTSIDE);
     let shut = played(&world);
-    let loudness = |world: &World| {
-        let content = world.content();
-        let performer = &content.music().performers()[0];
-        crate::noise::propagate(world.state.current(), content, ORGAN, performer.loudness, 1)
-            .at(OUTSIDE)
+    let carried = |world: &World| {
+        let level = world.state.current();
+        crate::noise::propagate(level, world.content(), ORGAN, loudness(world), 1).at(OUTSIDE)
     };
-    let muffled = loudness(&world);
+    let muffled = carried(&world);
     let open = world
         .content()
         .terrain_id("door_open")
@@ -139,7 +135,7 @@ fn a_shut_door_muffles_it() {
     world.perceive(&mut Vec::new());
     let opened = played(&world);
     assert_eq!((shut.len(), opened.len()), (1, 1), "{shut:?} {opened:?}");
-    assert!(loudness(&world) > muffled, "the door muffles it");
+    assert!(carried(&world) > muffled, "the door muffles it");
     assert!(opened[0].volume >= shut[0].volume, "{opened:?} {shut:?}");
 }
 
@@ -254,16 +250,9 @@ fn an_organist_on_another_level_plays_nothing_here() {
 fn the_organ_is_no_news_and_changes_nothing() {
     // A turn heard beside the organ says nothing of it, and the world plays out the same as
     // with no performer at all.
-    let cues = include_str!("../../../../../assets/music/cues.toml");
-    // The places' cues: everything before the performer's (its comment lines are comments).
-    let cut = cues
-        .split("[[cue]]\nperformer")
-        .next()
-        .expect("the places' cues");
     let quiet = crate::test_support::scene("")
-        .file("music/cues.toml", cut)
+        .edit(FILE, "performs = {", "# performs = {")
         .content();
-    assert!(quiet.music().performers().is_empty());
     let mut a = town();
     let mut b = World::new(quiet, "ceaptun", None).expect("a run in Cēaptūn");
     put_player(&mut a, INSIDE);
@@ -275,4 +264,14 @@ fn the_organ_is_no_news_and_changes_nothing() {
         assert_eq!(a.state_hash(), b.state_hash(), "{action}");
     }
     assert_eq!(played(&a).len(), 1);
+}
+
+#[test]
+fn a_performer_names_an_instrument_and_a_loudness() {
+    let loud = "loudness = 150";
+    crate::test_support::refused(&[
+        (FILE, loud, "loudness = 0", "a `loudness` of 1 to 300"),
+        (FILE, loud, "loudness = 301", "a `loudness` of 1 to 300"),
+        (FILE, "portative_organ", "bagpipes", "`bagpipes`"),
+    ]);
 }
