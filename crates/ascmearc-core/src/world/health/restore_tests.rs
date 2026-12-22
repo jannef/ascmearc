@@ -6,7 +6,7 @@ use crate::action::{Meal, parse_actions};
 use crate::content::Power;
 use crate::magic::{LootGrade, loot};
 use crate::rng::Rng;
-use crate::test_support::{Scene, alone, said_text, scene, texts};
+use crate::test_support::{Scene, alone, scene, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -183,7 +183,11 @@ fn a_choking_eater_restored_is_told_their_bleeding_stopped() {
     (me.edit(&content).inventory).push(Stack::one(bread), &content);
     w.apply(&Action::Eat(Meal::Pack(at)));
     assert!(w.state.death.is_none(), "restored");
-    assert!(said_text(&w, "The bleeding stops."), "{:?}", texts(&w));
+    let told = texts(&w)
+        .iter()
+        .filter(|t| *t == "The bleeding stops.")
+        .count();
+    assert_eq!(told, 1, "{:?}", texts(&w));
 }
 
 /// The world with the shipped stone on the player, the next `outcomes.len()` draws of the

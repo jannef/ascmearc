@@ -476,8 +476,19 @@ fn shot_at(w: &mut World, rolled: Rolled) -> Option<Strike> {
     shot_by(w, shooter, rolled)
 }
 
-/// `shooter` shoots one arrow at the player, its attack roll rigged to come to `rolled`; the
-/// attack's strike.
+/// The player puts on unique `id`, on their `slot`.
+fn wear(w: &mut World, slot: &str, id: &str) {
+    let content = w.content.clone();
+    let slot = content.slot_id(slot).expect(slot);
+    let stack = content.unique(id).expect(id).stack.clone();
+    let me = w.player_mut();
+    let at = me.inventory.len();
+    me.edit(&content).inventory.push(stack, &content);
+    me.edit(&content).inventory.put_on(&[slot], at, &content);
+}
+
+/// `shooter` shoots one arrow at the player, as if from a weapon that keeps a Tally, its attack
+/// roll rigged to come to `rolled`; the attack's strike.
 fn shot_by(w: &mut World, shooter: ActorId, rolled: Rolled) -> Option<Strike> {
     let player = w.state.player;
     let content = w.content().clone();
@@ -491,7 +502,10 @@ fn shot_by(w: &mut World, shooter: ActorId, rolled: Rolled) -> Option<Strike> {
         kind: AttackKind::Ranged,
         with: arrow,
         flies: arrow,
-        profile: crate::combat::Profile::bare(attack),
+        profile: crate::combat::Profile {
+            keeps: Some(crate::content::Keeps::Debt),
+            ..crate::combat::Profile::bare(attack)
+        },
         range: 10,
         lands: Some(crate::object::Stack::one(arrow)),
         breaks: 0,
@@ -559,21 +573,18 @@ fn a_caught_shot_is_told() {
     assert_eq!(plucked(&w), 1, "{:?}", w.action.news);
 }
 
-/// A sneak shot, by a shooter under Savage: caught, it neither loses what Fǣgerfōt gathered nor
-/// spends Savage, as a hit would.
+/// A sneak shot, by a shooter under Savage and owed a debt: caught, it neither loses what
+/// Fǣgerfōt gathered, nor spends Savage, nor pays the debt, as a hit would.
 #[test]
 fn a_caught_shot_counts_as_a_miss_for_both_sides() {
     let mut w = ascetic(40);
     set_stamina(&mut w, 10);
     let content = w.content.clone();
     let (player, shooter) = (w.state.player, beside(&mut w, "kobold", 50));
-    let feet = content.slot_id("feet").expect("the feet");
-    let boots = content.unique("faegerfot").expect("Fǣgerfōt").stack.clone();
-    let me = w.player_mut();
-    let at = me.inventory.len();
-    me.edit(&content).inventory.push(boots, &content);
-    me.edit(&content).inventory.put_on(&[feet], at, &content);
-    me.rare_mut().gathered = Some(Gathered::Dodge(7));
+    wear(&mut w, "feet", "faegerfot");
+    w.player_mut().rare_mut().gathered = Some(Gathered::Dodge(7));
+    let them = w.state.actors.get_mut(&shooter).expect("the shooter");
+    them.rare_mut().tallies.owed = 5;
     let status = |id: &str| content.status_id(id).expect(id);
     w.afflict(player, status("stunned"), 1, None, &mut Vec::new());
     w.afflict(shooter, status("savage"), 2, None, &mut Vec::new());
@@ -583,6 +594,7 @@ fn a_caught_shot_counts_as_a_miss_for_both_sides() {
     assert_eq!(gathered, Some(Gathered::Dodge(8)));
     let savage = w.state.actors[&shooter].effects.get(status("savage"));
     assert_eq!(savage.map(|e| e.severity), Some(2));
+    assert_eq!(w.state.actors[&shooter].rare().tallies.owed, 5);
 }
 
 #[test]
@@ -635,7 +647,11 @@ fn before_diamond_soul_a_hit_stands() {
 /// rigged to come to `rolled` (`trap/strike/<player>`): the world after, the trap's events, and
 /// the cell.
 fn trap_shot(rolled: Rolled) -> (World, Vec<Event>, Pos) {
-    let mut w = ascetic(40);
+    trap_shot_at(ascetic(40), rolled)
+}
+
+/// [`trap_shot`] in `w`, a hit rigged to be negated too, if they wear what negates.
+fn trap_shot_at(mut w: World, rolled: Rolled) -> (World, Vec<Event>, Pos) {
     let player = w.state.player;
     let here = w.player_pos();
     set_stamina(&mut w, 10);
@@ -644,7 +660,14 @@ fn trap_shot(rolled: Rolled) -> (World, Vec<Event>, Pos) {
     let set = crate::content::Trap::new(trap, content.trap(trap), false, None);
     w.state.current_mut().traps.insert(here, set);
     let label = format!("trap/strike/{}", w.state.actors.key(player));
-    rig_each(&mut w, &[(&label, &|rng: &mut Rng| rolled.rolls(rng))]);
+    let negate = format!("negate/{}", w.state.actors.key(player));
+    rig_each(
+        &mut w,
+        &[
+            (&label, &|rng: &mut Rng| rolled.rolls(rng)),
+            (&negate, &|rng: &mut Rng| rng.chance(50)),
+        ],
+    );
     let mut events = Vec::new();
     w.spring_trap(here, player, &mut events);
     (w, events, here)
@@ -678,6 +701,16 @@ fn a_caught_traps_arrow_falls_at_the_feet() {
 fn a_caught_traps_arrow_is_told() {
     let (w, _, _) = trap_shot(Rolled::Hit);
     assert_eq!(plucked(&w), 1, "{:?}", w.action.news);
+}
+
+#[test]
+fn a_negated_traps_arrow_costs_no_stamina() {
+    let mut w = ascetic(40);
+    wear(&mut w, "body", "masterpiece");
+    let (w, events, _) = trap_shot_at(w, Rolled::Hit);
+    assert!(!trap_hit(&events));
+    assert_eq!(held_stamina(&w), Some(10), "nothing spent");
+    assert_eq!(plucked(&w), 0);
 }
 
 #[test]
