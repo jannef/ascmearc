@@ -10,7 +10,7 @@
 //! the forging wizard (the arrows too); a greyed one does nothing. The list keys turn the page; Esc closes it. Every key is the
 //! list's own, fixed.
 
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{HINTS, Nav, Panel, Press, truncated};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{label, profession_screen as T, ui, ui_msg, ui_with};
@@ -238,9 +238,9 @@ impl ProfessionScreen {
             console.print(x + 2, y, &format!("{letter} - {}", entry.name), color);
             let state_x = x + 2 + name_w;
             let state = (entry.why.clone()).unwrap_or_else(|| ui_msg(entry.takes.clone()));
+            // Cut by design: the selected recipe's is in full under the list.
             let room = (right - state_x).max(0) as usize;
-            let state: String = state.chars().take(room).collect();
-            console.print(state_x, y, &state, TEXT_DIM);
+            console.print(state_x, y, &truncated(&state, room), TEXT_DIM);
         }
         // Under the list: what the selected recipe takes, in full.
         let under = panel.y + panel.h - 4;

@@ -23,8 +23,7 @@
 //! Its words are `assets/lang/en/ui/abilities_screen.toml` (`T::…`, [`super::text`]): the worked
 //! example of the UI text path (docs/dev/localization.md "UI text").
 
-use super::character_screen::fit_joined;
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::text::{abilities_screen as T, label, ui, ui_msg, ui_msg_in, ui_with, word};
@@ -404,12 +403,6 @@ fn components(view: &PerceptionView<'_>, ability: Ability) -> String {
     });
     let material = (def.aims_corpse() || def.material.is_some()).then(|| ui(T::COMPONENT_MATERIAL));
     letters.chain(material).collect()
-}
-
-/// `text` in lines of at most `width` characters, broken between words.
-fn wrap(text: &str, width: i32) -> Vec<String> {
-    let words: Vec<String> = text.split(' ').map(String::from).collect();
-    fit_joined(&words, " ", width)
 }
 
 /// The one-line description of `ability`; a spell's says how far it reaches now, in cells

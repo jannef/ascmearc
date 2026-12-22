@@ -6,7 +6,7 @@
 //! death screen's form (name, race and class, age, the date, the turns, the level, the score); the
 //! character's save is already gone.
 //!
-//! It opens by itself when the run ends so (`screens::on_ending`), and takes every key press:
+//! It opens by itself when the run ends so (`screens::on_end`), and takes every key press:
 //! Enter or Esc returns to the main menu (fixed keys); up and down scroll what is under the
 //! heading when the console is too short for it (the story screen's way). There is no "keep
 //! playing". It is read from the perception snapshot, which carries the ending and its epilogue
@@ -15,9 +15,9 @@
 
 use super::death_screen::date;
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
-use super::screens::{MenuChoice, ScreenAction};
+use super::screens::{MenuChoice, ScreenAction, ScreenName};
 use super::scroll::{Line, Scroll};
-use super::text::{data_line, ending_screen as T, ui, ui_msg, ui_with};
+use super::text::{data_line, death_screen as D, ending_screen as T, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use crate::settings::Clock;
@@ -34,55 +34,68 @@ const PANEL_W: i32 = 52;
 /// above them; a gap, the footer, and the frame below.
 const EXTRA: i32 = 8;
 
+/// A piece of what is under the heading, before it is wrapped.
 #[derive(Debug)]
-pub struct EndingScreen {
-    /// "Victory" or "Your road ends", by the row's `outcome`.
-    heading: String,
-    /// The row's `title` ("The road home").
-    title: String,
-    /// The epilogue's paragraphs; empty for a run that told none.
-    epilogue: Vec<String>,
-    /// The row's `coda`, if it has one.
-    coda: Option<String>,
-    /// The epitaph's facts, in order; the empty one is the date and time.
-    lines: Vec<String>,
+pub(super) enum Part {
+    /// A centred line.
+    Line(String),
+    /// The ending's title, centred.
+    Title(String),
+    /// A paragraph, set from the text's left edge.
+    Paragraph(String),
     /// When the run ended (the clock setting decides how the time is written).
-    when: Option<GameTime>,
+    When(GameTime),
+    Gap,
+}
+
+/// The screen of a run's end: a death ([`Self::death`], `death_screen.rs`) or an ending.
+#[derive(Debug)]
+pub struct EndScreen {
+    pub name: ScreenName,
+    heading: String,
+    parts: Vec<Part>,
     /// The character went into the graveyard's list (`graveyard.rs`, written by
-    /// `screens::on_ending`): a loss is listed there, a victory is not.
+    /// `screens::on_end`): a death or a loss is listed there, a victory is not.
     pub remembered: bool,
     scroll: Scroll,
 }
 
-impl EndingScreen {
+impl EndScreen {
+    pub(super) fn new(name: ScreenName, heading: String, parts: Vec<Part>) -> Self {
+        Self {
+            name,
+            heading,
+            parts,
+            remembered: false,
+            scroll: Scroll::default(),
+        }
+    }
+
     /// The screen for the run's ending; `None` (a run still going, or none) shows that nothing
     /// has ended.
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
+    pub fn ending(view: Option<&PerceptionView<'_>>) -> Self {
         let ended = view.and_then(|v| {
             let ending = v.ending()?;
             Some((v, ending, v.content().ending(&ending.id)?))
         });
         let Some((view, ending, row)) = ended else {
-            return Self {
-                heading: ui(T::NOTHING),
-                title: String::new(),
-                epilogue: Vec::new(),
-                coda: None,
-                lines: Vec::new(),
-                when: None,
-                remembered: false,
-                scroll: Scroll::default(),
-            };
+            return Self::new(ScreenName::Ending, ui(T::NOTHING), vec![Part::Gap]);
         };
         let heading = ui(match row.outcome {
             EndingOutcome::Victory => T::VICTORY,
             EndingOutcome::Loss => T::LOSS,
         });
         let content = view.content();
-        let mut lines = Vec::new();
+        let mut parts = vec![Part::Title(data_line(row.line("title"))), Part::Gap];
+        for paragraph in view.epilogue() {
+            parts.extend([Part::Paragraph(ui_msg(paragraph)), Part::Gap]);
+        }
+        if row.coda.is_some() {
+            parts.extend([Part::Line(data_line(row.line("coda"))), Part::Gap]);
+        }
         if let Some(c) = view.character() {
             let name = c.titled_name(content);
-            lines.push(ui_with(T::NAME, &[("name", Arg::text(name))]));
+            parts.push(Part::Line(ui_with(T::NAME, &[("name", Arg::text(name))])));
             let args = [
                 (
                     "race",
@@ -90,32 +103,12 @@ impl EndingScreen {
                 ),
                 ("class", content.class_phrase(&c.spec.class).into()),
             ];
-            lines.push(ui_with(T::RACE_CLASS, &args));
+            parts.push(Part::Line(ui_with(T::RACE_CLASS, &args)));
             let age = Arg::Number(i64::from(c.age_on(ending.time)));
-            lines.push(ui_with(T::AGED, &[("age", age)]));
+            parts.push(Part::Line(ui_with(T::AGED, &[("age", age)])));
         }
-        lines.extend([
-            String::new(),
-            ui_with(T::TURNS, &[("n", Arg::Number(ending.turn as i64))]),
-            ui_with(
-                T::LEVEL,
-                &[("level", Arg::Number(i64::from(view.own_experience().level)))],
-            ),
-        ]);
-        if let Some(score) = view.own_score() {
-            let score = Arg::Number(i64::from(score));
-            lines.push(ui_with(T::SCORE, &[("score", score)]));
-        }
-        Self {
-            heading,
-            title: data_line(row.line("title")),
-            epilogue: view.epilogue().into_iter().map(ui_msg).collect(),
-            coda: row.coda.as_ref().map(|_| data_line(row.line("coda"))),
-            lines,
-            when: Some(ending.time),
-            remembered: false,
-            scroll: Scroll::default(),
-        }
+        parts.extend(facts(view, ending.time, ending.turn));
+        Self::new(ScreenName::Ending, heading, parts)
     }
 
     /// Applies a key press: up and down scroll a row; Enter or Esc leaves the run for the main
@@ -128,48 +121,35 @@ impl EndingScreen {
         }
     }
 
-    /// The rows under the heading, wrapped: the title, the epilogue's paragraphs (a blank row
-    /// between), the coda, the epitaph's facts (the empty line the date and time), and the
-    /// save's fate, a gap between each part.
+    /// The rows under the heading, wrapped: the parts, a gap, and the save's fate.
     fn rows(&self, clock: Clock) -> Vec<Line> {
-        let mut rows: Vec<Line> = Vec::new();
-        let centred = |rows: &mut Vec<Line>, text: &str, color| {
+        let left = |text: &str| wrap(text, TEXT_W).into_iter().map(|l| (l, TEXT)).collect();
+        let centred = |text: &str, color| -> Vec<Line> {
             let pad = |l: &str| " ".repeat((TEXT_W as usize).saturating_sub(l.chars().count()) / 2);
-            rows.extend((wrap(text, TEXT_W).into_iter()).map(|l| (pad(&l) + &l, color)));
+            (wrap(text, TEXT_W).into_iter())
+                .map(|l| (pad(&l) + &l, color))
+                .collect()
         };
-        let gap = |rows: &mut Vec<Line>| rows.push((String::new(), TEXT));
-        centred(&mut rows, &self.title, ACCENT);
-        gap(&mut rows);
-        for (i, paragraph) in self.epilogue.iter().enumerate() {
-            if i > 0 {
-                gap(&mut rows);
-            }
-            rows.extend(wrap(paragraph, TEXT_W).into_iter().map(|l| (l, TEXT)));
-        }
-        if !self.epilogue.is_empty() {
-            gap(&mut rows);
-        }
-        if let Some(coda) = &self.coda {
-            centred(&mut rows, coda, TEXT);
-            gap(&mut rows);
-        }
-        for line in &self.lines {
-            let line = match &self.when {
-                Some(time) if line.is_empty() => {
+        let gap = || vec![(String::new(), TEXT)];
+        let mut rows: Vec<Line> = (self.parts.iter())
+            .flat_map(|part| match part {
+                Part::Line(text) => centred(text, TEXT),
+                Part::Title(text) => centred(text, ACCENT),
+                Part::Paragraph(text) => left(text),
+                Part::When(time) => {
                     let args = [
                         ("date", Arg::text(date(*time))),
                         ("time", Arg::text(clock.format(*time))),
                     ];
-                    ui_with(T::WHEN, &args)
+                    centred(&ui_with(D::EPITAPH_WHEN, &args), TEXT)
                 }
-                _ => line.clone(),
-            };
-            centred(&mut rows, &line, TEXT);
-        }
-        gap(&mut rows);
-        centred(&mut rows, &ui(T::RUN_OVER), TEXT_DIM);
+                Part::Gap => gap(),
+            })
+            .collect();
+        rows.extend(gap());
+        rows.extend(centred(&ui(D::RUN_OVER), TEXT_DIM));
         if self.remembered {
-            centred(&mut rows, &ui(T::REMEMBERED), TEXT_DIM);
+            rows.extend(centred(&ui(D::REMEMBERED), TEXT_DIM));
         }
         rows
     }
@@ -189,9 +169,27 @@ impl EndingScreen {
         let (top, room) = (y + 3, panel.h - EXTRA);
         self.scroll.text(console, (left, top), room, &rows);
         (self.scroll).arrows(console, panel.x + panel.w - 3, top, top + room - 1);
-        let leave = ui_with(T::FOOTER, &[("confirm", Arg::text(HINTS.confirm))]);
+        let leave = ui_with(D::FOOTER, &[("confirm", Arg::text(HINTS.confirm))]);
         panel.footer(console, &self.scroll.footer(false, leave));
     }
+}
+
+/// The epitaph's facts any run ends with: when, after how many turns, the level, and the score.
+pub(super) fn facts(view: &PerceptionView<'_>, time: GameTime, turn: u64) -> Vec<Part> {
+    let level = i64::from(view.own_experience().level);
+    let mut facts = vec![
+        Part::When(time),
+        Part::Line(ui_with(
+            D::EPITAPH_TURNS,
+            &[("n", Arg::Number(turn as i64))],
+        )),
+        Part::Line(ui_with(D::EPITAPH_LEVEL, &[("level", Arg::Number(level))])),
+    ];
+    if let Some(score) = view.own_score() {
+        let score = Arg::Number(i64::from(score));
+        facts.push(Part::Line(ui_with(D::EPITAPH_SCORE, &[("score", score)])));
+    }
+    facts
 }
 
 #[cfg(test)]
@@ -221,13 +219,13 @@ mod tests {
         w
     }
 
-    fn drawn(w: &World) -> (EndingScreen, String) {
-        let screen = EndingScreen::new(Some(&w.perception()));
+    fn drawn(w: &World) -> (EndScreen, String) {
+        let screen = EndScreen::ending(Some(&w.perception()));
         let shown = draw_at(&screen, 80, 40);
         (screen, shown)
     }
 
-    fn draw_at(screen: &EndingScreen, cols: u32, rows: u32) -> String {
+    fn draw_at(screen: &EndScreen, cols: u32, rows: u32) -> String {
         let mut console = Console::default();
         console.resize(cols, rows);
         screen.draw(&mut console, Clock::H24);
@@ -275,7 +273,7 @@ mod tests {
     #[test]
     fn a_short_console_scrolls_under_the_heading() {
         let mut screen =
-            EndingScreen::new(Some(&ended("move:W pickup move:W*4 depart").perception()));
+            EndScreen::ending(Some(&ended("move:W pickup move:W*4 depart").perception()));
         // The arrows beside the text, besides the footer's `↑↓`.
         let arrows = |t: &str| (t.matches('↑').count() - 1, t.matches('↓').count() - 1);
         let top = draw_at(&screen, 80, 25);

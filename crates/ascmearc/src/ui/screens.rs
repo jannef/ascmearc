@@ -36,11 +36,10 @@ use super::chargen_talents_screen::ChargenTalentsScreen;
 use super::controls_screen::ControlsScreen;
 use super::craft_pick_screen::{CraftPickScreen, craft_dialog};
 use super::credits_screen::CreditsScreen;
-use super::death_screen::DeathScreen;
 use super::describe_screen::DescribeScreen;
 use super::dialog_screen::{Dialog, DialogScreen};
 use super::dialogue_screen::{DialogueScreen, last_talk};
-use super::ending_screen::EndingScreen;
+use super::ending_screen::EndScreen;
 use super::equipment_screen::{EquipmentScreen, ItemScreen};
 use super::files_screen::FilesScreen;
 use super::graveyard_screen::GraveyardScreen;
@@ -412,8 +411,7 @@ enum Screen {
     /// The forging wizard: a generic recipe's choices.
     CraftPick(CraftPickScreen),
     Dialogue(DialogueScreen),
-    Death(DeathScreen),
-    Ending(EndingScreen),
+    End(EndScreen),
     LevelUp(LevelUpScreen),
     /// The dialog.
     Dialog(DialogScreen),
@@ -528,8 +526,8 @@ impl Screen {
                 Screen::Dialog(DialogScreen::new(craft_dialog(run, beneath.craft)))
             }
             ScreenName::Dialogue => Screen::Dialogue(DialogueScreen::new(talk, run)),
-            ScreenName::Death => Screen::Death(DeathScreen::new(run)),
-            ScreenName::Ending => Screen::Ending(EndingScreen::new(run)),
+            ScreenName::Death => Screen::End(EndScreen::death(run)),
+            ScreenName::Ending => Screen::End(EndScreen::ending(run)),
             ScreenName::LevelUp => Screen::LevelUp(LevelUpScreen::new(run)),
             ScreenName::Dialog => Screen::Dialog(DialogScreen::new(quit_dialog(run.is_some()))),
             // Every other name is an item list's, one entry of its table (`ObjectList::spec`).
@@ -598,8 +596,7 @@ dispatch!(
     Profession,
     CraftPick,
     Dialogue,
-    Death,
-    Ending,
+    End,
     LevelUp,
     Dialog,
 );
@@ -922,13 +919,13 @@ impl ScreenStack {
 
     /// Whether the death screen is open.
     pub(crate) fn shows_death(&self) -> bool {
-        (self.screens.iter()).any(|s| matches!(s, Screen::Death(_)))
+        (self.screens.iter()).any(|s| s.name() == ScreenName::Death)
     }
 
     /// Whether a screen of the run's end is open: the death screen or the end screen (no
     /// message line or status bar behind it, the panel frosted).
     pub(crate) fn shows_end(&self) -> bool {
-        (self.screens.iter()).any(|s| matches!(s, Screen::Death(_) | Screen::Ending(_)))
+        (self.screens.iter()).any(|s| matches!(s, Screen::End(_)))
     }
 
     /// Whether a dialog that must be answered is open (an overworld encounter's).
@@ -1217,63 +1214,42 @@ pub struct Chosen {
     pub run: Option<Game>,
 }
 
-/// When the run has ended in death: that character's save is deleted (permadeath), and no other
-/// character's, the character goes into the graveyard (`graveyard.rs`), and the death screen
-/// opens over the run as it ended, in place of whatever screen was open, saying so. Once.
-pub(crate) fn on_death(screens: &mut Screens, watch: &mut Seen) {
+/// When the run has ended, in death or by an ending (`World::ending`): that character's save,
+/// summary, and snapshot are deleted (permadeath), and no other character's; the character goes
+/// into the graveyard (`graveyard.rs`: the dead buried, the others departed); and the screen of
+/// the run's end opens over the run as it ended, in place of whatever screen was open. Once.
+/// There is no "keep playing".
+pub(crate) fn on_end(screens: &mut Screens, watch: &mut Seen) {
     let Some(game) = screens.game() else { return };
     let run_changed = watch.changed(game.revision());
-    if !run_changed || game.world.death().is_none() || screens.stack.shows_death() {
+    let world = &game.world;
+    let died = world.death().is_some();
+    if !run_changed || !(died || world.ending().is_some()) || screens.stack.shows_end() {
         return;
     }
     if let Err(e) = screens.store.delete_character(&game.save_id) {
         tracing::warn!("{e}");
     }
     let when = crate::save::now();
-    let remembered = match graveyard::Fallen::of_death(&game.world, when) {
-        Some(fallen) => screens.graveyard.remember(&fallen).unwrap_or_else(|e| {
-            tracing::warn!("{e}");
-            false
-        }),
-        None => false,
+    // Whether the Graveyard lists them: a victory is kept for its own gallery.
+    let (written, listed) = if let Some(fallen) = graveyard::Fallen::of_death(world, when) {
+        (screens.graveyard.remember(&fallen), true)
+    } else if let Some(departed) = graveyard::Departed::of_ending(world, when) {
+        let written = screens.graveyard.remember_departed(&departed);
+        (written, departed.loss(world.content()))
+    } else {
+        (Ok(false), false)
     };
-    screens.stack.clear();
-    screens.open(ScreenName::Death);
-    if let Some(Screen::Death(death)) = screens.stack.screens.last_mut() {
-        death.remembered = remembered;
-    }
-}
-
-/// When the run has ended by an ending (`World::ending`): as
-/// on death, that character's save, summary, and snapshot are deleted, and no other
-/// character's; the character goes into the graveyard as one departed (`graveyard.rs`'s
-/// `[[departed]]`, never buried); and the end screen opens over the run as it ended, in place of
-/// whatever screen was open. Once. There is no "keep playing".
-pub(crate) fn on_ending(screens: &mut Screens, watch: &mut Seen) {
-    let Some(game) = screens.game() else { return };
-    let run_changed = watch.changed(game.revision());
-    if !run_changed || game.world.ending().is_none() || screens.stack.shows_end() {
-        return;
-    }
-    if let Err(e) = screens.store.delete_character(&game.save_id) {
+    let remembered = written.unwrap_or_else(|e| {
         tracing::warn!("{e}");
-    }
-    let content = game.world.content();
-    let recorded = graveyard::Departed::of_ending(&game.world, crate::save::now());
-    let remembered = match recorded {
-        Some(departed) => {
-            let written = screens.graveyard.remember_departed(&departed);
-            // Only a loss is listed in the Graveyard; a victory is kept for its own gallery.
-            written.unwrap_or_else(|e| {
-                tracing::warn!("{e}");
-                false
-            }) && departed.loss(content)
-        }
-        None => false,
-    };
+        false
+    }) && listed;
     screens.stack.clear();
-    screens.open(ScreenName::Ending);
-    if let Some(Screen::Ending(end)) = screens.stack.screens.last_mut() {
+    screens.open(match died {
+        true => ScreenName::Death,
+        false => ScreenName::Ending,
+    });
+    if let Some(Screen::End(end)) = screens.stack.screens.last_mut() {
         end.remembered = remembered;
     }
 }
@@ -3055,7 +3031,7 @@ mod tests {
 
     /// Pip, saved while his run went on beside another saved character, then dead: bleeding,
     /// unseen in the arena's dark corner, until he bleeds out (no fight waited out). The
-    /// app's frame runs `on_death`.
+    /// app's frame runs `on_end`.
     fn pip_dead(dir: &std::path::Path) -> (App, SaveStore) {
         let content = CONTENT.clone();
         let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
@@ -3078,7 +3054,7 @@ mod tests {
         let game = Game::from_world(world, "pip-1".into());
         let client = Client::for_test(&args, content, Some(game)).with_saves(store.clone());
         let mut app = App::new(client);
-        app.then.push(Client::on_death);
+        app.then.push(Client::on_end);
         app.update();
         (app, store)
     }
@@ -3131,7 +3107,7 @@ mod tests {
     }
 
     /// The quarry's player on the cart road, the showcase's ending place, saved; the app's frame
-    /// applies actions while the run lasts and runs `on_ending`. `dir` holds the saves and the
+    /// applies actions while the run lasts and runs `on_end`. `dir` holds the saves and the
     /// graveyard (`config/`).
     fn on_the_cart_road(dir: &std::path::Path) -> (App, SaveStore) {
         let content = CONTENT.clone();
@@ -3151,7 +3127,7 @@ mod tests {
             .with_graveyard(graves);
         let mut app = App::new(client);
         app.then.push(apply_while_run);
-        app.then.push(Client::on_ending);
+        app.then.push(Client::on_end);
         (app, store)
     }
 

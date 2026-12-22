@@ -18,8 +18,7 @@ use crate::ui::{Shown, controls_screen, encounter, more, parting};
 pub(super) struct Follow {
     refresh: [Seen; 2],
     run_start: Seen,
-    death: Seen,
-    ending: Seen,
+    end: Seen,
     encounter: Seen,
     parting: [Seen; 2],
     level_up: Seen,
@@ -146,8 +145,7 @@ impl Client {
         self.on_run_start();
         self.converse();
         self.show_identified();
-        self.on_death();
-        self.on_ending();
+        self.on_end();
         self.on_encounter();
         self.on_parting();
         self.on_level_up();
@@ -173,12 +171,8 @@ impl Client {
         screens::show_identified(&self.actions, &mut screens!(self));
     }
 
-    pub(crate) fn on_death(&mut self) {
-        screens::on_death(&mut screens!(self), &mut self.follow.death);
-    }
-
-    pub(crate) fn on_ending(&mut self) {
-        screens::on_ending(&mut screens!(self), &mut self.follow.ending);
+    pub(crate) fn on_end(&mut self) {
+        screens::on_end(&mut screens!(self), &mut self.follow.end);
     }
 
     fn on_encounter(&mut self) {
