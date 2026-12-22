@@ -5,14 +5,14 @@
 //! player's side picks it for a target, and a blast hurts it as anything.
 
 use crate::content::{Stance, Trait};
-use crate::world::magic::caster_tests::{kobold, world_with};
+use crate::test_support::{kobold_at, showcase_caster};
 use crate::world::magic::miscast_tests::content;
 use crate::world::*;
 
 /// A wizard who cannot die of what follows casts Spark at a kobold two cells east, and the
 /// table's one row opens `gate`; the world, the kobold, and the gate.
 fn opened(gate: &str) -> (World, ActorId, ActorId) {
-    let mut w = world_with(content(78, Some(gate)), "wizard");
+    let mut w = showcase_caster(content(78, Some(gate)), "wizard");
     let spark = w.content.spell_id("spark").expect("spark");
     w.player_mut()
         .spells
@@ -21,7 +21,7 @@ fn opened(gate: &str) -> (World, ActorId, ActorId) {
     let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w.player_mut().mana = 40;
-    let k = kobold(&mut w, 2, 100_000);
+    let k = kobold_at(&mut w, (2, 0), 100_000);
     *w.perception = w.computed_perception();
     let here = w.player_pos();
     w.apply(&Action::Cast(

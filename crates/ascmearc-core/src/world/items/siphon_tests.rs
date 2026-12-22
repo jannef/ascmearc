@@ -10,8 +10,7 @@ use crate::combat::Strike;
 use crate::damage::Damage;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{run, scene};
-use crate::world::classes::class_active_tests::beside;
+use crate::test_support::{Noticed, beside, run, scene};
 use crate::world::magic::spell::Caster;
 use crate::world::*;
 
@@ -96,7 +95,7 @@ fn amulet(w: &mut World, who: ActorId, affix: Option<(&str, i32)>) {
 
 /// A kobold with one hit point `dx` cells east of the player.
 fn foe(w: &mut World, dx: i32) -> ActorId {
-    let id = beside(w, "kobold", 1);
+    let id = beside(w, "kobold", Dir::E, 1, Noticed::ByPlayer);
     put(w, id, dx);
     id
 }

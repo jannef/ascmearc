@@ -5,7 +5,7 @@
 
 use crate::content::SealStone;
 use crate::geom::{Dir, Pos};
-use crate::test_support::{last_text, run, said_text, world};
+use crate::test_support::{last_text, run, times_said, world};
 use crate::world::*;
 
 const CELL_FLOOR: &str = "depths:6";
@@ -90,10 +90,12 @@ fn a_stone_of_the_run_beside_its_gate_opens_it_there_and_then() {
     (w.state.current_mut().record.seals_mut().stones).insert(s, SealStone { mark, struck });
     w.apply(&Action::Move(Dir::E));
     assert_eq!(at(&w, CELL_FLOOR, g), "seal_gate_open");
-    assert!(said_text(
-        &w,
-        "You strike the stone with the sign of the crown. Stone grinds on stone."
-    ));
+    assert!(
+        times_said(
+            &w,
+            "You strike the stone with the sign of the crown. Stone grinds on stone."
+        ) > 0
+    );
     assert!(w.state.seals_struck.contains("crown"));
 }
 

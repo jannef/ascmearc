@@ -7,7 +7,7 @@
 use crate::action::parse_actions;
 use crate::noise::Act;
 use crate::replay::Replay;
-use crate::test_support::{Scene, last_text as last_message, run, scene, texts};
+use crate::test_support::{Scene, last_text as last_message, refuses, run, scene, texts};
 use crate::world::*;
 
 // Packed earth (a step 90 % of a normal one), and the overworld's plains, road, and tower.
@@ -407,13 +407,9 @@ fn the_overloaded_cannot_move_but_do_everything_else() {
     let player = w.player_id();
     carry(&mut w, player, 46);
     assert_eq!(burden(&w), Burden::Overloaded);
-    let (turn, time, at) = (w.turn(), w.time(), w.player_pos());
     for action in ["move:E", "move:S"] {
-        let out = run(&mut w, action).remove(0);
-        assert!(!out.took_turn, "{action}");
-        assert_eq!(last_message(&w), "You carry too much to move.");
+        refuses(&mut w, action, "You carry too much to move.");
     }
-    assert_eq!((w.turn(), w.time(), w.player_pos()), (turn, time, at));
     // Waiting, picking up, and dropping work, as slowly as strained.
     assert_eq!(took(&mut w, "wait pickup:a"), 18);
     assert_eq!(took(&mut w, "drop:b"), 9, "priced at the load as it begins");
@@ -428,15 +424,12 @@ fn the_overloaded_cannot_move_but_do_everything_else() {
     // Neither stairs nor the overworld let them go.
     run(&mut w, "move:W move:S*2");
     carry(&mut w, player, 46);
-    let out = run(&mut w, "descend").remove(0);
-    assert!(!out.took_turn);
-    assert_eq!(last_message(&w), "You carry too much to move.");
+    refuses(&mut w, "descend", "You carry too much to move.");
     let mut w = world(wilds());
     run(&mut w, "move:E*3");
     carry(&mut w, player, 46);
     for action in ["move:W", "descend"] {
-        assert!(!run(&mut w, action).remove(0).took_turn, "{action}");
-        assert_eq!(last_message(&w), "You carry too much to move.");
+        refuses(&mut w, action, "You carry too much to move.");
     }
 }
 

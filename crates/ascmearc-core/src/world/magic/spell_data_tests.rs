@@ -2,18 +2,19 @@
 //! Flay's degrees on a damage spell's status, Renewal's quickened healing beside the statuses
 //! that slow it, Bind and Unbinding.
 
-use super::caster_tests::{kobold_at, sp};
-use super::spell_type_tests::{cast, cell, pond_hall, put_back, start, status};
 use crate::stats::{PerStat, Stat, Stats};
+use crate::test_support::{
+    cast_untrained, kobold_at, pond_hall, put_back, spell_id, status, wizard_in,
+};
 use crate::world::*;
 
 fn hall() -> World {
     let content = crate::test_support::builtin();
-    let mut w = start(pond_hall(), 7);
+    let mut w = wizard_in(pond_hall(), 7);
     for spell in ["flay", "bind", "renewal", "unbinding", "barkskin"] {
         w.player_mut()
             .spells
-            .insert(sp(spell), crate::skills::Trained::at(10));
+            .insert(spell_id(spell), crate::skills::Trained::at(10));
     }
     // Mana enough for every cast here: a human's own is less than a wizard's.
     let me = w.player_mut();
@@ -63,7 +64,7 @@ fn bleeding_is_refused_by_the_bloodless_and_taken_by_the_rest() {
 
 #[test]
 fn flay_bleeds_by_the_casters_presence_and_never_a_skeleton() {
-    let at = cell(8, 3);
+    let at = Pos::new(8, 3);
     let flayed = |presence: u8, creature: &str| {
         let mut w = hall();
         let mut stats = PerStat::splat(14);
@@ -72,7 +73,7 @@ fn flay_bleeds_by_the_casters_presence_and_never_a_skeleton() {
         let target = kobold_at(&mut w, (6, 0), 1000);
         make(&mut w, target, creature);
         put_back(&mut w, target, at);
-        let struck = cast(&mut w, "flay", at, Some(target));
+        let struck = cast_untrained(&mut w, "flay", at, Some(target));
         assert_eq!(struck.len(), 1, "an auto ray always strikes");
         degrees(&w, target, "bleeding")
     };
@@ -102,12 +103,12 @@ fn renewal_quickens_healing_and_a_slowing_status_still_slows_it() {
 #[test]
 fn bind_pins_a_foe_and_unbinding_ends_the_hexes_on_oneself() {
     let mut w = hall();
-    let at = cell(8, 3);
+    let at = Pos::new(8, 3);
     let target = kobold_at(&mut w, (6, 0), 1000);
     put_back(&mut w, target, at);
     // It does not act before it is looked at: a pinned creature struggles free.
     w.state.actors.get_mut(&target).expect("there").energy = -1_000_000;
-    cast(&mut w, "bind", at, Some(target));
+    cast_untrained(&mut w, "bind", at, Some(target));
     assert!(degrees(&w, target, "pinned") >= 2, "pinned for its actions");
     let player = w.player_id();
     for (id, n) in [("pinned", 2), ("frightened", 1), ("ill_wished", 1)] {

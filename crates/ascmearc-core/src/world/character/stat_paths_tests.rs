@@ -9,7 +9,7 @@ use crate::object::Stack;
 use crate::skills::Use;
 use crate::stats::{PerStat, Stat};
 use crate::temperature::Temperature;
-use crate::test_support::{Scene, plain_marks, scene};
+use crate::test_support::{Scene, plain_marks, scene, trained};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -488,7 +488,7 @@ fn the_first_chat_with_the_business_partner_trains_presence_twice() {
 #[test]
 fn inspiring_song_trains_presence() {
     let mut w = yard();
-    crate::world::combat::vitals_tests::train(&mut w, "music", 10);
+    trained(&mut w, "music", Some(10));
     run(&mut w, "wait");
     let pool = w.content().resource_id("inspiration").expect("inspiration");
     w.player_mut().rare_mut().resources.set(pool, 3);

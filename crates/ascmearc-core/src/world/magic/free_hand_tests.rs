@@ -2,20 +2,19 @@
 //! component needs a hand that signs, empty or holding a thing made to cast with (a staff);
 //! without one it is refused (no time, no mana, said), and a spoken-only spell still goes.
 
-use super::caster_tests::{quiet, sp, world_with};
 use crate::ability::{Ability, Unavailable};
 use crate::equipment;
 use crate::object::Stack;
-use crate::test_support::{last, run, scene};
+use crate::test_support::{last, no_miscasts, run, scene, showcase_caster, spell_id};
 use crate::world::*;
 
 /// A human of class `class` who knows `spells`, with plenty of mana.
 fn caster(class: &str, spells: &[&str]) -> World {
-    let mut w = world_with(quiet(), class);
+    let mut w = showcase_caster(no_miscasts(), class);
     for spell in spells {
         w.player_mut()
             .spells
-            .insert(sp(spell), crate::skills::Trained::at(10));
+            .insert(spell_id(spell), crate::skills::Trained::at(10));
     }
     w
 }
@@ -48,7 +47,7 @@ fn hold(w: &mut World, objects: &[&str]) {
 /// Why the abilities menu greys out `spell`, if it does.
 fn greyed(w: &World, spell: &str) -> Option<Unavailable> {
     (w.perception().abilities().into_iter())
-        .find(|a| a.ability == Ability::Spell(sp(spell)))
+        .find(|a| a.ability == Ability::Spell(spell_id(spell)))
         .expect("listed")
         .unavailable
 }
@@ -124,7 +123,7 @@ fn a_tail_makes_no_sign() {
 /// components design §8): no kit fills the hands its spells sign with.
 #[test]
 fn every_class_kit_leaves_a_hand_for_its_spells() {
-    let content = quiet();
+    let content = no_miscasts();
     for class in content.classes() {
         let spec: crate::character::CharacterSpec =
             format!("human,{}", class.id).parse().expect("a character");

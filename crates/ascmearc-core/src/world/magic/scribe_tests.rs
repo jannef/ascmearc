@@ -2,10 +2,9 @@
 //! time, interruption, the check at the end, the scroll made known at its own rung, every
 //! shipped spell writable, the refusals, the dumps, saves and replays.
 
-use super::caster_tests::sp;
 use crate::check::{self, Checked};
 use crate::content::Reading;
-use crate::test_support::{builtin, last, rig_all_at, run, scene};
+use crate::test_support::{builtin, last, rig_all_at, run, scene, spell_id};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -23,9 +22,9 @@ fn world_with(map: &str, mana: u16, pack: &str) -> World {
         .world();
     let me = w.player_mut();
     me.spells
-        .insert(sp("magic_missile"), crate::skills::Trained::at(10));
+        .insert(spell_id("magic_missile"), crate::skills::Trained::at(10));
     me.spells
-        .insert(sp("fireball"), crate::skills::Trained::at(10));
+        .insert(spell_id("fireball"), crate::skills::Trained::at(10));
     me.mana = me.mana_base;
     w
 }
@@ -43,7 +42,7 @@ fn count(w: &World, object: &str) -> u32 {
 }
 
 fn cost(w: &World, spell: &str) -> i32 {
-    let def = w.content.spell(sp(spell));
+    let def = w.content.spell(spell_id(spell));
     w.state.player().scribe_cost(&w.content, def)
 }
 
@@ -54,7 +53,7 @@ fn scribe_rigged(w: &mut World, spell: &str, wanted: impl Fn(Checked) -> bool) {
     let mut probe = w.clone();
     run(&mut probe, &action);
     let at = probe.state.time.seconds();
-    let def = w.content.spell(sp(spell)).clone();
+    let def = w.content.spell(spell_id(spell)).clone();
     let (bonus, difficulty) = scribe_odds(w.state.player(), &w.content, &def);
     rig_all_at(w, at, ["scribe/check/player"], |[mut r]| {
         wanted(check::roll(&mut r, bonus, difficulty))
@@ -73,7 +72,7 @@ fn scribing_needs_no_talent() {
     assert!(w.state.player().rare().talents.iter().next().is_none());
     w.player_mut()
         .spells
-        .insert(sp("blink"), crate::skills::Trained::at(10));
+        .insert(spell_id("blink"), crate::skills::Trained::at(10));
     scribe_rigged(&mut w, "blink", |c| c == Checked::Made);
     assert_eq!(count(&w, "scroll_of_blink"), 1, "{}", last(&w));
 }
@@ -109,7 +108,7 @@ fn the_price_is_the_rules_times_a_cast_of_the_spell() {
     let times = i32::from(w.content.study_rules().scribe.mana_times);
     let me = w.state.player();
     for spell in ["fireball", "magic_missile", "identify"] {
-        let def = w.content.spell(sp(spell));
+        let def = w.content.spell(spell_id(spell));
         assert_eq!(
             cost(&w, spell),
             times * me.spell_cost(&w.content, def),
@@ -262,7 +261,7 @@ fn the_dumps_and_the_scribe_list_say_it() {
     );
     let view = w.perception();
     let scribes = view.scribes();
-    let mm = (scribes.iter()).find(|s| s.spell == sp("magic_missile"));
+    let mm = (scribes.iter()).find(|s| s.spell == spell_id("magic_missile"));
     assert_eq!(
         mm.map(|s| (s.mana, s.time)),
         Some((cost(&w, "magic_missile"), Duration::minutes(16)))

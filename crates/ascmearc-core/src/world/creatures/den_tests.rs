@@ -5,7 +5,7 @@
 
 use crate::content::{ContentFiles, CreatureSpawn, StatusId};
 use crate::noise::{Noise, SoundKind};
-use crate::test_support::scene;
+use crate::test_support::{scene, times_said};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -417,7 +417,7 @@ fn the_player_asleep_sleeps_on_then_wakes() {
         "three turns lost"
     );
     assert!(!w.state.player().effects.has(asleep));
-    assert!(crate::test_support::said_text(&w, "You wake up."));
+    assert!(times_said(&w, "You wake up.") > 0);
     assert_eq!(sleeping(&w), [true; 4], "the kobolds sleep on");
     // Awake, a wait is a wait again.
     assert_eq!(seconds_of(&mut w, &Action::Wait), wait);
@@ -475,7 +475,7 @@ fn a_kobolds_blow_wakes_the_player_mid_doze() {
     let took = seconds_of(&mut w, &Action::Wait);
     assert!(w.state.player().hp < hp, "the kobold struck");
     assert!(!w.asleep(player));
-    assert!(crate::test_support::said_text(&w, "You wake up."));
+    assert!(times_said(&w, "You wake up.") > 0);
     assert!(
         took < 4 * wait,
         "woken before the doze ran out: {took} of {}",
@@ -494,7 +494,7 @@ fn a_blow_wakes_the_player() {
     let kobold = at(&w, 7);
     w.hurt(player, 1, Harm::Actor(kobold), &mut Vec::new());
     assert!(!w.state.player().effects.has(asleep));
-    assert!(crate::test_support::said_text(&w, "You wake up."));
+    assert!(times_said(&w, "You wake up.") > 0);
 }
 
 #[test]

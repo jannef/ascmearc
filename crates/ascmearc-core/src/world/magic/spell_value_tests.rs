@@ -9,7 +9,6 @@
 //! scroll's or wand's, level from 100; the value is saved, hashed, shown by the dumps, the read
 //! list, and the grimoire's description.
 
-use super::caster_tests::{kobold_at, sp};
 use super::learn_tests::{
     HALL, count, crumbling, given, identified, kitted, seeded, set_decipher, world_with,
 };
@@ -17,7 +16,7 @@ use crate::character::CharacterSpec;
 use crate::content::{Factor, SpellMods};
 use crate::rng::Rng;
 use crate::skills::Trained;
-use crate::test_support::{last, run, scene};
+use crate::test_support::{kobold_at, last, run, scene, showcase_caster_of, spell_id};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -27,7 +26,7 @@ fn knowing_frost(decipher: u16, value: u8) -> World {
     set_decipher(&mut w, decipher);
     w.player_mut()
         .spells
-        .insert(sp("frost"), Trained::at(value));
+        .insert(spell_id("frost"), Trained::at(value));
     w
 }
 
@@ -83,11 +82,11 @@ fn a_deepening_is_the_learning_check_harder_by_the_value_held() {
             Some(value) => w
                 .player_mut()
                 .spells
-                .insert(sp("frost"), Trained::at(value)),
-            None => w.player_mut().spells.remove(&sp("frost")),
+                .insert(spell_id("frost"), Trained::at(value)),
+            None => w.player_mut().spells.remove(&spell_id("frost")),
         };
         let me = w.state.player();
-        study_odds(me, &w.content, sp("frost")).expect("odds")
+        study_odds(me, &w.content, spell_id("frost")).expect("odds")
     };
     let rules = w.content.study_rules();
     let (bonus, difficulty) = odds(None).check;
@@ -104,12 +103,12 @@ fn a_deepening_is_the_learning_check_harder_by_the_value_held() {
 fn at_the_top_value_there_is_nothing_to_read_for() {
     let w = knowing_frost(40, 255);
     let me = w.state.player();
-    assert_eq!(study_odds(me, &w.content, sp("frost")), None);
+    assert_eq!(study_odds(me, &w.content, spell_id("frost")), None);
     assert!(
         w.perception()
             .studies()
             .iter()
-            .all(|s| s.spell != sp("frost"))
+            .all(|s| s.spell != spell_id("frost"))
     );
 }
 
@@ -118,7 +117,9 @@ fn at_the_top_value_there_is_nothing_to_read_for() {
 fn deepening_frost() -> World {
     let mut w = identified(seeded(HALL, 10, Some(1)));
     set_decipher(&mut w, 200);
-    w.player_mut().spells.insert(sp("frost"), Trained::at(10));
+    w.player_mut()
+        .spells
+        .insert(spell_id("frost"), Trained::at(10));
     w
 }
 
@@ -176,7 +177,7 @@ fn a_deepening_made_gives_marks_then_one_free_roll() {
     let rolled = ladder.die(ladder.step(rules.marks)).roll(&mut levels);
     let rolls = content.skill_rolls();
     expected.grow(rolled, &rolls.gain, rolls);
-    let frost = w.state.player().spell_value(&content, sp("frost"));
+    let frost = w.state.player().spell_value(&content, spell_id("frost"));
     assert_eq!(frost, Some(expected));
     assert_eq!(
         w.state.levels_rng,
@@ -216,14 +217,14 @@ fn a_failed_deepening_costs_the_time_and_the_grimoire_by_chance() {
         value: 90,
         marks: 33,
     };
-    w.player_mut().spells.insert(sp("frost"), held);
+    w.player_mut().spells.insert(spell_id("frost"), held);
     let (hp, mana) = (w.state.player().hp, w.state.player().mana);
     let before = w.state.player().clone();
     let out = run(&mut w, "read:c").remove(0);
     assert!(out.took_turn);
     assert_eq!(last(&w), "The words add nothing new.");
     let me = w.state.player();
-    let frost = me.spell_value(&w.content, sp("frost"));
+    let frost = me.spell_value(&w.content, spell_id("frost"));
     assert_eq!(frost, Some(held), "no marks, no roll");
     assert_eq!((me.hp, me.mana), (hp, mana), "no mishap");
     assert_eq!(me.pos, before.pos, "no teleport");
@@ -238,12 +239,12 @@ fn a_failed_deepening_costs_the_time_and_the_grimoire_by_chance() {
     assert!(run(&mut w, "read:c")[0].took_turn);
     // One that always does: one of the stack of two goes, then the other.
     let mut w = identified(crumbling(HALL, 10, None, Some(100)));
-    w.player_mut().spells.insert(sp("frost"), held);
+    w.player_mut().spells.insert(spell_id("frost"), held);
     run(&mut w, "read:c");
     assert_eq!(last(&w), "The grimoire crumbles to dust.");
     assert_eq!(count(&w, "grimoire_of_frost"), 1, "one crumbled");
     assert_eq!(
-        w.state.player().spell_value(&w.content, sp("frost")),
+        w.state.player().spell_value(&w.content, spell_id("frost")),
         Some(held)
     );
     run(&mut w, "read:c");
@@ -264,7 +265,7 @@ fn a_class_spell_is_deepened_like_any_other_and_kept_in_the_map() {
     // map.
     let mut w = kitted("wizard");
     set_decipher(&mut w, 200);
-    let ray = sp("magic_missile");
+    let ray = spell_id("magic_missile");
     assert!(w.state.player().knows_spell(&w.content, ray));
     assert!(!w.state.player().spells.contains_key(&ray));
     let at_ten = w.state.player().spell_value(&w.content, ray);
@@ -288,7 +289,9 @@ fn a_class_spell_is_deepened_like_any_other_and_kept_in_the_map() {
     assert!(w.state.player().knows_spell(&w.content, ray));
     // A spell not known has no value.
     assert_eq!(
-        w.state.player().spell_value(&w.content, sp("fireball")),
+        w.state
+            .player()
+            .spell_value(&w.content, spell_id("fireball")),
         None
     );
 }
@@ -298,17 +301,17 @@ fn a_class_spell_is_deepened_like_any_other_and_kept_in_the_map() {
 fn elf_wizard() -> World {
     let spec: CharacterSpec = "elf,wizard".parse().expect("a character");
     let content = kitted("wizard").content().clone();
-    let mut w = super::caster_tests::world_of(content, &spec);
+    let mut w = showcase_caster_of(content, &spec);
     w.player_mut()
         .spells
-        .insert(sp("magic_missile"), Trained::at(10));
+        .insert(spell_id("magic_missile"), Trained::at(10));
     w
 }
 
 #[test]
 fn an_own_cast_marks_the_spell_and_a_scroll_or_a_wand_does_not() {
     let mut w = elf_wizard();
-    let ray = sp("magic_missile");
+    let ray = spell_id("magic_missile");
     let marks = w.content.spell_rules().cast_marks;
     let kobold = kobold_at(&mut w, (2, 0), 1000);
     let at = w.state.actors[&kobold].pos;
@@ -355,7 +358,7 @@ fn advance_spends_a_level_roll_on_a_spell() {
     let next = w.player_level() + 1;
     reach(&mut w, next);
     let rolls = w.due().expect("rolls due").rolls;
-    let ray = sp("magic_missile");
+    let ray = spell_id("magic_missile");
     let held = Trained {
         value: 40,
         marks: 128,
@@ -396,7 +399,7 @@ fn wizard_at(value: u8) -> (World, ActorId) {
     let mut w = kitted("wizard");
     w.player_mut()
         .spells
-        .insert(sp("ray_of_frost"), Trained::at(value));
+        .insert(spell_id("ray_of_frost"), Trained::at(value));
     let kobold = kobold_at(&mut w, (2, 0), 1000);
     (w, kobold)
 }
@@ -404,7 +407,7 @@ fn wizard_at(value: u8) -> (World, ActorId) {
 #[test]
 fn what_the_value_gives_joins_an_own_cast_and_no_scrolls_or_wands() {
     let content = kitted("wizard").content().clone();
-    let ray = content.spell(sp("ray_of_frost"));
+    let ray = content.spell(spell_id("ray_of_frost"));
     let (plain, _) = wizard_at(10);
     let (deep, _) = wizard_at(100);
     let (me, deeper) = (plain.state.player(), deep.state.player());
@@ -450,9 +453,12 @@ fn what_the_value_gives_joins_an_own_cast_and_no_scrolls_or_wands() {
     assert_eq!(deeper.spell_cost(&content, ray), 3);
     // The menu's words follow (`own_spell_roll`, the Magic page's row).
     let view = deep.perception();
-    assert_eq!(view.own_spell(sp("ray_of_frost")), Some(Trained::at(100)));
     assert_eq!(
-        (view.own_spell_roll(sp("ray_of_frost")))
+        view.own_spell(spell_id("ray_of_frost")),
+        Some(Trained::at(100))
+    );
+    assert_eq!(
+        (view.own_spell_roll(spell_id("ray_of_frost")))
             .map(|r| crate::test_support::english_of(deep.content(), &r.text)),
         Some("3d8 cold, numbs".to_string())
     );
@@ -485,7 +491,7 @@ fn the_tables_time_off_shortens_the_cast() {
     let mut w = kitted("wizard");
     w.player_mut()
         .spells
-        .insert(sp("magic_missile"), Trained::at(10));
+        .insert(spell_id("magic_missile"), Trained::at(10));
     let kobold = kobold_at(&mut w, (2, 0), 1000);
     let here = w.player_pos();
     let cast = |w: &mut World| {
@@ -500,7 +506,7 @@ fn the_tables_time_off_shortens_the_cast() {
     assert_eq!(full, Duration::seconds(6));
     w.player_mut()
         .spells
-        .insert(sp("magic_missile"), Trained::at(100));
+        .insert(spell_id("magic_missile"), Trained::at(100));
     assert_eq!(cast(&mut w), Duration::seconds(3));
     assert!(w.state.actors[&kobold].hp < 1000);
 }
@@ -513,12 +519,12 @@ fn values_are_saved_hashed_and_replayed() {
         value: 40,
         marks: 7,
     };
-    w.player_mut().spells.insert(sp("frost"), trained);
+    w.player_mut().spells.insert(spell_id("frost"), trained);
     assert_ne!(w.state_hash(), hash, "the value is in the hash");
     let json = serde_json::to_string(w.state.player()).expect("json");
     let saved = format!(
         "\"spells\":{{\"{}\":{{\"value\":40,\"marks\":7}}}}",
-        sp("frost").0
+        spell_id("frost").0
     );
     assert!(json.contains(&saved), "{json}");
     let content = w.content.clone();
@@ -552,13 +558,13 @@ fn the_dumps_the_read_list_and_the_description_say_the_value() {
     let studies = view.studies();
     let frost = studies
         .iter()
-        .find(|s| s.spell == sp("frost"))
+        .find(|s| s.spell == spell_id("frost"))
         .expect("listed");
     assert!(frost.deepens);
     assert!(
         studies
             .iter()
-            .filter(|s| s.spell != sp("frost"))
+            .filter(|s| s.spell != spell_id("frost"))
             .all(|s| !s.deepens)
     );
     // The grimoire's description: what it teaches, and where the reader stands with it.

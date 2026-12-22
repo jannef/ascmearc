@@ -6,9 +6,8 @@
 use crate::content::Trait;
 use crate::object::Stack;
 use crate::rot::Stage;
-use crate::test_support::scene;
+use crate::test_support::{Noticed, beside, scene};
 use crate::time::{DAY, Duration, GameTime};
-use crate::world::classes::class_active_tests::beside;
 use crate::world::*;
 
 /// A lit hall: the player, and a peaceful kobold far off (the template `beside` copies).
@@ -105,7 +104,7 @@ fn a_keepers_corpse_a_month_old_is_fresh_stays_put_and_is_judged_fresh() {
 fn a_keeper_stoned_to_death_leaves_its_corpse_not_a_statue() {
     let mut w = world();
     let player = w.state.player;
-    let id = beside(&mut w, "gnaegan", 10);
+    let id = beside(&mut w, "gnaegan", Dir::E, 10, Noticed::ByPlayer);
     let at = w.state.actors[&id].pos;
     let stiffening = w.content().status_id("stiffening").expect("stiffening");
     for _ in 0..4 {

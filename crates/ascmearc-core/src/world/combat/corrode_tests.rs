@@ -8,8 +8,8 @@ use crate::action::AttackKind;
 use crate::content::ItemHarm;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::test_support::{Rolled, last, rig_each};
-use crate::world::classes::class_active_tests::{beside, world};
+use crate::test_support::{Noticed, Rolled, beside, last, rig_each};
+use crate::world::classes::class_active_tests::world;
 use crate::world::*;
 
 #[test]
@@ -106,7 +106,7 @@ fn a_hezrous_hit_that_makes_the_chance_eats_at_worn_mail() {
     let mut w = world("warrior");
     let player = w.state.player;
     let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
-    let hezrou = beside(&mut w, "hezrou", 500);
+    let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     rig_corrode(&mut w, hezrou, true, (0, 1), Some(mail));
     hits(&mut w, (hezrou, player), 1);
     assert!(damaged(&w, mail));
@@ -123,7 +123,7 @@ fn a_hezrous_hit_that_misses_the_chance_eats_nothing() {
     let mut w = world("warrior");
     let player = w.state.player;
     let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
-    let hezrou = beside(&mut w, "hezrou", 500);
+    let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     rig_corrode(&mut w, hezrou, false, (0, 1), Some(mail));
     hits(&mut w, (hezrou, player), 1);
     assert!(!damaged(&w, mail));
@@ -134,7 +134,7 @@ fn a_hezrous_hit_on_damaged_mail_eats_it_away() {
     let mut w = world("warrior");
     let player = w.state.player;
     let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
-    let hezrou = beside(&mut w, "hezrou", 500);
+    let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     rig_corrode(&mut w, hezrou, true, (0, 1), Some(mail));
     hits(&mut w, (hezrou, player), 1);
     assert!(damaged(&w, mail));
@@ -151,7 +151,7 @@ fn a_blow_at_the_hezrou_draws_for_no_acid() {
     let mut w = world("warrior");
     let player = w.state.player;
     let sword = dressed(&mut w, &[("long_sword", "main_hand", None)])[0];
-    let hezrou = beside(&mut w, "hezrou", 500);
+    let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     let draws = crate::test_support::draws(&w);
     hits(&mut w, (player, hezrou), 1);
     assert_eq!(crate::test_support::draws(&w), draws);
@@ -169,7 +169,7 @@ fn the_draw_may_take_a_piece_besides_the_body_armour() {
             ("iron_helm", "head", None),
         ],
     );
-    let hezrou = beside(&mut w, "hezrou", 500);
+    let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     // The body armour comes first among the two: the helm is the second.
     rig_corrode(&mut w, hezrou, true, (1, 2), Some(at[1]));
     hits(&mut w, (hezrou, player), 1);
@@ -188,7 +188,7 @@ fn the_draw_may_take_the_body_armour_whose_material_withstands() {
             ("iron_helm", "head", None),
         ],
     );
-    let hezrou = beside(&mut w, "hezrou", 500);
+    let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     rig_corrode(&mut w, hezrou, true, (0, 2), Some(at[0]));
     hits(&mut w, (hezrou, player), 1);
     assert!(!damaged(&w, at[0]), "adamantium withstands acid");
@@ -204,7 +204,7 @@ fn acid_runs_off_adamantium_and_says_so_once_in_a_life() {
     let mut w = world("warrior");
     let player = w.state.player;
     let mail = dressed(&mut w, &[("chain_mail", "body", Some("adamantium"))])[0];
-    let hezrou = beside(&mut w, "hezrou", 500);
+    let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     for _ in 0..2 {
         rig_corrode(&mut w, hezrou, true, (0, 1), Some(mail));
         hits(&mut w, (hezrou, player), 1);
@@ -222,7 +222,7 @@ fn acid_on_one_who_wears_nothing_says_nothing() {
     let mut w = world("warrior");
     let player = w.state.player;
     dressed(&mut w, &[]);
-    let hezrou = beside(&mut w, "hezrou", 500);
+    let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     rig_corrode(&mut w, hezrou, true, (0, 1), None);
     hits(&mut w, (hezrou, player), 1);
     assert!(!w.state.progress.happened("acid_runs_off"));
@@ -260,7 +260,7 @@ fn the_ember_beetles_blood_pits_the_weapon_that_strikes_it() {
     let mut w = world("warrior");
     let player = w.state.player;
     let sword = dressed(&mut w, &[("long_sword", "main_hand", None)])[0];
-    let beetle = beside(&mut w, "ember_beetle", 500);
+    let beetle = beside(&mut w, "ember_beetle", Dir::E, 500, Noticed::ByPlayer);
     rig_corrode(&mut w, beetle, true, (0, 1), Some(sword));
     hits(&mut w, (player, beetle), 1);
     assert!(damaged(&w, sword));
@@ -273,7 +273,7 @@ fn the_ember_beetles_blows_draw_for_no_acid() {
     let mut w = world("warrior");
     let player = w.state.player;
     let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
-    let beetle = beside(&mut w, "ember_beetle", 500);
+    let beetle = beside(&mut w, "ember_beetle", Dir::E, 500, Noticed::ByPlayer);
     let draws = crate::test_support::draws(&w);
     hits(&mut w, (beetle, player), 1);
     assert_eq!(crate::test_support::draws(&w), draws);
@@ -289,7 +289,10 @@ fn against_rust(w: &mut World) -> (Vec<usize>, ActorId) {
             ("long_sword", "main_hand", None),
         ],
     );
-    (at, beside(w, "rust_monster", 500))
+    (
+        at,
+        beside(w, "rust_monster", Dir::E, 500, Noticed::ByPlayer),
+    )
 }
 
 #[test]
@@ -322,7 +325,7 @@ fn leather_takes_no_rust_and_says_so_once_in_a_life() {
     let mut w = world("warrior");
     let player = w.state.player;
     let leather = dressed(&mut w, &[("chain_mail", "body", Some("leather"))])[0];
-    let rust = beside(&mut w, "rust_monster", 500);
+    let rust = beside(&mut w, "rust_monster", Dir::E, 500, Noticed::ByPlayer);
     for _ in 0..2 {
         rig_corrode(&mut w, rust, true, (0, 1), Some(leather));
         hits(&mut w, (rust, player), 1);
@@ -363,7 +366,7 @@ fn a_hezrous_acid_and_an_acid_spell_never_harm_a_unique() {
     let player = w.state.player;
     wearing_uniques(&mut w);
     let before = w.state.player().inventory.clone();
-    let hezrou = beside(&mut w, "hezrou", 500);
+    let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     rig_corrode(&mut w, hezrou, true, (0, 1), Some(0));
     hits(&mut w, (hezrou, player), 1);
     w.spell_eats_gear();
@@ -383,7 +386,7 @@ fn rust_never_harms_a_unique_worn_or_struck_with() {
     let player = w.state.player;
     wearing_uniques(&mut w);
     let before = w.state.player().inventory.clone();
-    let rust = beside(&mut w, "rust_monster", 500);
+    let rust = beside(&mut w, "rust_monster", Dir::E, 500, Noticed::ByPlayer);
     rig_corrode(&mut w, rust, true, (0, 1), Some(0));
     hits(&mut w, (rust, player), 1);
     rig_corrode(&mut w, rust, true, (0, 1), Some(1));
@@ -401,7 +404,7 @@ fn a_hit_that_lands_corrodes_through_the_blow() {
     let mut w = world("warrior");
     let player = w.state.player;
     let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
-    let hezrou = beside(&mut w, "hezrou", 500);
+    let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     w.player_mut().hp = 100_000;
     let kind = (AttackKind::Melee, None, AttackSkills::default());
     let profile = w.state.actors[&hezrou].melee(w.content());
@@ -430,8 +433,8 @@ fn a_hit_that_lands_corrodes_through_the_blow() {
 #[test]
 fn a_troll_heals_four_times_as_fast_until_fire_or_acid_stops_it() {
     let mut w = world("warrior");
-    let troll = beside(&mut w, "troll", 10);
-    let kobold = beside(&mut w, "kobold", 1);
+    let troll = beside(&mut w, "troll", Dir::E, 10, Noticed::ByPlayer);
+    let kobold = beside(&mut w, "kobold", Dir::E, 1, Noticed::ByPlayer);
     let pace = w.healing_rate(kobold);
     assert_eq!(w.healing_rate(troll), pace * 4);
     let content = w.content().clone();
@@ -447,14 +450,14 @@ fn a_troll_heals_four_times_as_fast_until_fire_or_acid_stops_it() {
         assert_eq!(w.healing_rate(player), 0, "{status}");
     }
     // The rotting troll heals as anything does.
-    let rotting = beside(&mut w, "rotting_troll", 10);
+    let rotting = beside(&mut w, "rotting_troll", Dir::E, 10, Noticed::ByPlayer);
     assert_eq!(w.healing_rate(rotting), w.healing_rate(kobold));
 }
 
 #[test]
 fn the_player_sees_the_trolls_wounds_close() {
     let mut w = world("warrior");
-    let troll = beside(&mut w, "troll", 10);
+    let troll = beside(&mut w, "troll", Dir::E, 10, Noticed::ByPlayer);
     *w.perception = w.computed_perception();
     let before = w.regenerating_hp(troll);
     assert_eq!(before, Some(10));
@@ -465,7 +468,7 @@ fn the_player_sees_the_trolls_wounds_close() {
     w.say_wounds_close(troll, before);
     assert_eq!(last(&w), "The troll's wounds close.");
     // Neither the player nor a kobold is watched.
-    let kobold = beside(&mut w, "kobold", 1);
+    let kobold = beside(&mut w, "kobold", Dir::E, 1, Noticed::ByPlayer);
     assert_eq!(w.regenerating_hp(kobold), None);
     assert_eq!(w.regenerating_hp(w.state.player), None);
 }
