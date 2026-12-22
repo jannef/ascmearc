@@ -84,8 +84,10 @@ impl World {
         if active == ClassActive::Roundhouse && !self.may_roundhouse() {
             return Spent::Nothing;
         }
-        if dir.is_some_and(|d| active.strikes() && self.hostile_toward(d).is_none()) {
-            return Spent::Nothing;
+        if let Some(dir) = dir.filter(|_| active.strikes())
+            && let Err(why) = self.hostile_toward(dir)
+        {
+            return self.refuse(why);
         }
         if active.bare_handed() && self.state.player().weapon_item(&self.content).is_some() {
             self.say(msg::classes::HANDS_NOT_FREE);
@@ -232,27 +234,26 @@ impl World {
             .collect()
     }
 
-    /// The hostile in `dir` of the player and whether they see it; `None` (said) when nobody,
-    /// or nobody hostile, stands there.
-    pub(in crate::world) fn hostile_toward(&mut self, dir: Dir) -> Option<(ActorId, bool)> {
-        let to = self.player_pos().step(dir);
+    /// The hostile in `dir` of the player and whether they see it, else why none is struck there.
+    pub(in crate::world) fn hostile_toward(&self, dir: Dir) -> Result<(ActorId, bool), Msg> {
+        self.foe_at(self.player_pos().step(dir))
+    }
+
+    /// The one at `at` whom the player may strike and whether they see it, else why not.
+    pub(in crate::world) fn foe_at(&self, at: Pos) -> Result<(ActorId, bool), Msg> {
         let level = &self.state.current().record.id;
-        let Some((target, creature)) = (self.state.actor_at(level, to)).map(|a| (a.id, a.creature))
-        else {
-            self.say(msg::classes::NOBODY_THERE_TO_STRIKE);
-            return None;
+        let Some(them) = self.state.actor_at(level, at) else {
+            return Err(msg::combat::NOBODY_THERE.into());
         };
-        let seen = self.perception.sees_actors_at(to);
-        if !self.may_strike(self.state.player, target) {
-            self.say(if seen {
-                let who = fight::creature(self.content.creature(creature));
-                Msg::new(msg::classes::NO_QUARREL_WITH).role("who", who)
-            } else {
-                msg::classes::IN_THE_WAY.into()
-            });
-            return None;
+        let seen = self.perception.sees_actors_at(at);
+        if self.may_strike(self.state.player, them.id) {
+            return Ok((them.id, seen));
         }
-        Some((target, seen))
+        if !seen {
+            return Err(msg::combat::IN_THE_WAY.into());
+        }
+        let who = fight::creature(self.content.creature(them.creature));
+        Err(Msg::new(msg::combat::NO_QUARREL).role("target", who))
     }
 
     /// The player gets `back` hit points, never past their maximum (nor fewer than they have):

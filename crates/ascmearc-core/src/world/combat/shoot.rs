@@ -425,7 +425,7 @@ impl World {
         let mut attacks = Vec::new();
         let mut struck = false;
         // Piercing shot (a weapon active, `weapon_active.rs`): on past the first it hits.
-        let mut pierce = self.pierces(shooter);
+        let mut pierce = self.take_pierce(shooter);
         // A target dummy stops what reaches it, hit or miss (`dummy.rs`).
         let mut dummy = None;
         for cell in from.ray(at) {
