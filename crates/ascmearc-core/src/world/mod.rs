@@ -1805,8 +1805,8 @@ impl World {
         if let Some(spent) = self.struggle(action, events) {
             return spent;
         }
-        if let Some(refused) = self.refuse_blocked(action) {
-            return refused;
+        if let Some(why) = self.why_blocked(action) {
+            return self.refuse(why);
         }
         // A unique's vow of silence (`hush.rs`).
         if let Some(refused) = self.refuse_hushed(action) {

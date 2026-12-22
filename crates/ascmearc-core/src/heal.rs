@@ -89,6 +89,18 @@ pub fn may_treat(actor: &Actor, content: &Content, ailment: Ailment) -> bool {
     }
 }
 
+/// The difficulty of treating `ailment` of `actor`: a status's at the degrees they have of it, or
+/// the disease's own.
+pub fn difficulty(actor: &Actor, content: &Content, ailment: Ailment) -> i32 {
+    match ailment {
+        Ailment::Status(s) => {
+            let severity = actor.effects.get(s).map_or(1, |e| e.severity);
+            (content.status(s).treat.as_ref()).map_or(0, |t| t.difficulty_at(severity))
+        }
+        Ailment::Disease(d) => content.disease(d).difficulty,
+    }
+}
+
 /// Everything `actor` may treat now, in status order, then disease order.
 pub fn treatable(actor: &Actor, content: &Content) -> Vec<Ailment> {
     let statuses = (actor.effects.iter()).map(|e| Ailment::Status(e.status));

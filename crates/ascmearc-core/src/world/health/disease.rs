@@ -44,9 +44,9 @@ const PER_HOUR: u64 = 100 * crate::time::HOUR;
 
 impl World {
     /// Actor `id` is exposed to `disease`, by `by` (if anyone): unless it carries the disease
-    /// already, it resists with a check (two draws), and catches it if that fails. Returns
-    /// whether it caught it. Nothing is said: the sufferer finds out when it shows.
-    /// The one way to expose an actor to a disease.
+    /// already, it resists with a check (two draws), which trains the stat when made, and
+    /// catches it if that fails. Returns whether it caught it. Nothing is said: the sufferer
+    /// finds out when it shows. The one way to expose an actor to a disease.
     pub(crate) fn expose(&mut self, id: ActorId, disease: DiseaseId, by: Option<ActorId>) -> bool {
         let def = self.content.disease(disease);
         let Some(actor) = self.state.actors.get(&id) else {

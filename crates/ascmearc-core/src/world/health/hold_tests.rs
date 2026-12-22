@@ -252,6 +252,39 @@ fn struggled(holder: &str, natural: i32) -> (World, Outcome, Vec<String>, Pos) {
     (w, outcome, said, start)
 }
 
+/// A holder's grip stands before the hold's own; bonds are Strength against their `escape`; what
+/// is neither is no struggle.
+#[test]
+fn the_odds_of_a_struggle_are_the_grips_or_the_bonds() {
+    let mut w = world();
+    let content = w.content().clone();
+    let (g, clutcher) = (grabber(&w), content.creature_id("zz_clutcher"));
+    let hold = (content.status(held(&w)).hold).expect("held is a hold");
+    let id = |name: &str| content.status_id(name).expect(name);
+    let webs = content.status(id("webbed")).escape.expect("bonds");
+    let strength = crate::stats::Stat::Strength;
+    for (status, holder, odds) in [
+        (
+            held(&w),
+            content.creature_id("zz_grabber"),
+            Some((hold.check, 40)),
+        ),
+        (held(&w), clutcher, Some((hold.check, hold.difficulty))),
+        (held(&w), None, Some((hold.check, hold.difficulty))),
+        (id("webbed"), None, Some((strength, webs))),
+        (id("silenced"), None, None),
+    ] {
+        if let Some(kind) = holder {
+            w.edit_actor(g).expect("grabber").creature = kind;
+        }
+        let mut me = w.state.player().clone();
+        let by = holder.map(|_| g);
+        (me.edit(&content).effects).add(status, content.status(status), 1, by);
+        let odds = odds.map(|(stat, difficulty)| (me.check_modifier(&content, stat), difficulty));
+        assert_eq!(w.struggle_odds(&me, status), odds, "{status:?} {holder:?}");
+    }
+}
+
 /// The natural roll that makes (`made`) the player's struggle against the hold's own grip at its
 /// edge, or fails it by one.
 fn own_grip_edge(made: bool) -> i32 {
@@ -348,7 +381,7 @@ fn a_held_or_webbed_creature_struggles_by_the_players_check() {
     w.edit_actor(g).expect("grabber").stats = Stats::new(PerStat::splat(40), PerStat::splat(40));
     for _ in 0..5 {
         w.afflict(g, webbed, 5, None, &mut events);
-        assert_eq!(w.held_back(g, step, &mut events), step);
+        assert_eq!(w.struggle_first(g, step, &mut events), step);
         assert!(!w.state.actors[&g].effects.has(webbed));
     }
     w.say_news();
@@ -363,12 +396,12 @@ fn a_held_or_webbed_creature_struggles_by_the_players_check() {
     w.edit_actor(g).expect("grabber").stats = Stats::new(PerStat::splat(1), PerStat::splat(1));
     for _ in 0..20 {
         w.afflict(g, status, 5, Some(g), &mut events);
-        assert_eq!(w.held_back(g, step, &mut events), Plan::Wait);
+        assert_eq!(w.struggle_first(g, step, &mut events), Plan::Wait);
         assert!(w.state.actors[&g].effects.has(status));
         w.state.time += crate::time::Duration::seconds(6);
     }
     // Waiting or fighting is no struggle: no draw, the plan stands.
     let draws = w.state.draws.clone();
-    assert_eq!(w.held_back(g, Plan::Wait, &mut events), Plan::Wait);
+    assert_eq!(w.struggle_first(g, Plan::Wait, &mut events), Plan::Wait);
     assert_eq!(w.state.draws, draws);
 }

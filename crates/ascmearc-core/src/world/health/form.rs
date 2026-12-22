@@ -15,7 +15,7 @@
 //!   ([`Underneath::shift`]); the stored ones, and what a level adds, stay its own.
 //! - **Hit points** keep their share of the maximum as the body changes, both ways.
 //! - **A beast's body** (a type not `sapient`) cannot take the `[beast] blocks` actions
-//!   ([`World::refuse_in_body`]), and its talents' effects that need equipment slots lie dormant
+//!   ([`World::why_not_in_body`]), and its talents' effects that need equipment slots lie dormant
 //!   (`TalentDef::needs_slots`: Three-armed's third hand); every body takes the stairs.
 //! - **Melded**: everything carried, worn, wielded, and the pack,
 //!   goes into [`Underneath`] as a form begins and gives nothing while it lasts; no form takes
@@ -109,7 +109,7 @@ pub(in crate::world) fn kept_share(hp: i32, before: i32, after: i32) -> i32 {
 }
 
 /// Whether `actor`'s body refuses an action of `kind`: a beast's body the `[beast] blocks`, any
-/// form the `[temporary] blocks` (`World::refuse_in_body`; the abilities menu greys what it
+/// form the `[temporary] blocks` (`World::why_not_in_body`; the abilities menu greys what it
 /// refuses, [`crate::ability::Unavailable::InBody`]).
 pub(crate) fn body_refuses(content: &Content, actor: &Actor, kind: ActionKind) -> bool {
     let beast =
@@ -231,21 +231,20 @@ impl World {
         Spent::Turn(self.price_of(player, ActionKind::Wait))
     }
 
-    /// Refuses the player's action of `kind` when their body is a beast's and `[beast] blocks`
+    /// Why the player's action of `kind` is refused: their body is a beast's and `[beast] blocks`
     /// it ("You cannot read as a bear."), or they are in a form and `[temporary] blocks` it
-    /// ("You cannot pick things up as a kobold."), taking no time; `None` lets it go ahead.
-    pub(in crate::world) fn refuse_in_body(&mut self, kind: ActionKind) -> Option<Spent> {
+    /// ("You cannot pick things up as a kobold."); `None` lets it go ahead.
+    pub(in crate::world) fn why_not_in_body(&self, kind: ActionKind) -> Option<Msg> {
         let me = self.state.player();
         let body = me.creature;
         if !body_refuses(&self.content, me, kind) {
             return None;
         }
         let body = Phrase::id(format!("creature:{}", self.content.creature(body).id));
-        self.say(
+        Some(
             Msg::new(msg::health::CANNOT_IN_BODY)
                 .role("doing", kind.doing())
                 .role("body", body),
-        );
-        Some(Spent::Nothing)
+        )
     }
 }

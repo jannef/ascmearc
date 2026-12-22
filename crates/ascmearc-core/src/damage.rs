@@ -71,6 +71,13 @@ pub fn resist(amount: i32, percent: i32) -> i32 {
     (i64::from(amount) * i64::from(kept) + 50).div_euclid(100) as i32
 }
 
+/// The degrees of a status of a damage type that take, of a dose of `severity`, on a target that
+/// resists `percent` of that type ([`resist`]); `None` when nothing is left of it.
+pub fn dose(severity: u16, percent: i32) -> Option<u16> {
+    let taken = u16::try_from(resist(i32::from(severity), percent)).ok()?;
+    (taken > 0).then_some(taken)
+}
+
 /// The kinds of damage an attack may do, in the order data names them: one, two, or none (an
 /// untyped attack, without `data/damage_types.toml`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -409,6 +416,20 @@ mod tests {
             (effective(140), effective(-101), effective(30)),
             (75, -100, 30)
         );
+    }
+
+    #[test]
+    fn a_dose_takes_what_the_resistance_leaves_or_nothing() {
+        for (severity, percent, taken) in [
+            (3, 0, Some(3)),
+            (3, 50, Some(2)),
+            (3, -100, Some(6)),
+            (1, 75, None),
+            (3, 100, None),
+            (0, 0, None),
+        ] {
+            assert_eq!(dose(severity, percent), taken, "{severity} at {percent} %");
+        }
     }
 
     #[test]

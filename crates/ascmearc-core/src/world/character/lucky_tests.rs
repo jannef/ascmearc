@@ -252,7 +252,7 @@ fn the_deep_ones_hit_holds_until_a_miss_another_target_or_a_step() {
     w.creature_steps(kobold, away, &mut events);
     assert_eq!(w.state.actors[&kobold].pos, at, "it did not step");
     assert_eq!(
-        w.held_back(
+        w.struggle_first(
             kobold,
             crate::world::creatures::ai::Plan::Step(away),
             &mut events
@@ -280,7 +280,7 @@ fn the_deep_ones_hit_holds_until_a_miss_another_target_or_a_step() {
     );
     assert!(!suffers(&w, kobold, "held"));
     assert_eq!(
-        w.held_back(
+        w.struggle_first(
             kobold,
             crate::world::creatures::ai::Plan::Step(away),
             &mut events

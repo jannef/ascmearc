@@ -394,10 +394,13 @@ fn trained_the_better_of_strength_and_dexterity_counts() {
         let scores = Stats::new(PerStat::splat(score), PerStat::splat(40));
         scores.modifier(Stat::Strength)
     };
+    suffer(&mut w, "webbed", 3);
+    let webbed = status(&w, "webbed");
+    let modifier = |w: &World| w.struggle_odds(w.state.player(), webbed).map(|(m, _)| m);
     strong_and_quick(&mut w, 30, 10);
-    assert_eq!(w.slipping(Stat::Strength), plus(30) + 8, "the Strength");
+    assert_eq!(modifier(&w), Some(plus(30) + 8), "the Strength");
     strong_and_quick(&mut w, 10, 30);
-    assert_eq!(w.slipping(Stat::Strength), plus(30) + 8, "the Dexterity");
+    assert_eq!(modifier(&w), Some(plus(30) + 8), "the Dexterity");
 }
 
 #[test]
@@ -561,6 +564,11 @@ fn freed_of_one_bond_the_other_refuses_the_step_for_no_time() {
     assert!(!out.took_turn, "refused");
     assert_eq!(w.player_pos(), start);
     assert_eq!(bonds_left(&w), 1);
+    let told = said(&w, 0);
+    assert!(
+        told.iter().any(|m| m == "You tear free of the web."),
+        "{told:?}"
+    );
     assert_eq!(marks(&w, "escape_artist"), 1, "one check");
 }
 

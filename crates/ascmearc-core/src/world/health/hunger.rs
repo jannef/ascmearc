@@ -84,7 +84,8 @@ impl World {
 
     /// `seconds` of game time pass for actor `id`'s hunger, within which its state stays as it is
     /// ([`World::until_hungrier`]): its nutrition burns, and while it is Starving the time costs
-    /// hit points. Returns the hit points lost, and its state before.
+    /// hit points. The player's stats are marked for each one lost, and train as they digest
+    /// Bloated. Returns the hit points lost, and its state before.
     pub(in crate::world) fn digest(&mut self, id: ActorId, seconds: u64) -> (i32, Option<Hunger>) {
         let content = self.content.clone();
         let def = content.hunger();

@@ -137,10 +137,9 @@ impl World {
             None => severity,
             Some(kind) => {
                 let percent = self.resistances_of(id).get(Some(kind));
-                let dose = crate::damage::resist(i32::from(severity), percent);
-                match u16::try_from(dose) {
-                    Ok(dose) if dose > 0 => dose,
-                    _ => return,
+                match crate::damage::dose(severity, percent) {
+                    Some(dose) => dose,
+                    None => return,
                 }
             }
         };
@@ -355,23 +354,13 @@ impl World {
         };
         let critical = matches!(blow.strike, Strike::Hit { critical: true });
         let big = combat::big_hit(blow.damage, victim.max_hp());
-        // Clotting: a big hit wounds no more, a critical a degree less;
-        // Thin-skinned: a big hit that wounds, degrees more.
-        let mods = victim.talent_mods(&content);
-        let (clots, thin) = (
-            mods.vigour.clotting,
-            if big { mods.vigour.wound_more } else { 0 },
-        );
+        let vigour = &victim.talent_mods(&content).vigour;
+        let (clots, thin) = (vigour.clotting, vigour.wound_more);
         for (status, def) in content.status_ids() {
             let degrees = (def.wound.as_ref())
                 .filter(|w| w.caused_by(blow.kind))
-                .map_or(0, |w| match (clots, critical) {
-                    (false, _) => w.degrees(critical, big),
-                    (true, false) => 0,
-                    (true, true) => w.degrees(true, big).saturating_sub(1),
-                });
+                .map_or(0, |w| wound_degrees(w, (critical, big), clots, thin));
             if degrees > 0 {
-                let degrees = degrees.saturating_add(thin);
                 self.afflict(target, status, degrees, by, events);
             }
         }
@@ -474,14 +463,14 @@ impl World {
     /// Whether `seconds` of game time from `start` change nothing for creature `id` (not the
     /// player): at full hit points and mana, with no effects, diseases, stat damage, resources,
     /// hunger, birthday, or food in its pack to rot. Then [`World::live`] only empties its
-    /// healing banks, as it would, without working out its paces (a full floor's creatures
+    /// healing banks, without working out its paces (a full floor's creatures
     /// live through every moment of a rest).
-    fn untouched_by(&mut self, id: ActorId, start: GameTime, seconds: u64) -> bool {
+    fn untouched_by(&self, id: ActorId, start: GameTime, seconds: u64) -> bool {
         let content = &self.content;
         let Some(actor) = self.state.actors.get(&id) else {
             return false;
         };
-        let quiet = id != self.state.player
+        id != self.state.player
             && actor.hp > 0
             && actor.effects.is_empty()
             && actor.rare().diseases.is_empty()
@@ -492,12 +481,7 @@ impl World {
             && self
                 .until_birthday_turns(id, start)
                 .is_none_or(|b| b >= seconds)
-            && actor.is_whole();
-        if quiet && let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.regen = 0;
-            actor.mana_regen = 0;
-        }
-        quiet
+            && actor.is_whole()
     }
 
     /// `seconds` of game time from `start` pass for actor `id`: its effects tick and ease, it
@@ -511,6 +495,9 @@ impl World {
         }
         // Nothing to live through (and nothing in its pack that rots).
         if self.untouched_by(id, start, seconds) {
+            if let Some(actor) = self.state.actors.get_mut(&id) {
+                (actor.regen, actor.mana_regen) = (0, 0);
+            }
             return;
         }
         let content = self.content.clone();
@@ -564,23 +551,25 @@ impl World {
                 return;
             }
             // Up to the next moment something happens: a tick, an easing, a hit point or a point
-            // of mana back, a change in its hunger (a new state, a hit point lost to starving), a disease's
-            // turn, a point of stat damage mended, or food in its pack rotting away.
-            let mut step = hungrier.map_or(left, |h| h.min(left));
-            // The birthday's start or end: the healing pace changes then.
-            if let Some(b) = birthday {
-                step = step.min(b.max(1));
-            }
-            if let Some(next) = disease::until_next(actor) {
-                step = step.min(next);
-            }
-            // The dawn, at 06:00 (`dawn.rs`), or the player's doom.
-            if let Some(c) = dated {
-                step = step.min(c.max(1));
-            }
-            if let Some(r) = rots {
-                step = step.min(r.max(1));
-            }
+            // of mana back, a change in its hunger (a new state, a hit point lost to starving), a
+            // disease's turn, a point of stat damage mended, or food in its pack rotting away.
+            let healed = need(actor).filter(|_| rate > 0).map(|need| {
+                let bank = u64::from(actor.regen);
+                need.saturating_sub(bank).div_ceil(u64::from(rate)).max(1)
+            });
+            let step = [
+                hungrier,
+                // The birthday's start or end: the healing pace changes then.
+                birthday.map(|b| b.max(1)),
+                disease::until_next(actor),
+                // The dawn, at 06:00 (`dawn.rs`), or the player's doom.
+                dated.map(|c| c.max(1)),
+                rots.map(|r| r.max(1)),
+                healed,
+                mana::until_regained(actor, mana_rate),
+                crate::resource::until_next(&actor.rare().resources, &content, &paces),
+            ];
+            let mut step = step.into_iter().flatten().fold(left, u64::min);
             // What of the talents' sum this pass reads, kept apart from the actor it changes
             // below (empty lists, so nothing is allocated, for an actor without such talents).
             let talents = actor.talent_mods(&content);
@@ -602,20 +591,6 @@ impl World {
                 step = (e.until_tick(def).into_iter())
                     .chain(e.until_eases_every(eases(e)))
                     .fold(step, u64::min);
-            }
-            if let Some(need) = need(actor)
-                && rate > 0
-            {
-                let bank = u64::from(actor.regen);
-                step = step.min(need.saturating_sub(bank).div_ceil(u64::from(rate)).max(1));
-            }
-            if let Some(next) = mana::until_regained(actor, mana_rate) {
-                step = step.min(next);
-            }
-            if let Some(next) =
-                crate::resource::until_next(&actor.rare().resources, &content, &paces)
-            {
-                step = step.min(next);
             }
             passed += step;
             heal(actor, step, rate);
@@ -742,6 +717,26 @@ impl World {
         let player = self.state.player;
         self.afflict(player, status, 1, None, events);
         Spent::NoTime
+    }
+}
+
+/// The degrees of wound `w` a hit causes, a `critical`, a `big` one, or both, on one whose blood
+/// `clots` (Clotting: a big hit wounds them no more, a critical a degree less) or whose skin is
+/// `thin` (Thin-skinned: so many degrees more of a big hit that wounds).
+pub(super) fn wound_degrees(
+    w: &crate::content::Wound,
+    (critical, big): (bool, bool),
+    clots: bool,
+    thin: u16,
+) -> u16 {
+    let degrees = match (clots, critical) {
+        (false, _) => w.degrees(critical, big),
+        (true, false) => 0,
+        (true, true) => w.degrees(true, big).saturating_sub(1),
+    };
+    match big && degrees > 0 {
+        true => degrees.saturating_add(thin),
+        false => degrees,
     }
 }
 
