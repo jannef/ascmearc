@@ -14,6 +14,8 @@ repository.workspace = true
 [[bin]]
 name = "ascmearc"
 path = "src/main.rs"
+# Its docs would be written over the client's, the library of the same name.
+doc = false
 
 [dependencies]
 ascmearc.workspace = true

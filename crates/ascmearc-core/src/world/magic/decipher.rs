@@ -15,14 +15,14 @@
 //! there: the scroll stays in the pack and a label stays unknown, with no draw for Scroll savant
 //! and no Intelligence mark for a read (`use_up` has both). Made: the scroll reads as any other.
 //!
-//! The Decipher ability (design §6.6 D2; [`Action::Decipher`], `decipher:b`): the same
-//! check on a scroll of a type not yet identified ([`undeciphered`]), without reading it.
-//! `data/rules/decipher.toml`'s `seconds` of turns of the `decipher` action ([`World::work`], as a
-//! forage); a creature coming into view or a blow stops it and nothing comes of it. Done, the
-//! check is [`World::deciphers`] with the scroll's spell and difficulty; made, the type is learned
-//! (every scroll of it shows by its name from now on) and the scroll is kept, unread. Failed,
-//! the time is gone and the scroll stays a label: try again (no limit). The mark is the
-//! check's own. Refused, no time, with a stack that is not such a scroll.
+//! The Decipher ability (design §6.6 D2; [`Action::Decipher`](crate::action::Action::Decipher),
+//! `decipher:b`): the same check on a scroll of a type not yet identified ([`undeciphered`]),
+//! without reading it. `data/rules/decipher.toml`'s `seconds` of turns of the `decipher` action
+//! ([`World::work`], as a forage); a creature coming into view or a blow stops it and nothing comes
+//! of it. Done, the check is [`World::deciphers`] with the scroll's spell and difficulty; made, the
+//! type is learned (every scroll of it shows by its name from now on) and the scroll is kept,
+//! unread. Failed, the time is gone and the scroll stays a label: try again (no limit). The mark is
+//! the check's own. Refused, no time, with a stack that is not such a scroll.
 //!
 //! Only reading asks. Studying a scroll has its own check (`learn.rs`), writing one reads
 //! nothing (`scribe.rs`), and casting a spell one knows needs no scroll.

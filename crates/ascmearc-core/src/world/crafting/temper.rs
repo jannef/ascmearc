@@ -4,7 +4,7 @@
 //! `magic/worked.rs`, the numbers `data/rules/temper.toml`.
 //!
 //! - **Who**: anyone; one untrained in Metalcraft, the skill of its recipe (`recipes/metalcraft/
-//!   temper.toml`), at a harder check ([`TemperRules::untrained`]).
+//!   temper.toml`), at a harder check ([`TemperRules::untrained`](crate::content::TemperRules::untrained)).
 //! - **Where**: beside a cell whose terrain a room effect's `feature` names and that `offers`
 //!   temper ([`crate::content::Content::offer`]); the first such cell around the player in
 //!   [`Dir::ALL`] order. Refused, taking no time, anywhere else ("There is no anvil here.").
@@ -393,9 +393,9 @@ impl World {
 
     /// The modifier and the difficulty of an attempt by `craft` on `stack` (the module docs):
     /// what every crafting check adds ([`World::craft_check`]) of the recipe's profession's stat
-    /// and skill, against [`TemperRules::against`] the attempts
-    /// made on it so far plus that material's `work`, and Temper's `untrained` to one without
-    /// Metalcraft.
+    /// and skill, against [`TemperRules::against`](crate::content::TemperRules::against) the
+    /// attempts made on it so far plus that material's `work`, and Temper's `untrained` to one
+    /// without Metalcraft.
     pub(super) fn temper_check(&self, craft: Craft, stack: &Stack) -> (i32, i32) {
         let content = &self.content;
         let def = recipe_of(content, craft);

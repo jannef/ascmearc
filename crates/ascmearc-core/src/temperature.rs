@@ -20,8 +20,8 @@
 //!
 //! Few feel it (no hypothermia, warmth, or clothing): water does, which freezes below zero
 //! ([`crate::ice`]), and the cold-blooded do, slower in the cold and quicker in the heat
-//! (`world/character/cold_blood.rs`). The player knows it only in words, under the open sky, and only when
-//! it is worth saying ([`Feel`]).
+//! (`world/character/cold_blood.rs`). The player feels it where they stand
+//! ([`crate::perception::PerceptionView::temperature`]).
 
 use crate::content::Climate;
 use crate::time::{DAY, GameTime, HOUR, MONTH, MONTHS_PER_YEAR, YEAR};

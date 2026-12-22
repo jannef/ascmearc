@@ -185,7 +185,7 @@ fn or_joined(items: Vec<Arg>) -> Arg {
 
 /// How many pieces of `material` `grams` of it make: `max(1, round(grams / one piece's
 /// grams))`, the rule salvage and recipes share, one piece's grams being 500 × its `weight` % ×
-/// its group's `unit` ([`unit`]); `None` for a material no piece is made of.
+/// its group's `unit` ([`unit()`]); `None` for a material no piece is made of.
 pub fn count_for(content: &Content, grams: u64, material: MaterialId) -> Option<u32> {
     count_of_share(content, grams, 100, material)
 }

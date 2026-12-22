@@ -5,7 +5,7 @@
 //! Both are black tints shaped by the engine's falloff (`frontend::Falloff`), sent after the
 //! merged flat fades (`render/post.rs`) so they darken whatever is under them: black at alpha
 //! `a` multiplies the picture by `1 − a`, so they never light a cell, dark or not. The vignette
-//! ([`vignette`]) is centred on the map view, its outer ellipse through the view's corners,
+//! ([`tints`]) is centred on the map view, its outer ellipse through the view's corners,
 //! clear inside half of that. A blow's shadow ([`Shadow`]) is centred past the view's edge on
 //! the side the blow came from and fades out over [`SHADOW_SECONDS`].
 //!

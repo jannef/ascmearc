@@ -181,13 +181,15 @@ pub struct Actor {
     pub derived: Derived,
 }
 
-/// Whether no drain took anything ([`Actor::drained`]).
+/// Whether no drain took anything
+/// ([`Rare::drained`](crate::world::turn::actor_rare::Rare::drained)).
 pub(crate) fn undrained(drained: &PerStat<u8>) -> bool {
     drained.iter().all(|(_, n)| n == 0)
 }
 
 impl Actor {
-    /// Its own creature type, under any form ([`Actor::underneath`]).
+    /// Its own creature type, under any form
+    /// ([`RareInputs::underneath`](crate::world::turn::actor_derived::RareInputs::underneath)).
     pub fn true_type(&self) -> CreatureId {
         self.rare()
             .underneath
@@ -322,11 +324,12 @@ impl Actor {
         Cow::Owned(eye)
     }
 
-    /// What its talents do to it ([`Talents::mods`]), the one aggregation
-    /// the rules read, beside [`Actor::mods`]. Without talents (most creatures), nothing; with
-    /// them, the sum stored as they change ([`Talents::summed`]): the rules read it many times
-    /// a turn, so it is summed once, not on every read. In a body without equipment slots (a
-    /// type not `sapient`: a beast's form), the effects that need them lie dormant.
+    /// What its talents do to it ([`Talents::mods`](crate::talent::Talents::mods)), the one
+    /// aggregation the rules read, beside [`Actor::mods`]. Without talents (most creatures),
+    /// nothing; with them, the sum stored as they change
+    /// ([`Talents::summed`](crate::talent::Talents::summed)): the rules read it many times a turn,
+    /// so it is summed once, not on every read. In a body without equipment slots (a type not
+    /// `sapient`: a beast's form), the effects that need them lie dormant.
     pub fn talent_mods(&self, content: &Content) -> Cow<'_, TalentMods> {
         if self.rare().talents.is_empty() {
             Cow::Borrowed(&*crate::talent::NO_TALENTS)
@@ -341,20 +344,22 @@ impl Actor {
         content.kind_has(self.creature, crate::content::Trait::Sapient)
     }
 
-    /// Takes talent `id` for `choice` ([`Talents::take`]), its sum made again for its body.
+    /// Takes talent `id` for `choice` ([`Talents::take`](crate::talent::Talents::take)), its sum
+    /// made again for its body.
     pub(crate) fn take_talent(&mut self, content: &Content, id: &str, choice: Option<&str>) {
         let slotted = self.slotted(content);
         (self.edit(content).rare().talents).take(content, slotted, id, choice);
     }
 
-    /// Lets go of talent `id` ([`Talents::forget`]), its sum made again for its body.
+    /// Lets go of talent `id` ([`Talents::forget`](crate::talent::Talents::forget)), its sum made
+    /// again for its body.
     pub(crate) fn forget_talent(&mut self, content: &Content, id: &str) {
         let slotted = self.slotted(content);
         (self.edit(content).rare().talents).forget(content, slotted, id);
     }
 
-    /// Sums its talents again for its body ([`Talents::resum`]): as the body changes, and as a
-    /// save is read back.
+    /// Sums its talents again for its body ([`Talents::resum`](crate::talent::Talents::resum)): as
+    /// the body changes, and as a save is read back.
     pub(crate) fn resum_talents(&mut self, content: &Content) {
         if self.rare().talents.is_empty() {
             return;
@@ -494,7 +499,8 @@ impl Actor {
     }
 
     /// Whether a skill of its giving `effect` stands above `floor`, counting what
-    /// [`Actor::skill_effect_above`] counts ([`Skills::stands_above`]).
+    /// [`Actor::skill_effect_above`] counts
+    /// ([`Skills::stands_above`](crate::skills::Skills::stands_above)).
     pub(crate) fn skill_stands_above(&self, content: &Content, effect: Effect, floor: u16) -> bool {
         (self.skills).stands_above(content, effect, &self.skill_bonus(content), floor)
     }
@@ -908,9 +914,7 @@ impl Actor {
         }
     }
 
-    /// What a blow that its Protection soaked to nothing glanced off, in messages: the piece it
-    /// wears with the most Protection (the first in slot order of the best), else its natural
-    /// armour, if either has any.
+    /// [`Actor::soaked_by_phrase`] as the name in the content.
     #[cfg(test)]
     pub(crate) fn soaked_by<'c>(
         &self,
@@ -923,8 +927,10 @@ impl Actor {
         })
     }
 
-    /// [`Actor::soaked_by`] as a phrase: the piece's object (`object:chain_mail_shirt`), or its
-    /// natural armour's ([`Actor::hide_phrase`]).
+    /// What a blow that its Protection soaked to nothing glanced off, in messages: the piece it
+    /// wears with the most Protection (the first in slot order of the best;
+    /// `object:chain_mail_shirt`), else its natural armour ([`Actor::hide_phrase`]), if either
+    /// has any.
     pub(crate) fn soaked_by_phrase(
         &self,
         content: &Content,

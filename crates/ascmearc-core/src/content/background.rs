@@ -903,7 +903,8 @@ impl Content {
 }
 
 /// Checks the chapter ids across files: a story's chapters are found by id
-/// ([`Background::chapter`]), so a campaign's never takes a shared one's, nor any its own twice.
+/// ([`View::chapter`](campaign::View::chapter)), so a campaign's never takes a shared one's, nor
+/// any its own twice.
 fn check_ids(chapters: &[(&str, Chapter)]) -> Result<(), ContentError> {
     let shared: BTreeSet<&str> = (chapters.iter())
         .filter(|(_, c)| c.campaign.is_none())

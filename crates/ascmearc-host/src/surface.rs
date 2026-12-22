@@ -1,5 +1,5 @@
 //! What draws on a host's surface, a window's ([`super::window`]) or a canvas's
-//! ([`super::web`]): the device, the surface, and the renderer, and one frame put on the
+//! (`web.rs`): the device, the surface, and the renderer, and one frame put on the
 //! screen. The two hosts differ in how they come by the surface and the device (a page must
 //! await them); from there on they are this.
 

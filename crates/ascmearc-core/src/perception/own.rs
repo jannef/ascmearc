@@ -6,7 +6,8 @@ use serde::Serialize;
 
 /// One of the player's own trained skills, as they know it: its value and a
 /// coarse sense of how near its next point is. Never its marks or what it gives. (Its active use,
-/// if it has one, is an ability: [`PerceptionView::abilities`].)
+/// if it has one, is an ability:
+/// [`PerceptionView::abilities`](crate::perception::PerceptionView::abilities).)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct OwnSkill {
     pub skill: SkillId,

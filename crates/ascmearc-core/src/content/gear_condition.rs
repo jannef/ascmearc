@@ -173,7 +173,7 @@ impl super::table::Rules for GearConditions {
     type File = File;
 
     /// Parses `data/gear_condition.toml` against `content` (its materials and creatures loaded):
-    /// [`GearConditions::parse_text`]'s checks, then every `[kinds]` key a material's `group`
+    /// [`GearConditions::checked`]'s checks, then every `[kinds]` key a material's `group`
     /// and every tribe's tag one a creature carries, so a misspelt `mettal` is an error,
     /// not a table that never matches.
     fn resolve(file: File, content: &Content) -> Result<Self, String> {

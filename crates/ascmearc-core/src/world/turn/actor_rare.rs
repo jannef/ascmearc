@@ -40,7 +40,8 @@ pub struct Rare {
     /// The diseases it carries, incubating or showing ([`crate::disease`]).
     pub diseases: Diseases,
     /// The points drains took off its scores for good, by stat (`World::drain`): already off
-    /// [`Actor::stats`], counted so a temple's mending can give them back.
+    /// [`Inputs::stats`](crate::world::turn::actor_derived::Inputs::stats), counted so a temple's
+    /// mending can give them back.
     pub drained: PerStat<u8>,
     /// The faction its level placed it in, if not its type's (`faction` in a level legend entry:
     /// peaceful creatures in the showcase). Read the one that counts with [`Actor::faction`].
@@ -82,8 +83,8 @@ pub struct Rare {
     /// for an actor without the talent, or before its first blow.
     pub streak: Option<Streak>,
     /// The unique character its level made it (`npc` in a level legend entry), whose dialogue it
-    /// speaks rather than its type's. Changed only through `Actors::set_npc`, which keeps the
-    /// index of npc ids.
+    /// speaks rather than its type's. Never changed once it is placed: the actors are
+    /// indexed by it ([`Actors`](crate::world::turn::actors::Actors)).
     pub npc: Option<Ident>,
     /// How far its talk has got: which line comes next, which mutter, and
     /// whether the player has met it.

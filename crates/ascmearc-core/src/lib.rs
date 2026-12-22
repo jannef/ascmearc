@@ -50,9 +50,6 @@ pub mod inventory;
 pub mod item_list;
 pub mod item_parts;
 pub mod kit;
-/// The languages (`docs/dev/localization.md`), for the app and xtask: `ascmearc-lang` (the
-/// message model, the renderer, and the `en` helpers, which `text`, `content::the`, ...
-/// re-export) and the game's layer over it.
 pub mod lang;
 pub mod leaves;
 pub mod level_grid;

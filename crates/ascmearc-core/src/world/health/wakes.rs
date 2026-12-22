@@ -4,7 +4,7 @@
 //! - **When**: a harm leaves its wearer alive below the power's percent of their hit points
 //!   ([`World::rage_wakes`], read in `World::hurt` once the hit points are down, before a
 //!   sleeper wakes), while they are not raging (the rage pool's status: Raging), and not before
-//!   the rage's sleep is over ([`crate::world::Actor::rage_sleeps`], saved).
+//!   the rage's sleep is over ([`crate::world::turn::actor_rare::Rare::rage_sleeps`], saved).
 //! - **What**: Exhausted (what follows the rage) ends at once, then they are granted the rage's
 //!   pool and its Raging begins, through the Rage ability's own grant
 //!   ([`World::grant_resource_with_status`]), free. One whose own Rage it is (a berserker) has
