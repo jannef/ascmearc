@@ -1,4 +1,4 @@
-//! The gods' gifts (`docs/dev/character.md` "Piety and the gods' gifts"; the priest and paladin design §3): a faith's
+//! The gods' gifts (`docs/dev/character.md` "Piety and the gods' gifts"; #2796 §3): a faith's
 //! `gifts` (`content/faith.rs`) are talents its god gives the player of that faith who reaches a
 //! band of piety with it.
 //!

@@ -24,7 +24,7 @@ fn roll_many(c: &Content, cell: &LootCell, level: u8, n: u64) -> Vec<Stack> {
         .filter_map(|seed| {
             let mut rng = Rng::stream(seed, "pool");
             cell.roll(
-                c,
+                c.view(""),
                 &mut rng,
                 level,
                 (&Finder::NONE, &mut crate::test_support::pool_found(c)),
@@ -51,9 +51,14 @@ fn a_group_rolls_each_of_its_classes_on_its_draw() {
         let n = u32::try_from(cell.classes.len()).expect("few");
         for (i, &class) in cell.classes.iter().enumerate() {
             let mut rng = crate::test_support::drawing("cell", &[(n, i as u32)]);
-            let found = (cell.roll(&c, &mut rng, 12, (&Finder::NONE, &mut BTreeSet::new())))
-                .pop()
-                .expect("a find");
+            let found = (cell.roll(
+                c.view(""),
+                &mut rng,
+                12,
+                (&Finder::NONE, &mut BTreeSet::new()),
+            ))
+            .pop()
+            .expect("a find");
             let got = c.object(found.object).class;
             assert_eq!(got, class, "{group} draw {i}");
         }
@@ -169,7 +174,7 @@ fn a_grade_alone_rolls_as_it_always_did() {
             let none = Finder::NONE;
             let gem = c.gems().object;
             let rolled = LootCell::from(grade).roll(
-                &c,
+                c.view(""),
                 &mut celled,
                 7,
                 (&none, &mut crate::test_support::pool_found(&c)),

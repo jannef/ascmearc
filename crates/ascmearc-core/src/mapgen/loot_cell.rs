@@ -10,7 +10,7 @@
 //! purse asking that kind alone: the coins of a chest of that level, one gem), or a find among
 //! the class's objects.
 
-use crate::content::{Content, ItemClassId, ObjectId};
+use crate::content::{Content, ItemClassId, ObjectId, View};
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::magic::{LootCell, LootGrade};
 use crate::object::Stack;
@@ -71,18 +71,18 @@ impl LootCell {
     /// ([`loot::find`]).
     pub(crate) fn roll(
         &self,
-        content: &Content,
+        view: View,
         rng: &mut Rng,
         level: u8,
         (finder, taken): (&Finder, &mut BTreeSet<String>),
     ) -> Vec<Stack> {
-        let grade = self.grade;
+        let (content, grade) = (view.content(), self.grade);
         if self.classes.is_empty() {
             let fork = rng.fork();
             let items = &mut fork.items();
             let spec = spec(level, grade, &[]);
             let mut found: Vec<Stack> = (0..loot::count(content, &spec, finder, items))
-                .filter_map(|_| loot::find(content, &spec, finder, taken, items))
+                .filter_map(|_| loot::find(view, &spec, finder, taken, items))
                 .collect();
             if grade == LootGrade::Any {
                 // The row's gems alone: a cell without classes gives no coins.
@@ -116,7 +116,7 @@ impl LootCell {
             Kind::Item => {
                 let classes = [class];
                 let spec = spec(level, grade, &classes);
-                loot::finds(content, &spec, finder, taken, &mut fork.items())
+                loot::finds(view, &spec, finder, taken, &mut fork.items())
             }
         }
     }

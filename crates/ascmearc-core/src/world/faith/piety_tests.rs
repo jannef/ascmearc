@@ -1,4 +1,4 @@
-//! Piety (`world/faith/piety.rs`, `data/piety.toml`; the piety design §3, §4.1–§4.4): no start
+//! Piety (`world/faith/piety.rs`, `data/piety.toml`; #2181 §3, §4.1–§4.4): no start
 //! by class, the base tables by side and each faith's own over them, the kills by tag and
 //! status, linearity within the play range, the dawn that moves nothing, the band notes, the
 //! standing prayer reads, the craving left alone, and saves.
