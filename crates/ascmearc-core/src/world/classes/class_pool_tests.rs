@@ -5,7 +5,7 @@
 //! songs themselves are `song_tests.rs`'s), and Virtuoso's song costs nothing.
 
 use super::class_active_tests::{
-    active_cost, at_normal_speed, beside, held_stamina, reach, set_stamina, stamina, suffers, world,
+    active_cost, at_normal_speed, held_stamina, reach, set_stamina, stamina, suffers, world,
 };
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
@@ -14,7 +14,7 @@ use crate::content::{Build, ClassActive, ResourceCost, ResourceId};
 use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::{builtin, held, last, run};
+use crate::test_support::{Noticed, beside, builtin, held, last, run};
 use crate::world::*;
 
 fn resource(w: &World, id: &str) -> ResourceId {
@@ -78,7 +78,7 @@ fn a_flurrys_second_blow_spends_its_stamina() {
     let cost = flurry_cost(&w);
     assert_eq!(cost.resource, stamina(&w), "paid in stamina");
     set_stamina(&mut w, 5);
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let player = w.state.player;
     assert!(w.flurry(player, kobold, &mut Vec::new()).is_some());
     assert_eq!(held_stamina(&w), Some(5 - cost.amount));
@@ -89,7 +89,7 @@ fn short_of_stamina_there_is_no_flurry() {
     let mut w = ascetic(1);
     let short = flurry_cost(&w).amount - 1;
     set_stamina(&mut w, short);
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let player = w.state.player;
     assert!(w.flurry(player, kobold, &mut Vec::new()).is_none());
     assert_eq!(held_stamina(&w), Some(short));
@@ -99,7 +99,7 @@ fn short_of_stamina_there_is_no_flurry() {
 fn an_attack_with_stamina_flurries_for_its_price() {
     let mut w = ascetic(1);
     set_stamina(&mut w, 5);
-    beside(&mut w, "kobold", 500);
+    beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     run(&mut w, "move:E");
     let cost = flurry_cost(&w).amount;
     assert_eq!(held_stamina(&w), Some(5 - cost));
@@ -108,7 +108,7 @@ fn an_attack_with_stamina_flurries_for_its_price() {
 /// A level-50 ascetic with a kobold east, holding `stamina`.
 fn palm(stamina: u16) -> World {
     let mut w = ascetic(50);
-    beside(&mut w, "kobold", 500);
+    beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     set_stamina(&mut w, stamina);
     w.perceive(&mut Vec::new());
     w

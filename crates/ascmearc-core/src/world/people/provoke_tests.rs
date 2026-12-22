@@ -3,9 +3,10 @@
 //! turns on the player alone, and a hostile one changes nothing.
 
 use crate::content::{FactionId, Stance};
-use crate::test_support::{Rolled, alone, rig_blow, run, said, stand_at};
+use crate::test_support::{
+    Rolled, alone, learn, no_miscasts, rig_blow, run, said, showcase_caster, stand_at,
+};
 use crate::world::classes::class_active_tests::world;
-use crate::world::magic::caster_tests::{learn, quiet, world_with};
 use crate::world::skills::intimidate_tests::foe_at;
 use crate::world::*;
 
@@ -38,7 +39,7 @@ fn townsfolk(w: &World) -> FactionId {
 /// The player at Cēaptūn, standing beside one of its plain folk (no npc, no shop), seen; that
 /// one, and the way to it.
 fn beside_a_villager() -> (World, ActorId, Dir) {
-    let mut w = World::new(quiet(), "ceaptun", None).expect("Cēaptūn");
+    let mut w = World::new(no_miscasts(), "ceaptun", None).expect("Cēaptūn");
     let faction = townsfolk(&w);
     let level = w.state.current().record.id;
     let player = w.state.player;
@@ -110,7 +111,7 @@ fn a_kill_still_turns_the_town() {
 
 #[test]
 fn a_spell_on_an_ally_drops_it_from_the_players_side() {
-    let mut w = world_with(quiet(), "wizard");
+    let mut w = showcase_caster(no_miscasts(), "wizard");
     learn(&mut w, "arcane_bolt");
     alone(&mut w);
     run(&mut w, "ally:panther");

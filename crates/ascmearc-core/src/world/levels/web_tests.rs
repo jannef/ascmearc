@@ -4,9 +4,9 @@
 
 use crate::combat::{FUMBLE, HIGHEST, roll_natural};
 use crate::content::{StatusId, Trait};
-use crate::test_support::{draws, rig, run};
-use crate::world::magic::caster_tests::{kobold_at, sp};
-use crate::world::magic::spell_type_tests::{cast, cell, pond_hall, start};
+use crate::test_support::{
+    cast_untrained, draws, kobold_at, pond_hall, rig, run, spell_id, wizard_in,
+};
 use crate::world::*;
 
 fn status(w: &World, id: &str) -> StatusId {
@@ -15,11 +15,11 @@ fn status(w: &World, id: &str) -> StatusId {
 
 /// The hall (a pond at x 5 to 7), the player at (2, 3) with Web and Fireball known.
 fn hall() -> World {
-    let mut w = start(pond_hall(), 1);
+    let mut w = wizard_in(pond_hall(), 1);
     for spell in ["web", "fireball", "frost"] {
         w.player_mut()
             .spells
-            .insert(sp(spell), crate::skills::Trained::at(10));
+            .insert(spell_id(spell), crate::skills::Trained::at(10));
     }
     w
 }
@@ -55,10 +55,10 @@ fn spin(w: &mut World, p: Pos) {
 fn stepping_into_a_web_may_catch_you_and_a_made_check_lets_you_pass() {
     for caught in [true, false] {
         let mut w = hall();
-        spin(&mut w, cell(3, 3));
+        spin(&mut w, Pos::new(3, 3));
         rig_catch(&mut w, "player", caught);
         run(&mut w, "move:E");
-        assert_eq!(w.player_pos(), cell(3, 3));
+        assert_eq!(w.player_pos(), Pos::new(3, 3));
         assert_eq!(webbed(&w, w.state.player), caught, "caught: {caught}");
     }
 }
@@ -66,7 +66,7 @@ fn stepping_into_a_web_may_catch_you_and_a_made_check_lets_you_pass() {
 #[test]
 fn the_arrival_is_said_first_then_the_catch() {
     let mut w = hall();
-    spin(&mut w, cell(3, 3));
+    spin(&mut w, Pos::new(3, 3));
     rig_catch(&mut w, "player", true);
     let before = w.messages().len();
     run(&mut w, "move:E");
@@ -81,7 +81,7 @@ fn the_arrival_is_said_first_then_the_catch() {
 #[test]
 fn caught_you_struggle_and_the_web_holds_you_where_you_stand() {
     let mut w = hall();
-    spin(&mut w, cell(3, 3));
+    spin(&mut w, Pos::new(3, 3));
     rig_catch(&mut w, "player", true);
     run(&mut w, "move:E");
     assert!(webbed(&w, w.state.player));
@@ -89,7 +89,7 @@ fn caught_you_struggle_and_the_web_holds_you_where_you_stand() {
     rig(&mut w, "hold/slip/player", |r| roll_natural(r) == FUMBLE);
     let turn = w.state.turn;
     run(&mut w, "move:E");
-    assert_eq!(w.player_pos(), cell(3, 3), "held where you stand");
+    assert_eq!(w.player_pos(), Pos::new(3, 3), "held where you stand");
     assert!(w.state.turn > turn, "the turn is spent");
 }
 
@@ -126,7 +126,7 @@ fn a_creature_stepping_in_is_caught_by_the_same_check() {
     let mut w = hall();
     let id = kobold(&mut w, (2, 0));
     let key = w.state.actors[&id].key.to_string();
-    let to = cell(5, 1);
+    let to = Pos::new(5, 1);
     spin(&mut w, to);
     w.state.actors.get_mut(&id).expect("there").pos = to;
     rig_catch(&mut w, &key, true);
@@ -143,7 +143,7 @@ fn the_web_spell_lays_webs_that_catch_who_stands_there_and_keep_the_ground() {
     rig_catch(&mut w, &key, true);
     // It does not act before it is looked at: a webbed creature struggles free.
     w.state.actors.get_mut(&id).expect("there").energy = -1_000_000;
-    cast(&mut w, "web", at, Some(id));
+    cast_untrained(&mut w, "web", at, Some(id));
     assert_eq!(terrain(&w, at), "web");
     assert_eq!(terrain(&w, Pos::new(at.x + 1, at.y)), "web", "its burst");
     assert!(webbed(&w, id), "caught as the web appeared");
@@ -164,16 +164,16 @@ fn the_web_spell_lays_webs_that_catch_who_stands_there_and_keep_the_ground() {
 #[test]
 fn no_web_lies_on_water_stairs_a_door_or_acid() {
     let mut w = hall();
-    assert!(!w.holds_web(cell(6, 3)), "water");
-    assert!(w.holds_web(cell(9, 3)), "floor");
+    assert!(!w.holds_web(Pos::new(6, 3)), "water");
+    assert!(w.holds_web(Pos::new(9, 3)), "floor");
     for (id, holds) in [("acid_pit", false), ("cracked_floor", true)] {
         let t = w.content().terrain_id(id).expect("a terrain");
-        w.set_terrain(cell(10, 3), t);
-        assert_eq!(w.holds_web(cell(10, 3)), holds, "{id}");
+        w.set_terrain(Pos::new(10, 3), t);
+        assert_eq!(w.holds_web(Pos::new(10, 3)), holds, "{id}");
     }
     let mut events = Vec::new();
-    assert!(w.lay_web(cell(9, 3), None, &mut events));
-    assert!(!w.holds_web(cell(9, 3)), "a web there already");
+    assert!(w.lay_web(Pos::new(9, 3), None, &mut events));
+    assert!(!w.holds_web(Pos::new(9, 3)), "a web there already");
     assert!(w.webs().next().is_none(), "on floor nothing more is kept");
 }
 
@@ -182,19 +182,19 @@ fn fire_sets_a_web_burning_it_spreads_after_six_seconds_and_burns_out_after_twel
     let mut w = hall();
     // A line of webs, east from (12, 1): the fire reaches only the first.
     for x in 12..=16 {
-        spin(&mut w, cell(x, 1));
+        spin(&mut w, Pos::new(x, 1));
     }
     let start = w.time();
-    w.ignite(w.content().damage_type_id("fire"), &[cell(12, 1)]);
-    assert_eq!(terrain(&w, cell(12, 1)), "burning_web");
-    assert_eq!(terrain(&w, cell(13, 1)), "web");
+    w.ignite(w.content().damage_type_id("fire"), &[Pos::new(12, 1)]);
+    assert_eq!(terrain(&w, Pos::new(12, 1)), "burning_web");
+    assert_eq!(terrain(&w, Pos::new(13, 1)), "web");
     let lit = |w: &World, p: Pos| w.burning().find(|(q, _)| *q == p).map(|(_, b)| b.lit);
-    assert_eq!(lit(&w, cell(12, 1)), Some(start));
+    assert_eq!(lit(&w, Pos::new(12, 1)), Some(start));
 
     // Run whole turns until the chain has burned through; the times are the rule's, exactly.
     run(&mut w, "wait*20");
     for x in 12..=16 {
-        assert_eq!(terrain(&w, cell(x, 1)), "floor", "burned away at {x}");
+        assert_eq!(terrain(&w, Pos::new(x, 1)), "floor", "burned away at {x}");
     }
     assert!(w.webs().next().is_none(), "nothing kept");
     assert!(w.burning().next().is_none(), "no fire left");
@@ -204,40 +204,40 @@ fn fire_sets_a_web_burning_it_spreads_after_six_seconds_and_burns_out_after_twel
 fn the_chain_keeps_its_own_time_however_the_turns_fall() {
     let mut w = hall();
     for x in 12..=14 {
-        spin(&mut w, cell(x, 1));
+        spin(&mut w, Pos::new(x, 1));
     }
     let start = w.time();
-    w.ignite(w.content().damage_type_id("fire"), &[cell(12, 1)]);
+    w.ignite(w.content().damage_type_id("fire"), &[Pos::new(12, 1)]);
     // Ten seconds on: the first spread at 6 s, its neighbour's own spread is due at 12 s.
     w.state.time = start + crate::time::Duration::seconds(10);
     w.fires_burn(&mut Vec::new());
     let lit = |w: &World, p: Pos| w.burning().find(|(q, _)| *q == p).map(|(_, b)| b.lit);
     let six = start + crate::time::Duration::seconds(6);
     assert_eq!(
-        lit(&w, cell(13, 1)),
+        lit(&w, Pos::new(13, 1)),
         Some(six),
         "lit at the moment of the spread"
     );
-    assert_eq!(terrain(&w, cell(14, 1)), "web", "not yet");
+    assert_eq!(terrain(&w, Pos::new(14, 1)), "web", "not yet");
     // A long gap: everything has burned out in order.
     w.state.time = start + crate::time::Duration::seconds(60);
     w.fires_burn(&mut Vec::new());
     for x in 12..=14 {
-        assert_eq!(terrain(&w, cell(x, 1)), "floor");
+        assert_eq!(terrain(&w, Pos::new(x, 1)), "floor");
     }
 }
 
 #[test]
 fn a_fireball_sets_the_webs_it_reaches_burning() {
     let mut w = hall();
-    let at = cell(12, 3);
-    for p in [at, cell(13, 3), cell(17, 3)] {
+    let at = Pos::new(12, 3);
+    for p in [at, Pos::new(13, 3), Pos::new(17, 3)] {
         spin(&mut w, p);
     }
-    cast(&mut w, "fireball", at, None);
+    cast_untrained(&mut w, "fireball", at, None);
     assert_eq!(terrain(&w, at), "burning_web");
-    assert_eq!(terrain(&w, cell(13, 3)), "burning_web");
-    assert_eq!(terrain(&w, cell(17, 3)), "web", "beyond its reach");
+    assert_eq!(terrain(&w, Pos::new(13, 3)), "burning_web");
+    assert_eq!(terrain(&w, Pos::new(17, 3)), "web", "beyond its reach");
 }
 
 #[test]
@@ -262,8 +262,8 @@ fn a_burning_web_burns_who_starts_a_turn_in_it_and_frees_them_as_it_burns_away()
 #[test]
 fn a_burning_web_burns_the_player_who_steps_in_and_a_death_by_it_is_said() {
     let mut w = hall();
-    spin(&mut w, cell(3, 3));
-    w.ignite(w.content().damage_type_id("fire"), &[cell(3, 3)]);
+    spin(&mut w, Pos::new(3, 3));
+    w.ignite(w.content().damage_type_id("fire"), &[Pos::new(3, 3)]);
     w.player_mut().hp = 1;
     run(&mut w, "move:E");
     let death = w.state.death.as_ref().expect("burned to death");
@@ -277,7 +277,7 @@ fn a_burning_web_burns_the_player_who_steps_in_and_a_death_by_it_is_said() {
 #[test]
 fn a_burning_web_catches_no_one_and_a_douse_makes_it_a_web_again() {
     let mut w = hall();
-    let at = cell(12, 3);
+    let at = Pos::new(12, 3);
     spin(&mut w, at);
     w.ignite(w.content().damage_type_id("fire"), &[at]);
     let id = kobold(&mut w, (10, 0));
@@ -285,7 +285,7 @@ fn a_burning_web_catches_no_one_and_a_douse_makes_it_a_web_again() {
     let before = draws(&w);
     assert!(!w.web_catch(id, None, &mut Vec::new()));
     assert_eq!(draws(&w), before, "no check in a burning web");
-    cast(&mut w, "frost", at, None);
+    cast_untrained(&mut w, "frost", at, None);
     assert_eq!(terrain(&w, at), "web", "put out");
     assert!(w.burning().next().is_none(), "no fire kept");
 }
@@ -294,7 +294,7 @@ fn a_burning_web_catches_no_one_and_a_douse_makes_it_a_web_again() {
 fn a_laid_web_leaves_the_ground_it_covered_and_webs_save_and_hash() {
     let mut w = hall();
     let grass = w.content().terrain_id("grass").expect("grass");
-    let p = cell(15, 4);
+    let p = Pos::new(15, 4);
     w.set_terrain(p, grass);
     let hash = w.state_hash();
     assert!(w.lay_web(p, None, &mut Vec::new()));

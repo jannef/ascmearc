@@ -2,15 +2,13 @@
 //! by its chance, takes its cooldown, and is told; it spins none while webs crowd it, none as an
 //! ally, none on someone; it spins toward the foe it saw; and the web it spins catches.
 
-use crate::test_support::{draws, rig, said_text};
-use crate::world::magic::caster_tests::kobold_at;
-use crate::world::magic::spell_type_tests::{pond_hall, start};
+use crate::test_support::{draws, kobold_at, pond_hall, rig, times_said, wizard_in};
 use crate::world::*;
 
-/// The hall (`spell_type_tests`: the player at (2, 3), a pond at x 5 to 7), and a large spider
+/// The [`pond_hall`] (the player at (2, 3), a pond at x 5 to 7), and a large spider
 /// at (12, 3) that has seen no one.
 fn hall() -> (World, ActorId) {
-    let mut w = start(pond_hall(), 1);
+    let mut w = wizard_in(pond_hall(), 1);
     let content = w.content.clone();
     let id = kobold_at(&mut w, (10, 0), 10_000);
     let spider = w.content().creature_id("large_spider").expect("a spider");
@@ -79,7 +77,7 @@ fn an_idle_spider_spins_a_web_beside_it_takes_its_cooldown_and_is_told() {
     assert_eq!(w.state.actors[&id].pos, at, "it spun instead of moving");
     assert_eq!(webs_around(&w, at).len(), 1, "one web beside it");
     assert!(spun(&w, id), "its cooldown");
-    assert!(said_text(&w, "The large spider spins a web."));
+    assert!(times_said(&w, "The large spider spins a web.") > 0);
 
     // Its cooldown off is the only way it spins again: no draw while it lasts.
     let before = draws(&w);

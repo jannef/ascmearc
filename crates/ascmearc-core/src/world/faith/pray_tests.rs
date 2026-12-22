@@ -10,10 +10,9 @@ use crate::action::parse_actions;
 use crate::alignment::Score;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
-use crate::test_support::draws;
 use crate::test_support::{CONTENT as BUILTIN, english_of, last, run, said};
+use crate::test_support::{draws, level_to_spent, showcase_caster};
 use crate::time::Duration;
-use crate::world::magic::caster_tests::{reach, world_with};
 use crate::world::*;
 
 /// A human priest of `level` (every score 14), Neutral, at full hit points and mana, Not
@@ -21,9 +20,9 @@ use crate::world::*;
 /// answered, and answers everything; a test that wants less sets the piety). Without Ordained:
 /// the price is everyone's (Ordained's own test takes it back).
 pub(super) fn priest(level: u8) -> World {
-    let mut w = world_with(BUILTIN.clone(), "priest");
+    let mut w = showcase_caster(BUILTIN.clone(), "priest");
     if level > 1 {
-        reach(&mut w, level);
+        level_to_spent(&mut w, level);
     }
     w.player_forgets("ordained");
     let me = w.player_mut();
@@ -488,7 +487,7 @@ fn a_god_that_does_not_hear_the_player_is_silent() {
 
 #[test]
 fn everyone_prays_alike_by_their_standing() {
-    let mut w = world_with(BUILTIN.clone(), "warrior");
+    let mut w = showcase_caster(BUILTIN.clone(), "warrior");
     devout(&mut w, 0);
     let content = w.content().clone();
     w.player_mut().rare_mut().alignment = Some(Score::new(0));
@@ -529,7 +528,7 @@ fn a_faith_that_answers_nothing_greys_pray_and_spends_nothing() {
         ("frogs", "the Frogs do not answer"),
         ("big_ones", "nothing big is listening"),
     ] {
-        let mut w = world_with(BUILTIN.clone(), "warrior");
+        let mut w = showcase_caster(BUILTIN.clone(), "warrior");
         profess(&mut w, faith);
         hurt(&mut w);
         assert!(
@@ -544,7 +543,7 @@ fn a_faith_that_answers_nothing_greys_pray_and_spends_nothing() {
         assert!(w.prayer_state().is_none());
     }
     // Faithless: greyed too.
-    let mut w = world_with(BUILTIN.clone(), "warrior");
+    let mut w = showcase_caster(BUILTIN.clone(), "warrior");
     w.player_mut().rare_mut().faith = None;
     hurt(&mut w);
     assert!(
