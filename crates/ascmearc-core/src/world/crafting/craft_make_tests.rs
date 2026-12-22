@@ -300,7 +300,7 @@ fn forging_takes_its_time_spends_the_stock_at_the_end_and_may_mark_metalcraft() 
 fn forging_is_made_with_strength() {
     let mut w = world(false);
     gives_pieces(&mut w, "steel", 1);
-    let spent = w.start_craft("ring", &[Some(0)]);
+    let spent = w.set_to(w.plan_craft("ring", &[Some(0)]));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Strength)

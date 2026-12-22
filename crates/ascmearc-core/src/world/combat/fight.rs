@@ -1219,7 +1219,7 @@ impl World {
         self.state.note_dropped(&content, &loot);
         dropped.extend(loot);
         // Struck dead by Soulglass, its body is crystals (`crystal.rs`).
-        let glass = (!stoned).then(|| self.crystallise(&actor)).flatten();
+        let glass = (!stoned).then(|| self.crystals_left(&actor)).flatten();
         // Its body's crafting stock, unless it is stone or glass now (`material_drops.rs`).
         let glassed = glass.is_some();
         if let Some((crystals, line)) = glass {

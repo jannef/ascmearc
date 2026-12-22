@@ -30,6 +30,7 @@ use crate::combat;
 use crate::content::{Content, MaterialId, Mined, MiningRules, TerrainId};
 use crate::geom::Pos;
 use crate::item_parts::ItemPart;
+use crate::lang::Msg;
 use crate::magic::loot::pick_weighted;
 use crate::object::{self, Stack};
 use crate::rng::draw;
@@ -47,35 +48,43 @@ pub(crate) fn ore(content: &Content, rules: &MiningRules, metal: MaterialId, cou
 
 impl World {
     /// The player has dug through `wall` (the terrain it was) at `at`: what Mining breaks out of
-    /// it (the module docs).
+    /// it ([`World::mined`]) is laid on its rubble and said, and the god sees it.
     pub(super) fn mine(&mut self, at: Pos, wall: TerrainId) {
+        let Some(found) = self.mined(at, wall) else {
+            return;
+        };
+        let content = self.content.clone();
+        let text = Msg::new(crate::msg::crafting::BREAK_OUT).role("what", found.phrase(&content));
+        let level = self.state.current_mut();
+        let mut pile = vec![found];
+        object::add_to_pile(&mut pile, level.objects_at(at), &content);
+        level.set_pile(at, pile);
+        self.say(text);
+        self.player_did(crate::world::Deed::Mined);
+    }
+
+    /// What Mining finds in `wall` at `at`, if anything (the module docs): the draws alone.
+    fn mined(&mut self, at: Pos, wall: TerrainId) -> Option<Stack> {
         let content = self.content.clone();
         let rules = content.mining();
         let here = self.place_at(at).to_owned();
         // A branch's floor, or open rock (a mountain's at the surface): its ores unlimited.
         let branch = content.branch_level(&here);
         if branch.is_none() && here != crate::content::ROCK {
-            return;
+            return None;
         }
         let def = content.terrain(wall);
         // A statue or a makeshift anvil (a station set by hand) holds no rock.
-        let Some(breaks) = (def.breaks).filter(|_| def.statue.is_none() && def.works_as.is_none())
-        else {
-            return;
-        };
+        let breaks = (def.breaks).filter(|_| def.statue.is_none() && def.works_as.is_none())?;
         let me = self.state.player();
-        if me.skills.get(rules.skill).is_none() {
-            return;
-        }
-        let Some(band) = rules.band(breaks.hardness).copied() else {
-            return;
-        };
+        me.skills.get(rules.skill)?;
+        let band = rules.band(breaks.hardness).copied()?;
         let modifier = self.craft_check(rules.stat, rules.skill);
         let vein = rules.vein_of(wall);
         // The strike: whether anything is there, the check, what, and a gem: one stream.
         let mut rng = draw!(self, "mine/player");
         if vein.is_none() && !rng.chance(u32::from(band.chance)) {
-            return;
+            return None;
         }
         let natural = combat::roll_natural(&mut rng);
         let margin = crate::check::margin(natural, modifier, band.difficulty);
@@ -83,42 +92,22 @@ impl World {
         let more = crate::check::steps(margin, rules.more_every);
         let count = (1 + more).clamp(1, rules.most as i32) as u32;
         if let Some(metal) = vein {
-            let found = ore(&content, rules, metal, if made { count } else { 1 });
-            self.lay_mined(at, found);
-            return;
+            return Some(ore(&content, rules, metal, if made { count } else { 1 }));
         }
         if !made {
-            return;
+            return None;
         }
         let ores = branch.and_then(|(branch, depth)| branch.plan(depth)?.ores.as_deref());
         let danger = content.floor_danger(&here, self.player_level());
         let table = rules.at(danger, ores);
-        let Some(&row) = pick_weighted(&mut rng, &table) else {
-            return;
-        };
-        let found = match rules.finds[row].what {
+        let &row = pick_weighted(&mut rng, &table)?;
+        match rules.finds[row].what {
             Mined::Ore(metal) => Some(ore(&content, rules, metal, count)),
             Mined::Piece(material) => crate::piece::make(&content, material, count),
             Mined::Gem => {
                 let level = self.state.current().record_at(at).item_level;
                 crate::gem::uncut(&content, &mut rng, level)
             }
-        };
-        if let Some(found) = found {
-            self.lay_mined(at, found);
         }
-    }
-
-    /// Lays what was broken out of the wall at `at` on its rubble, and says so.
-    fn lay_mined(&mut self, at: Pos, found: Stack) {
-        let content = self.content.clone();
-        let text = crate::lang::Msg::new(crate::msg::crafting::BREAK_OUT)
-            .role("what", found.phrase(&content));
-        let level = self.state.current_mut();
-        let mut pile = vec![found];
-        object::add_to_pile(&mut pile, level.objects_at(at), &content);
-        level.set_pile(at, pile);
-        self.say(text);
-        self.player_did(crate::world::Deed::Mined);
     }
 }

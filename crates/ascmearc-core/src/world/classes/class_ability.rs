@@ -80,7 +80,7 @@ impl World {
             (ClassActive::Smite, Some(dir)) => self.smite(dir, events),
             (ClassActive::StunningStrike, Some(dir)) => self.stunning_strike(dir, events),
             (ClassActive::QuiveringPalm, Some(dir)) => self.quivering_palm(dir, events),
-            (ClassActive::FieldForge, Some(dir)) => self.start_field_forge(dir),
+            (ClassActive::FieldForge, Some(dir)) => self.set_to(self.plan_field_forge(dir)),
             (
                 ClassActive::Smite
                 | ClassActive::StunningStrike

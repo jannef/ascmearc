@@ -129,7 +129,22 @@ impl Work {
     }
 }
 
+/// What a craft the player asks for comes to: the line it begins with and the work, or why it is
+/// refused. Worked out without a change ([`World::set_to`] begins it).
+pub(in crate::world) type Begun = Result<(Msg, Spent), Msg>;
+
 impl World {
+    /// Begins what `begun` came to: says its line, or why the player cannot, taking no time.
+    pub(in crate::world) fn set_to(&mut self, begun: Begun) -> Spent {
+        match begun {
+            Ok((said, spent)) => {
+                self.say(said);
+                spent
+            }
+            Err(why) => self.refuse(why),
+        }
+    }
+
     /// `task` for `base` seconds as the player's Quick hands makes them
     /// ([`World::craft_seconds`], the one time hook).
     pub(in crate::world) fn craft_work(&self, task: Task, base: u32) -> Spent {

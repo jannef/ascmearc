@@ -678,22 +678,19 @@ impl World {
 
     /// Whether the player may shoot, throw, or hand over inventory stack `item` here: not a
     /// quest's object (`untakeable.rs`), anywhere, and not unpaid goods in the shop they stand
-    /// in. Says why not.
-    pub(in crate::world) fn may_loose(&mut self, item: usize) -> bool {
-        if self.keeps_for_quest(item) {
-            return false;
-        }
+    /// in; else why not.
+    pub(in crate::world) fn may_loose(&self, item: usize) -> Result<(), Msg> {
+        self.may_use_up(item)?;
         let Some(i) = self.shop_here() else {
-            return true;
+            return Ok(());
         };
         let inventory = &self.state.player().inventory;
         let parts = unpaid_parts(inventory, &self.state.current().shops[i].unpaid);
         if parts.get(item).copied().unwrap_or(0) == 0 {
-            return true;
+            return Ok(());
         }
         let what = self.lore().phrase(&inventory[item]);
-        self.say(Msg::new(msg::people::HAVE_NOT_PAID).role("what", what));
-        false
+        Err(Msg::new(msg::people::HAVE_NOT_PAID).role("what", what))
     }
 
     /// The open shop the player owes that a step from `from` onto `to` leaves by one of its

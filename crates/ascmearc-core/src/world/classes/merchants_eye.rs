@@ -29,7 +29,7 @@ impl World {
         }
         match active {
             ClassActive::MerchantsEye => self.merchants_eye(item),
-            ClassActive::MakeDo => self.start_make_do(item),
+            ClassActive::MakeDo => self.set_to(self.plan_make_do(item)),
             _ => Spent::Nothing,
         }
     }

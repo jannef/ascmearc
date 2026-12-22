@@ -22,7 +22,7 @@
 //!   draw picks one of the rare materials at even odds (a second draw). The lines name an
 //!   affix only when the player knows the item's magic; an unidentified item's say "its
 //!   magic". Everything is drawn before anything changes.
-//! - **Soulglass** ([`World::crystallise`]): a spell with
+//! - **Soulglass** ([`World::crystals_left`]): a spell with
 //!   `[spell.effect] crystal` marks the creature it strikes (`World::glassing`, set in
 //!   `cast.rs::spell_attack` around its blow, whoever casts it, from a scroll or a wand too). If
 //!   the blow kills it, `fight.rs::creature_dies` asks here before it lays a corpse: a kind that
@@ -173,7 +173,7 @@ impl World {
     /// saying so where the player sees its cell. `None` when no `crystal` spell struck it, or
     /// its kind leaves no corpse, an everlasting one (it always leaves its corpse), is an
     /// animated thing, or has no colour: it dies as it would.
-    pub(in crate::world) fn crystallise(
+    pub(in crate::world) fn crystals_left(
         &mut self,
         actor: &Actor,
     ) -> Option<(Vec<Stack>, Option<Msg>)> {

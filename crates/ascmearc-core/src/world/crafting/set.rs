@@ -29,7 +29,7 @@ use super::craft_make::{
     CraftOption, CraftPlan, CraftStep, CraftStepKind, about, counted_msg, cut_gem, own_verb,
     the_msg, uses_msg,
 };
-use super::work::{Job, Task};
+use super::work::{Begun, Job, Task};
 use crate::action::Event;
 use crate::combat;
 use crate::content::{Content, Cutting, MaterialId, PartId, RecipeDef, RecipeId};
@@ -42,7 +42,7 @@ use crate::rng::draw;
 use crate::scroll_label::Lore;
 use crate::skills::Use;
 use crate::stats::Stat;
-use crate::world::{Actor, Spent, World};
+use crate::world::{Actor, World};
 
 /// What the check comes to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -234,31 +234,22 @@ impl Job for Setting {
 }
 
 impl World {
-    /// The player begins to set the gem `picks` names in the item it names, with Set recipe
-    /// `id`; refused, taking no time (module docs).
-    pub(super) fn start_set(&mut self, id: RecipeId, picks: &[Option<usize>]) -> Spent {
+    /// The setting of the gem `picks` names in the item it names, with Set recipe `id`, or why it
+    /// is refused (module docs).
+    pub(super) fn plan_set(&self, id: RecipeId, picks: &[Option<usize>]) -> Begun {
         let content = self.content.clone();
         let def = content.recipe(id);
         let me = self.state.player();
         if me.skills.value(def.skill).unwrap_or(0) < def.from {
-            self.say(msg::crafting::BEYOND_YOUR_SKILL);
-            return Spent::Nothing;
+            return Err(msg::crafting::BEYOND_YOUR_SKILL.into());
         }
-        let (item, gem) = match resolve(&content, me, picks) {
-            Ok((item, gem, ..)) => (item, gem),
-            Err(text) => {
-                self.say(text);
-                return Spent::Nothing;
-            }
-        };
+        let (item, gem, ..) = resolve(&content, me, picks)?;
         let pack = &self.state.player().inventory;
         if self.item_protected(&pack[item]) || self.item_protected(&pack[gem]) {
-            self.say(msg::crafting::DARE_NOT_WORK_ON_IT);
-            return Spent::Nothing;
+            return Err(msg::crafting::DARE_NOT_WORK_ON_IT.into());
         }
-        if !self.may_loose(item) || !self.may_loose(gem) {
-            return Spent::Nothing;
-        }
+        self.may_loose(item)?;
+        self.may_loose(gem)?;
         let pack = &self.state.player().inventory;
         let (stone, thing) = (
             self.lore().title_phrase(&pack[gem]),
@@ -267,13 +258,12 @@ impl World {
         let said = Msg::new(msg::crafting::BEGIN_TO_SET)
             .role("gem", stone)
             .role("item", thing);
-        self.say(said);
         let work = Setting {
             recipe: id,
             item,
             gem,
         };
-        self.craft_work(Task::Set(work), def.seconds)
+        Ok((said, self.craft_work(Task::Set(work), def.seconds)))
     }
 
     /// The setting of `work` is done: the check, the item and the gem after it, the mark.

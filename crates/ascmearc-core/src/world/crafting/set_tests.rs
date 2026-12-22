@@ -301,7 +301,7 @@ fn a_setting_trains_dexterity() {
     let mut w = world(false, 1);
     gives(&mut w, "long_sword", 1);
     gem(&mut w, "ruby", "medium", "fine");
-    let spent = w.start_craft("set", &[Some(0), Some(1)]);
+    let spent = w.set_to(w.plan_craft("set", &[Some(0), Some(1)]));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Dexterity)

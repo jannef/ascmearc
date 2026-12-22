@@ -83,8 +83,8 @@ impl World {
             self.say(Msg::new(msg::allies::NO_USE_FOR_THAT).role("who", name));
             return Spent::Nothing;
         }
-        if !self.may_loose(item) {
-            return Spent::Nothing;
+        if let Err(why) = self.may_loose(item) {
+            return self.refuse(why);
         }
         let (spent, one) = self.hand_over_one(item, ActionKind::Wear);
         let what = self.lore().phrase(&one);

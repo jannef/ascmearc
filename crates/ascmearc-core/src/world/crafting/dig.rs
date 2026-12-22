@@ -20,6 +20,7 @@
 //! could change, and perception sees and remembers the rubble like any terrain.
 
 use super::craft::terrain;
+use super::work::Begun;
 use crate::action::{Breach, Event, MAX_REST};
 use crate::content::StatUse;
 use crate::content::{ActionKind, Content, Effect, LevelKind};
@@ -55,7 +56,7 @@ pub const UNTRAINED: MessageId = msg::crafting::UNTRAINED_MINING;
 /// Why `digger` cannot dig at all now, in the words the player is told, or `None` when they
 /// can: without a digging tool ready, or untrained in the skill
 /// `data/mining.toml` names (Mining; no rule without that file). The one check, read by
-/// [`World::start_dig`] and by perception ([`crate::perception::PerceptionView::dig_refusal`]), so
+/// [`World::plan_dig`] and by perception ([`crate::perception::PerceptionView::dig_refusal`]), so
 /// the game asks for no direction where the rules would refuse. Creatures do not dig.
 pub fn dig_refusal(digger: &crate::world::Actor, content: &Content) -> Option<MessageId> {
     if digger.dig_tool(content).is_none() {
@@ -84,42 +85,35 @@ impl LevelState {
 }
 
 impl World {
-    /// Starts digging toward `dir`: refused, taking no time, without a
-    /// digging tool ready or untrained in Mining ([`dig_refusal`]), on the overworld, and toward
-    /// anything that is no wall that breaks.
-    pub(in crate::world) fn start_dig(&mut self, dir: Dir) -> Spent {
-        if self.refused_afloat(msg::crafting::CANNOT_DIG_IN_DEEP_WATER) {
-            return Spent::Nothing;
-        }
+    /// The digging toward `dir`, or why it is refused: without a digging tool ready or
+    /// untrained in Mining ([`dig_refusal`]), on the overworld, and toward anything that is no wall
+    /// that breaks.
+    pub(in crate::world) fn plan_dig(&self, dir: Dir) -> Begun {
+        self.not_afloat(msg::crafting::CANNOT_DIG_IN_DEEP_WATER)?;
         let content = self.content.clone();
         let player = self.state.player();
         if let Some(why) = dig_refusal(player, &content) {
-            self.say(why);
-            return Spent::Nothing;
+            return Err(why.into());
         }
         let level = self.state.current();
         if level.record.kind == LevelKind::Overworld {
-            self.say(msg::crafting::CANNOT_DIG_HERE);
-            return Spent::Nothing;
+            return Err(msg::crafting::CANNOT_DIG_HERE.into());
         }
         let at = player.pos.step(dir);
         let wall = match level.terrain.get(at) {
             Some(&t) if !content.terrain(t).walkable => terrain(&content, t),
             _ => {
-                self.say(msg::crafting::NOTHING_TO_DIG);
-                return Spent::Nothing;
+                return Err(msg::crafting::NOTHING_TO_DIG.into());
             }
         };
         if !level.breaks_at(&content, at) {
-            self.say(Msg::new(msg::crafting::CANNOT_DIG_THROUGH).role("wall", wall));
-            return Spent::Nothing;
+            return Err(Msg::new(msg::crafting::CANNOT_DIG_THROUGH).role("wall", wall));
         }
         let said = match level.dug.contains_key(&at) {
             true => msg::crafting::GO_ON_DIGGING,
             false => msg::crafting::DIG_INTO,
         };
-        self.say(Msg::new(said).role("wall", wall));
-        Spent::Dig(at)
+        Ok((Msg::new(said).role("wall", wall), Spent::Dig(at)))
     }
 
     /// Digs into the wall at `at` turn after turn until it gives way, something interrupts, or a

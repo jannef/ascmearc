@@ -1867,16 +1867,13 @@ impl World {
             Action::Eat(meal) => return self.eat(*meal, events),
             Action::Read { item, target } => return self.read(*item, *target, events),
             Action::Scribe { spell } => return self.start_scribe(spell),
-            Action::Dig(dir) => return self.start_dig(*dir),
+            Action::Dig(dir) => return self.set_to(self.plan_dig(*dir)),
             // Waiting is searching: a turn of it looks around, one code path. Afloat, the
             // turn passes without the checks (`search_turn`); searching for a while is refused.
-            Action::Search(turns)
-                if *turns > 1
-                    && self.refused_afloat(crate::msg::turn::CANNOT_SEARCH_IN_DEEP_WATER) =>
-            {
-                return Spent::Nothing;
-            }
             Action::Wait => return Spent::Search(1),
+            Action::Search(turns) if *turns > 1 && self.swimming() => {
+                return self.refuse(crate::msg::turn::CANNOT_SEARCH_IN_DEEP_WATER);
+            }
             Action::Search(turns) => return Spent::Search(*turns),
             Action::Disarm(dir) => return self.disarm(*dir, events),
             Action::Listen(dir) => return self.listen(*dir),
@@ -1886,12 +1883,12 @@ impl World {
             Action::Drink => return self.start_drink(),
             Action::Forage => return self.start_forage(),
             Action::Gather(dir) => return self.start_gather(*dir),
-            Action::Craft { recipe, picks } => return self.start_craft(recipe, picks),
+            Action::Craft { recipe, picks } => return self.set_to(self.plan_craft(recipe, picks)),
             Action::Decipher { item } => return self.start_decipher(*item),
-            Action::Temper { item } => return self.start_temper(*item),
-            Action::Whittle { item } => return self.start_whittle(*item),
-            Action::Salvage { item } => return self.start_salvage(*item),
-            Action::Rig { rig, dir } => return self.start_rig(rig, *dir),
+            Action::Temper { item } => return self.set_to(self.plan_temper(*item)),
+            Action::Whittle { item } => return self.set_to(self.plan_whittle(*item)),
+            Action::Salvage { item } => return self.set_to(self.plan_salvage(*item)),
+            Action::Rig { rig, dir } => return self.set_to(self.plan_rig(rig, *dir)),
             Action::Give { item, ally } => return self.give_collar(*item, *ally),
             Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
             Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(events),

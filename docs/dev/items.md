@@ -243,7 +243,7 @@ keyed stream of its own, so other fights keep their draws.
 - A crystal is consumed as a potion is drunk, through `Action::Eat`.
 - Salvage catches an item's magic **identified or not** (the owner, 2026-11-13: it is gone at
   once): one check per affix, `World::catch_magic`, before the material checks.
-- Soulglass's kill leaves crystals in place of the corpse (`World::crystallise`).
+- Soulglass's kill leaves crystals in place of the corpse (`World::crystals_left`).
 
 ### Enchanting recipes
 

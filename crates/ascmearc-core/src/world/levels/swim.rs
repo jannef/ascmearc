@@ -25,7 +25,7 @@
 //! draw (`swim/paper/player`) for all such stacks, none without one.
 //!
 //! **Afloat**: dropping, picking up, resting, searching, digging, and lighting a light are refused
-//! with no time ([`World::refused_afloat`]); the rest goes on as anywhere.
+//! with no time ([`World::not_afloat`]); the rest goes on as anywhere.
 //!
 //! A creature that flies goes over deep water as over ground, and never swims.
 //!
@@ -131,13 +131,12 @@ impl World {
             .is_some_and(|t| self.content.terrain(*t).swim)
     }
 
-    /// `said`, with no time, if the player is in deep water. Whether they are.
-    pub(in crate::world) fn refused_afloat(&mut self, said: impl Into<crate::lang::Msg>) -> bool {
-        let swimming = self.swimming();
-        if swimming {
-            self.say(said);
+    /// `why` the player may not do what cannot be done in deep water, if they are in it.
+    pub(in crate::world) fn not_afloat(&self, why: MessageId) -> Result<(), Msg> {
+        match self.swimming() {
+            true => Err(why.into()),
+            false => Ok(()),
         }
-        swimming
     }
 
     /// A step from `from` onto deep water at `to`: what it comes to instead, if it does not go
