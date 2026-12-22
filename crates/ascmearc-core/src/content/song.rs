@@ -166,7 +166,7 @@ impl super::table::Rules for Songs {
         }
         // A talent that makes a song cheaper names one of these (the talents are loaded first).
         for (_, def) in content.talents().iter() {
-            for effect in &def.effects {
+            for effect in def.all_effects() {
                 if let super::TalentEffect::Song(SongEffect::CheaperSong { song, .. }) = effect
                     && !list.iter().any(|s| &s.id == song)
                 {

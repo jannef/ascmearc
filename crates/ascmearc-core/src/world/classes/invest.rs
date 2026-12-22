@@ -127,14 +127,11 @@ impl World {
         self.partner_words(d).filter(|_| self.invests())
     }
 
-    /// The business partner's town and words: the first dialogue with partner words whose
+    /// The business partner's town and words: the campaign's first dialogue with partner words whose
     /// speaker is one of a town's people.
     fn partner_town(&self) -> Option<(&TownDef, &PartnerWords)> {
-        (self.content.dialogues().iter().enumerate()).find_map(|(i, d)| {
-            let words = d.partner.as_ref()?;
-            let town = self.content.town_of(DialogueId(u16::try_from(i).ok()?))?;
-            Some((town, words))
-        })
+        (self.view().dialogues())
+            .find_map(|(id, d)| Some((self.content.town_of(id)?, d.partner.as_ref()?)))
     }
 
     /// The weekly bonus, in basis points, the player's quests earn (the module docs).

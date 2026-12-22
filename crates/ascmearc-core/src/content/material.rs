@@ -17,8 +17,8 @@ use super::gem::GemDef;
 use crate::color::Rgb;
 use serde::{Deserialize, Serialize};
 
-/// Index of a material in [`super::Content::materials`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+/// Index of a material in [`super::Content::materials`]. Saves name materials by id.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct MaterialId(pub u16);
 
 /// The most a [`Found`] weight counts for, at any level ([`Found::at`] caps it there).

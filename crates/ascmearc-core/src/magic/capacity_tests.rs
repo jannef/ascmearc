@@ -338,7 +338,7 @@ fn every_loot_path_holds_its_items_to_their_capacity() {
             }
             let cell = LootCell::from(LootGrade::Rare);
             if let Some(s) = (cell.roll(
-                &c,
+                c.view(""),
                 &mut rng,
                 level,
                 (
