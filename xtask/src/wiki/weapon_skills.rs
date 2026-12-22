@@ -111,7 +111,7 @@ pub fn marks(content: &Content) -> String {
         return String::new();
     };
     let mut out = format!(
-        "A hit earns **{}** marks, and so does a blow your shield stops, for a style with a \
+        "A hit earns **{}** marks, and so does an attack your shield stops, for a style with a \
          shield. A miss teaches a weapon skill or a fighting style nothing. An [armour \
          skill](weapon-skills.md#armour-skills) earns **{}** from an attack that misses you, and \
          a [caster style](schools.md#caster-styles) as much from a spell that does not land. \

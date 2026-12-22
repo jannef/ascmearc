@@ -66,7 +66,7 @@ pub enum Role {
     Unarmed,
     /// Bashing with a held shield (the bash attack).
     ShieldBash,
-    /// A fighting style: every attack made in its configuration
+    /// A fighting style: every hit made in its configuration
     /// ([`Style`]) trains it, and its benefits add to the weapon skill's.
     Style,
     /// An armour skill (the spell components design §7): pieces of armour name it

@@ -15,7 +15,7 @@ they practise with it.
 {{#include generated/weapon-skills.md}}
 
 Every weapon belongs to one skill (see the weapon tables in [Combat](combat.md#damage) and
-[Ranged combat](ranged.md)). Every throw trains **[thrown weapons](weapon-skills.md#weapon-skill-thrown)**, whatever you throw: a dagger thrown is
+[Ranged combat](ranged.md)). Every throw that hits trains **[thrown weapons](weapon-skills.md#weapon-skill-thrown)**, whatever you throw: a dagger thrown is
 not a dagger held. **[Unarmed](weapon-skills.md#weapon-skill-unarmed)** covers fighting with your bare hands, and every [kick](doors.md#kicking-a-door-open) at a creature,
 whatever you wield (see [Doors](doors.md)).
 
