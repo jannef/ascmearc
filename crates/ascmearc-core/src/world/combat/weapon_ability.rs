@@ -444,8 +444,9 @@ impl World {
         let Some(me) = self.state.actors.get(&mover) else {
             return;
         };
-        let ids = self.state.in_focus(&me.level);
-        let near: Vec<ActorId> = (self.state.actors.of(&ids))
+        // Only those beside it can fire: the chunks that reach its cell.
+        let near = self.state.in_focus_near(&me.level, me.pos, 1);
+        let keepers: Vec<ActorId> = (self.state.actors.of_near(&near))
             .filter(|other| other.id != mover)
             .filter(|other| other.pos.chebyshev(me.pos) == 1 && other.pos.chebyshev(from) > 1)
             .filter(|other| !other.weapon_skills.is_empty())
@@ -456,7 +457,7 @@ impl World {
             .filter(|other| self.may_strike(other.id, mover))
             .map(|other| other.id)
             .collect();
-        for keeper in near {
+        for keeper in keepers {
             if !self.state.actors.contains_key(&mover) || self.state.death.is_some() {
                 return;
             }

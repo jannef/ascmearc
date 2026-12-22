@@ -488,18 +488,7 @@ impl World {
         let mut schedule = self.turn_order();
         // Nobody scheduled stands frozen: one may come to only by a freeze from here on.
         let freezes = self.counts.freezes;
-        self.pay_energy(player, price.max(1));
-        // The player's action is taken: what eases by actions eases (`weapon_ability.rs`).
-        self.spend_actions(player, events);
-        // A planted shield counts the turn (`plant.rs`).
-        self.plant_turn(player);
-        // Unique boots' momentum builds or empties (`gather.rs`).
-        self.gather_turn(player);
-        self.acting = None;
-        events.push(Event::ActionEnds);
-        // Holds whose holder no longer holds end (`hold.rs`): after the player's action, after
-        // every creature's turn, and as the turn ends.
-        self.loosen_holds(events);
+        self.acted(player, price, events);
         // The player's death ends the turn, and the run, at once.
         while self.state.death.is_none() {
             // A blow that woke the player from their doze gives back what is left of it.
@@ -544,13 +533,7 @@ impl World {
             }
             self.acting = Some(id);
             let price = self.creature_turn(id, events);
-            self.pay_energy(id, price.max(1));
-            self.spend_actions(id, events);
-            self.plant_turn(id);
-            self.gather_turn(id);
-            self.acting = None;
-            events.push(Event::ActionEnds);
-            self.loosen_holds(events);
+            self.acted(id, price, events);
             // One that stepped into a frozen chunk froze there: it leaves the turn with the
             // energy its step left it (§7.3).
             if self.counts.freezes != freezes {
@@ -592,6 +575,22 @@ impl World {
             self.blood_turn();
         }
         self.stamp_kept(events);
+    }
+
+    /// Actor `id`'s action, of `price` energy, is over: what every action's end brings, the
+    /// player's or a creature's.
+    fn acted(&mut self, id: ActorId, price: i64, events: &mut Vec<Event>) {
+        self.pay_energy(id, price.max(1));
+        // What eases by actions eases (`weapon_ability.rs`).
+        self.spend_actions(id, events);
+        // A planted shield counts the turn (`plant.rs`).
+        self.plant_turn(id);
+        // Unique boots' momentum builds or empties (`gather.rs`).
+        self.gather_turn(id);
+        self.acting = None;
+        events.push(Event::ActionEnds);
+        // Holds whose holder no longer holds end (`hold.rs`).
+        self.loosen_holds(events);
     }
 
     /// Whether the creature at `i` in the turn's schedule stands frozen, put into a frozen chunk

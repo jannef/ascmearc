@@ -8,8 +8,8 @@
 //! - **Letting go** ([`World::loosen_holds`]): a hold ends, as if worn off ([`World::ended`]:
 //!   "You are free to move."), when its holder is dead, on another level, not beside the held
 //!   one, or itself suffers a status that blocks its steps (held) or slows its actions (a `cost`
-//!   above 100: staggered, transfixed, sluggish). Asked after the player's action, after every
-//!   creature's turn, and as the turn ends (`run_turn`). A hold no one caused (the dev
+//!   above 100: staggered, transfixed, sluggish). Asked as every actor's action ends
+//!   (`schedule.rs::acted`). A hold no one caused (the dev
 //!   `afflict:held`) has no holder to lose: only its turns and a struggle end it.
 //! - **Struggling** ([`World::struggle`], asked before [`World::why_blocked`]): the held
 //!   player's step (not an attack: those go ahead) is an attempt to break free, a check of the
