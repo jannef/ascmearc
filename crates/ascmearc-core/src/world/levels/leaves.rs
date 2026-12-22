@@ -34,13 +34,16 @@ impl LevelState {
         seen: Option<&Seen>,
         c: Option<Chunk>,
     ) -> bool {
+        // One chunk's cells are all one place's, asked once.
+        let place = c.and_then(|c| self.chunks.get(&c));
+        let place = |p: Pos| place.unwrap_or_else(|| self.record_at(p));
         let look = |p: Pos, t: TerrainId| {
             let year = content.terrain(t).leaves.as_ref()?;
             let look = match seen {
                 Some(s) => year.look(s.at(p).phase),
                 None => year.own,
             };
-            (look != t && self.record_at(p).kind.is_sky_exposed()).then_some(look)
+            (look != t && place(p).kind.is_sky_exposed()).then_some(look)
         };
         let cells: Vec<(Pos, TerrainId)> = match c {
             Some(c) => {
@@ -65,7 +68,7 @@ impl LevelState {
             .filter_map(|&(p, t)| {
                 let was = self.buried.get(&p).copied().unwrap_or(t);
                 let own = content.terrain(was).ground?;
-                let base = self.record_at(p).floor.unwrap_or(own);
+                let base = place(p).floor.unwrap_or(own);
                 let g = self.ground.get(&p).copied().unwrap_or(base);
                 Some((p, look(p, g)?, base))
             })
