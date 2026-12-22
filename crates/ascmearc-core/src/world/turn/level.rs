@@ -250,6 +250,7 @@ impl LevelState {
                 stairs: template.stairs.clone(),
                 seals: super::record::box_seals(template.seals.clone()),
                 no_teleport: template.no_teleport,
+                item_level: template.item_level,
                 ground_noise_pct: template.ground_noise_pct,
                 pervading: template.pervading,
                 temperature: (!template.kind.is_sky_exposed()).then(|| {
@@ -362,12 +363,8 @@ impl LevelState {
     /// floor; `None` where nothing says, and out of bounds.
     pub(crate) fn ground_at(&self, content: &Content, p: Pos) -> Option<TerrainId> {
         let terrain = *self.terrain.get(p)?;
-        crate::ground::under(
-            content,
-            terrain,
-            self.ground.get(&p).copied(),
-            self.record.floor,
-        )
+        let named = || self.ground.get(&p).copied();
+        crate::ground::under(content, terrain, named, || self.record_at(p).floor)
     }
 
     /// Whether the cell at `p` is under a roof now (`crate::ground::roofed`; ground truth, `false`
@@ -509,8 +506,11 @@ impl LevelState {
             .insert(burn.at, scorch::add(old, burn, colors, now));
     }
 
-    /// Replaces the pile at `p`; an empty pile removes it.
+    /// Replaces the pile at `p`; an empty pile removes it. Never where the chunk is not loaded:
+    /// the pile stored there would replace it.
     pub(crate) fn set_pile(&mut self, p: Pos, pile: Vec<Stack>) {
+        let loaded = self.chunks.is_empty() || self.terrain.get(p).is_some();
+        debug_assert!(pile.is_empty() || loaded, "not loaded: {p:?}");
         if pile.is_empty() {
             self.objects.remove(&p);
         } else {
@@ -570,18 +570,18 @@ impl LevelState {
         self.room_index.at(p).map(|i| &self.rooms[i])
     }
 
-    /// The effect that covers the whole level, if one does (ground truth; the player is told of
-    /// it on arrival).
-    pub fn pervading(&self) -> Option<RoomEffectId> {
-        self.record.pervading
+    /// The effect that covers the whole place `p` is in, if one does (ground truth; the player is
+    /// told of it on arrival).
+    pub fn pervading_at(&self, p: Pos) -> Option<RoomEffectId> {
+        self.record_at(p).pervading
     }
 
     /// What the special rooms do at `p`: the effect of the room there,
-    /// then the level's. The one question the rules ask of special rooms (light, creature sight,
+    /// then its place's. The one question the rules ask of special rooms (light, creature sight,
     /// noise, regeneration, creatures that shun a sanctuary). [`crate::World::effects_at`] asks
     /// it of any level.
     pub(crate) fn effects_at<'c>(&self, content: &'c Content, p: Pos) -> Here<'c> {
-        let level = self.record.pervading.map(|id| content.room_effect(id));
+        let level = self.pervading_at(p).map(|id| content.room_effect(id));
         if self.rooms.is_empty() {
             return Here { room: None, level };
         }
@@ -635,6 +635,12 @@ impl LevelState {
         self.record_at(p).stairs.iter().find(|s| s.pos == p)
     }
 
+    /// Every staircase of the level: its own record's, and on a world-sized one its chunks', the
+    /// stored ones' too.
+    pub(crate) fn stairs(&self) -> impl Iterator<Item = &StairsLink> {
+        (std::iter::once(&self.record).chain(self.chunks.values())).flat_map(|r| &r.stairs)
+    }
+
     /// Whether every terrain, light, object, room effect, and trap id is valid for `content`,
     /// the memory is the terrain's size (checked as it is read: `terrain.rs`), and the special
     /// rooms are well formed and apart
@@ -645,10 +651,9 @@ impl LevelState {
             usize::from(r.effect.0) < effects
                 && r.is_valid_within(self.width(), self.height())
                 && self.rooms[..i].iter().all(|o| !o.overlaps(r))
-        }) && self
-            .record
-            .pervading
-            .is_none_or(|e| usize::from(e.0) < effects);
+        }) && std::iter::once(&self.record)
+            .chain(self.chunks.values())
+            .all(|r| r.pervading.is_none_or(|e| usize::from(e.0) < effects));
         let terrain = content.terrain_defs().len();
         let lights = content.light_presets().len();
         let traps = content.trap_defs().len();

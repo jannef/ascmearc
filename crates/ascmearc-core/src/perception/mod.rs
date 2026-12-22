@@ -42,7 +42,7 @@
 //!
 //! **Hunter's bond** (`TalentMods::shared_sight`): with the player's companion
 //! on their level, a **second viewpoint** ([`seeing::BondView`]): the cells the companion sees by
-//! its own line of sight and eyes ([`crate::sight::sees_by`], creature sight's rule) are seen,
+//! its own line of sight and eyes ([`crate::sight::sees`], creature sight's rule) are seen,
 //! with wall completion around them, and so are the cells of the hostiles its nose finds
 //! ([`crate::world::smelt_within`]: within its `nose`, through the dark and closed doors). The
 //! light grid covers its line of sight too, perceived by the player's eye. Dazzle does not touch
@@ -65,10 +65,9 @@
 //! not roofed. Ambient plus sky (plus a sanctuary's glow, below) is the cell's *base light*:
 //! steady, and not tied to one source.
 //!
-//! A **special room** changes the light inside it: a shadowed room
-//! keeps only part of every bit of it (base light and each source's contribution alike, so they
-//! still add up), and a sanctuary's glow adds to the base light like ambient light. Creature
-//! sight finds the same light.
+//! A **darkness** leaves no light on its cells (base light and every source's alike), and a
+//! **sanctuary's** glow adds to the base light like ambient light. Creature sight finds the same
+//! light.
 //!
 //! Opaque cells follow extra rules:
 //! - **Walls carry no light**: drawing lights a seen wall from the open cells seen beside it
@@ -173,8 +172,6 @@ pub(crate) struct Perception {
     /// The player's eyes: their vision profile as their talents change it
     /// ([`crate::world::WorldState::eyes`]).
     eye: VisionProfile,
-    /// Perceived ambient light.
-    ambient: Light,
     /// The sun, the moons, and the sky over a level under the open sky.
     sky: Option<Sky>,
     /// The temperature of the air where the player is.
@@ -290,8 +287,7 @@ impl Viewing<'_> {
         self.level.terrain.get(p).is_some() && !self.level.roofed_at(self.content, p)
     }
 
-    /// A darkness keeps every bit of a cell's light: its base light and each source's
-    /// contribution alike, so they still add up to the whole.
+    /// What a darkness leaves of `light` at `p`: none of it.
     fn shade(&self, p: Pos, light: Light) -> Light {
         self.level.shade(p, light, self.state.time)
     }
@@ -481,7 +477,6 @@ impl Perception {
         let mut perception = Self {
             viewer: v.viewer,
             eye: v.eye,
-            ambient: lighting.ambient,
             sky: v.sky,
             temperature,
             base: lighting.base,

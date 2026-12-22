@@ -3,23 +3,16 @@
 //! applied to a few scenarios. An action is refused or done, never a panic; a refused or free
 //! action passes no time; and the same actions from the same start end in the same state hash.
 //!
-//! `cargo test -p ascmearc-core --test action_fuzz` runs a small fixed set (the same every run,
+//! `cargo test -p ascmearc-core --lib action::fuzz_tests` runs a small fixed set (the same every run,
 //! for CI); `-- --ignored` runs many more cases from a random start.
 
-use ascmearc_core::action::Action;
-use ascmearc_core::content::{Content, ContentFiles};
-use ascmearc_core::world::World;
+use super::Action;
+use crate::content::Content;
+use crate::test_support::CONTENT;
+use crate::world::World;
 use proptest::prelude::*;
 use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
 use std::sync::Arc;
-
-/// The content under the workspace's `assets/`, the test world included (the core embeds none:
-/// #1587).
-fn builtin() -> Content {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-    let files = ContentFiles::from_dir(&root, true).expect("read assets/");
-    Content::load(&files).expect("the content under assets/ loads")
-}
 
 /// The scenarios fuzzed: the hub, a fight, a generated dungeon floor, and the overworld.
 const SCENARIOS: [&str; 4] = ["showcase", "arena", "depths", "world"];
@@ -81,7 +74,7 @@ fn stack(n: u32) -> String {
 /// A cell: mostly on or near a map, sometimes far off it, now and then past what action text
 /// takes (`action::MOST_COORDINATE`: refused by the parser).
 fn cell(a: u32, b: u32) -> String {
-    let most = ascmearc_core::action::MOST_COORDINATE;
+    let most = crate::action::MOST_COORDINATE;
     match a % 13 {
         0 => format!("{},{}", -(b as i32 % 1000), b % 2000),
         1 => format!("{},{}", most - (b % 3) as i32, -most + (b % 3) as i32),
@@ -295,8 +288,8 @@ const VERBS: usize = 79;
 /// the fuzz applies actions, not parse errors.
 #[test]
 fn the_words_parse() {
-    let content = builtin();
-    let vocab = Vocab::of(&content);
+    let content = &CONTENT;
+    let vocab = Vocab::of(content);
     let mut words = 0;
     let mut parsed = 0;
     for v in 0..VERBS {
@@ -338,7 +331,7 @@ fn play(
 }
 
 fn fuzz(scenario: &str, runner: &mut TestRunner, steps: usize) {
-    let content = Arc::new(builtin());
+    let content = Arc::clone(&CONTENT);
     let vocab = Vocab::of(&content);
     // A third more draws are steps, past the verbs: the player gets about, not only refused.
     let word = (

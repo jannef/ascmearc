@@ -23,7 +23,7 @@ fn rungs(danger: u8) -> Scene {
     let header = if danger == 0 {
         String::new()
     } else {
-        format!("danger = {danger}\npopulation = [\"kobold\"]\nspawn = {{ chance = 0 }}\n")
+        format!("danger = {danger}\npopulation = [\"canoloth\"]\nspawn = {{ chance = 0 }}\n")
     };
     scene(HALL)
         .level("ambient = [200, 200, 200, 0]")

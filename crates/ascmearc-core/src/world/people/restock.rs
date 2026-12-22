@@ -22,7 +22,7 @@
 //!   post; who stands where does not count, so goods may come to lie under a creature), made at
 //!   the restock's item level (`Shops::lay_out`).
 //! - **The item level** ([`crate::content::RestockRules::item_level`]): the player's level, the
-//!   level's own item level for a shop in no town (`content.item_level`: a floor's danger), and the
+//!   level's own item level for a shop in no town (its record's: a floor's danger), and the
 //!   town's bonus ([`World::restock_bonus`]).
 //! - **The talk** ([`World::economy_lines`], from `talk.rs::one_liner`): in a town, a speaker's
 //!   `[dialogue.economy]` `better` lines while its bonus is above 0, else its `hard` ones.
@@ -80,7 +80,7 @@ impl World {
                 // A shop's goods are of the place it stands in (`LevelState::record_at`).
                 let danger = match town {
                     Some(_) => 0,
-                    None => content.item_level(&level.record_at(shop.min).id),
+                    None => level.record_at(shop.min).item_level,
                 };
                 let from = shop.stocked.max(1);
                 if from >= player {

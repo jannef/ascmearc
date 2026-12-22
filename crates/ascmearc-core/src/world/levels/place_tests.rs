@@ -74,10 +74,16 @@ fn a_cell_of_a_chunk_not_loaded_is_never_seen() {
 fn the_players_chunk_decides_the_ambient() {
     let mut w = two_places("local:14,27", "local:15,27");
     record(&mut w, EAST).ambient = Light::new(400, 400, 400, 0);
+    // The base light of the player's cell but the sky's.
+    let ambient = |w: &World| {
+        let view = w.perception();
+        let base = view.base_light(view.viewer()).expect("own cell");
+        base.saturating_sub(view.sky().map_or(Light::DARK, |s| s.glow()))
+    };
     perceive_at(&mut w, west_edge());
-    assert_eq!(w.perception().ambient(), Light::DARK, "the dark place");
+    assert_eq!(ambient(&w), Light::DARK, "the dark place");
     perceive_at(&mut w, east_edge());
-    assert_ne!(w.perception().ambient(), Light::DARK, "the lit place");
+    assert_ne!(ambient(&w), Light::DARK, "the lit place");
 }
 
 #[test]

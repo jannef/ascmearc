@@ -115,29 +115,6 @@ pub(crate) fn sees(
     eye: &VisionProfile,
     p: Pos,
 ) -> bool {
-    sees_by(state, content, lights, los, eye, p).is_some()
-}
-
-/// What settled that a viewer sees a cell ([`sees_by`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum By {
-    /// Its own cell, the overworld's line of sight, or light enough for its eyes.
-    Light,
-    /// Its darkvision, before the light was looked at: the cell may be lit enough too
-    /// ([`lit_for`] says).
-    Darkvision,
-}
-
-/// [`sees`], and what settled it: darkvision is asked first, and within it the light is not
-/// computed.
-pub(crate) fn sees_by(
-    state: &WorldState,
-    content: &Content,
-    lights: &mut LightCache,
-    los: &LineOfSight,
-    eye: &VisionProfile,
-    p: Pos,
-) -> Option<By> {
     sees_from(state, content, lights, los.origin, los.contains(p), eye, p)
 }
 
@@ -152,40 +129,19 @@ pub(crate) fn sees_from(
     in_sight: bool,
     eye: &VisionProfile,
     p: Pos,
-) -> Option<By> {
+) -> bool {
     if p == origin {
-        return Some(By::Light);
+        return true;
     }
     let level = state.current();
     // Smoke hides what is in it beyond the cells beside the viewer (`world/magic/zone.rs`).
     if !in_sight || level.smoke_hides(origin, p, state.time) {
-        return None;
-    }
-    if level.record.kind == LevelKind::Overworld {
-        return Some(By::Light);
-    }
-    // Darkvision first: within it the light does not matter (and need not be computed).
-    let dist2 = p.dist2(origin);
-    if eye.in_darkvision(dist2) {
-        return Some(By::Darkvision);
-    }
-    lit_for(state, content, lights, eye, p).then_some(By::Light)
-}
-
-/// Whether cell `p` of the current level is lit enough for `eye` to see actors on it by light
-/// alone, whatever its darkvision: a transparent cell whose perceived light reaches the eye's
-/// threshold.
-pub(crate) fn lit_for(
-    state: &WorldState,
-    content: &Content,
-    lights: &mut LightCache,
-    eye: &VisionProfile,
-    p: Pos,
-) -> bool {
-    if state.current().is_opaque(content, p) {
         return false;
     }
-    eye.lit_enough(light(state, content, lights, p, eye))
+    // Darkvision before the light, which need not be computed within it. An opaque cell has none.
+    level.record.kind == LevelKind::Overworld
+        || eye.in_darkvision(p.dist2(origin))
+        || !level.is_opaque(content, p) && eye.lit_enough(light(state, content, lights, p, eye))
 }
 
 /// The light `eye` perceives on transparent cell `p` of the current level: exactly the light the

@@ -408,11 +408,9 @@ impl World {
             _ => from.clone(),
         };
         let target = &self.state.levels[to];
-        // A world's stairs are on the records of the chunks stamped with them (`stamp.rs`).
-        let records = std::iter::once(&target.record).chain(target.chunks.values());
         let arrival = at
             .or_else(|| {
-                (records.flat_map(|r| r.stairs.iter()))
+                (target.stairs())
                     .find(|s| s.to.as_deref() == Some(back.as_str()))
                     .map(|s| s.pos)
             })
@@ -470,11 +468,7 @@ impl World {
         self.sync_wizards();
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
-        self.arrival_line(&place);
-        if let Some(line) = crate::world::fixtures::rooms::pervade_line(&self.state, &self.content)
-        {
-            self.say(line);
-        }
+        self.arrival_lines(&place);
         for line in crate::world::fixtures::treasury::arrive_lines(&self.state, &self.content) {
             self.say(line);
         }
@@ -582,7 +576,7 @@ impl World {
     pub(in crate::world) fn cross_to(&mut self, id: ActorId, to: &str, pos: Pos) {
         let now = self.state.time;
         if let Some(from) = self.state.actors.set_level(id, to)
-            && self.state.actors.set_pos(id, pos).is_some()
+            && let Some(was) = self.state.actors.set_pos(id, pos)
             && let Some(a) = self.state.actors.get_mut(&id)
         {
             // One that stood frozen (a companion left in a chunk out of focus) arrives thawed,
@@ -592,8 +586,8 @@ impl World {
             }
             // A vault's monster pool stands outside its level's cap; on another level it counts.
             a.heard.clear();
-            if let Some(s) =
-                (self.state.levels.get_mut(from.as_str())).and_then(|l| l.record.spawner.as_mut())
+            if let Some(s) = (self.state.levels.get_mut(from.as_str()))
+                .and_then(|l| l.record_at_mut(was).spawner.as_mut())
             {
                 s.outside.remove(&id);
             }
@@ -798,10 +792,15 @@ pub(in crate::world) fn make_creature(
         state.progress.uniques.insert(def.id.clone());
     }
     // Its gear is of the place it comes to (`LevelState::record_at`).
-    let place = (state.levels.get(id)).map_or(id, |l| l.record_at(spawn.pos).id.as_str());
+    let item_level = (state.levels.get(id)).map_or(1, |l| l.record_at(spawn.pos).item_level);
     let text = key.to_string();
-    let (carry, equipment) =
-        placed_gear(content, (&state.campaign, state.seed), place, &text, spawn);
+    let (carry, equipment) = placed_gear(
+        content,
+        (&state.campaign, state.seed),
+        item_level,
+        &text,
+        spawn,
+    );
     // An animated thing is made of its body or its pieces.
     let mut rng = crate::animated::stream(state.seed, &text);
     let (mut carry, equipment) =
@@ -892,14 +891,13 @@ pub(in crate::world) fn make_creature(
     actor_id
 }
 
-/// What creature `spawn`, placed in place `level` (a level's or a chunk's record) as the actor
-/// keyed `key`, carries and of that wears and wields: its fixed kit (or the gear its generated
-/// level rolled), or else its type's gear, rolled now from `gear/<actor key>` at the place's item
-/// level.
+/// What creature `spawn`, placed as the actor keyed `key`, carries and of that wears and wields:
+/// its fixed kit (or the gear its generated level rolled), or else its type's gear, rolled now
+/// from `gear/<actor key>` at `item_level`, the place's.
 fn placed_gear(
     content: &Content,
     (campaign, seed): (&str, u64),
-    level: &str,
+    item_level: u8,
     key: &str,
     spawn: &CreatureSpawn,
 ) -> (Vec<Stack>, Equipment) {
@@ -908,7 +906,6 @@ fn placed_gear(
     }
     let mut rng = crate::rng::Rng::gear(seed, key);
     let mut condition = crate::gear::condition::stream(seed, key);
-    let item_level = content.item_level(level);
     let pack = crate::gear::equip(
         content,
         &mut rng,

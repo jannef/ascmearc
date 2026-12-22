@@ -23,6 +23,7 @@ use crate::leaves::{self, PROTOTYPES, Phase, Seen};
 use crate::light::LightCache;
 use crate::time::HOUR;
 use crate::world::{LevelState, World, WorldState};
+use std::cell::Cell;
 
 impl LevelState {
     /// Shows each plant under the open sky in chunk `c` (every loaded cell for `None`) in its
@@ -34,13 +35,22 @@ impl LevelState {
         seen: Option<&Seen>,
         c: Option<Chunk>,
     ) -> bool {
+        // One chunk's cells are all one place's, asked once: neighbours mostly share it.
+        let last = Cell::new((Chunk::of(Pos::new(0, 0)), self.record_at(Pos::new(0, 0))));
+        let place = |p: Pos| {
+            let c = Chunk::of(p);
+            if last.get().0 != c {
+                last.set((c, self.record_at(p)));
+            }
+            last.get().1
+        };
         let look = |p: Pos, t: TerrainId| {
             let year = content.terrain(t).leaves.as_ref()?;
             let look = match seen {
                 Some(s) => year.look(s.at(p).phase),
                 None => year.own,
             };
-            (look != t && self.record_at(p).kind.is_sky_exposed()).then_some(look)
+            (look != t && place(p).kind.is_sky_exposed()).then_some(look)
         };
         let cells: Vec<(Pos, TerrainId)> = match c {
             Some(c) => {
@@ -58,12 +68,14 @@ impl LevelState {
         let changes: Vec<(Pos, TerrainId)> = (cells.iter())
             .filter_map(|&(p, t)| Some((p, look(p, t)?)))
             .collect();
-        // The plant a feature stands on: named on its cell, else the level's floor, else its
-        // own default (`crate::ground::under`), with what it stands on without an entry.
+        // The plant a feature stands on: named on its cell, else its place's floor, else its
+        // own default (`crate::ground::under`), with what it stands on without an entry. A buried
+        // cell goes by what it was: the graveyard moves no hash (`fixtures/graves.rs`).
         let grounds: Vec<(Pos, TerrainId, TerrainId)> = (cells.iter())
             .filter_map(|&(p, t)| {
-                let own = content.terrain(t).ground?;
-                let base = self.record.floor.unwrap_or(own);
+                let was = self.buried.get(&p).copied().unwrap_or(t);
+                let own = content.terrain(was).ground?;
+                let base = place(p).floor.unwrap_or(own);
                 let g = self.ground.get(&p).copied().unwrap_or(base);
                 Some((p, look(p, g)?, base))
             })

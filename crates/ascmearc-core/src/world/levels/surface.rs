@@ -71,6 +71,7 @@ pub(in crate::world) fn surface(
         floor: None,
         seals: Default::default(),
         no_teleport: false,
+        item_level: 1,
         ground_noise_pct: map.ground_noise_pct,
         pervading: None,
         temperature: None,
@@ -315,13 +316,14 @@ impl World {
         {
             record.name = Name::new(name);
         }
-        // A town's outskirts are the town's place: its
-        // record's id and name, so a step between them is no arrival.
+        // A town's outskirts are the town's place: its record's id and name, so a step between
+        // them is no arrival, and its item level.
         let world = content.world_of(&state.campaign);
         if let Some((town, _)) = world.and_then(|w| w.outskirts(c))
             && let Some(level) = content.level(town)
         {
             record.id = Ident::new(town);
+            record.item_level = level.item_level;
             record.name = Name::new(
                 (content.said_level_name(&state.campaign, town))
                     .unwrap_or_else(|| Phrase::literal(&level.name).into()),
@@ -334,14 +336,13 @@ impl World {
             .collect();
         state.levels.get_mut(on)?.stamp(c, part, record);
         make_creatures(state, &content, (on, &template), by);
-        // The hidden locations revealed before it was made, its own among them.
-        super::reveal::apply_revealed(state, &content, &mut self.lights, on);
         if let Some((level, ..)) = level {
             // Its people waiting as a level's are when it is made.
             crate::world::people::escort_waits::place_waiting(state, &content, level);
             crate::world::classes::stipend::place_servant(state, &content, level);
-            super::forgotten::place_lost(state, &content, level);
         }
+        // The locations revealed and the quest objects lost before it was made.
+        self.catch_up_with_the_run(on, c);
         self.chunk_cache.loaded((on, c), base);
         // Its water as the weather left it (`ice_curve.rs`).
         self.ice_as_weather_left_it(on, c);

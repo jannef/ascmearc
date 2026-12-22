@@ -20,6 +20,7 @@ use crate::graveyard::{Departed, Fallen, PROFANE, STONE};
 use crate::render::console::Console;
 use crate::save::played_text;
 use crate::settings::Clock;
+use ascmearc_core::character::MAX_NAME;
 use ascmearc_core::content::Content;
 use ascmearc_core::content::data_line::status_death;
 use ascmearc_core::lang::{Arg, Phrase};
@@ -29,8 +30,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 const WIDTH: i32 = 80;
 /// Rows of the panel besides the list: frame, margin, a gap and the footer, frame.
 const EXTRA: i32 = 5;
-/// Where the race and class column begins (from the panel's inner edge).
-const RACE_X: i32 = 20;
+/// Where the race and class column begins (from the panel's inner edge): clear of the longest
+/// name.
+const RACE_X: i32 = MAX_NAME as i32 + 2;
 /// How wide the score column is, with the gap before it.
 const SCORE_W: i32 = 14;
 /// How far an entry's further lines are indented.
@@ -186,6 +188,8 @@ fn cause_words(fallen: &Fallen, content: &Content) -> String {
         "oath" => return ui(T::CAUSE_OATH),
         PROFANE => return ui(T::CAUSE_PROFANE),
         "own_spell" => return ui(T::CAUSE_OWN_SPELL),
+        "miscast" => return ui(T::CAUSE_MISCAST),
+        "teleport" => return ui(T::CAUSE_TELEPORT),
         "unseen" => return ui(T::CAUSE_UNSEEN),
         _ => {}
     }
@@ -434,6 +438,20 @@ score = 300
             "{text}"
         );
         assert!(text.contains("Esc back"), "{text}");
+    }
+
+    #[test]
+    fn the_longest_name_stays_clear_of_the_race() {
+        let name = "Brakka Stonefist of ";
+        let name = name.replace(' ', "x");
+        assert_eq!(name.chars().count(), ascmearc_core::character::MAX_NAME);
+        let fallen = Fallen {
+            name: name.clone(),
+            race: "dwarf".into(),
+            ..Fallen::default()
+        };
+        let text = drawn(&GraveyardScreen::new(&[fallen], &[], &CONTENT), 100, 30);
+        assert!(text.contains(&format!("{name}  Dwarf")), "{text}");
     }
 
     #[test]

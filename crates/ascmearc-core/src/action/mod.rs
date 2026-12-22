@@ -14,6 +14,8 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::str::FromStr;
 
+#[cfg(test)]
+mod fuzz_tests;
 mod text;
 
 pub use text::{MOST_COORDINATE, MOST_REPEATS, format_actions, parse_actions};
@@ -1010,4 +1012,7 @@ pub struct Outcome {
     pub elapsed: Duration,
     /// Perceived events, in the order they happened.
     pub events: Vec<Event>,
+    /// The floors made whose branch's generator failed every attempt, each with its seed: a
+    /// fault for the host's log, never shown to the player.
+    pub fallbacks: Vec<(String, u64)>,
 }

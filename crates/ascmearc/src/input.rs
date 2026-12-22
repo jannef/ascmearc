@@ -240,6 +240,10 @@ pub fn route_keys(
                 screens.stack.close();
                 play.aim(kind);
             }
+            ScreenAction::AimAgain(aim) => {
+                screens.stack.close();
+                **play.mode = InputMode::Aim(aim);
+            }
             ScreenAction::UseAbility(ability) => {
                 // From the abilities menu, or from play (its key, the quick repeat).
                 screens.stack.close();
@@ -277,6 +281,7 @@ fn act_of(action: &ScreenAction) -> Option<UiAct> {
         }
         ScreenAction::Act(_)
         | ScreenAction::Aim(_)
+        | ScreenAction::AimAgain(_)
         | ScreenAction::UseAbility(_)
         | ScreenAction::Choose(_) => Some(UiAct::Choose),
     }
@@ -341,8 +346,11 @@ impl Gameplay<'_> {
         let (next, open) = match **self.mode {
             InputMode::Normal => self.play(command, key.repeat, last)?,
             InputMode::More(page) => {
-                self.ui.write(Ui::act(UiAct::More));
-                (self.more(page, command, bindings)?, None)
+                let next = self.more(page, command, bindings)?;
+                if next != InputMode::More(page) {
+                    self.ui.write(Ui::act(UiAct::More));
+                }
+                (next, None)
             }
             InputMode::Aim(aim) => self.aiming(aim, command)?,
             InputMode::Look(at) => (self.looking(at, command)?, None),

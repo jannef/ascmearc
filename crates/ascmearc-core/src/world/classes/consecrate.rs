@@ -58,6 +58,7 @@ impl World {
             return;
         }
         let content = self.content.clone();
+        let here = self.player_pos();
         let level = self.state.current_mut();
         let text = match hallow {
             Hallow::Room(i) => {
@@ -65,7 +66,7 @@ impl World {
                 msg::classes::ROOM_CONSECRATED
             }
             _ => {
-                level.record.pervading = None;
+                level.record_at_mut(here).pervading = None;
                 msg::classes::LEVEL_CONSECRATED
             }
         };
@@ -80,7 +81,7 @@ impl World {
     }
 }
 
-/// The unholy room `here` lies in on `level`, else the level's unholy effect.
+/// The unholy room `here` lies in on `level`, else its place's unholy effect.
 fn unholy_at(level: &LevelState, content: &Content, here: Pos) -> Option<Hallow> {
     let unholy = |id| content.room_effect(id).unholy;
     if let Some(i) = level
@@ -91,8 +92,7 @@ fn unholy_at(level: &LevelState, content: &Content, here: Pos) -> Option<Hallow>
         return Some(Hallow::Room(i));
     }
     level
-        .record
-        .pervading
+        .pervading_at(here)
         .filter(|&id| unholy(id))
         .map(|_| Hallow::Level)
 }

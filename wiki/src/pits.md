@@ -28,14 +28,19 @@ A Pit has five floors of hot, red-lit caves (45 °C). Its [traps](traps.md) are
 
 Fiends, and only fiends: from [lemures](creatures.md#creature-lemure) and
 [dretches](creatures.md#creature-dretch) up to [vrocks](creatures.md#creature-vrock),
-[nycaloths](creatures.md#creature-nycaloth), and the [erinyes](creatures.md#creature-erinyes).
+[erinyes](creatures.md#creature-erinyes), [mariliths](creatures.md#creature-marilith), and
+[arcanaloths](creatures.md#creature-arcanaloth).
 Demons and devils hate each other, so they fight on these floors as readily as they fight you
 (see [Factions](creatures.md#factions)). Nothing [strays](dungeons.md#strays) into a Pit, and
 nothing that lives there strays out.
 
 A Pit grows with you. Its first floor is [danger](dungeons.md#who-lives-there-and-how-many) 12,
-and each floor down adds 4. On top of that comes half of every level you have past 10, at most 30
-more. The danger is read when a floor is made, at your level then.
+and each floor down adds 4. On top of that comes half of every level you have past 10, but a floor's
+danger is never above 46 in all. The danger is read when a floor is made, at your level then.
+
+What you find grows with it: a floor's danger is also the
+[item level](magic-items.md#finding-them) of its loot and chests. At level 10 or below, the first
+floor is 12 and the fifth 28. At level 60, the first is 37 and the fifth 46.
 
 ## The warden
 

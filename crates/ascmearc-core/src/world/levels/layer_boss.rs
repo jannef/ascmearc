@@ -35,7 +35,7 @@ impl World {
         let Some(hidden) = state.hidden.remove(&at) else {
             return;
         };
-        state.record.stairs.push(StairsLink {
+        state.record_at_mut(at).stairs.push(StairsLink {
             pos: at,
             dir: StairsDir::Down,
             to: hidden.to,

@@ -32,9 +32,9 @@ no cost. Standing inside a [cursed room](special-rooms.md#room-cursed), cast it 
 [mana](mana.md#how-much-mana-you-have) and a minute's prayer.
 
 When the prayer is done, the room becomes a plain room for good. The dead no longer rise
-there. On a cursed level, it lifts the whole level's curse instead. It is a good deed
-(see [Alignment](alignment.md)). Beside an altar that is not old, Consecrate leaves the altar old
-instead (see [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar));
+there. Where a whole level or a whole square of the map is cursed, it lifts that curse instead. It
+is a good deed (see [Alignment](alignment.md)). Beside an altar that is not old, Consecrate leaves the
+altar old instead (see [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar));
 in a room that is both, the room comes first. Anywhere else it is refused ("There is nothing here
 to consecrate."), costing nothing.
 
@@ -48,10 +48,10 @@ at level 9, and anyone can learn it from its scroll or grimoire. It costs the sa
 - **On plain ground**, the ground around you becomes a cursed room ("The ground sours under your
   hands."). It covers every cell you could walk to in 4 steps or fewer, but stops at walls and
   doors, and at any other special room.
-- **Inside cursed ground**, the curse
-  covers the whole level instead ("The curse runs out through the whole place.").
+- **Inside cursed ground**, the curse covers the whole level instead; outdoors, the square of the
+  map you stand in ("The curse runs out through the whole place.").
 - **Anywhere else** it is refused and costs nothing: in another kind of
-  [special room](special-rooms.md), on a level a curse already covers whole,
+  [special room](special-rooms.md), in a place a curse already covers whole,
   and on the overland map.
 
 Defiled ground is a [cursed room](#cursed-rooms) like any other: the dead rise there, and

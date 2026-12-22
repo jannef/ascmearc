@@ -251,10 +251,12 @@ fn alone(vault: &Vault, cases: &[(&Host, u8)]) -> Content {
     let mut dungeons = include_str!("../../../../assets/data/dungeons.toml").to_string();
     for (host, danger) in cases {
         let (w, h) = host.size;
+        // A type a draw at the danger gives.
+        let folk = if *danger < 9 { "rat" } else { "ogre" };
         dungeons += &format!(
             "\n[[dungeon]]\nid = \"{}\"\nname = \"Host\"\ndepth = {HOST_DEPTH}\n[dungeon.level]\n\
              generator = {{ {} }}\nsize = [{w}, {h}]\ndanger = {{ base = {danger}, per_depth = 0 }}\n\
-             population = [\"kobold\", \"rat\"]\npopulation_count = 10\n",
+             population = [\"{folk}\"]\npopulation_count = 10\n",
             host.branch(*danger),
             host.generator
         );

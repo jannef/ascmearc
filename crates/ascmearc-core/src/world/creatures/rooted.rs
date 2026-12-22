@@ -15,7 +15,7 @@
 
 use super::ai::Plan;
 use crate::action::AttackKind;
-use crate::content::{ActionKind, Trait};
+use crate::content::Trait;
 use crate::world::{ActorId, World};
 
 impl World {
@@ -43,9 +43,8 @@ impl World {
     }
 
     /// The price of a stride's waits for rooted creature `id`, which never strides (`stride.rs`).
-    pub(in crate::world) fn rooted_stride(&self, id: ActorId) -> Option<i64> {
-        self.has_trait(id, Trait::Rooted).then(|| {
-            self.price_of(id, ActionKind::Wait) * i64::from(crate::world::turn::stride::STRIDE)
-        })
+    pub(in crate::world) fn rooted_stride(&mut self, id: ActorId) -> Option<i64> {
+        self.has_trait(id, Trait::Rooted)
+            .then(|| self.waits_ahead(id))
     }
 }

@@ -148,6 +148,7 @@ impl World {
     pub(in crate::world) fn creature_turn(&mut self, id: ActorId, events: &mut Vec<Event>) -> i64 {
         // A new action: its looks check afresh (`notice.rs`).
         self.missed_looks.clear();
+        self.action.ahead.remove(&id);
         // A target dummy never acts (`dummy.rs`).
         if self.dummy(id).is_some() {
             return self.price_of(id, ActionKind::Wait);
@@ -231,7 +232,7 @@ impl World {
         self.mutter(id);
         self.cry(id, plan);
         if slow {
-            price.saturating_mul(i64::from(crate::world::turn::stride::STRIDE))
+            self.pays_ahead(id, price)
         } else {
             price
         }

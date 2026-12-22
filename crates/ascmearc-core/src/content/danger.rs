@@ -260,6 +260,16 @@ pub fn weighs((_, levels, factor, _): Candidate, danger: u8) -> bool {
     weight(level_at(levels, danger), factor, danger) > 0
 }
 
+/// Whether a draw at `danger` by `odds` may give `candidate`, out-of-depth draws included.
+pub fn comes(candidate: Candidate, danger: u8, odds: &Odds) -> bool {
+    let deepest = match (odds.above_danger, odds.deeper) {
+        (0, _) => danger,
+        (_, 0) => danger.saturating_add(1),
+        _ => u8::MAX,
+    };
+    danger > 0 && (danger..=deepest).any(|at| weighs(candidate, at))
+}
+
 /// Which candidates a draw may pick: all of them (no dread roll), or only the dread types, or
 /// only the others.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -726,6 +736,18 @@ mod tests {
             [at(11), at(10), at(9), at(8), at(7), at(6), at(2), at(1)],
             [0, 4, 4, 2, 2, 1, 1, 0]
         );
+    }
+
+    /// A draw comes at the danger, one deeper with no `deeper`, and as deep as it likes with it.
+    #[test]
+    fn a_type_comes_as_deep_as_the_odds_reach() {
+        let at = |level, odds: &Odds| comes((CreatureId(1), (level, level), 100, false), 10, odds);
+        let deepest = |odds| (1..=99).filter(|&l| at(l, odds)).max();
+        assert_eq!(
+            [&PLAIN, &ONE_DEEPER, &ODDS].map(deepest),
+            [Some(10), Some(11), Some(99)]
+        );
+        assert!(at(2, &ODDS) && !at(1, &ODDS), "too weak");
     }
 
     /// A stream whose draw after `skip` draws of a hundred (the dread, stray, out-of-depth, and

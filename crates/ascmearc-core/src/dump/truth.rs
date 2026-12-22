@@ -229,7 +229,7 @@ pub(super) fn room_rows(world: &World) -> Vec<String> {
             _ => content.terrain(t).glyph,
         }
     });
-    if let Some(id) = level.pervading() {
+    if let Some(id) = level.pervading_at(world.perception().viewer()) {
         out.insert(0, format!("pervading {}", content.room_effect(id).id));
     }
     for room in level.rooms() {

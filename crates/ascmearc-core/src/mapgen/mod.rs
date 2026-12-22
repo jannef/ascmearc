@@ -571,6 +571,14 @@ pub struct Effort {
     pub plan: Option<graph::Plan>,
 }
 
+impl Effort {
+    /// Whether every attempt of the branch's own generator failed, and the floor is the last
+    /// attempt's open cave.
+    pub fn fell_back(&self) -> bool {
+        self.attempts > MAX_ATTEMPTS
+    }
+}
+
 /// [`generate`], with what it took ([`Effort`]): the same level from the same draws.
 pub fn generate_measured(
     content: &Content,
@@ -777,7 +785,7 @@ fn terrain_counting(
         let size = (plan.width, plan.height);
         let mut canvas = Canvas::new(content, pal, odds, vaults, size);
         canvas.outline = outline.clone();
-        canvas.item_level = content.item_level(id);
+        canvas.item_level = content.item_level(id, shape.player_level);
         canvas.least = content
             .spawning(id)
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
@@ -867,7 +875,7 @@ fn terrain_counting(
             });
         }
         stairs.extend(extra);
-        let item_level = content.item_level(id);
+        let item_level = content.item_level(id, shape.player_level);
         // A vault's chests are of the floor's level.
         let chests = (canvas.chests.into_iter())
             .map(|(p, chest)| {
@@ -961,7 +969,7 @@ fn terrain_counting(
             );
             effort.plan = canvas.plan;
             shallows::grade(&mut template.terrain, content);
-            let floor = (canvas.stamped, hollows);
+            let floor = (canvas.stamped, hollows, last);
             return Ok(Terrain::floor(seed, template, canvas.loot, floor));
         }
     }

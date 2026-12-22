@@ -13,7 +13,7 @@ fn every_branch_floor_has_a_danger_and_rolls_loot_at_it_never_at_its_depth() {
             let danger = def.plan(depth).and_then(|p| p.danger);
             assert!(danger.is_some(), "{id} has no danger");
             let expected = CONTENT.floor_danger(&id, 0).clamp(1, MAX_ITEM_LEVEL.into());
-            assert_eq!(u32::from(CONTENT.item_level(&id)), expected, "{id}");
+            assert_eq!(u32::from(CONTENT.item_level(&id, 0)), expected, "{id}");
         }
     }
 }
@@ -21,6 +21,6 @@ fn every_branch_floor_has_a_danger_and_rolls_loot_at_it_never_at_its_depth() {
 #[test]
 fn an_endless_floor_rises_to_the_top_item_level() {
     // Grundlēas's danger is its depth, without end; the item level stops at its top.
-    assert_eq!(CONTENT.item_level("grundleas:7"), 7);
-    assert_eq!(CONTENT.item_level("grundleas:500"), MAX_ITEM_LEVEL);
+    assert_eq!(CONTENT.item_level("grundleas:7", 0), 7);
+    assert_eq!(CONTENT.item_level("grundleas:500", 0), MAX_ITEM_LEVEL);
 }

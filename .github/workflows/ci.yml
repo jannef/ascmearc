@@ -167,6 +167,12 @@ jobs:
           OTHERS: ${{ needs.changes.outputs.others || '--workspace --exclude ascmearc-core' }}
           # insta lists every snapshot file a test reads here, for the orphan check (#1537).
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
+      # Here, where the crate is already built as a library (`core` builds only its tests).
+      - name: Core's doc tests
+        if: needs.changes.outputs.core != 'false'
+        run: cargo test $PACKAGES --doc --locked -- crates/ascmearc-core/
+        env:
+          PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
       - uses: actions/upload-artifact@v4
         with:
           name: insta-linux
@@ -174,10 +180,10 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
-  # ascmearc-core's tests in two halves of about equal time: its unit tests whose path holds
-  # `world::`, and, by the same word after `--skip`, every other one with the integration and doc
-  # tests. So each test, a new module's too, is in exactly one half (#3917). Only the second half
-  # needs the crate built as a library beside its unit tests.
+  # ascmearc-core's tests in two halves of about equal time: the tests whose path holds `world::`,
+  # and, by the same word after `--skip`, every other one. So each test, a new module's too, is
+  # in exactly one half (#3917). The crate keeps its tests in `src/`: a file under `tests/` would
+  # run, but costs each half a second build of the crate (4 minutes). `linux` runs its doc tests.
   core:
     name: Core tests (${{ matrix.skip && 'all but' || 'only' }} world)
     needs: changes
@@ -194,14 +200,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Test
         run: |
-          cargo test --package ascmearc-core --locked --lib -- ${{ matrix.skip }} world::
-        env:
-          INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
-      - name: Integration and doc tests
-        if: matrix.skip
-        run: |
-          cargo test --package ascmearc-core --locked --test '*'
-          cargo test --package ascmearc-core --locked --doc
+          cargo test --package ascmearc-core --locked --tests -- ${{ matrix.skip }} world::
         env:
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
       - uses: actions/upload-artifact@v4

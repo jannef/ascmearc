@@ -6,7 +6,7 @@ use crate::save::{Resume, SaveStore};
 use ascmearc_core::character::CharacterSpec;
 use ascmearc_core::content::{Content, ContentFiles};
 use ascmearc_core::hunger::Hunger;
-use ascmearc_core::lang::Entry;
+use ascmearc_core::lang::{Entry, Msg};
 use ascmearc_core::messages::MessageLog;
 use ascmearc_core::replay::{Divergence, Replay};
 use ascmearc_core::world::WorldError;
@@ -29,12 +29,12 @@ pub fn base_files(args: &Args) -> Result<ContentFiles, String> {
 }
 
 /// Loads the content named by the command line, with the mods of `--mod`, or else those turned
-/// on in `settings` (desktop, `mods.rs`). The second value is a notice for the main menu: the
-/// mods turned on that could not be used, the game starting without them.
+/// on in `settings` (desktop, `mods.rs`). The second value is for the main menu's notice: why the
+/// mods turned on could not be used, the game starting without them.
 pub fn load_content(
     args: &Args,
     settings: &crate::settings::Settings,
-) -> Result<(Arc<Content>, Option<String>), String> {
+) -> Result<(Arc<Content>, Option<Msg>), String> {
     let mut files = base_files(args)?;
     // Held parsed from the load's check: shown at startup without a second parse.
     files.will_show(&settings.language);
@@ -285,6 +285,9 @@ impl Game {
     /// `halted`: its outcome is presented, and once the action is over, it is judged (the
     /// hunger) and recorded.
     fn stepped(&mut self, outcome: Outcome, halted: bool) {
+        for (level, seed) in &outcome.fallbacks {
+            tracing::warn!("{level} of seed {seed} is a plain cave: its generator failed");
+        }
         self.last_outcome = outcome;
         self.applied += 1;
         if let Some(running) = &mut self.running

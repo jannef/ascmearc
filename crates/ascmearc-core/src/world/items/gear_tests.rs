@@ -418,8 +418,7 @@ fn a_generated_levels_kits_are_its_gear_stream_in_spawn_order() {
 fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() {
     let builtin = crate::test_support::builtin();
     let traps = World::new(builtin.clone(), "traps", None).expect("traps");
-    let level = traps.state.current_level.clone();
-    let item_level = builtin.item_level(&level);
+    let item_level = traps.state.current().record.item_level;
     let kobold = builtin.creature_id("kobold").expect("kobold");
     let mut kobolds = 0;
     for actor in traps.state.actors.values() {

@@ -25,6 +25,7 @@ use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap_hard};
 use super::text::{UiText, controls_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::client::watch::Tracked;
+use crate::frontend::KeyCode;
 use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::render::console::Console;
 use crate::settings::keymap::{self, KeymapFile};
@@ -278,7 +279,7 @@ impl ControlsScreen {
                     self.next_selectable(cursor::down(self.selected, self.rows().len()), 1);
                 self.message.clear();
             }
-            Nav::Enter if !press.repeat => match row {
+            Nav::Enter => match row {
                 Some(Row::Reset) => {
                     bindings.reset_all();
                     self.message = vec![ui(T::ALL_RESET)];
@@ -300,11 +301,24 @@ impl ControlsScreen {
                 Some(Row::Command(command)) => self.open_keys(command, bindings),
                 _ => {}
             },
-            Nav::Erase if !press.repeat => {
+            Nav::Erase => {
                 if let Some(command) = self.selected_command() {
                     bindings.reset_command(command);
-                    let name = command.name();
-                    self.message = vec![ui_with(T::KEYS_RESET, &[("name", Arg::text(name))])];
+                    let defaults = Bindings::default();
+                    let keys = bindings.keys_of(command);
+                    let kept: Vec<String> = (defaults.keys_of(command).into_iter())
+                        .filter(|key| !keys.contains(key))
+                        .map(|key| key.display())
+                        .collect();
+                    let text = match kept.is_empty() {
+                        true => T::KEYS_RESET,
+                        false => T::KEYS_RESET_BUT,
+                    };
+                    let args = [
+                        ("name", Arg::text(command.name())),
+                        ("shown", Arg::text(kept.join(" "))),
+                    ];
+                    self.message = vec![ui_with(text, &args)];
                 }
             }
             _ => {}
@@ -327,11 +341,11 @@ impl ControlsScreen {
                     self.next_selectable(cursor::down(self.selected, self.rows().len()), 1);
                 self.message.clear();
             }
-            Nav::Enter if !press.repeat => {
+            Nav::Enter => {
                 self.mode = Mode::Capture;
                 self.message.clear();
             }
-            Nav::Erase if !press.repeat => {
+            Nav::Erase => {
                 if let Some(Row::Key(command, at)) = row {
                     let removed = bindings.remove_key(command, at);
                     self.message = vec![remove_message(command, removed, bindings)];
@@ -361,10 +375,9 @@ impl ControlsScreen {
     }
 
     fn capture(&mut self, press: &Press, bindings: &mut Bindings) {
-        if press.repeat {
-            return;
-        }
-        if press.nav == Nav::Back {
+        // Esc itself, which no command can have: a key bound to Back is one to bind here.
+        let esc = KeyBinding::Code(KeyCode::Escape);
+        if press.nav == Nav::Back && press.binding.as_ref().is_none_or(|key| *key == esc) {
             self.mode = Mode::Browse;
             self.message = vec![ui(T::CANCELLED)];
             return;
@@ -963,6 +976,43 @@ mod tests {
         assert!(!nav(&mut screen, &mut b, Nav::Back));
         assert_eq!(screen.open, None);
         assert!(nav(&mut screen, &mut b, Nav::Back));
+    }
+
+    #[test]
+    fn a_key_bound_to_back_can_be_bound_in_play() {
+        let (mut screen, mut b) = (
+            ControlsScreen::new(KeymapFile::Nowhere),
+            Bindings::default(),
+        );
+        open(&mut screen, &mut b, KeyCommand::Back);
+        capture(&mut screen, &mut b, "z");
+        open(&mut screen, &mut b, KeyCommand::Look);
+        nav(&mut screen, &mut b, Nav::Enter);
+        let z = Press {
+            binding: KeyBinding::from_text("z"),
+            ..Press::nav(Nav::Back)
+        };
+        screen.handle(&z, &mut b);
+        assert_eq!(key_list(&b, KeyCommand::Look), "z");
+    }
+
+    #[test]
+    fn a_reset_names_the_default_key_another_command_keeps() {
+        let (mut screen, mut b) = (
+            ControlsScreen::new(KeymapFile::Nowhere),
+            Bindings::default(),
+        );
+        open(&mut screen, &mut b, KeyCommand::Open);
+        capture(&mut screen, &mut b, "l");
+        nav(&mut screen, &mut b, Nav::Back);
+        select(&mut screen, Row::Command(KeyCommand::Look));
+        nav(&mut screen, &mut b, Nav::Erase);
+        assert_eq!(b.keys_of(KeyCommand::Look), Vec::<&KeyBinding>::new());
+        let name = KeyCommand::Look.name();
+        assert_eq!(
+            message(&screen),
+            format!("{name} is back to its default keys, except l (in use elsewhere).")
+        );
     }
 
     #[test]

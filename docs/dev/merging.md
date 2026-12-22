@@ -103,22 +103,20 @@ to make a test pass.
 ## One build of ascmearc-core
 
 Cargo resolves features per command, and a crate whose features differ anywhere below it is
-built again. ascmearc-core is built once for the tests, `cargo dev`, `cargo dev-cli`, and
-`cargo xtask` because the trees below it are kept equal (it has no features of its own; the test
-world's `showcase` feature is `ascmearc-assets`'):
+built again. ascmearc-core is built once for the everyday commands (`COMMANDS` in
+`xtask/src/one_build.rs`) because the trees below it are kept equal (it has no features of its
+own; the test world's `showcase` feature is `ascmearc-assets`'):
 
 - the workspace's `flate2` (default features) carries what the game's tree adds;
-- `crates/workspace-hack` (no code; a dependency of `ascmearc-cli`, xtask, and the client) pins
-  the rest the game's tree and the tests' dev-dependencies add, the proc macros' host crates as
-  build dependencies;
+- `crates/workspace-hack` (no code; a dependency of the binaries, xtask, the client, and
+  ascmearc-core's tests) pins the rest the whole workspace's tree adds, the proc macros' host
+  crates as build dependencies;
 - `[profile.dev.build-override] debug = false`, so a host crate the game also uses at runtime is
   built alike in every tree.
 
-After a dependency update, check it: after `cargo test --workspace --no-run`, each of `cargo
-build -p xtask`, `-p ascmearc-cli --features showcase`, and `-p ascmearc-app --features showcase`
-compiles no ascmearc-core. Where one does, compare `cargo tree -p <member> -e normal,build -f '{p}
-{f}'` (or `RUSTC_BOOTSTRAP=1 cargo build -p <member> --unit-graph -Z unstable-options`), and put
-the difference into `crates/workspace-hack/Cargo.toml`.
+`cargo xtask hygiene` checks it from Cargo's unit graph and names the features that differ (a
+dependency update moves them): put them into `crates/workspace-hack/Cargo.toml`. CI checks Linux
+alone; the Mac's tree has differences of its own, so run it there too.
 
 ## Hot registries: insert by group, never append
 
