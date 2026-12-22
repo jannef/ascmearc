@@ -1,6 +1,6 @@
 //! Every floor that is laid down full can be: its own folk hold a type its danger draws.
 
-use super::danger;
+use super::{Pick, Rolled, danger};
 use crate::test_support::{CONTENT, refused};
 use std::collections::BTreeSet;
 
@@ -51,4 +51,28 @@ fn a_type_no_draw_gives_is_refused() {
         (pit, "base = 12", "base = 40", never),
         (tower, "danger = 5", "danger = 40", never),
     ]);
+}
+
+#[test]
+fn the_gildes_quarry_is_met_at_some_danger_of_its_branches() {
+    let quarry = CONTENT.quest(CONTENT.quest_id("guild_quarry").expect("the quarry"));
+    let Some(Rolled::Pick(Pick::Creatures(branches))) = &quarry.roll else {
+        panic!("a pick of creatures");
+    };
+    let mut met = BTreeSet::new();
+    for def in branches.iter().filter_map(|b| CONTENT.dungeon(b)) {
+        for depth in 1..=def.depth {
+            let (rule, depth, spawning) = CONTENT.spawning(&def.level_id(depth)).expect("folk");
+            let own = CONTENT.candidates(&spawning.population, &BTreeSet::new());
+            let own = own
+                .into_iter()
+                .filter(|&c| danger::weighs(c, rule.at(depth, 1)));
+            met.extend(own.map(|(c, ..)| CONTENT.family_key(c)));
+        }
+    }
+    let never: Vec<String> = (quarry.candidates(&CONTENT, &|_| true).into_iter())
+        .map(|c| c.target)
+        .filter(|t| !met.contains(t.as_str()))
+        .collect();
+    assert_eq!(never, Vec::<String>::new());
 }

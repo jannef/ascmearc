@@ -8,7 +8,8 @@
 //! each text is said by its key (`content/data_line.rs`).
 //!
 //! - `pick = { creatures = ["cealdhlaw", ...] }`: a creature type that is no unique, from the
-//!   populations of those branches the player can enter (a kill quest).
+//!   populations of those branches the player can enter, that a floor's own danger draws there
+//!   (a kill quest).
 //! - `pick = { tags = ["goblin", ...] }`: a tag carried by a type in the population of a branch
 //!   of the quest's campaign the player can enter (a kill quest).
 //! - `pick = { objects = { class = "scrolls", loot = true } }`: an object type of that item class,
@@ -26,6 +27,7 @@
 use super::Content;
 use super::campaign::ours;
 use super::creature::CreatureId;
+use super::danger;
 use super::data_line::QUEST_TEXTS;
 use super::dialogue::{ID_SHAPE, is_id};
 use super::dialogue_line::DIALOGUE_FORMS;
@@ -225,10 +227,17 @@ impl Content {
         by_campaign
     }
 
-    /// Whether branch `branch`'s population holds creature type `creature`.
+    /// Whether creature type `creature` is of branch `branch`'s population and weighs something
+    /// at the danger of one of its floors: one that comes only out of its depth is hardly met.
     fn lives_in(&self, branch: &str, creature: CreatureId) -> bool {
-        (self.dungeon(branch).and_then(|d| d.spawning.as_ref()))
-            .is_some_and(|s| s.population.contains(&self.family(creature)))
+        let kind = self.family(creature);
+        (self.dungeon(branch).into_iter())
+            .flat_map(|d| d.folk())
+            .filter(|(.., s)| s.population.contains(&kind))
+            .any(|(rule, depth, s)| {
+                let drawn = self.draw_candidates(&[kind], &BTreeSet::new(), &s.odds);
+                (drawn.iter()).any(|&c| rule.dangers(depth).any(|d| danger::weighs(c, d)))
+            })
     }
 }
 

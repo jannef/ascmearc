@@ -35,7 +35,7 @@ check over the snapshots all of them read.
   file outside the crates (`assets/`, `mods/`, `tests/`, ...) runs everything.
 
 The other jobs, and some steps of `Linux (wiki, smoke, golden)`, run only when the PR touches
-what they read: each is a file pattern in the `What changed` job of `.github/workflows/ci.yml`,
+what they read (the release configuration: what it alone checks): each is a file pattern in the `What changed` job of `.github/workflows/ci.yml`,
 the one list. A skipped job counts as passing. The vast level, docs-check, hygiene, and language
 checks run on every PR that builds. A run on `main` takes the whole
 workspace and every job (the web build and its smoke test there only), so a break the
