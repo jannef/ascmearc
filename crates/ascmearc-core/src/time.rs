@@ -104,13 +104,13 @@ impl fmt::Display for Duration {
     }
 }
 
-/// Parses a whole number with a unit: `s`, `m`, or `h` (case-insensitive), e.g. `90m`.
+/// Parses a whole number with a unit: `s`, `m`, `h`, or `d` (case-insensitive), e.g. `90m`.
 impl FromStr for Duration {
     type Err = String;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let bad = || format!("bad duration `{s}` (expected e.g. 30s, 10m, 1h)");
-        let split = s.len().checked_sub(1).ok_or_else(bad)?;
+        let bad = || format!("bad duration `{s}` (expected e.g. 30s, 10m, 1h, 2d)");
+        let (split, _) = s.char_indices().next_back().ok_or_else(bad)?;
         let (number, unit) = s.split_at(split);
         if number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) {
             return Err(bad());
@@ -120,6 +120,7 @@ impl FromStr for Duration {
             "s" | "S" => 1,
             "m" | "M" => MINUTE,
             "h" | "H" => HOUR,
+            "d" | "D" => DAY,
             _ => return Err(bad()),
         };
         n.checked_mul(scale).map(Duration).ok_or_else(bad)
@@ -446,12 +447,14 @@ mod tests {
             assert_eq!(d.to_string().parse(), Ok(d), "{d}");
         }
         assert_eq!("1H".parse(), Ok(Duration::hours(1)));
+        assert_eq!("2d".parse(), Ok(Duration::hours(48)));
         assert_eq!(Duration::minutes(90).to_string(), "90m");
         for bad in [
             "",
             "h",
             "1",
-            "1d",
+            "8ö",
+            "30м",
             "-1h",
             "1.5h",
             "+1h",

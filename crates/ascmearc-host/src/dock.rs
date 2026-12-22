@@ -3,7 +3,7 @@
 //! system to find, and a window has no icon there, so the application is told its picture.
 //! The Dock and the app switcher show it for as long as the process runs.
 //!
-//! This is the engine's one `unsafe` block (the crate's lints deny any other): AppKit's
+//! This is the crate's one `unsafe` block (its lints deny any other): AppKit's
 //! setter is marked unsafe because the binding cannot tell whether it takes `nil`.
 
 use super::Icon;

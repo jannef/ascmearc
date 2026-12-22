@@ -112,8 +112,41 @@ pub enum Generator {
 
 impl Generator {
     /// What its parameters must agree on: a range's least at most its most, a drawn list not
-    /// empty.
+    /// empty, and no 0 where the builder divides or steps by it or needs one to start from.
     pub(super) fn check(&self) -> Result<(), String> {
+        let zero = match self {
+            Generator::Caves(p) => vec![
+                ("seeds", p.seeds < 1),
+                ("tip_weight", p.tip_weight < 1),
+                ("lamp_block", p.lamp_block < 1),
+            ],
+            Generator::Tunnels(p) => vec![
+                (
+                    "cavern_kinds",
+                    (p.cavern_kinds.iter()).any(|(_, x, y)| x.0.min(y.0) < 1),
+                ),
+                ("zone", p.zone.0.min(p.zone.1) < 1),
+                ("fill_per", p.fill_per < 1),
+                ("min_cavern", p.min_cavern < 1),
+                ("min_caverns", p.min_caverns < 1),
+                ("bend_segment", p.bend_segment < 1),
+                ("lamp_block", p.lamp_block < 1),
+            ],
+            Generator::Passage(p) => {
+                vec![("leg", p.leg.0 < 1), ("lamp_block", p.lamp_block < 1)]
+            }
+            Generator::Mines(p) => vec![
+                ("chamber_area", p.chamber_area < 1),
+                ("hollow_area", p.hollow_area < 1),
+                ("lamp_every", p.lamp_every < 1),
+                ("lava_share", p.lava_share < 1),
+            ],
+            Generator::Tower(p) => vec![("least_side", p.least_side < 1)],
+            _ => vec![],
+        };
+        if let Some((field, _)) = zero.iter().find(|(_, zero)| *zero) {
+            return Err(format!("`{field}` is at least 1"));
+        }
         match self {
             Generator::Passage(p) if p.random_vaults[0] > p.random_vaults[1] => {
                 Err("`random_vaults` is [fewest, most]".into())
@@ -121,8 +154,10 @@ impl Generator {
             Generator::Tunnels(p) if p.cavern_kinds.is_empty() => {
                 Err("`cavern_kinds` names at least one kind".into())
             }
-            Generator::Caves(p) if p.seeds == 0 || p.tip_weight == 0 => {
-                Err("`seeds` and `tip_weight` are at least 1".into())
+            // Past about 86 the halves of a bent tunnel can be longer than the whole, without end.
+            Generator::Tunnels(p) if !(0..=65).contains(&p.bend) => Err("`bend` is 0 to 65".into()),
+            Generator::Minster(p) if p.grains.is_empty() || p.grains.iter().any(|g| g[0] < 1) => {
+                Err("`grains` gives at least one range, each from 1 or more".into())
             }
             Generator::Caves(p)
                 if p.growth == Growth::Branching && p.cover > MAX_BRANCHING_COVER =>
@@ -262,6 +297,20 @@ impl GeneratorDefaults {
                 ramp.check_percent()
                     .map_err(|m| format!("[{kind}] {field}: {m}"))?;
             }
+        }
+        // Checked here too, so the error names this file and not the branch that reads it.
+        for spec in [
+            GeneratorSpec::Rooms(RoomsOver::default()),
+            GeneratorSpec::Caves(CavesOver::default()),
+            GeneratorSpec::Tunnels(TunnelsOver::default()),
+            GeneratorSpec::Passage(PassageOver::default()),
+            GeneratorSpec::Minster(MinsterOver::default()),
+            GeneratorSpec::Mines(MinesOver::default()),
+            GeneratorSpec::Tower(TowerOver::default()),
+            GeneratorSpec::Castle(CastleOver::default()),
+        ] {
+            (spec.resolve(&defaults, (0, 0)).check())
+                .map_err(|m| format!("[{}] {m}", spec.kind().name()))?;
         }
         Ok(defaults)
     }
@@ -1015,17 +1064,7 @@ pub struct CastleRole {
     pub effect: Option<Ref<super::RoomEffectDef>>,
     /// Else (or with no effect) the furniture stood along its walls (`mapgen/dress.rs`).
     #[serde(default)]
-    pub furniture: Option<Furniture>,
-}
-
-/// Pieces of a terrain stood along a room's walls: one per `per_cells` floor cells, at least one
-/// and at most `most` (as a room effect's `dressing`).
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Furniture {
-    pub terrain: Ref<super::TerrainDef>,
-    pub per_cells: u16,
-    pub most: u8,
+    pub furniture: Option<super::Dressing>,
 }
 
 /// A castle floor's parameters: [`CastleSpec`] with its ramp read at the floor's place.
@@ -1064,6 +1103,9 @@ impl CastleSpec {
                     "role `{}`: `count` and `depth` are [least, most], `depth` to 100",
                     r.id
                 ));
+            }
+            if let Some(furniture) = &r.furniture {
+                (furniture.check()).map_err(|m| format!("role `{}`: furniture: {m}", r.id))?;
             }
         }
         Ok(())
@@ -1169,5 +1211,42 @@ mod tests {
         let bad = text.replace("flood = [10, 85]", "flood = [10, 185]");
         let err = parse(&bad).unwrap_err();
         assert!(err.contains("[minster] flood: 0 to 100"), "{err}");
+    }
+
+    #[test]
+    fn a_number_its_builder_cannot_build_with_is_refused() {
+        use crate::test_support::refused;
+        let least = |field: &str| format!("`{field}` is at least 1");
+        for (field, given, zero) in [
+            ("lamp_block", "16", "0"),
+            ("cavern_kinds", "[[40, [3, 5]", "[[40, [0, 5]"),
+            ("zone", "[14, 9]", "[14, 0]"),
+            ("fill_per", "2", "0"),
+            ("min_cavern", "8", "0"),
+            ("min_caverns", "3", "0"),
+            ("bend_segment", "5", "0"),
+            ("leg", "[7, 14]", "[0, 0]"),
+            ("chamber_area", "80", "0"),
+            ("hollow_area", "300", "0"),
+            ("lamp_every", "12", "0"),
+            ("lava_share", "5", "0"),
+            ("least_side", "3", "-1"),
+        ] {
+            let [from, to] = [given, zero].map(|v| format!("\n{field} = {v}"));
+            refused(&[("generators", &from, &to, &least(field))]);
+        }
+        let grains = "grains = [[3, 6], [4, 9], [6, 14]]";
+        let dressing = "furniture: per_cells and most are at least 1";
+        refused(&[
+            ("generators", grains, "grains = []", "`grains`"),
+            ("generators", grains, "grains = [[-9, 6]]", "`grains`"),
+            ("generators", "bend = 50", "bend = 100", "`bend`"),
+            ("generators", "per_cells = 14", "per_cells = 0", dressing),
+            ("generators", "14, most = 2", "14, most = 0", dressing),
+        ]);
+        let branch = "campaigns/showcase/data/dungeons/showcase.toml";
+        let growth = "growth = \"branching\"";
+        let dark = format!("{growth}, lamp_block = 0");
+        refused(&[(branch, growth, &dark, &least("lamp_block"))]);
     }
 }

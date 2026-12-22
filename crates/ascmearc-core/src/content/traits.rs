@@ -203,7 +203,7 @@ struct TraitIdRow {
 impl Traits {
     /// The registry of `data/traits/`; empty without the folder (a fixture that names no trait).
     pub(super) fn load(files: &ContentFiles) -> Result<Self, ContentError> {
-        let ids = load_table(files, "traits", |f: TraitIds| f.traits)?;
+        let mut ids = load_table(files, "traits", |f: TraitIds| f.traits)?;
         let Some(&(first, _)) = ids.first() else {
             return Ok(Self::default());
         };
@@ -217,13 +217,14 @@ impl Traits {
         // The rules' traits take their own places; the rest follow in path order.
         let mut defs = Table::<TraitDef>::default();
         for (_, name) in Trait::ALL {
-            let (path, _) = ids.iter().find(|(_, s)| s.id == *name).ok_or_else(|| {
-                ContentError::new(first, format!("the rules' trait `{name}` has no file"))
-            })?;
-            defs.name(path, name)?;
+            if !ids.iter().any(|(_, s)| s.id == *name) {
+                let m = format!("the rules' trait `{name}` has no file");
+                return Err(ContentError::new(first, m));
+            }
         }
-        let named = |id: &str| Trait::ALL.iter().any(|(_, name)| *name == id);
-        for (path, row) in ids.iter().filter(|(_, s)| !named(&s.id)) {
+        let rules = |id: &str| Trait::ALL.iter().position(|(_, name)| *name == id);
+        ids.sort_by_key(|(_, s)| rules(&s.id).unwrap_or(Trait::ALL.len()));
+        for (path, row) in &ids {
             defs.name(path, &row.id)?;
         }
         if ids.len() > MOST {

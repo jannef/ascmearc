@@ -190,7 +190,8 @@ fn expand(text: &str) -> Result<Timeline, TestCaseError> {
 fn check_invariants(t: &Timeline) -> Result<(), TestCaseError> {
     for v in &t.voices {
         for pair in v.items.windows(2) {
-            prop_assert!(pair[0].at <= pair[1].at, "sorted");
+            let [a, b] = [&pair[0], &pair[1]].map(|i| (i.layer, i.at));
+            prop_assert!(a <= b, "sorted");
         }
         for item in &v.items {
             prop_assert!(item.at >= Time::ZERO && item.length.is_positive());

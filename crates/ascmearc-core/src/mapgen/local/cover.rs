@@ -20,7 +20,7 @@ use super::fields::Fields;
 use super::land::{Claim, Land};
 use super::noise::Quantiles;
 use super::ports::Port;
-use crate::content::{LandKind, TerrainId};
+use crate::content::{LandKind, Landscape, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
@@ -180,6 +180,8 @@ pub(super) fn grow(
     // What the courses laid, the same in every land's growth.
     let laid = land.claim.clone();
     let open = |p: Pos| laid[p] != Claim::Fixed;
+    // One reading of the world fields for every land that grows here: the levels are the place's.
+    let fields = Fields::new(land, setting);
     let mut grown = Vec::new();
     for made in others {
         let mut copy = land.clone();
@@ -196,12 +198,7 @@ pub(super) fn grow(
                     copy.terrain[p] = ground;
                 }
                 copy.ground = ground;
-                let theirs = Setting {
-                    landscape,
-                    ground,
-                    ..setting.clone()
-                };
-                grow_as(&mut copy, &theirs, (def.kind, ports), rng);
+                grow_as(&mut copy, &fields, (landscape, def.kind, ports), rng);
             }
             Made::Rock => {
                 for p in land.cells().filter(|p| mine(*p) && field_open(land, *p)) {
@@ -211,7 +208,7 @@ pub(super) fn grow(
         }
         grown.push((made, copy));
     }
-    grow_as(land, setting, (kind, ports), rng);
+    grow_as(land, &fields, (setting.landscape, kind, ports), rng);
     for (made, copy) in grown {
         for p in land.cells().filter(|p| lands[*p] == Some(made) && open(*p)) {
             land.terrain[p] = copy.terrain[p];
@@ -232,6 +229,11 @@ pub(super) fn grow(
     for p in shallow {
         land.set_by_field(p, land.kit.water);
     }
+    // Nor does a land's deep water cut off another's cells: its own growth never saw them.
+    let left: Vec<Pos> = (land.cells())
+        .filter(|p| open(*p) && land.get(*p) == Some(deep))
+        .collect();
+    super::fen::reach_islands(land, &left);
     // Farmland's gates, once every land's cells are in (`farm.rs`).
     let content = land.content;
     let kind_at = |p: Pos| match lands[p] {
@@ -249,20 +251,24 @@ pub(super) fn grow(
     }
 }
 
-/// Grows the land the way of its generator `kind` (woods' trails and a fen's dry ways ending at
+/// Grows `landscape` the way of its generator `kind` (woods' trails and a fen's dry ways ending at
 /// the way `ports`), and reeds along the shores of still water.
-fn grow_as(land: &mut Land, setting: &Setting, (kind, ports): (LandKind, &[Port]), rng: &mut Rng) {
-    let fields = Fields::new(land, setting);
+fn grow_as(
+    land: &mut Land,
+    fields: &Fields,
+    (landscape, kind, ports): (Landscape, LandKind, &[Port]),
+    rng: &mut Rng,
+) {
     let fen = matches!(kind, LandKind::Fen(_));
     if !fen {
-        pools(land, &fields);
+        pools(land, fields);
     }
-    crags(land, &fields);
+    crags(land, fields);
     match kind {
-        LandKind::Open(open) => super::open::grow(land, &fields, setting, open),
-        LandKind::Woods(woods) => super::woods::grow(land, &fields, &woods, ports, rng),
-        LandKind::Terraces(terraces) => super::terraces::grow(land, &fields, terraces),
-        LandKind::Fen(levels) => super::fen::grow(land, &fields, &levels, ports),
+        LandKind::Open(open) => super::open::grow(land, fields, landscape, open),
+        LandKind::Woods(woods) => super::woods::grow(land, fields, &woods, ports, rng),
+        LandKind::Terraces(terraces) => super::terraces::grow(land, fields, terraces),
+        LandKind::Fen(levels) => super::fen::grow(land, fields, &levels, ports),
         LandKind::Fields(farm) => super::farm::grow(land, farm),
     }
     if !fen {

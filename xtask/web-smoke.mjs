@@ -20,6 +20,8 @@
 // (`--lang fi`) the settings are first written to show the game in it
 // (`ascmearc/settings.toml` in localStorage, `language = "<code>"` base64-encoded), the page
 // reloaded, and the same keys pressed: the screenshot shows the run in that language.
+// First of all, a start that fails: the page's `requestDevice` made to reject, the page must tell
+// the player and stay (it once reloaded for ever, #3863).
 // The script serves the build directory itself, so `cargo xtask web-smoke` and CI's job run the
 // same one command; the server, Chromium (its GPU flags, its end), and CDP are `web-driver.mjs`'s,
 // shared with the engine's own check (`engine-web-smoke.mjs`).
@@ -31,7 +33,20 @@ if (!profile) {
   process.exit(2);
 }
 const { url, logs, send, evaluate, key, screenshot, finish, fail, LOAD_MS } = await open({
-  chrome, dir, out, profile, ok: 'no errors logged; reload and Save and quit to menu both resumed the run' });
+  chrome, dir, out, profile, ok: 'no errors logged; reload and Save and quit to menu both resumed the run',
+  // The host's own word for the device the script refuses.
+  expected: [/no graphics device: /] });
+const { result: { identifier } } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+  sessionStorage.loads = Number(sessionStorage.loads ?? 0) + 1;
+  GPUAdapter.prototype.requestDevice = () => Promise.reject(new Error('refused by the smoke test'));` });
+await send('Page.navigate', { url });
+const told = () => evaluate("(document.querySelector('#message:not([hidden], .loading)')?.innerText ?? '')");
+for (const end = Date.now() + LOAD_MS; Date.now() < end && !(await told()); await sleep(250));
+await sleep(2000);   // a reload would come at once
+const [loads, message] = [await evaluate('sessionStorage.loads'), await told()];
+if (loads !== '1' || !message) fail(`a start with no graphics device: ${loads} page loads, and the page says "${message}"`);
+console.log(`a start with no graphics device: "${message.replace(/\s+/g, ' ')}"`);
+await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
 await send('Page.navigate', { url });
 await sleep(LOAD_MS);
 if (lang) {
