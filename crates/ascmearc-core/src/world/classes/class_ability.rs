@@ -39,11 +39,11 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Spent {
         if !active.aims_cell() {
-            self.say(Msg::new(msg::classes::AIMS_AT_NO_PLACE).role("id", Arg::id(active.id())));
-            return Spent::Nothing;
+            let why = Msg::new(msg::classes::AIMS_AT_NO_PLACE);
+            return self.refuse(why.role("id", Arg::id(active.id())));
         }
-        if !self.may_use_class(active) {
-            return Spent::Nothing;
+        if let Err(why) = self.may_use_class(active) {
+            return self.refuse(why);
         }
         match active {
             ClassActive::Sic => self.sic(at, events),
@@ -61,37 +61,8 @@ impl World {
         dir: Option<Dir>,
         events: &mut Vec<Event>,
     ) -> Spent {
-        if !self.may_use_class(active) {
-            return Spent::Nothing;
-        }
-        // One aimed at a cell asks where before anything is spent (`use_class_at` uses it).
-        if active.aims_cell() {
-            self.say(msg::classes::ASK_WHERE);
-            return Spent::Nothing;
-        }
-        let dir = match (active.aimed(), dir) {
-            (true, None) => {
-                self.say(msg::classes::WHICH_WAY);
-                return Spent::Nothing;
-            }
-            (_, dir) => dir,
-        };
-        // An aimed blow with nobody hostile there is refused before anything is spent, and so is
-        // a blow of the bare hand (Stunning strike, Quivering palm) with a weapon in hand.
-        if active == ClassActive::StepOfTheWind && !self.may_wind_step() {
-            return Spent::Nothing;
-        }
-        if active == ClassActive::Roundhouse && !self.may_roundhouse() {
-            return Spent::Nothing;
-        }
-        if let Some(dir) = dir.filter(|_| active.strikes())
-            && let Err(why) = self.hostile_toward(dir)
-        {
+        if let Err(why) = self.may_use_toward(active, dir) {
             return self.refuse(why);
-        }
-        if active.bare_handed() && self.state.player().weapon_item(&self.content).is_some() {
-            self.say(msg::classes::HANDS_NOT_FREE);
-            return Spent::Nothing;
         }
         // Its cost in an alternative resource, if it has one: what
         // `unavailable` checked is there to spend.
@@ -132,22 +103,45 @@ impl World {
         done
     }
 
-    /// Whether the player may use class active `active` now: they have it, and it is available
-    /// (said when not).
-    pub(in crate::world) fn may_use_class(&mut self, active: ClassActive) -> bool {
-        let content = self.content.clone();
+    /// Whether the player may use class active `active`, aimed `dir`, now; else why not, before
+    /// anything is spent.
+    fn may_use_toward(&self, active: ClassActive, dir: Option<Dir>) -> Result<(), Msg> {
+        self.may_use_class(active)?;
+        // One aimed at a cell asks where (`use_class_at` uses it).
+        if active.aims_cell() {
+            return Err(msg::classes::ASK_WHERE.into());
+        }
+        if active.aimed() && dir.is_none() {
+            return Err(msg::classes::WHICH_WAY.into());
+        }
+        match active {
+            ClassActive::StepOfTheWind => self.may_wind_step()?,
+            ClassActive::Roundhouse => self.may_roundhouse()?,
+            _ => {}
+        }
+        // An aimed blow needs somebody hostile there, and one of the bare hand (Stunning strike,
+        // Quivering palm) no weapon in hand.
+        if let Some(dir) = dir.filter(|_| active.strikes()) {
+            self.hostile_toward(dir)?;
+        }
+        if active.bare_handed() && self.state.player().weapon_item(&self.content).is_some() {
+            return Err(msg::classes::HANDS_NOT_FREE.into());
+        }
+        Ok(())
+    }
+
+    /// Whether the player may use class active `active` now: they have it, and it is available;
+    /// else why not.
+    pub(in crate::world) fn may_use_class(&self, active: ClassActive) -> Result<(), Msg> {
         let ability = Ability::Class(active);
         let me = self.state.player();
-        if !ability.had_by(me, &content) {
-            self.say(msg::classes::NO_SUCH_ABILITY);
-            return false;
+        if !ability.had_by(me, &self.content) {
+            return Err(msg::classes::NO_SUCH_ABILITY.into());
         }
-        if let Some(why) = ability.unavailable(me, &content) {
-            let refusal = self.unavailable_msg(why);
-            self.say(refusal);
-            return false;
+        match ability.unavailable(me, &self.content) {
+            Some(why) => Err(self.unavailable_msg(why)),
+            None => Ok(()),
         }
-        true
     }
 
     /// What the player is told when an ability they chose is unavailable for `why`.

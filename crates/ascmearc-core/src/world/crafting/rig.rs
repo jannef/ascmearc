@@ -323,8 +323,8 @@ impl World {
     /// `rig:ID:DIR`: the player begins to rig a trap of rig `name` on the cell `dir` of them
     /// (module docs), or is refused.
     pub(in crate::world) fn start_rig(&mut self, name: &str, dir: Option<Dir>) -> Spent {
-        if !self.may_use_class(ClassActive::Rig) {
-            return Spent::Nothing;
+        if let Err(why) = self.may_use_class(ClassActive::Rig) {
+            return self.refuse(why);
         }
         let content = self.content.clone();
         let rules = content.rigs();
