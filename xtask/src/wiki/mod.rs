@@ -101,7 +101,7 @@ mod templates;
 mod terrain;
 mod traps;
 mod uniques;
-mod util;
+pub(crate) mod util;
 mod vision;
 mod weapon_abilities;
 mod weapon_skills;
@@ -283,6 +283,10 @@ fn generate(content: &Content) -> Vec<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::LazyLock;
+
+    /// Every generated file, by its name, made once for the tests that read it.
+    static GENERATED: LazyLock<Vec<(String, String)>> = LazyLock::new(|| generate(util::builtin()));
 
     /// `text` with links to wiki pages as their text (`[Spears](weapon-skills.md#...)` is
     /// `Spears`), as a reader reads it.
@@ -317,8 +321,8 @@ mod tests {
     /// in its one page.
     #[test]
     fn every_class_page_includes_its_table_once() {
-        let content = ascmearc_assets::content().expect("content loads");
-        let table = talents::class_levels(&content);
+        let content = util::builtin();
+        let table = talents::class_levels(content);
         let overview = std::fs::read_to_string(workspace_root().join("wiki/src/classes.md"))
             .expect("classes.md");
         assert!(!overview.contains("{{#include generated/class-levels.md"));
@@ -350,8 +354,8 @@ mod tests {
     /// Only a status with a light (data/status/) says it sheds one.
     #[test]
     fn only_statuses_with_a_light_shed_one() {
-        let content = ascmearc_assets::content().expect("content loads");
-        let table = healing::status_effects(&content);
+        let content = util::builtin();
+        let table = healing::status_effects(content);
         let rows = (table.lines()).filter(|l| l.starts_with("| <a id="));
         assert_eq!(rows.count(), content.status_defs().len());
         for def in content.status_defs() {
@@ -375,8 +379,7 @@ mod tests {
     /// Rows that define a term carry the anchor prose links to (`wiki/TERMS.md`).
     #[test]
     fn rows_have_anchors() {
-        let content = ascmearc_assets::content().expect("content loads");
-        let files = generate(&content);
+        let files = &*GENERATED;
         let text = |name: &str| &files.iter().find(|(n, _)| n == name).expect("file").1;
         assert!(text("traps.md").contains("| <a id=\"trap-pit\"></a>Pit `^` |"));
         assert!(text("status-effects.md").contains("| <a id=\"status-bleeding\"></a>Bleeding |"));
@@ -390,8 +393,8 @@ mod tests {
     /// What systems have affixes: every affix a row.
     #[test]
     fn the_systems_table_has_every_affix() {
-        let content = ascmearc_assets::content().expect("content loads");
-        let table = magic::systems(&content);
+        let content = util::builtin();
+        let table = magic::systems(content);
         let rows = table.lines().filter(|l| l.starts_with("| ")).count() - 1;
         assert_eq!(rows, content.affixes().all().len(), "{table}");
     }
@@ -402,8 +405,8 @@ mod tests {
     fn the_story_tables_list_every_line() {
         // Every line of every chapter of a story in the Ascmearc in its chapter's table, its
         // effects exact; the tiers' odds as the data has them.
-        let content = ascmearc_assets::content().expect("content loads");
-        let files = generate(&content);
+        let content = util::builtin();
+        let files = &*GENERATED;
         let text = |name: &str| {
             let file = format!("background-{name}.md");
             (files.iter().find(|(n, _)| *n == file))
@@ -468,7 +471,6 @@ mod tests {
 
     #[test]
     fn tables_are_deterministic() {
-        let content = ascmearc_assets::content().expect("content loads");
-        assert_eq!(generate(&content), generate(&content));
+        assert_eq!(*GENERATED, generate(util::builtin()));
     }
 }

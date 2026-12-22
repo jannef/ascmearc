@@ -790,6 +790,14 @@ fn unused_ids(langs: &BTreeMap<String, LangFiles>) -> Vec<String> {
     };
     let mut source = String::new();
     collect_rs(&workspace_root().join("crates"), &mut source);
+    // Every `msg::<stem>::<NAME>` the code names, the whole name.
+    let named: BTreeSet<(&str, &str)> = (source.split("msg::").skip(1))
+        .filter_map(|rest| {
+            let (stem, name) = rest.split_once("::")?;
+            let end = name.find(|c: char| c != '_' && !c.is_alphanumeric());
+            Some((stem, &name[..end.unwrap_or(name.len())]))
+        })
+        .collect();
     let mut out = Vec::new();
     let mut report = Report::default();
     for (file, items) in parse_templates(ENGLISH, english, &mut report) {
@@ -797,11 +805,11 @@ fn unused_ids(langs: &BTreeMap<String, LangFiles>) -> Vec<String> {
             continue;
         };
         for name in items.keys() {
-            let constant = format!("msg::{stem}::{}", name.to_uppercase());
-            // The whole name: `X` is not said by `X_MORE`.
-            let whole = |rest: &str| !rest.starts_with(|c: char| c == '_' || c.is_alphanumeric());
-            if !source.split(&constant).skip(1).any(whole) {
-                out.push(format!("en: {file}/{name}: no code names `{constant}`"));
+            let constant = name.to_uppercase();
+            if !named.contains(&(stem, constant.as_str())) {
+                out.push(format!(
+                    "en: {file}/{name}: no code names `msg::{stem}::{constant}`"
+                ));
             }
         }
     }
@@ -1430,7 +1438,7 @@ mod tests {
         let mut langs = load(&workspace_root().join("assets/lang")).expect("loads");
         let english = langs.remove(ENGLISH).expect("English");
         let fi = langs.remove("fi").expect("Finnish");
-        let content = ascmearc_assets::content().expect("content");
+        let content = crate::wiki::util::builtin();
         for (restamp, edit) in [(false, unstamped as fn(&str) -> String), (true, zeroed)] {
             let mut edited = fi.clone();
             for text in edited.files.values_mut() {
