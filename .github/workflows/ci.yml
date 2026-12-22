@@ -28,7 +28,8 @@ jobs:
   # `packages` and `crate_dirs` are what `linux` clippies and tests: on a pull request the crates
   # its files touch and every workspace crate that depends on them (`affected-crates.sh`; `none`
   # when no crate reads what changed), on a push, a manual run, or if this
-  # job fails, the whole workspace (docs/dev/merging.md "CI on a pull request").
+  # job fails, the whole workspace (docs/dev/merging.md "CI on a pull request"). `core` says
+  # whether ascmearc-core is among them (its tests are the `core` job's) and `others` is the rest.
   # `build`, `wasm`, `deny`, `smoke`, `wiki`, and `abc` say whether the other jobs and steps have
   # anything to check on a pull request, from the files it touches: `true` on a push, a manual run, a PR that touches `.github/`, or one too big to list, and empty
   # (the job runs) if this job fails. Each pattern names what its job reads: widen it when the
@@ -41,6 +42,8 @@ jobs:
       web: ${{ steps.diff.outputs.web }}
       packages: ${{ steps.diff.outputs.packages }}
       crate_dirs: ${{ steps.diff.outputs.crate_dirs }}
+      core: ${{ steps.diff.outputs.core }}
+      others: ${{ steps.diff.outputs.others }}
       build: ${{ steps.diff.outputs.build }}
       wasm: ${{ steps.diff.outputs.wasm }}
       deny: ${{ steps.diff.outputs.deny }}
@@ -91,6 +94,13 @@ jobs:
               if [ -n "$files" ] && ! grep -Eqv "$prose" <<< "$files"; then web=false; fi
             fi
           fi
+          core=true
+          others="--workspace --exclude ascmearc-core"
+          if [ "$packages" != --workspace ]; then
+            others=${packages/-p ascmearc-core /}
+            if [ "$others" = "$packages" ]; then core=false; fi
+            others=${others:-none}
+          fi
           # `true` when a changed file matches $1 and not $2.
           hits() {
             kept=$(grep -Ev "${2:-^$}" <<< "$files") || true
@@ -108,6 +118,8 @@ jobs:
             echo "web=$web"
             echo "packages=$packages"
             echo "crate_dirs=$crate_dirs"
+            echo "core=$core"
+            echo "others=$others"
             # `Release configuration`.
             echo "build=$(hits "$build")"
             # `wasm32 check`: what a build reads, and clippy's configuration (it lints for wasm32).
@@ -125,10 +137,10 @@ jobs:
             echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music|tests/music/abcjs)/|^xtask/src/(abc_oracle|main)\.rs$')"
           } >> "$GITHUB_OUTPUT"
 
-  # The job's name is a required check of main's branch protection: renaming it means updating
-  # the protection in the same step.
+  # The lints, and every test but ascmearc-core's (`core`, beside this job). `linux-result` joins
+  # the two into the required check.
   linux:
-    name: Linux (fmt, clippy, test)
+    name: Lints and the other crates' tests
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
@@ -161,15 +173,77 @@ jobs:
       # Plain `cargo test`, not nextest: nextest runs every test in a process of its own, and each
       # re-parses the shared content, so the step took 21 min against about 13.5 (#1612).
       - name: Test
-        if: needs.changes.outputs.packages != 'none'
-        run: cargo test $PACKAGES --locked
+        if: needs.changes.outputs.others != 'none'
+        run: cargo test $OTHERS --locked
         env:
-          PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
+          OTHERS: ${{ needs.changes.outputs.others || '--workspace --exclude ascmearc-core' }}
           # insta lists every snapshot file a test reads here, for the orphan check (#1537).
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: insta-linux
+          path: ${{ runner.temp }}/insta-references.txt
+          if-no-files-found: ignore
+          overwrite: true
+
+  # ascmearc-core's tests in two halves of about equal time: the tests whose path holds `world::`,
+  # and, by the same word after `--skip`, every other one. So each test, a new module's too, is
+  # in exactly one half (#3917).
+  core:
+    name: Core tests (${{ matrix.skip && 'all but' || 'only' }} world)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.core != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        skip: ["", "--skip"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Test
+        run: |
+          cargo test --package ascmearc-core --locked -- ${{ matrix.skip }} world::
+        env:
+          INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: insta-core-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/insta-references.txt
+          if-no-files-found: ignore
+          overwrite: true
+
+  # The job's name is a required check of main's branch protection: renaming it means updating
+  # the protection in the same step. A skipped required check passes, so this job is skipped only
+  # when there is nothing to build; `always()` runs it, and fails it, when a part was cancelled.
+  linux-result:
+    name: Linux (fmt, clippy, test)
+    needs: [changes, linux, core]
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every part passed
+        run: |
+          echo "lints and other crates: $LINUX; core: $CORE (core to be tested: ${CORE_NEEDED:-unknown})"
+          [ "$LINUX" = success ]
+          [ "$CORE" = success ] || { [ "$CORE" = skipped ] && [ "$CORE_NEEDED" = false ]; }
+        env:
+          LINUX: ${{ needs.linux.result }}
+          CORE: ${{ needs.core.result }}
+          CORE_NEEDED: ${{ needs.changes.outputs.core }}
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: insta-*
+          path: ${{ runner.temp }}/insta
       - name: No orphan snapshot files
         if: needs.changes.outputs.packages != 'none'
-        run: .github/scripts/orphan-snapshots.sh "$RUNNER_TEMP/insta-references.txt" $CRATE_DIRS
+        run: |
+          mkdir -p "$RUNNER_TEMP/insta"
+          find "$RUNNER_TEMP/insta" -type f -exec cat {} + > "$RUNNER_TEMP/insta-references.txt"
+          .github/scripts/orphan-snapshots.sh "$RUNNER_TEMP/insta-references.txt" $CRATE_DIRS
         env:
           CRATE_DIRS: ${{ needs.changes.outputs.crate_dirs }}
 

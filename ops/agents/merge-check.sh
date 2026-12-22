@@ -24,8 +24,7 @@
 # conflict, it exits 1 ("behind main and conflicts: resolve by merging main"). A PR that main
 # overtakes during the CI wait, and that passes every other check, is updated the same way at the
 # end; after MERGE_CHECK_MAX_ROUNDS updates (default 5) it exits 1 instead. --no-wait reads CI
-# as it is instead of watching; without it, the script first waits for the required checks to appear (GitHub creates them a
-# little after a push), then watches them. MERGE_CHECK_APPEAR_TIMEOUT (seconds, default 300) limits
+# as it is instead of waiting for every required check to be reported and done. MERGE_CHECK_APPEAR_TIMEOUT (seconds, default 300) limits
 # each wait for GitHub to catch up: the checks, the new head after an update, its commit.
 # --allow-merge-only lets one file through the scope check that a merge resolution alone changed
 # (a reviewed compile fix the merge required, #2288); the reason is printed with it. Repeatable.
@@ -72,6 +71,11 @@ if [ -z "$LOCAL" ]; then
 APPEAR_TIMEOUT=${MERGE_CHECK_APPEAR_TIMEOUT:-300}
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner) || exit 1
 echo "== PR #$PR: $(gh pr view "$PR" --json title -q .title)"
+gh api "repos/$REPO/branches/main" -q .protection.required_status_checks.contexts > "$TMP/required.json" || exit 1
+read_checks() {
+  gh pr checks "$PR" --json name,bucket > "$TMP/checks.json" 2>/dev/null
+  [ -s "$TMP/checks.json" ] || echo '[]' > "$TMP/checks.json"
+}
 # GitHub moves refs/pull/N/head a little after the PR's head: fetch until the commit is here.
 fetch_head() { # <the PR's head commit>, and main
   local waited=0
@@ -121,29 +125,28 @@ update_if_behind() {
 }
 [ "$MERGE" = 1 ] && update_if_behind
 if [ "$WAIT" = 1 ]; then
-  # Right after a push GitHub has not created the check runs yet, and `gh pr checks --watch`
-  # returns at once with "no required checks reported": wait for them to appear first.
-  waited=0
-  until [ "$(gh pr checks "$PR" --required --json name 2>/dev/null | jq length 2>/dev/null)" -gt 0 ] 2>/dev/null; do
-    if [ "$waited" -ge "$APPEAR_TIMEOUT" ]; then
-      echo "   no required checks appeared in ${APPEAR_TIMEOUT}s"
-      break
-    fi
-    [ "$waited" = 0 ] && echo "   waiting for the required checks to appear (up to ${APPEAR_TIMEOUT}s)..."
-    sleep 15
-    waited=$((waited + 15))
-  done
+  # GitHub reports a check only once its job is created: a little after the push, and for a job
+  # that joins others (`Linux (fmt, clippy, test)`) only when they are done. So wait for every
+  # required check by name, and give up when nothing runs that could still bring a missing one.
   echo "   waiting for the required checks..."
-  gh pr checks "$PR" --required --watch --interval 30 >/dev/null 2>&1
+  idle=0
+  until read_checks; state=$(jq -r --slurpfile required "$TMP/required.json" '
+      map(select(.bucket == "pending").name) as $pending
+      | if ($required[0] - (map(.name) - $pending)) == [] then "done"
+        elif $pending != [] then "running" else "idle" end' "$TMP/checks.json")
+    [ "$state" = done ]; do
+    if [ "$state" = running ]; then idle=0; else idle=$((idle + 30)); fi
+    [ "$idle" -le "$APPEAR_TIMEOUT" ] || break
+    sleep 30
+  done
 fi
 echo "== CI"
-gh pr checks "$PR" --json name,bucket > "$TMP/checks.json" 2>/dev/null || echo '[]' > "$TMP/checks.json"
-gh pr checks "$PR" --required --json name > "$TMP/required.json" 2>/dev/null || echo '[]' > "$TMP/required.json"
-if [ "$(jq length "$TMP/required.json")" = 0 ]; then
-  fail "no required checks reported yet"
-fi
+read_checks
+while IFS= read -r name; do
+  fail "required check '$name' is not reported yet"
+done < <(jq -r --slurpfile required "$TMP/required.json" '$required[0] - map(.name) | .[]' "$TMP/checks.json")
 while IFS=$'\t' read -r bucket name; do
-  if jq -e --arg n "$name" 'any(.[]; .name == $n)' "$TMP/required.json" >/dev/null; then
+  if jq -e --arg n "$name" 'index($n)' "$TMP/required.json" >/dev/null; then
     case $bucket in
       pass|skipping) ok "$name: $bucket" ;;
       *) fail "required check '$name': $bucket" ;;

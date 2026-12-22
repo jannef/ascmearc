@@ -17,10 +17,16 @@ sections your job needs before opening a PR.
 
 ## CI on a pull request
 
-On a pull request, `Linux (fmt, clippy, test)` runs clippy, rustdoc, and the tests only for the crates the
+On a pull request, clippy, rustdoc, and the tests run only for the crates the
 PR changes and every workspace crate that depends on them (`.github/scripts/affected-crates.sh`;
 CI's `What changed` job logs the set). `cargo fmt` stays workspace-wide; the orphan-snapshot
 check looks only under the crates tested.
+
+The tests run in three jobs side by side: `Core tests (only world)` and `Core tests (all but
+world)`, two halves of ascmearc-core's by one name filter and its `--skip`, and `Lints and the
+other crates' tests`. The required `Linux (fmt, clippy, test)` only joins them: it fails unless
+each passed (core's may be skipped when the PR cannot affect core), then runs the orphan check over
+the snapshots all three read. When one half outgrows the other, change the filter in `ci.yml`.
 
 - A change to `Cargo.lock`, the root `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`,
   `.cargo/`, `.github/`, or `crates/workspace-hack/` runs everything.
