@@ -21,11 +21,12 @@ const REFUSED: &[(&str, &str)] = &[
     ("elementaal", "alkuhenki"),
 ];
 
-/// Words that hold a refused part and are right: slang's children, and the metal cobalt's adjective.
-const NOT_REFUSED: &[&str] = &["skide", "kobolttinen"];
+/// Parts of right words that hold a refused one: slang's children, the orchid, and the adjective of
+/// the metal cobalt in its cases.
+const NOT_REFUSED: &[&str] = &["skide", "orkide", "kobolttinen", "kobolttis"];
 
-/// The words Kotus puts outside the class rule: *suoloja*, and an agent noun of two vowel runs.
-const OWN_CLASS: &[&str] = &["suola", "hioja"];
+/// The words Kotus puts outside the class rule: *suoloja*, and agent nouns of two vowel runs.
+const OWN_CLASS: &[&str] = &["suola", "hioja", "saaja"];
 
 /// The forms that show a name as it is written or, with a capital, as a label: right anywhere.
 const AS_WRITTEN: &[&str] = &["bare", "name"];
@@ -37,7 +38,8 @@ pub fn text_problems(code: &str, template: &Template) -> Vec<String> {
     let mut out = Vec::new();
     for line in &lines {
         let ends = matches!(line.segments().last(), Some(Segment::Text(t)) if ends_sentence(t));
-        let mut starts = true; // whether a sentence starts here
+        let mut starts = true; // whether a sentence may start here
+        let mut surely = true; // and nothing else: speech and "…" may go on in lower case
         for segment in line.segments() {
             match segment {
                 Segment::Text(text) => {
@@ -45,6 +47,8 @@ pub fn text_problems(code: &str, template: &Template) -> Vec<String> {
                         out.extend(refused(text));
                     }
                     let said = !text.trim_matches(is_opening).is_empty();
+                    let ended = text.trim_end().ends_with(['.', '!', '?']);
+                    surely = ended || (surely && !said);
                     starts = ends_sentence(text) || (starts && !said);
                 }
                 Segment::Slot { role, form } if role != KEY_ROLE => {
@@ -54,14 +58,14 @@ pub fn text_problems(code: &str, template: &Template) -> Vec<String> {
                     if judged && capital && !starts && role != "spell" {
                         out.push(format!("`{{{role}:{form}}}`: a capital in mid-sentence"));
                     }
-                    if judged && !capital && starts && ends {
+                    if judged && !capital && surely && ends {
                         out.push(format!(
                             "`{{{role}:{form}}}`: the sentence starts without a capital"
                         ));
                     }
-                    starts = false;
+                    (starts, surely) = (false, false);
                 }
-                _ => starts = false,
+                _ => (starts, surely) = (false, false),
             }
         }
     }
@@ -104,7 +108,10 @@ pub fn check_finnish_words(files: &LangFiles, report: &mut Report) {
                 let last = written.rsplit(['|', '-']).next().unwrap_or(written);
                 let last = last.to_lowercase();
                 if let Some(right) = class_of(&last).filter(|right| *right != class) {
-                    problems.push(format!("\"{last}\" is class {right}, not {class}"));
+                    problems.push(format!(
+                        "\"{last}\" is class {right}, not {class} \
+                         (docs/dev/localization.md \"Finnish\", Classes)"
+                    ));
                 }
                 let (other, whose) = (classes.entry(last.clone()))
                     .or_insert_with(|| (class.to_string(), id.to_string()));
@@ -166,6 +173,8 @@ mod tests {
             "{who:The} falls. {who:They} rises. \"{who:The} is up!\"",
             "{came:bare}; you stop reading.",
             "{who:the} and more",
+            "\"Halt!\" {who:the} shouts.",
+            "You wait… {who:the} stirs.",
             "Equipment: {slot:Bare}",
             "Olet oppinut {spell:Acc}.",
             "Good day, {player:Name}.",
@@ -184,7 +193,13 @@ mod tests {
         ] {
             assert_eq!(refused(wrong).len(), 1, "{wrong}");
         }
-        for right in ["sen skidejä", "kobolttinen", "kristalli"] {
+        for right in [
+            "sen skidejä",
+            "orkideoita",
+            "kobolttisia",
+            "kobolttinen",
+            "kristalli",
+        ] {
             assert_eq!(refused(right), Vec::<String>::new(), "{right}");
         }
     }
