@@ -28,9 +28,7 @@ impl World {
         else {
             return Spent::Nothing;
         };
-        if let Some(&on) = self.state.player().effects.get(wrath.status) {
-            self.edit_player().effects.remove(wrath.status);
-            self.ended(player, &[on], events);
+        if !(self.end_statuses(player, &[wrath.status], events)).is_empty() {
             return Spent::NoTime;
         }
         self.afflict(player, wrath.status, 1, Some(player), events);

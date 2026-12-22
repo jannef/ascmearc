@@ -494,6 +494,19 @@ fn the_player_strikes_a_hostile_stepping_away_and_says_it_last() {
 }
 
 #[test]
+fn a_free_blow_keeps_the_lines_held_around_it() {
+    let mut w = world("######\n#....#\n#.@k.#\n#....#\n######\n");
+    arm(&mut w, "fb_axe");
+    let player = w.player_id();
+    let kobold = at(&w, 3, 2);
+    switch(&mut w, player, |f| f.opportunist = true);
+    w.action.held = Some(vec![crate::msg::health::BREAK_FREE.into()]);
+    assert!(w.step_away(kobold, Pos::new(4, 2), &mut Vec::new()));
+    assert!(!w.action.news.is_empty(), "the blow was struck");
+    assert_eq!(w.action.held.map(|held| held.len()), Some(1));
+}
+
+#[test]
 fn the_gatekeeper_strikes_a_hostile_stepping_up_beside_it() {
     let mut w = world("#######\n#.....#\n#.@.k.#\n#.....#\n#######\n");
     arm(&mut w, "fb_axe");

@@ -53,7 +53,7 @@ use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::rng::draw;
 use crate::stats::Stat;
-use crate::status::{Added, Effect};
+use crate::status::Added;
 use crate::time::{Duration, GameTime};
 use crate::world::combat::fight::Harm;
 use crate::world::health::fear::{Degrees, Fear};
@@ -215,7 +215,7 @@ impl World {
     /// `follows` it begins), and every disease (showing or not). Returns whether any did.
     pub(crate) fn cure(&mut self, id: ActorId, cure: &str, events: &mut Vec<Event>) -> bool {
         let content = self.content.clone();
-        let Some(actor) = self.state.actors.get_mut(&id) else {
+        let Some(actor) = self.state.actors.get(&id) else {
             return false;
         };
         let cures = |by: &[String]| by.iter().any(|c| c == cure);
@@ -227,13 +227,7 @@ impl World {
             .map(|i| i.disease)
             .filter(|&d| cures(&content.disease(d).cured_by))
             .collect();
-        let ended: Vec<Effect> = (cured.iter())
-            .filter_map(|&status| actor.effects.get(status).copied())
-            .collect();
-        for &status in &cured {
-            actor.edit(&content).effects.remove(status);
-        }
-        self.ended(id, &ended, events);
+        self.end_statuses(id, &cured, events);
         for &disease in &healed {
             self.end_disease(id, disease, events);
         }

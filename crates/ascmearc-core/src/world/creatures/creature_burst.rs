@@ -93,16 +93,7 @@ impl World {
         if !throes || level != self.state.current_level || self.state.death.is_some() {
             return;
         }
-        // Said meanwhile, held to join the news (unless a free blow holds it already).
-        let own = self.action.held.is_none();
-        if own {
-            self.action.held = Some(Vec::new());
-        }
-        self.go_off(id, at, creature, events);
-        if own {
-            let lines = self.action.held.take().unwrap_or_default();
-            self.action.news.extend(lines);
-        }
+        self.told_after(|w| w.go_off(id, at, creature, events));
     }
 
     /// The burst of creature `id`'s type `creature` goes off around `here` (module docs).

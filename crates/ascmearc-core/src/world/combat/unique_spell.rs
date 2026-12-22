@@ -113,16 +113,16 @@ impl World {
         let content = self.content.clone();
         let cast = Cast::by_power(bearer, &content, &power);
         // Said after the blow's own lines, as a kill's news is.
-        let outer = self.action.held.replace(Vec::new());
-        let me = &self.state.actors[&bearer];
-        if bearer == self.state.player {
-            self.say(msg::uniques::FLAMES_FROM_YOUR_SHIELD);
-        } else if self.perception.sees_actors_at(me.pos) {
-            let who = self.called_phrase(me);
-            self.say(Msg::new(msg::uniques::FLAMES_FROM_SHIELD).role("who", who));
-        }
-        self.spell_goes_off(&cast, (here, at), events);
-        let lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
+        let lines = self.aside(|w| {
+            let me = &w.state.actors[&bearer];
+            if bearer == w.state.player {
+                w.say(msg::uniques::FLAMES_FROM_YOUR_SHIELD);
+            } else if w.perception.sees_actors_at(me.pos) {
+                let who = w.called_phrase(me);
+                w.say(Msg::new(msg::uniques::FLAMES_FROM_SHIELD).role("who", who));
+            }
+            w.spell_goes_off(&cast, (here, at), events);
+        });
         self.action.news.extend(lines);
     }
 }

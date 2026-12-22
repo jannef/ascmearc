@@ -35,6 +35,7 @@ impl World {
         }
         let me = self.player_mut();
         let gone: Vec<Effect> = me.effects.iter().copied().collect();
+        // Not `ended`: risen whole, so no status `follows` what is gone.
         for e in &gone {
             me.edit(&content).effects.remove(e.status);
         }
@@ -45,6 +46,9 @@ impl World {
         }));
         // A form burned away gives back their own body (`world/health/form.rs`).
         self.reshape(player, None);
+        // A rage burned away takes its resource and a Tally's debt with it.
+        self.end_resources_of(player, &gone, events);
+        self.debt_forgiven(player);
         let me = self.player_mut();
         me.hp = me.max_hp();
         self.settle_stance(player);
@@ -97,6 +101,7 @@ impl World {
                 .get(status)
                 .is_some_and(|e| e.by == Some(holder));
             if held && Some(actor.id) != keep {
+                // Not `ended`: it is silent.
                 actor.edit(&self.content).effects.remove(status);
             }
         }

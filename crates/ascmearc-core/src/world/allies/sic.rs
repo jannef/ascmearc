@@ -135,6 +135,7 @@ impl World {
             e.severity
         });
         if left == 0 {
+            // Not `ended`: Savage has no form and nothing follows it.
             actor.edit(&self.content).effects.remove(status);
             events.push(Event::Status {
                 actor: attacker,

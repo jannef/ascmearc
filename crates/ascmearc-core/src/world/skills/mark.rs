@@ -112,6 +112,7 @@ impl World {
         let mut marks = self.standing_marks();
         marks.push(foe);
         let over = marks.len().saturating_sub(self.marks_held().max(1));
+        // Not `ended`, here and in `marks_left`: a mark is the player's aim, nothing its foe feels.
         for old in marks.drain(..over) {
             if let Some(actor) = self.state.actors.get_mut(&old) {
                 actor.edit(&self.content).effects.remove(status);
