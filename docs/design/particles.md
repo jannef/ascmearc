@@ -427,7 +427,7 @@ pub struct Particles {
 }
 ```
 
-`ParticleParams`: the clip rectangle (the map viewport), the framebuffer position and size
+`ParticleParams`: the framebuffer position and size
 of a level cell (so the camera's slide and a spell's shake move particles without resending
 anything), the level position of the mask's and the light's first texel, the atlas's slot
 grid, the glow gain (0 with the `glow` switch off), the spell darkening (`keep` and

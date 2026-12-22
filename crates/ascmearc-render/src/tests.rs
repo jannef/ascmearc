@@ -614,6 +614,38 @@ fn a_frost_over_a_flat_colour_is_that_colour_tinted() {
     }
 }
 
+/// A clip that covers no pixel draws nothing, and nothing after it is cut: the map and a tint,
+/// each with its clip empty or past the target's far corner, under a tint of the left half.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn an_empty_clip_draws_nothing() {
+    let Some(gpu) = gpu() else { return };
+    const SIZE: [u32; 2] = [8, 4];
+    let tint = |min, max, color| Tint {
+        clip: Rect { min, max },
+        color,
+        falloff: None,
+    };
+    let left = tint([0.0; 2], [4.0; 2], [0.0, 0.0, 1.0, 1.0]);
+    let expected = |rest: [u8; 4]| -> Vec<[u8; 4]> {
+        let pixel = |i| if i % 8 < 4 { [0, 0, 255, 255] } else { rest };
+        (0..32).map(pixel).collect()
+    };
+    for (min, max) in [([0.0; 2], [0.0; 2]), ([20.0; 2], [30.0; 2])] {
+        let mut white = painted(SIZE, |_, _| WHITE);
+        white.post.tints = vec![tint(min, max, [1.0, 0.0, 0.0, 1.0]), left];
+        assert_eq!(fresh(&gpu, &white, SIZE), expected(WHITE), "a tint {min:?}");
+        let mut unseen = painted(SIZE, |_, _| WHITE);
+        (unseen.map.params.clip_min, unseen.map.params.clip_max) = (min, max);
+        unseen.post.tints = vec![left];
+        assert_eq!(
+            fresh(&gpu, &unseen, SIZE),
+            expected(BLACK),
+            "the map {min:?}"
+        );
+    }
+}
+
 /// A frost across the edge between a black half and a white one blurs the edge inside its
 /// clip, and leaves it sharp outside, with bloom and without.
 #[test]

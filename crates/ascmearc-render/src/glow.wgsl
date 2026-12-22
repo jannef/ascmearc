@@ -85,7 +85,7 @@ fn vertex(@builtin(vertex_index) index: u32, glow: Instance) -> VertexOutput {
 }
 
 // The glow's glyph at the pixel (its halo and glints reach into the padding about its square):
-// coverage, halo, two glints. None outside the map's rectangle.
+// coverage, halo, two glints.
 fn glyph_texel(in: VertexOutput) -> vec4<f32> {
     let s = f32(params.glyph_slot);
     let pad = f32(params.glyph_pad);
