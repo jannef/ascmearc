@@ -6,7 +6,7 @@
 //! out of the engine's seam (docs/design/tui-client.md §4), and the snow over it ([`snowed`]).
 //! Mirrored on the GPU in `lighting.wgsl` and `console.wgsl`: change both together.
 
-use glam::Vec3;
+use glam::{IVec2, Vec3};
 
 /// Lowest exposure (linear) of visible terrain, so dim cells stay readable and a little brighter
 /// than remembered terrain. Mirrored in `lighting.wgsl`.
@@ -38,6 +38,32 @@ impl CellLight {
         saturation: 1.0,
         gain: 1.0,
     };
+}
+
+/// The sky's diffuse light on open ground against the direct beam's. Mirrored in
+/// `compose_light.wgsl`.
+pub const DIFFUSE: f32 = 0.1;
+
+/// The light of a solid cell, which has none of its own: the brightest open cell's seen beside a
+/// face it shows the viewer, who is `toward` it, or, with no such face, beyond the corner of the
+/// room they stand in; with none, no light, in its `own` saturation. `open` is the light of the
+/// open cell in sight that many cells from it. Mirrored in `compose_light.wgsl`'s `compose`.
+pub fn solid_light(
+    own: f32,
+    toward: IVec2,
+    open: impl Fn(IVec2) -> Option<CellLight>,
+) -> CellLight {
+    let toward = toward.signum();
+    let (dx, dy) = (toward.with_y(0), toward.with_x(0));
+    let (x, y) = (open(dx).is_some(), open(dy).is_some());
+    let beside = (-1..=1).flat_map(|k| [(x, dx.with_y(k)), (y, dy.with_x(k))]);
+    (beside.chain([(!x && !y, toward)]))
+        .filter_map(|(shown, d)| open(d).filter(|_| shown))
+        .max_by(|a, b| a.rgb.dot(LUMA).total_cmp(&b.rgb.dot(LUMA)))
+        .unwrap_or(CellLight {
+            saturation: own,
+            ..CellLight::DARK
+        })
 }
 
 /// How bright a surface under light `light` (one channel; 1.0 = fully lit) is relative to its
@@ -87,7 +113,7 @@ pub const SNOW_INK: f32 = 0.12;
 pub const TRODDEN_TINT: [f32; 3] = [0.70, 0.74, 0.82];
 pub const TRODDEN_COVER: f32 = 4.5;
 
-/// The snow on a cell, flat (the shader draws it per pixel, `console.wgsl`'s `snow_on`): the
+/// The snow on a cell, flat (the shader draws it per pixel, in `console.wgsl`'s fragment): the
 /// linear `fg` and `bg` under `snow`, the cell's bytes of it (`Cells::ground`: depth in 2 mm;
 /// 0 for a glyph standing out of it, 1 to 254 how deeply it is buried, 255 left whole; how far
 /// it is packed, which buries a glyph as deep and covers as its water would fresh), lit by

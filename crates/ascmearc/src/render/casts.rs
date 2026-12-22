@@ -93,21 +93,26 @@ fn bare(view: &PerceptionView<'_>, p: Pos) -> bool {
     view.objects(p).is_empty() && view.chest_at(p).is_none()
 }
 
-/// Whether the game's shadow on `p` from the sky (whose shadow per unit of height is `shadow`)
-/// is drawn as it is, whole cells: some cell toward the sun that shades `p` by the game's rule
-/// (`Sunlight::compute`) is known to cast a box, or a glyph off the grid the GPU draws (where
-/// `drawn` is false: the GPU finds no caster there), or none known casts its glyph (a cause the
-/// player has not seen). Where only glyphs on the grid cast it the GPU draws their shapes.
-pub fn shaded_whole(
+/// How the casters the player knows shade the ground of `p`, a cell seen, from the sky (whose
+/// shadow per unit of height is `shadow`) by the game's rule (`Sunlight::compute`), whatever
+/// stands on it. `Some(true)`: whole cells, as one of them casts a box, or a glyph off the grid the
+/// GPU draws (where `drawn` is false: the GPU finds no caster there). `Some(false)`: only glyphs on
+/// the grid, whose shapes the GPU draws. `None`: none does.
+pub fn ground_shade(
     view: &PerceptionView<'_>,
     hidden: &[HiddenCaster],
     p: Pos,
     shadow: [i16; 2],
     drawn: impl Fn(Pos) -> bool,
-) -> bool {
-    let own = caster(view, hidden, p).map_or(0, |c| c.height);
+) -> Option<bool> {
+    let CellView::Visible(terrain) = view.cell(p) else {
+        return None;
+    };
+    let def = view.content().terrain(terrain);
+    let ground = def.ground.filter(|_| def.stands_up());
+    let own = ground.map_or(def.height, |g| view.content().terrain(g).height);
     let steps = ShadowSteps::new(shadow, view.content().tallest_terrain());
-    let mut shaped = false;
+    let mut shaped = None;
     for (k, (dx, dy)) in steps.enumerate() {
         let q = Pos::new(p.x - dx, p.y - dy);
         let Some(c) = caster(view, hidden, q) else {
@@ -115,10 +120,10 @@ pub fn shaded_whole(
         };
         if c.height > own && k < ShadowSteps::new(shadow, c.height - own).len() {
             if c.glyph_height == 0 || !bare(view, q) || !drawn(q) {
-                return true;
+                return Some(true);
             }
-            shaped = true;
+            shaped = Some(false);
         }
     }
-    !shaped
+    shaped
 }
