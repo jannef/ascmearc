@@ -178,7 +178,7 @@ see [Spell rules](spell-rules.md)), a spell or lesson gone wrong ([Miscasts](mis
 
 **Where you land.** Any cell you could stand on: a trap, ice, a room still walled up, anywhere.
 Nothing checks whether you can walk out again. Swapped with a ghost inside a wall, or with a flyer
-over deep water, you come down on the nearest free cell instead.
+over deep water, you come down on the nearest free cell you could have walked to instead.
 
 **Landing on someone.** If a creature stands where you come down, you are set down on the nearest
 free cell beside it instead, and both of you are hurt: each loses a share of its own maximum

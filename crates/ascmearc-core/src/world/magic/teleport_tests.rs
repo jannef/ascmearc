@@ -175,3 +175,22 @@ fn a_teleport_onto_a_cell_one_may_not_stand_on_lands_on_the_nearest_one_may() {
         assert_eq!(w.state.actors[&other].pos, there, "{kind}: back");
     }
 }
+
+#[test]
+fn a_teleport_into_a_wall_never_lands_behind_it() {
+    let mut w = start(HALL_CONTENT.clone(), 1);
+    let (player, here) = (w.state.player, w.player_pos());
+    let wall = w.content().terrain_id("wall").expect("a wall");
+    // A wall right across the hall, the player east of it: row order alone would pick the west.
+    let there = Pos::new(here.x + 5, here.y);
+    let across: Vec<Pos> = (w.state.current().margin().cells())
+        .filter(|p| p.x == there.x)
+        .collect();
+    for p in across {
+        w.set_terrain(p, wall);
+    }
+    stand_at(&mut w, Pos::new(there.x + 3, there.y));
+    assert!(w.lands_on(Pos::new(there.x - 1, there.y - 1)));
+    assert!(w.teleport(&[(player, there)], &mut Vec::new()));
+    assert_eq!(w.player_pos(), Pos::new(there.x + 1, there.y - 1));
+}

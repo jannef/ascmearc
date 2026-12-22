@@ -10,10 +10,10 @@
 //!   too, and every status that blocks a step (a hold, a web, a pin) ends.
 //! - **The landing**: any walkable cell in focus, traps and ice too, or one only the lander may
 //!   stand on (a ghost's wall, a flyer's deep water); sent to any other, it is set down on the
-//!   nearest free walkable cell. One that lands on a creature is set down on the nearest free cell
-//!   one could walk to from there (`travel.rs::free_cell_within`, in ring order: deterministic,
-//!   cascading past a crowd), and each of the two loses the rule's share of its own maximum hit
-//!   points, rounded up.
+//!   nearest free cell one could walk to from where it was (any, if there is none). One that lands
+//!   on a creature is set down on the nearest free cell one could walk to from there
+//!   (`travel.rs::free_cell_within`, in ring order: deterministic, cascading past a crowd), and
+//!   each of the two loses the rule's share of its own maximum hit points, rounded up.
 
 use crate::action::Event;
 use crate::content::{ActionKind, Trait};
@@ -22,6 +22,7 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::world::combat::fight::{Cause, Harm};
+use crate::world::levels::travel::walk_from;
 use crate::world::{ActorId, World};
 
 impl World {
@@ -31,7 +32,7 @@ impl World {
         let anchor = self.content.tuning().teleport.map(|t| t.anchor);
         let here = self.state.current();
         (self.state.actors.get(&id)).is_some_and(|a| {
-            here.record.no_teleport && a.level == here.record.id
+            a.level == here.record.id && here.record_at(a.pos).no_teleport
                 || anchor.is_some_and(|s| a.effects.has(s))
         })
     }
@@ -124,10 +125,14 @@ impl World {
             let to = match struck {
                 None if stands => Some(to),
                 Some(_) if stands => self.free_cell_within(&level, to, reach, |q| self.lands_on(q)),
-                // No walk leads out of a wall or a lake: the nearest cell, walk or none.
-                _ => (here.margin().cells())
-                    .filter(|&q| self.lands_on(q) && self.state.actor_at(&level, q).is_none())
-                    .min_by_key(|q| q.chebyshev(to)),
+                // No walk leads out of a wall or a lake: the nearest cell on the side they came
+                // from, so a swap never shuts them in behind the wall.
+                _ => {
+                    let walk = walk_from(here, &self.content, from);
+                    (here.margin().cells())
+                        .filter(|&q| self.lands_on(q) && self.state.actor_at(&level, q).is_none())
+                        .min_by_key(|&q| (walk.get(q) != Some(&true), q.chebyshev(to)))
+                }
             }
             .unwrap_or(from);
             // A creature goes on from where it lands (back to its post, if it had left one).
