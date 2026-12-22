@@ -10,7 +10,7 @@ You attack by moving into a hostile creature (see [Controls](controls.md)), whic
 You can also shoot or throw from afar with `t` (or `T`; see
 [Ranged combat](ranged.md)).
 
-Each attack trains the [weapon skill](weapon-skills.md) it uses and the [fighting style](fighting-styles.md) you fight in. Your
+Each attack that hits trains the [weapon skill](weapon-skills.md) it uses and the [fighting style](fighting-styles.md) you fight in. Your
 [values](weapon-skills.md#raising-a-weapon-skill) in them help you hit, hurt, and defend. With a [weapon in each hand](fighting-styles.md#two-weapons), an attack up close is a
 blow with each. Creatures fight each other and you by the same rules (see [Creatures](creatures.md)), and
 casters cast the same [spells](magic.md#the-spells) you do (see [Spells](creature-tricks.md#spells)).

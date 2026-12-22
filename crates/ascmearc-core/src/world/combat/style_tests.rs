@@ -10,7 +10,9 @@ use crate::combat::Category;
 use crate::content::{Grip, ObjectId, WeaponSkillId};
 use crate::equipment;
 use crate::replay::Replay;
-use crate::test_support::{CONTENT as BUILTIN, Rolled, Scene, rig_each, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, Rolled, Scene, rig_each, rig_hits, scene, started_to_hit,
+};
 use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
 
@@ -311,9 +313,8 @@ fn styles_train_only_in_their_configuration() {
     // A sword alone: duelist trains, sword and board does not.
     let mut w = yard();
     arm(&mut w, &["st_sword"]);
-    for _ in 0..5 {
-        w.apply(&Action::Move(Dir::E));
-    }
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
     assert!(training(&w, "duelist") != Trained::default());
     assert!(training(&w, "long_blades") != Trained::default());
     assert_eq!(training(&w, "sword_and_board"), Trained::default());
@@ -322,17 +323,15 @@ fn styles_train_only_in_their_configuration() {
     // With a buckler beside it: sword and board, not duelist.
     let mut w = yard();
     arm(&mut w, &["st_sword", "st_buckler"]);
-    for _ in 0..4 {
-        w.apply(&Action::Move(Dir::E));
-    }
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
     assert!(training(&w, "sword_and_board") != Trained::default());
     assert_eq!(training(&w, "duelist"), Trained::default());
     // A buckler alone is no style: the bare hand strikes, and trains unarmed only.
     let mut w = yard();
     arm(&mut w, &["st_buckler"]);
-    for _ in 0..4 {
-        w.apply(&Action::Move(Dir::E));
-    }
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
     assert!(training(&w, "unarmed") != Trained::default());
     let styles: Vec<_> = (w.state.player().weapon_skills.trained())
         .filter(|(s, _)| w.content().weapon_skills().skill(*s).is_style())
@@ -340,9 +339,8 @@ fn styles_train_only_in_their_configuration() {
     assert!(styles.is_empty(), "{styles:?}");
     // Bare fists outside a martial stance train no style; shots the marksman.
     let mut w = yard();
-    for _ in 0..3 {
-        w.apply(&Action::Move(Dir::E));
-    }
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
     assert!(training(&w, "unarmed") != Trained::default());
     let styles: Vec<_> = (w.state.player().weapon_skills.trained())
         .filter(|(s, _)| w.content().weapon_skills().skill(*s).is_style())
@@ -350,6 +348,7 @@ fn styles_train_only_in_their_configuration() {
     assert!(styles.is_empty(), "{styles:?}");
     let mut w = yard();
     arm(&mut w, &["st_crossbow", "st_bolt"]);
+    rig_hits(&mut w, "fire:3,2");
     w.apply(&parse_actions("fire:3,2").expect("a shot")[0]);
     assert!(training(&w, "marksman") != Trained::default());
 }
@@ -517,9 +516,8 @@ fn two_weapons_strike_twice_at_penalties_twin_blades_eases() {
     // style.
     let mut w = yard();
     arm(&mut w, &["st_sword", "st_dagger"]);
-    for _ in 0..4 {
-        w.apply(&Action::Move(Dir::E));
-    }
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
     for skill in ["long_blades", "daggers", "twin_blades"] {
         assert!(training(&w, skill) != Trained::default(), "{skill}");
     }
@@ -716,15 +714,15 @@ fn starting_styles_roll_from_their_own_stream_and_move_no_other_roll() {
 /// the world, and its replay.
 fn twin_blades() -> (Arc<Content>, World, Replay) {
     let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"st_sword\", \"st_dagger\"]\n";
-    let mut w = ground(YARD).level(pile).world();
+    let actions = "pickup equip:main_hand:a equip:off_hand:b move:E*2";
+    let mut w = started_to_hit(&ground(YARD).level(pile).world(), actions);
     let content = w.content().clone();
     let mut replay = Replay::new(&w);
-    let actions = "pickup equip:main_hand:a equip:off_hand:b move:E*2";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    // Every blow earns marks, hit or miss.
+    // Every hit earns marks.
     assert!(training(&w, "twin_blades") != Trained::default());
     (content, w, replay)
 }

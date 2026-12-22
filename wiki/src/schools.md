@@ -100,7 +100,7 @@ of its own:
   it.
 
 Every spell you cast with your own [mana](mana.md#how-much-mana-you-have) trains the style it was cast in,
-whether it lands or not, just as every blow trains its style. It earns **marks** toward the next
+whether it lands or not. (A blow trains its style only when it hits.) It earns **marks** toward the next
 rise: more when it lands, more against a strong foe, and fewer as your value rises. When you have
 enough marks the value rises by 10.
 

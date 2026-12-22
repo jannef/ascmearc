@@ -6,15 +6,16 @@ a bow, by throwing, with a staff, or in a martial stance with your fists.
 
 Each style is a skill like a [weapon skill](weapon-skills.md). It has a **value** (100 is a master),
 **marks** that grow it by [skill rolls](skills.md#improving-a-skill), and benefits that add to your weapon skill's. A style
-you have never fought in is not yours: your first attack in it gives it to you at 1.
+you have never fought in is not yours: your first hit in it gives it to you at 1.
 
 ## The styles
 
 {{#include generated/styles.md}}
 
-You train a style by fighting in it. Every attack you make while you hold your weapons its way
-earns marks in the style as well as in the weapon's own skill. The rules are the same: more for a
-hit, more against stronger opponents, and your level's rolls to spend on it, bigger for the
+You train a style by fighting in it. Every attack that hits while you hold your weapons its way
+earns marks in the style as well as in the weapon's own skill. A miss teaches neither. With a
+shield, every attack the shield stops teaches the style too, as much as a hit. The other rules are
+the same: more against stronger opponents, and your level's rolls to spend on it, bigger for the
 marks gathered (see [Raising a weapon skill](weapon-skills.md#raising-a-weapon-skill)). A [dagger](weapon-skills.md#weapon-skill-daggers) alone in your hand
 trains [Duelist](fighting-styles.md#style-duelist). The same dagger beside a sword trains [Twin Blades](fighting-styles.md#style-twin-blades). A shield alone is no style at
 all.

@@ -11,7 +11,7 @@ use crate::content::ObjectId;
 use crate::equipment;
 use crate::test_support::said;
 use crate::test_support::spoken;
-use crate::test_support::{Scene, drawing, scene};
+use crate::test_support::{Scene, drawing, rig_hits, scene};
 use crate::world::*;
 
 /// The bash with its chance, after a first blow that hit or not, its draw (`None`: it must not
@@ -364,6 +364,7 @@ fn a_riposte_trains_the_weapon_skill_as_any_blow() {
     let (mut w, _) = kobold_strikes(true, true);
     let blades = (w.content().weapon_skills().id("long_blades")).expect("a skill");
     let before = w.state.player().weapon_skills.get(blades);
+    rig_hits(&mut w, "wait");
     w.apply(&Action::Wait);
     assert!(w.state.player().weapon_skills.get(blades) != before);
 }
