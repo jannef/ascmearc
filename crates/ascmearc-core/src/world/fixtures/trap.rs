@@ -279,7 +279,7 @@ impl World {
         let blow = combat::strike(profile, &struck, &mut rng);
         // As in `resolve`: a unique armour's Negate (`negate.rs`) first, for nothing, then Diamond
         // soul's catch of a missile, for stamina (`ascetic.rs`).
-        let blow = self.negated(target, blow);
+        let blow = self.negated_trap(target, blow);
         let blow = self.caught_trap_shot(trap, target, source.1, blow, events);
         events.push(Event::TrapStruck {
             trap,

@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 
 use super::powers::{CombatPower, Moments, Ways};
+use crate::content::Trigger;
 use crate::object::Stack;
 use crate::test_support::{CONTENT, Noticed, beside};
 use crate::world::classes::class_active_tests::{reach, world};
@@ -78,11 +79,13 @@ fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
     note(&w);
     let either = Moments::HARM_DONE.and(Moments::HARM_TAKEN);
     let stated = [
+        ("Negate", Moments::AVERT, Ways::ANY),
         ("Catch", Moments::AVERT, Ways::MISSILE),
         ("Ring", Moments::LANDED, Ways::ANY),
         ("Pain", Moments::LANDED, Ways::ANY),
         ("Scars", Moments::LANDED, Ways::ANY),
         ("Triggered", Moments::default(), Ways::ANY),
+        ("Roar", Moments::on(Trigger::Kill), Ways::MELEE),
         ("Pickpocket", Moments::BEFORE_HARM, Ways::MELEE),
         ("Retaliation", Moments::WOUND_TAKEN, Ways::MELEE),
         ("Barbs", Moments::WOUND_TAKEN, Ways::MELEE),
