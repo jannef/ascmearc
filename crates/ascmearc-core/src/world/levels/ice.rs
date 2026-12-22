@@ -26,7 +26,7 @@
 //! its centre.
 
 use crate::action::{Event, SpellShape};
-use crate::chunk::{CHUNK, Chunk};
+use crate::chunk::Chunk;
 use crate::content::StatUse;
 use crate::content::required::FROST_BURST;
 use crate::content::{ActionKind, Climate, Content, Here, RoomEffectId, TerrainId, Trait};
@@ -175,15 +175,10 @@ impl LevelState {
                 }
             }
         }
-        // A chunk's ice lies in its columns (cells are ordered by x, then y).
         let columns = match place {
             Some(c) => {
-                let o = c.origin();
-                let first = Pos::new(o.x, i32::MIN);
-                (
-                    Bound::Included(first),
-                    Bound::Excluded(Pos::new(o.x + CHUNK, i32::MIN)),
-                )
+                let columns = c.columns();
+                (Bound::Included(columns.start), Bound::Excluded(columns.end))
             }
             None => (Bound::Unbounded, Bound::Unbounded),
         };
@@ -238,14 +233,10 @@ impl LevelState {
                     .filter(|(_, t)| froze_here(t))
                     .map(|(p, t)| (p, *t))
                     .collect(),
-                Some(c) => {
-                    let o = c.origin();
-                    (0..)
-                        .zip(self.terrain.chunk(c).unwrap_or_default())
-                        .filter(|(_, t)| froze_here(t))
-                        .map(|(i, t)| (Pos::new(o.x + i % CHUNK, o.y + i / CHUNK), *t))
-                        .collect()
-                }
+                Some(c) => (self.terrain.chunk(c).unwrap_or_default().iter().enumerate())
+                    .filter(|(_, t)| froze_here(t))
+                    .map(|(i, t)| (c.cell(i), *t))
+                    .collect(),
             };
             (water.into_iter())
                 .filter(|(p, _)| !self.ice.contains_key(p))

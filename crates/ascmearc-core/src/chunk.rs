@@ -5,6 +5,7 @@
 
 use crate::geom::Pos;
 use serde::{Deserialize, Serialize};
+use std::ops::Range;
 
 /// A chunk's side in cells: one square of the overworld map, and the widest level fits it.
 pub const CHUNK: i32 = 120;
@@ -40,6 +41,19 @@ impl Chunk {
         let i = p.y.rem_euclid(CHUNK) * CHUNK + p.x.rem_euclid(CHUNK);
         (Self::of(p), i as usize)
     }
+
+    /// The cell at index `i` of its row-major cells: [`Chunk::split`] undone.
+    pub(crate) const fn cell(self, i: usize) -> Pos {
+        let (o, i) = (self.origin(), i as i32);
+        Pos::new(o.x + i % CHUNK, o.y + i / CHUNK)
+    }
+
+    /// The range of a map by cell that holds its cells, and others of its columns (cells are
+    /// ordered by x, then y).
+    pub(crate) const fn columns(self) -> Range<Pos> {
+        let o = self.origin();
+        Pos::new(o.x, i32::MIN)..Pos::new(o.x + CHUNK, i32::MIN)
+    }
 }
 
 #[cfg(test)]
@@ -54,6 +68,7 @@ mod tests {
             Chunk::split(Pos::new(119, 119)),
             (Chunk::new(0, 0), CHUNK_CELLS - 1)
         );
+        assert_eq!(Chunk::new(1, 2).cell(1), Pos::new(121, 240));
         assert_eq!(Chunk::of(Pos::new(-1, 0)), Chunk::new(-1, 0));
         assert_eq!(Chunk::new(3, 2).origin(), Pos::new(360, 240));
     }
