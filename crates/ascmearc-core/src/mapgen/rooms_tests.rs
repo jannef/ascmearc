@@ -182,7 +182,7 @@ fn every_door_opens_onto_ground_a_vaults_entrances_too() {
     }
 }
 
-/// An empty canvas of 40 by 21, and a room on it with its floor where `floor` says.
+/// An empty canvas of 40 by 21.
 fn canvas() -> Canvas<'static> {
     let pal = Palette::resolve(&CONTENT).expect("palette");
     let depths = CONTENT.dungeon("depths").expect("depths");
@@ -190,6 +190,7 @@ fn canvas() -> Canvas<'static> {
     Canvas::new(&CONTENT, pal, (odds, None), Vec::new(), (40, 21))
 }
 
+/// A room on `canvas`, each corner of its floor cut off by `cut` cells.
 fn carved(canvas: &mut Canvas, (x, y, w, h): (i32, i32, i32, i32), cut: i32) -> Room {
     let room = Room {
         x,
