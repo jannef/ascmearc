@@ -62,9 +62,8 @@ impl World {
             self.bestow_gift(signature);
         }
         for _ in 0..rolls.rolls {
-            // The Profane took them (`profane_taken.rs`): the meal ends with them.
             if self.state.death.is_some() {
-                return;
+                break;
             }
             match self.draw_gift(rolls) {
                 Some(gift) => {
@@ -72,6 +71,10 @@ impl World {
                 }
                 None => self.say(msg::character::NOTHING_MORE_TAKES),
             }
+        }
+        // The Profane took them (`profane_taken.rs`): the meal ends with them, no deed of theirs.
+        if self.state.death.is_some() {
+            return;
         }
         self.player_did(Deed::EatProfane);
         // The band crossed, said now, before the hunger news: the meal
@@ -111,7 +114,8 @@ impl World {
     /// `replaces` names is taken away (each one's `undone` line), and it is taken with its `stat`
     /// handed out (its `line`, then "You are `<name>`."), and recorded for good. Whether it was
     /// taken. A gift ever had ([`World::had_gift`]) is refused, silently; excludes and races are
-    /// the pool's business ([`World::may_take_gift`]), not this.
+    /// the pool's business ([`World::may_take_gift`]), not this. The thirteenth ever had kills
+    /// (`profane_taken.rs`).
     pub(in crate::world) fn bestow_gift(&mut self, gift: TalentId) -> bool {
         let content = self.content.clone();
         let Some(def) = content.profane().gift(gift) else {

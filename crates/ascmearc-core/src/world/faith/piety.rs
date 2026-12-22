@@ -11,7 +11,7 @@
 //!   way; worship (`worship.rs`) adds a little, up to its cap.
 //! - **Nothing else moves it**: no time passing, no drift back toward the start (the owner,
 //!   2026-11-29). The dawn only counts as a deed: under the open sky, `dawn_sky`
-//!   ([`World::greet_dawn`], from `daily_stat_check`). No draw.
+//!   ([`World::greet_dawn`], `world/turn/dawn.rs`). No draw.
 //! - **The standing** ([`standing_of`]): the band of the score; `heard` for a faith that
 //!   notices nothing. Prayer reads it through `World::standing`.
 //!

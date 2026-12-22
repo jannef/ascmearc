@@ -27,7 +27,7 @@ impl World {
                 record.completed += 1;
             });
         self.say(Msg::new(msg::people::MARKED_DONE_DEV).role("quest", def.name_arg()));
-        Spent::Nothing
+        Spent::NoTime
     }
 
     /// Gives quest `id` as its giver would, with no words: active, a kill quest counting from
@@ -55,6 +55,6 @@ impl World {
             self.reveal_location(&reveal.location);
         }
         self.say(Msg::new(msg::people::GIVEN_DEV).role("quest", def.name_arg()));
-        Spent::Nothing
+        Spent::NoTime
     }
 }

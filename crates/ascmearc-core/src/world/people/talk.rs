@@ -391,7 +391,9 @@ impl World {
         match reply {
             Some(reply) => {
                 self.answer(id, reply, Some(topic.to_string()), events);
-                self.mark_rumoured_way(dialogue, topic);
+                if self.mark_rumoured_way(dialogue, topic) {
+                    return Spent::NoTime;
+                }
             }
             None => self.knows_nothing(id),
         }

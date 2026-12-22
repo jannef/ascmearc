@@ -588,7 +588,7 @@ fn expected_daily(w: &mut World) -> Vec<Stat> {
 }
 
 fn seconds_to_check(w: &World) -> u64 {
-    let next = w.state.next_stat_check.expect("a check scheduled");
+    let next = w.state.next_dawn;
     assert_eq!(u64::from(next.second_of_day()), DAWN, "at 06:00");
     next.seconds() - w.state.time.seconds()
 }
@@ -613,7 +613,7 @@ fn the_daily_check_comes_at_six_and_only_then() {
     for stat in Stat::ALL {
         set_marks(&mut w, stat, 120);
     }
-    let first = w.state.next_stat_check.expect("scheduled at the start");
+    let first = w.state.next_dawn;
     assert_eq!(first, w.state.time.next_at(DAWN));
     let to = seconds_to_check(&w);
     let training = w.state.training.clone();
@@ -640,8 +640,8 @@ fn the_daily_check_comes_at_six_and_only_then() {
     let news: Vec<_> = risen.iter().map(|&s| rise_said(s)).collect();
     assert!(said(&w).ends_with(&news), "{:?}", said(&w));
     assert_eq!(
-        w.state.next_stat_check,
-        Some(first + Duration::seconds(DAY)),
+        w.state.next_dawn,
+        first + Duration::seconds(DAY),
         "the next a day later"
     );
     // The rest of the day draws nothing.
@@ -697,7 +697,7 @@ fn a_rise_at_six_stops_a_rest() {
     let mut w = daily_world();
     set_stats(&mut w, 20);
     set_marks(&mut w, Stat::Strength, 60_000);
-    let next = w.state.next_stat_check.expect("scheduled");
+    let next = w.state.next_dawn;
     let mut expected = w.clone();
     let risen = expected_daily(&mut expected);
     assert_eq!(risen, [Stat::Strength], "near certain");
@@ -713,21 +713,21 @@ fn a_rise_at_six_stops_a_rest() {
 }
 
 #[test]
-fn the_next_check_is_saved() {
+fn the_next_dawn_is_saved() {
     let w = daily_world();
     let json = serde_json::to_string(&w.state).expect("json");
-    assert!(json.contains("next_stat_check"));
+    assert!(json.contains("next_dawn"));
     let restored: WorldState = serde_json::from_str(&json).expect("state");
-    assert_eq!(restored.next_stat_check, w.state.next_stat_check);
+    assert_eq!(restored.next_dawn, w.state.next_dawn);
 }
 
 #[test]
 fn a_dev_skip_passes_no_check() {
     let mut w = daily_world();
-    let next = w.state.next_stat_check.expect("scheduled");
+    let next = w.state.next_dawn;
     let training = w.state.training.clone();
     run(&mut w, "skip:24h");
     assert_eq!(w.state.training, training);
-    assert_eq!(w.state.next_stat_check, Some(w.state.time.next_at(DAWN)));
-    assert!(w.state.next_stat_check > Some(next));
+    assert_eq!(w.state.next_dawn, w.state.time.next_at(DAWN));
+    assert!(w.state.next_dawn > next);
 }
