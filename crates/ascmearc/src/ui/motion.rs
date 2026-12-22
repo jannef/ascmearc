@@ -129,7 +129,8 @@ impl Lunge {
     }
 }
 
-/// The lunges of a turn's `events`, seen at their `moments` from `now`: one for each melee attack (the last per actor).
+/// The lunges of a turn's `events`, seen at their `moments` from `now`: one for each melee attack
+/// (an actor's that begin together are one, the last).
 fn lunges(events: &[Event], moments: &[Moment], now: f32) -> Vec<Lunge> {
     let mut lunges: Vec<Lunge> = Vec::new();
     for (event, moment) in events.iter().zip(moments) {
@@ -141,13 +142,14 @@ fn lunges(events: &[Event], moments: &[Moment], now: f32) -> Vec<Lunge> {
             ..
         } = event
         {
-            lunges.retain(|l| l.actor != attacker);
+            let start = now + moment.begins;
+            lunges.retain(|l| l.actor != attacker || l.start != start);
             let way = Vec2::new((to.x - from.x) as f32, (to.y - from.y) as f32);
             lunges.push(Lunge {
                 actor: attacker,
                 from,
                 reach: way.normalize_or_zero() * LUNGE_REACH,
-                start: now + moment.begins,
+                start,
             });
         }
     }
@@ -216,7 +218,7 @@ impl Motion {
         let lunge = self
             .lunges
             .iter()
-            .find(|l| l.actor == actor && l.from == pos);
+            .rfind(|l| l.actor == actor && l.from == pos && l.start <= time);
         at + lunge.map_or(Vec2::ZERO, |l| l.offset(time))
     }
 
@@ -524,6 +526,17 @@ mod tests {
         );
         motion.complete();
         assert!(motion.lunges.is_empty());
+        // Another's effect between its two blows parts them: it lunges twice.
+        let twice = [events[0].clone(), events[0].clone()];
+        let moments = [0.0, 1.0].map(|begins| Moment {
+            begins,
+            ..Moment::default()
+        });
+        motion.lunges = lunges(&twice, &moments, 1.0);
+        for begun in [1.0, 2.0] {
+            let out = motion.actor_pos(actor, at, begun + LUNGE_CONTACT);
+            assert!(out.x > 4.1, "{out} from {begun}");
+        }
     }
 
     #[test]

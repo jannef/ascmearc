@@ -14,7 +14,8 @@
 //! What an effect causes (a flinch, a death, a wall's dust) is told after it and falls as it
 //! strikes, or as a missile passes the cell; never before what was told earlier.
 //!
-//! All this with the `motion` effect on: without it nothing flies or lunges.
+//! All this with the `motion` effect on. Without it nothing flies or lunges, and the spells' still
+//! flashes play one after another, whoever cast them: overlapping they would flicker.
 
 use super::{missiles, motion, spells};
 use crate::render::spells::Timeline;
@@ -50,7 +51,7 @@ fn span(content: &Content, event: &Event, motion: bool) -> Option<Span> {
         Event::Attacked {
             kind: AttackKind::Melee,
             ..
-        } => Some(Span {
+        } if motion => Some(Span {
             strikes: motion::LUNGE_CONTACT,
             over: 0.0,
         }),
@@ -81,7 +82,7 @@ pub(crate) fn moments(content: &Content, events: &[Event], motion: bool) -> Vec<
         }
         let passes = match event {
             Event::ActionEnds => {
-                next = apart;
+                next = if motion { apart } else { next };
                 missile = None;
                 None
             }
@@ -240,6 +241,21 @@ mod tests {
         let before = seen(&events);
         assert_eq!(before[4].begins, APART);
         assert!(before[2].lands < before[4].lands, "{before:?}");
+    }
+
+    /// Without motion a flash waits for no lunge, and two casters' flashes do not overlap.
+    #[test]
+    fn still_flashes_play_one_after_another() {
+        let events = [
+            attack(AttackKind::Melee, 2, 1),
+            ActionEnds,
+            fireball(8),
+            ActionEnds,
+            fireball(3),
+        ];
+        let seen = moments(&CONTENT, &events, false);
+        assert_eq!(seen[2].begins, 0.0);
+        assert!(seen[4].begins > Timeline::still().end(), "{seen:?}");
     }
 
     proptest! {
