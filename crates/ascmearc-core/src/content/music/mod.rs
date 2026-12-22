@@ -33,7 +33,6 @@ mod voices_tests;
 
 use std::sync::Arc;
 
-use crate::content::{CreatureId, TerrainId};
 pub use cues::{Cue, Performer, Place};
 pub use file::PerformanceFile;
 pub use limits::MusicLimits;
@@ -107,50 +106,30 @@ impl Pieces {
     }
 
     /// The performers' cues (`cues.toml`), in the file's order: each names a piece of
-    /// [`Pieces::all`], and once the content is loaded, a creature type and an instrument.
+    /// [`Pieces::all`].
     pub fn performers(&self) -> &[Performer] {
         &self.performers
     }
 
-    /// The cue `creature` performs, and its piece's index in [`Pieces::all`], if it is a
-    /// performer's.
-    pub fn performed_by(&self, creature: CreatureId) -> Option<(&Performer, usize)> {
-        let performer =
-            (self.performers.iter()).find(|p| p.ids.is_some_and(|(c, _)| c == creature))?;
-        let index = self.pieces.iter().position(|p| p.id == performer.piece)?;
-        Some((performer, index))
+    /// The index in [`Pieces::all`] of the piece the creature type `creature` performs, if a cue
+    /// names one.
+    pub fn performed_by(&self, creature: &str) -> Option<usize> {
+        let performer = self.performers.iter().find(|p| p.creature == creature)?;
+        self.pieces.iter().position(|p| p.id == performer.piece)
     }
 
-    /// Each performer's creature type and instrument found among the content's (`creature`
-    /// and `terrain` look an id up), once they are loaded. A performer whose creature or
-    /// instrument the content does not have (its campaign left out, a mod's world without it,
-    /// or a typo) is left unfound, and plays nowhere, with a warning ([`Pieces::warnings`]:
-    /// the game logs it, `cargo xtask music --check` fails on it): the cues file is the whole
-    /// game's, and a world without the organist loads.
-    pub(in crate::content) fn resolve(
-        &mut self,
-        creature: impl Fn(&str) -> Option<CreatureId>,
-        terrain: impl Fn(&str) -> Option<TerrainId>,
-    ) {
-        for performer in &mut self.performers {
-            let (c, t) = (
-                creature(&performer.creature),
-                terrain(&performer.instrument),
-            );
-            let who = &performer.creature;
-            if c.is_none() {
+    /// Warns ([`Pieces::warnings`]: the game logs it, `cargo xtask music --check` fails on it)
+    /// of each cue whose creature type makes no music in this content, by `performs`: a typo, or
+    /// the performer's campaign left out. The cues file is the whole game's, so a world without
+    /// the organist loads.
+    pub(in crate::content) fn check_performers(&mut self, performs: impl Fn(&str) -> bool) {
+        for Performer { creature, .. } in &self.performers {
+            if !performs(creature) {
                 self.warnings.push(format!(
-                    "music/cues.toml: the performer `{who}` is no creature's id: it plays nowhere"
+                    "music/cues.toml: `{creature}` is no creature that `performs`: its cue plays \
+                     nowhere"
                 ));
             }
-            if t.is_none() {
-                self.warnings.push(format!(
-                    "music/cues.toml: the performer `{who}`'s instrument `{}` is no terrain's \
-                     id: it plays nowhere",
-                    performer.instrument
-                ));
-            }
-            performer.ids = c.zip(t);
         }
     }
 

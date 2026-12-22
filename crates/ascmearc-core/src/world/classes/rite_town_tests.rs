@@ -6,7 +6,7 @@ use crate::ability::Ability;
 use crate::alignment::Score;
 use crate::content::FactionId;
 use crate::piety::Piety;
-use crate::test_support::{run, said};
+use crate::test_support::{no_miscasts, run, said};
 use crate::world::people::shop::ShopStatus;
 use crate::world::*;
 
@@ -15,7 +15,7 @@ use crate::world::*;
 /// A priest of the Dark at Cēaptūn below its altar, leaning evil, holding Defile, with mana and
 /// hit points to spare. No Spellcraft check after a cast: Defile always goes off.
 fn town() -> World {
-    let quiet = crate::world::magic::caster_tests::quiet();
+    let quiet = no_miscasts();
     let mut w = World::new(quiet, "ceaptun", None).expect("Cēaptūn");
     let dark = w.content.faiths().id("dark").expect("the Dark");
     w.state.progress.piety.insert(dark, Piety::new(0));

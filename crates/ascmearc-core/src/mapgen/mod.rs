@@ -426,7 +426,7 @@ impl<'a> Canvas<'a> {
     /// (`crate::ground::keep`).
     pub fn set(&mut self, p: Pos, t: TerrainId) {
         if let Some(&old) = self.terrain.get(p) {
-            let ground = (&mut self.ground, Some(self.pal.floor));
+            let ground = (&mut self.ground, || Some(self.pal.floor));
             crate::ground::keep(self.content, ground, p, (old, t));
         }
         self.terrain.set(p, t);
@@ -1353,6 +1353,8 @@ mod growth_tests;
 mod hellegeat_tests;
 #[cfg(test)]
 mod hidden_cave_tests;
+#[cfg(test)]
+pub(crate) mod test_levels;
 #[cfg(test)]
 pub(crate) use hidden_cave_tests::fixture as hidden_cave_fixture;
 #[cfg(test)]

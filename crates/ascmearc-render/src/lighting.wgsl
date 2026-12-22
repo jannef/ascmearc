@@ -75,11 +75,11 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
 // (`grid_light_at`): each open one's weight times its share (per channel) where its reach has
 // the light's bit. So at an open cell's centre it is that cell's alone, and between cells a
 // light one reaches and the next does not it fades as basic light does. A free light (a moving
-// one, a spell effect's) lights by its way alone, times what the cell keeps of such light. None
-// on walls, which take their light flat from the grid (the compose pass). Each light is kept
-// `e^(−fade · d)` of at `d` cells from it: none lost with `fade` 0 (the ground's light); the
-// air's glow passes its density times `air_dim`, so the light through the fog fades with the
-// distance to it, as through a fog's thickness.
+// one, a spell effect's) lights by its way alone. None on walls, which take their light flat
+// from the grid (the compose pass). Each light is kept `e^(−fade · d)` of at `d` cells from it:
+// none lost with `fade` 0 (the ground's light); the air's glow passes its density times
+// `air_dim`, so the light through the fog fades with the distance to it, as through a fog's
+// thickness.
 fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
     let count = min(light_table.count, arrayLength(&light_table.lights));
     if count == 0u || (light_flags(t) & OPAQUE) != 0u {
@@ -92,15 +92,13 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
     for (var k = 0; k < 4; k++) {
         if grid.weights[k] > 0.0 {
             reach[k] = light_reach(grid.cells[k]);
-            shares[k] = reach_shares(reach[k]).rgb * grid.weights[k];
+            shares[k] = reach_shares(reach[k]) * grid.weights[k];
         }
     }
-    // What the point's own cell keeps of a free light's light.
-    let kept = reach_shares(light_reach(t)).a;
     let p = vec2<f32>(t) + frac;
     var sum = vec3(0.0);
     for (var i = 0u; i < count; i++) {
-        var weight = vec3(kept);
+        var weight = vec3(1.0);
         if i < light_table.reached {
             weight = vec3(0.0);
             var any_reach = false;

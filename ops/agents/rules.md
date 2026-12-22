@@ -154,8 +154,9 @@ The owner, 2026-12-04: "one test tests one thing", and no "suite full of flaky t
 6. **Leaves the app's code alone**: a harness lives in a `#[cfg(test)]` module and reuses the
    existing systems; no visibility changes, hooks, or refactors of production code for a test.
 7. **Extends what exists**: a new case of a tested rule is a row in that test's table
-   (`test_support::refused` for a load refusal, `at_the_edge` for both sides of a chance), never
-   a new fn; a rule over all content is one property or one loop over the built-in content.
+   (`test_support::refused` for a load refusal, `refuses` for an action's, `at_the_edge` for both
+   sides of a chance), never a new fn; a rule over all content is one property or one loop over
+   the built-in content.
 8. **Builds its world with `test_support`**: `scene` for the map, the content's changes, and the
    character; the shared actor helpers for state. A test file defines no `world`, `content`, or
    `files` fn and no level or scenario TOML; a helper a second file needs moves to `test_support`

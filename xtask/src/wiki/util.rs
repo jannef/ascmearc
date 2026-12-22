@@ -6,12 +6,12 @@ use ascmearc_core::content::{Content, DamageTypeId, NORMAL_SPEED, TraitId};
 use ascmearc_core::dice::Roll;
 use ascmearc_core::stats::Stat;
 use ascmearc_core::time::Duration;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
-/// The built-in content, whose English the wiki says core's words in.
-fn builtin() -> &'static Content {
-    static CONTENT: LazyLock<Content> =
-        LazyLock::new(|| ascmearc_assets::content().expect("content loads"));
+/// The built-in content, whose English the wiki says core's words in, and which the tests share.
+pub(crate) fn builtin() -> &'static Arc<Content> {
+    static CONTENT: LazyLock<Arc<Content>> =
+        LazyLock::new(|| Arc::new(ascmearc_assets::content().expect("content loads")));
     &CONTENT
 }
 

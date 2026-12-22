@@ -299,12 +299,8 @@ fn beside_the_games(frame: &mut Frame, torch: bool) {
     }
     let params = &mut frame.light_params;
     if torch {
-        // Free lights, kept whole on every cell (the reach's shares in alpha).
-        let mut reach = vec![0u8; (size[0] * size[1] * 16) as usize];
-        for texel in reach.chunks_mut(16) {
-            texel[12..].copy_from_slice(&u32::from_le_bytes([128; 4]).to_ne_bytes());
-        }
-        cells.reach = Some(reach);
+        // A free light: no cell's reach names it.
+        cells.reach = Some(vec![0; (size[0] * size[1] * 16) as usize]);
         params.mode = LightMode::Dynamic;
         params.lights = vec![PointLight {
             at: [2.0, 2.5],

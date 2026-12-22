@@ -355,20 +355,20 @@ mod tests {
 
     #[test]
     fn bad_stances_are_refused() {
-        for (text, why) in [
-            (format!("{}{NEUTRAL}", all()), "duplicate stance `neutral`"),
-            (
-                all().replace("to_hit = 1", "speed = 3"),
-                "unknown field `speed`",
-            ),
-            (
-                all().replace("\"coward\"", "\"Sneak\""),
-                "stance id `Sneak` is not lower case",
-            ),
-        ] {
-            let e = Stances::read(&text, &Default::default()).unwrap_err();
-            assert!(e.contains(why), "{why}: {}", e);
-        }
+        crate::test_support::refused_by(
+            |text| Stances::read(text, &Default::default()),
+            &[
+                (format!("{}{NEUTRAL}", all()), "duplicate stance `neutral`"),
+                (
+                    all().replace("to_hit = 1", "speed = 3"),
+                    "unknown field `speed`",
+                ),
+                (
+                    all().replace("\"coward\"", "\"Sneak\""),
+                    "stance id `Sneak` is not lower case",
+                ),
+            ],
+        );
     }
 
     #[test]

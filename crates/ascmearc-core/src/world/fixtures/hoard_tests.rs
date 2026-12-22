@@ -5,7 +5,7 @@
 
 use crate::action::Positions;
 use crate::content::SpecialRoom;
-use crate::test_support::{builtin, said_text as said, scene};
+use crate::test_support::{builtin, scene, times_said};
 use crate::world::*;
 
 /// What the player is told when a hoard's doors slam shut.
@@ -103,7 +103,7 @@ fn the_first_stack_lifted_seals_the_room() {
     assert!(out.took_turn);
     let room = room(&w);
     assert!(room.sealed);
-    assert!(said(&w, SLAM));
+    assert!(times_said(&w, SLAM) > 0);
     // Both doors shut and locked, with a lock no key but a skeleton one opens.
     let level = w.state.current();
     for door in [DOOR, OPEN] {
@@ -195,7 +195,7 @@ fn a_blob_without_doors_gets_only_guardians() {
     );
     lift(&mut w, A);
     assert!(room(&w).sealed);
-    assert!(!said(&w, SLAM), "no doors to slam");
+    assert!(times_said(&w, SLAM) == 0, "no doors to slam");
     assert!(w.state.current().locks.is_empty());
     assert!(creatures(&w).len() >= 2);
 }
@@ -204,7 +204,7 @@ fn a_blob_without_doors_gets_only_guardians() {
 fn without_a_danger_only_the_doors_lock() {
     let mut w = world_of("", HALL, "[7, 0, 14, 6]");
     lift(&mut w, A);
-    assert!(said(&w, SLAM));
+    assert!(times_said(&w, SLAM) > 0);
     assert!(creatures(&w).is_empty());
 }
 

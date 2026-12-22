@@ -369,10 +369,7 @@ mod tests {
     use super::*;
     use crate::content::Cutting;
     use crate::object::add_to_inventory;
-
-    fn content() -> Content {
-        Content::builtin().expect("built-in content")
-    }
+    use crate::test_support::builtin as content;
 
     fn material(content: &Content, id: &str) -> MaterialId {
         content.material_id(id).unwrap_or_else(|| panic!("{id}"))

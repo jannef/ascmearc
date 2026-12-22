@@ -541,9 +541,9 @@ pub struct LightCells {
     /// Four `u32`s a cell, native-endian: bit `i` of the first three words set where
     /// light `i` of [`LightParams::lights`] reaches the cell in the game; the fourth word the
     /// share of those lights' red, green, and blue the cell takes, a byte each from the
-    /// lowest, over 128 (the light at the cell's centre is then what the game gives it), and
-    /// in its highest byte the share of a free light's light the cell keeps, over 128 too.
-    /// `None` for a light that never has a light in its table (nothing reads it then).
+    /// lowest, over 128 (the light at the cell's centre is then what the game gives it), its
+    /// highest byte unused. `None` for a light that never has a light in its table (nothing
+    /// reads it then).
     pub reach: Option<Vec<u8>>,
     /// Four `f32`s a cell as [`LightCells::base`]: the sky's light (the sun's, or by night the
     /// brighter moon's), which the cloud shadows scale; `None` where there is none. Alpha 1 on a

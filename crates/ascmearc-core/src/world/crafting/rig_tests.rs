@@ -7,9 +7,10 @@ use super::rigged::{natural_for, rig_naturals};
 use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::content::{ClassActive, Trap};
-use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::{Rolled, builtin, rig, run, said as texts, scene};
+use crate::test_support::{
+    Rolled, builtin, carried, gives, refuses, rig, run, said as texts, scene, times_said_part,
+};
 use crate::world::*;
 
 /// A lit hall on the built-in content, the player at `@` as a human craftsperson trained in
@@ -64,34 +65,13 @@ const HALL: &str = "#######\n#.....#\n#.@...#\n#.....#\n#######\n";
 /// East of the player in [`HALL`].
 const EAST: Pos = Pos::new(3, 2);
 
-fn last(world: &World) -> String {
-    texts(world).last().cloned().unwrap_or_default()
-}
-
-fn carry(world: &mut World, object: &str, count: u32) {
-    let id = world.content.object_id(object).expect(object);
-    let content = world.content.clone();
-    world
-        .edit_player()
-        .inventory
-        .add(Stack::new(id, count), &content);
-}
-
 /// A billet of wood and a knife.
 fn billet(world: &mut World) {
     let content = world.content.clone();
-    carry(world, "knife", 1);
+    gives(world, "knife", 1);
     let wood = world.content.material_id("wood").expect("wood");
     let stack = crate::piece::make(&world.content, wood, 1).expect("a billet");
     world.edit_player().inventory.push(stack, &content);
-}
-
-fn count_of(world: &World, object: &str) -> u32 {
-    let id = world.content.object_id(object).expect(object);
-    (world.state.player().inventory.iter())
-        .filter(|s| s.object == id)
-        .map(|s| s.count)
-        .sum()
 }
 
 /// Rigs the check of `rig`, drawn as its listed time is up, to come to `margin` (0: made at
@@ -118,7 +98,7 @@ fn rigged(w: &mut World, rig: &str, dir: &str) {
 /// [`HALL`] with five arrows carried and a tripwire rigged east, made.
 fn tripwire() -> World {
     let mut w = world(HALL);
-    carry(&mut w, "arrow", 5);
+    gives(&mut w, "arrow", 5);
     rigged(&mut w, "tripwire", "E");
     w
 }
@@ -126,11 +106,11 @@ fn tripwire() -> World {
 #[test]
 fn a_tripwire_takes_up_to_three_arrows_as_its_charges() {
     let w = tripwire();
-    assert!(said_line(&w, "You rig a tripwire across the way."));
+    assert!(times_said_part(&w, "You rig a tripwire across the way.") > 0);
     let trap = w.state.current().traps[&EAST];
     assert_eq!(trap.charges, Some(3));
     assert_eq!(w.content.trap(trap.kind).id, "rigged_arrows");
-    assert_eq!(count_of(&w, "arrow"), 2);
+    assert_eq!(carried(&w, "arrow"), 2);
 }
 
 #[test]
@@ -145,7 +125,7 @@ fn a_rigged_trap_is_known_and_rigged() {
 #[test]
 fn a_rig_takes_its_listed_time() {
     let mut w = world(HALL);
-    carry(&mut w, "arrow", 3);
+    gives(&mut w, "arrow", 3);
     let listed = w.perception().rigs()[0].time;
     assert_eq!(listed, crate::time::Duration::seconds(300));
     let start = w.state.time;
@@ -163,16 +143,11 @@ fn the_truth_dump_names_a_rigged_trap_and_its_charges() {
     );
 }
 
-/// Whether a line said contains `text`.
-fn said_line(w: &World, text: &str) -> bool {
-    texts(w).iter().any(|t| t.contains(text))
-}
-
 /// Rigging is Disable device's: one trained in it rigs, whatever their class.
 #[test]
 fn one_trained_in_disable_device_may_rig() {
     let mut w = world_as(HALL, true, "human", "warrior");
-    carry(&mut w, "arrow", 3);
+    gives(&mut w, "arrow", 3);
     rigged(&mut w, "tripwire", "E");
     assert!(w.state.current().traps[&EAST].rigged);
 }
@@ -183,7 +158,7 @@ fn one_trained_in_disable_device_may_rig() {
 fn one_untrained_may_not() {
     let mut w = world_as(HALL, false, "human", "craftsperson");
     w.grant_class(25, false);
-    carry(&mut w, "arrow", 3);
+    gives(&mut w, "arrow", 3);
     assert!(w.perception().rigs().is_empty());
     run(&mut w, "rig:tripwire:E");
     assert!(w.state.current().traps.is_empty());
@@ -193,7 +168,7 @@ fn one_untrained_may_not() {
 #[test]
 fn a_kobold_warrior_rigs_a_tripwire() {
     let mut w = world_as(HALL, false, "kobold", "warrior");
-    carry(&mut w, "arrow", 3);
+    gives(&mut w, "arrow", 3);
     rigged(&mut w, "tripwire", "E");
     assert!(w.state.current().traps[&EAST].rigged);
 }
@@ -201,7 +176,7 @@ fn a_kobold_warrior_rigs_a_tripwire() {
 #[test]
 fn a_rig_trains_dexterity() {
     let mut w = world(HALL);
-    carry(&mut w, "arrow", 3);
+    gives(&mut w, "arrow", 3);
     let spent = w.start_rig("tripwire", Some(crate::geom::Dir::E));
     assert_eq!(
         super::work::stat_of(&w, spent),
@@ -216,11 +191,11 @@ fn quick_hands_rigs_in_half_the_time() {
         if quick {
             w.player_takes("quick_hands", None);
         }
-        carry(&mut w, "arrow", 3);
+        gives(&mut w, "arrow", 3);
         let listed = w.perception().rigs()[0].time;
         let start = w.state.time;
         rigged(&mut w, "tripwire", "E");
-        assert!(said_line(&w, "You rig a tripwire"));
+        assert!(times_said_part(&w, "You rig a tripwire") > 0);
         (listed, w.state.time.since(start))
     };
     let (plain_listed, plain) = took(false);
@@ -232,10 +207,10 @@ fn quick_hands_rigs_in_half_the_time() {
 #[test]
 fn two_arrows_give_two_charges() {
     let mut w = world(HALL);
-    carry(&mut w, "arrow", 2);
+    gives(&mut w, "arrow", 2);
     rigged(&mut w, "tripwire", "E");
     assert_eq!(w.state.current().traps[&EAST].charges, Some(2));
-    assert_eq!(count_of(&w, "arrow"), 0);
+    assert_eq!(carried(&w, "arrow"), 0);
 }
 
 #[test]
@@ -244,7 +219,7 @@ fn stakes_take_a_billet_and_keep_the_knife() {
     billet(&mut w);
     rigged(&mut w, "stakes", "E");
     let w2 = w;
-    assert!(said_line(&w2, "You set sharpened stakes"));
+    assert!(times_said_part(&w2, "You set sharpened stakes") > 0);
     let trap = w2.state.current().traps[&EAST];
     assert_eq!(w2.content.trap(trap.kind).id, "rigged_stakes");
     assert_eq!(trap.charges, Some(2));
@@ -255,36 +230,36 @@ fn stakes_take_a_billet_and_keep_the_knife() {
             .iter()
             .all(|s| { w2.content.object(s.object).id != crate::piece::ID })
     );
-    assert_eq!(count_of(&w2, "knife"), 1);
+    assert_eq!(carried(&w2, "knife"), 1);
 }
 
 /// A pitfall: the pick-axe ready in the Tool slot, kept.
 #[test]
 fn a_pitfall_takes_a_digging_tool_ready_and_keeps_it() {
     let mut w = world(HALL);
-    carry(&mut w, "pick_axe", 1);
+    gives(&mut w, "pick_axe", 1);
     let pick = (w.state.player().inventory.iter())
         .position(|s| w.content.object(s.object).id == "pick_axe")
         .expect("the pick");
     run(&mut w, &format!("equip:tool:{pick}"));
     rigged(&mut w, "pitfall", "W");
-    assert!(said_line(&w, "You dig a pit"));
+    assert!(times_said_part(&w, "You dig a pit") > 0);
     let west = Pos::new(1, 2);
     let trap = w.state.current().traps[&west];
     assert_eq!(w.content.trap(trap.kind).id, "rigged_pit");
     assert_eq!(trap.charges, Some(3));
-    assert_eq!(count_of(&w, "pick_axe"), 1);
+    assert_eq!(carried(&w, "pick_axe"), 1);
 }
 
 #[test]
 fn a_failed_check_rigs_nothing_and_keeps_the_arrows() {
     let mut w = world(HALL);
-    carry(&mut w, "arrow", 3);
+    gives(&mut w, "arrow", 3);
     rig_check(&mut w, "tripwire", -1);
     run(&mut w, "rig:tripwire:E");
-    assert!(said_line(&w, "The rig will not hold."));
+    assert!(times_said_part(&w, "The rig will not hold.") > 0);
     assert!(!w.state.current().traps.contains_key(&EAST));
-    assert_eq!(count_of(&w, "arrow"), 3);
+    assert_eq!(carried(&w, "arrow"), 3);
 }
 
 #[test]
@@ -300,7 +275,7 @@ fn a_check_failed_by_snaps_by_springs_it_on_the_rigger_and_leaves_it_a_charge_le
     let snaps_by = w.content.rigs().snaps_by;
     rig_check(&mut w, "stakes", -snaps_by);
     run(&mut w, "rig:stakes:E");
-    assert!(said_line(&w, "A stake springs loose as you set it!"));
+    assert!(times_said_part(&w, "A stake springs loose as you set it!") > 0);
     let trap = w.state.current().traps[&EAST];
     assert_eq!(trap.charges, Some(1));
     assert!(trap.rigged && trap.known);
@@ -315,65 +290,45 @@ fn a_check_failed_by_snaps_by_springs_it_on_the_rigger_and_leaves_it_a_charge_le
 #[test]
 fn a_quests_arrows_are_never_rigged() {
     let mut w = world_asking(HALL, true, "human", "craftsperson", "arrow");
-    carry(&mut w, "arrow", 3);
-    let before = w.state.time;
-    let out = run(&mut w, "rig:tripwire:E");
-    assert!(!out[0].took_turn);
-    assert_eq!(w.state.time, before);
-    assert_eq!(last(&w), "You keep 3 arrows for a quest.");
-    assert_eq!(count_of(&w, "arrow"), 3);
+    gives(&mut w, "arrow", 3);
+    refuses(&mut w, "rig:tripwire:E", "You keep 3 arrows for a quest.");
+    assert_eq!(carried(&w, "arrow"), 3);
     assert!(!w.state.current().traps.contains_key(&EAST));
 }
 
 #[test]
 fn refusals_take_no_time() {
-    let refused = |map: &str, setup: &dyn Fn(&mut World), action: &str, why: &str| {
-        let mut w = world(map);
-        setup(&mut w);
-        let before = w.state.time;
-        run(&mut w, action);
-        assert_eq!(w.state.time, before, "{action}");
-        assert!(last(&w).contains(why), "{action}: {}", last(&w));
-    };
-    let arrows = |w: &mut World| carry(w, "arrow", 3);
-    refused(HALL, &arrows, "rig:tripwire", "Which way?");
-    refused(HALL, &arrows, "rig:snare:E", "There is no rig `snare`.");
-    refused(
-        HALL,
-        &|_| {},
-        "rig:tripwire:E",
-        "You have nothing to rig it with.",
-    );
-    refused(
-        HALL,
-        &|_| {},
-        "rig:pitfall:E",
-        "You have no digging tool ready.",
-    );
+    // Empty-handed, then with arrows.
+    let mut w = world(HALL);
+    refuses(&mut w, "rig:tripwire:E", "You have nothing to rig it with.");
+    refuses(&mut w, "rig:pitfall:E", "You have no digging tool ready.");
+    gives(&mut w, "arrow", 3);
+    refuses(&mut w, "rig:tripwire", "Which way?");
+    refuses(&mut w, "rig:snare:E", "There is no rig `snare`.");
+    let no_room = "There is no room to rig a trap there.";
     // A wall, an altar (no bare ground), a door, water, someone seen there.
-    for map in ["#####\n#@#.#\n#####\n", "#####\n#@_.#\n#####\n"] {
-        refused(map, &arrows, "rig:tripwire:E", "no room");
-    }
-    refused(
-        "#####\n#@+.#\n#####\n",
-        &arrows,
-        "rig:tripwire:E",
-        "a way through",
-    );
-    refused("#####\n#@~.#\n#####\n", &arrows, "rig:tripwire:E", "water");
-    refused(
-        "#####\n#@r.#\n#####\n",
-        &arrows,
-        "rig:tripwire:E",
-        "in the way",
-    );
+    let beside = [
+        ('#', no_room),
+        ('_', no_room),
+        ('+', "A trap cannot be rigged in a way through."),
+        ('~', "A trap cannot be rigged in water or on ice."),
+        ('r', "Someone is in the way."),
+    ];
+    let mut maps: Vec<(String, &str)> = (beside.into_iter())
+        .map(|(there, line)| (format!("#####\n#@{there}.#\n#####\n"), line))
+        .collect();
     // A tripwire with no wall within two cells in a straight line.
     let open = "#########\n#.......#\n#.......#\n#.......#\n#...@...#\n#.......#\n#.......#\n\
                 #.......#\n#########\n";
-    refused(open, &arrows, "rig:tripwire:E", "no wall near");
+    maps.push((open.into(), "There is no wall near enough to fix it to."));
+    for (map, line) in &maps {
+        let mut w = world(map);
+        gives(&mut w, "arrow", 3);
+        refuses(&mut w, "rig:tripwire:E", line);
+    }
     // A known trap there already.
     let mut w = world(HALL);
-    carry(&mut w, "arrow", 6);
+    gives(&mut w, "arrow", 6);
     let kind = w.content.trap_id("rigged_arrows").expect("arrows");
     w.state.current_mut().traps.insert(
         EAST,
@@ -385,18 +340,14 @@ fn refusals_take_no_time() {
             rigged: true,
         },
     );
-    let before = w.state.time;
-    run(&mut w, "rig:tripwire:E");
-    assert_eq!(w.state.time, before);
-    assert_eq!(last(&w), "There is a trap there already.");
+    refuses(&mut w, "rig:tripwire:E", "There is a trap there already.");
 }
 
 #[test]
 fn untrained_it_is_refused() {
     let mut w = world_with(HALL, false);
-    carry(&mut w, "arrow", 3);
-    run(&mut w, "rig:tripwire:E");
-    assert_eq!(last(&w), "You have no such ability.");
+    gives(&mut w, "arrow", 3);
+    refuses(&mut w, "rig:tripwire:E", "You have no such ability.");
 }
 
 #[test]
@@ -437,7 +388,7 @@ fn the_menu_and_the_rig_list_say_what_is_lacking() {
         crate::test_support::english_of(&w.content, &rows[2].takes),
         "a digging tool ready"
     );
-    carry(&mut w, "arrow", 1);
+    gives(&mut w, "arrow", 1);
     assert_eq!(w.perception().rigs()[0].lacking, None);
 }
 
@@ -511,7 +462,7 @@ fn ones_own_trap_springs_on_the_rigger_as_a_trap() {
 #[test]
 fn rigging_is_deterministic_and_saves() {
     let mut w = world(HALL);
-    carry(&mut w, "arrow", 4);
+    gives(&mut w, "arrow", 4);
     let content = w.content().clone();
     let mut again = w.clone();
     let actions = "rig:tripwire:E wait rig:tripwire:W";
@@ -558,7 +509,7 @@ fn a_rigs_own_difficulty_overrides_the_files() {
 #[test]
 fn a_failed_rig_marks_disable_device() {
     let mut w = world(HALL);
-    carry(&mut w, "arrow", 3);
+    gives(&mut w, "arrow", 3);
     let disable = w
         .content
         .skill_id("disable_device")
@@ -571,7 +522,7 @@ fn a_failed_rig_marks_disable_device() {
     };
     crate::test_support::rig_training(&mut w, rig, |d| d < 20);
     run(&mut w, "rig:tripwire:E");
-    assert!(said_line(&w, "The rig will not hold."));
+    assert!(times_said_part(&w, "The rig will not hold.") > 0);
     assert!(marks(&w) > before, "a failed rig marks Disable device");
 }
 

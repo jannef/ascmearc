@@ -2,10 +2,10 @@
 //! on and off from the abilities menu, its stamina and mana taken every turn it lasts, and every
 //! swing while it is on striking all the hostiles beside the player.
 
-use super::class_active_tests::{at_normal_speed, beside_at, set_stamina, suffers, world};
+use super::class_active_tests::{at_normal_speed, set_stamina, suffers, world};
 use crate::action::{AttackKind, Event, Outcome};
 use crate::geom::Dir;
-use crate::test_support::run;
+use crate::test_support::{Noticed, beside, run};
 use crate::world::*;
 
 /// A paladin holding Holy wrath, at half their stamina and mana (room to regain both), at normal
@@ -114,8 +114,8 @@ fn holy_wrath_ends_when_mana_runs_out() {
 #[test]
 fn a_swing_in_holy_wrath_strikes_every_hostile_beside() {
     let mut w = paladin();
-    let east = beside_at(&mut w, "goblin", 100_000, Dir::E);
-    let west = beside_at(&mut w, "goblin", 100_000, Dir::W);
+    let east = beside(&mut w, "goblin", Dir::E, 100_000, Noticed::ByPlayer);
+    let west = beside(&mut w, "goblin", Dir::W, 100_000, Noticed::ByPlayer);
     *w.perception = w.computed_perception();
     in_wrath(&mut w);
     let player = w.state.player;

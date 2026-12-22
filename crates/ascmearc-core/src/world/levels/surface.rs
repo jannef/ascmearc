@@ -15,8 +15,8 @@
 //! back), and a save goes on as the run would. Natively, a worker thread makes the queued
 //! squares' terrain ahead, and those a move of the anchor the player is heading for would queue
 //! next, so the action that commits a square only draws its contents (`worker.rs`,
-//! [`World::ask_ahead`]); and the bases of the stored squares that move would load back, when
-//! the cache no longer keeps them. A
+//! [`World::ask_ahead`]); and the bases of the squares that move would store or load back, when
+//! the cache does not keep them. A
 //! square of the map's own ([`Content::surface_square`]: its land, a lake's or a river's fill, a
 //! mountain's rock chunk, §9.2) is made at 120 × 120 by the square generator
 //! ([`crate::mapgen::square_terrain`], its streams read from the run's drainage, made once as
@@ -168,9 +168,10 @@ impl World {
     /// Asks the worker (`worker.rs`) for the terrain of the squares the next actions on
     /// world-sized level `id` commit, the player at cell `at`: the queue, first first, then those
     /// each move of the anchor the player is heading for would make or load back ([`moves_near`]:
-    /// across each edge of the anchor's square they are within [`ASK`] cells of): the unmade
-    /// ones, and the stored ones whose base the cache no longer keeps (`evict.rs`), each move's
-    /// in world-coordinate order, none twice. Asked again only when the anchor, those moves, or
+    /// across each edge of the anchor's square they are within [`ASK`] cells of): the loaded ones
+    /// it would store whose base the cache lacks, as after loading a save (`evict.rs`), then the
+    /// unmade ones, and the stored ones whose base the cache no longer keeps, each in
+    /// world-coordinate order, none twice. Asked again only when the anchor, those moves, or
     /// the chunks made change (the cache changes only as the anchor moves). What is asked for is
     /// all the worker makes: a new ask replaces the last, so a player turning back and forth
     /// never piles up work.
@@ -186,18 +187,21 @@ impl World {
             return;
         }
         let mut wanted = self.unmade_squares(id, false);
-        let near = |c: Chunk| (c.x - a.x).abs() <= RING && (c.y - a.y).abs() <= RING;
+        let near = |a: Chunk, c: Chunk| (c.x - a.x).abs() <= RING && (c.y - a.y).abs() <= RING;
+        let cache = &self.chunk_cache;
         for &to in &moves {
-            let cache = &self.chunk_cache;
+            let leaving = self.squares_in(id, a, |c, made| {
+                !near(to, c) && made == Residency::Loaded && cache.of_loaded((id, c)).is_none()
+            });
             let coming = self.squares_in(id, to, |c, made| {
-                !near(c)
+                !near(a, c)
                     && match made {
                         Residency::Unmade => true,
                         Residency::Stored => !cache.keeps_evicted((id, c)),
                         Residency::Loaded => false,
                     }
             });
-            for c in coming {
+            for c in leaving.into_iter().chain(coming) {
                 if !wanted.contains(&c) {
                     wanted.push(c);
                 }
