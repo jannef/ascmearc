@@ -5,7 +5,7 @@
 use crate::alignment::{Alignment, Score};
 use crate::content::Altar;
 use crate::piety::Piety;
-use crate::test_support::{run, said_text as said};
+use crate::test_support::{no_miscasts, run, times_said};
 use crate::world::faith::sacrifice_tests::{ALTAR, chapel};
 use crate::world::*;
 
@@ -50,8 +50,7 @@ const OLD: Altar = Altar {
 fn consecrating_an_altar_makes_it_old() {
     // Cēaptūn's home altar, the Mynster's, at (26, 27); a priest of the Mynster below it.
     let town_altar = Pos::new(26, 27);
-    let mut w =
-        World::new(crate::world::magic::caster_tests::quiet(), "ceaptun", None).expect("Cēaptūn");
+    let mut w = World::new(no_miscasts(), "ceaptun", None).expect("Cēaptūn");
     devote(&mut w, Some("mynster"), 1);
     let me = w.state.player;
     w.state.actors.get_mut(&me).expect("player").pos = Pos::new(26, 28);
@@ -151,7 +150,7 @@ fn bare_ground_is_refused_free_to_consecrate() {
     let mut w = priest("terrain = \"floor\"", Some("mynster"), 1);
     let (turn, mana) = (w.state.turn, w.state.player().mana);
     run(&mut w, "use:consecrate");
-    assert!(said(&w, "There is nothing here to consecrate."));
+    assert!(times_said(&w, "There is nothing here to consecrate.") > 0);
     assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
 }
 
@@ -223,7 +222,7 @@ fn the_rite_spell_is_refused_off_its_side_with_no_mana_spent() {
     let (turn, mana) = (w.state.turn, w.state.player().mana);
     run(&mut w, "use:defile");
     assert!(
-        said(&w, "Your heart does not lean the way Defile asks."),
+        times_said(&w, "Your heart does not lean the way Defile asks.") > 0,
         "{:?}",
         w.messages()
     );

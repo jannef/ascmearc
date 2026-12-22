@@ -8,7 +8,7 @@ use super::sacrifice_tests::{ALTAR, chapel};
 use crate::ability::{Ability, Unavailable};
 use crate::alignment::Score;
 use crate::piety::Piety;
-use crate::test_support::{Scene, english_of, said_text as said};
+use crate::test_support::{Scene, english_of, times_said};
 use crate::world::*;
 
 /// The [`chapel`] with its altar written `altar` (a legend entry, `{ terrain =
@@ -119,7 +119,7 @@ fn ones_own_altar_takes_the_strain_whole() {
 fn the_mynster_faithful_kneel_at_their_altar() {
     let mut w = sister();
     pray(&mut w);
-    assert!(said(&w, "You kneel and pray."));
+    assert!(times_said(&w, "You kneel and pray.") > 0);
 }
 
 #[test]
@@ -127,10 +127,7 @@ fn the_spark_faithful_strike_the_stone_at_theirs() {
     let mut w = at(&named("spark", false), "warrior", Some("spark"));
     pray(&mut w);
     assert!(healed(&w));
-    assert!(said(
-        &w,
-        "You strike the stone once, as on the anvil, and wait."
-    ));
+    assert!(times_said(&w, "You strike the stone once, as on the anvil, and wait.") > 0);
 }
 
 #[test]
@@ -138,7 +135,7 @@ fn the_howl_faithful_howl_at_theirs() {
     let mut w = at(&named("howl", false), "warrior", Some("howl"));
     pray(&mut w);
     assert!(healed(&w));
-    assert!(said(&w, "You howl, and something howls back."));
+    assert!(times_said(&w, "You howl, and something howls back.") > 0);
 }
 
 #[test]
@@ -203,8 +200,8 @@ fn your_standing_is_asked_at_your_own_altar() {
         let mynster = faith(&w, "mynster");
         w.state.progress.piety.insert(mynster, Piety::new(start));
         assert!(pray(&mut w) > 0);
-        assert!(!said(&w, "You pray, but the Light does not know you."));
-        assert!(said(&w, "You worship."));
+        assert!(times_said(&w, "You pray, but the Light does not know you.") == 0);
+        assert!(times_said(&w, "You worship.") > 0);
         assert!(!healed(&w));
         assert_eq!(strain(&w), 0);
         assert!(piety(&w, "mynster") > start, "nothing taken");
@@ -216,7 +213,7 @@ fn a_spent_altar_refuses_free_and_the_menu_names_the_prayer_by_the_altar() {
     let spent = "terrain = \"spent_altar\", faith = \"mynster\"";
     let mut w = at(spent, "warrior", Some("mynster"));
     assert_eq!(pray(&mut w), 0);
-    assert!(said(&w, "Whatever listened here has stopped."));
+    assert!(times_said(&w, "Whatever listened here has stopped.") > 0);
     assert!(!healed(&w));
     // At one's own altar Pray is one's own prayer, by its title; at an old one, plain Pray.
     let w = at(&named("mynster", false), "warrior", Some("mynster"));
@@ -260,7 +257,7 @@ fn a_holy_believer_prays_only_at_their_own_faiths_altar() {
     // no time, nothing mended, nothing taken, no heresy.
     let mut dwarf = at(&named("mynster", false), "warrior", Some("spark"));
     assert_eq!(pray(&mut dwarf), 0, "refused, no time");
-    assert!(said(&dwarf, "This is not your god's altar."));
+    assert!(times_said(&dwarf, "This is not your god's altar.") > 0);
     assert!(!healed(&dwarf));
     assert_eq!(
         (strain(&dwarf), piety(&dwarf, "spark"), score(&dwarf)),
@@ -283,7 +280,7 @@ fn a_holy_believer_prays_only_at_their_own_faiths_altar() {
     // A wicked faith at another wicked faith's altar: the same.
     let mut orc = at(&named("dark", false), "warrior", Some("howl"));
     assert_eq!(pray(&mut orc), 0);
-    assert!(said(&orc, "This is not your god's altar."));
+    assert!(times_said(&orc, "This is not your god's altar.") > 0);
 }
 
 #[test]
@@ -298,14 +295,17 @@ fn the_big_ones_pray_only_at_their_own_altar_at_the_plain_price() {
     for altar in [named("mynster", false), named("howl", false)] {
         let mut w = at(&altar, "warrior", Some("big_ones"));
         assert_eq!(pray(&mut w), 0, "{altar}");
-        assert!(said(&w, "This is not your god's altar."), "{altar}");
+        assert!(
+            times_said(&w, "This is not your god's altar.") > 0,
+            "{altar}"
+        );
         assert!(!healed(&w));
         assert_eq!(w.state.player().rare().faith, Some(faith(&w, "big_ones")));
     }
     // And a Mynster sister at the Big Ones' altar: not hers either, and no heresy.
     let mut sister = at(&named("big_ones", false), "warrior", Some("mynster"));
     assert_eq!(pray(&mut sister), 0);
-    assert!(said(&sister, "This is not your god's altar."));
+    assert!(times_said(&sister, "This is not your god's altar.") > 0);
     assert_eq!(score(&sister), 0);
 }
 
@@ -316,10 +316,10 @@ fn the_big_ones_are_answered_at_their_crude_altar_in_the_alien_face() {
     let mut w = at(&named("big_ones", false), "warrior", Some("big_ones"));
     assert!(pray(&mut w) > 0);
     assert!(healed(&w));
-    assert!(said(&w, "You kneel. The stones begin to hum."));
-    assert!(said(&w, "Your wounds close, and the new skin hums."));
-    assert!(!said(&w, "You whisper to the dark."));
-    assert!(!said(&w, "Your wounds close, cold to the touch."));
+    assert!(times_said(&w, "You kneel. The stones begin to hum.") > 0);
+    assert!(times_said(&w, "Your wounds close, and the new skin hums.") > 0);
+    assert!(times_said(&w, "You whisper to the dark.") == 0);
+    assert!(times_said(&w, "Your wounds close, cold to the touch.") == 0);
 }
 
 #[test]

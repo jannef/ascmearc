@@ -62,17 +62,17 @@ mod tests {
 
     #[test]
     fn bad_names_and_races_are_refused() {
-        for (text, why) in [
-            ("orc = [\"Grok\"]\n", "unknown race `orc`"),
-            ("dwarf = [\"\"]\n", "cannot be empty"),
-            ("dwarf = [\" Borin\"]\n", "spaces around it"),
-            (
-                "dwarf = [\"Brakka Stonefist Ironhand\"]\n",
-                "longer than 20",
-            ),
-        ] {
-            let err = parse(text).expect_err(text);
-            assert!(err.message.contains(why), "{text}: {}", err.message);
-        }
+        crate::test_support::refused_by(
+            parse,
+            &[
+                ("orc = [\"Grok\"]\n", "unknown race `orc`"),
+                ("dwarf = [\"\"]\n", "cannot be empty"),
+                ("dwarf = [\" Borin\"]\n", "spaces around it"),
+                (
+                    "dwarf = [\"Brakka Stonefist Ironhand\"]\n",
+                    "longer than 20",
+                ),
+            ],
+        );
     }
 }

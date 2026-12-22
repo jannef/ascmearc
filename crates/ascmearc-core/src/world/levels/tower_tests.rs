@@ -10,7 +10,7 @@ use crate::action::Action;
 use crate::dump::{self, Layer};
 use crate::perception::BelowView;
 use crate::replay::Replay;
-use crate::test_support::{builtin as content, run, scene};
+use crate::test_support::{builtin as content, run, scene, times_said};
 use crate::time::GameTime;
 use crate::world::*;
 
@@ -235,10 +235,7 @@ fn a_missile_out_of_a_window_is_lost_far_below_and_one_inside_lands() {
         "{:?}",
         thrown.events
     );
-    assert!(crate::test_support::said_text(
-        &w,
-        "The dagger falls away to the ground far below."
-    ));
+    assert!(times_said(&w, "The dagger falls away to the ground far below.") > 0);
     // Lost: on neither the floor nor the clearing below.
     let on = |w: &World, level: &str, p: Pos| w.state.levels[level].objects_at(p).len();
     assert_eq!((on(&w, "tower_top", out), on(&w, "clearing", out)), (0, 0));

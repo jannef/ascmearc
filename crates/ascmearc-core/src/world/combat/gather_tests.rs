@@ -5,7 +5,7 @@
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
 use crate::object::Stack;
-use crate::test_support::{CONTENT, last_text, run, scene};
+use crate::test_support::{CONTENT, Noticed, beside, last_text, run, scene};
 use crate::world::*;
 
 /// A lit hall: the player at the west end, an adder far down it, and room to step.
@@ -190,7 +190,7 @@ fn a_bump_after_steps_spends_it_in_play() {
 
 #[test]
 fn full_tilt_pays_for_the_flurry() {
-    use crate::world::classes::class_active_tests::{beside, world as class_world};
+    use crate::world::classes::class_active_tests::world as class_world;
     let mut w = class_world("ascetic");
     let content = w.content.clone();
     w.edit_player()
@@ -209,7 +209,7 @@ fn full_tilt_pays_for_the_flurry() {
     me.edit(&content).inventory.put_on(&[feet], at, &content);
     let stamina = w.content().resource_id("stamina").expect("stamina");
     w.player_mut().rare_mut().resources.set(stamina, 5);
-    let kobold = beside(&mut w, "kobold", 500);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let player = w.state.player;
     let held = |w: &World| {
         w.state

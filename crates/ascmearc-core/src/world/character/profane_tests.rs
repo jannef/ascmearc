@@ -5,7 +5,7 @@ use crate::action::Action;
 use crate::character::CharacterSpec;
 use crate::content::{GiftTier, TalentId};
 use crate::stats::{DRAIN_FLOOR, Stat};
-use crate::test_support::{builtin, said_text as said};
+use crate::test_support::{builtin, times_said};
 use crate::world::World;
 
 fn world(character: &str) -> World {
@@ -42,8 +42,8 @@ fn a_gift_is_bestowed_with_its_lines_and_held_as_a_boon() {
     let mut w = world("human,warrior");
     give(&mut w, "thick_blooded");
     assert!(holds(&w, "thick_blooded"));
-    assert!(said(&w, "Your blood runs slow and dark."));
-    assert!(said(&w, "You are Thick-blooded."));
+    assert!(times_said(&w, "Your blood runs slow and dark.") > 0);
+    assert!(times_said(&w, "You are Thick-blooded.") > 0);
     assert!(w.state.player().talent_mods(&w.content).vigour.clotting);
     // Held already: refused.
     let before = w.state.player().rare().boons.len();
@@ -80,10 +80,7 @@ fn rescinding_reverses_a_stat_gift_exactly() {
     assert_eq!(toughness(&w), (score, potential));
     assert_eq!(w.state.player().max_hp(), max_hp);
     assert!(w.state.player().hp <= max_hp);
-    assert!(said(
-        &w,
-        "Your heart stumbles, and its strength drains away."
-    ));
+    assert!(times_said(&w, "Your heart stumbles, and its strength drains away.") > 0);
     // Not held: nothing.
     assert!(!w.rescind(w.state.player, gift(&w, "oak_hearted")));
 }
@@ -110,15 +107,17 @@ fn a_replacing_gift_takes_the_lesser_away() {
     give(&mut w, "wyrms_hunger");
     assert!(!holds(&w, "hungering"));
     assert!(holds(&w, "wyrms_hunger"));
-    assert!(said(
-        &w,
-        "The gnawing in your belly sharpens into something worse."
-    ));
-    assert!(said(&w, "You are Wyrm's hunger."));
+    assert!(
+        times_said(
+            &w,
+            "The gnawing in your belly sharpens into something worse."
+        ) > 0
+    );
+    assert!(times_said(&w, "You are Wyrm's hunger.") > 0);
     // The lesser was had once: never given again.
     give(&mut w, "hungering");
     assert!(!holds(&w, "hungering") && holds(&w, "wyrms_hunger"));
-    assert!(said(&w, "`hungering` would not take in you."));
+    assert!(times_said(&w, "`hungering` would not take in you.") > 0);
 
     // A replacing gift taken first leaves the lesser open: only `excludes` and gifts once had
     // bar a gift from the pool (§7.3), so it is held beside the greater.
@@ -151,7 +150,7 @@ fn a_gift_undone_is_never_drawn_nor_bestowed_again() {
     // The dev command refuses it too.
     give(&mut w, "oak_hearted");
     assert!(!holds(&w, "oak_hearted"));
-    assert!(said(&w, "`oak_hearted` would not take in you."));
+    assert!(times_said(&w, "`oak_hearted` would not take in you.") > 0);
     // Withered was not taken by undoing (it gave nothing), so it is still open.
     give(&mut w, "withered");
     assert!(holds(&w, "withered"));
@@ -187,16 +186,13 @@ fn an_undoer_takes_the_boon_it_opposes_and_nothing_more() {
     assert!(!holds(&w, "oak_hearted"));
     assert!(!holds(&w, "withered"));
     assert_eq!(toughness(&w), start);
-    assert!(said(
-        &w,
-        "The withering takes your oak heart, and nothing more."
-    ));
-    assert!(!said(&w, "You are Withered."));
+    assert!(times_said(&w, "The withering takes your oak heart, and nothing more.") > 0);
+    assert!(times_said(&w, "You are Withered.") == 0);
     // Without the boon, it is taken as any bane.
     give(&mut w, "withered");
     assert!(holds(&w, "withered"));
     assert_eq!(toughness(&w).0, start.0 - 3);
-    assert!(said(&w, "You are Withered."));
+    assert!(times_said(&w, "You are Withered.") > 0);
 }
 
 #[test]
