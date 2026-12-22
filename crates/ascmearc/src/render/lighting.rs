@@ -68,6 +68,7 @@ use ascmearc_core::light::{Light, SHADOW_ONE};
 use ascmearc_core::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
 use ascmearc_shade::{CellLight, solid_light};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
+use std::cell::OnceCell;
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
 /// viewport sees the cells just outside it. Mirrored in `cell_facts.wgsl`, as the flags are.
@@ -493,6 +494,10 @@ impl VisualLight {
         };
         if let Some((light, shadow, ..)) = body.filter(|_| setup.mode != LightMode::Flat) {
             let light = light_vec(view.vision().perceive(light));
+            // Read once, when first asked: the shadows' ways cross the same cells over and over.
+            let read = |q| casts::caster(view, hidden, q);
+            let once = vec![OnceCell::new(); n];
+            let caster = |q| index(q).map_or_else(|| read(q), |i| *once[i].get_or_init(|| read(q)));
             for i in 0..n {
                 let open = matches!(view.cell(at(i)), CellView::Visible(_))
                     && !view.roofed_at(at(i))
@@ -503,7 +508,7 @@ impl VisualLight {
                     _ => false,
                 };
                 if open && flags[i] & (LIT | OPAQUE) == LIT && (!lit || stands()) {
-                    let whole = casts::ground_shade(view, hidden, at(i), shadow, drawn)
+                    let whole = casts::ground_shade(view, caster, at(i), shadow, drawn)
                         .map_or(!lit, |whole| whole || !setup.glyph_shadows);
                     if whole {
                         sums[i] -= sky[i];
@@ -1377,9 +1382,10 @@ mod tests {
         let width = view.width() as usize;
         let at = |i: usize| Pos::new((i % width) as i32, (i / width) as i32);
         let hidden = view.hidden_casters();
+        let caster = |q| casts::caster(&view, &hidden, q);
         for i in (0..whole.len()).filter(|&i| whole[i] && !left[i]) {
             assert!(
-                casts::ground_shade(&view, &hidden, at(i), sun.shadow, |_| false) != Some(false),
+                casts::ground_shade(&view, caster, at(i), sun.shadow, |_| false) != Some(false),
                 "{:?}",
                 at(i)
             );
@@ -1388,7 +1394,7 @@ mod tests {
         let walled: Vec<usize> = (0..whole.len())
             .filter(|&i| {
                 whole[i]
-                    && casts::ground_shade(&view, &hidden, at(i), sun.shadow, |_| true)
+                    && casts::ground_shade(&view, caster, at(i), sun.shadow, |_| true)
                         != Some(false)
             })
             .collect();
