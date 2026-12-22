@@ -6,7 +6,7 @@
 use crate::action::Meal;
 use crate::content::Trait;
 use crate::stats::Stat;
-use crate::test_support::{Scene, builtin, said_text as said, scene};
+use crate::test_support::{Scene, builtin, scene, times_said, trained};
 use crate::world::*;
 
 /// A lit pantry with nothing in it.
@@ -112,11 +112,11 @@ fn a_corpse_gives_marks_never_a_score_and_many_are_felt() {
     let stats = w.state.player().stats;
     let before = marks(&w, Stat::Toughness);
     eat(&mut w, "beetle", 0);
-    assert!(said(&w, "Crunchy."));
+    assert!(times_said(&w, "Crunchy.") > 0);
     assert_eq!(marks(&w, Stat::Toughness), before + 60);
-    assert!(said(&w, "Something of its hardiness passes into you."));
+    assert!(times_said(&w, "Something of its hardiness passes into you.") > 0);
     assert_eq!(w.state.player().stats, stats, "no score, no potential");
-    assert!(!said(&w, "You feel tougher!"));
+    assert!(times_said(&w, "You feel tougher!") == 0);
     // A rat's few marks are quiet.
     let mut w = pantry(&content);
     eat(&mut w, "rat", 0);
@@ -134,13 +134,13 @@ fn a_rotten_or_vomited_corpse_gives_nothing() {
     // (Other uses may train other stats meanwhile: the kobold's and the beetle's Toughness.)
     let before = marks(&w, Stat::Toughness);
     eat(&mut w, "kobold", 0);
-    assert!(said(&w, "You vomit!"));
+    assert!(times_said(&w, "You vomit!") > 0);
     // The corpse gives nothing, and vomiting is a deed: it takes Toughness marks.
     let after_vomit = before - 10;
     assert_eq!(marks(&w, Stat::Toughness), after_vomit);
     // Rotten: 10 hours dead, past its 8.
     eat(&mut w, "beetle", 10 * 3600);
-    assert!(said(&w, "Ugh! The cave beetle corpse was rotten."));
+    assert!(times_said(&w, "Ugh! The cave beetle corpse was rotten.") > 0);
     // No gift (a rotten corpse may make one vomit again: another deed, never a gain).
     assert!(marks(&w, Stat::Toughness) <= after_vomit);
 }
@@ -180,14 +180,14 @@ fn a_corpse_widens_the_potential_when_its_draw_falls_under_the_chance() {
         w.state.player().stats.potential(Stat::Toughness),
         before + 1
     );
-    assert!(said(&w, "You feel you could grow tougher yet."));
+    assert!(times_said(&w, "You feel you could grow tougher yet.") > 0);
 }
 
 #[test]
 fn a_corpse_widens_nothing_when_its_draw_falls_on_the_chance() {
     let (w, before) = widen_drawn(false, 20);
     assert_eq!(w.state.player().stats.potential(Stat::Toughness), before);
-    assert!(!said(&w, "You feel you could grow tougher yet."));
+    assert!(times_said(&w, "You feel you could grow tougher yet.") == 0);
 }
 
 #[test]
@@ -231,19 +231,6 @@ fn decipher(w: &World) -> Option<u16> {
     w.state.player().skills.value(id)
 }
 
-/// Sets the player's Decipher script (`None`: untrained), their other skills as they were.
-fn set_decipher(w: &mut World, value: Option<u16>) {
-    let id = w.content().skill_id("decipher_script").expect("the skill");
-    let mut skills = crate::skills::Skills::default();
-    for (other, trained) in w.state.player().skills.iter().filter(|(s, _)| *s != id) {
-        skills.add(other, i32::from(trained.value));
-    }
-    if let Some(v) = value {
-        skills.add(id, i32::from(v));
-    }
-    w.edit_player().skills = skills;
-}
-
 const LEARN: &str = "Strange letters swim before your eyes, and settle into sense.";
 const RISE: &str = "The letters come clearer.";
 
@@ -262,30 +249,30 @@ fn a_casters_corpse_teaches_decipher_script_up_to_its_cap() {
     assert_eq!(gift("mummy_priest"), None);
     // Untrained: learned at its `gives`.
     let mut w = pantry(&content);
-    set_decipher(&mut w, None);
+    trained(&mut w, "decipher_script", None);
     eat(&mut w, "necromancer", 0);
     assert_eq!(decipher(&w), Some(6));
-    assert!(said(&w, LEARN));
-    assert!(!said(&w, RISE));
+    assert!(times_said(&w, LEARN) > 0);
+    assert!(times_said(&w, RISE) == 0);
     // Trained: it rises by it.
     let mut w = pantry(&content);
-    set_decipher(&mut w, Some(10));
+    trained(&mut w, "decipher_script", Some(10));
     eat(&mut w, "necromancer", 0);
     assert_eq!(decipher(&w), Some(16));
-    assert!(said(&w, RISE) && !said(&w, LEARN));
+    assert!(times_said(&w, RISE) > 0 && times_said(&w, LEARN) == 0);
     // Never past the cap, and nothing at it.
     let mut w = pantry(&content);
-    set_decipher(&mut w, Some(42));
+    trained(&mut w, "decipher_script", Some(42));
     eat(&mut w, "necromancer", 0);
     assert_eq!(decipher(&w), Some(45));
     let mut w = pantry(&content);
-    set_decipher(&mut w, Some(45));
+    trained(&mut w, "decipher_script", Some(45));
     eat(&mut w, "necromancer", 0);
     assert_eq!(decipher(&w), Some(45));
-    assert!(!said(&w, RISE) && !said(&w, LEARN));
+    assert!(times_said(&w, RISE) == 0 && times_said(&w, LEARN) == 0);
     // Above the cap (from other sources): nothing taken.
     let mut w = pantry(&content);
-    set_decipher(&mut w, Some(80));
+    trained(&mut w, "decipher_script", Some(80));
     eat(&mut w, "necromancer", 0);
     assert_eq!(decipher(&w), Some(80));
 }
@@ -294,12 +281,12 @@ fn a_casters_corpse_teaches_decipher_script_up_to_its_cap() {
 fn a_rotten_casters_corpse_teaches_nothing() {
     let content = content_with(&[]);
     let mut w = pantry(&content);
-    set_decipher(&mut w, None);
+    trained(&mut w, "decipher_script", None);
     // Ten hours dead, past its eight.
     eat(&mut w, "necromancer", 10 * 3600);
-    assert!(said(&w, "Ugh! The necromancer corpse was rotten."));
+    assert!(times_said(&w, "Ugh! The necromancer corpse was rotten.") > 0);
     assert_eq!(decipher(&w), None);
-    assert!(!said(&w, LEARN));
+    assert!(times_said(&w, LEARN) == 0);
 }
 
 #[test]
@@ -314,9 +301,9 @@ fn a_uniques_corpse_is_named_by_its_proper_name() {
     assert_eq!(named("gnaegan_corpse"), "Gnægan the Rat King's corpse");
     assert_eq!(named("kobold_corpse"), "a kobold corpse");
     eat(&mut w, "gnaegan", 60);
-    assert!(said(&w, "You eat Gnægan the Rat King's corpse."));
+    assert!(times_said(&w, "You eat Gnægan the Rat King's corpse.") > 0);
     eat(&mut w, "kobold", 60);
-    assert!(said(&w, "You eat the kobold corpse."));
+    assert!(times_said(&w, "You eat the kobold corpse.") > 0);
 }
 
 #[test]
@@ -438,7 +425,7 @@ fn gnaegans_meal_gives_its_signature_then_a_lesser_draw_then_the_deed() {
     // The deed: −300, in full from Neutral 0 (against no lean), into Callous.
     assert_eq!(score(&w), -300);
     // It always takes: no vomiting, and the signature's effects are read at their hooks.
-    assert!(!said(&w, "You vomit!"));
+    assert!(times_said(&w, "You vomit!") == 0);
     let mods = w.state.player().talent_mods(&w.content);
     let thick = if held[1] == "thick_blooded" { 2 } else { 0 };
     assert_eq!(mods.vigour.disease_checks, 4 + thick);
@@ -448,7 +435,7 @@ fn gnaegans_meal_gives_its_signature_then_a_lesser_draw_then_the_deed() {
 fn an_interrupted_profane_meal_does_nothing() {
     let mut w = eater(lair(), "human,warrior", 0);
     eat(&mut w, "gnaegan", 0);
-    assert!(said(&w, "A giant rat comes into view; you stop eating."));
+    assert!(times_said(&w, "A giant rat comes into view; you stop eating.") > 0);
     assert!(gifts(&w).is_empty());
     assert_eq!(score(&w), 0);
     let here = w.player_pos();
@@ -504,7 +491,7 @@ fn a_draw_falls_back_up_then_down_and_an_empty_table_gives_nothing() {
     }
     // A meal with the table empty says so, and its signature and deed still take.
     eat(&mut w, "gnaegan", 0);
-    assert!(said(&w, "Nothing more of it will take in you."));
+    assert!(times_said(&w, "Nothing more of it will take in you.") > 0);
     assert!(gifts(&w).iter().any(|g| g == "rat_kings_court"));
     assert_eq!(score(&w), -300);
 }

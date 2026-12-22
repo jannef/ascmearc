@@ -7,7 +7,7 @@
 use crate::alignment::Score;
 use crate::object::Stack;
 use crate::piety::Piety;
-use crate::test_support::{Scene, english_of, said_text as said, scene};
+use crate::test_support::{Scene, english_of, scene, times_said};
 use crate::world::*;
 
 /// The chapel's altar ([`chapel`]).
@@ -123,16 +123,22 @@ fn coin_on_your_altar_is_taken_and_buys_piety_at_face_value() {
     assert!(pray(&mut w) > 0, "a prayer's time");
     assert!(on_altar(&w).is_empty(), "consumed");
     assert_eq!(piety(&w), 500 / gold);
-    assert!(said(&w, "Your offering is taken, gladly."), "50 or more");
-    assert!(!said(&w, "You worship."), "the offering, not the worship");
+    assert!(
+        times_said(&w, "Your offering is taken, gladly.") > 0,
+        "50 or more"
+    );
+    assert!(
+        times_said(&w, "You worship.") == 0,
+        "the offering, not the worship"
+    );
     assert_eq!(w.state.progress.worship, None);
     assert_eq!(w.state.progress.prayer, None, "no strain added");
     // A smaller one, in the dark's words: 49 gold buys 4.
     let mut w = at(&own("howl"), "howl", 0);
     lay(&mut w, &[("gold_coin", 49)]);
     pray(&mut w);
-    assert!(said(&w, "The dark takes what you brought."));
-    assert!(!said(&w, "The dark takes it, and wants more."));
+    assert!(times_said(&w, "The dark takes what you brought.") > 0);
+    assert!(times_said(&w, "The dark takes it, and wants more.") == 0);
     assert_eq!(piety(&w), 4, "rounded down");
 }
 
@@ -161,7 +167,7 @@ fn an_offering_comes_before_the_prayer_and_the_worship() {
     lay(&mut w, &[("gold_coin", 100)]);
     pray(&mut w);
     assert!(!healed(&w), "the offering, not the prayer");
-    assert!(!said(&w, "You kneel and pray."));
+    assert!(times_said(&w, "You kneel and pray.") == 0);
     assert_eq!(piety(&w), 10);
     // Pray again to ask.
     pray(&mut w);
@@ -204,15 +210,15 @@ fn what_your_god_does_not_want_stays_where_it_lies() {
     lay(&mut w, &[("long_sword", 1), ("gold_coin", 100)]);
     pray(&mut w);
     assert_eq!(on_altar(&w), ["long_sword"]);
-    assert!(said(&w, "Some of it lies untouched."));
+    assert!(times_said(&w, "Some of it lies untouched.") > 0);
     assert_eq!(piety(&w), 10);
     // Only the sword: no offering, the worship goes ahead, the sword untouched.
     let mut w = at(&own("mynster"), "mynster", 0);
     lay(&mut w, &[("long_sword", 1)]);
     pray(&mut w);
     assert_eq!(on_altar(&w), ["long_sword"]);
-    assert!(said(&w, "You worship."));
-    assert!(!said(&w, "Your offering is taken."));
+    assert!(times_said(&w, "You worship.") > 0);
+    assert!(times_said(&w, "Your offering is taken.") == 0);
 }
 
 #[test]
@@ -249,7 +255,7 @@ fn a_unique_and_a_quests_thing_are_never_taken() {
     lay_stacks(&mut w, vec![Stack::new(quest, 1)]);
     pray(&mut w);
     assert_eq!(on_altar(&w), [id], "left");
-    assert!(said(&w, "You worship."));
+    assert!(times_said(&w, "You worship.") > 0);
 }
 
 #[test]
@@ -281,7 +287,7 @@ fn a_god_that_does_not_hear_you_still_takes_your_offering() {
     pray(&mut w);
     assert!(on_altar(&w).is_empty());
     assert_eq!(piety(&w), -130);
-    assert!(said(&w, "Your offering is taken."));
+    assert!(times_said(&w, "Your offering is taken.") > 0);
 }
 
 #[test]
@@ -289,12 +295,15 @@ fn nothing_is_taken_at_the_other_sides_altar_or_an_old_one() {
     let mut w = at(&own("dark"), "mynster", 400);
     lay(&mut w, &[("gold_coin", 100)]);
     pray(&mut w);
-    assert!(said(&w, "Your god sees where you kneel."), "heresy");
+    assert!(
+        times_said(&w, "Your god sees where you kneel.") > 0,
+        "heresy"
+    );
     assert_eq!(on_altar(&w), ["gold_coin"]);
     let mut w = at(&side("unaligned"), "mynster", 0);
     lay(&mut w, &[("gold_coin", 100)]);
     pray(&mut w);
-    assert!(!said(&w, "Your offering is taken."));
+    assert!(times_said(&w, "Your offering is taken.") == 0);
     assert_eq!(on_altar(&w), ["gold_coin"]);
 }
 
@@ -305,14 +314,14 @@ fn the_big_ones_take_coin_and_food_only_at_their_own_altar() {
     let mut w = at(&own("big_ones"), "big_ones", 0);
     lay(&mut w, &[("gold_coin", 100), ("long_sword", 1)]);
     pray(&mut w);
-    assert!(said(&w, "Your offering is gone. The air tastes of tin."));
+    assert!(times_said(&w, "Your offering is gone. The air tastes of tin.") > 0);
     assert_eq!(piety(&w), 10);
     assert_eq!(on_altar(&w), ["long_sword"], "no base, no steel");
     // Any other faith's altar is not theirs: nothing taken.
     let mut w = at(&own("mynster"), "big_ones", 0);
     lay(&mut w, &[("gold_coin", 100)]);
     pray(&mut w);
-    assert!(said(&w, "This is not your god's altar."));
+    assert!(times_said(&w, "This is not your god's altar.") > 0);
     assert_eq!(piety(&w), 0);
     assert_eq!(on_altar(&w), ["gold_coin"]);
 }

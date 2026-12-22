@@ -5,7 +5,7 @@
 use crate::alignment::Score;
 use crate::content::{CreatureSpawn, LevelKind};
 use crate::piety::Piety;
-use crate::test_support::{Scene, run, said_text as said, scene};
+use crate::test_support::{Scene, run, scene, times_said};
 use crate::world::*;
 
 /// Two rooms joined by a door at (8, 2); the player at (6, 3), so the wall and the door stand
@@ -68,7 +68,7 @@ fn refused(w: &mut World) {
     let (turn, mana) = (w.state.turn, w.state.player().mana);
     run(w, "use:defile");
     assert!(
-        said(w, "There is nothing here to defile."),
+        times_said(w, "There is nothing here to defile.") > 0,
         "{:?}",
         w.messages()
     );
@@ -82,9 +82,9 @@ fn defile_curses_the_ground_up_to_a_wall_and_a_door() {
     let mut w = priest("");
     let (start, mana) = (w.state.time, w.state.player().mana);
     run(&mut w, "use:defile");
-    assert!(said(&w, "You work the dark rite."));
+    assert!(times_said(&w, "You work the dark rite.") > 0);
     assert!(
-        said(&w, "The ground sours under your hands."),
+        times_said(&w, "The ground sours under your hands.") > 0,
         "{:?}",
         w.messages()
     );
@@ -111,7 +111,7 @@ fn cursed_again_inside_it_the_whole_level_is_cursed() {
     run(&mut w, "use:defile");
     run(&mut w, "use:defile");
     assert!(
-        said(&w, "The curse runs out through the whole place."),
+        times_said(&w, "The curse runs out through the whole place.") > 0,
         "{:?}",
         w.messages()
     );
@@ -144,7 +144,7 @@ fn defile_is_refused_where_it_cannot_curse() {
     // Inside an unholy room made by the level, it curses the level.
     let mut w = priest("[[room]]\neffect = \"cursed\"\narea = [1, 1, 7, 4]\n");
     run(&mut w, "use:defile");
-    assert!(said(&w, "The curse runs out through the whole place."));
+    assert!(times_said(&w, "The curse runs out through the whole place.") > 0);
 }
 
 #[test]
@@ -163,12 +163,12 @@ fn cursing_a_towns_ground_turns_the_town() {
     assert!(!priest("").perception().rite_turns_town(defile));
     run(&mut w, "use:defile");
     assert!(
-        said(&w, "The ground sours under your hands."),
+        times_said(&w, "The ground sours under your hands.") > 0,
         "{:?}",
         w.messages()
     );
     assert!(
-        said(&w, "Test will not forgive this."),
+        times_said(&w, "Test will not forgive this.") > 0,
         "{:?}",
         w.messages()
     );
@@ -205,10 +205,7 @@ fn the_dead_rise_on_defiled_ground_and_consecrate_lifts_it() {
     w.player_mut().rare_mut().faith = Some(mynster);
     w.player_mut().rare_mut().alignment = Some(Score::new(1));
     run(&mut w, "use:consecrate");
-    assert!(said(
-        &w,
-        "A stillness settles over the room: it is consecrated."
-    ));
+    assert!(times_said(&w, "A stillness settles over the room: it is consecrated.") > 0);
     assert!(w.state.current().rooms().is_empty());
     assert!(w.risings().is_empty());
 }
@@ -220,14 +217,14 @@ fn an_altar_is_taken_before_the_ground() {
     let mut w = priest_in(hall.legend('A', altar), "dark");
     run(&mut w, "use:defile");
     assert!(
-        said(&w, "The altar's light changes. No god holds it now."),
+        times_said(&w, "The altar's light changes. No god holds it now.") > 0,
         "{:?}",
         w.messages()
     );
     assert!(w.state.current().rooms().is_empty(), "no curse yet");
     // With the altar old, the next rite curses the ground.
     run(&mut w, "use:defile");
-    assert!(said(&w, "The ground sours under your hands."));
+    assert!(times_said(&w, "The ground sours under your hands.") > 0);
     assert_eq!(w.state.current().rooms().len(), 1);
 }
 

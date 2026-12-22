@@ -1354,6 +1354,8 @@ mod hellegeat_tests;
 #[cfg(test)]
 mod hidden_cave_tests;
 #[cfg(test)]
+pub(crate) mod test_levels;
+#[cfg(test)]
 pub(crate) use hidden_cave_tests::fixture as hidden_cave_fixture;
 #[cfg(test)]
 mod homes_tests;

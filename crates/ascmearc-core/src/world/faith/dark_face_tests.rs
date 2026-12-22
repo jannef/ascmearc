@@ -3,7 +3,7 @@
 //! on one unseen), a hold's holder webbed, the brim, and nothing for the holy face.
 
 use crate::alignment::Score;
-use crate::test_support::{run, said_text as said, scene};
+use crate::test_support::{run, scene, times_said};
 use crate::world::*;
 
 /// A lit hall: the player at (1, 1), a peaceful kobold beside them at `k` (2, 1), another at `j`
@@ -95,8 +95,8 @@ fn the_plague_passes_to_the_nearest_creature_seen() {
     assert!(w.infect(player, shakes, None), "a brewing one goes too");
     run(&mut w, "pray");
     assert!(w.state.player().rare().diseases.is_empty());
-    assert!(said(&w, "You whisper to the dark."));
-    assert!(said(&w, "The sickness leaves you, and finds another."));
+    assert!(times_said(&w, "You whisper to the dark.") > 0);
+    assert!(times_said(&w, "The sickness leaves you, and finds another.") > 0);
     let k = &w.state.actors[&at(&w, K)];
     assert!(k.rare().diseases.has(fever) && k.rare().diseases.has(shakes));
     assert!(
@@ -115,7 +115,7 @@ fn the_holy_face_passes_nothing_on() {
     holy(&mut w);
     let fever = sicken(&mut w, "filth_fever");
     run(&mut w, "afflict:poisoned*3 pray");
-    assert!(said(&w, "The sickness leaves you."));
+    assert!(times_said(&w, "The sickness leaves you.") > 0);
     assert!(!w.state.actors[&at(&w, K)].rare().diseases.has(fever));
     w.state.progress.prayer = None;
     run(&mut w, "pray");
@@ -131,7 +131,7 @@ fn the_poison_passes_at_its_degrees_and_an_immune_one_shrugs_it_off() {
     assert!(had > 0);
     run(&mut w, "pray");
     assert_eq!(degrees(&w, player, "poisoned"), 0);
-    assert!(said(&w, "The poison leaves you, and finds another."));
+    assert!(times_said(&w, "The poison leaves you, and finds another.") > 0);
     let k = at(&w, K);
     // The kobold's own turn may already have eased it a little.
     let now = degrees(&w, k, "poisoned");
@@ -164,7 +164,7 @@ fn a_hex_turns_on_its_caster_seen_and_a_holder_is_webbed() {
     let held = degrees(&w, player, "held");
     assert!(held > 0);
     run(&mut w, "pray");
-    assert!(said(&w, "You are released, and it is returned."));
+    assert!(times_said(&w, "You are released, and it is returned.") > 0);
     for id in ["ill_wished", "weakened", "held"] {
         assert_eq!(degrees(&w, player, id), 0, "{id} released");
     }
@@ -185,7 +185,7 @@ fn the_dark_feeds_to_the_brim() {
         .expect("hungers")
         .nutrition = hunger.hungry;
     run(&mut w, "pray");
-    assert!(said(&w, "You feel glutted."));
+    assert!(times_said(&w, "You feel glutted.") > 0);
     let fed = w
         .state
         .player()

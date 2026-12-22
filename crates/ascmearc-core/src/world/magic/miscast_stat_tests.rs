@@ -1,19 +1,18 @@
 //! Miscasts' stat losses (the miscasts design §5.2): `stat_damage` below 71, which mends
 //! a point a day, and the drain's `times` from 71, each its own draw and check.
 
-use super::caster_tests::world_with;
 use super::miscast::Aim;
 use crate::action::Rest;
 use crate::content::{Miscast, MishapEffect};
 use crate::stats::Stat;
-use crate::test_support::{builtin, said, scene};
+use crate::test_support::{builtin, said, scene, showcase_caster};
 use crate::time::{DAY, Duration};
 use crate::world::*;
 
 /// A wizard who knows Spark, with the built-in content.
 fn wizard() -> World {
     let c = builtin();
-    let mut w = world_with(c, "wizard");
+    let mut w = showcase_caster(c, "wizard");
     let spark = w.content.spell_id("spark").expect("spark");
     w.player_mut()
         .spells

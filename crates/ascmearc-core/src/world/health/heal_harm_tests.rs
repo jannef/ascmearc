@@ -2,9 +2,9 @@
 //! undead beside the caster, Benison about them, and the creature healers that never heal one.
 
 use crate::action::Action;
-use crate::test_support::Rolled;
-use crate::world::magic::caster_tests::{kobold_at, sp};
-use crate::world::magic::spell_type_tests::{cell, pond_hall, start};
+use crate::test_support::{
+    Rolled, kobold_at, pond_hall, rig_blow, spell_id, times_said_part, wizard_in,
+};
 use crate::world::*;
 
 /// The shipped creature `text` of id `id` as `new`, of the kobolds' side but undead (its `traits`
@@ -34,11 +34,11 @@ fn world(seed: u64) -> World {
     let wight_shaman = undead_kobold(shaman, ("kobold_shaman", "wight_shaman"), tags);
     let hall = (pond_hall().file("data/creatures/kobold_wight.toml", &wight))
         .file("data/creatures/wight_shaman.toml", &wight_shaman);
-    let mut w = start(hall, seed);
+    let mut w = wizard_in(hall, seed);
     for spell in ["cure_wounds", "mend", "benison", "grave_feast"] {
         w.player_mut()
             .spells
-            .insert(sp(spell), crate::skills::Trained::at(10));
+            .insert(spell_id(spell), crate::skills::Trained::at(10));
     }
     w
 }
@@ -59,10 +59,6 @@ fn cast(w: &mut World, spell: &str, at: Option<Pos>) {
     w.apply(&Action::Cast(spell.into(), at));
 }
 
-fn said(w: &World, text: &str) -> bool {
-    w.messages().iter().any(|m| m.display().contains(text))
-}
-
 /// Cure wounds cast at a skeleton of a thousand hit points beside the player, its touch's attack
 /// roll (`cast/strike/player/<skeleton>`) rigged to come to `rolled`: the world, and the
 /// skeleton's hit points before and after.
@@ -73,7 +69,7 @@ fn touched_skeleton(rolled: Rolled) -> (World, i32, i32) {
     let rolls = |r: &mut crate::rng::Rng| rolled.rolls(r);
     crate::test_support::rig_each(&mut w, &[(&label, &rolls)]);
     let before = w.state.actors[&skeleton].hp;
-    cast(&mut w, "cure_wounds", Some(cell(3, 3)));
+    cast(&mut w, "cure_wounds", Some(Pos::new(3, 3)));
     let after = w.state.actors[&skeleton].hp;
     (w, before, after)
 }
@@ -83,7 +79,7 @@ fn a_healing_touch_that_lands_on_an_undead_sears_it() {
     let (w, before, after) = touched_skeleton(Rolled::Hit);
     assert!(after < before);
     assert!(
-        said(&w, "light of mending sears the skeleton"),
+        times_said_part(&w, "light of mending sears the skeleton") > 0,
         "said as harm"
     );
 }
@@ -100,7 +96,7 @@ fn an_undead_at_full_health_is_still_seared() {
     let mut w = world(5);
     let skeleton = put(&mut w, "skeleton", (1, 0), 1000);
     let mana = |w: &World| w.state.player().mana;
-    cast(&mut w, "mend", Some(cell(3, 3)));
+    cast(&mut w, "mend", Some(Pos::new(3, 3)));
     assert!(mana(&w) < 400, "not refused as not hurt: the mana is spent");
     assert!(w.state.actors.contains_key(&skeleton));
 }
@@ -110,12 +106,12 @@ fn a_healing_touch_on_a_living_creature_heals_it() {
     let mut w = world(3);
     let kobold = put(&mut w, "kobold", (1, 0), 1000);
     w.state.actors.get_mut(&kobold).expect("there").hp = 1;
-    cast(&mut w, "cure_wounds", Some(cell(3, 3)));
+    cast(&mut w, "cure_wounds", Some(Pos::new(3, 3)));
     assert!(
         w.state.actors[&kobold].hp > 1,
         "the living are healed, friend or foe"
     );
-    assert!(!said(&w, "sears"));
+    assert!(times_said_part(&w, "sears") == 0);
 }
 
 #[test]
@@ -125,6 +121,9 @@ fn benison_sears_the_undead_about_the_caster_and_heals_the_caster() {
     let far = put(&mut w, "skeleton", (5, 0), 1000);
     let max = w.state.player().max_hp();
     w.player_mut().hp = max - 1;
+    // Its own blow after the cast hurts no one.
+    let me = w.state.player;
+    rig_blow(&mut w, (skeleton, me), Rolled::Miss);
     cast(&mut w, "benison", None);
     assert!(
         w.state.actors[&skeleton].hp < 1000,
