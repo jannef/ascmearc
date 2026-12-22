@@ -19,13 +19,14 @@
 //! by their rule for opaque cells (`sight::sees`: within darkvision).
 //!
 //! Hook, not a rule yet: immunity to weapons that are not magical would go where a blow's profile
-//! meets its target (`fight.rs::resolve`, which knows the weapon); spells and bolts stop at a
+//! meets its target (`blow.rs::resolve`, which knows the weapon); spells and bolts stop at a
 //! wall (`spell.rs`, `read.rs`) and so do not reach one inside it. Noise needs nothing: a sound
 //! made inside a wall spreads from its cell into the open (`noise::propagate`).
 
 use crate::combat::{Category, Defence};
 use crate::content::Content;
 use crate::geom::Pos;
+use crate::object::{self, Stack};
 use crate::world::{ActorId, LevelState, World};
 
 /// What a path through a solid cell costs an incorporeal creature on top of a step: it keeps to
@@ -65,6 +66,17 @@ impl World {
             wall if self.in_wall(id) => defence.plus(Category::Wall, wall),
             _ => defence,
         }
+    }
+
+    /// `stacks` fall from cell `p` of the current level, no one laying them down there: on top of
+    /// the pile where they come to lie ([`World::drop_cell`]), never sunk out of reach under a
+    /// swimmer.
+    pub(in crate::world) fn fall(&mut self, p: Pos, stacks: &[Stack]) {
+        let at = self.drop_cell(&self.state.current_level, p);
+        let level = self.state.current_mut();
+        let mut pile = level.objects_at(at).to_vec();
+        object::add_to_pile(&mut pile, stacks, &self.content);
+        level.set_pile(at, pile);
     }
 
     /// Where what drops from cell `p` of level `level` comes to lie: `p` itself if it is

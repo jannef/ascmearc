@@ -95,9 +95,6 @@ pub enum Action {
     },
     /// Take off what is in a slot (an id in `data/slots.toml`). Takes the time of its action.
     Remove(String),
-    /// Bash whoever stands in a direction with the shield the player holds: a melee blow with the
-    /// shield's own damage, drawing on and training shield bashing. Takes the time of `melee`.
-    Bash(Dir),
     /// Shoot the readied missile weapon's ammunition at this cell:
     /// one shot flies along the line through it, as far as the weapon shoots. Takes the time of
     /// `shoot` (plus `reload` for a missile weapon that needs it).
@@ -717,6 +714,10 @@ impl FromStr for Positions {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Event {
+    /// One creature's action, the player's too, is over: what follows is not its doing. Kept
+    /// between what the player perceived, once however many ended there, and it names nobody:
+    /// an action they perceived nothing of leaves no trace.
+    ActionEnds,
     ActorMoved {
         actor: ActorId,
         from: Pos,
@@ -788,8 +789,8 @@ pub enum Event {
         path: Vec<Pos>,
         end: MissileEnd,
     },
-    /// An actor died where it stood, killed by the attack (or trap) before it, or of status
-    /// effect `of` (it bled to death). Kept when the player saw it (their own death always).
+    /// An actor died where it stood, whatever killed it: of status
+    /// effect `of`, if one did (it bled to death). Kept when the player saw it (their own death always).
     Died {
         actor: ActorId,
         at: Pos,
@@ -1012,4 +1013,7 @@ pub struct Outcome {
     pub elapsed: Duration,
     /// Perceived events, in the order they happened.
     pub events: Vec<Event>,
+    /// The floors made whose branch's generator failed every attempt, each with its seed: a
+    /// fault for the host's log, never shown to the player.
+    pub fallbacks: Vec<(String, u64)>,
 }

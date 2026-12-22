@@ -14,18 +14,21 @@
 # race when the run has a character), light (a preset in
 # lights.toml the creature carries), torch (the burning object, objects/, its light falls as
 # where it dies: on its cell or an open one beside it, burning there as a burning arrow does,
-# world/combat/torch.rs), anim, the presentation-only shine (how shiny its body is, 0
+# world/combat/torch.rs), the presentation-only shine (how shiny its body is, 0
 # matte, the default: fur, skin, cloth, to 1; scales, chitin, a slime's wet hide, an animated
 # metal thing: the painted highlights, docs/dev/rendering.md) and facets (how many separate
 # surfaces of its body catch the light, each a highlight point of its own: 1, the default,
-# smooth; many for mail or scales; an animated thing takes both from its material), and the presentation-only effects glow and
-# [[creature.particles]] (placements of a particle kind, see terrain/ and particles/; they move
-# with the creature; `on = "attack"` bursts
-# at the target of each attack the player sees, e.g. a spell's sparkle).
+# smooth; many for mail or scales; an animated thing takes both from its material), and the presentation-only glow (how
+# its glyph moves and its particles are the client's, by its id: ../looks/anim.toml and the
+# placements of ../looks/particles/).
 # Hearing (gameplay): footsteps (how loud its steps are on terrain with a
 # step_noise of 100; a sound loses 10 a cell, 14 diagonally, and a closed door muffles 30; at most
 # 300; default 0: it moves silently) and hearing (the faintest loudness it hears, 1 to 300; default
 # none: it is deaf).
+# Music (presentation only): performs = { instrument, loudness }: a terrain id, and how loud it plays
+# there (1 to 300; a voice is 50, a song 80, a howl 150). It plays while it stands beside (or on) the
+# instrument, calm and able to act, and the player hears it as any noise; music/cues.toml says which
+# piece.
 #
 # Behavior (nothing here is shown to the player but the faction's
 # stance toward them):
@@ -106,7 +109,7 @@
 #            vermin, an undead or spirit, an ooze, an elemental, or an animated thing: eating its
 #            corpse is counted, data/rules/laws.toml
 #   breathing  every living thing that breathes air, the player too: its breath mists in the
-#            cold, data/particles/breath.toml; never an undead, a spirit, a construct, an
+#            cold, data/looks/particles/breath.toml; never an undead, a spirit, a construct, an
 #            elemental, an ooze, a mimic, a gate, or a thing of light or fire alone, the
 #            will-o'-wisp and the magma crawler (content::traits' test checks it)
 #   groups   kobold, goblin (the hobgoblins too; not the ogres or the troll, who only run with

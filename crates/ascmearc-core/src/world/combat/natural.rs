@@ -26,12 +26,11 @@ impl World {
         };
         let mut parried = false;
         for (index, profile) in me.more_natural_blows(&content) {
-            let standing = |w: &World, id| w.state.actors.contains_key(&id);
-            if self.state.death.is_some() || !standing(self, attacker) || !standing(self, target) {
+            if !self.stands(attacker) || !self.stands(target) {
                 break;
             }
             let start = events.len();
-            let blow = self.attack_with(attacker, target, AttackKind::Melee, Some(profile), events);
+            let blow = self.attack_with(attacker, target, AttackKind::Melee, profile, events);
             // The blow's own event: said with this attack's words (`perceive.rs`).
             if let Some(Event::Attacked { natural, .. }) = events[start..].iter_mut().find(|e| {
                 matches!(e, Event::Attacked { attacker: a, kind: AttackKind::Melee, .. }

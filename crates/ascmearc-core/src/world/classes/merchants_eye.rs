@@ -21,17 +21,15 @@ impl World {
     /// one that asks for a stack ([`ClassActive::aims_item`]) may.
     pub(in crate::world) fn use_class_on(&mut self, active: ClassActive, item: usize) -> Spent {
         if !active.aims_item() {
-            self.say(
-                Msg::new(msg::classes::WORKS_ON_NOTHING_CARRIED).role("id", Arg::id(active.id())),
-            );
-            return Spent::Nothing;
+            let why = Msg::new(msg::classes::WORKS_ON_NOTHING_CARRIED);
+            return self.refuse(why.role("id", Arg::id(active.id())));
         }
-        if !self.may_use_class(active) {
-            return Spent::Nothing;
+        if let Err(why) = self.may_use_class(active) {
+            return self.refuse(why);
         }
         match active {
             ClassActive::MerchantsEye => self.merchants_eye(item),
-            ClassActive::MakeDo => self.start_make_do(item),
+            ClassActive::MakeDo => self.set_to(self.plan_make_do(item)),
             _ => Spent::Nothing,
         }
     }

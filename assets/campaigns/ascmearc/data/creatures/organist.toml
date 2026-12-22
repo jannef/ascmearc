@@ -13,6 +13,8 @@ grades = false
 alignment = "good"
 race = "human"
 footsteps = 50
+# Heard across the inn and a few steps out of its door.
+performs = { instrument = "portative_organ", loudness = 150 }
 ears = 0
 weight = 66000
 budge = "off_post"

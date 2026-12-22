@@ -13,7 +13,8 @@
 //! systems report as Ctrl+Alt), so a modified character key is read from the physical key when
 //! Alt is held (`Option+e` is `Alt+e`, never `Alt+´`); a character Alt typed that is no letter or
 //! digit (`@` on many layouts) still fires a plain binding of that character, when no modified
-//! binding takes the press first.
+//! binding takes the press first. A letter of another script (Cyrillic, Greek) is read from the
+//! physical key with Ctrl and Super too, in Controls as in play.
 //!
 //! Only play commands take modifiers (`Context::Play`; menus and prompts are fixed), and
 //! shortcuts the system or the browser keep (Cmd+Q, Alt+F4, Ctrl+W on the web) are refused
@@ -66,10 +67,6 @@ impl Mods {
     };
     pub const CTRL: Mods = Mods {
         ctrl: true,
-        ..Mods::NONE
-    };
-    pub const ALT: Mods = Mods {
-        alt: true,
         ..Mods::NONE
     };
 
@@ -171,8 +168,8 @@ pub fn is_modifier(code: KeyCode) -> bool {
 }
 
 /// The letter or digit a physical key types on a US layout: what a modified character binding
-/// is read from when the character typed says nothing (Alt changed it, or Ctrl made a control
-/// character of it).
+/// is read from when the character typed says nothing (Alt changed it, Ctrl made a control
+/// character of it, or the layout is not a Latin one).
 fn physical_char(code: KeyCode) -> Option<char> {
     const LETTERS: [KeyCode; 26] = [
         KeyCode::KeyA,
@@ -220,6 +217,9 @@ fn physical_char(code: KeyCode) -> Option<char> {
     (DIGITS.iter().position(|c| *c == code)).map(|i| char::from(b'0' + i as u8))
 }
 
+/// The end of Unicode's block Latin Extended-B; Greek, Cyrillic, and the rest come after it.
+const LAST_LATIN: char = '\u{24F}';
+
 /// The one printable character `key` stands for, if it does.
 fn printable(key: &Key) -> Option<char> {
     let Key::Character(text) = key else {
@@ -233,16 +233,17 @@ fn printable(key: &Key) -> Option<char> {
 }
 
 /// The key of a press held with Ctrl, Alt, or Super: a physical key the game binds by its code,
-/// else the character it types, read from the physical key when Alt changed it. A letter takes
-/// its case from Shift.
+/// else the character it types, read from the physical key when Alt changed it or it is of
+/// another script than Latin (`к` with Ctrl is `Ctrl+r`). A letter takes its case from Shift.
 fn chord_key(input: &KeyInput, mods: Mods, codes: &[KeyCode]) -> Option<KeyBinding> {
     if codes.contains(&input.key_code) {
         return Some(KeyBinding::Code(input.key_code));
     }
     let typed = printable(&input.logical_key);
-    let ch = match (mods.alt, typed) {
-        (false, Some(c)) => Some(c),
-        _ => physical_char(input.key_code).or(typed),
+    let us_key = mods.alt || typed.is_none_or(|c| c.is_alphanumeric() && c > LAST_LATIN);
+    let ch = match us_key {
+        true => physical_char(input.key_code).or(typed),
+        false => typed,
     }?;
     let ch = match (ch.is_ascii_alphabetic(), mods.shift) {
         (true, true) => ch.to_ascii_uppercase(),
@@ -396,6 +397,11 @@ mod tests {
     use crate::settings::keys::CODES;
     use ascmearc_core::Dir;
 
+    const ALT: Mods = Mods {
+        alt: true,
+        ..Mods::NONE
+    };
+
     fn key(text: &str) -> KeyBinding {
         KeyBinding::from_text(text).expect("a key")
     }
@@ -539,6 +545,26 @@ mod tests {
     }
 
     #[test]
+    fn a_chord_on_a_layout_of_another_script_is_its_us_key() {
+        for (code, ch, held, chord) in [
+            (KeyCode::KeyR, "к", "Ctrl+", "Ctrl+r"),
+            (KeyCode::KeyR, "К", "Ctrl+Shift+", "Ctrl+R"),
+            (KeyCode::KeyR, "ρ", "Super+", "Super+r"),
+            // A Latin layout's chord is the character typed (AZERTY, Dvorak, Finnish), and so
+            // is a sign's, or a letter's on a key that has none on the US layout.
+            (KeyCode::KeyQ, "a", "Ctrl+", "Ctrl+a"),
+            (KeyCode::KeyO, "r", "Super+", "Super+r"),
+            (KeyCode::Digit2, "é", "Ctrl+", "Ctrl+é"),
+            (KeyCode::Digit3, "№", "Ctrl+Shift+", "Ctrl+№"),
+            (KeyCode::BracketLeft, "х", "Ctrl+", "Ctrl+х"),
+        ] {
+            let (press, held) = (typed(code, ch), mods(held));
+            assert_eq!(press_binding(&press, held, CODES), Some(key(chord)), "{ch}");
+            assert_eq!(press_candidates(&press, held, CODES), [key(chord)], "{ch}");
+        }
+    }
+
+    #[test]
     fn a_character_alt_types_fires_its_plain_binding() {
         // `@` is Option+l on some Mac layouts, AltGr+q (Ctrl+Alt on Windows) on others: the
         // Character screen's `@` answers, unless a modified binding takes the press first.
@@ -611,10 +637,10 @@ mod tests {
             assert!(!b.keys_of(KeyCommand::Run(dir)).is_empty(), "{dir:?}");
         }
         let up = input(KeyCode::ArrowUp, Key::ArrowUp);
-        assert_eq!(b.lookup(&up, Mods::ALT), Some(KeyCommand::Run(Dir::N)));
+        assert_eq!(b.lookup(&up, ALT), Some(KeyCommand::Run(Dir::N)));
         assert_eq!(b.lookup(&up, Mods::NONE), Some(KeyCommand::Move(Dir::N)));
         let num3 = input(KeyCode::Numpad3, Key::Character("3".into()));
-        assert_eq!(b.lookup(&num3, Mods::ALT), Some(KeyCommand::Run(Dir::SE)));
+        assert_eq!(b.lookup(&num3, ALT), Some(KeyCommand::Run(Dir::SE)));
         // Ctrl is no default modifier any more: macOS keeps Ctrl+arrows for Spaces.
         assert_eq!(b.lookup(&up, Mods::CTRL), None);
         assert!(
@@ -627,10 +653,10 @@ mod tests {
         let chord = KeyBinding::from_text("Alt+s").unwrap();
         alt_s.bind_primary(KeyCommand::SearchLong, chord).unwrap();
         let search = Some(KeyCommand::SearchLong);
-        assert_eq!(alt_s.lookup(&typed(KeyCode::KeyS, "ß"), Mods::ALT), search);
-        assert_eq!(alt_s.lookup(&typed(KeyCode::KeyS, "s"), Mods::ALT), search);
+        assert_eq!(alt_s.lookup(&typed(KeyCode::KeyS, "ß"), ALT), search);
+        assert_eq!(alt_s.lookup(&typed(KeyCode::KeyS, "s"), ALT), search);
         let dead = input(KeyCode::KeyS, Key::Dead(None));
-        assert_eq!(alt_s.lookup(&dead, Mods::ALT), search);
+        assert_eq!(alt_s.lookup(&dead, ALT), search);
         for platform in [Platform::Mac, Platform::Desktop, Platform::Web] {
             for (key, command) in &b.0 {
                 assert_eq!(refusal(key, *command, platform), None, "{key:?}");

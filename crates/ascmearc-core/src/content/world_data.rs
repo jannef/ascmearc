@@ -330,6 +330,17 @@ impl Content {
         let mut levels: BTreeMap<Chunk, String> = BTreeMap::new();
         for spec in &file.surface {
             let id = spec.level.as_str();
+            // A lure's creature is made, and bound, on arriving on a level of its own
+            // (`world/people/lure.rs`), which a square of the surface never is.
+            let lure = (self.quests.iter()).find(|q| {
+                (q.lure()).is_some_and(|(_, home, waits, _)| home == id || waits.level == id)
+            });
+            if let Some(quest) = lure {
+                return Err(err(format!(
+                    "`surface`: lure quest `{}` names level `{id}`",
+                    quest.id
+                )));
+            }
             let level = (self.levels.named(id))
                 .filter(|_| self.level_campaign(id) == Some(campaign))
                 .ok_or_else(|| {

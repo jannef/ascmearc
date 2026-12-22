@@ -3,13 +3,13 @@
 //! and the Woodcraft mark, an interruption, and the one table Temper and Whittle share, row by
 //! row, by seed.
 
-use super::rigged::rig_temper;
+use super::rigged::{bare, rig_temper};
 use super::temper::Craft;
 use super::temper::{workable, workable_wood};
 use crate::ability::{Ability, Unavailable};
 use crate::magic::{Aspect, Worked};
 use crate::object::Stack;
-use crate::test_support::{said_text as said, scene};
+use crate::test_support::{gives, refuses, scene, times_said};
 use crate::world::*;
 
 /// A plain room, the player at (4, 3), and at `k` a kobold, when asked for. No anvil.
@@ -35,28 +35,8 @@ fn world(kobold: bool) -> World {
         .legend('k', k)
         .start("character = { race = \"human\", class = \"ranger\" }")
         .world();
-    let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
+    bare(&mut w);
     w
-}
-
-fn object(w: &World, id: &str) -> crate::content::ObjectId {
-    w.content.object_id(id).expect(id)
-}
-
-/// One of `id` in the pack's first place.
-fn give(w: &mut World, id: &str) {
-    let content = w.content.clone();
-    let stack = Stack::one(object(w, id));
-    w.edit_player()
-        .inventory
-        .edit_stacks(&content, |v| v.insert(0, stack));
 }
 
 /// The state of the stack in the pack's first place, if there is one worked.
@@ -73,18 +53,25 @@ fn whittle(w: &mut World, made: bool) {
 #[test]
 fn wood_is_accepted_and_metal_refused() {
     let mut w = world(false);
-    give(&mut w, "knife");
-    give(&mut w, "long_sword");
-    give(&mut w, "turnip");
-    give(&mut w, "short_bow");
-    let before = w.state.time;
-    w.apply(&Action::Whittle { item: 1 });
-    assert!(said(&w, "Only a weapon of wood can be whittled."));
-    w.apply(&Action::Whittle { item: 2 });
-    assert!(said(&w, "Only a weapon of wood can be whittled."));
-    w.apply(&Action::Whittle { item: 9 });
-    assert!(said(&w, "You carry no such thing."));
-    assert_eq!(w.state.time, before, "refused, no time");
+    gives(&mut w, "short_bow", 1);
+    gives(&mut w, "turnip", 1);
+    gives(&mut w, "long_sword", 1);
+    gives(&mut w, "knife", 1);
+    refuses(
+        &mut w,
+        &Action::Whittle { item: 1 },
+        "Only a weapon of wood can be whittled.",
+    );
+    refuses(
+        &mut w,
+        &Action::Whittle { item: 2 },
+        "Only a weapon of wood can be whittled.",
+    );
+    refuses(
+        &mut w,
+        &Action::Whittle { item: 9 },
+        "You carry no such thing.",
+    );
     let content = w.content.clone();
     let wood = |id: &str| workable_wood(&content, &Stack::one(content.object_id(id).expect(id)));
     let metal = |id: &str| workable(&content, &Stack::one(content.object_id(id).expect(id)));
@@ -100,11 +87,8 @@ fn wood_is_accepted_and_metal_refused() {
 #[test]
 fn without_a_knife_it_is_refused_with_its_reason() {
     let mut w = world(false);
-    give(&mut w, "short_bow");
-    let before = w.state.time;
-    w.apply(&Action::Whittle { item: 0 });
-    assert!(said(&w, "You have no knife."));
-    assert_eq!(w.state.time, before, "refused, no time");
+    gives(&mut w, "short_bow", 1);
+    refuses(&mut w, &Action::Whittle { item: 0 }, "You have no knife.");
     let content = w.content.clone();
     let wood = content.skill_id("woodcraft").expect("woodcraft");
     let reason = |w: &World| {
@@ -117,7 +101,7 @@ fn without_a_knife_it_is_refused_with_its_reason() {
         crate::test_support::english_of(&content, &Unavailable::NoKnife.reason(&content)),
         "you have no knife"
     );
-    give(&mut w, "knife");
+    gives(&mut w, "knife", 1);
     assert_eq!(reason(&w), None);
 }
 
@@ -140,12 +124,13 @@ fn the_trained_have_it_beside_the_missiles_on_woodcrafts_screen() {
     drop(edit);
     assert!(w.perception().recipes(wood).is_empty());
     assert!(!Ability::Profession(wood).had_by(w.state.player(), &w.content));
-    give(&mut w, "knife");
-    give(&mut w, "short_bow");
-    let before = w.state.time;
-    w.apply(&Action::Whittle { item: 0 });
-    assert!(said(&w, "You are not trained in Woodcraft."));
-    assert_eq!(w.state.time, before, "refused, no time");
+    gives(&mut w, "short_bow", 1);
+    gives(&mut w, "knife", 1);
+    refuses(
+        &mut w,
+        &Action::Whittle { item: 0 },
+        "You are not trained in Woodcraft.",
+    );
     assert_eq!(worked_after(&w), None, "untouched");
 }
 
@@ -154,8 +139,8 @@ fn the_trained_have_it_beside_the_missiles_on_woodcrafts_screen() {
 fn bow() -> World {
     let mut w = world(false);
     crate::test_support::plain_marks(&mut w);
-    give(&mut w, "knife");
-    give(&mut w, "short_bow");
+    gives(&mut w, "short_bow", 1);
+    gives(&mut w, "knife", 1);
     let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
     let mut edit = w.edit_player();
     let skills = &mut edit.skills;
@@ -177,10 +162,7 @@ fn an_attempt_takes_ten_minutes_and_names_the_item() {
     let mut w = bow();
     let start = w.state.time;
     whittle(&mut w, true);
-    assert!(said(
-        &w,
-        "You set to whittling the short bow with your knife."
-    ));
+    assert!(times_said(&w, "You set to whittling the short bow with your knife.") > 0);
     assert_eq!(w.state.time.since(start).as_seconds(), 600);
 }
 
@@ -197,7 +179,7 @@ fn every_attempt_marks_woodcraft() {
 fn a_made_attempt_gives_a_bow_an_attack_aspect() {
     let mut w = bow();
     whittle(&mut w, true);
-    assert!(said(&w, "The wood takes the knife well."));
+    assert!(times_said(&w, "The wood takes the knife well.") > 0);
     let after = worked_after(&w).expect("worked");
     assert_eq!(
         (after.improved.len(), after.attempts, after.damaged),
@@ -214,8 +196,8 @@ fn a_made_attempt_gives_a_bow_an_attack_aspect() {
 #[test]
 fn an_attempt_trains_dexterity() {
     let mut w = world(false);
-    give(&mut w, "knife");
-    give(&mut w, "short_bow");
+    gives(&mut w, "short_bow", 1);
+    gives(&mut w, "knife", 1);
     let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
     let mut edit = w.edit_player();
     let skills = &mut edit.skills;
@@ -229,7 +211,7 @@ fn an_attempt_trains_dexterity() {
     ));
     *skills = all.into_iter().collect();
     drop(edit);
-    let spent = w.start_whittle(0);
+    let spent = w.set_to(w.plan_whittle(0));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Dexterity)
@@ -240,8 +222,8 @@ fn an_attempt_trains_dexterity() {
 fn club(worked: Worked) -> World {
     let mut w = world(false);
     let content = w.content.clone();
-    give(&mut w, "knife");
-    give(&mut w, "club");
+    gives(&mut w, "club", 1);
+    gives(&mut w, "knife", 1);
     w.edit_player()
         .inventory
         .change(0, &content, |s| s.set_worked(worked));
@@ -256,10 +238,11 @@ fn made_it_improves_up_to_three_times_then_it_is_refused() {
         whittle(&mut w, true);
     }
     assert_eq!(worked_after(&w).expect("worked").improved.len(), 3);
-    let before = w.state.time;
-    w.apply(&Action::Whittle { item: 0 });
-    assert!(said(&w, "It can be made no finer."));
-    assert_eq!(w.state.time, before, "refused, no time");
+    refuses(
+        &mut w,
+        &Action::Whittle { item: 0 },
+        "It can be made no finer.",
+    );
 }
 
 #[test]
@@ -272,7 +255,7 @@ fn failed_it_is_damaged_and_its_improvements_go() {
     whittle(&mut w, false);
     let state = worked_after(&w).expect("worked");
     assert!(state.damaged && state.improved.is_empty() && state.attempts == 4);
-    assert!(said(&w, "The knife slips and splits the wood."));
+    assert!(times_said(&w, "The knife slips and splits the wood.") > 0);
 }
 
 /// A club damaged with four attempts behind it.
@@ -288,7 +271,7 @@ fn damaged_club() -> World {
 fn damaged_a_made_attempt_mends_it() {
     let mut w = damaged_club();
     whittle(&mut w, true);
-    assert!(said(&w, "You pare the damage away."));
+    assert!(times_said(&w, "You pare the damage away.") > 0);
     let state = worked_after(&w).expect("worked");
     assert!(!state.damaged && state.attempts == 5);
 }
@@ -304,11 +287,11 @@ fn damaged_a_failed_attempt_destroys_it() {
 #[test]
 fn something_coming_into_view_stops_it() {
     let mut w = world(true);
-    give(&mut w, "knife");
-    give(&mut w, "short_bow");
+    gives(&mut w, "short_bow", 1);
+    gives(&mut w, "knife", 1);
     let start = w.state.time;
     w.apply(&Action::Whittle { item: 0 });
-    assert!(said(&w, "You put down the knife."));
+    assert!(times_said(&w, "You put down the knife.") > 0);
     assert!(w.state.time.since(start).as_seconds() < 600);
     assert_eq!(worked_after(&w), None, "no attempt counted");
 }

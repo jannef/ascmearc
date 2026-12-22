@@ -2,12 +2,12 @@
 //! decided and priced, shared by the step ([`World::player_moves`], and so a run) and the
 //! warrior's Charge (`charge.rs`), so a new rule of a step is written once.
 //!
-//! In order: the player stands there, lets go of what they held, dives into deep water, plunges
-//! through ice or climbs onto it (and a zone at either end does its work), makes the step's
-//! noise, wades (a disease of the marsh, Swim's mark), trains a deep wade and a rough step,
-//! swaps places with whoever made way, trains survival on the overworld, enters or leaves a
-//! shop, hears of stairs, a feature, and what lies there, springs a trap there (or sidesteps
-//! one they knew of, stepping of their own will), and stands on a floor that may give way.
+//! In order: the player stands there (entering or leaving a shop), lets go of what they held,
+//! dives into deep water, plunges through ice or climbs onto it (and a zone at either end does its
+//! work), makes the step's noise, wades (a disease of the marsh, Swim's mark), trains a deep wade
+//! and a rough step, swaps places with whoever made way, trains survival on the overworld, hears
+//! of stairs, a feature, and what lies there, springs a trap there (or sidesteps one they knew of,
+//! stepping of their own will), and stands on a floor that may give way.
 //!
 //! What a step does before (deciding, the keeper's turn-back, a free blow as they turn to go)
 //! and after (the free blows of stepping up, an encounter on the overworld) is the caller's.
@@ -90,8 +90,6 @@ impl World {
         if self.state.current().record.kind == LevelKind::Overworld && self.trains(Use::Travel) {
             self.train(Use::Travel);
         }
-        // Entering a shop the keeper greets the player; leaving it owing is theft.
-        self.shop_step(from, to);
         self.tell_cell(to);
         // A trap there goes off, unless the player knew of it and stepped
         // past it of their own will (`sidestep.rs`); a pit costs the next action too.
@@ -135,7 +133,7 @@ impl World {
                 (_, StairsDir::Up, _) => self.up_here(&level.record.id, stairs),
             });
         }
-        parts.extend(self.arrival_features());
+        parts.extend(self.tell_features());
         // Goods for sale say their price.
         parts.extend(match self.state.current().objects_at(to) {
             [] => None,

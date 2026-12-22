@@ -122,7 +122,7 @@ fn finds(content: &Arc<Content>, seed: u64, landed: bool) -> Option<f64> {
         true,
     )
     .ok()?;
-    let factor = Factor::of(content, Some(&spec));
+    let factor = Factor::new(spec.race(content).ok());
     let (mut found, mut rises) = (0u32, 0u32);
     for level in 2..=60 {
         let more = content.experience().threshold_for(level, factor) - w.player_xp();

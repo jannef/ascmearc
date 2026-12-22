@@ -26,7 +26,7 @@
 //! [`Actor::skill_effect_of`]: crate::world::Actor::skill_effect_of
 //! [`Effect::Craft`]: crate::skills::Effect::Craft
 
-use super::work::{Job, Task};
+use super::work::{Begun, Job, Task};
 use crate::action::Event;
 use crate::combat;
 use crate::content::{Content, CutId, Cutting, Gems, MaterialId, RecipeDef, RecipeId};
@@ -37,7 +37,7 @@ use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::Use;
 use crate::stats::Stat;
-use crate::world::{Spent, World};
+use crate::world::World;
 
 /// What the check comes to, before the gem's own state is weighed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,51 +129,45 @@ impl Job for GemWork {
 }
 
 impl World {
-    /// The player begins to cut the gem `picks` names with Cut recipe `id`; refused, taking no
-    /// time (module docs).
-    pub(super) fn start_cut(&mut self, id: RecipeId, picks: &[Option<usize>]) -> Spent {
+    /// The cutting of the gem `picks` names with Cut recipe `id`, or why it is refused (module
+    /// docs).
+    pub(super) fn plan_cut(&self, id: RecipeId, picks: &[Option<usize>]) -> Begun {
         let content = self.content.clone();
         let def = content.recipe(id);
         let item = match picks {
             [Some(item)] => *item,
             [] | [None] => {
-                self.say(msg::crafting::MUST_CHOOSE_GEM);
-                return Spent::Nothing;
+                return Err(msg::crafting::MUST_CHOOSE_GEM.into());
             }
             _ => {
-                self.say(msg::crafting::MORE_THAN_THE_WORK_TAKES);
-                return Spent::Nothing;
+                return Err(msg::crafting::MORE_THAN_THE_WORK_TAKES.into());
             }
         };
         let me = self.state.player();
         if me.skills.value(def.skill).unwrap_or(0) < def.from {
-            self.say(msg::crafting::BEYOND_YOUR_SKILL);
-            return Spent::Nothing;
+            return Err(msg::crafting::BEYOND_YOUR_SKILL.into());
         }
         let Some(stack) = me.inventory.get(item) else {
-            self.say(msg::crafting::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return Err(msg::crafting::CARRY_NO_SUCH_THING.into());
         };
         let Some((_, cutting)) = stack.gem(&content) else {
-            self.say(msg::crafting::NO_LOOSE_GEM);
-            return Spent::Nothing;
+            return Err(msg::crafting::NO_LOOSE_GEM.into());
         };
         if let Some(text) = refusal(content.gems(), cutting) {
-            self.say(text);
-            return Spent::Nothing;
+            return Err(text.into());
         }
         if self.item_protected(stack) {
-            self.say(msg::crafting::DARE_NOT_CUT);
-            return Spent::Nothing;
+            return Err(msg::crafting::DARE_NOT_CUT.into());
         }
-        if !self.may_loose(item) {
-            return Spent::Nothing;
-        }
+        self.may_loose(item)?;
         let name = self
             .lore()
             .title_phrase(&self.state.player().inventory[item]);
-        self.say(Msg::new(msg::crafting::SET_TO_CUTTING).role("gem", name));
-        self.craft_work(Task::Cut(GemWork { recipe: id, item }), def.seconds)
+        let said = Msg::new(msg::crafting::SET_TO_CUTTING).role("gem", name);
+        Ok((
+            said,
+            self.craft_work(Task::Cut(GemWork { recipe: id, item }), def.seconds),
+        ))
     }
 
     /// The stat of a check on gem `gem`: its profession's (`data/stock.toml`'s `gems`, which the

@@ -1,12 +1,12 @@
 //! Holy wrath (`world/classes/smite.rs`;
 //! the paladin design P4).
 
-use super::class_active_tests::{at_normal_speed, beside, reach, world};
+use super::class_active_tests::{at_normal_speed, reach, world};
 use crate::action::parse_actions;
 use crate::combat::{Blow, Strike};
 use crate::content::Trait;
 use crate::replay::Replay;
-use crate::test_support::{Rolled, builtin, draws, peek, rig_blow};
+use crate::test_support::{Noticed, Rolled, beside, builtin, draws, peek, rig_blow};
 use crate::world::*;
 
 const HIT: Blow = Blow {
@@ -18,7 +18,7 @@ const HIT: Blow = Blow {
 /// A foe beside the player, in their sight, with `hp` hit points, that fights back for nothing;
 /// the player's Holy wrath is on.
 fn foe(w: &mut World, creature: &str, hp: i32) -> ActorId {
-    let id = beside(w, creature, hp);
+    let id = beside(w, creature, Dir::E, hp, Noticed::ByPlayer);
     w.player_mut().hp = 100_000;
     *w.perception = w.computed_perception();
     wrath(w, true);
@@ -139,17 +139,9 @@ fn a_blow_at_the_unholy_carries_it_through_resolve() {
     without.player_forgets("holy_wrath");
     let die = wrath_die(&w, draugr);
     let mut events = Vec::new();
-    let plain = (without.resolve(
-        player,
-        draugr,
-        kind,
-        Some(profile.clone()),
-        false,
-        &mut events,
-    ))
-    .expect("a blow");
-    let blow =
-        (w.resolve(player, draugr, kind, Some(profile), false, &mut events)).expect("a blow");
+    let plain = (without.resolve(player, draugr, kind, profile.clone(), false, &mut events))
+        .expect("a blow");
+    let blow = (w.resolve(player, draugr, kind, profile, false, &mut events)).expect("a blow");
     assert!(blow.strike.is_hit());
     assert_eq!(blow.damage - plain.damage, die);
 }

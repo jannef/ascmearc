@@ -9,6 +9,11 @@ macro_rules! hermit {
     };
 }
 
+/// Thirteen profane gifts, then a day and some hours of the doom they bring.
+const DOOMED: &str = "gift:adder_quick gift:bile_spitting gift:clawed gift:craven gift:devourer \
+    gift:ember_veined gift:fell_minded gift:hill_thewed gift:horned gift:hungering \
+    gift:many_eyed gift:midden_gut gift:oak_hearted skip:30h";
+
 cases! {
     // Talk, quests, messages.
     dialogue_screen: Case {
@@ -157,6 +162,31 @@ cases! {
         scenario: "quarry",
         actions: "move:W pickup",
         screen: Some("quests"),
+        ..BASE
+    },
+    // The thirteenth profane gift's doom, below the errand, on a narrow console and a wide one,
+    // and in Finnish.
+    quest_log_doom: Case {
+        name: "quest-log-doom",
+        actions: DOOMED,
+        screen: Some("quests"),
+        keys: Some("Down"),
+        ..BASE
+    },
+    quest_log_doom_narrow: Case {
+        name: "quest-log-doom-narrow",
+        actions: DOOMED,
+        screen: Some("quests"),
+        keys: Some("Down"),
+        size: (80, 25),
+        ..BASE
+    },
+    quest_log_doom_finnish: Case {
+        name: "quest-log-doom-finnish",
+        actions: DOOMED,
+        screen: Some("quests"),
+        keys: Some("Down"),
+        lang: Some("fi"),
         ..BASE
     },
     // The Ascmearc's errand in the words of why the character came: a priest sent by

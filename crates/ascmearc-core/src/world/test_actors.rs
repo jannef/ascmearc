@@ -2,12 +2,15 @@
 //! `crate::test_support`: they live here because they reach what only `world` sees.
 
 use super::*;
-use crate::content::{ObjectId, StatusId};
+use crate::content::{CreatureSpawn, ObjectId, RecipeId, StatusId};
+use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
 use crate::skills::Trained;
+use crate::test_support::{known, noticed, run};
 
-/// The player stands at `at` and has looked around from there.
-pub(crate) fn put_player(world: &mut World, at: Pos) {
+/// The player stands at `at` and has looked around from there (`test_support::stand_at` only
+/// puts them there: what they see is still the old place's).
+pub(crate) fn stand_and_look(world: &mut World, at: Pos) {
     let id = world.state.player;
     world.state.actors.get_mut(&id).expect("player").pos = at;
     world.perceive(&mut Vec::new());
@@ -59,21 +62,196 @@ pub(crate) fn held(w: &World, id: &str) -> Option<u16> {
     (w.state.player().rare().resources.get(id)).map(|p| p.value)
 }
 
-/// Actor `id`'s skill `skill` is `value`, with no marks.
-pub(crate) fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
+/// Actor `id` is trained in `skill` at `value` with no marks, or not at all (`None`); their other
+/// skills stay as they were.
+pub(crate) fn train(w: &mut World, id: ActorId, skill: &str, value: Option<u8>) {
     let skill = w.content.skill_id(skill).expect("skill");
     let mut edit = w.edit_actor(id).expect("actor");
-    let skills = &mut edit.skills;
-    let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
-    all.push((
-        skill,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
+    let others = edit.skills.iter().filter(|(s, _)| *s != skill);
+    let all = others
+        .chain(value.map(|v| (skill, Trained::at(v))))
+        .collect();
+    edit.skills = all;
+}
+
+/// [`train`] for the player.
+pub(crate) fn trained(w: &mut World, skill: &str, value: Option<u8>) {
+    train(w, w.state.player, skill, value);
+}
+
+/// The marks gathered on the player's skill `skill`; none when they are untrained in it.
+pub(crate) fn skill_marks(w: &World, skill: &str) -> Option<u8> {
+    let skill = w.content.skill_id(skill).expect("skill");
+    w.state.player().skills.get(skill).map(|t| t.marks)
+}
+
+/// The player gains the experience that takes them to `level`: every choice it brings is due.
+pub(crate) fn level_to(w: &mut World, level: u8) {
+    let factor = w.experience_factor();
+    let need = w.content.experience().threshold_for(level, factor);
+    let more = need - w.player_xp();
+    run(w, &format!("xp:{more}"));
+    assert_eq!(w.player_level(), level);
+}
+
+/// [`level_to`], every choice made (`levelup:auto`).
+pub(crate) fn level_to_spent(w: &mut World, level: u8) {
+    level_to(w, level);
+    if w.due().is_some() {
+        run(w, "levelup:auto");
+    }
+    assert_eq!(w.due(), None, "every choice spent");
+}
+
+/// `stack` at the end of the player's pack, in a place of its own (it joins no stack there);
+/// its position.
+pub(crate) fn gives_stack(w: &mut World, stack: Stack) -> usize {
+    let content = w.content.clone();
+    w.edit_player().inventory.push(stack, &content)
+}
+
+/// [`gives_stack`] of `count` of object `id`.
+pub(crate) fn gives(w: &mut World, id: &str, count: u32) -> usize {
+    let stack = Stack::new(object(w, id), count);
+    gives_stack(w, stack)
+}
+
+/// [`gives_stack`] of `count` pieces of `material` (ingots, billets, hides).
+pub(crate) fn gives_pieces(w: &mut World, material: &str, count: u32) -> usize {
+    let id = w.content.material_id(material).expect(material);
+    let stack = crate::piece::make(&w.content, id, count).expect("pieces");
+    gives_stack(w, stack)
+}
+
+/// Actor `id` carries `stacks` alone and wears them all, each put on as [`wear`] does; with
+/// none, it carries nothing.
+pub(crate) fn outfit(w: &mut World, id: ActorId, stacks: impl IntoIterator<Item = Stack>) {
+    let content = w.content.clone();
+    let mut edit = w.edit_actor(id).expect("the actor");
+    edit.inventory.set_stacks(Vec::new(), &content);
+    edit.inventory.set_equipment(Default::default(), &content);
     drop(edit);
+    for stack in stacks {
+        wear(w, id, stack);
+    }
+}
+
+/// The player's pack, each stack as they know it ("3 steel ingots").
+pub(crate) fn pack_names(w: &World) -> Vec<String> {
+    let pack = w.state.player().inventory.iter();
+    pack.map(|s| w.lore().describe(s)).collect()
+}
+
+/// An `object` of `rarity` and item level `level` with each of `affixes` (id, tier) at its tier's
+/// least value; a rare one is a "Grim Bite". `known`: whether the player has identified it.
+pub(crate) fn magic_item(
+    w: &World,
+    object: &str,
+    (rarity, level): (Rarity, u8),
+    affixes: &[(&str, u8)],
+    known: bool,
+) -> Stack {
+    let affixes = affixes.iter().map(|&(id, tier)| {
+        let def = w.content.affixes().get(id).expect(id);
+        let value = def.tiers[usize::from(tier) - 1].min;
+        let id = id.into();
+        Affix { id, tier, value }
+    });
+    let magic = Magic {
+        rarity,
+        level,
+        affixes: affixes.collect(),
+        name: (rarity == Rarity::Rare).then(|| "Grim Bite".into()),
+        identified: known,
+        carried: 0,
+        curse_known: false,
+        unique: None,
+    };
+    Stack::with_magic(self::object(w, object), 1, magic)
+}
+
+pub(crate) fn recipe(w: &World, id: &str) -> RecipeId {
+    w.content.recipes().id(id).expect(id)
+}
+
+/// Actor `id` suffers `degrees` more of status `status`, caused by no one.
+pub(crate) fn afflict(w: &mut World, id: ActorId, status: &str, degrees: u16) {
+    let status = self::status(w, status);
+    w.afflict(id, status, degrees, None, &mut Vec::new());
+}
+
+/// The degrees of status `status` on actor `id`, if they suffer it.
+pub(crate) fn severity(w: &World, id: ActorId, status: &str) -> Option<u16> {
+    let status = self::status(w, status);
+    w.state.actors[&id].effects.get(status).map(|e| e.severity)
+}
+
+/// The hit points actor `id` is short of their most.
+pub(crate) fn hp_lost(w: &World, id: ActorId) -> i32 {
+    let actor = &w.state.actors[&id];
+    actor.max_hp() - actor.hp
+}
+
+/// How well fed the player is.
+pub(crate) fn nutrition(w: &World) -> i32 {
+    let fed = w.state.player().rare().satiation;
+    fed.expect("the player hungers").nutrition
+}
+
+pub(crate) fn set_nutrition(w: &mut World, nutrition: i32) {
+    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(nutrition));
+}
+
+/// Who knows of whom as a creature is put before the player ([`spawn_at`];
+/// `world/combat/notice.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Noticed {
+    /// The player has noticed it, and it has not noticed them.
+    ByPlayer,
+    /// It and everyone else on the level have noticed the player, and the player them.
+    Each,
+}
+
+/// A creature of type `creature` at `at` of the player's level, made as a level makes its own
+/// (`make_creature`), neither greater nor lesser, with `hp` hit points and nothing carried; its
+/// id. The player sees it at once.
+pub(crate) fn spawn_at(
+    w: &mut World,
+    creature: &str,
+    at: Pos,
+    hp: i32,
+    notice: Noticed,
+) -> ActorId {
+    let spawn = CreatureSpawn {
+        creature: w.content.creature_id(creature).expect(creature),
+        faction: None,
+        alignment: None,
+        npc: None,
+        pos: at,
+        route: Vec::new(),
+        carry: Vec::new(),
+        equipment: Default::default(),
+        rolls_gear: false,
+        asleep: false,
+        status: Vec::new(),
+    };
+    let (content, level) = (w.content.clone(), w.state.current_level.clone());
+    let id = levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
+    let mut edit = w.edit_actor(id).expect("made");
+    (edit.grade, edit.hp_base) = (0, hp);
+    drop(edit);
+    w.state.actors.get_mut(&id).expect("made").hp = hp;
+    match notice {
+        Noticed::ByPlayer => known(w, id),
+        Noticed::Each => noticed(w),
+    }
+    *w.perception = w.computed_perception();
+    id
+}
+
+/// [`spawn_at`] the cell `dir` of the player.
+pub(crate) fn beside(w: &mut World, creature: &str, dir: Dir, hp: i32, notice: Noticed) -> ActorId {
+    spawn_at(w, creature, w.player_pos().step(dir), hp, notice)
 }
 
 /// The player born under `sign` (none: under no sign): the sign's gifts in place of the old
@@ -82,4 +260,10 @@ pub(crate) fn born_under(w: &mut World, sign: Option<crate::content::Sign>) {
     w.state.character.as_mut().expect("a character").sign = sign;
     w.regrant();
     w.perceive(&mut Vec::new());
+}
+
+/// Actor `on` takes the sheep's status, as the spell lays it.
+pub(crate) fn sheep(w: &mut World, on: ActorId) {
+    let sheeped = status(w, "sheeped");
+    w.afflict(on, sheeped, 1, None, &mut Vec::new());
 }

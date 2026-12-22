@@ -5,7 +5,7 @@ use super::*;
 
 /// Text syntax for scripting: `move:E wait open:E close:W kick:N pick:E ascend descend use_tool
 /// rest:1h rest:dawn rest:dusk pickup pickup:ac drop:b sell:b pay pay:W equip:body:b remove:body
-/// bash:E fire:12,5 throw:c:12,5 dig:E search search:10 disarm:E eat:b eat:floor:a read:b
+/// fire:12,5 throw:c:12,5 dig:E search search:10 disarm:E eat:b eat:floor:a read:b
 /// read:b:12,5 read:b:c
 /// chat:E ask:E:TOPIC steal:E throw_voice:12,5 vision:ID
 /// skip:1h
@@ -15,8 +15,8 @@ use super::*;
 /// LETTERS several, as letters (`ac`) or numbers (`0,2,30`); `pickup`, `drop`, `sell`, and
 /// `identify` without letters take everything; `pay:DIR` pays and steps that way, out of the shop;
 /// `equip:SLOT:LETTER` puts inventory stack LETTER on in slot SLOT, `remove:SLOT` takes off what
-/// is there; `pick:DIR` picks the lock of the door that way; `bash:DIR` bashes with the held
-/// shield; `dig:DIR` digs toward a wall; `search` searches once and `search:N` for up to N turns,
+/// is there; `pick:DIR` picks the lock of the door that way;
+/// `dig:DIR` digs toward a wall; `search` searches once and `search:N` for up to N turns,
 /// 1 to [`MAX_SEARCH`]; `disarm:DIR` tries to disarm the known trap that way; `fire:X,Y`
 /// shoots at the level cell (X, Y), `throw:LETTER:X,Y` throws one of inventory stack LETTER
 /// there; `eat:LETTER` eats one of inventory stack LETTER, `eat:floor:LETTER` one of the stack
@@ -57,7 +57,6 @@ impl fmt::Display for Action {
             Action::Pay(Some(d)) => write!(f, "pay:{d}"),
             Action::Equip { slot, item } => write!(f, "equip:{slot}:{}", position_text(*item)),
             Action::Remove(slot) => write!(f, "remove:{slot}"),
-            Action::Bash(d) => write!(f, "bash:{d}"),
             Action::Fire(at) => write!(f, "fire:{},{}", at.x, at.y),
             Action::Throw { item, at } => {
                 write!(f, "throw:{}:{},{}", position_text(*item), at.x, at.y)
@@ -247,13 +246,13 @@ impl FromStr for Action {
                 "unknown action `{s}` (expected move:DIR, wait, open:DIR, close:DIR, kick:DIR, \
                  pick:DIR, ascend, descend, use_tool, rest:1h|dawn|dusk, pickup[:LETTERS], \
                  drop[:LETTERS], \
-                 sell[:LETTERS], pay[:DIR], equip:SLOT:LETTER, remove:SLOT, bash:DIR, fire:X,Y, \
+                 sell[:LETTERS], pay[:DIR], equip:SLOT:LETTER, remove:SLOT, fire:X,Y, \
                  throw:LETTER:X,Y, dig:DIR, eat:LETTER, eat:floor:LETTER, \
                  read:LETTER[:X,Y|:LETTER], chat:DIR, \
                  ask:DIR:TOPIC, steal:DIR, tame:DIR, throw_voice:X,Y, pray, stance:NAME, vision:ID, skip:DURATION, \
                  weather:clear|overcast|rain|heavy, effect:ID@X,Y[>X,Y], identify[:LETTERS], \
                  afflict:STATUS, drain:N, infect:DISEASE, reveal:ID, quest_roll:ID:TARGET, \
-                 rank:SKILL:N, freeze:X,Y,R, thaw:X,Y,R, zone:KIND@X,Y,R)"
+                 weapon:SKILL:N, freeze:X,Y,R, thaw:X,Y,R, zone:KIND@X,Y,R)"
             )),
         }
     }
@@ -281,7 +280,6 @@ static VERBS: &[(&str, Shape)] = &[
     ("pay", Shape::Own(pay)),
     ("equip", Shape::Own(equip)),
     ("remove", Shape::Id(Action::Remove, "a slot, e.g. `remove:body`")),
-    ("bash", Shape::Dir(Action::Bash)),
     ("fire", Shape::Cell(Action::Fire)),
     ("throw", Shape::Own(throw)),
     ("rest", Shape::Own(rest)),
@@ -1496,7 +1494,6 @@ mod tests {
                 Action::Tame(d),
                 Action::Kick(d),
                 Action::PickLock(d),
-                Action::Bash(d),
                 Action::Dig(d),
                 Action::Disarm(d),
                 Action::Listen(d),
@@ -1541,8 +1538,6 @@ mod tests {
         assert_eq!(parse_actions("PICK:e"), Ok(vec![Action::PickLock(Dir::E)]));
         assert!(parse_actions("pick").is_err());
         assert!(parse_actions("wait:E").is_err());
-        assert_eq!(parse_actions("BASH:sw"), Ok(vec![Action::Bash(Dir::SW)]));
-        assert!(parse_actions("bash").is_err());
         assert_eq!(parse_actions("Steal:N"), Ok(vec![Action::Steal(Dir::N)]));
         assert!(parse_actions("steal").is_err());
         assert_eq!(parse_actions("TAME:sw"), Ok(vec![Action::Tame(Dir::SW)]));
@@ -1966,14 +1961,13 @@ mod tests {
                     ally: None,
                 },
             ]);
-            let by_dir: [fn(Dir) -> Action; 15] = [
+            let by_dir: [fn(Dir) -> Action; 14] = [
                 Action::Move,
                 Action::Run,
                 Action::Open,
                 Action::Close,
                 Action::Kick,
                 Action::PickLock,
-                Action::Bash,
                 Action::Chat,
                 Action::Steal,
                 Action::Tame,

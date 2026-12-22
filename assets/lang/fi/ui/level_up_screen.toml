@@ -12,18 +12,6 @@ text = "Seuraavaksi tasot {first:bare}–{last:bare}"
 of = "4c42ed"
 text = "Seuraavaksi taso {level:bare}"
 
-[back]
-of = "03caaf"
-text = "Esc takaisin"
-
-[choose_range]
-of = "bc1475"
-text = "a-{last:bare} tai {confirm:bare} valitse"
-
-[choose_single]
-of = "9ac91b"
-text = "a tai {confirm:bare} valitse"
-
 [explain]
 of = "1e1a39"
 text = "Heitto {dice:bare}: harjoitus ({marks:bare}) antaa {practice:bare}{known:bare}{trained:bare}{halved:bare}."
@@ -100,14 +88,6 @@ text = "ei merkintöjä"
 of = "28fac9"
 text = "Ei mitään valittavaa."
 
-[roll_range]
-of = "e3d4a5"
-text = "a-{last:bare} tai {confirm:bare} heitä"
-
-[roll_single]
-of = "cd7d12"
-text = "a tai {confirm:bare} heitä"
-
 [armour]
 of = "f0ec53"
 text = "Panssarit"
@@ -119,6 +99,14 @@ text = "Taidot"
 [styles]
 of = "5f8547"
 text = "Taistelutyylit"
+
+[verb_choose]
+of = "396e48"
+text = "valitse"
+
+[verb_roll]
+of = "037a11"
+text = "heitä"
 
 [weapons]
 of = "e95c3b"

@@ -5,11 +5,13 @@
 //! time, a gather picks its fungus over for good (a level's fungus gives as many finds as it has
 //! cells), Herbalism is marked, and replays verify.
 
+use super::gather::herbs_found;
 use crate::ability::{Ability, Source, Unavailable};
 use crate::action::parse_actions;
 use crate::replay::Replay;
+use crate::rng::Rng;
 use crate::skills::{SkillId, Trained};
-use crate::test_support::{last_text as last_message, said_text as said, scene};
+use crate::test_support::{last_text as last_message, scene, times_said};
 use crate::world::*;
 
 /// A cave with fungus at (5, 2), the player beside it at (4, 3), and at `k` a kobold (also
@@ -114,7 +116,7 @@ fn gather_is_listed_only_beside_fungus_and_refused_elsewhere() {
     assert!(w.perception().gather_ways().is_empty());
     let before = w.state.time;
     w.apply(&Action::Gather(Dir::N));
-    assert!(said(&w, "There is nothing here to gather."));
+    assert!(times_said(&w, "There is nothing here to gather.") > 0);
     assert_eq!(w.state.time, before, "refused, no time");
     // With fungus on two sides, the menu asks the way.
     let w = world(1, false, true);
@@ -163,7 +165,7 @@ fn the_untrained_are_refused_and_the_trained_find_more() {
     );
     w.apply(&Action::Gather(Dir::NE));
     assert_eq!(w.state.time.since(start).as_seconds(), seconds(&w));
-    assert!(said(&w, "You search the glowing fungus for herbs."));
+    assert!(times_said(&w, "You search the glowing fungus for herbs.") > 0);
     assert!((1..=2).contains(&herbs(&w)), "{}", herbs(&w));
     assert!(
         (w.messages().iter()).any(|m| m.text.starts_with("You gather ")),
@@ -177,6 +179,27 @@ fn the_untrained_are_refused_and_the_trained_find_more() {
         train(&mut w, Some(100));
         w.apply(&Action::Gather(Dir::NE));
         assert!((3..=4).contains(&herbs(&w)), "seed {seed}: {}", herbs(&w));
+    }
+}
+
+#[test]
+fn each_step_of_the_skill_finds_one_herb_more() {
+    let content = world(1, false, false).content.clone();
+    let rules = content.herbs();
+    for seed in 0..20 {
+        let found = |value: u16| {
+            let stacks = herbs_found(rules, value, 1, &mut Rng::stream(seed, "herbs"));
+            let mut kinds: Vec<_> = stacks.iter().map(|s| s.object).collect();
+            kinds.sort();
+            kinds.dedup();
+            assert_eq!(kinds.len(), stacks.len(), "a stack a kind");
+            stacks.iter().map(|s| s.count).sum::<u32>()
+        };
+        let step = rules.value_per_count;
+        let untaught = found(0);
+        assert!(untaught >= 1, "seed {seed}");
+        assert_eq!(found(step - 1), untaught, "seed {seed}");
+        assert_eq!(found(3 * step), untaught + 3, "seed {seed}");
     }
 }
 
@@ -202,7 +225,11 @@ fn a_broken_gather_finds_nothing_and_costs_the_time() {
     let mut w = world(1, true, false);
     let start = w.state.time;
     w.apply(&Action::Gather(Dir::NE));
-    assert!(said(&w, "You stop gathering."), "{}", last_message(&w));
+    assert!(
+        times_said(&w, "You stop gathering.") > 0,
+        "{}",
+        last_message(&w)
+    );
     let spent = w.state.time.since(start).as_seconds();
     assert!(spent > 0 && spent < seconds(&w), "{spent}");
     assert_eq!(herbs(&w), 0);
@@ -228,7 +255,7 @@ fn a_gather_picks_the_fungus_over_and_herbalism_is_marked() {
     let first = herbs(&w);
     assert!(first >= 1);
     assert_ne!(mark(&w), marks, "Herbalism marked");
-    assert!(said(&w, "The fungus is picked bare."));
+    assert!(times_said(&w, "The fungus is picked bare.") > 0);
     assert_eq!(w.state.current().terrain_at(FUNGUS), Some(rules.picked));
     // The picked fungus sheds no light, and is seen as it is.
     assert!(w.content().terrain(rules.picked).light.is_none());
@@ -257,7 +284,7 @@ fn a_picked_fungus_loses_its_glow_when_the_gather_ends() {
     train(&mut w, Some(10));
     let before = w.perception().light(FUNGUS).expect("seen").rgb;
     w.apply(&Action::Gather(Dir::NE));
-    assert!(said(&w, "The fungus is picked bare."));
+    assert!(times_said(&w, "The fungus is picked bare.") > 0);
     let seen = w.perception().light(FUNGUS).expect("seen").rgb;
     assert_ne!(seen, before, "the glow is gone");
     w.apply(&Action::Wait);

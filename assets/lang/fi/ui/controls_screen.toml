@@ -57,21 +57,9 @@ text = "! {shown:bare} on kiinteä komennolle {owner:bare}, eikä sitä voi otta
 of = "aa8c19"
 text = "{confirm:bare} näppäimet   {erase:bare} palauta   Esc takaisin"
 
-[footer_close]
-of = "9ffeb3"
-text = "{shown:bare} tai Esc sulje"
-
-[footer_close_plain]
-of = "12c352"
-text = "Esc sulje"
-
 [footer_open]
 of = "297a96"
 text = "{confirm:bare} korvaa tai lisää   {erase:bare} poista   Esc valmis"
-
-[footer_scroll]
-of = "4401ee"
-text = "{up_down:bare} vieritä"
 
 [has_already]
 of = "c8ce80"
@@ -97,6 +85,10 @@ text = "Komennon {name:bare} näppäimet. Vihjeet näyttävät ensimmäisen."
 [keys_reset]
 of = "b0d782"
 text = "{name:bare}: oletusnäppäimet palautettu."
+
+[keys_reset_but]
+of = "ed57bc"
+text = "{name:bare}: oletusnäppäimet palautettu, paitsi {shown:bare} (käytössä muualla)."
 
 [moved]
 of = "ff3202"

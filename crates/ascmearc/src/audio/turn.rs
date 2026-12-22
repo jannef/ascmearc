@@ -20,14 +20,15 @@
 //! its timeline; everything else when the turn is shown. With the `motion` effect off every
 //! moment is the turn's start.
 
+use super::files::{heard, tags};
 use crate::game::Game;
+use crate::looks::Looks;
 use crate::ui::moments;
 use ascmearc_core::combat::Strike;
-use ascmearc_core::content::Content;
-use ascmearc_core::content::sound::{Happening, Key, Trigger};
 use ascmearc_core::perception::CellView;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{AttackKind, Event, Pos, SpellShape};
+use ascmearc_sfx::files::{Happening, Key, Sounds, Trigger};
 use std::collections::BTreeMap;
 
 /// A happening the player perceived, at its moment: seconds after the turn was shown.
@@ -48,20 +49,25 @@ impl Perceived {
 }
 
 /// What the actors the player sees show of the map's creature tags (a happening's `creature`,
-/// `SoundMap::creature`), by their ids: kept from one turn to the next, so that a death or a
+/// [`tags`]), by their ids: kept from one turn to the next, so that a death or a
 /// step out of sight still knows what the player saw.
 pub type Known = BTreeMap<ActorId, u32>;
 
-/// The happenings of `game`'s last shown turn, in the order of its events and then its new
-/// lines; `motion` is the effect's switch. `known` is what the last turn's snapshot showed, and
-/// becomes this one's.
-pub fn happenings(game: &Game, motion: bool, known: &mut Known) -> Vec<Perceived> {
+/// The happenings of `game`'s last shown turn, as the map of `sounds` asks of them, in the order
+/// of its events and then its new lines; `motion` is the effect's switch. `known` is what the last
+/// turn's snapshot showed, and becomes this one's.
+pub fn happenings(
+    game: &Game,
+    (looks, sounds): (&Looks, &Sounds),
+    motion: bool,
+    known: &mut Known,
+) -> Vec<Perceived> {
     let world = &game.world;
     let (content, view) = (world.content(), world.perception());
-    let map = content.sounds().map();
+    let map = sounds.map();
     let mut seen_now: Known = BTreeMap::new();
     for actor in view.actors() {
-        seen_now.insert(actor.id, map.creature(content, actor));
+        seen_now.insert(actor.id, tags(map, content, actor));
     }
     let mut creatures = std::mem::take(known);
     creatures.extend(seen_now.iter().map(|(&id, &tags)| (id, tags)));
@@ -71,7 +77,7 @@ pub fn happenings(game: &Game, motion: bool, known: &mut Known) -> Vec<Perceived
     };
     let viewer = view.viewer();
     let turn = Turn {
-        content,
+        looks,
         events: &game.last_outcome.events,
         player: world.player_id(),
         creatures: &creatures,
@@ -94,12 +100,9 @@ pub fn happenings(game: &Game, motion: bool, known: &mut Known) -> Vec<Perceived
         // What was heard from sources the player does not see: the kind, the volume, the placed
         // cell. When the turn is shown.
         for sound in view.sounds() {
-            let happening = (Happening::new(Trigger::Heard))
-                .word(Key::Heard, sound.kind.name())
-                .word(Key::Volume, sound.volume.name());
             seen.push(Perceived {
                 at: 0.0,
-                happening,
+                happening: heard(sound.kind, sound.volume),
                 place: Some(offset(viewer, sound.pos)),
             });
         }
@@ -115,7 +118,7 @@ fn offset(from: Pos, to: Pos) -> (i32, i32) {
 
 /// What a turn's events are read with.
 struct Turn<'a> {
-    content: &'a Content,
+    looks: &'a Looks,
     events: &'a [Event],
     player: ActorId,
     creatures: &'a Known,
@@ -140,19 +143,15 @@ impl Turn<'_> {
     }
 
     /// A moment the presentation gives, or the turn's start without `motion`.
-    fn moment(&self, at: impl FnOnce() -> f32) -> f64 {
-        if self.motion { f64::from(at()) } else { 0.0 }
+    fn moment(&self, at: f32) -> f64 {
+        if self.motion { f64::from(at) } else { 0.0 }
     }
 
     /// The events' happenings; `terrain` is a cell's terrain as the player knows it.
     fn events(&self, terrain: &dyn Fn(Pos) -> Option<u32>) -> Vec<Perceived> {
         let events = self.events;
-        let launches = if self.motion {
-            moments::launches(events)
-        } else {
-            Vec::new()
-        };
-        let spells = moments::spells(self.content, events);
+        let moments = moments::moments(self.looks, events, true);
+        let spells = moments::spells(self.looks, events);
         let mut seen = Vec::new();
         let viewer = self.viewer;
         let mut at = |at: f64, happening: Happening, place: Option<Pos>| {
@@ -163,6 +162,7 @@ impl Turn<'_> {
             });
         };
         for (i, event) in events.iter().enumerate() {
+            let lands = self.moment(moments[i].lands);
             let door = |act: &str, pos: Pos| {
                 (Happening::new(Trigger::Door).word(Key::DoorAct, act))
                     .id(Key::Terrain, terrain(pos))
@@ -180,15 +180,15 @@ impl Turn<'_> {
                 Event::DoorBroken { pos, door: was } => {
                     let broken = (Happening::new(Trigger::Door).word(Key::DoorAct, "break"))
                         .id(Key::Terrain, Some(u32::from(was.0)));
-                    at(0.0, broken, Some(*pos));
+                    at(lands, broken, Some(*pos));
                 }
                 Event::ChestBroken { pos } => {
                     let chest = Happening::new(Trigger::Break).word(Key::What, "chest");
-                    at(0.0, chest, Some(*pos));
+                    at(lands, chest, Some(*pos));
                 }
                 Event::WallBroken { pos, .. } => {
                     let wall = Happening::new(Trigger::Break).word(Key::What, "wall");
-                    at(0.0, wall, Some(*pos));
+                    at(lands, wall, Some(*pos));
                 }
                 Event::Attacked {
                     attacker,
@@ -219,12 +219,11 @@ impl Turn<'_> {
                         };
                         attack = attack.word(Key::Strike, word);
                     }
-                    at(self.moment(|| moments::blow(events, i)), attack, Some(*to));
+                    at(lands, attack, Some(*to));
                 }
                 Event::Missile { from, path, .. } => {
-                    let loosed = launches.iter().find(|(e, _)| *e == i).map(|(_, t)| *t);
                     at(
-                        self.moment(|| loosed.unwrap_or(0.0)),
+                        self.moment(moments[i].begins),
                         Happening::new(Trigger::Launch),
                         from.or(path.first().copied()),
                     );
@@ -234,11 +233,7 @@ impl Turn<'_> {
                 } => {
                     let death = (Happening::new(Trigger::Death).word(Key::Who, self.who(*actor)))
                         .id(Key::Creature, self.creature(*actor));
-                    at(
-                        self.moment(|| moments::death(events, i)),
-                        death,
-                        Some(*dead),
-                    );
+                    at(lands, death, Some(*dead));
                 }
                 Event::Spell { shape, origin, .. } => {
                     let Some(&(_, effect, start, timeline)) = spells.iter().find(|(e, ..)| *e == i)
@@ -261,7 +256,7 @@ impl Turn<'_> {
                         ("linger", timeline.linger_start(), struck),
                     ];
                     for (phase, from, place) in phases {
-                        let moment = self.moment(|| start + from);
+                        let moment = self.moment(start + from);
                         at(moment, spell.word(Key::Phase, phase), Some(place));
                     }
                 }
@@ -281,7 +276,7 @@ impl Turn<'_> {
                 // (`ui/effects.rs`, `FADE_SECONDS`).
                 Event::LevelChanged { .. } => at(0.0, Happening::new(Trigger::Level), None),
                 Event::FellThroughIce { at: fell, .. } => {
-                    at(0.0, Happening::new(Trigger::Fall), Some(*fell));
+                    at(lands, Happening::new(Trigger::Fall), Some(*fell));
                 }
                 _ => {}
             }

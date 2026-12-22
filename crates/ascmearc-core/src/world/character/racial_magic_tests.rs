@@ -5,12 +5,11 @@
 use crate::ability::{Ability, Unavailable};
 use crate::character::CharacterSpec;
 use crate::content::{Content, School, Trait};
-use crate::test_support::{CONTENT, run, said, scene};
-use crate::world::magic::caster_tests::{quiet, sp, world_with};
+use crate::test_support::{CONTENT, no_miscasts, run, said, scene, showcase_caster, spell_id};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
-static QUIET: LazyLock<Arc<Content>> = LazyLock::new(quiet);
+static QUIET: LazyLock<Arc<Content>> = LazyLock::new(no_miscasts);
 
 /// A kitted run of the showcase as `character`, its creation picks at random.
 fn kitted(character: &str) -> World {
@@ -27,7 +26,7 @@ fn kitted(character: &str) -> World {
 }
 
 fn knows(w: &World, spell: &str) -> bool {
-    w.state.player().knows_spell(w.content(), sp(spell))
+    w.state.player().knows_spell(w.content(), spell_id(spell))
 }
 
 /// The abilities the player has now, as the menu lists them.
@@ -49,7 +48,7 @@ fn a_new_gnome_knows_glamour_and_a_new_drow_fume_whatever_their_class() {
         let listed = |w: &World, s: &str| {
             abilities(w)
                 .iter()
-                .any(|(a, _)| *a == Ability::Spell(sp(s)))
+                .any(|(a, _)| *a == Ability::Spell(spell_id(s)))
         };
         assert!(listed(&gnome, "glamour") && listed(&drow, "fume"));
     }
@@ -62,11 +61,11 @@ fn a_new_gnome_knows_glamour_and_a_new_drow_fume_whatever_their_class() {
 fn a_racial_spell_is_cast_and_paid_as_any_and_known_at_value_ten() {
     let mut w = kitted("gnome,wizard");
     let me = w.state.player();
-    let known = me.spell_value(w.content(), sp("glamour"));
+    let known = me.spell_value(w.content(), spell_id("glamour"));
     assert_eq!(known, Some(crate::skills::Trained::at(10)));
     // Fume is the drow's at its full price: no discount.
     let drow = kitted("drow,wizard");
-    let fume = drow.content().spell(sp("fume"));
+    let fume = drow.content().spell(spell_id("fume"));
     let cost = drow.state.player().spell_cost(drow.content(), fume);
     assert_eq!(cost, drow.content().spell_rules().mana(fume, 0));
     w.player_mut().mana = 100;
@@ -161,10 +160,10 @@ fn a_duergar_who_cannot_cast_cannot_fade() {
 
 #[test]
 fn glamour_is_an_illusion_and_gnomish_illusionist_takes_a_quarter_off_it() {
-    assert_eq!(QUIET.spell(sp("glamour")).school, School::Illusion);
-    let mut w = world_with(QUIET.clone(), "wizard");
+    assert_eq!(QUIET.spell(spell_id("glamour")).school, School::Illusion);
+    let mut w = showcase_caster(QUIET.clone(), "wizard");
     let cost = |w: &World, spell: &str| {
-        let def = w.content().spell(sp(spell));
+        let def = w.content().spell(spell_id(spell));
         w.state.player().spell_cost(w.content(), def)
     };
     let (glamour, frost) = (cost(&w, "glamour"), cost(&w, "frost"));
@@ -177,18 +176,15 @@ fn glamour_is_an_illusion_and_gnomish_illusionist_takes_a_quarter_off_it() {
 #[test]
 fn school_focus_follows_glamour_into_illusion() {
     let cost = |w: &World| {
-        let def = w.content().spell(sp("glamour"));
+        let def = w.content().spell(spell_id("glamour"));
         w.state.player().spell_cost(w.content(), def)
     };
-    let mut w = world_with(QUIET.clone(), "wizard");
+    let mut w = showcase_caster(QUIET.clone(), "wizard");
     w.player_takes("school_focus", Some("abjuration"));
     assert_eq!(cost(&w), 8, "no longer abjuration");
     w.player_takes("school_focus", Some("illusion"));
     assert!(cost(&w) < 8);
-    // Illusion is a school a choice may name, and its glow has a colour.
+    // Illusion is a school a choice may name.
     let options = crate::content::Choice::School.options(&QUIET);
     assert!(options.iter().any(|o| o == "illusion"), "{options:?}");
-    let glamoured = QUIET.status_id("glamoured").expect("status");
-    let row = QUIET.spell_glow().of(glamoured).expect("glows");
-    assert_eq!(row.school, School::Illusion);
 }

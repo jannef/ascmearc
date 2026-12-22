@@ -18,12 +18,12 @@
 //!
 //! Like every screen these are plain state machines, testable without a window.
 
-use super::character_screen::{birth_parts, fit_joined, fit_parts};
+use super::character_screen::birth_parts;
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, truncated, wrap};
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
 use super::scroll::Scroll;
-use super::text::{UiText, chargen_screen as T, label, ui, ui_with, word};
+use super::text::{UiText, chargen_screen as T, fit_joined, fit_parts, label, ui, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::character::{CharacterSpec, NAMELESS, Start, check_name, random_name};
@@ -84,7 +84,7 @@ impl Step {
             Step::Class => T::CLASS_TITLE,
             Step::Name => T::NAME_TITLE,
         };
-        format!(" {} ", ui(text))
+        ui(text)
     }
 
     /// What Random does on the step, said.
@@ -304,9 +304,7 @@ impl ChoiceScreen {
                     Choice {
                         id: r.id.clone(),
                         name: label(content.race_phrase(&r.id)),
-                        description: crate::ui::text::data_line(
-                            ascmearc_core::content::data_line::description("race", &r.id),
-                        ),
+                        description: super::text::description("race", &r.id),
                         details,
                     }
                 })
@@ -316,9 +314,7 @@ impl ChoiceScreen {
                 .map(|c| Choice {
                     id: c.id.clone(),
                     name: label(content.class_phrase(&c.id)),
-                    description: crate::ui::text::data_line(
-                        ascmearc_core::content::data_line::description("class", &c.id),
-                    ),
+                    description: super::text::description("class", &c.id),
                     details: vec![adjustments(&c.stats)],
                 })
                 .collect(),
@@ -379,11 +375,9 @@ impl ChoiceScreen {
         let panel = Panel::new(console, &self.step.title(), WIDTH, rows + 12);
         panel.glaze(console);
         let x = panel.inner_x();
-        let visible = (panel.h - 12).clamp(1, rows);
-        let first = (self.selected as i32 - visible + 1).clamp(0, rows - visible);
-        for row in first..first + visible {
-            let y = panel.y + 2 + row - first;
-            let i = row as usize;
+        let scroll = Scroll::showing(self.selected, panel.h - 12, rows as usize);
+        let top = panel.y + 2;
+        for (i, y) in scroll.rows().zip(top..) {
             let random = ui(T::RANDOM);
             let name = self
                 .choices
@@ -391,12 +385,7 @@ impl ChoiceScreen {
                 .map_or(random.as_str(), |c| c.name.as_str());
             panel.row(console, y, i == self.selected, name, "", 0);
         }
-        if first > 0 {
-            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
-        }
-        if first + visible < rows {
-            console.print(panel.x + panel.w - 3, panel.y + 2 + visible, "↓", TEXT_DIM);
-        }
+        scroll.arrows_around(console, panel.x + panel.w - 3, top);
         let footer_y = panel.y + panel.h - 2;
         let (description, details) = match self.choices.get(self.selected) {
             Some(c) => (c.description.clone(), c.details.clone()),
@@ -404,7 +393,7 @@ impl ChoiceScreen {
         };
         let lines = wrap(&description, panel.inner_w() - 2).into_iter().take(3);
         let text = (lines.map(|l| (l, TEXT_DIM))).chain(details.into_iter().map(|l| (l, TEXT)));
-        for (y, (line, color)) in (panel.y + 3 + visible..).zip(text) {
+        for (y, (line, color)) in (top + scroll.rows().len() as i32 + 1..).zip(text) {
             if y < footer_y - 1 {
                 console.print(x + 2, y, &line, color);
             }
@@ -417,7 +406,7 @@ impl ChoiceScreen {
                 T::CONFIRM_NEXT,
                 &[("confirm", Arg::text(keys.confirm.to_string()))]
             ),
-            ui(T::BACK),
+            ui(ESC_BACK),
         );
         panel.footer(console, &footer);
     }
@@ -687,7 +676,7 @@ impl SummaryScreen {
         let squeeze = (full - console.rows() as i32).clamp(0, 3);
         let gap = |n: i32| i32::from(squeeze < n);
         let h = full - squeeze;
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), width, h);
+        let panel = Panel::new(console, &ui(T::TITLE), width, h);
         panel.glaze(console);
         let x = panel.inner_x();
         let mut y = panel.body_top(console, &self.scroll);
@@ -806,7 +795,7 @@ impl SummaryScreen {
                 T::CONFIRM_START,
                 &[("confirm", Arg::text(confirm.to_string()))]
             ),
-            ui(T::BACK),
+            ui(ESC_BACK),
         );
         panel.footer(console, &self.scroll.footer(true, footer));
     }

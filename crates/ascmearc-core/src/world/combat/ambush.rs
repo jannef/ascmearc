@@ -60,16 +60,11 @@ impl World {
         !missile || a.pos.chebyshev(t.pos) <= reach
     }
 
-    /// A multi-attack of `attacker`'s on `target` begins (`open`; a single blow opens none):
-    /// every blow of it (both hands, a flurry, grown hands, more natural attacks) is a sneak
-    /// attack if its first was, unaware asked once, before the first blow.
-    pub(in crate::world) fn open_sequence(
-        &mut self,
-        attacker: ActorId,
-        target: ActorId,
-        open: bool,
-    ) {
-        self.blow.sequence = open.then_some((attacker, target, None));
+    /// A melee attack of `attacker`'s on `target` begins, of one blow or many: every blow of it
+    /// (both hands, a flurry, grown hands, more natural attacks) is a sneak attack if its first
+    /// was, unaware asked once, before the first blow.
+    pub(in crate::world) fn open_sequence(&mut self, attacker: ActorId, target: ActorId) {
+        self.blow.sequence = Some((attacker, target, None));
     }
 
     /// The multi-attack under way has ended: blows after it ask afresh.
@@ -151,12 +146,11 @@ impl World {
         less > 0 && u32::from(crit).saturating_sub(less) <= 1
     }
 
-    /// A blow of the player's that would be a critical whenever it hits (Vital strike) hit a
-    /// target whose missing vitals brought it to ×1 (`plain`,
-    /// [`World::no_vital_spot_for`], asked before the blow): it was a plain blow, and the player
-    /// is told so after its line.
-    pub(in crate::world) fn no_vital_spot(&mut self, plain: bool, blow: Option<Blow>) {
-        if plain && blow.is_some_and(|b| b.strike.is_hit()) {
+    /// A `blow` of the player's that would be a critical whenever it hits (Vital strike), at a
+    /// target whose missing vitals bring it to ×1 ([`World::no_vital_spot_for`], asked before the
+    /// blow): one that hit was a plain blow, and the player is told so after its line.
+    pub(in crate::world) fn no_vital_spot(&mut self, blow: Option<Blow>) {
+        if blow.is_some_and(|b| b.strike.is_hit()) {
             self.action
                 .news
                 .push(crate::msg::combat::NO_VITAL_SPOT.into());
@@ -191,9 +185,9 @@ impl World {
         &mut self,
         (attacker, target): (ActorId, ActorId),
         unseen: bool,
-        blow: Option<Blow>,
+        blow: Blow,
     ) {
-        if !unseen || !blow.is_some_and(|b| b.strike.is_hit()) {
+        if !unseen || !blow.strike.is_hit() {
             return;
         }
         self.lose_gathering(target);
@@ -210,17 +204,17 @@ impl World {
         &mut self,
         (attacker, target): (ActorId, ActorId),
         (kind, skills): (AttackKind, AttackSkills),
-        (unseen, blow): (bool, Option<Blow>),
+        (unseen, blow): (bool, Blow),
         events: &mut Vec<Event>,
     ) {
-        if !unseen || !blow.is_some_and(|b| b.strike.is_hit()) {
+        if !unseen || !blow.strike.is_hit() {
             return;
         }
         let fired = Fired {
             other: target,
             kind,
             skills,
-            blow,
+            blow: Some(blow),
         };
         self.weapon_trigger(attacker, Trigger::SneakAttack, fired, events);
     }

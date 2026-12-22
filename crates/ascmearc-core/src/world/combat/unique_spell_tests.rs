@@ -94,12 +94,11 @@ fn a_block_from_beside_casts_at_the_attacker() {
     let kobold = kobold_at(&w, there);
     let (hp, mine) = (w.state.actors[&kobold].hp, w.state.player().hp);
     let mut events = Vec::new();
-    let blow = Some(BLOCKED);
     w.unique_spell(
         (kobold, player),
         (AttackKind::Melee, None),
         (there, here),
-        blow,
+        BLOCKED,
         &mut events,
     );
     // The cone strikes the kobold (and whoever stands behind it in the fan).
@@ -151,7 +150,7 @@ fn a_block_from_range_or_a_hit_casts_nothing() {
             (kobold, player),
             (kind, None),
             (from, here),
-            Some(blow),
+            blow,
             &mut events,
         );
         assert!(
@@ -228,9 +227,11 @@ fn a_bash_casts_at_the_one_bashed_and_hits_harder() {
     wear(&mut w, "off_hand", "demonsoul");
     assert_eq!(bonus(&w), base + 6, "Demonsoul's bash bonus");
     let mut w = world();
+    // One on each arm: a blow is a bash.
+    wear(&mut w, "main_hand", "test_sure_fire");
     wear(&mut w, "off_hand", "test_sure_fire");
     let kobold = kobold_at(&w, Pos::new(3, 2));
-    let outcome = w.apply(&Action::Bash(Dir::E));
+    let outcome = w.apply(&Action::Move(Dir::E));
     // The flames fan toward the one bashed: it is burnt, unless the bash killed it first.
     let flames = (outcome.events.iter())
         .any(|e| matches!(e, Event::Spell { origin, .. } if *origin == w.player_pos()));

@@ -5,7 +5,7 @@
 use crate::action::AttackKind;
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT, said, scene};
+use crate::test_support::{CONTENT, said, scene, times_said};
 use crate::world::*;
 
 /// A lit hall: the player beside a kobold with a short sword in hand and coins and apples in its
@@ -59,13 +59,7 @@ fn strike(w: &mut World) {
     let foe = kobold(w);
     let mut profile = w.state.player().melee(w.content());
     profile.to_hit += 100;
-    w.attack_with(
-        player,
-        foe,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
 }
 
 /// How much of object `id` the player carries.
@@ -235,10 +229,7 @@ fn the_fambles_with_a_knife_take_when_the_contest_is_won() {
     rig_contest(&mut w, true);
     strike(&mut w);
     assert_eq!(carried(&w, "gold_coin"), 5);
-    assert!(crate::test_support::said_text(
-        &w,
-        "You lift 5 gold coins from the kobold."
-    ));
+    assert!(times_said(&w, "You lift 5 gold coins from the kobold.") > 0);
     assert!(at_its_feet(&w).is_empty(), "the Fambles never disarm");
 }
 
@@ -317,4 +308,48 @@ fn the_load_holds_a_pilfer_to_a_weapon_or_a_worn_piece_with_a_skill() {
         let err = err.refusal();
         assert!(err.contains(error), "{power}: {err}");
     }
+}
+
+#[test]
+fn a_kick_takes_nothing_with_snaffle_in_hand() {
+    let mut w = snaffling();
+    let (player, foe) = (w.state.player, kobold(&w));
+    let blow = crate::test_support::blow_label(&w, player, foe);
+    let pilfer = format!("unique/pilfer/{}", w.state.actors.key(foe));
+    // Below the disarm: any blow of Snaffle's would pluck the kobold's weapon.
+    crate::test_support::rig_each(
+        &mut w,
+        &[
+            (&blow, &|rng| crate::test_support::Rolled::Hit.rolls(rng)),
+            (&pilfer, &|rng| rng.below(100) == 0),
+        ],
+    );
+    w.player_kicks(foe, Dir::E, true, &mut Vec::new());
+    assert!(w.state.actors[&foe].hp < 10_000, "the kick landed");
+    assert_eq!(at_its_feet(&w), Vec::<String>::new());
+}
+
+#[test]
+fn a_plain_dagger_in_a_grown_hand_takes_nothing_with_snaffle_in_the_main_hand() {
+    let mut w = snaffling();
+    w.apply(&Action::Profane("extra_arm".into()));
+    let arms = [
+        ("main_hand", unique("snaffle")),
+        ("third_hand", object("dagger")),
+    ];
+    equip(&mut w, &arms);
+    let me = w.state.player();
+    let struck = |with| {
+        me.struck_with(
+            w.content(),
+            with,
+            w.skills_of(w.state.player, AttackKind::Melee, with),
+        )
+    };
+    assert_eq!(struck(None), Some(0), "Snaffle's own blow");
+    assert_eq!(
+        struck(CONTENT.object_id("dagger")),
+        None,
+        "the third hand's"
+    );
 }

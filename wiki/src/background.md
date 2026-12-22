@@ -191,7 +191,9 @@ sentences ask, an epilogue's sentence may ask how the run ended:
 
 - which way you left, and whether that was a victory or a loss;
 - which unique creatures were slain, by your hand or another's;
-- the [faith](character.md#your-faith) you follow at the end.
+- the [faith](character.md#your-faith) you follow at the end;
+- whether the [thirteenth profane gift](profane-gifts.md#the-thirteenth-gift) has doomed you. If it
+  has, only the sentences about that are told in the second and third chapters.
 
 It reads you as you are at the end: your age, your alignment, your skills and talents then. It
 also remembers your story. The tags your youth set still hold, so an epilogue can answer how you

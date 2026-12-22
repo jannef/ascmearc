@@ -107,7 +107,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 34;
+pub const MAPGEN_VERSION: u32 = 35;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -392,6 +392,11 @@ impl<'a> Canvas<'a> {
         t == self.pal.void || t == self.pal.wall
     }
 
+    /// Every cell a staircase stands on: a floor may have more than one each way.
+    pub fn stairs(&self) -> impl Iterator<Item = Pos> + '_ {
+        (self.cells()).filter(|p| self.content.terrain(self.get(*p)).stairs.is_some())
+    }
+
     /// Whether a vault was stamped on `p`.
     pub fn is_stamped(&self, p: Pos) -> bool {
         self.stamped.get(p).copied().unwrap_or(false)
@@ -429,7 +434,7 @@ impl<'a> Canvas<'a> {
     /// (`crate::ground::keep`).
     pub fn set(&mut self, p: Pos, t: TerrainId) {
         if let Some(&old) = self.terrain.get(p) {
-            let ground = (&mut self.ground, Some(self.pal.floor));
+            let ground = (&mut self.ground, || Some(self.pal.floor));
             crate::ground::keep(self.content, ground, p, (old, t));
         }
         self.terrain.set(p, t);
@@ -572,6 +577,14 @@ pub struct Effort {
     pub attempts: u32,
     /// The room graph of the attempt that made it, if its kind keeps one (`graph.rs`).
     pub plan: Option<graph::Plan>,
+}
+
+impl Effort {
+    /// Whether every attempt of the branch's own generator failed, and the floor is the last
+    /// attempt's open cave.
+    pub fn fell_back(&self) -> bool {
+        self.attempts > MAX_ATTEMPTS
+    }
 }
 
 /// [`generate`], with what it took ([`Effort`]): the same level from the same draws.
@@ -968,7 +981,7 @@ fn terrain_counting(
             );
             effort.plan = canvas.plan;
             shallows::grade(&mut template.terrain, content);
-            let floor = (canvas.stamped, hollows);
+            let floor = (canvas.stamped, hollows, last);
             return Ok(Terrain::floor(seed, template, canvas.loot, floor));
         }
     }
@@ -1352,6 +1365,8 @@ mod growth_tests;
 mod hellegeat_tests;
 #[cfg(test)]
 mod hidden_cave_tests;
+#[cfg(test)]
+pub(crate) mod test_levels;
 #[cfg(test)]
 pub(crate) use hidden_cave_tests::fixture as hidden_cave_fixture;
 #[cfg(test)]

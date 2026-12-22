@@ -4,9 +4,8 @@
 use crate::character::CharacterSpec;
 use crate::content::Sign;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{CONTENT as BUILTIN, kobold_at, refuses, run, said, showcase_caster};
 use crate::world::combat::fight::Harm;
-use crate::world::magic::caster_tests::{kobold, world_with};
 use crate::world::*;
 
 fn bleeding(w: &World, id: ActorId) -> u16 {
@@ -36,7 +35,7 @@ fn cast(w: &mut World, name: &str, at: Option<(i32, i32)>) {
 
 #[test]
 fn a_heal_spell_on_a_whole_body_still_stops_deep_bleeding() {
-    let mut w = world_with(BUILTIN.clone(), "wizard");
+    let mut w = showcase_caster(BUILTIN.clone(), "wizard");
     let player = w.state.player;
     run(&mut w, "afflict:bleeding*4");
     assert_eq!(bleeding(&w, player), 4);
@@ -50,25 +49,21 @@ fn a_heal_spell_on_a_whole_body_still_stops_deep_bleeding() {
 
 #[test]
 fn a_whole_body_that_does_not_bleed_has_nothing_to_heal() {
-    let mut w = world_with(BUILTIN.clone(), "wizard");
+    let mut w = showcase_caster(BUILTIN.clone(), "wizard");
     let spell = w.content().spell_id("cure_wounds").expect("cure wounds");
     w.player_mut()
         .spells
         .insert(spell, crate::skills::Trained::at(10));
     w.player_mut().mana = 60;
     let here = w.player_pos();
-    let out = w.apply(&Action::Cast("cure_wounds".into(), Some(here)));
-    assert!(!out.took_turn);
-    assert_eq!(
-        said(&w).last().map(String::as_str),
-        Some("You are not hurt.")
-    );
+    let cast = Action::Cast("cure_wounds".into(), Some(here));
+    refuses(&mut w, cast, "You are not hurt.");
 }
 
 #[test]
 fn a_heal_laid_on_a_bleeding_creature_stops_it_and_is_seen() {
-    let mut w = world_with(BUILTIN.clone(), "wizard");
-    let target = kobold(&mut w, 1, 10_000);
+    let mut w = showcase_caster(BUILTIN.clone(), "wizard");
+    let target = kobold_at(&mut w, (1, 0), 10_000);
     let status = w.content().ids().bleeding.expect("bleeding");
     let mut events = Vec::new();
     w.afflict(target, status, 3, None, &mut events);
@@ -85,7 +80,7 @@ fn a_heal_laid_on_a_bleeding_creature_stops_it_and_is_seen() {
 
 #[test]
 fn a_healing_potion_drunk_whole_stops_bleeding() {
-    let mut w = world_with(BUILTIN.clone(), "warrior");
+    let mut w = showcase_caster(BUILTIN.clone(), "warrior");
     let content = w.content.clone();
     let player = w.state.player;
     run(&mut w, "afflict:bleeding*5");

@@ -31,12 +31,13 @@ impl Unmade<'_> {
 
 impl World {
     /// Commits level `unmade`: a generated one's contents drawn for the run as it is now, then
-    /// the level put in the state.
+    /// the level put in the state and its shops stocked.
     pub(in crate::world) fn commit(&mut self, unmade: Unmade<'_>) {
         let content = self.content.clone();
         let template = match unmade {
             Unmade::Made(template) => Cow::Borrowed(template),
             Unmade::Terrain(terrain) => {
+                self.action.fallbacks.extend(terrain.fallback());
                 let id = terrain.id().to_string();
                 let made = self.as_now(&id, |visit| {
                     crate::mapgen::contents(&content, *terrain, visit)

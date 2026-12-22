@@ -11,6 +11,7 @@
 
 use super::faith::FaithDef;
 use super::kit::{Kit, KitLineSpec};
+use super::parsed::Parsed;
 use super::skill::{OptionalSkill, OptionalSpec};
 use super::table::{Keyed, Ref, Table};
 use super::weapon_skill::Ranked;
@@ -405,21 +406,20 @@ impl Races {
         let err = |m: String| ContentError::new(file, m);
         // Every race is named before any is read: a lineage row names its race.
         let mut list: Table<RaceDef> = Table::default();
-        list.name_rows([(file, text)], "race")?;
-        let parsed: RaceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        let table = Parsed::new(file, text)?;
+        list.name_rows([&table], "race")?;
+        // The fields each row writes: a lineage row's own are read over its race's.
+        let written: Vec<Vec<String>> = (table.rows("race"))
+            .map(|row| {
+                (row.as_table().into_iter().flatten())
+                    .map(|(field, _)| field.get_ref().to_string())
+                    .collect()
+            })
+            .collect();
+        let parsed: RaceFile = table.read()?;
         if parsed.race.is_empty() {
             return Err(err("at least one race is required".into()));
         }
-        // The fields each row writes: a lineage row's own are read over its race's.
-        let written: Vec<Vec<String>> = (toml::from_str::<toml::Table>(text).ok())
-            .and_then(|t| t.get("race").and_then(|r| r.as_array()).cloned())
-            .unwrap_or_default()
-            .iter()
-            .map(|row| {
-                row.as_table()
-                    .map_or(Vec::new(), |t| t.keys().cloned().collect())
-            })
-            .collect();
         for (n, spec) in parsed.race.into_iter().enumerate() {
             let id = &spec.id;
             let row = written.get(n).map_or(&[][..], |w| &w[..]);
@@ -556,11 +556,15 @@ impl Races {
     }
 
     /// The lineage a character of race `race` is of, if `holds` says which templates their body
-    /// holds: the first lineage row whose template is held, else the race itself (a half-elf is
-    /// a human holding the `half_elf` template).
+    /// holds: the first lineage row of that race whose template is held, else the race itself (a
+    /// half-elf is a human holding the `half_elf` template; a dwarf holding it is a dwarf).
     pub fn lineage_of<'a>(&'a self, race: &'a str, holds: impl Fn(&str) -> bool) -> &'a str {
         (self.list.iter())
-            .find(|r| r.lineage.as_ref().is_some_and(|l| holds(&l.template)))
+            .find(|r| {
+                r.lineage
+                    .as_ref()
+                    .is_some_and(|l| l.race == race && holds(&l.template))
+            })
             .map_or(race, |r| r.id.as_str())
     }
 }

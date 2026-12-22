@@ -13,6 +13,8 @@ use std::sync::Arc;
 use ascmearc_audio::{Command, Mixer, Supply};
 use ascmearc_engine::{BUS_MUSIC, BUSES, MixParams, RenderAhead, Stream};
 use ascmearc_music::{MusicStream, Quality, TimedScore};
+use ascmearc_sfx::files::Sounds;
+use ascmearc_sfx::files::music::Pieces;
 use ascmearc_synth::loudness::integrated;
 
 use crate::target_dir;
@@ -28,13 +30,13 @@ pub(crate) fn surround(
     quality: Quality,
     sheets: bool,
 ) -> Result<(), String> {
-    let content = ascmearc_assets::content().map_err(|e| e.to_string())?;
-    let params = params(&content);
+    let music = crate::sfx::shipped_music()?;
+    let params = params(&music, &crate::sfx::shipped()?);
     let out_dir = target_dir()?.join("music");
     fs::create_dir_all(&out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
     let frames = seconds.unwrap_or(SECONDS) as usize * rate as usize;
     let mut any = false;
-    for piece in content.music().all() {
+    for piece in music.all() {
         let timed = TimedScore::build(&piece.packed, rate, quality)
             .map_err(|e| e.to_string())?
             .shared();
@@ -112,8 +114,8 @@ pub(crate) fn surround(
 }
 
 /// The mixer's numbers from the content's mix file, as the client gives them.
-fn params(content: &ascmearc_core::content::Content) -> MixParams {
-    let mix = content.sounds().mix();
+fn params(music: &Pieces, sounds: &Sounds) -> MixParams {
+    let mix = sounds.mix();
     MixParams {
         voices: mix.voices.count,
         steal_fade: mix.voices.steal_fade as f32,
@@ -125,9 +127,9 @@ fn params(content: &ascmearc_core::content::Content) -> MixParams {
         limiter_lookahead: mix.limiter.lookahead as f32,
         limiter_release: mix.limiter.release as f32,
         wake: mix.setup.wake as f32,
-        cache_mb: content.sounds().limits().cache_mb as f32,
+        cache_mb: sounds.limits().cache_mb as f32,
         resume_fade: mix.music.resume_fade as f32,
-        music_kib: content.music().limits().music_kib,
+        music_kib: music.limits().music_kib,
         ahead: RenderAhead::OFF,
     }
 }

@@ -16,8 +16,9 @@ fixed in its code.
   screen beneath as it was left; sub-screens read what was chosen below them off the stack.
 - `input::route_keys` is the one reader of the frame's key events. A screen reads `press.nav`
   and `press.edit`, never a key code or a character, except list letters and digits and a text
-  field's typed text. Held-key repeats never open, close, choose, or act. An open or close
-  applies at once; after a menu choice, or an action while an object list stays open, the rest
+  field's typed text. A held key's repeats only move and type
+  (`Press::heeded`): they never open, close, choose, toggle, or act. An open or close applies at
+  once; after a menu choice, or an action while an object list stays open, the rest
   of the frame's presses are dropped.
 - **A screen that becomes the top again shows the run as it is now, never as it was when it
   opened**: every screen showing what an action can change rebuilds it in its `refresh`,
@@ -26,9 +27,12 @@ fixed in its code.
   (`ui::menu::Hints`), never a literal key.
 - **Every lettered list of stacks is the one `PagedList`** (inventory, pick up, drop, throw,
   eat, read, identify, the equip choice, the abilities menu grouped by source): never a list or
-  scrolling of its own. Letters restart on every page; screens hold stack positions, never
-  letters, and send actions by position. Which stacks a list offers is core's
+  scrolling of its own, nor its own reading of the list's keys, `>`, or footer (`press`, `draw`,
+  `footer`). Letters restart on every page; screens hold stack positions, never letters, and send
+  actions by position. Which stacks a list offers is core's
   (`ascmearc_core::item_list::ItemList`).
+- **Every other page or list that scrolls uses `ui/scroll.rs`**: its window, arrows, keys, and
+  their hint.
 - **A new item ability** is an `ItemList` variant with its arm, its `Aim`, a `ScreenName` value,
   and one entry in `ObjectList::spec`.
 - `Gameplay::beside` is the one input helper for what acts on a cell beside the player (open,
@@ -112,7 +116,7 @@ a replay. Nothing is saved: a run resumed on turn 0 reads it on the page.
 (`step_dialogs::depart_dialog`): titled by the place, the row's `ask` as text, Leave (`y`, sends
 `depart`) and Stay (`n`, Esc, selected first). A step from such a cell onto ground seen to be no
 way to walk asks the same (`step_dialogs::going_out_dialog`, last in the step's chain). Staying
-takes no time. Once the run has ended so, `screens::on_ending` deletes the save, appends the
+takes no time. Once the run has ended so, `screens::on_end` deletes the save, appends the
 `[[departed]]` record (`saves.md` "The graveyard"), and opens the end screen
 (`ui/ending_screen.rs`) in place of everything open. Enter or Esc leaves the run; **there is no
 "keep playing"**. The rows themselves: `campaign.md` "Endings".

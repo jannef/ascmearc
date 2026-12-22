@@ -22,8 +22,8 @@ tracing.workspace = true
 workspace-hack.workspace = true
 ascmearc-assets.workspace = true
 ascmearc-core.workspace = true
-# The sound set as bytes, and the maker the host renders it with (`src/audio/`).
-ascmearc-sfx.workspace = true
+# The sound files (`src/audio/files.rs`), the sound set as bytes, and the maker the host renders it with (`src/audio/`).
+ascmearc-sfx = { workspace = true, features = ["serde"] }
 ascmearc-synth.workspace = true
 # The music's maker: a piece timed in steps, and its stream (`src/audio/makers.rs`).
 ascmearc-music.workspace = true
@@ -50,6 +50,7 @@ web-sys = { version = "0.3", default-features = false, features = [
 [dev-dependencies]
 flate2.workspace = true
 insta.workspace = true
+proptest.workspace = true
 # The tests' changes to a run, through its state's JSON (`src/audio/placed_tests.rs`), and to a
 # save's header (`src/save.rs`).
 postcard.workspace = true
@@ -67,9 +68,9 @@ showcase = ["ascmearc-assets/showcase"]
 # Embeds JuliaMono cut down at build time to the characters the game uses in place of the whole
 # font: about 3.1 MB less. `cargo xtask web` turns it on (docs/dev/rendering.md, "The font").
 font-subset = ["ascmearc-assets/font-subset"]
-# The music compiled and packed at build time, so the content's load takes it as packed (#3370):
-# `cargo xtask web` turns it on; off by default, as it builds ascmearc-core a second time for the
-# build script (docs/dev/music.md, "Packed at build time").
+# The music compiled and packed at build time, so the game's load takes it as packed (#3370):
+# `cargo xtask web` turns it on; off by default, as it builds the music's loader a second time for
+# the build script (docs/dev/music.md, "Packed at build time").
 packed-music = ["ascmearc-assets/packed-music"]
 
 [lints]

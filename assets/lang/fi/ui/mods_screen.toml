@@ -46,6 +46,22 @@ text = "{up_down:bare} valitse   {confirm:bare}/{mark:bare} kytke   Shift+{up_do
 of = "1aedd7"
 text = "(tehty versiolle {version:bare})"
 
+[mod_missing]
+of = "e5bac6"
+text = "modia {id:bare} ei ole modikansiossa"
+
+[mod_unread]
+of = "8ac5c7"
+text = "modia {id:bare} ei voi lukea: {why:bare}"
+
+[mods_fault]
+of = "d73a2c"
+text = "{why:bare}"
+
+[modless]
+of = "29b2b8"
+text = "Modeja ei voitu käyttää, joten yhtään ei ole päällä: {why:bare}"
+
 [no_folder]
 of = "78e97a"
 text = "Tällä käynnistyksellä ei ole modikansiota."

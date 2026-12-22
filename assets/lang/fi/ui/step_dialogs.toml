@@ -10,8 +10,16 @@ of = "e93fd0"
 text = "{noun:Nom} voi osua sinuunkin. Loitsitko silti?"
 
 [burst_read]
-of = "923402"
-text = "{noun:Nom} voi osua sinuunkin. Luetko {scroll:gen} silti?"
+of = "6af2e2"
+text = "{noun:Nom} voi osua sinuunkin. Luetko {item:gen} silti?"
+
+[burst_throw]
+of = "5cfb98"
+text = "{noun:Nom} voi osua sinuunkin. Heitätkö {item:gen} silti?"
+
+[burst_zap]
+of = "583e87"
+text = "{noun:Nom} voi osua sinuunkin. Laukaisetko {item:gen} silti?"
 
 [cast_it]
 of = "83cae8"
@@ -48,6 +56,14 @@ text = "Älä maksa"
 [dont_read]
 of = "f71739"
 text = "Älä lue"
+
+[dont_throw]
+of = "9a8c8e"
+text = "Älä heitä"
+
+[dont_zap]
+of = "628cab"
+text = "Älä laukaise"
 
 [fainting]
 of = "0eda52"
@@ -113,6 +129,10 @@ text = "{keeper:bare} odottaa saavansa {owed:bare} kultaa, eikä sinulla ole kul
 of = "a6a7aa"
 text = "{keeper:bare} odottaa saavansa {owed:bare} kultaa, ja sinulla on vain {gold:bare}. Palauta jotakin tai tuo lisää kultaa."
 
+[pay]
+of = "747d86"
+text = "Maksa {owed:bare} kultaa"
+
 [pay_leave]
 of = "a8f08a"
 text = "Maksa {owed:bare} kultaa ja lähde"
@@ -153,6 +173,10 @@ text = "Astu"
 of = "0138f2"
 text = "{keeper:bare} odottaa saavansa {owed:bare} kultaa. Jos lähdet tätä tietä maksamatta, {keeper:bare} pitää sitä varkautena."
 
+[throw_it]
+of = "c4a7e0"
+text = "Heitä"
+
 [too_close]
 of = "b55e3c"
 text = "Liian lähellä"
@@ -164,3 +188,7 @@ text = "Astutko todella {trap:ill}?"
 [trap_title]
 of = "5c68a6"
 text = "Ansa"
+
+[zap_it]
+of = "83e945"
+text = "Laukaise"

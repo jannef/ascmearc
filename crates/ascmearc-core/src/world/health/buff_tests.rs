@@ -2,14 +2,12 @@
 //! fields join attacks and Defence, `cost` slows every action, `blocks` refuses actions and greys
 //! out abilities, `follows` begins a status as another ends, and all of it saves and replays.
 
-use crate::ability::{Ability, OwnAbility, Unavailable};
+use crate::ability::{Ability, Unavailable};
 use crate::burden::Burden;
 use crate::combat::{Category, Defence, Profile};
-use crate::content::StatusId;
-use crate::equipment;
 use crate::stats::Stat;
 use crate::status::Effect;
-use crate::test_support::{Scene, run, said as messages, scene};
+use crate::test_support::{Scene, last_text, refuses, run, said as messages, scene, status};
 use crate::world::*;
 
 /// Statuses for the tests, after the built-in ones: a buff, a hex, a slow, two that block, and
@@ -83,10 +81,6 @@ fn world(map: &str) -> World {
     place(map).world()
 }
 
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect(id)
-}
-
 fn effect(w: &World, actor: ActorId, id: &str) -> Option<Effect> {
     let status = status(w, id);
     (w.state.actors.get(&actor)).and_then(|a| a.effects.get(status).copied())
@@ -97,10 +91,6 @@ fn afflict(w: &mut World, actor: ActorId, id: &str, by: Option<ActorId>) -> Vec<
     let mut events = Vec::new();
     w.afflict(actor, status, 1, by, &mut events);
     events
-}
-
-fn last_message(w: &World) -> String {
-    messages(w).last().cloned().unwrap_or_default()
 }
 
 /// The giant rat's id.
@@ -245,80 +235,43 @@ fn a_slowing_status_makes_every_action_dearer_while_it_lasts() {
 #[test]
 fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
     let mut w = world(NEXT_TO_RAT);
-    let rat = rat(&w);
     run(&mut w, "afflict:fumbling");
-    // Moving into the hostile rat is an attack: refused, no time, nothing done.
-    let rat_hp = w.state.actors[&rat].hp;
-    let (turn, time) = (w.state.turn, w.state.time);
-    let out = w.apply(&Action::Move(Dir::E));
-    assert!(!out.took_turn);
-    assert_eq!(last_message(&w), "You cannot fight while fumbling.");
-    assert_eq!(
-        (w.state.turn, w.state.time, w.state.actors[&rat].hp),
-        (turn, time, rat_hp)
-    );
-    let out = run(&mut w, "read:a").remove(0);
-    assert!(!out.took_turn);
-    assert_eq!(last_message(&w), "You cannot read while fumbling.");
+    // Moving into the hostile rat is an attack.
+    refuses(&mut w, "move:E", "You cannot fight while fumbling.");
+    refuses(&mut w, "read:a", "You cannot read while fumbling.");
     // Anything else goes on: a step.
     assert!(w.apply(&Action::Move(Dir::S)).took_turn);
     assert_eq!(w.state.player().pos, Pos::new(1, 2));
-    // With a shield to bash with, the shield bash is greyed out while it lasts, and refused.
+    // An ability that costs a blocked action is greyed out while it lasts, and refused.
     let mut w = world(ALONE);
-    let player = w.player_id();
     let content = w.content().clone();
-    let buckler = content.object_id("buckler").expect("a buckler");
-    let me = w.state.actors.get_mut(&player).expect("the player");
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(buckler, 1), &content);
-    let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, me.equipment(), buckler).expect("a hand");
-    me.edit(&content).inventory.put_on(
-        &equipment::slots_taken(&content, buckler, slot),
-        item,
-        &content,
-    );
-    run(&mut w, "afflict:fumbling");
-    let fumbling = status(&w, "fumbling");
-    let bash = |w: &World| {
+    w.player_takes("vigour", None);
+    let vigour = |w: &World| {
         (w.perception().abilities().into_iter())
-            .find(|a| a.ability == Ability::ShieldBash)
-            .expect("everyone can bash")
+            .find(|a| a.ability == Ability::Vigour)
+            .expect("the talent's")
+            .unavailable
     };
-    assert_eq!(
-        bash(&w),
-        OwnAbility {
-            ability: Ability::ShieldBash,
-            source: crate::ability::Source::WeaponSkill,
-            unavailable: Some(Unavailable::While(fumbling)),
-        }
-    );
-    let why = Unavailable::While(fumbling);
+    assert_eq!(vigour(&w), None);
+    run(&mut w, "afflict:restless");
+    let why = Unavailable::While(status(&w, "restless"));
+    assert_eq!(vigour(&w), Some(why));
     assert_eq!(
         crate::test_support::english_of(&content, &why.reason(&content)),
-        "you are fumbling"
+        "you are restless"
     );
-    assert_eq!(why.id(&content), "while:fumbling");
-    assert!(!w.apply(&Action::Bash(Dir::E)).took_turn);
-    assert_eq!(last_message(&w), "You cannot fight while fumbling.");
-    // Worn off, the bash is back.
+    assert_eq!(why.id(&content), "while:restless");
+    refuses(&mut w, "use:vigour", "You cannot hold back while restless.");
+    // Worn off, it is back.
     run(&mut w, "wait*10");
-    assert_eq!(effect(&w, player, "fumbling"), None);
-    // With nobody beside to bash.
-    let none = Unavailable::NoTarget(crate::beside::Target::Foe);
-    assert_eq!(bash(&w).unavailable, Some(none));
+    assert_eq!(vigour(&w), None);
 }
 
 #[test]
 fn a_potion_is_a_drink() {
     let mut w = world(ALONE);
     run(&mut w, "wish:potion_of_healing afflict:queasy");
-    let (turn, time) = (w.state.turn, w.state.time);
-    let out = run(&mut w, "eat:a").remove(0);
-    assert!(!out.took_turn);
-    assert_eq!(last_message(&w), "You cannot drink while queasy.");
-    assert_eq!((w.state.turn, w.state.time), (turn, time));
+    refuses(&mut w, "eat:a", "You cannot drink while queasy.");
 }
 
 #[test]
@@ -341,7 +294,7 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
     // Raging comes of the Rage resource, not of `afflict`.
     run(&mut w, "afflict:raging");
     assert_eq!(
-        last_message(&w),
+        last_text(&w),
         "`raging` comes of a resource: try `resource:rage`."
     );
     run(&mut w, "resource:rage");
@@ -362,7 +315,7 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
     assert!(max > lasting);
     w.state.actors.get_mut(&player).expect("player").hp = max;
     run(&mut w, "read:a");
-    assert_eq!(last_message(&w), "You cannot read while raging.");
+    assert_eq!(last_text(&w), "You cannot read while raging.");
     // Its twelve points of rage gone, a point a base turn, the rage ends, and exhaustion
     // follows at that moment.
     run(&mut w, "wait*11");
@@ -382,7 +335,7 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
     assert_eq!(w.state.player().hp, lasting);
     // Reading again, and two and a half minutes later the exhaustion passes too.
     run(&mut w, "read:a");
-    assert_ne!(last_message(&w), "You cannot read while raging.");
+    assert_ne!(last_text(&w), "You cannot read while raging.");
     run(&mut w, "wait*23");
     assert!(effect(&w, player, "exhausted").is_some(), "not yet");
     run(&mut w, "wait*2");
@@ -394,11 +347,7 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
 fn refused_holding_back(action: &str) {
     let mut w = world(ALONE);
     run(&mut w, "afflict:restless");
-    let time = w.state.time;
-    let out = run(&mut w, action).remove(0);
-    assert!(!out.took_turn);
-    assert_eq!(w.state.time, time);
-    assert_eq!(last_message(&w), "You cannot hold back while restless.");
+    refuses(&mut w, action, "You cannot hold back while restless.");
 }
 
 #[test]
@@ -417,7 +366,7 @@ fn raging_still_war_cries() {
     w.player_takes("war_cry", None);
     run(&mut w, "resource:rage");
     let out = run(&mut w, "use:war_cry").remove(0);
-    assert!(out.took_turn, "{}", last_message(&w));
+    assert!(out.took_turn, "{}", last_text(&w));
 }
 
 #[test]
@@ -431,7 +380,7 @@ fn whoever_caused_a_status_causes_what_follows_it_and_a_cure_ends_it_too() {
     assert_eq!(effect(&w, player, "warded"), None);
     let winded = effect(&w, player, "winded").expect("winded");
     assert_eq!((winded.by, winded.wear), (Some(player), 0));
-    assert_eq!(last_message(&w), "You are winded.");
+    assert_eq!(last_text(&w), "You are winded.");
     // Cured, a status is followed all the same: its end, then what follows.
     let mut w = world(ALONE);
     afflict(&mut w, player, "warded", None);

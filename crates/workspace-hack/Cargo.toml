@@ -35,7 +35,8 @@ zerocopy = { version = "0.8", features = ["derive"] }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 getrandom = { version = "0.4", features = ["std", "sys_rng"] }
 
-[target.'cfg(target_os = "linux")'.dependencies]
+[target.'cfg(unix)'.dependencies]
+errno = "0.3"
 rustix = { version = "1", features = ["event", "fs", "net", "pipe", "process", "pty", "shm", "stdio", "system", "termios", "time"] }
 
 # Proc macros build on these on the host.

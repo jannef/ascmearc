@@ -173,6 +173,8 @@ fn what_it_summoned_while_charmed_goes_back_with_it() {
     let called = w.state.actors.get_mut(&far).expect("there");
     called.rare_mut().summoner = Some(near);
     called.rare_mut().faction_override = mine;
+    // Whatever body it wears.
+    crate::test_support::sheep(&mut w, far);
     let now = w.state.time;
     (w.edit_actor(near).expect("there").ally())
         .expect("an ally")
@@ -310,4 +312,23 @@ fn a_charm_plays_the_same_from_the_same_state() {
         b.apply(&action);
         assert_eq!(a.state_hash(), b.state_hash(), "{action:?}");
     }
+}
+
+#[test]
+fn a_unique_in_a_sheeps_body_is_no_ones_fool() {
+    let mut w = world();
+    run(&mut w, "summon:drow_matron");
+    let matron = w.content().creature_id("drow_matron").expect("the matron");
+    let (id, p) = (w.state.actors.values())
+        .find(|a| a.creature == matron)
+        .map(|a| (a.id, a.pos))
+        .expect("summoned");
+    crate::test_support::sheep(&mut w, id);
+    see(&mut w);
+    run(&mut w, &format!("use:beguile:{},{}", p.x, p.y));
+    assert!(
+        last_said(&w).ends_with("is no one's fool."),
+        "{}",
+        last_said(&w)
+    );
 }

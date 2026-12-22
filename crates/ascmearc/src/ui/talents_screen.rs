@@ -11,8 +11,9 @@
 //! perception snapshot when it opens.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{HINTS, Nav, Panel, Press, close_hint, wrap};
 use super::screens::{ScreenAction, ScreenName};
+use super::scroll::Scroll;
 use super::text::{UiText, label, talents_screen as T, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
@@ -109,11 +110,9 @@ impl TalentsScreen {
             screen.items.push(Item {
                 name: label(content.talent_arg(talent.id, talent.choice.as_deref())),
                 from,
-                description: crate::ui::text::data_line(
-                    ascmearc_core::content::data_line::description(
-                        "talent",
-                        &content.talents().get(talent.id).id,
-                    ),
+                description: super::text::description(
+                    "talent",
+                    &content.talents().get(talent.id).id,
                 ),
                 needs: Vec::new(),
                 own: true,
@@ -142,11 +141,9 @@ impl TalentsScreen {
             screen.items.push(Item {
                 name: label(content.talent_phrase(talent.id)),
                 from: None,
-                description: crate::ui::text::data_line(
-                    ascmearc_core::content::data_line::description(
-                        "talent",
-                        &content.talents().get(talent.id).id,
-                    ),
+                description: super::text::description(
+                    "talent",
+                    &content.talents().get(talent.id).id,
                 ),
                 needs: talent.needs,
                 own: false,
@@ -157,11 +154,9 @@ impl TalentsScreen {
 
     /// Applies a key press: ↑↓ choose; Esc, Enter, or the screen's own key closes it.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
-        let key = press.binding.as_ref();
-        let own_key = key.is_some_and(|k| bindings.owner(k) == Some(KeyCommand::Talents));
         let n = self.items.len().max(1);
         match press.nav {
-            _ if own_key => return ScreenAction::Close,
+            _ if press.is(bindings, KeyCommand::Talents) => return ScreenAction::Close,
             Nav::Back | Nav::Enter => return ScreenAction::Close,
             Nav::Up => self.selected = cursor::up(self.selected, n),
             Nav::Down => self.selected = cursor::down(self.selected, n),
@@ -172,23 +167,19 @@ impl TalentsScreen {
 
     pub fn draw(&self, console: &mut Console, bindings: &Bindings) {
         let h = self.lines.len() as i32 + EXTRA;
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, h);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, h);
         super::info_tabs::draw_tabs(console, &panel, ScreenName::Talents);
         let x = panel.inner_x();
-        let room = (panel.h - EXTRA).max(1) as usize;
         // Scroll to keep the selected talent's lines (and its tree's heading) in view.
         let at = (self.lines.iter())
             .rposition(|l| matches!(l, Line::Needs(i) | Line::Name(i) if *i == self.selected))
             .unwrap_or(0);
-        let first = (at + 1)
-            .saturating_sub(room)
-            .min(self.lines.len().saturating_sub(room));
-        let first = match self.lines.get(first) {
-            // Never start on a talent's needs, away from its name.
-            Some(Line::Needs(_)) if first < at => first + 1,
-            _ => first,
-        };
-        for (line, y) in self.lines.iter().skip(first).take(room).zip(panel.y + 2..) {
+        let scroll = Scroll::showing(at, panel.h - EXTRA, self.lines.len());
+        let rows = scroll.rows();
+        // Never start on a talent's needs, away from its name.
+        let away = rows.start < at && matches!(self.lines[rows.start], Line::Needs(_));
+        let shown = self.lines.iter().skip(rows.start + usize::from(away));
+        for (line, y) in shown.take(rows.len()).zip(panel.y + 2..) {
             match line {
                 Line::Section(text) => {
                     console.print(x, y, text, ACCENT);
@@ -200,17 +191,7 @@ impl TalentsScreen {
                 Line::Needs(i) => draw_needs(console, x + 8, y, &self.items[*i].needs, &panel),
             }
         }
-        if first > 0 {
-            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
-        }
-        if first + room < self.lines.len() {
-            console.print(
-                panel.x + panel.w - 3,
-                panel.y + 2 + room as i32,
-                "↓",
-                TEXT_DIM,
-            );
-        }
+        scroll.arrows_around(console, panel.x + panel.w - 3, panel.y + 2);
         if let Some(item) = self.items.get(self.selected) {
             let lines = wrap(&item.description, panel.inner_w());
             for (line, y) in lines.iter().take(3).zip(panel.y + panel.h - 6..) {
@@ -220,10 +201,7 @@ impl TalentsScreen {
             }
         }
         let choose = ui_with(T::CHOOSE, &[("keys", Arg::text(HINTS.up_down()))]);
-        let close = match bindings.keys_of(KeyCommand::Talents).first() {
-            Some(key) => ui_with(T::CLOSE_OWN, &[("own", Arg::text(key.display()))]),
-            None => ui(T::CLOSE),
-        };
+        let close = close_hint(bindings, KeyCommand::Talents);
         let footer = format!("{choose}   {close}");
         panel.footer(console, &footer);
     }
@@ -259,10 +237,7 @@ fn draw_needs(console: &mut Console, x: i32, y: i32, needs: &[NeedView], panel: 
     let end = panel.x + panel.w - 2;
     let mut at = x;
     let mut print = |console: &mut Console, text: &str, color: Rgb| {
-        let room = (end - at).max(0) as usize;
-        let shown: String = text.chars().take(room).collect();
-        console.print(at, y, &shown, color);
-        at += shown.chars().count() as i32;
+        at += console.print_in(at, y, text, color, end - at);
     };
     print(console, &format!("{} ", ui(T::NEEDS)), TEXT_DIM);
     if needs.is_empty() {

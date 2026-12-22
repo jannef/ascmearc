@@ -4,7 +4,7 @@
 //! nothing; Practised feint; Bluff's two curves and its mark; replays.
 
 use super::intimidate_tests::foe_at;
-use crate::action::{AttackKind, parse_actions};
+use crate::action::parse_actions;
 use crate::content::Trait;
 use crate::skills::{Effect, Trained};
 use crate::stats::Stat;
@@ -170,21 +170,18 @@ fn two_weapons_feint_once_an_action() {
 }
 
 #[test]
-fn a_creatures_blow_feints_and_its_shot_does_not() {
+fn a_creatures_attack_feints() {
     let mut w = liar("thief", None);
     let player = w.state.player;
     let kobold = foe_beside(&mut w, "kobold", 14);
-    let feints = |w: &World, kind: AttackKind, bluff: Option<u16>| {
+    let drawn = |bluff: Option<u16>| {
         let mut w = w.clone();
         train_of(&mut w, kobold, "bluff", bluff);
         let before = draws(&w);
-        w.attack(kobold, player, kind, &mut Vec::new());
+        w.attack(kobold, player, &mut Vec::new());
         draws(&w) - before
     };
-    for kind in [AttackKind::Melee, AttackKind::Ranged, AttackKind::Spell] {
-        let extra = feints(&w, kind, Some(200)) - feints(&w, kind, None);
-        assert_eq!(extra, u64::from(kind == AttackKind::Melee), "{kind:?}");
-    }
+    assert_eq!(drawn(Some(200)) - drawn(None), 1);
 }
 
 #[test]

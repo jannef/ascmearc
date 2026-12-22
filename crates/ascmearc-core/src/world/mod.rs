@@ -55,8 +55,8 @@
 //! are told what it is.
 //! Weapon skills ([`crate::weapon_skills`], `fight.rs`): every attack
 //! draws on a skill (the weapon's, unarmed, thrown, shield bashing) for its to-hit, damage,
-//! threat, and cost, and the player's attacks and shield blocks earn marks toward its next rank
-//! ("You feel more skilled with daggers."). A shield bash ([`Action::Bash`]) is a blow with a
+//! threat, and cost, and the player's hits earn marks toward its next rank
+//! ("You feel more skilled with daggers."). A shield bash (`Actor::bash`) is a blow with a
 //! held shield.
 //! Digging (`dig.rs`): walls that break give way to a digging tool, turn after turn like a rest,
 //! and to explosions stronger than they are hard; they become rubble.
@@ -98,6 +98,8 @@ macro_rules! cfg_if {
 
 #[cfg(test)]
 pub(crate) mod test_actors;
+#[cfg(test)]
+pub(crate) mod test_casters;
 
 // The run, the turn, and time (docs/dev/world.md, saves.md, rendering.md's perception).
 mod turn;
@@ -164,7 +166,7 @@ pub use character::skill_roll::{
 };
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
-pub(crate) use classes::class::{class_school, table_race};
+pub(crate) use classes::class::class_school;
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;
@@ -226,6 +228,7 @@ pub use levels::pit::Pit;
 pub(crate) use levels::swim::shore_refusal;
 pub(crate) use levels::talk_past::offered as encounter_choices;
 use levels::travel::{enter_room, instantiate_level, level_template};
+pub(crate) use levels::walk_map::map_above;
 pub use levels::web::Web;
 pub use magic::cast::Reach;
 pub use magic::decipher::undeciphered;
@@ -255,6 +258,7 @@ pub use turn::level::{Fire, LevelState};
 pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
 use turn::run::Toward;
+pub(crate) use turn::run_stairs::toward_stairs;
 use turn::scratch::{ActionState, BlowState, Counts, Long};
 use turn::stepwise::{After, Pending as RunPending};
 
@@ -279,11 +283,10 @@ use crate::perception::{Perception, PerceptionView};
 use crate::rng::{Draws, Rng};
 use crate::scroll_label::{Labels, Lore};
 use crate::skills::{Skills, Use};
-use crate::time::{Duration, GameTime};
+use crate::time::{DAWN, Duration, GameTime};
 use crate::weapon_skills::WeaponSkills;
 use crate::weather;
 use serde::{Deserialize, Serialize};
-use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -379,7 +382,7 @@ pub struct WorldState {
     pub(crate) encounter: Option<levels::encounter::Pending>,
     /// The parting the player must answer before anything else (`world/people/quarrel.rs`).
     pub(crate) parting: Option<people::quarrel::Parting>,
-    /// The endless branches' floors made and depths reached (`world/levels/endless.rs`).
+    /// The endless branches' floors made (`world/levels/endless.rs`).
     pub(crate) endless: levels::endless::EndlessFloors,
     /// The Pits' records by their integers (`world/levels/pit.rs`).
     pub(crate) pits: BTreeMap<u32, levels::pit::Pit>,
@@ -417,9 +420,8 @@ pub struct WorldState {
     /// The ruin random stream: which items lying in an area spell
     /// are lost. Made on the first draw ([`Rng::ruin`]).
     pub(crate) ruin_rng: Option<Rng>,
-    /// When the daily stat check comes next (06:00 game time;
-    /// `world/character/stat_training.rs`). `None` while the content has no training rules.
-    pub(crate) next_stat_check: Option<GameTime>,
+    /// The next dawn (06:00 game time; `world/turn/dawn.rs`).
+    pub(crate) next_dawn: GameTime,
     /// The band of the player's blood (a talent's `temperature_speed`, Cold-blooded) as it was
     /// last told (`world/character/cold_blood.rs`); none without one.
     pub(crate) blood_band: Option<u8>,
@@ -667,7 +669,7 @@ pub struct World {
     /// several, `ally.rs`, `familiar.rs`) makes no second check. Cleared as each creature acts.
     missed_looks: Vec<(ActorId, ActorId)>,
     /// Every attack that rolled to hit, as (attacker, target, sneak attack) (tests only;
-    /// `fight.rs::resolve`).
+    /// `blow.rs::resolve`).
     #[cfg(test)]
     pub(crate) sneak_log: Vec<(ActorId, ActorId, bool)>,
     /// The game time of the last perception (not saved: a loaded world has just perceived its
@@ -924,7 +926,7 @@ impl World {
             training: Rng::training(seed),
             levels_rng: None,
             ruin_rng: None,
-            next_stat_check: None,
+            next_dawn: def.start.next_at(DAWN),
             turn: 0,
             time: def.start,
             current_level: start_id.clone(),
@@ -1103,11 +1105,13 @@ impl World {
         // A lineage's template (the half-elf's), held from birth (`character/template.rs`).
         let lineage = chosen.and_then(|s| content.race(&s.race)?.lineage.clone());
         let place = def.start_place.clone();
-        character::stat_training::schedule(&mut state, &content);
         let mut world = Self::assemble(content, state);
         if on_surface {
             world.arrive_on_surface(place.as_deref())?;
         }
+        // Where a run starts is no arrival: known, and never paid.
+        let start = world.place_at(world.player_pos()).to_owned();
+        world.state.quests.arrive(&world.content, &start);
         if let Some(lineage) = lineage {
             world.be_born_of(&lineage.template);
         }
@@ -1620,9 +1624,9 @@ impl World {
                 self.perceive(&mut events);
             }
             Spent::Rest(until, goal) => self.rest(until, goal, &mut events),
-            Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, Cell::new(None)))),
+            Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, None))),
             Spent::RunToStairs(way) => {
-                let toward = Toward::Stairs(way, Cell::new(false), self.counts.said);
+                let toward = Toward::Stairs(way, false, self.counts.said);
                 run = Some(self.begin_run(toward));
             }
             Spent::Meal(dish) => self.dine(dish, &mut events),
@@ -1716,11 +1720,13 @@ impl World {
         #[cfg(debug_assertions)]
         self.check_derived();
         debug_assert!(self.blow.at_rest(), "a blow's state outlived it");
-        (self.action, self.blow) = Default::default();
+        self.blow = Default::default();
+        let action = std::mem::take(&mut self.action);
         Outcome {
             took_turn: self.state.turn != turn,
             elapsed: self.state.time.since(time),
             events,
+            fallbacks: action.fallbacks,
         }
     }
 
@@ -1767,6 +1773,12 @@ impl World {
         self.counts.said += 1;
     }
 
+    /// Says `why` the player's action is refused: it takes no time.
+    fn refuse(&mut self, why: impl Into<Msg>) -> Spent {
+        self.say(why);
+        Spent::Nothing
+    }
+
     /// Logs a message that does not stop a rest; logged during a long action, the message line
     /// passes over it ([`crate::lang::Entry::passing`]).
     fn note(&mut self, msg: impl Into<Msg>) {
@@ -1808,7 +1820,9 @@ impl World {
         let (done, kind) = match action {
             Action::Move(dir) => return self.player_moves(*dir, events),
             Action::Run(dir) => return self.start_running(*dir, events),
-            Action::RunToStairs(way) => return self.start_running_to_stairs(*way),
+            Action::RunToStairs(way) => {
+                return (self.start_running_to_stairs(*way)).unwrap_or_else(|why| self.refuse(why));
+            }
             Action::Open(dir) => return self.open_door(here.step(*dir), events),
             Action::Kick(dir) => return self.kick(*dir, events),
             Action::PickLock(dir) => return self.pick_lock(*dir, events),
@@ -1834,10 +1848,13 @@ impl World {
             Action::Pay(then) => return self.pay_then(*then, events),
             Action::Equip { slot, item } => return self.equip(slot, *item),
             Action::Remove(slot) => return self.remove(slot),
-            Action::Bash(dir) => return self.bash(*dir, events),
             Action::Fire(at) => return self.fire(*at, events),
             Action::Throw { item, at } => return self.throw(*item, *at, events),
-            Action::Rest(goal) => return self.start_rest(*goal),
+            Action::Rest(goal) => {
+                return self
+                    .start_rest(*goal)
+                    .unwrap_or_else(|why| self.refuse(why));
+            }
             Action::Encounter(choice) => return self.answer_encounter(*choice),
             Action::Parting(choice) => return self.answer_parting(*choice),
             Action::Chat(dir) => return self.chat(*dir, events),
@@ -1852,16 +1869,13 @@ impl World {
             Action::Eat(meal) => return self.eat(*meal, events),
             Action::Read { item, target } => return self.read(*item, *target, events),
             Action::Scribe { spell } => return self.start_scribe(spell),
-            Action::Dig(dir) => return self.start_dig(*dir),
+            Action::Dig(dir) => return self.set_to(self.plan_dig(*dir)),
             // Waiting is searching: a turn of it looks around, one code path. Afloat, the
             // turn passes without the checks (`search_turn`); searching for a while is refused.
-            Action::Search(turns)
-                if *turns > 1
-                    && self.refused_afloat(crate::msg::turn::CANNOT_SEARCH_IN_DEEP_WATER) =>
-            {
-                return Spent::Nothing;
-            }
             Action::Wait => return Spent::Search(1),
+            Action::Search(turns) if *turns > 1 && self.swimming() => {
+                return self.refuse(crate::msg::turn::CANNOT_SEARCH_IN_DEEP_WATER);
+            }
             Action::Search(turns) => return Spent::Search(*turns),
             Action::Disarm(dir) => return self.disarm(*dir, events),
             Action::Listen(dir) => return self.listen(*dir),
@@ -1871,12 +1885,12 @@ impl World {
             Action::Drink => return self.start_drink(),
             Action::Forage => return self.start_forage(),
             Action::Gather(dir) => return self.start_gather(*dir),
-            Action::Craft { recipe, picks } => return self.start_craft(recipe, picks),
+            Action::Craft { recipe, picks } => return self.set_to(self.plan_craft(recipe, picks)),
             Action::Decipher { item } => return self.start_decipher(*item),
-            Action::Temper { item } => return self.start_temper(*item),
-            Action::Whittle { item } => return self.start_whittle(*item),
-            Action::Salvage { item } => return self.start_salvage(*item),
-            Action::Rig { rig, dir } => return self.start_rig(rig, *dir),
+            Action::Temper { item } => return self.set_to(self.plan_temper(*item)),
+            Action::Whittle { item } => return self.set_to(self.plan_whittle(*item)),
+            Action::Salvage { item } => return self.set_to(self.plan_salvage(*item)),
+            Action::Rig { rig, dir } => return self.set_to(self.plan_rig(rig, *dir)),
             Action::Give { item, ally } => return self.give_collar(*item, *ally),
             Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
             Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(events),
@@ -1962,21 +1976,15 @@ impl World {
         self.took(done, kind)
     }
 
-    /// The player takes combat stance `id`. Takes no time, but a wait's
-    /// for those set in their ways.
-    /// A stance by no id and a martial stance not known are refused (`martial_stance.rs`); the
-    /// frenzy stance is refused, and so is any while rage holds the player in it, one below the
-    /// craving's floor, and a martial stance whose weapons are not in hand (`frenzy.rs`,
-    /// `stance_menu.rs`).
+    /// The player takes combat stance `id`, if they may ([`Actor::stance_to_take`]). Takes no
+    /// time, but a wait's for those set in their ways.
     fn set_stance(&mut self, id: &str) -> Spent {
-        let Some(stance) = self.stance_named(id) else {
-            return Spent::Nothing;
-        };
-        if let Some(refused) = self.stance_refused(stance) {
-            return refused;
-        }
-        self.player_mut().stance = stance;
         let content = self.content.clone();
+        let stance = match self.state.player().stance_to_take(&content, id) {
+            Ok(stance) => stance,
+            Err(why) => return self.refuse(why),
+        };
+        self.player_mut().stance = stance;
         self.say(stance.taken(&content));
         if self
             .state

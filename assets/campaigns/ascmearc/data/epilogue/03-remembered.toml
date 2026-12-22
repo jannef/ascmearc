@@ -81,3 +81,10 @@ id = "the_rest_of_the_family"
 weight = 6
 text = "You never spoke of your grandmother's claim again, and the rest of the family were glad of it."
 when = { tags = ["claimant"], outcome = "loss" }
+
+[[line]]
+id = "let_the_room_again"
+weight = 1
+only = true
+text = "The innkeeper burned the sheets and let the room again. Nobody there had learned your name."
+when = { doomed = true }

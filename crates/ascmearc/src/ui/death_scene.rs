@@ -1,4 +1,4 @@
-//! The death scene (`[death]` in `assets/data/title.toml`, docs/dev/rendering.md "The
+//! The death scene (`[death]` in `assets/data/looks/title.toml`, docs/dev/rendering.md "The
 //! death scene"): behind the death screen, the world where the run
 //! ended drains of colour, turns to an old map on parchment, and burns away from its edges into
 //! the title's night.
@@ -20,6 +20,8 @@ use super::particle_mask;
 use crate::client::watch::{Revision, Tracked};
 use crate::frontend::particles::EmitterRow;
 use crate::game::GameContent;
+use crate::looks::DeathScene;
+use crate::looks::MaskSet;
 use crate::render::console::Cell;
 use crate::render::death::{Look, Moment, Sheet};
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
@@ -30,7 +32,6 @@ use crate::render::title::noise::{hash, unit};
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{DeathScene, MaskSet};
 use glam::{IVec2, UVec2, Vec2};
 
 /// How often the scene is worked out again while it changes, a second of visual time.
@@ -228,14 +229,19 @@ pub(super) fn draw(
         } = m;
         let sheet = sheet.as_ref().and_then(Option::as_ref);
         cells(cover, grid);
-        let kinds = content.0.particles();
-        mask(cover, moment, kinds.limits().margin as i32, particles);
+        let looks = &content.3;
+        mask(
+            cover,
+            moment,
+            looks.particles.limits().margin as i32,
+            particles,
+        );
         embers.clear();
         glyphs.clear();
         if let Some(sheet) = sheet {
             if effects.particles && effects.motion {
                 let placer = Placer {
-                    kinds,
+                    looks,
                     palette: settings.palette,
                 };
                 let start = start.unwrap_or(0.0);
@@ -246,7 +252,7 @@ pub(super) fn draw(
                     (scene.ash_flakes, ASH, scene.ash_share, burnt, scene.ash),
                 ];
                 for (kind, salt, share, after, lasting) in streams {
-                    let linger = kinds.kind(kind).life[1];
+                    let linger = looks.particles.kind(kind).life[1];
                     for (i, caught, at) in sheet.alight(moment.t, after, lasting + linger) {
                         if unit(hash(salt, IVec2::new(i as i32, 0))) >= share {
                             continue;
@@ -262,7 +268,7 @@ pub(super) fn draw(
             let most = if effects.glow { f32::MAX } else { 1.0 };
             sheet.marks(scene, moment, most, glyphs);
             // Shape light: the fire's and the paper's dabs lit by their shapes.
-            let tilt = content.0.shape_light().death;
+            let tilt = content.3.shape_light.death;
             for glyph in glyphs.iter_mut() {
                 *glyph = glyph.shaped(tilt);
             }
@@ -335,8 +341,7 @@ mod tests {
     use crate::settings::Settings;
 
     fn scene() -> DeathScene {
-        let content = crate::test_support::CONTENT.clone();
-        let title = content.title();
+        let title = &crate::test_support::GAME.3.title;
         title.death.clone().expect("the death scene")
     }
 

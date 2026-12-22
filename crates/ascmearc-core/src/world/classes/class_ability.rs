@@ -39,11 +39,11 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Spent {
         if !active.aims_cell() {
-            self.say(Msg::new(msg::classes::AIMS_AT_NO_PLACE).role("id", Arg::id(active.id())));
-            return Spent::Nothing;
+            let why = Msg::new(msg::classes::AIMS_AT_NO_PLACE);
+            return self.refuse(why.role("id", Arg::id(active.id())));
         }
-        if !self.may_use_class(active) {
-            return Spent::Nothing;
+        if let Err(why) = self.may_use_class(active) {
+            return self.refuse(why);
         }
         match active {
             ClassActive::Sic => self.sic(at, events),
@@ -61,47 +61,13 @@ impl World {
         dir: Option<Dir>,
         events: &mut Vec<Event>,
     ) -> Spent {
-        if !self.may_use_class(active) {
-            return Spent::Nothing;
-        }
-        // One aimed at a cell asks where before anything is spent (`use_class_at` uses it).
-        if active.aims_cell() {
-            self.say(msg::classes::ASK_WHERE);
-            return Spent::Nothing;
-        }
-        let dir = match (active.aimed(), dir) {
-            (true, None) => {
-                self.say(msg::classes::WHICH_WAY);
-                return Spent::Nothing;
-            }
-            (_, dir) => dir,
-        };
-        // An aimed blow with nobody hostile there is refused before anything is spent, and so is
-        // a blow of the bare hand (Stunning strike, Quivering palm) with a weapon in hand.
-        if active == ClassActive::StepOfTheWind && !self.may_wind_step() {
-            return Spent::Nothing;
-        }
-        if active == ClassActive::Roundhouse && !self.may_roundhouse() {
-            return Spent::Nothing;
-        }
-        if dir.is_some_and(|d| active.strikes() && self.hostile_toward(d).is_none()) {
-            return Spent::Nothing;
-        }
-        if active.bare_handed() && self.state.player().weapon_item(&self.content).is_some() {
-            self.say(msg::classes::HANDS_NOT_FREE);
-            return Spent::Nothing;
+        if let Err(why) = self.may_use_toward(active, dir) {
+            return self.refuse(why);
         }
         // Its cost in an alternative resource, if it has one: what
         // `unavailable` checked is there to spend.
-        let player = self.state.player;
-        let content = self.content.clone();
-        // What an Oath takes in blood for what is short, once the ability is done (`oath_paid.rs`).
-        let mut blood = 0;
-        if let Some(cost) = crate::ability::class_cost(self.state.player(), &content, active) {
-            let (paid, hp) = self.oath_short(cost);
-            self.spend_resource(player, cost.resource, paid, events);
-            blood = hp;
-        }
+        let cost = crate::ability::class_cost(self.state.player(), &self.content, active);
+        let blood = cost.map_or(0, |cost| self.pay_class_cost(cost, events));
         let done = match (active, dir) {
             (ClassActive::Rage, _) => self.rage(events),
             (ClassActive::WarCry, _) => self.war_cry(events),
@@ -114,7 +80,7 @@ impl World {
             (ClassActive::Smite, Some(dir)) => self.smite(dir, events),
             (ClassActive::StunningStrike, Some(dir)) => self.stunning_strike(dir, events),
             (ClassActive::QuiveringPalm, Some(dir)) => self.quivering_palm(dir, events),
-            (ClassActive::FieldForge, Some(dir)) => self.start_field_forge(dir),
+            (ClassActive::FieldForge, Some(dir)) => self.set_to(self.plan_field_forge(dir)),
             (
                 ClassActive::Smite
                 | ClassActive::StunningStrike
@@ -137,22 +103,45 @@ impl World {
         done
     }
 
-    /// Whether the player may use class active `active` now: they have it, and it is available
-    /// (said when not).
-    pub(in crate::world) fn may_use_class(&mut self, active: ClassActive) -> bool {
-        let content = self.content.clone();
+    /// Whether the player may use class active `active`, aimed `dir`, now; else why not, before
+    /// anything is spent.
+    fn may_use_toward(&self, active: ClassActive, dir: Option<Dir>) -> Result<(), Msg> {
+        self.may_use_class(active)?;
+        // One aimed at a cell asks where (`use_class_at` uses it).
+        if active.aims_cell() {
+            return Err(msg::classes::ASK_WHERE.into());
+        }
+        if active.aimed() && dir.is_none() {
+            return Err(msg::classes::WHICH_WAY.into());
+        }
+        match active {
+            ClassActive::StepOfTheWind => self.may_wind_step()?,
+            ClassActive::Roundhouse => self.may_roundhouse()?,
+            _ => {}
+        }
+        // An aimed blow needs somebody hostile there, and one of the bare hand (Stunning strike,
+        // Quivering palm) no weapon in hand.
+        if let Some(dir) = dir.filter(|_| active.strikes()) {
+            self.hostile_toward(dir)?;
+        }
+        if active.bare_handed() && self.state.player().weapon_item(&self.content).is_some() {
+            return Err(msg::classes::HANDS_NOT_FREE.into());
+        }
+        Ok(())
+    }
+
+    /// Whether the player may use class active `active` now: they have it, and it is available;
+    /// else why not.
+    pub(in crate::world) fn may_use_class(&self, active: ClassActive) -> Result<(), Msg> {
         let ability = Ability::Class(active);
         let me = self.state.player();
-        if !ability.had_by(me, &content) {
-            self.say(msg::classes::NO_SUCH_ABILITY);
-            return false;
+        if !ability.had_by(me, &self.content) {
+            return Err(msg::classes::NO_SUCH_ABILITY.into());
         }
-        if let Some(why) = ability.unavailable(me, &content) {
-            let refusal = self.unavailable_msg(why);
-            self.say(refusal);
-            return false;
+        match ability.unavailable(me, &self.content) {
+            Some(why) => Err(self.unavailable_msg(why)),
+            None => Ok(()),
         }
-        true
     }
 
     /// What the player is told when an ability they chose is unavailable for `why`.
@@ -232,27 +221,26 @@ impl World {
             .collect()
     }
 
-    /// The hostile in `dir` of the player and whether they see it; `None` (said) when nobody,
-    /// or nobody hostile, stands there.
-    pub(in crate::world) fn hostile_toward(&mut self, dir: Dir) -> Option<(ActorId, bool)> {
-        let to = self.player_pos().step(dir);
+    /// The hostile in `dir` of the player and whether they see it, else why none is struck there.
+    pub(in crate::world) fn hostile_toward(&self, dir: Dir) -> Result<(ActorId, bool), Msg> {
+        self.foe_at(self.player_pos().step(dir))
+    }
+
+    /// The one at `at` whom the player may strike and whether they see it, else why not.
+    pub(in crate::world) fn foe_at(&self, at: Pos) -> Result<(ActorId, bool), Msg> {
         let level = &self.state.current().record.id;
-        let Some((target, creature)) = (self.state.actor_at(level, to)).map(|a| (a.id, a.creature))
-        else {
-            self.say(msg::classes::NOBODY_THERE_TO_STRIKE);
-            return None;
+        let Some(them) = self.state.actor_at(level, at) else {
+            return Err(msg::combat::NOBODY_THERE.into());
         };
-        let seen = self.perception.sees_actors_at(to);
-        if !self.may_strike(self.state.player, target) {
-            self.say(if seen {
-                let who = fight::creature(self.content.creature(creature));
-                Msg::new(msg::classes::NO_QUARREL_WITH).role("who", who)
-            } else {
-                msg::classes::IN_THE_WAY.into()
-            });
-            return None;
+        let seen = self.perception.sees_actors_at(at);
+        if self.may_strike(self.state.player, them.id) {
+            return Ok((them.id, seen));
         }
-        Some((target, seen))
+        if !seen {
+            return Err(msg::combat::IN_THE_WAY.into());
+        }
+        let who = fight::creature(self.content.creature(them.creature));
+        Err(Msg::new(msg::combat::NO_QUARREL).role("target", who))
     }
 
     /// The player gets `back` hit points, never past their maximum (nor fewer than they have):

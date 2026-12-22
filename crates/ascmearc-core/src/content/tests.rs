@@ -11,14 +11,30 @@ fn builtin_content_loads() {
     assert!(content.glyphs().contains(&'#'));
 }
 
+/// What a test's own load leaves out (`ContentFiles::builtin`) is another language and nothing
+/// else.
+#[test]
+fn a_tests_own_load_is_the_shared_content_in_english() {
+    let (own, mut shipped) = (ContentFiles::builtin(), ContentFiles::shipped());
+    shipped.remove("lang/fi");
+    assert!(own.files == shipped.files, "the same files");
+    let own = Content::load(&own).expect("content");
+    let shared = crate::test_support::builtin();
+    let codes = |c: &Content| {
+        c.languages()
+            .map(|l| l.code().to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(codes(&own), ["en"]);
+    assert_eq!(codes(&shared), ["en", "fi"]);
+}
+
 #[test]
 fn fingerprint_is_stable_and_tracks_ids() {
-    let a = Content::builtin()
-        .expect("content")
-        .fingerprint_for("showcase");
+    let a = crate::test_support::builtin().fingerprint_for("showcase");
     assert_eq!(
         a,
-        Content::builtin()
+        Content::load(&ContentFiles::builtin())
             .expect("content")
             .fingerprint_for("showcase")
     );
@@ -300,53 +316,13 @@ fn patrol_routes_must_loop_and_stay_walkable() {
 }
 
 #[test]
-fn every_terrains_particle_glyphs_join_the_atlas() {
-    let content = Content::builtin().unwrap();
-    let glyphs = content.glyphs();
-    for terrain in content.terrain_defs() {
-        for e in &terrain.particles {
-            let kind = content.particles().kind(e.kind);
-            assert!(
-                kind.glyphs.chars().all(|c| glyphs.contains(&c)),
-                "{}",
-                terrain.id
-            );
-        }
-    }
-}
-
-#[test]
-fn bad_effects_are_reported_with_the_terrain() {
-    const PATH: &str = "data/terrain/zz_ct.toml";
+fn a_bad_glow_is_reported_with_the_terrain() {
+    let mut files = ContentFiles::builtin();
     let wall = "[[terrain]]\nid = \"ct_wall\"\nform = \"wall\"\nname = \"wall\"\nglyph = \"#\"\n\
-                fg = \"#a0a0a0\"\nwalkable = false\ntransparent = false\n";
-    let refused = |more: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, &format!("{wall}{more}"));
-        Content::load(&files)
-    };
-    let err = refused("\n[[terrain.particles]]\nkind = \"ct_none\"\n").unwrap_err();
-    assert_eq!(err.file, PATH);
-    assert!(
-        err.message.contains("unknown particle kind `ct_none`"),
-        "{}",
-        err.message
-    );
-    let sparks = "\n[[terrain.particles]]\nkind = \"sconce_sparks\"\n";
-    let err = refused(&format!("{sparks}on = \"step\"\n")).unwrap_err();
-    assert_eq!(
-        err.message,
-        "terrain `ct_wall`: particles: `sconce_sparks`: `step` needs a burst (`count`), and this \
-         kind is continuous (`rate`)"
-    );
-    let err = refused("glow = nan\n").unwrap_err();
+                fg = \"#a0a0a0\"\nwalkable = false\ntransparent = false\nglow = nan\n";
+    files.insert("data/terrain/zz_ct.toml", wall);
+    let err = Content::load(&files).unwrap_err();
     assert!(err.message.contains("`glow` and `haze`"), "{}", err.message);
-    let content = refused(sparks).expect("a placed kind");
-    let wall = content.terrain(content.terrain_id("ct_wall").unwrap());
-    assert_eq!(
-        content.particles().kind(wall.particles[0].kind).id,
-        "sconce_sparks"
-    );
 }
 
 #[test]
@@ -765,7 +741,7 @@ fn light_references_are_validated() {
 
 #[test]
 fn stairs_and_scenarios_may_lead_into_dungeon_branches() {
-    let content = Content::builtin().unwrap();
+    let content = crate::test_support::builtin();
     assert!(
         content.has_level("showcase", "depths:8") && !content.has_level("showcase", "depths:9")
     );
@@ -825,7 +801,7 @@ fn vaults_are_validated() {
         assert_eq!(err.file, "vaults/bad.toml");
         assert!(err.message.contains(expected), "{map}: {}", err.message);
     }
-    let content = Content::builtin().unwrap();
+    let content = crate::test_support::builtin();
     let shrine = (content.vaults().iter()).find(|v| v.id() == "shrine");
     assert_eq!(shrine.expect("the shrine").entrances.len(), 3);
 }
@@ -922,40 +898,8 @@ fn flow_is_required_on_running_water_and_only_there() {
 }
 
 #[test]
-fn water_animations_are_checked() {
-    let pool = |more: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            "data/terrain/zz_ct.toml",
-            &format!("[[terrain]]\nid = \"ct_pool\"\nform = \"ground\"\nname = \"pool\"\nglyph = \".\"\nfg = \"#808080\"\n{more}\n"),
-        );
-        Content::load(&files).unwrap_err()
-    };
-    for (anim, expected) in [
-        (
-            "anim = { kind = \"wave\", glint = -1 }",
-            "finite and not negative",
-        ),
-        (
-            "anim = { kind = \"flow\", speed = -1 }",
-            "finite and not negative",
-        ),
-    ] {
-        let err = pool(anim);
-        assert!(err.message.contains(expected), "{anim}: {}", err.message);
-    }
-    // Foam needs running water to foam in.
-    let err = pool("\n[[terrain.particles]]\nkind = \"foam\"\non = \"obstacle\"");
-    assert!(
-        err.message.contains("need a `flow` animation"),
-        "{}",
-        err.message
-    );
-}
-
-#[test]
 fn every_object_has_a_glyph_color_material_and_weight() {
-    let content = Content::builtin().unwrap();
+    let content = crate::test_support::builtin();
     let objects = content.object_defs();
     // With a corpse for every creature type but the player, and the magic base items.
     // And a grimoire for every spell scroll.
@@ -1158,7 +1102,7 @@ fn bad_equipment_is_reported() {
 #[test]
 fn creature_types_have_stats_that_default_to_average() {
     use crate::stats::{Stat, Stats};
-    let content = Content::builtin().unwrap();
+    let content = crate::test_support::builtin();
     let def = |id: &str| content.creature(content.creature_id(id).unwrap());
     assert_eq!(
         def("player").stats,

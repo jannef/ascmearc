@@ -18,7 +18,7 @@
 //! Nothing here draws but the free blow's own rolls (the gameplay stream), so a run that never
 //! touches a mimic is unchanged.
 
-use crate::action::{AttackKind, Event};
+use crate::action::Event;
 use crate::content::Trait;
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -105,7 +105,7 @@ impl World {
         }
         if how == Reveal::Touch {
             let player = self.state.player;
-            self.attack(id, player, AttackKind::Melee, events);
+            self.attack(id, player, events);
         }
     }
 }

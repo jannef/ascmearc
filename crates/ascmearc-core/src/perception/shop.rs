@@ -1,12 +1,13 @@
 //! Shops as the player knows them: their signs, keepers, and prices.
 
 use super::{CellView, PerceptionView};
-use crate::content::Content;
-use crate::content::Shops;
+use crate::ability::Ability;
+use crate::action::{Action, Meal};
+use crate::content::{ClassActive, Content, Draught, Shops, StairsDir};
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::time::GameTime;
-use crate::world::Shop;
+use crate::world::{Shop, map_above, toward_stairs};
 
 /// A shop as the player knows it: its sign, its keeper's name, and its prices
 /// for them, in gold. Never the value, the markup, or how their Presence or skills move the
@@ -121,5 +122,62 @@ impl<'a> PerceptionView<'a> {
         };
         let owed = view.owed();
         (!view.contains(to) && walkable && owed > 0).then_some((view, owed))
+    }
+
+    /// Whether a step onto `to` leaves the shop owing by no way out of it, where no keeper turns
+    /// the player back: theft.
+    pub(crate) fn steals_by_step(&self, to: Pos) -> bool {
+        (self.owed_on_leaving(to)).is_some_and(|(shop, _)| !shop.is_exit(to))
+    }
+
+    /// What the player owes, and to whom, if `action`, as far as they know, could carry them out
+    /// of the open shop they stand in and so make a thief of them: presentation asks first. A
+    /// step, and a run's first, is asked about by its cell ([`Self::owed_on_leaving`]). What an
+    /// unknown scroll or potion does is a gamble, asked about by nobody.
+    pub fn owed_if_done(&self, action: &Action) -> Option<(ShopView<'a>, u32)> {
+        let shop = self.shop_here()?;
+        let owed = shop.owed();
+        (owed > 0 && self.may_carry_out(&shop, action)).then_some((shop, owed))
+    }
+
+    /// Whether `action` could carry the player off `shop`'s floor past its keeper.
+    fn may_carry_out(&self, shop: &ShopView<'_>, action: &Action) -> bool {
+        let (content, here) = (self.content, self.viewer());
+        let stairs = |way| (self.level.stairs_at(here)).is_some_and(|s| s.dir == way);
+        let blinks = |spell| content.spell(spell).effect.blink.is_some();
+        let known = |stack: &&Stack| self.lore.is_identified(stack.object);
+        let usable = |ability| {
+            (self.abilities().iter()).any(|a| a.ability == ability && a.unavailable.is_none())
+        };
+        match action {
+            Action::Ascend => {
+                let level = &self.level.record.id;
+                stairs(StairsDir::Up) || map_above(content, self.campaign, level, here).is_some()
+            }
+            Action::Descend => stairs(StairsDir::Down),
+            Action::RunToStairs(way) => toward_stairs(self, here, self.focus(), *way)
+                .is_some_and(|dir| self.steals_by_step(here.step(dir))),
+            Action::Cast(id, _) => (content.spell_id(id))
+                .is_some_and(|spell| blinks(spell) && usable(Ability::Spell(spell))),
+            Action::Read { item, .. } => (self.inventory().get(*item).filter(known))
+                .and_then(|s| content.object(s.object).read.as_ref()?.spell())
+                .is_some_and(blinks),
+            Action::Eat(meal) => {
+                let stack = match *meal {
+                    Meal::Pack(i) => self.inventory().get(i),
+                    Meal::Floor(i) => self.objects(here).get(i),
+                };
+                (stack.filter(known))
+                    .and_then(|s| content.object(s.object).drink.as_ref())
+                    .is_some_and(|drink| drink.does == Draught::Blink)
+            }
+            // The keeper steps into the way of a charge out of the door (`charge.rs`).
+            Action::UseAt(ClassActive::Charge, at) => {
+                (here.line_between(*at).find(|&p| !shop.contains(p)))
+                    .is_some_and(|p| self.steals_by_step(p))
+                    && usable(Ability::Class(ClassActive::Charge))
+            }
+            _ => false,
+        }
     }
 }

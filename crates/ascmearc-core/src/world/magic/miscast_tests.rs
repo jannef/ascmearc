@@ -4,12 +4,13 @@
 //! the miscasts design: the spell's value eases the check, the miss carries the total, and the
 //! protected half cannot kill.
 
-use super::caster_tests::{every_spell_at, kobold, world_with};
 use super::miscast::{Aim, entry_for};
 use crate::check;
 use crate::content::{ContentFiles, Miscast, MishapEffect, ZoneKind};
 use crate::dice::Dice;
-use crate::test_support::{CONTENT as BUILTIN, builtin, said, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, builtin, every_spell_at, kobold_at, said, scene, showcase_caster,
+};
 use crate::world::*;
 
 /// The built-in content with every spell at `difficulty` ([`every_spell_at`]: 1, no cast ever
@@ -50,12 +51,12 @@ pub(in crate::world) fn content(difficulty: u8, only: Option<&str>) -> Arc<Conte
 
 /// A wizard (Spark, level 1) with `content`, mana topped up, a kobold `dx` east.
 pub(super) fn wizard(content: Arc<Content>) -> (World, ActorId) {
-    let mut w = world_with(content, "wizard");
+    let mut w = showcase_caster(content, "wizard");
     let spark = w.content.spell_id("spark").expect("spark");
     w.player_mut()
         .spells
         .insert(spark, crate::skills::Trained::at(10));
-    let k = kobold(&mut w, 2, 10_000);
+    let k = kobold_at(&mut w, (2, 0), 10_000);
     (w, k)
 }
 
@@ -136,7 +137,7 @@ fn the_miss_carries_the_total() {
 #[test]
 fn each_rank_above_the_first_eases_the_check() {
     let content = builtin();
-    let mut w = world_with(content.clone(), "wizard");
+    let mut w = showcase_caster(content.clone(), "wizard");
     let spark = content.spell_id("spark").expect("spark");
     let def = content.spell(spark);
     w.player_mut()
@@ -149,7 +150,7 @@ fn each_rank_above_the_first_eases_the_check() {
     let fifth = w.state.player().cast_difficulty(&content, (spark, def));
     assert_eq!(first - fifth, 4, "four tens above 10, four easier");
     // A creature's spells are value 10.
-    let k = kobold(&mut w, 2, 10);
+    let k = kobold_at(&mut w, (2, 0), 10);
     let kobold = &w.state.actors[&k];
     assert_eq!(kobold.cast_difficulty(&content, (spark, def)), first);
 }
@@ -157,7 +158,7 @@ fn each_rank_above_the_first_eases_the_check() {
 #[test]
 fn a_spell_of_difficulty_30_is_cast_against_30() {
     let content = builtin();
-    let mut w = world_with(content.clone(), "wizard");
+    let mut w = showcase_caster(content.clone(), "wizard");
     let spark = content.spell_id("spark").expect("spark");
     let mut def = content.spell(spark).clone();
     def.difficulty = 30;
@@ -225,6 +226,9 @@ fn an_unprotected_harm_can_kill() {
     w.player_mut().hp = 1;
     w.miscast(player, &cast, Aim::Player(None), &rend, &mut Vec::new());
     assert!(w.state.death.is_some(), "rend kills at 1 hit point");
+    // Said though its event was dropped with the rest.
+    w.perceive(&mut Vec::new());
+    assert_eq!(crate::test_support::last(&w), "You die...");
 }
 
 #[test]
@@ -423,7 +427,7 @@ fn a_boon_reaches_the_one_near_its_draw_names() {
 fn a_creature_miscasts_too_and_is_told_when_seen() {
     let c = content(78, Some("wobble"));
     let (mut w, _) = wizard(c.clone());
-    let shaman = kobold(&mut w, 3, 50);
+    let shaman = kobold_at(&mut w, (3, 0), 50);
     let spark = c.spell_id("spark").expect("spark");
     let staggered = c.status_id("staggered").expect("staggered");
     *w.perception = w.computed_perception();
@@ -448,7 +452,7 @@ fn a_creature_miscasts_too_and_is_told_when_seen() {
 fn a_seen_line_names_the_caster_in_lower_case_inside_it() {
     let c = content(78, Some("sparks"));
     let (mut w, _) = wizard(c.clone());
-    let shaman = kobold(&mut w, 3, 50);
+    let shaman = kobold_at(&mut w, (3, 0), 50);
     let spark = c.spell_id("spark").expect("spark");
     *w.perception = w.computed_perception();
     let player = w.state.player;

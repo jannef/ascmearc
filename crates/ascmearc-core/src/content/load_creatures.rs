@@ -2,14 +2,16 @@
 
 use super::aura::touch_key;
 use super::burst::BurstSpec;
+use super::parsed::{Parsed, read_rows};
 use super::table::Ref;
 use super::{
-    COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions,
-    GlyphAnim, MEDIUM, PLAYER_FACTION, Trait, animated, aura, campaign, creature, creature_spells,
-    drops, faction, gear, load_table, mimic, summon, unseen, validate::check_effects, weapon_skill,
+    COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions, MEDIUM,
+    PLAYER_FACTION, Trait, animated, aura, campaign, creature, creature_spells, drops, faction,
+    gear, mimic, summon, unseen, validate::check_glow, weapon_skill,
 };
 use crate::dice::Dice;
 use crate::lang::{Line, Template};
+use crate::noise::MAX_LOUDNESS;
 use crate::stats::Stats;
 use crate::weapon_skills::WeaponSkills;
 use serde::Deserialize;
@@ -17,8 +19,12 @@ use serde::Deserialize;
 impl Content {
     /// The creature table: `data/creatures.toml` and `data/creatures/*.toml`, numbered in path
     /// order (the single file first); required, with a `player`.
-    pub(super) fn load_creatures(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
-        let Some((first_file, _)) = files.table("creatures").next() else {
+    pub(super) fn load_creatures(
+        &mut self,
+        files: &ContentFiles,
+        table: Vec<Parsed>,
+    ) -> Result<(), ContentError> {
+        let Some(first_file) = table.first().map(|f| f.path) else {
             return Err(ContentError::new("data/creatures.toml", "file is missing"));
         };
         // Animated types after the shared files, before every campaign's (docs/dev/creatures.md),
@@ -33,7 +39,7 @@ impl Content {
             .collect();
         // Every type was named in the first pass ([`Content::name_creatures`]).
         let shared = |p: &&str| campaign::of_path(p).is_none();
-        let mut specs = load_table(files, "creatures", |f: CreatureFile| f.creature)?;
+        let mut specs = read_rows(table, |f: CreatureFile| f.creature)?;
         let at = (specs.iter().position(|(p, _)| !shared(p))).unwrap_or(specs.len());
         specs.splice(at..at, generated);
         for (i, (path, mut spec)) in specs.into_iter().enumerate() {
@@ -66,22 +72,15 @@ impl Content {
                     spec.id
                 )));
             }
-            spec.particles = check_effects(
-                path,
-                "creature",
-                &spec.id,
-                spec.anim.as_ref(),
-                spec.glow,
-                0.0,
-                &spec.particles,
-                &self.particles,
-            )?;
-            if spec.anim.as_ref().is_some_and(GlyphAnim::is_flow) {
+            if let Some(p) = &spec.performs
+                && !(1..=MAX_LOUDNESS).contains(&p.loudness)
+            {
                 return Err(err(format!(
-                    "creature `{}`: only terrain can have a `flow` animation",
+                    "creature `{}`: `performs` has a `loudness` of 1 to {MAX_LOUDNESS}",
                     spec.id
                 )));
             }
+            check_glow(path, "creature", &spec.id, spec.glow, 0.0)?;
             if let Some(missing) = spec.leavings.iter().find(|l| self.leaving(**l).is_none()) {
                 return Err(err(format!(
                     "creature `{}`: leaving `{}` needs its terrain or object",
@@ -367,11 +366,11 @@ impl Content {
 
     /// Factions (optional: none, everyone neutral): a file per faction in `data/factions/`, in
     /// path order (`NNN-<id>.toml`: the number keeps their order).
-    pub(super) fn load_factions(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
-        if files.table("factions").next().is_none() {
+    pub(super) fn load_factions(&mut self, table: Vec<Parsed>) -> Result<(), ContentError> {
+        if table.is_empty() {
             return Ok(());
         }
-        let specs = load_table(files, "factions", |f: faction::FactionFile| f.faction)?;
+        let specs = read_rows(table, |f: faction::FactionFile| f.faction)?;
         let specs = specs.into_iter().map(|(_, spec)| spec).collect();
         self.factions = Factions::resolve(specs, std::mem::take(&mut self.factions.defs))?;
         Ok(())

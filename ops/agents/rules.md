@@ -20,7 +20,7 @@ whole diffs or logs.
    Work blocked by another issue starts from `origin/main` after the blocker's PR has merged,
    never from the blocker's unmerged branch (the owner, 2026-11-08).
 2. A **fresh reviewer** posts a `## Review` comment on every code PR and, when its NOTES say
-   MERGE, merges it ("Reviewing a PR").
+   MERGE, merges it once it is read and CI is green; trials come after ("Reviewing a PR").
 3. A **finisher** fixes CI, applies the review findings the integrator accepted, and, when its
    NOTES say so, merges ("Finishing a PR"). A simple conflict goes to a **conflict resolver**
    instead ("Resolving a simple conflict").
@@ -30,9 +30,21 @@ A small follow-up found on the way (a stale doc line, a missed log call, an orph
 related bug) is fixed in the PR where it was found (the owner, 2026-12-01). Only a follow-up that
 is large, unrelated to the PR's area, or needs the owner becomes an issue.
 
+**Nothing is shelved out of caution** (the owner, 2026-12-21): hard, risky, or a small saving is no
+reason to skip or defer work. What stops it is a measurement that says worse (logged in
+`docs/dev/optimizations.md`), the owner's decision, or nobody who would use it.
+
 A visible change (effects, lighting, a new look) shows its captures or a clip on the PR ("Pictures
 on a PR"). It merges when reviewed and green; the owner judges the look on `main`, and tuning
 follows as new PRs (the owner, 2026-12-02). A design is a draft PR ("Writing a design").
+
+## Issues
+
+**The body alone is right**: whoever reads only that builds the right thing (the owner, 2026-12-22:
+"too verbose and confuse the agent who picks them up"). The form is `.github/ISSUE_TEMPLATE/issue.md`,
+at most about 25 lines, without history, quotes, or rejected options. A decision that changes rewrites
+the body; a comment never contradicts it. Order is GitHub's own (`gh issue edit N --add-blocked-by
+M`), and a part has its parent. An issue with something under **Open** is not started.
 
 ## House rules
 
@@ -52,7 +64,14 @@ On top of CLAUDE.md's hard rules:
   serde defaults, and enums for closed sets; a hand-written check covers only what serde cannot
   express, through the existing reference and validation mechanism, never a new one per table.
   Group hostility is a faction's stance in run state, never per-actor code. No event bus, event
-  sourcing, or callback system: rules stay `World` methods (the owner, 2026-12-03).
+  sourcing, or callback system (the owner, 2026-12-03).
+- **Decide, then apply** (the owner, 2026-12-22): a rule that works something out is a pure function
+  of what it is given, and a `World` method gathers its input and applies its answer. `&mut World`
+  only where the world changes, and a change the caller would not expect from the name shows in the
+  name or goes. Split where the code comes out cleaner, not for its own sake.
+- **Core is the simulation and nothing else** (the owner, 2026-12-22): it says what happened, and the
+  client decides how that sounds and looks. Add no sound, music, or effect's look to core; what is
+  there moves out (#3970, #3974). A thing's glyph and colour stay in core.
 - Nothing is frozen before 1.0.0: no compatibility shims, former-id aliases, or deprecation paths
   for data, fields, settings, or saves (`docs/dev/merging.md` "The save format: pinned to the
   version").
@@ -145,25 +164,31 @@ The owner, 2026-12-04: "one test tests one thing", and no "suite full of flaky t
    fighting, resting, levelling, generating floor after floor) unless that is the behaviour under
    test: dev actions (`docs/dev/cli.md` "Dev actions"), a world built in Rust, and
    `test_support::rig` for the one draw that matters.
-3. **Asserts only what holds by construction**: the formula, or the exact outcome of one rigged
+3. **Tests a pure rule as a function**, by its input and its answer, with no world; the `World`
+   method round it gets a test that it applies the answer.
+4. **Asserts only what holds by construction**: the formula, or the exact outcome of one rigged
    draw; never a statistical bound over random draws. A check that cannot be put that way is
    dropped, not kept loose; a statistical one is a balance probe (`cargo xtask balance`,
    `docs/dev/balance.md`), off CI.
-4. **Is deterministic**: no wall clock, thread timing, or unordered iteration decides it.
-5. **Checks a rule or a code path, never restates a value from data** (the owner, 2026-12-05).
-6. **Leaves the app's code alone**: a harness lives in a `#[cfg(test)]` module and reuses the
-   existing systems; no visibility changes, hooks, or refactors of production code for a test.
-7. **Extends what exists**: a new case of a tested rule is a row in that test's table
-   (`test_support::refused` for a load refusal, `at_the_edge` for both sides of a chance), never
-   a new fn; a rule over all content is one property or one loop over the built-in content.
-8. **Builds its world with `test_support`**: `scene` for the map, the content's changes, and the
+5. **Is deterministic**: no wall clock, thread timing, or unordered iteration decides it.
+6. **Can fail**: a loop asserts that it ran, a refusal names its message, and nothing is compared
+   with itself (`f(x) == f(x)`).
+7. **Checks a rule or a code path, never restates a value from data** (the owner, 2026-12-05).
+8. **Leaves the app's code alone**: a harness lives in a `#[cfg(test)]` module and reuses the
+   existing systems; no hook, mock, or injected dependency for a test. Shipped code may change so
+   that a rule is a pure function ("Decide, then apply"), never only to let a test look inside.
+9. **Extends what exists**: a new case of a tested rule is a row in that test's table
+   (`test_support::refused` for a load refusal, `refuses` for an action's, `at_the_edge` for both
+   sides of a chance), never a new fn; a rule over all content is one property or one loop over
+   the built-in content.
+10. **Builds its world with `test_support`**: `scene` for the map, the content's changes, and the
    character; the shared actor helpers for state. A test file defines no `world`, `content`, or
    `files` fn and no level or scenario TOML; a helper a second file needs moves to `test_support`
    in that PR.
-9. **Names nothing of shipped data the rule does not need**: no coordinate of a shipped level, no
+11. **Names nothing of shipped data the rule does not need**: no coordinate of a shipped level, no
    shipped number; look it up from the content, or use a fixture. A test on the built-in content
    sets in its scene every number it asserts on (#3703, #3736).
-10. **Is counted** (the owner, 2026-12-20): `## Size` gives test lines beside logic lines, and
+12. **Is counted** (the owner, 2026-12-20): `## Size` gives test lines beside logic lines, and
     says why when the tests outgrow the logic. The gauge is non-assertion test code per assertion
     line (about 3.3 now; aim for 2). A measurement, a printer, or a tuning aid is an `xtask`
     command, never an ignored test.
@@ -175,8 +200,8 @@ bug.
 
 ## Building a PR (feature agents and the engineer's BUILD)
 
-1. Read every issue in full with its comments (`gh issue view N --comments`): the issue bodies
-   are the approved plan. Where one leaves a detail open, decide it the way the issue's intent
+1. Read the body of every issue: it is the approved plan, and alone right ("Issues"). Comments are
+   a log, read where the body points at one. Where one leaves a detail open, decide it the way the issue's intent
    and the existing code suggest, and say so in the PR. Start from `origin/main`, unless the
    integrator has you continue an existing branch.
 2. Write the failing tests first ("Test first", "What a test is"), then the code.
@@ -191,7 +216,7 @@ bug.
    **Then cut**: before pushing, read your own diff once only to shrink it (inline one-use
    helpers, merge near-duplicates, drop comments that restate code, fold example tests into one
    property); a comment cleanup also greps its changed lines for `^\s*(//[/!]?|#)\s*[,;:.)]` (a cut
-   stranded punctuation) and for comment lines over 100 characters: #3776, #3779, #3790).
+   stranded punctuation) and for comment lines over 100 characters: #3776, #3779, #3790.
    **Taste first** (visuals and player text): before polishing and running every check, show a
    quick capture or the proposed lines as whole sentences in your report and stop there, unless
    NOTES says the look or wording is already agreed.
@@ -201,7 +226,7 @@ bug.
    map generation the seamless sweep, and its properties probed over a few hundred seeds: #3685's
    rooms failed theirs on `main` in #3695, #3710, #3714, #3725). A change to a feature the
    README names, or to the look it pictures, updates the README.
-4. Commit, **push once**, and open the PR with `gh pr create`: `Closes #N` per issue, the tests
+4. Commit, **push once**, and open the PR with `gh pr create`: `Closes #N` per issue it finishes, `Part of #N` otherwise, the tests
    written first and how they failed, a `## Size` section (net lines added and removed for code,
    tests, data and docs apart, docs counted like code; the existing mechanism extended; what was
    deleted; and for each new file or function over about 40 lines, why nothing existing could do
@@ -272,7 +297,7 @@ part can be wrong.
 
 1. Read the diff (`gh pr diff PR`) and only the code around it you need; do **not** read the
    author's reasoning, the PR's comments, or another review first (the PR body after the diff is
-   fine, to check its claims). The issue (`gh issue view N --comments`) says what was asked.
+   fine, to check its claims). The issue's body says what was asked.
 2. Look for, in this order: correctness bugs (a concrete input or state and the wrong result);
    a symptom fixed where its cause is general (a special case, an opt-out line); an exception
    that suppresses a general rule's honest result; docs that describe code, repeat a doc
@@ -286,10 +311,10 @@ part can be wrong.
    concrete cuts named (what to inline, merge, reuse, or drop), and a missing or wrong `## Size`
    section is one too. Check the PR's claims (numbers, "matches X", coverage) against an
    independent computation where you can. Style nits are out of scope.
-3. **CI is the check**: don't re-run the workspace's tests. Run only what you need to confirm a
-   finding or test a fix (the tests of what you touch), plus what CI can't run: the engine's
-   drawing tests for a renderer PR, the seamless sweep for map generation. Report only findings
-   that survive, most severe first; "No findings." is valid.
+3. **Read, and let CI be the check**: a review takes minutes. Never re-run what CI runs, and never
+   let a green PR wait for a build slot. Before the merge, run only what a named finding needs to be
+   confirmed or its fix tested. Report only findings that survive, most severe first; "No
+   findings." is valid.
 4. Fix simple, clear findings yourself (the owner, 2026-12-01): small, local, verified, with a
    test where one fits; all of them in one push, listed under "Fixed in <sha>". A finding that
    needs a design decision, a larger change, or the owner's call goes to the integrator.
@@ -300,6 +325,12 @@ part can be wrong.
 6. Merge only if NOTES says MERGE, and only after the `## Review` is posted with no finding left
    open: run `ops/agents/merge-check.sh --merge PR` ("Merging"); on any `FAIL`, merge nothing and
    report its output. Without MERGE, never merge.
+7. **Trials come after the merge** (the owner, 2026-12-22): faults put in to see the tests fail,
+   long replays, extra captures, what CI can't run. Only a risky PR needs them (fighting, saves,
+   determinism, the renderer), one or two, each for a named doubt. **The issue stays open until they
+   conclude**: before the merge turn the PR's `Closes #N` into `Part of #N`; what a trial finds goes
+   into that issue with a follow-up PR; close the issue when they are clean. A performance PR is
+   still measured before it merges ("Performance PRs").
 
 The integrator sends open findings to a finisher or dismisses each with a reason on the PR.
 
@@ -372,7 +403,7 @@ is fixed before anything else merges.
 - **Push once**, when the work is ready: batch fixes into one push. Merge main into a branch only
   for a real conflict or when the integrator asks, never to stay current. No workflow dispatches,
   experiment runs, or close-and-reopen to retrigger CI (the owner, 2026-12-04: CI is at its
-  concurrency limit).
+  concurrency limit; the free quota makes runner minutes count as much as the slowest job).
 - Commit messages end with the `Co-Authored-By:` line for the model you run on.
 - **Agents never sign commits** (`git -c commit.gpgsign=false commit …`; GitHub signs the
   squash), **and every SSH goes through `~/.ssh/config-agents`** (the default hangs when the Mac

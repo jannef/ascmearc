@@ -215,17 +215,12 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        use crate::render::lighting::{LIT, MARGIN, OCCUPIED, OPAQUE};
         let src = crate::render::shader_source!("glow");
         for (name, value) in [
             ("GLINT_PERIOD_A", GLINT_PERIODS[0]),
             ("GLINT_PERIOD_B", GLINT_PERIODS[1]),
             ("GLINT_SHARP", GLINT_SHARP),
             ("NO_GLYPH", NO_GLYPH as f32),
-            ("LIT", f32::from(LIT)),
-            ("OPAQUE", f32::from(OPAQUE)),
-            ("OCCUPIED", f32::from(OCCUPIED)),
-            ("MARGIN", MARGIN as f32),
         ] {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }

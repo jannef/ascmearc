@@ -489,3 +489,17 @@ fn a_lure_quest_is_checked_as_it_loads() {
         assert!(err.contains(why), "{why}: {err}");
     }
 }
+
+#[test]
+fn in_a_sheeps_body_it_is_still_the_guardian() {
+    let mut w = at_the_bottom();
+    let g = guardian(&w);
+    crate::test_support::sheep(&mut w, g);
+    w.lure_places(BOTTOM);
+    assert!(guardians(&w).is_empty(), "no second one made");
+    // Led home, it is bound.
+    w.travel("gimmwic", None).expect("home");
+    beside_player(&mut w, g);
+    w.lure_home(&mut Vec::new());
+    assert_eq!(stage(&w), Some(Stage::Done));
+}

@@ -3,12 +3,13 @@
 //! a makeshift anvil for good, which serves every recipe at the anvil, Temper, and the walk-in,
 //! and which a pick clears to floor with nothing mined out of it.
 
+use super::rigged::bare;
 use crate::ability::{Ability, Aim};
 use crate::action::parse_actions;
 use crate::beside::{Beside, Target};
 use crate::content::{ClassActive, Offer, RecipeUse};
 use crate::object::Stack;
-use crate::test_support::{last_text as last, run, scene};
+use crate::test_support::{gives_pieces, last_text as last, refuses, run, scene, trained};
 use crate::world::*;
 
 const FORGE: ClassActive = ClassActive::FieldForge;
@@ -48,29 +49,13 @@ fn world_asking(map: &str, k: &str, metal: bool, asked: &str) -> World {
             &format!("target = \"{asked}\""),
         )
         .world();
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).skills = Default::default();
+    bare(&mut w);
+    w.edit_player().skills = Default::default();
     if metal {
-        let metalcraft = content.skill_id("metalcraft").expect("metalcraft");
-        me.edit(&content).skills.add(metalcraft, 10);
+        trained(&mut w, "metalcraft", Some(10));
     }
     w.learn_mining();
     w
-}
-
-/// `count` steel ingots put at the end of the pack.
-fn ingots(w: &mut World, count: u32) {
-    let content = w.content.clone();
-    let steel = w.content.material_id("steel").expect("steel");
-    let stack = crate::piece::make(&w.content, steel, count).expect("ingots");
-    w.edit_player().inventory.push(stack, &content);
 }
 
 fn terrain_at(w: &World, p: Pos) -> String {
@@ -85,15 +70,6 @@ fn carried(w: &World) -> u32 {
         .filter(|s| s.object == piece)
         .map(|s| s.count)
         .sum()
-}
-
-/// Refused, taking no time, saying `line`.
-fn refused(w: &mut World, actions: &str, line: &str) {
-    let before = w.state.time;
-    let out = run(w, actions);
-    assert!(!out[0].took_turn, "{actions}: no time");
-    assert_eq!(w.state.time, before);
-    assert_eq!(last(w), line, "{actions}");
 }
 
 #[test]
@@ -115,8 +91,8 @@ fn it_is_aimed_at_open_ground_beside() {
 #[test]
 fn field_forge_needs_metalcraft() {
     let mut w = world(false, false);
-    ingots(&mut w, 1);
-    refused(&mut w, "use:field_forge:E", "You have no such ability.");
+    gives_pieces(&mut w, "steel", 1);
+    refuses(&mut w, "use:field_forge:E", "You have no such ability.");
     let metal = w.content.skill_id("metalcraft").expect("metalcraft");
     w.edit_player().skills.add(metal, 10);
     let out = run(&mut w, "use:field_forge:E");
@@ -127,23 +103,23 @@ fn field_forge_needs_metalcraft() {
 fn it_is_refused_with_no_time_without_an_ingot_or_open_ground() {
     let mut w = world(true, false);
     let content = w.content.clone();
-    refused(&mut w, "use:field_forge:E", "You have no ingot to set.");
+    refuses(&mut w, "use:field_forge:E", "You have no ingot to set.");
     // A billet of wood is no ingot.
     let oak = w.content.material_id("hardwood").expect("hardwood");
     let billet = crate::piece::make(&w.content, oak, 3).expect("billets");
     w.edit_player().inventory.push(billet, &content);
-    refused(&mut w, "use:field_forge:E", "You have no ingot to set.");
-    ingots(&mut w, 1);
+    refuses(&mut w, "use:field_forge:E", "You have no ingot to set.");
+    gives_pieces(&mut w, "steel", 1);
     // A wall, and a door.
     let wall = "There is no open ground there to set an anvil on.";
-    refused(&mut w, "use:field_forge:NW", wall);
-    refused(&mut w, "use:field_forge:N", wall);
+    refuses(&mut w, "use:field_forge:NW", wall);
+    refuses(&mut w, "use:field_forge:N", wall);
     // Something lying there.
     let dagger = w.content.object_id("dagger").expect("dagger");
     w.state
         .current_mut()
         .set_pile(Pos::new(3, 3), vec![Stack::one(dagger)]);
-    refused(
+    refuses(
         &mut w,
         "use:field_forge:SE",
         "Clear the ground there first.",
@@ -155,8 +131,8 @@ fn it_is_refused_with_no_time_without_an_ingot_or_open_ground() {
 #[test]
 fn a_quests_ingot_is_never_set() {
     let mut w = world_asking(HALL, "", true, crate::piece::ID);
-    ingots(&mut w, 2);
-    refused(
+    gives_pieces(&mut w, "steel", 2);
+    refuses(
         &mut w,
         "use:field_forge:E",
         "You keep 2 steel ingots for a quest.",
@@ -167,7 +143,7 @@ fn a_quests_ingot_is_never_set() {
 #[test]
 fn an_hour_sets_a_makeshift_anvil_and_spends_one_ingot() {
     let mut w = world(true, false);
-    ingots(&mut w, 2);
+    gives_pieces(&mut w, "steel", 2);
     let start = w.state.time;
     let out = run(&mut w, "use:field_forge:E");
     assert!(out[0].took_turn);
@@ -179,7 +155,7 @@ fn an_hour_sets_a_makeshift_anvil_and_spends_one_ingot() {
         "You set the block on a heap of stones: a makeshift anvil."
     );
     // It stands in the way, and is no open ground for another.
-    refused(
+    refuses(
         &mut w,
         "use:field_forge:E",
         "There is no open ground there to set an anvil on.",
@@ -189,8 +165,8 @@ fn an_hour_sets_a_makeshift_anvil_and_spends_one_ingot() {
 #[test]
 fn a_field_forge_trains_strength() {
     let mut w = world(true, false);
-    ingots(&mut w, 1);
-    let spent = w.start_field_forge(crate::geom::Dir::E);
+    gives_pieces(&mut w, "steel", 1);
+    let spent = w.set_to(w.plan_field_forge(crate::geom::Dir::E));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Strength)
@@ -200,7 +176,7 @@ fn a_field_forge_trains_strength() {
 #[test]
 fn an_interrupted_forge_makes_nothing_and_keeps_the_ingot() {
     let mut w = world(true, true);
-    ingots(&mut w, 1);
+    gives_pieces(&mut w, "steel", 1);
     let start = w.state.time;
     run(&mut w, "use:field_forge:S");
     assert!(w.state.time.since(start).as_seconds() < 3600);
@@ -216,7 +192,7 @@ fn an_interrupted_forge_makes_nothing_and_keeps_the_ingot() {
 #[test]
 fn the_makeshift_anvil_works_as_the_anvil() {
     let mut w = world(true, false);
-    ingots(&mut w, 2);
+    gives_pieces(&mut w, "steel", 2);
     run(&mut w, "use:field_forge:E");
     let content = w.content.clone();
     let made = content.terrain_id("makeshift_anvil").expect("terrain");
@@ -250,7 +226,7 @@ fn the_makeshift_anvil_works_as_the_anvil() {
 #[test]
 fn a_pick_clears_it_to_floor_with_nothing_mined() {
     let mut w = world(true, false);
-    ingots(&mut w, 1);
+    gives_pieces(&mut w, "steel", 1);
     run(&mut w, "use:field_forge:E");
     let content = w.content.clone();
     let pick = content.object_id("pick_axe").expect("pick-axe");
@@ -274,8 +250,8 @@ fn it_is_refused_where_it_would_block_the_way_through() {
     let blocks = "An anvil there would block the way through.";
     let refused_on = |map: &str, dir: &str| {
         let mut w = world_on(map, "", true);
-        ingots(&mut w, 1);
-        refused(&mut w, &format!("use:field_forge:{dir}"), blocks);
+        gives_pieces(&mut w, "steel", 1);
+        refuses(&mut w, format!("use:field_forge:{dir}"), blocks);
         assert_eq!(carried(&w), 1, "nothing spent");
     };
     // The mouth of a dead-end corridor.
@@ -326,13 +302,13 @@ fn it_is_refused_where_it_would_block_the_way_through() {
         "",
         true,
     );
-    ingots(&mut w, 1);
+    gives_pieces(&mut w, "steel", 1);
     let out = run(&mut w, "use:field_forge:S");
     assert!(out[0].took_turn);
     assert_eq!(terrain_at(&w, Pos::new(4, 2)), "makeshift_anvil");
     // Open ground in the hall.
     let mut w = world(true, false);
-    ingots(&mut w, 1);
+    gives_pieces(&mut w, "steel", 1);
     run(&mut w, "use:field_forge:SE");
     assert_eq!(terrain_at(&w, Pos::new(3, 3)), "makeshift_anvil");
 }

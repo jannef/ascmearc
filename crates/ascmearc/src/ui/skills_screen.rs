@@ -13,10 +13,10 @@
 //! Enter, or either of its own keys closes it. It is read from the perception snapshot when it
 //! opens; no game time passes while it is open, so it cannot go stale.
 
-use super::character_screen::fit_joined;
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{HINTS, Nav, Panel, Press, close_hint, wrap};
 use super::screens::ScreenAction;
+use super::scroll::Scroll;
 use super::text::{label, skills_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
@@ -25,7 +25,6 @@ use ascmearc_core::content::Section;
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::skills::PROGRESS_STEPS;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Width of the panel.
 const WIDTH: i32 = 52;
@@ -77,9 +76,8 @@ pub struct SkillsScreen {
     skills: Vec<usize>,
     /// The chosen skill, an index into `skills`.
     selected: usize,
-    /// The first line shown, kept by drawing so the chosen row stays in view (drawing knows the
-    /// console; key presses do not).
-    top: AtomicUsize,
+    /// Moved by drawing, so the chosen row stays in view.
+    scroll: Scroll,
 }
 
 impl SkillsScreen {
@@ -112,19 +110,15 @@ impl SkillsScreen {
             lines,
             skills,
             selected,
-            top: AtomicUsize::new(at),
+            scroll: Scroll::at(at as i32),
         }
     }
 
     /// Applies a key press: ↑↓ choose; Esc, Enter, or one of the screen's own keys (`Skills`,
     /// `WeaponSkills`) closes it.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
-        let own_key = press.binding.as_ref().is_some_and(|key| {
-            matches!(
-                bindings.owner(key),
-                Some(KeyCommand::Skills | KeyCommand::WeaponSkills)
-            )
-        });
+        let own_key =
+            press.is(bindings, KeyCommand::Skills) || press.is(bindings, KeyCommand::WeaponSkills);
         let n = self.skills.len().max(1);
         match press.nav {
             _ if own_key => return ScreenAction::Close,
@@ -136,39 +130,27 @@ impl SkillsScreen {
         ScreenAction::Stay
     }
 
-    /// The first line to show in `room` lines: the kept one, moved just enough to show the
-    /// chosen row (with its section's heading when it is the section's first), and no further
-    /// than the end.
-    fn first(&self, room: usize) -> usize {
-        let room = room.max(1);
-        let mut top = self.top.load(Ordering::Relaxed);
-        if let Some(&chosen) = self.skills.get(self.selected) {
-            if chosen < top {
-                top = chosen;
-                if top > 0 && matches!(self.lines[top - 1], Line::Heading { .. }) {
-                    top -= 1;
-                }
-            } else if chosen >= top + room {
-                top = chosen + 1 - room;
-            }
-        }
-        let top = top.min(self.lines.len().saturating_sub(room));
-        self.top.store(top, Ordering::Relaxed);
-        top
-    }
-
     pub fn draw(&self, console: &mut Console, bindings: &Bindings) {
         // Rows: frame, margin, the lines (or a line saying there are none), a gap, the
         // description (up to two lines), a gap, the footer, frame.
         let width = super::info_tabs::panel_width(WIDTH).min(console.cols() as i32);
         let inner = width - 4;
         let list = self.lines.len().max(1) as i32;
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), width, list + 8);
+        let panel = Panel::new(console, &ui(T::TITLE), width, list + 8);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Skills);
         let x = panel.inner_x();
-        // A list taller than the panel scrolls to keep the chosen row in view.
-        let room = (panel.h - 8).max(1);
-        let first = self.first(room as usize);
+        // A list taller than the panel scrolls to keep the chosen row in view, and up to a
+        // section's first with its heading.
+        let chosen = self.skills.get(self.selected).copied();
+        self.scroll
+            .fit((panel.h - 8).max(1), self.lines.len() as i32);
+        if let Some(chosen) = chosen {
+            let up = chosen < self.scroll.rows().start;
+            if up && matches!(self.lines[chosen - 1], Line::Heading { .. }) {
+                self.scroll.show(chosen as i32 - 1);
+            }
+            self.scroll.show(chosen as i32);
+        }
         let top = panel.y + 2;
         if self.lines.is_empty() && panel.fits(top) {
             console.print_in(x, top, &ui(T::NONE), TEXT_DIM, inner);
@@ -182,9 +164,8 @@ impl SkillsScreen {
             .min((inner - 14).max(1));
         // The column of the in-use mark: after the value and the meter.
         let mark_x = x + 2 + name_w + 5 + i32::from(PROGRESS_STEPS) + 2;
-        let chosen = self.skills.get(self.selected).copied();
-        let shown = self.lines.iter().enumerate().skip(first);
-        for ((i, line), y) in shown.zip(top..).take(room as usize) {
+        for (i, y) in self.scroll.rows().zip(top..) {
+            let line = &self.lines[i];
             if !panel.fits(y) {
                 break;
             }
@@ -212,18 +193,11 @@ impl SkillsScreen {
             }
         }
         // Arrows on the frame where lines are hidden above or below.
-        let edge = panel.x + panel.w - 1;
-        let shown = (self.lines.len()).min(first + room as usize);
-        if first > 0 {
-            console.print(edge, top, "↑", TEXT_DIM);
-        }
-        if shown < self.lines.len() {
-            console.print(edge, top + room - 1, "↓", TEXT_DIM);
-        }
+        let last = top + self.scroll.rows().len() as i32 - 1;
+        (self.scroll).arrows(console, panel.x + panel.w - 1, top, last);
         let mut y = panel.y + panel.h - 5;
         if let Some(Line::Skill(skill)) = chosen.map(|i| &self.lines[i]) {
-            let words: Vec<String> = skill.description.split(' ').map(String::from).collect();
-            for line in fit_joined(&words, " ", inner).iter().take(2) {
+            for line in wrap(&skill.description, inner).iter().take(2) {
                 if panel.fits(y) && y > panel.y + 1 {
                     console.print(x, y, line, TEXT_DIM);
                 }
@@ -231,10 +205,7 @@ impl SkillsScreen {
             }
         }
         let choose = ui_with(T::CHOOSE, &[("keys", Arg::text(HINTS.up_down()))]);
-        let close = match bindings.keys_of(KeyCommand::Skills).first() {
-            Some(key) => ui_with(T::CLOSE_OWN, &[("own", Arg::text(key.display()))]),
-            None => ui(T::CLOSE),
-        };
+        let close = close_hint(bindings, KeyCommand::Skills);
         let footer = format!("{choose}   {close}");
         panel.footer(console, &footer);
     }
@@ -262,9 +233,7 @@ fn lines(view: &PerceptionView<'_>) -> Vec<Line> {
             value: s.value,
             progress: s.progress,
             in_use: false,
-            description: crate::ui::text::data_line(
-                ascmearc_core::content::data_line::description("skill", &content.skill(s.skill).id),
-            ),
+            description: super::text::description("skill", &content.skill(s.skill).id),
         })
         .collect();
     let held = view.own_weapon_skills_held();

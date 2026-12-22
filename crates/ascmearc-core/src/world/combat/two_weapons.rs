@@ -1,5 +1,5 @@
 //! What an attack with a weapon in each hand costs:
-//! both blows ([`World::second_blow`]) for the two hands' prices together, each hand's cost less
+//! both blows (`melee.rs`) for the two hands' prices together, each hand's cost less
 //! its own pool of "faster" (its own weapon skill's speed and affixes, the style and what the
 //! actor wears shared), times the two-weapon style's `pair` percent by its value (Twin Blades:
 //! dearer than two single blows untrained, half of them at mastery). The one place it is priced,

@@ -1,11 +1,10 @@
 //! Fighting: attacks between actors, hit points, regeneration, and death.
 //!
-//! An attack ([`World::attack`]) is resolved by the rules in [`crate::combat`] with the
+//! An attack ([`World::resolve`], `blow.rs`) is resolved by the rules in [`crate::combat`] with the
 //! attacker's [`Profile`] (its weapon, natural attack, or bare hands in melee; its missile weapon
 //! for a shot) against the target's [`Defence`](crate::combat::Defence), drawing from the
-//! gameplay random stream. Spells are cast elsewhere (`cast.rs`, a creature's `creature_cast.rs`);
-//! an attack of kind `Spell` here is an intent only: nothing is rolled or damaged. Every attack is an
-//! [`Event::Attacked`] with what came of it, and a noise.
+//! gameplay random stream. Spells are cast elsewhere (`cast.rs`, a creature's `creature_cast.rs`).
+//! Every attack is an [`Event::Attacked`] with what came of it, and a noise.
 //!
 //! Protection: what the target wears and its hide soak damage off every hit
 //! ([`World::protection_of`], less the attack's penetration). A hit soaked to nothing
@@ -37,14 +36,14 @@
 //! said if the player saw either end of it, or was its target).
 //!
 //! Weapon skills: every attack draws on a skill ([`Actor::attack_skill`];
-//! its profile and price carry what the rank gives), and each attack the player makes earns
-//! marks in it, more for a hit, more against a stronger opponent (by level; [`World::practise`]). A
+//! its profile and price carry what the rank gives), and each hit of the player's earns
+//! marks in it, more against a stronger opponent (by level; [`World::practise`]). A
 //! rank gained is said after the attack that earned it: "You feel more skilled with daggers." A
-//! shield bash ([`World::bash`]) is a blow with a held shield, its own damage, and its own skill.
+//! shield bash ([`Actor::bash`]) is a blow with a held shield, its own damage, and its own skill.
 //!
 //! Fighting styles: every attack is also fought in a style
-//! ([`Actor::style`]) whose rank adds to the weapon skill's, and the player's attacks earn marks
-//! in it too. A melee attack is a round of blows ([`World::second_blow`]): with a weapon in each
+//! ([`Actor::style`]) whose rank adds to the weapon skill's, and the player's hits earn marks
+//! in it too. A melee attack is a round of blows (`melee.rs`, `hands.rs`): with a weapon in each
 //! hand the off hand strikes after the main hand, both at a penalty; with a weapon and a shield
 //! a blow that hits may be followed by a free shield bash, by the style's chance. Each blow is
 //! resolved on its own: its weapon's skill and affixes, its blood, and the bleeding of a big hit.
@@ -52,29 +51,26 @@
 //!
 //! Free blows (`free_blow.rs`): the end of a melee attack may bring a
 //! cleave (it killed) or the target's riposte (its Parry made a blow miss), and a step away from
-//! beside an opportunist its blow; [`World::second_blow`] decides each.
+//! beside an opportunist its blow; [`World::free_blow`] decides each.
 //!
 //! The feint (`world/skills/feint.rs`, [`World::feint_rider`]): once the blows of a melee attack
 //! action are done, an attacker trained in Bluff feints at its target, free, once per action.
 
-use super::free_blow::{self, Cue, Free, FreeBlow};
+use super::melee::MeleeBlow;
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Profile, Strike, Target};
 use crate::content::{
-    ActionKind, Build, Content, CreatureDef, CreatureId, DamageTypeId, Grip, ObjectDef, ObjectId,
-    Role, SpellData, StatusId, Trait, TrapId, WeaponSkillId,
+    Build, Content, CreatureDef, CreatureId, DamageTypeId, ObjectDef, ObjectId, SpellData,
+    StatusId, Trait, TrapId, WeaponSkillId,
 };
 use crate::damage::{self, Damage, Protection, Resistances};
-use crate::geom::Dir;
 use crate::lang::{Arg, Modifier, Msg, Phrase, Word};
 use crate::msg;
-use crate::noise::Act;
 use crate::object;
-use crate::rng::draw;
 use crate::skills::Use;
 use crate::time::GameTime;
 use crate::world::turn::phrase::something;
-use crate::world::{Actor, ActorId, AttackSkills, Spent, World, WorldState};
+use crate::world::{Actor, ActorId, AttackSkills, World, WorldState};
 use serde::{Deserialize, Serialize};
 
 /// How the player's run ended.
@@ -643,145 +639,6 @@ impl World {
         }
     }
 
-    /// Actor `attacker` attacks actor `target`: a melee blow with what it wields (else its
-    /// natural attack, else its bare hands) and the blows that may follow it
-    /// ([`World::second_blow`]), a shot with the missile weapon it has ready (with none, an
-    /// intent only), or a spell (an intent only: spells are cast by `cast.rs`). Returns the (first)
-    /// blow, if one was struck.
-    pub(in crate::world) fn attack(
-        &mut self,
-        attacker: ActorId,
-        target: ActorId,
-        kind: AttackKind,
-        events: &mut Vec<Event>,
-    ) -> Option<Blow> {
-        let me = &self.state.actors[&attacker];
-        // With a shield in each hand a blow is a bash (`two_shields.rs`).
-        let opening = (kind == AttackKind::Melee)
-            .then(|| me.opening_bash(&self.content))
-            .flatten();
-        let profile = match kind {
-            AttackKind::Melee => Some(me.melee(&self.content)),
-            AttackKind::Ranged => me.ranged(&self.content),
-            AttackKind::Thrown | AttackKind::Spell => None,
-        };
-        // Every blow of a melee attack is one sequence: unaware is asked once (`ambush.rs`).
-        self.open_sequence(attacker, target, kind == AttackKind::Melee);
-        let blow = match opening {
-            Some((shield, profile)) => {
-                let skills = self.skills_of(attacker, kind, Some(shield));
-                let made = (kind, Some(shield), skills);
-                self.resolve(attacker, target, made, Some(profile), true, events)
-            }
-            None => self.attack_with(attacker, target, kind, profile, events),
-        };
-        if kind == AttackKind::Melee {
-            let mut parried = free_blow::parried(blow);
-            if let Some(second) = self.second_blow(attacker, target, Cue::First(blow), events) {
-                let with = second.with;
-                let struck = self.strike_free(second, events);
-                parried |= free_blow::parried(struck);
-                self.both_hands(attacker, target, (blow, struck), with, events);
-            }
-            // What its grown hands hold (`extra_limbs.rs`).
-            let first_hit = blow.is_some_and(|b| b.strike.is_hit());
-            parried |= self.extra_limbs(attacker, target, first_hit, events);
-            // Its natural attacks after the first: a dragon's claws and bite (`natural.rs`).
-            parried |= self.more_natural_blows(attacker, target, events);
-            self.close_sequence();
-            self.after_attack(attacker, target, parried, events);
-            // Its feint, once the blows are done (`world/skills/feint.rs`).
-            self.feint_rider(attacker, target, events);
-        }
-        blow
-    }
-
-    /// A blow more, by actor `striker` at `target`, on `cue`, if any: who strikes whom, and with
-    /// what. The one place every blow beyond an attack's first is decided (`free_blow.rs`):
-    /// - [`Cue::First`]: the second blow of `striker`'s melee attack on `target` (below);
-    /// - [`Cue::Attacked`]: its end: a cleave if it killed `target`, else `target`'s riposte;
-    /// - [`Cue::Cleaved`]: another cleave, with great cleave, after one that killed `target`;
-    /// - [`Cue::Leaves`]: `target` steps away from beside `striker`: the opportunist's blow;
-    /// - [`Cue::Approaches`]: `target` stepped up beside `striker`: the gatekeeper's blow.
-    ///
-    /// Only the second blow may draw while deciding, and only the flurry spends (its stamina);
-    /// the other free blows do neither.
-    /// A new kind of extra blow is a [`Cue`] here and a `Free` kind, never a second mechanism.
-    pub(in crate::world) fn second_blow(
-        &mut self,
-        striker: ActorId,
-        target: ActorId,
-        cue: Cue,
-        events: &mut Vec<Event>,
-    ) -> Option<FreeBlow> {
-        match cue {
-            Cue::First(first) => (self.off_hand_or_bash(striker, target, first))
-                .map(|(with, profile)| FreeBlow {
-                    by: striker,
-                    at: target,
-                    kind: Free::Second,
-                    with: Some(with),
-                    profile,
-                })
-                .or_else(|| self.flurry(striker, target, events)),
-            Cue::Attacked { parried } => {
-                // A parry fires the target's weapon abilities (Staggering block) as the attack
-                // ends, before the free blows it may bring.
-                let stand =
-                    |w: &Self, id| w.state.death.is_none() && w.state.actors.contains_key(&id);
-                if parried && stand(self, striker) && stand(self, target) {
-                    let fired = super::weapon_ability::Fired {
-                        other: striker,
-                        kind: AttackKind::Melee,
-                        skills: self.held_skills(target),
-                        blow: None,
-                    };
-                    self.weapon_trigger(target, crate::content::Trigger::Parried, fired, events);
-                }
-                // One free blow an attack: a cleave, else the riposte.
-                (self.cleave(striker, target, false))
-                    .or_else(|| self.riposte(striker, target, parried))
-            }
-            Cue::Cleaved => self.cleave(striker, target, true),
-            Cue::Leaves => self.opportunist(striker, target),
-            Cue::Approaches => self.gatekeeper(striker, target),
-        }
-    }
-
-    /// The blow after the first of actor `attacker`'s melee attack on `target`, if any, and what it
-    /// is made with: with a weapon in each hand the off hand's ([`Actor::off_hand_blow`]); with a
-    /// weapon and a shield, after a `first` that hit, a shield bash by the style's `bash` chance
-    /// (one draw, `fight/bash/<attacker>`, only when the chance is above 0). None once the target
-    /// is gone.
-    fn off_hand_or_bash(
-        &mut self,
-        attacker: ActorId,
-        target: ActorId,
-        first: Option<Blow>,
-    ) -> Option<(ObjectId, Profile)> {
-        if !self.state.actors.contains_key(&target) {
-            return None;
-        }
-        let content = self.content.clone();
-        let me = self.state.actors.get(&attacker)?;
-        if let Some(off) = me.off_hand_blow(&content) {
-            return Some(off);
-        }
-        let hit = first.is_some_and(|b| b.strike.is_hit());
-        let grip = me.grip(&content)?.0;
-        if grip == Grip::TwoShields {
-            return self.other_shield(attacker, hit);
-        }
-        if grip != Grip::WeaponAndShield {
-            return None;
-        }
-        let (shield, profile) = me.bash(&content)?;
-        let chance = me.attack_benefit(&content, AttackKind::Melee, None).bash;
-        let bashes =
-            hit && chance > 0 && draw!(self, "fight/bash/{}", me.key).chance(u32::from(chance));
-        bashes.then_some((shield, profile))
-    }
-
     /// The Defence of actor `id`, its burden capping its Dexterity, and the
     /// wall around an incorporeal creature inside one adding its Wall bonus
     /// (`incorporeal.rs`), and averted eyes halving the player's Dodge (`avert.rs`).
@@ -841,7 +698,7 @@ impl World {
 
     /// [`World::target_against`], for a shot from beside it if `close`: within a blade's reach,
     /// its Parry counts too.
-    fn target_shot(&self, id: ActorId, missile: bool, close: bool) -> Target {
+    pub(super) fn target_shot(&self, id: ActorId, missile: bool, close: bool) -> Target {
         let mut target = self.target_of(id);
         let deflects = (self.state.actors.get(&id))
             .map_or(0, |a| a.talent_mods(&self.content).defence.missile_dodge);
@@ -867,16 +724,15 @@ impl World {
         damage::resist(damage.amount, percent)
     }
 
-    /// Actor `attacker` attacks actor `target` with `profile` (`None`: an intent only, nothing is
-    /// rolled), against the target's Defence: the event, the noise, and the damage, which may
-    /// kill. A missile's attacks ([`World::missile_hits`], `shoot.rs`) make their noise once, as
-    /// it is loosed.
+    /// Actor `attacker` attacks actor `target` with `profile` against the target's Defence: the
+    /// event, the noise, and the damage, which may kill. A missile's attacks
+    /// ([`World::missile_hits`], `shoot.rs`) make their noise once, as it is loosed.
     pub(crate) fn attack_with(
         &mut self,
         attacker: ActorId,
         target: ActorId,
         kind: AttackKind,
-        profile: Option<Profile>,
+        profile: Profile,
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
         let skills = self.skills_of(attacker, kind, None);
@@ -903,7 +759,7 @@ impl World {
     ) -> Option<Blow> {
         let skills = self.skills_of(attacker, kind, Some(with));
         let made = (kind, Some(with), skills);
-        let blow = self.resolve(attacker, target, made, Some(profile), false, events);
+        let blow = self.resolve(attacker, target, made, profile, false, events);
         // A unique launcher's Mark: what its arrow hit is marked (`mark.rs`).
         self.mark_struck((attacker, target), kind, blow, events);
         blow
@@ -920,303 +776,6 @@ impl World {
         (self.state.actors.get(&id))
             .map(|a| a.attack_skills(&self.content, kind, with))
             .unwrap_or_default()
-    }
-
-    /// Rolls an attack of `kind` made `with` a missile, a shield, or the off hand's weapon (or
-    /// not), drawing on weapon skill and fighting style `skills` (the player's earn their
-    /// marks), and applies it, with its noise if `noisy`.
-    pub(in crate::world) fn resolve(
-        &mut self,
-        attacker: ActorId,
-        target: ActorId,
-        (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
-        profile: Option<Profile>,
-        noisy: bool,
-        events: &mut Vec<Event>,
-    ) -> Option<Blow> {
-        // The thrust-through under way, its share of the damage (`thrust.rs`).
-        let share = self.blow.thrusting.take();
-        let (Some(from), Some(to)) = (
-            self.state.actors.get(&attacker).map(|a| a.pos),
-            self.state.actors.get(&target).map(|a| a.pos),
-        ) else {
-            return None;
-        };
-        // A unique weapon's thrust-through strikes on with the profile as it came (`thrust.rs`).
-        let thrust = profile.as_ref().filter(|p| p.thrust.is_some()).cloned();
-        // A unique weapon's Silent power (the Dierne's) and Devour power (Gorb's, `devour.rs`).
-        let (silent, bloodless, devour) =
-            (profile.as_ref()).map_or((false, false, false), |p| (p.silent, p.bloodless, p.devour));
-        // A unique weapon's Grows (`grows.rs`) and FirstBlood (`first_blood.rs`).
-        let profile = profile.map(|p| self.first_blood(target, self.grown_blow(attacker, p)));
-        let profile = profile.map(|p| self.glared(attacker, p));
-        // Averted eyes (`avert.rs`): a fight half-blind.
-        let profile = profile.map(|p| self.averted_blow(attacker, p));
-        // Relentless: a streak of blows at one creature.
-        let profile = profile.map(|p| self.relentless(attacker, target, kind, p));
-        // Keen edge in Metal's season (`flavour.rs`).
-        let profile = profile.map(|p| self.season_threat(attacker, p));
-        // Its banes, against a creature of their tags (`bane.rs`).
-        let profile = profile.map(|p| self.baned(target, p));
-        // A unique launcher's Feller: a bane by size (`bane.rs`).
-        let profile = profile.map(|p| self.felled((attacker, target), kind, p));
-        // A unique weapon's debt or grudges (`tally.rs`).
-        let profile = profile.map(|p| self.tallied(attacker, target, p));
-        let debt = profile.as_ref().and_then(|p| p.keeps) == Some(crate::content::Keeps::Debt);
-        // Sworn foe and a sneak attack.
-        let profile = profile.map(|p| self.favoured(attacker, target, p));
-        // Survival's Mark: a marked foe (`mark.rs`).
-        let profile = profile.map(|p| self.marked_blow(attacker, target, p));
-        // An ally's master's gifts to it (Beast-bond).
-        let profile = profile.map(|p| self.ally_blow(attacker, p));
-        // Pack tactics: a flanked creature (`pack.rs`).
-        let profile = profile.map(|p| self.pack_blow(attacker, target, kind, p));
-        // Sic 'em's Savage: a sure critical, a degree for each hit (`sic.rs`).
-        let profile = profile.map(|p| self.savage_blow(attacker, p));
-        // A target dummy (`dummy.rs`) is never caught unawares, and is struck in peace: no one
-        // minds, nothing is heard.
-        let dummy = self.dummy(target).is_some();
-        let fair = profile.is_some() && !dummy;
-        // Caught unawares (`surprise.rs`): a sneak attack, and the target aware after it.
-        let missile = matches!(kind, AttackKind::Ranged | AttackKind::Thrown);
-        // A blow after the first of a multi-attack keeps what its first found (`ambush.rs`), and
-        // catches no one again.
-        let held = self.sequence_unaware(attacker, target);
-        let unaware = match held {
-            Some(unaware) => fair && unaware,
-            None => {
-                let unaware = fair && self.unaware(target, attacker);
-                self.hold_sequence(attacker, target, unaware);
-                unaware
-            }
-        };
-        // An approach unseen in a unique's boots counts as unaware (`approach.rs`).
-        let approach = profile.is_some() && self.approach_struck(attacker, kind) && !dummy;
-        // From the dark at the lit (a Nightside unique, `nightside.rs`): surer, and flat-footed.
-        let dark = fair
-            .then(|| self.out_of_the_dark(attacker, target))
-            .flatten();
-        let profile = profile.map(|mut p| {
-            p.to_hit += dark.unwrap_or(0);
-            p
-        });
-        let unseen = fair
-            && self.sneaks(
-                attacker,
-                target,
-                unaware || approach || dark.is_some(),
-                missile,
-            );
-        #[cfg(test)]
-        if profile.is_some() {
-            self.sneak_log.push((attacker, target, unseen));
-        }
-        // How the blow found its target is told in its words; unaware, it is aware after the
-        // attack (`surprise.rs`): every blow of a sequence keeps what the first found.
-        let caught = match profile {
-            Some(_) => self.caught_by(attacker, target, unaware && held.is_none()),
-            None => None,
-        };
-        // The blow is noticed by its target and by every hostile in sight of it (`notice.rs`).
-        if !dummy {
-            self.attack_noticed(attacker, target);
-        }
-        // A blow of the player's side breaks a Parley's truce (`parley.rs`).
-        self.break_truce(attacker, target);
-        // A blow at a disguised mimic finds it out (`mimic.rs`), after the sneak attack is
-        // decided: it was unaware.
-        if self.disguised(target) {
-            self.reveal_mimic(
-                target,
-                crate::world::creatures::mimic::Reveal::Struck,
-                events,
-            );
-        }
-        // A sneak attack's multiplier, and Master thief's threat (`ambush.rs`).
-        let profile = profile.map(|p| self.sneak_profile(attacker, (skills.skill, unseen), p));
-        // A blow at the unseen (`unseen.rs`).
-        let profile = profile.map(|p| self.at_the_unseen(attacker, target, p));
-        let close = kind == AttackKind::Ranged && from.chebyshev(to) <= 1;
-        let struck = self.target_shot(target, missile, close);
-        let struck = self.flat_footed(target, unaware, struck);
-        let struck = World::caught_in_light(dark, struck);
-        let struck = self.small_target(attacker, target, struck);
-        // False lead (a weapon active, `weapon_active.rs`): rolled without the categories it ignores.
-        let struck = self.misled(attacker, struck);
-        let level = self.level_of(target);
-        // A talent may roll a fumble again (a birth sign's Winner's luck).
-        let lucky = (self.state.actors.get(&attacker)).is_some_and(|a| {
-            !a.rare().talents.is_empty() && a.talent_mods(&self.content).offence.reroll_fumble
-        });
-        // What a hit causes besides its damage (a unique weapon's Inflict power).
-        let made = profile.as_ref().map_or_else(Vec::new, |p| p.on_hit.clone());
-        // A unique weapon's Spread (`spread.rs`).
-        let spreads = profile.as_ref().and_then(|p| p.spreads);
-        let shrive = profile.as_ref().and_then(|p| p.shrive);
-        // The blow's dice: the strike's own stream (`fight/strike/<attacker>/<target>`); an
-        // intent (no profile) draws nothing.
-        let blow = profile.map(|profile| {
-            let mut rng = draw!(
-                self,
-                "fight/strike/{}/{}",
-                self.state.actors.key(attacker),
-                self.state.actors.key(target)
-            );
-            combat::strike_with(&profile, &struck, &mut rng, lucky)
-        });
-        self.ambushed((attacker, target), unseen, blow);
-        let blow = blow.map(|b| self.lore_blow(attacker, target, b));
-        // A greater familiar's bite at what its master hexed (`familiar.rs`).
-        let blow = blow.map(|b| self.familiar_bite(attacker, target, b));
-        // Holy wrath's die (`smite.rs`).
-        let blow = blow.map(|b| self.holy_wrathed(attacker, target, b));
-        // Lēohtfōt's momentum, on a bare-handed blow (`gather.rs`).
-        let blow = blow.map(|b| self.momentum_blow((attacker, target), (kind, with), b));
-        // A unique armour's Negate (`negate.rs`): the hit comes to nothing, before anything comes of it.
-        let blow = blow.map(|b| self.negated(target, b));
-        let blow = blow.map(|b| Self::thrust_share(b, share));
-        if let Some(b) = blow {
-            self.tally_paid(attacker, debt, b);
-        }
-        if blow.is_some_and(|b| b.strike.is_hit()) {
-            self.savage_spent(attacker, events);
-        }
-        self.glimpse(attacker, target, blow.is_some_and(|b| b.strike.is_hit()));
-        // Diamond soul's catch (`ascetic.rs`): a missile's hit undone for a point of stamina.
-        let blow = self.caught_shot(target, (missile, with), blow, events);
-        // Fǣgerfōt's gathered Dodge: a miss adds, a hit empties (`gather.rs`).
-        self.gather_on(target, kind, blow);
-        events.push(Event::Attacked {
-            attacker,
-            target,
-            kind,
-            from,
-            to,
-            strike: blow.map(|b| b.strike),
-            with,
-            damage: blow.and_then(|b| b.kind),
-            natural: None,
-            caught,
-        });
-        if noisy && !dummy && !silent {
-            self.make_noise(attacker, Act::Attack(kind));
-        }
-        // Whoever the player attacks minds it (`provoke.rs`).
-        if attacker == self.state.player {
-            self.provoke(target);
-        }
-        // An attack the player dodged (Dexterity or Dodge made it miss) trains Dodging.
-        let dodged = blow.is_some_and(|b| {
-            matches!(
-                b.strike,
-                Strike::Missed {
-                    by: Some(Category::Dexterity | Category::Dodge)
-                }
-            )
-        });
-        if dodged && target == self.state.player && self.trains(Use::Dodge) {
-            self.train(Use::Dodge);
-        }
-        if let Some(blow) = blow.as_ref().filter(|_| !dummy) {
-            self.train_fight((attacker, target), kind, blow);
-            // The armour worn learns from every attack aimed at it (`armour_skill.rs`).
-            self.armour_struck((attacker, target), blow.strike);
-        }
-        if let Some(blow) = blow
-            && attacker == self.state.player
-        {
-            // The weapon skill first, then the style: their news is said in that order.
-            for skill in skills.trained() {
-                self.practise_on(target, (kind, skill), blow.strike.is_hit(), level);
-            }
-        }
-        // Resources built by blows: a hit and a critical that do harm
-        // build the attacker's; being hit at all, soaked or resisted to nothing too, the
-        // target's (rage: hits taken before mitigation).
-        if let Some(Strike::Hit { critical }) = blow.map(|b| b.strike) {
-            self.gain_resource(attacker, Build::Hit);
-            if kind == AttackKind::Melee {
-                self.gain_resource(attacker, Build::MeleeHit);
-            }
-            if critical {
-                self.gain_resource(attacker, Build::Critical);
-            }
-        }
-        if let Some(blow) = blow.filter(|b| b.strike.is_hit()) {
-            self.gain_resource(target, Build::Struck);
-            // A unique armour's Pain, Scars, and Ring powers (`struck.rs`).
-            self.struck(target, blow, events);
-        }
-        // Weapon abilities (`weapon_ability.rs`) fire on the same events, and on a melee
-        // attack's miss by the target's Shield, Dexterity, or Dodge.
-        self.resolve_triggers((attacker, target), (kind, skills), blow, events);
-        self.sneak_trigger((attacker, target), (kind, skills), (unseen, blow), events);
-        // A unique's Pilfer power, before the blow may kill (`pilfer.rs`).
-        self.pilfer((attacker, target), (kind, with, skills), blow);
-        if let Some(blow) = blow
-            && blow.damage > 0
-        {
-            if !bloodless {
-                self.bleed((attacker, target), from, kind, blow);
-            }
-            let died = self.hurt(target, blow.damage, Harm::Actor(attacker), events);
-            if died && devour {
-                self.devour(attacker, target, events);
-            }
-            if died {
-                self.train_kill((attacker, target), kind);
-                // Of Siphoning and of the Hunt: a kill of one's own close by (`siphon.rs`).
-                self.siphon(attacker, (target, to));
-                // A kill in melee (Battle rhythm's stamina).
-                if kind == AttackKind::Melee {
-                    self.gain_resource(attacker, Build::MeleeKill);
-                }
-                let fired = super::weapon_ability::Fired {
-                    other: target,
-                    kind,
-                    skills,
-                    blow: Some(blow),
-                };
-                self.weapon_trigger(attacker, crate::content::Trigger::Kill, fired, events);
-                // A roaring weapon's kill frightens the foes who see it (`roar.rs`).
-                self.roar(attacker, (kind, with, skills), events);
-            }
-            // A sneak attack that kills: Vanishing act (`thief.rs`).
-            if died && unseen {
-                self.vanishing_act(attacker, events);
-            }
-            if !died {
-                self.big_hit_trigger((attacker, target), (kind, skills), blow, events);
-                self.after_blow(attacker, target, kind, (&blow, &made), events);
-                self.barbed(attacker, target, kind, events);
-                // A thing cut in two is two things (`split.rs`).
-                self.split(target, blow.kind);
-                // A thief's hit may snatch from the player's pack (`snatch.rs`).
-                self.snatch(attacker, target, kind, events);
-                // A duelist's hit may knock the player's weapon away (`knock_away.rs`).
-                self.knock_away(attacker, target, kind);
-            }
-        }
-        // Scrift's penance by blows: the wielder's prayer strain (`shrive.rs`).
-        self.shriven(attacker, target, shrive, blow);
-        // A familiar's touch is its master's hex (`familiar.rs`), on a hit that leaves it alive.
-        if blow.is_some_and(|b| b.strike.is_hit()) {
-            self.familiar_touch(attacker, target, kind, events);
-            // A unique weapon's Spread: the wielder's hexes on it spread (`spread.rs`).
-            self.spread_hexes((attacker, target), (kind, spreads), events);
-            // Acid on gear, either way round (`corrode.rs`).
-            self.corrode((attacker, target), (kind, with));
-        }
-        // Drowning grip: a hit holds, a miss or another target lets go.
-        self.grip(attacker, target, kind, blow.as_ref(), events);
-        // A unique shield's free spell, on a block beside or a bash (`unique_spell.rs`).
-        self.unique_spell((attacker, target), (kind, with), (from, to), blow, events);
-        // A unique weapon's thrust-through: the one behind (`thrust.rs`).
-        if let Some(profile) = thrust {
-            let made = (kind, with, skills);
-            self.thrust_through(attacker, (from, to), made, (profile, blow), events);
-        }
-        blow
     }
 
     /// The level of actor `id` as weapon marks weigh it: a
@@ -1325,7 +884,7 @@ impl World {
             return false;
         }
         let damage = left;
-        if matches!(harm, Harm::Actor(_)) && self.unstoppable(id, damage, events) {
+        if matches!(harm, Harm::Actor(_)) && self.holds_on(id, damage, events) {
             return false;
         }
         // What a unique weapon keeps of it (`tally.rs`).
@@ -1352,15 +911,7 @@ impl World {
             self.wake(id);
             return false;
         }
-        // A Restore power near it undoes the death before any of it (`restore.rs`).
-        if self.restored(id, events) {
-            return false;
-        }
-        // Rise from the ashes: once in a life, but never from starving.
-        if id == self.state.player
-            && !matches!(harm, Harm::Starving(_))
-            && (self.rise_from_ashes(events) || self.reprieve(events))
-        {
+        if self.undo_death(id, harm, events) {
             return false;
         }
         match harm {
@@ -1401,6 +952,31 @@ impl World {
         true
     }
 
+    /// Undoes the death `harm` brings actor `id`, before any of it, by the first that can, spending
+    /// it: a Restore power near it (`restore.rs`), else the player's once in a life, Rise from the
+    /// ashes and the reprieves, but never from starving. Whether it lives.
+    pub(in crate::world) fn undo_death(
+        &mut self,
+        id: ActorId,
+        harm: Harm,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        self.try_restore(id, events)
+            || (id == self.state.player
+                && !matches!(harm, Harm::Starving(_))
+                && (self.rise_from_ashes(events) || self.reprieve(events)))
+    }
+
+    /// The player, if dead of what they themselves cast, read, or broke, died of `cause`. A death
+    /// another dealt meanwhile (the burst of a creature it killed) stays that one's.
+    pub(in crate::world) fn died_by_own(&mut self, cause: Cause) {
+        if let Some(death) = &mut self.state.death
+            && death.by.is_none()
+        {
+            death.cause = Some(cause);
+        }
+    }
+
     /// Actor `id` dies at moment `when`: killed by actor `by` (if anyone), of status `of` (if
     /// one did it). A creature leaves the world; the player's run ends. A creature killed by the
     /// player earns them its experience, and so does one that dies of a
@@ -1424,9 +1000,10 @@ impl World {
         else {
             return;
         };
-        events.push(Event::Died { actor: id, at, of });
+        let died = Event::Died { actor: id, at, of };
         self.grudges_end(id);
         if id == self.state.player {
+            self.action.death = Some(died);
             // A blow's dealer, if the player saw it (settled as the turn is perceived); a status
             // names itself instead, and no one is their own killer.
             let by = (by.filter(|&b| of.is_none() && b != id))
@@ -1441,6 +1018,7 @@ impl World {
                 cause: None,
             });
         } else {
+            events.push(died);
             // The break lines are said with the death, before what the kill earned.
             let earned = self.action.news.len();
             // An ally's kill is its master's (`ally.rs`).
@@ -1534,7 +1112,7 @@ impl World {
         self.state.note_dropped(&content, &loot);
         dropped.extend(loot);
         // Struck dead by Soulglass, its body is crystals (`crystal.rs`).
-        let glass = (!stoned).then(|| self.crystallise(&actor)).flatten();
+        let glass = (!stoned).then(|| self.crystals_left(&actor)).flatten();
         // Its body's crafting stock, unless it is stone or glass now (`material_drops.rs`).
         let glassed = glass.is_some();
         if let Some((crystals, line)) = glass {
@@ -1573,193 +1151,35 @@ impl World {
         lines
     }
 
-    /// The player attacks `target`, which they `seen` or not, in melee: a blow, and the blows
-    /// that may follow it ([`World::second_blow`]: the off hand's, a shield bash; then the grown
-    /// hands', `extra_limbs.rs`; then a cleave or the target's riposte). Each message is said at once, by what the player knows as they
-    /// strike; events reach presentation only if they saw the target.
-    pub(in crate::world) fn player_attacks(
-        &mut self,
-        target: ActorId,
-        seen: bool,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let player = self.state.player;
-        // Every blow of the attack is one sequence: unaware is asked once (`ambush.rs`).
-        self.open_sequence(player, target, true);
-        let first = self.player_blow(target, seen, None, events);
-        let mut parried = free_blow::parried(first);
-        if let Some(second) = self.second_blow(player, target, Cue::First(first), events) {
-            let with = second.with;
-            let struck = self.player_blow(target, seen, Some(second), events);
-            parried |= free_blow::parried(struck);
-            self.both_hands(player, target, (first, struck), with, events);
-        }
-        // What the player's grown hands hold (`extra_limbs.rs`).
-        let first_hit = first.is_some_and(|b| b.strike.is_hit());
-        parried |= self.extra_limbs(player, target, first_hit, events);
-        self.close_sequence();
-        self.after_attack(player, target, parried, events);
-        // The feint, once the blows are done (`world/skills/feint.rs`).
-        self.feint_rider(player, target, events);
-        first_hit
-    }
-
-    /// The player strikes `target` in melee: the first blow of an attack (`None`: with what
-    /// they wield, its noise made), or a blow more ([`World::second_blow`]), made with what and
-    /// how.
-    pub(super) fn player_blow(
-        &mut self,
-        target: ActorId,
-        seen: bool,
-        more: Option<FreeBlow>,
-        events: &mut Vec<Event>,
-    ) -> Option<Blow> {
-        let me = self.state.player();
-        let noisy = more.as_ref().is_none_or(|b| b.kind.noisy());
-        // With a shield in each hand the first blow is a bash (`two_shields.rs`).
-        let (with, profile) = match more {
-            Some(b) => (b.with, b.profile),
-            None => match me.opening_bash(&self.content) {
-                Some((shield, profile)) => (Some(shield), profile),
-                None => (None, me.melee(&self.content)),
-            },
-        };
-        let skills = me.attack_skills(&self.content, AttackKind::Melee, with);
-        let words = |me: &Actor, content: &Content, damage| {
-            Words::of(me, AttackKind::Melee, with, damage, content)
-        };
-        self.player_strikes(
-            target,
-            seen,
-            (with, profile, skills),
-            (&words, noisy),
-            events,
-        )
-    }
-
-    /// The player strikes `target` in melee with what they wield, as `profile` says (a class
-    /// active's blow: Smite's dice, Quivering palm's bare hand), its noise made.
-    pub(in crate::world) fn player_blow_with(
-        &mut self,
-        target: ActorId,
-        seen: bool,
-        profile: Profile,
-        events: &mut Vec<Event>,
-    ) -> Option<Blow> {
-        let skills = (self.state.player()).attack_skills(&self.content, AttackKind::Melee, None);
-        let words = |me: &Actor, content: &Content, damage| {
-            Words::of(me, AttackKind::Melee, None, damage, content)
-        };
-        self.player_strikes(
-            target,
-            seen,
-            (None, profile, skills),
-            (&words, true),
-            events,
-        )
-    }
-
-    /// The player kicks `target`: an unarmed blow in melee, whatever they
-    /// wield ([`Actor::kick`]: it draws on and trains unarmed fighting, and no fighting style),
-    /// said and shown like any blow, with the free blows the end of an attack brings
-    /// ([`World::after_attack`]).
-    pub(in crate::world) fn player_kicks(
-        &mut self,
-        target: ActorId,
-        dir: Dir,
-        seen: bool,
-        events: &mut Vec<Event>,
-    ) {
-        let profile = self.state.player().kick(&self.content);
-        let skills = AttackSkills::only(self.content.weapon_skills().of_role(Role::Unarmed));
-        let blow = (None, profile, skills);
-        let words = |_: &Actor, content: &Content, _| Words::kick(content);
-        let struck = self.player_strikes(target, seen, blow, (&words, true), events);
-        self.after_attack(
-            self.state.player,
-            target,
-            free_blow::parried(struck),
-            events,
-        );
-        self.feint_rider(self.state.player, target, events);
-        // Breaker: the foe reels a cell back, once the free blows of the attack are done.
-        if self
-            .state
-            .player()
-            .talent_mods(&self.content)
-            .offence
-            .kick_back
-        {
-            self.knock_back(target, dir, struck, super::knockback::Knock::PACE, events);
-        }
-    }
-
-    /// The player bashes whoever stands in `dir` with the shield they hold: a blow like any other
-    /// ([`World::player_attacks`]), with the shield's `bash` dice and shield bashing's benefits,
-    /// for the price of a blow with the shield (`melee`, its own affixes and what the player wears,
-    /// never the wielded weapon's cost or affixes: [`World::attack_cost`]), and the free blows the
-    /// end of an attack brings ([`World::after_attack`]). Refused (no time) without a
-    /// shield to bash with, with nobody there, and against someone not hostile.
-    pub(in crate::world) fn bash(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let Some((shield, profile)) = self.state.player().bash(&content) else {
-            self.say(msg::combat::NO_SHIELD_TO_BASH);
-            return Spent::Nothing;
-        };
-        let to = self.player_pos().step(dir);
-        let level = &self.state.current().record.id;
-        let Some((target, creature)) = (self.state.actor_at(level, to)).map(|a| (a.id, a.creature))
-        else {
-            self.say(msg::combat::NOTHING_TO_BASH);
-            return Spent::Nothing;
-        };
-        let seen = self.perception.sees_actors_at(to);
-        if !self.may_strike(player, target) {
-            self.say(if seen {
-                let them = self::creature(content.creature(creature));
-                Msg::new(msg::combat::NO_QUARREL).role("target", them)
-            } else {
-                msg::combat::IN_THE_WAY.into()
-            });
-            return Spent::Nothing;
-        }
-        let me = self.state.player();
-        let skills = me.attack_skills(&content, AttackKind::Melee, Some(shield));
-        let with = me.shield_item(&content);
-        let price = self.attack_price(player, ActionKind::Melee, with, skills);
-        let blow = (Some(shield), profile, skills);
-        let words = |me: &Actor, content: &Content, damage| {
-            Words::of(me, AttackKind::Melee, Some(shield), damage, content)
-        };
-        let struck = self.player_strikes(target, seen, blow, (&words, true), events);
-        self.after_attack(player, target, free_blow::parried(struck), events);
-        self.feint_rider(player, target, events);
-        Spent::Turn(price)
-    }
-
-    /// The player strikes `target` in melee with `profile`, made `with` a shield (a bash), the
-    /// off hand's weapon, or not (a blow, a kick), drawing on (and training) `skills`, said in
-    /// the `words` of the kind of damage it did, with its noise if `noisy` (the first blow of
-    /// an attack): see [`World::player_attacks`]. Returns the blow.
-    #[allow(clippy::type_complexity)]
+    /// The player strikes `target`, which they `seen` or not, one `blow`, with its noise if
+    /// `noisy` (the first blow of an attack), said at once in the words of the kind of damage it
+    /// did; its events reach presentation only if they saw the target. Returns the blow.
     pub(super) fn player_strikes(
         &mut self,
         target: ActorId,
         seen: bool,
-        (with, profile, skills): (Option<ObjectId>, Profile, AttackSkills),
-        (words, noisy): (
-            &dyn Fn(&Actor, &Content, Option<DamageTypeId>) -> Words,
-            bool,
-        ),
+        blow: MeleeBlow,
+        noisy: bool,
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
         let player = self.state.player;
         let mut made = Vec::new();
-        let kind = (AttackKind::Melee, with, skills);
-        let blow = self.resolve(player, target, kind, Some(profile), noisy, &mut made);
+        let (with, kick) = (blow.with, blow.kick);
+        let kind = (AttackKind::Melee, with, blow.skills);
+        let blow = self.resolve(player, target, kind, blow.profile, noisy, &mut made);
         let content = self.content.clone();
-        let words = words(self.state.player(), &content, blow.and_then(|b| b.kind));
+        let words = if kick {
+            Words::kick(&content)
+        } else {
+            let damage = blow.and_then(|b| b.kind);
+            Words::of(
+                self.state.player(),
+                AttackKind::Melee,
+                with,
+                damage,
+                &content,
+            )
+        };
         let target_actor = self.actor_or_fallen(target);
         let guard = Guard::of(target_actor, &content, &self.state);
         let end = self.end_of(target, seen);
@@ -1790,6 +1210,7 @@ impl World {
             let dies = (target_actor.map(|a| content.creature(a.creature).dies_arg()))
                 .unwrap_or_else(|| Arg::from(msg::combat::VERB_DIES));
             said.push(death_message(&end, dies));
+            self.action.told.push(target);
         }
         for text in said {
             self.say(text);

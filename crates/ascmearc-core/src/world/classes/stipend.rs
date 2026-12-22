@@ -142,11 +142,11 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
     let Some(character) = state.character.as_ref() else {
         return;
     };
-    let race = character.spec.race.clone();
-    if !state.player().rare().talents.has(&servant.talent) {
+    let talents = &state.player().rare().talents;
+    if !talents.has(&servant.talent) {
         return;
     }
-    let npc = servant.npc_for(&race).to_string();
+    let npc = (servant.npc_for(character.lineage(content, talents))).to_string();
     // The servant once a run, wherever it is: by its npc id.
     if state.actors.named(&npc).is_some() {
         return;
@@ -177,11 +177,13 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
 
 impl World {
     /// The player rose from level `before` to their level now: each level reached adds to the
-    /// stipend, if they have the ability (the module docs).
+    /// stipend, if they have the ability (the module docs), but one lost and gained again
+    /// (`Progress::peak`): it paid the first time.
     pub(in crate::world) fn grow_stipend(&mut self, before: u8, after: u8) {
         let content = self.content.clone();
         let mods = self.state.player().talent_mods(&content).into_owned();
-        if !mods.fortune.stipend {
+        let before = before.max(self.state.progress.peak);
+        if !mods.fortune.stipend || after <= before {
             return;
         }
         for level in before + 1..=after {
@@ -271,11 +273,7 @@ impl World {
             self.say(Msg::new(msg::classes::RECEIVE).role("what", what));
         }
         if !left.is_empty() {
-            let here = self.player_pos();
-            let level = self.state.current_mut();
-            let mut pile = level.objects_at(here).to_vec();
-            object::add_to_pile(&mut pile, &left, &content);
-            level.set_pile(here, pile);
+            self.fall(self.player_pos(), &left);
             let what = self.listed_arg(&left);
             self.say(Msg::new(msg::classes::SET_DOWN_TOO_MUCH).role("what", what));
         }

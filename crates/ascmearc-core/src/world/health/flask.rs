@@ -61,7 +61,10 @@ impl World {
         let Some(range) = self.state.player().throw_range(item, &content) else {
             return Spent::Nothing;
         };
-        if !self.may_loose(item) || !self.within_reach(at, range, crate::msg::combat::AIM_THROW) {
+        if let Err(why) = self.may_loose(item) {
+            return self.refuse(why);
+        }
+        if !self.within_reach(at, range, crate::msg::combat::AIM_THROW) {
             return Spent::Nothing;
         }
         // Priced as the throw begins, with the flask still in the pack.
@@ -148,11 +151,8 @@ impl World {
         }
         let cast = Cast::by_flask(by, &content, flask);
         self.splash(&cast, center, events);
-        if by == self.state.player
-            && let Some(death) = &mut self.state.death
-        {
-            death.by = None;
-            death.cause = Some(Cause::Flask(object));
+        if by == self.state.player {
+            self.died_by_own(Cause::Flask(object));
         }
     }
 

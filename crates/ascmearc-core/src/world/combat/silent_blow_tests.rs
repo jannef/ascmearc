@@ -5,7 +5,7 @@ use crate::action::AttackKind;
 use crate::combat::Profile;
 use crate::noise::SoundKind;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, scene};
+use crate::test_support::{CONTENT, outfit, scene};
 use crate::world::*;
 
 /// A creature with keen ears that never stirs from where it stands.
@@ -44,20 +44,6 @@ fn world() -> World {
     .world()
 }
 
-/// The player wields `stack` in their main hand, and carries nothing else.
-fn wield(w: &mut World, stack: Stack) {
-    let content = w.content.clone();
-    let hand = (w.content().hand_slots().next()).expect("a hand");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![stack], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(&[hand], 0, &content);
-}
-
 fn creature(w: &World, id: &str) -> ActorId {
     let kind = w.content().creature_id(id).expect(id);
     (w.state.actors.values())
@@ -78,7 +64,8 @@ fn killing_blow(w: &World) -> Profile {
 /// whether any blood lies on the level.
 fn kill_the_kobold(stack: Stack) -> (bool, bool) {
     let mut w = world();
-    wield(&mut w, stack);
+    let me = w.state.player;
+    outfit(&mut w, me, [stack]);
     let (kobold, listener) = (creature(&w, "kobold"), creature(&w, "listener"));
     let player = w.state.player;
     // A blow may fumble, sure as it is: strike until it falls.
@@ -87,13 +74,7 @@ fn kill_the_kobold(stack: Stack) -> (bool, bool) {
             break;
         }
         let profile = killing_blow(&w);
-        w.attack_with(
-            player,
-            kobold,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        );
+        w.attack_with(player, kobold, AttackKind::Melee, profile, &mut Vec::new());
     }
     assert!(!w.state.actors.contains_key(&kobold), "the kobold is dead");
     let heard = (w.state.actors[&listener].heard.iter()).any(|h| h.kind == SoundKind::Fighting);
@@ -111,9 +92,11 @@ fn its_kill_is_neither_heard_nor_bloody_a_plain_maces_is_both() {
 #[test]
 fn its_profile_is_marked_silent_and_bloodless() {
     let mut w = world();
-    wield(
+    let me = w.state.player;
+    outfit(
         &mut w,
-        CONTENT.unique("dierne").expect("the Dierne").stack.clone(),
+        me,
+        [CONTENT.unique("dierne").expect("the Dierne").stack.clone()],
     );
     let profile = w.state.player().melee(w.content());
     assert!(profile.silent && profile.bloodless);

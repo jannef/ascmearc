@@ -331,10 +331,7 @@ impl World {
             if kept && self.state.death.is_none() {
                 self.say(msg::magic::WRITING_DOES_NOT_FADE);
             }
-            if let Some(death) = &mut self.state.death {
-                death.by = None;
-                death.cause = Some(Cause::Scroll(object));
-            }
+            self.died_by_own(Cause::Scroll(object));
         }
         done
     }
@@ -902,11 +899,8 @@ impl World {
             self.turn_back(&turned, &mut back);
             self.spell_lands(turned.reflector, (def, &cast.riders), back, None, events);
         }
-        if let Some(death) = &mut self.state.death
-            && !matches!(cast.pay, Pay::Scroll(..))
-        {
-            death.by = None;
-            death.cause = Some(Cause::Spell(cast.spell));
+        if !matches!(cast.pay, Pay::Scroll(..)) {
+            self.died_by_own(Cause::Spell(cast.spell));
         }
         true
     }
@@ -1095,6 +1089,8 @@ impl World {
         let def = shot.def;
         let (amount, strike, caught) = match def.resolution {
             Resolution::Attack | Resolution::Touch => {
+                // No blow, but an attack all the same (`approach.rs`).
+                self.spend_approach(by, AttackKind::Spell);
                 // From the dark at the lit (a Nightside unique, `nightside.rs`).
                 let dark = self.out_of_the_dark(by, target);
                 let attack = Attack {
@@ -1155,11 +1151,11 @@ impl World {
                     self.state.actors.key(target)
                 );
                 let blow = combat::strike(&profile, &against, &mut rng);
-                self.ambushed((by, target), unseen, Some(blow));
+                self.ambushed((by, target), unseen, blow);
                 self.armour_struck((by, target), blow.strike);
                 self.spell_practised(target, skills, blow, made);
                 let spell = (AttackKind::Spell, skills);
-                self.sneak_trigger((by, target), spell, (unseen, Some(blow)), made);
+                self.sneak_trigger((by, target), spell, (unseen, blow), made);
                 (blow.damage, blow.strike, caught)
             }
             Resolution::Auto | Resolution::Area => (
@@ -1208,7 +1204,7 @@ impl World {
         }
         let player = self.state.player;
         let kind = AttackKind::Spell;
-        self.resolve_triggers((player, target), (kind, skills), Some(blow), made);
+        self.resolve_triggers((player, target), (kind, skills), blow, made);
     }
 }
 

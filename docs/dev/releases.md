@@ -2,7 +2,8 @@
 
 ## Cutting a release
 
-Make sure `main` is green and README's install command names the new tag (`--tag vX.Y.Z`; the
+Make sure `main` is green and README's install command names the new tag (`--tag vX.Y.Z`) and
+the package `ascmearc-app` (v0.29.0's is still `ascmearc`, there and in the lines below it; the
 wiki's is generated from the workspace version, so the workspace version must be the tag's),
 then tag and push the tag (`v0.1.0`). The `Release` workflow builds Linux x86_64, Windows x86_64,
 macOS arm64 (an unsigned `Ascmearc.app` plus the bare binary; `release/`), and the web build, and
@@ -80,8 +81,9 @@ Cloudflare Pages takes at most 25 MiB a file.
 After changing the web build, run `cargo xtask web-smoke` and read the screenshot (on macOS the
 Playwright Chromium works with `--use-angle=metal`). To try it by hand: `python3 -m http.server
 --directory target/web 8080` and a WebGPU browser. CI builds it on pushes to `main`, then the
-non-blocking `web-smoke` job plays it in Chrome on SwiftShader and drives the engine's web host
-(`cargo xtask engine-web`), uploading the screenshots and logs as the `web-smoke` artifact. The
+non-blocking `web-smoke` job plays it in Chrome on SwiftShader, and `engine-web-smoke` drives the
+engine's web host beside it (`cargo xtask engine-web`, built in the web build's job); each uploads its
+screenshots and logs as an artifact of its name. The
 web has no command line, so `cli.rs` uses the defaults.
 
 **GitHub Pages** (https://ascmearc.com/): the `Release` workflow's `web` job uploads `target/web`

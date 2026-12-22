@@ -5,7 +5,7 @@
 Some commands ask a question on the [message line](the-screen.md#messages) before they act:
 
 - [Kicking](doors.md#kicking-a-door-open) asks `In which direction? (Esc to cancel)`, and so do opening or
-  closing a [door](doors.md), [bashing](abilities.md#ability-shield-bash) with your shield, and
+  closing a [door](doors.md) and
   [stealing](abilities.md#ability-steal) when more than one thing beside you could be meant (see
   [Something beside you](#something-beside-you)).
 - [Digging](digging.md), with more than one wall beside you to dig, asks `Dig in which direction?
@@ -56,7 +56,7 @@ can see. What each one looks for:
 | [Steal](abilities.md#ability-steal) | a creature that is not hostile |
 | [Tame](abilities.md#ability-tame) | a beast that can be tamed and is no ally |
 | [Gather](abilities.md#ability-gather) | the glowing fungus |
-| [Shield bash](abilities.md#ability-shield-bash), [Smite](abilities.md#ability-smite) and other class blows, weapon blows aimed in a direction | a hostile creature (a lunge reaches one two paces off) |
+| [Smite](abilities.md#ability-smite) and other class blows, weapon blows aimed in a direction | a hostile creature (a lunge reaches one two paces off) |
 
 [Kicking](doors.md#kicking-a-door-open) always asks: you may kick any way you like.
 

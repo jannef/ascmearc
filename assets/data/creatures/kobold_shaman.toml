@@ -39,7 +39,3 @@ magic = 4
 [[creature.gear]]
 chance = 30
 one_of = ["copper_coin*5", "copper_coin*12"]
-
-[[creature.particles]]
-kind = "kobold_shaman_sparkle"
-on = "attack"

@@ -106,8 +106,6 @@ struct ConsoleLayer {
     /// The burn mask's parameters and field (the map's: the UI's stays off).
     burn: Uniform,
     burn_field: Texels,
-    /// `None` when a texture it names was made anew.
-    group: Option<BindGroup>,
 }
 
 impl ConsoleLayer {
@@ -119,9 +117,27 @@ impl ConsoleLayer {
             shiny: Growing::new("shiny cells", wgpu::BufferUsages::VERTEX),
             burn: Uniform::new(device, "burn", &bytes::burn(&Default::default())),
             burn_field: Texels::new(device, "burn field", TextureFormat::Rgba32Float),
-            group: None,
         }
     }
+}
+
+/// The bind groups that name what is made anew when it grows or is resized. **One rule**: when
+/// any of it was, all of them are made again ([`Renderer::bind`]).
+#[derive(Debug)]
+#[cfg_attr(test, derive(Clone, PartialEq))]
+struct Groups {
+    map: BindGroup,
+    ui: BindGroup,
+    glyphs: BindGroup,
+    particles: BindGroup,
+    /// The LOS mask of bloom's screen pass (`sight.wgsl`).
+    sight: BindGroup,
+    /// The glow's halos and its glints.
+    glows: [BindGroup; 2],
+    /// The passes' before the scene's.
+    compose: [BindGroup; 2],
+    solid: [BindGroup; 2],
+    sky_shadows: [BindGroup; 2],
 }
 
 /// Draws the client's frames. Everything a frame gave it is kept until a later frame replaces
@@ -134,6 +150,8 @@ pub struct Renderer {
     sampler: wgpu::Sampler,
     frame_params: Uniform,
     frame_group: BindGroup,
+    /// `None` when something one of them names was made anew.
+    groups: Option<Groups>,
     /// The glyph atlas: the 1:1 bitmap, the supersampled one, and the distance field.
     crisp: Texels,
     smooth: Texels,
@@ -157,7 +175,6 @@ pub struct Renderer {
     /// The looks the free glyphs name ([`bytes::GLYPH_LOOK`] bytes a row).
     glyph_looks: Rows,
     sky: Texels,
-    glyph_group: Option<BindGroup>,
     /// The free glyphs of the first part: the particles of the layer `over` are drawn after
     /// them.
     glyph_split: u32,
@@ -170,11 +187,8 @@ pub struct Renderer {
     glow_params: [Uniform; 2],
     glow_quads: Quads,
     glow_atlas: Texels,
-    glow_groups: Option<[BindGroup; 2]>,
-    /// The LOS mask of bloom's screen pass (`sight.wgsl`): where the map console is, and its
-    /// light facts; the group `None` when their plane was made anew.
+    /// Where the map console is, for the LOS mask of bloom's screen pass (`sight.wgsl`).
     sight_params: Uniform,
-    sight_group: Option<BindGroup>,
     /// One uniform and bind group for each tint a frame has had at most: a uniform can't be
     /// rewritten between two draws of one submission.
     tints: Vec<(Uniform, BindGroup)>,
@@ -184,10 +198,6 @@ pub struct Renderer {
     post: Post,
     time: f32,
     cell_height: f32,
-    /// The map's cell size, which the solid field is made for.
-    map_cell: [f32; 2],
-    /// The level position of the map's cell (0, 0), which the air's noise keeps to.
-    map_origin: [i32; 2],
     /// The visual time of the last frame drawn, for the exposure's step: `None` before
     /// the first, after a frame drawn without bloom, and when bloom's targets were made anew.
     drawn: Option<f32>,
@@ -349,7 +359,7 @@ fn quads(
 }
 
 /// Draws the free glyphs that `part` names (cut to the ones there are), in order: an instance
-/// each, its quad the six corners of the triangles `0 1 2` and `0 2 3` (`free_glyph.wgsl`).
+/// each, its quad a strip of four vertices (`free_glyph.wgsl`).
 fn some_glyphs(
     pass: &mut wgpu::RenderPass<'_>,
     pipeline: &wgpu::RenderPipeline,
@@ -368,7 +378,7 @@ fn some_glyphs(
     pass.set_pipeline(pipeline);
     pass.set_bind_group(1, layer, &[]);
     pass.set_vertex_buffer(0, buffer);
-    pass.draw(0..6, part);
+    pass.draw(0..4, part);
 }
 
 /// A quad layer's vertices, and how many bytes one is.
@@ -418,6 +428,7 @@ impl Renderer {
             gpu: gpu.clone(),
             frame_params,
             frame_group,
+            groups: None,
             crisp: Texels::new(device, "atlas", TextureFormat::R8Unorm),
             smooth: Texels::new(device, "smooth atlas", TextureFormat::R8Unorm),
             sdf: Texels::new(device, "atlas distances", TextureFormat::R8Unorm),
@@ -440,7 +451,6 @@ impl Renderer {
             glyph_instances: Growing::new("glyph instances", wgpu::BufferUsages::VERTEX),
             glyph_looks: Rows::new(device, "glyph looks", bytes::GLYPH_LOOK),
             sky: Texels::new(device, "sky", TextureFormat::R8Unorm),
-            glyph_group: None,
             glyph_split: 0,
             particles: ParticleLayer::new(gpu),
             particle_params: ParticleParams::default(),
@@ -448,16 +458,12 @@ impl Renderer {
             glow_params,
             glow_quads: Quads::new("glow quads", bytes::GLOW_VERTEX),
             glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
-            glow_groups: None,
             sight_params: Uniform::new(device, "sight", &bytes::sight(&Default::default())),
-            sight_group: None,
             tints: Vec::new(),
             indices: Growing::new("quad indices", wgpu::BufferUsages::INDEX),
             post: Post::default(),
             time: 0.0,
             cell_height: 0.0,
-            map_cell: [1.0; 2],
-            map_origin: [0; 2],
             drawn: None,
             bloom: None,
             exposure_watch: ExposureWatch::new(gpu),
@@ -488,108 +494,83 @@ impl Renderer {
     /// frame of the client is given here, in order, whether or not it is drawn.
     pub fn take(&mut self, frame: &mut Frame) {
         let gpu = &self.gpu;
+        // Something a bind group names was made anew.
+        let mut made = false;
         if let Some(atlas) = frame.atlas.take() {
-            let crisp = self.crisp.set(gpu, atlas.crisp.size, &atlas.crisp.pixels);
-            let smooth = (self.smooth).set(gpu, atlas.smooth.size, &atlas.smooth.pixels);
-            if crisp || smooth {
-                (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
-                self.particles.group = None;
-            }
+            made |= self.crisp.set(gpu, atlas.crisp.size, &atlas.crisp.pixels);
+            made |= (self.smooth).set(gpu, atlas.smooth.size, &atlas.smooth.pixels);
+            made |= self.sdf.set(gpu, atlas.sdf.size, &atlas.sdf.pixels);
             self.sky_shadows.atlas_changed();
-            if self.sdf.set(gpu, atlas.sdf.size, &atlas.sdf.pixels) {
-                (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
-            }
         }
         if let Some(anims) = frame.anims.take() {
             self.anim_table.write(gpu, &bytes::anims(&anims));
         }
-        let mut map_made = false;
         for (map, layer, console) in [
             (true, &mut self.map, &mut frame.map),
             (false, &mut self.ui, &mut frame.ui),
         ] {
             layer.params.write(gpu, &bytes::console(&console.params));
             if let Some(cells) = console.cells.take() {
-                let made = layer.cells.set(gpu, cells.size, &cell_facts::draw(&cells));
+                made |= layer.cells.set(gpu, cells.size, &cell_facts::draw(&cells));
                 let words = cells.shiny.as_flattened().iter();
                 let shiny: Vec<u8> = words.flat_map(|w| w.to_ne_bytes()).collect();
                 layer.shiny.set(gpu, &shiny);
-                if made {
-                    layer.group = None;
-                    map_made |= map;
-                }
+                self.sky_shadows.stale |= map;
             }
         }
-        // The free glyphs read the map's snow (an outline on it).
-        if map_made {
-            self.glyph_group = None;
+        if let Some(light) = frame.light.take() {
+            made |= self.compose.take(gpu, &light);
         }
-        let mut relit = (frame.light.take()).is_some_and(|light| self.compose.take(gpu, &light));
-        relit |= (self.compose).params(gpu, &frame.light_params, frame.map.params.time);
-        if relit {
-            // The glow and the LOS mask read the map's flags too, and the particles and the
-            // free glyphs all of it (their light, and shape light).
-            (self.map.group, self.glow_groups, self.glyph_group) = (None, None, None);
-            (self.particles.group, self.sight_group) = (None, None);
-            // The UI's console binds the table too, though it reads none of it.
-            self.ui.group = None;
-        }
+        made |= (self.compose).params(gpu, &frame.light_params, frame.map.params.time);
 
-        if let Some(solid) = frame.solid.take()
-            && self.solid.take(gpu, &solid)
-        {
-            (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
-            self.particles.group = None;
+        if let Some(solid) = frame.solid.take() {
+            self.sky_shadows.stale = true;
+            made |= self.solid.take(gpu, &solid);
+            self.sky_shadows.casters = self.solid.cells.size.iter().product();
         }
+        let map = &frame.map.params;
+        (self.solid).place(gpu, map.cell_size, map.level_origin);
         let sky = &frame.light_params.sky;
         let on = frame.light_params.shadows.is_some();
-        (self.sky_shadows).take(sky, on, &frame.map.params);
-        self.map_cell = frame.map.params.cell_size;
-        self.map_origin = frame.map.params.level_origin;
-
-        (self.sight_params).write(gpu, &bytes::sight(&frame.map.params));
+        (self.sky_shadows).take(sky, on, map);
+        (self.sight_params).write(gpu, &bytes::sight(map));
 
         let burn = &mut frame.burn;
         self.map.burn.write(gpu, &bytes::burn(&burn.params));
-        if let Some(field) = burn.field.take()
-            && self.map.burn_field.set(gpu, field.size, &field.texels)
-        {
-            self.map.group = None;
+        if let Some(field) = burn.field.take() {
+            made |= (self.map.burn_field).set(gpu, field.size, &field.texels);
         }
 
         let glow = &mut frame.glow;
         for (top, params) in (0..).zip(&mut self.glow_params) {
             params.write(gpu, &bytes::glow(&glow.params, top));
         }
-        if let Some(atlas) = glow.atlas.take()
-            && self.glow_atlas.set(gpu, atlas.size, &atlas.pixels)
-        {
-            self.glow_groups = None;
+        if let Some(atlas) = glow.atlas.take() {
+            made |= self.glow_atlas.set(gpu, atlas.size, &atlas.pixels);
         }
         if let Some(vertices) = glow.vertices.take() {
             (self.glow_quads.buffer).set(gpu, &bytes::glow_vertices(&vertices));
         }
 
         self.particle_params = frame.particles.params;
-        self.particles.take(gpu, &mut frame.particles);
+        made |= self.particles.take(gpu, &mut frame.particles);
 
         let glyphs = &mut frame.glyphs;
         self.glyph_split = glyphs.split;
         self.glyph_params.write(gpu, &bytes::glyphs(&glyphs.params));
-        if let Some(sky) = glyphs.sky.take()
-            && self.sky.set(gpu, sky.size, &sky.pixels)
-        {
-            self.glyph_group = None;
+        if let Some(sky) = glyphs.sky.take() {
+            made |= self.sky.set(gpu, sky.size, &sky.pixels);
         }
         if let Some(instances) = glyphs.instances.take() {
             (self.glyph_instances).set(gpu, &bytes::glyph_instances(&instances));
         }
         // The title's dabs outnumber a run's free glyphs many times over.
         self.glyph_instances.settle(gpu);
-        if let Some(looks) = glyphs.looks.take()
-            && self.glyph_looks.set(gpu, &bytes::glyph_looks(&looks))
-        {
-            self.glyph_group = None;
+        if let Some(looks) = glyphs.looks.take() {
+            made |= self.glyph_looks.set(gpu, &bytes::glyph_looks(&looks));
+        }
+        if made {
+            self.groups = None;
         }
 
         let quads = self.glow_quads.count();
@@ -674,9 +655,9 @@ impl Renderer {
         self.exposure_watch.step(&self.gpu, self.post.bloom)
     }
 
-    /// The bind groups that were dropped because a texture they named was made anew.
-    fn bind(&mut self) {
-        let device = &self.gpu.device;
+    /// Every bind group of [`Groups`], naming what there is now.
+    fn bind(&self) -> Groups {
+        let (device, pipelines) = (&self.gpu.device, &self.pipelines);
         let (crisp, smooth, sampler) = (&self.crisp, &self.smooth, &self.sampler);
         let sampler = || wgpu::BindingResource::Sampler(sampler);
         let lit = self.compose.lit();
@@ -689,29 +670,27 @@ impl Renderer {
             reach,
             ..lit
         };
-        for (layer, lit) in [(&mut self.map, lit), (&mut self.ui, unlit)] {
-            layer.group.get_or_insert_with(|| {
-                let mut entries = vec![
-                    (0, layer.params.binding()),
-                    (1, view(crisp)),
-                    (2, view(smooth)),
-                    (3, sampler()),
-                    (4, self.anim_table.binding()),
-                    (5, layer.burn.binding()),
-                    (6, view(&layer.burn_field)),
-                    (7, view(&self.sdf)),
-                    (12, view(&self.compose.taken)),
-                    (13, view(&self.solid.field)),
-                    (14, self.solid.cells.binding()),
-                    (15, layer.cells.binding()),
-                    (16, view(&self.sky_shadows.buffer)),
-                    (19, self.srgb_table.as_entire_binding()),
-                ];
-                entries.extend(lit.bindings());
-                group_at(device, &self.pipelines.console_layout, &entries)
-            });
-        }
-        self.glyph_group.get_or_insert_with(|| {
+        let console = |layer: &ConsoleLayer, lit: Lit<'_>| {
+            let mut entries = vec![
+                (0, layer.params.binding()),
+                (1, view(crisp)),
+                (2, view(smooth)),
+                (3, sampler()),
+                (4, self.anim_table.binding()),
+                (5, layer.burn.binding()),
+                (6, view(&layer.burn_field)),
+                (7, view(&self.sdf)),
+                (12, view(&self.compose.taken)),
+                (13, view(&self.solid.field)),
+                (14, self.solid.cells.binding()),
+                (15, layer.cells.binding()),
+                (16, view(&self.sky_shadows.buffer)),
+                (19, self.srgb_table.as_entire_binding()),
+            ];
+            entries.extend(lit.bindings());
+            group_at(device, &pipelines.console_layout, &entries)
+        };
+        let glyphs = {
             let mut entries = vec![
                 (0, self.glyph_params.binding()),
                 (1, view(crisp)),
@@ -727,37 +706,41 @@ impl Renderer {
                 (16, view(&self.sky_shadows.buffer)),
             ];
             entries.extend(lit.bindings());
-            group_at(device, &self.pipelines.glyphs_layout, &entries)
-        });
-        self.particles.bind(
-            device,
-            &self.pipelines.particles_layout,
-            smooth,
-            &self.sampler,
-            lit,
-            &self.solid,
-        );
-        self.sight_group.get_or_insert_with(|| {
-            group(
+            group_at(device, &pipelines.glyphs_layout, &entries)
+        };
+        let glow = |params: &Uniform| {
+            let entries = [
+                (0, params.binding()),
+                (1, view(&self.glow_atlas)),
+                (2, sampler()),
+                (9, self.compose.flags.binding()),
+            ];
+            group_at(device, &pipelines.glow_layout, &entries)
+        };
+        let (layout, solid) = (&pipelines.particles_layout, &self.solid);
+        let particles = (self.particles).group(device, layout, smooth, &self.sampler, lit, solid);
+        Groups {
+            map: console(&self.map, lit),
+            ui: console(&self.ui, unlit),
+            glyphs,
+            particles,
+            sight: group(
                 device,
-                &self.pipelines.sight_layout,
+                &pipelines.sight_layout,
                 &[self.sight_params.binding(), self.compose.flags.binding()],
-            )
-        });
-        self.glow_groups.get_or_insert_with(|| {
-            [0, 1].map(|top: usize| {
-                group_at(
-                    device,
-                    &self.pipelines.glow_layout,
-                    &[
-                        (0, self.glow_params[top].binding()),
-                        (1, view(&self.glow_atlas)),
-                        (2, sampler()),
-                        (9, self.compose.flags.binding()),
-                    ],
-                )
-            })
-        });
+            ),
+            glows: self.glow_params.each_ref().map(glow),
+            compose: self.compose.groups(device, pipelines),
+            solid: self.solid.groups(device, pipelines),
+            sky_shadows: self.sky_shadows.groups(
+                device,
+                pipelines,
+                [smooth, &self.sdf],
+                &self.sampler,
+                [&self.solid.cells, &self.map.cells],
+                &self.compose,
+            ),
+        }
     }
 
     /// Draws what was last taken into `target`, a view of `size` framebuffer pixels in the
@@ -769,10 +752,10 @@ impl Renderer {
         }
         let screen = size.map(|side| side as f32);
         (self.frame_params).write(&self.gpu, &bytes::frame(screen, self.time));
-        if self.sky_shadows.resize(&self.gpu.device, size) {
-            (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
+        if (self.sky_shadows).resize(&self.gpu.device, size, &self.smooth) || self.groups.is_none()
+        {
+            self.groups = Some(self.bind());
         }
-        self.bind();
         let bloom = self.post.bloom;
         if bloom && self.bloom.as_ref().is_none_or(|b| b.size() != size) {
             self.bloom = Some(Bloom::new(&self.gpu, &self.pipelines, &self.sampler, size));
@@ -833,33 +816,19 @@ impl Renderer {
             self.samples = Some(made);
         }
         let samples = self.samples.as_ref();
-        let (Some(map), Some(ui), Some(glyphs), Some(glows), Some(sight)) = (
-            &self.map.group,
-            &self.ui.group,
-            &self.glyph_group,
-            &self.glow_groups,
-            &self.sight_group,
-        ) else {
+        let Some(groups) = &self.groups else {
             return;
         };
 
         let mut encoder =
             (self.gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         let (gpu, frame) = (&self.gpu, &self.frame_group);
-        (self.compose).run(gpu, &self.pipelines, &mut encoder, frame, self.time);
-        let (cell, origin) = (self.map_cell, self.map_origin);
-        (self.solid).run(gpu, &self.pipelines, &mut encoder, frame, cell, origin);
-        let sources = sky_shadows::Sources {
-            smooth: &self.smooth,
-            sdf: &self.sdf,
-            sampler: &self.sampler,
-            solid: &self.solid.cells,
-            cells: &self.map.cells,
-            taken: &self.compose.taken,
-            light: &self.compose.light,
-            flags: &self.compose.flags,
-        };
-        (self.sky_shadows).run(gpu, &self.pipelines, &mut encoder, frame, &sources);
+        let pipelines = &self.pipelines;
+        let light = &groups.compose;
+        let relit = (self.compose).run(gpu, pipelines, &mut encoder, frame, light, self.time);
+        (self.solid).run(pipelines, &mut encoder, frame, &groups.solid);
+        let shadows = &groups.sky_shadows;
+        (self.sky_shadows).run(gpu, pipelines, &mut encoder, frame, shadows, relit);
         {
             let hdr = screen.is_some();
             let scene = match (bloom, warped, screen) {
@@ -884,7 +853,7 @@ impl Renderer {
                 // The free glyphs and the particles are lit a vertex at a time: as in basic light.
                 LightMode::Flat => (&p.console_flat, &p.glyphs, &p.particles),
             };
-            cover(&mut pass, map_console.get(hdr), map);
+            cover(&mut pass, map_console.get(hdr), &groups.map);
             // The map's painted highlights over it, a quad a shiny cell; flat light has none.
             let sheens = match self.compose.mode {
                 LightMode::Dynamic => Some(&p.sheens_dynamic),
@@ -896,30 +865,31 @@ impl Renderer {
                 pass.set_vertex_buffer(0, shiny);
                 pass.draw(0..4, 0..(self.map.shiny.len() / 8) as u32);
             }
-            quads(&mut pass, glow, &glows[0], glow_quads, indices);
+            quads(&mut pass, glow, &groups.glows[0], glow_quads, indices);
             // The particles about the free glyphs' first part: the layer `under` beneath it
             // (and so beneath the creatures), the layer `over` above it and under the rest.
             let (glyph, particle) = (free_glyphs.get(hdr), particles.get(hdr));
-            let (instances, split) = (&self.glyph_instances, self.glyph_split);
-            self.particles.draw(&mut pass, particle, false);
+            let (glyphs, instances) = (&groups.glyphs, &self.glyph_instances);
+            let (specks, split) = (&groups.particles, self.glyph_split);
+            (self.particles).draw(&mut pass, particle, specks, false);
             some_glyphs(&mut pass, glyph, glyphs, instances, 0..split);
-            self.particles.draw(&mut pass, particle, true);
+            (self.particles).draw(&mut pass, particle, specks, true);
             some_glyphs(&mut pass, glyph, glyphs, instances, split..u32::MAX);
-            quads(&mut pass, glow, &glows[1], glow_quads, indices);
+            quads(&mut pass, glow, &groups.glows[1], glow_quads, indices);
             for (_, tint) in self.tints.iter().take(self.post.tints.len()) {
                 cover(&mut pass, pipelines.tint.get(hdr), tint);
             }
             if !hdr {
-                cover(&mut pass, pipelines.console.get(hdr), ui);
+                cover(&mut pass, pipelines.console.get(hdr), &groups.ui);
             }
         }
         if let Some(screen) = screen {
             let (pipelines, frame) = (&self.pipelines, &self.frame_group);
             if let Some(bloom) = bloom {
-                bloom.run(pipelines, &mut encoder, frame, &screen.view, sight);
+                bloom.run(pipelines, &mut encoder, frame, &screen.view, &groups.sight);
                 self.exposure_watch.copy(&mut encoder, bloom.exposure());
             } else if let Some((warped, _)) = warped {
-                warped.run(pipelines, &mut encoder, frame, &screen.view, sight);
+                warped.run(pipelines, &mut encoder, frame, &screen.view, &groups.sight);
             }
             if let Some(frosts) = self.frosts.as_mut().filter(|_| frosted) {
                 frosts.run(
@@ -947,7 +917,7 @@ impl Renderer {
                     ..Default::default()
                 });
                 pass.set_bind_group(0, &self.frame_group, &[]);
-                cover(&mut pass, &self.pipelines.ui, ui);
+                cover(&mut pass, &self.pipelines.ui, &groups.ui);
             }
             screen.present(&self.pipelines, &mut encoder, &self.frame_group, target);
         }

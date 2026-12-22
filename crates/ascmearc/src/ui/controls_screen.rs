@@ -21,10 +21,12 @@
 //! of code for both, so help always matches the bindings.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap_hard};
+use super::menu::{HINTS, Nav, Panel, Press, close_hint, truncated, wrap_hard};
+use super::scroll::Scroll;
 use super::text::{UiText, controls_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::client::watch::Tracked;
+use crate::frontend::KeyCode;
 use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::render::console::Console;
 use crate::settings::keymap::{self, KeymapFile};
@@ -39,7 +41,7 @@ enum Mode {
     Browse,
     /// Waiting for a key for the command at the selected row.
     Capture,
-    /// The `?` help: nothing can be changed; `selected` is the first row shown.
+    /// The `?` help: nothing can be changed or selected.
     ReadOnly,
 }
 
@@ -123,8 +125,9 @@ const WIDEST: i32 = 80;
 /// "Export keys…", "Import keys…", and "Back"; in help, the notes and every command.
 #[derive(Debug)]
 pub struct ControlsScreen {
-    /// The selected row; in help, the first row shown.
     selected: usize,
+    /// The `?` help's.
+    scroll: Scroll,
     mode: Mode,
     /// The command whose keys are open under it, if one is.
     open: Option<Open>,
@@ -140,6 +143,7 @@ impl ControlsScreen {
     pub fn new(keymap: KeymapFile) -> Self {
         let mut screen = Self {
             selected: 0,
+            scroll: Scroll::default(),
             mode: Mode::Browse,
             open: None,
             message: Vec::new(),
@@ -153,6 +157,7 @@ impl ControlsScreen {
     pub fn help() -> Self {
         Self {
             selected: 0,
+            scroll: Scroll::default(),
             mode: Mode::ReadOnly,
             open: None,
             message: Vec::new(),
@@ -278,7 +283,7 @@ impl ControlsScreen {
                     self.next_selectable(cursor::down(self.selected, self.rows().len()), 1);
                 self.message.clear();
             }
-            Nav::Enter if !press.repeat => match row {
+            Nav::Enter => match row {
                 Some(Row::Reset) => {
                     bindings.reset_all();
                     self.message = vec![ui(T::ALL_RESET)];
@@ -300,11 +305,24 @@ impl ControlsScreen {
                 Some(Row::Command(command)) => self.open_keys(command, bindings),
                 _ => {}
             },
-            Nav::Erase if !press.repeat => {
+            Nav::Erase => {
                 if let Some(command) = self.selected_command() {
                     bindings.reset_command(command);
-                    let name = command.name();
-                    self.message = vec![ui_with(T::KEYS_RESET, &[("name", Arg::text(name))])];
+                    let defaults = Bindings::default();
+                    let keys = bindings.keys_of(command);
+                    let kept: Vec<String> = (defaults.keys_of(command).into_iter())
+                        .filter(|key| !keys.contains(key))
+                        .map(|key| key.display())
+                        .collect();
+                    let text = match kept.is_empty() {
+                        true => T::KEYS_RESET,
+                        false => T::KEYS_RESET_BUT,
+                    };
+                    let args = [
+                        ("name", Arg::text(command.name())),
+                        ("shown", Arg::text(kept.join(" "))),
+                    ];
+                    self.message = vec![ui_with(text, &args)];
                 }
             }
             _ => {}
@@ -327,11 +345,11 @@ impl ControlsScreen {
                     self.next_selectable(cursor::down(self.selected, self.rows().len()), 1);
                 self.message.clear();
             }
-            Nav::Enter if !press.repeat => {
+            Nav::Enter => {
                 self.mode = Mode::Capture;
                 self.message.clear();
             }
-            Nav::Erase if !press.repeat => {
+            Nav::Erase => {
                 if let Some(Row::Key(command, at)) = row {
                     let removed = bindings.remove_key(command, at);
                     self.message = vec![remove_message(command, removed, bindings)];
@@ -343,17 +361,11 @@ impl ControlsScreen {
 
     /// Help: the menu keys scroll; Esc or the help key (`?`) closes.
     fn read_only(&mut self, press: &Press, bindings: &Bindings) -> bool {
-        let help_key = press
-            .binding
-            .as_ref()
-            .is_some_and(|key| bindings.owner(key) == Some(KeyCommand::Help));
         match press.nav {
-            _ if help_key => return true,
+            _ if press.is(bindings, KeyCommand::Help) => return true,
             Nav::Back => return true,
-            Nav::Up => self.selected = self.selected.saturating_sub(1),
-            Nav::Down => {
-                let last = self.rows().len().saturating_sub(1);
-                self.selected = (self.selected + 1).min(last);
+            Nav::Up | Nav::Down => {
+                self.scroll.press(press.nav);
             }
             _ => {}
         }
@@ -361,10 +373,9 @@ impl ControlsScreen {
     }
 
     fn capture(&mut self, press: &Press, bindings: &mut Bindings) {
-        if press.repeat {
-            return;
-        }
-        if press.nav == Nav::Back {
+        // Esc itself, which no command can have: a key bound to Back is one to bind here.
+        let esc = KeyBinding::Code(KeyCode::Escape);
+        if press.nav == Nav::Back && press.binding.as_ref().is_none_or(|key| *key == esc) {
             self.mode = Mode::Browse;
             self.message = vec![ui(T::CANCELLED)];
             return;
@@ -469,25 +480,21 @@ impl ControlsScreen {
             .max()
             .unwrap_or(0) as i32;
         let width = (label_w + longest + 11).clamp(60, WIDEST);
-        let panel = Panel::new(
-            console,
-            &format!(" {} ", ui(T::TITLE)),
-            width,
-            count as i32 + spare,
-        );
+        let panel = Panel::new(console, &ui(T::TITLE), width, count as i32 + spare);
         panel.glaze(console);
         let value_w = (panel.w - label_w - 11).max(1) as usize;
         let message_rows = if read_only { 0 } else { 6 };
-        let visible = (panel.body_rows() - message_rows).max(1) as usize;
-        let first = if read_only {
-            self.selected
-        } else {
-            self.selected.saturating_sub(visible - 1)
-        }
-        .min(count.saturating_sub(visible));
+        let room = (panel.body_rows() - message_rows).max(1);
+        let scroll = match read_only {
+            true => {
+                self.scroll.fit(room, count as i32);
+                &self.scroll
+            }
+            false => &Scroll::showing(self.selected, room, count),
+        };
         let capturing = self.mode == Mode::Capture;
-        for (i, row) in rows.iter().enumerate().skip(first).take(visible) {
-            let y = panel.y + 2 + (i - first) as i32;
+        for (i, y) in scroll.rows().zip(panel.y + 2..) {
+            let row = &rows[i];
             // Help has nothing to select.
             let selected = !read_only && i == self.selected;
             match row {
@@ -545,31 +552,15 @@ impl ControlsScreen {
                 }
             }
         }
-        if first > 0 {
-            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
-        }
-        let more = first + visible < count;
-        if more {
-            console.print(panel.x + panel.w - 3, panel.y + panel.h - 2, "↓", TEXT_DIM);
-        }
+        let (x, bottom) = (panel.x + panel.w - 3, panel.y + panel.h - 2);
+        scroll.arrows(console, x, panel.y + 1, bottom);
         if !read_only {
             self.draw_message(console, &panel, bindings);
         }
         let keys = HINTS;
         let footer = if read_only {
-            let close = match bindings.key_name(KeyCommand::Help) {
-                Some(key) => ui_with(T::FOOTER_CLOSE, &[("shown", Arg::text(key))]),
-                None => ui(T::FOOTER_CLOSE_PLAIN),
-            };
-            let scroll = if first > 0 || more {
-                format!(
-                    "{}   ",
-                    ui_with(T::FOOTER_SCROLL, &[("up_down", Arg::text(keys.up_down()))])
-                )
-            } else {
-                String::new()
-            };
-            format!("{scroll}{close}")
+            let close = close_hint(bindings, KeyCommand::Help);
+            scroll.footer(false, close)
         } else if self.open.is_some() {
             let args = [
                 ("confirm", Arg::text(keys.confirm)),
@@ -966,6 +957,43 @@ mod tests {
     }
 
     #[test]
+    fn a_key_bound_to_back_can_be_bound_in_play() {
+        let (mut screen, mut b) = (
+            ControlsScreen::new(KeymapFile::Nowhere),
+            Bindings::default(),
+        );
+        open(&mut screen, &mut b, KeyCommand::Back);
+        capture(&mut screen, &mut b, "z");
+        open(&mut screen, &mut b, KeyCommand::Look);
+        nav(&mut screen, &mut b, Nav::Enter);
+        let z = Press {
+            binding: KeyBinding::from_text("z"),
+            ..Press::nav(Nav::Back)
+        };
+        screen.handle(&z, &mut b);
+        assert_eq!(key_list(&b, KeyCommand::Look), "z");
+    }
+
+    #[test]
+    fn a_reset_names_the_default_key_another_command_keeps() {
+        let (mut screen, mut b) = (
+            ControlsScreen::new(KeymapFile::Nowhere),
+            Bindings::default(),
+        );
+        open(&mut screen, &mut b, KeyCommand::Open);
+        capture(&mut screen, &mut b, "l");
+        nav(&mut screen, &mut b, Nav::Back);
+        select(&mut screen, Row::Command(KeyCommand::Look));
+        nav(&mut screen, &mut b, Nav::Erase);
+        assert_eq!(b.keys_of(KeyCommand::Look), Vec::<&KeyBinding>::new());
+        let name = KeyCommand::Look.name();
+        assert_eq!(
+            message(&screen),
+            format!("{name} is back to its default keys, except l (in use elsewhere).")
+        );
+    }
+
+    #[test]
     fn delete_resets_one_command_and_reset_row_resets_all() {
         let (mut screen, mut b) = (
             ControlsScreen::new(KeymapFile::Nowhere),
@@ -1081,7 +1109,7 @@ mod tests {
         let last_group = plain.iter().rposition(|r| *r == Row::AbilityKeys);
         let last_header = plain.iter().rposition(|r| matches!(r, Row::Header(_)));
         assert!(last_group > last_header, "the ability keys come last");
-        for command in REBINDABLE {
+        for command in REBINDABLE.iter() {
             assert!(plain.contains(&Row::Command(*command)), "{command:?}");
         }
     }
@@ -1099,6 +1127,8 @@ mod tests {
                 let last = screen.rows().len() - 1;
                 for selected in [0, 7, 40, last] {
                     screen.selected = selected;
+                    screen.draw(&mut console, &b);
+                    screen.scroll.show(selected as i32);
                     screen.draw(&mut console, &b);
                 }
             }
@@ -1160,7 +1190,6 @@ mod tests {
 
         let mut console = Console::default();
         console.resize(80, 130);
-        help.selected = 0;
         help.draw(&mut console, &b);
         let text: Vec<String> = (0..130).map(|y| line(&console, y)).collect();
         let has = |needle: &str| text.iter().any(|l| l.contains(needle));
@@ -1201,15 +1230,28 @@ mod tests {
         assert!(!ControlsScreen::new(KeymapFile::Nowhere).handle(&question, &mut b));
     }
 
+    /// Past either end more presses change nothing, and one back moves the list.
     #[test]
     fn help_scrolls_within_the_list() {
         let mut b = Bindings::default();
         let mut help = ControlsScreen::help();
-        nav(&mut help, &mut b, Nav::Up);
-        assert_eq!(help.selected, 0);
-        for _ in 0..200 {
-            nav(&mut help, &mut b, Nav::Down);
-        }
-        assert_eq!(help.selected, help.rows().len() - 1);
+        let mut pressed = |n: usize, key: Nav| {
+            let mut console = Console::default();
+            console.resize(100, 30);
+            help.draw(&mut console, &b);
+            for _ in 0..n {
+                nav(&mut help, &mut b, key);
+            }
+            help.draw(&mut console, &b);
+            (0..30)
+                .map(|y| line(&console, y) + "\n")
+                .collect::<String>()
+        };
+        let top = pressed(0, Nav::Up);
+        assert_eq!(pressed(1, Nav::Up), top);
+        let end = pressed(200, Nav::Down);
+        assert_ne!(end, top);
+        assert_ne!(pressed(1, Nav::Up), end, "{end}");
+        assert_eq!(pressed(1, Nav::Down), end);
     }
 }

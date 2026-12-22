@@ -3,10 +3,11 @@
 //! nothing, no lean and no deed, the hooks, the shares of the draw, exhaustion, the explosion,
 //! and a spent altar kept as terrain alone.
 
+use super::outcome::states_on;
 use crate::ability::Ability;
 use crate::alignment::Score;
 use crate::content::{Amount, OutcomeDef, OutcomeKind, OutcomeTable};
-use crate::test_support::{builtin, said_text as said, scene};
+use crate::test_support::{builtin, scene, times_said};
 use crate::world::*;
 
 /// A room with an altar at (5, 2), the player beside it at (4, 3), and at `k` a kobold
@@ -101,7 +102,7 @@ fn pray_prays_at_an_old_altar_beside_and_the_here_group_never_lists_it() {
     w.player_mut().hp = max;
     let before = w.state.time;
     w.apply(&Action::Pray);
-    assert!(said(&w, "You have nothing to pray for."));
+    assert!(times_said(&w, "You have nothing to pray for.") > 0);
     assert_eq!(w.state.time, before, "refused, no time");
     w.apply(&Action::Move(Dir::N));
     let spent = w.content.terrain_id("spent_altar").expect("spent");
@@ -115,7 +116,7 @@ fn pray_prays_at_an_old_altar_beside_and_the_here_group_never_lists_it() {
     );
     let before = w.state.time;
     w.apply(&Action::Pray);
-    assert!(said(&w, "Whatever listened here has stopped."));
+    assert!(times_said(&w, "Whatever listened here has stopped.") > 0);
     assert_eq!(w.state.time, before, "refused, no time");
 }
 
@@ -125,12 +126,12 @@ fn a_prayer_takes_a_minute_and_a_broken_one_gives_nothing() {
     let start = w.state.time;
     w.apply(&Action::Pray);
     assert_eq!(w.state.time.since(start).as_seconds(), 60);
-    assert!(said(&w, "You kneel before the altar and pray."));
+    assert!(times_said(&w, "You kneel before the altar and pray.") > 0);
     // Broken by the kobold beside the player, who attacks (a line said stops it, as a rest).
     let mut w = world("neutral", true);
     let start = w.state.time;
     w.apply(&Action::Pray);
-    assert!(said(&w, "Your prayer is broken."));
+    assert!(times_said(&w, "Your prayer is broken.") > 0);
     assert!(w.state.time.since(start).as_seconds() < 60);
     assert_eq!(terrain(&w, ALTAR), "altar", "never spent");
 }
@@ -169,7 +170,7 @@ fn good_player_on_the_banes_share(pious: bool) -> bool {
         r.below(total) == first_bane
     });
     w.apply(&Action::Pray);
-    said(&w, "A chill runs through you.")
+    times_said(&w, "A chill runs through you.") > 0
 }
 
 #[test]
@@ -269,7 +270,7 @@ fn a_boon_is_told_by_its_own_line() {
     let mut w = world("neutral", false);
     w.player_mut().hp = 10;
     befall(&mut w, "soothed");
-    assert!(said(&w, "A little warmth runs through you."));
+    assert!(times_said(&w, "A little warmth runs through you.") > 0);
 }
 
 #[test]
@@ -327,7 +328,7 @@ fn a_status_given_is_told_by_the_outcomes_line_alone() {
     let mut w = world("neutral", false);
     befall(&mut w, "blessed");
     assert!(
-        !said(&w, "You feel blessed."),
+        times_said(&w, "You feel blessed.") == 0,
         "the status's own line is not said"
     );
 }
@@ -341,27 +342,32 @@ fn favour_gives_experience() {
 }
 
 #[test]
-fn hunger_moves_one_state_and_never_past_satiated_or_into_starving() {
+fn hunger_moves_by_states_and_never_past_satiated_or_into_starving() {
+    use crate::hunger::Hunger::{Bloated, Fainting, Hungry, NotHungry, Satiated, Starving, Weak};
+    for (at, states, to) in [
+        (NotHungry, 1, Satiated),
+        (NotHungry, 2, Satiated),
+        (NotHungry, -1, Hungry),
+        (Hungry, -2, Fainting),
+        (Weak, -8, Fainting),
+        (Fainting, 1, Weak),
+        // Beyond the ends already: no further, and back.
+        (Bloated, 1, Bloated),
+        (Bloated, -1, Satiated),
+        (Starving, -1, Starving),
+        (Starving, 1, Fainting),
+    ] {
+        assert_eq!(states_on(at, states), to, "{at:?} {states}");
+    }
+}
+
+#[test]
+fn an_outcome_feeds_the_player_a_state() {
     use crate::hunger::Hunger;
     let mut w = world("neutral", false);
-    let before = w.player_hunger().expect("hungers");
-    assert_eq!(before, Hunger::NotHungry);
+    assert_eq!(w.player_hunger(), Some(Hunger::NotHungry));
     befall(&mut w, "sated");
     assert_eq!(w.player_hunger(), Some(Hunger::Satiated));
-    befall(&mut w, "sated");
-    assert_eq!(
-        w.player_hunger(),
-        Some(Hunger::Satiated),
-        "never past Satiated"
-    );
-    for _ in 0..8 {
-        befall(&mut w, "hungry");
-    }
-    assert_eq!(
-        w.player_hunger(),
-        Some(Hunger::Fainting),
-        "never into Starving"
-    );
 }
 
 #[test]
@@ -369,12 +375,12 @@ fn glimpse_identifies_and_muddled_forgets_or_says_their_other_line() {
     let mut w = world("neutral", false);
     befall(&mut w, "glimpse");
     assert!(
-        said(&w, "You feel you understand a little."),
+        times_said(&w, "You feel you understand a little.") > 0,
         "nothing unidentified"
     );
     befall(&mut w, "muddled");
     assert!(
-        said(&w, "You feel a moment's confusion."),
+        times_said(&w, "You feel a moment's confusion.") > 0,
         "nothing identified"
     );
     // A magic ring, unidentified.
@@ -396,10 +402,10 @@ fn glimpse_identifies_and_muddled_forgets_or_says_their_other_line() {
     w.edit_player().inventory.push(stack, &content);
     let i = w.state.player().inventory.len() - 1;
     befall(&mut w, "glimpse");
-    assert!(said(&w, "Something you carry becomes clear to you."));
+    assert!(times_said(&w, "Something you carry becomes clear to you.") > 0);
     assert!(w.state.player().inventory[i].is_identified());
     befall(&mut w, "muddled");
-    assert!(said(&w, "Something you carry seems strange to you."));
+    assert!(times_said(&w, "Something you carry seems strange to you.") > 0);
     assert!(!w.state.player().inventory[i].is_identified());
 }
 
@@ -513,7 +519,7 @@ fn banes_sicken_wither_hex_and_displace() {
     befall(&mut w, "restored");
     assert!(!w.state.player().rare().damage.is_damaged());
     befall(&mut w, "cleansed");
-    assert!(said(&w, "A sickness leaves you."));
+    assert!(times_said(&w, "A sickness leaves you.") > 0);
 }
 
 #[test]
@@ -544,7 +550,7 @@ fn the_altar_bursts_hurting_everyone_near_and_leaves_rubble() {
         .map(|a| (a.id, a.hp))
         .expect("kobold");
     befall(&mut w, "burst");
-    assert!(said(&w, "The altar bursts apart in fire!"));
+    assert!(times_said(&w, "The altar bursts apart in fire!") > 0);
     assert!(w.state.player().hp < 1000, "the player is in it");
     let hurt = w
         .state
@@ -651,7 +657,7 @@ fn a_spent_altar_loses_its_glow_when_the_prayer_ends() {
     assert!(w.state.current().lights.contains_key(&ALTAR), "it glows");
     let before = w.perception().light(ALTAR).expect("seen").rgb;
     w.apply(&Action::Pray);
-    assert!(said(&w, "The altar's glow gutters and dies."));
+    assert!(times_said(&w, "The altar's glow gutters and dies.") > 0);
     assert_eq!(terrain(&w, ALTAR), "spent_altar");
     let seen = w.perception().light(ALTAR).expect("seen").rgb;
     assert_ne!(seen, before, "the old glow is gone");

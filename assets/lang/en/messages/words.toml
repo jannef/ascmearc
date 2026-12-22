@@ -9,8 +9,8 @@
 # in a sentence; a label asks `Bare` for its capital ("Strength", "Not hungry"). Ids alphabetical
 # (`docs/dev/localization.md` "Literal lines").
 #
-# Roles: `burden` is a burden's name, `weight` a weight in words ("15 kg"); `hours` and `minutes`
-# are spans of time, each a `hours`/`minutes` message; `mark` a slot's mark; `n` a count.
+# Roles: `burden` is a burden's name, `weight` a weight in words ("15 kg"); `days`, `hours`,
+# and `minutes` are spans of time, each a message of that name; `mark` a slot's mark; `n` a count.
 
 band_callous = "callous"
 band_evil = "evil"
@@ -30,6 +30,8 @@ chance_beyond = "far beyond you"
 chance_certain = "certain"
 chance_easy = "easy"
 chance_struggle = "a struggle"
+# Days and hours together, as `hours_and_minutes`.
+days_and_hours = "{days:bare} and {hours:bare}"
 dir_east = "east"
 dir_north = "north"
 dir_north_east = "north-east"
@@ -155,6 +157,12 @@ weather_clear = "clear"
 weather_heavy_rain = "heavy rain"
 weather_overcast = "overcast"
 weather_rain = "rain"
+
+# `n`: how many days.
+[days]
+by = "n.number"
+one = "{n:bare} day"
+other = "{n:bare} days"
 
 # `n`: how many hours.
 [hours]

@@ -26,6 +26,9 @@ text = "Killed by {who:a}"
 [cause_died_of]
 text = "Died of {name:bare}"
 
+[cause_miscast]
+text = "Killed by their own miscast spell"
+
 # They paid an oath in blood with the last of it (the Oath, a unique sword).
 [cause_oath]
 text = "Paid an oath in blood"
@@ -44,6 +47,10 @@ text = "Starved to death"
 
 [cause_stone]
 text = "Turned to stone"
+
+# A teleport set them down on another, or another on them.
+[cause_teleport]
+text = "Crushed against another at a teleport's end"
 
 [cause_unknown]
 text = "Died"
@@ -70,9 +77,6 @@ text = "Died {when:bare}."
 text = "Died {when:bare}, aged {age:bare}."
 
 # Footer: `up_down`, `next`, `prev`, the page keys.
-[footer]
-text = "Esc back"
-
 [footer_pages]
 text = "{up_down:bare} {next:bare} {prev:bare} page   Esc back"
 

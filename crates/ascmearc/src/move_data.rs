@@ -647,8 +647,10 @@ mod tests {
         let err = go(&sb, &Target::Portable(None), false).unwrap_err();
         assert!(err.contains("is running"), "{err}");
         assert_eq!(sb.files("native").len(), 5, "nothing moved");
-        drop(running);
-        assert!(go(&sb, &Target::Portable(None), false).is_ok());
+        // Unlocked, not only closed: a child another test starts holds a copy of every open file
+        // until it runs its program, and a copy keeps the lock.
+        running.unlock().unwrap();
+        go(&sb, &Target::Portable(None), false).unwrap();
         // The lock file itself is not data and stays where it was.
         assert!(logs.join(IN_USE).exists());
     }

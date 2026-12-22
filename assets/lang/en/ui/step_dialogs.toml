@@ -14,9 +14,17 @@ text = "Aim again"
 [burst_cast]
 text = "{noun:The} may catch you too. Cast it anyway?"
 
-# A known scroll whose burst may catch the reader: `noun`, the burst; `scroll`, the scroll.
+# A known scroll whose burst may catch the reader: `noun`, the burst; `item`, the scroll.
 [burst_read]
-text = "{noun:The} may catch you too. Read {scroll:the} anyway?"
+text = "{noun:The} may catch you too. Read {item:the} anyway?"
+
+# A known flask whose burst may catch the thrower: `noun`, the burst; `item`, the flask.
+[burst_throw]
+text = "{noun:The} may catch you too. Throw {item:the} anyway?"
+
+# A known wand whose burst may catch the user: `noun`, the burst; `item`, the wand.
+[burst_zap]
+text = "{noun:The} may catch you too. Zap {item:the} anyway?"
 
 [cast_it]
 text = "Cast it"
@@ -49,6 +57,12 @@ text = "Don't pay"
 
 [dont_read]
 text = "Don't read it"
+
+[dont_throw]
+text = "Don't throw it"
+
+[dont_zap]
+text = "Don't zap it"
 
 # A Fainting player setting out on the overworld.
 [fainting]
@@ -110,6 +124,10 @@ text = "You owe {keeper:bare} {owed:bare} gold and have no gold. Put something b
 [owe_only]
 text = "You owe {keeper:bare} {owed:bare} gold and have only {gold:bare}. Put something back, or bring more gold."
 
+# The option that pays, and leaves the way out (the stairs, a blink) for the next command: `owed`.
+[pay]
+text = "Pay {owed:bare} gold"
+
 # The option that pays and leaves: `owed`.
 [pay_leave]
 text = "Pay {owed:bare} gold and leave"
@@ -143,9 +161,13 @@ text = "Stay back"
 [step_onto]
 text = "Step onto it"
 
-# Leaving a shop owing by a way that is not its door: `keeper`; `owed`.
+# Leaving a shop owing by a way that is not its door (a hole, the stairs, a blink): `keeper`;
+# `owed`.
 [theft]
 text = "You owe {keeper:bare} {owed:bare} gold. Leave this way without paying, and {keeper:bare} will call it theft."
+
+[throw_it]
+text = "Throw it"
 
 [too_close]
 text = "Too close"
@@ -156,3 +178,6 @@ text = "Really step onto {trap:the}?"
 
 [trap_title]
 text = "Trap"
+
+[zap_it]
+text = "Zap it"

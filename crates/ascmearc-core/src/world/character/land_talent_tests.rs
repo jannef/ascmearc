@@ -3,7 +3,6 @@
 //! Swimmer, Marsh
 //! walker, Beast-friend. Each changes the one rule it names.
 
-use crate::action::AttackKind;
 use crate::content::Stance;
 use crate::light::Light;
 use crate::test_support::{CONTENT, Scene, draws, run, scene};
@@ -298,8 +297,9 @@ fn a_beast_friend_is_left_be_by_animals_until_they_attack_one() {
     give(&mut w, "beast_friend");
     assert_eq!(w.stance(player, rat), Stance::Neutral);
     assert_eq!(w.stance(rat, player), Stance::Neutral);
-    // An attack (here only its intent) ends it for the type, and it is saved.
-    w.attack_with(player, rat, AttackKind::Melee, None, &mut Vec::new());
+    // An attack ends it for the type, and it is saved.
+    w.state.actors.get_mut(&rat).expect("the rat").hp = 10_000;
+    w.attack(player, rat, &mut Vec::new());
     assert_eq!(w.stance(player, rat), Stance::Hostile);
     assert!(w.state.progress.empathy_broken.contains("rat"));
     let json = serde_json::to_string(&w.state).expect("serializes");

@@ -227,7 +227,9 @@ Core loads every `assets/lang/<code>/` that has a `lang.toml` (a folder without 
 A line renders through the chain: the language shown, then English, which has every id.
 
 - **Only the language shown is held** (#3294): the load parses every language, so a broken
-  file still fails it, but keeps only English and the language shown (`Content::show`).
+  file still fails it, but keeps only English and the language shown (`Content::show`). A
+  language compiled into the binary, with no mod's file over it, is parsed only to be shown:
+  core's tests load the same files whole.
 - **The setting** is a code, `"en"` by default: **no guess from the system's locale**
   (`docs/dev/settings.md`). `--lang CODE` sets it for a launch; captures are English without.
 - **Live switching**: the log holds entries and every screen asks its text as it draws, so a

@@ -122,8 +122,8 @@ impl World {
             return Spent::Nothing;
         };
         let range = me.launcher_range(&content).unwrap_or(1);
-        if !self.may_loose(item) {
-            return Spent::Nothing;
+        if let Err(why) = self.may_loose(item) {
+            return self.refuse(why);
         }
         if !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {
             return Spent::Nothing;
@@ -191,7 +191,10 @@ impl World {
             return Spent::Nothing;
         };
         let throwing = me.attack_skills(&content, AttackKind::Thrown, Some(stack.object));
-        if !self.may_loose(item) || !self.within_reach(at, range, crate::msg::combat::AIM_THROW) {
+        if let Err(why) = self.may_loose(item) {
+            return self.refuse(why);
+        }
+        if !self.within_reach(at, range, crate::msg::combat::AIM_THROW) {
             return Spent::Nothing;
         }
         let loose = Loose {
@@ -208,7 +211,7 @@ impl World {
         Spent::Turn(price)
     }
 
-    /// Whether missiles fly here: not on the overworld, a map of the land.
+    /// Whether missiles fly here: not on the overworld, a map of the land. Says so if not.
     pub(in crate::world) fn can_loose_here(&mut self) -> bool {
         let here = self.state.current().record.kind != LevelKind::Overworld;
         if !here {
@@ -273,6 +276,7 @@ impl World {
                     to,
                     strike,
                     caught,
+                    kind: AttackKind::Ranged | AttackKind::Thrown,
                     ..
                 } => {
                     attacked = true;
@@ -299,12 +303,14 @@ impl World {
                         events.push(event);
                     }
                 }
-                Event::Died { .. } => {
+                Event::Died { actor, .. } if !self.action.told.contains(&actor) => {
                     if let Some((end, dies)) = &seen {
                         said.push(death_message(end, dies.clone()));
+                        self.action.told.push(actor);
                         events.push(event);
                     }
                 }
+                // A burst's blows and deaths among them, said with the burst.
                 other => events.push(other),
             }
         }
@@ -422,7 +428,7 @@ impl World {
         let mut attacks = Vec::new();
         let mut struck = false;
         // Piercing shot (a weapon active, `weapon_active.rs`): on past the first it hits.
-        let mut pierce = self.pierces(shooter);
+        let mut pierce = self.take_pierce(shooter);
         // A target dummy stops what reaches it, hit or miss (`dummy.rs`).
         let mut dummy = None;
         for cell in from.ray(at) {

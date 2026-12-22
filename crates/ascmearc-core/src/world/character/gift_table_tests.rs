@@ -7,7 +7,7 @@ use crate::character::CharacterSpec;
 use crate::content::{GiftTier, Sign};
 use crate::dump::{self, Layer};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, said_text as said};
+use crate::test_support::{CONTENT as BUILTIN, times_said};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -66,8 +66,8 @@ fn profane_row(w: &World) -> String {
 
 /// The acceptance's fixture run: a meal of each keeper in turn, the progress dump's pools after
 /// each, the gifts held at the end. Every pool counts what may still be drawn of its tier, so
-/// each meal's draws and what they exclude show in the counts. The thirteenth gift received
-/// ends the run mid-meal (`profane_taken.rs`): the meals after it are refused.
+/// each meal's draws and what they exclude show in the counts, past the thirteenth gift
+/// received, which dooms (`profane_taken.rs`).
 #[test]
 fn the_pools_after_each_of_ten_meals() {
     let mut w = eater();
@@ -86,15 +86,7 @@ fn the_pools_after_each_of_ten_meals() {
         .map(|b| b.id.clone())
         .collect();
     rows.push(format!("held: {}", held.join(", ")));
-    let death = w.death().expect("the Profane took them");
-    rows.push(format!(
-        "died: {}",
-        crate::test_support::epitaph(w.content(), death.cause.expect("a cause"))
-    ));
-    assert_eq!(
-        w.state.gifts_received.len(),
-        crate::world::character::profane_taken::TAKEN_AT
-    );
+    assert!(w.death().is_none() && w.state.progress.doom.is_some());
     insta::with_settings!({ snapshot_path => "../../snapshots" }, {
         insta::assert_snapshot!("profane_ten_meals", rows.join("\n"));
     });
@@ -166,7 +158,7 @@ fn twice_born_alone_rises_once() {
     let player = w.state.player;
     let mut events = Vec::new();
     assert!(!w.hurt(player, 999, Harm::Barbs, &mut events), "rises");
-    assert!(said(&w, "You burst into flame and rise from your ashes!"));
+    assert!(times_said(&w, "You burst into flame and rise from your ashes!") > 0);
     assert!(w.state.progress.happened(PROFANE_RISEN));
     assert!(
         !w.state.progress.happened(RISEN),
@@ -190,7 +182,7 @@ fn wyrm_blooded_replaces_ember_veined_and_its_glow() {
     assert_eq!(mods.senses.inner_light, Some(glow));
     assert_eq!(total(&w), base + 50);
     give(&mut w, "wyrm_blooded");
-    assert!(said(&w, "The glow under your skin goes out."));
+    assert!(times_said(&w, "The glow under your skin goes out.") > 0);
     assert!(!holds(&w, "ember_veined") && holds(&w, "wyrm_blooded"));
     let mods = w.state.player().talent_mods(&w.content).into_owned();
     assert_eq!(mods.senses.inner_light, None);
@@ -205,14 +197,8 @@ fn palsied_undoes_adder_quick_and_nothing_more() {
     give(&mut w, "adder_quick");
     assert_eq!(dex(&w), before + 2);
     give(&mut w, "palsied");
-    assert!(said(
-        &w,
-        "Your hands slow, and their quickness drains away."
-    ));
-    assert!(said(
-        &w,
-        "The palsy takes your quick hands, and nothing more."
-    ));
+    assert!(times_said(&w, "Your hands slow, and their quickness drains away.") > 0);
+    assert!(times_said(&w, "The palsy takes your quick hands, and nothing more.") > 0);
     assert!(!holds(&w, "adder_quick") && !holds(&w, "palsied"));
     assert_eq!(dex(&w), before);
     // Without the boon it is a bane in its own right.

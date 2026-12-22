@@ -3,8 +3,10 @@
 //! (`PerceptionView::describe_item`, `magic::describe::make_lines`).
 
 use crate::character::CharacterSpec;
+use crate::content::Rarity;
+use crate::magic::describe::Line;
 use crate::object::Stack;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, magic_item};
 use crate::world::{Actor, World};
 
 fn me(w: &mut World) -> &mut Actor {
@@ -67,4 +69,19 @@ fn the_make_lines_tell_the_improvements_left() {
     let lines = sword_lines(&w);
     let left = "It will take three more improvements at the anvil.";
     assert!(lines.contains(&left.to_string()), "{lines:?}");
+}
+
+/// Salvage takes a magic stack whole, however few: the line says so, not "enough of them".
+#[test]
+fn the_make_line_of_a_magic_stack_is_of_all_of_it() {
+    let mut w = world();
+    train(&mut w, "woodcraft");
+    train(&mut w, "metalcraft");
+    let mut arrows = magic_item(&w, "arrow", (Rarity::Magic, 1), &[("sharp", 1)], false);
+    arrows.count = 3;
+    let view = w.perception();
+    let lines = view.describe_item(&arrows);
+    let whole = "Taken apart, all of them would give";
+    let said = |l: &Line| l.english(view.content()).starts_with(whole);
+    assert!(lines.iter().any(said), "{lines:?}");
 }

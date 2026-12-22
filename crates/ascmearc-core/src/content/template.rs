@@ -8,6 +8,7 @@
 //! adds what a talent lacks: the body tags it `needs`, its one-time pull on alignment, its lines,
 //! and its relations (`excludes`, made symmetric here; `replaces`).
 
+use super::parsed::{Parsed, read_rows};
 use super::talent::{Needs, TalentBook, TalentDef, TalentEffect, TalentId};
 use super::{Content, ContentError};
 use serde::Deserialize;
@@ -84,17 +85,12 @@ pub const TREE: &str = "template";
 
 /// Reads `data/templates/` into the table and registers each template as a talent of the
 /// `template` tree in `book`. Content without talents has no templates.
-pub(super) fn parse<'a>(
-    files: impl IntoIterator<Item = (&'a str, &'a str)>,
+pub(super) fn parse(
+    files: Vec<Parsed>,
     book: &mut TalentBook,
     content: &Content,
 ) -> Result<TemplateTable, ContentError> {
-    let mut specs: Vec<(&str, TemplateSpec)> = Vec::new();
-    for (file, text) in files {
-        let parsed: TemplateFile =
-            toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
-        specs.extend(parsed.template.into_iter().map(|t| (file, t)));
-    }
+    let specs = read_rows(files, |f: TemplateFile| f.template)?;
     let mut table = TemplateTable::default();
     if specs.is_empty() || book.is_empty() {
         return Ok(table);

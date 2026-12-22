@@ -1,9 +1,8 @@
 //! The cross-checks run once everything is loaded.
 
-use super::particles::Host;
 use super::{
-    Content, ContentError, CreatureId, DangerRule, GlyphAnim, LevelKind, LevelTemplate, MAX_LEVEL,
-    Particles, Placement, Spawning, StairsDir, danger,
+    Content, ContentError, CreatureId, DangerRule, LevelKind, LevelTemplate, Spawning, StairsDir,
+    danger,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -242,14 +241,7 @@ impl Content {
     /// floor, at some level of the player's where the area grows with them.
     pub(super) fn check_populations(&self) -> Result<(), ContentError> {
         for def in self.dungeons.iter() {
-            // A branch whose danger never rises has no roster's top.
-            let top = |e: super::Endless| e.roster_depth.min(danger::MAX_DANGER.into());
-            let floors = 1..=def.endless.map_or(def.depth, top);
-            let areas = floors.filter_map(|depth| {
-                let plan = def.plan(depth)?;
-                Some((plan.danger?, depth, plan.spawning.as_ref()?))
-            });
-            (self.check_population(areas)).map_err(|m| self.dungeons.err(&def.id, m))?;
+            (self.check_population(def.folk())).map_err(|m| self.dungeons.err(&def.id, m))?;
         }
         for level in self.levels.iter() {
             let area = level.spawning.iter().map(|(rule, s)| (*rule, 1, s));
@@ -266,13 +258,11 @@ impl Content {
     ) -> Result<(), String> {
         let mut comes: BTreeMap<CreatureId, bool> = BTreeMap::new();
         for (rule, depth, s) in floors {
-            let levels = 1..=if rule.scales() { MAX_LEVEL } else { 1 };
             let candidates = self.draw_candidates(&s.population, &BTreeSet::new(), &s.odds);
             for (&kind, candidate) in s.population.iter().zip(candidates) {
                 let comes = comes.entry(kind).or_default();
-                *comes = *comes
-                    || (levels.clone())
-                        .any(|l| danger::comes(candidate, rule.at(depth, l), &s.odds));
+                *comes =
+                    *comes || (rule.dangers(depth)).any(|d| danger::comes(candidate, d, &s.odds));
             }
         }
         match comes.iter().find(|(_, comes)| !**comes) {
@@ -335,36 +325,17 @@ impl Content {
     }
 }
 
-/// Checks the presentation-only animation and effect fields of a terrain, creature, or object
-/// type, and gives its particle placements checked and resolved against the particle `table`.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn check_effects(
+/// Checks how much a terrain, creature, or object type glows and hazes.
+pub(super) fn check_glow(
     file: &str,
     kind: &str,
     id: &str,
-    anim: Option<&GlyphAnim>,
     glow: f32,
     haze: f32,
-    particles: &[Placement],
-    table: &Particles,
-) -> Result<Vec<Placement>, ContentError> {
-    let err = |m: String| ContentError::new(file, format!("{kind} `{id}`: {m}"));
-    if let Some(anim) = anim {
-        anim.check().map_err(err)?;
+) -> Result<(), ContentError> {
+    if glow.is_finite() && haze.is_finite() {
+        return Ok(());
     }
-    if !glow.is_finite() || !haze.is_finite() {
-        return Err(err("`glow` and `haze` must be numbers".into()));
-    }
-    let host = match kind {
-        "terrain" => Host::Terrain {
-            flows: anim.is_some_and(GlyphAnim::is_flow),
-        },
-        "creature" => Host::Creature,
-        _ => Host::Object,
-    };
-    let mut placed = particles.to_vec();
-    for placement in &mut placed {
-        (table.place(placement, host)).map_err(|m| err(format!("particles: {m}")))?;
-    }
-    Ok(placed)
+    let m = format!("{kind} `{id}`: `glow` and `haze` must be numbers");
+    Err(ContentError::new(file, m))
 }

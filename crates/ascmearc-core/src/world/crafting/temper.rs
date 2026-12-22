@@ -14,6 +14,7 @@
 //!   all its improvements ([`workable`] is what the list offers). Ammunition is refused first,
 //!   by its own line ([`AMMUNITION`]), and so by Whittle: its make (Fine arrows) is set where it
 //!   is found or fletched, never at the anvil or with the knife (`magic/worked.rs::ammunition`).
+//!   A quest's object and unpaid shop goods are refused last (`may_loose`).
 //! - **Time**: `seconds` (ten minutes), in turns of the `temper` action ([`World::work`], the
 //!   rest's machinery): a creature coming into view, a message, or a blow stops it, and an
 //!   interrupted attempt does nothing to the item and counts for nothing, but the time is spent.
@@ -51,7 +52,7 @@
 //! [`TemperRules::against`]: crate::content::TemperRules::against
 //! [`Aspect`]: crate::magic::Aspect
 
-use super::work::{Job, Task};
+use super::work::{Begun, Job, Task};
 use crate::ability::Unavailable;
 use crate::action::Event;
 use crate::combat;
@@ -68,7 +69,7 @@ use crate::skills::Use;
 use crate::stats::Stat;
 use crate::world::combat::item_damage::Harmed;
 use crate::world::items::loot::Identified;
-use crate::world::{Actor, Spent, World};
+use crate::world::{Actor, World};
 
 /// What an attempt is made with: a hammer at an anvil on metal, or a knife on wood.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -109,6 +110,20 @@ impl Craft {
         match self {
             Craft::Temper => ActionKind::Temper,
             Craft::Whittle => ActionKind::Whittle,
+        }
+    }
+
+    /// What is said of a thing not of its material, and as the work begins.
+    const fn begins(self) -> (MessageId, MessageId) {
+        match self {
+            Craft::Temper => (
+                msg::crafting::ONLY_METAL_AT_ANVIL,
+                msg::crafting::TEMPER_AT_ANVIL,
+            ),
+            Craft::Whittle => (
+                msg::crafting::ONLY_WOOD_WHITTLED,
+                msg::crafting::WHITTLE_WITH_KNIFE,
+            ),
         }
     }
 
@@ -199,7 +214,7 @@ fn main_material(content: &Content, stack: &Stack) -> Option<MaterialId> {
     stack.parts(content).first().map(|p| p.material)
 }
 
-/// The recipe of `craft`, which an attempt begins only with ([`World::untrained_for`]).
+/// The recipe of `craft`, which an attempt begins only with ([`World::trained_for`]).
 fn recipe_of(content: &Content, craft: Craft) -> &RecipeDef {
     (content.recipes().of_use(craft.uses())).expect("an attempt begins only with its recipe")
 }
@@ -256,101 +271,65 @@ impl World {
         })
     }
 
-    /// Whether the player is untrained in the skill of `craft`'s recipe, saying so
-    /// ([`World::untrained`]); content without the recipe has no such craft ("You know no such
-    /// recipe."), as a recipe it does not list.
-    fn untrained_for(&mut self, craft: Craft) -> bool {
+    /// Whether the player is trained in the skill of `craft`'s recipe ([`World::trained_at`]);
+    /// content without the recipe has no such craft ("You know no such recipe."), as a recipe it
+    /// does not list.
+    fn trained_for(&self, craft: Craft) -> Result<(), Msg> {
         match self.skill_of_use(craft.uses()) {
-            Some(skill) => self.untrained(skill),
-            None => {
-                self.say(msg::crafting::NO_SUCH_RECIPE);
-                true
-            }
+            Some(skill) => self.trained_at(skill),
+            None => Err(msg::crafting::NO_SUCH_RECIPE.into()),
         }
     }
 
-    /// The player begins to work the stack at `item` at the anvil beside them; refused, taking no
-    /// time, with none, with a stack that cannot be worked, or with one that can be no finer.
-    pub(in crate::world) fn start_temper(&mut self, item: usize) -> Spent {
+    /// The working of the stack at `item` at the anvil beside the player, or why it is refused:
+    /// with none, with a stack that cannot be worked, or with one that can be no finer.
+    pub(in crate::world) fn plan_temper(&self, item: usize) -> Begun {
         if self.skill_of_use(RecipeUse::Temper).is_none() {
-            self.say(msg::crafting::NO_SUCH_RECIPE);
-            return Spent::Nothing;
+            return Err(msg::crafting::NO_SUCH_RECIPE.into());
         }
         if self.anvil_beside().is_none() {
-            self.say(msg::crafting::NO_ANVIL_HERE);
-            return Spent::Nothing;
+            return Err(msg::crafting::NO_ANVIL_HERE.into());
         }
-        let Some(stack) = self.state.player().inventory.get(item) else {
-            self.say(msg::crafting::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
-        };
-        if stack.is_unique() {
-            self.say(msg::uniques::NO_CRAFT);
-            return Spent::Nothing;
-        }
-        if ammunition(self.content.object(stack.object)) {
-            self.say(AMMUNITION);
-            return Spent::Nothing;
-        }
-        if !arms(&self.content, stack) {
-            self.say(msg::crafting::ONLY_ARMS_TEMPERED);
-            return Spent::Nothing;
-        }
-        if !temperable(&self.content, stack) {
-            self.say(msg::crafting::ONLY_METAL_AT_ANVIL);
-            return Spent::Nothing;
-        }
-        if finished(&self.content, stack) {
-            self.say(msg::crafting::MADE_NO_FINER);
-            return Spent::Nothing;
-        }
-        let name = self.lore().title_phrase(stack);
-        self.say(Msg::new(msg::crafting::TEMPER_AT_ANVIL).role("item", name));
-        let work = Tempering {
-            craft: Craft::Temper,
-            item,
-        };
-        self.craft_work(Task::Temper(work), self.content.temper().seconds)
+        self.plan_working(Craft::Temper, item)
     }
 
-    /// The player begins to whittle the stack at `item`; refused, taking no time, untrained in
-    /// Woodcraft, without a knife
-    /// carried, with a stack that is not a wooden weapon, or with one that can be no finer.
-    pub(in crate::world) fn start_whittle(&mut self, item: usize) -> Spent {
-        if self.untrained_for(Craft::Whittle) {
-            return Spent::Nothing;
-        }
+    /// The whittling of the stack at `item`, or why it is refused: untrained in Woodcraft, without
+    /// a knife carried, with a stack that is not a wooden weapon, or with one that can be no finer.
+    pub(in crate::world) fn plan_whittle(&self, item: usize) -> Begun {
+        self.trained_for(Craft::Whittle)?;
         if whittle_lack(self.state.player(), &self.content).is_some() {
-            self.say(msg::crafting::NO_KNIFE);
-            return Spent::Nothing;
+            return Err(msg::crafting::NO_KNIFE.into());
         }
+        self.plan_working(Craft::Whittle, item)
+    }
+
+    /// What Temper and Whittle share: the work on the stack at `item`, or why it is refused.
+    fn plan_working(&self, craft: Craft, item: usize) -> Begun {
         let Some(stack) = self.state.player().inventory.get(item) else {
-            self.say(msg::crafting::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return Err(msg::crafting::CARRY_NO_SUCH_THING.into());
         };
         if stack.is_unique() {
-            self.say(msg::uniques::NO_CRAFT);
-            return Spent::Nothing;
+            return Err(msg::uniques::NO_CRAFT.into());
         }
         if ammunition(self.content.object(stack.object)) {
-            self.say(AMMUNITION);
-            return Spent::Nothing;
+            return Err(AMMUNITION.into());
         }
-        if !craftable(&self.content, stack, Craft::Whittle) {
-            self.say(msg::crafting::ONLY_WOOD_WHITTLED);
-            return Spent::Nothing;
+        if craft == Craft::Temper && !arms(&self.content, stack) {
+            return Err(msg::crafting::ONLY_ARMS_TEMPERED.into());
+        }
+        let (other_material, begin) = craft.begins();
+        if !craftable(&self.content, stack, craft) {
+            return Err(other_material.into());
         }
         if finished(&self.content, stack) {
-            self.say(msg::crafting::MADE_NO_FINER);
-            return Spent::Nothing;
+            return Err(msg::crafting::MADE_NO_FINER.into());
         }
+        self.may_loose(item)?;
+        let stack = &self.state.player().inventory[item];
         let name = self.lore().title_phrase(stack);
-        self.say(Msg::new(msg::crafting::WHITTLE_WITH_KNIFE).role("item", name));
-        let work = Tempering {
-            craft: Craft::Whittle,
-            item,
-        };
-        self.craft_work(Task::Temper(work), self.content.temper().seconds)
+        let said = Msg::new(begin).role("item", name);
+        let task = Task::Temper(Tempering { craft, item });
+        Ok((said, self.craft_work(task, self.content.temper().seconds)))
     }
 
     /// The attempt of `work` is done: the check, what comes of it, the item identified, the mark

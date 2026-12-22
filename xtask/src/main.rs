@@ -95,6 +95,7 @@ mod no_std;
 mod one_build;
 mod pr_assets;
 mod sfx;
+mod spell_glow;
 #[cfg(unix)]
 mod tui_capture;
 mod wasm_check;

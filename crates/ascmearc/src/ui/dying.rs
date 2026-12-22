@@ -11,20 +11,22 @@
 //! longer has a creature once it is dead, so [`Dying`] remembers each seen creature's glyph and
 //! colour as the last turn showed it, and a perceived `Event::Died` of one of them (not the
 //! player) starts a [`Fade`] where it died, when the blow that killed it lands on screen
-//! (`ui/blows.rs`: the killer's lunge reaching it, the arrow arriving); until then the glyph
+//! (`ui/moments.rs`: the killer's lunge reaching it, the arrow arriving); until then the glyph
 //! stays as it was. What the death left (the objects there now that were not there under it the
 //! turn before: its corpse, its drops) is not drawn until the blow lands, and a morph's whole
 //! pile not until the morph ends ([`Dying::left`]), so the creature never stands on its own
 //! corpse and the morph lands on a clear cell. A creature not seen the turn before (a run loaded
-//! or replayed onto its death) just vanishes. With the `motion` effect off (reduced effects)
+//! or replayed onto its death) just vanishes. The next turn lands
+//! the deaths still waiting. With the `motion` effect off (reduced effects)
 //! there is neither: the corpse shows at once. A level change ends them all. With frozen visual
 //! time (`--freeze-time T`) the last turn's began at visual time 0, so a capture shows the moment
 //! `T` seconds in (past [`MORPH_SECONDS`], nothing).
 
-use super::blows;
+use super::moments;
 use super::motion::ease_out;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::looks::{Looks, ShapeLight};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Morph};
 use crate::render::grid::MapGrid;
@@ -32,7 +34,7 @@ use crate::render::lighting::ACTOR_FLOOR;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ObjectId, ShapeLight};
+use ascmearc_core::content::ObjectId;
 use ascmearc_core::perception::CellView;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{Event, Pos};
@@ -155,15 +157,21 @@ pub(super) struct Dying {
 impl Dying {
     /// Starts a morph (or a fade) for each perceived death of a creature in `seen` (the
     /// player's excepted), when the blow that killed it lands in a turn shown at `start`
-    /// ([`blows::death_lands`]: until then its glyph stays as it was); a level change ends
-    /// them all. `ground` is a cell as the turn shows it.
+    /// (`ui/moments.rs`: until then its glyph stays as it was); those of the turn
+    /// before still waiting start now, and a level change ends them all. `ground` is a cell as
+    /// the turn shows it.
     fn start(
         &mut self,
+        looks: &Looks,
         events: &[Event],
         player: ActorId,
         start: f32,
         ground: impl Fn(Pos) -> Ground,
     ) {
+        for fade in &mut self.fades {
+            fade.start = fade.start.min(start);
+        }
+        let moments = moments::moments(looks, events, true);
         for (i, event) in events.iter().enumerate() {
             match *event {
                 Event::Died { actor, at, .. } if actor != player => {
@@ -177,7 +185,7 @@ impl Dying {
                         None if last.at == at => new_in(pile, &last.under),
                         None => Vec::new(),
                     };
-                    let from = match blows::killing_blow(events, i).map(|b| &events[b]) {
+                    let from = match killing_blow(events, i).map(|b| &events[b]) {
                         Some(Event::Attacked { from, .. }) => Some(*from),
                         _ => None,
                     };
@@ -189,7 +197,7 @@ impl Dying {
                         glyph: last.glyph,
                         fg: last.fg,
                         at,
-                        start: start + blows::death_lands(events, i),
+                        start: start + moments[i].lands,
                         into: top,
                         side,
                         held,
@@ -219,6 +227,17 @@ impl Dying {
     }
 }
 
+/// The blow that killed: the last blow that landed on the creature of the death `events[i]`
+/// (an `Event::Died`) before it, if one did (not for a trap's spell or bleeding).
+fn killing_blow(events: &[Event], i: usize) -> Option<usize> {
+    let Event::Died { actor, .. } = events[i] else {
+        return None;
+    };
+    events[..i].iter().rposition(|e| {
+        matches!(*e, Event::Attacked { target, strike: Some(s), .. } if target == actor && s.is_hit())
+    })
+}
+
 /// The stacks of `now` beyond those of `before` (as many of each object as `now` has more).
 fn new_in(now: Vec<ObjectId>, before: &[ObjectId]) -> Vec<ObjectId> {
     let mut before = before.to_vec();
@@ -237,6 +256,7 @@ fn new_in(now: Vec<ObjectId>, before: &[ObjectId]) -> Vec<ObjectId> {
 /// creatures it shows are remembered for the next.
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     visual: &VisualTime,
     effects: &Effects,
     dying: &mut Dying,
@@ -282,7 +302,7 @@ pub(super) fn track(
                         .map(|s| (content.object(s.object).glyph, view.lore().fg(s))),
                 }
             };
-            dying.start(events, game.world.player_id(), start, ground);
+            dying.start(looks, events, game.world.player_id(), start, ground);
         } else {
             dying.fades.clear();
         }
@@ -340,6 +360,7 @@ mod tests {
     use super::*;
     use crate::client::Client;
     use crate::frontend::{GlyphInstance, InputEvent};
+    use crate::test_support::LOOKS;
     use ascmearc_core::Action;
     use clap::Parser;
 
@@ -384,7 +405,7 @@ mod tests {
             ..Dying::default()
         };
         let events = [died(0, (1, 1)), died(3, (5, 6)), died(9, (2, 2))];
-        dying.start(&events, ActorId(0), 1.0, bare);
+        dying.start(&LOOKS, &events, ActorId(0), 1.0, bare);
         assert_eq!(dying.fades.len(), 1);
         let fade = &dying.fades[0];
         assert_eq!((fade.glyph, fade.at), ('r', Pos::new(5, 6)));
@@ -393,7 +414,7 @@ mod tests {
             from: "a".into(),
             to: "b".into(),
         };
-        dying.start(&[changed], ActorId(0), 1.1, bare);
+        dying.start(&LOOKS, &[changed], ActorId(0), 1.1, bare);
         assert!(dying.fades.is_empty());
     }
 
@@ -433,13 +454,13 @@ mod tests {
             t: 0.0,
         };
         for events in [melee, ranged] {
-            let lands = blows::death_lands(&events, events.len() - 1);
+            let lands = moments::moments(&LOOKS, &events, true)[events.len() - 1].lands;
             assert!(lands > 0.0, "the blow takes a moment to land");
             let mut dying = Dying {
                 seen: vec![last(3, 'r')],
                 ..Dying::default()
             };
-            dying.start(&events, ActorId(0), 1.0, corpse);
+            dying.start(&LOOKS, &events, ActorId(0), 1.0, corpse);
             let fade = &dying.fades[0];
             assert_eq!((fade.start, fade.into), (1.0 + lands, Some(CORPSE)));
             assert_eq!(fade.look(1.0), still);
@@ -472,8 +493,8 @@ mod tests {
             seen: vec![last(3, 'r')],
             ..Dying::default()
         };
-        dying.start(&events, ActorId(0), 0.0, corpse);
-        let lands = blows::death_lands(&events, 1);
+        dying.start(&LOOKS, &events, ActorId(0), 0.0, corpse);
+        let lands = moments::moments(&LOOKS, &events, true)[1].lands;
         let mid = dying.fades[0].look(lands + MORPH_SECONDS / 2.0);
         assert!(mid.offset.x < 0.0 && mid.turn < 0.0);
     }
@@ -492,7 +513,7 @@ mod tests {
                 seen: vec![last(3, 'r')],
                 ..Dying::default()
             };
-            dying.start(&events, ActorId(0), 1.0, ground);
+            dying.start(&LOOKS, &events, ActorId(0), 1.0, ground);
             let fade = &dying.fades[0];
             assert_eq!(fade.into, None);
             assert!(fade.look(1.1).alpha < 1.0, "fading");
@@ -510,7 +531,7 @@ mod tests {
         use ascmearc_core::AttackKind;
         let (corpse, dagger, bone) = (ObjectId(7), ObjectId(2), ObjectId(5));
         let events = vec![killed(AttackKind::Melee, (4, 6)), died(3, (5, 6))];
-        let lands = blows::death_lands(&events, 1);
+        let lands = moments::moments(&LOOKS, &events, true)[1].lands;
         let mut rat = last(3, 'r');
         rat.under = vec![dagger, bone];
         let pile = |top| {
@@ -526,7 +547,7 @@ mod tests {
             seen: vec![rat.clone()],
             ..Dying::default()
         };
-        dying.start(&events, ActorId(0), 1.0, pile(None));
+        dying.start(&LOOKS, &events, ActorId(0), 1.0, pile(None));
         let at = Pos::new(5, 6);
         assert_eq!(dying.left(1.0), [(at, corpse), (at, dagger)]);
         assert_eq!(dying.left(1.0 + lands - 0.001).len(), 2);
@@ -536,7 +557,7 @@ mod tests {
             seen: vec![rat.clone()],
             ..Dying::default()
         };
-        morph.start(&events, ActorId(0), 1.0, pile(Some(CORPSE)));
+        morph.start(&LOOKS, &events, ActorId(0), 1.0, pile(Some(CORPSE)));
         assert_eq!(morph.left(1.0 + lands).len(), 4, "the whole pile");
 
         rat.at = Pos::new(4, 6);
@@ -544,7 +565,7 @@ mod tests {
             seen: vec![rat],
             ..Dying::default()
         };
-        moved.start(&events, ActorId(0), 1.0, pile(None));
+        moved.start(&LOOKS, &events, ActorId(0), 1.0, pile(None));
         assert!(moved.left(1.0).is_empty());
     }
 
@@ -615,6 +636,24 @@ mod tests {
             shown[i] = sent.clone();
         }
         shown
+    }
+
+    /// The next turn completes the last: a death still waiting for its blow falls at once, so
+    /// that nothing dead stands on as the player plays on.
+    #[test]
+    fn a_new_turn_lands_the_deaths_still_waiting() {
+        use ascmearc_core::AttackKind;
+        let events = [killed(AttackKind::Melee, (4, 6)), died(3, (5, 6))];
+        let mut dying = Dying {
+            seen: vec![last(3, 'r')],
+            ..Dying::default()
+        };
+        dying.start(&LOOKS, &events, ActorId(0), 1.0, corpse);
+        assert!(dying.fades[0].start > 1.01, "waiting");
+        dying.start(&LOOKS, &[], ActorId(0), 1.01, bare);
+        assert_eq!(dying.fades[0].start, 1.01);
+        dying.start(&LOOKS, &[], ActorId(0), 1.1, bare);
+        assert_eq!(dying.fades[0].start, 1.01, "one under way goes on");
     }
 
     // The client: a creature seen the turn before and seen dying leaves its glyph fading in

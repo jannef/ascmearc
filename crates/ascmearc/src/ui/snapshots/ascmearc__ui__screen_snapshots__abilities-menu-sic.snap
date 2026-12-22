@@ -8,14 +8,14 @@ expression: shown
                     │ Skills                                                   │
                     │ > a  Salvage            on something you carry           │
                     │   b  Make do and mend   nothing to mend                  │
-                    │ Weapon skills                                            │
-                    │   c  Shield bash        you hold no shield               │
                     │ Allies                                                   │
-                    │   d  Sic 'em            at a place you see               │
-                    │   e  Come to heel                                        │
-                    │   f  Hold here                                           │
-                    │   g  Set on             at a place you see               │
-                    │   h  Give               on something you carry           │
+                    │   c  Sic 'em            at a place you see               │
+                    │   d  Come to heel                                        │
+                    │   e  Hold here                                           │
+                    │   f  Set on             at a place you see               │
+                    │   g  Give               on something you carry           │
+                    │                                                          │
+                    │                                                          │
                     │                                                          │
                     │                                                          │
                     │                                                          │
@@ -29,5 +29,5 @@ expression: shown
                     │ fashion.                                                 │
                     │                                                          │
                     │                                                          │
-                    │ a-h or Enter use   > < page   Esc close                  │
+                    │ a-g or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

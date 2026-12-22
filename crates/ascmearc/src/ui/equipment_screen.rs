@@ -19,8 +19,8 @@
 //! the items' are the content's.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press};
-use super::paged_list::{PagedList, Row, draw_header};
+use super::menu::{ESC_BACK, ESC_CLOSE, Nav, Panel, Press};
+use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::scroll::Scroll;
 use super::text::{UiText, equipment_screen as T, label, ui, ui_msg, ui_with};
@@ -77,7 +77,7 @@ impl Item {
         console.print(x, y, &self.glyph.to_string(), self.fg);
         let weight = format_weight(self.weight);
         let weight_x = right - weight.chars().count() as i32;
-        let room = (weight_x - x - 3).max(0) as usize;
+        let room = weight_x - x - 3;
         let name = match text.note {
             Some((note, args)) => {
                 let mut args = args.to_vec();
@@ -86,13 +86,8 @@ impl Item {
             }
             None => self.name.clone(),
         };
-        let name: String = name.chars().take(room).collect();
-        console.print(
-            x + 2,
-            y,
-            &name,
-            rarity_color(self.rarity, self.cursed, text.color),
-        );
+        let color = rarity_color(self.rarity, self.cursed, text.color);
+        console.print_in(x + 2, y, &name, color, room);
         if weighed {
             console.print(weight_x, y, &weight, TEXT_DIM);
         }
@@ -204,14 +199,10 @@ impl EquipmentScreen {
                 return self.open(i, super::ScreenName::Describe);
             }
         }
-        let own_key = press
-            .binding
-            .as_ref()
-            .is_some_and(|key| bindings.owner(key) == Some(KeyCommand::Equipment));
         let rows = self.rows.len().max(1);
         match press.nav {
             Nav::Back => return ScreenAction::Close,
-            _ if own_key => return ScreenAction::Close,
+            _ if press.is(bindings, KeyCommand::Equipment) => return ScreenAction::Close,
             Nav::Up => self.cursor = cursor::up(self.cursor, rows),
             Nav::Down => self.cursor = cursor::down(self.cursor, rows),
             Nav::Enter if self.rows.is_empty() => return ScreenAction::Close,
@@ -236,10 +227,9 @@ impl EquipmentScreen {
     pub fn draw(&self, console: &mut Console) {
         // Rows: margin, the slots, a gap, the totals, the weight, a gap, the footer, the frame.
         let count = self.rows.len().max(1) as i32;
-        let title = format!(" {} ", ui(T::TITLE_EQUIPMENT));
         let panel = Panel::new(
             console,
-            &title,
+            &ui(T::TITLE_EQUIPMENT),
             super::info_tabs::panel_width(WIDTH),
             count + 8,
         );
@@ -312,7 +302,7 @@ impl EquipmentScreen {
         let lower = ui_with(T::CHOOSE_SLOT, &[("last", Arg::text(last.to_string()))]);
         let upper = last.to_ascii_uppercase().to_string();
         let upper = ui_with(T::LOOK, &[("last", Arg::text(upper))]);
-        let close = ui(T::ESC_CLOSE);
+        let close = ui(ESC_CLOSE);
         let footer = format!("{lower}   {upper}   {close}");
         panel.footer(console, &self.scroll.footer(true, footer));
     }
@@ -403,23 +393,11 @@ impl ItemScreen {
     /// Applies a key press: a listed stack's letter on the page shown, or Enter on the `>` row,
     /// chooses it; the list keys turn the page; Esc goes back to the equipment screen.
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
-        if press.nav == Nav::Back || (self.choices.is_empty() && press.nav == Nav::Enter) {
-            return ScreenAction::Close;
+        match self.choices.press(press) {
+            Pressed::Close => ScreenAction::Close,
+            Pressed::Choose(row) => self.choose(row),
+            Pressed::Other => ScreenAction::Stay,
         }
-        // Letters name the page's stacks (even `j` and `k`, which move selections elsewhere).
-        if let Some(c) = press.text.filter(char::is_ascii_lowercase) {
-            return match self.choices.at_letter(c) {
-                Some(row) => self.choose(row),
-                None => ScreenAction::Stay,
-            };
-        }
-        match press.nav {
-            Nav::Enter => return self.choose(self.choices.cursor()),
-            nav => {
-                self.choices.navigate(nav);
-            }
-        }
-        ScreenAction::Stay
     }
 
     /// Lays the list out for a console of `cols` by `rows`: a page takes the rows the frame, the
@@ -450,61 +428,26 @@ impl ItemScreen {
         self.fit(console.cols(), console.rows());
         let count = self.choices.tallest().max(self.rows).max(1) as i32;
         let title = ui_with(T::TITLE_CHOICE, &[("slot", self.name.clone())]);
-        let title = format!(" {title} ");
         let panel = Panel::new(console, &title, WIDTH, count + 7);
-        self.choices.draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
-        if self.choices.is_empty() && panel.fits(panel.y + 2) {
-            let text = (self.barred.clone()).unwrap_or_else(|| ui(T::EMPTY_CHOICE));
-            console.print_in(x + 2, panel.y + 2, &text, TEXT_DIM, panel.inner_w() - 2);
-        }
-        for (row, y) in self.choices.rows().into_iter().zip(panel.y + 2..) {
-            if !panel.fits(y) {
-                break;
-            }
-            let (index, letter) = match row {
-                Row::Header(name) => {
-                    draw_header(console, x, y, name);
-                    continue;
-                }
-                Row::Item { index, letter } => (index, letter),
-            };
-            let Some(choice) = self.choices.get(index) else {
-                continue;
-            };
-            let selected = index == self.choices.cursor();
-            let color = if selected { ACCENT } else { TEXT };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
+        let none = (self.barred.clone()).unwrap_or_else(|| ui(T::EMPTY_CHOICE));
+        (self.choices).draw(console, &panel, panel.body(), &none, |console, row| {
+            let (choice, y, color) = (row.item, row.y, row.color());
             // `b - [ an iron helm (being worn)    1.5 kg`, the page's letter.
-            let label = format!("{letter} -");
+            let label = format!("{} -", row.letter);
             console.print(x + 2, y, &label, color);
             let mark = (choice.mark.clone()).map(|m| [("mark", m)]);
             let note = (mark.as_ref()).map(|args| (T::NAME_MARKED, &args[..]));
             let text = Text { color, note };
             choice.shown.draw(console, (x + 6, y), right, true, text);
-        }
+        });
         let (put_on, take_off) = verbs(self.kind);
         let y = panel.y + panel.h - 4;
         if self.choices.iter().any(|c| c.here) && panel.fits(y) && y > panel.y + 1 + count {
             console.print_in(x, y, &ui(take_off), TEXT_DIM, panel.inner_w());
         }
-        let keys = HINTS;
-        let confirm = ("confirm", Arg::text(keys.confirm));
-        let verb = ("verb", Arg::text(ui(put_on)));
-        let choose = match self.choices.last_letter() {
-            Some('a') => ui_with(T::USE_A, &[confirm, verb]),
-            Some(last) => {
-                let last = ("last", Arg::text(last.to_string()));
-                ui_with(T::USE_LETTERS, &[last, confirm, verb])
-            }
-            None => ui_with(T::USE_NONE, &[confirm, verb]),
-        };
-        let page = (self.choices.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
-        let back = ui(T::ESC_BACK);
-        panel.footer(console, &format!("{choose}   {page}{back}"));
+        panel.footer(console, &self.choices.footer(put_on, ui(ESC_BACK)));
     }
 }
 

@@ -4,7 +4,7 @@
 use crate::action::Action;
 use crate::content::Content;
 use crate::geom::Pos;
-use crate::test_support::{run, said_text, scene, world};
+use crate::test_support::{run, scene, times_said, world};
 use crate::world::World;
 use std::sync::Arc;
 
@@ -39,7 +39,7 @@ fn depart_off_a_place_is_refused_with_no_time() {
     assert!(!outcome.took_turn);
     assert_eq!((w.state.turn, w.state.time), (turn, time));
     assert!(w.ending().is_none() && !w.run_over());
-    assert!(said_text(&w, "You see no way up here."));
+    assert!(times_said(&w, "You see no way up here.") > 0);
     assert_ne!(w.state_hash(), hash, "only the message was added");
 }
 
@@ -150,7 +150,7 @@ fn an_overloaded_player_cannot_depart() {
     let outcome = w.apply(&Action::Depart);
     assert!(!outcome.took_turn && !w.run_over());
     assert_eq!((w.state.turn, w.state.time), (turn, time));
-    assert!(said_text(&w, "You carry too much to move."));
+    assert!(times_said(&w, "You carry too much to move.") > 0);
 }
 
 #[test]
@@ -274,6 +274,22 @@ fn leaving_tells_the_epilogue() {
     assert_eq!(
         epilogue(&plain)[1],
         "Of home you said little, and of the quarry less."
+    );
+}
+
+#[test]
+fn a_doomed_victor_wins_and_the_epilogue_tells_the_doom() {
+    let mut w = kitted_quarry("dwarf,warrior", 0);
+    run(&mut w, "move:W pickup move:W move:W move:W move:W");
+    // Within the last day.
+    w.state.progress.doom = Some(w.state.time + crate::time::Duration::hours(1));
+    w.apply(&Action::Depart);
+    assert!(w.death().is_none());
+    assert_eq!(w.ending().map(|e| e.id.as_str()), Some("stonebiters_road"));
+    assert_eq!(
+        epilogue(&w)[1],
+        "The Profane took you on the road, on the day it had set, and the carters never learned \
+         your name."
     );
 }
 

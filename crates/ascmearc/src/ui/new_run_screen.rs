@@ -11,13 +11,14 @@
 
 use super::chargen_screen::ScenarioPick;
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, wrap};
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
+use super::scroll::Scroll;
 use super::text::{label_in, new_run_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::{CampaignKind, Content, data_line};
+use ascmearc_core::content::{CampaignKind, Content};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::time::GameTime;
 
@@ -82,9 +83,7 @@ impl NewRunScreen {
                         content,
                         Arg::from(ascmearc_core::content::place_word::scenario(&s.id)),
                     ),
-                    description: crate::ui::text::data_line(data_line::description(
-                        "scenario", &s.id,
-                    )),
+                    description: super::text::description("scenario", &s.id),
                     seed: s.seed,
                     character: s.character.clone(),
                     start: s.start,
@@ -116,7 +115,7 @@ impl NewRunScreen {
         Some(ScenarioPick {
             id: info.id.clone(),
             seed: self.seed(info),
-            shows_seed: matches!(self.seed, Seed::Field(_)),
+            shows_seed: self.types(),
             character: info.character.clone(),
             start: info.start,
         })
@@ -131,6 +130,11 @@ impl NewRunScreen {
         }
     }
 
+    /// Whether the screen has a seed field to type in.
+    pub fn types(&self) -> bool {
+        matches!(self.seed, Seed::Field(_))
+    }
+
     /// Characters the seed field accepts. Letters double as hjkl navigation elsewhere, so with a
     /// seed field the arrow keys navigate and typed characters go to the seed.
     fn accepts(ch: char) -> bool {
@@ -141,7 +145,6 @@ impl NewRunScreen {
         let count = self.scenarios.len();
         if let Seed::Field(seed) = &mut self.seed
             && let Some(ch) = press.text.filter(|ch| Self::accepts(*ch))
-            && !press.repeat
         {
             if seed.chars().count() < MAX_SEED_LEN {
                 seed.push(ch);
@@ -187,20 +190,18 @@ impl NewRunScreen {
         let described = (self.scenarios.get(self.selected))
             .map_or(0, |info| wrap(&info.description, 60 - 4 - 2).len() as i32);
         let fixed = 5 + described + 3 * i32::from(field.is_some());
-        let room = usize::try_from(console.rows() as i32 - fixed).map_or(1, |r| r.max(1));
         let at = (self.rows.iter())
             .position(|r| matches!(r, Row::Scenario(i) if *i == self.selected))
             .unwrap_or(0);
-        let first = (at + 1).saturating_sub(room);
-        let shown = self.rows.len().min(room);
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, h);
+        let scroll = Scroll::showing(at, console.rows() as i32 - fixed, self.rows.len());
+        let panel = Panel::new(console, &ui(T::TITLE), 60, h);
         panel.glaze(console);
         let x = panel.inner_x();
         let mut y = panel.y + 2;
         if self.scenarios.is_empty() {
             console.print_in(x, y, &ui(T::NONE), TEXT, panel.inner_w());
         }
-        for row in self.rows.iter().skip(first).take(shown) {
+        for row in &self.rows[scroll.rows()] {
             match row {
                 Row::Heading(name) => {
                     console.print(x, y, name, TEXT_DIM);
@@ -213,12 +214,7 @@ impl NewRunScreen {
             y += 1;
         }
         // Rows above or below the ones shown, marked as the character lists mark theirs.
-        if first > 0 {
-            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
-        }
-        if first + shown < self.rows.len() {
-            console.print(panel.x + panel.w - 3, y, "↓", TEXT_DIM);
-        }
+        scroll.arrows_around(console, panel.x + panel.w - 3, panel.y + 2);
         y += 1;
         if let Some(info) = self.scenarios.get(self.selected) {
             for line in wrap(&info.description, panel.inner_w() - 2) {
@@ -262,7 +258,7 @@ impl NewRunScreen {
             "{}   {}   {}",
             ui_with(T::CHOOSE, &[("keys", Arg::text(keys.up_down()))]),
             ui_with(next, &[("confirm", Arg::text(keys.confirm.to_string()))]),
-            ui(T::BACK),
+            ui(ESC_BACK),
         );
         panel.footer(console, &footer);
     }

@@ -2,12 +2,12 @@
 //! themselves, and *Resume your shape*, which ends it at will.
 
 use crate::ability::{Ability, Unavailable};
-use crate::world::magic::caster_tests::{kobold, quiet, sp, world_with};
+use crate::test_support::{kobold_at, no_miscasts, showcase_caster, spell_id};
 use crate::world::*;
 
 /// A level-1 druid (the casters' tests' own: no miscasts, mana enough).
 fn druid() -> World {
-    world_with(quiet(), "druid")
+    showcase_caster(no_miscasts(), "druid")
 }
 
 fn bear(w: &World) -> crate::content::CreatureId {
@@ -37,7 +37,7 @@ fn resume_shape_ends_bear_shape() {
 #[test]
 fn a_shape_forced_on_you_cannot_be_resumed_at_will() {
     let mut w = druid();
-    let foe = kobold(&mut w, 3, 10);
+    let foe = kobold_at(&mut w, (3, 0), 10);
     let (player, shaped) = (
         w.state.player,
         w.content().status_id("bear_shaped").expect("it"),
@@ -52,7 +52,7 @@ fn a_bear_sees_its_spells_greyed_as_a_bear() {
     let mut w = druid();
     w.apply(&Action::Cast("bear_shape".into(), None));
     let spark = (w.perception().abilities().into_iter())
-        .find(|a| a.ability == Ability::Spell(sp("spark")))
+        .find(|a| a.ability == Ability::Spell(spell_id("spark")))
         .map(|a| a.unavailable);
     assert_eq!(spark, Some(Some(Unavailable::InBody(bear(&w)))));
 }

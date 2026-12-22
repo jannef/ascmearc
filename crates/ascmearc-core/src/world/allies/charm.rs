@@ -104,7 +104,7 @@ impl World {
     /// Why creature `id` cannot be charmed, as the player is told; `None` when it can.
     fn uncharmable(&self, id: ActorId) -> Option<Msg> {
         let actor = &self.state.actors[&id];
-        let def = self.content.creature(actor.creature);
+        let def = self.content.creature(actor.true_type());
         let who = self.called_phrase(actor);
         if def.unique || actor.rare().npc.is_some() {
             return Some(Msg::new(msg::allies::NO_ONES_FOOL).role("who", who));
@@ -134,7 +134,7 @@ impl World {
         // The whole map: its summoned by its id, wherever they are (§6.1).
         for summoned in self.state.actors.values_mut() {
             if summoned.rare().summoner == Some(id) && summoned.faction(&content) == mine {
-                let own = content.creature(summoned.creature).faction;
+                let own = content.creature(summoned.true_type()).faction;
                 summoned.rare_mut().faction_override = theirs.filter(|&f| Some(f) != own);
             }
         }

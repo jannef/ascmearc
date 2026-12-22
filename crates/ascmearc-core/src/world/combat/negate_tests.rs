@@ -103,13 +103,7 @@ fn bite(w: &mut World, to_hit: i32) -> Option<Blow> {
     let mut profile = w.state.actors[&foe].melee(w.content());
     profile.to_hit += to_hit;
     let player = w.state.player;
-    w.attack_with(
-        foe,
-        player,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    )
+    w.attack_with(foe, player, AttackKind::Melee, profile, &mut Vec::new())
 }
 
 /// The label of the negation's draw for the player.
@@ -218,14 +212,8 @@ fn a_hit_not_negated_lands_and_poisons() {
     let mut profile = w.state.actors[&foe].melee(w.content());
     (profile.to_hit, profile.bonus) = (profile.to_hit + 100, profile.bonus + 20);
     let player = w.state.player;
-    let blow = (w.attack_with(
-        foe,
-        player,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    ))
-    .expect("a blow");
+    let blow =
+        (w.attack_with(foe, player, AttackKind::Melee, profile, &mut Vec::new())).expect("a blow");
     assert!(!told(&w));
     assert!(blow.damage > 0);
     assert!(w.state.player().hp < hp);

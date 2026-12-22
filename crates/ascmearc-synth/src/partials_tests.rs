@@ -43,8 +43,9 @@ fn peak(samples: &[f64], rate: f64, near: f64, share: f64) -> f64 {
     let mut width = share * near;
     for _ in 0..3 {
         let probes = (0..=40).map(|k| centre - width + 2.0 * width * f64::from(k) / 40.0);
-        centre = probes
-            .max_by(|&a, &b| power_at(samples, rate, a).total_cmp(&power_at(samples, rate, b)))
+        (_, centre) = probes
+            .map(|probe| (power_at(samples, rate, probe), probe))
+            .max_by(|(a, _), (b, _)| a.total_cmp(b))
             .expect("a probe");
         width /= 10.0;
     }

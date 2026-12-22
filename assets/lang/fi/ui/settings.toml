@@ -29,10 +29,6 @@ text = "Nouse portaita ylös"
 of = "358d7e"
 text = "Takaisin (Esc toimii aina)"
 
-[command_bash]
-of = "2b21fd"
-text = "Iske kilvellä"
-
 [command_cancel]
 of = "a29390"
 text = "Peru"

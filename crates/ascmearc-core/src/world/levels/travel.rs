@@ -10,8 +10,8 @@ use super::wriggle::Wriggled;
 use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
-    ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, SURFACE,
-    StairsDir, TerrainId, Trait, place_word,
+    ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, LightId,
+    SURFACE, StairsDir, TerrainId, Trait, place_word,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
@@ -30,13 +30,13 @@ use crate::world::{
 use std::borrow::Cow;
 
 impl World {
-    /// Whether the player can move under their load; if not, says so.
-    pub(in crate::world) fn can_move(&mut self) -> bool {
-        let movable = self.load_of(self.state.player).penalty().can_move();
-        if !movable {
+    /// Says so if the player's load keeps them from moving. Whether it does.
+    pub(in crate::world) fn refused_overloaded(&mut self) -> bool {
+        let stuck = !self.load_of(self.state.player).penalty().can_move();
+        if stuck {
             self.say(burden::MOVE_REFUSED);
         }
-        movable
+        stuck
     }
 
     /// Changes the terrain at `p` on the current level ([`World::set_terrain_on`]). A frozen
@@ -62,6 +62,17 @@ impl World {
         {
             self.counts.reshaped += 1;
         }
+    }
+
+    /// Changes the light placed at `p` on the current level, `None` for none: the one write of
+    /// it on a level made, as the light cached there follows.
+    pub(in crate::world) fn set_light(&mut self, p: Pos, light: Option<LightId>) {
+        let level = self.state.current_mut();
+        match light {
+            Some(id) => level.lights.insert(p, id),
+            None => level.lights.remove(&p),
+        };
+        self.lights.terrain_changed(level, &self.content, p);
     }
 
     /// The player strikes at `target`, which they `seen` or not, in melee, moving against it.
@@ -148,8 +159,7 @@ impl World {
             if let Some(why) = refusal {
                 match self.wriggle(target, why, to, seen) {
                     Wriggled::No => {
-                        self.refused(target, why, seen);
-                        return Spent::Nothing;
+                        return self.refuse(self.in_the_way(target, why, seen));
                     }
                     Wriggled::Stuck(spent) => return spent,
                     Wriggled::Past => {}
@@ -157,7 +167,7 @@ impl World {
             }
             swap = Some((target, seen));
         }
-        if !self.can_move() {
+        if self.refused_overloaded() {
             return Spent::Nothing;
         }
         // A step is a walk, a stroke in deep water a swim, climbing out onto ice a climb
@@ -169,7 +179,7 @@ impl World {
         };
         self.exert(activity);
         // A step that starts in deep water is a stroke, and may make no headway (`swim.rs`).
-        if let Some(price) = self.stroke_fails(events) {
+        if let Some(price) = self.swim_stroke(events) {
             return Spent::Turn(price);
         }
         // Out of a shop's door owing anything: the keeper turns the player back, a step the other
@@ -283,7 +293,7 @@ impl World {
         let Some(&terrain) = self.state.current().terrain.get(at) else {
             return false;
         };
-        if !self.can_move() {
+        if self.refused_overloaded() {
             return false;
         }
         let what = Phrase::id(format!("terrain:{}", self.content.terrain(terrain).id));
@@ -323,7 +333,7 @@ impl World {
             self.say(msg::levels::STAIRS_LEAD_NOWHERE);
             return false;
         };
-        if !self.can_move() {
+        if self.refused_overloaded() {
             return false;
         }
         // A hand-made level placed on the surface is its square there (`walk_map.rs`): `>` on
@@ -339,6 +349,7 @@ impl World {
         let from = self.state.current_level.clone();
         // Those beside the player and after them come too (`stair_followers.rs`).
         let followers = self.stair_followers();
+        // Before the travel, which arrives by the place this reveals.
         let found = self.reveal_way_out(&from, &to);
         let (dest, at, thawed) = match placed {
             Some(c) => {
@@ -377,11 +388,11 @@ impl World {
 
     /// Moves the player to level `to` (generating it on the first visit), arriving at `at` if
     /// given, else on the stairs that lead back, else at the level's start, else on its first
-    /// staircase.
+    /// staircase, and does everything an arrival brings: the level left freezes and is stored,
+    /// allies come along, quests, spawner, gates, and lures take note, and its lines are said.
     pub(in crate::world) fn travel(&mut self, to: &str, at: Option<Pos>) -> Result<(), WorldError> {
         let from = self.state.current_level.clone();
         let old = self.player_pos();
-        let new = !self.state.levels.contains_key(to) && self.state.endless.pays(&self.content, to);
         // A level not yet made is made only once it is sure to have somewhere to arrive (a
         // staircase, maybe a revealed hidden location's, or a start): a failed travel is a
         // pure refusal, nothing made and nothing drawn.
@@ -421,12 +432,14 @@ impl World {
         // (`anchor.rs`, `world/turn/freeze.rs`).
         let thawed = self.anchor_arrival(to, arrival);
         let arrival = self.free_cell_near(to, arrival);
+        self.shop_step(Some(old), None);
         // The player's marks end as they leave (`mark.rs`).
         self.marks_left();
         let player = self.state.player;
         self.state.actors.set_level(player, to);
         self.state.actors.set_pos(player, arrival);
         self.state.current_level = to.to_string();
+        self.shop_step(None, Some(arrival));
         // Fire across the lines of the chunks that thawed, now the level is the player's.
         self.fire_across(&thawed);
         self.state.overworld_step = None;
@@ -437,9 +450,6 @@ impl World {
         // chunk's (`place.rs`).
         let place = self.place_at(arrival).to_owned();
         self.reach(&place);
-        if new {
-            self.discover_level(&place);
-        }
         // Floors the player was not on stay frozen: what comes, comes from now on.
         self.arrive_spawner(to, arrival);
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
@@ -570,7 +580,8 @@ impl World {
         None
     }
 
-    /// Actor `id` crosses to level `to` with the player, onto `pos`; what it heard stays behind.
+    /// Actor `id` crosses to level `to` with the player, onto `pos`; what it heard stays behind,
+    /// and one that stood frozen arrives thawed.
     /// The one way an actor changes level but the player (`World::follow_along`,
     /// `World::followers_arrive`); each says what else it keeps of its mind.
     pub(in crate::world) fn cross_to(&mut self, id: ActorId, to: &str, pos: Pos) {
@@ -676,7 +687,7 @@ pub(in crate::world) fn instantiate_level(
     state.pre_roll_ice(content, lights, id);
     make_creatures(state, content, (id, template), Pos::new(0, 0));
     // An escort a quest has waiting here (`escort_waits.rs`).
-    crate::world::people::escort_waits::place_waiting(state, content, id);
+    crate::world::people::escort_waits::place_waiting(state, content);
     // An aristocrat's own servant, in the town that keeps them (`stipend.rs`).
     crate::world::classes::stipend::place_servant(state, content, id);
     // What a forgotten floor dropped, if this is where it turns up (`forgotten.rs`).

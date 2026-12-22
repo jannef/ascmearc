@@ -7,13 +7,14 @@ use crate::action::{AttackKind, Event};
 use crate::content::{Grip, ObjectId};
 use crate::dump::{self, Layer};
 use crate::equipment::{self, Equipment};
-use crate::test_support::{Rolled, rig_each, said};
+use crate::test_support::{
+    Rolled, kobold_at, level_to_spent, no_miscasts, rig_each, rig_hits, said, showcase_caster,
+};
 use crate::weapon_skills::WeaponSkills;
-use crate::world::magic::caster_tests::{kobold, reach, world_with};
 use crate::world::*;
 
 fn builtin() -> Arc<Content> {
-    crate::world::magic::caster_tests::quiet()
+    no_miscasts()
 }
 
 fn shield(w: &World) -> ObjectId {
@@ -62,8 +63,8 @@ fn style(w: &World) -> crate::content::WeaponSkillId {
 
 /// A priest of level 3 (Blessing), two small shields in hand, no ranks.
 fn priest() -> World {
-    let mut w = world_with(builtin(), "priest");
-    reach(&mut w, 3);
+    let mut w = showcase_caster(builtin(), "priest");
+    level_to_spent(&mut w, 3);
     two_shields(&mut w);
     values(&mut w, &[]);
     w
@@ -111,8 +112,11 @@ fn a_bump_with_two_shields_is_a_bash_and_trains_the_style_which_then_is_held() {
         !rows.iter().any(|r| r.starts_with("Two Shields")),
         "{rows:?}"
     );
-    kobold(&mut w, 1, 10_000);
-    let out = w.apply(&Action::Move(Dir::E));
+    kobold_at(&mut w, (1, 0), 10_000);
+    let bump = Action::Move(Dir::E);
+    crate::test_support::whole_worth(&mut w);
+    rig_hits(&mut w, "move:E");
+    let out = w.apply(&bump);
     assert_eq!(bashes(&w, &out.events), 1, "{:?}", said(&w));
     let me = w.state.player();
     let bash = table
@@ -132,49 +136,34 @@ fn a_bump_with_two_shields_is_a_bash_and_trains_the_style_which_then_is_held() {
     );
 }
 
-/// A priest at Two Shields `value` (shield bashing 10) bumps a kobold, the opening bash rigged to
-/// `rolled` and the follow-up's chance (`two_shields/bash/player`) to be made or not: how many
-/// bashes the bump made.
-fn bump(value: u16, rolled: Rolled, follows: bool) -> usize {
+/// How many bashes a bump of a kobold makes at Two Shields 100, the opening one rigged to
+/// `rolled` and the draw of the one that may follow (`two_shields/bash/player`) under its chance
+/// or on it.
+fn bump(rolled: Rolled, follows: bool) -> usize {
     let mut w = priest();
-    values(&mut w, &[("two_shields", value), ("shield_bash", 100)]);
-    let kobold = kobold(&mut w, 1, 100_000);
-    let player = w.player_id();
-    let blow = crate::test_support::blow_label(&w, player, kobold);
-    let opening = |rng: &mut crate::rng::Rng| rolled.rolls(rng);
-    let odds = (w
-        .state
-        .player()
-        .attack_benefit(w.content(), AttackKind::Melee, None))
-    .bash;
-    let chance = |rng: &mut crate::rng::Rng| rng.chance(u32::from(odds)) == follows;
+    values(&mut w, &[("two_shields", 100), ("shield_bash", 100)]);
+    let kobold = kobold_at(&mut w, (1, 0), 100_000);
+    let blow = crate::test_support::blow_label(&w, w.player_id(), kobold);
+    let me = w.state.player();
+    let odds = me.attack_benefit(w.content(), AttackKind::Melee, None).bash;
+    let edge = u32::from(odds) - u32::from(follows);
     rig_each(
         &mut w,
-        &[(&blow, &opening), ("two_shields/bash/player", &chance)],
+        &[
+            (&blow, &|r| rolled.rolls(r)),
+            ("two_shields/bash/player", &|r| r.below(100) == edge),
+        ],
     );
     let out = w.apply(&Action::Move(Dir::E));
     bashes(&w, &out.events)
 }
 
+/// The rule itself is `free_blow_tests.rs`'s table.
 #[test]
-fn the_other_shield_follows_a_hit_when_the_styles_chance_is_made() {
-    assert_eq!(bump(100, Rolled::Hit, true), 2);
-}
-
-#[test]
-fn the_other_shield_does_not_follow_when_the_styles_chance_is_missed() {
-    assert_eq!(bump(100, Rolled::Hit, false), 1);
-}
-
-#[test]
-fn the_other_shield_never_follows_a_miss() {
-    assert_eq!(bump(100, Rolled::Miss, true), 1);
-}
-
-#[test]
-fn untrained_the_other_shield_never_follows() {
-    // No chance, so no draw: what the rig asks of it does not matter.
-    assert_eq!(bump(0, Rolled::Hit, false), 1);
+fn the_other_shield_follows_a_hit_by_the_styles_chance() {
+    assert_eq!(bump(Rolled::Hit, true), 2);
+    assert_eq!(bump(Rolled::Hit, false), 1);
+    assert_eq!(bump(Rolled::Miss, true), 1);
 }
 
 #[test]
@@ -252,7 +241,7 @@ fn the_stylists_choice_waits_for_the_styles_first_marks() {
 #[test]
 fn a_creature_with_two_shields_bashes() {
     let mut w = priest();
-    let kobold = kobold(&mut w, 1, 10_000);
+    let kobold = kobold_at(&mut w, (1, 0), 10_000);
     let content = w.content().clone();
     let object = shield(&w);
     let k = w.state.actors.get_mut(&kobold).expect("the kobold");
@@ -272,7 +261,7 @@ fn a_creature_with_two_shields_bashes() {
         );
     }
     let mut events = Vec::new();
-    w.attack(kobold, w.player_id(), AttackKind::Melee, &mut events);
+    w.attack(kobold, w.player_id(), &mut events);
     let bash = (events.iter()).any(|e| {
         matches!(e, Event::Attacked { attacker, with: Some(o), .. } if *attacker == kobold && *o == object)
     });

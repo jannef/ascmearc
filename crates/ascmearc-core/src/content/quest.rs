@@ -48,6 +48,7 @@ use super::creature::CreatureId;
 use super::de::OneOrMany;
 use super::dialogue::{DialogueId, ID_SHAPE, Speaker, is_id};
 use super::object::{ObjectId, parse_stacks};
+use super::overworld::parse_local_area;
 use super::quest_roll::{self, PickSpec, Rolled, Variant, VariantSpec};
 use super::table::{Keyed, Ref, Table};
 use super::traits::{TRAIT_TARGET, spoken};
@@ -87,6 +88,10 @@ pub enum QuestKind {
     /// while the run lasts, and counted as no quest (no giver, experience, rank, or record).
     #[serde(skip_deserializing)]
     Errand,
+    /// The thirteenth profane gift's doom (`world/character/profane_taken.rs`): as the errand,
+    /// never in a quest file and counted as no quest.
+    #[serde(skip_deserializing)]
+    Doom,
 }
 
 impl QuestKind {
@@ -101,6 +106,7 @@ impl QuestKind {
             QuestKind::Lure => "lure",
             QuestKind::Commission => "commission",
             QuestKind::Errand => "errand",
+            QuestKind::Doom => "doom",
         }
     }
 }
@@ -874,9 +880,10 @@ fn resolve(
             if roll.is_some() {
                 return Err("a reach quest is not rolled".into());
             }
-            // An endless branch's floor may be a target: it is forgotten on leaving, but
-            // the arrival (`World::reach`) marks the quest, which is kept.
-            if !names_level(content, campaign, &target) {
+            // An endless branch's floor may be a target: it is forgotten on leaving, but the
+            // arrival is kept (`Quests::been_to`).
+            // Nor an unnamed square of the map: no arrival there is remembered (`Quests::arrive`).
+            if !names_level(content, campaign, &target) || parse_local_area(&target).is_some() {
                 return Err(format!("unknown level `{target}`"));
             }
             Goal::Reach { level: target }
@@ -942,6 +949,7 @@ fn resolve(
         // Never read from a file (`skip_deserializing`).
         QuestKind::Commission => return Err("a commission is no quest of a file".into()),
         QuestKind::Errand => return Err("an errand is no quest of a file".into()),
+        QuestKind::Doom => return Err("a doom is no quest of a file".into()),
     };
     let reward = reward(&spec.reward, content)?;
     let on_accept = spec

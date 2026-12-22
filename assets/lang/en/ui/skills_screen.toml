@@ -10,12 +10,6 @@
 [choose]
 text = "{keys:bare} choose"
 
-[close]
-text = "Esc close"
-
-[close_own]
-text = "{own:bare} or Esc close"
-
 # The fighting styles' heading says this after the mark while a style under it is in use.
 [in_use]
 text = "in use"

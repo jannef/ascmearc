@@ -127,6 +127,43 @@ fn every_sapient_corpse_trains_one_mark_and_a_rat_none() {
     }
 }
 
+/// Every row behind one who became a ratfolk comes at their next such meal, and only then.
+#[test]
+fn a_human_turned_ratfolk_gets_every_row_behind_them_at_the_next_meal() {
+    let mut w = human();
+    set_eaten(&mut w, 60);
+    w.change_species(crate::content::Species::Race("ratfolk"));
+    let rows = [
+        "craving_nourished",
+        "craving_empowered",
+        "craving_unleashed",
+    ];
+    assert!(rows.iter().all(|r| !holds(&w, r)));
+    eat(&mut w, "kobold");
+    assert!(rows.iter().all(|r| holds(&w, r)));
+    assert!(!holds(&w, "craving_throttled"));
+    let at = |w: &World, text: &str| said(w).iter().position(|l| l == text);
+    assert!(at(&w, NOURISHED).is_some() && at(&w, NOURISHED) < at(&w, EMPOWERED));
+    let strength = score(&w, Stat::Strength);
+    eat(&mut w, "kobold");
+    assert_eq!((told(&w, NOURISHED), told(&w, EMPOWERED)), (1, 1));
+    assert_eq!(score(&w, Stat::Strength), strength);
+}
+
+/// One who ate before hears the craving awaken as they become a ratfolk; one who never did, at
+/// their first such meal.
+#[test]
+fn the_craving_awakens_at_the_change_in_one_who_ate_before() {
+    for eaten in [0, 1] {
+        let mut w = human();
+        set_eaten(&mut w, eaten);
+        w.change_species(crate::content::Species::Race("ratfolk"));
+        assert_eq!(told(&w, CRAVING_FIRST), eaten as usize);
+        eat(&mut w, "kobold");
+        assert_eq!(told(&w, CRAVING_FIRST), 1);
+    }
+}
+
 #[test]
 fn a_human_is_untouched() {
     let mut w = human();

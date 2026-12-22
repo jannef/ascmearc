@@ -10,7 +10,7 @@ use crate::combat::{Blow, Strike};
 use crate::content::{ContentFiles, DiseaseId, StatusId};
 use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::{Scene, builtin, run, said as messages, scene};
+use crate::test_support::{Scene, builtin, run, said as messages, scene, times_said_part};
 use crate::test_support::{draws, peek};
 use crate::time::DAY;
 use crate::world::*;
@@ -192,12 +192,6 @@ fn infection(w: &World, id: &str) -> Option<crate::disease::Infection> {
         .copied()
 }
 
-fn count(world: &World, text: &str) -> usize {
-    (world.messages().iter())
-        .filter(|m| m.display().starts_with(text))
-        .count()
-}
-
 fn rest_day(w: &mut World) -> Outcome {
     w.apply(&Action::Rest(Rest::For(Duration::seconds(DAY))))
 }
@@ -252,7 +246,7 @@ fn a_disease_incubates_unseen_then_shows_as_diseased_and_is_named_after_a_progre
         news: DiseaseNews::Onset,
     };
     assert!(out.events.contains(&onset), "{:?}", out.events);
-    assert_eq!(count(&w, "You feel hot."), 1);
+    assert_eq!(times_said_part(&w, "You feel hot."), 1);
     assert!(shows_diseased(&w), "Diseased");
     assert!(known(&w).is_empty(), "but not yet which disease");
     let names: Vec<String> = (w.perception().own_effects())
@@ -272,10 +266,10 @@ fn a_disease_incubates_unseen_then_shows_as_diseased_and_is_named_after_a_progre
     rest_day(&mut w);
     assert_eq!(infection(&w, "fever"), None);
     assert!(!shows_diseased(&w) && known(&w).is_empty());
-    assert_eq!(count(&w, "The fever breaks."), 1);
+    assert_eq!(times_said_part(&w, "The fever breaks."), 1);
     assert_eq!(
         messages(&w).last().map(String::as_str),
-        Some("You rest for 24 hours.")
+        Some("You rest for 1 day.")
     );
 }
 
@@ -294,7 +288,7 @@ fn failed_checks_damage_stats_and_toughness_lowers_the_most_hit_points() {
         news: DiseaseNews::Worse(1),
     };
     assert!(out.events.contains(&worse), "{:?}", out.events);
-    assert_eq!(count(&w, "Your bones ache."), 1);
+    assert_eq!(times_said_part(&w, "Your bones ache."), 1);
     assert_eq!(
         (score(&w, Stat::Toughness), score(&w, Stat::Dexterity)),
         (8, 9)
@@ -346,7 +340,7 @@ fn stat_damage_never_kills_and_leaves_every_score_at_least_one() {
     w.state.actors.get_mut(&player).expect("player").hp = 3;
     run(&mut w, "afflict:bleeding");
     rest_day(&mut w);
-    assert_eq!(count(&w, "More spots."), 1);
+    assert_eq!(times_said_part(&w, "More spots."), 1);
     assert_eq!((w.state().player().hp, w.death()), (1, None));
 }
 
@@ -407,7 +401,7 @@ fn checks_won_in_a_row_shake_a_disease_off_and_a_loss_starts_the_count_over() {
             }
         }
         assert!(days >= 2, "seed {seed}: gone after {days}");
-        assert_eq!(count(&w, "The ague leaves you."), 1);
+        assert_eq!(times_said_part(&w, "The ague leaves you."), 1);
         // A point of Strength each loss, mending a point a day since: none mended yet.
         assert_eq!(10 - score(&w, Stat::Strength), losses.min(9), "seed {seed}");
     }
@@ -635,7 +629,7 @@ fn a_creature_killed_by_a_disease_the_player_gave_it_is_their_kill() {
             rest_day(&mut w);
         }
         assert!(!w.state.actors.contains_key(&rat), "it rotted away");
-        assert_eq!(count(&w, "The giant rat succumbs to disease."), 1);
+        assert_eq!(times_said_part(&w, "The giant rat succumbs to disease."), 1);
         w.player_xp()
     };
     assert_eq!(
@@ -833,4 +827,23 @@ fn the_showcase_holds_no_disease() {
             assert!(!marsh.contains(&t), "marsh in the hub at {x},{y}");
         }
     }
+}
+
+#[test]
+fn one_who_rises_from_the_ashes_outlives_a_disease_at_toughness_zero() {
+    let mut w = world_on(ALONE, WEAK_WILLED);
+    w.player_takes("rise_from_ashes", None);
+    run(&mut w, "infect:sick_rot");
+    // A day to show, three of three Toughness each, and the one that takes the last.
+    for _ in 0..5 {
+        rest_day(&mut w);
+    }
+    assert_eq!(w.death(), None);
+    assert!(w.state.progress.happened("risen"));
+    let me = w.state.player();
+    assert_eq!(
+        i32::from(me.rare().damage.get(Stat::Toughness)),
+        i32::from(me.stats.score(Stat::Toughness)) - 2,
+        "a point back from the last"
+    );
 }

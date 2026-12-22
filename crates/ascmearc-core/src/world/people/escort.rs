@@ -34,7 +34,7 @@ use crate::content::{
 use crate::equipment::{self, Equipment};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::world::{Actor, ActorId, Ally, AllySource, Event, Order, Spent, Stage, World};
 
 /// The slot an escort wearing `equipment` puts `object` in: the first free one it fits (its own
@@ -229,8 +229,8 @@ impl World {
             self.say(Msg::new(msg::allies::NO_USE_FOR_THAT).role("who", name));
             return Spent::Nothing;
         };
-        if !self.may_loose(item) {
-            return Spent::Nothing;
+        if let Err(why) = self.may_loose(item) {
+            return self.refuse(why);
         }
         let action = content.slot(slot).action;
         let (spent, one) = self.hand_over_one(item, action);
@@ -283,10 +283,7 @@ impl World {
                     .role("what", what),
             );
         }
-        let level = self.state.current_mut();
-        let mut pile = level.objects_at(at).to_vec();
-        object::add_to_pile(&mut pile, &old, &content);
-        level.set_pile(at, pile);
+        self.fall(at, &old);
     }
 }
 

@@ -1,5 +1,5 @@
 //! The menu's window, and every screen the title opens, as frosted glass over the
-//! title scene (`assets/data/title.toml`'s
+//! title scene (`assets/data/looks/title.toml`'s
 //! `[frost]`, docs/dev/rendering.md "The title scene"), and the death screen's over the world
 //! where the run ended: the UI's glass panels
 //! ([`Console::glaze`]) are packed with clear backgrounds, and under each the engine blurs the
@@ -12,11 +12,11 @@
 
 use crate::frontend;
 use crate::game::GameContent;
+use crate::looks::TitleFrost;
 use crate::render::color::LinearRgba;
 use crate::render::console::Console;
 use crate::render::{ConsoleLayout, Effects};
 use crate::settings::{GraphicsQuality, Palette, Role};
-use ascmearc_core::content::TitleFrost;
 
 /// The frost of the glass panels, if there is one this frame: the title scene's `[frost]`,
 /// while no run is being played (`playing`: a run without the death screen over it), the
@@ -27,8 +27,8 @@ pub(crate) fn frost(
     quality: GraphicsQuality,
     playing: bool,
 ) -> Option<TitleFrost> {
-    let frost = content.0.title().frost?;
-    let drawn = content.0.particles().limits().quality(quality).frost;
+    let frost = content.3.title.frost?;
+    let drawn = content.3.particles.limits().quality(quality).frost;
     (!playing && effects.distortion && drawn).then_some(frost)
 }
 
@@ -64,19 +64,19 @@ pub(crate) fn frosts(
 mod tests {
     use super::*;
     use crate::settings::Settings;
-    use crate::test_support::CONTENT;
+    use crate::test_support::{CONTENT, GAME};
     use ascmearc_core::color::Rgb;
     use glam::{UVec2, Vec2};
 
     #[test]
     fn the_title_and_the_death_screen_have_a_frost_with_distortion_on() {
-        let content = GameContent(CONTENT.clone());
+        let content = GAME.clone();
         let on = Settings::default().effective_effects(false);
         let reduced = Settings::default().effective_effects(true);
         assert!(on.distortion && !reduced.distortion);
         let shipped =
             frost(&content, &on, GraphicsQuality::Max, false).expect("the shipped scene's frost");
-        assert_eq!(Some(shipped), content.0.title().frost);
+        assert_eq!(Some(shipped), content.3.title.frost);
         assert_eq!(
             frost(&content, &on, GraphicsQuality::Max, true),
             None,
@@ -89,7 +89,7 @@ mod tests {
         );
         // Only at a graphics quality that draws it.
         for quality in GraphicsQuality::ALL {
-            let drawn = content.0.particles().limits().quality(quality);
+            let drawn = content.3.particles.limits().quality(quality);
             let shown = frost(&content, &on.within(&drawn), quality, false);
             assert_eq!(
                 shown.is_some(),

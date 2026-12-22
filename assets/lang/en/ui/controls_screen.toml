@@ -55,19 +55,8 @@ text = "! {shown:bare} is fixed for {owner:bare} and cannot be taken."
 [footer_browse]
 text = "{confirm:bare} keys   {erase:bare} reset   Esc back"
 
-# The help's footer: `shown`, the key that closes it besides Esc.
-[footer_close]
-text = "{shown:bare} or Esc close"
-
-[footer_close_plain]
-text = "Esc close"
-
 [footer_open]
 text = "{confirm:bare} replace or add   {erase:bare} remove   Esc done"
-
-# Before the close hint, when the list scrolls: `up_down`, the scroll keys.
-[footer_scroll]
-text = "{up_down:bare} scroll"
 
 # `name`, the command; `shown`, the key.
 [has_already]
@@ -91,6 +80,10 @@ text = "The keys of {name:bare}. The first is the one hints name."
 
 [keys_reset]
 text = "{name:bare} is back to its default keys."
+
+# A reset that left default keys (`shown`) with the commands that use them now.
+[keys_reset_but]
+text = "{name:bare} is back to its default keys, except {shown:bare} (in use elsewhere)."
 
 # `shown`, the key; `to`, the command that has it now; `from`, the one that had it.
 [moved]

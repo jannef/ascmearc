@@ -33,7 +33,7 @@ impl World {
         let me = self.state.player();
         let book = self.content.talents();
         let holds = |t: TalentId| me.rare().talents.has(&book.get(t).id);
-        let race = self.state.character.as_ref().map(|c| c.spec.race.as_str());
+        let race = self.player_race().map(|r| r.id.as_str());
         !self.had_gift(gift.talent)
             && !gift.excludes.iter().any(|&t| holds(t))
             && !race.is_some_and(|r| gift.not_for.iter().any(|n| n == r))
@@ -62,10 +62,6 @@ impl World {
             self.bestow_gift(signature);
         }
         for _ in 0..rolls.rolls {
-            // The Profane took them (`profane_taken.rs`): the meal ends with them.
-            if self.state.death.is_some() {
-                return;
-            }
             match self.draw_gift(rolls) {
                 Some(gift) => {
                     self.bestow_gift(gift);
@@ -111,7 +107,8 @@ impl World {
     /// `replaces` names is taken away (each one's `undone` line), and it is taken with its `stat`
     /// handed out (its `line`, then "You are `<name>`."), and recorded for good. Whether it was
     /// taken. A gift ever had ([`World::had_gift`]) is refused, silently; excludes and races are
-    /// the pool's business ([`World::may_take_gift`]), not this.
+    /// the pool's business ([`World::may_take_gift`]), not this. The thirteenth ever had
+    /// dooms (`profane_taken.rs`).
     pub(in crate::world) fn bestow_gift(&mut self, gift: TalentId) -> bool {
         let content = self.content.clone();
         let Some(def) = content.profane().gift(gift) else {
@@ -154,8 +151,8 @@ impl World {
         self.say(Msg::new(msg::character::YOU_ARE).role("gift", name));
         // What it bars falls (Horned's helm, `body_slots.rs`).
         self.shed_unworn();
-        // The thirteenth ever received takes them (`profane_taken.rs`).
-        self.profane_takes();
+        // The thirteenth ever received dooms them (`profane_taken.rs`).
+        self.call_back_flesh();
         true
     }
 

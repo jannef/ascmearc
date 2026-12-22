@@ -180,6 +180,34 @@ fn unseen_creature_moves_are_not_reported() {
     assert!(outcome.events.is_empty(), "{:?}", outcome.events);
 }
 
+/// An action's end stands between what two actors did in sight; the turn of one unseen adds none.
+#[test]
+fn an_actions_end_parts_two_actors_and_betrays_no_one_unseen() {
+    let mut w = top();
+    let ends = |o: &Outcome| (o.events.iter().filter(|e| **e == Event::ActionEnds)).count();
+    let unseen = w.apply(&Action::Move(Dir::SE));
+    assert_eq!(
+        (unseen.events.len(), ends(&unseen)),
+        (2, 1),
+        "{:?}",
+        unseen.events
+    );
+    w.apply(&Action::Move(Dir::E));
+    let seen = w.apply(&Action::Open(Dir::E)).events;
+    let at = |wanted: fn(&Event) -> bool| seen.iter().position(wanted).expect("seen");
+    let opened = at(|e| matches!(e, Event::DoorOpened { .. }));
+    let rat = at(|e| {
+        matches!(
+            e,
+            Event::ActorMoved {
+                actor: ActorId(1),
+                ..
+            }
+        )
+    });
+    assert!(seen[opened..rat].contains(&Event::ActionEnds), "{seen:?}");
+}
+
 #[test]
 fn stairs_travel_and_levels_persist() {
     let mut w = top();

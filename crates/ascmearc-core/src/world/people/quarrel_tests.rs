@@ -637,3 +637,36 @@ fn a_pending_parting_survives_a_save() {
     assert!(loaded.perception().parting().is_some());
     assert_eq!(loaded.perception().parting(), w.perception().parting());
 }
+
+#[test]
+fn a_wizard_dead_at_any_hand_is_one_of_the_two() {
+    let mut w = given();
+    climb(&mut w, STAR);
+    let maker = wizard(&w, "maker").expect("the maker");
+    w.dies(maker, None, None, w.state.time, &mut Vec::new());
+    down(&mut w);
+    climb(&mut w, STORM);
+    ask(&mut w, "stormcaller", "refuse-quarrel");
+    kill(&mut w, "stormcaller");
+    down(&mut w);
+    ask(&mut w, "scholar", "quest-quarrel");
+    assert_eq!(stage(&w), Some(Stage::Done), "{:?}", texts(&w));
+}
+
+#[test]
+fn joining_one_decides_the_others_and_turns_those_not_met() {
+    use Side::{Allied, Hostile, Offered, Turned};
+    let any = [
+        None,
+        Some(Offered),
+        Some(Allied),
+        Some(Hostile),
+        Some(Turned),
+    ];
+    for was in any {
+        assert_eq!(Side::after_join(true, false, was), Allied, "{was:?}");
+        assert_eq!(Side::after_join(false, true, was), Hostile, "{was:?}");
+    }
+    let rival = any.map(|was| Side::after_join(false, false, was));
+    assert_eq!(rival, [Turned, Hostile, Hostile, Hostile, Turned]);
+}

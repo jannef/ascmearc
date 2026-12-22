@@ -1,0 +1,170 @@
+# The particles of spell effects (data/effects.toml): embers, smoke, sparks, rime, crystals.
+# README.toml has the fields. A spell's particles are drawn as written, not shaded by the
+# world's light: `lit = false`.
+
+[[particle]]
+id = "blaze_embers"
+glyphs = "'`.,·"
+colors = ["#fff0a0", "#ffa030", "#c03010"]
+count = 1
+life = [0.35, 0.5]
+velocity = [0.0, -1.0]
+velocity_jitter = [2.0, 1.6]
+gravity = 1.5
+area = [0.3, 0.3]
+scale = 0.6
+fade_out = 0.6
+glow = 0.8
+lit = false
+
+# Embers thrown out of the flames.
+[[placement]]
+effect = ["blaze"]
+kind = "blaze_embers"
+on = "impact"
+
+[[particle]]
+id = "fireball_embers"
+glyphs = "'`.,·"
+colors = ["#fff0a0", "#ffa030", "#c03010"]
+count = 2
+life = [0.42, 0.6]
+velocity = [0.0, -1.0]
+velocity_jitter = [3.0, 2.5]
+gravity = 2.0
+area = [0.3, 0.3]
+scale = 0.7
+fade_out = 0.6
+glow = 0.8
+lit = false
+
+# Embers thrown out of the ball.
+[[placement]]
+effect = ["fireball"]
+kind = "fireball_embers"
+on = "impact"
+
+[[particle]]
+id = "fireball_smoke"
+glyphs = "░·∙"
+colors = ["#5a524c", "#2c2826"]
+count = 1
+life = [0.7, 1.0]
+velocity = [0.0, -0.8]
+velocity_jitter = [0.3, 0.2]
+gravity = 0.2
+area = [0.3, 0.2]
+wander = [0.15, 0.0]
+scale = 0.9
+fade_out = 0.6
+opacity = 0.45
+lit = false
+
+# A faint smoke rising as it cools.
+[[placement]]
+effect = ["fireball"]
+kind = "fireball_smoke"
+on = "linger"
+
+[[particle]]
+id = "fireball_sparks"
+glyphs = "'`·"
+colors = ["#fff0a0", "#ff9030"]
+rate = 40
+life = [0.175, 0.25]
+velocity_jitter = [0.6, 0.6]
+gravity = 1.0
+area = [0.1, 0.1]
+scale = 0.6
+glow = 0.8
+lit = false
+
+# Sparks trailing the ball as it flies.
+[[placement]]
+effect = ["fireball"]
+kind = "fireball_sparks"
+on = "flight"
+
+[[particle]]
+id = "phoenix_sparks"
+glyphs = "'`.·"
+colors = ["#fff0a0", "#ffa030", "#c03010"]
+count = 2
+life = [0.56, 0.8]
+velocity = [0.0, -1.6]
+velocity_jitter = [1.2, 1.0]
+gravity = -0.4
+area = [0.3, 0.3]
+scale = 0.6
+fade_out = 0.6
+glow = 0.8
+lit = false
+
+# Sparks rising from the ashes.
+[[placement]]
+effect = ["phoenix_fire"]
+kind = "phoenix_sparks"
+on = "impact"
+
+[[particle]]
+id = "dragon_fire_embers"
+glyphs = "'`.,·"
+colors = ["#fff0a0", "#ffa030", "#c03010"]
+count = 1
+life = [0.42, 0.6]
+velocity = [0.0, -1.0]
+velocity_jitter = [2.0, 1.6]
+gravity = 1.5
+area = [0.3, 0.3]
+scale = 0.6
+fade_out = 0.6
+glow = 0.8
+lit = false
+
+# Embers thrown out of the flames.
+[[placement]]
+effect = ["dragon_fire"]
+kind = "dragon_fire_embers"
+on = "impact"
+
+[[particle]]
+id = "frost_rime"
+glyphs = "·'*"
+colors = ["#f0f8ff", "#a8d0f4", "#5a80b8"]
+count = 1
+life = [0.42, 0.6]
+velocity = [0.0, 0.3]
+velocity_jitter = [0.4, 0.3]
+gravity = 0.4
+area = [0.4, 0.2]
+scale = 0.5
+fade_out = 0.7
+glow = 0.4
+lit = false
+
+# Rime settling and fading along the path as the head passes.
+[[placement]]
+effect = ["frost_ray"]
+kind = "frost_rime"
+on = "impact"
+
+[[particle]]
+id = "frost_crystals"
+glyphs = "·*'"
+colors = ["#f0f8ff", "#a8d0f4", "#5a80b8"]
+count = 1
+life = [0.56, 0.8]
+velocity = [0.0, 0.3]
+velocity_jitter = [0.8, 0.4]
+gravity = 0.3
+area = [0.4, 0.4]
+scale = 0.6
+fade_out = 0.7
+glow = 0.3
+lit = false
+
+# Frost crystals drifting down as it fades.
+[[placement]]
+effect = ["frost_burst"]
+kind = "frost_crystals"
+on = "linger"

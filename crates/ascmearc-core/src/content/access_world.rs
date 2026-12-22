@@ -2,10 +2,9 @@
 //! scenarios, time and sky, and the places that offer something.
 
 use super::{
-    Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightPreset, MoonDef, Offer,
-    OutcomeTable, OutcomeTables, Particles, Pieces, RoomEffectDef, RoomEffectId, RoomEffects,
-    ScenarioDef, SkyDef, Sounds, Spawning, TerrainId, Vault, VisionProfile, danger,
-    parse_branch_level, parse_instance,
+    Content, DangerRule, DungeonDef, LevelTemplate, LightPreset, MoonDef, Offer, OutcomeTable,
+    OutcomeTables, RoomEffectDef, RoomEffectId, RoomEffects, ScenarioDef, SkyDef, Spawning,
+    TerrainId, Vault, VisionProfile, danger, parse_branch_level, parse_instance,
 };
 use std::collections::BTreeSet;
 
@@ -337,22 +336,6 @@ impl Content {
         &self.sky
     }
 
-    /// The particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
-    pub fn particles(&self) -> &Particles {
-        &self.particles
-    }
-
-    /// The sounds, their limits, and the mix's numbers (`data/sounds/`): presentation only.
-    pub fn sounds(&self) -> &Sounds {
-        &self.sounds
-    }
-
-    /// The pieces, compiled and packed, with their limits and warnings (`music/`):
-    /// presentation only.
-    pub fn music(&self) -> &Pieces {
-        &self.music
-    }
-
     /// The effects of special rooms and how often generated levels get them
     /// (`data/room_effects/`; none without it).
     pub fn room_effects(&self) -> &RoomEffects {
@@ -365,29 +348,15 @@ impl Content {
 
     /// Every glyph content may display (for building the glyph atlas).
     pub fn glyphs(&self) -> BTreeSet<char> {
-        let terrain = self.terrain.iter().flat_map(|t| {
-            std::iter::once(t.glyph)
-                .chain(t.variants.iter().copied())
-                .chain(t.anim.iter().flat_map(|a| a.extra_glyphs()))
-        });
-        let creatures = self.creatures.iter().flat_map(|c| {
-            std::iter::once(c.glyph).chain(c.anim.iter().flat_map(|a| a.extra_glyphs()))
-        });
+        let terrain = (self.terrain.iter())
+            .flat_map(|t| std::iter::once(t.glyph).chain(t.variants.iter().copied()));
+        let creatures = self.creatures.iter().map(|c| c.glyph);
         let objects = (self.objects.iter()).flat_map(|o| std::iter::once(o.glyph).chain(o.missile));
-        // Every kind's glyphs, placed in data or not: the client places some itself.
-        let particles = (self.particles.kinds().iter()).flat_map(|k| k.glyphs.chars());
-        let effects = self.effects.iter().flat_map(EffectDef::glyphs);
         let traps = self.traps.iter().map(|t| t.glyph);
-        let title = self.title.glyphs();
-        let fire = self.fire_look.dab_glyphs.chars();
         terrain
             .chain(creatures)
             .chain(objects)
-            .chain(particles)
-            .chain(effects)
             .chain(traps)
-            .chain(title)
-            .chain(fire)
             .collect()
     }
 }

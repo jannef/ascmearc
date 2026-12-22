@@ -103,6 +103,10 @@ impl World {
         by: Option<ActorId>,
         events: &mut Vec<Event>,
     ) {
+        // Nothing comes over the dead player.
+        if id == self.state.player && self.state.death.is_some() {
+            return;
+        }
         // Immune by its type (an animated thing never bleeds), and a
         // wound's status (Bleeding) takes only where there is blood: never on the bloodless.
         let wound = self.content.status(status).wound.is_some();
@@ -192,7 +196,8 @@ impl World {
         };
         let by = actor.effects.get(status).and_then(|e| e.by);
         actor.edit(&self.content).effects.remove(status);
-        let hp = actor.hp.max(1);
+        // Past any shield (`shield.rs`): stone is no harm it can take.
+        let hp = actor.hp.max(1) + actor.shield_at(self.state.time).map_or(0, |s| s.hp);
         let when = self.state.time;
         self.hurt(
             id,
@@ -496,9 +501,9 @@ impl World {
     }
 
     /// `seconds` of game time from `start` pass for actor `id`: its effects tick and ease, it
-    /// heals and gets mana back, (the player) hungers, its stat damage mends, its diseases take their turns,
-    /// (the player) its stats get their daily check, and the food in its pack rots away, each at the moment it happens, until the time is up or it
-    /// dies.
+    /// heals and gets mana back, (the player) hungers, its stat damage mends, its diseases take
+    /// their turns, (the player) the dawn or their doom comes, and the food in its pack rots away,
+    /// each at the moment it happens, until the time is up or it dies.
     fn live(&mut self, id: ActorId, start: GameTime, seconds: u64, events: &mut Vec<Event>) {
         // Appraise's hourly look at what the player carries.
         if id == self.state.player {
@@ -522,7 +527,7 @@ impl World {
             let mana_rate = self.mana_rate(id);
             let hungrier = self.until_hungrier(id);
             let paces = self.resource_paces(id);
-            let stat_check = self.until_stat_check(id, now);
+            let dated = self.until_dawn_or_doom(id, now);
             // A hold's harm where its holder's attack names its own (`hold.rs`).
             let harms = self.hold_harms(id);
             // What never rots away from its pack (`untakeable.rs`).
@@ -549,7 +554,7 @@ impl World {
                 && crate::resource::until_next(&actor.rare().resources, &content, &paces)
                     .is_none_or(|r| r > left)
                 && birthday.is_none_or(|b| b >= left)
-                && stat_check.is_none_or(|c| c > left)
+                && dated.is_none_or(|c| c > left)
             {
                 heal(actor, left, rate);
                 mana::regain(actor, left, mana_rate);
@@ -569,8 +574,8 @@ impl World {
             if let Some(next) = disease::until_next(actor) {
                 step = step.min(next);
             }
-            // The daily stat check at 06:00 (`stat_training.rs`).
-            if let Some(c) = stat_check {
+            // The dawn, at 06:00 (`dawn.rs`), or the player's doom.
+            if let Some(c) = dated {
                 step = step.min(c.max(1));
             }
             if let Some(r) = rots {
@@ -657,7 +662,10 @@ impl World {
                         let drain = u64::from(def.mana_damage) * ticks;
                         let drain = i32::try_from(drain).unwrap_or(i32::MAX);
                         moment.drained = moment.drained.saturating_add(drain);
-                        moment.by.get_or_insert((e.status, e.by));
+                        // One that costs no hit points is no harm (Holy wrath, Ebbing).
+                        if cost > 0 {
+                            moment.by.get_or_insert((e.status, e.by));
+                        }
                     }
                     e.severity = e
                         .severity
@@ -701,7 +709,10 @@ impl World {
                 }
             }
             self.rot_pack(id, when);
-            self.daily_stat_check(id, when);
+            if self.profane_takes(id, when) {
+                return;
+            }
+            self.dawn(id, when);
         }
     }
 

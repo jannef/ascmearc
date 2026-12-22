@@ -283,8 +283,8 @@ mutter = { chance = 3, verb = "hums", lines = [
 
 # Old Tregear, master jeweller of the cutting floor. He teaches Jewelcraft for gold
 # (`train_skill`, world/people/service.rs), as Cēaptūn's smith Eadric teaches Metalcraft: offered only
-# while the player is untrained in it, and cheaper with the town's goodwill (none yet: Gimmwīc
-# gives no quests).
+# while the player is untrained in it, and cheaper with the town's goodwill (none: Gimmwīc
+# keeps none, data/towns/gimmwic.toml).
 [[dialogue]]
 npc = "tregear"
 register = "cornish"

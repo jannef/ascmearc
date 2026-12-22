@@ -37,8 +37,12 @@ done = "Thanks."
 
 /// The arena (kobolds, a kobold archer and shaman, giant rats), with both quests above active.
 fn arena() -> World {
+    arena_with(QUESTS)
+}
+
+fn arena_with(quests: &str) -> World {
     let content = scene("")
-        .file("data/quests/tag_test.toml", QUESTS)
+        .file("data/quests/tag_test.toml", quests)
         .content();
     let mut w = World::new(content, "arena", None).expect("run");
     w.state.quests = crate::test_support::quests(
@@ -150,6 +154,25 @@ fn a_member_killed_by_a_trap_or_another_does_not_count() {
     );
     assert_eq!(status(&w, "cull"), "0 / 150 killed.");
     assert_eq!(w.quests().kills().count(), 0, "nothing tallied");
+}
+
+/// A unique of the sort counts by its death at any hand, but toward a quest that names a place
+/// only as the others do: killed there, by the player.
+#[test]
+fn a_unique_member_counts_toward_a_place_only_when_killed_there() {
+    let quests = QUESTS.replace("trait:kobold", "trait:undead");
+    let mut w = arena_with(&quests);
+    // Dead, no matter where or of what.
+    w.state.quests.slay("demilich");
+    assert_eq!(status(&w, "cull"), "1 / 150 killed.");
+    assert_eq!(status(&w, "arena_cull"), "0 / 3 killed.");
+    // Killed by the player in the arena.
+    let (player, lich) = (w.player_id(), first(&w, "kobold"));
+    let demilich = w.content().creature_id("demilich").expect("demilich");
+    w.edit_actor(lich).expect("it").creature = demilich;
+    kill(&mut w, lich, Harm::Actor(player));
+    assert_eq!(status(&w, "cull"), "1 / 150 killed.");
+    assert_eq!(status(&w, "arena_cull"), "1 / 3 killed.");
 }
 
 #[test]

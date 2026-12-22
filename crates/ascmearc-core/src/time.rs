@@ -60,17 +60,22 @@ impl Duration {
     }
 
     /// In words for messages, a message (`messages/words.toml`) said in a line's `time` role:
-    /// `1 hour`, `2 hours and 30 minutes`, `45 seconds` (whole minutes only once it is a minute or
-    /// more). The language counts each unit (`hours`, `minutes`, `seconds`).
+    /// `1 hour`, `2 hours and 30 minutes`, `45 seconds`, `3 days and 5 hours` (whole minutes only
+    /// once it is a minute or more, whole hours once it is a day). The language counts each unit
+    /// (`days`, `hours`, `minutes`, `seconds`).
     pub fn spoken(self) -> Msg {
         let unit =
             |id, n: u64| Msg::new(id).role("n", Arg::Number(i64::try_from(n).unwrap_or(i64::MAX)));
-        let (hours, minutes) = (self.0 / HOUR, self.0 % HOUR / MINUTE);
-        match (hours, minutes) {
-            (0, 0) => unit(msg::words::SECONDS, self.0),
-            (0, m) => unit(msg::words::MINUTES, m),
-            (h, 0) => unit(msg::words::HOURS, h),
-            (h, m) => Msg::new(msg::words::HOURS_AND_MINUTES)
+        let (days, hours) = (self.0 / DAY, self.0 % DAY / HOUR);
+        match (days, hours, self.0 % HOUR / MINUTE) {
+            (0, 0, 0) => unit(msg::words::SECONDS, self.0),
+            (0, 0, m) => unit(msg::words::MINUTES, m),
+            (0, h, 0) => unit(msg::words::HOURS, h),
+            (d, 0, _) => unit(msg::words::DAYS, d),
+            (d, h, _) if d > 0 => Msg::new(msg::words::DAYS_AND_HOURS)
+                .role("days", unit(msg::words::DAYS, d))
+                .role("hours", unit(msg::words::HOURS, h)),
+            (_, h, m) => Msg::new(msg::words::HOURS_AND_MINUTES)
                 .role("hours", unit(msg::words::HOURS, h))
                 .role("minutes", unit(msg::words::MINUTES, m)),
         }
@@ -433,6 +438,11 @@ mod tests {
         assert_eq!(spoken(Duration::seconds(45)), "45 seconds");
         assert_eq!(spoken(Duration::seconds(61)), "1 minute");
         assert_eq!(spoken(Duration::ZERO), "0 seconds");
+        assert_eq!(spoken(Duration::hours(24)), "1 day");
+        assert_eq!(
+            spoken(Duration::minutes(53 * 60 + 59)),
+            "2 days and 5 hours"
+        );
     }
 
     #[test]

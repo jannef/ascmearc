@@ -12,8 +12,10 @@
 # and 12 at 100 is 10 at 94). The player sees their values and a bar of how big their next level-up
 # roll is (the Skills screen, `W`); the numbers here are rules and never shown in the game.
 #
-# Marks (ADOM-like): every use of a skill earns `attempt` marks (an attack, hit or miss), a
-# success `hit` more (a hit), scaled by
+# Marks (ADOM-like): a use of a skill that succeeds earns `attempt` and `hit` marks. A weapon skill
+# or a style learns only so: from a hit, and a style with a shield from an attack the shield
+# stops too. A miss teaches them nothing. An armour skill or a caster style earns `attempt` for a
+# use that does not succeed. All are scaled by
 # 100 + per_level x (the opponent's level - value / level_value, rounded down) percent, kept
 # within 0 and 100, and rounded to the nearest mark (halves up): fewer against weak opponents and
 # as the value rises, never more than the full marks against strong ones. What they come to is then
@@ -90,7 +92,7 @@ far = 5
 #             launcher     missile weapons name it; their shots train it
 #             thrown       every throw trains it (things only thrown, a rock, name it too)
 #             unarmed      bare hands and natural attacks
-#             shield_bash  bashing with a held shield (an ability)
+#             shield_bash  bashing with a held shield
 #             armour       an armour skill: worn pieces name it (`armour_skill`, objects/);
 #                          the attacks aimed at its wearer and the wearer's gestured casts
 #                          train it ([marks]); it gives only `max_dex`, `protection`, and
@@ -339,7 +341,7 @@ hinder = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
 
 # Fighting styles, after AD&D 2e's Complete Fighter's Handbook: skills
 # of how weapons are held and used, with the same values, marks, curves, and benefits as weapon
-# skills. Every attack the player makes in a style's configuration (a blow, a bash, a shot or a
+# skills. Every hit of the player's in a style's configuration (a blow, a bash, a shot or a
 # throw at someone) earns marks in the style as well as in the weapon's skill, and the style's
 # benefits add to the weapon skill's. A style also defines:
 #   grip     the configuration it is fought in: for blows, what the hands hold (which counts for

@@ -11,5 +11,5 @@ bg = "#0f2a24"
 walk_percent = 100
 landscape = "river"
 # Flowing, at map scale: the ripples run downstream along the legend arrows.
-anim = { kind = "flow", speed = 0.35, glint = 0.3 }
+flows = true
 stains = false

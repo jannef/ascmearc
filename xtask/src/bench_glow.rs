@@ -7,6 +7,7 @@
 //! `--content-dir` from a copy of `assets/`'s TOML under `target/xtask/bench-glow/`, so
 //! nothing of the bench ships.
 
+use crate::spell_glow::SpellGlow;
 use crate::{target_dir, workspace_root};
 use ascmearc_core::World;
 use ascmearc_core::action::parse_actions;
@@ -77,7 +78,7 @@ fn level() -> String {
 }
 
 /// Copies the TOML files under `from` to `to`, keeping the paths, and the music's ABC scores
-/// beside their performance files (`content/music/load.rs` refuses a performance without one).
+/// beside their performance files (`ascmearc-sfx`'s `files/music/load.rs` refuses a performance without one).
 fn copy_toml(from: &Path, to: &Path) -> Result<(), String> {
     let entries = std::fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))?;
     for entry in entries {
@@ -130,11 +131,12 @@ pub fn fixture() -> Result<(PathBuf, PathBuf), String> {
 /// The seen actors with a glowing status: the player, and every kobold in view.
 fn glowing(world: &World) -> usize {
     let view = world.perception();
-    let glow = view.content().spell_glow();
-    let player = view.own_effects().any(|s| glow.of(s).is_some());
+    let glow = SpellGlow::built_in();
+    let glows = |s| glow.of(&view.content().status(s).id).is_some();
+    let player = view.own_effects().any(glows);
     let others = (view.actors().iter())
         .filter(|a| a.kind != ActorKind::Player)
-        .filter(|a| view.effects_of(a.id).any(|s| glow.of(s).is_some()))
+        .filter(|a| view.effects_of(a.id).any(glows))
         .count();
     others + usize::from(player)
 }
@@ -142,6 +144,7 @@ fn glowing(world: &World) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ascmearc_core::content::SpellPurpose;
 
     // The hall is a level the game loads, every kobold in view and glowing, the player with both
     // kinds: fifty glows.
@@ -157,10 +160,12 @@ mod tests {
         }
         assert_eq!(glowing(&world), COLUMNS * ROWS + 1);
         let view = world.perception();
-        let glow = view.content().spell_glow();
-        let kinds: std::collections::BTreeSet<bool> = (view.own_effects())
-            .filter_map(|s| glow.of(s).map(|r| r.hex))
-            .collect();
-        assert_eq!(kinds.len(), 2, "the player has buffs and hexes");
+        let on_player = |kind: SpellPurpose| {
+            let mut laid = (view.content().spells().iter())
+                .filter(|s| s.kind == kind)
+                .filter_map(|s| s.effect.laid());
+            laid.any(|(status, _)| view.own_effects().any(|own| own == status))
+        };
+        assert!(on_player(SpellPurpose::Buff) && on_player(SpellPurpose::Hex));
     }
 }

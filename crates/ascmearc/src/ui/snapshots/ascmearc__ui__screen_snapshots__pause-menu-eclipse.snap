@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
- Time skips ahead 110 hours (dev).
+ Time skips ahead 4 days and 14 hours (dev).
 
 
                      ┌────────────────────────────────────────────────────────┐

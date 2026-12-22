@@ -1,9 +1,9 @@
 //! Which place the player is in (`docs/design/continuous-world.md` §3.2): on a dense
 //! level the level itself, on a chunked one the place of the chunk they stand in (its record,
 //! [`crate::world::LevelState::record_at`]). A move across a chunk line into another place (a
-//! step, a teleport, a shove) is an arrival there ([`World::cross_place`]): reach quests there are
-//! reached, its lines are said, and an escort home completes its quest, as on arriving on a level
-//! (`travel.rs`).
+//! step, a teleport, a shove) is an arrival there ([`World::cross_place`]): the first pays and meets
+//! the reach quests there ([`World::reach`]), its lines are said, and an escort home completes its
+//! quest, as on arriving on a level (`travel.rs`).
 
 use crate::geom::Pos;
 use crate::lang::Arg;
@@ -16,8 +16,13 @@ impl World {
     #[cold]
     pub(in crate::world) fn cross_place(&mut self, id: ActorId, from: Pos, to: Pos) {
         let level = self.state.current();
-        let place = level.record_at(to).id;
-        if place == level.record_at(from).id {
+        let (was, now) = (level.record_at(from), level.record_at(to));
+        let place = now.id;
+        if place == was.id {
+            // Another square of the same place (a town's outskirts), with a curse of its own.
+            if id == self.state.player && now.pervading != was.pervading {
+                self.pervade_line();
+            }
             return;
         }
         if id == self.state.player {
@@ -41,6 +46,10 @@ impl World {
         if let Some(key) = crate::content::data_line::arrival(&self.content, place) {
             self.say(crate::lang::data_line(Arg::said(key)));
         }
+        self.pervade_line();
+    }
+
+    fn pervade_line(&mut self) {
         if let Some(line) = pervade_line(&self.state, &self.content) {
             self.say(line);
         }

@@ -9,7 +9,7 @@ use super::music::Placed;
 use super::*;
 use crate::client::watch::Tracked;
 use crate::frontend::StreamCommand;
-use crate::test_support::CONTENT;
+use crate::test_support::GAME;
 use ascmearc_core::noise::Volume;
 use ascmearc_core::{Action, Dir};
 use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
@@ -20,14 +20,14 @@ const FRAME: f32 = 0.125;
 const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
 
 /// The tavern's set's number.
-fn tavern(content: &Content) -> u32 {
-    (content.music().all().iter())
+fn tavern(content: &GameContent) -> u32 {
+    (content.2.all().iter())
         .position(|p| p.id == "tavern_set")
         .expect("the set") as u32
 }
 
 /// A sound whose device is open and whose pieces are loaded, in a run.
-fn in_a_run(content: &Arc<Content>) -> Sound {
+fn in_a_run(content: &GameContent) -> Sound {
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
     sound.place = None;
@@ -36,7 +36,7 @@ fn in_a_run(content: &Arc<Content>) -> Sound {
 }
 
 /// The organ three cells right of the player and one down, in sight, the level begun at 0.
-fn beside(content: &Content) -> Placed {
+fn beside(content: &GameContent) -> Placed {
     Placed {
         piece: tavern(content),
         offset: (3, 1),
@@ -46,19 +46,15 @@ fn beside(content: &Content) -> Placed {
     }
 }
 
-fn frame(
-    sound: &mut Sound,
-    content: &Arc<Content>,
-    settings: &AudioSettings,
-) -> Vec<StreamCommand> {
+fn frame(sound: &mut Sound, content: &GameContent, settings: &AudioSettings) -> Vec<StreamCommand> {
     sound.frame(settings, content, &[], FRAME, false).streams
 }
 
 #[test]
 fn a_heard_performance_plays_in_slot_1_where_it_has_got_to_and_follows_the_player() {
-    let content = CONTENT.clone();
+    let content = GAME.clone();
     let settings = AudioSettings::default();
-    let mix = content.sounds().mix();
+    let mix = content.1.mix();
     let placed = mix.music.placed;
     let mut sound = in_a_run(&content);
     // Nothing heard: nothing said.
@@ -113,7 +109,7 @@ fn a_heard_performance_plays_in_slot_1_where_it_has_got_to_and_follows_the_playe
         seen: false,
         ..beside(&content)
     });
-    let clear = mix.heard.of(Volume::Clear);
+    let clear = world::heard(&mix.heard, Volume::Clear);
     assert_eq!(
         frame(&mut sound, &content, &settings),
         [
@@ -163,9 +159,9 @@ fn a_heard_performance_plays_in_slot_1_where_it_has_got_to_and_follows_the_playe
 
 #[test]
 fn the_death_screen_the_music_row_and_a_capture_stop_it_and_the_title_never_plays_in_a_run() {
-    let content = CONTENT.clone();
+    let content = GAME.clone();
     let settings = AudioSettings::default();
-    let music = content.sounds().mix().music;
+    let music = content.1.mix().music;
     let mut sound = in_a_run(&content);
     sound.placed = Some(beside(&content));
     // In a run, for long past the start delay: only the placed piece, in slot 1.
@@ -219,17 +215,17 @@ fn the_death_screen_the_music_row_and_a_capture_stop_it_and_the_title_never_play
 
 #[test]
 fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
-    let content = CONTENT.clone();
+    let content = GAME.clone();
     let settings = AudioSettings::default();
-    let fade = content.sounds().mix().music.placed.fade as f32;
-    let world = ascmearc_core::World::new(content.clone(), "ceaptun", None).expect("a run");
+    let fade = content.1.mix().music.placed.fade as f32;
+    let world = ascmearc_core::World::new(content.0.clone(), "ceaptun", None).expect("a run");
     let mut run = Tracked::new(crate::game::Game::from_world(world, "pip-1".into()));
     let mut sound = in_a_run(&content);
     let step = |sound: &mut Sound, run: &mut Tracked<crate::game::Game>, dir: Option<Dir>| {
         if let Some(dir) = dir {
             run.apply(&Action::Move(dir));
         }
-        sound.turn(Some(run), false);
+        sound.turn(Some(run), &content, false);
         sound.frame(&settings, &content, &[], FRAME, false).streams
     };
     let starts = |streams: &[StreamCommand]| {
@@ -294,7 +290,7 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
         } => Some(*value),
         _ => None,
     });
-    let expected = content.sounds().mix().heard.of(played.volume).lowpass;
+    let expected = world::heard(&content.1.mix().heard, played.volume).lowpass;
     assert_eq!(muffle, Some(expected.unwrap_or(0.0) as f32));
 }
 
@@ -321,12 +317,12 @@ fn altered(
 fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
     // In the inn, the set plays; the same run with the organist asleep on his stool (he
     // cannot play) stops it over the fade.
-    let content = CONTENT.clone();
+    let content = GAME.clone();
     let settings = AudioSettings::default();
-    let fade = content.sounds().mix().music.placed.fade as f32;
-    let world = ascmearc_core::World::new(content.clone(), "ceaptun", None).expect("a run");
+    let fade = content.1.mix().music.placed.fade as f32;
+    let world = ascmearc_core::World::new(content.0.clone(), "ceaptun", None).expect("a run");
     let inside = ascmearc_core::Pos::new(58, 4);
-    let organist = content.creature_id("organist").expect("an organist");
+    let organist = content.0.creature_id("organist").expect("an organist");
     let id = (world.ground_truth().1)
         .find(|a| a.creature == organist)
         .expect("the organist")
@@ -334,20 +330,41 @@ fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
     let mut sound = in_a_run(&content);
     let awake = altered(&world, inside, id, &Default::default());
     assert_eq!(awake.world.perception().played().len(), 1);
-    sound.turn(Some(&awake), false);
+    sound.turn(Some(&awake), &content, false);
     let streams = frame(&mut sound, &content, &settings);
     assert!(
         matches!(streams.first(), Some(StreamCommand::Play { slot: 1, .. })),
         "{streams:?}"
     );
-    let asleep = content.status_id("asleep").expect("a status");
+    let asleep = content.0.status_id("asleep").expect("a status");
     let mut effects = ascmearc_core::status::Effects::default();
-    effects.add(asleep, content.status(asleep), 1, None);
+    effects.add(asleep, content.0.status(asleep), 1, None);
     let asleep = altered(&world, inside, id, &effects);
     assert!(asleep.world.perception().played().is_empty());
-    sound.turn(Some(&asleep), false);
+    sound.turn(Some(&asleep), &content, false);
     assert_eq!(
         frame(&mut sound, &content, &settings),
         [StreamCommand::Stop { slot: 1, fade }]
     );
+}
+
+#[test]
+fn a_performer_no_cue_names_is_silent() {
+    let cues = include_str!("../../../../assets/music/cues.toml");
+    let (places, _) = (cues.split_once("[[cue]]\nperformer")).expect("a performer");
+    let mut files = ascmearc_assets::files();
+    files.insert("music/cues.toml", places);
+    let content = GameContent::load(&files).expect("loads");
+    let world = ascmearc_core::World::new(content.0.clone(), "ceaptun", None).expect("a run");
+    let mut game = crate::game::Game::from_world(world, "pip-1".into());
+    // Up the road to the inn's row, then along it to the inn.
+    for _ in 0..40 {
+        if !game.world.perception().played().is_empty() {
+            break;
+        }
+        let north = game.world.player_pos().y > 10;
+        game.apply(&Action::Move(if north { Dir::N } else { Dir::E }));
+    }
+    assert_eq!(game.world.perception().played().len(), 1);
+    assert_eq!(super::music::heard(&game, &content.2, 0.0), None);
 }

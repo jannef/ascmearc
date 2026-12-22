@@ -5,7 +5,6 @@
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
 use crate::content::Trait;
-use crate::skills::Trained;
 use crate::test_support::scene;
 use crate::world::*;
 
@@ -68,24 +67,6 @@ pub(super) fn lull(w: &mut World, id: ActorId) {
     actor.edit(&content).effects.add(asleep, &def, 1, None);
 }
 
-/// The player trained in `skill` to `value`.
-pub(in crate::world) fn train(w: &mut World, skill: &str, value: u16) {
-    let id = w.content().skill_id(skill).expect("skill");
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<(crate::skills::SkillId, Trained)> =
-        skills.iter().filter(|(s, _)| *s != id).collect();
-    all.push((
-        id,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
-}
-
 /// The player's blow at `target` with a ×`crit` critical, as sure to hit as it can be and a
 /// critical whenever it hits (`sure`) or threatening on every hit (not `sure`): how it struck.
 fn blow(w: &mut World, target: ActorId, sure: bool, crit: u8) -> Strike {
@@ -96,13 +77,7 @@ fn blow(w: &mut World, target: ActorId, sure: bool, crit: u8) -> Strike {
     profile.threat = 2;
     profile.crit = crit;
     let mut events = Vec::new();
-    w.attack_with(
-        player,
-        target,
-        AttackKind::Melee,
-        Some(profile),
-        &mut events,
-    );
+    w.attack_with(player, target, AttackKind::Melee, profile, &mut events);
     w.state.actors.get_mut(&target).expect("still there").hp = 10_000;
     (events.iter())
         .find_map(|e| match e {

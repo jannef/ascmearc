@@ -41,16 +41,14 @@ use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::ui::presentation::{MapPresentation, Shared};
 use crate::ui::{DevOverlays, LastTarget, MenuChoice, ScreenStack};
-use ascmearc_core::content::Content;
 use capture::Capture;
 use queue::Queue;
-use std::sync::Arc;
 use watch::{Seen, Tracked};
 
 /// What a client starts with: what was loaded before there was one, since a failure there
 /// ends the process with a message and no window (`startup.rs`).
 pub(crate) struct Start {
-    pub content: Arc<Content>,
+    pub content: GameContent,
     pub settings_store: SettingsStore,
     pub settings: Settings,
     pub bindings: Bindings,
@@ -158,7 +156,7 @@ impl Client {
         // The atlas's characters, so that the font holds what it draws (the content's glyphs).
         let chars = crate::render::atlas::glyph_set(start.content.glyphs());
         let font = Font::of(&chars).expect("the bundled font is valid");
-        let quality = (start.content.particles().limits()).quality(start.settings.graphics_quality);
+        let quality = (start.content.3.particles.limits()).quality(start.settings.graphics_quality);
         let mut client = Self {
             args: args.clone(),
             capture: Capture::from_args(args),
@@ -168,7 +166,7 @@ impl Client {
             reduced_effects: args.reduced_effects,
             machine: quality::Machine::default(),
             motion: pace::Motion::default(),
-            content: GameContent(start.content).into(),
+            content: start.content.into(),
             run: start.run.map(Tracked::new),
             saving: Saving::default(),
             saves,
@@ -251,7 +249,7 @@ impl Client {
             Some(capture) => capture.step(self.frames, self.rendering.visual.seconds, dt),
             None => dt,
         };
-        let quality = (self.content.0.particles().limits()).quality(self.settings.graphics_quality);
+        let quality = (self.content.3.particles.limits()).quality(self.settings.graphics_quality);
         (self.rendering).begin_frame(dt, self.reduced_effects, &self.settings, &quality);
         self.map.begin();
         self.begin();
@@ -300,7 +298,7 @@ impl Client {
 
         // The presentation, which reads the result: the map's, then the UI's draw over the map
         // as this frame placed it; and the layers are packed.
-        let shared = Shared::of(&self.rendering, &self.console);
+        let shared = Shared::of(&self.rendering, &self.console, &self.content.3);
         match &self.run {
             // Behind the death screen: the world turns to a paper map and burns away.
             Some(run) if self.screens.shows_death() => {
@@ -314,16 +312,16 @@ impl Client {
             None => (self.map).present_title(&self.content, &self.settings, shared),
         }
         self.draw();
-        let shared = Shared::of(&self.rendering, &self.console);
+        let shared = Shared::of(&self.rendering, &self.console, &self.content.3);
         let light = self.map.pack_light(resend);
         let light_params = self.map.light_params();
         let burn = self.map.pack_burn(resend);
         let glow = self.map.pack_glow(resend, shared);
-        let shape = (self.map).shape_light(&self.content.0, self.run.as_ref());
+        let shape = (self.map.shape_tilt(shared), self.content.3.shape_light);
         let glyphs = self.map.pack_glyphs(resend, shared, shape.1.lean);
         let dim = self.map.dim();
-        let (settings, content, run) = (&self.settings, &self.content, self.run.as_ref());
-        let particles = (self.map).pack_particles(resend, shared, settings, content, run, dim);
+        let (settings, content) = (&self.settings, &self.content);
+        let particles = (self.map).pack_particles(resend, shared, settings, content, dim);
         // The menu's window as frosted glass over the title scene, and the death
         // screen's and the end screen's over the world where the run ended.
         let effects = &self.rendering.effects;
@@ -349,7 +347,7 @@ impl Client {
         let (time, effects) = (self.rendering.visual.seconds, self.rendering.effects);
         let (tints, fading) = self.map.pack_tints(effects.screen_fades, time);
         let scale = self.rendering.layout.scale;
-        let warp = (self.map).pack_warp(self.run.as_ref(), &effects, time, scale);
+        let warp = (self.map).pack_warp(self.run.as_ref(), &self.content.3, &effects, time, scale);
         // Before the capture is asked for: the last capture's frame is quiet too.
         let audio = self.audio(dt);
         let mut frame = Frame {
@@ -399,7 +397,7 @@ impl Client {
     }
 
     /// How long the host may wait for the next `frame` if nothing happens (`Frame::wait`), so
-    /// that the window draws at the frame pace the graphics quality takes (`data/pace.toml`),
+    /// that the window draws at the frame pace the graphics quality takes (`data/looks/pace.toml`),
     /// not at the display's rate. Over a run, a frame of the pace's `frames` while anything in
     /// it moves, of its `still` while nothing does (`pace.rs`): from the start of this frame,
     /// which is where the host counts the wait from (`fading`: the frame's tints fade). On a
@@ -414,7 +412,7 @@ impl Client {
         let run = self.map.shows_run();
         let moves = self.motion.moves(frame, fading, run);
         let (quality, effects) = (self.settings.graphics_quality, &self.rendering.effects);
-        let (pace, time) = (self.content.0.pace(), self.rendering.visual.seconds);
+        let (pace, time) = (&self.content.3.pace, self.rendering.visual.seconds);
         let still = if run {
             Some(
                 1.0 / if moves {
@@ -424,7 +422,7 @@ impl Client {
                 },
             )
         } else if frame.post.tints.is_empty() && frame.post.warp.is_none() {
-            let rate = crate::ui::title_frame_rate(self.content.0.title(), pace, quality, effects);
+            let rate = crate::ui::title_frame_rate(&self.content.3.title, pace, quality, effects);
             self.map.still_for(time, rate)
         } else {
             None
@@ -445,8 +443,12 @@ impl Client {
         let acts: Vec<crate::audio::Ui> = self.ui.read().copied().collect();
         let death = self.screens.shows_death();
         (self.sound).place(self.run.is_some(), death);
-        (self.sound).turn(self.run.as_ref(), self.rendering.effects.motion);
-        let (settings, content) = (&self.settings.audio, &self.content.0);
+        (self.sound).turn(
+            self.run.as_ref(),
+            &self.content,
+            self.rendering.effects.motion,
+        );
+        let (settings, content) = (&self.settings.audio, &*self.content);
         (self.sound).frame(settings, content, &acts, dt, quiet)
     }
 
@@ -503,7 +505,7 @@ mod tests {
     use crate::render::color::LinearRgba;
     use crate::settings::GraphicsQuality;
     use crate::settings::mods::Mods;
-    use crate::test_support::CONTENT;
+    use crate::test_support::{CONTENT, GAME};
     use crate::ui::ScreenName;
     use clap::Parser;
     use glam::Vec2;
@@ -609,7 +611,7 @@ mod tests {
             "x Enter",
         ]);
         let start = Start {
-            content: CONTENT.clone(),
+            content: GAME.clone(),
             settings_store: SettingsStore::default(),
             settings: Settings::default(),
             bindings: Bindings::default(),
@@ -674,7 +676,7 @@ mod tests {
         let start = |flags: &[&str]| {
             let args = args(flags);
             let start = Start {
-                content: CONTENT.clone(),
+                content: GAME.clone(),
                 settings_store: SettingsStore::default(),
                 settings: Settings::default(),
                 bindings: Bindings::default(),
@@ -885,7 +887,7 @@ mod tests {
     #[test]
     fn the_particles_cross_once_and_time_alone_sends_none_again() {
         use crate::frontend::particles::EMITTER_FIELD;
-        use ascmearc_core::content::MaskSet;
+        use crate::looks::MaskSet;
         let mut world = ascmearc_core::World::new(CONTENT.clone(), "forest", None).expect("a run");
         let actions = ascmearc_core::action::parse_actions("skip:330m weather:heavy");
         for action in actions.expect("actions") {
@@ -899,7 +901,7 @@ mod tests {
         };
         let first = client.frame(&[resized], 0.0);
         let kinds = first.particles.kinds.expect("the kinds table");
-        assert_eq!(kinds.len(), CONTENT.particles().kinds().len());
+        assert_eq!(kinds.len(), GAME.3.particles.kinds().len());
         let emitters = first.particles.emitters.expect("the emitters");
         let fields = emitters.iter().filter(|e| e.flags & EMITTER_FIELD != 0);
         // The motes in the light's row too: it spawns only on roofed cells, of which there are
@@ -961,7 +963,7 @@ mod tests {
         let first = client.frame(&[resized], 0.0);
         assert!(!first.particles.emitters.expect("the emitters").is_empty());
         assert_eq!(first.particles.params.chain_depth, 3, "Max: the content's");
-        let limits = *CONTENT.particles().limits();
+        let limits = *GAME.3.particles.limits();
         for quality in [GraphicsQuality::Medium, GraphicsQuality::Low] {
             client.settings.graphics_quality = quality;
             let frame = client.frame(&[], 0.0);
@@ -1559,7 +1561,7 @@ mod tests {
     fn a_run_is_drawn_at_the_frame_pace_and_at_still_when_nothing_moves() {
         use crate::settings::{EffectSwitches, GraphicsQuality};
         use std::time::Duration;
-        let pace = *CONTENT.pace();
+        let pace = GAME.3.pace;
         let every = |rate: f32| Duration::from_secs_f32(1.0 / rate);
         let resized = InputEvent::Resized {
             size: [1280, 720],
@@ -1604,7 +1606,7 @@ mod tests {
     #[test]
     fn heat_haze_keeps_a_run_at_the_frame_pace_until_it_is_switched_off() {
         use crate::settings::EffectSwitches;
-        let pace = *CONTENT.pace();
+        let pace = GAME.3.pace;
         let every = |rate: f32| std::time::Duration::from_secs_f32(1.0 / rate);
         let mut client = client();
         let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
@@ -1632,7 +1634,7 @@ mod tests {
     fn an_easing_exposure_keeps_a_still_run_at_the_frame_pace() {
         use crate::settings::{EffectSwitches, GraphicsQuality};
         use std::time::Duration;
-        let pace = *CONTENT.pace();
+        let pace = GAME.3.pace;
         let every = |rate: f32| Duration::from_secs_f32(1.0 / rate);
         let (frames, still) = (every(pace.frames(GraphicsQuality::Max)), every(pace.still));
         let mut client = client();

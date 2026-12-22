@@ -7,9 +7,8 @@ use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile, Strike};
 use crate::dice::Dice;
 use crate::skills::Use;
-use crate::test_support::scene;
+use crate::test_support::{kobold_at, learn, level_to_spent, scene, showcase_caster};
 use crate::world::magic::cast_tests::cast_at;
-use crate::world::magic::caster_tests::{kobold, reach, world_with};
 use crate::world::*;
 
 /// `attacker`'s blow as sure to hit as it can be, of no dice and `bonus` a roll, threatening
@@ -34,7 +33,7 @@ fn harm(w: &mut World, (attacker, target): (ActorId, ActorId), profile: Profile)
         attacker,
         target,
         AttackKind::Melee,
-        Some(profile),
+        profile,
         &mut Vec::new(),
     );
     let after = w.state.actors.get(&target).map_or(0, |a| a.hp);
@@ -221,7 +220,7 @@ fn every_blow_of_a_multi_attack_keeps_what_its_first_found() {
     let player = base.state.player;
     let mut outside = base.clone();
     let mut inside = base.clone();
-    inside.open_sequence(player, goblin, true);
+    inside.open_sequence(player, goblin);
     assert_eq!(
         inside.sequence_unaware(player, goblin),
         None,
@@ -243,7 +242,7 @@ fn every_blow_of_a_multi_attack_keeps_what_its_first_found() {
     // A blow's own sequence (an attack's first) asks and holds it.
     let mut w = base.clone();
     lull(&mut w, goblin);
-    w.open_sequence(player, goblin, true);
+    w.open_sequence(player, goblin);
     harm(
         &mut w,
         (player, goblin),
@@ -357,11 +356,11 @@ fn a_sneak_attack_that_hits_marks_dexterity_and_draws_nothing() {
     let mut w = world();
     let player = w.state.player;
     assert!(w.trains(Use::SneakAttack), "Dexterity trains on it");
-    let hit = Some(Blow {
+    let hit = Blow {
         strike: Strike::Hit { critical: false },
         damage: 2,
         kind: None,
-    });
+    };
     let gameplay = crate::test_support::draws(&w);
     let training = w.state.training.clone();
     for _ in 0..40 {
@@ -372,7 +371,7 @@ fn a_sneak_attack_that_hits_marks_dexterity_and_draws_nothing() {
     // A seen blow, or a miss, marks nothing.
     let training = w.state.training.clone();
     w.ambushed((player, player), false, hit);
-    w.ambushed((player, player), true, Some(Blow::missed(None)));
+    w.ambushed((player, player), true, Blow::missed(None));
     assert_eq!(w.state.training, training);
 }
 
@@ -387,10 +386,10 @@ fn a_spell_that_rolls_to_hit_sneak_attacks_as_a_shot_does() {
              shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n",
         )
         .content();
-    let mut base = world_with(content, "wizard");
-    reach(&mut base, 18);
-    crate::world::magic::caster_tests::learn(&mut base, "arcane_bolt");
-    let target = kobold(&mut base, 3, 10_000);
+    let mut base = showcase_caster(content, "wizard");
+    level_to_spent(&mut base, 18);
+    learn(&mut base, "arcane_bolt");
+    let target = kobold_at(&mut base, (3, 0), 10_000);
     // The bolt at the sleeping kobold `dx` cells off, rigged to hit with a 21 (no threat): its
     // 3d6 are rolled twice six cells off, once seven off (beyond the reach), and twice again
     // seven off with Long reach. The same draws: the second roll comes on top of the first.

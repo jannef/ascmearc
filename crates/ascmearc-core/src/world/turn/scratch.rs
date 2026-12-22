@@ -2,12 +2,14 @@
 //! each group is made anew whole (`World::after_action` for the action's and the blow's, as a
 //! world is made or loaded for the counts), so no field outlives its group by being forgotten.
 
+use crate::action::Event;
 use crate::lang::Msg;
 use crate::world::combat::{gather, trample, weapon_active};
 use crate::world::levels::encounter;
 use crate::world::people::talk::Mutter;
 use crate::world::turn::stepwise::Pending;
 use crate::world::{Actor, ActorId};
+use std::collections::BTreeMap;
 
 /// The long action under way: what its turns do beyond a wait's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -27,6 +29,12 @@ pub(in crate::world) enum Long {
 pub(in crate::world) struct ActionState {
     /// Creatures that died, as they were: what they did is said when it is perceived.
     pub fallen: Vec<Actor>,
+    /// Those whose death was said as it happened, with the blow that dealt it: perception says
+    /// every other one the player sees.
+    pub told: Vec<ActorId>,
+    /// The player's death ([`Event::Died`]): kept apart, for the blow that brought it on may keep
+    /// none of its events. Perceived, and said, last.
+    pub death: Option<Event>,
     /// What the player's kills earned them: said after the attack's own messages.
     pub news: Vec<Msg>,
     /// Notes the action earned: said after its own messages and the news, as notes that do not
@@ -41,6 +49,9 @@ pub(in crate::world) struct ActionState {
     /// Lines muttered during the turn: said when perception runs, if the player heard them.
     pub mutters: Vec<Mutter>,
     pub long: Long,
+    /// The creatures whose last turn in a rest was paid for ahead, many times over
+    /// (`World::pays_ahead`), and what one action of it costs.
+    pub ahead: BTreeMap<ActorId, i64>,
     /// Whether a stretch of a long action is under way (`World::keep_stretch`), as for any
     /// long action (a dig, a study): the notes logged meanwhile are
     /// [`crate::lang::Entry::passing`].
@@ -65,6 +76,8 @@ pub(in crate::world) struct ActionState {
     pub chain: trample::Chain,
     /// What an overworld encounter has under way (`encounter.rs`).
     pub encounter: encounter::Underway,
+    /// [`crate::action::Outcome::fallbacks`].
+    pub fallbacks: Vec<(String, u64)>,
 }
 
 /// What one blow is struck with beyond its arguments, set as it begins and taken or cleared as

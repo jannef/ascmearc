@@ -13,222 +13,23 @@ use super::TEXT_DIM;
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press};
 use super::screens::{ScreenAction, ScreenName};
+use super::scroll::Scroll;
 use super::text::{self, UiText, settings_screen as T, ui, ui_with};
-use crate::frontend::Speakers;
+use crate::looks::{DrawnLight, ParticleLimits, QualityLimits};
 use crate::render::console::Console;
-use crate::settings::audio::{self, AudioSettings};
 use crate::settings::fixed::{self, PageKey};
 use crate::settings::graphics_quality;
 use crate::settings::multisampling::{self, Multisampling};
+use crate::settings::table::{Kind, Lock, SETTINGS, Setting, step};
 use crate::settings::{
-    DEFAULT_LANGUAGE, EffectSwitches, MAX_FONT_PX, MIN_FONT_PX, QualitySource, Settings,
+    DEFAULT_LANGUAGE, GraphicsQuality, MAX_FONT_PX, MIN_FONT_PX, QualitySource, Settings,
 };
-use ascmearc_core::content::{DrawnLight, ParticleLimits, QualityLimits};
 use ascmearc_core::lang::Arg;
-use ascmearc_music::Quality;
-
-/// One per-effect switch, listed under the reduced-effects preset.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Effect {
-    GlyphAnimation,
-    Flicker,
-    Motion,
-    Glow,
-    Distortion,
-    Particles,
-    /// Information as much as an effect: reduced effects only stills it.
-    SpellGlow,
-    ScreenFades,
-    ScreenShake,
-    Weather,
-    /// Not an effect of the preset: reduced effects leaves it as it is.
-    Blood,
-}
-
-impl Effect {
-    fn label(self) -> UiText {
-        match self {
-            Effect::GlyphAnimation => T::EFFECT_GLYPH_ANIMATION,
-            Effect::Flicker => T::EFFECT_FLICKER,
-            Effect::Motion => T::EFFECT_MOTION,
-            Effect::Glow => T::EFFECT_GLOW,
-            Effect::Distortion => T::EFFECT_DISTORTION,
-            Effect::Particles => T::EFFECT_PARTICLES,
-            Effect::SpellGlow => T::EFFECT_SPELL_GLOW,
-            Effect::ScreenFades => T::EFFECT_SCREEN_FADES,
-            Effect::ScreenShake => T::EFFECT_SCREEN_SHAKE,
-            Effect::Weather => T::EFFECT_WEATHER,
-            Effect::Blood => T::EFFECT_BLOOD,
-        }
-    }
-
-    fn help(self) -> UiText {
-        match self {
-            Effect::GlyphAnimation => T::EFFECT_GLYPH_ANIMATION_HELP,
-            Effect::Flicker => T::EFFECT_FLICKER_HELP,
-            Effect::Motion => T::EFFECT_MOTION_HELP,
-            Effect::Glow => T::EFFECT_GLOW_HELP,
-            Effect::Distortion => T::EFFECT_DISTORTION_HELP,
-            Effect::Particles => T::EFFECT_PARTICLES_HELP,
-            Effect::SpellGlow => T::EFFECT_SPELL_GLOW_HELP,
-            Effect::ScreenFades => T::EFFECT_SCREEN_FADES_HELP,
-            Effect::ScreenShake => T::EFFECT_SCREEN_SHAKE_HELP,
-            Effect::Weather => T::EFFECT_WEATHER_HELP,
-            Effect::Blood => T::EFFECT_BLOOD_HELP,
-        }
-    }
-
-    fn switch(self, e: &mut EffectSwitches) -> &mut bool {
-        match self {
-            Effect::GlyphAnimation => &mut e.glyph_animation,
-            Effect::Flicker => &mut e.flicker,
-            Effect::Motion => &mut e.motion,
-            Effect::Glow => &mut e.glow,
-            Effect::Distortion => &mut e.distortion,
-            Effect::Particles => &mut e.particles,
-            Effect::SpellGlow => &mut e.spell_glow,
-            Effect::ScreenFades => &mut e.screen_fades,
-            Effect::ScreenShake => &mut e.screen_shake,
-            Effect::Weather => &mut e.weather,
-            Effect::Blood => &mut e.blood,
-        }
-    }
-
-    /// Whether the reduced-effects preset turns it off.
-    fn in_preset(self) -> bool {
-        !matches!(self, Effect::Blood | Effect::SpellGlow)
-    }
-}
-
-/// One row of the Sound group (`settings/audio.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Audio {
-    Sound,
-    Master,
-    Interface,
-    Game,
-    Alerts,
-    Music,
-    MusicQuality,
-    MuteUnfocused,
-    Speakers,
-    Reduced,
-}
-
-impl Audio {
-    fn label(self) -> UiText {
-        match self {
-            Audio::Sound => T::AUDIO_SOUND,
-            Audio::Master => T::AUDIO_MASTER,
-            Audio::Interface => T::AUDIO_INTERFACE,
-            Audio::Game => T::AUDIO_GAME,
-            Audio::Alerts => T::AUDIO_ALERTS,
-            Audio::Music => T::AUDIO_MUSIC,
-            Audio::MusicQuality => T::AUDIO_MUSIC_QUALITY,
-            Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED,
-            Audio::Speakers => T::AUDIO_SPEAKERS,
-            Audio::Reduced => T::AUDIO_REDUCED,
-        }
-    }
-
-    fn help(self) -> UiText {
-        match self {
-            Audio::Sound => T::AUDIO_SOUND_HELP,
-            Audio::Master => T::AUDIO_MASTER_HELP,
-            Audio::Interface => T::AUDIO_INTERFACE_HELP,
-            Audio::Game => T::AUDIO_GAME_HELP,
-            Audio::Alerts => T::AUDIO_ALERTS_HELP,
-            Audio::Music => T::AUDIO_MUSIC_HELP,
-            // On a page the worker plays the highest tier that fits its memory.
-            Audio::MusicQuality if cfg!(target_arch = "wasm32") => T::AUDIO_MUSIC_QUALITY_WEB_HELP,
-            Audio::MusicQuality => T::AUDIO_MUSIC_QUALITY_HELP,
-            Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED_HELP,
-            Audio::Speakers => T::AUDIO_SPEAKERS_HELP,
-            Audio::Reduced => T::AUDIO_REDUCED_HELP,
-        }
-    }
-
-    /// A volume row's percent.
-    fn percent(self, a: &mut AudioSettings) -> Option<&mut u8> {
-        match self {
-            Audio::Master => Some(&mut a.master),
-            Audio::Interface => Some(&mut a.interface),
-            Audio::Game => Some(&mut a.game),
-            Audio::Alerts => Some(&mut a.alerts),
-            Audio::Music => Some(&mut a.music),
-            _ => None,
-        }
-    }
-
-    /// A switch row's switch.
-    fn switch(self, a: &mut AudioSettings) -> Option<&mut bool> {
-        match self {
-            Audio::Sound => Some(&mut a.sound),
-            Audio::MuteUnfocused => Some(&mut a.mute_unfocused),
-            Audio::Reduced => Some(&mut a.reduced),
-            _ => None,
-        }
-    }
-
-    /// Left and right (`step` −1 or 1): a volume moves a step, the speakers and the music
-    /// quality cycle, a switch flips. Enter (`step` 0) flips a switch and steps a choice on.
-    fn change(self, a: &mut AudioSettings, step: i32) {
-        if let Some(percent) = self.percent(a) {
-            *percent = audio::stepped(*percent, step);
-        } else if let Some(on) = self.switch(a) {
-            *on = !*on;
-        } else if self == Audio::MusicQuality {
-            a.music_quality = audio::next_quality(a.music_quality, step < 0);
-        } else {
-            a.speakers = audio::next_speakers(a.speakers, step < 0);
-        }
-    }
-
-    fn value(self, a: &AudioSettings) -> String {
-        let mut a = *a;
-        if let Some(&mut percent) = self.percent(&mut a) {
-            let percent = Arg::Number(i64::from(percent));
-            return ui_with(T::AUDIO_PERCENT, &[("percent", percent)]);
-        }
-        if let Some(&mut on) = self.switch(&mut a) {
-            return ui(if on { T::ON } else { T::OFF });
-        }
-        if self == Audio::MusicQuality {
-            return quality_label(a.music_quality);
-        }
-        speakers_label(a.speakers)
-    }
-}
-
-/// The Music quality row's value.
-fn quality_label(quality: Quality) -> String {
-    ui(match quality {
-        Quality::Auto => T::AUDIO_QUALITY_AUTO,
-        Quality::Tier(0) => T::AUDIO_QUALITY_LOW,
-        Quality::Tier(1) => T::AUDIO_QUALITY_MEDIUM,
-        Quality::Tier(2) => T::AUDIO_QUALITY_HIGH,
-        Quality::Tier(_) => T::AUDIO_QUALITY_MAX,
-    })
-}
-
-/// The Speakers row's value: `Auto` and `Mono` are words; the layouts' names are the same in
-/// every language.
-fn speakers_label(speakers: Speakers) -> String {
-    match speakers {
-        Speakers::Auto => ui(T::AUDIO_SPEAKERS_AUTO),
-        Speakers::Mono => ui(T::AUDIO_SPEAKERS_MONO),
-        // lang: label a layout's name, written alike in every language
-        Speakers::Stereo => "Stereo".into(),
-        // lang: label a layout's name, written alike in every language
-        Speakers::Quad => "Quad".into(),
-        other => audio::speakers_id(other).into(),
-    }
-}
 
 /// A page of the settings: Settings opens on the list of them, and each holds a group
 /// of rows; Controls is a screen of its own, opened from the list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Page {
+pub enum Page {
     Controls,
     /// Font size, the graphics quality, the color palette.
     Graphics,
@@ -270,15 +71,17 @@ impl Page {
         }
     }
 
-    /// The page's rows, Back last; none for Controls, a screen of its own.
-    fn rows(self) -> &'static [Row] {
-        match self {
-            Page::Controls => &[],
-            Page::Graphics => GRAPHICS,
-            Page::Effects => EFFECTS,
-            Page::Sound => SOUND,
-            Page::Language => LANGUAGE,
-        }
+    /// The page's rows: those written out, its settings of the table, and Back.
+    fn rows(self) -> Vec<Row> {
+        let own: &[Row] = match self {
+            Page::Graphics => &[Row::FontSize, Row::GraphicsQuality, Row::Multisampling],
+            Page::Language => &[Row::Language],
+            _ => &[],
+        };
+        let settings = (SETTINGS.iter().filter(|s| s.page == self)).map(Row::Setting);
+        (own.iter().copied().chain(settings))
+            .chain([Row::Back])
+            .collect()
     }
 
     /// The page's number key, 1 for the first.
@@ -287,7 +90,7 @@ impl Page {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Row {
     /// A page, on the list: Enter (or its number) opens it.
     Page(Page),
@@ -297,18 +100,9 @@ enum Row {
     /// Off, 2×, 4×, of those the adapter offers (`settings/multisampling.rs`): not under the
     /// preset.
     Multisampling,
-    ReducedEffects,
-    Effect(Effect),
-    /// Reduce motion sickness: the effects that move the whole view off
-    /// (`EffectSwitches::view_motion`). A setting of its own, not under the preset.
-    MotionSickness,
-    /// Basic or dynamic light: under the preset, which forces basic.
-    Lighting,
-    Palette,
-    Clock,
-    Temperature,
     Language,
-    Audio(Audio),
+    /// A setting of the table.
+    Setting(&'static Setting),
     Files,
     Reset,
     /// On the list, closes Settings; on a page, back to the list.
@@ -316,42 +110,35 @@ enum Row {
 }
 
 impl Row {
-    /// Whether the row is one of the reduced-effects preset's: while the preset is on it is
-    /// greyed out and the cursor passes it by, its own value kept for when the preset is off.
-    fn under_preset(self) -> bool {
-        match self {
-            Row::Effect(e) => e.in_preset(),
-            Row::Lighting => true,
-            _ => false,
-        }
-    }
-
-    /// Whether the row is one of the Sound group's under the Sound switch: while sound is off
-    /// nothing plays, so it is locked as the preset's rows are, its value kept.
-    fn under_sound(self) -> bool {
-        matches!(self, Row::Audio(a) if a != Audio::Sound)
-    }
-
     /// Whether the graphics quality's row (`drawn`) leaves the row's pass undrawn, whatever
     /// the switch says.
     fn undrawn(self, drawn: &QualityLimits) -> bool {
-        match self {
+        let Row::Setting(setting) = self else {
+            return false;
+        };
+        match setting.path {
             // Flat light is steady.
-            Row::Effect(Effect::Flicker) => drawn.light == DrawnLight::Flat,
-            Row::Effect(Effect::Glow) => !drawn.glow,
-            Row::Effect(Effect::Distortion) => !drawn.distortion,
-            Row::Lighting => drawn.light < DrawnLight::Dynamic,
+            ["effects", "flicker"] => drawn.light == DrawnLight::Flat,
+            ["effects", "glow"] => !drawn.glow,
+            ["effects", "distortion"] => !drawn.distortion,
+            ["lighting"] => drawn.light < DrawnLight::Dynamic,
             _ => false,
         }
     }
 
-    /// Whether the row cannot be chosen now: one of the preset's with the preset on, one the
-    /// graphics quality leaves undrawn (its row of `limits`), or one under the Sound switch
-    /// with sound off.
+    /// Whether the row cannot be chosen now, its own value kept: the cursor passes it by, and it
+    /// is greyed out. The preset or the Sound switch locks it ([`Lock`]), or the graphics quality
+    /// leaves it undrawn (its row of `limits`).
     fn locked(self, settings: &Settings, limits: &ParticleLimits) -> bool {
-        (settings.reduced_effects && self.under_preset())
-            || self.undrawn(&limits.quality(settings.graphics_quality))
-            || (!settings.audio.sound && self.under_sound())
+        let switched = match self {
+            Row::Setting(setting) => match setting.lock {
+                Lock::Never => false,
+                Lock::Preset => settings.reduced_effects,
+                Lock::Sound => !settings.audio.sound,
+            },
+            _ => false,
+        };
+        switched || self.undrawn(&limits.quality(settings.graphics_quality))
     }
 
     /// One of the rows that act rather than set (a blank line goes before the first).
@@ -360,8 +147,7 @@ impl Row {
     }
 }
 
-/// The list Settings opens on: the pages, then the actions. Each list is a slice in screen
-/// order: a new row goes next to its group, never at the end.
+/// The list Settings opens on: the pages, then the actions.
 const LIST: &[Row] = &[
     Row::Page(Page::Controls),
     Row::Page(Page::Graphics),
@@ -372,48 +158,6 @@ const LIST: &[Row] = &[
     Row::Reset,
     Row::Back,
 ];
-
-const GRAPHICS: &[Row] = &[
-    Row::FontSize,
-    Row::GraphicsQuality,
-    Row::Multisampling,
-    Row::Palette,
-    Row::Back,
-];
-
-const EFFECTS: &[Row] = &[
-    Row::ReducedEffects,
-    Row::Effect(Effect::GlyphAnimation),
-    Row::Effect(Effect::Flicker),
-    Row::Effect(Effect::Motion),
-    Row::Effect(Effect::Glow),
-    Row::Effect(Effect::Distortion),
-    Row::Effect(Effect::Particles),
-    Row::Lighting,
-    Row::Effect(Effect::ScreenFades),
-    Row::Effect(Effect::ScreenShake),
-    Row::Effect(Effect::Weather),
-    Row::MotionSickness,
-    Row::Effect(Effect::SpellGlow),
-    Row::Effect(Effect::Blood),
-    Row::Back,
-];
-
-const SOUND: &[Row] = &[
-    Row::Audio(Audio::Sound),
-    Row::Audio(Audio::Master),
-    Row::Audio(Audio::Interface),
-    Row::Audio(Audio::Game),
-    Row::Audio(Audio::Alerts),
-    Row::Audio(Audio::Music),
-    Row::Audio(Audio::MusicQuality),
-    Row::Audio(Audio::MuteUnfocused),
-    Row::Audio(Audio::Speakers),
-    Row::Audio(Audio::Reduced),
-    Row::Back,
-];
-
-const LANGUAGE: &[Row] = &[Row::Language, Row::Clock, Row::Temperature, Row::Back];
 
 /// One line of the rows' part of the panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -436,15 +180,6 @@ fn lines(rows: &[Row]) -> Vec<Line> {
     lines
 }
 
-/// The first of `count` lines shown out of `lines`: the top, or as little further down as
-/// shows the row `selected` on the last line.
-fn scrolled(lines: &[Line], selected: usize, count: usize) -> usize {
-    let at = (lines.iter())
-        .position(|line| *line == Line::Row(selected))
-        .unwrap_or(0);
-    (at + 1).saturating_sub(count.max(1))
-}
-
 /// The row `step` takes the cursor to from `selected` in `rows` (`cursor::up` or
 /// `cursor::down`), past the rows locked now.
 fn step_past_locked(
@@ -458,37 +193,6 @@ fn step_past_locked(
         at = step(at, rows.len());
     }
     at
-}
-
-/// The graphics quality row steps to the next quality or, `back`, the one before, wrapping
-/// (`settings/graphics_quality.rs`). A quality stepped to is the player's, which the game never
-/// changes.
-fn step_quality(settings: &mut Settings, back: bool) {
-    settings.graphics_quality = graphics_quality::next(settings.graphics_quality, back);
-    settings.quality_source = QualitySource::Player;
-}
-
-/// The multisampling row steps to the next of what the adapter `offered` or, `back`, the one
-/// before, wrapping (`settings/multisampling.rs`): the player's, which the game never changes.
-fn step_multisampling(settings: &mut Settings, offered: &[Multisampling], back: bool) {
-    settings.multisampling = multisampling::next(settings.multisampling, offered, back);
-    settings.multisampling_source = QualitySource::Player;
-}
-
-fn toggle_motion_sickness(settings: &mut Settings) {
-    settings.reduce_motion_sickness = !settings.reduce_motion_sickness;
-}
-
-/// The lighting row's step: the player's from now on, whatever `--lighting` said.
-fn toggle_lighting(settings: &mut Settings) {
-    settings.lighting = settings.lighting.toggled();
-    settings.file_lighting = None;
-}
-
-/// The language row's step, as [`toggle_lighting`] with `--lang`.
-fn step_language(settings: &mut Settings, back: bool) {
-    settings.language = next_language(&settings.language, back);
-    settings.file_language = None;
 }
 
 /// The page a press's number key names on the list (the top-row digits, fixed:
@@ -510,8 +214,8 @@ pub struct SettingsScreen {
 
 impl SettingsScreen {
     /// The rows shown: the open page's, else the list.
-    fn rows(&self) -> &'static [Row] {
-        self.page.map_or(LIST, Page::rows)
+    fn rows(&self) -> Vec<Row> {
+        self.page.map_or_else(|| LIST.to_vec(), Page::rows)
     }
 
     /// Opens `page`: Controls over this screen (the list stays under it, on Controls' row),
@@ -552,12 +256,15 @@ impl SettingsScreen {
         {
             return self.open(page);
         }
-        let rows = self.rows();
+        let rows = &self.rows();
         let row = rows[self.selected];
-        let step: i32 = match press.nav {
-            Nav::Left => -1,
-            Nav::Right => 1,
-            _ => 0,
+        let back = press.nav == Nav::Left;
+        let enter = press.nav == Nav::Enter;
+        // A held key goes on changing a number, never a choice; Enter leaves a number alone.
+        let number = match row {
+            Row::FontSize => true,
+            Row::Setting(setting) => matches!(setting.kind, Kind::Percent(_)),
+            _ => false,
         };
         // A locked row changes nothing (the cursor never stops on one: this is a safeguard).
         let locked = row.locked(settings, limits);
@@ -567,55 +274,52 @@ impl SettingsScreen {
             Nav::Up => self.selected = step_past_locked(rows, self.selected, past, cursor::up),
             Nav::Down => self.selected = step_past_locked(rows, self.selected, past, cursor::down),
             Nav::Left | Nav::Right | Nav::Enter if locked => {}
-            Nav::Left | Nav::Right => match row {
+            Nav::Left | Nav::Right if press.repeat && !number => {}
+            Nav::Enter if number => {}
+            Nav::Left | Nav::Right | Nav::Enter => match row {
                 Row::FontSize => {
-                    let px = settings.font_px as i32 + step;
-                    settings.font_px = px.clamp(MIN_FONT_PX as i32, MAX_FONT_PX as i32) as u32;
+                    let px = if back {
+                        settings.font_px - 1
+                    } else {
+                        settings.font_px + 1
+                    };
+                    settings.font_px = px.clamp(MIN_FONT_PX, MAX_FONT_PX);
                 }
-                Row::GraphicsQuality => step_quality(settings, step < 0),
-                Row::Multisampling => step_multisampling(settings, offered, step < 0),
-                Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
-                Row::MotionSickness => toggle_motion_sickness(settings),
-                Row::Effect(e) => {
-                    let on = e.switch(&mut settings.effects);
-                    *on = !*on;
+                // A quality or a multisampling stepped to is the player's, which the game never
+                // changes.
+                Row::GraphicsQuality => {
+                    let now = &settings.graphics_quality;
+                    settings.graphics_quality = step(&GraphicsQuality::ALL, now, back);
+                    settings.quality_source = QualitySource::Player;
                 }
-                Row::Lighting => toggle_lighting(settings),
-                Row::Palette => settings.palette = settings.palette.cycle(step < 0),
-                Row::Clock => settings.clock = settings.clock.toggle(),
-                Row::Temperature => settings.temperature = settings.temperature.toggled(),
-                Row::Language => step_language(settings, step < 0),
-                Row::Audio(a) => a.change(&mut settings.audio, step),
-                Row::Page(_) | Row::Files | Row::Reset | Row::Back => {}
-            },
-            Nav::Enter if !press.repeat => match row {
-                Row::Page(page) => return self.open(page),
-                Row::FontSize => {}
-                Row::GraphicsQuality => step_quality(settings, false),
-                Row::Multisampling => step_multisampling(settings, offered, false),
-                Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
-                Row::MotionSickness => toggle_motion_sickness(settings),
-                Row::Effect(e) => {
-                    let on = e.switch(&mut settings.effects);
-                    *on = !*on;
+                Row::Multisampling => {
+                    let offered = multisampling::offered(offered);
+                    let shown = settings.multisampling.within(offered);
+                    settings.multisampling = step(offered, &shown, back);
+                    settings.multisampling_source = QualitySource::Player;
                 }
-                Row::Lighting => toggle_lighting(settings),
-                Row::Palette => settings.palette = settings.palette.cycle(false),
-                Row::Clock => settings.clock = settings.clock.toggle(),
-                Row::Temperature => settings.temperature = settings.temperature.toggled(),
-                Row::Language => step_language(settings, false),
-                Row::Audio(a) if a.percent(&mut settings.audio).is_none() => {
-                    a.change(&mut settings.audio, 0)
+                // The player's from now on, whatever `--lang` said; the lighting as well.
+                Row::Language => {
+                    let codes = text::languages().into_iter().map(|(code, _)| code);
+                    settings.language = step(&codes.collect::<Vec<_>>(), &settings.language, back);
+                    settings.file_language = None;
                 }
-                Row::Audio(_) => {}
-                Row::Files => return ScreenAction::Open(ScreenName::Files),
-                Row::Reset => {
+                Row::Setting(setting) => {
+                    setting.step(settings, back);
+                    if setting.path == ["lighting"] {
+                        settings.file_lighting = None;
+                    }
+                }
+                Row::Page(page) if enter => return self.open(page),
+                Row::Files if enter => return ScreenAction::Open(ScreenName::Files),
+                Row::Reset if enter => {
                     *settings = Settings {
                         mods: std::mem::take(&mut settings.mods),
                         ..Settings::default()
                     }
                 }
-                Row::Back => return self.back(),
+                Row::Back if enter => return self.back(),
+                Row::Page(_) | Row::Files | Row::Reset | Row::Back => {}
             },
             _ => {}
         }
@@ -633,7 +337,7 @@ impl SettingsScreen {
     ) {
         let rows = self.rows();
         let drawn = limits.quality(settings.graphics_quality);
-        let lines = lines(rows);
+        let lines = lines(&rows);
         // Room for every line, the blank lines around them, the help below them, and the
         // footer: as much as the console has but its top and bottom rows (the message line and
         // the status bar).
@@ -642,28 +346,27 @@ impl SettingsScreen {
             Some(page) => ui_with(T::PAGE_TITLE, &[("page", Arg::text(ui(page.label())))]),
             None => ui(T::TITLE),
         };
-        let panel = Panel::new(console, &format!(" {title} "), 60, height);
+        let panel = Panel::new(console, &title, 60, height);
         panel.glaze(console);
         let label_w = 22;
-        let mut switches = settings.effects;
+        let mut own = settings.clone();
         // The lines start 2 down, or 1 when the panel is cut too short for them and the help
         // line below; past that they scroll. The gap before the actions goes first when cut short.
         let footer_y = panel.y + panel.h - 2;
-        let room = |top: i32| (footer_y - 1 - (panel.y + top)).max(1) as usize;
-        let top = 2 - i32::from(lines.len() > room(2));
+        let room = |top: i32| (footer_y - 1 - (panel.y + top)).max(1);
+        let top = 2 - i32::from(lines.len() as i32 > room(2));
         let mut lines = lines;
-        if lines.len() > room(top) {
+        if lines.len() as i32 > room(top) {
             lines.retain(|line| *line != Line::Gap);
         }
-        let count = lines.len().min(room(top));
-        let first = scrolled(&lines, self.selected, count);
-        for (shown, line) in lines[first..first + count].iter().enumerate() {
-            let y = panel.y + top + shown as i32;
+        let at = lines.iter().position(|l| *l == Line::Row(self.selected));
+        let scroll = Scroll::showing(at.unwrap_or(0), room(top), lines.len());
+        let top = panel.y + top;
+        for (line, y) in lines[scroll.rows()].iter().zip(top..) {
             let Line::Row(i) = *line else {
                 continue;
             };
             let row = &rows[i];
-            let on_off = |on: bool| ui(if on { T::ON } else { T::OFF });
             let (label, value) = match row {
                 Row::Page(page) => {
                     let digit = Arg::Number(page.digit() as i64);
@@ -683,41 +386,25 @@ impl SettingsScreen {
                     let shown = (settings.multisampling).within(multisampling::offered(offered));
                     (ui(T::MULTISAMPLING), ui(multisampling::label(shown)))
                 }
-                Row::ReducedEffects => (ui(T::REDUCED_EFFECTS), on_off(settings.reduced_effects)),
-                Row::MotionSickness => (
-                    ui(T::REDUCE_MOTION_SICKNESS),
-                    on_off(settings.reduce_motion_sickness),
-                ),
-                Row::Effect(e) => {
-                    let own = *e.switch(&mut switches);
-                    // The preset and the quality override a switch; say so rather than show a
-                    // lie.
-                    let value = if own && settings.reduced_effects && e.in_preset() {
-                        ui(T::OFF_PRESET)
-                    } else if own && row.undrawn(&drawn) {
-                        ui(T::OFF_QUALITY)
-                    } else {
-                        on_off(own)
-                    };
-                    // The preset's switches sit under it; the spell glow and blood are settings
-                    // of their own.
-                    let indent = if e.in_preset() { "  " } else { "" };
-                    (format!("{indent}{}", ui(e.label())), value)
-                }
-                Row::Lighting => {
-                    let value = match drawn.light {
-                        DrawnLight::Flat => ui(T::LIGHTING_FLAT_QUALITY),
-                        _ if settings.reduced_effects => ui(T::LIGHTING_BASIC_PRESET),
-                        DrawnLight::Basic => ui(T::LIGHTING_BASIC_QUALITY),
-                        DrawnLight::Dynamic => ui(settings.lighting.label()),
-                    };
-                    (format!("  {}", ui(T::LIGHTING)), value)
-                }
-                Row::Palette => (ui(T::COLOR_PALETTE), ui(settings.palette.label())),
-                Row::Clock => (ui(T::CLOCK), ui(settings.clock.label())),
-                Row::Temperature => (ui(T::TEMPERATURE), ui(settings.temperature.label())),
                 Row::Language => (ui(T::LANGUAGE), language_name(&settings.language)),
-                Row::Audio(a) => (ui(a.label()), a.value(&settings.audio)),
+                Row::Setting(setting) => {
+                    let preset = setting.lock == Lock::Preset;
+                    let on = matches!(setting.kind, Kind::Switch(on) if *on(&mut own));
+                    // The preset and the quality override a row; say so rather than show a lie.
+                    let value = match setting.path {
+                        ["lighting"] if drawn.light == DrawnLight::Flat => {
+                            ui(T::LIGHTING_FLAT_QUALITY)
+                        }
+                        ["lighting"] if settings.reduced_effects => ui(T::LIGHTING_BASIC_PRESET),
+                        ["lighting"] if row.undrawn(&drawn) => ui(T::LIGHTING_BASIC_QUALITY),
+                        _ if on && preset && settings.reduced_effects => ui(T::OFF_PRESET),
+                        _ if on && row.undrawn(&drawn) => ui(T::OFF_QUALITY),
+                        _ => setting.value(&mut own),
+                    };
+                    // The preset's rows sit under it.
+                    let indent = if preset { "  " } else { "" };
+                    (format!("{indent}{}", ui(setting.label)), value)
+                }
                 Row::Files => (ui(T::FILES), String::new()),
                 Row::Reset => (ui(T::RESET), String::new()),
                 Row::Back => (ui(T::BACK), String::new()),
@@ -737,28 +424,15 @@ impl SettingsScreen {
             }
         }
         // More above or below: an arrow at the right edge of the first or last line shown.
-        let edge = panel.inner_x() + panel.inner_w() - 1;
-        if first > 0 {
-            console.print(edge, panel.y + top, "↑", TEXT_DIM);
-        }
-        if first + count < lines.len() {
-            console.print(edge, panel.y + top + count as i32 - 1, "↓", TEXT_DIM);
-        }
-        let rows_end = panel.y + top + count as i32;
+        let rows_end = top + scroll.rows().len() as i32;
+        scroll.arrows(console, panel.x + panel.w - 3, top, rows_end - 1);
         let help = match rows[self.selected] {
             Row::Page(page) => ui(page.help()),
             Row::FontSize => ui(T::FONT_SIZE_HELP),
             Row::GraphicsQuality => ui(T::GRAPHICS_QUALITY_HELP),
             Row::Multisampling => ui(T::MULTISAMPLING_HELP),
-            Row::ReducedEffects => ui(T::REDUCED_EFFECTS_HELP),
-            Row::MotionSickness => ui(T::REDUCE_MOTION_SICKNESS_HELP),
-            Row::Effect(e) => ui(e.help()),
-            Row::Lighting => ui(T::LIGHTING_HELP),
-            Row::Palette => ui(T::PALETTE_HELP),
-            Row::Clock => ui(T::CLOCK_HELP),
-            Row::Temperature => ui(T::TEMPERATURE_HELP),
             Row::Language => ui(T::LANGUAGE_HELP),
-            Row::Audio(a) => ui(a.help()),
+            Row::Setting(setting) => ui(setting.help),
             Row::Files => ui(T::FILES_HELP),
             Row::Reset => ui(T::RESET_HELP),
             Row::Back if self.page.is_some() => ui(T::BACK_PAGE_HELP),
@@ -791,25 +465,6 @@ impl SettingsScreen {
     }
 }
 
-/// The language after `code` among the content's (before it, `back`), wrapping; the first
-/// when `code` is none of them.
-fn next_language(code: &str, back: bool) -> String {
-    let codes: Vec<String> = text::languages().into_iter().map(|(c, _)| c).collect();
-    cycle(&codes, code, back)
-}
-
-/// The code after `code` in `codes` (before it, `back`), wrapping; the first when `code` is
-/// none of them.
-fn cycle(codes: &[String], code: &str, back: bool) -> String {
-    let n = codes.len();
-    let next = match codes.iter().position(|c| c == code) {
-        Some(i) if back => (i + n - 1) % n,
-        Some(i) => (i + 1) % n,
-        None => 0,
-    };
-    codes.get(next).cloned().unwrap_or_else(|| code.to_string())
-}
-
 /// The language `code`'s own name for itself ("English", "suomi"), else English's: the game shows
 /// English for a code the content lacks.
 fn language_name(code: &str) -> String {
@@ -828,7 +483,8 @@ fn language_name(code: &str) -> String {
 #[cfg(test)]
 pub(crate) fn master_row() -> (char, usize) {
     let digit = char::from_digit(Page::Sound.digit() as u32, 10).expect("a digit");
-    let at = SOUND.iter().position(|r| *r == Row::Audio(Audio::Master));
+    let mut rows = Page::Sound.rows().into_iter();
+    let at = rows.position(|r| matches!(r, Row::Setting(s) if s.path == ["audio", "master"]));
     (digit, at.expect("a master volume row"))
 }
 
@@ -837,7 +493,7 @@ mod tests {
     use super::*;
     use crate::frontend::Speakers;
     use crate::input::KeyBinding;
-    use crate::settings::{Lighting, Palette, TemperatureUnit};
+    use crate::settings::{AudioSettings, Lighting, Palette, TemperatureUnit};
     use crate::ui::TEXT;
 
     /// The console's rows as text.
@@ -880,6 +536,11 @@ mod tests {
         );
         assert_eq!(screen.page, Some(page));
         (screen, s)
+    }
+
+    /// The row of the table's setting at `path`.
+    fn setting(path: &[&str]) -> Row {
+        Row::Setting(SETTINGS.iter().find(|s| s.path == path).expect("a setting"))
     }
 
     /// The row the cursor is on.
@@ -1022,7 +683,7 @@ mod tests {
     #[test]
     fn the_palette_clock_temperature_and_language_rows() {
         let (mut screen, mut s) = on(Page::Graphics);
-        while row(&screen) != Row::Palette {
+        while row(&screen) != setting(&["palette"]) {
             press(&mut screen, &mut s, Nav::Down);
         }
         press(&mut screen, &mut s, Nav::Right);
@@ -1044,15 +705,9 @@ mod tests {
         assert_eq!(s.temperature, TemperatureUnit::Celsius);
     }
 
-    /// The language row steps through the content's languages both ways, wrapping, and a code
-    /// the content lacks (a settings file's) steps to the first; it shows the language's name.
+    /// The language row shows the language's own name; English for a code the content lacks.
     #[test]
-    fn the_language_row_cycles_through_the_languages() {
-        let codes = ["en".to_string(), "fi".to_string(), "xx".to_string()];
-        assert_eq!(cycle(&codes, "en", false), "fi");
-        assert_eq!(cycle(&codes, "xx", false), "en");
-        assert_eq!(cycle(&codes, "en", true), "xx");
-        assert_eq!(cycle(&codes, "zz", false), "en");
+    fn the_language_row_names_the_language() {
         assert_eq!(language_name("en"), "English");
         assert_eq!(language_name("zz"), "English");
     }
@@ -1138,8 +793,16 @@ mod tests {
             ..Settings::default()
         };
         let mut s = flagged();
-        step_language(&mut s, false);
-        toggle_lighting(&mut s);
+        for (page, row) in [
+            (Page::Language, Row::Language),
+            (Page::Effects, setting(&["lighting"])),
+        ] {
+            let mut screen = SettingsScreen {
+                page: Some(page),
+                selected: page.rows().iter().position(|r| *r == row).expect("a row"),
+            };
+            press(&mut screen, &mut s, Nav::Right);
+        }
         assert_eq!(s, Settings::default());
         let mut s = flagged();
         let mut screen = SettingsScreen {
@@ -1148,16 +811,6 @@ mod tests {
         };
         press(&mut screen, &mut s, Nav::Enter);
         assert_eq!(s, Settings::default());
-    }
-
-    /// The layouts' names are the same in every language; Auto and Mono are words.
-    #[test]
-    fn the_speakers_say_their_layout() {
-        let names: Vec<String> = audio::SPEAKERS.into_iter().map(speakers_label).collect();
-        assert_eq!(
-            names,
-            ["Auto", "Mono", "Stereo", "2.1", "Quad", "5.1", "7.1"]
-        );
     }
 
     /// In a panel too short for every row the rows scroll: the selected row is shown, arrows say
@@ -1190,7 +843,8 @@ mod tests {
         );
         assert_eq!(arrows(&lines), "↓", "{all}");
         // Further down the rows scroll, the selected row on the last line.
-        screen.selected = EFFECTS.len() - 4;
+        let rows = Page::Effects.rows().len();
+        screen.selected = rows - 4;
         let lines = shown(&screen, &mut console);
         let all = lines.join("\n");
         assert_eq!(arrows(&lines), "↑↓", "{all}");
@@ -1198,7 +852,7 @@ mod tests {
         let row = at("> Reduce motion sickness").expect(&all);
         assert_eq!(at("The whole view stays still"), Some(row + 1), "{all}");
         // At the end: Back shown, nothing below.
-        screen.selected = EFFECTS.len() - 1;
+        screen.selected = rows - 1;
         let lines = shown(&screen, &mut console);
         let all = lines.join("\n");
         assert!(all.contains("> Back") && all.contains("Esc back"), "{all}");
@@ -1217,12 +871,12 @@ mod tests {
         assert!(s.reduced_effects);
         // Down from the preset jumps to the first row after it, Up back.
         press(&mut screen, &mut s, Nav::Down);
-        assert_eq!(row(&screen), Row::MotionSickness);
+        assert_eq!(row(&screen), setting(&["reduce_motion_sickness"]));
         press(&mut screen, &mut s, Nav::Up);
-        assert_eq!(row(&screen), Row::ReducedEffects);
+        assert_eq!(row(&screen), setting(&["reduced_effects"]));
         // Every locked row ignores Left, Right, and Enter, were the cursor on it.
-        for (i, row) in EFFECTS.iter().enumerate() {
-            if !row.under_preset() {
+        for (i, row) in screen.rows().into_iter().enumerate() {
+            if !row.locked(&s, &ParticleLimits::default()) {
                 continue;
             }
             screen.selected = i;
@@ -1256,7 +910,7 @@ mod tests {
         assert!(!s.reduced_effects);
         assert_eq!(s, before);
         press(&mut screen, &mut s, Nav::Down);
-        assert_eq!(row(&screen), Row::Effect(Effect::GlyphAnimation));
+        assert_eq!(row(&screen), setting(&["effects", "glyph_animation"]));
     }
 
     /// A row whose pass a graphics quality leaves undrawn is locked as the preset's are, and
@@ -1272,18 +926,23 @@ mod tests {
             s.graphics_quality = quality;
             let before = s.clone();
             for (row, label, undrawn) in [
-                (Row::Effect(Effect::Flicker), "Light flicker", flat),
-                (Row::Effect(Effect::Glow), "Bloom and glow", !drawn.glow),
+                (setting(&["effects", "flicker"]), "Light flicker", flat),
+                (setting(&["effects", "glow"]), "Bloom and glow", !drawn.glow),
                 (
-                    Row::Effect(Effect::Distortion),
+                    setting(&["effects", "distortion"]),
                     "Heat haze",
                     !drawn.distortion,
                 ),
-                (Row::Lighting, "Lighting", drawn.light < DrawnLight::Dynamic),
+                (
+                    setting(&["lighting"]),
+                    "Lighting",
+                    drawn.light < DrawnLight::Dynamic,
+                ),
             ] {
                 assert_eq!(row.locked(&s, &limits), undrawn, "{quality:?} {row:?}");
                 undrawn_rows += usize::from(undrawn);
-                screen.selected = EFFECTS.iter().position(|r| *r == row).expect("on the page");
+                screen.selected =
+                    (screen.rows().iter().position(|r| *r == row)).expect("on the page");
                 if undrawn {
                     for nav in [Nav::Left, Nav::Right, Nav::Enter] {
                         screen.handle(&Press::nav(nav), &mut s, &[], &limits);
@@ -1319,8 +978,8 @@ mod tests {
         press(&mut screen, &mut s, Nav::Up);
         assert_eq!(screen.selected, 0);
         // Every locked row ignores Left, Right, and Enter, were the cursor on it.
-        for (i, row) in SOUND.iter().enumerate() {
-            if !row.under_sound() {
+        for (i, row) in screen.rows().into_iter().enumerate() {
+            if !row.locked(&s, &ParticleLimits::default()) {
                 continue;
             }
             screen.selected = i;
@@ -1353,7 +1012,29 @@ mod tests {
         assert!(s.audio.sound);
         assert_eq!(s.audio.master, 30);
         press(&mut screen, &mut s, Nav::Down);
-        assert_eq!(row(&screen), Row::Audio(Audio::Master));
+        assert_eq!(row(&screen), setting(&["audio", "master"]));
+    }
+
+    #[test]
+    fn a_held_key_slides_a_number_and_flips_no_switch() {
+        let held = Press {
+            repeat: true,
+            ..Press::nav(Nav::Left)
+        };
+        for page in [Page::Graphics, Page::Effects, Page::Sound, Page::Language] {
+            let (mut screen, mut s) = on(page);
+            for (at, row) in page.rows().iter().enumerate() {
+                screen.selected = at;
+                let before = s.clone();
+                screen.handle(&held, &mut s, &[], &ParticleLimits::default());
+                let slides = match row {
+                    Row::FontSize => true,
+                    Row::Setting(s) => matches!(s.kind, Kind::Percent(_)),
+                    _ => false,
+                };
+                assert_eq!(s != before, slides, "{row:?}");
+            }
+        }
     }
 
     #[test]
@@ -1380,7 +1061,7 @@ mod tests {
         );
         // The lighting, under the preset: basic or dynamic.
         press(&mut screen, &mut s, Nav::Down);
-        assert_eq!(row(&screen), Row::Lighting);
+        assert_eq!(row(&screen), setting(&["lighting"]));
         press(&mut screen, &mut s, Nav::Right);
         assert_eq!(s.lighting, crate::settings::Lighting::Dynamic);
         press(&mut screen, &mut s, Nav::Enter);

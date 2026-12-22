@@ -165,9 +165,14 @@ impl Message {
             count: 1,
             ..entry.clone()
         };
+        let text = render_in(content, code, &once, &written_key);
+        debug_assert!(
+            !crate::lang::has_missing_word(&text),
+            "a word no lexicon has: {text}"
+        );
         Self {
             turn: entry.turn,
-            text: render_in(content, code, &once, &written_key),
+            text,
             count: entry.count,
             passing: entry.passing,
         }

@@ -95,6 +95,26 @@ pub struct Checks {
     pub light: i32,
 }
 
+impl Checks {
+    /// What the dark of `phase` hides, for eyes without darkvision.
+    pub fn dark(&self, phase: DayPhase) -> i32 {
+        match phase {
+            DayPhase::Day => 0,
+            DayPhase::Twilight => self.twilight,
+            DayPhase::Night => self.night,
+        }
+    }
+
+    /// What the rain of `weather` hides, for both sides.
+    pub fn wet(&self, weather: Weather) -> i32 {
+        match weather {
+            Weather::Rain => self.rain,
+            Weather::HeavyRain => self.heavy_rain,
+            Weather::Clear | Weather::Overcast => 0,
+        }
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ChecksSpec {

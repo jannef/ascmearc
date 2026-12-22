@@ -71,6 +71,7 @@ impl World {
             outcome: def.outcome,
             slain: self.state.quests.slain_set(),
             faith,
+            doomed: self.state.progress.doom.is_some(),
         };
         let trained = self.trained_weapon_skills();
         let witness = self.witness(&content, character, &trained, Some(deeds));
@@ -81,7 +82,7 @@ impl World {
     /// the clock, the band, skills, talents, and kept beasts), with `deeds` for the epilogue.
     fn witness<'a>(
         &'a self,
-        content: &Content,
+        content: &'a Content,
         character: &'a Character,
         trained: &'a [WeaponSkillId],
         deeds: Option<Deeds<'a>>,
@@ -91,7 +92,7 @@ impl World {
         let band = (player.rare().alignment).map(|score| content.alignment().band(score));
         Witness {
             character,
-            lineage: self.lineage().unwrap_or(&character.spec.race),
+            lineage: character.lineage(content, &player.rare().talents),
             age: character.age_on(self.state.time),
             lucky: character.lucky(content).is_some(),
             band,

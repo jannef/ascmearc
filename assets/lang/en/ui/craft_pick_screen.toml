@@ -4,18 +4,6 @@
 # The keys named in the hint lines are fixed (`a`, `-`, `Enter`, `Esc`): translate the words
 # around them. The screen fits each text to its panel (docs/dev/localization.md "UI text").
 
-# The footer's letters to pick with: `confirm`, the key that picks the `>` row.
-[choose_a]
-text = "a or {confirm:bare} choose"
-
-# The same, for the letters `a` to `last`.
-[choose_letters]
-text = "a-{last:bare} or {confirm:bare} choose"
-
-# The same, with only the None row.
-[choose_none]
-text = "{confirm:bare} choose"
-
 # The header's running choice, one step: `label`, what the step is for ("blade"); `what`, the
 # pick ("steel").
 [chosen_step]
@@ -69,9 +57,6 @@ text = "Nothing carried would do; None leaves it plain."
 [empty_required]
 text = "Nothing carried will do."
 
-[esc_back]
-text = "Esc back"
-
 # The header with picks made: `name`, the recipe's ("Long sword"); `chosen`, the picks, a list of
 # `chosen_step`.
 [header_chosen]
@@ -120,3 +105,7 @@ text = "Forge"
 # A step's title: `name`, the recipe's; `label`, what the step is for ("blade").
 [title_step]
 text = "{name:bare}: {label:bare}"
+
+# What choosing a row does, in the footer.
+[verb]
+text = "choose"

@@ -1,106 +1,23 @@
 //! The spell types (`world/magic/spell_type.rs`, `[types]` in `data/spells.toml`): fire's burn and the
 //! fire it leaves, cold's numbing and what it freezes and puts out, and who reads them.
 
-use super::caster_tests::{kobold_at, sp};
 use super::spell::Caster;
-use crate::action::{Action, Event};
-use crate::character::CharacterSpec;
-use crate::combat::Strike;
-use crate::content::{Burst, Reading, StatusId};
-use crate::stats::{PerStat, Stats};
-use crate::test_support::{Scene, scene};
+use crate::action::Action;
+use crate::content::{Burst, Reading};
+use crate::test_support::{
+    cast_untrained, kobold_at, pond_hall, put_back, spell_id, status, wizard_in,
+};
 use crate::world::*;
 
-/// A lit hall with a pond (x 5 to 7, y 2 to 4), the player at (2, 3), and a kobold walled up in a
-/// closet (`kobold_at` copies one).
-pub(in crate::world) fn pond_hall() -> Scene {
-    scene(
-        "
-######################
-#..................#K#
-#....~~~...........###
-#.@..~~~...........#
-#....~~~...........#
-#..................#
-####################",
-    )
-    .legend('~', "terrain = \"water\"")
-    .legend('K', "creature = \"kobold\"")
-    .without_miscasts()
-}
-
-pub(in crate::world) fn start(hall: Scene, seed: u64) -> World {
-    let spec: CharacterSpec = "human,wizard".parse().expect("a character");
-    // Not Keen ears: a Griffin (some seeds' sign) holds it from birth.
-    let spec = spec.with_talents(vec!["deep_lungs".into(), "lean".into(), "pious".into()]);
-    let mut w = World::start_run(hall.content(), "scene", Some(seed), Some(&spec), None, true)
-        .expect("world");
-    crate::test_support::born_under(&mut w, None);
-    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    for spell in ["fireball", "frost", "scorching_ray", "ray_of_frost"]
-        .into_iter()
-        .chain(["magic_missile", "blight", "grave_breath"])
-    {
-        w.player_mut()
-            .spells
-            .insert(sp(spell), crate::skills::Trained::at(10));
-    }
-    w
-}
-
 fn hall(seed: u64) -> World {
-    start(pond_hall(), seed)
-}
-
-pub(super) fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect("a status")
-}
-
-pub(in crate::world) fn cell(x: i32, y: i32) -> Pos {
-    Pos::new(x, y)
-}
-
-/// `target` stands at `at` again, whole and untouched by any status.
-pub(super) fn put_back(w: &mut World, target: ActorId, at: Pos) {
-    let content = w.content.clone();
-    let actor = w.state.actors.get_mut(&target).expect("there");
-    actor.pos = at;
-    actor.hp = 10_000;
-    actor.edit(&content).effects = Default::default();
-}
-
-/// The player, whole and with mana, untrained so no rank grows the dice, casts `spell` at `at`:
-/// what the cast did to `target`.
-pub(in crate::world) fn cast(
-    w: &mut World,
-    spell: &str,
-    at: Pos,
-    target: Option<ActorId>,
-) -> Vec<Strike> {
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max;
-    w.edit_player().mana_base = 400;
-    w.player_mut().mana = 400;
-    w.player_mut().weapon_skills = Default::default();
-    *w.perception = w.computed_perception();
-    let out = w.apply(&Action::Cast(spell.into(), Some(at)));
-    (out.events.iter())
-        .filter_map(|e| match e {
-            Event::Attacked {
-                target: t,
-                strike: Some(strike),
-                ..
-            } if Some(*t) == target => Some(*strike),
-            _ => None,
-        })
-        .collect()
+    wizard_in(pond_hall(), seed)
 }
 
 /// A Fireball at a kobold (made a `creature` if one is named), the fire's rider rigged to fall
 /// just under its chance (`burns`) or on it: whether the kobold burns.
 fn fireball_burns(creature: Option<&str>, burns: bool) -> bool {
     let mut w = hall(1);
-    let at = cell(12, 3);
+    let at = Pos::new(12, 3);
     let target = kobold_at(&mut w, (10, 0), 10_000);
     if let Some(id) = creature {
         let id = w.content().creature_id(id).expect("a creature");
@@ -116,7 +33,7 @@ fn fireball_burns(creature: Option<&str>, burns: bool) -> bool {
     let wanted = if burns { chance - 1 } else { chance };
     let label = format!("spell_type/rider/player/{}", w.state.actors.key(target));
     crate::test_support::rig(&mut w, &label, |rng| rng.below(100) == wanted);
-    cast(&mut w, "fireball", at, Some(target));
+    cast_untrained(&mut w, "fireball", at, Some(target));
     w.state.actors[&target].effects.has(status(&w, "burning"))
 }
 
@@ -199,12 +116,12 @@ fn a_step_into_water_puts_it_out_and_dry_ground_does_not() {
     let mut events = Vec::new();
     w.afflict(player, burning, 3, None, &mut events);
     w.apply(&Action::Move(crate::geom::Dir::E));
-    assert_eq!(w.player_pos(), cell(3, 3));
+    assert_eq!(w.player_pos(), Pos::new(3, 3));
     assert!(w.state.player().effects.has(burning), "dry ground");
     w.apply(&Action::Move(crate::geom::Dir::E));
     assert!(w.state.player().effects.has(burning), "dry ground");
     w.apply(&Action::Move(crate::geom::Dir::E));
-    assert_eq!(w.player_pos(), cell(5, 3), "in the pond");
+    assert_eq!(w.player_pos(), Pos::new(5, 3), "in the pond");
     assert!(!w.state.player().effects.has(burning), "put out");
     let told: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
     assert!(
@@ -217,12 +134,12 @@ fn a_step_into_water_puts_it_out_and_dry_ground_does_not() {
 /// Numbing cold's, now the type's): whether the kobold is left Sluggish.
 fn ray_of_frost_numbs(rolled: crate::test_support::Rolled) -> bool {
     let mut w = hall(1);
-    let at = cell(4, 3);
+    let at = Pos::new(4, 3);
     let target = kobold_at(&mut w, (2, 0), 10_000);
     put_back(&mut w, target, at);
     let label = format!("cast/strike/player/{}", w.state.actors.key(target));
     crate::test_support::rig_each(&mut w, &[(&label, &|rng| rolled.rolls(rng))]);
-    let strikes = cast(&mut w, "ray_of_frost", at, Some(target));
+    let strikes = cast_untrained(&mut w, "ray_of_frost", at, Some(target));
     assert_eq!(
         strikes[0].is_hit(),
         rolled != crate::test_support::Rolled::Miss
@@ -244,15 +161,15 @@ fn cold_leaves_a_target_it_missed_unnumbed() {
 fn another_types_spell_does_not_numb_and_a_cold_one_ends_burning() {
     let mut w = hall(1);
     let (sluggish, burning) = (status(&w, "sluggish"), status(&w, "burning"));
-    let at = cell(12, 3);
+    let at = Pos::new(12, 3);
     let target = kobold_at(&mut w, (10, 0), 10_000);
     put_back(&mut w, target, at);
-    cast(&mut w, "fireball", at, Some(target));
+    cast_untrained(&mut w, "fireball", at, Some(target));
     assert!(!w.state.actors[&target].effects.has(sluggish), "not cold");
     put_back(&mut w, target, at);
     let mut events = Vec::new();
     w.afflict(target, burning, 2, None, &mut events);
-    cast(&mut w, "frost", at, Some(target));
+    cast_untrained(&mut w, "frost", at, Some(target));
     let effects = &w.state.actors[&target].effects;
     assert!(!effects.has(burning), "the flames are out");
     assert!(effects.has(sluggish), "and it is numb");
@@ -261,40 +178,45 @@ fn another_types_spell_does_not_numb_and_a_cold_one_ends_burning() {
 #[test]
 fn a_ray_of_frost_freezes_the_cell_it_strikes_and_a_scorching_ray_melts_it() {
     let mut w = hall(1);
-    let aim = cell(5, 3);
-    cast(&mut w, "ray_of_frost", aim, None);
+    let aim = Pos::new(5, 3);
+    cast_untrained(&mut w, "ray_of_frost", aim, None);
     let level = w.state.current();
     assert!(level.ice_at(aim).is_some(), "the cell aimed at");
-    for p in [cell(6, 3), cell(7, 3), cell(5, 2), cell(5, 4)] {
+    for p in [
+        Pos::new(6, 3),
+        Pos::new(7, 3),
+        Pos::new(5, 2),
+        Pos::new(5, 4),
+    ] {
         assert!(level.ice_at(p).is_none(), "that cell alone: {p:?}");
     }
-    cast(&mut w, "scorching_ray", aim, None);
+    cast_untrained(&mut w, "scorching_ray", aim, None);
     assert!(w.state.current().ice_at(aim).is_none(), "melted");
     // At a creature it is the creature's cell.
     let target = kobold_at(&mut w, (4, 0), 10_000);
-    put_back(&mut w, target, cell(6, 3));
-    let strikes = cast(&mut w, "ray_of_frost", cell(8, 3), Some(target));
+    put_back(&mut w, target, Pos::new(6, 3));
+    let strikes = cast_untrained(&mut w, "ray_of_frost", Pos::new(8, 3), Some(target));
     assert_eq!(strikes.len(), 1);
-    assert!(w.state.current().ice_at(cell(6, 3)).is_some());
-    assert!(w.state.current().ice_at(cell(7, 3)).is_none());
+    assert!(w.state.current().ice_at(Pos::new(6, 3)).is_some());
+    assert!(w.state.current().ice_at(Pos::new(7, 3)).is_none());
 }
 
 #[test]
 fn a_burst_freezes_or_melts_by_its_type_with_no_field_on_the_spell() {
     let mut w = hall(1);
-    assert_eq!(w.content().spell(sp("frost")).look.ice, None);
-    assert_eq!(w.content().spell(sp("fireball")).look.ice, None);
-    cast(&mut w, "frost", cell(6, 3), None);
+    assert_eq!(w.content().spell(spell_id("frost")).look.ice, None);
+    assert_eq!(w.content().spell(spell_id("fireball")).look.ice, None);
+    cast_untrained(&mut w, "frost", Pos::new(6, 3), None);
     let frozen = |w: &World| {
         (2..=4)
-            .flat_map(|y| (5..=7).map(move |x| cell(x, y)))
+            .flat_map(|y| (5..=7).map(move |x| Pos::new(x, y)))
             .filter(|&p| w.state.current().ice_at(p).is_some())
             .count()
     };
     assert_eq!(frozen(&w), 9, "the whole pond");
-    let um = w.state.current().ice_at(cell(6, 3)).expect("ice").um;
+    let um = w.state.current().ice_at(Pos::new(6, 3)).expect("ice").um;
     assert_eq!(um, 100_000, "100 mm, as Frost's field said");
-    cast(&mut w, "fireball", cell(6, 3), None);
+    cast_untrained(&mut w, "fireball", Pos::new(6, 3), None);
     assert_eq!(frozen(&w), 0, "melted");
 }
 
@@ -304,19 +226,19 @@ fn a_spells_own_field_stands_in_for_its_types() {
                 school = \"evocation\"\nkind = \"damage\"\nshape = \"burst\"\n\
                 resolution = \"area\"\ndamage_type = \"cold\"\nrange = 10\nradius = 2\n\
                 damage = \"2d6\"\n[spell.cast]\nfrost = 10\n";
-    let mut w = start(pond_hall().file("data/spells/frost.toml", text), 1);
-    cast(&mut w, "frost", cell(6, 3), None);
-    let um = w.state.current().ice_at(cell(6, 3)).expect("ice").um;
+    let mut w = wizard_in(pond_hall().file("data/spells/frost.toml", text), 1);
+    cast_untrained(&mut w, "frost", Pos::new(6, 3), None);
+    let um = w.state.current().ice_at(Pos::new(6, 3)).expect("ice").um;
     assert_eq!(um, 10_000, "its own 10 mm");
 }
 
 #[test]
 fn a_fire_burst_leaves_a_fire_on_its_centre_and_frost_puts_it_out() {
     let mut w = hall(1);
-    let at = cell(12, 3);
+    let at = Pos::new(12, 3);
     let lasts = crate::time::Duration::seconds(60);
     let before = w.state.time;
-    cast(&mut w, "fireball", at, None);
+    cast_untrained(&mut w, "fireball", at, None);
     let fires = &w.state.current().fires;
     assert_eq!(
         fires.keys().copied().collect::<Vec<_>>(),
@@ -332,11 +254,11 @@ fn a_fire_burst_leaves_a_fire_on_its_centre_and_frost_puts_it_out() {
     // A cast later the fire stays where it was: it never spreads.
     w.apply(&Action::Wait);
     assert_eq!(w.state.current().fires.len(), 1);
-    cast(&mut w, "frost", cell(13, 3), None);
+    cast_untrained(&mut w, "frost", Pos::new(13, 3), None);
     assert!(w.state.current().fires.is_empty(), "doused by the burst");
     // A ray of frost puts out the one it strikes.
-    w.lay_fire(cell(4, 3), fire.light, 60);
-    cast(&mut w, "ray_of_frost", cell(4, 3), None);
+    w.lay_fire(Pos::new(4, 3), fire.light, 60);
+    cast_untrained(&mut w, "ray_of_frost", Pos::new(4, 3), None);
     assert!(w.state.current().fires.is_empty(), "doused by the ray");
 }
 
@@ -344,7 +266,7 @@ fn a_fire_burst_leaves_a_fire_on_its_centre_and_frost_puts_it_out() {
 fn a_fire_is_laid_on_walkable_ground_only() {
     let mut w = hall(1);
     let light = w.content().light_id("ember").expect("light");
-    w.lay_fire(cell(0, 0), light, 60);
+    w.lay_fire(Pos::new(0, 0), light, 60);
     assert!(w.state.current().fires.is_empty(), "not in a wall");
 }
 
@@ -360,7 +282,7 @@ fn a_burst_that_is_no_spell_reads_no_type() {
         blast: 0,
         ice: None,
     };
-    let at = cell(12, 3);
+    let at = Pos::new(12, 3);
     let mut events = Vec::new();
     w.cast_burst(Caster::Place, (at, at), &burst, &mut events);
     assert!(w.state.current().fires.is_empty(), "no fire left");
@@ -371,13 +293,13 @@ fn the_rider_hook_stays_for_a_talent_beside_the_types_own() {
     let text = "[[talent]]\nid = \"scorcher\"\nname = \"Scorcher\"\ntree = \"spellcraft\"\n\
                 description = \"x\"\nsystems = [\"spells\"]\neffects = [{ kind = \"spell_mod\", \
                 rider = { status = \"sluggish\", severity = 1 }, when = [\"fire\"] }]\n";
-    let mut w = start(pond_hall().file("data/talents/scorcher.toml", text), 1);
+    let mut w = wizard_in(pond_hall().file("data/talents/scorcher.toml", text), 1);
     w.player_takes("scorcher", None);
     let sluggish = status(&w, "sluggish");
-    let at = cell(12, 3);
+    let at = Pos::new(12, 3);
     let target = kobold_at(&mut w, (10, 0), 10_000);
     put_back(&mut w, target, at);
-    cast(&mut w, "fireball", at, Some(target));
+    cast_untrained(&mut w, "fireball", at, Some(target));
     assert!(
         w.state.actors[&target].effects.has(sluggish),
         "the talent's"
@@ -389,7 +311,8 @@ fn the_menu_and_the_dump_say_the_rule_after_the_roll() {
     let w = hall(1);
     let view = w.perception();
     let text = |id: &str| {
-        (view.own_spell_roll(sp(id))).map(|r| crate::test_support::english_of(&w.content, &r.text))
+        (view.own_spell_roll(spell_id(id)))
+            .map(|r| crate::test_support::english_of(&w.content, &r.text))
     };
     assert_eq!(text("ray_of_frost").as_deref(), Some("2d6 cold, numbs"));
     assert_eq!(
@@ -402,7 +325,7 @@ fn the_menu_and_the_dump_say_the_rule_after_the_roll() {
     let rule = |id: &str| {
         let text = crate::test_support::english_of(
             &w.content,
-            &view.own_spell_roll(sp(id)).expect("a roll").text,
+            &view.own_spell_roll(spell_id(id)).expect("a roll").text,
         );
         text.split_once(", ").map(|x| x.1.to_string())
     };

@@ -5,7 +5,7 @@
 // and in alpha its colour saturation and its intensity gain (light stability): the compose pass's
 // target (`compose_light.wgsl`), made on the GPU from the game's light. The cells' light facts
 // (`cell_facts.wgsl`) mark cells that are lit (visible) and opaque. Both cover the console with a
-// margin of `MARGIN` cells. Consoles without light (the UI) get one cell of none, so every lookup
+// margin of `LIGHT_MARGIN` cells. Consoles without light (the UI) get one cell of none, so every lookup
 // misses and their cells are drawn as they are.
 //
 // Three modes (`LightMode` in `frontend/layers.rs`), a pipeline each, built from this one source
@@ -23,8 +23,9 @@ override FLAT_LIGHT: bool = false;
 // from above, never from a neighbouring cell (`light_sides`); in alpha, the share of the lights
 // that shows there.
 @group(1) @binding(12) var light_taken: texture_2d<f32>;
+// The solid field (`solid.wgsl`), read through the sampler its module binds (`smooth_sampler`).
+@group(1) @binding(13) var solid_field: texture_2d<f32>;
 
-const MARGIN: i32 = 1;
 const TERRAIN_FLOOR: f32 = 0.12;
 const OVERBRIGHT: f32 = 0.6;
 const GLOW: f32 = 0.03;
@@ -36,6 +37,15 @@ struct CellLight {
     gain: f32,
     // False where the cell is not lit: draw it as it is.
     lit: bool,
+}
+
+// The solid field at `at` (console cells, fractional): how shut in by solid cells it is, the
+// air's density (smoke, gas, falling snow), and the heat haze, each 0 to 1 and smooth from cell to
+// cell. The first two are for the open cells: on a solid one (`is_solid`) nothing is shut in, and
+// it holds no air.
+fn field_at(at: vec2<f32>) -> vec3<f32> {
+    let uv = (at + f32(SOLID_MARGIN)) / vec2<f32>(solid_size());
+    return textureSampleLevel(solid_field, smooth_sampler, uv, 0.0).rgb;
 }
 
 // The light at a point of console cell `cell`, `frac` its position inside the cell (0 to 1 on
@@ -52,7 +62,7 @@ fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
 // glyph's shadow as in a shadow the game shades whole.
 fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     if FLAT_LIGHT {
-        let t = cell + vec2(MARGIN);
+        let t = cell + vec2(LIGHT_MARGIN);
         if (light_flags(t) & LIT) == 0u {
             return CellLight(vec3(0.0), 1.0, 1.0, false);
         }
@@ -63,7 +73,7 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     var light = grid_light_at(cell, frac);
     light.rgb *= kept;
     if REAL_LIGHTS && light.lit {
-        light.rgb += sources_at(cell + vec2(MARGIN), frac, 0.0) * adapted(light.rgb);
+        light.rgb += sources_at(cell + vec2(LIGHT_MARGIN), frac, 0.0) * adapted(light.rgb);
     }
     return light;
 }
@@ -75,11 +85,11 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
 // (`grid_light_at`): each open one's weight times its share (per channel) where its reach has
 // the light's bit. So at an open cell's centre it is that cell's alone, and between cells a
 // light one reaches and the next does not it fades as basic light does. A free light (a moving
-// one, a spell effect's) lights by its way alone, times what the cell keeps of such light. None
-// on walls, which take their light flat from the grid (the compose pass). Each light is kept
-// `e^(−fade · d)` of at `d` cells from it: none lost with `fade` 0 (the ground's light); the
-// air's glow passes its density times `air_dim`, so the light through the fog fades with the
-// distance to it, as through a fog's thickness.
+// one, a spell effect's) lights by its way alone. None on walls, which take their light flat
+// from the grid (the compose pass). Each light is kept `e^(−fade · d)` of at `d` cells from it:
+// none lost with `fade` 0 (the ground's light); the air's glow passes its density times
+// `air_dim`, so the light through the fog fades with the distance to it, as through a fog's
+// thickness.
 fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
     let count = min(light_table.count, arrayLength(&light_table.lights));
     if count == 0u || (light_flags(t) & OPAQUE) != 0u {
@@ -92,15 +102,13 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
     for (var k = 0; k < 4; k++) {
         if grid.weights[k] > 0.0 {
             reach[k] = light_reach(grid.cells[k]);
-            shares[k] = reach_shares(reach[k]).rgb * grid.weights[k];
+            shares[k] = reach_shares(reach[k]) * grid.weights[k];
         }
     }
-    // What the point's own cell keeps of a free light's light.
-    let kept = reach_shares(light_reach(t)).a;
     let p = vec2<f32>(t) + frac;
     var sum = vec3(0.0);
     for (var i = 0u; i < count; i++) {
-        var weight = vec3(kept);
+        var weight = vec3(1.0);
         if i < light_table.reached {
             weight = vec3(0.0);
             var any_reach = false;
@@ -143,7 +151,7 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
 // space, so along a wall row nothing changes from tile to tile. One value a cell, so a glyph is
 // lit by one set whole; the free glyphs (objects) take it between cells (`light_sides_at`).
 fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
-    let t = cell + vec2(MARGIN);
+    let t = cell + vec2(LIGHT_MARGIN);
     if (light_flags(t) & LIT) == 0u {
         return vec4(0.0);
     }
@@ -187,14 +195,14 @@ fn light_sides_at(at: vec2<f32>, full: f32) -> vec4<f32> {
 // but block nothing, so they are none.
 fn is_wall(cell: vec2<i32>) -> bool {
     let wall = LIT | OPAQUE | BLOCKS;
-    return (light_flags(cell + vec2(MARGIN)) & wall) == wall;
+    return (light_flags(cell + vec2(LIGHT_MARGIN)) & wall) == wall;
 }
 
 // Whether console cell `cell` is a solid feature set in a wall the player knows (`IN_WALL`: a
 // wall torch), whose background is lit as that wall is (`wall_light`) though its glyph is an
 // object's.
 fn in_wall(cell: vec2<i32>) -> bool {
-    return is_wall(cell) && (light_flags(cell + vec2(MARGIN)) & IN_WALL) != 0u;
+    return is_wall(cell) && (light_flags(cell + vec2(LIGHT_MARGIN)) & IN_WALL) != 0u;
 }
 
 // Basic light's walls: the light at a point of wall cell `cell` (`is_wall`), `frac` its
@@ -208,7 +216,7 @@ fn in_wall(cell: vec2<i32>) -> bool {
 // reaches there is no light: the body is drawn at the readability floor (`TERRAIN_FLOOR`), about
 // as dim as a remembered wall, in the saturation of `own`.
 fn wall_light(cell: vec2<i32>, frac: vec2<f32>, band: f32, fall: f32, own: CellLight) -> CellLight {
-    let t = cell + vec2(MARGIN);
+    let t = cell + vec2(LIGHT_MARGIN);
     let f = clamp(frac, vec2(0.0), vec2(1.0));
     var sum = vec4(0.0);
     var saturation = 0.0;
@@ -263,7 +271,7 @@ fn composed(t: vec2<i32>) -> CellLight {
 // take their own light flat; open cells interpolate between the centers of their cell and the
 // nearest open neighbors (`grid_weights`).
 fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
-    let t = cell + vec2(MARGIN);
+    let t = cell + vec2(LIGHT_MARGIN);
     let flags = light_flags(t);
     if (flags & LIT) == 0u {
         return CellLight(vec3(0.0), 1.0, 1.0, false);

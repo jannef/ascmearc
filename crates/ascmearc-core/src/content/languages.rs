@@ -10,7 +10,8 @@
 //!
 //! **Only the language shown is held**: the load checks every language and keeps its
 //! files ([`ContentFiles::language`], borrowed from the binary when built in), and the one asked
-//! for ([`Content::shown_language`]) is loaded then, replacing the one held before.
+//! for ([`Content::shown_language`]) is loaded then, replacing the one held before. One built in
+//! whole is not checked again at every start: core's tests did, from the same files.
 
 use super::files::Kept;
 use super::{Content, ContentError, ContentFiles};
@@ -66,7 +67,8 @@ impl Shown<'_> {
 
 impl Content {
     /// Checks every language under `lang/` but English, by code, after English, and keeps its
-    /// files to load it when it is shown.
+    /// files to load it when it is shown. Of one whose every file is compiled into the binary, and
+    /// which will not be shown, only the name is read: core's tests load the same files checked.
     pub(super) fn load_languages(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let codes: Vec<String> = (files.paths())
             .filter_map(|p| p.strip_prefix("lang/")?.strip_suffix("/lang.toml"))
@@ -79,30 +81,34 @@ impl Content {
         };
         self.languages.names.push(english);
         for code in codes {
-            let language = self.parse_language(files, &code)?;
+            let shown = files.shown.as_deref() == Some(code.as_str());
+            let kept = files.language(&code);
+            let language = if kept.built_in() && !shown {
+                files.mark(kept.paths());
+                self.empty_language(files, &code)?
+            } else {
+                self.parse_language(files, &code)?
+            };
             let name = language.name().to_string();
             self.languages.names.push(LanguageName {
                 code: code.clone(),
                 name,
             });
             // The language the settings will show is held as checked, not parsed again.
-            if files.shown.as_deref() == Some(code.as_str()) {
+            if shown {
                 let held = self.languages.held.get_mut();
                 *held.unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(language));
             }
-            self.languages
-                .kept
-                .push((code.clone(), files.language(&code)));
+            self.languages.kept.push((code, kept));
         }
         Ok(())
     }
 
-    /// The language `code` from its files: its `lang.toml`, messages, UI text, lexicon, lines
-    /// of data, and dialogue.
-    fn parse_language(&self, files: &ContentFiles, code: &str) -> Result<Language, ContentError> {
+    /// The language `code` with its `lang.toml` alone read.
+    fn empty_language(&self, files: &ContentFiles, code: &str) -> Result<Language, ContentError> {
         let path = format!("lang/{code}/lang.toml");
         let text = files.get_optional(&path).unwrap_or_default();
-        let mut language = crate::lang::from_toml(text, self.plurals.clone())
+        let language = crate::lang::from_toml(text, self.plurals.clone())
             .map_err(|e| ContentError::new(&path, e.message()))?;
         if language.code() != code {
             let why = format!(
@@ -111,6 +117,13 @@ impl Content {
             );
             return Err(ContentError::new(&path, why));
         }
+        Ok(language)
+    }
+
+    /// The language `code` from its files: its `lang.toml`, messages, UI text, lexicon, lines
+    /// of data, and dialogue.
+    fn parse_language(&self, files: &ContentFiles, code: &str) -> Result<Language, ContentError> {
+        let mut language = self.empty_language(files, code)?;
         for (path, stem, text) in files.in_dir(&format!("lang/{code}/messages")) {
             (language.add_templates(stem, text))
                 .map_err(|e| ContentError::new(path, e.message()))?;
@@ -153,7 +166,7 @@ impl Content {
         if let Some(language) = current.filter(|l| l.code() == code) {
             return Some(language);
         }
-        // The load checked these very files, so this parses as it did then.
+        // The load checked these very files, or core's tests did, so this parses as it did then.
         let language = Arc::new(self.parse_language(&kept.files(), code).ok()?);
         *held.write().unwrap_or_else(PoisonError::into_inner) = Some(language.clone());
         Some(language)
@@ -192,7 +205,7 @@ mod tests {
 
     /// The built-in content with a small test language, `xx`, whose `lang.toml` is `lang`.
     fn with_xx(lang: &str) -> Result<Content, ContentError> {
-        let mut files = ContentFiles::builtin();
+        let mut files = ContentFiles::shipped();
         files.insert("lang/xx/lang.toml", lang);
         files.insert("lang/xx/messages/doors.toml", "open = \"Ovi aukeaa.\"\n");
         let title = "[title]\ntext = \"Asetukset\"\n";
@@ -246,7 +259,7 @@ mod tests {
 
     #[test]
     fn a_content_loaded_to_show_a_language_holds_it_parsed() {
-        let mut files = ContentFiles::builtin();
+        let mut files = ContentFiles::shipped();
         files.will_show("fi");
         let content = Content::load(&files).expect("loads");
         assert_eq!(held(&content), ["fi"]);
@@ -254,6 +267,24 @@ mod tests {
         let loaded = content.languages.held.read().expect("held").clone();
         let shown = content.shown_language("fi").expect("fi");
         assert!(loaded.is_some_and(|l| Arc::ptr_eq(&l, &shown)));
+    }
+
+    #[test]
+    fn a_language_built_in_is_checked_only_when_shown_or_modded() {
+        let load = |edit: fn(&mut ContentFiles)| {
+            let mut files = ContentFiles::builtin();
+            files.insert_static("lang/xx/lang.toml", XX);
+            files.insert_static("lang/xx/messages/doors.toml", "open = 3");
+            edit(&mut files);
+            Content::load(&files)
+        };
+        let content = load(|_| ()).expect("only its name is read");
+        assert!(content.has_language("xx"));
+        let shown = load(|files| files.will_show("xx")).expect_err("shown");
+        assert_eq!(shown.file, "lang/xx/messages/doors.toml");
+        let modded = |files: &mut ContentFiles| files.insert("lang/xx/ui/a.toml", "b = \"c\"");
+        let modded = load(modded).expect_err("not built in whole");
+        assert_eq!(modded.file, "lang/xx/messages/doors.toml");
     }
 
     #[test]
@@ -267,7 +298,7 @@ mod tests {
 
     #[test]
     fn a_language_reads_its_words_lines_of_data_and_dialogue() {
-        let mut files = ContentFiles::builtin();
+        let mut files = ContentFiles::shipped();
         let fi = "name = \"suomi\"\ncode = \"zz\"\nmorphology = \"fi\"\nfallback = \"en\"\n";
         files.insert("lang/zz/lang.toml", fi);
         files.insert("lang/zz/lexicon/creature.toml", "rat = \"rotta/10\"\n");
@@ -324,7 +355,7 @@ mod tests {
 
     #[test]
     fn a_language_folder_without_a_lang_toml_is_refused() {
-        let mut files = ContentFiles::builtin();
+        let mut files = ContentFiles::shipped();
         files.insert("lang/yy/messages/doors.toml", "open = \"Ovi aukeaa.\"\n");
         let err = Content::load(&files).expect_err("refused");
         assert!(

@@ -1,7 +1,7 @@
 // Free-glyph layer: one instance per glyph, all in one instance buffer, drawn in one or two
-// draws of six vertices an instance (the triangles `0 1 2` and `0 2 3` of its quad's corners,
-// clockwise from the top left). `frame.wgsl`, `lighting.wgsl` (the map's light, for shape
-// light), `sdf.wgsl`, `shape.wgsl`, and `anim.wgsl` are joined before it.
+// draws of a strip of four vertices an instance (its quad's top right corner, top left, bottom
+// right, and bottom left). `frame.wgsl`, `lighting.wgsl` (the map's light, for shape light),
+// `air.wgsl`, `atlas.wgsl`, `shape.wgsl`, and `anim.wgsl` are joined before it.
 //
 // The vertex shader makes a corner from the instance's unturned rectangle and its turn, in
 // framebuffer pixels, and maps it straight to clip space (`clip_from_pixels`), so glyphs line
@@ -20,7 +20,7 @@
 // centre of its rectangle at rest, before its curve moves it (`light_sides_at`, between cells
 // bilinear), and its tilt and turn come with it; the fragment shader turns the pixel's place
 // into the screen's directions, where the sides are. A shaped glyph in the light with a shine
-// (its tilt's third part, and its facets the fourth: a creature's, a feature's) also takes the
+// (its tilt's second part, and its facets the third: a creature's, a feature's) also takes the
 // painted highlights: the vertex shader finds them once for the glyph (`sheen_spots`, lit from
 // the strongest light at its place, `sheen_way`, turned into the glyph's own frame) with its
 // light, and the fragment shader paints them (`sheen_spot`).
@@ -74,7 +74,7 @@ struct FreeGlyphParams {
     // The share of light and of the readability floor kept while spell effects or slow eyes
     // darken the view (`IN_LIGHT`, `IS_LIGHT`).
     keep: f32,
-    // The map's air (`console.wgsl`'s `through_air`): how it dims and how it glows, and its
+    // The map's air (`through_air`): how it dims and how it glows, and its
     // colour (linear); 0 for both off.
     air_dim: f32,
     air_glow: f32,
@@ -154,11 +154,6 @@ struct Look {
 
 @group(1) @binding(6) var<storage, read> looks: array<Look>;
 
-// The solid field (`solid.rs`): the air a lit glyph stands in.
-@group(1) @binding(13) var solid_field: texture_2d<f32>;
-// The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
-// `frontend/layers.rs`).
-const SOLID_MARGIN: f32 = 2.0;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
 // keeps of the sky's shadows, each channel's (none on a standing thing's ink as tall as the
 // shadow).
@@ -184,9 +179,8 @@ struct Instance {
     @location(7) band3: vec3<f32>,
     // A morph's second atlas slot and its blend (f32 bits).
     @location(8) morph: vec2<u32>,
-    // Shape light: the tilt and the turn (`shape_gain`); and the shine and the facets (the
-    // highlights).
-    @location(9) tilt: vec4<f32>,
+    // Shape light's tilt (`shape_gain`); and the shine and the facets (the highlights).
+    @location(9) tilt: vec3<f32>,
     // The curve: its kind, and its rate, amount, and phase (f32 bits).
     @location(10) curve: vec4<u32>,
     // `IN_LIGHT`: the point whose light it takes, then its home, in map console cells.
@@ -205,8 +199,8 @@ struct VertexOutput {
     @location(5) @interpolate(flat) band3: vec3<f32>,
     @location(6) @interpolate(flat) morph: vec2<u32>,
     @location(7) @interpolate(flat) sides: vec4<f32>,
-    // Shape light's tilt and turn, and the highlights' gleam (`Sheen::along`).
-    @location(8) @interpolate(flat) tilt: vec4<f32>,
+    // Shape light's tilt, and the highlights' gleam (`Sheen::along`).
+    @location(8) @interpolate(flat) tilt: vec3<f32>,
     // The painted highlights (`sheen_spots`): the light on the glyph times their strength, and
     // their radius (0: none); and their spots (`sheen_packed`).
     @location(9) @interpolate(flat) sheen: vec4<f32>,
@@ -214,14 +208,14 @@ struct VertexOutput {
     @location(11) @interpolate(flat) spots1: vec4<u32>,
     // 1 where an `IN_LIGHT` glyph stands on snow (`cell_snow`): it takes an outline.
     @location(12) @interpolate(flat) on_snow: f32,
+    // The glyph's turn, its cosine and sine.
+    @location(13) @interpolate(flat) turn: vec2<f32>,
 };
 
 @vertex
 fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
-    // The corner of the quad, clockwise from the top left: 0 1 2, then 0 2 3.
-    let corner = array<u32, 6>(0u, 1u, 2u, 0u, 2u, 3u)[index];
-    let right = corner == 1u || corner == 2u;
-    let down = corner >= 2u;
+    let right = (index & 1u) == 0u;
+    let down = index >= 2u;
     var lo = glyph.min;
     var hi = glyph.max;
     var flags = glyph.glyph.y;
@@ -274,7 +268,11 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
             out.glyph.w = bitcast<u32>(bitcast<f32>(glyph.glyph.w) + sway);
         }
     }
-    let lit = lit_colours(glyph, flags, colours);
+    var light = CellLight(vec3(0.0), 1.0, 1.0, false);
+    if (flags & IN_LIGHT) != 0u {
+        light = glyph_light(glyph);
+    }
+    let lit = lit_colours(glyph, flags, light, colours);
     out.color = vec4(lit[0], glyph.color.a);
     out.band1 = lit[1];
     out.band2 = lit[2];
@@ -288,31 +286,30 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
         }
     }
     // Shape light's sides (left, right, up, down, the screen's) at the glyph's centre at
-    // rest: read once a corner, the same for all six.
+    // rest: read once a corner, the same for all four.
     out.sides = vec4(0.0);
-    out.tilt = vec4(glyph.tilt.xy, 0.0, 0.0);
+    out.tilt = vec3(glyph.tilt.x, 0.0, 0.0);
+    out.turn = glyph.turn;
     out.sheen = vec4(0.0);
     if (flags & SHAPED) != 0u {
         let rest = (glyph.min + glyph.max) * 0.5;
         let place = (rest - params.grid_origin) / max(params.grid_cell, vec2(1e-6));
         out.sides = light_sides_at(place, params.shape_lean);
-        if (flags & (IN_LIGHT | MORPH)) == IN_LIGHT && glyph.tilt.z > 0.0 {
-            let light = glyph_light(glyph);
+        if (flags & (IN_LIGHT | MORPH)) == IN_LIGHT && glyph.tilt.y > 0.0 {
             // The lights' ways, turned into the glyph's own frame.
             let ways = sheen_turned(sheen_way(place), c, s, light.lit);
-            let slot = vec2(f32(out.glyph.x % params.atlas_columns), f32(out.glyph.x / params.atlas_columns));
             let sheen = sheen_spots(
                 sdf,
                 smooth_sampler,
-                slot,
+                slot_of(out.glyph.x, params.atlas_columns),
                 params.sdf_cell,
                 params.sdf_scale,
                 params.cell_size,
                 ways,
-                glyph.tilt.z,
-                max(glyph.tilt.w, 1.0),
+                glyph.tilt.y,
+                max(glyph.tilt.z, 1.0),
             );
-            out.tilt = vec4(glyph.tilt.xy, sheen.along);
+            out.tilt = vec3(glyph.tilt.x, sheen.along);
             out.sheen = vec4(min(light.rgb, vec3(1.0)) * light.gain * sheen.bright, sheen.size);
             let packed = sheen_packed(sheen);
             out.spots0 = packed[0];
@@ -344,36 +341,18 @@ fn sky_kept(at: vec2<f32>) -> vec3<f32> {
     return textureLoad(sky_shadows, p, 0).rgb;
 }
 
-// The air at `at` (in console cells, fractional), read once: its density (`w`, none on a solid
-// cell) and the glow it adds (`rgb`: the point lights' light there, eased as the console's,
-// times `air_glow` and the density).
-fn glyph_air(at: vec2<f32>) -> vec4<f32> {
-    let p = at + SOLID_MARGIN;
-    let size = vec2<f32>(solid_size());
-    if is_solid(vec2<i32>(floor(p))) {
-        return vec4(0.0);
-    }
-    let air = textureSampleLevel(solid_field, smooth_sampler, p / size, 0.0).g;
-    if air <= 0.0 {
-        return vec4(0.0);
-    }
-    let cell = vec2<i32>(floor(at));
-    let points = sources_at(cell + vec2(MARGIN), fract(at), params.air_dim * air);
-    let scattered = points / (1.0 + max(points.r, max(points.g, points.b)));
-    return vec4(scattered * (params.air_glow * air), air);
-}
-
 // The glyph's colour and its three bands' (`colours`, unlit: the instance's, or as its look
-// made them) as the light makes them (`IN_LIGHT`, `IS_LIGHT`, `GLOWS`); as they are without
-// those flags. The client's `FreeGlyph::resolved`.
-fn lit_colours(glyph: Instance, flags: u32, colours: array<vec3<f32>, 4>) -> array<vec3<f32>, 4> {
+// made them) as `light`, the glyph's, makes them (`IN_LIGHT`, `IS_LIGHT`, `GLOWS`); as they are
+// without those flags. The client's `FreeGlyph::resolved`.
+fn lit_colours(
+    glyph: Instance,
+    flags: u32,
+    light: CellLight,
+    colours: array<vec3<f32>, 4>,
+) -> array<vec3<f32>, 4> {
     var c = colours;
     let keep = params.keep;
     if (flags & (IN_LIGHT | IS_LIGHT)) != 0u {
-        var light = CellLight(vec3(0.0), 1.0, 1.0, false);
-        if (flags & IN_LIGHT) != 0u {
-            light = glyph_light(glyph);
-        }
         let lowest = glyph.shade.x * keep;
         for (var i = 0; i < 4; i++) {
             if light.lit {
@@ -382,13 +361,15 @@ fn lit_colours(glyph: Instance, flags: u32, colours: array<vec3<f32>, 4>) -> arr
                 c[i] = c[i] * keep;
             }
         }
-        // Seen through the air on its cell, the whole glyph at once, as the ground under it
-        // (`console.wgsl`'s `through_air`).
+        // Seen through the air on its cell, the whole glyph at once, as the ground under it.
         if light.lit && (params.air_dim > 0.0 || params.air_glow > 0.0) {
-            let air = glyph_air(glyph.light.xy);
-            if air.w > 0.0 {
+            let at = glyph.light.xy;
+            let cell = vec2<i32>(floor(at));
+            let air = field_at(at).g;
+            if air > 0.0 && !is_solid(cell + vec2(SOLID_MARGIN)) {
+                let points = sources_at(cell + vec2(LIGHT_MARGIN), fract(at), params.air_dim * air);
                 for (var i = 0; i < 4; i++) {
-                    c[i] = c[i] * exp(-params.air_dim * air.w) + params.air_color.rgb * air.rgb;
+                    c[i] = through_air(c[i], air, points);
                 }
             }
         }
@@ -455,22 +436,19 @@ fn banded(in: VertexOutput) -> vec3<f32> {
 // The coverage of the glyph in atlas slot `index` at `local`: the 1:1 atlas by texel for a
 // crisp glyph, the supersampled one filtered for any other.
 fn ink(index: u32, crisp: bool, local_px: vec2<f32>) -> f32 {
-    let slot = vec2<f32>(f32(index % params.atlas_columns), f32(index / params.atlas_columns));
+    let slot = slot_of(index, params.atlas_columns);
     if crisp {
         let local = clamp(vec2<i32>(floor(local_px)), vec2(0), vec2<i32>(params.cell_size) - 1);
         return textureLoad(atlas, vec2<i32>(slot * params.cell_size) + local, 0).r;
     }
     let ss = f32(params.supersample);
-    // Stay half a texel inside the slot so filtering never reads a neighbor.
-    let p = clamp(local_px * ss, vec2(0.5), params.cell_size * ss - vec2(0.5));
-    let size = vec2<f32>(textureDimensions(smooth_atlas));
-    return textureSampleLevel(smooth_atlas, smooth_sampler, (slot * params.cell_size * ss + p) / size, 0.0).r;
+    return slot_level(smooth_atlas, smooth_sampler, slot, params.cell_size * ss, local_px * ss);
 }
 
 // How far `local` is outside the ink of the glyph in atlas slot `index`, in pixels of the cell
 // (negative inside).
 fn outside(index: u32, local: vec2<f32>) -> f32 {
-    let slot = vec2<f32>(f32(index % params.atlas_columns), f32(index / params.atlas_columns));
+    let slot = slot_of(index, params.atlas_columns);
     return sdf_outside(sdf, smooth_sampler, slot, params.sdf_cell, params.sdf_scale, local);
 }
 
@@ -518,13 +496,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let half = 0.5 * params.cell_size;
         // The pixel's place in the glyph's own frame, turned into the screen's.
         let own = clamp((in.local - half) / half, vec2(-1.0), vec2(1.0));
-        let c = cos(in.tilt.y);
-        let s = sin(in.tilt.y);
-        let across = vec2(c * own.x - s * own.y, s * own.x + c * own.y);
+        let t = in.turn;
+        let across = vec2(t.x * own.x - t.y * own.y, t.y * own.x + t.x * own.y);
         color = shape_lit(color, shape_gain(in.sides, across, in.tilt.x));
     }
     if in.sheen.w > 0.0 && coverage > 0.0 {
-        let amount = sheen_amount(in.local, array(in.spots0, in.spots1), SHEEN_SPOTS, in.sheen.w, in.tilt.zw);
+        let amount = sheen_amount(in.local, array(in.spots0, in.spots1), SHEEN_SPOTS, in.sheen.w, in.tilt.yz);
         color = sheen_lit(color, in.sheen.rgb, amount.x);
     }
     // On snow, a dark outline round the ink (from the distance field), the ink over it.

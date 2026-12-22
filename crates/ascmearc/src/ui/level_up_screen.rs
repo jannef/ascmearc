@@ -22,9 +22,8 @@
 //! (`ascmearc_core::world::skill_roll`), never pre-rolled: the roll is drawn when the skill is
 //! chosen. The talent steps stay words. It reads the perception snapshot.
 
-use super::character_screen::fit_joined;
-use super::menu::{HINTS, Nav, Panel, Press, truncated};
-use super::paged_list::{PagedList, Row, draw_header};
+use super::menu::{ESC_BACK, Nav, Panel, Press, truncated, wrap};
+use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::skills_screen::meter;
 use super::text::{label, level_up_screen as T, magic_screen, ui, ui_with, word};
@@ -108,7 +107,7 @@ impl LevelUpScreen {
     /// the stack does not open it then).
     pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
         let mut screen = Self {
-            title: format!(" {} ", ui(T::TITLE)),
+            title: ui(T::TITLE),
             after: None,
             step: Step::Talent,
             left: String::new(),
@@ -148,7 +147,7 @@ impl LevelUpScreen {
         if due.talents > 0 {
             parts.push(ui_with(T::TITLE_TALENT, &count(due.talents)));
         }
-        screen.title = format!(" {} ", parts.join(" · "));
+        screen.title = parts.join(" · ");
         let later: Vec<String> = (view.dues().iter().skip(1))
             .map(|d| d.level.to_string())
             .collect();
@@ -191,9 +190,7 @@ impl LevelUpScreen {
                         detail: format!("{:>3}  {}  {dice}", s.value, meter(s.progress)),
                         description: format!(
                             "{explained} {}",
-                            crate::ui::text::data_line(
-                                ascmearc_core::content::data_line::description("skill", &def.id)
-                            )
+                            super::text::description("skill", &def.id)
                         )
                         .trim()
                         .to_string(),
@@ -244,9 +241,7 @@ impl LevelUpScreen {
                         let entry = Entry {
                             name,
                             detail: String::new(),
-                            description: crate::ui::text::data_line(
-                                ascmearc_core::content::data_line::description("talent", &def.id),
-                            ),
+                            description: super::text::description("talent", &def.id),
                             action,
                             choices,
                         };
@@ -292,19 +287,9 @@ impl LevelUpScreen {
             }
             return ScreenAction::Stay;
         }
-        if let Some(c) = press.text.filter(char::is_ascii_lowercase) {
-            return match self.list().at_letter(c) {
-                Some(index) => self.choose(index),
-                None => ScreenAction::Stay,
-            };
-        }
-        match press.nav {
-            Nav::Enter if self.list().is_empty() => ScreenAction::Stay,
-            Nav::Enter => self.choose(self.list().cursor()),
-            nav => {
-                self.list_mut().navigate(nav);
-                ScreenAction::Stay
-            }
+        match self.list_mut().press(press) {
+            Pressed::Choose(index) => self.choose(index),
+            Pressed::Close | Pressed::Other => ScreenAction::Stay,
         }
     }
 
@@ -361,34 +346,13 @@ impl LevelUpScreen {
         let count = list.tallest().max(1) as i32;
         let extra = self.extra();
         let panel = Panel::new(console, &self.title, WIDTH, count + extra);
-        list.draw_label(console, &panel);
         let (x, top) = (panel.inner_x(), panel.y + 2);
-        if list.is_empty() && panel.fits(top) {
-            console.print(x + 2, top, &ui(T::NOTHING), TEXT_DIM);
-        }
         let name_w = (list.iter().map(|e| e.name.chars().count()).max()).unwrap_or(0) as i32;
-        let cursor = list.cursor();
-        let visible = (panel.h - extra).max(1) as usize;
-        for (row, y) in list.rows().into_iter().take(visible).zip(top..) {
-            if !panel.fits(y) {
-                break;
-            }
-            let (index, letter) = match row {
-                Row::Header(name) => {
-                    draw_header(console, x, y, name);
-                    continue;
-                }
-                Row::Item { index, letter } => (index, letter),
-            };
-            let Some(entry) = list.get(index) else {
-                continue;
-            };
-            let selected = index == cursor;
-            let color = if selected { ACCENT } else { TEXT };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
-            console.print(x + 2, y, &format!("{letter}  {}", entry.name), color);
+        let none = ui(T::NOTHING);
+        list.draw(console, &panel, panel.body(), &none, |console, row| {
+            let (entry, y) = (row.item, row.y);
+            let name = format!("{}  {}", row.letter, entry.name);
+            console.print(x + 2, y, &name, row.color());
             let detail_x = x + 5 + name_w + 2;
             let room = (panel.x + panel.w - 2 - detail_x).max(0) as usize;
             // The start of what a talent does, as room allows.
@@ -399,15 +363,14 @@ impl LevelUpScreen {
             };
             let detail = truncated(&detail, room);
             console.print(detail_x, y, detail.trim_end(), TEXT_DIM);
-        }
+        });
         // Below the list: why the screen stays, else what the selected row is.
         let (text, color) = match (&self.notice, list.selected()) {
             (Some(notice), _) => (notice.clone(), ACCENT),
             (None, Some(entry)) => (entry.description.clone(), TEXT_DIM),
             (None, None) => (String::new(), TEXT_DIM),
         };
-        let words: Vec<String> = text.split(' ').map(String::from).collect();
-        let lines = fit_joined(&words, " ", panel.inner_w());
+        let lines = wrap(&text, panel.inner_w());
         // The skill-roll step: where the rolls came from, and a fourth line of description.
         let (shown, first) = match self.step {
             Step::Rolls => (4, panel.y + panel.h - 7),
@@ -424,46 +387,16 @@ impl LevelUpScreen {
                 console.print(x, y, line, color);
             }
         }
-        panel.footer(console, &self.footer());
-    }
-
-    /// The footer: the letters of the page shown and Enter, the page keys while there are
-    /// pages, the levels still to come, and Esc's meaning on a talent's choices.
-    fn footer(&self) -> String {
-        let keys = HINTS;
-        let list = self.list();
-        let rolling = self.step == Step::Rolls;
-        let confirm = ("confirm", Arg::text(keys.confirm));
-        let letters = match list.last_letter() {
-            Some('a') => {
-                let id = if rolling {
-                    T::ROLL_SINGLE
-                } else {
-                    T::CHOOSE_SINGLE
-                };
-                ui_with(id, &[confirm])
-            }
-            Some(last) => {
-                let id = if rolling {
-                    T::ROLL_RANGE
-                } else {
-                    T::CHOOSE_RANGE
-                };
-                ui_with(id, &[("last", Arg::text(last.to_string())), confirm])
-            }
-            None => String::new(),
+        // Esc's meaning on a talent's choices, else the levels still to come.
+        let verb = match self.step {
+            Step::Rolls => T::VERB_ROLL,
+            _ => T::VERB_CHOOSE,
         };
-        let mut parts = vec![letters];
-        if let Some(hint) = list.hint(&keys) {
-            parts.push(hint);
-        }
-        if self.choosing.is_some() {
-            parts.push(ui(T::BACK));
-        } else if let Some(after) = &self.after {
-            parts.push(after.clone());
-        }
-        parts.retain(|p| !p.is_empty());
-        parts.join("   ")
+        let tail = match self.choosing {
+            Some(_) => Some(ui(ESC_BACK)),
+            None => self.after.clone(),
+        };
+        panel.footer(console, &list.footer(verb, tail));
     }
 }
 

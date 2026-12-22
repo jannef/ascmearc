@@ -300,7 +300,7 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
 
 ### Fighting
 
-- `bash:DIR`; `fire:X,Y` (the readied missile weapon); `throw:LETTER:X,Y`.
+- `fire:X,Y` (the readied missile weapon); `throw:LETTER:X,Y`.
 - `intimidate:X,Y`, `mark:X,Y` (`character.md`).
 
 ### Skills and places

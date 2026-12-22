@@ -11,9 +11,9 @@
 //! player's choice is never overwritten.
 
 use crate::frontend::{FILL_PROBE, GpuInfo, GpuKind};
+pub use crate::looks::GraphicsQuality;
+use crate::looks::ParticleLimits;
 use crate::ui::text::{UiText, settings_screen as T};
-pub use ascmearc_core::content::GraphicsQuality;
-use ascmearc_core::content::ParticleLimits;
 
 /// Where the graphics quality came from.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -46,14 +46,6 @@ pub fn label(quality: GraphicsQuality) -> UiText {
         GraphicsQuality::Medium => T::GRAPHICS_QUALITY_MEDIUM,
         GraphicsQuality::Max => T::GRAPHICS_QUALITY_MAX,
     }
-}
-
-/// The quality after `quality` (before it, `back`), wrapping: the settings row's step.
-pub fn next(quality: GraphicsQuality, back: bool) -> GraphicsQuality {
-    let all = GraphicsQuality::ALL;
-    let at = all.iter().position(|q| *q == quality).unwrap_or(0);
-    let n = all.len();
-    all[if back { (at + n - 1) % n } else { (at + 1) % n }]
 }
 
 /// What the game does about the quality when the host names its GPU.

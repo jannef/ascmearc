@@ -8,9 +8,6 @@
 [accept]
 text = "{own:bare} accept"
 
-[back]
-text = "Esc back"
-
 [erase]
 text = "{own:bare} erase"
 

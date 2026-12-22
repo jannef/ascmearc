@@ -1724,13 +1724,13 @@ mod tests {
     /// Every family of the numbers' pages has creatures, and every creature is in one.
     #[test]
     fn every_family_has_its_creatures() {
-        let content = ascmearc_assets::content().expect("content");
-        let stats = creature_stats(&content);
+        let content = crate::wiki::util::builtin();
+        let stats = creature_stats(content);
         for (i, (title, _, _)) in FAMILIES.iter().enumerate() {
-            let n = (listed(&content).into_iter()).filter(|&(id, _)| family(&content, id) == i);
+            let n = (listed(content).into_iter()).filter(|&(id, _)| family(content, id) == i);
             assert!(n.count() > 0, "{title} is empty");
         }
         let rows = stats.lines().filter(|l| l.starts_with("| [")).count();
-        assert_eq!(rows, listed(&content).len());
+        assert_eq!(rows, listed(content).len());
     }
 }

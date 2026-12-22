@@ -10,7 +10,7 @@
 //!   attacker's first attack that caught them unawares is a sneak attack, the next ones are
 //!   not). It draws nothing.
 //! - [`World::caught_by`] is the one place an attack that found its target unaware makes it
-//!   aware of the attacker (`fight.rs::resolve`, `cast.rs::spell_attack`): a creature hunts the
+//!   aware of the attacker (`blow.rs::resolve`, `cast.rs::spell_attack`): a creature hunts the
 //!   attacker from then on, the player knows it is there. A multi-attack asks unaware once, before
 //!   its first blow (`ambush.rs`), so every blow of it finds the target as the first did. It draws
 //!   nothing; how the attack found its target is told in the attack's words ([`Caught`]).
@@ -189,7 +189,8 @@ impl World {
     /// Actor `attacker`'s attack that rolls to hit, finding `target` `unaware` of it or not:
     /// if it was, `target` is aware of `attacker` from now on ([`World::aware_of`]); and how the
     /// attack found it, for its words when the attacker is the player ([`Caught`]): asleep;
-    /// unaware; else flat-footed by a status (Stunned). Draws nothing.
+    /// unaware; else flat-footed by a status (Stunned). A sleeper the player struck is kept in
+    /// `action.sleeper_struck`, for the line it wakes with (`den.rs::wake`). Draws nothing.
     pub(in crate::world) fn caught_by(
         &mut self,
         attacker: ActorId,

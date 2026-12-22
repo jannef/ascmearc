@@ -1,6 +1,7 @@
 //! Shops in play: greeting, prices, buying and paying, putting back, selling,
 //! theft, an attacked or dead keeper, saves, replays, and generated shops.
 
+use super::shop::pushed_back;
 use crate::action::{Positions, letter, parse_actions};
 use crate::content::Shops;
 use crate::messages::english_arg;
@@ -436,13 +437,22 @@ fn walking_out_of_the_door_owing_is_turned_back_one_step() {
 }
 
 #[test]
-fn turned_back_from_a_diagonal_step_lands_on_the_nearest_free_cell() {
-    // Diagonally out of the door from the south corner: the way back is the wall, so onto the
-    // nearest free cell (the first in row order), beside the door.
-    let mut w = holding(DAGGER);
-    apply(&mut w, "goto:54,15 move:NW");
-    assert_eq!(w.player_pos(), FRONT);
-    assert_eq!(last(&w), "Grimbold steps into your way: you haven't paid.");
+fn a_debtor_is_pushed_the_other_way_else_to_the_nearest_free_cell_else_nowhere() {
+    // A floor of three by three, the door west of its middle row.
+    let corners = (Pos::new(1, 1), Pos::new(3, 3));
+    let door = Pos::new(0, 2);
+    let all: &[Pos] = &[];
+    for (from, taken, land) in [
+        (Pos::new(1, 2), all, Pos::new(2, 2)),
+        // The other way is a wall, or taken: the first in row order of the nearest.
+        (Pos::new(1, 3), all, Pos::new(1, 2)),
+        (Pos::new(1, 2), &[Pos::new(2, 2)], Pos::new(1, 1)),
+    ] {
+        let free = |p: Pos| !taken.contains(&p);
+        assert_eq!(pushed_back(corners, (from, door), free), land, "{from:?}");
+    }
+    let here = Pos::new(1, 2);
+    assert_eq!(pushed_back(corners, (here, door), |_| false), here);
 }
 
 #[test]
@@ -546,6 +556,30 @@ fn unpaid_goods_are_not_thrown() {
     assert!(!thrown.took_turn);
     assert_eq!(last(&w), "You have not paid for a dagger.");
     assert_eq!(shop(&w).unpaid, [object(&w, "dagger")]);
+}
+
+/// Working them would make them other goods than the bill's, so neither an anvil nor a knife may.
+#[test]
+fn unpaid_goods_are_neither_tempered_nor_whittled() {
+    let mut w = in_shop();
+    let content = w.content.clone();
+    let anvil = content.terrain_id("anvil").expect("anvil");
+    w.set_terrain(FRONT.step(Dir::E), anvil);
+    let woodcraft = content.skill_id("woodcraft").expect("woodcraft");
+    w.edit_player().skills.add(woodcraft, 10);
+    let goods = ["dagger", "short_bow"].map(|id| object(&w, id));
+    apply(&mut w, "wish:knife");
+    for (stack, work) in goods.iter().zip(["temper", "whittle"]) {
+        let at = w.edit_player().inventory.push(stack.clone(), &content);
+        w.state.current_mut().shops[0].unpaid.push(stack.clone());
+        let out = apply(
+            &mut w,
+            &format!("{work}:{}", crate::action::position_text(at)),
+        );
+        assert!(!out.took_turn, "{work}");
+        let name = stack.describe(&content);
+        assert_eq!(last(&w), format!("You have not paid for {name}."));
+    }
 }
 
 /// The dagger, paid for, thrown at Grimbold with the throw rigged to come to `rolled`.
@@ -1109,4 +1143,107 @@ fn a_warned_debtors_run_to_the_stairs_stops_at_the_door() {
     assert!(shop(&w).contains(w.player_pos()), "still in the shop");
     assert_eq!(shop(&w).status, ShopStatus::Open, "no theft");
     assert!(!said(&w, "Stop, thief!"));
+}
+
+#[test]
+fn whatever_carries_a_debtor_out_makes_a_thief() {
+    type Leave = fn(&mut World);
+    let ways: [(&str, Leave); 3] = [
+        ("a teleport", |w| {
+            let me = w.state.player;
+            assert!(w.teleport(&[(me, OUTSIDE)], &mut Vec::new()));
+        }),
+        ("a blow that drives them", |w| {
+            let me = w.state.player;
+            assert_eq!(w.drive_back(me, Dir::W, &mut Vec::new()), Some(FRONT));
+        }),
+        ("another level", |w| {
+            w.travel("gimmwic", None).expect("there")
+        }),
+    ];
+    for (way, leave) in ways {
+        let mut w = holding(DAGGER);
+        leave(&mut w);
+        let level = &w.state.levels["courtyard"];
+        assert_eq!(level.shops[0].status, ShopStatus::Outraged, "{way}");
+        assert!(level.shops[0].unpaid.is_empty(), "{way}");
+        assert!(said(&w, "Stop, thief!"), "{way}");
+    }
+}
+
+#[test]
+fn a_teleport_within_the_shop_is_no_theft_and_one_into_it_is_greeted() {
+    let mut w = holding(DAGGER);
+    let me = w.state.player;
+    w.teleport(&[(me, ROOT)], &mut Vec::new());
+    assert!(shop(&w).is_open() && !shop(&w).unpaid.is_empty());
+    let mut w = courtyard();
+    w.teleport(&[(me, FRONT)], &mut Vec::new());
+    assert!(said(&w, "Welcome to Grimbold's General Store!"));
+}
+
+/// Whether `action` asks a debtor first ([`crate::PerceptionView::owed_if_done`]).
+fn asks(w: &World, action: &str) -> bool {
+    let actions = parse_actions(action).expect("an action");
+    w.perception().owed_if_done(&actions[0]).is_some()
+}
+
+#[test]
+fn a_debtors_own_ways_out_ask_first() {
+    let mut w = holding(DAGGER);
+    apply(&mut w, "wish:scroll_of_blink wish:potion_of_blinking");
+    let read = format!("read:{}", carried_letter(&w, "scroll_of_blink"));
+    let drink = format!("eat:{}", carried_letter(&w, "potion_of_blinking"));
+    let light = format!("read:{}", carried_letter(&w, "scroll_of_light"));
+    // An unknown scroll or potion is a gamble; there are no stairs here, and no spell known.
+    for action in [&read, &drink, "ascend", "descend", "use:blink", "wait"] {
+        assert!(!asks(&w, action), "{action}");
+    }
+    apply(&mut w, "identify");
+    crate::world::test_casters::learn(&mut w, "blink");
+    w.player_mut().mana = 40;
+    for (dir, action) in [(StairsDir::Up, "ascend"), (StairsDir::Down, "descend")] {
+        w.state
+            .current_mut()
+            .record
+            .stairs
+            .push(crate::content::StairsLink {
+                pos: FRONT,
+                dir,
+                to: Some("hub".into()),
+                name: None,
+            });
+        assert!(asks(&w, action), "{action}");
+        w.state.current_mut().record.stairs.pop();
+    }
+    let ways = [read.as_str(), &drink, "use:blink"];
+    for action in ways {
+        assert!(asks(&w, action), "{action}");
+    }
+    assert!(!asks(&w, &light), "a light carries no one out");
+    apply(&mut w, "pay");
+    for action in ways {
+        assert!(!asks(&w, action), "{action} owing nothing");
+    }
+}
+
+/// Through a hole in the wall no keeper stands in the way: a run stops before it (its step then
+/// asks), and one that begins with it, or a charge through it, asks.
+#[test]
+fn a_debtor_goes_through_a_hole_only_asked() {
+    let mut w = holding(DAGGER);
+    for (at, id) in [(HOLE, "plank_floor"), (HOLE.step(Dir::E), "stairs_down")] {
+        let terrain = w.content().terrain_id(id).expect(id);
+        w.set_terrain(at, terrain);
+    }
+    for run in ["run:E", "run:>"] {
+        apply(&mut w, &format!("goto:60,14 {run}"));
+        assert_eq!(w.player_pos().x, EAST_END.x, "{run}: beside the hole");
+        assert_eq!(shop(&w).status, ShopStatus::Open, "{run}: no theft");
+    }
+    assert!(asks(&w, "run:>"));
+    w.player_takes("charge", None);
+    apply(&mut w, "goto:60,14 summon:kobold@64,14");
+    assert!(asks(&w, "use:charge:64,14"));
+    assert!(!asks(&w, "use:charge:62,14"), "within the shop");
 }

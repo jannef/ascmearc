@@ -267,7 +267,7 @@ fn the_familiars_scratch_hexes_what_it_fights() {
     crate::test_support::rig_blow(&mut w, (familiar, foe), crate::test_support::Rolled::Hit);
     let profile = w.state.actors[&familiar].melee(w.content());
     let kind = crate::action::AttackKind::Melee;
-    let blow = w.attack_with(familiar, foe, kind, Some(profile), &mut Vec::new());
+    let blow = w.attack_with(familiar, foe, kind, profile, &mut Vec::new());
     assert!(blow.expect("a scratch").strike.is_hit());
     let hex = w.state.actors[&foe].effects.get(hexed);
     assert_eq!(hex.and_then(|e| e.by), Some(player), "{:?}", said(&w));

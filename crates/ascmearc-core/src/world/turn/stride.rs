@@ -64,6 +64,20 @@ impl World {
             .map_or(Coarse::Usual, Coarse::Strode)
     }
 
+    /// The price of a stride's waits at once for creature `id`, noted as paid ahead
+    /// ([`World::pays_ahead`]).
+    pub(in crate::world) fn waits_ahead(&mut self, id: ActorId) -> i64 {
+        let wait = self.price_of(id, ActionKind::Wait);
+        self.pays_ahead(id, wait)
+    }
+
+    /// [`STRIDE`] times `price`, what creature `id`'s one action costs, noted so that
+    /// [`World::rest_until`] lets go of what the rest did not last for.
+    pub(in crate::world) fn pays_ahead(&mut self, id: ActorId, price: i64) -> i64 {
+        self.action.ahead.insert(id, price);
+        price.saturating_mul(i64::from(STRIDE))
+    }
+
     /// Whether creature `id` takes coarse turns now: the player rests and it is away from them
     /// (the module docs).
     fn away(&self, id: ActorId) -> bool {
@@ -93,7 +107,7 @@ impl World {
             return Some(price);
         }
         let Some(route) = self.state.actors[&id].patrol.clone() else {
-            return Some(self.price_of(id, ActionKind::Wait) * i64::from(STRIDE));
+            return Some(self.waits_ahead(id));
         };
         let (cells, price) = self.stride_path(id, &route, foes);
         let Some((&last, _)) = cells.split_last() else {
@@ -101,8 +115,7 @@ impl World {
             let pos = self.state.actors[&id].pos;
             let next = pos.step(route.next());
             let level = &self.state.current_level;
-            return (self.state.actor_at(level, next).is_some())
-                .then(|| self.price_of(id, ActionKind::Wait) * i64::from(STRIDE));
+            return (self.state.actor_at(level, next).is_some()).then(|| self.waits_ahead(id));
         };
         let mut from = self.state.actors[&id].pos;
         for &to in &cells {

@@ -2,7 +2,7 @@
 // and the half away from it a touch darker unless its own side is lit too. Joined before the
 // console (`console.wgsl`, the map's glyphs) and the free glyphs (`free_glyph.wgsl`, the creatures
 // and the scenes' dabs), so a glyph is lit the same in either: the one function both call. The
-// painted highlights below are joined the same way; `sdf.wgsl` comes before it.
+// painted highlights below are joined the same way; `atlas.wgsl` comes before it.
 
 // How much brighter the ink is at a point than its light alone makes it, as a factor: `sides`
 // how much brighter the light is on the glyph's left, right, top, and bottom than on it (each 0
@@ -43,7 +43,7 @@ fn shape_lit(color: vec3<f32>, gain: f32) -> vec3<f32> {
 // cell, which cancels between two lights, beside one, and in a creature's shadow.
 //
 // **The places.** Of `SHEEN_GRID` places over the cell, each with ink within `look.reach` (the
-// atlas's distance field, `sdf.wgsl`) is moved onto the ink's edge and scores, for each light,
+// atlas's distance field, `atlas.wgsl`) is moved onto the ink's edge and scores, for each light,
 // by:
 // - its edge: how squarely it faces the light, and what the ink does there (the edge's own
 //   line, `look.bend` cell widths away each way along it, leaves the ink alike both ways on a
@@ -91,7 +91,7 @@ struct Sheen {
 // the cell's names it, a free one where its way is clear, none on its own cell; the sun or the moon
 // (the sky's shadow step, backwards) by the sky's light on the cell.
 fn sheen_way(at: vec2<f32>) -> array<vec3<f32>, SHEEN_LIGHTS> {
-    let p = at + vec2(f32(MARGIN));
+    let p = at + vec2(f32(LIGHT_MARGIN));
     let t = vec2<i32>(floor(p));
     var ways = array(vec3(0.0), vec3(0.0), vec3(0.0));
     let step = light_table.shadow.zw;

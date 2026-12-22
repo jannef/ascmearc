@@ -2,7 +2,7 @@
 
 The more you fight with a kind of weapon, the better you get with it. Every kind of weapon is a
 **weapon skill** with a **value**, the same scale as your other [skills](skills.md): 100 is a
-master. Each attack you make earns **marks** in the skill it uses, and the skill grows by
+master. Each attack of yours that hits earns **marks** in the skill it uses, and the skill grows by
 [skill rolls](skills.md#improving-a-skill), as your other skills do: "You feel more skilled with long
 blades." A [shield](objects.md#class-shields) has a skill too, for [bashing](weapon-skills.md#weapon-skill-shield-bash) with it.
 
@@ -15,19 +15,24 @@ they practise with it.
 {{#include generated/weapon-skills.md}}
 
 Every weapon belongs to one skill (see the weapon tables in [Combat](combat.md#damage) and
-[Ranged combat](ranged.md)). Every throw trains **[thrown weapons](weapon-skills.md#weapon-skill-thrown)**, whatever you throw: a dagger thrown is
+[Ranged combat](ranged.md)). Every throw that hits trains **[thrown weapons](weapon-skills.md#weapon-skill-thrown)**, whatever you throw: a dagger thrown is
 not a dagger held. **[Unarmed](weapon-skills.md#weapon-skill-unarmed)** covers fighting with your bare hands, and every [kick](doors.md#kicking-a-door-open) at a creature,
 whatever you wield (see [Doors](doors.md)).
 
-No skill trains when your [shield](objects.md#class-shields) stops a blow. The Shield part of your [Defence](combat.md#defence) grows only with
-the shield styles, [Sword and Board](fighting-styles.md#style-sword-and-board) and [Two Shields](fighting-styles.md#style-two-shields).
+When your [shield](objects.md#class-shields) stops an attack, you learn the shield style you fight in,
+[Sword and Board](fighting-styles.md#style-sword-and-board) or [Two Shields](fighting-styles.md#style-two-shields), as much as from a hit of your own. Shield bashing
+learns nothing from it. The Shield part of your [Defence](combat.md#defence) grows only with these two styles.
 
-**[Shield bashing](weapon-skills.md#weapon-skill-shield-bash)** is an attack of its own. It bashes whoever stands in a direction with the
-shield you hold. It does the shield's own [damage](combat.md#damage) plus your [Strength](stats.md#stat-strength), like every blow, and takes the
-time of a blow. You need a shield to bash with, and you bash only what is [hostile](creatures.md#factions) to you. A shield
-bash is an *ability*: choose it from the abilities menu (`a`, see [Abilities](abilities.md)), then pick a
-direction. It has no key of its own by default. You can give it one in the
-[Controls screen](controls-rebinding.md) ("Bash with your shield").
+**[Shield bashing](weapon-skills.md#weapon-skill-shield-bash)** is striking with the shield you hold.
+A bash does the shield's own [damage](combat.md#damage) plus your [Strength](stats.md#stat-strength), like every blow,
+and trains this skill. You bash in three ways:
+
+- With a weapon and a shield, a blow that hits may be followed by a free bash. The chance comes
+  with your value in [Sword and Board](fighting-styles.md#style-sword-and-board): a beginner in the style has none
+  (see [What a value gives](fighting-styles.md#what-a-value-gives)).
+- [Shield rush](fighting-styles.md#style-ability-shield-rush), which Sword and Board teaches, is a bash you choose.
+- With a shield in each hand, every blow is a bash (see
+  [Two shields](fighting-styles.md#two-shields)).
 
 Spells have their own page. The [caster styles](schools.md#caster-styles) are trained the same way,
 by casting, and a spell that rolls to hit aims with its caster style's value. They are listed with
@@ -41,7 +46,7 @@ the [caster styles](schools.md#caster-styles) among them. Each shows your value 
 (`━━──`) of how practised it is, which is how big its next roll will be. A `•` after the meter
 marks the styles you fight or cast in now. Opening it takes no time.
 
-A skill you have never used is not listed: your first attack with it gives you the skill at 1,
+A skill you have never used is not listed: your first hit with it gives you the skill at 1,
 which does nothing yet. In a small window the list scrolls as you move through it (↑↓). It is
 page 4 of the [info pages](the-screen.md#info-pages).
 
@@ -50,21 +55,21 @@ difference in a fight. The tables below are the exact rules.
 
 ## Raising a weapon skill
 
-You earn marks for every attack, and more for a hit. How much you learn depends on whom you
+You earn marks for every attack that hits. A miss teaches you nothing. How much you learn depends on whom you
 fight. Your skill counts as one level for every 10 of its value (57 counts as 5). An opponent
 whose [level](experience.md#levels) is below that teaches you less, and eventually nothing at
 all. One at it or above teaches you the full marks, but never more. From 60, a
 [giant rat](creatures.md#creature-rat) (level 1) teaches you nothing. To become a master you need masterful foes.
 
 The [aggressive](stances.md#stance-aggressive) stance and the berserker's
-[frenzy](stances.md#stance-frenzy) count the marks of every attack for a quarter more, rounded to the nearest: a hit earns 4 marks instead of 3, a miss still 1.
+[frenzy](stances.md#stance-frenzy) count the marks of every hit for a quarter more, rounded to the nearest: 4 marks instead of 3.
 
-Talents that make you learn faster count each attack's marks for more, rounded to the nearest.
+Talents that make you learn faster count each hit's marks for more, rounded to the nearest.
 The warrior's [Drilled](class-warrior.md#talent-drilled) (half again in every weapon skill,
-[fighting style](fighting-styles.md), and [armour skill](#armour-skills)) makes a hit worth 5 marks instead of 3, and a miss 2 instead
-of 1.
+[fighting style](fighting-styles.md), and [armour skill](#armour-skills)) makes a hit worth 5 marks instead of 3, and
+an attack that misses your armour 2 instead of 1.
 
-What an attack earns counts toward the skill's training marks at a share that falls as the skill
+What a hit earns counts toward the skill's training marks at a share that falls as the skill
 rises (the table below). Below one whole mark, the rest is a chance of one. The marks gather, up to
 255, as your other skills' do. Fighting alone raises nothing: a weapon skill grows only by the
 [skill rolls](skills.md#improving-a-skill) you spend on it.
@@ -128,9 +133,9 @@ you beating it. It is never [unaware](sneak-attacks.md#unaware), and no attack o
 
 A dummy teaches only the weapon skill and [fighting style](fighting-styles.md) of the attack,
 never a [stat](stats.md#raising-your-stats), and slowly: half the marks a level-1 opponent would give, rounded
-(2 for a hit and 1 for a miss at 0). It teaches blows, shield bashes, kicks, and throws up to
+(2 for a hit at 0). It teaches blows, shield bashes, kicks, and throws up to
 **20**, and shots with a bow, crossbow, or sling (and their style) up to **40**. Once a skill
-has that value, your first attack with it on the dummy tells you "You have learned all the dummy
+has that value, your first hit with it on the dummy tells you "You have learned all the dummy
 can teach you.", and it learns nothing more there. There is no daily limit: the time it takes is the price.
 
 Missiles shot or thrown at a dummy stop there, hit or miss. One in four (25 %) is ruined; the

@@ -136,10 +136,12 @@ of turns instead of 5%. Starving costs 2 hit points every 10 minutes instead of 
 slows you no more than before.
 
 At the same count the craving takes away everything that eases your hunger, for good:
-[Lean](talents-body.md#talent-lean), [Long fast](talents-body.md#talent-long-fast), and the wood
+[Lean](talents-body.md#talent-lean), [Long fast](talents-body.md#talent-long-fast),
+[Ageless](talents-origins.md#talent-ageless), and the wood
 sign's [Evergreen](horoscope.md#talent-evergreen), whichever you have. You hear "The craving
 takes Lean from you." for each, then "Nothing shields you from hunger any more." You can never
-take them again. Magic that sustains you (*of Sustenance*) does nothing for you from then on,
+take them again. A [half-elf](races.md#race-half-elf) stays one, but from then on they hunger as
+fast as a human would. Magic that sustains you (*of Sustenance*) does nothing for you from then on,
 but a curse of *of Hunger* still makes you hungrier.
 
 > **Example: a ratfolk at 100 who is Weak.** A ratfolk with Strength 14 and Dexterity 14 has
@@ -160,10 +162,28 @@ as eating a keeper (−300). If nothing is left that you may take, you hear "Not
 will take in you." You get nothing, and it costs you nothing.
 
 > **Warning: the craving's gifts count toward the thirteenth.** The [thirteenth profane
-> gift](profane-gifts.md#the-thirteenth-gift) you ever receive kills you, and the craving's gifts
-> count like any other. With no gifts from keepers, the one at 1,700 is your thirteenth. Each
+> gift](profane-gifts.md#the-thirteenth-gift) you ever receive dooms you: 13 days later you die.
+> The craving's gifts count like any other. With no gifts from keepers, the one at 1,700 is your thirteenth. Each
 > gift you have from elsewhere brings it 100 sooner: it comes at 500, plus 100 for every gift
-> you are short of twelve. It takes you in the middle of the meal, and the meal never feeds you.
+> you are short of twelve. The craving goes on giving after it, but the day does not move.
+
+#### Becoming a ratfolk
+
+If a [polymorph](polymorph.md#a-change-for-good) makes you a [ratfolk](races.md#race-ratfolk),
+every one you ever ate counts. If you have eaten any, you are told as you change: "The ancient
+craving awakens in you." Nothing more happens until your next such meal. Then you get every step
+up to your count at once, in order, each with its line and its step toward evil. From 500 you also
+get every [profane gift](profane-gifts.md) you missed, with no limit, and the
+[thirteenth](profane-gifts.md#the-thirteenth-gift) dooms you as always.
+
+> **Example: 60 eaten, then a ratfolk.** A human has eaten 60 who think and drinks a potion of
+> polymorph that makes them a ratfolk. At the 61st they get the steps of 10, 25, and 50 together.
+> Had they eaten 720, the 721st would bring all eight steps and three gifts: those of 500, 600,
+> and 700.
+
+If you had already [surrendered to hunger](#surrender-to-hunger), you go on counting from your
+pick. A ratfolk who becomes something else stops craving, but keeps everything the craving has
+already done to them.
 
 #### Surrender to hunger
 

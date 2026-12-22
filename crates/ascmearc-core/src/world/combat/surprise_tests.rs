@@ -60,7 +60,7 @@ fn strike(w: &mut World, id: ActorId) -> Vec<Event> {
     let player = w.state.player;
     let profile = w.state.player().melee(&w.content);
     let mut events = Vec::new();
-    w.attack_with(player, id, AttackKind::Melee, Some(profile), &mut events);
+    w.attack_with(player, id, AttackKind::Melee, profile, &mut events);
     events
 }
 
@@ -158,12 +158,6 @@ fn a_sneak_attack_leaves_its_target_aware_with_no_draw_of_its_own() {
     strike(&mut w, far);
     assert_eq!(w.state.actors[&far].mind.last_seen, Some(me));
     assert!(w.unaware(far, player));
-    // An intent rolls nothing, and the one behind the wall stays unaware.
-    let mut w = world(120);
-    let rng = draws(&w);
-    w.attack_with(player, far, AttackKind::Melee, None, &mut Vec::new());
-    assert!(w.unaware(far, player));
-    assert_eq!(draws(&w), rng);
 }
 
 #[test]
@@ -266,13 +260,7 @@ fn an_unseen_archer_sneak_attacks_once_until_the_memory_lapses() {
     let shoot = |w: &mut World| {
         let unaware = w.unaware(player, archer);
         let profile = w.state.actors[&archer].melee(&w.content);
-        w.attack_with(
-            archer,
-            player,
-            AttackKind::Ranged,
-            Some(profile),
-            &mut Vec::new(),
-        );
+        w.attack_with(archer, player, AttackKind::Ranged, profile, &mut Vec::new());
         // Healed after each shot: the goblin hits hard enough to end the test.
         let me = w.state.actors.get_mut(&player).expect("player");
         me.hp = me.hp.max(10);

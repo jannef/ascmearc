@@ -4,7 +4,7 @@
 //! which lists [`PerceptionView::abilities`] grouped by [`Source`], asks for what each needs
 //! ([`Ability::aim`]), and applies the [`Action`] it makes ([`Ability::action`]), so replays
 //! record an ability as the action it is. An ability that has an action of its own may also be a
-//! key command, unbound by default (rebindable in Controls: shield bash).
+//! key command, unbound by default (rebindable in Controls: picking a lock).
 //!
 //! **This is the one registry**: a system that gives abilities adds them here, as a variant of
 //! [`Ability`] with its name, source, aim, cost, and action, a line in [`Ability::every`] that
@@ -158,10 +158,6 @@ pub enum Ability {
     /// whoever holds it; usable whenever they have it (the rules refuse, taking no time, when
     /// it would cost their last hit point or their mana is full).
     BloodMagic,
-    /// Bash with the shield held: [`Action::Bash`]. Everyone can bash
-    /// with a shield (at shield bashing's rank 0 too), so everyone has it; it is available while
-    /// a shield to bash with is held.
-    ShieldBash,
     /// A weapon ability (`data/weapon_abilities/`),
     /// listed under the weapon skill or style named first whose rank teaches it ("Long blades:
     /// Deep cut"). Had by whoever's ranks teach it ([`Actor::weapon_abilities`]); a triggered one
@@ -327,8 +323,6 @@ pub enum Aim {
 /// Why an ability cannot be used now: the abilities menu shows it beside the greyed-out row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unavailable {
-    /// A shield bash without a shield to bash with.
-    NoShield,
     /// Whittle without a knife carried.
     NoKnife,
     /// A skill whose use is not in the game yet.
@@ -395,7 +389,6 @@ impl Unavailable {
     pub fn reason(self, content: &Content) -> Msg {
         use crate::msg;
         match self {
-            Unavailable::NoShield => msg::ability::NO_SHIELD.into(),
             Unavailable::NoKnife => msg::ability::NO_KNIFE.into(),
             Unavailable::NotYet => msg::ability::NOT_YET.into(),
             Unavailable::NoUnknownScroll => msg::ability::NO_UNKNOWN_SCROLL.into(),
@@ -455,10 +448,9 @@ impl Unavailable {
         }
     }
 
-    /// Its id in dumps: `no_shield`, `while:winded`.
+    /// Its id in dumps: `no_knife`, `while:winded`.
     pub fn id(self, content: &Content) -> Cow<'static, str> {
         match self {
-            Unavailable::NoShield => "no_shield".into(),
             Unavailable::NoKnife => "no_knife".into(),
             Unavailable::NotYet => "not_yet".into(),
             Unavailable::NoUnknownScroll => "no_unknown_scroll".into(),
@@ -581,8 +573,8 @@ impl Ability {
             .spells_by_difficulty()
             .into_iter()
             .map(Ability::Spell);
-        // Weapon skills and fighting styles: the shield bash, then what their values teach, by
-        // skill in file order, then value, then path order.
+        // Weapon skills and fighting styles: what their values teach, by skill in file order,
+        // then value, then path order.
         let mut taught: Vec<(WeaponSkillId, u16, WeaponAbilityId)> = (content.weapon_abilities())
             .iter()
             .enumerate()
@@ -592,8 +584,7 @@ impl Ability {
             })
             .collect();
         taught.sort();
-        let weapon_skills = std::iter::once(Ability::ShieldBash)
-            .chain(taught.into_iter().map(|(s, _, id)| Ability::Weapon(s, id)));
+        let weapon_skills = taught.into_iter().map(|(s, _, id)| Ability::Weapon(s, id));
         // Here: what some special room's feature offers (Pray at an altar is the Faith group's).
         let here = (offered(content, Offer::Drink)
             .then_some(Offer::Drink)
@@ -705,8 +696,7 @@ impl Ability {
     /// eye, if their Appraise counts `[merchants_eye] from` (`data/rules/tuning.toml`); Vigour,
     /// if they hold the talent; throwing one's voice, if they are trained in Bluff (the
     /// `throw_voice` benefit's); a
-    /// profession, if they are trained in its skill; the
-    /// shield bash, everyone.
+    /// profession, if they are trained in its skill; salvage, everyone.
     pub(crate) fn had_by(self, actor: &Actor, content: &Content) -> bool {
         match self {
             Ability::Sign(active) => actor.talent_mods(content).sign.has_sign_active(active),
@@ -777,7 +767,7 @@ impl Ability {
             Ability::Resume => actor.shaped_by_itself(),
             Ability::ThrowVoice => actor.skills.trains_effect(content, Effect::ThrowVoice),
             Ability::Profession(skill) => actor.skills.get(skill).is_some(),
-            Ability::ShieldBash | Ability::Salvage => true,
+            Ability::Salvage => true,
             Ability::Weapon(skill, id) => actor.weapon_abilities(content).contains(&(skill, id)),
             // Everyone, while the game has faiths or an altar: the faithless see it greyed.
             Ability::Pray => {
@@ -792,7 +782,7 @@ impl Ability {
         }
     }
 
-    /// Its id in dumps: `shield_bash`, `steal`, or the skill's id.
+    /// Its id in dumps: `steal`, or the skill's id.
     pub fn id(self, content: &Content) -> &str {
         match self {
             Ability::Sign(active) => active.id(),
@@ -818,7 +808,6 @@ impl Ability {
             Ability::BloodMagic => "blood_magic",
             Ability::Fade => "fade",
             Ability::Resume => crate::action::RESUME_SHAPE,
-            Ability::ShieldBash => "shield_bash",
             Ability::Weapon(_, id) => &content.weapon_ability(id).id,
             Ability::Pray => "pray",
             Ability::Drink => "drink",
@@ -916,7 +905,6 @@ impl Ability {
             Ability::BloodMagic => msg::ability_description::BLOOD_MAGIC,
             Ability::Fade => msg::ability_description::FADE,
             Ability::Resume => msg::ability_description::RESUME_SHAPE,
-            Ability::ShieldBash => msg::ability_description::SHIELD_BASH,
             Ability::Pray => msg::ability_description::PRAY,
             Ability::Drink => msg::ability_description::DRINK,
             Ability::Gather => msg::ability_description::GATHER,
@@ -963,7 +951,7 @@ impl Ability {
             | Ability::Heal => Source::Skill,
             Ability::Vigour | Ability::BloodMagic => Source::Talent,
             Ability::Fade | Ability::Resume => Source::Race,
-            Ability::ShieldBash | Ability::Weapon(..) => Source::WeaponSkill,
+            Ability::Weapon(..) => Source::WeaponSkill,
             Ability::Pray => Source::Faith,
             Ability::Drink | Ability::Gather => Source::Place,
             Ability::Heel | Ability::Hold | Ability::SetOn | Ability::Give => Source::Ally,
@@ -1051,8 +1039,7 @@ impl Ability {
             | Ability::Steal
             | Ability::Wedge
             | Ability::Tame
-            | Ability::Gather
-            | Ability::ShieldBash => Aim::Direction,
+            | Ability::Gather => Aim::Direction,
         }
     }
 
@@ -1085,7 +1072,6 @@ impl Ability {
             Ability::Heal => Some(ActionKind::Heal),
             Ability::Vigour => Some(ActionKind::HoldBack),
             Ability::BloodMagic | Ability::Resume => Some(ActionKind::Wait),
-            Ability::ShieldBash => Some(ActionKind::Melee),
             // The prayer is a cast's time (an altar's its own, `world/fixtures/pray.rs`).
             Ability::Pray => Some(ActionKind::Cast),
             Ability::Give => Some(ActionKind::Wear),
@@ -1179,7 +1165,6 @@ impl Ability {
             (Ability::Wedge, Some(dir)) => Some(Action::Wedge(dir)),
             (Ability::Tame, Some(dir)) => Some(Action::Tame(dir)),
             (Ability::Gather, Some(dir)) => Some(Action::Gather(dir)),
-            (Ability::ShieldBash, Some(dir)) => Some(Action::Bash(dir)),
             (
                 Ability::Disarm
                 | Ability::Listen
@@ -1187,8 +1172,7 @@ impl Ability {
                 | Ability::Steal
                 | Ability::Wedge
                 | Ability::Tame
-                | Ability::Gather
-                | Ability::ShieldBash,
+                | Ability::Gather,
                 None,
             ) => None,
             (Ability::Song(id), _) => Some(Action::Sing(content.songs().get(id).id.clone())),
@@ -1260,7 +1244,6 @@ impl Ability {
             | Ability::BloodMagic
             | Ability::Fade
             | Ability::Resume
-            | Ability::ShieldBash
             | Ability::Pray
             | Ability::Drink
             | Ability::Gather
@@ -1350,10 +1333,6 @@ impl Ability {
             Ability::Fade => (actor.talent_mods(content).stealth.fade)
                 .and_then(|fading| crate::world::fade_refused(content, actor, fading))
                 .map(Unavailable::While),
-            Ability::ShieldBash => actor
-                .shield(content)
-                .is_none()
-                .then_some(Unavailable::NoShield),
             // Away from an altar (the perception asks the altar first).
             Ability::Pray => match actor.rare().faith {
                 None => Some(Unavailable::Faithless),
@@ -1543,7 +1522,11 @@ fn wrath_short(actor: &Actor, content: &Content, active: ClassActive) -> Option<
 
 /// [`short_of`] for a class active: an Oath its wielder holds pays the shortfall of its
 /// resource in hit points (`world/classes/oath_paid.rs`), so they are never short of that one.
-fn class_short(actor: &Actor, content: &Content, cost: ResourceCost) -> Option<Unavailable> {
+pub(crate) fn class_short(
+    actor: &Actor,
+    content: &Content,
+    cost: ResourceCost,
+) -> Option<Unavailable> {
     if actor.oath_pays(content, cost) {
         return None;
     }
@@ -1595,7 +1578,7 @@ mod tests {
         // The skills used as actions, in skill order (Disable device and Open lock as their uses,
         // disarming and picking locks; Survival, a passive skill, as its use, foraging; then
         // rigging, the rigs' skill's; mending and the field forge after salvage, the
-        // professions'), then the shield bash.
+        // professions').
         let skills: Vec<&str> = (every.iter())
             .filter(|a| a.source() == Source::Skill)
             .map(|a| a.id(&content))
@@ -1659,14 +1642,13 @@ mod tests {
             ],
             "then what a place offers, then the Allies group"
         );
-        // The weapon skills' group: the shield bash, then what the values teach, by skill in file
-        // order, then value.
+        // The weapon skills' group: what the values teach, by skill in file order, then
+        // value.
         let weapon: Vec<Ability> = (every.iter())
             .filter(|a| a.source() == Source::WeaponSkill)
             .copied()
             .collect();
-        assert_eq!(weapon.first(), Some(&Ability::ShieldBash));
-        let keys: Vec<(WeaponSkillId, u16)> = (weapon[1..].iter())
+        let keys: Vec<(WeaponSkillId, u16)> = (weapon.iter())
             .map(|a| match a {
                 Ability::Weapon(skill, id) => (*skill, content.weapon_ability(*id).value),
                 other => panic!("{other:?} among the weapon abilities"),
@@ -1742,26 +1724,6 @@ mod tests {
             crate::World::with_character(content, "showcase", None, Some(&spec)).expect("warrior");
         let theirs = warrior.perception().abilities();
         assert!(!theirs.iter().any(|a| a.ability == steal));
-    }
-
-    #[test]
-    fn a_shield_bash_asks_for_a_direction_and_is_a_bash() {
-        let content = crate::test_support::builtin();
-        let bash = Ability::ShieldBash;
-        assert_eq!(bash.aim(&content), Aim::Direction);
-        assert_eq!(bash.source(), Source::WeaponSkill);
-        assert_eq!(bash.cost(), Some(ActionKind::Melee));
-        assert_eq!(
-            bash.action(&content, Some(Dir::E)),
-            Some(Action::Bash(Dir::E))
-        );
-        assert_eq!(bash.action(&content, None), None, "not without a direction");
-        assert_eq!(
-            Ability::Skill(SkillId(0)).action(&content, Some(Dir::E)),
-            None
-        );
-        assert_eq!(bash.reach(&content), None);
-        assert_eq!(bash.action_at(&content, Pos::new(3, 4)), None);
     }
 
     #[test]

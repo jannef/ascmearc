@@ -8,16 +8,17 @@ use crate::combat::{Category, Strike};
 use crate::content::{MarkRules, WeaponSkillId};
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{Rolled, rig_blow, run, scene};
+use crate::test_support::{
+    Rolled, kobold_at, no_miscasts, rig_blow, run, scene, showcase_caster, spell_id,
+};
 use crate::weapon_skills::Trained;
-use crate::world::magic::caster_tests::{kobold, quiet, sp, world_with};
 use crate::world::*;
 
 /// A human wizard (every score 14) wearing and holding nothing, a kobold beside them; the
 /// world and the kobold.
 fn bare() -> (World, ActorId) {
     let mut w = alone();
-    let kobold = kobold(&mut w, 1, 1000);
+    let kobold = kobold_at(&mut w, (1, 0), 1000);
     (w, kobold)
 }
 
@@ -26,7 +27,7 @@ fn bare() -> (World, ActorId) {
 fn alone() -> World {
     // Marks worth whole, so an attack's marks are its earned marks.
     let content = scene("").without_miscasts().whole_weapon_marks().content();
-    let mut w = world_with(content.clone(), "wizard");
+    let mut w = showcase_caster(content.clone(), "wizard");
     let me = w.player_mut();
     for (_, item) in me.equipment().items().collect::<Vec<_>>() {
         me.edit(&content).inventory.take_off(item, &content);
@@ -65,13 +66,7 @@ fn blow(w: &mut World, (attacker, target): (ActorId, ActorId), rolled: Rolled) -
     rig_blow(w, (attacker, target), rolled);
     let profile = w.state.actors[&attacker].melee(w.content());
     let mut events = Vec::new();
-    let blow = w.attack_with(
-        attacker,
-        target,
-        AttackKind::Melee,
-        Some(profile),
-        &mut events,
-    );
+    let blow = w.attack_with(attacker, target, AttackKind::Melee, profile, &mut events);
     blow.expect("a blow").strike
 }
 
@@ -146,7 +141,7 @@ fn a_gestured_spell_cast_in_a_jerkin_trains_light_armour() {
     wear(&mut w, "body", "leather_jerkin");
     w.player_mut()
         .spells
-        .insert(sp("blink"), crate::skills::Trained::at(10));
+        .insert(spell_id("blink"), crate::skills::Trained::at(10));
     let out = run(&mut w, "use:blink").remove(0);
     assert!(out.took_turn, "cast");
     assert!(trained(&w, "light_armour").marks > 0);
@@ -158,10 +153,10 @@ fn a_gestured_casts_marks_weigh_its_difficulty_less_spell_from() {
     wear(&mut w, "body", "leather_jerkin");
     w.player_mut()
         .spells
-        .insert(sp("blink"), crate::skills::Trained::at(10));
+        .insert(spell_id("blink"), crate::skills::Trained::at(10));
     run(&mut w, "use:blink");
     let rules = rules(&w);
-    let difficulty = w.content().spell(sp("blink")).difficulty;
+    let difficulty = w.content().spell(spell_id("blink")).difficulty;
     assert_eq!(
         u32::from(trained(&w, "light_armour").marks),
         rules.earned(false, rules.spell_level(difficulty), 0)
@@ -174,7 +169,7 @@ fn a_spoken_spell_cast_in_a_jerkin_trains_no_armour() {
     wear(&mut w, "body", "leather_jerkin");
     w.player_mut()
         .spells
-        .insert(sp("blessing"), crate::skills::Trained::at(10));
+        .insert(spell_id("blessing"), crate::skills::Trained::at(10));
     let out = run(&mut w, "use:blessing").remove(0);
     assert!(out.took_turn, "cast");
     assert!(
@@ -207,7 +202,7 @@ fn dexterity_in(body: &str, armour: &str, value: u16) -> i32 {
 
 #[test]
 fn heavy_armour_at_100_raises_plates_dexterity_cap_by_its_max_dex() {
-    let content = quiet();
+    let content = no_miscasts();
     let table = content.weapon_skills();
     let heavy = table.id("heavy_armour").expect("heavy armour");
     let more = i32::from(table.benefit(heavy, 100).max_dex);
@@ -244,7 +239,7 @@ fn protection_in(body: &str, armour: &str, value: u16) -> i32 {
 
 #[test]
 fn heavy_armour_gives_its_protection_in_chain_mail() {
-    let content = quiet();
+    let content = no_miscasts();
     let table = content.weapon_skills();
     let heavy = table.id("heavy_armour").expect("heavy armour");
     let more = table.benefit(heavy, 100).protection;
@@ -268,10 +263,56 @@ fn a_creatures_spell_that_rolls_to_hit_trains_the_armour_it_meets() {
     let (mut w, kobold) = bare();
     wear(&mut w, "body", "chain_mail");
     let content = w.content().clone();
-    let def = content.spell(sp("ray_of_frost"));
+    let def = content.spell(spell_id("ray_of_frost"));
     let (from, at) = (w.state.actors[&kobold].pos, w.player_pos());
     let shot = ("ray_of_frost", def.damage.expect("a roll"), 0);
     let by = (def, Some(AttackSkills::default()));
     w.cast_single(kobold, (from, at, 6), shot, by, &mut Vec::new());
     assert!(trained(&w, "heavy_armour").marks > 0);
+}
+
+/// The marks each shield style has after a kobold's blow missed the player by `by`, with
+/// `held` in the main and the off hand.
+fn shield_styles_after(held: [Option<&str>; 2], by: Category) -> [u32; 2] {
+    let (mut w, kobold) = bare();
+    for (slot, object) in ["main_hand", "off_hand"].into_iter().zip(held) {
+        if let Some(object) = object {
+            wear(&mut w, slot, object);
+        }
+    }
+    let player = w.state.player;
+    let profile = w.state.actors[&kobold].melee(w.content());
+    let strike = |w: &mut World| {
+        let mut events = Vec::new();
+        w.attack_with(
+            kobold,
+            player,
+            AttackKind::Melee,
+            profile.clone(),
+            &mut events,
+        )
+    };
+    let missed = Strike::Missed { by: Some(by) };
+    crate::test_support::rig_trial(&mut w, &strike, |_, b| {
+        b.is_some_and(|b| b.strike == missed)
+    });
+    strike(&mut w);
+    ["sword_and_board", "two_shields"].map(|id| u32::from(trained(&w, id).marks))
+}
+
+#[test]
+fn a_block_trains_the_shield_style_as_a_hit_does() {
+    let (w, kobold) = bare();
+    let hit = rules(&w).earned(true, w.level_of(kobold), 0);
+    let (sword, shield) = (Some("long_sword"), Some("small_shield"));
+    for (held, by, marks) in [
+        ([sword, shield], Category::Shield, [hit, 0]),
+        ([shield, shield], Category::Shield, [0, hit]),
+        // A shield alone is no style; what the shield did not stop teaches nothing.
+        ([None, shield], Category::Shield, [0, 0]),
+        ([sword, shield], Category::Dexterity, [0, 0]),
+        ([sword, None], Category::Dexterity, [0, 0]),
+    ] {
+        assert_eq!(shield_styles_after(held, by), marks, "{held:?} {by:?}");
+    }
 }

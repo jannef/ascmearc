@@ -7,10 +7,10 @@ miss, it can hit hard, and it hurts. Whatever loses all its [hit points](hit-poi
 [Stances, free blows, and stamina](stances.md).
 
 You attack by moving into a hostile creature (see [Controls](controls.md)), which takes a [turn](time.md#what-takes-time).
-You can also [bash](abilities.md#ability-shield-bash) it with your [shield](objects.md#class-shields), or shoot or throw from afar with `t` (or `T`; see
+You can also shoot or throw from afar with `t` (or `T`; see
 [Ranged combat](ranged.md)).
 
-Each attack trains the [weapon skill](weapon-skills.md) it uses and the [fighting style](fighting-styles.md) you fight in. Your
+Each attack that hits trains the [weapon skill](weapon-skills.md) it uses and the [fighting style](fighting-styles.md) you fight in. Your
 [values](weapon-skills.md#raising-a-weapon-skill) in them help you hit, hurt, and defend. With a [weapon in each hand](fighting-styles.md#two-weapons), an attack up close is a
 blow with each. Creatures fight each other and you by the same rules (see [Creatures](creatures.md)), and
 casters cast the same [spells](magic.md#the-spells) you do (see [Spells](creature-tricks.md#spells)).
@@ -175,7 +175,7 @@ A hit does the weapon's damage dice, at least 1:
 - Creatures without a weapon bite, claw, or kick, each in its own way.
 - Your [value](weapon-skills.md#raising-a-weapon-skill) in the weapon's [skill](weapon-skills.md) adds to the damage, and at higher values widens the
   [critical range](combat.md#criticals).
-- A **[shield bash](abilities.md#ability-shield-bash)** does the shield's own damage (below) plus your Strength. It takes its own
+- A **[shield bash](weapon-skills.md#weapon-skill-shield-bash)** does the shield's own damage (below) plus your Strength. It takes its own
   time, given below the table. Neither a slow great weapon's time nor a quick one's (nor its magic) changes that.
 
 Each weapon has a **tier**: how quick it is in the hand. Knives and daggers are quick, short

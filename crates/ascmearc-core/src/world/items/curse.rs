@@ -23,7 +23,6 @@ use crate::content::SlotId;
 use crate::equipment;
 use crate::lang::Msg;
 use crate::msg;
-use crate::object;
 use crate::world::{Spent, World};
 
 impl World {
@@ -54,7 +53,7 @@ impl World {
     }
 
     /// `chosen` less the stacks that are bound, each said to stay (a drop or a sale).
-    pub(in crate::world) fn without_bound(&mut self, chosen: &Positions) -> Positions {
+    pub(in crate::world) fn leave_bound_on(&mut self, chosen: &Positions) -> Positions {
         let bound: Vec<usize> = chosen.iter().filter(|&i| self.bound(i)).collect();
         self.refuse_bound(bound.iter().copied());
         Positions::of(chosen.iter().filter(|i| !bound.contains(i)))
@@ -93,7 +92,7 @@ impl World {
         self.bind_if_cursed(item, true);
         if held.contains(&item) && self.bound(item) {
             self.say(Msg::new(msg::items::WILL_NOT_LEAVE_HAND).role("what", title));
-            return Spent::Nothing;
+            return Spent::NoTime;
         }
         if let Some(&other) = held.iter().find(|&&i| self.bound(i)) {
             let other = (self
@@ -105,7 +104,7 @@ impl World {
                     .role("what", title)
                     .role("other", other),
             );
-            return Spent::Nothing;
+            return Spent::NoTime;
         }
         // What held the hand goes back to the pack (it is there already); then the thing itself,
         // out of any other slot it is in, into the hand.
@@ -157,11 +156,7 @@ impl World {
         self.say(msg::items::FALLS_AT_FEET);
         let (released, kept) = split(&inventory, &bound);
         self.edit_player().inventory.keep(kept, &bound, &content);
-        let here = self.player_pos();
-        let level = self.state.current_mut();
-        let mut pile = level.objects_at(here).to_vec();
-        object::add_to_pile(&mut pile, &released, &content);
-        level.set_pile(here, pile);
+        self.fall(self.player_pos(), &released);
         // Hit points and mana within what is left without them.
         let id = self.state.player;
         self.keep_hp_within_max(id);

@@ -2,21 +2,57 @@
 
 use crate::cli::Args;
 use crate::client::watch::Tracked;
+use crate::looks::Looks;
 use crate::save::{Resume, SaveStore};
 use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::{Content, ContentFiles};
+use ascmearc_core::content::{Content, ContentError, ContentFiles};
 use ascmearc_core::hunger::Hunger;
-use ascmearc_core::lang::Entry;
+use ascmearc_core::lang::{Entry, Msg};
 use ascmearc_core::messages::MessageLog;
 use ascmearc_core::replay::{Divergence, Replay};
 use ascmearc_core::world::WorldError;
 use ascmearc_core::{Action, Outcome, World};
+use ascmearc_sfx::files::Sounds;
+use ascmearc_sfx::files::music::Pieces;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-/// Loaded content, shared by the menu (scenario list) and every run.
+/// Loaded content, shared by the menu (scenario list) and every run, and beside it the sounds
+/// and the pieces that answer what happens, and the looks it is drawn with.
 #[derive(Debug, Clone)]
-pub struct GameContent(pub Arc<Content>);
+pub struct GameContent(
+    pub Arc<Content>,
+    pub Arc<Sounds>,
+    pub Arc<Pieces>,
+    pub Arc<Looks>,
+);
+
+impl GameContent {
+    /// Loads the content of `files`, then its looks, sounds, and music; the error names the file,
+    /// and the mod it is from.
+    pub fn load(files: &ContentFiles) -> Result<Self, String> {
+        let load = || {
+            let content = Content::load(files)?;
+            let (sounds, music) = crate::audio::load(files, &content)?;
+            let looks = Looks::load(files, &content)?;
+            Ok(Self(
+                Arc::new(content),
+                Arc::new(sounds),
+                Arc::new(music),
+                Arc::new(looks),
+            ))
+        };
+        load().map_err(|e: ContentError| format!("invalid content: {e}"))
+    }
+
+    /// Every glyph the content and the looks may draw (for building the glyph atlas).
+    pub fn glyphs(&self) -> BTreeSet<char> {
+        let mut glyphs = self.0.glyphs();
+        glyphs.extend(self.3.glyphs());
+        glyphs
+    }
+}
 
 /// The content files named by the command line, before any mod: the built-in copy unless
 /// `--content-dir`.
@@ -29,12 +65,12 @@ pub fn base_files(args: &Args) -> Result<ContentFiles, String> {
 }
 
 /// Loads the content named by the command line, with the mods of `--mod`, or else those turned
-/// on in `settings` (desktop, `mods.rs`). The second value is a notice for the main menu: the
-/// mods turned on that could not be used, the game starting without them.
+/// on in `settings` (desktop, `mods.rs`). The second value is for the main menu's notice: why the
+/// mods turned on could not be used, the game starting without them.
 pub fn load_content(
     args: &Args,
     settings: &crate::settings::Settings,
-) -> Result<(Arc<Content>, Option<String>), String> {
+) -> Result<(GameContent, Option<Msg>), String> {
     let mut files = base_files(args)?;
     // Held parsed from the load's check: shown at startup without a second parse.
     files.will_show(&settings.language);
@@ -42,9 +78,7 @@ pub fn load_content(
     return crate::mods::load_at_startup(args, &settings.mods, files);
     #[cfg(target_arch = "wasm32")]
     {
-        Content::load(&files)
-            .map(|content| (Arc::new(content), None))
-            .map_err(|e| format!("invalid content: {e}"))
+        GameContent::load(&files).map(|content| (content, None))
     }
 }
 
@@ -285,6 +319,9 @@ impl Game {
     /// `halted`: its outcome is presented, and once the action is over, it is judged (the
     /// hunger) and recorded.
     fn stepped(&mut self, outcome: Outcome, halted: bool) {
+        for (level, seed) in &outcome.fallbacks {
+            tracing::warn!("{level} of seed {seed} is a plain cave: its generator failed");
+        }
         self.last_outcome = outcome;
         self.applied += 1;
         if let Some(running) = &mut self.running

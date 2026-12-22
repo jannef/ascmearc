@@ -27,7 +27,7 @@
 //! | `weapon_skill:<id>` | its `name` in lower case ("long blades") |
 //! | `weapon_skill_phrase:<id>` | its `phrase`, how one is skilled in it ("with long blades") |
 //! | `weapon_ability:<id>` | its `name` in lower case ("deep cut") |
-//! | `ability:<id>` | an ability's name as the abilities menu gives it ([`crate::ability::Ability::name`], by its `id`, a weapon ability's `<weapon skill>.<id>`: "Shield bash"; one the data does not name is English's own word, `lang/en/lexicon/ability.toml`) |
+//! | `ability:<id>` | an ability's name as the abilities menu gives it ([`crate::ability::Ability::name`], by its `id`, a weapon ability's `<weapon skill>.<id>`: "Pick lock"; one the data does not name is English's own word, `lang/en/lexicon/ability.toml`) |
 //! | `prayer_title:<standing>.<face>` | Pray's name in the abilities menu away from an old altar: the `title` of the band of favour of `standing`, as `face` gives it (`data/prayer.toml`'s `[[favour]]`: "Bede", "Orison"; [`Content::prayer_title_phrase`]) |
 //! | `song:<id>` | a song's (its talent's) `name` in lower case |
 //! | `sign:<element>.<animal>` | a birth sign as players say it ("Fire Manticore") |
@@ -458,7 +458,7 @@ mod tests {
             "with long blades"
         );
         assert_eq!(word("weapon_ability:deep_cut").base, "deep cut");
-        assert_eq!(word("ability:shield_bash").base, "Shield bash");
+        assert_eq!(word("ability:pick_lock").base, "Pick lock");
         assert_eq!(word("sign:fire.manticore").base, "Fire Manticore");
         assert_eq!(word("class:warrior").base, "warrior");
         assert_eq!(word("stance:aggressive").base, "aggressive");

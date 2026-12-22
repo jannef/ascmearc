@@ -29,6 +29,7 @@ ascmearc-music.workspace = true
 [dev-dependencies]
 # The shipped pieces, packed as the game packs them: the web's music against the desktop's.
 ascmearc-assets.workspace = true
+ascmearc-sfx = { workspace = true, features = ["serde"] }
 # src/mixed_tests.rs: a piece compiled from ABC and a performance file, as the loader compiles
 # it, for the mixer's stream against `render` (docs/design/music.md §15.4's mixed reference).
 ascmearc-score = { workspace = true, features = ["serde"] }

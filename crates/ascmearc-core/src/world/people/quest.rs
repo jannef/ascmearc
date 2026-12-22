@@ -17,8 +17,9 @@
 //! - kill: the player's own kills of the creature type, or of any type carrying the tag (on
 //!   its level or branch, if it names one; else on every level summed), counted from a tally of
 //!   the kills of every creature type (so kills made before the quest was given count; a quest
-//!   rolled by a `pick` or a repeat counts only those since). A unique type (a named monster) is met by its
-//!   death, at any hand and whenever it died ([`Quests::slain`], design §8.4);
+//!   rolled by a `pick` or a repeat counts only those since). A unique type (a named monster),
+//!   named or carrying the tag, counts by its death, at any hand and whenever it died
+//!   ([`Quests::slain`], design §8.4);
 //! - bring: how many of the object the player carries;
 //! - reach: whether the player has been to the level (before taking the quest too);
 //! - deliver: whether the player carries the object the giver handed over. Dropping it blocks
@@ -33,7 +34,7 @@ use crate::content::{
     Content, DialogueId, Goal, KillTarget, Pick, QuestDef, QuestId, QuestKind, RevealWhen, Reward,
     Roll, Rolled, SkillReward,
 };
-use crate::content::{ObjectId, data_line, place_word};
+use crate::content::{ObjectId, data_line, parse_local_area, place_word};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::object::Stack;
@@ -41,6 +42,7 @@ use crate::perception::PerceptionView;
 use crate::rng::Rng;
 use crate::talent::TalentMods;
 use crate::world::items::stacks_arg;
+use crate::world::levels::endless::place_and_depth;
 use crate::world::{ActorId, Speech, Spent, TopicName, TopicView, World};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -70,8 +72,6 @@ pub struct QuestRecord {
     pub completed: u32,
     /// A picked or repeated kill quest: the kills already counted when it was given.
     pub counted: u32,
-    /// A reach quest: the player has been there.
-    pub reached: bool,
     /// A rolled quest: what was drawn as it was given (never drawn again until it is done).
     pub roll: Option<Roll>,
     /// A quarrel (`quarrel.rs`): where each of its wizards stands with the player, by npc id;
@@ -88,7 +88,6 @@ impl QuestRecord {
             stage,
             completed: 0,
             counted: 0,
-            reached: false,
             roll: None,
             sides: BTreeMap::new(),
             parted: false,
@@ -96,8 +95,7 @@ impl QuestRecord {
     }
 }
 
-/// The player's quests and the kills they count (saved and hashed; left out of the state while
-/// empty).
+/// The player's quests, and the kills and arrivals they count (saved and hashed).
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Quests {
     /// The quests the player has heard of, by id.
@@ -107,6 +105,9 @@ pub struct Quests {
     /// The unique creature types (named monsters) that have died, at any hand (design §8.4):
     /// a kill quest after one is met by its death.
     slain: BTreeSet<String>,
+    /// The places the player has arrived in, each with the deepest floor reached there
+    /// ([`place_and_depth`]).
+    places: BTreeMap<String, u32>,
     /// The `on_accept.once` keys already paid: a quest carrying one of them pays
     /// nothing as it is given.
     once: BTreeSet<String>,
@@ -128,11 +129,19 @@ impl PartialEq for Quests {
             records,
             kills,
             slain,
+            places,
             once,
             protected: _,
             campaign: _,
         } = self;
-        (records, kills, slain, once) == (&other.records, &other.kills, &other.slain, &other.once)
+        (records, kills, slain, places, once)
+            == (
+                &other.records,
+                &other.kills,
+                &other.slain,
+                &other.places,
+                &other.once,
+            )
     }
 }
 
@@ -190,6 +199,7 @@ impl Quests {
         self.records.is_empty()
             && self.kills.is_empty()
             && self.slain.is_empty()
+            && self.places.is_empty()
             && self.once.is_empty()
     }
 
@@ -296,15 +306,37 @@ impl Quests {
             }
     }
 
-    /// The player's kills that count toward kill quest `def`, all of them.
+    /// The kills that count toward kill quest `def`, all of them: the player's own, and of the
+    /// uniques every death, at any hand and wherever; toward a quest that names a place, only
+    /// the player's own there, of a unique too (where one died of another's hand is not kept).
     pub(super) fn kills_for(&self, content: &Content, def: &QuestDef) -> u32 {
-        (self.kills.iter())
-            .flat_map(|(level, kills)| kills.iter().map(move |(c, n)| (level, c, *n)))
-            .filter(|(level, c, _)| {
-                (content.creature_id(c)).is_some_and(|c| def.counts_kill(content, c, level))
+        let placed = def.places().next().is_some();
+        let own = self.kills().filter(|(level, c, _)| {
+            (content.creature_id(c)).is_some_and(|c| {
+                (placed || !content.creature(c).unique) && def.counts_kill(content, c, level)
             })
-            .map(|(_, _, n)| n)
-            .sum()
+        });
+        let slain = (self.slain().filter(|_| !placed))
+            .filter_map(|c| content.creature_id(c))
+            .filter(|&c| def.kill_target().is_some_and(|t| t.has(content, c)));
+        own.map(|(_, _, n)| n).sum::<u32>() + slain.count() as u32
+    }
+
+    /// Whether the player has been in place `id` (a floor of an endless branch: one as deep).
+    pub(in crate::world) fn been_to(&self, content: &Content, id: &str) -> bool {
+        let (place, depth) = place_and_depth(content, id);
+        self.places.get(place).is_some_and(|&d| d >= depth)
+    }
+
+    /// The player is in place `id`: whether for the first time. An unnamed square of the
+    /// surface is no place to remember.
+    pub(in crate::world) fn arrive(&mut self, content: &Content, id: &str) -> bool {
+        if parse_local_area(id).is_some() || self.been_to(content, id) {
+            return false;
+        }
+        let (place, depth) = place_and_depth(content, id);
+        self.places.insert(place.to_string(), depth);
+        true
     }
 
     /// A unique creature type, `id`, died.
@@ -347,7 +379,7 @@ pub(crate) fn progress(
             )
         }
         Goal::Bring { object, count, .. } => (carried(object), count),
-        Goal::Reach { .. } => (u32::from(record.is_some_and(|r| r.reached)), 1),
+        Goal::Reach { ref level } => (u32::from(quests.been_to(content, level)), 1),
         Goal::Deliver { object, .. } => (carried(object), 1),
         // Done by the arrival alone (`escort.rs`, `lure.rs`): never ready to hand in.
         Goal::Escort { .. } | Goal::Lure { .. } => (0, 1),
@@ -387,9 +419,9 @@ pub struct QuestView {
 }
 
 impl PerceptionView<'_> {
-    /// The player's quests: the campaign's errand first (`errand.rs`), then the active ones,
-    /// then the done ones, each in the order of `data/quests.toml`. Offers not yet answered are
-    /// not here.
+    /// The player's quests: the campaign's errand first (`errand.rs`), then their doom
+    /// (`character/profane_taken.rs`), then the active ones, then the done ones, each in the
+    /// order of `data/quests.toml`. Offers not yet answered are not here.
     pub fn quests(&self) -> Vec<QuestView> {
         let content = self.content;
         let view = |def: &QuestDef, record: &QuestRecord| {
@@ -435,6 +467,7 @@ impl PerceptionView<'_> {
         };
         // A patron's open commission among the active ones, last (`patron.rs`).
         (self.errand().into_iter())
+            .chain(self.doom())
             .chain(of(true))
             .chain(self.commission())
             .chain(of(false))
@@ -943,19 +976,10 @@ impl World {
         let def = content.quest(q);
         let standing = self.guild_standing();
         let roll = def.is_rolled().then(|| self.roll_quest(def)).flatten();
-        let reached = match &def.goal {
-            // Been to: a level of its own is made as they arrive; a place on the surface, they
-            // are in.
-            Goal::Reach { level } => {
-                self.state.levels.contains_key(level) || self.place_at(self.player_pos()) == level
-            }
-            _ => false,
-        };
         let quests = &mut self.state.quests;
         let (repeat, picked) = quests.edit_or_new(&content, &def.id, Stage::Active, |record| {
             let repeat = record.completed > 0;
             record.stage = Stage::Active;
-            record.reached = reached;
             record.roll = roll;
             // A pick, drawn from a whole pool, or a repeat counts only the kills from now on;
             // an authored variant counts every kill, as a quest not rolled does (Leofric's rats).
@@ -988,9 +1012,7 @@ impl World {
         }
         self.answer(id, line, Some(topic.into()), events);
         self.reveal_at(id, &given, RevealWhen::Given);
-        if let Goal::Escort { waits: Some(w), .. } = &given.goal {
-            super::escort_waits::place_waiting(&mut self.state, &content, &w.level);
-        }
+        super::escort_waits::place_waiting(&mut self.state, &content);
         if let Goal::Lure { waits, .. } = &given.goal {
             self.lure_places(&waits.level);
         }
@@ -1230,17 +1252,11 @@ impl World {
         *kills.entry(id).or_default() += 1;
     }
 
-    /// The player arrived on level `level`: active reach quests there are reached.
-    pub(in crate::world) fn reach(&mut self, level: &str) {
-        let content = self.content.clone();
-        let campaign = self.state.campaign.clone();
-        for (_, def) in content.view(&campaign).quests() {
-            let here = matches!(&def.goal, Goal::Reach { level: l } if l == level);
-            if here && self.state.quests.is_active(def) {
-                self.state
-                    .quests
-                    .edit(&content, &def.id, |r| r.reached = true);
-            }
+    /// The player arrived in place `place`: the first time, it pays
+    /// ([`World::discover_level`]) and meets the reach quests there.
+    pub(in crate::world) fn reach(&mut self, place: &str) {
+        if self.state.quests.arrive(&self.content, place) {
+            self.discover_level(place);
         }
     }
 

@@ -1,0 +1,19 @@
+# The frame pace (docs/dev/client.md, `wait`): how often a window draws, times a second. The title
+# scene behind the menus, the death scene once its burn is over, and a run all follow it. Input
+# always brings a frame at once, whatever this says.
+#
+# still        while nothing on the screen moves at all, as with reduced effects (1 to 240; a
+#              window draws at least every 100 ms whatever this says)
+# [frames]     by the graphics quality: at most, while anything moves (20 to 240). Never more
+#              often than the display takes frames. The title scene rounds it up to a whole
+#              number of frames between two of its dabs' moments (`title.toml`'s `[pace]`).
+#              What each costs: the measurements
+
+still = 20
+
+# Medium: as many frames as Low (the same GPU load).
+# Max: every frame of a 60 Hz display.
+[frames]
+low = 40
+medium = 40
+max = 60

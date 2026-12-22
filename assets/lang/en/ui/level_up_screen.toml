@@ -16,18 +16,6 @@ text = "Levels {first:bare} to {last:bare} next"
 [after_one]
 text = "Level {level:bare} next"
 
-# Footer, the way back from a talent's choices.
-[back]
-text = "Esc back"
-
-# Footer, a letter chooses: `last`, the page's last letter; `confirm`, the key that chooses the
-# `>` row.
-[choose_range]
-text = "a-{last:bare} or {confirm:bare} choose"
-
-[choose_single]
-text = "a or {confirm:bare} choose"
-
 # A skill's roll explained, one sentence: `dice`, what it adds; `marks`, the practice words;
 # `practice`, the die the practice gives; `known`, `explain_own` or `explain_trade` when one
 # applies; `trained`, `explain_class` or `explain_race`; `halved`, `explain_halved` or
@@ -103,13 +91,6 @@ text = "no marks"
 [nothing]
 text = "There is nothing to choose."
 
-# Footer, a letter rolls: as `choose_range`.
-[roll_range]
-text = "a-{last:bare} or {confirm:bare} roll"
-
-[roll_single]
-text = "a or {confirm:bare} roll"
-
 # The headers of the skills, the weapon skills, the armour skills, and the fighting styles (the
 # caster styles among them).
 [armour]
@@ -120,6 +101,13 @@ text = "Skills"
 
 [styles]
 text = "Fighting styles"
+
+# What choosing a row does, in the footer.
+[verb_choose]
+text = "choose"
+
+[verb_roll]
+text = "roll"
 
 [weapons]
 text = "Weapons"

@@ -190,8 +190,8 @@ mod tests {
 
     #[test]
     fn every_land_has_a_row_with_its_numbers() {
-        let content = ascmearc_assets::content().expect("content");
-        let table = lands(&content);
+        let content = crate::wiki::util::builtin();
+        let table = lands(content);
         assert_eq!(table.lines().count(), 2 + LANDS.len() + 1, "{table}");
         let hills = content.lands().get(Landscape::Hills).expect("hills");
         let row = format!(

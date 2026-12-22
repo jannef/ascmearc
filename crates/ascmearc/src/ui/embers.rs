@@ -2,7 +2,7 @@
 //! was seen burning keeps a dull glow in its glyphs and a faint light, cooling to nothing over
 //! about its `afterglow` seconds, each cell a little sooner or later than the next.
 //!
-//! An effect leaves them when its data asks (`afterglow` in `data/effects.toml`). They begin as
+//! An effect leaves them when its data asks (`afterglow` in `data/looks/effects.toml`). They begin as
 //! its linger begins, under its cooling flames, so they show as the flames thin. `ui/spells.rs`
 //! draws them (their glyphs before the effect's own, so under them) and adds their light to the
 //! spell light; this module is their curve and their glyphs. Visual only, from the perception:
@@ -12,6 +12,7 @@
 //! effect that plays out (`motion`): reduced effects turns them off. With frozen time they began
 //! with their effect at visual time 0.
 
+use crate::looks::{Afterglow, Anims};
 use crate::render::color::LinearRgba;
 use crate::render::particles::linear;
 use crate::render::post::emissive;
@@ -19,7 +20,6 @@ use crate::render::rng::{Rng, cell_key};
 use crate::render::spells::smoothstep;
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::Afterglow;
 use ascmearc_core::perception::{CellView, PerceptionView};
 use glam::Vec2;
 
@@ -53,12 +53,13 @@ pub(super) fn light_share(since: f32, seconds: f32) -> f32 {
 
 /// The glyph the map draws at level cell `p` when embers may glow there: visible bare ground
 /// that holds a stain, with nothing on it and no animation of its own.
-fn ground_glyph(view: &PerceptionView<'_>, p: Pos) -> Option<char> {
+fn ground_glyph(view: &PerceptionView<'_>, anims: &Anims, p: Pos) -> Option<char> {
     let CellView::Visible(t) = view.cell(p) else {
         return None;
     };
     let def = view.content().terrain(t);
-    let ground = def.transparent && def.stains && def.flames.is_none() && def.anim.is_none();
+    let ground =
+        def.transparent && def.stains && def.flames.is_none() && anims.terrain(t).is_none();
     let bare = view.objects(p).is_empty()
         && view.trap(p).is_none()
         && view.chest_at(p).is_none()
@@ -72,7 +73,7 @@ fn ground_glyph(view: &PerceptionView<'_>, p: Pos) -> Option<char> {
 /// the glyph by its heat.
 pub(super) fn draw(
     put: &mut impl FnMut(Vec2, char, LinearRgba, f32, f32),
-    view: &PerceptionView<'_>,
+    (view, anims): (&PerceptionView<'_>, &Anims),
     cells: &[Pos],
     key: u64,
     since: f32,
@@ -90,7 +91,7 @@ pub(super) fn draw(
         if h < FAINT {
             continue;
         }
-        let Some(ch) = ground_glyph(view, p) else {
+        let Some(ch) = ground_glyph(view, anims, p) else {
             continue;
         };
         let mut color = emissive(base, glow * BLOOM * h);

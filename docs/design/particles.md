@@ -97,7 +97,7 @@ Three things, each with one owner:
 
 | Thing | What it is | Who owns it | When it crosses the seam |
 |---|---|---|---|
-| **Kind** | how one sort of particle is born, moves, and looks: a row of numbers | data (`assets/data/particles/`) | when the content, the palette, or the atlas changes |
+| **Kind** | how one sort of particle is born, moves, and looks: a row of numbers | data (`assets/data/looks/particles/`) | when the content, the palette, or the atlas changes |
 | **Placement** | where and when a kind is emitted: a trigger, a mask, conditions | data, on the thing that emits (a terrain, a creature, a weather…) | never: the client reads it |
 | **Emitter** | one placed source right now: a kind, a position, a direction, a seed, a time span | the client, from the perception snapshot | when the list changes |
 
@@ -370,13 +370,13 @@ right, and it is a closed form in the age.)
 
 ### 4.1 Toml
 
-Kinds live in `assets/data/particles/`, one file a family (`fire.toml`, `water.toml`,
+Kinds live in `assets/data/looks/particles/`, one file a family (`fire.toml`, `water.toml`,
 `dust.toml`, `weather.toml`, `spells.toml`), as terrain and creatures have a folder: mods
 replace files, so a mod changes one family without copying the rest. Presentation only, as
 `effects.toml` is: no rule reads it and it is not in the content fingerprint.
 
 ```toml
-# assets/data/particles/fire.toml
+# assets/data/looks/particles/fire.toml
 [[particle]]
 id = "sconce_sparks"
 glyphs = "'`·"
@@ -541,7 +541,7 @@ fill budget, and every number is data (§11 has the reasoning and the measuremen
 replaced by a mod as any file is:
 
 ```toml
-# assets/data/particles/limits.toml
+# assets/data/looks/particles/limits.toml
 [limits]
 # What the content may ask for. Checked at load; the same on every machine and setting.
 kinds = 1024            # kinds in the content
@@ -813,7 +813,7 @@ Rain is the reason for three of the additions: **fields**, **masks**, and **`cli
 making the mask.
 
 ```toml
-# assets/data/particles/weather.toml
+# assets/data/looks/particles/weather.toml
 [[particle]]
 id = "rain_drop"
 glyphs = "│"
@@ -1074,7 +1074,7 @@ when = { level = ["dungeon"] }
 ```
 
 **4.15 Gathering mana.** *New*: `ring`, `radial`, `orbit`, `stagger`, the `cast` trigger;
-the tint is the spell's school colour (`data/spell_glow.toml`), given by the code. No "run
+the tint is the spell's school colour (`data/looks/spell_glow.toml`), given by the code. No "run
 backwards" is needed. `orbit` makes the drawing in a slight spiral (under a tenth of a turn
 over a mote's life), and `stagger` lets the five arrive one after another instead of as one
 shrinking ring.
@@ -1497,7 +1497,7 @@ Each PR is one step with its own check. "Captures" are `--capture` pictures at s
 
 | PR | What | How it is verified |
 |---|---|---|
-| 1 | **Kinds in data.** `assets/data/particles/`, the kind and placement types in core with §9.7's validation, every inline emitter moved to a kind and a placement (each `life = n` written out as `[0.7 n, n]`, `fade` as `fade_out`, `spread` as `velocity_jitter`, `sway` as `wander`), the copies folded, `missile_puff` out of the code. `orbit`, `shade`, `stagger`, and `density` in the types and the validation, set by no built-in kind or placement. The limits file, with its provisional numbers. The client still evaluates on the CPU, with the old generator | pixel-identical captures and unchanged goldens: only where the numbers live moved. A test loads every kind and placement |
+| 1 | **Kinds in data.** `assets/data/looks/particles/`, the kind and placement types in core with §9.7's validation, every inline emitter moved to a kind and a placement (each `life = n` written out as `[0.7 n, n]`, `fade` as `fade_out`, `spread` as `velocity_jitter`, `sway` as `wander`), the copies folded, `missile_puff` out of the code. `orbit`, `shade`, `stagger`, and `density` in the types and the validation, set by no built-in kind or placement. The limits file, with its provisional numbers. The client still evaluates on the CPU, with the old generator | pixel-identical captures and unchanged goldens: only where the numbers live moved. A test loads every kind and placement |
 | 2 | **The hash and the reference.** The 32-bit hash; `frontend/particles.rs` with the row types and `evaluate`, `orbit`, `shade`, `stagger`, and `density` among them; the client's CPU evaluation calls it | unit tests of the reference (today's tests of `render/particles.rs`, moved), and one for each of the four (below). Individual particles differ, the look does not: captures side by side for the owner; goldens with particles in them are updated here, once, deliberately |
 | 3 | **The engine's pipeline**, used by nothing yet: the seam field, the kinds table, the emitter list, the mask, the shader, the two passes, the free glyphs' split | **the reference test**: the vertex stage's result for every built-in kind, several seeds and times, is written to a float texture by a test-only fragment stage, read back, and compared with `evaluate` (place within a thousandth of a cell, alpha within a thousandth, glyph exact). A `bench-frames` row. **The stress measurement** that sets the shipped numbers of the limits file (§11): a test-only kind at 100 000 and at 1 000 000 live particles, each at `scale` 0.25 and at 1, on the development machine (an M5), on lavapipe, and in the browser; the PR posts the table of frame times and writes the numbers |
 | 4 | **Point emitters cross**: ambient, obstacle, step, toggle, break, attack. `ui/effects.rs::emit` becomes placement only. The frame's budgets and the drop order (§4.4) | captures of the hub, the sconces, the stream, a door, a splash, before and after: the same particles in the same places (PR 2 made them comparable). A capture on the first frame of a level and one just after the view scrolls: the sconces are already burning (the warm start). A unit test of the drop order under a tiny budget. The golden compare within its tolerance |

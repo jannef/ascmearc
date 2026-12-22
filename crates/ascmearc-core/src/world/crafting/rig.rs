@@ -36,7 +36,7 @@
 //!
 //! [`RigRules::difficulty`]: crate::content::RigRules::difficulty
 
-use super::work::{Job, Task};
+use super::work::{Begun, Job, Task};
 use crate::ability::Ability;
 use crate::action::Event;
 use crate::combat;
@@ -49,7 +49,7 @@ use crate::perception::PerceptionView;
 use crate::rng::draw;
 use crate::stats::Stat;
 use crate::time::Duration;
-use crate::world::{Actor, Spent, World};
+use crate::world::{Actor, World};
 
 /// A rig under way: which, and on which cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -320,57 +320,52 @@ impl World {
         None
     }
 
-    /// `rig:ID:DIR`: the player begins to rig a trap of rig `name` on the cell `dir` of them
-    /// (module docs), or is refused.
-    pub(in crate::world) fn start_rig(&mut self, name: &str, dir: Option<Dir>) -> Spent {
-        if !self.may_use_class(ClassActive::Rig) {
-            return Spent::Nothing;
-        }
+    /// `rig:ID:DIR`: the rigging of a trap of rig `name` on the cell `dir` of the player, or why it
+    /// is refused (module docs).
+    pub(in crate::world) fn plan_rig(&self, name: &str, dir: Option<Dir>) -> Begun {
+        self.may_use_class(ClassActive::Rig)?;
         let content = self.content.clone();
         let rules = content.rigs();
         let Some(rig) = rules.id(name) else {
-            self.say(Msg::new(msg::crafting::NO_SUCH_RIG).role("name", Arg::id(name.to_string())));
-            return Spent::Nothing;
+            return Err(
+                Msg::new(msg::crafting::NO_SUCH_RIG).role("name", Arg::id(name.to_string()))
+            );
         };
         let def = rules.rig(rig);
         let Some(dir) = dir else {
-            self.say(msg::crafting::WHICH_WAY);
-            return Spent::Nothing;
+            return Err(msg::crafting::WHICH_WAY.into());
         };
         if self.state.current().record.kind == LevelKind::Overworld {
-            self.say(msg::crafting::CANNOT_RIG_HERE);
-            return Spent::Nothing;
+            return Err(msg::crafting::CANNOT_RIG_HERE.into());
         }
-        if self.refused_afloat(msg::crafting::CANNOT_RIG_IN_DEEP_WATER) {
-            return Spent::Nothing;
-        }
+        self.not_afloat(msg::crafting::CANNOT_RIG_IN_DEEP_WATER)?;
         let at = self.player_pos().step(dir);
         if let Some(why) = self.rig_refusal(at) {
-            self.say(why);
-            return Spent::Nothing;
+            return Err(why.into());
         }
         let level = self.state.current();
         if def
             .wall
             .is_some_and(|reach| !wall_near(&content, level, at, reach))
         {
-            self.say(msg::crafting::NO_WALL_NEAR);
-            return Spent::Nothing;
+            return Err(msg::crafting::NO_WALL_NEAR.into());
         }
         let spent = match inputs(self.state.player(), &content, def) {
             Ok(inputs) => inputs.spent,
             Err(why) => {
-                self.say(why.refusal());
-                return Spent::Nothing;
+                return Err(why.refusal().into());
             }
         };
         // A quest's object is never used up (`untakeable.rs`): "You keep … for a quest."
-        if spent.is_some_and(|(item, _)| self.keeps_for_quest(item)) {
-            return Spent::Nothing;
+        if let Some((item, _)) = spent {
+            self.may_use_up(item)?;
         }
         let name = content.rig_phrase(&def.id);
-        self.say(Msg::new(msg::crafting::SET_TO_WORK_ON_RIG).role("rig", name));
-        self.craft_work(Task::Rig(Rigging { rig, at }), def.seconds)
+        let said = Msg::new(msg::crafting::SET_TO_WORK_ON_RIG).role("rig", name);
+        Ok((
+            said,
+            self.craft_work(Task::Rig(Rigging { rig, at }), def.seconds),
+        ))
     }
 
     /// What the player adds to a rig's check (module docs): the rigs' `stat` modifier, the

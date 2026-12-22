@@ -1,7 +1,8 @@
 //! The ratfolk craving's gifts (`world/character/craving.rs`): the 500 row draws a
 //! profane gift and every 100 after draws another, each once (`laws.craving_gifts`); each gift
 //! given is the deed `craving_gift`, a draw that finds nothing says the dry line and is no deed;
-//! a gift once received is never drawn again; the thirteenth ends the ratfolk mid-meal.
+//! a gift once received is never drawn again; the thirteenth dooms the ratfolk,
+//! and the meal goes on.
 
 use super::craving_tests::*;
 use crate::action::Action;
@@ -118,10 +119,20 @@ fn a_draw_is_made_once_however_the_count_moves() {
     cross(&mut w, 500);
     assert_eq!(told(&w, CONSUMED), 1);
     assert_eq!(w.laws_broken().craving_gifts(), 1);
-    // Set past a row without its draw: the next row's makes one, not two.
-    cross(&mut w, 800);
-    assert_eq!(w.laws_broken().craving_gifts(), 2);
-    assert_eq!(gifts_held(&w).len(), 2);
+}
+
+/// A human who ate 720 and became a ratfolk: the gifts of 500, 600, and 700 come at one meal.
+#[test]
+fn every_overdue_gift_comes_at_the_next_meal() {
+    let mut w = human();
+    set_eaten(&mut w, 720);
+    w.change_species(crate::content::Species::Race("ratfolk"));
+    eat(&mut w, "kobold");
+    assert_eq!((told(&w, CONSUMED), told(&w, AGAIN)), (1, 2));
+    assert_eq!(w.laws_broken().craving_gifts(), 3);
+    assert_eq!(gifts_held(&w).len(), 3);
+    eat(&mut w, "kobold");
+    assert_eq!(w.laws_broken().craving_gifts(), 3);
 }
 
 #[test]
@@ -183,7 +194,7 @@ fn the_draws_are_saved_and_dumped() {
 }
 
 #[test]
-fn a_twelve_gift_ratfolk_is_taken_at_five_hundred() {
+fn a_twelve_gift_ratfolk_is_doomed_at_five_hundred() {
     let mut w = ratfolk_at_400();
     // Twelve gifts received, through the dev action as a keeper's meal would give them.
     let content = w.content().clone();
@@ -198,47 +209,14 @@ fn a_twelve_gift_ratfolk_is_taken_at_five_hundred() {
         }
     }
     assert_eq!(w.state.gifts_received.len(), 12);
-    assert!(w.death().is_none());
     let before = alignment(&w);
-    let nutrition = w
-        .state
-        .player()
-        .rare()
-        .satiation
-        .expect("hungers")
-        .nutrition;
     cross(&mut w, 500);
-    let death = w.death().expect("taken by the Profane");
-    assert_eq!(death.cause, Some(Cause::Profane));
-    let lines = said(&w);
-    let row = lines.iter().position(|l| l == CONSUMED).expect("the row");
-    let you_are = (lines
-        .iter()
-        .skip(row)
-        .position(|l| l.starts_with("You are ")))
-    .map(|i| i + row)
-    .expect("the gift's name");
-    assert_eq!(
-        lines[you_are + 1..you_are + 3],
-        [
-            "The flesh that was given is called back to the one that gave it.",
-            "Something old and hungry wakes behind your eyes, and it does not sleep again.",
-        ]
-    );
+    // The meal goes on: the row's deed and the gift's, and the food.
+    assert!(w.death().is_none() && w.state.progress.doom.is_some());
     assert_eq!(w.laws_broken().craving_gifts(), 1);
-    // The row's deed only (−100 diminished): the gift's never came, nor the meal's food.
-    assert!(alignment(&w) > before - 100 && alignment(&w) < before);
-    let after = w
-        .state
-        .player()
-        .rare()
-        .satiation
-        .expect("hungers")
-        .nutrition;
-    assert!(
-        after <= nutrition,
-        "the corpse never fed: {after} > {nutrition}"
-    );
+    assert!(alignment(&w) < before - 100);
+    let fed = w.state.player().rare().satiation.expect("hungers");
+    assert!(fed.nutrition > 1000, "past what `eat` starts them at");
 }
 
 #[test]

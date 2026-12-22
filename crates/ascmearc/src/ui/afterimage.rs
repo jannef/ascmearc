@@ -2,7 +2,7 @@
 //! (lightning) is gone, a faint dark line lies where its last shape was, still, and fades, as a
 //! bright line leaves a dark trace in the eye.
 //!
-//! An effect leaves one when its data asks (`afterimage` in `data/effects.toml`: a jagged bolt's,
+//! An effect leaves one when its data asks (`afterimage` in `data/looks/effects.toml`: a jagged bolt's,
 //! no `head` or `tail`). `ui/spells.rs` draws it from the end of the bolt with the strokes of its
 //! last shape (its last flicker slot; no forks, as its linger has none), on the cells the player
 //! saw the bolt on; this module is its curve and its strokes. It only ever darkens, so it never
@@ -10,11 +10,11 @@
 //! plays out (`motion`): reduced effects turns it off. With frozen time it began with its effect
 //! at visual time 0.
 
+use crate::looks::Afterimage;
 use crate::render::color::LinearRgba;
 use crate::render::particles::linear;
 use crate::render::spells::{Stroke, smoothstep};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::Afterimage;
 use glam::Vec2;
 
 /// How much of the trace is left `since` seconds after the bolt ended, 1 to 0: a smooth step over

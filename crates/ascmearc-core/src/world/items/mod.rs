@@ -1,7 +1,7 @@
 //! Objects, equipment, and magic items (docs/dev/items.md).
 
 pub(in crate::world) mod body_slots;
-mod carry;
+pub(in crate::world) mod carry;
 mod curse;
 mod equip;
 mod lamp;

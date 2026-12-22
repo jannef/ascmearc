@@ -95,7 +95,12 @@ take your own body back.
 
 Creatures can be turned too. A sheep-shaped [kobold](creatures.md#creature-kobold) fights as a
 sheep, but it is still a kobold: it still hates you, and killing it counts as killing a kobold.
-A sheep-shaped caster cannot cast. If it dies as a sheep, what it carried falls with it.
+Only a [Beast-friend](talents-exploring.md#talent-beast-friend) is at peace with it, as with any
+sheep, until they attack it. Then they are at peace with no sheep any more, nor with its own
+kind if it was a beast before.
+A unique creature stays unique: it cannot be [beguiled](magic.md#spell-beguile) or sacrificed, and
+a boss that keeps to its lair does not follow you up or down the stairs. A sheep-shaped caster
+cannot cast. If it dies as a sheep, what it carried falls with it.
 
 ## A change for good
 
@@ -108,13 +113,25 @@ though another potion or trap may change you again. A half-elf who changes keeps
 
 - **Your stats** change by the difference between the two races' tables. Your old race's
   adjustment comes off each score, and the new one's goes on, as in a shape. This time it lasts.
+  Your [potentials](stats.md#potentials) change by the difference between the two races' own.
 - **Your [hit points](hit-points.md#hit-points) and [mana](mana.md#how-much-mana-you-have)** change
   by the difference between the two races' own, and by half of it for each level you have gained
   that added them. Your hit points keep their share of your maximum.
-- **Your eyes** become the new race's [vision type](vision.md#the-four-types).
+- **Your eyes** become the new race's [vision type](vision.md#the-four-types), and your height is
+  what it would have been had you been born to it.
 - **Your [racial talents](races.md#racial-talents)** are the new race's. Everything else stays:
   your [profane gifts](profane-gifts.md) carry over, so a three-armed dwarf turned goblin keeps
   the third arm and what it holds.
 - **What you carry** falls, heaviest first, until you are no longer
   [overloaded](burden.md#burden-levels): a smaller race carries less.
-- **Your level, experience, skills, talents, spells, faith, and alignment** stay yours.
+- **Your level, skills, talents, spells, faith, and alignment** stay yours. If the new race
+  [levels](experience.md) at another pace, your experience total changes to match: you keep your
+  level, and you are as far on the way to the next one as before.
+
+From then on you are one of that race in every way. You may pick the talents only they may, the
+faiths open to them take you in, and you can no longer pick what only your old race may. Eating
+your new people is [eating your own kind](alignment.md#what-moves-you). A half-elf turned dwarf
+counts as a dwarf, whatever the template still gives them.
+
+Become a [ratfolk](races.md#race-ratfolk) and their [craving](food.md#becoming-a-ratfolk) is yours
+too, with everyone you ever ate counted.

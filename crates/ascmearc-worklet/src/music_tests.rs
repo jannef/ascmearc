@@ -16,13 +16,17 @@ use ascmearc_audio::{Command, Mixer, Supply, wire};
 use ascmearc_engine::{BUS_MUSIC, BUSES, Mark, Stream, StreamCommand};
 use ascmearc_music::Quality;
 use ascmearc_music::{MusicStream, TimedScore};
+use ascmearc_sfx::files::Sounds;
+use ascmearc_sfx::files::music::Pieces;
 use std::sync::{Arc, LazyLock};
 
 /// The built-in content's pieces, packed: by id.
 fn packed(id: &str) -> Arc<[u8]> {
     static PIECES: LazyLock<Vec<(String, Arc<[u8]>)>> = LazyLock::new(|| {
-        let content = ascmearc_assets::content().expect("the built-in content loads");
-        (content.music().all().iter())
+        let files = ascmearc_assets::files();
+        let sounds = Sounds::load(files.table("sounds")).expect("the sounds load");
+        let music = Pieces::load(files.under("music/"), &sounds, &[]).expect("the pieces load");
+        (music.all().iter())
             .map(|piece| (piece.id.clone(), Arc::clone(&piece.packed)))
             .collect()
     });

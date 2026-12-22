@@ -13,7 +13,3 @@ height = 1
 light = "sconce"
 glow = 0.4
 stains = false
-
-# An occasional spark.
-[[terrain.particles]]
-kind = "sconce_sparks"

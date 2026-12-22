@@ -36,11 +36,10 @@ use super::chargen_talents_screen::ChargenTalentsScreen;
 use super::controls_screen::ControlsScreen;
 use super::craft_pick_screen::{CraftPickScreen, craft_dialog};
 use super::credits_screen::CreditsScreen;
-use super::death_screen::DeathScreen;
 use super::describe_screen::DescribeScreen;
 use super::dialog_screen::{Dialog, DialogScreen};
 use super::dialogue_screen::{DialogueScreen, last_talk};
-use super::ending_screen::EndingScreen;
+use super::ending_screen::EndScreen;
 use super::equipment_screen::{EquipmentScreen, ItemScreen};
 use super::files_screen::FilesScreen;
 use super::graveyard_screen::GraveyardScreen;
@@ -64,7 +63,7 @@ use super::skills_screen::SkillsScreen;
 use super::stance_screen::StanceScreen;
 use super::story_screen::StoryScreen;
 use super::talents_screen::TalentsScreen;
-use super::target::AimKind;
+use super::target::{Aim, AimKind};
 use super::text::{screens as T, ui, ui_msg};
 use crate::cli::Args;
 use crate::client::queue::Queue;
@@ -72,6 +71,7 @@ use crate::client::watch::{Seen, Tracked};
 use crate::game::{Game, GameContent, PlayerAction};
 use crate::graveyard::{self, GraveyardStore};
 use crate::input::{Bindings, InputMode, dev_keys};
+use crate::looks::ParticleLimits;
 use crate::render::console::Console;
 use crate::save::{Resume, SaveCommand, SaveStore, SavedCharacter};
 use crate::settings::keymap::KeymapFile;
@@ -79,7 +79,6 @@ use crate::settings::{Multisampling, Settings, SettingsStore};
 use ascmearc_core::Action;
 use ascmearc_core::ability::Ability;
 use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::ParticleLimits;
 use ascmearc_core::content::{Content, RecipeId, SlotId};
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::skills::SkillId;
@@ -315,8 +314,12 @@ pub enum ScreenAction {
     Dialog(Box<Dialog>),
     /// Close this screen and apply a gameplay action (what to pick up, drop, wear, or wield).
     Act(Action),
+    /// The same, of an action already asked about: it takes a debtor out of a shop unpaid.
+    LeaveUnpaid(Action),
     /// Close this screen and aim: a throw of the stack chosen, a scroll read at a cell.
     Aim(AimKind),
+    /// Close this dialog and aim again, the cursor where it was.
+    AimAgain(Aim),
     /// Close this screen, if one is open, and use an ability (the abilities menu's choice, its
     /// own key, or the quick repeat): it asks for what it needs, then is applied as its action.
     /// The stack remembers it as the ability used last.
@@ -410,8 +413,7 @@ enum Screen {
     /// The forging wizard: a generic recipe's choices.
     CraftPick(CraftPickScreen),
     Dialogue(DialogueScreen),
-    Death(DeathScreen),
-    Ending(EndingScreen),
+    End(EndScreen),
     LevelUp(LevelUpScreen),
     /// The dialog.
     Dialog(DialogScreen),
@@ -526,8 +528,8 @@ impl Screen {
                 Screen::Dialog(DialogScreen::new(craft_dialog(run, beneath.craft)))
             }
             ScreenName::Dialogue => Screen::Dialogue(DialogueScreen::new(talk, run)),
-            ScreenName::Death => Screen::Death(DeathScreen::new(run)),
-            ScreenName::Ending => Screen::Ending(EndingScreen::new(run)),
+            ScreenName::Death => Screen::End(EndScreen::death(run)),
+            ScreenName::Ending => Screen::End(EndScreen::ending(run)),
             ScreenName::LevelUp => Screen::LevelUp(LevelUpScreen::new(run)),
             ScreenName::Dialog => Screen::Dialog(DialogScreen::new(quit_dialog(run.is_some()))),
             // Every other name is an item list's, one entry of its table (`ObjectList::spec`).
@@ -596,8 +598,7 @@ dispatch!(
     Profession,
     CraftPick,
     Dialogue,
-    Death,
-    Ending,
+    End,
     LevelUp,
     Dialog,
 );
@@ -801,7 +802,8 @@ impl ScreenStack {
     }
 
     /// Applies one key press to the top screen; settings and bindings change in place. A held
-    /// key's repeats may move the selection or change a value, but never open, close, or choose.
+    /// key's repeats only move and type ([`Press::heeded`]), so no screen but Settings, whose
+    /// Left and Right change a value, reads [`Press::repeat`] itself.
     pub fn handle(
         &mut self,
         press: &Press,
@@ -809,6 +811,15 @@ impl ScreenStack {
         bindings: &mut Bindings,
         limits: &ParticleLimits,
     ) -> ScreenAction {
+        let types = match self.screens.last() {
+            Some(Screen::Name(_)) => true,
+            Some(Screen::NewRun(screen)) => screen.types(),
+            _ => false,
+        };
+        let Some(press) = press.heeded(types) else {
+            return ScreenAction::Stay;
+        };
+        let press = &press;
         if !press.repeat
             && let Some(screen) = self.screens.last()
             && info_tabs::is_page(screen.name())
@@ -910,13 +921,13 @@ impl ScreenStack {
 
     /// Whether the death screen is open.
     pub(crate) fn shows_death(&self) -> bool {
-        (self.screens.iter()).any(|s| matches!(s, Screen::Death(_)))
+        (self.screens.iter()).any(|s| s.name() == ScreenName::Death)
     }
 
     /// Whether a screen of the run's end is open: the death screen or the end screen (no
     /// message line or status bar behind it, the panel frosted).
     pub(crate) fn shows_end(&self) -> bool {
-        (self.screens.iter()).any(|s| matches!(s, Screen::Death(_) | Screen::Ending(_)))
+        (self.screens.iter()).any(|s| matches!(s, Screen::End(_)))
     }
 
     /// Whether a dialog that must be answered is open (an overworld encounter's).
@@ -1205,63 +1216,42 @@ pub struct Chosen {
     pub run: Option<Game>,
 }
 
-/// When the run has ended in death: that character's save is deleted (permadeath), and no other
-/// character's, the character goes into the graveyard (`graveyard.rs`), and the death screen
-/// opens over the run as it ended, in place of whatever screen was open, saying so. Once.
-pub(crate) fn on_death(screens: &mut Screens, watch: &mut Seen) {
+/// When the run has ended, in death or by an ending (`World::ending`): that character's save,
+/// summary, and snapshot are deleted (permadeath), and no other character's; the character goes
+/// into the graveyard (`graveyard.rs`: the dead buried, the others departed); and the screen of
+/// the run's end opens over the run as it ended, in place of whatever screen was open. Once.
+/// There is no "keep playing".
+pub(crate) fn on_end(screens: &mut Screens, watch: &mut Seen) {
     let Some(game) = screens.game() else { return };
     let run_changed = watch.changed(game.revision());
-    if !run_changed || game.world.death().is_none() || screens.stack.shows_death() {
+    let world = &game.world;
+    let died = world.death().is_some();
+    if !run_changed || !(died || world.ending().is_some()) || screens.stack.shows_end() {
         return;
     }
     if let Err(e) = screens.store.delete_character(&game.save_id) {
         tracing::warn!("{e}");
     }
     let when = crate::save::now();
-    let remembered = match graveyard::Fallen::of_death(&game.world, when) {
-        Some(fallen) => screens.graveyard.remember(&fallen).unwrap_or_else(|e| {
-            tracing::warn!("{e}");
-            false
-        }),
-        None => false,
+    // Whether the Graveyard lists them: a victory is kept for its own gallery.
+    let (written, listed) = if let Some(fallen) = graveyard::Fallen::of_death(world, when) {
+        (screens.graveyard.remember(&fallen), true)
+    } else if let Some(departed) = graveyard::Departed::of_ending(world, when) {
+        let written = screens.graveyard.remember_departed(&departed);
+        (written, departed.loss(world.content()))
+    } else {
+        (Ok(false), false)
     };
-    screens.stack.clear();
-    screens.open(ScreenName::Death);
-    if let Some(Screen::Death(death)) = screens.stack.screens.last_mut() {
-        death.remembered = remembered;
-    }
-}
-
-/// When the run has ended by an ending (`World::ending`): as
-/// on death, that character's save, summary, and snapshot are deleted, and no other
-/// character's; the character goes into the graveyard as one departed (`graveyard.rs`'s
-/// `[[departed]]`, never buried); and the end screen opens over the run as it ended, in place of
-/// whatever screen was open. Once. There is no "keep playing".
-pub(crate) fn on_ending(screens: &mut Screens, watch: &mut Seen) {
-    let Some(game) = screens.game() else { return };
-    let run_changed = watch.changed(game.revision());
-    if !run_changed || game.world.ending().is_none() || screens.stack.shows_end() {
-        return;
-    }
-    if let Err(e) = screens.store.delete_character(&game.save_id) {
+    let remembered = written.unwrap_or_else(|e| {
         tracing::warn!("{e}");
-    }
-    let content = game.world.content();
-    let recorded = graveyard::Departed::of_ending(&game.world, crate::save::now());
-    let remembered = match recorded {
-        Some(departed) => {
-            let written = screens.graveyard.remember_departed(&departed);
-            // Only a loss is listed in the Graveyard; a victory is kept for its own gallery.
-            written.unwrap_or_else(|e| {
-                tracing::warn!("{e}");
-                false
-            }) && departed.loss(content)
-        }
-        None => false,
-    };
+        false
+    }) && listed;
     screens.stack.clear();
-    screens.open(ScreenName::Ending);
-    if let Some(Screen::Ending(end)) = screens.stack.screens.last_mut() {
+    screens.open(match died {
+        true => ScreenName::Death,
+        false => ScreenName::Ending,
+    });
+    if let Some(Screen::End(end)) = screens.stack.screens.last_mut() {
         end.remembered = remembered;
     }
 }
@@ -1382,7 +1372,7 @@ mod tests {
     use crate::frontend::{Key, KeyCode, KeyInput};
     use crate::game::PlayerAction;
     use crate::test_support::CONTENT;
-    use crate::ui::menu::Nav;
+    use crate::ui::menu::{Edit, Nav};
     use ascmearc_core::{Action, Dir, Pos};
     use clap::Parser;
     use std::sync::Arc;
@@ -1512,6 +1502,85 @@ mod tests {
         assert_eq!(
             press(&mut stack, Press::nav(Nav::Enter)),
             ScreenAction::Open(ScreenName::Settings)
+        );
+    }
+
+    /// On any screen a held key goes on moving the cursor, and in a text field typing and
+    /// erasing; it chooses, marks, and toggles nothing.
+    #[test]
+    fn repeats_only_move_and_type() {
+        let mut stacks: Vec<ScreenStack> = (ScreenName::value_variants().iter())
+            .map(|name| stack_of(&[*name], false))
+            .collect();
+        // Creation's talents, from a draft; the forging wizard, beside the anvil.
+        use ScreenName::{ChargenTalents, Class, NewRun, Race, Sign};
+        stacks.push(stack_of(
+            &[NewRun, Race, Sign, Class, ChargenTalents],
+            false,
+        ));
+        let mut world = ascmearc_core::World::new(CONTENT.clone(), "forge", None).expect("run");
+        for action in ascmearc_core::action::parse_actions("move:E pickup").expect("actions") {
+            world.apply(&action);
+        }
+        let mut forge = ScreenStack::default();
+        let sword = CONTENT.recipes().id("short_sword");
+        let wizard = CraftPickScreen::new(Some(&world.perception()), sword);
+        forge.screens.push(Screen::CraftPick(wizard));
+        stacks.push(forge);
+
+        let after = |stack: &mut ScreenStack, press: Press| {
+            let (mut s, mut b) = (Settings::default(), Bindings::default());
+            let press = Press {
+                repeat: true,
+                ..press
+            };
+            let action = stack.handle(&press, &mut s, &mut b, &ParticleLimits::default());
+            assert_eq!(action, ScreenAction::Stay);
+            (format!("{stack:?}"), s, b.0)
+        };
+        let mut wrong = Vec::new();
+        for stack in &mut stacks {
+            let name = stack.top();
+            let before = after(stack, Press::nav(Nav::Other));
+            let types = matches!(name, Some(ScreenName::Name | ScreenName::NewRun));
+            let mut held = vec![
+                Press::nav(Nav::Enter),
+                Press::nav(Nav::Back),
+                Press::nav(Nav::Mark),
+                Press::edit(Edit::Confirm),
+                Press::edit(Edit::Back),
+                Press::edit(Edit::Random),
+            ];
+            if !types {
+                held.push(Press::nav(Nav::Erase));
+                held.push(Press {
+                    nav: Nav::MarkAll,
+                    ..Press::typed(',')
+                });
+                held.extend("abc-DA".chars().map(Press::typed));
+            }
+            for press in held {
+                if after(stack, press.clone()) != before {
+                    wrong.push((name, press.nav, press.edit, press.text));
+                    break;
+                }
+            }
+            if types {
+                let before = after(stack, Press::nav(Nav::Other));
+                assert!(after(stack, Press::typed('b')) != before, "{name:?} types");
+                let erase = Press {
+                    nav: Nav::Erase,
+                    ..Press::edit(Edit::Erase)
+                };
+                assert!(after(stack, erase) == before, "{name:?} erases");
+            }
+        }
+        assert_eq!(wrong, []);
+        let forge = stacks.last_mut().expect("the forge");
+        let before = after(forge, Press::nav(Nav::Other));
+        assert!(
+            after(forge, Press::nav(Nav::Down)) != before,
+            "the cursor moves"
         );
     }
 
@@ -1985,6 +2054,57 @@ mod tests {
     }
 
     #[test]
+    fn aim_again_goes_back_to_the_same_cell() {
+        // The trap hall's fireball scrolls, identified, as `a`; one aimed at the cell above.
+        let content = CONTENT.clone();
+        let mut world = ascmearc_core::World::new(content.clone(), "traps", None).expect("run");
+        let ready = "drop:a move:E pickup read:e:b";
+        for action in ascmearc_core::action::parse_actions(ready).expect("actions") {
+            world.apply(&action);
+        }
+        let above = world.player_pos().step(Dir::N);
+        let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
+        frame(
+            &mut app,
+            &[(KeyCode::KeyR, "r"), (KeyCode::KeyA, "a"), NORTH],
+        );
+        let aimed = *app.mode();
+        assert!(
+            matches!(aimed, InputMode::Aim(aim) if aim.at == above),
+            "{aimed:?}"
+        );
+        frame(&mut app, &[ENTER]);
+        assert_eq!(names(&app), [ScreenName::Dialog]);
+        frame(&mut app, &[NO]);
+        assert_eq!(*app.mode(), aimed);
+    }
+
+    /// Only Tab turns round with Shift: a key bound to the way back goes back however it is
+    /// typed.
+    #[test]
+    fn the_previous_target_on_a_shifted_key_goes_back() {
+        use crate::input::{KeyBinding, KeyCommand};
+        let content = CONTENT.clone();
+        let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("run");
+        let ready = "move:E pickup equip:missile_weapon:b equip:missiles:c wait";
+        for action in ascmearc_core::action::parse_actions(ready).expect("actions") {
+            world.apply(&action);
+        }
+        let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
+        let brace = KeyBinding::Char("{".into());
+        (app.client.bindings_mut().0).push((brace, KeyCommand::PrevTarget));
+        frame(&mut app, &[(KeyCode::KeyT, "t")]);
+        let InputMode::Aim(first) = *app.mode() else {
+            panic!("aiming");
+        };
+        let back = first.cycle(&app.game().world.perception(), false);
+        assert_ne!(back, first.cycle(&app.game().world.perception(), true));
+        app.client.held_mut().press(KeyCode::ShiftLeft);
+        frame(&mut app, &[(KeyCode::BracketLeft, "{")]);
+        assert_eq!(*app.mode(), InputMode::Aim(back));
+    }
+
+    #[test]
     fn main_menu_starts_a_run_from_presses_in_one_frame() {
         let mut app = app(false);
         app.update();
@@ -2165,6 +2285,47 @@ mod tests {
         app.update();
         assert!(names(&app).is_empty());
         assert_eq!(actions(&app).len(), paid + 1);
+    }
+
+    /// Blink read off a scroll chosen on its list, and the stairs' key: the one question, whose
+    /// answer "stay" sends nothing, and "leave without paying" the action, not asked again.
+    #[test]
+    fn a_debtors_own_way_out_asks_before_it_is_sent() {
+        let content = CONTENT.clone();
+        let mut shop = in_the_shop(content.clone());
+        let mut town = ascmearc_core::World::new(content.clone(), "ceaptun", None).expect("run");
+        let walk = |world: &mut ascmearc_core::World, walk: &str| {
+            for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+                world.apply(&action);
+            }
+        };
+        walk(&mut shop, "wish:scroll_of_blink identify");
+        walk(&mut town, "goto:29,5 pickup");
+        let blink = shop.perception().inventory().len() - 1;
+        let (r, up) = ((KeyCode::KeyR, "r"), (KeyCode::Comma, "<"));
+        let read = Action::Read {
+            item: blink,
+            target: None,
+        };
+        let down = (KeyCode::ArrowDown, "");
+        for (world, keys, wanted) in [
+            (shop, vec![r, down, ENTER], read),
+            (town, vec![up], Action::Ascend),
+        ] {
+            let mut app = app_with(
+                content.clone(),
+                Some(Game::from_world(world, "tamsin-1".into())),
+            );
+            frame(&mut app, &keys);
+            assert_eq!(names(&app), [ScreenName::Dialog], "{wanted:?}");
+            frame(&mut app, &[ESC]);
+            assert!(names(&app).is_empty(), "{wanted:?}");
+            assert!(actions(&app).is_empty(), "{wanted:?}: nothing was sent");
+            frame(&mut app, &keys);
+            frame(&mut app, &[(KeyCode::ArrowUp, ""), ENTER]);
+            assert!(names(&app).is_empty(), "{wanted:?}");
+            assert_eq!(actions(&app), [wanted]);
+        }
     }
 
     /// Walking into what offers an action asks; the question costs nothing, a held key
@@ -2561,35 +2722,6 @@ mod tests {
         assert!(actions(&app).is_empty(), "no time passes");
     }
 
-    /// Bash is an ability: unbound by default. Binds it here to `B`.
-    fn bind_bash(app: &mut App) {
-        let bindings = app.client.bindings_mut();
-        let bash = crate::input::KeyCommand::Bash;
-        assert!(bindings.keys_of(bash).is_empty());
-        let key = crate::input::KeyBinding::from_text("B").expect("a key");
-        bindings.0.push((key, bash));
-    }
-
-    /// Bound without a shield, the rules say why at once (no prompt, no time).
-    #[test]
-    fn a_bash_with_no_shield_is_refused_at_once() {
-        let mut app = app(true);
-        bind_bash(&mut app);
-        frame(&mut app, &[(KeyCode::KeyB, "B")]);
-        assert_eq!(actions(&app), [Action::Bash(Dir::N)]);
-        assert_eq!(app.mode(), &InputMode::Normal);
-    }
-
-    /// With a shield in hand and no foe beside, the same, toward the storeroom's wall north.
-    #[test]
-    fn a_bash_with_a_shield_and_no_foe_is_refused_at_once() {
-        let mut app = with_a_shield();
-        bind_bash(&mut app);
-        frame(&mut app, &[(KeyCode::KeyB, "B")]);
-        assert_eq!(actions(&app), [Action::Bash(Dir::N)]);
-        assert_eq!(app.mode(), &InputMode::Normal);
-    }
-
     #[test]
     fn a_disarm_key_with_no_known_trap_beside_is_refused_at_once() {
         // Disarming is an ability: unbound by default. Bound (here to `Y`), with no trap known
@@ -2784,24 +2916,17 @@ mod tests {
         assert_eq!(mode(&app), InputMode::Normal);
     }
 
-    /// A run of the showcase's thief with the storeroom's small shield in hand.
-    /// The storeroom's door opened and its small shield picked up where it lies (put
-    /// there, no walk) and readied.
-    fn with_a_shield() -> App {
-        thief_after("goto:23,14 open:W goto:21,13 pickup:a equip:off_hand:b")
-    }
-
     #[test]
     fn the_abilities_menu_uses_an_ability_and_remembers_it_for_the_quick_repeat() {
         const ABILITIES: (KeyCode, &str) = (KeyCode::KeyA, "a");
         const REPEAT: (KeyCode, &str) = (KeyCode::KeyX, "X");
         let mode = |app: &App| *app.mode();
-        // Without a shield: the menu opens on `a`; the shield bash (`i`) is greyed out, so its
+        // With no trap known: the menu opens on `a`; Disarm a trap (`d`) is greyed out, so its
         // letter only says why; Esc closes the menu, and no time passed.
         let mut app = app(true);
         frame(&mut app, &[ABILITIES]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
-        frame(&mut app, &[(KeyCode::KeyI, "i")]);
+        frame(&mut app, &[(KeyCode::KeyD, "d")]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty() && actions(&app).is_empty());
@@ -2913,7 +3038,7 @@ mod tests {
 
     /// Pip, saved while his run went on beside another saved character, then dead: bleeding,
     /// unseen in the arena's dark corner, until he bleeds out (no fight waited out). The
-    /// app's frame runs `on_death`.
+    /// app's frame runs `on_end`.
     fn pip_dead(dir: &std::path::Path) -> (App, SaveStore) {
         let content = CONTENT.clone();
         let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
@@ -2936,7 +3061,7 @@ mod tests {
         let game = Game::from_world(world, "pip-1".into());
         let client = Client::for_test(&args, content, Some(game)).with_saves(store.clone());
         let mut app = App::new(client);
-        app.then.push(Client::on_death);
+        app.then.push(Client::on_end);
         app.update();
         (app, store)
     }
@@ -2989,7 +3114,7 @@ mod tests {
     }
 
     /// The quarry's player on the cart road, the showcase's ending place, saved; the app's frame
-    /// applies actions while the run lasts and runs `on_ending`. `dir` holds the saves and the
+    /// applies actions while the run lasts and runs `on_end`. `dir` holds the saves and the
     /// graveyard (`config/`).
     fn on_the_cart_road(dir: &std::path::Path) -> (App, SaveStore) {
         let content = CONTENT.clone();
@@ -3009,7 +3134,7 @@ mod tests {
             .with_graveyard(graves);
         let mut app = App::new(client);
         app.then.push(apply_while_run);
-        app.then.push(Client::on_ending);
+        app.then.push(Client::on_end);
         (app, store)
     }
 

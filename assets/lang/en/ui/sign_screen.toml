@@ -9,10 +9,6 @@
 [adjustment]
 text = "{name:bare}: {stats:bare}"
 
-# Footer.
-[back]
-text = "Esc back"
-
 # The birth, with no sign to show: `date`, the day; `age`, in years.
 [born]
 by = "age.number"

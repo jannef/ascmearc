@@ -148,6 +148,7 @@ impl World {
     pub(in crate::world) fn creature_turn(&mut self, id: ActorId, events: &mut Vec<Event>) -> i64 {
         // A new action: its looks check afresh (`notice.rs`).
         self.missed_looks.clear();
+        self.action.ahead.remove(&id);
         // A target dummy never acts (`dummy.rs`).
         if self.dummy(id).is_some() {
             return self.price_of(id, ActionKind::Wait);
@@ -206,12 +207,12 @@ impl World {
                 kind: AttackKind::Melee,
                 ..
             } if self.bursts_on_touch(id) => self.creature_bursts(id, events),
-            Plan::Attack { target, kind } => {
+            Plan::Attack { target, .. } => {
+                let kind = AttackKind::Melee;
                 let skills = self.skills_of(id, kind, None);
                 let with = self.state.actors[&id].blow_item(&self.content);
-                let with = with.filter(|_| kind == AttackKind::Melee);
                 let price = self.attack_price(id, kind.action(), with, skills);
-                self.attack(id, target, kind, events);
+                self.attack(id, target, events);
                 price
             }
             Plan::Summon => self.creature_summons(id, events),
@@ -231,7 +232,7 @@ impl World {
         self.mutter(id);
         self.cry(id, plan);
         if slow {
-            price.saturating_mul(i64::from(crate::world::turn::stride::STRIDE))
+            self.pays_ahead(id, price)
         } else {
             price
         }

@@ -5,6 +5,7 @@
 //! (a step of the load in plain code, between them). A [`Ref`] names only
 //! what is listed above its reader.
 
+use super::parsed::Parsed;
 use super::table::Rules;
 use super::*;
 
@@ -106,6 +107,8 @@ content! {
     /// (`ContentFiles::get`). A table (`data/<name>/`) may hold no file.
     #[derive(Debug, Default)]
     pub struct Content {
+        /// Every table's rows by name ([`Content::naming`]).
+        pub(super) index: super::table::Index,
         /// The terrain ice looks like, by the thinnest ice that looks like it (mm), thinnest first.
         pub(super) ice: Vec<(u16, TerrainId)>,
         /// Animated objects (`data/animated.toml`, `data/animated/`):
@@ -170,12 +173,6 @@ content! {
         /// The climate of each scenario of a campaign with weather overrides
         /// ([`Content::climate_for`]).
         pub(super) run_climates: BTreeMap<String, Climate>,
-        /// Particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
-        pub(super) particles: Particles,
-        /// The sounds, their limits, and the mix's numbers (`data/sounds/`): presentation only.
-        pub(super) sounds: Sounds,
-        /// The pieces, compiled and packed (`music/`): presentation only.
-        pub(super) music: Pieces,
         pub(super) skills: SkillBook,
         /// The faiths (`data/faiths/`): none without the files.
         pub(super) faiths: Faiths,
@@ -198,23 +195,8 @@ content! {
         pub(super) horoscope: Loaded<Horoscope>,
         /// Background stories (`data/background.toml`, `data/background/`).
         pub(super) background: Loaded<Background>,
-        /// Spell effects, in `data/effects.toml` order: presentation only.
+        /// Spell effects, in `data/effects.toml` order.
         pub(super) effects: Table<EffectDef>,
-        /// The glowing statuses (`data/spell_glow.toml`): presentation only.
-        pub(super) spell_glow: SpellGlow,
-        /// The scene behind the main menu (`data/title.toml`): presentation only.
-        pub(super) title: Loaded<TitleScene>,
-        /// How often a window draws (`data/pace.toml`): presentation only.
-        pub(super) pace: Loaded<FramePace>,
-        /// The whole view's sway (`data/sway.toml`): presentation only.
-        pub(super) view_sway: ViewSway,
-        /// Shape light (`data/shape_light.toml`): presentation only.
-        pub(super) shape_light: ShapeLight,
-        /// What the air holds and how it glows in the light (`data/air_glow.toml`): presentation
-        /// only.
-        pub(super) air_glow: AirGlow,
-        /// How fire on the ground is drawn (`data/fire_look.toml`): presentation only.
-        pub(super) fire_look: Loaded<FireLook>,
         pub(super) hunger: Loaded<HungerDef>,
         /// The corpse object of each creature type, by creature id (`None`: it leaves none).
         pub(super) corpses: Vec<Option<ObjectId>>,
@@ -308,34 +290,41 @@ content! {
             // keep their lost things on one, and a scenario's levels name each other.
             content.levels.name_files(files, "levels")?;
             content.scenarios.name_files(files, "scenarios")?;
-            content.name_terrain(files)?;
-            content.name_dungeons(files)?;
+            // The tables read later are parsed once: their rows named here, before anything is
+            // read, and the rows themselves from the same parse.
+            let terrain = files.parsed("terrain")?;
+            content.name_terrain(&terrain)?;
+            let dungeons = files.parsed("dungeons")?;
+            content.name_dungeons(&dungeons)?;
             content.campaigns = campaign::parse(files)?;
             content.traits = Traits::load(files)?;
             content.load_plurals(files)?;
             content.load_english(files)?;
             content.load_languages(files)?;
-            // Id-only first passes: these tables' rows are named before anything is read.
-            content.materials.name_rows(files.table("materials"), "material")?;
-            content.factions.defs.name_rows(files.table("factions"), "faction")?;
-            content.talents.name_rows(files)?;
+            let materials = files.parsed("materials")?;
+            content.materials.name_rows(&materials, "material")?;
+            let factions = files.parsed("factions")?;
+            content.factions.defs.name_rows(&factions, "faction")?;
+            let talents = files.parsed("talents")?;
+            let (gifts, templates) = (files.parsed("profane")?, files.parsed("templates")?);
+            content.talents.name_rows(&talents, &gifts, &templates)?;
             // Every status, so `follows` may name a later one and a faith's piety any.
-            content.statuses.name_rows(files.table("status"), "status")?;
-            content.endings.name_rows(files.table("endings"), "ending")?;
+            let statuses = files.parsed("status")?;
+            content.statuses.name_rows(&statuses, "status")?;
+            let ending_files = files.parsed("endings")?;
+            content.endings.name_rows(&ending_files, "ending")?;
             content.horoscope = Horoscope::name_rows(files)?.into();
-            content.name_creatures(files)?;
+            let creatures = files.parsed("creatures")?;
+            content.name_creatures(files, &creatures)?;
             // Every object, so one is `lit` as another and a god's offerings name any.
-            content.objects.name_rows(files.table("objects"), "object")?;
-            // The spell effects, which a terrain's `flames` names, and the slots, which a race
-            // leaves `bare` (both read later: the slots name classes).
-            for (path, key) in [("data/effects.toml", "effect"), ("data/slots.toml", "slot")] {
-                let Some(text) = files.get_optional(path) else {
-                    continue;
-                };
-                match key {
-                    "effect" => Table::<EffectDef>::default().name_rows([(path, text)], key)?,
-                    _ => Table::<SlotDef>::default().name_rows([(path, text)], key)?,
-                }
+            let objects = files.parsed("objects")?;
+            content.objects.name_rows(&objects, "object")?;
+            // The spell effects name nothing, and a terrain's `flames` names them; the slots,
+            // which a race leaves `bare`, are read later: they name classes.
+            content.effects = files.one("data/effects.toml", effect::parse)?;
+            if let Some(text) = files.get_optional("data/slots.toml") {
+                let slots = Parsed::new("data/slots.toml", text)?;
+                Table::<SlotDef>::default().name_rows([&slots], "slot")?;
             }
             // The item classes name nothing, and a god's offerings name them.
             let path = "data/item_classes.toml";
@@ -344,10 +333,6 @@ content! {
         rules calendar: Calendar => calendar;
         do {
             content.sky = files.one("data/sky.toml", sky::parse)?;
-            // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
-            content.particles = particles::load(files)?;
-            content.sounds = sound::load(files)?;
-            content.music = music::load(files, &content.sounds)?;
         }
         rules climate: Climate => climate;
         rules actions: ActionCosts => action_costs;
@@ -401,7 +386,7 @@ content! {
         rules experience: Experience => experience;
         do {
             // Statuses before talents, which may name them (a cooldown, a critical's status).
-            content.load_statuses(files)?;
+            content.load_statuses(statuses)?;
             // Resources before talents, whose actives may cost them.
             content.resources =
                 files.one("data/resources.toml", resource::parse)?;
@@ -447,13 +432,13 @@ content! {
             content.weapon_abilities =
                 weapon_ability::parse(files.table("weapon_abilities"), &content)?;
             // The talent table: optional, so no level asks for a pick without it.
-            if files.table("talents").next().is_some() {
+            if !talents.is_empty() {
                 let book = std::mem::take(&mut content.talents);
-                content.talents = talent::parse(files.table("talents"), book, &content)?;
+                content.talents = talent::parse(talents, book, &content)?;
             }
             let mut book = std::mem::take(&mut content.talents);
-            content.profane = profane::parse(files.table("profane"), &mut book, &content)?;
-            content.templates = template::parse(files.table("templates"), &mut book, &content)?;
+            content.profane = profane::parse(gifts, &mut book, &content)?;
+            content.templates = template::parse(templates, &mut book, &content)?;
             content.talents = book;
             content.talents.check_free_picks()?;
             content.check_gifts()?;
@@ -463,7 +448,7 @@ content! {
             race::check_lineages(&content.races, &content.talents, &content.templates)?;
             let named = std::mem::take(&mut *content.horoscope);
             content.horoscope = Horoscope::parse(files, named, &content)?.into();
-            let pieces = content.load_terrain(files)?;
+            let pieces = content.load_terrain(terrain)?;
             content.talents.check_terrain(&content)?;
             // Altars after the terrain, the lights, and the faiths, which they name.
             content.load_altars(files)?;
@@ -472,9 +457,9 @@ content! {
             if !table.is_empty() {
                 content.room_effects = RoomEffects::parse_table(table)?;
             }
-            content.load_factions(files)?;
+            content.load_factions(factions)?;
             // Objects before creatures: an animated type is generated from its body's object.
-            content.load_objects(files)?;
+            content.load_objects(files, materials, objects)?;
             // The armour hindrance (`[somatic]` of the spells' cost table) after the item classes.
             let path = "data/spells.toml";
             content.spell_rules.somatic = somatic::parse(path, files.get(path)?)?;
@@ -495,14 +480,10 @@ content! {
             // A map step's time is its land's walk slowed by the tuning's map percent.
             content.time_map_steps();
             content.mimics = mimic::Mimics::parse(files, &content)?;
-            content.load_creatures(files)?;
+            content.load_creatures(files, creatures)?;
             spell_type::lay_immunities(&mut content);
             // A status's form is a creature type that may take it.
             content.check_forms()?;
-            // The music's performers name creatures and terrain (music/cues.toml).
-            let mut music = std::mem::take(&mut content.music);
-            music.resolve(|id| content.creature_id(id), |id| content.terrain_id(id));
-            content.music = music;
             content.load_gems(files)?;
             // Recipes after stock, terrain, and gems: a stock part's materials must be the
             // profession's, and an ornament needs the result's ornament part.
@@ -519,8 +500,6 @@ content! {
         }
         rules shops: Shops => shops;
         do {
-            content.effects =
-                files.one("data/effects.toml", |path, text| effect::parse(path, text, &content.particles))?;
             // A terrain's flames are a burst effect's.
             for t in content.terrain_defs() {
                 if let Some(id) = &t.flames
@@ -530,21 +509,6 @@ content! {
                     return Err(content.terrain.err(&t.id, m));
                 }
             }
-            // The spell glow names statuses and the spells that lay them.
-            content.spell_glow =
-                files.one("data/spell_glow.toml", |path, text| spell_glow::parse(path, text, &content))?;
-            // The title scene names particle kinds.
-            content.title =
-                files.one("data/title.toml", |path, text| title::parse(path, text, &content))?.into();
-            content.pace = files.one("data/pace.toml", pace::parse)?.into();
-            // The world's sway names statuses.
-            content.view_sway =
-                files.one("data/sway.toml", sway::parse)?;
-            content.shape_light = files.one("data/shape_light.toml", shape_light::parse)?;
-            // The air names terrains.
-            content.air_glow =
-                files.one("data/air_glow.toml", |path, text| air_glow::parse(path, text, &content))?;
-            content.fire_look = files.one("data/fire_look.toml", fire_look::parse)?.into();
             scroll::check_spells(&content)?;
             talent::check_heirlooms(&content)?;
             talent::check_trades(&content)?;
@@ -747,7 +711,7 @@ content! {
                 vault.danger = fields.danger.unwrap_or_default();
                 content.vaults.push(path, vault)?;
             }
-            content.load_dungeons(files)?;
+            content.load_dungeons(dungeons)?;
             // After the branches: their `ores` are checked against the table.
             content.mining =
                 files.one("data/mining.toml", |path, text| MiningRules::parse(path, text, &mut content))?.into();
@@ -770,15 +734,11 @@ content! {
             content.towns = town::parse(files.table("towns"), &content)?;
             let endings = std::mem::take(&mut content.endings);
             (content.endings, content.errands) =
-                ending::parse(files.table("endings"), endings, &content)?;
+                ending::parse(ending_files, endings, &content)?;
             // The epilogue's chapters name endings, unique creatures, and faiths.
             content.load_epilogue(files)?;
 
             content.encounter_tables = encounter::parse(files.table("encounters"), &content)?;
-            // The event map names terrain, creature tags, effects, traps, statuses, and messages.
-            let mut sounds = std::mem::take(&mut content.sounds);
-            sounds.check_world(&content)?;
-            content.sounds = sounds;
             content.ids = required::resolve(&content)?;
             data_line::add_all(&mut content)?;
             content.validate()?;

@@ -14,10 +14,12 @@
 //! it (Esc there comes back here). It is read from the perception snapshot when it opens, and
 //! again when the run or the settings change (`screens::refresh`).
 
-use super::menu::{Nav, Panel, Press};
+use super::menu::{Nav, Panel, Press, close_hint};
 use super::screens::{ScreenAction, ScreenName};
 use super::scroll::Scroll;
-use super::text::{character_screen as T, label, label_in, ui, ui_msg, ui_with, word};
+use super::text::{
+    character_screen as T, fit_joined, fit_parts, label, label_in, ui, ui_msg, ui_with, word,
+};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
@@ -326,12 +328,7 @@ impl CharacterScreen {
             faith: (view.own_faith()).map(|f| {
                 Box::new(FaithRows {
                     name: label(content.faith_phrase(f)),
-                    description: super::text::data_line(
-                        ascmearc_core::content::data_line::description(
-                            "faith",
-                            &content.faith(f).id,
-                        ),
-                    ),
+                    description: super::text::description("faith", &content.faith(f).id),
                 })
             }),
             standing: view.own_standing().map(standing_word),
@@ -392,16 +389,14 @@ impl CharacterScreen {
         width: i32,
         fits: impl Fn(i32) -> bool,
     ) {
-        let clip =
-            |text: &str, w: i32| -> String { text.chars().take(w.max(0) as usize).collect() };
+        let value_w = width - ATTACK_LABEL_W;
         for (label, name, numbers) in &self.attacks {
-            let value_w = width - ATTACK_LABEL_W;
             if fits(y) {
                 console.print(x, y, label, TEXT_DIM);
-                console.print(x + ATTACK_LABEL_W, y, &clip(name, value_w), TEXT);
+                console.print_in(x + ATTACK_LABEL_W, y, name, TEXT, value_w);
             }
             if fits(y + 1) {
-                console.print(x + ATTACK_LABEL_W, y + 1, &clip(numbers, value_w), TEXT);
+                console.print_in(x + ATTACK_LABEL_W, y + 1, numbers, TEXT, value_w);
             }
             y += 2;
         }
@@ -553,7 +548,7 @@ impl CharacterScreen {
             side.drain(faith_lines);
         }
         let h = fixed + rows(side.len());
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, h);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, h);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Character);
         let x = panel.inner_x();
         let fits = |y: i32| panel.fits(y);
@@ -671,10 +666,7 @@ impl CharacterScreen {
                 console.print(x, y, line, TEXT_DIM);
             }
         }
-        let close = match bindings.keys_of(KeyCommand::Character).first() {
-            Some(key) => ui_with(T::CLOSE_OWN, &[("own", Arg::text(key.display()))]),
-            None => ui(T::CLOSE),
-        };
+        let close = close_hint(bindings, KeyCommand::Character);
         let footer = match bindings.keys_of(KeyCommand::Skills).first() {
             Some(key) => {
                 let skills = ui_with(T::SKILLS, &[("own", Arg::text(key.display()))]);
@@ -751,31 +743,6 @@ pub fn looks_part(looks: Looks) -> String {
         (None, Some(b)) => ui_with(T::LOOKS_BUILD, &[("build", text(b))]),
         (None, None) => ui(T::LOOKS_MIDDLING),
     }
-}
-
-/// `parts` joined with ` · ` into lines of at most `width` characters, a new line where the next
-/// part would not fit: `Age 27 · born 3 Seedtide 1417 · year of the Fire Manticore`.
-pub fn fit_parts(parts: &[String], width: i32) -> Vec<String> {
-    fit_joined(parts, " · ", width)
-}
-
-/// `parts` joined with `sep` into lines of at most `width` characters, a new line where the next
-/// part would not fit.
-pub fn fit_joined(parts: &[String], sep: &str, width: i32) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    let sep_len = sep.chars().count();
-    for part in parts {
-        match lines.last_mut() {
-            Some(line)
-                if (line.chars().count() + sep_len + part.chars().count()) as i32 <= width =>
-            {
-                line.push_str(sep);
-                line.push_str(part);
-            }
-            _ => lines.push(part.clone()),
-        }
-    }
-    lines
 }
 
 /// The weights at which the player's burden changes, in lines of at most

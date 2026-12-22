@@ -10,10 +10,10 @@
 //! a weapon of the skill or fights in the style ([`World::ability_switches`]).
 //!
 //! **Triggers: one hook.** [`World::weapon_trigger`] is the one place triggered abilities fire.
-//! It is called from the lines that already raise each event (`fight.rs::resolve` for hits,
+//! It is called from the lines that already raise each event (`blow.rs::resolve` for hits,
 //! criticals, big hits, kills, being struck, and the blocked and dodged attributions;
 //! `ambush.rs::sneak_trigger` for a sneak attack that hits, from `resolve` and the spell attack;
-//! `second_blow`'s end of an attack for a parry; the two-weapon attack for both hands;
+//! `after_attack` for a parry; the two-weapon attack for both hands;
 //! `step_up` for a hostile approaching; `cast.rs::cast_single` for a spell's attack blocked by
 //! a shield, `reflect.rs`), reads the abilities (a lookup: no draw) and applies
 //! each effect in path order. Deciding never draws: a fight with no qualifying rank keeps its
@@ -231,7 +231,7 @@ impl World {
                     self.extra_damage(by, fired, (dice, kind), events);
                 }
                 WeaponDoes::FreeShot => self.free_shot(by, fired, events),
-                WeaponDoes::ReflectSpell { per_turn } => self.reflect_ready(by, per_turn),
+                WeaponDoes::ReflectSpell { per_turn } => self.count_reflection(by, per_turn),
                 // Switches are read where their events are; actives have no trigger.
                 _ => {}
             }
@@ -333,6 +333,7 @@ impl World {
             let died = self.hurt(target, amount, super::fight::Harm::Actor(by), &mut made);
             if died && by == player && seen_them {
                 self.action.news.push(death_message(&end, names.2.clone()));
+                self.action.told.push(target);
             }
             if by != player || seen_them {
                 events.extend(made);
@@ -493,26 +494,23 @@ impl World {
     }
 
     /// What resolving an attack of `kind` drawing on `skills` by `attacker` on `target` fires
-    /// (`fight.rs::resolve`, beside the resources' builds): a hit and a critical for the
+    /// (`blow.rs::resolve`, beside the resources' builds): a hit and a critical for the
     /// attacker, being struck for the target; a melee attack's miss by the target's Shield, or
     /// by its Dexterity or Dodge, for the target.
     pub(in crate::world) fn resolve_triggers(
         &mut self,
         (attacker, target): (ActorId, ActorId),
         (kind, skills): (AttackKind, AttackSkills),
-        blow: Option<Blow>,
+        blow: Blow,
         events: &mut Vec<Event>,
     ) {
-        let Some(b) = blow else {
-            return;
-        };
         let at = |other, skills| Fired {
             other,
             kind,
             skills,
-            blow: Some(b),
+            blow: Some(blow),
         };
-        match b.strike {
+        match blow.strike {
             Strike::Hit { critical } => {
                 self.weapon_trigger(attacker, Trigger::Hit, at(target, skills), events);
                 if critical {
@@ -567,7 +565,8 @@ impl World {
     /// eases a degree (gone at none, an [`Event::Status`] end: "You find your feet again."), but
     /// those given during that action. The player's sleep (Asleep, `den.rs`) ends so too: one
     /// who acts is awake, unless it has them sleep on (`World::doze`). A creature's
-    /// sleep never ends by its turns.
+    /// sleep never ends by its turns. Its count of reflections starts again, and the player's
+    /// action taken Staggered trains Balance.
     pub(in crate::world) fn spend_actions(&mut self, id: ActorId, events: &mut Vec<Event>) {
         let fresh: Vec<StatusId> = (self.fresh.iter())
             .filter(|(a, _)| *a == id)
@@ -603,7 +602,6 @@ impl World {
                 });
             }
         }
-        // An action taken Staggered trains Balance.
         if was_staggered && id == self.state.player {
             self.train_staggered();
         }

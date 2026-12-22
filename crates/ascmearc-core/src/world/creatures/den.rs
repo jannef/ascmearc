@@ -93,13 +93,10 @@ impl World {
         if let Some(actor) = self.state.actors.get_mut(&id) {
             actor.heard.clear();
         }
-        let wait = self.price_of(id, ActionKind::Wait);
-        let times = if self.resting() {
-            i64::from(crate::world::turn::stride::STRIDE)
-        } else {
-            1
-        };
-        Some(wait.saturating_mul(times))
+        Some(match self.resting() {
+            true => self.waits_ahead(id),
+            false => self.price_of(id, ActionKind::Wait),
+        })
     }
 
     /// Whether sleeper `id` wakes to a noise it heard at stage `volume`: at its den's `wake`

@@ -5,6 +5,7 @@ expression: shown
  You learn Breaker.
  Fire roars from your throat! You feel drained.
 
+
                ┌─ Abilities ───────────────────────────────────────────────────────┐
                │                                                                   │
                │ Birth sign                                                        │
@@ -18,13 +19,11 @@ expression: shown
                │   e  Intimidate   at a place you see                              │
                │   f  Forage       not usable here                                 │
                │   g  Salvage      on something you carry                          │
-               │ Weapon skills                                                     │
-               │   h  Shield bash  no foe within reach                             │
                │                                                                   │
                │ Rush a foe you see along the straight way and strike it as you    │
                │ come (an ability): a point of stamina, and 1, 2, 3… for the paces │
                │ in turn. Nobody you pass gets a blow in.                          │
                │                                                                   │
                │                                                                   │
-               │ a-h or Enter use   Esc close                                      │
+               │ a-g or Enter use   Esc close                                      │
                └───────────────────────────────────────────────────────────────────┘

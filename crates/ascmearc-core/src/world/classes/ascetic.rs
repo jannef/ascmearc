@@ -30,19 +30,18 @@ use crate::lang::{MessageId, Msg, Phrase};
 use crate::msg;
 use crate::talent::PalmBlow;
 use crate::world::combat::fight;
+use crate::world::combat::melee::{Leaves, MeleeAttack, MeleeBlow};
 use crate::world::{ActorId, AttackSkills, Spent, World};
 
 // --- Roundhouse -------------------------------------------------------------------------
 
 impl World {
-    /// Roundhouse's refusal before its stamina is spent (no time; said): nobody hostile stands beside
-    /// the player.
-    pub(super) fn may_roundhouse(&mut self) -> bool {
-        if self.hostiles_beside().is_empty() {
-            self.say(msg::classes::NOBODY_BESIDE_TO_KICK);
-            return false;
+    /// Roundhouse's refusal before its stamina is spent: nobody hostile stands beside the player.
+    pub(super) fn may_roundhouse(&self) -> Result<(), Msg> {
+        match self.hostiles_beside().is_empty() {
+            true => Err(msg::classes::NOBODY_BESIDE_TO_KICK.into()),
+            false => Ok(()),
         }
-        true
     }
 
     /// Roundhouse: a kick at every hostile beside the player, clockwise from the north, each
@@ -74,19 +73,15 @@ impl World {
 // --- Step of the wind --------------------------------------------------------------------
 
 impl World {
-    /// Step of the wind's refusal before its stamina is spent (no time; said): the player is
-    /// Light-footed already.
-    pub(super) fn may_wind_step(&mut self) -> bool {
-        let content = self.content.clone();
+    /// Step of the wind's refusal before its stamina is spent: the player is Light-footed already.
+    pub(super) fn may_wind_step(&self) -> Result<(), Msg> {
         let me = self.state.player();
-        let Some(status) = me.talent_mods(&content).martial.wind_step else {
-            return false;
-        };
-        if me.effects.has(status) {
-            self.say(msg::classes::ALREADY_LIGHT_ON_FEET);
-            return false;
+        match me.talent_mods(&self.content).martial.wind_step {
+            Some(status) if me.effects.has(status) => {
+                Err(msg::classes::ALREADY_LIGHT_ON_FEET.into())
+            }
+            _ => Ok(()),
         }
-        true
     }
 
     /// Step of the wind: a degree of its status on the player, taking no time; its stamina was spent
@@ -153,10 +148,10 @@ impl World {
         &mut self,
         target: ActorId,
         (missile, with): (bool, Option<ObjectId>),
-        blow: Option<Blow>,
+        blow: Blow,
         events: &mut Vec<Event>,
-    ) -> Option<Blow> {
-        if !missile || !blow.is_some_and(|b| b.strike.is_hit()) {
+    ) -> Blow {
+        if !missile || !blow.strike.is_hit() {
             return blow;
         }
         let noun = with.map_or_else(
@@ -164,7 +159,7 @@ impl World {
             |o| Phrase::id(format!("object:{}", self.content.object(o).id)),
         );
         if self.caught_missile(target, noun, events) {
-            return Some(Blow::missed(None));
+            return Blow::missed(None);
         }
         blow
     }
@@ -226,33 +221,50 @@ impl World {
     ) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
-        let Some((target, seen)) = self.hostile_toward(dir) else {
-            return Spent::Nothing;
+        let (target, seen) = match self.hostile_toward(dir) {
+            Ok(found) => found,
+            Err(why) => return self.refuse(why),
         };
         let me = self.state.player();
         let melee = me.attack_skills(&content, AttackKind::Melee, None);
         let price = self.attack_price(player, ActionKind::Melee, None, melee);
         let profile = me.melee(&content);
-        let blow = self.player_blow_with(target, seen, profile, events);
-        let wounded = blow.is_some_and(|b| b.damage > 0);
-        if wounded && self.state.actors.contains_key(&target) {
-            self.afflict(target, palm.status, palm.severity, Some(player), events);
-            let took = (self.state.actors.get(&target))
-                .filter(|a| a.effects.has(palm.status))
-                .filter(|a| self.perception.sees_actors_at(a.pos))
-                .map(|a| fight::creature(content.creature(a.creature)));
-            if let (Some(line), Some(who)) = (took_line, took) {
-                self.say(Msg::new(line).role("who", who));
-            }
-        }
-        self.after_attack(
-            player,
-            target,
-            crate::world::combat::free_blow::parried(blow),
-            events,
-        );
+        let attack = MeleeAttack {
+            leaves: Leaves::Palm(palm, took_line),
+            ..MeleeAttack::single(
+                player,
+                target,
+                seen,
+                MeleeBlow::of(me, None, profile, &content),
+            )
+        };
+        self.melee_attack(attack, events);
         self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
+    }
+
+    /// What a palm's `blow` leaves on `target`, if it wounded one that lives: the status, and the
+    /// line that tells of it ([`World::palm_blow`]).
+    pub(in crate::world) fn palm_lands(
+        &mut self,
+        target: ActorId,
+        blow: Option<Blow>,
+        (palm, took_line): (PalmBlow, Option<MessageId>),
+        events: &mut Vec<Event>,
+    ) {
+        let wounded = blow.is_some_and(|b| b.damage > 0);
+        if !wounded || !self.state.actors.contains_key(&target) {
+            return;
+        }
+        let player = self.state.player;
+        self.afflict(target, palm.status, palm.severity, Some(player), events);
+        let took = (self.state.actors.get(&target))
+            .filter(|a| a.effects.has(palm.status))
+            .filter(|a| self.perception.sees_actors_at(a.pos))
+            .map(|a| fight::creature(self.content.creature(a.creature)));
+        if let (Some(line), Some(who)) = (took_line, took) {
+            self.say(Msg::new(line).role("who", who));
+        }
     }
 }
 

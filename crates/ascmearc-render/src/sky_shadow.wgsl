@@ -64,8 +64,8 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let across = square_span(side);
     let along = square_span(way);
     let width = (across.y - across.x) / f32(STRIPS);
-    let corner = vec2<f32>(vec2(slot % profile_params.atlas_columns, slot / profile_params.atlas_columns));
-    let atlas = vec2<f32>(textureDimensions(smooth_atlas));
+    let corner = slot_of(slot, profile_params.atlas_columns);
+    let side_texels = profile_params.slot_size;
     var ink = NO_INK;
     for (var k = 0; k < ALONG; k++) {
         let a = mix(along.x, along.y, (f32(k) + 0.5) / f32(ALONG));
@@ -75,10 +75,7 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
             if any(p < vec2(0.0)) || any(p >= vec2(1.0)) {
                 continue;
             }
-            // Half a texel inside the slot, so the filter never reads a neighbour's ink.
-            let q = clamp(p * profile_params.slot_size, vec2(0.5), profile_params.slot_size - vec2(0.5));
-            let uv = (corner * profile_params.slot_size + q) / atlas;
-            if textureSampleLevel(smooth_atlas, smooth_sampler, uv, 0.0).r >= INK {
+            if slot_level(smooth_atlas, smooth_sampler, corner, side_texels, p * side_texels) >= INK {
                 ink = vec2(min(ink.x, a), max(ink.y, a));
             }
         }
@@ -86,10 +83,6 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     return vec4(ink, 0.0, 0.0);
 }
 
-// The cells the solid cells reach past the grid on each side (`SOLID_MARGIN`).
-const SHADOW_MARGIN: i32 = 2;
-// The light grid's margin (`lighting.wgsl`'s `MARGIN`).
-const LIGHT_MARGIN: i32 = 1;
 // The softness of a standing thing's ink's edge, which a lower shadow leaves, in the field's
 // levels.
 const INK_SOFT: f32 = 0.05;
@@ -152,7 +145,7 @@ struct ShadowOut {
 // middle, as the console reads it, so no two trees of a stand cast alike.
 fn cast_height(s: vec2<i32>) -> f32 {
     let aspect = vec2(1.0, shadow_params.cell_size.y / shadow_params.cell_size.x);
-    let middle = (vec2<f32>(s - vec2(SHADOW_MARGIN) + shadow_params.level_origin) + 0.5) * aspect;
+    let middle = (vec2<f32>(s - vec2(SOLID_MARGIN) + shadow_params.level_origin) + 0.5) * aspect;
     let n = 2.0 * smoothstep(0.3, 0.7, fine_noise(middle)) - 1.0;
     return f32(cast_quarters(s)) / 4.0 * (1.0 + height_noise(s) * n);
 }
@@ -185,7 +178,7 @@ fn shadow_vertex(
     }
     // The grid's glyph, on the grid alone (past it no glyph is known), or one out of sight the
     // grid does not draw, given in the cell's creature glyph where no creature is.
-    let grid = c - vec2(SHADOW_MARGIN);
+    let grid = c - vec2(SOLID_MARGIN);
     let corner = vec2<f32>(grid);
     let height = cast_height(c);
     let inside = all(grid >= vec2(0)) && all(grid < draw_size());
@@ -331,7 +324,7 @@ fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32, outer:
 @fragment
 fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     let cell = vec2<i32>(floor(in.grid));
-    let s = cell + vec2(SHADOW_MARGIN);
+    let s = cell + vec2(SOLID_MARGIN);
     if any(s < vec2(0)) || any(s >= solid_size()) || walled(s) {
         discard;
     }
@@ -342,7 +335,7 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     let tall = cast_height(s);
     if tall > 0.0 && all(cell < draw_size()) && all(cell >= vec2(0)) {
         let level = ink_level(cell_slot(draw_cell(cell)), in.grid - vec2<f32>(cell));
-        let ink = smoothstep(DROP_EDGE - INK_SOFT, DROP_EDGE + INK_SOFT, level);
+        let ink = smoothstep(SDF_EDGE - INK_SOFT, SDF_EDGE + INK_SOFT, level);
         if ink > 0.0 {
             let way = shadow_params.way;
             let to_middle = vec2<f32>(cell) + 0.5 - in.grid;
@@ -361,10 +354,6 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
 // widths.
 const DROP_SHIFT: f32 = 0.06;
 const DROP_SPREAD: f32 = 0.12;
-// The distance field's edge and range (`SDF_EDGE`, `SDF_RANGE`): a level of `DROP_EDGE` is the
-// ink's edge, and each step of the level down `DROP_RANGE` slot widths farther out.
-const DROP_EDGE: f32 = 0.75;
-const DROP_RANGE: f32 = 1.0;
 
 struct DropOut {
     @builtin(position) position: vec4<f32>,
@@ -391,7 +380,7 @@ fn drop_vertex(
     if shadow_params.drop <= 0.0 || c.y >= size.y {
         return out;
     }
-    let grid = c - vec2(SHADOW_MARGIN);
+    let grid = c - vec2(SOLID_MARGIN);
     var corner = vec2<f32>(grid);
     if instance % 2u == 0u {
         let inside = all(grid >= vec2(0)) && all(grid < draw_size());
@@ -420,23 +409,22 @@ fn drop_vertex(
 // The distance field's level of slot `slot`'s glyph at `at` in its cell (0 to 1 each way).
 fn ink_level(slot: u32, at: vec2<f32>) -> f32 {
     let cell = shadow_params.sdf_cell;
-    let corner = vec2<f32>(vec2(slot % shadow_params.atlas_columns, slot / shadow_params.atlas_columns));
-    let q = clamp(at * cell, vec2(0.5), cell - vec2(0.5));
-    return textureSampleLevel(ink_field, field_sampler, (corner * cell + q) / vec2<f32>(textureDimensions(ink_field)), 0.0).r;
+    let corner = slot_of(slot, shadow_params.atlas_columns);
+    return slot_level(ink_field, field_sampler, corner, cell, at * cell);
 }
 
 // The light the floor keeps under a drop shadow (blue): the caster's ink, read from its distance
 // field and softened over `DROP_SPREAD` either side of its edge; none on a solid cell.
 @fragment
 fn drop_fragment(in: DropOut) -> @location(0) vec4<f32> {
-    let s = vec2<i32>(floor(in.grid)) + vec2(SHADOW_MARGIN);
+    let s = vec2<i32>(floor(in.grid)) + vec2(SOLID_MARGIN);
     if any(s < vec2(0)) || any(s >= solid_size()) || is_solid(s) {
         discard;
     }
     // Past the cell, the distance from its edge on (in slot widths).
     let inside = clamp(in.local, vec2(0.0), vec2(1.0));
     let past = (in.local - inside) * vec2(1.0, shadow_params.cell_size.y / shadow_params.cell_size.x);
-    let distance = (DROP_EDGE - ink_level(in.slot, inside)) * DROP_RANGE + length(past);
+    let distance = (SDF_EDGE - ink_level(in.slot, inside)) * SDF_RANGE + length(past);
     let depth = 1.0 - smoothstep(-DROP_SPREAD, DROP_SPREAD, distance);
     if depth <= 0.0 {
         discard;

@@ -16,13 +16,12 @@
 //!
 //! A plain state machine like every screen, testable without a window.
 
-use super::character_screen::fit_joined;
 use super::chargen_screen::{Draft, WIDTH};
-use super::menu::{HINTS, Nav, Panel, Press, truncated};
-use super::paged_list::{PagedList, Row, draw_header};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, truncated, wrap};
+use super::paged_list::{PagedList, Pressed};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{chargen_talents_screen as T, label, ui, ui_with};
-use super::{ACCENT, TEXT, TEXT_DIM};
+use super::{ACCENT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::World;
 use ascmearc_core::content::{Content, TalentId, TreeId};
@@ -182,9 +181,7 @@ impl ChargenTalentsScreen {
                 let entry = Entry {
                     talent: Some(id),
                     name: label(content.talent_phrase(id)),
-                    description: crate::ui::text::data_line(
-                        ascmearc_core::content::data_line::description("talent", &def.id),
-                    ),
+                    description: super::text::description("talent", &def.id),
                     ways,
                     done: false,
                 };
@@ -239,20 +236,11 @@ impl ChargenTalentsScreen {
             }
             return ScreenAction::Stay;
         }
-        if let Some(c) = press.text.filter(char::is_ascii_lowercase) {
-            return match self.list().at_letter(c) {
-                Some(index) => self.choose(index),
-                None => ScreenAction::Stay,
-            };
-        }
-        match press.nav {
+        match self.list_mut().press(press) {
             // Nothing to pick (no draft): move on.
-            Nav::Enter if self.draft.is_none() => ScreenAction::Open(ScreenName::Name),
-            Nav::Enter => self.choose(self.list().cursor()),
-            nav => {
-                self.list_mut().navigate(nav);
-                ScreenAction::Stay
-            }
+            Pressed::Close => ScreenAction::Open(ScreenName::Name),
+            Pressed::Choose(index) => self.choose(index),
+            Pressed::Other => ScreenAction::Stay,
         }
     }
 
@@ -365,65 +353,40 @@ impl ChargenTalentsScreen {
             (_, 0) => ui_with(T::TITLE_TALENTS, &[left(self.left() as i64)]),
             (_, n) => ui_with(T::TITLE_TRADE, &[left(i64::from(n))]),
         };
-        let title = format!(" {title} ");
         let panel = Panel::new(console, &title, WIDTH, count + EXTRA);
         panel.glaze(console);
-        list.draw_label(console, &panel);
         let (x, top) = (panel.inner_x(), panel.y + 2);
-        if list.is_empty() && panel.fits(top) {
-            console.print_in(x + 2, top, &ui(T::NONE), TEXT_DIM, panel.inner_w() - 2);
-        }
         let name_w = (list.iter().map(|e| e.name.chars().count()).max()).unwrap_or(0) as i32;
-        let cursor = list.cursor();
-        let visible = (panel.h - EXTRA).max(1) as usize;
-        for (row, y) in list.rows().into_iter().take(visible).zip(top..) {
-            if !panel.fits(y) {
-                break;
-            }
-            let (index, letter) = match row {
-                Row::Header(name) => {
-                    draw_header(console, x, y, name);
-                    continue;
-                }
-                Row::Item { index, letter } => (index, letter),
-            };
-            let Some(entry) = list.get(index) else {
-                continue;
-            };
-            let selected = index == cursor;
-            let marked = self.marked(entry);
-            let color = if selected { ACCENT } else { TEXT };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
-            let mark = if marked { '*' } else { ' ' };
-            console.print(x + 2, y, &format!("{letter} {mark}{}", entry.name), color);
+        let none = ui(T::NONE);
+        list.draw(console, &panel, panel.body(), &none, |console, row| {
+            let (entry, y) = (row.item, row.y);
+            let mark = if self.marked(entry) { '*' } else { ' ' };
+            let name = format!("{} {mark}{}", row.letter, entry.name);
+            console.print(x + 2, y, &name, row.color());
             // The start of what it does, as room allows.
             let at = x + 5 + name_w + 2;
             let room = (panel.x + panel.w - 2 - at).max(0) as usize;
             if self.choosing.is_none() && entry.talent.is_some() && room > 8 {
                 console.print(at, y, &truncated(&entry.description, room), TEXT_DIM);
             }
-        }
+        });
         let (text, color) = match (&self.notice, list.selected()) {
             (Some(notice), _) => (notice.clone(), ACCENT),
             (None, Some(entry)) => (entry.description.clone(), TEXT_DIM),
             (None, None) => (String::new(), TEXT_DIM),
         };
-        let words: Vec<String> = text.split(' ').map(String::from).collect();
-        let lines = fit_joined(&words, " ", panel.inner_w());
+        let lines = wrap(&text, panel.inner_w());
         for (line, y) in lines.iter().take(3).zip(panel.y + panel.h - 6..) {
             if panel.fits(y) && y >= top + count {
                 console.print(x, y, line, color);
             }
         }
-        let keys = HINTS;
-        let confirm = ("confirm", Arg::text(keys.confirm.to_string()));
+        let confirm = ("confirm", Arg::text(HINTS.confirm));
         let mut footer = ui_with(T::MARK, &[confirm]);
-        if let Some(hint) = list.hint(&keys) {
+        if let Some(hint) = list.hint() {
             footer = format!("{footer}   {hint}");
         }
-        footer = format!("{footer}   {}", ui(T::BACK));
+        footer = format!("{footer}   {}", ui(ESC_BACK));
         panel.footer(console, &footer);
     }
 }

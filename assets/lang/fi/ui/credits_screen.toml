@@ -1,9 +1,5 @@
 # The Credits screen (`crates/ascmearc/src/ui/credits_screen.rs`).
 
-[close]
-of = "12c352"
-text = "Esc sulje"
-
 [font]
 of = "28776c"
 text = "Kirjaimet piirretään cormullionin JuliaMono-fontilla, jonka lisenssi on SIL Open Font License 1.1. Sen teksti on alla. Selainversiossa on fontista karsittu kopio, jossa on vain pelin käyttämät merkit ja joka on nimetty uudelleen, kuten lisenssi vaatii."
@@ -31,14 +27,6 @@ text = "Musiikki perustuu tekijänoikeudesta vapaisiin teoksiin, jotka on siirre
 [music_heading]
 of = "40b683"
 text = "Musiikki"
-
-[page]
-of = "8c5e65"
-text = "{next:bare} {prev:bare} sivu"
-
-[scroll]
-of = "4401ee"
-text = "{up_down:bare} vieritä"
 
 [title]
 of = "30c6e8"

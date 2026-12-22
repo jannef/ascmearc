@@ -5,7 +5,7 @@
 use crate::action::AttackKind;
 use crate::combat::{Profile, Strike};
 use crate::object::Stack;
-use crate::test_support::{CONTENT, scene};
+use crate::test_support::{CONTENT, outfit, scene};
 use crate::world::*;
 
 /// A lit room: the player, and a kobold beside them.
@@ -16,20 +16,6 @@ fn world() -> World {
 
 fn satisfaction() -> Stack {
     (CONTENT.unique("satisfaction").expect("Satisfaction").stack).clone()
-}
-
-/// The player wields `stack` in their main hand, and carries nothing else.
-fn wield(w: &mut World, stack: Stack) {
-    let content = w.content.clone();
-    let hand = (w.content().hand_slots().next()).expect("a hand");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![stack], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(&[hand], 0, &content);
 }
 
 fn kobold(w: &World) -> ActorId {
@@ -60,7 +46,8 @@ fn sure_hit(w: &World) -> Profile {
 #[test]
 fn a_foe_at_full_health_takes_a_sure_critical_a_wounded_one_does_not() {
     let mut w = world();
-    wield(&mut w, satisfaction());
+    let me = w.state.player;
+    outfit(&mut w, me, [satisfaction()]);
     let foe = kobold(&w);
     let profile = w.state.player().melee(w.content());
     assert!(profile.first_blood);
@@ -70,7 +57,7 @@ fn a_foe_at_full_health_takes_a_sure_critical_a_wounded_one_does_not() {
     assert!(!w.first_blood(foe, profile).sure_critical);
     // Another rapier's blow is never sure.
     let rapier = Stack::one(CONTENT.object_id("rapier").expect("rapier"));
-    wield(&mut w, rapier);
+    outfit(&mut w, me, [rapier]);
     hale(&mut w, foe, 0);
     let plain = w.state.player().melee(w.content());
     assert!(!plain.first_blood);
@@ -81,7 +68,8 @@ fn a_foe_at_full_health_takes_a_sure_critical_a_wounded_one_does_not() {
 /// 12 (a hit, out of the threat range).
 fn strike_at(wound: i32) -> Strike {
     let mut w = world();
-    wield(&mut w, satisfaction());
+    let me = w.state.player;
+    outfit(&mut w, me, [satisfaction()]);
     let (player, foe) = (w.state.player, kobold(&w));
     hale(&mut w, foe, wound);
     let label = format!(
@@ -91,13 +79,7 @@ fn strike_at(wound: i32) -> Strike {
     );
     crate::test_support::rig(&mut w, &label, |r| crate::combat::roll_natural(r) == 12);
     let profile = sure_hit(&w);
-    let blow = w.attack_with(
-        player,
-        foe,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    let blow = w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
     blow.expect("a blow").strike
 }
 

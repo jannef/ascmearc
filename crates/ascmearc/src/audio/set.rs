@@ -9,8 +9,8 @@
 //! low-passes, from `loud` to `faint`), every slot of it.
 
 use crate::frontend::SoundSet;
-use ascmearc_core::content::Content;
 use ascmearc_sfx::Category;
+use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::set::{self, Muffled};
 use ascmearc_synth::Sound;
 use std::sync::Arc;
@@ -27,10 +27,9 @@ pub struct Packed {
 }
 
 impl Packed {
-    /// Packs `content`'s sounds with its mix's loudness, and the muffled renderings its heard
+    /// Packs `sounds` with their mix's loudness, and the muffled renderings their heard
     /// rules play.
-    pub fn of(content: &Content) -> Packed {
-        let sounds = content.sounds();
+    pub fn of(sounds: &Sounds) -> Packed {
         let (interface, rest): (Vec<_>, Vec<_>) =
             (sounds.all().iter()).partition(|sound| sound.mix.category == Category::Interface);
         // The set carries the synthesiser's sounds: the mixer's fields stay here.

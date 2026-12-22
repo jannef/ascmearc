@@ -6,10 +6,6 @@
 # copyright notices, and the names of the libraries, the font, and the music are shown as written
 # in every language.
 
-# The footer's way out.
-[close]
-text = "Esc close"
-
 # Above the font's license.
 [font]
 text = "The letters are drawn with the font JuliaMono by cormullion, under the SIL Open Font License 1.1, whose text follows. The web version carries a copy cut down to the characters the game uses, renamed as that licence asks."
@@ -34,14 +30,6 @@ text = "The music comes from works in the public domain, transcribed by hand for
 
 [music_heading]
 text = "Music"
-
-# The paging keys in the footer: `next` and `prev`, the keys that scroll a panel's height.
-[page]
-text = "{next:bare} {prev:bare} page"
-
-# The scrolling keys in the footer: `up_down`, the keys that scroll a line.
-[scroll]
-text = "{up_down:bare} scroll"
 
 [title]
 text = "Credits"

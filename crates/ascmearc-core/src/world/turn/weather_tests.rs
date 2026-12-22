@@ -9,7 +9,7 @@ use crate::fov::radius2;
 use crate::light::Sun;
 use crate::perception::Emitter;
 use crate::replay::Replay;
-use crate::test_support::{CONTENT, texts, world};
+use crate::test_support::{CONTENT, english_of, texts, world};
 use crate::test_support::{Scene, scene};
 use crate::weather::{Clouds, Weather, weather_at};
 use crate::world::*;
@@ -406,7 +406,6 @@ fn a_change_made_while_underground_is_no_news_on_coming_back_up() {
 #[test]
 fn the_snow_is_news_as_the_rain_is() {
     use Weather::{Clear, HeavyRain, Overcast, Rain};
-    let mut w = world("courtyard");
     for (from, to, text, said) in [
         ((Overcast, false), (Rain, true), "It starts to snow.", true),
         (
@@ -448,10 +447,12 @@ fn the_snow_is_news_as_the_rain_is() {
             true,
         ),
     ] {
-        let before = w.counts.said;
-        w.weather_news(from, to);
-        let last = texts(&w).last().cloned();
-        assert_eq!(last.as_deref(), Some(text), "{from:?} to {to:?}");
-        assert_eq!(w.counts.said != before, said, "{from:?} to {to:?}");
+        let (line, stops_rest) = super::perceive::weather_line(from, to).expect("news");
+        let line = english_of(&CONTENT, &line.into());
+        assert_eq!(
+            (line.as_str(), stops_rest),
+            (text, said),
+            "{from:?} to {to:?}"
+        );
     }
 }

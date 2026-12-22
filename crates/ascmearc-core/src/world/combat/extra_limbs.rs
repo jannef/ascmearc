@@ -21,15 +21,12 @@
 //! with two bash chances. Nothing is refused that a hand takes; the tail takes a light weapon and
 //! nothing else, and a two-handed weapon takes the pair, never a grown hand.
 //!
-//! Only the player grows limbs (a gift's), so only the player strikes so; [`World::attack`]
-//! asks too, and finds nothing for a creature.
+//! Each strikes in its turn after the pair's other hand (`hands.rs`). Only the player grows limbs
+//! (a gift's); a creature has none to ask.
 
-use crate::action::{AttackKind, Event};
+use crate::action::AttackKind;
 use crate::content::{Content, Grip, ObjectDef, ObjectId, SlotId, WeaponSkillId};
-use crate::rng::draw;
-use crate::world::{Actor, ActorId, World};
-
-use super::free_blow::{self, Free, FreeBlow};
+use crate::world::Actor;
 
 impl Actor {
     /// What its grown hands hold (the third hand, the tail), each thing once, in display order:
@@ -91,76 +88,5 @@ impl Actor {
             .max()
             .unwrap_or(0);
         pair.shield.max(extra)
-    }
-}
-
-impl World {
-    /// The blows of actor `attacker`'s grown limbs at `target`, after its melee attack's first
-    /// and second (module docs): each weapon's, then each shield's bash after a `first_hit`, by
-    /// chance; in display order, each struck before the next is decided, none once `target` is
-    /// gone. Whether one was parried.
-    pub(in crate::world) fn extra_limbs(
-        &mut self,
-        attacker: ActorId,
-        target: ActorId,
-        first_hit: bool,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let content = self.content.clone();
-        let Some(me) = self.state.actors.get(&attacker) else {
-            return false;
-        };
-        let held: Vec<(SlotId, usize)> = (me.extra_held(&content).into_iter())
-            .map(|(slot, item, _)| (slot, item))
-            .collect();
-        let mut parried = false;
-        for (slot, item) in held {
-            if !(self.state.actors.contains_key(&target)
-                && self.state.actors.contains_key(&attacker))
-            {
-                break;
-            }
-            let Some(blow) = self.extra_blow(attacker, slot, item, first_hit) else {
-                continue;
-            };
-            let struck = self.strike_free(
-                FreeBlow {
-                    by: attacker,
-                    at: target,
-                    kind: Free::Second,
-                    with: Some(blow.0),
-                    profile: blow.1,
-                },
-                events,
-            );
-            parried |= free_blow::parried(struck);
-        }
-        parried
-    }
-
-    /// The blow the thing at inventory position `item` in grown slot `slot` strikes: a weapon's
-    /// always, a shield's bash after a first blow that hit by its style's `bash` chance.
-    fn extra_blow(
-        &mut self,
-        attacker: ActorId,
-        slot: SlotId,
-        item: usize,
-        first_hit: bool,
-    ) -> Option<(ObjectId, crate::combat::Profile)> {
-        let content = self.content.clone();
-        let me = self.state.actors.get(&attacker)?;
-        let object = me.inventory.get(item)?.object;
-        let def = content.object(object);
-        if def.bash.is_none() {
-            return me.held_blow(&content, item);
-        }
-        let chance = me
-            .attack_benefit(&content, AttackKind::Melee, Some(object))
-            .bash;
-        let bash = me.bash_with(&content, item)?;
-        let bashes = first_hit
-            && chance > 0
-            && draw!(self, "fight/extra_bash/{}/{}", me.key, slot.0).chance(u32::from(chance));
-        bashes.then_some(bash)
     }
 }

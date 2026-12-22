@@ -93,7 +93,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Picking goods up adds them to a debt. Paying takes no time.
 - What the player uses up, they have bought. Only paying, putting goods back, theft, and the keeper's death clear a debt.
 - Walking out of the door is never theft by accident. The keeper turns the player back, at a step's cost, and the game asks first: pay and leave, or go back. A player who owes more gold than they carry (goods used up cannot be put back) is turned back once more with the keeper's warning; after it, still short, a step out of the door goes through and is theft, asked first as any other way out. A debt never locks the player in a shop (#2669).
-- Leaving any other way while owing is theft, and the game always asks first, so theft is always the player's choice.
+- Leaving any other way while owing is theft, whatever takes the player out (a teleport, a blow, another level). The game always asks before a step out, and before any other command of the player's own that they know could take them out (the stairs, a blink).
 - A keeper who is robbed, attacked, or catches the player stealing joins `outraged` and comes after them. That shop never trades again.
 - A dead keeper's shop is abandoned: its goods and purse are free.
 - The only number the player sees is the price. Presence, Negotiation, talents, and a good keeper's view of the player's alignment move prices within a cap. The player never sees by how much.
@@ -105,7 +105,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Special rooms
 
-- A special room asks the player for a choice or holds a rare reward (#3663: rooms that only changed a rule inside them were cut). Only a curse covers a whole level, and only Defile lays one.
+- A special room asks the player for a choice or holds a rare reward (#3663: rooms that only changed a rule inside them were cut). Only a curse covers a whole level (outdoors, the square of the map it is laid in), and only Defile lays one.
 - The rules ask for the effects at a cell in one way. Percents multiply, glows add, and a flag holds if either source sets it.
 - An effect applies to the player and creatures alike unless it says otherwise.
 - The first glimpse of a room and the first entry each say a line, once. Perception knows a room only once it has been entered. A whole-level effect is never named, only felt: its line is said on every arrival.

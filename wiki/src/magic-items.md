@@ -561,7 +561,8 @@ Its power works while it is worn or wielded, identified or not:
 - **Pilfer**: your melee blows that land take something from the one you hit. It goes into your
   pack: their gold if they carry any, else one thing from their pack at random (never
   what they wear or hold). It works on anyone, hostile or not, and a blow that kills takes before
-  the body's loot falls. Snaffle takes 30% of the time with no roll, or 10% of the time knocks
+  the body's loot falls. Snaffle takes only with its own blows from
+  your main or off hand, never with a kick: 30% of the time with no roll, or 10% of the time knocks
   the weapon from their hand instead, which falls at their feet; they fight on without it. The
   Fambles take with every blow you land with a dagger or a knife, but each try is the
   [Stealing](skill-uses.md#stealing) contest (a killing blow needs none). A failed try is nothing
@@ -597,7 +598,7 @@ magic, but these work as the boots or body armour they are worn as.
 
 Some give more besides their power, as the table says: an immunity or a weakness to a kind of
 [damage](damage-types.md#armour-and-resistance), damage added to a shield's
-[bashes](abilities.md#ability-shield-bash), going [unseen](creature-tricks.md#when-you-are-invisible), or a darkness about you: while you wear it, every light within
+[bashes](weapon-skills.md#weapon-skill-shield-bash), going [unseen](creature-tricks.md#when-you-are-invisible), or a darkness about you: while you wear it, every light within
 that many cells of you gives no light, the lamps, the fires, and the lights others carry, your
 own too. Nothing is used up: the lights shine again once you are gone or take it off.
 Hǣrsceorp counts as no body armour at all, so [Step of the wind](class-ascetic.md#talent-step-of-the-wind)

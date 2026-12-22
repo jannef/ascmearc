@@ -8,7 +8,7 @@
 //! first draw. Like every screen it is a plain state machine, testable without a window.
 
 use super::chargen_screen::{Draft, Step};
-use super::menu::{Edit, Panel, Press, wrap};
+use super::menu::{ESC_BACK, Edit, Panel, Press, wrap};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{name_screen as T, ui, ui_with};
 use super::text_field::TextField;
@@ -103,9 +103,7 @@ impl NameScreen {
             Some(Edit::Back) => ScreenAction::Close,
             Some(Edit::Confirm) => ScreenAction::Open(ScreenName::Summary),
             Some(Edit::Random) => {
-                if !press.repeat {
-                    self.random();
-                }
+                self.random();
                 ScreenAction::Stay
             }
             Some(Edit::Erase) | None => ScreenAction::Stay,
@@ -147,7 +145,7 @@ impl NameScreen {
             own(T::ACCEPT, fixed::TEXT_CONFIRM),
             own(T::RANDOM, fixed::TEXT_RANDOM),
             own(T::ERASE, fixed::TEXT_ERASE),
-            ui(T::BACK),
+            ui(ESC_BACK),
         );
         panel.footer(console, &footer);
     }
@@ -227,13 +225,6 @@ mod tests {
             assert_ne!(s.text(), shown);
             shown = s.text().to_string();
         }
-        // A held key does not spin through names.
-        let held = Press {
-            repeat: true,
-            ..Press::edit(Edit::Random)
-        };
-        s.handle(&held);
-        assert_eq!(s.text(), shown);
     }
 
     #[test]

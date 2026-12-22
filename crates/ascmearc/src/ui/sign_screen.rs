@@ -12,7 +12,7 @@
 //! Its words are `assets/lang/en/ui/sign_screen.toml`; the legends and the gifts are the data's.
 
 use super::chargen_screen::{Draft, WIDTH, adjustments};
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, wrap};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{label, sign_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
@@ -106,14 +106,8 @@ impl SignScreen {
         let born = ui_with(T::BORN_SIGN, &[date, sign, age]);
         let legend = format!(
             "{} {}",
-            crate::ui::text::data_line(ascmearc_core::content::data_line::description(
-                "sign_animal",
-                &animal.id
-            )),
-            crate::ui::text::data_line(ascmearc_core::content::data_line::description(
-                "sign_element",
-                &element.id
-            ))
+            super::text::description("sign_animal", &animal.id),
+            super::text::description("sign_element", &element.id)
         );
         let lucky = c.lucky(content);
         let book = content.talents();
@@ -137,9 +131,7 @@ impl SignScreen {
                 };
                 Gift {
                     name,
-                    words: crate::ui::text::data_line(
-                        ascmearc_core::content::data_line::description("talent", &def.id),
-                    ),
+                    words: super::text::description("talent", &def.id),
                     look,
                 }
             })
@@ -234,8 +226,7 @@ impl SignScreen {
         // Rows: margin, the lines, a gap, the footer, the frame.
         let inner = WIDTH.min(console.cols() as i32) - 4;
         let lines = self.lines(inner - 2);
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, WIDTH, lines.len() as i32 + 5);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, lines.len() as i32 + 5);
         panel.glaze(console);
         let x = panel.inner_x();
         let footer_y = panel.y + panel.h - 2;
@@ -245,7 +236,7 @@ impl SignScreen {
             }
         }
         let go_on = ui_with(T::CONTINUE, &[("confirm", Arg::text(HINTS.confirm))]);
-        panel.footer(console, &format!("{go_on}   {}", ui(T::BACK)));
+        panel.footer(console, &format!("{go_on}   {}", ui(ESC_BACK)));
     }
 }
 

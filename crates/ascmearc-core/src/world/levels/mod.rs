@@ -29,7 +29,7 @@ pub(in crate::world) mod swim;
 pub(in crate::world) mod talk_past;
 pub(in crate::world) mod travel;
 mod travel_dev;
-mod walk_map;
+pub(in crate::world) mod walk_map;
 pub(in crate::world) mod web;
 pub(in crate::world) mod worker;
 mod wriggle;

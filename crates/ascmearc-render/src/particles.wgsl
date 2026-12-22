@@ -1,6 +1,7 @@
 // The particle layer (docs/design/particles.md): every particle is one instance of one quad,
 // computed here from a table of kinds, a list of emitters, and the frame's time. No vertex
-// buffer, no state. `frame.wgsl` and `lighting.wgsl` are joined before it.
+// buffer, no state. `frame.wgsl`, `lighting.wgsl`, `noise.wgsl`, and `atlas.wgsl` are
+// joined before it.
 
 struct ParticleParams {
     // Framebuffer rectangle outside of which nothing is drawn.
@@ -68,12 +69,6 @@ struct Emitter {
 @group(1) @binding(3) var<storage, read> emitters: array<Emitter>;
 @group(1) @binding(4) var smooth_atlas: texture_2d<f32>;
 @group(1) @binding(5) var smooth_sampler: sampler;
-// The solid field and the solid cells it was made from (`solid.rs`): a particle is not
-// drawn over a wall, fading out within a fifth of a cell of its face.
-@group(1) @binding(13) var solid_field: texture_2d<f32>;
-// The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
-// `frontend/layers.rs`).
-const SOLID_MARGIN: f32 = 2.0;
 
 // `KIND_*` and `EMITTER_*` in frontend/particles.rs.
 const K_GLYPHS: u32 = 15u;
@@ -124,19 +119,8 @@ const FIELD_LIGHT_SCALE: u32 = 1024u;
 const OVER_CLIP: u32 = 0x10000u;
 const OVER_MARKED: u32 = 0x20000u;
 
-fn mix32(v: u32) -> u32 {
-    var x = v;
-    x ^= x >> 16u;
-    x *= 0x7feb352du;
-    x ^= x >> 15u;
-    x *= 0x846ca68bu;
-    x ^= x >> 16u;
-    return x;
-}
-
 fn unit(key: vec2<u32>, slot: u32, n: u32) -> f32 {
-    let h = mix32(mix32(mix32(mix32(key.x) ^ key.y) ^ slot) ^ (n * GOLDEN));
-    return f32(h >> 8u) / 16777216.0;
+    return hash_phase(mix32(mix32(mix32(mix32(key.x) ^ key.y) ^ slot) ^ (n * GOLDEN)));
 }
 
 fn signed(key: vec2<u32>, slot: u32, n: u32) -> f32 {
@@ -299,7 +283,7 @@ fn field_spawns(e: Emitter, cell: vec2<i32>) -> bool {
         return false;
     }
     if e.field.z > 0.0 || e.field.w < NO_LIGHT_MAX {
-        let level = field_light_at(cell - params.level_origin + vec2(MARGIN));
+        let level = field_light_at(cell - params.level_origin + vec2(LIGHT_MARGIN));
         if level < e.field.z || level > e.field.w {
             return false;
         }
@@ -486,13 +470,11 @@ fn mote(draw: u32, index: u32) -> Mote {
 // What of a particle shows at framebuffer pixel `frag`: all of it on an open cell; on a solid
 // one, none past a fifth of a cell from the face, by the solid field's share (a half at the face).
 fn off_walls(frag: vec2<f32>) -> f32 {
-    let at = (frag - params.origin) / params.cell_size + SOLID_MARGIN;
-    if !is_solid(vec2<i32>(floor(at))) {
+    let at = (frag - params.origin) / params.cell_size;
+    if !is_solid(vec2<i32>(floor(at)) + vec2(SOLID_MARGIN)) {
         return 1.0;
     }
-    let size = vec2<f32>(solid_size());
-    let share = textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
-    return 1.0 - smoothstep(0.5, 0.75, share);
+    return 1.0 - smoothstep(0.5, 0.75, field_at(at).r);
 }
 
 // Whether a particle of an emitter shows over the cell with these mask bits.
@@ -586,11 +568,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             return vec4(0.0);
         }
     }
-    let slot = vec2<f32>(f32(in.glyph % params.atlas_columns), f32(in.glyph / params.atlas_columns));
+    let slot = slot_of(in.glyph, params.atlas_columns);
     let ss = f32(params.supersample);
-    // Stay half a texel inside the slot so filtering never reads a neighbor.
-    let p = clamp(in.local * ss, vec2(0.5), params.cell_size * ss - vec2(0.5));
-    let size = vec2<f32>(textureDimensions(smooth_atlas));
-    let coverage = textureSampleLevel(smooth_atlas, smooth_sampler, (slot * params.cell_size * ss + p) / size, 0.0).r;
+    let coverage = slot_level(smooth_atlas, smooth_sampler, slot, params.cell_size * ss, in.local * ss);
     return vec4(in.color.rgb, in.color.a * coverage * off_walls(frag));
 }

@@ -2,7 +2,7 @@
 //! in it; and which altars glow in sight.
 
 use crate::alignment::{Alignment, Score};
-use crate::test_support::{run, said_text as said};
+use crate::test_support::{run, times_said};
 use crate::world::faith::sacrifice_tests::{ALTAR, chapel};
 use crate::world::*;
 
@@ -36,10 +36,7 @@ fn priest(altar: &str, faith: &str, cursed: bool) -> World {
 fn an_unholy_room_is_lifted_before_the_altar_in_it() {
     let mut w = priest("terrain = \"altar\", faith = \"spark\"", "mynster", true);
     run(&mut w, "use:consecrate");
-    assert!(said(
-        &w,
-        "A stillness settles over the room: it is consecrated."
-    ));
+    assert!(times_said(&w, "A stillness settles over the room: it is consecrated.") > 0);
     assert!(w.state.current().rooms().is_empty());
     let altar = w
         .state

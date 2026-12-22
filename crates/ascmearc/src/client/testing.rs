@@ -16,6 +16,7 @@ use crate::render::console::Console;
 use crate::render::grid::MapGrid;
 use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
+use crate::test_support::GAME;
 use crate::ui::presentation::MapPresentation;
 use crate::ui::{LastTarget, ScreenStack};
 use ascmearc_core::content::Content;
@@ -29,7 +30,8 @@ impl Client {
     /// settings' defaults and nowhere to write them, the saves where `args` say, and no
     /// screen open (`open_startup_screens` opens what `args` ask for).
     pub(crate) fn for_test(args: &Args, content: Arc<Content>, run: Option<Game>) -> Self {
-        let quality = (content.particles().limits()).quality(Settings::default().graphics_quality);
+        let quality = (crate::test_support::GAME.3.particles.limits())
+            .quality(Settings::default().graphics_quality);
         Self {
             args: args.clone(),
             capture: None,
@@ -39,7 +41,7 @@ impl Client {
             reduced_effects: args.reduced_effects,
             machine: super::quality::Machine::default(),
             motion: super::pace::Motion::default(),
-            content: GameContent(content).into(),
+            content: GameContent(content, GAME.1.clone(), GAME.2.clone(), GAME.3.clone()).into(),
             run: run.map(Tracked::new),
             saves: SaveStore::from_args(args),
             saving: Saving::default(),

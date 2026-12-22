@@ -4,8 +4,7 @@
 //! character who has died, and one `[[departed]]` table a character whose run ended by an ending
 //! (a victory or a loss): the departed are never buried.
 //!
-//! - **Written** once a death, in `ui::screens::on_death`, and once an ending, in
-//!   `ui::screens::on_ending`, where the character's save is deleted
+//! - **Written** once a run's end, in `ui::screens::on_end`, where the character's save is deleted
 //!   ([`GraveyardStore::remember`], [`GraveyardStore::remember_departed`]): an entry
 //!   **appended**, the file never rewritten. Never by the core, never read into the rules.
 //! - **Its format outlives every version** (the one deliberate exception to
@@ -53,8 +52,9 @@ pub struct Fallen {
     /// The experience total at the moment of death; 0 in entries written before it.
     pub xp: u32,
     /// What killed them, the death line's id: `stone` (turned to stone), a status's id
-    /// (`bleeding`), `starved`, `fell`, `choked`, `altar`, `own_spell`, `profane` (taken by the
-    /// Profane), a trap's id, a scroll's object id, a creature's id (`kobold`), or `unseen`.
+    /// (`bleeding`), `starved`, `fell`, `burned`, `choked`, `drowning`, `altar`, `oath`,
+    /// `own_spell`, `miscast`, `teleport`, `profane` (taken by the Profane), a trap's id, a
+    /// scroll's object id, a creature's id (`kobold`), or `unseen`.
     pub cause: String,
     /// The creature that killed them, in words (`kobold`); empty for none.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -335,6 +335,8 @@ pub fn rank(score: Option<u32>, xp: u32, level: u32, when: u64) -> impl Ord {
 #[derive(Debug, Clone, Default)]
 pub struct GraveyardStore {
     backend: Option<Backend>,
+    /// Read but never written: captures and replays with `--config-dir`.
+    read_only: bool,
 }
 
 impl GraveyardStore {
@@ -348,13 +350,17 @@ impl GraveyardStore {
             None if dev_tool => None,
             None => storage::default_backend(Folder::Config, "no graveyard will be kept"),
         };
-        Self { backend }
+        Self {
+            backend,
+            read_only: dev_tool,
+        }
     }
 
     #[cfg(test)]
     pub fn at(dir: std::path::PathBuf) -> Self {
         Self {
             backend: Some(Backend::Dir(dir)),
+            read_only: false,
         }
     }
 
@@ -429,9 +435,9 @@ impl GraveyardStore {
         self.append(&departed.to_text())
     }
 
-    /// Appends one entry's text. `Ok(false)` where there is no graveyard.
+    /// Appends one entry's text. `Ok(false)` where there is no graveyard to write.
     fn append(&self, entry: &str) -> Result<bool, String> {
-        let Some(backend) = &self.backend else {
+        let Some(backend) = self.backend.as_ref().filter(|_| !self.read_only) else {
             return Ok(false);
         };
         // Each entry starts on a line of its own, after a blank one.
@@ -505,6 +511,62 @@ name = 12
             (0, 0, "")
         );
         assert!(parse("this is [not toml").is_empty());
+    }
+
+    #[test]
+    fn every_cause_has_words() {
+        use ascmearc_core::content::{ObjectId, SpellId, TrapId};
+        use ascmearc_core::world::Cause;
+        // Exhaustive: a new cause does not compile until it is in the chain.
+        let next = |cause: &Cause| {
+            Some(match cause {
+                Cause::Starvation => Cause::Fire,
+                Cause::Fire => Cause::Choked(ObjectId(0)),
+                Cause::Choked(o) => Cause::Scroll(*o),
+                Cause::Scroll(o) => Cause::Flask(*o),
+                Cause::Flask(_) => Cause::Drowned,
+                Cause::Drowned => Cause::Trap(TrapId(0)),
+                Cause::Trap(_) => Cause::Spell(SpellId(0)),
+                Cause::Spell(id) => Cause::Miscast(*id),
+                Cause::Miscast(_) => Cause::Altar,
+                Cause::Altar => Cause::Teleport,
+                Cause::Teleport => Cause::Oath,
+                Cause::Oath => Cause::Profane,
+                Cause::Profane => return None,
+            })
+        };
+        let content = crate::test_support::CONTENT.clone();
+        let world = World::new(content.clone(), "arena", None).expect("run");
+        let of = |cause: String| {
+            let fallen = Fallen {
+                cause,
+                ..Fallen::default()
+            };
+            crate::ui::graveyard_screen::death_words(&fallen, &content)
+        };
+        let unknown = of("no_such".into());
+        let wordless: Vec<Cause> = std::iter::successors(Some(Cause::Starvation), next)
+            .filter(|cause| of(cause_id(&world, *cause)) == unknown)
+            .collect();
+        assert_eq!(wordless, []);
+    }
+
+    /// A capture or a replay reads the graveyard of `--config-dir` and never adds to it.
+    #[test]
+    fn a_dev_tool_reads_the_graveyard_but_never_writes_it() {
+        use clap::Parser;
+        let dir = std::env::temp_dir().join(format!("ascmearc-graves-ro-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("the folder");
+        std::fs::write(dir.join(FILE_NAME), FIXTURE_0_14).expect("the graveyard");
+        let config = dir.to_str().expect("UTF-8");
+        for tool in ["--capture", "--replay"] {
+            let args = Args::parse_from(["ascmearc", tool, "x", "--config-dir", config]);
+            let store = GraveyardStore::from_args(&args);
+            assert_eq!(store.remember(&Fallen::default()), Ok(false), "{tool}");
+            assert_eq!(store.read().len(), 1, "{tool}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// An append cut short (a crash, a full disk) leaves half a table; the entries before it
@@ -804,10 +866,11 @@ cause = "starved"
             .map(|g| content.talents().get(g.talent).id.clone())
             .collect();
         for id in gifts {
-            if w.death().is_some() {
-                break;
-            }
             w.apply(&Action::Profane(id));
+        }
+        // The thirteenth's doom comes with the first moment lived after its day.
+        for action in ascmearc_core::action::parse_actions("skip:13d wait").expect("actions") {
+            w.apply(&action);
         }
         let fallen = Fallen::of_death(&w, 1_793_318_400).expect("taken");
         assert_eq!(fallen.cause, PROFANE, "{fallen:?}");

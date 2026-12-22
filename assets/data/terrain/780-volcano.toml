@@ -1,5 +1,5 @@
 # A fire mountain standing in a range: impassable, glowing faintly; its fire breathes, it throws
-# sparks, and a plume of smoke is carried east from it (data/particles/fire.toml).
+# sparks, and a plume of smoke is carried east from it (data/looks/particles/fire.toml).
 [[terrain]]
 id = "volcano"
 form = "land"
@@ -12,12 +12,3 @@ transparent = false
 # The local areas beside it rise towards it: crags close most of that side (README.toml).
 levels = { canopy = 600, age = 300, height = 0, wetness = 1000 }
 glow = 0.35
-
-[[terrain.particles]]
-kind = "volcano_glow"
-
-[[terrain.particles]]
-kind = "volcano_smoke"
-
-[[terrain.particles]]
-kind = "volcano_sparks"

@@ -6,18 +6,19 @@ a bow, by throwing, with a staff, or in a martial stance with your fists.
 
 Each style is a skill like a [weapon skill](weapon-skills.md). It has a **value** (100 is a master),
 **marks** that grow it by [skill rolls](skills.md#improving-a-skill), and benefits that add to your weapon skill's. A style
-you have never fought in is not yours: your first attack in it gives it to you at 1.
+you have never fought in is not yours: your first hit in it gives it to you at 1.
 
 ## The styles
 
 {{#include generated/styles.md}}
 
-You train a style by fighting in it. Every attack you make while you hold your weapons its way
-earns marks in the style as well as in the weapon's own skill. The rules are the same: more for a
-hit, more against stronger opponents, and your level's rolls to spend on it, bigger for the
+You train a style by fighting in it. Every attack that hits while you hold your weapons its way
+earns marks in the style as well as in the weapon's own skill. A miss teaches neither. With a
+shield, every attack the shield stops teaches the style too, as much as a hit. The other rules are
+the same: more against stronger opponents, and your level's rolls to spend on it, bigger for the
 marks gathered (see [Raising a weapon skill](weapon-skills.md#raising-a-weapon-skill)). A [dagger](weapon-skills.md#weapon-skill-daggers) alone in your hand
 trains [Duelist](fighting-styles.md#style-duelist). The same dagger beside a sword trains [Twin Blades](fighting-styles.md#style-twin-blades). A shield alone is no style at
-all, and neither is a [shield bash](abilities.md#ability-shield-bash) with an empty other hand.
+all.
 
 - **[Duelist](fighting-styles.md#style-duelist)**: one one-handed weapon and nothing in the other hand. You [parry](combat.md#defence) better, hit
   more often, and strike faster.
@@ -25,7 +26,7 @@ all, and neither is a [shield bash](abilities.md#ability-shield-bash) with an em
 - **[Great Weapon](fighting-styles.md#style-great-weapon)**: any two-handed weapon except a staff, such as the great sword or the great
   axe. You hit harder, your [criticals](combat.md#criticals) even more so, and you swing faster.
 - **[Sword and Board](fighting-styles.md#style-sword-and-board)**: a one-handed weapon and a [shield](objects.md#class-shields). The shield protects better, a blow that
-  hits may be followed by a free [shield bash](abilities.md#ability-shield-bash) (which trains [shield bashing](weapon-skills.md#the-skills)), and the
+  hits may be followed by a free shield bash (which trains [shield bashing](weapon-skills.md#weapon-skill-shield-bash)), and the
   shield [slows your blows](combat.md#a-shield-slows-your-blows) less.
 - **Two Shields**: a shield in each hand. See [Two shields](#two-shields) below.
 - **[Marksman](fighting-styles.md#style-marksman)**: shooting a [bow](weapon-skills.md#weapon-skill-bows), a [crossbow](weapon-skills.md#weapon-skill-crossbows), or a [sling](weapon-skills.md#weapon-skill-slings), whatever your hands hold. Shots hit more often
@@ -107,8 +108,7 @@ A shield fits either hand. With one on each arm you fight in **Two Shields**. No
 this style. It is not listed on the [Skills screen](the-screen.md#skills), and neither are the talents that need it,
 until you earn your first marks in it.
 
-Every attack you make up close is a **[shield bash](abilities.md#ability-shield-bash)** with the first shield. It happens by itself; you need
-not choose Shield bash from the abilities menu. It draws on and trains both [shield bashing](weapon-skills.md#the-skills) and
+Every attack you make up close is a **shield bash** with the first shield. It draws on and trains both [shield bashing](weapon-skills.md#weapon-skill-shield-bash) and
 Two Shields. After a bash that hits, the other shield may follow with a bash of its own, more often
 as the style rises.
 
@@ -199,7 +199,7 @@ The *active* ones are used from the menu for [stamina](stances.md#stamina) and t
   the blades take turns.
 - **[Mighty swing](fighting-styles.md#style-ability-mighty-swing)** rolls the blow's damage dice twice, at −2 to hit. Its bonus and extra effects
   count once, and it is not a [critical](combat.md#criticals).
-- **[Shield rush](fighting-styles.md#style-ability-shield-rush)** (a [shield bash](abilities.md#ability-shield-bash)) and **[Hip throw](fighting-styles.md#style-ability-hip-throw)** (a blow) drive a foe they hit one cell
+- **[Shield rush](fighting-styles.md#style-ability-shield-rush)** (a [shield bash](weapon-skills.md#weapon-skill-shield-bash)) and **[Hip throw](fighting-styles.md#style-ability-hip-throw)** (a blow) drive a foe they hit one cell
   back, if that cell is free, and [stagger](status-list.md#status-staggered) it. Against a wall or another creature, the foe stays
   where it is and is not staggered, but the blow lands all the same.
 - **[Shove](fighting-styles.md#style-ability-shove)**, **[Driving palm](fighting-styles.md#style-ability-driving-palm)**,
@@ -220,7 +220,7 @@ Two abilities that do the same thing never add up:
 - A [riposte](fighting-styles.md#style-ability-riposte) from [Duelist](fighting-styles.md#style-duelist) and one from a [talent](talents-body.md#talent-riposte) are one riposte.
 - [Staggered](status-list.md#status-staggered) is never more than one slowed action, however many blows staggered the foe.
 - A new [pin](status-list.md#status-pinned) keeps the longer of the two and never adds.
-- [Rend](fighting-styles.md#style-ability-rend) comes once per attack, when both blades hit and the foe lives. A [shield bash](abilities.md#ability-shield-bash) is not a second
+- [Rend](fighting-styles.md#style-ability-rend) comes once per attack, when both blades hit and the foe lives. A shield bash is not a second
   blade.
 - [Light-footed](status-list.md#status-light-footed) lasts for your next action only.
 - [Spell reflection](fighting-styles.md#style-ability-spell-reflection) turns back at most one spell per turn of yours, and a spell turned back is never

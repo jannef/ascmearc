@@ -4,11 +4,11 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Profile, Strike};
-use crate::content::{Factor, Power};
+use crate::content::Power;
 use crate::dice::Roll;
 use crate::magic::Numbers;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, scene};
+use crate::test_support::{CONTENT, outfit, scene};
 use crate::world::*;
 
 /// A lit room: the player, and a kobold beside them; it has looked and noticed the player
@@ -29,20 +29,6 @@ fn roll(text: &str) -> Roll {
     text.parse().expect("dice")
 }
 
-/// Actor `id` wields `stack` in its main hand, and carries nothing else.
-fn wield(w: &mut World, id: ActorId, stack: Stack) {
-    let content = w.content.clone();
-    let hand = (w.content().hand_slots().next()).expect("a hand");
-    let me = w.state.actors.get_mut(&id).expect("the actor");
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![stack], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(&[hand], 0, &content);
-}
-
 fn kobold(w: &World) -> ActorId {
     let kobold = w.content().creature_id("kobold").expect("kobold");
     (w.state.actors.values())
@@ -53,8 +39,7 @@ fn kobold(w: &World) -> ActorId {
 
 /// The player at character level `level`.
 fn reach(w: &mut World, level: u8) {
-    let spec = w.state.character.as_ref().map(|c| c.spec.clone());
-    let factor = Factor::of(w.content(), spec.as_ref());
+    let factor = w.experience_factor();
     w.state.experience = w.content().experience().threshold_for(level, factor);
     assert_eq!(w.player_level(), level);
 }
@@ -96,7 +81,7 @@ fn the_ladder_is_the_owners() {
 fn the_players_blow_grows_with_their_level() {
     let mut w = world();
     let player = w.state.player;
-    wield(&mut w, player, stick());
+    outfit(&mut w, player, [stick()]);
     let plain = w.state.player().melee(w.content());
     assert!(plain.grows.is_some(), "the Stick marks its blow");
     for (level, dice, to_hit) in [
@@ -127,7 +112,7 @@ fn the_players_blow_grows_with_their_level() {
 fn a_creature_wielding_it_strikes_at_its_own_level() {
     let mut w = world();
     let foe = kobold(&w);
-    wield(&mut w, foe, stick());
+    outfit(&mut w, foe, [stick()]);
     reach(&mut w, 20);
     let level = u32::from(w.content().creature(w.state.actors[&foe].creature).level);
     let Some(Power::Grows(growth)) = &CONTENT.unique("stick").expect("the Stick").power else {
@@ -142,7 +127,7 @@ fn a_hit_rolls_the_rungs_dice() {
     // does more than the club's 1d6 ever could.
     let mut w = world();
     let player = w.state.player;
-    wield(&mut w, player, stick());
+    outfit(&mut w, player, [stick()]);
     reach(&mut w, 20);
     let foe = kobold(&w);
     let mut profile = w.state.player().melee(w.content());
@@ -160,13 +145,7 @@ fn a_hit_rolls_the_rungs_dice() {
     });
     let hp = w.state.actors[&foe].max_hp();
     w.state.actors.get_mut(&foe).expect("the kobold").hp = hp + 100;
-    let blow = w.attack_with(
-        player,
-        foe,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    let blow = w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
     let blow = blow.expect("a blow");
     assert_eq!(blow.strike, Strike::Hit { critical: false });
     assert!((7..=12).contains(&blow.damage), "{}", blow.damage);

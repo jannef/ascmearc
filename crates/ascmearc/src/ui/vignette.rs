@@ -12,15 +12,16 @@
 //! Eye candy only, from the turn's perceived events: an `Event::Attacked` on the player that
 //! hit and did harm, a hard one ([`is_hard`]: a critical, or one of a turn in which the player
 //! lost at least [`HARD_SHARE`] of their hit points, as the status bar shows them), from
-//! another cell. The shadow starts when the blow lands on screen (`ui/blows.rs`). Both are
+//! another cell. The shadow starts when the blow lands on screen (`ui/moments.rs`). Both are
 //! behind `screen_fades` (off with reduced effects), shown only over a run (not the title
 //! scene). With frozen visual time (`--freeze-time T`) the last turn's blow landed at its
 //! landing time after visual time 0, so a capture shows its moment.
 
-use super::blows;
+use super::moments;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::game::Game;
+use crate::looks::Looks;
 use crate::render::{Effects, Rect, VisualTime};
 use ascmearc_core::Event;
 use ascmearc_core::combat::Strike;
@@ -79,6 +80,7 @@ pub(super) fn is_hard(critical: bool, lost: i32, max: i32) -> bool {
 /// `screen_fades` on). A level change or `screen_fades` off ends the running ones.
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     visual: &VisualTime,
     effects: &Effects,
     vignette: &mut Vignette,
@@ -124,7 +126,8 @@ pub(super) fn track(
         now
     };
     let player = game.world.player_id();
-    for (i, event) in events.iter().enumerate() {
+    let moments = moments::moments(looks, events, true);
+    for (event, moment) in events.iter().zip(moments) {
         let &Event::Attacked {
             target,
             from,
@@ -143,7 +146,7 @@ pub(super) fn track(
         // stacked, three would darken the edge by half.
         let shadow = Shadow {
             from: way.normalize(),
-            start: begun + blows::lands(events, i),
+            start: begun + moment.lands,
         };
         if !vignette.shadows.contains(&shadow) {
             vignette.shadows.push(shadow);

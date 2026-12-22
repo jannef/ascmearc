@@ -117,7 +117,7 @@ impl World {
     /// its last hit point while it rages leaves it that one, for Unstoppable's cost of its rage
     /// (spent to nothing, the rage ends and what follows it begins). Without that much rage it
     /// falls. The caller then does no more harm.
-    pub(in crate::world) fn unstoppable(
+    pub(in crate::world) fn holds_on(
         &mut self,
         id: ActorId,
         damage: i32,

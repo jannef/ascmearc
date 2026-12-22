@@ -202,13 +202,7 @@ fn clawed_blow(drawn: impl Fn(u32) -> u32) -> bool {
             (&rider, &|r| r.below(100) == drawn),
         ],
     );
-    w.attack_with(
-        player,
-        rat,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    w.attack_with(player, rat, AttackKind::Melee, profile, &mut Vec::new());
     w.state.actors[&rat].effects.has(bleeding)
 }
 
@@ -255,7 +249,8 @@ fn rat_kings_court_calms_vermin_until_one_of_the_type_is_struck() {
         .expect("the rat in sight");
     assert_eq!(view.stance(seen), Stance::Neutral);
     // Struck: its type is hostile from now on.
-    w.attack_with(player, rat, AttackKind::Melee, None, &mut Vec::new());
+    w.state.actors.get_mut(&rat).expect("the rat").hp = 10_000;
+    w.attack(player, rat, &mut Vec::new());
     assert_eq!(w.stance(player, rat), Stance::Hostile);
     assert!(w.state.progress.empathy_broken.contains("rat"));
 }

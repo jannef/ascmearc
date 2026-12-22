@@ -627,13 +627,15 @@ impl Actor {
     }
 
     /// [`Actor::hide`] by its name: `hide:race.<id>` or `hide:creature.<id>` ("shell";
-    /// `content/data_word.rs`).
+    /// `content/data_word.rs`): a species table derived from a creature type (a form's) is no
+    /// race's, and its hide is the type's.
     pub fn hide_phrase(
         &self,
         content: &Content,
         race: Option<&RaceDef>,
     ) -> Option<crate::lang::Phrase> {
-        let id = match race.filter(|r| r.natural.is_some()) {
+        let raced = race.filter(|r| r.natural.is_some() && content.race(&r.id).is_some());
+        let id = match raced {
             Some(race) => format!("hide:race.{}", race.id),
             None => {
                 let def = content.creature(self.creature);
@@ -1243,6 +1245,25 @@ impl Actor {
             skill: self.attack_skill(content, kind, with),
             style: self.style(content, kind, with),
         }
+    }
+
+    /// Where in its inventory lies what its melee blow made `with` an object in its hands (or
+    /// not: the main hand's weapon), drawing on `skills`, struck with: nothing for bare hands, nor
+    /// for a kick, which draws on unarmed fighting whatever the hands hold. A grown hand's weapon
+    /// of the main hand's kind is never taken for that one, whose blow names no object.
+    pub(in crate::world) fn struck_with(
+        &self,
+        content: &Content,
+        with: Option<ObjectId>,
+        skills: AttackSkills,
+    ) -> Option<usize> {
+        let Some(object) = with else {
+            return (self.weapon_item(content))
+                .filter(|_| skills == self.attack_skills(content, AttackKind::Melee, None));
+        };
+        let main = self.weapon_item(content);
+        (self.in_hands(content).into_iter().map(|(item, _)| item))
+            .rfind(|&item| self.inventory[item].object == object && Some(item) != main)
     }
 
     /// What its ranks in `skills` give: the weapon skill's benefit and the fighting style's,

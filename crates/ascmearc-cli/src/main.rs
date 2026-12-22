@@ -139,7 +139,7 @@ struct RunArgs {
     #[arg(long)]
     departed: Option<String>,
     /// Actions as text, e.g. "move:E move:SE wait open:E close:W kick:N descend ascend pickup:ab
-    /// drop:a bash:E chat:E ask:E:rooms".
+    /// drop:a chat:E ask:E:rooms".
     #[arg(long)]
     actions: Option<String>,
 }
@@ -740,6 +740,18 @@ mod tests {
         let err = start(content, &bad.expect("parses")).expect_err("too few");
         // A dwarf takes three: Old grudges' free Sworn foe besides everyone's two.
         assert!(err.contains("takes 3 at creation"), "{err}");
+    }
+
+    /// CI's release configuration looks for these words when it asks for the test world.
+    #[test]
+    fn a_scenario_that_is_not_there_is_refused_as_unknown() {
+        let cli = Cli::try_parse_from(["ascmearc-cli", "dump", "--scenario", "nowhere"]);
+        let Command::Dump(args) = cli.expect("parses").command else {
+            panic!("expected dump");
+        };
+        let content = load_content(None, &[]).expect("content");
+        let refused = start(content, &args.run).expect_err("refused");
+        assert!(refused.contains("unknown scenario"), "{refused}");
     }
 
     /// `--mod` lays the example mod over the content, and its replay plays only with it.

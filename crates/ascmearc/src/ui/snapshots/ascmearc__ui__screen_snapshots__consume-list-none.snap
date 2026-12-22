@@ -18,5 +18,5 @@ expression: "render(case, content.clone())"
            │                                                                            │
            │   You have nothing to consume.                                             │
            │                                                                            │
-           │ Enter consume   Esc cancel                                                 │
+           │ Esc cancel                                                                 │
            └────────────────────────────────────────────────────────────────────────────┘

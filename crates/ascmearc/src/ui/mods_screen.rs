@@ -7,6 +7,7 @@
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
 use super::screens::{MenuChoice, ScreenAction};
+use super::scroll::Scroll;
 use super::text::{mods_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
@@ -104,8 +105,8 @@ impl ModsScreen {
             Nav::Down if press.shift => self.shift(1),
             Nav::Up => self.selected = cursor::up(self.selected, rows),
             Nav::Down => self.selected = cursor::down(self.selected, rows),
-            Nav::Mark if !press.repeat => self.toggle(),
-            Nav::Enter if !press.repeat => {
+            Nav::Mark => self.toggle(),
+            Nav::Enter => {
                 if self.selected_mod().is_some() {
                     self.toggle();
                 } else {
@@ -240,7 +241,7 @@ impl ModsScreen {
         // The panel fits what it shows: the margins, three rows a mod, the actions, a gap, the
         // info, a gap, the footer.
         let wanted = 2 + 3 * order.len().max(1) as i32 + ACTS.len() as i32 + 1 + info_rows + 3;
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), W, wanted.max(14));
+        let panel = Panel::new(console, &ui(T::TITLE), W, wanted.max(14));
         panel.glaze(console);
         let (x, w) = (panel.inner_x(), panel.inner_w());
         let width = w.max(1) as usize;
@@ -248,13 +249,9 @@ impl ModsScreen {
         let mut y = panel.y + 2;
         // Three rows a mod; the actions and the info below them.
         let room = (bottom - y - ACTS.len() as i32 - 1 - info_rows).max(3);
-        let fits = (room / 3).max(1) as usize;
-        let first = self
-            .selected
-            .min(order.len().saturating_sub(1))
-            .saturating_sub(fits - 1);
-        let first = first.min(order.len().saturating_sub(fits));
-        for (i, found) in order.iter().enumerate().skip(first).take(fits) {
+        let rows = Scroll::showing(self.selected, room / 3, order.len()).rows();
+        for i in rows.clone() {
+            let found = &order[i];
             let selected = i == self.selected;
             let color = if selected { ACCENT } else { TEXT };
             console.print(x, y, if selected { ">" } else { " " }, ACCENT);
@@ -286,9 +283,9 @@ impl ModsScreen {
             }
             y += 3;
         }
-        if order.len() > fits {
+        if order.len() > rows.len() {
             let args = [
-                ("shown", Arg::Number(fits.min(order.len()) as i64)),
+                ("shown", Arg::Number(rows.len() as i64)),
                 ("total", Arg::Number(order.len() as i64)),
             ];
             let more = ui_with(T::SHOWN, &args);

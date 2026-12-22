@@ -57,11 +57,6 @@ const GLINT_WHITE: f32 = 0.75;
 const GLINT_BLOOM: f32 = 1.5;
 // The glyph slot that means none (`frontend::NO_GLYPH`).
 const NO_GLYPH: u32 = 255u;
-// `lighting.rs`'s cell flags, and the margin of its textures (cells).
-const LIT: u32 = 1u;
-const OPAQUE: u32 = 2u;
-const OCCUPIED: u32 = 4u;
-const MARGIN: i32 = 1;
 // Half the width of the soft edge between cells, in cells, either side of the edge.
 const SOFT: f32 = 0.22;
 
@@ -108,7 +103,7 @@ fn glyph_texel(slot: u32, q: vec2<f32>) -> vec4<f32> {
     if any(t < vec2(1.0)) || any(t > vec2(s - 1.0)) {
         return vec4(0.0);
     }
-    let origin = vec2<f32>(f32(slot % params.columns), f32(slot / params.columns)) * s;
+    let origin = slot_of(slot, params.columns) * s;
     let size = vec2<f32>(textureDimensions(glyphs));
     return textureSampleLevel(glyphs, glyphs_sampler, (origin + t) / size, 0.0);
 }
@@ -117,7 +112,7 @@ fn glyph_texel(slot: u32, q: vec2<f32>) -> vec4<f32> {
 // now (unseen, remembered, outside the view), where it is a wall, or where another glyph is
 // (`OCCUPIED`); all of it elsewhere and on the glyph's own cell `own`.
 fn show_cell(cell: vec2<i32>, own: vec2<i32>) -> f32 {
-    let flags = light_flags(cell + vec2(MARGIN));
+    let flags = light_flags(cell + vec2(LIGHT_MARGIN));
     if (flags & (LIT | OPAQUE)) != LIT {
         return 0.0;
     }

@@ -2,7 +2,8 @@
 //! caster's ink, not by its cell.
 
 use super::test_gpu::shared;
-use super::tests::{LightGrid, TestLight, frame, fresh};
+use super::tests::{LightGrid, TestLight, drawn as draw, frame, fresh};
+use super::{OFFSCREEN_FORMAT, Renderer};
 use ascmearc_engine::{
     Atlas, Bitmap, CAST_DROP, CAST_JOIN, Cells, CloudShadows, CreatureShadows, Frame, HIDDEN,
     LightCells, LightMode, PointLight, SOLID_MARGIN, SkyShadow, Solid,
@@ -72,11 +73,19 @@ fn drawn(ink: &[u8], cast: ([u32; 2], u8), shadow: [f32; 2]) -> Option<Vec<u8>> 
 /// [`drawn`], with `more` done to the frame before it is drawn.
 fn drawn_with(
     ink: &[u8],
-    (caster, casts): ([u32; 2], u8),
+    cast: ([u32; 2], u8),
     shadow: [f32; 2],
     more: impl FnOnce(&mut Frame),
 ) -> Option<Vec<u8>> {
     let gpu = shared()?;
+    let mut frame = casting(ink, cast, shadow);
+    more(&mut frame);
+    let picture = fresh(&gpu, &frame, [COLS * CELL, ROWS * CELL]);
+    Some(picture.iter().map(|p| p[0]).collect())
+}
+
+/// The frame [`drawn`] draws.
+fn casting(ink: &[u8], (caster, casts): ([u32; 2], u8), shadow: [f32; 2]) -> Frame {
     let mut frame = frame();
     let atlas = bitmap(ink, &its_box());
     frame.atlas = Some(Atlas {
@@ -125,7 +134,7 @@ fn drawn_with(
                 .repeat(texels),
         );
     }
-    let major = shadow[0].abs().max(shadow[1].abs());
+    let major = shadow[0].abs().max(shadow[1].abs()).max(1e-6);
     frame.light_params.sky = SkyShadow {
         step: shadow.map(|v| v / major),
         length: major,
@@ -147,9 +156,7 @@ fn drawn_with(
             .collect(),
         ..Solid::default()
     });
-    more(&mut frame);
-    let picture = fresh(&gpu, &frame, [COLS * CELL, ROWS * CELL]);
-    Some(picture.iter().map(|p| p[0]).collect())
+    frame
 }
 
 /// The red at pixel `x`, `y` of a picture `drawn` made.
@@ -292,12 +299,8 @@ fn beside_the_games(frame: &mut Frame, torch: bool) {
     }
     let params = &mut frame.light_params;
     if torch {
-        // Free lights, kept whole on every cell (the reach's shares in alpha).
-        let mut reach = vec![0u8; (size[0] * size[1] * 16) as usize];
-        for texel in reach.chunks_mut(16) {
-            texel[12..].copy_from_slice(&u32::from_le_bytes([128; 4]).to_ne_bytes());
-        }
-        cells.reach = Some(reach);
+        // A free light: no cell's reach names it.
+        cells.reach = Some(vec![0; (size[0] * size[1] * 16) as usize]);
         params.mode = LightMode::Dynamic;
         params.lights = vec![PointLight {
             at: [2.0, 2.5],
@@ -601,4 +604,63 @@ fn a_full_shadow_beside_a_casters_cell_is_even_up_to_its_edge() {
         "near the casters' edge {edge}, the middle {middle}"
     );
     assert!(middle + 30 < red(&picture, 25, 15), "a shadow");
+}
+
+/// The shadows' buffer is drawn again only when something it is made from changed: painted over
+/// by hand, it keeps the paint through a frame that changed nothing of it.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn still_shadows_are_drawn_once_and_changed_ones_again() {
+    let Some(gpu) = shared() else {
+        return;
+    };
+    let size = [COLS * CELL, ROWS * CELL];
+    let paint = vec![7; (4 * size[0] * size[1]) as usize];
+    // What the next frame has besides the parameters, from the first one.
+    type Next = fn(&mut Frame, Frame);
+    let cases: [(&str, [f32; 2], Next, bool); 8] = [
+        ("time", [0.0, -2.0], |f, _| f.map.params.time = 1.0, false),
+        ("atlas", [0.0, -2.0], |f, first| f.atlas = first.atlas, true),
+        (
+            "cells",
+            [0.0, -2.0],
+            |f, first| f.map.cells = first.map.cells,
+            true,
+        ),
+        ("solid", [0.0, -2.0], |f, first| f.solid = first.solid, true),
+        ("light", [0.0, -2.0], |f, first| f.light = first.light, true),
+        (
+            "sun",
+            [0.0, -2.0],
+            |f, _| f.light_params.sky.length = 1.0,
+            true,
+        ),
+        ("depth", [0.0, 0.0], |f, _| f.map.params.drop = 0.2, true),
+        // The drop shadows alone read no light.
+        (
+            "light, no sun",
+            [0.0, 0.0],
+            |f, first| f.light = first.light,
+            false,
+        ),
+    ];
+    for (name, shadow, next, again) in cases {
+        let first = casting(&bar(), (BOTTOM, 4 | CAST_DROP), shadow);
+        let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+        renderer.take(&mut first.clone());
+        draw(&gpu, &mut renderer, size);
+        let _ = (renderer.sky_shadows.buffer).set(&gpu, size, &paint);
+        let mut frame = first.clone();
+        (frame.atlas, frame.map.cells) = (None, None);
+        (frame.solid, frame.light) = (None, None);
+        next(&mut frame, first);
+        renderer.take(&mut frame);
+        draw(&gpu, &mut renderer, size);
+        let drawn = renderer.sky_shadows.buffer.read(&gpu) != paint;
+        assert_eq!(drawn, again, "{name}");
+        // Another size is another buffer, all zeros until it is drawn.
+        draw(&gpu, &mut renderer, [size[0] + CELL, size[1]]);
+        let resized = renderer.sky_shadows.buffer.read(&gpu);
+        assert!(resized.contains(&255), "{name}, resized");
+    }
 }

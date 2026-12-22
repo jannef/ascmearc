@@ -41,16 +41,15 @@ impl World {
             crate::body::pace(mass, crate::body::reference(content))
         });
         // Then their talents (Lean) and what they wear (of Sustenance: hunger comes slower): a
-        // signed percent of that pace, at least 1. Sustenance does nothing for one the ratfolk
-        // craving has stripped (`craving.rs`); of Hunger still bites.
+        // signed percent of that pace, at least 1. Sustenance and a template's softening do nothing
+        // for one the ratfolk craving has stripped (`craving.rs`); of Hunger still bites.
         let player = self.state.player();
         let worn = player.mods().get(Effect::Hunger);
-        let worn = if worn > 0 && self.unshielded() {
-            0
-        } else {
-            worn
+        let held = player.talent_mods(&self.content).hunger.hunger_percent;
+        let percent = match self.unshielded() {
+            true => held - self.template_shield() - worn.min(0),
+            false => held - worn,
         };
-        let percent = player.talent_mods(&self.content).hunger.hunger_percent - worn;
         let pace = TalentMods::scaled(u64::from(body), percent);
         u16::try_from(pace).unwrap_or(u16::MAX).max(1)
     }

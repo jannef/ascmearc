@@ -275,13 +275,14 @@ volume; the loop is not exported; a unison or a note with its own ramps takes a 
 
 ## The loader
 
-`crates/ascmearc-core/src/content/music/` loads `assets/music/` with the content, after the
-sounds, whose music-category patches it plays. A piece is `<id>.abc` with `<id>.toml`; one
-without the other, a folder under `music/`, or a score named `limits`, `defaults`, `cues`, or
-`README` fails the load. `limits.toml` and `defaults.toml` are required once there is a piece;
-`cues.toml` says which piece plays where (`[[cue]]`: a `place`, `"title"` or `"death"`, or a
-`performer` with its `instrument` and `loudness`), each place once. `assets/music/README.toml`
-is the authors' reference to every key.
+`crates/ascmearc-sfx/src/files/music/` loads `assets/music/` after the sounds, whose music-category
+patches it plays; the client loads both at start, beside the content
+(`crates/ascmearc/src/audio/files.rs`). The simulation reads neither. A piece is `<id>.abc` with
+`<id>.toml`; one without the other, a folder under `music/`, or a score named `limits`, `defaults`,
+`cues`, or `README` fails the load. `limits.toml` and `defaults.toml` are required once there is a
+piece; `cues.toml` says which piece plays where (`[[cue]]`: a `place`, `"title"` or `"death"`, or a
+`performer`, a creature type), each once. `assets/music/README.toml` is the authors' reference to
+every key.
 
 **The checks, in order**, each refusal naming its file and, where it has one, its line: every
 patch, named or not; the performance file and the compile; the join of its halves; the score's
@@ -291,7 +292,7 @@ against `music_kib`, which is what the audio side may hold at once. A piece no c
 checked and never sent. Every limit's ceiling lives in the crate that enforces it.
 
 **Warnings** never stop a piece: the game logs them at start-up, and `cargo xtask music
---check` fails a built-in piece on one. A performer whose creature or instrument is not loaded
+--check` fails a built-in piece on one. A cue whose creature is not loaded, or does not `perform`,
 plays nowhere, with a warning.
 
 ### Packed at build time
@@ -301,7 +302,7 @@ runs the loader over the embedded pieces and stores each packed piece with a has
 it was made from. At load a piece is taken as packed only when that hash matches the texts being
 loaded; any other (a mod's, an edit) is compiled at load. The checks that read every piece run
 at load either way. An error fails the build with the load's message. Off by default: it builds
-ascmearc-core a second time, for the host (`docs/dev/merging.md` "One build of ascmearc-core").
+the loader and the crates below it a second time, for the host.
 
 ### The performance file
 
@@ -313,9 +314,9 @@ contract is their types and checks. Who checks what:
 | Check | Where |
 |---|---|
 | the score's own fields, and a `[[score.voice]]` for each voice | `ascmearc-score` |
-| every `[[play.voice]]` names a voice of the score once, and each has one | core, the join |
+| every `[[play.voice]]` names a voice of the score once, and each has one | `ascmearc-sfx`, the join |
 | each voice's patch, its voices, the hall | `ascmearc-music`, `pack` |
-| game policy: `channels`, the pool, the sizes | core, the loader |
+| game policy: `channels`, the pool, the sizes | `ascmearc-sfx`, the loader |
 
 ### The check
 
@@ -353,11 +354,14 @@ player **hears the performer through the perception system**, from the instrumen
 louder and muffled through walls and doors by the effects' own law, the Music row still
 scaling it.
 
-- **Heard**: each turn, a performer of the cue's creature type who is **playing** (alive, calm,
-  going about his routine, able to act, beside his instrument) is a noise of the cue's
-  `loudness` at the instrument, carried by `noise::propagate` and heard at the stage
-  `noise::steady` gives it, with no draw (`PerceptionView::played`). It is no noise anyone else
-  hears: it wakes no one, gives no message, stops no rest, and changes no state hash.
+- **The cue**: core knows no piece. A creature type that `performs` names its instrument and
+  loudness in its own file; the client finds the piece by the performer's type in `cues.toml`,
+  and a performer with no cue is silent.
+- **Heard**: each turn, a performer who is **playing** (alive, calm, going about his routine, able
+  to act, beside his instrument) is a noise of his `loudness` at the instrument, carried by
+  `noise::propagate` and heard at the stage `noise::steady` gives it, with no draw
+  (`PerceptionView::played`). It is no noise anyone else hears: it wakes no one, gives no message,
+  stops no rest, and changes no state hash.
 - **The clock** is the client's, from the first frame it shows the level in this run; nothing of
   the run's time, since a turn is no fixed time. The player joins the performance where it has
   got to.

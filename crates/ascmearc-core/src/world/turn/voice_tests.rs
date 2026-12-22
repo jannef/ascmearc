@@ -60,7 +60,10 @@ fn a_thrown_voice_draws_creatures_with_enemies_to_look() {
     let outcome = w.apply(&Action::ThrowVoice(at));
     assert!(outcome.took_turn);
     assert_eq!(outcome.elapsed, Duration::seconds(6), "a normal action");
-    assert_eq!(outcome.events, [Event::VoiceThrown { at }]);
+    assert_eq!(
+        outcome.events,
+        [Event::VoiceThrown { at }, Event::ActionEnds]
+    );
     assert_eq!(last_message(&w), "You throw your voice.");
     // The rat heard it round the corner, did not see where, and set off to look.
     let mind = w.state().actors[&RAT].mind;

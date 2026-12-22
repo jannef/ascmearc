@@ -4,7 +4,7 @@
 //! same facts as `ascmearc --paths`, from `paths.rs`.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, truncated_head, wrap_hard};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, truncated_head, wrap_hard};
 use super::screens::ScreenAction;
 use super::text::{files_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
@@ -60,7 +60,7 @@ impl FilesScreen {
             Nav::Back => return ScreenAction::Close,
             Nav::Up => self.selected = cursor::up(self.selected, self.rows()),
             Nav::Down => self.selected = cursor::down(self.selected, self.rows()),
-            Nav::Enter if !press.repeat => match self.entries.get(self.selected) {
+            Nav::Enter => match self.entries.get(self.selected) {
                 None => return ScreenAction::Close,
                 Some(entry) => {
                     self.status = Some(match &entry.dir {
@@ -81,7 +81,7 @@ impl FilesScreen {
     }
 
     pub fn draw(&self, console: &mut Console) {
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 80, 31);
+        let panel = Panel::new(console, &ui(T::TITLE), 80, 31);
         panel.glaze(console);
         let (x, w) = (panel.inner_x(), panel.inner_w());
         let mut y = panel.y + 2;
@@ -123,7 +123,7 @@ impl FilesScreen {
             text(console, &mut y, warning, ACCENT);
         }
         let footer = if self.entries.is_empty() {
-            ui(T::FOOTER_BACK)
+            ui(ESC_BACK)
         } else {
             let keys = HINTS;
             let (up_down, confirm) = (keys.up_down(), keys.confirm);

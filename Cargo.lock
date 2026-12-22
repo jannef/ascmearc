@@ -196,6 +196,7 @@ dependencies = [
  "glam",
  "insta",
  "postcard",
+ "proptest",
  "read-fonts",
  "serde",
  "serde_json",
@@ -225,6 +226,7 @@ name = "ascmearc-assets"
 version = "0.29.0"
 dependencies = [
  "ascmearc-core",
+ "ascmearc-sfx",
  "read-fonts",
  "serde",
  "skera",
@@ -261,10 +263,6 @@ name = "ascmearc-core"
 version = "0.29.0"
 dependencies = [
  "ascmearc-lang",
- "ascmearc-music",
- "ascmearc-score",
- "ascmearc-sfx",
- "ascmearc-synth",
  "flate2",
  "insta",
  "libm",
@@ -390,7 +388,9 @@ name = "ascmearc-sfx"
 version = "0.29.0"
 dependencies = [
  "ascmearc-music",
+ "ascmearc-score",
  "ascmearc-synth",
+ "insta",
  "serde",
  "toml",
 ]
@@ -3857,6 +3857,7 @@ dependencies = [
  "bitflags 2.13.2",
  "bytemuck",
  "crc32fast",
+ "errno",
  "getrandom",
  "libc",
  "libm",

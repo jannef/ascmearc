@@ -9,7 +9,7 @@ use crate::content::{Grip, SlotId, WeaponSkillId};
 use crate::equipment;
 use crate::object::Stack;
 use crate::stats::Stat;
-use crate::test_support::{builtin, scene};
+use crate::test_support::{Rolled, Wanted, blow_label, builtin, rig_each, scene};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::combat::attacks::AttackSource;
 use crate::world::*;
@@ -106,6 +106,21 @@ fn bump(w: &mut World, times: usize) -> std::collections::BTreeMap<String, usize
     made
 }
 
+/// Rigs the player's next blow at the rat to hit, and the third hand's shield to bash after it,
+/// with the bash of each stream of `also` (any chance of 10 % or more).
+fn rig_bashes(w: &mut World, also: &[&str]) {
+    let blow = blow_label(w, w.player_id(), ActorId(1));
+    let third = format!("fight/extra_bash/player/{}", slot(w, "third_hand").0);
+    let mut wanted: Vec<Wanted> = vec![
+        (&blow, &|r| Rolled::Hit.rolls(r)),
+        (&third, &|r| r.chance(10)),
+    ];
+    for &label in also {
+        wanted.push((label, &|r| r.chance(10)));
+    }
+    rig_each(w, &wanted);
+}
+
 fn grip(w: &World) -> Option<Grip> {
     w.state.player().grip(&w.content).map(|g| g.0)
 }
@@ -197,14 +212,11 @@ fn two_weapons_and_a_shield_fight_in_twin_blades_and_guard_in_sword_and_board() 
     values(&mut w, &[("sword_and_board", 100)]);
     let trained = w.defence_of(player).bonus(Category::Shield);
     assert_eq!(trained - plain, 6, "rank 10's shield");
-    // The two weapons strike every time; the shield bashes after a hit, by chance, and trains
-    // Sword and Board.
-    let made = bump(&mut w, 60);
-    assert_eq!(made.get("dagger"), Some(&60), "{made:?}");
-    assert!(
-        made.get("small_shield").is_some_and(|&n| n > 0 && n < 60),
-        "{made:?}"
-    );
+    // The two weapons strike every time; the shield may bash after a hit.
+    rig_bashes(&mut w, &[]);
+    let made = bump(&mut w, 1);
+    assert_eq!(made.get("dagger"), Some(&1), "{made:?}");
+    assert_eq!(made.get("small_shield"), Some(&1), "{made:?}");
     let me = w.state.player();
     assert!(me.weapon_skills.get(style(&w, "twin_blades")).marks > 0);
 }
@@ -231,9 +243,35 @@ fn a_weapon_and_two_shields_fight_in_sword_and_board_with_two_bashes() {
         best("small_shield").max(best("buckler")) + block
     );
     values(&mut w, &[("sword_and_board", 100)]);
-    let made = bump(&mut w, 60);
-    assert!(made.get("small_shield").is_some_and(|&n| n > 0), "{made:?}");
-    assert!(made.get("buckler").is_some_and(|&n| n > 0), "{made:?}");
+    rig_bashes(&mut w, &["fight/bash/player"]);
+    let made = bump(&mut w, 1);
+    assert_eq!(made.get("small_shield"), Some(&1), "{made:?}");
+    assert_eq!(made.get("buckler"), Some(&1), "{made:?}");
+}
+
+#[test]
+fn a_block_with_a_third_hands_shield_trains_sword_and_board_alone() {
+    let mut w = world(&["extra_arm"]);
+    hold(
+        &mut w,
+        &[
+            ("main_hand", "short_sword"),
+            ("off_hand", "dagger"),
+            ("third_hand", "small_shield"),
+        ],
+    );
+    let marks = |w: &World| {
+        ["sword_and_board", "twin_blades"]
+            .map(|id| w.state.player().weapon_skills.get(style(w, id)).marks)
+    };
+    let before = marks(&w);
+    let player = w.player_id();
+    let rat = (w.state.actors.keys().copied().find(|&id| id != player)).expect("the rat");
+    let by = Some(Category::Shield);
+    w.armour_struck((rat, player), crate::combat::Strike::Missed { by });
+    let after = marks(&w);
+    assert!(after[0] > before[0], "the style the shield guards in");
+    assert_eq!(after[1], before[1], "no style of two weapons");
 }
 
 #[test]
@@ -358,4 +396,17 @@ fn a_prehensile_tail_is_never_drawn_beside_tailed() {
     let tail = content.talents().id("prehensile_tail").expect("gift");
     let gift = content.profane().gift(tail).expect("gift");
     assert!(!w.may_take_gift(gift));
+}
+
+#[test]
+fn the_dead_player_strikes_no_blow_with_a_grown_limb() {
+    let mut w = world(&["extra_arm"]);
+    hold(&mut w, &[("third_hand", "knife")]);
+    let (player, rat) = (w.state.player, ActorId(1));
+    let harm = crate::world::combat::fight::Harm::Barbs;
+    assert!(w.hurt(player, 10_000, harm, &mut Vec::new()));
+    let mut events = Vec::new();
+    let first = crate::combat::Blow::plain(1, None);
+    w.further_blows((player, rat), true, Some(first), &mut events);
+    assert_eq!(events, []);
 }

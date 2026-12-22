@@ -945,9 +945,9 @@ mod tests {
 
     #[test]
     fn every_natural_attack_that_causes_a_status_is_in_who_causes_it() {
-        let content = ascmearc_assets::content().expect("content");
-        let table = status_causes(&content);
-        for (_, c) in order::creatures(&content) {
+        let content = crate::wiki::util::builtin();
+        let table = status_causes(content);
+        for (_, c) in order::creatures(content) {
             let name = link(Term::Creature, &c.id, &capital(&c.name));
             for attack in c.natural_attacks() {
                 for o in &attack.on_hit {

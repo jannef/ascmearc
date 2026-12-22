@@ -4,7 +4,7 @@
 use crate::action::AttackKind;
 use crate::combat::Profile;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, scene};
+use crate::test_support::{CONTENT, outfit, scene};
 use crate::world::*;
 
 /// A lit room: the player, and a kobold beside them.
@@ -17,20 +17,6 @@ fn larder(seed: u64) -> World {
 
 fn gorb() -> Stack {
     CONTENT.unique("gorb").expect("Gorb").stack.clone()
-}
-
-/// The player wields `stack` in their main hand, and carries nothing else.
-fn wield(w: &mut World, stack: Stack) {
-    let content = w.content.clone();
-    let hand = (w.content().hand_slots().next()).expect("a hand");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![stack], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(&[hand], 0, &content);
 }
 
 fn kobold(w: &World) -> (ActorId, Pos) {
@@ -64,13 +50,7 @@ fn kill(w: &mut World, nutrition: i32) -> Pos {
         let mut profile: Profile = w.state.player().melee(w.content());
         profile.to_hit += 100;
         profile.bonus += 1000;
-        w.attack_with(
-            player,
-            foe,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        );
+        w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
     }
     assert!(!w.state.actors.contains_key(&foe), "the kobold is dead");
     w.say_news();
@@ -88,7 +68,8 @@ fn its_kill_is_eaten_whole_at_once_and_never_brought_up() {
     let mut fed = 0;
     for seed in 0..20 {
         let mut w = larder(seed);
-        wield(&mut w, gorb());
+        let me = w.state.player;
+        outfit(&mut w, me, [gorb()]);
         let at = kill(&mut w, 100);
         assert!(!corpse_at(&w, at), "eaten, seed {seed}");
         assert!(said(&w, "whole"), "seed {seed}");
@@ -106,7 +87,8 @@ fn its_kill_is_eaten_whole_at_once_and_never_brought_up() {
 fn a_full_stomach_takes_it_too_and_loses_what_does_not_fit() {
     for seed in 0..20 {
         let mut w = larder(seed);
-        wield(&mut w, gorb());
+        let me = w.state.player;
+        outfit(&mut w, me, [gorb()]);
         let max = CONTENT.hunger().max;
         let at = kill(&mut w, max);
         assert!(!corpse_at(&w, at));
@@ -120,7 +102,8 @@ fn a_full_stomach_takes_it_too_and_loses_what_does_not_fit() {
 fn a_plain_daggers_kill_leaves_its_corpse() {
     let mut w = larder(1);
     let dagger = Stack::one(CONTENT.object_id("dagger").expect("dagger"));
-    wield(&mut w, dagger);
+    let me = w.state.player;
+    outfit(&mut w, me, [dagger]);
     let at = kill(&mut w, 100);
     assert!(corpse_at(&w, at));
     assert_eq!(nutrition(&w), 100);

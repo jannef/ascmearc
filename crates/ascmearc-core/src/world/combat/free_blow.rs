@@ -1,9 +1,7 @@
-//! Free blows: the blows a melee attack may bring beyond its first, and
-//! the blows others get in. [`World::second_blow`] (`fight.rs`) is the one place each is
-//! decided, on its [`Cue`]:
+//! Free blows: the blows the end of a melee attack may bring, and the blows others get in.
+//! [`World::free_blow`] is the one place each is decided, on its [`Cue`] (an attack's own further
+//! blows at its target are its hands', `hands.rs`):
 //!
-//! - the **second blow** of an attack, at its target: the off hand's, or Sword and Board's
-//!   shield bash after a hit;
 //! - a **cleave**: when an attack's blows kill its target, a blow at another hostile beside the
 //!   striker, the next clockwise from where the target fell; one per attack, or with great
 //!   cleave another after each cleave that kills;
@@ -25,9 +23,11 @@
 //! Gatekeeper gift's blow is struck by chance, by the stance ([`World::gatekeeper_odds`]), drawn
 //! from a stream of the approach's own, never the gameplay stream.
 
+use super::melee::MeleeBlow;
+use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Category, Profile, Strike};
-use crate::content::{ObjectId, Stance};
+use crate::content::{ObjectId, Stance, Trigger};
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use crate::world::{Actor, ActorId, World};
@@ -70,13 +70,10 @@ impl FreeBlows {
     }
 }
 
-/// What happened that may give a blow more, as [`World::second_blow`] is asked: by the striker,
+/// What happened that may give a blow more, as [`World::free_blow`] is asked: by the striker,
 /// at the target.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) enum Cue {
-    /// The first blow of the striker's melee attack on the target came to this (`None`: nothing
-    /// was rolled): the second blow.
-    First(Option<Blow>),
     /// The striker's melee attack on the target is over, `parried` if one of its blows missed by
     /// the target's Parry: a cleave if it killed the target, else its riposte.
     Attacked { parried: bool },
@@ -116,7 +113,7 @@ impl Free {
     }
 }
 
-/// A blow more ([`World::second_blow`]): who strikes whom, what it is, and with what.
+/// A blow more ([`World::free_blow`]): who strikes whom, what it is, and with what.
 #[derive(Clone, Debug)]
 pub(in crate::world) struct FreeBlow {
     pub(in crate::world) by: ActorId,
@@ -163,8 +160,26 @@ impl World {
     }
 
     /// Whether actor `id` still stands to strike or be struck: alive, and the run not over.
-    fn stands(&self, id: ActorId) -> bool {
+    pub(in crate::world) fn stands(&self, id: ActorId) -> bool {
         self.state.death.is_none() && self.state.actors.contains_key(&id)
+    }
+
+    /// The free blow, by actor `striker` at `target`, that `cue` gives, if any. The one place a
+    /// blow outside an attack's own is decided; it neither draws nor spends:
+    /// - [`Cue::Attacked`]: `striker`'s attack is over: a cleave if it killed `target`, else
+    ///   `target`'s riposte;
+    /// - [`Cue::Cleaved`]: another cleave, with great cleave, after one that killed `target`;
+    /// - [`Cue::Leaves`]: `target` steps away from beside `striker`: the opportunist's blow;
+    /// - [`Cue::Approaches`]: `target` stepped up beside `striker`: the gatekeeper's blow.
+    fn free_blow(&self, striker: ActorId, target: ActorId, cue: Cue) -> Option<FreeBlow> {
+        match cue {
+            // One free blow an attack: a cleave, else the riposte.
+            Cue::Attacked { parried } => (self.cleave(striker, target, false))
+                .or_else(|| self.riposte(striker, target, parried)),
+            Cue::Cleaved => self.cleave(striker, target, true),
+            Cue::Leaves => self.opportunist(striker, target),
+            Cue::Approaches => self.gatekeeper(striker, target),
+        }
     }
 
     /// The free blows the end of actor `attacker`'s melee attack on `target` brings, `parried`
@@ -180,15 +195,26 @@ impl World {
     ) {
         self.begin_chain(attacker);
         self.trample_on(attacker, target, events);
+        // A parry fires the target's weapon abilities (Staggering block) as the attack ends,
+        // before the free blows it may bring.
+        if parried && self.stands(attacker) && self.stands(target) {
+            let fired = Fired {
+                other: attacker,
+                kind: AttackKind::Melee,
+                skills: self.held_skills(target),
+                blow: None,
+            };
+            self.weapon_trigger(target, Trigger::Parried, fired, events);
+        }
         let cue = Cue::Attacked { parried };
-        let mut next = self.second_blow(attacker, target, cue, events);
+        let mut next = self.free_blow(attacker, target, cue);
         while let Some(blow) = next {
             let (by, at, kind) = (blow.by, blow.at, blow.kind);
             self.strike_free(blow, events);
             next = match kind {
                 Free::Cleave => {
                     self.trample_on(by, at, events);
-                    self.second_blow(by, at, Cue::Cleaved, events)
+                    self.free_blow(by, at, Cue::Cleaved)
                 }
                 _ => None,
             };
@@ -220,7 +246,7 @@ impl World {
             .map(|other| other.id)
             .collect();
         for other in behind {
-            if let Some(blow) = self.second_blow(other, id, Cue::Leaves, events) {
+            if let Some(blow) = self.free_blow(other, id, Cue::Leaves) {
                 self.strike_free(blow, events);
             }
         }
@@ -255,7 +281,7 @@ impl World {
             let blow = if lurk {
                 self.gatekeeper_blow(keeper, id)
             } else {
-                self.second_blow(keeper, id, Cue::Approaches, events)
+                self.free_blow(keeper, id, Cue::Approaches)
                     .filter(|_| self.gatekeeper_draw(keeper, id))
             };
             if let Some(blow) = blow {
@@ -479,6 +505,18 @@ impl World {
         })
     }
 
+    /// Strikes `blow`, at a target the player, striking, `seen` or not: as [`World::strike_melee`].
+    pub(super) fn strike_more(
+        &mut self,
+        blow: FreeBlow,
+        seen: bool,
+        events: &mut Vec<Event>,
+    ) -> Option<Blow> {
+        let me = self.state.actors.get(&blow.by)?;
+        let made = MeleeBlow::of(me, blow.with, blow.profile, &self.content);
+        self.strike_melee((blow.by, blow.at), seen, made, blow.kind.noisy(), events)
+    }
+
     /// Strikes `blow`, a blow like any other (`fight.rs`). The player's is said as they strike
     /// it, or, in another's turn, after that turn's reports: what is said meanwhile is held
     /// ([`World::say`]) and joins the news, which `perceive` says last. Returns the blow.
@@ -487,22 +525,14 @@ impl World {
         blow: FreeBlow,
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
-        let player = self.state.player;
-        let (by, at) = (blow.by, blow.at);
-        if by != player {
-            let skills = self.skills_of(by, AttackKind::Melee, blow.with);
-            let kind = (AttackKind::Melee, blow.with, skills);
-            let noisy = blow.kind.noisy();
-            return self.resolve(by, at, kind, Some(blow.profile), noisy, events);
-        }
-        let seen =
-            (self.state.actors.get(&at)).is_some_and(|a| self.perception.sees_actors_at(a.pos));
-        if !blow.kind.out_of_turn() {
-            return self.player_blow(at, seen, Some(blow), events);
+        let seen = (self.state.actors.get(&blow.at))
+            .is_some_and(|a| self.perception.sees_actors_at(a.pos));
+        if blow.by != self.state.player || !blow.kind.out_of_turn() {
+            return self.strike_more(blow, seen, events);
         }
         let earlier = std::mem::take(&mut self.action.news);
         self.action.held = Some(Vec::new());
-        let struck = self.player_blow(at, seen, Some(blow), events);
+        let struck = self.strike_more(blow, seen, events);
         let held = self.action.held.take().unwrap_or_default();
         self.action.news = earlier;
         self.action.news.extend(held);

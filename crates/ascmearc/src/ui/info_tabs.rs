@@ -81,7 +81,7 @@ pub fn switch(current: ScreenName, press: &Press, bindings: &Bindings) -> Option
     };
     let here = PAGES.iter().position(|(n, _, _)| *n == current)?;
     let step = |forward: bool| {
-        let (len, forward) = (PAGES.len(), forward != press.shift);
+        let len = PAGES.len();
         if forward {
             (here + 1) % len
         } else {
@@ -90,7 +90,7 @@ pub fn switch(current: ScreenName, press: &Press, bindings: &Bindings) -> Option
     };
     let to = match command {
         Some(PageKey::To(n)) => usize::from(n).checked_sub(1)?,
-        Some(PageKey::Next) => step(true),
+        Some(PageKey::Next) => step(!press.shift),
         None => step(false),
     };
     let (name, _, _) = PAGES.get(to)?;
@@ -207,6 +207,13 @@ mod tests {
         b.bind_primary(KeyCommand::PrevPage, w.clone()).unwrap();
         assert_eq!(
             switch(Equipment, &press(w, false), &b),
+            Some(ScreenAction::Replace(Inventory))
+        );
+        // Typed with Shift, it still goes back: only Tab reverses.
+        let p = KeyBinding::Char("P".into());
+        b.bind_primary(KeyCommand::PrevPage, p.clone()).unwrap();
+        assert_eq!(
+            switch(Equipment, &press(p, true), &b),
             Some(ScreenAction::Replace(Inventory))
         );
         let two = KeyBinding::Char("2".into());

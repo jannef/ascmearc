@@ -4,10 +4,11 @@
 //! wooden haft), the knife, skill, and anvil greyings, the spear's steps, and the made items.
 
 use super::craft::RecipeLack;
-use crate::content::RecipeId;
-use crate::object::Stack;
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{last_text as said, run as apply, scene};
+use super::rigged::bare;
+use crate::test_support::{
+    gives, gives_pieces, last_text as said, recipe, refuses, run as apply, scene, skill_marks,
+    trained,
+};
 use crate::world::*;
 
 /// A forge with its anvil at (5, 2) and the player beside it at (4, 3).
@@ -28,60 +29,10 @@ fn world() -> World {
         .legend('A', "terrain = \"anvil\"")
         .start("character = { race = \"dwarf\", class = \"craftsperson\" }")
         .world();
-    let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    train(&mut w, "metalcraft", 50);
-    train(&mut w, "woodcraft", 50);
+    bare(&mut w);
+    trained(&mut w, "metalcraft", Some(50));
+    trained(&mut w, "woodcraft", Some(50));
     w
-}
-
-fn skill(w: &World, id: &str) -> SkillId {
-    w.content.skill_id(id).expect(id)
-}
-
-/// `id` at `value`, no marks, the other skills as they were.
-fn train(w: &mut World, id: &str, value: u16) {
-    let id = skill(w, id);
-    let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
-        .filter(|(s, _)| *s != id)
-        .collect();
-    all.push((
-        id,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    w.edit_player().skills = all.into_iter().collect();
-}
-
-fn marks(w: &World, id: &str) -> u8 {
-    (w.state.player().skills.get(skill(w, id))).map_or(0, |t| t.marks)
-}
-
-/// `count` pieces of `material` at the end of the pack.
-fn stock(w: &mut World, material: &str, count: u32) {
-    let content = w.content.clone();
-    let m = w.content.material_id(material).expect(material);
-    let stack = crate::piece::make(&w.content, m, count).expect("stock");
-    w.edit_player().inventory.push(stack, &content);
-}
-
-/// One `object` at the end of the pack.
-fn carry(w: &mut World, object: &str) {
-    let content = w.content.clone();
-    let id = w.content.object_id(object).expect(object);
-    w.edit_player().inventory.push(Stack::one(id), &content);
-}
-
-fn recipe(w: &World, id: &str) -> RecipeId {
-    w.content.recipes().id(id).expect(id)
 }
 
 /// What the first step of `id` takes of the first stack carried.
@@ -131,7 +82,7 @@ fn the_stock_follows_the_bases_weight_as_the_design_counts_it() {
         ("javelin_by_hand", "flint", 1),
     ] {
         let mut w = world();
-        stock(&mut w, material, 20);
+        gives_pieces(&mut w, material, 20);
         assert_eq!(takes(&w, id), count, "{id} of {material}");
     }
     // The haft: seven billets for a spear, four for a javelin, whatever the head.
@@ -142,7 +93,7 @@ fn the_stock_follows_the_bases_weight_as_the_design_counts_it() {
         ("javelin_by_hand", 4),
     ] {
         let mut w = world();
-        stock(&mut w, "wood", 20);
+        gives_pieces(&mut w, "wood", 20);
         let steps = w.perception().craft_steps(recipe(&w, id));
         assert_eq!(steps[1].label_en(), "haft");
         assert_eq!(steps[1].options[0].takes, count, "{id}");
@@ -152,9 +103,9 @@ fn the_stock_follows_the_bases_weight_as_the_design_counts_it() {
 #[test]
 fn the_spear_steps_are_the_head_then_the_haft_of_another_professions_stock() {
     let mut w = world();
-    stock(&mut w, "iron", 2);
-    stock(&mut w, "wood", 7);
-    stock(&mut w, "flint", 1);
+    gives_pieces(&mut w, "iron", 2);
+    gives_pieces(&mut w, "wood", 7);
+    gives_pieces(&mut w, "flint", 1);
     let steps = w.perception().craft_steps(recipe(&w, "spear"));
     let shown: Vec<(&str, Vec<usize>)> = (steps.iter())
         .map(|s| (s.label_en(), s.options.iter().map(|o| o.at).collect()))
@@ -175,36 +126,28 @@ fn the_spear_steps_are_the_head_then_the_haft_of_another_professions_stock() {
 #[test]
 fn a_metal_spear_needs_billets_greyed_and_refused_with_no_time_without_them() {
     let mut w = world();
-    stock(&mut w, "iron", 2);
+    gives_pieces(&mut w, "iron", 2);
     let lack = row_lack(&w, "spear").expect("greyed");
     assert_eq!(
         crate::test_support::english_of(&w.content, &lack.reason(&w.content)),
         "no wood to hand"
     );
-    let start = w.state.time;
-    apply(&mut w, "craft:spear:a");
-    assert_eq!(said(&w), "You must choose the haft.");
-    assert_eq!(w.state.time, start);
+    refuses(&mut w, "craft:spear:a", "You must choose the haft.");
     // The iron offered for the haft will not do.
-    apply(&mut w, "craft:spear:a,a");
-    assert_eq!(said(&w), "That will not do for the haft.");
-    assert_eq!(w.state.time, start);
+    refuses(&mut w, "craft:spear:a,a", "That will not do for the haft.");
 }
 
 #[test]
 fn hand_recipes_grey_without_a_knife_and_beyond_skill_and_the_forge_away_from_the_anvil() {
     let mut w = world();
-    stock(&mut w, "flint", 3);
-    stock(&mut w, "iron", 3);
+    gives_pieces(&mut w, "flint", 3);
+    gives_pieces(&mut w, "iron", 3);
     assert_eq!(row_lack(&w, "knife_by_hand"), Some(RecipeLack::Knife));
-    let start = w.state.time;
-    apply(&mut w, "craft:knife_by_hand:a");
-    assert_eq!(said(&w), "You have no knife.");
-    assert_eq!(w.state.time, start);
-    carry(&mut w, "knife");
+    refuses(&mut w, "craft:knife_by_hand:a", "You have no knife.");
+    gives(&mut w, "knife", 1);
     assert_eq!(row_lack(&w, "knife_by_hand"), None);
     // Ironwood is listed from Woodcraft 30.
-    train(&mut w, "woodcraft", 20);
+    trained(&mut w, "woodcraft", Some(20));
     assert_eq!(row_lack(&w, "ironwood_staff"), Some(RecipeLack::Skill));
     // Away from the anvil the smith's axe is greyed; the knife in hand, the flint axe is not.
     apply(&mut w, "move:S move:S");
@@ -235,8 +178,8 @@ fn a_recipes_profession_is_its_directorys_for_the_stat_the_skill_and_the_mark() 
         stats.modifier(crate::stats::Stat::Strength) + craft
     );
     // Made: the flint knife marks Woodcraft alone, the verb the woodworker's.
-    stock(&mut w, "flint", 1);
-    carry(&mut w, "knife");
+    gives_pieces(&mut w, "flint", 1);
+    gives(&mut w, "knife", 1);
     let plan = (w.perception())
         .craft_plan_en(recipe(&w, "knife_by_hand"), &[Some(0)])
         .expect("a plan");
@@ -244,39 +187,39 @@ fn a_recipes_profession_is_its_directorys_for_the_stat_the_skill_and_the_mark() 
     assert_eq!(plan.name, "a flint knife");
     assert_eq!(plan.station, None);
     apply(&mut w, "craft:knife_by_hand:a");
-    assert_eq!(marks(&w, "woodcraft"), 1);
-    assert_eq!(marks(&w, "metalcraft"), 0);
+    assert_eq!(skill_marks(&w, "woodcraft"), Some(1));
+    assert_eq!(skill_marks(&w, "metalcraft"), Some(0));
     // The steel knife marks Metalcraft.
-    stock(&mut w, "steel", 1);
+    gives_pieces(&mut w, "steel", 1);
     let at = w.state.player().inventory.len() - 1;
     apply(
         &mut w,
         &format!("craft:knife:{}", (b'a' + at as u8) as char),
     );
-    assert_eq!(marks(&w, "metalcraft"), 1);
-    assert_eq!(marks(&w, "woodcraft"), 1);
+    assert_eq!(skill_marks(&w, "metalcraft"), Some(1));
+    assert_eq!(skill_marks(&w, "woodcraft"), Some(1));
 }
 
 #[test]
 fn a_recipe_trains_its_professions_stat() {
     use crate::stats::Stat;
     let mut w = world();
-    carry(&mut w, "knife");
-    stock(&mut w, "flint", 1);
-    let spent = w.start_craft("knife_by_hand", &[Some(1)]);
+    gives(&mut w, "knife", 1);
+    gives_pieces(&mut w, "flint", 1);
+    let spent = w.set_to(w.plan_craft("knife_by_hand", &[Some(1)]));
     assert_eq!(super::work::stat_of(&w, spent), Some(Stat::Dexterity));
-    stock(&mut w, "steel", 1);
-    let spent = w.start_craft("knife", &[Some(2)]);
+    gives_pieces(&mut w, "steel", 1);
+    let spent = w.set_to(w.plan_craft("knife", &[Some(2)]));
     assert_eq!(super::work::stat_of(&w, spent), Some(Stat::Strength));
 }
 
 #[test]
 fn the_made_spear_and_javelin_are_named_by_their_heads_and_the_javelin_still_flies() {
     let mut w = world();
-    train(&mut w, "woodcraft", 200);
-    carry(&mut w, "knife");
-    stock(&mut w, "bone", 1);
-    stock(&mut w, "wood", 4);
+    trained(&mut w, "woodcraft", Some(200));
+    gives(&mut w, "knife", 1);
+    gives_pieces(&mut w, "bone", 1);
+    gives_pieces(&mut w, "wood", 4);
     let plan = (w.perception())
         .craft_plan_en(recipe(&w, "javelin_by_hand"), &[Some(1), Some(2)])
         .expect("a plan");

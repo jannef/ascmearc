@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::frontend::{Buffer, Speakers, Step};
-use crate::test_support::CONTENT;
+use crate::test_support::GAME;
 
 /// A frame's length: 60 a second.
 const FRAME: f32 = 1.0 / 60.0;
@@ -13,7 +13,7 @@ const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
 
 #[test]
 fn the_mix_goes_first_and_the_set_once_a_device_is_open() {
-    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
     let mut sound = Sound::new(false);
     assert!(sound.maker().is_some());
     // The first frame: the mixer's numbers, which let the host open a device; no set yet.
@@ -48,7 +48,7 @@ fn the_mix_goes_first_and_the_set_once_a_device_is_open() {
     assert!(again.sounds.is_none() && again.mix.is_none());
     // Another content (the Mods screen's Apply): its set is sent; its numbers are the same.
     // A second load: another `Arc`, as the Mods screen's Apply makes.
-    let other: Arc<Content> = Arc::new(ascmearc_assets::content().expect("loads"));
+    let other: GameContent = GameContent::load(&ascmearc_assets::files()).expect("loads");
     let swapped = sound.frame(&settings, &other, &[], FRAME, false);
     assert_eq!(swapped.sounds.expect("the new set").bytes, set.bytes);
     assert!(swapped.mix.is_none());
@@ -56,7 +56,7 @@ fn the_mix_goes_first_and_the_set_once_a_device_is_open() {
 
 #[test]
 fn with_the_sound_off_nothing_opens_and_nothing_is_sent() {
-    let content = CONTENT.clone();
+    let content = GAME.clone();
     let off = AudioSettings {
         sound: false,
         ..AudioSettings::default()
@@ -85,7 +85,7 @@ fn with_the_sound_off_nothing_opens_and_nothing_is_sent() {
 
 #[test]
 fn no_audio_gives_no_maker_and_sends_nothing() {
-    let content = CONTENT.clone();
+    let content = GAME.clone();
     let mut sound = Sound::new(true);
     assert!(sound.maker().is_none());
     sound.event(&OPENED);
@@ -153,9 +153,9 @@ fn two_sounds_of_one_count_are_drawn_apart() {
 
 #[test]
 fn the_set_puts_the_interface_first_and_numbers_each_slot() {
-    let content = CONTENT.clone();
-    let packed = Packed::of(&content);
-    let sounds = content.sounds();
+    let content = GAME.clone();
+    let packed = Packed::of(&content.1);
+    let sounds = content.1;
     let interface: Vec<&str> = (sounds.all().iter())
         .filter(|sound| sound.mix.category == Category::Interface)
         .map(|sound| sound.sound.id.as_str())
@@ -205,13 +205,13 @@ fn the_set_puts_the_interface_first_and_numbers_each_slot() {
 /// whole buffer.
 #[test]
 fn the_maker_renders_the_built_in_set() {
-    let content = CONTENT.clone();
-    let packed = Packed::of(&content);
+    let content = GAME.clone();
+    let packed = Packed::of(&content.1);
     let mut maker = Sound::new(false).maker().expect("a maker");
     let buffers = maker.load(&packed.set.bytes).expect("loads");
     assert_eq!(buffers, packed.buffers());
-    let mix = content.sounds().mix().loudness;
-    for sound in content.sounds().all().iter().map(|s| &s.sound) {
+    let mix = content.1.mix().loudness;
+    for sound in content.1.all().iter().map(|s| &s.sound) {
         for slot in 0..sound.variations {
             let n = packed.number(&sound.id, slot, None).expect("a buffer");
             assert!(maker.begin(n, 48000));
@@ -244,9 +244,9 @@ fn the_maker_renders_the_built_in_set() {
         }
     }
     // The muffled renderings: the synthesiser's own, muffled.
-    for id in content.sounds().map().heard_sounds() {
-        let sound = &content.sounds().get(id).expect("a sound").sound;
-        for corner in content.sounds().mix().heard.muffles() {
+    for id in content.1.map().heard_sounds() {
+        let sound = &content.1.get(id).expect("a sound").sound;
+        for corner in content.1.mix().heard.muffles() {
             let n = packed.number(id, 0, Some(corner)).expect("a buffer");
             assert!(maker.begin(n, 48000));
             let buffer = loop {

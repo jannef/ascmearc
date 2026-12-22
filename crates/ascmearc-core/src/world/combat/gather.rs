@@ -41,6 +41,34 @@ pub enum Gathered {
     Dodge(u16),
 }
 
+impl Gathered {
+    /// What is left of what boots with `power` had gathered (`was`) once their wearer's action
+    /// has ended, a step (`stepped`) or anything else.
+    pub(super) fn after_action(
+        was: Option<Self>,
+        power: Option<&Power>,
+        stepped: bool,
+    ) -> Option<Self> {
+        match (power, was) {
+            (Some(&Power::Momentum { max, .. }), Some(Self::Momentum(n))) if stepped => {
+                Some(Self::Momentum(n.saturating_add(1).min(max)))
+            }
+            (Some(Power::Momentum { .. }), _) if stepped => Some(Self::Momentum(1)),
+            (Some(Power::Gather), Some(Self::Dodge(n))) => Some(Self::Dodge(n)),
+            _ => None,
+        }
+    }
+
+    /// What Fǣgerfōt has gathered, from `was`, once an attack on its wearer came to `strike`.
+    pub(super) fn after_attack(was: Option<Self>, strike: Strike) -> Option<Self> {
+        match (strike, was) {
+            (Strike::Missed { .. }, Some(Self::Dodge(n))) => Some(Self::Dodge(n.saturating_add(1))),
+            (Strike::Missed { .. }, _) => Some(Self::Dodge(1)),
+            _ => None,
+        }
+    }
+}
+
 /// What an action under way has done toward momentum (not saved: every action ends with
 /// [`World::gather_turn`], which empties it).
 #[derive(Clone, Debug, Default)]
@@ -110,17 +138,8 @@ impl World {
         if actor.rare().gathered.is_none() && !stepped {
             return;
         }
-        let gathered = match (actor.gathering(content), actor.rare().gathered) {
-            (Some(Power::Momentum { max, .. }), was) if stepped => {
-                let n = match was {
-                    Some(Gathered::Momentum(n)) => n.saturating_add(1).min(max),
-                    _ => 1,
-                };
-                Some(Gathered::Momentum(n))
-            }
-            (Some(Power::Gather), Some(Gathered::Dodge(n))) => Some(Gathered::Dodge(n)),
-            _ => None,
-        };
+        let power = actor.gathering(content);
+        let gathered = Gathered::after_action(actor.rare().gathered, power.as_ref(), stepped);
         // Written only when it changes: every step of every creature comes here, and most
         // gather nothing (no block of rare fields made for an unchanged `None`).
         if gathered != actor.rare().gathered {
@@ -206,15 +225,10 @@ impl World {
 
     /// `blow`, an attack of `kind` at `target`: a miss gathers its Dodge, a hit empties it, if
     /// it wears Fǣgerfōt (module docs). A spell's never counts.
-    pub(in crate::world) fn gather_on(
-        &mut self,
-        target: ActorId,
-        kind: AttackKind,
-        blow: Option<Blow>,
-    ) {
-        let (Some(blow), false) = (blow, kind == AttackKind::Spell) else {
+    pub(in crate::world) fn gather_on(&mut self, target: ActorId, kind: AttackKind, blow: Blow) {
+        if kind == AttackKind::Spell {
             return;
-        };
+        }
         let content = &self.content;
         let Some(actor) = self.state.actors.get_mut(&target) else {
             return;
@@ -222,13 +236,8 @@ impl World {
         if actor.gathering(content) != Some(Power::Gather) {
             return;
         }
-        actor.rare_mut().gathered = match (blow.strike, actor.rare().gathered) {
-            (Strike::Missed { .. }, Some(Gathered::Dodge(n))) => {
-                Some(Gathered::Dodge(n.saturating_add(1)))
-            }
-            (Strike::Missed { .. }, _) => Some(Gathered::Dodge(1)),
-            _ => None,
-        };
+        let gathered = Gathered::after_attack(actor.rare().gathered, blow.strike);
+        actor.rare_mut().gathered = gathered;
     }
 
     /// A sneak attack landed on actor `id`: what its boots gathered is lost.

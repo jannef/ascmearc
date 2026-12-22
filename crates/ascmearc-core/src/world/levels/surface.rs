@@ -15,8 +15,8 @@
 //! back), and a save goes on as the run would. Natively, a worker thread makes the queued
 //! squares' terrain ahead, and those a move of the anchor the player is heading for would queue
 //! next, so the action that commits a square only draws its contents (`worker.rs`,
-//! [`World::ask_ahead`]); and the bases of the stored squares that move would load back, when
-//! the cache no longer keeps them. A
+//! [`World::ask_ahead`]); and the bases of the squares that move would store or load back, when
+//! the cache does not keep them. A
 //! square of the map's own ([`Content::surface_square`]: its land, a lake's or a river's fill, a
 //! mountain's rock chunk, §9.2) is made at 120 × 120 by the square generator
 //! ([`crate::mapgen::square_terrain`], its streams read from the run's drainage, made once as
@@ -27,9 +27,9 @@
 //! names its square, the rock's record underground). A location's square holds its entrance in
 //! the middle, a hidden one's revealed as the square is made if it was before; a hand-made
 //! level's square is the level, stamped centred with the land round it, under the level's own
-//! record, its burial and statues laid and its waiting people (a town's servant, an escort, what
-//! a forgotten floor dropped) placed as a level's are when it is made (§9.3, §9.4, the design's
-//! O16; `mapgen/local/placed.rs`, [`level_at`]); its land alone while the level is one of its
+//! record, its burial and statues laid and its servant and what a forgotten floor dropped placed as
+//! a level's are when it is made, an escort waiting there as it comes into focus (§9.3, §9.4,
+//! the design's O16; `mapgen/local/placed.rs`, [`level_at`]); its land alone while the level is one of its
 //! own in the run (a dev scenario that starts on it). A town's outskirts (its houses in the squares
 //! beside its own) are made as land with the houses sited
 //! in them, under the town's id and name. A crossing is the river with the road across it,
@@ -146,7 +146,8 @@ impl World {
 
     /// Makes every unmade land square of world-sized level `id`'s focus, in world-coordinate
     /// order (module docs). Returns where each square made puts a player who arrives in it (its
-    /// generator's start), by chunk.
+    /// generator's start), by chunk. The escorts waiting in the focus are made then
+    /// (`escort_waits.rs`).
     pub(in crate::world) fn load_around(&mut self, id: &str) -> BTreeMap<Chunk, Pos> {
         let mut starts = BTreeMap::new();
         for c in self.unmade_squares(id, true) {
@@ -154,6 +155,8 @@ impl World {
                 starts.insert(c, start);
             }
         }
+        let content = self.content.clone();
+        crate::world::people::escort_waits::place_waiting(&mut self.state, &content);
         starts
     }
 
@@ -168,9 +171,10 @@ impl World {
     /// Asks the worker (`worker.rs`) for the terrain of the squares the next actions on
     /// world-sized level `id` commit, the player at cell `at`: the queue, first first, then those
     /// each move of the anchor the player is heading for would make or load back ([`moves_near`]:
-    /// across each edge of the anchor's square they are within [`ASK`] cells of): the unmade
-    /// ones, and the stored ones whose base the cache no longer keeps (`evict.rs`), each move's
-    /// in world-coordinate order, none twice. Asked again only when the anchor, those moves, or
+    /// across each edge of the anchor's square they are within [`ASK`] cells of): the loaded ones
+    /// it would store whose base the cache lacks, as after loading a save (`evict.rs`), then the
+    /// unmade ones, and the stored ones whose base the cache no longer keeps, each in
+    /// world-coordinate order, none twice. Asked again only when the anchor, those moves, or
     /// the chunks made change (the cache changes only as the anchor moves). What is asked for is
     /// all the worker makes: a new ask replaces the last, so a player turning back and forth
     /// never piles up work.
@@ -186,18 +190,21 @@ impl World {
             return;
         }
         let mut wanted = self.unmade_squares(id, false);
-        let near = |c: Chunk| (c.x - a.x).abs() <= RING && (c.y - a.y).abs() <= RING;
+        let near = |a: Chunk, c: Chunk| (c.x - a.x).abs() <= RING && (c.y - a.y).abs() <= RING;
+        let cache = &self.chunk_cache;
         for &to in &moves {
-            let cache = &self.chunk_cache;
+            let leaving = self.squares_in(id, a, |c, made| {
+                !near(to, c) && made == Residency::Loaded && cache.of_loaded((id, c)).is_none()
+            });
             let coming = self.squares_in(id, to, |c, made| {
-                !near(c)
+                !near(a, c)
                     && match made {
                         Residency::Unmade => true,
                         Residency::Stored => !cache.keeps_evicted((id, c)),
                         Residency::Loaded => false,
                     }
             });
-            for c in coming {
+            for c in leaving.into_iter().chain(coming) {
                 if !wanted.contains(&c) {
                     wanted.push(c);
                 }
@@ -337,8 +344,8 @@ impl World {
         state.levels.get_mut(on)?.stamp(c, part, record);
         make_creatures(state, &content, (on, &template), by);
         if let Some((level, ..)) = level {
-            // Its people waiting as a level's are when it is made.
-            crate::world::people::escort_waits::place_waiting(state, &content, level);
+            // Its servant as a level's is when it is made; its escort comes in focus
+            // ([`World::load_around`]).
             crate::world::classes::stipend::place_servant(state, &content, level);
         }
         // The locations revealed and the quest objects lost before it was made.

@@ -1,7 +1,6 @@
 //! Creature definitions (`assets/data/creatures/`, one file per creature; docs/dev/content.md).
 
 use super::DamageTypeId;
-use super::anim::GlyphAnim;
 use super::animated::AnimatedDef;
 use super::aura::{Aura, AuraSpec, Cry};
 use super::breath::{Breath, BreathSpec};
@@ -10,7 +9,6 @@ use super::faction::{FactionDef, FactionId};
 use super::gaze::{Gaze, GazeSpec};
 use super::gear::{Gear, GearLineSpec, GearSpec};
 use super::light::{LightId, LightPreset};
-use super::particles::Placement;
 use super::skill::SkillDef;
 use super::spell_def::SpellData;
 use super::spin::{Spins, SpinsSpec};
@@ -18,6 +16,7 @@ use super::split::{DiesInto, DiesIntoSpec, Splits, SplitsSpec};
 use super::status::{OnHit, OnHitSpec, StatusDef, StatusId};
 use super::summon::{Summon, SummonSpec};
 use super::table::Ref;
+use super::terrain::{TerrainDef, TerrainId};
 use super::theft::{Blinks, BlinksSpec, Steals, StealsSpec};
 use super::throw::{Throw, ThrowSpec};
 use crate::alignment::Alignment;
@@ -46,6 +45,18 @@ pub fn the_start(name: &str) -> String {
     } else {
         format!("The {name}")
     }
+}
+
+/// How a performer makes music ([`CreatureDef::performs`]). Which piece, if any, is the music's
+/// side to say (`music/cues.toml`).
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Performs {
+    /// It plays while it stands beside (or on) this terrain.
+    #[serde(deserialize_with = "Ref::<TerrainDef>::read")]
+    pub instrument: TerrainId,
+    /// How loud the playing is at the instrument (1 to [`crate::noise::MAX_LOUDNESS`]).
+    pub loudness: u16,
 }
 
 /// How far a creature sees unless its type says otherwise, in cells.
@@ -207,6 +218,9 @@ pub(super) struct CreatureSpec {
     /// How loud its steps are; none: it moves silently.
     #[serde(default)]
     pub footsteps: u16,
+    /// The music it makes, `{ instrument = "portative_organ", loudness = 150 }`; none: it makes
+    /// none.
+    pub performs: Option<Performs>,
     /// What its ears add to its Listen in the hearing check; none: it is deaf.
     pub ears: Option<i32>,
     /// Its scores by stat; a missing one is average.
@@ -353,15 +367,12 @@ pub(super) struct CreatureSpec {
     /// What it may spawn with, line by line.
     #[serde(default)]
     pub gear: Vec<GearLineSpec>,
-    pub anim: Option<GlyphAnim>,
     #[serde(default)]
     pub glow: f32,
     #[serde(default)]
     pub shine: f32,
     #[serde(default = "super::de::n_u8::<1>")]
     pub facets: u8,
-    #[serde(default)]
-    pub particles: Vec<Placement>,
     /// What makes a generated type an animated one (`content/animated.rs`); never written.
     #[serde(skip)]
     pub animated: Option<AnimatedDef>,
@@ -714,6 +725,7 @@ impl CreatureSpec {
             attack_cost: self.attack_cost,
             light: self.light.map(Ref::id),
             footsteps: self.footsteps,
+            performs: self.performs,
             ears: self.ears,
             stats: r.stats,
             skills,
@@ -776,11 +788,9 @@ impl CreatureSpec {
                 torch: self.torch,
                 lines: self.gear,
             },
-            anim: self.anim,
             glow: self.glow,
             shine: self.shine,
             facets: self.facets,
-            particles: self.particles,
             campaign: None,
         }
     }
@@ -876,6 +886,9 @@ pub struct CreatureDef {
     /// Gameplay: the loudness of its steps on terrain with a `step_noise` of 100
     /// ([`crate::noise::noise`]); 0 moves silently. At most [`crate::noise::MAX_LOUDNESS`].
     pub footsteps: u16,
+    /// The music it makes (`perception/played.rs`), if it is a performer. Presentation only: no
+    /// rule reads it.
+    pub performs: Option<Performs>,
     /// Gameplay: what its ears add to its Listen in the hearing check (`world/turn/hearing.rs`);
     /// `None` is deaf.
     pub ears: Option<i32>,
@@ -1048,8 +1061,6 @@ pub struct CreatureDef {
     pub gear: Gear,
     /// Its gear as written, resolved once objects are known.
     pub(super) gear_spec: GearSpec,
-    /// Presentation-only.
-    pub anim: Option<GlyphAnim>,
     /// Presentation-only: how much the glyph glows (bloom), 0 to 1.
     pub glow: f32,
     /// Presentation-only: how shiny its body is (scales, chitin, a wet skin), 0 (fur, cloth,
@@ -1058,8 +1069,6 @@ pub struct CreatureDef {
     /// Presentation-only: how many separate surfaces of its body catch the light, each a
     /// highlight of its own: 1 smooth, more for scales or mail.
     pub facets: u8,
-    /// Presentation-only: its particle placements (`data/particles/`).
-    pub particles: Vec<Placement>,
     /// The campaign whose own type it is (`campaigns/<id>/data/creatures/`); `None`
     /// for a shared one. Only that campaign's files may name it.
     pub campaign: Option<String>,
@@ -1073,7 +1082,7 @@ mod immunity_tests {
 
     #[test]
     fn immune_ids_split_into_statuses_and_damage_types() {
-        let content = super::super::Content::builtin().expect("built-in content");
+        let content = crate::test_support::builtin();
         let ids = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let (statuses, kinds) =
             immunities(&content, &ids(&["poison", "poisoned", "fire"])).expect("both kinds");

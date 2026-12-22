@@ -3,11 +3,11 @@
 
 use crate::action::Action;
 use crate::character::CharacterSpec;
-use crate::content::{CreatureId, Sign, Species, Stance, StatusId};
+use crate::content::{CreatureId, Sign, Species, Stance};
+use crate::lang::{Lexicon, Phrase, Word};
 use crate::stats::Stat;
-use crate::test_support::{said_text, scene};
+use crate::test_support::{kobold_at, scene, status, times_said};
 use crate::world::combat::fight::Harm;
-use crate::world::magic::caster_tests::kobold_at;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -29,10 +29,6 @@ pub(super) static FORMS: LazyLock<Arc<Content>> = LazyLock::new(|| {
 
 fn showcase() -> World {
     World::new(FORMS.clone(), "showcase", Some(1)).expect("world")
-}
-
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect("a status")
 }
 
 /// The player takes on form `id`.
@@ -103,6 +99,32 @@ fn level_up_in_form_adds_own_toughness() {
     assert_eq!(w.level_hp(&content), own);
 }
 
+/// A race's natural armour and a creature type's have a word each, whichever body the player has.
+#[test]
+fn every_body_names_its_hide() {
+    let content = crate::test_support::builtin();
+    let mut w = crate::test_support::world("showcase");
+    let types = (content.creature_defs().iter())
+        .map(|def| Species::Type(content.creature_id(&def.id).expect("a type")));
+    let races = content.races().list.iter().map(|r| Species::Race(&r.id));
+    let mut named = 0;
+    for species in types.chain(races) {
+        if let Species::Type(t) = species {
+            w.player_mut().edit(&content).creature = t;
+        }
+        let hide = (w.state.player()).hide_phrase(&content, content.species(species));
+        let Some(Phrase {
+            head: Word::Id(id), ..
+        }) = hide
+        else {
+            continue;
+        };
+        assert!(content.word(&id).is_some(), "{id}");
+        named += 1;
+    }
+    assert!(named > 0);
+}
+
 #[test]
 fn form_keeps_hp_fraction() {
     let mut w = showcase();
@@ -164,7 +186,7 @@ fn beast_body_refuses_reading() {
         target: None,
     });
     assert!(
-        said_text(&w, "You cannot read as a bear."),
+        times_said(&w, "You cannot read as a bear.") > 0,
         "{:?}",
         w.messages()
     );

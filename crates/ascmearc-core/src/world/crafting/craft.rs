@@ -11,7 +11,7 @@
 //!   type ([`Lore::is_identified`]: a labelled potion, flask, scroll, wand, or rod does not), in
 //!   the rows, the wizard's steps, and the action alike, so no row tells what an unknown stack is.
 //! - **The action** ([`Action::Craft`], `craft:ID[:POS,...]`): refused, taking no time, for one
-//!   untrained in the recipe's skill ("You are not trained in Woodcraft."; `World::untrained`,
+//!   untrained in the recipe's skill ("You are not trained in Woodcraft."; `World::trained_at`,
 //!   which `temper:` and `whittle:` ask too); a built-in recipe's row runs its own action
 //!   (`temper:`, `whittle:`), so `craft:` refuses it, taking no time, but for Cut and Set, which are
 //!   `craft:cut:LETTER` and `craft:set:ITEM,GEM` themselves (`world/crafting/cut.rs`, `world/crafting/set.rs`); a
@@ -22,6 +22,7 @@
 //! [`PerceptionView::recipes`]: crate::perception::PerceptionView::recipes
 
 use super::craft_make::counted_msg;
+use super::work::Begun;
 use crate::content::{
     Content, InputKind, MaterialId, ObjectId, PartSource, RaceDef, RecipeDef, RecipeId,
     RecipeInput, RecipeUse, TerrainId,
@@ -32,7 +33,7 @@ use crate::msg;
 use crate::scroll_label::Lore;
 use crate::skills::SkillId;
 use crate::stats::Stat;
-use crate::world::{Actor, LevelState, Spent, World};
+use crate::world::{Actor, LevelState, World};
 
 /// One recipe as the profession's screen lists it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -561,16 +562,14 @@ impl World {
         me.craft_modifier(&self.content, stat, skill) + self.binding_boon(skill)
     }
 
-    /// Whether the player is untrained in profession `skill`, saying so ("You are not trained
-    /// in Metalcraft."): every recipe is its skill's, so its action is then refused,
-    /// taking no time.
-    pub(super) fn untrained(&mut self, skill: SkillId) -> bool {
+    /// Whether the player is trained in profession `skill` ("You are not trained in
+    /// Metalcraft."): every recipe is its skill's, so its action is else refused.
+    pub(super) fn trained_at(&self, skill: SkillId) -> Result<(), Msg> {
         if self.state.player().skills.get(skill).is_some() {
-            return false;
+            return Ok(());
         }
         let name = self.content.skill_phrase(skill);
-        self.say(Msg::new(msg::crafting::NOT_TRAINED).role("skill", name));
-        true
+        Err(Msg::new(msg::crafting::NOT_TRAINED).role("skill", name))
     }
 
     /// The skill of built-in recipe `uses` (Temper's Metalcraft, Whittle's Woodcraft), if the
@@ -582,31 +581,25 @@ impl World {
             .map(|recipe| recipe.skill)
     }
 
-    /// The player makes a recipe (the module docs): a generic one is begun by
-    /// [`World::start_making`]; a built-in or unknown one is refused, taking no time.
-    pub(in crate::world) fn start_craft(&mut self, recipe: &str, picks: &[Option<usize>]) -> Spent {
+    /// The work on a recipe (the module docs): a generic one's is [`World::plan_making`]'s; a
+    /// built-in or unknown one is refused.
+    pub(in crate::world) fn plan_craft(&self, recipe: &str, picks: &[Option<usize>]) -> Begun {
         let content = self.content.clone();
         let Some(id) = content.recipes().id(recipe) else {
-            self.say(msg::crafting::NO_SUCH_RECIPE);
-            return Spent::Nothing;
+            return Err(msg::crafting::NO_SUCH_RECIPE.into());
         };
         let def = content.recipe(id);
         if !of_race(def, self.state.species_of(&content, self.state.player())) {
-            self.say(msg::crafting::NO_SUCH_RECIPE);
-            return Spent::Nothing;
+            return Err(msg::crafting::NO_SUCH_RECIPE.into());
         }
-        if self.untrained(def.skill) {
-            return Spent::Nothing;
+        self.trained_at(def.skill)?;
+        match def.uses {
+            Some(RecipeUse::Cut) => self.plan_cut(id, picks),
+            Some(RecipeUse::Set) => self.plan_set(id, picks),
+            Some(RecipeUse::Enchant(_)) => self.plan_enchant(id, picks),
+            Some(_) => Err(Msg::new(msg::crafting::DONE_FROM_OWN_LIST)
+                .role("recipe", content.recipe_phrase(&def.id))),
+            None => self.plan_making(id, picks),
         }
-        let said = match def.uses {
-            Some(RecipeUse::Cut) => return self.start_cut(id, picks),
-            Some(RecipeUse::Set) => return self.start_set(id, picks),
-            Some(RecipeUse::Enchant(_)) => return self.start_enchant(id, picks),
-            Some(_) => Msg::new(msg::crafting::DONE_FROM_OWN_LIST)
-                .role("recipe", content.recipe_phrase(&def.id)),
-            None => return self.start_making(id, picks),
-        };
-        self.say(said);
-        Spent::Nothing
     }
 }

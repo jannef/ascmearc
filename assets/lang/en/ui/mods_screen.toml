@@ -47,6 +47,21 @@ text = "{up_down:bare} select   {confirm:bare}/{mark:bare} on/off   Shift+{up_do
 [made_for]
 text = "(made for {version:bare})"
 
+# Why mods could not be used, as `why` of `modless` and `not_applied`: `id`, the mod; `why`, the
+# reader's or the loader's own words.
+[mod_missing]
+text = "the mod {id:bare} is not in the mods folder"
+
+[mod_unread]
+text = "the mod {id:bare} does not read: {why:bare}"
+
+[mods_fault]
+text = "{why:bare}"
+
+# The main menu's notice, the game started without the mods turned on: `why`, the reason.
+[modless]
+text = "The mods could not be used, so none are on: {why:bare}"
+
 [no_folder]
 text = "This launch keeps no mods folder."
 # The folder has no mods: `dir`, the folder.

@@ -31,7 +31,8 @@ Talking about quests takes no time.
 
 - **Kill**: kill a number of [creatures](creatures.md) of one kind, or of any kind of one
   [sort](#sorts-of-creatures), sometimes in a particular place ("Kill 5 giant rats in
-  Cealdhlāw."). Only creatures you kill yourself count: with a weapon, a
+  Cealdhlāw."). Only creatures you kill yourself count, but for the
+  [named monsters of a sort](#sorts-of-creatures): with a weapon, a
   [shot](ranged.md#shooting-and-throwing), a [throw](ranged.md#shooting-and-throwing), or a wound
   you gave them that [bleeds them to death](status-effects.md#bleeding). One killed by someone
   else, or by a [trap](traps.md), does not count. Kills you made before you were given the quest
@@ -101,6 +102,8 @@ the +2; the quest stays done.
 Some kill quests ask for a whole **sort** of creature: "Kill 100 goblins: goblins, goblin
 archers, and goblin chiefs." Any creature of a kind that is of that sort counts, wherever you
 kill it. Every level, every dungeon, and the overworld all add up, unless the quest names a place.
+A named monster of the sort counts by its death, whoever or whatever killed it. If the quest names
+a place, though, a named monster counts only when you kill it yourself, there.
 
 The quest says which kinds count. The table below lists every sort, by the word the game's data
 gives it, and the kinds of it. A sort is one of a creature's [traits](creature-traits.md).
@@ -132,7 +135,7 @@ The pool is one of:
 
 - **a creature** of the kinds that live in some [dungeons](dungeons.md), never a named monster.
   Only the dungeons you can get into when you are given the quest count: a dungeon whose way in is
-  still hidden from you is left out;
+  still hidden from you is left out, and so is a kind too strong or too weak for every floor there;
 - **a sort of creature** from a list, one with a kind living in such a dungeon;
 - **a thing** of one [class](objects.md#item-classes), such as the [scrolls](scrolls.md) you can
   find lying about;
@@ -203,6 +206,10 @@ The log is page 6 of the [info screens](the-screen.md#info-pages). `1` to `8`, `
 [inventory](objects.md#your-pack), the [equipment](equipment.md), your [skills](skills.md) (with
 your weapon skills and styles), the [Magic page](schools.md#the-magic-page), your
 [talents](talents.md), and [your story](background.md#when-it-is-told).
+
+One entry is no quest and has no giver: "The Profane's claim", if a [thirteenth profane
+gift](profane-gifts.md#the-thirteenth-gift) has doomed you. It counts down the days and hours you
+have left, and nothing removes it.
 
 A quest stays in the log until you have done it. Quests cannot be given up, and there is no limit
 on how many you may be on at once. Opening the log takes no time.

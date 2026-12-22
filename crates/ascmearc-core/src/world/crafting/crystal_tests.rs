@@ -7,16 +7,16 @@
 
 use crate::action::{Meal, parse_actions};
 use crate::alignment::Score;
-use crate::content::{ObjectId, Rarity};
-use crate::magic::{Affix, Magic};
+use crate::content::Rarity;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
-    CONTENT as FIXTURE, Scene, plain_marks, said_text as said, scene, texts,
+    CONTENT as FIXTURE, Scene, carried, gives, magic_item, object, pack_names, plain_marks,
+    refuses, scene, texts, times_said,
 };
-use crate::world::crafting::rigged::{natural_for, rig_naturals};
+use crate::world::crafting::rigged::{bare, natural_for, rig_naturals};
 use crate::world::*;
 
 const ROOM: &str = "\
@@ -37,35 +37,10 @@ fn place() -> Scene {
 /// A human commoner alone in a room, carrying nothing, every score 10, `seed` their fate.
 fn world(seed: u64) -> World {
     let mut w = place().seed(seed).world();
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
-    me.rare_mut().alignment = Some(Score::new(0));
+    bare(&mut w);
+    w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    w.player_mut().rare_mut().alignment = Some(Score::new(0));
     w
-}
-
-fn object(w: &World, id: &str) -> ObjectId {
-    w.content.object_id(id).expect(id)
-}
-
-fn give(w: &mut World, id: &str, count: u32) {
-    let content = w.content.clone();
-    let stack = Stack::new(object(w, id), count);
-    w.edit_player().inventory.push(stack, &content);
-}
-
-fn count(w: &World, id: &str) -> u32 {
-    let o = object(w, id);
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == o)
-        .map(|s| s.count)
-        .sum()
 }
 
 fn enchanting(w: &World) -> SkillId {
@@ -80,7 +55,7 @@ fn eat(w: &mut World, at: usize) {
 fn a_crystal_consumed_gives_mana_to_the_maximum_willpower_marks_and_a_step_toward_evil() {
     let mut w = world(1);
     plain_marks(&mut w);
-    give(&mut w, "crystal_red", 2);
+    gives(&mut w, "crystal_red", 2);
     w.edit_player().mana_base = 10;
     let max = w.state.player().max_mana();
     assert!(max > 6, "room for the crystal's mana: {max}");
@@ -91,10 +66,10 @@ fn a_crystal_consumed_gives_mana_to_the_maximum_willpower_marks_and_a_step_towar
     let before = w.state.time;
     eat(&mut w, 0);
     assert!(
-        said(
+        times_said(
             &w,
             "You crush the red crystal and drink what is in it. Something of it stays."
-        ),
+        ) > 0,
         "{:?}",
         texts(&w)
     );
@@ -105,12 +80,12 @@ fn a_crystal_consumed_gives_mana_to_the_maximum_willpower_marks_and_a_step_towar
         marks + i32::from(per)
     );
     assert_eq!(w.state.player().rare().alignment, Some(Score::new(-20)));
-    assert_eq!(count(&w, "crystal_red"), 1);
+    assert_eq!(carried(&w, "crystal_red"), 1);
     // Never past the maximum, never refused for a full pool; the last one leaves the pack.
     w.player_mut().mana = max - 2;
     eat(&mut w, 0);
     assert_eq!(w.state.player().mana, max);
-    assert_eq!(count(&w, "crystal_red"), 0);
+    assert_eq!(carried(&w, "crystal_red"), 0);
     assert!(w.state.player().inventory.is_empty());
 }
 
@@ -129,10 +104,10 @@ fn a_crystal_is_consumed_from_the_floor_too() {
     assert_eq!(on_floor(&w), 2);
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert!(
-        said(
+        times_said(
             &w,
             "You crush the blue crystal and drink what is in it. Something of it stays."
-        ),
+        ) > 0,
         "{:?}",
         texts(&w)
     );
@@ -142,7 +117,7 @@ fn a_crystal_is_consumed_from_the_floor_too() {
 #[test]
 fn the_step_toward_evil_diminishes_for_the_wicked() {
     let mut w = world(2);
-    give(&mut w, "crystal_black", 1);
+    gives(&mut w, "crystal_black", 1);
     w.player_mut().rare_mut().alignment = Some(Score::new(-900));
     eat(&mut w, 0);
     let after = w.state.player().rare().alignment.expect("score").value();
@@ -152,9 +127,9 @@ fn the_step_toward_evil_diminishes_for_the_wicked() {
 #[test]
 fn the_rare_materials_are_no_crystals_and_are_not_consumed() {
     let mut w = world(3);
-    give(&mut w, "heart_crystal", 1);
-    give(&mut w, "soul_fetter", 1);
-    give(&mut w, "crystal_gold", 1);
+    gives(&mut w, "heart_crystal", 1);
+    gives(&mut w, "soul_fetter", 1);
+    gives(&mut w, "crystal_gold", 1);
     let crystal: Vec<bool> = {
         let view = w.perception();
         (view.inventory().iter())
@@ -166,16 +141,15 @@ fn the_rare_materials_are_no_crystals_and_are_not_consumed() {
         [false, false, true],
         "the Consume list offers the gold alone"
     );
-    let before = w.state.time;
-    eat(&mut w, 0);
-    eat(&mut w, 1);
-    eat(&mut w, 7);
-    assert_eq!(w.state.time, before);
-    assert!(said(&w, "You carry no such thing."), "{:?}", texts(&w));
-    let refused = (texts(&w).iter())
-        .filter(|t| t.starts_with("You cannot consume"))
-        .count();
-    assert_eq!(refused, 2, "{:?}", texts(&w));
+    let named = pack_names(&w);
+    for (at, name) in ["a", "b"].into_iter().zip(&named) {
+        refuses(
+            &mut w,
+            format!("eat:{at}"),
+            &format!("You cannot consume {name}."),
+        );
+    }
+    refuses(&mut w, "eat:h", "You carry no such thing.");
     assert_eq!(w.state.player().rare().alignment, Some(Score::new(0)));
 }
 
@@ -192,37 +166,16 @@ fn eating_a_crystal_replays() {
     let at = (w.state.player().inventory.iter())
         .position(|s| s.object == object(&w, "crystal_blue"))
         .expect("picked up");
-    assert_eq!(count(&w, "crystal_blue"), 2, "{start}");
+    assert_eq!(carried(&w, "crystal_blue"), 2, "{start}");
     let text = crate::action::position_text(at);
     for action in parse_actions(&format!("eat:{text} wait eat:{text}")).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert_eq!(count(&w, "crystal_blue"), 0, "{:?}", texts(&w));
+    assert_eq!(carried(&w, "crystal_blue"), 0, "{:?}", texts(&w));
     let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
     assert_eq!(divergence, None);
     assert_eq!(verified.state_hash(), w.state_hash());
-}
-
-/// A steel long sword of `rarity` at item level `level` with these affixes (id, tier).
-fn sword(w: &World, rarity: Rarity, level: u8, affixes: &[(&str, u8)], known: bool) -> Stack {
-    let magic = Magic {
-        rarity,
-        level,
-        affixes: (affixes.iter())
-            .map(|&(id, tier)| Affix {
-                id: id.into(),
-                tier,
-                value: 1,
-            })
-            .collect(),
-        name: (rarity == Rarity::Rare).then(|| "Grim Bite".into()),
-        identified: known,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    Stack::with_magic(object(w, "long_sword"), 1, magic)
 }
 
 /// Salvages what `make` makes with fate `seed`, Enchanting at `skill`, and `rig` rigging the
@@ -280,7 +233,7 @@ fn salvage_flaming_bear(known: bool, margins: [i32; 2]) -> World {
     salvage(
         0,
         None,
-        |w| sword(w, Rarity::Magic, 5, &affixes, known),
+        |w| magic_item(w, "long_sword", (Rarity::Magic, 5), &affixes, known),
         |w, s| rig_affixes(w, s, margins),
     )
 }
@@ -290,30 +243,46 @@ fn an_affix_whose_check_is_made_is_a_crystal_of_its_colour() {
     let w = salvage_flaming_bear(true, [0, -1]);
     let all = texts(&w);
     assert!(
-        said(&w, "You take the Flaming long sword of the Bear apart."),
+        times_said(&w, "You take the Flaming long sword of the Bear apart.") > 0,
         "{all:?}"
     );
     assert!(
-        said(&w, "You catch its Flaming magic in a red crystal."),
+        times_said(&w, "You catch its Flaming magic in a red crystal.") > 0,
         "{all:?}"
     );
     assert!(
-        said(&w, "Its magic of the Bear goes out unread."),
+        times_said(&w, "Its magic of the Bear goes out unread.") > 0,
         "{all:?}"
     );
-    assert_eq!(count(&w, "crystal_red"), 1);
+    assert_eq!(carried(&w, "crystal_red"), 1);
+}
+
+/// A stack holds one magic, enchanted whole for one crystal: it is salvaged whole for one check.
+#[test]
+fn a_magic_stack_is_salvaged_whole_for_one_crystal() {
+    let arrows = |w: &World| {
+        let mut arrows = magic_item(w, "arrow", (Rarity::Magic, 5), &[("flaming", 1)], true);
+        arrows.count = 20;
+        arrows
+    };
+    let w = salvage(0, None, arrows, |w, s| rig_affixes(w, s, [0]));
+    assert_eq!(carried(&w, "arrow"), 0, "{:?}", texts(&w));
+    assert_eq!(carried(&w, "crystal_red"), 1, "{:?}", texts(&w));
 }
 
 #[test]
 fn an_affix_whose_check_fails_goes_out_unread() {
     let w = salvage_flaming_bear(true, [-1, 0]);
     let all = texts(&w);
-    assert!(said(&w, "Its Flaming magic goes out unread."), "{all:?}");
     assert!(
-        said(&w, "You catch its magic of the Bear in a red crystal."),
+        times_said(&w, "Its Flaming magic goes out unread.") > 0,
         "{all:?}"
     );
-    assert_eq!(count(&w, "crystal_red"), 1);
+    assert!(
+        times_said(&w, "You catch its magic of the Bear in a red crystal.") > 0,
+        "{all:?}"
+    );
+    assert_eq!(carried(&w, "crystal_red"), 1);
 }
 
 /// Unidentified, the same checks catch the same crystals, and the lines name nothing.
@@ -322,25 +291,31 @@ fn unidentified_magic_caught_gives_its_crystals_unnamed() {
     let w = salvage_flaming_bear(false, [0, 0]);
     let all = texts(&w);
     assert!(
-        said(&w, "You catch some of its magic in a red crystal."),
+        times_said(&w, "You catch some of its magic in a red crystal.") > 0,
         "{all:?}"
     );
-    assert!(!said(&w, "Some of its magic goes out unread."), "{all:?}");
+    assert!(
+        times_said(&w, "Some of its magic goes out unread.") == 0,
+        "{all:?}"
+    );
     assert!(
         !all.iter()
             .any(|t| t.contains("Flaming") || t.contains("Bear")),
         "nothing named: {all:?}"
     );
-    assert_eq!(count(&w, "crystal_red"), 2);
+    assert_eq!(carried(&w, "crystal_red"), 2);
 }
 
 #[test]
 fn unidentified_magic_lost_goes_out_unnamed() {
     let w = salvage_flaming_bear(false, [-1, -1]);
     let all = texts(&w);
-    assert!(said(&w, "Some of its magic goes out unread."), "{all:?}");
     assert!(
-        !said(&w, "You catch some of its magic in a red crystal."),
+        times_said(&w, "Some of its magic goes out unread.") > 0,
+        "{all:?}"
+    );
+    assert!(
+        times_said(&w, "You catch some of its magic in a red crystal.") == 0,
         "{all:?}"
     );
     assert!(
@@ -348,7 +323,7 @@ fn unidentified_magic_lost_goes_out_unnamed() {
             .any(|t| t.contains("Flaming") || t.contains("Bear")),
         "nothing named: {all:?}"
     );
-    assert_eq!(count(&w, "crystal_red"), 0);
+    assert_eq!(carried(&w, "crystal_red"), 0);
 }
 
 #[test]
@@ -356,7 +331,7 @@ fn a_salvage_with_affix_checks_marks_the_trained_enchanter() {
     let w = salvage(
         9,
         Some(10),
-        |w| sword(w, Rarity::Magic, 5, &[("flaming", 2)], true),
+        |w| magic_item(w, "long_sword", (Rarity::Magic, 5), &[("flaming", 2)], true),
         |_, _| {},
     );
     let s = enchanting(&w);
@@ -370,7 +345,7 @@ fn salvage_rare(level: u8, comes: bool) -> World {
     salvage(
         0,
         None,
-        |w| sword(w, Rarity::Rare, level, &affixes, true),
+        |w| magic_item(w, "long_sword", (Rarity::Rare, level), &affixes, true),
         |w, _| {
             let rare = w.content.crystals().rare.clone();
             let label = "crystal/rare_salvage/player";
@@ -385,7 +360,7 @@ fn salvage_rare(level: u8, comes: bool) -> World {
 
 /// The rare materials left, counted.
 fn rare_left(w: &World) -> u32 {
-    count(w, "heart_crystal") + count(w, "soul_fetter")
+    carried(w, "heart_crystal") + carried(w, "soul_fetter")
 }
 
 #[test]
@@ -394,7 +369,7 @@ fn a_rare_of_the_salvage_level_leaves_a_rare_material_when_its_chance_comes_up()
     assert_eq!(level, 20);
     let w = salvage_rare(level, true);
     let first = FIXTURE.crystals().rare.materials[0];
-    assert_eq!(count(&w, &FIXTURE.object(first).id), 1);
+    assert_eq!(carried(&w, &FIXTURE.object(first).id), 1);
     assert_eq!(rare_left(&w), 1);
 }
 

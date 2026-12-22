@@ -24,12 +24,12 @@
 //! behind): "You will not see the wolf again."
 //!
 //! **Paid**: a level is worth its arrival's experience once. Here "a level" is a depth: only a
-//! floor deeper than any reached before pays ([`EndlessFloors::pays`]), or going up and down one
+//! floor deeper than any reached before pays ([`place_and_depth`]), or going up and down one
 //! staircase, which always arrives on the way back, would pay for every step.
 //!
 //! **A Pit's floors** (`hellegeat@S:N`) are forgotten and paid the same way
-//! ([`Content::is_endless_floor`] is true of them), `deepest` kept per Pit (`hellegeat@S`, the
-//! parsed branch), so each Pit pays its floors once. They are not made from the `endless/<n>`
+//! ([`Content::is_endless_floor`] is true of them), each Pit a place of its own (`hellegeat@S`,
+//! the parsed branch), so each pays its floors once. They are not made from the `endless/<n>`
 //! stream: a Pit's floor is a pure function of the run seed and its id, the same each time it is
 //! made, and the count of floors made does not go on.
 
@@ -39,7 +39,6 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::world::{ActorId, World, WorldState};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 
 /// The seed of level `id` for a run of `seed`, `made` floors made so far: a floor of an endless
 /// branch's own (the module docs), the run's for every other level.
@@ -56,33 +55,24 @@ pub(in crate::world) fn floor_seed(content: &Content, seed: u64, id: &str, made:
 pub struct EndlessFloors {
     /// Floors of endless branches made so far in the run: the next floor's stream.
     made: u32,
-    /// The deepest floor reached, by branch (a Pit's by `branch@S`).
-    deepest: BTreeMap<String, u32>,
 }
 
 impl EndlessFloors {
-    /// Floor `id` has been made: the count goes on, and its depth may be the deepest yet.
+    /// Floor `id` has been made: the count goes on.
     pub(super) fn made(&mut self, content: &Content, id: &str) {
-        if !content.is_endless_floor(id) {
-            return;
-        }
-        if !content.is_portal_floor(id) {
+        if content.is_endless_floor(id) && !content.is_portal_floor(id) {
             self.made = self.made.saturating_add(1);
         }
-        if let Some((branch, depth)) = parse_branch_level(id) {
-            let deepest = self.deepest.entry(branch.to_string()).or_default();
-            *deepest = depth.max(*deepest);
-        }
     }
+}
 
-    /// Whether arriving on level `id`, not there yet, pays as a first arrival: any level but a
-    /// floor of an endless branch no deeper than it has been.
-    pub(in crate::world) fn pays(&self, content: &Content, id: &str) -> bool {
-        match parse_branch_level(id).filter(|_| content.is_endless_floor(id)) {
-            Some((branch, depth)) => depth > self.deepest.get(branch).copied().unwrap_or(0),
-            None => true,
-        }
-    }
+/// The place level `id` is remembered as, once arrived in, and how deep in it that is: an endless
+/// branch (or a Pit) is one place, known down to the deepest floor reached; any other level is
+/// its own, at depth 1.
+pub(in crate::world) fn place_and_depth<'a>(content: &Content, id: &'a str) -> (&'a str, u32) {
+    parse_branch_level(id)
+        .filter(|_| content.is_endless_floor(id))
+        .unwrap_or((id, 1))
 }
 
 impl WorldState {
@@ -129,10 +119,10 @@ impl World {
                 continue;
             };
             self.state.wares.remove(&actor.id);
-            let def = self.content.creature(actor.creature);
+            let def = self.content.creature(actor.true_type());
             // A wanted one counts as slain and stays met; any other may come again
             // (`forgotten.rs`).
-            if def.unique && super::forgotten::wanted(self.view(), actor.creature) {
+            if def.unique && super::forgotten::wanted(self.view(), actor.true_type()) {
                 self.state.quests.slay(&def.id);
             } else if def.unique {
                 self.state.progress.uniques.remove(&def.id);

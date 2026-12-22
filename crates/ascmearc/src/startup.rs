@@ -11,13 +11,11 @@
 
 use crate::cli::Args;
 use crate::client::{Client, Start};
-use crate::game::Game;
+use crate::game::{Game, GameContent};
 use crate::input::Bindings;
 use crate::settings::{Settings, SettingsStore};
 use crate::{game, graveyard, logging, paths, settings, ui};
-use ascmearc_core::content::Content;
-use ascmearc_core::lang::Arg;
-use std::sync::Arc;
+use ascmearc_core::lang::{Arg, Msg};
 
 /// The start failed, and the player was told why: the binary exits with an error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,11 +88,12 @@ pub fn file_command(args: &Args) -> Option<Result<(), Failed>> {
 /// What was loaded before there is a client or a log: the content, the settings, the keys,
 /// and the run the command line asks for.
 pub struct Prepared {
-    content: Arc<Content>,
+    content: GameContent,
     settings_store: SettingsStore,
     settings: Settings,
     bindings: Bindings,
-    notice: Option<String>,
+    /// Why the mods turned on could not be used.
+    modless: Option<Msg>,
     run: Option<Game>,
 }
 
@@ -120,25 +119,25 @@ pub fn locate(args: &Args) {
 pub fn prepare(args: &Args) -> Result<Prepared, Failed> {
     logging::maybe_crash_test();
     let (settings_store, settings, bindings) = settings::load_for(args);
-    let (content, notice) = game::load_content(args, &settings).map_err(failed)?;
+    let (content, modless) = game::load_content(args, &settings).map_err(failed)?;
     // A score's warnings never stop it (docs/design/music.md §4.1): they go to the log.
-    for warning in content.music().warnings() {
+    for warning in content.2.warnings() {
         logging::warn_early(warning.clone());
     }
-    settings::check_language(args, &settings, &content).map_err(failed)?;
+    settings::check_language(args, &settings, &content.0).map_err(failed)?;
     // Flags that name what to run skip the menu; otherwise the game starts when the player picks.
     // The main menu and `--screen` are opened at startup (`ui::screens`).
     let run = if args.starts_in_menu() {
         None
     } else {
-        Some(Game::start(args, content.clone()).map_err(failed)?)
+        Some(Game::start(args, content.0.clone()).map_err(failed)?)
     };
     Ok(Prepared {
         content,
         settings_store,
         settings,
         bindings,
-        notice,
+        modless,
         run,
     })
 }
@@ -148,18 +147,22 @@ impl Prepared {
     pub fn start(self, args: &Args) -> Client {
         let graveyard = graveyard::GraveyardStore::from_args(args);
         // The UI's words come from the content too (`ui/text.rs`), in the language chosen.
-        ui::text::use_content(self.content.clone());
+        ui::text::use_content(self.content.0.clone());
         ui::text::use_language(&self.settings.language);
         // Settings that could not be read turn no mods on, so there is never a notice of both.
         let unread = (self.settings_store.notice.as_ref())
             .map(|(text, file)| ui::text::ui_with(*text, &[("file", Arg::text(file.as_str()))]));
+        let modless = (self.modless).map(|why| {
+            let why = ("why", Arg::text(ui::text::ui_msg(why)));
+            ui::text::ui_with(ui::text::mods_screen::MODLESS, &[why])
+        });
         let start = Start {
             content: self.content,
             settings_store: self.settings_store,
             settings: self.settings,
             bindings: self.bindings,
             graveyard,
-            notice: unread.or(self.notice),
+            notice: unread.or(modless),
             run: self.run,
         };
         Client::new(args, start)

@@ -19,13 +19,14 @@
 //! **What its blow or shot does beyond a plain one** is set on its profile (a sure critical,
 //! Protection ignored, the dice twice, a sweep's to-hit), or, where the profile cannot carry it,
 //! on the transient [`Technique`] read where the attack is resolved (False lead's Defence categories,
-//! `fight.rs::resolve`; Piercing shot's flight, `shoot.rs::fly`) and cleared after it. Creatures
+//! `blow.rs::resolve`; Piercing shot's flight, `shoot.rs::fly`) and cleared after it. Creatures
 //! use no actives. Deciding never draws: the blows draw as any blow does.
 
 use super::knockback::Knock;
+use super::melee::{Leaves, MeleeAttack, MeleeBlow};
 use crate::ability::Ability;
 use crate::action::{AttackKind, Event};
-use crate::combat::{Blow, Profile, Target};
+use crate::combat::{Profile, Target};
 use crate::content::Effect as ItemEffect;
 use crate::content::Trap;
 use crate::content::{
@@ -36,7 +37,7 @@ use crate::dice::{Dice, Roll};
 use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
 use crate::msg;
-use crate::world::{Actor, ActorId, AttackSkills, Spent, World};
+use crate::world::{Actor, ActorId, Spent, World};
 
 /// Why one driven back was not moved ([`World::drive_step`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -227,44 +228,38 @@ impl World {
         if let WeaponDoes::Knockback { bash: true, .. } = effect {
             return self.rush(id, effect, dir, events);
         }
-        let (target, seen, beside) = match effect {
-            WeaponDoes::ReachBlow { reach } => match self.reach_toward(dir, reach) {
-                Some(found) => found,
-                None => return Spent::Nothing,
-            },
-            _ => match self.hostile_toward(dir) {
-                Some((target, seen)) => (target, seen, true),
-                None => return Spent::Nothing,
-            },
+        let found = match effect {
+            WeaponDoes::ReachBlow { reach } => self.reach_toward(dir, reach),
+            _ => (self.hostile_toward(dir)).map(|(target, seen)| (target, seen, true)),
+        };
+        let (target, seen, beside) = match found {
+            Ok(found) => found,
+            Err(why) => return self.refuse(why),
         };
         let me = self.state.player();
         let melee = me.attack_skills(&content, AttackKind::Melee, None);
         let with = me.weapon_item(&content);
         let base = self.attack_price(player, ActionKind::Melee, with, melee);
-        let mut profile = me.melee(&content);
-        match effect {
-            WeaponDoes::SureCritical => profile.sure_critical = true,
-            WeaponDoes::IgnoreProtection => profile.penetration = ALL_PROTECTION,
-            WeaponDoes::DoubleDice { to_hit } => {
-                profile.damage = twice(profile.damage);
-                profile.to_hit += to_hit;
-            }
-            WeaponDoes::IgnoreDefence { categories } => self.action.technique.ignores = categories,
-            _ => {}
+        let profile = technique_profile(effect, me.melee(&content));
+        if let WeaponDoes::IgnoreDefence { categories } = effect {
+            self.action.technique.ignores = categories;
         }
         self.pay_active(id, events);
         // A sure critical on a thing without vitals is one less, and may come to ×1 (`ambush.rs`).
-        let plain = self.no_vital_spot_for(target, profile.crit);
-        let blow = self.player_blow_with(target, seen, profile, events);
-        if effect == WeaponDoes::SureCritical {
-            self.no_vital_spot(plain, blow);
-        }
+        let plain =
+            effect == WeaponDoes::SureCritical && self.no_vital_spot_for(target, profile.crit);
+        let first = MeleeBlow::of(self.state.player(), None, profile, &content);
+        let attack = MeleeAttack {
+            leaves: if plain {
+                Leaves::NoVitals
+            } else {
+                Leaves::Nothing
+            },
+            answered: beside,
+            ..MeleeAttack::single(player, target, seen, first)
+        };
+        let blow = self.melee_attack(attack, events);
         self.action.technique = Technique::default();
-        // A blow over a pace between brings no free blows of the end of an attack: the foe
-        // stands too far to riposte, and nobody beside to cleave on to.
-        if beside {
-            self.after_attack(player, target, super::free_blow::parried(blow), events);
-        }
         if let Some(knock) = Knock::of(effect) {
             self.knock_back(target, dir, blow, knock, events);
         }
@@ -287,16 +282,17 @@ impl World {
             self.say(msg::combat::NO_SHIELD_TO_BASH);
             return Spent::Nothing;
         };
-        let Some((target, seen)) = self.hostile_toward(dir) else {
-            return Spent::Nothing;
+        let (target, seen) = match self.hostile_toward(dir) {
+            Ok(found) => found,
+            Err(why) => return self.refuse(why),
         };
         let me = self.state.player();
         let skills = me.attack_skills(&content, AttackKind::Melee, Some(shield));
         let with = me.shield_item(&content);
         let base = self.attack_price(player, ActionKind::Melee, with, skills);
         self.pay_active(id, events);
-        let blow = self.strike_with(target, seen, (Some(shield), profile, skills), events);
-        self.after_attack(player, target, super::free_blow::parried(blow), events);
+        let bash = MeleeBlow::of(self.state.player(), Some(shield), profile, &content);
+        let blow = self.melee_attack(MeleeAttack::single(player, target, seen, bash), events);
         if let Some(knock) = Knock::of(effect) {
             self.knock_back(target, dir, blow, knock, events);
         }
@@ -304,69 +300,24 @@ impl World {
         Spent::Turn(self.active_price(id, base))
     }
 
-    /// The player strikes `target` in melee with `profile` made `with` the shield, the off
-    /// hand's weapon, or not, drawing on `skills`, said as such a blow is.
-    fn strike_with(
-        &mut self,
-        target: ActorId,
-        seen: bool,
-        (with, profile, skills): (Option<crate::content::ObjectId>, Profile, AttackSkills),
-        events: &mut Vec<Event>,
-    ) -> Option<Blow> {
-        let words = move |me: &Actor, content: &Content, damage| {
-            super::fight::Words::of(me, AttackKind::Melee, with, damage, content)
-        };
-        self.player_strikes(
-            target,
-            seen,
-            (with, profile, skills),
-            (&words, true),
-            events,
-        )
-    }
-
     /// Lunge's target: the first one along `dir` from the player within `reach` cells, the cells
     /// before it empty of actors and passable; with whether it is seen and stands beside them.
-    /// `None` (said) when there is nobody there, the way is blocked, or the first one met is no
-    /// foe.
-    fn reach_toward(&mut self, dir: Dir, reach: u8) -> Option<(ActorId, bool, bool)> {
+    /// Else why not: nobody there, the way blocked, or the first one met no foe.
+    fn reach_toward(&self, dir: Dir, reach: u8) -> Result<(ActorId, bool, bool), Msg> {
+        let level = self.state.current();
         let mut cell = self.player_pos();
         for pace in 1..=reach {
             cell = cell.step(dir);
-            let level = self.state.current();
-            if (self.state.actor_at(&level.record.id, cell)).is_some() {
-                return if pace == 1 {
-                    self.hostile_toward(dir).map(|(t, seen)| (t, seen, true))
-                } else {
-                    self.hostile_at(cell).map(|(t, seen)| (t, seen, false))
-                };
+            if self.state.actor_at(&level.record.id, cell).is_some() {
+                let (target, seen) = self.foe_at(cell)?;
+                return Ok((target, seen, pace == 1));
             }
             // A lunge is no step: nothing is sprung on the way, but it needs room.
             if !level.is_walkable(&self.content, cell) {
-                self.say(msg::combat::NO_ROOM_TO_LUNGE);
-                return None;
+                return Err(msg::combat::NO_ROOM_TO_LUNGE.into());
             }
         }
-        self.say(msg::combat::NOBODY_THERE);
-        None
-    }
-
-    /// The hostile at `cell` and whether the player sees it; `None` (said) when the one there
-    /// is no foe.
-    fn hostile_at(&mut self, cell: Pos) -> Option<(ActorId, bool)> {
-        let level = &self.state.current().record.id;
-        let (target, creature) = (self.state.actor_at(level, cell)).map(|a| (a.id, a.creature))?;
-        let seen = self.perception.sees_actors_at(cell);
-        if !self.may_strike(self.state.player, target) {
-            self.say(if seen {
-                let them = super::fight::creature(self.content.creature(creature));
-                Msg::new(msg::combat::NO_QUARREL).role("target", them)
-            } else {
-                msg::combat::IN_THE_WAY.into()
-            });
-            return None;
-        }
-        Some((target, seen))
+        Err(msg::combat::NOBODY_THERE.into())
     }
 
     /// `target` moves a cell along `dir`, if that cell is free (walkable, no trap, no ice, nobody
@@ -515,19 +466,17 @@ impl World {
             }
             let me = self.state.player();
             let off = (i % 2 == 1).then(|| me.off_hand_blow(&content)).flatten();
-            let blow = match off {
-                Some((blade, mut profile)) => {
-                    profile.to_hit += to_hit;
-                    let skills = me.attack_skills(&content, AttackKind::Melee, Some(blade));
-                    self.strike_with(target, seen, (Some(blade), profile, skills), events)
-                }
-                None => {
-                    let mut profile = me.melee(&content);
-                    profile.to_hit += to_hit;
-                    self.strike_with(target, seen, (None, profile, melee), events)
-                }
+            let (blade, mut profile) = match off {
+                Some((blade, profile)) => (Some(blade), profile),
+                None => (None, me.melee(&content)),
             };
-            self.after_attack(player, target, super::free_blow::parried(blow), events);
+            profile.to_hit += to_hit;
+            let mut blow = MeleeBlow::of(me, blade, profile, &content);
+            if blade.is_none() {
+                // The main hand's skills are those the sweep began with, its weapon lost or not.
+                blow.skills = melee;
+            }
+            self.melee_attack(MeleeAttack::single(player, target, seen, blow), events);
         }
     }
 
@@ -559,7 +508,10 @@ impl World {
             return Spent::Nothing;
         };
         let range = me.launcher_range(&content).unwrap_or(1);
-        if !self.may_loose(item) || !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {
+        if let Err(why) = self.may_loose(item) {
+            return self.refuse(why);
+        }
+        if !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {
             return Spent::Nothing;
         }
         if effect == WeaponDoes::IgnoreProtection {
@@ -619,8 +571,8 @@ impl World {
 
     /// The side of a target the player's attack strikes, without the Defence categories False lead
     /// ignores (each positive bonus there taken away), which this attack takes: the one place
-    /// [`Technique::ignores`] is read (`fight.rs::resolve`).
-    pub(super) fn misled(&mut self, attacker: ActorId, target: Target) -> Target {
+    /// [`Technique::ignores`] is read (`blow.rs::resolve`).
+    pub(super) fn take_false_lead(&mut self, attacker: ActorId, target: Target) -> Target {
         if attacker != self.state.player || self.action.technique.ignores == Categories::default() {
             return target;
         }
@@ -630,8 +582,28 @@ impl World {
 
     /// Whether the shot `shooter` looses flies on past the first it hits (Piercing shot): the one
     /// place [`Technique::pierce`] is read (`shoot.rs::fly`), which this shot takes.
-    pub(super) fn pierces(&mut self, shooter: ActorId) -> bool {
+    pub(super) fn take_pierce(&mut self, shooter: ActorId) -> bool {
         shooter == self.state.player && std::mem::take(&mut self.action.technique.pierce)
+    }
+}
+
+/// `plain`, a blow's profile, as the active that does `effect` strikes it.
+pub(super) fn technique_profile(effect: WeaponDoes, plain: Profile) -> Profile {
+    match effect {
+        WeaponDoes::SureCritical => Profile {
+            sure_critical: true,
+            ..plain
+        },
+        WeaponDoes::IgnoreProtection => Profile {
+            penetration: ALL_PROTECTION,
+            ..plain
+        },
+        WeaponDoes::DoubleDice { to_hit } => Profile {
+            damage: twice(plain.damage),
+            to_hit: plain.to_hit + to_hit,
+            ..plain
+        },
+        _ => plain,
     }
 }
 

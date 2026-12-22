@@ -25,7 +25,7 @@ use crate::content::{ActionKind, Content, SlotId};
 use crate::geom::Dir;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::world::{ActorId, Spent, World, allies_beside};
 
 fn neck(content: &Content) -> Option<SlotId> {
@@ -83,8 +83,8 @@ impl World {
             self.say(Msg::new(msg::allies::NO_USE_FOR_THAT).role("who", name));
             return Spent::Nothing;
         }
-        if !self.may_loose(item) {
-            return Spent::Nothing;
+        if let Err(why) = self.may_loose(item) {
+            return self.refuse(why);
         }
         let (spent, one) = self.hand_over_one(item, ActionKind::Wear);
         let what = self.lore().phrase(&one);
@@ -143,9 +143,6 @@ impl World {
                 .role("who", name)
                 .role("what", what),
         );
-        let level = self.state.current_mut();
-        let mut pile = level.objects_at(at).to_vec();
-        object::add_to_pile(&mut pile, std::slice::from_ref(&old), &content);
-        level.set_pile(at, pile);
+        self.fall(at, &[old]);
     }
 }

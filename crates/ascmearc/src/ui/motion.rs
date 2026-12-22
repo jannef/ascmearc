@@ -10,9 +10,11 @@
 //! lunges, completed with them; with frozen visual time it shows the moment the freeze names.
 
 use super::flinch::{self, Flinch, Look};
+use super::moments::{self, Moment};
 use super::{camera_origin, map_area};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::looks::Looks;
 use crate::render::console::Console;
 use crate::render::{Effects, VisualTime};
 use ascmearc_core::world::ActorId;
@@ -128,10 +130,11 @@ impl Lunge {
     }
 }
 
-/// The lunges a turn's `events` start at `now`: one for each melee attack (the last per actor).
-fn lunges(events: &[Event], now: f32) -> Vec<Lunge> {
+/// The lunges of a turn's `events`, seen at their `moments` from `now`: one for each melee attack
+/// (an actor's that begin together are one, the last).
+fn lunges(events: &[Event], moments: &[Moment], now: f32) -> Vec<Lunge> {
     let mut lunges: Vec<Lunge> = Vec::new();
-    for event in events {
+    for (event, moment) in events.iter().zip(moments) {
         if let &Event::Attacked {
             attacker,
             kind: AttackKind::Melee,
@@ -140,13 +143,14 @@ fn lunges(events: &[Event], now: f32) -> Vec<Lunge> {
             ..
         } = event
         {
-            lunges.retain(|l| l.actor != attacker);
+            let start = now + moment.begins;
+            lunges.retain(|l| l.actor != attacker || l.start != start);
             let way = Vec2::new((to.x - from.x) as f32, (to.y - from.y) as f32);
             lunges.push(Lunge {
                 actor: attacker,
                 from,
                 reach: way.normalize_or_zero() * LUNGE_REACH,
-                start: now,
+                start,
             });
         }
     }
@@ -215,7 +219,7 @@ impl Motion {
         let lunge = self
             .lunges
             .iter()
-            .find(|l| l.actor == actor && l.from == pos);
+            .rfind(|l| l.actor == actor && l.from == pos && l.start <= time);
         at + lunge.map_or(Vec2::ZERO, |l| l.offset(time))
     }
 
@@ -293,6 +297,7 @@ pub fn camera_split(camera: Vec2, cell: Vec2) -> (IVec2, Vec2) {
 /// (at once when the console was laid out anew, `layout_changed`).
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     console: &Console,
     visual: &VisualTime,
     effects: &Effects,
@@ -318,16 +323,17 @@ pub(super) fn track(
                 Event::ActorMoved { actor, from, to } => actor == player && from.chebyshev(to) > 1,
                 _ => false,
             });
+            let moments = moments::moments(looks, events, true);
             if animate {
                 // Only creatures seen where their last step took them slide.
                 let standing = |id| view.actors().iter().find(|a| a.id == id).map(|a| a.pos);
                 motion.slides = slides(events, now, standing);
-                motion.lunges = lunges(events, now);
+                motion.lunges = lunges(events, &moments, now);
             }
             if effects.motion {
                 // Frozen, the flinches began at visual time 0: the freeze names their moment.
                 let start = if visual.frozen { 0.0 } else { now };
-                motion.flinches = flinch::flinches(events, start);
+                motion.flinches = flinch::flinches(events, &moments, start);
             }
         }
     }
@@ -494,7 +500,7 @@ mod tests {
             attack(5, AttackKind::Spell, (2, 2), (6, 2)),
         ];
         let mut motion = Motion {
-            lunges: lunges(&events, 1.0),
+            lunges: lunges(&events, &[Moment::default(); 3], 1.0),
             ..Motion::default()
         };
         assert_eq!(motion.lunges.len(), 1);
@@ -522,6 +528,17 @@ mod tests {
         );
         motion.complete();
         assert!(motion.lunges.is_empty());
+        // Another's effect between its two blows parts them: it lunges twice.
+        let twice = [events[0].clone(), events[0].clone()];
+        let moments = [0.0, 1.0].map(|begins| Moment {
+            begins,
+            ..Moment::default()
+        });
+        motion.lunges = lunges(&twice, &moments, 1.0);
+        for begun in [1.0, 2.0] {
+            let out = motion.actor_pos(actor, at, begun + LUNGE_CONTACT);
+            assert!(out.x > 4.1, "{out} from {begun}");
+        }
     }
 
     #[test]

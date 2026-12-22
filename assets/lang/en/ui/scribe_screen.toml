@@ -8,9 +8,6 @@
 [about]
 text = "about {time:bare}"
 
-[back]
-text = "Esc back"
-
 # The blank scrolls carried: `n`, how many (at least one).
 [blanks]
 by = "n.number"
@@ -32,14 +29,6 @@ text = "You know no spell to write."
 [title]
 text = "Scribe: which spell?"
 
-# The footer's keys to write: `confirm`, the key that writes the `>` row.
-[write]
-text = "{confirm:bare} write"
-
-# The same with the letter `a`.
-[write_a]
-text = "a or {confirm:bare} write"
-
-# The same with the letters `a` to `last`.
-[write_letters]
-text = "a-{last:bare} or {confirm:bare} write"
+# What choosing a row does, in the footer.
+[verb]
+text = "write"

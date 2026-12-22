@@ -1,5 +1,13 @@
 # The paged list every lettered list of items uses (`crates/ascmearc/src/ui/paged_list.rs`).
 
+[choose]
+of = "7db76b"
+text = "{letters:bare} tai {confirm:bare} {verb:bare}"
+
+[choose_one]
+of = "057fae"
+text = "{confirm:bare} {verb:bare}"
+
 [hint]
 of = "8c5e65"
 text = "{next:bare} {prev:bare} sivu"

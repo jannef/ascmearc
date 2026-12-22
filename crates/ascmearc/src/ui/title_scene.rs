@@ -1,5 +1,5 @@
 //! The title scene: the painting behind the main menu, on the map's own layers
-//! (`assets/data/title.toml`; docs/dev/rendering.md "The title scene").
+//! (`assets/data/looks/title.toml`; docs/dev/rendering.md "The title scene").
 //!
 //! While there is no run, the map's layers are free, and the scene is drawn on them: its wash
 //! (the sky's colour, the air the lights light, the clouds' veil) as the light on the map
@@ -23,6 +23,8 @@ use super::presentation::Shared;
 use crate::client::watch::{Revision, Tracked};
 use crate::frontend::particles::{EMITTER_OVER, EmitterRow, KIND_LIT, KindRow, emitter_flags};
 use crate::game::GameContent;
+use crate::looks::{FramePace, TitleScene};
+use crate::looks::{GraphicsQuality, MaskSet, ParticleKindId};
 use crate::render::color::LinearRgba;
 use crate::render::console::Cell;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
@@ -33,7 +35,6 @@ use crate::render::title::{Moves, Painting};
 use crate::render::{Effects, Rect};
 use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{FramePace, GraphicsQuality, MaskSet, ParticleKindId, TitleScene};
 use ascmearc_shade::CellLight;
 use glam::{IVec2, UVec2, Vec2, Vec3};
 
@@ -145,7 +146,7 @@ pub(super) fn present(
     cover: Option<&Cover>,
 ) -> bool {
     let (layout, effects, visual) = (shared.layout, shared.effects, shared.visual);
-    let scene = content.0.title();
+    let scene = &shared.looks.title;
     if layout.cell.min_element() == 0 {
         return false;
     }
@@ -157,8 +158,7 @@ pub(super) fn present(
     let size = UVec2::new(shared.console.cols(), shared.console.rows()) + 2;
     let origin = layout.origin - cell;
     let lit = size + 2 * MARGIN as u32;
-    let kinds = content.0.particles();
-    let margin = kinds.limits().margin;
+    let margin = shared.looks.particles.limits().margin;
     if redraw {
         let window = layout.window.as_vec2();
         grid.cell = cell;
@@ -236,7 +236,7 @@ pub(super) fn present(
         emitters.clear();
         if effects.particles {
             let placer = Placer {
-                kinds,
+                looks: shared.looks,
                 palette: settings.palette,
             };
             let at = Place {
@@ -261,7 +261,7 @@ pub(super) fn present(
         dabs.clear();
         // Shape light: the painted glyphs lit by their shapes, by the wash's light (the
         // host reads it where each glyph is).
-        let tilt = content.0.shape_light().title;
+        let tilt = shared.looks.shape_light.title;
         painting.draw(scene, now, moves, |mark| {
             let rgb = mark.rgb.min(Vec3::splat(most));
             let color = LinearRgba::new(rgb.x, rgb.y, rgb.z, mark.alpha);
@@ -329,7 +329,7 @@ fn emit(
     let down = Vec2::new(0.0, easel.span / PARTICLE_CELLS / at.cell.x);
     let row = |kind: ParticleKindId, salt: u64, n: usize, cell: Vec2, pixel: Vec2| {
         let mut row = placer.of_kind(kind, true, key(scene.seed ^ salt, n), cell);
-        let k = placer.kinds.kind(kind);
+        let k = placer.kinds().kind(kind);
         if k.lit && k.glow == 0.0 {
             let rgb = painting.light_at(scene, pixel, time, moves);
             row.tint = [rgb.x, rgb.y, rgb.z, 0.0];
@@ -383,8 +383,8 @@ mod tests {
     /// dabs pushed are the same.
     #[test]
     fn the_shaped_dabs_are_the_same_under_another_light() {
-        let content = Tracked::new(GameContent(crate::test_support::CONTENT.clone()));
-        assert!(content.0.shape_light().title > 0.0, "the title is shaped");
+        let content = Tracked::new(crate::test_support::GAME.clone());
+        assert!(content.3.shape_light.title > 0.0, "the title is shaped");
         let settings = Settings::default();
         let mut console = Console::default();
         console.resize(40, 12);
@@ -413,6 +413,7 @@ mod tests {
             light_mode: Default::default(),
             creature_shadows: false,
             corner_shadows: false,
+            looks: &content.3,
         };
         let (mut grid, mut light) = (MapGrid::default(), VisualLight::default());
         let (mut free, mut particles) = (FreeGlyphs::default(), Layer::default());
@@ -441,13 +442,11 @@ mod tests {
     }
 
     fn shipped() -> TitleScene {
-        let content = crate::test_support::CONTENT.clone();
-        content.title().clone()
+        crate::test_support::GAME.3.title.clone()
     }
 
     fn shipped_pace() -> FramePace {
-        let content = crate::test_support::CONTENT.clone();
-        *content.pace()
+        crate::test_support::GAME.3.pace
     }
 
     /// The shipped scene with its `low` dabs set to `dabs`, and a frame pace whose `low` frames

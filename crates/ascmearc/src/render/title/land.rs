@@ -3,7 +3,7 @@
 
 use super::easel::{Easel, lin};
 use super::noise::{folds, smooth};
-use ascmearc_core::content::{TitleLava as Lava, TitleLight, TitleRidge as Ridge, TitleScene};
+use crate::looks::{TitleLava as Lava, TitleLight, TitleRidge as Ridge, TitleScene};
 use glam::{Vec2, Vec3};
 
 const RIDGE: u64 = 0x1656_67b1_9e37_79f9;

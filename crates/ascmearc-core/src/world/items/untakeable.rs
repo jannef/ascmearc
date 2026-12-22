@@ -10,7 +10,7 @@
 //! to, stays reachable while the character lives (spec 01).
 //!
 //! **Nor is it parted with for good by the player's own hand**, so a slip of the keys
-//! never loses a quest: the same check, with a line ([`World::keeps_for_quest`]: "You keep a
+//! never loses a quest: the same check, with a line ([`World::may_use_up`]: "You keep a
 //! silver chalice for a quest.", no time).
 //!
 //! - **Selling** (`shop.rs::deal`, a drop or a sale in an open shop): such a stack is neither
@@ -20,11 +20,11 @@
 //! - **Loosing and handing over** (`shop.rs::World::may_loose`, which all of these ask): a throw
 //!   (a throwing weapon, a flask, a weapon's thrown active), a shot
 //!   of ammunition (one or a volley), a collar fastened on a beast, a gift to an escort, and the
-//!   item an enchanting, a salvage, a cut, a set, or a mending works on, and an enchanting's
-//!   spent ingredients.
-//! - **Using up** ([`World::keeps_for_quest`] alone, before any time is taken): a recipe's inputs
-//!   (`craft_make.rs::start_making`: every recipe, brewing and fletching too), what a rig takes
-//!   (`rig.rs::start_rig`), and the field forge's ingot (`field_forge.rs::start_field_forge`).
+//!   item an enchanting, a salvage, a cut, a set, a mending, a tempering, or a whittling works
+//!   on, and an enchanting's spent ingredients.
+//! - **Using up** ([`World::may_use_up`] alone, before any time is taken): a recipe's inputs
+//!   (`craft_make.rs::plan_making`: every recipe, brewing and fletching too), what a rig takes
+//!   (`rig.rs::plan_rig`), and the field forge's ingot (`field_forge.rs::plan_field_forge`).
 //!
 //! A plain drop is no parting: it lies there to be picked up again (a drop in deep water is
 //! refused for everything, `swim.rs`; what lies on lava stays there). Handing it in to its quest
@@ -71,17 +71,15 @@ impl World {
         untakeable_in(&self.state.quests, stack)
     }
 
-    /// Whether the player keeps inventory stack `item` rather than part with it (module docs);
-    /// says so when they do.
-    pub(in crate::world) fn keeps_for_quest(&mut self, item: usize) -> bool {
-        let Some(stack) = self.state.player().inventory.get(item) else {
-            return false;
-        };
-        if !self.untakeable(stack) {
-            return false;
+    /// Whether the player may part with inventory stack `item`, or keeps it for a quest (module
+    /// docs).
+    pub(in crate::world) fn may_use_up(&self, item: usize) -> Result<(), Msg> {
+        match self.state.player().inventory.get(item) {
+            Some(stack) if self.untakeable(stack) => {
+                let what = self.lore().phrase(stack);
+                Err(Msg::new(msg::items::KEPT_FOR_QUEST).role("what", what))
+            }
+            _ => Ok(()),
         }
-        let what = self.lore().phrase(stack);
-        self.say(Msg::new(msg::items::KEPT_FOR_QUEST).role("what", what));
-        true
     }
 }

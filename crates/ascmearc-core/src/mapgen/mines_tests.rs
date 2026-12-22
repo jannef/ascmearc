@@ -10,7 +10,7 @@ use super::site::{MineFloor, mine_floor};
 use super::tests::describe;
 use super::*;
 use crate::content::ContentFiles;
-use crate::test_support::rig_level;
+use crate::test_support::{any_way, rig_level};
 use std::sync::LazyLock;
 
 static CONTENT: LazyLock<Content> =
@@ -38,20 +38,11 @@ static FLOORS: LazyLock<Vec<(u64, u32, LevelTemplate)>> = LazyLock::new(|| {
         .collect()
 });
 
-/// Whether `p` of `floor` is a way: walkable, a closed door, or a secret door.
-fn open(floor: &LevelTemplate, p: Pos) -> bool {
-    floor.secrets.contains_key(&p)
-        || floor.terrain.get(p).is_some_and(|t| {
-            let def = CONTENT.terrain(*t);
-            def.walkable || def.is_closed_door()
-        })
-}
-
 /// The cells of `floor` reached from its arrival.
 fn reached(floor: &LevelTemplate) -> Grid<bool> {
     let (w, h) = (floor.terrain.width(), floor.terrain.height());
     let up = floor.player_start.expect("an arrival");
-    flood(w, h, up, |p| open(floor, p))
+    flood(w, h, up, |p| any_way(floor, p))
 }
 
 #[test]
@@ -64,7 +55,7 @@ fn every_floor_is_whole() {
         };
         let reached = reached(floor);
         for (p, _) in floor.terrain.iter() {
-            let whole = !open(floor, p) || reached[p] || sealed(p);
+            let whole = !any_way(floor, p) || reached[p] || sealed(p);
             assert!(whole, "seed {seed} depth {depth}: {p:?} cut off");
         }
     }

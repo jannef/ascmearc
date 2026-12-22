@@ -26,7 +26,7 @@
 //!   pays and steps out at once. A player who owes more gold than they carry (goods used up,
 //!   which cannot be put back) is turned back once more with a warning (`warned`); their next
 //!   step out of the door goes through, and is theft (a debt never locks them in).
-//! - **Theft**: leaving the shop floor owing anything any other way (through a wall dug open) is
+//! - **Theft**: leaving the shop floor owing anything any other way (through a wall dug open, by a teleport) is
 //!   theft: the keeper joins the outraged faction (hostile to the player) and comes after them,
 //!   and so does a keeper the player attacks ([`ShopStatus::Outraged`]): it trades no more. A
 //!   keeper's death leaves its goods free to take ([`ShopStatus::Abandoned`]). Unpaid goods
@@ -48,7 +48,7 @@ use crate::msg;
 use crate::object::{self, Stack};
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
-use crate::world::items::stacks_arg;
+use crate::world::items::{carry::chosen, stacks_arg};
 use crate::world::turn::scratch::Long;
 use crate::world::{ActorId, Deed, Spent, World};
 use serde::{Deserialize, Serialize};
@@ -186,7 +186,7 @@ impl Shop {
     /// and its magic as the player knows it now, which it stays priced by (identifying it
     /// later does not change the bill); food whatever its age, a gem by its gem.
     fn owe(&mut self, stack: &Stack) {
-        match self.unpaid.iter_mut().find(|s| stack.billed_as(s)) {
+        match self.unpaid.iter_mut().find(|s| stack.same_item(s)) {
             Some(same) => same.count += stack.count,
             None => self.unpaid.push(stack.bill_line(stack.count)),
         }
@@ -194,7 +194,7 @@ impl Shop {
 
     /// Takes `stack` off what the player owes: they put it back.
     fn put_back(&mut self, stack: &Stack) {
-        if let Some(same) = self.unpaid.iter_mut().find(|s| stack.billed_as(s)) {
+        if let Some(same) = self.unpaid.iter_mut().find(|s| stack.same_item(s)) {
             same.count = same.count.saturating_sub(stack.count);
         }
         self.unpaid.retain(|s| s.count > 0);
@@ -216,7 +216,7 @@ pub fn unpaid_parts(inventory: &[Stack], unpaid: &[Stack]) -> Vec<u32> {
     for owed in unpaid {
         let mut left = owed.count;
         for (i, stack) in inventory.iter().enumerate().rev() {
-            if stack.billed_as(owed) && left > 0 {
+            if stack.same_item(owed) && left > 0 {
                 parts[i] = stack.count.min(left);
                 left -= parts[i];
             }
@@ -275,12 +275,30 @@ pub(in crate::world) fn take(
     gone
 }
 
+/// Where a keeper pushes one stepping from `from` out onto `to`, on the shop floor between the
+/// corners `min` and `max`: one cell the other way from the step, or else onto the nearest `free`
+/// cell of the floor (the first in row order among the nearest), or else nowhere.
+pub(super) fn pushed_back(
+    (min, max): (Pos, Pos),
+    (from, to): (Pos, Pos),
+    free: impl Fn(Pos) -> bool,
+) -> Pos {
+    let back = Pos::new(2 * from.x - to.x, 2 * from.y - to.y);
+    let floor = (min.y..=max.y).flat_map(|y| (min.x..=max.x).map(move |x| Pos::new(x, y)));
+    (floor.filter(|&p| p != from && free(p)))
+        .min_by_key(|&p| (p != back, p.dist2(from)))
+        .unwrap_or(from)
+}
+
 /// What a drop or a sale in a shop does with the stacks chosen, worked out before anything
 /// changes.
 #[derive(Default)]
 struct Deal {
     /// Unpaid goods going back on the shop floor.
     back: Vec<Stack>,
+    /// The player's own things the shop would buy, but its keeper's purse cannot pay for: not
+    /// sold.
+    too_dear: Vec<Stack>,
     /// The player's own things sold, and what they fetch.
     sold: Vec<Stack>,
     payment: u32,
@@ -524,11 +542,11 @@ impl World {
             self.say(msg::people::NOT_CARRYING_ANYTHING);
             return Some(Spent::Nothing);
         }
-        let Some(chosen) = self.chosen(positions, len, msg::items::CARRY_NO_SUCH_THING) else {
-            return Some(Spent::Nothing);
+        let Some(chosen) = chosen(positions, len) else {
+            return Some(self.refuse(msg::items::CARRY_NO_SUCH_THING));
         };
         // A cursed thing worn stays on (`curse.rs`).
-        let chosen = self.without_bound(&chosen);
+        let chosen = self.leave_bound_on(&chosen);
         if chosen.is_empty() {
             return Some(Spent::Nothing);
         }
@@ -543,6 +561,9 @@ impl World {
                 .role("who", name.clone())
                 .role("what", stacks_arg(stacks, world.lore()))
         };
+        if !deal.too_dear.is_empty() {
+            self.say(about(msg::people::CANNOT_AFFORD, &deal.too_dear, self));
+        }
         if !deal.kept.is_empty() {
             let what = stacks_arg(&deal.kept, self.lore());
             self.say(Msg::new(msg::items::KEPT_FOR_QUEST).role("what", what));
@@ -601,7 +622,7 @@ impl World {
 
     /// What dropping (or selling) the stacks `chosen` of `inventory` in `shop` does (see
     /// [`World::trade`]). A sale the keeper's purse cannot pay for does not happen.
-    fn deal(&mut self, shop: &Shop, inventory: &[Stack], chosen: &Positions, sell: bool) -> Deal {
+    fn deal(&self, shop: &Shop, inventory: &[Stack], chosen: &Positions, sell: bool) -> Deal {
         let content = self.content.clone();
         let shops = content.shops();
         let favour = self.player_favour();
@@ -645,13 +666,7 @@ impl World {
         let purse = (self.state.actors.get(&shop.keeper))
             .map_or(0, |k| count_of(&k.inventory, shops.currency));
         if purse < deal.payment {
-            let what = stacks_arg(&deal.sold, self.lore());
-            self.say(
-                Msg::new(msg::people::CANNOT_AFFORD)
-                    .role("who", Phrase::literal(&shop.name))
-                    .role("what", what),
-            );
-            deal.sold.clear();
+            deal.too_dear = std::mem::take(&mut deal.sold);
             deal.payment = 0;
             return deal;
         }
@@ -663,22 +678,19 @@ impl World {
 
     /// Whether the player may shoot, throw, or hand over inventory stack `item` here: not a
     /// quest's object (`untakeable.rs`), anywhere, and not unpaid goods in the shop they stand
-    /// in. Says why not.
-    pub(in crate::world) fn may_loose(&mut self, item: usize) -> bool {
-        if self.keeps_for_quest(item) {
-            return false;
-        }
+    /// in; else why not.
+    pub(in crate::world) fn may_loose(&self, item: usize) -> Result<(), Msg> {
+        self.may_use_up(item)?;
         let Some(i) = self.shop_here() else {
-            return true;
+            return Ok(());
         };
         let inventory = &self.state.player().inventory;
         let parts = unpaid_parts(inventory, &self.state.current().shops[i].unpaid);
         if parts.get(item).copied().unwrap_or(0) == 0 {
-            return true;
+            return Ok(());
         }
         let what = self.lore().phrase(&inventory[item]);
-        self.say(Msg::new(msg::people::HAVE_NOT_PAID).role("what", what));
-        false
+        Err(Msg::new(msg::people::HAVE_NOT_PAID).role("what", what))
     }
 
     /// The open shop the player owes that a step from `from` onto `to` leaves by one of its
@@ -690,10 +702,8 @@ impl World {
     }
 
     /// Where the player ends up trying to step from `from` onto `to`, if the keeper of the open
-    /// shop they stand in turns them back: `to` is one of its ways out and they
-    /// owe it something. They are pushed one cell away from the way out, the other way from the
-    /// step, or else onto the nearest free cell of the shop floor (the first in row order among
-    /// the nearest), or else they stay where they are. Says why.
+    /// shop they stand in turns them back ([`pushed_back`]): `to` is one of its ways out and they
+    /// owe it something. Says why.
     ///
     /// Owing more gold than they carry, they are turned back once with a warning (the shop is
     /// `warned`); after that, still short, a step (not a run's) goes through (`None`), and leaving
@@ -710,22 +720,10 @@ impl World {
         }
         let level = self.state.current();
         let free = |p: Pos| {
-            p != from
-                && shop.contains(p)
-                && (level.terrain.get(p)).is_some_and(|&t| self.content.terrain(t).walkable)
+            (level.terrain.get(p)).is_some_and(|&t| self.content.terrain(t).walkable)
                 && self.state.actor_at(&level.record.id, p).is_none()
         };
-        let back = Pos::new(2 * from.x - to.x, 2 * from.y - to.y);
-        let floor = (shop.min.y..=shop.max.y)
-            .flat_map(|y| (shop.min.x..=shop.max.x).map(move |x| Pos::new(x, y)));
-        let land = if free(back) {
-            back
-        } else {
-            floor
-                .filter(|&p| free(p))
-                .min_by_key(|p| p.dist2(from))
-                .unwrap_or(from)
-        };
+        let land = pushed_back((shop.min, shop.max), (from, to), free);
         let keeper = Phrase::literal(&shop.name);
         let line = match short {
             true => msg::people::WARNS_THIEF,
@@ -741,17 +739,20 @@ impl World {
         Some(land)
     }
 
-    /// The player stepped from `from` to `to` on the current level: entering an open shop the
-    /// keeper greets them; leaving one owing anything (any way but its ways out, which turn them
-    /// back) is theft.
-    pub(in crate::world) fn shop_step(&mut self, from: Pos, to: Pos) {
+    /// The player came from `from` to `to` of the current level (`None`: another level), whatever
+    /// moved them: entering an open shop the keeper greets them; leaving one owing anything is
+    /// theft (a step onto its ways out is turned back before it comes to this).
+    pub(in crate::world) fn shop_step(&mut self, from: Option<Pos>, to: Option<Pos>) {
         let content = self.content.clone();
         for i in 0..self.state.current().shops.len() {
             let shop = &self.state.current().shops[i];
             if !shop.is_open() {
                 continue;
             }
-            let (was, is) = (shop.contains(from), shop.contains(to));
+            let (was, is) = (
+                from.is_some_and(|p| shop.contains(p)),
+                to.is_some_and(|p| shop.contains(p)),
+            );
             if !was && is {
                 let sign = shop.sign(&content);
                 self.say(Msg::new(msg::people::WELCOME_SHOP).role("shop", sign));

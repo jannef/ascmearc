@@ -7,7 +7,7 @@ use super::test_gpu::SharedGpu;
 use super::*;
 use ascmearc_engine::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
-    GLYPH_MORPH, GlyphInstance, Multisampling, PointLight, Rect, SDF_EDGE, SDF_RANGE, Tint,
+    GLYPH_MORPH, GlyphInstance, Multisampling, PointLight, Rect, SDF_EDGE, SDF_RANGE, Solid, Tint,
 };
 use ascmearc_engine::{CreatureShadows, Light, LightCells, LightMode, LightParams};
 
@@ -838,7 +838,7 @@ pub(super) enum TestLight {
     Sources(LightSources),
 }
 
-/// The painted highlights' look the tests draw with (the shipped `data/shape_light.toml`'s, in
+/// The painted highlights' look the tests draw with (the shipped `looks/shape_light.toml`'s, in
 /// `SheenLook`'s order).
 const SHEEN: [f32; ascmearc_engine::SHEEN_LOOK] = [
     0.12, 0.22, 0.3, 0.45, 0.13, 0.1, 0.1, 0.7, 0.15, 3.0, 0.75, 0.85, 0.8, 0.95, 1.5, 0.4, 1.0,
@@ -1223,6 +1223,38 @@ fn a_resize_reallocates() {
     renderer.take(&mut frosted.clone());
     let shown = drawn(&gpu, &mut renderer, [6, 4]);
     assert_eq!(shown, fresh(&gpu, &frosted, [6, 4]));
+}
+
+/// Bind groups are made only for what was made anew: none on the frames of a walk, whose cells,
+/// light, solid cells, and sun change but keep their sizes; all of them at another size.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_walk_makes_no_bind_group() {
+    let Some(gpu) = gpu() else { return };
+    let step = |i: u32| {
+        let mut frame = frame();
+        light([2, 2], i as f32 / 4.0).put(&mut frame);
+        frame.solid = Some(Solid {
+            size: [4, 4],
+            cells: vec![0; 16],
+            ..Solid::default()
+        });
+        let sky = &mut frame.light_params.sky;
+        (sky.step, sky.length) = ([1.0, i as f32], 1.0);
+        frame.light_params.shadows = Some(Default::default());
+        frame
+    };
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut step(0));
+    drawn(&gpu, &mut renderer, [4, 4]);
+    let first = renderer.groups.clone();
+    for i in 1..4 {
+        renderer.take(&mut step(i));
+        drawn(&gpu, &mut renderer, [4, 4]);
+        assert_eq!(renderer.groups, first, "step {i}");
+    }
+    drawn(&gpu, &mut renderer, [6, 4]);
+    assert_ne!(renderer.groups, first);
 }
 
 /// The exposure's measure averaged down by `reduce`: a screen of white whose left part is a little

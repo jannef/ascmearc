@@ -10,9 +10,10 @@
 //! 26 to a page, with a cursor on one to choose; messages are no choices, take as many lines as
 //! they wrap to, and scroll from the newest up.
 
-use super::menu::{HINTS, Nav, Panel, Press};
+use super::menu::{Nav, Panel, Press, close_hint};
 use super::more;
 use super::screens::ScreenAction;
+use super::scroll::{Line, Scroll};
 use super::text::{messages_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM, message_text};
 use crate::input::{Bindings, KeyCommand};
@@ -22,7 +23,6 @@ use ascmearc_core::lang::{Arg, Entry};
 use ascmearc_core::messages::CAPACITY;
 use ascmearc_core::perception::PerceptionView;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 /// The widest the panel gets.
 const WIDTH: i32 = 100;
@@ -37,10 +37,7 @@ pub struct MessagesScreen {
     messages: Vec<Entry>,
     /// What renders it.
     content: Arc<Content>,
-    /// Lines scrolled up from the newest (0: the newest at the bottom).
-    back: usize,
-    /// The console's size as last fitted (columns, rows), packed: presses scroll by its layout.
-    console: AtomicU64,
+    scroll: Scroll,
 }
 
 impl MessagesScreen {
@@ -50,117 +47,53 @@ impl MessagesScreen {
         Self {
             messages,
             content: content.clone(),
-            back: 0,
-            console: AtomicU64::new(u64::MAX),
+            // The newest at the bottom.
+            scroll: Scroll::at(i32::MAX),
         }
-    }
-
-    /// Lays the list out for a console `cols` by `rows`: drawing knows it, presses do not.
-    pub fn fit(&self, cols: u32, rows: u32) {
-        let size = (u64::from(cols) << 32) | u64::from(rows);
-        self.console.store(size, Ordering::Relaxed);
     }
 
     /// Applies a key press: up and down scroll a line, the list page keys a panel's height;
     /// Esc, Enter, or the screen's own key closes it.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
-        let key = press.binding.as_ref();
-        let own_key = key.is_some_and(|k| bindings.owner(k) == Some(KeyCommand::Messages));
-        let size = self.console.load(Ordering::Relaxed);
-        let (lines, shown) = match size {
-            u64::MAX => (self.lines(WIDTH, bindings).len(), 1),
-            size => {
-                let (cols, rows) = ((size >> 32) as i32, (size & 0xffff_ffff) as i32);
-                let lines = self.lines(width(cols), bindings).len();
-                (lines, visible(lines, rows))
-            }
-        };
-        let top = lines.saturating_sub(shown);
         match press.nav {
-            _ if own_key => return ScreenAction::Close,
-            Nav::Back | Nav::Enter => return ScreenAction::Close,
-            Nav::Up => self.back = (self.back + 1).min(top),
-            Nav::Down => self.back = self.back.saturating_sub(1),
-            Nav::PrevPage => self.back = (self.back + shown).min(top),
-            Nav::NextPage => self.back = self.back.saturating_sub(shown),
-            _ => {}
+            _ if press.is(bindings, KeyCommand::Messages) => ScreenAction::Close,
+            Nav::Back | Nav::Enter => ScreenAction::Close,
+            nav => self.scroll.press(nav),
         }
-        ScreenAction::Stay
     }
 
     /// The list's lines for a panel `width` wide: the note on what the log keeps, then every
     /// message wrapped (its further lines indented), with the keys it names as bound.
-    fn lines(&self, width: i32, bindings: &Bindings) -> Vec<(String, bool)> {
+    fn lines(&self, width: i32, bindings: &Bindings) -> Vec<Line> {
         let inner = (width - 4).max(INDENT as i32 + 1) as usize;
         let note = ui_with(T::NOTE, &[("count", Arg::Number(CAPACITY as i64))]);
-        let mut lines: Vec<(String, bool)> = (more::lines(&note, inner).into_iter())
-            .map(|l| (l, true))
+        let mut lines: Vec<Line> = (more::lines(&note, inner).into_iter())
+            .map(|l| (l, TEXT_DIM))
             .collect();
         for msg in &self.messages {
             let text = message_text(&self.content, msg, bindings);
             let first = more::lines(&text, inner);
             let (head, rest) = first.split_first().map_or(("", &[][..]), |(h, r)| (h, r));
-            lines.push((head.to_string(), false));
+            lines.push((head.to_string(), TEXT));
             // The further lines, re-wrapped narrower for their indent.
             let rest = more::lines(&rest.join(" "), inner - INDENT);
             let indent = " ".repeat(INDENT);
-            lines.extend(rest.into_iter().map(|l| (format!("{indent}{l}"), false)));
+            lines.extend(rest.into_iter().map(|l| (format!("{indent}{l}"), TEXT)));
         }
         lines
     }
 
     pub fn draw(&self, console: &mut Console, bindings: &Bindings) {
-        let (cols, rows) = (console.cols() as i32, console.rows() as i32);
-        self.fit(cols as u32, rows as u32);
-        let lines = self.lines(width(cols), bindings);
-        let shown = visible(lines.len(), rows);
-        let panel = Panel::new(
-            console,
-            &format!(" {} ", ui(T::TITLE)),
-            width(cols),
-            shown as i32 + EXTRA,
-        );
-        let top = lines.len().saturating_sub(shown);
-        let first = top - self.back.min(top);
-        let x = panel.inner_x();
-        for (i, (line, note)) in lines.iter().enumerate().skip(first).take(shown) {
-            let color = if *note { TEXT_DIM } else { TEXT };
-            console.print(x, panel.y + 2 + (i - first) as i32, line, color);
-        }
-        if first > 0 {
-            console.print(panel.x + panel.w - 2, panel.y + 1, "↑", TEXT_DIM);
-        }
-        if first + shown < lines.len() {
-            console.print(panel.x + panel.w - 2, panel.y + panel.h - 3, "↓", TEXT_DIM);
-        }
-        let keys = HINTS;
-        let close = match bindings.key_name(KeyCommand::Messages) {
-            Some(key) => ui_with(T::CLOSE_OWN, &[("own", Arg::text(key))]),
-            None => ui(T::CLOSE),
-        };
-        let footer = if top > 0 {
-            let (up_down, next, prev) = (keys.up_down(), &keys.next_page, &keys.prev_page);
-            let scroll = ui_with(T::SCROLL, &[("up_down", Arg::text(up_down))]);
-            let page = ui_with(
-                T::PAGE,
-                &[("next", Arg::text(*next)), ("prev", Arg::text(*prev))],
-            );
-            format!("{scroll}   {page}   {close}")
-        } else {
-            close
-        };
-        panel.footer(console, &footer);
+        let width = WIDTH.min(console.cols() as i32);
+        let lines = self.lines(width, bindings);
+        let panel = Panel::new(console, &ui(T::TITLE), width, lines.len() as i32 + EXTRA);
+        let (x, y) = (panel.inner_x(), panel.y + 2);
+        self.scroll.text(console, (x, y), panel.h - EXTRA, &lines);
+        (self.scroll).arrows_around(console, panel.x + panel.w - 2, y);
+        let close = close_hint(bindings, KeyCommand::Messages);
+        let paged = self.scroll.footer(true, close);
+        panel.footer(console, &self.scroll.footer(false, paged));
     }
-}
-
-/// The panel's width in a console `cols` wide.
-fn width(cols: i32) -> i32 {
-    WIDTH.min(cols)
-}
-
-/// How many of `lines` the panel shows at once in a console `rows` high.
-fn visible(lines: usize, rows: i32) -> usize {
-    lines.min((rows - EXTRA).max(1) as usize)
 }
 
 #[cfg(test)]
@@ -217,7 +150,8 @@ mod tests {
         let log: Vec<String> = world.messages().iter().map(|m| m.display()).collect();
         assert!(log.len() > 30, "{log:?}");
         let mut screen = MessagesScreen::new(Some(&view), world.content());
-        let rows = shown(&screen, 80, 24).join("\n");
+        let newest = shown(&screen, 80, 24).join("\n");
+        let rows = &newest;
         assert!(rows.contains(log.last().expect("a message")), "{rows}");
         assert!(
             !rows.contains("The log keeps"),
@@ -242,7 +176,20 @@ mod tests {
         for _ in 0..200 {
             screen.handle(&press(Nav::Down), &Bindings::default());
         }
-        assert_eq!(screen.back, 0);
+        assert_eq!(shown(&screen, 80, 24).join("\n"), newest);
+    }
+
+    /// A key before the first picture, or one that scrolls nothing, leaves it on the newest.
+    #[test]
+    fn stays_on_the_newest_until_scrolled() {
+        let world = chatty();
+        let view = world.perception();
+        let open = || MessagesScreen::new(Some(&view), world.content());
+        let mut screen = open();
+        screen.handle(&press(Nav::Up), &Bindings::default());
+        assert_eq!(shown(&screen, 80, 24), shown(&open(), 80, 24));
+        screen.handle(&press(Nav::Other), &Bindings::default());
+        assert_eq!(shown(&screen, 80, 14), shown(&open(), 80, 14));
     }
 
     #[test]

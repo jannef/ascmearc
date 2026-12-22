@@ -167,6 +167,7 @@ impl World {
         if died && seen {
             let dies = self.content.creature(type_id).dies_arg();
             self.say(death_message(&end, dies));
+            self.action.told.push(target);
         }
         if seen {
             events.extend(made);

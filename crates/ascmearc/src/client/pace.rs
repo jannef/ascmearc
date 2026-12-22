@@ -1,6 +1,6 @@
 //! Whether a run's frame moves: a step of [`Client::wait`](super::Client), which then
 //! lets the host draw a run at the frame pace's `frames` while anything moves and at its
-//! `still` while nothing does (`data/pace.toml`; docs/dev/client.md, `wait`).
+//! `still` while nothing does (`data/looks/pace.toml`; docs/dev/client.md, `wait`).
 //!
 //! A frame moves when it sends what the host does not hold (a payload sent only when it
 //! changed was sent; a layer's parameters but its clock differ from the last frame's), when its

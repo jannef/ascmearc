@@ -5,7 +5,7 @@
 use crate::action::{Event, MAX_REST, Rest};
 use crate::content::{ActionKind, LevelKind, StatUse};
 use crate::geom::Pos;
-use crate::lang::Msg;
+use crate::lang::{MessageId, Msg};
 use crate::light::Sun;
 use crate::msg;
 use crate::perception::VIEW_RADIUS;
@@ -74,33 +74,10 @@ pub(in crate::world) struct Keep {
 }
 
 impl World {
-    /// Rests until `until`: turn after turn of waiting ([`World::keep_at`]), the last cut short to
-    /// end exactly at `until`, whatever the player's speed ([`World::price_until`]); then says
-    /// how long the player rested. The player heals faster all the while.
+    /// Rests until `until` ([`World::rest_until`]), then says how long the player rested.
     pub(in crate::world) fn rest(&mut self, until: GameTime, goal: Rest, events: &mut Vec<Event>) {
-        self.action.long = Long::Rest;
-        self.rest_until(until, goal, events);
-        self.action.long = Long::None;
-    }
-
-    pub(in crate::world) fn rest_until(
-        &mut self,
-        until: GameTime,
-        goal: Rest,
-        events: &mut Vec<Event>,
-    ) {
         let start = self.state.time;
-        let wait = self.price_of(self.state.player, ActionKind::Wait);
-        let ended = self.keep_at(
-            events,
-            |w| w.state.time < until,
-            |w, _| {
-                let price = wait.min(w.price_until(until));
-                // Who comes upon a camp on the overworld (`encounter.rs`).
-                w.watch_roll(Watch::Rest, price);
-                price
-            },
-        );
+        let ended = self.rest_until(until, events);
         let rested = self.state.time.since(start).spoken();
         let said = match (ended, goal) {
             (Ended::Died, _) => return,
@@ -113,6 +90,37 @@ impl World {
             (Ended::Done, Rest::Dusk) => Msg::new(msg::turn::REST_UNTIL_DUSK),
         };
         self.say(said);
+    }
+
+    /// What a rest and a smoke share: turn after turn of waiting ([`World::keep_at`]), the last
+    /// cut short to end exactly at `until`, whatever the player's speed
+    /// ([`World::price_until`]). The player heals faster all the while. As it ends, a
+    /// creature that paid ahead for its turn ([`World::pays_ahead`]) owes no more than one action,
+    /// so none stands idle; one that strode owes the steps it took.
+    pub(in crate::world) fn rest_until(
+        &mut self,
+        until: GameTime,
+        events: &mut Vec<Event>,
+    ) -> Ended {
+        let wait = self.price_of(self.state.player, ActionKind::Wait);
+        self.action.long = Long::Rest;
+        let ended = self.keep_at(
+            events,
+            |w| w.state.time < until,
+            |w, _| {
+                let price = wait.min(w.price_until(until));
+                // Who comes upon a camp on the overworld (`encounter.rs`).
+                w.watch_roll(Watch::Rest, price);
+                price
+            },
+        );
+        self.action.long = Long::None;
+        for (id, price) in std::mem::take(&mut self.action.ahead) {
+            if let Some(actor) = self.state.actors.get_mut(&id) {
+                actor.energy = actor.energy.max(-price);
+            }
+        }
+        ended
     }
 
     /// What is said of a creature that stopped a long action ([`Came`]): "A kobold comes into
@@ -156,7 +164,7 @@ impl World {
     }
 
     /// A long action's watch as it begins ([`World::keep_at`]): who is in view, and what was said.
-    pub(in crate::world) fn keep_begin(&mut self) -> Keep {
+    pub(in crate::world) fn keep_begin(&self) -> Keep {
         Keep {
             said: self.counts.said,
             // What is noted meanwhile passes the message line by, but for the last
@@ -375,10 +383,11 @@ impl World {
     }
 
     /// When a rest toward `goal` ends: a rest for a while at most [`MAX_REST`] from now, one to
-    /// dawn or dusk at the sun's crossing, even past that.
-    pub(in crate::world) fn start_rest(&mut self, goal: Rest) -> Spent {
-        if self.refused_afloat(msg::turn::CANNOT_REST_IN_DEEP_WATER) {
-            return Spent::Nothing;
+    /// dawn or dusk at the sun's crossing, even past that. Refused in deep water, and at that
+    /// very moment.
+    pub(in crate::world) fn start_rest(&self, goal: Rest) -> Result<Spent, MessageId> {
+        if self.swimming() {
+            return Err(msg::turn::CANNOT_REST_IN_DEEP_WATER);
         }
         let now = self.state.time;
         // Sunrise and sunset are solved from the sun's path on demand; where the sun neither
@@ -391,9 +400,8 @@ impl World {
         };
         let until = crossing.unwrap_or(now + MAX_REST);
         if until == now {
-            self.say(msg::turn::DO_NOT_REST);
-            return Spent::Nothing;
+            return Err(msg::turn::DO_NOT_REST);
         }
-        Spent::Rest(until, goal)
+        Ok(Spent::Rest(until, goal))
     }
 }

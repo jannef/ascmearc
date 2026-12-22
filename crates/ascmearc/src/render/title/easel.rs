@@ -1,7 +1,7 @@
 //! The measures of a painting on a window, and the small helpers every part of it uses.
 
+use crate::looks::TitleCanvas as Canvas;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::TitleCanvas as Canvas;
 use glam::{IVec2, Vec2, Vec3};
 
 /// The glyph of `glyphs` at `t` of the way through them (0 the first, 1 the last).

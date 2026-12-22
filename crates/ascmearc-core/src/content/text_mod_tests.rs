@@ -19,7 +19,7 @@ fn lay(files: &mut ContentFiles, id: &str, mod_files: &[(String, String)]) {
 }
 
 fn load(mods: &[(&str, Vec<(String, String)>)]) -> Content {
-    let mut files = ContentFiles::builtin();
+    let mut files = ContentFiles::shipped();
     for (id, mod_files) in mods {
         lay(&mut files, id, mod_files);
     }
@@ -64,7 +64,7 @@ fn a_mod_is_text_by_its_paths() {
 /// stays the game's (a language file merges by id, not whole).
 #[test]
 fn a_language_file_merges_by_id() {
-    let base = Content::builtin().expect("base");
+    let base = crate::test_support::builtin();
     let modded = load(&[("creaky_doors", test_mod("creaky_doors"))]);
     assert_eq!(
         english(&modded, "doors.open"),
@@ -109,7 +109,7 @@ fn inserting_a_file_drops_its_layers() {
 #[test]
 fn text_never_moves_the_fingerprint() {
     let fp = |c: &Content| c.fingerprint_for("ascmearc");
-    let base = Content::builtin().expect("base");
+    let base = crate::test_support::builtin();
     let text = load(&[("creaky_doors", test_mod("creaky_doors"))]);
     assert_eq!(fp(&base), fp(&text));
     let pride = load(&[("pride_month", pride_month())]);
@@ -128,7 +128,7 @@ fn text_never_moves_the_fingerprint() {
 /// the rest falls back to English, and it stays a text mod.
 #[test]
 fn a_text_mod_adds_a_language() {
-    let base = Content::builtin().expect("base");
+    let base = crate::test_support::builtin();
     let content = load(&[("tiny_language", test_mod("tiny_language"))]);
     let xx = content.shown_language("xx").expect("the mod's language");
     assert_eq!(xx.name(), "Tiny");
@@ -154,7 +154,7 @@ fn a_text_mod_lays_over_the_shipped_finnish() {
             .map(|(p, t)| (p.to_string(), t.to_string()))
             .collect::<Vec<_>>()
     };
-    let base = Content::builtin().expect("base");
+    let base = crate::test_support::builtin();
     let modded = load(&[(
         "finnish_words",
         files(&[

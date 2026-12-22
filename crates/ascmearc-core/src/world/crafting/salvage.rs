@@ -23,7 +23,8 @@
 //!   stackable thing as many as make a piece of stock (72 copper coins for a copper ingot, 100
 //!   arrowheads for an iron ingot, 500 steel scraps for a steel ingot), taken from the stack at the end;
 //!   with fewer, refused with no time ("You have too few copper coins to make a copper ingot."),
-//!   but a magic one is taken apart alone for its magic whatever its materials give.
+//!   but a magic stack is taken apart whole, for one set of affix checks, whatever its materials
+//!   give.
 //! - **The outcome**: the items taken are destroyed whatever comes of the checks: their magic,
 //!   improvements, rung, and charges are gone. A made material gives its stock, `yield` % of its
 //!   grams, or the holder's Waste not's where that is more ([`salvage_percent`];
@@ -46,7 +47,7 @@
 //! [`Actor::skill_effect_of`]: crate::world::Actor::skill_effect_of
 //! [`Effect::Craft`]: crate::skills::Effect::Craft
 
-use super::work::{Job, Task};
+use super::work::{Begun, Job, Task};
 use crate::action::Event;
 use crate::combat;
 use crate::content::{ActionKind, Content, Cutting, Gems, MaterialId};
@@ -57,8 +58,8 @@ use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::{SkillId, Use};
 use crate::stats::Stat;
+use crate::world::World;
 use crate::world::items::stacks_arg;
-use crate::world::{Spent, World};
 
 /// Whether `stack` has anything to salvage: not a unique, with a part
 /// of a material some profession works, not money (the currency is never melted down: gold
@@ -141,55 +142,43 @@ struct Check {
 }
 
 impl World {
-    /// The player begins to take the stack at `item` apart; refused, taking no time (module docs).
-    pub(in crate::world) fn start_salvage(&mut self, item: usize) -> Spent {
+    /// The taking apart of the stack at `item`, or why it is refused (module docs).
+    pub(in crate::world) fn plan_salvage(&self, item: usize) -> Begun {
         let rules = *self.content.salvage();
         let Some(stack) = self.state.player().inventory.get(item) else {
-            self.say(msg::crafting::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return Err(msg::crafting::CARRY_NO_SUCH_THING.into());
         };
         if stack.is_unique() {
-            self.say(msg::uniques::NO_CRAFT);
-            return Spent::Nothing;
+            return Err(msg::uniques::NO_CRAFT.into());
         }
         if !salvageable(&self.content, stack) {
-            self.say(msg::crafting::NOTHING_WORTH_SAVING);
-            return Spent::Nothing;
+            return Err(msg::crafting::NOTHING_WORTH_SAVING.into());
         }
         if self.state.player().equipment().holds(item) {
-            self.say(msg::crafting::TAKE_IT_OFF_FIRST);
-            return Spent::Nothing;
+            return Err(msg::crafting::TAKE_IT_OFF_FIRST.into());
         }
         if self.item_protected(stack) {
-            self.say(msg::crafting::WILL_NOT_COME_APART);
-            return Spent::Nothing;
+            return Err(msg::crafting::WILL_NOT_COME_APART.into());
         }
-        if !self.may_loose(item) {
-            return Spent::Nothing;
-        }
+        self.may_loose(item)?;
         let stack = &self.state.player().inventory[item];
-        let taken = match self.salvage_take(stack) {
-            Ok(n) => n,
-            Err(refusal) => {
-                self.say(refusal);
-                return Spent::Nothing;
-            }
-        };
+        let taken = self.salvage_take(stack)?;
         let name = self.salvage_name(stack, taken);
-        self.say(Msg::new(msg::crafting::SET_TO_TAKING_APART).role("what", name));
-        self.craft_work(Task::Salvage(Salvaging { item }), rules.seconds)
+        let said = Msg::new(msg::crafting::SET_TO_TAKING_APART).role("what", name);
+        Ok((
+            said,
+            self.craft_work(Task::Salvage(Salvaging { item }), rules.seconds),
+        ))
     }
 
     /// How many of `stack` salvage takes apart at once ([`crate::piece::salvage_batch`]):
     /// one of anything not stackable; of a stackable thing the fewest that make a piece, so a
-    /// copper ingot takes 72 copper coins; one of a magic stack whatever its materials give, for
-    /// its magic. With fewer, the refusal's words.
+    /// copper ingot takes 72 copper coins; a magic stack whole. With fewer, the refusal's words.
     fn salvage_take(&self, stack: &Stack) -> Result<u32, Msg> {
         let content = &self.content;
         let percent = salvage_percent(content, self.state.player());
         match crate::piece::salvage_batch(stack, content, percent) {
             Some((n, _)) if n <= stack.count => Ok(n),
-            _ if stack.magic().is_some() => Ok(1),
             Some((_, material)) => {
                 let what = self.lore().names_phrase(stack);
                 Err(match crate::piece::make(content, material, 1) {
@@ -241,7 +230,7 @@ impl World {
         let percent = salvage_percent(&content, self.state.player());
         let falls = crate::piece::salvage(&batch, &content, percent);
         // Enchanting's checks on its affixes first (`crystal.rs`), drawn before the materials'.
-        let caught = self.catch_magic(&batch.single());
+        let caught = self.catch_magic(&batch);
         // Each distinct material a profession works among what it falls to, in part order.
         let mut works: Vec<(MaterialId, SkillId, Stat)> = Vec::new();
         for fall in &falls {

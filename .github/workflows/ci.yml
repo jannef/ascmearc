@@ -20,6 +20,10 @@ env:
   # its file and line without it, and no step prints a backtrace.
   CARGO_PROFILE_DEV_DEBUG: none
 
+# The caches (`rust-cache`: the built dependencies): only `main` saves them, and a pull request
+# restores `main`'s. A pull request's own could serve no other, and would push `main`'s out of the
+# repository's 10 GB. When its lock file differs, `main`'s latest is nearly as good.
+
 jobs:
   # Design documents pending the owner's approval are PRs that only touch docs/design/
   # (docs/dev/merging.md, "Design documents"). They don't build: the required jobs below are
@@ -29,10 +33,10 @@ jobs:
   # when no crate reads what changed), on a push, a manual run, or if this
   # job fails, the whole workspace (docs/dev/merging.md "CI on a pull request"). `core` says
   # whether ascmearc-core is among them (its tests are the `core` job's) and `others` is the rest.
-  # `build`, `wasm`, `deny`, `smoke`, `wiki`, and `abc` say whether the other jobs and steps have
-  # anything to check on a pull request, from the files it touches: `true` on a push, a manual run, a PR that touches `.github/`, or one too big to list, and empty
-  # (the job runs) if this job fails. Each pattern names what its job reads: widen it when the
-  # job reads more.
+  # `release`, `wasm`, `deny`, `smoke`, `wiki`, `music`, and `abc` say whether the other jobs and
+  # steps have anything to check on a pull request, from the files it touches: `true` on a push, a manual run, a PR that touches `.github/`, or one too big to list, and empty
+  # (the job runs) if this job fails. Each pattern names what its job reads (`release`: what no
+  # other job checks): widen it when the job reads more.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -42,11 +46,12 @@ jobs:
       crate_dirs: ${{ steps.diff.outputs.crate_dirs }}
       core: ${{ steps.diff.outputs.core }}
       others: ${{ steps.diff.outputs.others }}
-      build: ${{ steps.diff.outputs.build }}
+      release: ${{ steps.diff.outputs.release }}
       wasm: ${{ steps.diff.outputs.wasm }}
       deny: ${{ steps.diff.outputs.deny }}
       smoke: ${{ steps.diff.outputs.smoke }}
       wiki: ${{ steps.diff.outputs.wiki }}
+      music: ${{ steps.diff.outputs.music }}
       abc: ${{ steps.diff.outputs.abc }}
     steps:
       - uses: actions/checkout@v5
@@ -108,8 +113,13 @@ jobs:
             echo "crate_dirs=$crate_dirs"
             echo "core=$core"
             echo "others=$others"
-            # `Release configuration`.
-            echo "build=$(hits "$build")"
+            # `Release configuration`: only what no other job checks. The manifests, the lock file,
+            # build scripts, and the toolchain; the assets crate; the music's loader, which the
+            # packed music's build script calls; the font; and each campaign's own file (its kind,
+            # its start), where a test campaign would come in. Not the rest of the content: `cargo
+            # xtask lang --check` loads it without the test world on every PR, so what names
+            # something only that world has is refused there.
+            echo "release=$(hits '(^|/)(Cargo\.toml|build\.rs)$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/(ascmearc-assets|ascmearc-sfx/src/files)|^assets/(fonts/|campaigns/[^/]+/campaign\.toml$)')"
             # `wasm32 check`: what a build reads, and clippy's configuration (it lints for wasm32).
             echo "wasm=$(hits "$build|^clippy\.toml$")"
             # `cargo-deny`: the dependency graph, and the licences' configuration and output.
@@ -120,6 +130,10 @@ jobs:
             # The wiki: its pages, xtask, and the content as core and the assets crate load it
             # (not the client, the game's host, the engine, the icon, the CLI, or the web's audio module).
             echo "wiki=$(hits "$build|^(wiki|xtask)/" '^crates/(ascmearc|ascmearc-(app|cli|engine|icon|worklet))/')"
+            # The music check: what can move a rendered bit or a limit. The music's crates (the sfx
+            # crate loads the music and the sounds, the budget), their files, the golden hashes, the
+            # check itself, the manifests (libm, the profile), and the toolchain.
+            echo "music=$(hits '(^|/)Cargo\.toml$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/ascmearc-(music|score|sfx|synth)/|^assets/(music/|(.*/)?sounds/)|^tests/music/|^xtask/src/(music|sfx/mod\.rs)')"
             # The abcjs oracle: its tool, the score crate's corpus and notes, the game's pieces
             # and their notes.
             echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music|tests/music/abcjs)/|^xtask/src/(abc_oracle|main)\.rs$')"
@@ -142,6 +156,8 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       - name: Format
         run: cargo fmt --all --check
       # Clippy and the tests cover `needs.changes.outputs.packages`: the whole workspace, or on a
@@ -167,7 +183,7 @@ jobs:
           OTHERS: ${{ needs.changes.outputs.others || '--workspace --exclude ascmearc-core' }}
           # insta lists every snapshot file a test reads here, for the orphan check (#1537).
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
-      # Here, where the crate is already built as a library (`core` builds only its tests).
+      # Here, where the crate is already built as a library (`core-build` builds only its tests).
       - name: Core's doc tests
         if: needs.changes.outputs.core != 'false'
         run: cargo test $PACKAGES --doc --locked -- crates/ascmearc-core/
@@ -180,50 +196,99 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
-  # ascmearc-core's tests in two halves of about equal time: the tests whose path holds `world::`,
-  # and, by the same word after `--skip`, every other one. So each test, a new module's too, is
-  # in exactly one half (#3917). The crate keeps its tests in `src/`: a file under `tests/` would
-  # run, but costs each half a second build of the crate (4 minutes). `linux` runs its doc tests.
-  core:
-    name: Core tests (${{ matrix.skip && 'all but' || 'only' }} world)
+  # ascmearc-core's tests, built once: `core-build` compiles the test binary and `core` runs it in
+  # shares, each beside a checkout at the same path (the tests read `assets/` and the snapshots
+  # there). The crate keeps its tests in `src/`: a file under `tests/` would cost a second build
+  # of the crate (4 minutes), and fails `Build`, which takes one binary. `linux` runs its doc tests.
+  core-build:
+    name: Core tests (build)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.core != 'false' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        skip: ["", "--skip"]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
+      - name: Build
+        run: |
+          cargo test --package ascmearc-core --locked --tests --no-run --message-format json-render-diagnostics \
+            | jq -r 'select(.executable != null and .profile.test) | .executable' > executables
+          cat executables
+          [ "$(wc -l < executables)" = 1 ]
+          mv "$(cat executables)" core-tests
+      # A tar, as an artifact loses the executable bit. Kept for three days, so that the failed
+      # shares alone can be run again.
+      - name: Pack
+        run: tar --use-compress-program 'zstd -T0 -3' -cf core-tests.tar.zst core-tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-tests
+          path: core-tests.tar.zst
+          compression-level: 0
+          retention-days: 3
+          overwrite: true
+
+  # Every test the binary lists is in exactly one share. The modules are dealt out in turn, whole:
+  # some of a module's tests share what they work out first (`test_support::Memo`), so dealt out
+  # singly they took a quarter more CPU time.
+  core:
+    name: Core tests (${{ matrix.share }})
+    needs: core-build
+    if: ${{ !cancelled() && needs.core-build.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [0, 1, 2]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-tests
       - name: Test
         run: |
-          cargo test --package ascmearc-core --locked --tests -- ${{ matrix.skip }} world::
+          tar -xf core-tests.tar.zst
+          cd crates/ascmearc-core
+          ../../core-tests --list --format terse | sed -n 's/: test$//p' > "$RUNNER_TEMP/all"
+          awk '{ module = $0; sub(/::[^:]*$/, "", module)
+                 if (!(module in dealt)) dealt[module] = n++
+                 if (dealt[module] % 3 == ${{ matrix.share }}) print }' \
+            "$RUNNER_TEMP/all" > "$RUNNER_TEMP/share"
+          wc -l "$RUNNER_TEMP/all" "$RUNNER_TEMP/share"
+          xargs -s 2000000 ../../core-tests --exact < "$RUNNER_TEMP/share"
         env:
+          INSTA_WORKSPACE_ROOT: ${{ github.workspace }}
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: insta-core-${{ strategy.job-index }}
+          name: insta-core-${{ matrix.share }}
           path: ${{ runner.temp }}/insta-references.txt
           if-no-files-found: ignore
           overwrite: true
 
   # The job's name is a required check of main's branch protection: renaming it means updating
   # the protection in the same step. A skipped required check passes, so this job is skipped only
-  # when there is nothing to build; `always()` runs it, and fails it, when a part was cancelled.
+  # when there is nothing to build, and runs, and fails, when a part failed or timed out. In a
+  # cancelled run GitHub reports it `cancelled`, as it does every job that has not started: not a
+  # failure, and it does not pass either (only success, skipped, and neutral do).
   linux-result:
     name: Linux (fmt, clippy, test)
     needs: [changes, linux, core]
-    if: ${{ always() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Every part passed
         run: |
           echo "lints and other crates: $LINUX; core: $CORE (core to be tested: ${CORE_NEEDED:-unknown})"
-          [ "$LINUX" = success ]
-          [ "$CORE" = success ] || { [ "$CORE" = skipped ] && [ "$CORE_NEEDED" = false ]; }
+          bad=0
+          [ "$LINUX" = success ] ||
+            { echo "::error::Lints and the other crates' tests: $LINUX"; bad=1; }
+          [ "$CORE" = success ] || { [ "$CORE" = skipped ] && [ "$CORE_NEEDED" = false ]; } ||
+            { echo "::error::Core tests: ${CORE/#skipped/skipped, for Core tests (build) did not succeed}"; bad=1; }
+          exit $bad
         env:
           LINUX: ${{ needs.linux.result }}
           CORE: ${{ needs.core.result }}
@@ -250,6 +315,11 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    env:
+      # Our crates unoptimised: this job compiles far longer than it runs what it compiled. (The
+      # synthesiser and the music crate keep their own level, Cargo.toml.) Not for the tests: they
+      # run as much longer as they compile faster.
+      CARGO_PROFILE_DEV_OPT_LEVEL: 0
     steps:
       - uses: actions/checkout@v5
       - name: Install system dependencies
@@ -261,6 +331,8 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       # Every code path CLAUDE.md, spec/, and docs/dev/ name must exist (#1667).
       - name: The docs name code that exists
         run: cargo xtask docs-check
@@ -273,11 +345,10 @@ jobs:
         run: cargo xtask lang --check --strict fi
       # The built-in pieces as the game loads them, and their golden hashes made on macOS: the
       # same bits here (docs/design/music.md §15.6, docs/dev/music.md "The check"). In the dev
-      # build the steps above made: a release build of xtask took 4.5 minutes. Run when xtask's
-      # crates may have changed (every music, synth, score, core, and assets change reaches xtask;
-      # an assets or tests change runs all).
+      # build the steps above made: a release build of xtask took 4.5 minutes. Run when something
+      # it reads may have changed (`music`).
       - name: The music check (golden hashes)
-        if: needs.changes.outputs.packages == '' || contains(needs.changes.outputs.packages, '--workspace') || contains(needs.changes.outputs.packages, '-p xtask ')
+        if: needs.changes.outputs.music != 'false'
         run: cargo xtask music --check
       # The player wiki (wiki/, mdBook): its tables are generated here from the game data (they are
       # not committed), the book must build, and every link in it must lead to a page and anchor.
@@ -323,6 +394,8 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       # Clippy, not only a check: the web-only code (`cfg(target_arch = "wasm32")`) is linted
       # nowhere else (#2591).
       - name: Clippy (the client and core)
@@ -366,16 +439,23 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       - run: cargo xtask abc-oracle --check
 
   # The release configuration (the plain build: the `showcase` feature is off by default, so no
   # test world; docs/dev/campaign.md): it builds (the `wasm32 check` job checks it for the web),
   # its content holds no campaign of kind `test` (`release_content`), and the CLI refuses the showcase as an unknown scenario.
+  # On a pull request only when it touches what this job alone checks (`release` in `changes`): in
+  # a month's failed runs it never caught anything alone. `main` runs it on every push, and a
+  # release is cut from a green `main`.
   release-config:
     name: Release configuration (no test world)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.build != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.release != 'false' }}
     runs-on: ubuntu-latest
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: 0 # as in `screens`
     steps:
       - uses: actions/checkout@v5
       - name: Install system dependencies
@@ -385,6 +465,8 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
       - name: Build
         run: cargo build --locked --package ascmearc-app --package ascmearc-cli
       # An integration test: one small harness, not the crate's whole test build (#1593).
@@ -446,15 +528,26 @@ jobs:
           name: ascmearc-web
           path: target/web/
           if-no-files-found: error
+      # The engine's web host, for `engine-web-smoke`: here, where xtask, the tools, and the
+      # engine's crates for the web are already built. Non-blocking (the upload too), as its test is.
+      - name: Build the engine's web host
+        id: host
+        continue-on-error: true
+        run: cargo xtask engine-web
+      - uses: actions/upload-artifact@v4
+        if: steps.host.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: engine-web
+          path: target/engine-web/
+          if-no-files-found: error
+          retention-days: 1
 
   # The web build played in headless Chromium (#2234): a run made, five turns, a reload and Quit
   # both resumed (`xtask/web-smoke.mjs`; docs/dev/cli.md "`cargo xtask` commands in detail"). After `web`, from its
   # artifact, so on pushes to main (and manual runs) only, never on PRs. Non-blocking for now: it is not a required check, and a
   # failure leaves the run green. WebGPU on SwiftShader (no GPU on the runner). It runs the
   # one command `cargo xtask web-smoke` runs (the script serves the build), without building xtask.
-  # Then the engine's web host (#2227; docs/dev/cli.md "`cargo xtask` commands in detail"), whatever the
-  # game's run did: `cargo xtask engine-web` builds its example, and `xtask/engine-web-smoke.mjs`
-  # drives it as `cargo xtask engine-web-smoke` does.
   web-smoke:
     name: Web smoke test (headless Chromium)
     needs: web
@@ -477,39 +570,32 @@ jobs:
           node xtask/web-smoke.mjs "$(command -v google-chrome)" target/web \
             target/xtask/web-smoke.png "$RUNNER_TEMP/web-smoke-profile" 2>&1 | tee target/xtask/web-smoke-output.txt
           exit "${PIPESTATUS[0]}"
-      # xtask builds the engine's audio output for `sfx --play`: cpal needs ALSA's headers.
-      - name: Install system dependencies
-        if: ${{ !cancelled() }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
-      - name: Install pinned toolchain
-        if: ${{ !cancelled() }}
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-        if: ${{ !cancelled() }}
-      # As the `web` job installs them: the engine's page is built as the game's is.
-      - name: Install wasm-bindgen-cli
-        if: ${{ !cancelled() }}
-        run: |
-          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
-          if ! wasm-bindgen --version 2>/dev/null | grep -q " $version\$"; then
-            cargo install wasm-bindgen-cli --version "$version" --locked
-          fi
-      - name: Install binaryen
-        if: ${{ !cancelled() }}
-        run: |
-          version=133
-          archive="binaryen-version_${version}-x86_64-linux.tar.gz"
-          curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$archive" "https://github.com/WebAssembly/binaryen/releases/download/version_${version}/${archive}"
-          echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  ${archive}" | sha256sum -c -
-          tar -xzf "$archive"
-          echo "$PWD/binaryen-version_${version}/bin" >> "$GITHUB_PATH"
-      - name: Build the engine's web host
-        if: ${{ !cancelled() }}
-        run: cargo xtask engine-web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-smoke
+          path: target/xtask/
+          if-no-files-found: ignore
+
+  # The engine's web host (#2227; docs/dev/cli.md "`cargo xtask` commands in detail"), driven as
+  # `cargo xtask engine-web-smoke` drives it, on the page `web` built. Non-blocking, as above; a
+  # page that did not build fails here.
+  engine-web-smoke:
+    name: Engine web host smoke test (headless Chromium)
+    needs: web
+    if: ${{ !cancelled() && needs.web.result == 'success' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine-web
+          path: target/engine-web/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Drive the engine's web host
-        if: ${{ !cancelled() }}
         run: |
           mkdir -p target/xtask
           node xtask/engine-web-smoke.mjs "$(command -v google-chrome)" target/engine-web \
@@ -518,7 +604,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: web-smoke
+          name: engine-web-smoke
           path: target/xtask/
           if-no-files-found: ignore
 

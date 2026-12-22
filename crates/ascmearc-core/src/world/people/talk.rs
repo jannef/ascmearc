@@ -299,8 +299,12 @@ impl World {
             return Spent::Nothing;
         };
         let price = self.price_of(self.state.player, ActionKind::Chat);
-        let Some(dialogue) = self.listens(id) else {
-            return Spent::Turn(price);
+        let dialogue = match self.listens(id) {
+            Ok(dialogue) => dialogue,
+            Err(why) => {
+                self.say(why);
+                return Spent::Turn(price);
+            }
         };
         self.stock_wares(id, dialogue);
         // An escort found falls in behind the player (`escort.rs`).
@@ -367,8 +371,9 @@ impl World {
             self.say(msg::talk::NO_ONE_TO_TALK_TO);
             return Spent::Nothing;
         };
-        let Some(dialogue) = self.listens(id) else {
-            return Spent::Nothing;
+        let dialogue = match self.listens(id) {
+            Ok(dialogue) => dialogue,
+            Err(why) => return self.refuse(why),
         };
         if let Some(spent) = self.ask_quest(id, dialogue, topic, events) {
             return spent;
@@ -391,27 +396,26 @@ impl World {
         match reply {
             Some(reply) => {
                 self.answer(id, reply, Some(topic.to_string()), events);
-                self.mark_rumoured_way(dialogue, topic);
+                if self.mark_rumoured_way(dialogue, topic) {
+                    return Spent::NoTime;
+                }
             }
             None => self.knows_nothing(id),
         }
         Spent::Nothing
     }
 
-    /// The dialogue of creature `id` if it will talk to the player; if not, says why: it has
-    /// nothing to say, or it is hostile to them.
-    pub(super) fn listens(&mut self, id: ActorId) -> Option<DialogueId> {
+    /// The dialogue of creature `id` if it will talk to the player; else why not: it has nothing
+    /// to say, or it is hostile to them.
+    fn listens(&self, id: ActorId) -> Result<DialogueId, Msg> {
         let actor = &self.state.actors[&id];
-        let who = self.called_phrase(actor);
-        let dialogue = self.dialogue_of(actor);
         let hostile = self.stance(self.state.player, id) == Stance::Hostile;
-        let answer = Msg::new(msg::talk::DOES_NOT_ANSWER).role("who", who.clone());
-        match dialogue {
-            None => self.say(answer),
-            Some(_) if hostile => self.say(Msg::new(msg::talk::IN_NO_MOOD).role("who", who)),
-            Some(d) => return Some(d),
-        }
-        None
+        let why = match self.dialogue_of(actor) {
+            None => msg::talk::DOES_NOT_ANSWER,
+            Some(_) if hostile => msg::talk::IN_NO_MOOD,
+            Some(dialogue) => return Ok(dialogue),
+        };
+        Err(Msg::new(why).role("who", self.called_phrase(actor)))
     }
 
     /// Creature `id`, asked about a topic it does not have, says it knows nothing of it.
@@ -582,17 +586,15 @@ impl World {
     }
 
     /// What the player is told when creature `id` will not make way: why, if they see it.
-    pub(in crate::world) fn refused(&mut self, id: ActorId, why: Refusal, seen: bool) {
-        let line = match (seen, why) {
-            (false, _) => Msg::new(msg::talk::SOMETHING_IN_THE_WAY),
-            (true, Refusal::Budge) => Msg::new(msg::talk::DOES_NOT_BUDGE),
-            (true, Refusal::Water) => Msg::new(msg::talk::WILL_NOT_GO_INTO_WATER),
+    pub(in crate::world) fn in_the_way(&self, id: ActorId, why: Refusal, seen: bool) -> Msg {
+        if !seen {
+            return msg::talk::SOMETHING_IN_THE_WAY.into();
+        }
+        let line = match why {
+            Refusal::Budge => msg::talk::DOES_NOT_BUDGE,
+            Refusal::Water => msg::talk::WILL_NOT_GO_INTO_WATER,
         };
-        let who = seen.then(|| self.called_phrase(&self.state.actors[&id]));
-        self.say(match who {
-            Some(who) => line.role("who", who),
-            None => line,
-        });
+        Msg::new(line).role("who", self.called_phrase(&self.state.actors[&id]))
     }
 
     /// Creature `id` steps from `from` onto `to`, where the player stood, making way for them:

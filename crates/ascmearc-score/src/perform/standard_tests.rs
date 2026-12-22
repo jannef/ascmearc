@@ -95,7 +95,7 @@ fn a_performance_in_code_is_checked_against_the_score() {
 
 /// The tests' defaults file (`tests.rs`'s `DEFAULTS`) is the standard's numbers written as a
 /// text, every field. (The game's own `defaults.toml` is held to the standard's dynamics by
-/// the game's content tests, `ascmearc-core`'s `content/music/pieces_tests.rs`.)
+/// the game's content tests, `ascmearc-sfx`'s `src/files/music/pieces_tests.rs`.)
 #[cfg(feature = "serde")]
 #[test]
 fn the_tests_defaults_file_is_the_standard() {

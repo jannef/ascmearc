@@ -5,10 +5,12 @@
 //! end with its mark, and an interruption that spends nothing.
 
 use super::craft_make::make_out_for_test;
-use crate::content::RecipeId;
+use super::rigged::bare;
 use crate::object::Stack;
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{last_text as said, run as apply, scene};
+use crate::skills::SkillId;
+use crate::test_support::{
+    gives_pieces, last_text as said, pack_names, recipe, refuses, run as apply, scene, trained,
+};
 use crate::world::*;
 
 /// A forge with its anvil at (5, 2), the player beside it at (4, 3), and at `k` a kobold, when
@@ -41,44 +43,13 @@ fn world(kobold: bool) -> World {
          seconds = 600\nstation = \"anvil\"\n[recipe.parts]\nmain = \"stock\"\n",
         )
         .world();
-    let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    train(&mut w, 50);
+    bare(&mut w);
+    trained(&mut w, "metalcraft", Some(50));
     w
 }
 
 fn metalcraft(w: &World) -> SkillId {
     w.content.skill_id("metalcraft").expect("metalcraft")
-}
-
-/// Metalcraft at `value`, no marks, the other skills as they were.
-fn train(w: &mut World, value: u16) {
-    let id = metalcraft(w);
-    let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
-        .filter(|(s, _)| *s != id)
-        .collect();
-    all.push((
-        id,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    w.edit_player().skills = all.into_iter().collect();
-}
-
-/// `count` ingots of `material` at the end of the pack.
-fn ingots(w: &mut World, material: &str, count: u32) {
-    let content = w.content.clone();
-    let m = w.content.material_id(material).expect(material);
-    let stack = crate::piece::make(&w.content, m, count).expect("ingots");
-    w.edit_player().inventory.push(stack, &content);
 }
 
 /// A loose `gem` of the plain size, cut `cut`, at the end of the pack.
@@ -93,17 +64,6 @@ fn gem(w: &mut World, gem: &str, cut: &str) {
     w.edit_player().inventory.push(stack, &content);
 }
 
-fn recipe(w: &World, id: &str) -> RecipeId {
-    w.content.recipes().id(id).expect(id)
-}
-
-/// The pack, by name and count.
-fn pack(w: &World) -> Vec<String> {
-    (w.state.player().inventory.iter())
-        .map(|s| w.lore().describe(s))
-        .collect()
-}
-
 fn last(w: &World) -> &Stack {
     w.state
         .player()
@@ -114,7 +74,7 @@ fn last(w: &World) -> &Stack {
 
 #[test]
 fn the_margin_alone_sets_the_grade() {
-    let content = Content::builtin().expect("content");
+    let content = crate::test_support::builtin();
     let settings = content.recipes().settings();
     let grade = |margin| grade(settings, margin);
     let (fine, marvellous, masterwork) = (settings.fine, settings.marvellous, settings.masterwork);
@@ -132,7 +92,7 @@ fn the_margin_alone_sets_the_grade() {
 fn the_odds_are_those_the_design_and_the_wiki_state() {
     // The long sword, 13, steel: at a bonus of 4, 8, 12, 16, failed / plain / Fine / Marvellous
     // / Masterwork in percent.
-    let content = Content::builtin().expect("content");
+    let content = crate::test_support::builtin();
     let settings = content.recipes().settings();
     for (bonus, odds) in [
         (4, [19, 42, 31, 7, 0]),
@@ -177,10 +137,10 @@ fn each_grade_is_a_worked_item_with_attempts_equal_to_its_improvements() {
         ),
     ] {
         let mut w = world(false);
-        ingots(&mut w, "steel", 2);
+        gives_pieces(&mut w, "steel", 2);
         make_out_for_test(&mut w, "short_sword", &[Some(0), None], margin);
         assert_eq!(said(&w), words);
-        assert_eq!(pack(&w), [name], "the ingots spent");
+        assert_eq!(pack_names(&w), [name], "the ingots spent");
         let made = last(&w);
         assert!(made.is_identified());
         match improvements {
@@ -197,24 +157,25 @@ fn each_grade_is_a_worked_item_with_attempts_equal_to_its_improvements() {
 #[test]
 fn a_crafted_fine_item_is_a_once_tempered_one_and_a_masterwork_cannot_be_tempered() {
     let mut w = world(false);
-    ingots(&mut w, "steel", 4);
+    gives_pieces(&mut w, "steel", 4);
     make_out_for_test(&mut w, "short_sword", &[Some(0), None], 6);
     let fine = last(&w).worked().expect("worked").attempts;
     assert_eq!(w.content.temper().against(fine), 13 + 2);
     make_out_for_test(&mut w, "short_sword", &[Some(0), None], 25);
     let at = w.state.player().inventory.len() - 1;
     assert!(!super::temper::workable(&w.content, last(&w)));
-    let start = w.state.time;
-    w.apply(&Action::Temper { item: at });
-    assert_eq!(said(&w), "It can be made no finer.");
-    assert_eq!(w.state.time, start, "no time");
+    refuses(
+        &mut w,
+        &Action::Temper { item: at },
+        "It can be made no finer.",
+    );
 }
 
 #[test]
 fn a_failure_makes_nothing_and_gives_half_the_stock_back_and_the_gem_whole() {
     let mut w = world(false);
-    train(&mut w, 60);
-    ingots(&mut w, "steel", 7);
+    trained(&mut w, "metalcraft", Some(60));
+    gives_pieces(&mut w, "steel", 7);
     gem(&mut w, "ruby", "fair");
     make_out_for_test(&mut w, "great_sword", &[Some(0), Some(1)], -1);
     assert_eq!(
@@ -222,18 +183,18 @@ fn a_failure_makes_nothing_and_gives_half_the_stock_back_and_the_gem_whole() {
         "The blade comes out brittle and you break it up for the metal."
     );
     // Seven ingots' worth: half is three and a half, four by the piece's rounding.
-    assert_eq!(pack(&w), ["4 steel ingots", "a ruby"]);
+    assert_eq!(pack_names(&w), ["4 steel ingots", "a ruby"]);
     // A failure by far fails the same (a recipe with no `fumble` object has no worse).
     let mut w = world(false);
-    ingots(&mut w, "steel", 2);
+    gives_pieces(&mut w, "steel", 2);
     make_out_for_test(&mut w, "short_sword", &[Some(0), None], -30);
-    assert_eq!(pack(&w), ["a steel ingot"]);
+    assert_eq!(pack_names(&w), ["a steel ingot"]);
 }
 
 #[test]
 fn an_item_with_no_aspect_comes_out_plain_whatever_the_margin() {
     let mut w = world(false);
-    ingots(&mut w, "steel", 1);
+    gives_pieces(&mut w, "steel", 1);
     make_out_for_test(&mut w, "ring", &[Some(0)], 30);
     assert_eq!(said(&w), "You have made a steel ring.");
     assert_eq!(last(&w).worked(), None);
@@ -243,8 +204,8 @@ fn an_item_with_no_aspect_comes_out_plain_whatever_the_margin() {
 fn the_wizard_steps_offer_what_fits_and_the_plan_names_the_item() {
     let mut w = world(false);
     let content = w.content.clone();
-    ingots(&mut w, "steel", 1);
-    ingots(&mut w, "mithril", 3);
+    gives_pieces(&mut w, "steel", 1);
+    gives_pieces(&mut w, "mithril", 3);
     gem(&mut w, "ruby", "fair");
     gem(&mut w, "emerald", "uncut");
     let wood = w.content.material_id("hardwood").expect("hardwood");
@@ -312,13 +273,13 @@ fn the_wizard_steps_offer_what_fits_and_the_plan_names_the_item() {
 fn forging_takes_its_time_spends_the_stock_at_the_end_and_may_mark_metalcraft() {
     let mut w = world(false);
     // The ruby's work is on the check too: a smith sure of it.
-    train(&mut w, 200);
-    ingots(&mut w, "steel", 3);
+    trained(&mut w, "metalcraft", Some(200));
+    gives_pieces(&mut w, "steel", 3);
     gem(&mut w, "ruby", "fair");
     let start = w.state.time;
     apply(&mut w, "craft:short_sword:a,b");
     assert_eq!(w.state.time.since(start).as_seconds(), 3600);
-    let names = pack(&w);
+    let names = pack_names(&w);
     assert_eq!(names[0], "a steel ingot");
     assert!(
         names[1].ends_with("ruby-pommelled short sword"),
@@ -338,8 +299,8 @@ fn forging_takes_its_time_spends_the_stock_at_the_end_and_may_mark_metalcraft() 
 #[test]
 fn forging_is_made_with_strength() {
     let mut w = world(false);
-    ingots(&mut w, "steel", 1);
-    let spent = w.start_craft("ring", &[Some(0)]);
+    gives_pieces(&mut w, "steel", 1);
+    let spent = w.set_to(w.plan_craft("ring", &[Some(0)]));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Strength)
@@ -354,7 +315,7 @@ fn marking_stream() -> crate::rng::Rng {
         .map(crate::rng::Rng::training)
         .find(|training| {
             let mut w = world(false);
-            ingots(&mut w, "steel", 1);
+            gives_pieces(&mut w, "steel", 1);
             w.state.training = training.clone();
             let before = w.state.player().rare().stat_marks[Stat::Strength];
             apply(&mut w, "craft:ring:a");
@@ -368,7 +329,7 @@ fn marking_stream() -> crate::rng::Rng {
 fn forging_done_trains_strength_and_not_dexterity() {
     use crate::stats::Stat;
     let mut w = world(false);
-    ingots(&mut w, "steel", 1);
+    gives_pieces(&mut w, "steel", 1);
     w.state.training = marking_stream();
     let before = w.state.player().rare().stat_marks;
     apply(&mut w, "craft:ring:a");
@@ -382,7 +343,7 @@ fn forging_done_trains_strength_and_not_dexterity() {
 fn forging_cut_short_trains_nothing() {
     use crate::stats::Stat;
     let mut w = world(true);
-    ingots(&mut w, "steel", 1);
+    gives_pieces(&mut w, "steel", 1);
     w.state.training = marking_stream();
     let before = w.state.player().rare().stat_marks;
     apply(&mut w, "craft:ring:a");
@@ -396,35 +357,29 @@ fn forging_cut_short_trains_nothing() {
 #[test]
 fn a_craft_is_refused_with_no_time_beyond_skill_away_from_the_anvil_or_without_the_stock() {
     let mut w = world(false);
-    train(&mut w, 30);
-    ingots(&mut w, "steel", 7);
-    let start = w.state.time;
+    trained(&mut w, "metalcraft", Some(30));
+    gives_pieces(&mut w, "steel", 7);
     for (text, words) in [
         ("craft:great_sword:a", "That is beyond your skill."),
         ("craft:dagger", "You must choose the metal."),
         ("craft:dagger:a,a", "Only a cut gem can be set."),
         ("craft:knife:a,a", "That is more than the work takes."),
     ] {
-        apply(&mut w, text);
-        assert_eq!(said(&w), words, "{text}");
-        assert_eq!(w.state.time, start, "{text}");
+        refuses(&mut w, text, words);
     }
     apply(&mut w, "move:S");
-    let start = w.state.time;
-    apply(&mut w, "craft:dagger:a");
-    assert_eq!(said(&w), "There is no anvil here.");
-    assert_eq!(w.state.time, start);
+    refuses(&mut w, "craft:dagger:a", "There is no anvil here.");
 }
 
 #[test]
 fn an_interrupted_work_spends_only_time() {
     let mut w = world(true);
-    ingots(&mut w, "steel", 2);
+    gives_pieces(&mut w, "steel", 2);
     let start = w.state.time;
     apply(&mut w, "craft:short_sword:a");
     assert!(said(&w).ends_with("put down your work."), "{}", said(&w));
     assert!(w.state.time.since(start).as_seconds() < 3600);
-    assert_eq!(pack(&w), ["2 steel ingots"]);
+    assert_eq!(pack_names(&w), ["2 steel ingots"]);
 }
 
 /// Stock used up from before what is worn leaves the worn thing where it was: the
@@ -433,7 +388,7 @@ fn an_interrupted_work_spends_only_time() {
 fn stock_used_up_leaves_what_is_worn_on() {
     let mut w = world(false);
     let content = w.content.clone();
-    ingots(&mut w, "steel", 2);
+    gives_pieces(&mut w, "steel", 2);
     gem(&mut w, "ruby", "fair");
     let dagger = w.content.object_id("dagger").expect("dagger");
     w.edit_player().inventory.push(Stack::one(dagger), &content);
@@ -442,9 +397,9 @@ fn stock_used_up_leaves_what_is_worn_on() {
     assert_eq!(w.state.player().equipment().get(main), Some(2));
     apply(&mut w, "craft:short_sword:a,b");
     let me = w.state.player();
-    assert!(me.inventory.len() < 3, "{:?}", pack(&w));
+    assert!(me.inventory.len() < 3, "{:?}", pack_names(&w));
     let held = me.equipment().get(main).map(|i| me.inventory[i].object);
-    assert_eq!(held, Some(dagger), "{:?}", pack(&w));
+    assert_eq!(held, Some(dagger), "{:?}", pack_names(&w));
     assert!(me.equipment().is_valid_for(&me.inventory, &w.content));
 }
 
@@ -453,8 +408,8 @@ fn stock_used_up_leaves_what_is_worn_on() {
 #[test]
 fn an_ornament_gems_work_is_on_the_forging_check() {
     let mut w = world(false);
-    train(&mut w, 60);
-    ingots(&mut w, "steel", 7);
+    trained(&mut w, "metalcraft", Some(60));
+    gives_pieces(&mut w, "steel", 7);
     gem(&mut w, "ruby", "fair");
     let content = w.content.clone();
     let def = content.recipe(recipe(&w, "great_sword"));

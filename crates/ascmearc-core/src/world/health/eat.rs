@@ -179,7 +179,8 @@ impl World {
         self.say(Msg::new(msg::health::EAT).role("what", what));
         self.ate_goods(dish.meal, &food);
         self.consume(&food, burden, false, events);
-        if self.content.object(food.object).corpse.is_none() {
+        // The meal that ends the character is no deed of theirs.
+        if self.state.death.is_none() && self.content.object(food.object).corpse.is_none() {
             self.player_did(crate::world::Deed::AteMeal);
         }
     }
@@ -203,11 +204,6 @@ impl World {
         if let Some(creature) = def.corpse {
             self.ate_corpse(creature);
             self.ate_flesh(creature);
-            // The craving's thirteenth gift took them (`profane_taken.rs`): nothing more of the
-            // meal.
-            if self.state.death.is_some() {
-                return;
-            }
         }
         let nutrition = def.food.map_or(0, |f| f.nutrition) as i32;
         let rotten = self.stage(food).is_some_and(|s| s.is_rotten());
@@ -219,14 +215,16 @@ impl World {
                 let on_eat = on_eat.unwrap_or_default();
                 self.eat_fresh(meal, creature, on_eat, events);
             }
-            None => self.feed(nutrition, food.object, keep_down),
+            None => self.feed(nutrition, food.object, keep_down, events),
+        }
+        // Choked: it does nothing more for the dead.
+        if self.state.death.is_some() {
+            return;
         }
         self.remedy(&def.cures, events);
         self.meal_heals(food, rotten);
-        if self.state.death.is_none() {
-            self.hunger_news(before);
-            self.burden_news(burden);
-        }
+        self.hunger_news(before);
+        self.burden_news(burden);
     }
 
     /// Takes one of `dish`'s food from where its meal says: the stack there if it is still that
@@ -310,12 +308,8 @@ impl World {
         }
         // A layer boss's: its signature, its draws, the deed (`world/character/profane.rs`).
         self.profane_meal(&on_eat);
-        // The Profane took them (`profane_taken.rs`): nothing more of the meal.
-        if self.state.death.is_some() {
-            return;
-        }
         let points = nutrition.saturating_add(on_eat.satiation).max(0);
-        self.feed(points, what, keep_down);
+        self.feed(points, what, keep_down, events);
     }
 
     /// A fresh corpse's gifts to the stats, per stat in display order: its `train` marks into
@@ -389,7 +383,7 @@ impl World {
         if rooted || race.is_some_and(|r| r.eats_rotten) {
             let name = object_phrase(&content, what);
             self.say(Msg::new(msg::health::ROTTEN_NO_MIND).role("what", name));
-            self.feed(nutrition, what, keep_down);
+            self.feed(nutrition, what, keep_down, events);
             return;
         }
         let name = object_phrase(&content, what);
@@ -430,7 +424,7 @@ impl World {
         }
         // Rotten food may carry a disease (grave rot): a check to resist it.
         self.expose_to(self.state.player, "rotten_food");
-        self.feed(nutrition, what, keep_down);
+        self.feed(nutrition, what, keep_down, events);
     }
 
     /// What the player's talents heal of a meal of `food` besides (Herb lore's angelica root):
@@ -466,8 +460,14 @@ impl World {
         for cure in cures {
             self.cure(self.state.player, cure, events);
         }
+        self.say_ended(&events[from..]);
+    }
+
+    /// What `events` of a meal's end ended for the player (diseases, statuses), said at once: the
+    /// meal's last turn has been perceived already, so nothing else would say it.
+    fn say_ended(&mut self, events: &[Event]) {
         let content = &self.content;
-        let ended: Vec<String> = (events[from..].iter())
+        let ended: Vec<String> = (events.iter())
             .filter_map(|e| match *e {
                 Event::Disease {
                     disease,
@@ -522,7 +522,7 @@ impl World {
     /// halfling (`HungerMods::capacity`). With Gourmand a meal never leaves them
     /// Bloated: what does not fit below it is lost, and they never overeat. Kept down
     /// (`keep_down`), a meal past the most is no overeating: what does not fit is lost.
-    fn feed(&mut self, points: i32, what: ObjectId, keep_down: bool) {
+    fn feed(&mut self, points: i32, what: ObjectId, keep_down: bool, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let def = content.hunger();
         let Some(nutrition) = self.state.player().rare().satiation.map(|s| s.nutrition) else {
@@ -544,10 +544,11 @@ impl World {
             let o = def.overeating;
             let mut rng = draw!(self, "eat/overeat/player");
             if o.choke > 0 && rng.chance(u32::from(o.choke)) {
-                // A Restore power near may undo it (`restore.rs`); the cure's status events have
-                // no turn's list to join here, and the next snapshot shows what changed.
-                let player = self.state.player;
-                if !self.restored(player, &mut Vec::new()) {
+                // A Restore power near may undo it (`restore.rs`).
+                let from = events.len();
+                if self.try_restore(self.state.player, events) {
+                    self.say_ended(&events[from..]);
+                } else {
                     self.die_of(Cause::Choked(what), self.state.time);
                 }
                 return;

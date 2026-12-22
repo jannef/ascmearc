@@ -5,12 +5,11 @@
 //! marked.
 
 use super::craft_make::make_out_for_test;
+use super::rigged::bare;
 use crate::character::CharacterSpec;
-use crate::content::Factor;
 use crate::magic::worked::Quality;
 use crate::object::Stack;
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{CONTENT, Scene, run as act, scene};
+use crate::test_support::{CONTENT, Scene, carried, gives_pieces, run as act, scene, trained};
 use crate::world::*;
 
 /// A forge with its anvil at (5, 2), the player beside it at (4, 3).
@@ -35,39 +34,14 @@ fn mark() -> Scene {
 /// Maker's mark when `marks`.
 fn world(marks: bool) -> World {
     let mut w = mark().world();
-    let content = w.content.clone();
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
+    bare(&mut w);
     for id in ["metalcraft", "jewelcraft"] {
-        let s: SkillId = w.content.skill_id(id).expect(id);
-        let mut edit = w.edit_player();
-        let skills = &mut edit.skills;
-        let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != s).collect();
-        all.push((
-            s,
-            Trained {
-                value: 50,
-                marks: 0,
-            },
-        ));
-        *skills = all.into_iter().collect();
-        drop(edit);
+        trained(&mut w, id, Some(50));
     }
     if marks {
         w.player_takes("makers_mark", None);
     }
     w
-}
-
-/// `count` ingots of `metal` into the pack.
-fn ingots(w: &mut World, metal: &str, count: u32) {
-    let content = w.content.clone();
-    let id = w.content.material_id(metal).expect(metal);
-    let stack = crate::piece::make(&w.content, id, count).expect("ingots");
-    w.edit_player().inventory.push(stack, &content);
 }
 
 /// The last thing in the pack.
@@ -85,7 +59,7 @@ fn the_craftsperson_takes_makers_mark_at_level_sixty() {
     let content = CONTENT.clone();
     let mut w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let factor = Factor::of(&content, w.state.character.as_ref().map(|c| &c.spec));
+    let factor = w.experience_factor();
     let held = |w: &World| w.state.player().rare().talents.holds("makers_mark", None);
     for level in [59, 60] {
         assert!(!held(&w), "not before level 60");
@@ -103,7 +77,7 @@ fn the_craftsperson_takes_makers_mark_at_level_sixty() {
 fn a_masters_sword_bears_the_mark_and_is_worth_half_again() {
     for margin in [0, 30] {
         let mut w = world(true);
-        ingots(&mut w, "steel", 2);
+        gives_pieces(&mut w, "steel", 2);
         // A plain sword (margin 0) and a Masterwork (margin 30) alike.
         make_out_for_test(&mut w, "short_sword", &[Some(0), None], margin);
         let sword = made(&w).clone();
@@ -143,11 +117,11 @@ fn a_masters_sword_bears_the_mark_and_is_worth_half_again() {
 #[test]
 fn a_ring_is_marked_and_a_lantern_never() {
     let mut w = world(true);
-    ingots(&mut w, "iron", 2);
+    gives_pieces(&mut w, "iron", 2);
     make_out_for_test(&mut w, "iron_ring", &[Some(0), None], 0);
     assert!(marked(made(&w)), "jewellery bears the mark");
     let mut w = world(true);
-    ingots(&mut w, "iron", 4);
+    gives_pieces(&mut w, "iron", 4);
     make_out_for_test(&mut w, "lantern", &[Some(0)], 0);
     assert_eq!(w.content.object(made(&w).object).id, "lantern");
     assert!(!marked(made(&w)), "a kindless thing never");
@@ -156,7 +130,7 @@ fn a_ring_is_marked_and_a_lantern_never() {
 #[test]
 fn without_the_talent_nothing_is_marked() {
     let mut w = world(false);
-    ingots(&mut w, "steel", 2);
+    gives_pieces(&mut w, "steel", 2);
     make_out_for_test(&mut w, "short_sword", &[Some(0), None], 0);
     assert!(!marked(made(&w)));
     assert!(made(&w).worked().is_none(), "a plain sword carries nothing");
@@ -165,7 +139,7 @@ fn without_the_talent_nothing_is_marked() {
 #[test]
 fn the_mark_is_saved_and_survives_damage_and_repair() {
     let mut w = world(true);
-    ingots(&mut w, "steel", 2);
+    gives_pieces(&mut w, "steel", 2);
     make_out_for_test(&mut w, "short_sword", &[Some(0), None], 0);
     let sword = made(&w).clone();
     let text = serde_json::to_string(&sword).expect("saved");
@@ -184,7 +158,7 @@ fn at_the_patron() -> World {
     let spec: CharacterSpec = "human,craftsperson".parse().expect("a character");
     let mut w = World::start_run(CONTENT.clone(), "ceaptun", None, Some(&spec), None, true)
         .expect("a run in Cēaptūn");
-    let factor = Factor::of(&CONTENT, w.state.character.as_ref().map(|c| &c.spec));
+    let factor = w.experience_factor();
     let more = CONTENT.experience().threshold_for(60, factor) - w.player_xp();
     act(&mut w, &format!("xp:{more}"));
     while w.due().is_some() {
@@ -197,14 +171,6 @@ fn at_the_patron() -> World {
     w.state.actors.get_mut(&id).expect("player").pos = Pos::new(59, 8);
     w.perceive(&mut Vec::new());
     w
-}
-
-fn gold(w: &World) -> u64 {
-    let coin = CONTENT.object_id("gold_coin").expect("gold");
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == coin)
-        .map(|s| u64::from(s.count))
-        .sum()
 }
 
 #[test]
@@ -226,9 +192,12 @@ fn the_patron_pays_half_again_for_a_marked_piece() {
     assert_eq!(worth, unmarked * 3 / 2, "the mark is worth half again");
     let content = w.content.clone();
     w.edit_player().inventory.add(piece, &content);
-    let coins = gold(&w);
+    let coins = u64::from(carried(&w, "gold_coin"));
     act(&mut w, "chat:E");
     assert!(w.state.patron.open.is_none(), "taken");
     // Half again the unmarked piece's pay, the mark paid for once: not 2.25 times.
-    assert_eq!(gold(&w), coins + unmarked * 3 / 2);
+    assert_eq!(
+        u64::from(carried(&w, "gold_coin")),
+        coins + unmarked * 3 / 2
+    );
 }

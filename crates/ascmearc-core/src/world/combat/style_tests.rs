@@ -10,7 +10,9 @@ use crate::combat::Category;
 use crate::content::{Grip, ObjectId, WeaponSkillId};
 use crate::equipment;
 use crate::replay::Replay;
-use crate::test_support::{CONTENT as BUILTIN, Rolled, Scene, rig_each, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, Rolled, Scene, rig_each, rig_hits, scene, started_to_hit,
+};
 use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
 
@@ -311,38 +313,34 @@ fn styles_train_only_in_their_configuration() {
     // A sword alone: duelist trains, sword and board does not.
     let mut w = yard();
     arm(&mut w, &["st_sword"]);
-    for _ in 0..5 {
-        w.apply(&Action::Move(Dir::E));
-    }
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
     assert!(training(&w, "duelist") != Trained::default());
     assert!(training(&w, "long_blades") != Trained::default());
     assert_eq!(training(&w, "sword_and_board"), Trained::default());
     // Its marks are the weapon's: the same rules, the same curve.
     assert_eq!(training(&w, "duelist"), training(&w, "long_blades"));
-    // With a buckler beside it: sword and board, not duelist; a bash trains it too.
+    // With a buckler beside it: sword and board, not duelist.
     let mut w = yard();
     arm(&mut w, &["st_sword", "st_buckler"]);
-    for action in ["move:E", "move:E", "bash:E", "bash:E"] {
-        w.apply(&parse_actions(action).expect("an action")[0]);
-    }
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
     assert!(training(&w, "sword_and_board") != Trained::default());
     assert_eq!(training(&w, "duelist"), Trained::default());
-    // A buckler alone is no style: bashing trains shield bashing only.
+    // A buckler alone is no style: the bare hand strikes, and trains unarmed only.
     let mut w = yard();
     arm(&mut w, &["st_buckler"]);
-    for _ in 0..4 {
-        w.apply(&parse_actions("bash:E").expect("a bash")[0]);
-    }
-    assert!(training(&w, "shield_bash") != Trained::default());
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
+    assert!(training(&w, "unarmed") != Trained::default());
     let styles: Vec<_> = (w.state.player().weapon_skills.trained())
         .filter(|(s, _)| w.content().weapon_skills().skill(*s).is_style())
         .collect();
     assert!(styles.is_empty(), "{styles:?}");
     // Bare fists outside a martial stance train no style; shots the marksman.
     let mut w = yard();
-    for _ in 0..3 {
-        w.apply(&Action::Move(Dir::E));
-    }
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
     assert!(training(&w, "unarmed") != Trained::default());
     let styles: Vec<_> = (w.state.player().weapon_skills.trained())
         .filter(|(s, _)| w.content().weapon_skills().skill(*s).is_style())
@@ -350,6 +348,7 @@ fn styles_train_only_in_their_configuration() {
     assert!(styles.is_empty(), "{styles:?}");
     let mut w = yard();
     arm(&mut w, &["st_crossbow", "st_bolt"]);
+    rig_hits(&mut w, "fire:3,2");
     w.apply(&parse_actions("fire:3,2").expect("a shot")[0]);
     assert!(training(&w, "marksman") != Trained::default());
 }
@@ -517,9 +516,8 @@ fn two_weapons_strike_twice_at_penalties_twin_blades_eases() {
     // style.
     let mut w = yard();
     arm(&mut w, &["st_sword", "st_dagger"]);
-    for _ in 0..4 {
-        w.apply(&Action::Move(Dir::E));
-    }
+    rig_hits(&mut w, "move:E");
+    w.apply(&Action::Move(Dir::E));
     for skill in ["long_blades", "daggers", "twin_blades"] {
         assert!(training(&w, skill) != Trained::default(), "{skill}");
     }
@@ -592,61 +590,42 @@ fn creatures_fight_with_two_weapons_too() {
     assert!(w.state.actors[&kobold].weapon_skills.is_empty());
 }
 
-/// The player (a sword and a buckler, Sword and Board at `value`) bumps the dummy, the blow
-/// rigged to `rolled` and the follow-up bash's chance (`fight/bash/player`) to be made or not:
+/// The player (a sword and a buckler, Sword and Board at 100) bumps the dummy, the blow rigged to
+/// hit and the draw of the bash that may follow (`fight/bash/player`) under its chance or on it:
 /// the world and what each of the player's attacks was made with.
-fn bump(value: u16, rolled: Rolled, bashes: bool) -> (World, Vec<Option<ObjectId>>) {
+fn bump(follows: bool) -> (World, Vec<Option<ObjectId>>) {
     let mut w = yard();
     arm(&mut w, &["st_sword", "st_buckler"]);
-    set(&mut w, "sword_and_board", value);
-    let player = w.player_id();
-    let dummy = w
-        .state
-        .actor_at(&w.state.current().record.id, Pos::new(3, 2))
-        .expect("dummy")
-        .id;
-    let blow = crate::test_support::blow_label(&w, player, dummy);
-    let rolls = |rng: &mut crate::rng::Rng| rolled.rolls(rng);
-    let odds = (w
-        .state
-        .player()
-        .attack_benefit(w.content(), AttackKind::Melee, None))
-    .bash;
-    let chance = |rng: &mut crate::rng::Rng| rng.chance(u32::from(odds)) == bashes;
-    rig_each(&mut w, &[(&blow, &rolls), ("fight/bash/player", &chance)]);
+    set(&mut w, "sword_and_board", 100);
+    let here = &w.state.current().record.id;
+    let dummy = (w.state.actor_at(here, Pos::new(3, 2)).expect("dummy")).id;
+    let blow = crate::test_support::blow_label(&w, w.player_id(), dummy);
+    let me = w.state.player();
+    let odds = me.attack_benefit(w.content(), AttackKind::Melee, None).bash;
+    let edge = u32::from(odds) - u32::from(follows);
+    rig_each(
+        &mut w,
+        &[
+            (&blow, &|r| Rolled::Hit.rolls(r)),
+            ("fight/bash/player", &|r| r.below(100) == edge),
+        ],
+    );
     let outcome = w.apply(&Action::Move(Dir::E));
     let attacks = players_attacks(&w, &outcome);
     (w, attacks)
 }
 
-#[test]
-fn untrained_sword_and_board_never_bashes() {
-    // No chance, so no draw: what the rig asks of it does not matter.
-    let (_, attacks) = bump(0, Rolled::Hit, false);
-    assert_eq!(attacks, [None]);
-}
-
+/// The rule itself is `free_blow_tests.rs`'s table.
 #[test]
 fn sword_and_board_follows_a_hit_with_a_shield_bash_by_its_chance() {
-    let (w, attacks) = bump(100, Rolled::Hit, true);
+    let (w, attacks) = bump(true);
     assert_eq!(attacks, [None, Some(object(&w, "st_buckler"))]);
-}
-
-#[test]
-fn sword_and_board_bashes_not_when_its_chance_is_missed() {
-    let (_, attacks) = bump(100, Rolled::Hit, false);
-    assert_eq!(attacks, [None]);
-}
-
-#[test]
-fn sword_and_board_never_follows_a_miss() {
-    let (_, attacks) = bump(100, Rolled::Miss, true);
-    assert_eq!(attacks, [None]);
+    assert_eq!(bump(false).1, [None]);
 }
 
 #[test]
 fn sword_and_boards_bash_trains_shield_bashing() {
-    let (w, _) = bump(100, Rolled::Hit, true);
+    let (w, _) = bump(true);
     assert!(training(&w, "shield_bash") != Trained::default());
 }
 
@@ -735,15 +714,15 @@ fn starting_styles_roll_from_their_own_stream_and_move_no_other_roll() {
 /// the world, and its replay.
 fn twin_blades() -> (Arc<Content>, World, Replay) {
     let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"st_sword\", \"st_dagger\"]\n";
-    let mut w = ground(YARD).level(pile).world();
+    let actions = "pickup equip:main_hand:a equip:off_hand:b move:E*2";
+    let mut w = started_to_hit(&ground(YARD).level(pile).world(), actions);
     let content = w.content().clone();
     let mut replay = Replay::new(&w);
-    let actions = "pickup equip:main_hand:a equip:off_hand:b move:E*2";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    // Every blow earns marks, hit or miss.
+    // Every hit earns marks.
     assert!(training(&w, "twin_blades") != Trained::default());
     (content, w, replay)
 }

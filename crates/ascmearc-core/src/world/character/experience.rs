@@ -12,11 +12,11 @@
 //! a level `arrival` × its danger ([`Content::floor_danger`], read directly, never the depth;
 //! "You gain 20 experience for finding your way here."); the level a run starts on, the
 //! overworld, local areas, and every level without a danger (a town, a crypt) give none. Neither draws anything at
-//! random. The creature types are remembered in [`Progress`]; a level is new when this arrival
-//! made its state.
+//! random. The creature types are remembered in [`Progress`], the places arrived in with the
+//! quests ([`crate::world::Quests::been_to`]).
 
 use crate::content::StatUse;
-use crate::content::{Content, CreatureId, Factor, LevelKind, parse_local_area};
+use crate::content::{Content, CreatureId, Factor};
 use crate::lang::Msg;
 use crate::msg;
 use crate::stats::Stat;
@@ -35,7 +35,7 @@ pub struct Progress {
     pub(crate) due: Vec<Due>,
     /// The highest level the player has lost (Unmade,
     /// `World::lose_level`): a level up to it, gained again, gives back its hit points and mana
-    /// but not its choices, which were made the first time. 0: none lost.
+    /// but not its choices or its stipend, which came the first time. 0: none lost.
     pub(crate) peak: u8,
     /// The highest danger of any place the player arrived on, as arrival paid for it
     /// ([`World::discover_level`]): the score's danger term (`perception/score.rs`). A
@@ -75,6 +75,9 @@ pub struct Progress {
     /// The factions turned against the player for the rest of the run: an outraged town's
     /// (`world/people/town_outrage.rs`).
     pub(crate) turned_factions: BTreeSet<crate::content::FactionId>,
+    /// When the Profane takes the player, once the thirteenth gift has doomed them
+    /// (`world/character/profane_taken.rs`).
+    pub(crate) doom: Option<crate::time::GameTime>,
 }
 
 impl Progress {
@@ -94,6 +97,7 @@ impl Progress {
             && self.piety.is_empty()
             && self.worship.is_none()
             && self.turned_factions.is_empty()
+            && self.doom.is_none()
     }
 
     /// Whether `what` has happened, of what may happen once in a life.
@@ -129,8 +133,7 @@ impl World {
 
     /// The player's experience factor: their race's (100 % without a character).
     pub(in crate::world) fn experience_factor(&self) -> Factor {
-        let spec = self.state.character.as_ref().map(|c| &c.spec);
-        Factor::of(&self.content, spec)
+        Factor::of(&self.content, self.state.character.as_ref())
     }
 
     /// [`World::earn_kill_at`] for the player's own blow.
@@ -169,13 +172,8 @@ impl World {
     /// The player has arrived on level `id` for the first time: it is worth `arrival` × its
     /// danger for a player of their level ([`Content::floor_danger`]: still rising on an endless
     /// branch); a level without a danger, the overworld, and its local areas nothing. Said after
-    /// the arrival's own messages, as the turn is perceived.
+    /// the arrival's own messages, as the turn is perceived. The score's highest danger rises to it.
     pub(in crate::world) fn discover_level(&mut self, id: &str) {
-        let overworld =
-            self.state.levels.get(id).map(|l| l.record.kind) == Some(LevelKind::Overworld);
-        if overworld || parse_local_area(id).is_some() {
-            return;
-        }
         let danger = self.content.floor_danger(id, self.player_level());
         // The score's danger reached (`perception/score.rs`): the danger as arrival read it.
         let peak = &mut self.state.progress.peak_danger;
@@ -223,7 +221,8 @@ impl World {
     /// The player was at level `before` and their experience or their cap has changed: every
     /// level they have now reached beyond it comes, with its hit points (up to `hp_level`, each
     /// [`World::level_hp`]), its mana, its news, and what the level hands out
-    /// ([`World::level_up`]). Nothing when they are still at `before`.
+    /// ([`World::level_up`]); the stipend grows and the shops restock by it. Nothing
+    /// when they are still at `before`.
     pub(in crate::world) fn rise_from(&mut self, before: u8) {
         let content = self.content.clone();
         let rules = content.experience();

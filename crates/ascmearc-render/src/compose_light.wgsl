@@ -75,25 +75,9 @@ fn switched(which: u32) -> bool {
     return (compose_params.switches & which) != 0u;
 }
 
-// A 32-bit hash (lowbias32).
-fn hash(x: u32) -> u32 {
-    var h = x;
-    h ^= h >> 16u;
-    h *= 0x7feb352du;
-    h ^= h >> 15u;
-    h *= 0x846ca68bu;
-    h ^= h >> 16u;
-    return h;
-}
-
-// A hash as a number in 0 to 1.
-fn unit(h: u32) -> f32 {
-    return f32(h >> 8u) / 16777216.0;
-}
-
 // A random value in -1 to 1 for `key` at lattice index `i`.
 fn lattice(key: u32, i: i32) -> f32 {
-    return unit(hash(key ^ hash(bitcast<u32>(i)))) * 2.0 - 1.0;
+    return hash_phase(mix32(key ^ mix32(bitcast<u32>(i)))) * 2.0 - 1.0;
 }
 
 // Value noise in -1 to 1: random values at whole `x`, eased in between.
@@ -198,11 +182,11 @@ fn value_noise_2d(seed: u32, p: vec2<f32>) -> f32 {
     let f0 = p - cell;
     let f = f0 * f0 * (3.0 - 2.0 * f0);
     let c = vec2<i32>(cell);
-    let h = hash(seed);
-    let a = unit(hash(bitcast<u32>(c.x) ^ hash(bitcast<u32>(c.y) ^ h)));
-    let b = unit(hash(bitcast<u32>(c.x + 1) ^ hash(bitcast<u32>(c.y) ^ h)));
-    let c0 = unit(hash(bitcast<u32>(c.x) ^ hash(bitcast<u32>(c.y + 1) ^ h)));
-    let d = unit(hash(bitcast<u32>(c.x + 1) ^ hash(bitcast<u32>(c.y + 1) ^ h)));
+    let h = mix32(seed);
+    let a = hash_phase(mix32(bitcast<u32>(c.x) ^ mix32(bitcast<u32>(c.y) ^ h)));
+    let b = hash_phase(mix32(bitcast<u32>(c.x + 1) ^ mix32(bitcast<u32>(c.y) ^ h)));
+    let c0 = hash_phase(mix32(bitcast<u32>(c.x) ^ mix32(bitcast<u32>(c.y + 1) ^ h)));
+    let d = hash_phase(mix32(bitcast<u32>(c.x + 1) ^ mix32(bitcast<u32>(c.y + 1) ^ h)));
     return mix(mix(a, b, f.x), mix(c0, d, f.x), f.y);
 }
 
@@ -397,7 +381,7 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
             var lit = light.color.rgb * mods.rgb
                 * (falloff * light_way(light.place.xy, centre, free) * shows);
             if !free {
-                lit *= shares.rgb * select(ease, vec3(1.0), (light.kind.y & BRIGHT) != 0u);
+                lit *= shares * select(ease, vec3(1.0), (light.kind.y & BRIGHT) != 0u);
             }
             lights += lit;
             weight += vec2(mods.a, 1.0) * (lit.r + lit.g + lit.b);

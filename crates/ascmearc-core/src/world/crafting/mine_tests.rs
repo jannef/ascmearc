@@ -12,8 +12,7 @@ use crate::geom::Dir;
 use crate::magic::loot::pick_weighted;
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{builtin, rig, scene};
+use crate::test_support::{builtin, rig, scene, trained};
 use crate::world::*;
 
 /// The built-in content with a one-floor branch `mine` of `generator` at danger `danger`, its
@@ -45,29 +44,6 @@ fn content(generator: &str, danger: u8, ores: &str) -> Arc<Content> {
          character = { race = \"dwarf\", class = \"warrior\" }\n",
         )
         .content()
-}
-
-fn skill(w: &World, id: &str) -> SkillId {
-    w.content.skill_id(id).expect(id)
-}
-
-/// The player trained in `id` at `value` (`None`: untrained).
-fn train(w: &mut World, id: &str, value: Option<u16>) {
-    let id = skill(w, id);
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    if let Some(value) = value {
-        all.push((
-            id,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-    }
-    *skills = all.into_iter().collect();
-    drop(edit);
 }
 
 fn wall(w: &World) -> crate::content::TerrainId {
@@ -133,9 +109,9 @@ fn metal(w: &World, s: &Stack) -> String {
 
 /// The mine of danger 5, every ore allowed, the player trained in Mining at `skill` (`None`:
 /// untrained).
-fn shallow(skill: Option<u16>) -> World {
+fn shallow(skill: Option<u8>) -> World {
     let mut w = World::new(content("rooms", 5, ""), "mine", Some(1)).expect("world");
-    train(&mut w, "mining", skill);
+    trained(&mut w, "mining", skill);
     w
 }
 
@@ -146,7 +122,7 @@ fn the_untrained_break_nothing_out_and_nothing_is_said() {
     let (at, wall) = (north(&w), wall(&w));
     let iron = ore_of(&w, "iron");
     rig_strike(&mut w, wall, None, 0, iron);
-    train(&mut w, "mining", None);
+    trained(&mut w, "mining", None);
     let said = w.messages().len();
     w.mine(at, wall);
     assert!(found(&w, at).is_empty());
@@ -202,7 +178,7 @@ fn a_hand_made_level_gives_nothing() {
         .level("ambient = [0, 0, 0, 0]")
         .start("character = { race = \"dwarf\", class = \"warrior\" }")
         .world();
-    train(&mut w, "mining", Some(200));
+    trained(&mut w, "mining", Some(200));
     // No draw is made off a branch: one strike says it.
     let (at, wall) = (north(&w), wall(&w));
     w.mine(at, wall);
@@ -235,7 +211,7 @@ fn a_branch_s_ores_leave_out_the_others() {
 fn deep_rock_gives_mithril_ore_named_by_its_metal() {
     let content = content("rooms", 60, "ores = [\"mithril\", \"adamantium\"]");
     let mut w = World::new(content, "mine", Some(3)).expect("world");
-    train(&mut w, "mining", Some(10));
+    trained(&mut w, "mining", Some(10));
     let (at, wall) = (north(&w), wall(&w));
     let ores = ["mithril", "adamantium"].map(|m| w.content.material_id(m).expect(m));
     let mithril = ore_of(&w, "mithril");
@@ -356,11 +332,11 @@ fn a_vein_is_its_wall_in_its_own_colour() {
 
 /// The mine whose rock holds only iron, the player trained in Mining at `skill` (`None`:
 /// untrained), and the copper vein's terrain.
-fn veined(skill: Option<u16>) -> (World, crate::content::TerrainId) {
+fn veined(skill: Option<u8>) -> (World, crate::content::TerrainId) {
     let content = content("rooms", 5, "ores = [\"iron\"]");
     let copper = content.terrain_id("vein_copper").expect("a copper vein");
     let mut w = World::new(content, "mine", Some(1)).expect("world");
-    train(&mut w, "mining", skill);
+    trained(&mut w, "mining", skill);
     (w, copper)
 }
 
@@ -409,7 +385,7 @@ fn a_vein_in_a_mountain_gives_its_ore() {
     let middle = |c: crate::chunk::Chunk| Pos::new(c.origin().x + 60, c.origin().y + 60);
     crate::test_support::stand_at(&mut w, middle(hills));
     w.refocus();
-    train(&mut w, "mining", Some(1));
+    trained(&mut w, "mining", Some(1));
     let copper = w.content.terrain_id("vein_copper").expect("a copper vein");
     let at = middle(mountain);
     assert_eq!(w.place_at(at), "rock");
@@ -448,7 +424,7 @@ fn the_ore_says_its_metal_iron_too() {
     let iron = super::mine::ore(&w.content, rules, iron, 1);
     let copper = copper_ore(&w, 1);
     assert_eq!(iron.describe(&w.content), "a lump of iron ore");
-    let fi = w.content.shown_language("fi").expect("fi");
+    let fi = builtin().shown_language("fi").expect("fi");
     let said = |s: &Stack| fi.phrase(&s.made_phrase(&w.content), "nom", w.content.lexicon());
     assert_eq!(said(&iron), "rautamalmikimpale");
     assert_eq!(said(&copper), "kuparimalmikimpale");
@@ -459,7 +435,7 @@ fn the_ore_says_its_metal_iron_too() {
 fn smelt_makes_the_ore_s_ingot_at_an_anvil() {
     let mut w = forge(1);
     let content = w.content.clone();
-    train(&mut w, "metalcraft", Some(1));
+    trained(&mut w, "metalcraft", Some(1));
     let scores = crate::stats::PerStat::splat(10);
     w.edit_player().stats = crate::stats::Stats::new(scores, scores);
     let ore = copper_ore(&w, 2);
@@ -478,7 +454,7 @@ fn smelt_makes_the_ore_s_ingot_at_an_anvil() {
 #[test]
 fn smelt_is_not_listed_for_the_untrained() {
     let mut w = forge(1);
-    train(&mut w, "metalcraft", None);
+    trained(&mut w, "metalcraft", None);
     let smelt = w.content.recipes().id("smelt").expect("smelt");
     let rows = super::craft::recipe_rows(
         &w.content,

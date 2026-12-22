@@ -40,13 +40,6 @@ text = "no stamina"
 [charge_stamina]
 text = "{base:bare} stamina + {first:bare}, {second:bare}, {third:bare}… a pace"
 
-[close]
-text = "Esc close"
-
-# The footer's way out with no ability listed: `own`, the key that opens the menu.
-[close_own]
-text = "{own:bare} or Esc close"
-
 # A spell's components, a letter each, shown dim after its name in the order V, S, M ("VS"): what
 # casting it needs (the spell components design §12). Material: a gem, herbs, or a corpse spell's
 # corpse.
@@ -115,10 +108,6 @@ text = "{stamina:bare} stamina"
 [title]
 text = "Abilities"
 
-# The footer's letters to use: `confirm`, the key that uses the `>` row.
-[use_a]
-text = "a or {confirm:bare} use"
-
-# The same, for the letters `a` to `last`.
-[use_letters]
-text = "a-{last:bare} or {confirm:bare} use"
+# What choosing a row does, in the footer.
+[verb]
+text = "use"

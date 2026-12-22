@@ -10,7 +10,8 @@ sections your job needs before opening a PR.
   for a conflict. Whoever merges looks at `main`'s CI after; a red `main` is fixed before anything
   else merges.
 - **Conflicts**: resolve, push at once, and let CI check it.
-- **The full check list** (CLAUDE.md "Verification") runs once, before the PR opens.
+- **The check list** (CLAUDE.md "Verification") runs once, before the PR opens; the whole test suite
+  is CI's.
 - **Keep PRs small**: one feature per PR.
 
 ## CI on a pull request
@@ -20,11 +21,11 @@ PR changes and every workspace crate that depends on them (`.github/scripts/affe
 CI's `What changed` job logs the set). `cargo fmt` stays workspace-wide; the orphan-snapshot
 check looks only under the crates tested.
 
-The tests run in three jobs side by side: `Core tests (only world)` and `Core tests (all but
-world)`, two halves of ascmearc-core's by one name filter and its `--skip`, and `Lints and the
-other crates' tests`. The required `Linux (fmt, clippy, test)` only joins them: it fails unless
-each passed (core's may be skipped when the PR cannot affect core), then runs the orphan check over
-the snapshots all three read. When one half outgrows the other, change the filter in `ci.yml`.
+ascmearc-core's tests are built once, in `Core tests (build)`, and run in three shares by jobs that
+only fetch the binary; the modules are dealt out among them in turn. The other crates' tests are in
+`Lints and the other crates' tests`. The required `Linux (fmt, clippy, test)` only joins them: it
+fails unless each passed (core's may be skipped when the PR cannot affect core), then runs the orphan
+check over the snapshots all of them read.
 
 - A change to `Cargo.lock`, the root `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`,
   `.cargo/`, `.github/`, or `crates/workspace-hack/` runs everything.
@@ -35,7 +36,7 @@ the snapshots all three read. When one half outgrows the other, change the filte
   file outside the crates (`assets/`, `mods/`, `tests/`, ...) runs everything.
 
 The other jobs, and some steps of `Linux (wiki, smoke, golden)`, run only when the PR touches
-what they read: each is a file pattern in the `What changed` job of `.github/workflows/ci.yml`,
+what they read (the release configuration: what it alone checks): each is a file pattern in the `What changed` job of `.github/workflows/ci.yml`,
 the one list. A skipped job counts as passing. The vast level, docs-check, hygiene, and language
 checks run on every PR that builds. A run on `main` takes the whole
 workspace and every job (the web build and its smoke test there only), so a break the
@@ -103,9 +104,9 @@ to make a test pass.
 ## One build of ascmearc-core
 
 Cargo resolves features per command, and a crate whose features differ anywhere below it is
-built again. ascmearc-core is built once for the tests, `cargo dev`, `cargo dev-cli`, and
-`cargo xtask` because the trees below it are kept equal (it has no features of its own; the test
-world's `showcase` feature is `ascmearc-assets`'):
+built again. ascmearc-core is built once for the everyday commands (`COMMANDS` in
+`xtask/src/one_build.rs`) because the trees below it are kept equal (it has no features of its
+own; the test world's `showcase` feature is `ascmearc-assets`'):
 
 - the workspace's `flate2` (default features) carries what the game's tree adds;
 - `crates/workspace-hack` (no code; a dependency of the binaries, xtask, the client, and
@@ -115,7 +116,8 @@ world's `showcase` feature is `ascmearc-assets`'):
   built alike in every tree.
 
 `cargo xtask hygiene` checks it from Cargo's unit graph and names the features that differ (a
-dependency update moves them): put them into `crates/workspace-hack/Cargo.toml`.
+dependency update moves them): put them into `crates/workspace-hack/Cargo.toml`. CI checks Linux
+alone; the Mac's tree has differences of its own, so run it there too.
 
 ## Hot registries: insert by group, never append
 

@@ -20,7 +20,7 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
 
 - A stack is an object, a count, and the rarely used fields boxed beside them. Stackable objects
   join; a stack joins another only as the same goods (`Stack::same_goods`: object, own parts, an
-  anvil's work) and the same magic, so arrows of different affixes never merge.
+  anvil's work) and the same magic, known or not, so arrows of different affixes never merge.
 - **Actions name stacks by position, never by letter** (#188): letters change with a screen's
   page. `position_text` is the one way a position is written; no message names a letter.
   Storage order never changes, so positions, equipment, and replays stay stable; item lists
@@ -98,7 +98,7 @@ gem. A gem is never a material drop: gems come by the purses.
 
 ### Item damage and protection
 
-- `World::withstands` is the one check every source makes (acid, rust, fire, a failed work);
+- `World::withstand` is the one chance every source asks (acid, rust, fire, a failed work);
   `World::harm_item` damages an item once, destroys it the second time. Ruin is not item damage
   but honours the same protection.
 - **Protected** (`World::item_protected`): a unique, an item of Proof (it works unidentified),
@@ -243,7 +243,7 @@ keyed stream of its own, so other fights keep their draws.
 - A crystal is consumed as a potion is drunk, through `Action::Eat`.
 - Salvage catches an item's magic **identified or not** (the owner, 2026-11-13: it is gone at
   once): one check per affix, `World::catch_magic`, before the material checks.
-- Soulglass's kill leaves crystals in place of the corpse (`World::crystallise`).
+- Soulglass's kill leaves crystals in place of the corpse (`World::crystals_left`).
 
 ### Enchanting recipes
 

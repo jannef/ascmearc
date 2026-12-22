@@ -4,7 +4,7 @@
 //!
 //! A missile flies from the edge of its shooter's cell (or from where it came into view) to
 //! where it ends, at [`SPEED`] cells a second (at least [`MIN_SECONDS`]), easing out a little; the
-//! missiles of one turn fly one after another, in the order they were loosed. Its glyph is its
+//! missiles of one turn fly in the order they are told (`ui/moments.rs`). Its glyph is its
 //! object's `missile` glyph turned along the flight (an arrow `→`), tumbling if it `spins` (a
 //! thrown dagger), else its own glyph upright (a sling stone `•`); it fades in and out at the
 //! ends and leaves a short, faint trail. It is lit like any free glyph, but a burning one is a
@@ -20,9 +20,12 @@
 //! is there at once; the embers and the puff run with `particles`. With frozen visual time a
 //! missile is shown halfway, and new input completes every flight.
 
+use super::moments::{self, Span};
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::particles::EMITTER_MARKED;
 use crate::game::Game;
+use crate::looks::Looks;
+use crate::looks::{ParticleTrigger, Placement, Source};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, GlyphLight};
 use crate::render::grid::MapGrid;
@@ -31,7 +34,7 @@ use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ObjectId, ParticleTrigger, Placement};
+use ascmearc_core::content::ObjectId;
 use ascmearc_core::{Event, MissileEnd, Pos};
 use glam::Vec2;
 
@@ -39,7 +42,7 @@ use glam::Vec2;
 pub const SPEED: f32 = 30.0;
 /// The shortest flight, in seconds (a shot at a neighbor).
 pub const MIN_SECONDS: f32 = 0.06;
-/// The pause between two missiles of one turn, in seconds.
+/// The pause between two missiles of one action, in seconds.
 const GAP: f32 = 0.05;
 /// How much a flight eases out: 0 is constant speed; it starts this much faster than average and
 /// ends this much slower.
@@ -155,10 +158,18 @@ impl Missiles {
             .collect()
     }
 
-    /// Flights for a turn's perceived `events`, the first leaving at `now`, each after the one
-    /// before; with frozen visual time all of them halfway; without `motion`, none flying.
-    fn start(&mut self, events: &[Event], now: f32, frozen: bool, motion: bool, turn: u64) {
-        for (i, mut flight) in schedule(events, motion) {
+    /// Flights for a turn's perceived `events`, shown from `now` ([`schedule`]); with frozen
+    /// visual time all of them halfway; without `motion`, none flying.
+    fn start(
+        &mut self,
+        looks: &Looks,
+        events: &[Event],
+        now: f32,
+        frozen: bool,
+        motion: bool,
+        turn: u64,
+    ) {
+        for (i, mut flight) in schedule(looks, events, motion) {
             flight.key =
                 FLIGHT_KEY | (turn.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ ((i as u64) << 40));
             flight.start = if frozen {
@@ -171,42 +182,58 @@ impl Missiles {
     }
 }
 
+/// The flight of `event`, if it is a missile's, from visual time 0.
+fn flight(event: &Event) -> Option<Flight> {
+    let Event::Missile {
+        object,
+        from,
+        path,
+        end,
+    } = event
+    else {
+        return None;
+    };
+    Flight::new(*object, *from, path, *end)
+}
+
+/// The [`Span`] of the missile `event` (`motion` off: it is there at once).
+pub(super) fn span(event: &Event, motion: bool) -> Option<Span> {
+    let seconds = flight(event)?.seconds;
+    Some(match motion {
+        true => Span {
+            strikes: seconds,
+            over: seconds + GAP,
+        },
+        false => Span {
+            strikes: 0.0,
+            over: 0.0,
+        },
+    })
+}
+
 /// A turn's perceived missiles with the index of each one's event, as they fly when the turn
-/// begins at visual time 0: one after another in the order they were loosed (with `motion`;
-/// without it none flies, and all arrive at 0).
-fn schedule(events: &[Event], motion: bool) -> impl Iterator<Item = (usize, Flight)> + '_ {
-    let mut next = 0.0;
-    events.iter().enumerate().filter_map(move |(i, event)| {
-        let Event::Missile {
-            object,
-            from,
-            path,
-            end,
-        } = event
-        else {
-            return None;
-        };
-        let mut flight = Flight::new(*object, *from, path, *end)?;
+/// begins at visual time 0 (with `motion`; without it none flies, and all arrive at 0).
+fn schedule(
+    looks: &Looks,
+    events: &[Event],
+    motion: bool,
+) -> impl Iterator<Item = (usize, Flight)> {
+    (events
+        .iter()
+        .zip(moments::moments(looks, events, motion))
+        .enumerate())
+    .filter_map(move |(i, (event, moment))| {
+        let mut flight = flight(event)?;
         flight.flies = motion;
-        flight.start = next;
-        if motion {
-            next += flight.seconds + GAP;
-        }
+        flight.start = if motion { moment.begins } else { 0.0 };
         Some((i, flight))
     })
 }
 
-/// When each of a turn's perceived missiles is loosed (`motion` on), in seconds after the turn
-/// began, with its event's index: the moment of its launch's sound (`ui/moments.rs`).
-pub(super) fn launches(events: &[Event]) -> impl Iterator<Item = (usize, f32)> + '_ {
-    schedule(events, true).map(|(i, flight)| (i, flight.start))
-}
-
-/// When the last missile loosed before `events[i]` reaches `cell` as it flies (`motion` on),
-/// in seconds after the turn began: the moment a shot or a throw strikes whoever stands there
-/// (`ui/blows.rs`). Past the end of its flight, its arrival; `None` if no missile came before.
-pub(super) fn reaches(events: &[Event], i: usize, cell_at: Pos) -> Option<f32> {
-    let (_, flight) = schedule(&events[..i], true).last()?;
+/// When the missile `event` reaches `cell_at` as it flies, in seconds after it was loosed: the
+/// moment it strikes whoever stands there. Past the end of its flight, its arrival.
+pub(super) fn reaches(event: &Event, cell_at: Pos) -> Option<f32> {
+    let flight = flight(event)?;
     let span = flight.to - flight.from;
     let length = span.length_squared();
     if length == 0.0 {
@@ -224,6 +251,7 @@ pub(super) fn reaches(events: &[Event], i: usize, cell_at: Pos) -> Option<f32> {
 /// Reads a new turn's missiles; new input completes the ones still flying.
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     visual: &VisualTime,
     effects: &Effects,
     missiles: &mut Missiles,
@@ -232,8 +260,7 @@ pub(super) fn track(
     let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
     // A flight is kept until its puff of dust has settled.
-    let content = game.world.content();
-    let puff = (content.ids().missile_puff).map_or(0.0, |id| content.particles().kind(id).life[1]);
+    let puff = looks.particles.kind(looks.missile_puff).life[1];
     let settled = |f: &Flight| now >= f.arrival() + puff;
     if missiles.flights.iter().any(settled) {
         missiles.flights.retain(|f| !settled(f));
@@ -247,7 +274,7 @@ pub(super) fn track(
         return;
     }
     let events = &game.last_outcome.events;
-    missiles.start(events, now, visual.frozen, effects.motion, turn);
+    missiles.start(looks, events, now, visual.frozen, effects.motion, turn);
 }
 
 /// This frame's moving lights (burning missiles in flight) and the lights held back until a
@@ -313,8 +340,8 @@ pub(super) fn emit(
     let time = visual.seconds;
     let paint = |c: Rgb| settings.palette.apply(c, Role::Fg);
     // The puff of dust where a missile comes down or strikes: a kind the game names
-    // (`missile_puff`, `content/required.rs`).
-    let puff = content.ids().missile_puff;
+    // (`Looks::missile_puff`).
+    let puff = placer.looks.missile_puff;
     for f in &missiles.flights {
         let def = content.object(f.object);
         // A burning missile's particles show over the dark cells it was seen over too.
@@ -330,15 +357,14 @@ pub(super) fn emit(
         if effects.particles {
             if f.flies {
                 let flight = |e: &&Placement| e.on == ParticleTrigger::Flight;
-                for (i, e) in def.particles.iter().filter(flight).enumerate() {
+                let placements = placer.kinds().on(Source::Object(f.object));
+                for (i, e) in placements.iter().filter(flight).enumerate() {
                     let span = (f.start, f.start + f.seconds);
                     let row = placer.row(e, key(f.key, i + 1), f.from);
                     out.push(row.trail(f.to, span, EASE).with(marked));
                 }
             }
-            if let Some(puff) = puff
-                && f.end != MissileEnd::Unseen
-            {
+            if f.end != MissileEnd::Unseen {
                 let row = placer.of_kind(puff, true, key(f.key, 0), f.to);
                 out.push(row.burst(f.arrival()).with(marked));
             }
@@ -402,6 +428,7 @@ pub(super) fn emit(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::LOOKS;
     use ascmearc_core::content::ObjectId;
 
     fn flight(from: Option<(i32, i32)>, path: &[(i32, i32)], end: MissileEnd) -> Flight {
@@ -456,7 +483,7 @@ mod tests {
             end: MissileEnd::Fell,
         };
         let mut m = Missiles::default();
-        m.start(&[missile(6), missile(3)], 10.0, false, true, 1);
+        m.start(&LOOKS, &[missile(6), missile(3)], 10.0, false, true, 1);
         let (a, b) = (&m.flights[0], &m.flights[1]);
         assert_eq!(a.start, 10.0);
         assert!((b.start - (a.arrival() + GAP)).abs() < 1e-6);
@@ -466,12 +493,12 @@ mod tests {
         assert!(m.arriving(b.arrival()).is_empty());
         // Frozen: all halfway at once. Without motion: nothing flies, everything is there.
         let mut m = Missiles::default();
-        m.start(&[missile(6), missile(3)], 10.0, true, true, 1);
+        m.start(&LOOKS, &[missile(6), missile(3)], 10.0, true, true, 1);
         for f in &m.flights {
             assert!((f.start - (10.0 - f.seconds * 0.5)).abs() < 1e-6);
         }
         let mut m = Missiles::default();
-        m.start(&[missile(6)], 10.0, false, false, 1);
+        m.start(&LOOKS, &[missile(6)], 10.0, false, false, 1);
         assert_eq!(m.flights[0].at(10.0), None);
         assert!(m.arriving(10.0).is_empty());
     }

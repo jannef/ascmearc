@@ -285,12 +285,9 @@ struct GroupSpec {
 #[cfg(test)]
 mod tests {
     use crate::content::{Content, ContentFiles};
+    use crate::test_support::builtin as content;
 
     const TEXT: &str = include_str!("../../../../assets/data/stock.toml");
-
-    fn content() -> Content {
-        Content::builtin().expect("content")
-    }
 
     #[test]
     fn the_groups_name_their_professions() {

@@ -1,7 +1,7 @@
 //! The raw content files a [`Content`](super::Content) is loaded from, and which of them were read.
 
-use super::music::Prepacked;
-use super::{CAMPAIGNS, ContentError, ModStamp, walk};
+use super::walk::{self, MUSIC};
+use super::{CAMPAIGNS, ContentError, ModStamp};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -29,9 +29,6 @@ pub struct ContentFiles {
     pub(super) layers: BTreeMap<String, Vec<(String, String)>>,
     /// The language the content will be shown in ([`ContentFiles::will_show`]).
     pub(super) shown: Option<String>,
-    /// Pieces packed ahead of the load ([`ContentFiles::insert_prepacked`]): the music's loader
-    /// takes one in place of compiling it when the texts it was packed from are these files'.
-    pub(super) prepacked: Vec<Prepacked>,
     /// [`ContentFiles::campaign_order`].
     pub(super) campaigns: Vec<String>,
 }
@@ -41,7 +38,7 @@ impl ContentFiles {
     /// per test binary: the core embeds no content, so a data edit never rebuilds it or
     /// its tests. The binaries take the embedded copy from `ascmearc-assets`.
     #[cfg(test)]
-    pub(crate) fn builtin() -> Self {
+    pub(crate) fn shipped() -> Self {
         static ASSETS: std::sync::OnceLock<BTreeMap<String, Cow<'static, str>>> =
             std::sync::OnceLock::new();
         let files = ASSETS.get_or_init(|| {
@@ -53,6 +50,16 @@ impl ContentFiles {
             ..Self::default()
         };
         files.campaigns = files.order_campaigns();
+        files
+    }
+
+    /// [`ContentFiles::shipped`] for a load of a test's own: no language but English, which a test
+    /// of no language would pay for. The shared content (`test_support::CONTENT`) loads and checks
+    /// them all.
+    #[cfg(test)]
+    pub(crate) fn builtin() -> Self {
+        let mut files = Self::shipped();
+        (files.files).retain(|path, _| !path.starts_with("lang/") || path.starts_with("lang/en/"));
         files
     }
 
@@ -93,19 +100,6 @@ impl ContentFiles {
         self.layers.remove(path);
         self.files.insert(path.to_string(), Cow::Borrowed(text));
         self.reorder(path);
-    }
-
-    /// Hands the music's loader pieces packed ahead of it (`music::prepack`; the embedded
-    /// content's, packed by ascmearc-assets' build script with its `packed-music` feature): each
-    /// is taken as it is when the texts it was packed from are the ones loaded (its
-    /// [`Prepacked::key`]), and the piece is compiled at load otherwise, as a mod's is.
-    pub fn insert_prepacked(&mut self, pieces: Vec<Prepacked>) {
-        self.prepacked = pieces;
-    }
-
-    /// The piece `id` packed ahead of the load from texts whose hash is `key`, if there is one.
-    pub(super) fn prepacked(&self, id: &str, key: u64) -> Option<&Prepacked> {
-        (self.prepacked.iter()).find(|p| p.key == key && p.piece.id == id)
     }
 
     /// Leaves a file out, e.g. `data/weather.toml` for an always clear sky, or a whole directory
@@ -182,8 +176,8 @@ impl ContentFiles {
         assert!(found, "no file of table `{name}` holds {from:?}");
     }
 
-    /// The built-in languages alone, `lang/`: what a test's own files without English load
-    /// English from (`english.rs`).
+    /// The built-in English alone, `lang/en/`: what a test's own files without English load it
+    /// from (`english.rs`).
     #[cfg(test)]
     pub(super) fn builtin_lang() -> Self {
         let builtin = Self::builtin();
@@ -259,12 +253,18 @@ impl ContentFiles {
     /// Fails on the first file no loader read: a misnamed file (`data/feints.toml`) or
     /// directory (`data/town/`), or a file in a place nothing looks, would otherwise load cleanly
     /// with its feature quietly off. `README.toml` files, comments for the authors, are never
-    /// read. Checks whatever set was loaded, so a file added on top of the built-in set is held to
-    /// it too.
+    /// read, and the sounds, the music, and the looks are the client's to read, their loaders
+    /// refusing a file out of place. Checks whatever set was loaded, so a file added on top of the
+    /// built-in set is held to it too.
     pub(super) fn check_all_read(&self) -> Result<(), ContentError> {
         let read = self.read.borrow();
+        let clients = ["sounds", "looks"]
+            .map(|table| self.table_unread(table))
+            .concat();
+        let client = |p: &str| p.starts_with(MUSIC) || clients.iter().any(|(s, _)| *s == p);
         let unread = (self.files.keys())
             .filter(|p| !p.ends_with("/README.toml") && p.as_str() != "README.toml")
+            .filter(|p| !client(p))
             .find(|p| !read.contains(p.as_str()));
         match unread {
             Some(path) => Err(ContentError::new(
@@ -300,8 +300,8 @@ impl ContentFiles {
     }
 
     /// Every file under `dir` (with its slash: `music/`), subfolders included, in path order,
-    /// each `(path, text)`. Not counted as read: the caller marks what it reads ([`Self::mark`]).
-    pub(super) fn under<'a>(&'a self, dir: &str) -> Vec<(&'a str, &'a str)> {
+    /// each `(path, text)`. Not counted as read.
+    pub fn under<'a>(&'a self, dir: &str) -> Vec<(&'a str, &'a str)> {
         (self.files.range(dir.to_string()..))
             .take_while(|(p, _)| p.starts_with(dir))
             .map(|(p, t)| (p.as_str(), t.as_ref()))
@@ -355,6 +355,16 @@ pub(super) struct Kept {
 }
 
 impl Kept {
+    /// Whether every file of the language is compiled into the binary, with no mod's laid over it.
+    pub(super) fn built_in(&self) -> bool {
+        let mut texts = (self.files.iter()).filter(|(path, _)| !path.ends_with("/campaign.toml"));
+        self.layers.is_empty() && texts.all(|(_, text)| matches!(text, Cow::Borrowed(_)))
+    }
+
+    pub(super) fn paths(&self) -> impl Iterator<Item = &str> {
+        self.files.keys().map(String::as_str)
+    }
+
     /// The files to load from again.
     pub(super) fn files(&self) -> ContentFiles {
         let mut files = ContentFiles {

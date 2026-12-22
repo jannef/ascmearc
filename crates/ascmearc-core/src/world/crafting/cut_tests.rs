@@ -9,9 +9,11 @@ use crate::content::{CutId, Cutting, Gems};
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
+use crate::skills::SkillId;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{Scene, plain_marks, said_text as said, scene, texts};
+use crate::test_support::{
+    Scene, gives, gives_stack, plain_marks, refuses, scene, texts, times_said, trained,
+};
 use crate::world::*;
 
 /// A hall with a large rough ruby on the floor east of the player, and at `k` a kobold, when
@@ -38,19 +40,7 @@ fn bench() -> Scene {
 /// nothing, Jewelcraft 100 with no marks, every score 10 (a modifier of 0), `seed` their fate.
 fn world(kobold: bool, seed: u64) -> World {
     let mut w = at_bench(bench(), kobold, seed);
-    let jewel = jewelcraft(&w);
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != jewel).collect();
-    all.push((
-        jewel,
-        Trained {
-            value: 100,
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
+    trained(&mut w, "jewelcraft", Some(100));
     w
 }
 
@@ -82,12 +72,10 @@ fn loose(w: &World, gem: &str, size: &str, cut: &str, count: u32) -> Stack {
     Stack::new(gems(w).object, count).with_parts(vec![part])
 }
 
-fn give(w: &mut World, stack: impl FnOnce(&World) -> Stack) {
-    let content = w.content.clone();
-    let stack = stack(w);
-    w.edit_player()
-        .inventory
-        .edit_stacks(&content, |v| v.insert(0, stack));
+/// [`loose`] gems at the end of the pack.
+fn gives_gem(w: &mut World, gem: &str, size: &str, cut: &str, count: u32) {
+    let stack = loose(w, gem, size, cut, count);
+    gives_stack(w, stack);
 }
 
 fn pack(w: &World) -> Vec<String> {
@@ -262,7 +250,7 @@ fn the_list_offers_any_uncut_gem_and_cut_ones_with_room_to_cut() {
 #[test]
 fn a_cut_takes_half_an_hour_changes_one_gem_and_marks_jewelcraft() {
     let mut w = world(false, 3);
-    give(&mut w, |w| loose(w, "ruby", "large", "uncut", 2));
+    gives_gem(&mut w, "ruby", "large", "uncut", 2);
     let start = w.state.time;
     w.apply(&cut_action(0));
     assert_eq!(
@@ -272,7 +260,7 @@ fn a_cut_takes_half_an_hour_changes_one_gem_and_marks_jewelcraft() {
         texts(&w)
     );
     assert!(
-        said(&w, "You set to cutting the uncut large ruby."),
+        times_said(&w, "You set to cutting the uncut large ruby.") > 0,
         "{:?}",
         texts(&w)
     );
@@ -287,8 +275,8 @@ fn a_cut_takes_half_an_hour_changes_one_gem_and_marks_jewelcraft() {
 #[test]
 fn a_cut_trains_dexterity() {
     let mut w = world(false, 3);
-    give(&mut w, |w| loose(w, "ruby", "large", "uncut", 1));
-    let spent = w.start_craft("cut", &[Some(0)]);
+    gives_gem(&mut w, "ruby", "large", "uncut", 1);
+    let spent = w.set_to(w.plan_craft("cut", &[Some(0)]));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Dexterity)
@@ -318,7 +306,7 @@ fn cut_large_ruby(margin: i32) -> World {
     let mut scores = PerStat::splat(10);
     scores[Stat::Dexterity] = 1;
     w.edit_player().stats = Stats::new(scores, PerStat::splat(10));
-    give(&mut w, |w| loose(w, "ruby", "large", "uncut", 1));
+    gives_gem(&mut w, "ruby", "large", "uncut", 1);
     rig_cut(&mut w, 0, margin);
     w.apply(&cut_action(0));
     w
@@ -328,7 +316,7 @@ fn cut_large_ruby(margin: i32) -> World {
 #[test]
 fn a_cut_failed_by_shatters_by_shatters_the_gem_and_says_so() {
     let w = cut_large_ruby(-10);
-    assert!(said(&w, "The ruby shatters."), "{:?}", texts(&w));
+    assert!(times_said(&w, "The ruby shatters.") > 0, "{:?}", texts(&w));
     assert!(pack(&w).is_empty());
 }
 
@@ -338,12 +326,12 @@ fn a_cut_failed_by_less_splits_the_stone_and_says_so() {
     for margin in [-9, -1] {
         let w = cut_large_ruby(margin);
         assert!(
-            said(&w, "The stone splits badly; what is left is smaller."),
+            times_said(&w, "The stone splits badly; what is left is smaller.") > 0,
             "{margin}: {:?}",
             texts(&w)
         );
         assert_eq!(pack(&w), ["an uncut medium ruby"]);
-        assert!(said(&w, "It is now an uncut medium ruby."));
+        assert!(times_said(&w, "It is now an uncut medium ruby.") > 0);
     }
 }
 
@@ -351,7 +339,7 @@ fn a_cut_failed_by_less_splits_the_stone_and_says_so() {
 #[test]
 fn a_crude_cut_roughs_it_out_and_keeps_its_size() {
     let w = cut_large_ruby(0);
-    assert!(said(&w, "You rough it out."), "{:?}", texts(&w));
+    assert!(times_said(&w, "You rough it out.") > 0, "{:?}", texts(&w));
     assert_eq!(pack(&w), ["a large crude ruby"]);
 }
 
@@ -359,7 +347,7 @@ fn a_crude_cut_roughs_it_out_and_keeps_its_size() {
 #[test]
 fn a_better_cut_cuts_the_stone_and_keeps_its_size() {
     let w = cut_large_ruby(5);
-    assert!(said(&w, "You cut the stone."), "{:?}", texts(&w));
+    assert!(times_said(&w, "You cut the stone.") > 0, "{:?}", texts(&w));
     let gem = w.state.player().inventory[0]
         .gem(&w.content)
         .expect("a gem");
@@ -370,7 +358,7 @@ fn a_better_cut_cuts_the_stone_and_keeps_its_size() {
 /// `margin`: the world after.
 fn recut(gem: &str, size: &str, cut: &str, margin: i32) -> World {
     let mut w = world(false, 0);
-    give(&mut w, |w| loose(w, gem, size, cut, 1));
+    gives_gem(&mut w, gem, size, cut, 1);
     rig_cut(&mut w, 0, margin);
     w.apply(&cut_action(0));
     w
@@ -380,7 +368,11 @@ fn recut(gem: &str, size: &str, cut: &str, margin: i32) -> World {
 #[test]
 fn a_recut_made_finer_cuts_the_stone_again_and_keeps_its_size() {
     let w = recut("ruby", "medium", "fair", 10);
-    assert!(said(&w, "You cut the stone again."), "{:?}", texts(&w));
+    assert!(
+        times_said(&w, "You cut the stone again.") > 0,
+        "{:?}",
+        texts(&w)
+    );
     assert_eq!(pack(&w), ["a medium fine ruby"]);
 }
 
@@ -389,7 +381,7 @@ fn a_recut_made_finer_cuts_the_stone_again_and_keeps_its_size() {
 fn a_recut_no_finer_takes_stone_and_says_so() {
     let w = recut("ruby", "medium", "fair", 5);
     assert!(
-        said(&w, "You take off more stone and make it no finer."),
+        times_said(&w, "You take off more stone and make it no finer.") > 0,
         "{:?}",
         texts(&w)
     );
@@ -404,10 +396,10 @@ fn a_recut_no_finer_takes_stone_and_says_so() {
 fn a_tiny_cut_gem_recut_no_finer_crumbles() {
     let w = recut("garnet", "tiny", "fair", 5);
     assert!(
-        said(
+        times_said(
             &w,
             "The stone crumbles under your tools; nothing worth keeping is left."
-        ),
+        ) > 0,
         "{:?}",
         texts(&w)
     );
@@ -426,7 +418,7 @@ fn a_tiny_cut_gem_recut_finer_in_play_stays_tiny() {
 fn cut_tiny_garnet(margin: i32) -> World {
     let mut w = world(false, 0);
     plain_marks(&mut w);
-    give(&mut w, |w| loose(w, "garnet", "tiny", "uncut", 1));
+    gives_gem(&mut w, "garnet", "tiny", "uncut", 1);
     rig_cut(&mut w, 0, margin);
     w.apply(&cut_action(0));
     w
@@ -437,10 +429,10 @@ fn cut_tiny_garnet(margin: i32) -> World {
 fn a_tiny_stone_failed_crumbles() {
     let w = cut_tiny_garnet(-1);
     assert!(
-        said(
+        times_said(
             &w,
             "The stone crumbles under your tools; nothing worth keeping is left."
-        ),
+        ) > 0,
         "{:?}",
         texts(&w)
     );
@@ -465,10 +457,8 @@ fn a_failed_cut_marks_jewelcraft() {
 #[test]
 fn every_refusal_takes_no_time() {
     let mut w = world(false, 1);
-    let sword = w.content.object_id("long_sword").expect("sword");
-    give(&mut w, |_| Stack::one(sword));
-    give(&mut w, |w| loose(w, "ruby", "huge", "flawless", 1));
-    let before = w.state.time;
+    gives_gem(&mut w, "ruby", "huge", "flawless", 1);
+    gives(&mut w, "long_sword", 1);
     for (action, line) in [
         (cut_action(0), "It could not be finer."),
         (cut_action(1), "That is no loose gem."),
@@ -488,16 +478,14 @@ fn every_refusal_takes_no_time() {
             "That is more than the work takes.",
         ),
     ] {
-        w.apply(&action);
-        assert!(said(&w, line), "{line}: {:?}", texts(&w));
+        refuses(&mut w, &action, line);
     }
-    assert_eq!(w.state.time, before);
 }
 
 #[test]
 fn an_interrupted_cut_spends_nothing() {
     let mut w = world(true, 4);
-    give(&mut w, |w| loose(w, "ruby", "large", "uncut", 1));
+    gives_gem(&mut w, "ruby", "large", "uncut", 1);
     let start = w.state.time;
     w.apply(&cut_action(0));
     assert!(
@@ -567,7 +555,7 @@ fn a_cut_replays() {
         replay.push(&action, &w);
     }
     assert!(
-        said(&w, "You set to cutting the uncut large ruby."),
+        times_said(&w, "You set to cutting the uncut large ruby.") > 0,
         "{:?}",
         texts(&w)
     );

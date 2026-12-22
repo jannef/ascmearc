@@ -7,7 +7,7 @@
 //! the player with its cooldown off strikes in melee rather than cast, so a caster thief (the
 //! pixie, the nymph) steals too; on its cooldown it fights as its type does.
 //!
-//! **When** ([`World::snatch`], hooked in `fight.rs` after a blow's riders): a melee hit of the
+//! **When** ([`World::snatch`], hooked in `blow.rs` after a blow's riders): a melee hit of the
 //! thief's lands on the player and leaves them alive, and the thief does not carry its cooldown
 //! status (`theft`). Then the contest the player's Steal makes ([`World::
 //! steal_contest_of`]: its Dexterity modifier, its skills' Steal benefit, and its `hand` (a

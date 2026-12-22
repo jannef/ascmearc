@@ -11,7 +11,7 @@
 //!   or wielded ("Take it off first."), one whose main material no profession works ("You know
 //!   no craft that would mend it."), one protected from harm ([`World::item_protected`]: "You
 //!   dare not work on it."), one whose material's profession the player is not trained in ("You
-//!   are not trained in Metalcraft.", [`World::untrained`]), and unpaid shop goods (`may_loose`).
+//!   are not trained in Metalcraft.", [`World::trained_at`]), and unpaid shop goods (`may_loose`).
 //! - **Time**: `seconds` (ten minutes), in turns of the `craft` action ([`World::work`], as
 //!   Salvage): interrupted, nothing happens to the item, but the time is spent.
 //! - **The check**: done, the stack found again, one check (two gameplay draws): the natural
@@ -28,7 +28,7 @@
 //!
 //! [`Effect::Craft`]: crate::skills::Effect::Craft
 
-use super::work::{Job, Task};
+use super::work::{Begun, Job, Task};
 use crate::action::Event;
 use crate::combat;
 use crate::lang::Msg;
@@ -37,7 +37,7 @@ use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::Use;
 use crate::stats::Stat;
-use crate::world::{Actor, Spent, World};
+use crate::world::{Actor, World};
 
 /// Whether `stack` is damaged, so that a mend has something to do. Worn, protected, unpaid, and
 /// unworkable stacks are the rules' to refuse.
@@ -77,39 +77,33 @@ impl Job for Mending {
 }
 
 impl World {
-    /// The player begins to mend the stack at `item`; refused, taking no time (module docs).
-    pub(in crate::world) fn start_make_do(&mut self, item: usize) -> Spent {
+    /// The mending of the stack at `item`, or why it is refused (module docs).
+    pub(in crate::world) fn plan_make_do(&self, item: usize) -> Begun {
         let rules = *self.content.mend();
         let Some(stack) = self.state.player().inventory.get(item) else {
-            self.say(msg::crafting::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return Err(msg::crafting::CARRY_NO_SUCH_THING.into());
         };
         if !mendable(stack) {
-            self.say(msg::crafting::NOTHING_WRONG_WITH_IT);
-            return Spent::Nothing;
+            return Err(msg::crafting::NOTHING_WRONG_WITH_IT.into());
         }
         if self.state.player().equipment().holds(item) {
-            self.say(msg::crafting::TAKE_IT_OFF_FIRST);
-            return Spent::Nothing;
+            return Err(msg::crafting::TAKE_IT_OFF_FIRST.into());
         }
         let Some((_, skill, _)) = self.mend_by(stack) else {
-            self.say(msg::crafting::NO_CRAFT_TO_MEND);
-            return Spent::Nothing;
+            return Err(msg::crafting::NO_CRAFT_TO_MEND.into());
         };
         if self.item_protected(stack) {
-            self.say(msg::crafting::DARE_NOT_WORK_ON_IT);
-            return Spent::Nothing;
+            return Err(msg::crafting::DARE_NOT_WORK_ON_IT.into());
         }
-        if self.untrained(skill) {
-            return Spent::Nothing;
-        }
-        if !self.may_loose(item) {
-            return Spent::Nothing;
-        }
+        self.trained_at(skill)?;
+        self.may_loose(item)?;
         let stack = &self.state.player().inventory[item];
         let name = self.lore().title_phrase(stack);
-        self.say(Msg::new(msg::crafting::SET_TO_MENDING).role("item", name));
-        self.craft_work(Task::MakeDo(Mending { item }), rules.seconds)
+        let said = Msg::new(msg::crafting::SET_TO_MENDING).role("item", name);
+        Ok((
+            said,
+            self.craft_work(Task::MakeDo(Mending { item }), rules.seconds),
+        ))
     }
 
     /// The material of `stack`'s main part and the profession that works it, with its stat.

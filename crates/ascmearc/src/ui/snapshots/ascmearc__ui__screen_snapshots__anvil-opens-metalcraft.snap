@@ -1,11 +1,11 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content)"
+expression: shown
 ---
  A cold forg┌─ Metalcraft: recipes ───────────────────────────────────────── Page 1/3 ─┐
  There are s│                                                                          │
             │ Work                                                                     │
-            │ > a - Temper          a metal weapon or armour, an anvil, about 10 minut │
+            │ > a - Temper          a metal weapon or armour, an anvil, about 10 minu… │
             │ Melee weapons                                                            │
             │   b - Battle axe      beyond your skill                                  │
             │   c - Dagger          an ingot, an anvil, about 30 minutes               │
@@ -14,7 +14,7 @@ expression: "render(case, content)"
             │   f - Great sword     beyond your skill                                  │
             │   g - Halberd         beyond your skill                                  │
             │   h - Hand axe        3 ingots, an anvil, about 30 minutes               │
-            │   i - Javelin         an ingot, 4 wood billets, an anvil, about 20 minut │
+            │   i - Javelin         an ingot, 4 wood billets, an anvil, about 20 minu… │
             │   j - Knife           an ingot, an anvil, about 20 minutes               │
             │   k - Long sword      beyond your skill                                  │
             │   l - Mace            5 ingots, an anvil, about 1 hour                   │
@@ -23,7 +23,7 @@ expression: "render(case, content)"
             │   o - Rapier          beyond your skill                                  │
             │   p - Scimitar        beyond your skill                                  │
             │   q - Short sword     2 ingots, an anvil, about 1 hour                   │
-            │   r - Spear           an ingot, 7 wood billets, an anvil, about 30 minut │
+            │   r - Spear           an ingot, 7 wood billets, an anvil, about 30 minu… │
             │   s - Stiletto        an ingot, an anvil, about 30 minutes               │
             │   t - Trident         beyond your skill                                  │
             │                                                                          │

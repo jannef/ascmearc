@@ -64,3 +64,18 @@ id = "the_first_honest_thing"
 weight = 6
 text = "You told the fences you had been to the Ascmearc and come back with nothing. They laughed. It was the first honest thing you had ever told them."
 when = { outcome = "loss", class = ["thief"] }
+
+# The doomed do not live to any of the ends above (`world/character/profane_taken.rs`).
+[[line]]
+id = "only_the_ring"
+weight = 1
+only = true
+text = "Beorggeat was no wall to the Profane. On the day you had been counting toward, in a lowland inn, something old and hungry woke behind your eyes, and in the morning only the ring lay in the bed."
+when = { outcome = "victory", doomed = true }
+
+[[line]]
+id = "an_empty_bed"
+weight = 1
+only = true
+text = "Beorggeat was no wall to the Profane. On the day you had been counting toward, in a lowland inn, something old and hungry woke behind your eyes, and in the morning the bed lay empty."
+when = { outcome = "loss", doomed = true }

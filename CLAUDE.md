@@ -58,10 +58,10 @@ screen, a scenario, a dump layer, or an action. For example:
 ```
 crates/ascmearc-fi     plain Rust, no dependency: Finnish nominal inflection by Kotus class, a typed API (Word, Case, Number, Possessive); lang's `fi` uses it (docs/dev/localization.md)
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
-crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 text to an event list, and its MIDI export (docs/dev/music.md; core's music loader and xtask use it)
-crates/ascmearc-music  plain Rust between score and synth: a piece packed, timed for a rate, and walked into the player (docs/dev/music.md; used by core, the client's audio, the worklet, and xtask)
-crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; core loads the sound files into its types, xtask renders them)
-crates/ascmearc-sfx    the game's side of a sound on the synth: its place in the mix (category, priority, ...), the sound files' form, and the sound set the host's set-up thread renders (docs/dev/audio.md)
+crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 text to an event list, and its MIDI export (docs/dev/music.md; sfx's music loader and xtask use it)
+crates/ascmearc-music  plain Rust between score and synth: a piece packed, timed for a rate, and walked into the player (docs/dev/music.md; used by sfx, the client's audio, the worklet, and xtask)
+crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; sfx loads the sound files into its types, xtask renders them)
+crates/ascmearc-sfx    the game's side of a sound on the synth: its place in the mix (category, priority, ...), the sound files' and the music's loaders, the event map, and the sound set the host's set-up thread renders (docs/dev/audio.md)
 crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)
@@ -154,7 +154,8 @@ after changing content.
 ## Verification
 
 A successful compile does not verify anything visual. Before opening a PR:
-1. `cargo fmt`, clippy with `-D warnings`, `cargo test --workspace`, `cargo xtask
+1. `cargo fmt`, clippy with `-D warnings` and the tests **of what you changed** (the crate, in core the
+   modules; CI runs the whole suite: the owner, 2026-12-22), `cargo xtask
    docs-check` (every code path named in CLAUDE.md, `spec/`, and `docs/dev/` exists: run it after
    moving a file), and `cargo xtask hygiene` (no conflict markers or backup files committed); `cargo xtask wiki --check-links` when `wiki/` or `xtask/src/wiki/` changed.
 2. Simulation changes: add or update unit, property, or snapshot tests in `ascmearc-core` (its
@@ -180,9 +181,9 @@ A successful compile does not verify anything visual. Before opening a PR:
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, rustdoc, test, orphan
   snapshots; on a PR, clippy, rustdoc, and tests only for the crates it changes and their dependents:
   `docs/dev/merging.md` "CI on a pull request"); Linux (docs-check, hygiene, lang, music `--check`, wiki `--check-links`, smoke, the window smoke test; the job keeps "golden" in its name, a required check's, though CI runs no goldens); wasm32;
-  the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
-  then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: development happens on macOS, so run the full local check there
-  before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).
+  the release configuration (on `main`, and on a PR only for what it alone checks); cargo-deny and the licences; the web build on pushes to `main`,
+  then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: a change that
+  can behave differently there (windows, files, sound, the GPU) is checked on a Mac before its PR.
 - `main` is branch-protected: PRs only, linear history, and every CI job but the web build, the web
   smoke test, and the abcjs oracle must pass (branches need not be up to date).
 - **Keep PRs small**: one feature per PR. Merging, hot files, generated files, and saves:

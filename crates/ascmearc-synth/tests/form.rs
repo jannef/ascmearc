@@ -250,7 +250,7 @@ const CENTROID_SLACK: f64 = 0.04;
 
 /// A sound with every field of the space and the place (§3.1, §3.2): the lightning's, with two
 /// of its layers. (The lightning itself is the game's, `assets/data/sounds/magic.toml`, held
-/// with the game's other sounds by `ascmearc-core`'s `content/sound/render_tests.rs`.)
+/// with the game's other sounds by `ascmearc-sfx`'s `src/files/render_tests.rs`.)
 const SPACED: &str = "\
 [[sound]]
 id = \"storm\"

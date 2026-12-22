@@ -6,7 +6,7 @@
 use super::class_active_tests::world;
 use super::war_cry_tests::foe_at;
 use crate::ability::{Ability, Source, Unavailable};
-use crate::content::{ClassActive, Factor, StatusId};
+use crate::content::{ClassActive, StatusId};
 use crate::noise::{self, Act, SoundKind};
 use crate::test_support::draws;
 use crate::test_support::{last, run};
@@ -65,8 +65,7 @@ fn cackle(w: &mut World) -> Outcome {
 #[test]
 fn a_ranger_who_picks_cackle_lengthens_his_web() {
     let mut w = world("ranger");
-    let spec = w.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(w.content(), spec);
+    let factor = w.experience_factor();
     let need = w.content().experience().threshold_for(6, factor);
     let more = need - w.player_xp();
     run(&mut w, &format!("xp:{more}"));

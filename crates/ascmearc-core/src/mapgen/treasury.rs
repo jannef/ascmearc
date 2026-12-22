@@ -60,7 +60,7 @@ pub(super) fn fits_room(canvas: &Canvas, (min, max): (Pos, Pos), doors: &[Pos]) 
     let inside = |p: Pos| (min.x..=max.x).contains(&p.x) && (min.y..=max.y).contains(&p.y);
     !doors.is_empty()
         && !doors.iter().any(|d| canvas.locks.contains_key(d))
-        && ![canvas.up, canvas.down].into_iter().flatten().any(inside)
+        && !canvas.stairs().any(inside)
         && !canvas.objects.keys().any(|p| inside(*p))
         && !canvas.creatures.iter().any(|c| {
             let mut p = c.pos;
@@ -73,7 +73,7 @@ pub(super) fn fits_room(canvas: &Canvas, (min, max): (Pos, Pos), doors: &[Pos]) 
         && aside(canvas, doors)
 }
 
-/// Whether the down staircase, and a key for every lock but a chest's, are still reached from the
+/// Whether every staircase, and a key for every lock but a chest's, are still reached from the
 /// up staircase without `doors`, a locked door, or a secret one, as `connect::validate` asks once
 /// the doors are hidden: a room whose doors are hidden is never on the way anywhere the level
 /// must lead.
@@ -90,7 +90,7 @@ fn aside(canvas: &Canvas, doors: &[Pos]) -> bool {
         content.terrain(canvas.get(*p)).is_shut_chest()
             || has_key_for(content, lock, holders, |q| reached[q])
     };
-    canvas.down.is_none_or(|p| reached[p]) && canvas.locks.iter().all(keyed)
+    canvas.stairs().all(|p| reached[p]) && canvas.locks.iter().all(keyed)
 }
 
 /// The top-left corners of the interior of every box of `size` that fits in the level's rock: the

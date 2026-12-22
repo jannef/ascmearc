@@ -7,12 +7,14 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Strike};
-use crate::content::{ClassActive, Factor, School};
+use crate::content::{ClassActive, School};
 use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, draws, rig_trial, run, said, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, Noticed, beside, draws, level_to_spent, rig_trial, run, said, scene,
+};
 use crate::world::*;
 
 /// A human of `class` in the showcase (seed 7), with their kit, born under no sign, every score
@@ -41,20 +43,6 @@ fn world(class: &str) -> World {
     w
 }
 
-/// Grants the XP that takes the player to `level` and spends every choice it brings.
-fn reach(world: &mut World, level: u8) {
-    let spec = world.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(world.content(), spec);
-    let need = world.content().experience().threshold_for(level, factor);
-    let more = need - world.player_xp();
-    run(world, &format!("xp:{more}"));
-    assert_eq!(world.player_level(), level, "reached level {level}");
-    if world.due().is_some() {
-        run(world, "levelup:auto");
-    }
-    assert_eq!(world.due(), None, "every choice spent");
-}
-
 /// The names of the class abilities the player holds, in the order given.
 fn class_rows(world: &World) -> Vec<String> {
     (dump::layer_rows(world, Layer::Talents).into_iter())
@@ -73,58 +61,6 @@ fn suffers(world: &World, id: &str) -> bool {
     world.state.player().effects.has(status)
 }
 
-/// A creature of type `creature` placed `dir` of the player, with `hp` hit points; its id.
-fn beside(world: &mut World, creature: &str, hp: i32, dir: Dir) -> ActorId {
-    let content = world.content().clone();
-    let at = world.player_pos().step(dir);
-    let template = (world.state.actors.values())
-        .find(|a| a.id != world.state.player)
-        .cloned()
-        .expect("a creature in the showcase");
-    let id = ActorId(world.state.next_actor_id);
-    world.state.next_actor_id += 1;
-    let creature = content.creature_id(creature).expect("a creature type");
-    let def = content.creature(creature);
-    let mut actor = Actor {
-        id,
-        key: format!("test/{}", id.0).into(),
-        pos: at,
-        patrol: None,
-        weapon_skills: def.weapon_skills.clone(),
-        hp,
-        level: world.state.current_level.as_str().into(),
-        rare: crate::world::Rare {
-            npc: None,
-            faction_override: None,
-            summoner: None,
-            risen: None,
-            alignment_override: None,
-            faith: None,
-            inputs: crate::world::Locked::new(crate::world::RareInputs {
-                ally: None,
-                ..(*template.rare().inputs).clone()
-            }),
-            ..template.rare().clone()
-        }
-        .boxed(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature,
-            inventory: Default::default(),
-            stats: def.stats,
-            skills: def.skills.clone(),
-            effects: Default::default(),
-            hp_base: hp,
-            ..(*template.inputs).clone()
-        }),
-        ..template
-    };
-    actor.rebuild(&world.content);
-    world.state.actors.insert(id, actor);
-    // It has looked and noticed the player (`notice.rs`).
-    crate::test_support::noticed(world);
-    id
-}
-
 #[test]
 fn the_three_tables_come_with_the_levels() {
     let mut w = world("ranger");
@@ -132,7 +68,7 @@ fn the_three_tables_come_with_the_levels() {
         class_rows(&w),
         ["Fletcher", "Animal companion", "Wild kinship"]
     );
-    reach(&mut w, 60);
+    level_to_spent(&mut w, 60);
     assert_eq!(
         class_rows(&w),
         [
@@ -154,11 +90,11 @@ fn the_three_tables_come_with_the_levels() {
     // The thief: Skulk alone of its class at 1.
     let mut t = world("thief");
     assert_eq!(class_rows(&t), ["Skulk"]);
-    reach(&mut t, 18);
+    level_to_spent(&mut t, 18);
     assert!(said(&t).contains(&"You gain Evasion.".to_string()));
     let mut b = world("bard");
     assert_eq!(class_rows(&b), ["Phantasm"]);
-    reach(&mut b, 6);
+    level_to_spent(&mut b, 6);
     assert_eq!(class_rows(&b), ["Phantasm", "Practised feint"]);
     let restored = World::from_state(b.content().clone(), b.state().clone()).expect("restored");
     assert_eq!(class_rows(&restored), class_rows(&b));
@@ -250,8 +186,8 @@ fn a_ranger_who_has_killed_many_of_one_kind_gets_no_bonus_against_it() {
     let mut w = world("ranger");
     let content = w.content().clone();
     let player = w.state.player;
-    let rat = beside(&mut w, "rat", 50, Dir::E);
-    reach(&mut w, 60);
+    let rat = beside(&mut w, "rat", Dir::E, 50, Noticed::Each);
+    level_to_spent(&mut w, 60);
     // The picks of sixty levels swear the ranger against every kind, vermin too: let go of
     // those, to see the kill count's alone.
     w.player_forgets("sworn_foe");
@@ -268,7 +204,7 @@ fn tracker_listens_and_notices_keener() {
     let content = w.content().clone();
     let listen = w.state.player().listen(&content).expect("hears");
     let notice = w.state.player().notice(&content);
-    reach(&mut w, 6);
+    level_to_spent(&mut w, 6);
     assert_eq!(w.state.player().listen(&content), Some(listen + 2));
     assert_eq!(w.state.player().notice(&content), notice + 2);
 }
@@ -284,7 +220,7 @@ fn a_ranger_gains_stalkers_eye_at_level_two() {
             .sees_unaware
     };
     assert!(!sees(&w));
-    reach(&mut w, 2);
+    level_to_spent(&mut w, 2);
     assert!(sees(&w));
     assert!(said(&w).contains(&"You gain Stalker's eye.".to_string()));
     // Nobody picks it: it is the ranger's own.
@@ -316,10 +252,10 @@ fn silent_tread_quiets_the_steps() {
         let me = w.state.player();
         me.quiet(w.content()) - me.skill_effect(w.content(), crate::skills::Effect::Quiet)
     };
-    reach(&mut t, 49);
+    level_to_spent(&mut t, 49);
     assert!(step(&t, Burden::Unburdened) > 0);
     let quiet = talents(&t);
-    reach(&mut t, 50);
+    level_to_spent(&mut t, 50);
     assert!(said(&t).contains(&"You gain Silent tread.".to_string()));
     assert_eq!(step(&t, Burden::Unburdened), 0);
     assert!(step(&t, Burden::Burdened) > 0);
@@ -337,7 +273,7 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
     assert_eq!(mods.stealth.sneak_step, 0);
     assert_eq!(w.sneak_multiplier(player, None), 2);
     // Improved sneak attack's step adds to it.
-    reach(&mut w, 32);
+    level_to_spent(&mut w, 32);
     assert_eq!(w.sneak_multiplier(player, None), 3);
     let profile = w.state.player().melee(&content);
     assert_eq!(w.sneak_threat(player, true, profile.clone()), profile);
@@ -345,7 +281,7 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
         w.sneak_profile(player, (None, true), profile.clone()).sneak,
         3
     );
-    reach(&mut w, 60);
+    level_to_spent(&mut w, 60);
     let profile = w.state.player().melee(&content);
     let sneaking = w.sneak_threat(player, true, profile.clone());
     assert_eq!(sneaking.threat, profile.threat - 2);
@@ -355,11 +291,11 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
         profile
     );
     // A hit, unseen or not, draws nothing of its own.
-    let hit = Some(Blow {
+    let hit = Blow {
         strike: Strike::Hit { critical: false },
         damage: 2,
         kind: None,
-    });
+    };
     let rng = draws(&w);
     w.ambushed((player, player), false, hit);
     w.ambushed((player, player), true, hit);
@@ -386,7 +322,7 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
     assert_eq!(own(&w, Ability::Disarm), none(Target::Trap));
     assert_eq!(own(&w, Ability::PickLock), none(Target::Lock));
     assert_eq!(own(&w, Ability::Steal), none(Target::Mark));
-    reach(&mut w, 60);
+    level_to_spent(&mut w, 60);
     assert_eq!(
         class_rows(&w),
         [
@@ -435,8 +371,8 @@ fn a_save_holding_a_talent_the_content_no_longer_has_is_refused() {
 fn struck_down(asleep: bool) -> World {
     let mut w = world("thief");
     let content = w.content().clone();
-    reach(&mut w, 40);
-    let kobold = beside(&mut w, "kobold", 1, Dir::E);
+    level_to_spent(&mut w, 40);
+    let kobold = beside(&mut w, "kobold", Dir::E, 1, Noticed::Each);
     if asleep {
         let sleep = content.sleep_status().expect("asleep");
         let them = w.state.actors.get_mut(&kobold).expect("kobold");
@@ -472,7 +408,7 @@ fn own_mods(content: &Content, id: &str) -> crate::talent::TalentMods {
 #[test]
 fn the_thiefs_25_gives_the_burden_lines_first_two_steps() {
     let mut t = world("thief");
-    reach(&mut t, 25);
+    level_to_spent(&mut t, 25);
     let me = t.state.player();
     assert!(me.rare().talents.holds("pack_mule", None) && me.rare().talents.holds("porter", None));
 }
@@ -481,7 +417,7 @@ fn the_thiefs_25_gives_the_burden_lines_first_two_steps() {
 fn the_burden_lines_steps_count_their_dexterity_together() {
     let mut t = world("thief");
     let content = t.content().clone();
-    reach(&mut t, 25);
+    level_to_spent(&mut t, 25);
     let steps = own_mods(&content, "pack_mule").movement.burden_dex
         + own_mods(&content, "porter").movement.burden_dex;
     let held = t.state.player().talent_mods(&content).movement.burden_dex;
@@ -493,7 +429,7 @@ fn fast_healer_hastens_resting_by_its_percent() {
     // Fast healer, the Vigour talent the bard's table gives at 12.
     let mut b = world("bard");
     let content = b.content().clone();
-    reach(&mut b, 12);
+    level_to_spent(&mut b, 12);
     let after = (b.state.player().talent_mods(&content))
         .vigour
         .resting_percent;
@@ -522,7 +458,7 @@ fn jack_of_all_trades_adds_nothing_to_the_skills_it_takes_up() {
     let mut b = world("bard");
     let content = b.content().clone();
     let effect = dodging_effect(&content);
-    reach(&mut b, 25);
+    level_to_spent(&mut b, 25);
     let me = b.state.player();
     assert_eq!(
         me.skill_effect(&content, effect),
@@ -536,7 +472,7 @@ fn master_of_none_raises_every_trained_skills_benefits() {
     let mut b = world("bard");
     let content = b.content().clone();
     let effect = dodging_effect(&content);
-    reach(&mut b, 50);
+    level_to_spent(&mut b, 50);
     let more = own_mods(&content, "master_of_none").growth.trained_skills;
     assert!(more > 0);
     let me = b.state.player();
@@ -556,10 +492,10 @@ fn skill_values(w: &World) -> Vec<(String, u8)> {
 #[test]
 fn jack_of_all_trades_takes_up_every_skill_but_the_schools_then_master_of_none_raises_them() {
     let mut b = world("bard");
-    reach(&mut b, 24);
+    level_to_spent(&mut b, 24);
     let before = skill_values(&b);
     assert!(!b.state.player().rare().talents.has("jack_of_all_trades"));
-    reach(&mut b, 25);
+    level_to_spent(&mut b, 25);
     assert!(
         b.state
             .player()
@@ -595,9 +531,9 @@ fn jack_of_all_trades_takes_up_every_skill_but_the_schools_then_master_of_none_r
         rows.iter().any(|r| r == "Jack of all trades (class)"),
         "{rows:?}"
     );
-    reach(&mut b, 49);
+    level_to_spent(&mut b, 49);
     let kept = skill_values(&b);
-    reach(&mut b, 50);
+    level_to_spent(&mut b, 50);
     assert!(
         b.state
             .player()
@@ -654,12 +590,12 @@ fn a_master_thief_with_daggers_and_ambusher_sneaks_at_seven() {
     let player = w.state.player;
     let daggers = content.weapon_skills().id("daggers").expect("daggers");
     w.player_mut().weapon_skills.raise(daggers, 80);
-    reach(&mut w, 59);
+    level_to_spent(&mut w, 59);
     if !w.state.player().rare().talents.has("ambusher") {
         w.player_takes("ambusher", None);
     }
     assert_eq!(w.sneak_multiplier(player, Some(daggers)), 6);
-    reach(&mut w, 60);
+    level_to_spent(&mut w, 60);
     assert_eq!(w.sneak_multiplier(player, Some(daggers)), 7);
     let profile = w.state.player().melee(&content);
     assert_eq!(profile.crit, 2, "the dagger's ×2");

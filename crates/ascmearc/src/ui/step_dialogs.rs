@@ -94,16 +94,42 @@ fn leaving_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
             Dialog::new(sign(view, &shop), text).decline(ui(T::GO_BACK), Action::Move(dir))
         }
     } else {
-        let dialog = Dialog::new(sign(view, &shop), ui_with(T::THEFT, &owing));
-        let dialog = match gold >= owed {
-            true => dialog.accept(pay, Action::Pay(Some(dir))),
-            false => dialog,
-        };
-        dialog
-            .plain(ui(T::LEAVE_UNPAID), Action::Move(dir))
-            .cancel(ui(T::STAY), ScreenAction::Close)
+        let pay = (pay, Action::Pay(Some(dir)));
+        theft_dialog(view, (&shop, owed), pay, Action::Move(dir))
     };
     Some(dialog)
+}
+
+/// The question before the player leaves `shop` owing it `owed` by a way its keeper does not
+/// stand in: `pay` (its label and its action; only with the gold), `leave` without paying
+/// (theft), or stay.
+fn theft_dialog(
+    view: &PerceptionView<'_>,
+    (shop, owed): (&ShopView<'_>, u32),
+    (pay, paying): (String, Action),
+    leave: Action,
+) -> Dialog {
+    let owing = [
+        ("keeper", Arg::text(shop.keeper())),
+        ("owed", Arg::Number(owed.into())),
+    ];
+    let dialog = Dialog::new(sign(view, shop), ui_with(T::THEFT, &owing));
+    let dialog = match view.own_gold() >= owed {
+        true => dialog.accept(pay, paying),
+        false => dialog,
+    };
+    dialog
+        .plain(ui(T::LEAVE_UNPAID), ScreenAction::LeaveUnpaid(leave))
+        .cancel(ui(T::STAY), ScreenAction::Close)
+}
+
+/// The dialog `action`, any but a step, asks first if it could carry the player out of a shop
+/// they owe ([`PerceptionView::owed_if_done`]: the stairs, a blink, a charge).
+pub(crate) fn carried_out_dialog(view: &PerceptionView<'_>, action: &Action) -> Option<Dialog> {
+    let (shop, owed) = view.owed_if_done(action)?;
+    let pay = ui_with(T::PAY, &[("owed", Arg::Number(owed.into()))]);
+    let pay = (pay, Action::Pay(None));
+    Some(theft_dialog(view, (&shop, owed), pay, action.clone()))
 }
 
 /// The dialog dropping the inventory stacks `letters` opens first, if the shop the player stands
@@ -158,34 +184,34 @@ fn asked(title: String, action: Action) -> Dialog {
         .cancel(ui(T::LEAVE_IT), ScreenAction::Close)
 }
 
-/// The question before reading a scroll (or casting a spell) whose
-/// burst may catch the player too, aimed by `aim` (as far as they know,
-/// [`Aim::catches_reader`]): read (cast) it anyway, aim again (back at the same cursor, the
-/// target remembered), or not.
+/// The question before `aim` looses a burst that may catch the player too (a scroll read, a flask
+/// thrown, a wand zapped, a spell cast), as far as they know ([`Aim::catches_reader`]): loose it
+/// anyway, aim again (back at the same cell), or not.
 pub(crate) fn burst_dialog(view: &PerceptionView<'_>, aim: Aim) -> Option<Dialog> {
     // The burst's noun ("fireball"), `spell_noun:<id>`.
     let noun = ("noun", aim.catches_reader(view)?.into());
-    let read = aim.action(view.content())?;
-    let AimKind::Read(item) = aim.kind else {
-        return Some(
-            Dialog::new(ui(T::TOO_CLOSE), ui_with(T::BURST_CAST, &[noun]))
-                .accept(ui(T::CAST_IT), read)
-                .decline(ui(T::AIM_AGAIN), ScreenAction::Aim(aim.kind))
-                .cancel(ui(T::DONT_CAST), ScreenAction::Close),
-        );
+    let action = aim.action(view.content())?;
+    let mut args = vec![noun];
+    let (ask, yes, no) = match aim.kind {
+        AimKind::Read(_) => (T::BURST_READ, T::READ_IT, T::DONT_READ),
+        AimKind::Throw(_) => (T::BURST_THROW, T::THROW_IT, T::DONT_THROW),
+        AimKind::Zap(_) => (T::BURST_ZAP, T::ZAP_IT, T::DONT_ZAP),
+        AimKind::Fire | AimKind::Ability(_) => (T::BURST_CAST, T::CAST_IT, T::DONT_CAST),
     };
-    let stack = view.inventory().get(item)?;
-    // An unknown scroll is a gamble: nothing warns of what it may do.
-    if view.lore().label(stack.object).is_some() {
-        return None;
+    if let AimKind::Read(item) | AimKind::Throw(item) | AimKind::Zap(item) = aim.kind {
+        let object = view.inventory().get(item)?.object;
+        // An unknown scroll is a gamble: nothing warns of what it may do.
+        if view.lore().label(object).is_some() {
+            return None;
+        }
+        let id = &view.content().object(object).id;
+        args.push(("item", Phrase::id(format!("object:{id}")).into()));
     }
-    let id = &view.content().object(stack.object).id;
-    let scroll = ("scroll", Phrase::id(format!("object:{id}")).into());
     Some(
-        Dialog::new(ui(T::TOO_CLOSE), ui_with(T::BURST_READ, &[noun, scroll]))
-            .accept(ui(T::READ_IT), read)
-            .decline(ui(T::AIM_AGAIN), ScreenAction::Aim(aim.kind))
-            .cancel(ui(T::DONT_READ), ScreenAction::Close),
+        Dialog::new(ui(T::TOO_CLOSE), ui_with(ask, &args))
+            .accept(ui(yes), action)
+            .decline(ui(T::AIM_AGAIN), ScreenAction::AimAgain(aim))
+            .cancel(ui(no), ScreenAction::Close),
     )
 }
 

@@ -16,7 +16,7 @@
 //! `assets/lang/en/ui/describe_screen.toml` (`T::…`, [`super::text`]); the description's lines
 //! are core's.
 
-use super::menu::{Nav, Panel, Press, wrap};
+use super::menu::{ESC_CLOSE, Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
 use super::scroll::Scroll;
 use super::text::{UiText, describe_screen as T, ui, ui_msg, ui_with};
@@ -132,8 +132,7 @@ impl DescribeScreen {
         let rows = self.rows(width);
         // Rows: margin, the name, a gap, the description, a gap, the footer, the frame.
         let h = rows.len() as i32 + 7;
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, WIDTH, h);
+        let panel = Panel::new(console, &ui(T::TITLE), WIDTH, h);
         let x = panel.inner_x();
         let top = panel.body_top(console, &self.scroll);
         if panel.fits(top) {
@@ -155,7 +154,7 @@ impl DescribeScreen {
             }
             console.print(x + row.dx, y, &row.text, row.color);
         }
-        panel.footer(console, &self.scroll.footer(false, ui(T::ESC_CLOSE)));
+        panel.footer(console, &self.scroll.footer(false, ui(ESC_CLOSE)));
     }
 
     /// Draws the glyph and the name at `at` (the name cut to `width`, as the lines wrap), with
@@ -170,9 +169,8 @@ impl DescribeScreen {
             ),
             None => ui_with(T::NAME, &[("name", title.clone().into())]),
         };
-        let name: String = name.chars().take((width - 2).max(0) as usize).collect();
         let color = rarity_color(self.rarity, self.cursed, TEXT);
-        console.print(x + 2, y, &name, color);
+        console.print_in(x + 2, y, &name, color, width - 2);
     }
 }
 

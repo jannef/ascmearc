@@ -65,7 +65,7 @@ pub struct FreeGlyph {
     pub under_sky: bool,
     /// The glyph it is on its way to becoming, if any.
     pub morph: Option<Morph>,
-    /// Its shape light's tilt, its scene's (`data/shape_light.toml`): above 0, lit by its
+    /// Its shape light's tilt, its scene's (`data/looks/shape_light.toml`): above 0, lit by its
     /// shape, the host reading the sides from the map's light at its centre; 0, not.
     pub shape_tilt: f32,
     /// How shiny the thing is, 0 (none) to 1, and how many facets of it catch the light, when
@@ -578,11 +578,10 @@ fn glyph_instances(
             };
             // The gain as `post::emissive` makes it.
             let gain = g.glow.map_or(0.0, |glow| 1.0 + glow.max(0.0) * GLOW_GAIN);
-            // The sides are the screen's; the turn lets the shader find them in the glyph.
             let tilt = if g.shape_tilt > 0.0 {
-                [g.shape_tilt, g.turn, g.shine.0, f32::from(g.shine.1)]
+                [g.shape_tilt, g.shine.0, f32::from(g.shine.1)]
             } else {
-                [0.0; 4]
+                [0.0; 3]
             };
             // The band count, and above it the look's row.
             let mut count = u32::from(b.count.min(4));
@@ -700,9 +699,9 @@ mod tests {
         ] {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
-        // The distance field's encoding, as `render/sdf.rs` writes it (the engine's `sdf.wgsl`,
+        // The distance field's encoding, as `render/sdf.rs` writes it (the engine's `atlas.wgsl`,
         // which the free glyphs and the console share).
-        let sdf = crate::render::shader_source!("sdf");
+        let sdf = crate::render::shader_source!("atlas");
         assert_eq!(
             crate::render::shader_const(sdf, "SDF_EDGE"),
             frontend::SDF_EDGE
@@ -1202,7 +1201,8 @@ mod tests {
             |_| 3,
         );
         assert_eq!(v[0].glyph[1] & GLYPH_SHAPED, GLYPH_SHAPED);
-        assert_eq!(v[0].tilt, [0.3, 0.5, 0.0, 1.0]);
+        assert_eq!(v[0].tilt, [0.3, 0.0, 1.0]);
+        assert_eq!(v[0].turn, Vec2::from_angle(0.5).to_array());
         assert_eq!(
             v[1],
             glyph_instances(&[plain], (Vec2::new(10.0, 20.0), Vec2::ZERO), |_| 3)[0]
