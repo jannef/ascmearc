@@ -1,7 +1,7 @@
 # The undead roster (batch 3). A bodach of the Highland tales: a withered grey thing that was once a
 # man and comes in the night for the doomed. Its cold touch sends the living running, and now and
 # then leaves them weaker for good unless the body holds on (a temple's mending gives it back). It
-# opens doors. Not yet in any dungeon's population.
+# opens doors.
 [[creature]]
 id = "bodach"
 level = 21

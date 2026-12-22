@@ -13,11 +13,7 @@ impl Content {
     /// the objects, gems, slots, and weapon skills they name are known.
     pub(super) fn load_kits(&mut self) -> Result<(), ContentError> {
         let classes = (self.classes.iter())
-            .map(|c| {
-                kit::resolve(&c.kit_spec, self).map_err(|m| {
-                    ContentError::new("data/classes/", format!("class `{}`: {m}", c.id))
-                })
-            })
+            .map(|c| kit::resolve(&c.kit_spec, self).map_err(|m| self.classes.err(&c.id, m)))
             .collect::<Result<Vec<_>, _>>()?;
         let races = (self.races.list.iter())
             .map(|r| {
@@ -42,9 +38,7 @@ impl Content {
                 (c.random_scrolls_spec.as_ref())
                     .map(|spec| kit::resolve_scrolls(spec, self))
                     .transpose()
-                    .map_err(|m| {
-                        ContentError::new("data/classes/", format!("class `{}`: {m}", c.id))
-                    })
+                    .map_err(|m| self.classes.err(&c.id, m))
             })
             .collect::<Result<Vec<_>, _>>()?;
         for ((class, kit), scrolls) in self.classes.iter_mut().zip(classes).zip(scrolls) {
@@ -324,10 +318,7 @@ impl Content {
                 (false, Some(_)) => "`armour_skill` is for pieces of armour (`[somatic] classes`)",
                 _ => continue,
             };
-            return Err(ContentError::new(
-                "data/objects/",
-                format!("object `{}`: {message}", def.id),
-            ));
+            return Err(self.objects.err(&def.id, message));
         }
         Ok(())
     }

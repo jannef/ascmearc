@@ -2,8 +2,8 @@
 # types are numbered after the shared block and only the Ascmearc's files may name them.
 #
 # The fen wave (Fennmynster, §10.1): a priest of the drowned minster's cult, who leads its rites
-# and curses those who come (a caster: its curses announced until magic is designed). It bears
-# the cult's dagger, now and then an enchanted one, and often a scroll.
+# and curses those who come (a caster). It bears the cult's dagger, now and then an enchanted one,
+# and often a scroll.
 [[creature]]
 id = "cult_priest"
 level = 9

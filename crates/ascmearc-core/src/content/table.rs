@@ -205,6 +205,12 @@ impl<T: Record> Table<T> {
         &self.files[id.index()]
     }
 
+    /// An error about the row `name`, in the file it came from.
+    pub(super) fn err(&self, name: &str, message: impl std::fmt::Display) -> ContentError {
+        let file = self.file(self.id(name).expect("a row of the table"));
+        ContentError::new(file, format!("{} `{name}`: {message}", T::KIND))
+    }
+
     /// Every row with its id, in id order.
     pub fn ids(&self) -> impl Iterator<Item = (T::Id, &T)> {
         let id = |i| T::Id::from_index(i).expect("push made the row's id");

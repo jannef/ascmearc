@@ -252,7 +252,7 @@ pub(super) fn parse<'a>(
         }
     }
     all.sort_by_key(|m| m.from);
-    check_tiles(&all).map_err(|m| ContentError::new("data/miscasts", m))?;
+    check_tiles(&all).map_err(|(row, m)| all.err(&row.id, m))?;
     Ok(all)
 }
 
@@ -282,34 +282,27 @@ fn check_protected(content: &Content, effect: MishapEffect) -> Result<(), String
 }
 
 /// Whether `table` (ordered by `from`) covers every total from 1 up exactly once.
-fn check_tiles(table: &[Miscast]) -> Result<(), String> {
+fn check_tiles(table: &[Miscast]) -> Result<(), (&Miscast, String)> {
     let mut next = 1;
     for (i, m) in table.iter().enumerate() {
         if m.from != next {
-            return Err(format!(
-                "miscast `{}` starts at {}, but the table's next total is {next}",
-                m.id, m.from
-            ));
+            let from = m.from;
+            let why = format!("it starts at {from}, but the table's next total is {next}");
+            return Err((m, why));
         }
         match (m.to, i + 1 == table.len()) {
             (Some(to), _) if to < m.from => {
-                return Err(format!("miscast `{}` ends before it starts", m.id));
+                return Err((m, "it ends before it starts".into()));
             }
             (Some(to), _) => next = to + 1,
             (None, true) => return Ok(()),
             (None, false) => {
-                return Err(format!(
-                    "miscast `{}` has no `to` but is not the last",
-                    m.id
-                ));
+                return Err((m, "it has no `to` but is not the last".into()));
             }
         }
     }
     match table.last() {
-        Some(last) => Err(format!(
-            "the last miscast, `{}`, must leave out `to`",
-            last.id
-        )),
+        Some(last) => Err((last, "the last must leave out `to`".into())),
         None => Ok(()),
     }
 }

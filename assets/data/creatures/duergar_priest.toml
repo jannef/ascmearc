@@ -1,7 +1,6 @@
 # The duergar (content::duergar_roster_tests checks the numbers). A priest of the grey dwarves'
-# grudging god, who mutters its curses from behind the warriors (announced only, as every creature
-# caster's) and keeps a mace (its racial weapon) and chain mail for the rest. A dull red spark where
-# its curses land.
+# grudging god, who mutters its curses from behind the warriors and keeps a mace (its racial weapon)
+# and chain mail for the rest. A dull red spark where its curses land.
 [[creature]]
 id = "duergar_priest"
 level = 19

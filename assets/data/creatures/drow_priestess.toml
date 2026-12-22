@@ -1,6 +1,5 @@
 # The drow (content::drow_roster_tests checks the numbers). A priestess of the spider goddess, whose
-# word rules a drow house: prayers from afar (announced only) and a scourge of snakes whose bites
-# poison.
+# word rules a drow house: prayers from afar and a scourge of snakes whose bites poison.
 [[creature]]
 id = "drow_priestess"
 level = 24

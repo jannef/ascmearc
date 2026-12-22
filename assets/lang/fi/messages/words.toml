@@ -92,7 +92,7 @@ health_nearly_dead = { text = "henkihieverissä", of = "2b47c4" }
 health_unhurt = { text = "vahingoittumaton", of = "0767ed" }
 health_wounded = { text = "haavoittunut", of = "93ab9c" }
 # Hours and minutes together, each its own message ("2 tuntia ja 30 minuuttia").
-hours_and_minutes = { text = "{hours:bare} ja {minutes:bare}", of = "87f4bf" }
+hours_and_minutes = { by = "slot.form", gen = "{hours:gen} ja {minutes:gen}", else = "{hours:bare} ja {minutes:bare}", of = "87f4bf" }
 hunger_bloated = { text = "ähkyssä", of = "931f06" }
 hunger_fainting = { text = "pyörtymäisillään", of = "1b03ac" }
 hunger_hungry = { text = "nälkäinen", of = "f5d86c" }
@@ -161,19 +161,19 @@ weather_rain = { text = "sade", of = "a3b55a" }
 [hours]
 of = "694af5"
 by = "n.number"
-one = "{n:bare} tunti"
+one = { by = "slot.form", gen = "{n:bare} tunnin", else = "{n:bare} tunti" }
 other = "{n:bare} tuntia"
 
 # `n`: how many minutes.
 [minutes]
 of = "b7814c"
 by = "n.number"
-one = "{n:bare} minuutti"
+one = { by = "slot.form", gen = "{n:bare} minuutin", else = "{n:bare} minuutti" }
 other = "{n:bare} minuuttia"
 
 # `n`: how many seconds.
 [seconds]
 of = "c64617"
 by = "n.number"
-one = "{n:bare} sekunti"
+one = { by = "slot.form", gen = "{n:bare} sekunnin", else = "{n:bare} sekunti" }
 other = "{n:bare} sekuntia"

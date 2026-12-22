@@ -26,12 +26,17 @@
 # end; after MERGE_CHECK_MAX_ROUNDS updates (default 5) it exits 1 instead. --no-wait reads CI
 # as it is instead of waiting for every required check to be reported and done. MERGE_CHECK_APPEAR_TIMEOUT (seconds, default 300) limits
 # each wait for GitHub to catch up: the checks, the new head after an update, its commit.
+# Each update costs a whole CI run and each merge puts every other PR behind, so --merge jobs stand
+# in a line, oldest first, shared by every worktree of this clone (`merge-line` in its .git;
+# MERGE_LINE names another): a job updates its branch only as one of the first two. It leaves the
+# line when it ends, when a required check fails, or, killed, when the next job looks.
 # --allow-merge-only lets one file through the scope check that a merge resolution alone changed
 # (a reviewed compile fix the merge required, #2288); the reason is printed with it. Repeatable.
 # --local checks a local commit's squash onto origin/main without GitHub: the merge-tree, scope,
 # merge-commit, and revert checks only (a branch before it is pushed, or a constructed test case); --onto
 # replaces origin/main (to replay an old merge: the squash commit's parent).
 # Run it from any checkout of the repository; it creates no branches and no files there.
+{ # Read whole before it runs: a job waits for an hour, and this file may change meanwhile.
 set -uo pipefail
 
 usage() {
@@ -64,7 +69,9 @@ warn() { echo "warn  $*"; }
 ok() { echo "ok    $*"; }
 
 TMP=$(mktemp -d) || exit 1
-trap 'rm -rf "$TMP"' EXIT
+PLACE=
+trap 'rm -rf "$TMP"; leave_line' EXIT
+leave_line() { [ -z "$PLACE" ] || rm -f "$LINE/$PLACE"; PLACE=; }
 
 # --- CI -------------------------------------------------------------------------------------
 if [ -z "$LOCAL" ]; then
@@ -90,20 +97,55 @@ fetch_head() { # <the PR's head commit>, and main
     waited=$((waited + 5))
   done
 }
+# The merge line: a file per job, named <when it joined>-<PR>-<pid> and holding when that process
+# started (its pid may be another's later). `exec` keeps both, so an updated job keeps its place.
+LINE=${MERGE_LINE:-$(git rev-parse --path-format=absolute --git-common-dir)/merge-line}
+started() { LC_ALL=C TZ=UTC ps -o lstart= -p "$1" 2>/dev/null; }
+take_place() { # sets $place, this job's in the line, joining it if need be; says it when it changed
+  local name before=${place:-}
+  mkdir -p "$LINE" || exit 1
+  while :; do
+    place=0 PLACE=
+    for name in $(ls "$LINE" | sort -n); do
+      if [ "$(started "${name##*-}" || echo gone)" != "$(cat "$LINE/$name" 2>/dev/null)" ]; then
+        rm -f "$LINE/$name"
+        continue
+      fi
+      place=$((place + 1))
+      [ "${name##*-}" = $$ ] && PLACE=$name && break
+    done
+    [ -n "$PLACE" ] && break
+    name=$(date +%s)-$PR-$$
+    started $$ > "$LINE/.$name" && mv "$LINE/.$name" "$LINE/$name" || exit 1
+  done
+  [ "$place" = "$before" ] || echo "   #$PR is number $place in the merge line"
+}
+wait_for_turn() { # until this job is among the first two; fails if it had to wait
+  local waited=0
+  while take_place; [ "$place" -gt 2 ]; do
+    waited=1
+    sleep 15
+  done
+  return "$waited"
+}
 # main requires up-to-date branches: bring a PR that is behind up to date, then check again (the
 # whole script, exec'd; MERGE_CHECK_ROUND counts the updates across the execs). Returns when the
 # PR is not behind main.
 update_if_behind() {
   local pre_head round=${MERGE_CHECK_ROUND:-0} max=${MERGE_CHECK_MAX_ROUNDS:-5}
-  pre_head=$(gh pr view "$PR" --json headRefOid -q .headRefOid) || exit 1
-  fetch_head "$pre_head"
-  git merge-base --is-ancestor origin/main "$pre_head" && return
-  git merge-tree --write-tree --no-messages origin/main "$pre_head" >/dev/null 2>&1
-  case $? in
-    0) ;;
-    1) echo "NOT READY: #$PR behind main and conflicts: resolve by merging main"; exit 1 ;;
-    *) echo "git merge-tree failed" >&2; exit 1 ;;
-  esac
+  while :; do
+    pre_head=$(gh pr view "$PR" --json headRefOid -q .headRefOid) || exit 1
+    fetch_head "$pre_head"
+    git merge-base --is-ancestor origin/main "$pre_head" && return
+    git merge-tree --write-tree --no-messages origin/main "$pre_head" >/dev/null 2>&1
+    case $? in
+      0) ;;
+      1) echo "NOT READY: #$PR behind main and conflicts: resolve by merging main"; exit 1 ;;
+      *) echo "git merge-tree failed" >&2; exit 1 ;;
+    esac
+    # Main may have moved during a wait: look again after one.
+    wait_for_turn && break
+  done
   if [ "$round" -ge "$max" ]; then
     echo "NOT READY: #$PR still behind main after $round update(s) (MERGE_CHECK_MAX_ROUNDS=$max): run it again"
     exit 1
@@ -123,7 +165,7 @@ update_if_behind() {
   export MERGE_CHECK_ROUND=$((round + 1))
   exec bash "$0" "${ARGS[@]}"
 }
-[ "$MERGE" = 1 ] && update_if_behind
+[ "$MERGE" = 1 ] && take_place && update_if_behind
 if [ "$WAIT" = 1 ]; then
   # GitHub reports a check only once its job is created: a little after the push, and for a job
   # that joins others (`Linux (fmt, clippy, test)`) only when they are done. So wait for every
@@ -137,6 +179,11 @@ if [ "$WAIT" = 1 ]; then
     [ "$state" = done ]; do
     if [ "$state" = running ]; then idle=0; else idle=$((idle + 30)); fi
     [ "$idle" -le "$APPEAR_TIMEOUT" ] || break
+    if [ -n "$PLACE" ] && jq -e --slurpfile required "$TMP/required.json" \
+      'any(.[]; (.bucket == "fail" or .bucket == "cancel") and (.name | IN($required[0][])))' "$TMP/checks.json" >/dev/null; then
+      echo "   a required check failed: #$PR leaves the merge line"
+      leave_line
+    fi
     sleep 30
   done
 fi
@@ -417,3 +464,5 @@ if [ "$MERGE" = 1 ]; then
   if [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then git pull -q --ff-only; else git fetch -q origin; fi
   echo "merged #$PR; main is now $(git rev-parse --short origin/main). Check main's CI next."
 fi
+exit
+}

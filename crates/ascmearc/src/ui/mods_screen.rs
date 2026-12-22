@@ -163,7 +163,6 @@ impl ModsScreen {
     fn act(&mut self, act: Act) -> ScreenAction {
         match act {
             Act::Back => return ScreenAction::Close,
-            Act::Apply if self.wanted() == self.applied => self.say(ui(T::NOTHING_TO_APPLY), false),
             Act::Apply => return ScreenAction::Choose(MenuChoice::ApplyMods(self.wanted())),
             Act::OpenFolder => match &self.folder {
                 None => self.say(ui(T::NO_FOLDER), true),
@@ -425,13 +424,12 @@ mod tests {
     }
 
     #[test]
-    fn apply_without_changes_does_nothing_and_results_are_told() {
+    fn apply_without_changes_loads_again_and_results_are_told() {
         let mut s = screen();
         s.selected = 3;
-        assert_eq!(press(&mut s, Nav::Enter), ScreenAction::Stay);
         assert_eq!(
-            s.status.as_ref().map(|s| s.text.as_str()),
-            Some("Nothing to apply.")
+            press(&mut s, Nav::Enter),
+            ScreenAction::Choose(MenuChoice::ApplyMods(Vec::new()))
         );
         s.on = vec!["a".into()];
         s.applied(Err("invalid content: bad".into()));

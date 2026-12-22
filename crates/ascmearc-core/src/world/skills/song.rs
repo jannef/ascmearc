@@ -42,7 +42,6 @@ use crate::noise::Act;
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
-use crate::world::classes::class::hold;
 use crate::world::{Actor, ActorId, Spent, World};
 
 impl Actor {
@@ -138,7 +137,6 @@ impl World {
     /// class, a background, a level's roll) brings the pool with the song.
     pub(in crate::world) fn hold_song_pools(&mut self) {
         let content = self.content.clone();
-        let level = self.player_level();
         let me = self.state.player();
         let pools: Vec<_> = (content.songs().iter())
             .filter_map(|(id, _)| me.song(&content, id))
@@ -148,8 +146,8 @@ impl World {
             })
             .filter(|&r| me.rare().resources.get(r).is_none())
             .collect();
-        if !pools.is_empty() {
-            hold(&content, self.player_mut(), &pools, level);
+        for pool in pools {
+            self.grant_resource(self.state.player, pool);
         }
     }
 

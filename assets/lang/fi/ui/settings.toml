@@ -187,7 +187,7 @@ text = "Lepää"
 
 [command_roundhouse]
 of = "39f2b6"
-text = "Kiertopotku"
+text = "Kieppupotku"
 
 [command_run_e]
 of = "30381e"
@@ -293,6 +293,14 @@ text = "Pelissä"
 [context_text]
 of = "02b77e"
 text = "Tekstikentät"
+
+[file_left]
+of = "fa596a"
+text = "Peli ei pystynyt lukemaan asetustiedostoasi ja käynnistyy oletuksilla. Se jättää tiedoston {file:bare} koskemattomaksi, joten Asetuksissa tekemäsi muutokset ovat voimassa vain, kunnes suljet pelin."
+
+[file_set_aside]
+of = "c78322"
+text = "Peli ei pystynyt lukemaan asetustiedostoasi ja käynnistyy oletuksilla. Vanha tiedosto sai nimen {file:bare}."
 
 [degrees_celsius]
 of = "e45942"

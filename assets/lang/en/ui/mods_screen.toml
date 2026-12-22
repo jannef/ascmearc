@@ -60,9 +60,6 @@ text = "Not applied: {why:bare}"
 [not_applied_yet]
 text = "Changes are not applied yet."
 
-[nothing_to_apply]
-text = "Nothing to apply."
-
 # `dir`, the folder that was opened.
 [opened]
 text = "Opened {dir:bare}."

@@ -431,13 +431,8 @@ content! {
             if let Some(def) = (content.spells.iter()).find(|s| {
                 content.skills.id(&s.id).is_some() || content.weapon_skills.id(&s.id).is_some()
             }) {
-                return Err(ContentError::new(
-                    "data/spells/",
-                    format!(
-                        "spell `{}` has a skill's id (data/skills/, data/weapon_skills.toml)",
-                        def.id
-                    ),
-                ));
+                let m = "it has a skill's id (data/skills/, data/weapon_skills.toml)";
+                return Err(content.spells.err(&def.id, m));
             }
             content.hex_statuses = (content.spells.iter())
                 .filter(|s| s.kind == SpellPurpose::Hex)
@@ -531,10 +526,8 @@ content! {
                 if let Some(id) = &t.flames
                     && content.effects.named(id).expect("a `Ref` read it").shape != EffectShape::Burst
                 {
-                    return Err(ContentError::new(
-                        "data/terrain/",
-                        format!("terrain `{}`: `flames` names `{id}`, no burst effect", t.id),
-                    ));
+                    let m = format!("`flames` names `{id}`, no burst effect");
+                    return Err(content.terrain.err(&t.id, m));
                 }
             }
             // The spell glow names statuses and the spells that lay them.
@@ -552,13 +545,13 @@ content! {
             content.air_glow =
                 files.one("data/air_glow.toml", |path, text| air_glow::parse(path, text, &content))?;
             content.fire_look = files.one("data/fire_look.toml", fire_look::parse)?.into();
-            scroll::check_spells(&content).map_err(|m| ContentError::new("data/objects", m))?;
-            talent::check_heirlooms(&content).map_err(|m| ContentError::new("data/talents", m))?;
-            talent::check_trades(&content).map_err(|m| ContentError::new("data/talents", m))?;
-            talent::check_slots(&content).map_err(|m| ContentError::new("data/talents", m))?;
+            scroll::check_spells(&content)?;
+            talent::check_heirlooms(&content)?;
+            talent::check_trades(&content)?;
+            talent::check_slots(&content)?;
             // The species tables after the creatures and the talents their kin names.
             content.load_species(files.get("data/rules/polymorph.toml")?)?;
-            spell_def::check_effects(&content).map_err(|m| ContentError::new("data/spells", m))?;
+            spell_def::check_effects(&content)?;
             breath::check_effects(&content)?;
             burst::check_effects(&content)?;
             let path = "data/traps.toml";

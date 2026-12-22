@@ -28,9 +28,6 @@ use crate::alignment::Alignment;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// Where the faiths are, for errors.
-const DIR: &str = "data/faiths/";
-
 /// Index of a faith in [`Faiths`], in path order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct FaithId(pub u8);
@@ -439,7 +436,7 @@ impl Content {
             for gift in &faith.gifts {
                 let err = |m: String| {
                     let at = gift.standing.id();
-                    ContentError::new(DIR, format!("faith `{}`: gift at `{at}`: {m}", faith.id))
+                    (self.faiths.defs).err(&faith.id, format!("gift at `{at}`: {m}"))
                 };
                 let Some(id) = book.id(&gift.talent) else {
                     return Err(err(format!("no talent `{}`", gift.talent)));

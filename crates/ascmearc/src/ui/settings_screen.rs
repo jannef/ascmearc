@@ -479,6 +479,18 @@ fn toggle_motion_sickness(settings: &mut Settings) {
     settings.reduce_motion_sickness = !settings.reduce_motion_sickness;
 }
 
+/// The lighting row's step: the player's from now on, whatever `--lighting` said.
+fn toggle_lighting(settings: &mut Settings) {
+    settings.lighting = settings.lighting.toggled();
+    settings.file_lighting = None;
+}
+
+/// The language row's step, as [`toggle_lighting`] with `--lang`.
+fn step_language(settings: &mut Settings, back: bool) {
+    settings.language = next_language(&settings.language, back);
+    settings.file_language = None;
+}
+
 /// The page a press's number key names on the list (the top-row digits, fixed:
 /// `settings::fixed::page`; the numpad's are the arrows).
 fn numbered(press: &Press) -> Option<Page> {
@@ -568,11 +580,11 @@ impl SettingsScreen {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
                 }
-                Row::Lighting => settings.lighting = settings.lighting.toggled(),
+                Row::Lighting => toggle_lighting(settings),
                 Row::Palette => settings.palette = settings.palette.cycle(step < 0),
                 Row::Clock => settings.clock = settings.clock.toggle(),
                 Row::Temperature => settings.temperature = settings.temperature.toggled(),
-                Row::Language => settings.language = next_language(&settings.language, step < 0),
+                Row::Language => step_language(settings, step < 0),
                 Row::Audio(a) => a.change(&mut settings.audio, step),
                 Row::Page(_) | Row::Files | Row::Reset | Row::Back => {}
             },
@@ -587,17 +599,22 @@ impl SettingsScreen {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
                 }
-                Row::Lighting => settings.lighting = settings.lighting.toggled(),
+                Row::Lighting => toggle_lighting(settings),
                 Row::Palette => settings.palette = settings.palette.cycle(false),
                 Row::Clock => settings.clock = settings.clock.toggle(),
                 Row::Temperature => settings.temperature = settings.temperature.toggled(),
-                Row::Language => settings.language = next_language(&settings.language, false),
+                Row::Language => step_language(settings, false),
                 Row::Audio(a) if a.percent(&mut settings.audio).is_none() => {
                     a.change(&mut settings.audio, 0)
                 }
                 Row::Audio(_) => {}
                 Row::Files => return ScreenAction::Open(ScreenName::Files),
-                Row::Reset => *settings = Settings::default(),
+                Row::Reset => {
+                    *settings = Settings {
+                        mods: std::mem::take(&mut settings.mods),
+                        ..Settings::default()
+                    }
+                }
                 Row::Back => return self.back(),
             },
             _ => {}
@@ -820,7 +837,7 @@ mod tests {
     use super::*;
     use crate::frontend::Speakers;
     use crate::input::KeyBinding;
-    use crate::settings::{Palette, TemperatureUnit};
+    use crate::settings::{Lighting, Palette, TemperatureUnit};
     use crate::ui::TEXT;
 
     /// The console's rows as text.
@@ -1108,6 +1125,29 @@ mod tests {
             ..s.clone()
         };
         assert_eq!(others, Settings::default());
+    }
+
+    /// A row the player steps, and Reset, end what a launch flag holds: the file gets the row's.
+    #[test]
+    fn a_changed_row_is_saved_over_the_launch_flag() {
+        let flagged = || Settings {
+            language: "fi".into(),
+            file_language: Some("fi".into()),
+            lighting: Lighting::Dynamic,
+            file_lighting: Some(Lighting::Dynamic),
+            ..Settings::default()
+        };
+        let mut s = flagged();
+        step_language(&mut s, false);
+        toggle_lighting(&mut s);
+        assert_eq!(s, Settings::default());
+        let mut s = flagged();
+        let mut screen = SettingsScreen {
+            page: None,
+            selected: (LIST.iter().position(|r| *r == Row::Reset)).expect("Reset"),
+        };
+        press(&mut screen, &mut s, Nav::Enter);
+        assert_eq!(s, Settings::default());
     }
 
     /// The layouts' names are the same in every language; Auto and Mono are words.

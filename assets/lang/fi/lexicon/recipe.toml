@@ -134,7 +134,7 @@ leather_gloves = { word = "nahka|käsine/48", plural_only = true }
 leather_jerkin = "nahka|liivi/5"
 long_bow = "pitkä|jousi/26"
 lute = "luuttu/1*C"
-mattock_by_hand = "kuokka/9*A"
+mattock_by_hand = "kuokka/10*A"
 pick_axe_by_hand = "hakku/1*A"
 pipe = "pitkävartinen/38 piippu/1*B"
 quarterstaff = "taistelu|sauva/9"
