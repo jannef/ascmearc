@@ -37,6 +37,7 @@ impl World {
         let template = match unmade {
             Unmade::Made(template) => Cow::Borrowed(template),
             Unmade::Terrain(terrain) => {
+                self.action.fallbacks.extend(terrain.fallback());
                 let id = terrain.id().to_string();
                 let made = self.as_now(&id, |visit| {
                     crate::mapgen::contents(&content, *terrain, visit)
