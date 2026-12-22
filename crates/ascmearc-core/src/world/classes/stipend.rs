@@ -87,7 +87,7 @@ pub(crate) fn of_level(
         // Its row asks no drop pool: nothing is found of it.
         let none = &mut std::collections::BTreeSet::new();
         for _ in 0..loot::count(content, &spec, &finder, &mut rng) {
-            let find = loot::find(content, &spec, &finder, none, &mut rng);
+            let find = loot::find(content.view(""), &spec, &finder, none, &mut rng);
             let find = find.filter(|s| {
                 s.rarity() != Rarity::Normal || rules.keep.contains(&content.object(s.object).class)
             });

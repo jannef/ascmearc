@@ -9,6 +9,8 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 impl Content {
+    /// The classes', races', and birth signs' starting kits, once
+    /// the objects, gems, slots, and weapon skills they name are known.
     pub(super) fn load_kits(&mut self) -> Result<(), ContentError> {
         let classes = (self.classes.iter())
             .map(|c| {

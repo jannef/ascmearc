@@ -1179,13 +1179,14 @@ pub(crate) fn place_loot(
     let finder = &visit.finder;
     let Loot { rng, taken } = loot;
     let level = template.item_level;
+    let view = content.view(visit.campaign);
     let place = |template: &mut LevelTemplate, p: Pos, stack: Option<Stack>| {
         if let Some(stack) = stack {
             add_to_pile(template.objects.entry(p).or_default(), &[stack], content);
         }
     };
     for (p, cell) in markers {
-        for stack in cell.roll(content, rng, level, (finder, taken)) {
+        for stack in cell.roll(view, rng, level, (finder, taken)) {
             place(template, *p, Some(stack));
         }
     }
@@ -1209,7 +1210,7 @@ pub(crate) fn place_loot(
             break;
         }
         let p = free.remove(rng.index(free.len()));
-        let stack = loot::find(content, &spec, &visit.finder, taken, rng);
+        let stack = loot::find(view, &spec, &visit.finder, taken, rng);
         place(template, p, stack);
     }
     // The floor's purse, apart from its items: each stack on a free cell.

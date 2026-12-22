@@ -16,10 +16,6 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
 impl Content {
-    /// Terrain (required): a file per terrain type in `data/terrain/`, in path order
-    /// (`NNN-<id>.toml`: the number keeps their order, and their ids are indices in it). An error
-    /// about one type names its file, one about the whole set the directory. Returns the doors'
-    /// `pieces`, which name materials: [`Content::resolve_pieces`] reads them once those load.
     /// Names every terrain before any is read, a plant's phases' own after it as
     /// [`phase_terrains`] makes them: the id-only first pass, so terrains name each other and
     /// what loads before them names them.
@@ -54,6 +50,10 @@ impl Content {
         Ok(())
     }
 
+    /// Terrain (required): a file per terrain type in `data/terrain/`, in path order
+    /// (`NNN-<id>.toml`: the number keeps their order, and their ids are indices in it). An error
+    /// about one type names its file, one about the whole set the directory. Returns the doors'
+    /// `pieces`, which name materials: [`Content::resolve_pieces`] reads them once those load.
     pub(super) fn load_terrain(
         &mut self,
         files: &ContentFiles,
