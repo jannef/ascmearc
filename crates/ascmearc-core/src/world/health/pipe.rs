@@ -46,8 +46,8 @@ impl World {
             self.say(msg::health::PIPE_WANTS_FULL_BELLY);
             return Spent::Nothing;
         }
-        if self.refused_afloat(msg::health::WATER_PUTS_IT_OUT) {
-            return Spent::Nothing;
+        if let Err(why) = self.not_afloat(msg::health::WATER_PUTS_IT_OUT) {
+            return self.refuse(why);
         }
         self.say(msg::health::LIGHT_PIPE);
         Spent::Smoke(self.state.time + crate::time::Duration::seconds(u64::from(rules.seconds)))

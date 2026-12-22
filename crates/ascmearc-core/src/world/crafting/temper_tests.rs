@@ -296,7 +296,7 @@ fn an_attempt_takes_ten_minutes_identifies_and_trains_metalcraft() {
 fn an_attempt_trains_strength() {
     let mut w = world(false);
     magic_sword(&mut w);
-    let spent = w.start_temper(0);
+    let spent = w.set_to(w.plan_temper(0));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Strength)

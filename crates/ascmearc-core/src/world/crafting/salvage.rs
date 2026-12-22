@@ -47,7 +47,7 @@
 //! [`Actor::skill_effect_of`]: crate::world::Actor::skill_effect_of
 //! [`Effect::Craft`]: crate::skills::Effect::Craft
 
-use super::work::{Job, Task};
+use super::work::{Begun, Job, Task};
 use crate::action::Event;
 use crate::combat;
 use crate::content::{ActionKind, Content, Cutting, Gems, MaterialId};
@@ -58,8 +58,8 @@ use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::{SkillId, Use};
 use crate::stats::Stat;
+use crate::world::World;
 use crate::world::items::stacks_arg;
-use crate::world::{Spent, World};
 
 /// Whether `stack` has anything to salvage: not a unique, with a part
 /// of a material some profession works, not money (the currency is never melted down: gold
@@ -142,43 +142,33 @@ struct Check {
 }
 
 impl World {
-    /// The player begins to take the stack at `item` apart; refused, taking no time (module docs).
-    pub(in crate::world) fn start_salvage(&mut self, item: usize) -> Spent {
+    /// The taking apart of the stack at `item`, or why it is refused (module docs).
+    pub(in crate::world) fn plan_salvage(&self, item: usize) -> Begun {
         let rules = *self.content.salvage();
         let Some(stack) = self.state.player().inventory.get(item) else {
-            self.say(msg::crafting::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return Err(msg::crafting::CARRY_NO_SUCH_THING.into());
         };
         if stack.is_unique() {
-            self.say(msg::uniques::NO_CRAFT);
-            return Spent::Nothing;
+            return Err(msg::uniques::NO_CRAFT.into());
         }
         if !salvageable(&self.content, stack) {
-            self.say(msg::crafting::NOTHING_WORTH_SAVING);
-            return Spent::Nothing;
+            return Err(msg::crafting::NOTHING_WORTH_SAVING.into());
         }
         if self.state.player().equipment().holds(item) {
-            self.say(msg::crafting::TAKE_IT_OFF_FIRST);
-            return Spent::Nothing;
+            return Err(msg::crafting::TAKE_IT_OFF_FIRST.into());
         }
         if self.item_protected(stack) {
-            self.say(msg::crafting::WILL_NOT_COME_APART);
-            return Spent::Nothing;
+            return Err(msg::crafting::WILL_NOT_COME_APART.into());
         }
-        if !self.may_loose(item) {
-            return Spent::Nothing;
-        }
+        self.may_loose(item)?;
         let stack = &self.state.player().inventory[item];
-        let taken = match self.salvage_take(stack) {
-            Ok(n) => n,
-            Err(refusal) => {
-                self.say(refusal);
-                return Spent::Nothing;
-            }
-        };
+        let taken = self.salvage_take(stack)?;
         let name = self.salvage_name(stack, taken);
-        self.say(Msg::new(msg::crafting::SET_TO_TAKING_APART).role("what", name));
-        self.craft_work(Task::Salvage(Salvaging { item }), rules.seconds)
+        let said = Msg::new(msg::crafting::SET_TO_TAKING_APART).role("what", name);
+        Ok((
+            said,
+            self.craft_work(Task::Salvage(Salvaging { item }), rules.seconds),
+        ))
     }
 
     /// How many of `stack` salvage takes apart at once ([`crate::piece::salvage_batch`]):

@@ -638,7 +638,7 @@ fn an_enchanting_trains_willpower() {
     let mut w = world(1);
     gives(&mut w, "long_sword", 1);
     crystal(&mut w, "red");
-    let spent = w.start_craft("kindle", &[Some(0), Some(1)]);
+    let spent = w.set_to(w.plan_craft("kindle", &[Some(0), Some(1)]));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Willpower)

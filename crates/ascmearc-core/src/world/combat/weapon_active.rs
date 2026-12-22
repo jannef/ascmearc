@@ -527,7 +527,10 @@ impl World {
             return Spent::Nothing;
         };
         let range = me.launcher_range(&content).unwrap_or(1);
-        if !self.may_loose(item) || !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {
+        if let Err(why) = self.may_loose(item) {
+            return self.refuse(why);
+        }
+        if !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {
             return Spent::Nothing;
         }
         if effect == WeaponDoes::IgnoreProtection {

@@ -56,9 +56,9 @@ impl World {
             return Spent::Nothing;
         };
         if self.state.player().inventory[item].light_mode() == LightMode::Unlit
-            && self.refused_afloat(msg::items::WATER_WOULD_PUT_IT_OUT)
+            && let Err(why) = self.not_afloat(msg::items::WATER_WOULD_PUT_IT_OUT)
         {
-            return Spent::Nothing;
+            return self.refuse(why);
         }
         let stack = &self.state.player().inventory[item];
         let what = stack.title_phrase(&self.content).owned_by(self.you());

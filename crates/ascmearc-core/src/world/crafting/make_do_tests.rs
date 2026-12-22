@@ -175,7 +175,7 @@ fn a_mend_trains_the_stat_of_its_materials_profession() {
     use crate::stats::Stat;
     let mut w = world(-100);
     damage(&mut w, 0, 0);
-    let spent = w.start_make_do(0);
+    let spent = w.set_to(w.plan_make_do(0));
     assert_eq!(super::work::stat_of(&w, spent), Some(Stat::Strength));
 }
 

@@ -62,7 +62,7 @@ use super::craft_make::{
 };
 use super::seal;
 use super::temper::WITHSTOOD;
-use super::work::{Job, Task};
+use super::work::{Begun, Job, Task};
 use crate::action::Event;
 use crate::combat;
 use crate::content::{
@@ -79,7 +79,7 @@ use crate::scroll_label::Lore;
 use crate::skills::{Effect, MAX_ENCHANT_LEVEL, Use};
 use crate::stats::Stat;
 use crate::world::combat::item_damage::Harmed;
-use crate::world::{Actor, LevelState, Spent, World};
+use crate::world::{Actor, LevelState, World};
 
 /// What the check comes to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -695,36 +695,28 @@ impl Enchanting {
 }
 
 impl World {
-    /// The player begins to work Enchanting recipe `id` with `picks`; refused, taking no time
-    /// (module docs).
-    pub(super) fn start_enchant(&mut self, id: RecipeId, picks: &[Option<usize>]) -> Spent {
+    /// The working of Enchanting recipe `id` with `picks`, or why it is refused (module docs).
+    pub(super) fn plan_enchant(&self, id: RecipeId, picks: &[Option<usize>]) -> Begun {
         let content = self.content.clone();
         let def = content.recipe(id);
         let me = self.state.player();
         if me.skills.value(def.skill).unwrap_or(0) < def.from {
-            self.say(msg::crafting::BEYOND_YOUR_SKILL);
-            return Spent::Nothing;
+            return Err(msg::crafting::BEYOND_YOUR_SKILL.into());
         }
-        let resolved = match resolve(&content, me, def, picks) {
-            Ok(resolved) => resolved,
-            Err(text) => {
-                self.say(text);
-                return Spent::Nothing;
-            }
-        };
+        let resolved = resolve(&content, me, def, picks)?;
         let item = resolved.item;
         if self
             .quest_objects()
             .contains(&self.state.player().inventory[item].object)
         {
-            self.say(msg::crafting::WILL_NOT_TAKE_YOUR_WILL);
-            return Spent::Nothing;
+            return Err(msg::crafting::WILL_NOT_TAKE_YOUR_WILL.into());
         }
-        if !self.may_loose(item) || !resolved.all_spent().iter().all(|&c| self.may_loose(c)) {
-            return Spent::Nothing;
+        self.may_loose(item)?;
+        for spent in resolved.all_spent() {
+            self.may_loose(spent)?;
         }
         let thing = item_phrase(self.lore(), &self.state.player().inventory[item]);
-        self.say(Msg::new(msg::crafting::TAKE_IN_LAP).role("item", thing));
+        let said = Msg::new(msg::crafting::TAKE_IN_LAP).role("item", thing);
         let mut held = [None; MAX_PICKS];
         held[..picks.len()].copy_from_slice(picks);
         let seconds = work_seconds(&content, def, resolved.seals.len());
@@ -733,7 +725,7 @@ impl World {
             picks: held,
             len: picks.len() as u8,
         };
-        self.craft_work(Task::Enchant(work), seconds)
+        Ok((said, self.craft_work(Task::Enchant(work), seconds)))
     }
 
     /// The enchanting of `work` is done: the check, what comes of it, the mark.
@@ -750,7 +742,13 @@ impl World {
         };
         // The work is rolled first: the check is against the tiers it rolled (the module docs).
         let before = self.state.player().inventory[resolved.item].clone();
-        let made = self.worked(&content, kind, before.clone(), &resolved);
+        let made = worked(
+            &mut draw!(self, "enchant/affixes/player"),
+            &content,
+            kind,
+            before.clone(),
+            &resolved,
+        );
         let tier_level = rolled_level(&content, kind, &before, &made, resolved.kept);
         let modifier = self.craft_check(content.enchanting().stat, def.skill);
         let against = enchant_difficulty(&content, def, tier_level);
@@ -896,110 +894,106 @@ impl World {
         drop(player);
         crate::world::fixtures::outcome::remove_stacks(self.player_mut(), &gone, &content);
     }
+}
 
-    /// `stack` after kind `kind`'s work, made (the draws in the module docs' order).
-    fn worked(
-        &mut self,
-        content: &Content,
-        kind: EnchantKind,
-        mut stack: Stack,
-        resolved: &Resolved,
-    ) -> Stack {
-        let def = content.object(stack.object);
-        let families = resolved.first();
-        let level = resolved.level;
-        let room = capacity(&stack, content);
-        let mut rng = draw!(self, "enchant/affixes/player");
-        let rng = &mut rng;
-        let fresh =
-            |affixes: Vec<Affix>, rarity: Rarity, name: Option<crate::ident::Ident>| Magic {
-                rarity,
-                level,
-                affixes,
-                name,
-                identified: true,
-                carried: 0,
-                curse_known: false,
-                unique: None,
-            };
-        match kind {
-            EnchantKind::Unbind => stack.set_magic(None),
-            EnchantKind::Kindle => {
-                let [prefix, suffix, _] = content.affixes().magic_affixes;
-                let shapes: Vec<(AffixKind, u32)> =
-                    [(AffixKind::Prefix, prefix), (AffixKind::Suffix, suffix)]
-                        .into_iter()
-                        .filter(|(k, _)| resolved.kinds.contains(k))
-                        .collect();
-                let affix = pick_weighted(rng, &shapes)
-                    .copied()
-                    .and_then(|k| roll_affix_within(content, rng, def, level, k, &[], families));
-                if let Some(affix) = affix {
-                    stack.set_magic(Some(fresh(vec![affix], Rarity::Magic, None)));
-                }
-            }
-            EnchantKind::Quicken | EnchantKind::Ennoble => {
-                let Some(mut magic) = stack.magic().cloned() else {
-                    return stack;
-                };
-                // Ennoble and a rare's Quicken draw evenly among the kinds with room.
-                let evenly = kind == EnchantKind::Ennoble || magic.rarity == Rarity::Rare;
-                let drawn = match (evenly, resolved.kinds.as_slice()) {
-                    (_, []) => return stack,
-                    (true, kinds) => kinds[rng.index(kinds.len())],
-                    (false, kinds) => kinds[0],
-                };
-                let rolled = &magic.affixes;
-                let Some(affix) =
-                    roll_affix_within(content, rng, def, level, drawn, rolled, families)
-                else {
-                    return stack;
-                };
-                place(content, &mut magic.affixes, affix, drawn);
-                if kind == EnchantKind::Ennoble {
-                    magic.rarity = Rarity::Rare;
-                    magic.name = Some(rare_name(content, rng, def));
-                }
-                magic.level = level;
-                magic.identified = true;
-                stack.set_magic(Some(magic));
-            }
-            EnchantKind::Recast => {
-                let Some(mut magic) = stack.magic().cloned() else {
-                    return stack;
-                };
-                // The kept affix stays; the rest roll anew, each placed by its kind.
-                let kept: Vec<Affix> = (resolved.kept)
-                    .and_then(|k| magic.affixes.get(k).cloned())
+/// `stack` after kind `kind`'s work, made (the draws in the module docs' order).
+fn worked(
+    rng: &mut Rng,
+    content: &Content,
+    kind: EnchantKind,
+    mut stack: Stack,
+    resolved: &Resolved,
+) -> Stack {
+    let def = content.object(stack.object);
+    let families = resolved.first();
+    let level = resolved.level;
+    let room = capacity(&stack, content);
+    let fresh = |affixes: Vec<Affix>, rarity: Rarity, name: Option<crate::ident::Ident>| Magic {
+        rarity,
+        level,
+        affixes,
+        name,
+        identified: true,
+        carried: 0,
+        curse_known: false,
+        unique: None,
+    };
+    match kind {
+        EnchantKind::Unbind => stack.set_magic(None),
+        EnchantKind::Kindle => {
+            let [prefix, suffix, _] = content.affixes().magic_affixes;
+            let shapes: Vec<(AffixKind, u32)> =
+                [(AffixKind::Prefix, prefix), (AffixKind::Suffix, suffix)]
                     .into_iter()
+                    .filter(|(k, _)| resolved.kinds.contains(k))
                     .collect();
-                let mut rolled = kept.clone();
-                for &k in &resolved.kinds {
-                    if let Some(affix) =
-                        roll_affix_within(content, rng, def, level, k, &rolled, families)
-                    {
-                        place(content, &mut rolled, affix, k);
-                    }
-                }
-                if rolled.len() == kept.len() {
-                    return stack;
-                }
-                magic.affixes = rolled;
-                magic.level = level;
-                magic.identified = true;
-                stack.set_magic(Some(magic));
-            }
-            EnchantKind::Imbue => {
-                let rolled = imbued(content, rng, (def, level, room), &resolved.families);
-                if rolled.is_empty() {
-                    return stack;
-                }
-                let name = rare_name(content, rng, def);
-                stack.set_magic(Some(fresh(rolled, Rarity::Rare, Some(name))));
+            let affix = pick_weighted(rng, &shapes)
+                .copied()
+                .and_then(|k| roll_affix_within(content, rng, def, level, k, &[], families));
+            if let Some(affix) = affix {
+                stack.set_magic(Some(fresh(vec![affix], Rarity::Magic, None)));
             }
         }
-        stack
+        EnchantKind::Quicken | EnchantKind::Ennoble => {
+            let Some(mut magic) = stack.magic().cloned() else {
+                return stack;
+            };
+            // Ennoble and a rare's Quicken draw evenly among the kinds with room.
+            let evenly = kind == EnchantKind::Ennoble || magic.rarity == Rarity::Rare;
+            let drawn = match (evenly, resolved.kinds.as_slice()) {
+                (_, []) => return stack,
+                (true, kinds) => kinds[rng.index(kinds.len())],
+                (false, kinds) => kinds[0],
+            };
+            let rolled = &magic.affixes;
+            let Some(affix) = roll_affix_within(content, rng, def, level, drawn, rolled, families)
+            else {
+                return stack;
+            };
+            place(content, &mut magic.affixes, affix, drawn);
+            if kind == EnchantKind::Ennoble {
+                magic.rarity = Rarity::Rare;
+                magic.name = Some(rare_name(content, rng, def));
+            }
+            magic.level = level;
+            magic.identified = true;
+            stack.set_magic(Some(magic));
+        }
+        EnchantKind::Recast => {
+            let Some(mut magic) = stack.magic().cloned() else {
+                return stack;
+            };
+            // The kept affix stays; the rest roll anew, each placed by its kind.
+            let kept: Vec<Affix> = (resolved.kept)
+                .and_then(|k| magic.affixes.get(k).cloned())
+                .into_iter()
+                .collect();
+            let mut rolled = kept.clone();
+            for &k in &resolved.kinds {
+                if let Some(affix) =
+                    roll_affix_within(content, rng, def, level, k, &rolled, families)
+                {
+                    place(content, &mut rolled, affix, k);
+                }
+            }
+            if rolled.len() == kept.len() {
+                return stack;
+            }
+            magic.affixes = rolled;
+            magic.level = level;
+            magic.identified = true;
+            stack.set_magic(Some(magic));
+        }
+        EnchantKind::Imbue => {
+            let rolled = imbued(content, rng, (def, level, room), &resolved.families);
+            if rolled.is_empty() {
+                return stack;
+            }
+            let name = rare_name(content, rng, def);
+            stack.set_magic(Some(fresh(rolled, Rarity::Rare, Some(name))));
+        }
     }
+    stack
 }
 
 /// Imbue's affixes for `def` at `level` with capacity `room`, from crystals of `families` in
@@ -1105,7 +1099,13 @@ pub(super) fn enchant_out_for_test(
         return;
     };
     let before = w.state.player().inventory[resolved.item].clone();
-    let made = w.worked(&content, kind, before, &resolved);
+    let made = worked(
+        &mut draw!(w, "enchant/affixes/player"),
+        &content,
+        kind,
+        before,
+        &resolved,
+    );
     w.enchant_out(def, &resolved, band, made);
 }
 
@@ -1120,7 +1120,13 @@ pub(super) fn rolled_level_for_test(w: &mut World, recipe: &str, picks: &[Option
         return 0;
     };
     let before = w.state.player().inventory[resolved.item].clone();
-    let made = w.worked(&content, kind, before.clone(), &resolved);
+    let made = worked(
+        &mut draw!(w, "enchant/affixes/player"),
+        &content,
+        kind,
+        before.clone(),
+        &resolved,
+    );
     rolled_level(&content, kind, &before, &made, resolved.kept)
 }
 
