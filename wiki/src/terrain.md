@@ -29,10 +29,8 @@ stairs is a normal action (6 seconds). Stepping onto stairs up tells you where t
 dungeon's stairs back out to the land are its way out ("There is a way out here, to the
 Ascmearc."), so you can tell them from stairs up to another floor. [Dungeon](dungeons.md) levels are made on your first visit,
 and each level you visit is kept as you left it. When you return, it is exactly as it was.
-On a level of rooms and corridors, the way down is in a room far from where you arrive: it is at
-least two thirds as far to walk from the `<` as the farthest spot in any other room, counted in
-steps round the walls. In [Bānfeld](dungeon-guide.md#the-lairs-of-the-wanted) the `<` and the `>` are
-at least 30 columns apart instead.
+On a level of rooms and corridors, the way down is far from where you arrive: the `<` and the `>`
+are at least 30 columns apart.
 
 Stairs are no free escape. A [hostile](creatures.md#factions) creature right beside you that knows
 you are there comes along. It arrives beside you and goes on hunting you, with the

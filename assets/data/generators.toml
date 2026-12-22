@@ -61,6 +61,7 @@ wander = 0
 max_locked = 2
 vault_chance = 20
 lit_chance = 80
+backtrack = 25
 
 # Caverns (`mapgen/caves.rs`).
 [caves]

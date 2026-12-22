@@ -218,7 +218,7 @@ fn a_floor_holds_together_with_the_vaults_it_names() {
             }
             floors += 1;
             for seed in 0..10 {
-                let given = of_floor(&CONTENT, seed, def, depth).expect("given");
+                let given = of_floor(&CONTENT, seed, &def.level_id(depth)).expect("given");
                 let size = (plan.width, plan.height);
                 let made = fault(size, (&given, &plan.vaults), p, seed);
                 assert_eq!(made, Ok(()), "{} {depth} seed {seed}", def.id);
@@ -233,12 +233,13 @@ fn retried(seeds: Range<u64>) -> Vec<String> {
     let mut retried = Vec::new();
     for def in CONTENT.dungeons() {
         let campaign = def.campaign.as_deref().unwrap_or("showcase");
-        for depth in 1..=def.depth {
+        let floors = (1..=def.depth).chain(def.pinned_floors());
+        for depth in floors.chain(def.bosses.iter().map(|b| b.depth)) {
+            let id = def.level_id(depth);
             for seed in seeds.clone() {
-                if of_floor(&CONTENT, seed, def, depth).is_none() {
-                    break;
+                if of_floor(&CONTENT, seed, &id).is_none() {
+                    continue;
                 }
-                let id = def.level_id(depth);
                 let at = (campaign, seed);
                 let (_, effort) = generate_measured(&CONTENT, at, &id, Default::default());
                 if effort.attempts != 1 {
@@ -289,10 +290,10 @@ fn a_named_vault_opens_onto_the_floor() {
     };
     let canvas = Canvas::new(&CONTENT, pal, (odds, None), Vec::new(), size);
     for seed in 0..40 {
-        let given = of_floor(&CONTENT, seed, def, 4).expect("stairs");
+        let given = of_floor(&CONTENT, seed, "banfeld:4").expect("stairs");
         let mut rng = Rng::map(seed, "banfeld:4", 0);
         let made = hand_made(&canvas, &mut rng, (needs, &given.up), (0, &[])).expect("a spot");
         let (vault, spot) = &made[0];
-        assert!(faces(vault, Turn::NONE, *spot, size), "seed {seed}");
+        assert_eq!(facing(vault, Turn::NONE, *spot, size), 1, "seed {seed}");
     }
 }

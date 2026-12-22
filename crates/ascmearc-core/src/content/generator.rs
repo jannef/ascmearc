@@ -536,6 +536,7 @@ params! {
         max_locked: usize,
         vault_chance: u32,
         lit_chance: u32,
+        backtrack: u32,
     }
 }
 

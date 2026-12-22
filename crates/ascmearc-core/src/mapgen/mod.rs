@@ -109,7 +109,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 40;
+pub const MAPGEN_VERSION: u32 = 41;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -772,7 +772,7 @@ fn terrain_counting(
         _ => None,
     };
     // The stairs a floor that is given them has, the same for every attempt.
-    let given = stairs::of_floor(content, seed, def, depth);
+    let given = stairs::of_floor(content, seed, id);
     // The shape a caves floor grows inside, drawn once for every attempt (`outline.rs`).
     let outline = match &plan.generator {
         Generator::Caves(p) => outline::mask(
