@@ -29,7 +29,8 @@ chance it also adds one
 [loot roll](magic-items.md) at that level, with [magic and rare](magic-items.md) items twice as
 likely as usual. The find is kept if it is magic or rare, a [potion](potions.md), or a
 [scroll](scrolls.md), and thrown away otherwise. About 38 % of level-ups
-bring a find. Every level counts, and levels gained far from town count as well.
+bring a find. Every level counts, and levels gained far from town count as well. A level you lose
+and gain again pays only the first time.
 
 It all waits with the aristocrat's own butler at the Gæsthūs in Cēaptūn, of the aristocrat's own
 race and speaking as their people speak. Only an aristocrat's run has one. [Talk](npcs.md) to

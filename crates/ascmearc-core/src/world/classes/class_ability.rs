@@ -93,15 +93,8 @@ impl World {
         }
         // Its cost in an alternative resource, if it has one: what
         // `unavailable` checked is there to spend.
-        let player = self.state.player;
-        let content = self.content.clone();
-        // What an Oath takes in blood for what is short, once the ability is done (`oath_paid.rs`).
-        let mut blood = 0;
-        if let Some(cost) = crate::ability::class_cost(self.state.player(), &content, active) {
-            let (paid, hp) = self.oath_short(cost);
-            self.spend_resource(player, cost.resource, paid, events);
-            blood = hp;
-        }
+        let cost = crate::ability::class_cost(self.state.player(), &self.content, active);
+        let blood = cost.map_or(0, |cost| self.pay_class_cost(cost, events));
         let done = match (active, dir) {
             (ClassActive::Rage, _) => self.rage(events),
             (ClassActive::WarCry, _) => self.war_cry(events),

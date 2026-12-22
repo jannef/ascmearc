@@ -1543,7 +1543,11 @@ fn wrath_short(actor: &Actor, content: &Content, active: ClassActive) -> Option<
 
 /// [`short_of`] for a class active: an Oath its wielder holds pays the shortfall of its
 /// resource in hit points (`world/classes/oath_paid.rs`), so they are never short of that one.
-fn class_short(actor: &Actor, content: &Content, cost: ResourceCost) -> Option<Unavailable> {
+pub(crate) fn class_short(
+    actor: &Actor,
+    content: &Content,
+    cost: ResourceCost,
+) -> Option<Unavailable> {
     if actor.oath_pays(content, cost) {
         return None;
     }
