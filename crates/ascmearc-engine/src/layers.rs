@@ -199,10 +199,10 @@ pub struct Solid {
     /// A byte a cell, not 0 where a creature's glyph is drawn: where in the cell, a
     /// nibble each way (x the low one), 8 its middle and a sixteenth of a cell a step
     /// ([`creature_byte`]); empty for none. It casts a drop shadow there, so the shadow slides
-    /// with the glyph, and a sun's or a moon's shadow a cell tall.
+    /// with the glyph; it casts none from the sky.
     pub creatures: Vec<u8>,
     /// The atlas slot of each creature's glyph of [`Solid::creatures`], which shapes
-    /// its shadows; on a cell with no creature, of the glyph of a caster the map console does
+    /// its drop shadow; on a cell with no creature, of the glyph of a caster the map console does
     /// not draw (out of sight), which shapes its sky shadow; empty for none.
     pub creature_glyphs: Vec<u16>,
     /// A byte a cell, how hot the terrain of a cell in sight is (255 the hottest), which the
@@ -544,10 +544,9 @@ pub struct LightCells {
     /// `None` for a light that never has a light in its table (nothing reads it then).
     pub reach: Option<Vec<u8>>,
     /// Four `f32`s a cell as [`LightCells::base`]: the sky's light (the sun's, or by night the
-    /// brighter moon's), which the cloud shadows and the creatures' shadow lines scale; `None`
-    /// where there is none. Alpha 1 on a cell under the open sky that the game shades from it (the
-    /// light is then what would reach it), which the GPU shades by [`LightParams::sky`]; 0
-    /// elsewhere.
+    /// brighter moon's), which the cloud shadows scale; `None` where there is none. Alpha 1 on a
+    /// cell under the open sky that the game shades from it (the light is then what would reach
+    /// it), which the GPU shades by [`LightParams::sky`]; 0 elsewhere.
     pub sky: Option<Vec<u8>>,
     /// Four bytes a cell, each over 255: the share of the steady light (the base, the sky, the
     /// lights that are not [`PointLight::bright`]) a running ease starts from, per channel

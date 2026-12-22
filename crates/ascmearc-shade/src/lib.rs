@@ -102,7 +102,7 @@ pub const SNOW_INK: f32 = 0.12;
 pub const TRODDEN_TINT: [f32; 3] = [0.70, 0.74, 0.82];
 pub const TRODDEN_COVER: f32 = 4.5;
 
-/// The snow on a cell, flat (the shader draws it per pixel, `console.wgsl`'s `snow_on`): the
+/// The snow on a cell, flat (the shader draws it per pixel, in `console.wgsl`'s fragment): the
 /// linear `fg` and `bg` under `snow`, the cell's bytes of it (`Cells::ground`: depth in 2 mm;
 /// 0 for a glyph standing out of it, 1 to 254 how deeply it is buried, 255 left whole; how far
 /// it is packed, which buries a glyph as deep and covers as its water would fresh), lit by

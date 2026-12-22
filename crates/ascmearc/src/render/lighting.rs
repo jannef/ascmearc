@@ -25,7 +25,7 @@
 //!   the GPU sums from each light's place, so that at a cell's centre the sum is the game's
 //!   light;
 //! - the sky's light apart (the sun's, or by night the brighter moon's), which the cloud
-//!   shadows ([`super::clouds`]) and the creatures' shadow lines scale;
+//!   shadows ([`super::clouds`]) scale;
 //! - where light rose, the share it eases in from ([`super::rising_light`], behind `motion`).
 //!
 //! The frame's own part ([`VisualLight::params`], [`Moment`]): moving lights ([`Transients`]: a
@@ -36,9 +36,9 @@
 //! visual fades, and slow eyes. A light of the client's own lights every lit cell it has a
 //! straight way to past the walls the player knows.
 //!
-//! Only noticed creatures cast shadows (the snapshot's actors, never the world's), and none
-//! with reduced effects. The lowest graphics quality draws the game's light flat and steady:
-//! no flicker, clouds, shadows, ease, or lights of the client's own (`LightMode::Flat`).
+//! Every creature but the invisible casts shadows, shown or not
+//! (`PerceptionView::unseen_casters`), and none with reduced effects. The lowest graphics quality
+//! draws the game's light flat and steady: no flicker, clouds, shadows, ease, or lights of the client's own (`LightMode::Flat`).
 //!
 //! The console shader (`lighting.wgsl`) lights terrain per pixel, interpolating between cell
 //! centers ([`interpolation_weights`]). A neighbor only contributes if it is lit and transparent,
@@ -234,7 +234,7 @@ pub struct Setup<'a> {
     pub ease: Option<&'a VisualTime>,
     /// The cloud shadows ([`super::clouds::shadows`]); `None` where they don't show.
     pub clouds: Option<CloudShadows>,
-    /// Noticed creatures shade the light behind them (never with reduced effects).
+    /// Creatures shade the light behind them (never with reduced effects).
     pub shadows: bool,
     /// The shader casts the glyphs' shadows from the sky (`render/casts.rs`; with the corner
     /// shadows, `MapGrid::shadows`): the game's shadows only they cast are left to it.

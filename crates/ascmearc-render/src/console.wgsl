@@ -81,7 +81,7 @@ struct ConsoleParams {
     // right under what stands on a cell loses; 0 off.
     drop: f32,
     air_color: vec4<f32>,
-    // The snow on the ground (`snow_on`): its linear colour in full light and in shade.
+    // The snow on the ground (`snow_white`): its linear colour in full light and in shade.
     snow_color: vec4<f32>,
     snow_shade: vec4<f32>,
     // The ground's noise profiles (`ground_noise`), two rows each.

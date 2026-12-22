@@ -324,11 +324,10 @@ fn a_creature_shades_every_light_behind_it() {
 
 /// The sky's light is dimmed under the cloud shadows, by their depth at most and not
 /// everywhere, and the base light never; the patches drift with the time when they move and
-/// stand when they do not. A creature shades the sky's light along its shadow line, up to the
-/// first wall.
+/// stand when they do not.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
-fn the_sky_is_dimmed_under_the_clouds_and_along_a_creatures_shadow_line() {
+fn the_sky_is_dimmed_under_the_clouds() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
