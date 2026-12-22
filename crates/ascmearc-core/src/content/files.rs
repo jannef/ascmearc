@@ -353,6 +353,16 @@ pub(super) struct Kept {
 }
 
 impl Kept {
+    /// Whether every file of the language is compiled into the binary, with no mod's laid over it.
+    pub(super) fn built_in(&self) -> bool {
+        let mut texts = (self.files.iter()).filter(|(path, _)| !path.ends_with("/campaign.toml"));
+        self.layers.is_empty() && texts.all(|(_, text)| matches!(text, Cow::Borrowed(_)))
+    }
+
+    pub(super) fn paths(&self) -> impl Iterator<Item = &str> {
+        self.files.keys().map(String::as_str)
+    }
+
     /// The files to load from again.
     pub(super) fn files(&self) -> ContentFiles {
         let mut files = ContentFiles {
