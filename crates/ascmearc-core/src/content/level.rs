@@ -772,6 +772,58 @@ pub(super) fn ground_noise_pct(key: Option<f32>) -> Result<u16, String> {
 }
 
 impl LevelTemplate {
+    /// A level `id` of `kind` that is `terrain` and nothing else: no creatures, things, or start.
+    pub(crate) fn bare(
+        content: &Content,
+        id: &str,
+        kind: LevelKind,
+        terrain: Grid<TerrainId>,
+    ) -> Self {
+        Self {
+            id: id.to_string(),
+            name: String::new(),
+            arrival: None,
+            ambient: crate::light::Light::DARK,
+            kind,
+            terrain,
+            ground: Default::default(),
+            floor: None,
+            player_start: None,
+            creatures: Vec::new(),
+            stairs: Vec::new(),
+            lights: Default::default(),
+            altars: Default::default(),
+            flow: Default::default(),
+            objects: Default::default(),
+            traps: Default::default(),
+            locks: Default::default(),
+            chests: Default::default(),
+            statues: Default::default(),
+            secrets: Default::default(),
+            hidden: Default::default(),
+            places: Default::default(),
+            regions: Vec::new(),
+            rooms: Vec::new(),
+            folk: Default::default(),
+            pervading: None,
+            shops: Vec::new(),
+            item_level: content.item_level(id, 0),
+            loot: Vec::new(),
+            monsters: Vec::new(),
+            outside_cap: Default::default(),
+            // Under the open sky the weather's; underground the fixed default.
+            temperature: None,
+            ice: Default::default(),
+            spawning: None,
+            burial: None,
+            below: None,
+            storey: 0,
+            ground_noise_pct: 100,
+            seals: Default::default(),
+            no_teleport: false,
+        }
+    }
+
     /// Whether a key that opens `lock` is held within `within` ([`has_key_for`]).
     pub fn has_key_for(
         &self,

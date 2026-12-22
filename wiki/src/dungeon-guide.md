@@ -463,8 +463,9 @@ criminal waits in a room of their own:
   coin of the Fennhām road with a rare thing among it, two footpads at the door, and him.
 - **Bānfeld**, the bone field, is the grave passages under a barrow field on Hlāwdūn (8 °C).
   **Brother Osrick** keeps the dead he raised there: skeletons, zombies, ghouls, the drowned,
-  ghosts, and the worms and spiders that feed where the dead are. Its traps are arrows, spears, pits, and alarms, and rusty keys open its locked rooms. At
-  the bottom is the **unhallowed chapel**: bones heaped along the walls, two zombies in the aisle,
+  ghosts, and the worms and spiders that feed where the dead are. Now and then a room of his is
+  round, eight-sided, or a cross. Its traps are arrows, spears, pits, and alarms, and rusty keys
+  open its locked rooms. At the bottom is the **unhallowed chapel**: bones heaped along the walls, two zombies in the aisle,
   and Osrick at an altar he defiled.
 - **Brocenburg**, the broken fort, is the cellars under the ruined tower in Holegnwudu.
   **Sergeant Herrick** sells his axe to the goblins there. With him are goblins with their archers
