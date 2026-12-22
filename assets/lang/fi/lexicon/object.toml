@@ -140,12 +140,12 @@ dwarven_miser_corpse = { word = "kääpiösaiturin ruumis/41", forms = { materia
 elder_troll_corpse = { word = "vanhan peikon ruumis/41", forms = { material = "lihainen" } }
 elder_vampire_corpse = { word = "vanhan vampyyrin raato/1*F", forms = { material = "lihainen" } }
 eldest_vampire_corpse = { word = "ikivanhan vampyyrin raato/1*F", forms = { material = "lihainen" } }
-elixir_of_grace = { word = "ketteryys|eliksiiri/6", forms = { material = "lasinen" } }
-elixir_of_might = { word = "voima|eliksiiri/6", forms = { material = "lasinen" } }
-elixir_of_presence = { word = "karisma|eliksiiri/6", forms = { material = "lasinen" } }
-elixir_of_vigour = { word = "sitkeys|eliksiiri/6", forms = { material = "lasinen" } }
-elixir_of_will = { word = "tahto|eliksiiri/6", forms = { material = "lasinen" } }
-elixir_of_wit = { word = "äly|eliksiiri/6", forms = { material = "lasinen" } }
+elixir_of_grace = { word = "ketteryys|eliksiiri/5", forms = { material = "lasinen" } }
+elixir_of_might = { word = "voima|eliksiiri/5", forms = { material = "lasinen" } }
+elixir_of_presence = { word = "karisma|eliksiiri/5", forms = { material = "lasinen" } }
+elixir_of_vigour = { word = "sitkeys|eliksiiri/5", forms = { material = "lasinen" } }
+elixir_of_will = { word = "tahto|eliksiiri/5", forms = { material = "lasinen" } }
+elixir_of_wit = { word = "äly|eliksiiri/5", forms = { material = "lasinen" } }
 ember_beetle_corpse = { word = "hiilloskuoriaisen raato/1*F", forms = { material = "lihainen" } }
 essence_of_air = { word = "ilman ydin/33*F", forms = { material = "kivinen" } }
 essence_of_earth = { word = "maan ydin/33*F", forms = { material = "kivinen" } }
@@ -210,7 +210,7 @@ grave_knight_corpse = { word = "hautaritarin raato/1*F", forms = { material = "l
 grave_worm_corpse = { word = "hautamadon raato/1*F", forms = { material = "lihainen" } }
 great_axe = { word = "suuri/26 kirves/41", forms = { material = "rautainen" } }
 great_boar_corpse = { word = "jättikarjun raato/1*F", forms = { material = "lihainen" } }
-great_helm = { word = "ruukku|kypärä/12", forms = { material = "teräksinen" } }
+great_helm = { word = "ruukku|kypärä/10", forms = { material = "teräksinen" } }
 great_sword = { word = "kaksikätinen/38 miekka/9*A", forms = { material = "teräksinen" } }
 greater_potion_of_grace = { word = "väkevä/10 ketteryys|juoma/10", forms = { material = "lasinen" } }
 greater_potion_of_might = { word = "väkevä/10 voima|juoma/10", forms = { material = "lasinen" } }
@@ -256,7 +256,7 @@ hydra_head_corpse = { word = "hydran pään raato/1*F", forms = { material = "li
 ice_troll_corpse = { word = "jääpeikon ruumis/41", forms = { material = "lihainen" } }
 incubus_corpse = { word = "inkubuksen ruumis/41", forms = { material = "lihainen" } }
 innkeeper_corpse = { word = "majatalon emännän ruumis/41", forms = { material = "lihainen" } }
-iron_helm = { word = "kypärä/12", forms = { material = "rautainen" } }
+iron_helm = { word = "kypärä/10", forms = { material = "rautainen" } }
 iron_key = { word = "rauta-avain/33", forms = { material = "rautainen" } }
 iron_ring = { word = "rauta|sormus/39", forms = { material = "rautainen" } }
 iron_shod_boots = { word = "helainen/38 saapas/41*B", plural_only = true, forms = { material = "rautainen" } }

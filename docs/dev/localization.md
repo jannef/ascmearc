@@ -330,7 +330,9 @@ line that already sounds right for its speaker is left as it is.
   entry does not pass; variants on a feature no argument has, or with a key the feature never
   takes; more flavour alternatives than English has; an id or key English lacks; a lexicon word
   the module refuses; a form other than the base forms in `dialogue/`; an unknown register; a
-  key an entry does not know (a stray `width`); and **stale** entries.
+  key an entry does not know (a stray `width`); a capital in mid-sentence or a sentence without
+  one; in Finnish, a refused name or a word outside the class rule (`xtask/src/lang/rules.rs`);
+  and **stale** entries.
 - **Warnings**: a missing id, line of data, or word (an error under `--strict <code>`), and an
   English id no source names.
 - **Finnish is complete**: English added or reworded is translated in the same PR.
@@ -370,10 +372,11 @@ Owner rulings on the Finnish text (reviews 1–5), each a class of mistake fixed
 - **No "he" after a collective or a single creature** (a party may be "ilves"): such lines are
   reworded. A plural subject with the singular verb is restructured on a singular head outside
   the dialects; calques are restructured into Finnish idiom.
-- **Classes**: a two-syllable word in *-a* is class 9 with *a, e, i* in its first syllable, 10
-  with *o, u*; an agent noun in *-aja/-äjä/-oja/-uja/-yjä* is 10, only *-ija/-ijä* 12; a
-  two-syllable long-vowel lemma is 17; a participle before a classed head is classed, so it
-  agrees (the regression test is in `crates/ascmearc-lang/src/morphology/fi/tests.rs`).
+- **Classes**: a two-syllable word in *-a* is class 9 with *a, e, i* in its first syllable, 10 with
+  *o, u*; an agent noun in *-aja/-äjä/-oja/-uja/-yjä* is 10, *-oija/-öijä* too, any other
+  *-ija/-ijä* 12; a two-syllable long-vowel lemma is 17; a participle before a classed head is
+  classed, so it agrees (the regression test is in
+  `crates/ascmearc-lang/src/morphology/fi/tests.rs`).
 - **Monster names** (owner review 5): where the Finnish D&D translations (1988, 2012, 2022) and
   Juva's Tolkien differ, **the oldest source's word wins, unless it is the English word with a
   Finnish ending and a later source has a genuine Finnish word** (then the oldest genuine one).

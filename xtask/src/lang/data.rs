@@ -8,6 +8,7 @@
 //! (`campaigns/showcase/`, a dev-only world that stays English) is not asked for: the caller
 //! passes those keys as `dev_only`.
 
+use super::rules::text_problems;
 use super::{
     KEY_ROLE, LIST_FORMS, LangFiles, Report, alternatives, fnv6, language_of, lower, plural_keys,
     shape_problems,
@@ -71,7 +72,7 @@ pub fn check_data(
                 match ascmearc_core::lang::value_template(value) {
                     Ok(t) => {
                         check_slots(&at, kind, &t, en, language.morphology(), &mut report);
-                        check_shape(&at, kind, &t, en, &language, &mut report);
+                        check_shape(code, &at, kind, &t, en, &language, &mut report);
                     }
                     Err(e) => report.errors.push(format!("{at}: {e}")),
                 }
@@ -291,6 +292,7 @@ fn leaves_of<'a>(key: &str, value: &'a toml::Value, out: &mut Vec<(String, &'a t
 /// line does not pass, a feature no argument has, or a value the feature never takes, and more
 /// flavour alternatives than English has (core draws by English's count).
 fn check_shape(
+    code: &str,
     at: &str,
     kind: &str,
     line: &Template,
@@ -305,7 +307,8 @@ fn check_shape(
     let forms: BTreeSet<String> = (language.morphology().forms().into_iter())
         .chain(LIST_FORMS.iter().map(|f| f.to_string()))
         .collect();
-    for problem in shape_problems(line, Some(&roles), &forms, &plural_keys(language)) {
+    let problems = shape_problems(line, Some(&roles), &forms, &plural_keys(language));
+    for problem in problems.into_iter().chain(text_problems(code, line)) {
         report.errors.push(format!("{at}: {problem}"));
     }
     let (most, ours) = (alternatives(english), alternatives(line));
@@ -398,7 +401,7 @@ mod tests {
     #[test]
     fn stamping_lines_of_data_writes_each_hash_and_keeps_the_layout() {
         let status = "# Dazed.\n[dazed]\nstart = \"{who:The} horjuu.\"\nend = { text = \"{who:The} tasaantuu.\", of = \"000000\" }\n";
-        let dialogue = "[ceaptun.gardener]\nlines = [\n    # the first\n    \"{thing:the}, {player:address}.\",\n]\n";
+        let dialogue = "[ceaptun.gardener]\nlines = [\n    # the first\n    \"{thing:The}, {player:address}.\",\n]\n";
         let files = [
             ("data/status.toml", status),
             ("dialogue/ceaptun.toml", dialogue),

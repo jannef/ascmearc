@@ -1,5 +1,5 @@
 # A piece of stock by its group (`stock_group:<group>`): what a rig takes ("metalliharkko").
-bone = "luu|siru/2"
+bone = "luu|siru/1"
 cloth = "kangas|pakka/9*A"
 glass = "lasi|kimpale/48"
 hide = "vuota/10*F"
