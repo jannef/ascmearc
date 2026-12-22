@@ -158,6 +158,7 @@ mod orc_roster_tests;
 mod outcome;
 mod overworld;
 mod pace;
+mod parsed;
 pub(crate) mod part;
 mod particles;
 mod patron;
@@ -638,19 +639,13 @@ impl fmt::Display for ContentError {
 impl std::error::Error for ContentError {}
 
 /// The entries of content table `name` (`data/<name>.toml`, then `data/<name>/**/*.toml` in path
-/// order; `ContentFiles::table`), each with the file it came from, so an error names it. A file
-/// that does not parse is an error naming it; `entries` takes a parsed file apart.
+/// order; `ContentFiles::table`), as [`parsed::read_rows`] gives them.
 fn load_table<'a, F: serde::de::DeserializeOwned, T>(
     files: &'a ContentFiles,
     name: &str,
     entries: impl Fn(F) -> Vec<T>,
 ) -> Result<Vec<(&'a str, T)>, ContentError> {
-    let mut all = Vec::new();
-    for (path, text) in files.table(name) {
-        let parsed: F = toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
-        all.extend(entries(parsed).into_iter().map(|e| (path, e)));
-    }
-    Ok(all)
+    parsed::read_rows(files.parsed(name)?, entries)
 }
 
 #[derive(Deserialize)]

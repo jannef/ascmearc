@@ -14,6 +14,7 @@
 //! table is checked too ([`check_coverage`]): each tier holds a drawn gift of each kind, so no
 //! roll is ever sure of its kind.
 
+use super::parsed::{Parsed, read_rows};
 use super::talent::{Needs, TalentBook, TalentDef, TalentEffect, TalentId};
 use super::{Content, ContentError, Ref, StatusDef};
 use crate::talent::{BeastEffect, GrowthEffect, MagicEffect, OffenceEffect, VigourEffect};
@@ -237,17 +238,12 @@ fn forbidden(effect: &TalentEffect) -> bool {
 
 /// Reads `data/profane/` into the table and registers each gift as a talent of the `profane`
 /// tree in `book`. Content without talents has no gifts.
-pub(super) fn parse<'a>(
-    files: impl IntoIterator<Item = (&'a str, &'a str)>,
+pub(super) fn parse(
+    files: Vec<Parsed>,
     book: &mut TalentBook,
     content: &Content,
 ) -> Result<ProfaneTable, ContentError> {
-    let mut specs: Vec<(&str, GiftSpec)> = Vec::new();
-    for (file, text) in files {
-        let parsed: GiftFile =
-            toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
-        specs.extend(parsed.gift.into_iter().map(|g| (file, g)));
-    }
+    let specs = read_rows(files, |f: GiftFile| f.gift)?;
     let mut table = ProfaneTable::default();
     if specs.is_empty() || book.is_empty() {
         return Ok(table);

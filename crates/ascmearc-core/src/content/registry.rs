@@ -5,6 +5,7 @@
 //! (a step of the load in plain code, between them). A [`Ref`] names only
 //! what is listed above its reader.
 
+use super::parsed::Parsed;
 use super::table::Rules;
 use super::*;
 
@@ -304,33 +305,45 @@ content! {
             // keep their lost things on one, and a scenario's levels name each other.
             content.levels.name_files(files, "levels")?;
             content.scenarios.name_files(files, "scenarios")?;
-            content.name_terrain(files)?;
-            content.name_dungeons(files)?;
+            // The tables read later are parsed once: their rows named here, before anything is
+            // read, and the rows themselves from the same parse.
+            let terrain = files.parsed("terrain")?;
+            content.name_terrain(&terrain)?;
+            let dungeons = files.parsed("dungeons")?;
+            content.name_dungeons(&dungeons)?;
             content.campaigns = campaign::parse(files)?;
             content.traits = Traits::load(files)?;
             content.load_plurals(files)?;
             content.load_english(files)?;
             content.load_languages(files)?;
-            // Id-only first passes: these tables' rows are named before anything is read.
-            content.materials.name_rows(files.table("materials"), "material")?;
-            content.factions.defs.name_rows(files.table("factions"), "faction")?;
-            content.talents.name_rows(files)?;
+            let materials = files.parsed("materials")?;
+            content.materials.name_rows(&materials, "material")?;
+            let factions = files.parsed("factions")?;
+            content.factions.defs.name_rows(&factions, "faction")?;
+            let talents = files.parsed("talents")?;
+            let (gifts, templates) = (files.parsed("profane")?, files.parsed("templates")?);
+            content.talents.name_rows(&talents, &gifts, &templates)?;
             // Every status, so `follows` may name a later one and a faith's piety any.
-            content.statuses.name_rows(files.table("status"), "status")?;
-            content.endings.name_rows(files.table("endings"), "ending")?;
+            let statuses = files.parsed("status")?;
+            content.statuses.name_rows(&statuses, "status")?;
+            let ending_files = files.parsed("endings")?;
+            content.endings.name_rows(&ending_files, "ending")?;
             content.horoscope = Horoscope::name_rows(files)?.into();
-            content.name_creatures(files)?;
+            let creatures = files.parsed("creatures")?;
+            content.name_creatures(files, &creatures)?;
             // Every object, so one is `lit` as another and a god's offerings name any.
-            content.objects.name_rows(files.table("objects"), "object")?;
+            let objects = files.parsed("objects")?;
+            content.objects.name_rows(&objects, "object")?;
             // The spell effects, which a terrain's `flames` names, and the slots, which a race
             // leaves `bare` (both read later: the slots name classes).
             for (path, key) in [("data/effects.toml", "effect"), ("data/slots.toml", "slot")] {
                 let Some(text) = files.get_optional(path) else {
                     continue;
                 };
+                let file = Parsed::new(path, text)?;
                 match key {
-                    "effect" => Table::<EffectDef>::default().name_rows([(path, text)], key)?,
-                    _ => Table::<SlotDef>::default().name_rows([(path, text)], key)?,
+                    "effect" => Table::<EffectDef>::default().name_rows([&file], key)?,
+                    _ => Table::<SlotDef>::default().name_rows([&file], key)?,
                 }
             }
             // The item classes name nothing, and a god's offerings name them.
@@ -395,7 +408,7 @@ content! {
         rules experience: Experience => experience;
         do {
             // Statuses before talents, which may name them (a cooldown, a critical's status).
-            content.load_statuses(files)?;
+            content.load_statuses(statuses)?;
             // Resources before talents, whose actives may cost them.
             content.resources =
                 files.one("data/resources.toml", resource::parse)?;
@@ -441,13 +454,13 @@ content! {
             content.weapon_abilities =
                 weapon_ability::parse(files.table("weapon_abilities"), &content)?;
             // The talent table: optional, so no level asks for a pick without it.
-            if files.table("talents").next().is_some() {
+            if !talents.is_empty() {
                 let book = std::mem::take(&mut content.talents);
-                content.talents = talent::parse(files.table("talents"), book, &content)?;
+                content.talents = talent::parse(talents, book, &content)?;
             }
             let mut book = std::mem::take(&mut content.talents);
-            content.profane = profane::parse(files.table("profane"), &mut book, &content)?;
-            content.templates = template::parse(files.table("templates"), &mut book, &content)?;
+            content.profane = profane::parse(gifts, &mut book, &content)?;
+            content.templates = template::parse(templates, &mut book, &content)?;
             content.talents = book;
             content.talents.check_free_picks()?;
             content.check_gifts()?;
@@ -457,7 +470,7 @@ content! {
             race::check_lineages(&content.races, &content.talents, &content.templates)?;
             let named = std::mem::take(&mut *content.horoscope);
             content.horoscope = Horoscope::parse(files, named, &content)?.into();
-            let pieces = content.load_terrain(files)?;
+            let pieces = content.load_terrain(terrain)?;
             content.talents.check_terrain(&content)?;
             // Altars after the terrain, the lights, and the faiths, which they name.
             content.load_altars(files)?;
@@ -466,9 +479,9 @@ content! {
             if !table.is_empty() {
                 content.room_effects = RoomEffects::parse_table(table)?;
             }
-            content.load_factions(files)?;
+            content.load_factions(factions)?;
             // Objects before creatures: an animated type is generated from its body's object.
-            content.load_objects(files)?;
+            content.load_objects(files, materials, objects)?;
             // The armour hindrance (`[somatic]` of the spells' cost table) after the item classes.
             let path = "data/spells.toml";
             content.spell_rules.somatic = somatic::parse(path, files.get(path)?)?;
@@ -489,7 +502,7 @@ content! {
             // A map step's time is its land's walk slowed by the tuning's map percent.
             content.time_map_steps();
             content.mimics = mimic::Mimics::parse(files, &content)?;
-            content.load_creatures(files)?;
+            content.load_creatures(files, creatures)?;
             spell_type::lay_immunities(&mut content);
             // A status's form is a creature type that may take it.
             content.check_forms()?;
@@ -737,7 +750,7 @@ content! {
                 vault.danger = fields.danger.unwrap_or_default();
                 content.vaults.push(path, vault)?;
             }
-            content.load_dungeons(files)?;
+            content.load_dungeons(dungeons)?;
             // After the branches: their `ores` are checked against the table.
             content.mining =
                 files.one("data/mining.toml", |path, text| MiningRules::parse(path, text, &mut content))?.into();
@@ -760,7 +773,7 @@ content! {
             content.towns = town::parse(files.table("towns"), &content)?;
             let endings = std::mem::take(&mut content.endings);
             (content.endings, content.errands) =
-                ending::parse(files.table("endings"), endings, &content)?;
+                ending::parse(ending_files, endings, &content)?;
             // The epilogue's chapters name endings, unique creatures, and faiths.
             content.load_epilogue(files)?;
 
