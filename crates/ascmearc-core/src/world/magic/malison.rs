@@ -1,4 +1,4 @@
-//! The tithe, a fiend familiar's (docs/design/class-witch.md §3): a creature that
+//! The tithe, a fiend familiar's (#2802 §3): a creature that
 //! dies under a hex the player laid (an effect whose status is one of
 //! [`crate::content::Content::hex_statuses`] and whose giver is the player), of any cause and by
 //! anyone's hand, pays the player, while their familiar of a tier with a `tithe`

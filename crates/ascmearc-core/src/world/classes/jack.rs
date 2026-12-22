@@ -1,4 +1,4 @@
-//! Jack of all trades (the bard's; the bard design §3): the
+//! Jack of all trades (the bard's; #2795 §3): the
 //! `take_up_skills` hand-out. Every skill of the content the player is not trained in, but
 //! those the effect excepts (the bard's, the schools of magic), is taken up at the effect's dice,
 //! rolled from the `levels` stream in skill file order: whatever skills the content holds, never

@@ -139,8 +139,7 @@ pub fn warmth(talent: &str, band: usize, slower: bool) -> String {
 
 /// The bands of every `temperature_speed` of talent `def`, its `while` effects' too.
 pub fn warmth_bands(def: &TalentDef) -> impl Iterator<Item = &[WarmthBand]> {
-    let whiles = def.effects_while.iter().map(|(_, e)| e);
-    (def.effects.iter().chain(whiles)).filter_map(|effect| match effect {
+    def.all_effects().filter_map(|effect| match effect {
         TalentEffect::Movement(MovementEffect::TemperatureSpeed { bands }) => {
             Some(bands.as_slice())
         }
@@ -256,8 +255,7 @@ pub fn reprieve(talent: &str) -> String {
 /// The reprieves of talent `def`, its `while` effects' too: each its `once` and its `message`.
 pub fn reprieves(def: &TalentDef) -> impl Iterator<Item = (&str, &str)> {
     use crate::talent::VigourEffect;
-    let whiles = def.effects_while.iter().map(|(_, e)| e);
-    (def.effects.iter().chain(whiles)).filter_map(|effect| match effect {
+    def.all_effects().filter_map(|effect| match effect {
         TalentEffect::Vigour(VigourEffect::Reprieve { once, message, .. }) => {
             Some((once.as_str(), message.as_str()))
         }
@@ -1000,8 +998,7 @@ fn fixture_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
         }
     }
     for (_, def) in content.talents().iter() {
-        let whiles = def.effects_while.iter().map(|(_, e)| e);
-        for effect in def.effects.iter().chain(whiles) {
+        for effect in def.all_effects() {
             if let TalentEffect::Slots(SlotEffect::BarsSlot { slot, refused, .. }) = effect {
                 add(barred(&def.id, slot), refused);
             }
