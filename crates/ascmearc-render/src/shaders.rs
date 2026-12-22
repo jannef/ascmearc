@@ -241,12 +241,12 @@ pub(crate) mod tests {
     /// Every bind group layout entry is visible to exactly the stages whose entry points read
     /// it (`pipelines.rs`): one too few fails at pipeline creation, one too many costs a binding
     /// a draw on Metal. Group 0 is every module's; group 1 its layer's, which the bloom passes
-    /// all share; group 2 bloom's screen pass's LOS mask.
+    /// all share; group 2 bloom's screen pass's LOS mask, or its compute steps' target.
     #[test]
     fn every_layout_entry_is_visible_to_the_stages_that_read_it() {
         use super::super::pipelines::{
             BLOOM_ENTRIES, CONSOLE_ENTRIES, FRAME_ENTRIES, FROST_ENTRIES, GLOW_ENTRIES,
-            GLYPHS_ENTRIES, PARTICLES_ENTRIES, SIGHT_ENTRIES, TINT_ENTRIES,
+            GLYPHS_ENTRIES, HALO_ENTRIES, PARTICLES_ENTRIES, SIGHT_ENTRIES, TINT_ENTRIES,
         };
         use std::collections::BTreeMap;
         use wgpu::ShaderStages;
@@ -268,6 +268,7 @@ pub(crate) mod tests {
         let mut sight: BTreeMap<_, _> = (SIGHT_ENTRIES.iter())
             .map(|e| (e.binding, ShaderStages::NONE))
             .collect();
+        let mut halo = BTreeMap::new();
         for (name, source) in modules() {
             let (module, info) = compile_with_info(name, &source);
             // Every binding of the layout, with no stage until one reads it.
@@ -279,6 +280,7 @@ pub(crate) mod tests {
                 let stage = match entry.stage {
                     naga::ShaderStage::Vertex => ShaderStages::VERTEX,
                     naga::ShaderStage::Fragment => ShaderStages::FRAGMENT,
+                    naga::ShaderStage::Compute => ShaderStages::COMPUTE,
                     other => panic!("{name}: a {other:?} stage"),
                 };
                 let uses = info.get_entry_point(i);
@@ -292,6 +294,9 @@ pub(crate) mod tests {
                         1 => (layer.get_mut(&at.binding)).unwrap_or_else(|| {
                             panic!("{name}: binding {} not laid out", at.binding)
                         }),
+                        2 if stage == ShaderStages::COMPUTE => {
+                            halo.entry(at.binding).or_insert(ShaderStages::NONE)
+                        }
                         2 if name == "bloom" => (sight.get_mut(&at.binding)).unwrap_or_else(|| {
                             panic!("sight: binding {} not laid out", at.binding)
                         }),
@@ -304,6 +309,7 @@ pub(crate) mod tests {
         }
         assert_eq!(visible(FRAME_ENTRIES), frame, "frame: (binding, stages)");
         assert_eq!(visible(SIGHT_ENTRIES), sight, "sight: (binding, stages)");
+        assert_eq!(visible(HALO_ENTRIES), halo, "halo: (binding, stages)");
     }
 
     /// The compose pass's module (`compose_light.wgsl`): its two fragment stages each read

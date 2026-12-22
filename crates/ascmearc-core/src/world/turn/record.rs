@@ -2,9 +2,9 @@
 //! whole, kept per chunk in a world-sized level. A dense level (every level today) has one
 //! record, its own ([`LevelState::record`]); a chunked one has its own too, and one for each chunk
 //! made ([`LevelState::chunks`]). A rule that asks which place a cell is reads the record at it
-//! ([`LevelState::record_at`]): danger and spawning; the ambient light, the sky and the
-//! weather, the temperature and the ice, arrival lines, and reach and kill quests (`docs/dev/overworld.md`
-//! "Chunks").
+//! ([`LevelState::record_at`]): danger and spawning; the effect over all of it, its floor, and
+//! its name; the ambient light, the sky and the weather, the temperature and the ice, arrival
+//! lines, and reach, kill, and escort quests (`docs/dev/overworld.md` "Chunks").
 //!
 //! A chunk is **unmade** (no record), **stored** (a record, its cells not loaded, kept in it:
 //! `world/turn/stored.rs`), or **loaded** (its cells in the level's grids)
@@ -15,7 +15,7 @@ use crate::chunk::Chunk;
 use crate::content::{Content, LevelKind, LightId, RoomEffectId, Seals, StairsLink, TerrainId};
 use crate::geom::Pos;
 use crate::ident::{Ident, Name};
-use crate::light::{Light, LightCache};
+use crate::light::{Area, Light, LightCache};
 use crate::temperature::Temperature;
 use crate::time::GameTime;
 use crate::world::Spawner;
@@ -147,6 +147,23 @@ impl LevelState {
         }
     }
 
+    /// Whether a place of the level is `such`, of a chunked one's those loaded (`within` an area of
+    /// whole chunks, if given): asked once before a question of each cell in sight or each actor
+    /// in focus that is seldom so.
+    pub(crate) fn any_place(
+        &self,
+        within: Option<Area>,
+        such: impl Fn(&ChunkRecord) -> bool,
+    ) -> bool {
+        match self.chunks.is_empty() {
+            true => such(&self.record),
+            false => (self.terrain.loaded())
+                .filter(|c| within.is_none_or(|a| a.contains(c.origin())))
+                .filter_map(|c| self.chunks.get(&c))
+                .any(such),
+        }
+    }
+
     /// [`LevelState::record_at`], to change.
     #[inline]
     pub(crate) fn record_at_mut(&mut self, p: Pos) -> &mut ChunkRecord {
@@ -187,10 +204,11 @@ impl LevelState {
                 continue;
             };
             let (old, new) = (content.terrain(was), content.terrain(terrain));
+            let floor = self.record_at(p).floor;
             if old.walkable != new.walkable {
                 self.recount(p, new.walkable);
             }
-            let ground = (&mut self.ground, self.record.floor);
+            let ground = (&mut self.ground, floor);
             crate::ground::keep(content, ground, p, (was, terrain));
             if !new.is_closed_door() && !new.is_shut_chest() {
                 self.locks.remove(&p);

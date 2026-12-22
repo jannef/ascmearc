@@ -8,6 +8,6 @@ mark = "g"
 near = "A cold draught smells of the grave."
 enter = "The air is cold and the dead are near."
 weight = 0
-pervade = "The dead do not rest on this level."
+pervade = "The dead do not rest in this place."
 rise = { faction = "undead", after = "2m" }
 unholy = true

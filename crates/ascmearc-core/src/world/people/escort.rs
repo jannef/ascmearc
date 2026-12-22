@@ -14,9 +14,10 @@
 //!   of its slots ([`escort_slot`]: a free one first, else the first it fits) goes on at once,
 //!   and what that slot (or both hands, for a two-handed thing) held falls on its cell. Priced
 //!   as the slot's action. Refused, no time, for what fits no slot.
-//! - **Home** ([`World::escorts_home`], from `World::travel` after the allies come along): the
-//!   escort standing on the quest's target level with the player completes the quest: the
-//!   escort says the quest's `thanks`, if any, then the giver, if on the level, else the escort,
+//! - **Home** ([`World::escorts_home`], from `World::travel` after the allies come along, and
+//!   as either crosses into another place on the surface, `place.rs`): the
+//!   escort standing in the quest's target place with the player completes the quest: the
+//!   escort says the quest's `thanks`, if any, then the giver, if there, else the escort,
 //!   says `done` and pays the reward; the escort is no ally any more (its faction and stance put
 //!   back, its post where it stands).
 //! - **Death** ([`World::escort_dies`], from `fight.rs::creature_dies`): an escort quest whose
@@ -121,11 +122,12 @@ impl World {
         true
     }
 
-    /// The player stands on a level (the arrival, or an escort joining): each active escort
-    /// quest whose target it is and whose escort is on it with them is done (the module docs).
+    /// The player stands in a place (an arrival, theirs or their escort's, or an escort
+    /// joining): each active escort quest whose target it is and whose escort is in it with them
+    /// is done (the module docs).
     pub(in crate::world) fn escorts_home(&mut self) {
         let content = self.content.clone();
-        let here = self.state.current_level.clone();
+        let here = self.place_at(self.player_pos()).to_owned();
         let player = self.state.player;
         let campaign = self.state.campaign.clone();
         for (i, def) in content.view(&campaign).quests() {
@@ -133,10 +135,11 @@ impl World {
             if !home || !self.state.quests.is_active(def) {
                 continue;
             }
-            let near = self.state.in_focus(&here);
+            let near = self.state.in_focus(&self.state.current_level);
             let escort = (self.state.actors.of(&near))
                 .find(|a| {
                     !a.in_retinue()
+                        && self.place_at(a.pos) == here
                         && a.master() == Some(player)
                         && a.escorting() == Some(def.id.as_str())
                 })
@@ -154,10 +157,13 @@ impl World {
                 self.says(escort, thanks);
             }
             // The giver thanks the player, if here to; else the escort does.
-            let near = self.state.in_focus(&here);
+            let near = self.state.in_focus(&self.state.current_level);
             let giver = (self.state.actors.of(&near))
                 .find(|a| {
-                    a.id != escort && !a.in_retinue() && self.dialogue_of(a) == Some(def.giver)
+                    a.id != escort
+                        && !a.in_retinue()
+                        && self.place_at(a.pos) == here
+                        && self.dialogue_of(a) == Some(def.giver)
                 })
                 .map(|a| a.id);
             self.complete_saying(giver.unwrap_or(escort), i, None);

@@ -59,7 +59,7 @@ repository = "https://github.com/jannef/ascmearc"
 [workspace.dependencies]
 # Each binary turns the test world on through its own `showcase` feature (docs/dev/campaign.md).
 ascmearc = { path = "crates/ascmearc" }
-ascmearc-assets = { path = "crates/ascmearc-assets", default-features = false }
+ascmearc-assets = { path = "crates/ascmearc-assets" }
 ascmearc-core = { path = "crates/ascmearc-core" }
 ascmearc-audio = { path = "crates/ascmearc-audio" }
 ascmearc-engine = { path = "crates/ascmearc-engine" }

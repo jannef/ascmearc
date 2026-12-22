@@ -205,7 +205,7 @@ verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 
 [consecrate]
-description = { text = "Minuutin rukous hyville: kirottu paikka vapautuu lopullisesti, koko tason, jos kirous lepää koko tason yllä. Alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi.", of = "f711cc" }
+description = { text = "Minuutin rukous hyville: kirottu maa puhdistuu lopullisesti, tai koko paikka, jos kirous lepää sen kaiken yllä. Alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi.", of = "90ec99" }
 
 [consecrate.cast]
 message = { text = "Polvistut ja rukoilet pyhittääksesi tämän paikan.", of = "0bbe1d" }

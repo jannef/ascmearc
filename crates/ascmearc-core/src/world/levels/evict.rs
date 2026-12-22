@@ -4,7 +4,8 @@
 //! there, not by the queue of squares to make (`surface.rs`): its cells and layers come from its
 //! record, its terrain against its base, from the cache of recently evicted chunks
 //! (`chunk_cache.rs`, not state), else made ahead by the worker (`worker.rs`), else generated
-//! again. Each in world-coordinate order; neither
+//! again; then what the run holds for it is put there ([`World::catch_up_with_the_run`]). Each in
+//! world-coordinate order; neither
 //! draws from a random stream nor numbers anything, so a run with the cache and one without
 //! hash the same (`evict_tests.rs`). As the player leaves the level, every chunk still loaded
 //! is stored ([`World::store_left`]; the surface left for the map once they go on from there,
@@ -46,8 +47,20 @@ impl World {
                 self.chunk_cache.loaded((id, c), base);
                 self.ice_as_weather_left_it(id, c);
                 self.leaves_as_the_year_has_them(id, c);
+                self.catch_up_with_the_run(id, c);
             }
         }
+    }
+
+    /// What the run holds for chunk `c` of level `id`, made or loaded: the locations revealed
+    /// while it was not (`reveal.rs`), and the quest objects lost meanwhile (`forgotten.rs`).
+    pub(super) fn catch_up_with_the_run(&mut self, id: &str, c: Chunk) {
+        let (state, content) = (&mut self.state, &self.content);
+        super::reveal::apply_revealed(state, content, &mut self.lights, id);
+        let Some(place) = state.levels[id].chunks.get(&c).map(|r| r.id) else {
+            return;
+        };
+        super::forgotten::place_lost(state, content, &place);
     }
 
     /// Stores every chunk of world-sized level `id` still loaded, in world-coordinate order: the

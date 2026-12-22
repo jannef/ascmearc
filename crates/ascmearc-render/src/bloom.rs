@@ -83,6 +83,15 @@ pub(super) struct Pass {
     group: wgpu::BindGroup,
 }
 
+/// A compute step of `bloom.wgsl` into a smaller target: what a pass has, and the target.
+#[derive(Debug)]
+pub(super) struct Step {
+    pub pass: Pass,
+    target: wgpu::BindGroup,
+    /// Its workgroups, of eight by eight texels.
+    groups: [u32; 2],
+}
+
 /// A texture bloom draws into and reads, in `format`.
 pub(super) fn texture(
     gpu: &Gpu,
@@ -124,18 +133,13 @@ pub(super) struct Bloom {
     quarter: [u32; 2],
     /// The scene, in [`HDR_FORMAT`].
     pub scene: wgpu::TextureView,
-    /// The three half-size targets: the overbright part, the tight blur across, the tight halo.
-    halves: [wgpu::TextureView; 3],
-    /// The three quarter-size ones: the overbright part, the wide blur across, the wide halo.
-    quarters: [wgpu::TextureView; 3],
-    bright: Pass,
+    bright: Step,
     /// The tight halo's blur across and down; the overbright part brought to a quarter (a blur
     /// of no reach); the wide halo's blur across and down.
-    blurs: [Pass; 5],
+    blurs: [Step; 5],
     /// The quarter-size overbright part averaged down, a sixteenth a pass, until it is at most
-    /// [`REDUCED`] a side: each target with its size, and the passes that draw them.
-    reduced: Vec<(wgpu::TextureView, [u32; 2])>,
-    reduces: Vec<Pass>,
+    /// [`REDUCED`] a side: each target's size and its step.
+    reduces: Vec<([u32; 2], Step)>,
     /// The exposure, one texel each: the last frame's, and this frame's, which `adapt` draws
     /// and the screen pass reads, copied over the last after it.
     exposure: [wgpu::Texture; 2],
@@ -171,19 +175,20 @@ impl Bloom {
     ) -> Self {
         let none = wgpu::TextureUsages::empty();
         let target = |label: &str, size| view(&texture(gpu, label, size, HDR_FORMAT, none));
+        let written = |label: &str, size| {
+            let storage = wgpu::TextureUsages::STORAGE_BINDING;
+            view(&texture(gpu, label, size, HDR_FORMAT, storage))
+        };
         let half = size.map(|side| side.div_ceil(2).max(1));
         let quarter = half.map(|side| side.div_ceil(2).max(1));
         let scene = target("bloom scene", size);
-        let halves = [
-            target("bloom bright", half),
-            target("bloom tight across", half),
-            target("bloom tight", half),
-        ];
-        let quarters = [
-            target("bloom bright quarter", quarter),
-            target("bloom wide across", quarter),
-            target("bloom wide", quarter),
-        ];
+        // The overbright part, the blur across, and the halo, at each size.
+        let bright = &written("bloom bright", half);
+        let across = &written("bloom tight across", half);
+        let tight = &written("bloom tight", half);
+        let small = &written("bloom bright quarter", quarter);
+        let wide_across = &written("bloom wide across", quarter);
+        let wide = &written("bloom wide", quarter);
         let copied = wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST;
         let exposure = ["exposure last", "exposure"]
             .map(|label| texture(gpu, label, [1, 1], EXPOSURE_FORMAT, copied));
@@ -204,40 +209,36 @@ impl Bloom {
                 [scene, read, wide, exposure],
             )
         };
-        let blur = |label, read| pass(label, &scene, read, read, &last);
-        let [bright, across, tight] = &halves;
-        let [small, wide_across, wide] = &quarters;
-        let reduced: Vec<_> = (reduced_sizes(quarter).into_iter())
-            .map(|at| (target("exposure reduced", at), at))
-            .collect();
-        let sources = std::iter::once(small).chain(reduced.iter().map(|(target, _)| target));
-        let reduces = (sources.clone())
-            .take(reduced.len())
-            .map(|read| blur("exposure reduce", read))
-            .collect();
-        let measure = sources.last().expect("the quarter-size part at least");
+        let step = |label: &str, read: &wgpu::TextureView, target: &wgpu::TextureView| {
+            let pass = pass(label, &scene, read, read, &last);
+            Step::new(gpu, pipelines, pass, target)
+        };
+        let mut measure = small.clone();
+        let mut reduces = Vec::new();
+        for at in reduced_sizes(quarter) {
+            let target = written("exposure reduced", at);
+            reduces.push((at, step("exposure reduce", &measure, &target)));
+            measure = target;
+        }
         Self {
             size,
             half,
             quarter,
-            // The bright pass reads only the scene.
-            bright: blur("bloom bright", across),
+            // The bright step reads only the scene.
+            bright: step("bloom bright", across, bright),
             blurs: [
-                blur("bloom tight across", bright),
-                blur("bloom tight down", across),
-                blur("bloom quarter", bright),
-                blur("bloom wide across", small),
-                blur("bloom wide down", wide_across),
+                step("bloom tight across", bright, across),
+                step("bloom tight down", across, tight),
+                step("bloom quarter", bright, small),
+                step("bloom wide across", small, wide_across),
+                step("bloom wide down", wide_across, wide),
             ],
-            adapt: pass("exposure adapt", &scene, measure, measure, &last),
+            adapt: pass("exposure adapt", &scene, &measure, &measure, &last),
             composite: pass("bloom composite", &scene, tight, wide, &next),
             next,
             reduces,
-            reduced,
             exposure,
             scene,
-            halves,
-            quarters,
         }
     }
 
@@ -270,15 +271,15 @@ impl Bloom {
         let tight = blur_size(BLOOM_SIGMA, cell_height, TIGHT_SCALE);
         let wide = blur_size(BLOOM_WIDE_SIGMA, cell_height, WIDE_SCALE);
         let none = [0.0; 2];
-        write(&mut self.bright, [u, v], none, tight, none);
-        write(&mut self.blurs[0], [u, v], [u, 0.0], tight, none);
-        write(&mut self.blurs[1], [u, v], [0.0, v], tight, none);
-        write(&mut self.blurs[2], [s, t], none, (1.0, 0), none);
-        write(&mut self.blurs[3], [s, t], [s, 0.0], wide, none);
-        write(&mut self.blurs[4], [s, t], [0.0, t], wide, none);
+        write(&mut self.bright.pass, [u, v], none, tight, none);
+        write(&mut self.blurs[0].pass, [u, v], [u, 0.0], tight, none);
+        write(&mut self.blurs[1].pass, [u, v], [0.0, v], tight, none);
+        write(&mut self.blurs[2].pass, [s, t], none, (1.0, 0), none);
+        write(&mut self.blurs[3].pass, [s, t], [s, 0.0], wide, none);
+        write(&mut self.blurs[4].pass, [s, t], [0.0, t], wide, none);
         let mut source = self.quarter;
-        for (pass, (_, size)) in self.reduces.iter_mut().zip(&self.reduced) {
-            write(pass, texel(*size), texel(source), tight, none);
+        for (size, step) in &mut self.reduces {
+            write(&mut step.pass, texel(*size), texel(source), tight, none);
             source = *size;
         }
         write(&mut self.adapt, [1.0; 2], none, tight, none);
@@ -299,31 +300,60 @@ impl Bloom {
         screen: &wgpu::TextureView,
         sight: &wgpu::BindGroup,
     ) {
-        let [bright, across, tight] = &self.halves;
-        let [small, wide_across, wide] = &self.quarters;
-
-        let reduces = (self.reduces.iter())
-            .zip(&self.reduced)
-            .map(|(pass, (target, _))| (pass, &pipelines.reduce, target));
-        let passes = [
-            (&self.bright, &pipelines.bright, bright),
-            (&self.blurs[0], &pipelines.blur, across),
-            (&self.blurs[1], &pipelines.blur, tight),
-            (&self.blurs[2], &pipelines.blur, small),
-            (&self.blurs[3], &pipelines.blur, wide_across),
-            (&self.blurs[4], &pipelines.blur, wide),
-        ]
-        .into_iter()
-        .chain(reduces)
-        .chain([(&self.adapt, &pipelines.adapt, &self.next)]);
-        for (pass, pipeline, target) in passes {
-            pass.draw(encoder, pipeline, frame, target);
+        {
+            let mut halos = Step::begin(encoder, frame);
+            self.bright.run(&mut halos, &pipelines.bright);
+            for blur in &self.blurs {
+                blur.run(&mut halos, &pipelines.blur);
+            }
+            for (_, reduce) in &self.reduces {
+                reduce.run(&mut halos, &pipelines.reduce);
+            }
         }
+        (self.adapt).draw(encoder, &pipelines.adapt, frame, &self.next);
         let composite = &pipelines.composite;
         (self.composite).draw_with(encoder, composite, frame, screen, Some(sight));
         // This frame's exposure is the next one's last.
         let [last, next] = &self.exposure;
         encoder.copy_texture_to_texture(next.as_image_copy(), last.as_image_copy(), next.size());
+    }
+}
+
+impl Step {
+    /// `pass`'s inputs into `target` (a [`texture`] in [`HDR_FORMAT`] with storage).
+    pub(super) fn new(
+        gpu: &Gpu,
+        pipelines: &Pipelines,
+        pass: Pass,
+        target: &wgpu::TextureView,
+    ) -> Self {
+        let size = target.texture().size();
+        let out = [wgpu::BindingResource::TextureView(target)];
+        Self {
+            pass,
+            target: super::group(&gpu.device, &pipelines.halo_layout, &out),
+            groups: [size.width, size.height].map(|side| side.div_ceil(8)),
+        }
+    }
+
+    /// The pass a frame's steps run in, one after another.
+    pub(super) fn begin<'a>(
+        encoder: &'a mut wgpu::CommandEncoder,
+        frame: &wgpu::BindGroup,
+    ) -> wgpu::ComputePass<'a> {
+        let mut steps = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+            label: Some("halos"),
+            timestamp_writes: None,
+        });
+        steps.set_bind_group(0, frame, &[]);
+        steps
+    }
+
+    pub(super) fn run(&self, steps: &mut wgpu::ComputePass<'_>, pipeline: &wgpu::ComputePipeline) {
+        steps.set_pipeline(pipeline);
+        steps.set_bind_group(1, &self.pass.group, &[]);
+        steps.set_bind_group(2, &self.target, &[]);
+        steps.dispatch_workgroups(self.groups[0], self.groups[1], 1);
     }
 }
 

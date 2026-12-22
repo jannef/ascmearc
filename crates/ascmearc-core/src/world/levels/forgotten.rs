@@ -13,8 +13,9 @@
 //!   hand-made level: in the Ascmearc the step before the Mynster's altar in Cēaptūn, Sister
 //!   Hild's temple (the owner, 2026-12-03: "make everything lost this way magically appear in
 //!   sister Hild's temple in a pile"). They go on top of the pile there; while that level is not
-//!   made yet they wait in [`crate::world::WorldState`]'s `lost` and are laid there as it is
-//!   made ([`place_lost`], from `travel.rs::instantiate_level`). The player, far away, is told
+//!   made yet, or its chunk is stored, they wait in [`crate::world::WorldState`]'s `lost` and are
+//!   laid there as it is made or loaded ([`place_lost`], from `travel.rs::instantiate_level` and
+//!   `evict.rs`). The player, far away, is told
 //!   only a feeling ("You have a feeling the sealed letter will turn up again, somewhere holy.").
 //!   A campaign without one (the showcase, test fixtures) drops them at the player's feet, told
 //!   ("You find a sealed letter at your feet.").
@@ -88,6 +89,10 @@ pub(in crate::world) fn place_lost(state: &mut WorldState, content: &Content, id
     }) else {
         return;
     };
+    // Its chunk stored, they wait: what is stored there would replace them as it is loaded.
+    if level.terrain.get(at).is_none() {
+        return;
+    }
     let found = std::mem::take(&mut state.lost);
     let mut pile = level.objects_at(at).to_vec();
     object::add_to_pile(&mut pile, &found, content);

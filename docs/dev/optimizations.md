@@ -118,7 +118,9 @@ On Mac about 11 MB of the fixed memory is ours; Metal's drawing pool (about 85 M
 render encoder), its copy pool (56.5 MB, any `write_buffer`), and about 2.2 MB a command buffer
 (wgpu-core gives each render pass its own; a frame has about 16) are the rest. A frame latency
 of 1 (two drawables) saved one drawable's memory only, and risks lost frames on slower GPUs or
-120 Hz displays. Left: fewer render passes (bloom's are most), no copies a frame (mapped buffers).
+120 Hz displays. No copies a frame (mapped buffers) saves nothing: wgpu copies once itself as it
+makes the device, so the copy pool is there without ours (16 bare passes a frame held 237 MB with
+no copy of ours, 239 MB with one each frame; measured 2026-12-22).
 
 ### Creatures on a task skip their full look (#3272 first draft), 2026-12-12
 

@@ -45,7 +45,7 @@ in_the_way = "Something is in the way."
 keeper_steps_into_way = "{keeper:The} step{keeper:s} into your way: you haven't paid."
 # `words`: the resource's `lacking`, a line of data ("you have not the rage for it").
 lacking = "{words:Bare}."
-level_consecrated = "A stillness settles over the whole level: it is consecrated."
+level_consecrated = "A stillness settles over the whole place: it is consecrated."
 level_defiled = "The curse runs out through the whole place."
 # `what`: the stack, as the player knows it.
 look_over_merchants_eye = "You look over {what:a} with a merchant's eye."

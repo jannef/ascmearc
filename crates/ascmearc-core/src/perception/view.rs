@@ -461,11 +461,6 @@ impl<'a> PerceptionView<'a> {
             .count()
     }
 
-    /// The level's ambient light, as the player perceives it.
-    pub fn ambient(&self) -> Light {
-        self.snapshot.ambient
-    }
-
     /// The sun and the sky over the player's level right now (they may be down); `None` on a
     /// level not under the open sky.
     pub fn sun(&self) -> Option<Sun> {

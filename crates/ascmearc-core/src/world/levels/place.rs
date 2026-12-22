@@ -1,40 +1,48 @@
 //! Which place the player is in (`docs/design/continuous-world.md` §3.2): on a dense
 //! level the level itself, on a chunked one the place of the chunk they stand in (its record,
-//! [`crate::world::LevelState::record_at`]). A step across a chunk line into another place is an
-//! arrival there ([`World::cross_place`]): reach quests there are reached and its arrival line is
-//! said, as on arriving on a level (`travel.rs`).
+//! [`crate::world::LevelState::record_at`]). A move across a chunk line into another place (a
+//! step, a teleport, a shove) is an arrival there ([`World::cross_place`]): reach quests there are
+//! reached, its lines are said, and an escort home completes its quest, as on arriving on a level
+//! (`travel.rs`).
 
 use crate::geom::Pos;
 use crate::lang::Arg;
-use crate::world::World;
+use crate::world::fixtures::rooms::pervade_line;
+use crate::world::{ActorId, World};
 
 impl World {
-    /// The player stepped from `from` to `to` on the current level: on a chunked level, into a
-    /// chunk of another place, they arrive there. A dense level is one place: one check, and the
-    /// chunked work out of line.
-    pub(in crate::world) fn cross_place(&mut self, from: Pos, to: Pos) {
-        if !self.state.current().chunks.is_empty() {
-            self.cross_chunk(from, to);
-        }
-    }
-
+    /// Actor `id` moved from `from` to `to` over a chunk's line of the current level
+    /// ([`World::move_actor`]): the player, into another place, arrives there.
     #[cold]
-    #[inline(never)]
-    fn cross_chunk(&mut self, from: Pos, to: Pos) {
+    pub(in crate::world) fn cross_place(&mut self, id: ActorId, from: Pos, to: Pos) {
         let level = self.state.current();
         let place = level.record_at(to).id;
         if place == level.record_at(from).id {
             return;
         }
-        self.reach(&place);
-        self.arrival_line(&place);
+        if id == self.state.player {
+            self.reach(&place);
+            self.arrival_lines(&place);
+        } else if self.state.actors[&id].escorting().is_none() {
+            return;
+        }
+        // An escort comes home as the last of the two crosses.
+        self.escorts_home();
     }
 
-    /// Says the line of arriving in place `place`, if it has one
-    /// ([`crate::content::data_line::arrival`]).
-    pub(in crate::world) fn arrival_line(&mut self, place: &str) {
+    /// The name of the place the player is in, as the game says it.
+    pub(in crate::world) fn here_called(&self) -> Arg {
+        Arg::from(self.state.current().record_at(self.player_pos()).name)
+    }
+
+    /// Says the lines of arriving in place `place`, those it has: its own
+    /// ([`crate::content::data_line::arrival`]) and that of the effect that covers it whole.
+    pub(in crate::world) fn arrival_lines(&mut self, place: &str) {
         if let Some(key) = crate::content::data_line::arrival(&self.content, place) {
             self.say(crate::lang::data_line(Arg::said(key)));
+        }
+        if let Some(line) = pervade_line(&self.state, &self.content) {
+            self.say(line);
         }
     }
 }

@@ -35,17 +35,18 @@ pub(crate) fn keep(
 
 /// The ground under the terrain `terrain` of a cell whose level names `named` there and has
 /// the floor `floor`: plain ground is its own, a feature or a door stands on the named ground,
-/// else the level's floor; `None` where nothing says (a feature then has its own default).
+/// else the level's floor; `None` where nothing says (a feature then has its own default). Asked
+/// of every cell in sight, so each is looked up only once it is needed.
 pub(crate) fn under(
     content: &Content,
     terrain: TerrainId,
-    named: Option<TerrainId>,
-    floor: Option<TerrainId>,
+    named: impl FnOnce() -> Option<TerrainId>,
+    floor: impl FnOnce() -> Option<TerrainId>,
 ) -> Option<TerrainId> {
     if content.terrain(terrain).is_ground() {
         return Some(terrain);
     }
-    named.or(floor)
+    named().or_else(floor)
 }
 
 /// What a cell showing `terrain` over `ground` (its cell's, as [`under`] or the player's memory

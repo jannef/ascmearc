@@ -27,7 +27,7 @@ hexes_hold = { text = "Kirouksesi pitävät.", of = "ae6a8b" }
 in_the_way = { text = "Jokin on tiellä.", of = "ce360b" }
 keeper_steps_into_way = { text = "{keeper:Nom} astuu tiellesi: et ole maksanut.", of = "d8fc0a" }
 lacking = { text = "{words:Bare}.", of = "65c517" }
-level_consecrated = { text = "Hiljaisuus laskeutuu koko kerroksen ylle: se on pyhitetty.", of = "620227" }
+level_consecrated = { text = "Hiljaisuus laskeutuu koko paikan ylle: se on pyhitetty.", of = "2214f3" }
 level_defiled = { text = "Kirous leviää koko paikan läpi.", of = "0c4e51" }
 look_over_merchants_eye = { text = "Tarkastelet {what:counted_par} kauppiaan silmin.", of = "b396cd" }
 mind_already_still = { text = "Mielesi on jo tyyni.", of = "d9b486" }
