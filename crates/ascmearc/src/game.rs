@@ -285,6 +285,9 @@ impl Game {
     /// `halted`: its outcome is presented, and once the action is over, it is judged (the
     /// hunger) and recorded.
     fn stepped(&mut self, outcome: Outcome, halted: bool) {
+        for (level, seed) in &outcome.fallbacks {
+            tracing::warn!("{level} of seed {seed} is a plain cave: its generator failed");
+        }
         self.last_outcome = outcome;
         self.applied += 1;
         if let Some(running) = &mut self.running

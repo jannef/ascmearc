@@ -58,6 +58,8 @@ struct Kept {
     /// Its vaults' cells.
     stamped: Grid<bool>,
     hollows: Option<hidden_cave::Hollows>,
+    /// Whether it is the last attempt's open cave.
+    fell_back: bool,
 }
 
 impl std::fmt::Debug for Terrain {
@@ -84,13 +86,17 @@ impl Terrain {
         seed: u64,
         template: LevelTemplate,
         loot: Vec<(Pos, LootCell)>,
-        (stamped, hollows): (Grid<bool>, Option<hidden_cave::Hollows>),
+        (stamped, hollows, fell_back): (Grid<bool>, Option<hidden_cave::Hollows>, bool),
     ) -> Self {
         Self {
             seed,
             template,
             loot,
-            floor: Some(Kept { stamped, hollows }),
+            floor: Some(Kept {
+                stamped,
+                hollows,
+                fell_back,
+            }),
         }
     }
 
@@ -102,6 +108,12 @@ impl Terrain {
     /// The level as its terrain has it: no loot, no population yet.
     pub fn template(&self) -> &LevelTemplate {
         &self.template
+    }
+
+    /// The floor's id and seed, if its branch's generator failed every attempt at it.
+    pub(crate) fn fallback(&self) -> Option<(String, u64)> {
+        let fell_back = self.floor.as_ref().is_some_and(|kept| kept.fell_back);
+        fell_back.then(|| (self.template.id.clone(), self.seed))
     }
 
     /// A branch floor's vault cells (`Canvas::stamped`), for tests that measure the floor as its
@@ -148,6 +160,7 @@ fn fill_floor(
     let Kept {
         stamped,
         mut hollows,
+        fell_back: _,
     } = kept;
     let floor = Floor {
         count: plan.loot,

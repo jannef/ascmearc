@@ -65,6 +65,8 @@ pub(in crate::world) struct ActionState {
     pub chain: trample::Chain,
     /// What an overworld encounter has under way (`encounter.rs`).
     pub encounter: encounter::Underway,
+    /// [`crate::action::Outcome::fallbacks`].
+    pub fallbacks: Vec<(String, u64)>,
 }
 
 /// What one blow is struck with beyond its arguments, set as it begins and taken or cleared as
