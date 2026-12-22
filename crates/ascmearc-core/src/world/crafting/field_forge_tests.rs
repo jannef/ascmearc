@@ -251,7 +251,7 @@ fn it_is_refused_where_it_would_block_the_way_through() {
     let refused_on = |map: &str, dir: &str| {
         let mut w = world_on(map, "", true);
         gives_pieces(&mut w, "steel", 1);
-        refuses(&mut w, &format!("use:field_forge:{dir}"), blocks);
+        refuses(&mut w, format!("use:field_forge:{dir}"), blocks);
         assert_eq!(carried(&w), 1, "nothing spent");
     };
     // The mouth of a dead-end corridor.

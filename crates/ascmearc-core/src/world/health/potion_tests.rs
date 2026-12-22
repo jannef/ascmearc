@@ -4,7 +4,7 @@
 
 use crate::character::CharacterSpec;
 use crate::test_support::{
-    CONTENT as BUILTIN, Scene, afflict, carried, draws, run, said, scene, severity,
+    CONTENT as BUILTIN, Scene, afflict, carried, draws, refuses, run, said, scene, severity,
 };
 use crate::world::*;
 
@@ -153,10 +153,7 @@ fn a_floor_potion_is_drunk_where_it_lies_and_food_is_still_eaten() {
 #[test]
 fn what_is_neither_food_nor_a_potion_is_refused_with_no_time() {
     let mut w = world("[\"dagger\"]");
-    let before = w.state.time;
-    run(&mut w, "eat:a");
-    assert_eq!(w.state.time, before);
-    assert_eq!(said(&w).last().unwrap(), "You cannot consume a dagger.");
+    refuses(&mut w, "eat:a", "You cannot consume a dagger.");
 }
 
 #[test]

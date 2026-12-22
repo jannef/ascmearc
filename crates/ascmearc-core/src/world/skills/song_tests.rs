@@ -9,7 +9,7 @@ use crate::content::ResourceId;
 use crate::noise::{self, Act, SONG_NOISE, SoundKind};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{builtin, last, run, trained};
+use crate::test_support::{Noticed, beside, builtin, last, run, trained};
 use crate::world::classes::class_active_tests::reach;
 use crate::world::*;
 
@@ -95,7 +95,7 @@ fn inspire_is_paid_in_inspiration_alone() {
 
 #[test]
 fn music_lengthens_the_song_up_to_the_status_max() {
-    for (music, expected) in [(10, 1), (49, 1), (50, 2), (99, 2), (100, 3), (300, 3)] {
+    for (music, expected) in [(10, 1), (49, 1), (50, 2), (99, 2), (100, 3), (255, 3)] {
         let mut w = bard();
         trained(&mut w, "music", Some(music));
         run(&mut w, "sing:inspire");
@@ -124,7 +124,7 @@ fn a_song_is_heard_as_a_voice() {
     assert!(mutter.iter().all(|id| sing.contains(id)));
     // A creature beside the bard hears it (the world's hearing, not the bard's perception).
     let mut w = bard();
-    let kobold = crate::world::classes::class_active_tests::beside(&mut w, "kobold", 10);
+    let kobold = beside(&mut w, "kobold", Dir::E, 10, Noticed::ByPlayer);
     assert!(w.heard_by(Act::Sing).contains(&kobold));
 }
 

@@ -8,7 +8,7 @@ use crate::content::{Grip, ObjectId};
 use crate::dump::{self, Layer};
 use crate::equipment::{self, Equipment};
 use crate::test_support::{
-    Rolled, kobold_at, level_to_spent, no_miscasts, rig_each, said, showcase_caster,
+    Rolled, kobold_at, level_to_spent, no_miscasts, rig_each, rig_training, said, showcase_caster,
 };
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
@@ -113,7 +113,9 @@ fn a_bump_with_two_shields_is_a_bash_and_trains_the_style_which_then_is_held() {
         "{rows:?}"
     );
     kobold_at(&mut w, (1, 0), 10_000);
-    let out = w.apply(&Action::Move(Dir::E));
+    let bump = Action::Move(Dir::E);
+    rig_training(&mut w, |w| drop(w.apply(&bump)), |d| d < 25);
+    let out = w.apply(&bump);
     assert_eq!(bashes(&w, &out.events), 1, "{:?}", said(&w));
     let me = w.state.player();
     let bash = table

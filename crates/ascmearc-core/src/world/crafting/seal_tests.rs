@@ -193,7 +193,7 @@ fn a_seal_is_refused_with_no_time_where_it_cannot_hold() {
             "That is more than the work takes.".into(),
         ),
     ] {
-        refuses(&mut w, &picks, line);
+        refuses(&mut w, &picks, &line);
     }
     // A blue crystal seals mana, but each seal takes one more from the stack picked.
     apply(&mut w, &format!("craft:kindle:a,d,{mana}"));

@@ -8,7 +8,7 @@ use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::content::{Cutting, ObjectId};
 use crate::item_parts::ItemPart;
-use crate::magic::{Magic, Rarity};
+use crate::magic::Rarity;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{Effect, SkillId};

@@ -4,7 +4,7 @@
 use crate::character::CharacterSpec;
 use crate::content::Sign;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, kobold_at, run, said, showcase_caster};
+use crate::test_support::{CONTENT as BUILTIN, kobold_at, refuses, run, said, showcase_caster};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -56,12 +56,8 @@ fn a_whole_body_that_does_not_bleed_has_nothing_to_heal() {
         .insert(spell, crate::skills::Trained::at(10));
     w.player_mut().mana = 60;
     let here = w.player_pos();
-    let out = w.apply(&Action::Cast("cure_wounds".into(), Some(here)));
-    assert!(!out.took_turn);
-    assert_eq!(
-        said(&w).last().map(String::as_str),
-        Some("You are not hurt.")
-    );
+    let cast = Action::Cast("cure_wounds".into(), Some(here));
+    refuses(&mut w, cast, "You are not hurt.");
 }
 
 #[test]

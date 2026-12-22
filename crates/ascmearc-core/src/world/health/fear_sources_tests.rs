@@ -129,7 +129,7 @@ fn a_flinch_is_resisted_by_willpower_and_the_mindless_never_flinch() {
         .expect("flinch");
     let MishapEffect::Status {
         status,
-        severity,
+        severity: degrees,
         difficulty,
     } = flinch.effect
     else {
@@ -139,16 +139,16 @@ fn a_flinch_is_resisted_by_willpower_and_the_mindless_never_flinch() {
     let player = w.state.player;
     // Will 40 (+15) always reaches 14.
     will(&mut w, player, 40);
-    let fear = w.fear_of("miscast", (status, severity), difficulty, false);
+    let fear = w.fear_of("miscast", (status, degrees), difficulty, false);
     assert_eq!(
-        w.lay_status(None, player, (status, severity), fear, &mut Vec::new()),
+        w.lay_status(None, player, (status, degrees), fear, &mut Vec::new()),
         Some(Fright::Stands)
     );
     assert!(severity(&w, player, "frightened").is_none());
     // A skeleton that miscasts pays its own flinch no heed.
     let bones = beside(&mut w, "skeleton", Dir::E, 50, Noticed::ByPlayer);
     assert_eq!(
-        w.lay_status(None, bones, (status, severity), fear, &mut Vec::new()),
+        w.lay_status(None, bones, (status, degrees), fear, &mut Vec::new()),
         Some(Fright::NoHeed)
     );
 }

@@ -193,9 +193,12 @@ fn the_patron_pays_half_again_for_a_marked_piece() {
     assert_eq!(worth, unmarked * 3 / 2, "the mark is worth half again");
     let content = w.content.clone();
     w.edit_player().inventory.add(piece, &content);
-    let coins = carried(&w, "gold_coin");
+    let coins = u64::from(carried(&w, "gold_coin"));
     act(&mut w, "chat:E");
     assert!(w.state.patron.open.is_none(), "taken");
     // Half again the unmarked piece's pay, the mark paid for once: not 2.25 times.
-    assert_eq!(carried(&w, "gold_coin"), coins + unmarked * 3 / 2);
+    assert_eq!(
+        u64::from(carried(&w, "gold_coin")),
+        coins + unmarked * 3 / 2
+    );
 }

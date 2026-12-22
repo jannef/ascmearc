@@ -88,7 +88,8 @@ pub(crate) fn refused_by<T, E: std::fmt::Display>(
 
 /// `action` (one, as text) is refused: the last message is `line`, whole, and nothing else has
 /// changed: no time or turn has passed, the pack is as it was, and so is the state's hash with
-/// the message left out.
+/// the message left out. Any action cuts hit points and pools to their maximum: a fixture that
+/// leaves them over it is settled first (`World::keep_hp_within_max`).
 pub(crate) fn refuses(world: &mut World, action: impl std::fmt::Display, line: &str) {
     let action = action.to_string();
     let before = world.clone();

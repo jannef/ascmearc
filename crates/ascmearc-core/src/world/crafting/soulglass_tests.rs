@@ -5,7 +5,7 @@
 
 use crate::action::parse_actions;
 use crate::content::{CreatureId, Trait};
-use crate::test_support::{Noticed, Scene, beside, scene};
+use crate::test_support::{Noticed, Scene, beside, scene, times_said_part};
 use crate::world::*;
 
 /// A lit hall: the player at the west end, a kobold far to the east (the template `beside`
@@ -92,10 +92,6 @@ fn count(pile: &[String], id: &str) -> usize {
     pile.iter().filter(|o| *o == id).count()
 }
 
-fn said(w: &World, text: &str) -> bool {
-    w.messages().iter().any(|m| m.display().starts_with(text))
-}
-
 /// The first creature type `pick` takes: one that leaves a corpse and is no animated thing.
 fn a_creature(content: &Content, pick: impl Fn(CreatureId) -> bool) -> String {
     (0..content.creature_defs().len())
@@ -112,10 +108,12 @@ fn a_kobold_leaves_a_green_crystal_and_no_corpse() {
     let mut w = world(1);
     let pile = kill(&mut w, "kobold", "soulglass");
     assert_eq!(pile, ["crystal_green"], "one crystal, nothing else");
-    assert!(said(
-        &w,
-        "Its body turns to glass: where it fell lies a green crystal."
-    ));
+    assert!(
+        times_said_part(
+            &w,
+            "Its body turns to glass: where it fell lies a green crystal."
+        ) > 0
+    );
 }
 
 #[test]
@@ -159,7 +157,7 @@ fn the_yield_grows_by_level_and_a_dragon_leaves_a_heart_crystal() {
     assert_eq!(count(&pile, "crystal_red"), 3);
     assert_eq!(count(&pile, "heart_crystal"), 1);
     assert_eq!(count(&pile, "gorgon_corpse"), 0);
-    assert!(said(&w, "Its body turns to glass: where it fell lie 3 red"));
+    assert!(times_said_part(&w, "Its body turns to glass: where it fell lie 3 red") > 0);
 }
 
 #[test]
@@ -194,7 +192,10 @@ fn a_keeper_of_grundleas_leaves_its_corpse_never_glass() {
             "{keeper}: {pile:?}"
         );
         assert!(!pile.iter().any(|o| o.starts_with("crystal_")), "{keeper}");
-        assert!(!said(&w, "Its body turns to glass"), "{keeper}");
+        assert!(
+            times_said_part(&w, "Its body turns to glass") == 0,
+            "{keeper}"
+        );
     }
 }
 

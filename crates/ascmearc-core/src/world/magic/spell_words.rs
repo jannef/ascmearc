@@ -14,7 +14,6 @@ use crate::content::{Content, DamageTypeId, Shape, SpellData};
 use crate::dice::Roll;
 use crate::lang::{Arg, Msg};
 use crate::msg;
-use crate::test_support::{showcase_caster_of, spell_id};
 use crate::world::Actor;
 
 /// The roll a spell makes as its caster would cast it now, and what it does: harm of a kind, or
@@ -137,6 +136,7 @@ pub fn reroll_words(most: u32) -> Option<Msg> {
 mod tests {
     use super::*;
     use crate::stats::Stat;
+    use crate::test_support::{showcase_caster_of, spell_id};
     use crate::world::World;
 
     use crate::test_support::CONTENT as BUILTIN;

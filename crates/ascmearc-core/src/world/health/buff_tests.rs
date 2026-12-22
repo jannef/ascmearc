@@ -236,21 +236,10 @@ fn a_slowing_status_makes_every_action_dearer_while_it_lasts() {
 #[test]
 fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
     let mut w = world(NEXT_TO_RAT);
-    let rat = rat(&w);
     run(&mut w, "afflict:fumbling");
-    // Moving into the hostile rat is an attack: refused, no time, nothing done.
-    let rat_hp = w.state.actors[&rat].hp;
-    let (turn, time) = (w.state.turn, w.state.time);
-    let out = w.apply(&Action::Move(Dir::E));
-    assert!(!out.took_turn);
-    assert_eq!(last_text(&w), "You cannot fight while fumbling.");
-    assert_eq!(
-        (w.state.turn, w.state.time, w.state.actors[&rat].hp),
-        (turn, time, rat_hp)
-    );
-    let out = run(&mut w, "read:a").remove(0);
-    assert!(!out.took_turn);
-    assert_eq!(last_text(&w), "You cannot read while fumbling.");
+    // Moving into the hostile rat is an attack.
+    refuses(&mut w, "move:E", "You cannot fight while fumbling.");
+    refuses(&mut w, "read:a", "You cannot read while fumbling.");
     // Anything else goes on: a step.
     assert!(w.apply(&Action::Move(Dir::S)).took_turn);
     assert_eq!(w.state.player().pos, Pos::new(1, 2));
@@ -291,8 +280,11 @@ fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
         "you are fumbling"
     );
     assert_eq!(why.id(&content), "while:fumbling");
-    assert!(!w.apply(&Action::Bash(Dir::E)).took_turn);
-    assert_eq!(last_text(&w), "You cannot fight while fumbling.");
+    refuses(
+        &mut w,
+        Action::Bash(Dir::E),
+        "You cannot fight while fumbling.",
+    );
     // Worn off, the bash is back.
     run(&mut w, "wait*10");
     assert_eq!(effect(&w, player, "fumbling"), None);

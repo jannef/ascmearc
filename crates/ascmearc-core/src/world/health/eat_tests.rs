@@ -6,7 +6,7 @@
 use crate::action::Meal;
 use crate::content::Trait;
 use crate::stats::Stat;
-use crate::test_support::{Scene, builtin, scene, times_said};
+use crate::test_support::{Scene, builtin, scene, times_said, trained};
 use crate::world::*;
 
 /// A lit pantry with nothing in it.
@@ -231,19 +231,6 @@ fn decipher(w: &World) -> Option<u16> {
     w.state.player().skills.value(id)
 }
 
-/// Sets the player's Decipher script (`None`: untrained), their other skills as they were.
-fn set_decipher(w: &mut World, value: Option<u16>) {
-    let id = w.content().skill_id("decipher_script").expect("the skill");
-    let mut skills = crate::skills::Skills::default();
-    for (other, trained) in w.state.player().skills.iter().filter(|(s, _)| *s != id) {
-        skills.add(other, i32::from(trained.value));
-    }
-    if let Some(v) = value {
-        skills.add(id, i32::from(v));
-    }
-    w.edit_player().skills = skills;
-}
-
 const LEARN: &str = "Strange letters swim before your eyes, and settle into sense.";
 const RISE: &str = "The letters come clearer.";
 
@@ -262,30 +249,30 @@ fn a_casters_corpse_teaches_decipher_script_up_to_its_cap() {
     assert_eq!(gift("mummy_priest"), None);
     // Untrained: learned at its `gives`.
     let mut w = pantry(&content);
-    set_decipher(&mut w, None);
+    trained(&mut w, "decipher_script", None);
     eat(&mut w, "necromancer", 0);
     assert_eq!(decipher(&w), Some(6));
     assert!(times_said(&w, LEARN) > 0);
     assert!(times_said(&w, RISE) == 0);
     // Trained: it rises by it.
     let mut w = pantry(&content);
-    set_decipher(&mut w, Some(10));
+    trained(&mut w, "decipher_script", Some(10));
     eat(&mut w, "necromancer", 0);
     assert_eq!(decipher(&w), Some(16));
     assert!(times_said(&w, RISE) > 0 && times_said(&w, LEARN) == 0);
     // Never past the cap, and nothing at it.
     let mut w = pantry(&content);
-    set_decipher(&mut w, Some(42));
+    trained(&mut w, "decipher_script", Some(42));
     eat(&mut w, "necromancer", 0);
     assert_eq!(decipher(&w), Some(45));
     let mut w = pantry(&content);
-    set_decipher(&mut w, Some(45));
+    trained(&mut w, "decipher_script", Some(45));
     eat(&mut w, "necromancer", 0);
     assert_eq!(decipher(&w), Some(45));
     assert!(times_said(&w, RISE) == 0 && times_said(&w, LEARN) == 0);
     // Above the cap (from other sources): nothing taken.
     let mut w = pantry(&content);
-    set_decipher(&mut w, Some(80));
+    trained(&mut w, "decipher_script", Some(80));
     eat(&mut w, "necromancer", 0);
     assert_eq!(decipher(&w), Some(80));
 }
@@ -294,7 +281,7 @@ fn a_casters_corpse_teaches_decipher_script_up_to_its_cap() {
 fn a_rotten_casters_corpse_teaches_nothing() {
     let content = content_with(&[]);
     let mut w = pantry(&content);
-    set_decipher(&mut w, None);
+    trained(&mut w, "decipher_script", None);
     // Ten hours dead, past its eight.
     eat(&mut w, "necromancer", 10 * 3600);
     assert!(times_said(&w, "Ugh! The necromancer corpse was rotten.") > 0);

@@ -5,11 +5,9 @@
 //! unidentified magic's too, unnamed, Enchanting's mark, a rare material now and then from a
 //! deep rare).
 
-use super::rigged::bare;
 use crate::action::{Meal, parse_actions};
 use crate::alignment::Score;
 use crate::content::Rarity;
-use crate::magic::Magic;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
@@ -18,7 +16,7 @@ use crate::test_support::{
     CONTENT as FIXTURE, Scene, carried, gives, magic_item, object, pack_names, plain_marks,
     refuses, scene, texts, times_said,
 };
-use crate::world::crafting::rigged::{natural_for, rig_naturals};
+use crate::world::crafting::rigged::{bare, natural_for, rig_naturals};
 use crate::world::*;
 
 const ROOM: &str = "\

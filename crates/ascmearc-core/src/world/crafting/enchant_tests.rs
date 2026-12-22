@@ -957,6 +957,7 @@ fn ennoble_asks_room_for_one_affix_more() {
         let worked = Quality::Marvellous.worked(content.object(stack.object));
         stack.set_worked(worked.expect("arms"));
     });
+    let before = w.state.time;
     apply(&mut w, "craft:ennoble:a,b");
     assert_eq!(w.state.time.since(before).as_seconds(), 5400);
 }

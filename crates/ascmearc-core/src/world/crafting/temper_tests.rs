@@ -6,7 +6,7 @@
 use super::rigged::{bare, rig_naturals, rig_temper};
 use super::temper::Craft;
 use crate::ability::Ability;
-use crate::magic::{Aspect, Effect, Magic, Mods, Numbers, Rarity, Worked, may_roll};
+use crate::magic::{Aspect, Effect, Mods, Numbers, Rarity, Worked, may_roll};
 use crate::object::{Stack, add_to_inventory};
 use crate::test_support::{gives, gives_stack, magic_item, object, refuses, scene, times_said};
 use crate::world::*;
@@ -170,7 +170,8 @@ fn the_untrained_temper_at_a_harder_check() {
     let harder = w.content.temper().untrained;
     assert!(harder > 0);
     assert_eq!(against, trained + harder);
-    refuses(&mut w, &Action::Move(Dir::NE), "The anvil blocks your way.");
+    refuses(&mut w, Action::Move(Dir::NE), "The anvil blocks your way.");
+    let before = w.state.time;
     attempt(&mut w, Came::Made);
     assert_eq!(w.state.time.since(before).as_seconds(), 600);
     assert_eq!(worked_after(&w).map(|w| w.attempts), Some(1));

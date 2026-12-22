@@ -12,7 +12,6 @@ use crate::geom::Dir;
 use crate::magic::loot::pick_weighted;
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::SkillId;
 use crate::test_support::{builtin, rig, scene, trained};
 use crate::world::*;
 
@@ -45,10 +44,6 @@ fn content(generator: &str, danger: u8, ores: &str) -> Arc<Content> {
          character = { race = \"dwarf\", class = \"warrior\" }\n",
         )
         .content()
-}
-
-fn skill(w: &World, id: &str) -> SkillId {
-    w.content.skill_id(id).expect(id)
 }
 
 fn wall(w: &World) -> crate::content::TerrainId {
@@ -114,7 +109,7 @@ fn metal(w: &World, s: &Stack) -> String {
 
 /// The mine of danger 5, every ore allowed, the player trained in Mining at `skill` (`None`:
 /// untrained).
-fn shallow(skill: Option<u16>) -> World {
+fn shallow(skill: Option<u8>) -> World {
     let mut w = World::new(content("rooms", 5, ""), "mine", Some(1)).expect("world");
     trained(&mut w, "mining", skill);
     w
@@ -337,7 +332,7 @@ fn a_vein_is_its_wall_in_its_own_colour() {
 
 /// The mine whose rock holds only iron, the player trained in Mining at `skill` (`None`:
 /// untrained), and the copper vein's terrain.
-fn veined(skill: Option<u16>) -> (World, crate::content::TerrainId) {
+fn veined(skill: Option<u8>) -> (World, crate::content::TerrainId) {
     let content = content("rooms", 5, "ores = [\"iron\"]");
     let copper = content.terrain_id("vein_copper").expect("a copper vein");
     let mut w = World::new(content, "mine", Some(1)).expect("world");

@@ -32,6 +32,12 @@ fn own(world: &World, spell: SpellId) -> Option<Option<Unavailable>> {
 /// The first harms of the dwarf wizard (given here to a human, whose mana a dwarf's would not
 /// match) and the witch: 6 mana (the cost table's cone price at the mana floor), and everyone in
 /// the fan is hurt by the one roll, with no hit roll to miss; whoever stands aside is not.
+/// [`level_to_spent`], mana topped up again.
+fn reach(w: &mut World, level: u8) {
+    level_to_spent(w, level);
+    w.player_mut().mana = 40;
+}
+
 #[test]
 fn a_starting_caster_breathes_a_short_fan_that_needs_no_hit_roll() {
     for (class, spell) in [("wizard", "burning_hands"), ("witch", "grave_breath")] {
@@ -128,7 +134,7 @@ fn blessing_costs_mana_and_wants_more_than_there_is() {
         None,
         "a priest blesses from level 3"
     );
-    level_to_spent(&mut w, 3);
+    reach(&mut w, 3);
     let player = w.state.player;
     assert_eq!(own(&w, spell_id("blessing")), Some(None));
     let time = w.time();
@@ -162,7 +168,7 @@ fn blessing_costs_mana_and_wants_more_than_there_is() {
 #[test]
 fn cure_wounds_heals_by_touch_in_two_casts() {
     let mut w = world("priest");
-    level_to_spent(&mut w, 3);
+    reach(&mut w, 3);
     let turn = w.state.turn;
     run(&mut w, "use:cure_wounds");
     assert_eq!(
@@ -192,7 +198,7 @@ fn cure_wounds_heals_by_touch_in_two_casts() {
 #[test]
 fn remove_disease_ends_diseases_and_poison() {
     let mut w = world("priest");
-    level_to_spent(&mut w, 12);
+    reach(&mut w, 12);
     // The priest's table no longer gives it (the prayer does its work); its scroll teaches it.
     w.player_mut()
         .spells
@@ -213,7 +219,7 @@ fn remove_disease_ends_diseases_and_poison() {
 #[test]
 fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
     let mut w = world("witch");
-    level_to_spent(&mut w, 32);
+    reach(&mut w, 32);
     // Frugal caster, which `levelup:auto` took with the witch's bonus picks.
     w.player_takes("frugal_caster", None);
     let near = kobold_at(&mut w, (3, 0), 50);
@@ -270,7 +276,7 @@ fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
 #[test]
 fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     let mut w = world("wizard");
-    level_to_spent(&mut w, 18);
+    reach(&mut w, 18);
     w.player_mut()
         .spells
         .insert(spell_id("arcane_bolt"), crate::skills::Trained::at(10));
@@ -290,7 +296,7 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
         said(&w)
     );
     // Fireball, learned, at 40: a burst.
-    level_to_spent(&mut w, 40);
+    reach(&mut w, 40);
     // Frugal caster, which `levelup:auto` took with the wizard's bonus picks.
     w.player_takes("frugal_caster", None);
     w.player_mut()
@@ -308,7 +314,7 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
 #[test]
 fn call_lightning_wants_the_open_sky() {
     let mut w = world("druid");
-    level_to_spent(&mut w, 12);
+    reach(&mut w, 12);
     let target = kobold_at(&mut w, (2, 0), 500);
     let here = w.player_pos();
     let at = Pos::new(here.x + 2, here.y);
@@ -347,7 +353,7 @@ fn gather(w: &mut World) {
 /// A druid at `level`, the wild called once.
 fn called(level: u8) -> World {
     let mut w = world("druid");
-    level_to_spent(&mut w, level);
+    reach(&mut w, level);
     gather(&mut w);
     w.player_mut().mana = 100;
     run(&mut w, "use:call_of_the_wild");
@@ -398,7 +404,7 @@ fn the_cap_on_the_called_is_each_calls_own() {
 fn a_call_of_the_elements_brings_one_elemental() {
     // Of the elements the wild chooses.
     let mut w = world("druid");
-    level_to_spent(&mut w, 40);
+    reach(&mut w, 40);
     gather(&mut w);
     w.player_mut().mana = 100;
     run(&mut w, "use:call_the_elements");
@@ -411,7 +417,7 @@ fn a_call_of_the_elements_brings_one_elemental() {
 #[test]
 fn a_called_wolf_fights_as_yours() {
     let mut w = world("druid");
-    level_to_spent(&mut w, 6);
+    reach(&mut w, 6);
     gather(&mut w);
     kobold_at(&mut w, (3, 0), 500);
     run(&mut w, "use:call_of_the_wild wait*6");
@@ -440,7 +446,7 @@ fn a_called_wolf_slips_back_into_the_dark_at_its_time() {
 #[test]
 fn blight_poisons_everyone_it_reaches() {
     let mut w = world("witch");
-    level_to_spent(&mut w, 40);
+    reach(&mut w, 40);
     // Frugal caster, which `levelup:auto` took with the witch's bonus picks.
     w.player_takes("frugal_caster", None);
     let target = kobold_at(&mut w, (3, 0), 500);
@@ -484,7 +490,7 @@ fn scroll_adepts_rung_is_the_scrolls_only() {
 #[test]
 fn a_spell_is_paid_through_the_talents_mana_cost() {
     let mut w = world("priest");
-    level_to_spent(&mut w, 12);
+    reach(&mut w, 12);
     let content = w.content().clone();
     w.player_mut()
         .spells

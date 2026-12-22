@@ -2,7 +2,9 @@
 //! undead beside the caster, Benison about them, and the creature healers that never heal one.
 
 use crate::action::Action;
-use crate::test_support::{Rolled, kobold_at, pond_hall, spell_id, times_said_part, wizard_in};
+use crate::test_support::{
+    Rolled, kobold_at, pond_hall, rig_blow, spell_id, times_said_part, wizard_in,
+};
 use crate::world::*;
 
 /// The shipped creature `text` of id `id` as `new`, of the kobolds' side but undead (its `traits`
@@ -119,6 +121,9 @@ fn benison_sears_the_undead_about_the_caster_and_heals_the_caster() {
     let far = put(&mut w, "skeleton", (5, 0), 1000);
     let max = w.state.player().max_hp();
     w.player_mut().hp = max - 1;
+    // Its own blow after the cast hurts no one.
+    let me = w.state.player;
+    rig_blow(&mut w, (skeleton, me), Rolled::Miss);
     cast(&mut w, "benison", None);
     assert!(
         w.state.actors[&skeleton].hp < 1000,

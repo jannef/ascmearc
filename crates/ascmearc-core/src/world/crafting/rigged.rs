@@ -22,6 +22,10 @@ pub(super) fn at_bench(bench: Scene, kobold: bool, seed: u64) -> World {
     let mut w = bench.world();
     bare(&mut w);
     w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    // Lower scores lower the maximums, which the next action would cut these to.
+    w.keep_hp_within_max(w.state.player);
+    w.keep_mana_within_max(w.state.player);
+    w.keep_resources_within_max(w.state.player);
     w
 }
 

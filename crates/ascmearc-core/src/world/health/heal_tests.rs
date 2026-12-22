@@ -11,7 +11,7 @@ use crate::heal::Ailment;
 use crate::skills::{Effect, SkillId};
 use crate::stats::Stat;
 use crate::test_support::{
-    Scene, afflict, english_of, last_text as last_message, scene, severity, status,
+    Scene, afflict, english_of, last_text as last_message, refuses, scene, severity, status,
     texts as messages, trained,
 };
 use crate::time::Duration;
@@ -78,13 +78,7 @@ fn only_those_trained_in_heal_may_treat_and_only_with_something_to_treat() {
     let me = w.state.player;
     afflict(&mut w, me, "bleeding", 5);
     assert_eq!(heal_in_menu(&w), None, "untrained: not in the menu");
-    let out = w.apply(&Action::Heal {
-        what: None,
-        ally: None,
-    });
-    assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(last_message(&w), "You know nothing of healing.");
-    assert_eq!(severity(&w, w.state.player, "bleeding"), Some(5));
+    refuses(&mut w, "heal", "You know nothing of healing.");
 
     let mut w = room().world();
     trained(&mut w, "heal", Some(0));
@@ -106,10 +100,7 @@ fn only_those_trained_in_heal_may_treat_and_only_with_something_to_treat() {
         ("heal:filth_fever", "There is nothing like that to treat."),
         ("heal:nonsense", "There is nothing to treat."),
     ] {
-        let action = action.parse().expect("action");
-        let out = w.apply(&action);
-        assert!(!out.took_turn && out.elapsed.is_zero(), "{action}");
-        assert_eq!(last_message(&w), said, "{action}");
+        refuses(&mut w, action, said);
     }
     afflict(&mut w, me, "bleeding", 5);
     assert_eq!(heal_in_menu(&w), Some(None), "bleeding: usable");
@@ -129,7 +120,8 @@ fn only_those_trained_in_heal_may_treat_and_only_with_something_to_treat() {
     assert_eq!(Ability::Heal.aim(w.content()), crate::ability::Aim::Ailment);
     // A priest is trained in it from the start.
     let mut priest = room().character("human,priest").world();
-    afflict(&mut priest, priest.state.player, "bleeding", 1);
+    let me = priest.state.player;
+    afflict(&mut priest, me, "bleeding", 1);
     assert_eq!(heal_in_menu(&priest), Some(None));
 }
 
@@ -494,12 +486,7 @@ fn an_allys_ailment_beside_the_player_is_offered_by_name_and_way() {
 #[test]
 fn a_bare_heal_is_the_players_own_and_leaves_the_ally() {
     let (mut w, _, _) = wolf_bleeding();
-    let out = w.apply(&Action::Heal {
-        what: None,
-        ally: None,
-    });
-    assert!(!out.took_turn);
-    assert_eq!(last_message(&w), "There is nothing to treat.");
+    refuses(&mut w, "heal", "There is nothing to treat.");
 }
 
 #[test]
@@ -533,9 +520,7 @@ fn an_ally_two_cells_off_is_not_tended() {
     assert!(ally_beside(&w).is_none());
     assert!(w.perception().own_ailments().is_empty());
     assert_eq!(heal_in_menu(&w), Some(Some(Unavailable::NothingToTreat)));
-    let out = w.apply(&parse_actions("heal:bleeding:E").expect("action")[0]);
-    assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(last_message(&w), "You have no ally there.");
+    refuses(&mut w, "heal:bleeding:E", "You have no ally there.");
 }
 
 #[test]

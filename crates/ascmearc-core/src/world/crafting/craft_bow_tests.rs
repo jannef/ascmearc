@@ -5,7 +5,6 @@
 
 use super::craft::RecipeLack;
 use super::rigged::bare;
-use crate::skills::SkillId;
 use crate::test_support::{
     builtin, gives, gives_pieces, last_text as said, recipe, refuses, run as apply, scene, trained,
 };
@@ -21,10 +20,6 @@ fn world() -> World {
     bare(&mut w);
     trained(&mut w, "woodcraft", Some(200));
     w
-}
-
-fn skill(w: &World, id: &str) -> SkillId {
-    w.content.skill_id(id).expect(id)
 }
 
 /// The row of recipe `id`: what it takes and why it is greyed, if it is.

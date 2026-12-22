@@ -5,7 +5,9 @@
 
 use crate::action::{MissileEnd, SpellShape};
 use crate::content::ZoneKind;
-use crate::test_support::{Scene, actor_at, carried, hp_lost, run, said as texts, scene, severity};
+use crate::test_support::{
+    Scene, actor_at, carried, hp_lost, refuses, run, said as texts, scene, severity,
+};
 use crate::world::*;
 
 // A training dummy takes a lot and never fights back.
@@ -264,13 +266,8 @@ fn refused_throws_take_no_time_and_keep_the_flask() {
         ("throw:z:3,1", "You carry no such thing."),
     ];
     for (action, said) in refusals {
-        let out = run(&mut w, action);
-        assert!(!out[0].took_turn, "{action}");
-        let last = texts(&w).last().cloned().unwrap_or_default();
-        assert!(last.starts_with(said), "{action}: {last}");
+        refuses(&mut w, action, said);
     }
-    assert_eq!(carried(&w, "fire_flask"), 3);
-    assert_eq!(carried(&w, "potion_of_healing"), 1);
 }
 
 #[test]

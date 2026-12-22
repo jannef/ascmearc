@@ -10,8 +10,8 @@ use crate::hunger::Hunger;
 use crate::rot::Stage as Age;
 use crate::stats::Stat;
 use crate::test_support::{
-    Scene, actor_at, at_the_edge, carried, draws, nutrition, object, refused, replays_and_saves,
-    run, scene, set_nutrition, severity, status, take, texts, times_said,
+    Scene, actor_at, at_the_edge, carried, draws, nutrition, object, refused, refuses,
+    replays_and_saves, run, scene, set_nutrition, severity, status, take, texts, times_said,
 };
 use crate::world::*;
 
@@ -527,12 +527,9 @@ fn a_meal_takes_its_turns_then_feeds() {
     let dagger = underfoot(&w)
         .iter()
         .position(|s| s.object == object(&w, "dagger"));
-    let out = w.apply(&Action::Eat(Meal::Floor(dagger.unwrap())));
-    assert!(!out.took_turn);
-    assert_eq!(texts(&w).last().unwrap(), "You cannot consume a dagger.");
-    let out = w.apply(&Action::Eat(Meal::Pack(5)));
-    assert!(!out.took_turn);
-    assert_eq!(texts(&w).last().unwrap(), "You carry no such thing.");
+    let dagger = Action::Eat(Meal::Floor(dagger.unwrap()));
+    refuses(&mut w, dagger, "You cannot consume a dagger.");
+    refuses(&mut w, "eat:f", "You carry no such thing.");
 }
 
 #[test]

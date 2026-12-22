@@ -475,7 +475,7 @@ fn plucked(w: &World) -> usize {
 /// A kobold east of the player shoots one arrow at them, its attack roll rigged to come to
 /// `rolled`; the attack's strike.
 fn shot_at(w: &mut World, rolled: Rolled) -> Option<Strike> {
-    let shooter = super::class_active_tests::beside(w, "kobold", 50);
+    let shooter = beside(w, "kobold", Dir::E, 50, Noticed::ByPlayer);
     let player = w.state.player;
     let content = w.content().clone();
     let arrow = content.object_id("arrow").expect("arrows");

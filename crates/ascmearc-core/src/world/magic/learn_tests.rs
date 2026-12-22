@@ -7,9 +7,7 @@ use super::learn::Lesson;
 use crate::content::{Band, SpellId, drawn_among};
 use crate::skills::Effect;
 use crate::stats::Stat;
-use crate::test_support::{
-    builtin, english_of, last, run, scene, showcase_caster, showcase_caster_of, spell_id,
-};
+use crate::test_support::{builtin, english_of, last, run, scene, showcase_caster_of, spell_id};
 use crate::world::*;
 
 /// The pack: a, two grimoires of fireball (Fireball, difficulty 19); b, one of lightning (Lightning
@@ -61,7 +59,7 @@ fn decipher(w: &World) -> crate::skills::SkillId {
 pub(super) const HALL: &str = "#######\n#.....#\n#..@..#\n#.....#\n#######\n";
 
 fn world() -> World {
-    showcase_caster(HALL, 10)
+    world_with(HALL, 10)
 }
 
 pub(super) fn count(w: &World, object: &str) -> u32 {
@@ -107,7 +105,7 @@ fn refusals_take_no_time_and_keep_the_grimoire() {
     refused(&mut w, "read:c", "You know all there is of Frost.");
     assert_eq!(count(&w, "grimoire_of_frost"), 2, "kept");
     // No mana at all: no gift for magic.
-    let mut w = identified(showcase_caster(HALL, 0));
+    let mut w = identified(world_with(HALL, 0));
     w.edit_player().mana_base = -100;
     refused(&mut w, "read:c", "You have no gift for magic.");
 }
@@ -194,7 +192,7 @@ fn quick_study_halves_the_time() {
 #[test]
 fn a_blow_interrupts_the_study() {
     let map = "#######\n#.....#\n#..@r.#\n#.....#\n#######\n";
-    let mut w = identified(showcase_caster(map, 10));
+    let mut w = identified(world_with(map, 10));
     set_decipher(&mut w, 40);
     let out = run(&mut w, "read:c").remove(0);
     assert!(out.took_turn);
@@ -537,7 +535,7 @@ fn a_bonus_alone_opens_nothing_and_counts_for_the_trained() {
 /// A level-1 `class` with its kit (spells from the class's table).
 pub(super) fn kitted(class: &str) -> World {
     let content = builtin();
-    showcase_caster(content, class)
+    crate::test_support::showcase_caster(content, class)
 }
 
 /// Gives the player one `object` and says where it is.

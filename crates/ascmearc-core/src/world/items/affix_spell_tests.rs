@@ -308,18 +308,18 @@ fn of_farcasting_reaches_farther_on_the_range_never_the_radius() {
             .spell_reach(&content, content.spell(spell_id(id)))
     };
     // The shipped Arcane bolt: length 6 at Willpower 10.
-    let bolt = level_to_spent(&w, "arcane_bolt").range;
-    let blight = level_to_spent(&w, "blight");
+    let bolt = reach(&w, "arcane_bolt").range;
+    let blight = reach(&w, "blight");
     assert_eq!(bolt, Some(6));
     ring(&mut w, "fixture_of_farcasting", 1);
-    assert_eq!(level_to_spent(&w, "arcane_bolt").range, Some(7));
-    let farther = level_to_spent(&w, "blight");
+    assert_eq!(reach(&w, "arcane_bolt").range, Some(7));
+    let farther = reach(&w, "blight");
     assert_eq!(farther.range, blight.range.map(|r| r + 1));
     assert_eq!(farther.radius, blight.radius, "never the radius");
     run(&mut w, "remove:left_ring");
     ring(&mut w, "fixture_of_farcasting", 5);
     assert_eq!(
-        level_to_spent(&w, "arcane_bolt").range,
+        reach(&w, "arcane_bolt").range,
         Some(11),
         "past the ladder's last rung: only the engine's reach holds it"
     );
