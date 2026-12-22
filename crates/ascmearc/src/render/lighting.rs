@@ -313,7 +313,7 @@ pub struct VisualLight {
     shown: bool,
     /// What the last pack was made for; `None` before the first.
     made: Option<Made>,
-    /// The run changed since the last pack.
+    /// The run changed since the last pack: its light waits ([`Held::light_until`]).
     stale: bool,
     /// Set when the cells or the flags changed; cleared when the frame takes them.
     dirty: (bool, bool),
@@ -633,6 +633,9 @@ impl VisualLight {
         let mut lights = self.lights.clone();
         for (light, slot) in lights.iter_mut().zip(&self.slots) {
             if transients.held.contains(&(slot.pos, slot.preset)) {
+                light.fade = 0.0;
+            } else if slot.flash && self.stale {
+                // The turn before's, over with it.
                 light.fade = 0.0;
             } else if slot.flash {
                 light.fade = spells.flash_share(Some(slot.preset));
@@ -1587,6 +1590,9 @@ mod tests {
             assert_eq!(params.lights[i].fade, 0.0, "held back");
         }
         let mut light = light;
+        light.stale = true;
+        let params = light.params(world.content(), moment, Setup::PLAIN);
+        assert_eq!(params.lights[flashes[0]].fade, 0.0, "the turn before's");
         let sent = light.take(false);
         let _ = light.params(world.content(), moment, Setup::PLAIN);
         assert!(

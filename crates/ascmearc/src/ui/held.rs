@@ -5,7 +5,8 @@
 //! those beside them, and a wall, a door, or a chest that breaks, stay as they were drawn until
 //! their event strikes, the last one that names them. When the player stood still, a cell that
 //! comes into sight or goes out of it changed through one of these, and waits for the last strike;
-//! and all light stays until the first, so that a torch goes out with its bearer.
+//! and all light stays until the first, so that a torch goes out with its bearer. For a death's
+//! blow neither waits longer than [`LONGEST`].
 //! Creatures that appear, and lights, wait as the cell they are on does; one that jumped stays
 //! where it was until its event falls.
 //!
@@ -44,6 +45,10 @@ pub struct HeldCell {
     solid: [u16; 6],
     pub light: WasLit,
 }
+
+/// The longest that a death's blow keeps the light, and who comes into sight, waiting, in seconds
+/// after the turn began: no danger stays unseen for a long flight or a big fight.
+const LONGEST: f32 = 0.5;
 
 /// What waits for its strike ([`MapGrid::held`]) beside the creatures ([`Motion`]).
 #[derive(Debug, Default)]
@@ -116,7 +121,7 @@ pub(super) fn track(
     if !watch.changed(game.revision()) {
         return;
     }
-    grid.held.light_until = None;
+    let light_waited = grid.held.light_until.take().is_some();
     let waited: BTreeSet<Pos> = grid.held.cells.drain(..).map(|c| c.at).collect();
     let dark = std::mem::take(&mut grid.held.lights);
     // What was drawn last is the turn just before this one's, or there is no picture to hold.
@@ -144,6 +149,8 @@ pub(super) fn track(
     // Frozen, the turn began at visual time 0: the freeze names the moment.
     let start = if visual.frozen { 0.0 } else { now };
     let (mut struck, mut last) = (BTreeMap::new(), now);
+    // When a cell that no event names shows, and where something died.
+    let (mut others, mut fallen) = (now, BTreeSet::new());
     let moments = moments::moments(looks, events, true);
     for (event, moment) in events.iter().zip(moments) {
         let lands = start + moment.lands;
@@ -157,7 +164,13 @@ pub(super) fn track(
             // What it drops falls there or beside it.
             &Event::Died { at, .. } => {
                 struck.insert(at, lands);
-                struck.extend(Dir::ALL.map(|d| (at.step(d), lands)));
+                fallen.insert(at);
+                // A corpse beside it does not wait for this blow too.
+                let beside = Dir::ALL.map(|d| at.step(d)).into_iter();
+                struck.extend(beside.filter(|p| !fallen.contains(p)).map(|p| (p, lands)));
+                last = lands;
+                others = others.max(lands.min(start + LONGEST));
+                continue;
             }
             Event::WallBroken { pos, .. }
             | Event::DoorBroken { pos, .. }
@@ -173,15 +186,16 @@ pub(super) fn track(
             }
             _ => continue,
         }
-        last = lands;
+        (last, others) = (lands, lands);
     }
     if last <= now {
         return;
     }
-    let first = struck.values().copied().fold(last, f32::min);
-    grid.held.light_until = Some(first).filter(|&t| still && t > now);
+    let first = (struck.values().copied()).fold(last.min(start + LONGEST), f32::min);
+    // The next key shows the light too.
+    grid.held.light_until = Some(first).filter(|&t| still && !light_waited && t > now);
     // When what is new at `p` shows.
-    let shows = |p: Pos| (struck.get(&p).copied()).unwrap_or(if still { last } else { now });
+    let shows = |p: Pos| (struck.get(&p).copied()).unwrap_or(if still { others } else { now });
 
     for y in 0..grid.console.rows() as i32 {
         for x in 0..grid.console.cols() as i32 {
@@ -190,7 +204,7 @@ pub(super) fn track(
             let until = match struck.get(&p) {
                 // One the player only now walked into sight of was not seen before.
                 Some(&t) if still || light.lit(p) => t,
-                None if still && turned => last,
+                None if still && turned => others,
                 _ => continue,
             };
             if until > now
@@ -473,6 +487,57 @@ mod tests {
         assert_eq!(shown(&mut client, 0.0), [false; 4]);
         assert_eq!(shown(&mut client, lands * 0.9), [false; 4]);
         assert_eq!(shown(&mut client, 1.0), [true; 4]);
+    }
+
+    /// Two deaths side by side, the second by an arrow a second on its way, told of a turn in
+    /// which a kobold comes into sight: neither the kobold, the light, nor the first corpse waits
+    /// for that arrow (the kobold no longer than [`LONGEST`]); the next key shows the light.
+    #[test]
+    fn a_long_flight_holds_back_only_what_it_strikes() {
+        let mut client = client("arena", &[]);
+        client.frame(&[], 1.0);
+        let kobold = Pos::new(21, 17);
+        let fallen = [Pos::new(23, 17), Pos::new(24, 17)];
+        // Killed by an arrow from `cells` away.
+        let killed = |at: Pos, cells: i32| {
+            let shot = Event::Missile {
+                object: ObjectId(0),
+                from: Some(Pos::new(at.x + cells, at.y)),
+                path: (0..cells).rev().map(|x| Pos::new(at.x + x, at.y)).collect(),
+                end: ascmearc_core::MissileEnd::Struck,
+            };
+            let died = Event::Died {
+                actor: ascmearc_core::world::ActorId(9999),
+                at,
+                of: None,
+            };
+            [shot, died, Event::ActionEnds]
+        };
+        let told = [killed(fallen[0], 3), killed(fallen[1], 30)].concat();
+        let turn = |client: &mut Client, action| {
+            apply(client, action);
+            client.run_mut().expect("a run").last_outcome.events = told.clone();
+        };
+        // Whether the kobold, the light, and the two cells wait.
+        let waiting = |client: &mut Client, dt| {
+            client.frame(&[], dt);
+            let grid = client.map_grid();
+            let cells = fallen.map(|p| waits(&grid.held.cells, p));
+            let kobold = !grid.gives_way.contains(&kobold);
+            [kobold, grid.held.light_until.is_some(), cells[0], cells[1]]
+        };
+        turn(&mut client, "summon:kobold@21,17");
+        assert_eq!(waiting(&mut client, 0.0), [true; 4]);
+        assert_eq!(waiting(&mut client, 0.2), [true, false, false, true]);
+        assert_eq!(waiting(&mut client, 0.31), [false, false, false, true]);
+
+        turn(&mut client, "wait");
+        assert!(waiting(&mut client, 0.0)[1]);
+        turn(&mut client, "wait");
+        assert!(
+            !waiting(&mut client, 0.0)[1],
+            "the next key shows the light"
+        );
     }
 
     /// Who walks behind a wall is not seen until the wall is down, though they moved this turn.
