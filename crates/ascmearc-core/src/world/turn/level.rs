@@ -236,51 +236,41 @@ impl LevelState {
         }
         // Made now: nobody has seen it.
         let terrain = super::terrain::Terrain::generated(LevelGrid::from(grid));
+        let record = ChunkRecord {
+            id: Ident::new(&template.id),
+            name: Name::new(
+                (content.said_level_name(campaign, &template.id))
+                    .unwrap_or_else(|| Phrase::literal(&template.name).into()),
+            ),
+            ambient: template.ambient,
+            statics: Default::default(),
+            kind: template.kind,
+            floor: template.floor,
+            stairs: template.stairs.clone(),
+            seals: super::record::box_seals(template.seals.clone()),
+            no_teleport: template.no_teleport,
+            item_level: template.item_level,
+            ground_noise_pct: template.ground_noise_pct,
+            pervading: template.pervading,
+            temperature: (!template.kind.is_sky_exposed()).then(|| {
+                (template.temperature)
+                    .unwrap_or(Temperature::degrees(temperature::UNDERGROUND.into()))
+            }),
+            ice_until: crate::ice::tick_floor(now),
+            spawner: None,
+            frozen_at: None,
+            stored: None,
+        };
         let mut level = Self {
-            record: ChunkRecord {
-                id: Ident::new(&template.id),
-                name: Name::new(
-                    (content.said_level_name(campaign, &template.id))
-                        .unwrap_or_else(|| Phrase::literal(&template.name).into()),
-                ),
-                ambient: template.ambient,
-                statics: Default::default(),
-                kind: template.kind,
-                floor: template.floor,
-                stairs: template.stairs.clone(),
-                seals: super::record::box_seals(template.seals.clone()),
-                no_teleport: template.no_teleport,
-                item_level: template.item_level,
-                ground_noise_pct: template.ground_noise_pct,
-                pervading: template.pervading,
-                temperature: (!template.kind.is_sky_exposed()).then(|| {
-                    (template.temperature)
-                        .unwrap_or(Temperature::degrees(temperature::UNDERGROUND.into()))
-                }),
-                ice_until: crate::ice::tick_floor(now),
-                spawner: None,
-                frozen_at: None,
-                stored: None,
-            },
-            chunks: BTreeMap::new(),
-            anchor: None,
-            terrain,
             ground: template.ground.clone(),
-            ground_memory: BTreeMap::new(),
             start: template.player_start,
             lights: template.lights.clone(),
             altars: template.altars.clone(),
             flow: template.flow.clone(),
             objects: template.objects.clone(),
-            object_memory: BTreeMap::new(),
-            fires: BTreeMap::new(),
-            flashes: BTreeMap::new(),
             locks: template.locks.clone(),
-            wedged: BTreeMap::new(),
             chests: template.chests.clone(),
             statues: template.statues.clone(),
-            graves: BTreeMap::new(),
-            buried: BTreeMap::new(),
             secrets: template.secrets.clone(),
             hidden: template.hidden.clone(),
             // A hand-made level's places are read from its template in `Content`.
@@ -288,28 +278,12 @@ impl LevelState {
                 Some(_) => BTreeMap::new(),
                 None => template.places.clone(),
             },
-            hollows: BTreeSet::new(),
-            blood: BTreeMap::new(),
-            blood_memory: BTreeMap::new(),
-            scorch: BTreeMap::new(),
-            scorch_memory: BTreeMap::new(),
-            dug: BTreeMap::new(),
             rooms: template.rooms.clone(),
-            room_index: Default::default(),
-            risings: Vec::new(),
-            zones: Vec::new(),
-            zone_memory: BTreeMap::new(),
-            webs: BTreeMap::new(),
-            burning: BTreeMap::new(),
-            catching: BTreeMap::new(),
-            burn_due: BTreeSet::new(),
-            shops: Vec::new(),
             traps: template.traps.clone(),
-            trap_memory: BTreeMap::new(),
             ice,
-            snow_marks: BTreeMap::new(),
             below: template.below.as_deref().map(Ident::new),
             storey: template.storey,
+            ..Self::empty(record, terrain)
         };
         level.index_rooms();
         level
