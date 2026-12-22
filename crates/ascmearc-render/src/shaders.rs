@@ -36,6 +36,8 @@ const SHAPE: &str = include_str!("shape.wgsl");
 /// The glyphs' shadows, the sky's and the drop shadows: their profiles, and their quads into a
 /// buffer.
 const SKY_SHADOW: &str = include_str!("sky_shadow.wgsl");
+/// The kept picture, burning away.
+const PICTURE: &str = include_str!("picture.wgsl");
 /// The map console's burn mask, read by the console.
 const BURN: &str = include_str!("burn.wgsl");
 /// The animation curves the console and the free glyphs share (`wave`, `pulse`).
@@ -154,6 +156,11 @@ pub(super) fn tint() -> String {
     join(&[FRAME, FULLSCREEN, TINT])
 }
 
+/// The kept picture: `fullscreen` and `fragment`.
+pub(super) fn picture() -> String {
+    join(&[FRAME, FULLSCREEN, NOISE, PICTURE])
+}
+
 /// Bloom: `fullscreen`, and `bright`, `blur`, and `composite` (with the LOS mask, whose light
 /// flags are its group 2's).
 pub(super) fn bloom() -> String {
@@ -176,12 +183,12 @@ pub(crate) mod tests {
     use super::*;
     use ascmearc_engine::{
         BurnParams, ConsoleParams, EmitterRow, FreeGlyphParams, Frost, GRID_ANIMS, GlowParams,
-        GlyphLook, GridAnim, KindRow, ParticleDraw, ParticleParams, Tint,
+        GlyphLook, GridAnim, KindRow, ParticleDraw, ParticleParams, PictureParams, Tint,
     };
     use naga::valid::{Capabilities, ValidationFlags, Validator};
     use std::collections::BTreeSet;
 
-    fn modules() -> [(&'static str, String); 7] {
+    fn modules() -> [(&'static str, String); 8] {
         [
             ("console", console()),
             ("free_glyph", free_glyph()),
@@ -190,6 +197,7 @@ pub(crate) mod tests {
             ("bloom", bloom()),
             ("frost", frost()),
             ("particles", particles()),
+            ("picture", picture()),
         ]
     }
 
@@ -221,7 +229,7 @@ pub(crate) mod tests {
             let module = compile(name, &source);
             let wanted: &[&str] = match name {
                 "console" => &["fullscreen", "fragment", "sheen_vertex", "sheen_fragment"],
-                "tint" | "frost" => &["fullscreen", "fragment"],
+                "tint" | "frost" | "picture" => &["fullscreen", "fragment"],
                 "glow" => &["vertex", "halo", "glints"],
                 "bloom" => &[
                     "fullscreen",
@@ -260,7 +268,8 @@ pub(crate) mod tests {
     fn every_layout_entry_is_visible_to_the_stages_that_read_it() {
         use super::super::pipelines::{
             BLOOM_ENTRIES, CONSOLE_ENTRIES, FRAME_ENTRIES, FROST_ENTRIES, GLOW_ENTRIES,
-            GLYPHS_ENTRIES, HALO_ENTRIES, PARTICLES_ENTRIES, SIGHT_ENTRIES, TINT_ENTRIES,
+            GLYPHS_ENTRIES, HALO_ENTRIES, PARTICLES_ENTRIES, PICTURE_ENTRIES, SIGHT_ENTRIES,
+            TINT_ENTRIES,
         };
         use std::collections::BTreeMap;
         use wgpu::ShaderStages;
@@ -272,6 +281,7 @@ pub(crate) mod tests {
             ("bloom", BLOOM_ENTRIES),
             ("frost", FROST_ENTRIES),
             ("particles", PARTICLES_ENTRIES),
+            ("picture", PICTURE_ENTRIES),
         ];
         let visible = |entries: &[wgpu::BindGroupLayoutEntry]| {
             (entries.iter())
@@ -429,7 +439,7 @@ pub(crate) mod tests {
     /// added, dropped, or moved on one side alone fails here.
     #[test]
     fn the_uniforms_are_laid_out_as_their_structs() {
-        let [console, free_glyph, glow, tint, bloom, frost, particles] =
+        let [console, free_glyph, glow, tint, bloom, frost, particles, picture] =
             modules().map(|(name, source)| compile(name, &source));
         let none = Tint {
             clip: Default::default(),
@@ -488,6 +498,11 @@ pub(crate) mod tests {
                 &particles,
                 "Draw",
                 bytes::particle_draw(&ParticleDraw::default(), 0, 0),
+            ),
+            (
+                &picture,
+                "PictureParams",
+                bytes::picture(&PictureParams::default()),
             ),
             (&particles, "Kind", bytes::kind(&KindRow::default())),
             (

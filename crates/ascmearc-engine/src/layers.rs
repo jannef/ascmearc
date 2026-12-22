@@ -241,32 +241,41 @@ pub fn creature_byte(offset: [f32; 2]) -> u8 {
 /// out shades no pixel of the grid.
 pub const SOLID_MARGIN: u32 = 2;
 
-/// The map console's burn mask: the console burnt away pixel by pixel, in pieces
-/// finer than its cells, as paper burns. Off by default, and never on the UI console.
+/// The map console's burn mask: fire on the ground in a run, finer than the console's cells. Off by
+/// default, and never on the UI console. The field is a texel a cell of the map console
+/// ([`BurnField::map`]), each a [`MapTexel`] (a cell in the fire) or none. A pixel of a
+/// cell with none is drawn as the console draws it: the mask costs it one texture load.
+/// A pixel of a cell in the fire reads its moments (when it catches, when it burns out)
+/// between the four nearest texels' centres, puts each off either way by up to
+/// [`BurnParams::fray`] seconds by a noise of pieces [`BurnParams::grain`] pixels across
+/// (fixed to the level, [`BurnParams::level`], so they stay put as the map scrolls), and
+/// by its cell's look ([`BurnLook`]) and the time since them it is:
+/// - more than [`BurnParams::scorch`] seconds before it catches, the cell as it is;
+/// - within them, scorching: the cell's colours drawn toward the look's char (light, then
+///   heavy), the glyph sinking in, before the light; the look's hot colour times
+///   [`BurnParams::warmth`] given off at the very front (glowing past the light);
+/// - caught, until the cell's hold ([`MapTexel::hold`] after it caught: every pixel of
+///   it has), painted: its colours (glyph hidden) the look's `paint`, lit as the cell,
+///   giving off the look's `flame` (mottled by a still noise), the front hot and fading
+///   over [`BurnParams::flare`] seconds; then the paint thins to [`BurnParams::body`],
+///   each pixel at its own moment within [`BurnParams::settle`], and the console's own
+///   cell shows through (the client draws the burning terrain from the hold);
+/// - from `settle` before the cell's release ([`MapTexel::release`] before it burns out,
+///   never before its hold) painted again, fading in; from the release the client draws
+///   what the fire left; the flame gives way to [`BurnParams::embers`] of the hot colour
+///   over the `settle` before the pixel's own burn-out;
+/// - burnt out, that glow fading out over [`BurnParams::cooling`] seconds, over the paint
+///   until the cell's release (a front wider than a cell burns: the pixel lies dark), then
+///   over the console's cell, each pixel uncovered within `settle`.
 ///
-/// The client gives a field of texels over the framebuffer, each the moment its place catches
-/// fire and the colour shown there once it has burnt away. A pixel's moment is its texels'
-/// read between their centres (bilinear: the front moves smoothly from texel to texel), put
-/// off either way by up to [`BurnParams::fray`] seconds by a noise whose pieces are about
-/// [`BurnParams::grain`] pixels across, so the front is ragged within a texel. Each pixel then
-/// picks its own stage from the time since its moment:
-/// - more than [`BurnParams::scorch`] seconds before it, the cell as it is;
-/// - within them, scorching: the cell's lit colours times the [`BurnParams::tints`] (evenly
-///   along those seconds, read between), plus [`BurnParams::heat`] in their last quarter,
-///   its glyph sinking into its background;
-/// - for [`BurnParams::flame`] seconds from it, burning, and for [`BurnParams::cooling`]
-///   more, char: [`BurnParams::charcoal`] plus [`BurnParams::glow`] times a warmth that falls
-///   from 1 to [`BurnParams::embers`] while it burns and from there to 0 while it cools;
-/// - then ash: the char eases into the field's colour over [`BurnParams::ash`] seconds and
-///   crumbles away into it meanwhile, each pixel at its own moment within them (a second
-///   noise of the same pieces); after that, the field's colour (read between the centres).
-///
-/// Every stage after the scorching is drawn in place of the cell, glyph and all, unlit.
-/// Outside the field the console is drawn whole.
-///
-/// That is the death scene's mode, [`BurnMode::Scene`]. In [`BurnMode::Map`] the field
-/// is the map console's own cells, each a [`MapTexel`] or none, and it burns fire on the
-/// ground; [`BurnMode::Map`] has how.
+/// A look with `soot` above 0 is a cell that does not burn: it only scorches, stopping at
+/// `soot` of the way to the look's light char, with the front's heat passing over it.
+/// A cell with none counts, to the cells in the fire beside it, as the moments the client
+/// gave its texel (later than theirs), so a lone burning cell still catches all over.
+/// Between it (or a soot cell) and a burning cell the fire's edge wanders either side of
+/// the cells' line by up to [`BurnParams::edge`], a noise deciding where: the fire
+/// overhangs it there, and gives the burning cell's pixels to it elsewhere (they show it,
+/// until the burning cell's paint has gone), so the edge never follows the cells.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Burn {
     pub params: BurnParams,
@@ -274,59 +283,13 @@ pub struct Burn {
     pub field: Option<BurnField>,
 }
 
-/// How many scorching tints the burn mask takes ([`BurnParams::tints`]).
-pub const BURN_TINTS: usize = 5;
-
 /// The longest [`MapTexel::hold`] and [`MapTexel::release`], in seconds.
 pub const MAP_SPAN_MOST: f32 = 255.875;
 
-/// How many looks the map mode's table holds ([`BurnParams::looks`]).
+/// How many looks the burn mask's table holds ([`BurnParams::looks`]).
 pub const BURN_LOOKS: usize = 8;
 
-/// What the burn mask's field is, and so how it draws.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum BurnMode {
-    /// The death scene: [`Burn`] has how; the field's texels are [`BurnField::new`]'s.
-    #[default]
-    Scene,
-    /// Fire on the ground in a run: the field is a texel a cell of the map console
-    /// ([`BurnField::map`]), each a [`MapTexel`] (a cell in the fire) or none. A pixel of a
-    /// cell with none is drawn as the console draws it: the mask costs it one texture load.
-    /// A pixel of a cell in the fire reads its moments (when it catches, when it burns out)
-    /// between the four nearest texels' centres, puts each off either way by up to
-    /// [`BurnParams::fray`] seconds by a noise of pieces [`BurnParams::grain`] pixels across
-    /// (fixed to the level, [`BurnParams::level`], so they stay put as the map scrolls), and
-    /// by its cell's look ([`BurnLook`]) and the time since them it is:
-    /// - more than [`BurnParams::scorch`] seconds before it catches, the cell as it is;
-    /// - within them, scorching: the cell's colours drawn toward the look's char (light, then
-    ///   heavy), the glyph sinking in, before the light; the look's hot colour times
-    ///   [`BurnParams::warmth`] given off at the very front (glowing past the light);
-    /// - caught, until the cell's hold ([`MapTexel::hold`] after it caught: every pixel of
-    ///   it has), painted: its colours (glyph hidden) the look's `paint`, lit as the cell,
-    ///   giving off the look's `flame` (mottled by a still noise), the front hot and fading
-    ///   over [`BurnParams::flare`] seconds; then the paint thins to [`BurnParams::body`],
-    ///   each pixel at its own moment within [`BurnParams::settle`], and the console's own
-    ///   cell shows through (the client draws the burning terrain from the hold);
-    /// - from `settle` before the cell's release ([`MapTexel::release`] before it burns out,
-    ///   never before its hold) painted again, fading in; from the release the client draws
-    ///   what the fire left; the flame gives way to [`BurnParams::embers`] of the hot colour
-    ///   over the `settle` before the pixel's own burn-out;
-    /// - burnt out, that glow fading out over [`BurnParams::cooling`] seconds, over the paint
-    ///   until the cell's release (a front wider than a cell burns: the pixel lies dark), then
-    ///   over the console's cell, each pixel uncovered within `settle`.
-    ///
-    /// A look with `soot` above 0 is a cell that does not burn: it only scorches, stopping at
-    /// `soot` of the way to the look's light char, with the front's heat passing over it.
-    /// A cell with none counts, to the cells in the fire beside it, as the moments the client
-    /// gave its texel (later than theirs), so a lone burning cell still catches all over.
-    /// Between it (or a soot cell) and a burning cell the fire's edge wanders either side of
-    /// the cells' line by up to [`BurnParams::edge`], a noise deciding where: the fire
-    /// overhangs it there, and gives the burning cell's pixels to it elsewhere (they show it,
-    /// until the burning cell's paint has gone), so the edge never follows the cells.
-    Map,
-}
-
-/// One look of the map mode's table ([`BurnParams::looks`]), colours linear.
+/// One look of the burn mask's table ([`BurnParams::looks`]), colours linear.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct BurnLook {
     /// The char the scorching draws a cell toward: light at its start, heavy at the front.
@@ -347,7 +310,7 @@ pub struct BurnLook {
     pub glow: f32,
 }
 
-/// A cell of the map mode's field ([`BurnField::map`]). Moments in seconds on the field's
+/// A cell of the burn mask's field ([`BurnField::map`]). Moments in seconds on the field's
 /// clock ([`BurnParams::time`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct MapTexel {
@@ -382,59 +345,47 @@ pub struct BurnParams {
     pub fray: f32,
     /// How large the noise's pieces are, in pixels.
     pub grain: f32,
-    /// The stages: scorching before the moment; burning, char, and ash after it.
+    /// The seconds it scorches before the moment.
     pub scorch: f32,
-    pub flame: f32,
+    /// The share of the hot colour a cell glows with as it burns out (`embers`), fading over
+    /// `cooling` seconds.
     pub cooling: f32,
-    pub ash: f32,
-    /// The scorching's tints, the first at its start and the last at the moment: the first
-    /// `tint_count` of them (1 to [`BURN_TINTS`]; 0 reads as 1).
-    pub tints: [[f32; 3]; BURN_TINTS],
-    pub tint_count: u32,
-    /// Added to the scorching's tint at the very front.
-    pub heat: [f32; 3],
-    /// The char, the glow added to it at the flames' hottest, and the share of the glow left
-    /// as the flames go out ([`BurnMode::Map`]: the share of the hot colour a cell glows with
-    /// as it burns out, fading over `cooling`).
-    pub charcoal: [f32; 3],
-    pub glow: [f32; 3],
     pub embers: f32,
-    /// What the field is.
-    pub mode: BurnMode,
-    /// [`BurnMode::Map`]: the level position of texel (0, 0), which the noise is fixed to.
+    /// The level position of texel (0, 0), which the noise is fixed to.
     pub level: [i32; 2],
-    /// [`BurnMode::Map`]: the seconds the paint takes to fade at a cell's hold and release,
-    /// the front's heat behind it, and how much of the look's hot colour the front gives off.
+    /// The seconds the paint takes to fade at a cell's hold and release, the front's heat behind
+    /// it, and how much of the look's hot colour the front gives off.
     pub settle: f32,
     pub flare: f32,
     pub warmth: f32,
-    /// [`BurnMode::Map`]: how far, in texels, the fire's edge wanders either side of the line
-    /// between a burning cell and one beside it (outside the fire, or soot), by a noise.
+    /// How far, in texels, the fire's edge wanders either side of the line between a burning cell
+    /// and one beside it (outside the fire, or soot), by a noise.
     pub edge: f32,
-    /// [`BurnMode::Map`]: how much of the paint (and its flame) stays over a cell between its
-    /// hold and its release, the console's burning cell showing through the rest.
+    /// How much of the paint (and its flame) stays over a cell between its hold and its release,
+    /// the console's burning cell showing through the rest.
     pub body: f32,
-    /// [`BurnMode::Map`]: the most later than its own cell's that a pixel's burn-out is read
-    /// from a neighbour that burns out later, in seconds (0: none later).
+    /// The most later than its own cell's that a pixel's burn-out is read from a neighbour that
+    /// burns out later, in seconds (0: none later).
     pub apart: f32,
-    /// [`BurnMode::Map`]: the looks a texel names.
+    /// The looks a texel names.
     pub looks: [BurnLook; BURN_LOOKS],
 }
 
-/// The burn mask's field: one texture of `Rgba32Float` texels.
+/// The field of the burn mask, or of a [`Picture`](super::Picture): one texture of `Rgba32Float`
+/// texels.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct BurnField {
     /// Columns and rows, each at least 1.
     pub size: [u32; 2],
-    /// As native-endian bytes (16 a texel), row-major: the linear red, green, and blue shown
-    /// once the place has burnt away, and the moment it catches, in seconds.
+    /// As native-endian bytes (16 a texel), row-major: four numbers each
+    /// ([`BurnField::map`]'s, or [`BurnField::paper`]'s).
     pub texels: Vec<u8>,
 }
 
 impl BurnField {
-    /// A field of `size` texels from each one's colour once burnt away and its moment,
-    /// row-major.
-    pub fn new(size: [u32; 2], texels: impl IntoIterator<Item = ([f32; 3], f32)>) -> Self {
+    /// A [`Picture`](super::Picture)'s field of `size` texels, row-major: each the linear colour
+    /// of the paper there, and the moment it catches, in seconds.
+    pub fn paper(size: [u32; 2], texels: impl IntoIterator<Item = ([f32; 3], f32)>) -> Self {
         let texels = (texels.into_iter())
             .flat_map(|([r, g, b], at)| [r, g, b, at])
             .flat_map(|v| v.to_ne_bytes())
@@ -442,8 +393,7 @@ impl BurnField {
         Self { size, texels }
     }
 
-    /// The map mode's field ([`BurnMode::Map`]) of `size` texels, row-major: a texel's red and
-    /// green are its moments, blue its look plus 1 (0: none, -1: none but beside the fire),
+    /// The burn mask's field of `size` texels, row-major: a texel's red and green are its moments, blue its look plus 1 (0: none, -1: none but beside the fire),
     /// alpha its hold and release in eighths of a second, `hold + 2048 × release`.
     pub fn map(size: [u32; 2], texels: impl IntoIterator<Item = MapTexel>) -> Self {
         let texels = (texels.into_iter())

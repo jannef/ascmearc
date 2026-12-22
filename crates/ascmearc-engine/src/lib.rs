@@ -15,6 +15,7 @@ pub mod frame;
 pub mod input;
 pub mod layers;
 pub mod particles;
+pub mod picture;
 pub mod quads;
 
 pub use audio::{
@@ -28,14 +29,14 @@ pub use frame::{
 };
 pub use input::{ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{
-    Atlas, BURN_LOOKS, BURN_TINTS, Bitmap, Burn, BurnField, BurnLook, BurnMode, BurnParams,
-    CAST_DROP, CAST_JOIN, Cells, CloudShadows, Console, ConsoleParams, CreatureShadows,
-    FIELD_LIGHT_SCALE, Flicker, GRID_ANIMS, GROUND_PROFILES, GridAnim, GridAnims, HIDDEN, Light,
-    LightCells, LightEase, LightMode, LightParams, MAP_SPAN_MOST, MAX_LIGHTS, MapTexel, PointLight,
-    SDF_EDGE, SDF_RANGE, SHEEN_LOOK, SOLID_MARGIN, SkyShadow, Solid, TILTED_ALPHA, air_word,
-    creature_byte, field_light_bytes,
+    Atlas, BURN_LOOKS, Bitmap, Burn, BurnField, BurnLook, BurnParams, CAST_DROP, CAST_JOIN, Cells,
+    CloudShadows, Console, ConsoleParams, CreatureShadows, FIELD_LIGHT_SCALE, Flicker, GRID_ANIMS,
+    GROUND_PROFILES, GridAnim, GridAnims, HIDDEN, Light, LightCells, LightEase, LightMode,
+    LightParams, MAP_SPAN_MOST, MAX_LIGHTS, MapTexel, PointLight, SDF_EDGE, SDF_RANGE, SHEEN_LOOK,
+    SOLID_MARGIN, SkyShadow, Solid, TILTED_ALPHA, air_word, creature_byte, field_light_bytes,
 };
 pub use particles::{CellMask, EmitterRow, KindRow, ParticleDraw, ParticleParams, Particles};
+pub use picture::{PICTURE_TINTS, Picture, PictureParams};
 pub use quads::{
     CURVE_PULSE, CURVE_STILL, CURVE_WAVE, FreeGlyphParams, FreeGlyphs, GLYPH_BREATH, GLYPH_CRISP,
     GLYPH_CYCLE, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT, GLYPH_LOOKS, GLYPH_MORPH, GLYPH_SHAPED,

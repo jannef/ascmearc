@@ -54,9 +54,11 @@ pub(super) enum Layer {
     Glints,
     Particles,
     Tint,
+    /// The kept picture (`picture.rs`).
+    Picture,
 }
 
-const LAYERS: [Layer; 7] = [
+const LAYERS: [Layer; 8] = [
     Layer::Console,
     Layer::Sheens,
     Layer::Glyphs,
@@ -64,6 +66,7 @@ const LAYERS: [Layer; 7] = [
     Layer::Glints,
     Layer::Particles,
     Layer::Tint,
+    Layer::Picture,
 ];
 /// In the order the pipelines are made, which counts ([`Pipelines::new`]).
 const LIGHTS: [LightMode; 3] = [LightMode::Basic, LightMode::Dynamic, LightMode::Flat];
@@ -80,6 +83,7 @@ pub(super) struct Pipelines {
     pub glow_layout: BindGroupLayout,
     pub particles_layout: BindGroupLayout,
     pub tint_layout: BindGroupLayout,
+    pub picture_layout: BindGroupLayout,
     pub bloom_layout: BindGroupLayout,
     pub halo_layout: BindGroupLayout,
     /// Bloom's screen pass's third group: the LOS mask (`sight.wgsl`).
@@ -343,6 +347,10 @@ pub(super) const COMPOSE_ENTRIES: &[BindGroupLayoutEntry] = &[
 /// `tint.wgsl`.
 pub(super) const TINT_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F)];
 
+/// `picture.wgsl`.
+pub(super) const PICTURE_ENTRIES: &[BindGroupLayoutEntry] =
+    &[uniform(0, F), filtered(1, F), sampler(2, F), texels(3, F)];
+
 /// `bloom.wgsl`.
 pub(super) const BLOOM_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, FC),
@@ -496,6 +504,7 @@ struct SceneModules {
     glow: wgpu::ShaderModule,
     particles: wgpu::ShaderModule,
     tint: wgpu::ShaderModule,
+    picture: wgpu::ShaderModule,
 }
 
 /// The vertex buffer of a layer of instances, `stride` bytes each.
@@ -531,6 +540,7 @@ impl Pipelines {
         let glow_layout = layout("glow", GLOW_ENTRIES);
         let particles_layout = layout("particles", PARTICLES_ENTRIES);
         let tint_layout = layout("tint", TINT_ENTRIES);
+        let picture_layout = layout("picture", PICTURE_ENTRIES);
         let bloom_layout = layout("bloom", BLOOM_ENTRIES);
         let halo_layout = layout("halo", HALO_ENTRIES);
         let sight_layout = layout("sight", SIGHT_ENTRIES);
@@ -554,6 +564,7 @@ impl Pipelines {
             glow: module("glow", shaders::glow()),
             particles: module("particles", shaders::particles()),
             tint: module("tint", shaders::tint()),
+            picture: module("picture", shaders::picture()),
         };
         let bloom = module("bloom", shaders::bloom());
         let frost = module("frost", shaders::frost());
@@ -668,6 +679,7 @@ impl Pipelines {
             glow_layout,
             particles_layout,
             tint_layout,
+            picture_layout,
             bloom_layout,
             halo_layout,
             sight_layout,
@@ -719,6 +731,7 @@ impl Pipelines {
                 cover("particles", &self.particles_layout, &m.particles).quads(quads, None)
             }
             Layer::Tint => cover("tint", &self.tint_layout, &m.tint),
+            Layer::Picture => cover("picture", &self.picture_layout, &m.picture),
         };
         let constants: &[(&str, f64)] = match light {
             LightMode::Flat => &[("FLAT_LIGHT", 1.0)],
@@ -770,8 +783,9 @@ mod tests {
         };
         assert_eq!(built(&renderer), 0);
         // Into each of the two targets: the console in the three lights, the highlights, the free
-        // glyphs, and the particles in two, and the halos, the glints, and the tint in one.
-        let all = 2 * (3 + 3 * 2 + 3);
+        // glyphs, and the particles in two, and the halos, the glints, the tint, and the kept
+        // picture in one.
+        let all = 2 * (3 + 3 * 2 + 4);
         renderer.take(&mut frame());
         drawn(&gpu, &mut renderer, [16; 2]);
         let first = built(&renderer);

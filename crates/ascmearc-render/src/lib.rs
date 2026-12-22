@@ -28,6 +28,9 @@
 //! asks, the most the adapter offers that is no more ([`Renderer::info`]); its target and pipelines
 //! are made anew when that changes (`pipelines.rs`, `Pipelines::resample`).
 //!
+//! **A kept picture** ([`Frame::keep`], `picture.rs`) is the screen before the frosts; the frames that
+//! show it draw it between the free glyphs' two parts.
+//!
 //! **A lost device** loses everything here: the host makes both anew and asks the client for a
 //! whole frame ([`Gpu::lost`]).
 
@@ -55,6 +58,9 @@ mod look_tests;
 #[cfg(test)]
 mod particle_tests;
 mod particles;
+mod picture;
+#[cfg(test)]
+mod picture_tests;
 mod pipelines;
 mod screen;
 mod shaders;
@@ -87,6 +93,7 @@ use exposure_watch::ExposureWatch;
 use fill_probe::FillProbe;
 use frost::Frosts;
 use particles::ParticleLayer;
+use picture::Kept;
 use pipelines::{Layer, Pipelines};
 use screen::Screen;
 use solid::SolidField;
@@ -206,6 +213,9 @@ pub struct Renderer {
     /// changes; the frosts' targets, made when a frame first has a frost and again with it.
     screen: Option<Screen>,
     frosts: Option<Frosts>,
+    /// The next frame drawn keeps its picture ([`Frame::keep`]), and the one kept.
+    keep: bool,
+    kept: Option<Kept>,
     /// The warp's scene and screen pass without bloom, made when a frame first has a warp and
     /// no bloom, and again when the size changes.
     warped: Option<Warped>,
@@ -446,6 +456,8 @@ impl Renderer {
             exposure_watch: ExposureWatch::new(gpu),
             screen: None,
             frosts: None,
+            keep: false,
+            kept: None,
             warped: None,
             output,
             samples: None,
@@ -546,6 +558,15 @@ impl Renderer {
         }
         if made {
             self.groups = None;
+        }
+
+        self.keep = frame.keep;
+        if let Some(picture) = &mut frame.picture {
+            // None kept (the graphics were lost): bare paper.
+            let kept = self.kept.get_or_insert_with(|| Kept::new(gpu, [1, 1]));
+            kept.take(gpu, &self.pipelines, &self.sampler, picture);
+        } else {
+            self.kept = None;
         }
 
         self.post = std::mem::take(&mut frame.post);
@@ -756,7 +777,7 @@ impl Renderer {
             warped.write(&self.gpu, warp);
         }
         let warped = self.warped.as_ref().filter(|_| bloom.is_none()).zip(warp);
-        let screened = bloom.is_some() || frosted || warped.is_some();
+        let screened = bloom.is_some() || frosted || warped.is_some() || self.keep;
         if screened && self.screen.as_ref().is_none_or(|s| s.size() != size) {
             let screen = Screen::new(&self.gpu, &self.pipelines, &self.sampler, size);
             self.screen = Some(screen);
@@ -825,10 +846,19 @@ impl Renderer {
             let glyphs = &groups.glyphs;
             let instances = (&self.glyph_instances, bytes::GLYPH_INSTANCE);
             let (specks, split) = (&groups.particles, self.glyph_split);
-            (self.particles).draw(&mut pass, particle, specks, false);
-            quads(&mut pass, glyph, glyphs, instances, 0..split);
-            (self.particles).draw(&mut pass, particle, specks, true);
-            quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
+            if let Some(picture) = self.kept.as_ref().and_then(|k| k.group.as_ref()) {
+                // The kept picture between the two parts, each with its particles over it.
+                quads(&mut pass, glyph, glyphs, instances, 0..split);
+                (self.particles).draw(&mut pass, particle, specks, false);
+                cover(&mut pass, pipeline(Layer::Picture), picture);
+                quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
+                (self.particles).draw(&mut pass, particle, specks, true);
+            } else {
+                (self.particles).draw(&mut pass, particle, specks, false);
+                quads(&mut pass, glyph, glyphs, instances, 0..split);
+                (self.particles).draw(&mut pass, particle, specks, true);
+                quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
+            }
             quads(&mut pass, pipeline(Layer::Glints), glow, glows, 0..u32::MAX);
             for (_, tint) in self.tints.iter().take(self.post.tints.len()) {
                 cover(&mut pass, pipeline(Layer::Tint), tint);
@@ -845,6 +875,14 @@ impl Renderer {
                 self.exposure_watch.copy(&mut encoder, bloom.exposure());
             } else if let Some((warped, _)) = warped {
                 warped.run(pipelines, &mut encoder, frame, &screen.view, &groups.sight);
+            }
+            if std::mem::take(&mut self.keep) {
+                let kept = Kept::new(&self.gpu, size);
+                let (from, to) = (screen.view.texture(), &kept.texture);
+                encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), to.size());
+                self.kept = Some(kept);
+                // The exposure is in the picture: the next frame's starts anew.
+                self.drawn = None;
             }
             if let Some(frosts) = self.frosts.as_mut().filter(|_| frosted) {
                 frosts.run(

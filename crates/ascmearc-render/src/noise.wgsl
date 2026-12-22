@@ -61,3 +61,11 @@ const GROUND_TURN: mat2x2<f32> = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
 fn fine_noise(at: vec2<f32>) -> f32 {
     return level_noise(transpose(GROUND_TURN) * at / GROUND_FINE + 51.0);
 }
+
+// Three octaves of `level_noise`, 0 to 1: pieces of about one unit, with smaller bites out of
+// their edges.
+fn burn_noise(p: vec2<f32>) -> f32 {
+    return 0.5 * level_noise(p)
+        + 0.3 * level_noise(p * 2.03 + vec2(17.1, 5.3))
+        + 0.2 * level_noise(p * 4.07 + vec2(41.3, 29.9));
+}

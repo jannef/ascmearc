@@ -14,7 +14,7 @@ use std::time::Instant;
 /// Which of its frames a run with no window draws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Draw {
-    /// Only the one that asks for a capture: nobody sees the others.
+    /// Only the ones that ask for a capture or to keep their picture: nobody sees the others.
     Captured,
     /// Every one, as a window would: for measuring what a frame costs (`cargo xtask
     /// bench-frames`). The picture is the same.
@@ -80,6 +80,8 @@ fn drive(
             tracing::debug!("saved {}", capture.path.display());
         } else if let Some(target) = &unseen {
             renderer.draw(target.view(), target.size());
+        } else if frame.keep {
+            renderer.draw(Offscreen::new(&gpu, size).view(), size);
         }
         // Sends what the frame uploaded with it when it was not drawn (wgpu keeps an upload
         // until a submission takes it), then waits for the turn before's work, so that no

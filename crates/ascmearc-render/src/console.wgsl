@@ -1,6 +1,6 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
 // `lighting.wgsl`, `sight.wgsl` (the LOS mask), `air.wgsl`, `atlas.wgsl`, `shape.wgsl`,
-// `burn.wgsl` (the map's burn mask: the death scene's, and fire on the ground's), `anim.wgsl` (the
+// `burn.wgsl` (the map's burn mask: fire on the ground), `anim.wgsl` (the
 // curves it shares with the free glyphs: `PI`, `TAU`, `wave_offset`), and `noise.wgsl` are joined
 // before it.
 //
@@ -355,12 +355,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if any(px < vec2(0.0)) || any(px >= grid_px) {
         return vec4(0.0);
     }
-    // Where the map burns (`burn.wgsl`; never on the UI): what shows there instead, or how the
-    // cell scorches.
+    // How the map burns there (`burn.wgsl`; never on the UI).
     let burning = burn_stage(frag);
-    if burning.mode == BURN_SHOW {
-        return vec4(burning.color, 1.0);
-    }
     let cell = vec2<i32>(floor(px / params.cell_size));
     let local = px - vec2<f32>(cell) * params.cell_size;
     // The LOS mask (`sight.wgsl`): a cell out of sight takes neither haze nor glow.
@@ -436,7 +432,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             coverage = coverage_at(index, glyph_local, hazed, blur);
         }
     }
-    // The map's fire (`burn_map`): the cell drawn toward the fire's colour, before the light.
+    // The map's fire (`burn.wgsl`): the cell drawn toward the fire's colour, before the light.
     if burning.mode == BURN_PAINT {
         fg = mix(fg, burning.color, burning.amount);
         bg = vec4(mix(bg.rgb, burning.color, burning.amount), bg.a);
@@ -541,11 +537,6 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         fg *= keep;
         bg = vec4(bg.rgb * keep, bg.a);
     }
-    if burning.mode == BURN_TINT {
-        fg *= burning.color;
-        bg = vec4(bg.rgb * burning.color, bg.a);
-        coverage *= burning.ink;
-    }
     // Effects: lit colors stay within display range, so bright light alone never blooms; then
     // glowing glyphs (not their backgrounds) go past 1, and bloom puts a halo around them.
     if params.glow_gain > 0.0 {
@@ -582,7 +573,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 // glyph's moved, a cycling one's frame; none on flowing water); the fragment stage paints them
 // over the glyph's ink (`sheen_amount`, blurred as the glyph is by depth), and on a very shiny
 // object (`TILTED_ALPHA`; `look.star_from`: steel faintly, gold, gems) their star glints over
-// the background too. None where the map has burnt away (`burn.wgsl`).
+// the background too.
 struct SheenOutput {
     @builtin(position) position: vec4<f32>,
     // The pixel's place in the glyph's cell, less the wave's offset.
@@ -671,12 +662,9 @@ fn sheen_fragment(in: SheenOutput) -> @location(0) vec4<f32> {
     if any(frag < params.clip_min) || any(frag >= params.clip_max) {
         return vec4(0.0);
     }
-    // Where the map burns (`burn.wgsl`), the highlights go with its ink: none where it has
-    // burnt away, less as it chars or catches.
+    // Where the map burns (`burn.wgsl`), the highlights go with its ink: less as it chars or
+    // catches.
     let burning = burn_stage(frag);
-    if burning.mode == BURN_SHOW {
-        return vec4(0.0);
-    }
     let amount = sheen_amount(in.local, array(in.spots0, in.spots1), i32(in.gleam.z), in.light.w, in.gleam.xy);
     let coverage = coverage_at(in.glyph, in.local, in.moved > 0.0, in.gleam.w);
     // The ink with its highlight, and over it the star, as bright as a highlight gets.

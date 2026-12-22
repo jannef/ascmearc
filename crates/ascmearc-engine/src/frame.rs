@@ -2,7 +2,8 @@
 //!
 //! The layers, bottom to top: [`Frame::map`] (lit by [`Frame::light`], burnt away by
 //! [`Frame::burn`]), the glow's halos ([`Frame::glow`]), the particles ([`Frame::particles`])
-//! about the free glyphs ([`Frame::glyphs`]), the glow's glints, the tints ([`Post::tints`]),
+//! about the free glyphs ([`Frame::glyphs`]) and the kept picture ([`Frame::picture`]), the
+//! glow's glints, the tints ([`Post::tints`]),
 //! the frosts ([`Post::frosts`]), and [`Frame::ui`]; bloom over all but the frosts and the UI
 //! ([`Post::bloom`]), and the warp ([`Post::warp`]) with it.
 //!
@@ -12,6 +13,7 @@
 
 use super::layers::{Atlas, Burn, Console, GridAnims, Light, LightParams, Solid};
 use super::particles::Particles;
+use super::picture::Picture;
 use super::quads::{FreeGlyphs, Glow};
 use std::path::PathBuf;
 
@@ -35,11 +37,19 @@ pub struct Frame {
     pub solid: Option<Solid>,
     /// The map console's burn mask: off unless the client turns it on.
     pub burn: Burn,
+    /// Asks the renderer to keep a picture of the scene as this frame draws it, with its halos
+    /// and warp but without the frosts and the UI, for the next frame's [`Frame::picture`]. A host
+    /// with no window draws such a frame too.
+    pub keep: bool,
+    /// The kept picture over the scene, burning away. The renderer frees it with the first frame
+    /// that has none.
+    pub picture: Option<Picture>,
     /// The glow: the glowing glyphs' halos over the map, and their glints over
     /// [`Frame::glyphs`].
     pub glow: Glow,
     /// The particles: over the glow's halos, about the free glyphs' first part (those of the
-    /// layer `under` beneath it, those of `over` above it).
+    /// layer `under` beneath it, those of `over` above it). With a [`Frame::picture`] the order is
+    /// the first part, `under`, the picture, the rest of the glyphs, `over`.
     pub particles: Particles,
     /// The free glyphs: over the map and the glow's halos, under the tint.
     pub glyphs: FreeGlyphs,
