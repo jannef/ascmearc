@@ -1772,6 +1772,12 @@ impl World {
         self.counts.said += 1;
     }
 
+    /// Says `why` the player's action is refused: it takes no time.
+    fn refuse(&mut self, why: impl Into<Msg>) -> Spent {
+        self.say(why);
+        Spent::Nothing
+    }
+
     /// Logs a message that does not stop a rest; logged during a long action, the message line
     /// passes over it ([`crate::lang::Entry::passing`]).
     fn note(&mut self, msg: impl Into<Msg>) {

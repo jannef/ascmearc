@@ -11,6 +11,7 @@ use crate::stats::{Stat, Stats};
 use crate::test_support::{
     Rolled, builtin as content, draws, last_text as last, rig_blow, rig_level, scene,
 };
+use super::shop::pushed_back;
 use crate::world::*;
 
 /// The shop's door, the cell inside it, and where Grimbold stands.
@@ -436,13 +437,22 @@ fn walking_out_of_the_door_owing_is_turned_back_one_step() {
 }
 
 #[test]
-fn turned_back_from_a_diagonal_step_lands_on_the_nearest_free_cell() {
-    // Diagonally out of the door from the south corner: the way back is the wall, so onto the
-    // nearest free cell (the first in row order), beside the door.
-    let mut w = holding(DAGGER);
-    apply(&mut w, "goto:54,15 move:NW");
-    assert_eq!(w.player_pos(), FRONT);
-    assert_eq!(last(&w), "Grimbold steps into your way: you haven't paid.");
+fn a_debtor_is_pushed_the_other_way_else_to_the_nearest_free_cell_else_nowhere() {
+    // A floor of three by three, the door west of its middle row.
+    let corners = (Pos::new(1, 1), Pos::new(3, 3));
+    let door = Pos::new(0, 2);
+    let all: &[Pos] = &[];
+    for (from, taken, land) in [
+        (Pos::new(1, 2), all, Pos::new(2, 2)),
+        // The other way is a wall, or taken: the first in row order of the nearest.
+        (Pos::new(1, 3), all, Pos::new(1, 2)),
+        (Pos::new(1, 2), &[Pos::new(2, 2)], Pos::new(1, 1)),
+    ] {
+        let free = |p: Pos| !taken.contains(&p);
+        assert_eq!(pushed_back(corners, (from, door), free), land, "{from:?}");
+    }
+    let here = Pos::new(1, 2);
+    assert_eq!(pushed_back(corners, (here, door), |_| false), here);
 }
 
 #[test]
