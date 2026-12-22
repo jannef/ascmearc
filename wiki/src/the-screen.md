@@ -45,9 +45,9 @@ the status bar has no room for.
 
 The message line shows this turn's messages: everything said since you last acted, one after
 another, wrapped at the ends of words. Rows they leave free show earlier messages, each
-starting on a row of its own; one too long for the rows left is not shown. Those from before the last
-turn are dimmed. A message repeated in a row is shown once with a count,
-as in `You open the door. (×2)`.
+starting on a row of its own; one too long for the rows left is not shown (with nothing newer
+on the line, its end is). Those from before the last turn are dimmed. A message repeated in a
+row is shown once with a count, as in `You open the door. (×2)`.
 
 When a turn says more than the two rows hold, the line shows what fits, then `--more--`, and
 waits. `Space` or `Enter` shows the rest, a page at a time, and `Esc` skips the rest of this turn's
