@@ -110,11 +110,9 @@ impl TalentsScreen {
             screen.items.push(Item {
                 name: label(content.talent_arg(talent.id, talent.choice.as_deref())),
                 from,
-                description: crate::ui::text::data_line(
-                    ascmearc_core::content::data_line::description(
-                        "talent",
-                        &content.talents().get(talent.id).id,
-                    ),
+                description: super::text::description(
+                    "talent",
+                    &content.talents().get(talent.id).id,
                 ),
                 needs: Vec::new(),
                 own: true,
@@ -143,11 +141,9 @@ impl TalentsScreen {
             screen.items.push(Item {
                 name: label(content.talent_phrase(talent.id)),
                 from: None,
-                description: crate::ui::text::data_line(
-                    ascmearc_core::content::data_line::description(
-                        "talent",
-                        &content.talents().get(talent.id).id,
-                    ),
+                description: super::text::description(
+                    "talent",
+                    &content.talents().get(talent.id).id,
                 ),
                 needs: talent.needs,
                 own: false,
@@ -246,10 +242,7 @@ fn draw_needs(console: &mut Console, x: i32, y: i32, needs: &[NeedView], panel: 
     let end = panel.x + panel.w - 2;
     let mut at = x;
     let mut print = |console: &mut Console, text: &str, color: Rgb| {
-        let room = (end - at).max(0) as usize;
-        let shown: String = text.chars().take(room).collect();
-        console.print(at, y, &shown, color);
-        at += shown.chars().count() as i32;
+        at += console.print_in(at, y, text, color, end - at);
     };
     print(console, &format!("{} ", ui(T::NEEDS)), TEXT_DIM);
     if needs.is_empty() {

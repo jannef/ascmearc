@@ -10,14 +10,6 @@
 [aged]
 text = "aged {age:bare},"
 
-# The footer: `confirm`, the key that leaves.
-[footer]
-text = "{confirm:bare} or Esc  main menu"
-
-# `level`, the experience level reached.
-[level]
-text = "You had reached level {level:bare}."
-
 # The heading of a loss.
 [loss]
 text = "Your road ends"
@@ -33,26 +25,6 @@ text = "Nothing has ended."
 [race_class]
 text = "{race:a}, {class:a},"
 
-[remembered]
-text = "Remembered in the graveyard."
-
-[run_over]
-text = "Your run is over; its save is gone."
-
-# `score`, the run's score.
-[score]
-text = "Score: {score:bare}."
-
-# `n`, the turns the run lasted.
-[turns]
-by = "n.number"
-one = "after 1 turn."
-other = "after {n:bare} turns."
-
 # The heading of a victory.
 [victory]
 text = "Victory"
-
-# `date` and `time`, when the run ended.
-[when]
-text = "on {date:bare}, at {time:bare},"

@@ -5,9 +5,11 @@
 //! time, a gather picks its fungus over for good (a level's fungus gives as many finds as it has
 //! cells), Herbalism is marked, and replays verify.
 
+use super::gather::herbs_found;
 use crate::ability::{Ability, Source, Unavailable};
 use crate::action::parse_actions;
 use crate::replay::Replay;
+use crate::rng::Rng;
 use crate::skills::{SkillId, Trained};
 use crate::test_support::{last_text as last_message, scene, times_said};
 use crate::world::*;
@@ -177,6 +179,27 @@ fn the_untrained_are_refused_and_the_trained_find_more() {
         train(&mut w, Some(100));
         w.apply(&Action::Gather(Dir::NE));
         assert!((3..=4).contains(&herbs(&w)), "seed {seed}: {}", herbs(&w));
+    }
+}
+
+#[test]
+fn each_step_of_the_skill_finds_one_herb_more() {
+    let content = world(1, false, false).content.clone();
+    let rules = content.herbs();
+    for seed in 0..20 {
+        let found = |value: u16| {
+            let stacks = herbs_found(rules, value, 1, &mut Rng::stream(seed, "herbs"));
+            let mut kinds: Vec<_> = stacks.iter().map(|s| s.object).collect();
+            kinds.sort();
+            kinds.dedup();
+            assert_eq!(kinds.len(), stacks.len(), "a stack a kind");
+            stacks.iter().map(|s| s.count).sum::<u32>()
+        };
+        let step = rules.value_per_count;
+        let untaught = found(0);
+        assert!(untaught >= 1, "seed {seed}");
+        assert_eq!(found(step - 1), untaught, "seed {seed}");
+        assert_eq!(found(3 * step), untaught + 3, "seed {seed}");
     }
 }
 

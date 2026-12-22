@@ -172,15 +172,7 @@ fn the_player_perceives_only_their_own_trained_skills() {
     let own: Vec<Ability> = (w.perception().abilities().into_iter())
         .map(|a| a.ability)
         .collect();
-    assert_eq!(
-        own,
-        [
-            Ability::Pray,
-            Ability::PickLock,
-            Ability::Salvage,
-            Ability::ShieldBash
-        ]
-    );
+    assert_eq!(own, [Ability::Pray, Ability::PickLock, Ability::Salvage]);
     // A creature's skills are never perceived: the arena's shaman has some, the player none of
     // its.
     let arena = crate::test_support::world("arena");

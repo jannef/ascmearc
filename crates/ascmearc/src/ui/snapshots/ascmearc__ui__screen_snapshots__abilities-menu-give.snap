@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Brūn, your hound, pads at your heel.
- Wished for: a bone ┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
+ Wished for: a bone ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -18,12 +18,11 @@ expression: shown
                     │   h  Mark               at a place you see               │
                     │   i  Salvage            on something you carry           │
                     │   j  Make do and mend   nothing to mend                  │
-                    │ Weapon skills                                            │
-                    │   k  Shield bash        you hold no shield               │
                     │ Allies                                                   │
-                    │   l  Come to heel                                        │
-                    │   m  Hold here                                           │
-                    │   n  Set on             at a place you see               │
+                    │   k  Come to heel                                        │
+                    │   l  Hold here                                           │
+                    │   m  Set on             at a place you see               │
+                    │   n  Give               on something you carry           │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -31,5 +30,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-n or Enter use   > < page   Esc close                  │
+                    │ a-n or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

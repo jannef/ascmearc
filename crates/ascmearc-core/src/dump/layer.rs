@@ -68,8 +68,8 @@ pub enum Layer {
     /// (`Skill focus (stealth)`, `Weapon focus (long blades)`).
     Talents,
     /// Not a map: the player's abilities in the abilities menu's order, one a line with its
-    /// source and what it asks for, or why it cannot be used now (`Shield bash (weapon skill):
-    /// a direction`, `Steal (skill): not usable yet`).
+    /// source and what it asks for, or why it cannot be used now (`Pick lock (skill): a
+    /// direction`, `Steal (skill): not usable yet`).
     Abilities,
     /// Not a map: every profession's recipes as its screen lists them for the player
     /// (`world/crafting/craft.rs`), a `Metalcraft:` line per profession they have, then one a line

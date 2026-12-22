@@ -77,7 +77,7 @@ impl Item {
         console.print(x, y, &self.glyph.to_string(), self.fg);
         let weight = format_weight(self.weight);
         let weight_x = right - weight.chars().count() as i32;
-        let room = (weight_x - x - 3).max(0) as usize;
+        let room = weight_x - x - 3;
         let name = match text.note {
             Some((note, args)) => {
                 let mut args = args.to_vec();
@@ -86,13 +86,8 @@ impl Item {
             }
             None => self.name.clone(),
         };
-        let name: String = name.chars().take(room).collect();
-        console.print(
-            x + 2,
-            y,
-            &name,
-            rarity_color(self.rarity, self.cursed, text.color),
-        );
+        let color = rarity_color(self.rarity, self.cursed, text.color);
+        console.print_in(x + 2, y, &name, color, room);
         if weighed {
             console.print(weight_x, y, &weight, TEXT_DIM);
         }

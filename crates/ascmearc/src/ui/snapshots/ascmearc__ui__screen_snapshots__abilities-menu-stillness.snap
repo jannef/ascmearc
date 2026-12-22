@@ -3,7 +3,8 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Sworn foe (fiend).
- You learn Hardy.   ┌─ Abilities ──────────────────────────────────────────────┐
+ You learn Hardy.
+                    ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -20,8 +21,6 @@ expression: shown
                     │   i  Heal               nothing to treat                 │
                     │   j  Forage             not usable here                  │
                     │   k  Salvage            on something you carry           │
-                    │ Weapon skills                                            │
-                    │   l  Shield bash        you hold no shield               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -29,5 +28,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-l or Enter use   Esc close                             │
+                    │ a-k or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

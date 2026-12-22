@@ -6,9 +6,9 @@
 # deploy happens only with the `publish_pages` input). This is the only
 # workflow that uses macOS and Windows runners: CI runs on Linux, and macOS is checked locally.
 #
-# Caches (#1575): a cache saved on a tag can only be restored by that same tag, so a tag run
-# never saves one. It restores the caches of main, which the weekly scheduled run keeps warm
-# (it builds and uploads the archives as a manual run does, and publishes nothing).
+# The weekly scheduled run tests the release build: it builds and uploads the archives as a manual
+# run does, and publishes nothing. No caches: they would have to last from one week's run to the
+# next, and the repository's 10 GB are used up within a day.
 name: Release
 
 on:
@@ -56,9 +56,6 @@ jobs:
           sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev libasound2-dev
       - name: Install pinned toolchain
         run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref_type != 'tag' }}
       # Without the test world: the `showcase` feature is off by default (docs/dev/campaign.md,
       # "The test world in release builds").
       - name: Release build
@@ -121,9 +118,6 @@ jobs:
           sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
       - name: Install pinned toolchain
         run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref_type != 'tag' }}
       # The CLI must match the wasm-bindgen crate version in Cargo.lock exactly.
       - name: Install wasm-bindgen-cli
         run: |

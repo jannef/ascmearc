@@ -2,8 +2,10 @@
 //! the time it takes, dropping what is worn, weight, saves and replays, and what creatures wear
 //! and wield.
 
+use super::equip::displaced;
 use crate::action::{letter, parse_actions};
-use crate::equipment;
+use crate::content::SlotId;
+use crate::equipment::{self, Equipment};
 use crate::replay::Replay;
 use crate::test_support::{Scene, last_text as last_message, scene};
 use crate::world::*;
@@ -142,6 +144,24 @@ fn equipping_takes_the_time_of_the_slots_action() {
             ("missiles", "arrow")
         ])
     );
+}
+
+#[test]
+fn what_comes_off_is_the_thing_itself_then_each_in_the_slots_it_takes_once() {
+    let [main, off, ring, other] = [0, 1, 2, 3].map(SlotId);
+    let mut worn = Equipment::default();
+    worn.put(&[main, off], 0);
+    worn.put(&[ring], 5);
+    for (item, taken, comes_off) in [
+        (9, &[other][..], vec![]),
+        (9, &[main, off], vec![0]), // One thing in both hands.
+        (9, &[ring, off], vec![5, 0]),
+        (5, &[other], vec![5]), // Moved to another slot.
+        (5, &[main], vec![5, 0]),
+        (0, &[main], vec![0]),
+    ] {
+        assert_eq!(displaced(&worn, item, taken), comes_off, "{item} {taken:?}");
+    }
 }
 
 #[test]

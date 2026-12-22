@@ -4,6 +4,7 @@ expression: shown
 ---
  You learn Inner calm.
  You learn Hardy.
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
@@ -19,8 +20,6 @@ expression: shown
                     │   g  Heal               nothing to treat                 │
                     │   h  Forage             not usable here                  │
                     │   i  Salvage            on something you carry           │
-                    │ Weapon skills                                            │
-                    │   j  Shield bash        you hold no shield               │
                     │                                                          │
                     │ A spinning kick (an ability) for two stamina and the     │
                     │ time of one kick: every foe beside you takes a kick.     │
@@ -28,5 +27,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-j or Enter use   Esc close                             │
+                    │ a-i or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

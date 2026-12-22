@@ -22,8 +22,7 @@
 //! (`ascmearc_core::world::skill_roll`), never pre-rolled: the roll is drawn when the skill is
 //! chosen. The talent steps stay words. It reads the perception snapshot.
 
-use super::character_screen::fit_joined;
-use super::menu::{HINTS, Nav, Panel, Press, truncated};
+use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::skills_screen::meter;
@@ -191,9 +190,7 @@ impl LevelUpScreen {
                         detail: format!("{:>3}  {}  {dice}", s.value, meter(s.progress)),
                         description: format!(
                             "{explained} {}",
-                            crate::ui::text::data_line(
-                                ascmearc_core::content::data_line::description("skill", &def.id)
-                            )
+                            super::text::description("skill", &def.id)
                         )
                         .trim()
                         .to_string(),
@@ -244,9 +241,7 @@ impl LevelUpScreen {
                         let entry = Entry {
                             name,
                             detail: String::new(),
-                            description: crate::ui::text::data_line(
-                                ascmearc_core::content::data_line::description("talent", &def.id),
-                            ),
+                            description: super::text::description("talent", &def.id),
                             action,
                             choices,
                         };
@@ -406,8 +401,7 @@ impl LevelUpScreen {
             (None, Some(entry)) => (entry.description.clone(), TEXT_DIM),
             (None, None) => (String::new(), TEXT_DIM),
         };
-        let words: Vec<String> = text.split(' ').map(String::from).collect();
-        let lines = fit_joined(&words, " ", panel.inner_w());
+        let lines = wrap(&text, panel.inner_w());
         // The skill-roll step: where the rolls came from, and a fourth line of description.
         let (shown, first) = match self.step {
             Step::Rolls => (4, panel.y + panel.h - 7),

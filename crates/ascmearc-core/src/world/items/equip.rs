@@ -9,7 +9,7 @@
 //! on, will not come off (`curse.rs`).
 
 use crate::content::{ActionKind, SlotId};
-use crate::equipment;
+use crate::equipment::{self, Equipment};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::world::{Spent, World};
@@ -36,6 +36,18 @@ pub(super) fn take_off_line(kind: ActionKind, what: Phrase) -> Msg {
         _ => msg::items::TAKE_OFF,
     };
     Msg::new(id).role("what", what)
+}
+
+/// What comes off of `worn` before `item` goes on in the slots `taken`, in the order it is said:
+/// the thing itself if it is in another slot, then whatever is in the slots it takes.
+pub(super) fn displaced(worn: &Equipment, item: usize, taken: &[SlotId]) -> Vec<usize> {
+    let mut off: Vec<usize> = (worn.holds(item).then_some(item).into_iter()).collect();
+    for other in taken.iter().filter_map(|&slot| worn.get(slot)) {
+        if !off.contains(&other) {
+            off.push(other);
+        }
+    }
+    off
 }
 
 impl World {
@@ -76,19 +88,8 @@ impl World {
             self.say(Msg::new(msg::items::ALREADY_THERE).role("what", what));
             return Spent::Nothing;
         }
-        // What comes off first: the thing itself if it is in another slot, then whatever is in
-        // the slots it takes. Each pays the action of the first slot it is in.
-        let mut off: Vec<usize> = Vec::new();
-        if worn.holds(item) {
-            off.push(item);
-        }
-        for s in &taken {
-            if let Some(other) = worn.get(*s)
-                && !off.contains(&other)
-            {
-                off.push(other);
-            }
-        }
+        // Each pays the action of the first slot it is in.
+        let off = displaced(worn, item, &taken);
         // A cursed thing on already will not come off to make room (`curse.rs`).
         if self.refuse_bound(off.iter().copied()) {
             return Spent::Nothing;

@@ -68,8 +68,7 @@ are in the same list. See [Food and corpses](food.md).
 ## Abilities
 
 `a` opens the [abilities menu](abilities.md#the-abilities-menu): everything you can do because of
-who you are. That includes [throwing your voice](hearing.md#throwing-your-voice), a [shield
-bash](abilities.md#ability-shield-bash), [disarming a trap](traps.md#disarming-traps), the other
+who you are. That includes [throwing your voice](hearing.md#throwing-your-voice), [disarming a trap](traps.md#disarming-traps), the other
 [skills](skills.md) you use as actions, and racial and class abilities. They are grouped by where
 each comes from and lettered like a list of items.
 

@@ -3,7 +3,7 @@
 //! itself. It is "hostile, or in blind fury": Kinbane's `blind_fury` effect, held while raging
 //! (`MartialMods::blind_fury`), leaves no friend, neutral, or ally spared. The guards: moving
 //! into someone and its price, an incorporeal creature struck in its wall (and a seal's gate),
-//! the shield bash, the weapon actives aimed at a cell and the sweeps of the foes beside, the
+//! the weapon actives aimed at a cell and the sweeps of the foes beside, the
 //! blows a class active aims in a direction, cleave and great cleave, Charge and Whirling
 //! charge, Feint and Mark (and a bow's mark), Intimidate, War cry, a worn roar, Hound's bay,
 //! the stare, the songs on hearers, a hex, Fork, a backfire's choice of foes, and the free

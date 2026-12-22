@@ -4,8 +4,7 @@
 //! character who has died, and one `[[departed]]` table a character whose run ended by an ending
 //! (a victory or a loss): the departed are never buried.
 //!
-//! - **Written** once a death, in `ui::screens::on_death`, and once an ending, in
-//!   `ui::screens::on_ending`, where the character's save is deleted
+//! - **Written** once a run's end, in `ui::screens::on_end`, where the character's save is deleted
 //!   ([`GraveyardStore::remember`], [`GraveyardStore::remember_departed`]): an entry
 //!   **appended**, the file never rewritten. Never by the core, never read into the rules.
 //! - **Its format outlives every version** (the one deliberate exception to

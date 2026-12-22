@@ -5,7 +5,9 @@
 # Waits for the PR's required CI, then checks what the squash merge would do to main:
 #   - every check's state (a failing required check fails);
 #   - the merge with origin/main has no conflicts (`git merge-tree`);
-#   - the squash's file list equals the PR's file list (GitHub's pulls/N/files);
+#   - the squash changes no file that the PR's file list (GitHub's pulls/N/files) lacks; one only the
+#     PR lists is a warning: a merge without conflicts leaves a file as on main only when main has the
+#     branch's change already;
 #   - every file the squash changes was changed by the branch's own (non-merge) commits, not
 #     only by a merge commit's resolution;
 #   - what each merge commit on the branch changed by hand, over git's own merge of its parents, is
@@ -18,8 +20,8 @@
 #     "Reviewing a PR");
 #   - GitHub's mergeable state.
 # Exits 1 with the reasons on any failure. --merge squash-merges when everything passes (pinned
-# to the checked head commit) and pulls main. The branch need not be up to date with main, only
-# free of conflicts with it. --no-wait reads CI as it is instead of waiting for every required
+# to the checked head commit; checked again when main moves meanwhile) and pulls main. The branch
+# need not be up to date with main, only free of conflicts with it. --no-wait reads CI as it is instead of waiting for every required
 # check to be reported and done. MERGE_CHECK_APPEAR_TIMEOUT (seconds, default 2400) limits each wait
 # for GitHub to catch up: the checks, the head commit.
 # --allow-merge-only lets one file through the scope check that a merge resolution alone changed
@@ -38,6 +40,7 @@ usage() {
 }
 WAIT=1 MERGE=0 PR='' LOCAL='' ONTO=''
 ALLOW_PATHS=() ALLOW_REASONS=()
+ARGS=("$@")
 while [ $# -gt 0 ]; do
   case $1 in
     --no-wait) WAIT=0 ;;
@@ -76,10 +79,9 @@ read_checks() {
 fetch_head() { # <the PR's head commit>, and main
   local waited=0
   while :; do
-    git fetch -q origin main "refs/pull/$PR/head" || { echo "git fetch failed" >&2; exit 1; }
-    git cat-file -e "$1^{commit}" 2>/dev/null && return
+    git fetch -q origin main "refs/pull/$PR/head" && git cat-file -e "$1^{commit}" 2>/dev/null && return
     if [ "$waited" -ge "$APPEAR_TIMEOUT" ]; then
-      echo "NOT READY: #$PR's head ${1:0:9} could not be fetched in ${waited}s (refs/pull/$PR/head lags): run it again"
+      echo "NOT READY: #$PR's head ${1:0:9} could not be fetched in ${waited}s: run it again"
       exit 1
     fi
     sleep 5
@@ -155,29 +157,15 @@ if [ -z "$LOCAL" ]; then
 gh api --paginate "repos/$REPO/pulls/$PR/files" \
   --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > "$TMP/pr.names"
 SQUASH_N=$(wc -l < "$TMP/squash.names" | tr -d ' ')
-PR_N=$(wc -l < "$TMP/pr.names" | tr -d ' ')
-# A file only in the PR's list whose content at the head already equals main's is no
-# loss: main made the same change (a regenerated snapshot both sides fixed). Drop those.
-comm -13 "$TMP/squash.names" "$TMP/pr.names" > "$TMP/pr.only"
-: > "$TMP/same"
-while IFS= read -r f; do
-  [ -n "$f" ] || continue
-  if [ "$(git rev-parse -q --verify "$MAIN:$f" 2>/dev/null)" = "$(git rev-parse -q --verify "$HEAD_SHA:$f" 2>/dev/null)" ]; then
-    echo "$f" >> "$TMP/same"
-  fi
-done < "$TMP/pr.only"
-if [ -s "$TMP/same" ]; then
-  sed 's/^/already as on main: /' "$TMP/same" | while IFS= read -r l; do warn "file list: $l"; done
-  grep -vxF -f "$TMP/same" "$TMP/pr.names" > "$TMP/pr.names2" || true
-  mv "$TMP/pr.names2" "$TMP/pr.names"
-  PR_N=$(wc -l < "$TMP/pr.names" | tr -d ' ')
-fi
-if [ "$SQUASH_N" = "$PR_N" ] && cmp -s "$TMP/squash.names" "$TMP/pr.names"; then
-  ok "file list: the squash changes $SQUASH_N file(s), as the PR lists"
+comm -13 "$TMP/squash.names" "$TMP/pr.names" | while IFS= read -r f; do
+  warn "file list: only the PR lists $f: main has the change already"
+done
+UNLISTED=$(comm -23 "$TMP/squash.names" "$TMP/pr.names")
+if [ -z "$UNLISTED" ]; then
+  ok "file list: the PR lists the $SQUASH_N file(s) the squash changes"
 else
-  fail "file list: the squash changes $SQUASH_N file(s), the PR lists $PR_N"
-  comm -23 "$TMP/squash.names" "$TMP/pr.names" | sed 's/^/        only in the squash: /'
-  comm -13 "$TMP/squash.names" "$TMP/pr.names" | sed 's/^/        only in the PR list: /'
+  fail "file list: the squash changes file(s) the PR does not list"
+  sed 's/^/        only in the squash: /' <<<"$UNLISTED"
 fi
 fi
 
@@ -368,7 +356,13 @@ for f in ${ALLOWED_USED[@]+"${ALLOWED_USED[@]}"}; do
   done
 done
 if [ "$MERGE" = 1 ]; then
-  gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" || exit 1
+  if ! gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" 2> "$TMP/merge.err"; then
+    cat "$TMP/merge.err" >&2
+    grep -q "Base branch was modified" "$TMP/merge.err" || exit 1
+    echo "main moved during the merge: checking again"
+    rm -rf "$TMP"
+    exec bash "$0" "${ARGS[@]}"
+  fi
   if [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then git pull -q --ff-only; else git fetch -q origin; fi
   echo "merged #$PR; main is now $(git rev-parse --short origin/main). Check main's CI next."
 fi

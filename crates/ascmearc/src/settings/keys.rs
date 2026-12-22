@@ -71,7 +71,6 @@ pub const REBINDABLE: &[KeyCommand] = &[
     KeyCommand::Stances,
     KeyCommand::Abilities,
     KeyCommand::RepeatAbility,
-    KeyCommand::Bash,
     KeyCommand::ThrowVoice,
     KeyCommand::Disarm,
     KeyCommand::PickLock,
@@ -93,7 +92,6 @@ pub const REBINDABLE: &[KeyCommand] = &[
 /// Controls and the `?` help list them last, under a heading of their own below every other
 /// group (the owner).
 pub const ABILITY_KEYS: &[KeyCommand] = &[
-    KeyCommand::Bash,
     KeyCommand::ThrowVoice,
     KeyCommand::Disarm,
     KeyCommand::PickLock,
@@ -107,7 +105,6 @@ pub const ABILITY_KEYS: &[KeyCommand] = &[
 /// and Back (in menus and in text fields) and skipping the rest at `--more--`, which Esc always
 /// does. The player may bind one in Controls.
 pub const UNBOUND: &[KeyCommand] = &[
-    KeyCommand::Bash,
     KeyCommand::ThrowVoice,
     KeyCommand::Disarm,
     KeyCommand::PickLock,
@@ -219,7 +216,6 @@ impl KeyCommand {
             Stances => "stances",
             Abilities => "abilities",
             RepeatAbility => "repeat_ability",
-            Bash => "bash",
             ThrowVoice => "throw_voice",
             Disarm => "disarm",
             PickLock => "pick_lock",

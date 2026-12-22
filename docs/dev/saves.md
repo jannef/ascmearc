@@ -61,7 +61,7 @@ character's files only. **An unreadable save is renamed `<id>.sav.bad` when resu
 never deleted**; another version's save is left as it is, listed but not playable. Captures and
 replays never write saves (`SaveStore::read_only`).
 
-**Permadeath**: `screens::on_death` deletes that character's files and no other's, and
+**Permadeath**: `screens::on_end` deletes that character's files and no other's, and
 `SaveStore::save_run` never writes a dead run. A run that ended by an ending is over the same
 way: the client's seams read `World::run_over()`, never `death()` alone.
 

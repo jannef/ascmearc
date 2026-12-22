@@ -139,7 +139,7 @@ struct RunArgs {
     #[arg(long)]
     departed: Option<String>,
     /// Actions as text, e.g. "move:E move:SE wait open:E close:W kick:N descend ascend pickup:ab
-    /// drop:a bash:E chat:E ask:E:rooms".
+    /// drop:a chat:E ask:E:rooms".
     #[arg(long)]
     actions: Option<String>,
 }

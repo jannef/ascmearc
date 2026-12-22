@@ -22,7 +22,6 @@ no_free_hand = "your hands are full"
 no_gem = "no gem fine enough"
 no_knife = "you have no knife"
 no_mana = "you have too little mana"
-no_shield = "you hold no shield"
 # One aimed in a direction with nothing beside the player it may act on (`beside.rs`,
 # `Target::reason`), one entry a target.
 no_target_beast = "no beast beside you to tame"

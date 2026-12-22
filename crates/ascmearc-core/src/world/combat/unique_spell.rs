@@ -4,7 +4,7 @@
 //! - **On a block**: a melee blow on the bearer that missed by their Shield, struck from beside
 //!   them (a missile, or a blow from farther off, triggers nothing), casts it at the attacker's
 //!   cell by the power's `on_block` chance.
-//! - **On a bash**: a blow the bearer strikes with the shield (a bash: the action, the style's
+//! - **On a bash**: a blow the bearer strikes with the shield (the style's
 //!   free bash, Shield rush, a second shield's), hit or miss, casts it at the cell of the one
 //!   bashed by its `on_bash` chance.
 //! - **The cast**: [`Cast::by_power`], the power's reach and roll, through the spell's own

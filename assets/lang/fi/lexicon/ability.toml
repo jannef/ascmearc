@@ -152,7 +152,6 @@ sense_the_quick = "Elävien tunto/1*J"
 set_on = { word = "Hyökkäys/39", forms = { bare = "Käske hyökkäämään" } }
 shatter = "Rusahdus/39"
 sheep = "Lammas/41*H"
-shield_bash = { word = "Isku/1", forms = { bare = "Iske kilvellä" } }
 "shield_bash.stunning_bash" = "Kilpi-isku: Horjuttava/10 kilpi-isku/1"
 "short_blades.deep_cut" = "Lyhyet terät: Syvä/10 viilto/1*I"
 "short_blades.vital_strike" = "Lyhyet terät: Kohtalokas/41*A isku/1"

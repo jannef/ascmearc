@@ -2,17 +2,12 @@
 //! when, and what killed them, as far as the player knows it; the character's save is already
 //! gone (permadeath).
 //!
-//! It opens by itself when the player dies (`screens::on_death`), over the run as it ended, and
-//! takes every key press: Enter or Esc returns to the main menu. It is read from the perception
-//! snapshot, which carries the death once it has happened.
+//! The page, its keys, and its frame are the end screen's (`ending_screen.rs`); this is what it
+//! says. It is read from the perception snapshot, which carries the death once it has happened.
 
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
-use super::screens::{MenuChoice, ScreenAction};
-use super::scroll::Scroll;
+use super::ending_screen::{EndScreen, Part, facts};
+use super::screens::ScreenName;
 use super::text::{death_screen as T, ui, ui_msg_in, ui_with};
-use super::{ACCENT, TEXT, TEXT_DIM};
-use crate::render::console::Console;
-use crate::settings::Clock;
 use ascmearc_core::content::data_line::status_death;
 use ascmearc_core::lang::Arg;
 use ascmearc_core::lang::Phrase;
@@ -31,29 +26,13 @@ pub(super) fn date(time: GameTime) -> String {
     ui_with(T::DATE, &args)
 }
 
-#[derive(Debug)]
-pub struct DeathScreen {
-    /// The lines of the epitaph, in order; the empty one is the date and time of death.
-    lines: Vec<String>,
-    /// The time of death (the clock setting decides how the time is written).
-    when: Option<GameTime>,
-    /// The character went into the graveyard (`graveyard.rs`, written by `screens::on_death`):
-    /// "Remembered in the graveyard."
-    pub remembered: bool,
-    scroll: Scroll,
-}
-
-impl DeathScreen {
+impl EndScreen {
     /// The screen for the run's death; `None` (a run still going, or none) shows that nothing
     /// has died.
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
+    pub fn death(view: Option<&PerceptionView<'_>>) -> Self {
         let Some((view, death)) = view.and_then(|v| v.death().map(|d| (v, d))) else {
-            return Self {
-                lines: vec![ui(T::NOTHING)],
-                when: None,
-                remembered: false,
-                scroll: Scroll::default(),
-            };
+            let nothing = vec![Part::Line(ui(T::NOTHING))];
+            return Self::new(ScreenName::Death, ui(T::TITLE), nothing);
         };
         let content = view.content();
         let by = match (death.of, death.cause, death.by) {
@@ -79,7 +58,6 @@ impl DeathScreen {
             }
             (None, None, None) => ui(T::KILLED_UNSEEN),
         };
-        let turns = ui_with(T::EPITAPH_TURNS, &[("n", Arg::Number(death.turn as i64))]);
         // "Here lies Brakka, killed by a kobold, ...": the epitaph names the character.
         let mut lines = Vec::new();
         let by = match view.character() {
@@ -100,88 +78,20 @@ impl DeathScreen {
             ui_with(T::EPITAPH_BY, &[("by", Arg::text(by))]),
             // The place as a word, so a language can put it in a case ("Cēaptūnissa").
             ui_with(T::EPITAPH_PLACE, &[("place", death.place.clone())]),
-            String::new(),
-            turns,
-            ui_with(
-                T::EPITAPH_LEVEL,
-                &[("level", Arg::Number(i64::from(view.own_experience().level)))],
-            ),
         ]);
-        if let Some(score) = view.own_score() {
-            let score = Arg::Number(i64::from(score));
-            lines.push(ui_with(T::EPITAPH_SCORE, &[("score", score)]));
-        }
-        Self {
-            lines,
-            when: Some(death.time),
-            remembered: false,
-            scroll: Scroll::default(),
-        }
-    }
-
-    /// Applies a key press: Enter or Esc leaves the run for the main menu; ↑↓ scroll.
-    pub fn handle(&mut self, press: &Press) -> ScreenAction {
-        match press.nav {
-            Nav::Enter | Nav::Back => ScreenAction::Choose(MenuChoice::LeaveRun),
-            Nav::Up | Nav::Down => self.scroll.press(press.nav),
-            _ => ScreenAction::Stay,
-        }
-    }
-
-    pub fn draw(&self, console: &mut Console, clock: Clock) {
-        let w = 52;
-        let lines = self.lines.iter().map(|line| match &self.when {
-            Some(time) if line.is_empty() => {
-                let args = [
-                    ("date", Arg::text(date(*time))),
-                    ("time", Arg::text(clock.format(*time))),
-                ];
-                ui_with(T::EPITAPH_WHEN, &args)
-            }
-            _ => line.clone(),
-        });
-        let text: Vec<String> = lines.flat_map(|l| wrap(&l, 44)).collect();
-        // Rows: margin, the title and its rule, a gap, the epitaph, a gap, the save's fate, a
-        // gap, the footer, frame; the graveyard's line under the save's fate if it remembers them.
-        let h = 10 + text.len() as i32 + i32::from(self.remembered);
-        let panel = Panel::new(console, "", w, h);
-        // Frosted glass over the world where the run ended (`frosted.rs`).
-        panel.glaze(console);
-        let cx = |text: &str| panel.x + (panel.w - text.chars().count() as i32) / 2;
-        let title = &ui(T::TITLE);
-        let mut y = panel.body_top(console, &self.scroll);
-        if panel.fits(y) {
-            console.print(cx(title), y, title, ACCENT);
-        }
-        y += 1;
-        if panel.fits(y) {
-            let rule = "═".repeat(title.chars().count());
-            console.print(cx(&rule), y, &rule, TEXT_DIM);
-        }
-        y += 2;
-        for line in &text {
-            if panel.fits(y) {
-                console.print(cx(line), y, line, TEXT);
-            }
-            y += 1;
-        }
-        y += 1;
-        let gone = &ui(T::RUN_OVER);
-        if panel.fits(y) {
-            console.print(cx(gone), y, gone, TEXT_DIM);
-        }
-        let remembered = &ui(T::REMEMBERED);
-        if self.remembered && panel.fits(y + 1) {
-            console.print(cx(remembered), y + 1, remembered, TEXT_DIM);
-        }
-        let footer = ui_with(T::FOOTER, &[("confirm", Arg::text(HINTS.confirm))]);
-        panel.footer(console, &self.scroll.footer(false, footer));
+        let mut parts: Vec<Part> = lines.into_iter().map(Part::Line).collect();
+        parts.extend(facts(view, death.time, death.turn));
+        Self::new(ScreenName::Death, ui(T::TITLE), parts)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::menu::{Nav, Press};
+    use super::super::screens::{MenuChoice, ScreenAction};
     use super::*;
+    use crate::render::console::Console;
+    use crate::settings::Clock;
     use ascmearc_core::content::Content;
     use ascmearc_core::{Action, World};
     use std::sync::Arc;
@@ -223,7 +133,7 @@ mod tests {
         while w.death().is_none() {
             w.apply(&Action::Wait);
         }
-        let screen = DeathScreen::new(Some(&w.perception()));
+        let screen = EndScreen::death(Some(&w.perception()));
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console, Clock::H24);
@@ -297,7 +207,7 @@ map = '''
 
     /// The death screen over `w`, drawn at 80 by 30.
     fn shown(w: &World) -> String {
-        let screen = DeathScreen::new(Some(&w.perception()));
+        let screen = EndScreen::death(Some(&w.perception()));
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console, Clock::H24);
@@ -368,7 +278,7 @@ map = '''
     #[test]
     fn enter_or_esc_leave_the_run_and_nothing_else_does() {
         let w = killed_unseen();
-        let mut screen = DeathScreen::new(Some(&w.perception()));
+        let mut screen = EndScreen::death(Some(&w.perception()));
         assert_eq!(screen.handle(&Press::nav(Nav::Down)), ScreenAction::Stay);
         assert_eq!(
             screen.handle(&Press::nav(Nav::Enter)),

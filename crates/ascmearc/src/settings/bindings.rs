@@ -76,11 +76,8 @@ pub enum KeyCommand {
     Abilities,
     /// Use the ability used last again (else open the abilities menu).
     RepeatAbility,
-    /// Bash with the shield held, in a direction (asked for in the message line). An ability
+    /// Throw your voice to a place you see (aimed with a cursor on the map). An ability
     /// (`ascmearc_core::ability`): unbound by default, as the abilities menu lists it.
-    Bash,
-    /// Throw your voice to a place you see (aimed with a cursor on the map). An ability:
-    /// unbound by default.
     ThrowVoice,
     /// Disarm a trap the player knows of, in a direction (asked for in the message line). An
     /// ability: unbound by default, as the abilities menu lists it.
@@ -255,7 +252,6 @@ impl KeyCommand {
             Stances => T::COMMAND_STANCES,
             Abilities => T::COMMAND_ABILITIES,
             RepeatAbility => T::COMMAND_REPEAT_ABILITY,
-            Bash => T::COMMAND_BASH,
             ThrowVoice => T::COMMAND_THROW_VOICE,
             Disarm => T::COMMAND_DISARM,
             PickLock => T::COMMAND_PICK_LOCK,
@@ -509,7 +505,6 @@ mod tests {
         assert_eq!(keys(&b, KeyCommand::Throw), ["T"]);
         assert_eq!(keys(&b, KeyCommand::WeaponSkills), ["W"]);
         assert_eq!(keys(&b, KeyCommand::Talents), ["G"]);
-        assert!(keys(&b, KeyCommand::Bash).is_empty(), "an ability: unbound");
         assert!(
             keys(&b, KeyCommand::Disarm).is_empty(),
             "an ability: unbound"

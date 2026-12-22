@@ -18,15 +18,14 @@ expression: shown
                 │   g  Rig a trap                         a trap beside you        │
                 │   h  Salvage                            on something you carry   │
                 │ Weapon skills                                                    │
-                │   i  Shield bash                        you hold no shield       │
-                │   j  Long blades: Deep cut              fires by itself          │
-                │   k  Shield bashing: Staggering bash    fires by itself          │
-                │   l  Sword and Board: Staggering block  fires by itself          │
+                │   i  Long blades: Deep cut              fires by itself          │
+                │   j  Shield bashing: Staggering bash    fires by itself          │
+                │   k  Sword and Board: Staggering block  fires by itself          │
                 │                                                                  │
                 │ The basilisk's stare: a foe nearby that sees you slows to a      │
                 │ crawl a moment; your eyes then rest two hours.                   │
                 │                                                                  │
                 │                                                                  │
                 │                                                                  │
-                │ a-l or Enter use   Esc close                                     │
+                │ a-k or Enter use   Esc close                                     │
                 └──────────────────────────────────────────────────────────────────┘

@@ -90,28 +90,28 @@ fn calm_it_swaps_places_with_an_ally() {
 }
 
 #[test]
-fn blind_fury_bashes_an_ally() {
+fn blind_fury_rushes_an_ally() {
     let mut w = kinbane(true);
-    // A buckler on the off hand, the hands emptied first.
+    // A hand axe and a buckler, the hands emptied first, and the style that teaches Shield rush.
     let content = w.content().clone();
-    let buckler = content.object_id("buckler").expect("a buckler");
     let me = w.player_mut();
     me.edit(&content)
         .inventory
         .set_equipment(Default::default(), &content);
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(buckler, 1), &content);
-    let item = me.inventory.len() - 1;
-    let slot = crate::equipment::free_slot(&content, me.equipment(), buckler).expect("a hand");
-    me.edit(&content).inventory.put_on(
-        &crate::equipment::slots_taken(&content, buckler, slot),
-        item,
-        &content,
-    );
+    for id in ["hand_axe", "buckler"] {
+        let object = content.object_id(id).expect(id);
+        me.edit(&content)
+            .inventory
+            .push(crate::object::Stack::new(object, 1), &content);
+        let item = me.inventory.len() - 1;
+        let slot = crate::equipment::free_slot(&content, me.equipment(), object).expect("a hand");
+        let slots = crate::equipment::slots_taken(&content, object, slot);
+        me.edit(&content).inventory.put_on(&slots, item, &content);
+    }
+    run(&mut w, "weapon:sword_and_board:100");
     let (ally, dir) = ally_beside(&mut w);
     let player = w.state.player;
-    let outcome = w.apply(&Action::Bash(dir));
+    let outcome = run(&mut w, &format!("use:shield_rush:{dir}")).remove(0);
     assert!(outcome.took_turn, "not refused");
     assert!(struck(&outcome, ally, player));
 }

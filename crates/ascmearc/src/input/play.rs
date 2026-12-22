@@ -205,10 +205,6 @@ impl Gameplay<'_> {
                 InputMode::Normal
             }
             // An ability's own key (unbound by default) uses it as the menu does.
-            KeyCommand::Bash => {
-                open = Some(ScreenAction::UseAbility(Ability::ShieldBash));
-                InputMode::Normal
-            }
             KeyCommand::ThrowVoice => {
                 open = Some(ScreenAction::UseAbility(Ability::ThrowVoice));
                 InputMode::Normal

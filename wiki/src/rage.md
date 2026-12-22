@@ -137,7 +137,7 @@ refused, taking no time. These are [Shield wall](fighting-styles.md#style-abilit
 [Step of the wind](abilities.md#ability-step-of-the-wind), and
 [Stillness](abilities.md#ability-stillness). Everything that strikes or frightens a foe stays
 yours: [Lunge](weapon-skills.md#weapon-ability-lunge),
-[Shield bash](abilities.md#ability-shield-bash), [War cry](abilities.md#ability-war-cry), and the
+[Shield rush](fighting-styles.md#style-ability-shield-rush), [War cry](abilities.md#ability-war-cry), and the
 rest.
 
 See also: [Resources](resources.md), [Buffs and hexes](buffs.md), and

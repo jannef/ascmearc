@@ -4,13 +4,16 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::beside::{Beside, Target, Way};
-use crate::content::Trap;
+use crate::content::{ClassActive, Trap};
 use crate::test_support::{builtin, run};
 use crate::world::classes::class_active_tests::world;
 use crate::world::skills::intimidate_tests::foe_at;
 use crate::world::*;
 
 const TRAP: &str = "arrow";
+
+/// A blow aimed in a direction.
+const PALM: Ability = Ability::Class(ClassActive::QuiveringPalm);
 
 fn ways(w: &World, what: Beside) -> Vec<Dir> {
     w.perception().ways(what).expect("aimed beside the player")
@@ -106,20 +109,18 @@ fn creatures_beside_the_player_are_what_chat_and_the_blows_act_on() {
     let here = w.player_pos();
     let none = [
         Beside::Chat,
-        Beside::Use(Ability::ShieldBash),
+        Beside::Use(PALM),
         Beside::Use(Ability::Steal),
         Beside::Use(Ability::Tame),
     ];
     for what in none {
         assert_eq!(ways(&w, what), [], "{what:?}");
     }
-    // A kobold east: someone to talk to, a foe to bash, no one to rob or tame.
+    // A kobold east: someone to talk to, a foe to strike, no one to rob or tame.
     foe_at(&mut w, "kobold", here.step(Dir::E), 10);
     w.perceive(&mut Vec::new());
     assert_eq!(way(&w, Beside::Chat), Way::Act(Dir::E));
-    assert_eq!(ways(&w, Beside::Use(Ability::ShieldBash)), [Dir::E]);
-    let palm = Ability::Class(crate::content::ClassActive::QuiveringPalm);
-    assert_eq!(ways(&w, Beside::Use(palm)), [Dir::E]);
+    assert_eq!(ways(&w, Beside::Use(PALM)), [Dir::E]);
     assert_eq!(ways(&w, Beside::Use(Ability::Steal)), []);
     assert_eq!(ways(&w, Beside::Use(Ability::Tame)), []);
     // A second one west: the way is asked.
@@ -127,7 +128,7 @@ fn creatures_beside_the_player_are_what_chat_and_the_blows_act_on() {
     w.perceive(&mut Vec::new());
     assert_eq!(ways(&w, Beside::Chat), [Dir::E, Dir::W]);
     assert_eq!(way(&w, Beside::Chat), Way::Ask);
-    assert_eq!(way(&w, Beside::Use(Ability::ShieldBash)), Way::Ask);
+    assert_eq!(way(&w, Beside::Use(PALM)), Way::Ask);
     // A tameable beast south: one to tame (whatever it thinks of the player).
     foe_at(&mut w, "panther", here.step(Dir::S), 10);
     w.perceive(&mut Vec::new());
@@ -142,17 +143,17 @@ fn an_ally_is_someone_to_rob_and_no_beast_to_tame() {
     assert_eq!(ways_to.len(), 1);
     assert_eq!(ways(&w, Beside::Chat), ways_to);
     assert_eq!(ways(&w, Beside::Use(Ability::Tame)), []);
-    assert_eq!(ways(&w, Beside::Use(Ability::ShieldBash)), []);
+    assert_eq!(ways(&w, Beside::Use(PALM)), []);
 }
 
-/// Raging with Kinbane (blind fury, `world/combat/blind_fury.rs`), an ally beside is one to bash
-/// as a foe is.
+/// Raging with Kinbane (blind fury, `world/combat/blind_fury.rs`), an ally beside is one to
+/// strike as a foe is.
 #[test]
 fn blind_fury_offers_an_ally_beside() {
     let mut w = world("berserker");
     w.player_takes("fury_hearted", None);
     run(&mut w, "ally:panther use:rage");
-    assert_eq!(ways(&w, Beside::Use(Ability::ShieldBash)).len(), 1);
+    assert_eq!(ways(&w, Beside::Use(PALM)).len(), 1);
 }
 
 #[test]
@@ -167,8 +168,8 @@ fn a_lunge_reaches_a_foe_two_paces_off() {
     foe_at(&mut w, "kobold", here.step(Dir::N).step(Dir::N), 10);
     w.perceive(&mut Vec::new());
     assert_eq!(ways(&w, lunge), [Dir::N]);
-    // A shield bash reaches only beside.
-    assert_eq!(ways(&w, Beside::Use(Ability::ShieldBash)), []);
+    // The palm reaches only beside.
+    assert_eq!(ways(&w, Beside::Use(PALM)), []);
 }
 
 #[test]
