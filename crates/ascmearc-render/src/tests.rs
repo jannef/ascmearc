@@ -372,7 +372,7 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
     // back slowly, frame by frame.
     let mut step = |time: f32| {
         let mut next = dark.clone();
-        next.map.params.time = time;
+        next.time = time;
         next.glyphs.instances = Some(Vec::new());
         renderer.take(&mut next);
         shown(&gpu, &mut renderer)
@@ -408,7 +408,7 @@ fn the_exposure_is_easing_until_it_is_back_at_one() {
     let mut told = Vec::new();
     let draw = |renderer: &mut Renderer, frame: &Frame, n: u32, told: &mut Vec<_>| {
         let mut frame = frame.clone();
-        frame.map.params.time = n as f32 / 60.0;
+        frame.time = n as f32 / 60.0;
         renderer.take(&mut frame);
         shown(&gpu, renderer);
         // A host asks once a tick; the reading is done (`shown` waited for the GPU).
@@ -457,7 +457,7 @@ fn bloom_turned_on_again_starts_from_no_dip() {
     assert!(at(&shown(&gpu, &mut renderer), 0, 0)[0] < 245);
     for (n, bloom) in [(1, false), (2, true)] {
         let mut next = dark.clone();
-        next.map.params.time = n as f32 / 60.0;
+        next.time = n as f32 / 60.0;
         next.post.bloom = bloom;
         renderer.take(&mut next);
         let picture = shown(&gpu, &mut renderer);

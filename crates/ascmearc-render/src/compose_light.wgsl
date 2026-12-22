@@ -31,8 +31,6 @@ struct ComposeParams {
     ease_seconds: f32,
     // `FLICKER`, `DYNAMIC`, `SKY`, `EASE`, `CLOUDS`, `CLOUDS_MOVE`.
     switches: u32,
-    // The frame's visual time, in seconds (the frame's own parameters are the vertex stages').
-    time: f32,
     // The cloud shadows: a patch's size (cells), the wind (cells a second), and the most of
     // the sun's light a patch takes.
     clouds: vec4<f32>,
@@ -157,7 +155,7 @@ fn modulate(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     var gain = 1.0;
     if switched(FLICKER) {
         let key = light.kind.x;
-        let time = compose_params.time;
+        let time = frame.time;
         var deep = 0.0;
         if light.dips.x != 0.0 {
             deep = dip(key, light.dips.y, light.dips.z, time);
@@ -197,7 +195,7 @@ fn cloud(at: vec2<f32>) -> f32 {
     if !switched(CLOUDS) {
         return 1.0;
     }
-    let time = select(0.0, compose_params.time, switched(CLOUDS_MOVE));
+    let time = select(0.0, frame.time, switched(CLOUDS_MOVE));
     let p = (at - compose_params.clouds.yz * time) / compose_params.clouds.x;
     let folds = (value_noise_2d(CLOUD_SEED, p) + 0.5 * value_noise_2d(CLOUD_SEED ^ OCTAVE, p * 2.0)) / 1.5;
     let cover = smoothstep(0.0, 1.0, (folds - compose_params.cloud_edge.x) / compose_params.cloud_edge.y);
@@ -295,7 +293,7 @@ fn eased(t: vec2<i32>) -> vec3<f32> {
     }
     let began = light_ease(t);
     let x = clamp(
-        (compose_params.time - compose_params.ease_start) / max(compose_params.ease_seconds, 1e-6),
+        (frame.time - compose_params.ease_start) / max(compose_params.ease_seconds, 1e-6),
         0.0,
         1.0,
     );

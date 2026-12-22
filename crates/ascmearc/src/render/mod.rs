@@ -289,7 +289,7 @@ impl Rendering {
             console.dirty = true;
             grid.console.dirty = true;
         }
-        let (layout, effects, time) = (self.layout, self.effects, self.visual.seconds);
+        let (layout, effects) = (self.layout, self.effects);
         let atlas = &mut self.atlas;
         let (columns, sdf_cell, sdf_scale) = (atlas.columns, atlas.sdf_cell, atlas.sdf_scale);
         let params = |console: &Console, origin: Vec2, clip: Rect, glow: bool, haze: bool| {
@@ -301,7 +301,6 @@ impl Rendering {
                 grid_size: [console.cols(), console.rows()],
                 atlas_columns: columns,
                 supersample: atlas::SUPERSAMPLE,
-                time,
                 glow_gain: if glow { post::GLOW_GAIN } else { 0.0 },
                 haze_px: if haze {
                     HAZE_CELLS * layout.cell.x as f32

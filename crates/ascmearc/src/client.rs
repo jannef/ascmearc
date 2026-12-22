@@ -351,6 +351,7 @@ impl Client {
         // Before the capture is asked for: the last capture's frame is quiet too.
         let audio = self.audio(dt);
         let mut frame = Frame {
+            time,
             atlas: layers.atlas,
             anims: layers.anims,
             map: layers.map,

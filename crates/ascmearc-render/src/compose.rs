@@ -3,8 +3,8 @@
 //! numbers ([`LightParams`]). Two draws of one triangle before the scene's pass, the lights'
 //! modulation and then the light itself, and only on a frame where something in them changed:
 //! the light or the parameters were given anew, or the light moves with the visual time alone
-//! ([`LightParams::moves`]: a flicker, the clouds, light easing in) and the time is another. A
-//! still scene costs nothing.
+//! ([`LightParams::moves_until`]: a flicker, the clouds, light easing in) and the time is
+//! another. A still scene costs nothing.
 
 use super::bytes;
 use super::cell_facts::{self, LightFacts, Plane};
@@ -61,18 +61,16 @@ pub(super) struct Compose {
     /// The table's bytes as last written: the same again are not written.
     table_bytes: Vec<u8>,
     params: Uniform,
-    /// The parameters given last, packed at time 0.
-    still: Vec<u8>,
     /// Which of the sky and the ease the light given last has.
     layers: [bool; 2],
     /// The mode the map's console is drawn in.
     pub mode: LightMode,
-    /// The parameters given last move with the time.
-    moves: bool,
+    /// The light moves with the visual time alone until then ([`LightParams::moves_until`]).
+    moves_until: f32,
     /// Something was given anew since the light was last made.
     stale: bool,
-    /// The visual time the light was last made at, and whether it moved then.
-    made: Option<(f32, bool)>,
+    /// The visual time the light was last made at.
+    made: f32,
     /// How many times the light was made (the tests count them).
     #[cfg(test)]
     pub runs: u32,
@@ -93,12 +91,11 @@ impl Compose {
             table: Rows::new(device, "light table", bytes::light_table(&none).len()),
             table_bytes: Vec::new(),
             params: Uniform::new(device, "light compose", &bytes::compose(&none, [false; 2])),
-            still: bytes::compose(&none, [false; 2]).to_vec(),
             layers: [false; 2],
             mode: LightMode::default(),
-            moves: false,
+            moves_until: 0.0,
             stale: true,
-            made: None,
+            made: 0.0,
             #[cfg(test)]
             runs: 0,
         }
@@ -137,14 +134,10 @@ impl Compose {
 
     /// Takes the frame's parameters. True when the table's buffer was made anew.
     #[must_use]
-    pub(super) fn params(&mut self, gpu: &Gpu, params: &LightParams, time: f32) -> bool {
+    pub(super) fn params(&mut self, gpu: &Gpu, params: &LightParams) -> bool {
         self.mode = params.mode;
-        self.moves = params.moves(time);
-        let still = bytes::compose(params, self.layers);
-        if *still != *self.still {
-            self.still = still.to_vec();
-            self.stale = true;
-        }
+        self.moves_until = params.moves_until();
+        self.stale |= (self.params).write(gpu, &bytes::compose(params, self.layers));
         let table = bytes::light_table(params);
         if self.table_bytes == table {
             return false;
@@ -177,28 +170,23 @@ impl Compose {
     /// when made.
     pub(super) fn run(
         &mut self,
-        gpu: &Gpu,
         pipelines: &Pipelines,
         encoder: &mut wgpu::CommandEncoder,
         frame: &BindGroup,
         [modulate, compose]: &[BindGroup; 2],
         time: f32,
     ) -> bool {
-        // A light that moved when it was last made is made once more when it has stopped: an
-        // ease ends at its light, not a frame short of it.
-        let moved = self.made.is_some_and(|(at, moved)| moved && at != time);
-        let moving = self.moves && self.made.is_none_or(|(at, _)| at != time);
-        if !(self.stale || moved || moving) {
+        // Asked of the time it was last made at: a light that moved then is made once more when it
+        // has stopped, so an ease ends at its light, not a frame short of it.
+        let moved = self.made != time && self.made < self.moves_until;
+        if !(self.stale || moved) {
             return false;
         }
-        (self.stale, self.made) = (false, Some((time, self.moves)));
+        (self.stale, self.made) = (false, time);
         #[cfg(test)]
         {
             self.runs += 1;
         }
-        let mut params = self.still.clone();
-        params[bytes::COMPOSE_TIME..bytes::COMPOSE_TIME + 4].copy_from_slice(&time.to_ne_bytes());
-        self.params.write(gpu, &params);
         let passes = [
             (
                 "light modulation",

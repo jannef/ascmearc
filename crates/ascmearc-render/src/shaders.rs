@@ -358,7 +358,6 @@ pub(crate) mod tests {
             .map(|(name, at)| (name.to_string(), *at))
             .collect();
         assert_eq!((fields, packed.len()), (members, span));
-        assert!(packed.fields.contains(&("time", bytes::COMPOSE_TIME)));
         let (members, _) = layout(&module, "LightTable");
         assert_eq!(
             members.last().unwrap(),

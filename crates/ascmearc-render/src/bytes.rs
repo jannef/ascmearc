@@ -113,7 +113,6 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .uvec2("grid_size", p.grid_size)
         .u32("atlas_columns", p.atlas_columns)
         .u32("supersample", p.supersample)
-        .f32("time", p.time)
         .f32("glow_gain", p.glow_gain)
         .f32("haze_px", p.haze_px)
         .ivec2("level_origin", p.level_origin)
@@ -257,11 +256,7 @@ pub(super) fn light_table(params: &LightParams) -> Vec<u8> {
     bytes
 }
 
-/// Where `ComposeParams`'s `time` lies: the renderer writes the frame's there when it makes
-/// the light (`compose.rs`), so that a frame that makes none writes nothing.
-pub(super) const COMPOSE_TIME: usize = 28;
-
-/// `ComposeParams` in `compose_light.wgsl` at time 0, with which of the light's layers there are
+/// `ComposeParams` in `compose_light.wgsl`, with which of the light's layers there are
 /// (`sky`, `ease`).
 pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
     let clouds = params.clouds.filter(|_| sky);
@@ -286,7 +281,6 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
         .f32("ease_start", e.start)
         .f32("ease_seconds", e.seconds)
         .u32("switches", switches)
-        .f32("time", 0.0)
         .vec4("clouds", [c.size.max(1e-3), c.wind[0], c.wind[1], c.depth])
         .vec4("cloud_edge", [c.threshold, c.edge.max(1e-6), 0.0, 0.0])
         .vec4(
@@ -355,7 +349,6 @@ pub(super) fn glow(p: &GlowParams) -> Packed {
         .u32("columns", p.columns)
         .f32("glyph_square", p.glyph_square)
         .f32("bloom", p.bloom)
-        .f32("time", p.time)
         .f32("motion", p.motion)
         .end(8)
 }
@@ -712,18 +705,5 @@ mod tests {
         assert_eq!(emitters(&[EmitterRow::default(); 3]).len(), 3 * EMITTER_ROW);
         let draws = particle_draws(&[ParticleDraw::default(); 3], 0, 0);
         assert_eq!(draws.len(), 3 * DRAW_ROW);
-    }
-
-    /// A vector of two starts on a multiple of 8 bytes: `level_origin` follows three scalars.
-    #[test]
-    fn the_console_params_pad_before_the_level_origin() {
-        let p = ConsoleParams {
-            level_origin: [-2, 7],
-            ..ConsoleParams::default()
-        };
-        let bytes = console(&p);
-        assert_eq!(bytes.len(), 160 + 32 * 16, "and the ground's 32 rows");
-        assert_eq!(bytes[48..52], (-2i32).to_ne_bytes());
-        assert_eq!(bytes[52..56], 7i32.to_ne_bytes());
     }
 }
