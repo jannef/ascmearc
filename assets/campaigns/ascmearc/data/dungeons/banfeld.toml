@@ -12,7 +12,8 @@ arrival = "Fresh earth on old graves. Someone has been digging."
 depth = 4
 
 [dungeon.level]
-generator = { kind = "rooms" }
+# Larger rooms than the kind's own, and few ways round: grave passages with dead ends.
+generator = { kind = "voronoi", sizes = [[20, [3, 5], [3, 4]], [50, [6, 12], [4, 7]], [30, [10, 16], [5, 8]]], fill = 70, even = 2, loops = { most = 2, min_detour = 15, gap = 10, reach = 10 } }
 size = [80, 21]
 traps = ["arrow", "spear", "pit", "alarm"]
 secret_doors = [1, 2]

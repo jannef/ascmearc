@@ -3,6 +3,7 @@
 use super::*;
 use crate::content::Generator;
 use crate::mapgen::connect::{distances, flood, reach};
+use crate::mapgen::stairs::of_floor;
 use crate::mapgen::{Palette, generate_measured};
 use crate::test_support::CONTENT;
 use std::ops::Range;
@@ -59,7 +60,7 @@ fn faults(sizes: &[(i32, i32)], seeds: Range<u64>) -> Vec<String> {
                     ..p.clone()
                 };
                 for seed in seeds.clone() {
-                    if let Err(e) = fault(size, given, &p, seed) {
+                    if let Err(e) = fault(size, (given, &[]), &p, seed) {
                         faults.push(format!("{size:?} stairs {i} settings {k} seed {seed}: {e}"));
                     }
                 }
@@ -69,7 +70,13 @@ fn faults(sizes: &[(i32, i32)], seeds: Range<u64>) -> Vec<String> {
     faults
 }
 
-fn fault(size: (i32, i32), given: &Given, p: &VoronoiParams, seed: u64) -> Result<(), String> {
+/// `named`: the vaults the floor names.
+fn fault(
+    size: (i32, i32),
+    (given, named): (&Given, &[String]),
+    p: &VoronoiParams,
+    seed: u64,
+) -> Result<(), String> {
     let pal = Palette::resolve(&CONTENT).expect("palette");
     let def = CONTENT.dungeon("pushed_rooms").expect("the branch");
     let odds = def.room_odds(1).expect("odds");
@@ -80,7 +87,7 @@ fn fault(size: (i32, i32), given: &Given, p: &VoronoiParams, seed: u64) -> Resul
         down: !given.down.is_empty(),
         creatures: &[],
         key: CONTENT.object_id("rusty_key"),
-        vaults: &[],
+        vaults: named,
         seals: [0, 0],
     };
     let blank = Canvas::new(&CONTENT, pal, (odds, None), vaults, size);
@@ -89,6 +96,9 @@ fn fault(size: (i32, i32), given: &Given, p: &VoronoiParams, seed: u64) -> Resul
     // The rooms as they settle.
     let mut laid = blank.clone();
     let (rooms, _) = lay_out(&mut laid, &mut rng(), (needs, given), p).ok_or("not laid out")?;
+    if rooms.iter().filter(|r| r.vault).count() < named.len() {
+        return Err("a named vault is missing".into());
+    }
     let boxes: Vec<(bool, Rect)> = (rooms.iter())
         .map(|r| (r.vault, Rect::new(r.x, r.y, r.w, r.h)))
         .collect();
@@ -176,6 +186,31 @@ fn a_floor_holds_together_for_many_seeds() {
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 
+/// A floor that names its vaults, each with a run's own stairs, which leave them their place.
+#[test]
+fn a_floor_holds_together_with_the_vaults_it_names() {
+    let mut floors = 0;
+    for def in CONTENT.dungeons() {
+        for depth in 1..=def.depth {
+            let plan = def.plan(depth).expect("a floor");
+            let Generator::Voronoi(p) = &plan.generator else {
+                continue;
+            };
+            if plan.vaults.is_empty() {
+                continue;
+            }
+            floors += 1;
+            for seed in 0..10 {
+                let given = of_floor(&CONTENT, seed, def, depth).expect("given");
+                let size = (plan.width, plan.height);
+                let made = fault(size, (&given, &plan.vaults), p, seed);
+                assert_eq!(made, Ok(()), "{} {depth} seed {seed}", def.id);
+            }
+        }
+    }
+    assert!(floors > 0);
+}
+
 /// The floors of `seeds` that took a second attempt, which is only insurance.
 fn retried(seeds: Range<u64>) -> Vec<String> {
     let mut retried = Vec::new();
@@ -183,7 +218,7 @@ fn retried(seeds: Range<u64>) -> Vec<String> {
         let campaign = def.campaign.as_deref().unwrap_or("showcase");
         for depth in 1..=def.depth {
             for seed in seeds.clone() {
-                if crate::mapgen::stairs::of_floor(&CONTENT, seed, def, depth).is_none() {
+                if of_floor(&CONTENT, seed, def, depth).is_none() {
                     break;
                 }
                 let id = def.level_id(depth);
