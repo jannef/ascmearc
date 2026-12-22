@@ -35,12 +35,13 @@ impl World {
         &mut self,
         (attacker, target): (ActorId, ActorId),
         (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
-        blow: Option<Blow>,
+        blow: Blow,
     ) {
-        let Some(blow) = blow.filter(|b| b.strike.is_hit()) else {
-            return;
-        };
-        if attacker != self.state.player || kind != AttackKind::Melee || attacker == target {
+        if !blow.strike.is_hit()
+            || attacker != self.state.player
+            || kind != AttackKind::Melee
+            || attacker == target
+        {
             return;
         }
         for power in self.pilfers_of(with, skills) {

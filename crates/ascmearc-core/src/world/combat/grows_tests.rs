@@ -146,13 +146,7 @@ fn a_hit_rolls_the_rungs_dice() {
     });
     let hp = w.state.actors[&foe].max_hp();
     w.state.actors.get_mut(&foe).expect("the kobold").hp = hp + 100;
-    let blow = w.attack_with(
-        player,
-        foe,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    let blow = w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
     let blow = blow.expect("a blow");
     assert_eq!(blow.strike, Strike::Hit { critical: false });
     assert!((7..=12).contains(&blow.damage), "{}", blow.damage);

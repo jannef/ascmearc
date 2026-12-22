@@ -520,13 +520,7 @@ fn struck_with_widowmaker(rolled: Rolled) -> World {
     let (mut w, player, foe, _) = widowmaker();
     let profile = w.state.actors[&player].melee(w.content());
     rig_blow(&mut w, (player, foe), rolled);
-    w.attack_with(
-        player,
-        foe,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
     w
 }
 

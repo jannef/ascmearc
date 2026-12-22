@@ -153,10 +153,10 @@ impl World {
         &mut self,
         target: ActorId,
         (missile, with): (bool, Option<ObjectId>),
-        blow: Option<Blow>,
+        blow: Blow,
         events: &mut Vec<Event>,
-    ) -> Option<Blow> {
-        if !missile || !blow.is_some_and(|b| b.strike.is_hit()) {
+    ) -> Blow {
+        if !missile || !blow.strike.is_hit() {
             return blow;
         }
         let noun = with.map_or_else(
@@ -164,7 +164,7 @@ impl World {
             |o| Phrase::id(format!("object:{}", self.content.object(o).id)),
         );
         if self.caught_missile(target, noun, events) {
-            return Some(Blow::missed(None));
+            return Blow::missed(None);
         }
         blow
     }

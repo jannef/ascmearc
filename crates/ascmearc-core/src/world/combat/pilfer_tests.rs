@@ -59,13 +59,7 @@ fn strike(w: &mut World) {
     let foe = kobold(w);
     let mut profile = w.state.player().melee(w.content());
     profile.to_hit += 100;
-    w.attack_with(
-        player,
-        foe,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
 }
 
 /// How much of object `id` the player carries.

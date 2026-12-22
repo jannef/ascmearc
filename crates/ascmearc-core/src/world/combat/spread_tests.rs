@@ -92,7 +92,7 @@ fn a_cut_spreads_her_hexes_to_all_within_three_cells_friend_or_foe_never_her() {
     w.afflict(cut, ill, 1, Some(far), &mut events);
     let profile = sure(w.state.player().melee(w.content()));
     assert_eq!(profile.spreads, Some(3));
-    let blow = w.attack_with(player, cut, AttackKind::Melee, Some(profile), &mut events);
+    let blow = w.attack_with(player, cut, AttackKind::Melee, profile, &mut events);
     assert!(blow.is_some_and(|b| b.strike.is_hit()), "a sure hit");
     for id in near.into_iter().chain([familiar]) {
         assert_eq!(hexed(&w, id, weakened), Some((2, Some(player))), "{id:?}");
@@ -122,7 +122,7 @@ fn one_already_hexed_keeps_the_longer() {
     w.afflict(stronger, sluggish, 5, Some(player), &mut events);
     w.afflict(weaker, sluggish, 1, Some(player), &mut events);
     let profile = sure(w.state.player().melee(w.content()));
-    w.attack_with(player, cut, AttackKind::Melee, Some(profile), &mut events);
+    w.attack_with(player, cut, AttackKind::Melee, profile, &mut events);
     assert_eq!(hexed(&w, stronger, sluggish), Some((5, Some(player))));
     assert_eq!(hexed(&w, weaker, sluggish), Some((3, Some(player))));
 }
@@ -141,7 +141,7 @@ fn another_knife_spreads_nothing() {
     w.afflict(cut, weakened, 2, Some(player), &mut events);
     let profile = sure(w.state.player().melee(w.content()));
     assert_eq!(profile.spreads, None);
-    w.attack_with(player, cut, AttackKind::Melee, Some(profile), &mut events);
+    w.attack_with(player, cut, AttackKind::Melee, profile, &mut events);
     for id in near {
         assert_eq!(hexed(&w, id, weakened), None);
     }
@@ -162,13 +162,7 @@ fn her_familiars_touch_counts_while_it_is_beside_her() {
     w.afflict(cut, weakened, 2, Some(player), &mut events);
     let paw = sure(w.state.actors[&familiar].melee(w.content()));
     assert_eq!(paw.spreads, None, "its own blow carries no Spread");
-    w.attack_with(
-        familiar,
-        cut,
-        AttackKind::Melee,
-        Some(paw.clone()),
-        &mut events,
-    );
+    w.attack_with(familiar, cut, AttackKind::Melee, paw.clone(), &mut events);
     for id in near {
         assert_eq!(hexed(&w, id, weakened), Some((2, Some(player))), "{id:?}");
     }
@@ -179,7 +173,7 @@ fn her_familiars_touch_counts_while_it_is_beside_her() {
     let (cut, near, _) = kobolds(&mut w);
     w.state.actors.get_mut(&familiar).unwrap().pos = crate::geom::Pos::new(3, 2);
     w.afflict(cut, weakened, 2, Some(player), &mut events);
-    w.attack_with(familiar, cut, AttackKind::Melee, Some(paw), &mut events);
+    w.attack_with(familiar, cut, AttackKind::Melee, paw, &mut events);
     for id in near {
         assert_eq!(hexed(&w, id, weakened), None, "{id:?}");
     }

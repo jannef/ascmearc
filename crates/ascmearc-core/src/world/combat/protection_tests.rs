@@ -2,7 +2,7 @@
 //! none), a hit soaked to nothing does nothing else and glances off what soaked it, weapons and
 //! missiles carry their penetration, and fights against protected targets still replay.
 
-use crate::action::{AttackKind, Event};
+use crate::action::Event;
 use crate::combat::Strike;
 use crate::content::Role;
 use crate::magic::{Affix, Magic, Rarity};
@@ -256,7 +256,7 @@ fn bitten(armoured: bool) -> (World, crate::combat::Blow) {
             }),
         ],
     );
-    let blow = w.attack(tortoise, player, AttackKind::Melee, &mut Vec::new());
+    let blow = w.attack(tortoise, player, &mut Vec::new());
     (w, blow.expect("a blow"))
 }
 
@@ -318,7 +318,7 @@ fn a_soaked_bite_still_feeds_the_rage() {
     let mut soaked = 0;
     for _ in 0..8 {
         let mut events = Vec::new();
-        if let Some(blow) = w.attack(tortoise, player, AttackKind::Melee, &mut events)
+        if let Some(blow) = w.attack(tortoise, player, &mut events)
             && blow.strike.is_hit()
         {
             assert_eq!(blow.strike, Strike::Soaked);

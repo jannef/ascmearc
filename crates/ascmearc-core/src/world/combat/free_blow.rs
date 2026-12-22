@@ -525,7 +525,7 @@ impl World {
             let skills = self.skills_of(by, AttackKind::Melee, blow.with);
             let kind = (AttackKind::Melee, blow.with, skills);
             let noisy = blow.kind.noisy();
-            return self.resolve(by, at, kind, Some(blow.profile), noisy, events);
+            return self.resolve(by, at, kind, blow.profile, noisy, events);
         }
         let seen =
             (self.state.actors.get(&at)).is_some_and(|a| self.perception.sees_actors_at(a.pos));

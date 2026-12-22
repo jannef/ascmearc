@@ -99,7 +99,7 @@ fn the_blow_after_the_sneak_attack_finds_it_aware() {
     let blow = |w: &mut World| {
         let profile = w.state.player().melee(&w.content);
         let mut events = Vec::new();
-        w.attack_with(player, id, AttackKind::Melee, Some(profile), &mut events);
+        w.attack_with(player, id, AttackKind::Melee, profile, &mut events);
         caught(&events)
     };
     assert_eq!(blow(&mut w), Some(Caught::Unaware));
@@ -114,7 +114,7 @@ fn a_shot_from_out_of_sight_finds_it_unaware_and_a_creatures_attack_is_not_marke
     w.state.actors.get_mut(&far).expect("goblin").hp = 10_000;
     let profile = w.state.player().melee(&w.content);
     let mut events = Vec::new();
-    w.attack_with(player, far, AttackKind::Ranged, Some(profile), &mut events);
+    w.attack_with(player, far, AttackKind::Ranged, profile, &mut events);
     assert_eq!(caught(&events), Some(Caught::Unaware));
     // The goblin's own attack on the player is never marked.
     let near = goblin(&w, 2);
@@ -122,7 +122,7 @@ fn a_shot_from_out_of_sight_finds_it_unaware_and_a_creatures_attack_is_not_marke
     w.state.actors.get_mut(&player).expect("player").hp = 10_000;
     let profile = w.state.actors[&near].melee(&w.content);
     let mut events = Vec::new();
-    w.attack_with(near, player, AttackKind::Melee, Some(profile), &mut events);
+    w.attack_with(near, player, AttackKind::Melee, profile, &mut events);
     assert_eq!(caught(&events), None);
 }
 

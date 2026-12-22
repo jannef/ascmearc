@@ -260,7 +260,7 @@ fn a_creature_with_two_shields_bashes() {
         );
     }
     let mut events = Vec::new();
-    w.attack(kobold, w.player_id(), AttackKind::Melee, &mut events);
+    w.attack(kobold, w.player_id(), &mut events);
     let bash = (events.iter()).any(|e| {
         matches!(e, Event::Attacked { attacker, with: Some(o), .. } if *attacker == kobold && *o == object)
     });
