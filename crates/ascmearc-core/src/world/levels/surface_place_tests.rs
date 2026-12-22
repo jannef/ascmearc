@@ -69,7 +69,10 @@ fn escorting() -> World {
         })
         .expect("room beside her");
     stand_at(&mut w, girl.step(to_her.opposite()));
+    w.perceive(&mut Vec::new());
     run(&mut w, &format!("chat:{to_her}"));
+    let her = w.state.actors.named("aelfrun").expect("the escort");
+    assert_eq!(her.escorting(), Some(ESCORT), "she follows");
     w.travel(&map, Some(Pos::new(0, 0))).expect("out");
     assert_eq!(stage(&w), Some(Stage::Active));
     w
@@ -140,6 +143,10 @@ fn a_location_revealed_while_its_square_is_stored_is_there_on_coming_back() {
         .expect("a hidden location of the map");
     let square = Chunk::new(at.x, at.y);
     come_down(&mut w, square);
+    // Every square around it made, so that none is made as the player comes back.
+    for _ in 0..25 {
+        w.commit_queued(SURFACE);
+    }
     go(&mut w, beyond(square));
     assert_eq!(w.state.current().residency(square), Residency::Stored);
     run(&mut w, "reveal:fyrdelf");
@@ -269,7 +276,7 @@ fn a_feature_stands_on_the_floor_of_its_own_place() {
     let (mut w, _) = in_the_wild();
     let content = w.content.clone();
     let at = w.player_pos();
-    let [stairs, floor] = ["stairs_down", "sand"].map(|t| content.terrain_id(t).expect("terrain"));
+    let [stairs, floor] = ["stairs_down", "dirt_road"].map(|t| content.terrain_id(t).expect("terrain"));
     w.set_terrain(at, stairs);
     let level = w.state.current_mut();
     level.record_at_mut(at).floor = Some(floor);
