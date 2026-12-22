@@ -700,9 +700,9 @@ mod tests {
         ] {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
-        // The distance field's encoding, as `render/sdf.rs` writes it (the engine's `sdf.wgsl`,
+        // The distance field's encoding, as `render/sdf.rs` writes it (the engine's `atlas.wgsl`,
         // which the free glyphs and the console share).
-        let sdf = crate::render::shader_source!("sdf");
+        let sdf = crate::render::shader_source!("atlas");
         assert_eq!(
             crate::render::shader_const(sdf, "SDF_EDGE"),
             frontend::SDF_EDGE

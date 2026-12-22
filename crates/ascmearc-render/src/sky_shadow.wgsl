@@ -64,8 +64,8 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let across = square_span(side);
     let along = square_span(way);
     let width = (across.y - across.x) / f32(STRIPS);
-    let corner = vec2<f32>(vec2(slot % profile_params.atlas_columns, slot / profile_params.atlas_columns));
-    let atlas = vec2<f32>(textureDimensions(smooth_atlas));
+    let corner = slot_of(slot, profile_params.atlas_columns);
+    let side_texels = profile_params.slot_size;
     var ink = NO_INK;
     for (var k = 0; k < ALONG; k++) {
         let a = mix(along.x, along.y, (f32(k) + 0.5) / f32(ALONG));
@@ -75,10 +75,7 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
             if any(p < vec2(0.0)) || any(p >= vec2(1.0)) {
                 continue;
             }
-            // Half a texel inside the slot, so the filter never reads a neighbour's ink.
-            let q = clamp(p * profile_params.slot_size, vec2(0.5), profile_params.slot_size - vec2(0.5));
-            let uv = (corner * profile_params.slot_size + q) / atlas;
-            if textureSampleLevel(smooth_atlas, smooth_sampler, uv, 0.0).r >= INK {
+            if slot_level(smooth_atlas, smooth_sampler, corner, side_texels, p * side_texels) >= INK {
                 ink = vec2(min(ink.x, a), max(ink.y, a));
             }
         }
@@ -338,7 +335,7 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     let tall = cast_height(s);
     if tall > 0.0 && all(cell < draw_size()) && all(cell >= vec2(0)) {
         let level = ink_level(cell_slot(draw_cell(cell)), in.grid - vec2<f32>(cell));
-        let ink = smoothstep(DROP_EDGE - INK_SOFT, DROP_EDGE + INK_SOFT, level);
+        let ink = smoothstep(SDF_EDGE - INK_SOFT, SDF_EDGE + INK_SOFT, level);
         if ink > 0.0 {
             let way = shadow_params.way;
             let to_middle = vec2<f32>(cell) + 0.5 - in.grid;
@@ -357,10 +354,6 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
 // widths.
 const DROP_SHIFT: f32 = 0.06;
 const DROP_SPREAD: f32 = 0.12;
-// The distance field's edge and range (`SDF_EDGE`, `SDF_RANGE`): a level of `DROP_EDGE` is the
-// ink's edge, and each step of the level down `DROP_RANGE` slot widths farther out.
-const DROP_EDGE: f32 = 0.75;
-const DROP_RANGE: f32 = 1.0;
 
 struct DropOut {
     @builtin(position) position: vec4<f32>,
@@ -416,9 +409,8 @@ fn drop_vertex(
 // The distance field's level of slot `slot`'s glyph at `at` in its cell (0 to 1 each way).
 fn ink_level(slot: u32, at: vec2<f32>) -> f32 {
     let cell = shadow_params.sdf_cell;
-    let corner = vec2<f32>(vec2(slot % shadow_params.atlas_columns, slot / shadow_params.atlas_columns));
-    let q = clamp(at * cell, vec2(0.5), cell - vec2(0.5));
-    return textureSampleLevel(ink_field, field_sampler, (corner * cell + q) / vec2<f32>(textureDimensions(ink_field)), 0.0).r;
+    let corner = slot_of(slot, shadow_params.atlas_columns);
+    return slot_level(ink_field, field_sampler, corner, cell, at * cell);
 }
 
 // The light the floor keeps under a drop shadow (blue): the caster's ink, read from its distance
@@ -432,7 +424,7 @@ fn drop_fragment(in: DropOut) -> @location(0) vec4<f32> {
     // Past the cell, the distance from its edge on (in slot widths).
     let inside = clamp(in.local, vec2(0.0), vec2(1.0));
     let past = (in.local - inside) * vec2(1.0, shadow_params.cell_size.y / shadow_params.cell_size.x);
-    let distance = (DROP_EDGE - ink_level(in.slot, inside)) * DROP_RANGE + length(past);
+    let distance = (SDF_EDGE - ink_level(in.slot, inside)) * SDF_RANGE + length(past);
     let depth = 1.0 - smoothstep(-DROP_SPREAD, DROP_SPREAD, distance);
     if depth <= 0.0 {
         discard;

@@ -1,7 +1,7 @@
 // The particle layer (docs/design/particles.md): every particle is one instance of one quad,
 // computed here from a table of kinds, a list of emitters, and the frame's time. No vertex
-// buffer, no state. `frame.wgsl`, `lighting.wgsl`, and `noise.wgsl` are joined before
-// it.
+// buffer, no state. `frame.wgsl`, `lighting.wgsl`, `noise.wgsl`, and `atlas.wgsl` are
+// joined before it.
 
 struct ParticleParams {
     // Framebuffer rectangle outside of which nothing is drawn.
@@ -69,9 +69,6 @@ struct Emitter {
 @group(1) @binding(3) var<storage, read> emitters: array<Emitter>;
 @group(1) @binding(4) var smooth_atlas: texture_2d<f32>;
 @group(1) @binding(5) var smooth_sampler: sampler;
-// The solid field and the solid cells it was made from (`solid.rs`): a particle is not
-// drawn over a wall, fading out within a fifth of a cell of its face.
-@group(1) @binding(13) var solid_field: texture_2d<f32>;
 
 // `KIND_*` and `EMITTER_*` in frontend/particles.rs.
 const K_GLYPHS: u32 = 15u;
@@ -473,13 +470,11 @@ fn mote(draw: u32, index: u32) -> Mote {
 // What of a particle shows at framebuffer pixel `frag`: all of it on an open cell; on a solid
 // one, none past a fifth of a cell from the face, by the solid field's share (a half at the face).
 fn off_walls(frag: vec2<f32>) -> f32 {
-    let at = (frag - params.origin) / params.cell_size + f32(SOLID_MARGIN);
-    if !is_solid(vec2<i32>(floor(at))) {
+    let at = (frag - params.origin) / params.cell_size;
+    if !is_solid(vec2<i32>(floor(at)) + vec2(SOLID_MARGIN)) {
         return 1.0;
     }
-    let size = vec2<f32>(solid_size());
-    let share = textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
-    return 1.0 - smoothstep(0.5, 0.75, share);
+    return 1.0 - smoothstep(0.5, 0.75, field_at(at).r);
 }
 
 // Whether a particle of an emitter shows over the cell with these mask bits.
@@ -573,11 +568,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             return vec4(0.0);
         }
     }
-    let slot = vec2<f32>(f32(in.glyph % params.atlas_columns), f32(in.glyph / params.atlas_columns));
+    let slot = slot_of(in.glyph, params.atlas_columns);
     let ss = f32(params.supersample);
-    // Stay half a texel inside the slot so filtering never reads a neighbor.
-    let p = clamp(in.local * ss, vec2(0.5), params.cell_size * ss - vec2(0.5));
-    let size = vec2<f32>(textureDimensions(smooth_atlas));
-    let coverage = textureSampleLevel(smooth_atlas, smooth_sampler, (slot * params.cell_size * ss + p) / size, 0.0).r;
+    let coverage = slot_level(smooth_atlas, smooth_sampler, slot, params.cell_size * ss, in.local * ss);
     return vec4(in.color.rgb, in.color.a * coverage * off_walls(frag));
 }

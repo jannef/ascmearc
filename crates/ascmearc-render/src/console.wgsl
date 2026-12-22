@@ -1,7 +1,8 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
-// `lighting.wgsl`, `sight.wgsl` (the LOS mask), `sdf.wgsl`, `shape.wgsl`, `burn.wgsl` (the map's
-// burn mask: the death scene's, and fire on the ground's), `anim.wgsl` (the curves it shares
-// with the free glyphs: `PI`, `TAU`, `wave_offset`), and `noise.wgsl` are joined before it.
+// `lighting.wgsl`, `sight.wgsl` (the LOS mask), `air.wgsl`, `atlas.wgsl`, `shape.wgsl`,
+// `burn.wgsl` (the map's burn mask: the death scene's, and fire on the ground's), `anim.wgsl` (the
+// curves it shares with the free glyphs: `PI`, `TAU`, `wave_offset`), and `noise.wgsl` are joined
+// before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its
 // framebuffer position, looks up the cell's glyph, colors, and animation in its cell facts
@@ -73,7 +74,7 @@ struct ConsoleParams {
     sdf_scale: f32,
     // Ambient occlusion: the share of its colour an open pixel shut in all round loses; 0 off.
     occlusion: f32,
-    // The air (`air_at`): how much air of density 1 dims what lies in it (by e^-air_dim), and
+    // The air (`through_air`): how much air of density 1 dims what lies in it (by e^-air_dim), and
     // how much of the point lights' light it gives back, in `air_color` (linear); 0 off.
     air_dim: f32,
     air_glow: f32,
@@ -128,13 +129,11 @@ const GLINT_GAIN: f32 = 0.5;
 @group(1) @binding(2) var smooth_atlas: texture_2d<f32>;
 @group(1) @binding(3) var smooth_sampler: sampler;
 @group(1) @binding(4) var<uniform> anim_table: GridAnimTable;
-// Bindings 5 and 6 are the burn's; 8 and 10 to 12 the light's (`lighting.wgsl`); 9, 14, 15, and
+// Bindings 5 and 6 are the burn's; 8 and 10 to 13 the light's (`lighting.wgsl`); 9, 14, 15, and
 // 17 the cell facts' (`cell_facts.wgsl`).
 // The atlas's distance field (the smooth atlas's slots, `sdf_cell` texels each): the painted
 // highlights' (`sheen_vertex`), which the console's own draw reads nothing of.
 @group(1) @binding(7) var sdf: texture_2d<f32>;
-// The solid field (`solid.rs`): the map's ambient occlusion and air.
-@group(1) @binding(13) var solid_field: texture_2d<f32>;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
 // keeps of the sky's shadows, each channel's (red, green, blue; none on the ink of a thing as
 // tall as the shadow there or taller), and what the ground keeps under the drop shadows (alpha).
@@ -188,24 +187,13 @@ fn snow_white(at: vec2<f32>, light: CellLight) -> vec3<f32> {
     return mix(params.snow_shade.rgb, params.snow_color.rgb, full) * uneven;
 }
 
-// Ambient occlusion at pixel `px` of the grid: how shut in by solid cells it is, 0 to 1, read
-// between the solid field's texels; none on a solid cell itself.
-fn occlusion_at(px: vec2<f32>) -> f32 {
-    let at = px / params.cell_size + f32(SOLID_MARGIN);
-    if is_solid(vec2<i32>(floor(at))) {
-        return 0.0;
-    }
-    let size = vec2<f32>(solid_size());
-    return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
-}
-
-// The walls' edges at pixel `px` of grid cell `cell`, as a share of the colour to add:
-// inside a solid cell along its sides toward open cells in sight, a dark contact line on the
-// cell's edge (`EDGE_LINE`) and a lighter rim just within it (`EDGE_RIM`, `EDGE_INSET` cell
-// widths in), each a Gaussian of `EDGE_WIDTH` cell widths. The distance is to the nearest of
-// the eight neighbours open and in sight, by its box, so an outer corner rounds and an inner one
-// meets. A solid cell with no solid neighbour on a side (a lone tree, a pillar) takes none: the
-// edge belongs to a wall's run, not a box round one cell.
+// The walls' edges at pixel `px` of solid grid cell `cell`, as a share of the colour to add: along
+// its sides toward open cells in sight, a dark contact line on the cell's edge (`EDGE_LINE`) and a
+// lighter rim just within it (`EDGE_RIM`, `EDGE_INSET` cell widths in), each a Gaussian of
+// `EDGE_WIDTH` cell widths. The distance is to the nearest of the eight neighbours open and in
+// sight, by its box, so an outer corner rounds and an inner one meets. A solid cell with no solid
+// neighbour on a side (a lone tree, a pillar) takes none: the edge belongs to a wall's run, not a
+// box round one cell.
 const EDGE_WIDTH: f32 = 0.07;
 const EDGE_INSET: f32 = 0.16;
 const EDGE_LINE: f32 = -0.7;
@@ -213,9 +201,6 @@ const EDGE_RIM: f32 = 1.0;
 fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
     let at = px / params.cell_size + f32(SOLID_MARGIN);
     let home = cell + vec2(SOLID_MARGIN);
-    if !is_solid(home) {
-        return 0.0;
-    }
     var nearest = 1.0;
     var run = false;
     for (var dy = -1; dy <= 1; dy++) {
@@ -238,36 +223,9 @@ fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
     return EDGE_LINE * exp(-line * line) + EDGE_RIM * exp(-rim * rim);
 }
 
-// The air's density at pixel `px` of the grid: smoke, gas, falling snow, 0 to 1,
-// read between the solid field's texels (soft across cells, stopped by the solid); none on a
-// solid cell.
-fn air_at(px: vec2<f32>) -> f32 {
-    let at = px / params.cell_size + f32(SOLID_MARGIN);
-    if is_solid(vec2<i32>(floor(at))) {
-        return 0.0;
-    }
-    let size = vec2<f32>(solid_size());
-    return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).g;
-}
-
-// A lit colour seen through `air` of the air, top-down: what lies in it dimmed by the
-// air's transmittance, and the air's own glow added over it, the point lights' light reaching
-// the pixel (`sources_at`: their colour, flicker, falloff, and shadows; never the sun's, the
-// moons', or the ambient, so a lit day stays clear) scattered back by it, eased toward its
-// most by its brightest channel (`p / (1 + max p)`, the hue kept) so the air on a fire or a
-// lamp's own cell glows without burning white.
-fn through_air(color: vec3<f32>, air: f32, points: vec3<f32>) -> vec3<f32> {
-    let scattered = points / (1.0 + max(points.r, max(points.g, points.b)));
-    return color * exp(-params.air_dim * air) + params.air_color.rgb * scattered * (params.air_glow * air);
-}
-
-fn slot_of(index: u32) -> vec2<u32> {
-    return vec2<u32>(index % params.atlas_columns, index / params.atlas_columns);
-}
-
 // Coverage of glyph `index` at whole-pixel position `local` inside the cell (1:1 atlas).
 fn coverage_crisp(index: u32, local: vec2<i32>) -> f32 {
-    let texel = vec2<i32>(slot_of(index)) * vec2<i32>(params.cell_size) + local;
+    let texel = vec2<i32>(slot_of(index, params.atlas_columns)) * vec2<i32>(params.cell_size) + local;
     return textureLoad(atlas, texel, 0).r;
 }
 
@@ -278,11 +236,8 @@ fn coverage_smooth(index: u32, local: vec2<f32>) -> f32 {
         return 0.0;
     }
     let ss = f32(params.supersample);
-    let slot = vec2<f32>(slot_of(index)) * params.cell_size * ss;
-    // Stay half a texel inside the slot so filtering never reads a neighbor.
-    let p = clamp(local * ss, vec2(0.5), params.cell_size * ss - vec2(0.5));
-    let size = vec2<f32>(textureDimensions(smooth_atlas));
-    return textureSampleLevel(smooth_atlas, smooth_sampler, (slot + p) / size, 0.0).r;
+    let slot = slot_of(index, params.atlas_columns);
+    return slot_level(smooth_atlas, smooth_sampler, slot, params.cell_size * ss, local * ss);
 }
 
 // `cycle_frame` in anim.rs, returning the frame's atlas slot.
@@ -372,15 +327,6 @@ fn blurred_coverage(index: u32, local: vec2<f32>, r: f32) -> f32 {
 
 // --- Heat haze ---------------------------------------------------------------------
 
-// Haze strength at grid pixel `px` (0 to 1), from the solid field (`solid.wgsl`).
-fn haze_at(px: vec2<f32>) -> f32 {
-    if params.haze_px <= 0.0 {
-        return 0.0;
-    }
-    let at = px / params.cell_size + f32(SOLID_MARGIN);
-    return textureSampleLevel(solid_field, smooth_sampler, at / vec2<f32>(solid_size()), 0.0).b;
-}
-
 // Haze displacement at `p` (in cells) at time `t`, at most about 1: mostly sideways ripples that
 // rise, like air over a fire. A glyph pixel at `p` shows the glyph moved by minus this.
 fn haze_offset(p: vec2<f32>, t: f32) -> vec2<f32> {
@@ -422,9 +368,18 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let local = px - vec2<f32>(cell) * params.cell_size;
     // The LOS mask (`sight.wgsl`): a cell out of sight takes neither haze nor glow.
     let seen = in_sight(cell);
+    // The solid field here, read once, and only while something shows it (never the UI's): how
+    // shut in the pixel is and the air over it, none on a solid cell, and the heat haze.
+    let airy = params.air_dim > 0.0 || params.air_glow > 0.0;
+    var solid = false;
+    var field = vec3(0.0);
+    if params.occlusion > 0.0 || airy || params.haze_px > 0.0 {
+        solid = is_solid(cell + vec2(SOLID_MARGIN));
+        field = field_at(px / params.cell_size) * select(vec3(1.0), vec3(0.0, 0.0, 1.0), solid);
+    }
     // Heat haze: glyphs read their coverage from a slightly moved position (sub-pixel, so sampled
     // smoothly). Backgrounds and light stay put, so cell edges stay straight.
-    let haze = select(0.0, haze_at(px), seen);
+    let haze = select(0.0, field.b, seen && params.haze_px > 0.0);
     let hazed = haze > 0.0;
     var glyph_local = local;
     if hazed {
@@ -496,11 +451,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     // Ambient occlusion: the share of the ambient light (and of the readability floor) kept
     // toward the walls and into the corners; a point light's own light is not shut out.
-    // Off (0, the UI's), its textures are not read at all.
-    var kept = 1.0;
-    if params.occlusion > 0.0 {
-        kept = 1.0 - params.occlusion * occlusion_at(px);
-    }
+    let kept = 1.0 - params.occlusion * field.r;
     // The casters' shadows from the sky (`sky_shadow.wgsl`): their share of the grid's
     // light, taken from it before it shades and before the point lights are added, as the
     // compose pass shades a cell the game shades whole; and what the ground keeps under the drop
@@ -574,22 +525,19 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // light, so it shows in a bright room too; the thing's own ink is not.
         bg = vec4(bg.rgb * shaded.a, bg.a);
         // The walls' edges, on the lit ground (the ink keeps its colour), so the dark stays dark.
-        if params.occlusion > 0.0 {
+        if params.occlusion > 0.0 && solid {
             bg = vec4(bg.rgb * (1.0 + edge_at(px, cell)), bg.a);
         }
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.
         fg += glint_strength * GLINT_GAIN * min(light.rgb, vec3(1.0)) * light.gain;
-        // The air over the cell: smoke, gas, falling snow (`through_air`); off, the field is
-        // not read.
-        if params.air_dim > 0.0 || params.air_glow > 0.0 {
-            let air = air_at(px);
-            if air > 0.0 {
-                let at = local / params.cell_size;
-                let points = sources_at(cell + vec2(LIGHT_MARGIN), at, params.air_dim * air);
-                fg = through_air(fg, air, points);
-                bg = vec4(through_air(bg.rgb, air, points), bg.a);
-            }
+        // The air over the cell: smoke, gas, falling snow.
+        let air = field.g;
+        if airy && air > 0.0 {
+            let at = local / params.cell_size;
+            let points = sources_at(cell + vec2(LIGHT_MARGIN), at, params.air_dim * air);
+            fg = through_air(fg, air, points);
+            bg = vec4(through_air(bg.rgb, air, points), bg.a);
         }
     } else {
         // Remembered terrain darkens with the rest of the view.
@@ -690,7 +638,7 @@ fn sheen_vertex(@builtin(vertex_index) index: u32, @location(0) shiny: vec4<u32>
     let sheen = sheen_spots(
         sdf,
         smooth_sampler,
-        vec2<f32>(slot_of(out.glyph)),
+        slot_of(out.glyph, params.atlas_columns),
         params.sdf_cell,
         params.sdf_scale,
         params.cell_size,

@@ -1,7 +1,7 @@
 // Free-glyph layer: one instance per glyph, all in one instance buffer, drawn in one or two
 // draws of six vertices an instance (the triangles `0 1 2` and `0 2 3` of its quad's corners,
 // clockwise from the top left). `frame.wgsl`, `lighting.wgsl` (the map's light, for shape
-// light), `sdf.wgsl`, `shape.wgsl`, and `anim.wgsl` are joined before it.
+// light), `air.wgsl`, `atlas.wgsl`, `shape.wgsl`, and `anim.wgsl` are joined before it.
 //
 // The vertex shader makes a corner from the instance's unturned rectangle and its turn, in
 // framebuffer pixels, and maps it straight to clip space (`clip_from_pixels`), so glyphs line
@@ -74,7 +74,7 @@ struct FreeGlyphParams {
     // The share of light and of the readability floor kept while spell effects or slow eyes
     // darken the view (`IN_LIGHT`, `IS_LIGHT`).
     keep: f32,
-    // The map's air (`console.wgsl`'s `through_air`): how it dims and how it glows, and its
+    // The map's air (`through_air`): how it dims and how it glows, and its
     // colour (linear); 0 for both off.
     air_dim: f32,
     air_glow: f32,
@@ -154,8 +154,6 @@ struct Look {
 
 @group(1) @binding(6) var<storage, read> looks: array<Look>;
 
-// The solid field (`solid.rs`): the air a lit glyph stands in.
-@group(1) @binding(13) var solid_field: texture_2d<f32>;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
 // keeps of the sky's shadows, each channel's (none on a standing thing's ink as tall as the
 // shadow).
@@ -297,11 +295,10 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
             let light = glyph_light(glyph);
             // The lights' ways, turned into the glyph's own frame.
             let ways = sheen_turned(sheen_way(place), c, s, light.lit);
-            let slot = vec2(f32(out.glyph.x % params.atlas_columns), f32(out.glyph.x / params.atlas_columns));
             let sheen = sheen_spots(
                 sdf,
                 smooth_sampler,
-                slot,
+                slot_of(out.glyph.x, params.atlas_columns),
                 params.sdf_cell,
                 params.sdf_scale,
                 params.cell_size,
@@ -341,25 +338,6 @@ fn sky_kept(at: vec2<f32>) -> vec3<f32> {
     return textureLoad(sky_shadows, p, 0).rgb;
 }
 
-// The air at `at` (in console cells, fractional), read once: its density (`w`, none on a solid
-// cell) and the glow it adds (`rgb`: the point lights' light there, eased as the console's,
-// times `air_glow` and the density).
-fn glyph_air(at: vec2<f32>) -> vec4<f32> {
-    let p = at + f32(SOLID_MARGIN);
-    let size = vec2<f32>(solid_size());
-    if is_solid(vec2<i32>(floor(p))) {
-        return vec4(0.0);
-    }
-    let air = textureSampleLevel(solid_field, smooth_sampler, p / size, 0.0).g;
-    if air <= 0.0 {
-        return vec4(0.0);
-    }
-    let cell = vec2<i32>(floor(at));
-    let points = sources_at(cell + vec2(LIGHT_MARGIN), fract(at), params.air_dim * air);
-    let scattered = points / (1.0 + max(points.r, max(points.g, points.b)));
-    return vec4(scattered * (params.air_glow * air), air);
-}
-
 // The glyph's colour and its three bands' (`colours`, unlit: the instance's, or as its look
 // made them) as the light makes them (`IN_LIGHT`, `IS_LIGHT`, `GLOWS`); as they are without
 // those flags. The client's `FreeGlyph::resolved`.
@@ -379,13 +357,15 @@ fn lit_colours(glyph: Instance, flags: u32, colours: array<vec3<f32>, 4>) -> arr
                 c[i] = c[i] * keep;
             }
         }
-        // Seen through the air on its cell, the whole glyph at once, as the ground under it
-        // (`console.wgsl`'s `through_air`).
+        // Seen through the air on its cell, the whole glyph at once, as the ground under it.
         if light.lit && (params.air_dim > 0.0 || params.air_glow > 0.0) {
-            let air = glyph_air(glyph.light.xy);
-            if air.w > 0.0 {
+            let at = glyph.light.xy;
+            let cell = vec2<i32>(floor(at));
+            let air = field_at(at).g;
+            if air > 0.0 && !is_solid(cell + vec2(SOLID_MARGIN)) {
+                let points = sources_at(cell + vec2(LIGHT_MARGIN), fract(at), params.air_dim * air);
                 for (var i = 0; i < 4; i++) {
-                    c[i] = c[i] * exp(-params.air_dim * air.w) + params.air_color.rgb * air.rgb;
+                    c[i] = through_air(c[i], air, points);
                 }
             }
         }
@@ -452,22 +432,19 @@ fn banded(in: VertexOutput) -> vec3<f32> {
 // The coverage of the glyph in atlas slot `index` at `local`: the 1:1 atlas by texel for a
 // crisp glyph, the supersampled one filtered for any other.
 fn ink(index: u32, crisp: bool, local_px: vec2<f32>) -> f32 {
-    let slot = vec2<f32>(f32(index % params.atlas_columns), f32(index / params.atlas_columns));
+    let slot = slot_of(index, params.atlas_columns);
     if crisp {
         let local = clamp(vec2<i32>(floor(local_px)), vec2(0), vec2<i32>(params.cell_size) - 1);
         return textureLoad(atlas, vec2<i32>(slot * params.cell_size) + local, 0).r;
     }
     let ss = f32(params.supersample);
-    // Stay half a texel inside the slot so filtering never reads a neighbor.
-    let p = clamp(local_px * ss, vec2(0.5), params.cell_size * ss - vec2(0.5));
-    let size = vec2<f32>(textureDimensions(smooth_atlas));
-    return textureSampleLevel(smooth_atlas, smooth_sampler, (slot * params.cell_size * ss + p) / size, 0.0).r;
+    return slot_level(smooth_atlas, smooth_sampler, slot, params.cell_size * ss, local_px * ss);
 }
 
 // How far `local` is outside the ink of the glyph in atlas slot `index`, in pixels of the cell
 // (negative inside).
 fn outside(index: u32, local: vec2<f32>) -> f32 {
-    let slot = vec2<f32>(f32(index % params.atlas_columns), f32(index / params.atlas_columns));
+    let slot = slot_of(index, params.atlas_columns);
     return sdf_outside(sdf, smooth_sampler, slot, params.sdf_cell, params.sdf_scale, local);
 }
 
