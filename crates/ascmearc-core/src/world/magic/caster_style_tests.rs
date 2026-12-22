@@ -7,7 +7,7 @@
 
 use crate::action::Event;
 use crate::combat::Strike;
-use crate::content::{Role, WeaponSkillId};
+use crate::content::WeaponSkillId;
 use crate::test_support::{
     kobold_at, learn, level_to_spent, no_miscasts, run, said, scene, showcase_caster, spell_id,
 };
@@ -145,13 +145,10 @@ fn marks(w: &World, name: &str) -> u32 {
 }
 
 /// The marks a cast earns in a caster style at `value`: a `success` or an attempt, against
-/// `level`, with the player's talents.
+/// `level`.
 fn style_earned(w: &World, success: bool, level: u32, value: u16) -> u32 {
     let rules = w.content().weapon_skills().marks().expect("marks");
-    let talents = w.state.player().talent_mods(w.content());
-    talents
-        .offence
-        .marks(Role::Style, rules.earned(success, level, value))
+    rules.earned(success, level, value)
 }
 
 fn level_of(w: &World, id: ActorId) -> u32 {

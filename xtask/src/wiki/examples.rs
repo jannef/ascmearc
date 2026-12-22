@@ -520,21 +520,19 @@ fn skills_a_thief_disarms_an_arrow_trap() {
 #[test]
 fn skills_a_thiefs_stealth() {
     use ascmearc_core::skills::Trained;
-    use ascmearc_core::world::{SkillRef, skill_roll};
+    use ascmearc_core::world::{Affinity, SkillRef, affinity, skill_roll};
     let content = content();
     let block = example("skills.md", "a thief's stealth");
     let world = run(&content, "human,thief");
     let id = content.skill_id("stealth").expect("stealth");
-    let roll = |trained| {
-        let none = (&[][..], &[][..], None);
-        skill_roll(
-            &content,
-            world.character(),
-            none,
-            SkillRef::Skill(id),
-            trained,
-        )
-    };
+    let mods = Default::default();
+    let learns = affinity(&content, world.character(), &mods, SkillRef::Skill(id));
+    says(
+        &block,
+        &format!("+{}, and every human's +{}", learns.class, learns.race),
+    );
+    says(&block, &format!("makes +{}", learns.total()));
+    let roll = |trained| skill_roll(&content, learns, trained);
     let mut trained = Trained {
         value: 40,
         marks: 160,
@@ -548,12 +546,24 @@ fn skills_a_thiefs_stealth() {
         &block,
         &format!("the first {}, so {} count", first.taken, first.counted()),
     );
-    says(&block, &format!("the ladder gives `{}`", first.practice));
-    assert!(first.known);
-    let dice = first.dice();
+    let dice = first.dice;
     says(
         &block,
-        &format!("`{dice}`, {} to {}", dice.min(), dice.max()),
+        &format!(
+            "the ladder gives `{dice}`, {} to {}",
+            dice.min(),
+            dice.max()
+        ),
+    );
+    let plain = skill_roll(&content, Affinity::default(), trained);
+    says(
+        &block,
+        &format!(
+            "take {}, so {} would count, for `{}`",
+            plain.taken,
+            plain.counted(),
+            plain.dice
+        ),
     );
     trained.grow(dice.min(), content.skill_rolls());
     let left = trained.marks;
@@ -561,8 +571,8 @@ fn skills_a_thiefs_stealth() {
         &block,
         &format!("spends {} marks and leaves {left}", first.marks - left),
     );
-    assert_eq!(roll(trained).dice().max(), 1);
-    says(&block, "adds exactly 1");
+    let second = roll(trained).dice;
+    says(&block, &format!("at {} rolls `{second}`", trained.value));
 }
 
 #[test]
@@ -1586,7 +1596,7 @@ fn spellcasting_a_paladins_kit() {
 #[test]
 fn weapon_skills_a_warriors_long_blades() {
     use ascmearc_core::skills::Trained;
-    use ascmearc_core::world::{RollBonus, SkillRef, skill_roll};
+    use ascmearc_core::world::{SkillRef, affinity, skill_roll};
     let content = content();
     let block = example("weapon-skills.md", "a warrior's long blades");
     let table = content.weapon_skills();
@@ -1608,21 +1618,18 @@ fn weapon_skills_a_warriors_long_blades() {
         &format!("count at {worth}%: the hit is a {chance}% chance"),
     );
 
-    // Their level's roll: the ladder's step of the marks that count, +1 for the class's own skill.
+    // Their level's roll: the ladder's step of the marks that count by their affinity.
     let world = run(&content, "human,warrior");
-    let roll = |value, marks| {
-        let trained = Trained { value, marks };
-        let none = (&[][..], &[][..], None);
-        skill_roll(
-            &content,
-            world.character(),
-            none,
-            SkillRef::Weapon(id),
-            trained,
-        )
-    };
+    let mods = Default::default();
+    let learns = affinity(&content, world.character(), &mods, SkillRef::Weapon(id));
+    says(
+        &block,
+        &format!("+{}, a human's +{}", learns.class, learns.race),
+    );
+    says(&block, &format!("+{} in all", learns.total()));
+    let roll = |value, marks| skill_roll(&content, learns, Trained { value, marks });
     let first = roll(value, marks);
-    let (taken, counted, dice) = (first.taken, first.counted(), first.dice());
+    let (taken, counted, dice) = (first.taken, first.counted(), first.dice);
     says(
         &block,
         &format!("takes the first {taken}, so {counted} count"),
@@ -1630,20 +1637,24 @@ fn weapon_skills_a_warriors_long_blades() {
     let ladder = content.ladder();
     let at = ladder.marks[ladder.step(counted)];
     says(&block, &format!("past the ladder's {at}"));
-    assert_eq!((first.known, first.bonus), (false, Some(RollBonus::Class)));
-    says(&block, &format!("the ladder gives `{}`", first.practice));
     says(
         &block,
-        &format!("`{dice}`, {} to {}", dice.min(), dice.max()),
+        &format!(
+            "the ladder gives `{dice}`, {} to {}",
+            dice.min(),
+            dice.max()
+        ),
     );
 
-    // Half of all the marks are spent, and the next roll has none that count.
+    // Half of all the marks are spent, and the next roll has few that count.
     let mut after = Trained { value, marks };
     after.grow(dice.min(), content.skill_rolls());
     says(&block, &format!("{} are left", after.marks));
     let second = roll(after.value, after.marks);
-    assert_eq!((second.counted(), second.dice().max()), (0, 1));
-    says(&block, "adds exactly 1");
+    says(
+        &block,
+        &format!("at {} rolls `{}`", after.value, second.dice),
+    );
 }
 
 /// What a loose `gem` of `size` and `cut` is worth, and what spell `spell` asks a gem be worth.

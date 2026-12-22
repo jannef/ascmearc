@@ -26,8 +26,8 @@ pub enum CraftEffect {
     /// `skill` trained at `dice`, rolled from the stream
     /// `character/trade/<race>,<class>/<skill>`, and the tools of the trade, kit lines
     /// (`content/kit.rs`) made from the same stream and carried, worn, or wielded as they say.
-    /// The skill is then a trade of the holder's: a level-up roll on it throws the die one step
-    /// up, as a class's known-for skill does (`CraftMods::trades`, read in `skill_roll`).
+    /// The skill is then a trade of the holder's: an affinity of 2 with it
+    /// (`CraftMods::trades`, read in `crate::world::affinity`).
     Trade {
         skill: Ref<SkillDef>,
         dice: Dice,
@@ -75,8 +75,8 @@ impl CraftEffect {
 /// rule each.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CraftMods {
-    /// Its trades (the Crafts talents): a level-up roll on one throws the die one step up, as a
-    /// class's known-for skill does (`world/character/skill_roll.rs`).
+    /// Its trades (the Crafts talents): an affinity of 2 with each
+    /// (`world/character/skill_roll.rs`).
     pub trades: Vec<SkillId>,
     /// Salvage's yield in percent, where more than `data/rules/salvage.toml`'s (Waste not; the most
     /// held; `world/crafting/salvage.rs::salvage_percent`).

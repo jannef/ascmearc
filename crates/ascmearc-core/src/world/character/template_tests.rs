@@ -146,15 +146,13 @@ fn template_refused_while_one_held_excludes_it() {
     assert!(!w.bestow(player, "gilded", None));
 }
 
-/// A skill a held template trains rolls +1 on a level-up roll, as a race's skill does (the
-/// half-elf's Spot, which the warrior's class does not train).
+/// A skill a held template trains has an affinity of 1, with the race's (the half-elf's Spot).
 #[test]
-fn a_skill_a_template_trains_rolls_as_a_races() {
-    let mut w = start("half_elf,warrior");
+fn a_skill_a_template_trains_is_learnt_as_a_races() {
+    let w = start("half_elf,warrior");
     let spot = w.content.skill_id("spot").expect("the skill");
-    assert!(w.mark_skill(spot, 255));
     let roll = w.perception().skill_roll(spot).expect("trained");
-    assert_eq!(roll.bonus, Some(crate::world::RollBonus::Race));
+    assert_eq!(roll.affinity.race, 2, "the human's 1 with it");
 }
 
 /// A creature sees with the eyes a template it holds gives it, as a character does (a

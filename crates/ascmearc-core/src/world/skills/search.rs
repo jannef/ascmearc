@@ -140,8 +140,8 @@ impl World {
     /// effective score), the skill's benefit (Search's or Spot's; for a hidden
     /// trap Detect traps' in their place, both looks), and the race's bonus; less the passive
     /// penalty in passing. Then their talents: Keen searcher's to searching,
-    /// Alert's in passing, the search of Trap sense and the birth signs' (Always a way,
-    /// Heedless) to both, and what they add to checks of the stat.
+    /// Alert's in passing, the search of Trap sense and the Water-born's (Always a way)
+    /// to both, and what they add to checks of the stat.
     pub(in crate::world) fn search_modifier(&self, look: Look, hidden: Hidden) -> i32 {
         let content = &self.content;
         let player = self.state.player();

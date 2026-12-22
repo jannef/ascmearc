@@ -330,7 +330,7 @@ mod tests {
             "  Negotiation          8  ────",
             "  Open lock           17  ────",
             "  Search               6  ────",
-            "  Spot                20  ────",
+            "  Spot                25  ────",
             "  Steal               12  ────",
             "  Stealth             15  ────",
             "Lying with a straight face",
@@ -357,7 +357,7 @@ mod tests {
         let world = showcase();
         let b = Bindings::default();
         let mut screen = SkillsScreen::new(&world.perception());
-        for _ in 0..11 {
+        for _ in 0..12 {
             assert_eq!(
                 screen.handle(&Press::nav(Nav::Down), &b),
                 ScreenAction::Stay
@@ -394,7 +394,7 @@ mod tests {
         }
         // In a short console the list scrolls to keep the selection in view.
         let b = Bindings::default();
-        for _ in 0..11 {
+        for _ in 0..12 {
             screen.handle(&Press::nav(Nav::Down), &b);
         }
         let text = drawn(&screen, 60, 13).join("\n");

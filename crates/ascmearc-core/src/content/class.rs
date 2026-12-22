@@ -1,6 +1,6 @@
 //! Classes (`assets/data/classes/`, one file per class): the third
 //! choice of a new run. A class adjusts the starting scores, by fixed numbers or dice, trains the
-//! character in skills, by dice, names the skills it is known for, and gives starting ranks in weapon skills
+//! character in skills, by dice, says how easily it learns each skill (`affinity`), and gives starting ranks in weapon skills
 //! and fighting styles: some always, and perhaps one set of a
 //! choice, rolled when the character is made. Its `kit` is what the character starts with
 //! ([`super::kit`]).
@@ -13,6 +13,7 @@
 //! The classes are offered in path order: the files are named `NN-id.toml`, so the number keeps
 //! the order (adventurers first, then everyday folk) and a new class picks its place.
 
+use super::affinity::Affinities;
 use super::faith::FaithDef;
 use super::kit::{Kit, KitLineSpec, RandomScrolls, RandomScrollsSpec};
 use super::race::RaceDef;
@@ -48,7 +49,7 @@ struct ClassSpec {
     #[serde(default)]
     skills: Keyed<SkillDef, Dice>,
     #[serde(default)]
-    known_for: Vec<String>,
+    affinity: BTreeMap<String, i32>,
     #[serde(default)]
     optional_skills: Keyed<SkillDef, OptionalSpec>,
     skill_choice: Option<SkillChoiceSpec>,
@@ -149,12 +150,8 @@ pub struct ClassDef {
     /// The skills it trains, each by dice rolled when the character is made,
     /// in skill order; added to the race's.
     pub skills: Vec<(SkillId, Dice)>,
-    /// The skills it is known for, of [`ClassDef::skills`], in skill order:
-    /// a level-up roll on one throws the die one step up the ladder.
-    pub known_for: Vec<SkillId>,
-    /// The weapon skills and styles it is known for (`known_for` names them beside the skills),
-    /// in skill order: a roll on one throws the die a step up, as a skill's.
-    pub known_for_weapons: Vec<WeaponSkillId>,
+    /// How easily it learns each skill.
+    pub affinity: Affinities,
     /// The skills a new character may start with besides [`ClassDef::skills`], each by its
     /// chance, in skill order; none of them one of the class's skills.
     pub optional_skills: Vec<OptionalSkill>,
@@ -238,27 +235,13 @@ impl ClassDef {
 
     /// One class of `file`, checked.
     fn resolve(file: &str, spec: ClassSpec, content: &Content) -> Result<Self, ContentError> {
-        let skill_id = &|id: &str| content.skill_id(id);
         let weapon_table = &content.weapon_skills;
         let err = |m: String| ContentError::new(file, m);
         let id = &spec.id;
         let stats = adjustments(&spec.stats);
         let skills = skills::grants(spec.skills.0);
-        let mut known_for = Vec::with_capacity(spec.known_for.len());
-        let mut known_for_weapons = Vec::new();
-        for name in &spec.known_for {
-            match (skill_id(name), weapon_table.id(name)) {
-                (Some(skill), _) => known_for.push(skill),
-                (None, Some(weapon)) => known_for_weapons.push(weapon),
-                (None, None) => {
-                    return Err(err(format!(
-                        "class `{id}`: known_for: unknown skill `{name}`"
-                    )));
-                }
-            }
-        }
-        known_for.sort();
-        known_for_weapons.sort();
+        let affinity = Affinities::resolve(&spec.affinity, content)
+            .map_err(|m| err(format!("class `{id}`: {m}")))?;
         let optional_skills = super::skill::optional_skills(spec.optional_skills);
         let skill_choice = match spec.skill_choice {
             None => None,
@@ -322,8 +305,7 @@ impl ClassDef {
             stats,
             alignment: spec.alignment,
             skills,
-            known_for,
-            known_for_weapons,
+            affinity,
             optional_skills,
             skill_choice,
             creation_talents: spec.creation_talents,
@@ -421,31 +403,6 @@ impl ClassDef {
     /// refused.
     pub fn offered_to(&self, race: &RaceDef) -> bool {
         !self.hidden && self.refuses(race).is_none()
-    }
-
-    /// Whether it trains skill `skill` (any of its grants, known for or not).
-    pub fn trains(&self, skill: SkillId) -> bool {
-        self.skills.iter().any(|&(s, _)| s == skill)
-    }
-
-    /// Whether it is known for skill `skill`.
-    pub fn is_known_for(&self, skill: SkillId) -> bool {
-        self.known_for.contains(&skill)
-    }
-
-    /// Whether it is known for weapon skill or style `id`.
-    pub fn is_known_for_weapon(&self, id: WeaponSkillId) -> bool {
-        self.known_for_weapons.contains(&id)
-    }
-
-    /// Whether a character of it may start in weapon skill or style `id`: its `weapon_skills`,
-    /// `styles`, or one of their choices (a level-up roll on it adds 1).
-    pub fn starts_in(&self, id: WeaponSkillId) -> bool {
-        let given = |list: &[(WeaponSkillId, Dice)]| list.iter().any(|&(w, _)| w == id);
-        given(&self.weapon_skills)
-            || given(&self.styles)
-            || self.weapon_skill_choice.iter().any(|set| given(set))
-            || self.style_choice.iter().any(|set| given(set))
     }
 
     /// The talents its level table gives a character of race `race` up to `level`, in table
@@ -700,29 +657,39 @@ mod tests {
         crate::test_support::builtin().skill_id(id).expect(id)
     }
 
-    /// Skill scale slice 3: `known_for` may name a weapon skill or style beside the
-    /// skills; a class starts in its weapons, styles, and their choices.
+    /// `affinity` names skills, weapon skills, styles, and groups; what is in a group has the
+    /// group's added to its own.
     #[test]
-    fn known_for_names_weapon_skills_and_a_class_starts_in_its_weapons() {
+    fn an_affinity_is_a_skills_own_and_its_groups() {
+        use crate::content::SkillRef;
         let content = crate::test_support::builtin();
-        let table = content.weapon_skills();
-        let id = |name: &str| table.id(name).expect(name);
         let text = format!(
-            "{ONE}known_for = [\"spellcraft\", \"staves\"]\nweapon_skills = {{ staves = 10 }}\n\
-             styles = {{ sniper = 10 }}\nweapon_skill_choice = [{{ daggers = 10 }}, {{ slings = 10 }}]\n"
+            "{ONE}affinity = {{ all = 1, melee = -2, staves = 4, styles = 2, schools = 3 }}\n"
         );
         let wizard = &parse(&text).expect("valid")[0];
-        assert_eq!(wizard.known_for, [skill("spellcraft")]);
-        assert_eq!(wizard.known_for_weapons, [id("staves")]);
-        assert!(wizard.is_known_for_weapon(id("staves")));
-        assert!(!wizard.is_known_for_weapon(id("daggers")));
-        for name in ["staves", "sniper", "daggers", "slings"] {
-            assert!(wizard.starts_in(id(name)), "{name}");
+        let weapon = |name: &str| SkillRef::Weapon(content.weapon_skills().id(name).expect(name));
+        let frost = SkillRef::Spell(content.spell_id("frost").expect("a spell"));
+        for (of, value) in [
+            (SkillRef::Skill(skill("stealth")), 1),
+            (SkillRef::Skill(skill("evocation")), 4),
+            (frost, 4),
+            (weapon("staves"), 3),
+            (weapon("unarmed"), -1),
+            (weapon("shield_bash"), -1),
+            (weapon("bows"), 1),
+            (weapon("duelist"), 3),
+            (weapon("sniper"), 1),
+        ] {
+            assert_eq!(wizard.affinity.of(&content, of), value, "{of:?}");
         }
-        assert!(!wizard.starts_in(id("long_blades")));
-        let text = format!("{ONE}known_for = [\"juggling\"]\n");
-        let err = parse(&text).expect_err("unknown").message;
-        assert!(err.contains("known_for: unknown skill `juggling`"), "{err}");
+        for (bad, why) in [
+            ("juggling = 1", "affinity: unknown skill `juggling`"),
+            ("stealth = 7", "affinity: stealth 7 is not within -4 to 6"),
+            ("stealth = 0", "affinity: stealth 0 is not"),
+        ] {
+            let err = parse(&format!("{ONE}affinity = {{ {bad} }}\n")).expect_err(bad);
+            assert!(err.message.contains(why), "{}", err.message);
+        }
     }
 
     #[test]
@@ -732,17 +699,6 @@ mod tests {
         );
         let classes = parse(&text).expect("valid");
         assert!(classes[0].skills.is_empty());
-        assert!(classes[0].known_for.is_empty(), "unless named");
-        let text = format!(
-            "{ONE}skills = {{ spellcraft = \"2d6+10\", knowledge = 5 }}\n\
-             known_for = [\"spellcraft\"]\n"
-        );
-        let wizard = &parse(&text).expect("valid")[0];
-        assert_eq!(wizard.known_for.as_slice(), &[skill("spellcraft")][..]);
-        assert!(
-            wizard.is_known_for(skill("spellcraft")) && !wizard.is_known_for(skill("knowledge"))
-        );
-        assert!(wizard.trains(skill("knowledge")));
         assert!(classes[0].optional_skills.is_empty(), "unless named");
         let text = format!(
             "{ONE}skills = {{ spellcraft = \"2d6+10\" }}\n\
@@ -790,10 +746,6 @@ mod tests {
             ),
             (format!("{ONE}{ONE}"), "duplicate class id `wizard`"),
             ("class = []\n".into(), "at least one class"),
-            (
-                format!("{ONE}known_for = [\"juggling\"]\n"),
-                "known_for: unknown skill `juggling`",
-            ),
             (
                 format!("{ONE}optional_skills = {{ juggling = {{ chance = 5, dice = 3 }} }}\n"),
                 "unknown skill `juggling`",
@@ -854,17 +806,6 @@ mod tests {
                 "{line}: {err}"
             );
         }
-    }
-
-    /// A class's schools are its school skills' starting dice (the spell difficulty design §8):
-    /// the `affinity` table is refused.
-    #[test]
-    fn a_class_file_with_affinity_is_refused() {
-        let err = match parse(&format!("{ONE}affinity = {{ evocation = 2 }}\n")) {
-            Ok(_) => panic!("`affinity` is accepted"),
-            Err(e) => e.to_string(),
-        };
-        assert!(err.contains("unknown field `affinity`"), "{err}");
     }
 
     /// No built-in class lowers a stat: every adjustment rolls 0 or more.

@@ -12,29 +12,37 @@ text = "Seuraavaksi tasot {first:bare}–{last:bare}"
 of = "4c42ed"
 text = "Seuraavaksi taso {level:bare}"
 
-[explain]
-of = "2d5417"
-text = "Heitto {dice:bare}: {marks:bare} merkinnästä {counted:bare} painaa tällä arvolla ja antaa {practice:bare}{known:bare}{trained:bare}."
+[affinity]
+of = "7e81bd"
+text = "Taipumus {total:bare} ({from:bare})."
 
-[explain_class]
-of = "fe9512"
-text = ", +1 luokkasi koulutuksesta"
+[affinity_class]
+of = "78ed40"
+text = "luokka {n:bare}"
+
+[affinity_held]
+of = "2c5639"
+text = "Taipumus {total:bare}, pidemmälle se ei mene ({from:bare})."
+
+[affinity_race]
+of = "0937dc"
+text = "kansa {n:bare}"
+
+[affinity_sign]
+of = "d24fb7"
+text = "syntymämerkki {n:bare}"
+
+[affinity_trade]
+of = "a93fba"
+text = "ammatti {n:bare}"
+
+[explain]
+of = "46eaf9"
+text = "Heitto {dice:bare}: sen {marks:bare} merkinnästä {counted:bare} painaa tällä arvolla."
 
 [explain_one]
 of = "564fac"
 text = "Taito nousee yhdellä: tällä arvolla ensimmäiset {taken:bare} merkintää eivät paina, ja taitoon on kertynyt {marks:bare}."
-
-[explain_own]
-of = "2d1716"
-text = ", yksi noppa enintään {die:bare} luokkasi omana taitona"
-
-[explain_race]
-of = "3b1d06"
-text = ", +1 kansasi koulutuksesta"
-
-[explain_trade]
-of = "ff94c7"
-text = ", yksi noppa enintään {die:bare} ammattisi vuoksi"
 
 [title]
 of = "5b93de"

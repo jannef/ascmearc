@@ -247,48 +247,16 @@ fn a_trade_is_a_craftspersons_creation_pick_alone() {
 }
 
 #[test]
-fn a_trade_rolls_a_step_up_at_a_level() {
-    let mut world = start("human,craftsperson", &["brewster", "smith"], 5).expect("starts");
+fn a_trade_is_an_affinity_of_two() {
+    let world = start("human,craftsperson", &["brewster", "smith"], 5).expect("starts");
     let alchemy = CONTENT.skill_id("alchemy").expect("alchemy");
-    let metalcraft = CONTENT.skill_id("metalcraft").expect("metalcraft");
-    for id in [alchemy, metalcraft] {
-        assert!(world.mark_skill(id, 150));
-    }
-    let view = world.perception();
-    let roll = view.skill_roll(alchemy).expect("trained");
-    assert!(roll.known && roll.trade, "{roll:?}");
-    assert_eq!(
-        roll.die,
-        CONTENT
-            .ladder()
-            .die(CONTENT.ladder().step(roll.counted()) + 1)
-    );
-    // The class is known for nothing: Metalcraft's step is the trade's too.
-    let roll = view.skill_roll(metalcraft).expect("trained");
-    assert!(roll.known && roll.trade, "{roll:?}");
-    assert_eq!(
-        roll.die,
-        CONTENT
-            .ladder()
-            .die(CONTENT.ladder().step(roll.counted()) + 1)
-    );
-    // Without the trade, no step.
-    let mut plain = start("human,craftsperson", &["wortcunner", "smith"], 5).expect("starts");
-    let herbalism = CONTENT.skill_id("herbalism").expect("herbalism");
-    assert!(plain.mark_skill(herbalism, 150));
-    assert!(
-        plain
-            .perception()
-            .skill_roll(herbalism)
-            .expect("trained")
-            .trade
-    );
-    assert!(
-        plain
-            .perception()
-            .skill_roll(alchemy)
-            .is_none_or(|r| !r.known)
-    );
+    let learns = |w: &World| w.perception().skill_roll(alchemy).map(|r| r.affinity);
+    // The craftsperson's Alchemy 1, the human's everything 1.
+    let affinity = learns(&world).expect("trained");
+    assert_eq!((affinity.trade, affinity.total()), (2, 4));
+    // Without the trade, none.
+    let plain = start("human,craftsperson", &["wortcunner", "smith"], 5).expect("starts");
+    assert!(learns(&plain).is_none_or(|a| a.trade == 0));
 }
 
 #[test]

@@ -1,5 +1,4 @@
-# Mana: its maximum, its regeneration, what spends it (the Scholar tree's mana talents, and Tidal,
-# the Water-born's gift).
+# Mana: its maximum, its regeneration, what spends it (the Scholar tree's mana talents).
 [[system]]
 id = "mana"
 name = "Mana"

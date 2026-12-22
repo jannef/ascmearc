@@ -47,7 +47,7 @@ pub enum GrowthEffect {
     /// Handed out once, as the talent is given (a template's; `World::bestow`): skill `skill`
     /// trained at `dice` unless it is already that high, rolled from the stream
     /// `talent/trains/<holder>/<skill>` (`world/character/template.rs`). The skill is then
-    /// taught: a level-up roll on it adds 1, as on a race's skill (`GrowthMods::trains`).
+    /// taught: an affinity of 1 with it, as a race's (`GrowthMods::trains`).
     Trains {
         skill: Ref<SkillDef>,
         dice: crate::dice::Dice,
@@ -61,24 +61,14 @@ pub enum GrowthEffect {
     },
     /// Every skill it is trained in counts this much higher (Master of none).
     TrainedSkills { value: i32 },
-    /// The training marks of a school's skill (one with the `school` benefit), this percent
-    /// more, added to the race's `skill_marks_percent` in `World::mark_skill` (Arcane training;
-    /// the skills' twin of the weapon skills' `weapon_marks`); with `skill`, that one skill's
-    /// instead (Haggler's Appraise).
-    SchoolMarks {
-        #[serde(default)]
-        skill: Option<Ref<SkillDef>>,
-        value: i32,
-    },
 }
 
 impl GrowthEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`GrowthEffect`]).
-    pub const KINDS: [&'static str; 10] = [
+    pub const KINDS: [&'static str; 9] = [
         "extra_pick",
         "free_pick",
-        "school_marks",
         "skill",
         "skill_rolls",
         "take_up_skills",
@@ -105,11 +95,7 @@ pub struct GrowthMods {
     pub skills: Vec<(SkillId, i32)>,
     /// How much higher every skill it is trained in counts (Master of none).
     pub trained_skills: i32,
-    /// Percent more training marks in a school's skill (Arcane training).
-    pub school_marks: i32,
-    /// Percent more training marks in some skills, by skill (Haggler's Appraise).
-    pub skill_marks: Vec<(SkillId, i32)>,
-    /// The skills its `trains` effects teach: a level-up roll on one adds 1, as on a race's.
+    /// The skills its `trains` effects teach: an affinity of 1 each, as a race's.
     pub trains: Vec<SkillId>,
 }
 
@@ -134,17 +120,6 @@ impl GrowthMods {
                 }
             }
             GrowthEffect::TrainedSkills { value } => self.trained_skills += value,
-            GrowthEffect::SchoolMarks { skill: None, value } => self.school_marks += value,
-            GrowthEffect::SchoolMarks {
-                skill: Some(skill),
-                value,
-            } => {
-                let id = skill.id();
-                match self.skill_marks.iter_mut().find(|(s, _)| *s == id) {
-                    Some((_, v)) => *v += value,
-                    None => self.skill_marks.push((id, value)),
-                }
-            }
             // Its value is handed out as it is given (`World::train_skills`); the skill stays
             // taught.
             GrowthEffect::Trains { skill, .. } => {
@@ -153,13 +128,6 @@ impl GrowthMods {
                 }
             }
         }
-    }
-
-    /// Percent more training marks in skill `id`, a school's skill being `school`: Arcane
-    /// training's for a school's, and those its talents name it for.
-    pub fn marks_percent(&self, id: SkillId, school: bool) -> i32 {
-        let named = self.skill_marks.iter().filter(|(s, _)| *s == id);
-        named.map(|(_, v)| v).sum::<i32>() + if school { self.school_marks } else { 0 }
     }
 
     /// The talent picks more that character `level` brings (Versatile's; 1: at creation).

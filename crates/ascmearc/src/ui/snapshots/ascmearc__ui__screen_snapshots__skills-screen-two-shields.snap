@@ -6,6 +6,7 @@ expression: shown
 │                                                                                                 │
 │ Skills                                                                                          │
 │ > Bluff               11  ────                                                                  │
+│   Concentration       10  ────                                                                  │
 │   Detect traps        17  ────                                                                  │
 │   Disable device      22  ────                                                                  │
 │   Dodging             29  ────                                                                  │
@@ -14,7 +15,7 @@ expression: shown
 │   Negotiation          8  ────                                                                  │
 │   Open lock           17  ────                                                                  │
 │   Search               6  ────                                                                  │
-│   Spot                20  ────                                                                  │
+│   Spot                25  ────                                                                  │
 │   Steal               12  ────                                                                  │
 │   Stealth             15  ────                                                                  │
 │                                                                                                 │
@@ -23,8 +24,7 @@ expression: shown
 │   Thrown weapons      10  ────                                                                  │
 │                                                                                                 │
 │ Armour                                                                                          │
-│   Light armour        10  ────                                                                  │
-│                                                                                                 ↓
+│   Light armour        10  ────                                                                  ↓
 │                                                                                                 │
 │ Lying with a straight face, feinting, throwing your voice, and talking your way past.           │
 │                                                                                                 │

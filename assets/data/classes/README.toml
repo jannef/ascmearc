@@ -32,29 +32,29 @@
 #                 race's: paladins start Good, thieves and witches Callous, everyone else Neutral
 #   skills        the skills the class trains (skills/), by skill id: dice
 #                 (`"2d6+10"`) or a number, rolled when the character is made; added to the
-#                 race's. Each class has a few skills it is known
-#                 for (2d6+10) and a few more (2d4+4); every other skill is untrained. A
+#                 race's. Each class has a few best
+#                 skills (2d6+10) and a few more (2d4+4); every other skill is untrained. A
 #                 casting class's schools of magic are school skills here (skills/evocation.toml
 #                 and the others): its Spellcraft dice for its main schools, one step lower
 #                 (2d6+10, 2d4+4, 2d4) for the rest
-#   known_for     the skills the class is known for (its 2d6+10 ones; each one of `skills`): a
-#                 level-up roll on one throws the die one step up the skill ladder (skills.toml
-#                 `[ladder]`); a roll on one of the class's other skills adds 1 (default none).
-#                 It may name weapon skills and styles too (weapon_skills.toml): a roll
-#                 on one throws a step up; one the class starts in (`weapon_skills`, `styles`,
-#                 their choices) adds 1 otherwise
+#   affinity      how easily the class learns a skill: `{ stealth = 4, melee = -1 }`, by skill, weapon
+#                 skill, or style id, or a group: `all`, `melee` (melee weapons, unarmed, shield
+#                 bashing), `missile` (launchers, thrown), `armour`, `styles` (all but the caster
+#                 styles), `schools` (of magic). Each -4 to 6, not 0; a group and an id in it add
+#                 up, and so do the class's, the race's (races.toml), and the birth sign's
+#                 (horoscope.toml), the sum held within -4 to 6; what is not listed is 0. Each
+#                 point takes `[rolls] affinity` off what a point of the skill's value costs in
+#                 marks at a roll (../skills.toml). It trains nothing by itself
 #   optional_skills  skills a new character may or may not start with (ADOM-like), by skill id:
 #                 `{ chance = 30, dice = "2d4" }`, the chance in percent that it comes,
 #                 rolled once when the character is made (from its own stream, so no other roll
 #                 moves), then its dice, added to the race's. None is one of `skills` so far.
-#                 They are pleasant surprises, not the class's core: a level-up
-#                 roll on one adds nothing for the class (default none)
+#                 They are pleasant surprises, not the class's core (default none)
 #   skill_choice  one skill a new character always starts with, picked at random from a few:
 #                 `{ skills = ["alchemy", "metalcraft"], dice = "2d4+4" }`, two or more skills,
 #                 none of them one of `skills`, the pick and then its dice rolled from their own
 #                 stream after the optional skills, so no other roll moves; added to the race's
-#                 (the commoner's one profession; default none). Like an optional skill, a
-#                 level-up roll on it adds nothing for the class
+#                 (the commoner's one profession; default none)
 #   creation_talents  talent picks at creation beyond everyone's (experience.toml `[levels]`
 #                 `creation_talents`; default 0): the bard, the lucky class, has 1
 #   creation_bonus  `{ count = 2, trees = ["crafts"] }`: that many bonus talent picks at

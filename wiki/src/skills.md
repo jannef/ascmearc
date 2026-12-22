@@ -83,9 +83,7 @@ Each class also has a few skills its members **may** start with. Each has the ch
 column, then its dice, rolled once when your character is made. So two characters of the same
 class can begin with different skills. The game shows only the skills you have, never the chances.
 
-Your race's skill and the human's extra class skill add to one of these as to any other. But a
-level-up roll on one of them is an ordinary roll: the class's +1 is only for the skills in its Trains
-column, and the same goes for the commoner's trade. A race may have such a skill too: a
+Your race's skill and the human's extra class skill add to one of these as to any other. A race may have such a skill too: a
 [half-elf](races.md#race-half-elf) may start with [Bluff](skills.md#skill-bluff), whatever the class
 (rolled after the class's own).
 
@@ -132,12 +130,7 @@ at once.
 - **[Open lock](skills.md#skill-open-lock)**: a try at picking a lock, whether it works or not.
 - **[Heal](skills.md#skill-heal)**: a try at treating yourself, whether it works or not.
 
-Only skills you are trained in earn marks. [Humans](races.md#race-human) and
-[half-orcs](races.md#race-half-orc) learn quickly: each mark they earn has a 25% chance to count
-as two (see [How races grow](races.md#how-races-grow)). A wizard's
-[Arcane training](class-wizard.md#talent-arcane-training) does the same for the
-[school skills](schools.md#school-skills), on top of the race's, and a merchant's
-[Haggler](class-merchant.md#talent-haggler) for Appraise. Marks gather until a roll on the
+Only skills you are trained in earn marks, and everyone earns them alike. Marks gather until a roll on the
 skill spends them, up to 255; a skill with 255 earns no more until a roll spends some. Marks
 alone never raise a skill: only a skill roll you spend on it does. The
 Skills screen's meter shows how practised a skill is (the step the marks that count have reached on
@@ -153,11 +146,6 @@ A roll throws the die the skill's marks have reached on the ladder, adds it to t
 spends half of the skill's marks (rounded up). So a second roll on the same skill that level is
 smaller. No skill goes past 255. The game says "Your stealth improves."
 
-- A skill your **[class](classes.md) is known for** throws the die one step up the ladder. So does a **[trade](talents-origins.md#crafts-a-craftspersons-trades)** of yours; a skill that is both still goes up one step, not two.
-- Any **other skill your class trains**, or a skill **your [race](races.md) trains**, adds 1 to the roll.
-
-Both stack: a [halfling](races.md#race-halfling) [thief](class-thief.md)'s stealth is both a class specialty and racial, so it rolls one step up and +1.
-
 [Weapon skills](weapon-skills.md#raising-a-weapon-skill) and fighting styles grow by these same
 rolls, on the same ladder: you may spend a level's roll on one you have.
 
@@ -165,28 +153,47 @@ rolls, on the same ladder: you may spend a level's roll on one you have.
 
 The higher a skill stands, the more of its marks **do not count**: two and a half for every point
 of its value. Only the marks past those choose the die. When none is left over, the roll adds
-exactly 1, with no step up and no +1 from your class or race. Every skill, weapon skill, fighting
-style, and spell follows this one rule.
+exactly 1. Every skill, weapon skill, fighting style, and spell follows this one rule.
+
+### Affinity
+
+Some characters learn a skill more easily than others. Your **affinity** for it says how much. Each
+point of affinity takes a quarter of a mark off the two and a half; each point below zero adds a
+quarter. So a skill you have an affinity for goes on growing by big rolls to a higher value, and
+one you are bad at slows down early.
+
+Your affinity adds up from:
+
+- your [class](classes.md#affinities);
+- your [race](races.md#affinities), with the half-elf's +1 for [Spot](#skill-spot);
+- your [birth sign](horoscope.md#skills-of-the-signs), the animal and the element;
+- a craftsperson's [trade](talents-origins.md#crafts-a-craftspersons-trades), +2 for its skill.
+
+The sum is never counted as more than +6 or less than −4. A [spell](learning-spells.md#how-well-you-know-a-spell)
+has the affinity of its [school's skill](schools.md#school-skills). An affinity trains nothing by
+itself: it does nothing for a skill you do not have.
+
+The table shows how many marks do not count.
 
 {{#include generated/skill-drag.md}}
 
 So put a level's rolls on several skills: a roll spends half of all the skill's marks, also those
-that did not count, and the next one on the same skill often adds only 1. From 102 on even full
-marks leave nothing over, so the last points come one at a time.
+that did not count, and the next one on the same skill often adds only 1. Without an affinity, even
+full marks leave nothing over from 102 on, so the last points come one at a time.
 
 > **Example: a thief's stealth.** A [thief](class-thief.md) has
 > [Stealth](skills.md#skill-stealth) at 40 and 160 marks in it.
 >
-> - A value of 40 takes the first 100, so 60 count, and the ladder gives `3d3`. A thief is known
->   for stealth, one step up: `3d4`, 3 to 12.
-> - The roll spends 80 marks and leaves 80, fewer than the value takes. A second roll that level
->   adds exactly 1.
+> - A thief's affinity for it is +4, and every human's +1: a human thief's makes +5.
+> - With that, a value of 40 takes the first 50, so 110 count, and the ladder gives `3d4`, 3 to 12.
+>   Without any affinity it would take 100, so 60 would count, for `3d3`.
+> - The roll spends 80 marks and leaves 80. After the smallest roll, a second one at 43 rolls `2d4`.
 
 The level-up screen shows these numbers before you choose. It lists your skills, then your weapon
 skills and fighting styles under their own headings. Beside each it shows the dice a roll on it
-adds (`1d3`, `1d2+1`, `1d5+1`, or a bare `+1` when no mark counts). For the selected skill it explains how
-they came about (`Rolls 1d5+1: the marks that count at this value (20 of 70) give 1d5, +1 as your
-class trains it.`), with a
+adds (`1d3`, `2d4`, or a bare `+1` when no mark counts). For the selected skill it explains how
+they came about (`Rolls 1d5: 20 of its 70 marks count at this value. Affinity +3 (class +2, race
++1).`), with a
 line saying where your rolls come from (`3 skill rolls a level: base 2, race 1`). The roll itself
 is thrown only when you choose.
 

@@ -208,20 +208,17 @@ fn lineage_gifts(content: &Content, race: &ascmearc_core::content::RaceDef) -> P
     gifts
 }
 
-/// How each race grows (`RaceDef::potential_percent`, `marks_percent`, `skill_marks_percent`):
-/// what its potentials are multiplied by, and how much a stat's and a skill's training mark
-/// counts, one row per race.
+/// How each race grows (`RaceDef::potential_percent`, `marks_percent`): what its
+/// potentials are multiplied by, and how much a stat's training mark counts, one row per race.
 pub(super) fn growth(content: &Content) -> String {
-    let mut out =
-        String::from("| Race | Potentials | Stat marks | Skill marks |\n|---|---|---|---|\n");
+    let mut out = String::from("| Race | Potentials | Stat marks |\n|---|---|---|\n");
     for r in &content.races().list {
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {} |",
+            "| {} | {} | {} |",
             r.name,
             per_stat_factors(&r.potential_percent),
             per_stat_factors(&r.marks_percent),
-            times(u32::from(r.skill_marks_percent)),
         );
     }
     out

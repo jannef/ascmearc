@@ -17,8 +17,8 @@
 //!
 //! **Numbers on the skill-roll step** (the owner, 2026-10-27): each skill shows the dice a
 //! roll on it adds (`2d4+1`; `+1` where no mark counts), the description below explains
-//! them (the marks, those the value takes, the die they give, the class's step, the +1 and why), and a line names where
-//! the level's rolls come from (class, race, Intelligence, talents). The dice are the rule's own
+//! them (the marks, those the value takes, and the character's affinity for the skill with
+//! what gives it), and a line names where the level's rolls come from (class, race, Intelligence, talents). The dice are the rule's own
 //! (`ascmearc_core::world::skill_roll`), never pre-rolled: the roll is drawn when the skill is
 //! chosen. The talent steps stay words. It reads the perception snapshot.
 
@@ -34,7 +34,7 @@ use ascmearc_core::content::{Section, TreeId};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::skills::MAX_VALUE;
-use ascmearc_core::world::{RollBonus, RollCount, SkillRoll};
+use ascmearc_core::world::{Affinity, RollCount, SkillRoll};
 
 /// Width of the panel.
 const WIDTH: i32 = 76;
@@ -180,7 +180,7 @@ impl LevelUpScreen {
                 .map(|s| {
                     let def = content.skill(s.skill);
                     let roll = view.skill_roll(s.skill);
-                    let dice = roll.map_or_else(String::new, |r| r.dice().to_string());
+                    let dice = roll.map_or_else(String::new, |r| r.dice.to_string());
                     let explained = roll.map_or_else(String::new, |r| explain_roll(&r));
                     let entry = Entry {
                         name: label(content.skill_phrase(s.skill)),
@@ -407,7 +407,7 @@ fn weapon_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
         .map(|s| {
             let def = table.skill(s.skill);
             let roll = view.weapon_skill_roll(s.skill);
-            let dice = roll.map_or_else(String::new, |r| r.dice().to_string());
+            let dice = roll.map_or_else(String::new, |r| r.dice.to_string());
             let group = match def.role.section() {
                 Section::Styles => Group::Styles,
                 Section::Armour => Group::Armour,
@@ -438,7 +438,7 @@ fn spell_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
                 return None;
             }
             let roll = view.spell_roll(spell);
-            let dice = roll.map_or_else(String::new, |r| r.dice().to_string());
+            let dice = roll.map_or_else(String::new, |r| r.dice.to_string());
             let progress = view.own_spell_progress(spell).unwrap_or(0);
             let entry = Entry {
                 name: label(content.spell_phrase(def)),
@@ -482,38 +482,49 @@ fn roll_sources(count: RollCount) -> Option<String> {
     Some(ui_with(T::SOURCES, &args))
 }
 
-/// The dice explained, before the skill's own description: "Rolls 2d4+1: the marks that count at
-/// this value (12 of 37) give 1d5, one die up to 2d4 as your class's own skill, +1 as your race
-/// trains it."
+/// The dice explained, before the skill's own description: "Rolls 2d4: 28 of its 37 marks count at
+/// this value. Affinity +5 (class +4, race +1)."
 fn explain_roll(roll: &SkillRoll) -> String {
     let marks = ("marks", Arg::Number(i64::from(roll.marks)));
-    if roll.counted() == 0 {
-        let taken = ("taken", Arg::Number(i64::from(roll.taken)));
-        return ui_with(T::EXPLAIN_ONE, &[taken, marks]);
+    let rolls = match roll.counted() {
+        0 => {
+            let taken = ("taken", Arg::Number(i64::from(roll.taken)));
+            ui_with(T::EXPLAIN_ONE, &[taken, marks])
+        }
+        counted => {
+            let dice = ("dice", Arg::text(roll.dice.to_string()));
+            let counted = ("counted", Arg::Number(i64::from(counted)));
+            ui_with(T::EXPLAIN, &[dice, counted, marks])
+        }
+    };
+    match explain_affinity(&roll.affinity) {
+        Some(affinity) => format!("{rolls} {affinity}"),
+        None => rolls,
     }
-    // The clauses that apply, each empty when it does not: the sentence is one entry.
-    let die = [("die", Arg::text(roll.die.to_string()))];
-    let known = match (roll.known, roll.trade) {
-        (false, _) => String::new(),
-        (true, true) => ui_with(T::EXPLAIN_TRADE, &die),
-        (true, false) => ui_with(T::EXPLAIN_OWN, &die),
+}
+
+/// How easily the skill is learnt, and what makes it so; `None` where nothing does.
+fn explain_affinity(affinity: &Affinity) -> Option<String> {
+    let signed = |n: i32| Arg::text(format!("{n:+}").replace('-', "\u{2212}"));
+    let parts: Vec<String> = [
+        (T::AFFINITY_CLASS, affinity.class),
+        (T::AFFINITY_RACE, affinity.race),
+        (T::AFFINITY_SIGN, affinity.sign),
+        (T::AFFINITY_TRADE, affinity.trade),
+    ]
+    .into_iter()
+    .filter(|&(_, n)| n != 0)
+    .map(|(from, n)| ui_with(from, &[("n", signed(n))]))
+    .collect();
+    let text = match affinity.total() == affinity.sum() {
+        true => T::AFFINITY,
+        false => T::AFFINITY_HELD,
     };
-    let trained = match roll.bonus {
-        Some(RollBonus::Class) => ui(T::EXPLAIN_CLASS),
-        Some(RollBonus::Race) => ui(T::EXPLAIN_RACE),
-        None => String::new(),
-    };
-    ui_with(
-        T::EXPLAIN,
-        &[
-            ("dice", Arg::text(roll.dice().to_string())),
-            ("counted", Arg::Number(i64::from(roll.counted()))),
-            marks,
-            ("practice", Arg::text(roll.practice.to_string())),
-            ("known", Arg::text(known)),
-            ("trained", Arg::text(trained)),
-        ],
-    )
+    let args = [
+        ("total", signed(affinity.total())),
+        ("from", Arg::text(parts.join(", "))),
+    ];
+    (!parts.is_empty()).then(|| ui_with(text, &args))
 }
 
 #[cfg(test)]

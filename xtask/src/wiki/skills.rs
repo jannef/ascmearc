@@ -2,12 +2,17 @@
 //! it, the provisional increase curve, the odds of stealing, how long an
 //! intimidated foe flees (Intimidate), and what foraging finds.
 
-use super::util::{Term, anchored, capital, factor, link, percent, percent_of, signed_or_zero};
+use super::util::{
+    Term, anchored, capital, factor, link, percent, percent_of, signed, signed_or_zero,
+};
 use ascmearc_core::burden::Burden;
 use ascmearc_core::check::{CONTEST_WAYS, contest_ways, ways};
-use ascmearc_core::content::{Content, OptionalSkill, RecipeCount, Stance, TalentEffect, Trait};
+use ascmearc_core::content::{
+    Affinities, Content, Learnt, OptionalSkill, RecipeCount, SkillGroup, Stance, TalentEffect,
+    Trait,
+};
 use ascmearc_core::dice::Dice;
-use ascmearc_core::skills::{Effect, MOST_MARKS, SkillId, Use};
+use ascmearc_core::skills::{Effect, SkillId, Use};
 use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::{CraftEffect, StealthEffect};
 use std::fmt::Write as _;
@@ -24,6 +29,9 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("skill-ladder.md", skill_ladder),
     ("skill-drag.md", skill_drag),
     ("skill-rolls.md", skill_rolls),
+    ("affinities-classes.md", class_affinities),
+    ("affinities-races.md", race_affinities),
+    ("affinities-signs.md", sign_affinities),
     ("noticing.md", noticing),
     ("stealing.md", stealing),
     ("feinting.md", feinting),
@@ -946,66 +954,40 @@ pub(super) fn heal_targets(content: &Content) -> String {
     out
 }
 
-/// The skill ladder: the die a level-up roll throws by the skill's marks, and the die a skill the
-/// class is known for throws (one step up).
+/// The skill ladder: the die a level-up roll throws by the skill's marks that count.
 pub(super) fn skill_ladder(content: &Content) -> String {
     let ladder = content.ladder();
-    let mut out = String::from(
-        "| Marks | Die | Average | Known for: die | Known for: average |\n|---:|---|---:|---|---:|\n",
-    );
-    let average = |d: Dice| format!("{:.1}", f64::from(d.min() + d.max()) / 2.0);
-    for (step, (&marks, &die)) in ladder.marks.iter().zip(&ladder.dice).enumerate() {
-        let up = ladder.die(step + 1);
-        let _ = writeln!(
-            out,
-            "| {marks} | `{die}` | {} | `{up}` | {} |",
-            average(die),
-            average(up)
-        );
+    let mut out = String::from("| Marks that count | Die | Average |\n|---:|---|---:|\n");
+    for (&marks, die) in ladder.marks.iter().zip(&ladder.dice) {
+        let average = f64::from(die.min() + die.max()) / 2.0;
+        let _ = writeln!(out, "| {marks} | `{die}` | {average:.1} |");
     }
     out
 }
 
-/// How many marks do not count at each value ([`ascmearc_core::skills::RollRules::taken`]), and
-/// the die full marks still give there.
+/// How many marks do not count at each value ([`ascmearc_core::skills::RollRules::taken`]), for
+/// the worst affinity, none, a good one, and the best.
 fn skill_drag(content: &Content) -> String {
-    let (rules, ladder) = (content.skill_rolls(), content.ladder());
+    let rules = content.skill_rolls();
     let mut out = String::from(
-        "| Value | Marks that do not count | A roll with full marks (255) |\n|---:|---:|---|\n",
+        "| Value | Affinity \u{2212}4 | No affinity | Affinity +3 | Affinity +6 |\n\
+         |---:|---:|---:|---:|---:|\n",
     );
-    for value in (0..=100).step_by(10).chain([102]) {
-        let taken = rules.taken(value);
-        let die = match MOST_MARKS - taken {
-            0 => Dice::fixed(1).to_string(),
-            left => ladder.die(ladder.step(left)).to_string(),
-        };
-        let _ = writeln!(out, "| {value} | {taken} | `{die}` |");
+    for value in (0..=100).step_by(10) {
+        let taken = [-4, 0, 3, 6].map(|a| rules.taken(value, a).to_string());
+        let _ = writeln!(out, "| {value} | {} |", taken.join(" | "));
     }
     out
 }
 
-/// Everyone's base skill rolls a level, the skills each class is known for, then the races'
-/// extra rolls, each by name; and what Intelligence adds.
+/// Everyone's base skill rolls a level, then the races' extra rolls, each by name; and what
+/// Intelligence adds.
 pub(super) fn skill_rolls(content: &Content) -> String {
-    let names = |ids: &[SkillId]| -> String {
-        let parts: Vec<&str> = ids.iter().map(|&id| skill_name(content, id)).collect();
-        if parts.is_empty() {
-            "-".into()
-        } else {
-            parts.join(", ")
-        }
-    };
     let rules = content.skill_rolls();
     let mut out = format!(
-        "Every character gets {} skill rolls a level, whatever their class.\n\n\
-         | Class | Known for |\n|---|---|\n",
+        "Every character gets {} skill rolls a level, whatever their class.\n",
         rules.base
     );
-    let mut classes: Vec<_> = content.classes().iter().collect();
-    classes.sort_by(|a, b| a.name.cmp(&b.name));
-    for c in classes {
-        let _ = writeln!(out, "| {} | {} |", c.name, names(&c.known_for));
-    }
     out.push_str("\n| Race | Extra rolls a level |\n|---|---:|\n");
     let mut races: Vec<_> = content.races().list.iter().collect();
     races.sort_by(|a, b| a.name.cmp(&b.name));
@@ -1022,5 +1004,86 @@ pub(super) fn skill_rolls(content: &Content) -> String {
         u16::from(rules.intelligence_from) + u16::from(rules.intelligence_every),
         u16::from(rules.intelligence_from) + 2 * u16::from(rules.intelligence_every),
     );
+    out
+}
+
+/// The affinities of `of`, one row each: what is easy to learn, then what is hard, the most so
+/// first, with their numbers.
+fn affinity_table<'c>(
+    content: &Content,
+    head: &str,
+    of: impl Iterator<Item = (&'c str, &'c Affinities)>,
+) -> String {
+    let mut out = format!("| {head} | Easy to learn | Hard to learn |\n|---|---|---|\n");
+    for (name, affinities) in of {
+        let list = |easy: bool| -> String {
+            let mut rows: Vec<_> = affinities.iter().filter(|r| (r.1 > 0) == easy).collect();
+            rows.sort_by_key(|r| std::cmp::Reverse(r.1.abs()));
+            let rows: Vec<String> = (rows.into_iter())
+                .map(|(learnt, value)| {
+                    format!("{} {}", learnt_name(content, learnt), signed(value))
+                })
+                .collect();
+            if rows.is_empty() {
+                "-".into()
+            } else {
+                rows.join(", ")
+            }
+        };
+        let _ = writeln!(out, "| {name} | {} | {} |", list(true), list(false));
+    }
+    out
+}
+
+fn learnt_name(content: &Content, learnt: Learnt) -> &str {
+    match learnt {
+        Learnt::Skill(id) => skill_name(content, id),
+        Learnt::Weapon(id) => &content.weapon_skills().skill(id).name,
+        Learnt::Group(group) => match group {
+            SkillGroup::All => "every skill",
+            SkillGroup::Melee => "melee weapons",
+            SkillGroup::Missile => "missile weapons",
+            SkillGroup::Armour => "armour",
+            SkillGroup::Styles => "fighting styles",
+            SkillGroup::Schools => "schools of magic",
+        },
+    }
+}
+
+fn class_affinities(content: &Content) -> String {
+    let mut classes: Vec<_> = content.classes().iter().filter(|c| !c.hidden).collect();
+    classes.sort_by(|a, b| a.name.cmp(&b.name));
+    let rows = classes.iter().map(|c| (c.name.as_str(), &c.affinity));
+    affinity_table(content, "Class", rows)
+}
+
+fn race_affinities(content: &Content) -> String {
+    let mut races: Vec<_> = content.races().list.iter().collect();
+    races.sort_by(|a, b| a.name.cmp(&b.name));
+    // A lineage (the half-elf) has its race's.
+    let rows = (races.iter())
+        .filter(|r| r.lineage.is_none())
+        .map(|r| (r.name.as_str(), &r.affinity));
+    affinity_table(content, "Race", rows)
+}
+
+/// The animals and elements with an affinity, then the skills a sign trains.
+fn sign_affinities(content: &Content) -> String {
+    let h = content.horoscope();
+    let parts: Vec<_> = (h.animals.iter())
+        .map(|a| (a.name.as_str(), &a.affinity, &a.skills))
+        .chain((h.elements.iter()).map(|e| (e.name.as_str(), &e.affinity, &e.skills)))
+        .collect();
+    let rows = (parts.iter())
+        .filter(|(_, affinity, _)| affinity.iter().next().is_some())
+        .map(|&(name, affinity, _)| (name, affinity));
+    let mut out = affinity_table(content, "Animal or element", rows);
+    out.push_str("\n| Animal or element | Starts trained in |\n|---|---|\n");
+    for (name, _, skills) in parts.iter().filter(|(_, _, skills)| !skills.is_empty()) {
+        let skills: Vec<String> = (skills.iter())
+            .map(|&(id, dice)| format!("{} `{dice}`", skill_name(content, id)))
+            .collect();
+        let _ = writeln!(out, "| {name} | {} |", skills.join(", "));
+    }
     out
 }

@@ -3,7 +3,6 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
 
-
               ┌─ Choose your race (1 of 4) ──────────────────────────────────────────┐
               │                                                                      │
               │   Elf                                                                │
@@ -25,6 +24,8 @@ expression: shown
               │   most room to grow.                                                 │
               │   No stat changes                                                    │
               │   Vision: Normal                                                     │
+              │   Easy to learn: every skill                                         │
+              │                                                                      │
               │                                                                      │
               │                                                                      │
               │                                                                      │

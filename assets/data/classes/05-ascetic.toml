@@ -4,7 +4,7 @@ name = "Ascetic"
 description = "A wandering ascetic of the old discipline, body and breath trained as one: quick, enduring, inward-turned."
 stats = { dexterity = "1d3", toughness = 1, willpower = "1d3" }
 skills = { balance = "2d6+10", dodging = "2d6+10", athletics = "2d4+4", concentration = "2d4+4", escape_artist = "2d4+4", listen = "2d4+4" }
-known_for = ["balance", "dodging"]
+affinity = { unarmed = 4, dodging = 3, balance = 3, athletics = 2, concentration = 2, escape_artist = 2, river_style = 2, serpent_style = 2, stone_style = 2, wind_style = 2, staff_fighter = 2, staves = 1, listen = 1, light_armour = -2, heavy_armour = -4, great_weapon = -2, sword_and_board = -3 }
 optional_skills = { decipher_script = { chance = 20, dice = "2d4" }, heal = { chance = 25, dice = "2d4" }, spellcraft = { chance = 20, dice = "2d4" }, stealth = { chance = 20, dice = "2d4" }, swim = { chance = 20, dice = "2d4" } }
 weapon_skills = { unarmed = 20, staves = 10 }
 styles = { staff_fighter = 10 }

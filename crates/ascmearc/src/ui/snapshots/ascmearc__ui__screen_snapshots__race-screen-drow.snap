@@ -3,7 +3,6 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
 
-
               ┌─ Choose your race (1 of 4) ──────────────────────────────────────────┐
               │                                                                      │
               │   Elf                                                                │
@@ -26,6 +25,8 @@ expression: shown
               │   Dx 1d2+1  To −2  In +1  Pr +1                                      │
               │   Vision: Darkvision                                                 │
               │   Levels come slowly.                                                │
+              │   Easy to learn: crossbows, schools of magic, short blades, spot     │
+              │   Hard to learn: heal, handle animal                                 │
               │                                                                      │
               │                                                                      │
               │ ↑↓ choose   Enter next   Esc back                                    │

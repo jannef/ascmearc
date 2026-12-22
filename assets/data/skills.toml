@@ -13,9 +13,8 @@
 # How skills grow (ADOM-like): by skill rolls. Every level gives skill rolls
 # (the class's `rolls`, classes/README.toml; the race's, races.toml; and Intelligence's, below),
 # each spent by the player on a trained skill of their choice (`advance:SKILL`). A roll throws the
-# die its skill's training marks, less what its value takes (`drag`), have reached on the ladder,
-# one step up for a skill the class is known for (`known_for`), +1 for any other skill the class or
-# the race trains; it adds the result to the value and spends `spend` percent of all the marks
+# die its skill's training marks, less what its value takes (`drag`, by the character's
+# `affinity`), have reached on the ladder; it adds the result to the value and spends `spend` percent of all the marks
 # (rounded up), so the next roll on the same skill is a step or two smaller. Marks are a reservoir
 # the next roll cashes in, 0 to 255: full marks stay full until a roll drains them, and no skill
 # rolls by itself. A skill with no marks left to count rises by exactly 1.
@@ -38,13 +37,19 @@ marks = [0, 5, 12, 25, 50, 100, 150, 200, 255]
 #           drag      the marks that do not count for a roll, in percent of the skill's value:
 #                     250, two and a half marks a point, so at 40 the first 100 marks count for
 #                     nothing, and from 102 on every roll adds 1. The one rule of diminishing
-#                     returns, for every skill, weapon skill, style, and spell. It never balances
+#                     returns, for every skill, weapon skill, style, and spell; only the
+#                     character's affinity moves it. It never balances
 #                     one skill against another: how a skill earns its marks does that (`mark` in
 #                     skills/, [marks] and [worth] in weapon_skills.toml, `cast_marks` in
 #                     spells.toml)
+#           affinity  what each point of the character's affinity for the skill (their class's,
+#                     race's, and birth sign's: classes/README.toml) takes off `drag`: 25, a
+#                     quarter of a mark a point, so at the best (6) one mark a point and at the
+#                     worst (-4) three and a half
 [rolls]
 base = 2
 intelligence_from = 14
 intelligence_every = 4
 spend = 50
 drag = 250
+affinity = 25

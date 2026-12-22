@@ -6,23 +6,23 @@ expression: shown
  Y│                                                                          │
   │ Skills                                                                   │
   │ > a  Bluff                11  ────  +1                                   │
-  │   b  Detect traps         17  ━━──  3d4                                  │
-  │   c  Disable device       22  ────  +1                                   │
-  │   d  Dodging              29  ────  +1                                   │
-  │   e  Escape artist         6  ────  +1                                   │
-  │   f  Heal                  4  ────  +1                                   │
-  │   g  Listen                7  ────  +1                                   │
-  │   h  Negotiation           8  ────  +1                                   │
-  │   i  Open lock            17  ────  +1                                   │
-  │   j  Search                6  ━━━─  3d4+1                                │
-  │   k  Spot                 20  ━━──  3d4                                  │
-  │   l  Steal                12  ────  +1                                   │
+  │   b  Concentration        10  ────  +1                                   │
+  │   c  Detect traps         17  ━━──  3d3                                  │
+  │   d  Disable device       22  ────  +1                                   │
+  │   e  Dodging              29  ────  +1                                   │
+  │   f  Escape artist         6  ────  +1                                   │
+  │   g  Heal                  4  ────  +1                                   │
+  │   h  Listen                7  ────  +1                                   │
+  │   i  Negotiation           8  ────  +1                                   │
+  │   j  Open lock            17  ────  +1                                   │
+  │   k  Search                6  ━━──  3d3                                  │
+  │   l  Spot                 25  ━━──  3d3                                  │
   │                                                                          │
   │ 3 skill rolls a level: base 2, race 1                                    │
   │                                                                          │
-  │ Adds 1: at this value the first 27 marks count for nothing, and the      │
-  │ skill has gathered 0. Lying with a straight face, feinting, throwing     │
-  │ your voice, and talking your way past.                                   │
+  │ Adds 1: at this value the first 19 marks count for nothing, and the      │
+  │ skill has gathered 0. Affinity +3 (class +2, race +1). Lying with a      │
+  │ straight face, feinting, throwing your voice, and talking your way past. │
   │                                                                          │
   │                                                                          │
   │ a-l or Enter roll   > < page   Level 3 next                              │

@@ -303,7 +303,7 @@ mod tests {
         // Their own trained skills by skill id, with their values: no marks, nothing untrained.
         assert_eq!(
             value["skills"],
-            json!({ "bluff": 11, "detect_traps": 17, "disable_device": 22, "dodging": 29, "escape_artist": 6, "listen": 7, "negotiation": 8, "open_lock": 17, "search": 6, "spot": 20, "steal": 12, "stealth": 15 })
+            json!({ "bluff": 11, "concentration": 10, "detect_traps": 17, "disable_device": 22, "dodging": 29, "escape_artist": 6, "listen": 7, "negotiation": 8, "open_lock": 17, "search": 6, "spot": 25, "steal": 12, "stealth": 15 })
         );
         assert!(json(&world, &[], false).get("state").is_none());
     }
@@ -316,6 +316,7 @@ mod tests {
             layer_rows(&world, Layer::Skills),
             [
                 "Bluff 11",
+                "Concentration 10",
                 "Detect traps 17",
                 "Disable device 22",
                 "Dodging 29",
@@ -324,7 +325,7 @@ mod tests {
                 "Negotiation 8",
                 "Open lock 17",
                 "Search 6",
-                "Spot 20",
+                "Spot 25",
                 "Steal 12",
                 "Stealth 15",
             ]
@@ -400,7 +401,7 @@ mod tests {
         // Every actor's stats, then its trained skills with their marks.
         assert!(
             actors[0].contains(
-                "stats St 10/24 Dx 13/26 To 10/26 In 11/24 Wi 12/26 Pr 9/24; skills bluff 11 (marks 0), detect_traps 17 (marks 0), disable_device 22 (marks 0), dodging 29 (marks 0), escape_artist 6 (marks 0), listen 7 (marks 0), negotiation 8 (marks 0), open_lock 17 (marks 0), search 6 (marks 0), spot 20 (marks 0), steal 12 (marks 0), stealth 15 (marks 0); \
+                "stats St 10/24 Dx 13/26 To 10/26 In 11/24 Wi 12/26 Pr 9/24; skills bluff 11 (marks 0), concentration 10 (marks 0), detect_traps 17 (marks 0), disable_device 22 (marks 0), dodging 29 (marks 0), escape_artist 6 (marks 0), listen 7 (marks 0), negotiation 8 (marks 0), open_lock 17 (marks 0), search 6 (marks 0), spot 25 (marks 0), steal 12 (marks 0), stealth 15 (marks 0); \
                  nutrition 3600 (not_hungry)"
             ),
             "{}",

@@ -18,7 +18,6 @@
 #   marks_percent how much each stat training mark counts, in percent, by stat id (default 100,
 #                 1 to 1000): each whole hundred is a mark for certain and the rest a chance of
 #                 one more, drawn per mark (125: a mark counts twice one time in four)
-#   skill_marks_percent  the same for every skill training mark (default 100)
 #   hp            hit points (default 0): a character's maximum is their
 #                 Toughness plus their race's (a class adds none); each level up to experience.toml's
 #                 hp_level adds half of it plus the Toughness modifier (at least 1)
@@ -70,10 +69,9 @@
 #                 trains too, or `skills` does, sums the two (default none; the drow's Sneak attack)
 #   class_skill  dice added to one of the class's skills, picked from the run seed when the
 #                 character is made (default none; humans: one extra class skill)
+#   affinity      how easily the race learns a skill (classes/README.toml `affinity`)
 #   rolls         skill rolls each level gives beyond everyone's (skills.toml `[rolls] base`;
-#                 default 0; humans 1). A level-up
-#                 roll on a skill the race trains (`skills`)
-#                 adds 1 (classes/README.toml)
+#                 default 0; humans 1)
 #   talents       talents the race grants, by id: `granted` talents of the
 #                 `racial` tree in talents/, held from the start and never picked (default none;
 #                 humans: Versatile). A race's known spells and abilities are such talents: one
@@ -160,6 +158,7 @@ mana = 9
 alignment = 50
 size = "medium"
 skills = { listen = "1d6+4", spot = "1d6+4" }
+affinity = { bows = 2, spot = 2, listen = 2, long_blades = 1, schools = 1, stealth = 1, decipher_script = 1, axes = -1, maces = -1, heavy_armour = -1, metalcraft = -1, mining = -2 }
 # Keen eyes: elves notice every hidden thing in passing, and find it more easily.
 passive_search = "all"
 search = 2
@@ -222,13 +221,13 @@ potential = { strength = "1d2", dexterity = "1d2", toughness = "1d2", intelligen
 # a stat's or a skill's.
 potential_percent = { strength = 150, dexterity = 150, toughness = 150, intelligence = 150, willpower = 150, presence = 150 }
 marks_percent = { strength = 125, dexterity = 125, toughness = 125, intelligence = 125, willpower = 125, presence = 125 }
-skill_marks_percent = 125
 hp = 5
 mana = 5
 size = "medium"
 # One extra class skill: one of the class's skills, picked when the character is made.
 class_skill = "2d4+4"
 # Quick to learn: one more skill roll every level.
+affinity = { all = 1 }
 rolls = 1
 # Versatile: one more talent at creation and at level 30 (talents/versatile.toml).
 talents = ["versatile"]
@@ -258,6 +257,7 @@ hp = 7
 mana = 2
 size = "medium"
 skills = { metalcraft = "1d6+4", mining = "1d6+4", search = "1d6+4" }
+affinity = { metalcraft = 3, mining = 3, axes = 2, armour = 1, maces = 1, crossbows = 1, search = 1, bows = -1, stealth = -1, schools = -1, swim = -2 }
 optional_skills = { jewelcraft = { chance = 20, dice = "2d4" } }
 weapon_skills = { axes = 10, crossbows = 10 }
 # Dwarves carry loads all their lives: being Burdened costs them nothing.
@@ -299,6 +299,7 @@ mana = 3
 alignment = 50
 size = "small"
 skills = { herbalism = "1d4+2", listen = "1d6+4", stealth = "1d6+4" }
+affinity = { slings = 2, thrown = 2, stealth = 2, dodging = 1, herbalism = 1, listen = 1, great_blades = -2, polearms = -2, great_weapon = -2, swim = -1 }
 # Second breakfast (talents/second_breakfast.toml): Bloated never slows them, they hold twice the
 # nutrition before overeating (the states' bands stay), and digesting while Bloated trains their
 # stats. And they get hungry sooner.
@@ -333,6 +334,7 @@ hp = 5
 mana = 8
 size = "small"
 skills = { appraise = "1d6+4", jewelcraft = "1d6+4", listen = "1d6+4" }
+affinity = { illusion = 3, jewelcraft = 2, appraise = 2, alchemy = 1, disable_device = 1, listen = 1, crossbows = 1, great_blades = -2, great_weapon = -2 }
 # Every gnome knows the Glamour spell (talents/gnomish_glamour.toml).
 talents = ["gnomish_glamour"]
 height = "4d6+86"
@@ -363,12 +365,12 @@ potential = { strength = 4, toughness = 2, intelligence = -3, presence = -3 }
 # one time in four, a stat's or a skill's.
 potential_percent = { strength = 250, dexterity = 250, toughness = 250 }
 marks_percent = { strength = 125, dexterity = 125, toughness = 125, intelligence = 125, willpower = 125, presence = 125 }
-skill_marks_percent = 125
 hp = 7
 mana = 2
 alignment = -50
 size = "medium"
 skills = { intimidate = "1d6+4" }
+affinity = { all = 1, intimidate = 2, axes = 1, great_weapon = 1, spellcraft = -3, decipher_script = -2, schools = -2 }
 height = "4d12+152"
 shape = 242
 experience = 90
@@ -403,6 +405,7 @@ alignment = -200
 size = "small"
 # Sneaking and hiding are one skill: Stealth.
 skills = { listen = "1d4+2", stealth = "1d6+6" }
+affinity = { stealth = 2, short_blades = 1, slings = 1, steal = 1, listen = 1, heavy_armour = -2, knowledge = -1, decipher_script = -1 }
 height = "4d6+96"
 shape = 260
 experience = 80
@@ -434,6 +437,7 @@ light_blind = { glare = 250, sight = 10, to_hit = -1 }
 alignment = -450
 size = "medium"
 skills = { spot = "1d6+4", stealth = "1d4+2" }
+affinity = { stealth = 1, spot = 1, schools = 1, short_blades = 1, crossbows = 1, heal = -2, handle_animal = -1 }
 # Every drow knows the Fume spell (talents/drow_fume.toml).
 talents = ["drow_fume"]
 # Keen eyes, like the elves': they notice every hidden thing in passing.
@@ -471,6 +475,7 @@ mana = 3
 alignment = -200
 size = "small"
 skills = { detect_traps = "1d4+2", disable_device = "1d6+4", mining = "1d4+2" }
+affinity = { disable_device = 2, detect_traps = 2, mining = 1, evocation = 1, slings = 1, spears = 1, great_weapon = -2, heavy_armour = -1 }
 # Good with traps: they notice hidden traps in passing (not secret doors), trained in finding
 # them, and find hidden things more easily.
 passive_search = "traps"
@@ -506,6 +511,7 @@ alignment = -200
 size = "medium"
 # Swamp-born: they swim almost before they walk.
 skills = { survival = "1d4+2", swim = "4d6+26" }
+affinity = { swim = 4, survival = 2, spears = 1, thrown = 1, unarmed = 1, heavy_armour = -2, decipher_script = -2, negotiation = -2, schools = -1 }
 height = "4d12+154"
 shape = 249
 experience = 95
@@ -536,6 +542,7 @@ mana = 3
 alignment = -450
 size = "medium"
 skills = { metalcraft = "1d6+4", mining = "1d6+4", stealth = "1d4+2" }
+affinity = { metalcraft = 2, mining = 2, crossbows = 1, maces = 1, stealth = 1, heavy_armour = 1, negotiation = -1, music = -2, swim = -2 }
 weapon_skills = { crossbows = 10, maces = 10 }
 # They fade from sight as the duergar monsters do (talents/duergar_invisibility.toml).
 talents = ["duergar_invisibility"]
@@ -570,6 +577,7 @@ mana = 2
 alignment = -200
 size = "small"
 skills = { listen = "1d4+2", stealth = "1d6+4" }
+affinity = { stealth = 2, escape_artist = 2, daggers = 1, alchemy = 1, steal = 1, listen = 1, great_blades = -1, great_weapon = -2 }
 # Hard to sicken: four more on every check against a disease.
 disease_check = 4
 eats_rotten = true

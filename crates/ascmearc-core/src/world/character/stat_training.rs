@@ -114,7 +114,7 @@ impl World {
         }
     }
 
-    /// `count` marks gained at `percent` (a race's `marks_percent` or `skill_marks_percent`):
+    /// `count` marks gained at `percent` (a race's `marks_percent`):
     /// each whole hundred is a mark for certain, the rest a chance of one more, one draw of the
     /// training stream per mark (none at a whole hundred, so a plain race draws nothing).
     pub(super) fn counted_marks(&mut self, percent: u16, count: u32) -> u32 {

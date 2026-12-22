@@ -1,8 +1,0 @@
-[[talent]]
-id = "unblinking"
-name = "Unblinking"
-tree = "stars"
-granted = true
-description = "You notice hidden things in passing, as if trained to spot them."
-effects = [{ kind = "notice_hidden", value = 2 }]
-systems = ["searching"]

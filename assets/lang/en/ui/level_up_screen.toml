@@ -16,31 +16,38 @@ text = "Levels {first:bare} to {last:bare} next"
 [after_one]
 text = "Level {level:bare} next"
 
-# A skill's roll explained, one sentence: `dice`, what it adds; `counted`, how many of the skill's
-# `marks` count at its value; `practice`, the die those give; `known`, `explain_own` or
-# `explain_trade` when one applies; `trained`, `explain_class` or `explain_race`. Each of the last
-# two is empty when it does not apply, and starts with its own punctuation when it does.
-[explain]
-text = "Rolls {dice:bare}: the marks that count at this value ({counted:bare} of {marks:bare}) give {practice:bare}{known:bare}{trained:bare}."
+# How easily a skill is learnt, after its roll explained: `total`, with its sign ("+5"); `from`,
+# what gives it, a list ("class +4, race +1").
+[affinity]
+text = "Affinity {total:bare} ({from:bare})."
 
-# What a skill's roll gets from your class, when it trains the skill.
-[explain_class]
-text = ", +1 as your class trains it"
+# What gives it: `n`, how much, with its sign.
+[affinity_class]
+text = "class {n:bare}"
+
+# When what gives it adds up to more, or less, than an affinity can be: `total`, the most or the
+# least.
+[affinity_held]
+text = "Affinity {total:bare}, as far as it goes ({from:bare})."
+
+[affinity_race]
+text = "race {n:bare}"
+
+[affinity_sign]
+text = "birth sign {n:bare}"
+
+[affinity_trade]
+text = "trade {n:bare}"
+
+# A skill's roll explained: `dice`, what it adds; `counted`, how many of the skill's `marks` count
+# at its value.
+[explain]
+text = "Rolls {dice:bare}: {counted:bare} of its {marks:bare} marks count at this value."
 
 # A roll that adds exactly 1, as none of the skill's `marks` counts at its value: `taken`, how many
 # do not.
 [explain_one]
 text = "Adds 1: at this value the first {taken:bare} marks count for nothing, and the skill has gathered {marks:bare}."
-
-# `die`, the biggest die.
-[explain_own]
-text = ", one die up to {die:bare} as your class's own skill"
-
-[explain_race]
-text = ", +1 as your race trains it"
-
-[explain_trade]
-text = ", one die up to {die:bare} as your trade"
 
 # The title of the screen with nothing due.
 [title]

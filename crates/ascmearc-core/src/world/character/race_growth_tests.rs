@@ -1,5 +1,5 @@
-//! Races' growth (`potential_percent`, `marks_percent`, `skill_marks_percent` in
-//! `data/races.toml`): a human's and a half-orc's training marks, a stat's or a skill's, count
+//! Races' growth (`potential_percent`, `marks_percent` in
+//! `data/races.toml`): a human's and a half-orc's training marks of a stat count
 //! twice one time in four, other races' once; and potentials are multiplied at creation per race
 //! and stat (humans every stat, half-orcs the physical ones, half-elves the mental ones).
 
@@ -53,18 +53,6 @@ fn one_strength_mark(spec: &str, twice: bool) -> i32 {
     w.state.player().rare().stat_marks[Stat::Strength]
 }
 
-/// The marks of the first trained skill after one mark given, its count's draw rigged to `twice`.
-fn one_skill_mark(spec: &str, twice: bool) -> u8 {
-    let mut w = world_of(BUILTIN.clone(), spec, 11);
-    let (id, before) = (w.state.player().skills.iter())
-        .map(|(id, t)| (id, t.marks))
-        .next()
-        .expect("a trained skill");
-    rig_count(&mut w, twice);
-    assert!(w.mark_skill(id, 1));
-    w.state.player().skills.get(id).expect("trained").marks - before
-}
-
 const DOUBLERS: [&str; 2] = ["human,warrior", "half_orc,warrior"];
 
 #[test]
@@ -87,7 +75,6 @@ fn the_doublers_count_their_marks_at_125_percent() {
         let w = world_of(BUILTIN.clone(), spec, 7);
         let race = w.player_race().expect("a race");
         assert_eq!(race.marks_percent[Stat::Strength], 125, "{spec}");
-        assert_eq!(race.skill_marks_percent, 125, "{spec}");
     }
 }
 
@@ -113,46 +100,11 @@ fn every_kind_of_stat_mark_goes_through_the_race_count() {
     assert_eq!(dwarf.state.player().rare().stat_marks[Stat::Presence], 400);
 }
 
-/// The marks a trained skill holds after 60 marks given at once (below the automatic roll).
-fn skill_marks(spec: &str) -> u8 {
-    let mut w = world_of(BUILTIN.clone(), spec, 11);
-    let (id, before) = (w.state.player().skills.iter())
-        .map(|(id, t)| (id, t.marks))
-        .next()
-        .expect("a trained skill");
-    assert!(w.mark_skill(id, 60));
-    let after = w.state.player().skills.get(id).expect("trained").marks;
-    after - before
-}
-
-#[test]
-fn a_humans_and_a_half_orcs_skill_mark_counts_twice_when_its_draw_wins() {
-    for spec in DOUBLERS {
-        assert_eq!(one_skill_mark(spec, true), 2, "{spec}");
-    }
-}
-
-#[test]
-fn a_humans_and_a_half_orcs_skill_mark_counts_once_when_its_draw_loses() {
-    for spec in DOUBLERS {
-        assert_eq!(one_skill_mark(spec, false), 1, "{spec}");
-    }
-}
-
-#[test]
-fn other_races_skill_marks_count_once() {
-    for spec in ["dwarf,warrior", "elf,warrior"] {
-        assert_eq!(skill_marks(spec), 60, "{spec}");
-    }
-}
-
 #[test]
 fn a_plain_race_draws_nothing_for_its_marks() {
     let mut w = world_of(SURE.clone(), "dwarf,warrior", 5);
     let before = w.state.training.clone();
     w.gain_stat_marks(Stat::Strength, 50);
-    let id = (w.state.player().skills.iter()).next().expect("a skill").0;
-    w.mark_skill(id, 10);
     assert_eq!(w.state.training, before, "the training stream did not move");
 }
 

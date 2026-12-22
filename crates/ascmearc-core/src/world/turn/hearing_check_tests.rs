@@ -169,7 +169,7 @@ fn the_passive_counts_distance_and_dexterity_and_no_dexterity_for_a_trap() {
 #[test]
 fn quiet_talents_count_on_steps_and_doors_as_the_design_s_table() {
     // §9.3: a level-1 thief's step beside a goblin, 14 needed on the dice (heard 46 %); Light
-    // step +2 (31 %), Silent tread (burdened) +4 (19 %), both +6 (10 %); Heavy-footed −2.
+    // step +2 (31 %), Silent tread (burdened) +4 (19 %), both +6 (10 %).
     let mut w = world();
     let (player, g) = (w.state.player, goblin(&w));
     score(&mut w, g, Stat::Willpower, 8);
@@ -198,8 +198,6 @@ fn quiet_talents_count_on_steps_and_doors_as_the_design_s_table() {
     assert_eq!(heard(&tread), 28, "19 %");
     let both = talents(&["light_step", "silent_tread"]);
     assert_eq!(heard(&both), 15, "10 %");
-    let heavy = talents(&["heavy_footed"]);
-    assert_eq!(dice(&heavy, SoundKind::Footsteps), 12);
     // Doors as steps; never another noise (an attack's, a voice).
     for kind in [SoundKind::DoorOpened, SoundKind::DoorClosed] {
         assert_eq!(dice(&both, kind), dice(&w, kind) + 6);

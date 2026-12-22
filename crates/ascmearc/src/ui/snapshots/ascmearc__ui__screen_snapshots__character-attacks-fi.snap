@@ -14,7 +14,7 @@ expression: shown
 │ Kansa   Ihminen                                                                                 │
 │ Luokka  Samooja                                                                                 │
 │ Ikä 34 · keskipitkä ja tanakka · syntynyt 29. lehtikuuta 1410 · Vesibasiliskin vuosi            │
-│ Tähdet  Räpäyttämätön, Lamauttava tuijotus, Epäluotettava, Aina keino, Vuorovesi                │
+│ Tähdet  Lamauttava tuijotus, Epäluotettava, Aina keino                                          │
 │ Mukana  Brūn, koira                                                                             │
 │                                                                                                 │
 │ Vo  Voima         11   Pääkäsi    lyhytmiekka                                                   │
@@ -24,7 +24,7 @@ expression: shown
 │ Ta  Tahto         14                                                                            │
 │ Ka  Karisma        8                                                                            │
 │                                                                                                 │
-│ Ts  Taso          1           Kyvyt      9        Kestää        happo                           │
+│ Ts  Taso          1           Kyvyt      7        Kestää        happo                           │
 │ KP  Kokemus       0 / 128                                                                       │
 │ OP  Osumapisteet  18/18   MP  Mana       6/6                                                    │
 │ Tj  Torjunta      12      Sj  Suojaus     1                                                     │

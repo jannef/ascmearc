@@ -67,7 +67,7 @@ day, on 1 [Frostmere](time.md#the-calendar).
 
 ## What a sign does
 
-Your animal gives you **two gifts and a flaw**. Your element gives you **two gifts**; elements have
+Your animal gives you up to **three gifts and flaws**. Your element gives you **one or two gifts**; elements have
 no flaws. These are [talents](talents.md) of their own tree, *Stars*: given at birth, never picked,
 and never lost. The game tells you what they do in words ("you move and act a little faster"); the
 tables below give the exact rules. Some animals' gifts are still to come, and the tables list only
@@ -92,6 +92,14 @@ number, only the band you start in.
 {{#include generated/horoscope-animals.md}}
 
 {{#include generated/horoscope-elements.md}}
+
+## Skills of the signs
+
+Some animals and elements also make a few [skills](skills.md) easier or harder to learn (see
+[Affinity](skills.md#affinity)), and three start you trained in one. The dice add to what your
+[race and class](skills.md#which-skills-you-start-with) give.
+
+{{#include generated/affinities-signs.md}}
 
 ## Picks for your sign
 

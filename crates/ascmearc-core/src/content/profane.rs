@@ -17,7 +17,7 @@
 use super::parsed::{Parsed, read_rows};
 use super::talent::{Needs, TalentBook, TalentDef, TalentEffect, TalentId};
 use super::{Content, ContentError, Ref, StatusDef};
-use crate::talent::{BeastEffect, GrowthEffect, MagicEffect, OffenceEffect, VigourEffect};
+use crate::talent::{BeastEffect, GrowthEffect, MagicEffect, VigourEffect};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -222,10 +222,8 @@ fn forbidden(effect: &TalentEffect) -> bool {
             TalentEffect::Vigour(VigourEffect::MaxHpPerLevels { .. })
                 | TalentEffect::Magic(MagicEffect::MaxManaPerLevels { .. })
                 | TalentEffect::Growth(GrowthEffect::WeaponValues { .. })
-                | TalentEffect::Offence(OffenceEffect::WeaponMarks { .. })
                 | TalentEffect::Growth(GrowthEffect::ExtraPick { .. })
                 | TalentEffect::Growth(GrowthEffect::FreePick { .. })
-                | TalentEffect::Growth(GrowthEffect::SchoolMarks { .. })
                 | TalentEffect::Growth(GrowthEffect::SkillRolls { .. })
                 | TalentEffect::Growth(GrowthEffect::TakeUpSkills { .. })
                 | TalentEffect::Growth(GrowthEffect::Trains { .. })

@@ -14,7 +14,6 @@ use crate::character::Character;
 use crate::content::{ClassDef, Content, TalentDef, TalentEffect, TalentId, data_line};
 use crate::lang::Msg;
 use crate::msg;
-use crate::skills::SkillId;
 use crate::talent::GrowthEffect;
 use crate::talent::TalentMods;
 use crate::world::{Actor, World};
@@ -55,18 +54,6 @@ fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]
     for id in rows {
         actor.weapon_skills.raise_to(id, to);
     }
-}
-
-/// The school skill `character`'s class trains for `actor` by its raced row
-/// ([`crate::content::ClassDef::school`]; the race their [`Character::lineage`]).
-pub(crate) fn class_school(
-    content: &Content,
-    character: &Character,
-    actor: &Actor,
-) -> Option<SkillId> {
-    let class = character.spec.class(content).ok()?;
-    let (school, _) = class.school(content, character.lineage(content, &actor.rare().talents))?;
-    Some(school)
 }
 
 /// Gives `actor` (of `character` of race `race` as its class table reads it, [`Character::lineage`];

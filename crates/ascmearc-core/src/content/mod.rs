@@ -11,6 +11,7 @@ mod access_rules;
 mod access_status;
 mod access_world;
 mod action;
+mod affinity;
 mod affix;
 mod affix_value;
 mod alignment;
@@ -299,6 +300,7 @@ mod world_data_tests;
 pub use action::{
     ActionCosts, ActionKind, BASE_TURN, COSTS, NORMAL_COST, Shields, WeaponTier, WeaponTiers, price,
 };
+pub use affinity::{AFFINITY, Affinities, Learnt, SkillGroup, SkillRef};
 pub use affix::{
     AffixDef, AffixKind, Affixes, Effect, Group, ItemKind, MAX_HINDRANCE, MAX_ITEM_LEVEL,
     MAX_SPEED, Rarity, Tier,

@@ -23,6 +23,7 @@
 //! by [`draw`], the one step that writes the UI console.
 
 mod abilities_screen;
+mod affinity_lines;
 mod afterimage;
 mod air_glow;
 mod almanac;
