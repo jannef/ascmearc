@@ -13,9 +13,6 @@
 // before this), last: no halo or glint on a pixel whose cell is out of sight, a hard edge.
 
 struct GlowParams {
-    // Framebuffer rectangle outside of which nothing is drawn (the map viewport).
-    clip_min: vec2<f32>,
-    clip_max: vec2<f32>,
     // Framebuffer position of the map grid's cell (0, 0), and the cell size, in pixels.
     grid_origin: vec2<f32>,
     cell_size: vec2<f32>,
@@ -90,10 +87,6 @@ fn vertex(@builtin(vertex_index) index: u32, glow: Instance) -> VertexOutput {
 // The glow's glyph at the pixel (its halo and glints reach into the padding about its square):
 // coverage, halo, two glints. None outside the map's rectangle.
 fn glyph_texel(in: VertexOutput) -> vec4<f32> {
-    let frag = in.position.xy;
-    if any(frag < params.clip_min) || any(frag >= params.clip_max) {
-        return vec4(0.0);
-    }
     let s = f32(params.glyph_slot);
     let pad = f32(params.glyph_pad);
     let inner = s - 2.0 * pad;

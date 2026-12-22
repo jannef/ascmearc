@@ -63,7 +63,6 @@ pub(super) fn emit(
     let palette = |c: Rgb| settings.palette.apply(c, Role::Fg);
     // `tilt`, shape light: the creatures and the terrain here lit by their shapes as
     // the map grid's glyphs are, so a creature's shading stays as it moves.
-    free.clip = grid.clip;
     // Terrain first, so creatures draw on top.
     let shown = |p| grid.gives_way.binary_search(p).is_err();
     for &(p, terrain) in grid.free_terrain.iter().filter(|(p, _)| shown(p)) {

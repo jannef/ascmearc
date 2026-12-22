@@ -110,8 +110,6 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
     Block::default()
         .vec2("origin", p.origin)
         .vec2("cell_size", p.cell_size)
-        .vec2("clip_min", p.clip_min)
-        .vec2("clip_max", p.clip_max)
         .uvec2("grid_size", p.grid_size)
         .u32("atlas_columns", p.atlas_columns)
         .u32("supersample", p.supersample)
@@ -329,8 +327,6 @@ pub(super) fn anim(a: &GridAnim) -> Packed {
 /// `FreeGlyphParams` in `free_glyph.wgsl`.
 pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
     Block::default()
-        .vec2("clip_min", p.clip_min)
-        .vec2("clip_max", p.clip_max)
         .vec2("cell_size", p.cell_size)
         .u32("atlas_columns", p.atlas_columns)
         .u32("supersample", p.supersample)
@@ -352,8 +348,6 @@ pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
 /// `GlowParams` in `glow.wgsl`.
 pub(super) fn glow(p: &GlowParams) -> Packed {
     Block::default()
-        .vec2("clip_min", p.clip_min)
-        .vec2("clip_max", p.clip_max)
         .vec2("grid_origin", p.grid_origin)
         .vec2("cell_size", p.cell_size)
         .u32("glyph_slot", p.glyph_slot)
@@ -386,8 +380,6 @@ pub(super) fn tint(t: &Tint) -> Packed {
     };
     let f = t.falloff.unwrap_or(flat);
     Block::default()
-        .vec2("clip_min", t.clip.min)
-        .vec2("clip_max", t.clip.max)
         .vec4("color", t.color)
         .vec2("center", f.center)
         .vec2("radius", f.radius)
@@ -458,8 +450,6 @@ pub(super) fn composite(
 /// `FrostParams` in `frost.wgsl`: `texel` is one framebuffer pixel in the blurred target's uv.
 pub(super) fn frost(f: &Frost, texel: [f32; 2]) -> Packed {
     Block::default()
-        .vec2("clip_min", f.clip.min)
-        .vec2("clip_max", f.clip.max)
         .vec4("tint", f.tint)
         .vec2("texel", texel)
         .end(16)
@@ -468,8 +458,6 @@ pub(super) fn frost(f: &Frost, texel: [f32; 2]) -> Packed {
 /// `ParticleParams` in `particles.wgsl`.
 pub(super) fn particles(p: &ParticleParams) -> Packed {
     Block::default()
-        .vec2("clip_min", p.clip_min)
-        .vec2("clip_max", p.clip_max)
         .vec2("origin", p.origin)
         .vec2("cell_size", p.cell_size)
         .ivec2("level_origin", p.level_origin)
@@ -734,8 +722,8 @@ mod tests {
             ..ConsoleParams::default()
         };
         let bytes = console(&p);
-        assert_eq!(bytes.len(), 176 + 32 * 16, "and the ground's 32 rows");
-        assert_eq!(bytes[64..68], (-2i32).to_ne_bytes());
-        assert_eq!(bytes[68..72], 7i32.to_ne_bytes());
+        assert_eq!(bytes.len(), 160 + 32 * 16, "and the ground's 32 rows");
+        assert_eq!(bytes[48..52], (-2i32).to_ne_bytes());
+        assert_eq!(bytes[52..56], 7i32.to_ne_bytes());
     }
 }

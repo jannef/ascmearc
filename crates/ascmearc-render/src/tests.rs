@@ -67,7 +67,6 @@ pub(crate) fn frame() -> Frame {
         ..Frame::default()
     };
     frame.glyphs.params = FreeGlyphParams {
-        clip_max: [4.0; 2],
         cell_size: [2.0; 2],
         atlas_columns: 2,
         supersample: 1,
@@ -516,7 +515,6 @@ pub(super) fn painted(size: [u32; 2], bg: impl Fn(u32, u32) -> [u8; 4]) -> Frame
             shiny: Vec::new(),
         }),
     };
-    frame.glyphs.params.clip_max = clip;
     frame
 }
 
@@ -546,6 +544,25 @@ pub(super) fn srgb(linear: f32) -> u8 {
         1.055 * linear.powf(1.0 / 2.4) - 0.055
     };
     (srgb * 255.0).round() as u8
+}
+
+/// A clip covers the pixels whose centres lie in it, of the target alone: a part of a pixel by
+/// its half, nothing where the clip is off the target, empty, or turned inside out.
+#[test]
+fn a_clip_covers_the_pixels_whose_centres_lie_in_it() {
+    let covered = |min, max| super::covered(Rect { min, max }, [10, 8]);
+    assert_eq!(covered([2.0, 1.0], [6.0, 4.0]), [2, 1, 4, 3]);
+    assert_eq!(covered([2.5, 1.6], [6.5, 4.6]), [2, 2, 4, 3]);
+    assert_eq!(covered([-3.0, -1.0], [99.0, 99.0]), [0, 0, 10, 8]);
+    for (min, max) in [
+        ([20.0, 0.0], [30.0, 8.0]),
+        ([-9.0, 0.0], [-2.0, 8.0]),
+        ([3.0, 3.0], [3.0, 3.0]),
+        ([6.0, 4.0], [2.0, 1.0]),
+    ] {
+        let [_, _, w, h] = covered(min, max);
+        assert_eq!(w * h, 0, "{min:?} {max:?}");
+    }
 }
 
 /// Whether the `i`th pixel of a picture `width` wide, row by row, lies in `clip`.
@@ -1160,7 +1177,6 @@ fn wider() -> Frame {
         shiny: Vec::new(),
     });
     light([3, 2], 0.5).put(&mut wider);
-    wider.glyphs.params.clip_max = [6.0, 4.0];
     wider
 }
 
@@ -1292,7 +1308,6 @@ fn the_exposure_measures_the_mean_of_the_whole_screen() {
                 shiny: Vec::new(),
             }),
         };
-        white.glyphs.params.clip_max = clip;
         let ink = [1.0 + OVER, 1.0 + OVER, 1.0 + OVER, 1.0];
         white.glyphs.instances = Some(
             (0..cells[1])
@@ -1372,8 +1387,8 @@ fn morph_frame(slot: u32, morph: Option<(u32, f32)>, crisp: bool) -> Frame {
         ..Frame::default()
     };
     let side = SLOT as f32;
+    frame.map.params.clip_max = [side; 2];
     frame.glyphs.params = FreeGlyphParams {
-        clip_max: [side; 2],
         cell_size: [side; 2],
         atlas_columns: 3,
         supersample: 1,

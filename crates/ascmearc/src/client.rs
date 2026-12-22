@@ -919,7 +919,8 @@ mod tests {
         let params = first.particles.params;
         assert_eq!(params.cell_size, first.map.params.cell_size);
         assert_eq!(params.mask_origin, params.level_origin.map(|v| v - 4));
-        assert!(params.clip_max[0] > params.clip_min[0]);
+        let map = &first.map.params;
+        assert!(map.clip_max[0] > map.clip_min[0]);
 
         // A second of rain: the time moves, and no row and no mask crosses.
         for _ in 0..60 {

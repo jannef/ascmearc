@@ -40,7 +40,6 @@ use crate::frontend::{
     GLYPH_LIGHT, GLYPH_LIT, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SHIMMER, GLYPH_SKY, GLYPH_SWAY,
     GlyphInstance, GlyphLook,
 };
-use crate::render::Rect;
 use crate::render::color::LinearRgba;
 use glam::{UVec2, Vec2, Vec3};
 
@@ -370,8 +369,6 @@ pub struct FreeGlyphs {
     last: Vec<FreeGlyph>,
     /// How many glyphs are of the first part ([`FreeGlyphs::split`]); `None`: all of them.
     first: Option<usize>,
-    /// Framebuffer rectangle outside of which nothing is drawn.
-    pub clip: Rect,
     /// Where glyphs drawn only under the sky may appear (the title scene's).
     pub sky: SkyMask,
 }
@@ -474,8 +471,6 @@ pub(crate) fn compose(
     sent: &mut Sent,
 ) -> frontend::FreeGlyphs {
     let params = frontend::FreeGlyphParams {
-        clip_min: free.clip.min.to_array(),
-        clip_max: free.clip.max.to_array(),
         cell_size: atlas.cell.as_vec2().to_array(),
         atlas_columns: atlas.columns,
         supersample: atlas::SUPERSAMPLE,

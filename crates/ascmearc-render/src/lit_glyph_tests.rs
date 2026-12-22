@@ -67,7 +67,6 @@ fn scene(light: TestLight, glyph: GlyphInstance) -> Frame {
     });
     light.put(&mut frame);
     let g = &mut frame.glyphs.params;
-    g.clip_max = [16.0, 4.0];
     g.cell_size = [4.0; 2];
     g.sdf_cell = [4.0; 2];
     g.sdf_scale = 1.0;

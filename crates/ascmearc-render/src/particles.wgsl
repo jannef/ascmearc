@@ -4,9 +4,6 @@
 // joined before it.
 
 struct ParticleParams {
-    // Framebuffer rectangle outside of which nothing is drawn.
-    clip_min: vec2<f32>,
-    clip_max: vec2<f32>,
     // The map console's cell (0, 0) in framebuffer pixels, and a cell's size.
     origin: vec2<f32>,
     cell_size: vec2<f32>,
@@ -559,9 +556,6 @@ fn vertex(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance:
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let frag = in.position.xy;
-    if any(frag < params.clip_min) || any(frag >= params.clip_max) {
-        return vec4(0.0);
-    }
     if (in.over & OVER_CLIP) != 0u {
         let cell = vec2<i32>(floor((frag - params.origin) / params.cell_size)) + params.level_origin;
         if !shows(mask_at(cell), in.over & 0xffffu, (in.over & OVER_MARKED) != 0u) {

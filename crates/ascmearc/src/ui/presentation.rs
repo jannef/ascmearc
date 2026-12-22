@@ -719,8 +719,6 @@ impl MapPresentation {
         let cells = grid.console.cols() * grid.console.rows();
         let budget = Budget::of(kinds.limits(), settings.graphics_quality, cells);
         let params = frontend::particles::ParticleParams {
-            clip_min: grid.clip.min.to_array(),
-            clip_max: grid.clip.max.to_array(),
             origin: grid.origin.to_array(),
             cell_size: grid.cell.to_array(),
             level_origin: grid.level_origin.to_array(),

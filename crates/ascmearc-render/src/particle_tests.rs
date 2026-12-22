@@ -377,14 +377,12 @@ fn frame() -> Frame {
         ..Frame::default()
     };
     frame.glyphs.params = FreeGlyphParams {
-        clip_max: [16.0; 2],
         cell_size: [4.0; 2],
         atlas_columns: 2,
         supersample: 1,
         ..FreeGlyphParams::default()
     };
     frame.particles.params = ParticleParams {
-        clip_max: [16.0; 2],
         cell_size: [4.0; 2],
         atlas_columns: 2,
         supersample: 1,
@@ -850,7 +848,6 @@ fn particle_stress() {
             ..Frame::default()
         };
         frame.particles.params = ParticleParams {
-            clip_max: pixels,
             cell_size: CELL.map(|side| side as f32),
             atlas_columns: 2,
             supersample: 1,
@@ -1084,7 +1081,6 @@ fn particle_demo() {
         }
         frame.post.bloom = true;
         frame.particles.params = ParticleParams {
-            clip_max: pixels,
             cell_size: CELL.map(|side| side as f32),
             atlas_columns: 7,
             supersample: 1,
