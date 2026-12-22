@@ -62,10 +62,10 @@ impl<'a> PerceptionView<'a> {
         f32::from(self.level.record.ground_noise_pct) / 100.0
     }
 
-    /// The level's name as the game says it (a line of data by its key, a phrase): the status
-    /// bar shows it as a label (`lang::LABEL_FORM`).
+    /// The name of the place the player is in as the game says it (a line of data by its key, a
+    /// phrase): the status bar shows it as a label (`lang::LABEL_FORM`).
     pub fn level_name(&self) -> &'a crate::lang::Arg {
-        &self.level.record.name
+        &self.level.record_at(self.snapshot.viewer).name
     }
 
     pub fn level_kind(&self) -> LevelKind {
@@ -108,10 +108,9 @@ impl<'a> PerceptionView<'a> {
         self.content.level(id)?.region_at(viewer)
     }
 
-    /// The effect covering the whole level, which the player was told
-    /// of on arrival.
+    /// The effect covering the whole place the player is in, which they were told of on arrival.
     pub fn pervading(&self) -> Option<&'a RoomEffectDef> {
-        (self.level.record.pervading).map(|id| self.content.room_effect(id))
+        (self.level.pervading_at(self.snapshot.viewer)).map(|id| self.content.room_effect(id))
     }
 
     /// The special room at `p`, if the player knows it: they have been
@@ -503,7 +502,7 @@ impl<'a> PerceptionView<'a> {
         if !rules.holds(terrain) {
             return None;
         }
-        rules.mark(self.level.record.seals().mark_at(p)?)
+        rules.mark(self.level.record_at(p).seals().mark_at(p)?)
     }
 
     /// What look mode says of the seal at `p` ([`Self::seal_mark`]): "It bears the sign of the

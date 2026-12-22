@@ -29,7 +29,7 @@ use crate::action::{Event, SpellShape};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::StatUse;
 use crate::content::required::FROST_BURST;
-use crate::content::{ActionKind, Climate, Content, Here, TerrainId, Trait};
+use crate::content::{ActionKind, Climate, Content, Here, RoomEffectId, TerrainId, Trait};
 use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::ice::{self, Ice, Shock};
@@ -111,10 +111,10 @@ impl LevelState {
         self.effects_at(content, p).warmth()
     }
 
-    /// Every warmth the special rooms give somewhere on the level, in tenths of a degree: the
-    /// level's own (outside every room) and each room's.
-    fn warmths(&self, content: &Content) -> BTreeSet<i32> {
-        let level = self.record.pervading.map(|id| content.room_effect(id));
+    /// Every warmth the special rooms give somewhere on the level, in tenths of a degree: that of
+    /// the effect `pervading` its place (outside every room) and each room's.
+    fn warmths(&self, content: &Content, pervading: Option<RoomEffectId>) -> BTreeSet<i32> {
+        let level = pervading.map(|id| content.room_effect(id));
         let outside = Here { room: None, level }.warmth().tenths();
         let rooms = self.rooms().iter().map(|r| {
             let room = Some(content.room_effect(r.effect));
@@ -125,7 +125,7 @@ impl LevelState {
 
     /// Whether some cell of the level is warmer or colder than the level (a hot or a cold room).
     pub(crate) fn has_warmth(&self, content: &Content) -> bool {
-        self.warmths(content).iter().any(|&w| w != 0)
+        (self.warmths(content, self.record.pervading).iter()).any(|&w| w != 0)
     }
 
     /// Brings the ice of a place up to `to`, tick by tick from where its record left it
@@ -155,13 +155,13 @@ impl LevelState {
             return;
         }
         record.ice_until = ice::tick_floor(to);
-        let fixed = record.temperature;
+        let (fixed, pervading) = (record.temperature, record.pervading);
         let within = |p: Pos| place.is_none_or(|c| Chunk::of(p) == c);
         let freeze = |water: TerrainId| content.terrain(water).freeze;
         // Groups by (water, thickness, warmth in tenths): open water of every kind that freezes
         // at every warmth there is, and each thickness there is on each water at its warmth;
         // each with its ice now and the last tick it formed from none.
-        let warmths = self.warmths(content);
+        let warmths = self.warmths(content, pervading);
         let mut groups: BTreeMap<(TerrainId, u32, i32), (u32, Option<u64>)> = BTreeMap::new();
         for (i, t) in content.terrain_defs().iter().enumerate() {
             if t.freeze.is_some() {

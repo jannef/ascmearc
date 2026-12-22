@@ -1,6 +1,6 @@
 //! Special rooms in play (`docs/dev/world.md`): what the
 //! player is told of them besides the first entry (`travel.rs::enter_room`): a room's `near`
-//! line the first time a cell of it comes into view, and a whole level's `pervade` line on each
+//! line the first time a cell of it comes into view, and a whole place's `pervade` line on each
 //! arrival. The rules' one question is [`World::effects_at`].
 
 use crate::content::{Content, data_line};
@@ -36,9 +36,8 @@ impl World {
     }
 }
 
-/// The line said as the player arrives on the current level when an effect covers it whole: its
-/// `pervade` line.
+/// The line said as the player arrives in a place an effect covers whole: its `pervade` line.
 pub(in crate::world) fn pervade_line(state: &WorldState, content: &Content) -> Option<Msg> {
-    let effect = content.room_effect(state.current().record.pervading?);
+    let effect = content.room_effect(state.current().pervading_at(state.player().pos)?);
     (effect.pervade.as_ref()).map(|_| data_line::said(data_line::room_effect(effect, "pervade")))
 }

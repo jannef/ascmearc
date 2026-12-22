@@ -408,11 +408,9 @@ impl World {
             _ => from.clone(),
         };
         let target = &self.state.levels[to];
-        // A world's stairs are on the records of the chunks stamped with them (`stamp.rs`).
-        let records = std::iter::once(&target.record).chain(target.chunks.values());
         let arrival = at
             .or_else(|| {
-                (records.flat_map(|r| r.stairs.iter()))
+                (target.stairs())
                     .find(|s| s.to.as_deref() == Some(back.as_str()))
                     .map(|s| s.pos)
             })
@@ -470,11 +468,7 @@ impl World {
         self.sync_wizards();
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
-        self.arrival_line(&place);
-        if let Some(line) = crate::world::fixtures::rooms::pervade_line(&self.state, &self.content)
-        {
-            self.say(line);
-        }
+        self.arrival_lines(&place);
         for line in crate::world::fixtures::treasury::arrive_lines(&self.state, &self.content) {
             self.say(line);
         }
@@ -583,7 +577,7 @@ impl World {
     pub(in crate::world) fn cross_to(&mut self, id: ActorId, to: &str, pos: Pos) {
         let now = self.state.time;
         if let Some(from) = self.state.actors.set_level(id, to)
-            && self.state.actors.set_pos(id, pos).is_some()
+            && let Some(was) = self.state.actors.set_pos(id, pos)
             && let Some(a) = self.state.actors.get_mut(&id)
         {
             // One that stood frozen (a companion left in a chunk out of focus) arrives thawed,
@@ -593,8 +587,8 @@ impl World {
             }
             // A vault's monster pool stands outside its level's cap; on another level it counts.
             a.heard.clear();
-            if let Some(s) =
-                (self.state.levels.get_mut(from.as_str())).and_then(|l| l.record.spawner.as_mut())
+            if let Some(s) = (self.state.levels.get_mut(from.as_str()))
+                .and_then(|l| l.record_at_mut(was).spawner.as_mut())
             {
                 s.outside.remove(&id);
             }

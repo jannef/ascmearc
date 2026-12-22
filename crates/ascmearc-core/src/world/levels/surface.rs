@@ -334,14 +334,13 @@ impl World {
             .collect();
         state.levels.get_mut(on)?.stamp(c, part, record);
         make_creatures(state, &content, (on, &template), by);
-        // The hidden locations revealed before it was made, its own among them.
-        super::reveal::apply_revealed(state, &content, &mut self.lights, on);
         if let Some((level, ..)) = level {
             // Its people waiting as a level's are when it is made.
             crate::world::people::escort_waits::place_waiting(state, &content, level);
             crate::world::classes::stipend::place_servant(state, &content, level);
-            super::forgotten::place_lost(state, &content, level);
         }
+        // The locations revealed and the quest objects lost before it was made.
+        self.catch_up_with_the_run(on, c);
         self.chunk_cache.loaded((on, c), base);
         // Its water as the weather left it (`ice_curve.rs`).
         self.ice_as_weather_left_it(on, c);

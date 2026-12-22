@@ -5,7 +5,7 @@
 //! miscast's swap (two at once). A random landing is drawn one way only ([`World::draw_landing`]).
 //!
 //! - **The anchor**: one holding the anchor status (`data/rules/tuning.toml` `[teleport]`) is never
-//!   moved, and the failure is said. A level where teleports fail lays it on everyone there
+//!   moved, and the failure is said. A place where teleports fail lays it on everyone there
 //!   (`no_teleport`, [`World::level_anchor`]). Nothing else holds anyone: a rooted type is moved
 //!   too, and every status that blocks a step (a hold, a web, a pin) ends.
 //! - **The landing**: any walkable cell in focus, traps and ice too. One that lands on a creature is
@@ -29,11 +29,13 @@ impl World {
         (self.state.actors.get(&id)).is_some_and(|a| anchor.is_some_and(|s| a.effects.has(s)))
     }
 
-    /// Where teleports fail (the level's `no_teleport`), `id` holds the anchor, its easing begun
+    /// Where teleports fail (its place's `no_teleport`), `id` holds the anchor, its easing begun
     /// anew: each stretch of time (`World::pass_time`) and on arrival ([`World::settle_in`]), so it
     /// eases only once they leave.
     pub(in crate::world) fn level_anchor(&mut self, id: ActorId, events: &mut Vec<Event>) {
-        let no_teleport = self.state.current().record.no_teleport;
+        let level = self.state.current();
+        let no_teleport =
+            (self.state.actors.get(&id)).is_some_and(|a| level.record_at(a.pos).no_teleport);
         if let Some(t) = self.content.tuning().teleport.filter(|_| no_teleport) {
             self.afflict(id, t.anchor, 1, None, events);
         }
@@ -42,9 +44,6 @@ impl World {
     /// The player has just arrived on the current level (or a run starts on it): everyone in
     /// focus takes its anchor at once ([`World::level_anchor`]).
     pub(in crate::world) fn settle_in(&mut self) {
-        if !self.state.current().record.no_teleport {
-            return;
-        }
         let ids: Vec<ActorId> = (self.state.in_focus(&self.state.current_level).iter())
             .copied()
             .collect();

@@ -58,12 +58,14 @@ impl LevelState {
         let changes: Vec<(Pos, TerrainId)> = (cells.iter())
             .filter_map(|&(p, t)| Some((p, look(p, t)?)))
             .collect();
-        // The plant a feature stands on: named on its cell, else the level's floor, else its
-        // own default (`crate::ground::under`), with what it stands on without an entry.
+        // The plant a feature stands on: named on its cell, else its place's floor, else its
+        // own default (`crate::ground::under`), with what it stands on without an entry. A buried
+        // cell goes by what it was: the graveyard moves no hash (`fixtures/graves.rs`).
         let grounds: Vec<(Pos, TerrainId, TerrainId)> = (cells.iter())
             .filter_map(|&(p, t)| {
-                let own = content.terrain(t).ground?;
-                let base = self.record.floor.unwrap_or(own);
+                let was = self.buried.get(&p).copied().unwrap_or(t);
+                let own = content.terrain(was).ground?;
+                let base = self.record_at(p).floor.unwrap_or(own);
                 let g = self.ground.get(&p).copied().unwrap_or(base);
                 Some((p, look(p, g)?, base))
             })

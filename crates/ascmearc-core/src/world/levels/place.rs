@@ -7,6 +7,7 @@
 
 use crate::geom::Pos;
 use crate::lang::Arg;
+use crate::world::fixtures::rooms::pervade_line;
 use crate::world::{ActorId, World};
 
 impl World {
@@ -21,7 +22,7 @@ impl World {
         }
         if id == self.state.player {
             self.reach(&place);
-            self.arrival_line(&place);
+            self.arrival_lines(&place);
         } else if self.state.actors[&id].escorting().is_none() {
             return;
         }
@@ -29,11 +30,19 @@ impl World {
         self.escorts_home();
     }
 
-    /// Says the line of arriving in place `place`, if it has one
-    /// ([`crate::content::data_line::arrival`]).
-    pub(in crate::world) fn arrival_line(&mut self, place: &str) {
+    /// The name of the place the player is in, as the game says it.
+    pub(in crate::world) fn here_called(&self) -> Arg {
+        Arg::from(self.state.current().record_at(self.player_pos()).name)
+    }
+
+    /// Says the lines of arriving in place `place`, those it has: its own
+    /// ([`crate::content::data_line::arrival`]) and that of the effect that covers it whole.
+    pub(in crate::world) fn arrival_lines(&mut self, place: &str) {
         if let Some(key) = crate::content::data_line::arrival(&self.content, place) {
             self.say(crate::lang::data_line(Arg::said(key)));
+        }
+        if let Some(line) = pervade_line(&self.state, &self.content) {
+            self.say(line);
         }
     }
 }
