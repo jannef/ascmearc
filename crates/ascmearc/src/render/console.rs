@@ -588,19 +588,10 @@ mod tests {
     }
 
     /// The shader clamps the blur byte as `set_blur` does, and at the clamp the glyph still
-    /// shows: the pull toward the background stays well short of the background itself. Its
-    /// snow is the terminal's (`ascmearc_shade::snowed`).
+    /// shows: the pull toward the background stays well short of the background itself.
     #[test]
     fn shader_constants_match() {
         let src = crate::render::shader_source!("console");
-        for (name, value) in [
-            ("SNOW_WHOLE", ascmearc_shade::SNOW_WHOLE),
-            ("SNOW_TRACE", ascmearc_shade::SNOW_TRACE),
-            ("SNOW_CONTRAST", ascmearc_shade::SNOW_CONTRAST),
-            ("SNOW_INK", ascmearc_shade::SNOW_INK),
-        ] {
-            assert_eq!(crate::render::shader_const(src, name), value, "{name}");
-        }
         let max = crate::render::shader_const(src, "BLUR_MAX");
         assert_eq!(max, f32::from(BLUR_MAX), "BLUR_MAX");
         let pull = crate::render::shader_const(src, "BLUR_PULL");

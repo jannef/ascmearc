@@ -245,8 +245,11 @@ The same `ascmearc-host` built for wasm32 runs the `App` on a `<canvas>` with We
   the fallback table (`host/chars.rs`).
 - **Every GPU effect is dropped**: glow, particles, bloom, the burn, the warp, occlusion, the
   air, the highlights, glyph animation. The client starts with reduced effects on.
-- **Flat light and the snow**, steady, shaded on the CPU by `crates/ascmearc-shade`, the one
-  CPU shading the client and the terminal share (never the seam); the snow is gameplay
+- **The frame carries facts both hosts read; turning them into colours on the CPU is the
+  terminal's own** (the owner, 2026-12-22). Nothing is added to the core, the frame, or the
+  client for the terminal alone.
+- **Flat light and the snow**, steady (`host/light.rs`, `host/snow.rs`); the shading itself is
+  `crates/ascmearc-shade`'s while the client's death scene shares it. The snow is gameplay
   information, so the terminal draws it too, flat, as the shader draws it per pixel.
 - **The numpad is told apart only with the kitty protocol**; without it, Home, PageUp, End,
   and PageDown are default diagonals for every client (`settings/bindings.rs`).

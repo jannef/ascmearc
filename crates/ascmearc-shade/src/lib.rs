@@ -3,8 +3,8 @@
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! A colour under the map's light on the CPU: the one shading the client (the death scene's
 //! sheet, `FreeGlyph::resolved`) and the terminal host (`crates/ascmearc-tui`) both use, kept
-//! out of the engine's seam (docs/design/tui-client.md §4), and the snow over it ([`snowed`]).
-//! Mirrored on the GPU in `lighting.wgsl` and `console.wgsl`: change both together.
+//! out of the engine's seam (docs/design/tui-client.md §4). Mirrored on the GPU in
+//! `lighting.wgsl`: change both together.
 
 use glam::{IVec2, Vec3};
 
@@ -96,63 +96,6 @@ pub fn shade(color: Vec3, light: CellLight, floor: f32) -> Vec3 {
     };
     let lit = color * Vec3::new(exposure(r, floor), exposure(g, floor), exposure(b, floor)) + glow;
     Vec3::splat(lit.dot(LUMA)).lerp(lit, light.saturation) * light.gain
-}
-
-/// Snow lies whole from this deep, in cm; thinner, it lies in patches. Mirrored in
-/// `console.wgsl`, which draws the patches.
-pub const SNOW_WHOLE: f32 = 4.0;
-/// What of a buried glyph's own colour the deepest snow leaves. Mirrored in `console.wgsl`.
-pub const SNOW_TRACE: f32 = 0.3;
-/// A glyph the snow leaves whole turns dark when its luminance passes this share of the snow's
-/// (from 0.8 of that, smoothly), to [`SNOW_INK`] of the snow's. Mirrored in `console.wgsl`.
-pub const SNOW_CONTRAST: f32 = 0.4;
-pub const SNOW_INK: f32 = 0.12;
-/// Snow trodden firm takes its colour times this, greyer, a little bluer, and darker, as it
-/// packs; and it covers the ground as its water would fresh, up to this many times its depth.
-/// Mirrored in `console.wgsl`.
-pub const TRODDEN_TINT: [f32; 3] = [0.70, 0.74, 0.82];
-pub const TRODDEN_COVER: f32 = 4.5;
-
-/// The snow on a cell, flat (the shader draws it per pixel, in `console.wgsl`'s fragment): the
-/// linear `fg` and `bg` under `snow`, the cell's bytes of it (`Cells::ground`: depth in 2 mm;
-/// 0 for a glyph standing out of it, 1 to 254 how deeply it is buried, 255 left whole; how far
-/// it is packed, which buries a glyph as deep and covers as its water would fresh), lit by
-/// `light` (`None`: remembered), with the snow's colour in full light and in shade `white`.
-pub fn snowed(
-    fg: Vec3,
-    bg: Vec3,
-    snow: [u8; 3],
-    light: Option<CellLight>,
-    white: [Vec3; 2],
-) -> (Vec3, Vec3) {
-    let [color, shade] = white;
-    let trodden = f32::from(snow[2]) / 255.0;
-    let snow_white = match light {
-        Some(light) => shade.lerp(color, smooth(light.rgb.dot(LUMA) / 0.25)),
-        None => Vec3::splat(shade.dot(LUMA)).lerp(shade, 0.5) * 0.1,
-    } * Vec3::ONE.lerp(Vec3::from(TRODDEN_TINT), trodden);
-    let cover = 1.0 + (TRODDEN_COVER - 1.0) * trodden;
-    let lies = (f32::from(snow[0]) * 0.2 * cover / SNOW_WHOLE).min(1.0);
-    let fg = match snow[1] {
-        0 | 255 => {
-            let ink = fg.dot(LUMA).max(1e-4);
-            let luma = snow_white.dot(LUMA);
-            let dark = smooth((ink / (SNOW_CONTRAST * luma) - 0.8) / 0.2);
-            fg.lerp(fg * (SNOW_INK * luma / ink), dark * lies)
-        }
-        buried => {
-            let under = if light.is_some() { shade } else { snow_white };
-            let buried = (f32::from(buried - 1) / 253.0).max(trodden);
-            fg.lerp(under, buried * (1.0 - SNOW_TRACE) * lies)
-        }
-    };
-    (fg, bg.lerp(snow_white, lies))
-}
-
-/// WGSL's `smoothstep(0.0, 1.0, x)`.
-fn smooth(x: f32) -> f32 {
-    let x = x.clamp(0.0, 1.0);
-    x * x * (3.0 - 2.0 * x)
 }
 
 #[cfg(test)]
