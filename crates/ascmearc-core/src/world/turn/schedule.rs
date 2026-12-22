@@ -496,6 +496,7 @@ impl World {
         // Unique boots' momentum builds or empties (`gather.rs`).
         self.gather_turn(player);
         self.acting = None;
+        events.push(Event::ActionEnds);
         // Holds whose holder no longer holds end (`hold.rs`): after the player's action, after
         // every creature's turn, and as the turn ends.
         self.loosen_holds(events);
@@ -548,6 +549,7 @@ impl World {
             self.plant_turn(id);
             self.gather_turn(id);
             self.acting = None;
+            events.push(Event::ActionEnds);
             self.loosen_holds(events);
             // One that stepped into a frozen chunk froze there: it leaves the turn with the
             // energy its step left it (§7.3).

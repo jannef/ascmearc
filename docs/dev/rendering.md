@@ -183,7 +183,7 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
 - **The unaware mark** and **the ally mark** (`ui/glyphs.rs`): information, the same with
   reduced effects (the mark's breath stills).
 - **The flinch** and **a death that morphs** (`ui/flinch.rs`, `ui/dying.rs`; the morph on the
-  owner's word, #2271): from the moment the blow lands on screen (`ui/blows.rs`); behind
+  owner's word, #2271): from the moment the blow lands on screen (`ui/moments.rs`); behind
   `motion`.
 - **Glow and heat haze**: overbright light alone never blooms; only glowing glyphs do. None over
   a cell out of sight (`client.md` "The LOS mask").
