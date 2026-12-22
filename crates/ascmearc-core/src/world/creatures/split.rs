@@ -31,7 +31,7 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::world::combat::fight;
-use crate::world::combat::powers::{CombatPower, Moments, Situation, Ways};
+use crate::world::combat::powers::{CombatPower, Moments, Situation};
 use crate::world::{ActorId, World};
 use serde::{Deserialize, Serialize};
 
@@ -52,10 +52,6 @@ pub(in crate::world) struct Halves(pub(in crate::world) Splits);
 impl CombatPower for Halves {
     fn when(&self) -> Moments {
         Moments::WOUND_TAKEN
-    }
-
-    fn how(&self) -> Ways {
-        Ways::ANY
     }
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {

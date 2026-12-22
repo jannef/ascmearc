@@ -111,8 +111,10 @@ pub(in crate::world) trait CombatPower: std::fmt::Debug {
     /// The moments it works at.
     fn when(&self) -> Moments;
 
-    /// The kinds of attack it works in.
-    fn how(&self) -> Ways;
+    /// The kinds of attack it works in: any, unless it says otherwise.
+    fn how(&self) -> Ways {
+        Ways::ANY
+    }
 
     /// Acts. What no bit says is checked first, before anything is drawn or changed; what it makes
     /// of the blow under way is written to `on.blow`.
