@@ -215,7 +215,7 @@ pub(super) fn build(
     }
     rooms::join_entrances(canvas, &rooms)?;
     rooms::cut_loops(canvas, rng, &mut rooms, given.up[0], &p.loops);
-    canvas.plan = Some(rooms::graph(canvas, &rooms));
+    rooms::seal(canvas, rng, &mut rooms, (needs, p.backtrack))?;
     // The stairs' rooms come after the hand-made ones, the arrival's first.
     let odds = (p.lit_chance, p.max_locked);
     rooms::furnish(canvas, rng, (&rooms, boxes), needs, odds);
@@ -374,14 +374,14 @@ fn place(
         let free: Vec<Rect> = (spots.iter().copied())
             .filter(|s| clear_of(s, &placed))
             .collect();
-        // With a door that faces the floor, then off the way between the stairs and away from the
+        // With its doors facing the floor, then off the way between the stairs and away from the
         // others already placed.
         let liking = |s: &&Rect| {
             let far: i32 = (stairs.iter())
                 .map(|p| regions::distance(s.middle(), *p))
                 .sum();
             let apart = placed.iter().map(|o| s.gap(o)).min().unwrap_or(10).min(10);
-            let open = turns(vault, **s).any(|t| faces(vault, t, **s, size));
+            let open = turns(vault, **s).map(|t| facing(vault, t, **s, size)).max();
             (open, far + 2 * regions::CELL * apart)
         };
         let best = (0..LOOKS)
@@ -392,12 +392,11 @@ fn place(
     Some(placed)
 }
 
-/// `vault` turned one of the ways that fill `spot`, with a door that faces the floor if one does.
+/// `vault` turned one of the ways that fill `spot`, with as many doors facing the floor as can.
 fn lying<'v>(rng: &mut Rng, vault: &'v Vault, spot: Rect, size: (i32, i32)) -> Cow<'v, Vault> {
     let mut turns: Vec<Turn> = turns(vault, spot).collect();
-    if turns.iter().any(|t| faces(vault, *t, spot, size)) {
-        turns.retain(|t| faces(vault, *t, spot, size));
-    }
+    let most = turns.iter().map(|t| facing(vault, *t, spot, size)).max();
+    turns.retain(|t| Some(facing(vault, *t, spot, size)) == most);
     match rng.pick(&turns) {
         Some(t) if *t != Turn::NONE => Cow::Owned(vault.turned(*t)),
         _ => Cow::Borrowed(vault),
@@ -411,14 +410,15 @@ fn turns(vault: &Vault, spot: Rect) -> impl Iterator<Item = Turn> {
     Turn::ALL.into_iter().filter(may).filter(fills)
 }
 
-/// Whether `vault`, turned to fill `spot`, has a door with ground for a room before it.
-fn faces(vault: &Vault, turn: Turn, spot: Rect, (w, h): (i32, i32)) -> bool {
-    vault.entrances.iter().any(|(p, out)| {
+/// How many doors of `vault`, turned to fill `spot`, have ground for a room before them.
+fn facing(vault: &Vault, turn: Turn, spot: Rect, (w, h): (i32, i32)) -> usize {
+    let faces = |(p, out): &&(Pos, Dir)| {
         let p = turn.pos(*p, vault.width(), vault.height());
         let (dx, dy) = turn.dir(*out).delta();
         let (x, y) = (spot.x + p.x + AHEAD * dx, spot.y + p.y + AHEAD * dy);
         (1..w - 1).contains(&x) && (1..h - 1).contains(&y)
-    })
+    };
+    vault.entrances.iter().filter(faces).count()
 }
 
 #[cfg(test)]

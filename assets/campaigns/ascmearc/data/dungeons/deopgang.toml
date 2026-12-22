@@ -13,7 +13,8 @@ depth = 11
 bottom = "gimmwic"
 
 [dungeon.level]
-generator = { kind = "rooms" }
+# Cut galleries, long and low, with small shops between them.
+generator = { kind = "voronoi", shapes = { rectangle = 6, octagon = 1 }, sizes = [[3, [13, 22], [3, 4]], [2, [4, 7], [3, 5]]], fill = 90, even = 3, bend = 6 }
 size = [80, 21]
 traps = ["arrow", "spear", "pit", "frost", "lightning_bolt", "alarm"]
 # The gnomes hide their ways as well as they cut them: more secret doors than the duergar's mine,

@@ -27,7 +27,8 @@ down. Every staircase, up or down, leads to a floor that has never been there be
 left on the floor behind you is gone for good: every creature, [pile](objects.md#piles), and
 [chest](chests.md), and your memory of it too. Going down and straight back up brings you to a
 different floor, standing on a staircase down. Twenty floors down is twenty new floors back up. Up
-from the first floor you come out on the overworld.
+from the first floor you come out on the overworld. Its rooms are of every shape and
+size.
 
 {{#include generated/dungeon-endless.md}}
 
@@ -315,8 +316,8 @@ are as dangerous as the deep workings just above Fyrdelf's bottom (see the table
 
 **Dēopgang**, the deep way, goes down from the foot of Grægweall in the south-west corner. It is
 the deepest [danger](dungeons.md#who-lives-there-and-how-many) of the march, 14 on its first floor
-to 24 on its eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, where deep-gnome
-traders sometimes keep a [general store](shops.md); floors 5 to 11 are the wild deep:
+to 24 on its eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, long
+and low, where deep-gnome traders sometimes keep a [general store](shops.md); floors 5 to 11 are the wild deep:
 chambers and bent passages at first, and from the ninth floor caves full of pillars of rock. Duergar,
 drow, trolls, elementals of stone and water, and the dead of old cave-ins live there.
 Secret doors and [chests](chests.md) are commoner than elsewhere, and its rock gives only silver
@@ -403,8 +404,8 @@ of the town's garden, beside Ysella the Binder. It is not there at all until she
 [quest](quests.md#lures): then she sings it open, and it stays open. Its first floor's stairs up
 lead back out through it.
 
-Inside are four floors of rooms and passages at 12 °C, cut by no one. A faint violet
-[light](light.md#what-light-is) glows from the crystal in the rock everywhere, and a room of each
+Inside are four floors of rooms and passages at 12 °C, cut by no one: most of them
+round, cross-shaped, or eight-sided. A faint violet [light](light.md#what-light-is) glows from the crystal in the rock everywhere, and a room of each
 of the first three floors is grown over with glowing crystal. Its
 [danger](dungeons.md#who-lives-there-and-how-many) runs from 22 on the first floor to 25 on the
 fourth, and only the earth's own live there:
@@ -470,12 +471,12 @@ criminal waits in a room of their own:
   round, eight-sided, or a cross. Its traps are arrows, spears, pits, and alarms, and rusty keys
   open its locked rooms. At the bottom is the **unhallowed chapel**: bones heaped along the walls, two zombies in the aisle,
   and Osrick at an altar he defiled.
-- **Brocenburg**, the broken fort, is the cellars under the ruined tower in Holegnwudu.
-  **Sergeant Herrick** sells his axe to the goblins there. With him are goblins with their archers
-  and chiefs, footpads who ran with him, bats in the broken roof, and now and then an ogre he
-  hired, far stronger than the floor. Its traps are arrows, spears, and alarms, and iron keys open
-  its locked rooms. At the bottom is the **captain's hall**: the old table broken up, the captain
-  he killed under a cairn in the corner, and Herrick in the captain's place, with two goblins at
-  the door.
+- **Brocenburg**, the broken fort, is the cellars under the ruined tower in Holegnwudu. **Sergeant
+  Herrick** sells his axe to the goblins there. With him are goblins with their archers and chiefs,
+  footpads who ran with him, bats in the broken roof, and now and then an ogre he hired, far
+  stronger than the floor. Its rooms are plain and square. Its traps are arrows, spears, and alarms,
+  and iron keys open its locked rooms. At the bottom is the **captain's hall**: the old table broken
+  up, the captain he killed under a cairn in the corner, and Herrick in the captain's place, with
+  two goblins at the door.
 
 See also: [Dungeons and danger](dungeons.md), [Hellegeat](pits.md), and [Quests](quests.md).
