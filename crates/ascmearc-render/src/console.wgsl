@@ -78,9 +78,6 @@ struct ConsoleParams {
     // how much of the point lights' light it gives back, in `air_color` (linear); 0 off.
     air_dim: f32,
     air_glow: f32,
-    // Drop shadows (`sky_shadow.wgsl`'s `drop_fragment`): the share of its lit colour the floor
-    // right under what stands on a cell loses; 0 off.
-    drop: f32,
     air_color: vec4<f32>,
     // The snow on the ground (`snow_white`): its linear colour in full light and in shade.
     snow_color: vec4<f32>,
