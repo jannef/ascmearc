@@ -2,11 +2,7 @@
 //! went with the old altar's lean, among it).
 
 use super::*;
-use crate::content::Content;
-
-fn content() -> Content {
-    Content::builtin().expect("content")
-}
+use crate::test_support::builtin as content;
 
 fn parse(text: &str) -> Result<OutcomeTables, ContentError> {
     let content = content();

@@ -74,7 +74,7 @@ fn last(w: &World) -> &Stack {
 
 #[test]
 fn the_margin_alone_sets_the_grade() {
-    let content = Content::builtin().expect("content");
+    let content = crate::test_support::builtin();
     let settings = content.recipes().settings();
     let grade = |margin| grade(settings, margin);
     let (fine, marvellous, masterwork) = (settings.fine, settings.marvellous, settings.masterwork);
@@ -92,7 +92,7 @@ fn the_margin_alone_sets_the_grade() {
 fn the_odds_are_those_the_design_and_the_wiki_state() {
     // The long sword, 13, steel: at a bonus of 4, 8, 12, 16, failed / plain / Fine / Marvellous
     // / Masterwork in percent.
-    let content = Content::builtin().expect("content");
+    let content = crate::test_support::builtin();
     let settings = content.recipes().settings();
     for (bonus, odds) in [
         (4, [19, 42, 31, 7, 0]),
