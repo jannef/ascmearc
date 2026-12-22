@@ -727,9 +727,7 @@ impl World {
             Cue::Attacked { parried } => {
                 // A parry fires the target's weapon abilities (Staggering block) as the attack
                 // ends, before the free blows it may bring.
-                let stand =
-                    |w: &Self, id| w.state.death.is_none() && w.state.actors.contains_key(&id);
-                if parried && stand(self, striker) && stand(self, target) {
+                if parried && self.stands(striker) && self.stands(target) {
                     let fired = super::weapon_ability::Fired {
                         other: striker,
                         kind: AttackKind::Melee,
@@ -751,15 +749,15 @@ impl World {
     /// The blow after the first of actor `attacker`'s melee attack on `target`, if any, and what it
     /// is made with: with a weapon in each hand the off hand's ([`Actor::off_hand_blow`]); with a
     /// weapon and a shield, after a `first` that hit, a shield bash by the style's `bash` chance
-    /// (one draw, `fight/bash/<attacker>`, only when the chance is above 0). None once the target
-    /// is gone.
+    /// (one draw, `fight/bash/<attacker>`, only when the chance is above 0). None once either no
+    /// longer stands.
     fn off_hand_or_bash(
         &mut self,
         attacker: ActorId,
         target: ActorId,
         first: Option<Blow>,
     ) -> Option<(ObjectId, Profile)> {
-        if !self.state.actors.contains_key(&target) {
+        if !self.stands(attacker) || !self.stands(target) {
             return None;
         }
         let content = self.content.clone();
@@ -1205,7 +1203,7 @@ impl World {
             // A unique weapon's Spread: the wielder's hexes on it spread (`spread.rs`).
             self.spread_hexes((attacker, target), (kind, spreads), events);
             // Acid on gear, either way round (`corrode.rs`).
-            self.corrode((attacker, target), (kind, with));
+            self.corrode((attacker, target), (kind, with, skills));
         }
         // Drowning grip: a hit holds, a miss or another target lets go.
         self.grip(attacker, target, kind, blow.as_ref(), events);
@@ -1352,15 +1350,7 @@ impl World {
             self.wake(id);
             return false;
         }
-        // A Restore power near it undoes the death before any of it (`restore.rs`).
-        if self.restored(id, events) {
-            return false;
-        }
-        // Rise from the ashes: once in a life, but never from starving.
-        if id == self.state.player
-            && !matches!(harm, Harm::Starving(_))
-            && (self.rise_from_ashes(events) || self.reprieve(events))
-        {
+        if self.spared(id, harm, events) {
             return false;
         }
         match harm {
@@ -1399,6 +1389,31 @@ impl World {
             }
         }
         true
+    }
+
+    /// Whether something undoes the death `harm` brings actor `id`, asked before any of it: a
+    /// Restore power near it (`restore.rs`), else the player's once in a life, Rise from the ashes
+    /// and the reprieves, but never from starving.
+    pub(in crate::world) fn spared(
+        &mut self,
+        id: ActorId,
+        harm: Harm,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        self.restored(id, events)
+            || (id == self.state.player
+                && !matches!(harm, Harm::Starving(_))
+                && (self.rise_from_ashes(events) || self.reprieve(events)))
+    }
+
+    /// The player, if dead of what they themselves cast, read, or broke, died of `cause`. A death
+    /// another dealt meanwhile (the burst of a creature it killed) stays that one's.
+    pub(in crate::world) fn died_by_own(&mut self, cause: Cause) {
+        if let Some(death) = &mut self.state.death
+            && death.by.is_none()
+        {
+            death.cause = Some(cause);
+        }
     }
 
     /// Actor `id` dies at moment `when`: killed by actor `by` (if anyone), of status `of` (if

@@ -35,9 +35,7 @@ impl Gameplay<'_> {
         let game = self.game.as_ref()?;
         let next = match command {
             KeyCommand::Move(dir) => InputMode::Aim(aim.step(dir, &game.world.perception())),
-            KeyCommand::PrevTarget => {
-                InputMode::Aim(aim.cycle(&game.world.perception(), self.shift()))
-            }
+            KeyCommand::PrevTarget => InputMode::Aim(aim.cycle(&game.world.perception(), false)),
             _ if aim.confirmed_by(command) => {
                 let open = self.release(aim);
                 return Some((**self.mode, open));

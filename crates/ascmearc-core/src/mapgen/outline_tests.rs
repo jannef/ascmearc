@@ -214,7 +214,7 @@ fn the_data_s_weights_draw_every_shape() {
 }
 
 /// Every caves floor of the built-in content, the endless branches' to depth 30, seeds 1 to 3,
-/// is made with the data's weights.
+/// is made with the data's weights, by its own generator.
 #[test]
 fn every_caves_floor_is_made() {
     let mut made = 0;
@@ -229,9 +229,10 @@ fn every_caves_floor_is_made() {
                 if plan.generator.kind() != GeneratorKind::Caves {
                     continue;
                 }
-                if let Err(e) = generate(&CONTENT, ("ascmearc", seed), &id, None) {
-                    panic!("{id} seed {seed}: {e}");
-                }
+                let at = ("ascmearc", seed);
+                let (level, effort) = generate_measured(&CONTENT, at, &id, Finder::NONE);
+                assert!(level.is_ok(), "{id} seed {seed}: {level:?}");
+                assert!(!effort.fell_back(), "{id} seed {seed}: a plain cave");
                 made += 1;
             }
         }

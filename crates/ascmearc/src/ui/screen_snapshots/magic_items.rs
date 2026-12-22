@@ -36,6 +36,18 @@ cases! {
         keys: Some("r a k Enter"),
         ..BASE
     },
+    flask_too_close: Case {
+        name: "flask-too-close",
+        actions: "drop:a wish:flask_of_fire identify",
+        keys: Some("T a Up Enter"),
+        ..BASE
+    },
+    wand_too_close: Case {
+        name: "wand-too-close",
+        actions: "drop:a wish:wand_of_fireball identify equip:missile_weapon:a",
+        keys: Some("t Up Enter"),
+        ..BASE
+    },
     // Wands: the trap hall's two, unknown, then identified;
     // aiming one from the missile weapon slot.
     wand_description_unidentified: Case {

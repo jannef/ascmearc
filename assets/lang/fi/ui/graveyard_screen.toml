@@ -28,6 +28,10 @@ text = "{who:Counted_gen} surmaama"
 of = "090ede"
 text = "Kuoli {name:ill}"
 
+[cause_miscast]
+of = "e7dc5e"
+text = "Oman väärin lausutun loitsunsa surmaama"
+
 [cause_oath]
 of = "538308"
 text = "Maksoi valansa verellä"
@@ -52,6 +56,10 @@ text = "Nääntyi nälkään"
 [cause_stone]
 of = "2db8c8"
 text = "Muuttui kiveksi"
+
+[cause_teleport]
+of = "f80af3"
+text = "Murskautui toiseen taian siirtämänä"
 
 [cause_unknown]
 of = "5d8cc7"

@@ -637,3 +637,18 @@ fn a_pending_parting_survives_a_save() {
     assert!(loaded.perception().parting().is_some());
     assert_eq!(loaded.perception().parting(), w.perception().parting());
 }
+
+#[test]
+fn a_wizard_dead_at_any_hand_is_one_of_the_two() {
+    let mut w = given();
+    climb(&mut w, STAR);
+    let maker = wizard(&w, "maker").expect("the maker");
+    w.dies(maker, None, None, w.state.time, &mut Vec::new());
+    down(&mut w);
+    climb(&mut w, STORM);
+    ask(&mut w, "stormcaller", "refuse-quarrel");
+    kill(&mut w, "stormcaller");
+    down(&mut w);
+    ask(&mut w, "scholar", "quest-quarrel");
+    assert_eq!(stage(&w), Some(Stage::Done), "{:?}", texts(&w));
+}

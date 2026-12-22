@@ -64,7 +64,7 @@ use super::skills_screen::SkillsScreen;
 use super::stance_screen::StanceScreen;
 use super::story_screen::StoryScreen;
 use super::talents_screen::TalentsScreen;
-use super::target::AimKind;
+use super::target::{Aim, AimKind};
 use super::text::{screens as T, ui, ui_msg};
 use crate::cli::Args;
 use crate::client::queue::Queue;
@@ -317,6 +317,8 @@ pub enum ScreenAction {
     Act(Action),
     /// Close this screen and aim: a throw of the stack chosen, a scroll read at a cell.
     Aim(AimKind),
+    /// Close this dialog and aim again, the cursor where it was.
+    AimAgain(Aim),
     /// Close this screen, if one is open, and use an ability (the abilities menu's choice, its
     /// own key, or the quick repeat): it asks for what it needs, then is applied as its action.
     /// The stack remembers it as the ability used last.
@@ -801,7 +803,8 @@ impl ScreenStack {
     }
 
     /// Applies one key press to the top screen; settings and bindings change in place. A held
-    /// key's repeats may move the selection or change a value, but never open, close, or choose.
+    /// key's repeats only move and type ([`Press::heeded`]), so no screen but Settings, whose
+    /// Left and Right change a value, reads [`Press::repeat`] itself.
     pub fn handle(
         &mut self,
         press: &Press,
@@ -809,6 +812,15 @@ impl ScreenStack {
         bindings: &mut Bindings,
         limits: &ParticleLimits,
     ) -> ScreenAction {
+        let types = match self.screens.last() {
+            Some(Screen::Name(_)) => true,
+            Some(Screen::NewRun(screen)) => screen.types(),
+            _ => false,
+        };
+        let Some(press) = press.heeded(types) else {
+            return ScreenAction::Stay;
+        };
+        let press = &press;
         if !press.repeat
             && let Some(screen) = self.screens.last()
             && info_tabs::is_page(screen.name())
@@ -1382,7 +1394,7 @@ mod tests {
     use crate::frontend::{Key, KeyCode, KeyInput};
     use crate::game::PlayerAction;
     use crate::test_support::CONTENT;
-    use crate::ui::menu::Nav;
+    use crate::ui::menu::{Edit, Nav};
     use ascmearc_core::{Action, Dir, Pos};
     use clap::Parser;
     use std::sync::Arc;
@@ -1512,6 +1524,85 @@ mod tests {
         assert_eq!(
             press(&mut stack, Press::nav(Nav::Enter)),
             ScreenAction::Open(ScreenName::Settings)
+        );
+    }
+
+    /// On any screen a held key goes on moving the cursor, and in a text field typing and
+    /// erasing; it chooses, marks, and toggles nothing.
+    #[test]
+    fn repeats_only_move_and_type() {
+        let mut stacks: Vec<ScreenStack> = (ScreenName::value_variants().iter())
+            .map(|name| stack_of(&[*name], false))
+            .collect();
+        // Creation's talents, from a draft; the forging wizard, beside the anvil.
+        use ScreenName::{ChargenTalents, Class, NewRun, Race, Sign};
+        stacks.push(stack_of(
+            &[NewRun, Race, Sign, Class, ChargenTalents],
+            false,
+        ));
+        let mut world = ascmearc_core::World::new(CONTENT.clone(), "forge", None).expect("run");
+        for action in ascmearc_core::action::parse_actions("move:E pickup").expect("actions") {
+            world.apply(&action);
+        }
+        let mut forge = ScreenStack::default();
+        let sword = CONTENT.recipes().id("short_sword");
+        let wizard = CraftPickScreen::new(Some(&world.perception()), sword);
+        forge.screens.push(Screen::CraftPick(wizard));
+        stacks.push(forge);
+
+        let after = |stack: &mut ScreenStack, press: Press| {
+            let (mut s, mut b) = (Settings::default(), Bindings::default());
+            let press = Press {
+                repeat: true,
+                ..press
+            };
+            let action = stack.handle(&press, &mut s, &mut b, &ParticleLimits::default());
+            assert_eq!(action, ScreenAction::Stay);
+            (format!("{stack:?}"), s, b.0)
+        };
+        let mut wrong = Vec::new();
+        for stack in &mut stacks {
+            let name = stack.top();
+            let before = after(stack, Press::nav(Nav::Other));
+            let types = matches!(name, Some(ScreenName::Name | ScreenName::NewRun));
+            let mut held = vec![
+                Press::nav(Nav::Enter),
+                Press::nav(Nav::Back),
+                Press::nav(Nav::Mark),
+                Press::edit(Edit::Confirm),
+                Press::edit(Edit::Back),
+                Press::edit(Edit::Random),
+            ];
+            if !types {
+                held.push(Press::nav(Nav::Erase));
+                held.push(Press {
+                    nav: Nav::MarkAll,
+                    ..Press::typed(',')
+                });
+                held.extend("abc-DA".chars().map(Press::typed));
+            }
+            for press in held {
+                if after(stack, press.clone()) != before {
+                    wrong.push((name, press.nav, press.edit, press.text));
+                    break;
+                }
+            }
+            if types {
+                let before = after(stack, Press::nav(Nav::Other));
+                assert!(after(stack, Press::typed('b')) != before, "{name:?} types");
+                let erase = Press {
+                    nav: Nav::Erase,
+                    ..Press::edit(Edit::Erase)
+                };
+                assert!(after(stack, erase) == before, "{name:?} erases");
+            }
+        }
+        assert_eq!(wrong, []);
+        let forge = stacks.last_mut().expect("the forge");
+        let before = after(forge, Press::nav(Nav::Other));
+        assert!(
+            after(forge, Press::nav(Nav::Down)) != before,
+            "the cursor moves"
         );
     }
 
@@ -1982,6 +2073,57 @@ mod tests {
         assert_eq!(names(&app), [ScreenName::Throw]);
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty());
+    }
+
+    #[test]
+    fn aim_again_goes_back_to_the_same_cell() {
+        // The trap hall's fireball scrolls, identified, as `a`; one aimed at the cell above.
+        let content = CONTENT.clone();
+        let mut world = ascmearc_core::World::new(content.clone(), "traps", None).expect("run");
+        let ready = "drop:a move:E pickup read:e:b";
+        for action in ascmearc_core::action::parse_actions(ready).expect("actions") {
+            world.apply(&action);
+        }
+        let above = world.player_pos().step(Dir::N);
+        let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
+        frame(
+            &mut app,
+            &[(KeyCode::KeyR, "r"), (KeyCode::KeyA, "a"), NORTH],
+        );
+        let aimed = *app.mode();
+        assert!(
+            matches!(aimed, InputMode::Aim(aim) if aim.at == above),
+            "{aimed:?}"
+        );
+        frame(&mut app, &[ENTER]);
+        assert_eq!(names(&app), [ScreenName::Dialog]);
+        frame(&mut app, &[NO]);
+        assert_eq!(*app.mode(), aimed);
+    }
+
+    /// Only Tab turns round with Shift: a key bound to the way back goes back however it is
+    /// typed.
+    #[test]
+    fn the_previous_target_on_a_shifted_key_goes_back() {
+        use crate::input::{KeyBinding, KeyCommand};
+        let content = CONTENT.clone();
+        let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("run");
+        let ready = "move:E pickup equip:missile_weapon:b equip:missiles:c wait";
+        for action in ascmearc_core::action::parse_actions(ready).expect("actions") {
+            world.apply(&action);
+        }
+        let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
+        let brace = KeyBinding::Char("{".into());
+        (app.client.bindings_mut().0).push((brace, KeyCommand::PrevTarget));
+        frame(&mut app, &[(KeyCode::KeyT, "t")]);
+        let InputMode::Aim(first) = *app.mode() else {
+            panic!("aiming");
+        };
+        let back = first.cycle(&app.game().world.perception(), false);
+        assert_ne!(back, first.cycle(&app.game().world.perception(), true));
+        app.client.held_mut().press(KeyCode::ShiftLeft);
+        frame(&mut app, &[(KeyCode::BracketLeft, "{")]);
+        assert_eq!(*app.mode(), InputMode::Aim(back));
     }
 
     #[test]

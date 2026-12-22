@@ -9,6 +9,7 @@ use crate::world::levels::encounter;
 use crate::world::people::talk::Mutter;
 use crate::world::turn::stepwise::Pending;
 use crate::world::{Actor, ActorId};
+use std::collections::BTreeMap;
 
 /// The long action under way: what its turns do beyond a wait's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -48,6 +49,9 @@ pub(in crate::world) struct ActionState {
     /// Lines muttered during the turn: said when perception runs, if the player heard them.
     pub mutters: Vec<Mutter>,
     pub long: Long,
+    /// The creatures whose last turn in a rest was paid for ahead, many times over
+    /// (`World::pays_ahead`), and what one action of it costs.
+    pub ahead: BTreeMap<ActorId, i64>,
     /// Whether a stretch of a long action is under way (`World::keep_stretch`), as for any
     /// long action (a dig, a study): the notes logged meanwhile are
     /// [`crate::lang::Entry::passing`].
@@ -72,6 +76,8 @@ pub(in crate::world) struct ActionState {
     pub chain: trample::Chain,
     /// What an overworld encounter has under way (`encounter.rs`).
     pub encounter: encounter::Underway,
+    /// [`crate::action::Outcome::fallbacks`].
+    pub fallbacks: Vec<(String, u64)>,
 }
 
 /// What one blow is struck with beyond its arguments, set as it begins and taken or cleared as

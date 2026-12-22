@@ -101,6 +101,7 @@ the +2; the quest stays done.
 Some kill quests ask for a whole **sort** of creature: "Kill 100 goblins: goblins, goblin
 archers, and goblin chiefs." Any creature of a kind that is of that sort counts, wherever you
 kill it. Every level, every dungeon, and the overworld all add up, unless the quest names a place.
+A named monster of the sort counts by its death, whoever or whatever killed it.
 
 The quest says which kinds count. The table below lists every sort, by the word the game's data
 gives it, and the kinds of it. A sort is one of a creature's [traits](creature-traits.md).
@@ -132,7 +133,7 @@ The pool is one of:
 
 - **a creature** of the kinds that live in some [dungeons](dungeons.md), never a named monster.
   Only the dungeons you can get into when you are given the quest count: a dungeon whose way in is
-  still hidden from you is left out;
+  still hidden from you is left out, and so is a kind too strong or too weak for every floor there;
 - **a sort of creature** from a list, one with a kind living in such a dungeon;
 - **a thing** of one [class](objects.md#item-classes), such as the [scrolls](scrolls.md) you can
   find lying about;

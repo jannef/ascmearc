@@ -1,7 +1,7 @@
 //! The dialogue screen: chatting (`C`) with someone who has topics opens it
 //! over the run. It shows who the player talks to, what they said last, and the topics to ask
-//! about, numbered: a digit (or the arrows and Enter) asks, which takes no time; Esc (or the chat
-//! key) leaves.
+//! about, the first nine numbered: a digit (or the arrows and Enter) asks, which takes no time;
+//! Esc (or the chat key) leaves.
 //!
 //! It is built from the last conversation the rules report ([`Event::Talked`]), so it never
 //! shows more than the player was told. Asking closes it and hands the question to the
@@ -306,8 +306,10 @@ impl DialogueScreen {
             y += 1;
         }
         y += 1;
-        let rows =
-            (self.topics.iter().enumerate()).map(|(i, (_, name))| format!("{}  {name}", i + 1));
+        let rows = (self.topics.iter().enumerate()).map(|(i, (_, name))| match i + 1 {
+            n @ 1..=9 => format!("{n}  {name}"),
+            _ => format!("   {name}"),
+        });
         for (i, row) in rows.enumerate() {
             if panel.fits(y) {
                 let selected = i == self.selected;
@@ -325,7 +327,7 @@ impl DialogueScreen {
             0 => leave,
             1 => format!("{}    {leave}", ui_with(T::ASK_ONE, &[confirm])),
             n => {
-                let last = ("last", Arg::Number(n as i64));
+                let last = ("last", Arg::Number(n.min(9) as i64));
                 format!("{}    {leave}", ui_with(T::ASK_MANY, &[last, confirm]))
             }
         };
@@ -433,6 +435,26 @@ mod tests {
             shown.contains("  7  A cure for what ails you (60 gold)"),
             "{shown}"
         );
+    }
+
+    #[test]
+    fn topics_past_the_ninth_have_no_number() {
+        let (world, outcome) = at_the_hermit();
+        let view = world.perception();
+        let mut talk = last_talk(&outcome).expect("talked").clone();
+        talk.topics = vec![talk.topics[0].clone(); 11];
+        let screen = DialogueScreen::new(Some(&talk), Some(&view));
+        let mut console = Console::default();
+        console.resize(80, 30);
+        screen.draw(&mut console);
+        let shown = text(&console);
+        assert!(shown.contains("  9  Rats in the arena"), "{shown}");
+        assert_eq!(
+            shown.matches("     Rats in the arena").count(),
+            2,
+            "{shown}"
+        );
+        assert!(shown.contains("1-9 or Enter  ask"), "{shown}");
     }
 
     /// A service a town's goodwill made free (`world/people/goodwill.rs`) says so, and an appraisal at

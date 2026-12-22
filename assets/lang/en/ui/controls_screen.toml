@@ -92,6 +92,10 @@ text = "The keys of {name:bare}. The first is the one hints name."
 [keys_reset]
 text = "{name:bare} is back to its default keys."
 
+# A reset that left default keys (`shown`) with the commands that use them now.
+[keys_reset_but]
+text = "{name:bare} is back to its default keys, except {shown:bare} (in use elsewhere)."
+
 # `shown`, the key; `to`, the command that has it now; `from`, the one that had it.
 [moved]
 text = "{shown:bare} moved to {to:bare} (was {from:bare})."
