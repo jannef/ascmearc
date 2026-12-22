@@ -2,7 +2,7 @@ use super::*;
 use crate::content::ContentFiles;
 use crate::test_support::scene;
 use crate::world::ActorKind;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 // A pane of glass: no built-in terrain has `blocks_sound`, a mod's may.
 const GLASS: &str = r##"
@@ -412,24 +412,25 @@ mod props {
     use super::*;
     use proptest::prelude::*;
 
-    /// A 10×10 level: `#` where `walls` says so, `+` where `doors` does, else floor; walled in.
-    fn map(walls: &[bool], doors: &[bool]) -> String {
-        let mut rows = vec!["#".repeat(12)];
-        for y in 0..10 {
-            let mut row = String::from("#");
-            for x in 0..10 {
-                let i = y * 10 + x;
-                row.push(match (walls[i], doors[i]) {
-                    (true, _) => '#',
-                    (false, true) => '+',
-                    _ => '.',
-                });
+    static OPEN: LazyLock<Arc<Content>> = LazyLock::new(|| {
+        let (wall, open) = ("#".repeat(12), format!("#{}#\n", ".".repeat(10)));
+        content(&format!("{wall}\n{}{wall}\n", open.repeat(10)))
+    });
+
+    /// A 10×10 level: a wall where `walls` says so, a door where `doors` does, else floor; walled in.
+    fn drawn(walls: &[bool], doors: &[bool]) -> LevelState {
+        let id = |id| OPEN.terrain_id(id).expect("a terrain");
+        let (wall, door) = (id("wall"), id("door_closed"));
+        let mut template = OPEN.level("t").expect("level t").clone();
+        for (i, p) in (0..10)
+            .flat_map(|y| (0..10).map(move |x| Pos::new(x + 1, y + 1)))
+            .enumerate()
+        {
+            if walls[i] || doors[i] {
+                template.terrain[p] = if walls[i] { wall } else { door };
             }
-            row.push('#');
-            rows.push(row);
         }
-        rows.push("#".repeat(12));
-        rows.join("\n") + "\n"
+        LevelState::from_template(&template, &OPEN, ("", crate::time::GameTime::EPOCH))
     }
 
     fn cells() -> impl Strategy<Value = Vec<bool>> {
@@ -445,14 +446,12 @@ mod props {
             ax in 1i32..11, ay in 1i32..11, bx in 1i32..11, by in 1i32..11,
             loudness in 1u16..200,
         ) {
-            let map = map(&walls, &doors);
-            let content = content(&map);
-            let level = level(&content);
+            let level = drawn(&walls, &doors);
             let (a, b) = (Pos::new(ax, ay), Pos::new(bx, by));
-            prop_assume!(muffle(&level, &content, a) == Some(0));
-            prop_assume!(muffle(&level, &content, b) == Some(0));
-            let ab = propagate(&level, &content, a, loudness, 1).at(b);
-            let ba = propagate(&level, &content, b, loudness, 1).at(a);
+            prop_assume!(muffle(&level, &OPEN, a) == Some(0));
+            prop_assume!(muffle(&level, &OPEN, b) == Some(0));
+            let ab = propagate(&level, &OPEN, a, loudness, 1).at(b);
+            let ba = propagate(&level, &OPEN, b, loudness, 1).at(a);
             prop_assert_eq!(ab, ba);
         }
 
@@ -462,13 +461,11 @@ mod props {
             ox in 1i32..11, oy in 1i32..11, loudness in 1u16..200,
             targets in prop::collection::vec((0i32..12, 0i32..12), 0..6),
         ) {
-            let map = map(&walls, &doors);
-            let content = content(&map);
-            let level = level(&content);
+            let level = drawn(&walls, &doors);
             let origin = Pos::new(ox, oy);
             let targets: Vec<Pos> = targets.into_iter().map(|(x, y)| Pos::new(x, y)).collect();
-            let whole = propagate(&level, &content, origin, loudness, 1);
-            let some = propagate_to(&level, &content, origin, loudness, &targets);
+            let whole = propagate(&level, &OPEN, origin, loudness, 1);
+            let some = propagate_to(&level, &OPEN, origin, loudness, &targets);
             for &p in &targets {
                 prop_assert_eq!(some.at(p), whole.at(p), "at {}", p);
             }
@@ -488,10 +485,8 @@ mod props {
                     if d < 2 { walls[i] = false; }
                 }
             }
-            let map = map(&walls, &[false; 100]);
-            let content = content(&map);
-            let level = level(&content);
-            let field = propagate(&level, &content, origin, loudness, 1);
+            let level = drawn(&walls, &[false; 100]);
+            let field = propagate(&level, &OPEN, origin, loudness, 1);
             for y in 0..12 {
                 for x in 0..12 {
                     let p = Pos::new(x, y);

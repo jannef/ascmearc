@@ -7,7 +7,8 @@
 use super::*;
 use crate::content::local_area_id;
 use crate::grid::Grid;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, Memo};
+use std::sync::Arc;
 
 /// The continuous world's square.
 const SQUARE: (i32, i32) = (120, 120);
@@ -22,12 +23,15 @@ const FORD: (&str, [Pos; 2]) = ("ascmearc", [Pos::new(85, 28), Pos::new(86, 28)]
 const PASS: (&str, Pos) = ("ascmearc", Pos::new(12, 28));
 
 /// The terrain square `cell` of `campaign`'s surface is made with for `seed`.
-fn made(campaign: &str, seed: u64, cell: Pos) -> Grid<TerrainId> {
-    let id = local_area_id(cell);
-    let fall = fall::Fall::of_world(&CONTENT, campaign, seed).expect("an overworld");
-    let made = crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE, &fall);
-    let made = made.unwrap_or_else(|e| panic!("{campaign} {id} seed {seed}: {e}"));
-    made.template().terrain.clone()
+fn made(campaign: &str, seed: u64, cell: Pos) -> Arc<Grid<TerrainId>> {
+    static MADE: Memo<(String, u64, Pos), Grid<TerrainId>> = Memo::new();
+    MADE.get((campaign.to_owned(), seed, cell), || {
+        let id = local_area_id(cell);
+        let fall = fall::Fall::of_world(&CONTENT, campaign, seed).expect("an overworld");
+        let made = crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE, &fall);
+        let made = made.unwrap_or_else(|e| panic!("{campaign} {id} seed {seed}: {e}"));
+        made.template().terrain.clone()
+    })
 }
 
 /// The ports square `cell` of `campaign`'s surface lays for `seed`, as the world routes them
