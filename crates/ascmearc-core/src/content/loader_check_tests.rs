@@ -102,8 +102,8 @@ fn the_dungeons_refuse_terrain_the_generators_cannot_build_with() {
     assert_ne!(solid, terrain);
     files.replace_table("terrain", &solid);
     let err = load_err(&files);
-    assert!(err.starts_with("data/dungeons.toml: "), "{err}");
-    assert!(err.contains("`fungus` must be walkable"), "{err}");
+    let wants = "data/terrain.toml: terrain `fungus`: the generators need it to be walkable";
+    assert_eq!(err, wants);
 }
 
 #[test]

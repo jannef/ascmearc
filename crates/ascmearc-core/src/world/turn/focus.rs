@@ -5,8 +5,8 @@
 //! - **The margin** ([`LevelState::margin`]): the anchor's square widened by [`MARGIN`] (the
 //!   design's H). A move that is not a step (a teleport, a landing, a blink) picks a cell in it,
 //!   so it never moves the anchor.
-//! - **Focus** ([`LevelState::focus`]): the anchor and its eight neighbours. Ice, the field
-//!   forge's flood, and the ring searches of the level's size stay in it.
+//! - **Focus** ([`LevelState::focus`]): the anchor and its eight neighbours. The field
+//!   forge's flood and the ring searches of the level's size stay in it.
 //! - **The anchor's chunk** ([`LevelState::anchor_area`]): whose middle an encounter's way in
 //!   leads to ([`LevelState::middle`]).
 //! - **A place** ([`LevelState::place_area`]): a cell's chunk, where its spawner draws a cell
@@ -21,7 +21,6 @@
 
 use super::level::LevelState;
 use crate::chunk::CHUNK;
-use crate::content::TerrainId;
 use crate::geom::Pos;
 use crate::grid::Window;
 use crate::light::Area;
@@ -98,16 +97,6 @@ impl LevelState {
     pub(crate) fn focus_reach(&self) -> i32 {
         let focus = self.focus();
         focus.width().max(focus.height())
-    }
-
-    /// Each cell in focus with its terrain: row by row in focus, a dense level's every cell as
-    /// its grid walks them.
-    pub(crate) fn terrain_in_focus(&self) -> impl Iterator<Item = (Pos, &TerrainId)> {
-        let focus = self.focus_bound();
-        let dense = focus.is_none().then(|| self.terrain.iter());
-        let chunked = (focus.into_iter().flat_map(Area::cells))
-            .filter_map(|p| self.terrain.get(p).map(|t| (p, t)));
-        dense.into_iter().flatten().chain(chunked)
     }
 
     /// Marks for a flood over `area` of the level, all unmarked, allocated for `area` alone

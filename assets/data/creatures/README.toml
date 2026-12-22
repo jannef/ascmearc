@@ -452,22 +452,20 @@
 # leave no corpse and no blood; flesh types leave a rotten corpse (on_eat vomit 70 or more, harm).
 # Glyphs: z lesser corporeal dead, Z greater, G spirits, W wights and wraiths, M mummies, C hounds,
 # V vampires, D drakes, L liches, T the rotting troll; a colour distinct from every other type with
-# the same glyph. Only a type in a population is met in its place: those of level 18 and up ship in
-# none until a deep place takes them, and until then come only as strays (Strays, above).
+# the same glyph.
 #
 # The demons (the roster; content::demon_roster_tests checks the numbers): faction "demon", traits
 # ["demon", "fiend"], alignment "evil", vision "darkvision", immune to poison, resist fire (immune:
 # the balor), and cold and electricity 25 from level 24. The undead's formulas and roles give their
 # xp, stats, base_hp, dice, to-hit, and natural Defence; a hold in on_hit has difficulty 12 + level
 # ÷ 5. No corpse (a demon's body comes apart), dark ichor for blood. Glyphs: u the lesser demons, U
-# the greater. The dretch and the quasit live in Fyrdelf; the rest ship in no population until a
-# deep place takes them. The hags (content::hag_roster_tests checks the numbers): the bog hag's kin,
-# faction "hags" (the bog hag stays the marsh's), traits ["hag", ...] ("caster" for the casters; the
-# bog hag carries "hag" too), alignment "evil", vision "darkvision", glyph h in a colour distinct
-# from the bog hag's and the duergar's. Their numbers follow the undead roster's formulas above
-# (xp, stats, base_hp, dice, to_hit, natural defence, speed), by role (green hag and bheur hag
-# casters, sea hag standard, annis hag brute); their riders are existing statuses and drains. In no
-# population until a place of theirs takes them.
+# the greater. The hags (content::hag_roster_tests checks the numbers): the bog hag's kin, faction
+# "hags" (the bog hag stays the marsh's), traits ["hag", ...] ("caster" for the casters; the bog hag
+# carries "hag" too), alignment "evil", vision "darkvision", glyph h in a colour distinct from the
+# bog hag's and the duergar's. Their numbers follow the undead roster's formulas above (xp, stats,
+# base_hp, dice, to_hit, natural defence, speed), by role (green hag and bheur hag casters, sea hag
+# standard, annis hag brute); their riders are existing statuses and drains. In no population until
+# a place of theirs takes them.
 #
 # The devils (the devil roster; content::devil_roster_tests checks the numbers): faction "devil",
 # traits ["devil", "fiend"], alignment "evil", vision "darkvision", on the undead roster's formulas
@@ -476,14 +474,12 @@
 # the bone devil and the pit fiend immune to poison. One natural attack each, its rider standing for
 # the rest. A devil's body burns away when it dies: no corpse, a dark ichor for blood (the bone
 # devil none). Glyphs: u the lemure, i the imp, U the greater devils, each in its own colour.
-# Fyrdelf's population has the lemure and the imp; the rest wait.
 #
 # The yugoloths (content::yugoloth_roster_tests checks the numbers): mercenary fiends of the lower
 # planes, faction "yugoloth" (hostile to the player only), traits ["yugoloth", "fiend", ...],
 # alignment "evil", vision "darkvision", immune to acid and poison, resist fire, cold, and
 # electricity 50; no corpse (the body falls to ash), a dark ichor for blood. Their numbers follow
-# the undead roster's formulas by level and role. Glyph "&", a colour each. In no population yet: no
-# danger window reaches them.
+# the undead roster's formulas by level and role. Glyph "&", a colour each.
 #
 # The hobgoblins (content::hobgoblin_roster_tests checks the numbers): the goblin tribe's second
 # tier, above the goblin chief. Faction "goblins", traits ["goblin", "hobgoblin", ...] (with
@@ -556,5 +552,4 @@
 # troll −25) but the fire troll. A hide of Defence 1 and Protection 2 or more (the body rule's when
 # higher; the chieftain, in armour, none); a corpse with on_eat vomit 50 (its gifts, 60 Toughness
 # marks and a 5 % chance of a Toughness potential point, are the troll tag's, hunger.toml). Glyph T,
-# each in a colour of its own. Only the troll and the hill troll live in a population (Fyrdelf); the
-# rest wait for deeper places.
+# each in a colour of its own.

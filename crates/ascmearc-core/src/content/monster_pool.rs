@@ -15,6 +15,7 @@
 //! vault's lock: `check_keys` counts it within reach when every marked cell is), and `route` (each
 //! draw walks it from its cell, checked from every marked cell as a placed creature's is).
 
+use super::campaign::ours;
 use super::de::OneOrMany;
 use super::{Content, CreatureId, StatusId};
 use crate::geom::{Dir, Pos};
@@ -48,10 +49,7 @@ impl MonsterPool {
             return Vec::new();
         };
         (types.iter().copied())
-            .filter(|&c| {
-                let of = content.creature(c).campaign.as_deref();
-                of.is_none() || of == campaign
-            })
+            .filter(|&c| ours(content.creature(c).campaign.as_deref(), campaign))
             .collect()
     }
 }

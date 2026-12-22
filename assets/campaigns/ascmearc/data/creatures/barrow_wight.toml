@@ -2,10 +2,9 @@
 # type, numbered after the shared block; only the Ascmearc's files may name it.
 #
 # The barrow wave (Cealdhlāw, §10.1): the barrow wight, the lord of the barrows' dead, and the
-# target of the barrows' last quest. A caster (its spells announced until magic is designed),
-# whose touch is the grave's cold; it sees in the dark, shrugs off cold and poison, bleeds
-# nothing, and leaves no corpse. Some still bear the long sword they were buried with, now and
-# then an enchanted one.
+# target of the barrows' last quest. A caster, whose touch is the grave's cold; it sees in the dark,
+# shrugs off cold and poison, bleeds nothing, and leaves no corpse. Some still bear the long sword
+# they were buried with, now and then an enchanted one.
 [[creature]]
 id = "barrow_wight"
 level = 6

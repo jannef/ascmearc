@@ -1,6 +1,6 @@
 # The undead roster (batch 4). The skull that will not stay buried, from the old farmhouse tales: it
 # floats at head height, shrieking, and the sound of it sends the living running. Its teeth are
-# worse than its scream. Nothing is left of it but bone dust. Not yet in any dungeon's population.
+# worse than its scream. Nothing is left of it but bone dust.
 [[creature]]
 id = "screaming_skull"
 level = 37

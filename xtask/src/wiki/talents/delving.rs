@@ -64,8 +64,5 @@ pub(super) fn text(effect: &DelvingEffect) -> String {
         DelvingEffect::Disarm => {
             "the Disarm ability without Disable device (Dexterity alone)".to_string()
         }
-        DelvingEffect::TrapEase { value } => {
-            format!("hidden traps {value} easier to find (not to disarm)")
-        }
     }
 }

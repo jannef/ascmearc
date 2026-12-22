@@ -11,7 +11,7 @@
 //! is identified ([`World::appraise_carried`]).
 
 use crate::character::Character;
-use crate::content::{ClassDef, Content, ResourceId, TalentDef, TalentEffect, TalentId, data_line};
+use crate::content::{ClassDef, Content, TalentDef, TalentEffect, TalentId, data_line};
 use crate::lang::Msg;
 use crate::msg;
 use crate::skills::SkillId;
@@ -33,28 +33,9 @@ pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &Tal
     actor.edit(content).hp_base += mods.vigour.hp_at(level);
     actor.hp += hp;
     actor.grow_mana_base(content, mods.magic.mana_at(level));
-    hold(content, actor, &mods.resource.grants, level);
     for effect in &def.effects {
         if let TalentEffect::Growth(GrowthEffect::WeaponValues { to, skills, .. }) = effect {
             raise_values(content, actor, *to, skills);
-        }
-    }
-}
-
-/// `actor` holds each of `resources` it does not hold yet, at its `start` (capped at its maximum
-/// at character `level`); one it holds keeps its value. What a talent grants is held from the
-/// moment the talent is taken or given ([`hand_out`]); a song's pool likewise
-/// (`world/skills/song.rs`). Says nothing: the talent's news does.
-pub(in crate::world) fn hold(
-    content: &Content,
-    actor: &mut Actor,
-    resources: &[ResourceId],
-    level: u8,
-) {
-    for &resource in resources {
-        if actor.rare().resources.get(resource).is_none() {
-            let start = actor.resource_start(content, resource, level);
-            actor.rare_mut().resources.set(resource, start);
         }
     }
 }

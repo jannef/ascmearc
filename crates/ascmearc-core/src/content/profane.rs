@@ -16,9 +16,7 @@
 
 use super::talent::{Needs, TalentBook, TalentDef, TalentEffect, TalentId};
 use super::{Content, ContentError, Ref, StatusDef};
-use crate::talent::{
-    BeastEffect, GrowthEffect, MagicEffect, OffenceEffect, ResourceEffect, VigourEffect,
-};
+use crate::talent::{BeastEffect, GrowthEffect, MagicEffect, OffenceEffect, VigourEffect};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -230,7 +228,6 @@ fn forbidden(effect: &TalentEffect) -> bool {
                 | TalentEffect::Growth(GrowthEffect::SkillRolls { .. })
                 | TalentEffect::Growth(GrowthEffect::TakeUpSkills { .. })
                 | TalentEffect::Growth(GrowthEffect::Trains { .. })
-                | TalentEffect::Resource(ResourceEffect::GrantsResource { .. })
                 | TalentEffect::Beast(BeastEffect::Companion)
                 | TalentEffect::Growth(GrowthEffect::XpPercent { .. })
                 // No gift makes the player immune (the ratfolk craving is the one way).
@@ -425,12 +422,7 @@ pub(super) fn check_signatures(content: &Content) -> Result<(), ContentError> {
         let Some(gives) = creature.on_eat.as_ref().and_then(|e| e.gives.as_deref()) else {
             continue;
         };
-        let err = |m: String| {
-            ContentError::new(
-                "data/creatures/",
-                format!("creature `{}`: {m}", creature.id),
-            )
-        };
+        let err = |m: String| content.creatures.err(&creature.id, m);
         let gift = gift_of(gives).ok_or_else(|| err(format!("`gives` names no gift `{gives}`")))?;
         if gift.only.as_deref() != Some(creature.id.as_str()) {
             return Err(err(format!(
@@ -439,8 +431,8 @@ pub(super) fn check_signatures(content: &Content) -> Result<(), ContentError> {
         }
     }
     for gift in table.iter() {
-        let err =
-            |m: String| ContentError::new("data/profane/", format!("gift `{}`: {m}", gift.id));
+        let file = book.list.file(gift.talent);
+        let err = |m: String| ContentError::new(file, format!("gift `{}`: {m}", gift.id));
         if let Some(only) = &gift.only {
             let creature = content.creature(content.creature_id(only).expect("a `Ref` read it"));
             let gives = creature.on_eat.as_ref().and_then(|e| e.gives.as_deref());

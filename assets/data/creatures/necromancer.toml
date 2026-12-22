@@ -1,7 +1,6 @@
 # The summoners (content::summoner_roster_tests checks the numbers): a living man who has given
 # himself to the dead, of the cult's kind (faction "cult"), raising the dead about him wherever he
-# stands (a summoner: `[creature.summon]`). His other spells are announced only. He keeps a dagger
-# (his racial weapon).
+# stands (a summoner: `[creature.summon]`). He keeps a dagger (his racial weapon).
 [[creature]]
 id = "necromancer"
 level = 18

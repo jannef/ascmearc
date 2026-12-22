@@ -266,11 +266,6 @@
 #                                 better than the least the find may be, that percent more (the
 #                                 finder's `rarity`, magic/finder.rs; where a source's row in
 #                                 ../loot_sources.toml says `finder = true`)
-#   loot_quantity_percent { value }  loot it finds and creatures drop: each source's count that
-#                                 percent more items, the fraction by chance (the finder's
-#                                 `quantity`; the same rows)
-#   loot_unique_percent { value } a rare find is a unique of the drop pool that percent more often
-#                                 (the finder's `unique`, read at the pool's check in the find)
 #   read_percent { value }        reading a scroll takes that percent more time (negative: less)
 #   scroll_kept { chance }        a scroll it reads is not used up, by that chance in percent
 #   potion_kept { chance }        a potion it drinks is not used up, by that chance in percent
@@ -293,10 +288,6 @@
 #   gem_worth                     item descriptions show what each gem in them is worth
 #   identify_carried { hours }    a magic item carried that many hours (1 to 240) from when it
 #                                 has the effect is identified
-#   coin_find_percent { value }   coins it finds that percent more (the finder's `coins`; the
-#                                 one rule, wealth/mod.rs `scale`: a purse's coins that percent
-#                                 more often, and what is past certain more coins, to the
-#                                 nearest coin). No talent has it yet
 #   gem_find_percent { value }    loose gems it finds that percent more (the finder's `gems`;
 #                                 the one rule, wealth/mod.rs `scale`: a purse's gems that
 #                                 percent more often, and what is past certain more gems)
@@ -608,7 +599,6 @@
 #                                 sworn_foe for, that to-hit and damage (once, however many)
 #   silent_unburdened             its steps make no sound while it is Unburdened
 #   attack_noise_percent { value }   its attacks that percent louder (negative: quieter)
-#   trap_ease { value }           hidden traps that much easier for it to find (not to disarm)
 #   pick_lock, steal              the Pick lock ability without Open lock, the Steal ability
 #                                 without the Steal skill
 #   feint { value }               that much added to its feint rider's roll (../rules/feint.toml;
@@ -621,8 +611,6 @@
 #                                 noticed it takes its free blow at once (a sneak attack), at
 #                                 most one such blow a turn
 #   trained_skills { value }      every skill it is trained in counts that much higher
-#   grants_resource { resource }  it holds that alternative resource (data/resources.toml) from
-#                                 the moment it has the talent, at its start, for good
 #   flurry_cost { resource, cost }   each second blow of its flurry spends `cost` of the
 #                                 resource; with less, it strikes none
 #   catch_missiles { resource, cost }   a missile (a shot, a throw, a trap's) that would hit it

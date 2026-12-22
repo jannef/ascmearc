@@ -1,7 +1,7 @@
 # The undead roster (batch 3). The lord of a barrow's wights, the greater of their kind: its cold
 # touch drinks the living's Toughness, for good unless the body holds on (a temple's mending gives
 # it back), and it bears the enchanted sword it was buried with, among other things worth taking. It
-# opens doors, bleeds nothing, and leaves no corpse. Not yet in any dungeon's population.
+# opens doors, bleeds nothing, and leaves no corpse.
 [[creature]]
 id = "wight_lord"
 level = 24
