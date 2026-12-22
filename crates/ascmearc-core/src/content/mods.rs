@@ -353,7 +353,8 @@ mod tests {
             room_effects: drink = "spring" -> drink = "nothing"
             miscasts: from = 17 -> from = 18
             encounters: id = "ascdun_goblins" -> id = "ascdun_kobolds"
-            dialogue: quest = "gnome_letter" -> quest = "nothing""#;
+            dialogue: quest = "gnome_letter" -> quest = "nothing"
+            quests: joins = "You're real? -> joins = "{stranger}, you're real?"#;
         for row in rows
             .trim()
             .lines()

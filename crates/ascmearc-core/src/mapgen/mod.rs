@@ -213,7 +213,7 @@ impl Palette {
         ];
         match checks.iter().find(|(_, ok, _)| !ok) {
             Some((t, _, want)) => {
-                Err(content.terrain_error(*t, &format!("the generators need it {want}")))
+                Err(content.terrain_error(*t, &format!("the generators need it to be {want}")))
             }
             None => Ok(pal),
         }
