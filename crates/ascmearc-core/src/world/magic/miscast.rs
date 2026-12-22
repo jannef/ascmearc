@@ -51,8 +51,8 @@ use crate::content::{
     Burst, Content, CreatureId, CreatureSpawn, Drain, Miscast, MishapEffect, SpellData, SpellId,
     TrapNoise,
 };
-use crate::damage::Damage;
-use crate::dice::{Dice, Roll};
+use crate::damage::{Damage, share};
+use crate::dice::Roll;
 use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, MessageId, Msg};
 use crate::msg;
@@ -121,6 +121,11 @@ pub fn entry_for(table: &[Miscast], total: i32) -> Option<&Miscast> {
     table.iter().find(|m| m.covers(total))
 }
 
+/// The table's total for a miscast: the die as `rolled` + `margin` − `ward`, at least 1.
+pub(super) fn miscast_total(rolled: i32, margin: i32, ward: i32) -> i32 {
+    rolled.saturating_add(margin).saturating_sub(ward).max(1)
+}
+
 impl World {
     /// `caster`'s Spellcraft check on paying for `cast` (module docs): on a failure, the entry
     /// of the table its total lands on is kept on the cast ([`Cast::checked`]) for
@@ -141,7 +146,8 @@ impl World {
         ) else {
             return false;
         };
-        let total = self.miscast_total(caster, rules.die, rules.per_margin * by, ward);
+        let rolled = (rules.die).roll(&mut draw!(self, "miscast/total/{}", me.key));
+        let total = miscast_total(rolled, rules.per_margin * by, ward);
         let entry = entry_for(content.miscasts(), total).cloned();
         let fizzled = entry.as_ref().is_some_and(|e| e.fizzle);
         cast.checked.set(entry);
@@ -168,22 +174,6 @@ impl World {
             return;
         }
         self.miscast(caster, cast, aim, &entry, events);
-    }
-
-    /// The table's total for `caster`'s miscast: the die + `margin` − `ward`, at least 1.
-    pub(super) fn miscast_total(
-        &mut self,
-        caster: ActorId,
-        die: Dice,
-        margin: i32,
-        ward: i32,
-    ) -> i32 {
-        let rolled = die.roll(&mut draw!(
-            self,
-            "miscast/total/{}",
-            self.state.actors.key(caster)
-        ));
-        rolled.saturating_add(margin).saturating_sub(ward).max(1)
     }
 
     /// Miscast `entry` befalls `caster` after `cast` (module docs): said, then done.
@@ -241,8 +231,7 @@ impl World {
             MishapEffect::Backfire { full } => self.miscast_backfire(caster, cast, full, events),
             MishapEffect::Mana { percent } => {
                 if let Some(me) = self.state.actors.get_mut(&caster) {
-                    let lost = (me.mana.max(0) * i32::from(percent) + 99) / 100;
-                    me.mana = (me.mana - lost).max(0);
+                    super::mana::drain(me, share(me.mana, percent.into()));
                 }
             }
             MishapEffect::Teleport => {

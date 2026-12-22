@@ -9,8 +9,8 @@
 //! skips the rest. Meanwhile no other key acts, and a held key's repeats never turn a page
 //! (`input::Gameplay::press`). A screen open over the run keeps its keys: `--more--` waits
 //! beneath it. Once the last page shows (or the rest was skipped), play goes on and the line
-//! keeps the end of this turn's messages; rows they leave free show earlier messages, one a
-//! row, as before.
+//! keeps the end of this turn's messages; rows they leave free show earlier messages, each from a
+//! row of its own and whole, or not at all (one too long for all the rows shows its end).
 //!
 //! What was noted while a long action went on without stopping it (`Entry::passing`: a calm
 //! sound, chatter) is not paged: the line passes over it by itself, showing it, as it
@@ -185,7 +185,7 @@ pub(crate) fn wait(
 
 /// Draws the message line in play: at `--more--` the page waited at, `--more--` after it;
 /// otherwise the end of this turn's messages, earlier messages (and this turn's passed over,
-/// `Entry::passing`) in the rows they leave free, one a row, the latest lowest (dimmed once
+/// `Entry::passing`) that fit whole in the rows they leave free, the latest lowest (dimmed once
 /// they are older than the turn before).
 pub(super) fn draw(console: &mut Console, game: &Game, mode: InputMode, bindings: &Bindings) {
     let rows = MESSAGE_ROWS as usize;
@@ -203,25 +203,30 @@ pub(super) fn draw(console: &mut Console, game: &Game, mode: InputMode, bindings
         return;
     }
     let news: Vec<String> = pages.into_iter().flatten().collect();
-    let news = &news[news.len().saturating_sub(rows)..];
+    let skip = news.len().saturating_sub(rows);
+    let mut shown: VecDeque<_> = (news.into_iter().skip(skip))
+        .map(|line| (line, TEXT))
+        .collect();
     let unread = game.unread().len();
     let log = game.world.perception().log();
-    let earlier: Vec<_> = (log.iter().enumerate())
-        .filter(|(i, msg)| *i < log.len() - unread || msg.passing)
-        .map(|(_, msg)| msg)
-        .collect();
-    let earlier = &earlier[earlier.len().saturating_sub(rows - news.len())..];
     let turn = game.world.turn();
-    let mut row = 0;
+    let earlier = (log.iter().rev().enumerate())
+        .filter(|(i, msg)| *i >= unread || msg.passing)
+        .map(|(_, msg)| msg);
     for msg in earlier {
         let color = if msg.turn + 1 >= turn { TEXT } else { TEXT_DIM };
         let text = message_text(game.world.content(), msg, bindings);
-        console.print_clipped(1, row, &text, color);
-        row += 1;
+        let wrapped = lines(&text, width(console.cols()));
+        let free = rows - shown.len();
+        if wrapped.len() > free && !shown.is_empty() {
+            break;
+        }
+        for line in wrapped.into_iter().rev().take(free) {
+            shown.push_front((line, color));
+        }
     }
-    for line in news {
-        console.print(1, row, line, TEXT);
-        row += 1;
+    for (row, (line, color)) in shown.iter().enumerate() {
+        console.print(1, row as i32, line, *color);
     }
 }
 
@@ -297,6 +302,25 @@ mod tests {
         assert!(!end.iter().any(|l| l.contains(&more())));
         // A wider line takes fewer pages.
         assert!(stops(&game, 400, &Bindings::default()) < waits);
+    }
+
+    /// An earlier message shows whole, on as many rows as it takes, or not at all.
+    #[test]
+    fn an_earlier_message_is_never_cut() {
+        let game = game("move:N*3", "open:N");
+        let welcome = "Welcome to Showcase. Press ? for controls.";
+        // The welcome's width and its margins; one cell less, it needs both rows.
+        let cols = welcome.chars().count() as u32 + 2;
+        let door = " You open the door.";
+        let both = [format!(" {welcome}"), door.to_string()];
+        assert_eq!(line(&game, InputMode::Normal, cols), both);
+        assert_eq!(line(&game, InputMode::Normal, cols - 1), [door, ""]);
+        // On its own it takes both.
+        let game = self::game("move:N*3", "move:S");
+        assert_eq!(
+            line(&game, InputMode::Normal, cols - 1),
+            [" Welcome to Showcase. Press ? for", " controls."]
+        );
     }
 
     fn texts(list: &[&str]) -> Vec<String> {

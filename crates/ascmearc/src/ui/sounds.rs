@@ -9,12 +9,13 @@
 //! sounds arrive: a ring grows out of it and fades within a second. With frozen visual time the
 //! ripple shows a fixed early moment, so captures are reproducible.
 
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::game::Game;
+use crate::render::Effects;
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
-use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Event;
 use ascmearc_core::color::Rgb;
@@ -35,13 +36,6 @@ const RIPPLE_GROWTH: f32 = 0.9;
 /// With frozen visual time the ripple is shown this long after it started.
 const FROZEN_RIPPLE_AGE: f32 = 0.3;
 
-/// When the current turn's sounds arrived.
-#[derive(Debug, Default)]
-pub struct SoundMarkers {
-    turn: Option<u64>,
-    start: f32,
-}
-
 /// The marker's opacity for a sound of `volume`.
 fn alpha(volume: Volume) -> f32 {
     match volume {
@@ -60,38 +54,20 @@ fn ripple(age: f32) -> Option<(f32, f32)> {
         .then_some((1.0 + RIPPLE_GROWTH * t, (1.0 - t) * (1.0 - t)))
 }
 
-/// Notes when a new turn's sounds arrive.
-pub(super) fn track(
-    game: &Tracked<Game>,
-    visual: &VisualTime,
-    markers: &mut SoundMarkers,
-    watch: &mut Seen,
-) {
-    let run_changed = watch.changed(game.revision());
-    if !run_changed {
-        return;
-    }
-    let turn = game.world.turn();
-    if markers.turn.replace(turn) != Some(turn) {
-        markers.start = visual.seconds;
-    }
-}
-
 /// Puts this frame's sound markers on the free-glyph layer (above particles, below creatures).
 pub(super) fn emit(
     game: &Tracked<Game>,
     grid: &MapGrid,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     settings: &Tracked<Settings>,
-    markers: &SoundMarkers,
     free: &mut FreeGlyphs,
 ) {
     let view = game.world.perception();
-    let age = if visual.frozen {
+    let age = if beat.frozen {
         FROZEN_RIPPLE_AGE
     } else {
-        visual.seconds - markers.start
+        beat.now - beat.turned_at
     };
     let color = settings.palette.apply(COLOR, Role::Fg);
     let thrown = thrown_voices(&game.last_outcome.events);

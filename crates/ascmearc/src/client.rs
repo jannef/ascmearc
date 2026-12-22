@@ -1258,7 +1258,7 @@ mod tests {
         assert!(frame.atlas.is_none() && frame.anims.is_none());
         assert!(frame.ui.cells.is_none() && frame.map.cells.is_none() && frame.light.is_none());
         assert!(frame.glyphs.instances.is_none() && frame.glyphs.sky.is_none());
-        assert!(frame.glow.vertices.is_none() && frame.glow.atlas.is_none());
+        assert!(frame.glow.instances.is_none() && frame.glow.atlas.is_none());
         assert_eq!(frame.glyphs.params.cell_size, frame.ui.params.cell_size);
         assert_eq!(frame.ui.params.grid_size, [800 / w, 600 / h]);
 
@@ -1297,7 +1297,7 @@ mod tests {
             again.glyphs.instances.is_some() && again.glyphs.instances == first.glyphs.instances
         );
         assert!(again.glyphs.sky.is_some());
-        assert_eq!(again.glow.vertices, Some(Vec::new()));
+        assert_eq!(again.glow.instances, Some(Vec::new()));
         assert!(again.glow.atlas.is_some() && again.glow.atlas == first.glow.atlas);
         assert_eq!(again.ui.params, first.ui.params, "laid out as it was");
 
@@ -1306,7 +1306,7 @@ mod tests {
         assert!(after.atlas.is_none() && after.anims.is_none() && after.light.is_none());
         assert!(after.ui.cells.is_none() && after.map.cells.is_none());
         assert!(after.glyphs.instances.is_none() && after.glyphs.sky.is_none());
-        assert!(after.glow.vertices.is_none() && after.glow.atlas.is_none());
+        assert!(after.glow.instances.is_none() && after.glow.atlas.is_none());
     }
 
     // With no run the map's layers show the title scene, a run takes them, and they are the

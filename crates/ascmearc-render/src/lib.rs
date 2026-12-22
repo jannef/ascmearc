@@ -10,12 +10,12 @@
 //! surface, or [`Offscreen`] read back as RGBA bytes): the window itself is the host's.
 //!
 //! **What a frame carries only when it changed stays here** (`store.rs`): the atlases, the
-//! consoles' cells, the light, the free glyphs, the glow's quads. So every frame is taken, in
+//! consoles' cells, the light, the free glyphs, the glows. So every frame is taken, in
 //! order, drawn or not.
 //!
 //! **The layers, bottom to top**: the map console, the glow's halos, the particles of the layer
 //! `under` ([`particles`]), the free glyphs' first part, the particles of the layer `over`, the
-//! rest of the free glyphs, the glow's glints (the same quads again, `top` set), the tint when
+//! rest of the free glyphs, the glow's glints (the same instances again), the tint when
 //! there is one, the UI console. All in one pass, each over the last with straight alpha, into the
 //! output. With bloom the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s screen
 //! pass dims it a little about a bright flash ([`exposure`]) and adds the halos, into the screen
@@ -132,8 +132,7 @@ struct Groups {
     particles: BindGroup,
     /// The LOS mask of bloom's screen pass (`sight.wgsl`).
     sight: BindGroup,
-    /// The glow's halos and its glints.
-    glows: [BindGroup; 2],
+    glow: BindGroup,
     /// The passes' before the scene's.
     compose: [BindGroup; 2],
     solid: [BindGroup; 2],
@@ -183,17 +182,15 @@ pub struct Renderer {
     particle_params: ParticleParams,
     /// The fill probe while it runs ([`Frame::measure_fill`]).
     probe: Option<FillProbe>,
-    /// The glow's two draws: the halos under the free glyphs, the glints over them.
-    glow_params: [Uniform; 2],
-    glow_quads: Quads,
+    glow_params: Uniform,
+    /// The glows, one instance each ([`bytes::GLOW_INSTANCE`] bytes).
+    glow_instances: Growing,
     glow_atlas: Texels,
     /// Where the map console is, for the LOS mask of bloom's screen pass (`sight.wgsl`).
     sight_params: Uniform,
     /// One uniform and bind group for each tint a frame has had at most: a uniform can't be
     /// rewritten between two draws of one submission.
     tints: Vec<(Uniform, BindGroup)>,
-    /// The indices of the glow's quads.
-    indices: Growing,
     /// The last frame's post-processing, its visual time, and the map's cell height.
     post: Post,
     time: f32,
@@ -340,69 +337,28 @@ fn cover(pass: &mut wgpu::RenderPass<'_>, pipeline: &wgpu::RenderPipeline, layer
     pass.draw(0..3, 0..1);
 }
 
-/// Draws a layer of quads, four vertices each, in order; an empty layer draws nothing.
+/// Draws the instances of `buffer` that `part` names (cut to the ones there are), of `stride`
+/// bytes each, in order: each a quad, a strip of four vertices its shader makes.
 fn quads(
     pass: &mut wgpu::RenderPass<'_>,
     pipeline: &wgpu::RenderPipeline,
     layer: &BindGroup,
-    vertices: &Quads,
-    indices: &Growing,
-) {
-    let (Some(buffer), Some(indices)) = (vertices.buffer.slice(), indices.slice()) else {
-        return;
-    };
-    pass.set_pipeline(pipeline);
-    pass.set_bind_group(1, layer, &[]);
-    pass.set_vertex_buffer(0, buffer);
-    pass.set_index_buffer(indices, wgpu::IndexFormat::Uint32);
-    pass.draw_indexed(0..vertices.count() * 6, 0, 0..1);
-}
-
-/// Draws the free glyphs that `part` names (cut to the ones there are), in order: an instance
-/// each, its quad a strip of four vertices (`free_glyph.wgsl`).
-fn some_glyphs(
-    pass: &mut wgpu::RenderPass<'_>,
-    pipeline: &wgpu::RenderPipeline,
-    layer: &BindGroup,
-    instances: &Growing,
+    (buffer, stride): (&Growing, usize),
     part: std::ops::Range<u32>,
 ) {
-    let Some(buffer) = instances.slice() else {
+    let Some(instances) = buffer.slice() else {
         return;
     };
-    let count = (instances.len() / bytes::GLYPH_INSTANCE as u64) as u32;
+    let count = (buffer.len() / stride as u64) as u32;
     let part = part.start.min(count)..part.end.min(count);
     if part.is_empty() {
         return;
     }
     pass.set_pipeline(pipeline);
     pass.set_bind_group(1, layer, &[]);
-    pass.set_vertex_buffer(0, buffer);
+    pass.set_vertex_buffer(0, instances);
     pass.draw(0..4, part);
 }
-
-/// A quad layer's vertices, and how many bytes one is.
-#[derive(Debug)]
-struct Quads {
-    buffer: Growing,
-    vertex: usize,
-}
-
-impl Quads {
-    fn new(label: &'static str, vertex: usize) -> Self {
-        Self {
-            buffer: Growing::new(label, wgpu::BufferUsages::VERTEX),
-            vertex,
-        }
-    }
-
-    /// The quads in the buffer.
-    fn count(&self) -> u32 {
-        (self.buffer.len() / (4 * self.vertex as u64)) as u32
-    }
-}
-
-const QUAD_INDICES: u64 = 6 * size_of::<u32>() as u64;
 
 impl Renderer {
     /// A renderer whose output has the format `output` (an [`Offscreen`]'s is
@@ -421,8 +377,6 @@ impl Renderer {
         });
         let frame_params = Uniform::new(device, "frame", &bytes::frame([1.0; 2], 0.0));
         let frame_group = group(device, &pipelines.frame_layout, &[frame_params.binding()]);
-        let glow_params =
-            [0, 1].map(|top| Uniform::new(device, "glow", &bytes::glow(&Default::default(), top)));
         let anims = bytes::anims(&[GridAnim::default(); GRID_ANIMS]);
         Self {
             gpu: gpu.clone(),
@@ -455,12 +409,11 @@ impl Renderer {
             particles: ParticleLayer::new(gpu),
             particle_params: ParticleParams::default(),
             probe: None,
-            glow_params,
-            glow_quads: Quads::new("glow quads", bytes::GLOW_VERTEX),
+            glow_params: Uniform::new(device, "glow", &bytes::glow(&Default::default())),
+            glow_instances: Growing::new("glow instances", wgpu::BufferUsages::VERTEX),
             glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
             sight_params: Uniform::new(device, "sight", &bytes::sight(&Default::default())),
             tints: Vec::new(),
-            indices: Growing::new("quad indices", wgpu::BufferUsages::INDEX),
             post: Post::default(),
             time: 0.0,
             cell_height: 0.0,
@@ -542,14 +495,12 @@ impl Renderer {
         }
 
         let glow = &mut frame.glow;
-        for (top, params) in (0..).zip(&mut self.glow_params) {
-            params.write(gpu, &bytes::glow(&glow.params, top));
-        }
+        self.glow_params.write(gpu, &bytes::glow(&glow.params));
         if let Some(atlas) = glow.atlas.take() {
             made |= self.glow_atlas.set(gpu, atlas.size, &atlas.pixels);
         }
-        if let Some(vertices) = glow.vertices.take() {
-            (self.glow_quads.buffer).set(gpu, &bytes::glow_vertices(&vertices));
+        if let Some(instances) = glow.instances.take() {
+            (self.glow_instances).set(gpu, &bytes::glow_instances(&instances));
         }
 
         self.particle_params = frame.particles.params;
@@ -571,11 +522,6 @@ impl Renderer {
         }
         if made {
             self.groups = None;
-        }
-
-        let quads = self.glow_quads.count();
-        if u64::from(quads) * QUAD_INDICES > self.indices.len() {
-            self.indices.set(gpu, &bytes::quad_indices(quads));
         }
 
         self.post = std::mem::take(&mut frame.post);
@@ -708,15 +654,12 @@ impl Renderer {
             entries.extend(lit.bindings());
             group_at(device, &pipelines.glyphs_layout, &entries)
         };
-        let glow = |params: &Uniform| {
-            let entries = [
-                (0, params.binding()),
-                (1, view(&self.glow_atlas)),
-                (2, sampler()),
-                (9, self.compose.flags.binding()),
-            ];
-            group_at(device, &pipelines.glow_layout, &entries)
-        };
+        let glow = [
+            (0, self.glow_params.binding()),
+            (1, view(&self.glow_atlas)),
+            (2, sampler()),
+            (9, self.compose.flags.binding()),
+        ];
         let (layout, solid) = (&pipelines.particles_layout, &self.solid);
         let particles = (self.particles).group(device, layout, smooth, &self.sampler, lit, solid);
         Groups {
@@ -729,7 +672,7 @@ impl Renderer {
                 &pipelines.sight_layout,
                 &[self.sight_params.binding(), self.compose.flags.binding()],
             ),
-            glows: self.glow_params.each_ref().map(glow),
+            glow: group_at(device, &pipelines.glow_layout, &glow),
             compose: self.compose.groups(device, pipelines),
             solid: self.solid.groups(device, pipelines),
             sky_shadows: self.sky_shadows.groups(
@@ -844,8 +787,7 @@ impl Renderer {
             });
             pass.set_bind_group(0, &self.frame_group, &[]);
             let pipelines = &self.pipelines.scenes;
-            let glow = pipelines.glow.get(hdr);
-            let (glow_quads, indices) = (&self.glow_quads, &self.indices);
+            let (glow, glows) = (&groups.glow, (&self.glow_instances, bytes::GLOW_INSTANCE));
             let p = pipelines;
             let (map_console, free_glyphs, particles) = match self.compose.mode {
                 LightMode::Dynamic => (&p.console_dynamic, &p.glyphs_dynamic, &p.particles_dynamic),
@@ -865,17 +807,18 @@ impl Renderer {
                 pass.set_vertex_buffer(0, shiny);
                 pass.draw(0..4, 0..(self.map.shiny.len() / 8) as u32);
             }
-            quads(&mut pass, glow, &groups.glows[0], glow_quads, indices);
+            quads(&mut pass, p.halos.get(hdr), glow, glows, 0..u32::MAX);
             // The particles about the free glyphs' first part: the layer `under` beneath it
             // (and so beneath the creatures), the layer `over` above it and under the rest.
             let (glyph, particle) = (free_glyphs.get(hdr), particles.get(hdr));
-            let (glyphs, instances) = (&groups.glyphs, &self.glyph_instances);
+            let glyphs = &groups.glyphs;
+            let instances = (&self.glyph_instances, bytes::GLYPH_INSTANCE);
             let (specks, split) = (&groups.particles, self.glyph_split);
             (self.particles).draw(&mut pass, particle, specks, false);
-            some_glyphs(&mut pass, glyph, glyphs, instances, 0..split);
+            quads(&mut pass, glyph, glyphs, instances, 0..split);
             (self.particles).draw(&mut pass, particle, specks, true);
-            some_glyphs(&mut pass, glyph, glyphs, instances, split..u32::MAX);
-            quads(&mut pass, glow, &groups.glows[1], glow_quads, indices);
+            quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
+            quads(&mut pass, p.glints.get(hdr), glow, glows, 0..u32::MAX);
             for (_, tint) in self.tints.iter().take(self.post.tints.len()) {
                 cover(&mut pass, pipelines.tint.get(hdr), tint);
             }

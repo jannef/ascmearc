@@ -5,7 +5,7 @@
 
 use super::tests::{BLACK, WHITE, at, frame, fresh, glyph, picture};
 use super::tests::{LightGrid, TestLight};
-use ascmearc_engine::{Atlas, Bitmap, GlowAtlas, GlowParams, GlowVertex, SOLID_MARGIN, Solid};
+use ascmearc_engine::{Atlas, Bitmap, GlowAtlas, GlowInstance, GlowParams, SOLID_MARGIN, Solid};
 
 /// The flags of a cell in sight and of one seen in the dark by an effect (`sight.wgsl`).
 const LIT: u8 = 1;
@@ -146,18 +146,12 @@ fn the_glow_stops_at_the_edge_of_the_cells_in_sight() {
             size: [8, 8],
             pixels: [0, 255, 0, 0].repeat(64),
         });
-        let corner = |position: [f32; 2]| GlowVertex {
-            position,
-            local: position.map(|p| p - 8.0),
+        f.glow.instances = Some(vec![GlowInstance {
+            center: [8.0; 2],
             cell: [0.0, 0.0, 1.0, 0.0],
             color: [1.0; 4],
-            glyph: 0.0,
-        };
-        f.glow.vertices = Some(
-            [[0.0, 0.0], [16.0, 0.0], [16.0, 16.0], [0.0, 16.0]]
-                .map(corner)
-                .to_vec(),
-        );
+            glyph: 0,
+        }]);
         fresh(&gpu, &f, [16, 16])
     };
     let lit = |p: &[[u8; 4]], x: usize, y: usize| p[y * 16 + x][0] > 0;

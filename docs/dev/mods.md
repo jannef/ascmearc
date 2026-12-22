@@ -25,14 +25,15 @@ Desktop modding; the player's guide is `wiki/src/mods.md`.
 - Every loader of a language file reads through `ContentFiles::in_dir`, which gives each layer
   before the file, so the merge by id holds.
 
-## Text mods and saves
+## Presentation and saves
 
-A mod whose files all lie under `lang/` is a **text mod**, classified by its paths, never by a
-flag in `mod.toml`, so a mod cannot claim to be text while it changes a rule. A text mod changes
-how the game reads, never what a save means, so saves, replays, and the fingerprint use
-`Content::content_mods` (every mod but the text ones). The fingerprint's digest leaves every file
-under `lang/` out, so a content mod's text can change without breaking its saves. A save or
-replay made with other content mods is refused (`SaveError::OtherMods`, `Replay::check_mods`).
+No rule reads a mod's text (`lang/`), looks (`data/looks/`), sounds (`data/sounds/`), or music
+(`music/`). A mod with nothing else (all `lang/`: a **text mod**) changes how the game reads, looks,
+or sounds, never what a save means, so saves, replays, and the fingerprint use
+`Content::content_mods` (every other mod). It is told by its paths, never by a flag in `mod.toml`,
+so a mod cannot claim to be harmless while it changes a rule. The fingerprint's digest leaves those
+files out of a content mod too, so they can change without breaking its saves. A save or replay made
+with other content mods is refused (`SaveError::OtherMods`, `Replay::check_mods`).
 
 ## The game
 

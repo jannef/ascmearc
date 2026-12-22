@@ -17,12 +17,12 @@
 //!
 //! [`Power::Thrust`]: crate::content::Power::Thrust
 
+use super::blow::Made;
 use super::melee::MeleeBlow;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::ObjectId;
 use crate::geom::Pos;
-use crate::world::{ActorId, AttackSkills, World};
+use crate::world::{ActorId, World};
 
 impl World {
     /// `blow` as the thrust-through under way deals it: `share` percent of its damage.
@@ -35,19 +35,19 @@ impl World {
     }
 
     /// The thrust-through of a resolved melee `blow` by `attacker` (from `from`) at the one on
-    /// `to`, made `with` as `profile` says (module docs).
+    /// `to`, `made` so, as `profile` says (module docs).
     pub(super) fn thrust_through(
         &mut self,
         attacker: ActorId,
         (from, to): (Pos, Pos),
-        (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
+        made: Made,
         (profile, blow): (Profile, Blow),
         events: &mut Vec<Event>,
     ) {
         let Some(percent) = profile.thrust else {
             return;
         };
-        if kind != AttackKind::Melee || !blow.strike.is_hit() {
+        if made.kind != AttackKind::Melee || !blow.strike.is_hit() {
             return;
         }
         if self.state.death.is_some() || from.chebyshev(to) != 1 {
@@ -68,9 +68,8 @@ impl World {
             ..profile
         };
         let blow = MeleeBlow {
-            with,
+            made,
             profile,
-            skills,
             kick: false,
         };
         self.blow.thrusting = Some(percent);

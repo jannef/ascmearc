@@ -54,7 +54,6 @@ use super::casts;
 use super::grid::MapGrid;
 use super::light_sources::{Collected, Collector, KEEP, REACH};
 use super::rising_light::{EASE_SECONDS, Easing};
-use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
     self, CloudShadows, CreatureShadows, Flicker, LightEase, LightMode, LightParams, PointLight,
     SkyShadow,
@@ -313,6 +312,8 @@ pub struct VisualLight {
     shown: bool,
     /// What the last pack was made for; `None` before the first.
     made: Option<Made>,
+    /// The run changed since the last pack: its light waits ([`Held::light_until`]).
+    stale: bool,
     /// Set when the cells or the flags changed; cleared when the frame takes them.
     dirty: (bool, bool),
     /// Light that grows, eased in ([`super::rising_light`]).
@@ -613,7 +614,7 @@ impl VisualLight {
         (self.lights, self.slots, self.shown) = (lights, slots, false);
         self.viewer = view.viewer();
         self.store(origin, size, cells, flags, fields, packed);
-        self.made = Some(made_for(origin, size, &setup));
+        (self.made, self.stale) = (Some(made_for(origin, size, &setup)), false);
     }
 
     /// What of the light this frame says anew ([`LightParams`]): the table's lights with their
@@ -631,6 +632,9 @@ impl VisualLight {
         let mut lights = self.lights.clone();
         for (light, slot) in lights.iter_mut().zip(&self.slots) {
             if transients.held.contains(&(slot.pos, slot.preset)) {
+                light.fade = 0.0;
+            } else if slot.flash && self.stale {
+                // The turn before's, over with it.
                 light.fade = 0.0;
             } else if slot.flash {
                 light.fade = spells.flash_share(Some(slot.preset));
@@ -857,16 +861,18 @@ pub fn saturation_byte(saturation: f32) -> u8 {
 /// a new or loaded game), the grid moved, or what a pack reads of the settings did. Runs after
 /// the map grid is placed.
 pub fn update(
-    game: &Tracked<Game>,
+    (game, changed): (&Game, bool),
     grid: &MapGrid,
     setup: Setup,
     light: &mut VisualLight,
-    watch: &mut Seen,
 ) {
-    let run_changed = watch.changed(game.revision());
+    light.stale |= changed;
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let origin = grid.level_origin - MARGIN;
-    if run_changed || light.made != Some(made_for(origin, size, &setup)) {
+    let made = made_for(origin, size, &setup);
+    let waits = grid.held.light_until.is_some()
+        && (light.made).is_some_and(|was| (was.0, was.1, was.2) == (made.0, made.1, made.2));
+    if !waits && (light.stale || light.made != Some(made)) {
         let view = game.world.perception();
         light.pack(&view, &grid.hidden_casters, origin, size, setup);
     }
@@ -1582,6 +1588,9 @@ mod tests {
             assert_eq!(params.lights[i].fade, 0.0, "held back");
         }
         let mut light = light;
+        light.stale = true;
+        let params = light.params(world.content(), moment, Setup::PLAIN);
+        assert_eq!(params.lights[flashes[0]].fade, 0.0, "the turn before's");
         let sent = light.take(false);
         let _ = light.params(world.content(), moment, Setup::PLAIN);
         assert!(
@@ -1801,17 +1810,17 @@ mod tests {
     #[test]
     fn another_light_mode_packs_the_light_again() {
         let world = clear_skies("courtyard");
-        let game = Tracked::new(Game::from_world(world, "light-1".into()));
+        let game = Game::from_world(world, "light-1".into());
         let view = game.world.perception();
         let mut grid = MapGrid::default();
         (grid.console).resize(view.width() as u32, view.height() as u32);
-        let (mut light, mut watch) = (VisualLight::default(), Seen::default());
+        let mut light = VisualLight::default();
         let mut marked = |mode| {
             let setup = Setup {
                 mode,
                 ..Setup::PLAIN
             };
-            update(&game, &grid, setup, &mut light, &mut watch);
+            update((&game, false), &grid, setup, &mut light);
             let sky = light.packed.sky.as_ref().expect("the sun's light apart");
             (0..sky.len() / 16).any(|i| words(sky, i)[3] != 0)
         };

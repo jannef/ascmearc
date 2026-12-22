@@ -11,6 +11,7 @@
 //! ([`LevelState::residency`]).
 
 use super::level::LevelState;
+use super::terrain::Terrain;
 use crate::chunk::Chunk;
 use crate::content::{Content, LevelKind, LightId, RoomEffectId, Seals, StairsLink, TerrainId};
 use crate::geom::Pos;
@@ -267,14 +268,13 @@ impl LevelState {
 }
 
 impl LevelState {
-    /// A world-sized level of `width × height` cells (whole chunks) with its own `record` and
-    /// no chunk made: everything on it empty.
-    pub(crate) fn world(record: ChunkRecord, width: i32, height: i32) -> Self {
+    /// A level of `terrain` with `record` and no chunk made: everything on it empty.
+    pub(crate) fn empty(record: ChunkRecord, terrain: Terrain) -> Self {
         Self {
             record,
             chunks: BTreeMap::new(),
             anchor: None,
-            terrain: super::terrain::Terrain::world(width, height),
+            terrain,
             ground: Default::default(),
             ground_memory: Default::default(),
             start: Default::default(),

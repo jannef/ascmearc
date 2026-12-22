@@ -18,9 +18,10 @@
 //! running adaptation ends. With frozen visual time (`--freeze-time T`) the last turn's
 //! adaptation began at visual time 0, so a capture shows its moment `T`.
 
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::game::Game;
-use crate::render::{Effects, VisualTime};
+use crate::render::Effects;
 use ascmearc_core::perception::PerceptionView;
 use glam::Vec3;
 
@@ -47,7 +48,6 @@ const GAMMA: f32 = 2.2;
 /// adaptation running.
 #[derive(Clone, Debug)]
 pub(crate) struct SlowEyes {
-    turn: Option<u64>,
     /// [`steady_brightness`] at the last turn shown; `None` before the first, or blind.
     seen: Option<f32>,
     adapt: Option<Adapt>,
@@ -58,7 +58,6 @@ pub(crate) struct SlowEyes {
 impl Default for SlowEyes {
     fn default() -> Self {
         Self {
-            turn: None,
             seen: None,
             adapt: None,
             factor: 1.0,
@@ -136,36 +135,23 @@ pub(super) fn steady_brightness(view: &PerceptionView<'_>) -> Option<f32> {
 
 /// Reads a new turn: a sharp change of the light on the player's cell starts an adaptation
 /// (with `screen_fades` on). Every frame: this frame's factor.
-pub(super) fn track(
-    game: &Tracked<Game>,
-    visual: &VisualTime,
-    effects: &Effects,
-    eyes: &mut SlowEyes,
-    watch: &mut Seen,
-) {
-    let now = visual.seconds;
+pub(super) fn track(game: &Tracked<Game>, beat: &Beat, effects: &Effects, eyes: &mut SlowEyes) {
+    let now = beat.now;
     if !effects.screen_fades {
         eyes.adapt = None;
     }
-    if watch.changed(game.revision()) {
-        let turn = game.world.turn();
-        if eyes.turn.replace(turn) != Some(turn) {
-            let after = steady_brightness(&game.world.perception());
-            if let (Some(before), Some(after)) = (eyes.seen, after)
-                && effects.screen_fades
-            {
-                // Frozen, it began at visual time 0: the freeze names its moment. It never ends
-                // in frozen time, so only the last turn's shows.
-                let start = if visual.frozen {
-                    eyes.adapt = None;
-                    0.0
-                } else {
-                    now
-                };
-                begin(eyes, adaptation(before, after), start, now);
+    if beat.turned {
+        let after = steady_brightness(&game.world.perception());
+        if let (Some(before), Some(after)) = (eyes.seen, after)
+            && effects.screen_fades
+        {
+            // It never ends in frozen time, so only the last turn's shows.
+            if beat.frozen {
+                eyes.adapt = None;
             }
-            eyes.seen = after;
+            begin(eyes, adaptation(before, after), beat.start, now);
         }
+        eyes.seen = after;
     }
     if eyes.adapt.is_some_and(|a| a.shown(now) == 0.0) {
         eyes.adapt = None;
@@ -190,6 +176,8 @@ fn begin(eyes: &mut SlowEyes, from: f32, start: f32, now: f32) {
 mod tests {
     use super::*;
     use crate::game::Game;
+    use crate::render::VisualTime;
+    use crate::ui::presentation::LastBeat;
 
     #[test]
     fn only_a_sharp_change_adapts_and_the_dark_more_than_the_light() {
@@ -271,9 +259,13 @@ mod tests {
             world.apply(&action);
         }
         let mut game = Tracked::new(Game::from_world(world, "eyes".into()));
-        let (mut eyes, mut watch) = (SlowEyes::default(), Seen::default());
-        let at = |seconds: f32| VisualTime { seconds, frozen };
-        track(&game, &at(0.0), effects, &mut eyes, &mut watch);
+        let (mut eyes, mut last) = (SlowEyes::default(), LastBeat::default());
+        let mut show = |game: &Tracked<Game>, seconds: f32| {
+            let beat = last.beat(game, &VisualTime { seconds, frozen });
+            track(game, &beat, effects, &mut eyes);
+            eyes.factor()
+        };
+        show(&game, 0.0);
         // A jump (`goto`, no time) shows on the turn waited after it.
         let mut path = vec!["move:N"; 6];
         path.extend(["goto:35,16 wait", "move:W", "move:E", "goto:35,22 wait"]);
@@ -283,13 +275,12 @@ mod tests {
                 game.apply(&action.parse().expect("an action"));
             }
             let shown = 10.0 * (turn + 1) as f32;
-            if frozen {
-                track(&game, &at(when), effects, &mut eyes, &mut watch);
+            factors.push(if frozen {
+                show(&game, when)
             } else {
-                track(&game, &at(shown), effects, &mut eyes, &mut watch);
-                track(&game, &at(shown + when), effects, &mut eyes, &mut watch);
-            }
-            factors.push(eyes.factor());
+                show(&game, shown);
+                show(&game, shown + when)
+            });
         }
         factors
     }

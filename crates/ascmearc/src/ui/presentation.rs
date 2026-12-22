@@ -16,7 +16,7 @@ use super::effects::{self, Bursts};
 use super::missiles::{self, Missiles};
 use super::motion::{self, Motion};
 use super::slow_eyes::{self, SlowEyes};
-use super::sounds::{self, SoundMarkers};
+use super::sounds;
 use super::spells::{self, Spells};
 use super::sway::{self, WorldSway};
 use super::vignette::{self, Vignette};
@@ -99,7 +99,6 @@ pub(crate) struct MapPresentation {
     bursts: Bursts,
     /// The creatures last seen, and the dead ones' glyphs fading.
     dying: Dying,
-    sounds: SoundMarkers,
     /// The screen tints over the map viewport.
     tints: ScreenTints,
     /// The visual light, with what it is composited from beyond the run.
@@ -132,39 +131,78 @@ pub(crate) struct MapPresentation {
     memory: Memory,
 }
 
+/// A frame of a run as its steps see it: what is new in the run since the last one, and when.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Beat {
+    /// The run was touched: by a turn, by a dev action, or by a load.
+    pub changed: bool,
+    /// Another turn is on screen, its events to be read.
+    pub turned: bool,
+    /// Another action is, one that took no turn too (a dev action).
+    pub acted: bool,
+    /// That action is the one right after the last frame's.
+    pub next: bool,
+    pub new_run: bool,
+    /// Visual time, when what a new turn starts begins (at 0 when frozen: the freeze names the
+    /// moment), and when this turn was first shown.
+    pub now: f32,
+    pub start: f32,
+    pub turned_at: f32,
+    pub frozen: bool,
+}
+
+/// The run as the last frame's steps saw it.
+#[derive(Debug, Default)]
+pub(super) struct LastBeat {
+    made: Seen,
+    run: Seen,
+    turn: Option<u64>,
+    applied: Option<u64>,
+    turned_at: f32,
+}
+
+impl LastBeat {
+    pub fn beat(&mut self, game: &Tracked<Game>, visual: &VisualTime) -> Beat {
+        let (turn, applied) = (game.world.turn(), game.applied);
+        let new_run = self.made.changed(game.made());
+        let turned = self.turn.replace(turn) != Some(turn);
+        let before = self.applied.replace(applied);
+        let (now, frozen) = (visual.seconds, visual.frozen);
+        if turned {
+            self.turned_at = now;
+        }
+        Beat {
+            changed: self.run.changed(game.revision()),
+            turned,
+            acted: new_run || before != Some(applied),
+            next: before.map(|b| b + 1) == Some(applied),
+            new_run,
+            now,
+            start: if frozen { 0.0 } else { now },
+            turned_at: self.turned_at,
+            frozen,
+        }
+    }
+}
+
 /// What each step remembers from frame to frame, a field (or a few) for each step that
 /// remembers anything.
 #[derive(Default)]
 struct Memory {
     /// Who drew on the map's layers last ([`MapPresentation::take`]).
     owner: Option<Layers>,
-    /// The console's layout, the animation table, and the effect switches (with the corner
-    /// shadows) as the steps last saw them: one look a frame, for the steps that ask whether one
-    /// changed.
+    last: LastBeat,
+    /// The console's layout, the animation table, the effect switches (with the corner shadows),
+    /// and the overlays as last seen: one look a frame, for the steps that ask whether one changed.
     layout: Option<u32>,
     anims: Seen,
     switches: Option<(Effects, bool)>,
-    motion: Seen,
-    held: Seen,
-    bursts: Seen,
-    dying: Seen,
-    missiles: Seen,
-    spells: [Seen; 2],
-    sounds: Seen,
-    eyes: Seen,
-    vignette: Seen,
-    sway: Seen,
-    /// What the map grid was last drawn for, and the run and the overlays then.
+    overlays: Seen,
+    /// What the map grid was last drawn for.
     drawn: Option<MapKey>,
-    map: [Seen; 2],
-    light: Seen,
-    school_colors: spell_glow::SchoolColors,
     glowing: spell_glow::Glowing,
-    spell_glow: [Seen; 2],
     halos: altar_halo::Halos,
-    altar_halo: Seen,
     sources: effects::Sources,
-    effects: Seen,
     burning: flames::Burning,
     /// The glyphs of the creatures and the terrain on the free-glyph layer, of the sensed
     /// marks, and of the line of fire, as last pushed (`FreeGlyphs::renew`).
@@ -176,7 +214,6 @@ struct Memory {
     /// The cells running spell effects and burning missiles were seen over, this frame.
     marks: Vec<Pos>,
     mask: particle_mask::Mask,
-    mask_run: Seen,
     /// What the kinds table was last made from: the content, the run (its content is the
     /// run's own), the palette, and the atlas.
     kinds: Seen,
@@ -363,60 +400,39 @@ impl MapPresentation {
         let anims_changed = m.anims.changed(anims.revision());
         let switches = (*effects, corner_shadows);
         let effects_changed = m.switches.replace(switches) != Some(switches);
+        let overlays_changed = m.overlays.changed(overlays.revision());
+        let beat = m.last.beat(game, visual);
+        let redraw =
+            beat.changed || layout_changed || anims_changed || effects_changed || overlays_changed;
         // The light's effects (the air's glow, the highlights) with `glow`, above the lowest
         // quality's flat light.
         let light_fx = effects.glow && light_mode != LightMode::Flat;
 
         let motion = &mut self.motion;
-        motion::track(
-            game,
-            looks,
-            console,
-            visual,
-            effects,
-            motion,
-            layout_changed,
-            &mut m.motion,
-        );
+        motion::track(game, looks, console, &beat, effects, motion, layout_changed);
         held::track(
             game,
             looks,
-            visual,
+            &beat,
             effects,
             (&mut self.grid, &self.light),
             (motion, &self.dying),
-            &mut m.held,
         );
         let (bursts, tints) = (&mut self.bursts, &mut self.tints);
-        effects::track(game, looks, visual, effects, bursts, tints, &mut m.bursts);
-        dying::track(game, looks, visual, effects, &mut self.dying, &mut m.dying);
-        missiles::track(
-            game,
-            looks,
-            visual,
-            effects,
-            &mut self.missiles,
-            &mut m.missiles,
+        effects::track(game, looks, &beat, effects, bursts, tints);
+        dying::track(game, looks, &beat, effects, &mut self.dying);
+        missiles::track(game, looks, &beat, effects, &mut self.missiles);
+        held::hold_things(
+            &mut self.grid,
+            &game.world.perception(),
+            &self.missiles,
+            &self.dying,
+            visual.seconds,
         );
-        spells::track(
-            game,
-            looks,
-            visual,
-            effects,
-            &mut self.spells,
-            &mut m.spells,
-        );
-        sounds::track(game, visual, &mut self.sounds, &mut m.sounds);
-        slow_eyes::track(game, visual, effects, &mut self.eyes, &mut m.eyes);
-        vignette::track(
-            game,
-            looks,
-            visual,
-            effects,
-            &mut self.vignette,
-            &mut m.vignette,
-        );
-        sway::track(game, &looks.sway, visual, &mut self.sway, &mut m.sway);
+        spells::track(game, looks, &beat, effects, &mut self.spells);
+        slow_eyes::track(game, &beat, effects, &mut self.eyes);
+        vignette::track(game, looks, &beat, effects, &mut self.vignette);
+        sway::track(game, &looks.sway, &beat, &mut self.sway);
         (m.fire).update(game, &looks.fire, visual, effects, &self.grid.held.cells);
 
         super::draw_map_layer(
@@ -424,7 +440,6 @@ impl MapPresentation {
             console,
             layout,
             &self.motion,
-            &self.missiles,
             &self.spells,
             &self.dying,
             mode,
@@ -436,8 +451,7 @@ impl MapPresentation {
             light_fx,
             &mut self.grid,
             &mut m.drawn,
-            (layout_changed, anims_changed, effects_changed),
-            &mut m.map,
+            redraw,
         );
         let grid = &self.grid;
         (m.fire).place(
@@ -475,7 +489,7 @@ impl MapPresentation {
             spells: &self.spell_lights,
             eyes: self.eyes.factor(),
         };
-        lighting::update(game, grid, setup, &mut self.light, &mut m.light);
+        lighting::update((game, beat.changed), grid, setup, &mut self.light);
         self.light_params = self.light.params(game.world.content(), moment, setup);
         self.keep = moment.keep();
         let keep = self.keep;
@@ -485,25 +499,21 @@ impl MapPresentation {
             looks,
             grid,
             &self.motion,
-            visual,
+            &beat,
             effects,
             settings,
             keep,
             (font, atlas),
             &mut self.glows,
-            &mut m.school_colors,
             &mut m.glowing,
-            effects_changed,
-            &mut m.spell_glow,
         );
         altar_halo::emit(
-            game,
+            (game, beat.changed),
             grid,
             keep,
             (font, atlas),
             &mut self.glows,
             &mut m.halos,
-            &mut m.altar_halo,
         );
         let free = &mut self.free;
         // The particles' emitters, each step placing its own (the engine draws the particles).
@@ -511,24 +521,22 @@ impl MapPresentation {
             looks,
             palette: settings.palette,
         };
-        particle_mask::look(game, looks, grid, &mut m.mask, &mut m.mask_run);
+        particle_mask::look((game, beat.changed), looks, grid, &mut m.mask);
         let emitters = &mut self.particles.emitters;
         effects::emit(
             game,
             grid,
             &self.motion,
-            visual,
+            &beat,
             effects,
             &self.bursts,
-            &self.missiles,
             placer,
             emitters,
             &mut m.sources,
-            &mut m.effects,
         );
         rain::emit(game, effects, placer, m.mask.sight(), emitters);
         fields::emit(game, effects, placer, m.mask.sight(), emitters);
-        sounds::emit(game, grid, visual, effects, settings, &self.sounds, free);
+        sounds::emit(game, grid, &beat, effects, settings, free);
         sensed::emit(game, grid, settings, (&mut m.sensed, free));
         // The dead fading, under the living.
         dying::emit(

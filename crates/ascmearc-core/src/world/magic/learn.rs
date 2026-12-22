@@ -58,8 +58,9 @@ use crate::content::{
     ActionKind, Band, Content, CreatureSpawn, Drain, Mishap, MishapEffect, ObjectId, School,
     SpellId, StudyRules, data_line,
 };
+use crate::damage::share;
 use crate::geom::Dir;
-use crate::lang::{Arg, MessageId, Msg};
+use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
 use crate::skills::{Effect, MAX_VALUE, Trained, Use};
@@ -179,51 +180,54 @@ impl World {
     /// The player begins to read grimoire stack `item`, which teaches `spell` (module docs), or
     /// is refused.
     pub(super) fn start_study(&mut self, item: usize, spell: SpellId) -> Spent {
-        let content = self.content.clone();
+        let (lesson, title) = match self.lesson(item, spell) {
+            Ok(begun) => begun,
+            Err(why) => return self.refuse(why),
+        };
+        self.say(Msg::new(msg::magic::BEGIN_TO_READ).role("what", title));
+        Spent::Study(lesson)
+    }
+
+    /// The study of `spell` in grimoire stack `item` and the grimoire's title, else why the
+    /// player may not study it (module docs).
+    fn lesson(&self, item: usize, spell: SpellId) -> Result<(Lesson, Phrase), Msg> {
+        let content = &self.content;
         let me = self.state.player();
         let Some(stack) = me.inventory.get(item) else {
-            self.say(msg::magic::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return Err(msg::magic::CARRY_NO_SUCH_THING.into());
         };
-        let object = stack.object;
         // A spell known is read to deepen it; at the top there is nothing to read for.
-        let held = me.deepenable(&content, spell);
-        if me.knows_spell(&content, spell) && held.is_none() {
-            match content.spell_of(spell) {
+        let held = me.deepenable(content, spell);
+        if me.knows_spell(content, spell) && held.is_none() {
+            return Err(match content.spell_of(spell) {
                 Some(def) => {
-                    let spell = content.spell_phrase(def);
-                    self.say(Msg::new(msg::magic::KNOW_ALL_OF).role("spell", spell));
+                    Msg::new(msg::magic::KNOW_ALL_OF).role("spell", content.spell_phrase(def))
                 }
-                None => self.say(msg::magic::KNOW_ALL_OF_THIS_SPELL),
-            }
-            return Spent::Nothing;
+                None => msg::magic::KNOW_ALL_OF_THIS_SPELL.into(),
+            });
         }
         if me.max_mana() <= 0 {
-            self.say(msg::magic::NO_GIFT_FOR_MAGIC);
-            return Spent::Nothing;
+            return Err(msg::magic::NO_GIFT_FOR_MAGIC.into());
         }
-        if !me.can_study(&content) {
-            self.say(UNTRAINED);
-            return Spent::Nothing;
+        if !me.can_study(content) {
+            return Err(UNTRAINED.into());
         }
         let rules = content.study_rules();
         let Some(def) = content.spell_of(spell) else {
-            self.say(msg::magic::CANNOT_MAKE_SENSE);
-            return Spent::Nothing;
+            return Err(msg::magic::CANNOT_MAKE_SENSE.into());
         };
-        let percent = me.talent_mods(&content).magic.study_percent;
+        let percent = me.talent_mods(content).magic.study_percent;
         // A deepening reads the whole book over, more times the more is known.
         let times = held.map_or(1, |t| rules.deepening(t.value).0);
         let turns = study_turns(rules, def.difficulty, percent) * times;
-        let title = self.lore().title_phrase(&stack.single());
-        self.say(Msg::new(msg::magic::BEGIN_TO_READ).role("what", title));
-        Spent::Study(Lesson {
+        let lesson = Lesson {
             item,
-            object,
+            object: stack.object,
             spell,
             deepens: held.is_some(),
             turns,
-        })
+        };
+        Ok((lesson, self.lore().title_phrase(&stack.single())))
     }
 
     /// Studies turn after turn until the lesson is done or something interrupts (module docs).
@@ -398,8 +402,7 @@ impl World {
             MishapEffect::Backfire { .. } => self.backfire(lesson, events),
             MishapEffect::Mana { percent } => {
                 let me = self.player_mut();
-                let lost = (me.mana.max(0) * i32::from(percent) + 99) / 100;
-                me.mana = (me.mana - lost).max(0);
+                super::mana::drain(me, share(me.mana, percent.into()));
             }
             MishapEffect::Teleport => {
                 self.teleport_away(player, events);

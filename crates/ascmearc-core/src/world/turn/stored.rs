@@ -1,12 +1,12 @@
 //! A chunk made, then evicted (`docs/design/continuous-world.md` §3.3, §5.1, §13 O10b): its
 //! stored form, kept in its record ([`ChunkRecord::stored`](super::record::ChunkRecord::stored)) while its cells are out of the
-//! level's grids. Storing is the stamp in reverse (`stamp.rs`): every position-keyed layer's
-//! entries in the chunk are taken out by its columns (cells are ordered by x, then y) and moved
-//! to the chunk's own cells; its terrain is kept as the cells that differ from the terrain its
-//! square's generator makes (the base, a pure function of the seed and the place), its memory as
-//! the runs of cells seen and not (`crate::seen`) and the cells seen whose terrain changed since
-//! (`terrain.rs`). Loading it back ([`LevelState::unstore`]) puts each back where it was, so a
-//! chunk stored and loaded against the same base is the chunk it was (`stored_tests.rs`).
+//! level's grids. Every position-keyed layer's entries in the chunk are taken out by its columns
+//! (cells are ordered by x, then y) and moved to the chunk's own cells; its terrain is kept as
+//! the cells that differ from the terrain its square's generator makes (the base, a pure function
+//! of the seed and the place), its memory as the runs of cells seen and not (`crate::seen`) and
+//! the cells seen whose terrain changed since (`terrain.rs`). Loading it back ([`LevelState::unstore`]) puts each back where it was, so a
+//! chunk stored and loaded against the same base is the chunk it was (`stored_tests.rs`). A level
+//! made apart is stamped the same way (`stamp.rs`).
 //!
 //! It keeps its layers' entries and nothing around them: the three layers stored chunks
 //! commonly hold (piles, the ground under features, placed lights) in it, and the others, which
@@ -27,7 +27,7 @@ use crate::content::{LightId, TerrainId};
 use crate::geom::Pos;
 use crate::object::Stack;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// A stored chunk (module docs). Its layers are [`LevelState`]'s of the same names, at the
 /// chunk's own cells.
@@ -83,35 +83,20 @@ impl LevelState {
     /// Loads stored chunk `c` of this world-sized level back against `base`, the one it was
     /// stored against (module docs). `false`, and nothing done, where `c` is not stored.
     pub(crate) fn unstore(&mut self, c: Chunk, base: Option<&[TerrainId]>) -> bool {
-        let Some(stored) = self.chunks.get_mut(&c).and_then(|r| r.stored.take()) else {
+        let Some(mut stored) = self.chunks.get_mut(&c).and_then(|r| r.stored.take()) else {
             return false;
         };
-        let Stored {
-            terrain,
-            seen,
-            outdated,
-            objects,
-            ground,
-            lights,
-            rare,
-        } = *stored;
         let mut cells = base.map_or_else(|| vec![TerrainId(0); CHUNK_CELLS], <[_]>::to_vec);
-        for (i, t) in terrain {
+        for (i, t) in std::mem::take(&mut stored.terrain) {
             cells[usize::from(i)] = t;
         }
         let chunk = ChunkCells {
             cells,
-            seen,
-            outdated,
+            seen: std::mem::take(&mut stored.seen),
+            outdated: std::mem::take(&mut stored.outdated),
         };
         self.terrain.unstore(c, chunk);
-        let by = c.origin();
-        put(&mut self.objects, objects, by);
-        put(&mut self.ground, ground, by);
-        put(&mut self.lights, lights, by);
-        if let Some(rare) = rare {
-            self.put_rare(by, *rare);
-        }
+        self.put_layers(c.origin(), *stored);
         true
     }
 
@@ -119,7 +104,7 @@ impl LevelState {
     /// chunk's own cells, into a stored chunk whose cells are still to be filled in. One
     /// destructure names every field, so a layer added to [`LevelState`] does not compile until
     /// it is taken here.
-    fn take_layers(&mut self, c: Chunk) -> Stored {
+    pub(super) fn take_layers(&mut self, c: Chunk) -> Stored {
         let LevelState {
             // The level's own; its grids are unloaded by `store`.
             record: _,
@@ -129,7 +114,7 @@ impl LevelState {
             start: _,
             below: _,
             storey: _,
-            // The level's lists stay in it (module docs).
+            // The level's lists stay in it (module docs); a stamp moves them (`stamp.rs`).
             rooms: _,
             room_index: _,
             risings: _,
@@ -169,16 +154,12 @@ impl LevelState {
             ice,
             snow_marks,
         } = self;
-        let hollows = (columns(hollows.range(strip(c)).copied(), c).collect::<Vec<Pos>>())
-            .into_iter()
-            .filter(|p| hollows.remove(p))
-            .map(|p| shifted(p, back(c)))
-            .collect();
-        let (theirs, rest): (BTreeSet<_>, BTreeSet<_>) = std::mem::take(burn_due)
-            .into_iter()
-            .partition(|(_, p)| Chunk::of(*p) == c);
-        *burn_due = rest;
-        let burn_due = (theirs.into_iter())
+        let hollows = moved(
+            hollows.extract_if(strip(c), |p| Chunk::of(*p) == c),
+            back(c),
+        )
+        .collect();
+        let burn_due = (burn_due.extract_if(.., |(_, p)| Chunk::of(*p) == c))
             .map(|(t, p)| (t, shifted(p, back(c))))
             .collect();
         // A stored square keeps no snow marks: they are tossed, as its ice is let go
@@ -224,10 +205,25 @@ impl LevelState {
         }
     }
 
-    /// Puts a stored chunk's rare layers back into this level, moved by `by` (its origin). One
-    /// destructure names every field, so a layer added to [`Rare`] does not compile until it is
-    /// put back here.
-    fn put_rare(&mut self, by: Pos, rare: Rare) {
+    /// Puts a stored chunk's layers (its cells apart, loaded by the caller) into this level,
+    /// moved by `by` (its origin). The destructures name every field, so a layer added to
+    /// [`Stored`] or [`Rare`] does not compile until it is put back here.
+    pub(super) fn put_layers(&mut self, by: Pos, stored: Stored) {
+        let Stored {
+            terrain: _,
+            seen: _,
+            outdated: _,
+            objects,
+            ground,
+            lights,
+            rare,
+        } = stored;
+        put(&mut self.objects, objects, by);
+        put(&mut self.ground, ground, by);
+        put(&mut self.lights, lights, by);
+        let Some(rare) = rare else {
+            return;
+        };
         let Rare {
             ground_memory,
             altars,
@@ -258,7 +254,7 @@ impl LevelState {
             traps,
             trap_memory,
             ice,
-        } = rare;
+        } = *rare;
         put(&mut self.ground_memory, ground_memory, by);
         put(&mut self.altars, altars, by);
         put(&mut self.flow, flow, by);
@@ -303,17 +299,9 @@ fn strip(c: Chunk) -> std::ops::Range<Pos> {
     Pos::new(o.x, i32::MIN)..Pos::new(o.x + CHUNK, i32::MIN)
 }
 
-/// Those of `cells` (in `c`'s columns) in chunk `c`'s rows.
-fn columns(cells: impl Iterator<Item = Pos>, c: Chunk) -> impl Iterator<Item = Pos> {
-    let rows = c.origin().y..c.origin().y + CHUNK;
-    cells.filter(move |p| rows.contains(&p.y))
-}
-
 /// `layer`'s entries in chunk `c`, taken out and moved to the chunk's own cells.
 fn take<V>(layer: &mut BTreeMap<Pos, V>, c: Chunk) -> BTreeMap<Pos, V> {
-    let cells: Vec<Pos> = columns(layer.range(strip(c)).map(|(p, _)| *p), c).collect();
-    (cells.into_iter())
-        .filter_map(|p| layer.remove_entry(&p))
+    (layer.extract_if(strip(c), |p, _| Chunk::of(*p) == c))
         .map(|(p, v)| (shifted(p, back(c)), v))
         .collect()
 }

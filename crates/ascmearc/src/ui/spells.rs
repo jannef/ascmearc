@@ -30,7 +30,8 @@ use super::afterimage;
 use super::embers;
 use super::gathering;
 use super::moments::{self, Span};
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::frontend;
 use crate::frontend::particles::{EMITTER_MARKED, EMITTER_UNDIMMED};
 use crate::game::Game;
@@ -162,8 +163,6 @@ struct FlashTiming {
 #[derive(Debug, Default)]
 pub struct Spells {
     casts: Vec<Cast>,
-    /// The game's applied-action count whose outcome was read last.
-    read: Option<u64>,
     /// When the snapshot's flashes struck on screen.
     flash: Option<FlashTiming>,
     /// The keys of the snapshot's flash sources when the last outcome was read.
@@ -492,23 +491,16 @@ pub(super) fn span(looks: &Looks, event: &Event, motion: bool) -> Option<Span> {
 pub(super) fn track(
     game: &Tracked<Game>,
     looks: &Looks,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     spells: &mut Spells,
-    watch: &mut [Seen; 2],
 ) {
-    let new_run = watch[0].changed(game.made());
-    let run_changed = watch[1].changed(game.revision());
-    let now = visual.seconds;
-    let over = |c: &Cast| now - c.start >= c.lasts;
-    if spells.casts.iter().any(over) {
-        spells.casts.retain(|c| !over(c));
-    }
-    if new_run {
-        // A new run counts its actions from the start.
+    let now = beat.now;
+    spells.casts.retain(|c| now - c.start < c.lasts);
+    if beat.new_run {
         *spells = Spells::default();
     }
-    if !run_changed || spells.read.replace(game.applied) == Some(game.applied) {
+    if !beat.acted {
         return;
     }
     let events = &game.last_outcome.events;
@@ -519,7 +511,7 @@ pub(super) fn track(
         spells.casts.clear();
     }
     let view = game.world.perception();
-    let (frozen, motion) = (visual.frozen, effects.motion);
+    let (frozen, motion) = (beat.frozen, effects.motion);
     // `start` times the flashes when the outcome has a spell on screen (left `None` otherwise).
     let before = spells.flash.take();
     spells.start(
@@ -531,13 +523,12 @@ pub(super) fn track(
         view.viewer(),
         game.applied,
     );
-    // An unseen flash strikes now (at visual time 0 when frozen, as effects do).
+    // An unseen flash strikes as the turn begins.
     let keys: Vec<u64> = (view.light_sources().iter())
         .filter(|s| s.is_flash())
         .map(|s| s.key)
         .collect();
-    let at = if frozen { 0.0 } else { now };
-    spells.time_unseen(before, keys, view.turn(), at);
+    spells.time_unseen(before, keys, view.turn(), beat.start);
 }
 
 /// This frame's light of the playing effects and their darkening, for the visual lighting.
@@ -549,7 +540,7 @@ pub(super) fn lights(
     spells: &Spells,
     out: &mut SpellLights,
 ) {
-    let mut now = spells.lights(looks, visual.seconds, effects.screen_fades, effects.glow);
+    *out = spells.lights(looks, visual.seconds, effects.screen_fades, effects.glow);
     // With the `motion` effect off a flash does not fade: it is the rules' light, on until the
     // player acts.
     if effects.motion {
@@ -557,10 +548,7 @@ pub(super) fn lights(
         let flashes = (view.light_sources().iter())
             .filter(|s| s.is_flash())
             .filter_map(|s| s.preset());
-        now.flash = spells.flash_shares(game.world.content(), visual.seconds, flashes);
-    }
-    if *out != now {
-        *out = now;
+        out.flash = spells.flash_shares(game.world.content(), visual.seconds, flashes);
     }
 }
 
@@ -989,6 +977,7 @@ fn emitters(placer: Placer, c: &Cast, def: &EffectLook, aspect: f32, out: &mut E
 mod tests {
     use super::*;
     use crate::test_support::LOOKS;
+    use crate::ui::presentation::LastBeat;
     use ascmearc_core::World;
 
     fn arena() -> World {
@@ -1312,14 +1301,16 @@ mod tests {
     /// into the dark at visual time 1, with `effects`; and the cast's timeline.
     fn spark_shares(effects: &Effects, times: &[f32]) -> (Vec<Vec<f32>>, Timeline) {
         let mut game = druid();
-        let (mut spells, mut watch) = (Spells::default(), [Seen::default(); 2]);
+        let (mut spells, mut last) = (Spells::default(), LastBeat::default());
         let at = |seconds: f32| VisualTime {
             seconds,
             frozen: false,
         };
-        track(&game, &LOOKS, &at(0.0), effects, &mut spells, &mut watch);
+        let beat = last.beat(&game, &at(0.0));
+        track(&game, &LOOKS, &beat, effects, &mut spells);
         game.apply(&"use:spark:25,18".parse().expect("parses"));
-        track(&game, &LOOKS, &at(1.0), effects, &mut spells, &mut watch);
+        let beat = last.beat(&game, &at(1.0));
+        track(&game, &LOOKS, &beat, effects, &mut spells);
         let mut out = SpellLights::default();
         let shares = (times.iter())
             .map(|&t| {
@@ -1382,19 +1373,22 @@ mod tests {
     fn a_frozen_second_cast_keeps_its_own_flash_timing() {
         let mut game = druid();
         let effects = Effects::ALL_ON;
-        let (mut spells, mut watch) = (Spells::default(), [Seen::default(); 2]);
+        let (mut spells, mut last) = (Spells::default(), LastBeat::default());
         let at = VisualTime {
             seconds: 0.1,
             frozen: true,
         };
-        track(&game, &LOOKS, &at, &effects, &mut spells, &mut watch);
+        let beat = last.beat(&game, &at);
+        track(&game, &LOOKS, &beat, &effects, &mut spells);
         game.apply(&"use:spark:25,18".parse().expect("parses"));
-        track(&game, &LOOKS, &at, &effects, &mut spells, &mut watch);
+        let beat = last.beat(&game, &at);
+        track(&game, &LOOKS, &beat, &effects, &mut spells);
         let first = spells.flash.expect("timed by the spark");
         assert!(first.full > first.on, "{first:?}");
         // The same spell, as far, another way: the same timing, other flash keys.
         game.apply(&"use:spark:20,13".parse().expect("parses"));
-        track(&game, &LOOKS, &at, &effects, &mut spells, &mut watch);
+        let beat = last.beat(&game, &at);
+        track(&game, &LOOKS, &beat, &effects, &mut spells);
         assert_eq!(spells.flash, Some(first));
     }
 

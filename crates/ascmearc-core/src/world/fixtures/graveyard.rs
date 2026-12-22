@@ -8,7 +8,7 @@
 //! died in words, and the departed whose ending was a loss, the most recent first
 //! ([`World::set_graveyard`]), and the run keeps both lists in its state
 //! (`WorldState::graveyard`), so a resumed run sees the lists it began with. Each level, as it is
-//! made ([`name_statues`], from `travel.rs::instantiate_level`), names its statues from the
+//! made ([`name_statues`], from `travel.rs::made_place`), names its statues from the
 //! petrified among them: one name a statue, the most recent first, never twice on a floor;
 //! which statue gets which is drawn from the level's own stream `statue-names/<level>` (the
 //! level's seed), so nothing else drawn moves. Its gravestones draw from all of them
@@ -21,7 +21,7 @@
 use crate::content::Content;
 use crate::geom::Pos;
 use crate::rng::Rng;
-use crate::world::{LevelState, World, WorldState};
+use crate::world::{LevelState, World};
 use serde::{Deserialize, Serialize};
 
 pub use crate::statue::Fallen;
@@ -80,8 +80,16 @@ impl World {
         self.state.graveyard = Graveyard { fallen, departed };
         let ids: Vec<String> = self.state.levels.keys().cloned().collect();
         for id in ids {
-            name_statues(&mut self.state, &self.content, &id);
-            super::graves::bury(&mut self.state, &self.content, &id);
+            let seed = self.state.level_seed(&self.content, &id);
+            let state = &mut *self.state;
+            let level = state.levels.get_mut(&id).expect("one of the run's");
+            name_statues(level, &state.graveyard, (&id, seed));
+            super::graves::bury(
+                level,
+                &state.graveyard,
+                &self.content,
+                (&id, Pos::new(0, 0)),
+            );
         }
     }
 
@@ -97,28 +105,13 @@ impl World {
     }
 }
 
-/// Names the unnamed statues of level `id` from the run's graveyard (module docs).
-pub(in crate::world) fn name_statues(state: &mut WorldState, content: &Content, id: &str) {
-    let seed = state.level_seed(content, id);
-    let Some(level) = state.levels.get_mut(id) else {
-        return;
-    };
-    name_in(level, &state.graveyard, (id, seed));
-}
-
-/// [`name_statues`] for hand-made level `id` stamped in a square of the surface, in `part` (the
-/// square made apart, before it is stamped: `world/levels/surface.rs`).
-pub(in crate::world) fn name_statues_on(
-    state: &WorldState,
-    content: &Content,
-    (id, part): (&str, &mut LevelState),
+/// Names the unnamed statues of `level`, level `id`'s, from the run's `graveyard` (module docs),
+/// drawn from `seed`.
+pub(in crate::world) fn name_statues(
+    level: &mut LevelState,
+    graveyard: &Graveyard,
+    (id, seed): (&str, u64),
 ) {
-    let seed = state.level_seed(content, id);
-    name_in(part, &state.graveyard, (id, seed));
-}
-
-/// [`name_statues`] in `level`, level `id`'s, whose statue names draw from `seed`.
-fn name_in(level: &mut LevelState, graveyard: &Graveyard, (id, seed): (&str, u64)) {
     if !graveyard.fallen.iter().any(|f| f.petrified) {
         return;
     }

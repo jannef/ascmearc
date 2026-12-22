@@ -91,42 +91,44 @@ impl World {
     /// `scribe:SPELL`: the player begins to write a scroll of the spell of id `name` (module
     /// docs), or is refused.
     pub(in crate::world) fn start_scribe(&mut self, name: &str) -> Spent {
-        let content = self.content.clone();
+        let writing = match self.writing(name) {
+            Ok(writing) => writing,
+            Err(why) => return self.refuse(why),
+        };
+        self.say(msg::magic::BEGIN_TO_WRITE);
+        Spent::Scribe(writing)
+    }
+
+    /// The writing of a scroll of the spell of id `name`, else why the player may not write it
+    /// (module docs).
+    fn writing(&self, name: &str) -> Result<Writing, Msg> {
+        let content = &self.content;
         let Some(spell) = content.spell_id(name) else {
-            self.say(Msg::new(msg::magic::NO_SPELL_NAMED).role("id", Arg::id(name)));
-            return Spent::Nothing;
+            return Err(Msg::new(msg::magic::NO_SPELL_NAMED).role("id", Arg::id(name)));
         };
         let me = self.state.player();
-        if !me.knows_spell(&content, spell) {
-            self.say(msg::magic::DO_NOT_KNOW_SPELL);
-            return Spent::Nothing;
+        if !me.knows_spell(content, spell) {
+            return Err(msg::magic::DO_NOT_KNOW_SPELL.into());
         }
-        if let Some(why) = Ability::Scribe.unavailable(me, &content) {
-            let refusal = self.unavailable_msg(why);
-            self.say(refusal);
-            return Spent::Nothing;
+        if let Some(why) = Ability::Scribe.unavailable(me, content) {
+            return Err(self.unavailable_msg(why));
         }
         let def = content.spell(spell);
         let Some(scroll) = content.scroll_of(spell) else {
             let spell = content.spell_phrase(def);
-            self.say(Msg::new(msg::magic::NO_SCROLL_CAN_HOLD).role("spell", spell));
-            return Spent::Nothing;
+            return Err(Msg::new(msg::magic::NO_SCROLL_CAN_HOLD).role("spell", spell));
         };
         let blank = content.blank_scroll();
         if !(me.inventory.iter()).any(|s| Some(s.object) == blank) {
-            self.say(msg::magic::NOTHING_TO_WRITE_ON);
-            return Spent::Nothing;
+            return Err(msg::magic::NOTHING_TO_WRITE_ON.into());
         }
-        let (cost, turns) = (me.scribe_cost(&content, def), scribe_turns(&content, def));
-        if me.mana < cost {
-            self.say(msg::magic::LACK_MANA_TO_WRITE);
-            return Spent::Nothing;
+        if me.mana < me.scribe_cost(content, def) {
+            return Err(msg::magic::LACK_MANA_TO_WRITE.into());
         }
-        self.say(msg::magic::BEGIN_TO_WRITE);
-        Spent::Scribe(Writing {
+        Ok(Writing {
             spell,
             scroll,
-            turns,
+            turns: scribe_turns(content, def),
         })
     }
 

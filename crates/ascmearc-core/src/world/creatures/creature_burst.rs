@@ -32,7 +32,6 @@
 //! own stream's. Nothing is saved: the burst is a type's data.
 
 use crate::action::{AttackKind, Event};
-use crate::combat::Strike;
 use crate::content::{Burst, BurstWhen, CreatureId, TrapNoise};
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -41,6 +40,7 @@ use crate::noise::SoundKind;
 use crate::object;
 use crate::rng::draw;
 use crate::world::combat::fight;
+use crate::world::magic::cast::harmed_by;
 use crate::world::magic::spell::{Caster, Reach, burst_cells};
 use crate::world::{ActorId, World};
 
@@ -145,18 +145,7 @@ impl World {
         };
         let mut made = Vec::new();
         self.cast_burst_reaching(Caster::Actor(id), (here, here), (&spell, reach), &mut made);
-        let harmed: Vec<ActorId> = (made.iter())
-            .filter_map(|e| match *e {
-                Event::Attacked {
-                    attacker,
-                    target,
-                    kind: AttackKind::Spell,
-                    strike: Some(Strike::Hit { .. }),
-                    ..
-                } if attacker == id => Some(target),
-                _ => None,
-            })
-            .collect();
+        let harmed = harmed_by(id, &made);
         if burst.douses {
             self.wave(here, burst.radius, &cells, events);
         }

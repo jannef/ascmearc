@@ -3,8 +3,8 @@
 //! Fambles. Asked once in `World::resolve` for a melee blow of the player's that hit, before its
 //! damage is dealt, so a blow that kills takes before the body's carry falls.
 //!
-//! Each power that applies is asked in turn: Snaffle's when the blow is struck with it (the main
-//! hand's weapon, or the off hand's when the blow is the off hand's; never a kick),
+//! Each power that applies is asked in turn: Snaffle's when the hand that struck holds it (never
+//! a kick),
 //! the Fambles' when the blow's weapon skill is the power's `skill` (Daggers and knives). One
 //! draw (`unique/pilfer/<target>`, made only then): below `disarm` the target's weapon leaves its hand and falls on its cell, and
 //! it fights on with what nature gave it (no creature picks a weapon up again); below `disarm +
@@ -18,32 +18,33 @@
 //! An animated thing carries only what it is, and a mimic what is inside it: neither is ever
 //! robbed. No deed: plunder taken in a fight is no theft (`steal.rs::got_away_with`).
 
+use super::blow::Made;
 use crate::action::AttackKind;
 use crate::combat::Blow;
-use crate::content::{ObjectId, Pilfer, Power};
+use crate::content::{Pilfer, Power};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
 use crate::world::turn::phrase::something;
-use crate::world::{ActorId, AttackSkills, World};
+use crate::world::{ActorId, World};
 
 impl World {
-    /// The player's melee blow `blow`, made `with` the off hand's weapon (or not) drawing on
-    /// `skills`, landed on `target`: the Pilfer powers that apply to it (module docs).
+    /// The player's melee blow `blow`, `made` so, landed on `target`: the Pilfer powers that apply
+    /// to it (module docs).
     pub(in crate::world) fn pilfer(
         &mut self,
         (attacker, target): (ActorId, ActorId),
-        (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
+        made: Made,
         blow: Blow,
     ) {
         if !blow.strike.is_hit()
             || attacker != self.state.player
-            || kind != AttackKind::Melee
+            || made.kind != AttackKind::Melee
             || attacker == target
         {
             return;
         }
-        for power in self.pilfers_of(with, skills) {
+        for power in self.pilfers_of(made) {
             if !self.state.actors.contains_key(&target) {
                 return;
             }
@@ -51,12 +52,12 @@ impl World {
         }
     }
 
-    /// The Pilfer powers the player's melee blow `with` the off hand's weapon (or not), drawing
-    /// on `skills`, carries: what it wears with the blow's skill, and the weapon's own.
-    fn pilfers_of(&self, with: Option<ObjectId>, skills: AttackSkills) -> Vec<Pilfer> {
+    /// The Pilfer powers the player's melee blow `made` so carries: what it wears with the
+    /// blow's skill, and the weapon's own.
+    fn pilfers_of(&self, made: Made) -> Vec<Pilfer> {
         let content = &self.content;
         let me = self.state.player();
-        let struck = me.struck_with(content, with, skills);
+        let struck = me.struck_with(made.hand);
         let mut powers = Vec::new();
         for (_, item) in me.equipment().items() {
             let unique = (me.inventory.get(item))
@@ -66,7 +67,7 @@ impl World {
                 continue;
             };
             let applies = match p.skill {
-                Some(skill) => skills.skill == Some(skill),
+                Some(skill) => made.skills.skill == Some(skill),
                 None => struck == Some(item),
             };
             if applies {

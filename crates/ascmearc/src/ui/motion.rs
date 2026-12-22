@@ -11,12 +11,13 @@
 
 use super::flinch::{self, Flinch, Look};
 use super::moments::{self, Moment};
+use super::presentation::Beat;
 use super::{camera_origin, map_area};
-use crate::client::watch::{Seen, Tracked};
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::looks::Looks;
+use crate::render::Effects;
 use crate::render::console::Console;
-use crate::render::{Effects, VisualTime};
 use ascmearc_core::perception::{PerceptionView, SeenActor};
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{AttackKind, Event, Pos};
@@ -208,8 +209,6 @@ pub struct Motion {
     /// until when (`None`: nowhere).
     waits: Vec<(ActorId, Option<Pos>, f32)>,
     camera: Option<Ease>,
-    /// The turn whose events started the current slides.
-    turn: Option<u64>,
 }
 
 impl Motion {
@@ -322,22 +321,19 @@ pub(super) fn track(
     game: &Tracked<Game>,
     looks: &Looks,
     console: &Console,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     motion: &mut Motion,
     layout_changed: bool,
-    watch: &mut Seen,
 ) {
-    let run_changed = watch.changed(game.revision());
-    let now = visual.seconds;
-    let animate = effects.motion && !visual.frozen;
+    let now = beat.now;
+    let animate = effects.motion && !beat.frozen;
     let view = game.world.perception();
     let mut snap = !animate || layout_changed;
-    if run_changed {
+    if beat.changed {
         // New input (or anything else that changed the game) completes running motion.
         motion.complete();
-        let turn = game.world.turn();
-        if motion.turn.replace(turn) != Some(turn) {
+        if beat.turned {
             let events = &game.last_outcome.events;
             // A level change, or the player moved farther than a step (a teleport).
             let player = game.world.player_id();
@@ -354,21 +350,13 @@ pub(super) fn track(
                 motion.lunges = lunges(events, &moments, now);
             }
             if effects.motion {
-                // Frozen, the flinches began at visual time 0: the freeze names their moment.
-                let start = if visual.frozen { 0.0 } else { now };
-                motion.flinches = flinch::flinches(events, &moments, start);
+                motion.flinches = flinch::flinches(events, &moments, beat.start);
             }
         }
     }
-    if motion.slides.iter().any(|s| s.is_done(now)) {
-        motion.slides.retain(|s| !s.is_done(now));
-    }
-    if motion.lunges.iter().any(|l| l.is_done(now)) {
-        motion.lunges.retain(|l| !l.is_done(now));
-    }
-    if motion.flinches.iter().any(|f| f.is_done(now)) {
-        motion.flinches.retain(|f| !f.is_done(now));
-    }
+    motion.slides.retain(|s| !s.is_done(now));
+    motion.lunges.retain(|l| !l.is_done(now));
+    motion.flinches.retain(|f| !f.is_done(now));
     if let Some(area) = map_area(console.cols() as i32, console.rows() as i32) {
         let viewer = view.viewer();
         let target = Vec2::new(

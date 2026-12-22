@@ -10,23 +10,23 @@
 //! a creature's `attack` emitters (a spell's sparkle) where its attack lands. Each is a row of
 //! the frame's emitter list ([`emit`]); the engine draws the particles, and none over a cell
 //! that is not visible (the cell mask, `ui/particle_mask.rs`). Remembered cells never glow
-//! or emit. What a missile still in flight lands as neither glows nor emits until it
-//! arrives. Each part runs only with its effect on (sparkles with particles).
+//! or emit. What is not there yet ([`held::Held::things`]) neither glows nor
+//! emits. Each part runs only with its effect on (sparkles with particles).
 
 use super::creature_particles;
 use super::held;
-use super::missiles::Missiles;
 use super::moments;
 use super::motion::Motion;
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::looks::{Looks, ParticleTrigger, Particles, Placement, Source};
+use crate::render::Effects;
 use crate::render::color::LinearRgba;
 use crate::render::grid::MapGrid;
 use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::post::ScreenTints;
 use crate::render::rng::cell_key;
-use crate::render::{Effects, VisualTime};
 use crate::settings::Palette;
 use ascmearc_core::content::{CreatureId, ObjectId, TerrainId};
 use ascmearc_core::perception::{CellView, PerceptionView};
@@ -60,8 +60,6 @@ struct Burst {
 #[derive(Debug, Default)]
 pub struct Bursts {
     list: Vec<Burst>,
-    /// The turn whose events were read last.
-    turn: Option<u64>,
 }
 
 impl Bursts {
@@ -142,31 +140,24 @@ impl Bursts {
 pub(super) fn track(
     game: &Tracked<Game>,
     looks: &Looks,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     bursts: &mut Bursts,
     tints: &mut ScreenTints,
-    watch: &mut Seen,
 ) {
-    let run_changed = watch.changed(game.revision());
-    let now = visual.seconds;
+    let now = beat.now;
     let kinds = &looks.particles;
     // A burst's row is kept until its kind's whole chain has lived out.
     let life = |b: &Burst| {
         (kinds.on(b.source).get(b.emitter)).map_or(0.0, |e| particles::lasts(kinds, e.kind))
     };
-    if bursts.list.iter().any(|b| now - b.start >= life(b)) {
-        bursts.list.retain(|b| now - b.start < life(b));
-    }
-    if !run_changed {
-        return;
-    }
-    let turn = game.world.turn();
-    if bursts.turn.replace(turn) == Some(turn) || !effects.particles {
+    bursts.list.retain(|b| now - b.start < life(b));
+    if !beat.turned || !effects.particles {
         return;
     }
     let view = game.world.perception();
-    let start = if visual.frozen {
+    let turn = game.world.turn();
+    let start = if beat.frozen {
         now - FROZEN_BURST_AGE
     } else {
         now
@@ -175,7 +166,7 @@ pub(super) fn track(
     let moments = moments::moments(looks, events, true);
     for (i, (event, moment)) in events.iter().zip(moments).enumerate() {
         // What waits for its strike does with the `motion` effect alone; frozen, all are in flight.
-        let lands = match effects.motion && !visual.frozen {
+        let lands = match effects.motion && !beat.frozen {
             true => start + moment.lands,
             false => start,
         };
@@ -232,7 +223,7 @@ pub(super) fn track(
             Event::LevelChanged { .. } => {
                 bursts.list.clear();
                 tints.clear();
-                if !visual.frozen && effects.screen_fades {
+                if !beat.frozen && effects.screen_fades {
                     tints.flash(LinearRgba::BLACK, FADE_SECONDS, now);
                 }
             }
@@ -260,50 +251,44 @@ pub(super) fn emit(
     game: &Tracked<Game>,
     grid: &MapGrid,
     motion: &Motion,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     bursts: &Bursts,
-    missiles: &Missiles,
     placer: Placer,
     out: &mut Emitters,
     sources: &mut Sources,
-    watch: &mut Seen,
 ) {
-    let run_changed = watch.changed(game.revision());
     if !effects.particles {
-        // The change just looked at is not read: all of it is when they are on again.
+        // What changes meanwhile is read when they are on again.
         sources.key = None;
         return;
     }
     let view = game.world.perception();
     let size = UVec2::new(grid.console.cols(), grid.console.rows());
-    let view_key = (grid.level_origin, size, placer.palette, grid.held.count());
-    if run_changed || sources.key != Some(view_key) {
+    let held = grid.held.count() + grid.held.things.len();
+    let view_key = (grid.level_origin, size, placer.palette, held);
+    let changed = beat.changed || sources.key.is_none();
+    if changed || sources.key != Some(view_key) {
         sources.key = Some(view_key);
         sources.terrain.clear();
         let shown = |p| !held::waits(&grid.held.cells, p);
         let cells = (grid.level_origin, size);
         terrain_rows(&view, placer, cells, shown, &mut sources.terrain);
-        sources.objects = ambient_objects(&view, placer.kinds(), grid.level_origin, size);
+        sources.objects = ambient_objects(&view, placer.kinds(), grid);
         // What an effect still on its way changes gives off nothing yet.
         (sources.objects).retain(|&(p, _)| shown(p));
     }
     out.extend(&sources.terrain);
 
     let ambient = |(_, e): &(usize, &Placement)| e.on == ParticleTrigger::Ambient;
-    // What lies in sight and gives off particles, once it has landed.
-    let arriving = missiles.arriving(visual.seconds);
     for &(p, object) in &sources.objects {
-        if arriving.contains(&(p, object)) {
-            continue;
-        }
         let placements = placer.kinds().on(Source::Object(object)).iter().enumerate();
         for (i, e) in placements.filter(ambient) {
             let seed = OBJECT_KEY | cell_key(p.x, p.y);
             out.push(placer.row(e, key(seed, i), cell(p)));
         }
     }
-    for (actor, stands) in motion.standing(&view, visual.seconds) {
+    for (actor, stands) in motion.standing(&view, beat.now) {
         let placements = placer.kinds().on(Source::Creature(actor.creature));
         // A creature's particles move with it while it slides: the row carries the move, and
         // the engine eases them along it.
@@ -320,7 +305,7 @@ pub(super) fn emit(
     creature_particles::emit(
         game,
         motion,
-        visual.seconds,
+        (beat.now, changed),
         placer,
         out,
         &mut sources.creatures,
@@ -399,22 +384,22 @@ fn ambient_sources(
     cells
 }
 
-/// Objects in sight among the `size` cells from `origin`, on top of their piles, that have
-/// ambient emitters.
+/// Objects in sight on the `grid`, on top of their piles as it shows them, that have ambient
+/// emitters.
 fn ambient_objects(
     view: &PerceptionView<'_>,
     kinds: &Particles,
-    origin: IVec2,
-    size: UVec2,
+    grid: &MapGrid,
 ) -> Vec<(Pos, ObjectId)> {
     let mut objects = Vec::new();
-    for y in origin.y..origin.y + size.y as i32 {
-        for x in origin.x..origin.x + size.x as i32 {
-            let p = Pos::new(x, y);
+    let origin = grid.level_origin;
+    for y in 0..grid.console.rows() as i32 {
+        for x in 0..grid.console.cols() as i32 {
+            let p = Pos::new(origin.x + x, origin.y + y);
             if !view.sees_objects_at(p) {
                 continue;
             }
-            if let Some(top) = view.objects(p).first()
+            if let Some(top) = grid.held.top(view, p)
                 && (kinds.on(Source::Object(top.object)).iter())
                     .any(|e| e.on == ParticleTrigger::Ambient)
             {
@@ -465,41 +450,13 @@ pub(super) fn byte(v: f32) -> u8 {
     (v.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
-/// Writes the glow of visible terrain into the map grid (after the map is drawn), and of a
-/// glowing object on top of a pile in sight (a burning arrow; not one still `arriving` on
-/// screen). A burning cell is the terrain the fire's clock draws it as (`fire`, `MapKey::fire`).
-pub(super) fn draw_glow(
-    grid: &mut MapGrid,
-    view: &PerceptionView<'_>,
-    arriving: &[(Pos, ObjectId)],
-    fire: &[(Pos, TerrainId)],
-) {
-    let content = view.content();
-    let origin = grid.level_origin;
-    for y in 0..grid.console.rows() as i32 {
-        for x in 0..grid.console.cols() as i32 {
-            let p = Pos::new(origin.x + x, origin.y + y);
-            let CellView::Visible(t) = view.cell(p) else {
-                continue;
-            };
-            let def = content.terrain(super::shown_terrain(fire, p).unwrap_or(t));
-            // An object lying on glowing terrain hides its glyph; it glows if it glows itself.
-            let glow = match view.objects(p).first() {
-                Some(top) if !arriving.contains(&(p, top.object)) => {
-                    content.object(top.object).glow
-                }
-                Some(_) => 0.0,
-                None => def.glow,
-            };
-            grid.console.set_glow(x, y, byte(glow));
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::render::VisualTime;
     use crate::test_support::LOOKS;
+    use crate::ui::presentation::LastBeat;
+    use crate::ui::{AnimTable, MapKey, draw_map};
     use ascmearc_core::content::Content;
     use ascmearc_core::{Action, Dir, World};
     use std::sync::Arc;
@@ -531,7 +488,17 @@ mod tests {
         let world = room();
         let view = world.perception();
         let mut grid = grid_for(&world);
-        draw_glow(&mut grid, &view, &[], &[]);
+        let key = MapKey {
+            glow: true,
+            ..MapKey::default()
+        };
+        let anims = AnimTable::new(
+            (view.content(), &LOOKS.anims),
+            |_| 0,
+            true,
+            Default::default(),
+        );
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, false);
         let glow = |x: i32, y: i32| grid.console.glow()[(y * 9 + x) as usize];
         assert!(glow(2, 2) > 0, "the visible brazier");
         assert_eq!(glow(6, 2), 0, "the brazier behind the closed door");
@@ -667,40 +634,44 @@ mod tests {
     fn particles_switched_on_again_come_from_what_is_in_sight_now() {
         let mut game = Tracked::new(Game::from_world(room(), "effects-1".into()));
         let grid = grid_for(&game.world);
-        let placed = |game: &Tracked<Game>, particles, sources: &mut Sources, watch: &mut Seen| {
-            let effects = Effects {
-                particles,
-                ..crate::settings::Settings::default().effective_effects(false)
+        let placed =
+            |game: &Tracked<Game>, particles, sources: &mut Sources, last: &mut LastBeat| {
+                let effects = Effects {
+                    particles,
+                    ..crate::settings::Settings::default().effective_effects(false)
+                };
+                let placer = Placer {
+                    looks: &LOOKS,
+                    palette: Palette::Default,
+                };
+                let mut out = Emitters::default();
+                emit(
+                    game,
+                    &grid,
+                    &Motion::default(),
+                    &last.beat(game, &VisualTime::default()),
+                    &effects,
+                    &Bursts::default(),
+                    placer,
+                    &mut out,
+                    sources,
+                );
+                out
             };
-            let placer = Placer {
-                looks: &LOOKS,
-                palette: Palette::Default,
-            };
-            let mut out = Emitters::default();
-            emit(
-                game,
-                &grid,
-                &Motion::default(),
-                &VisualTime::default(),
-                &effects,
-                &Bursts::default(),
-                &Missiles::default(),
-                placer,
-                &mut out,
-                sources,
-                watch,
-            );
-            out
-        };
-        let (mut sources, mut watch) = (Sources::default(), Seen::default());
-        let before = placed(&game, true, &mut sources, &mut watch);
+        let (mut sources, mut last) = (Sources::default(), LastBeat::default());
+        let before = placed(&game, true, &mut sources, &mut last);
         // Through the door, the brazier behind it in sight.
         for step in [Action::Move(Dir::N), Action::Open(Dir::E)] {
             game.world.apply(&step);
         }
-        placed(&game, false, &mut sources, &mut watch);
-        let after = placed(&game, true, &mut sources, &mut watch);
-        let fresh = placed(&game, true, &mut Sources::default(), &mut Seen::default());
+        placed(&game, false, &mut sources, &mut last);
+        let after = placed(&game, true, &mut sources, &mut last);
+        let fresh = placed(
+            &game,
+            true,
+            &mut Sources::default(),
+            &mut LastBeat::default(),
+        );
         assert_ne!(before, fresh, "another brazier in sight");
         assert_eq!(after, fresh);
     }

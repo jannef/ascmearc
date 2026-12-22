@@ -150,6 +150,8 @@ What is redrawn or uploaded only on a change learns of it from
 - **A reader looks once each time it runs, first thing**, before any early return.
 - **A reader keeps one `Seen` for each piece it watches**, a field of its own state.
 - **A step that runs only while there is a run looks only then**.
+- **The map's steps do not watch the run**: `present` looks once a frame and hands each its
+  `Beat` (`crates/ascmearc/src/ui/presentation.rs`).
 - **Assign through the tracker**: `**settings = new` keeps the piece; `*settings = new.into()`
   makes another.
 - **`Tracked` has no `Clone` and no `PartialEq`**, on purpose.

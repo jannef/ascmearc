@@ -4,10 +4,9 @@
 //! texture or two.
 //!
 //! **A free glyph is one instance** ([`GlyphInstance`]): its quad's corners and turn, and what
-//! it draws; the host makes the four corners. **A glow is a quad of four vertices**
-//! ([`GlowVertex`]), its corners clockwise from the top left (y down), drawn as the triangles
-//! `0 1 2` and `0 2 3`; the host makes the indices. Both are drawn in list order, later over
-//! earlier. An empty list draws nothing.
+//! it draws. **So is a glow** ([`GlowInstance`]): its glyph's centre, and how it glows. The host
+//! makes the four corners. Both are drawn in list order, later over earlier. An empty list draws
+//! nothing.
 //!
 //! As in [`layers`](super::layers), what changes rarely is an `Option`, sent only when it
 //! changed.
@@ -228,39 +227,32 @@ pub struct FreeGlyphParams {
     pub air_color: [f32; 3],
 }
 
-/// The glow layer, drawn twice from the same quads: under the free glyphs (the halos) and over
-/// them (the glints on the glyphs). The shader tells the two by a number the host sets; the
-/// frame says nothing of it.
+/// The glow layer, drawn twice from the same instances: under the free glyphs (the halos) and
+/// over them (the glints on the glyphs).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Glow {
     pub params: GlowParams,
-    /// The glows' quads, when they changed.
-    pub vertices: Option<Vec<GlowVertex>>,
+    /// The glows, when they changed.
+    pub instances: Option<Vec<GlowInstance>>,
     /// The glowing glyphs' atlas, when it changed.
     pub atlas: Option<GlowAtlas>,
 }
 
-/// The glyph slot that means none (in [`GlowVertex::glyph`]).
-pub const NO_GLYPH: u32 = 255;
-
-/// One corner of a glow's quad: a glyph's square. Every corner of a quad carries the same
-/// values but for its position.
+/// One glowing glyph: a quad about its square.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct GlowVertex {
-    /// Framebuffer position.
-    pub position: [f32; 2],
-    /// The corner from the glyph's centre, in pixels.
-    pub local: [f32; 2],
+pub struct GlowInstance {
+    /// The glyph's centre, in framebuffer pixels.
+    pub center: [f32; 2],
     /// The map cell at the centre, the darkening (1 none), and whether the glow is an own halo
     /// (1: about the glyph's ink only, no glints; 0: a glow with glints).
     pub cell: [f32; 4],
     /// The glow's colour, linear RGB, and its strength.
     pub color: [f32; 4],
-    /// The glyph's slot in [`Glow::atlas`] ([`NO_GLYPH`]: none) and a seed for its glints'
-    /// beats as one number, `slot << 16 | seed`. Nothing in a vertex changes with the time
-    /// ([`GlowParams::time`]), so unchanged glows are not sent again.
-    pub glyph: f32,
+    /// The glyph's slot in [`Glow::atlas`] and a seed for its glints' beats: `slot << 16 | seed`.
+    /// Nothing in an instance changes with the time ([`GlowParams::time`]), so unchanged glows
+    /// are not sent again.
+    pub glyph: u32,
 }
 
 /// The glow shader's parameters (its uniform).

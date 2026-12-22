@@ -175,8 +175,9 @@ One line each of what a new one must keep; the module docs list the steps.
 - **Voronoi** (`mapgen/voronoi/`): replaces rooms, dungeon by dungeon. **Placing stairs is never
   its job** (the owner): the branch gives each floor its stairs (`mapgen/stairs.rs`), the same cell
   on both floors a stair joins. The priority is stairs, then hand-made rooms, then ordinary ones: a
-  hand-made room the level names always stands, and only ordinary rooms shrink or drop. It is made to need no second attempt, and its tests fail on one. A dungeon's look is its
-  numbers in `[voronoi]`; no code asks which dungeon it is.
+  hand-made room the level names always stands, and only ordinary rooms shrink or drop. It is made
+  to need no second attempt, and its tests fail on one. A dungeon's look is its numbers in
+  `[voronoi]`; no code asks which dungeon it is.
 - **Caves** (`mapgen/caves.rs`): automata or branching growth (`mapgen/growth.rs`, exactly one
   draw a cell added, no rejection loop). Only caves draw an outline; the ring outline was
   removed (the owner, 2026-12-07, #3261). `growth = "regions"` (`mapgen/voronoi/caves.rs`) replaces

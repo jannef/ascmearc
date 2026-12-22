@@ -23,6 +23,8 @@ use crate::mapgen::Shape;
 use crate::msg;
 use crate::object::Stack;
 use crate::world::creatures::spawn::Spawner;
+use crate::world::fixtures::graves::bury;
+use crate::world::fixtures::graveyard::name_statues;
 use crate::world::people::talk::Refusal;
 use crate::world::{
     Actor, ActorId, ActorKind, LevelState, Patrol, Shop, Spent, World, WorldError, WorldState,
@@ -676,11 +678,8 @@ pub(in crate::world) fn instantiate_level(
     template: &LevelTemplate,
 ) {
     let id = template.id.as_str();
-    let level = made_level(state, content, template);
+    let level = made_place(state, content, template, Pos::new(0, 0));
     state.insert_level(level);
-    state.endless.made(content, id);
-    crate::world::fixtures::graveyard::name_statues(state, content, id);
-    crate::world::fixtures::graves::bury(state, content, id);
     // The hidden locations revealed before the level was made.
     super::reveal::apply_revealed(state, content, lights, id);
     // Under the open sky its water has frozen and thawed with the weather of the last weeks.
@@ -696,11 +695,14 @@ pub(in crate::world) fn instantiate_level(
 
 /// The runtime state of the level `template` makes, not yet in the run: its things (its food
 /// made now, its wands' rungs drawn), its shops kept by the keepers to be made next
-/// ([`make_creatures`], the next actor ids in its creatures' order), and its spawner.
-pub(in crate::world) fn made_level(
+/// ([`make_creatures`], the next actor ids in its creatures' order), its spawner, its statues
+/// named, and the dead laid in it, the level's top-left cell at `at` (a hand-made one's in its
+/// square of the surface).
+pub(in crate::world) fn made_place(
     state: &mut WorldState,
     content: &Content,
     template: &LevelTemplate,
+    at: Pos,
 ) -> LevelState {
     let id = template.id.as_str();
     let seed = state.level_seed(content, id);
@@ -741,6 +743,11 @@ pub(in crate::world) fn made_level(
         let spawner = Spawner::new(seed, id, state.time, spawning.every, walkable);
         level.record.spawner = Some(Box::new(spawner));
     }
+    // Counted before its statues are named: their names draw from the seed the count gives.
+    state.endless.made(content, id);
+    let seed = state.level_seed(content, id);
+    name_statues(&mut level, &state.graveyard, (id, seed));
+    bury(&mut level, &state.graveyard, content, (id, at));
     level
 }
 

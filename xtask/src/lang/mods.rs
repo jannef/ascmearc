@@ -1,4 +1,4 @@
-//! The mods' language files (`docs/dev/mods.md` "Text mods and saves"): each mod's `lang/` laid
+//! The mods' language files (`docs/dev/mods.md` "Presentation and saves"): each mod's `lang/` laid
 //! over the game's as the game lays it (a file that merges by id read after the game's, its
 //! entries replacing the same ids; any other replacing the game's whole), checked like the
 //! game's, and reported only where it adds to the game's own report, under the mod's folder.
