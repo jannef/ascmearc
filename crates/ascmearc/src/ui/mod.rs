@@ -921,37 +921,8 @@ fn draw_messages(
 ) {
     // A prompt's room: the message line between its margins.
     let room = console.cols() as i32 - 2;
-    if let InputMode::Direction(command) = mode {
-        let prompt = match command {
-            KeyCommand::UseTool => T::DIG_WAY,
-            KeyCommand::Chat => T::TALK_WAY,
-            KeyCommand::RunPrefix => T::RUN_WAY,
-            _ => T::WAY,
-        };
-        console.print_in(1, 0, &ui(prompt), ACCENT, room);
-        return;
-    }
-    if let InputMode::Ability(ability) = mode {
-        let prompt = match ability {
-            Ability::Disarm => ui(T::DISARM_WAY),
-            Ability::Listen => ui(T::LISTEN_DOOR),
-            Ability::Wedge => ui(T::WEDGE_DOOR),
-            // Two kept beasts beside: which is tended, or the player (`input.rs::tend_way`).
-            Ability::Heal => match bindings.key_name(KeyCommand::Wait) {
-                Some(key) => ui_with(T::TEND_WAY, &[("own", Arg::text(key))]),
-                None => ui(T::TEND_WAY_ESC),
-            },
-            _ => ui(T::WAY),
-        };
-        console.print_in(1, 0, &prompt, ACCENT, room);
-        return;
-    }
-    if let InputMode::GiveWay(_) = mode {
-        console.print_in(1, 0, &ui(T::GIVE_WAY), ACCENT, room);
-        return;
-    }
-    if let InputMode::RigWay(_) = mode {
-        console.print_in(1, 0, &ui(T::RIG_WAY), ACCENT, room);
+    if let InputMode::Way(ask) = mode {
+        console.print_in(1, 0, &ask.prompt(bindings), ACCENT, room);
         return;
     }
     if mode == InputMode::Rest {

@@ -64,7 +64,7 @@ pub struct DialogueScreen {
 impl DialogueScreen {
     /// The screen for `talk` (the run's last conversation, if any) as the player perceives the
     /// run: the speaker must be in view, next to them.
-    pub fn new(talk: Option<&Conversation>, view: Option<&PerceptionView<'_>>) -> Self {
+    pub fn new(talk: Option<&Conversation>, view: &PerceptionView<'_>) -> Self {
         let nobody = || Self {
             with: None,
             name: String::new(),
@@ -78,7 +78,7 @@ impl DialogueScreen {
             selected: 0,
             scroll: Scroll::default(),
         };
-        let (Some(talk), Some(view)) = (talk, view) else {
+        let Some(talk) = talk else {
             return nobody();
         };
         let Some(actor) = view.actors().iter().find(|a| a.id == talk.with) else {
@@ -151,7 +151,7 @@ impl DialogueScreen {
             self.gold = view.own_gold();
             return;
         };
-        let fresh = Self::new(Some(talk), Some(view));
+        let fresh = Self::new(Some(talk), view);
         let selected = match fresh.topics == self.topics {
             true => self.selected,
             false => fresh.selected,
@@ -392,7 +392,7 @@ mod tests {
     fn it_shows_who_talks_what_they_said_and_the_topics() {
         let (world, outcome) = at_the_hermit();
         let view = world.perception();
-        let screen = DialogueScreen::new(last_talk(&outcome), Some(&view));
+        let screen = DialogueScreen::new(last_talk(&outcome), &view);
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console);
@@ -418,7 +418,7 @@ mod tests {
             items: None,
             ware: None,
         });
-        let screen = DialogueScreen::new(Some(&talk), Some(&view));
+        let screen = DialogueScreen::new(&talk, &view);
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console);
@@ -436,7 +436,7 @@ mod tests {
         let view = world.perception();
         let mut talk = last_talk(&outcome).expect("talked").clone();
         talk.topics = vec![talk.topics[0].clone(); 11];
-        let screen = DialogueScreen::new(Some(&talk), Some(&view));
+        let screen = DialogueScreen::new(&talk, &view);
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console);
@@ -464,7 +464,7 @@ mod tests {
             items: Some(3),
             ware: None,
         });
-        let mut screen = DialogueScreen::new(Some(&talk), Some(&view));
+        let mut screen = DialogueScreen::new(&talk, &view);
         let mut console = Console::default();
         console.resize(80, 30);
         let bindings = Bindings::default();
@@ -497,7 +497,7 @@ mod tests {
             items: Some(items),
             ware: None,
         });
-        let mut screen = DialogueScreen::new(Some(&talk), Some(&view));
+        let mut screen = DialogueScreen::new(&talk, &view);
         screen.gold = gold;
         let mut console = Console::default();
         console.resize(80, 30);
@@ -544,7 +544,7 @@ mod tests {
             items: Some(2),
             ware: None,
         });
-        let mut screen = DialogueScreen::new(Some(&talk), Some(&view));
+        let mut screen = DialogueScreen::new(&talk, &view);
         screen.gold = 1200;
         // The hermit sells no decursing: say the topic is one, as a temple's is.
         if let Some(last) = screen.per_cursed.last_mut() {
@@ -576,7 +576,7 @@ mod tests {
                  35% faster",
             )),
         });
-        let mut screen = DialogueScreen::new(Some(&talk), Some(&view));
+        let mut screen = DialogueScreen::new(&talk, &view);
         screen.gold = gold;
         let mut console = Console::default();
         console.resize(80, 30);
@@ -616,7 +616,7 @@ mod tests {
     fn numbers_and_enter_ask_arrows_choose_and_esc_leaves() {
         let (world, outcome) = at_the_hermit();
         let view = world.perception();
-        let mut screen = DialogueScreen::new(last_talk(&outcome), Some(&view));
+        let mut screen = DialogueScreen::new(last_talk(&outcome), &view);
         let bindings = Bindings::default();
         let ask = |topic: &str| {
             ScreenAction::Act(Action::Ask {
@@ -660,7 +660,7 @@ mod tests {
             topic: "water".into(),
         });
         let view = world.perception();
-        let screen = DialogueScreen::new(last_talk(&outcome), Some(&view));
+        let screen = DialogueScreen::new(last_talk(&outcome), &view);
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console);
@@ -674,7 +674,7 @@ mod tests {
 
     #[test]
     fn without_a_conversation_there_is_no_one_to_talk_to() {
-        let mut screen = DialogueScreen::new(None, None);
+        let mut screen = DialogueScreen::new(None, &at_the_hermit().0.perception());
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console);

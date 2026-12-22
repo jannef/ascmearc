@@ -26,6 +26,7 @@ mod dev;
 mod play;
 mod prompts;
 
+pub use self::prompts::Ask;
 use crate::audio::Ui;
 use crate::cli::Args;
 use crate::client::queue::Queue;
@@ -38,8 +39,7 @@ pub use crate::settings::bindings::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::fixed::{self, AimKey};
 use crate::settings::mods::{self, Mods};
 use crate::ui::step_dialogs::{
-    burst_dialog, carried_out_dialog, rite_dialog, sale_dialog, step_dialog, step_screen,
-    treat_dialog,
+    burst_dialog, carried_out_dialog, rite_dialog, sale_dialog, step_asks, treat_dialog,
 };
 use crate::ui::{
     Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
@@ -47,7 +47,6 @@ use crate::ui::{
 };
 use ascmearc_core::ability::{self, Ability};
 use ascmearc_core::beside::{Beside, Way};
-use ascmearc_core::content::RigId;
 use ascmearc_core::item_list::ItemList;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::{Action, Dir, Pos};
@@ -66,16 +65,8 @@ pub fn dev_keys(args: &Args) -> bool {
 pub enum InputMode {
     #[default]
     Normal,
-    /// Waiting for a direction for `Open`, `Close`, `Kick`, `UseTool`, `Chat`, or `RunPrefix`.
-    Direction(KeyCommand),
-    /// Waiting for a direction to use an ability in (one whose [`ability::Aim`] is a direction:
-    /// picking a lock).
-    Ability(Ability),
-    /// Waiting for the way to the kept beast this stack goes on: Give, with more than one beside
-    /// the player (the owner; [`PerceptionView::kept_beside`]).
-    GiveWay(usize),
-    /// Waiting for the way to rig this trap on: Rig a trap, after the rig list.
-    RigWay(RigId),
+    /// Waiting for a direction.
+    Way(Ask),
     /// Asking how long to rest ([`REST`](crate::settings::fixed::REST)).
     Rest,
     /// Look mode: a cursor at this level position.
@@ -146,14 +137,12 @@ impl Held {
 type Pressed = (InputMode, Option<ScreenAction>);
 
 /// Whether `action` would ask first from where the player stands in `view`: a step or a run's
-/// first step a dialog ([`step_dialog`]) or a screen ([`step_screen`]), anything else a debtor's
-/// question ([`carried_out_dialog`]). An action queued behind another in one frame was asked
+/// first step what [`step_asks`] says, anything else a debtor's question
+/// ([`carried_out_dialog`]). An action queued behind another in one frame was asked
 /// about from the state before (`game::apply_queued`).
 pub(crate) fn asks_first(view: &PerceptionView<'_>, action: &Action) -> bool {
     match action {
-        Action::Move(dir) | Action::Run(dir) => {
-            step_dialog(view, *dir).is_some() || step_screen(view, *dir).is_some()
-        }
+        Action::Move(dir) | Action::Run(dir) => step_asks(view, *dir).is_some(),
         _ => view.owed_if_done(action).is_some(),
     }
 }
@@ -364,10 +353,7 @@ impl Gameplay<'_> {
             }
             InputMode::Aim(aim) => self.aiming(aim, command)?,
             InputMode::Look(at) => (self.looking(at, command)?, None),
-            InputMode::Ability(ability) => self.ability_way(ability, command)?,
-            InputMode::GiveWay(item) => (self.give_way(item, command), None),
-            InputMode::RigWay(rig) => (self.rig_way(rig, command)?, None),
-            InputMode::Direction(cmd) => self.direction(cmd, command)?,
+            InputMode::Way(ask) => self.way(ask, command)?,
             // Any other command (Esc, or `R` again) cancels the rest prompt.
             InputMode::Rest => (InputMode::Normal, None),
         };
@@ -400,14 +386,14 @@ impl Gameplay<'_> {
         if let (Action::Give { item, ally: None }, Some(game)) = (&action, &self.game)
             && game.world.perception().kept_beside().len() > 1
         {
-            **self.mode = InputMode::GiveWay(*item);
+            **self.mode = InputMode::Way(Ask::Give(*item));
             return None;
         }
         // The rig is chosen (Rig a trap's list): the way is asked next.
         if let (Action::Rig { rig, dir: None }, Some(game)) = (&action, &self.game)
             && let Some(rig) = game.world.content().rigs().id(rig)
         {
-            **self.mode = InputMode::RigWay(rig);
+            **self.mode = InputMode::Way(Ask::Rig(rig));
             return None;
         }
         self.actions.write(PlayerAction(action));
@@ -442,7 +428,7 @@ impl Gameplay<'_> {
         let content = game.world.content().clone();
         match (usable, ability.aim(&content)) {
             (true, ability::Aim::Direction) => {
-                **self.mode = self.beside(Beside::Use(ability), InputMode::Ability(ability));
+                **self.mode = self.beside(Beside::Use(ability));
             }
             (true, ability::Aim::Cell | ability::Aim::Corpse) => {
                 self.aim(AimKind::Ability(ability));
@@ -477,7 +463,7 @@ impl Gameplay<'_> {
                 // Two kept beasts beside the player (a companion and a familiar), one of them in
                 // need: which is asked first, by the way to it (the owner).
                 if ability == Ability::Heal && tend_way(view.kept_beside(), &ailments) {
-                    **self.mode = InputMode::Ability(Ability::Heal);
+                    **self.mode = InputMode::Way(Ask::Tend);
                     return None;
                 }
                 if ailments.len() > 1 {
@@ -506,15 +492,15 @@ impl Gameplay<'_> {
     /// A command or an ability that acts on something beside the player (
     /// [`ascmearc_core::beside`]): with nothing there, its action toward a blank way, so the
     /// rules say why, taking no time; with one thing, its action toward it at once; with
-    /// several, `ask` (the mode to return). Kick never comes here.
-    fn beside(&mut self, what: Beside, ask: InputMode) -> InputMode {
+    /// several, the mode that asks which way. Kick never comes here.
+    fn beside(&mut self, what: Beside) -> InputMode {
         let Some(game) = &self.game else {
             return InputMode::Normal;
         };
         let view = game.world.perception();
         let dir = match view.way(what) {
             Some(Way::Refuse(dir) | Way::Act(dir)) => dir,
-            Some(Way::Ask) | None => return ask,
+            Some(Way::Ask) | None => return InputMode::Way(Ask::Beside(what)),
         };
         if let Some(action) = what.action(game.world.content(), dir) {
             self.actions.write(PlayerAction(action));
@@ -664,13 +650,7 @@ fn command_in(
     let own = match mode {
         InputMode::Aim(_) => Some(Context::Aim),
         InputMode::More(_) => Some(Context::More),
-        InputMode::Rest
-        | InputMode::Normal
-        | InputMode::Direction(_)
-        | InputMode::Ability(_)
-        | InputMode::GiveWay(_)
-        | InputMode::RigWay(_)
-        | InputMode::Look(_) => None,
+        InputMode::Rest | InputMode::Normal | InputMode::Way(_) | InputMode::Look(_) => None,
     };
     (own.and_then(|context| bindings.lookup_in(context, key, mods)))
         .or_else(|| bindings.lookup(key, mods))

@@ -58,14 +58,7 @@ pub struct ProfessionScreen {
 impl ProfessionScreen {
     /// The list of profession `skill`, read from the player's perception (`None` outside a
     /// run: empty); `skill` `None` is the first profession there is (`--screen profession`).
-    pub fn new(view: Option<&PerceptionView<'_>>, skill: Option<SkillId>) -> Self {
-        let Some(view) = view else {
-            return Self {
-                skill,
-                title: String::new(),
-                recipes: PagedList::empty(),
-            };
-        };
+    pub fn new(view: &PerceptionView<'_>, skill: Option<SkillId>) -> Self {
         let content = view.content();
         // `--screen profession`: the first profession the player sees recipes of (Jewelcraft's
         // are the trained's alone), else the first.
@@ -236,7 +229,7 @@ mod tests {
         let metal = content.skill_id("metalcraft").expect("metalcraft");
         let wood = content.skill_id("woodcraft").expect("woodcraft");
         // Beside the forge's anvil: Temper opens its list over the screen.
-        let mut screen = ProfessionScreen::new(Some(&world.perception()), Some(metal));
+        let mut screen = ProfessionScreen::new(&world.perception(), Some(metal));
         screen.fit(100, 60);
         let press = |c| Press::typed(c);
         assert_eq!(
@@ -245,7 +238,7 @@ mod tests {
         );
         // Woodcraft's rows: the built-in Whittle first, then the hand-made weapons and the
         // missiles; all greyed without a knife.
-        let mut screen = ProfessionScreen::new(Some(&world.perception()), Some(wood));
+        let mut screen = ProfessionScreen::new(&world.perception(), Some(wood));
         screen.fit(100, 60);
         let names: Vec<&str> = screen.recipes.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names[..2], ["Whittle", "Club"]);
@@ -258,7 +251,7 @@ mod tests {
         assert_eq!(screen.handle(&press('a')), ScreenAction::Stay);
         // The first profession with no skill named, and nothing outside a run.
         assert_eq!(
-            ProfessionScreen::new(Some(&world.perception()), None).skill(),
+            ProfessionScreen::new(&world.perception(), None).skill(),
             Some(metal)
         );
         assert!(ProfessionScreen::new(None, None).recipes.is_empty());

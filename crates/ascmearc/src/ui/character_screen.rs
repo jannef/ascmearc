@@ -127,7 +127,7 @@ pub struct CharacterScreen {
     resistances: Vec<(ResistanceWord, String)>,
     weight: Weight,
     /// What they carry against what they can; `None` outside a run.
-    load: Option<Load>,
+    load: Load,
     /// Character level and experience.
     progress: Progress,
     /// Hit points left and the most.
@@ -202,45 +202,8 @@ fn value_max(value: impl Into<i64>, max: impl Into<i64>) -> [(&'static str, Arg)
 }
 
 impl CharacterScreen {
-    /// The screen for what the player perceives of themselves (`None` outside a run: average
-    /// scores and no weight).
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
-        let Some(view) = view else {
-            return Self {
-                name: ui(T::YOU),
-                identity: Vec::new(),
-                birth: Vec::new(),
-                stars: Vec::new(),
-                kept: Vec::new(),
-                scores: PerStat::splat(ascmearc_core::stats::AVERAGE),
-                base: PerStat::splat(ascmearc_core::stats::AVERAGE),
-                conditions: Vec::new(),
-                diseases: Vec::new(),
-                resistances: Vec::new(),
-                weight: Weight::default(),
-                load: None,
-                progress: Progress {
-                    level: 1,
-                    xp: 0,
-                    next: None,
-                },
-                hp: (0, 0),
-                shield: None,
-                mana: (0, 0),
-                defence: ascmearc_core::combat::BASE_DEFENCE,
-                protection: 0,
-                stance: ui(T::STANCE_NEUTRAL),
-                resources: Vec::new(),
-                talents: 0,
-                alignment: None,
-                faith: None,
-                standing: None,
-                oath_kills: None,
-                guilds: Vec::new(),
-                attacks: Vec::new(),
-                scroll: Scroll::default(),
-            };
-        };
+    /// The screen for what the player perceives of themselves.
+    pub fn new(view: &PerceptionView<'_>) -> Self {
         let content = view.content();
         // The character's name, as typed, with a lucky day's title; without a character, what
         // the player is called.
@@ -308,7 +271,7 @@ impl CharacterScreen {
                 .collect(),
             resistances: resistance_rows(view),
             weight: view.own_weight(),
-            load: Some(view.own_load()),
+            load: view.own_load(),
             progress: view.own_experience(),
             hp: view.own_hp(),
             shield: view.own_shield(),
@@ -474,7 +437,7 @@ impl CharacterScreen {
             0 => 0,
             n => (n + birth.len() + stars.len()) as i32 + self.kept.len() as i32 + 1,
         };
-        let thresholds = (self.load.as_ref()).map_or(Vec::new(), |l| thresholds(l, width));
+        let thresholds = thresholds(&self.load, width);
         let two = width >= SIDE_X + SIDE_W;
         let side_x = if two { SIDE_X } else { 4 };
         let (mut side, faith_lines) = self.side_rows(width - side_x - NAME_W);
@@ -644,7 +607,7 @@ impl CharacterScreen {
             let w = &self.weight;
             // `Carrying 28.4 kg (burdened)`: the burden is named when there is one; the body's own
             // weight never (its words are the birth line's).
-            let burden = (self.load.map(|l| l.burden())).filter(|b| *b != Burden::Unburdened);
+            let burden = Some(self.load.burden()).filter(|b| *b != Burden::Unburdened);
             let weight = match (w.carried, burden) {
                 (0, _) => ui(T::WEIGHT_NOTHING),
                 (carried, burden) => {
@@ -800,7 +763,7 @@ mod tests {
     }
 
     fn drawn(world: &World, cols: u32, rows: u32) -> Vec<String> {
-        let screen = CharacterScreen::new(Some(&world.perception()));
+        let screen = CharacterScreen::new(&world.perception());
         let mut console = Console::default();
         console.resize(cols, rows);
         screen.draw(&mut console, &Bindings::default());
@@ -883,7 +846,7 @@ mod tests {
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }
-        let screen = CharacterScreen::new(Some(&world.perception()));
+        let screen = CharacterScreen::new(&world.perception());
         let mut console = Console::default();
         console.resize(80, 33);
         screen.draw(&mut console, &Bindings::default());
@@ -984,7 +947,7 @@ mod tests {
             assert!(joined.contains(expected), "{expected:?} in\n{joined}");
         }
         // The lowered scores in their own color.
-        let screen = CharacterScreen::new(Some(&world.perception()));
+        let screen = CharacterScreen::new(&world.perception());
         let mut console = Console::default();
         console.resize(80, 30);
         screen.draw(&mut console, &Bindings::default());
@@ -1075,7 +1038,7 @@ mod tests {
         let world = crate::ui::hoard();
         let content = world.content();
         let named = |id: &str| heal::phrase(content, content.disease_id(id).expect(id));
-        let mut screen = CharacterScreen::new(Some(&world.perception()));
+        let mut screen = CharacterScreen::new(&world.perception());
         for (ids, shown) in [
             (&["filth_fever"][..], "Filth fever"),
             (&["the_shakes"][..], "The shakes"),
@@ -1171,7 +1134,7 @@ mod tests {
     #[test]
     fn closes_on_its_key_esc_or_enter() {
         let b = Bindings::default();
-        let mut screen = CharacterScreen::new(None);
+        let mut screen = CharacterScreen::new(&showcase().perception());
         assert_eq!(screen.handle(&Press::typed('a'), &b), ScreenAction::Stay);
         assert_eq!(
             screen.handle(&Press::nav(Nav::Down), &b),
@@ -1207,9 +1170,5 @@ mod tests {
             let text = drawn(&world, cols, rows);
             assert_eq!(text.len(), rows as usize);
         }
-        let screen = CharacterScreen::new(None);
-        let mut console = Console::default();
-        console.resize(40, 12);
-        screen.draw(&mut console, &Bindings::default());
     }
 }

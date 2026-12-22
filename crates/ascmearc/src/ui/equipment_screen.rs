@@ -133,9 +133,8 @@ pub struct EquipmentScreen {
 }
 
 impl EquipmentScreen {
-    /// The screen for what the player perceives of themselves (`None` outside a run: empty
-    /// slots, if any).
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
+    /// The screen for what the player perceives of themselves.
+    pub fn new(view: &PerceptionView<'_>) -> Self {
         let mut screen = Self {
             rows: Vec::new(),
             cursor: 0,
@@ -143,9 +142,7 @@ impl EquipmentScreen {
             totals: (0, 0),
             scroll: Scroll::default(),
         };
-        if let Some(view) = view {
-            screen.refresh(view);
-        }
+        screen.refresh(view);
         screen
     }
 
@@ -323,7 +320,7 @@ struct Choice {
 /// Choosing what goes in one slot, opened from the equipment screen.
 #[derive(Debug)]
 pub struct ItemScreen {
-    /// The slot's id (for the action) and name (the title; `slot:<id>`, nothing outside a run).
+    /// The slot's id (for the action) and name (the title; `slot:<id>`, nothing for one content lacks).
     slot: String,
     name: Arg,
     /// How the slot is used: what putting on and taking off are called there (`verbs`).
@@ -339,9 +336,9 @@ pub struct ItemScreen {
 }
 
 impl ItemScreen {
-    /// The choice for `slot`: what the player carries that fits it (`None` outside a run, or a
-    /// slot content does not have: nothing).
-    pub fn new(view: Option<&PerceptionView<'_>>, slot: SlotId) -> Self {
+    /// The choice for `slot`: what the player carries that fits it (nothing for a slot content does
+    /// not have).
+    pub fn new(view: &PerceptionView<'_>, slot: SlotId) -> Self {
         let mut screen = Self {
             slot: String::new(),
             name: Arg::text(""),
@@ -350,7 +347,6 @@ impl ItemScreen {
             rows: 0,
             barred: None,
         };
-        let Some(view) = view else { return screen };
         let content = view.content();
         // The slots, and the equipment screen's totals line.
         screen.rows = view.own_slots().len() + 1;
@@ -519,7 +515,7 @@ mod tests {
             slot: "main_hand".into(),
             item: 1,
         });
-        let screen = EquipmentScreen::new(Some(&world.perception()));
+        let screen = EquipmentScreen::new(&world.perception());
         let text = drawn(|c| screen.draw(c));
         assert!(row(&text, " Equipment ").contains('─'));
         assert!(row(&text, "a  Head").contains("[ an iron helm"));
@@ -544,7 +540,7 @@ mod tests {
     fn a_slot_letter_opens_its_choice_and_esc_closes() {
         let world = armed();
         let b = Bindings::default();
-        let mut screen = EquipmentScreen::new(Some(&world.perception()));
+        let mut screen = EquipmentScreen::new(&world.perception());
         // `e` is the main hand's letter here, not the screen's key.
         let e = Press {
             binding: KeyBinding::from_text("e"),
@@ -574,7 +570,7 @@ mod tests {
         let mut world = armed();
         let content = world.content().clone();
         let body = content.slot_id("body").expect("body");
-        let mut screen = ItemScreen::new(Some(&world.perception()), body);
+        let mut screen = ItemScreen::new(&world.perception(), body);
         // Only the chain mail shirt (inventory position 4) fits the body; it goes on with its
         // letter on the page, `a`.
         assert_eq!(screen.choices.len(), 1);
@@ -589,7 +585,7 @@ mod tests {
         );
         world.apply(&wear);
         // Now it is there: choosing it takes it off.
-        let mut screen = ItemScreen::new(Some(&world.perception()), body);
+        let mut screen = ItemScreen::new(&world.perception(), body);
         let text = drawn(|c| screen.draw(c));
         assert!(
             row(&text, "a - [ a chain mail shirt (Dv +2, Pv 3) (being worn)").contains("11 kg")
@@ -605,7 +601,7 @@ mod tests {
         // The hands: a weapon fits the main hand, the shield either hand (two-shield
         // fighting).
         let main = content.slot_id("main_hand").expect("main hand");
-        let screen = ItemScreen::new(Some(&world.perception()), main);
+        let screen = ItemScreen::new(&world.perception(), main);
         let names: Vec<&str> = (screen.choices.iter())
             .map(|c| c.shown.name.as_str())
             .collect();
@@ -613,7 +609,7 @@ mod tests {
         assert!(names[1].starts_with("a small shield"), "{names:?}");
         assert_eq!(names.len(), 2);
         let off = content.slot_id("off_hand").expect("off hand");
-        let screen = ItemScreen::new(Some(&world.perception()), off);
+        let screen = ItemScreen::new(&world.perception(), off);
         let text = drawn(|c| screen.draw(c));
         row(&text, " Equipment: Off hand ");
         row(&text, "a - [ a small shield");
@@ -624,7 +620,7 @@ mod tests {
             slot: "main_hand".into(),
             item: 1,
         });
-        let mut screen = ItemScreen::new(Some(&world.perception()), off);
+        let mut screen = ItemScreen::new(&world.perception(), off);
         let text = drawn(|c| screen.draw(c));
         row(
             &text,
@@ -649,7 +645,7 @@ mod tests {
     fn refreshing_shows_what_was_done_and_keeps_the_row() {
         let mut world = armed();
         let b = Bindings::default();
-        let mut screen = EquipmentScreen::new(Some(&world.perception()));
+        let mut screen = EquipmentScreen::new(&world.perception());
         screen.handle(&Press::typed('j'), &b);
         world.apply(&Action::Equip {
             slot: "feet".into(),
@@ -664,23 +660,18 @@ mod tests {
     }
 
     #[test]
-    fn draws_in_small_consoles_and_without_a_run() {
+    fn draws_in_small_consoles_and_without_the_slot() {
         let world = armed();
-        let screen = EquipmentScreen::new(Some(&world.perception()));
-        let empty = EquipmentScreen::new(None);
-        let choice = ItemScreen::new(Some(&world.perception()), SlotId(0));
-        let nothing = ItemScreen::new(None, SlotId(0));
-        let missing = ItemScreen::new(Some(&world.perception()), SlotId(200));
+        let screen = EquipmentScreen::new(&world.perception());
+        let choice = ItemScreen::new(&world.perception(), SlotId(0));
+        let mut missing = ItemScreen::new(&world.perception(), SlotId(200));
         for (cols, rows) in [(80, 30), (40, 12), (5, 3), (0, 0)] {
             let mut console = Console::default();
             console.resize(cols, rows);
             screen.draw(&mut console);
-            empty.draw(&mut console);
             choice.draw(&mut console);
-            nothing.draw(&mut console);
             missing.draw(&mut console);
         }
-        let mut nothing = nothing;
-        assert_eq!(nothing.handle(&Press::nav(Nav::Enter)), ScreenAction::Close);
+        assert_eq!(missing.handle(&Press::nav(Nav::Enter)), ScreenAction::Close);
     }
 }

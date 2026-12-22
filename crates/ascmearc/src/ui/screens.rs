@@ -446,8 +446,6 @@ impl Screen {
         beneath: Beneath,
         talk: Option<&Conversation>,
     ) -> Self {
-        let Beneath { slot, item, .. } = beneath.clone();
-        let objects = |list| Screen::Objects(ObjectScreen::new(list, run));
         let choice = |step| Screen::Choice(ChoiceScreen::new(step, content, draft));
         match name {
             ScreenName::Main => {
@@ -493,45 +491,61 @@ impl Screen {
                 Screen::Mods(ModsScreen::new(found, folder, content.mods()))
             }
             ScreenName::Help => Screen::Controls(ControlsScreen::help()),
-            ScreenName::Equipment => Screen::Equipment(EquipmentScreen::new(run)),
-            ScreenName::EquipItem => {
-                Screen::EquipItem(ItemScreen::new(run, slot.unwrap_or(SlotId(0))))
-            }
-            ScreenName::Describe => {
-                Screen::Describe(DescribeScreen::new(run, Some(item.unwrap_or(0))))
-            }
-            ScreenName::Character => Screen::Character(CharacterScreen::new(run)),
-            ScreenName::Skills => Screen::Skills(SkillsScreen::new(run)),
-            ScreenName::WeaponSkills => Screen::Skills(SkillsScreen::at_weapons(run)),
-            ScreenName::Magic => Screen::Magic(MagicScreen::new(run)),
-            ScreenName::Quests => Screen::Quests(QuestScreen::new(run)),
-            ScreenName::Talents => Screen::Talents(TalentsScreen::new(run)),
-            ScreenName::Story => Screen::Story(StoryScreen::page(run)),
-            ScreenName::Messages => Screen::Messages(MessagesScreen::new(run, content)),
-            ScreenName::Drop => Screen::Objects(ObjectScreen::dropping(run)),
-            ScreenName::Identify => objects(ObjectList::Identify(IdentifyBy::Scroll(
-                beneath.item.unwrap_or(0),
-            ))),
-            ScreenName::Abilities => Screen::Abilities(AbilitiesScreen::new(run, beneath.ability)),
-            ScreenName::Scribe => Screen::Scribe(ScribeScreen::new(run)),
-            ScreenName::Rig => Screen::Rig(RigScreen::new(run)),
-            ScreenName::Stances => Screen::Stances(StanceScreen::new(run)),
-            ScreenName::Profession(skill) => {
-                Screen::Profession(ProfessionScreen::new(run, Some(skill)))
-            }
-            ScreenName::FirstProfession => Screen::Profession(ProfessionScreen::new(run, None)),
-            ScreenName::CraftPick(recipe) => {
-                Screen::CraftPick(CraftPickScreen::new(run, Some(recipe)))
-            }
-            ScreenName::FirstCraftPick => Screen::CraftPick(CraftPickScreen::new(run, None)),
-            ScreenName::CraftConfirm => {
-                Screen::Dialog(DialogScreen::new(craft_dialog(run, beneath.craft)))
-            }
-            ScreenName::Dialogue => Screen::Dialogue(DialogueScreen::new(talk, run)),
-            ScreenName::Death => Screen::End(EndScreen::death(run)),
-            ScreenName::Ending => Screen::End(EndScreen::ending(run)),
-            ScreenName::LevelUp => Screen::LevelUp(LevelUpScreen::new(run)),
             ScreenName::Dialog => Screen::Dialog(DialogScreen::new(quit_dialog(run.is_some()))),
+            name => match run {
+                Some(view) => Self::of_run(name, content, view, beneath, talk),
+                None => unreachable!("screen {name:?} opens only over a run"),
+            },
+        }
+    }
+
+    /// Screen `name`, one that shows something of the run `view` is of ([`Self::new`]).
+    fn of_run(
+        name: ScreenName,
+        content: &Arc<Content>,
+        view: &PerceptionView<'_>,
+        beneath: Beneath,
+        talk: Option<&Conversation>,
+    ) -> Self {
+        let Beneath { slot, item, .. } = beneath;
+        let objects = |list| Screen::Objects(ObjectScreen::new(list, view));
+        match name {
+            ScreenName::Equipment => Screen::Equipment(EquipmentScreen::new(view)),
+            ScreenName::EquipItem => {
+                Screen::EquipItem(ItemScreen::new(view, slot.unwrap_or(SlotId(0))))
+            }
+            ScreenName::Describe => Screen::Describe(DescribeScreen::new(view, item.unwrap_or(0))),
+            ScreenName::Character => Screen::Character(CharacterScreen::new(view)),
+            ScreenName::Skills => Screen::Skills(SkillsScreen::new(view)),
+            ScreenName::WeaponSkills => Screen::Skills(SkillsScreen::at_weapons(view)),
+            ScreenName::Magic => Screen::Magic(MagicScreen::new(view)),
+            ScreenName::Quests => Screen::Quests(QuestScreen::new(view)),
+            ScreenName::Talents => Screen::Talents(TalentsScreen::new(view)),
+            ScreenName::Story => Screen::Story(StoryScreen::page(view)),
+            ScreenName::Messages => Screen::Messages(MessagesScreen::new(view, content)),
+            ScreenName::Drop => Screen::Objects(ObjectScreen::dropping(view)),
+            ScreenName::Identify => {
+                objects(ObjectList::Identify(IdentifyBy::Scroll(item.unwrap_or(0))))
+            }
+            ScreenName::Abilities => Screen::Abilities(AbilitiesScreen::new(view, beneath.ability)),
+            ScreenName::Scribe => Screen::Scribe(ScribeScreen::new(view)),
+            ScreenName::Rig => Screen::Rig(RigScreen::new(view)),
+            ScreenName::Stances => Screen::Stances(StanceScreen::new(view)),
+            ScreenName::Profession(skill) => {
+                Screen::Profession(ProfessionScreen::new(view, Some(skill)))
+            }
+            ScreenName::FirstProfession => Screen::Profession(ProfessionScreen::new(view, None)),
+            ScreenName::CraftPick(recipe) => {
+                Screen::CraftPick(CraftPickScreen::new(view, Some(recipe)))
+            }
+            ScreenName::FirstCraftPick => Screen::CraftPick(CraftPickScreen::new(view, None)),
+            ScreenName::CraftConfirm => {
+                Screen::Dialog(DialogScreen::new(craft_dialog(view, beneath.craft)))
+            }
+            ScreenName::Dialogue => Screen::Dialogue(DialogueScreen::new(talk, view)),
+            ScreenName::Death => Screen::End(EndScreen::death(view)),
+            ScreenName::Ending => Screen::End(EndScreen::ending(view)),
+            ScreenName::LevelUp => Screen::LevelUp(LevelUpScreen::new(view)),
             // Every other name is an item list's, one entry of its table (`ObjectList::spec`).
             name => match ObjectList::of_screen(name) {
                 Some(list) => objects(list),
@@ -1045,17 +1059,17 @@ impl<'a> Screens<'a> {
 
     /// Opens the story screen as the run begins ([`StoryScreen::opening`]): not page 8.
     fn open_story(&mut self) {
-        let view = self.game.as_ref().map(|game| game.world.perception());
-        let screen = Screen::Story(StoryScreen::opening(view.as_ref()));
+        let Some(game) = self.game else { return };
+        let screen = Screen::Story(StoryScreen::opening(&game.world.perception()));
         self.stack.screens.push(screen);
     }
 
     /// Opens the identify list for an ability used on a stack the player carries (the Identify
     /// spell or Merchant's eye, chosen in the abilities menu): choosing a stack uses it there.
     pub fn open_identify(&mut self, by: IdentifyBy) {
-        let view = self.game.as_ref().map(|game| game.world.perception());
+        let Some(game) = self.game else { return };
         let list = ObjectList::Identify(by);
-        let screen = Screen::Objects(ObjectScreen::new(list, view.as_ref()));
+        let screen = Screen::Objects(ObjectScreen::new(list, &game.world.perception()));
         self.stack.screens.push(screen);
     }
 
@@ -1371,11 +1385,16 @@ mod tests {
     use crate::frontend::ButtonState;
     use crate::frontend::{Key, KeyCode, KeyInput};
     use crate::game::PlayerAction;
+    use crate::input::Ask;
     use crate::test_support::CONTENT;
     use crate::ui::menu::{Edit, Nav};
+    use ascmearc_core::beside::Beside;
     use ascmearc_core::{Action, Dir, Pos};
     use clap::Parser;
     use std::sync::Arc;
+
+    /// Steal, asking which way.
+    const STEAL_WAY: InputMode = InputMode::Way(Ask::Beside(Beside::Use(Ability::Steal)));
 
     fn press(stack: &mut ScreenStack, press: Press) -> ScreenAction {
         let (mut s, mut b) = (Settings::default(), Bindings::default());
@@ -1894,7 +1913,7 @@ mod tests {
         let mut app = app(true);
         // The direction prompt (Kick's, which always asks): Esc cancels it rather than pausing.
         frame(&mut app, &[KICK]);
-        assert!(matches!(app.mode(), InputMode::Direction(_)));
+        assert!(matches!(app.mode(), InputMode::Way(_)));
         frame(&mut app, &[ESC]);
         assert_eq!(app.mode(), &InputMode::Normal);
         assert!(names(&app).is_empty());
@@ -1982,10 +2001,7 @@ mod tests {
         // direction, Esc cancels it, and a direction digs.
         let mut app = quarry("move:E*4");
         frame(&mut app, &[USE]);
-        assert_eq!(
-            app.mode(),
-            &InputMode::Direction(crate::input::KeyCommand::UseTool)
-        );
+        assert_eq!(app.mode(), &InputMode::Way(Ask::Beside(Beside::Dig)));
         frame(&mut app, &[ESC]);
         assert_eq!(app.mode(), &InputMode::Normal);
         assert!(names(&app).is_empty() && actions(&app).is_empty());
@@ -2802,7 +2818,7 @@ mod tests {
         assert_eq!(actions(&app), [Action::Close(Dir::N)]);
         // Kick asks whatever is beside.
         frame(&mut app, &[KICK]);
-        assert!(matches!(mode(&app), InputMode::Direction(_)));
+        assert!(matches!(mode(&app), InputMode::Way(_)));
         frame(&mut app, &[EAST]);
         assert_eq!(actions(&app).last(), Some(&Action::Kick(Dir::E)));
     }
@@ -2887,7 +2903,7 @@ mod tests {
         let mut app = thief_after("ally:panther:2");
         assert_eq!(ways_to_creatures(&app).len(), 2);
         frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
-        assert_eq!(mode(&app), InputMode::Ability(Ability::Steal));
+        assert_eq!(mode(&app), STEAL_WAY);
         frame(&mut app, &[EAST]);
         assert_eq!(actions(&app), [Action::Steal(Dir::E)]);
         // Unbound by default; bound (here to `Y`), it asks the same.
@@ -2900,7 +2916,7 @@ mod tests {
             bindings.0.push((key, steal));
         }
         frame(&mut app, &[(KeyCode::KeyY, "Y")]);
-        assert_eq!(mode(&app), InputMode::Ability(Ability::Steal));
+        assert_eq!(mode(&app), STEAL_WAY);
         frame(&mut app, &[WEST]);
         assert_eq!(actions(&app), [Action::Steal(Dir::W)]);
         assert_eq!(mode(&app), InputMode::Normal);
@@ -2938,14 +2954,14 @@ mod tests {
         let mut app = thief_after("ally:panther:2");
         frame(&mut app, &[ABILITIES, (KeyCode::KeyF, "f")]);
         assert!(names(&app).is_empty());
-        assert_eq!(mode(&app), InputMode::Ability(Ability::Steal));
+        assert_eq!(mode(&app), STEAL_WAY);
         frame(&mut app, &[EAST]);
         assert_eq!(actions(&app), [Action::Steal(Dir::E)]);
         let stack = app.client.screens();
         assert_eq!(stack.last_ability(), Some(Ability::Steal));
         // `X` uses it again; Esc cancels the direction prompt rather than pausing.
         frame(&mut app, &[REPEAT]);
-        assert_eq!(mode(&app), InputMode::Ability(Ability::Steal));
+        assert_eq!(mode(&app), STEAL_WAY);
         frame(&mut app, &[ESC]);
         assert_eq!(mode(&app), InputMode::Normal);
         assert!(names(&app).is_empty());
@@ -3530,10 +3546,7 @@ mod tests {
         // Two: which way is asked.
         let mut app = thief_after("ally:panther:2");
         frame(&mut app, &[CHAT]);
-        assert_eq!(
-            mode(&app),
-            InputMode::Direction(crate::input::KeyCommand::Chat)
-        );
+        assert_eq!(mode(&app), InputMode::Way(Ask::Beside(Beside::Chat)));
         frame(&mut app, &[EAST]);
         assert_eq!(actions(&app), [Action::Chat(Dir::E)]);
         assert!(names(&app).is_empty());
