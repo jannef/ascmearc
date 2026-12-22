@@ -11,7 +11,8 @@
 // two away counts only when the cell between is open, and a step between two walls that meet at a
 // corner counts as shut. Its Gaussian is centred a little off the point, by a value noise over the
 // level (`air_shift`), so a cloud's edge wavers and never shows its cells' outline, while the air
-// inside keeps its density. The cells' air is `spread`'s, made first. `SOLID_TEXELS` texels a cell
+// inside keeps its density. Its blue is the heat haze there, the cells' under the solid's
+// Gaussian. The cells' air and haze are `spread`'s, made first. `SOLID_TEXELS` texels a cell
 // each way; the console reads it filtered (`console.wgsl`'s `occlusion_at`).
 
 struct SolidParams {
@@ -22,7 +23,7 @@ struct SolidParams {
 }
 
 @group(1) @binding(0) var<uniform> solid: SolidParams;
-// The air on each cell, `spread`'s target, which the field reads.
+// The air on each cell and the haze over it, `spread`'s target, which the field reads.
 @group(1) @binding(1) var air_cells: texture_2d<f32>;
 
 // The field's texels a cell, each way (`SOLID_TEXELS` in `solid.rs`).
@@ -90,17 +91,36 @@ const SIDE: i32 = 2 * MOST_REACH + 1;
 const AIR_OPEN: u32 = 0x4000u;
 const AIR_SEEN: u32 = 0x8000u;
 
-// The air on a cell, a texel a cell: its own, or on a cell in sight the densest a terrain about it
-// gives, which thins evenly with the way there to none one cell past its reach: the shortest way
-// through cells air passes, a step 1 straight and √2 diagonal, never between two shut cells that
-// meet at a corner. A way within the reach takes at most `MOST_REACH` steps, so as many rounds
-// of relaxing every step find it; the air comes from a shut cell, but never passes one.
+// The heat haze rising off a hot cell (`cell_heat`), by the rows above it (0 the cell itself): in
+// its column, and in each column beside it.
+const PLUME = array(vec2(0.5, 0.0), vec2(1.0, 0.45), vec2(0.75, 0.3), vec2(0.35, 0.0));
+
+// The strongest haze rising over cell `home` from it and the cells below.
+fn haze_over(home: vec2<i32>) -> f32 {
+    var plume = PLUME;
+    var haze = 0.0;
+    for (var up = 0; up < 4; up++) {
+        for (var dx = -1; dx <= 1; dx++) {
+            let share = select(plume[up].x, plume[up].y, dx != 0);
+            haze = max(haze, share * cell_heat(home + vec2(dx, up)));
+        }
+    }
+    return haze;
+}
+
+// The air on a cell (red) and the heat haze over it (green), a texel a cell. The air: its own, or
+// on a cell in sight the densest a terrain about it gives, which thins evenly with the way there to
+// none one cell past its reach: the shortest way through cells air passes, a step 1 straight and √2
+// diagonal, never between two shut cells that meet at a corner. A way within the reach takes at
+// most `MOST_REACH` steps, so as many rounds of relaxing every step find it; the air comes from a
+// shut cell, but never passes one.
 @fragment
 fn spread(in: VertexOutput) -> @location(0) vec4<f32> {
     let home = vec2<i32>(floor(in.position.xy));
+    let haze = haze_over(home);
     var air = own_air(home);
     if (air_word(home) & AIR_SEEN) == 0u {
-        return vec4(air);
+        return vec4(air, haze, 0.0, 0.0);
     }
     var words: array<u32, 49>;
     var far: array<f32, 49>;
@@ -135,7 +155,7 @@ fn spread(in: VertexOutput) -> @location(0) vec4<f32> {
         let reach = f32((words[i] >> 12u) & 3u) + 1.0;
         air = max(air, density * max(1.0 - far[i] / reach, 0.0));
     }
-    return vec4(air);
+    return vec4(air, haze, 0.0, 0.0);
 }
 
 @fragment
@@ -153,14 +173,17 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
     var share = 0.0;
     var open = 0.0;
     var air = 0.0;
+    var haze = 0.0;
     for (var dy = -reach.y; dy <= reach.y; dy++) {
         for (var dx = -reach.x; dx <= reach.x; dx++) {
             let cell = home + vec2(dx, dy);
             if any(cell < vec2(0)) || any(cell >= size) {
                 continue;
             }
+            let solid_share = box_share(cell, at, sides);
+            haze += solid_share * textureLoad(air_cells, cell, 0).g;
             if is_solid(cell) {
-                share += box_share(cell, at, sides);
+                share += solid_share;
                 continue;
             }
             // By the cell half way there (the home cell for a neighbour): a wall stops the air,
@@ -173,5 +196,5 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
             }
         }
     }
-    return vec4(share, select(0.0, air / open, open > 0.0), 0.0, 1.0);
+    return vec4(share, select(0.0, air / open, open > 0.0), haze, 1.0);
 }

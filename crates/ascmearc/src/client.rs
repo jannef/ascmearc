@@ -1541,6 +1541,32 @@ mod tests {
         assert!(step[slid..].iter().all(|&w| w == still), "{step:?}");
     }
 
+    // Heat haze alone moves a run while a hot cell is in sight, though nothing is sent; switched
+    // off, the heat goes from the host and the run is still.
+    #[test]
+    fn heat_haze_keeps_a_run_at_the_frame_pace_until_it_is_switched_off() {
+        use crate::settings::EffectSwitches;
+        let pace = *CONTENT.pace();
+        let every = |rate: f32| std::time::Duration::from_secs_f32(1.0 / rate);
+        let mut client = client();
+        let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
+        client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
+        client.settings.effects = EffectSwitches {
+            distortion: true,
+            ..EffectSwitches::ALL_OFF
+        };
+        let hot = |frame: &Frame| frame.solid.as_ref().map(|s| !s.heat.is_empty());
+        assert_eq!(hot(&client.frame(&[resized()], 0.0)), Some(true));
+        for _ in 0..5 {
+            let frame = client.frame(&[], 1.0 / 60.0);
+            let frames = every(pace.frames(client.settings.graphics_quality));
+            assert_eq!((hot(&frame), frame.wait), (None, frames));
+        }
+        client.settings.effects.distortion = false;
+        assert_eq!(hot(&client.frame(&[], 1.0 / 60.0)), Some(false));
+        assert_eq!(client.frame(&[], 1.0 / 60.0).wait, every(pace.still));
+    }
+
     // After a flash the host's GPU eases the exposure back, which no frame shows: while
     // the host says it eases, a still run is drawn at `frames`, and at `still` again once it
     // says it stopped.
