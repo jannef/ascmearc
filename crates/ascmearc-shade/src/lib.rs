@@ -40,6 +40,10 @@ impl CellLight {
     };
 }
 
+/// The sky's diffuse light on open ground against the direct beam's. Mirrored in
+/// `compose_light.wgsl`.
+pub const DIFFUSE: f32 = 0.1;
+
 /// The light of a solid cell, which has none of its own: the brightest open cell's seen beside a
 /// face it shows the viewer, who is `toward` it, or, with no such face, beyond the corner of the
 /// room they stand in; [`CellLight::DARK`] with none. `open` is the light of the open cell in

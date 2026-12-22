@@ -38,7 +38,8 @@
 //!
 //! Every creature but the invisible casts shadows, shown or not
 //! (`PerceptionView::unseen_casters`), and none with reduced effects. The lowest graphics quality
-//! draws the game's light flat and steady: no flicker, clouds, shadows, ease, or lights of the client's own (`LightMode::Flat`).
+//! draws the game's light flat and steady: no flicker, clouds, shadows, ease, or lights of the
+//! client's own (`LightMode::Flat`).
 //!
 //! The console shader (`lighting.wgsl`) lights terrain per pixel, interpolating between cell
 //! centers ([`interpolation_weights`]). A neighbor only contributes if it is lit and transparent,
@@ -660,10 +661,10 @@ impl VisualLight {
     }
 
     /// The steady light at level position `at` (fractional; cell `p` spans `p` to `p + 1`):
-    /// the snapshot's, as the game has it (solid terrain's from beside it), read between the cells' centres as the console
-    /// shader reads the grid (`grid_light_at`); `None` if that cell is not lit. Nothing of what
-    /// the GPU adds is in it (flicker, shadows, the client's own lights): the death scene's
-    /// sheet takes it once, when the player dies.
+    /// the snapshot's, as the game has it (solid terrain's from beside it), read between the
+    /// cells' centres as the console shader reads the grid (`grid_light_at`); `None` if that cell
+    /// is not lit. Nothing of what the GPU adds is in it (flicker, shadows, the client's own
+    /// lights): the death scene's sheet takes it once, when the player dies.
     pub fn sample(&self, at: Vec2) -> Option<CellLight> {
         let pos = at - self.origin.as_vec2();
         let cell = pos.floor().as_ivec2();
@@ -913,6 +914,7 @@ mod tests {
     fn shader_constants_match() {
         let table = crate::render::shader_source!("light_table");
         let src = crate::render::shader_source!("lighting");
+        let compose = crate::render::shader_source!("compose_light");
         for (src, name, value) in [
             (src, "MARGIN", MARGIN as f32),
             (table, "LIT", f32::from(LIT)),
@@ -923,6 +925,7 @@ mod tests {
             (src, "TERRAIN_FLOOR", TERRAIN_FLOOR),
             (src, "OVERBRIGHT", OVERBRIGHT),
             (src, "GLOW", GLOW),
+            (compose, "DIFFUSE", ascmearc_shade::DIFFUSE),
         ] {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }

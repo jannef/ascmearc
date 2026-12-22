@@ -4,16 +4,13 @@
 //! client's (`ascmearc_shade::shade`).
 
 use ascmearc_engine::{Light, LightCells, LightParams};
-use ascmearc_shade::{CellLight, LUMA, solid_light};
+use ascmearc_shade::{CellLight, DIFFUSE, LUMA, solid_light};
 use glam::{IVec2, Vec3, Vec4};
 
 /// The light flags' bit of a lit cell (`light_table.wgsl`'s `LIT`).
 const LIT: u8 = 1;
 /// The light flags' bit of a cell that stops light.
 const BLOCKS: u8 = 8;
-
-/// The sky's diffuse light against its beam (`compose_light.wgsl`'s `DIFFUSE`).
-const DIFFUSE: f32 = 0.1;
 
 /// The cells the light grid has past the map console's on each side (the frontend's `Light`).
 const MARGIN: i32 = 1;

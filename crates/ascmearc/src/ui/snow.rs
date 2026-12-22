@@ -16,8 +16,9 @@ use ascmearc_core::content::{Form, TerrainDef};
 const KEEP: u8 = 255;
 
 /// The cell's snow for the shader (the first two bytes of `frontend::Cells::ground`): `mm` deep
-/// in units of 2 mm, and what it does to the glyph: [`KEEP`] it with `keep`; 0 with no `hides` (it stands out of the
-/// snow, a little on top); else how deeply the snow buries it, from 1 to 254 at `hides` cm.
+/// in units of 2 mm, and what it does to the glyph: [`KEEP`] it with `keep`; 0 with no `hides` (it
+/// stands out of the snow, a little on top); else how deeply the snow buries it, from 1 to 254 at
+/// `hides` cm.
 pub fn bytes(mm: u32, hides: Option<u8>, keep: bool) -> [u8; 2] {
     let depth = mm.div_ceil(2).min(255) as u8;
     let glyph = match hides {
