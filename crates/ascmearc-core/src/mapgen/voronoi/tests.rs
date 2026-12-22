@@ -12,7 +12,7 @@ const SIZES: [(i32, i32); 3] = [(80, 21), (100, 40), (120, 60)];
 
 /// Stairs at awkward places of a floor `w` by `h`, `[up, down]`: in the corners, on the edges,
 /// side by side at the least distance, three each way at the least distance, and none down.
-fn stairs((w, h): (i32, i32)) -> Vec<Given> {
+pub(super) fn stairs((w, h): (i32, i32)) -> Vec<Given> {
     let at = |x: i32, y: i32| Pos::new(x, y);
     let (r, b, mx, my) = (w - 5, h - 5, w / 2, h / 2);
     let given = |up: &[Pos], down: &[Pos]| Given {
@@ -33,7 +33,7 @@ fn stairs((w, h): (i32, i32)) -> Vec<Given> {
     ]
 }
 
-/// The settings of every floor of the kind the game has.
+/// The settings of every floor of the kind the game has, a hand-made room on it whenever one fits.
 fn settings() -> Vec<VoronoiParams> {
     let mut all: Vec<VoronoiParams> = Vec::new();
     for plan in CONTENT.dungeons().flat_map(|d| d.plans()) {
@@ -43,23 +43,27 @@ fn settings() -> Vec<VoronoiParams> {
             all.push(p.clone());
         }
     }
+    all.iter_mut().for_each(|p| p.vault_chance = 100);
     all
 }
 
-/// Every floor of `seeds` at each size, with each stairs and settings, a hand-made room on it
-/// whenever one fits: what [`fault`] finds wrong.
-fn faults(sizes: &[(i32, i32)], seeds: Range<u64>) -> Vec<String> {
-    let settings = settings();
+/// What is wrong with the floor of a size, given stairs, settings, and a seed.
+type Fault<P> = fn((i32, i32), &Given, &P, u64) -> Result<(), String>;
+
+/// Every floor of `seeds` at each size, with each stairs and each of `settings`: what `fault`
+/// finds wrong.
+pub(super) fn faults<P>(
+    sizes: &[(i32, i32)],
+    seeds: Range<u64>,
+    settings: &[P],
+    fault: Fault<P>,
+) -> Vec<String> {
     let mut faults = Vec::new();
     for &size in sizes {
         for (i, given) in stairs(size).iter().enumerate() {
             for (k, p) in settings.iter().enumerate() {
-                let p = VoronoiParams {
-                    vault_chance: 100,
-                    ..p.clone()
-                };
                 for seed in seeds.clone() {
-                    if let Err(e) = fault(size, given, &p, seed) {
+                    if let Err(e) = fault(size, given, p, seed) {
                         faults.push(format!("{size:?} stairs {i} settings {k} seed {seed}: {e}"));
                     }
                 }
@@ -108,7 +112,30 @@ fn fault(size: (i32, i32), given: &Given, p: &VoronoiParams, seed: u64) -> Resul
     if canvas.terrain != again.terrain || canvas.objects != again.objects {
         return Err("another floor from the same seed".into());
     }
+    sound(given, &laid, &canvas)?;
+    let (w, h) = size;
+    let ways = canvas.ways();
+    let locked = |p: &Pos| !canvas.is_stamped(*p) && canvas.locks.contains_key(p);
+    if canvas.locks.keys().any(locked) {
+        let near = distances(w, h, given.up[0], |p| ways.unlocked(p));
+        let lies = |p: &Pos| {
+            !canvas.is_stamped(*p) && near[*p] != u32::MAX && {
+                canvas.objects[p]
+                    .iter()
+                    .any(|s| Some(s.object) == needs.key)
+            }
+        };
+        if !canvas.objects.keys().any(lies) {
+            return Err("the key is behind its door".into());
+        }
+    }
+    Ok(())
+}
 
+/// What any floor made round `given` stairs keeps to, from `laid`, where its hand-made rooms were
+/// just stamped, to `canvas`, where it is whole.
+pub(super) fn sound(given: &Given, laid: &Canvas, canvas: &Canvas) -> Result<(), String> {
+    let pal = canvas.pal;
     let is = |p: &Pos, t| canvas.get(*p) == t;
     if !(given.up.iter().all(|p| is(p, pal.stairs_up)))
         || !given.down.iter().all(|p| is(p, pal.stairs_down))
@@ -128,7 +155,7 @@ fn fault(size: (i32, i32), given: &Given, p: &VoronoiParams, seed: u64) -> Resul
     {
         return Err(format!("a hand-made room changed at {p}"));
     }
-    let (w, h) = size;
+    let (w, h) = (canvas.width(), canvas.height());
     let ways = canvas.ways();
     let reached = flood(w, h, given.up[0], |p| ways.passable(p));
     // In a hand-made room as the player walks: it may be drawn with a diagonal way.
@@ -145,34 +172,20 @@ fn fault(size: (i32, i32), given: &Given, p: &VoronoiParams, seed: u64) -> Resul
     if let Some(p) = canvas.cells().find(|p| ways.passable(*p) && cut_off(p)) {
         return Err(format!("{p} is cut off"));
     }
-    let locked = |p: &Pos| !canvas.is_stamped(*p) && canvas.locks.contains_key(p);
-    if canvas.locks.keys().any(locked) {
-        let near = distances(w, h, given.up[0], |p| ways.unlocked(p));
-        let lies = |p: &Pos| {
-            !canvas.is_stamped(*p) && near[*p] != u32::MAX && {
-                canvas.objects[p]
-                    .iter()
-                    .any(|s| Some(s.object) == needs.key)
-            }
-        };
-        if !canvas.objects.keys().any(lies) {
-            return Err("the key is behind its door".into());
-        }
-    }
     Ok(())
 }
 
 #[test]
 fn a_floor_holds_together_wherever_its_stairs_are() {
-    let mut failed = faults(&SIZES[..1], 0..4);
-    failed.extend(faults(&SIZES[1..], 0..1));
+    let mut failed = faults(&SIZES[..1], 0..4, &settings(), fault);
+    failed.extend(faults(&SIZES[1..], 0..1, &settings(), fault));
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 
 #[test]
 #[ignore = "the long sweep: run weekly and by hand (#1514)"]
 fn a_floor_holds_together_for_many_seeds() {
-    let failed = faults(&SIZES, 4..60);
+    let failed = faults(&SIZES, 4..60, &settings(), fault);
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 

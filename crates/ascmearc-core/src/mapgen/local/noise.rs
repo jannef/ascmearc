@@ -14,7 +14,7 @@ use crate::rng::{Lattice, Rng};
 use std::ops::Range;
 
 /// Noise values run from 0 to this.
-pub(super) const MAX: i32 = 1000;
+pub(in crate::mapgen) const MAX: i32 = 1000;
 
 /// Fixed-point one for the easing weights.
 const ONE: i32 = 1024;
@@ -120,7 +120,12 @@ fn lerp(a: i32, b: i32, weight: i32) -> i32 {
 
 /// A field of noise over a `width`×`height` map: octaves with lattice steps (rows) and weights,
 /// summed and scaled back to 0..=[`MAX`].
-pub(super) fn field(rng: &mut Rng, width: i32, height: i32, octaves: &[(i32, i32)]) -> Grid<i32> {
+pub(in crate::mapgen) fn field(
+    rng: &mut Rng,
+    width: i32,
+    height: i32,
+    octaves: &[(i32, i32)],
+) -> Grid<i32> {
     let layers: Vec<(Octave, i32)> = octaves
         .iter()
         .map(|&(step, weight)| (Octave::new(rng, width, height, step), weight))

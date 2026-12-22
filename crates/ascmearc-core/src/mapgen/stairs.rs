@@ -1,4 +1,5 @@
-//! Where a branch puts the stairs of the floors that are given them (`voronoi` floors): placing
+//! Where a branch puts the stairs of the floors that are given them (`voronoi` floors, and caves
+//! grown from regions): placing
 //! stairs is never that generator's job (the owner). Two floors share the stair between them, so
 //! a stair stands at the same cell of both, and its place is a function of the seed, the branch,
 //! and which two floors it joins.
@@ -11,7 +12,7 @@
 //! and a branch with no such cells is refused as it loads ([`check`]).
 
 use super::voronoi::{self, Stands};
-use crate::content::{Content, DungeonDef, GeneratorKind};
+use crate::content::{Content, DungeonDef};
 use crate::geom::Pos;
 use crate::rng::Rng;
 
@@ -57,7 +58,7 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
         .peekable();
     if floors.peek().is_some() && (def.endless.is_some() || def.portal.is_some()) {
         return Err(
-            "a `voronoi` floor is given its stairs, and no endless or portal branch \
+            "a floor made from regions is given its stairs, and no endless or portal branch \
                     gives any"
                 .into(),
         );
@@ -85,7 +86,7 @@ struct Floor {
 
 /// Floor `depth`, if it is given its stairs.
 fn given(content: &Content, def: &DungeonDef, depth: u32) -> Option<Floor> {
-    let plan = (def.plan(depth)).filter(|p| p.generator.kind() == GeneratorKind::Voronoi)?;
+    let plan = (def.plan(depth)).filter(|p| p.generator.is_given_stairs())?;
     let size = (plan.width, plan.height);
     let vaults = plan.vaults.iter().filter_map(|v| content.vault(v));
     let vaults: Vec<_> = vaults.map(|v| (v.width(), v.height())).collect();

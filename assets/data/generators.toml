@@ -65,7 +65,9 @@ lit_chance = 80
 # Caverns (`mapgen/caves.rs`).
 [caves]
 # How the cave grows: "automata" (noise smoothed into rounded halls) or "branching" (thin,
-# forking passages one wide with many dead ends, grown from a few seeds; `mapgen/growth.rs`).
+# forking passages one wide with many dead ends, grown from a few seeds; `mapgen/growth.rs`) or
+# "regions" (caves of the sizes asked for, pushed apart round the stairs the floor is given and
+# grown towards each other; `mapgen/voronoi/caves.rs`; not for an endless or portal branch).
 growth = "automata"
 # Automata: percent of inner cells that start as rock, and the smoothing passes with the 4-5 rule.
 rock = 45
@@ -81,6 +83,15 @@ min_cave = 30
 cover = 20
 seeds = 4
 tip_weight = 3
+# Regions (`cover` is what the caves ask for together, at most 70): the cells a cave asks for, by
+# weight; how much softer (at most 90) the rock is straight towards a cave it is linked with, so
+# caves stretch and meet; how uneven the rock is, which roughens their walls; and the chance of a
+# loop where two regions meet whose caves are far apart by the links. A branch may name the `style`
+# the grown caves are worn into (rules/cave_styles.toml); without one they stay as they grew.
+sizes = [[1, [160, 300]], [3, [45, 85]]]
+pull = 55
+rough = 100
+loops = 50
 # Side of the blocks lamps are scattered over.
 lamp_block = 16
 # Chance that a cave level gets a vault (besides the ones its branch level names), and that one

@@ -179,7 +179,12 @@ One line each of what a new one must keep; the module docs list the steps.
   numbers in `[voronoi]`; no code asks which dungeon it is.
 - **Caves** (`mapgen/caves.rs`): automata or branching growth (`mapgen/growth.rs`, exactly one
   draw a cell added, no rejection loop). Only caves draw an outline; the ring outline was
-  removed (the owner, 2026-12-07, #3261).
+  removed (the owner, 2026-12-07, #3261). `growth = "regions"` (`mapgen/voronoi/caves.rs`) replaces
+  both, dungeon by dungeon, by the rule of the voronoi floors above: the stairs are given, and the
+  first attempt stands. Its looks are styles, each the trained weights of one small net
+  (`data/rules/cave_styles.toml`), never written by hand; whatever the weights say, the floor stays
+  joined. `voronoi/rock.rs`, `wear.rs`, and `regions.rs` are to become a library of their own: no
+  `Canvas`, `Content`, or `Rng` in what they add.
 - **Tunnels** and **passage** (`mapgen/tunnels/`): a passage's vaults have one entrance, and a
   floor that rings round more than a pillar of rock fails.
 - **Loops** (`mapgen/loops.rs`): open a wall only where two places are close through it and far

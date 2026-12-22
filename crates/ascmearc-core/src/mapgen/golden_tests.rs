@@ -113,6 +113,23 @@ fn a_voronoi_floor_s_terrain_is_unchanged() {
     );
 }
 
+/// A floor of caves grown from regions and worn into a style (`voronoi/caves.rs`).
+#[test]
+fn a_floor_of_worn_caves_is_unchanged() {
+    check(
+        "the worn caves",
+        [
+            16045719991286328397,
+            9325672583419636567,
+            11630471447102423374,
+        ],
+        |seed| {
+            let at = ("ascmearc", seed);
+            terrain(&CONTENT, at, "deopgang:9", None, Shape::default())
+        },
+    );
+}
+
 /// A rock chunk at surface level: the mountain square (4, 12) of the Ascmearc, with veins for
 /// seed 2 (docs/design/continuous-world.md §9.2, §10.1; `fill.rs`).
 #[test]

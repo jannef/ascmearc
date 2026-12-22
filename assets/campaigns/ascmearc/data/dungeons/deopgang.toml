@@ -71,14 +71,14 @@ to = 4
 from = 5
 to = 8
 altars = { unaligned = 1, evil = 1 }
-generator = { kind = "caves" }
+generator = { kind = "caves", growth = "regions", cover = 45, style = "caverns", outline = { box = 1, round = 0 } }
 size = [120, 60]
 
 [[dungeon.levels]]
 from = 9
 to = 11
 altars = { unaligned = 1, evil = 1 }
-generator = { kind = "caves" }
+generator = { kind = "caves", growth = "regions", cover = 55, style = "pillars", outline = { box = 1, round = 0 } }
 size = [120, 60]
 temperature = 14
 dread_one_in = 40

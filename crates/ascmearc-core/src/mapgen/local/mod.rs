@@ -57,7 +57,7 @@ mod fields;
 mod kit;
 mod land;
 mod lanes;
-mod noise;
+pub(super) mod noise;
 mod open;
 mod outskirts;
 mod pass;
