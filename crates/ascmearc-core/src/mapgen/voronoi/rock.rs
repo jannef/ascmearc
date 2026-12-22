@@ -13,6 +13,7 @@
 
 use super::Rect;
 use super::regions::{Floor, distance, reach};
+use super::wear::Net;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::mapgen::CARDINALS;
@@ -49,12 +50,14 @@ pub(super) struct Cave {
 }
 
 /// The rock and the caves in it, the first of them round the stairs.
-pub(super) struct Rock {
+pub(super) struct Rock<'a> {
     hard: Grid<u32>,
     /// The cave each cell is of, or [`NOBODY`].
     pub cave: Grid<u16>,
     /// Whose region each cell is: a hand-made room's index, then a cave's after the `boxes`.
-    owner: Grid<u16>,
+    pub(super) owner: Grid<u16>,
+    /// The style of each region.
+    pub(super) nets: Vec<&'a Net>,
     /// The hand-made rooms as they stand.
     pub boxes: Vec<Rect>,
     pub caves: Vec<Cave>,
@@ -67,14 +70,15 @@ pub(super) struct Rock {
 /// they first stand, and points ([`super::regions::anywhere`]) with the cells of theirs.
 type Asked<'a> = (&'a [(Pos, i32)], &'a [Rect], Vec<((i32, i32), i32)>);
 
-impl Rock {
+impl<'a> Rock<'a> {
     /// Step 1, on a floor of the size of `blobs`, a smooth noise from 0 to `most` that makes the
-    /// rock soft and hard, `rough` percent as uneven, with a grain that is drawn. `None` if a cave
-    /// has no region left, which the settling never leaves.
+    /// rock soft and hard, with a grain that is drawn. Every region draws its style from `nets`, by
+    /// weight, and its rock is as uneven as that asks. `None` if a cave has no region left, which
+    /// the settling never leaves, or there is no style.
     pub fn new(
         (stairs, boxes, points): Asked,
         (blobs, most): (&Grid<i32>, i32),
-        (rough, mut draw): (u32, impl FnMut(u32) -> u32),
+        (nets, mut draw): (&[(u32, &'a Net)], impl FnMut(u32) -> u32),
     ) -> Option<Self> {
         let size = (blobs.width(), blobs.height());
         let points = points.into_iter().map(|(at, n)| (at, reach(n), n));
@@ -106,14 +110,30 @@ impl Rock {
             })
         });
         let caves = caves.collect::<Option<Vec<Cave>>>()?;
-        let hard = |n: &i32| {
+        let sum = nets.iter().map(|n| n.0).sum();
+        let mut style = || {
+            let mut at = draw(sum);
+            let mut nets = nets.iter();
+            let one = nets.find(|(weight, _)| {
+                let here = at < *weight;
+                at = at.saturating_sub(*weight);
+                here
+            });
+            one.map(|n| n.1)
+        };
+        let nets = (0..boxes.len() + caves.len()).map(|_| style());
+        let nets = nets.collect::<Option<Vec<&Net>>>()?;
+        let hard = |(n, o): (&i32, &u16)| {
             let n = (n * 1000 / most) as u32;
+            let rough = nets.get(usize::from(*o)).map_or(0, |n| n.rough);
             SOFT + (n * n * 22 / 100_000 + draw(51)) * rough / 100
         };
+        let hard = blobs.cells().iter().zip(owner.cells()).map(hard).collect();
         Some(Self {
-            hard: Grid::from_vec(size.0, size.1, blobs.cells().iter().map(hard).collect()),
+            hard: Grid::from_vec(size.0, size.1, hard),
             cave: Grid::new(size.0, size.1, NOBODY),
             owner,
+            nets,
             boxes: (0..boxes.len()).map(|i| floor.box_at(i)).collect(),
             caves,
             stairs: stairs.len(),
@@ -219,6 +239,14 @@ impl Rock {
                     heap.push(Reverse((t + hard + 1, n, i)));
                 }
             }
+        }
+    }
+
+    /// The middle of what a region holds, and the cells asked for there.
+    pub(super) fn middle(&self, region: usize) -> (Pos, i32) {
+        match region.checked_sub(self.boxes.len()) {
+            Some(cave) => (self.caves[cave].first, self.caves[cave].cells.max(20)),
+            None => (self.boxes[region].middle(), 20),
         }
     }
 

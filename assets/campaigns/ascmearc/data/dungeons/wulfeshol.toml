@@ -11,7 +11,7 @@ arrival = "Somebody has swept the cave mouth. Somebody keeps a watch."
 depth = 4
 
 [dungeon.level]
-generator = { kind = "caves" }
+generator = { kind = "caves", growth = "regions", cover = 50, pull = 20, sizes = [[1, [80, 125]], [2, [35, 60]]], styles = [[1, "rooms"], [1, "river"]], outline = { box = 1, round = 0 } }
 size = [100, 40]
 traps = ["pit", "arrow", "alarm"]
 hidden_danger_percent = 25
