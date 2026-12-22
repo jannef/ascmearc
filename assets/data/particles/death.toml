@@ -1,4 +1,4 @@
-# The death scene's particles (`[death]` in data/title.toml; docs/dev/rendering.md "The death
+# The death scene's particles (`[death]` in data/looks/title.toml; docs/dev/rendering.md "The death
 # scene"): embers rising from the edge where the paper map burns, and flakes of ash lifting off
 # behind it. Its `over` is `sky`: the
 # death scene's mask has it on paper and holes alike, where the night's own particles show

@@ -74,13 +74,7 @@ fn kill_the_kobold(stack: Stack) -> (bool, bool) {
             break;
         }
         let profile = killing_blow(&w);
-        w.attack_with(
-            player,
-            kobold,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        );
+        w.attack_with(player, kobold, AttackKind::Melee, profile, &mut Vec::new());
     }
     assert!(!w.state.actors.contains_key(&kobold), "the kobold is dead");
     let heard = (w.state.actors[&listener].heard.iter()).any(|h| h.kind == SoundKind::Fighting);

@@ -120,14 +120,18 @@ impl World {
     /// move by rule within a level goes (a step, a stride, a drive, a teleport, a swap), arrivals
     /// and the player's being put somewhere aside. One that crosses into a frozen chunk freezes
     /// there and then, at its own moment (§7.3, `frozen_at`); it keeps its energy, mind, and
-    /// route, and the chunk's thaw moves it on by its own gap.
+    /// route, and the chunk's thaw moves it on by its own gap. The player's enters and leaves shops
+    /// ([`World::shop_step`]).
     pub(in crate::world) fn move_actor(&mut self, id: ActorId, to: Pos) {
         // Only a step over a chunk's line on a chunked level asks more (one step in 120 there,
         // none on a dense level).
         let Some((from, crossed)) = self.state.actors.step(id, to) else {
             return;
         };
-        self.counts.perceivable += u64::from(id == self.state.player && from != to);
+        if id == self.state.player && from != to {
+            self.counts.perceivable += 1;
+            self.shop_step(Some(from), Some(to));
+        }
         if crossed {
             self.stepped_in(id, to);
             self.cross_place(id, from, to);

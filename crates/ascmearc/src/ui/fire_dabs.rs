@@ -8,12 +8,13 @@
 //! release. It comes in as its place catches, thins to `body` once its cell has caught all
 //! over (the burning look shows), comes back before the release, and dies down over the
 //! `settle` before its own burn-out; the embers are the mask's. `dabs` of them to a burning cell
-//! (`data/fire_look.toml`). Display only, from the field, which holds only cells in sight;
+//! (`data/looks/fire_look.toml`). Display only, from the field, which holds only cells in sight;
 //! with `motion` off there is no field and so no dabs (the standing flames show instead);
 //! `glow` off, they do not bloom; `flicker` off, they keep their glyph and place.
 
 use super::fire_burn::{Fire, Flaming};
 use super::flames;
+use crate::looks::FireLook;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::particles::gradient;
@@ -22,7 +23,7 @@ use crate::render::title::noise::{draw, folds, hash, smooth};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Palette, Role};
 use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, EffectDef, FireLook, TerrainId};
+use ascmearc_core::content::{Content, EffectDef, TerrainId};
 use glam::{IVec2, Vec2};
 
 /// Salts that keep the noises apart.
@@ -45,7 +46,7 @@ const FAINT: f32 = 0.02;
 
 /// Pushes the flames' dabs of the burning cells in the fire's field this frame.
 pub(super) fn emit(
-    content: &Content,
+    (content, look): (&Content, &FireLook),
     grid: &MapGrid,
     visual: &VisualTime,
     effects: &Effects,
@@ -56,7 +57,6 @@ pub(super) fn emit(
     if !effects.motion {
         return;
     }
-    let look = content.fire_look();
     // The glyphs, at most 16 (checked at load), without allocating each frame.
     let mut glyphs = ['^'; 16];
     let mut count = 0;

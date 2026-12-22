@@ -41,13 +41,13 @@ impl World {
         attacker: ActorId,
         (from, to): (Pos, Pos),
         (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
-        (profile, blow): (Profile, Option<Blow>),
+        (profile, blow): (Profile, Blow),
         events: &mut Vec<Event>,
     ) {
         let Some(percent) = profile.thrust else {
             return;
         };
-        if kind != AttackKind::Melee || !blow.is_some_and(|b| b.strike.is_hit()) {
+        if kind != AttackKind::Melee || !blow.strike.is_hit() {
             return;
         }
         if self.state.death.is_some() || from.chebyshev(to) != 1 {
@@ -80,14 +80,7 @@ impl World {
             let lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
             self.action.news.extend(lines);
         } else {
-            self.resolve(
-                attacker,
-                them,
-                (kind, with, skills),
-                Some(profile),
-                false,
-                events,
-            );
+            self.resolve(attacker, them, (kind, with, skills), profile, false, events);
         }
         self.blow.thrusting = None;
     }

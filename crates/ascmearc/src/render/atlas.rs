@@ -477,7 +477,7 @@ mod tests {
     #[test]
     fn every_content_glyph_is_in_the_font() {
         let font = Font::load().unwrap();
-        let content = crate::test_support::CONTENT.clone();
+        let content = crate::test_support::GAME.clone();
         let glyphs = content.glyphs();
         let set = glyph_set(glyphs.iter().copied());
         let atlas = rasterize(&font.0, 18.0, &set, 1);

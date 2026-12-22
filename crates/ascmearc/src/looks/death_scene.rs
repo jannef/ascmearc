@@ -1,16 +1,15 @@
-//! The death scene (`[death]` in `assets/data/title.toml`, whose header has every field):
+//! The death scene (`[death]` in `assets/data/looks/title.toml`, whose header has every field):
 //! behind the death screen, the world where the run ended drains of colour, turns to an old
-//! map drawn on parchment, and burns away from its edges into the title's night. Drawn by the
-//! client (`crates/ascmearc/src/ui/death_scene.rs`, docs/dev/rendering.md "The death scene").
-//! Presentation only, as the rest of the file.
+//! map drawn on parchment, and burns away from its edges into the title's night. Drawn by
+//! `ui/death_scene.rs` (docs/dev/rendering.md "The death scene").
 //!
 //! Times are seconds after the death screen opened. Load-time checks: the particle kind exists
 //! and is a continuous one, the glyphs are glyphs, and every number is in its range (the ranges
 //! are here, in [`check`]).
 
 use super::title::Check;
-use super::{Content, ContentError, ParticleKindId};
-use crate::color::Rgb;
+use ascmearc_core::color::Rgb;
+use ascmearc_core::content::{Content, ContentError, ParticleKind, ParticleKindId, Ref};
 use serde::Deserialize;
 
 /// The death scene.
@@ -104,7 +103,7 @@ pub struct DeathScene {
     /// The light a burning cell throws on the paper about it.
     pub heat: Rgb,
     /// The particle kind that rises from a burning cell.
-    #[serde(deserialize_with = "super::Ref::<super::ParticleKind>::read")]
+    #[serde(deserialize_with = "Ref::<ParticleKind>::read")]
     pub embers: ParticleKindId,
     /// The share of the burning cells embers rise from.
     pub embers_share: f32,
@@ -115,7 +114,7 @@ pub struct DeathScene {
     /// The share of the dabs that lie as ash.
     pub ash_dabs: f32,
     /// The particle kind that lifts off the ash.
-    #[serde(deserialize_with = "super::Ref::<super::ParticleKind>::read")]
+    #[serde(deserialize_with = "Ref::<ParticleKind>::read")]
     pub ash_flakes: ParticleKindId,
     /// The share of the ash cells flakes lift off.
     pub ash_share: f32,

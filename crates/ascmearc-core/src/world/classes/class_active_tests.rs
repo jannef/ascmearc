@@ -188,7 +188,7 @@ fn drilled_adds_half_the_marks_to_a_style() {
         player,
         kobold,
         crate::action::AttackKind::Melee,
-        Some(profile),
+        profile,
         &mut events,
     );
     assert!(blow.is_some(), "a blow");

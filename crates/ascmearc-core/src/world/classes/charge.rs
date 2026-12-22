@@ -40,6 +40,7 @@
 
 use crate::ability::{class_cost, class_short};
 use crate::action::Event;
+use crate::burden;
 use crate::content::{ActionKind, ClassActive, LevelKind, ResourceCost};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Msg, Phrase};
@@ -66,8 +67,9 @@ impl World {
         let Some(per_cell) = self.state.player().talent_mods(&content).martial.charge else {
             return Spent::Nothing;
         };
-        let Some((target, path)) = self.charge_path(at) else {
-            return Spent::Nothing;
+        let (target, path) = match self.charge_path(at) {
+            Ok(found) => found,
+            Err(why) => return self.refuse(why),
         };
         let onset = self.state.player().onset(&content);
         let cells = u16::try_from(path.len()).unwrap_or(u16::MAX);
@@ -77,8 +79,7 @@ impl World {
             ..base
         });
         if price.is_some_and(|cost| class_short(me, &content, cost).is_some()) {
-            self.say(msg::classes::SHORT_OF_BREATH_FOR_CHARGE);
-            return Spent::Nothing;
+            return self.refuse(msg::classes::SHORT_OF_BREATH_FOR_CHARGE);
         }
         let blood = price.map_or(0, |cost| self.pay_class_cost(cost, events));
         let spent = self.charge_along(target, path, onset, events);
@@ -181,39 +182,34 @@ impl World {
     }
 
     /// The hostile the player charges at `at` and the cells they cross to reach it, if the
-    /// charge may be made (the module docs); `None` (said) when not.
-    fn charge_path(&mut self, at: Pos) -> Option<(ActorId, Vec<Pos>)> {
-        let content = self.content.clone();
+    /// charge may be made (the module docs); else why not.
+    fn charge_path(&self, at: Pos) -> Result<(ActorId, Vec<Pos>), Msg> {
+        let content = &self.content;
         let player = self.state.player;
         if self.state.current().record.kind == LevelKind::Overworld {
-            self.say(msg::classes::CANNOT_CHARGE_ON_OVERWORLD);
-            return None;
+            return Err(msg::classes::CANNOT_CHARGE_ON_OVERWORLD.into());
         }
         if self.swimming() {
-            self.say(msg::classes::CANNOT_CHARGE_WHILE_SWIMMING);
-            return None;
+            return Err(msg::classes::CANNOT_CHARGE_WHILE_SWIMMING.into());
         }
-        if self.refused_overloaded() {
-            return None;
+        if !self.load_of(player).penalty().can_move() {
+            return Err(burden::MOVE_REFUSED.into());
         }
         let here = self.player_pos();
         let level = self.state.current();
         let target = (self.state.actor_at(&level.record.id, at))
             .filter(|a| a.id != player)
-            .filter(|a| self.perception.sees_actors_at(at) && !a.effects.hides(&content))
+            .filter(|a| self.perception.sees_actors_at(at) && !a.effects.hides(content))
             .map(|a| a.id);
         let Some(target) = target else {
-            self.say(msg::classes::NOBODY_THERE_TO_CHARGE);
-            return None;
+            return Err(msg::classes::NOBODY_THERE_TO_CHARGE.into());
         };
         if !self.may_strike(player, target) {
-            self.say(msg::classes::NO_QUARREL_THERE);
-            return None;
+            return Err(msg::classes::NO_QUARREL_THERE.into());
         }
         let path: Vec<Pos> = here.line_between(at).collect();
         if path.is_empty() {
-            self.say(msg::classes::BESIDE_IT_ALREADY);
-            return None;
+            return Err(msg::classes::BESIDE_IT_ALREADY.into());
         }
         let blocked = path.iter().any(|&cell| {
             let open = level.terrain.get(cell).is_some_and(|&t| {
@@ -226,8 +222,7 @@ impl World {
             !open || level.ice_at(cell).is_some() || trap || seen
         });
         if blocked {
-            self.say(msg::classes::STANDS_IN_WAY_OF_CHARGE);
-            return None;
+            return Err(msg::classes::STANDS_IN_WAY_OF_CHARGE.into());
         }
         // Out of a shop's door owing: the keeper would turn a step back there (`shop.rs`).
         let mut steps = std::iter::once(here)
@@ -235,9 +230,8 @@ impl World {
             .zip(path.iter().copied());
         if let Some(shop) = steps.find_map(|(from, to)| self.owing_exit(from, to)) {
             let keeper = Phrase::literal(&shop.name);
-            self.say(Msg::new(msg::classes::KEEPER_STEPS_INTO_WAY).role("keeper", keeper));
-            return None;
+            return Err(Msg::new(msg::classes::KEEPER_STEPS_INTO_WAY).role("keeper", keeper));
         }
-        Some((target, path))
+        Ok((target, path))
     }
 }

@@ -79,13 +79,7 @@ fn strike_at(wound: i32) -> Strike {
     );
     crate::test_support::rig(&mut w, &label, |r| crate::combat::roll_natural(r) == 12);
     let profile = sure_hit(&w);
-    let blow = w.attack_with(
-        player,
-        foe,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    let blow = w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
     blow.expect("a blow").strike
 }
 

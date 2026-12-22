@@ -280,7 +280,7 @@ fn bite(
     crate::test_support::rig_blow(w, (id, foe), rolled);
     let profile = w.state.actors[&id].melee(w.content());
     let kind = crate::action::AttackKind::Melee;
-    let blow = w.attack_with(id, foe, kind, Some(profile), &mut Vec::new());
+    let blow = w.attack_with(id, foe, kind, profile, &mut Vec::new());
     blow.expect("a bite").strike
 }
 

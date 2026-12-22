@@ -2,7 +2,7 @@
 //! for a while (`spells/sheep.toml`, the status `sheeped`, `world/health/form.rs`).
 
 use crate::content::{CreatureId, Stance};
-use crate::test_support::{run, world};
+use crate::test_support::{run, sheep, world};
 use crate::world::combat::fight::Harm;
 use crate::world::magic::cast::Cast;
 use crate::world::*;
@@ -20,15 +20,6 @@ fn summoned(w: &mut World, kind: &str) -> ActorId {
         .map(|a| a.id)
         .max()
         .expect("summoned")
-}
-
-/// Actor `on` takes the sheep's status, as the spell lays it.
-fn sheep(w: &mut World, on: ActorId) {
-    let sheeped = w
-        .content()
-        .status_id("sheeped")
-        .expect("the sheep's status");
-    w.afflict(on, sheeped, 1, None, &mut Vec::new());
 }
 
 #[test]

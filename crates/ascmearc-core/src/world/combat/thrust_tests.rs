@@ -107,7 +107,7 @@ fn a_creature_wielding_it_thrusts_through_to_the_player() {
         let (wielder, foe) = (at(&w, 1), at(&w, 2));
         rig_blow(&mut w, (wielder, foe), rolled);
         let mut events = Vec::new();
-        let blow = w.attack(wielder, foe, AttackKind::Melee, &mut events);
+        let blow = w.attack(wielder, foe, &mut events);
         let at_player = blows(&events, wielder).iter().any(|&(t, _)| t == player);
         assert_eq!(blow.is_some_and(|b| b.strike.is_hit()), hit);
         assert_eq!(at_player, hit, "through on a hit only");

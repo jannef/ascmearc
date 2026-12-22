@@ -589,3 +589,31 @@ fn a_wait_whose_check_fails_hurts_by_how_far_it_missed() {
         last(&w)
     );
 }
+
+#[test]
+fn what_falls_from_a_swimmer_lands_on_the_shore() {
+    let mut w = pool().character("human,warrior").world();
+    let object = w.content().object_id("chain_mail").expect("mail");
+    let content = w.content.clone();
+    let item = {
+        let mut me = w.edit_player();
+        me.inventory.push(Stack::new(object, 1), &content)
+    };
+    for a in crate::action::parse_actions(&format!("equip:body:{item}")).expect("actions") {
+        w.apply(&a);
+    }
+    let deep = Pos::new(4, 3);
+    crate::test_support::stand_at(&mut w, deep);
+    assert!(w.swimming());
+    let rat = w.content().creature_id("rat").expect("rats");
+    w.change_species(crate::content::Species::Type(rat));
+    let level = w.state.current();
+    assert!(level.objects_at(deep).is_empty());
+    let mailed: Vec<Pos> = (level.objects.iter())
+        .filter(|(_, pile)| pile.iter().any(|s| s.object == object))
+        .map(|(p, _)| *p)
+        .collect();
+    assert_eq!(mailed.len(), 1);
+    assert!(level.is_walkable(&content, mailed[0]));
+    assert_eq!(mailed[0].chebyshev(deep), 2, "the nearest shore");
+}

@@ -36,13 +36,10 @@ impl World {
         (attacker, target): (ActorId, ActorId),
         (kind, with): (AttackKind, Option<ObjectId>),
         (from, to): (Pos, Pos),
-        blow: Option<Blow>,
+        blow: Blow,
         events: &mut Vec<Event>,
     ) {
-        let Some(blow) = blow.filter(|_| kind == AttackKind::Melee) else {
-            return;
-        };
-        if self.state.death.is_some() {
+        if kind != AttackKind::Melee || self.state.death.is_some() {
             return;
         }
         let blocked = matches!(

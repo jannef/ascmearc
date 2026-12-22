@@ -4,7 +4,6 @@
 //! weapon, ranks in the weapon's skill and in Sword and board); the powers of what they wear and
 //! wield, which work for them as for anyone; and Appraiser's eye, which tells a magic one.
 
-use crate::action::AttackKind;
 use crate::content::Trait;
 use crate::damage::Damage;
 use crate::magic::{Affix, Magic, Rarity};
@@ -333,7 +332,7 @@ fn harm(w: &mut World, attacker: ActorId, target: ActorId, n: usize) -> i32 {
     let mut lost = 0;
     for _ in 0..n {
         w.state.actors.get_mut(&target).expect("target").hp = 10_000;
-        w.attack(attacker, target, AttackKind::Melee, &mut Vec::new());
+        w.attack(attacker, target, &mut Vec::new());
         lost += 10_000 - w.state.actors[&target].hp;
     }
     lost

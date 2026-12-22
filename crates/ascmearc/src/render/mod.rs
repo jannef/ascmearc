@@ -68,9 +68,10 @@ use crate::cli::Args;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{self, LightMode};
 use crate::game::GameContent;
+use crate::looks::ShapeLight;
 use crate::settings::{Palette, Role, Settings};
 use anim::AnimTable;
-use ascmearc_core::content::{QualityLimits, ShapeLight};
+use ascmearc_core::content::QualityLimits;
 use atlas::{Font, GlyphAtlas, glyph_set};
 use console::Console;
 use glam::{UVec2, Vec2};
@@ -235,7 +236,6 @@ impl Rendering {
         if size == layout.window && scale == layout.scale && !rebuild && !animation_changed {
             return;
         }
-        let content = &content.0;
         if rebuild {
             let chars = glyph_set(content.glyphs());
             if !self.font.is_for(&chars) {
@@ -244,7 +244,7 @@ impl Rendering {
             atlas.rebuild(&self.font.0, px, &chars);
         }
         if rebuild || animation_changed {
-            self.anims = AnimTable::new(content, |c| atlas.glyph(c), animate, settings.palette);
+            self.anims = AnimTable::new(&content.0, |c| atlas.glyph(c), animate, settings.palette);
         }
         let cell = atlas.cell;
         let cols = (size.x / cell.x).max(1);
@@ -264,7 +264,7 @@ impl Rendering {
     /// what changed since the last frame of their cells, the atlas, and the animation table,
     /// or all of them when the host asked again (`resend`). `dim` is how much the spell
     /// effects darken the map (`MapPresentation::dim`); `shape` is shape light's tilt on the
-    /// map and its lean (`MapPresentation::shape_light`). With `glass`, the UI's glass panels'
+    /// map (`MapPresentation::shape_tilt`) and the file. With `glass`, the UI's glass panels'
     /// backgrounds are packed clear ([`Console::glaze`]), for a frost under them. A step of
     /// `Client::frame`, after the presentation.
     pub(crate) fn compose(

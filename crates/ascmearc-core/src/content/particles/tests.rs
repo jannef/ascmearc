@@ -630,14 +630,10 @@ fn masks_and_tags_are_checked_against_the_world() {
 fn every_builtin_kind_and_placement_loads() {
     let content = crate::test_support::CONTENT.clone();
     let table = content.particles();
-    // The title scene's kinds (`data/particles/title.toml`) and the death scene's embers
-    // (`data/particles/death.toml`) are placed by their own file (`data/title.toml`) and were
-    // never inline emitters.
-    let scene = content.title();
-    let title: Vec<ParticleKindId> = (scene.fields.iter().map(|f| f.kind))
-        .chain(scene.emitters.iter().map(|e| e.kind))
-        .chain(scene.death.iter().flat_map(|d| [d.embers, d.ash_flakes]))
-        .collect();
+    // The title and the death scene's kinds are placed by the client's file
+    // (`data/looks/title.toml`) and were never inline emitters.
+    let title =
+        |kind: &ParticleKind| kind.id.starts_with("title_") || kind.id.starts_with("death_");
     // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
     // (`volcano_smoke` was an inline emitter, retuned there), the drips, the
     // fireflies, the motes in the light, and gathering mana.
@@ -658,13 +654,11 @@ fn every_builtin_kind_and_placement_loads() {
         ParticleLimits::default(),
         "the shipped limits"
     );
-    for (i, kind) in table.kinds().iter().enumerate() {
+    for kind in table.kinds() {
         // The migration wrote the old code's hidden rule out: a life of 70 % to 100 %.
         let [min, max] = kind.life;
         assert!(
-            title.contains(&ParticleKindId(i as u16))
-                || new(&kind.id)
-                || (min - 0.7 * max).abs() < 1e-5,
+            title(kind) || new(&kind.id) || (min - 0.7 * max).abs() < 1e-5,
             "{}: {:?}",
             kind.id,
             kind.life
@@ -718,7 +712,7 @@ fn every_builtin_kind_and_placement_loads() {
         let id = ParticleKindId(i as u16);
         assert!(
             id == puff
-                || title.contains(&id)
+                || title(kind)
                 || placed.iter().any(|p| p.kind == id)
                 || table.placements().iter().any(|p| p.kind == id)
                 || table.kinds().iter().any(|k| k.then == Some(id)),

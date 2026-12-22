@@ -6,10 +6,10 @@
 //! than the cells.
 
 use super::{Brushwork, Moment, Sheet, gradient, lin, nth, pick};
+use crate::looks::DeathScene;
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::FreeGlyph;
 use crate::render::title::noise::{draw, draw3, folds, hash, smooth, unit};
-use ascmearc_core::content::DeathScene;
 use glam::{IVec2, Vec2, Vec3};
 use std::f32::consts::PI;
 

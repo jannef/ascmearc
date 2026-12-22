@@ -65,7 +65,7 @@ pub struct FreeGlyph {
     pub under_sky: bool,
     /// The glyph it is on its way to becoming, if any.
     pub morph: Option<Morph>,
-    /// Its shape light's tilt, its scene's (`data/shape_light.toml`): above 0, lit by its
+    /// Its shape light's tilt, its scene's (`data/looks/shape_light.toml`): above 0, lit by its
     /// shape, the host reading the sides from the map's light at its centre; 0, not.
     pub shape_tilt: f32,
     /// How shiny the thing is, 0 (none) to 1, and how many facets of it catch the light, when

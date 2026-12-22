@@ -33,7 +33,7 @@ fn harm(w: &mut World, (attacker, target): (ActorId, ActorId), profile: Profile)
         attacker,
         target,
         AttackKind::Melee,
-        Some(profile),
+        profile,
         &mut Vec::new(),
     );
     let after = w.state.actors.get(&target).map_or(0, |a| a.hp);
@@ -220,7 +220,7 @@ fn every_blow_of_a_multi_attack_keeps_what_its_first_found() {
     let player = base.state.player;
     let mut outside = base.clone();
     let mut inside = base.clone();
-    inside.open_sequence(player, goblin, true);
+    inside.open_sequence(player, goblin);
     assert_eq!(
         inside.sequence_unaware(player, goblin),
         None,
@@ -242,7 +242,7 @@ fn every_blow_of_a_multi_attack_keeps_what_its_first_found() {
     // A blow's own sequence (an attack's first) asks and holds it.
     let mut w = base.clone();
     lull(&mut w, goblin);
-    w.open_sequence(player, goblin, true);
+    w.open_sequence(player, goblin);
     harm(
         &mut w,
         (player, goblin),
@@ -356,11 +356,11 @@ fn a_sneak_attack_that_hits_marks_dexterity_and_draws_nothing() {
     let mut w = world();
     let player = w.state.player;
     assert!(w.trains(Use::SneakAttack), "Dexterity trains on it");
-    let hit = Some(Blow {
+    let hit = Blow {
         strike: Strike::Hit { critical: false },
         damage: 2,
         kind: None,
-    });
+    };
     let gameplay = crate::test_support::draws(&w);
     let training = w.state.training.clone();
     for _ in 0..40 {
@@ -371,7 +371,7 @@ fn a_sneak_attack_that_hits_marks_dexterity_and_draws_nothing() {
     // A seen blow, or a miss, marks nothing.
     let training = w.state.training.clone();
     w.ambushed((player, player), false, hit);
-    w.ambushed((player, player), true, Some(Blow::missed(None)));
+    w.ambushed((player, player), true, Blow::missed(None));
     assert_eq!(w.state.training, training);
 }
 

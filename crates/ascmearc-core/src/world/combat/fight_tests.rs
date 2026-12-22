@@ -1298,7 +1298,7 @@ fn a_second_blow_never_falls_on_the_dead_player() {
     w.player_mut().hp = 1;
     crate::test_support::rig_blow(&mut w, (chief, player), crate::test_support::Rolled::Hit);
     let mut events = Vec::new();
-    w.attack(chief, player, AttackKind::Melee, &mut events);
+    w.attack(chief, player, &mut events);
     w.perceive(&mut events);
     let count = |f: fn(&Event) -> bool| events.iter().filter(|e| f(e)).count();
     assert_eq!(count(|e| matches!(e, Event::Died { .. })), 1);

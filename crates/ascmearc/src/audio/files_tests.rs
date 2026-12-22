@@ -207,11 +207,11 @@ fn the_shipped_map_answers_what_is_heard_by_its_kind_at_every_volume() {
 }
 
 #[test]
-fn the_shipped_map_names_nothing_of_the_test_world() {
+fn the_shipped_sounds_and_looks_name_nothing_of_the_test_world() {
     // A release holds none (docs/dev/campaign.md), and a name it lacks would stop its start.
     let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
     let files = ContentFiles::from_dir(&assets, false).expect("read assets/");
-    let content = GameContent::load(&files).expect("a release's sounds load");
+    let content = GameContent::load(&files).expect("a release's sounds and looks load");
     assert!(content.0.campaign("showcase").is_none());
 }
 
@@ -248,6 +248,7 @@ sound = "door"
 #[test]
 fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
     let score = include_str!("../../../../assets/music/fixture.abc");
+    let giddy = "[reel]\nstatuses = [\"giddy\"]\npixels = [1, 1]\nseconds = 3\nease = 1\n";
     let score = score.replacen("C,4 |", "C,4 C, |", 1);
     for (path, text, says) in [
         (
@@ -267,6 +268,14 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
         ),
         // A bar with a beat too many, on the score's line 17.
         ("music/fixture.abc", &score, ": 17:"),
+        (
+            "data/looks/pace.toml",
+            "still = 20\nframe = 3\n",
+            "at line 2",
+        ),
+        ("data/looks/sway.toml", giddy, "at line 2"),
+        ("data/looks/sway.toml", giddy, "unknown status `giddy`"),
+        ("data/looks/swaying.toml", "", "no loader reads this file"),
     ] {
         let mut files = ascmearc_assets::files();
         let stamp = ModStamp {

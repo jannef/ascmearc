@@ -46,7 +46,7 @@ pub(super) fn emit(
     grid: &MapGrid,
     motion: &Motion,
     visual: &VisualTime,
-    (effects, light_fx): (&Effects, bool),
+    (effects, light_fx, tilt): (&Effects, bool, f32),
     settings: &Tracked<Settings>,
     (own, free): (&mut Own, &mut FreeGlyphs),
 ) {
@@ -60,10 +60,8 @@ pub(super) fn emit(
     };
     let time = visual.seconds;
     let palette = |c: Rgb| settings.palette.apply(c, Role::Fg);
-    // Shape light: the creatures and the terrain here lit by their shapes as the map
-    // grid's glyphs are, so a creature's shading stays as it moves.
-    let shape = content.shape_light();
-    let tilt = shape.map;
+    // `tilt`, shape light: the creatures and the terrain here lit by their shapes as
+    // the map grid's glyphs are, so a creature's shading stays as it moves.
     free.clip = grid.clip;
     // Terrain first, so creatures draw on top.
     let shown = |p| grid.gives_way.binary_search(p).is_err();
@@ -283,6 +281,7 @@ fn glyph(grid: &MapGrid, at: Vec2, ch: char, fg: Rgb) -> FreeGlyph {
 mod tests {
     use super::*;
     use crate::render::free_glyph::GlyphLight;
+    use crate::test_support::GAME;
     use glam::IVec2;
 
     /// The forest's ranger at level 2 (Stalker's eye), and beside her two creatures that have not
@@ -345,7 +344,7 @@ mod tests {
             grid,
             &motion,
             &visual,
-            (effects, false),
+            (effects, false, GAME.3.shape_light.map),
             &settings,
             (&mut own, &mut free),
         );
@@ -564,7 +563,7 @@ mod tests {
             &grid,
             &Motion::default(),
             &visual,
-            (&effects, false),
+            (&effects, false, GAME.3.shape_light.map),
             &settings,
             (&mut Own::default(), &mut free),
         );

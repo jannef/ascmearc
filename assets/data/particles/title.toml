@@ -1,4 +1,4 @@
-# The title scene's particles (data/title.toml places them; docs/dev/rendering.md "The title
+# The title scene's particles (data/looks/title.toml places them; docs/dev/rendering.md "The title
 # scene"): the ash that falls on the march, and Fyrbeorg's smoke and sparks. README.toml has the
 # fields. Map scale: a cell is a mile, so everything here is slow.
 

@@ -139,17 +139,9 @@ fn a_blow_at_the_unholy_carries_it_through_resolve() {
     without.player_forgets("holy_wrath");
     let die = wrath_die(&w, draugr);
     let mut events = Vec::new();
-    let plain = (without.resolve(
-        player,
-        draugr,
-        kind,
-        Some(profile.clone()),
-        false,
-        &mut events,
-    ))
-    .expect("a blow");
-    let blow =
-        (w.resolve(player, draugr, kind, Some(profile), false, &mut events)).expect("a blow");
+    let plain = (without.resolve(player, draugr, kind, profile.clone(), false, &mut events))
+        .expect("a blow");
+    let blow = (w.resolve(player, draugr, kind, profile, false, &mut events)).expect("a blow");
     assert!(blow.strike.is_hit());
     assert_eq!(blow.damage - plain.damage, die);
 }

@@ -77,13 +77,7 @@ fn blow(w: &mut World, target: ActorId, sure: bool, crit: u8) -> Strike {
     profile.threat = 2;
     profile.crit = crit;
     let mut events = Vec::new();
-    w.attack_with(
-        player,
-        target,
-        AttackKind::Melee,
-        Some(profile),
-        &mut events,
-    );
+    w.attack_with(player, target, AttackKind::Melee, profile, &mut events);
     w.state.actors.get_mut(&target).expect("still there").hp = 10_000;
     (events.iter())
         .find_map(|e| match e {

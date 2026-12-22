@@ -30,7 +30,7 @@ impl World {
                 break;
             }
             let start = events.len();
-            let blow = self.attack_with(attacker, target, AttackKind::Melee, Some(profile), events);
+            let blow = self.attack_with(attacker, target, AttackKind::Melee, profile, events);
             // The blow's own event: said with this attack's words (`perceive.rs`).
             if let Some(Event::Attacked { natural, .. }) = events[start..].iter_mut().find(|e| {
                 matches!(e, Event::Attacked { attacker: a, kind: AttackKind::Melee, .. }

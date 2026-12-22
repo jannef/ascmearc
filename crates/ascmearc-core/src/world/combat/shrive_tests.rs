@@ -89,13 +89,7 @@ fn strike(w: &mut World, target: &str, critical: bool, kill: bool) -> Strike {
     if kill {
         profile.bonus += 100_000;
     }
-    let blow = w.attack_with(
-        player,
-        target,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    let blow = w.attack_with(player, target, AttackKind::Melee, profile, &mut Vec::new());
     blow.expect("a blow").strike
 }
 
@@ -163,13 +157,7 @@ fn a_miss_another_weapon_or_one_who_never_prayed_takes_nothing() {
     let player = w.state.player;
     let mut profile = w.state.actors[&player].melee(w.content());
     profile.to_hit -= 1000;
-    let blow = w.attack_with(
-        player,
-        target,
-        AttackKind::Melee,
-        Some(profile),
-        &mut Vec::new(),
-    );
+    let blow = w.attack_with(player, target, AttackKind::Melee, profile, &mut Vec::new());
     assert!(!blow.expect("a blow").strike.is_hit());
     assert_eq!(strain(&w), Some(300));
 }

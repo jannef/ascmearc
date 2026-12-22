@@ -23,7 +23,6 @@ use crate::combat::Blow;
 use crate::content::{ObjectId, Pilfer, Power};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
-use crate::object;
 use crate::rng::draw;
 use crate::world::turn::phrase::something;
 use crate::world::{ActorId, AttackSkills, World};
@@ -35,12 +34,13 @@ impl World {
         &mut self,
         (attacker, target): (ActorId, ActorId),
         (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
-        blow: Option<Blow>,
+        blow: Blow,
     ) {
-        let Some(blow) = blow.filter(|b| b.strike.is_hit()) else {
-            return;
-        };
-        if attacker != self.state.player || kind != AttackKind::Melee || attacker == target {
+        if !blow.strike.is_hit()
+            || attacker != self.state.player
+            || kind != AttackKind::Melee
+            || attacker == target
+        {
             return;
         }
         for power in self.pilfers_of(with, skills) {
@@ -132,10 +132,7 @@ impl World {
         let at = them.pos;
         let stack = them.edit(&content).inventory.remove_one(item, &content);
         let what = Phrase::id(format!("object:{}", content.object(stack.object).id));
-        let floor = self.state.current_mut();
-        let mut pile = floor.objects_at(at).to_vec();
-        object::add_to_pile(&mut pile, &[stack], &content);
-        floor.set_pile(at, pile);
+        self.fall(at, &[stack]);
         let line = Msg::new(msg::uniques::PLUCKED).role("who", who);
         self.say(line.role("what", what));
     }

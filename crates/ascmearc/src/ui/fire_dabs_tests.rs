@@ -4,6 +4,7 @@ use super::*;
 use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::settings::Settings;
+use crate::test_support::GAME;
 use ascmearc_core::World;
 
 fn courtyard() -> Tracked<Game> {
@@ -31,11 +32,11 @@ fn grid() -> MapGrid {
 
 /// The dabs pushed at visual time `now` (the fire's clock read then).
 fn dabs(game: &Tracked<Game>, fire: &mut Fire, now: f32, effects: &Effects) -> Vec<FreeGlyph> {
-    fire.update(game, &at(now), effects);
+    fire.update(game, &GAME.3.fire, &at(now), effects);
     let mut free = FreeGlyphs::default();
     let palette = Palette::default();
     emit(
-        game.world.content(),
+        (game.world.content(), &GAME.3.fire),
         &grid(),
         &at(now),
         effects,
@@ -51,9 +52,9 @@ fn alight(effects: &Effects) -> (Tracked<Game>, Fire) {
     let mut game = courtyard();
     let mut fire = Fire::default();
     game.apply(&"weather:clear".parse().expect("an action"));
-    fire.update(&game, &at(0.0), effects);
+    fire.update(&game, &GAME.3.fire, &at(0.0), effects);
     game.apply(&"zone:fire@14,5,0".parse().expect("an action"));
-    fire.update(&game, &at(10.0), effects);
+    fire.update(&game, &GAME.3.fire, &at(10.0), effects);
     (game, fire)
 }
 
@@ -68,7 +69,7 @@ fn a_caught_cell_burns_in_flame_dabs() {
         dabs(&game, &mut fire, 10.0, &effects).is_empty(),
         "not played yet"
     );
-    let look = game.world.content().fire_look().clone();
+    let look = &GAME.3.fire;
     // Turns played to their end: the grass at (14, 5) is aflame all over.
     let mut now = 20.0;
     let mut most = 0;
@@ -131,7 +132,7 @@ fn a_dab_burns_between_its_moments() {
     let effects = Settings::default().effective_effects(false);
     let (game, mut fire) = alight(&effects);
     let content = game.world.content();
-    let look = content.fire_look();
+    let look = &GAME.3.fire;
     let cell = (fire.flaming())
         .find(|c| c.p == Pos::new(14, 5))
         .expect("burning");

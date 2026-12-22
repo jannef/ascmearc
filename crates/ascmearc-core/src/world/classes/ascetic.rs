@@ -35,14 +35,12 @@ use crate::world::{ActorId, AttackSkills, Spent, World};
 // --- Roundhouse -------------------------------------------------------------------------
 
 impl World {
-    /// Roundhouse's refusal before its stamina is spent (no time; said): nobody hostile stands beside
-    /// the player.
-    pub(super) fn may_roundhouse(&mut self) -> bool {
-        if self.hostiles_beside().is_empty() {
-            self.say(msg::classes::NOBODY_BESIDE_TO_KICK);
-            return false;
+    /// Roundhouse's refusal before its stamina is spent: nobody hostile stands beside the player.
+    pub(super) fn may_roundhouse(&self) -> Result<(), Msg> {
+        match self.hostiles_beside().is_empty() {
+            true => Err(msg::classes::NOBODY_BESIDE_TO_KICK.into()),
+            false => Ok(()),
         }
-        true
     }
 
     /// Roundhouse: a kick at every hostile beside the player, clockwise from the north, each
@@ -74,19 +72,15 @@ impl World {
 // --- Step of the wind --------------------------------------------------------------------
 
 impl World {
-    /// Step of the wind's refusal before its stamina is spent (no time; said): the player is
-    /// Light-footed already.
-    pub(super) fn may_wind_step(&mut self) -> bool {
-        let content = self.content.clone();
+    /// Step of the wind's refusal before its stamina is spent: the player is Light-footed already.
+    pub(super) fn may_wind_step(&self) -> Result<(), Msg> {
         let me = self.state.player();
-        let Some(status) = me.talent_mods(&content).martial.wind_step else {
-            return false;
-        };
-        if me.effects.has(status) {
-            self.say(msg::classes::ALREADY_LIGHT_ON_FEET);
-            return false;
+        match me.talent_mods(&self.content).martial.wind_step {
+            Some(status) if me.effects.has(status) => {
+                Err(msg::classes::ALREADY_LIGHT_ON_FEET.into())
+            }
+            _ => Ok(()),
         }
-        true
     }
 
     /// Step of the wind: a degree of its status on the player, taking no time; its stamina was spent
@@ -153,10 +147,10 @@ impl World {
         &mut self,
         target: ActorId,
         (missile, with): (bool, Option<ObjectId>),
-        blow: Option<Blow>,
+        blow: Blow,
         events: &mut Vec<Event>,
-    ) -> Option<Blow> {
-        if !missile || !blow.is_some_and(|b| b.strike.is_hit()) {
+    ) -> Blow {
+        if !missile || !blow.strike.is_hit() {
             return blow;
         }
         let noun = with.map_or_else(
@@ -164,7 +158,7 @@ impl World {
             |o| Phrase::id(format!("object:{}", self.content.object(o).id)),
         );
         if self.caught_missile(target, noun, events) {
-            return Some(Blow::missed(None));
+            return Blow::missed(None);
         }
         blow
     }

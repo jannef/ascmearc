@@ -450,7 +450,7 @@ proposed.
 
 **Built** on the engine's warp (`Post::warp`'s sway, #2453): `docs/dev/rendering.md` "The world
 sways". The game has no drunk or confused status; the reeling statuses are Stunned, Staggered,
-Drowsy, and Transfixed (`data/sway.toml`), and under water is standing in deep water. Besides
+Drowsy, and Transfixed (`data/looks/sway.toml`), and under water is standing in deep water. Besides
 `distortion` it is behind a setting of its own, "Reduce motion sickness" (the owner,
 2026-12-02: the effects that can cause nausea, those that move the whole view; `docs/dev/settings.md`).
 Kept below as the record of what was proposed.

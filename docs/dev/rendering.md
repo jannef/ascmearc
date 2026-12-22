@@ -21,8 +21,8 @@ what the picture may read, the order of the layers, how effects are made, and wh
   (its glyph and heights only, the glyph in `Solid::creature_glyphs` where no creature stands).
 - **Every creature but the invisible casts its shadow**: one not shown casts from
   `PerceptionView::unseen_casters` (where it stands and its glyph), never drawn itself.
-- **Presentation data is not in the content fingerprint** (`data/effects.toml`, `title.toml`,
-  `spell_glow.toml`, `fire_look.toml`, the particles): changing a look keeps every save and
+- **Presentation data is not in the content fingerprint** (`data/looks/`, `data/effects.toml`,
+  `spell_glow.toml`, the particles): changing a look keeps every save and
   replay valid, and a test plays one run with changed looks and checks the hashes.
 - **Everything animated is a function of visual time** (`VisualTime`): the same picture at any
   frame rate, and `--freeze-time T` draws moment `T` of the last turn every run.
@@ -195,7 +195,7 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
   `distortion`; free glyphs are never blurred.
 - **Post** (`render/post.rs`): with `glow` off the scene is pixel-identical to no effects. The
   vignette and a hard blow's shadow only darken; behind `screen_fades`.
-- **The world sways** (`ui/sway.rs`, `data/sway.toml`): the whole view, so behind `distortion`
+- **The world sways** (`ui/sway.rs`, `data/looks/sway.toml`): the whole view, so behind `distortion`
   and `view_motion`.
 - **Shock ripple**: a local effect, behind `distortion` only.
 - **Spell effects** (`ui/spells.rs`, `data/effects.toml`): dramatic but short; the effect's
@@ -213,7 +213,7 @@ halo shows with reduced effects; the `spell_glow` switch turns it off.
 ### Painted highlights
 
 A few small bright points on a lit shiny glyph (`ui/shine.rs`, `[highlights]` in
-`data/shape_light.toml`), from two moddable numbers, `shine` and `facets`. Whatever gives off
+`data/looks/shape_light.toml`), from two moddable numbers, `shine` and `facets`. Whatever gives off
 light has no shine (`shine::emitters`). Never a sparkle in time; stars on objects only. Behind
 `glow`.
 
@@ -230,7 +230,7 @@ way first.
 
 ### The title scene
 
-The painting behind the menus (`assets/data/title.toml`, whose
+The painting behind the menus (`assets/data/looks/title.toml`, whose
 header has every field): free glyphs on the map's layers while there is no run. Painted once a
 window; a frame only moves and lights it. A run takes the layers back and drops the scene's
 buffers (#3293). **A new screen reachable from the title glazes its panel** (`Panel::glaze`,
@@ -246,7 +246,7 @@ Tune with `--content-dir assets --replay <a death> --freeze-time T --capture`.
 ### Fire transitions
 
 Fire on the ground plays out finer than a cell, a little behind the game, by the burn mask's
-map mode (`assets/data/fire_look.toml`). Display only, from
+map mode (`assets/data/looks/fire_look.toml`). Display only, from
 the perception only. Tune with
 `cargo xtask clip --scenario courtyard --actions "zone:fire@14,5,0" --to 5`.
 

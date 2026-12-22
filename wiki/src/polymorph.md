@@ -95,7 +95,9 @@ take your own body back.
 
 Creatures can be turned too. A sheep-shaped [kobold](creatures.md#creature-kobold) fights as a
 sheep, but it is still a kobold: it still hates you, and killing it counts as killing a kobold.
-A sheep-shaped caster cannot cast. If it dies as a sheep, what it carried falls with it.
+A unique creature stays unique: it cannot be [beguiled](magic.md#spell-beguile) or sacrificed, and
+a boss that keeps to its lair does not follow you up or down the stairs. A sheep-shaped caster
+cannot cast. If it dies as a sheep, what it carried falls with it.
 
 ## A change for good
 
