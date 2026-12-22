@@ -74,9 +74,10 @@ pub(crate) fn at_the_edge<T: PartialEq + std::fmt::Debug>(
 /// Each row `(text, message)`: `parse` refuses `text`, and its error says `message`.
 pub(crate) fn refused_by<T, E: std::fmt::Display>(
     parse: impl Fn(&str) -> Result<T, E>,
-    rows: &[(&str, &str)],
+    rows: &[(impl AsRef<str>, &str)],
 ) {
     for (text, message) in rows {
+        let text = text.as_ref();
         let Err(err) = parse(text) else {
             panic!("{text:?} is taken, not refused: {message}");
         };

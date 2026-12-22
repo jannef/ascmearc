@@ -151,6 +151,13 @@ opt-level = 1
 [profile.dev.package."*"]
 opt-level = 3
 
+# The synthesiser and the music player at full speed in a dev build too: the music check renders
+# every piece with them (CI runs it on the xtask it has built), and they compile in seconds.
+[profile.dev.package.ascmearc-synth]
+opt-level = 3
+[profile.dev.package.ascmearc-music]
+opt-level = 3
+
 # objc2 checks every Objective-C message's signature against the runtime when its debug
 # assertions are on: a quarter of a core in a dev build drawing every frame on macOS (#2471's
 # measurement). wgpu's Metal backend is checked by its own tests, not here.
