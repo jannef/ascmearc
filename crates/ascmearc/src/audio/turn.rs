@@ -22,9 +22,9 @@
 
 use super::files::{heard, tags};
 use crate::game::Game;
+use crate::looks::Looks;
 use crate::ui::moments;
 use ascmearc_core::combat::Strike;
-use ascmearc_core::content::Content;
 use ascmearc_core::perception::CellView;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{AttackKind, Event, Pos, SpellShape};
@@ -56,7 +56,12 @@ pub type Known = BTreeMap<ActorId, u32>;
 /// The happenings of `game`'s last shown turn, as the map of `sounds` asks of them, in the order
 /// of its events and then its new lines; `motion` is the effect's switch. `known` is what the last
 /// turn's snapshot showed, and becomes this one's.
-pub fn happenings(game: &Game, sounds: &Sounds, motion: bool, known: &mut Known) -> Vec<Perceived> {
+pub fn happenings(
+    game: &Game,
+    (looks, sounds): (&Looks, &Sounds),
+    motion: bool,
+    known: &mut Known,
+) -> Vec<Perceived> {
     let world = &game.world;
     let (content, view) = (world.content(), world.perception());
     let map = sounds.map();
@@ -72,7 +77,7 @@ pub fn happenings(game: &Game, sounds: &Sounds, motion: bool, known: &mut Known)
     };
     let viewer = view.viewer();
     let turn = Turn {
-        content,
+        looks,
         events: &game.last_outcome.events,
         player: world.player_id(),
         creatures: &creatures,
@@ -113,7 +118,7 @@ fn offset(from: Pos, to: Pos) -> (i32, i32) {
 
 /// What a turn's events are read with.
 struct Turn<'a> {
-    content: &'a Content,
+    looks: &'a Looks,
     events: &'a [Event],
     player: ActorId,
     creatures: &'a Known,
@@ -145,8 +150,8 @@ impl Turn<'_> {
     /// The events' happenings; `terrain` is a cell's terrain as the player knows it.
     fn events(&self, terrain: &dyn Fn(Pos) -> Option<u32>) -> Vec<Perceived> {
         let events = self.events;
-        let moments = moments::moments(self.content, events, true);
-        let spells = moments::spells(self.content, events);
+        let moments = moments::moments(self.looks, events, true);
+        let spells = moments::spells(self.looks, events);
         let mut seen = Vec::new();
         let viewer = self.viewer;
         let mut at = |at: f64, happening: Happening, place: Option<Pos>| {

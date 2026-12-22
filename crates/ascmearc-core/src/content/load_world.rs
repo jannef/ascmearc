@@ -6,7 +6,7 @@ use super::terrain::{Form, FormSpec, Pieces, PiecesSpec, ShadowShape};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
     LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon, terrain,
-    validate::check_effects,
+    validate::check_glow,
 };
 use crate::noise::MAX_LOUDNESS;
 
@@ -144,16 +144,7 @@ impl Content {
                     format!("terrain `{}`: `height_noise` must be 0 to 100", spec.id),
                 ));
             }
-            let particles = check_effects(
-                file,
-                "terrain",
-                &spec.id,
-                spec.anim.as_ref(),
-                spec.glow,
-                spec.haze,
-                &spec.particles,
-                &self.particles,
-            )?;
+            check_glow(file, "terrain", &spec.id, spec.glow, spec.haze)?;
             let (form, ground) = match &spec.form {
                 FormSpec::Lies(g) => (Form::Lies, Some(g)),
                 FormSpec::Stands(g) => (Form::Stands, Some(g)),
@@ -242,10 +233,9 @@ impl Content {
                 conducts: spec.conducts,
                 breaks,
                 face: spec.face.map(Ref::id),
-                anim: spec.anim.clone(),
+                flows: spec.flows,
                 glow: spec.glow,
                 haze: spec.haze,
-                particles,
                 flames: spec.flames.clone(),
             });
         }

@@ -14,6 +14,12 @@ area = [0.35, 0.4]
 scale = 0.7
 fade_out = 0.6
 
+# Dust shaken loose when the door swings.
+[[placement]]
+terrain = ["door_closed", "door_open"]
+kind = "door_dust"
+on = "toggle"
+
 [[particle]]
 id = "splinters"
 glyphs = "'`,."
@@ -26,6 +32,18 @@ gravity = 1.2
 area = [0.3, 0.35]
 scale = 0.7
 fade_out = 0.5
+
+# Splinters fly when it breaks.
+[[placement]]
+terrain = ["chest_smashed"]
+kind = "splinters"
+on = "toggle"
+
+# Splinters fly when it breaks.
+[[placement]]
+terrain = ["door_closed", "gate_closed"]
+kind = "splinters"
+on = "break"
 
 [[particle]]
 id = "floor_dust"
@@ -40,6 +58,11 @@ wander = [0.3, 0.0]
 scale = 0.5
 fade_out = 0.4
 
+# Dust motes hanging in the air.
+[[placement]]
+terrain = ["dusty_floor"]
+kind = "floor_dust"
+
 [[particle]]
 id = "rubble_dust"
 glyphs = "·.,'"
@@ -53,8 +76,14 @@ area = [0.45, 0.45]
 scale = 0.7
 fade_out = 0.6
 
+# Dust and grit thrown up where a wall gives way.
+[[placement]]
+terrain = ["rubble"]
+kind = "rubble_dust"
+on = "toggle"
+
 # The puff of dust where a missile comes down or strikes: a few motes, short-lived. The game
-# sets it off itself (an id the engine names: `content/required.rs`).
+# sets it off itself (an id the engine names: `crates/ascmearc/src/looks/particles/mod.rs`).
 [[particle]]
 id = "missile_puff"
 glyphs = "·.'"

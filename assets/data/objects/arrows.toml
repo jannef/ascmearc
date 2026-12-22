@@ -49,12 +49,3 @@ light = "arrow_fire"
 burns = 60
 missile = "→"
 glow = 0.35
-
-# A few sparks off the flame where it lies...
-[[object.particles]]
-kind = "burning_arrow_embers"
-
-# ...and a thin trail of embers as it flies.
-[[object.particles]]
-kind = "burning_arrow_trail"
-on = "flight"

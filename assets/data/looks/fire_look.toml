@@ -1,7 +1,6 @@
 # How fire on the ground is drawn, finer than a cell (docs/dev/rendering.md "Fire transitions";
-# the client's `looks/fire_look.rs`). Presentation only: no rule reads it, and the fire itself is the game's
-# (rules/fire.toml, each terrain's `burn`). Without the file a cell's fire changes whole at the
-# turn's end.
+# the client's `looks/fire_look.rs`). The fire itself is the game's (rules/fire.toml, each
+# terrain's `burn`).
 #
 # The shown fire runs on a clock of its own, a little behind the game: when a turn ends it plays
 # that turn's fire, then stands still until the next. Each burning cell catches, burns, and burns

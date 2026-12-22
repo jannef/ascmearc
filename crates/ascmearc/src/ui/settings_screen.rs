@@ -15,6 +15,7 @@ use super::menu::{HINTS, Nav, Panel, Press};
 use super::screens::{ScreenAction, ScreenName};
 use super::scroll::Scroll;
 use super::text::{self, UiText, settings_screen as T, ui, ui_with};
+use crate::looks::{DrawnLight, ParticleLimits, QualityLimits};
 use crate::render::console::Console;
 use crate::settings::fixed::{self, PageKey};
 use crate::settings::graphics_quality;
@@ -23,7 +24,6 @@ use crate::settings::table::{Kind, Lock, SETTINGS, Setting, step};
 use crate::settings::{
     DEFAULT_LANGUAGE, GraphicsQuality, MAX_FONT_PX, MIN_FONT_PX, QualitySource, Settings,
 };
-use ascmearc_core::content::{DrawnLight, ParticleLimits, QualityLimits};
 use ascmearc_core::lang::Arg;
 
 /// A page of the settings: Settings opens on the list of them, and each holds a group

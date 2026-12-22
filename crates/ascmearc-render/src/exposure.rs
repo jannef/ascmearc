@@ -13,7 +13,7 @@
 //! picture as without adaptation. Past it the target falls by [`EXPOSURE_STRENGTH`] for each unit,
 //! never below [`EXPOSURE_MIN`]. At 1280x720 the bolt's peak, a few frames long, dims the rest to
 //! about 0.4 and the fireball's to about 0.3; the same flash on a larger share of the screen (a
-//! smaller window) dims more. The spells' own `darken` (`effects.toml`) stacks with it.
+//! smaller window) dims more. The spells' own `darken` (`looks/effects.toml`) stacks with it.
 //!
 //! **Applied to what does not glow** (`bloom.wgsl`'s `composite`): a scene pixel over white (the
 //! flash itself) keeps its brightness, less and less dimmed up to [`EXPOSURE_KNEE`] over white, and

@@ -24,6 +24,8 @@ use super::moments::{self, Span};
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::particles::EMITTER_MARKED;
 use crate::game::Game;
+use crate::looks::Looks;
+use crate::looks::{ParticleTrigger, Placement, Source};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, GlyphLight};
 use crate::render::grid::MapGrid;
@@ -32,7 +34,7 @@ use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, ObjectId, ParticleTrigger, Placement};
+use ascmearc_core::content::ObjectId;
 use ascmearc_core::{Event, MissileEnd, Pos};
 use glam::Vec2;
 
@@ -160,14 +162,14 @@ impl Missiles {
     /// visual time all of them halfway; without `motion`, none flying.
     fn start(
         &mut self,
-        content: &Content,
+        looks: &Looks,
         events: &[Event],
         now: f32,
         frozen: bool,
         motion: bool,
         turn: u64,
     ) {
-        for (i, mut flight) in schedule(content, events, motion) {
+        for (i, mut flight) in schedule(looks, events, motion) {
             flight.key =
                 FLIGHT_KEY | (turn.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ ((i as u64) << 40));
             flight.start = if frozen {
@@ -212,13 +214,13 @@ pub(super) fn span(event: &Event, motion: bool) -> Option<Span> {
 /// A turn's perceived missiles with the index of each one's event, as they fly when the turn
 /// begins at visual time 0 (with `motion`; without it none flies, and all arrive at 0).
 fn schedule(
-    content: &Content,
+    looks: &Looks,
     events: &[Event],
     motion: bool,
 ) -> impl Iterator<Item = (usize, Flight)> {
     (events
         .iter()
-        .zip(moments::moments(content, events, motion))
+        .zip(moments::moments(looks, events, motion))
         .enumerate())
     .filter_map(move |(i, (event, moment))| {
         let mut flight = flight(event)?;
@@ -249,6 +251,7 @@ pub(super) fn reaches(event: &Event, cell_at: Pos) -> Option<f32> {
 /// Reads a new turn's missiles; new input completes the ones still flying.
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     visual: &VisualTime,
     effects: &Effects,
     missiles: &mut Missiles,
@@ -257,8 +260,7 @@ pub(super) fn track(
     let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
     // A flight is kept until its puff of dust has settled.
-    let content = game.world.content();
-    let puff = (content.ids().missile_puff).map_or(0.0, |id| content.particles().kind(id).life[1]);
+    let puff = looks.particles.kind(looks.missile_puff).life[1];
     let settled = |f: &Flight| now >= f.arrival() + puff;
     if missiles.flights.iter().any(settled) {
         missiles.flights.retain(|f| !settled(f));
@@ -272,7 +274,7 @@ pub(super) fn track(
         return;
     }
     let events = &game.last_outcome.events;
-    missiles.start(content, events, now, visual.frozen, effects.motion, turn);
+    missiles.start(looks, events, now, visual.frozen, effects.motion, turn);
 }
 
 /// This frame's moving lights (burning missiles in flight) and the lights held back until a
@@ -338,8 +340,8 @@ pub(super) fn emit(
     let time = visual.seconds;
     let paint = |c: Rgb| settings.palette.apply(c, Role::Fg);
     // The puff of dust where a missile comes down or strikes: a kind the game names
-    // (`missile_puff`, `content/required.rs`).
-    let puff = content.ids().missile_puff;
+    // (`Looks::missile_puff`).
+    let puff = placer.looks.missile_puff;
     for f in &missiles.flights {
         let def = content.object(f.object);
         // A burning missile's particles show over the dark cells it was seen over too.
@@ -355,15 +357,14 @@ pub(super) fn emit(
         if effects.particles {
             if f.flies {
                 let flight = |e: &&Placement| e.on == ParticleTrigger::Flight;
-                for (i, e) in def.particles.iter().filter(flight).enumerate() {
+                let placements = placer.kinds().on(Source::Object(f.object));
+                for (i, e) in placements.iter().filter(flight).enumerate() {
                     let span = (f.start, f.start + f.seconds);
                     let row = placer.row(e, key(f.key, i + 1), f.from);
                     out.push(row.trail(f.to, span, EASE).with(marked));
                 }
             }
-            if let Some(puff) = puff
-                && f.end != MissileEnd::Unseen
-            {
+            if f.end != MissileEnd::Unseen {
                 let row = placer.of_kind(puff, true, key(f.key, 0), f.to);
                 out.push(row.burst(f.arrival()).with(marked));
             }
@@ -427,7 +428,7 @@ pub(super) fn emit(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::CONTENT;
+    use crate::test_support::LOOKS;
     use ascmearc_core::content::ObjectId;
 
     fn flight(from: Option<(i32, i32)>, path: &[(i32, i32)], end: MissileEnd) -> Flight {
@@ -482,7 +483,7 @@ mod tests {
             end: MissileEnd::Fell,
         };
         let mut m = Missiles::default();
-        m.start(&CONTENT, &[missile(6), missile(3)], 10.0, false, true, 1);
+        m.start(&LOOKS, &[missile(6), missile(3)], 10.0, false, true, 1);
         let (a, b) = (&m.flights[0], &m.flights[1]);
         assert_eq!(a.start, 10.0);
         assert!((b.start - (a.arrival() + GAP)).abs() < 1e-6);
@@ -492,12 +493,12 @@ mod tests {
         assert!(m.arriving(b.arrival()).is_empty());
         // Frozen: all halfway at once. Without motion: nothing flies, everything is there.
         let mut m = Missiles::default();
-        m.start(&CONTENT, &[missile(6), missile(3)], 10.0, true, true, 1);
+        m.start(&LOOKS, &[missile(6), missile(3)], 10.0, true, true, 1);
         for f in &m.flights {
             assert!((f.start - (10.0 - f.seconds * 0.5)).abs() < 1e-6);
         }
         let mut m = Missiles::default();
-        m.start(&CONTENT, &[missile(6)], 10.0, false, false, 1);
+        m.start(&LOOKS, &[missile(6)], 10.0, false, false, 1);
         assert_eq!(m.flights[0].at(10.0), None);
         assert!(m.arriving(10.0).is_empty());
     }

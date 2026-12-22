@@ -28,7 +28,7 @@ pub(crate) fn frost(
     playing: bool,
 ) -> Option<TitleFrost> {
     let frost = content.3.title.frost?;
-    let drawn = content.0.particles().limits().quality(quality).frost;
+    let drawn = content.3.particles.limits().quality(quality).frost;
     (!playing && effects.distortion && drawn).then_some(frost)
 }
 
@@ -89,7 +89,7 @@ mod tests {
         );
         // Only at a graphics quality that draws it.
         for quality in GraphicsQuality::ALL {
-            let drawn = content.0.particles().limits().quality(quality);
+            let drawn = content.3.particles.limits().quality(quality);
             let shown = frost(&content, &on.within(&drawn), quality, false);
             assert_eq!(
                 shown.is_some(),

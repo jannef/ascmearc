@@ -13,7 +13,3 @@ stackable = true
 light = "fallen_torch"
 burns = 90
 glow = 0.35
-
-# Sparks off its flame, as when it was carried.
-[[object.particles]]
-kind = "torch_sparks"

@@ -55,7 +55,7 @@ pub struct CreatureBurst {
     /// How far it reaches around the creature's cell.
     pub radius: i32,
     pub when: BurstWhen,
-    /// The burst effect drawn (`data/effects.toml`; presentation only).
+    /// The burst effect drawn (`data/effects.toml`).
     pub effect: String,
     /// What strikes, in the messages: "flame" ("The flame burns you.").
     pub noun: String,

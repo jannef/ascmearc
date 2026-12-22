@@ -14,7 +14,6 @@ walkable = false
 swim = true
 move_cost = 200
 step_noise = 200
-anim = { kind = "wave", speed = 0.15, amount = 0.06 }
 # A lake freezes over only in a hard frost, and slowly (its depth keeps the warmth): days at
 # -10 °C before its ice holds a person, a mild night nothing. The fall through its ice is into
 # water over one's head: it hurts as still water's does, and the Swim check follows.

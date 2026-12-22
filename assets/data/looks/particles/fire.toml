@@ -17,6 +17,16 @@ area = [0.15, 0.0]
 scale = 0.5
 glow = 0.5
 
+# Sparks off its flame, as when it was carried.
+[[placement]]
+object = ["burning_torch"]
+kind = "torch_sparks"
+
+# Sparks from the torch it carries.
+[[placement]]
+creature = ["kobold"]
+kind = "torch_sparks"
+
 [[particle]]
 id = "burning_arrow_embers"
 glyphs = "'`.·"
@@ -32,6 +42,11 @@ wander = [0.08, 0.0]
 scale = 0.6
 glow = 0.5
 
+# A few sparks off the flame where it lies...
+[[placement]]
+object = ["burning_arrow"]
+kind = "burning_arrow_embers"
+
 [[particle]]
 id = "burning_arrow_trail"
 glyphs = "·.'"
@@ -45,6 +60,12 @@ area = [0.06, 0.06]
 scale = 0.55
 glow = 0.45
 opacity = 0.8
+
+# ...and a thin trail of embers as it flies.
+[[placement]]
+object = ["burning_arrow"]
+kind = "burning_arrow_trail"
+on = "flight"
 
 [[particle]]
 id = "sconce_sparks"
@@ -61,6 +82,11 @@ wander = [0.06, 0.0]
 scale = 0.5
 glow = 0.5
 
+# An occasional spark.
+[[placement]]
+terrain = ["sconce", "wall_sconce"]
+kind = "sconce_sparks"
+
 [[particle]]
 id = "brazier_embers"
 glyphs = "'`.·"
@@ -76,6 +102,11 @@ wander = [0.12, 0.0]
 scale = 0.6
 glow = 0.6
 
+# Sparks rising from the coals.
+[[placement]]
+terrain = ["brazier"]
+kind = "brazier_embers"
+
 [[particle]]
 id = "lava_sparks"
 glyphs = "·.'"
@@ -89,6 +120,11 @@ area = [0.4, 0.2]
 wander = [0.2, 0.0]
 scale = 0.5
 glow = 0.5
+
+# Embers drifting up from the surface.
+[[placement]]
+terrain = ["lava"]
+kind = "lava_sparks"
 
 [[particle]]
 id = "burning_grass_embers"
@@ -104,6 +140,11 @@ wander = [0.15, 0.0]
 scale = 0.55
 glow = 0.6
 
+# Sparks drifting up from the burning stalks.
+[[placement]]
+terrain = ["burning_grass"]
+kind = "burning_grass_embers"
+
 [[particle]]
 id = "burning_bush_embers"
 glyphs = "'`.·"
@@ -117,6 +158,10 @@ area = [0.35, 0.2]
 wander = [0.15, 0.0]
 scale = 0.55
 glow = 0.6
+
+[[placement]]
+terrain = ["burning_bush"]
+kind = "burning_bush_embers"
 
 [[particle]]
 id = "burning_tree_embers"
@@ -132,6 +177,10 @@ wander = [0.2, 0.0]
 scale = 0.55
 glow = 0.6
 
+[[placement]]
+terrain = ["burning_tree"]
+kind = "burning_tree_embers"
+
 [[particle]]
 id = "burning_wood_embers"
 glyphs = "'`.·"
@@ -146,6 +195,10 @@ wander = [0.15, 0.0]
 scale = 0.55
 glow = 0.6
 
+[[placement]]
+terrain = ["burning_wood", "burning_doorway"]
+kind = "burning_wood_embers"
+
 [[particle]]
 id = "burning_web_embers"
 glyphs = "'`.·"
@@ -159,6 +212,11 @@ area = [0.35, 0.2]
 wander = [0.15, 0.0]
 scale = 0.55
 glow = 0.6
+
+# Sparks drifting up from the burning strands.
+[[placement]]
+terrain = ["burning_web"]
+kind = "burning_web_embers"
 
 # Fyrbeorg on the overworld (the title scene's `title_plume`, `title_sparks`, and its fire glow at
 # map scale): a cell is a mile, so the smoke is a plume carried east on the wind over the land
@@ -212,3 +270,15 @@ glow = 0.3
 fade_in = 0.45
 fade_out = 0.55
 opacity = 0.035
+
+[[placement]]
+terrain = ["volcano"]
+kind = "volcano_glow"
+
+[[placement]]
+terrain = ["volcano"]
+kind = "volcano_smoke"
+
+[[placement]]
+terrain = ["volcano"]
+kind = "volcano_sparks"

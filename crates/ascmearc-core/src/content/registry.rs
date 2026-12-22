@@ -107,6 +107,8 @@ content! {
     /// (`ContentFiles::get`). A table (`data/<name>/`) may hold no file.
     #[derive(Debug, Default)]
     pub struct Content {
+        /// Every table's rows by name ([`Content::naming`]).
+        pub(super) index: super::table::Index,
         /// The terrain ice looks like, by the thinnest ice that looks like it (mm), thinnest first.
         pub(super) ice: Vec<(u16, TerrainId)>,
         /// Animated objects (`data/animated.toml`, `data/animated/`):
@@ -171,8 +173,6 @@ content! {
         /// The climate of each scenario of a campaign with weather overrides
         /// ([`Content::climate_for`]).
         pub(super) run_climates: BTreeMap<String, Climate>,
-        /// Particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
-        pub(super) particles: Particles,
         pub(super) skills: SkillBook,
         /// The faiths (`data/faiths/`): none without the files.
         pub(super) faiths: Faiths,
@@ -195,13 +195,8 @@ content! {
         pub(super) horoscope: Loaded<Horoscope>,
         /// Background stories (`data/background.toml`, `data/background/`).
         pub(super) background: Loaded<Background>,
-        /// Spell effects, in `data/effects.toml` order: presentation only.
+        /// Spell effects, in `data/effects.toml` order.
         pub(super) effects: Table<EffectDef>,
-        /// The glowing statuses (`data/spell_glow.toml`): presentation only.
-        pub(super) spell_glow: SpellGlow,
-        /// What the air holds and how it glows in the light (`data/air_glow.toml`): presentation
-        /// only.
-        pub(super) air_glow: AirGlow,
         pub(super) hunger: Loaded<HungerDef>,
         /// The corpse object of each creature type, by creature id (`None`: it leaves none).
         pub(super) corpses: Vec<Option<ObjectId>>,
@@ -324,17 +319,12 @@ content! {
             // Every object, so one is `lit` as another and a god's offerings name any.
             let objects = files.parsed("objects")?;
             content.objects.name_rows(&objects, "object")?;
-            // The spell effects, which a terrain's `flames` names, and the slots, which a race
-            // leaves `bare` (both read later: the slots name classes).
-            for (path, key) in [("data/effects.toml", "effect"), ("data/slots.toml", "slot")] {
-                let Some(text) = files.get_optional(path) else {
-                    continue;
-                };
-                let file = Parsed::new(path, text)?;
-                match key {
-                    "effect" => Table::<EffectDef>::default().name_rows([&file], key)?,
-                    _ => Table::<SlotDef>::default().name_rows([&file], key)?,
-                }
+            // The spell effects name nothing, and a terrain's `flames` names them; the slots,
+            // which a race leaves `bare`, are read later: they name classes.
+            content.effects = files.one("data/effects.toml", effect::parse)?;
+            if let Some(text) = files.get_optional("data/slots.toml") {
+                let slots = Parsed::new("data/slots.toml", text)?;
+                Table::<SlotDef>::default().name_rows([&slots], "slot")?;
             }
             // The item classes name nothing, and a god's offerings name them.
             let path = "data/item_classes.toml";
@@ -343,8 +333,6 @@ content! {
         rules calendar: Calendar => calendar;
         do {
             content.sky = files.one("data/sky.toml", sky::parse)?;
-            // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
-            content.particles = particles::load(files)?;
         }
         rules climate: Climate => climate;
         rules actions: ActionCosts => action_costs;
@@ -512,8 +500,6 @@ content! {
         }
         rules shops: Shops => shops;
         do {
-            content.effects =
-                files.one("data/effects.toml", |path, text| effect::parse(path, text, &content.particles))?;
             // A terrain's flames are a burst effect's.
             for t in content.terrain_defs() {
                 if let Some(id) = &t.flames
@@ -523,12 +509,6 @@ content! {
                     return Err(content.terrain.err(&t.id, m));
                 }
             }
-            // The spell glow names statuses and the spells that lay them.
-            content.spell_glow =
-                files.one("data/spell_glow.toml", |path, text| spell_glow::parse(path, text, &content))?;
-            // The air names terrains.
-            content.air_glow =
-                files.one("data/air_glow.toml", |path, text| air_glow::parse(path, text, &content))?;
             scroll::check_spells(&content)?;
             talent::check_heirlooms(&content)?;
             talent::check_trades(&content)?;

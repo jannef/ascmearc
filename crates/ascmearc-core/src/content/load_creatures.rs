@@ -5,9 +5,9 @@ use super::burst::BurstSpec;
 use super::parsed::{Parsed, read_rows};
 use super::table::Ref;
 use super::{
-    COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions,
-    GlyphAnim, MEDIUM, PLAYER_FACTION, Trait, animated, aura, campaign, creature, creature_spells,
-    drops, faction, gear, mimic, summon, unseen, validate::check_effects, weapon_skill,
+    COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions, MEDIUM,
+    PLAYER_FACTION, Trait, animated, aura, campaign, creature, creature_spells, drops, faction,
+    gear, mimic, summon, unseen, validate::check_glow, weapon_skill,
 };
 use crate::dice::Dice;
 use crate::lang::{Line, Template};
@@ -80,22 +80,7 @@ impl Content {
                     spec.id
                 )));
             }
-            spec.particles = check_effects(
-                path,
-                "creature",
-                &spec.id,
-                spec.anim.as_ref(),
-                spec.glow,
-                0.0,
-                &spec.particles,
-                &self.particles,
-            )?;
-            if spec.anim.as_ref().is_some_and(GlyphAnim::is_flow) {
-                return Err(err(format!(
-                    "creature `{}`: only terrain can have a `flow` animation",
-                    spec.id
-                )));
-            }
+            check_glow(path, "creature", &spec.id, spec.glow, 0.0)?;
             if let Some(missing) = spec.leavings.iter().find(|l| self.leaving(**l).is_none()) {
                 return Err(err(format!(
                     "creature `{}`: leaving `{}` needs its terrain or object",

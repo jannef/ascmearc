@@ -1,6 +1,6 @@
 //! Spell effects on screen: each perceived spell event
 //! ([`Event::Spell`]: a trap's fireball or lightning bolt, later spells) plays its effect from
-//! `data/effects.toml` over the cells the event says the player saw, never more.
+//! `data/looks/effects.toml` over the cells the event says the player saw, never more.
 //!
 //! - A **burst** (a fireball) flies from its origin to its center when they differ (its
 //!   `projectile`, trailing its `flight` particles), then grows from its core to its edge, white-
@@ -34,6 +34,7 @@ use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::frontend::particles::{EMITTER_MARKED, EMITTER_UNDIMMED};
 use crate::game::Game;
+use crate::looks::{EffectLook, FILL_GLYPH, Looks, ParticleTrigger, Source};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -49,7 +50,7 @@ use crate::render::spells::{
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, EffectDef, FILL_GLYPH, LightId, ParticleTrigger, School};
+use ascmearc_core::content::{Content, LightId, School};
 use ascmearc_core::perception::CellView;
 use ascmearc_core::{Event, Pos, SpellShape};
 use glam::{Vec2, Vec3};
@@ -101,8 +102,8 @@ struct Cast {
 }
 
 impl Cast {
-    fn def<'a>(&self, content: &'a Content) -> &'a EffectDef {
-        &content.effects()[self.effect]
+    fn def<'a>(&self, looks: &'a Looks) -> &'a EffectLook {
+        &looks.effects[self.effect]
     }
 
     fn shows(&self, p: Pos) -> bool {
@@ -138,11 +139,11 @@ fn travel_distance(origin: Pos, shape: &SpellShape) -> f32 {
     }
 }
 
-/// The longest life of `def`'s particles of trigger `on`.
-fn particle_life(content: &Content, def: &EffectDef, on: ParticleTrigger) -> f32 {
-    (def.particles.iter())
+/// The longest life of the particles of trigger `on` of the effect at `index`.
+fn particle_life(looks: &Looks, index: usize, on: ParticleTrigger) -> f32 {
+    (looks.particles.on(Source::Effect(index)).iter())
         .filter(|e| e.on == on)
-        .map(|e| content.particles().kind(e.kind).life[1])
+        .map(|e| looks.particles.kind(e.kind).life[1])
         .fold(0.0, f32::max)
 }
 
@@ -177,7 +178,7 @@ impl Spells {
     /// decides how hard each shakes the view.
     fn start(
         &mut self,
-        content: &Content,
+        looks: &Looks,
         events: &[Event],
         now: f32,
         frozen: bool,
@@ -186,7 +187,7 @@ impl Spells {
         key: u64,
     ) {
         let mut flash: Option<FlashTiming> = None;
-        for (i, index, begins, timeline) in schedule(content, events, motion) {
+        for (i, index, begins, timeline) in schedule(looks, events, motion) {
             let Event::Spell {
                 origin,
                 shape,
@@ -196,7 +197,7 @@ impl Spells {
             else {
                 continue;
             };
-            let def = &content.effects()[index];
+            let def = &looks.effects[index];
             let start = if frozen { begins } else { now + begins };
             let mut sorted = cells.clone();
             sorted.sort();
@@ -209,12 +210,12 @@ impl Spells {
                 .filter(|(amplitude, _)| *amplitude > 0.0);
             let gather = gathering::school(&events[i]);
             let lasts = [
-                gather.map_or(0.0, |_| gathering::life(content)),
+                gather.map_or(0.0, |_| gathering::life(looks)),
                 timeline.end() + (def.afterimage.filter(|_| motion)).map_or(0.0, |a| a.seconds),
                 timeline.impact_start()
                     + def.grow
-                    + particle_life(content, def, ParticleTrigger::Impact),
-                timeline.linger_start() + particle_life(content, def, ParticleTrigger::Linger),
+                    + particle_life(looks, index, ParticleTrigger::Impact),
+                timeline.linger_start() + particle_life(looks, index, ParticleTrigger::Linger),
                 timeline.impact_start() + def.darken.map_or(0.0, |d| d.seconds),
                 timeline.impact_start() + shake.map_or(0.0, |s| s.1),
                 timeline.impact_start() + def.ripple.map_or(0.0, |r| r.seconds),
@@ -321,7 +322,7 @@ impl Spells {
     /// (the `motion` switch) ripple; the caller asks only with `distortion` on.
     pub fn rings(
         &self,
-        content: &Content,
+        looks: &Looks,
         grid: &MapGrid,
         time: f32,
         scale: f32,
@@ -331,7 +332,7 @@ impl Spells {
         let mut rings = Vec::new();
         for c in self.casts.iter().filter(|c| c.animated) {
             let (SpellShape::Burst { center, radius }, Some(ripple)) =
-                (&c.shape, c.def(content).ripple)
+                (&c.shape, c.def(looks).ripple)
             else {
                 continue;
             };
@@ -354,10 +355,10 @@ impl Spells {
     /// This frame's light of the playing effects and how much they darken the rest of the view
     /// (with `darken` on: the `screen_fades` effect), and of their embers (with `embers` on: the
     /// `glow` effect).
-    fn lights(&self, content: &Content, time: f32, darken: bool, embers: bool) -> SpellLights {
+    fn lights(&self, looks: &Looks, time: f32, darken: bool, embers: bool) -> SpellLights {
         let mut out = SpellLights::default();
         for c in self.casts.iter().filter(|c| c.animated) {
-            let def = c.def(content);
+            let def = c.def(looks);
             let age = time - c.start;
             let phase = c.timeline.phase(age);
             if darken && let Some(d) = def.darken {
@@ -439,26 +440,26 @@ impl Spells {
 }
 
 /// An outcome's perceived spell `events` as they play when the turn begins at visual time 0:
-/// each one's event index, its effect's index in `data/effects.toml`, when it begins, and its
+/// each one's event index, its effect's index among the content's, when it begins, and its
 /// timeline (with `motion`; without it, still flashes).
 /// The moments a spell's sounds are asked of (`audio/turn.rs`).
 pub(super) fn schedule<'a>(
-    content: &'a Content,
+    looks: &'a Looks,
     events: &'a [Event],
     motion: bool,
 ) -> impl Iterator<Item = (usize, usize, f32, Timeline)> + 'a {
     (events
         .iter()
-        .zip(moments::moments(content, events, motion))
+        .zip(moments::moments(looks, events, motion))
         .enumerate())
     .filter_map(move |(i, (event, moment))| {
-        let (index, timeline) = timeline(content, event, motion)?;
+        let (index, timeline) = timeline(looks, event, motion)?;
         Some((i, index, moment.begins, timeline))
     })
 }
 
-/// The effect of `event`, if it is a spell's: its index in `data/effects.toml` and its timeline.
-fn timeline(content: &Content, event: &Event, motion: bool) -> Option<(usize, Timeline)> {
+/// The effect of `event`, if it is a spell's: its index among the content's and its timeline.
+fn timeline(looks: &Looks, event: &Event, motion: bool) -> Option<(usize, Timeline)> {
     let Event::Spell {
         effect,
         origin,
@@ -468,9 +469,9 @@ fn timeline(content: &Content, event: &Event, motion: bool) -> Option<(usize, Ti
     else {
         return None;
     };
-    let index = content.effects().iter().position(|e| e.id == *effect)?;
+    let index = looks.effects.iter().position(|e| e.id == *effect)?;
     let timeline = if motion {
-        Timeline::new(&content.effects()[index], travel_distance(*origin, shape))
+        Timeline::new(&looks.effects[index], travel_distance(*origin, shape))
     } else {
         Timeline::still()
     };
@@ -478,8 +479,8 @@ fn timeline(content: &Content, event: &Event, motion: bool) -> Option<(usize, Ti
 }
 
 /// The [`Span`] of the spell `event`: what follows it in its action waits until it has struck.
-pub(super) fn span(content: &Content, event: &Event, motion: bool) -> Option<Span> {
-    let (_, timeline) = timeline(content, event, motion)?;
+pub(super) fn span(looks: &Looks, event: &Event, motion: bool) -> Option<Span> {
+    let (_, timeline) = timeline(looks, event, motion)?;
     Some(Span {
         strikes: timeline.impact_start(),
         over: timeline.linger_start() + GAP,
@@ -490,6 +491,7 @@ pub(super) fn span(content: &Content, event: &Event, motion: bool) -> Option<Spa
 /// action), and drops effects that are over; a level change ends them all.
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     visual: &VisualTime,
     effects: &Effects,
     spells: &mut Spells,
@@ -516,13 +518,12 @@ pub(super) fn track(
     {
         spells.casts.clear();
     }
-    let content = game.world.content();
     let view = game.world.perception();
     let (frozen, motion) = (visual.frozen, effects.motion);
     // `start` times the flashes when the outcome has a spell on screen (left `None` otherwise).
     let before = spells.flash.take();
     spells.start(
-        content,
+        looks,
         events,
         now,
         frozen,
@@ -542,13 +543,13 @@ pub(super) fn track(
 /// This frame's light of the playing effects and their darkening, for the visual lighting.
 pub(super) fn lights(
     game: &Tracked<Game>,
+    looks: &Looks,
     visual: &VisualTime,
     effects: &Effects,
     spells: &Spells,
     out: &mut SpellLights,
 ) {
-    let content = game.world.content();
-    let mut now = spells.lights(content, visual.seconds, effects.screen_fades, effects.glow);
+    let mut now = spells.lights(looks, visual.seconds, effects.screen_fades, effects.glow);
     // With the `motion` effect off a flash does not fade: it is the rules' light, on until the
     // player acts.
     if effects.motion {
@@ -556,7 +557,7 @@ pub(super) fn lights(
         let flashes = (view.light_sources().iter())
             .filter(|s| s.is_flash())
             .filter_map(|s| s.preset());
-        now.flash = spells.flash_shares(content, visual.seconds, flashes);
+        now.flash = spells.flash_shares(game.world.content(), visual.seconds, flashes);
     }
     if *out != now {
         *out = now;
@@ -583,7 +584,7 @@ pub(super) fn emit(
         return;
     }
     let view = game.world.perception();
-    let content = view.content();
+    let (content, looks) = (view.content(), placer.looks);
     let time = visual.seconds;
     let paint = |c: Rgb| settings.palette.apply(c, Role::Fg);
     let aspect = if grid.cell.x > 0.0 {
@@ -592,7 +593,7 @@ pub(super) fn emit(
         2.0
     };
     for c in &spells.casts {
-        let def = c.def(content);
+        let def = c.def(looks);
         let age = time - c.start;
         let glow = |color: LinearRgba, amount: f32| {
             if effects.glow {
@@ -621,7 +622,16 @@ pub(super) fn emit(
             && let Some(a) = &def.afterglow
         {
             let since = age - c.timeline.linger_start();
-            embers::draw(&mut put, &view, &c.cells, c.key, since, a, def.glow, paint);
+            embers::draw(
+                &mut put,
+                (&view, &looks.anims),
+                &c.cells,
+                c.key,
+                since,
+                a,
+                def.glow,
+                paint,
+            );
         }
         let phase = c.timeline.phase(age);
         let glyphs_of: Vec<char> = def.glyphs.chars().collect();
@@ -778,7 +788,7 @@ pub(super) fn burst_cell(
     p: Pos,
     heat: f32,
     alpha: f32,
-    def: &EffectDef,
+    def: &EffectLook,
     glyphs: &[char],
     glow: &impl Fn(LinearRgba, f32) -> LinearRgba,
     paint: impl Fn(Rgb) -> Rgb + Copy,
@@ -807,7 +817,7 @@ fn bolt_stroke(
     s: Stroke,
     ch: char,
     k: f32,
-    def: &EffectDef,
+    def: &EffectLook,
     glow: &impl Fn(LinearRgba, f32) -> LinearRgba,
     paint: impl Fn(Rgb) -> Rgb,
     aspect: f32,
@@ -828,7 +838,7 @@ fn bolt_stroke(
 fn ray(
     put: &mut impl FnMut(Vec2, char, LinearRgba, f32, f32),
     c: &Cast,
-    def: &EffectDef,
+    def: &EffectLook,
     path: &[Pos],
     age: f32,
     aspect: f32,
@@ -883,7 +893,7 @@ fn ray(
 
 /// The strokes of jagged bolt `c` (effect `def`) along `path` in its last shape, as it was drawn
 /// last (its linger has no forks), on the cells the player saw it on: what its afterimage traces.
-fn trace(c: &Cast, def: &EffectDef, path: &[Pos], aspect: f32) -> Vec<Stroke> {
+fn trace(c: &Cast, def: &EffectLook, path: &[Pos], aspect: f32) -> Vec<Stroke> {
     let last = shape_slot(c.timeline.end() - 1e-3, def.flicker);
     let never = |_: Pos| false;
     let strokes = bolt_strokes(c.origin, path, aspect, JAG, 0.0, c.key, last, never);
@@ -908,7 +918,7 @@ fn ray_head(
     line: (Vec2, Vec2),
     x: f32,
     k: f32,
-    def: &EffectDef,
+    def: &EffectLook,
     glow: &impl Fn(LinearRgba, f32) -> LinearRgba,
     paint: impl Fn(Rgb) -> Rgb,
     aspect: f32,
@@ -924,7 +934,7 @@ fn ray_head(
 /// `impact` burst from each cell at the moment the effect reaches it, a `linger` burst from
 /// each cell as it starts to fade. Cells are `aspect` times taller than wide. A spell's
 /// particles are not darkened by its own darkening, and show over the cells it was seen over.
-fn emitters(placer: Placer, c: &Cast, def: &EffectDef, aspect: f32, out: &mut Emitters) {
+fn emitters(placer: Placer, c: &Cast, def: &EffectLook, aspect: f32, out: &mut Emitters) {
     let own = EMITTER_MARKED | EMITTER_UNDIMMED;
     let edge = match c.shape {
         SpellShape::Burst { radius, .. } => radius.max(0) as f32 + 0.5,
@@ -939,7 +949,7 @@ fn emitters(placer: Placer, c: &Cast, def: &EffectDef, aspect: f32, out: &mut Em
         SpellShape::Bolt { path } if def.head.is_some() => ray_line(c.origin, path),
         _ => None,
     };
-    for (n, e) in def.particles.iter().enumerate() {
+    for (n, e) in (placer.kinds().on(Source::Effect(c.effect)).iter()).enumerate() {
         let seed = c.key ^ ((n as u64) << 32);
         match e.on {
             ParticleTrigger::Flight if c.animated => {
@@ -978,6 +988,7 @@ fn emitters(placer: Placer, c: &Cast, def: &EffectDef, aspect: f32, out: &mut Em
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::LOOKS;
     use ascmearc_core::World;
 
     fn arena() -> World {
@@ -989,7 +1000,7 @@ mod tests {
         let out = world.apply(&action.parse().expect("parses"));
         let mut spells = Spells::default();
         let viewer = world.perception().viewer();
-        spells.start(world.content(), &out.events, now, frozen, motion, viewer, 1);
+        spells.start(&LOOKS, &out.events, now, frozen, motion, viewer, 1);
         spells
     }
 
@@ -1000,8 +1011,7 @@ mod tests {
     fn a_blast_sends_a_fading_ring_outward() {
         let mut world = arena();
         let player = world.player_pos();
-        let content = world.content().clone();
-        let ripple = (content.effect("fireball").and_then(|f| f.ripple)).expect("it ripples");
+        let ripple = (LOOKS.effect("fireball").and_then(|f| f.ripple)).expect("it ripples");
         let at = format!("effect:fireball@{},{}", player.x + 3, player.y);
         let spells = cast_of(&mut world, &at, 0.0, true, true);
         let grid = MapGrid {
@@ -1010,7 +1020,7 @@ mod tests {
         };
         let impact = spells.casts[0].start + spells.casts[0].timeline.impact_start();
         let center = grid.to_screen(cell(Pos::new(player.x + 3, player.y)) + 0.5);
-        let first = spells.rings(&content, &grid, impact, 2.0);
+        let first = spells.rings(&LOOKS, &grid, impact, 2.0);
         assert_eq!(first.len(), 1);
         assert_eq!(first[0].center, center.to_array());
         assert_eq!(
@@ -1018,28 +1028,27 @@ mod tests {
             (0.0, ripple.pixels * 2.0)
         );
         assert_eq!(first[0].width, ripple.width * 15.0);
-        let mid = spells.rings(&content, &grid, impact + ripple.seconds * 0.5, 1.0)[0];
+        let mid = spells.rings(&LOOKS, &grid, impact + ripple.seconds * 0.5, 1.0)[0];
         // Halfway out: half its reach (2 cells, the edge half a cell on, then `reach`), at half
         // its push.
         let reach = (2.5 + ripple.reach) * 15.0;
         assert!((mid.radius - reach * 0.5).abs() < 1e-3, "{}", mid.radius);
         assert!((mid.strength - ripple.pixels * 0.5).abs() < 1e-5);
-        assert!(spells.rings(&content, &grid, impact - 0.01, 1.0).is_empty());
-        assert!((spells.rings(&content, &grid, impact + ripple.seconds, 1.0)).is_empty());
+        assert!(spells.rings(&LOOKS, &grid, impact - 0.01, 1.0).is_empty());
+        assert!((spells.rings(&LOOKS, &grid, impact + ripple.seconds, 1.0)).is_empty());
         let still = cast_of(&mut world, &at, 0.0, true, false);
-        assert!(still.rings(&content, &grid, 0.05, 1.0).is_empty());
+        assert!(still.rings(&LOOKS, &grid, 0.05, 1.0).is_empty());
         let blight = format!("effect:blight@{},{}", player.x + 3, player.y);
         let quiet = cast_of(&mut world, &blight, 0.0, true, true);
         let impact = quiet.casts[0].timeline.impact_start();
-        assert!(quiet.rings(&content, &grid, impact + 0.05, 1.0).is_empty());
+        assert!(quiet.rings(&LOOKS, &grid, impact + 0.05, 1.0).is_empty());
     }
 
     #[test]
     fn a_fireball_at_the_feet_shakes_and_darkens_a_far_one_only_darkens() {
         let mut world = arena();
         let player = world.player_pos();
-        let content = world.content().clone();
-        let fireball = content.effect("fireball").expect("fireball").clone();
+        let fireball = LOOKS.effect("fireball").expect("fireball").clone();
         let near = format!("effect:fireball@{},{}", player.x, player.y);
         let spells = cast_of(&mut world, &near, 10.0, false, true);
         let c = &spells.casts[0];
@@ -1069,14 +1078,14 @@ mod tests {
         }
         let all_on = Effects::ALL_ON;
         assert_eq!(spells.shake(&all_on, 20.0, 1.0), Vec2::ZERO, "and stops");
-        let peak = spells.lights(&content, 10.1, true, true);
+        let peak = spells.lights(&LOOKS, 10.1, true, true);
         assert!(peak.dim > 0.5 && !peak.lights.is_empty());
         assert_eq!(
-            spells.lights(&content, 10.1, false, true).dim,
+            spells.lights(&LOOKS, 10.1, false, true).dim,
             0.0,
             "screen fades off"
         );
-        let after = spells.lights(&content, 10.0 + c.lasts, true, true);
+        let after = spells.lights(&LOOKS, 10.0 + c.lasts, true, true);
         assert_eq!((after.dim, after.lights.len()), (0.0, 0));
 
         // Across the pit: lit and darkening, no shake.
@@ -1094,9 +1103,8 @@ mod tests {
             false,
             true,
         );
-        let content = world.content().clone();
         let c = &spells.casts[0];
-        let def = c.def(&content);
+        let def = c.def(&LOOKS);
         let a = def.afterimage.expect("lightning leaves an afterimage");
         assert!(
             c.lasts >= c.timeline.end() + a.seconds,
@@ -1126,34 +1134,23 @@ mod tests {
     fn a_fireball_leaves_embers_that_light_the_floor_and_cool() {
         let mut world = arena();
         let spells = cast_of(&mut world, "effect:fireball@40,10", 0.0, false, true);
-        let content = world.content().clone();
         let c = &spells.casts[0];
-        let afterglow = c.def(&content).afterglow.expect("Fireball leaves embers");
+        let afterglow = c.def(&LOOKS).afterglow.expect("Fireball leaves embers");
         let cooled = c.timeline.linger_start() + afterglow.seconds;
         assert!(c.lasts >= cooled, "kept until its embers cool");
         // Past its own end, the embers' light alone, faint, at its center.
         let after = c.timeline.end() + 0.05;
-        let lit = spells.lights(&content, after, true, true);
+        let lit = spells.lights(&LOOKS, after, true, true);
         assert_eq!(lit.lights.len(), 1);
         assert_eq!(lit.lights[0].at, Vec2::new(40.5, 10.5));
         let light = afterglow.light.expect("a light");
         assert!(lit.lights[0].rgb.x < f32::from(light[0]) / 255.0);
         // Cooled, or with `glow` off: none.
-        assert!(
-            spells
-                .lights(&content, cooled, true, true)
-                .lights
-                .is_empty()
-        );
-        assert!(
-            spells
-                .lights(&content, after, true, false)
-                .lights
-                .is_empty()
-        );
+        assert!(spells.lights(&LOOKS, cooled, true, true).lights.is_empty());
+        assert!(spells.lights(&LOOKS, after, true, false).lights.is_empty());
         // Without motion an effect is a still flash and leaves none.
         let still = cast_of(&mut world, "effect:fireball@40,10", 0.0, false, false);
-        assert!(still.lights(&content, 0.5, true, true).lights.is_empty());
+        assert!(still.lights(&LOOKS, 0.5, true, true).lights.is_empty());
     }
 
     #[test]
@@ -1162,10 +1159,9 @@ mod tests {
         let player = world.player_pos();
         let action = format!("effect:fireball@{},{}", player.x, player.y);
         let spells = cast_of(&mut world, &action, 0.0, false, false);
-        let content = world.content().clone();
         assert_eq!(spells.casts[0].timeline, Timeline::still());
         assert!(!spells.casts[0].animated);
-        let lights = spells.lights(&content, 0.1, true, true);
+        let lights = spells.lights(&LOOKS, 0.1, true, true);
         assert_eq!(
             (lights.dim, lights.lights.len()),
             (0.0, 0),
@@ -1186,15 +1182,14 @@ mod tests {
                 .events,
         );
         assert_eq!(events.len(), 2);
-        let content = world.content().clone();
         let viewer = world.perception().viewer();
         let mut spells = Spells::default();
-        spells.start(&content, &events, 5.0, false, true, viewer, 1);
+        spells.start(&LOOKS, &events, 5.0, false, true, viewer, 1);
         let (a, b) = (&spells.casts[0], &spells.casts[1]);
         assert!((b.start - (a.start + a.timeline.linger_start() + GAP)).abs() < 1e-6);
         assert_ne!(a.key, b.key);
         let mut frozen = Spells::default();
-        frozen.start(&content, &events, 0.12, true, true, viewer, 1);
+        frozen.start(&LOOKS, &events, 0.12, true, true, viewer, 1);
         // Frozen, the turn began at visual time 0.
         for (c, live) in frozen.casts.iter().zip(&spells.casts) {
             assert!((c.start - (live.start - 5.0)).abs() < 1e-6);
@@ -1205,13 +1200,13 @@ mod tests {
             panic!("a bolt");
         };
         assert!(
-            (bolt.timeline.travel - path.len() as f32 / content.effects()[bolt.effect].speed).abs()
+            (bolt.timeline.travel - path.len() as f32 / LOOKS.effects[bolt.effect].speed).abs()
                 < 1e-6
         );
         let mut alone = Spells::default();
         alone.casts.push(bolt.clone());
         let lit = alone.lights(
-            &content,
+            &LOOKS,
             bolt.start + bolt.timeline.impact_start() + 0.01,
             true,
             true,
@@ -1223,9 +1218,8 @@ mod tests {
     fn a_ray_lights_its_head_as_it_flies_and_lays_rime_as_it_passes() {
         let mut world = arena();
         let spells = cast_of(&mut world, "effect:frost_ray@21,17>36,17", 0.0, false, true);
-        let content = world.content().clone();
         let c = &spells.casts[0];
-        let def = c.def(&content);
+        let def = c.def(&LOOKS);
         assert!(
             def.head.is_some() && def.tail > 0.0,
             "Ray of frost's is a ray"
@@ -1235,19 +1229,22 @@ mod tests {
             "its head flies at a speed the eye can follow"
         );
         // One light, at its head: near the caster early, near the end late.
-        let early = spells.lights(&content, c.timeline.travel * 0.1, true, true);
-        let late = spells.lights(&content, c.timeline.travel * 0.9, true, true);
+        let early = spells.lights(&LOOKS, c.timeline.travel * 0.1, true, true);
+        let late = spells.lights(&LOOKS, c.timeline.travel * 0.9, true, true);
         assert_eq!((early.lights.len(), late.lights.len()), (1, 1));
         assert!(early.lights[0].at.x < 24.0 && late.lights[0].at.x > 33.0);
         // Rime only where the head has been: each cell's burst goes off as the head passes it.
         let placer = Placer {
-            kinds: content.particles(),
+            looks: &LOOKS,
             palette: crate::settings::Palette::Default,
         };
         let mut out = Emitters::default();
         emitters(placer, c, def, 2.0, &mut out);
         let rows = out.rows();
-        assert_eq!(rows.len(), c.cells.len() * def.particles.len());
+        assert_eq!(
+            rows.len(),
+            c.cells.len() * LOOKS.particles.on(Source::Effect(c.effect)).len()
+        );
         let halfway = c.start + c.timeline.travel * 0.5;
         let gone_off = |row: &&crate::frontend::EmitterRow| row.span[0] <= halfway;
         assert!(rows.iter().any(|row| gone_off(&row)));
@@ -1272,9 +1269,8 @@ mod tests {
             false,
             true,
         );
-        let content = world.content().clone();
         let c = &spells.casts[0];
-        let def = c.def(&content);
+        let def = c.def(&LOOKS);
         assert!(
             def.head.is_none() && def.tail > 0.0,
             "a jagged bolt with a fading trail"
@@ -1284,8 +1280,8 @@ mod tests {
             "its front draws out at a speed the eye can follow"
         );
         // One light, at its front, not along the faded trail.
-        let early = spells.lights(&content, c.timeline.travel * 0.1, true, true);
-        let late = spells.lights(&content, c.timeline.travel * 0.9, true, true);
+        let early = spells.lights(&LOOKS, c.timeline.travel * 0.1, true, true);
+        let late = spells.lights(&LOOKS, c.timeline.travel * 0.9, true, true);
         assert_eq!((early.lights.len(), late.lights.len()), (1, 1));
         assert!(early.lights[0].at.x < 24.0 && late.lights[0].at.x > 33.0);
     }
@@ -1294,13 +1290,12 @@ mod tests {
     fn a_burst_that_flies_lights_its_way_from_its_origin() {
         let mut world = arena();
         let spells = cast_of(&mut world, "effect:fireball@20,10>40,10", 0.0, false, true);
-        let content = world.content().clone();
         let c = &spells.casts[0];
         assert!(c.timeline.travel > 0.5, "twenty cells at its speed");
-        let early = spells.lights(&content, 0.01, true, true);
+        let early = spells.lights(&LOOKS, 0.01, true, true);
         assert_eq!(early.dim, 0.0, "no darkening before the impact");
         assert!(early.lights[0].at.x < 22.0, "near the origin");
-        let late = spells.lights(&content, c.timeline.travel * 0.9, true, true);
+        let late = spells.lights(&LOOKS, c.timeline.travel * 0.9, true, true);
         assert!(late.lights[0].at.x > 37.0, "near the center");
     }
 
@@ -1322,13 +1317,13 @@ mod tests {
             seconds,
             frozen: false,
         };
-        track(&game, &at(0.0), effects, &mut spells, &mut watch);
+        track(&game, &LOOKS, &at(0.0), effects, &mut spells, &mut watch);
         game.apply(&"use:spark:25,18".parse().expect("parses"));
-        track(&game, &at(1.0), effects, &mut spells, &mut watch);
+        track(&game, &LOOKS, &at(1.0), effects, &mut spells, &mut watch);
         let mut out = SpellLights::default();
         let shares = (times.iter())
             .map(|&t| {
-                lights(&game, &at(1.0 + t), effects, &spells, &mut out);
+                lights(&game, &LOOKS, &at(1.0 + t), effects, &spells, &mut out);
                 out.flash.iter().map(|f| f.1).collect()
             })
             .collect();
@@ -1392,14 +1387,14 @@ mod tests {
             seconds: 0.1,
             frozen: true,
         };
-        track(&game, &at, &effects, &mut spells, &mut watch);
+        track(&game, &LOOKS, &at, &effects, &mut spells, &mut watch);
         game.apply(&"use:spark:25,18".parse().expect("parses"));
-        track(&game, &at, &effects, &mut spells, &mut watch);
+        track(&game, &LOOKS, &at, &effects, &mut spells, &mut watch);
         let first = spells.flash.expect("timed by the spark");
         assert!(first.full > first.on, "{first:?}");
         // The same spell, as far, another way: the same timing, other flash keys.
         game.apply(&"use:spark:20,13".parse().expect("parses"));
-        track(&game, &at, &effects, &mut spells, &mut watch);
+        track(&game, &LOOKS, &at, &effects, &mut spells, &mut watch);
         assert_eq!(spells.flash, Some(first));
     }
 
