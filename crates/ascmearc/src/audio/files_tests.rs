@@ -232,6 +232,8 @@ sound = "door"
 
 #[test]
 fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
+    let score = include_str!("../../../../assets/music/fixture.abc");
+    let score = score.replacen("C,4 |", "C,4 C, |", 1);
     for (path, text, says) in [
         (
             "data/sounds/map.toml",
@@ -248,7 +250,8 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
             "[[sound]]\nid = 3\n",
             "TOML parse error at line 1",
         ),
-        ("music/tavern_set.abc", "X:1\nT:t\nK:C\nC !\n", "4:"),
+        // A bar with a beat too many, on the score's line 17.
+        ("music/fixture.abc", &score, ": 17:"),
     ] {
         let mut files = ascmearc_assets::files();
         let stamp = ModStamp {
