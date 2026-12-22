@@ -126,7 +126,7 @@ fn the_voice_goes_only_to_a_place_the_player_sees_within_reach() {
     );
 }
 
-// Bluff's use (the bard design §2): whoever is trained in Bluff throws their voice.
+// Bluff's use (#2795 §2): whoever is trained in Bluff throws their voice.
 
 /// A `class` of the showcase (`class_active_tests::world`), Bluff set to `value` (trained) or
 /// untrained.
