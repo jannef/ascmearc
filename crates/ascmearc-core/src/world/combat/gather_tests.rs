@@ -309,7 +309,10 @@ fn negated_hit(w: &mut World, attacker: ActorId, target: ActorId) {
     let negate = format!("negate/{}", w.state.actors.key(target));
     rig_each(
         w,
-        &[(&strike, &|r| Rolled::Hit.rolls(r)), (&negate, &|r| r.chance(50))],
+        &[
+            (&strike, &|r| Rolled::Hit.rolls(r)),
+            (&negate, &|r| r.chance(50)),
+        ],
     );
     let mut profile = w.state.actors[&attacker].melee(&content);
     // Past the mail's Protection.

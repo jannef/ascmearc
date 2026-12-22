@@ -6,7 +6,7 @@ use crate::action::{Meal, parse_actions};
 use crate::content::Power;
 use crate::magic::{LootGrade, loot};
 use crate::rng::Rng;
-use crate::test_support::{Scene, scene, texts};
+use crate::test_support::{Scene, alone, said_text, scene, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -169,6 +169,7 @@ fn a_restored_foe_pays_no_experience_and_drops_nothing() {
 fn a_choking_eater_restored_is_told_their_bleeding_stopped() {
     let choking = hall().edit("hunger", "choke = 0", "choke = 100");
     let mut w = choking.seed(3).world();
+    alone(&mut w);
     let content = w.content().clone();
     let player = w.state.player;
     wear(&mut w, player, "sure_stone");
@@ -180,13 +181,9 @@ fn a_choking_eater_restored_is_told_their_bleeding_stopped() {
     let me = w.player_mut();
     let at = me.inventory.len();
     (me.edit(&content).inventory).push(Stack::one(bread), &content);
-    let events = w.apply(&Action::Eat(Meal::Pack(at))).events;
+    w.apply(&Action::Eat(Meal::Pack(at)));
     assert!(w.state.death.is_none(), "restored");
-    let ended = |e: &Event| {
-        matches!(e, Event::Status { actor, status, began: false }
-            if (*actor, *status) == (player, bleeding))
-    };
-    assert!(events.iter().any(ended), "{events:?}");
+    assert!(said_text(&w, "The bleeding stops."), "{:?}", texts(&w));
 }
 
 /// The world with the shipped stone on the player, the next `outcomes.len()` draws of the
