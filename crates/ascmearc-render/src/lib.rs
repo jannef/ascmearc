@@ -349,7 +349,7 @@ fn quads(
 }
 
 /// Draws the free glyphs that `part` names (cut to the ones there are), in order: an instance
-/// each, its quad the six corners of the triangles `0 1 2` and `0 2 3` (`free_glyph.wgsl`).
+/// each, its quad a strip of four vertices (`free_glyph.wgsl`).
 fn some_glyphs(
     pass: &mut wgpu::RenderPass<'_>,
     pipeline: &wgpu::RenderPipeline,
@@ -368,7 +368,7 @@ fn some_glyphs(
     pass.set_pipeline(pipeline);
     pass.set_bind_group(1, layer, &[]);
     pass.set_vertex_buffer(0, buffer);
-    pass.draw(0..6, part);
+    pass.draw(0..4, part);
 }
 
 /// A quad layer's vertices, and how many bytes one is.
