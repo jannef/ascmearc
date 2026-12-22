@@ -28,7 +28,7 @@ fn sheep_turns_the_player_into_a_sheep_for_a_while() {
     let hag = summoned(&mut w, "green_hag");
     let content = w.content().clone();
     let spell = content.spell_id("sheep").expect("the sheep spell");
-    let (player, here, at) = (w.state.player, w.state.actors[&hag].pos, w.player_pos());
+    let (here, at) = (w.state.actors[&hag].pos, w.player_pos());
     let cast = Cast::by_creature(
         &w.state.actors[&hag],
         &content,
