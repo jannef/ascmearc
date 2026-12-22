@@ -129,7 +129,7 @@ pub(crate) fn bench(
             10.0 / spent
         );
     }
-    let lead = (ring.lead).map_or(content.sounds().mix().music.ahead.lead as f32, |ms| {
+    let lead = (ring.lead).map_or(crate::sfx::shipped()?.mix().music.ahead.lead as f32, |ms| {
         ms as f32 / 1000.0
     });
     let qos = ring.qos.unwrap_or(Qos::Interactive);

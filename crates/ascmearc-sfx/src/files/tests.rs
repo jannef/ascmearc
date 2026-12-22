@@ -1,15 +1,12 @@
-//! The sound table's tests: the shipped numbers, the files, each refusal naming its file, and
-//! that no rule reads a sound. Each range of the vocabulary is the synthesiser's to test
+//! The sound files' tests: the shipped numbers, the files, and each refusal naming its file. Each range of the vocabulary is the synthesiser's to test
 //! (`ascmearc-synth`'s `check_tests.rs`); here only that its refusal reaches the file.
 
 use super::*;
-use crate::World;
-use crate::content::{Content, ContentError, ContentFiles};
-use ascmearc_sfx::Category;
-use std::sync::Arc;
+use crate::Category;
+use std::path::Path;
 
-const SHIPPED_LIMITS: &str = include_str!("../../../../../assets/data/sounds/limits.toml");
-const SHIPPED_MIX: &str = include_str!("../../../../../assets/data/sounds/mix.toml");
+const SHIPPED_LIMITS: &str = include_str!("../../../../assets/data/sounds/limits.toml");
+const SHIPPED_MIX: &str = include_str!("../../../../assets/data/sounds/mix.toml");
 
 const BEEP: &str = "\
 [[sound]]
@@ -23,35 +20,63 @@ freq = 880
 decay = 0.03
 ";
 
+/// Files as the content hands them over: `(path, text)`, the base folder's before a campaign's.
+type Files = BTreeMap<(bool, String), String>;
+
+fn insert(files: &mut Files, path: &str, text: &str) {
+    files.insert((path.starts_with("campaigns/"), path.into()), text.into());
+}
+
+fn load(files: &Files) -> Result<Sounds, Refused> {
+    Sounds::load((files.iter()).map(|((_, path), text)| (path.as_str(), text.as_str())))
+}
+
+/// The sounds as they ship.
+pub(super) fn shipped() -> Sounds {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/data/sounds");
+    let mut files = Files::new();
+    for entry in std::fs::read_dir(dir).expect("the folder") {
+        let path = entry.expect("a file").path();
+        let name = path.file_name().expect("a name").to_string_lossy();
+        if name.ends_with(".toml") && name != "README.toml" {
+            let text = std::fs::read_to_string(&path).expect("reads");
+            insert(&mut files, &format!("data/sounds/{name}"), &text);
+        }
+    }
+    load(&files).expect("the shipped sounds load")
+}
+
 /// The shipped limits and mix files, with the sound files `sounds` (`(path, text)`).
-fn files(sounds: &[(&str, &str)]) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert("data/sounds/limits.toml", SHIPPED_LIMITS);
-    files.insert("data/sounds/mix.toml", SHIPPED_MIX);
-    for (path, text) in sounds {
-        files.insert(path, text);
+fn files(sounds: &[(&str, &str)]) -> Files {
+    let mut files = Files::new();
+    let numbers = [
+        ("data/sounds/limits.toml", SHIPPED_LIMITS),
+        ("data/sounds/mix.toml", SHIPPED_MIX),
+    ];
+    for (path, text) in numbers.iter().chain(sounds) {
+        insert(&mut files, path, text);
     }
     files
 }
 
 /// The refusal of `files`, as `(file, message)`.
-fn refusal(files: &ContentFiles) -> (String, String) {
-    let ContentError { file, message } = load(files).expect_err("refused");
+fn refusal(files: &Files) -> (String, String) {
+    let Refused { file, message } = load(files).expect_err("refused");
     (file, message)
 }
 
 /// The refusal of the shipped files with `from` replaced by `to` in the file `path`, and a beep.
 fn refused_with(path: &str, from: &str, to: &str) -> (String, String) {
     let mut files = files(&[("data/sounds/interface.toml", BEEP)]);
-    let text = files.get_optional(path).expect("shipped").to_string();
+    let text = files[&(false, path.to_string())].clone();
     assert!(text.contains(from), "{from}");
-    files.insert(path, &text.replacen(from, to, 1));
+    insert(&mut files, path, &text.replacen(from, to, 1));
     refusal(&files)
 }
 
 #[test]
 fn content_with_no_sound_folder_loads_with_the_defaults() {
-    let sounds = load(&ContentFiles::default()).expect("no folder loads");
+    let sounds = load(&Files::new()).expect("no folder loads");
     assert!(sounds.all().is_empty());
     assert_eq!(sounds.limits(), &SoundLimits::default());
     assert_eq!(sounds.mix(), &SoundMix::default());
@@ -83,7 +108,7 @@ fn a_sound_needs_both_files_and_the_refusal_names_the_sound_file() {
         ("data/sounds/mix.toml", "mix"),
     ] {
         let mut files = files(&[("data/sounds/interface.toml", BEEP)]);
-        files.remove(gone);
+        files.remove(&(false, gone.to_string()));
         let (file, message) = refusal(&files);
         assert_eq!(file, "data/sounds/interface.toml", "{name}");
         assert_eq!(
@@ -106,7 +131,8 @@ fn a_sound_the_synthesiser_refuses_names_its_file_and_field() {
     // The limits file's numbers, not the synthesiser's: a layer past the file's `layers`.
     let two = BEEP.to_string() + "[[sound.layer]]\nwave = \"white\"\n";
     let mut files = files(&[(path, &two)]);
-    files.insert(
+    insert(
+        &mut files,
         "data/sounds/limits.toml",
         &SHIPPED_LIMITS.replacen("layers = 5", "layers = 1", 1),
     );
@@ -156,7 +182,7 @@ fn the_counts_past_the_limits_name_the_limits_file() {
         ("data/sounds/world.toml", &chirp),
     ]);
     let one = SHIPPED_LIMITS.replacen("sounds = 256", "sounds = 1", 1);
-    both.insert("data/sounds/limits.toml", &one);
+    insert(&mut both, "data/sounds/limits.toml", &one);
     let (file, message) = refusal(&both);
     assert_eq!(file, "data/sounds/limits.toml");
     assert_eq!(message, "the content has 2 sounds: the limit `sounds` is 1");
@@ -167,7 +193,7 @@ fn the_counts_past_the_limits_name_the_limits_file() {
     );
     let mut files = files(&[("data/sounds/interface.toml", &varied)]);
     let two = SHIPPED_LIMITS.replacen("buffers = 2048", "buffers = 2", 1);
-    files.insert("data/sounds/limits.toml", &two);
+    insert(&mut files, "data/sounds/limits.toml", &two);
     let (file, message) = refusal(&files);
     assert_eq!(file, "data/sounds/limits.toml");
     assert_eq!(
@@ -177,11 +203,12 @@ fn the_counts_past_the_limits_name_the_limits_file() {
     // A sound a `heard` rule plays has its slots again at each muffle class (two in the shipped
     // mix): the beep's one slot is three buffers.
     let mut files = self::files(&[("data/sounds/interface.toml", BEEP)]);
-    files.insert(
+    insert(
+        &mut files,
         "data/sounds/map.toml",
         "[[on]]\nevent = \"heard\"\nkind = \"bell\"\nsound = \"beep\"\n",
     );
-    files.insert("data/sounds/limits.toml", &two);
+    insert(&mut files, "data/sounds/limits.toml", &two);
     let (file, message) = refusal(&files);
     assert_eq!(file, "data/sounds/limits.toml");
     assert_eq!(
@@ -378,38 +405,6 @@ fn the_numbers_files_belong_to_the_base_folder_alone() {
     );
 }
 
-#[test]
-fn the_rules_never_read_a_sound() {
-    // The same run with the sounds, the mix, and the map changed plays out the same, and a save
-    // stays valid: no rule reads the folder and it is not in the fingerprint.
-    let mut files = ContentFiles::builtin();
-    files.insert("data/sounds/interface.toml", BEEP);
-    files.insert("data/sounds/magic.toml", "");
-    files.insert("data/sounds/map.toml", MAP_BEEP);
-    let mix = files.get_optional("data/sounds/mix.toml").expect("shipped");
-    let changed = mix
-        .replace("count = 24", "count = 4")
-        .replace("reference = -18.0", "reference = -24.0");
-    assert_ne!(mix, changed);
-    files.insert("data/sounds/mix.toml", &changed);
-    let other = Content::load(&files).expect("changed sounds load");
-    assert_eq!(other.sounds().all().len(), 1 + 6);
-    let builtin = crate::test_support::builtin();
-    assert_eq!(
-        other.fingerprint_for("showcase"),
-        builtin.fingerprint_for("showcase"),
-        "saves stay valid"
-    );
-    let actions = crate::action::parse_actions("effect:fireball@20,18 wait move:N wait*3 move:S")
-        .expect("actions parse");
-    let mut a = World::new(builtin, "arena", None).expect("arena");
-    let mut b = World::new(Arc::new(other), "arena", None).expect("arena");
-    for action in &actions {
-        assert_eq!(a.apply(action), b.apply(action), "{action}");
-        assert_eq!(a.state_hash(), b.state_hash(), "{action}");
-    }
-}
-
 // The event map (`map.toml`).
 
 const MAP_BEEP: &str = r#"
@@ -420,7 +415,7 @@ sound = "beep"
 "#;
 
 /// A beep's files with the map `map`.
-fn with_map(map: &str) -> ContentFiles {
+fn with_map(map: &str) -> Files {
     files(&[
         ("data/sounds/interface.toml", BEEP),
         ("data/sounds/map.toml", map),
@@ -434,8 +429,8 @@ fn map_of(map: &str) -> SoundMap {
 
 #[test]
 fn a_shipped_maps_single_sound_plays_at_once_at_its_own_level() {
-    let content = crate::test_support::builtin();
-    let map = content.sounds().map();
+    let sounds = shipped();
+    let map = sounds.map();
     // `sound = "x"` is one play, at once, at its own level.
     let entry = &map.ui(UiAct::Volume)[0];
     let numbers = (entry.delay, entry.delay_per_cell, entry.gain);

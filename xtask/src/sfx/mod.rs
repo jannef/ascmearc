@@ -28,7 +28,7 @@
 //! the world's bus. The sounds are checked against `limits.toml` and rendered with
 //! `mix.toml`'s loudness numbers: the folder's own when `--from` names a folder that has them,
 //! and the game's (`assets/data/sounds/`) otherwise, read as the game reads them
-//! (`ascmearc_core::SoundLimits::from_toml`, `SoundMix::from_toml`).
+//! (`ascmearc_sfx::files::SoundLimits::from_toml`, `SoundMix::from_toml`).
 
 mod board;
 mod font;
@@ -41,7 +41,7 @@ use crate::write_file as write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use ascmearc_core::content::{SoundLimits, SoundMix};
+use ascmearc_sfx::files::{SoundLimits, SoundMix, Sounds};
 use ascmearc_sfx::{Category, GameSound, Mix, validate, validate_mix};
 use ascmearc_synth::sound::PatchLimits;
 use ascmearc_synth::stats::{Stats, hash};
@@ -232,6 +232,11 @@ pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<GameSound>, Strin
 fn game_form(table: &toml::Table) -> bool {
     let sounds = table.get("sound").and_then(toml::Value::as_array);
     (sounds.into_iter().flatten()).any(|sound| sound.get("category").is_some())
+}
+
+/// The game's own sounds, as they ship.
+pub(crate) fn shipped() -> Result<Sounds, String> {
+    Sounds::load(ascmearc_assets::files().table("sounds")).map_err(|e| e.to_string())
 }
 
 /// The limits the sounds at `from` are checked against and the loudness they are rendered at:

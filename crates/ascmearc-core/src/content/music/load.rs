@@ -16,13 +16,13 @@
 
 use super::file::PerformanceFile;
 use super::{MusicLimits, MusicPiece, Pieces, Prepacked, cues, voices};
-use crate::content::sound::Sounds;
 use crate::content::{ContentError, ContentFiles};
 use ascmearc_music::{PackedPiece, PlaybackLimits, Refusal, pack};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
+use ascmearc_sfx::files::Sounds;
 use ascmearc_synth::validate_patch;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -43,30 +43,25 @@ struct Pair<'a> {
     performance: Option<(&'a str, &'a str)>,
 }
 
-/// Loads, compiles, checks, and packs the pieces against `sounds`' patches. Content with no
-/// piece loads with the numbers of the shipped limits; content with a piece must have both
-/// `limits.toml` and `defaults.toml`. Every patch is checked as one, whether a piece names it
-/// or not.
-pub(in crate::content) fn load(
-    files: &ContentFiles,
-    sounds: &Sounds,
-) -> Result<Pieces, ContentError> {
-    load_packed(files, sounds).map(|(pieces, _)| pieces)
+/// Loads, compiles, checks, and packs the pieces against the patches of the sound files. Content
+/// with no piece loads with the numbers of the shipped limits; content with a piece must have both
+/// `limits.toml` and `defaults.toml`. Every patch is checked as one, whether a piece names it or
+/// not.
+pub(in crate::content) fn load(files: &ContentFiles) -> Result<Pieces, ContentError> {
+    load_packed(files).map(|(pieces, _)| pieces)
 }
 
 /// Loads the sounds and the music of `files` as [`load`] does, every check made, and gives each
 /// piece as packed with the hash of its texts: what ascmearc-assets' build script embeds with
 /// its `packed-music` feature, its error the build's.
 pub fn prepack(files: &ContentFiles) -> Result<Vec<Prepacked>, ContentError> {
-    let sounds = crate::content::sound::load(files)?;
-    load_packed(files, &sounds).map(|(_, packed)| packed)
+    load_packed(files).map(|(_, packed)| packed)
 }
 
 /// [`load`], with each piece as [`Prepacked`].
-fn load_packed(
-    files: &ContentFiles,
-    sounds: &Sounds,
-) -> Result<(Pieces, Vec<Prepacked>), ContentError> {
+fn load_packed(files: &ContentFiles) -> Result<(Pieces, Vec<Prepacked>), ContentError> {
+    let sounds =
+        Sounds::load(files.table("sounds")).map_err(|e| ContentError::new(&e.file, e.message))?;
     let (mut limits, mut defaults, mut cue_file) = (None, None, None);
     let mut limits_text = "";
     let mut pairs: BTreeMap<&str, Pair> = BTreeMap::new();
@@ -184,7 +179,7 @@ fn load_packed(
             packed.push(ahead.clone());
             continue;
         }
-        let (loaded, warnings) = piece.load(&parsed, sounds, &limits)?;
+        let (loaded, warnings) = piece.load(&parsed, &sounds, &limits)?;
         packed.push(Prepacked {
             key,
             piece: loaded,

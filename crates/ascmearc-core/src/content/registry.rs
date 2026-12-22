@@ -172,8 +172,6 @@ content! {
         pub(super) run_climates: BTreeMap<String, Climate>,
         /// Particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
         pub(super) particles: Particles,
-        /// The sounds, their limits, and the mix's numbers (`data/sounds/`): presentation only.
-        pub(super) sounds: Sounds,
         /// The pieces, compiled and packed (`music/`): presentation only.
         pub(super) music: Pieces,
         pub(super) skills: SkillBook,
@@ -346,8 +344,7 @@ content! {
             content.sky = files.one("data/sky.toml", sky::parse)?;
             // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
             content.particles = particles::load(files)?;
-            content.sounds = sound::load(files)?;
-            content.music = music::load(files, &content.sounds)?;
+            content.music = music::load(files)?;
         }
         rules climate: Climate => climate;
         rules actions: ActionCosts => action_costs;
@@ -777,10 +774,6 @@ content! {
             content.load_epilogue(files)?;
 
             content.encounter_tables = encounter::parse(files.table("encounters"), &content)?;
-            // The event map names terrain, creature tags, effects, traps, statuses, and messages.
-            let mut sounds = std::mem::take(&mut content.sounds);
-            sounds.check_world(&content)?;
-            content.sounds = sounds;
             content.ids = required::resolve(&content)?;
             data_line::add_all(&mut content)?;
             content.validate()?;

@@ -2,7 +2,7 @@
 //! blocks and the finish (the loudness measured, the scale, the trim) in steps, the same bits
 //! as `render`'s whole-buffer finish at every rate a device opens at, and each step bounded.
 
-use crate::test_support::builtin;
+use super::tests::shipped;
 use ascmearc_synth::finish::BLOCK;
 use ascmearc_synth::{Finish, Loudness, Rendering, Sound, Voice, render};
 use std::time::{Duration, Instant};
@@ -11,8 +11,7 @@ use std::time::{Duration, Instant};
 const RATES: [u32; 5] = [8000, 44100, 48000, 96000, 768_000];
 
 fn sounds() -> (Vec<Sound>, Loudness) {
-    let content = builtin();
-    let sounds = content.sounds();
+    let sounds = shipped();
     (
         sounds.all().iter().map(|s| s.sound.clone()).collect(),
         sounds.mix().loudness,

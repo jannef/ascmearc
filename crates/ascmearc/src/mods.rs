@@ -11,10 +11,9 @@ use crate::settings::Settings;
 use crate::ui::text::{UiText, mods_screen as T, ui_msg, ui_msg_in};
 use crate::ui::{MenuChoice, ScreenStack};
 use ascmearc_assets::mods::{self, Found, Mod};
-use ascmearc_core::content::{Content, ContentFiles};
+use ascmearc_core::content::ContentFiles;
 use ascmearc_core::lang::{Arg, Msg};
 use std::path::PathBuf;
-use std::sync::Arc;
 
 /// The mods folder's name in the config folder.
 pub const FOLDER: &str = "mods";
@@ -51,13 +50,13 @@ fn pick(ids: &[String], found: &[Found]) -> Result<Vec<Mod>, Msg> {
 }
 
 /// [`load`], its error the loader's own words.
-fn laid(base: ContentFiles, mods: &[Mod]) -> Result<Arc<Content>, Msg> {
+fn laid(base: ContentFiles, mods: &[Mod]) -> Result<GameContent, Msg> {
     // lang: error the loader's own words
     load(base, mods).map_err(|e| Msg::from(T::MODS_FAULT).role("why", Arg::text(e)))
 }
 
 /// `base` with `mods` laid over it, loaded.
-fn load(base: ContentFiles, mods: &[Mod]) -> Result<Arc<Content>, String> {
+fn load(base: ContentFiles, mods: &[Mod]) -> Result<GameContent, String> {
     let laid: Vec<&Mod> = mods.iter().collect();
     for (path, ids) in mods::clashes(&laid) {
         tracing::info!(
@@ -65,7 +64,7 @@ fn load(base: ContentFiles, mods: &[Mod]) -> Result<Arc<Content>, String> {
             ids.join(", ")
         );
     }
-    mods::load(base, &laid).map(Arc::new)
+    GameContent::load(&mods::overlay(base, &laid))
 }
 
 /// The content at startup: with `--mod`'s mods, any fault fatal; else with the mods turned on
@@ -74,7 +73,7 @@ pub fn load_at_startup(
     args: &Args,
     enabled: &[String],
     base: ContentFiles,
-) -> Result<(Arc<Content>, Option<Msg>), String> {
+) -> Result<(GameContent, Option<Msg>), String> {
     if !args.mods.is_empty() {
         let mods = (args.mods.iter())
             .map(|dir| Mod::read(dir))
@@ -89,7 +88,7 @@ pub fn load_at_startup(
         Ok(content) => Ok((content, None)),
         Err(why) => {
             let content = load(base, &[])?;
-            let told = ui_msg_in(&content, why.clone());
+            let told = ui_msg_in(&content.0, why.clone());
             crate::logging::warn_early(format!("started without mods: {told}"));
             Ok((content, Some(why)))
         }
@@ -122,8 +121,8 @@ pub fn apply(
                 if !flagged {
                     settings.mods = ids.clone();
                 }
-                crate::ui::text::use_content(new.clone());
-                content.0 = new;
+                crate::ui::text::use_content(new.0.clone());
+                **content = new;
                 stack.mods_applied(Ok(ids.clone()));
             }
             Err(e) => stack.mods_applied(Err(e)),
@@ -157,7 +156,7 @@ mod tests {
         let on = ["pride_month".to_string()];
         let (content, notice) = load_at_startup(&args(&[]), &on, base()).expect("loads");
         assert_eq!(notice, None);
-        assert_eq!(content.mods()[0].id, "pride_month");
+        assert_eq!(content.0.mods()[0].id, "pride_month");
     }
 
     /// A mod turned on that is gone starts the game without mods, and the menu says why;
@@ -166,7 +165,7 @@ mod tests {
     fn a_missing_mod_starts_without_mods_but_a_bad_flag_stops() {
         let on = ["gone".to_string()];
         let (content, notice) = load_at_startup(&args(&[]), &on, base()).expect("loads");
-        assert!(content.mods().is_empty());
+        assert!(content.0.mods().is_empty());
         let notice = ui_msg(notice.expect("told"));
         assert!(
             notice.contains("the mod gone is not in the mods folder"),

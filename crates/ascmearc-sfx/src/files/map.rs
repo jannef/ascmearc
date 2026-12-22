@@ -1,12 +1,12 @@
 //! The event map (`data/sounds/map.toml`; docs/design/audio.md §5.1): which happening plays
 //! which sound. A list of `[[on]]` rules, each a trigger (`event`), its selectors, and what it
-//! plays. Every value is checked at load: a selector's against what the trigger can say (a
-//! fixed word, or an id of the content), a sound against the content's sounds, each number
-//! against its range here.
+//! plays. Every value is checked: a selector's against what the trigger can say (a fixed word, or
+//! a name of the simulation's), a sound against the sounds, each number against its range here.
 //!
 //! Read in two steps: [`SoundMap::from_toml`] with the sounds (the file's shape, the fixed
-//! words, the sounds, the numbers), and [`SoundMap::resolve`] once the rest of the content is
-//! loaded (terrain, creature tags, damage types, effects, traps, statuses, message ids). The
+//! words, the sounds, the numbers), and [`SoundMap::resolve`] once the content is loaded
+//! (terrain, creature tags, damage types, effects, traps, statuses, message ids, and what is
+//! heard and how loud), by whoever knows it: the client (`audio/files.rs`). The
 //! triggers were built one at a time (§10): `ui`, the seen ones, and `heard`:
 //! a sound the player hears from a source they do not see, by its kind and its volume.
 //!
@@ -14,10 +14,6 @@
 //! that could both answer one happening fail the load, both named. A happening no rule matches
 //! is silent, and that is not an error.
 
-use super::super::Content;
-use super::super::de::OneOrMany;
-use crate::noise::{SoundKind, Volume};
-use crate::perception::SeenActor;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -158,10 +154,11 @@ impl Trigger {
 }
 
 /// A selector: what a happening of a trigger says of itself. Its values are a fixed list of
-/// words ([`Key::words`]) or ids of the content, both held as numbers: a word's place in its
-/// list, an id's index in its table (a creature tag is the creature types that carry it; a
-/// message id is its place in the map's own list, [`SoundMap::message`]). A happening's
-/// `creature` is not a type but the map's creature tags the actor shows ([`SoundMap::creature`]).
+/// words ([`Key::words`]) or names of the simulation's, both held as numbers: a word's place in
+/// its list, a name's number by [`SoundMap::resolve`] (a creature tag is the creature types that
+/// carry it; a message id is its place in the map's own list, [`SoundMap::message`]). A
+/// happening's `creature` is not a type but the map's creature tags the actor shows, a bit each
+/// by its place in [`SoundMap::tags`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Key {
     /// `ui`'s `act`: a [`UiAct`].
@@ -173,7 +170,7 @@ pub enum Key {
     /// The cell stepped onto, or the door's: a terrain id.
     Terrain,
     /// The mover's, the attacker's, or the dead one's type, as the player sees it: a creature
-    /// tag. A happening says the tags it shows ([`SoundMap::creature`]).
+    /// tag. A happening says the tags it shows ([`SoundMap::tags`]).
     Creature,
     /// What broke: `chest`, `wall`.
     What,
@@ -232,7 +229,7 @@ impl Key {
         }
     }
 
-    /// Its fixed words, if its values are words rather than ids of the content.
+    /// Its fixed words, if its values are words rather than names of the simulation's.
     pub fn words(self) -> Option<&'static [&'static str]> {
         Some(match self {
             Key::UiAct => UI_ACTS,
@@ -244,15 +241,15 @@ impl Key {
             Key::Shape => &["burst", "bolt"],
             Key::Phase => &["cast", "impact", "linger"],
             Key::Began => &["false", "true"],
-            Key::Heard => &SoundKind::NAMES,
-            Key::Volume => &Volume::NAMES,
             Key::Terrain
             | Key::Creature
             | Key::Damage
             | Key::Effect
             | Key::Trap
             | Key::Status
-            | Key::Id => return None,
+            | Key::Id
+            | Key::Heard
+            | Key::Volume => return None,
         })
     }
 
@@ -308,9 +305,9 @@ pub struct Selector {
     pub key: Key,
     /// The values as written.
     pub names: Vec<String>,
-    /// The values as numbers ([`Key`]); empty until resolved, for a key of the content's ids.
+    /// The values as numbers ([`Key`]); empty until resolved, for a key of the simulation's names.
     values: Vec<u32>,
-    /// A `creature` selector's tags as bits of the map's list ([`SoundMap::creature`]): what it
+    /// A `creature` selector's tags as bits of the map's list ([`SoundMap::tags`]): what it
     /// matches by. Its `values`, the types that carry them, tell only the clashes.
     tags: u32,
 }
@@ -356,7 +353,7 @@ impl Rule {
         self.trigger == happening.trigger && self.selectors.iter().all(|s| s.matches(happening))
     }
 
-    /// Whether every selector has its values: a key of the content's waits for
+    /// Whether every selector has its values: a key of the simulation's names waits for
     /// [`SoundMap::resolve`].
     fn resolved(&self) -> bool {
         self.selectors.iter().all(|s| !s.values.is_empty())
@@ -391,19 +388,21 @@ mod range {
     pub(super) const GAIN: (f64, f64) = (-24.0, 0.0);
 }
 
-/// A selector's value as written: a word, or a boolean (`began`).
+/// A selector's values as written: a word, a boolean (`began`), or a list of words.
 #[derive(Deserialize)]
 #[serde(untagged)]
-enum Word {
+enum Words {
     Text(String),
     Flag(bool),
+    List(Vec<String>),
 }
 
-impl Word {
-    fn text(self) -> String {
+impl Words {
+    fn list(self) -> Vec<String> {
         match self {
-            Word::Text(text) => text,
-            Word::Flag(flag) => flag.to_string(),
+            Words::Text(text) => vec![text],
+            Words::Flag(flag) => vec![flag.to_string()],
+            Words::List(list) => list,
         }
     }
 }
@@ -415,7 +414,7 @@ struct RuleForm {
     sound: Option<String>,
     play: Option<Vec<Entry>>,
     #[serde(flatten)]
-    selectors: BTreeMap<String, OneOrMany<Word>>,
+    selectors: BTreeMap<String, Words>,
 }
 
 /// The file as written.
@@ -437,7 +436,7 @@ fn within(name: &str, value: f64, (min, max): (f64, f64)) -> Result<(), String> 
 
 impl RuleForm {
     /// The rule, if each selector is one its trigger has, each word one its key can say, and
-    /// each sound is `known`. A key of the content's ids keeps its names for
+    /// each sound is `known`. A key of the simulation's names keeps its names for
     /// [`SoundMap::resolve`].
     fn check(self, known: &dyn Fn(&str) -> bool) -> Result<Rule, String> {
         let trigger = self.event;
@@ -456,7 +455,7 @@ impl RuleForm {
                     trigger.name()
                 ));
             };
-            let names: Vec<String> = written.into_vec().into_iter().map(Word::text).collect();
+            let names: Vec<String> = written.list();
             if names.is_empty() {
                 return Err(format!(
                     "`{name}` is empty: leave it out to match every one"
@@ -518,68 +517,10 @@ impl RuleForm {
     }
 }
 
-/// The values of a selector of the content's ids, by their names; an error names the first
-/// that is not the content's.
-fn resolve(
-    key: Key,
-    names: &[String],
-    content: &Content,
-    messages: &[String],
-) -> Result<Vec<u32>, String> {
-    let mut values = Vec::new();
-    for name in names {
-        let found: Vec<u32> = match key {
-            Key::Terrain => (content.terrain_id(name).map(|id| u32::from(id.0)))
-                .into_iter()
-                .collect(),
-            Key::Creature => (content.kinds_tagged(name))
-                .map(|id| u32::from(id.0))
-                .collect(),
-            Key::Damage => (content.damage_type_id(name).map(|id| u32::from(id.0)))
-                .into_iter()
-                .collect(),
-            Key::Effect => (content.effects().iter().position(|e| e.id == *name))
-                .map(|i| i as u32)
-                .into_iter()
-                .collect(),
-            Key::Trap => (content.trap_id(name).map(|id| u32::from(id.0)))
-                .into_iter()
-                .collect(),
-            Key::Status => (content.status_id(name).map(|id| u32::from(id.0)))
-                .into_iter()
-                .collect(),
-            Key::Id => (content.english().templates().get(name))
-                .and(messages.binary_search(name).ok())
-                .map(|i| i as u32)
-                .into_iter()
-                .collect(),
-            _ => Vec::new(),
-        };
-        if found.is_empty() {
-            let what = match key {
-                Key::Terrain => "no terrain is",
-                Key::Creature => "no creature has the tag",
-                Key::Damage => "no damage type is",
-                Key::Effect => "no effect of `data/effects.toml` is",
-                Key::Trap => "no trap is",
-                Key::Status => "no status is",
-                _ => "no message is",
-            };
-            return Err(format!("`{}`: {what} `{name}`", key.name()));
-        }
-        for value in found {
-            if !values.contains(&value) {
-                values.push(value);
-            }
-        }
-    }
-    Ok(values)
-}
-
 impl SoundMap {
     /// The map of a file's text, if it reads, every selector and word is one its trigger has,
     /// every sound is `known`, and no two rules whose values are all known yet answer one
-    /// happening alike. The ids of the content wait for [`SoundMap::resolve`].
+    /// happening alike. The simulation's names wait for [`SoundMap::resolve`].
     pub fn from_toml(text: &str, known: &dyn Fn(&str) -> bool) -> Result<SoundMap, String> {
         let file: MapFile = toml::from_str(text).map_err(|e| e.to_string())?;
         let mut rules: Vec<Rule> = Vec::with_capacity(file.on.len());
@@ -627,16 +568,30 @@ impl SoundMap {
         Ok(map)
     }
 
-    /// Gives each selector of the content's ids its values, once the content is loaded: a
-    /// terrain, a creature tag (some creature carries it), a damage type, an effect, a trap, a
-    /// status, a message id. Then no two rules may answer one happening alike.
-    pub fn resolve(&mut self, content: &Content) -> Result<(), String> {
+    /// Gives each selector of the simulation's names its values, once the content is loaded:
+    /// `ids` says the numbers of a key's name (of a message id only that it is one), or why it
+    /// has none. Then no two rules may answer one happening alike.
+    pub fn resolve(
+        &mut self,
+        ids: impl Fn(Key, &str) -> Result<Vec<u32>, String>,
+    ) -> Result<(), String> {
         for (index, rule) in self.rules.iter_mut().enumerate() {
             for selector in &mut rule.selectors {
-                if selector.key.words().is_none() {
-                    selector.values =
-                        resolve(selector.key, &selector.names, content, &self.messages)
-                            .map_err(|e| format!("rule {}: {e}", index + 1))?;
+                let key = selector.key;
+                if key.words().is_some() {
+                    continue;
+                }
+                selector.values.clear();
+                for name in &selector.names {
+                    let mut found = ids(key, name)
+                        .map_err(|e| format!("rule {}: `{}`: {e}", index + 1, key.name()))?;
+                    if key == Key::Id {
+                        found = (self.messages.binary_search(name).into_iter())
+                            .map(|i| i as u32)
+                            .collect();
+                    }
+                    found.retain(|value| !selector.values.contains(value));
+                    selector.values.extend(found);
                 }
             }
         }
@@ -690,12 +645,10 @@ impl SoundMap {
         (self.messages.binary_search_by(|m| m.as_str().cmp(id)).ok()).map(|i| i as u32)
     }
 
-    /// The value of a happening's [`Key::Creature`] for `actor`: the map's creature tags it
-    /// shows, a bit each, asked of [`SeenActor::is`].
-    pub fn creature(&self, content: &Content, actor: &SeenActor) -> u32 {
-        (self.tags.iter().enumerate())
-            .filter(|(_, tag)| content.trait_id(tag).is_some_and(|t| actor.is(content, t)))
-            .fold(0, |bits, (place, _)| bits | 1 << place)
+    /// The creature tags the rules name: a happening's [`Key::Creature`] is those its actor
+    /// shows, each the bit of its place here.
+    pub fn tags(&self) -> &[String] {
+        &self.tags
     }
 
     /// The sounds the `heard` rules play, each once, in the order the rules name them: the

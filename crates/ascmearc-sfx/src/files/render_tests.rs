@@ -7,7 +7,7 @@
 //! sound changed. Updated deliberately, with the change named in the PR, never to make a
 //! failing check pass.
 
-use crate::test_support::builtin;
+use super::tests::shipped;
 use ascmearc_synth::stats::{Stats, hash};
 use ascmearc_synth::{Loudness, Rendering, Sound, Voice, Wave, render};
 use std::fmt::Write;
@@ -28,8 +28,7 @@ const CENTROID_SLACK: f64 = 0.02;
 const STEPPED_SLOWER_SLACK: f64 = 0.04;
 
 fn sounds() -> (Vec<Sound>, Loudness) {
-    let content = builtin();
-    let sounds = content.sounds();
+    let sounds = shipped();
     (
         sounds.all().iter().map(|s| s.sound.clone()).collect(),
         sounds.mix().loudness,

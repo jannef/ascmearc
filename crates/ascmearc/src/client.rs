@@ -41,16 +41,14 @@ use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::ui::presentation::{MapPresentation, Shared};
 use crate::ui::{DevOverlays, LastTarget, MenuChoice, ScreenStack};
-use ascmearc_core::content::Content;
 use capture::Capture;
 use queue::Queue;
-use std::sync::Arc;
 use watch::{Seen, Tracked};
 
 /// What a client starts with: what was loaded before there was one, since a failure there
 /// ends the process with a message and no window (`startup.rs`).
 pub(crate) struct Start {
-    pub content: Arc<Content>,
+    pub content: GameContent,
     pub settings_store: SettingsStore,
     pub settings: Settings,
     pub bindings: Bindings,
@@ -156,9 +154,10 @@ impl Client {
     pub(crate) fn new(args: &Args, start: Start) -> Self {
         let saves = SaveStore::from_args(args);
         // The atlas's characters, so that the font holds what it draws (the content's glyphs).
-        let chars = crate::render::atlas::glyph_set(start.content.glyphs());
+        let chars = crate::render::atlas::glyph_set(start.content.0.glyphs());
         let font = Font::of(&chars).expect("the bundled font is valid");
-        let quality = (start.content.particles().limits()).quality(start.settings.graphics_quality);
+        let quality =
+            (start.content.0.particles().limits()).quality(start.settings.graphics_quality);
         let mut client = Self {
             args: args.clone(),
             capture: Capture::from_args(args),
@@ -168,7 +167,7 @@ impl Client {
             reduced_effects: args.reduced_effects,
             machine: quality::Machine::default(),
             motion: pace::Motion::default(),
-            content: GameContent(start.content).into(),
+            content: start.content.into(),
             run: start.run.map(Tracked::new),
             saving: Saving::default(),
             saves,
@@ -445,8 +444,12 @@ impl Client {
         let acts: Vec<crate::audio::Ui> = self.ui.read().copied().collect();
         let death = self.screens.shows_death();
         (self.sound).place(self.run.is_some(), death);
-        (self.sound).turn(self.run.as_ref(), self.rendering.effects.motion);
-        let (settings, content) = (&self.settings.audio, &self.content.0);
+        (self.sound).turn(
+            self.run.as_ref(),
+            &self.content.1,
+            self.rendering.effects.motion,
+        );
+        let (settings, content) = (&self.settings.audio, &*self.content);
         (self.sound).frame(settings, content, &acts, dt, quiet)
     }
 
@@ -503,7 +506,7 @@ mod tests {
     use crate::render::color::LinearRgba;
     use crate::settings::GraphicsQuality;
     use crate::settings::mods::Mods;
-    use crate::test_support::CONTENT;
+    use crate::test_support::{CONTENT, GAME};
     use crate::ui::ScreenName;
     use clap::Parser;
     use glam::Vec2;
@@ -609,7 +612,7 @@ mod tests {
             "x Enter",
         ]);
         let start = Start {
-            content: CONTENT.clone(),
+            content: GAME.clone(),
             settings_store: SettingsStore::default(),
             settings: Settings::default(),
             bindings: Bindings::default(),
@@ -674,7 +677,7 @@ mod tests {
         let start = |flags: &[&str]| {
             let args = args(flags);
             let start = Start {
-                content: CONTENT.clone(),
+                content: GAME.clone(),
                 settings_store: SettingsStore::default(),
                 settings: Settings::default(),
                 bindings: Bindings::default(),

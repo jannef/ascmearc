@@ -32,9 +32,8 @@ use super::ui::Request;
 use super::{bus, duck, jitter, linear};
 use crate::frontend::Play;
 use crate::settings::AudioSettings;
-use ascmearc_core::content::Content;
-use ascmearc_core::content::sound::{Key, SoundMix, Trigger};
 use ascmearc_core::noise::Volume;
+use ascmearc_sfx::files::{Heard, HeardVolume, Key, SoundMix, Sounds, Trigger};
 
 /// A play asked for, before the burst rules have placed it.
 #[derive(Clone, Copy, Debug)]
@@ -64,6 +63,15 @@ fn place(seen: &Perceived, mix: &SoundMix, spatial: bool, mono: bool) -> (f32, f
     placing(seen.place, heard, mix, spatial, mono)
 }
 
+/// The mix's numbers of what is heard at `volume`.
+pub(super) fn heard(heard: &Heard, volume: Volume) -> HeardVolume {
+    match volume {
+        Volume::Faint => heard.faint,
+        Volume::Clear => heard.clear,
+        Volume::Loud => heard.loud,
+    }
+}
+
 /// Where a sound at `offset` (cells right of and below the listener; none for one with no
 /// place) is put under `mix` (§5.4), `heard` its volume when the player hears it and does not
 /// see it: its pan, its gain in dB, and its muffle class. A `spatial` sound seen is panned and
@@ -87,7 +95,7 @@ pub(super) fn placing(
     } as f32;
     match heard {
         Some(volume) => {
-            let heard = mix.heard.of(volume);
+            let heard = self::heard(&mix.heard, volume);
             (pan, heard.gain, heard.lowpass)
         }
         None if spatial => {
@@ -99,16 +107,16 @@ pub(super) fn placing(
     }
 }
 
-/// The plays of a shown turn's happenings `seen` under `settings`, by `content`'s map, numbered
-/// in `packed`'s set. `count` picks each play's loudness jitter, and moves on with every play.
+/// The plays of a shown turn's happenings `seen` under `settings`, by the map of `sounds`,
+/// numbered in `packed`'s set. `count` picks each play's loudness jitter, and moves on with every
+/// play.
 pub fn requests(
     seen: &[Perceived],
-    content: &Content,
+    sounds: &Sounds,
     packed: &Packed,
     settings: &AudioSettings,
     count: &mut u32,
 ) -> Vec<Request> {
-    let sounds = content.sounds();
     let mix = sounds.mix();
     let stagger = mix.turn.stagger;
     let mut asked: Vec<Asked> = Vec::new();

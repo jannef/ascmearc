@@ -13,7 +13,7 @@ use super::set::Packed;
 use super::{bus, duck, jitter, linear};
 use crate::frontend::{BUS_ALERTS, BUS_INTERFACE, BUS_WORLD, Play};
 use crate::settings::AudioSettings;
-use ascmearc_core::content::{Content, UiAct};
+use ascmearc_sfx::files::{Sounds, UiAct};
 
 /// One thing the interface did: an act and, for a changed volume, the bus its row governs, so
 /// that the sound is heard at the new level.
@@ -63,16 +63,15 @@ pub struct Request {
     pub turn: bool,
 }
 
-/// The plays of `acts` under `settings`, by `content`'s map, numbered in `packed`'s set.
+/// The plays of `acts` under `settings`, by the map of `sounds`, numbered in `packed`'s set.
 /// `count` picks each play's loudness jitter, and moves on with every play.
 pub fn requests(
     acts: &[Ui],
-    content: &Content,
+    sounds: &Sounds,
     packed: &Packed,
     settings: &AudioSettings,
     count: &mut u32,
 ) -> Vec<Request> {
-    let sounds = content.sounds();
     let mix = sounds.mix();
     let mut asked: Vec<(u32, Request)> = Vec::new();
     for ui in acts {

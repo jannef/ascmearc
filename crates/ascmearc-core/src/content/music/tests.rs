@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::World;
-use crate::content::sound;
 use crate::content::{Content, ContentError, ContentFiles, is_content_file};
+use ascmearc_sfx::files::{SoundMix, Sounds};
 
 const SOUND_LIMITS: &str = include_str!("../../../../../assets/data/sounds/limits.toml");
 const SOUND_MIX: &str = include_str!("../../../../../assets/data/sounds/mix.toml");
@@ -59,8 +59,7 @@ pub(super) fn files(score: &str, performance: &str) -> ContentFiles {
 }
 
 pub(super) fn loaded(files: &ContentFiles) -> Result<Pieces, ContentError> {
-    let sounds = sound::load(files)?;
-    load(files, &sounds)
+    load(files)
 }
 
 /// The refusal of `files`, as `(file, message)`.
@@ -119,17 +118,17 @@ fn the_shipped_pieces_load_and_pack() {
     }
     assert!(total <= music.limits().music_kib as usize * 1024);
     // The patches are not sounds: the map cannot name one, and the set holds none.
-    assert!(content.sounds().get("sine").is_none());
-    let patches: Vec<&str> = (content.sounds().patches().iter())
-        .map(|p| p.id.as_str())
-        .collect();
+    let files = ContentFiles::builtin();
+    let sounds = Sounds::load(files.table("sounds")).expect("the sounds load");
+    assert!(sounds.get("sine").is_none());
+    let patches: Vec<&str> = (sounds.patches().iter()).map(|p| p.id.as_str()).collect();
     assert!(patches.contains(&"sine") && patches.contains(&"violins") && patches.contains(&"harp"));
     for id in patches {
-        assert!(content.sounds().get(id).is_none(), "{id} is a sound");
+        assert!(sounds.get(id).is_none(), "{id} is a sound");
         // The orchestra's file, and the portative's own (a patch may stand in any sounds file).
         let file = if id == "portative" { "organ" } else { "music" };
         let file = format!("data/sounds/{file}.toml");
-        assert_eq!(content.sounds().patch_file(id), Some(file.as_str()));
+        assert_eq!(sounds.patch_file(id), Some(file.as_str()));
     }
 }
 
@@ -340,7 +339,7 @@ fn a_piece_asks_for_the_hall_and_gets_the_mixs() {
             .hall
     };
     let asking = format!("[play]\nhall = true\n\n{PERFORMANCE}");
-    let shipped = sound::SoundMix::from_toml(SOUND_MIX).expect("the mix reads");
+    let shipped = SoundMix::from_toml(SOUND_MIX).expect("the mix reads");
     let want = shipped
         .music
         .hall
@@ -372,7 +371,7 @@ fn a_piece_asks_for_the_hall_and_gets_the_mixs() {
     // A hall number out of its range.
     let wide = SOUND_MIX.replace("decay = 2.2 ", "decay = 9.0 ");
     assert!(
-        sound::SoundMix::from_toml(&wide)
+        SoundMix::from_toml(&wide)
             .expect_err("refused")
             .contains("music.hall.decay")
     );
