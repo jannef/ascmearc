@@ -25,7 +25,8 @@ check looks only under the crates tested.
 - A change to `Cargo.lock`, the root `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`,
   `.cargo/`, `.github/`, or `crates/workspace-hack/` runs everything.
 - `docs/dev/cli.md` counts as `ascmearc-core` (its tests read it), `wiki/` as `xtask` (the worked
-  examples).
+  examples), and the renderer's sources as `ascmearc` too (its tests hold the shaders to the Rust
+  constants). A renamed file counts at both its places.
 - Other prose (`docs/`, `spec/`, `ops/`, Markdown at the root) runs none of them; any other
   file outside the crates (`assets/`, `mods/`, `tests/`, ...) runs everything.
 
@@ -34,7 +35,7 @@ what they read: each is a file pattern in the `What changed` job of `.github/wor
 the one list. A skipped job counts as passing. The vast level, docs-check, hygiene, and language
 checks run on every PR that builds. A push to `main` runs the whole
 workspace and every job (the web build and its smoke test on the push only), so a break the
-filter missed shows there. When a crate starts reading a file outside its directory,
+filter missed shows there. When a crate starts reading a file outside itself and its dependencies,
 add it to the script's `read_by` list; when a job starts reading more, widen its pattern.
 
 ## The integrator's merge
@@ -44,17 +45,19 @@ add it to the script's `read_by` list; when a job starts reading more, widen its
 - `ops/agents/merge-check.sh PR` is the check before every merge: it waits for the required
   checks, works out the squash locally (`git merge-tree` onto `origin/main`), and fails on a
   failing check, a conflict, a file list that differs from the PR's, a file only a merge commit
-  changed, a **revert** (a file or hunk that sets back, or a deletion of, what main changed
-  after the merge base, the last main the branch merged), a code PR without a `Review` comment,
-  or a draft. `--merge` first updates a PR that is behind `main`, checks again, then squash-merges the
+  changed, a **revert** (below), a code PR without a `Review` comment, or a draft. What each merge
+  commit on the branch changed by hand is printed as a warning: read it, a resolution that dropped
+  main's work fails nothing. `--merge` first updates a PR that is behind `main`, checks again, then squash-merges the
   head it checked; `--no-wait` reads CI as it
-  stands; `--local REF [--onto MAIN]` runs the merge-tree, scope, and revert checks without
+  stands; `--local REF [--onto MAIN]` runs the merge-tree, scope, merge-commit, and revert checks without
   GitHub. `--help` lists the rest.
 - A fix made only inside a merge commit's conflict resolution fails the scope check. Only the
   integrator lets it through, when scope is the sole `FAIL` and the file's diff has been read:
   `merge-check.sh --merge --allow-merge-only <PATH> "<REASON>" PR`. A finisher reports it instead.
-- The revert check judges only main's changes after the merge base: what the branch already has
-  of main is its own to change, as a deliberate deletion is (#3681). A revert failure is read,
+- A revert is a file or hunk that sets back what main changed after the branch
+  last changed that file itself, by a commit or by hand in a merge (`--merge`'s own update is
+  neither). What the branch had of main by then is its own to change, as a deliberate deletion is
+  (#3681). When main changed none of the files since, the check says it judged nothing. A revert failure is read,
   never overridden: a deliberate revert says so in the PR, and the integrator merges it by hand.
 
 ## The false-conflict trick

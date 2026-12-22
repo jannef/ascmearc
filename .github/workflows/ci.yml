@@ -69,7 +69,9 @@ jobs:
           all=true
           files=
           if [ "$EVENT" = pull_request ]; then
-            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+            # A renamed file counts at both its places.
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" \
+              --jq '.[] | .filename, (.previous_filename // empty)')
             if [ -n "$files" ] && [ "$(wc -l <<< "$files")" -lt 3000 ] \
               && ! grep -q '^\.github/' <<< "$files"; then all=false; fi
             if [ -n "$files" ] && ! grep -qv '^docs/design/' <<< "$files"; then code=false; fi
@@ -84,7 +86,7 @@ jobs:
             echo "Clippy and tests: $packages"
           elif [ "$EVENT" = push ]; then
             # The compare API lists at most 300 files; a bigger push builds.
-            if files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq 'if (.files | length) < 300 then .files[].filename else "many" end'); then
+            if files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq 'if (.files | length) < 300 then (.files[] | .filename, (.previous_filename // empty)) else "many" end'); then
               prose='^(docs/|wiki/|spec/|ops/)|\.md$'
               if [ -n "$files" ] && ! grep -Eqv "$prose" <<< "$files"; then web=false; fi
             fi
