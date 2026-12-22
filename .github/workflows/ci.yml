@@ -19,6 +19,9 @@ env:
   # No debug info: smaller objects, quicker links, smaller caches (#1583, #3917). A panic names
   # its file and line without it, and no step prints a backtrace.
   CARGO_PROFILE_DEV_DEBUG: none
+  # No thin LTO between a crate's own codegen units: the builds are most of each job, and what the
+  # tests lose in speed is less.
+  CARGO_PROFILE_DEV_LTO: "off"
 
 jobs:
   # Design documents pending the owner's approval are PRs that only touch docs/design/
