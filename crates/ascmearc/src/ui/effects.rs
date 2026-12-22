@@ -10,12 +10,11 @@
 //! a creature's `attack` emitters (a spell's sparkle) where its attack lands. Each is a row of
 //! the frame's emitter list ([`emit`]); the engine draws the particles, and none over a cell
 //! that is not visible (the cell mask, `ui/particle_mask.rs`). Remembered cells never glow
-//! or emit. What a missile still in flight lands as neither glows nor emits until it
-//! arrives. Each part runs only with its effect on (sparkles with particles).
+//! or emit. What is not there yet ([`held::Held::things`]) neither glows nor
+//! emits. Each part runs only with its effect on (sparkles with particles).
 
 use super::creature_particles;
 use super::held;
-use super::missiles::Missiles;
 use super::moments;
 use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
@@ -263,7 +262,6 @@ pub(super) fn emit(
     visual: &VisualTime,
     effects: &Effects,
     bursts: &Bursts,
-    missiles: &Missiles,
     placer: Placer,
     out: &mut Emitters,
     sources: &mut Sources,
@@ -277,26 +275,22 @@ pub(super) fn emit(
     }
     let view = game.world.perception();
     let size = UVec2::new(grid.console.cols(), grid.console.rows());
-    let view_key = (grid.level_origin, size, placer.palette, grid.held.count());
+    let held = grid.held.count() + grid.held.things.len();
+    let view_key = (grid.level_origin, size, placer.palette, held);
     if run_changed || sources.key != Some(view_key) {
         sources.key = Some(view_key);
         sources.terrain.clear();
         let shown = |p| !held::waits(&grid.held.cells, p);
         let cells = (grid.level_origin, size);
         terrain_rows(&view, placer, cells, shown, &mut sources.terrain);
-        sources.objects = ambient_objects(&view, placer.kinds(), grid.level_origin, size);
+        sources.objects = ambient_objects(&view, placer.kinds(), grid);
         // What an effect still on its way changes gives off nothing yet.
         (sources.objects).retain(|&(p, _)| shown(p));
     }
     out.extend(&sources.terrain);
 
     let ambient = |(_, e): &(usize, &Placement)| e.on == ParticleTrigger::Ambient;
-    // What lies in sight and gives off particles, once it has landed.
-    let arriving = missiles.arriving(visual.seconds);
     for &(p, object) in &sources.objects {
-        if arriving.contains(&(p, object)) {
-            continue;
-        }
         let placements = placer.kinds().on(Source::Object(object)).iter().enumerate();
         for (i, e) in placements.filter(ambient) {
             let seed = OBJECT_KEY | cell_key(p.x, p.y);
@@ -399,22 +393,22 @@ fn ambient_sources(
     cells
 }
 
-/// Objects in sight among the `size` cells from `origin`, on top of their piles, that have
-/// ambient emitters.
+/// Objects in sight on the `grid`, on top of their piles as it shows them, that have ambient
+/// emitters.
 fn ambient_objects(
     view: &PerceptionView<'_>,
     kinds: &Particles,
-    origin: IVec2,
-    size: UVec2,
+    grid: &MapGrid,
 ) -> Vec<(Pos, ObjectId)> {
     let mut objects = Vec::new();
-    for y in origin.y..origin.y + size.y as i32 {
-        for x in origin.x..origin.x + size.x as i32 {
-            let p = Pos::new(x, y);
+    let origin = grid.level_origin;
+    for y in 0..grid.console.rows() as i32 {
+        for x in 0..grid.console.cols() as i32 {
+            let p = Pos::new(origin.x + x, origin.y + y);
             if !view.sees_objects_at(p) {
                 continue;
             }
-            if let Some(top) = view.objects(p).first()
+            if let Some(top) = grid.held.top(view, p)
                 && (kinds.on(Source::Object(top.object)).iter())
                     .any(|e| e.on == ParticleTrigger::Ambient)
             {
@@ -465,41 +459,11 @@ pub(super) fn byte(v: f32) -> u8 {
     (v.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
-/// Writes the glow of visible terrain into the map grid (after the map is drawn), and of a
-/// glowing object on top of a pile in sight (a burning arrow; not one still `arriving` on
-/// screen). A burning cell is the terrain the fire's clock draws it as (`fire`, `MapKey::fire`).
-pub(super) fn draw_glow(
-    grid: &mut MapGrid,
-    view: &PerceptionView<'_>,
-    arriving: &[(Pos, ObjectId)],
-    fire: &[(Pos, TerrainId)],
-) {
-    let content = view.content();
-    let origin = grid.level_origin;
-    for y in 0..grid.console.rows() as i32 {
-        for x in 0..grid.console.cols() as i32 {
-            let p = Pos::new(origin.x + x, origin.y + y);
-            let CellView::Visible(t) = view.cell(p) else {
-                continue;
-            };
-            let def = content.terrain(super::shown_terrain(fire, p).unwrap_or(t));
-            // An object lying on glowing terrain hides its glyph; it glows if it glows itself.
-            let glow = match view.objects(p).first() {
-                Some(top) if !arriving.contains(&(p, top.object)) => {
-                    content.object(top.object).glow
-                }
-                Some(_) => 0.0,
-                None => def.glow,
-            };
-            grid.console.set_glow(x, y, byte(glow));
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::test_support::LOOKS;
+    use crate::ui::{AnimTable, MapKey, draw_map};
     use ascmearc_core::content::Content;
     use ascmearc_core::{Action, Dir, World};
     use std::sync::Arc;
@@ -531,7 +495,17 @@ mod tests {
         let world = room();
         let view = world.perception();
         let mut grid = grid_for(&world);
-        draw_glow(&mut grid, &view, &[], &[]);
+        let key = MapKey {
+            glow: true,
+            ..MapKey::default()
+        };
+        let anims = AnimTable::new(
+            (view.content(), &LOOKS.anims),
+            |_| 0,
+            true,
+            Default::default(),
+        );
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, false);
         let glow = |x: i32, y: i32| grid.console.glow()[(y * 9 + x) as usize];
         assert!(glow(2, 2) > 0, "the visible brazier");
         assert_eq!(glow(6, 2), 0, "the brazier behind the closed door");
@@ -684,7 +658,6 @@ mod tests {
                 &VisualTime::default(),
                 &effects,
                 &Bursts::default(),
-                &Missiles::default(),
                 placer,
                 &mut out,
                 sources,

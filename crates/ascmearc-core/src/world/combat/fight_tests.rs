@@ -1304,3 +1304,29 @@ fn a_second_blow_never_falls_on_the_dead_player() {
     assert_eq!(count(|e| matches!(e, Event::Died { .. })), 1);
     assert_eq!(count(|e| matches!(e, Event::Attacked { .. })), 1);
 }
+
+#[test]
+fn a_player_in_a_form_with_two_natural_attacks_strikes_with_both() {
+    let bite = "[[creature.attack]]\ndamage = \"1d2\"\ndamage_type = \"piercing\"\n\
+                name = \"bite\"\nverb = \"bites\"\n\n[[creature.attack]]";
+    let den = scene("#####\n#@k.#\n#####")
+        .legend('k', "creature = \"kobold\"")
+        .edit("data/creatures/sheep.toml", "[creature.attack]", bite);
+    let mut w = den.world();
+    let (player, kobold) = (w.state.player, ActorId(1));
+    crate::world::test_actors::sheep(&mut w, player);
+    w.state.actors.get_mut(&kobold).expect("a kobold").hp = 1000;
+    let mut events = Vec::new();
+    w.player_attacks(kobold, true, &mut events);
+    let struck: Vec<Option<u8>> = (events.iter())
+        .filter_map(|e| match e {
+            Event::Attacked {
+                attacker, natural, ..
+            } if *attacker == player => Some(*natural),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(struck, [None, Some(1)]);
+    let said = messages(&w);
+    assert!(said.iter().any(|m| m.contains("butt")), "{said:?}");
+}

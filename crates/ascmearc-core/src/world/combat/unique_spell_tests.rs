@@ -11,6 +11,7 @@ use crate::magic::LootGrade;
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::test_support::{said, scene};
+use crate::world::test_actors::made;
 use crate::world::*;
 
 /// A shield whose power always goes off, so a test sees each trigger without a rigged draw.
@@ -96,7 +97,7 @@ fn a_block_from_beside_casts_at_the_attacker() {
     let mut events = Vec::new();
     w.unique_spell(
         (kobold, player),
-        (AttackKind::Melee, None),
+        made(&w, kobold, AttackKind::Melee),
         (there, here),
         BLOCKED,
         &mut events,
@@ -146,13 +147,8 @@ fn a_block_from_range_or_a_hit_casts_nothing() {
     ];
     for (kind, from, blow) in cases {
         let mut events = Vec::new();
-        w.unique_spell(
-            (kobold, player),
-            (kind, None),
-            (from, here),
-            blow,
-            &mut events,
-        );
+        let made = made(&w, kobold, kind);
+        w.unique_spell((kobold, player), made, (from, here), blow, &mut events);
         assert!(
             spell_blows(&events, player).is_empty(),
             "{kind:?} from {from}"
@@ -246,6 +242,23 @@ fn a_bash_casts_at_the_one_bashed_and_hits_harder() {
         .iter()
         .position(|m| m == "Flames leap from your shield!");
     assert!(bash.is_some() && bash < fire, "the bash first: {log:#?}");
+}
+
+/// A plain shield's bash casts nothing, with the unique of its kind on the other arm.
+#[test]
+fn a_bash_with_the_plain_shield_beside_it_casts_nothing() {
+    let mut w = world();
+    let content = w.content().clone();
+    let plain = wear(&mut w, "main_hand", "test_sure_fire");
+    let object = w.state.player().inventory[plain].object;
+    (w.edit_player().inventory).change(plain, &content, |s| *s = Stack::new(object, 1));
+    wear(&mut w, "off_hand", "test_sure_fire");
+    let (player, kobold) = (w.player_id(), kobold_at(&w, Pos::new(3, 2)));
+    let mut events = Vec::new();
+    w.player_attacks(kobold, true, &mut events);
+    let bashed = |e: &Event| matches!(e, Event::Attacked { attacker, .. } if *attacker == player);
+    assert!(events.iter().any(bashed));
+    assert_eq!(spell_blows(&events, player), []);
 }
 
 /// Demonsoul's bearer is immune to fire and takes half again as much from cold, while it is
