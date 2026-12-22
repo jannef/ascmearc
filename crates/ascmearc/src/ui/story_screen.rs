@@ -42,29 +42,26 @@ pub struct StoryScreen {
 
 impl StoryScreen {
     /// The screen opened once as the run begins.
-    pub fn opening(view: Option<&PerceptionView<'_>>) -> Self {
+    pub fn opening(view: &PerceptionView<'_>) -> Self {
         Self::new(view, true)
     }
 
     /// Page 8.
-    pub fn page(view: Option<&PerceptionView<'_>>) -> Self {
+    pub fn page(view: &PerceptionView<'_>) -> Self {
         Self::new(view, false)
     }
 
-    fn new(view: Option<&PerceptionView<'_>>, opening: bool) -> Self {
-        let name = view.and_then(|v| v.character()).map(|c| c.name.as_str());
+    fn new(view: &PerceptionView<'_>, opening: bool) -> Self {
+        let name = view.character().map(|c| c.name.as_str());
         let title = match name {
             Some(name) if !name.is_empty() => ui_with(T::TITLE_NAMED, &[("name", Arg::text(name))]),
             _ => ui(T::TITLE_YOUR),
         };
         Self {
             title,
-            paragraphs: (view
-                .map(PerceptionView::story)
-                .unwrap_or_default()
-                .into_iter())
-            .map(super::text::ui_msg)
-            .collect(),
+            paragraphs: (view.story().into_iter())
+                .map(super::text::ui_msg)
+                .collect(),
             opening,
             scroll: Scroll::default(),
         }
@@ -170,7 +167,7 @@ mod tests {
     fn the_paragraphs_are_wrapped_in_the_panel_under_the_name() {
         let world = kitted();
         let view = world.perception();
-        let screen = StoryScreen::opening(Some(&view));
+        let screen = StoryScreen::opening(&view);
         let rows = shown(&screen, 100, 40);
         let text = rows.join("\n");
         let name = &view.character().expect("a character").name;
@@ -204,7 +201,7 @@ mod tests {
     fn a_short_console_scrolls_with_up_and_down() {
         let world = kitted();
         let view = world.perception();
-        let mut screen = StoryScreen::opening(Some(&view));
+        let mut screen = StoryScreen::opening(&view);
         let all = screen.lines(OPENING_WIDTH).len();
         let rows = 12u32;
         let top = shown(&screen, 80, rows).join("\n");
@@ -232,9 +229,9 @@ mod tests {
         let world = kitted();
         let view = world.perception();
         for nav in [Nav::Enter, Nav::Back] {
-            let mut screen = StoryScreen::opening(Some(&view));
+            let mut screen = StoryScreen::opening(&view);
             assert_eq!(screen.handle(&Press::nav(nav)), ScreenAction::Close);
-            let mut page = StoryScreen::page(Some(&view));
+            let mut page = StoryScreen::page(&view);
             assert_eq!(page.handle(&Press::nav(nav)), ScreenAction::Close);
         }
     }
@@ -243,7 +240,7 @@ mod tests {
     fn the_page_without_a_story_says_so() {
         let world = World::new(CONTENT.clone(), "showcase", None).expect("run");
         let view = world.perception();
-        let page = StoryScreen::page(Some(&view));
+        let page = StoryScreen::page(&view);
         let text = shown(&page, 100, 30).join("\n");
         assert!(text.contains("Your story is not written."), "{text}");
         assert!(text.contains("Esc close"), "{text}");

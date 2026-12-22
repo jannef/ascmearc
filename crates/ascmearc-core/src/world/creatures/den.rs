@@ -1,6 +1,6 @@
 //! Sleepers (teeming dens; `docs/dev/world.md`): a creature
 //! with a status that `sleeps` (Asleep; a den's sleepers are placed with it, `mapgen/den.rs`)
-//! takes no turn ([`World::slumbers`], at the top of `creature_turn`) and is unaware of everyone
+//! takes no turn ([`World::sleep_on`], at the top of `creature_turn`) and is unaware of everyone
 //! (`ambush.rs`: a sneak attack lands). Nothing wakes it with time; it wakes when
 //!
 //! - **a noise** it hears ([`World::spread_noise`], `world/turn/hearing.rs`, where every noise is
@@ -86,7 +86,7 @@ impl World {
     /// at once while the player rests, as an idle creature away from them would: a sleeper costs
     /// next to nothing in a rest). `None`: it is awake and acts as usual.
     /// A disguised mimic (`mimic.rs`) waits the same way: it never acts until found out.
-    pub(in crate::world) fn slumbers(&mut self, id: ActorId) -> Option<i64> {
+    pub(in crate::world) fn sleep_on(&mut self, id: ActorId) -> Option<i64> {
         if !self.asleep(id) && !self.disguised(id) {
             return None;
         }

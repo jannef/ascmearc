@@ -433,30 +433,21 @@ fn room_with_type(id: &str, at: Pos) -> (World, ActorId) {
 fn an_invisible_player_is_seen_only_by_seeing_or_eyeless_eyes() {
     let (mut w, kobold) = room_with_type("kobold", Pos::new(6, 1));
     let player = w.state.player;
-    assert_eq!(
-        w.nearest_hostile_in_sight(kobold).map(|t| t.0),
-        Some(player)
-    );
+    assert_eq!(w.look_for_hostile(kobold).map(|t| t.0), Some(player));
     assert!(w.sees_now(kobold, player));
     afflict(&mut w, player, "invisible");
-    assert_eq!(w.nearest_hostile_in_sight(kobold), None);
+    assert_eq!(w.look_for_hostile(kobold), None);
     assert!(!w.sees_now(kobold, player));
     assert!(w.unaware(kobold, player), "so its blow surprises");
     // Seeing, it sees them.
     afflict(&mut w, kobold, "seeing");
-    assert_eq!(
-        w.nearest_hostile_in_sight(kobold).map(|t| t.0),
-        Some(player)
-    );
+    assert_eq!(w.look_for_hostile(kobold).map(|t| t.0), Some(player));
     assert!(w.sees_now(kobold, player));
     // The eyeless were never fooled.
     let (mut w, pudding) = room_with_type("black_pudding", Pos::new(4, 1));
     let player = w.state.player;
     afflict(&mut w, player, "invisible");
-    assert_eq!(
-        w.nearest_hostile_in_sight(pudding).map(|t| t.0),
-        Some(player)
-    );
+    assert_eq!(w.look_for_hostile(pudding).map(|t| t.0), Some(player));
 }
 
 #[test]

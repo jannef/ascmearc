@@ -65,16 +65,12 @@ impl Logged {
 }
 
 impl QuestScreen {
-    /// The log of the player's quests (`None` outside a run: none).
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
-        let quests = view.map_or_else(Vec::new, |view| {
-            let content = view.content();
-            (view.quests().iter())
-                .map(|q| Logged::of(content, q))
-                .collect()
-        });
+    /// The log of the player's quests.
+    pub fn new(view: &PerceptionView<'_>) -> Self {
         Self {
-            quests,
+            quests: (view.quests().iter())
+                .map(|q| Logged::of(view.content(), q))
+                .collect(),
             selected: 0,
         }
     }
@@ -243,7 +239,7 @@ mod tests {
     #[test]
     fn it_lists_the_quests_and_shows_the_selected_ones_details() {
         let world = with_quests();
-        let mut screen = QuestScreen::new(Some(&world.perception()));
+        let mut screen = QuestScreen::new(&world.perception());
         // The showcase's errand first, with no giver's words.
         let shown = drawn(&screen, 80, 30);
         assert!(shown.contains("> Why you came"), "{shown}");
@@ -270,7 +266,7 @@ mod tests {
     fn keys_choose_and_close() {
         let world = with_quests();
         let b = Bindings::default();
-        let mut screen = QuestScreen::new(Some(&world.perception()));
+        let mut screen = QuestScreen::new(&world.perception());
         assert_eq!(
             screen.handle(&Press::nav(Nav::Down), &b),
             ScreenAction::Stay
@@ -292,7 +288,7 @@ mod tests {
     #[test]
     fn done_quests_follow_the_active_ones() {
         let world = with_quests();
-        let mut quests = QuestScreen::new(Some(&world.perception())).quests;
+        let mut quests = QuestScreen::new(&world.perception()).quests;
         let mut done = quests[0].clone();
         (done.name, done.active, done.status) = ("Three apples".into(), false, "Done.".into());
         quests.push(done);
@@ -330,7 +326,7 @@ mod tests {
     fn many_quests_scroll_within_the_panel() {
         // No cap on active quests: a long log keeps the selection in view and its frame whole.
         let world = with_quests();
-        let one = QuestScreen::new(Some(&world.perception())).quests[0].clone();
+        let one = QuestScreen::new(&world.perception()).quests[0].clone();
         let quests: Vec<Logged> = (0..60)
             .map(|i| Logged {
                 name: format!("Errand {i}"),
@@ -364,12 +360,15 @@ mod tests {
     #[test]
     fn it_draws_in_small_consoles() {
         let world = with_quests();
-        let screen = QuestScreen::new(Some(&world.perception()));
+        let screen = QuestScreen::new(&world.perception());
         for (cols, rows) in [(48, 12), (30, 8), (5, 3), (0, 0)] {
             let shown = drawn(&screen, cols, rows);
             assert_eq!(shown.lines().count().max(1), (rows as usize).max(1));
         }
-        let none = QuestScreen::new(None);
+        let none = QuestScreen {
+            quests: Vec::new(),
+            selected: 0,
+        };
         assert!(drawn(&none, 80, 30).contains("You have taken up no quests."));
     }
 }

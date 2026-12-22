@@ -361,7 +361,7 @@ fn eyes_that_need_light_lose_sight_of_who_stands_in_the_mirk_and_darkvision_does
     let mut w = hall(1);
     let far = dummy(&mut w, (8, 0));
     let near = dummy(&mut w, (4, 0));
-    let sees = |w: &mut World, id: ActorId| w.nearest_hostile_in_sight(id).is_some();
+    let sees = |w: &mut World, id: ActorId| w.look_for_hostile(id).is_some();
     // Kobolds see by light, and within darkvision's 5 cells without it.
     w.state.actors.get_mut(&near).expect("there").pos = Pos::new(6, 1);
     assert!(sees(&mut w, far), "a lit hall");

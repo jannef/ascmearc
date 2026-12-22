@@ -204,7 +204,7 @@ one branch in `ai.rs::fight`. The player's summons are spells that share `summon
 `world/allies/ally.rs` (its module docs are the rules): an ally is an ordinary creature with
 `Actor::ally` set, made by `World::make_ally` with the player's faction as its override. That one
 assignment is the side: enemy AI, the spawn cap, coarse turns, and displacement need no branch.
-`World::ally_plan` is the one arm at the top of `ai.rs::decide`.
+`World::ally_decides` is the one arm at the top of `ai.rs::decide`.
 
 - Only three readers skip the retinue: `WorldState::actor_at`, the scheduler, and the snapshot's
   seen actors.

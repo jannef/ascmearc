@@ -1,13 +1,72 @@
 //! The prompts' key presses (`Gameplay::press`): `--more--`, aiming, look mode, and the
-//! direction prompts (a command's, an ability's, Give's, and Rig a trap's way). The rest prompt
-//! and aiming's fixed keys are read before these (`Gameplay::fixed_key`).
+//! way a command or an ability asks for ([`Ask`]). The rest prompt and aiming's fixed keys are read
+//! before these (`Gameplay::fixed_key`).
 
 use super::{Bindings, Gameplay, InputMode, KeyCommand, Pressed};
 use crate::game::PlayerAction;
+use crate::ui::text::{r#mod as T, ui, ui_with};
 use crate::ui::{Aim, more};
 use ascmearc_core::ability::Ability;
-use ascmearc_core::content::{RigId, StairsDir};
-use ascmearc_core::{Action, Pos};
+use ascmearc_core::beside::Beside;
+use ascmearc_core::content::{Content, RigId, StairsDir};
+use ascmearc_core::lang::Arg;
+use ascmearc_core::{Action, Dir, Pos};
+
+/// What waits for a way ([`InputMode::Way`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ask {
+    /// A command or an ability with several things beside the player to act on.
+    Beside(Beside),
+    Kick,
+    /// The run prefix: the stairs keys run to the nearest known stairs that way.
+    Run,
+    /// Heal, with several kept beasts beside the player (`tend_way`): the one that way, or, at the
+    /// wait key, the player themselves.
+    Tend,
+    /// Give: the way to the kept beast this stack goes on, with more than one beside the player
+    /// (the owner; `PerceptionView::kept_beside`).
+    Give(usize),
+    /// Rig a trap, after the rig list.
+    Rig(RigId),
+}
+
+impl Ask {
+    /// What the message line asks.
+    pub(crate) fn prompt(self, bindings: &Bindings) -> String {
+        ui(match self {
+            Ask::Beside(Beside::Dig) => T::DIG_WAY,
+            Ask::Beside(Beside::Chat) => T::TALK_WAY,
+            Ask::Beside(Beside::Use(Ability::Disarm)) => T::DISARM_WAY,
+            Ask::Beside(Beside::Use(Ability::Listen)) => T::LISTEN_DOOR,
+            Ask::Beside(Beside::Use(Ability::Wedge)) => T::WEDGE_DOOR,
+            Ask::Beside(_) | Ask::Kick => T::WAY,
+            Ask::Run => T::RUN_WAY,
+            Ask::Tend => match bindings.key_name(KeyCommand::Wait) {
+                Some(key) => return ui_with(T::TEND_WAY, &[("own", Arg::text(key))]),
+                None => T::TEND_WAY_ESC,
+            },
+            Ask::Give(_) => T::GIVE_WAY,
+            Ask::Rig(_) => T::RIG_WAY,
+        })
+    }
+
+    /// The action toward `dir`; none for a run or Heal, which may ask on (`Gameplay::way`).
+    fn action(self, content: &Content, dir: Dir) -> Option<Action> {
+        Some(match self {
+            Ask::Beside(what) => return what.action(content, dir),
+            Ask::Kick => Action::Kick(dir),
+            Ask::Give(item) => Action::Give {
+                item,
+                ally: Some(dir),
+            },
+            Ask::Rig(rig) => Action::Rig {
+                rig: content.rigs().rig(rig).id.clone(),
+                dir: Some(dir),
+            },
+            Ask::Run | Ask::Tend => return None,
+        })
+    }
+}
 
 impl Gameplay<'_> {
     /// `--more--`: the next page of this turn's messages, then play once the last shows;
@@ -63,79 +122,24 @@ impl Gameplay<'_> {
         })
     }
 
-    /// The way to use `ability` in. Heal with two kept beasts beside the player asked which way
-    /// first (`tend_way`): the one there, or, at the wait key, the player themselves.
-    pub(super) fn ability_way(&mut self, ability: Ability, command: KeyCommand) -> Option<Pressed> {
+    /// The way `ask` waits for: any other key cancels it.
+    pub(super) fn way(&mut self, ask: Ask, command: KeyCommand) -> Option<Pressed> {
         let game = self.game.as_ref()?;
-        let mut open = None;
-        let next = match (ability, command) {
-            (Ability::Heal, KeyCommand::Move(dir)) => {
-                open = self.tend(Some(dir));
-                InputMode::Normal
+        let action = match (ask, command) {
+            // As `Run(dir)`'s own key would, its first step's dialog and all.
+            (Ask::Run, KeyCommand::Move(dir)) => {
+                return self.play(KeyCommand::Run(dir), false, None);
             }
-            (Ability::Heal, KeyCommand::Wait) => {
-                open = self.tend(None);
-                InputMode::Normal
+            (Ask::Run, KeyCommand::Ascend) => Some(Action::RunToStairs(StairsDir::Up)),
+            (Ask::Run, KeyCommand::Descend) => Some(Action::RunToStairs(StairsDir::Down)),
+            (Ask::Tend, KeyCommand::Move(dir)) => {
+                return Some((InputMode::Normal, self.tend(Some(dir))));
             }
-            (ability, KeyCommand::Move(dir)) => {
-                let content = game.world.content().clone();
-                if let Some(action) = ability.action(&content, Some(dir)) {
-                    self.actions.write(PlayerAction(action));
-                }
-                InputMode::Normal
-            }
-            _ => InputMode::Normal,
+            (Ask::Tend, KeyCommand::Wait) => return Some((InputMode::Normal, self.tend(None))),
+            (ask, KeyCommand::Move(dir)) => ask.action(game.world.content(), dir),
+            _ => None,
         };
-        Some((next, open))
-    }
-
-    /// The way to the kept beast inventory stack `item` goes on (Give).
-    pub(super) fn give_way(&mut self, item: usize, command: KeyCommand) -> InputMode {
-        if let KeyCommand::Move(dir) = command {
-            self.actions.write(PlayerAction(Action::Give {
-                item,
-                ally: Some(dir),
-            }));
-        }
-        InputMode::Normal
-    }
-
-    /// The way to rig trap `rig` on (Rig a trap).
-    pub(super) fn rig_way(&mut self, rig: RigId, command: KeyCommand) -> Option<InputMode> {
-        let game = self.game.as_ref()?;
-        if let KeyCommand::Move(dir) = command {
-            self.actions.write(PlayerAction(Action::Rig {
-                rig: game.world.content().rigs().rig(rig).id.clone(),
-                dir: Some(dir),
-            }));
-        }
-        Some(InputMode::Normal)
-    }
-
-    /// The way for `cmd`: open, close, kick, dig (use a tool), chat, or run (the run prefix: as
-    /// `Run(dir)`'s own key would, its first step's dialog and all; the stairs keys run to the
-    /// nearest known stairs that way).
-    pub(super) fn direction(&mut self, cmd: KeyCommand, command: KeyCommand) -> Option<Pressed> {
-        if cmd == KeyCommand::RunPrefix {
-            let stairs = match command {
-                KeyCommand::Move(dir) => return self.play(KeyCommand::Run(dir), false, None),
-                KeyCommand::Ascend => Some(StairsDir::Up),
-                KeyCommand::Descend => Some(StairsDir::Down),
-                _ => None,
-            };
-            if let Some(way) = stairs {
-                self.actions.write(PlayerAction(Action::RunToStairs(way)));
-            }
-            return Some((InputMode::Normal, None));
-        }
-        if let KeyCommand::Move(dir) = command {
-            let action = match cmd {
-                KeyCommand::Open => Action::Open(dir),
-                KeyCommand::Kick => Action::Kick(dir),
-                KeyCommand::UseTool => Action::Dig(dir),
-                KeyCommand::Chat => Action::Chat(dir),
-                _ => Action::Close(dir),
-            };
+        if let Some(action) = action {
             self.actions.write(PlayerAction(action));
         }
         Some((InputMode::Normal, None))

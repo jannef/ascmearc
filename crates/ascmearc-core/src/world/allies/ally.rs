@@ -6,7 +6,7 @@
 //! reads stances (enemy AI, the spawn cap, the quick leave, coarse turns, displacement) treats it
 //! as the player's with no branch of its own.
 //!
-//! **Its mind** ([`World::ally_plan`], the one arm at the top of `ai.rs::decide`): it attacks
+//! **Its mind** ([`World::ally_decides`], the one arm at the top of `ai.rs::decide`): it attacks
 //! the nearest actor it sees that its **master** is hostile to (`World::stance(master, other)`:
 //! a Beast-friend's wolf leaves the rats alone as the druid does, and a shopkeeper is never an
 //! ally's idea), else obeys its [`Order`]: *Follow* (heel within `heel` cells of the master),
@@ -359,8 +359,10 @@ impl World {
         self.ally_mods(id).map_or(0, |m| m.protection)
     }
 
-    /// The one arm of `ai.rs::decide` for an ally (the module docs): what ally `id` does now.
-    pub(in crate::world) fn ally_plan(&mut self, id: ActorId) -> Plan {
+    /// The one arm of `ai.rs::decide` for an ally (the module docs): what ally `id` does now. It
+    /// looks (`ai.rs::look_for`), may growl at what it smells, and at the end of a hunt goes back
+    /// to following, and says so.
+    pub(in crate::world) fn ally_decides(&mut self, id: ActorId) -> Plan {
         let Some((master, order, pos)) = (self.state.actors.get(&id)).and_then(|a| {
             a.rare()
                 .ally
@@ -377,7 +379,7 @@ impl World {
             return Plan::Wait;
         };
         // 1. A target: the nearest hostile of its master's it sees, within its order's reach (a
-        // familiar's, what its master hexed first: `familiar.rs::quarry`).
+        // familiar's, what its master hexed first: `familiar.rs::look_for_target`).
         let hostile = move |state: &WorldState, content: &Content, _me: &Actor, a: &Actor| {
             let master = &state.actors[&master];
             stance_between(state, content, master, a) == Stance::Hostile
@@ -393,14 +395,14 @@ impl World {
             .is_some_and(|a| a.source.is_escort());
         let target = match order {
             // An escort is no fighter (`escort.rs`): it strikes only at what stands beside it.
-            _ if escort => self.quarry(id, &near(pos, 1)),
+            _ if escort => self.look_for_target(id, &near(pos, 1)),
             // 4. On the leash: drawn too far from its master, it breaks off and heels.
             Order::Follow if leashed => None,
-            Order::Follow => self.quarry(id, &hostile),
-            Order::Stay { at } => self.quarry(id, &near(at, rules.stay_reach)),
-            Order::Hunt { at } => (self.quarry_sensed(id, &hostile))
-                .or_else(|| self.quarry(id, &near(at, rules.hunt_reach)))
-                .or_else(|| self.quarry(id, &hostile)),
+            Order::Follow => self.look_for_target(id, &hostile),
+            Order::Stay { at } => self.look_for_target(id, &near(at, rules.stay_reach)),
+            Order::Hunt { at } => (self.look_for_quarry(id, &hostile))
+                .or_else(|| self.look_for_target(id, &near(at, rules.hunt_reach)))
+                .or_else(|| self.look_for_target(id, &hostile)),
         };
         // 2. Fight it as a creature would.
         if let Some((target, at, by_nose)) = target {
@@ -438,15 +440,16 @@ impl World {
         }
     }
 
-    /// What ally `id` finds to fight: the nearest `wanted` it sees (`ai.rs::nearest_in_sight`),
-    /// else, with a nose, the nearest it smells (`companion.rs::smelled`), flagged so. A
-    /// familiar asks [`World::quarry`] first (`familiar.rs`: what its master hexed).
-    pub(super) fn senses(
+    /// Ally `id` looks for something to fight, as a creature looks: the nearest
+    /// `wanted` it sees (`ai.rs::look_for`), else, with a nose, the nearest it smells
+    /// (`companion.rs::smelled`), flagged so. A familiar asks [`World::look_for_target`] first
+    /// (`familiar.rs`: what its master hexed).
+    pub(super) fn look_or_smell(
         &mut self,
         id: ActorId,
         wanted: &dyn Fn(&WorldState, &Content, &Actor, &Actor) -> bool,
     ) -> Option<(ActorId, Pos, bool)> {
-        if let Some((target, at)) = self.nearest_in_sight(id, wanted) {
+        if let Some((target, at)) = self.look_for(id, wanted) {
             return Some((target, at, false));
         }
         let (target, at) = self.smelled(id, wanted)?;

@@ -13,8 +13,8 @@
 //!   (`Mind::noise` cleared), said "The kobold swings at empty air." where the player sees the
 //!   creature. At the cell it last saw one on (`Mind::last_seen`) it strikes only at one unseen
 //!   there. A cell where it sees someone is looked into from beside it: nothing to swing at.
-//! - **The bump** ([`World::bumps`], from `ai.rs::creature_steps`): a step into a cell where one
-//!   unseen by it stands spends the step and moves nothing; both notice each other (by
+//! - **The bump** ([`World::bump_into`], from `ai.rs::creature_steps`): a step into a cell where
+//!   one unseen by it stands spends the step and moves nothing; both notice each other (by
 //!   `notice.rs`'s sets, the player's only of a hostile), and it knows the cell (`Mind::noise`,
 //!   newest knowledge: `Mind::last_seen` goes), so its next action, beside it, is a swing at it.
 //!   Said "Something bumps into you." to the player bumped ("The kobold bumps into you." where they
@@ -84,7 +84,7 @@ impl World {
 
     /// Creature `id` steps onto `to`, where one unseen by it may stand (the module docs): if so,
     /// it bumps into it; returns the step's price, spent. `None` when no one unseen stands there.
-    pub(in crate::world) fn bumps(&mut self, id: ActorId, to: Pos) -> Option<i64> {
+    pub(in crate::world) fn bump_into(&mut self, id: ActorId, to: Pos) -> Option<i64> {
         let (state, content) = (&self.state, &self.content);
         let me = state.actors.get(&id)?;
         let them = state.actor_at(&state.current_level, to)?;

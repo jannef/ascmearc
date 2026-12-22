@@ -153,10 +153,6 @@ text = "{talent:bare} (spent)"
 [stance]
 text = "Stance"
 
-# The stance named outside a run.
-[stance_neutral]
-text = "Neutral"
-
 # The row of where they stand with their god (piety), one word, never the score.
 [standing]
 text = "Standing"
@@ -214,7 +210,3 @@ text = "With"
 # The birth sign: `sign`, its name (`sign:<element>.<animal>`, "Fire Manticore").
 [year_of]
 text = "year of the {sign:bare}"
-
-# The name outside a run.
-[you]
-text = "You"
