@@ -8,7 +8,8 @@
 //! 1. Draw from the level's own stream, [`Rng::map`]`(seed, id, attempt)`.
 //! 2. Build the map with the branch's generator for that depth: `rooms` (rooms joined by
 //!    corridors, doors at room entrances; with the branch's `key`, a few rooms locked and the
-//!    key left where the player can reach it), `caves` (cellular automata), `tunnels` (caverns
+//!    key left where the player can reach it), `voronoi` (the same, its rooms pushed apart round
+//!    stairs the branch places, `stairs.rs`), `caves` (cellular automata), `tunnels` (caverns
 //!    joined by narrow winding tunnels), or `passage` (one long way between the stairs). All stamp
 //!    [vaults](crate::content::Vault) where they fit (with their locks and keys), place the
 //!    stairs, light sources (torches in rooms; lamps and glowing fungus in caves), and a few
@@ -70,11 +71,13 @@ mod shallows;
 mod shop;
 mod site;
 mod special;
+pub(crate) mod stairs;
 mod tower;
 mod treasury;
 mod tunnels;
 mod vault;
 mod vein;
+mod voronoi;
 mod way_up;
 
 use crate::chest::Chest;
@@ -104,7 +107,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 33;
+pub const MAPGEN_VERSION: u32 = 34;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -753,6 +756,8 @@ fn terrain_counting(
         Generator::Castle(_) => castle::site::castle_site(content, seed, def),
         _ => None,
     };
+    // The stairs a floor that is given them has, the same for every attempt.
+    let given = stairs::of_floor(content, seed, def, depth);
     // The shape a caves floor grows inside, drawn once for every attempt (`outline.rs`).
     let outline = match &plan.generator {
         Generator::Caves(p) => outline::mask(
@@ -785,6 +790,8 @@ fn terrain_counting(
         let built = match &plan.generator {
             _ if last => caves::build(&mut canvas, &mut rng, needs, &open),
             Generator::Rooms(p) => rooms::build(&mut canvas, &mut rng, needs, p),
+            Generator::Voronoi(p) => (given.as_ref())
+                .and_then(|given| voronoi::build(&mut canvas, &mut rng, (needs, given), p)),
             Generator::Caves(p) => caves::build(&mut canvas, &mut rng, needs, p),
             Generator::Tunnels(p) => tunnels::build(&mut canvas, &mut rng, needs, p),
             Generator::Passage(p) => tunnels::build_passage(&mut canvas, &mut rng, needs, p),

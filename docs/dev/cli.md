@@ -196,8 +196,8 @@ No window, no engine. `replay --create` records the `--mod`s given; `replay --ve
 - `dump --lang CODE` says the logged words in that language; English by default, so snapshots
   are English.
 - `gen` prints ground truth: `*` a light, `&` a locked door, `S` a secret door, `^` a trap, `⊟` a
-  chest, `V` an ore vein, a special room's floor by its letter; a `rooms` floor's room graph, a
-  floor's seal gates (`seal N:`), and a local area's ports (`port SIDE KIND at OFFSET`). `--edge`
+  chest, `V` an ore vein, a special room's floor by its letter; a `rooms` or `voronoi` floor's
+  room graph, a floor's seal gates (`seal N:`), and a local area's ports (`port SIDE KIND at OFFSET`). `--edge`
   replaces the ports of the sides it names (`SIDE:KIND@OFFSET`, a stream's width after `x`).
   Squares side by side: `ASCMEARC_AROUND=25,20 cargo test -p ascmearc-core --lib print_areas --
   --ignored --nocapture` (`overworld.md`).

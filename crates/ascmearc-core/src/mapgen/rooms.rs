@@ -45,17 +45,18 @@ use std::collections::BTreeMap;
 
 // The tunables are [`RoomsParams`] (`content/generator.rs`, `data/generators.toml`).
 
+/// A room of a rooms or a voronoi floor, whose steps after the layout are the same.
 #[derive(Clone, Debug)]
-struct Room {
+pub(super) struct Room {
     /// Bounds including the walls.
-    x: i32,
-    y: i32,
-    w: i32,
-    h: i32,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
     /// Doors (or doorways) in the walls, each with the direction leading out.
-    doors: Vec<(Pos, Dir)>,
+    pub doors: Vec<(Pos, Dir)>,
     /// A stamped vault: only its entrances serve as doors, and nothing is placed inside.
-    vault: bool,
+    pub vault: bool,
 }
 
 impl Room {
@@ -86,8 +87,9 @@ impl Room {
     }
 
     /// Where a corridor may enter: existing doors, and wall cells that are neither at nor next to
-    /// a corner nor next to another door. A vault offers only its entrances.
-    fn door_spots(&self) -> Vec<(Pos, Dir)> {
+    /// a corner nor next to another door, with floor behind them (not the rock beside a round
+    /// room, nor a stair). A vault offers only its entrances.
+    pub fn door_spots(&self, canvas: &Canvas) -> Vec<(Pos, Dir)> {
         if self.vault {
             return self.doors.clone();
         }
@@ -101,10 +103,10 @@ impl Room {
             spots.push((Pos::new(self.x, y), Dir::W));
             spots.push((Pos::new(x1, y), Dir::E));
         }
-        spots.retain(|(p, _)| {
-            self.doors
-                .iter()
-                .all(|(d, _)| d == p || d.chebyshev(*p) > 1)
+        spots.retain(|(p, out)| {
+            let mut doors = self.doors.iter();
+            canvas.get(p.step(out.opposite())) == canvas.pal.floor
+                && doors.all(|(d, _)| d == p || d.chebyshev(*p) > 1)
         });
         spots
     }
@@ -149,16 +151,46 @@ pub(super) fn build(
         place_down(canvas, rng, &rooms, (up_room, up))?;
     }
     seal(canvas, rng, &mut rooms, (needs, p))?;
-    light_rooms(canvas, rng, &rooms, up_room, p.lit_chance);
-    patrols(canvas, rng, &rooms, up_room, needs);
+    furnish(
+        canvas,
+        rng,
+        (&rooms, up_room),
+        needs,
+        (p.lit_chance, p.max_locked),
+    );
+    Some(())
+}
+
+/// Steps 7 to 9, on the `rooms` laid out and joined, the `<` in `up_room`.
+pub(super) fn furnish(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    (rooms, up_room): (&[Room], usize),
+    needs: Needs,
+    (lit_chance, max_locked): (u32, usize),
+) {
+    light_rooms(canvas, rng, rooms, up_room, lit_chance);
+    patrols(canvas, rng, rooms, up_room, needs);
     let locked =
-        (needs.key).and_then(|key| lock_rooms(canvas, rng, &rooms, up_room, (key, p.max_locked)));
-    special_rooms(canvas, rng, &rooms, up_room);
-    shops(canvas, rng, &rooms, up_room);
+        (needs.key).and_then(|key| lock_rooms(canvas, rng, rooms, up_room, (key, max_locked)));
+    special_rooms(canvas, rng, rooms, up_room);
+    shops(canvas, rng, rooms, up_room);
     if let Some(locked) = locked {
         keep_key_far(canvas, locked);
     }
-    Some(())
+}
+
+/// The room graph of the floor laid out as `rooms` (`graph.rs`).
+pub(super) fn graph(canvas: &Canvas, rooms: &[Room]) -> Plan {
+    let boxes: Vec<Bounds> = (rooms.iter())
+        .map(|r| Bounds {
+            min: Pos::new(r.x, r.y),
+            max: Pos::new(r.x + r.w - 1, r.y + r.h - 1),
+            doors: &r.doors,
+            vault: r.vault,
+        })
+        .collect();
+    Plan::of(canvas, &boxes)
 }
 
 /// Step 6: the room graph (`graph.rs`), kept on the
@@ -171,15 +203,7 @@ fn seal(
     rooms: &mut [Room],
     (needs, p): (Needs, &RoomsParams),
 ) -> Option<()> {
-    let boxes: Vec<Bounds> = (rooms.iter())
-        .map(|r| Bounds {
-            min: Pos::new(r.x, r.y),
-            max: Pos::new(r.x + r.w - 1, r.y + r.h - 1),
-            doors: &r.doors,
-            vault: r.vault,
-        })
-        .collect();
-    let mut plan = Plan::of(canvas, &boxes);
+    let mut plan = graph(canvas, rooms);
     if needs.seals[1] > 0 {
         let ask = Ask {
             count: needs.seals,
@@ -230,7 +254,7 @@ fn lay_out(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &RoomsParams) ->
         }
     }
     for (a, b) in connections(&rooms) {
-        if !join(canvas, &mut rooms, a, b, rng) {
+        if !join(canvas, &mut rooms, [(a, None), (b, None)], rng, (|_| 3, 2)) {
             return None;
         }
     }
@@ -241,7 +265,7 @@ fn lay_out(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &RoomsParams) ->
 /// Joins each vault entrance the spanning tree left facing rock to the nearest corridor by the
 /// cheapest passage through the rock, so no entrance opens onto rock; `None` if one
 /// cannot be.
-fn join_entrances(canvas: &mut Canvas, rooms: &[Room]) -> Option<()> {
+pub(super) fn join_entrances(canvas: &mut Canvas, rooms: &[Room]) -> Option<()> {
     let (floor, void) = (canvas.pal.floor, canvas.pal.void);
     for room in rooms.iter().filter(|r| r.vault) {
         for &(door, out) in &room.doors {
@@ -286,14 +310,14 @@ fn lock_rooms(
         Some(Key::Lock(ref id)) => Lock::new(Some(id)),
         _ => Lock::new(None),
     };
-    let stairs = [canvas.up, canvas.down];
+    let stairs = |p: Pos| canvas.content.terrain(canvas.get(p)).stairs.is_some();
     let mut dead_ends: Vec<usize> = (0..rooms.len())
         .filter(|&i| {
             let room = &rooms[i];
             i != up_room
                 && !room.vault
                 && room.doors.len() == 1
-                && !stairs.iter().flatten().any(|p| room.contains(*p))
+                && !canvas.cells().any(|p| room.contains(p) && stairs(p))
                 && !sealed(canvas, room)
         })
         .collect();
@@ -372,12 +396,18 @@ pub(super) fn key_far(
     (doors.iter()).all(|&door| walks(w, h, door, &passable)[at] >= least)
 }
 
-/// Rooms but the arrival room and vaults with a single door, not locked, may become a shop,
-/// rarely and last of all (`shop.rs`).
+/// Rooms but the arrival room and vaults with a single door, not locked, and floor in every corner
+/// (a shop is a box) may become a shop, rarely and last of all (`shop.rs`).
 fn shops(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize) {
     let candidates: Vec<shop::Candidate> = (rooms.iter().enumerate())
         .filter(|(i, r)| !r.vault && *i != up_room && r.doors.len() == 1 && !sealed(canvas, r))
         .filter(|(_, r)| !canvas.locks.contains_key(&r.doors[0].0))
+        .filter(|(_, r)| {
+            let (x0, y0, x1, y1) = r.interior();
+            [(x0, y0), (x1, y0), (x0, y1), (x1, y1)]
+                .iter()
+                .all(|(x, y)| !canvas.is_rock(Pos::new(*x, *y)))
+        })
         .map(|(_, r)| {
             let (x0, y0, x1, y1) = r.interior();
             let (door, out) = r.doors[0];
@@ -559,12 +589,24 @@ fn cut_loops(
     opened
 }
 
-/// Digs a corridor from room `a` to room `b` and puts doors at both ends. False if no corridor
-/// fits.
-fn join(canvas: &mut Canvas, rooms: &mut [Room], a: usize, b: usize, rng: &mut Rng) -> bool {
+/// Digs a corridor between two rooms, each named with the side it leaves by (`None`: any), and
+/// puts doors at both ends. `rock` is what each cell of rock costs, against 1 for a corridor's,
+/// and `turn` what a bend does. False if no corridor fits.
+pub(super) fn join(
+    canvas: &mut Canvas,
+    rooms: &mut [Room],
+    [(a, from), (b, to)]: [(usize, Option<Dir>); 2],
+    rng: &mut Rng,
+    (rock, turn): (impl Fn(Pos) -> u32, u32),
+) -> bool {
+    let spots = |room: &Room, side: Option<Dir>| {
+        let mut spots = room.door_spots(canvas);
+        spots.retain(|(_, out)| side.is_none_or(|s| s == *out));
+        spots
+    };
     let mut starts = Vec::new();
     let mut start_door: BTreeMap<Pos, (Pos, Dir)> = BTreeMap::new();
-    for (door, out) in rooms[a].door_spots() {
+    for (door, out) in spots(&rooms[a], from) {
         let existing = rooms[a].doors.iter().any(|(d, _)| *d == door);
         let cost = if existing { 0 } else { rng.range(1, 4) as u32 };
         let outside = door.step(out);
@@ -572,7 +614,7 @@ fn join(canvas: &mut Canvas, rooms: &mut [Room], a: usize, b: usize, rng: &mut R
         start_door.entry(outside).or_insert((door, out));
     }
     let mut goal_door: BTreeMap<Pos, (Pos, Dir)> = BTreeMap::new();
-    for (door, out) in rooms[b].door_spots() {
+    for (door, out) in spots(&rooms[b], to) {
         goal_door.entry(door.step(out)).or_insert((door, out));
     }
     let (floor, void) = (canvas.pal.floor, canvas.pal.void);
@@ -582,7 +624,7 @@ fn join(canvas: &mut Canvas, rooms: &mut [Room], a: usize, b: usize, rng: &mut R
         } else if canvas.get(p) == floor {
             Some(1)
         } else if canvas.get(p) == void {
-            Some(3)
+            Some(rock(p))
         } else {
             None
         }
@@ -593,7 +635,7 @@ fn join(canvas: &mut Canvas, rooms: &mut [Room], a: usize, b: usize, rng: &mut R
         &starts,
         cost,
         |p| goal_door.contains_key(&p),
-        2,
+        turn,
     ) else {
         return false;
     };
@@ -713,7 +755,7 @@ fn light_rooms(
             }
         }
         if placed == 0
-            && let Some(p) = free_spot(canvas, rng, room)
+            && let Some(p) = free_spot(canvas, rng, room).or_else(|| spots(canvas, room).next())
         {
             canvas.lights.insert(p, canvas.pal.lamp);
         }

@@ -264,6 +264,11 @@ impl Content {
         &self.generators.caves
     }
 
+    /// How a branch places its floors' stairs (`mapgen/stairs.rs`).
+    pub(crate) fn stairs_params(&self) -> super::StairsParams {
+        self.generators.stairs
+    }
+
     /// Vaults, sorted by id.
     pub fn vaults(&self) -> &[Vault] {
         &self.vaults

@@ -469,6 +469,7 @@ impl Content {
                     .and_then(|()| self.fit_tower(&mut def))
                     .and_then(|()| self.pin_vaults(&def))
                     .and_then(|()| self.check_castle(&def))
+                    .and_then(|()| crate::mapgen::stairs::check(self, &def))
                     .and_then(|()| self.pin_lairs(&def))
                     .map_err(|m| ContentError::new(path, format!("dungeon `{}`: {m}", def.id)))?;
                 defs.push(def);

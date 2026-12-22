@@ -403,8 +403,8 @@ pub use gem::{
 pub use generator::{
     Bore, CASTLE_INSET, CastleParams, CastleRole, CastleSpec, CavesParams, Curve, Generator,
     GeneratorDefaults, GeneratorKind, Growth, HiddenCaves, Loops, MinesParams, MinesSpec,
-    MinsterParams, MinsterSpec, Outline, ParamRamp, PassageParams, RampCurve, RoomsParams,
-    TowerParams, TunnelsParams,
+    MinsterParams, MinsterSpec, Outline, ParamRamp, PassageParams, RampCurve, RoomShape,
+    RoomsParams, StairsParams, TowerParams, TunnelsParams, VoronoiParams,
 };
 pub use guild::{GuildDef, RankBy, RankDef};
 pub use herbs::{Herb, HerbRules};

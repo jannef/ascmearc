@@ -1,0 +1,205 @@
+//! What a floor is by construction, whatever the seed, the size, and the stairs it is given.
+
+use super::*;
+use crate::content::Generator;
+use crate::mapgen::connect::{distances, flood, reach};
+use crate::mapgen::{Palette, generate_measured};
+use crate::test_support::CONTENT;
+use std::ops::Range;
+
+/// The sizes, the largest a dungeon has the last.
+const SIZES: [(i32, i32); 3] = [(80, 21), (100, 40), (120, 60)];
+
+/// Stairs at awkward places of a floor `w` by `h`, `[up, down]`: in the corners, on the edges,
+/// side by side at the least distance, three each way at the least distance, and none down.
+fn stairs((w, h): (i32, i32)) -> Vec<Given> {
+    let at = |x: i32, y: i32| Pos::new(x, y);
+    let (r, b, mx, my) = (w - 5, h - 5, w / 2, h / 2);
+    let given = |up: &[Pos], down: &[Pos]| Given {
+        up: up.to_vec(),
+        down: down.to_vec(),
+    };
+    vec![
+        given(&[at(4, 4)], &[at(r, b)]),
+        given(&[at(r, 4)], &[at(4, 4)]),
+        given(&[at(4, my)], &[at(mx, b)]),
+        given(&[at(mx, my)], &[at(mx + 7, my)]),
+        given(&[at(mx, 4)], &[at(mx, 11)]),
+        given(
+            &[at(mx, 4), at(mx + 7, 4), at(mx - 7, 4)],
+            &[at(mx, 11), at(mx + 7, 11), at(4, b)],
+        ),
+        given(&[at(mx, my)], &[]),
+    ]
+}
+
+/// The settings of every floor of the kind the game has.
+fn settings() -> Vec<VoronoiParams> {
+    let mut all: Vec<VoronoiParams> = Vec::new();
+    for plan in CONTENT.dungeons().flat_map(|d| d.plans()) {
+        if let Generator::Voronoi(p) = &plan.generator
+            && !all.contains(p)
+        {
+            all.push(p.clone());
+        }
+    }
+    all
+}
+
+/// Every floor of `seeds` at each size, with each stairs and settings, a hand-made room on it
+/// whenever one fits: what [`fault`] finds wrong.
+fn faults(sizes: &[(i32, i32)], seeds: Range<u64>) -> Vec<String> {
+    let settings = settings();
+    let mut faults = Vec::new();
+    for &size in sizes {
+        for (i, given) in stairs(size).iter().enumerate() {
+            for (k, p) in settings.iter().enumerate() {
+                let p = VoronoiParams {
+                    vault_chance: 100,
+                    ..p.clone()
+                };
+                for seed in seeds.clone() {
+                    if let Err(e) = fault(size, given, &p, seed) {
+                        faults.push(format!("{size:?} stairs {i} settings {k} seed {seed}: {e}"));
+                    }
+                }
+            }
+        }
+    }
+    faults
+}
+
+fn fault(size: (i32, i32), given: &Given, p: &VoronoiParams, seed: u64) -> Result<(), String> {
+    let pal = Palette::resolve(&CONTENT).expect("palette");
+    let def = CONTENT.dungeon("pushed_rooms").expect("the branch");
+    let odds = def.room_odds(1).expect("odds");
+    let vaults: Vec<&Vault> = (CONTENT.vaults().iter())
+        .filter(|v| !v.pinned && v.stamps_on(def, 1))
+        .collect();
+    let needs = Needs {
+        down: !given.down.is_empty(),
+        creatures: &[],
+        key: CONTENT.object_id("rusty_key"),
+        vaults: &[],
+        seals: [0, 0],
+    };
+    let blank = Canvas::new(&CONTENT, pal, (odds, None), vaults, size);
+    let rng = || Rng::map(seed, "pushed_rooms:1", 0);
+
+    // The rooms as they settle.
+    let mut laid = blank.clone();
+    let (rooms, _) = lay_out(&mut laid, &mut rng(), (needs, given), p).ok_or("not laid out")?;
+    let boxes: Vec<(bool, Rect)> = (rooms.iter())
+        .map(|r| (r.vault, Rect::new(r.x, r.y, r.w, r.h)))
+        .collect();
+    for (i, (vault, a)) in boxes.iter().enumerate() {
+        for (other, b) in &boxes[..i] {
+            let apart = if *vault && *other { BOXES_APART } else { 2 };
+            if a.gap(b) < apart {
+                return Err(format!("{a:?} and {b:?} too near"));
+            }
+        }
+    }
+
+    let mut canvas = blank.clone();
+    build(&mut canvas, &mut rng(), (needs, given), p).ok_or("not built")?;
+    let mut again = blank;
+    build(&mut again, &mut rng(), (needs, given), p).ok_or("not built again")?;
+    if canvas.terrain != again.terrain || canvas.objects != again.objects {
+        return Err("another floor from the same seed".into());
+    }
+
+    let is = |p: &Pos, t| canvas.get(*p) == t;
+    if !(given.up.iter().all(|p| is(p, pal.stairs_up)))
+        || !given.down.iter().all(|p| is(p, pal.stairs_down))
+    {
+        return Err("a stair moved".into());
+    }
+    if let Some(p) = laid
+        .cells()
+        .find(|p| laid.stamped[*p] && laid.get(*p) != canvas.get(*p))
+    {
+        return Err(format!("a hand-made room changed at {p}"));
+    }
+    let (w, h) = size;
+    let ways = canvas.ways();
+    let reached = flood(w, h, given.up[0], |p| ways.passable(p));
+    // In a hand-made room as the player walks: it may be drawn with a diagonal way.
+    let walked = reach(w, h, given.up[0], |p| ways.passable(p));
+    // A sealed room waits in the rock to be dug to.
+    let sealed = |p: &Pos| {
+        (canvas.rooms.iter())
+            .any(|r| CONTENT.room_effect(r.effect).sealed.is_some() && r.contains(*p))
+    };
+    let cut_off = |p: &Pos| match canvas.is_stamped(*p) {
+        true => !walked[*p],
+        false => !reached[*p] && !sealed(p),
+    };
+    if let Some(p) = canvas.cells().find(|p| ways.passable(*p) && cut_off(p)) {
+        return Err(format!("{p} is cut off"));
+    }
+    let locked = |p: &Pos| !canvas.is_stamped(*p) && canvas.locks.contains_key(p);
+    if canvas.locks.keys().any(locked) {
+        let near = distances(w, h, given.up[0], |p| ways.unlocked(p));
+        let lies = |p: &Pos| {
+            !canvas.is_stamped(*p) && near[*p] != u32::MAX && {
+                canvas.objects[p]
+                    .iter()
+                    .any(|s| Some(s.object) == needs.key)
+            }
+        };
+        if !canvas.objects.keys().any(lies) {
+            return Err("the key is behind its door".into());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_floor_holds_together_wherever_its_stairs_are() {
+    let mut failed = faults(&SIZES[..1], 0..4);
+    failed.extend(faults(&SIZES[1..], 0..1));
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+#[test]
+#[ignore = "the long sweep: run weekly and by hand (#1514)"]
+fn a_floor_holds_together_for_many_seeds() {
+    let failed = faults(&SIZES, 4..60);
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+/// The floors of `seeds` that took a second attempt, which is only insurance.
+fn retried(seeds: Range<u64>) -> Vec<String> {
+    let mut retried = Vec::new();
+    for def in CONTENT.dungeons() {
+        let campaign = def.campaign.as_deref().unwrap_or("showcase");
+        for depth in 1..=def.depth {
+            for seed in seeds.clone() {
+                if crate::mapgen::stairs::of_floor(&CONTENT, seed, def, depth).is_none() {
+                    break;
+                }
+                let id = def.level_id(depth);
+                let at = (campaign, seed);
+                let (_, effort) = generate_measured(&CONTENT, at, &id, Default::default());
+                if effort.attempts != 1 {
+                    retried.push(format!("{id} seed {seed}: {} attempts", effort.attempts));
+                }
+            }
+        }
+    }
+    retried
+}
+
+#[test]
+fn the_first_attempt_stands() {
+    let failed = retried(0..20);
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+#[test]
+#[ignore = "the long sweep: run weekly and by hand (#1514)"]
+fn the_first_attempt_stands_for_many_seeds() {
+    let failed = retried(20..1000);
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
