@@ -179,7 +179,8 @@ impl World {
         self.say(Msg::new(msg::health::EAT).role("what", what));
         self.ate_goods(dish.meal, &food);
         self.consume(&food, burden, false, events);
-        if self.content.object(food.object).corpse.is_none() {
+        // The meal that ends the character is no deed of theirs.
+        if self.state.death.is_none() && self.content.object(food.object).corpse.is_none() {
             self.player_did(crate::world::Deed::AteMeal);
         }
     }
@@ -221,12 +222,14 @@ impl World {
             }
             None => self.feed(nutrition, food.object, keep_down),
         }
+        // Choked, or taken by the thirteenth gift: it does nothing more for the dead.
+        if self.state.death.is_some() {
+            return;
+        }
         self.remedy(&def.cures, events);
         self.meal_heals(food, rotten);
-        if self.state.death.is_none() {
-            self.hunger_news(before);
-            self.burden_news(burden);
-        }
+        self.hunger_news(before);
+        self.burden_news(burden);
     }
 
     /// Takes one of `dish`'s food from where its meal says: the stack there if it is still that
