@@ -19,7 +19,7 @@ pub enum StealthEffect {
     /// Skulk; `Actor::hiding`, `world/combat/notice.rs`).
     Hide { value: i32 },
     /// Points added to its Quiet, on its side of the hearing checks of its steps and doors
-    /// (Light step, Skulk, Silent tread, Heavy-footed; `Actor::quiet`, `world/turn/hearing.rs`).
+    /// (Light step, Skulk, Silent tread; `Actor::quiet`, `world/turn/hearing.rs`).
     Quiet { value: i32 },
     /// This much added to its sneak multiplier (Ambusher, Improved sneak attack;
     /// `World::sneak_multiplier`, `world/combat/ambush.rs`).
@@ -87,7 +87,7 @@ pub struct StealthMods {
     pub footsteps_percent: i32,
     /// Points added to its Hide (Shadow-wise, Skulk).
     pub hide: i32,
-    /// Points added to its Quiet (Light step, Skulk, Silent tread; negative: Heavy-footed).
+    /// Points added to its Quiet (Light step, Skulk, Silent tread).
     pub quiet: i32,
     /// Added to its sneak multiplier (Ambusher, Improved sneak attack).
     pub sneak_step: u32,

@@ -112,16 +112,12 @@ fn own(world: &World, active: ClassActive) -> Option<Option<Unavailable>> {
 #[test]
 fn a_level_brings_its_abilities_and_says_so() {
     let mut w = world("warrior");
-    assert_eq!(
-        class_rows(&w),
-        ["Drilled", "Charge"],
-        "the signature from the start"
-    );
+    assert_eq!(class_rows(&w), ["Charge"], "the signature from the start");
     reach(&mut w, 5);
-    assert_eq!(class_rows(&w), ["Drilled", "Charge"]);
+    assert_eq!(class_rows(&w), ["Charge"]);
     reach(&mut w, 6);
     assert!(said(&w).contains(&"You gain Vigour.".to_string()));
-    assert_eq!(class_rows(&w), ["Drilled", "Charge", "Vigour"]);
+    assert_eq!(class_rows(&w), ["Charge", "Vigour"]);
     // A restored world has them too.
     let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restored");
     assert_eq!(class_rows(&restored), class_rows(&w));
@@ -130,73 +126,6 @@ fn a_level_brings_its_abilities_and_says_so() {
     let plain = World::new(BUILTIN.clone(), "showcase", Some(7)).expect("world");
     // The thief's first comes at level 1 (Skulk).
     assert_eq!(class_rows(&plain), ["Skulk"]);
-}
-
-/// The warrior's skill or style `id`: its marks now, and the marks one use against `foe`,
-/// a `success` or not, earns it before any talent.
-fn untalented(w: &World, id: &str, success: bool, foe: ActorId) -> (u32, u32) {
-    let table = w.content().weapon_skills();
-    let trained = w.state.player().weapon_skills.get(table.id(id).expect(id));
-    let rules = table.marks().expect("mark rules");
-    let earned = rules.earned(success, w.level_of(foe), u16::from(trained.value));
-    (u32::from(trained.marks), earned)
-}
-
-fn marks_of(w: &World, id: &str) -> u8 {
-    let table = w.content().weapon_skills();
-    w.state
-        .player()
-        .weapon_skills
-        .get(table.id(id).expect(id))
-        .marks
-}
-
-/// The marks `earned` in a skill of `role` with the warrior's talents' `weapon_marks` added
-/// (`OffenceMods::marks`), which must add some.
-fn talented(w: &World, role: crate::content::Role, earned: u32) -> u32 {
-    let mods = w.state.player().talent_mods(w.content());
-    let marks = mods.offence.marks(role, earned);
-    assert_ne!(marks, earned, "the warrior's talents add marks to {role:?}");
-    marks
-}
-
-#[test]
-fn drilled_adds_half_the_marks_to_an_armour_skill() {
-    // The warrior's hardened leather jerkin is light armour; a kobold's blow misses it.
-    let mut w = world("warrior");
-    crate::test_support::whole_worth(&mut w);
-    let kobold = beside(&mut w, "kobold", Dir::E, 1000, Noticed::ByPlayer);
-    let (before, earned) = untalented(&w, "light_armour", false, kobold);
-    let player = w.state.player;
-    w.armour_struck((kobold, player), crate::combat::Strike::Missed { by: None });
-    let expected = talented(&w, crate::content::Role::Armour, earned);
-    assert_eq!(u32::from(marks_of(&w, "light_armour")) - before, expected);
-}
-
-#[test]
-fn drilled_adds_half_the_marks_to_a_style() {
-    // The warrior's sword and shield: a hit on a kobold practises Sword and board.
-    let mut w = world("warrior");
-    crate::test_support::whole_worth(&mut w);
-    let kobold = beside(&mut w, "kobold", Dir::E, 1000, Noticed::ByPlayer);
-    let (before, earned) = untalented(&w, "sword_and_board", true, kobold);
-    let player = w.state.player;
-    rig_blow(&mut w, (player, kobold), Rolled::Hit);
-    let profile = w.state.player().melee(w.content());
-    let mut events = Vec::new();
-    let blow = w.attack_with(
-        player,
-        kobold,
-        crate::action::AttackKind::Melee,
-        profile,
-        &mut events,
-    );
-    assert!(blow.is_some(), "a blow");
-    let expected = talented(&w, crate::content::Role::Style, earned);
-    assert_eq!(
-        u32::from(marks_of(&w, "sword_and_board")) - before,
-        expected
-    );
 }
 
 /// The level table is all a class gives: at 60 the warrior holds no class-tree talent its table

@@ -17,8 +17,9 @@
 use super::kit::{Kit, KitLineSpec};
 use super::parsed::Parsed;
 use super::table::{Keyed, Record, Ref, Table};
-use super::{Content, ContentError, ContentFiles, LightPreset, TalentDef};
+use super::{Affinities, Content, ContentError, ContentFiles, LightPreset, SkillDef, TalentDef};
 use crate::dice::Dice;
+use crate::skills::SkillId;
 use crate::stats::{PerStat, Stat, adjustments};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -69,6 +70,10 @@ struct SignSpec {
     #[serde(default, deserialize_with = "Ref::<TalentDef>::names")]
     grants: Vec<String>,
     #[serde(default)]
+    affinity: BTreeMap<String, i32>,
+    #[serde(default)]
+    skills: Keyed<SkillDef, Dice>,
+    #[serde(default)]
     alignment: i32,
     #[serde(default)]
     kit: Vec<KitLineSpec>,
@@ -107,6 +112,11 @@ pub struct SignPart<const ELEMENT: bool> {
     /// The talents those born under it are given (gifts, and an animal's flaw), by id, in
     /// order.
     pub grants: Vec<String>,
+    /// How easily those born under it learn each skill.
+    pub affinity: Affinities,
+    /// The skills those born under it start trained in, by dice, added to their race's and
+    /// class's.
+    pub skills: Vec<(SkillId, Dice)>,
     /// An animal's part of a new character's hidden alignment score,
     /// added to the race's and the class's; 0 for an element (elements have none).
     pub alignment: i32,
@@ -345,10 +355,10 @@ impl Horoscope {
         }
         named
             .animals
-            .fill(parsed.animal.into_iter().map(SignPart::from));
+            .fill(sign_parts(parsed.animal, content).map_err(err)?);
         named
             .elements
-            .fill(parsed.element.into_iter().map(SignPart::from));
+            .fill(sign_parts(parsed.element, content).map_err(err)?);
         let mut lucky: Vec<Lucky> = Vec::new();
         for spec in parsed.lucky {
             if (lucky.iter()).any(|l| l.animal == spec.animal && l.element == spec.element) {
@@ -437,19 +447,28 @@ impl Horoscope {
     }
 }
 
-impl<const ELEMENT: bool> From<SignSpec> for SignPart<ELEMENT> {
-    fn from(spec: SignSpec) -> Self {
-        Self {
+/// The rows of a sign's animals or elements, their affinities checked.
+fn sign_parts<const ELEMENT: bool>(
+    rows: Vec<SignSpec>,
+    content: &Content,
+) -> Result<Vec<SignPart<ELEMENT>>, String> {
+    let part = |spec: SignSpec| {
+        let affinity = Affinities::resolve(&spec.affinity, content)
+            .map_err(|m| format!("`{}`: {m}", spec.id))?;
+        Ok(SignPart {
             id: spec.id,
             name: spec.name,
             description: spec.description,
             stats: adjustments(&spec.stats),
             grants: spec.grants,
+            affinity,
+            skills: crate::skills::grants(spec.skills.0),
             alignment: spec.alignment,
             kit_spec: spec.kit,
             kit: Kit::default(),
-        }
-    }
+        })
+    };
+    rows.into_iter().map(part).collect()
 }
 
 #[cfg(test)]

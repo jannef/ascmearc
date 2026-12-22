@@ -265,6 +265,8 @@ fn an_eye_for_traps_notices_traps_in_passing_but_not_secret_doors() {
     assert_eq!(draws(&w), once, "one check, for the trap");
     // A warrior of a race without the eye notices neither.
     let mut human = world_in(trap(), "human");
+    // Untrained, whatever their birth sign trains.
+    human.edit_player().skills = Default::default();
     let before = draws(&human);
     run(&mut human, "rest:6s");
     assert_eq!(draws(&human), before, "no check at all");

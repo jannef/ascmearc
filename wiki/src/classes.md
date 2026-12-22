@@ -4,8 +4,8 @@ Your class is the last choice of a new run (see [Your character](character.md)).
 did before you set out. Your class:
 
 - changes your starting [stats](stats.md);
-- trains you in a handful of [skills](skills.md#which-skills-you-start-with), and sets which of them
-  it is known for (see [Improving a skill](skills.md#improving-a-skill));
+- trains you in a handful of [skills](skills.md#which-skills-you-start-with), and makes
+  some skills easier to learn and others harder (see [Affinities](#affinities));
 - gives you your first values in a few [weapon skills](weapon-skills.md) (a berserker has learned
   one of two) and [fighting styles](fighting-styles.md) (a thief or an ascetic one of two);
 - decides most of your [starting kit](starting-kit.md), its garb among it (a wizard's robe, a
@@ -39,6 +39,14 @@ the class's level table hands you, and from which level.
 
 Each class's page starts with the same card, then how to play it, its level table, and what its
 abilities do.
+
+## Affinities
+
+What a class learns easily and what it learns badly. A higher number makes the skill grow faster at
+high values, a lower one slower (see [Affinity](skills.md#affinity)). A group and a skill in it add
+up: a warrior has +2 for melee weapons and +1 for long blades, so +3 for long blades.
+
+{{#include generated/affinities-classes.md}}
 
 ## Stats, hit points, and weapons
 

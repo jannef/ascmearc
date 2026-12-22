@@ -14,7 +14,7 @@ expression: shown
 │ Race    Human                                                                                   │
 │ Class   Warrior                                                                                 │
 │ Age 33 · tall and heavy-set · born 22 Deepwinter 1410 · year of the Water Basilisk              │
-│ Stars   Unblinking, Transfixing stare, Trusted by none, Always a way, Tidal                     │
+│ Stars   Transfixing stare, Trusted by none, Always a way                                        │
 │                                                                                                 │
 │ St  Strength      14   Main hand  long sword                                                    │
 │ Dx  Dexterity     11              +3 to hit, 1d9+4 slashing or piercing                         │
@@ -23,7 +23,7 @@ expression: shown
 │ Wi  Willpower     12                                                                            │
 │ Pr  Presence       9                                                                            │
 │                                                                                                 │
-│ Lv  Level         1           Talents    9        Resistant to  acid                            │
+│ Lv  Level         1           Talents    7        Resistant to  acid                            │
 │ XP  Experience    0 / 128                                                                       │
 │ HP  Hit points    15/18   MP  Mana       5/5                                                    │
 │ Dv  Defence       14      Pv  Protection  3                                                     │

@@ -21,11 +21,11 @@ pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {
             let skill = content.skill(skill.id());
             format!(
                 "at creation, [{}](skills.md#skill-{}) trained at {dice}, \
-                 and the [tools of the trade](talents-origins.md#crafts-a-craftspersons-trades); a \
-                 [skill roll](skills.md#improving-a-skill) on it throws the die one step up, as on a \
-                 skill your class is known for (never two steps)",
+                 and the [tools of the trade](talents-origins.md#crafts-a-craftspersons-trades); an \
+                 [affinity](skills.md#affinity) of {} with it",
                 skill.name,
-                skill.id.replace('_', "-")
+                skill.id.replace('_', "-"),
+                signed(content.skill_rolls().trade)
             )
         }
         CraftEffect::WasteNot { salvage, failed } => format!(

@@ -2,14 +2,16 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Welcome to Showcase. Press ? for controls.
-
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
+│ Magic                                                                                           │
+│ > Concentration       8  ────                                                                   │
 │ Body                                                                                            │
-│ > Athletics          23  ────                                                                   │
+│   Athletics          23  ────                                                                   │
 │   Balance             8  ────                                                                   │
 │   Swim               18  ────                                                                   │
+│ Senses                                                                                          │
+│   Spot               10  ────                                                                   │
 │ People                                                                                          │
 │   Intimidate          8  ────                                                                   │
 │ Wilds                                                                                           │
@@ -23,8 +25,8 @@ expression: shown
 │ Fighting styles                • in use                                                         │
 │   Sword and Board    10  ────  •                                                                │
 │                                                                                                 │
-│ Running, jumping, climbing, and kicking: strength put to use.                                   │
-│                                                                                                 │
+│ Keeping your mind on the task, whatever happens around you: your mana comes back faster, and    │
+│ your pool runs a little deeper.                                                                 │
 │ The meter is your next roll's size; it falls as the skill itself rises.                         │
 │                                                                                                 │
 │ ↑↓ choose   A or Esc close                                                                      │

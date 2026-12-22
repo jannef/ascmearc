@@ -4,7 +4,7 @@ name = "Aristocrat"
 description = "Born to wealth and command and never asked to lift anything heavier than a goblet."
 stats = { intelligence = 1, presence = "1d3+1" }
 skills = { knowledge = "2d6+10", bluff = "2d4+4", intimidate = "2d4+4" }
-known_for = ["knowledge"]
+affinity = { knowledge = 2, duelist = 2, intimidate = 2, long_blades = 1, bluff = 1, negotiation = 1, appraise = 1, decipher_script = 1, mining = -2, survival = -2 }
 optional_skills = { decipher_script = { chance = 35, dice = "2d4+4" }, enchanting = { chance = 15, dice = "2d4" }, handle_animal = { chance = 30, dice = "2d4" }, music = { chance = 25, dice = "2d4" }, spellcraft = { chance = 35, dice = "2d4+4" } }
 weapon_skills = { long_blades = 10 }
 styles = { duelist = 10 }

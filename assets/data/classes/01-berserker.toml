@@ -4,7 +4,7 @@ name = "Berserker"
 description = "A warrior of the wild lands who fights in a fury: mighty and hardy, quicker to rage than to read."
 stats = { strength = "1d3+1", dexterity = 1, toughness = "1d3" }
 skills = { athletics = "2d6+10", survival = "2d6+10", intimidate = "2d4+4", listen = "2d4+4", swim = "2d4+4" }
-known_for = ["athletics", "survival"]
+affinity = { melee = 2, great_weapon = 3, twin_blades = 1, athletics = 3, survival = 2, intimidate = 2, swim = 1, listen = 1, heavy_armour = -1, schools = -3, spellcraft = -3, concentration = -2, decipher_script = -2 }
 optional_skills = { handle_animal = { chance = 20, dice = "2d4" }, spot = { chance = 30, dice = "2d4" } }
 weapon_skills = { unarmed = 10 }
 weapon_skill_choice = [{ axes = 20 }, { great_blades = 20 }]

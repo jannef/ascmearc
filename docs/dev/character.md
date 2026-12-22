@@ -172,8 +172,8 @@ through them), then the rules that span modules.
 
 ### Skills
 
-- `World::mark_skill`: the one place skill marks are added, counted by the race's
-  `skill_marks_percent`.
+- `World::mark_skill`: the one place skill marks are added; everyone's count alike. What makes one
+  character learn faster than another is their affinity (`world::affinity`), read in `skill_roll` alone.
 - `Actor::skill_effect`: every rule that reads a skill's benefit, never `Skills::effect`
   directly. Each effect is read in one place.
 - **Growth is skill rolls only** (#3358): a level's rolls, spent by the player; no skill rolls by

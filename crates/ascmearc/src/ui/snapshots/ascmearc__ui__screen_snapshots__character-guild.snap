@@ -14,7 +14,7 @@ expression: shown
 │ Race    Human                                                                                   │
 │ Class   Warrior                                                                                 │
 │ Age 35 · heavy-set, of middling height · born 5 Rainmoon 1409 · year of the Metal Wyvern        │
-│ Stars   Trailblazer, Flame-hardened, Heavy-footed, Keen edge, Forge-born                        │
+│ Stars   Trailblazer, Flame-hardened, Keen edge                                                  │
 │                                                                                                 │
 │ St  Strength      15   Main hand  bare hands                                                    │
 │ Dx  Dexterity     10              +2 to hit, 1d3+2 bludgeoning                                  │
@@ -23,7 +23,7 @@ expression: shown
 │ Wi  Willpower     10                                                                            │
 │ Pr  Presence      11                                                                            │
 │                                                                                                 │
-│ Lv  Level         1           Talents    6        Guild         Tin of the Weyfarers' Gilde     │
+│ Lv  Level         1           Talents    4        Guild         Tin of the Weyfarers' Gilde     │
 │ XP  Experience    0 / 128                         Resistant to  fire                            │
 │ HP  Hit points    17/17   MP  Mana       5/5                                                    │
 │ Dv  Defence       10      Pv  Protection  0                                                     │

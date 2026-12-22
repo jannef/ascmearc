@@ -29,8 +29,8 @@
 # Growth is the regular skills' (skills.toml): the marks gather, 0 to 255, and a level-up roll may
 # be spent on a skill or style the player holds (`advance:long_blades`); nothing rolls by itself.
 # The roll throws the ladder's die (skills.toml `[ladder]`, the same marks for every skill, less
-# what the value takes, `drag`), one step up for a skill the class is known for (`known_for`), +1
-# for a weapon or style the class or the race starts in; it spends half the marks.
+# what the value takes, `drag`, by the character's affinity for it: classes/README.toml); it spends
+# half the marks.
 [marks]
 attempt = 1
 hit = 2

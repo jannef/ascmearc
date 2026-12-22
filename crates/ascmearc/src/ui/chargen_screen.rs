@@ -18,6 +18,7 @@
 //!
 //! Like every screen these are plain state machines, testable without a window.
 
+use super::affinity_lines::affinity_lines;
 use super::character_screen::birth_parts;
 use super::cursor;
 use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, truncated, wrap};
@@ -38,6 +39,9 @@ use ascmearc_core::time::GameTime;
 
 /// Width of the panels: wide enough for the summary's age, birthday, and sign on one line.
 pub(super) const WIDTH: i32 = 72;
+/// Rows of a choice step besides its list: the margin, a gap, the description (up to three
+/// lines), the details (up to five), a gap, the footer, the frame.
+const CHOICE_EXTRA: i32 = 14;
 /// Width of the summary's panel (where the console has room): wider, for the starting kit.
 const SUMMARY_WIDTH: i32 = 84;
 
@@ -241,7 +245,8 @@ struct Choice {
     id: String,
     name: String,
     description: String,
-    /// Lines under the description: the stat adjustments, the race's eyes, how fast levels come.
+    /// Lines under the description: the stat adjustments, the race's eyes, how fast levels come,
+    /// what is easy and hard to learn.
     details: Vec<String>,
 }
 
@@ -301,6 +306,7 @@ impl ChoiceScreen {
                     let mut details =
                         vec![adjustments(&r.stats), ui_with(T::VISION, &[("eyes", eyes)])];
                     details.extend(pace_words(r.experience));
+                    details.extend(affinity_lines(content, &[&r.affinity], WIDTH - 6));
                     Choice {
                         id: r.id.clone(),
                         name: label(content.race_phrase(&r.id)),
@@ -311,11 +317,15 @@ impl ChoiceScreen {
                 .collect(),
             Step::Class => classes_offered(content, draft.race(content).as_deref())
                 .into_iter()
-                .map(|c| Choice {
-                    id: c.id.clone(),
-                    name: label(content.class_phrase(&c.id)),
-                    description: super::text::description("class", &c.id),
-                    details: vec![adjustments(&c.stats)],
+                .map(|c| {
+                    let mut details = vec![adjustments(&c.stats)];
+                    details.extend(affinity_lines(content, &[&c.affinity], WIDTH - 6));
+                    Choice {
+                        id: c.id.clone(),
+                        name: label(content.class_phrase(&c.id)),
+                        description: super::text::description("class", &c.id),
+                        details,
+                    }
                 })
                 .collect(),
             // The name is typed, on a screen of its own.
@@ -369,13 +379,11 @@ impl ChoiceScreen {
     }
 
     pub fn draw(&self, console: &mut Console) {
-        // Rows: margin, the list (options and Random), a gap, the description (up to three
-        // lines), the details (up to three), a gap, the footer, the frame.
         let rows = self.choices.len() as i32 + 1;
-        let panel = Panel::new(console, &self.step.title(), WIDTH, rows + 12);
+        let panel = Panel::new(console, &self.step.title(), WIDTH, rows + CHOICE_EXTRA);
         panel.glaze(console);
         let x = panel.inner_x();
-        let scroll = Scroll::showing(self.selected, panel.h - 12, rows as usize);
+        let scroll = Scroll::showing(self.selected, panel.h - CHOICE_EXTRA, rows as usize);
         let top = panel.y + 2;
         for (i, y) in scroll.rows().zip(top..) {
             let random = ui(T::RANDOM);

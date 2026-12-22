@@ -2,7 +2,6 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
-
               ┌─ Choose your class (2 of 4) ─────────────────────────────────────────┐
               │                                                                      │
               │   Berserker                                                          │
@@ -24,6 +23,8 @@ expression: shown
               │   A cutpurse, burglar, and picker of locks who lives by nimble       │
               │   fingers and a quick wit.                                           │
               │   Dx 1d3+1  In 1d2−1                                                 │
+              │   Easy to learn: open lock, steal, stealth, detect traps             │
+              │   Hard to learn: heavy armour, great weapon, schools of magic        │
               │                                                                      │
               │                                                                      │
               │                                                                      │

@@ -2,28 +2,28 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Y┌─ Level 2 · Skill rolls 3 ───────────────────────────────────── Page 1/2 ─┐
+ Y┌─ Level 2 · Skill rolls 3 ───────────────────────────────────── Page 1/3 ─┐
  Y│                                                                          │
+  │ Magic                                                                    │
+  │ > a  Concentration        10  ────  +1                                   │
   │ Body                                                                     │
-  │ > a  Dodging              29  ────  +1                                   │
-  │   b  Escape artist         6  ────  +1                                   │
+  │   b  Dodging              29  ────  +1                                   │
+  │   c  Escape artist         6  ────  +1                                   │
   │ Senses                                                                   │
-  │   c  Detect traps         17  ━━──  3d4                                  │
-  │   d  Listen                7  ────  +1                                   │
-  │   e  Search                6  ━━━─  3d4+1                                │
-  │   f  Spot                 20  ━━──  3d4                                  │
+  │   d  Detect traps         17  ━━──  3d3                                  │
+  │   e  Listen                7  ────  +1                                   │
+  │   f  Search                6  ━━──  3d3                                  │
+  │   g  Spot                 25  ━━──  3d3                                  │
   │ Thievery                                                                 │
-  │   g  Disable device       22  ────  +1                                   │
-  │   h  Open lock            17  ────  +1                                   │
-  │   i  Steal                12  ────  +1                                   │
-  │   j  Stealth              15  ────  +1                                   │
+  │   h  Disable device       22  ────  +1                                   │
+  │   i  Open lock            17  ────  +1                                   │
   │                                                                          │
   │ 3 skill rolls a level: base 2, race 1                                    │
   │                                                                          │
-  │ Adds 1: at this value the first 72 marks count for nothing, and the      │
-  │ skill has gathered 0. Rolling, diving, and twisting out of harm's way.   │
+  │ Adds 1: at this value the first 22 marks count for nothing, and the      │
+  │ skill has gathered 0. Affinity +3 (race +1, birth sign +2). Keeping your │
+  │ mind on the task, whatever happens around you: your mana comes back      │
+  │ faster, and your pool runs a little deeper.                              │
   │                                                                          │
-  │                                                                          │
-  │                                                                          │
-  │ a-j or Enter roll   > < page   Level 3 next                              │
+  │ a-i or Enter roll   > < page   Level 3 next                              │
  T└──────────────────────────────────────────────────────────────────────────┘s

@@ -261,7 +261,7 @@ mod tests {
     fn skills_read_their_marks_and_benefits() {
         let book = parse(&format!(
             "[ladder]\ndice = [1, \"1d3\"]\nmarks = [0, 4]\n\
-             [rolls]\nbase = 2\nintelligence_from = 12\nintelligence_every = 3\nspend = 40\ndrag = 100\n{ONE}\
+             [rolls]\nbase = 2\nintelligence_from = 12\nintelligence_every = 3\nspend = 40\ndrag = 100\naffinity = 10\ntrade = 1\ntaught = 1\n{ONE}\
              mark = [{{ on = \"sneak\", chance = 20 }}]\n\
              benefit = [{{ effect = \"quiet\", curve = [[0, 0], [100, 16]] }}]\n"
         ))

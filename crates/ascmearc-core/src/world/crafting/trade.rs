@@ -14,7 +14,7 @@
 //!
 //! Both draw from the stream `character/trade/<race>,<class>/<skill>`, its own, so no
 //! other roll of the run moves. The skill stays a trade of the holder's
-//! (`CraftMods::trades`): a level-up roll on it throws the die one step up
+//! (`CraftMods::trades`): an affinity with it
 //! (`world/character/skill_roll.rs`).
 
 use crate::content::{Content, KitLineSpec};

@@ -4,7 +4,7 @@ name = "Priest"
 description = "A servant of a god, schooled in rite and scripture: strong of will and voice, soft of hand."
 stats = { intelligence = 1, willpower = "1d3+1", presence = "1d2" }
 skills = { heal = "2d6+10", knowledge = "2d6+10", concentration = "2d4+4", decipher_script = "2d6+10", spellcraft = "2d6+10", conjuration = "2d6+10", abjuration = "2d6+10", divination = "2d4+4" }
-known_for = ["heal", "knowledge"]
+affinity = { heal = 3, abjuration = 3, knowledge = 2, conjuration = 2, divination = 2, concentration = 2, maces = 1, sword_and_board = 1, toucher = 1, decipher_script = 1, spellcraft = 1, missile = -2, steal = -2, stealth = -1, necromancy = -2 }
 optional_skills = { listen = { chance = 15, dice = "2d4" } }
 weapon_skills = { maces = 20 }
 styles = { sword_and_board = 10, toucher = 10 }

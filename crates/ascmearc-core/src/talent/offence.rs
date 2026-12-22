@@ -5,7 +5,6 @@
 //! variant here, its field and its arm in [`OffenceMods::add`] here, its wiki text in
 //! `xtask/src/wiki/talents/offence.rs`, and its one read.
 
-use super::TalentMods;
 use crate::action::AttackKind;
 use crate::content::{
     Affliction, Benefit, Content, DamageTypeDef, DamageTypeId, FreeBlowTrigger, ObjectId, OnHit,
@@ -82,13 +81,6 @@ pub enum OffenceEffect {
         /// Only for a skill held at this value at least (0: any).
         #[serde(default)]
         at_value: u16,
-    },
-    /// The marks its attacks earn in the weapon skills of `role`, this percent more (Weapon
-    /// drill); without a `role`, in every weapon skill and fighting style (Forge-born).
-    WeaponMarks {
-        #[serde(default)]
-        role: Option<Role>,
-        value: i32,
     },
     /// Its blows with no weapon in hand (and its kicks) roll at least one die of this many sides:
     /// a floor under the Unarmed `die` curve (Clawed; `Actor::fist_sides`); the biggest counts.
@@ -213,7 +205,7 @@ impl WayAttacks {
 impl OffenceEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`OffenceEffect`]).
-    pub const KINDS: [&'static str; 31] = [
+    pub const KINDS: [&'static str; 30] = [
         "ability_value",
         "attack_price_percent",
         "best_skill_threat",
@@ -243,7 +235,6 @@ impl OffenceEffect {
         "way",
         "weapon",
         "weapon_energy_percent",
-        "weapon_marks",
         "weapon_stamina",
     ];
 }
@@ -311,9 +302,6 @@ pub struct OffenceMods {
     pub critical_penetration: i32,
     /// More penetration for blows that can do damage of a kind: `(kind, value)`.
     pub penetration: Vec<(DamageTypeId, i32)>,
-    /// Percent more marks its attacks earn in a role's weapon skills, by role (`None`: every
-    /// weapon skill and style).
-    pub weapon_marks: Vec<(Option<Role>, i32)>,
     /// The sides of the one die its blows with nothing in hand and its kicks roll, if any.
     pub unarmed_die: Option<u8>,
     /// What its blows with nothing in hand may cause besides their damage, one entry each.
@@ -444,7 +432,6 @@ impl OffenceMods {
             OffenceEffect::StatusDamage { status, value } => {
                 self.status_damage.push((status.id(), value));
             }
-            OffenceEffect::WeaponMarks { role, value } => self.weapon_marks.push((role, value)),
             OffenceEffect::UnarmedDie { sides } => {
                 self.unarmed_die = Some(self.unarmed_die.map_or(sides, |s| s.max(sides)));
             }
@@ -510,17 +497,6 @@ impl OffenceMods {
             sum = (sum.0 + to_hit, sum.1 + damage);
         }
         sum
-    }
-
-    /// `marks` weapon skill marks earned in a skill of `role`, more by its talents' (a role's
-    /// for its own, Drilled's and Forge-born's for every one), rounded to the nearest: a blow earns
-    /// only 1 to 3 marks, so rounded down a quarter more would count for nothing.
-    pub fn marks(&self, role: Role, marks: u32) -> u32 {
-        let percent: i32 = (self.weapon_marks.iter())
-            .filter(|(r, _)| r.is_none_or(|r| r == role))
-            .map(|(_, p)| p)
-            .sum();
-        u32::try_from(TalentMods::scaled_nearest(u64::from(marks), percent)).unwrap_or(u32::MAX)
     }
 
     /// The penetration its talents add to a blow that can do damage of `kinds`.

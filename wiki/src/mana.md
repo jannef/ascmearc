@@ -80,8 +80,6 @@ When several things change the pace at once:
   [sanctuary](special-rooms.md#room-sanctuary).
 - These speed it up on top of all that, their percents added together:
   - [magic items](magic-items.md) that speed it ("mana comes back 50% faster");
-  - being born under [Water](horoscope.md#elements), whose gift
-    *[Tidal](horoscope.md#talent-tidal)* makes mana come back 25 % faster (see [Horoscope](horoscope.md));
   - the talent *[Clear mind](talents-mind.md#talent-clear-mind)*, 25 % faster;
   - trained *[Concentration](skills.md#skill-concentration)*: 5 % faster at 20, 40 % at 100, 60 %
     at 200 (see [Skills](skills.md)).

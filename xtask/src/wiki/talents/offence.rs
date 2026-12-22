@@ -121,22 +121,6 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
             };
             format!("{} with {with}{at}", gains.join(", "))
         }
-        OffenceEffect::WeaponMarks { role, value } => {
-            let role = match role {
-                None => {
-                    return format!(
-                        "[training marks](weapon-skills.md#raising-a-weapon-skill) in every weapon skill and fighting style {}",
-                        percent(value)
-                    );
-                }
-                Some(Role::Launcher) => "missile".to_string(),
-                Some(r) => r.id().replace('_', " "),
-            };
-            format!(
-                "[training marks](weapon-skills.md#raising-a-weapon-skill) in every {role} weapon skill {}",
-                percent(value)
-            )
-        }
         OffenceEffect::UnarmedDie { sides } => {
             format!(
                 "blows with nothing in hand and kicks roll at least 1d{sides} (the \

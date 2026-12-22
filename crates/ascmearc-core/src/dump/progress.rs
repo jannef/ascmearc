@@ -44,7 +44,7 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
         .filter_map(|s| {
             let roll = view.skill_roll(s.skill)?;
             let id = &content.skill(s.skill).id;
-            Some(format!("{id} {}", roll.dice()))
+            Some(format!("{id} {}", roll.dice))
         })
         .collect();
     if !dice.is_empty() {

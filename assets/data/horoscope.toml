@@ -21,6 +21,8 @@
 #                   shown in this order on the reveal and the Talents page (the animal's, the
 #                   element's, then a lucky day's). Gifts whose rules have not landed yet are
 #                   left out until they do.
+#     affinity      how easily those born under it learn a skill (classes/README.toml `affinity`)
+#     skills        skills those born under it start trained in, as a race's (races.toml)
 #     alignment     an animal's nudge to a new character's hidden alignment score (alignment.toml;
 #                   default 0), added to the race's and the
 #                   class's; small against the bands' width, never shown. Elements have none.
@@ -108,7 +110,8 @@ id = "wyvern"
 name = "Wyvern"
 description = "Could have flown in first, but stopped to burn a path through the Mistwood for those behind: bold and generous, and clumsy on the ground."
 stats = { strength = 1, presence = 1, dexterity = -1 }
-grants = ["trailblazer", "flame_hardened", "heavy_footed"]
+grants = ["trailblazer", "flame_hardened"]
+affinity = { stealth = -2 }
 alignment = 50
 
 [[animal]]
@@ -116,7 +119,9 @@ id = "basilisk"
 name = "Basilisk"
 description = "Rode coiled around the Roc's talon and slid off in front of it at the gate: patient and unblinking, and trusted by no one."
 stats = { willpower = 2, presence = -1 }
-grants = ["unblinking", "transfixing_stare", "trusted_by_none"]
+grants = ["transfixing_stare", "trusted_by_none"]
+skills = { spot = "1d6+4" }
+affinity = { spot = 2, detect_traps = 2 }
 alignment = -100
 
 [[animal]]
@@ -124,14 +129,17 @@ id = "roc"
 name = "Roc"
 description = "The mightiest of fliers, who soared so high it lost sight of the gate: powerful and proud, and not one for details."
 stats = { strength = 2, intelligence = -1 }
-grants = ["rocs_strength", "eyes_of_the_heights", "heedless"]
+grants = ["rocs_strength", "eyes_of_the_heights"]
+affinity = { search = -2, spot = -2, detect_traps = -2 }
 
 [[animal]]
 id = "griffin"
 name = "Griffin"
 description = "Landed on every hilltop on the way to watch over its gold: noble and watchful, and stiff in its ways."
 stats = { willpower = 1, presence = 1, dexterity = -1 }
-grants = ["hoard_sense", "keen_ears", "set_in_ways"]
+grants = ["hoard_sense", "set_in_ways"]
+skills = { listen = "1d6+4" }
+affinity = { listen = 3 }
 alignment = 50
 
 [[animal]]
@@ -192,14 +200,17 @@ id = "metal"
 name = "Metal"
 description = "Iron and the forge, hard and keen: strong."
 stats = { strength = 1 }
-grants = ["keen_edge", "forge_born"]
+grants = ["keen_edge"]
+affinity = { melee = 1, missile = 1, armour = 1, styles = 1, metalcraft = 1 }
 
 [[element]]
 id = "water"
 name = "Water"
 description = "Rivers and the deep sea, that always find a way: clever."
 stats = { intelligence = 1 }
-grants = ["always_a_way", "tidal"]
+grants = ["always_a_way"]
+skills = { concentration = "1d6+4" }
+affinity = { concentration = 2, schools = 1 }
 
 # The lucky days: one lucky animal per element, each on the day of the month that is its place in
 # the Great Race (the Salamander first, the Manticore third, the Phoenix tenth, the Kraken

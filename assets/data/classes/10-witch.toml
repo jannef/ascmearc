@@ -7,7 +7,7 @@ races_not = ["elf", "dwarf"]
 stats = { intelligence = "1d3", willpower = "1d3", presence = "1d2-1" }
 alignment = -200
 skills = { heal = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10", alchemy = "2d6+10", conjuration = "2d4+4", concentration = "2d4+4", herbalism = "2d4+4", intimidate = "2d4+4", necromancy = "2d6+10", enchantment = "2d6+10", transmutation = "2d4+4" }
-known_for = ["decipher_script", "heal", "spellcraft"]
+affinity = { necromancy = 3, enchantment = 3, alchemy = 2, herbalism = 2, spellcraft = 2, decipher_script = 2, toucher = 2, transmutation = 1, conjuration = 1, concentration = 1, heal = 2, intimidate = 1, daggers = 2, staves = 2, melee = -1, heavy_armour = -3 }
 optional_skills = { bluff = { chance = 25, dice = "2d4" }, enchanting = { chance = 20, dice = "2d4" }, handle_animal = { chance = 25, dice = "2d4" }, knowledge = { chance = 20, dice = "2d4" } }
 weapon_skills = { daggers = 10, staves = 10 }
 styles = { toucher = 10 }

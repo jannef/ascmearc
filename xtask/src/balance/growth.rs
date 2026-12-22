@@ -17,8 +17,8 @@
 //! | mage | human wizard | spellcraft (a cast every fifth blow), magic missile (the same casts) |
 //! | tinker | human thief | disable device (3 traps tried a hundred blows), listen (something new heard every fifth) |
 //!
-//! A regular skill's use earns a mark with its rule's chance (`mark` in `data/skills/`; the race's
-//! marks percent left out); a weapon skill's, its earned marks counted at its `worth`; a spell's
+//! A regular skill's use earns a mark with its rule's chance (`mark` in `data/skills/`; no
+//! talent's in it); a weapon skill's, its earned marks counted at its `worth`; a spell's
 //! cast, `cast_marks` (`data/spells.toml`). No grimoire is read: a spell grows by its casts and
 //! rolls alone (a deepening's marks and free roll come on top). At each
 //! level-up the level's rolls (`roll_count`) are spent: one on the first skill, the rest on the
@@ -32,7 +32,7 @@ use ascmearc_core::character::CharacterSpec;
 use ascmearc_core::content::{Content, SpellId, WeaponSkillId};
 use ascmearc_core::rng::Rng;
 use ascmearc_core::skills::{SkillId, Trained, Use};
-use ascmearc_core::world::{SkillRef, roll_count, skill_roll};
+use ascmearc_core::world::{SkillRef, affinity, roll_count, skill_roll};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -222,6 +222,7 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
     let world =
         World::with_character(content.clone(), super::rig::LIT, Some(seed), Some(&spec)).ok()?;
     let character = world.character()?;
+    let mods = Default::default();
     let player = super::rig::actor(&world, world.player_id())?;
     let table = content.weapon_skills();
     let marks = table.marks()?;
@@ -274,13 +275,14 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
         for r in 0..rolls {
             let s = usize::from(r != 0);
             let t = &mut trained[s];
-            let roll = skill_roll(content, Some(character), (&[], &[], None), held[s].of(), *t);
+            let learns = affinity(content, Some(character), &mods, held[s].of());
+            let roll = skill_roll(content, learns, *t);
             if s == 0
                 && let Some(b) = BANDS.iter().position(|&(a, z)| (a..=z).contains(&level))
             {
                 steps[b].push(content.ladder().step(roll.counted()));
             }
-            let rolled = roll.dice().roll(&mut rng);
+            let rolled = roll.dice.roll(&mut rng);
             t.grow(rolled, content.skill_rolls());
         }
         if let Some(l) = LEVELS.iter().position(|&at| at == level) {

@@ -1,7 +1,8 @@
 //! The Talents page: page 7 of the info pages, also
 //! reached by its own rebindable command (`KeyCommand::Talents`, `G` by default). First the
 //! player's talents, grouped by tree, each with where it came from when they did not pick it
-//! (their class, their birth sign); then, dimmer, every other talent they could still pick, by
+//! (their class, their birth sign); under them what the birth sign trains and makes easy or hard to
+//! learn; then, dimmer, every other talent they could still pick, by
 //! tree, with what it needs ("Needs: Toughness 14, Healthy"), each part met in the normal colour and each part not met dimmed, so a build can be
 //! planned without the wiki. The class's coming abilities are not listed (they are learnt by
 //! levelling). The selected talent's description shows below. Words only: a talent's rule
@@ -10,6 +11,7 @@
 //! Read-only: ↑↓ choose (the list scrolls); Esc, Enter, or its own key closes it. Read from the
 //! perception snapshot when it opens.
 
+use super::affinity_lines::sign_lines;
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, close_hint, wrap};
 use super::screens::{ScreenAction, ScreenName};
@@ -47,6 +49,7 @@ struct Item {
 enum Line {
     /// "Your talents", "Other talents".
     Section(String),
+    /// A tree's name, or a line of what the birth sign does for skills.
     Tree(String),
     Name(usize),
     Needs(usize),
@@ -114,6 +117,16 @@ impl TalentsScreen {
                 needs: Vec::new(),
                 own: true,
             });
+        }
+        if let Some(me) = view.character()
+            && let Some(sign) = &me.sign
+        {
+            let lines = sign_lines(content, me, WIDTH - 6);
+            if !lines.is_empty() {
+                let heading = label(content.sign_phrase(sign));
+                screen.lines.push(Line::Section(heading));
+                screen.lines.extend(lines.into_iter().map(Line::Tree));
+            }
         }
         // Every other talent that may still be picked: not given, not held.
         let mut tree: Option<TreeId> = None;

@@ -341,13 +341,12 @@ fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
         ]
     };
     let base = stats(&world());
-    let rows: [(&str, [i32; 4]); 9] = [
+    let rows: [(&str, [i32; 4]); 8] = [
         ("shadow_wise", [2, 0, 0, 0]),
         ("light_step", [0, 2, 0, 0]),
         ("sharp_eyed", [0, 0, 2, 0]),
         ("keen_ears", [0, 0, 0, 2]),
         ("tracker", [0, 0, 2, 2]),
-        ("heavy_footed", [0, -2, 0, 0]),
         ("silent_tread", [0, 4, 0, 0]),
         ("predators_senses", [0, 0, 0, 2]),
         ("many_eyed", [0, 0, 2, 0]),
@@ -359,7 +358,7 @@ fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
         let moved: Vec<i32> = (0..4).map(|i| held[i] - base[i]).collect();
         assert_eq!(moved, moves, "{id}");
     }
-    // The six together.
+    // The five together.
     let mut w = world();
     for id in [
         "shadow_wise",
@@ -367,11 +366,13 @@ fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
         "sharp_eyed",
         "keen_ears",
         "tracker",
-        "heavy_footed",
     ] {
         w.player_takes(id, None);
     }
-    assert_eq!(stats(&w), [base[0] + 2, base[1], base[2] + 4, base[3] + 4]);
+    assert_eq!(
+        stats(&w),
+        [base[0] + 2, base[1] + 2, base[2] + 4, base[3] + 4]
+    );
     // Stealth and Spot make Hide, Quiet, and Notice; a talent adds to the skill's.
     let trained = crate::skills::Trained {
         value: 17,
@@ -384,7 +385,7 @@ fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
     let skill = |effect| p.skill_effect(&content, effect);
     assert!(skill(crate::skills::Effect::Hide) > 0);
     assert_eq!(p.hiding(&content), skill(crate::skills::Effect::Hide) + 2);
-    assert_eq!(p.quiet(&content), skill(crate::skills::Effect::Quiet));
+    assert_eq!(p.quiet(&content), skill(crate::skills::Effect::Quiet) + 2);
     assert_eq!(p.notice(&content), skill(crate::skills::Effect::Spot) + 4);
 }
 

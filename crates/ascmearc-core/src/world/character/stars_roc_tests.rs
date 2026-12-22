@@ -68,11 +68,7 @@ fn the_animals_from_the_roc_to_the_barghest_grant_their_gifts_and_flaws() {
         assert_eq!(held.split_off(held.len() - 2), ["blaze", "kindled"]);
         held
     };
-    assert_eq!(
-        animal("roc"),
-        ["rocs_strength", "eyes_of_the_heights", "heedless"]
-    );
-    // The Griffin's Keen ears is a Shadow pick, so held as one (`the_griffin_is_born_with_keen_ears`).
+    assert_eq!(animal("roc"), ["rocs_strength", "eyes_of_the_heights"]);
     assert_eq!(animal("griffin"), ["hoard_sense", "set_in_ways"]);
     assert_eq!(animal("sphinx"), ["riddlers_mind", "old_lore", "ponderous"]);
     assert_eq!(

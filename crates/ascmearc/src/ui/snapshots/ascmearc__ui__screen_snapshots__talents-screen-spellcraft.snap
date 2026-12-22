@@ -6,11 +6,9 @@ expression: shown
 │                                                                                                 │
 │ Your talents                                                                                    │
 │   Stars                                                                                         │
-│ >   Unblinking  (birth sign)                                                                    │
-│     Transfixing stare  (birth sign)                                                             │
+│ >   Transfixing stare  (birth sign)                                                             │
 │     Trusted by none  (birth sign)                                                               │
 │     Always a way  (birth sign)                                                                  │
-│     Tidal  (birth sign)                                                                         │
 │   Wayfarer                                                                                      │
 │     Beast-friend                                                                                │
 │   Spellcraft                                                                                    │
@@ -24,6 +22,9 @@ expression: shown
 │     Scroll adept  (class)                                                                       │
 │     Arcane training  (class)                                                                    │
 │     Magic missile  (class)                                                                      │
+│ Water Basilisk                                                                                  │
+│   Trained from birth: spot, concentration                                                       │
+│   Easy to learn: detect traps, spot, concentration, schools of magic                            │
 │ Other talents                                                                                   │
 │   Stars                                                                                         │
 │     Petrifying gaze                                                                             │
@@ -34,10 +35,9 @@ expression: shown
 │     Family wealth                                                                               │
 │         Needs: to be a new character                                                            │
 │     Father's sword                                                                              │
-│         Needs: Family wealth, to be a new character                                             │
 │                                                                                               ↓ │
-│ You notice hidden things in passing, as if trained to spot them.                                │
-│                                                                                                 │
+│ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment; your eyes then rest │
+│ two hours.                                                                                      │
 │                                                                                                 │
 │                                                                                                 │
 │ ↑↓ choose   G or Esc close                                                                      │

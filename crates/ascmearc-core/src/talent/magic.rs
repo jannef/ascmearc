@@ -13,7 +13,7 @@ use serde::Deserialize;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum MagicEffect {
-    /// Mana comes back this percent faster (negative: slower; Tidal), on
+    /// Mana comes back this percent faster (negative: slower), on
     /// [`crate::world::World::mana_rate`]'s pace.
     ManaRegenPercent { value: i32 },
     /// Maximum mana: 1 per `per_levels` character levels, at least `at_least`, handed out into

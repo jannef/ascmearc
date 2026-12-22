@@ -4,16 +4,17 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
-
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Magic                                                                                           │
 │   Spellcraft         18  ────                                                                   │
 │     Evocation        32  ────                                                                   │
 │       Magic missile  10  ────                                                                   │
-│   Concentration      17  ────                                                                   │
+│   Concentration      27  ────                                                                   │
 │   Decipher script    24  ────                                                                   │
 │ > Knowledge          20  ────                                                                   │
+│ Senses                                                                                          │
+│   Spot                9  ────                                                                   │
 │ Wilds                                                                                           │
 │   Heal                3  ────                                                                   │
 │ Crafts                                                                                          │
