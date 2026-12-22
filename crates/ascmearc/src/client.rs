@@ -745,6 +745,11 @@ mod tests {
         assert!(!save.exists(), "autosaved once");
         let last = client.frame(&[InputEvent::CloseRequested], 0.0);
         assert!(last.quit && save.is_file());
+        // On the web the page may stay after its last frame (the host failed), and the run go on
+        // in another tab: hiding this one leaves that save be.
+        std::fs::remove_file(&save).expect("the save");
+        client.on_page_hidden();
+        assert!(!save.exists(), "saved for the last time");
         assert!(!client.frame(&[], 0.0).quit, "asked once");
         std::fs::remove_dir_all(&dir).expect("the test's folder");
     }
