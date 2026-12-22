@@ -266,8 +266,12 @@ impl World {
     }
 
     /// Says what the player's kills earned them, after the attack's own messages, then the
-    /// notes the action earned (an alignment band crossed), which do not stop a rest.
+    /// notes the action earned (an alignment band crossed), which do not stop a rest. While the
+    /// player's attack is resolved, both wait for its own line.
     pub(in crate::world) fn say_news(&mut self) {
+        if self.action.striking {
+            return;
+        }
         for text in std::mem::take(&mut self.action.news) {
             self.say(text);
         }

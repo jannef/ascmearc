@@ -135,6 +135,7 @@ fn yard(map: &str) -> Scene {
             "creature = \"fb_stand_in\", carry = [\"fb_foil\"], wield = [\"fb_foil\"]",
         )
         .legend('g', "creature = \"fb_gardener\"")
+        .legend('F', "creature = \"fire_elemental\"")
         .legend('p', "creature = \"fb_kobold\", route = \"E1 W1\"")
         .file("data/factions/zz_fb.toml", FACTIONS)
         .file("data/creatures/zz_fb.toml", CREATURES)
@@ -491,6 +492,63 @@ fn the_player_strikes_a_hostile_stepping_away_and_says_it_last() {
     );
     w.say_news();
     assert!(said(&w).iter().any(|m| m.starts_with("You hit the kobold")));
+}
+
+/// Of the lines said, the first with `first` comes before the first with `then`.
+fn in_order(w: &World, first: &str, then: &str) {
+    let log = said(w);
+    let line = |text: &str| log.iter().position(|m| m.contains(text));
+    let (one, two) = (line(first), line(then));
+    assert!(one.is_some() && one < two, "{log:#?}");
+}
+
+#[test]
+fn the_players_kill_out_of_turn_is_said_before_the_death_throes() {
+    // A riposte beside the elemental, and an arrow as it steps up (Point-blank).
+    let mut riposte = world("#####\n#.@F#\n#####\n");
+    arm(&mut riposte, "fb_foil");
+    let player = riposte.player_id();
+    switch(&mut riposte, player, |f| f.riposte = true);
+    let mut shot = world("#####\n#@.F#\n#####\n");
+    arm(&mut shot, "short_bow");
+    arm(&mut shot, "arrow");
+    super::weapon_ability_tests::values(&mut shot, player, &[("bows", 50)]);
+    for mut w in [riposte, shot] {
+        let elemental = at(&w, 3, 1);
+        w.state.actors.get_mut(&elemental).expect("there").hp = 1;
+        crate::test_support::rig_trial(
+            &mut w,
+            |w| w.apply(&Action::Wait),
+            |w, _| !w.state.actors.contains_key(&elemental),
+        );
+        w.apply(&Action::Wait);
+        in_order(&w, "The fire elemental dies.", "comes apart in flame");
+    }
+}
+
+#[test]
+fn a_free_blow_is_said_before_the_rage_it_provokes_is_mastered() {
+    // The kobold's cloak burns the player for a third of their hit points.
+    let mut w = yard("######\n#....#\n#.@k.#\n#....#\n######\n")
+        .start("hp = 6")
+        .world();
+    arm(&mut w, "fb_axe");
+    let (player, kobold) = (w.player_id(), at(&w, 3, 2));
+    switch(&mut w, player, |f| f.opportunist = true);
+    let content = w.content().clone();
+    w.player_mut().take_talent(&content, "rage", None);
+    let cloak = content.status_id("fire_cloaked").expect("a cloak");
+    w.afflict(kobold, cloak, 1, None, &mut Vec::new());
+    let leaves = |w: &mut World| {
+        w.step_away(kobold, Pos::new(4, 2), &mut Vec::new());
+        w.say_news();
+    };
+    let mastered = "Your blood rises, but you master it.";
+    crate::test_support::rig_trial(&mut w, leaves, |w, ()| {
+        said(w).iter().any(|m| m == mastered)
+    });
+    leaves(&mut w);
+    in_order(&w, "You hit the kobold", mastered);
 }
 
 #[test]

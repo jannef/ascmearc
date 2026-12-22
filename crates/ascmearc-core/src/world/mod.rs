@@ -1779,16 +1779,19 @@ impl World {
     /// another, the outer one goes on where it was.
     fn aside(&mut self, act: impl FnOnce(&mut Self)) -> Vec<Msg> {
         let outer = self.action.held.replace(Vec::new());
+        let striking = std::mem::take(&mut self.action.striking);
         act(self);
+        self.action.striking = striking;
         std::mem::replace(&mut self.action.held, outer).unwrap_or_default()
     }
 
     /// Does `act`, and what is said meanwhile joins the news, or what an outer
-    /// [`World::aside`] holds.
+    /// [`World::aside`] holds, unless the player's attack there has yet to say its own line.
     fn told_after(&mut self, act: impl FnOnce(&mut Self)) {
         let lines = self.aside(act);
         let action = &mut self.action;
-        (action.held.as_mut().unwrap_or(&mut action.news)).extend(lines);
+        let held = action.held.as_mut().filter(|_| !action.striking);
+        held.unwrap_or(&mut action.news).extend(lines);
     }
 
     /// Says `why` the player's action is refused: it takes no time.

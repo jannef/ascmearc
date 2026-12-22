@@ -1141,7 +1141,9 @@ impl World {
             profile,
             kick,
         } = blow;
+        let outer = std::mem::replace(&mut self.action.striking, true);
         let blow = self.resolve(player, target, struck, profile, noisy, &mut made);
+        self.action.striking = outer;
         let content = self.content.clone();
         let words = if kick {
             Words::kick(&content)
