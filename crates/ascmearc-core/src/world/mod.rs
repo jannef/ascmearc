@@ -1716,11 +1716,13 @@ impl World {
         #[cfg(debug_assertions)]
         self.check_derived();
         debug_assert!(self.blow.at_rest(), "a blow's state outlived it");
-        (self.action, self.blow) = Default::default();
+        self.blow = Default::default();
+        let action = std::mem::take(&mut self.action);
         Outcome {
             took_turn: self.state.turn != turn,
             elapsed: self.state.time.since(time),
             events,
+            fallbacks: action.fallbacks,
         }
     }
 

@@ -110,15 +110,20 @@ pub struct Now<'a> {
     pub clock: f64,
 }
 
-/// The performance `game`'s last shown turn let the player hear, the loudest, placed from where
+/// The performance `game`'s last shown turn let the player hear, the loudest a cue gives a piece
+/// (a performer with no cue is silent), placed from where
 /// the player looks from (`PerceptionView::played`: perception only); `since` is when the
 /// client first showed the level.
 pub fn heard(game: &crate::game::Game, since: f64) -> Option<Placed> {
     let view = game.world.perception();
-    let played = view.played().first()?;
+    let content = game.world.content();
+    let (played, piece) = view.played().iter().find_map(|played| {
+        let performer = &content.creature(played.creature).id;
+        Some((played, content.music().performed_by(performer)?))
+    })?;
     let viewer = view.viewer();
     Some(Placed {
-        piece: u32::try_from(played.piece).ok()?,
+        piece: u32::try_from(piece).ok()?,
         offset: (played.at.x - viewer.x, played.at.y - viewer.y),
         volume: played.volume,
         seen: played.seen,

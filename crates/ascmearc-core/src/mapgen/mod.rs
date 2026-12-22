@@ -571,6 +571,14 @@ pub struct Effort {
     pub plan: Option<graph::Plan>,
 }
 
+impl Effort {
+    /// Whether every attempt of the branch's own generator failed, and the floor is the last
+    /// attempt's open cave.
+    pub fn fell_back(&self) -> bool {
+        self.attempts > MAX_ATTEMPTS
+    }
+}
+
 /// [`generate`], with what it took ([`Effort`]): the same level from the same draws.
 pub fn generate_measured(
     content: &Content,
@@ -961,7 +969,7 @@ fn terrain_counting(
             );
             effort.plan = canvas.plan;
             shallows::grade(&mut template.terrain, content);
-            let floor = (canvas.stamped, hollows);
+            let floor = (canvas.stamped, hollows, last);
             return Ok(Terrain::floor(seed, template, canvas.loot, floor));
         }
     }
