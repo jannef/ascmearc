@@ -3,8 +3,8 @@
 //! Fambles. Asked once in `World::resolve` for a melee blow of the player's that hit, before its
 //! damage is dealt, so a blow that kills takes before the body's carry falls.
 //!
-//! Each power that applies is asked in turn: Snaffle's when the blow is struck with it (the main
-//! hand's weapon, or the off hand's when the blow is the off hand's; never a kick),
+//! Each power that applies is asked in turn: Snaffle's when the hand that struck holds it (never
+//! a kick),
 //! the Fambles' when the blow's weapon skill is the power's `skill` (Daggers and knives). One
 //! draw (`unique/pilfer/<target>`, made only then): below `disarm` the target's weapon leaves its hand and falls on its cell, and
 //! it fights on with what nature gave it (no creature picks a weapon up again); below `disarm +
@@ -18,82 +18,84 @@
 //! An animated thing carries only what it is, and a mimic what is inside it: neither is ever
 //! robbed. No deed: plunder taken in a fight is no theft (`steal.rs::got_away_with`).
 
+use super::blow::Made;
 use crate::action::AttackKind;
-use crate::content::{Content, Pilfer, Power, SlotId};
+use crate::combat::Blow;
+use crate::content::{Pilfer, Power};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
 use crate::world::turn::phrase::something;
-use crate::world::{Actor, ActorId, World};
-
-use super::powers::{CombatPower, Fired};
-
-impl Actor {
-    /// The Pilfer powers of the player's hit `on` another in melee: the weapon's own, and what
-    /// they wear that works with the blow's skill (module docs).
-    pub(super) fn pilfers(&self, content: &Content, on: Fired) -> Vec<CombatPower> {
-        if !self.key.is_player() || on.kind != AttackKind::Melee || on.other == self.id {
-            return Vec::new();
-        }
-        let struck = self.struck_with(content, on.with, on.skills);
-        let pilfer = |(slot, item): (SlotId, usize)| {
-            let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
-            let Some(Power::Pilfer(p)) = content.unique(id)?.power else {
-                return None;
-            };
-            let applies = match p.skill {
-                Some(skill) => on.skills.skill == Some(skill),
-                None => struck == Some(item),
-            };
-            applies.then_some(CombatPower::Pilfer(slot, p))
-        };
-        self.equipment().items().filter_map(pilfer).collect()
-    }
-}
-
-/// What a Pilfer power comes to.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Taken {
-    /// The target's weapon falls from its hand.
-    Weapon,
-    /// A stack leaves its pack, if a contest is won or not asked for.
-    Stack { contest: bool },
-}
-
-/// What power `p` comes to by a `roll` below 100, on a blow that `kills` or not.
-pub(super) fn taken(p: Pilfer, roll: u32, kills: bool) -> Option<Taken> {
-    let (disarm, chance) = (u32::from(p.disarm), u32::from(p.chance));
-    if roll < disarm {
-        return Some(Taken::Weapon);
-    }
-    (roll < disarm + chance).then_some(Taken::Stack {
-        contest: p.contest && !kills,
-    })
-}
+use crate::world::{ActorId, World};
 
 impl World {
-    /// Pilfer power `p` of the player's hit `on` (module docs).
-    pub(super) fn pilfer(&mut self, on: Fired, p: Pilfer) {
-        let target = on.other;
-        if !self.state.actors.contains_key(&target) {
+    /// The player's melee blow `blow`, `made` so, landed on `target`: the Pilfer powers that apply to it (module docs).
+    pub(in crate::world) fn pilfer(
+        &mut self,
+        (attacker, target): (ActorId, ActorId),
+        made: Made,
+        blow: Blow,
+    ) {
+        if !blow.strike.is_hit()
+            || attacker != self.state.player
+            || made.kind != AttackKind::Melee
+            || attacker == target
+        {
             return;
         }
+        for power in self.pilfers_of(made) {
+            if !self.state.actors.contains_key(&target) {
+                return;
+            }
+            self.pilfers(target, power, blow);
+        }
+    }
+
+    /// The Pilfer powers the player's melee blow `made` so carries: what it wears with the
+    /// blow's skill, and the weapon's own.
+    fn pilfers_of(&self, made: Made) -> Vec<Pilfer> {
+        let content = &self.content;
+        let me = self.state.player();
+        let struck = me.struck_with(made.hand);
+        let mut powers = Vec::new();
+        for (_, item) in me.equipment().items() {
+            let unique = (me.inventory.get(item))
+                .and_then(|s| s.magic()?.unique.as_deref())
+                .and_then(|id| content.unique(id));
+            let Some(Power::Pilfer(p)) = unique.and_then(|u| u.power.as_ref()) else {
+                continue;
+            };
+            let applies = match p.skill {
+                Some(skill) => made.skills.skill == Some(skill),
+                None => struck == Some(item),
+            };
+            if applies {
+                powers.push(*p);
+            }
+        }
+        powers
+    }
+
+    /// One Pilfer power `p` of the player's blow `blow`, which hit `target` (module docs).
+    fn pilfers(&mut self, target: ActorId, p: Pilfer, blow: Blow) {
         let content = self.content.clone();
         let them = &self.state.actors[&target];
         let def = content.creature(them.creature);
         if def.animated.is_some() || content.is_mimic(them.creature) {
             return;
         }
-        let kills = on.blow.is_some_and(|b| b.damage >= them.hp);
+        let kills = blow.damage >= them.hp;
         let mut rng = draw!(self, "unique/pilfer/{}", them.key);
-        match taken(p, rng.below(100), kills) {
-            None => return,
-            Some(Taken::Weapon) => return self.pluck_weapon(target),
-            Some(Taken::Stack { contest }) => {
-                if contest && !self.steal_contest(target, &mut rng) {
-                    return;
-                }
-            }
+        let roll = rng.below(100);
+        if roll < u32::from(p.disarm) {
+            self.pluck_weapon(target);
+            return;
+        }
+        if roll >= u32::from(p.disarm) + u32::from(p.chance) {
+            return;
+        }
+        if p.contest && !kills && !self.steal_contest(target, &mut rng) {
+            return;
         }
         let loose = self.pockets(target);
         let pick = match loose.len() {

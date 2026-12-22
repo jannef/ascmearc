@@ -25,7 +25,6 @@
 use crate::action::Event;
 use crate::content::{ActionKind, Content};
 use crate::geom::Pos;
-use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::world::{Actor, Spent, World};
 
@@ -85,11 +84,6 @@ impl World {
             stack.use_charge();
             stack.clone()
         });
-        let title = self.lore().title_phrase(&wand);
-        self.say(Msg::new(msg::magic::ZAP).role("what", title));
-        if self.learn_scroll(wand.object) {
-            let what = Phrase::id(format!("object:{}", self.content.object(wand.object).id));
-            self.say(Msg::new(msg::magic::IT_IS).role("what", what.count(1)));
-        }
+        self.learn_by_use(&wand, msg::magic::ZAP);
     }
 }

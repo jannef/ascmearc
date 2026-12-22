@@ -24,10 +24,10 @@
 //! from a stream of the approach's own, never the gameplay stream.
 
 use super::melee::MeleeBlow;
-use super::powers::{Fired, Moment};
+use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Category, Profile, Strike};
-use crate::content::{ObjectId, Stance, Trigger};
+use crate::content::{Stance, Trigger};
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use crate::world::{Actor, ActorId, World};
@@ -119,9 +119,10 @@ pub(in crate::world) struct FreeBlow {
     pub(in crate::world) by: ActorId,
     pub(in crate::world) at: ActorId,
     pub(in crate::world) kind: Free,
-    /// What it is made with: the off hand's weapon or the shield; `None` for a blow with what
-    /// the striker wields (else its natural attack or bare hands).
-    pub(in crate::world) with: Option<ObjectId>,
+    /// Where in the striker's inventory what it is made with lies: another hand's weapon or the
+    /// shield; `None` for a blow with what the striker wields (else its natural attack or bare
+    /// hands).
+    pub(in crate::world) with: Option<usize>,
     pub(in crate::world) profile: Profile,
 }
 
@@ -201,11 +202,10 @@ impl World {
             let fired = Fired {
                 other: attacker,
                 kind: AttackKind::Melee,
-                with: None,
                 skills: self.held_skills(target),
                 blow: None,
             };
-            self.trigger(target, Moment::On(Trigger::Parried), fired, events);
+            self.weapon_trigger(target, Trigger::Parried, fired, events);
         }
         let cue = Cue::Attacked { parried };
         let mut next = self.free_blow(attacker, target, cue);

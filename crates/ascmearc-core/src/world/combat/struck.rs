@@ -15,70 +15,75 @@
 //! Spells, breath, blasts, traps, and harm that is no attack never ask.
 
 use crate::action::Event;
-use crate::content::{Content, Power, ResourceId};
+use crate::combat::{Blow, Strike};
+use crate::content::Power;
 use crate::lang::Msg;
 use crate::magic::scars::Scar;
 use crate::msg;
 use crate::noise::{Act, MAX_LOUDNESS, STEP_LOSS};
 use crate::rng::draw;
 use crate::stats::Stat;
-use crate::world::{Actor, ActorId, World};
-
-use super::powers::{CombatPower, Fired};
+use crate::world::{ActorId, World};
 
 /// The status the Ring power's din gives.
 const STAGGERED: &str = "staggered";
 
-impl Actor {
-    /// The powers of the uniques it wears that answer the hit `on` it (module docs).
-    pub(super) fn armour_answers(&self, content: &Content, on: Fired) -> Vec<CombatPower> {
-        let critical = on.critical();
-        let harmed = on.blow.is_some_and(|b| b.damage > 0);
-        let answer = |item: usize| {
-            let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
-            match *content.unique(id)?.power.as_ref()? {
+impl World {
+    /// `blow` landed on actor `target`: the powers of the uniques it wears that answer it (module
+    /// docs). Nothing for a miss.
+    pub(in crate::world) fn struck(
+        &mut self,
+        target: ActorId,
+        blow: Blow,
+        events: &mut Vec<Event>,
+    ) {
+        // A hit soaked or resisted to nothing landed too.
+        if !blow.strike.is_hit() {
+            return;
+        }
+        let critical = blow.strike == Strike::Hit { critical: true };
+        let Some(actor) = self.state.actors.get(&target) else {
+            return;
+        };
+        let powers: Vec<(usize, Power)> = (actor.equipment().items())
+            .filter_map(|(_, item)| {
+                let id = actor.inventory.get(item)?.magic()?.unique.as_deref()?;
+                let power = self.content.unique(id)?.power.clone()?;
+                Some((item, power))
+            })
+            .collect();
+        for (item, power) in powers {
+            match power {
                 Power::Pain {
                     resource,
                     gain,
                     critical: more,
-                } if harmed => {
-                    let paid = if critical { more } else { gain };
-                    Some(CombatPower::Pain { resource, paid })
+                } if blow.damage > 0 => {
+                    let max = self.resource_max(target, resource);
+                    let Some(actor) = self.state.actors.get_mut(&target) else {
+                        return;
+                    };
+                    if let Some(pool) = actor
+                        .rare_held_mut()
+                        .and_then(|r| r.resources.get_mut(resource))
+                    {
+                        let paid = if critical { more } else { gain };
+                        pool.value = pool.value.saturating_add(paid).min(max);
+                    }
                 }
-                Power::Scars if critical => Some(CombatPower::Scars(item)),
+                Power::Scars if critical => self.scarred(target, item),
                 Power::Ring {
                     cells,
                     stagger,
                     difficulty,
-                } => Some(CombatPower::Ring {
-                    cells,
-                    stagger,
-                    difficulty,
-                }),
-                _ => None,
+                } => self.ring(target, critical, (cells, stagger, difficulty), events),
+                _ => {}
             }
-        };
-        (self.equipment().items())
-            .filter_map(|(_, item)| answer(item))
-            .collect()
-    }
-}
-
-impl World {
-    /// The Pain power: `paid` into actor `wearer`'s pool of `resource`, up to its maximum;
-    /// nothing to one without the pool.
-    pub(super) fn pained(&mut self, wearer: ActorId, resource: ResourceId, paid: u16) {
-        let max = self.resource_max(wearer, resource);
-        let pool = (self.state.actors.get_mut(&wearer))
-            .and_then(|a| a.rare_held_mut())
-            .and_then(|r| r.resources.get_mut(resource));
-        if let Some(pool) = pool {
-            pool.value = pool.value.saturating_add(paid).min(max);
         }
     }
 
     /// The piece `item` actor `wearer` wears takes a scar, drawn among the three.
-    pub(super) fn scarred(&mut self, wearer: ActorId, item: usize) {
+    fn scarred(&mut self, wearer: ActorId, item: usize) {
         let mut rng = draw!(self, "unique/scar/{}", self.state.actors.key(wearer));
         let scar = Scar::ALL[rng.below(Scar::ALL.len() as u32) as usize];
         let Some(actor) = self.state.actors.get_mut(&wearer) else {
@@ -95,13 +100,12 @@ impl World {
         }
     }
 
-    /// Actor `wearer`'s helm rings at the hit `on` it (a critical rings louder): heard `cells`
-    /// away, said, and staggering those beside it that fail a Toughness check against
-    /// `difficulty`.
-    pub(super) fn ring(
+    /// Actor `wearer`'s helm rings (a `critical` rings louder): heard `cells` away, said, and
+    /// staggering those beside it that fail a Toughness check against `difficulty`.
+    fn ring(
         &mut self,
         wearer: ActorId,
-        on: Fired,
+        critical: bool,
         (cells, stagger, difficulty): (u8, u16, i32),
         events: &mut Vec<Event>,
     ) {
@@ -109,7 +113,7 @@ impl World {
             return;
         };
         let (pos, level) = (me.pos, me.level);
-        let times: u16 = if on.critical() { 2 } else { 1 };
+        let times: u16 = if critical { 2 } else { 1 };
         let loudness = (u16::from(cells) * STEP_LOSS * times).min(MAX_LOUDNESS);
         if wearer == self.state.player {
             self.action.news.push(msg::uniques::RINGS_YOUR_HELM.into());

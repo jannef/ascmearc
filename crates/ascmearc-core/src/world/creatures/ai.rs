@@ -164,7 +164,7 @@ impl World {
             return 0;
         }
         // Asleep (a teeming den's sleeper, `den.rs`), it takes no turn.
-        if let Some(price) = self.slumbers(id) {
+        if let Some(price) = self.sleep_on(id) {
             return price;
         }
         // Away from a resting player, it takes coarse turns (`stride.rs`).
@@ -186,7 +186,7 @@ impl World {
         self.parley_turn(id);
         let plan = self.decide(id, &heard);
         let plan = self.frightened(id, plan);
-        let plan = self.held_back(id, plan, events);
+        let plan = self.struggle_first(id, plan, events);
         // In fire, it steps out of it (`fire.rs`).
         let plan = self.flee_fire(id, plan);
         // Rooted, it never moves (`rooted.rs`).
@@ -264,9 +264,9 @@ impl World {
     fn decide(&mut self, id: ActorId, heard: &[Heard]) -> Plan {
         // An ally has a mind of its own (`ally.rs`): its master's enemies, then its order.
         if self.state.actors[&id].rare().ally.is_some() {
-            return self.ally_plan(id);
+            return self.ally_decides(id);
         }
-        let seen = self.nearest_hostile_in_sight(id);
+        let seen = self.look_for_hostile(id);
         let mut mind = self.state.actors[&id].mind;
         let pos = self.state.actors[&id].pos;
         let plan = match seen {
@@ -311,23 +311,21 @@ impl World {
         heard.iter().rev().find(|h| !h.seen).map(|h| h.at)
     }
 
-    /// The nearest hostile actor creature `id` sees (ties: the lower id), and where it stands.
-    /// Sight is computed only if a hostile is within the creature's sight radius, nearest first,
-    /// and only as far as the first one it sees: line of sight only out to its distance.
-    pub(in crate::world) fn nearest_hostile_in_sight(
-        &mut self,
-        id: ActorId,
-    ) -> Option<(ActorId, Pos)> {
-        self.nearest_in_sight(id, &notice::hostile)
+    /// Creature `id` looks ([`World::look_for`]) for the nearest hostile actor (ties: the lower
+    /// id), and where it stands. Sight is computed only if a hostile is within the creature's
+    /// sight radius, nearest first, and only as far as the first one it sees: line of sight only
+    /// out to its distance.
+    pub(in crate::world) fn look_for_hostile(&mut self, id: ActorId) -> Option<(ActorId, Pos)> {
+        self.look_for(id, &notice::hostile)
     }
 
-    /// The nearest actor creature `id` sees that `wanted` (of the state, the content, the
+    /// Creature `id` looks for the nearest actor that `wanted` (of the state, the content, the
     /// creature, and the other) says it is after (ties: the lower id), and where it stands; a
-    /// disguised mimic never. Sight as [`World::nearest_hostile_in_sight`] computes it. Its look:
+    /// disguised mimic never. Sight as [`World::look_for_hostile`] computes it. Its look:
     /// it forgets what has lapsed, then makes its noticing check for each of them its sight
     /// reaches and it has not noticed, nearest first (`notice.rs`), the nearest seen its answer.
     /// Each look the player stays unnoticed by marks Stealth's `sneak` use.
-    pub(in crate::world) fn nearest_in_sight(
+    pub(in crate::world) fn look_for(
         &mut self,
         id: ActorId,
         wanted: &dyn Fn(&WorldState, &Content, &Actor, &Actor) -> bool,
@@ -691,7 +689,9 @@ impl World {
         }
         if self.state.actor_at(&level.record.id, to).is_some() {
             // One it does not see there, it bumps into (`swing.rs`).
-            return self.bumps(id, to).map_or(Stepped::Blocked, Stepped::Bumped);
+            return self
+                .bump_into(id, to)
+                .map_or(Stepped::Blocked, Stepped::Bumped);
         }
         let fleeing = self.flees(id, to);
         // Stepping away from beside a hostile opportunist, it is struck as it turns to go

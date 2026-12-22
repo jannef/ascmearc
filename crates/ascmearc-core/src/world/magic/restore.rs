@@ -38,13 +38,13 @@ impl World {
             return false;
         }
         // A read with no spell behind it: `no_spell` (`decipher.rs`). Failed, its time and no more.
-        if !self.deciphers(None, None) {
+        if !self.make_out_scroll(None, None) {
             return true;
         }
         let Some((scroll, kept)) = self.use_up(item) else {
             return false;
         };
-        self.say_read(&scroll);
+        self.learn_by_use(&scroll, msg::magic::READ_THE);
         self.restore(cleansing, events);
         if kept {
             self.say(msg::magic::WRITING_DOES_NOT_FADE);

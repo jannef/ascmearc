@@ -2,12 +2,11 @@
 //! Fambles, the coins first, the disarm, the contest, a killing blow, and the load's
 //! refusals.
 
-use super::pilfer::{Taken, taken};
 use crate::action::AttackKind;
-use crate::content::Pilfer;
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{CONTENT, said, scene, times_said};
+use crate::world::combat::blow::Made;
 use crate::world::*;
 
 /// A lit hall: the player beside a kobold with a short sword in hand and coins and apples in its
@@ -101,22 +100,6 @@ fn snaffling() -> World {
     let foe = kobold(&w);
     w.state.actors.get_mut(&foe).expect("kobold").hp = 10_000;
     w
-}
-
-#[test]
-fn a_roll_below_the_disarm_takes_the_weapon_and_below_both_a_stack() {
-    let p = Pilfer {
-        chance: 30,
-        contest: true,
-        disarm: 10,
-        skill: None,
-    };
-    let stack = |contest| Some(Taken::Stack { contest });
-    assert_eq!(
-        [9, 10, 39, 40].map(|roll| taken(p, roll, false)),
-        [Some(Taken::Weapon), stack(true), stack(true), None]
-    );
-    assert_eq!(taken(p, 10, true), stack(false), "the dead contest nothing");
 }
 
 #[test]
@@ -348,26 +331,17 @@ fn a_kick_takes_nothing_with_snaffle_in_hand() {
 }
 
 #[test]
-fn a_plain_dagger_in_a_grown_hand_takes_nothing_with_snaffle_in_the_main_hand() {
+fn each_hands_blow_is_struck_with_what_it_holds() {
     let mut w = snaffling();
     w.apply(&Action::Profane("extra_arm".into()));
     let arms = [
         ("main_hand", unique("snaffle")),
+        ("off_hand", object("dagger")),
         ("third_hand", object("dagger")),
     ];
     equip(&mut w, &arms);
     let me = w.state.player();
-    let struck = |with| {
-        me.struck_with(
-            w.content(),
-            with,
-            w.skills_of(w.state.player, AttackKind::Melee, with),
-        )
-    };
-    assert_eq!(struck(None), Some(0), "Snaffle's own blow");
-    assert_eq!(
-        struck(CONTENT.object_id("dagger")),
-        None,
-        "the third hand's"
-    );
+    let struck = |item| me.struck_with(Made::melee(me, item, w.content()).hand);
+    let each = [None, Some(1), Some(2)].map(struck);
+    assert_eq!(each, [Some(0), Some(1), Some(2)]);
 }

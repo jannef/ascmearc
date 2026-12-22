@@ -24,14 +24,14 @@
 //! fire!"); each blow on someone they see is said as a spell's ("The fire burns you."). Unseen,
 //! the roar is heard.
 
-use crate::action::{AttackKind, Event};
-use crate::combat::Strike;
+use crate::action::Event;
 use crate::content::{ActionKind, Breath};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
 use crate::noise::Act;
 use crate::world::combat::fight;
+use crate::world::magic::cast::harmed_by;
 use crate::world::magic::spell::{Caster, cone_cells};
 use crate::world::{ActorId, World};
 
@@ -91,18 +91,7 @@ impl World {
             &mut made,
         );
         // Its element's spell type falls on those it harmed (`spell_type.rs`).
-        let harmed: Vec<ActorId> = (made.iter())
-            .filter_map(|e| match *e {
-                Event::Attacked {
-                    attacker,
-                    target,
-                    kind: AttackKind::Spell,
-                    strike: Some(Strike::Hit { .. }),
-                    ..
-                } if attacker == id => Some(target),
-                _ => None,
-            })
-            .collect();
+        let harmed = harmed_by(id, &made);
         let words = fight::Words::of_kind(content.breath_noun_phrase(def), breath.kind, &content);
         self.say_spell(words, made, events);
         self.spell_type_lands(id, Some(breath.kind), &harmed, events);

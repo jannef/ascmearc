@@ -61,6 +61,11 @@ pub const fn effective(total: i32) -> i32 {
     }
 }
 
+/// `percent` of `whole`, rounded up: a share of someone's mana or hit points.
+pub fn share(whole: i32, percent: u16) -> i32 {
+    (whole.max(0) * i32::from(percent) + 99) / 100
+}
+
 /// `amount` less `percent` of it, rounded to the nearest (half up): what a target of that
 /// resistance takes. A negative percent is a vulnerability and adds; 100 takes everything.
 pub fn resist(amount: i32, percent: i32) -> i32 {
@@ -69,6 +74,13 @@ pub fn resist(amount: i32, percent: i32) -> i32 {
     }
     let kept = 100 - percent.clamp(MIN_RESISTANCE, IMMUNE);
     (i64::from(amount) * i64::from(kept) + 50).div_euclid(100) as i32
+}
+
+/// The degrees of a status of a damage type that take, of a dose of `severity`, on a target that
+/// resists `percent` of that type ([`resist`]); `None` when nothing is left of it.
+pub fn dose(severity: u16, percent: i32) -> Option<u16> {
+    let taken = u16::try_from(resist(i32::from(severity), percent)).ok()?;
+    (taken > 0).then_some(taken)
 }
 
 /// The kinds of damage an attack may do, in the order data names them: one, two, or none (an
@@ -326,6 +338,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_share_is_rounded_up_and_of_a_debt_nothing() {
+        for (whole, percent, part) in [(10, 25, 3), (8, 25, 2), (1, 1, 1), (9, 0, 0), (-5, 50, 0)] {
+            assert_eq!(share(whole, percent), part, "{percent} % of {whole}");
+        }
+    }
+
+    #[test]
     fn resistance_rounds_to_the_nearest_half_up() {
         assert_eq!(resist(1, 0), 1);
         assert_eq!(resist(1, 25), 1);
@@ -409,6 +428,20 @@ mod tests {
             (effective(140), effective(-101), effective(30)),
             (75, -100, 30)
         );
+    }
+
+    #[test]
+    fn a_dose_takes_what_the_resistance_leaves_or_nothing() {
+        for (severity, percent, taken) in [
+            (3, 0, Some(3)),
+            (3, 50, Some(2)),
+            (3, -100, Some(6)),
+            (1, 75, None),
+            (3, 100, None),
+            (0, 0, None),
+        ] {
+            assert_eq!(dose(severity, percent), taken, "{severity} at {percent} %");
+        }
     }
 
     #[test]

@@ -2,7 +2,6 @@
 //! creature of its tag only; a weapon's counts in melee, a launcher's and its ammunition's both
 //! on a shot, each against its own tag.
 
-use super::powers::CombatPower;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
 use crate::test_support::CONTENT;
@@ -57,9 +56,12 @@ fn a_bane_strikes_its_own_creatures_harder_and_no_one_else() {
         .put_on(&[slot("main_hand")], 0, &content);
     let blow = player.melee(&CONTENT);
     assert_eq!(blow.banes, [("orc".to_string(), 2)]);
-    let bane = |w: &World, target| blow.bane_of(&CONTENT, &w.state.actors[&target]);
-    assert_eq!(bane(&w, orc), Some(CombatPower::Bane(2)));
-    assert_eq!(bane(&w, kobold), None, "a kobold is no orc");
+    let at_orc = w.baned(orc, blow.clone());
+    assert_eq!(
+        (at_orc.to_hit, at_orc.bonus),
+        (blow.to_hit + 2, blow.bonus + 2)
+    );
+    assert_eq!(w.baned(kobold, blow.clone()), blow, "a kobold is no orc");
 }
 
 #[test]
@@ -95,10 +97,13 @@ fn a_shot_carries_the_launchers_bane_and_its_arrows() {
         shot.banes,
         [("orc".to_string(), 1), ("undead".to_string(), 2)]
     );
-    let at = |target| shot.bane_of(&CONTENT, &w.state.actors[&target]);
+    let at = |target| {
+        let p = w.baned(target, shot.clone());
+        (p.to_hit - shot.to_hit, p.bonus - shot.bonus)
+    };
     assert_eq!(
         [at(orc), at(skeleton), at(kobold)],
-        [Some(CombatPower::Bane(1)), Some(CombatPower::Bane(2)), None]
+        [(1, 1), (2, 2), (0, 0)]
     );
 }
 

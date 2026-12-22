@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Welcome to the Ascmearc. Press ? for controls.
- The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the south-east the l
+ The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the south-east the
+ last duke keeps his ring.
 
 
 

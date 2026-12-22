@@ -373,12 +373,12 @@ fn the_hunt_goes_for_its_quarry_first_and_follows_it() {
     w.use_class_at(active, Pos::new(12, 17), &mut events);
     assert_eq!(quarry(&w), Some(far));
     // It leaves the nearer one for the quarry: no bite at the kobold beside it, a step.
-    assert!(matches!(w.ally_plan(id), Plan::Step(_)));
+    assert!(matches!(w.ally_decides(id), Plan::Step(_)));
     // The quarry moves where the player sees: the cell moves with it.
     let there = Pos::new(13, 18);
     w.state.actors.get_mut(&far).unwrap().pos = there;
     look(&mut w);
-    assert!(matches!(w.ally_plan(id), Plan::Step(_)));
+    assert!(matches!(w.ally_decides(id), Plan::Step(_)));
     assert_eq!(order(&w), Order::Hunt { at: there });
     // Beyond the shut door, smelled: the beast goes for it, and the cell, which the dumps show,
     // tells the player nothing.
@@ -387,7 +387,7 @@ fn the_hunt_goes_for_its_quarry_first_and_follows_it() {
     w.state.actors.get_mut(&far).unwrap().pos = beyond;
     look(&mut w);
     assert!(!w.perception.is_visible(beyond));
-    w.ally_plan(id);
+    w.ally_decides(id);
     assert_eq!(order(&w), Order::Hunt { at: there });
     assert_eq!(quarry(&w), Some(far));
     // Beside it, it bites what it was set on and not the nearer kobold.
@@ -396,7 +396,7 @@ fn the_hunt_goes_for_its_quarry_first_and_follows_it() {
     w.state.actors.get_mut(&far).unwrap().pos = quarry_cell;
     let other = creature_at(&mut w, "kobold", Pos::new(6, 15));
     look(&mut w);
-    match w.ally_plan(id) {
+    match w.ally_decides(id) {
         Plan::Attack { target, .. } => assert_ne!(target, other),
         plan => panic!("{plan:?}"),
     }

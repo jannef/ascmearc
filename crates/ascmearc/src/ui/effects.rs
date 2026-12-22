@@ -14,6 +14,7 @@
 //! arrives. Each part runs only with its effect on (sparkles with particles).
 
 use super::creature_particles;
+use super::held;
 use super::missiles::Missiles;
 use super::moments;
 use super::motion::Motion;
@@ -243,7 +244,7 @@ pub(super) fn track(
 /// changes, or the particles are off.
 #[derive(Debug, Default)]
 pub(super) struct Sources {
-    key: Option<(IVec2, UVec2, Palette)>,
+    key: Option<(IVec2, UVec2, Palette, usize)>,
     /// The rows of the visible terrain: its ambient emitters, and the foam where running water
     /// runs into something else. They give way when a frame is over its budget.
     terrain: Emitters,
@@ -276,12 +277,16 @@ pub(super) fn emit(
     }
     let view = game.world.perception();
     let size = UVec2::new(grid.console.cols(), grid.console.rows());
-    let view_key = (grid.level_origin, size, placer.palette);
+    let view_key = (grid.level_origin, size, placer.palette, grid.held.count());
     if run_changed || sources.key != Some(view_key) {
         sources.key = Some(view_key);
         sources.terrain.clear();
-        terrain_rows(&view, placer, grid.level_origin, size, &mut sources.terrain);
+        let shown = |p| !held::waits(&grid.held.cells, p);
+        let cells = (grid.level_origin, size);
+        terrain_rows(&view, placer, cells, shown, &mut sources.terrain);
         sources.objects = ambient_objects(&view, placer.kinds(), grid.level_origin, size);
+        // What an effect still on its way changes gives off nothing yet.
+        (sources.objects).retain(|&(p, _)| shown(p));
     }
     out.extend(&sources.terrain);
 
@@ -298,14 +303,14 @@ pub(super) fn emit(
             out.push(placer.row(e, key(seed, i), cell(p)));
         }
     }
-    for actor in view.actors() {
+    for (actor, stands) in motion.standing(&view, visual.seconds) {
         let placements = placer.kinds().on(Source::Creature(actor.creature));
         // A creature's particles move with it while it slides: the row carries the move, and
         // the engine eases them along it.
-        let slide = motion.slide(actor.id, actor.pos);
+        let slide = motion.slide(actor.id, stands);
         for (i, e) in placements.iter().enumerate().filter(ambient) {
             let seed = CREATURE_KEY | u64::from(actor.id.0);
-            let row = placer.row(e, key(seed, i), cell(actor.pos));
+            let row = placer.row(e, key(seed, i), cell(stands));
             out.push(match slide {
                 Some((from, began, ended)) => row.slid(from, began, ended),
                 None => row,
@@ -331,19 +336,21 @@ fn cell(p: Pos) -> Vec2 {
     Vec2::new(p.x as f32, p.y as f32)
 }
 
-/// The rows of the visible terrain among the `size` cells from `origin`: each cell's `ambient`
-/// placements, and the `obstacle` ones (foam) where running water runs into something, turned
-/// downstream. Each with how far it is from the player: the farthest give way first.
+/// The rows of the visible terrain among the `size` cells from `origin`, those `shown`: each
+/// cell's `ambient` placements, and the `obstacle` ones (foam) where running water runs into
+/// something, turned downstream. Each with how far it is from the player: the farthest give way
+/// first.
 fn terrain_rows(
     view: &PerceptionView<'_>,
     placer: Placer,
-    origin: IVec2,
-    size: UVec2,
+    (origin, size): (IVec2, UVec2),
+    shown: impl Fn(Pos) -> bool,
     out: &mut Emitters,
 ) {
     let viewer = view.viewer();
     let far = |p: Pos| p.dist2(viewer).max(0) as u32;
-    for (p, terrain) in ambient_sources(view, placer.kinds(), origin, size) {
+    let ambient = ambient_sources(view, placer.kinds(), origin, size).into_iter();
+    for (p, terrain) in ambient.filter(|c| shown(c.0)) {
         for (i, e) in placer
             .kinds()
             .on(Source::Terrain(terrain))
@@ -710,7 +717,13 @@ mod tests {
             palette: Palette::Default,
         };
         let mut out = Emitters::default();
-        terrain_rows(&view, placer, IVec2::ZERO, UVec2::new(9, 5), &mut out);
+        terrain_rows(
+            &view,
+            placer,
+            (IVec2::ZERO, UVec2::new(9, 5)),
+            |_| true,
+            &mut out,
+        );
         let brazier = content.terrain_id("brazier").expect("brazier exists");
         let placed = LOOKS.particles.on(Source::Terrain(brazier));
         let ambient = placed.iter().filter(|e| e.on == ParticleTrigger::Ambient);

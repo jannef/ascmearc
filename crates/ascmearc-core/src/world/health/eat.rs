@@ -463,9 +463,9 @@ impl World {
         self.say_ended(&events[from..]);
     }
 
-    /// What `events` of a meal's end ended for the player (diseases, statuses), said at once: the
-    /// meal's last turn has been perceived already, so nothing else would say it.
-    fn say_ended(&mut self, events: &[Event]) {
+    /// What `events` ended for the player (diseases, statuses), said at once, in order with the
+    /// other lines of the meal or the spell that ended it.
+    pub(in crate::world) fn say_ended(&mut self, events: &[Event]) {
         let content = &self.content;
         let ended: Vec<String> = (events.iter())
             .filter_map(|e| match *e {

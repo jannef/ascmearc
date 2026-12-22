@@ -1,7 +1,7 @@
 //! A unique weapon's Roar power (Gorthak; `content/unique.rs` [`Power::Roar`]): its
 //! wielder's every kill with it is a shout that frightens the foes who see it.
 //!
-//! - **When**: a melee blow struck with the weapon itself (not a kick, not the other hand's)
+//! - **When**: a melee blow struck with the weapon itself (not a kick, not another hand's)
 //!   kills ([`World::roar`], read once in `World::resolve` where a blow's kill is settled).
 //! - **The shout**: a noise of the power's loudness (a roar, where the wielder stands; a
 //!   special room scales it as any noise), and a line for the player.
@@ -20,6 +20,7 @@
 //!
 //! [`Power::Roar`]: crate::content::Power::Roar
 
+use super::blow::Made;
 use crate::action::{AttackKind, Event};
 use crate::content::{Power, RoarPower};
 use crate::fov::radius2;
@@ -27,25 +28,19 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::noise::{MAX_LOUDNESS, Noise, SoundKind};
 use crate::world::health::fear::{Degrees, Fear, Fright};
-use crate::world::{ActorId, AttackSkills, World};
+use crate::world::{ActorId, World};
 
 impl World {
-    /// `wielder`'s blow of `kind`, made `with` the other hand's weapon or a shield (or not:
-    /// `None`), drawing on `skills`, killed: a roar if the weapon has the power (module docs).
-    pub(super) fn roar(
-        &mut self,
-        wielder: ActorId,
-        (kind, with, skills): (AttackKind, Option<crate::content::ObjectId>, AttackSkills),
-        events: &mut Vec<Event>,
-    ) {
-        if kind != AttackKind::Melee || with.is_some() || self.state.death.is_some() {
+    /// `wielder`'s blow, `made` so, killed: a roar if the weapon has the power (module docs).
+    pub(super) fn roar(&mut self, wielder: ActorId, made: Made, events: &mut Vec<Event>) {
+        if made.kind != AttackKind::Melee || self.state.death.is_some() {
             return;
         }
         let content = self.content.clone();
         let Some(me) = self.state.actors.get(&wielder) else {
             return;
         };
-        let power = (me.struck_with(&content, with, skills))
+        let power = (me.struck_with(made.hand))
             .and_then(|item| me.inventory.get(item)?.magic()?.unique.as_deref())
             .and_then(|id| match content.unique(id)?.power {
                 Some(Power::Roar(power)) => Some(power),

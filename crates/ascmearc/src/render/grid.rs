@@ -25,6 +25,8 @@ pub struct MapGrid {
     pub clip: Rect,
     /// Visible terrain drawn on the free-glyph layer instead of the grid (it outgrows its cell).
     pub free_terrain: Vec<(Pos, TerrainId)>,
+    /// What is drawn as it was until an effect strikes (`ui/held.rs`).
+    pub held: crate::ui::held::Held,
     /// Where the terrain's glyph gives way to one over it ([`MapGrid::hide`]), sorted.
     pub gives_way: Vec<Pos>,
     /// The solid cells of the grid and a margin as the player knows them, and the air on them,

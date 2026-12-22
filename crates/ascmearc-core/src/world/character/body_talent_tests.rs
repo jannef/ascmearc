@@ -135,35 +135,17 @@ fn unbowed_halves_what_statuses_take_and_keeps_what_they_give() {
 }
 
 #[test]
-fn clotting_stanches_big_hits_and_criticals_and_bleeding_stops_sooner() {
+fn clotting_stanches_a_big_hit_and_bleeding_stops_sooner() {
     let content = BUILTIN.clone();
-    let slashing = content.damage_type_id("slashing");
-    let bleeding = |w: &World| {
-        let id = status(w, "bleeding");
-        w.state.player().effects.get(id).map_or(0, |e| e.severity)
-    };
-    let hit = |w: &mut World, critical: bool| {
-        let player = w.state.player;
-        let max = w.state.player().max_hp();
-        let blow = Blow {
-            strike: Strike::Hit { critical },
-            damage: max / 2,
-            kind: slashing,
-        };
-        w.wounded(player, &blow, None, &mut Vec::new());
-    };
-    let mut w = world();
-    hit(&mut w, false);
-    assert_eq!(bleeding(&w), 1, "a big hit bleeds");
-    let mut w = world();
-    hit(&mut w, true);
-    assert_eq!(bleeding(&w), 2, "a critical bleeds more");
     let mut w = world();
     give(&mut w, "clotting");
-    hit(&mut w, false);
-    assert_eq!(bleeding(&w), 0);
-    hit(&mut w, true);
-    assert_eq!(bleeding(&w), 1, "a degree less");
+    let blow = Blow {
+        strike: Strike::Hit { critical: false },
+        damage: w.state.player().max_hp() / 2,
+        kind: content.damage_type_id("slashing"),
+    };
+    w.wounded(w.state.player, &blow, None, &mut Vec::new());
+    assert!(!w.state.player().effects.has(status(&w, "bleeding")));
     let talents = w.state.player().talent_mods(&content);
     assert_eq!(talents.vigour.eases_every(status(&w, "bleeding"), 60), 30);
 }

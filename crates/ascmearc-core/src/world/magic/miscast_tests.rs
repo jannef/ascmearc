@@ -4,10 +4,9 @@
 //! the miscasts design: the spell's value eases the check, the miss carries the total, and the
 //! protected half cannot kill.
 
-use super::miscast::{Aim, entry_for};
+use super::miscast::{Aim, entry_for, miscast_total};
 use crate::check;
 use crate::content::{ContentFiles, Miscast, MishapEffect, ZoneKind};
-use crate::dice::Dice;
 use crate::test_support::{
     CONTENT as BUILTIN, builtin, every_spell_at, kobold_at, said, scene, showcase_caster,
 };
@@ -105,31 +104,30 @@ fn a_bonus_in_reach_never_miscasts_and_a_miscast_rolls_at_least_the_die() {
     // No sure ends: a bonus that reaches the difficulty on a natural 2 never miscasts.
     assert_eq!(check::ways(1000, 0), 144);
     assert!(check::makes(2, 1000, 0));
-    let (mut w, _) = wizard(content(1, None));
-    let die: Dice = "2d12".parse().expect("dice");
-    for _ in 0..200 {
-        let total = w.miscast_total(w.state.player, die, 0, 0);
-        assert!((2..=24).contains(&total), "{total}");
+    for (rolled, margin, ward, total) in [
+        (2, 0, 0, 2),
+        (24, 0, 0, 24),
+        (13, 50, 0, 63),
+        (13, 50, 20, 43),
+        // Ward never takes it below 1.
+        (13, 0, 10_000, 1),
+    ] {
+        assert_eq!(miscast_total(rolled, margin, ward), total);
     }
-    // Ward never takes it below 1.
-    assert_eq!(w.miscast_total(w.state.player, die, 0, 10_000), 1);
 }
 
 #[test]
 fn the_miss_carries_the_total() {
-    let (mut w, _) = wizard(content(1, None));
-    let rules = *w.content.miscast_rules();
+    let content = content(1, None);
+    let rules = content.miscast_rules();
     assert_eq!(rules.per_margin, 5);
+    let (least, most) = (rules.die.min(), rules.die.max());
     // A miss of 10 lands from 52 to 74: the edge of the protected half, below 75.
-    for _ in 0..200 {
-        let total = w.miscast_total(w.state.player, rules.die, rules.per_margin * 10, 0);
-        assert!((52..=74).contains(&total), "{total}");
-    }
+    let ends = [least, most].map(|rolled| miscast_total(rolled, rules.per_margin * 10, 0));
+    assert_eq!(ends, [52, 74]);
     // A near miss stays in the first dozen rows, whatever the die.
-    let table = w.content.miscasts().to_vec();
-    for _ in 0..200 {
-        let total = w.miscast_total(w.state.player, rules.die, 0, 0);
-        let hit = entry_for(&table, total).expect("an entry");
+    for rolled in least..=most {
+        let hit = entry_for(content.miscasts(), miscast_total(rolled, 0, 0)).expect("an entry");
         assert!(rules.protects(hit) && hit.to.is_some_and(|to| to <= 24));
     }
 }

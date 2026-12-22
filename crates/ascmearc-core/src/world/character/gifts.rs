@@ -10,8 +10,8 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::{AttackKind, Event};
-use crate::combat::Strike;
-use crate::content::{ActionKind, Content, SignActive, Stance, StatusId};
+use crate::combat::{Profile, Strike};
+use crate::content::{ActionKind, SignActive, Stance, StatusId};
 use crate::damage::{Damage, Rider};
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -19,8 +19,8 @@ use crate::msg;
 use crate::rng::draw;
 use crate::status::Effect;
 use crate::world::combat::fight::{Harm, Words};
-use crate::world::combat::powers::CombatPower;
-use crate::world::{Actor, ActorId, Spent, World};
+use crate::world::magic::cast::harmed_by;
+use crate::world::{ActorId, Spent, World};
 use serde::{Deserialize, Serialize};
 
 /// A streak of melee blows at one creature (Relentless): who they were at, how many in a row,
@@ -31,40 +31,6 @@ pub struct Streak {
     pub target: ActorId,
     pub count: u8,
     pub turn: u64,
-}
-
-/// How many blows in a row `streak` holds that one at `target` in `turn` continues.
-pub(super) fn streak_at(streak: Option<Streak>, target: ActorId, turn: u64) -> u8 {
-    streak
-        .filter(|s| s.target == target && turn <= s.turn + 1)
-        .map_or(0, |s| s.count)
-}
-
-/// What Relentless adds to hit and to damage after `before` blows in a row: +1 to hit each, to
-/// `most`, and +1 damage for `every` so many of those (Relentless fury; 0: none).
-fn relentless((most, every): (u8, u8), before: u8) -> (i32, i32) {
-    let counted = before.min(most);
-    let damage = counted.checked_div(every).unwrap_or(0);
-    (i32::from(counted), i32::from(damage))
-}
-
-impl Actor {
-    /// Relentless, in a blow of `kind`: melee only.
-    pub(in crate::world) fn relentless(
-        &self,
-        content: &Content,
-        kind: AttackKind,
-    ) -> Option<CombatPower> {
-        if kind != AttackKind::Melee || self.rare().talents.is_empty() {
-            return None;
-        }
-        let talents = self.talent_mods(content);
-        let offence = &talents.offence;
-        (offence.streak > 0).then_some(CombatPower::Relentless {
-            most: offence.streak,
-            damage_every: offence.streak_damage_every,
-        })
-    }
 }
 
 impl World {
@@ -202,25 +168,47 @@ impl World {
         Spent::Turn(price)
     }
 
-    /// Relentless: actor `by` strikes at `target`, which continues its streak, hit or miss; what
-    /// the blows before this one add to it ([`relentless`]).
-    pub(in crate::world) fn strike_on(
+    /// `profile`, a blow of `kind` by `attacker` at `target`, with Relentless's to-hit: +1 for
+    /// each blow before it in the streak at `target`, to the talent's most. The blow continues
+    /// the streak (or starts one), hit or miss. Melee only; an actor without the talent keeps
+    /// no streak.
+    pub(in crate::world) fn relentless(
         &mut self,
-        by: ActorId,
+        attacker: ActorId,
         target: ActorId,
-        numbers: (u8, u8),
-    ) -> (i32, i32) {
+        kind: AttackKind,
+        mut profile: Profile,
+    ) -> Profile {
         let turn = self.state.turn;
-        let Some(me) = self.state.actors.get_mut(&by) else {
-            return (0, 0);
+        let Some(me) = self.state.actors.get_mut(&attacker) else {
+            return profile;
         };
-        let before = streak_at(me.rare().streak, target, turn);
+        if kind != AttackKind::Melee || me.rare().talents.is_empty() {
+            return profile;
+        }
+        let mods = me.talent_mods(&self.content);
+        let max = mods.offence.streak;
+        if max == 0 {
+            return profile;
+        }
+        let before = (me.rare().streak)
+            .filter(|s| s.target == target && turn <= s.turn + 1)
+            .map_or(0, |s| s.count);
+        profile.to_hit += i32::from(before.min(max));
+        // Relentless fury: every so many blows before it bite +1 harder, as far as the streak
+        // counts.
+        if let Some(more) = before
+            .min(max)
+            .checked_div(mods.offence.streak_damage_every)
+        {
+            profile.bonus += i32::from(more);
+        }
         me.rare_mut().streak = Some(Streak {
             target,
             count: before.saturating_add(1),
             turn,
         });
-        relentless(numbers, before)
+        profile
     }
 
     /// Barbed hide: `target`, hit in melee by `attacker` and alive, cuts it for its talent's
@@ -288,15 +276,7 @@ impl World {
                 true,
                 &mut made,
             );
-            let harmed = (made.iter()).any(|e| {
-                matches!(
-                    e,
-                    Event::Attacked {
-                        strike: Some(Strike::Hit { .. }),
-                        ..
-                    }
-                )
-            });
+            let harmed = harmed_by(target, &made).contains(&attacker);
             // Fire burns ("The fire burns you."); a physical kind strikes by the status's name
             // (an innate Barbed hide: "The barbed hide stabs you.").
             let def = content.damage_type(rider.kind);

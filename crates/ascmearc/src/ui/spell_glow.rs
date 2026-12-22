@@ -119,6 +119,10 @@ pub(super) fn emit(
     }
     circled.tracks.settle(time, animate);
     for &(id, pos) in &circled.list {
+        // One an effect still on its way moves or brings glows where it is drawn, if it is.
+        let Some((_, stands)) = (motion.standing(&view, time)).find(|(a, _)| a.id == id) else {
+            continue;
+        };
         let shown = circled.tracks.shown(id, time, animate);
         if shown.iter().all(Option::is_none) {
             continue;
@@ -128,7 +132,7 @@ pub(super) fn emit(
         let fade = lit.iter().flatten().fold(0.0, |f: f32, k| f.max(k.fade));
         let color = (lit[BUFFS].or(lit[HEXES]))
             .map_or(Vec4::ZERO, |k| colors.0[usize::from(k.school)].with_w(fade));
-        let at = motion.actor_pos(id, pos, time);
+        let at = motion.actor_pos(id, stands, time);
         // Centred on the actor's glyph's ink, not its cell: a glyph sits on the baseline, its
         // ink above the cell's middle or below it (`@` reaches under the baseline).
         // The glyph drawn there glows and glints (the snapshot's glyph: what the player sees).
@@ -139,7 +143,7 @@ pub(super) fn emit(
             color,
             own: false,
             keep,
-            cell: grid.to_console(pos),
+            cell: grid.to_console(stands),
             glyph: drawn,
             seed: id.0,
         });

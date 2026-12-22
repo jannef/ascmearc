@@ -103,9 +103,9 @@ pub struct LevelUpScreen {
 }
 
 impl LevelUpScreen {
-    /// The screen for the choices due now (`None` outside a run, or with nothing due: empty;
-    /// the stack does not open it then).
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
+    /// The screen for the choices due now (empty with nothing due: the stack does not open it
+    /// then).
+    pub fn new(view: &PerceptionView<'_>) -> Self {
         let mut screen = Self {
             title: ui(T::TITLE),
             after: None,
@@ -115,9 +115,6 @@ impl LevelUpScreen {
             entries: PagedList::empty(),
             choosing: None,
             notice: None,
-        };
-        let Some(view) = view else {
-            return screen;
         };
         let Some(due) = view.due() else {
             return screen;
@@ -581,7 +578,7 @@ mod tests {
         let due = world.due().expect("choices due");
         assert_eq!((due.level, due.talents), (2, 0), "{due:?}");
         assert!(due.rolls > 0);
-        let mut screen = LevelUpScreen::new(Some(&world.perception()));
+        let mut screen = LevelUpScreen::new(&world.perception());
         assert_eq!(screen.step, Step::Rolls);
         assert_eq!(screen.after.as_deref(), Some("Level 3 next"));
         let drawn = text(&screen);
@@ -597,7 +594,7 @@ mod tests {
         spend_rolls(&mut world, &action);
         assert_eq!(world.due().map(|d| d.level), Some(3));
         spend_rolls(&mut world, &action);
-        let screen = LevelUpScreen::new(Some(&world.perception()));
+        let screen = LevelUpScreen::new(&world.perception());
         assert_eq!(screen.step, Step::Talent);
         assert_eq!(screen.after, None);
         let drawn = text(&screen);
@@ -615,7 +612,7 @@ mod tests {
         let roll = Action::Advance("athletics".into());
         spend_rolls(&mut world, &roll);
         spend_rolls(&mut world, &roll);
-        let mut screen = LevelUpScreen::new(Some(&world.perception()));
+        let mut screen = LevelUpScreen::new(&world.perception());
         let focus = (screen.entries.iter())
             .position(|e| e.name == "Skill focus")
             .expect("Skill focus is listed");
@@ -639,7 +636,7 @@ mod tests {
     #[test]
     fn weapon_skills_and_styles_are_rolled_from_their_own_sections() {
         let world = levelled();
-        let mut screen = LevelUpScreen::new(Some(&world.perception()));
+        let mut screen = LevelUpScreen::new(&world.perception());
         let drawn = text(&screen);
         let at = |needle: &str| drawn.find(needle);
         assert!(

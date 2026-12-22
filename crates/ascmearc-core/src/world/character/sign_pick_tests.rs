@@ -14,7 +14,6 @@ use crate::stats::{PerStat, Stats};
 use crate::talent::{Candidate, Refusal, may_take};
 use crate::test_support::draws;
 use crate::test_support::{CONTENT as BUILTIN, last, run};
-use crate::world::combat::powers_tests::aimed;
 use crate::world::*;
 
 /// The fourteen picks with the sign each asks for (`(animal, element)`, one of them set).
@@ -237,8 +236,8 @@ fn relentless_fury_runs_to_five_and_bites_harder() {
     let streak = |w: &mut World, target: ActorId| -> Vec<(i32, i32)> {
         (0..7)
             .map(|_| {
-                let more = aimed(w, (me, target), AttackKind::Melee, &base);
-                (more.to_hit, more.damage)
+                let p = w.relentless(me, target, AttackKind::Melee, base.clone());
+                (p.to_hit - base.to_hit, p.bonus - base.bonus)
             })
             .collect()
     };

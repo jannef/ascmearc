@@ -19,9 +19,9 @@
 //! `decipher:b`): the same check on a scroll of a type not yet identified ([`undeciphered`]),
 //! without reading it. `data/rules/decipher.toml`'s `seconds` of turns of the `decipher` action
 //! ([`World::work`], as a forage); a creature coming into view or a blow stops it and nothing comes
-//! of it. Done, the check is [`World::deciphers`] with the scroll's spell and difficulty; made, the
-//! type is learned (every scroll of it shows by its name from now on) and the scroll is kept,
-//! unread. Failed, the time is gone and the scroll stays a label: try again (no limit). The mark is
+//! of it. Done, the check is [`World::make_out_scroll`] with the scroll's spell and difficulty;
+//! made, the type is learned (every scroll of it shows by its name from now on) and the scroll is
+//! kept, unread. Failed, the time is gone and the scroll stays a label: try again (no limit). The mark is
 //! the check's own. Refused, no time, with a stack that is not such a scroll.
 //!
 //! Only reading asks. Studying a scroll has its own check (`learn.rs`), writing one reads
@@ -40,9 +40,14 @@ use crate::world::crafting::work::{Job, Task, Work};
 use crate::world::{Spent, World};
 
 impl World {
-    /// Whether the player makes out a scroll of `spell` of `difficulty` (`None`: no spell
-    /// behind it, `no_spell`) (module docs); `false` has said so.
-    pub(super) fn deciphers(&mut self, spell: Option<SpellId>, difficulty: Option<u8>) -> bool {
+    /// The player tries to make out a scroll of `spell` of `difficulty` (`None`: no spell behind
+    /// it, `no_spell`): a check, unless they know the spell, which trains Decipher script (module
+    /// docs). Whether they did; `false` has said so.
+    pub(super) fn make_out_scroll(
+        &mut self,
+        spell: Option<SpellId>,
+        difficulty: Option<u8>,
+    ) -> bool {
         let content = self.content.clone();
         let rules = content.decipher();
         let me = self.state.player();
@@ -118,12 +123,10 @@ impl World {
         let content = self.content.clone();
         let rules = content.decipher();
         let Some(stack) = self.state.player().inventory.get(item) else {
-            self.say(msg::magic::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::CARRY_NO_SUCH_THING);
         };
         if !undeciphered(&content, &self.lore(), stack) {
-            self.say(msg::magic::NOTHING_TO_MAKE_OUT);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::NOTHING_TO_MAKE_OUT);
         }
         self.say(msg::magic::PORE_OVER_WRITING);
         // No Quick hands: making out is no craft.
@@ -148,7 +151,7 @@ impl World {
             ),
             _ => (None, None),
         };
-        if !self.deciphers(spell, difficulty) {
+        if !self.make_out_scroll(spell, difficulty) {
             return;
         }
         self.learn_scroll(object);

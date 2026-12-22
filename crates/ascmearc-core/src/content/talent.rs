@@ -1051,7 +1051,7 @@ super::table::record!(TalentDef: TalentId = "talent");
 
 /// An ability's cost in an alternative resource: unavailable while the
 /// user holds less, and spent as it is used.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ResourceCost {
     pub resource: ResourceId,
     /// 0 asks only that it is held.

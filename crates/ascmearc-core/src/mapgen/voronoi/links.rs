@@ -8,19 +8,18 @@
 //!    round it).
 //! 2. Then each hand-made room hangs on the cheapest side of one of them. No way leads through one,
 //!    as what stands in it (a lock, a secret door) may shut it.
-//! 3. Then loops, each where it saves the longest way round for its length.
 
 use super::regions::NOBODY;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::mapgen::CARDINALS;
-use std::cmp::Reverse;
-use std::collections::{BTreeSet, BinaryHeap};
+use std::collections::BTreeSet;
 
 /// What a side costs for each corridor it has.
 const CROWD: u32 = 7;
-/// The least a corridor counts when the way round is held against it.
-const LEAST: u32 = 4;
+/// What a corridor costs that must turn back round one of its rooms: more than any that need not,
+/// so only a hand-made room with no entrance on the right side has one.
+const AWAY: u32 = 60;
 
 /// A side of a room: the room's index and one of [`CARDINALS`], with the cells before its doorways.
 struct Side {
@@ -47,15 +46,9 @@ pub(super) struct Rooms<'a> {
     pub boxes: usize,
 }
 
-/// The corridors, in the order they are dug, each as the two rooms and the sides it leaves them
-/// by: `loops` of them, at most, beyond what joins all the rooms, each only where the way round is
-/// `detour` percent of its cost.
-pub(super) fn plan(
-    rooms: &Rooms,
-    owner: &Grid<u16>,
-    bend: u32,
-    (loops, detour): (usize, u32),
-) -> Option<Vec<[(usize, Dir); 2]>> {
+/// The corridors that join all the rooms, in the order they are dug, each as the two rooms and the
+/// sides it leaves them by.
+pub(super) fn plan(rooms: &Rooms, owner: &Grid<u16>, bend: u32) -> Option<Vec<[(usize, Dir); 2]>> {
     let n = rooms.fronts.len();
     let mut graph = Graph {
         sides: sides(rooms.fronts),
@@ -81,21 +74,6 @@ pub(super) fn plan(
         });
         let next = *its.min_by_key(|p| graph.price(p))?;
         graph.join(next);
-    }
-    for _ in 0..loops {
-        let best = (graph.ways_round(&pairs).into_iter())
-            // The longest way round for its price: `a / b > c / d` as `a × d > c × b`.
-            .reduce(|a, b| {
-                let (x, y) = (
-                    u64::from(b.0) * u64::from(a.1),
-                    u64::from(a.0) * u64::from(b.1),
-                );
-                if x > y { b } else { a }
-            });
-        match best {
-            Some((round, price, pair)) if round * 100 >= price * detour => graph.join(pair),
-            _ => break,
-        }
     }
     let end = |i: usize| (graph.sides[i].room, graph.sides[i].dir);
     Some(graph.links.iter().map(|l| l.ends.map(end)).collect())
@@ -159,7 +137,7 @@ fn pairs(sides: &[Side], meet: &BTreeSet<(usize, usize)>, bend: u32) -> Vec<Pair
             for (j, to) in of(b) {
                 let cost = (from.fronts.iter())
                     .flat_map(|p| to.fronts.iter().map(move |q| (*p, *q)))
-                    .map(|(p, q)| length(p, q) + bend * bends((p, from.dir), (q, to.dir)))
+                    .map(|(p, q)| way((p, from.dir), (q, to.dir), bend))
                     .min();
                 pairs.extend(cost.map(|cost| Pair { ends: [i, j], cost }));
             }
@@ -172,26 +150,22 @@ fn length(p: Pos, q: Pos) -> u32 {
     p.x.abs_diff(q.x) + p.y.abs_diff(q.y)
 }
 
-/// The fewest bends between a doorway that leads `out` to `p` and one that leads `back` to `q`,
-/// were there only rock.
-fn bends((p, out): (Pos, Dir), (q, back): (Pos, Dir)) -> u32 {
-    let ((ox, oy), (bx, by)) = (out.delta(), back.delta());
+/// The price of the way between a doorway that leads `out` to `p` and one that leads `back` to
+/// `q`, were there only rock: its length and its bends.
+fn way((p, out): (Pos, Dir), (q, back): (Pos, Dir), bend: u32) -> u32 {
     let (dx, dy) = (q.x - p.x, q.y - p.y);
-    let ahead = dx * ox + dy * oy >= 0;
-    let facing = dx * bx + dy * by <= 0;
-    if out == back {
-        2
-    } else if out == back.opposite() {
-        match (ahead, dx * oy == 0 && dy * ox == 0) {
-            (true, true) => 0,
-            (true, false) => 2,
-            (false, _) => 4,
-        }
-    } else if ahead && facing {
-        1
-    } else {
-        3
-    }
+    let ahead = |(x, y): (i32, i32)| dx * x + dy * y >= 0;
+    let (ox, oy) = out.delta();
+    let bends = match out == back.opposite() {
+        true if dx * oy == 0 && dy * ox == 0 => 0,
+        true => 2,
+        false => 1,
+    };
+    let round = match out != back && ahead(out.delta()) && ahead(back.opposite().delta()) {
+        true => 0,
+        false => AWAY,
+    };
+    length(p, q) + bend * bends + round
 }
 
 struct Graph {
@@ -218,59 +192,4 @@ impl Graph {
         let crowd = sides.map(|s| if s.only { 0 } else { CROWD * s.corridors });
         pair.cost + crowd[0] + crowd[1]
     }
-
-    /// For each of `pairs` whose rooms no corridor joins yet: the way round between its ends today,
-    /// its price, and the pair.
-    fn ways_round(&self, pairs: &[Pair]) -> Vec<(u32, u32, Pair)> {
-        let joined: BTreeSet<[usize; 2]> = self.links.iter().map(|l| self.rooms(l)).collect();
-        let steps = self.steps();
-        let mut walks: Vec<Option<Vec<u32>>> = vec![None; self.sides.len()];
-        let mut ways = Vec::new();
-        for pair in pairs.iter().filter(|p| !joined.contains(&self.rooms(p))) {
-            let [a, b] = pair.ends;
-            let round = walks[a].get_or_insert_with(|| walk(&steps, a))[b];
-            if round != u32::MAX {
-                ways.push((round, self.price(pair).max(LEAST), *pair));
-            }
-        }
-        ways
-    }
-
-    /// From each side, the sides one step away and how far: across its room, and along its
-    /// corridors.
-    fn steps(&self) -> Vec<Vec<(usize, u32)>> {
-        let middle = |s: &Side| s.fronts[s.fronts.len() / 2];
-        let mut steps: Vec<Vec<(usize, u32)>> = (self.sides.iter().enumerate())
-            .map(|(i, side)| {
-                (self.sides.iter().enumerate())
-                    .filter(|(j, s)| s.room == side.room && *j != i)
-                    .map(|(j, s)| (j, length(middle(side), middle(s))))
-                    .collect()
-            })
-            .collect();
-        for &Pair { ends: [a, b], cost } in &self.links {
-            steps[a].push((b, cost));
-            steps[b].push((a, cost));
-        }
-        steps
-    }
-}
-
-/// How far every side is from side `start`, by `steps`.
-fn walk(steps: &[Vec<(usize, u32)>], start: usize) -> Vec<u32> {
-    let mut dist = vec![u32::MAX; steps.len()];
-    dist[start] = 0;
-    let mut heap = BinaryHeap::from([Reverse((0, start))]);
-    while let Some(Reverse((d, at))) = heap.pop() {
-        if d > dist[at] {
-            continue;
-        }
-        for &(to, step) in &steps[at] {
-            if d + step < dist[to] {
-                dist[to] = d + step;
-                heap.push(Reverse((d + step, to)));
-            }
-        }
-    }
-    dist
 }

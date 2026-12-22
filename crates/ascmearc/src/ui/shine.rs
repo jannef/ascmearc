@@ -93,6 +93,7 @@ mod tests {
             fire: Vec::new(),
             light_fx: true,
             haze: false,
+            held: Vec::new(),
         };
         let mut grid = MapGrid::default();
         grid.console.resize(w as u32, h as u32);

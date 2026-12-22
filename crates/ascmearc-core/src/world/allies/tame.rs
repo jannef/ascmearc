@@ -57,37 +57,12 @@ impl World {
     /// [`crate::Action::Tame`]: the player begins to tame the beast toward `dir`; refused,
     /// taking no time, as the module docs say.
     pub(in crate::world) fn start_tame(&mut self, dir: Dir) -> Spent {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let trained = crate::ability::Ability::Tame.had_by(self.state.player(), &content);
-        if !trained {
-            self.say(msg::allies::TAME_UNTRAINED);
-            return Spent::Nothing;
-        }
-        if self.companion().is_some() {
-            self.say(msg::allies::HAVE_COMPANION);
-            return Spent::Nothing;
-        }
-        let at = self.player_pos().step(dir);
-        let Some(beast) = self.seen_creature_at(at) else {
-            self.say(msg::allies::NO_BEAST_TO_TAME);
-            return Spent::Nothing;
+        let beast = match self.beast_toward(dir) {
+            Ok(beast) => beast,
+            Err(why) => return self.refuse(why),
         };
-        let actor = &self.state.actors[&beast];
-        let who = self.called_phrase(actor);
+        let who = self.called_phrase(&self.state.actors[&beast]);
         let about = |id| Msg::new(id).role("who", who.clone());
-        if actor.master() == Some(player) {
-            self.say(about(msg::allies::YOURS_ALREADY));
-            return Spent::Nothing;
-        }
-        if actor.rare().ally.is_some() || !actor.is(Trait::Tameable) {
-            self.say(about(msg::allies::CANNOT_BE_TAMED));
-            return Spent::Nothing;
-        }
-        if self.stance(player, beast) == Stance::Hostile && !self.unaware(beast, player) {
-            self.say(about(msg::allies::HAS_SEEN_YOU));
-            return Spent::Nothing;
-        }
         let text = match self.first_food() {
             Some(i) => {
                 let food = &self.state.player().inventory[i];
@@ -98,6 +73,32 @@ impl World {
         };
         self.say(text);
         Spent::Tame(Taming { beast })
+    }
+
+    /// The beast toward `dir` the player may try to tame, else why none (the module docs).
+    fn beast_toward(&mut self, dir: Dir) -> Result<ActorId, Msg> {
+        let player = self.state.player;
+        if !crate::ability::Ability::Tame.had_by(self.state.player(), &self.content) {
+            return Err(msg::allies::TAME_UNTRAINED.into());
+        }
+        if self.companion().is_some() {
+            return Err(msg::allies::HAVE_COMPANION.into());
+        }
+        let Some(beast) = self.seen_creature_at(self.player_pos().step(dir)) else {
+            return Err(msg::allies::NO_BEAST_TO_TAME.into());
+        };
+        let actor = &self.state.actors[&beast];
+        let who = self.called_phrase(actor);
+        let why = if actor.master() == Some(player) {
+            msg::allies::YOURS_ALREADY
+        } else if actor.rare().ally.is_some() || !actor.is(Trait::Tameable) {
+            msg::allies::CANNOT_BE_TAMED
+        } else if self.stance(player, beast) == Stance::Hostile && !self.unaware(beast, player) {
+            msg::allies::HAS_SEEN_YOU
+        } else {
+            return Ok(beast);
+        };
+        Err(Msg::new(why).role("who", who))
     }
 
     /// Tames turn after turn until the turns are done or something stops it (the module docs).
@@ -196,14 +197,11 @@ impl World {
     fn tame_check(&mut self, beast: ActorId) {
         let who = self.beast_phrase(beast);
         let content = self.content.clone();
-        let fed = self.first_food().is_some_and(|i| {
-            self.player_mut()
-                .edit(&content)
-                .inventory
-                .spend(i, 1, &content);
-            true
-        });
-        let (modifier, difficulty) = self.tame_odds(beast, fed);
+        let food = self.first_food();
+        if let Some(i) = food {
+            (self.player_mut().edit(&content).inventory).spend(i, 1, &content);
+        }
+        let (modifier, difficulty) = self.tame_odds(beast, food.is_some());
         let made = check::check(
             &mut draw!(self, "tame/{}", self.state.actors.key(beast)),
             modifier,

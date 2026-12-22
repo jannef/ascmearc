@@ -4,13 +4,14 @@
 //! rust; a troll's pace and what stops it.
 
 use super::corrode::chance;
-use super::powers::{Fired, Moment};
+use super::hands::Hand;
 use crate::action::AttackKind;
 use crate::content::ItemHarm;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::test_support::{Noticed, Rolled, beside, last, rig_each};
 use crate::world::classes::class_active_tests::world;
+use crate::world::test_actors::made;
 use crate::world::*;
 
 #[test]
@@ -53,16 +54,8 @@ fn damaged(w: &World, item: usize) -> bool {
 /// `n` melee hits of `attacker` on `target`, as far as acid goes.
 fn hits(w: &mut World, (attacker, target): (ActorId, ActorId), n: usize) {
     for _ in 0..n {
-        let skills = w.skills_of(attacker, AttackKind::Melee, None);
-        let hit = |other| Fired {
-            other,
-            kind: AttackKind::Melee,
-            with: None,
-            skills,
-            blow: None,
-        };
-        w.trigger(attacker, Moment::HarmDone, hit(target), &mut Vec::new());
-        w.trigger(target, Moment::HarmTaken, hit(attacker), &mut Vec::new());
+        let made = made(w, attacker, AttackKind::Melee);
+        w.corrode((attacker, target), made);
     }
 }
 
@@ -408,6 +401,81 @@ fn rust_never_harms_a_unique_worn_or_struck_with() {
     assert_eq!(struck.count(), 0);
 }
 
+/// Rigs the player's next blow at each of `foes` to hit, and the first of them, a rust monster, to
+/// rust the piece at pack position `item`.
+fn rig_rusting_blow(w: &mut World, foes: &[ActorId], item: usize) {
+    let (player, content) = (w.state.player, w.content().clone());
+    let harm = content.creature(w.state.actors[&foes[0]].creature).corrodes;
+    let odds = chance(harm.expect("it corrodes").chance, 0);
+    let holds = withstands(w, Some(item), ItemHarm::Rust);
+    let rust = format!("corrode/{}", w.state.actors.key(foes[0]));
+    let blows: Vec<String> = (foes.iter())
+        .map(|&foe| crate::test_support::blow_label(w, player, foe))
+        .collect();
+    // A critical will do: two plain hits at once are too rare a seed.
+    let hit =
+        |rng: &mut crate::rng::Rng| crate::combat::roll_natural(rng) >= crate::combat::SURE_HIT;
+    let made = |rng: &mut crate::rng::Rng| rng.chance(odds);
+    let fails = |rng: &mut crate::rng::Rng| !rng.chance(holds);
+    let mut wanted: Vec<crate::test_support::Wanted<'_>> =
+        vec![(&rust, &made), ("item_damage/withstands/player", &fails)];
+    for blow in &blows {
+        wanted.push((blow, &hit));
+    }
+    rig_each(w, &wanted);
+}
+
+#[test]
+fn a_sweeps_blows_after_its_sword_rusts_away_train_bare_hands() {
+    let mut w = world("warrior");
+    crate::test_support::whole_worth(&mut w);
+    let sword = dressed(&mut w, &[("long_sword", "main_hand", None)])[0];
+    while !damaged(&w, sword) {
+        w.harm_item(sword, ItemHarm::Rust);
+    }
+    let rust = beside(&mut w, "rust_monster", Dir::N, 500, Noticed::ByPlayer);
+    let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
+    w.player_mut().weapon_skills = Default::default();
+    rig_rusting_blow(&mut w, &[rust, kobold], sword);
+    w.strike_around(
+        vec![(rust, true), (kobold, true)],
+        Dir::N,
+        0,
+        &mut Vec::new(),
+    );
+    assert!(w.state.player().inventory.is_empty(), "rusted away");
+    let unarmed = (w.content().weapon_skills()).of_role(crate::content::Role::Unarmed);
+    let trained: Vec<_> = w.state.player().weapon_skills.trained().collect();
+    assert!(
+        trained.iter().any(|&(skill, _)| Some(skill) == unarmed),
+        "{trained:?}"
+    );
+}
+
+#[test]
+fn rust_reaches_the_dagger_of_the_grown_hand_that_struck() {
+    let mut w = world("warrior");
+    w.apply(&Action::Profane("extra_arm".into()));
+    let at = dressed(
+        &mut w,
+        &[
+            ("long_sword", "main_hand", None),
+            ("dagger", "off_hand", None),
+            ("dagger", "third_hand", None),
+        ],
+    );
+    let player = w.state.player;
+    let rust = beside(&mut w, "rust_monster", Dir::E, 500, Noticed::ByPlayer);
+    rig_rusting_blow(&mut w, &[rust], at[2]);
+    let third = Hand::Grown(w.content().slot_id("third_hand").expect("a third hand"));
+    let blow = w.hand_blow((player, rust), third, true, &mut Vec::new());
+    w.strike_more(blow.expect("the dagger's"), true, &mut Vec::new());
+    assert_eq!(
+        at.iter().map(|&i| damaged(&w, i)).collect::<Vec<_>>(),
+        [false, false, true]
+    );
+}
+
 #[test]
 fn a_hit_that_lands_corrodes_through_the_blow() {
     let mut w = world("warrior");
@@ -415,7 +483,7 @@ fn a_hit_that_lands_corrodes_through_the_blow() {
     let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
     let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
     w.player_mut().hp = 100_000;
-    let kind = (AttackKind::Melee, None, AttackSkills::default());
+    let struck = made(&w, hezrou, AttackKind::Melee);
     let profile = w.state.actors[&hezrou].melee(w.content());
     let content = w.content().clone();
     let harm = content.creature(w.state.actors[&hezrou].creature).corrodes;
@@ -435,7 +503,7 @@ fn a_hit_that_lands_corrodes_through_the_blow() {
         ],
     );
     let mut events = Vec::new();
-    w.resolve(hezrou, player, kind, profile, false, &mut events);
+    w.resolve(hezrou, player, struck, profile, false, &mut events);
     assert!(damaged(&w, mail));
 }
 

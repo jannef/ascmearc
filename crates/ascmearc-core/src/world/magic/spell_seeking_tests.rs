@@ -47,6 +47,29 @@ fn at_the_one_behind(w: &mut World) -> (Vec<crate::combat::Strike>, bool, bool) 
 }
 
 #[test]
+fn a_flight_ends_at_the_first_it_meets_or_a_seeking_one_at_or_past_its_mark() {
+    let line: Vec<Pos> = (1..=5).map(|x| Pos::new(x, 0)).collect();
+    let cell = |x| Pos::new(x, 0);
+    // Where someone stands, what it seeks, the cells flown, and whom it strikes.
+    let cases = [
+        (&[][..], None, 5, None),
+        (&[2, 4], None, 2, Some(2)),
+        (&[2, 4], Some(4), 4, Some(4)),
+        (&[2, 4], Some(3), 4, Some(4)),
+        (&[2, 5], Some(5), 5, Some(5)),
+        (&[2], Some(3), 5, None),
+        // A wall stopped the line short of its mark.
+        (&[2, 4], Some(9), 5, None),
+    ];
+    for (stand, seeks, cells, struck) in cases {
+        let stands = |p: Pos| stand.contains(&p.x);
+        let flown = super::cast::flight(line.clone(), seeks.map(cell), stands);
+        let case = format!("{stand:?} seeking {seeks:?}");
+        assert_eq!(flown, (line[..cells].to_vec(), struck.map(cell)), "{case}");
+    }
+}
+
+#[test]
 fn it_flies_past_the_one_in_front_to_the_one_aimed_at_and_never_shoves() {
     let mut w = hall();
     let (struck, shoved, front_harmed) = at_the_one_behind(&mut w);
@@ -95,16 +118,6 @@ fn its_flight_is_drawn_from_the_caster_to_the_one_aimed_at() {
         school: crate::content::School::Evocation,
     };
     assert_eq!(by, Some(by_player));
-}
-
-#[test]
-fn aimed_at_an_empty_cell_it_strikes_the_first_at_or_past_it() {
-    let mut w = hall();
-    let (front, _) = kobold(&mut w, 2, 300);
-    let (beyond, _) = kobold(&mut w, 7, 300);
-    let struck = cast_untrained(&mut w, "magic_missile", Pos::new(6, 5), Some(beyond));
-    assert_eq!(struck.len(), 1, "the first past the cell aimed at");
-    assert_eq!(hp(&w, front), 10_000, "the one short of it untouched");
 }
 
 #[test]

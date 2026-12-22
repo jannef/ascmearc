@@ -9,9 +9,8 @@
 //! holds for the one attacked), and a switch (a free blow, Measure) is on while the actor wields
 //! a weapon of the skill or fights in the style ([`World::ability_switches`]).
 //!
-//! **Triggers: one hook.** Triggered abilities fire as every power of a fight does, through
-//! [`World::trigger`] (`powers.rs`), at [`Moment::On`]. It is called from the lines that already
-//! raise each event (`blow.rs::resolve` for hits,
+//! **Triggers: one hook.** [`World::weapon_trigger`] is the one place triggered abilities fire.
+//! It is called from the lines that already raise each event (`blow.rs::resolve` for hits,
 //! criticals, big hits, kills, being struck, and the blocked and dodged attributions;
 //! `ambush.rs::sneak_trigger` for a sneak attack that hits, from `resolve` and the spell attack;
 //! `after_attack` for a parry; the two-weapon attack for both hands;
@@ -28,13 +27,12 @@
 
 use super::fight::{End, creature, death_message, word};
 use super::free_blow::FreeBlows;
-use super::powers::{CombatPower, Fired, Moment};
 use super::shoot::Loose;
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Strike};
 use crate::content::{
-    Content, ExtraDice, FreeBlowKind, LevelKind, ObjectId, On, StatusId, Trigger, WeaponAbility,
-    WeaponAbilityId, WeaponDoes, WeaponSkillId,
+    Content, ExtraDice, FreeBlowKind, LevelKind, On, StatusId, Trigger, WeaponAbilityId,
+    WeaponDoes, WeaponSkillId,
 };
 use crate::damage::Damage;
 use crate::dice::{Dice, Roll};
@@ -44,6 +42,16 @@ use crate::msg;
 use crate::rng::draw;
 use crate::talent::TalentMods;
 use crate::world::{Actor, ActorId, AttackSkills, Spent, World};
+
+/// What an event a trigger fires on was ([`World::weapon_trigger`]): the other end of it (the
+/// one struck, or the attacker), the kind of attack, the skills concerned, and the blow, if one.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::world) struct Fired {
+    pub(in crate::world) other: ActorId,
+    pub(in crate::world) kind: AttackKind,
+    pub(in crate::world) skills: AttackSkills,
+    pub(in crate::world) blow: Option<Blow>,
+}
 
 /// The switches an actor's weapon abilities turn on, with what it fights with now.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -103,24 +111,6 @@ impl Actor {
         found.dedup();
         found
     }
-
-    /// The weapon abilities an attack drawing on `skills` brings that `trigger` fires.
-    pub(super) fn abilities_on(
-        &self,
-        content: &Content,
-        trigger: Trigger,
-        skills: AttackSkills,
-    ) -> Vec<CombatPower> {
-        let fires = |a: &WeaponAbility| a.triggers.contains(&trigger);
-        // Most events fire nothing: no ability is read for them.
-        if self.weapon_skills.is_empty() || !content.weapon_abilities().iter().any(fires) {
-            return Vec::new();
-        }
-        (self.abilities_through(content, skills).into_iter())
-            .filter(|&id| fires(content.weapon_ability(id)))
-            .map(|id| CombatPower::Weapon(id, trigger))
-            .collect()
-    }
 }
 
 impl World {
@@ -171,58 +161,80 @@ impl World {
         self.skills_of(id, AttackKind::Melee, None)
     }
 
-    /// Weapon ability `id` of actor `by` fires on `trigger` (the design §4.3). No draw to decide;
-    /// an effect draws as it lands.
-    pub(super) fn use_ability(
+    /// Triggered abilities fire (the design §4.3): actor `by`'s that the attack's (or what it
+    /// holds') skills bring and `trigger` fires, each effect in path order. The one place they
+    /// fire. No draw to decide; an effect draws as it lands.
+    pub(in crate::world) fn weapon_trigger(
         &mut self,
         by: ActorId,
-        (id, trigger): (WeaponAbilityId, Trigger),
+        trigger: Trigger,
         fired: Fired,
         events: &mut Vec<Event>,
     ) {
         let content = self.content.clone();
-        match content.weapon_ability(id).effect {
-            WeaponDoes::Status {
-                status,
-                severity,
-                turns,
-                on,
-            } => {
-                let whom = match on {
-                    On::Target => fired.other,
-                    On::Own => by,
-                };
-                let severity = match turns {
-                    Some(dice) => {
-                        let max = i32::from(content.status(status).max);
-                        let mut rng = draw!(
-                            self,
-                            "weapon_ability/status/{}/{}",
-                            self.state.actors.key(by),
-                            self.state.actors.key(whom)
-                        );
-                        let rolled = dice.roll(&mut rng).clamp(1, max);
-                        u16::try_from(rolled).unwrap_or(1)
+        // Most events fire nothing: no ability is read for them.
+        if !(content.weapon_abilities().iter()).any(|a| a.triggers.contains(&trigger)) {
+            return;
+        }
+        let Some(actor) = self.state.actors.get(&by) else {
+            return;
+        };
+        if actor.weapon_skills.is_empty() {
+            return;
+        }
+        let abilities: Vec<WeaponDoes> = (actor.abilities_through(&content, fired.skills))
+            .into_iter()
+            .map(|id| content.weapon_ability(id))
+            .filter(|a| a.triggers.contains(&trigger))
+            .map(|a| a.effect)
+            .collect();
+        for effect in abilities {
+            if self.state.death.is_some() {
+                return;
+            }
+            match effect {
+                WeaponDoes::Status {
+                    status,
+                    severity,
+                    turns,
+                    on,
+                } => {
+                    let whom = match on {
+                        On::Target => fired.other,
+                        On::Own => by,
+                    };
+                    let severity = match turns {
+                        Some(dice) => {
+                            let max = i32::from(content.status(status).max);
+                            let mut rng = draw!(
+                                self,
+                                "weapon_ability/status/{}/{}",
+                                self.state.actors.key(by),
+                                self.state.actors.key(whom)
+                            );
+                            let rolled = dice.roll(&mut rng).clamp(1, max);
+                            u16::try_from(rolled).unwrap_or(1)
+                        }
+                        None => severity,
+                    };
+                    self.afflict(whom, status, severity, Some(by), events);
+                    let has = self
+                        .state
+                        .actors
+                        .get(&whom)
+                        .is_some_and(|a| a.effects.has(status));
+                    if trigger.defending() && whom != by && has {
+                        self.staggers_from(by, whom, trigger, status);
                     }
-                    None => severity,
-                };
-                self.afflict(whom, status, severity, Some(by), events);
-                let has = self
-                    .state
-                    .actors
-                    .get(&whom)
-                    .is_some_and(|a| a.effects.has(status));
-                if trigger.defending() && whom != by && has {
-                    self.staggers_from(by, whom, trigger, status);
                 }
+                WeaponDoes::ExtraDamage { dice, kind } => {
+                    self.extra_damage(by, fired, (dice, kind), events);
+                }
+                WeaponDoes::FreeShot => self.free_shot(by, fired, events),
+                WeaponDoes::ReflectSpell { per_turn } => self.count_reflection(by, per_turn),
+                // Switches are read where their events are; actives have no trigger.
+                _ => {}
             }
-            WeaponDoes::ExtraDamage { dice, kind } => {
-                self.extra_damage(by, fired, (dice, kind), events);
-            }
-            WeaponDoes::FreeShot => self.free_shot(by, fired, events),
-            WeaponDoes::ReflectSpell { per_turn } => self.count_reflection(by, per_turn),
-            // Switches are read where their events are; actives have no trigger.
-            _ => {}
         }
     }
 
@@ -449,11 +461,10 @@ impl World {
             let fired = Fired {
                 other: mover,
                 kind,
-                with: None,
                 skills,
                 blow: None,
             };
-            self.trigger(keeper, Moment::On(Trigger::Approaches), fired, events);
+            self.weapon_trigger(keeper, Trigger::Approaches, fired, events);
         }
     }
 
@@ -465,7 +476,7 @@ impl World {
         attacker: ActorId,
         target: ActorId,
         (first, second): (Option<Blow>, Option<Blow>),
-        second_with: Option<ObjectId>,
+        second_with: Option<crate::content::ObjectId>,
         events: &mut Vec<Event>,
     ) {
         let hit = |b: Option<Blow>| b.is_some_and(|b| matches!(b.strike, Strike::Hit { .. }));
@@ -476,11 +487,10 @@ impl World {
         let fired = Fired {
             other: target,
             kind: AttackKind::Melee,
-            with: second_with,
             skills: self.skills_of(attacker, AttackKind::Melee, None),
             blow: second,
         };
-        self.trigger(attacker, Moment::On(Trigger::BothHandsHit), fired, events);
+        self.weapon_trigger(attacker, Trigger::BothHandsHit, fired, events);
     }
 
     /// What resolving an attack of `kind` drawing on `skills` by `attacker` on `target` fires
@@ -490,55 +500,29 @@ impl World {
     pub(in crate::world) fn resolve_triggers(
         &mut self,
         (attacker, target): (ActorId, ActorId),
-        (kind, with, skills): (AttackKind, Option<ObjectId>, AttackSkills),
+        (kind, skills): (AttackKind, AttackSkills),
         blow: Blow,
         events: &mut Vec<Event>,
     ) {
         let at = |other, skills| Fired {
             other,
             kind,
-            with,
             skills,
             blow: Some(blow),
         };
         match blow.strike {
             Strike::Hit { critical } => {
-                self.trigger(
-                    attacker,
-                    Moment::On(Trigger::Hit),
-                    at(target, skills),
-                    events,
-                );
+                self.weapon_trigger(attacker, Trigger::Hit, at(target, skills), events);
                 if critical {
-                    self.trigger(
-                        attacker,
-                        Moment::On(Trigger::Critical),
-                        at(target, skills),
-                        events,
-                    );
+                    self.weapon_trigger(attacker, Trigger::Critical, at(target, skills), events);
                 }
                 let held = self.held_skills(target);
-                self.trigger(
-                    target,
-                    Moment::On(Trigger::Struck),
-                    at(attacker, held),
-                    events,
-                );
+                self.weapon_trigger(target, Trigger::Struck, at(attacker, held), events);
             }
             Strike::Soaked | Strike::Resisted => {
-                self.trigger(
-                    attacker,
-                    Moment::On(Trigger::Hit),
-                    at(target, skills),
-                    events,
-                );
+                self.weapon_trigger(attacker, Trigger::Hit, at(target, skills), events);
                 let held = self.held_skills(target);
-                self.trigger(
-                    target,
-                    Moment::On(Trigger::Struck),
-                    at(attacker, held),
-                    events,
-                );
+                self.weapon_trigger(target, Trigger::Struck, at(attacker, held), events);
             }
             Strike::Missed { by } if kind == AttackKind::Melee => {
                 let trigger = match by {
@@ -547,30 +531,34 @@ impl World {
                     _ => return,
                 };
                 let held = self.held_skills(target);
-                self.trigger(target, Moment::On(trigger), at(attacker, held), events);
+                self.weapon_trigger(target, trigger, at(attacker, held), events);
             }
             Strike::Missed { .. } => {}
         }
     }
 
-    /// A blow by `attacker`, `on` one it left alive, was a big hit (a third of its hit points or
+    /// A blow by `attacker` that left `target` alive was a big hit (a third of its hit points or
     /// more; `combat::big_hit`): Deep cut's and Crushing blow's trigger.
     pub(super) fn big_hit_trigger(
         &mut self,
-        attacker: ActorId,
-        on: Fired,
+        (attacker, target): (ActorId, ActorId),
+        (kind, skills): (AttackKind, AttackSkills),
+        blow: Blow,
         events: &mut Vec<Event>,
     ) {
-        let Some(victim) = self.state.actors.get(&on.other) else {
+        let Some(victim) = self.state.actors.get(&target) else {
             return;
         };
-        if !on
-            .blow
-            .is_some_and(|b| combat::big_hit(b.damage, victim.max_hp()))
-        {
+        if !combat::big_hit(blow.damage, victim.max_hp()) {
             return;
         }
-        self.trigger(attacker, Moment::On(Trigger::BigHit), on, events);
+        let fired = Fired {
+            other: target,
+            kind,
+            skills,
+            blow: Some(blow),
+        };
+        self.weapon_trigger(attacker, Trigger::BigHit, fired, events);
     }
 
     /// Actor `id`'s action is taken (its price paid): each of its statuses with `per_action`

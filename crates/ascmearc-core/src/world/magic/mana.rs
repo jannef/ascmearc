@@ -251,7 +251,7 @@ pub(in crate::world) fn until_regained(actor: &Actor, rate: u32) -> Option<u64> 
     (rate > 0).then(|| need.saturating_sub(bank).div_ceil(u64::from(rate)).max(1))
 }
 
-/// `actor` loses `amount` mana to its statuses' ticks (`mana_damage`): never below 0.
+/// `actor` loses `amount` mana, to its statuses' ticks (`mana_damage`) or a mishap: never below 0.
 pub(in crate::world) fn drain(actor: &mut Actor, amount: i32) {
     if amount > 0 {
         actor.mana = actor.mana.saturating_sub(amount).max(0);

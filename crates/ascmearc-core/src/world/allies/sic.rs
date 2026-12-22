@@ -94,15 +94,16 @@ impl World {
         Spent::Turn(self.price_of(player, ActionKind::Wait))
     }
 
-    /// What companion `id` hunts for Sic 'em, if it senses it now, as `ally_plan`'s target: the
-    /// hunt's cell moves with it where the player sees that (the module docs).
-    pub(super) fn quarry_sensed(
+    /// Companion `id` looks for what it hunts for Sic 'em, `ally_decides`'s target if it senses it
+    /// now: the hunt's cell moves with it where the player sees that (the module docs).
+    pub(super) fn look_for_quarry(
         &mut self,
         id: ActorId,
         hostile: &dyn Fn(&WorldState, &Content, &Actor, &Actor) -> bool,
     ) -> Option<(ActorId, Pos, bool)> {
         let quarry = self.state.actors.get(&id)?.companion()?.quarry?;
-        let found = self.senses(id, &|s, c, me, a| a.id == quarry && hostile(s, c, me, a))?;
+        let found =
+            self.look_or_smell(id, &|s, c, me, a| a.id == quarry && hostile(s, c, me, a))?;
         if self.perception.is_visible(found.1)
             && let Some(a) = self.state.actors.get_mut(&id)
             && let Some(ally) = a.edit(&self.content).ally()

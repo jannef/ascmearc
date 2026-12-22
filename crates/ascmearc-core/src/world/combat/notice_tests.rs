@@ -536,7 +536,7 @@ fn a_look_the_player_stays_unnoticed_by_trains_stealth() {
     assert!(w.trains(Use::Sneak));
     rig(&mut w, k, player, false);
     let (before, training) = (draws(&w), w.state.training.clone());
-    assert_eq!(w.nearest_hostile_in_sight(k), None);
+    assert_eq!(w.look_for_hostile(k), None);
     assert_eq!(draws(&w), before + 1, "the check");
     assert_ne!(w.state.training, training, "the training");
 }
@@ -550,12 +550,12 @@ fn one_check_per_pair_in_an_action_however_often_it_looks() {
     put(&mut w, player, 9);
     rig(&mut w, k, player, false);
     let before = draws(&w);
-    assert_eq!(w.nearest_hostile_in_sight(k), None);
-    assert_eq!(w.nearest_hostile_in_sight(k), None);
+    assert_eq!(w.look_for_hostile(k), None);
+    assert_eq!(w.look_for_hostile(k), None);
     assert_eq!(draws(&w), before + 1, "one check in the action");
     // Its next action looks afresh.
     w.missed_looks.clear();
-    w.nearest_hostile_in_sight(k);
+    w.look_for_hostile(k);
     assert_eq!(draws(&w), before + 2, "a check in the next");
 }
 

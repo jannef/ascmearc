@@ -67,6 +67,7 @@ pub(crate) mod graveyard_screen;
 #[cfg(test)]
 mod grimoire_tests;
 mod ground_noise;
+pub(crate) mod held;
 mod info_tabs;
 mod level_up_screen;
 mod look;
@@ -145,7 +146,6 @@ use crate::render::grid::MapGrid;
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
 use ascmearc_core::Pos;
-use ascmearc_core::ability::Ability;
 use ascmearc_core::blood::Stain;
 use ascmearc_core::burden::Burden;
 use ascmearc_core::color::Rgb;
@@ -378,6 +378,8 @@ struct MapKey {
     /// Whether the heat haze is drawn (the `distortion` switch): the heat of the cells in sight
     /// goes with the solid cells.
     haze: bool,
+    /// The cells drawn as they were until an effect strikes (`held.rs`), sorted.
+    held: Vec<Pos>,
 }
 
 /// Places the map grid under the camera and redraws it when the view changed, or the layout,
@@ -431,11 +433,13 @@ fn draw_map_layer(
         fire: fire.to_vec(),
         light_fx,
         haze: effects.distortion,
+        held: grid.held.cells.iter().map(|c| c.at).collect(),
     };
     let over = (motion.passed())
         .chain(dying.cells(visual.seconds))
         .chain(target::path_cells(&view, **mode));
-    let gives_way = gives_way(&view, &key, over);
+    let standing = motion.standing(&view, visual.seconds).map(|(_, p)| p);
+    let gives_way = gives_way(&view, &key, over, standing);
     let (layout_changed, anims_changed, effects_changed) = others_changed;
     let changed =
         run_changed || anims_changed || layout_changed || overlays_changed || effects_changed;
@@ -454,6 +458,7 @@ fn draw_map_layer(
         if effects.glow {
             effects::draw_glow(grid, &view, &key.arriving, &key.fire);
         }
+        held::put_back(grid);
         dev::draw_map_overlays(grid, &game.world, **overlays);
         *drawn = Some(key);
     }
@@ -682,12 +687,17 @@ fn draw_map(
     }
 }
 
-/// The cells whose glyph is hidden under one on the free-glyph layer, sorted: where a creature
-/// stands, whatever lies there; and of the cells other glyphs are drawn `over` (those a running
-/// slide starts from or passes, those a dying glyph is still on, the line of fire's while
+/// The cells whose glyph is hidden under one on the free-glyph layer, sorted: where a creature is
+/// drawn `standing`, whatever lies there; and of the cells other glyphs are drawn `over` (those a
+/// running slide starts from or passes, those a dying glyph is still on, the line of fire's while
 /// aiming), the ones where the map draws nothing but bare terrain: no object, trap, chest, or
 /// stairs.
-fn gives_way(view: &PerceptionView<'_>, key: &MapKey, over: impl Iterator<Item = Pos>) -> Vec<Pos> {
+fn gives_way(
+    view: &PerceptionView<'_>,
+    key: &MapKey,
+    over: impl Iterator<Item = Pos>,
+    standing: impl Iterator<Item = Pos>,
+) -> Vec<Pos> {
     let stairs = |p| match view.cell(p) {
         CellView::Visible(t) | CellView::Remembered(t) => {
             view.content().terrain(t).stairs.is_some()
@@ -700,7 +710,6 @@ fn gives_way(view: &PerceptionView<'_>, key: &MapKey, over: impl Iterator<Item =
             && view.chest_at(p).is_none()
             && !stairs(p)
     };
-    let standing = view.actors().iter().map(|a| a.pos);
     let mut cells: Vec<Pos> = over.filter(bare).chain(standing).collect();
     cells.sort();
     cells.dedup();
@@ -737,8 +746,8 @@ fn place_creature_shadows(
             }
         }
         let content = view.content();
-        let seen =
-            (view.actors().iter()).map(|a| (motion.actor_pos(a.id, a.pos, time), a.glyph(content)));
+        let seen = (motion.standing(view, time))
+            .map(|(a, p)| (motion.actor_pos(a.id, p, time), a.glyph(content)));
         let unseen = (view.unseen_casters().iter())
             .map(|c| (glam::Vec2::new(c.pos.x as f32, c.pos.y as f32), c.glyph));
         for (at, glyph) in seen.chain(unseen) {
@@ -927,37 +936,8 @@ fn draw_messages(
 ) {
     // A prompt's room: the message line between its margins.
     let room = console.cols() as i32 - 2;
-    if let InputMode::Direction(command) = mode {
-        let prompt = match command {
-            KeyCommand::UseTool => T::DIG_WAY,
-            KeyCommand::Chat => T::TALK_WAY,
-            KeyCommand::RunPrefix => T::RUN_WAY,
-            _ => T::WAY,
-        };
-        console.print_in(1, 0, &ui(prompt), ACCENT, room);
-        return;
-    }
-    if let InputMode::Ability(ability) = mode {
-        let prompt = match ability {
-            Ability::Disarm => ui(T::DISARM_WAY),
-            Ability::Listen => ui(T::LISTEN_DOOR),
-            Ability::Wedge => ui(T::WEDGE_DOOR),
-            // Two kept beasts beside: which is tended, or the player (`input.rs::tend_way`).
-            Ability::Heal => match bindings.key_name(KeyCommand::Wait) {
-                Some(key) => ui_with(T::TEND_WAY, &[("own", Arg::text(key))]),
-                None => ui(T::TEND_WAY_ESC),
-            },
-            _ => ui(T::WAY),
-        };
-        console.print_in(1, 0, &prompt, ACCENT, room);
-        return;
-    }
-    if let InputMode::GiveWay(_) = mode {
-        console.print_in(1, 0, &ui(T::GIVE_WAY), ACCENT, room);
-        return;
-    }
-    if let InputMode::RigWay(_) = mode {
-        console.print_in(1, 0, &ui(T::RIG_WAY), ACCENT, room);
+    if let InputMode::Way(ask) = mode {
+        console.print_in(1, 0, &ask.prompt(bindings), ACCENT, room);
         return;
     }
     if mode == InputMode::Rest {
@@ -968,8 +948,8 @@ fn draw_messages(
         let view = game.world.perception();
         let line = aim.line(&view);
         let mut about = look::describe(&view, aim.at, blood);
-        if let Some(status) = line.status() {
-            about = format!("{about} {status}");
+        if let Some(refusal) = line.refusal {
+            about = format!("{about} {}", refusal.text());
         }
         console.print_clipped(1, 0, &about, TEXT);
         let missile = match aim.kind {
@@ -1394,6 +1374,7 @@ mod tests {
             fire: Vec::new(),
             light_fx: false,
             haze: false,
+            held: Vec::new(),
         }
     }
 
@@ -2122,7 +2103,8 @@ mod tests {
             (&held, &over[..], vec![pile, bare, player]),
             (&key(8, 3), &[][..], vec![player]),
         ] {
-            grid.hide(gives_way(&view, key, over.iter().copied()));
+            let standing = view.actors().iter().map(|a| a.pos);
+            grid.hide(gives_way(&view, key, over.iter().copied(), standing));
             let blank = (1..7).map(|x| Pos::new(x, 1));
             let blank: Vec<Pos> = (blank.zip(&drawn[9..]))
                 .filter(|(p, cell)| grid.console.get(p.x, p.y) != **cell)

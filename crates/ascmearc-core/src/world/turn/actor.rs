@@ -10,7 +10,7 @@ use crate::combat::{self, Attack, Category, Defence, Health, Profile, Target};
 use crate::content::Effect as ItemEffect;
 use crate::content::{
     ActionKind, Benefit, CombatStance, Content, CreatureId, DamageTypeId, FactionId, Grip, Hide,
-    MAX_SPEED, ObjectDef, ObjectId, RaceDef, Role, SpellId, StatusId, Trait, TwoWeapons,
+    MAX_SPEED, ObjectDef, ObjectId, RaceDef, Role, SlotId, SpellId, StatusId, Trait, TwoWeapons,
     VisionProfile, WeaponSkillId,
 };
 use crate::damage::{Protection, Resistances};
@@ -1247,23 +1247,12 @@ impl Actor {
         }
     }
 
-    /// Where in its inventory lies what its melee blow made `with` an object in its hands (or
-    /// not: the main hand's weapon), drawing on `skills`, struck with: nothing for bare hands, nor
-    /// for a kick, which draws on unarmed fighting whatever the hands hold. A grown hand's weapon
-    /// of the main hand's kind is never taken for that one, whose blow names no object.
-    pub(in crate::world) fn struck_with(
-        &self,
-        content: &Content,
-        with: Option<ObjectId>,
-        skills: AttackSkills,
-    ) -> Option<usize> {
-        let Some(object) = with else {
-            return (self.weapon_item(content))
-                .filter(|_| skills == self.attack_skills(content, AttackKind::Melee, None));
-        };
-        let main = self.weapon_item(content);
-        (self.in_hands(content).into_iter().map(|(item, _)| item))
-            .rfind(|&item| self.inventory[item].object == object && Some(item) != main)
+    /// Where in its inventory what its blow of `hand` ([`Made::hand`]) is struck with lies:
+    /// nothing if no hand struck, or its weapon is gone.
+    ///
+    /// [`Made::hand`]: crate::world::combat::blow::Made::hand
+    pub(in crate::world) fn struck_with(&self, hand: Option<SlotId>) -> Option<usize> {
+        self.equipment().get(hand?)
     }
 
     /// What its ranks in `skills` give: the weapon skill's benefit and the fighting style's,

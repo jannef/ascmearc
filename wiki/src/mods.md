@@ -33,8 +33,14 @@ A character is played with the mods that were on when the run began. To continue
 the same mods, in the same order: a save made with other mods, or without mods, cannot be
 loaded. Changing a mod's files can make its saves unusable too.
 
-[Text mods](#text-mods) are the exception. They change only words, so you can turn them on or off
-at any time: every save loads with them or without them.
+Mods that change only words, looks, or sounds are the exception: [text mods](#text-mods), and mods
+whose files, besides any text, are all in these folders:
+
+- `data/looks/`: how the game is drawn (particles, spell effects, the title picture);
+- `data/sounds/`: the sound effects;
+- `music/`: the music.
+
+You can turn such mods on or off at any time: every save loads with them or without them.
 
 ## Making a mod
 
@@ -82,7 +88,7 @@ words (`assets/lang/` in the source).
   lines it holds, by their names. Every other line stays as it was. A language's `lang.toml` is
   the one exception: it is replaced whole.
 - A mod that holds any file outside `lang/` is not a text mod, even if most of it is text. Its
-  saves need it on, as any content mod's do.
+  saves need it on, unless its other files are all looks, sounds, or music ([above](#mods-and-your-saves)).
 
 The game tells a text mod apart by where its files are. Nothing in `mod.toml` makes a mod a text
 mod.
