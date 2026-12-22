@@ -7,11 +7,10 @@ use super::rigged::{at_bench, recipe_seconds, rig_recipe};
 use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::ObjectId;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
+use crate::skills::SkillId;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{
     CONTENT as BUILTIN, Scene, carried, gives, gives_stack, last_text as last_message, object,

@@ -6,9 +6,9 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
-use crate::content::{DiseaseId, StatusId};
+use crate::content::DiseaseId;
 use crate::heal::Ailment;
-use crate::skills::{Effect, SkillId, Trained};
+use crate::skills::{Effect, SkillId};
 use crate::stats::Stat;
 use crate::test_support::{
     Scene, afflict, english_of, last_text as last_message, scene, severity, status,

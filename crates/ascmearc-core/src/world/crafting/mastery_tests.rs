@@ -6,7 +6,6 @@
 use super::craft_make::make_out_for_test;
 use super::rigged::bare;
 use crate::object::Stack;
-use crate::skills::{SkillId, Trained};
 use crate::test_support::{Scene, last_text as said, scene, trained};
 use crate::world::*;
 

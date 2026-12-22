@@ -6,8 +6,7 @@ use super::rigged::bare;
 use crate::content::RecipeId;
 use crate::magic::{Aspect, capacity};
 use crate::object::Stack;
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{gives_pieces, last_text as said, run as apply, scene, trained};
+use crate::test_support::{gives, gives_pieces, last_text as said, run as apply, scene, trained};
 use crate::world::*;
 
 /// The built-in content on a bare floor, the player a `race` craftsperson carrying a knife and

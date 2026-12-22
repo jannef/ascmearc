@@ -2,9 +2,7 @@
 
 use super::*;
 use crate::content::local_area_id;
-use crate::grid::Grid;
 use crate::test_support::{CONTENT, open_ground, walked};
-use std::collections::VecDeque;
 
 const STRAIGHT: [Dir; 4] = [Dir::N, Dir::E, Dir::S, Dir::W];
 const CORNERS: [Dir; 4] = [Dir::NE, Dir::SE, Dir::SW, Dir::NW];

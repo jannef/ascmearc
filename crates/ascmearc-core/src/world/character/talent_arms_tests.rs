@@ -6,7 +6,7 @@
 
 use crate::character::CharacterSpec;
 use crate::combat::Category;
-use crate::content::{Benefit, CombatStance, Factor, WeaponSkillId};
+use crate::content::{Benefit, CombatStance, WeaponSkillId};
 use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};

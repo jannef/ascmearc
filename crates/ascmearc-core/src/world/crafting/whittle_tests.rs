@@ -9,7 +9,7 @@ use super::temper::{workable, workable_wood};
 use crate::ability::{Ability, Unavailable};
 use crate::magic::{Aspect, Worked};
 use crate::object::Stack;
-use crate::test_support::{gives, object, refuses, scene, times_said};
+use crate::test_support::{gives, refuses, scene, times_said};
 use crate::world::*;
 
 /// A plain room, the player at (4, 3), and at `k` a kobold, when asked for. No anvil.

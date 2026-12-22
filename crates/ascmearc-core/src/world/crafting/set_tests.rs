@@ -8,11 +8,10 @@ use super::craft_make::make_out_for_test;
 use super::rigged::{at_bench, natural_for, rig_naturals};
 use super::set::set_out_for_test;
 use crate::action::parse_actions;
-use crate::content::RecipeId;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
+use crate::skills::SkillId;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{
     Scene, gives, gives_pieces, last_text as last, pack_names, plain_marks, recipe, refuses,

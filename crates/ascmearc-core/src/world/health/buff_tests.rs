@@ -5,7 +5,6 @@
 use crate::ability::{Ability, OwnAbility, Unavailable};
 use crate::burden::Burden;
 use crate::combat::{Category, Defence, Profile};
-use crate::content::StatusId;
 use crate::equipment;
 use crate::stats::Stat;
 use crate::status::Effect;

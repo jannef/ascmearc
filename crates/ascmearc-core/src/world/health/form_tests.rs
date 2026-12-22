@@ -3,7 +3,7 @@
 
 use crate::action::Action;
 use crate::character::CharacterSpec;
-use crate::content::{CreatureId, Sign, Species, Stance, StatusId};
+use crate::content::{CreatureId, Sign, Species, Stance};
 use crate::stats::Stat;
 use crate::test_support::{kobold_at, scene, status, times_said};
 use crate::world::combat::fight::Harm;

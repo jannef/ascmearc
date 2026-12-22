@@ -10,7 +10,6 @@ use crate::content::ContentFiles;
 use crate::mapgen::shallows::laid;
 use crate::test_support::any_way;
 use proptest::prelude::*;
-use std::collections::VecDeque;
 use std::sync::{Arc, LazyLock};
 
 static CONTENT: LazyLock<Arc<Content>> =

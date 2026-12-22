@@ -9,7 +9,7 @@ use crate::content::{CutId, Cutting, Gems};
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
+use crate::skills::SkillId;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
     Scene, gives, gives_stack, plain_marks, refuses, scene, texts, times_said, trained,

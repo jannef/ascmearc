@@ -7,7 +7,7 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Strike};
-use crate::content::{ClassActive, Factor, School};
+use crate::content::{ClassActive, School};
 use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
 use crate::replay::Replay;

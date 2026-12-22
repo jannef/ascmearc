@@ -9,7 +9,7 @@ use crate::action::parse_actions;
 use crate::beside::{Beside, Target};
 use crate::content::{ClassActive, Offer, RecipeUse};
 use crate::object::Stack;
-use crate::test_support::{gives_pieces, last_text as last, refuses, run, scene};
+use crate::test_support::{gives_pieces, last_text as last, refuses, run, scene, trained};
 use crate::world::*;
 
 const FORGE: ClassActive = ClassActive::FieldForge;

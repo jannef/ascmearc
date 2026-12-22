@@ -5,15 +5,13 @@
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{Factor, LevelKind, SpellId, StatusId};
+use crate::content::{LevelKind, SpellId};
 use crate::replay::Replay;
-use crate::stats::{PerStat, Stat, Stats};
+use crate::stats::Stat;
 use crate::test_support::{
-    kobold_at, last, level_to_spent, no_miscasts, run, said, scene, showcase_caster, spell_id,
-    status,
+    kobold_at, last, level_to_spent, no_miscasts, run, said, showcase_caster, spell_id, status,
 };
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// A human of `class` in the showcase (seed 7), with their kit, born under no sign, every score
 /// 14, and plenty of mana.

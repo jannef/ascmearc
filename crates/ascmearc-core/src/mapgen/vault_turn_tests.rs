@@ -5,7 +5,7 @@ use super::*;
 use crate::content::{ContentFiles, Turn, validate_route};
 use crate::test_support::{CONTENT, any_way, rig_level, rigged_stream, stamps, walked};
 use std::borrow::Cow;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::BTreeSet;
 
 fn shared(id: &str) -> &'static Vault {
     (CONTENT.vaults().iter())

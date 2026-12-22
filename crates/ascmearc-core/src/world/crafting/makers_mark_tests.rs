@@ -10,7 +10,6 @@ use crate::character::CharacterSpec;
 use crate::content::Factor;
 use crate::magic::worked::Quality;
 use crate::object::Stack;
-use crate::skills::{SkillId, Trained};
 use crate::test_support::{CONTENT, Scene, carried, gives_pieces, run as act, scene, trained};
 use crate::world::*;
 

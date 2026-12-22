@@ -6,7 +6,7 @@
 use super::rigged::{bare, rig_naturals, rig_temper};
 use super::temper::Craft;
 use crate::ability::Ability;
-use crate::magic::{Affix, Aspect, Effect, Magic, Mods, Numbers, Rarity, Worked, may_roll};
+use crate::magic::{Aspect, Effect, Magic, Mods, Numbers, Rarity, Worked, may_roll};
 use crate::object::{Stack, add_to_inventory};
 use crate::test_support::{gives, gives_stack, magic_item, object, refuses, scene, times_said};
 use crate::world::*;

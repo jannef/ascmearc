@@ -12,7 +12,7 @@ use crate::geom::Dir;
 use crate::magic::loot::pick_weighted;
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
+use crate::skills::SkillId;
 use crate::test_support::{builtin, rig, scene, trained};
 use crate::world::*;
 

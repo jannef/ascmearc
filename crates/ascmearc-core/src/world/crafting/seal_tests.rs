@@ -9,7 +9,6 @@ use crate::content::Rarity;
 use crate::magic::{Affix, Magic, Quality};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::Trained;
 use crate::test_support::{
     Scene, gives, gives_stack, last_text as last, magic_item, object, recipe, refuses,
     run as apply, scene, times_said, trained,

@@ -2,13 +2,10 @@
 //! fire it leaves, cold's numbing and what it freezes and puts out, and who reads them.
 
 use super::spell::Caster;
-use crate::action::{Action, Event};
-use crate::character::CharacterSpec;
-use crate::combat::Strike;
-use crate::content::{Burst, Reading, StatusId};
-use crate::stats::{PerStat, Stats};
+use crate::action::Action;
+use crate::content::{Burst, Reading};
 use crate::test_support::{
-    Scene, cast_untrained, kobold_at, pond_hall, put_back, scene, spell_id, status, wizard_in,
+    cast_untrained, kobold_at, pond_hall, put_back, spell_id, status, wizard_in,
 };
 use crate::world::*;
 

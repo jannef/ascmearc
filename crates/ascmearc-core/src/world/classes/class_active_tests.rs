@@ -5,7 +5,7 @@
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{Build, ClassActive, Factor, StatusId, percent_of};
+use crate::content::{Build, ClassActive, StatusId, percent_of};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat, Stats};

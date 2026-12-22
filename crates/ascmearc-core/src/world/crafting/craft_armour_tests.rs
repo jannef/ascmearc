@@ -6,9 +6,8 @@
 use super::craft::RecipeLack;
 use super::craft_make::make_out_for_test;
 use super::rigged::bare;
-use crate::content::RecipeId;
 use crate::object::Stack;
-use crate::skills::{SkillId, Trained};
+use crate::skills::SkillId;
 use crate::test_support::{
     gives, gives_pieces, last_text as said, recipe, refuses, run as apply, scene, skill_marks,
     trained,

@@ -7,12 +7,12 @@ use super::enchant::enchant_difficulty;
 use super::enchant::{EnchantBand, crystal_object, enchant_band, enchant_out_for_test};
 use super::rigged::{at_bench, natural_for, rig_naturals};
 use crate::action::parse_actions;
-use crate::content::{AffixKind, Rarity, RecipeId};
+use crate::content::{AffixKind, Rarity};
 use crate::magic::loot::pick_weighted;
 use crate::magic::{Affix, Magic, Quality, capacity};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
+use crate::skills::SkillId;
 use crate::test_support::{
     Scene, gives, gives_stack, last_text as last, magic_item, pack_names, plain_marks, recipe,
     refuses, rig, run as apply, scene, skill_marks, texts, times_said, trained,

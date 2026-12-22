@@ -7,11 +7,9 @@ use super::rigged::{natural_for, rig_naturals};
 use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::content::{ClassActive, Trap};
-use crate::object::Stack;
 use crate::replay::Replay;
 use crate::test_support::{
-    Rolled, builtin, carried, gives, last_text, refuses, rig, run, said as texts, scene,
-    times_said_part,
+    Rolled, builtin, carried, gives, refuses, rig, run, said as texts, scene, times_said_part,
 };
 use crate::world::*;
 

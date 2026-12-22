@@ -5,7 +5,6 @@ use crate::content::{ContentFiles, Vault};
 use crate::rng::parse_seed;
 use crate::test_support::{any_way, rig_level, rigged_stream, stamps, walked};
 use proptest::prelude::*;
-use std::collections::VecDeque;
 use std::fmt::Write as _;
 use std::sync::{Arc, LazyLock};
 

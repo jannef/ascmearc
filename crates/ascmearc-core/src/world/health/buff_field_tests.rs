@@ -4,7 +4,7 @@
 
 use crate::action::{Action, AttackKind, Event, parse_actions};
 use crate::character::CharacterSpec;
-use crate::content::{StatusId, Trait};
+use crate::content::Trait;
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{

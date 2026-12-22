@@ -5,7 +5,6 @@
 //! blunder, the refusals with no time, Intelligence the check's stat, the mark, and a replay.
 
 use super::craft_make::make_out_for_test;
-use crate::content::RecipeId;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};

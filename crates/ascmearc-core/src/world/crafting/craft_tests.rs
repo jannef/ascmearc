@@ -4,7 +4,6 @@
 
 use super::rigged::bare;
 use crate::ability::Ability;
-use crate::object::Stack;
 use crate::skills::{SkillId, Trained};
 use crate::test_support::{builtin, gives, refuses, scene, trained};
 use crate::world::*;

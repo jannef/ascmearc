@@ -5,8 +5,7 @@
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
 use crate::content::Trait;
-use crate::skills::Trained;
-use crate::test_support::{scene, trained};
+use crate::test_support::scene;
 use crate::world::*;
 
 /// A creature that says it has no vitals (the trait `no-vitals`), of no kind that implies it.

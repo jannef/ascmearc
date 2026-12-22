@@ -8,8 +8,8 @@
 use super::rigged::bare;
 use crate::action::{Meal, parse_actions};
 use crate::alignment::Score;
-use crate::content::{ObjectId, Rarity};
-use crate::magic::{Affix, Magic};
+use crate::content::Rarity;
+use crate::magic::Magic;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};

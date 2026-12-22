@@ -5,7 +5,7 @@
 //! step up for `known_for`, +1 for a class's or race's weapon, `gain`'s divisor).
 
 use crate::character::CharacterSpec;
-use crate::content::{Factor, WeaponSkillId};
+use crate::content::WeaponSkillId;
 use crate::skills::Trained;
 use crate::test_support::{CONTENT as BUILTIN, draws, last, level_to, rig_training, run};
 use crate::world::*;

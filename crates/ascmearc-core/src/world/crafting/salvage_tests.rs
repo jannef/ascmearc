@@ -8,10 +8,10 @@ use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::content::{Cutting, ObjectId};
 use crate::item_parts::ItemPart;
-use crate::magic::{Affix, Magic, Rarity};
+use crate::magic::{Magic, Rarity};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::skills::{Effect, SkillId, Trained};
+use crate::skills::{Effect, SkillId};
 use crate::test_support::{
     Scene, builtin, carried, gives, gives_stack, magic_item, object, refuses, run, scene,
     skill_marks, stand_and_look, texts, times_said, trained,
