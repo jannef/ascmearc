@@ -270,3 +270,49 @@ fn a_creatures_spell_that_rolls_to_hit_trains_the_armour_it_meets() {
     w.cast_single(kobold, (from, at, 6), shot, by, &mut Vec::new());
     assert!(trained(&w, "heavy_armour").marks > 0);
 }
+
+/// The marks each shield style has after a kobold's blow missed the player by `by`, with
+/// `held` in the main and the off hand.
+fn shield_styles_after(held: [Option<&str>; 2], by: Category) -> [u32; 2] {
+    let (mut w, kobold) = bare();
+    for (slot, object) in ["main_hand", "off_hand"].into_iter().zip(held) {
+        if let Some(object) = object {
+            wear(&mut w, slot, object);
+        }
+    }
+    let player = w.state.player;
+    let profile = w.state.actors[&kobold].melee(w.content());
+    let strike = |w: &mut World| {
+        let mut events = Vec::new();
+        w.attack_with(
+            kobold,
+            player,
+            AttackKind::Melee,
+            profile.clone(),
+            &mut events,
+        )
+    };
+    let missed = Strike::Missed { by: Some(by) };
+    crate::test_support::rig_trial(&mut w, &strike, |_, b| {
+        b.is_some_and(|b| b.strike == missed)
+    });
+    strike(&mut w);
+    ["sword_and_board", "two_shields"].map(|id| u32::from(trained(&w, id).marks))
+}
+
+#[test]
+fn a_block_trains_the_shield_style_as_a_hit_does() {
+    let (w, kobold) = bare();
+    let hit = rules(&w).earned(true, w.level_of(kobold), 0);
+    let (sword, shield) = (Some("long_sword"), Some("small_shield"));
+    for (held, by, marks) in [
+        ([sword, shield], Category::Shield, [hit, 0]),
+        ([shield, shield], Category::Shield, [0, hit]),
+        // A shield alone is no style; what the shield did not stop teaches nothing.
+        ([None, shield], Category::Shield, [0, 0]),
+        ([sword, shield], Category::Dexterity, [0, 0]),
+        ([sword, None], Category::Dexterity, [0, 0]),
+    ] {
+        assert_eq!(shield_styles_after(held, by), marks, "{held:?} {by:?}");
+    }
+}

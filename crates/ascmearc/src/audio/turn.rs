@@ -146,7 +146,7 @@ impl Turn<'_> {
     fn events(&self, terrain: &dyn Fn(Pos) -> Option<u32>) -> Vec<Perceived> {
         let events = self.events;
         let launches = if self.motion {
-            moments::launches(events)
+            moments::launches(self.content, events)
         } else {
             Vec::new()
         };
@@ -161,6 +161,7 @@ impl Turn<'_> {
             });
         };
         for (i, event) in events.iter().enumerate() {
+            let breaks = || self.moment(|| moments::breaks(self.content, events, i));
             let door = |act: &str, pos: Pos| {
                 (Happening::new(Trigger::Door).word(Key::DoorAct, act))
                     .id(Key::Terrain, terrain(pos))
@@ -178,15 +179,15 @@ impl Turn<'_> {
                 Event::DoorBroken { pos, door: was } => {
                     let broken = (Happening::new(Trigger::Door).word(Key::DoorAct, "break"))
                         .id(Key::Terrain, Some(u32::from(was.0)));
-                    at(0.0, broken, Some(*pos));
+                    at(breaks(), broken, Some(*pos));
                 }
                 Event::ChestBroken { pos } => {
                     let chest = Happening::new(Trigger::Break).word(Key::What, "chest");
-                    at(0.0, chest, Some(*pos));
+                    at(breaks(), chest, Some(*pos));
                 }
                 Event::WallBroken { pos, .. } => {
                     let wall = Happening::new(Trigger::Break).word(Key::What, "wall");
-                    at(0.0, wall, Some(*pos));
+                    at(breaks(), wall, Some(*pos));
                 }
                 Event::Attacked {
                     attacker,
@@ -217,7 +218,11 @@ impl Turn<'_> {
                         };
                         attack = attack.word(Key::Strike, word);
                     }
-                    at(self.moment(|| moments::blow(events, i)), attack, Some(*to));
+                    at(
+                        self.moment(|| moments::blow(self.content, events, i)),
+                        attack,
+                        Some(*to),
+                    );
                 }
                 Event::Missile { from, path, .. } => {
                     let loosed = launches.iter().find(|(e, _)| *e == i).map(|(_, t)| *t);
@@ -233,7 +238,7 @@ impl Turn<'_> {
                     let death = (Happening::new(Trigger::Death).word(Key::Who, self.who(*actor)))
                         .id(Key::Creature, self.creature(*actor));
                     at(
-                        self.moment(|| moments::death(events, i)),
+                        self.moment(|| moments::death(self.content, events, i)),
                         death,
                         Some(*dead),
                     );
@@ -279,7 +284,7 @@ impl Turn<'_> {
                 // (`ui/effects.rs`, `FADE_SECONDS`).
                 Event::LevelChanged { .. } => at(0.0, Happening::new(Trigger::Level), None),
                 Event::FellThroughIce { at: fell, .. } => {
-                    at(0.0, Happening::new(Trigger::Fall), Some(*fell));
+                    at(breaks(), Happening::new(Trigger::Fall), Some(*fell));
                 }
                 _ => {}
             }

@@ -143,7 +143,7 @@ pub(super) fn track(
         // stacked, three would darken the edge by half.
         let shadow = Shadow {
             from: way.normalize(),
-            start: begun + blows::lands(events, i),
+            start: begun + blows::lands(game.world.content(), events, i),
         };
         if !vignette.shadows.contains(&shadow) {
             vignette.shadows.push(shadow);

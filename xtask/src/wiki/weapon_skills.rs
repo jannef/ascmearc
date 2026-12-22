@@ -111,13 +111,16 @@ pub fn marks(content: &Content) -> String {
         return String::new();
     };
     let mut out = format!(
-        "Every attempt earns **{}** {}, and a hit **{}** more. Your skill weighs against the \
+        "A hit earns **{}** marks, and so does an attack your shield stops, for a style with a \
+         shield. A miss teaches a weapon skill or a fighting style nothing. An [armour \
+         skill](weapon-skills.md#armour-skills) earns **{}** from an attack that misses you, and \
+         a [caster style](schools.md#caster-styles) as much from a spell that does not land. \
+         Your skill weighs against the \
          opponent's level as one level for every **{}** of its value (rounded down: 57 is 5). \
          Against an opponent below that you earn **{}%** less for each level between you, down \
          to nothing; against one at it or above, the full marks (**{}%**, never more):\n\n",
+        rules.attempt + rules.hit,
         rules.attempt,
-        if rules.attempt == 1 { "mark" } else { "marks" },
-        rules.hit,
         rules.level_value,
         rules.per_level,
         MOST_PERCENT
@@ -140,8 +143,8 @@ pub fn marks(content: &Content) -> String {
     let level = |d: i32| (i32::from(value / rules.level_value) + d) as u32;
     for (label, row) in [
         ("Marks", None),
-        ("A miss earns", Some(false)),
-        ("A hit earns", Some(true)),
+        ("A hit or a block earns", Some(true)),
+        ("A miss earns (armour skills, caster styles)", Some(false)),
     ] {
         let _ = write!(out, "| {label} |");
         for d in &differences {

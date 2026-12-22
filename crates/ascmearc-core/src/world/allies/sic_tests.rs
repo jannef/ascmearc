@@ -161,6 +161,17 @@ fn it_sets_the_companion_on_the_creature_for_stamina_and_a_wait() {
 }
 
 #[test]
+fn the_oath_pays_for_it_in_blood() {
+    use crate::world::classes::{class_active_tests::active_cost, oath_paid_tests::short_at};
+    let mut w = ranger();
+    let at = Pos::new(11, 15);
+    creature_at(&mut w, "kobold", at);
+    look(&mut w);
+    let short = short_at(&mut w, crate::content::ClassActive::Sic, at, 2);
+    assert_eq!(short, i32::from(active_cost(&w, "sic").amount) - 2);
+}
+
+#[test]
 fn it_is_refused_with_no_time_and_no_stamina_spent() {
     let mut w = ranger();
     let turn = w.state.turn;

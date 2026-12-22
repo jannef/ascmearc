@@ -36,13 +36,13 @@
 //! said if the player saw either end of it, or was its target).
 //!
 //! Weapon skills: every attack draws on a skill ([`Actor::attack_skill`];
-//! its profile and price carry what the rank gives), and each attack the player makes earns
-//! marks in it, more for a hit, more against a stronger opponent (by level; [`World::practise`]). A
+//! its profile and price carry what the rank gives), and each hit of the player's earns
+//! marks in it, more against a stronger opponent (by level; [`World::practise`]). A
 //! rank gained is said after the attack that earned it: "You feel more skilled with daggers." A
 //! shield bash ([`Actor::bash`]) is a blow with a held shield, its own damage, and its own skill.
 //!
 //! Fighting styles: every attack is also fought in a style
-//! ([`Actor::style`]) whose rank adds to the weapon skill's, and the player's attacks earn marks
+//! ([`Actor::style`]) whose rank adds to the weapon skill's, and the player's hits earn marks
 //! in it too. A melee attack is a round of blows ([`World::second_blow`]): with a weapon in each
 //! hand the off hand strikes after the main hand, both at a penalty; with a weapon and a shield
 //! a blow that hits may be followed by a free shield bash, by the style's chance. Each blow is
@@ -1073,10 +1073,11 @@ impl World {
             // The armour worn learns from every attack aimed at it (`armour_skill.rs`).
             self.armour_struck((attacker, target), blow.strike);
         }
-        if attacker == self.state.player {
-            // The weapon skill first, then the style: their news is said in that order.
+        if blow.strike.is_hit() && attacker == self.state.player {
+            // A miss teaches nothing. The weapon skill first, then the style: their news is said
+            // in that order.
             for skill in skills.trained() {
-                self.practise_on(target, (kind, skill), blow.strike.is_hit(), level);
+                self.practise_on(target, (kind, skill), level);
             }
         }
         // Resources built by blows: a hit and a critical that do harm
