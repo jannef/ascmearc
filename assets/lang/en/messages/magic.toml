@@ -97,7 +97,6 @@ no_spell_named = "There is no spell `{id:bare}`."
 no_such_ability = "You have no such ability."
 # `who`: the one the heal was for, the player ("You are not hurt.") or another.
 not_hurt = "{who:The} {who:is} not hurt."
-nothing_answers = "Nothing answers your call."
 nothing_answers_out_here = "Nothing answers your call out here."
 nothing_gives_way = "Nothing gives way."
 nothing_happens = "Nothing happens."
