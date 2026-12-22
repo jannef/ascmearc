@@ -483,6 +483,14 @@ impl Pluck {
 }
 
 impl Layer {
+    /// Whether anything of the layer is drawn from the seed: its wave, its breath, or its
+    /// unison's starts.
+    pub(crate) fn drawn(&self) -> bool {
+        self.wave.drawn()
+            || self.breath.is_some()
+            || self.unison.is_some_and(|unison| unison.phase > 0.0)
+    }
+
     /// A layer of `wave` with every other field at its default.
     pub fn new(wave: Wave) -> Layer {
         Layer {

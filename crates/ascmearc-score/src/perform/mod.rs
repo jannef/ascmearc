@@ -232,6 +232,7 @@ pub fn compile_piece(
     let number = wanted.unwrap_or_else(|| tunes.first().copied().unwrap_or(1));
     let mut compiled = perform(&timeline, number, perf, defaults, sources, limits)?;
     compiled.report.warnings = parsed.warnings;
+    compiled.report.warnings.extend(timeline.warnings);
     Ok(compiled)
 }
 

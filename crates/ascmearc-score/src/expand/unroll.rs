@@ -303,9 +303,9 @@ fn section(
         returned = false;
         if bar.ending.is_some() {
             ending = Some(i);
-        } else if finished {
-            // The repeat and its endings are over: the next repeat with no start comes back
-            // here.
+        } else if finished && endings.group[i - from].is_none() {
+            // The repeat and its endings, however long, are over: the next repeat with no start
+            // comes back here.
             finished = false;
             pass = 1;
             target = i;

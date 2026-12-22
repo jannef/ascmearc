@@ -273,8 +273,9 @@ pub(crate) fn place(voice: &WVoice, played: &Played, loose: bool) -> R<Placed> {
             keep
         });
     }
-    // In time, then by layer; the written order where both are equal.
-    items.sort_by(|a, b| a.at.cmp(&b.at).then(a.layer.cmp(&b.layer)));
+    // Layer by layer, each in time (its written order where that is equal): the performance
+    // reads a layer's items as one run.
+    items.sort_by_key(|i| (i.layer, i.at));
     Ok(Placed {
         items,
         bars: placed_bars,

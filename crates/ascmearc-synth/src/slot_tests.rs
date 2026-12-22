@@ -4,7 +4,7 @@
 use crate::check::{Problem, range, validate};
 use crate::loudness::Loudness;
 use crate::slot::{Shift, seed};
-use crate::sound::{Jitter, Jump, Layer, Limits, Move, Sound, Wave};
+use crate::sound::{Breath, Jitter, Jump, Layer, Limits, Move, Sound, Unison, Wave};
 use crate::stats::hash;
 use crate::test_support::LIMITS;
 use crate::test_support::{sound, steady, voiced};
@@ -253,8 +253,8 @@ fn variations_are_one_to_the_limits_and_need_something_to_vary() {
     };
     assert_eq!(
         refusal(&same),
-        "`variations` is above 1 and every rendering would be the same: it needs a `jitter` \
-         or a noise"
+        "`variations` is above 1 and every rendering would be the same: it needs a \
+         `jitter`, a noise, or a unison with a `phase`"
     );
     // A jitter that moves nothing: the renderings are still the same. (A game's jitter of
     // loudness alone, applied in its mix, comes to this.)
@@ -281,6 +281,32 @@ fn variations_are_one_to_the_limits_and_need_something_to_vary() {
         ..tone()
     };
     assert_eq!(refusal(&one), "`jitter.pitch` needs `variations` above 1");
+    // A breath and a unison's starts are drawn from the slot's seed, as a noise is.
+    let mut breathy = same.clone();
+    breathy.layers[0].breath = Some(Breath {
+        level: -20.0,
+        centre: 2000.0,
+        q: None,
+        onset: None,
+    });
+    let mut unison = same.clone();
+    let copies = |phase| {
+        Some(Unison {
+            voices: 2,
+            detune: 10.0,
+            spread: 0.0,
+            phase,
+        })
+    };
+    unison.layers[0].unison = copies(1.0);
+    for drawn in [&breathy, &unison] {
+        assert_eq!(validate(drawn, &LIMITS), Ok(()));
+    }
+    unison.layers[0].unison = copies(0.0);
+    assert_eq!(
+        validate(&unison, &LIMITS).map_err(|e| e.problem),
+        Err(Problem::Same)
+    );
 }
 
 #[test]

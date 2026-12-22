@@ -76,9 +76,10 @@ pub struct Sound {
     clock: f64,
     /// Plays asked for that start in a later frame, with the moment each starts.
     waiting: Vec<(f64, ui::Request)>,
-    /// When each sound (by its group) last started, for its cooldown.
-    started: BTreeMap<u32, f64>,
-    /// Plays asked for so far: the next play's variation slot.
+    /// When each sound (by its group) last started, for its cooldown, and the variation slot it
+    /// played: its next start takes the next.
+    started: BTreeMap<u32, (f64, u32)>,
+    /// Plays asked for so far: the next play's loudness jitter.
     count: u32,
     /// The run whose turns are heard, and the last of its actions heard.
     run: Seen,
@@ -283,7 +284,8 @@ impl Sound {
     }
 
     /// The plays that start before the next frame, which is taken to be as far off as this one
-    /// was from the last; a sound still in its cooldown is dropped.
+    /// was from the last; a sound still in its cooldown is dropped. The slot is picked here, where
+    /// a play is certain to be heard, so that a dropped one skips none.
     fn due(&mut self, dt: f64) -> Vec<Play> {
         let (now, horizon) = (self.clock, self.clock + dt);
         let mut plays = Vec::new();
@@ -293,17 +295,17 @@ impl Sound {
                 return true;
             }
             let group = request.play.group;
-            if !started
-                .get(&group)
-                .is_some_and(|&last| at - last < request.cooldown)
-            {
-                started.insert(group, at);
-                let delay = (at - now).max(0.0) as f32;
-                plays.push(Play {
-                    delay,
-                    ..request.play
-                });
-            }
+            let slot = match started.get(&group) {
+                Some(&(last, _)) if at - last < request.cooldown => return false,
+                Some(&(_, slot)) => (slot + 1) % request.slots,
+                None => 0,
+            };
+            started.insert(group, (at, slot));
+            plays.push(Play {
+                buffer: request.play.buffer + slot,
+                delay: (at - now).max(0.0) as f32,
+                ..request.play
+            });
             false
         });
         plays
@@ -365,7 +367,7 @@ const JITTER_KEY: u64 = 0x6a69_7474_6572_6761;
 
 /// How much quieter, in dB (0 or below), the play numbered `count` of the sound of `group`
 /// under `mix` is: up to its `jitter.gain` (docs/design/audio.md §3.4), drawn evenly from
-/// `count` and `group`, as its variation slot is from `count`. Never core's random numbers, so
+/// `count` and `group`. Never core's random numbers, so
 /// a replay sounds the same and sound cannot move the simulation.
 fn jitter(mix: &Mix, group: u32, count: u32) -> f64 {
     if mix.jitter_gain <= 0.0 {

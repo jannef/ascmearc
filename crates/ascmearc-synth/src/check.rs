@@ -285,7 +285,7 @@ impl fmt::Display for Error {
             Problem::Same => write!(
                 f,
                 "`{field}` is above 1 and every rendering would be the same: it needs a \
-                 `jitter` or a noise"
+                 `jitter`, a noise, or a unison with a `phase`"
             ),
             Problem::NotAPitch => {
                 write!(f, "`{field}` is not a pitch name from \"C-1\" to \"G9\"")
@@ -498,9 +498,8 @@ fn check_jitter(sound: &Sound, length: Range) -> Result<(), Error> {
         }
         return Ok(());
     }
-    // A noise is drawn from the slot's seed, so it differs between slots by itself.
-    let noisy = sound.layers.iter().any(|layer| layer.wave.drawn());
-    if !varies && !noisy {
+    // What is drawn from the slot's seed differs between slots by itself.
+    if !varies && !sound.layers.iter().any(Layer::drawn) {
         return Err(of_sound(("variations", Problem::Same)));
     }
 
