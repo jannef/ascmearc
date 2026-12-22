@@ -15,6 +15,7 @@
 
 use super::creature_particles;
 use super::missiles::Missiles;
+use super::moments;
 use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
@@ -169,12 +170,20 @@ pub(super) fn track(
         return;
     }
     let view = game.world.perception();
+    let content = view.content();
     let start = if visual.frozen {
         now - FROZEN_BURST_AGE
     } else {
         now
     };
-    for (i, event) in game.last_outcome.events.iter().enumerate() {
+    let events = &game.last_outcome.events;
+    for (i, event) in events.iter().enumerate() {
+        // What waits for its moment does with the `motion` effect alone; frozen, all are in flight.
+        let at = |moment: fn(&Content, &[Event], usize) -> f32| match visual.frozen {
+            true => start,
+            false if effects.motion => start + moment(content, events, i),
+            false => start,
+        };
         let seed = turn.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ ((i as u64) << 40);
         match event {
             Event::ActorMoved { to, .. } => {
@@ -188,16 +197,17 @@ pub(super) fn track(
             | Event::DoorKicked { pos }
             | Event::ChestBroken { pos }
             | Event::WallBroken { pos, .. } => {
+                let start = at(moments::breaks);
                 bursts.trigger(&view, *pos, ParticleTrigger::Toggle, seed, start);
             }
             // A door that breaks is gone: it throws its own splinters over the ground it leaves.
             &Event::DoorBroken { pos, door } => {
                 let door = Host::Terrain(door);
-                bursts.start(&view, door, pos, ParticleTrigger::Break, seed, start);
+                bursts.start(&view, door, pos, ParticleTrigger::Break, seed, at(moments::breaks));
             }
             &Event::Attacked { attacker, to, .. } => {
                 let creature = view.actors().iter().find(|a| a.id == attacker);
-                bursts.attack(&view, creature.map(|a| a.creature), to, seed, start);
+                bursts.attack(&view, creature.map(|a| a.creature), to, seed, at(moments::blow));
             }
             // A death shows as the creature's glyph morphing into its corpse (`dying`), what it
             // dropped, and the message line;
