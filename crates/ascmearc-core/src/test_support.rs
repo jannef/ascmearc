@@ -774,7 +774,10 @@ pub(crate) fn chunked_world_made(
         frozen_at: None,
         stored: None,
     };
-    let mut level = crate::world::LevelState::world(record("world:0"), width, height);
+    let mut level = crate::world::LevelState::empty(
+        record("world:0"),
+        crate::world::Terrain::world(width, height),
+    );
     for &(c, id) in places {
         level.load_chunk(c, record(id), cells.clone());
     }

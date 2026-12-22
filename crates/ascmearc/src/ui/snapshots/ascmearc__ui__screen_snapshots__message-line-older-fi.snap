@@ -1,0 +1,6 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Sola avautuu Ascmearciin. Kaukana idässä Fyrbeorg savuaa. Jossain kaakossa viimeinen herttua pitää
+ sormustaan.

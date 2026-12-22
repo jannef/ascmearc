@@ -7,12 +7,13 @@
 //! further blows, and only it and a kick feint. A free blow is no attack of its own: it is
 //! struck alone (`free_blow.rs`).
 
+use super::blow::Made;
 use super::free_blow;
 use super::hands::Hand;
 use super::knockback::Knock;
-use crate::action::{AttackKind, Event};
+use crate::action::Event;
 use crate::combat::{Blow, Profile};
-use crate::content::{Content, ObjectId, Role};
+use crate::content::{Content, Role};
 use crate::geom::Dir;
 use crate::lang::MessageId;
 use crate::talent::PalmBlow;
@@ -21,27 +22,24 @@ use crate::world::{Actor, ActorId, AttackSkills, World};
 /// A melee blow to strike: made with what, and how.
 #[derive(Clone, Debug)]
 pub(in crate::world) struct MeleeBlow {
-    /// A shield or the off hand's weapon; `None` for what the striker wields, else its natural
-    /// attack or bare hands.
-    pub(in crate::world) with: Option<ObjectId>,
+    pub(in crate::world) made: Made,
     pub(in crate::world) profile: Profile,
-    pub(in crate::world) skills: AttackSkills,
     /// Made with the foot, and said so.
     pub(in crate::world) kick: bool,
 }
 
 impl MeleeBlow {
-    /// `me`'s blow made `with` something in hand (or not) as `profile` says.
+    /// `me`'s blow with what lies at `item` of its inventory, or with what it wields
+    /// ([`Made::melee`]), as `profile` says.
     pub(in crate::world) fn of(
         me: &Actor,
-        with: Option<ObjectId>,
+        item: Option<usize>,
         profile: Profile,
         content: &Content,
     ) -> Self {
         Self {
-            with,
+            made: Made::melee(me, item, content),
             profile,
-            skills: me.attack_skills(content, AttackKind::Melee, with),
             kick: false,
         }
     }
@@ -50,7 +48,7 @@ impl MeleeBlow {
     /// a bash (`two_shields.rs`).
     fn plain(me: &Actor, content: &Content) -> Self {
         match me.opening_bash(content) {
-            Some((shield, profile)) => Self::of(me, Some(shield), profile, content),
+            Some((_, profile)) => Self::of(me, me.blow_item(content), profile, content),
             None => Self::of(me, None, me.melee(content), content),
         }
     }
@@ -59,9 +57,12 @@ impl MeleeBlow {
     /// style ([`Actor::kick`]).
     fn kick(me: &Actor, content: &Content) -> Self {
         Self {
-            with: None,
+            made: Made {
+                hand: None,
+                skills: AttackSkills::only(content.weapon_skills().of_role(Role::Unarmed)),
+                ..Made::melee(me, None, content)
+            },
             profile: me.kick(content),
-            skills: AttackSkills::only(content.weapon_skills().of_role(Role::Unarmed)),
             kick: true,
         }
     }
@@ -86,8 +87,8 @@ pub(in crate::world) struct MeleeAttack {
     pub(in crate::world) seen: bool,
     pub(in crate::world) first: MeleeBlow,
     pub(in crate::world) leaves: Leaves,
-    /// Further blows follow the first: the off hand's, a shield's, a grown hand's, a creature's
-    /// other natural attacks.
+    /// Further blows follow the first: the off hand's, a shield's, a grown hand's, the other
+    /// natural attacks.
     pub(in crate::world) more: bool,
     /// The end of an attack brings its free blows (`free_blow.rs`); not over a pace between: the
     /// foe stands too far to answer, and nobody is beside to cleave on to.
@@ -162,19 +163,16 @@ impl World {
             let Some(blow) = self.hand_blow((by, at), hand, hit, events) else {
                 continue;
             };
-            let with = blow.with;
+            let with = (blow.with)
+                .and_then(|i| Some(self.state.actors.get(&by)?.inventory.get(i)?.object));
             let struck = self.strike_more(blow, seen, events);
             parried |= free_blow::parried(struck);
             if hand == Hand::Other {
                 self.both_hands(by, at, (first, struck), with, events);
             }
         }
-        // A creature's natural attacks after the first: a dragon's claws and bite
-        // (`natural.rs`). The player in such a form strikes with the first alone.
-        if by != self.state.player {
-            parried |= self.more_natural_blows(by, at, events);
-        }
-        parried
+        // Its natural attacks after the first: a dragon's claws and bite (`natural.rs`).
+        parried | self.more_natural_blows((by, at), seen, events)
     }
 
     /// `by` strikes `at` one `blow`, with its noise if `noisy`: the player's said as it is
@@ -190,8 +188,7 @@ impl World {
         if by == self.state.player {
             return self.player_strikes(at, seen, blow, noisy, events);
         }
-        let made = (AttackKind::Melee, blow.with, blow.skills);
-        self.resolve(by, at, made, blow.profile, noisy, events)
+        self.resolve(by, at, blow.made, blow.profile, noisy, events)
     }
 
     /// Actor `by`'s plain attack on `at` in melee: a blow with what it wields (else its natural

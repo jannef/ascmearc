@@ -67,13 +67,12 @@ pub(super) fn of_actor(
 
 #[cfg(test)]
 mod tests {
-    use super::super::{MapKey, Rect2, draw_map};
+    use super::super::{MapKey, draw_map};
     use crate::render::anim::AnimTable;
     use crate::render::grid::MapGrid;
     use crate::test_support::LOOKS;
     use ascmearc_core::perception::CellView;
     use ascmearc_core::{Pos, World};
-    use glam::IVec2;
 
     /// What gives off light takes no highlights: in the hub a lit sconce's cell is written
     /// matte though its terrain shines, and the gold beside it as its material is.
@@ -86,14 +85,8 @@ mod tests {
         let anims = AnimTable::new((content, &LOOKS.anims), |_| 0, true, Default::default());
         let (w, h) = (view.width(), view.height());
         let key = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 { x: 0, y: 0, w, h },
-            arriving: Vec::new(),
-            left: Vec::new(),
-            fire: Vec::new(),
             light_fx: true,
-            haze: false,
-            held: Vec::new(),
+            ..MapKey::default()
         };
         let mut grid = MapGrid::default();
         grid.console.resize(w as u32, h as u32);

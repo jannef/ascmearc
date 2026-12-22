@@ -39,8 +39,8 @@ pub use particles::{CellMask, EmitterRow, KindRow, ParticleDraw, ParticleParams,
 pub use quads::{
     CURVE_PULSE, CURVE_STILL, CURVE_WAVE, FreeGlyphParams, FreeGlyphs, GLYPH_BREATH, GLYPH_CRISP,
     GLYPH_CYCLE, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT, GLYPH_LOOKS, GLYPH_MORPH, GLYPH_SHAPED,
-    GLYPH_SHIMMER, GLYPH_SKY, GLYPH_SWAY, Glow, GlowAtlas, GlowParams, GlowVertex, GlyphInstance,
-    GlyphLook, NO_GLYPH,
+    GLYPH_SHIMMER, GLYPH_SKY, GLYPH_SWAY, Glow, GlowAtlas, GlowInstance, GlowParams, GlyphInstance,
+    GlyphLook,
 };
 
 #[cfg(test)]

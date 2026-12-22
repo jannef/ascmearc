@@ -17,17 +17,23 @@ use crate::frontend::{CAST_DROP, CAST_JOIN};
 use ascmearc_core::Pos;
 use ascmearc_core::content::ShadowShape;
 use ascmearc_core::light::ShadowSteps;
+use ascmearc_core::object::Stack;
 use ascmearc_core::perception::{CellView, HiddenCaster, PerceptionView};
 
 /// The byte of `frontend::Solid::casts` for the glyph drawn at `p`: its height for the sky's
 /// shadows in quarter cells (the game's own unit), what that shadow joins (a plant's or a run's,
 /// drawn as itself: no creature's glyph over it), and whether it casts a drop shadow; and its
-/// byte of `Solid::height_noise`.
-pub fn cast(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> (u8, u8) {
+/// byte of `Solid::height_noise`. `top` is the pile's top as drawn (`ui::held::Held::top`).
+pub fn cast(
+    view: &PerceptionView<'_>,
+    hidden: &[HiddenCaster],
+    p: Pos,
+    top: Option<&Stack>,
+) -> (u8, u8) {
     let Some(c) = caster(view, hidden, p) else {
         return (0, 0);
     };
-    let lying = !bare(view, p);
+    let lying = top.is_some() || view.chest_at(p).is_some();
     let drop = c.seen && (c.stands_up || lying);
     let quarters = if lying {
         0

@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
 ┌─ Talents ───────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                 │l
+│                                                                                                 │
 │ Your talents                                                                                    │
 │   Stars                                                                                         │
 │ >   Grasping arms  (birth sign)                                                                 │

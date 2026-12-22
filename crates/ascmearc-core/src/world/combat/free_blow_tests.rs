@@ -7,7 +7,6 @@
 use super::hands::Bash;
 use crate::action::AttackKind;
 use crate::combat::{Attack, Profile};
-use crate::content::ObjectId;
 use crate::equipment;
 use crate::test_support::said;
 use crate::test_support::spoken;
@@ -18,7 +17,7 @@ use crate::world::*;
 /// ask for one) and whether it follows.
 #[test]
 fn a_bash_follows_a_hit_by_its_chance() {
-    let blow = (ObjectId(0), Profile::bare(&Attack::unarmed(None)));
+    let blow = (0, Profile::bare(&Attack::unarmed(None)));
     for (chance, hit, drawn, follows) in [
         (30, true, Some(29), true),
         (30, true, Some(30), false),

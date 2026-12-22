@@ -152,10 +152,8 @@ use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{Content, LevelKind, ObjectId, TerrainId, ZoneKind, data_line};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Arg, Entry};
-use ascmearc_core::object::Stack;
 use ascmearc_core::perception::{BelowView, CellView, OwnGathered, PerceptionView};
 use glam::{IVec2, Vec2};
-use missiles::Missiles;
 use motion::Motion;
 use spells::Spells;
 use text::{label, label_in, r#mod as T, ui, ui_with, word};
@@ -340,7 +338,7 @@ fn draw_game(
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Rect2 {
     x: i32,
     y: i32,
@@ -360,17 +358,17 @@ fn map_area(cols: i32, rows: i32) -> Option<Rect2> {
 }
 
 /// What the map grid was last drawn for.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct MapKey {
     level_origin: IVec2,
     area: Rect2,
-    /// What missiles still in flight will lie as, where: not drawn yet.
-    arriving: Vec<(Pos, ObjectId)>,
-    /// What deaths whose blow has not landed left, where (`Dying::left`): not drawn yet.
-    left: Vec<(Pos, ObjectId)>,
+    /// What lies there but is not drawn yet ([`held::Held::things`]).
+    things: Vec<(Pos, ObjectId)>,
     /// Burning cells drawn other than as the game has them now, by the fire's own clock
     /// (`fire_burn.rs`): sorted, with the terrain each is drawn as.
     fire: Vec<(Pos, TerrainId)>,
+    /// Whether what glows does (the `glow` switch).
+    glow: bool,
     /// Whether the light's effects are drawn: the fog (`air_glow.rs`) and the
     /// painted highlights on shiny things (their shine, [`Console::set_shine`]): the `glow`
     /// switch, in light that is not flat.
@@ -389,7 +387,6 @@ fn draw_map_layer(
     console: &Console,
     layout: &ConsoleLayout,
     motion: &Motion,
-    missiles: &Missiles,
     spells: &Spells,
     dying: &dying::Dying,
     mode: &Tracked<InputMode>,
@@ -428,9 +425,9 @@ fn draw_map_layer(
     let key = MapKey {
         level_origin,
         area,
-        arriving: missiles.arriving(visual.seconds),
-        left: dying.left(visual.seconds),
+        things: grid.held.things.clone(),
         fire: fire.to_vec(),
+        glow: effects.glow,
         light_fx,
         haze: effects.distortion,
         held: grid.held.cells.iter().map(|c| c.at).collect(),
@@ -439,7 +436,7 @@ fn draw_map_layer(
         .chain(dying.cells(visual.seconds))
         .chain(target::path_cells(&view, **mode));
     let standing = motion.standing(&view, visual.seconds).map(|(_, p)| p);
-    let gives_way = gives_way(&view, &key, over, standing);
+    let gives_way = gives_way(&view, &grid.held, over, standing);
     let (layout_changed, anims_changed, effects_changed) = others_changed;
     let changed =
         run_changed || anims_changed || layout_changed || overlays_changed || effects_changed;
@@ -455,9 +452,6 @@ fn draw_map_layer(
             effects.blood,
             corner_shadows,
         );
-        if effects.glow {
-            effects::draw_glow(grid, &view, &key.arriving, &key.fire);
-        }
         held::put_back(grid);
         dev::draw_map_overlays(grid, &game.world, **overlays);
         *drawn = Some(key);
@@ -482,8 +476,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// draws over the background of the ground it stands on ([`cell_colour::bg`]). An air cell of a floor above the ground draws
 /// the ground below it instead ([`below_facts`], docs/dev/world.md). Creatures are on the free-glyph
 /// layer, and the glyphs under them are drawn here all the same, then hidden ([`gives_way`]).
-/// What a missile still in flight lands as (`arriving`) is not drawn until it arrives, nor what a
-/// death left before its blow lands (`left`, [`top_at`]).
+/// What is not there yet is not drawn ([`held::Held::top`]).
 /// Only visible terrain without objects or traps animates. Visible cells keep
 /// their base colors (the shader lights them); remembered ones, objects and traps included, are
 /// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
@@ -574,7 +567,10 @@ fn draw_map(
         // placed each frame (`place_creature_shadows`).
         let (casts, height_noise) = if grid.shadows {
             (0..size[0] * size[1])
-                .map(|i| crate::render::casts::cast(view, &hidden_casters, at(i)))
+                .map(|i| {
+                    let top = grid.held.top(view, at(i));
+                    crate::render::casts::cast(view, &hidden_casters, at(i), top)
+                })
                 .unzip()
         } else {
             Default::default()
@@ -615,7 +611,7 @@ fn draw_map(
         for sx in 0..grid.console.cols() as i32 {
             let p = Pos::new(ox + sx, oy + sy);
             let seen = shown(p);
-            let top_stack = top_at(view, key, p);
+            let top_stack = grid.held.top(view, p);
             let top = top_stack.map(|s| (content.object(s.object).glyph, view.lore().fg(s)));
             // A chest takes its band's colour, and keeps its glyph over a known trap.
             let chest = view.chest_at(p);
@@ -648,6 +644,14 @@ fn draw_map(
             if below.is_some() {
                 grid.console.set_blur(sx, sy, storey);
                 continue;
+            }
+            // A thing on glowing terrain hides its glyph: it glows if it glows itself.
+            if key.glow
+                && let CellView::Visible(t) = seen
+            {
+                let glow =
+                    top_stack.map_or(content.terrain(t).glow, |s| content.object(s.object).glow);
+                grid.console.set_glow(sx, sy, effects::byte(glow));
             }
             if key.light_fx
                 && let CellView::Visible(t) = seen
@@ -694,7 +698,7 @@ fn draw_map(
 /// stairs.
 fn gives_way(
     view: &PerceptionView<'_>,
-    key: &MapKey,
+    held: &held::Held,
     over: impl Iterator<Item = Pos>,
     standing: impl Iterator<Item = Pos>,
 ) -> Vec<Pos> {
@@ -705,7 +709,7 @@ fn gives_way(
         CellView::Unknown => false,
     };
     let bare = |&p: &Pos| {
-        top_at(view, key, p).is_none()
+        held.top(view, p).is_none()
             && view.trap(p).is_none()
             && view.chest_at(p).is_none()
             && !stairs(p)
@@ -770,32 +774,6 @@ fn place_creature_shadows(
 /// The terrain `fire` (`MapKey::fire`, sorted) draws the cell at `p` as, if any.
 fn shown_terrain(fire: &[(Pos, TerrainId)], p: Pos) -> Option<TerrainId> {
     (fire.binary_search_by_key(&p, |&(q, _)| q).ok()).map(|i| fire[i].1)
-}
-
-/// The top object the map draws at `p`, if any.
-fn top_at<'a>(view: &PerceptionView<'a>, key: &MapKey, p: Pos) -> Option<&'a Stack> {
-    let pile = match view.objects(p) {
-        [top, rest @ ..] if top.count == 1 && key.arriving.contains(&(p, top.object)) => rest,
-        pile => pile,
-    };
-    shown_top(pile, p, &key.left)
-}
-
-/// The top of `pile` at `p` as the map draws it: one stack of each object `left` names at `p`
-/// is not drawn yet (what a death left before its blow lands), whatever else lies there is.
-fn shown_top<'a>(pile: &'a [Stack], p: Pos, left: &[(Pos, ObjectId)]) -> Option<&'a Stack> {
-    let mut skip: Vec<ObjectId> = (left.iter())
-        .filter(|(q, _)| *q == p)
-        .map(|e| e.1)
-        .collect();
-    pile.iter()
-        .find(|s| match skip.iter().position(|o| *o == s.object) {
-            Some(i) => {
-                skip.swap_remove(i);
-                false
-            }
-            None => true,
-        })
 }
 
 /// What the map draws one cell from ([`compose`]): a cell here, or the ground far below an air
@@ -948,8 +926,8 @@ fn draw_messages(
         let view = game.world.perception();
         let line = aim.line(&view);
         let mut about = look::describe(&view, aim.at, blood);
-        if let Some(status) = line.status() {
-            about = format!("{about} {status}");
+        if let Some(refusal) = line.refusal {
+            about = format!("{about} {}", refusal.text());
         }
         console.print_clipped(1, 0, &about, TEXT);
         let missile = match aim.kind {
@@ -1367,14 +1345,9 @@ mod tests {
     /// The map's key for a level drawn whole from its corner, with nothing in motion.
     fn key(w: i32, h: i32) -> MapKey {
         MapKey {
-            level_origin: IVec2::ZERO,
             area: Rect2 { x: 0, y: 0, w, h },
-            arriving: Vec::new(),
-            left: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
-            haze: false,
-            held: Vec::new(),
+            glow: true,
+            ..MapKey::default()
         }
     }
 
@@ -2042,26 +2015,6 @@ mod tests {
         assert_eq!(grid.console.get(5, 1).map(|c| c.ch), Some(' '));
     }
 
-    /// What a death left is not drawn before its blow lands, one stack per entry and only on
-    /// its own cell: the pile's other stacks, the same object's older stack included, are.
-    #[test]
-    fn what_a_death_left_is_held_back_and_nothing_else() {
-        let (corpse, dagger) = (ObjectId(7), ObjectId(2));
-        let at = Pos::new(5, 6);
-        let pile = [Stack::one(corpse), Stack::one(dagger), Stack::one(corpse)];
-        let top = |left: &[(Pos, ObjectId)]| shown_top(&pile, at, left).map(|s| s.object);
-        assert_eq!(top(&[]), Some(corpse));
-        assert_eq!(top(&[(at, corpse)]), Some(dagger));
-        assert_eq!(top(&[(at, corpse), (at, dagger)]), Some(corpse));
-        let all = [(at, corpse), (at, dagger), (at, corpse)];
-        assert_eq!(top(&all), None);
-        assert_eq!(
-            top(&[(Pos::new(4, 6), corpse)]),
-            Some(corpse),
-            "another cell's"
-        );
-    }
-
     /// Under a creature every glyph is hidden; under a slide, a dying glyph, or the aiming path only
     /// bare terrain's, a pile held back being none: stairs, a chest, and an object show. Once
     /// nothing is over a cell, its glyph is back without a new draw.
@@ -2094,17 +2047,14 @@ mod tests {
         draw_map(&mut grid, (&view, &LOOKS), &anims, &key(8, 3), true, false);
         let drawn = grid.console.cells().to_vec();
         let over = [pile, bare, stairs, chest];
-        let held = MapKey {
-            left: vec![(pile, dagger)],
-            ..key(8, 3)
-        };
-        for (key, over, want) in [
-            (&key(8, 3), &over[..], vec![bare, player]),
-            (&held, &over[..], vec![pile, bare, player]),
-            (&key(8, 3), &[][..], vec![player]),
+        for (things, over, want) in [
+            (vec![], &over[..], vec![bare, player]),
+            (vec![(pile, dagger)], &over[..], vec![pile, bare, player]),
+            (vec![], &[][..], vec![player]),
         ] {
+            grid.held.things = things;
             let standing = view.actors().iter().map(|a| a.pos);
-            grid.hide(gives_way(&view, key, over.iter().copied(), standing));
+            grid.hide(gives_way(&view, &grid.held, over.iter().copied(), standing));
             let blank = (1..7).map(|x| Pos::new(x, 1));
             let blank: Vec<Pos> = (blank.zip(&drawn[9..]))
                 .filter(|(p, cell)| grid.console.get(p.x, p.y) != **cell)

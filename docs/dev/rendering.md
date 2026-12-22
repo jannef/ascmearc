@@ -184,8 +184,8 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
 - **The flinch** and **a death that morphs** (`ui/flinch.rs`, `ui/dying.rs`; the morph on the
   owner's word, #2271): from the moment the blow lands on screen (`ui/moments.rs`); behind
   `motion`.
-- **What a spell changes** (`ui/held.rs`): the cells, the creatures, and their light stay as the
-  last turn drew them until it strikes (`ui/moments.rs`); behind `motion`.
+- **What a spell or a death changes** (`ui/held.rs`): the cells, the creatures, and their light
+  stay as the last turn drew them until it strikes (`ui/moments.rs`); behind `motion`.
 - **Glow and heat haze**: overbright light alone never blooms; only glowing glyphs do. None over
   a cell out of sight (`client.md` "The LOS mask").
 - **Air that glows** (`ui/air_glow.rs`, `data/looks/air_glow.toml`): only what is airborne; a wall

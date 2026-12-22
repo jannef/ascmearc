@@ -177,8 +177,9 @@ impl World {
             self.say(msg::magic::TOO_LITTLE_MANA);
             return Spent::Nothing;
         }
-        let Some(target) = self.cast_aim(def, target, &format!("use:{name}")) else {
-            return Spent::Nothing;
+        let target = match cast_aim(def, target, &format!("use:{name}")) {
+            Ok(target) => target,
+            Err(why) => return self.refuse(why),
         };
         let me = self.state.player();
         let cast = Cast::settle(
@@ -215,30 +216,6 @@ impl World {
         }
     }
 
-    /// Where a cast of `def` goes: `Some(None)` for a spell on oneself, `Some(target)` for an
-    /// aimed one given its cell, or one on a stack given its stack; `None` (said, with `usage`
-    /// the action text that would name one) for one without what it asks.
-    fn cast_aim(
-        &mut self,
-        def: &SpellData,
-        target: Option<ReadTarget>,
-        usage: &str,
-    ) -> Option<Option<ReadTarget>> {
-        match (def.aims_item(), def.aimed(), target) {
-            (true, _, Some(ReadTarget::Item(on))) => Some(Some(ReadTarget::Item(on))),
-            (true, _, _) => {
-                self.say(Msg::new(msg::magic::CAST_IT_ON_WHAT).role("usage", Arg::id(usage)));
-                None
-            }
-            (false, true, Some(ReadTarget::Cell(at))) => Some(Some(ReadTarget::Cell(at))),
-            (false, true, _) => {
-                self.say(Msg::new(msg::magic::CAST_IT_WHERE).role("usage", Arg::id(usage)));
-                None
-            }
-            (false, false, _) => Some(None),
-        }
-    }
-
     /// The player reads the scroll in inventory stack `item`, which casts `spell` at its own
     /// `rungs`: the cast path's, but paid by the scroll, not mana,
     /// and never refused for what the player knows or holds. Whether it went off (`false`: the
@@ -253,8 +230,12 @@ impl World {
         let content = self.content.clone();
         let def = content.spell(spell);
         let usage = format!("read:{}", position_text(item));
-        let Some(target) = self.cast_aim(def, target, &usage) else {
-            return false;
+        let target = match cast_aim(def, target, &usage) {
+            Ok(target) => target,
+            Err(why) => {
+                self.say(why);
+                return false;
+            }
         };
         let pay = Pay::Scroll(item, rungs);
         let cast = Cast::settle(self.state.player(), &content, (spell, def), pay);
@@ -336,10 +317,11 @@ impl World {
     }
 
     /// Pays for `cast` as nothing refuses it any more: the caster's mana, then its Spellcraft
-    /// check (`miscast.rs`), or the scroll read (used up, unless Scroll savant keeps it, and
-    /// said as read). Whether it goes off: a cast that fizzles does not, nor a scroll the reader
-    /// fails to make out (`decipher.rs`), and the caller ends the cast there, its time spent and
-    /// nothing else.
+    /// check (`miscast.rs`), or the scroll read (used up, unless Scroll savant keeps it, said
+    /// as read, and its type learned), or the wand's charge; what came of the check and the
+    /// reading is kept on the cast. Whether it goes off: a cast that fizzles does not, nor a
+    /// scroll the reader fails to make out (`decipher.rs`), and the caller ends the cast there,
+    /// its time spent and nothing else.
     #[must_use]
     pub(in crate::world) fn pay_cast(&mut self, cast: &Cast<'_>) -> bool {
         match cast.pay {
@@ -356,13 +338,13 @@ impl World {
             }
             Pay::Scroll(item, _) => {
                 let spell = self.content.spell_id(&cast.def.id);
-                if !self.deciphers(spell, Some(cast.def.difficulty)) {
+                if !self.make_out_scroll(spell, Some(cast.def.difficulty)) {
                     return false;
                 }
                 let Some((scroll, kept)) = self.use_up(item) else {
-                    return true;
+                    return false;
                 };
-                self.say_read(&scroll);
+                self.learn_by_use(&scroll, msg::magic::READ_THE);
                 cast.read.set(Some((scroll.object, kept)));
             }
             Pay::Wand(item, _) => self.use_charge(item),
@@ -394,7 +376,7 @@ impl World {
     /// the strongest creature struck at, and `landed` (a harm done, a hex taken, a heal given,
     /// a buff or a cure or a utility's work done) makes it a success. The one place every kind
     /// reports a landing.
-    pub(in crate::world) fn spell_landed(&mut self, cast: &Cast<'_>, other: ActorId, landed: bool) {
+    pub(in crate::world) fn spell_landed(&self, cast: &Cast<'_>, other: ActorId, landed: bool) {
         let mut outcome = cast.outcome.get();
         let level = self.level_of(other);
         outcome.level = Some(outcome.level.map_or(level, |l| l.max(level)));
@@ -911,18 +893,7 @@ impl World {
             .map(|&(id, _)| id)
             .collect();
         // A spell type's rule falls on those it harmed: not one that resisted it all.
-        let harmed: Vec<ActorId> = (made.iter())
-            .filter_map(|e| match *e {
-                Event::Attacked {
-                    attacker,
-                    target,
-                    kind: AttackKind::Spell,
-                    strike: Some(Strike::Hit { .. }),
-                    ..
-                } if attacker == by => Some(target),
-                _ => None,
-            })
-            .collect();
+        let harmed = harmed_by(by, &made);
         self.say_spell(fight::Words::of_spell(def, &self.content), made, events);
         // Its own status at the cast's degrees (its ladder's, Flay's), else its base.
         let degrees = |base: u16| cast.and_then(|c| c.degrees).unwrap_or(base);
@@ -973,19 +944,8 @@ impl World {
             (vec![at], Some(at))
         } else {
             let line = self.bolt_line(here, at, reach);
-            // A seeking one flies past everyone short of the cell aimed at; if a wall or its
-            // reach stops it short of that cell, it passes everyone and strikes no one.
-            let from = match def.seeking {
-                true => line.iter().position(|&p| p == at).unwrap_or(line.len()),
-                false => 0,
-            };
-            let end = (line.iter().enumerate().skip(from))
-                .find(|&(_, &p)| self.state.actor_at(&level, p).is_some())
-                .map(|(i, _)| i);
-            match end {
-                Some(i) => (line[..=i].to_vec(), Some(line[i])),
-                None => (line, None),
-            }
+            let stands = |p| self.state.actor_at(&level, p).is_some();
+            flight(line, def.seeking.then_some(at), stands)
         };
         // A touch flashes on the one it touches; a flight along its way (`flash.rs`).
         self.flash(def.damage_type, here, &path);
@@ -1367,4 +1327,58 @@ impl<'c> Cast<'c> {
             checked: Cell::new(None),
         }
     }
+}
+
+/// Where a cast of `def` goes: `None` for a spell on oneself, else the `target` it was given: a
+/// cell for an aimed one, a stack for one on a stack. For one without what it asks, why not
+/// (`usage`: the action text that would name one).
+fn cast_aim(
+    def: &SpellData,
+    target: Option<ReadTarget>,
+    usage: &str,
+) -> Result<Option<ReadTarget>, Msg> {
+    let asks = match (def.aims_item(), def.aimed(), target) {
+        (true, _, Some(ReadTarget::Item(_))) => return Ok(target),
+        (false, true, Some(ReadTarget::Cell(_))) => return Ok(target),
+        (false, false, _) => return Ok(None),
+        (true, _, _) => msg::magic::CAST_IT_ON_WHAT,
+        (false, true, _) => msg::magic::CAST_IT_WHERE,
+    };
+    Err(Msg::new(asks).role("usage", Arg::id(usage)))
+}
+
+/// Whom `by`'s spell harmed, by its events `made`, in the order struck: not one it missed, nor
+/// one that resisted or soaked it all.
+pub(in crate::world) fn harmed_by(by: ActorId, made: &[Event]) -> Vec<ActorId> {
+    (made.iter())
+        .filter_map(|e| match *e {
+            Event::Attacked {
+                attacker,
+                target,
+                kind: AttackKind::Spell,
+                strike: Some(Strike::Hit { .. }),
+                ..
+            } if attacker == by => Some(target),
+            _ => None,
+        })
+        .collect()
+}
+
+/// How far a bolt flies along `line`, and the cell of the one it strikes: the first where
+/// someone `stands`. A `seeking` one flies past everyone short of the cell it was aimed at; if
+/// `line` ends short of that cell, it passes everyone and strikes no one.
+pub(super) fn flight(
+    mut line: Vec<Pos>,
+    seeking: Option<Pos>,
+    stands: impl Fn(Pos) -> bool,
+) -> (Vec<Pos>, Option<Pos>) {
+    let from = seeking.map_or(0, |at| {
+        line.iter().position(|&p| p == at).unwrap_or(line.len())
+    });
+    let struck = (from..line.len()).find(|&i| stands(line[i]));
+    let end = struck.map(|i| line[i]);
+    if let Some(i) = struck {
+        line.truncate(i + 1);
+    }
+    (line, end)
 }

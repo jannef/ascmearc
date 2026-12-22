@@ -6,12 +6,12 @@ wiki's. Magic's side of a fight (the cast path, mana, resources) is `magic.md`.
 
 ## Chokepoints
 
-- `World::attack_with`: every attack with a profile, the player's and a creature's, melee or
-  missile (a missile's through `World::missile_hits`): the event, the noise, the damage. A
-  creature's spells are real casts; an intent with no profile is left only for an attack
+- `World::resolve`: one blow, every attack with a profile, the player's and a creature's
+  (a missile's through `World::missile_hits`). Surprise, the sneak attack, the marks, the
+  triggers, the resources' builds, the blood, and `World::provoke` all hook in here, each once.
+  Its `Made` names the hand that struck: a power or a harm asks that, never the item's kind.
+  A creature's spells are real casts; an intent with no profile is left only for an attack
   with none.
-- `World::resolve`: one blow. Surprise, the sneak attack, the marks, the triggers, the
-  resources' builds, the blood, and `World::provoke` all hook in here, each once.
 - `World::hurt`: **the one way hit points go down**. Every source passes a `Harm`, which says
   what a death by it is put down to. The shield is read in it after Immune to pain and
   before everything else, for every `Harm`.

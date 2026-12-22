@@ -78,9 +78,9 @@ each said in a comment; none runs every turn.
 
 - As the anchor moves, every chunk loaded outside the 5 × 5 is stored and every stored one
   inside is loaded back, in world-coordinate order. A level left is stored whole.
-- Storing is the stamp in reverse (`LevelState::store`, one destructure): a chunk keeps its
-  terrain as its differences from its **base**, the terrain its generator makes (so the
-  generator's version must match, `mapgen.md`), and drops its ice.
+- Storing and stamping move a chunk's layers one way (`LevelState::take_layers`, `put_layers`):
+  a chunk keeps its terrain as its differences from its **base**, the terrain its generator makes
+  (so the generator's version must match, `mapgen.md`), and drops its ice.
 - The cache of bases is the `World`'s, not state: a run with the cache and one without hash the
   same, and a chunk stored and loaded back is the chunk it was.
 

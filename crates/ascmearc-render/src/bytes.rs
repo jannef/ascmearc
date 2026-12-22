@@ -6,9 +6,9 @@
 
 use ascmearc_engine::{
     BURN_LOOKS, BurnLook, BurnMode, BurnParams, ConsoleParams, EmitterRow, Falloff,
-    FreeGlyphParams, Frost, GlowParams, GlowVertex, GlyphInstance, GlyphLook, GridAnim, GridAnims,
-    KindRow, LightMode, LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, Tint,
-    Warp,
+    FreeGlyphParams, Frost, GlowInstance, GlowParams, GlyphInstance, GlyphLook, GridAnim,
+    GridAnims, KindRow, LightMode, LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw,
+    ParticleParams, Tint, Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -350,8 +350,8 @@ pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
         .end(16)
 }
 
-/// `GlowParams` in `glow.wgsl`; `top` is the renderer's own (1: the pass over the free glyphs).
-pub(super) fn glow(p: &GlowParams, top: u32) -> Packed {
+/// `GlowParams` in `glow.wgsl`.
+pub(super) fn glow(p: &GlowParams) -> Packed {
     Block::default()
         .vec2("clip_min", p.clip_min)
         .vec2("clip_max", p.clip_max)
@@ -362,7 +362,6 @@ pub(super) fn glow(p: &GlowParams, top: u32) -> Packed {
         .u32("columns", p.columns)
         .f32("glyph_square", p.glyph_square)
         .f32("bloom", p.bloom)
-        .u32("top", top)
         .f32("time", p.time)
         .f32("motion", p.motion)
         .end(8)
@@ -578,8 +577,8 @@ pub(super) fn glyph_looks(rows: &[GlyphLook]) -> Vec<u8> {
     rows.iter().flat_map(|l| glyph_look(l).bytes).collect()
 }
 
-/// Bytes of one [`GlowVertex`] in the glow's vertex buffer.
-pub(super) const GLOW_VERTEX: usize = 52;
+/// Bytes of one [`GlowInstance`] in the glow's instance buffer.
+pub(super) const GLOW_INSTANCE: usize = 44;
 
 fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
     values
@@ -647,26 +646,16 @@ fn glyph_instance(g: &GlyphInstance) -> [u8; GLYPH_INSTANCE] {
     bytes
 }
 
-/// The glow's vertices: position, local, cell, colour, and glyph.
-pub(super) fn glow_vertices(vertices: &[GlowVertex]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(vertices.len() * GLOW_VERTEX);
-    for v in vertices {
-        floats(&mut bytes, &v.position);
-        floats(&mut bytes, &v.local);
-        floats(&mut bytes, &v.cell);
-        floats(&mut bytes, &v.color);
-        floats(&mut bytes, &[v.glyph]);
+/// The glows, one instance each: centre, cell, colour, and glyph.
+pub(super) fn glow_instances(glows: &[GlowInstance]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(glows.len() * GLOW_INSTANCE);
+    for g in glows {
+        floats(&mut bytes, &g.center);
+        floats(&mut bytes, &g.cell);
+        floats(&mut bytes, &g.color);
+        bytes.extend_from_slice(&g.glyph.to_ne_bytes());
     }
     bytes
-}
-
-/// The indices of `quads` glow quads: each the triangles `0 1 2` and `0 2 3` of its four
-/// corners (`frontend/quads.rs`).
-pub(super) fn quad_indices(quads: u32) -> Vec<u8> {
-    (0..quads)
-        .flat_map(|quad| [0, 1, 2, 0, 2, 3].map(|corner| quad * 4 + corner))
-        .flat_map(u32::to_ne_bytes)
-        .collect()
 }
 
 #[cfg(test)]
@@ -680,8 +669,8 @@ mod tests {
             3 * GLYPH_INSTANCE
         );
         assert_eq!(
-            glow_vertices(&[GlowVertex::default(); 3]).len(),
-            3 * GLOW_VERTEX
+            glow_instances(&[GlowInstance::default(); 3]).len(),
+            3 * GLOW_INSTANCE
         );
         assert_eq!(
             glyph_looks(&[GlyphLook::default(); 3]).len(),
@@ -736,17 +725,6 @@ mod tests {
         assert_eq!(emitters(&[EmitterRow::default(); 3]).len(), 3 * EMITTER_ROW);
         let draws = particle_draws(&[ParticleDraw::default(); 3], 0, 0);
         assert_eq!(draws.len(), 3 * DRAW_ROW);
-    }
-
-    #[test]
-    fn a_quad_is_two_triangles() {
-        let indices: Vec<u32> = quad_indices(2)
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|b| u32::from_ne_bytes(*b))
-            .collect();
-        assert_eq!(indices, [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
     }
 
     /// A vector of two starts on a multiple of 8 bytes: `level_origin` follows three scalars.

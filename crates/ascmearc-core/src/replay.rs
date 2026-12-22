@@ -17,8 +17,8 @@
 //! ([`default_name`](crate::character::default_name)), so replays recorded before names
 //! existed still load. `mods` lists the content mods the run was played with (`{ "id":
 //! "pride_month", "version": "1.0.0" }` each, in order), left out without any: a replay plays
-//! only on content with the same mods ([`Replay::check_mods`]). Text mods are never listed and
-//! never checked.
+//! only on content with the same mods ([`Replay::check_mods`]). Mods of presentation
+//! alone (`content/mods.rs`) are never listed and never checked.
 //!
 //! `campaigns` (the campaigns the recording build's content held, the `showcase` test world among
 //! them in a developer build) and `content` (its [`Content::fingerprint_for`] of the run's
@@ -108,7 +108,7 @@ pub struct Replay {
     /// chose; [`World::start_run`]); left out when false, so replays from before kits load.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub kit: bool,
-    /// The content mods laid over the content, in order (text mods never); left
+    /// The content mods laid over the content, in order (mods of presentation alone never); left
     /// out without any.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mods: Vec<ModStamp>,

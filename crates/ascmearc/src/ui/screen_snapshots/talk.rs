@@ -75,6 +75,20 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
+    // The arrival's line, read already and longer than a row: it wraps.
+    message_line_older: Case {
+        name: "message-line-older",
+        scenario: "ascmearc",
+        actions: "wait",
+        ..BASE
+    },
+    message_line_older_fi: Case {
+        name: "message-line-older-fi",
+        scenario: "ascmearc",
+        actions: "wait",
+        lang: Some("fi"),
+        ..BASE
+    },
     // The same in Finnish: a quest's topic is named by its key, as the others are.
     dialogue_guild_fi: Case {
         name: "dialogue-guild-fi",

@@ -31,7 +31,7 @@ use super::spell::burst_cells;
 use crate::action::{Breach, Event};
 use crate::content::{ActionKind, Content, Rod, RodDoes, RodEffect, RodShape};
 use crate::geom::Pos;
-use crate::lang::{Msg, Phrase};
+use crate::lang::Msg;
 use crate::msg;
 use crate::talent::ManaPrice;
 use crate::world::combat::fight;
@@ -118,7 +118,9 @@ impl World {
             self.say(msg::magic::NO_MANA_FOR_ROD);
             return Spent::Nothing;
         }
-        self.say_rod(item);
+        if let Some(used) = self.state.player().inventory.get(item).cloned() {
+            self.learn_by_use(&used, msg::magic::ZAP);
+        }
         match effect.does {
             RodDoes::Dig { power } => self.rod_dig(effect, (here, at, reach), power, events),
             RodDoes::Teleport => self.rod_teleport(effect, (here, at, reach), events),
@@ -135,20 +137,6 @@ impl World {
             }
         }
         Spent::Turn(self.price_of(player, ActionKind::Cast))
-    }
-
-    /// Says the rod in inventory stack `item` was used: "You zap the bone rod." A rod type used
-    /// for the first time is identified: "It is a rod of digging."
-    fn say_rod(&mut self, item: usize) {
-        let Some(rod) = self.state.player().inventory.get(item).cloned() else {
-            return;
-        };
-        let title = self.lore().title_phrase(&rod);
-        self.say(Msg::new(msg::magic::ZAP).role("what", title));
-        if self.learn_scroll(rod.object) {
-            let what = Phrase::id(format!("object:{}", self.content.object(rod.object).id));
-            self.say(Msg::new(msg::magic::IT_IS).role("what", what.count(1)));
-        }
     }
 
     /// A digging effect's line from `from` toward `at`, `reach` cells: every wall on it that
