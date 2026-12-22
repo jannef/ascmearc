@@ -17,9 +17,9 @@
 // Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze distorts glyphs over
 // hot cells by shifting where their coverage is read. The glow comes from a per-cell byte next to
 // the animation data, the haze from the solid field; both are off on the UI console and with
-// reduced effects, and on a map cell out of sight (the LOS mask, `sight.wgsl`). The depth blur softens a glyph seen far below (a tower's
-// window view, one step per storey) and pulls it toward its background; it is off with haze (the
-// `distortion` switch).
+// reduced effects, and on a map cell out of sight (the LOS mask, `sight.wgsl`). The depth blur
+// softens a glyph seen far below (a tower's window view, one step per storey) and pulls it toward
+// its background; it is off with haze (the `distortion` switch).
 //
 // Cells nothing was drawn into are transparent (background alpha 0), so layers below show through.
 //

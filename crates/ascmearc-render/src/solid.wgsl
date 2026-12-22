@@ -108,11 +108,12 @@ fn haze_over(home: vec2<i32>) -> f32 {
     return haze;
 }
 
-// The air on a cell (red) and the heat haze over it (green), a texel a cell. The air: its own, or on a cell in sight the densest a terrain about it
-// gives, which thins evenly with the way there to none one cell past its reach: the shortest way
-// through cells air passes, a step 1 straight and √2 diagonal, never between two shut cells that
-// meet at a corner. A way within the reach takes at most `MOST_REACH` steps, so as many rounds
-// of relaxing every step find it; the air comes from a shut cell, but never passes one.
+// The air on a cell (red) and the heat haze over it (green), a texel a cell. The air: its own, or
+// on a cell in sight the densest a terrain about it gives, which thins evenly with the way there to
+// none one cell past its reach: the shortest way through cells air passes, a step 1 straight and √2
+// diagonal, never between two shut cells that meet at a corner. A way within the reach takes at
+// most `MOST_REACH` steps, so as many rounds of relaxing every step find it; the air comes from a
+// shut cell, but never passes one.
 @fragment
 fn spread(in: VertexOutput) -> @location(0) vec4<f32> {
     let home = vec2<i32>(floor(in.position.xy));
