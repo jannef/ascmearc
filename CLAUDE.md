@@ -29,7 +29,6 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Web build | `cargo xtask web` (without the test world; "Releases, web build, logs") |
 | Release configuration | `cargo build -p ascmearc-app -p ascmearc-cli` (the plain build: the test world, the `showcase` feature, is opt-in) |
 | The app icon's files | `cargo xtask icon` (into `target/icon/`: read `sheet.png` after changing `assets/icon.toml`; `cargo xtask mac-app` for the macOS bundle; `crates/ascmearc-icon/src/lib.rs`) |
-| Regenerate the vast level | `cargo xtask gen-vast` (deterministic, never hand-edit; `--check` after touching `xtask/src/vast.rs`) |
 | Check the docs' code paths | `cargo xtask docs-check` |
 | No conflict markers or backup files | `cargo xtask hygiene` |
 | Check the language files | `cargo xtask lang` (`--stamp CODE` writes the `of` hashes; `--forms fi [WORD...]` prints Finnish forms for review, `--suggest fi <kotus.xml>` Kotus classes; `docs/dev/localization.md`) |
@@ -179,7 +178,7 @@ A successful compile does not verify anything visual. Before opening a PR:
   `Closes #N`. CI must be green before a squash merge into `main`.
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, rustdoc, test, orphan
   snapshots; on a PR, clippy, rustdoc, and tests only for the crates it changes and their dependents:
-  `docs/dev/merging.md` "CI on a pull request"); Linux (gen-vast `--check`, docs-check, hygiene, lang, music `--check`, wiki `--check-links`, smoke, the window smoke test; the job keeps "golden" in its name, a required check's, though CI runs no goldens); wasm32;
+  `docs/dev/merging.md` "CI on a pull request"); Linux (docs-check, hygiene, lang, music `--check`, wiki `--check-links`, smoke, the window smoke test; the job keeps "golden" in its name, a required check's, though CI runs no goldens); wasm32;
   the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
   then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).

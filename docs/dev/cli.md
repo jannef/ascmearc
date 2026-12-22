@@ -40,7 +40,6 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   `target/xtask/window-smoke/`.
 - `engine-web` builds the engine's `web-host` example for wasm32 into `target/engine-web/`;
   `engine-web-smoke <chrome>` drives it in headless Chromium (`client.md` "The engine's web host").
-- `gen-vast [--check]`: writes `assets/campaigns/showcase/levels/vast.toml`; never hand-edit it.
 - `lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--mod DIR]`: checks each language
   and each mod's `lang/` against English; `--forms fi`, `--suggest fi <KOTUS_XML>` are the
   translator's tools (`localization.md`).
