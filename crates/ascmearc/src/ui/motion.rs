@@ -242,15 +242,9 @@ impl Motion {
         self.camera.map_or(Vec2::ZERO, |c| c.at(time))
     }
 
-    /// Cells whose terrain glyph a creature covers: where creatures stand, and the cells running
-    /// slides started from or pass through.
-    pub fn occupied(&self, standing: impl IntoIterator<Item = Pos>) -> Vec<Pos> {
-        let mut cells: Vec<Pos> = standing.into_iter().collect();
-        let passed = self.slides.iter().flat_map(|s| &s.path[..s.steps()]);
-        cells.extend(passed.copied());
-        cells.sort();
-        cells.dedup();
-        cells
+    /// The cells running slides started from or pass through.
+    pub fn passed(&self) -> impl Iterator<Item = Pos> {
+        (self.slides.iter()).flat_map(|s| s.path[..s.steps()].iter().copied())
     }
 
     /// Completes all running motion instantly.
@@ -412,10 +406,7 @@ mod tests {
         // Another creature, or a stale slide whose target no longer matches, is not moved.
         assert_eq!(motion.actor_pos(ActorId(9), to, 1.0), Vec2::new(5.0, 4.0));
         assert_eq!(motion.actor_pos(actor, from, 1.0), Vec2::new(4.0, 4.0));
-        assert_eq!(
-            motion.occupied([to, Pos::new(1, 1)]),
-            vec![Pos::new(1, 1), from, to]
-        );
+        assert_eq!(motion.passed().collect::<Vec<_>>(), [from]);
     }
 
     #[test]
@@ -467,9 +458,9 @@ mod tests {
         let done = 1.0 + SLIDE_SECONDS * 2f32.sqrt();
         assert!(!motion.slides[1].is_done(done - 0.001) && motion.slides[1].is_done(done));
         assert_eq!(motion.actor_pos(quick, to, done), Vec2::new(7.0, 6.0));
-        // The cells it started from and passed through are covered while it slides.
-        let covered = motion.occupied([]);
-        assert!(covered.contains(&Pos::new(5, 5)) && covered.contains(&Pos::new(6, 5)));
+        // It passes the cells it started from and went through.
+        let passed: Vec<Pos> = motion.passed().collect();
+        assert!(passed.contains(&Pos::new(5, 5)) && passed.contains(&Pos::new(6, 5)));
 
         // After a level change only later steps slide.
         let changed = Event::LevelChanged {

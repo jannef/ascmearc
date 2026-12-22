@@ -15,7 +15,7 @@ struct DrawFacts {
     // The glyph's and the background's sRGB colour, and their alpha.
     fg: u32,
     bg: u32,
-    // The animation table's entry plus one (0 still), its phase, and the glow.
+    // The animation table's entry plus one (0 still), its phase, the glow, and `HIDDEN`.
     anim: u32,
     // The snow's depth and what it does to the glyph, then the glyph's and the background's
     // noise profile plus one, the glyph's with `PETALS`.
@@ -90,6 +90,9 @@ const FLOW_SHIFT: u32 = 16u;
 const BLUR_SHIFT: u32 = 24u;
 const PHASE_SHIFT: u32 = 8u;
 const GLOW_SHIFT: u32 = 16u;
+const HIDDEN_SHIFT: u32 = 24u;
+// The glyph is not drawn (`HIDDEN` in the engine's `layers.rs`).
+const HIDDEN: u32 = 1u;
 const SNOW_MODE_SHIFT: u32 = 8u;
 const GLYPH_NOISE_SHIFT: u32 = 16u;
 const BG_NOISE_SHIFT: u32 = 24u;
@@ -142,11 +145,18 @@ fn draw_cell(c: vec2<i32>) -> DrawFacts {
     return draw_facts.cells[i];
 }
 
-// The atlas slot, running water's flow byte (`flow_byte` in water.rs), and the depth blur's
-// steps.
+// The atlas slot of the glyph as it is drawn (a hidden one's is slot 0, the blank), and of the
+// one that stands there, hidden or not.
 fn cell_slot(d: DrawFacts) -> u32 {
+    let hidden = ((d.anim >> HIDDEN_SHIFT) & HIDDEN) != 0u;
+    return select(standing_slot(d), 0u, hidden);
+}
+
+fn standing_slot(d: DrawFacts) -> u32 {
     return d.glyph & SLOT_BITS;
 }
+
+// Running water's flow byte (`flow_byte` in water.rs), and the depth blur's steps.
 
 fn cell_flow(d: DrawFacts) -> u32 {
     return (d.glyph >> FLOW_SHIFT) & BYTE;

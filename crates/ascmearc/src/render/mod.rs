@@ -445,9 +445,14 @@ fn pack_cells(
         }
         anims.extend_from_slice(&[anim.entry, anim.phase, glow, 0]);
     }
+    // A hidden glyph keeps its slot, for its shadow, but is still and matte.
+    for &i in console.hidden() {
+        anims[4 * i] = 0;
+        anims[4 * i + 3] = frontend::HIDDEN;
+    }
     // The cells whose thing shines (`Console::set_shine`), for the painted highlights.
     let shiny = (console.shine().iter().enumerate())
-        .filter(|(_, s)| s[0] > 0)
+        .filter(|(i, s)| s[0] > 0 && console.hidden().binary_search(i).is_err())
         .map(|(i, s)| {
             [
                 (i % cols) as u16,

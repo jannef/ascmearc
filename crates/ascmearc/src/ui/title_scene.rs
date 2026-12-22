@@ -166,6 +166,7 @@ pub(super) fn present(
         grid.level_origin = IVec2::ZERO;
         grid.clip = Rect::from_corners(Vec2::ZERO, window);
         grid.free_terrain.clear();
+        grid.hide(Vec::new());
         grid.console.resize(size.x, size.y);
         // White cells: the wash is the light on them, which the shader eases from cell to cell.
         let blank = Cell {

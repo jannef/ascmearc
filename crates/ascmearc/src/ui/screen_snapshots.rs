@@ -237,19 +237,14 @@ fn check_map(case: &Case, size: [u32; 2], content: Arc<Content>) -> App {
 /// glyphs, drawn over the grid, not in it).
 fn map_text(app: &App) -> String {
     let grid = app.client.map_grid();
-    let player = app.game().world.perception().viewer();
-    let cols = grid.console.cols() as usize;
-    let at = (
-        player.x - grid.level_origin.x,
-        player.y - grid.level_origin.y,
-    );
-    let lines: Vec<String> = (grid.console.cells().chunks(cols).enumerate())
-        .map(|(y, row)| {
-            let glyph = |(x, c): (usize, &Option<Cell>)| {
-                let here = (x as i32, y as i32) == at;
-                if here { '@' } else { c.map_or(' ', |c| c.ch) }
+    let at = grid.to_console(app.game().world.perception().viewer());
+    let lines: Vec<String> = (0..grid.console.rows() as i32)
+        .map(|y| {
+            let glyph = |x| match (x, y) == (at.x, at.y) {
+                true => '@',
+                false => grid.console.get(x, y).map_or(' ', |c| c.ch),
             };
-            let line: String = row.iter().enumerate().map(glyph).collect();
+            let line: String = (0..grid.console.cols() as i32).map(glyph).collect();
             line.trim_end().to_string()
         })
         .collect();

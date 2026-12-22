@@ -210,16 +210,12 @@ impl Dying {
             .collect()
     }
 
-    /// Where a dying glyph is still drawn at `time` (its morph or fade not done), sorted: the
-    /// map does not draw the bare terrain's glyph under it.
+    /// Where a dying glyph is still drawn at `time` (its morph or fade not done).
     pub(super) fn cells(&self, time: f32) -> Vec<Pos> {
-        let mut cells: Vec<Pos> = (self.fades.iter())
+        (self.fades.iter())
             .filter(|f| !f.is_done(time))
             .map(|f| f.at)
-            .collect();
-        cells.sort();
-        cells.dedup();
-        cells
+            .collect()
     }
 }
 

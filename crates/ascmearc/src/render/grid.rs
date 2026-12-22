@@ -25,6 +25,8 @@ pub struct MapGrid {
     pub clip: Rect,
     /// Visible terrain drawn on the free-glyph layer instead of the grid (it outgrows its cell).
     pub free_terrain: Vec<(Pos, TerrainId)>,
+    /// Where the terrain's glyph gives way to one over it ([`MapGrid::hide`]), sorted.
+    pub gives_way: Vec<Pos>,
     /// The solid cells of the grid and a margin as the player knows them, and the air on them,
     /// for the shader's shadowed corners and fog (`ui::draw_map`); `None` with both off.
     pub solid: Option<crate::frontend::Solid>,
@@ -58,6 +60,17 @@ impl MapGrid {
     /// Console coordinates of level position `p`.
     pub fn to_console(&self, p: Pos) -> IVec2 {
         IVec2::new(p.x, p.y) - self.level_origin
+    }
+
+    /// Hides the glyphs of the cells `gives_way` (sorted), and of the terrain the free-glyph
+    /// layer draws; every other glyph shows.
+    pub fn hide(&mut self, gives_way: Vec<Pos>) {
+        let hidden: Vec<IVec2> = (gives_way.iter())
+            .chain(self.free_terrain.iter().map(|(p, _)| p))
+            .map(|&p| self.to_console(p))
+            .collect();
+        self.console.hide(&hidden);
+        self.gives_way = gives_way;
     }
 }
 
