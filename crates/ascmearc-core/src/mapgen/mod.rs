@@ -426,7 +426,7 @@ impl<'a> Canvas<'a> {
     /// (`crate::ground::keep`).
     pub fn set(&mut self, p: Pos, t: TerrainId) {
         if let Some(&old) = self.terrain.get(p) {
-            let ground = (&mut self.ground, Some(self.pal.floor));
+            let ground = (&mut self.ground, || Some(self.pal.floor));
             crate::ground::keep(self.content, ground, p, (old, t));
         }
         self.terrain.set(p, t);
