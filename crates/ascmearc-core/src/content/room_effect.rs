@@ -169,7 +169,7 @@ struct RiseSpec {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rise {
     /// The faction (an id in `data/factions/`) the dead rise as, and that never rises
-    /// (checked once the factions load, [`RoomEffects::check_factions`]).
+    /// (checked as it is read, [`Ref`]).
     pub faction: String,
     /// How long after the death.
     pub after: Duration,
@@ -246,8 +246,8 @@ pub struct Swarm {
         deserialize_with = "super::table::Ref::<super::CreatureDef>::ids"
     )]
     pub kinds: Vec<super::CreatureId>,
-    /// Its sleepers are drawn this many dangers deeper than the floor's (0 to
-    /// [`MAX_DEN_DANGER`]).
+    /// Its sleepers are drawn this many dangers deeper than the floor's (the sum
+    /// at most [`super::danger::MAX_DANGER`]).
     #[serde(default)]
     pub danger: u8,
 }

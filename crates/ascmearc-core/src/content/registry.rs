@@ -2,7 +2,7 @@
 //! field, its load, and after `=>` its accessor), `table` (a [`Table`]: its field and, after
 //! `=>`, its accessors: `all` rows, `one` row, an `id` by name, the `ids` with their rows; a `do`
 //! step fills it), and `do`
-//! (a step of the load in plain code, between them). A [`Ref`](super::table::Ref) names only
+//! (a step of the load in plain code, between them). A [`Ref`] names only
 //! what is listed above its reader.
 
 use super::table::Rules;

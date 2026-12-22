@@ -16,7 +16,7 @@ use crate::world::turn::scratch::Long;
 use crate::world::{ActorId, Spent, World};
 
 /// The player's line of sight as a long action keeps it: for the terrain changes made so far
-/// ([`World::reshaped`]) and where they stand.
+/// ([`Counts::reshaped`](crate::world::turn::scratch::Counts::reshaped)) and where they stand.
 pub(super) type Sightline = ((u64, Pos), LineOfSight);
 
 impl World {
@@ -55,7 +55,8 @@ pub(in crate::world) enum Ended {
 pub(in crate::world) struct Keep {
     /// [`World::said`] as it began: a message logged since stops it.
     said: u64,
-    /// [`World::working`] as it began, given back after each stretch.
+    /// [`ActionState::working`](crate::world::turn::scratch::ActionState::working) as it began,
+    /// given back after each stretch.
     working: bool,
     /// The first turn of the last stretch: its messages are read with the end.
     last_stretch: u64,

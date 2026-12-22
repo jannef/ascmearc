@@ -17,7 +17,7 @@ sections your job needs before opening a PR.
 
 ## CI on a pull request
 
-On a pull request, `Linux (fmt, clippy, test)` runs clippy and the tests only for the crates the
+On a pull request, `Linux (fmt, clippy, test)` runs clippy, rustdoc, and the tests only for the crates the
 PR changes and every workspace crate that depends on them (`.github/scripts/affected-crates.sh`;
 CI's `What changed` job logs the set). `cargo fmt` stays workspace-wide; the orphan-snapshot
 check looks only under the crates tested.
@@ -26,7 +26,7 @@ check looks only under the crates tested.
   `.cargo/`, `.github/`, or `crates/workspace-hack/` runs everything.
 - `docs/dev/cli.md` counts as `ascmearc-core` (its tests read it), `wiki/` as `xtask` (the worked
   examples).
-- Other prose (`docs/`, `spec/`, `ops/`, Markdown at the root) runs no clippy or tests; any other
+- Other prose (`docs/`, `spec/`, `ops/`, Markdown at the root) runs none of them; any other
   file outside the crates (`assets/`, `mods/`, `tests/`, ...) runs everything.
 
 The other jobs, and some steps of `Linux (wiki, smoke, golden)`, run only when the PR touches

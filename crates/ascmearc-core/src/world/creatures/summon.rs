@@ -13,8 +13,8 @@
 //! the roll, or than `most` leaves room for: fewer come. The summoned take the summoning's
 //! `faction`, else the summoner's (a gate's fiends come `loosed`); a summoner set on
 //! another side than its type's (a gate the Pit's warden opened) brings them to that side
-//! instead. They remember who called them ([`crate::world::Actor::summoner`]); a kill of one pays its
-//! experience like any other. The action costs a `cast`.
+//! instead. They remember who called them ([`crate::world::turn::actor_rare::Rare::summoner`]); a
+//! kill of one pays its experience like any other. The action costs a `cast`.
 //!
 //! **Words**: the player who sees the summoner is told what it calls forth that they see
 //! ("The goblin wizard calls forth 2 goblins and a warg!", "something" for none); unseen, only

@@ -13,7 +13,7 @@
 //! - Only a melee blow: a thrown Gār is a spear.
 //!
 //! One read, at the end of [`World::resolve`]; the share is taken at its start
-//! ([`World::thrusting`]).
+//! ([`BlowState::thrusting`](crate::world::turn::scratch::BlowState::thrusting)).
 //!
 //! [`Power::Thrust`]: crate::content::Power::Thrust
 

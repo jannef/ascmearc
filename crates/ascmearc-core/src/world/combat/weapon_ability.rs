@@ -3,7 +3,7 @@
 //! rule and data, for every creature with the rank (`content/weapon_ability.rs` holds the data).
 //!
 //! **Who has one**: an actor whose rank in one of the ability's skills, as abilities read it
-//! ([`Actor::ability_rank`]: a weapon talent's ranks and Early mastery count), is at least the
+//! ([`Actor::ability_value`]: a weapon talent's ranks and Early mastery count), is at least the
 //! ability's. It *works* only through what the actor fights with: a triggered ability fires for
 //! the skill and style of the attack concerned (the attack's for the attacker, what the actor
 //! holds for the one attacked), and a switch (a free blow, Measure) is on while the actor wields

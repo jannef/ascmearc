@@ -58,7 +58,7 @@ impl<T> Deref for Locked<T> {
 /// as its own fields; [`Actor::edit`] changes them.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Inputs {
-    /// Its body's type: its own, or a form's while one shapes it ([`Actor::underneath`]). Its
+    /// Its body's type: its own, or a form's while one shapes it ([`RareInputs::underneath`]). Its
     /// faction and side read [`Actor::true_type`].
     pub creature: CreatureId,
     /// What it carries, lettered `a` on (see [`crate::object`]), and what of it it wears and

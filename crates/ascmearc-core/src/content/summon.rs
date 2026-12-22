@@ -44,7 +44,7 @@ pub(super) struct SummonSpec {
 pub struct Summon {
     /// What may come, each as likely (a type may stand twice, and is then twice as likely).
     pub pool: Vec<CreatureId>,
-    /// How many come at once (at least 1, at most [`MAX_COUNT`]).
+    /// How many come at once (at least 1).
     pub count: Dice,
     /// Seconds before it summons again.
     pub cooldown: u32,

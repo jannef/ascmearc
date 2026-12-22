@@ -4,12 +4,12 @@
 //! - **Still water** is a `wave`: a faint, slow swell whose phase travels across the pool.
 //! - **Running water** is a `flow`. Each cell carries its [`Flow`] (direction and speed, packed
 //!   by [`flow_byte`] into the glyph's spare byte). The shader draws the glyph as a
-//!   pattern repeating every cell and moves it downstream ([`flow_shift`]), so ripples leave a
+//!   pattern repeating every cell and moves it downstream (`flow_shift`), so ripples leave a
 //!   cell on one side and come back in on the other and a stream reads as one moving surface.
 //!   Neighbors with the same flow line up seamlessly; where the direction or speed changes along a
 //!   stream the two patterns meet with a seam, so streams keep an even speed along their length
 //!   (the vast river turns only by steps that keep the same speed downstream).
-//! - Either may **glint** ([`glint`]): now and then, at a random moment of each cell's own cycle,
+//! - Either may **glint** (`glint`): now and then, at a random moment of each cell's own cycle,
 //!   the glyph brightens briefly in the color of the light on it (its flicker and hue drift
 //!   included), so dark water never glints. Glints are hashed from the level position (the
 //!   shader gets the map grid's level origin), so they stay put while the camera scrolls.

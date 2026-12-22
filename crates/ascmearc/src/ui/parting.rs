@@ -1,6 +1,6 @@
 //! The wizards' quarrel's parting (`docs/dev/world.md` "The quarrel"): while the world
 //! holds one pending ([`ascmearc_core::perception::PerceptionView::parting`]), the one dialog asks
-//! it: the wizard's name, their words, and the rows Leave and Betray <name>, each sending
+//! it: the wizard's name, their words, and the rows Leave and Betray `<name>`, each sending
 //! `Action::Parting(choice)`. It opens once no screen is up, so the dialogue screen with the
 //! wizard's thanks is read and closed first, and on load. It must be answered: Esc does nothing
 //! and no info screen opens over it ([`Dialog::required`]). Its words are
