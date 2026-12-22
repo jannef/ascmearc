@@ -1,7 +1,7 @@
 //! Checks every module repeats, as one call: a load refusal by its message, a run that
 //! replays and survives a save, and both sides of a rigged chance.
 
-use super::{last_text, rig, run, scene};
+use super::{last_text, rig, run, scene, times_said};
 use crate::action::parse_actions;
 use crate::replay::Replay;
 use crate::world::World;
@@ -86,7 +86,7 @@ pub(crate) fn refused_by<T, E: std::fmt::Display>(
     }
 }
 
-/// `action` (one, as text) is refused: the last message is `line`, whole, and nothing else has
+/// `action` (one, as text) is refused: it says `line`, whole, once and last, and nothing else has
 /// changed: no time or turn has passed, the pack is as it was, and so is the state's hash with
 /// the message left out. Any action cuts hit points and pools to their maximum: a fixture that
 /// leaves them over it is settled first (`World::keep_hp_within_max`).
@@ -96,6 +96,8 @@ pub(crate) fn refuses(world: &mut World, action: impl std::fmt::Display, line: &
     let outcomes = run(world, &action);
     assert_eq!(outcomes.len(), 1, "{action}: one action");
     assert_eq!(last_text(world), line, "{action}");
+    let said = |w: &World| times_said(w, line);
+    assert_eq!(said(world), said(&before) + 1, "{action}: says so once");
     let seen = |w: &World| {
         let state = w.state();
         let pack = state.player().inventory.stacks().to_vec();

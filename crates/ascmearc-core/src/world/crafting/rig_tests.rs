@@ -305,58 +305,23 @@ fn refusals_take_no_time() {
     gives(&mut w, "arrow", 3);
     refuses(&mut w, "rig:tripwire", "Which way?");
     refuses(&mut w, "rig:snare:E", "There is no rig `snare`.");
-    // A tripwire with no wall within two cells in a straight line.
-    let open = "#########
-#.......#
-#.......#
-#.......#
-#...@...#
-#.......#
-#.......#
-\
-                #.......#
-#########
-";
     let no_room = "There is no room to rig a trap there.";
     // A wall, an altar (no bare ground), a door, water, someone seen there.
-    for (map, line) in [
-        (
-            "#####
-#@#.#
-#####
-",
-            no_room,
-        ),
-        (
-            "#####
-#@_.#
-#####
-",
-            no_room,
-        ),
-        (
-            "#####
-#@+.#
-#####
-",
-            "A trap cannot be rigged in a way through.",
-        ),
-        (
-            "#####
-#@~.#
-#####
-",
-            "A trap cannot be rigged in water or on ice.",
-        ),
-        (
-            "#####
-#@r.#
-#####
-",
-            "Someone is in the way.",
-        ),
-        (open, "There is no wall near enough to fix it to."),
-    ] {
+    let beside = [
+        ('#', no_room),
+        ('_', no_room),
+        ('+', "A trap cannot be rigged in a way through."),
+        ('~', "A trap cannot be rigged in water or on ice."),
+        ('r', "Someone is in the way."),
+    ];
+    let mut maps: Vec<(String, &str)> = (beside.into_iter())
+        .map(|(there, line)| (format!("#####\n#@{there}.#\n#####\n"), line))
+        .collect();
+    // A tripwire with no wall within two cells in a straight line.
+    let open = "#########\n#.......#\n#.......#\n#.......#\n#...@...#\n#.......#\n#.......#\n\
+                #.......#\n#########\n";
+    maps.push((open.into(), "There is no wall near enough to fix it to."));
+    for (map, line) in &maps {
         let mut w = world(map);
         gives(&mut w, "arrow", 3);
         refuses(&mut w, "rig:tripwire:E", line);

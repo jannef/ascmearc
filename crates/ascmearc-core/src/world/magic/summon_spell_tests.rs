@@ -2,7 +2,7 @@
 //! call, its count, cap, and time, the oldest giving way, the global cap, the draw's bias, a
 //! slain summon's nothing, saves, and determinism. On the built-in content's buffs and hexes hall
 //! (peaceful kobolds) with fixture spells and talents (the druid's calls themselves:
-//! `world/test_casters.rs`).
+//! `caster_tests.rs`).
 
 use crate::test_support::{Scene, last as last_said, run, said, scene};
 use crate::world::*;

@@ -419,10 +419,10 @@ fn the_ascmearc_s_vaults_bring_their_chests_of_the_floor_s_level() {
             let level = generate(&c, ("ascmearc", seed), floor, Some("ascmearc")).expect(floor);
             let again = generate(&c, ("ascmearc", seed), floor, Some("ascmearc")).expect(floor);
             assert_eq!(level.chests, again.chests, "{floor} is deterministic");
-            let (at, _) = stamps(&level, vault)[0];
+            let (at, turn) = stamps(&level, vault)[0];
             let shift = |p: Pos| Pos::new(at.x + p.x, at.y + p.y);
             let (mut locks, mut traps) = (0, 0);
-            for (p, own) in &vault.template.chests {
+            for (p, own) in &vault.turned(turn).template.chests {
                 let chest = &level.chests[&shift(*p)];
                 assert_eq!(
                     chest.level,
