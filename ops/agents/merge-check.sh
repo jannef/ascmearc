@@ -80,6 +80,11 @@ read_checks() {
   gh pr checks "$PR" --json name,bucket > "$TMP/checks.json" 2>/dev/null
   [ -s "$TMP/checks.json" ] || echo '[]' > "$TMP/checks.json"
 }
+cargo_runs_in() { # <checkout>: whether a cargo was started in it or below it
+  lsof -a -c cargo -d cwd -Fn 2>/dev/null | awk -v d="$1" '
+    $0 == "n" d || index($0, "n" d "/") == 1 { found = 1 } END { exit !found }'
+}
+
 # GitHub moves refs/pull/N/head a little after the PR's head: fetch until the commit is here.
 fetch_head() { # <the PR's head commit>, and main
   local waited=0
@@ -368,7 +373,15 @@ if [ "$MERGE" = 1 ]; then
     rm -rf "$TMP"
     exec bash "$0" "${ARGS[@]}"
   fi
-  if [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then git pull -q --ff-only; else git fetch -q origin; fi
+  git fetch -q origin
+  if [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then
+    # Sources that change under a running build mix two versions of the crates.
+    if cargo_runs_in "$(git rev-parse --show-toplevel)"; then
+      echo "cargo runs in this checkout: left at $(git rev-parse --short HEAD)"
+    else
+      git merge -q --ff-only origin/main
+    fi
+  fi
   echo "merged #$PR; main is now $(git rev-parse --short origin/main). Check main's CI next."
 fi
 exit
