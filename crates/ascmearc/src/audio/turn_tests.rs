@@ -538,7 +538,7 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
         let asked = world::requests(&seen, &content.1, &packed, &settings, &mut count);
         for (heard, request) in seen.iter().zip(&asked) {
             let volume = Volume::ALL[heard.happening.fact(Key::Volume).expect("a volume") as usize];
-            let class = mix.heard.of(volume);
+            let class = world::heard(&mix.heard, volume);
             // The step at its volume's muffle class.
             let step = packed.number("step", 0, class.lowpass);
             assert_eq!(Some(request.play.buffer), step);
