@@ -1,0 +1,25 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Annettu liha kutsutaan takaisin sille, joka sen antoi.
+ Aika hyppää eteenpäin: 1 päivä ja 6 tuntia (dev).
+
+
+
+
+
+
+
+┌─ Tehtävät ──────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Käynnissä                                                                                       │
+│   Miksi tulit                                                                                   │
+│ > Epäpyhän vaade                                                                                │
+│                                                                                                 │
+│ Sen liha on tarttunut sinuun kolmetoista kertaa, eikä mikään parannuskeino, rukous tai taika    │
+│ käännytä sitä.                                                                                  │
+│ Aikaa on 11 päivää ja 18 tuntia, ennen kuin Epäpyhä vie sinut.                                  │
+│                                                                                                 │
+│ ↑↓ valitse   q tai Esc sulje                                                                    │
+└─ 1 Hahmo · 2 Tavarat · 3 Varusteet · 4 Taidot · 5 Taikuus · 6 Tehtävät · 7 Kyvyt · 8 Tarina ────┘

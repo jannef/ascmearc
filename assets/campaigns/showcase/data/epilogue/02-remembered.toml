@@ -27,3 +27,10 @@ id = "no_one_waiting"
 weight = 4
 text = "Nobody waited for you at the end of the road, as nobody had at its start."
 when = { tags = ["orphan"] }
+
+[[line]]
+id = "taken_on_the_road"
+weight = 1
+only = true
+text = "The Profane took you on the road, on the day it had set, and the carters never learned your name."
+when = { doomed = true }

@@ -1,0 +1,24 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ The flesh that was given is called back to the one that gave it.
+ Time skips ahead 1 day and 6 hours (dev).
+
+
+
+
+
+
+
+┌─ Quests ────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Active                                                                                          │
+│   Why you came                                                                                  │
+│ > The Profane's claim                                                                           │
+│                                                                                                 │
+│ Its flesh has taken in you thirteen times, and no cure, prayer, or magic will turn it back.     │
+│ The Profane takes you in 11 days and 18 hours.                                                  │
+│                                                                                                 │
+│ ↑↓ choose   q or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

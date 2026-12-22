@@ -278,6 +278,22 @@ fn leaving_tells_the_epilogue() {
 }
 
 #[test]
+fn a_doomed_victor_wins_and_the_epilogue_tells_the_doom() {
+    let mut w = kitted_quarry("dwarf,warrior", 0);
+    run(&mut w, "move:W pickup move:W move:W move:W move:W");
+    // Within the last day.
+    w.state.progress.doom = Some(w.state.time + crate::time::Duration::hours(1));
+    w.apply(&Action::Depart);
+    assert!(w.death().is_none());
+    assert_eq!(w.ending().map(|e| e.id.as_str()), Some("stonebiters_road"));
+    assert_eq!(
+        epilogue(&w)[1],
+        "The Profane took you on the road, on the day it had set, and the carters never learned \
+         your name."
+    );
+}
+
+#[test]
 fn a_replay_and_a_save_keep_the_epilogue() {
     let w = kitted_quarry("human,thief", 9);
     let actions = "move:W pickup move:W move:W move:W move:W depart";

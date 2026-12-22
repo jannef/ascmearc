@@ -160,10 +160,10 @@ as eating a keeper (−300). If nothing is left that you may take, you hear "Not
 will take in you." You get nothing, and it costs you nothing.
 
 > **Warning: the craving's gifts count toward the thirteenth.** The [thirteenth profane
-> gift](profane-gifts.md#the-thirteenth-gift) you ever receive kills you, and the craving's gifts
-> count like any other. With no gifts from keepers, the one at 1,700 is your thirteenth. Each
+> gift](profane-gifts.md#the-thirteenth-gift) you ever receive dooms you: 13 days later you die.
+> The craving's gifts count like any other. With no gifts from keepers, the one at 1,700 is your thirteenth. Each
 > gift you have from elsewhere brings it 100 sooner: it comes at 500, plus 100 for every gift
-> you are short of twelve. It takes you in the middle of the meal, and the meal never feeds you.
+> you are short of twelve. The craving goes on giving after it, but the day does not move.
 
 #### Surrender to hunger
 

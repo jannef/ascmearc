@@ -59,6 +59,13 @@ craving_takes = "The craving takes {talent:bare} from you."
 # `who`: the creature that struck the player.
 cut_by_barbs = "{who:The} {who:is} cut by your barbs."
 does_not_meet_gaze = "{who:The} {who:does} not meet your gaze."
+# The thirteenth profane gift's doom (`profane_taken.rs`): what each dawn says, the last one
+# (`doom_last_dawn`), and its entry in the quest log. `time`: how long the character has left.
+doom_dawn = "What you were given stirs with the dawn. The Profane takes you in {time:bare}."
+doom_last_dawn = "Your last dawn breaks, and already your jaw moves without you. The Profane takes you in {time:bare}."
+doom_name = "The Profane's claim"
+doom_objective = "Its flesh has taken in you thirteen times, and no cure, prayer, or magic will turn it back."
+doom_status = "The Profane takes you in {time:bare}."
 # Drops in a stat (`stat_deeds.rs`, said at a stat check).
 drop_dexterity = "You feel clumsier."
 drop_intelligence = "You feel duller."
@@ -129,7 +136,8 @@ skill_rolls_to_spend = "You have skill rolls to spend."
 species_changed = "Your flesh twists and remakes itself: you are {species:a} now."
 # `status`: the status that still lasts ("winded").
 still_status = "You are still {status:bare}."
-# What the player is told as the Profane takes them (`profane_taken.rs`), in turn.
+# What the player is told as the thirteenth profane gift dooms them, and as the Profane takes
+# them (`profane_taken.rs`).
 taken_called_back = "The flesh that was given is called back to the one that gave it."
 taken_wakes = "Something old and hungry wakes behind your eyes, and it does not sleep again."
 # Why a talent cannot be taken (`talent.rs`, `Refusal::words`): `talent` the talent as a sentence

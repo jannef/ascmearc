@@ -233,8 +233,8 @@ through them), then the rules that span modules.
 - `World::bestow_gift`: every source of a profane gift. **Never twice** (`World::had_gift`): a
   gift ever taken is never given again, held or lost.
 - `World::rescind`: the one way a gift or template is taken away; its `stat` given back exactly.
-- `World::profane_takes`: the last step of a gift taken; the thirteenth gift ever received ends
-  the run. It is not a harm: no rising, no reprieve.
+- The thirteenth gift ever received sets `Progress::doom`, once; `World::profane_takes` ends the
+  run at that moment. It is not a harm: no rising, no reprieve, no cure.
 - A gift is a `granted` talent of the `profane` tree, never offered. `profane::forbidden` bars the
   hand-outs that could not be taken back cleanly; `stat` is the one hand-out allowed. No gift
   makes the player immune.

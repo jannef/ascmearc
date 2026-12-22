@@ -23,6 +23,8 @@ where_the_oath_was_sworn = { text = "Veljeskuntasi ripusti sormuksen sinne, miss
 few_believed = { text = "Kerroit alankojen kaupungeissa käyneesi Ascmearcissa. Harva uskoi sinua, etkä paljon välittänyt: olit jäänyt henkiin, mikä on enemmän kuin moni sinne mennyt voi sanoa.", of = "773954" }
 would_anyone_go_back = { text = "Palasit kotiin köyhempänä kuin lähdit, ja joinakin öinä ajattelit rajamaata tuhkansa alla ja Cēaptūnin väkeä ja mietit, menisikö kukaan koskaan takaisin heidän vuokseen.", of = "8f7d1c" }
 the_first_honest_thing = { text = "Kerroit kätkijöille käyneesi Ascmearcissa ja palanneesi tyhjin käsin. He nauroivat. Se oli ensimmäinen rehellinen asia, jonka olit heille koskaan kertonut.", of = "073092" }
+only_the_ring = { text = "Beorggeat ei ollut Epäpyhälle mikään muuri. Päivänä, jota kohti olit laskenut, jokin vanha ja nälkäinen heräsi silmiesi takana alankojen majatalossa, ja aamulla vuoteessa lepäsi pelkkä sormus.", of = "?" }
+an_empty_bed = { text = "Beorggeat ei ollut Epäpyhälle mikään muuri. Päivänä, jota kohti olit laskenut, jokin vanha ja nälkäinen heräsi silmiesi takana alankojen majatalossa, ja aamulla vuode ammotti tyhjänä.", of = "?" }
 
 [ascmearc.remembered]
 the_ash_most_of_all = { text = "Rajamaa pysyi mielessäsi pitkään, tuhka kaikkein pisimpään.", of = "f20cba" }
@@ -38,3 +40,4 @@ keep_it_ring_and_all = { text = "Hyvään takkiin pukeutunut mies vaati rahojaan
 she_had_been_right = { text = "Veit sormuksen isoäitisi haudalle ja kerroit hänelle, että hän oli ollut oikeassa. Sitten lähdit katsomaan, mitä muuta perintöön kuului.", of = "4fbeb1" }
 never_worn = { text = "Isoäitisi lupaama sormus oli viimein sinun, etkä kertaakaan pitänyt sitä sormessasi siellä, missä kukaan olisi voinut sen nähdä.", of = "943c48" }
 the_rest_of_the_family = { text = "Et enää koskaan puhunut isoäitisi vaateesta, ja muu suku oli siitä iloinen.", of = "5d942b" }
+let_the_room_again = { text = "Majatalon isäntä poltti lakanat ja antoi huoneen seuraavalle. Kukaan siellä ei ollut saanut tietää nimeäsi.", of = "?" }

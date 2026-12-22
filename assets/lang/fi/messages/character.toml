@@ -54,6 +54,13 @@ craving_takes = { text = "Himo vie sinulta {talent:acc}.", of = "6141c6" }
 # `who`: the creature that struck the player.
 cut_by_barbs = { text = "{who:Nom} viiltyy piikkeihisi.", of = "62514d" }
 does_not_meet_gaze = { text = "{who:Nom} ei kohtaa katsettasi.", of = "a9ffad" }
+# The thirteenth profane gift's doom: what each dawn says, the last one (`doom_last_dawn`), and
+# its entry in the quest log. `time`: how long the character has left.
+doom_dawn = { text = "Se, mitä sinulle annettiin, liikahtaa aamun valjetessa. Aikaa on {time:nom}, ennen kuin Epäpyhä vie sinut.", of = "?" }
+doom_last_dawn = { text = "Viimeinen aamusi valkenee, ja leukasi liikkuvat jo itsestään. Aikaa on {time:nom}, ennen kuin Epäpyhä vie sinut.", of = "?" }
+doom_name = { text = "Epäpyhän vaade", of = "?" }
+doom_objective = { text = "Sen liha on tarttunut sinuun kolmetoista kertaa, eikä mikään parannuskeino, rukous tai taika käännytä sitä.", of = "?" }
+doom_status = { text = "Aikaa on {time:nom}, ennen kuin Epäpyhä vie sinut.", of = "?" }
 # Drops in a stat (said at a stat check).
 drop_dexterity = { text = "Tunnet itsesi kömpelömmäksi.", of = "439c12" }
 drop_intelligence = { text = "Tunnet itsesi hitaammaksi ajatuksiltasi.", of = "593835" }
@@ -120,7 +127,8 @@ skill_rolls_to_spend = { text = "Sinulla on taitoheittoja käytettävänä.", of
 species_changed = { text = "Lihasi vääntyy ja muovautuu uudeksi: olet nyt {species:nom}.", of = "67bca5" }
 # `status`: the status that still lasts.
 still_status = { text = "Olet yhä {status:nom}.", of = "931dc4" }
-# What the player is told as the Profane takes them, in turn.
+# What the player is told as the thirteenth profane gift dooms them, and as the Profane takes
+# them.
 taken_called_back = { text = "Annettu liha kutsutaan takaisin sille, joka sen antoi.", of = "7291fd" }
 taken_wakes = { text = "Jokin vanha ja nälkäinen herää silmiesi takana, eikä se enää nukahda.", of = "9d1f27" }
 # Why a talent cannot be taken: `talent` the talent as a sentence names it.

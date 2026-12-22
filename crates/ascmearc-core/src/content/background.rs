@@ -232,6 +232,7 @@ struct WhenSpec {
     slain: Vec<String>,
     #[serde(deserialize_with = "Ref::<FaithDef>::names")]
     faith: Vec<String>,
+    doomed: bool,
 }
 
 #[derive(Default, Deserialize)]
@@ -245,6 +246,7 @@ struct ChapterWhenSpec {
     slain: Vec<String>,
     #[serde(deserialize_with = "Ref::<FaithDef>::names")]
     faith: Vec<String>,
+    doomed: bool,
 }
 
 /// What the end of the run did, as an epilogue's `when` asks it (design §7.2): refused in an
@@ -259,6 +261,8 @@ pub struct DeedsWhen {
     pub slain: Vec<String>,
     /// The faith followed as the run ends (any of them).
     pub faith: Vec<String>,
+    /// The thirteenth profane gift's doom on the character as they leave.
+    pub doomed: bool,
 }
 
 impl DeedsWhen {
@@ -274,6 +278,7 @@ impl DeedsWhen {
             ("outcome", self.outcome.is_some()),
             ("slain", !self.slain.is_empty()),
             ("faith", !self.faith.is_empty()),
+            ("doomed", self.doomed),
         ]
         .into_iter()
         .find_map(|(key, named)| named.then_some(key))
@@ -673,6 +678,7 @@ impl Content {
                     head.when.outcome,
                     head.when.slain,
                     head.when.faith,
+                    head.when.doomed,
                     epilogue,
                 )
                 .map_err(|m| format!("chapter `{}`: {m}", head.id))?,
@@ -771,6 +777,7 @@ impl Content {
         outcome: Option<EndingOutcome>,
         slain: Vec<String>,
         faith: Vec<String>,
+        doomed: bool,
         epilogue: bool,
     ) -> Result<DeedsWhen, String> {
         let deeds = DeedsWhen {
@@ -778,6 +785,7 @@ impl Content {
             outcome,
             slain,
             faith,
+            doomed,
         };
         if !epilogue && let Some(key) = deeds.first_key() {
             return Err(format!(
@@ -795,7 +803,14 @@ impl Content {
 
     /// A line's `when`, its ids checked (the end's keys only in an `epilogue`).
     fn story_when(&self, spec: WhenSpec, epilogue: bool) -> Result<When, String> {
-        let deeds = self.deeds_when(spec.ending, spec.outcome, spec.slain, spec.faith, epilogue)?;
+        let deeds = self.deeds_when(
+            spec.ending,
+            spec.outcome,
+            spec.slain,
+            spec.faith,
+            spec.doomed,
+            epilogue,
+        )?;
         Ok(When {
             race: spec.race,
             class: spec.class,
