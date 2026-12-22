@@ -394,8 +394,8 @@ impl Saving {
 
     /// The frame that ends the client (`Client::frame`, when it answers `Frame::quit`): a
     /// window closed, or any other exit that skipped the quit command, still saves the run. On
-    /// the web the page is then reloaded (to the main menu): a host that ended would leave it
-    /// frozen.
+    /// the web that is a page being left or a host that failed, never the player's quit
+    /// ([`Saving::commands`]): a reload here would start a failed host again, for ever.
     pub(crate) fn on_quit(&self, store: &SaveStore, game: Option<&Game>) {
         // No game: the player quit from the main menu.
         if let Some(game) = game
@@ -405,8 +405,6 @@ impl Saving {
             // To the log file too: a game started from a desktop shortcut has no terminal.
             tracing::error!("{e}");
         }
-        #[cfg(target_arch = "wasm32")]
-        crate::storage::web::reload();
     }
 }
 

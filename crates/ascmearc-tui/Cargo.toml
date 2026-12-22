@@ -11,7 +11,7 @@ repository.workspace = true
 
 [dependencies]
 ascmearc.workspace = true
-# The seam and the sound's devices: no `host` feature, which is winit's window and wgpu
+# The seam and the sound's devices, and not `ascmearc-host`, which is winit's window and wgpu
 # (docs/dev/client.md, "The terminal host"). On Linux cpal needs ALSA's headers
 # (`libasound2-dev`).
 ascmearc-engine.workspace = true

@@ -8,8 +8,7 @@
 //! not answer the first. A second SIGHUP does not: a hangup may send it twice (the terminal, then
 //! the shell passing its own on), and the client must still save.
 //!
-//! Nothing wakes the loop: it never sleeps for longer than a hidden window's tick
-//! (`window::IDLE`).
+//! Nothing wakes the loop: it never sleeps for longer than [`MAX_WAIT`](crate::MAX_WAIT).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

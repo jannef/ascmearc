@@ -93,7 +93,8 @@ screenshots and a tour of every feature.
   silicon), or Linux, unpack it, and run it.
 - **New to the game?** Start with [Your first run](https://ascmearc.com/wiki/first-run.html).
   The [Controls](https://ascmearc.com/wiki/controls.html) page lists the keys, and in
-  the game `?` shows them as you have bound them. Every key can be rebound.
+  the game `?` shows them as you have bound them. Every key you play with can be rebound; the
+  menus' own keys are fixed.
 - **Everything else** is in the [wiki](https://ascmearc.com/wiki/): races, classes,
   creatures, spells, crafting, and every number the game keeps to itself.
 

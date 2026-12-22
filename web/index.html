@@ -113,6 +113,13 @@
       message.append(h, p, q);
     }
 
+    // The game's host ended the game: no graphics at the start, or none again after a loss.
+    canvas.addEventListener("failed", () => fail(
+      "Ascmearc cannot draw in this browser",
+      "The browser refused the game the graphics card. Close other tabs or restart the browser, " +
+        "then open this page again. Your saved characters are safe."
+    ));
+
     // The canvas keeps the keyboard: focus it on load and whenever the stage is clicked.
     stage.addEventListener("pointerdown", () => canvas.focus());
 
@@ -153,7 +160,8 @@
         if (!adapter) throw new Error("no suitable GPU adapter was found");
         const { default: init } = await import("./ascmearc.js");
         await init();
-        message.hidden = true;
+        // Unless the start has already failed.
+        message.hidden = message.className === "loading";
         canvas.focus();
       } catch (err) {
         console.error(err);

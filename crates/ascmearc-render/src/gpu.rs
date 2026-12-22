@@ -78,6 +78,11 @@ impl Gpu {
         let descriptor = wgpu::DeviceDescriptor {
             label: Some("ascmearc"),
             required_features: adapter.features() & specific,
+            // A window across several displays is wider than the default 8192 pixels.
+            required_limits: wgpu::Limits {
+                max_texture_dimension_2d: adapter.limits().max_texture_dimension_2d,
+                ..Default::default()
+            },
             memory_hints: wgpu::MemoryHints::MemoryUsage,
             ..Default::default()
         };

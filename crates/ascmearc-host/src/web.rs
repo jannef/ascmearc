@@ -41,7 +41,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 use wasm_bindgen::JsCast;
-use web_sys::HtmlCanvasElement;
+use web_sys::{Event, HtmlCanvasElement};
 use web_time::Instant;
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
@@ -52,7 +52,8 @@ use winit::window::{Window, WindowId};
 /// Runs the client on the page's canvas of the id `canvas` until a frame says quit or the
 /// page is left. It returns as soon as the loop is set going (the browser calls it from then
 /// on), or with an error if there is no such canvas or no loop; what fails later (no WebGPU
-/// adapter, no device) is logged, and the client is given its last frame.
+/// adapter, no device) is logged, the client is given its last frame, and the canvas gets a
+/// `failed` event, for the page to tell the player.
 pub fn run(mut app: Box<dyn App>, canvas: &str) -> Result<(), String> {
     let canvas = (web_sys::window().and_then(|window| window.document()))
         .and_then(|document| document.get_element_by_id(canvas))
@@ -171,12 +172,13 @@ impl Host {
         });
     }
 
-    /// Ends the loop for a reason that is not the client's, which is logged. The client still
-    /// gets its last frame ([`ApplicationHandler::exiting`]).
+    /// Ends the loop for a reason that is not the client's, which is logged and told to the page
+    /// ([`run`]). The client still gets its last frame ([`ApplicationHandler::exiting`]).
     fn fail(&mut self, event_loop: &ActiveEventLoop, failure: String) {
         tracing::error!("{failure}");
         self.failed = true;
         event_loop.exit();
+        let _ = Event::new("failed").and_then(|event| self.canvas.dispatch_event(&event));
     }
 }
 
