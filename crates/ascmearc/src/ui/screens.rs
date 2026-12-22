@@ -2886,6 +2886,22 @@ mod tests {
         }
     }
 
+    /// `play` ends in a catch-all, so the compiler does not ask for a new command's arm.
+    #[test]
+    fn every_command_of_play_does_something() {
+        use crate::settings::{bindings::Context, keys::REBINDABLE};
+        for &command in REBINDABLE.iter().filter(|c| c.context() == Context::Play) {
+            let mut app = app(true);
+            let key = crate::input::KeyBinding::from_text("Y").expect("a key");
+            app.client.bindings_mut().0 = vec![(key, command)];
+            frame(&mut app, &[(KeyCode::KeyY, "Y")]);
+            let idle = names(&app).is_empty()
+                && actions(&app).is_empty()
+                && *app.mode() == InputMode::Normal;
+            assert!(!idle, "{command:?}");
+        }
+    }
+
     #[test]
     fn stealing_acts_at_once_on_one_beside_and_asks_among_several() {
         let mode = |app: &App| *app.mode();
