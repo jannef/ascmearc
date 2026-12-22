@@ -253,10 +253,9 @@ fn reached(reach: vec4<u32>, i: u32) -> bool {
     return (reach[i >> 5u] & (1u << (i & 31u))) != 0u;
 }
 
-// The share of the lights' red, green, and blue the cell takes, and of a free light's light
-// (alpha): a byte each, over 128.
-fn reach_shares(reach: vec4<u32>) -> vec4<f32> {
-    return unpack4x8unorm(reach.w) * (255.0 / 128.0);
+// The share of the lights' red, green, and blue the cell takes: a byte each, over 128.
+fn reach_shares(reach: vec4<u32>) -> vec3<f32> {
+    return unpack4x8unorm(reach.w).rgb * (255.0 / 128.0);
 }
 
 // Light grid cell `t`'s steady light, its sky's, and the share an ease starts from.

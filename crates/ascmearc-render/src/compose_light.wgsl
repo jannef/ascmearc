@@ -397,7 +397,7 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
             var lit = light.color.rgb * mods.rgb
                 * (falloff * light_way(light.place.xy, centre, free) * shows);
             if !free {
-                lit *= shares.rgb * select(ease, vec3(1.0), (light.kind.y & BRIGHT) != 0u);
+                lit *= shares * select(ease, vec3(1.0), (light.kind.y & BRIGHT) != 0u);
             }
             lights += lit;
             weight += vec2(mods.a, 1.0) * (lit.r + lit.g + lit.b);

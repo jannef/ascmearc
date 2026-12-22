@@ -39,7 +39,7 @@ fn facts() {
         put(f32(light_flags(c))); put(light_saturation(c)); put(f32(light_field(c)));
         let reach = light_reach(c);
         put4(vec4<f32>(reach));
-        put4(reach_shares(reach));
+        put4(vec4(reach_shares(reach), 0.0));
         put4(vec4(light_base(c), 0.0));
         put4(light_sky(c));
         put4(vec4(light_ease(c), 0.0));
@@ -278,7 +278,7 @@ fn expected(c: usize) -> Vec<f32> {
     out.extend([b(0), b(1), noise_glyph, petals, b(3), b(4) / 255.0]);
     out.extend([b(0), b(1) / 255.0, b(2) + 256.0 * b(3)]);
     out.extend(REACH[c].map(|w| w as f32));
-    out.extend(shares);
+    out.extend([shares[0], shares[1], shares[2], 0.0]);
     out.extend([base[0], base[1], base[2], 0.0]);
     out.extend(sky);
     out.extend([b(0) / 255.0, b(1) / 255.0, b(2) / 255.0, 0.0]);
