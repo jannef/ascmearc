@@ -35,29 +35,9 @@ text = "{spell:Gen} syventäminen"
 of = "a8119a"
 text = "{spell:Gen} oppiminen"
 
-[either]
-of = "7db76b"
-text = "{letters:bare} tai {confirm:bare} {verb:bare}"
-
-[either_none]
-of = "057fae"
-text = "{confirm:bare} {verb:bare}"
-
-[esc_back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [esc_cancel]
 of = "9f1ca1"
 text = "Esc peru"
-
-[esc_close]
-of = "12c352"
-text = "Esc sulje"
-
-[esc_close_own]
-of = "2a7cbf"
-text = "{own:bare} tai Esc sulje"
 
 [footer_drop]
 of = "862cd8"

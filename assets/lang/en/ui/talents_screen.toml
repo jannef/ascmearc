@@ -9,12 +9,6 @@
 [choose]
 text = "{keys:bare} choose"
 
-[close]
-text = "Esc close"
-
-[close_own]
-text = "{own:bare} or Esc close"
-
 # Where one of the player's talents came from, after its name: `from`, one of the `from_` words.
 [from]
 text = "({from:bare})"

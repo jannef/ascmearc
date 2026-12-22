@@ -4,10 +4,6 @@
 of = "c52414"
 text = "{own:bare} hyväksy"
 
-[back]
-of = "03caaf"
-text = "Esc takaisin"
-
 [erase]
 of = "d3a4ab"
 text = "{own:bare} pyyhi"

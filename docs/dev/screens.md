@@ -27,8 +27,9 @@ fixed in its code.
   (`ui::menu::Hints`), never a literal key.
 - **Every lettered list of stacks is the one `PagedList`** (inventory, pick up, drop, throw,
   eat, read, identify, the equip choice, the abilities menu grouped by source): never a list or
-  scrolling of its own. Letters restart on every page; screens hold stack positions, never
-  letters, and send actions by position. Which stacks a list offers is core's
+  scrolling of its own, nor its own reading of the list's keys, `>`, or footer (`press`, `draw`,
+  `footer`). Letters restart on every page; screens hold stack positions, never letters, and send
+  actions by position. Which stacks a list offers is core's
   (`ascmearc_core::item_list::ItemList`).
 - **Every other page or list that scrolls uses `ui/scroll.rs`**: its window, arrows, keys, and
   their hint.

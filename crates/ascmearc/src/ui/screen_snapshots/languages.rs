@@ -179,7 +179,7 @@ fn a_line_past_its_panel_is_caught() {
     let drawn = || {
         let mut console = Console::default();
         console.resize(80, 10);
-        let panel = Panel::new(&mut console, " Abilities ", 40, 6);
+        let panel = Panel::new(&mut console, "Abilities", 40, 6);
         let none = ui(abilities_screen::NONE);
         console.print(panel.inner_x(), panel.y + 2, &none, TEXT);
         let kinds: Vec<OverflowKind> = console.overflows().iter().map(|o| o.kind).collect();

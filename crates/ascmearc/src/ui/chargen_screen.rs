@@ -20,7 +20,7 @@
 
 use super::character_screen::birth_parts;
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, truncated, wrap};
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
 use super::scroll::Scroll;
 use super::text::{UiText, chargen_screen as T, fit_joined, fit_parts, label, ui, ui_with, word};
@@ -84,7 +84,7 @@ impl Step {
             Step::Class => T::CLASS_TITLE,
             Step::Name => T::NAME_TITLE,
         };
-        format!(" {} ", ui(text))
+        ui(text)
     }
 
     /// What Random does on the step, said.
@@ -406,7 +406,7 @@ impl ChoiceScreen {
                 T::CONFIRM_NEXT,
                 &[("confirm", Arg::text(keys.confirm.to_string()))]
             ),
-            ui(T::BACK),
+            ui(ESC_BACK),
         );
         panel.footer(console, &footer);
     }
@@ -676,7 +676,7 @@ impl SummaryScreen {
         let squeeze = (full - console.rows() as i32).clamp(0, 3);
         let gap = |n: i32| i32::from(squeeze < n);
         let h = full - squeeze;
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), width, h);
+        let panel = Panel::new(console, &ui(T::TITLE), width, h);
         panel.glaze(console);
         let x = panel.inner_x();
         let mut y = panel.body_top(console, &self.scroll);
@@ -795,7 +795,7 @@ impl SummaryScreen {
                 T::CONFIRM_START,
                 &[("confirm", Arg::text(confirm.to_string()))]
             ),
-            ui(T::BACK),
+            ui(ESC_BACK),
         );
         panel.footer(console, &self.scroll.footer(true, footer));
     }

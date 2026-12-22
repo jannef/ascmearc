@@ -56,13 +56,6 @@ text = "sturdy"
 [class]
 text = "Class"
 
-# The footer: `own`, the screen's own key, as bound.
-[close]
-text = "Esc close"
-
-[close_own]
-text = "{own:bare} or Esc close"
-
 [defence]
 text = "Defence"
 

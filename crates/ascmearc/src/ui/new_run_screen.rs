@@ -11,7 +11,7 @@
 
 use super::chargen_screen::ScenarioPick;
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, wrap};
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
 use super::scroll::Scroll;
 use super::text::{label_in, new_run_screen as T, ui, ui_with};
@@ -194,7 +194,7 @@ impl NewRunScreen {
             .position(|r| matches!(r, Row::Scenario(i) if *i == self.selected))
             .unwrap_or(0);
         let scroll = Scroll::showing(at, console.rows() as i32 - fixed, self.rows.len());
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, h);
+        let panel = Panel::new(console, &ui(T::TITLE), 60, h);
         panel.glaze(console);
         let x = panel.inner_x();
         let mut y = panel.y + 2;
@@ -258,7 +258,7 @@ impl NewRunScreen {
             "{}   {}   {}",
             ui_with(T::CHOOSE, &[("keys", Arg::text(keys.up_down()))]),
             ui_with(next, &[("confirm", Arg::text(keys.confirm.to_string()))]),
-            ui(T::BACK),
+            ui(ESC_BACK),
         );
         panel.footer(console, &footer);
     }

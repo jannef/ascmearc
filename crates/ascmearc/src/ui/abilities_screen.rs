@@ -23,11 +23,11 @@
 //! Its words are `assets/lang/en/ui/abilities_screen.toml` (`T::…`, [`super::text`]): the worked
 //! example of the UI text path (docs/dev/localization.md "UI text").
 
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
-use super::paged_list::{PagedList, Row, draw_header};
+use super::menu::{ESC_CLOSE, Panel, Press, close_hint, wrap};
+use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::text::{abilities_screen as T, label, ui, ui_msg, ui_msg_in, ui_with, word};
-use super::{ACCENT, TEXT, TEXT_DIM};
+use super::{ACCENT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
 use ascmearc_core::ability::{Ability, Aim, Source, Unavailable};
@@ -194,28 +194,16 @@ impl AbilitiesScreen {
     /// the page; Esc closes the menu, and so does its own key when that names no row.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {
         self.notice = None;
-        let own_key = (press.binding.as_ref())
-            .is_some_and(|key| bindings.owner(key) == Some(KeyCommand::Abilities));
-        if press.nav == Nav::Back {
+        // Its own key may be a row's letter.
+        let names_a_row = press.text.and_then(|c| self.entries.at_letter(c)).is_some();
+        if press.is(bindings, KeyCommand::Abilities) && !names_a_row {
             return ScreenAction::Close;
         }
-        // Letters name the page's abilities (even `j` and `k`, which move selections elsewhere).
-        if let Some(c) = press.text.filter(char::is_ascii_lowercase) {
-            return match self.entries.at_letter(c) {
-                Some(index) => self.choose(index),
-                None if own_key => ScreenAction::Close,
-                None => ScreenAction::Stay,
-            };
+        match self.entries.press(press) {
+            Pressed::Close => ScreenAction::Close,
+            Pressed::Choose(index) => self.choose(index),
+            Pressed::Other => ScreenAction::Stay,
         }
-        match press.nav {
-            _ if own_key => return ScreenAction::Close,
-            Nav::Enter if self.entries.is_empty() => return ScreenAction::Close,
-            Nav::Enter => return self.choose(self.entries.cursor()),
-            nav => {
-                self.entries.navigate(nav);
-            }
-        }
-        ScreenAction::Stay
     }
 
     /// Chooses entry `index`: uses its ability, or says why it cannot be used now.
@@ -278,49 +266,26 @@ impl AbilitiesScreen {
         let width = self.width(console.cols());
         let description = self.description_lines(console.cols());
         let height = (count + FRAME + description).min(console.rows() as i32 - OUTSIDE);
-        let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, width, height);
+        let panel = Panel::new(console, &ui(T::TITLE), width, height);
         // On a console too short for the whole panel the list comes first: the description
         // has the lines left.
         let description = description.min(panel.h - FRAME - count).max(0);
-        self.entries.draw_label(console, &panel);
         let (x, top) = (panel.inner_x(), panel.y + 2);
-        if self.entries.is_empty() && panel.fits(top) {
-            console.print_in(x + 2, top, &ui(T::NONE), TEXT_DIM, panel.inner_w() - 2);
-        }
         // The name column: the longest name (with its tag) on any page, so turning the page
         // keeps it.
         let name_w = (self.entries.iter().map(Entry::named_len))
             .max()
             .unwrap_or(0) as i32;
-        let cursor = self.entries.cursor();
-        let visible = (panel.h - FRAME).max(1) as usize;
-        for (row, y) in self.entries.rows().into_iter().take(visible).zip(top..) {
-            if !panel.fits(y) {
-                break;
-            }
-            let (index, letter) = match row {
-                Row::Header(name) => {
-                    draw_header(console, x, y, name);
-                    continue;
-                }
-                Row::Item { index, letter } => (index, letter),
-            };
-            let Some(entry) = self.entries.get(index) else {
-                continue;
-            };
-            let selected = index == cursor;
+        let none = ui(T::NONE);
+        (self.entries).draw(console, &panel, panel.body(), &none, |console, row| {
+            let (entry, y) = (row.item, row.y);
             // Greyed out when it cannot be used now; the reason beside it says why, so it reads
             // without color too.
-            let color = match (entry.available, selected) {
-                (false, _) => TEXT_DIM,
-                (true, true) => ACCENT,
-                (true, false) => TEXT,
+            let color = match entry.available {
+                true => row.color(),
+                false => TEXT_DIM,
             };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
-            console.print(x + 2, y, &format!("{letter}  {}", entry.name), color);
+            console.print(x + 2, y, &format!("{}  {}", row.letter, entry.name), color);
             if !entry.tag.is_empty() {
                 let tag_x = x + 5 + entry.name.chars().count() as i32 + 1;
                 console.print(tag_x, y, &entry.tag, TEXT_DIM);
@@ -328,7 +293,7 @@ impl AbilitiesScreen {
             let state_x = x + 5 + name_w + 2;
             let room = panel.x + panel.w - 2 - state_x;
             console.print_in(state_x, y, &entry.state, TEXT_DIM, room);
-        }
+        });
         // Below the list: why the ability just chosen cannot be used, else what the selected
         // one does.
         let (text, color) = match (&self.notice, self.entries.selected()) {
@@ -351,30 +316,11 @@ impl AbilitiesScreen {
                 console.print_in(x, y, &line, color, panel.inner_w());
             }
         }
-        panel.footer(console, &self.footer(bindings));
-    }
-
-    /// The footer: the letters of the page shown and Enter to use, the page keys while there are
-    /// pages, and how to leave, keys as bound.
-    fn footer(&self, bindings: &Bindings) -> String {
-        let keys = HINTS;
-        let page = (self.entries.hint(&keys)).map_or(String::new(), |hint| format!("{hint}   "));
-        let confirm = ("confirm", Arg::text(keys.confirm));
-        let close = match bindings.keys_of(KeyCommand::Abilities).first() {
-            Some(key) if self.entries.is_empty() => {
-                ui_with(T::CLOSE_OWN, &[("own", Arg::text(key.display()))])
-            }
-            _ => ui(T::CLOSE),
+        let close = match self.entries.is_empty() {
+            true => close_hint(bindings, KeyCommand::Abilities),
+            false => ui(ESC_CLOSE),
         };
-        let used = match self.entries.last_letter() {
-            Some('a') => ui_with(T::USE_A, &[confirm]),
-            Some(last) => ui_with(
-                T::USE_LETTERS,
-                &[("last", Arg::text(last.to_string())), confirm],
-            ),
-            None => return close,
-        };
-        format!("{used}   {page}{close}")
+        panel.footer(console, &self.entries.footer(T::VERB, close));
     }
 }
 
@@ -504,6 +450,7 @@ pub(super) fn needs(aim: Aim) -> String {
 mod tests {
     use super::*;
     use crate::input::KeyBinding;
+    use crate::ui::menu::Nav;
     use ascmearc_core::World;
     use ascmearc_core::action::parse_actions;
 
