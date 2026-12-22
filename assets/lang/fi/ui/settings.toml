@@ -187,7 +187,7 @@ text = "Lepää"
 
 [command_roundhouse]
 of = "39f2b6"
-text = "Kiertopotku"
+text = "Kieppupotku"
 
 [command_run_e]
 of = "30381e"
