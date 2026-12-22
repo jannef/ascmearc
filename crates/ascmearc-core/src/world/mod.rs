@@ -281,7 +281,7 @@ use crate::perception::{Perception, PerceptionView};
 use crate::rng::{Draws, Rng};
 use crate::scroll_label::{Labels, Lore};
 use crate::skills::{Skills, Use};
-use crate::time::{Duration, GameTime};
+use crate::time::{DAWN, Duration, GameTime};
 use crate::weapon_skills::WeaponSkills;
 use crate::weather;
 use serde::{Deserialize, Serialize};
@@ -419,9 +419,8 @@ pub struct WorldState {
     /// The ruin random stream: which items lying in an area spell
     /// are lost. Made on the first draw ([`Rng::ruin`]).
     pub(crate) ruin_rng: Option<Rng>,
-    /// When the daily stat check comes next (06:00 game time;
-    /// `world/character/stat_training.rs`). `None` while the content has no training rules.
-    pub(crate) next_stat_check: Option<GameTime>,
+    /// The next dawn (06:00 game time; `world/turn/dawn.rs`).
+    pub(crate) next_dawn: GameTime,
     /// The band of the player's blood (a talent's `temperature_speed`, Cold-blooded) as it was
     /// last told (`world/character/cold_blood.rs`); none without one.
     pub(crate) blood_band: Option<u8>,
@@ -926,7 +925,7 @@ impl World {
             training: Rng::training(seed),
             levels_rng: None,
             ruin_rng: None,
-            next_stat_check: None,
+            next_dawn: def.start.next_at(DAWN),
             turn: 0,
             time: def.start,
             current_level: start_id.clone(),
@@ -1105,7 +1104,6 @@ impl World {
         // A lineage's template (the half-elf's), held from birth (`character/template.rs`).
         let lineage = chosen.and_then(|s| content.race(&s.race)?.lineage.clone());
         let place = def.start_place.clone();
-        character::stat_training::schedule(&mut state, &content);
         let mut world = Self::assemble(content, state);
         if on_surface {
             world.arrive_on_surface(place.as_deref())?;

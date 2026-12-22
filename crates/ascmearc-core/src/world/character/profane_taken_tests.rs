@@ -83,6 +83,21 @@ fn the_thirteenth_gift_ends_the_character() {
 }
 
 #[test]
+fn the_meal_that_ends_the_character_is_no_deed_of_theirs() {
+    let mut w = world();
+    let content = w.content.clone();
+    let gnaegan = content.creature_id("gnaegan").expect("gnaegan");
+    let on_eat = (content.creature(gnaegan).on_eat.as_ref()).expect("a profane corpse");
+    // Its signature and its one roll are the twelfth and the thirteenth.
+    receive_up_to(&mut w, TAKEN_AT - 2);
+    let before = w.state.player().rare().alignment;
+    w.profane_meal(on_eat);
+    assert_eq!(w.state.gifts_received.len(), TAKEN_AT);
+    assert!(w.death().is_some());
+    assert_eq!(w.state.player().rare().alignment, before);
+}
+
+#[test]
 fn gifts_lost_since_count_toward_the_thirteenth() {
     let mut w = world();
     receive_up_to(&mut w, TAKEN_AT - 1);

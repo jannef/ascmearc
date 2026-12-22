@@ -99,7 +99,7 @@ fn an_escort_walked_home_over_a_chunks_line_completes_its_quest() {
     let mut scout = campaign();
     come_down(&mut scout, home);
     let (from, step) = way_into(&scout, home);
-    assert!(w.surface_ready());
+    assert!(w.make_surface());
     w.travel(SURFACE, Some(from)).expect("beside the village");
     assert_eq!(stage(&w), Some(Stage::Active), "not home yet");
     run(&mut w, &format!("move:{step}*3 wait*3"));
@@ -324,7 +324,7 @@ fn the_first_arrival_in_a_dangerous_place_pays_once_however_it_is_reached() {
     come_down(&mut scout, square);
     let (from, step) = way_into(&scout, square);
     let map = w.state.current_level.clone();
-    assert!(w.surface_ready());
+    assert!(w.make_surface());
     w.travel(SURFACE, Some(from)).expect("beside the place");
     assert_eq!((w.player_xp(), w.state.progress.peak_danger), (0, 0));
 

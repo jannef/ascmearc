@@ -95,7 +95,7 @@ impl World {
         };
         let Opening { pending, how } = opening;
         let from = self.state.current_level.clone();
-        if !self.walks(pending.cell) || !self.surface_ready() {
+        if !self.walks(pending.cell) || !self.make_surface() {
             return;
         }
         let id = SURFACE.to_owned();
@@ -129,12 +129,10 @@ impl World {
             How::Ambush => nearest(mark, |q| free(q) && cover(q), 2),
             _ => None,
         };
-        let Some(me) = me.or_else(|| nearest(mark, free, far)) else {
-            return;
-        };
-        if self.travel(&id, Some(me)).is_err() {
-            return;
-        }
+        // The surface is the encounter's square by now, so there is no turning back: with no
+        // cell free, the player lands on the way in, as `>` does.
+        let me = me.or_else(|| nearest(mark, free, far)).unwrap_or(a);
+        (self.travel(&id, Some(me))).expect("the surface is made and the cell given");
         // Fire across the lines of the chunks that thawed, now the level is the player's.
         self.fire_across(&thawed);
         events.push(Event::LevelChanged {

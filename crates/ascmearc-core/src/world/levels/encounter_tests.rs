@@ -5,7 +5,7 @@
 //! and the hermit (peaceful).
 
 use crate::action::{Action, parse_actions};
-use crate::content::{LevelKind, Trait, local_area_id};
+use crate::content::{CreatureSpawn, LevelKind, SURFACE, Trait, local_area_id};
 use crate::messages::{english_arg, english_msg};
 use crate::replay::Replay;
 use crate::test_support::draws;
@@ -199,6 +199,41 @@ fn a_chosen_fight_opens_the_area_with_everyone_aware_on_free_walkable_cells() {
     // Between the edge and the middle.
     assert!(me.chebyshev(middle) > 0);
     assert_eq!(w.danger("overworld"), 0, "the overworld keeps danger 0");
+}
+
+#[test]
+fn a_fight_opens_though_no_cell_is_free_on_the_way_in() {
+    let mut w = world(false);
+    act(&mut w, "meet:kobolds:drop");
+    let pending = w.state.encounter.clone().expect("pending");
+    let square = crate::chunk::Chunk::new(pending.cell.x, pending.cell.y);
+    assert!(w.make_surface());
+    w.anchor_arrival(SURFACE, square.origin());
+    let way_in = w.walk_landing(square, Some(pending.side));
+    // The way in is the only cell there is, and a deer stands on it.
+    let wall = w.content.terrain_id("wall").expect("a wall");
+    let around: Vec<Pos> = (w.state.levels[SURFACE].focus().cells())
+        .filter(|&p| p != way_in)
+        .collect();
+    w.set_terrain_on(SURFACE, around.into_iter().map(|p| (p, wall)));
+    let deer = CreatureSpawn {
+        creature: w.content.creature_id("deer").expect("deer"),
+        faction: None,
+        alignment: None,
+        npc: None,
+        pos: way_in,
+        route: Vec::new(),
+        carry: Vec::new(),
+        equipment: Default::default(),
+        rolls_gear: false,
+        asleep: false,
+        status: Vec::new(),
+    };
+    let content = w.content.clone();
+    super::travel::make_creature(&mut w.state, &content, SURFACE, &deer);
+    act(&mut w, "encounter:fight");
+    assert_eq!(w.state.current_level, SURFACE);
+    assert_eq!(w.player_pos(), way_in);
 }
 
 #[test]
