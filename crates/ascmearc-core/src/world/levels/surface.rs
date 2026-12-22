@@ -48,7 +48,7 @@ use crate::mapgen::Fall;
 use crate::time::GameTime;
 use crate::world::turn::record::Residency;
 use crate::world::turn::stamp::shifted;
-use crate::world::{ChunkRecord, LevelState, World, WorldError, WorldState};
+use crate::world::{ChunkRecord, LevelState, Terrain, World, WorldError, WorldState};
 use std::collections::BTreeMap;
 
 /// The surface of campaign `campaign` at `now`, nothing of it made: as large as its overworld
@@ -82,7 +82,7 @@ pub(in crate::world) fn surface(
         stored: None,
     };
     let (width, height) = (map.terrain.width() * CHUNK, map.terrain.height() * CHUNK);
-    Some(LevelState::world(record, width, height))
+    Some(LevelState::empty(record, Terrain::world(width, height)))
 }
 
 /// Where hand-made level `id` lies in the run, made: as a level of its own (`id`, its cells its

@@ -89,7 +89,10 @@ fn square() -> LevelState {
 fn a_stamped_chunks_rooms_are_indexed() {
     let part = square();
     let record = part.record.clone();
-    let mut world = LevelState::world(record.clone(), 3 * CHUNK, 3 * CHUNK);
+    let mut world = LevelState::empty(
+        record.clone(),
+        super::terrain::Terrain::world(3 * CHUNK, 3 * CHUNK),
+    );
     world.stamp(Chunk::new(1, 2), part, record);
     assert_eq!(world.rooms().len(), 1, "the room is stamped");
     let room = world.rooms()[0].clone();
