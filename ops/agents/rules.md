@@ -407,7 +407,8 @@ is fixed before anything else merges.
 - Commit messages end with the `Co-Authored-By:` line for the model you run on.
 - **Agents never sign commits** (`git -c commit.gpgsign=false commit …`; GitHub signs the
   squash), **and every SSH goes through `~/.ssh/config-agents`** (the default hangs when the Mac
-  is locked): `GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config-agents -o BatchMode=yes"` for git, `ssh
+  is locked): `GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config-agents -o BatchMode=yes"` for git
+  (`slot.sh` and `merge-check.sh` set it themselves), `ssh
   -F ~/.ssh/config-agents caccy …` and `rsync -e "ssh -F $HOME/.ssh/config-agents"`; never a key
   by hand.
 - **Never move a commit onto a newer base by squashing or copying files** (`reset --soft`, a
