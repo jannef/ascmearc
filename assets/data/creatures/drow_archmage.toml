@@ -1,6 +1,6 @@
 # The drow (content::drow_roster_tests checks the numbers). The eldest wizard of a drow house, who
-# has outlived rivals by the score: spells from farther off (announced only), a poisoned dagger, and
-# charms that are seldom what they seem.
+# has outlived rivals by the score: spells from farther off, a poisoned dagger, and charms that are
+# seldom what they seem.
 [[creature]]
 id = "drow_archmage"
 level = 40

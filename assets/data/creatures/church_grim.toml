@@ -1,7 +1,6 @@
 # The undead roster (batch 4). The guardian dog of an old churchyard, buried under its north wall to
 # keep the dead in their graves, and turned to keeping the living out: grey and huge, quick,
-# hardened to the cold of the grave, and the sight of it close sends the living running. Not yet in
-# any dungeon's population.
+# hardened to the cold of the grave, and the sight of it close sends the living running.
 [[creature]]
 id = "church_grim"
 level = 38

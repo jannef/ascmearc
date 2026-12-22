@@ -1,6 +1,6 @@
 # The troll tribe. The troll who listens to the bones: hung with charms, leaning on a staff, and
-# wiser than its kin (which is not saying much). A caster (its spells announced until creature magic
-# is designed); its wounds close as you watch, and fire hurts it more than steel.
+# wiser than its kin (which is not saying much). A caster; its wounds close as you watch, and fire
+# hurts it more than steel.
 [[creature]]
 id = "troll_shaman"
 level = 21

@@ -1,8 +1,7 @@
 # The undead roster (batch 5). The king laid under the greatest barrow, the wight lords' own lord: a
-# caster (its spells announced until magic is designed) whose cold touch drinks the living's
-# Toughness, for good unless the body holds on (a temple's mending gives it back). It bears the
-# enchanted sword it was buried with, among other things worth taking, and opens doors. Not yet in
-# any dungeon's population.
+# caster whose cold touch drinks the living's Toughness, for good unless the body holds on (a
+# temple's mending gives it back). It bears the enchanted sword it was buried with, among other
+# things worth taking, and opens doors. Not yet in any dungeon's population.
 [[creature]]
 id = "barrow_king"
 level = 42
