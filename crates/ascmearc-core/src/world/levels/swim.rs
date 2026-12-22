@@ -162,8 +162,8 @@ impl World {
     }
 
     /// A step that starts where the player stands (`player_moves`, once nothing else stands in its
-    /// way): in deep water it is a check (the module docs), which failed harms them. The price of the turn spent treading
-    /// water, if it failed; `None` if the step goes ahead.
+    /// way): in deep water it is a check (the module docs), and a failed one harms them. The
+    /// price of the turn spent treading water, if it failed; `None` if the step goes ahead.
     pub(super) fn swim_stroke(&mut self, events: &mut Vec<Event>) -> Option<i64> {
         if !self.swimming() {
             return None;
