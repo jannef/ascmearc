@@ -50,6 +50,49 @@ fn sheeped_kobold_keeps_its_faction() {
     assert_eq!(w.stance(kobold, w.state.player), Stance::Hostile);
 }
 
+/// A Beast-friend is at peace with a sheep, whatever it was, until they strike it: then with no
+/// sheep, nor with what it was once it is that again.
+#[test]
+fn striking_a_sheeped_creature_ends_a_beast_friends_peace_with_it() {
+    for (kind, calm) in [("kobold", false), ("rat", true)] {
+        let mut w = world("showcase");
+        w.player_takes("beast_friend", None);
+        let (player, struck) = (w.state.player, summoned(&mut w, kind));
+        w.state.actors.get_mut(&struck).expect("it").hp = 10_000;
+        assert_eq!(w.stance(struck, player) == Stance::Neutral, calm, "{kind}");
+        sheep(&mut w, struck);
+        assert_eq!(w.stance(struck, player), Stance::Neutral, "a sheep");
+        w.attack(player, struck, &mut Vec::new());
+        assert_eq!(w.stance(struck, player), Stance::Hostile, "{kind}, struck");
+        let content = w.content().clone();
+        let sheeped = content.status_id("sheeped").expect("the status");
+        let it = w.state.actors.get_mut(&struck).expect("it");
+        it.edit(&content).effects.remove(sheeped);
+        w.reshape(struck, None);
+        assert_eq!(w.state.actors[&struck].creature, creature(&w, kind));
+        assert_eq!(w.stance(struck, player), Stance::Hostile, "{kind} again");
+    }
+}
+
+/// The peace a Beast-friend breaks is the type's, whether or not the blow left the one struck
+/// alive.
+#[test]
+fn a_blow_that_kills_a_sheeped_creature_ends_the_peace_with_its_kinds() {
+    let mut w = world("showcase");
+    w.player_takes("beast_friend", None);
+    let (player, struck, other) = (
+        w.state.player,
+        summoned(&mut w, "rat"),
+        summoned(&mut w, "rat"),
+    );
+    sheep(&mut w, struck);
+    w.state.actors.get_mut(&struck).expect("it").hp = 1;
+    while w.state.actors.contains_key(&struck) {
+        w.attack(player, struck, &mut Vec::new());
+        assert_eq!(w.stance(other, player), Stance::Hostile);
+    }
+}
+
 #[test]
 fn sheeped_caster_casts_nothing() {
     let mut w = world("showcase");

@@ -6,7 +6,7 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{Factor, StatusId, Trap};
+use crate::content::{StatusId, Trap};
 use crate::damage::Damage;
 use crate::equipment::Equipment;
 use crate::stats::{PerStat, Stat, Stats};
@@ -432,8 +432,7 @@ fn free_blow_talents_switch_their_blows_on() {
 #[test]
 fn a_prerequisite_may_ask_for_any_of_several_weapon_skills() {
     let mut w = world();
-    let spec = w.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(w.content(), spec);
+    let factor = w.experience_factor();
     let need = w.content().experience().threshold_for(3, factor);
     run(&mut w, &format!("xp:{need}"));
     // A warrior starts with some weapon skills; none of them at 30 yet.

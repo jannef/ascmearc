@@ -166,7 +166,7 @@ pub use character::skill_roll::{
 };
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
-pub(crate) use classes::class::{class_school, table_race};
+pub(crate) use classes::class::class_school;
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;

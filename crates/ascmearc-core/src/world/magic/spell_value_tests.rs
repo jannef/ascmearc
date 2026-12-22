@@ -13,7 +13,7 @@ use super::learn_tests::{
     HALL, count, crumbling, given, identified, kitted, seeded, set_decipher, world_with,
 };
 use crate::character::CharacterSpec;
-use crate::content::{Factor, SpellMods};
+use crate::content::SpellMods;
 use crate::rng::Rng;
 use crate::skills::Trained;
 use crate::test_support::{kobold_at, last, run, scene, showcase_caster_of, spell_id};
@@ -344,8 +344,7 @@ fn an_own_cast_marks_the_spell_and_a_scroll_or_a_wand_does_not() {
 
 /// Grants the XP that takes the player to `level`.
 fn reach(w: &mut World, level: u8) {
-    let spec = w.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(w.content(), spec);
+    let factor = w.experience_factor();
     let need = w.content().experience().threshold_for(level, factor);
     let more = need - w.player_xp();
     run(w, &format!("xp:{more}"));

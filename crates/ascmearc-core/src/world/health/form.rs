@@ -93,7 +93,7 @@ pub(in crate::world) fn adjustment(table: Option<&RaceDef>, stat: Stat) -> i32 {
     table.map_or(0, |t| average(t.stats[stat]))
 }
 
-fn average(dice: Dice) -> i32 {
+pub(in crate::world) fn average(dice: Dice) -> i32 {
     (dice.min() + dice.max() + 1).div_euclid(2)
 }
 

@@ -67,6 +67,7 @@ use crate::lang::Arg;
 use crate::rng::Rng;
 use crate::skills::{self, Skills};
 use crate::stats::{self, AVERAGE, PerStat, Stat, Stats, adjusted};
+use crate::talent::Talents;
 use crate::time::{DAYS_PER_MONTH, GameTime, MONTHS_PER_YEAR};
 use crate::weapon_skills::{self, WeaponSkills};
 use serde::{Deserialize, Serialize};
@@ -170,6 +171,9 @@ pub struct Character {
     /// The creature type they were changed into for good (`World::change_species`, a rat):
     /// their species in place of their race, whose id `spec.race` still keeps.
     pub species: Option<CreatureId>,
+    /// What the bounds of a score and of a potential added to each at the last change of race
+    /// ([`Stats::shift`]): the next change takes it back first, so going round gains nothing.
+    pub bent: PerStat<(i32, i32)>,
 }
 
 /// A familiar remembered by its caster ([`Character::familiar`]): its kind, its name, and the
@@ -190,6 +194,14 @@ impl Character {
             Some(t) => content.species(crate::content::Species::Type(t)),
             None => content.race(&self.spec.race),
         }
+    }
+
+    /// The race they are of now, by id, with `talents` held: the lineage whose template they hold
+    /// (a half-elf, a human holding it), else their [`Character::table`]'s. The one answer for
+    /// whatever names a race.
+    pub fn lineage<'a>(&'a self, content: &'a Content, talents: &Talents) -> &'a str {
+        let race = (self.table(content)).map_or(self.spec.race.as_str(), |r| &r.id);
+        content.races().lineage_of(race, |t| talents.has(t))
     }
 
     /// Their species by id, as a graveyard record keeps it: the creature type's they were
@@ -468,6 +480,7 @@ impl CharacterSpec {
             story: Vec::new(),
             familiar: None,
             species: None,
+            bent: PerStat::splat((0, 0)),
         };
         let kit = kit::roll(content, &character, &trained, seed);
         // A lineage's character is of its race (a half-elf a human), and holds its template from
@@ -545,9 +558,9 @@ fn birth(race: &RaceDef, seed: u64, today: GameTime) -> BirthDate {
     BirthDate::counted_back(today, age, month, day)
 }
 
-/// The height in centimetres of a new character of `race` in a run with `seed`: its dice, from a
+/// The height in centimetres of a character of `race` in a run with `seed`: its dice, from a
 /// stream of its own (`character/height/<race>`), so no other roll moves; 0 without a body.
-fn height(race: &RaceDef, seed: u64) -> u16 {
+pub(crate) fn height(race: &RaceDef, seed: u64) -> u16 {
     let Some(body) = race.body else {
         return 0;
     };

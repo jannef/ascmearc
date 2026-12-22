@@ -556,11 +556,15 @@ impl Races {
     }
 
     /// The lineage a character of race `race` is of, if `holds` says which templates their body
-    /// holds: the first lineage row whose template is held, else the race itself (a half-elf is
-    /// a human holding the `half_elf` template).
+    /// holds: the first lineage row of that race whose template is held, else the race itself (a
+    /// half-elf is a human holding the `half_elf` template; a dwarf holding it is a dwarf).
     pub fn lineage_of<'a>(&'a self, race: &'a str, holds: impl Fn(&str) -> bool) -> &'a str {
         (self.list.iter())
-            .find(|r| r.lineage.as_ref().is_some_and(|l| holds(&l.template)))
+            .find(|r| {
+                r.lineage
+                    .as_ref()
+                    .is_some_and(|l| l.race == race && holds(&l.template))
+            })
             .map_or(race, |r| r.id.as_str())
     }
 }

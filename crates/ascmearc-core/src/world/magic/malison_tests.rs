@@ -38,7 +38,7 @@ fn owed(w: &World, creature: &str) -> i32 {
 /// Midway through level 30, so a kill's experience brings no level and its mana.
 fn seasoned(w: &mut World) {
     let content = w.content().clone();
-    let factor = crate::content::Factor::of(&content, w.character().map(|c| &c.spec));
+    let factor = w.experience_factor();
     let rules = content.experience();
     w.state.experience = (rules.threshold_for(30, factor) + rules.threshold_for(31, factor)) / 2;
 }
