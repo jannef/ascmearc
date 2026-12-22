@@ -392,20 +392,19 @@ impl World {
                 }
             }
             PrayerUse::Poison => {
-                let ended = self.end_statuses(&[content.ids().poisoned], events);
+                let ended = self.end_statuses(player, content.ids().poisoned.as_slice(), events);
                 if dark {
                     self.pass_on_poison(&ended, events);
                 }
             }
             PrayerUse::Wounds => {
-                self.end_statuses(&[content.ids().bleeding], events);
+                self.end_statuses(player, content.ids().bleeding.as_slice(), events);
                 let max = self.state.player().max_hp();
                 let me = self.player_mut();
                 me.hp = me.hp.max(max);
             }
             PrayerUse::Release => {
-                let release: Vec<_> = rules.release.iter().copied().map(Some).collect();
-                let ended = self.end_statuses(&release, events);
+                let ended = self.end_statuses(player, &rules.release, events);
                 if dark {
                     self.turn_hexes_back(&ended, events);
                 }
@@ -437,25 +436,6 @@ impl World {
                 }
             }
         }
-    }
-
-    /// Every status of `statuses` the player suffers ends; returns what ended.
-    fn end_statuses(
-        &mut self,
-        statuses: &[Option<crate::content::StatusId>],
-        events: &mut Vec<Event>,
-    ) -> Vec<crate::status::Effect> {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let me = self.player_mut();
-        let ended: Vec<crate::status::Effect> = (statuses.iter().flatten())
-            .filter_map(|&status| me.effects.get(status).copied())
-            .collect();
-        for e in &ended {
-            me.edit(&content).effects.remove(e.status);
-        }
-        self.ended(player, &ended, events);
-        ended
     }
 
     /// Every resource pool the player holds fills to its maximum (Miracle's).

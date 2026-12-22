@@ -89,6 +89,7 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
+        // Not `ended`: its reveal says it.
         if !actor.edit(&self.content).effects.remove(status) {
             return;
         }

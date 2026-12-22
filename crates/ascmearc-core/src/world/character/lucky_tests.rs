@@ -13,6 +13,7 @@ use crate::geom::{Dir, Pos};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{CONTENT as BUILTIN, last};
 use crate::world::combat::fight::Harm;
+use crate::world::test_actors::held;
 use crate::world::*;
 
 /// A human warrior in the showcase (seed 7) born under the `element` `animal` on day `day`, every
@@ -218,6 +219,7 @@ fn the_firebird_rises_whole() {
     let disease = w.content().disease_id("the_shakes").expect("a disease");
     w.infect(player, disease, None);
     assert!(!w.state.player().rare().diseases.is_empty());
+    w.grant_resource_dev("rage", &mut events);
     let big = w.state.player().hp + 5;
     assert!(
         !w.hurt(player, big, Harm::Actor(kobold), &mut events),
@@ -227,6 +229,7 @@ fn the_firebird_rises_whole() {
     assert_eq!(me.hp, me.max_hp(), "whole");
     assert!(me.effects.is_empty(), "nothing left: {:?}", me.effects);
     assert!(me.rare().diseases.is_empty());
+    assert_eq!(held(&w, "rage"), None, "the rage went with its status");
     assert!(!suffers(&w, player, "ashen"));
     assert!(w.state.progress.happened(RISEN), "and still once in a life");
 }

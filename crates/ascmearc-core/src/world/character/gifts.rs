@@ -14,7 +14,6 @@ use crate::content::{ActionKind, SignActive, Stance};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
-use crate::status::Effect;
 use crate::world::{ActorId, Spent, World};
 use serde::{Deserialize, Serialize};
 
@@ -87,24 +86,20 @@ impl World {
         };
         let (heal, degrees) = self.horn_of_plenty(mods.sign.horn_of_plenty, grace.degrees);
         let me = self.state.player();
-        let ended: Vec<Effect> = (me.effects.iter())
-            .filter(|e| grace.cures.contains(&e.status))
-            .copied()
+        let cured: Vec<_> = (me.effects.iter().map(|e| e.status))
+            .filter(|s| grace.cures.contains(s))
             .collect();
         let diseases: Vec<_> = (me.rare().diseases.iter())
             .filter(|i| i.shown)
             .map(|i| i.disease)
             .take(usize::from(grace.diseases))
             .collect();
-        if ended.is_empty() && diseases.is_empty() && heal == 0 {
+        if cured.is_empty() && diseases.is_empty() && heal == 0 {
             self.say(msg::character::NOTHING_TO_MEND);
             return Spent::Nothing;
         }
         self.say(msg::character::CLEAN_WARMTH);
-        for e in &ended {
-            self.player_mut().edit(&content).effects.remove(e.status);
-        }
-        self.ended(player, &ended, events);
+        self.end_statuses(player, &cured, events);
         for disease in diseases {
             self.end_disease(player, disease, events);
         }

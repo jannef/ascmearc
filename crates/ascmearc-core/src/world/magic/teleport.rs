@@ -159,18 +159,13 @@ impl World {
 
     /// Every status on `id` that blocks a step ends: a teleport frees it.
     fn unhold(&mut self, id: ActorId, events: &mut Vec<Event>) {
-        let content = self.content.clone();
-        let Some(me) = self.state.actors.get_mut(&id) else {
+        let Some(me) = self.state.actors.get(&id) else {
             return;
         };
-        let ended: Vec<_> = (me.effects.iter())
-            .filter(|e| content.status(e.status).blocks.contains(&ActionKind::Step))
-            .copied()
+        let holds: Vec<_> = (me.effects.iter().map(|e| e.status))
+            .filter(|&s| self.content.status(s).blocks.contains(&ActionKind::Step))
             .collect();
-        for e in &ended {
-            me.edit(&content).effects.remove(e.status);
-        }
-        self.ended(id, &ended, events);
+        self.end_statuses(id, &holds, events);
     }
 
     /// `lander` came down on `struck` (module docs): said where the player sees either, then each

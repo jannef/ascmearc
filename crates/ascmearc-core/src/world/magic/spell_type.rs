@@ -70,15 +70,7 @@ impl World {
             if rule.corrodes && id == self.state.player {
                 self.spell_eats_gear();
             }
-            let ended: Vec<_> = (rule.ends.iter())
-                .filter_map(|&s| self.state.actors.get(&id)?.effects.get(s).copied())
-                .collect();
-            if let Some(actor) = self.state.actors.get_mut(&id) {
-                for e in &ended {
-                    actor.edit(&content).effects.remove(e.status);
-                }
-            }
-            self.ended(id, &ended, events);
+            self.end_statuses(id, &rule.ends, events);
         }
     }
 
@@ -264,17 +256,12 @@ impl World {
 
     /// Actor `id` is in the water: every status of its that water ends (Burning) ends.
     pub(in crate::world) fn quench(&mut self, id: ActorId, events: &mut Vec<Event>) {
-        let content = self.content.clone();
-        let Some(actor) = self.state.actors.get_mut(&id) else {
+        let Some(actor) = self.state.actors.get(&id) else {
             return;
         };
-        let ended: Vec<_> = (actor.effects.iter())
-            .filter(|e| content.status(e.status).quenched)
-            .copied()
+        let quenched: Vec<_> = (actor.effects.iter().map(|e| e.status))
+            .filter(|&s| self.content.status(s).quenched)
             .collect();
-        for e in &ended {
-            actor.edit(&content).effects.remove(e.status);
-        }
-        self.ended(id, &ended, events);
+        self.end_statuses(id, &quenched, events);
     }
 }

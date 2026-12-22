@@ -150,9 +150,7 @@ impl World {
             self.restore_hp(heal, events);
             done = true;
         }
-        if !effect.cure.is_empty() {
-            done |= self.cure_statuses(&effect.cure, events);
-        }
+        done |= !(self.end_statuses(self.state.player, &effect.cure, events)).is_empty();
         if let Some(means) = &effect.cure_by {
             let cured = self.diseased_or_cured_by(means);
             if cured {
@@ -337,26 +335,6 @@ impl World {
         let me = self.player_mut();
         let max = me.max_mana();
         me.mana = me.mana.saturating_add(roll.max(0)).min(max).max(me.mana);
-    }
-
-    /// The player's statuses among `statuses` end (and what follows them begins). Whether any
-    /// did.
-    fn cure_statuses(
-        &mut self,
-        statuses: &[crate::content::StatusId],
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let content = self.content.clone();
-        let me = self.state.player;
-        let actor = self.player_mut();
-        let ended: Vec<_> = (statuses.iter())
-            .filter_map(|&s| actor.effects.get(s).copied())
-            .collect();
-        for e in &ended {
-            actor.edit(&content).effects.remove(e.status);
-        }
-        self.ended(me, &ended, events);
-        !ended.is_empty()
     }
 
     /// Whether `means` cures any status or disease the player has.

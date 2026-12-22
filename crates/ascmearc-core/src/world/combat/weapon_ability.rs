@@ -407,9 +407,7 @@ impl World {
         }
         // In another's turn: said after that turn's reports, as a free blow is.
         let earlier = std::mem::take(&mut self.action.news);
-        self.action.held = Some(Vec::new());
-        self.player_looses(at, loose, events);
-        let held = self.action.held.take().unwrap_or_default();
+        let held = self.aside(|w| w.player_looses(at, loose, events));
         self.action.news = earlier;
         self.action.news.extend(held);
     }
@@ -588,6 +586,7 @@ impl World {
                 e.severity
             });
             if left == 0 {
+                // Not `ended`: none of these has a form or one that follows it.
                 actor.edit(&content).effects.remove(status);
                 events.push(Event::Status {
                     actor: id,

@@ -157,10 +157,8 @@ impl World {
             effect.severity -= 1;
             return;
         }
-        let ended = *effect;
-        edit.effects.remove(status);
         drop(edit);
-        self.ended(patient, &[ended], events);
+        self.end_statuses(patient, &[status], events);
     }
 
     /// The try at `patient`'s disease `disease` came out `made`: made, it is eased (module
