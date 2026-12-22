@@ -4,18 +4,11 @@
 //! status's most for a caster at the base severity, and value 100 gains what each spell's role
 //! wants (a roll on a heal or a damage spell, reach on an aimed one, a longer stay on a call).
 
-use ascmearc_core::content::{Content, ContentFiles, SpellData};
+use super::{Content, SpellData};
+use crate::test_support::CONTENT;
 
 /// The value the tables level at.
 const TOP: u8 = 100;
-
-/// The content under the workspace's `assets/`, the test world included (the core embeds none:
-/// #1587).
-fn builtin() -> Content {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-    let files = ContentFiles::from_dir(&root, true).expect("read assets/");
-    Content::load(&files).expect("the content under assets/ loads")
-}
 
 const SPELLS: [&str; 21] = [
     // Abjuration.
@@ -50,9 +43,8 @@ fn spell<'a>(content: &'a Content, id: &str) -> &'a SpellData {
 
 #[test]
 fn every_point_from_two_to_ten_adds_something() {
-    let content = builtin();
     for id in SPELLS {
-        let points: Vec<u8> = spell(&content, id)
+        let points: Vec<u8> = spell(&CONTENT, id)
             .ranks
             .steps()
             .iter()
@@ -64,9 +56,8 @@ fn every_point_from_two_to_ten_adds_something() {
 
 #[test]
 fn no_degree_the_table_adds_is_lost_to_the_status_most() {
-    let content = builtin();
     for id in SPELLS {
-        let data = spell(&content, id);
+        let data = spell(&CONTENT, id);
         let Some((status, base)) = data.effect.laid() else {
             continue;
         };
@@ -79,9 +70,8 @@ fn no_degree_the_table_adds_is_lost_to_the_status_most() {
 
 #[test]
 fn value_100_gains_what_the_spell_is_for_and_is_never_free() {
-    let content = builtin();
     for id in SPELLS {
-        let data = spell(&content, id);
+        let data = spell(&CONTENT, id);
         let ten = data.ranks.at_value(TOP);
         // Cheaper and quicker, never by more than half the mana or 60 percent of the time.
         assert!((-50..=-10).contains(&ten.cost), "{id}: cost {}", ten.cost);
@@ -103,9 +93,9 @@ fn value_100_gains_what_the_spell_is_for_and_is_never_free() {
         "silence",
         "sleep",
     ] {
-        assert_eq!(spell(&content, id).ranks.at_value(TOP).cells, 3, "{id}");
+        assert_eq!(spell(&CONTENT, id).ranks.at_value(TOP).cells, 3, "{id}");
     }
-    let rebuke = spell(&content, "rebuke").ranks.at_value(TOP);
+    let rebuke = spell(&CONTENT, "rebuke").ranks.at_value(TOP);
     assert_eq!((rebuke.bonus, rebuke.dice, rebuke.reroll), (2, 1, 1));
     assert_eq!((rebuke.cells, rebuke.radius_cells), (2, 1));
 }
