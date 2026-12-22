@@ -1,7 +1,10 @@
 //! The actor pokes and readers the world's tests share, named from
 //! `crate::test_support`: they live here because they reach what only `world` sees.
 
+use super::combat::blow::Made;
 use super::*;
+use crate::action::AttackKind;
+use crate::combat::{Blow, Profile};
 use crate::content::{CreatureSpawn, ObjectId, RecipeId, StatusId};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
@@ -266,4 +269,28 @@ pub(crate) fn born_under(w: &mut World, sign: Option<crate::content::Sign>) {
 pub(crate) fn sheep(w: &mut World, on: ActorId) {
     let sheeped = status(w, "sheeped");
     w.afflict(on, sheeped, 1, None, &mut Vec::new());
+}
+
+/// What actor `id`'s plain attack of `kind` is made of, with what it wields.
+pub(in crate::world) fn made(w: &World, id: ActorId, kind: AttackKind) -> Made {
+    Made {
+        kind,
+        skills: w.skills_of(id, kind, None),
+        ..Made::melee(&w.state.actors[&id], None, w.content())
+    }
+}
+
+impl World {
+    /// Actor `attacker`'s plain attack of `kind` on actor `target` with `profile`, with its noise.
+    pub(crate) fn attack_with(
+        &mut self,
+        attacker: ActorId,
+        target: ActorId,
+        kind: AttackKind,
+        profile: Profile,
+        events: &mut Vec<Event>,
+    ) -> Option<Blow> {
+        let made = made(self, attacker, kind);
+        self.resolve(attacker, target, made, profile, true, events)
+    }
 }

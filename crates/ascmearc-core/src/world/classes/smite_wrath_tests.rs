@@ -129,19 +129,15 @@ fn a_blow_at_the_unholy_carries_it_through_resolve() {
     let draugr = foe(&mut w, "draugr", 100_000);
     rig_blow(&mut w, (player, draugr), Rolled::Hit);
     let profile = w.state.player().melee(w.content());
-    let kind = (
-        crate::action::AttackKind::Melee,
-        None,
-        AttackSkills::default(),
-    );
+    let made = crate::world::test_actors::made(&w, player, crate::action::AttackKind::Melee);
     // The same draws with the talent and without: the difference is the die.
     let mut without = World::from_state(w.content().clone(), (*w.state).clone()).expect("restores");
     without.player_forgets("holy_wrath");
     let die = wrath_die(&w, draugr);
     let mut events = Vec::new();
-    let plain = (without.resolve(player, draugr, kind, profile.clone(), false, &mut events))
+    let plain = (without.resolve(player, draugr, made, profile.clone(), false, &mut events))
         .expect("a blow");
-    let blow = (w.resolve(player, draugr, kind, profile, false, &mut events)).expect("a blow");
+    let blow = (w.resolve(player, draugr, made, profile, false, &mut events)).expect("a blow");
     assert!(blow.strike.is_hit());
     assert_eq!(blow.damage - plain.damage, die);
 }
