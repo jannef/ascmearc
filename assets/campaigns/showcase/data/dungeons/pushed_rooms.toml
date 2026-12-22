@@ -9,7 +9,7 @@ depth = 4
 
 # A garrison: boxes evenly spread, straight corridors, a way round to everywhere.
 [dungeon.level]
-generator = { kind = "voronoi", shapes = { rectangle = 1 }, sizes = [[1, [5, 9], [3, 5]]], fill = 60, even = 10, loops = 50, bend = 8 }
+generator = { kind = "voronoi", shapes = { rectangle = 1 }, sizes = [[1, [5, 9], [3, 5]]], fill = 60, even = 10, loops = { most = 15, min_detour = 10, gap = 10, reach = 12 }, bend = 8 }
 size = [80, 21]
 creatures = ["kobold", "rat"]
 traps = ["arrow", "spear", "alarm"]
@@ -22,12 +22,12 @@ population = ["rat", "bat", "kobold", "goblin"]
 # A warren: many small round holes, winding burrows, dead ends.
 [[dungeon.levels]]
 from = 2
-generator = { kind = "voronoi", shapes = { oval = 3, circle = 2, octagon = 1 }, sizes = [[1, [5, 7], [5, 5]]], fill = 75, even = 0, loops = 0, bend = 0, wander = 8 }
+generator = { kind = "voronoi", shapes = { oval = 3, circle = 2, octagon = 1 }, sizes = [[1, [5, 7], [5, 5]]], fill = 75, even = 0, loops = { most = 0, min_detour = 15, gap = 10, reach = 10 }, bend = 0, wander = 8 }
 
-# Halls: a few great ones of every shape, in clusters.
+# Halls: a few great ones of every shape, among closets.
 [[dungeon.levels]]
 from = 3
-generator = { kind = "voronoi", shapes = { rectangle = 1, octagon = 2, cross = 3 }, sizes = [[1, [10, 18], [7, 11]], [1, [3, 4], [3, 4]]], even = 0, loops = 25, bend = 3 }
+generator = { kind = "voronoi", shapes = { rectangle = 1, octagon = 2, cross = 3 }, sizes = [[1, [10, 18], [7, 11]], [2, [3, 4], [3, 4]]], fill = 75, even = 6, bend = 3 }
 
 [[dungeon.levels]]
 from = 4

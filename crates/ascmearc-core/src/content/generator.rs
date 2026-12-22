@@ -516,10 +516,8 @@ params! {
         /// Rounds of evening the regions out before the rooms are fitted: none leaves them as
         /// they fell, in clusters and gaps; ten spread them evenly.
         even: u32,
-        /// Loops at most, percent of the rooms, and how much longer (percent) the way round must
-        /// be than the corridor that closes one.
-        loops: usize,
-        detour: u32,
+        /// As the rooms generator's; none leaves a tree, full of dead ends.
+        loops: Loops,
         /// What a bend of a corridor costs, and the most a cell of rock costs beyond its price,
         /// drawn cell by cell: dear bends run straight, uneven rock winds.
         bend: u32,

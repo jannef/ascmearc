@@ -238,6 +238,19 @@ pub(super) fn cheapest_path(
     is_goal: impl Fn(Pos) -> bool,
     turn: u32,
 ) -> Option<Vec<Pos>> {
+    cheapest_path_out(width, height, (starts, None), cost, is_goal, turn)
+}
+
+/// [`cheapest_path`], leaving every start the way `out`: to leave it any other way is a bend.
+pub(super) fn cheapest_path_out(
+    width: i32,
+    height: i32,
+    (starts, out): (&[(Pos, u32)], Option<Dir>),
+    cost: impl Fn(Pos) -> Option<u32>,
+    is_goal: impl Fn(Pos) -> bool,
+    turn: u32,
+) -> Option<Vec<Pos>> {
+    let first = CARDINALS.iter().position(|d| Some(*d) == out).unwrap_or(4);
     // State: cell × the direction we entered it by (4 = a start, no direction yet).
     const DIRS: usize = 5;
     let cells = (width.max(0) * height.max(0)) as usize;
@@ -252,7 +265,7 @@ pub(super) fn cheapest_path(
         if !in_bounds(p) || cost(p).is_none() {
             continue;
         }
-        let s = index(p) * DIRS + 4;
+        let s = index(p) * DIRS + first;
         if initial < best[s] {
             best[s] = initial;
             heap.push(Reverse((initial, seq, s)));
@@ -436,6 +449,19 @@ mod tests {
         }
         let blocked = |p: Pos| (p.x != 5).then_some(1);
         assert!(cheapest_path(10, 10, &[(Pos::new(1, 1), 0)], blocked, |p| p.x == 8, 3).is_none());
+    }
+
+    /// A start that leaves a way pays for a bend out of it, as for any other.
+    #[test]
+    fn a_path_leaves_its_start_the_way_out() {
+        let second = |out| {
+            let starts = [(Pos::new(1, 1), 0)];
+            let goal = |p| p == Pos::new(4, 3);
+            let path = cheapest_path_out(6, 6, (&starts, Some(out)), |_| Some(1), goal, 5);
+            path.expect("open ground")[1]
+        };
+        assert_eq!(second(Dir::E), Pos::new(2, 1));
+        assert_eq!(second(Dir::S), Pos::new(1, 2));
     }
 
     #[test]

@@ -10,7 +10,7 @@
 //! the cells its boundary keeps that suit the stair before it. So no draw ever leads into a corner,
 //! and a branch with no such cells is refused as it loads ([`check`]).
 
-use super::voronoi;
+use super::voronoi::{self, Stands};
 use crate::content::{Content, DungeonDef, GeneratorKind};
 use crate::geom::Pos;
 use crate::rng::Rng;
@@ -77,8 +77,8 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
 /// A floor that is given its stairs.
 struct Floor {
     size: (i32, i32),
-    /// The sizes of the vaults it names.
-    vaults: Vec<(i32, i32)>,
+    /// How the vaults it names may stand.
+    vaults: Stands,
     /// The least distance between its stairs.
     apart: i32,
 }
@@ -86,10 +86,12 @@ struct Floor {
 /// Floor `depth`, if it is given its stairs.
 fn given(content: &Content, def: &DungeonDef, depth: u32) -> Option<Floor> {
     let plan = (def.plan(depth)).filter(|p| p.generator.kind() == GeneratorKind::Voronoi)?;
+    let size = (plan.width, plan.height);
     let vaults = plan.vaults.iter().filter_map(|v| content.vault(v));
+    let vaults: Vec<_> = vaults.map(|v| (v.width(), v.height())).collect();
     Some(Floor {
-        size: (plan.width, plan.height),
-        vaults: vaults.map(|v| (v.width(), v.height())).collect(),
+        size,
+        vaults: Stands::new(size, &vaults),
         apart: content.stairs_params().apart,
     })
 }
@@ -98,7 +100,7 @@ impl Floor {
     /// Whether it takes `stairs`: far enough apart, with a spot for its vaults.
     fn suits(&self, stairs: &[Pos]) -> bool {
         (stairs.windows(2)).all(|s| s[0].chebyshev(s[1]) >= self.apart)
-            && voronoi::hand_made_fit(self.size, &self.vaults, stairs)
+            && self.vaults.beside(stairs).is_some()
     }
 }
 

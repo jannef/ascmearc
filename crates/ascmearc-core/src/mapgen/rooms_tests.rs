@@ -54,7 +54,7 @@ proptest! {
         let Some((mut canvas, mut rng, mut rooms, (up_room, up), p)) = laid_out(seed, None) else {
             return Ok(());
         };
-        cut_loops(&mut canvas, &mut rng, &mut rooms, up, &p);
+        cut_loops(&mut canvas, &mut rng, &mut rooms, up, &p.loops);
         if place_down(&mut canvas, &mut rng, &rooms, (up_room, up)).is_none() {
             return Ok(());
         }
@@ -87,7 +87,7 @@ proptest! {
             return Ok(());
         };
         let before = canvas.clone();
-        let opened = cut_loops(&mut canvas, &mut rng, &mut rooms, up, &p);
+        let opened = cut_loops(&mut canvas, &mut rng, &mut rooms, up, &p.loops);
         let held = crate::mapgen::loops::tests::detours_hold(before, up, &opened, &p.loops);
         prop_assert!(held.is_ok(), "seed {}: {:?}", seed, held);
         let looped: Vec<usize> = (0..rooms.len())
@@ -165,7 +165,7 @@ fn every_door_opens_onto_ground_a_vaults_entrances_too() {
             let mut rng = crate::rng::Rng::map(seed, &id, 0);
             let mut rooms = lay_out(&mut canvas, &mut rng, needs, &p)?;
             let (_, up) = place_up(&mut canvas, &mut rng, &rooms)?;
-            cut_loops(&mut canvas, &mut rng, &mut rooms, up, &p);
+            cut_loops(&mut canvas, &mut rng, &mut rooms, up, &p.loops);
             rooms.iter().any(|r| r.vault).then_some((canvas, rooms))
         });
         let (canvas, rooms) = laid.expect("a floor with a vault");
