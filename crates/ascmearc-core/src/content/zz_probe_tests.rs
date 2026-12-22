@@ -33,7 +33,7 @@ fn zz_probe() {
                 for st in t.objects.values().flatten() {
                     items += 1;
                     worth += st.value(c);
-                    rare += u64::from(!matches!(st.true_rarity(), Rarity::Normal));
+                    rare += u64::from(!matches!(st.rarity(), Rarity::Normal));
                 }
             }
             println!("PROBE {id} item level {il}, floor items {:.1}, magic or better {:.1}, worth {} a floor", items as f32/60., rare as f32/60., worth/60);
