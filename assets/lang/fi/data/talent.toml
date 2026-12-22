@@ -219,7 +219,7 @@ faster = { text = "Kova kuumuus panee veresi kiitämään.", of = "ce89cd" }
 description = { text = "Salama tuntee kätesi: sähköloitsusi kaareutuvat joka kerta, ja se, mikä palaa takaisin sinuun, puree vähemmän.", of = "d8baeb" }
 
 [consecrate]
-description = { text = "Minuutin rukous hyville (loitsu, maksaa manaa): kirottu maa puhdistuu lopullisesti, tai koko paikka, jos kirous lepää sen kaiken yllä. Alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi.", of = "554e69" }
+description = { text = "Minuutin rukous hyville (loitsu, maksaa manaa): kirottu maa puhdistuu lopullisesti, tai koko paikka, jos kirous lepää sen kaiken yllä. Alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi.", of = "f6cea0" }
 
 [craven]
 description = { text = "Jokin sinussa säpsähtää: pelko pitää sinua pidempään, ja tahtosi pettää helpommin.", of = "b8dde5" }
