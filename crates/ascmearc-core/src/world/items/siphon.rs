@@ -2,7 +2,7 @@
 //! Hunt's point of a pool (`resource_on_kill`, keyed by the pool the affix names), read from what
 //! the slayer wears and wields. **The limit**: only a kill by the wearer's own blow, shot, throw,
 //! or spell, the slain within the `[siphon]` range of `data/rules/tuning.toml`, counts. The one
-//! caller is the kill point of an attack, where both actors' cells are known: `fight.rs::resolve`
+//! caller is the kill point of an attack, where both actors' cells are known: `blow.rs::resolve`
 //! (a blow, a shot, a throw, a creature's spell) and `spell.rs::spell_strikes` (a spell of the
 //! player's, a scroll's, a breath). A death by a status tick (poison, bleeding), a trap, a fall, or
 //! hunger goes through `dies` alone and never reaches it; a summoned creature's kill is its own

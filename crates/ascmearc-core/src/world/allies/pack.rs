@@ -1,6 +1,6 @@
 //! Pack tactics, a Wayfarer pick for anyone with a companion and the Handle animal (the
 //! ranger's, given, at level 18; Animal companion adds its own +1;
-//! `docs/dev/creatures.md`): one hook in `fight.rs::resolve`, [`World::pack_blow`].
+//! `docs/dev/creatures.md`): one hook in `blow.rs::resolve`, [`World::pack_blow`].
 //!
 //! **Flanking**: a creature beside both the player and their companion (Chebyshev 1, the
 //! companion on the level and out of the retinue) is flanked: the player's melee blows and the
@@ -17,7 +17,7 @@ use crate::world::World;
 
 impl World {
     /// `profile` of an attack of `kind` by `attacker` at `target`, with Pack tactics' gifts
-    /// (the module docs); as it was for anyone else. One of `fight.rs::resolve`'s hooks.
+    /// (the module docs); as it was for anyone else. One of `blow.rs::resolve`'s hooks.
     pub(in crate::world) fn pack_blow(
         &self,
         attacker: ActorId,

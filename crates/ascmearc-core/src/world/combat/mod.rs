@@ -7,6 +7,7 @@ pub(in crate::world) mod attacks;
 mod bane;
 mod bleed;
 mod blind_fury;
+mod blow;
 mod corrode;
 mod devour;
 mod dummy;

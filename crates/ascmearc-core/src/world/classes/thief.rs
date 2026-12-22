@@ -7,14 +7,14 @@
 //!   beside them without having noticed them (its set lacks them) takes their free blow at once
 //!   ([`World::lies_in_wait`], struck by `free_blow.rs::step_up` with no draw). Unnoticing, the
 //!   hostile is unaware of them, so the blow is a sneak attack, flat-footed, and makes it notice
-//!   them (`fight.rs::resolve`). **At most one a turn**: a turn is the thief's own, from one of
+//!   them (`blow.rs::resolve`). **At most one a turn**: a turn is the thief's own, from one of
 //!   their actions to the next, each turn of a search or a rest one (`WorldState::turn`, which
 //!   `schedule.rs::run_turn` steps as the thief's action is paid); `World::lurk_turn` holds
 //!   the turn of the last (not saved: a save falls between two of the thief's actions, so a
 //!   turn never spans one). The blow is an attack beside them, so a search or a rest of several
 //!   turns stops for it (`rest.rs::keep_at`).
 //! - **Vanishing act** (a class passive, `sneak_kill_status`): a sneak attack of theirs that
-//!   kills leaves them a degree of its status (Light-footed), read in `fight.rs::resolve` where
+//!   kills leaves them a degree of its status (Light-footed), read in `blow.rs::resolve` where
 //!   a sneak attack's blow kills.
 //!
 //! Nothing here draws: the blows draw as any blow does.
