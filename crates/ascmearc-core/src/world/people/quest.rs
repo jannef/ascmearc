@@ -417,8 +417,8 @@ pub struct QuestView {
 
 impl PerceptionView<'_> {
     /// The player's quests: the campaign's errand first (`errand.rs`), then their doom
-    /// (`character/profane_taken.rs`), then the active ones, then the done ones, each in the order of `data/quests.toml`. Offers not yet answered are
-    /// not here.
+    /// (`character/profane_taken.rs`), then the active ones, then the done ones, each in the
+    /// order of `data/quests.toml`. Offers not yet answered are not here.
     pub fn quests(&self) -> Vec<QuestView> {
         let content = self.content;
         let view = |def: &QuestDef, record: &QuestRecord| {

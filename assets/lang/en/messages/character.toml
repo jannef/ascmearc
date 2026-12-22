@@ -64,7 +64,7 @@ does_not_meet_gaze = "{who:The} {who:does} not meet your gaze."
 doom_dawn = "What you were given stirs with the dawn. The Profane takes you in {time:bare}."
 doom_last_dawn = "Your last dawn breaks, and already your jaw moves without you. The Profane takes you in {time:bare}."
 doom_name = "The Profane's claim"
-doom_objective = "Its flesh has taken in you thirteen times, and no cure, prayer, or magic will turn it back."
+doom_objective = "The thirteenth gift of its flesh has taken in you, and no cure, prayer, or magic will turn it back."
 doom_status = "The Profane takes you in {time:bare}."
 # Drops in a stat (`stat_deeds.rs`, said at a stat check).
 drop_dexterity = "You feel clumsier."

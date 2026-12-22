@@ -195,8 +195,8 @@ impl World {
 
     /// The profane draws due at `count` corpses, read at `scale` ([`CravingRules::draws_at`], each made once:
     /// `laws.craving_gifts` counts them): `[again]`'s message, then each draw ([`World::draw_gift`])
-    /// given ([`World::bestow_gift`]) and the deed [`Deed::CravingGift`], or "Nothing more of it will take in you." and no deed.
-    /// Whether any draw was made.
+    /// given ([`World::bestow_gift`]) and the deed [`Deed::CravingGift`], or "Nothing more of it
+    /// will take in you." and no deed. Whether any draw was made.
     fn craving_draws(&mut self, count: u32, scale: u32) -> bool {
         let content = self.content.clone();
         let rules = content.craving();
