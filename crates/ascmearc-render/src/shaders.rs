@@ -465,14 +465,18 @@ pub(crate) mod tests {
             (
                 &free_glyph,
                 "FreeGlyphParams",
-                bytes::glyphs(&FreeGlyphParams::default()),
+                bytes::glyphs(&FreeGlyphParams::default(), &Default::default()),
             ),
             (
                 &free_glyph,
                 "Look",
                 bytes::glyph_look(&GlyphLook::default()),
             ),
-            (&glow, "GlowParams", bytes::glow(&GlowParams::default())),
+            (
+                &glow,
+                "GlowParams",
+                bytes::glow(&GlowParams::default(), &Default::default()),
+            ),
             (&tint, "TintParams", bytes::tint(&none)),
             (
                 &bloom,
@@ -499,7 +503,7 @@ pub(crate) mod tests {
             (
                 &particles,
                 "ParticleParams",
-                bytes::particles(&ParticleParams::default()),
+                bytes::particles(&ParticleParams::default(), &Default::default()),
             ),
             (
                 &particles,

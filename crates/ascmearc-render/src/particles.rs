@@ -16,7 +16,9 @@ use super::compose::Lit;
 use super::gpu::Gpu;
 use super::solid::SolidField;
 use super::store::{Rows, Texels, Uniform};
-use ascmearc_engine::{self as frontend, EmitterRow, KindRow, ParticleDraw, Particles};
+use ascmearc_engine::{
+    self as frontend, ConsoleParams, EmitterRow, KindRow, ParticleDraw, Particles,
+};
 use wgpu::BindGroup;
 
 /// The particles: what the frames gave, and the draws they make.
@@ -41,7 +43,11 @@ impl ParticleLayer {
     pub(super) fn new(gpu: &Gpu) -> Self {
         let device = &gpu.device;
         Self {
-            params: Uniform::new(device, "particles", &bytes::particles(&Default::default())),
+            params: Uniform::new(
+                device,
+                "particles",
+                &bytes::particles(&Default::default(), &Default::default()),
+            ),
             kinds: Rows::new(device, "particle kinds", KIND_ROW),
             emitters: Rows::new(device, "particle emitters", EMITTER_ROW),
             mask: Plane::new::<u16>(device, "particle mask"),
@@ -54,12 +60,19 @@ impl ParticleLayer {
         }
     }
 
-    /// Takes what the frame carries of the particles, and makes the draws again when a list
-    /// or the chains' depth changed. True when a buffer the group names was made anew.
+    /// Takes what the frame carries of the particles, over the map console `map`, and makes the
+    /// draws again when a list or the chains' depth changed. True when a buffer the group names
+    /// was made anew.
     #[must_use]
-    pub(super) fn take(&mut self, gpu: &Gpu, particles: &mut Particles) -> bool {
+    pub(super) fn take(
+        &mut self,
+        gpu: &Gpu,
+        particles: &mut Particles,
+        map: &ConsoleParams,
+    ) -> bool {
         let mut made = false;
-        self.params.write(gpu, &bytes::particles(&particles.params));
+        self.params
+            .write(gpu, &bytes::particles(&particles.params, map));
         let mut changed = self.chain_depth != particles.params.chain_depth;
         self.chain_depth = particles.params.chain_depth;
         let mut cut = false;

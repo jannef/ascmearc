@@ -30,7 +30,7 @@
 //! them ([`FreeGlyphs::renew`]), and they do not cross again.
 
 use super::anim::{Curve, MAX_CYCLE_FRAMES};
-use super::atlas::{self, GlyphAtlas};
+use super::atlas::GlyphAtlas;
 use super::grid::MapGrid;
 use super::post::GLOW_GAIN;
 use crate::frontend::{
@@ -353,16 +353,9 @@ pub(crate) fn compose(
 ) -> frontend::FreeGlyphs {
     let ([air_dim, air_glow], air_color) = grid.air;
     let params = frontend::FreeGlyphParams {
-        cell_size: atlas.cell.as_vec2().to_array(),
-        atlas_columns: atlas.columns,
-        supersample: atlas::SUPERSAMPLE,
         ink: atlas.cap.to_array(),
         sky_origin: free.sky.origin.to_array(),
         sky_cell: free.sky.cell.max(Vec2::ONE).to_array(),
-        sdf_cell: atlas.sdf_cell.as_vec2().to_array(),
-        sdf_scale: atlas.sdf_scale,
-        grid_origin: grid.origin.to_array(),
-        grid_cell: grid.cell.max(Vec2::ONE).to_array(),
         shape_lean: lean,
         keep,
         air_dim,
@@ -1027,7 +1020,7 @@ mod tests {
     // as large as they were (the Mods screen's Apply: other content, other glyphs).
     #[test]
     fn the_glyphs_cross_again_when_the_atlas_was_rebuilt() {
-        let font = atlas::Font::load().unwrap();
+        let font = crate::render::atlas::Font::load().unwrap();
         let mut world = world();
         let build = |world: &mut Layer, chars: &[char]| {
             world.atlas.rebuild(&font.0, 18.0, chars);
