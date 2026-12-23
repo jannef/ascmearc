@@ -12,7 +12,7 @@
 
 use super::vault_turn_tests::reached;
 use super::*;
-use crate::content::{ContentFiles, GeneratorKind, Growth, Outline, Stance, Turn};
+use crate::content::{ContentFiles, GeneratorKind, Stance, Turn};
 use crate::test_support::{CONTENT, stamps};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::ops::RangeInclusive;
@@ -87,7 +87,6 @@ fn shared_dungeon_vaults_stamp_soundly_on_a_few_dozen_seeds() {
 const HOST_DEPTH: u32 = 4;
 /// The seeds tried for a floor that stamps the vault, as many as `test_support::rig_level` tries:
 /// the vault is the floor's only one and its chance is forced, so only where it lands is drawn.
-/// A rooms floor's first spot always fits; a cave's eight tries need rock the cave left.
 const HOST_SEEDS: u64 = 500;
 
 /// Every shared vault on every kind of generated floor that stamps random vaults ([`hosts`]),
@@ -149,9 +148,8 @@ impl Host {
 }
 
 /// Every kind of floor that stamps random vaults, read from `data/generators.toml`: each kind
-/// whose table gives `vault_chance` (forced to 100, a second vault to none), a caves floor in each
-/// way it grows and each outline it may grow inside. A new kind that stamps random vaults joins by
-/// its table; a new way of growing or a new outline does not compile here until it is listed.
+/// whose table gives `vault_chance` (forced to 100, a second vault to none). A new kind that stamps
+/// random vaults joins by its table.
 fn hosts() -> Vec<Host> {
     let text = include_str!("../../../../assets/data/generators.toml");
     let table: toml::Table = toml::from_str(text).expect("generators.toml");
@@ -175,51 +173,11 @@ fn hosts() -> Vec<Host> {
             .find(|p| kind_name(p.generator.kind()) == *kind)
             .map(|p| (p.width, p.height))
             .unwrap_or_else(|| panic!("no branch's floor is a {kind} floor"));
-        let growths: Vec<String> = match params.get("growth") {
-            Some(_) => (GROWTHS.iter())
-                .map(|g| format!(", growth = \"{}\"", growth_name(*g)))
-                .collect(),
-            None => vec![String::new()],
-        };
-        let outlines: Vec<String> = match params.get("outline") {
-            Some(o) => outlines(o.clone().try_into().expect("an outline")),
-            None => vec![String::new()],
-        };
-        for growth in &growths {
-            // A cave grown from regions has no outline but the box.
-            let regions = growth.contains("regions");
-            for outline in outlines
-                .iter()
-                .filter(|o| !regions || o.contains("round = 0"))
-            {
-                let generator = format!("kind = \"{kind}\", {forced}{growth}{outline}");
-                let n = hosts.len();
-                hosts.push(Host { n, generator, size });
-            }
-        }
+        let generator = format!("kind = \"{kind}\", {forced}");
+        let n = hosts.len();
+        hosts.push(Host { n, generator, size });
     }
     hosts
-}
-
-/// The ways a cave grows ([`Growth`]).
-const GROWTHS: [Growth; 3] = [Growth::Automata, Growth::Branching, Growth::Regions];
-
-fn growth_name(growth: Growth) -> &'static str {
-    match growth {
-        Growth::Automata => "automata",
-        Growth::Branching => "branching",
-        Growth::Regions => "regions",
-    }
-}
-
-/// `outline` with each of its shapes forced in turn (box, round), as a branch gives the table
-/// (whole).
-fn outlines(outline: Outline) -> Vec<String> {
-    let Outline { boxed: _, round: _ } = outline;
-    [(100, 0), (0, 100)]
-        .iter()
-        .map(|(b, r)| format!(", outline = {{ box = {b}, round = {r} }}"))
-        .collect()
 }
 
 /// A generator kind as `generators.toml` names its table.

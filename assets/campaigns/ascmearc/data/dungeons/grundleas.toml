@@ -45,7 +45,7 @@ seals = [2, 3]
 [dungeon.endless]
 caves = 15
 # Its caves are as if from everywhere: every region draws one of all the styles.
-caves_level = { size = [100, 40], generator = { kind = "caves", growth = "regions", cover = 48, pull = 60, outline = { box = 1, round = 0 }, sizes = [
+caves_level = { size = [100, 40], generator = { kind = "caves", cover = 48, pull = 60, sizes = [
   [1, [180, 320]], [3, [60, 110]], [3, [20, 45]],
 ], styles = [
   [1, "river"], [1, "worms"], [1, "pillars"], [1, "mammoth"], [1, "ruins"], [1, "rooms"], [1, "tunnels"],

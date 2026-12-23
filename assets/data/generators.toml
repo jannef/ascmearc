@@ -65,35 +65,18 @@ backtrack = 25
 
 # Caverns (`mapgen/caves.rs`).
 [caves]
-# How the cave grows: "automata" (noise smoothed into rounded halls) or "branching" (thin,
-# forking passages one wide with many dead ends, grown from a few seeds; `mapgen/growth.rs`) or
-# "regions" (caves of the sizes asked for, pushed apart round the stairs the floor is given and
-# grown towards each other; `mapgen/voronoi/caves.rs`), as every dungeon's are.
-growth = "automata"
-# Automata: percent of inner cells that start as rock, and the smoothing passes with the 4-5 rule.
-rock = 45
-smoothing = 5
-# Automata: the kept cave must cover at least this percent of the inner area.
-min_cave = 30
-# Branching: the percent of the inner area the cave grows to, the cells it starts from, and how
-# many times the cell straight ahead of a branch's tip weighs one where it turns or forks.
-# `cover` is at most 55, refused at load above: no 3x3 square holds more than five grown cells
-# (the last of them to grow saw at most four others within two steps), so away from the edges the
-# growth fills at most five ninths (squares cut by the edges loosen that a little on paper); in
-# practice it stalls between a quarter and two fifths, so keep well below.
-cover = 20
-seeds = 4
-tip_weight = 3
-# Regions (`cover` is what the caves ask for together, at most 70): the cells a cave asks for, by
-# weight; how much softer (at most 90) the rock is straight towards a cave it is linked with, so
-# caves stretch and meet; the chance of a loop where two regions meet whose caves are far apart by
-# the links; and by weight the styles its caves are worn into (rules/cave_styles.toml), one drawn for
-# each region.
+# The caves are pushed apart round the stairs the floor is given and grown towards each other
+# (`mapgen/voronoi/caves.rs`). The percent of the inner area they ask for together (at most 70); the
+# cells a cave asks for, by weight; how much softer (at most 90) the rock is straight towards a cave
+# it is linked with, so caves stretch and meet; the chance of a loop where two regions meet whose
+# caves are far apart by the links; and by weight the styles its caves are worn into
+# (rules/cave_styles.toml), one drawn for each region.
+cover = 50
 sizes = [[1, [160, 300]], [3, [45, 85]]]
 pull = 55
 loops = 50
 styles = [[1, "river"]]
-# Regions: a floor that is one way from stair to stair, with caves off it and no second route: no
+# A floor that is one way from stair to stair, with caves off it and no second route: no
 # loops, not a ring within a cave, only vaults with one entrance, no pools, and the stairs two thirds
 # of the floor's width apart.
 one_way = false
@@ -103,19 +86,13 @@ lamp_block = 16
 # with a vault gets a second.
 vault_chance = 40
 second_vault_chance = 15
-# Longest tunnel from a vault entrance to the cave.
-max_tunnel = 40
 # Hidden caves (`mapgen/hidden_cave.rs`): small caves sealed in the rock beside the level, made
 # once the floor is otherwise valid; nothing leads to them but one thin wall. `chance` of a floor
 # having any, `count` tried for, a pocket's cells `size`, `system` the chance that one is a chain of
-# two to four pockets, and `tip_weight` how it grows (as the branching caves'). `dead`, a list of
+# two to four pockets, and `tip_weight` how it grows (`mapgen/growth.rs`). `dead`, a list of
 # `[creature, weight]`, swaps the hidden cave's own dwellers (room_effects/300-hidden_cave.toml)
 # on a branch that gives it; a branch that gives `hidden_caves` gives the whole table.
 hidden_caves = { chance = 30, count = [1, 2], size = [12, 60], system = 25, tip_weight = 3 }
-# The shape each floor grows inside, drawn per floor by these weights (`mapgen/outline.rs`);
-# outside it is plain rock. `box` (the floor's box), `round` (the ellipse filling it). A branch that
-# gives `outline` gives the whole table.
-outline = { box = 70, round = 15 }
 
 # A worked mine read from the ore, opening up and growing lava the deeper it lies
 # (`mapgen/mines.rs`): the branch's shaft, lodes, and plot are the same on every floor

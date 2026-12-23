@@ -1,4 +1,4 @@
-//! Caves grown from the regions the rooms use (`growth = "regions"`, #4061): the stairs are given,
+//! Caves grown from the regions the rooms use (#4061): the stairs are given,
 //! and every step finds what it needs by construction. The rock and its caves are [`Rock`]'s
 //! (`rock.rs`), which knows nothing of the game; this asks for them and puts them on the canvas.
 //!
@@ -14,9 +14,10 @@
 
 use super::regions;
 use super::rock::{LEAST, NOBODY, Rock};
-use super::{Rect, given_stairs, hand_made};
+use super::{Rect, Stands, given_stairs, hand_made, place_stairs};
 use crate::content::{CavesParams, StairsDir};
 use crate::geom::{Dir, Pos};
+use crate::mapgen::connect::walks;
 use crate::mapgen::local::noise;
 use crate::mapgen::stairs::Given;
 use crate::mapgen::{Canvas, Needs, caves, vault};
@@ -39,14 +40,46 @@ pub(in crate::mapgen) fn build(
     for q in rock.cells(|c| c != NOBODY) {
         canvas.set(q, floor);
     }
-    let down: &[Pos] = if needs.down { &given.down } else { &[] };
-    for (stairs, dir) in [
-        (given.up.as_slice(), StairsDir::Up),
-        (down, StairsDir::Down),
-    ] {
-        for s in stairs.iter().rev() {
-            canvas.place_stairs(*s, dir);
+    place_stairs(canvas, needs, given);
+    Some(())
+}
+
+/// The floor that always stands, whatever a branch's own generator needs: one hall over the whole
+/// floor, the vaults it names free in it with floor all round them, so nothing is ever cut off. Its
+/// stairs are the ones it is given, else one anywhere and the `>` where the walk is longest.
+pub(in crate::mapgen) fn open(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    (needs, given): (Needs, Option<&Given>),
+) -> Option<()> {
+    let size = (canvas.width(), canvas.height());
+    let vaults = vault::named(canvas, needs.vaults);
+    let sizes: Vec<_> = vaults.iter().map(|v| (v.width(), v.height())).collect();
+    let stairs = given.map_or(Vec::new(), |g| [g.up.as_slice(), &g.down].concat());
+    let stands = Stands::new(size, &sizes);
+    let boxes = stands.beside(&stairs)?;
+    for q in canvas.cells() {
+        if canvas.is_inner(q) && !boxes.iter().any(|b| b.contains(q)) {
+            canvas.set(q, canvas.pal.floor);
         }
+    }
+    for (v, b) in vaults.iter().zip(boxes) {
+        vault::stamp(canvas, v, Pos::new(b.x, b.y));
+    }
+    if let Some(given) = given {
+        place_stairs(canvas, needs, given);
+        return Some(());
+    }
+    let roomy = |canvas: &Canvas| -> Vec<Pos> {
+        let cells = canvas.cells();
+        cells.filter(|q| canvas.is_open_area(*q)).collect()
+    };
+    let up = *rng.pick(&roomy(canvas))?;
+    canvas.place_stairs(up, StairsDir::Up);
+    if needs.down {
+        let walk = walks(size.0, size.1, up, |q| canvas.is_passable(q));
+        let far = roomy(canvas).into_iter().max_by_key(|q| walk[*q])?;
+        canvas.place_stairs(far, StairsDir::Down);
     }
     Some(())
 }

@@ -11,7 +11,7 @@ arrival = "The air under the islet is thick with rot, and with something sweeter
 depth = 4
 
 [dungeon.level]
-generator = { kind = "caves", growth = "regions", cover = 42, pull = 75, sizes = [[1, [80, 140]], [3, [40, 65]]], styles = [[1, "mammoth"]], outline = { box = 1, round = 0 } }
+generator = { kind = "caves", cover = 42, pull = 75, sizes = [[1, [80, 140]], [3, [40, 65]]], styles = [[1, "mammoth"]] }
 size = [100, 40]
 traps = ["pit", "alarm"]
 hidden_danger_percent = 25
