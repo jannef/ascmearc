@@ -59,6 +59,7 @@ cfg_if! {
         mod ice_deep_tests;
         mod ice_load_tests;
         mod ice_tests;
+        mod large_floor_tests;
         mod layer_boss_tests;
         mod leaves_tests;
         mod overworld_tests;

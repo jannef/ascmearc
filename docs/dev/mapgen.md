@@ -164,7 +164,7 @@ attempts):
 |---|---|
 | a surface square, 120×120, drainage included | 25 ms |
 | a dungeon floor up to 120×60 | 30 ms |
-| the largest a kind allows (400×300) | 250 ms |
+| the largest a kind allows (240×240; caves 240×120), made ahead but on the web | 1.5 s |
 
 25 ms keeps a chunk made on the web within one action near 60 ms (the web takes about 1.7 times
 native).

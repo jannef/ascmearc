@@ -50,6 +50,8 @@ impl World {
         if !was.is_some_and(|a| outside(a, at) <= MARGIN) {
             let thawed = self.anchor_at(&id, Chunk::of(at), at);
             self.fire_across(&thawed);
+            // The gates come into focus whose stones were struck while they were out of it.
+            self.open_struck_gates();
         } else if id == crate::content::SURFACE && was != Some(Chunk::of(at)) {
             // A square set foot in within the margin of the anchor's is marked on the map too
             // (§9.5: a corner cut), as the anchor's own is as it comes there.
@@ -123,6 +125,6 @@ fn outside(c: Chunk, p: Pos) -> i32 {
 }
 
 /// The chunks in focus around anchor `a`: it and its eight neighbours, in row order.
-pub(super) fn focus_of(a: Chunk) -> impl Iterator<Item = Chunk> {
+pub(in crate::world) fn focus_of(a: Chunk) -> impl Iterator<Item = Chunk> {
     (a.y - 1..=a.y + 1).flat_map(move |y| (a.x - 1..=a.x + 1).map(move |x| Chunk::new(x, y)))
 }

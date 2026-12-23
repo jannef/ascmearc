@@ -5,7 +5,7 @@ pub(in crate::world) mod actor_derived;
 pub(in crate::world) mod actor_key;
 pub(in crate::world) mod actor_rare;
 pub(in crate::world) mod actors;
-mod anchor;
+pub(in crate::world) mod anchor;
 mod dawn;
 mod dev;
 pub(in crate::world) mod explore;

@@ -6,7 +6,7 @@ use super::local::Fall;
 use super::{GenError, Shape, Terrain, fill, passage, square_terrain, stairs};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{
-    Content, Placement, Stair, crossings, parse_local_area, parse_rock, rock_id, turned_template,
+    Content, Placement, Stair, crossings, parse_local_area, parse_rock, turned_template,
 };
 use crate::geom::Pos;
 use crate::rng::Rng;
@@ -28,7 +28,8 @@ impl Lay {
         })
     }
 
-    /// The terrain of the chunk of key `id` ([`Content::world_square`]).
+    /// The terrain of what lies in a chunk, by its key `id` ([`Content::world_square`]): a place
+    /// over several chunks is made whole, in the rock of them all.
     pub fn terrain(
         &self,
         content: &Content,
@@ -46,7 +47,7 @@ impl Lay {
         }
     }
 
-    /// The chunk of place `id` under the map, which lies at `place`: a floor of a branch or a
+    /// The chunks of place `id` under the map, which lies at `place`: a floor of a branch or a
     /// hand-made level, in the rock that would be there without it, its tunnels cut on through it.
     fn place(
         &self,
@@ -58,10 +59,10 @@ impl Lay {
             Some(level) => Terrain::local(at.1, turned_template(level, place.turn), Vec::new()),
             None => super::terrain(content, at, id, content.way_into(id), Shape::default())?,
         };
-        let (c, z, cells) = (place.chunk(), place.z, place.in_chunk().cells);
         let tunnels = passage::open(content, &mut made, (&self.plan, place))?;
-        let mut rock = fill::deep_rock(content, at, (&rock_id(c, z), c, z), &self.plan)?;
-        fill::cut(content, &mut rock, (c, &tunnels))?;
+        let mut rock = fill::rock_round(content, at, place, &self.plan)?;
+        fill::cut(content, &mut rock, (place.chunk(), &tunnels))?;
+        let cells = place.in_chunk().cells;
         Ok(made.laid_in(content, rock, Pos::new(cells.x, cells.y)))
     }
 }
