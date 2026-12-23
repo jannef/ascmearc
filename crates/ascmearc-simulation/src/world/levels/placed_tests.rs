@@ -212,6 +212,31 @@ fn a_stored_chunks_burial_is_out_of_the_state_hash() {
     assert!((a.buried.keys()).all(|&p| a.terrain.get(p) == b.terrain.get(p)));
 }
 
+#[test]
+fn a_burial_ground_stamped_before_the_graveyard_is_given_is_filled() {
+    let mut given = world("ascmearc");
+    given.set_graveyard(Vec::new(), winners(22));
+    let given = ascmearc_at(given, CEAPTUN);
+    let mut stamped = ascmearc_at(world("ascmearc"), CEAPTUN);
+    stamped.set_graveyard(Vec::new(), winners(22));
+    let (a, b) = (stamped.state.current(), given.state.current());
+    assert!(!b.buried.is_empty(), "the winners stand");
+    assert_eq!((&a.buried, &a.graves), (&b.buried, &b.graves));
+    let trapdoor = in_town(&given, Pos::new(63, 27));
+    assert_eq!(a.stairs_at(trapdoor), b.stairs_at(trapdoor));
+    assert_eq!(id_at(&stamped, trapdoor), "cellar_stairs");
+}
+
+#[test]
+fn travel_to_a_stamped_level_arrives_in_its_square() {
+    let mut w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    let start = in_town(&w, ceaptun(&w).0.player_start.expect("its start"));
+    run(&mut w, "travel:ceaptun");
+    assert_eq!(w.state.current_level, SURFACE);
+    assert!(!w.state.levels.contains_key("ceaptun"), "made once");
+    assert!(w.player_pos().chebyshev(start) <= 1, "{:?}", w.player_pos());
+}
+
 /// An aristocrat's run of the Ascmearc: the Stipend from level one.
 fn aristocrat() -> World {
     let spec: crate::character::CharacterSpec = "human,aristocrat".parse().expect("a character");
