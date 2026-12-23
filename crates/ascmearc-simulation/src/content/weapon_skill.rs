@@ -1263,12 +1263,18 @@ mod tests {
         for role in Role::ALL.into_iter().filter(|r| r.is_implicit()) {
             assert!(table.of_role(role).is_some(), "{role:?}");
         }
-        for grip in Grip::ALL.into_iter().filter(|g| *g != Grip::Unarmed) {
-            assert!(table.styles().any(|(_, _, s)| s.grip == Some(grip)), "{grip:?}");
+        for grip in Grip::ALL.iter().copied().filter(|g| *g != Grip::Unarmed) {
+            assert!(
+                table.styles().any(|(_, _, s)| s.grip == Some(grip)),
+                "{grip:?}"
+            );
         }
         // Untrained gives nothing: the die is what bare hands roll, no bonus.
         for (id, skill) in table.ids() {
-            let untrained = Benefit { die: 0, ..table.benefit(id, 0) };
+            let untrained = Benefit {
+                die: 0,
+                ..table.benefit(id, 0)
+            };
             assert_eq!(untrained, Benefit::default(), "{}", skill.id);
         }
     }

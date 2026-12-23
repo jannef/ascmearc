@@ -46,8 +46,9 @@ fn a_broken_seals_file_is_refused() {
         ),
     ]);
     // The gate a door, or of a stuff that burns.
-    let burn = "burn = { burns = 60, burning = \"burning_doorway\", catch = { clear = 1, overcast = 1, rain = 1, heavy_rain = 1 } }\n";
     let solid = "walkable = false\n";
+    let burn = "burn = { burns = 60, burning = \"burning_tree\", \
+                catch = { clear = 1, overcast = 1, rain = 1, heavy_rain = 1 } }\n";
     for field in ["opens_to = \"seal_gate_open\"\n", burn] {
         refused(&[(
             "data/terrain/996-seal_gate.toml",
@@ -57,6 +58,66 @@ fn a_broken_seals_file_is_refused() {
         )]);
     }
 }
+
+#[test]
+fn walls_are_a_solid_terrain_nothing_breaks_with_no_veins_beside_them() {
+    let content = builtin();
+    let text = edited(DEPTHS, TEMPLATE_END, &depths_with("walls = \"adamant\""));
+    let defs = branches(&text).expect("reads");
+    let depths = defs.iter().find(|d| d.id == "depths").expect("depths");
+    let plan = depths.plan(1).expect("depth 1");
+    assert_eq!(plan.walls, content.terrain_id("adamant"));
+    // Every sealed room is banned from its draws.
+    let rooms = content.room_effects();
+    let sealed: Vec<_> = (0..rooms.defs().len())
+        .map(|i| RoomEffectId(i as u8))
+        .filter(|&r| rooms.get(r).sealed.is_some())
+        .collect();
+    assert!(!sealed.is_empty());
+    assert!(sealed.iter().all(|r| plan.room_odds.bans(*r)));
+    for (walls, wants) in [
+        ("walls = \"wall\"", "nothing breaks or burns"),
+        ("walls = \"floor\"", "nothing breaks or burns"),
+        ("walls = \"window\"", "nothing breaks or burns"),
+        ("walls = \"nothing\"", "unknown terrain `nothing`"),
+        (
+            "walls = \"adamant\"\nores = [\"iron\"]",
+            "not both `walls` and `ores`",
+        ),
+        (
+            "walls = \"adamant\"\nroom_effects = { favoured = { great_treasury = 10 } }",
+            "no sealed room",
+        ),
+    ] {
+        let to = depths_with(walls);
+        refused_edits(DEPTHS, branches, &[(TEMPLATE_END, &to, wants)]);
+    }
+}
+
+/// Floor `depth` of the Depths of `content` made from `seed`.
+fn floor(content: &Content, seed: u64, depth: u32) -> LevelTemplate {
+    let id = format!("depths:{depth}");
+    generate_for(content, ("showcase", seed), &id, None, &Visit::default()).expect("made")
+}
+
+#[test]
+fn a_floor_with_walls_is_built_of_them_and_has_no_veins() {
+    let walls = depths_with("walls = \"adamant\"");
+    let content = scene("").edit(DEPTHS, TEMPLATE_END, &walls).content();
+    let adamant = content.terrain_id("adamant").expect("adamant");
+    let wall = content.terrain_id("wall").expect("wall");
+    // Rooms, then caves.
+    for depth in [1, 4] {
+        let level = floor(&content, 1, depth);
+        assert!(level.terrain.iter().any(|(_, t)| *t == adamant));
+        for (p, &t) in level.terrain.iter() {
+            let id = &content.terrain(t).id;
+            assert!(
+                t != wall && !id.starts_with("vein_"),
+                "{depth}: {id} at {p}"
+            );
+        }
+    }
 }
 
 const GRUNDLEAS: &str = "campaigns/ascmearc/data/dungeons/grundleas.toml";
