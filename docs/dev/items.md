@@ -204,12 +204,10 @@ never moves one.
 
 ### Powers
 
-What a unique does at a moment of its wearer's fight is data: its `powers`, in the form talents,
-creature types, and weapon abilities share (`content/power.rs`). Its one `power` is a rule only a
-unique carries, read in one place each (`content/unique.rs` `Power`). **Adding such a rule**: a
+What a unique does at a moment of a fight is data, its `powers` (`content/power.rs`). Its `power` is
+a rule only a unique carries, read in one place (`content/unique.rs` `Power`). **Adding a rule**: a
 `Power` variant, its parse in `unique::power`, its one read, and its words in
-`xtask/src/wiki/uniques.rs`; the item's own words are its `phrase`. A power that draws uses a keyed
-stream of its own, so other fights keep their draws.
+`xtask/src/wiki/uniques.rs`; the item's own are its `phrase`. One that draws uses its own stream.
 
 ### The drop pool
 
