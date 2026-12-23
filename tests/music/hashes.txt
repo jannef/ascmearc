@@ -17,6 +17,15 @@ rheingold_vorspiel hall 96000 27160615 00052f1e95269f16 -28.47LUFS 0.2696241
 rheingold_vorspiel medium 48000 1440000 6b82d6ca09658acf -21.60LUFS 0.3646108
 rheingold_vorspiel high 48000 1440000 9a7fa58195a6dc86 -21.65LUFS 0.35324857
 rheingold_vorspiel max 48000 1440000 e74d734059ba9051 -21.54LUFS 0.3020674
+siegfried_forging low 44100 9667770 8c1ab3db6674a947 -22.22LUFS 0.5130048
+siegfried_forging low 48000 10522742 ddfb7b4f420507e6 -22.22LUFS 0.50980127
+siegfried_forging low 96000 21045485 e66ea95dddd7383e -22.21LUFS 0.519394
+siegfried_forging hall 44100 9667770 fd288e11d03eb3b0 -28.83LUFS 0.22333145
+siegfried_forging hall 48000 10522742 a4b06d79b4e3b92a -28.84LUFS 0.21981768
+siegfried_forging hall 96000 21045485 b1b2cf96ed137357 -28.84LUFS 0.21815988
+siegfried_forging medium 48000 1440000 10d83fbfd04e6b34 -21.53LUFS 0.5066806
+siegfried_forging high 48000 1440000 ca581d2f19c5801e -21.48LUFS 0.5622024
+siegfried_forging max 48000 1440000 5db17ad205efb94d -21.47LUFS 0.5460486
 siegfried_horn_call low 44100 4829022 ea9470c59894a0f3 -23.60LUFS 0.38591686
 siegfried_horn_call low 48000 5256078 815116f3ff0ed7e7 -23.59LUFS 0.38529012
 siegfried_horn_call low 96000 10512157 fc85a729838f3a79 -23.59LUFS 0.38435733
