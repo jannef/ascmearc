@@ -129,18 +129,20 @@ fn suits(canvas: &Canvas, room: &Candidate) -> bool {
 }
 
 /// A glass case in as many of the room's corners as its size calls for (`data/shops.toml`'s
-/// `[places]`), where it closes no way; none beside the way in. `world/people/goods.rs` fills them.
+/// `[places]`), where it closes no way (`place::blocking`); none beside the way in.
+/// `world/people/goods.rs` fills them.
 fn stand_cases(canvas: &mut Canvas, room: &Candidate, front: Pos, post: Pos) {
     let Some(case) = canvas.content.case_terrain() else {
         return;
     };
     let (min, max) = (room.min, room.max);
-    let mut corners = vec![min, Pos::new(max.x, min.y), Pos::new(min.x, max.y), max];
-    corners.dedup();
-    corners.retain(|&p| p.chebyshev(front) > 1 && p != post && canvas.is_free_floor(p));
-    let count = room.cells().count() / usize::from(canvas.content.shops().places.room.get());
-    for p in corners.into_iter().take(count) {
-        canvas.set(p, case);
+    let mut count = room.cells().count() / usize::from(canvas.content.shops().places.room.get());
+    for p in [min, Pos::new(max.x, min.y), Pos::new(min.x, max.y), max] {
+        let free = p.chebyshev(front) > 1 && p != post && canvas.is_free_floor(p);
+        if count > 0 && free && super::place::blocking(&*canvas, p, |_| false).is_some() {
+            canvas.set(p, case);
+            count -= 1;
+        }
     }
 }
 

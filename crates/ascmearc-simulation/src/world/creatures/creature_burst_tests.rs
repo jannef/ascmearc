@@ -276,6 +276,13 @@ fn a_gusts_death_throes_blow_what_lies_loose_a_cell_outward() {
         (w.state.current().objects_at(beyond).iter()).any(|s| s.object == dagger),
         "a cell farther out"
     );
+    // Not out of a glass case.
+    let mut w = world("gust");
+    let case = w.content().case_terrain().expect("a glass case");
+    w.set_terrain(beside, case);
+    let dying = first_of(&w, "air_elemental");
+    kill(&mut w, dying);
+    assert_eq!(w.state.current().objects_at(beside).len(), 1);
 }
 
 #[test]

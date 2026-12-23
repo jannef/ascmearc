@@ -41,7 +41,7 @@ fn find_id(content: &Content, what: Mined) -> String {
     }
 }
 
-/// Every wall that breaks (no statue, no vein: a vein always holds its ore), softest first: its
+/// Every wall that breaks (no statue, no glass case, no vein: a vein always holds its ore), softest first: its
 /// hardness, the chance it holds something for a miner, and the check's difficulty.
 pub(super) fn mining_walls(content: &Content) -> String {
     let rules = content.mining();
@@ -49,7 +49,7 @@ pub(super) fn mining_walls(content: &Content) -> String {
         .enumerate()
         .filter(|(i, t)| {
             let id = ascmearc_simulation::content::TerrainId(*i as u16);
-            t.statue.is_none() && rules.vein_of(id).is_none()
+            t.statue.is_none() && !t.case && rules.vein_of(id).is_none()
         })
         .filter_map(|(_, t)| Some((t, t.breaks?.hardness)))
         .collect();

@@ -263,7 +263,7 @@ impl World {
         events.push(Event::WallBroken { pos: p, cause });
         // Who set off a blast is known to the spell (`spell.rs`).
         if cause != Breach::Blast {
-            self.broke_in_shop(p);
+            self.broke_case(p);
         }
     }
 }

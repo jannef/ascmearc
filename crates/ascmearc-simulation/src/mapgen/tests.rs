@@ -298,6 +298,24 @@ fn a_shops_cases_stand_in_its_corners() {
     assert_eq!(stand(&floor), stand(&corners), "nowhere else");
 }
 
+#[test]
+fn a_shops_case_closes_no_way() {
+    let (rooms, odds) = (RoomOdds::shared(CONTENT.room_effects()), shared_shop_odds());
+    let (mut canvas, room) = shop_canvas((&rooms, &odds));
+    canvas.up = Some(Pos::new(6, 9));
+    canvas.set(Pos::new(6, 9), canvas.pal.stairs_up);
+    // The cell under the first corner is reached through that corner alone.
+    let corner = Pos::new(3, 3);
+    for p in [Pos::new(4, 4), Pos::new(3, 5)] {
+        canvas.set(p, canvas.pal.wall);
+    }
+    let mut rng = rigged_stream("tests", |r| r.chance(u32::from(odds.chance)));
+    shop::place(&mut canvas, &mut rng, &[room]);
+    let case = CONTENT.case_terrain().expect("a glass case");
+    assert_ne!(canvas.get(corner), case);
+    assert_eq!(canvas.get(Pos::new(10, 3)), case, "the next corner has one");
+}
+
 /// Every kind generated levels draw is in the shared odds; a town's own never is.
 #[test]
 fn the_shared_shop_odds_draw_every_generated_kind_and_no_other() {

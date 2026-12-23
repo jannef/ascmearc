@@ -12,8 +12,8 @@ macro_rules! shop {
 
 cases! {
     // Shops, traps, death.
-    // The barter (and look mode at a glass case): walking into a glass case opens it with what is there marked, too dear; nothing marked; the scroll,
-    // outside no trade, for a dagger; more given away than Grimbold's purse holds; in Finnish,
+    // The barter (and look mode at a glass case): walking into a glass case opens it with what is
+    // there marked, too dear; nothing marked; the scroll, outside no trade, for a dagger; more given away than Grimbold's purse holds; in Finnish,
     // part of a stack, the keeper in a mood to deal; nobody to trade with.
     barter_short: Case {
         name: "barter-short",

@@ -5,7 +5,8 @@ use super::barter_tests::keeper;
 use crate::content::{Places, Shelf};
 use crate::geom::Pos;
 use crate::object::Stack;
-use crate::test_support::{act, carried, gives, last_text, scene, set_gold, times_said};
+use crate::test_support::{CONTENT, act, carried, gives, last_text, scene, set_gold, times_said};
+use crate::world::magic::spell::Caster;
 use crate::world::*;
 
 const CASE: Pos = Pos::new(7, 1);
@@ -162,6 +163,42 @@ fn breaking_a_case_robs_the_shop() {
 }
 
 #[test]
+fn only_a_case_the_player_breaks_robs_the_shop() {
+    let burst = crate::content::Burst {
+        spell: String::new(),
+        radius: 1,
+        damage: crate::dice::Roll::fixed(0),
+        reroll: 0,
+        kind: None,
+        blast: u16::MAX,
+        ice: None,
+    };
+    let status = |w: &World| w.state.current().shops[0].status;
+    let wall = CONTENT.terrain_id("wall").expect("a wall");
+    for (stands, player, after) in [
+        (None, true, ShopStatus::Outraged),
+        (None, false, ShopStatus::Open),
+        (Some(wall), true, ShopStatus::Open),
+    ] {
+        let mut w = store();
+        if let Some(terrain) = stands {
+            w.set_terrain(CASE, terrain);
+        }
+        let caster = if player {
+            Caster::Actor(w.player_id())
+        } else {
+            Caster::Place
+        };
+        let mut events = Vec::new();
+        w.cast_burst(caster, (CASE, CASE), &burst, &mut events);
+        let broken =
+            |e: &crate::Event| matches!(e, crate::Event::WallBroken { pos, .. } if *pos == CASE);
+        assert!(events.iter().any(broken), "{stands:?}");
+        assert_eq!(status(&w), after, "{stands:?} by the player: {player}");
+    }
+}
+
+#[test]
 fn a_dead_keeper_drops_the_goods_they_kept() {
     let mut w = store();
     let keeper = keeper(&w);
@@ -169,5 +206,6 @@ fn a_dead_keeper_drops_the_goods_they_kept() {
     w.state.current_mut().shops[0].stocked = u8::MAX;
     super::slain::slain(&mut w, keeper);
     let mut lying = w.state.current().objects.values().flatten();
-    assert!(lying.any(|s| is(&w, s, "plate_armour")));
+    // No other shop sells them, wherever they fall.
+    assert!(lying.any(|s| is(&w, s, "plate_armour") && !s.is_for_sale()));
 }

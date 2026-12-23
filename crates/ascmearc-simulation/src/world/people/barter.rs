@@ -12,8 +12,8 @@
 //! **The deal** ([`Action::Deal`](crate::Action::Deal)) is one action: [`settle`] says what gold
 //! makes the sides even, and nothing changes hands unless everything does. The player may give
 //! more than they get. What the keeper takes is laid out as any new good is, on display at their
-//! feet (`goods.rs`); what the player gets goes into the pack. It takes the time of `drop` for giving anything (and of taking off what
-//! was worn), and of `pick_up` for taking anything.
+//! feet (`goods.rs`); what the player gets goes into the pack. It takes the time of `drop` for
+//! giving anything (and of taking off what was worn), and of `pick_up` for taking anything.
 
 use crate::action::{Deal, Event, Positions};
 use crate::check;

@@ -181,13 +181,15 @@ impl World {
     }
 
     /// A gust around `center`: what lies on each of `cells` but the centre is blown a cell
-    /// outward, onto the cell beyond it away from the centre, if that cell can be walked on.
+    /// outward, onto the cell beyond it away from the centre, if that cell can be walked on; a
+    /// glass case keeps what it holds.
     /// Every pile moves from where it lay before the gust, so none is blown twice.
     fn gust(&mut self, center: Pos, cells: &[Pos]) {
         let content = self.content.clone();
         let level = self.state.current();
         let moves: Vec<(Pos, Pos)> = (cells.iter().copied())
             .filter(|&p| p != center && !level.objects_at(p).is_empty())
+            .filter(|&p| !content.terrain(level.terrain[p]).case)
             .filter_map(|p| {
                 let to = Pos::new(
                     p.x + (p.x - center.x).signum(),

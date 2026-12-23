@@ -358,7 +358,7 @@ impl World {
                 typed.map_or_else(Vec::new, |kind| self.doors_blasted(kind, center, radius));
             let broken = self.blast(center, radius, burst.blast, events);
             if matches!(caster, Caster::Actor(id) if id == self.state.player) {
-                broken.into_iter().for_each(|p| self.broke_in_shop(p));
+                broken.into_iter().for_each(|p| self.broke_case(p));
             }
             self.blast_doors(&doors, events);
         }

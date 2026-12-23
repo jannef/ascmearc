@@ -7,7 +7,7 @@
 //!   holds is the pile on its cell, one stack. Walking into it opens the trade window with that
 //!   marked. It has no lock to pick, no trap, and nothing rolled for it. A kick breaks it, as
 //!   digging and an explosion do, with the noise of a kick, and that robs the shop
-//!   ([`World::broke_in_shop`]).
+//!   ([`World::broke_case`]).
 //! - **The keeper's pack** holds its goods beside its own kit and purse. A dead keeper drops them
 //!   with the rest.
 //!
@@ -163,8 +163,18 @@ impl World {
         }
     }
 
-    /// The player broke what stood at `p` of the current level: in an open shop, a robbery.
-    pub(in crate::world) fn broke_in_shop(&mut self, p: Pos) {
+    /// Whether a glass case broken lies at `p` of the current level.
+    pub(in crate::world) fn is_broken_case(&self, p: Pos) -> bool {
+        let case = (self.content.case_terrain()).and_then(|c| self.content.terrain(c).breaks);
+        case.is_some_and(|b| self.state.current().terrain.get(p) == Some(&b.becomes))
+    }
+
+    /// The player broke what stood at `p` of the current level: a glass case of an open shop is a
+    /// robbery.
+    pub(in crate::world) fn broke_case(&mut self, p: Pos) {
+        if !self.is_broken_case(p) {
+            return;
+        }
         let shops = &self.state.current().shops;
         if let Some(i) = shops.iter().position(|s| s.is_open() && s.contains(p)) {
             self.robbed(i);
