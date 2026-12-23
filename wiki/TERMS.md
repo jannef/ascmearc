@@ -92,6 +92,7 @@ above.
 | Dawn, dusk, day, night | `time.md#days` |
 | Resting, rest until dawn | `resting.md#how-resting-works` |
 | Running | `turns.md#running` |
+| Going to a place you know, the go menu | `turns.md#going-to-a-place`, `controls-prompts.md#the-go-menu` |
 | **Light, sight, and sound** | |
 | Light, lit, brightness | `light.md#what-light-is` |
 | Light source, torch, lantern light | `light.md#light-sources` |

@@ -100,6 +100,19 @@ improvement, and half as much while it is damaged. So is
 Rotten food is worth nothing (see [Food](food.md#food-spoils)). A keeper sniffs at it and will
 not buy it at any price. Food that rots on a shop's floor is no longer for sale.
 
+### What a keeper can pay
+
+A keeper buys with the gold in their own purse. How much that is depends on the trade: a smith or
+a gem dealer has more than a provisioner. Each time you gain a [level](experience.md#when-you-level-up),
+every purse is filled up to the amount for your new level. A purse that already holds more, from
+what you have spent there, keeps it. A purse you have emptied, by selling or by
+[stealing](skill-uses.md#stealing), holds only what you spend there until your next level.
+
+The table gives the gold in a full purse at some of your levels. It grows by the same amount at
+every level.
+
+{{#include generated/shop-purses.md}}
+
 ## Prices
 
 Each kind of shop asks a share above an object's worth, and pays a share of the worth for what

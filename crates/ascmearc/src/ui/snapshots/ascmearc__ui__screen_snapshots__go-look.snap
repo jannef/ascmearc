@@ -1,0 +1,9 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ You, on stone floor.
+ Looking: direction keys move, Enter walks there, Esc or l to stop.
+
+
+ @

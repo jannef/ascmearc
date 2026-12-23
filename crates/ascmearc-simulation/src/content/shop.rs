@@ -26,6 +26,7 @@ use crate::geom::Pos;
 use crate::lang::{Arg, Phrase};
 use crate::object::Stack;
 use serde::{Deserialize, Serialize};
+use std::num::NonZeroU16;
 
 /// Index of a kind of shop in [`Shops::defs`]; assigned in file order (in the save fingerprint).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -88,8 +89,26 @@ struct ShopSpec {
     items: [u8; 2],
     markup: u16,
     pays: u8,
+    purse: ShopPurse,
     #[serde(default = "super::de::yes")]
     generated: bool,
+}
+
+/// How much gold a kind of shop's keeper holds, by the player's level.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShopPurse {
+    /// At the player's first level.
+    pub first: NonZeroU16,
+    /// More for each level after it.
+    pub per_level: u16,
+}
+
+impl ShopPurse {
+    /// What it is filled up to for a player of level `level`.
+    pub fn at(self, level: u8) -> u32 {
+        u32::from(self.first.get()) + u32::from(self.per_level) * u32::from(level.saturating_sub(1))
+    }
 }
 
 record!(ShopDef: ShopId = "shop");
@@ -118,6 +137,8 @@ pub struct ShopDef {
     pub markup: u16,
     /// What it pays for what it buys, in percent of the value.
     pub pays: u8,
+    /// What its keeper's purse is filled up to, by the player's level (`restock.rs`).
+    pub purse: ShopPurse,
     /// Whether generated levels draw it by default (the shared odds, a branch without `kinds`
     /// of its own); `false` for a town's own kinds, laid out by level files: Cēaptūn's smithy
     /// and town store.
@@ -132,8 +153,8 @@ impl ShopDef {
     }
 }
 
-/// What every shopkeeper is: its creature type, and what it carries (its purse among it), wears,
-/// and wields.
+/// What every shopkeeper is: its creature type, and what it carries (besides its shop's purse),
+/// wears, and wields.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Keeper {
     pub creature: CreatureId,
@@ -372,8 +393,10 @@ impl Shops {
         stack.worth(content)
     }
 
-    /// The keeper of a shop, to spawn at `post` with the level's creatures.
-    pub fn keeper_spawn(&self, post: Pos) -> CreatureSpawn {
+    /// The keeper of a shop of kind `kind`, to spawn at `post` with the level's creatures.
+    pub fn keeper_spawn(&self, kind: ShopId, post: Pos) -> CreatureSpawn {
+        let mut carry = self.keeper.carry.clone();
+        carry.push(Stack::new(self.currency, self.get(kind).purse.at(1)));
         CreatureSpawn {
             creature: self.keeper.creature,
             faction: None,
@@ -381,7 +404,7 @@ impl Shops {
             pos: post,
             route: Vec::new(),
             npc: None,
-            carry: self.keeper.carry.clone(),
+            carry,
             equipment: self.keeper.equipment.clone(),
             rolls_gear: false,
             asleep: false,
@@ -451,6 +474,7 @@ impl super::table::Rules for Shops {
                 items: (least, most),
                 markup: spec.markup,
                 pays: spec.pays,
+                purse: spec.purse,
                 generated: spec.generated,
             };
             defs.push(Self::PATH, def).map_err(|e| e.message)?;
@@ -730,6 +754,16 @@ mod tests {
             ),
             ("bundle = [6, 15]", "bundle = [0, 15]", "`bundle`"),
             ("floor = 50", "floor = 150", "`floor`"),
+            (
+                "purse = { first = 500, ",
+                "purse = { first = 0, ",
+                "nonzero",
+            ),
+            (
+                "purse = { first = 500, per_level = 200 }",
+                "purse = { first = 500, per_level = 70000 }",
+                "invalid value",
+            ),
             (
                 "\"potion_of_healing\", \"scroll_of_identify\",",
                 "\"potion_of_healing\", \"nothing\",",

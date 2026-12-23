@@ -4,7 +4,9 @@
 
 use crate::content::{InvestShare, Shops, TownRestock};
 use crate::geom::Pos;
-use crate::test_support::{builtin as content, quests_done, replays_and_saves, scene};
+use crate::test_support::{
+    builtin as content, gold, quests_done, replays_and_saves, scene, set_gold,
+};
 use crate::world::*;
 
 /// What lies on a shop's floor, by cell: each stack's object, count, and magic.
@@ -61,6 +63,15 @@ fn shops(w: &World) -> &Shops {
     w.content().shops()
 }
 
+fn keeper(w: &World) -> ActorId {
+    w.state.current().shops[0].keeper
+}
+
+/// What the keeper's trade fills their purse up to for a player of level `level`.
+fn full_purse(w: &World, level: u8) -> u32 {
+    (shops(w).get(w.state.current().shops[0].kind).purse).at(level)
+}
+
 /// Brings the player to level `level`.
 fn to_level(w: &mut World, level: u8) {
     let factor = w.experience_factor();
@@ -91,6 +102,27 @@ fn a_level_gained_restocks_the_shop_once() {
             || before.iter().any(|(_, b, _, _)| b == id);
         assert!(stocked, "{id} is the store's");
     }
+}
+
+#[test]
+fn a_level_gained_fills_the_keepers_purse_and_takes_nothing_from_a_fuller_one() {
+    let full = full_purse(&courtyard(), 3);
+    for (held, after) in [(0, full), (full - 1, full), (full + 50, full + 50)] {
+        let mut w = courtyard();
+        let keeper = keeper(&w);
+        set_gold(&mut w, keeper, held);
+        to_level(&mut w, 3);
+        assert_eq!(gold(&w, keeper), after, "from {held}");
+    }
+}
+
+#[test]
+fn a_keeper_is_slowed_by_no_purse() {
+    let mut w = courtyard();
+    let keeper = keeper(&w);
+    set_gold(&mut w, keeper, 100_000);
+    let load = w.actor_load(keeper).expect("the keeper");
+    assert_eq!(load.penalty(), crate::burden::Burden::Unburdened);
 }
 
 #[test]
@@ -141,6 +173,7 @@ fn a_shop_made_later_catches_up_once() {
     let mut w = courtyard();
     to_level(&mut w, 4);
     let caught_up = floor(&w, "courtyard", 0);
+    assert_eq!(gold(&w, keeper(&w)), full_purse(&w, 4));
     // As if the level were made only now, at level 4: it catches up on levels 2 to 4.
     let mut fresh = courtyard();
     let factor = fresh.experience_factor();
@@ -148,6 +181,7 @@ fn a_shop_made_later_catches_up_once() {
     fresh.restock_shops();
     assert_eq!(fresh.state.levels["courtyard"].shops[0].stocked, 4);
     assert_eq!(floor(&fresh, "courtyard", 0), caught_up);
+    assert_eq!(gold(&fresh, keeper(&fresh)), full_purse(&fresh, 4));
 }
 
 #[test]
@@ -159,9 +193,9 @@ fn an_outraged_shop_restocks_nothing() {
         .expect("courtyard")
         .shops[0]
         .status = ShopStatus::Outraged;
-    let before = floor(&w, "courtyard", 0);
+    let before = (floor(&w, "courtyard", 0), gold(&w, keeper(&w)));
     to_level(&mut w, 3);
-    assert_eq!(floor(&w, "courtyard", 0), before);
+    assert_eq!((floor(&w, "courtyard", 0), gold(&w, keeper(&w))), before);
 }
 
 #[test]

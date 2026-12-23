@@ -10,7 +10,7 @@ use crate::object::Stack;
 use crate::perception::Sale;
 use crate::stats::{Stat, Stats};
 use crate::test_support::{
-    Rolled, Scene, act as apply, affixed, attacks, builtin as content, draws, here_mut,
+    Rolled, Scene, act as apply, affixed, attacks, builtin as content, draws, gold, here_mut,
     last_text as last, replays_and_saves, rig_blow, rig_level, scene, skill_marks, trained, wear,
 };
 use crate::world::*;
@@ -119,10 +119,6 @@ fn shops(w: &World) -> &Shops {
 
 fn shop(w: &World) -> &Shop {
     &w.state.current().shops[0]
-}
-
-fn gold(w: &World, id: ActorId) -> u32 {
-    count_of(&w.state.actors[&id].inventory, shops(w).currency)
 }
 
 fn keeper(w: &World) -> ActorId {
@@ -1036,14 +1032,14 @@ fn a_keeper_at_its_post_is_immune_to_wriggling_past() {
 }
 
 /// A run never carries a warned debtor out unasked: with nothing on the floor to stop it (the
-/// lantern picked up again), it is turned back at the door, or stops in front of it.
+/// lantern picked up again), it is turned back at the door.
 #[test]
 fn a_warned_debtors_run_stops_at_the_door() {
-    for (run, end) in [("run:W", TURNED_BACK), ("run:>", FRONT)] {
+    for run in ["run:W", "run:>", "run:2,2"] {
         let mut w = warned_debtor();
         apply(&mut w, "goto:4,2 pickup goto:6,2");
         apply(&mut w, run);
-        assert_eq!(w.player_pos(), end, "{run}");
+        assert_eq!(w.player_pos(), TURNED_BACK, "{run}");
         assert_eq!(shop(&w).status, ShopStatus::Open, "{run}: no theft");
         assert!(!said(&w, "Stop, thief!"), "{run}");
     }

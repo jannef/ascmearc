@@ -194,8 +194,8 @@ It is a worked mine all the way down, and it changes as you go. Its first four f
 galleries, at 10 °C; the eight below are the deep workings, which grow hotter toward the
 volcano's heart: 16 °C, then 20 °C, and 24 °C at the bottom.
 
-Every tunnel here was dug for ore. You always arrive at the **shaft**, in a small lit station,
-and the shaft stands in the same part of every floor. From it, broad straight haulage ways, propped
+Every tunnel here was dug for ore. Coming down you always arrive at a **shaft**, in a small lit
+station, right under where you took the stairs on the floor above. From it, broad straight haulage ways, propped
 with [timber](terrain.md#terrain-timber-wall) all along, run out to two to five **lodes**: bands
 of ore through the rock. The same lodes run through every floor, shifted a cell or so each floor
 down. Along each lode the miners dug out a long, uneven chamber, a **stope**, leaving pillars of
@@ -203,15 +203,15 @@ rock standing where it is wide. The rest of the lode is still in the rock, and t
 floor's [ore veins](mining.md#veins) lie: at the ends and sides of the stopes. Narrower cross-cuts
 join one lode's stope to the next, small chambers are cut beside the ways, and dead ends show
 where the digging found nothing, now and then with [rubble](terrain.md#terrain-rubble) at the
-face. The way down is always in a stope far from the shaft, so you go through the workings to
-find it.
+face. The way down is at least 30 cells from the shaft. A broad way joins it to the nearest stope,
+so follow the workings to find it.
 
 Exactly: a mine has two to five lodes, most often three or four, and a lode is 3 or 5 cells
 wide. How much of each lode is dug out rises from 30 % on the
 first floor to 77 % on the seventh, then falls to 40 % at the bottom, where the digging stopped:
-30, 39, 48, 57, 66, 75, 77, 70, 62, 55, 48, 40 % from the first floor down. The foreman's cabin,
-Alberich's delving, and the drake's hoard all stand in one part of the mine, the same on every
-floor, which no lode crosses.
+30, 39, 48, 57, 66, 75, 77, 70, 62, 55, 48, 40 % from the first floor down. A lode stops two cells
+short of the station, the foreman's cabin, Alberich's delving, and the drake's hoard, and goes on
+behind them.
 
 The deeper you go, the wider the passages and chambers get, and the more the natural rock breaks
 through into rough caverns. [Lava](terrain.md#terrain-lava) comes from about the fourth floor: a

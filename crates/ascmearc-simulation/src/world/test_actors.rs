@@ -555,3 +555,20 @@ pub(crate) fn lying(w: &World, p: Pos, id: &str) -> u32 {
     let pile = w.state.current().objects_at(p).iter();
     pile.filter(|s| s.object == id).map(|s| s.count).sum()
 }
+
+/// How much gold actor `id` carries.
+pub(crate) fn gold(world: &World, id: ActorId) -> u32 {
+    let currency = world.content().shops().currency;
+    count_of(&world.state.actors[&id].inventory, currency)
+}
+
+/// Actor `id`'s purse set to `amount` gold.
+pub(crate) fn set_gold(world: &mut World, id: ActorId, amount: u32) {
+    let content = world.content.clone();
+    let currency = content.shops().currency;
+    let mut edit = world.edit_actor(id).expect("an actor");
+    (edit.inventory).edit_stacks(&content, |v| v.retain(|s| s.object != currency));
+    if amount > 0 {
+        (edit.inventory).add(Stack::new(currency, amount), &content);
+    }
+}
