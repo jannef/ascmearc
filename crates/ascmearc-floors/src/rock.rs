@@ -1,30 +1,64 @@
-//! Caves in rock, with nothing of the game: plain grids and numbers in and out, chance as a
-//! closure (`draw(n)` is uniform in `0..n`), whole numbers only.
+//! Caves in rock, grown towards each other in the regions of [`crate::regions`] and joined.
 //!
-//! 1. The regions push each other (`ascmearc_floors::regions`) until each holds its cave with a cell of rock
-//!    round it.
-//! 2. The graph: the cheapest tree over the caves, regions that meet first, and some loops.
+//! 1. The regions push each other until each holds its cave with a cell of rock round it
+//!    ([`Rock::new`]).
+//! 2. The graph ([`Rock::link`]): the cheapest tree over the caves, regions that meet first,
+//!    and some loops.
 //! 3. Every cave gets its first cell, then all grow at once through rock of uneven hardness,
-//!    drawn towards the caves they are linked with. Those may merge; between any other two a wall
-//!    is left.
-//! 4. A link whose caves have not met is dug through the softest rock.
-//! 5. So is a way from every entrance of a hand-made room.
-//! 6. The caves are worn into a style (`wear.rs`).
+//!    drawn towards the caves they are linked with ([`Rock::grow`]). Those may merge;
+//!    between any other two a wall is left.
+//! 4. A link whose caves have not met is dug through the softest rock ([`Rock::join`]).
+//! 5. So is a way from every entrance of a hand-made room ([`Rock::open`]).
+//! 6. The caves are worn into a style ([`Rock::wear`], [`crate::wear`]).
+//!
+//! ```
+//! use ascmearc_floors::regions::{NOBODY, anywhere};
+//! use ascmearc_floors::{Pos, noise, rock::Rock, search, wear::Net};
+//!
+//! let mut state = 3_u64;
+//! let mut draw = |n: u32| {
+//!     state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+//!     (((state >> 32) * u64::from(n)) >> 32) as u32
+//! };
+//! // A net of zeros never changes a cell: the caves stay as they grew.
+//! let plain = Net {
+//!     rough: 100,
+//!     hidden: 1,
+//!     memories: 0,
+//!     directional: false,
+//!     placed: false,
+//!     weights: vec![0; 9],
+//! };
+//! assert!(plain.check().is_ok());
+//!
+//! // Two stairs with a cave of 80 cells each, and eight more caves of 60.
+//! let size = (80, 30);
+//! let stairs = [(Pos::new(8, 8), 80), (Pos::new(70, 20), 80)];
+//! let points = (0..8).map(|_| (anywhere(&mut draw, size), 60)).collect();
+//! let uneven = noise::field(&mut draw, size, &[(4, 1)]);
+//! let asked = (&stairs[..], &[][..], points);
+//! let mut rock = Rock::new(asked, (&uneven, noise::MAX), (&[(1, &plain)], &mut draw)).unwrap();
+//! rock.link(50, &mut draw);
+//! rock.grow(60);
+//! rock.join().expect("every link dug");
+//! rock.wear((&uneven, noise::MAX), &mut draw);
+//!
+//! let open = |p: Pos| rock.cave[p] != NOBODY;
+//! let reached = search::flood(size.0, size.1, [stairs[0].0], open);
+//! assert!(rock.cells(|cave| cave != NOBODY).all(|p| reached[p]), "one cave system");
+//! ```
 
-use super::Rect;
-use super::wear::Net;
-use crate::geom::{Dir, Pos};
-use crate::grid::Grid;
-use crate::mapgen::CARDINALS;
-use ascmearc_floors::regions::{Floor, distance, reach};
-use ascmearc_floors::search::{cheapest_path, pieces};
-use std::cmp::Reverse;
-use std::collections::{BTreeSet, BinaryHeap};
-
-pub(super) use ascmearc_floors::regions::NOBODY;
+use crate::regions::{Floor, NOBODY, distance, reach};
+use crate::search::{cheapest_path, pieces};
+use crate::wear::Net;
+use crate::{CARDINALS, Dir, Grid, Pos, Rect};
+use alloc::collections::{BTreeSet, BinaryHeap};
+use alloc::vec;
+use alloc::vec::Vec;
+use core::cmp::Reverse;
 
 /// The least cells a cave asks for: the ground round a stair always holds them.
-pub(super) const LEAST: i32 = 12;
+pub const LEAST: i32 = 12;
 /// Steps along the links two caves are apart at least for a loop to join them.
 const LOOP: u32 = 4;
 /// What a cell of the softest rock costs, and what one beside a hand-made room, or beside a cave
@@ -57,27 +91,31 @@ fn long(owner: &Grid<u16>, regions: usize) -> Vec<bool> {
 }
 
 /// A cave before it grows.
-pub(super) struct Cave {
+#[derive(Clone, Debug)]
+pub struct Cave {
+    /// The cell it grows from.
     pub first: Pos,
     /// The cells it grows to.
     cells: i32,
     /// The caves it is linked with.
-    pub(super) links: Vec<usize>,
+    pub links: Vec<usize>,
 }
 
 /// The rock and the caves in it, the first of them round the stairs.
-pub(super) struct Rock<'a> {
+#[derive(Clone, Debug)]
+pub struct Rock<'a> {
     hard: Grid<u32>,
     /// The cave each cell is of, or [`NOBODY`].
     pub cave: Grid<u16>,
     /// Whose region each cell is: a hand-made room's index, then a cave's after the `boxes`.
-    pub(super) owner: Grid<u16>,
+    pub(crate) owner: Grid<u16>,
     /// The style of each region.
-    pub(super) nets: Vec<&'a Net>,
+    pub(crate) nets: Vec<&'a Net>,
     /// The hand-made rooms as they stand.
     pub boxes: Vec<Rect>,
     pub caves: Vec<Cave>,
-    pub stairs: usize,
+    /// How many of the caves, the first ones, lie round a stair.
+    pub(crate) stairs: usize,
     /// The links between caves, by index.
     pub links: Vec<(usize, usize)>,
     /// Whether no floor may ring round rock.
@@ -85,7 +123,7 @@ pub(super) struct Rock<'a> {
 }
 
 /// What caves are asked for: the stairs, each with the cells of its cave, the hand-made rooms where
-/// they first stand, and points ([`ascmearc_floors::regions::anywhere`]) with the cells of theirs.
+/// they first stand, and points ([`crate::regions::anywhere`]) with the cells of theirs.
 type Asked<'a> = (&'a [(Pos, i32)], &'a [Rect], Vec<((i32, i32), i32)>);
 
 impl<'a> Rock<'a> {
@@ -245,7 +283,7 @@ impl<'a> Rock<'a> {
 
     /// Whether a cell of cave `a` may lie at `q` beside what is there: no wall to a cave it is not
     /// linked with is broken.
-    pub(super) fn walled(&self, a: usize, q: Pos) -> bool {
+    pub(crate) fn walled(&self, a: usize, q: Pos) -> bool {
         Dir::ALL.iter().all(|d| match self.cave.get(q.step(*d)) {
             None | Some(&NOBODY) => true,
             Some(&c) => usize::from(c) == a || self.caves[a].links.contains(&usize::from(c)),
@@ -254,12 +292,12 @@ impl<'a> Rock<'a> {
 
     /// Whether opening `q` closes no ring, on a floor that may have none: all the floor round it
     /// hangs together, as a king walks.
-    pub(super) fn is_loose(&self, q: Pos) -> bool {
+    pub(crate) fn is_loose(&self, q: Pos) -> bool {
         !self.one_way || self.groups(q).count() < 2
     }
 
     /// Whether closing `q` starts no pillar, on a floor that may have none: rock lies beside it.
-    pub(super) fn is_rim(&self, q: Pos) -> bool {
+    pub(crate) fn is_rim(&self, q: Pos) -> bool {
         !self.one_way || CARDINALS.iter().any(|d| self.cave[q.step(*d)] == NOBODY)
     }
 
@@ -310,13 +348,14 @@ impl<'a> Rock<'a> {
     }
 
     /// The middle of what a region holds, and the cells asked for there.
-    pub(super) fn middle(&self, region: usize) -> (Pos, i32) {
+    pub(crate) fn middle(&self, region: usize) -> (Pos, i32) {
         match region.checked_sub(self.boxes.len()) {
             Some(cave) => (self.caves[cave].first, self.caves[cave].cells.max(20)),
             None => (self.boxes[region].middle(), 20),
         }
     }
 
+    /// The cells whose cave, or [`NOBODY`], is one `of` holds for.
     pub fn cells(&self, of: impl Fn(u16) -> bool) -> impl Iterator<Item = Pos> {
         self.cave
             .iter()
@@ -369,7 +408,7 @@ impl<'a> Rock<'a> {
             .cells(|c| c != NOBODY)
             .filter(|q| pieces[*q] == from)
             .collect();
-        let mut goals = std::iter::once(to).chain((0..=last).filter(|p| ![from, to].contains(p)));
+        let mut goals = core::iter::once(to).chain((0..=last).filter(|p| ![from, to].contains(p)));
         let way = goals.find_map(|to| self.lone_way(&pieces, &starts, [from, to]))?;
         self.lay(&way)?;
         Some(true)
@@ -449,7 +488,7 @@ impl<'a> Rock<'a> {
     }
 
     /// Whether `q` is of a hand-made room or beside one.
-    pub(super) fn by_made(&self, q: Pos) -> bool {
+    pub(crate) fn by_made(&self, q: Pos) -> bool {
         self.boxes.iter().any(|b| b.grown(1).contains(q))
     }
 }

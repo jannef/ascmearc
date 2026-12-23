@@ -386,7 +386,7 @@ pub(crate) mod tests {
             assert_eq!(read, laid, "{}", module.entry_points[i].name);
         }
         let none = LightParams::default();
-        let packed = bytes::compose(&none, [false; 2]);
+        let packed = bytes::compose(&none, [false; 2], 0);
         let (members, span) = layout(&module, "ComposeParams");
         let fields: Vec<_> = (packed.fields.iter())
             .map(|(name, at)| (name.to_string(), *at))
