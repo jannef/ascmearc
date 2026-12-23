@@ -86,8 +86,8 @@ pub(in crate::world) fn surface(
 }
 
 /// Where place `id` lies in the run, made: the level that holds it, and its top-left cell there. A
-/// level of its own is itself, at (0, 0); a hand-made one stamped in its chunk is on the surface
-/// (`world:0`). **The one way from a place's id to its level** (`docs/design/continuous-world.md`
+/// level of its own is itself, at (0, 0); one stamped in its chunks is on the world's level at the
+/// depth the plan gives it (`content/plan.rs`). **The one way from a place's id to its level** (`docs/design/continuous-world.md`
 /// §10.1): `state.levels[id]` finds only a level of its own. Cell `p` of the place's map is that
 /// corner plus `p`, however many chunks the place covers.
 pub(in crate::world) fn level_at(
@@ -98,14 +98,11 @@ pub(in crate::world) fn level_at(
     if state.levels.contains_key(id) {
         return Some((id.to_owned(), Pos::new(0, 0)));
     }
-    let surface = state.levels.get(SURFACE)?;
-    let c = content.world_of(&state.campaign)?.chunk_of(id)?;
-    if surface.chunks.get(&c)?.id != id {
-        return None;
-    }
-    let map = content.level(id)?;
-    let at = centred((CHUNK, CHUNK), (map.terrain.width(), map.terrain.height()));
-    Some((SURFACE.to_owned(), shifted(at, c.origin())))
+    let place = content.world_of(&state.campaign)?.place(id)?;
+    let on = format!("world:{}", place.z);
+    let corner = Pos::new(place.cells.x, place.cells.y);
+    let made = state.levels.get(&on)?.chunks.get(&Chunk::of(corner))?;
+    (made.id == id).then_some((on, corner))
 }
 
 impl World {

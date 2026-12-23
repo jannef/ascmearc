@@ -7,7 +7,9 @@ use crate::content::{Content, SURFACE};
 use crate::dump::{self, Layer};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{placed_cell, run, scene, stand_and_look, stand_at, texts};
+use crate::test_support::{
+    chunked_world_of, placed_cell, run, scene, stand_and_look, stand_at, texts,
+};
 use crate::world::turn::record::Residency;
 use crate::world::{Stage, World, WorldError};
 use std::sync::{Arc, LazyLock};
@@ -413,4 +415,19 @@ fn an_escort_waiting_in_a_square_out_of_focus_stands_on_its_place_as_it_comes_ne
     let (&at, _) = (level.places.iter().find(|(_, p)| p.name == place)).expect("the place");
     let her = w.state.actors.named("aelfrun").expect("she waits");
     assert_eq!(her.pos, placed_cell(&w, "ceaptun", at));
+}
+
+/// A floor stamped in its chunk of `world:4` is found there, and one not made yet is not.
+#[test]
+fn a_floor_stamped_under_the_map_is_found_at_its_depth() {
+    let world = CONTENT.world_of("ascmearc").expect("a world");
+    let floor = *world.place("fyrdelf:2").expect("placed");
+    let mut below = chunked_world_of(&[(floor.chunk(), "fyrdelf:2")]);
+    below.record_at_mut(Pos::new(0, 0)).id = "world:4".into();
+    let mut w = campaign();
+    w.state.insert_level(below);
+    let at = |id| super::surface::level_at(&w.state, &w.content, id);
+    let corner = Pos::new(floor.cells.x, floor.cells.y);
+    assert_eq!(at("fyrdelf:2"), Some(("world:4".to_owned(), corner)));
+    assert_eq!(at("fyrdelf:3"), None);
 }

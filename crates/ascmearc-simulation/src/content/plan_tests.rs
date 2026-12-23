@@ -1,0 +1,115 @@
+//! The plan of a campaign's world (`content/plan.rs`): the shipped one, and the load checks.
+
+use super::{StairsDir, lies};
+use crate::chunk::{CHUNK, Chunk, chunks_of};
+use crate::geom::Pos;
+use crate::test_support::{CONTENT, scene};
+
+/// Every floor of the Ascmearc's bounded branches and every hand-made level under another place is
+/// in the world, but for what lies outside it, and owns its chunks.
+#[test]
+fn the_shipped_worlds_places_each_own_their_chunks() {
+    let world = CONTENT.world_of("ascmearc").expect("a world");
+    let mut outside = Vec::new();
+    for def in CONTENT
+        .dungeons()
+        .filter(|d| d.campaign.as_deref() == Some("ascmearc"))
+    {
+        for depth in 1..=def.depth {
+            let id = def.level_id(depth);
+            let Some(place) = world.place(&id) else {
+                outside.push(def.id.as_str());
+                break;
+            };
+            assert_eq!(place.z, def.z(depth), "{id}");
+            for c in chunks_of(place.cells) {
+                assert_eq!(world.places().at(c, place.z), Some(id.as_str()));
+            }
+        }
+    }
+    assert_eq!(outside, ["grundleas", "meynbew"]);
+}
+
+/// Each crypt and cellar lies in one chunk, its `<` under the way down of the one above.
+#[test]
+fn every_hand_made_levels_stair_lies_under_the_one_above() {
+    let world = CONTENT.world_of("ascmearc").expect("a world");
+    let mut under = 0;
+    for level in CONTENT.levels() {
+        for link in level.stairs.iter().filter(|s| s.dir == StairsDir::Up) {
+            let above = link.to.as_deref().and_then(|to| CONTENT.level(to));
+            let Some((above, down)) =
+                above.and_then(|a| Some((a, a.way(StairsDir::Down, &level.id)?)))
+            else {
+                continue;
+            };
+            let Some(place) = world.place(&level.id) else {
+                continue;
+            };
+            let cell = |l: &super::LevelTemplate, p| {
+                let at = world.place(&l.id).expect("placed");
+                let p = at.turn.pos(p, l.terrain.width(), l.terrain.height());
+                Pos::new(at.cells.x + p.x, at.cells.y + p.y)
+            };
+            assert_eq!(cell(level, link.pos), cell(above, down), "{}", level.id);
+            assert_eq!(chunks_of(place.cells).count(), 1, "{}", level.id);
+            assert_eq!(place.z, world.place(&above.id).expect("placed").z + 2);
+            under += 1;
+        }
+    }
+    assert!(under > 0);
+}
+
+#[test]
+fn a_world_whose_places_do_not_fit_together_is_refused() {
+    let cave = ("lytelscraef", "size = [60, 30]");
+    let bottom = ("lytelscraef", "from = 3");
+    let hir = ("skeul_hir", "chunk = [0, -1]");
+    let out = ("utgang", "chunk = [-5, 4]");
+    for ((file, from), to, refusal) in [
+        (
+            hir,
+            "chunk = [0, 0]",
+            "`skeul_hir:1` at chunk (18, 57), depth 24: `gimmwic` lies there",
+        ),
+        (hir, "chunk = [0, -2]", "they do not lie side by side"),
+        (
+            bottom,
+            "from = 3\nchunk = [1, 0]",
+            "floor 3 shares no chunk with the floor above it",
+        ),
+        (bottom, "from = 3\nz = 7", "floors lie at even depths"),
+        (cave, "size = [60, 30]\nchunk = [-20, 0]", "off the map"),
+        (
+            cave,
+            "size = [60, 30]\nchunk = [1, 0]",
+            "does not lie under its entrance's square",
+        ),
+        (
+            cave,
+            "size = [60, 30]\nchunk = [38, 25]",
+            "under the entrance of an endless branch",
+        ),
+        (out, "chunk = [-4, 4]", "they do not lie side by side"),
+    ] {
+        let path = format!("campaigns/ascmearc/data/dungeons/{file}.toml");
+        let said = scene("").edit(&path, from, to).refusal();
+        assert!(said.contains(refusal), "{file}, {to}: {said}");
+    }
+    // Under the drake, its stairs would pass through every floor of the mine.
+    let path = "campaigns/ascmearc/data/dungeons/utgang.toml";
+    let said = (scene("").edit(path, "chunk = [-5, 4]", "chunk = [-6, 4]"))
+        .edit(path, "z = 8", "z = 26")
+        .edit(path, "z = 16", "z = 28")
+        .edit(path, "z = 24", "z = 30")
+        .refusal();
+    assert!(said.contains("at depth 2, where fyrdelf:1 is"), "{said}");
+}
+
+#[test]
+fn a_large_floor_lies_centred_in_its_chunks() {
+    let floor = lies(Chunk::new(-1, 0), (3 * CHUNK - 40, 60));
+    assert_eq!((floor.x, floor.y), (20 - CHUNK, 30));
+    let chunks: Vec<Chunk> = chunks_of(floor).collect();
+    assert_eq!(chunks, [-1, 0, 1].map(|x| Chunk::new(x, 0)));
+}

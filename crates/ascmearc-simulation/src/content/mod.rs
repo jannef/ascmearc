@@ -161,6 +161,9 @@ mod patron;
 mod piety;
 mod pipe;
 pub mod place_word;
+mod plan;
+#[cfg(test)]
+mod plan_tests;
 mod plural;
 #[cfg(test)]
 mod population_tests;
@@ -447,6 +450,8 @@ pub use piety::{
     SacrificeRules, WorshipRules,
 };
 pub use pipe::PipeRules;
+pub use plan::{Placement, Stair};
+pub(crate) use plan::{crossings, lies};
 pub use plural::Plurals;
 pub use potion::{Draught, Drink, Flask, Splash};
 pub use prayer::{

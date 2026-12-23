@@ -59,6 +59,7 @@ pub(crate) mod loot_cell;
 mod mines;
 mod minster;
 mod place;
+pub mod plan;
 mod population;
 mod room_loot;
 mod rooms;
