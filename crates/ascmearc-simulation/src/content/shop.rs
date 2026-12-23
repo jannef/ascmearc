@@ -537,6 +537,13 @@ mod tests {
                 assert!(!shops.stocks(&c, kind, id(name)), "{name}");
             }
         }
+        // Loose gems are for sale only in a town's own shop, never in a generated one.
+        let sell_gems: Vec<&ShopDef> = (shops.defs().iter().enumerate())
+            .filter(|&(k, _)| shops.stocks(&c, ShopId(k as u8), id("gem")))
+            .map(|(_, def)| def)
+            .collect();
+        assert!(!sell_gems.is_empty());
+        assert!(sell_gems.iter().all(|def| !def.generated));
     }
 
     /// Whether a shop of kind `shop` draws `good` at item level `level`.
