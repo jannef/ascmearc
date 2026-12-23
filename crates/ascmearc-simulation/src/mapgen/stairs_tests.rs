@@ -1,32 +1,36 @@
 use super::*;
-use crate::content::StairsDir;
 use crate::mapgen::{generate, generate_measured};
 use crate::test_support::{CONTENT, scene};
 
-/// A branch of the kind, and its folder.
-const BRANCH: &str = "pushed_rooms";
-
-/// The stair between two floors stands at the same cell of both, a floor's own are far enough
-/// apart, and the floors are made with them; the last floor leads nowhere.
+/// On every branch, the stair between two floors stands at the same cell of both, and
+/// those drawn for a floor are far enough apart. (`floors_tests.rs` holds the floors to them.)
 #[test]
 fn two_floors_share_the_stair_between_them() {
-    let def = CONTENT.dungeon(BRANCH).expect("the branch");
-    for seed in 0..20 {
-        let floors: Vec<Given> = (1..=def.depth)
-            .map(|d| of_floor(&CONTENT, seed, &def.level_id(d)).expect("given"))
-            .collect();
-        for (above, below) in floors.iter().zip(&floors[1..]) {
-            assert_eq!(above.down, below.up, "seed {seed}");
-            let apart = above.up[0].chebyshev(above.down[0]);
-            assert!(apart >= CONTENT.stairs_params().apart, "seed {seed}");
+    for def in CONTENT.dungeons().filter(|d| d.endless.is_none()) {
+        for seed in 0..4 {
+            let run = format!("{} seed {seed}", def.id);
+            let id = |d| match def.portal {
+                Some(_) => def.pit_level_id(1, d),
+                None => def.level_id(d),
+            };
+            let of = |d| of_floor(&CONTENT, seed, &id(d));
+            let floors: Option<Vec<Given>> = (1..=def.depth).map(of).collect();
+            let floors = floors.unwrap_or_else(|| panic!("{run}: no stairs"));
+            for (floor, next) in floors.iter().zip(&floors[1..]) {
+                // A tower's next floor is the one above.
+                let (on, back) = match def.tower {
+                    Some(_) => (&floor.up, &next.down),
+                    None => (&floor.down, &next.up),
+                };
+                assert_eq!((on, on.len()), (back, 1), "{run}");
+            }
+            let drawn = def.plans().all(|p| p.generator.is_given_stairs());
+            for f in floors.iter().filter(|f| drawn && !f.down.is_empty()) {
+                let apart = f.up[0].chebyshev(f.down[0]);
+                assert!(apart >= CONTENT.stairs_params().apart, "{run}");
+            }
         }
-        assert_eq!(floors.last().expect("a floor").down, []);
     }
-    let first = of_floor(&CONTENT, 1, "pushed_rooms:1").expect("given");
-    let level = generate(&CONTENT, ("showcase", 1), "pushed_rooms:1", None).expect("made");
-    let at = |dir| (level.stairs.iter()).find(|s| s.dir == dir).map(|s| s.pos);
-    assert_eq!(at(StairsDir::Up), Some(first.up[0]));
-    assert_eq!(at(StairsDir::Down), Some(first.down[0]));
 }
 
 #[test]

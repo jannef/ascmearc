@@ -77,9 +77,8 @@ position shared by the two floors it joins; towers and Heretogaburg stand in the
 |---|---|
 | Every floor under or over the ground is a dense level of its own; only `world:0` is chunked. A stair is a link between level ids | `content/world_data.rs`, `world/levels/travel.rs` |
 | `Chunk` is (x, y); the depth is in the level's id. A rock chunk's key already has a z (`rock:x,y,z`) | `chunk.rs`, `mapgen/fill.rs` |
-| Floors of rooms and of caves are given their stairs: one cell for both floors a stair joins, drawn from the seed and the branch, at least 30 cells from the floor's other stair | `mapgen/stairs.rs`, `[stairs]` in `data/generators.toml` |
-| A castle's and a tower's floors share their stairs' cells too, each from its own site | `mapgen/castle/site.rs`, `content/tower.rs` |
-| **Mines** (Fyrdelf) keep the `<` in one shaft on every floor and place the `>` themselves; **the minster** (Fennmynster) places both. Neither lines up | `mapgen/mines.rs`, `mapgen/minster.rs` |
+| Floors of rooms, of caves, of mines, and of the minster are given their stairs: one cell for both floors a stair joins, drawn from the seed and the branch, at least 30 cells from the floor's other stair | `mapgen/stairs.rs`, `[stairs]` in `data/generators.toml` |
+| A castle's and a tower's floors are given theirs by the same function, which asks their site | `mapgen/stairs.rs`, `mapgen/castle/site.rs`, `content/tower.rs` |
 | Hand-made chains (Līctūn's twenty crypts, the reeve's five cellars, Gimmwīc) do not line up as drawn | `levels/*.toml` |
 | Nothing falls from floor to floor, and teleports keep to focus | `world/magic/teleport.rs` |
 
