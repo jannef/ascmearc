@@ -371,7 +371,9 @@ fn a_sealed_room_beside_a_seal_is_no_fault() {
     let made = (0..400).find_map(|seed| {
         let at = ("showcase", seed);
         let (made, effort) = generate_measured(&CONTENT, at, "depths:7", Finder::NONE);
-        let level = made.ok().filter(|l| effort.attempts == 1 && !l.seals.is_empty())?;
+        let level = made
+            .ok()
+            .filter(|l| effort.attempts == 1 && !l.seals.is_empty())?;
         let room = level.rooms.iter().find(|r| sealed(r))?.clone();
         Some((level, room))
     });

@@ -1,16 +1,17 @@
 //! Where a branch puts its floors' stairs: placing them is never a generator's job (the owner).
-//! Two floors share the stair between them, so a stair stands at the same cell of both, and its
+//! Two floors share the stair between them, so a stair stands on one cell of both, and its
 //! place is a function of the seed, the branch, and which two floors it joins. A castle's and a
 //! tower's come from the site their floors share; the others' are drawn, on the world's grid as
 //! the branch lies on it, counted from its entrance's chunk ([`LevelPlan::lies`]):
 //!
 //! **Boundary** *b* lies between floors *b* and *b + 1*; boundary 0 is the first floor's way out.
-//! From the last boundary up, [`open`] keeps the cells a stair may stand on: those from which the
-//! floor below has a cell left for its own way down, far enough off, with a spot beside the two for
-//! every vault the floor names. Then the stairs are drawn from the first boundary down, each among
-//! the cells its boundary keeps that suit the stair before it. So no draw ever leads into a corner,
-//! and a branch with no such cells is refused as it loads ([`check`]). The entrance stands over
-//! boundary 0, and a hand-made level below the last floor has the last boundary's one cell.
+//! From the last boundary up, [`Stack::open`] keeps the cells a stair may stand on: those from
+//! which the floor below has a cell left for its own way down, far enough off, with a spot beside
+//! the two for every vault the floor names. Then the stairs are drawn from the first boundary down,
+//! each among the cells its boundary keeps that suit the stair before it. So no draw ever leads
+//! into a corner, and a branch with no such cells is refused as it loads ([`check`]). The entrance
+//! stands over boundary 0, and a hand-made level below the last floor has the last boundary's one
+//! cell.
 //!
 //! A floor of an endless branch shares no stair, as every one leads to a floor that has never been:
 //! it is drawn as a branch of its own, one floor deep. A Pit's floors share theirs within the Pit.
@@ -39,7 +40,11 @@ pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> 
     if def.endless.is_none() {
         return of_branch(content, seed, (def, branch)).swap_remove(depth as usize - 1);
     }
-    let drawn = draw(seed, branch, &Stack::alone(given(content, def, (depth, plan))?));
+    let drawn = draw(
+        seed,
+        branch,
+        &Stack::alone(given(content, def, (depth, plan))?),
+    );
     Some(Given {
         up: vec![on_floor(plan, drawn[0])],
         down: vec![on_floor(plan, drawn[1])],
@@ -90,7 +95,9 @@ fn on_floor(plan: &LevelPlan, p: Pos) -> Pos {
 fn draw(seed: u64, name: &str, stack: &Stack) -> Vec<Pos> {
     let mut at: Vec<Pos> = Vec::new();
     for (b, cells) in stack.open(usize::MAX).iter().enumerate() {
-        let above = b.checked_sub(1).and_then(|above| stack.floors[above].as_ref());
+        let above = b
+            .checked_sub(1)
+            .and_then(|above| stack.floors[above].as_ref());
         let suited: Vec<Pos> = match above {
             Some(floor) => (cells.iter().copied())
                 .filter(|p| floor.suits([at[b - 1], *p]))
