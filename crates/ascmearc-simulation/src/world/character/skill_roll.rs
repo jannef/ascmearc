@@ -3,16 +3,16 @@
 //! points of Intelligence from `intelligence_from`, and the talents'), kept in the level's `Due`
 //! until spent. Each is spent with `advance:SKILL` ([`crate::action::Action::Advance`]) on a
 //! trained skill of the player's choice, any number on one skill: the dice are [`skill_roll`]'s,
-//! the die the marks that count set on the ladder (`[ladder]` in `data/skills.toml`). Half the marks are spent by the roll, so the next roll on
+//! the die its marks, as they count at its value, set on the ladder (`[ladder]` in `data/skills.toml`). Half the marks are spent by the roll, so the next roll on
 //! the same skill is smaller. Rolls draw from the `levels` stream, never the gameplay stream, and
 //! only when the player chooses the skill.
 //!
 //! **Diminishing returns** have one rule, the same for every skill, weapon skill, style, and
-//! spell: the higher the value, the more marks do not count
-//! ([`crate::skills::RollRules::taken`], `[rolls] drag`), and where none counts the roll adds
+//! spell: every so many points of value halve what the marks count for
+//! ([`crate::skills::RollRules::counted`], `[rolls] halving`); with no marks a roll adds
 //! exactly 1. How fast a skill grows against another is set by how it gathers its marks alone,
-//! never here. What differs is the character: their **affinity** for the skill ([`affinity`]),
-//! which makes the value take fewer marks, or more.
+//! never here. What differs is the character: their **affinity** for the skill ([`affinity`]), which
+//! puts the halvings further apart, or closer.
 //!
 //! No skill rolls by itself: marks gather to 255 ([`crate::skills::MOST_MARKS`]) and
 //! stay there until a spent roll drains them ([`World::mark_skill`], where every mark is added).
@@ -149,32 +149,25 @@ pub fn affinity(
 pub struct SkillRoll {
     /// The skill's training marks.
     pub marks: u8,
-    /// How many marks do not count at the skill's value ([`crate::skills::RollRules::taken`]).
-    pub taken: u8,
+    /// What they count for at the skill's value ([`crate::skills::RollRules::counted`]).
+    pub counted: u8,
     pub affinity: Affinity,
-    /// The die the marks that count set on the ladder; a plain 1 where none counts.
+    /// The die `counted` sets on the ladder; a plain 1 with no marks.
     pub dice: Dice,
 }
 
-impl SkillRoll {
-    /// The marks that count: those past what the value takes.
-    pub fn counted(&self) -> u8 {
-        self.marks.saturating_sub(self.taken)
-    }
-}
-
 /// The level-up roll on a skill trained as `trained` that its player learns by `affinity`: the
-/// die the marks that count at its value set on the ladder, or exactly 1 where none does.
+/// die its marks, as they count at its value, set on the ladder, or exactly 1 with none.
 pub fn skill_roll(content: &Content, affinity: Affinity, trained: Trained) -> SkillRoll {
-    let taken = (content.skill_rolls()).taken(trained.value, affinity.total());
+    let counted = (content.skill_rolls()).counted(trained.marks, trained.value, affinity.total());
     let ladder = content.ladder();
     SkillRoll {
         marks: trained.marks,
-        taken,
+        counted,
         affinity,
-        dice: match trained.marks.saturating_sub(taken) {
+        dice: match counted {
             0 => Dice::fixed(1),
-            counted => ladder.die(ladder.step(counted)),
+            _ => ladder.die(ladder.step(counted)),
         },
     }
 }

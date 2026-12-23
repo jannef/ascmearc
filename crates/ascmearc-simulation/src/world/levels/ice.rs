@@ -26,6 +26,7 @@
 //! its centre.
 
 use crate::action::{Event, SpellShape};
+use crate::character::Character;
 use crate::chunk::Chunk;
 use crate::content::StatUse;
 use crate::content::required::FROST_BURST;
@@ -43,7 +44,7 @@ use crate::temperature::{self, Temperature};
 use crate::time::GameTime;
 use crate::world::combat::fight::Harm;
 use crate::world::items::stacks_arg;
-use crate::world::{ActorId, ChunkRecord, LevelState, Spent, World, WorldState};
+use crate::world::{Actor, ActorId, ChunkRecord, LevelState, Spent, World, WorldState};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound;
 
@@ -390,6 +391,27 @@ fn advance(
     });
 }
 
+/// What `actor` puts on the ice it treads, in grams; `character` is the player's own.
+pub(crate) fn load_on_ice(content: &Content, actor: &Actor, character: Option<&Character>) -> u64 {
+    // The weightless and those who walk on water: any ice holds them, however thin.
+    if actor.is(Trait::Weightless) || actor.is(Trait::WaterWalker) {
+        return 0;
+    }
+    let mut weight = actor.weight(content);
+    // The player in their own body weighs what their body does (`crate::body`); in a form, what
+    // its type does.
+    if actor.rare().underneath.is_none()
+        && let Some(character) = character
+    {
+        weight.base = crate::body::of(content, character, &actor.stats);
+    }
+    // Winter-born: the ice holds it as if it carried nothing.
+    match actor.talent_mods(content).movement.light_on_ice {
+        true => weight.base,
+        false => weight.total(),
+    }
+}
+
 impl World {
     /// The temperature where the player stands now (a hot or a cold room's included): ground
     /// truth, for the rules and dev tools (the player feels it:
@@ -434,25 +456,8 @@ impl World {
             return Footing::Plain;
         }
         let actor = &self.state.actors[&id];
-        // Water walking: the ice holds it, however thin, with no draw.
-        if actor.is(Trait::WaterWalker) {
-            return Footing::Held { climb: wading };
-        }
-        let mut weight = actor.weight(&content);
-        // The player in their own body weighs what their body does (`crate::body`); in a form,
-        // what its type does.
-        if id == self.state.player
-            && actor.rare().underneath.is_none()
-            && let Some(character) = &self.state.character
-        {
-            weight.base = crate::body::of(&content, character, &actor.stats);
-        }
-        // Winter-born: the ice holds it as if it carried nothing.
-        let load = if actor.talent_mods(&content).movement.light_on_ice {
-            weight.base
-        } else {
-            weight.total()
-        };
+        let own = (id == self.state.player).then_some(self.state.character.as_ref());
+        let load = load_on_ice(&content, actor, own.flatten());
         let broke = match ice::gives_way(ice.um, load) {
             0 => false,
             100.. => true,

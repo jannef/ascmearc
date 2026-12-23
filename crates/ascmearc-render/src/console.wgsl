@@ -155,8 +155,8 @@ const TRODDEN_COVER: f32 = 4.5;
 // terminal draws none.
 const SNOW_DRIFT: f32 = 1.1;
 
-// Ground damp after rain (`cell_damp`) lies in patches a few cells wide, darker by `DAMP_DARK`, with
-// drier ground between them. It gathers about the solid (the field's alpha, by `DAMP_DRIFT`), where
+// Ground damp after rain or a thaw (`cell_damp`) lies in patches a few cells wide, darker by
+// `DAMP_DARK`, with drier ground between them. It gathers about the solid (the field's alpha, by `DAMP_DRIFT`), where
 // the last of it dries. The terminal draws none.
 const DAMP_DARK: f32 = 0.45;
 const DAMP_DRIFT: f32 = 25.0;
@@ -213,9 +213,9 @@ fn corner_of(k: i32) -> vec2<i32> {
 fn around(cell: vec2<i32>, p: vec2<f32>, t: vec2<f32>) -> Around {
     let first = cell + vec2<i32>(floor(p));
     var weight = vec4((1.0 - t.x) * (1.0 - t.y), t.x * (1.0 - t.y), (1.0 - t.x) * t.y, t.x * t.y);
-    let lit = light_flags(cell + vec2(LIGHT_MARGIN)) & LIT;
+    let lit = light_flags(cell + light_first()) & LIT;
     for (var k = 0; k < 4; k++) {
-        if weight[k] > 0.0 && (light_flags(first + corner_of(k) + vec2(LIGHT_MARGIN)) & LIT) != lit {
+        if weight[k] > 0.0 && (light_flags(first + corner_of(k) + light_first()) & LIT) != lit {
             weight[k] = 0.0;
         }
     }
@@ -321,8 +321,8 @@ const EDGE_INSET: f32 = 0.16;
 const EDGE_LINE: f32 = -0.7;
 const EDGE_RIM: f32 = 1.0;
 fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
-    let at = px / params.cell_size + f32(SOLID_MARGIN);
-    let home = cell + vec2(SOLID_MARGIN);
+    let home = cell + solid_first();
+    let at = px / params.cell_size + vec2<f32>(solid_first());
     var nearest = 1.0;
     var run = false;
     for (var dy = -1; dy <= 1; dy++) {
@@ -497,7 +497,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     var solid = false;
     var field = vec4(0.0);
     if params.occlusion > 0.0 || airy || params.haze_px > 0.0 {
-        solid = is_solid(cell + vec2(SOLID_MARGIN));
+        solid = is_solid(cell + solid_first());
         field = field_at(px / params.cell_size) * select(vec4(1.0), vec4(0.0, 0.0, 1.0, 0.0), solid);
     }
     // Heat haze: glyphs read their coverage from a slightly moved position (sub-pixel, so sampled
@@ -610,7 +610,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let shadows = vec2<i32>(textureDimensions(sky_shadows));
     let shaded = textureLoad(sky_shadows, min(vec2<i32>(frag), shadows - 1), 0);
     // Visual light, sampled where the pixel is (not where haze moved the glyph from).
-    stands = ink_top(cell + vec2(LIGHT_MARGIN), local / params.cell_size);
+    stands = ink_top(cell + light_first(), local / params.cell_size);
     var light = light_kept(cell, local / params.cell_size, kept * shaded.rgb);
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch
@@ -697,7 +697,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let air = field.g;
         if airy && air > 0.0 {
             let at = local / params.cell_size;
-            let points = sources_at(cell + vec2(LIGHT_MARGIN), at, params.air_dim * air);
+            let points = sources_at(cell + light_first(), at, params.air_dim * air);
             fg = through_air(fg, air, points);
             bg = vec4(through_air(bg.rgb, air, points), bg.a);
         }

@@ -39,11 +39,12 @@ Chokepoints:
 - A run is one long action through `keep_at`, decided in core turn by turn from the perception
   alone (what the player sees and remembers, never ground truth), so it is one recorded action,
   its stops are the rest's, and frame timing never touches it.
-- A run never steps onto a known trap, and stops on a step back onto a cell it has run over
-  (#2674: a ring corridor would go on for ever).
-- Running to the stairs is a Dijkstra over the perception within focus, ties in the order
-  reached and directions in `Dir::ALL` order, so it is deterministic. A dungeon's way out is the
-  last choice (#2815).
+- A run never steps onto a known trap or into known harm (`Ground::danger`), and stops on a step
+  back onto a cell it has run over (#2674: a ring corridor would go on for ever).
+- `PerceptionView::way_to` is the one way to a cell the player knows, over the perception within
+  focus: what draws a way and what walks it both ask it. Running to the stairs picks a cell and
+  runs there; a dungeon's way out is the last choice (#2815).
+- `PerceptionView::places` is the one list of places to go to.
 - A run shown step by step: `World::start` then `World::go_on` until done is the run `apply`
   takes, hash for hash; `World::halt` ends one after its last step, and `World::apply_halted`
   replays it.

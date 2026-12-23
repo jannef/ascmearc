@@ -20,10 +20,10 @@ expression: shown
   │                                                                          │
   │ 4 taitoheittoa tasoa kohden: perus 2, kansa 1, Äly 1                     │
   │                                                                          │
-  │ Taito nousee yhdellä: tällä arvolla ensimmäiset 13 merkintää eivät       │
-  │ paina, ja taitoon on kertynyt 0. Taipumus +3 (kansa +1, syntymämerkki    │
-  │ +2). Piilossa olevan tai paikaltaan poikkeavan huomaaminen yhdellä       │
-  │ silmäyksellä.                                                            │
+  │ Taito nousee yhdellä: merkintöjä ei ole kertynyt. Taipumus +3 (kansa +1, │
+  │ syntymämerkki +2). Piilossa olevan tai paikaltaan poikkeavan huomaaminen │
+  │ yhdellä silmäyksellä.                                                    │
+  │                                                                          │
   │                                                                          │
   │ a-i tai Enter heitä   > < sivu                                           │
  T└──────────────────────────────────────────────────────────────────────────┘t

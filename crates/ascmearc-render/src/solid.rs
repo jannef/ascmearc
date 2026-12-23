@@ -14,7 +14,7 @@ use super::gpu::Gpu;
 use super::pipelines::{AIR_FORMAT, Pipelines, SOLID_FORMAT};
 use super::store::{Texels, Uniform};
 use super::{BLACK, attachment, begin, cover};
-use ascmearc_engine::{SOLID_MARGIN, Solid};
+use ascmearc_engine::{ConsoleParams, Solid};
 use wgpu::BindGroup;
 
 /// The field's texels a cell, each way (`SOLID_TEXELS` in `solid.wgsl`).
@@ -30,6 +30,8 @@ pub(super) struct SolidField {
     /// The pass's target, which the console reads through its sampler.
     pub field: Texels,
     params: Uniform,
+    /// The map console's columns and rows.
+    grid: [u32; 2],
     /// The cells were given anew, or the cell's shape changed, since the field was made.
     stale: bool,
 }
@@ -41,6 +43,7 @@ impl SolidField {
             air: Texels::target(device, "air cells", AIR_FORMAT),
             field: Texels::target(device, "solid field", SOLID_FORMAT),
             params: Uniform::new(device, "solid field", &bytes::solid([1.0; 2], [0; 2])),
+            grid: [1, 1],
             stale: false,
         }
     }
@@ -50,6 +53,7 @@ impl SolidField {
     pub(super) fn take(&mut self, gpu: &Gpu, solid: &Solid) -> bool {
         let field = solid.size.map(|side| side * SOLID_TEXELS);
         self.stale = true;
+        self.cells.before = solid.before;
         self.cells.set(gpu, solid.size, &cell_facts::solid(solid))
             | self.field.resize(&gpu.device, field)
             | self.air.resize(&gpu.device, solid.size)
@@ -68,11 +72,11 @@ impl SolidField {
         ]
     }
 
-    /// The field is for cells of `cell_size` pixels, the grid's cell (0, 0) at level position
-    /// `level_origin`.
-    pub(super) fn place(&mut self, gpu: &Gpu, cell_size: [f32; 2], level_origin: [i32; 2]) {
-        let origin = level_origin.map(|o| o - SOLID_MARGIN as i32);
-        self.stale |= self.params.write(gpu, &bytes::solid(cell_size, origin));
+    /// The field is for the grid of `map`.
+    pub(super) fn place(&mut self, gpu: &Gpu, map: &ConsoleParams) {
+        let origin = [0, 1].map(|i| map.level_origin[i] - self.cells.before[i] as i32);
+        self.stale |= self.params.write(gpu, &bytes::solid(map.cell_size, origin));
+        self.grid = map.grid_size;
     }
 
     /// Makes the field, if the cells, their size, or their place changed.
@@ -86,11 +90,23 @@ impl SolidField {
         if !std::mem::take(&mut self.stale) {
             return;
         }
-        for (label, target, pipeline, group) in [
-            ("air cells", &self.air, &pipelines.air, air),
-            ("solid field", &self.field, &pipelines.solid, field),
+        for (label, target, texels, pipeline, group) in [
+            ("air cells", &self.air, 1, &pipelines.air, air),
+            (
+                "solid field",
+                &self.field,
+                SOLID_TEXELS,
+                &pipelines.solid,
+                field,
+            ),
         ] {
             let mut pass = begin(encoder, label, attachment(&target.view, BLACK), frame);
+            // The grid and two cells round it alone, what its pixels read.
+            let before = self.cells.before;
+            let first = [0, 1].map(|i| (before[i].saturating_sub(2) * texels).min(target.size[i]));
+            let end = [0, 1].map(|i| ((before[i] + self.grid[i] + 2) * texels).min(target.size[i]));
+            let [width, height] = [0, 1].map(|i| end[i].saturating_sub(first[i]));
+            pass.set_scissor_rect(first[0], first[1], width, height);
             cover(&mut pass, pipeline, group);
         }
     }

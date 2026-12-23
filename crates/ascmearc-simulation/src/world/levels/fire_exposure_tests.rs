@@ -366,7 +366,11 @@ fn the_fire_layer_shows_the_cells_waiting_to_catch() {
                 "(10, 1) tall_grass caught 0 s ago, out in {} s",
                 burns(&w, "tall_grass")
             ),
-            format!("(11, 1) grass catches in {wait} s"),
+            // The grass in its phase of the year.
+            format!(
+                "(11, 1) {} catches in {wait} s",
+                terrain(&w, Pos::new(11, 1))
+            ),
         ]
     );
 }

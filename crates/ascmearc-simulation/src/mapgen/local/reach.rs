@@ -280,7 +280,9 @@ fn banks_in(
 }
 
 /// Closes a corner whose two rim neighbours are blocked, which nothing could join (a field
-/// pass: it depends on the rim alone, so every attempt closes the same).
+/// pass: it depends on the rim alone, so every attempt closes the same): grown over as the first
+/// of them, or, where a band's water covers it, deep, as `water::sides` makes the shallows it
+/// closes off, so the square across still meets water.
 pub(super) fn close_corners(land: &mut Land) {
     let (w, h) = (land.width(), land.height());
     for p in [
@@ -294,11 +296,12 @@ pub(super) fn close_corners(land: &mut Land) {
             Pos::new(p.x, if p.y == 0 { 1 } else { h - 2 }),
         ];
         let shut = |q: &Pos| !land.is_walkable(*q);
-        if land.is_walkable(p)
-            && land.claim(p) == Claim::Rim
-            && beside.iter().all(shut)
-            && let Some(t) = land.get(beside[0])
-        {
+        if !land.is_walkable(p) || !beside.iter().all(shut) {
+            continue;
+        }
+        if land.claim(p) == Claim::Fixed && land.is_water(p) {
+            land.overgrow(p, land.kit.deep_water);
+        } else if let Some(t) = land.get(beside[0]) {
             land.set_by_field(p, t);
         }
     }

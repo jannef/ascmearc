@@ -103,7 +103,7 @@ fn glyph_texel(in: VertexOutput) -> vec4<f32> {
 // now (unseen, remembered, outside the view), where it is a wall, or where another glyph is
 // (`OCCUPIED`); all of it elsewhere and on the glyph's own cell `own`.
 fn show_cell(cell: vec2<i32>, own: vec2<i32>) -> f32 {
-    let flags = light_flags(cell + vec2(LIGHT_MARGIN));
+    let flags = light_flags(cell + light_first());
     if (flags & (LIT | OPAQUE)) != LIT {
         return 0.0;
     }

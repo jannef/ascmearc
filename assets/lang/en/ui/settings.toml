@@ -159,7 +159,7 @@ text = "Run northeast"
 text = "Run northwest"
 
 [command_run_prefix]
-text = "Run (then a direction or stairs)"
+text = "Go (then a direction or a place)"
 
 [command_run_s]
 text = "Run south"

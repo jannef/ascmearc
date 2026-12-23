@@ -361,8 +361,8 @@ fn lit_colours(
             let at = glyph.light.xy;
             let cell = vec2<i32>(floor(at));
             let air = field_at(at).g;
-            if air > 0.0 && !is_solid(cell + vec2(SOLID_MARGIN)) {
-                let points = sources_at(cell + vec2(LIGHT_MARGIN), fract(at), params.air_dim * air);
+            if air > 0.0 && !is_solid(cell + solid_first()) {
+                let points = sources_at(cell + light_first(), fract(at), params.air_dim * air);
                 for (var i = 0; i < 4; i++) {
                     c[i] = through_air(c[i], air, points);
                 }

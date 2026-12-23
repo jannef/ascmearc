@@ -190,8 +190,8 @@ impl<'a> Land<'a> {
         }
     }
 
-    /// Sets the terrain of `p` even on the sealed rim: only for the last attempt's lone corner
-    /// that nothing can join (`reach::join`), which no course lays.
+    /// Sets the terrain of `p` even on the sealed rim: only for a lone corner that nothing can join,
+    /// a band's water (`reach::close_corners`) or the last attempt's (`reach::join`).
     pub fn overgrow(&mut self, p: Pos, t: TerrainId) {
         self.put(p, t);
     }

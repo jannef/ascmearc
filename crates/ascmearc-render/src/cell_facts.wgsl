@@ -1,9 +1,10 @@
 // What the GPU knows about a cell: the raw perceived facts the CPU sends, read exactly at a cell
 // or its neighbours (`cell_facts.rs` packs these structs and holds them against this file). One
-// plane for each grid the CPU sends over, each a storage buffer with its size in front: the
-// console's cells, the map's light over the grid and a cell round it (its flags apart, as they
-// are sent more often and read alone most), its solid cells over the grid and `SOLID_MARGIN`
-// round it, and the particles' mask over its own. Every shader reads them
+// plane for each grid the CPU sends over, each a storage buffer with its size in front, and how
+// many of its columns and rows come before the console's first (said by the light's flags and the
+// solid cells, 0 in the others): the console's cells, the map's light over the grid and a margin round it (its flags apart, as they
+// are sent more often and read alone most), its solid cells over the grid and as far round it as
+// shadows come from (`Solid`), and the particles' mask over its own. Every shader reads them
 // through the accessors here, which name every word and bit; off a plane every fact is 0. What
 // spreads or is read between cells is a texture a pass makes from these (docs/dev/rendering.md,
 // "Cell facts").
@@ -29,6 +30,7 @@ struct DrawFacts {
 
 struct DrawPlane {
     size: vec2<u32>,
+    before: vec2<u32>,
     cells: array<DrawFacts>,
 }
 
@@ -36,6 +38,7 @@ struct DrawPlane {
 // (`LightCells::reach`), apart from the rest as the lights read them for every pixel.
 struct ReachPlane {
     size: vec2<u32>,
+    before: vec2<u32>,
     cells: array<array<u32, 4>>,
 }
 
@@ -50,6 +53,7 @@ struct LightFacts {
 
 struct LightPlane {
     size: vec2<u32>,
+    before: vec2<u32>,
     cells: array<LightFacts>,
 }
 
@@ -66,6 +70,7 @@ struct SolidFacts {
 
 struct SolidPlane {
     size: vec2<u32>,
+    before: vec2<u32>,
     cells: array<SolidFacts>,
 }
 
@@ -75,6 +80,7 @@ struct SolidPlane {
 // `flag_facts` (`shaders.rs`).
 struct WordPlane {
     size: vec2<u32>,
+    before: vec2<u32>,
     cells: array<u32>,
 }
 
@@ -105,10 +111,6 @@ const STAIN_SHARE_SHIFT: u32 = 24u;
 // The glyph's profile byte's flag for petals (`ui::PETALS`), and the profile below it.
 const PETALS: u32 = 0x80u;
 const NOISE_BITS: u32 = 0x7fu;
-// The light grid's cells past the console's grid on each side, and the solid cells'
-// (`SOLID_MARGIN` in the engine's `layers.rs`).
-const LIGHT_MARGIN: i32 = 1;
-const SOLID_MARGIN: i32 = 2;
 // The map's light's flags (`render/lighting.rs` in the client): the cell is in sight; it is a wall
 // or as opaque; another glyph is on it; it is terrain the player knows to stop light; it is a
 // solid feature set in a wall (a wall torch), whose background is lit as the wall is; it is out of
@@ -229,7 +231,7 @@ fn cell_meets(d: DrawFacts) -> u32 {
     return (d.tread >> MEETS_SHIFT) & BYTE;
 }
 
-// How damp the ground is after rain, dry (0) to soaked (1).
+// How damp the ground is after rain or a thaw, dry (0) to soaked (1).
 fn cell_damp(d: DrawFacts) -> f32 {
     return f32((d.tread >> DAMP_SHIFT) & BYTE) / 255.0;
 }
@@ -267,6 +269,11 @@ fn cell_bg_noise(d: DrawFacts) -> u32 {
 
 fn light_size() -> vec2<i32> {
     return vec2<i32>(flag_facts.size);
+}
+
+// The light grid cell of the console's cell (0, 0).
+fn light_first() -> vec2<i32> {
+    return vec2<i32>(flag_facts.before);
 }
 
 fn light_word(t: vec2<i32>) -> u32 {
@@ -338,6 +345,11 @@ fn solid_size() -> vec2<i32> {
     return vec2<i32>(solid_facts.size);
 }
 
+// The solid grid cell of the console's cell (0, 0).
+fn solid_first() -> vec2<i32> {
+    return vec2<i32>(solid_facts.before);
+}
+
 fn solid_cell(s: vec2<i32>) -> SolidFacts {
     let i = facts_index(solid_facts.size, s);
     if i < 0 {
@@ -394,6 +406,14 @@ fn creature_glyph(s: vec2<i32>) -> u32 {
 fn creature_place(s: vec2<i32>) -> vec2<u32> {
     let place = solid_cell(s).stands >> PLACE_SHIFT;
     return vec2(place & NIBBLE, place >> 4u);
+}
+
+// The slot of the glyph whose ink the cell casts by: the console's there, or that of a caster the
+// console does not draw, given where no creature is.
+fn cast_slot(s: vec2<i32>) -> u32 {
+    let given = creature_glyph(s);
+    let drawn = given == 0u || any(creature_place(s) != vec2(0u));
+    return select(given, standing_slot(draw_cell(s - solid_first())), drawn);
 }
 
 // --- The particles' mask (mask cell `m`) ---

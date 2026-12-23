@@ -20,7 +20,7 @@ expression: shown
             │   c    Evocation         32  ────  +1                                    │
             │   d      Magic missile   10  ────  +1                                    │
             │   e  Concentration       27  ────  +1                                    │
-            │   f  Decipher script     24  ────  +1                                    │
+            │   f  Decipher script     24  ────  1d2                                   │
             │   g  Knowledge           20  ────  +1                                    │
             │ Senses                                                                   │
             │   h  Spot                 9  ────  +1                                    │
@@ -35,9 +35,9 @@ expression: shown
             │                                                                          │
             │ 4 skill rolls a level: base 2, race 1, Intelligence 1                    │
             │                                                                          │
-            │ Adds 1: at this value the first 37 marks count for nothing, and the      │
-            │ skill has gathered 0. Affinity +4 (class +3, race +1). Understanding     │
-            │ spells: how they are woven and what they do.                             │
+            │ Adds 1: the skill has gathered no marks. Affinity +4 (class +3, race     │
+            │ +1). Understanding spells: how they are woven and what they do.          │
+            │                                                                          │
             │                                                                          │
             │                                                                          │
             │ a-l or Enter roll   Level 3 next                                         │

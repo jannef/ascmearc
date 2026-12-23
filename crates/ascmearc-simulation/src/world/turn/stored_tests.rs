@@ -199,6 +199,46 @@ fn a_stored_chunk_with_common_and_rare_layers_survives_save_and_load() {
     assert_eq!(level.dug.get(&dug), Some(&7));
 }
 
+/// A run that holds, besides its own, the world-sized level `id`: one chunk of it loaded, one
+/// stored.
+fn with_world(id: &str) -> crate::world::World {
+    let [loaded, stored] = [Chunk::new(3, 4), Chunk::new(9, 4)];
+    let mut level = crate::test_support::chunked_world(&[loaded, stored]);
+    level.record_at_mut(Pos::new(0, 0)).id = id.into();
+    let mut w = crate::test_support::world("showcase");
+    let wall = w.content.terrain_id("wall").expect("a wall");
+    let o = stored.origin();
+    level.set_terrain(
+        (&w.content, &mut crate::light::LightCache::default()),
+        [(Pos::new(o.x + 5, o.y + 6), wall)],
+    );
+    assert!(level.store(stored, None));
+    w.state.insert_level(level);
+    w
+}
+
+#[test]
+fn a_chunk_at_every_kind_of_depth_comes_back_the_same_from_a_save() {
+    for id in ["world:-2", "world:0", "world:2"] {
+        let w = with_world(id);
+        let back = saved_and_loaded(&w);
+        assert_eq!(back.state.levels[id], w.state.levels[id], "{id}");
+        assert_eq!(back.state_hash(), w.state_hash(), "{id}");
+    }
+}
+
+/// Nothing is made in the rock between two floors (§10.1), and a world-sized level lies at a depth.
+#[test]
+fn a_save_of_a_world_at_no_depth_is_refused() {
+    for id in ["world:1", "world:-1", "world:02", "world:", "elsewhere"] {
+        let w = with_world(id);
+        let saved = crate::save::encode(&w);
+        let refused = crate::save::decode(&saved, w.content.clone()).map(|_| ());
+        let e = refused.expect_err(id).to_string();
+        assert!(e.contains(&format!("world level `{id}`")), "{e}");
+    }
+}
+
 /// The run's fall, what its squares are made with.
 fn fall(w: &crate::world::World) -> &crate::mapgen::Fall {
     w.fall.as_deref().expect("the run's fall")

@@ -547,7 +547,7 @@ impl Renderer {
             self.sky_shadows.casters = self.solid.cells.size.iter().product();
         }
         let map = &frame.map.params;
-        (self.solid).place(gpu, map.cell_size, map.level_origin);
+        (self.solid).place(gpu, map);
         let sky = &frame.light_params.sky;
         let on = frame.light_params.shadows.is_some();
         (self.sky_shadows).take(sky, on, map);

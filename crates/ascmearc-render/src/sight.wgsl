@@ -13,5 +13,5 @@ fn in_sight(cell: vec2<i32>) -> bool {
     if size.x * size.y <= 1 {
         return true;
     }
-    return (light_flags(cell + vec2(LIGHT_MARGIN)) & (LIT | MARKED)) != 0u;
+    return (light_flags(cell + light_first()) & (LIT | MARKED)) != 0u;
 }

@@ -27,6 +27,7 @@ mod play;
 mod prompts;
 
 pub use self::prompts::Ask;
+use self::prompts::next_place;
 use crate::audio::Ui;
 use crate::cli::Args;
 use crate::client::queue::Queue;
@@ -36,7 +37,7 @@ use crate::game::{Game, PlayerAction};
 use crate::save::SaveCommand;
 use crate::settings::Settings;
 pub use crate::settings::bindings::{Bindings, Context, KeyBinding, KeyCommand};
-use crate::settings::fixed::{self, AimKey};
+use crate::settings::fixed::{self, AimKey, GoKey};
 use crate::settings::mods::{self, Mods};
 use crate::ui::step_dialogs::{
     burst_dialog, carried_out_dialog, rite_dialog, sale_dialog, step_asks, treat_dialog,
@@ -49,7 +50,7 @@ use ascmearc_sfx::files::UiAct;
 use ascmearc_simulation::ability::{self, Ability};
 use ascmearc_simulation::beside::{Beside, Way};
 use ascmearc_simulation::item_list::ItemList;
-use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::perception::{Destination, PerceptionView};
 use ascmearc_simulation::{Action, Dir, Pos};
 
 /// Whether the developer keys work in this launch: always in debug builds, with `--dev` in
@@ -69,6 +70,9 @@ pub enum InputMode {
     Way(Ask),
     /// Asking how long to rest ([`REST`](crate::settings::fixed::REST)).
     Rest,
+    /// The go menu (`.`): waiting for a direction, a stairs key, or one of its own
+    /// ([`GoKey`]); the place picked, if one is.
+    Go(Option<Destination>),
     /// Look mode: a cursor at this level position.
     Look(Pos),
     /// Aiming a shot or a throw (`ui::target`).
@@ -353,6 +357,7 @@ impl Gameplay<'_> {
             InputMode::Aim(aim) => self.aiming(aim, command)?,
             InputMode::Look(at) => (self.looking(at, command)?, None),
             InputMode::Way(ask) => self.way(ask, command)?,
+            InputMode::Go(_) => self.going(command)?,
             // Any other command (Esc, or `R` again) cancels the rest prompt.
             InputMode::Rest => (InputMode::Normal, None),
         };
@@ -552,9 +557,10 @@ impl Gameplay<'_> {
         Some(dialog.into())
     }
 
-    /// The fixed keys of the rest prompt and of aiming (`settings::fixed`), read before the
-    /// bindings: what the press did, if it was one of them (a key aiming's own rebindable
-    /// command has goes on to the bindings).
+    /// The fixed keys of the rest prompt, the go menu, look mode, and aiming
+    /// (`settings::fixed`), read before the bindings: what the press did, if it was one of them
+    /// (a key aiming's own rebindable command has goes on to the bindings, and so does a movement
+    /// key in the go menu, `l` for one who moves by letters).
     fn fixed_key(&mut self, key: &KeyInput, bindings: &Bindings) -> Option<Option<ScreenAction>> {
         let mods = self.mods();
         match **self.mode {
@@ -576,8 +582,39 @@ impl Gameplay<'_> {
                     }
                 }
             }
+            InputMode::Go(place) => {
+                let own = |k: &KeyBinding| {
+                    (bindings.owner_in(Context::Play, k))
+                        .filter(|c| matches!(c, KeyCommand::Move(_)))
+                        .map(|_| None)
+                };
+                match fixed::read(key, mods, own, |k| fixed::go(k).map(Some))?? {
+                    GoKey::Walk => self.walk_to(place?.at),
+                    GoKey::NextPlace => {
+                        let places = self.game.as_ref()?.world.perception().places();
+                        **self.mode = InputMode::Go(next_place(&places, place, !self.shift()));
+                    }
+                    GoKey::Look => {
+                        let here = self.game.as_ref()?.world.player_pos();
+                        **self.mode = InputMode::Look(place.map_or(here, |place| place.at));
+                    }
+                }
+                Some(None)
+            }
+            InputMode::Look(at) => {
+                let walks = |k: &KeyBinding| fixed::go(k).filter(|k| *k == GoKey::Walk);
+                fixed::read(key, mods, |_| None, walks)?;
+                self.walk_to(at);
+                Some(None)
+            }
             _ => None,
         }
+    }
+
+    /// Asks the simulation to run to `at`, and goes back to play.
+    fn walk_to(&mut self, at: Pos) {
+        self.actions.write(PlayerAction(Action::RunTo(at)));
+        **self.mode = InputMode::Normal;
     }
 
     /// Looses the missile `aim` aims, remembering its target for the next shot.
@@ -649,7 +686,11 @@ fn command_in(
     let own = match mode {
         InputMode::Aim(_) => Some(Context::Aim),
         InputMode::More(_) => Some(Context::More),
-        InputMode::Rest | InputMode::Normal | InputMode::Way(_) | InputMode::Look(_) => None,
+        InputMode::Rest
+        | InputMode::Normal
+        | InputMode::Way(_)
+        | InputMode::Go(_)
+        | InputMode::Look(_) => None,
     };
     (own.and_then(|context| bindings.lookup_in(context, key, mods)))
         .or_else(|| bindings.lookup(key, mods))

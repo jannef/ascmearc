@@ -9,9 +9,10 @@
 //! The steps are screens on the stack, in order (New run, race, the sign, class, talents, name,
 //! summary), so
 //! Esc steps back one and the summary's "change" rows return to a step as it was left. What has
-//! been chosen so far is read off the screens on the stack ([`Draft`]); choices made before going
-//! back are remembered ([`Picks`]) and preselected when a step opens again, else the scenario's
-//! own character, else the first option (the name: an empty field). Each choice step has a
+//! been chosen so far is read off the screens on the stack and kept nowhere else ([`Draft`]), so
+//! a step gone back over is forgotten with its screen, and opens again as in a new creation: on
+//! the scenario's own character, else the first option (the name: an empty field). Each choice
+//! step has a
 //! Random row, rolled from the run seed and how often Random was pressed there, so it is
 //! reproducible; the name's Random draws the race's names from the seed. No text says so: to the
 //! player it is chance. No step asks for a gender, and nothing says one.
@@ -117,15 +118,14 @@ pub struct ScenarioPick {
     pub start: GameTime,
 }
 
-/// Choices made in steps since left (going back), by step id; preselected when a step opens
-/// again. Forgotten when the stack is cleared. The name is what was typed (possibly nothing).
+/// The choices of the steps on the stack. The name is what was typed (possibly nothing).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Picks {
     pub race: Option<String>,
     pub class: Option<String>,
     pub name: Option<String>,
-    /// The talents marked on the Talents step, in order.
-    pub talents: Option<Vec<String>>,
+    /// The talents marked on the Talents step, in order (none: the run takes the Random picks).
+    pub talents: Vec<String>,
 }
 
 impl Picks {
@@ -151,13 +151,7 @@ impl Picks {
 #[derive(Clone, Debug, Default)]
 pub struct Draft {
     pub scenario: Option<ScenarioPick>,
-    /// The steps on the stack, with their selections.
     pub chosen: Picks,
-    /// Choices remembered from steps since left.
-    pub remembered: Picks,
-    /// The talents marked on the Talents step, if it is on the stack (else none: the run takes
-    /// the Random picks).
-    pub talents: Option<Vec<String>>,
 }
 
 impl Draft {
@@ -171,31 +165,21 @@ impl Draft {
         self.scenario.as_ref().map_or(GameTime::EPOCH, |s| s.start)
     }
 
-    /// What a step preselects when it opens: the choice remembered for it, else the scenario's
-    /// character's (no name: the Name step opens empty).
+    /// What a step preselects when it opens: the scenario's character's (no name: the Name step
+    /// opens empty).
     fn preselect(&self, step: Step) -> Option<String> {
-        self.remembered.get(step).map(str::to_string).or_else(|| {
-            let character = self.scenario.as_ref()?.character.as_ref()?;
-            match step {
-                Step::Race => Some(character.race.clone()),
-                Step::Class => Some(character.class.clone()),
-                Step::Name => None,
-            }
-        })
+        let character = self.scenario.as_ref()?.character.as_ref()?;
+        match step {
+            Step::Race => Some(character.race.clone()),
+            Step::Class => Some(character.class.clone()),
+            Step::Name => None,
+        }
     }
 
-    /// The name typed before going back from the Name step, if any.
-    pub(super) fn remembered_name(&self) -> Option<String> {
-        self.remembered.name.clone()
-    }
-
-    /// The character's name as chosen so far: what is typed on the Name step (or was before
-    /// going back), else, for an empty field, the first of the race's random names, else
-    /// [`NAMELESS`].
+    /// The character's name as chosen so far: what is typed on the Name step, else, for an empty
+    /// field, the first of the race's random names, else [`NAMELESS`].
     pub fn name(&self, content: &Content) -> String {
-        let typed = (self.chosen.get(Step::Name))
-            .or_else(|| self.remembered.get(Step::Name))
-            .and_then(|text| check_name(text).ok());
+        let typed = (self.chosen.get(Step::Name)).and_then(|text| check_name(text).ok());
         match typed {
             Some(name) => name.to_string(),
             None => (self.spec(content))
@@ -208,8 +192,7 @@ impl Draft {
     /// first option. `None` when the content has no races or classes.
     pub fn spec(&self, content: &Content) -> Option<CharacterSpec> {
         let race = self.race(content)?;
-        // A class preselected (the scenario's, or remembered before the race changed) only if
-        // it is offered to them, else the first offered.
+        // The scenario's class only if it is offered to them, else the first offered.
         let offered = classes_offered(content, Some(&race));
         let class = (self.chosen.get(Step::Class).map(str::to_string))
             .or_else(|| {
@@ -217,8 +200,7 @@ impl Draft {
             })
             .or_else(|| offered.first().map(|c| c.id.clone()))
             .or_else(|| content.classes().first().map(|c| c.id.clone()))?;
-        let talents = self.talents.clone().unwrap_or_default();
-        Some(CharacterSpec::new(race, class).with_talents(talents))
+        Some(CharacterSpec::new(race, class).with_talents(self.chosen.talents.clone()))
     }
 
     /// The race as chosen so far; off the stack, its preselection, else the first option.
@@ -855,11 +837,7 @@ mod tests {
         let open = CONTENT.classes_offered("human").len();
         assert_eq!(class.choices.len(), open, "every class open (#1419)");
         assert_eq!(class.chosen(), Some("thief"));
-        // A remembered choice wins; without either, the first option.
-        let mut remembered = d.clone();
-        remembered.remembered.set(Step::Race, "gnome");
-        let race = ChoiceScreen::new(Step::Race, &CONTENT, &remembered);
-        assert_eq!(race.chosen(), Some("gnome"));
+        // Without one, the first option.
         let race = ChoiceScreen::new(Step::Race, &CONTENT, &Draft::default());
         assert_eq!(race.chosen(), Some(CONTENT.races().list[0].id.as_str()));
     }
@@ -941,7 +919,7 @@ mod tests {
         // A preselection closed to them gives way to the first class offered: a dwarf witch.
         let mut d = draft(3);
         d.chosen.set(Step::Race, "dwarf");
-        d.remembered.set(Step::Class, "witch");
+        d.scenario.as_mut().expect("a scenario").character = "human,witch".parse().ok();
         let class = ChoiceScreen::new(Step::Class, &CONTENT, &d);
         assert!(!ids(&class).iter().any(|id| id == "witch"));
         assert_eq!(class.chosen(), Some("berserker"));
@@ -1010,7 +988,11 @@ mod tests {
         // none.
         let words = |step: Step, id: &str| {
             let mut draft = draft(1);
-            draft.remembered.set(step, id);
+            let character = match step {
+                Step::Race => CharacterSpec::new(id, "thief"),
+                _ => CharacterSpec::new("human", id),
+            };
+            draft.scenario.as_mut().expect("a scenario").character = Some(character);
             let screen = ChoiceScreen::new(step, &CONTENT, &draft);
             let mut console = Console::default();
             console.resize(80, 40);
@@ -1283,10 +1265,8 @@ mod tests {
         let spec = d.spec(&CONTENT).expect("a character");
         let first = random_name(&CONTENT, 5, &spec, 0).expect("a name");
         assert_eq!(d.name(&CONTENT), first);
-        // Remembered from before going back, then what the Name step on the stack holds (an
-        // empty field, the random one; spaces around a name go).
-        d.remembered.set(Step::Name, "Brakka");
-        assert_eq!(d.name(&CONTENT), "Brakka");
+        // What the Name step on the stack holds (an empty field, the random one; spaces around
+        // a name go).
         d.chosen.set(Step::Name, "");
         assert_eq!(d.name(&CONTENT), first);
         d.chosen.set(Step::Name, " Hilde ");

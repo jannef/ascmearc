@@ -34,7 +34,7 @@ pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> 
         Some(_) => (vec![Some(floor)], 1),
         None => (of_branch(content, def), depth as usize),
     };
-    let open = open(&floors, def.leads_down(def.depth));
+    let open = open(&floors, def.leads_down(def.depth), usize::MAX);
     let branch = id.rsplit_once(':')?.0;
     let mut at: Vec<Pos> = Vec::new();
     for (b, cells) in open.iter().enumerate().take(depth + 1) {
@@ -57,29 +57,35 @@ pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> 
 
 /// Refuses a branch with a floor whose stairs and named vaults never fit together.
 pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
-    let shut = if def.endless.is_some() {
-        // Each plan by a depth that has it, and each lair, in rooms and in caves.
-        let rows = (def.pinned_floors().into_iter())
-            .chain([1])
-            .chain(def.bosses.iter().map(|b| b.depth));
-        let mut plans = rows.flat_map(|d| {
-            let caves = def.caves_plan().filter(|_| !def.pinned(d));
-            def.plan(d).into_iter().chain(caves).map(move |p| (d, p))
-        });
-        plans.find_map(|p| {
-            let floor = given(content, def, p)?;
-            let apart = floor.apart;
-            (open(&[Some(floor)], true)[0].is_empty()).then_some((p.0, apart))
-        })
-    } else {
-        let floors = of_branch(content, def);
-        let open = open(&floors, def.leads_down(def.depth));
-        let mut floors = (1..).zip(floors.iter().zip(&open));
-        floors.find_map(|(depth, (floor, cells))| {
-            let apart = floor.as_ref()?.apart;
-            cells.is_empty().then_some((depth, apart))
-        })
+    // The first floor shut, with at most `most` cells kept a boundary.
+    let shut = |most: usize| {
+        if def.endless.is_some() {
+            // Each plan by a depth that has it, and each lair, in rooms and in caves.
+            let rows = (def.pinned_floors().into_iter())
+                .chain([1])
+                .chain(def.bosses.iter().map(|b| b.depth));
+            let mut plans = rows.flat_map(|d| {
+                let caves = def.caves_plan().filter(|_| !def.pinned(d));
+                def.plan(d).into_iter().chain(caves).map(move |p| (d, p))
+            });
+            plans.find_map(|p| {
+                let floor = given(content, def, p)?;
+                let apart = floor.apart;
+                (open(&[Some(floor)], true, most)[0].is_empty()).then_some((p.0, apart))
+            })
+        } else {
+            let floors = of_branch(content, def);
+            let open = open(&floors, def.leads_down(def.depth), most);
+            let mut floors = (1..).zip(floors.iter().zip(&open));
+            floors.find_map(|(depth, (floor, cells))| {
+                let apart = floor.as_ref()?.apart;
+                cells.is_empty().then_some((depth, apart))
+            })
+        }
     };
+    // One cell a boundary, each suiting the one below, shows that every floor has some; without
+    // it, all are looked at.
+    let shut = shut(1).and_then(|_| shut(usize::MAX));
     match shut {
         Some((depth, apart)) => Err(format!(
             "floor {depth} has no room for its stairs {apart} cells apart (`[stairs]` in \
@@ -139,7 +145,9 @@ impl Floor {
 
 /// The cells each boundary of a branch of `floors` keeps (module docs), from boundary 0; none
 /// where no floor beside it is given its stairs. `on`: whether the last floor has a way down.
-fn open(floors: &[Option<Floor>], on: bool) -> Vec<Vec<Pos>> {
+/// The first `most` a boundary: cells it does keep, though fewer than all may leave the one above
+/// none.
+fn open(floors: &[Option<Floor>], on: bool, most: usize) -> Vec<Vec<Pos>> {
     let mut open: Vec<Vec<Pos>> = Vec::new();
     for b in (0..floors.len() + usize::from(on)).rev() {
         let above = b.checked_sub(1).and_then(|above| floors[above].as_ref());
@@ -156,6 +164,7 @@ fn open(floors: &[Option<Floor>], on: bool) -> Vec<Vec<Pos>> {
                     (Some(floor), None) => floor.suits(&[*p]),
                     (None, _) => true,
                 })
+                .take(most)
                 .collect(),
         );
     }

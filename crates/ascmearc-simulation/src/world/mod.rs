@@ -258,7 +258,8 @@ pub use turn::level::{Fire, LevelState};
 pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
 use turn::run::Toward;
-pub(crate) use turn::run_stairs::toward_stairs;
+pub(crate) use turn::run::terrain_at;
+pub(crate) use turn::run_to::{Ground, stairs_toward, way_to};
 use turn::scratch::{ActionState, BlowState, Counts, Long};
 use turn::stepwise::{After, Pending as RunPending};
 pub(crate) use turn::terrain::Terrain;
@@ -599,6 +600,14 @@ impl WorldState {
         if !self.levels.contains_key(&self.current_level) {
             return bad(format!("current level `{}` missing", self.current_level));
         }
+        let misplaced = |(id, level): &(&String, &LevelState)| {
+            level.terrain.dense().is_none() && crate::content::world_depth(id).is_none()
+        };
+        if let Some((id, _)) = self.levels.iter().find(misplaced) {
+            return bad(format!(
+                "world level `{id}` lies at no depth: `world:z`, z even"
+            ));
+        }
         // A dead player stopped where they fell, whether or not they were ready to act.
         match self.actors.get(&self.player) {
             Some(p)
@@ -709,8 +718,8 @@ enum Spent {
     Rest(GameTime, Rest),
     /// Running in this direction (see [`World::begin_run`], `world/turn/run.rs`).
     Run(Dir),
-    /// Running to the nearest known stairs going this way (`world/turn/run_stairs.rs`).
-    RunToStairs(StairsDir),
+    /// Running to this cell (`world/turn/run_to.rs`).
+    RunTo(Pos),
     /// A meal (see [`World::dine`]).
     Meal(health::eat::Dish),
     /// Smoking a pipe until this moment (see [`World::smoke`]).
@@ -1637,8 +1646,8 @@ impl World {
             }
             Spent::Rest(until, goal) => self.rest(until, goal, &mut events),
             Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, None))),
-            Spent::RunToStairs(way) => {
-                let toward = Toward::Stairs(way, false, self.counts.said);
+            Spent::RunTo(to) => {
+                let toward = Toward::Cell(to, None, self.counts.said);
                 run = Some(self.begin_run(toward));
             }
             Spent::Meal(dish) => self.dine(dish, &mut events),
@@ -1852,6 +1861,11 @@ impl World {
             Action::Run(dir) => return self.start_running(*dir, events),
             Action::RunToStairs(way) => {
                 return (self.start_running_to_stairs(*way)).unwrap_or_else(|why| self.refuse(why));
+            }
+            Action::RunTo(to) => {
+                return self
+                    .start_running_to(*to)
+                    .unwrap_or_else(|why| self.refuse(why));
             }
             Action::Open(dir) => return self.open_door(here.step(*dir), events),
             Action::Kick(dir) => return self.kick(*dir, events),

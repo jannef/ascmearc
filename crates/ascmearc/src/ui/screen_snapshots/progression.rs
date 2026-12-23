@@ -231,6 +231,7 @@ fn level_up_rolls_marks() {
         name: "level-up-rolls-marks",
         character: Some("human,thief"),
         actions: "search:10 xp:461",
+        keys: Some("Down Down Down"),
         size: (80, 25),
         ..BASE
     };

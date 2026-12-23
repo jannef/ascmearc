@@ -13,6 +13,7 @@ use crate::content::{Content, SURFACE, StairsDir, StairsLink, place_word};
 use crate::lang::{Arg, Msg};
 use crate::light::LightCache;
 use crate::msg;
+use crate::world::levels::surface::level_at;
 use crate::world::{Spent, World, WorldState};
 
 impl World {
@@ -35,11 +36,11 @@ impl World {
             return false;
         }
         // On the surface too, where its square is made (`surface.rs`).
-        if self.state.levels.contains_key(SURFACE) {
-            levels.push(SURFACE.to_owned());
-        }
-        for level in levels {
-            reveal_on(&mut self.state, &self.content, &mut self.lights, &level, id);
+        levels.push(SURFACE.to_owned());
+        for place in levels {
+            if let Some((on, _)) = level_at(&self.state, &self.content, &place) {
+                reveal_on(&mut self.state, &self.content, &mut self.lights, &on, id);
+            }
         }
         true
     }
@@ -106,23 +107,19 @@ fn reveal_on(
     id: &str,
 ) -> Option<()> {
     let two_ends = (content.generated_hidden_locations(&state.campaign)).any(|(_, h)| h.id == id);
-    // A location's square on the surface goes by the map's name for it.
-    let named = match level_id {
-        SURFACE => content
-            .overworld_of(&state.campaign)
-            .map_or(level_id, |m| m.id.as_str()),
-        _ => level_id,
-    };
     let level = state.levels.get_mut(level_id)?;
     let at = (level.hidden.iter()).find_map(|(p, h)| (h.id == id).then_some(*p))?;
     let location = level.hidden.remove(&at)?;
     level.set_terrain((content, lights), [(at, location.terrain)]);
     level.terrain.remember(at, location.terrain);
+    // Wherever it lies, it goes by the name of the place whose map has it.
+    let map = (content.hidden_locations(&state.campaign))
+        .find_map(|(place, _, h)| (h.id == id).then_some(place));
     level.record_at_mut(at).stairs.push(StairsLink {
         pos: at,
         dir: (content.terrain(location.terrain).stairs).unwrap_or(StairsDir::Down),
         to: location.to,
-        name: (!two_ends).then(|| Arg::from(place_word::hidden(named, id))),
+        name: (map.filter(|_| !two_ends)).map(|map| Arg::from(place_word::hidden(map, id))),
     });
     Some(())
 }

@@ -54,6 +54,7 @@ struct ComposeParams {
 // it toward the sun or the moon.
 struct CasterPlane {
     size: vec2<u32>,
+    before: vec2<u32>,
     quarters: array<i32>,
 }
 

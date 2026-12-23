@@ -570,7 +570,7 @@ pub use weather::{
 pub use webs::WebRules;
 pub use world_data::{
     Fill, MARGIN, Placed, ROCK, SURFACE, SurfaceChunk, Watercourse, WorldDef, centred, parse_rock,
-    rock_id,
+    rock_id, world_depth,
 };
 
 pub use parsed::Parsed;
@@ -627,6 +627,7 @@ impl Content {
     /// Loads `files`, checked whole: an error in a file a mod supplied names the mod
     /// (`ContentFiles::overlay`).
     pub fn load(files: &ContentFiles) -> Result<Self, ContentError> {
+        debug_assert_eq!(files.campaigns, files.order_campaigns());
         let load = || -> Result<Self, ContentError> {
             let mut content = Self::load_files(files)?;
             content.index = table::take_index();

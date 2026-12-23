@@ -46,7 +46,7 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 - The pause menu offers Resume, Settings, Controls, Save and quit to menu, and Quit (which saves). It carries one line of prose on the world: the date, the moon, the weather under the open sky, and the temperature.
 - Settings opens on a short list of pages: Controls, Graphics, Effects, Sound, and Language and units, each opened by Enter or its number; Esc goes from a page back to the list. Where are my files? and Reset to defaults sit under the pages.
 - A new run's seed is drawn fresh. Only developer builds show it or let it be typed.
-- Character creation goes race, birth-sign reveal, class, talents, name, summary. Every step has a Random row, and Esc steps back with earlier choices kept.
+- Character creation goes race, birth-sign reveal, class, talents, name, summary. Every step has a Random row, and Esc steps back: the step gone back to keeps its choice, those after it are forgotten.
 
 ## What is shown
 

@@ -270,7 +270,6 @@ mod tests {
                 start: showcase.start,
             }),
             chosen,
-            ..Draft::default()
         }
     }
 
