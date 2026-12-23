@@ -118,11 +118,6 @@ impl LevelState {
         std::iter::once(outside).chain(rooms).collect()
     }
 
-    /// Whether some cell of the level is warmer or colder than the level (a hot or a cold room).
-    pub(crate) fn has_warmth(&self, content: &Content) -> bool {
-        (self.warmths(content, self.record.pervading).iter()).any(|&w| w != 0)
-    }
-
     /// Brings the ice of a place up to `to`, tick by tick from where its record left it
     /// ([`crate::ice`]): `place` `None`, the level's own record and every cell of it (a dense
     /// level); `Some(c)`, chunk `c`'s record and its cells (`docs/design/continuous-world.md`
@@ -138,13 +133,7 @@ impl LevelState {
         place: Option<Chunk>,
         outdoors: impl Fn(GameTime) -> Temperature,
     ) {
-        let record = match place {
-            Some(c) => self.chunks.get_mut(&c),
-            None => Some(&mut self.record),
-        };
-        let Some(record) = record else {
-            return;
-        };
+        let record = self.record_at_mut(place.map_or(Pos::new(0, 0), Chunk::origin));
         let ticks = ice::ticks(record.ice_until.seconds(), to.seconds());
         if ticks.is_empty() {
             return;
@@ -375,11 +364,15 @@ fn pre_roll(
     (now, seed): (GameTime, (u64, &Climate)),
     over: Option<&crate::weather::Override>,
 ) {
-    if level.record.temperature.is_some() && !level.has_warmth(content) {
+    // A level just made is one place, whatever cell is asked.
+    let any = Pos::new(0, 0);
+    let place = level.record_at(any);
+    let warmths = level.warmths(content, place.pervading);
+    if place.temperature.is_some() && warmths.iter().all(|&w| w == 0) {
         return;
     }
     let since = now.seconds().saturating_sub(ice::PRE_ROLL.as_seconds());
-    level.record.ice_until = ice::tick_floor(GameTime::from_seconds(since));
+    level.record_at_mut(any).ice_until = ice::tick_floor(GameTime::from_seconds(since));
     advance(level, (content, lights), now, seed, (None, over));
 }
 

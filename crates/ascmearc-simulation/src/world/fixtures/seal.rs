@@ -110,8 +110,7 @@ impl World {
         let (gate, gate_open) = (rules.gate, rules.gate_open);
         let level = self.state.current();
         // A world's are on the records of the chunks stamped with them.
-        let records = std::iter::once(&level.record).chain(level.chunks.values());
-        let opens: Vec<Pos> = (records.flat_map(|r| r.seals().gates.iter()))
+        let opens: Vec<Pos> = (level.records().flat_map(|r| r.seals().gates.iter()))
             .filter(|(p, g)| {
                 level.terrain.get(**p) == Some(&gate) && self.state.seals_struck.contains(&g.mark)
             })

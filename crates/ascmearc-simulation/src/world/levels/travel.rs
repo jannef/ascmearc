@@ -258,7 +258,7 @@ impl World {
             return name;
         }
         match self.state.levels.get(id) {
-            Some(level) => Arg::from(level.record.name),
+            Some(level) => level.name().clone(),
             None => Phrase::literal(id).into(),
         }
     }
@@ -425,7 +425,7 @@ impl World {
                     .map(|s| s.pos)
             })
             .or(target.start)
-            .or_else(|| target.record.stairs.first().map(|s| s.pos))
+            .or_else(|| target.stairs().next().map(|s| s.pos))
             .ok_or_else(|| WorldError::NoPlayerStart(to.to_string()))?;
         // On a world-sized level the arrival anchors it, its focus thawed and its 5 × 5 made
         // (`anchor.rs`, `world/turn/freeze.rs`).
@@ -741,7 +741,7 @@ pub(in crate::world) fn made_place(
     if let Some((_, _, spawning)) = content.spawning(id) {
         let walkable = Spawner::count(content, level.terrain.iter().map(|(_, t)| t));
         let spawner = Spawner::new(seed, id, state.time, spawning.every, walkable);
-        level.record.spawner = Some(Box::new(spawner));
+        level.record_at_mut(Pos::new(0, 0)).spawner = Some(Box::new(spawner));
     }
     // Counted before its statues are named: their names draw from the seed the count gives.
     state.endless.made(content, id);

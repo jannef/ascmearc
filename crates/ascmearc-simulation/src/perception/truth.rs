@@ -59,7 +59,7 @@ impl<'a> PerceptionView<'a> {
 
     /// How strongly the ground's colours vary here, 1 as written (presentation only).
     pub fn ground_noise(&self) -> f32 {
-        f32::from(self.level.record.ground_noise_pct) / 100.0
+        f32::from(self.level.ground_noise_pct()) / 100.0
     }
 
     /// The name of the place the player is in as the game says it (a line of data by its key, a
