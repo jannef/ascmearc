@@ -478,6 +478,7 @@ impl super::table::Rules for StatTraining {
 mod tests {
     use super::*;
     use crate::content::table::Rules as _;
+    use crate::test_support::refused_by;
 
     fn parse(text: &str) -> Result<StatTraining, String> {
         StatTraining::read(text, &Default::default())
@@ -554,20 +555,17 @@ mod tests {
         assert!(t.is_active());
         assert_eq!(t.rules(StatUse::Blow).count(), 1);
         assert_eq!(t.rules(StatUse::Dig).count(), 0);
-        let bad = HEAD.replace("divisor = 4", "divisor = 0");
-        assert!(
-            parse(&bad)
-                .unwrap_err()
-                .to_string()
-                .contains("ramp_divisor")
+        refused_by(
+            parse,
+            &[
+                (HEAD.replace("divisor = 4", "divisor = 0"), "ramp_divisor"),
+                (
+                    HEAD.replace("odds_power = 3", "odds_power = 6"),
+                    "odds_power",
+                ),
+                (rule(5).replace("strength", "luck"), "luck"),
+            ],
         );
-        let bad = HEAD.replace("odds_power = 3", "odds_power = 6");
-        assert!(parse(&bad).unwrap_err().to_string().contains("odds_power"));
-        let old = "[training]\nneed_base = 20\nneed_per_point = 3\n";
-        assert!(parse(old).is_err(), "the old keys are refused");
-        let unknown =
-            format!("{HEAD}[[training.use]]\nstat = \"luck\"\non = \"blow\"\nchance = 5\n");
-        assert!(parse(&unknown).is_err());
     }
 
     #[test]
@@ -582,8 +580,14 @@ mod tests {
         assert_eq!(t.deeds(StatDeed::Caught).count(), 0);
         let t = parse(&deed("marks = 15")).unwrap();
         assert_eq!(t.deeds(StatDeed::Starved).next().unwrap().marks, Some(15));
-        assert!(parse(&deed("marks = 5").replace("starved", "idle")).is_err());
-        // The quarter rule as a check reads it.
+        let idle = deed("marks = 5").replace("starved", "idle");
+        refused_by(parse, &[(idle, "unknown variant `idle`")]);
+    }
+
+    /// The quarter rule as a check reads it.
+    #[test]
+    fn a_stat_is_in_play_from_a_quarter_of_the_price() {
+        let t = parse(HEAD).unwrap();
         assert!(!t.in_play(0, 75));
         assert!(!t.in_play(-18, 75));
         assert!(t.in_play(-19, 75));

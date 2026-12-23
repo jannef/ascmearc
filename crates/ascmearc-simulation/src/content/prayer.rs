@@ -697,7 +697,7 @@ mod tests {
             (
                 "ground = \"cursed\"",
                 "ground = \"nowhere\"",
-                "unknown room effect",
+                "unknown effect `nowhere`",
             ),
             ("ground = \"cursed\"", "ground = \"sanctuary\"", ground),
             ("ground = \"cursed\"", "ground = \"teeming\"", ground),
@@ -742,9 +742,9 @@ mod tests {
         let path = format!("data/outcomes/{DIVINE_WRATH}.toml");
         refused(&[(
             &path,
-            "kind = \"bane\"",
-            "kind = \"boon\"",
-            "wrath is banes alone",
+            "exhaust = 0",
+            "exhaust = 50\nspent = \"floor\"",
+            "wrath spends nothing",
         )]);
         let said = scene("").without(&path).refusal();
         assert!(

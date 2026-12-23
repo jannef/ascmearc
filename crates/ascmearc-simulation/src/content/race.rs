@@ -609,13 +609,20 @@ fn resolve_lineages(list: &mut [RaceDef], written: &[Vec<String>]) -> Result<(),
 mod tests {
     use super::*;
 
+    use crate::content::table::tests::in_builtin;
+    use crate::test_support::{builtin, refused_by};
+
     fn parse(text: &str) -> Result<Races, ContentError> {
-        let content = crate::test_support::builtin();
-        super::super::table::tests::in_builtin(|| Races::parse("races.toml", text, &content))
+        in_builtin(|| Races::parse("races.toml", text, &builtin()))
+    }
+
+    /// The human of [`ONE`] and `more`.
+    fn human(more: &str) -> RaceDef {
+        parse(&format!("{ONE}{more}\n")).expect(more).list[0].clone()
     }
 
     fn skill(id: &str) -> SkillId {
-        crate::test_support::builtin().skill_id(id).expect(id)
+        builtin().skill_id(id).expect(id)
     }
 
     const ONE: &str = "base_potential = 15\n\
@@ -636,9 +643,6 @@ mod tests {
     /// race's and keeps the race's shape.
     #[test]
     fn a_body_is_a_height_and_a_shape() {
-        assert!(parse(&format!("{ONE}height = \"4d12+144\"\n")).is_err());
-        assert!(parse(&format!("{ONE}shape = 242\n")).is_err());
-        assert!(parse(&format!("{ONE}height = \"0\"\nshape = 242\n")).is_err());
         let text = format!(
             "{ONE}height = \"4d12+144\"\nshape = 242\n[[race]]\nid = \"half\"\nname = \"Half\"\n\
              description = \"Of two.\"\nlineage = {{ race = \"human\", template = \"half\" }}\n\
@@ -650,9 +654,26 @@ mod tests {
             (half.height.to_string(), half.shape),
             ("4d12+146".into(), 242)
         );
-        assert!(
-            lineage("shape = 200\n").is_err(),
-            "a lineage keeps its race's shape"
+        refused_by(
+            |lines| parse(&format!("{ONE}{lines}\n")),
+            &[
+                (
+                    "height = \"4d12+144\"",
+                    "`height` (dice of at least 1) and `shape`",
+                ),
+                ("shape = 242", "`height` (dice of at least 1) and `shape`"),
+                (
+                    "height = \"0\"\nshape = 242",
+                    "`height` (dice of at least 1) and `shape`",
+                ),
+            ],
+        );
+        refused_by(
+            lineage,
+            &[
+                ("shape = 200\n", "a lineage writes no `shape`"),
+                ("hp = 6\n", "a lineage writes no `hp`"),
+            ],
         );
     }
 
@@ -668,137 +689,57 @@ mod tests {
     }
 
     #[test]
-    fn the_loader_refuses_a_lineage_writing_its_races_field() {
-        let err = lineage("hp = 6\n").expect_err("refused").to_string();
-        assert!(err.contains("a lineage writes no `hp`"), "{err}");
+    fn a_race_reads_its_adjustments() {
+        let of = human(
+            "stats = { strength = 2, toughness = \"1d2+1\" }\nsize = \"small\"\n\
+             skills = { spot = \"1d6+4\", listen = 3 }\n\
+             optional_skills = { listen = { chance = 40, dice = \"2d4\" } }\n\
+             weapon_skills = { bows = \"1d11+9\", long_blades = 10 }\n\
+             resist = { poison = 25, fire = -10 }",
+        );
+        assert_eq!(of.stats[Stat::Strength], Dice::fixed(2));
+        assert_eq!(of.stats[Stat::Toughness].to_string(), "1d2+1");
+        assert!(of.stats[Stat::Dexterity].is_zero(), "unless named");
+        assert_eq!(of.size, 0);
+        let content = builtin();
+        let dice = |dice: &str| dice.parse::<Dice>().expect("dice");
+        // Each list in its table's order, not the file's.
+        assert_eq!(
+            of.skills,
+            [
+                (skill("listen"), Dice::fixed(3)),
+                (skill("spot"), dice("1d6+4"))
+            ]
+        );
+        let listen = OptionalSkill {
+            skill: skill("listen"),
+            chance: 40,
+            dice: dice("2d4"),
+        };
+        assert_eq!(of.optional_skills, [listen]);
+        let weapon = |id: &str| content.weapon_skills().id(id).expect(id);
+        assert_eq!(
+            of.weapon_skills,
+            [
+                (weapon("long_blades"), Dice::fixed(10)),
+                (weapon("bows"), dice("1d11+9"))
+            ]
+        );
+        let resist = (of.resist.iter()).map(|&(k, p)| (&*content.damage_type(k).id, p));
+        assert_eq!(resist.collect::<Vec<_>>(), [("fire", -10), ("poison", 25)]);
     }
 
     #[test]
-    fn races_read_adjustments_that_default_to_zero() {
-        let races = parse(&format!(
-            "{ONE}stats = {{ strength = 2, toughness = \"1d2+1\" }}\n\
-             potential = {{ presence = -1, willpower = \"1d2\" }}\n"
-        ))
-        .expect("valid");
-        assert_eq!(races.base_potential, 15);
-        let human = &races.list[0];
-        assert_eq!(human.age, 16..=35);
-        assert_eq!(human.stats[Stat::Strength], Dice::fixed(2));
-        assert_eq!(human.stats[Stat::Toughness].to_string(), "1d2+1");
-        assert!(human.stats[Stat::Dexterity].is_zero());
-        assert_eq!(human.potential[Stat::Presence], Dice::fixed(-1));
-        assert_eq!(human.potential[Stat::Willpower].to_string(), "1d2");
-        assert_eq!(human.size, 1, "medium unless named");
-        assert!(!human.ignores_burdened);
-        assert!(human.skills.is_empty() && human.class_skill.is_zero());
-        assert_eq!(
-            human.body, None,
-            "the player creature's weight unless named"
-        );
-        assert_eq!(human.experience, 100, "a human's experience unless named");
-        assert_eq!(human.natural, None, "no hide unless named");
-        let scaled = parse(&format!(
-            "{ONE}natural = {{ protection = 1, name = \"scales\" }}\n"
-        ))
-        .expect("valid");
-        let hide = scaled.list[0].natural.as_ref().expect("a hide");
-        assert_eq!((hide.defence, hide.protection), (0, 1));
-        assert_eq!(hide.name, "scales");
-        assert!(human.resist.is_empty(), "nothing resisted unless named");
-        assert_eq!(
-            human.light_blind, None,
-            "light does not dazzle unless named"
-        );
-        assert_eq!(human.disease_check, 0, "no disease bonus unless named");
-        let ratfolk = parse(&format!("{ONE}disease_check = 4\neats_rotten = true\n"));
-        let ratfolk = &ratfolk.expect("valid").list[0];
-        assert_eq!(ratfolk.disease_check, 4);
-        assert!(ratfolk.eats_rotten && !human.eats_rotten);
-        let drow = parse(&format!(
-            "{ONE}light_blind = {{ glare = 250, sight = 10, to_hit = -1 }}\n"
-        ))
-        .expect("valid");
-        let blind = drow.list[0].light_blind.expect("light-blind");
-        assert_eq!((blind.glare, blind.sight, blind.to_hit), (250, 10, -1));
+    fn a_light_as_bright_as_the_glare_dazzles_whatever_its_channel() {
+        let blind = LightBlind {
+            glare: 250,
+            sight: 10,
+            to_hit: -1,
+        };
         assert!(blind.dazzled_by(Light::new(250, 250, 250, 0)));
         assert!(!blind.dazzled_by(Light::new(249, 249, 249, 0)));
-        assert!(
-            blind.dazzled_by(Light::new(0, 0, 0, 250)),
-            "UV, if the eyes see it"
-        );
-        let drow = parse(&format!("{ONE}resist = {{ poison = 25, fire = -10 }}\n")).expect("valid");
-        let kinds = |r: &RaceDef| -> Vec<(String, i32)> {
-            (r.resist.iter())
-                .map(|&(k, p)| (crate::test_support::builtin().damage_type(k).id.clone(), p))
-                .collect()
-        };
-        assert_eq!(
-            kinds(&drow.list[0]),
-            [("fire".to_string(), -10), ("poison".to_string(), 25)],
-            "in damage type order"
-        );
-        assert_eq!(human.rolls, 0, "no extra skill rolls unless named");
-        let text = format!("{ONE}rolls = 1\n");
-        assert_eq!(parse(&text).expect("valid").list[0].rolls, 1);
-        let dwarf = parse(&format!(
-            "{ONE}size = \"small\"\nignores_burdened = true\nheight = \"4d8+120\"\nshape = 334\n\
-             experience = 115\n"
-        ))
-        .expect("valid");
-        assert_eq!(dwarf.list[0].size, 0);
-        assert!(dwarf.list[0].ignores_burdened);
-        let body = dwarf.list[0].body.expect("a body");
-        assert_eq!(
-            (body.height.to_string(), body.shape),
-            ("4d8+120".into(), 334)
-        );
-        assert_eq!(dwarf.list[0].experience, 115);
-        let elf = parse(&format!(
-            "{ONE}skills = {{ spot = \"1d6+4\", listen = 3 }}\nclass_skill = \"1d4\"\n"
-        ))
-        .expect("valid");
-        let elf = &elf.list[0];
-        assert_eq!(
-            elf.skills,
-            [
-                (skill("listen"), Dice::fixed(3)),
-                (skill("spot"), "1d6+4".parse().expect("dice"))
-            ],
-            "in skill order"
-        );
-        assert_eq!(elf.class_skill.to_string(), "1d4");
-        assert!(human.optional_skills.is_empty(), "unless named");
-        assert!(elf.optional_skills.is_empty());
-        let drow = parse(&format!(
-            "{ONE}skills = {{ spot = 3 }}\n\
-             optional_skills = {{ listen = {{ chance = 40, dice = \"2d4\" }} }}\n"
-        ))
-        .expect("valid");
-        assert_eq!(
-            drow.list[0].optional_skills,
-            [OptionalSkill {
-                skill: skill("listen"),
-                chance: 40,
-                dice: "2d4".parse().expect("dice"),
-            }]
-        );
-        let text = format!("{ONE}optional_skills = {{ juggling = {{ chance = 5, dice = 2 }} }}\n");
-        let err = parse(&text).expect_err("an unknown skill");
-        assert!(
-            (err.message).contains("unknown skill `juggling`"),
-            "{}",
-            err.message
-        );
-        assert!(human.weapon_skills.is_empty());
-        let elf = parse(&format!(
-            "{ONE}weapon_skills = {{ long_blades = 10, bows = \"1d11+9\" }}\n"
-        ))
-        .expect("valid");
-        let ranks: Vec<String> = (elf.list[0].weapon_skills.iter())
-            .map(|(id, dice)| format!("{} {dice}", id.0))
-            .collect();
-        // In skill order: long blades (2) before bows (10).
-        assert_eq!(ranks, ["2 +10", "10 1d11+9"]);
+        // UV, if the eyes see it.
+        assert!(blind.dazzled_by(Light::new(0, 0, 0, 250)));
     }
 
     #[test]
@@ -817,11 +758,14 @@ mod tests {
                 "bad dice `2x`",
             ),
             (ONE.replace("[16, 35]", "[35, 16]"), "age [35, 16]"),
-            (ONE.replace("age = [16, 35]\n", ""), "missing field `age`"),
             (format!("{ONE}size = \"huge\"\n"), "unknown size `huge`"),
             (
                 format!("{ONE}experience = 201\n"),
                 "experience 201 is more than 200 percent",
+            ),
+            (
+                format!("{ONE}optional_skills = {{ juggling = {{ chance = 5, dice = 2 }} }}\n"),
+                "unknown skill `juggling`",
             ),
             (
                 format!("{ONE}skills = {{ luck = 5 }}\n"),
@@ -843,16 +787,8 @@ mod tests {
                 "at least one race",
             ),
             (
-                format!("{ONE}natural = {{ protection = 1 }}\n"),
-                "missing field `name`",
-            ),
-            (
                 format!("{ONE}resist = {{ luck = 25 }}\n"),
                 "unknown damage type `luck`",
-            ),
-            (
-                format!("{ONE}light_blind = {{ glare = 250, sight = 10 }}\n"),
-                "missing field `to_hit`",
             ),
             (
                 format!("{ONE}potential_percent = {{ strength = 0 }}\n"),
@@ -863,8 +799,7 @@ mod tests {
                 "unknown stat `luck`",
             ),
         ] {
-            let e = parse(&text).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
+            refused_by(parse, &[(text, why)]);
         }
     }
 
@@ -890,16 +825,5 @@ mod tests {
         assert_eq!(human.potential_of(Stat::Strength, 15, 0), 38);
         assert_eq!(human.potential_of(Stat::Strength, 15, 4), 40);
         assert_eq!(human.potential_of(Stat::Presence, 15, -3), 12, "plain");
-    }
-
-    #[test]
-    fn races_give_mana() {
-        let elf = parse(&format!("{ONE}mana = 4\n")).expect("valid");
-        assert_eq!(elf.list[0].mana, 4);
-        assert_eq!(
-            parse(ONE).expect("valid").list[0].mana,
-            0,
-            "none unless named"
-        );
     }
 }

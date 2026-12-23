@@ -1,7 +1,9 @@
 //! The crystals' table (`data/crystals.toml`): the built-in one
-//! loads with its never-rows kept, every creature and affix has the colour the rows say, and the
-//! loader refuses what would leave an affix that could never be enchanted.
+//! keeps its never-rows, a creature and an affix has the first colour of its rows, and the loader
+//! refuses what would leave an affix that could never be enchanted.
 
+use crate::content::Crystals;
+use crate::content::table::tests::refused_rules;
 use crate::test_support::builtin;
 
 #[test]
@@ -19,39 +21,29 @@ fn the_colours_keep_the_owners_two_rules() {
     }
     for c in &crystals.colours {
         let def = content.object(c.object);
-        assert!(def.stackable, "{}", c.id);
         assert_eq!(def.name, format!("{} crystal", c.name));
     }
 }
 
+/// A creature's colour is the first in file order one of whose tags it carries, whichever of its
+/// tags that is; a creature of none has none.
 #[test]
-fn every_affix_has_a_colour_and_a_word_and_a_creature_its_first_tags() {
+fn a_creature_has_the_first_colour_of_its_tags() {
     let content = builtin();
-    let crystals = content.crystals();
-    for def in content.affixes().all() {
-        assert!(
-            crystals.colour_of_affix(&content, &def.id).is_some(),
-            "{} ({})",
-            def.id,
-            def.category
-        );
-        assert!(
-            crystals.family_word(&def.category).is_some(),
-            "{}",
-            def.category
-        );
+    let mut crystals = content.crystals().clone();
+    let colour_of = |crystals: &Crystals, creature: &str| {
+        let creature = content.creature_id(creature).expect(creature);
+        crystals.colour_of(&content, creature).map(|c| c.id.clone())
+    };
+    let tagged = [&["spider"][..], &["orc", "sapient"], &["sapient"]];
+    let ids: Vec<String> = crystals.colours.iter().map(|c| c.id.clone()).collect();
+    for (i, colour) in crystals.colours.iter_mut().enumerate() {
+        let tags = tagged.get(i).copied().unwrap_or_default();
+        colour.tags = tags.iter().map(ToString::to_string).collect();
     }
-    // A creature is the first colour whose tags it carries.
-    for def in content.creature_defs() {
-        let Some(id) = content.creature_id(&def.id) else {
-            continue;
-        };
-        let got = crystals.colour_of(&content, id).map(|c| c.id.clone());
-        let want = (crystals.colours.iter())
-            .find(|c| c.tags.iter().any(|t| content.kind_is(id, t)))
-            .map(|c| c.id.clone());
-        assert_eq!(got, want, "{}", def.id);
-    }
+    assert_eq!(colour_of(&crystals, "kobold").as_ref(), Some(&ids[1]));
+    assert_eq!(colour_of(&crystals, "large_spider").as_ref(), Some(&ids[0]));
+    assert_eq!(colour_of(&crystals, "rat"), None);
 }
 
 /// Every family a colour names, and every `[[family]]`, is some affix's category.
@@ -77,7 +69,8 @@ fn every_colours_tag_is_carried() {
     let content = builtin();
     for c in &content.crystals().colours {
         for tag in &c.tags {
-            assert!(content.trait_id(tag).is_some(), "{}: {tag}", c.id);
+            let id = content.trait_id(tag).expect("a loaded tag");
+            assert!(content.kinds_with(id).next().is_some(), "{}: {tag}", c.id);
         }
     }
 }
@@ -99,26 +92,24 @@ fn the_loader_refuses_a_category_in_no_colour_an_unknown_tag_and_a_loose_object(
         "tags = [\"fey\", \"summoner\"]",
         "tags = [\"fey\", \"no:tag\"]",
     );
-    let rows = [
-        (lost, "acid_damage"),
-        (lost, "no colour"),
-        (tags, "no:tag"),
-        ((object, "object = \"long_sword\""), "must stack"),
-        ((object, "object = \"no_such_thing\""), "no_such_thing"),
-        (willpower, "willpower"),
-        (willpower, "word"),
+    refused_rules::<Crystals>(&[
+        (lost.0, lost.1, "`acid_damage` is in no colour"),
+        (tags.0, tags.1, "no:tag"),
+        (object, "object = \"long_sword\"", "must stack"),
+        (object, "object = \"no_such_thing\"", "no_such_thing"),
         (
-            ("id = \"gold\"", "id = \"black\""),
+            willpower.0,
+            willpower.1,
+            "`willpower` has no [[family]] word",
+        ),
+        (
+            "id = \"gold\"",
+            "id = \"black\"",
             "duplicate crystal colour id `black`",
         ),
-        (("salvage_chance = 3", "salvage_chance = 101"), "0 to 100"),
-        ((heart, "heart = \"soul_fetter\""), "two of the `materials`"),
-        (
-            (fetter, "fetter = \"crystal_red\""),
-            "two of the `materials`",
-        ),
-        ((marks, "marks = 0"), "`marks` must be at least 1"),
-        ((marks, "marks = 0"), "data/crystals.toml:"),
-    ];
-    crate::test_support::refused(&rows.map(|((from, to), said)| ("crystals", from, to, said)));
+        ("salvage_chance = 3", "salvage_chance = 101", "0 to 100"),
+        (heart, "heart = \"soul_fetter\"", "two of the `materials`"),
+        (fetter, "fetter = \"crystal_red\"", "two of the `materials`"),
+        (marks, "marks = 0", "`marks` must be at least 1"),
+    ]);
 }

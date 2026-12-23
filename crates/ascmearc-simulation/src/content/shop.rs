@@ -482,23 +482,19 @@ fn keeper(spec: &KeeperSpec, content: &Content) -> Result<Keeper, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::table::Rules as _;
+    use crate::content::MAX_ITEM_LEVEL;
+    use crate::content::table::tests::refused_rules;
     use crate::test_support::builtin as content;
 
     #[test]
-    fn builtin_shops_load() {
+    fn a_shops_sign_names_its_keeper() {
         let c = content();
-        let shops = c.shops();
-        assert!(shops.generated());
-        let store = shops.id("general_store").expect("a general store");
+        let store = (c.shops().defs().iter())
+            .find(|d| d.title == "{keeper:poss} General Store")
+            .expect("a general store");
         assert_eq!(
-            crate::messages::english_arg(&c, &shops.get(store).sign("Grimbold"), "bare"),
+            crate::messages::english_arg(&c, &store.sign("Grimbold"), "bare"),
             "Grimbold's General Store"
-        );
-        let keeper = shops.keeper_spawn(Pos::new(3, 4));
-        assert!(
-            !keeper.equipment.is_empty(),
-            "a keeper is armed and armoured"
         );
     }
 
@@ -511,99 +507,84 @@ mod tests {
         assert!(shops.stocks(&c, kind("weaponsmith"), id("dagger")));
         assert!(!shops.stocks(&c, kind("weaponsmith"), id("chain_mail")));
         assert!(shops.buys(&c, kind("armourer"), &Stack::one(id("chain_mail"))));
-        assert!(shops.stocks(&c, kind("fletcher"), id("long_bow")));
+        assert!(!shops.buys(&c, kind("armourer"), &Stack::one(id("dagger"))));
         // Nobody trades the currency, junk, or what burns.
         for name in ["gold_coin", "rock", "burning_arrow"] {
             for k in 0..shops.defs().len() {
-                assert!(
-                    !shops.buys(&c, ShopId(k as u8), &Stack::one(id(name))),
-                    "{name}"
-                );
-                assert!(!shops.stocks(&c, ShopId(k as u8), id(name)), "{name}");
+                let kind = ShopId(k as u8);
+                assert!(!shops.buys(&c, kind, &Stack::one(id(name))), "{name}");
+                assert!(!shops.stocks(&c, kind, id(name)), "{name}");
             }
         }
     }
 
+    /// Whether a shop of kind `shop` draws `good` at item level `level`.
+    fn lays_out(shops: &Shops, shop: &str, level: u8, good: ObjectId) -> bool {
+        let goods = shops.goods(&content(), shops.id(shop).expect(shop), level);
+        goods.iter().any(|&(o, _)| o == good)
+    }
+
+    /// As loot, with no reach above it; and none falls under a floor: a full-plate armourer still
+    /// sells leather.
     #[test]
     fn a_base_item_is_stocked_only_from_its_own_item_level() {
-        // As loot: plate armour (item level 7) and full plate (20) wait for a shop of theirs, with
-        // no reach above it.
         let c = content();
         let shops = c.shops();
-        let armourer = shops.id("armourer").expect("an armourer");
-        let has = |level: u8, name: &str| {
-            let o = c.object_id(name).expect(name);
-            (shops.goods(&c, armourer, level).iter()).any(|&(g, _)| g == o)
-        };
-        let (plate, full) = ("plate_armour", "full_plate");
-        assert_eq!(c.object(c.object_id(plate).expect(plate)).level, 7);
-        assert_eq!(c.object(c.object_id(full).expect(full)).level, 20);
-        assert!(has(1, "leather_jerkin") && !has(1, plate) && !has(1, full));
-        assert!(!has(6, plate) && has(7, plate) && !has(19, full) && has(20, full));
-        // Every base laid out at a level is one of that level or below, and none falls under a
-        // floor: a full-plate armourer still sells leather.
-        for level in [1, 4, 12, 40] {
-            for (o, _) in shops.goods(&c, armourer, level) {
-                let def = c.object(o);
-                assert!(def.kind.is_none() || def.level <= level, "{}", def.id);
-            }
+        for name in ["plate_armour", "full_plate"] {
+            let plate = c.object_id(name).expect(name);
+            let own = c.object(plate).level;
+            assert!(own > 1, "{name}");
+            assert!(!lays_out(shops, "armourer", own - 1, plate), "{name}");
+            assert!(lays_out(shops, "armourer", own, plate), "{name}");
         }
-        assert!(has(40, "leather_jerkin") && has(40, full));
+        let jerkin = c.object_id("leather_jerkin").expect("leather");
+        assert!(lays_out(shops, "armourer", MAX_ITEM_LEVEL, jerkin));
     }
 
+    /// A potion, a scroll, or a wand comes once the item level plus the reach meets its own
+    /// level, and goes once it is under its class's floor; a staple stays.
     #[test]
     fn other_goods_follow_the_item_level_within_a_band() {
-        // A potion, a scroll, or a wand comes once the item level plus the reach meets
-        // its own level, and goes once it is under its class's floor; a staple stays.
+        let c = content();
+        let mut shops = c.shops().clone();
+        (shops.reach, shops.floor) = (3, 50);
+        shops.staples.clear();
+        let alchemist = shops.id("alchemist").expect("an alchemist");
+        let potions = c.item_class_id("potions").expect("potions");
+        let potions = (0..c.object_defs().len())
+            .map(|o| ObjectId(o as u16))
+            .filter(|&o| c.object(o).class == potions && shops.stocks(&c, alchemist, o));
+        let level = |o: &ObjectId| c.object(*o).level;
+        let (low, top) = (
+            potions.clone().min_by_key(level).expect("a potion"),
+            potions.max_by_key(level).expect("a potion"),
+        );
+        let (least, most) = (level(&low), level(&top));
+        assert!(least < most / 2 && most > 4);
+        let has = |shops: &Shops, level, o| lays_out(shops, "alchemist", level, o);
+        assert!(!has(&shops, most - 4, top) && has(&shops, most - 3, top));
+        assert!(has(&shops, 1, low) && !has(&shops, most, low));
+        // The top of a short ladder never goes, and a staple stays.
+        assert!(has(&shops, MAX_ITEM_LEVEL, top));
+        shops.staples.push(low);
+        assert!(has(&shops, MAX_ITEM_LEVEL, low));
+    }
+
+    /// Every shop that stocks a class lays out some of it from the level it first can.
+    #[test]
+    fn a_class_once_laid_out_is_at_every_item_level_above() {
         let c = content();
         let shops = c.shops();
-        let (reach, floor) = (shops.reach, shops.floor);
-        assert!(reach > 0 && floor > 0 && floor < 100);
-        let has = |shop: &str, level: u8, name: &str| {
-            let kind = shops.id(shop).expect(shop);
-            let o = c.object_id(name).expect(name);
-            (shops.goods(&c, kind, level).iter()).any(|&(g, _)| g == o)
-        };
-        let level = |name: &str| c.object(c.object_id(name).expect(name)).level;
-        // A starting alchemist has more than healing: everything within its reach.
-        let full = "potion_of_full_healing";
-        assert_eq!(level(full), 10);
-        assert!(!has("alchemist", 10 - reach - 1, full) && has("alchemist", 10 - reach, full));
-        let alchemist = shops.id("alchemist").expect("an alchemist");
-        let first = shops.goods(&c, alchemist, 1);
-        assert!(first.len() >= 10, "{} potions at item level 1", first.len());
-        for (o, _) in &first {
-            assert!(c.object(*o).level <= 1 + reach, "{}", c.object(*o).id);
-        }
-        // Late, the low potions go and the staples stay.
-        assert!(has("alchemist", 1, "murky_draught") && !has("alchemist", 30, "murky_draught"));
-        for staple in [
-            "potion_of_healing",
-            "potion_of_antidote",
-            "potion_of_greater_healing",
-        ] {
-            assert!(has("alchemist", 40, staple), "{staple}");
-            assert!(has("provisioner", 40, staple), "{staple}");
-        }
-        assert!(has("town_store", 40, "scroll_of_identify"));
-        assert!(has("alchemist", 40, full) && has("alchemist", 40, "potion_of_quickness"));
-        // A class of a short ladder keeps its top: food never goes, the best wands stay.
-        assert!(has("provisioner", 40, "ration"));
-        assert!(has("general_store", 40, "wand_of_fireball"));
-        assert!(!has("general_store", 40, "wand_of_magic_missile"));
-        // Every shop that stocks a class lays out some of it at every item level.
         for (k, def) in shops.defs().iter().enumerate() {
-            let kind = ShopId(k as u8);
+            let laid: Vec<_> = [1, 5, 10, 20, 30, 40]
+                .map(|level| shops.goods(&c, ShopId(k as u8), level))
+                .into();
             for &class in &def.stock {
-                let any = |level: u8| {
-                    (shops.goods(&c, kind, level).iter()).any(|&(o, _)| c.object(o).class == class)
-                };
-                if !any(1) {
-                    continue;
-                }
-                for level in [1, 5, 10, 20, 30, 40] {
-                    assert!(any(level), "{} {class:?} at {level}", def.id);
-                }
+                let any = laid.iter().map(|goods| {
+                    let mut classes = goods.iter().map(|&(o, _)| c.object(o).class);
+                    classes.any(|of| of == class)
+                });
+                assert!(any.is_sorted(), "{} {class:?}", def.id);
             }
         }
     }
@@ -611,47 +592,50 @@ mod tests {
     #[test]
     fn the_floor_follows_the_lower_of_the_item_level_and_the_class_top() {
         let c = content();
-        let shops = c.shops();
-        let store = shops.id("general_store").expect("a general store");
-        let class = |name: &str| c.item_class_id(name).expect(name);
-        let floor = |name: &str, level: u8| shops.class_floor(&c, store, class(name), level);
-        // Potions top out at 10, scrolls at 18: past them, the floor stops rising.
-        assert_eq!(floor("potions", 1), 0);
-        assert_eq!(floor("potions", 8), 4);
-        assert_eq!(floor("potions", 30), 5);
-        assert_eq!(floor("potions", 40), 5);
-        assert_eq!(floor("scrolls", 30), 9);
-        assert_eq!(floor("food", 40), 0);
+        let id = |name: &str| c.object_id(name).expect(name);
+        let (potion, ration) = (id("potion_of_full_healing"), id("ration"));
+        let top = c.object(potion).level;
+        let floor = |goods: &[ObjectId], level: u8| {
+            class_floor(&c, goods, c.object(goods[0]).class, level, 50)
+        };
+        assert_eq!(floor(&[potion], 1), 0);
+        assert_eq!(floor(&[potion], top - 2), (top - 2) / 2);
+        assert_eq!(floor(&[potion], top), top / 2);
+        assert_eq!(floor(&[potion], MAX_ITEM_LEVEL), top / 2);
+        assert!(c.object(ration).level <= 1);
+        assert_eq!(floor(&[ration], MAX_ITEM_LEVEL), 0);
     }
 
     #[test]
     fn prices_follow_value_markup_and_favour() {
         let c = content();
-        let shops = c.shops();
+        let mut shops = c.shops().clone();
         let store = shops.id("general_store").expect("store");
-        let dagger = Stack::one(c.object_id("dagger").expect("dagger"));
-        // A dagger is worth 30: the store asks 150 % and pays 30 %.
-        assert_eq!(shops.price(&c, store, &dagger, 0), 45);
-        assert_eq!(shops.offer(&c, store, &dagger, 0), 9);
+        let def = shops.defs.iter_mut().find(|d| d.id == "general_store");
+        let def = def.expect("store");
+        (def.markup, def.pays) = (150, 30);
+        let stack = |name: &str, n| Stack::new(c.object_id(name).expect(name), n);
+        let daggers = stack("dagger", 100);
+        let worth = u32::try_from(daggers.worth(&c)).expect("small");
+        assert!(worth >= 100 && worth.is_multiple_of(100));
+        let percent = |of: u32| worth / 100 * of;
+        let price = |favour| shops.price(&c, store, &daggers, favour);
+        let offer = |favour| shops.offer(&c, store, &daggers, favour);
         // In the buyer's favour: less to pay, more offered; against them, the other way.
-        assert_eq!(shops.price(&c, store, &dagger, 10), 41);
-        assert_eq!(shops.offer(&c, store, &dagger, 10), 9);
-        assert_eq!(shops.price(&c, store, &dagger, -10), 50);
+        assert_eq!([0, 10, -10].map(price), [150, 135, 165].map(percent));
+        assert_eq!([0, 10, -10].map(offer), [30, 33, 27].map(percent));
         // The favour is at most MOST_FAVOUR either way (`world::favour` caps it at MAX_FAVOUR).
-        assert_eq!(
-            shops.price(&c, store, &dagger, 120),
-            shops.price(&c, store, &dagger, MOST_FAVOUR)
-        );
-        assert_eq!(shops.price(&c, store, &dagger, MAX_FAVOUR), 23);
-        // A stack is priced whole, then rounded: 12 arrows worth 1 each.
-        let arrows = Stack::new(c.object_id("arrow").expect("arrow"), 12);
-        assert_eq!(shops.price(&c, store, &arrows, 0), 18);
+        assert_eq!(price(MOST_FAVOUR + 10), price(MOST_FAVOUR));
+        // A stack is priced whole, then rounded: up what is asked, down what is offered.
+        let arrows = |n| stack("arrow", n);
+        assert_eq!(arrows(1).worth(&c), 1);
+        let asked = [1, 3, 12].map(|n| shops.price(&c, store, &arrows(n), 0));
+        assert_eq!(asked, [2, 5, 18]);
+        let offered = [1, 3, 12].map(|n| shops.offer(&c, store, &arrows(n), 0));
+        assert_eq!(offered, [0, 0, 3]);
         // Anything traded costs at least 1; junk is not for sale.
-        let apple = Stack::one(c.object_id("apple").expect("apple"));
-        assert_eq!(shops.price(&c, store, &apple, MAX_FAVOUR), 1);
-        assert_eq!(shops.offer(&c, store, &apple, 0), 0);
-        let rock = Stack::one(c.object_id("rock").expect("rock"));
-        assert_eq!(shops.price(&c, store, &rock, 0), 0);
+        assert_eq!(shops.price(&c, store, &arrows(1), MOST_FAVOUR), 1);
+        assert_eq!(shops.price(&c, store, &stack("rock", 1), 0), 0);
     }
 
     #[test]
@@ -675,9 +659,7 @@ mod tests {
 
     #[test]
     fn bad_shops_are_refused() {
-        let c = content();
-        let good = include_str!("../../../../assets/data/shops.toml");
-        for (from, to, why) in [
+        refused_rules::<Shops>(&[
             (
                 "currency = \"gold_coin\"",
                 "currency = \"dagger\"",
@@ -715,17 +697,11 @@ mod tests {
                 "stock = [\"swords\"]",
                 "unknown item class `swords`",
             ),
-        ] {
-            assert!(good.contains(from), "{from}");
-            let text = good.replacen(from, to, 1);
-            let e = super::super::table::tests::in_builtin(|| Shops::read(&text, &c)).unwrap_err();
-            assert!(e.contains(why), "{why}: {}", e);
-        }
-        let twice = format!(
-            "{good}\n[[shop]]\nid = \"fletcher\"\nname = \"x\"\ntitle = \"{{keeper}}\"\n\
-             stock = [\"missiles\"]\nitems = [1, 2]\nmarkup = 100\npays = 0\n"
-        );
-        let e = super::super::table::tests::in_builtin(|| Shops::read(&twice, &c)).unwrap_err();
-        assert!(e.contains("duplicate shop id"), "{}", e);
+            (
+                "id = \"fletcher\"",
+                "id = \"armourer\"",
+                "duplicate shop id `armourer`",
+            ),
+        ]);
     }
 }

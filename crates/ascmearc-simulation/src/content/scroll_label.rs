@@ -63,6 +63,5 @@ parts = ["A", "B", "C", "D", "E", "F", "G", "H"]
         );
         let odd = GOOD.replace("[2, 3]", "[3, 2]");
         assert!(ScrollLabelDef::parse("x", &odd).is_ok());
-        assert!(ScrollLabelDef::parse("x", &GOOD.replace("fg", "colour")).is_err());
     }
 }

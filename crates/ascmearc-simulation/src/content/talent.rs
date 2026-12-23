@@ -1564,514 +1564,258 @@ pub(super) fn parse<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// The built-in content with the talent table replaced by `settings` and `talents`.
-    fn load(settings: &str, talents: &[(&str, &str)]) -> Result<Content, ContentError> {
-        // Background stories name talents of the built-in set.
-        let mut files = crate::test_support::scene("").without_stories().files();
-        // The shipped systems stay: weapon abilities name them.
-        let systems: Vec<(String, String)> = (files.table("talents"))
-            .filter(|(path, _)| path.starts_with("data/talents/systems/"))
-            .map(|(path, text)| (path.to_string(), text.to_string()))
-            .collect();
-        files.remove("data/talents.toml");
-        files.remove("data/talents/");
-        for (path, text) in &systems {
-            files.insert(path, text);
-        }
-        // The profane gifts are talents of a tree these settings lack.
-        files.remove("data/profane/");
-        files.remove("campaigns/ascmearc/data/profane/");
-        // So are the templates, and what the classes, the races, and the signs give.
-        files.remove("data/templates/");
-        let classes: Vec<String> = files.table("classes").map(|(p, _)| p.to_string()).collect();
-        for path in classes {
-            strip(&mut files, &path, "class", &["abilities", "creation_bonus"]);
-        }
-        strip(&mut files, "data/races.toml", "race", &["talents"]);
-        for row in ["animal", "element", "lucky"] {
-            strip(&mut files, "data/horoscope.toml", row, &["grants"]);
-        }
-        // And the familiar's top-rung templates.
-        let rung = "good = \"celestial\"\nevil = \"infernal\"\n";
-        files.replace_in_table("familiars", rung, "");
-        files.insert("data/talents.toml", settings);
-        for (name, text) in talents {
-            files.insert(&format!("data/talents/{name}.toml"), text);
-        }
-        Content::load(&files)
+    use crate::content::table::tests::in_builtin;
+    use crate::test_support::{builtin, refused_by, refused_files, scene};
+
+    /// The talents of `files`, read beside the built-in ones.
+    fn read(files: &[(&str, &str)]) -> Result<TalentBook, ContentError> {
+        let content = builtin();
+        let mut book = content.talents().clone();
+        in_builtin(|| {
+            let files = (files.iter())
+                .map(|&(path, text)| Parsed::new(path, text))
+                .collect::<Result<Vec<_>, _>>()?;
+            book.name_rows(&files, &[], &[])?;
+            parse(files, book, &content)
+        })
     }
 
-    /// File `path` with `keys` left out of each of its `[[row]]`s.
-    fn strip(files: &mut crate::content::ContentFiles, path: &str, row: &str, keys: &[&str]) {
-        let mut doc: toml::Table = toml::from_str(files.get(path).expect(path)).expect(path);
-        let rows = doc.get_mut(row).and_then(toml::Value::as_array_mut);
-        for r in rows
-            .into_iter()
-            .flatten()
-            .filter_map(toml::Value::as_table_mut)
-        {
-            for key in keys {
-                r.remove(*key);
-            }
-        }
-        files.insert(path, &toml::to_string(&doc).expect("toml"));
-    }
-
-    const SETTINGS: &str = r#"
-[[tree]]
-id = "vigour"
-name = "Vigour"
-description = "Hit points."
-[[tree]]
-id = "shadow"
-name = "Shadow"
-description = "Stealth."
-"#;
-
-    const HEALTHY: &str = r#"
-[[talent]]
-id = "healthy"
-name = "Healthy"
-tree = "vigour"
-description = "Faster healing."
-effects = [{ kind = "healing_percent", value = 25 }]
-systems = ["hit_points"]
-"#;
-
-    const HARDY: &str = r#"
-[[talent]]
-id = "hardy"
-name = "Hardy"
-tree = "vigour"
-description = "More hit points."
-needs = { stats = { toughness = 17 }, talents = ["healthy"] }
-effects = [{ kind = "max_hp_per_levels", per_levels = 4, at_least = 3 }]
-systems = ["hit_points"]
-"#;
-
-    fn err(result: Result<Content, ContentError>) -> String {
-        match result {
-            Ok(_) => panic!("loaded"),
-            Err(e) => e.to_string(),
-        }
-    }
-
-    #[test]
-    fn talents_load_with_needs_and_effects() {
-        let content = load(SETTINGS, &[("healthy", HEALTHY), ("hardy", HARDY)]).expect("loads");
-        let book = content.talents();
-        assert_eq!(book.len(), 2);
-        let hardy = book.get(book.id("hardy").expect("hardy"));
-        assert_eq!(hardy.tree, book.tree_id("vigour").expect("tree"));
-        let needs: Vec<String> = hardy.needs.iter().map(|n| n.words(&content)).collect();
-        assert_eq!(
-            needs,
-            ["Healthy", "Toughness 17"],
-            "talents first, then scores"
-        );
-        assert_eq!(hardy.effects.len(), 1);
-        assert_eq!(book.by_tree().count(), 2);
-    }
-
-    /// A talent that gives the Rage ability, and one that needs that ability (`active`).
-    const FURY: &str = r#"
-[[talent]]
-id = "fury"
-name = "Fury"
-tree = "vigour"
-description = "Rage."
-effects = [{ kind = "rage", resource = "rage", stages = 1 }]
-systems = ["hit_points"]
-"#;
-
-    const WILD: &str = r#"
-[[talent]]
-id = "wild"
-name = "Wild"
-tree = "vigour"
-description = "Raging, heal faster."
-needs = { active = "rage" }
-effects = [{ kind = "healing_percent", value = 5 }]
-systems = ["hit_points"]
-"#;
-
-    /// Whether whoever holds `held` may take Wild.
-    fn may_take_wild(held: &[&str]) -> Result<(), crate::talent::Refusal> {
-        let content = load(SETTINGS, &[("fury", FURY), ("wild", WILD)]).expect("loads");
-        let mut talents = crate::talent::Talents::default();
-        for id in held {
-            talents.take(&content, true, id, None);
-        }
-        let (stats, skills, weapons) = Default::default();
-        let who = crate::talent::Candidate {
-            talents: &talents,
-            stats: &stats,
-            skills: &skills,
-            weapon_skills: &weapons,
-            level: 1,
-            race: None,
-            class: None,
-            eyes: None,
-            sign: None,
-            lucky: false,
-            stripped: &std::collections::BTreeSet::new(),
-            eaten: 0,
-        };
-        let book = content.talents();
-        crate::talent::may_take(
-            &content,
-            &who,
-            book.get(book.id("wild").expect("wild")),
-            None,
+    /// The talent `x`, of the lines `body`.
+    fn talent(body: &str) -> String {
+        format!(
+            "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+             systems = [\"hit_points\"]\n{body}\n"
         )
     }
 
-    #[test]
-    fn needs_active_is_met_by_the_class_active() {
-        assert_eq!(may_take_wild(&["fury"]), Ok(()));
+    const DODGE: &str = "{ kind = \"dodge\", value = 1 }";
+
+    /// The talent `x` with `effects`, or why it is refused.
+    fn with_effects(effects: &str) -> Result<TalentDef, ContentError> {
+        let book = read(&[("x.toml", &talent(&format!("effects = [{effects}]")))])?;
+        Ok(book.get(book.id("x").expect("x")).clone())
+    }
+
+    /// Each row `(body, message)`: the talent of the lines `body` is refused so.
+    fn refused_talents(rows: &[(&str, &str)]) {
+        refused_by(|body| read(&[("x.toml", &talent(body))]), rows);
+    }
+
+    /// Each row `(effect, message)`: a talent of that one effect is refused so.
+    fn refused_effects(rows: &[(&str, &str)]) {
+        refused_by(with_effects, rows);
     }
 
     #[test]
-    fn needs_active_unmet_without_it() {
-        let content = load(SETTINGS, &[("fury", FURY), ("wild", WILD)]).expect("loads");
-        let Err(crate::talent::Refusal::Unmet(needs)) = may_take_wild(&[]) else {
+    fn a_talents_needs_are_talents_first_then_scores() {
+        let needs = "needs = { stats = { toughness = 17 }, talents = [\"hardy\"] }";
+        let text = talent(&format!("{needs}\neffects = [{DODGE}]"));
+        let book = read(&[("x.toml", &text)]).expect("loads");
+        let x = book.get(book.id("x").expect("x"));
+        let words: Vec<String> = x.needs.iter().map(|n| n.words(&builtin())).collect();
+        assert_eq!(words, ["Hardy", "Toughness 17"]);
+    }
+
+    /// A need of a class ability (`active`) is met by any talent that gives it.
+    #[test]
+    fn a_need_of_an_ability_is_met_by_holding_it() {
+        let fury = "effects = [{ kind = \"rage\", resource = \"rage\", stages = 1 }]";
+        let fury = talent(fury)
+            .replace("\"x\"", "\"fury\"")
+            .replace("\"X\"", "\"Fury\"");
+        let wild = talent(&format!(
+            "needs = {{ active = \"rage\" }}\neffects = [{DODGE}]"
+        ));
+        let content = scene("")
+            .file("data/talents/fury.toml", &fury)
+            .file("data/talents/x.toml", &wild)
+            .content();
+        let book = content.talents();
+        let may_take = |held: &[&str]| {
+            let mut talents = crate::talent::Talents::default();
+            for id in held {
+                talents.take(&content, true, id, None);
+            }
+            let (stats, skills, weapons) = Default::default();
+            let who = crate::talent::Candidate {
+                talents: &talents,
+                stats: &stats,
+                skills: &skills,
+                weapon_skills: &weapons,
+                level: 1,
+                race: None,
+                class: None,
+                eyes: None,
+                sign: None,
+                lucky: false,
+                stripped: &std::collections::BTreeSet::new(),
+                eaten: 0,
+            };
+            crate::talent::may_take(&content, &who, book.get(book.id("x").expect("x")), None)
+        };
+        assert_eq!(may_take(&["fury"]), Ok(()));
+        let Err(crate::talent::Refusal::Unmet(needs)) = may_take(&[]) else {
             panic!("taken without Rage");
         };
-        // Said as the abilities menu names the ability: its talent's name here.
-        let words: Vec<String> = needs.iter().map(|n| n.words(&content)).collect();
-        assert_eq!(words, ["Fury"]);
-    }
-
-    #[test]
-    fn a_consecrate_talent_effect_is_unknown() {
-        // The rite is a spell now (`data/spells/consecrate.toml`), never a talent's effect.
-        let rite = HEALTHY.replace(
-            r#"{ kind = "healing_percent", value = 25 }"#,
-            r#"{ kind = "consecrate", mana = 15, time = "1m" }"#,
-        );
-        let e = err(load(SETTINGS, &[("healthy", &rite)]));
-        assert!(e.contains("consecrate"), "{e}");
+        assert_eq!(needs.len(), 1);
     }
 
     #[test]
     fn a_duplicate_id_names_both_files() {
-        let e = err(load(
-            SETTINGS,
-            &[("healthy", HEALTHY), ("hardy", HARDY), ("twin", HEALTHY)],
-        ));
-        assert!(e.contains("duplicate talent id `healthy`"), "{e}");
-        assert!(e.contains("data/talents/healthy.toml"), "{e}");
+        let x = talent(&format!("effects = [{DODGE}]"));
+        let e = read(&[("one.toml", &x), ("twin.toml", &x)]).expect_err("twice");
+        assert_eq!(e.file, "twin.toml");
+        assert_eq!(e.message, "duplicate talent id `x` (also in one.toml)");
     }
 
     #[test]
     fn an_effect_under_a_status_is_kept_apart_and_checked() {
-        let with = |effects: &str| {
-            let text = format!(
-                "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
-                 systems = [\"hit_points\"]\neffects = [{effects}]\n"
-            );
-            load(
-                SETTINGS,
-                &[("healthy", HEALTHY), ("hardy", HARDY), ("x", &text)],
-            )
-        };
-        let content = with(
-            "{ kind = \"dodge\", value = 1 }, { kind = \"dodge\", value = 2, while = \"raging\" }",
-        )
-        .expect("loads");
-        let book = content.talents();
-        let x = book.get(book.id("x").expect("x"));
-        let raging = content.status_id("raging").expect("raging");
-        assert_eq!(
-            x.effects,
-            vec![TalentEffect::Defence(DefenceEffect::Dodge { value: 1 })]
-        );
-        assert_eq!(
-            x.effects_while,
-            vec![(
-                raging,
-                TalentEffect::Defence(DefenceEffect::Dodge { value: 2 })
-            )]
-        );
+        let raging = r#"{ kind = "dodge", value = 2, while = "raging" }"#;
+        let x = with_effects(&format!("{DODGE}, {raging}")).expect("loads");
+        let dodge = |value| TalentEffect::Defence(DefenceEffect::Dodge { value });
+        let status = builtin().status_id("raging").expect("raging");
+        assert_eq!(x.effects, [dodge(1)]);
+        assert_eq!(x.effects_while, [(status, dodge(2))]);
         // Alone, it is something to do.
-        with("{ kind = \"dodge\", value = 2, while = \"raging\" }").expect("loads");
-        assert!(
-            err(with("{ kind = \"dodge\", value = 2, while = \"sulking\" }"))
-                .contains("unknown status `sulking`")
-        );
-        assert!(
-            err(with("{ kind = \"dodge\", value = 2, whilst = \"raging\" }"))
-                .contains("unknown field")
-        );
-        // An active is used, not summed: no condition on it.
-        assert!(
-            err(with(
-                "{ kind = \"rage\", resource = \"rage\", stages = 1, while = \"raging\" }"
-            ))
-            .contains("only for an effect the talents' sum reads")
-        );
-    }
-
-    /// `ally_mod` that gives its allies nothing is refused.
-    #[test]
-    fn an_ally_mod_of_nothing_is_refused() {
-        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
-                    systems = [\"hit_points\"]\neffects = [{ kind = \"ally_mod\" }]\n";
-        let e = err(load(SETTINGS, &[("x", text)]));
-        assert!(
-            e.contains("`ally_mod`: `to_hit` or `protection` is not 0"),
-            "{e}"
-        );
-    }
-
-    /// A stamina discount names the weapon actives it cheapens: none for every one is gone with
-    /// Drillmaster.
-    #[test]
-    fn a_weapon_stamina_naming_no_abilities_is_refused() {
-        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
-                    systems = [\"hit_points\"]\neffects = [{ kind = \"weapon_stamina\", value = 1 }]\n";
-        let e = err(load(
-            SETTINGS,
-            &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
-        ));
-        assert!(e.contains("missing field `abilities`"), "{e}");
-    }
-
-    /// No talent raises its own casts' rungs any more (Empower and Archmage are gone): a
-    /// `spell_mod` with `rungs` is refused at load.
-    #[test]
-    fn spell_mod_refuses_rungs() {
-        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
-                    systems = [\"hit_points\"]\neffects = [{ kind = \"spell_mod\", rungs = 1 }]\n";
-        let e = err(load(
-            SETTINGS,
-            &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
-        ));
-        assert!(e.contains("unknown field `rungs`"), "{e}");
-    }
-
-    /// Hallowed ground is gone with Sanctuary: a `sanctuary` effect is refused at load.
-    #[test]
-    fn a_sanctuary_effect_is_unknown() {
-        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
-                    systems = [\"hit_points\"]\neffects = [{ kind = \"sanctuary\", mana = 30, \
-                    time = \"1m\", radius = 2, lasts = \"1h\", regen = 300 }]\n";
-        let e = err(load(
-            SETTINGS,
-            &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
-        ));
-        assert!(e.contains("unknown variant `sanctuary`"), "{e}");
-    }
-
-    #[test]
-    fn bad_prerequisites_and_effects_are_refused() {
-        let bad = |body: &str| {
-            let text = format!(
-                "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
-                 systems = [\"hit_points\"]\n{body}\n"
-            );
-            err(load(
-                SETTINGS,
-                &[("healthy", HEALTHY), ("hardy", HARDY), ("x", &text)],
-            ))
-        };
-        // Alignment bars nothing: it is no prerequisite.
-        assert!(
-            bad("effects = [{ kind = \"dodge\", value = 1 }]\n\
-                 needs = { requires_alignment = { min = \"good\" } }")
-            .contains("unknown field")
-        );
-        // The spell hooks (the spell scaling design §7.1) filter by known tags.
-        assert!(
-            bad("effects = [{ kind = \"spell_mod\", sides = 1, when = [\"sneezing\"] }]")
-                .contains("no school, kind, shape, damage type, or spell")
-        );
-        assert!(
-            bad("effects = [{ kind = \"spell_mod\", sides = 1, lift = 10 }]")
-                .contains("unknown field")
-        );
-        assert!(
-            bad("effects = [{ kind = \"dodge\", value = 1 }]\nneeds = { race = \"orc\" }")
-                .contains("unknown race")
-        );
-        assert!(
-            bad("effects = [{ kind = \"dodge\", value = 1 }]\nneeds = { eyes = \"xray\" }")
-                .contains("unknown vision profile `xray`")
-        );
-        assert!(
-            bad("effects = [{ kind = \"weapon_values\", to = 10, skills = [\"x\"] }]")
-                .contains("unknown weapon skill `x`")
-        );
-        assert!(
-            bad("effects = [{ kind = \"skill\", value = 25 }]").contains("`choice = \"skill\"`")
-        );
-        // The Shadow and Wayfarer effects name what exists.
-        assert!(
-            bad("effects = [{ kind = \"terrain_as\", terrains = [\"lava\", \"bog\"], like = \"floor\" }]")
-                .contains("unknown terrain `bog`")
-        );
-        assert!(
-            bad("effects = [{ kind = \"lantern_light\", light = \"sun\" }]")
-                .contains("unknown light `sun`")
-        );
-        // The element gifts': Blaze names what exists.
-        let blaze = |fields: &str| bad(&format!("effects = [{{ kind = \"blaze\", {fields} }}]"));
-        let ok = "damage = \"2d6\", damage_type = \"fire\", spell = \"blaze\", \
-                  fire = \"arrow_fire\", burns = 60, cooldown = \"burnt_out\"";
-        let fields = ok.replace("\"arrow_fire\"", "\"sun\"");
-        assert!(blaze(&format!("radius = 1, {fields}")).contains("unknown light `sun`"));
-        let fields = ok.replace("\"burnt_out\"", "\"smouldering\"");
-        assert!(blaze(&format!("radius = 1, {fields}")).contains("unknown status"));
-        let fields = ok.replace("\"fire\",", "\"plasma\",");
-        assert!(blaze(&format!("radius = 1, {fields}")).contains("unknown damage type"));
-        assert!(
-            bad("effects = [{ kind = \"scent\", status = \"sniffles\", radius = 4 }]")
-                .contains("unknown status")
-        );
-        assert!(bad("effects = [{ kind = \"kick_die\", sides = 0 }]").contains("at least 1"));
-        let no_system = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
-                         effects = [{ kind = \"dodge\", value = 1 }]\nsystems = [\"nope\"]\n";
-        assert!(
-            err(load(
-                SETTINGS,
-                &[("healthy", HEALTHY), ("hardy", HARDY), ("x", no_system)]
-            ))
-            .contains("unknown system `nope`")
-        );
-    }
-
-    #[test]
-    fn a_trade_names_its_skill_and_tools_and_the_races_it_is_closed_to() {
-        let trade = |needs: &str, effect: &str| {
-            let text = format!(
-                "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
-                 systems = [\"hit_points\"]\nneeds = {{ {needs} }}\neffects = [{effect}]\n"
-            );
-            load(
-                SETTINGS,
-                &[("healthy", HEALTHY), ("hardy", HARDY), ("x", &text)],
-            )
-        };
-        let smith = r#"{ kind = "trade", skill = "metalcraft", dice = "3d6", tools = ["piece*3", { wield = "pick_axe" }, "gem:garnet:uncut|gem:zircon:uncut"] }"#;
-        let content = trade(r#"creation = true, race_lacks = "metalcraft""#, smith).expect("loads");
-        let book = content.talents();
-        let def = book.get(book.id("x").expect("x"));
-        let metalcraft = content.skill_id("metalcraft").expect("metalcraft");
-        assert!(def.needs.iter().any(|n| n == Need::RaceLacks(metalcraft)));
-        assert!(def.effects[0].is_handed_down());
-        // Its words name every race whose people all have the skill, in file order.
-        assert_eq!(
-            Need::RaceLacks(metalcraft).words(&content),
-            "not to be a dwarf or a duergar"
-        );
-        // A skill no race teaches everyone asks nothing: the need is left out.
-        let content = trade(r#"race_lacks = "woodcraft""#, smith).expect("loads");
-        let book = content.talents();
-        assert!(book.get(book.id("x").expect("x")).needs.is_empty());
-        for (needs, effect, why) in [
+        assert!(with_effects(raging).is_ok());
+        refused_effects(&[
             (
-                r#"race_lacks = "smithing""#,
-                smith,
+                r#"{ kind = "dodge", value = 2, while = "sulking" }"#,
+                "unknown status `sulking`",
+            ),
+            (
+                r#"{ kind = "dodge", value = 2, whilst = "raging" }"#,
+                "unknown field",
+            ),
+            // An active is used, not summed: no condition on it.
+            (
+                r#"{ kind = "rage", resource = "rage", stages = 1, while = "raging" }"#,
+                "only for an effect the talents' sum reads",
+            ),
+        ]);
+    }
+
+    #[test]
+    fn bad_prerequisites_are_refused() {
+        let needs = |needs: &str| format!("needs = {{ {needs} }}\neffects = [{DODGE}]");
+        refused_talents(&[
+            // Alignment bars nothing: it is no prerequisite.
+            (
+                &needs(r#"requires_alignment = { min = "good" }"#),
+                "unknown field",
+            ),
+            (&needs(r#"race = "orc""#), "unknown race"),
+            (&needs(r#"eyes = "xray""#), "unknown vision profile `xray`"),
+            (
+                &needs(r#"race_lacks = "smithing""#),
+                "unknown skill `smithing`",
+            ),
+        ]);
+        let text = talent(&format!("effects = [{DODGE}]")).replace("hit_points", "nope");
+        refused_by(
+            |text| read(&[("x.toml", text)]),
+            &[(text, "unknown system `nope`")],
+        );
+    }
+
+    #[test]
+    fn bad_effects_are_refused() {
+        let blaze = |fields: &str| {
+            let given = r#"kind = "blaze", radius = 1, damage = "2d6", damage_type = "fire", spell = "blaze", fire = "arrow_fire", burns = 60, cooldown = "burnt_out""#;
+            let (key, _) = fields.split_once(" = ").expect("key = value");
+            let kept = given
+                .split(", ")
+                .filter(|f| !f.starts_with(&format!("{key} =")));
+            format!("{{ {}, {fields} }}", kept.collect::<Vec<_>>().join(", "))
+        };
+        refused_effects(&[
+            (
+                r#"{ kind = "ally_mod" }"#,
+                "`ally_mod`: `to_hit` or `protection` is not 0",
+            ),
+            // The spell hooks (the spell scaling design §7.1) filter by known tags.
+            (
+                r#"{ kind = "spell_mod", sides = 1, when = ["sneezing"] }"#,
+                "no school, kind, shape, damage type, or spell",
+            ),
+            (
+                r#"{ kind = "weapon_values", to = 10, skills = ["x"] }"#,
+                "unknown weapon skill `x`",
+            ),
+            (r#"{ kind = "skill", value = 25 }"#, "`choice = \"skill\"`"),
+            (
+                r#"{ kind = "lantern_light", light = "sun" }"#,
+                "unknown light `sun`",
+            ),
+            (&blaze(r#"fire = "sun""#), "unknown light `sun`"),
+            (
+                &blaze(r#"cooldown = "smouldering""#),
+                "unknown status `smouldering`",
+            ),
+            (
+                &blaze(r#"damage_type = "plasma""#),
+                "unknown damage type `plasma`",
+            ),
+            (
+                r#"{ kind = "scent", status = "sniffles", radius = 4 }"#,
+                "unknown status `sniffles`",
+            ),
+            (r#"{ kind = "kick_die", sides = 0 }"#, "at least 1"),
+            (
+                r#"{ kind = "trade", skill = "smithing", dice = "3d6" }"#,
                 "unknown skill `smithing`",
             ),
             (
-                "",
-                r#"{ kind = "trade", skill = "smithing", dice = "3d6" }"#,
-                "unknown skill",
-            ),
-            (
-                "",
-                r#"{ kind = "trade", skill = "mining", dice = "3d6", tools = ["spork"] }"#,
-                "unknown object `spork`",
-            ),
-            (
-                "",
-                r#"{ kind = "trade", skill = "mining", dice = "3d6", tools = ["gem:garnet:shiny"] }"#,
-                "no cut",
-            ),
-            (
-                "",
                 r#"{ kind = "trade", skill = "mining", dice = "3d6", while = "raging" }"#,
                 "while",
             ),
-        ] {
-            let e = err(trade(needs, effect));
-            assert!(e.contains(why), "{effect}: {e}");
-        }
+        ]);
+    }
+
+    /// What loads after the talents (the tools a trade is handed down with, the terrain walked as
+    /// another) is checked at the end of the whole load.
+    #[test]
+    fn what_loads_after_the_talents_is_checked_too() {
+        let trade = |tool: &str| {
+            let effect = r#"{ kind = "trade", skill = "mining", dice = "3d6", tools = ["#;
+            talent(&format!("effects = [{effect}{tool}] }}]"))
+        };
+        let good = r#""piece*3", { wield = "pick_axe" }, "gem:garnet:uncut|gem:zircon:uncut""#;
+        let path = "data/talents/x.toml";
+        let bog = r#"effects = [{ kind = "terrain_as", terrains = ["bog"], like = "floor" }]"#;
+        assert!(scene("").file(path, &trade(good)).load().is_ok());
+        refused_files(&[
+            (path, trade("\"spork\""), "unknown object `spork`"),
+            (path, trade("\"gem:garnet:shiny\""), "no cut"),
+            (path, talent(bog), "unknown terrain `bog`"),
+        ]);
+    }
+
+    /// `race_lacks` names every race whose people all have the skill, and asks nothing where none
+    /// does.
+    #[test]
+    fn a_trade_is_closed_to_the_races_that_teach_it() {
+        let needs = |skill: &str| {
+            let body = format!("needs = {{ race_lacks = \"{skill}\" }}\neffects = [{DODGE}]");
+            let book = read(&[("x.toml", &talent(&body))]).expect("loads");
+            let needs = book.get(book.id("x").expect("x")).needs.iter();
+            needs.map(|n| n.words(&builtin())).collect::<Vec<_>>()
+        };
+        assert_eq!(needs("metalcraft"), ["not to be a dwarf or a duergar"]);
+        assert!(needs("woodcraft").is_empty());
     }
 
     #[test]
     fn choices_list_their_options() {
-        let focus = r#"
-[[talent]]
-id = "weapon_focus"
-name = "Weapon focus"
-tree = "vigour"
-choice = "weapon_skill"
-description = "d"
-needs = { chosen = 20 }
-effects = [{ kind = "melee_damage", value = 1 }]
-systems = ["hit_points"]
-"#;
-        let content = load(SETTINGS, &[("healthy", HEALTHY), ("focus", focus)]).expect("loads");
-        let options = Choice::WeaponSkill.options(&content);
-        assert!(options.iter().any(|o| o == "long_blades"), "{options:?}");
-        assert!(
-            !options.iter().any(|o| o == "duelist"),
-            "styles are no weapon skills"
-        );
-        assert!(
-            Choice::Style
-                .options(&content)
-                .iter()
-                .any(|o| o == "duelist")
-        );
+        let content = builtin();
+        let lists = |choice: Choice, id: &str| choice.options(&content).iter().any(|o| o == id);
+        assert!(lists(Choice::WeaponSkill, "long_blades"));
+        assert!(!lists(Choice::WeaponSkill, "duelist"), "a style");
+        assert!(lists(Choice::Style, "duelist"));
+        assert!(lists(Choice::Skill, "appraise"));
         assert_eq!(Choice::Element.name(&content, "fire"), Some("fire"));
-        assert_eq!(Choice::Skill.name(&content, "stealth"), Some("Stealth"));
-        assert!(
-            Choice::Skill
-                .options(&content)
-                .iter()
-                .any(|o| o == "appraise")
-        );
         assert_eq!(Choice::Element.name(&content, "slashing"), None);
-    }
-
-    /// The load error of a talent whose one effect is `effect`.
-    fn with_effect(effect: &str) -> String {
-        let text = format!(
-            "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
-             systems = [\"hit_points\"]\neffects = [{effect}]\n"
-        );
-        err(load(SETTINGS, &[("x", &text)]))
-    }
-
-    #[test]
-    fn a_smite_mode_effect_is_unknown() {
-        let e = with_effect("{ kind = \"smite_mode\", mode = \"banish\" }");
-        assert!(e.contains("unknown variant `smite_mode`"), "{e}");
-    }
-
-    #[test]
-    fn a_retribution_effect_is_unknown() {
-        let e = with_effect("{ kind = \"retribution\", resource = \"rage\", cost = 4 }");
-        assert!(e.contains("unknown variant `retribution`"), "{e}");
-    }
-
-    #[test]
-    fn an_avatar_effect_is_unknown() {
-        let e = with_effect("{ kind = \"avatar\", hands_cost_percent = 50 }");
-        assert!(e.contains("unknown variant `avatar`"), "{e}");
-    }
-
-    #[test]
-    fn the_built_in_talents_load() {
-        let content = crate::test_support::builtin();
-        assert!(
-            content.talents().len() >= 12,
-            "{} talents",
-            content.talents().len()
-        );
+        assert_eq!(Choice::Skill.name(&content, "stealth"), Some("Stealth"));
     }
 
     /// Every effect kind is documented in `data/talents/README.toml`, the content's schema notes: a

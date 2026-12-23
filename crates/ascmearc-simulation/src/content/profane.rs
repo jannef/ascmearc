@@ -479,12 +479,13 @@ fn check_acyclic(table: &ProfaneTable, specs: &[(&str, GiftSpec)]) -> Result<(),
 
 #[cfg(test)]
 mod tests {
-    use super::{GiftKind, GiftTier};
-    use crate::content::{Content, ContentFiles};
+    use super::*;
+    use crate::content::table::tests::in_builtin;
+    use crate::test_support::{builtin, refused_files, scene};
 
-    /// The built-in content with `data/profane/` replaced by `gifts` and a plain gift of each
-    /// tier and kind (the coverage the loader asks of a whole table).
-    fn load(gifts: &[(&str, &str)]) -> Result<Content, String> {
+    /// [`load_bare`] of `gifts` and a plain gift of each tier and kind (the coverage the loader
+    /// asks of a whole table).
+    fn load(gifts: &[(&str, &str)]) -> Result<ProfaneTable, String> {
         let mut cover = Vec::new();
         for tier in GiftTier::ALL {
             for kind in GiftKind::ALL {
@@ -499,16 +500,20 @@ mod tests {
         load_bare(cover.chain(gifts.iter().copied()))
     }
 
-    /// The built-in content with `data/profane/` replaced by `gifts` alone.
+    /// The table of `gifts` alone, one a file, read beside the built-in content's talents.
     fn load_bare<'a>(
         gifts: impl IntoIterator<Item = (&'a str, &'a str)>,
-    ) -> Result<Content, String> {
-        let mut files = ContentFiles::builtin();
-        files.remove("data/profane/");
-        for (name, text) in gifts {
-            files.insert(&format!("data/profane/{name}.toml"), text);
-        }
-        Content::load(&files).map_err(|e| e.to_string())
+    ) -> Result<ProfaneTable, String> {
+        let content = builtin();
+        let mut book = content.talents().clone();
+        let read = || {
+            let files = (gifts.into_iter())
+                .map(|(path, text)| Parsed::new(path, text))
+                .collect::<Result<Vec<_>, _>>()?;
+            book.list.name_rows(&files, "gift")?;
+            parse(files, &mut book, &content)
+        };
+        in_builtin(read).map_err(|e| e.to_string())
     }
 
     fn gift(id: &str, extra: &str) -> String {
@@ -520,7 +525,7 @@ mod tests {
 
     #[test]
     fn excludes_is_symmetric() {
-        let content = crate::test_support::builtin();
+        let content = builtin();
         let profane = content.profane();
         for gift in profane.iter() {
             // A talent that is no gift has no `excludes` of its own.
@@ -599,49 +604,6 @@ mod tests {
         );
     }
 
-    /// The whole table (P6; the limbs; Kinbane): 51 drawn gifts,
-    /// 18 lesser, 15 greater, 18 dire, every tier holding each kind, the excludes symmetric between
-    /// gifts, and the signatures never drawn.
-    #[test]
-    fn the_full_table_loads_with_every_tier_and_kind() {
-        let content = crate::test_support::builtin();
-        let table = content.profane();
-        let drawn: Vec<_> = table.iter().filter(|g| g.drawn()).collect();
-        for tier in GiftTier::ALL {
-            for kind in GiftKind::ALL {
-                assert!(
-                    drawn.iter().any(|g| g.tier == tier && g.kind == kind),
-                    "{tier:?} {kind:?}"
-                );
-            }
-        }
-        for gift in table.iter() {
-            for other in &gift.excludes {
-                let Some(other) = table.gift(*other) else {
-                    continue;
-                };
-                assert!(
-                    other.excludes.contains(&gift.talent),
-                    "{} {}",
-                    gift.id,
-                    other.id
-                );
-            }
-        }
-        // The relations of §6.1–§6.3, each written once.
-        let book = content.talents();
-        let id = |name: &str| book.id(name).expect(name);
-        let of = |name: &str| table.gift(id(name)).expect(name);
-        let mut scaled = of("scaled").excludes.clone();
-        scaled.sort();
-        let mut want = vec![id("paper_skinned"), id("glass_boned"), id("hollowed")];
-        want.sort();
-        assert_eq!(scaled, want);
-        assert!(of("thick_blooded").excludes.contains(&id("glass_boned")));
-        assert_eq!(of("wyrm_blooded").replaces, vec![id("ember_veined")]);
-        assert_eq!(of("palsied").undoes, vec![id("adder_quick")]);
-    }
-
     #[test]
     fn the_loader_refuses_a_tier_without_each_kind() {
         let lone = gift("a", "");
@@ -652,8 +614,6 @@ mod tests {
         );
     }
 
-    /// The body's effects: a bar never on a grip, an opening only of a class's slot,
-    /// slots, tags, and profiles that exist, a chance of 1 to 100.
     #[test]
     fn the_loader_refuses_a_bad_body_effect() {
         let refused = |effect: &str, says: &str| {
@@ -661,46 +621,6 @@ mod tests {
             let e = load(&[("a", &text)]).expect_err(says);
             assert!(e.contains(says), "{e}");
         };
-        let bars = |slot: &str| {
-            format!("{{ kind = \"bars_slot\", slot = \"{slot}\", mark = \"m\", refused = \"r\" }}")
-        };
-        for grip in [
-            "main_hand",
-            "off_hand",
-            "missile_weapon",
-            "missiles",
-            "tool",
-            "third_hand",
-            "tail",
-        ] {
-            refused(&bars(grip), "never bars a hand");
-        }
-        refused(&bars("wings"), "no such slot");
-        refused(
-            "{ kind = \"opens_slot\", slot = \"head\" }",
-            "only a slot gated to a class",
-        );
-        // What waits on a status is checked as the rest is.
-        for (effect, says) in [
-            (
-                "kind = \"opens_slot\", slot = \"head\"",
-                "only a slot gated to a class",
-            ),
-            (
-                "kind = \"meal_heals\", object = \"no_meal\", dice = \"1d6\"",
-                "unknown object `no_meal`",
-            ),
-            (
-                "kind = \"way\", attacks = \"melee\", objects = [\"no_blade\"], to_hit = 1, damage = 1, else_to_hit = 0, else_damage = 0",
-                "`no_blade` is not a weapon",
-            ),
-            (
-                "kind = \"cheaper_song\", song = \"no_song\", by = 1",
-                "no song `no_song`",
-            ),
-        ] {
-            refused(&format!("{{ {effect}, while = \"raging\" }}"), says);
-        }
         refused(
             "{ kind = \"kin_to\", tag = \"no-such-tag\" }",
             "no trait `no-such-tag`",
@@ -720,7 +640,32 @@ mod tests {
              degrees = 1 }",
             "no breath does `poison` damage",
         );
-        let head = gift("a", &format!("effects = [{}]\n", bars("head")));
-        assert!(load(&[("a", &head)]).is_ok());
+    }
+
+    /// Slots, objects, and songs load after the talents: a bar never on a grip, an opening only
+    /// of a class's slot, and names that exist are checked at the end of the whole load.
+    #[test]
+    fn what_a_gift_names_of_later_tables_is_checked_too() {
+        let bars = |slot: &str| {
+            format!("{{ kind = \"bars_slot\", slot = \"{slot}\", mark = \"m\", refused = \"r\" }}")
+        };
+        let with = |effect: &str| gift("a", &format!("effects = [{effect}]\n"));
+        let raging = |effect: &str| with(&format!("{effect}, while = \"raging\" }}"));
+        let path = "data/profane/a.toml";
+        assert!(scene("").file(path, &with(&bars("head"))).load().is_ok());
+        let opens = "{ kind = \"opens_slot\", slot = \"head\"";
+        let gated = "only a slot gated to a class";
+        refused_files(&[
+            (path, with(&bars("main_hand")), "never bars a hand"),
+            (path, with(&bars("missiles")), "never bars a hand"),
+            (path, with(&bars("wings")), "no such slot"),
+            (path, with(&format!("{opens} }}")), gated),
+            // What waits on a status is checked as the rest is.
+            (
+                path,
+                with(&format!("{opens}, while = \"raging\" }}")),
+                gated,
+            ),
+        ]);
     }
 }

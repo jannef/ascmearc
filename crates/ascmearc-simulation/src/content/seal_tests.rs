@@ -2,82 +2,65 @@
 //! (`dungeon.rs`): what loads, what the loader
 //! refuses, and the floors made with them, on the showcase's Depths.
 
+use super::table::tests::{edited, in_builtin, refused_edits, refused_rules};
 use super::*;
 use crate::mapgen::{Visit, generate_for};
-use crate::test_support::refused;
+use crate::test_support::{builtin, refused, scene};
 
 const DEPTHS: &str = "campaigns/showcase/data/dungeons/showcase.toml";
 /// The last line of the Depths' template.
 const TEMPLATE_END: &str = "temperature = 10\n";
 
-/// The content with `path`'s text `from` replaced by `to`, loaded.
-fn load_with(path: &str, from: &str, to: &str) -> Result<Content, String> {
-    let mut files = ContentFiles::builtin();
-    let text = files.get(path).expect("the file").to_string();
-    assert!(text.contains(from), "{from}");
-    files.insert(path, &text.replacen(from, to, 1));
-    Content::load(&files).map_err(|e| e.to_string())
+/// The branches of the dungeon file `text`, read alone.
+fn branches(text: &str) -> Result<Vec<DungeonDef>, ContentError> {
+    let content = builtin();
+    in_builtin(|| {
+        let file: dungeon::DungeonFile =
+            toml::from_str(text).map_err(|e| ContentError::new("", e.to_string()))?;
+        let mut branches = file.resolve("", &content)?;
+        for branch in &mut branches {
+            let walls = branch.check_walls(&content);
+            walls.map_err(|m| ContentError::new(&branch.id, m))?;
+        }
+        Ok(branches)
+    })
 }
 
 /// The Depths' template with `lines` added.
-fn depths_with(lines: &str) -> Result<Content, String> {
-    load_with(DEPTHS, TEMPLATE_END, &format!("{TEMPLATE_END}{lines}\n"))
+fn depths_with(lines: &str) -> String {
+    format!("{TEMPLATE_END}{lines}\n")
 }
 
 #[test]
-fn the_marks_and_the_three_terrains_load() {
-    let content = crate::test_support::builtin();
-    let seals = content.seals();
-    let gate = content.terrain(seals.gate);
-    assert!(!gate.walkable && gate.transparent, "a grille, seen through");
-    for t in [seals.gate, seals.gate_open, seals.stone] {
-        let def = content.terrain(t);
-        assert!(
-            !def.is_closed_door() && !def.is_open_door(),
-            "{}: no door",
-            def.id
-        );
-        assert!(def.breaks.is_none() && def.burn.is_none(), "{}", def.id);
-    }
-    assert!(content.terrain(seals.gate_open).walkable);
-    assert!(!content.terrain(seals.stone).walkable);
-}
-
-#[test]
-fn a_run_mark_loads_and_a_broken_file_is_refused() {
-    let file = "data/seals.toml";
-    let hand = "id = \"hand\"\nname = \"hand\"\nfg = \"#d8b070\"\nscope = \"level\"";
-    let content = load_with(file, hand, &hand.replace("\"level\"", "\"run\"")).expect("loads");
-    let seals = content.seals();
-    assert_eq!(seals.mark("hand").expect("hand").scope, SealScope::Run);
-    refused(&[
+fn a_broken_seals_file_is_refused() {
+    refused_rules::<SealRules>(&[
         (
-            file,
             "id = \"eye\"",
             "id = \"hand\"",
             "duplicate seal mark id `hand`",
         ),
         (
-            file,
             "scope = \"level\"",
             "scope = \"floor\"",
-            "data/seals.toml",
-        ),
-        // The gate a door: refused.
-        (
-            "data/terrain/996-seal_gate.toml",
-            "walkable = false\n",
-            "walkable = false\nopens_to = \"seal_gate_open\"\n",
-            "`seal_gate` is solid, no door",
+            "unknown variant `floor`",
         ),
     ]);
+    // The gate a door.
+    refused(&[(
+        "data/terrain/996-seal_gate.toml",
+        "walkable = false\n",
+        "walkable = false\nopens_to = \"seal_gate_open\"\n",
+        "`seal_gate` is solid, no door",
+    )]);
 }
 
 #[test]
 fn walls_are_a_solid_terrain_nothing_breaks_with_no_veins_beside_them() {
-    let content = depths_with("walls = \"adamant\"").expect("loads");
-    let def = content.dungeon("depths").expect("depths");
-    let plan = def.plan(1).expect("depth 1");
+    let content = builtin();
+    let text = edited(DEPTHS, TEMPLATE_END, &depths_with("walls = \"adamant\""));
+    let defs = branches(&text).expect("reads");
+    let depths = defs.iter().find(|d| d.id == "depths").expect("depths");
+    let plan = depths.plan(1).expect("depth 1");
     assert_eq!(plan.walls, content.terrain_id("adamant"));
     // Every sealed room is banned from its draws.
     let rooms = content.room_effects();
@@ -101,8 +84,8 @@ fn walls_are_a_solid_terrain_nothing_breaks_with_no_veins_beside_them() {
             "no sealed room",
         ),
     ] {
-        let to = format!("{TEMPLATE_END}{walls}\n");
-        refused(&[(DEPTHS, TEMPLATE_END, &to, wants)]);
+        let to = depths_with(walls);
+        refused_edits(DEPTHS, branches, &[(TEMPLATE_END, &to, wants)]);
     }
 }
 
@@ -114,28 +97,19 @@ fn floor(content: &Content, seed: u64, depth: u32) -> LevelTemplate {
 
 #[test]
 fn a_floor_with_walls_is_built_of_them_and_has_no_veins() {
-    let content = depths_with("walls = \"adamant\"").expect("loads");
+    let walls = depths_with("walls = \"adamant\"");
+    let content = scene("").edit(DEPTHS, TEMPLATE_END, &walls).content();
     let adamant = content.terrain_id("adamant").expect("adamant");
     let wall = content.terrain_id("wall").expect("wall");
-    for seed in 0..6 {
-        for depth in [1, 4] {
-            let level = floor(&content, seed, depth);
-            let ids: Vec<&str> = (level.terrain.iter())
-                .map(|(_, t)| content.terrain(*t).id.as_str())
-                .collect();
-            assert!(level.terrain.iter().any(|(_, t)| *t == adamant));
-            let walls: Vec<_> = (level.terrain.iter())
-                .filter(|(_, t)| **t == wall)
-                .map(|(p, _)| p)
-                .collect();
+    // Rooms, then caves.
+    for depth in [1, 4] {
+        let level = floor(&content, 1, depth);
+        assert!(level.terrain.iter().any(|(_, t)| *t == adamant));
+        for (p, &t) in level.terrain.iter() {
+            let id = &content.terrain(t).id;
             assert!(
-                walls.is_empty(),
-                "{seed}:{depth} {walls:?} {:?}",
-                level.places
-            );
-            assert!(
-                !ids.iter().any(|id| id.starts_with("vein_")),
-                "{seed}:{depth}"
+                t != wall && !id.starts_with("vein_"),
+                "{depth}: {id} at {p}"
             );
         }
     }
@@ -169,33 +143,30 @@ fn seals_are_refused_without_what_holds_the_puzzle() {
             "a floor of rooms only",
         ),
     ] {
-        refused(&[(GRUNDLEAS, row, to, wants)]);
+        refused_edits(GRUNDLEAS, branches, &[(row, to, wants)]);
     }
 }
 
 #[test]
 fn a_branchs_ground_noise_reaches_its_floors_and_a_rows_own_wins() {
-    let mut files = ContentFiles::builtin();
-    let text = (files.get(DEPTHS).expect("the file"))
-        .replacen(
-            TEMPLATE_END,
-            &format!("{TEMPLATE_END}ground_noise = 2.5\n"),
-            1,
-        )
-        .replacen(
-            "from = 3\nto = 4\n",
-            "from = 3\nto = 4\nground_noise = 0.5\n",
-            1,
-        );
-    files.insert(DEPTHS, &text);
-    let content = Content::load(&files).expect("loads");
+    let row = "from = 3\nto = 4\n";
+    let content = scene("")
+        .edit(DEPTHS, TEMPLATE_END, &depths_with("ground_noise = 2.5"))
+        .edit(DEPTHS, row, &format!("{row}ground_noise = 0.5\n"))
+        .content();
     let pct = |content: &Content, depth| floor(content, 1, depth).ground_noise_pct;
     assert_eq!([pct(&content, 1), pct(&content, 3)], [250, 50]);
-    assert_eq!(pct(&crate::test_support::builtin(), 1), 100);
-    let to = |v: &str| format!("{TEMPLATE_END}ground_noise = {v}\n");
-    let (low, high) = (to("-1"), to("10.5"));
-    refused(&[
-        (DEPTHS, TEMPLATE_END, &low, "`ground_noise`"),
-        (DEPTHS, TEMPLATE_END, &high, "`ground_noise`"),
-    ]);
+    assert_eq!(pct(&builtin(), 1), 100);
+    let (low, high) = (
+        depths_with("ground_noise = -1"),
+        depths_with("ground_noise = 10.5"),
+    );
+    refused_edits(
+        DEPTHS,
+        branches,
+        &[
+            (TEMPLATE_END, &low, "`ground_noise`"),
+            (TEMPLATE_END, &high, "`ground_noise`"),
+        ],
+    );
 }
