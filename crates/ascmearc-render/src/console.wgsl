@@ -155,12 +155,11 @@ const TRODDEN_COVER: f32 = 4.5;
 // terminal draws none.
 const SNOW_DRIFT: f32 = 1.1;
 
-// Ground damp after rain (`cell_damp`) is darker by up to `DAMP_DARK`, and by the corner shadow
-// there (`occlusion`) times `DAMP_DRIFT` more; as it dries, the damp draws back into patches and,
-// last, toward the solid.
+// Ground damp after rain (`cell_damp`) is darker by `DAMP_DARK`, more in the corner shadow
+// (`occlusion`), where it also stays damp longer, by `DAMP_DRIFT`: as it dries, the damp draws back
+// into patches and, last, toward the solid. The terminal draws none.
 const DAMP_DARK: f32 = 0.3;
-const DAMP_DRIFT: f32 = 0.6;
-const DAMP_GLOSS: f32 = 0.05;
+const DAMP_DRIFT: f32 = 4.0;
 
 // The ground's noise (`TerrainDef::noise`): two value-noise fields over the level, shared by every
 // profile so neighbouring ground varies together: a broad one in patches about `GROUND_BROAD`
@@ -546,13 +545,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             bg = vec4(bg.rgb * ground_varied(fields, bg_noise), bg.a);
         }
     }
-    // How wet the ground is there, 0 to 1.
-    var wet = 0.0;
     let damp = cell_damp(facts);
     if damp > 0.0 {
-        let shut = DAMP_DRIFT * params.occlusion * field.r;
+        let shut = params.occlusion * field.r;
         let spot = level_noise(GROUND_TURN * at * 0.8);
-        wet = smoothstep(0.6 * spot, 0.6 * spot + 0.6, damp * (1.2 + shut));
+        let wet = smoothstep(0.6 * spot, 0.6 * spot + 0.6, damp * (1.2 + DAMP_DRIFT * shut));
         bg = vec4(bg.rgb * (1.0 - DAMP_DARK * wet * (1.0 + shut)), bg.a);
     }
     // The blood and char on the ground, and on its snow below.
@@ -696,7 +693,6 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.
         fg += glint_strength * GLINT_GAIN * min(light.rgb, vec3(1.0)) * light.gain;
-        bg = vec4(bg.rgb + DAMP_GLOSS * wet * wet * light.rgb * light.gain, bg.a);
         // The air over the cell: smoke, gas, falling snow.
         let air = field.g;
         if airy && air > 0.0 {

@@ -465,8 +465,9 @@ mod tests {
             "[[month]]\ntemperature = {mean}\nclear = 25\novercast = 25\nrain = 25\nheavy_rain = 25\n"
         );
         let text = format!(
-            "swing = 0\n{}[overcast]\ndirect = 50\nsky = 80\n[rain]\ndirect = 30\nsky = 70\n\
-             [heavy_rain]\ndirect = 20\nsky = 60\n\
+            "swing = 0\n{}[overcast]\ndirect = 50\nsky = 80\ndamp = -10\n\
+             [rain]\ndirect = 30\nsky = 70\ndamp = 50\n\
+             [heavy_rain]\ndirect = 20\nsky = 60\ndamp = 200\n\
              [snow]\nsnow_below = 1\nlight = 150\nheavy = 600\nfresh = 100\nsettled = 350\n\
              settle = 1\nmelt = 3000\nburies = 3\ncolor = \"#e8eef4\"\n\
              shade = \"#b4c4dc\"\n\
@@ -479,6 +480,39 @@ mod tests {
             .expect("content")
             .climate()
             .clone()
+    }
+
+    /// Rain wets the ground as fast as its weather says, up to soaked, and dry weather dries it:
+    /// what is `set` last counts where two overlap. Snow wets nothing.
+    #[test]
+    fn the_ground_is_damp_after_rain_until_it_dries() {
+        let start = GameTime::from_seconds(40 * DAY);
+        let hours = |h| start + Duration::hours(h);
+        let set = |weather, from, to| Override {
+            weather,
+            since: hours(from),
+            until: hours(to),
+        };
+        // Eleven hours of heavy rain, soaked long since, then whatever is set over it.
+        let rain = set(Weather::HeavyRain, 0, 40);
+        let damp = |mean, weather, at| {
+            let over = set(weather, 10, 40);
+            damp(1, hours(at), &steady(mean), [Some(&over), Some(&rain)])
+        };
+        for (weather, at, want) in [
+            (Weather::HeavyRain, 14, 255),
+            (Weather::Clear, 10, 255),
+            (Weather::Clear, 12, 127),
+            (Weather::Clear, 15, 0),
+            (Weather::Overcast, 15, 127),
+        ] {
+            let got = damp(10, weather, at);
+            assert!(
+                got.abs_diff(want) <= 3,
+                "{weather} at {at}: {got}, not {want}"
+            );
+        }
+        assert_eq!(damp(-10, Weather::HeavyRain, 14), 0, "it fell as snow");
     }
 
     #[test]
