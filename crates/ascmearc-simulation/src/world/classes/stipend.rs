@@ -30,8 +30,8 @@
 
 use crate::action::Event;
 use crate::content::{
-    ActionKind, Content, CreatureSpawn, DialogueId, MAX_ITEM_LEVEL, Rarity, StatUse, TalentId,
-    TownServant, View,
+    ActionKind, Content, CreatureSpawn, DialogueId, MAX_ITEM_LEVEL, StatUse, TalentId, TownServant,
+    View,
 };
 use crate::equipment::Equipment;
 use crate::geom::Pos;
@@ -89,9 +89,7 @@ pub(crate) fn of_level(
         let none = &mut std::collections::BTreeSet::new();
         for _ in 0..loot::count(content, &spec, &finder, &mut rng) {
             let find = loot::find(view, &spec, &finder, none, &mut rng);
-            let find = find.filter(|s| {
-                s.rarity() != Rarity::Normal || rules.keep.contains(&content.object(s.object).class)
-            });
+            let find = find.filter(|s| rules.keeps(s.rarity(), content.object(s.object).class));
             if let Some(mut s) = find {
                 s.draw_wand_rung(content, &mut rng);
                 kept.push(s);

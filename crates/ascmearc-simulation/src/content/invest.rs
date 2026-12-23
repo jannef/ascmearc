@@ -92,9 +92,7 @@ impl super::table::Rules for InvestRules {
 #[cfg(test)]
 mod tests {
     use super::InvestRules;
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/invest.toml";
+    use crate::content::table::tests::refused_rules;
 
     #[test]
     fn the_fees_round_up() {
@@ -104,27 +102,13 @@ mod tests {
     }
 
     #[test]
-    fn a_bad_file_is_refused_and_none_is_no_investing() {
-        let week = "week = { base = 10, dice = \"4d201-404\" }\n";
-        for (rest, says) in [
-            (
-                "fees = { invest = 2, withdraw = 2 }\nsteps = [100]\nbonus = { quest = 1, quests = { fire_deep = 3 } }",
-                "unknown field",
-            ),
-            (
-                "fees = { invest = 2, withdraw = 2 }\nsteps = [100, 100]\nbonus = { quest = 1 }",
-                "must rise",
-            ),
-            (
-                "fees = { invest = 100, withdraw = 2 }\nsteps = [100]\nbonus = { quest = 1 }",
-                "below 100",
-            ),
-        ] {
-            let text = format!("{week}{rest}\n");
-            let mut files = ContentFiles::builtin();
-            files.insert(PATH, &text);
-            let err = Content::load(&files).expect_err(&text);
-            assert!(err.message.contains(says), "{}", err.message);
-        }
+    fn bad_rules_are_refused() {
+        let (steps, fee) = ("`steps` must rise from above 0", "a fee must be below 100");
+        refused_rules::<InvestRules>(&[
+            ("[100, 1000]", "[100, 100]", steps),
+            ("[100, 1000]", "[0, 1000]", steps),
+            ("invest = 2", "invest = 100", fee),
+            ("withdraw = 2", "withdraw = 100", fee),
+        ]);
     }
 }

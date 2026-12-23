@@ -232,53 +232,53 @@ impl RigSpec {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::content::ContentFiles;
+    use super::RigRules;
+    use crate::content::table::tests::read_rules;
+    use crate::test_support::refused_by;
 
     #[test]
     fn faults_are_refused() {
-        let refused = |rig: &str, words: &str| {
-            let mut files = ContentFiles::builtin();
-            let text = format!(
-                "difficulty = 10\nsnaps_by = 10\nskill = \"disable_device\"\neffect = \"disarm\"\nmark = \"disarm\"\nstat = \"dexterity\"\n[[rig]]\nid = \"odd\"\nname = \"Odd\"\nmade = \"m\"\n\
-                 snaps = \"s\"\n{rig}"
-            );
-            files.insert("data/rigs.toml", &text);
-            let e = Content::load(&files).expect_err(rig).to_string();
-            assert!(e.contains(words), "{rig}: {e}");
-        };
+        let head = "difficulty = 10\nsnaps_by = 10\nskill = \"disable_device\"\neffect = \"disarm\"\n\
+             mark = \"disarm\"\nstat = \"dexterity\"\n[[rig]]\nid = \"odd\"\nname = \"Odd\"\n\
+             made = \"m\"\nsnaps = \"s\"\n";
         let pit = "trap = \"rigged_pit\"\nseconds = 60\n";
-        refused(
-            "trap = \"nothing\"\nseconds = 60\ndig_tool = true\ncharges = 1\n",
-            "unknown trap `nothing`",
-        );
-        refused(pit, "exactly one");
-        refused(&format!("{pit}dig_tool = true\n"), "needs `charges`");
-        refused(&format!("{pit}dig_tool = true\ncharges = 0\n"), "1 to 100");
-        refused(
-            &format!("{pit}dig_tool = true\nstock = \"wood\"\n"),
-            "exactly one",
-        );
-        refused(&format!("{pit}ammo = \"pebble\"\nmost = 2\n"), "no object");
-        refused(
-            &format!("{pit}ammo = \"arrow\"\nmost = 2\ncharges = 2\n"),
-            "no `charges`",
-        );
-        refused(
-            &format!("{pit}stock = \"nothing\"\ncharges = 2\n"),
-            "no stock group",
-        );
-        refused(
-            &format!("{pit}dig_tool = true\ncharges = 1\nmost = 2\n"),
-            "`most`",
-        );
-        refused(
-            &format!("{pit}dig_tool = true\ncharges = 1\nwall = 0\n"),
-            "`wall`",
-        );
-        refused(
-            "trap = \"rigged_pit\"\nseconds = 0\ndig_tool = true\ncharges = 1\n",
-            "`seconds`",
+        refused_by(
+            |rig| read_rules::<RigRules>(&format!("{head}{rig}")),
+            &[
+                (
+                    "trap = \"nothing\"\nseconds = 60\ndig_tool = true\ncharges = 1\n".to_string(),
+                    "unknown trap `nothing`",
+                ),
+                (pit.to_string(), "exactly one"),
+                (format!("{pit}dig_tool = true\n"), "needs `charges`"),
+                (format!("{pit}dig_tool = true\ncharges = 0\n"), "1 to 100"),
+                (
+                    format!("{pit}dig_tool = true\nstock = \"wood\"\n"),
+                    "exactly one",
+                ),
+                (format!("{pit}ammo = \"pebble\"\nmost = 2\n"), "no object"),
+                (
+                    format!("{pit}ammo = \"arrow\"\nmost = 2\ncharges = 2\n"),
+                    "no `charges`",
+                ),
+                (
+                    format!("{pit}stock = \"nothing\"\ncharges = 2\n"),
+                    "no stock group",
+                ),
+                (
+                    format!("{pit}dig_tool = true\ncharges = 1\nmost = 2\n"),
+                    "`most`",
+                ),
+                (
+                    format!("{pit}dig_tool = true\ncharges = 1\nwall = 0\n"),
+                    "`wall`",
+                ),
+                (
+                    "trap = \"rigged_pit\"\nseconds = 0\ndig_tool = true\ncharges = 1\n"
+                        .to_string(),
+                    "`seconds`",
+                ),
+            ],
         );
     }
 }

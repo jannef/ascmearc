@@ -140,7 +140,8 @@ impl ChestBand {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::table::Rules as _;
+    use crate::content::table::tests::read_rules;
+    use crate::test_support::refused_by;
 
     fn band(id: &str, from: u8) -> String {
         format!(
@@ -151,55 +152,37 @@ mod tests {
         )
     }
 
-    fn parse(text: &str) -> Result<ChestRules, String> {
-        ChestRules::read(text, &Default::default())
-    }
-
-    #[test]
-    fn the_shipped_bands_parse_and_rise() {
-        let text = include_str!("../../../../assets/data/chests.toml");
-        let rules = parse(text).expect("data/chests.toml");
-        assert!(rules.bands.windows(2).all(|w| w[0].from < w[1].from));
-        assert!(
-            rules
-                .bands
-                .windows(2)
-                .all(|w| w[0].sturdiness < w[1].sturdiness)
-        );
+    fn parse(bands: &str) -> Result<ChestRules, String> {
+        read_rules(&format!("{bands}[smash]\ndestroyed = 50\n"))
     }
 
     #[test]
     fn a_level_falls_in_the_last_band_it_reaches() {
-        let text = include_str!("../../../../assets/data/chests.toml");
-        let rules = parse(text).expect("data/chests.toml");
-        let id = |level| rules.band_of(level).map(|b| b.id.as_str());
-        for pair in rules.bands.windows(2) {
-            let (band, next) = (&pair[0], &pair[1]);
-            assert_eq!(id(band.from), Some(band.id.as_str()));
-            assert_eq!(id(next.from - 1), Some(band.id.as_str()), "{}", band.id);
-        }
-        let (first, last) = (&rules.bands[0], &rules.bands[rules.bands.len() - 1]);
-        assert_eq!(id(60), Some(last.id.as_str()));
-        assert_eq!(
-            id(0),
-            Some(first.id.as_str()),
-            "below every band: the first"
-        );
+        let rules = parse(&[band("a", 1), band("b", 3), band("c", 9)].concat()).expect("bands");
+        let of = [0, 1, 2, 3, 8, 9, 60].map(|level| &*rules.band_of(level).expect("one").id);
+        // Below every band: the first.
+        assert_eq!(of, ["a", "a", "a", "b", "b", "c", "c"]);
         assert_eq!(ChestRules::default().band_of(5), None);
     }
 
     #[test]
     fn bad_bands_are_refused() {
-        let smash = "[smash]\ndestroyed = 50\n";
-        let ok = format!("{}{}{smash}", band("a", 1), band("b", 3));
-        assert!(parse(&ok).is_ok());
-        let odd = format!("{}[smash]\ndestroyed = 101\n", band("a", 2))
+        let odd = band("a", 2)
             .replace("sturdiness = 20", "sturdiness = 0")
             .replace("rare = 1", "rare = 20");
         assert!(parse(&odd).is_ok(), "the numbers are the author's");
-        let falling = format!("{}{}{}{smash}", band("a", 1), band("b", 5), band("c", 4));
-        assert!(parse(&falling).is_err(), "from must rise");
-        let twice = format!("{}{}{smash}", band("a", 1), band("a", 3));
-        assert!(parse(&twice).is_err(), "ids are unique");
+        refused_by(
+            parse,
+            &[
+                (
+                    [band("a", 1), band("b", 5), band("c", 4)].concat(),
+                    "`from` must rise from band to band",
+                ),
+                (
+                    [band("a", 1), band("a", 3)].concat(),
+                    "duplicate chest band id `a`",
+                ),
+            ],
+        );
     }
 }

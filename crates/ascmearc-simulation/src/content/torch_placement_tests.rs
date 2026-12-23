@@ -51,16 +51,11 @@ fn no_torch_stand_stands_in_a_wall_line() {
 
 #[test]
 fn the_check_sees_a_torch_stand_between_a_wall_and_a_door() {
-    // Cēaptūn's inn: `WWŧ'ŧWW`, wall torches beside an open door. As torch stands, all four.
-    let content = builtin();
-    let mut inn = content.level("ceaptun").expect("Cēaptūn").clone();
-    let sconce = content.terrain_id("sconce").expect("a torch stand");
-    let torches = [(24, 9), (26, 9), (38, 9), (40, 9)].map(|(x, y)| Pos::new(x, y));
-    for p in torches {
-        inn.terrain[p] = sconce;
-    }
+    // The middle one stands in the open.
+    let map = "#T'T#\n.....\n..T..\n";
+    let legend = "\"T\" = \"sconce\"";
+    let level = super::tests::mapped(map, legend).expect("a level");
     let mut found = Vec::new();
-    stands_in_a_wall_line(&inn, &mut found);
-    let want: Vec<_> = torches.iter().map(|p| format!("ceaptun {p}")).collect();
-    assert_eq!(found, want);
+    stands_in_a_wall_line(&level, &mut found);
+    assert_eq!(found, ["test (1, 0)", "test (3, 0)"]);
 }

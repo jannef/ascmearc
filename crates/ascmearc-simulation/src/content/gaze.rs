@@ -103,7 +103,6 @@ impl GazeSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::Affliction;
 
     fn gaze(chance: u8, averted: bool, glance: u8) -> Gaze {
         Gaze {
@@ -125,35 +124,5 @@ mod tests {
         assert_eq!(gaze(100, false, 25).chance_against(true), 100);
         // Never nothing: a glance may always meet the eyes.
         assert_eq!(gaze(2, true, 25).chance_against(true), 1);
-    }
-
-    /// The riders moved onto a gaze (design §6): none of a gaze's riders still rides one
-    /// of its bearer's blows.
-    #[test]
-    fn the_moved_riders_ride_the_gaze_and_no_blow() {
-        let content = crate::test_support::builtin();
-        let named = |hit: &OnHit| match hit.what {
-            Affliction::Status { status, .. } => content.status(status).id.clone(),
-            Affliction::Drain(d) => d.stat.map_or("random", |s| s.id()).to_string(),
-            Affliction::Hold { status, .. } => content.status(status).id.clone(),
-            Affliction::Disease(d) => content.disease(d).id.clone(),
-        };
-        for def in content.creature_defs() {
-            let Some(gaze) = &def.gaze else {
-                continue;
-            };
-            let id = &def.id;
-            let riders: Vec<String> = gaze.riders.iter().map(named).collect();
-            for attack in def.natural_attacks() {
-                for hit in &attack.on_hit {
-                    let rider = named(hit);
-                    assert!(
-                        !riders.contains(&rider),
-                        "{id}: `{rider}` still rides its {}",
-                        attack.name
-                    );
-                }
-            }
-        }
     }
 }

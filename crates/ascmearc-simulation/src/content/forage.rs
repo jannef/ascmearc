@@ -110,7 +110,9 @@ impl super::table::Rules for ForageRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles, Landscape};
+    use super::ForageRules;
+    use crate::content::Landscape;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
     fn the_wild_gives_food_by_landscape() {
@@ -127,7 +129,7 @@ mod tests {
             Landscape::Farmland,
         ] {
             let ground = rules.ground(landscape).expect("a row");
-            assert!(ground.total_weight() > 0);
+            assert!(ground.total_weight() > 0, "{landscape:?}");
             for (object, _) in &ground.finds {
                 assert!(content.object(*object).food.is_some());
             }
@@ -145,32 +147,15 @@ mod tests {
     }
 
     #[test]
-    fn bad_rows_are_refused_and_the_file_is_optional() {
-        let row = |landscape: &str, chance: u8, count: &str, object: &str, weight: u32| {
-            format!(
-                "seconds = 600\n[[ground]]\nlandscape = \"{landscape}\"\nchance = {chance}\n\
-                 count = \"{count}\"\nfinds = [{{ object = \"{object}\", weight = {weight} }}]\n"
-            )
-        };
-        for (text, why) in [
+    fn bad_rows_are_refused() {
+        refused_rules::<ForageRules>(&[
+            ("\"berries\"", "\"nothing\"", "unknown object `nothing`"),
             (
-                row("forest", 10, "1d2", "nothing", 1),
-                "unknown object `nothing`",
+                "\"grassland\"",
+                "\"plains\"",
+                "ground `plains` is listed twice",
             ),
-            (
-                format!(
-                    "{}{}",
-                    row("forest", 10, "1d2", "apple", 1),
-                    row("forest", 10, "1d2", "apple", 1).replace("seconds = 600\n", "")
-                ),
-                "listed twice",
-            ),
-            ("seconds = 0\n".to_string(), "`seconds` must be"),
-        ] {
-            let mut files = ContentFiles::builtin();
-            files.insert("data/forage.toml", &text);
-            let err = Content::load(&files).expect_err(why);
-            assert!(err.message.contains(why), "{why}: {}", err.message);
-        }
+            ("seconds = 600", "seconds = 0", "`seconds` must be"),
+        ]);
     }
 }

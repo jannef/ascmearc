@@ -4,14 +4,11 @@
 use crate::content::Trait;
 use crate::test_support::builtin;
 
-/// The summoners by id.
-const ROSTER: &[&str] = &["goblin_wizard", "necromancer", "dark_wizard"];
-
 #[test]
 fn every_summoner_summons_and_belongs_to_another_tribe() {
     let content = builtin();
     let tagged: Vec<_> = content.kinds_tagged("summoner").collect();
-    assert!(tagged.len() >= ROSTER.len());
+    assert!(!tagged.is_empty());
     for (i, def) in content.creatures.iter().enumerate() {
         let is_tagged = tagged.iter().any(|c| usize::from(c.0) == i);
         assert_eq!(

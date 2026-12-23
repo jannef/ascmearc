@@ -498,11 +498,54 @@ pub(crate) use rules;
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    use crate::test_support::refused_by;
 
     /// Runs `load` with the built-in content's tables named (a test's lone file reads its `Ref`s
     /// so).
     pub(in crate::content) fn in_builtin<R>(load: impl FnOnce() -> R) -> R {
         crate::test_support::builtin().naming(load)
+    }
+
+    /// The rules `text` holds, its `Ref`s read by the built-in content's names: a file's own
+    /// checks, with no load of the content.
+    pub(in crate::content) fn read_rules<T: Rules>(text: &str) -> Result<T, String> {
+        in_builtin(|| T::read(text, &crate::test_support::builtin()))
+    }
+
+    /// The shipped file at `path` with its first `from` replaced by `to`.
+    pub(in crate::content) fn edited(path: &str, from: &str, to: &str) -> String {
+        let files = ContentFiles::builtin();
+        let text = files.get(path).expect("the shipped file");
+        assert!(text.contains(from), "{path} holds no {from:?}");
+        text.replacen(from, to, 1)
+    }
+
+    /// Each row `(from, to, message)`: `parse`, which reads a file by the built-in content's
+    /// names, refuses the shipped file at `path` [`edited`] so, and the error says `message`.
+    pub(in crate::content) fn refused_edits<T, E: std::fmt::Display>(
+        path: &str,
+        parse: impl Fn(&str) -> Result<T, E>,
+        rows: &[(&str, &str, &str)],
+    ) {
+        for (from, to, message) in rows {
+            let text = edited(path, from, to);
+            refused_by(|text| in_builtin(|| parse(text)), &[(text, *message)]);
+        }
+    }
+
+    /// [`refused_edits`] of the shipped file of rules `T`.
+    pub(in crate::content) fn refused_rules<T: Rules>(rows: &[(&str, &str, &str)]) {
+        refused_edits(T::PATH, read_rules::<T>, rows);
+    }
+
+    /// What `parse` makes of one file of a table, holding `text`, by the built-in content's names:
+    /// the rows' own checks, with no load of the content.
+    pub(in crate::content) fn read_table<T>(
+        text: &str,
+        parse: impl FnOnce(std::iter::Once<(&str, &str)>, &Content) -> Result<T, ContentError>,
+    ) -> Result<T, ContentError> {
+        let content = crate::test_support::builtin();
+        in_builtin(|| parse(std::iter::once(("test.toml", text)), &content))
     }
 
     /// Names `rows` in the load running, as their table did.

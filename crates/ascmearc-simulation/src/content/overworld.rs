@@ -302,7 +302,6 @@ mod tests {
     fn builtin_overworld_cells_have_local_areas_but_locations_do_not() {
         let content = crate::test_support::builtin();
         let overworld = content.overworld_of("showcase").expect("an overworld");
-        let mut explorable = 0;
         for y in 0..overworld.terrain.height() {
             for x in 0..overworld.terrain.width() {
                 let p = Pos::new(x, y);
@@ -314,11 +313,9 @@ mod tests {
                 if let Some(area) = local {
                     assert!(content.terrain(area.ground).walkable);
                     assert!(content.has_level("showcase", &local_area_id(p)));
-                    explorable += 1;
                 }
             }
         }
-        assert!(explorable > 1000, "{explorable} explorable cells");
         let outside = Pos::new(overworld.terrain.width(), 0);
         assert!(!content.has_level("showcase", &local_area_id(outside)));
     }

@@ -50,9 +50,8 @@ impl super::table::Rules for IntimidateRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/intimidate.toml";
+    use super::IntimidateRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
     fn a_foe_suffers_the_highest_rung_reached() {
@@ -84,22 +83,10 @@ mod tests {
     }
 
     #[test]
-    fn a_bad_file_is_refused_and_none_is_no_intimidating() {
-        let good = "range = 6\ndifficulty = 10\nstatus = \"frightened\"\n";
-        for (text, why) in [
-            (
-                "range = 6\ndifficulty = 10\nstatus = \"nobody\"\ndegrees = [[0, 1]]\n",
-                "unknown status",
-            ),
-            (
-                &format!("{good}degrees = [[0, 1], [3, 2], [3, 3]]\n"),
-                "the points rising",
-            ),
-        ] {
-            let mut files = ContentFiles::builtin();
-            files.insert(PATH, text);
-            let err = Content::load(&files).expect_err(text);
-            assert!(err.message.contains(why), "{text}: {}", err.message);
-        }
+    fn bad_rules_are_refused() {
+        refused_rules::<IntimidateRules>(&[
+            ("\"frightened\"", "\"nobody\"", "unknown status `nobody`"),
+            ("[6, 3]", "[3, 3]", "the points rising"),
+        ]);
     }
 }

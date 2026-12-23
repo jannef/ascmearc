@@ -60,18 +60,16 @@ impl super::table::Rules for MendRules {
 
 #[cfg(test)]
 mod tests {
+    use super::MendRules;
+    use crate::content::table::tests::refused_rules;
+
     #[test]
     fn faults_are_refused() {
         let seconds = "`seconds` must be at least 1";
-        crate::test_support::refused(&[
-            ("rules/mend", "seconds = 600", "seconds = 0", seconds),
-            ("rules/mend", "seconds = 3600", "seconds = 0", seconds),
-            (
-                "rules/mend",
-                "\"metalcraft\"",
-                "\"nothing\"",
-                "unknown skill `nothing`",
-            ),
+        refused_rules::<MendRules>(&[
+            ("seconds = 600", "seconds = 0", seconds),
+            ("seconds = 3600", "seconds = 0", seconds),
+            ("\"metalcraft\"", "\"nothing\"", "unknown skill `nothing`"),
         ]);
     }
 }

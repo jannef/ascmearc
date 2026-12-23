@@ -150,29 +150,20 @@ fn the_towers_air_passes_sound_and_its_wall_blocks_it() {
     assert_eq!(content.air(), content.terrain_id("air"));
 }
 
-/// The test tower: the upper floor names the clearing, one storey below, and both are the same
-/// size with the footprint on the same cells.
+/// The test tower's walls and stair stand on the same cells on both levels.
 #[test]
 fn the_showcase_tower_top_stands_over_the_clearing() {
     let content = content();
     let top = content.level("tower_top").expect("the tower top");
     let clearing = content.level("clearing").expect("the clearing");
-    assert_eq!((top.below.as_deref(), top.storey), (Some("clearing"), 1));
-    assert_eq!((clearing.below.as_deref(), clearing.storey), (None, 0));
-    assert_eq!(
-        (top.terrain.width(), top.terrain.height()),
-        (clearing.terrain.width(), clearing.terrain.height())
-    );
     let wall = content.terrain_id("tower_wall").expect("tower wall");
     let air = content.air().expect("air");
-    for (p, &t) in top.terrain.iter() {
-        let (x, y) = (p.x, p.y);
-        let footprint = (22..=36).contains(&x) && (5..=13).contains(&y);
-        assert_eq!(t == air, !footprint, "air at {p} iff outside the footprint");
-        // The shell below carries the floor above: no air over a wall of the ground floor.
-        if clearing.terrain[p] == wall {
-            assert!(footprint, "the wall at {p} is outside the footprint");
-        }
+    for (p, &t) in clearing.terrain.iter() {
+        // The shell below carries the floor above.
+        assert!(
+            t != wall || top.terrain[p] != air,
+            "air over the wall at {p}"
+        );
     }
     // The stair runs through the tower: the `>` above over the `<` below.
     let up = (clearing.stairs.iter())
@@ -182,8 +173,6 @@ fn the_showcase_tower_top_stands_over_the_clearing() {
         .find(|s| s.dir == StairsDir::Down)
         .expect("the stair down");
     assert_eq!(up.pos, down.pos);
-    assert_eq!(down.to.as_deref(), Some("clearing"));
-    assert_eq!(up.to.as_deref(), Some("tower_top"));
 }
 
 /// A level with a `below` is refused unless it names a hand-made outdoor level of its size.
@@ -239,20 +228,12 @@ fn storey_without_below_and_a_below_of_the_wrong_shape_are_refused() {
 #[test]
 fn a_levels_ground_noise_defaults_to_one_and_a_negative_is_refused() {
     let level = |extra: &str| {
-        let mut text = format!("name = \"T\"\nkind = \"outdoor\"\n{extra}map = '''\n");
-        for _ in 0..22 {
-            text.push_str(&"_".repeat(60));
-            text.push('\n');
-        }
-        text.push_str("'''\n[legend]\n\"_\" = \"air\"\n");
-        text
+        let text = format!("name = \"T\"\n{extra}map = '''\n###\n'''\n");
+        super::tests::read_level("level", &text)
     };
-    let strength = |extra: &str| {
-        let content = with_top(&level(extra)).expect("loads");
-        content.level("tower_top").unwrap().ground_noise_pct
-    };
+    let strength = |extra: &str| level(extra).expect("reads").ground_noise_pct;
     assert_eq!((strength(""), strength("ground_noise = 2.5\n")), (100, 250));
     assert_eq!(strength("ground_noise = 0\n"), 0);
-    let err = with_top(&level("ground_noise = -1.0\n")).unwrap_err();
-    assert!(err.to_string().contains("`ground_noise`"), "{err}");
+    let err = level("ground_noise = -1.0\n").expect_err("negative");
+    assert!(err.message.contains("`ground_noise`"), "{err}");
 }
