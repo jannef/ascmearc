@@ -7,10 +7,12 @@ the package `ascmearc-app` (v0.29.0's is still `ascmearc`, there and in the line
 wiki's is generated from the workspace version, so the workspace version must be the tag's),
 then tag and push the tag (`v0.1.0`). The `Release` workflow builds Linux x86_64, Windows x86_64,
 macOS arm64 (an unsigned `Ascmearc.app` plus the bare binary; `release/`), and the web build, and
-attaches them to a GitHub Release with generated notes; `v0.x` tags are pre-releases. Run the
-workflow by hand to get the archives as artifacts without publishing. Releases are the only
-place macOS and Windows runners are used. **Every release artifact is a plain build**: the test
-world (the `showcase` feature) is never in a release, and the workflow checks it (`campaign.md`).
+attaches them to a GitHub Release with generated notes; the Linux and macOS archives also hold
+the terminal game, `ascmearc-tui`, a bare binary beside `ascmearc` (`cli.md`). `v0.x` tags are
+pre-releases. Run the workflow by hand to get the archives as artifacts without publishing.
+Releases are the only place macOS and Windows runners are used. **Every release artifact is a
+plain build**: the test world (the `showcase` feature) is never in a release, and the workflow
+checks it (`campaign.md`).
 
 **The app icon in a release**: no icon file is committed; each is drawn where it is needed (the
 `ascmearc-icon` crate's docs). The Windows `.exe` embeds its `.ico` at build time; the macOS job
