@@ -59,8 +59,10 @@ fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
         }
     };
     let mut w = world("ascetic");
-    for (_, talent) in CONTENT.talents().iter() {
-        w.player_mut().take_talent(&CONTENT, &talent.id, None);
+    // Every talent but the bargain to which a unique's power is dead (`world/magic/hole.rs`).
+    let talents = CONTENT.talents().iter().map(|(_, t)| &t.id);
+    for id in talents.filter(|id| *id != "hole_in_the_world") {
+        w.player_mut().take_talent(&CONTENT, id, None);
     }
     for (skill, _) in CONTENT.weapon_skills().ids() {
         w.player_mut().weapon_skills.raise_to(skill, 100);

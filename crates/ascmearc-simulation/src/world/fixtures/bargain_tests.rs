@@ -10,9 +10,10 @@ use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::magic::Mods;
 use crate::object::Stack;
+use crate::stats::Stat;
 use crate::test_support::{
-    Noticed, affixed, carried, creature_at, gives, held, hp_lost, learn, object, rig, rig_all_at,
-    rig_hits, run, scene, set_nutrition, spawn_at, spell_id, terrain_at, times_said,
+    Noticed, affixed, carried, creature_at, gives, hp_lost, learn, object, rig, rig_all_at,
+    rig_hits, run, scene, set_nutrition, severity, spawn_at, spell_id, terrain_at, times_said,
     times_said_part, wear,
 };
 use crate::world::combat::fight::Harm;
@@ -281,12 +282,12 @@ fn no_magic_touches_a_hole_in_the_world() {
         let caster = w.state.actors[&foe].clone();
         let cast = Cast::by_creature(&caster, &content, (sloth, content.spell(sloth)));
         w.spell_goes_off(&cast, (EAST, w.player_pos()), events);
-        assert_eq!(held(w, "sluggish").is_some(), touched, "a hex");
+        assert_eq!(severity(w, me, "sluggish").is_some(), touched, "a hex");
         assert_eq!(w.teleport_away(me, events), touched, "a teleport");
         let here = w.player_pos();
         run(w, &format!("zone:fouled@{},{},1", here.x, here.y));
         w.zone_turn_start(me, events);
-        assert_eq!(held(w, "poisoned").is_some(), touched, "a cloud");
+        assert_eq!(severity(w, me, "poisoned").is_some(), touched, "a cloud");
     }
 }
 
@@ -294,13 +295,25 @@ fn no_magic_touches_a_hole_in_the_world() {
 fn what_a_hole_in_the_world_wears_is_only_what_it_is_made_of() {
     let (mut plain, mut struck) = without_and_with("hole_in_the_world");
     let content = plain.content.clone();
-    let bare = plain.state.player().effective_stats().toughness.score;
+    let bare = plain
+        .state
+        .player()
+        .effective_stats()
+        .score(Stat::Toughness);
     for (w, works) in [(&mut plain, true), (&mut struck, false)] {
         let me = w.state.player;
-        wear(w, me, content.unique("kettle_hat").expect("it").stack.clone());
-        wear(w, me, affixed(&content, "long_sword", &[("of_the_ox", 1), ("keen", 2)]));
+        wear(
+            w,
+            me,
+            content.unique("kettle_hat").expect("it").stack.clone(),
+        );
+        wear(
+            w,
+            me,
+            affixed(&content, "long_sword", &[("of_the_ox", 1), ("keen", 2)]),
+        );
         let me = w.state.player();
-        assert_eq!(me.effective_stats().toughness.score > bare, works);
+        assert_eq!(me.effective_stats().score(Stat::Toughness) > bare, works);
         assert_eq!(me.worn_powers(&content).count(), usize::from(works));
         assert_eq!(*me.mods() != Mods::NONE, works);
         let sword = (me.inventory.iter()).find(|s| s.object == object(w, "long_sword"));
