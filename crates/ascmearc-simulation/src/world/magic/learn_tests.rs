@@ -330,6 +330,16 @@ fn a_mishap_may_move_the_reader() {
 }
 
 #[test]
+fn a_reader_the_mishap_sent_away_sees_where_they_are_at_once() {
+    let mut w = identified(world());
+    let from = w.player_pos();
+    let read = |w: &mut World| run(w, "read:b");
+    rig_trial(&mut w, read, |w, _| w.player_pos() != from);
+    read(&mut w);
+    assert_eq!(w.perception().viewer(), w.player_pos());
+}
+
+#[test]
 fn a_mishap_may_summon_a_hostile_beside_the_reader() {
     let w = world();
     let creature = w.content.creature_id("dretch").expect("dretches");
