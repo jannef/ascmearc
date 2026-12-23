@@ -651,10 +651,9 @@ fn key_far_from_its_doors(f: &Made) -> Result<(), String> {
     let up = f.level.player_start.expect("an arrival");
     let most = longest_walk(w, h, up, key_passable(f));
     let steps = |door: &Pos| walks(w, h, [*door], key_passable(f))[keys[0]];
-    none(
-        "near its key",
-        doors.iter().filter(|door| steps(door) * 3 < most),
-    )
+    // A door past a shut seal gate is not reached at all, and as far as can be.
+    let near = |door: &&Pos| steps(door).saturating_mul(3) < most;
+    none("near its key", doors.iter().filter(near))
 }
 
 #[test]

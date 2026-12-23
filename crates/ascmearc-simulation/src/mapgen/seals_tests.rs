@@ -4,6 +4,7 @@
 //! made to break them.
 
 use super::*;
+use crate::content::CreatureSpawn;
 use crate::magic::loot::Finder;
 use crate::mapgen::floors_tests::{Made, swept};
 use crate::mapgen::{ascii, generate, generate_measured, graph};
@@ -362,14 +363,29 @@ fn a_loop_never_opens_a_way_past_a_run_gate() {
 }
 
 /// Check 3 asks no way out of a sealed room, which waits in the rock to be dug to: the first floor
-/// here has one and a stone of the crown, and stands at the first attempt.
+/// here has one and a stone of the crown, and stands at the first attempt. Nor that a mimic in it
+/// be reached: it is found with the room. Any other creature there is out of reach.
 #[test]
 fn a_sealed_room_beside_a_seal_is_no_fault() {
     let (made, effort) = generate_measured(&CONTENT, ("showcase", 163), "depths:7", Finder::NONE);
     let level = made.expect("made");
     let sealed = |r: &crate::content::SpecialRoom| CONTENT.room_effect(r.effect).sealed.is_some();
-    assert!(level.rooms.iter().any(sealed) && !level.seals.is_empty());
+    let room = level
+        .rooms
+        .iter()
+        .find(|r| sealed(r))
+        .expect("a sealed room");
+    assert!(!level.seals.is_empty());
     assert_eq!(effort.attempts, 1);
+    let at = room.min.step(Dir::SE);
+    let mimic = CONTENT.mimic_at(7);
+    let goblin = CONTENT.creature_id("goblin");
+    for (creature, fault) in [(mimic, None), (goblin, Some(Fault::Behind(at)))] {
+        let creature = creature.expect("a creature");
+        let mut kept = level.clone();
+        kept.creatures.push(CreatureSpawn::bare(creature, at));
+        assert_eq!(validate(&kept, &CONTENT).err(), fault);
+    }
 }
 
 #[test]
