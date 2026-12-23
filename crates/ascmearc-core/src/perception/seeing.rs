@@ -327,7 +327,7 @@ impl Seeing {
 
     /// Whether the player's eyes see a cell `dist2` away lit by `light` (on the overworld, any
     /// within their range).
-    fn sees(&self, v: &Viewing, light: Light, dist2: i32) -> bool {
+    pub(super) fn sees(&self, v: &Viewing, light: Light, dist2: i32) -> bool {
         dist2 <= self.reach2 && (v.overworld || v.eye.sees(light, dist2))
     }
 
