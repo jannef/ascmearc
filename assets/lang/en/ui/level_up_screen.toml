@@ -39,15 +39,16 @@ text = "birth sign {n:bare}"
 [affinity_trade]
 text = "trade {n:bare}"
 
-# A skill's roll explained: `dice`, what it adds; `counted`, how many of the skill's `marks` count
-# at its value.
+# A skill's roll explained: `dice`, what it adds; `counted`, what the skill's `marks` are worth at
+# its value.
 [explain]
-text = "Rolls {dice:bare}: {counted:bare} of its {marks:bare} marks count at this value."
+by = "marks.number"
+one = "Rolls {dice:bare}: its {marks:bare} mark counts as {counted:bare} at this value."
+other = "Rolls {dice:bare}: its {marks:bare} marks count as {counted:bare} at this value."
 
-# A roll that adds exactly 1, as none of the skill's `marks` counts at its value: `taken`, how many
-# do not.
+# A roll that adds exactly 1, as the skill has no marks.
 [explain_one]
-text = "Adds 1: at this value the first {taken:bare} marks count for nothing, and the skill has gathered {marks:bare}."
+text = "Adds 1: the skill has gathered no marks."
 
 # The title of the screen with nothing due.
 [title]

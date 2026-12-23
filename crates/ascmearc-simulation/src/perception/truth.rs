@@ -813,7 +813,7 @@ impl<'a> PerceptionView<'a> {
 
     /// How practised a skill is whose level-up roll would be `roll` ([`skills::progress`]).
     fn progress(&self, roll: Option<SkillRoll>) -> u8 {
-        roll.map_or(0, |r| skills::progress(r.counted(), self.content.ladder()))
+        roll.map_or(0, |r| skills::progress(r.counted, self.content.ladder()))
     }
 
     /// The player's own status effects, the most important first:

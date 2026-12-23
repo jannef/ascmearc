@@ -11,7 +11,7 @@
 #                 calls for it)
 #   mark          when it earns training marks: a list of { on = USE, chance = PERCENT }: on each
 #                 such use a mark for each whole hundred, and the rest a chance of one more. This
-#                 is the one place a skill is balanced against another (../skills.toml `drag`):
+#                 is the one place a skill is balanced against another (../skills.toml `halving`):
 #                 low for one used all the time, high for one used now and then. Uses: "sneak" (a step a creature's hearing check misses, or a
 #                 creature's look you stay unnoticed by, surprise.toml [notice], [heard]), "hear" (hearing something new: a sound that is
 #                 news), "search" (a turn spent searching, whatever it finds), "spot" (noticing

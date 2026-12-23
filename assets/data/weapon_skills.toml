@@ -28,8 +28,8 @@
 #
 # Growth is the regular skills' (skills.toml): the marks gather, 0 to 255, and a level-up roll may
 # be spent on a skill or style the player holds (`advance:long_blades`); nothing rolls by itself.
-# The roll throws the ladder's die (skills.toml `[ladder]`, the same marks for every skill, less
-# what the value takes, `drag`, by the character's affinity for it: classes/README.toml); it spends
+# The roll throws the ladder's die (skills.toml `[ladder]`, the same marks for every skill,
+# halved as the value rises, by the character's affinity for it: classes/README.toml); it spends
 # half the marks.
 [marks]
 attempt = 1
@@ -41,7 +41,7 @@ spell_from = 8
 # What a use's marks are worth on the skills' one scale of marks, by the skill's `curve`: the
 # percent of them that become marks, 0 to 255. Each whole hundred is a mark, the rest a chance of
 # one more (the training stream's, as a regular skill's marks). The same at every value: what slows
-# a skill as it rises is the one rule of every skill's roll (skills.toml `drag`). Missile weapons
+# a skill as it rises is the one rule of every skill's roll (skills.toml `halving`). Missile weapons
 # take half as much again as melee ones (a shot is slower than a blow), the caster styles more again
 # (a cast is rarer still). The armour skills start on the melee percent, under a name of their own
 # to be tuned alone.
