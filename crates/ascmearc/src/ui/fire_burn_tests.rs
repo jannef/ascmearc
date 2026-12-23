@@ -59,8 +59,8 @@ fn without_fire_there_is_no_field_and_no_mask() {
     let grid = grid_over(&game);
     fire.place(
         &grid,
-        game.world.content(),
-        look(),
+        (game.world.content(), &GAME.3),
+        |_| 0,
         Palette::default(),
         &effects(),
     );
@@ -146,8 +146,8 @@ fn the_field_is_laid_on_the_grid_and_sent_when_it_changes() {
     let grid = grid_over(&game);
     fire.place(
         &grid,
-        game.world.content(),
-        look(),
+        (game.world.content(), &GAME.3),
+        |_| 0,
         Palette::default(),
         &effects(),
     );
@@ -155,6 +155,10 @@ fn the_field_is_laid_on_the_grid_and_sent_when_it_changes() {
     let p = burn.params;
     assert!(p.on);
     assert_eq!((p.texel, p.level), ([10.0, 20.0], [0, 0]));
+    let grass = fire.cells[&LIT].look;
+    let flames = p.looks[usize::from(grass)].flames;
+    assert!(flames.iter().all(|c| c[3] == look().flame), "{flames:?}");
+    assert_eq!(p.looks[usize::from(SOOT)].flames, [[0.0; 4]; 4]);
     let field = burn.field.expect("the field");
     assert_eq!(field.size, [30, 12]);
     let texel = |x: usize, y: usize| {
@@ -185,8 +189,8 @@ fn without_motion_there_is_no_field() {
     let grid = grid_over(&game);
     fire.place(
         &grid,
-        game.world.content(),
-        look(),
+        (game.world.content(), &GAME.3),
+        |_| 0,
         Palette::default(),
         &still,
     );

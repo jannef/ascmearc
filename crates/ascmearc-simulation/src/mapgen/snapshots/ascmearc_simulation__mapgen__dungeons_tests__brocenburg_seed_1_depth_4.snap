@@ -1,6 +1,6 @@
 ---
-source: crates/ascmearc-simulation/src/mapgen/lairs_tests.rs
-expression: "describe(&level(\"brocenburg\", 1, 4))"
+source: crates/ascmearc-simulation/src/mapgen/dungeons_tests.rs
+expression: describe(&floor)
 ---
 Brocenburg 4 (brocenburg:4) 80x21
 stairs Up at (9, 16) -> brocenburg:3

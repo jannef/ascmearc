@@ -25,9 +25,10 @@ rooms](special-rooms.md#by-dungeon)).
 [Gold](objects.md#class-coins) coins (`$`) are the money. Every [object](objects.md#what-an-object-is)
 is worth some gold, given in the "Worth" column of the [objects table](objects.md#the-objects).
 A gem, or an item set with one, is also worth what the gem is worth (see [Gems](gems.md)). Junk
-such as rocks is worth nothing, and nobody buys or sells it. A [magic item](magic-items.md) is
-worth more than a plain one (see [Magic items](#magic-items) below). Prices are the only numbers
-a shop tells you.
+such as rocks is worth nothing, and nobody buys or sells it. A shop asks at least 1 gold for
+each thing it sells, even a piece of wood, which is worth nothing when you sell it. A [magic
+item](magic-items.md) is worth more than a plain one (see [Magic items](#magic-items) below).
+Prices are the only numbers a shop tells you.
 
 ## Buying
 

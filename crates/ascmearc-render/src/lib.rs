@@ -109,6 +109,10 @@ struct ConsoleLayer {
     /// The burn mask's parameters and field (the map's: the UI's stays off).
     burn: Uniform,
     burn_field: Texels,
+    /// The cells of the field with a look, a flames' draw's instance each ([`bytes::burning`]),
+    /// and how many dabs a cell has at most (0: none are drawn).
+    burning: Growing,
+    dabs: u32,
 }
 
 impl ConsoleLayer {
@@ -120,6 +124,8 @@ impl ConsoleLayer {
             shiny: Growing::new("shiny cells", wgpu::BufferUsages::VERTEX),
             burn: Uniform::new(device, "burn", &bytes::burn(&Default::default())),
             burn_field: Texels::new(device, "burn field", TextureFormat::Rgba32Float),
+            burning: Growing::new("burning cells", wgpu::BufferUsages::VERTEX),
+            dabs: 0,
         }
     }
 }
@@ -564,7 +570,10 @@ impl Renderer {
 
         let burn = &mut frame.burn;
         self.map.burn.write(gpu, &bytes::burn(&burn.params));
+        let dabs = burn.params.dabs.ceil() as u32;
+        self.map.dabs = if burn.params.on { dabs } else { 0 };
         if let Some(field) = burn.field.take() {
+            self.map.burning.set(gpu, &bytes::burning(&field));
             made |= (self.map.burn_field).set(gpu, field.size, &field.texels);
         }
 
@@ -875,6 +884,16 @@ impl Renderer {
                 (self.particles).draw(&mut pass, particle, specks, false);
                 quads(&mut pass, glyph, glyphs, instances, 0..split);
                 (self.particles).draw(&mut pass, particle, specks, true);
+                // The fire's flames under the glyphs of the second part, a draw for each cell's
+                // first dab, second, and so on.
+                if let Some(cells) = self.map.burning.slice().filter(|_| self.map.dabs > 0) {
+                    pass.set_pipeline(pipeline(Layer::Dabs));
+                    pass.set_bind_group(1, &groups.map, &[]);
+                    pass.set_vertex_buffer(0, cells);
+                    for k in 0..self.map.dabs {
+                        pass.draw(4 * k..4 * k + 4, 0..(self.map.burning.len() / 8) as u32);
+                    }
+                }
                 quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
             }
             if self.keep {

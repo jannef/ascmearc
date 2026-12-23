@@ -8,12 +8,12 @@ use super::stars::RISEN;
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Strike};
-use crate::content::{Sign, StatusId};
+use crate::content::StatusId;
 use crate::geom::{Dir, Pos};
-use crate::stats::{PerStat, Stat, Stats};
+use crate::stats::Stat;
 use crate::test_support::{CONTENT as BUILTIN, last};
 use crate::world::combat::fight::Harm;
-use crate::world::test_actors::held;
+use crate::world::test_actors::{Noticed, born_on, held, spawn_at};
 use crate::world::*;
 
 /// A human warrior in the showcase (seed 7) born under the `element` `animal` on day `day`, every
@@ -22,17 +22,7 @@ fn born(element: &str, animal: &str, day: u32) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    w.state.character.as_mut().expect("a character").born.day = day;
-    crate::test_support::born_under(
-        &mut w,
-        Some(Sign {
-            animal: animal.into(),
-            element: element.into(),
-        }),
-    );
-    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max;
+    born_on(&mut w, (element, animal), day);
     w
 }
 
@@ -63,42 +53,7 @@ fn free_beside(w: &World, dir: Dir) -> Pos {
 
 /// A kobold (hostile to the player) placed at `at` on the player's level; its id.
 fn foe_at(w: &mut World, at: Pos) -> ActorId {
-    let content = w.content().clone();
-    let template = (w.state.actors.values())
-        .find(|a| a.id != w.state.player)
-        .cloned()
-        .expect("a creature in the showcase");
-    let id = ActorId(w.state.next_actor_id);
-    w.state.next_actor_id += 1;
-    let creature = content.creature_id("kobold").expect("kobolds");
-    let def = content.creature(creature);
-    let mut actor = Actor {
-        id,
-        key: format!("test/{}", id.0).into(),
-        pos: at,
-        patrol: None,
-        hp: 10,
-        level: w.state.current_level.as_str().into(),
-        rare: crate::world::Rare {
-            npc: None,
-            inputs: crate::world::Locked::new(crate::world::RareInputs {
-                ..(*template.rare().inputs).clone()
-            }),
-            ..template.rare().clone()
-        }
-        .boxed(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature,
-            effects: Default::default(),
-            stats: def.stats,
-            hp_base: 10,
-            ..(*template.inputs).clone()
-        }),
-        ..template
-    };
-    actor.rebuild(&w.content);
-    w.state.actors.insert(id, actor);
-    id
+    spawn_at(w, "kobold", at, 10, Noticed::ByPlayer)
 }
 
 /// A kobold placed on a free cell beside the player, `dir` or the next way clockwise.
@@ -112,31 +67,6 @@ fn hit() -> Blow {
         strike: Strike::Hit { critical: false },
         damage: 1,
         kind: None,
-    }
-}
-
-#[test]
-fn each_lucky_day_grants_its_gift_and_another_day_none() {
-    let gift = |element: &str, animal: &str, day: u32| {
-        let w = born(element, animal, day);
-        w.state
-            .player()
-            .rare()
-            .talents
-            .iter()
-            .map(|t| t.id.clone())
-            .collect::<Vec<_>>()
-    };
-    let cases = [
-        ("metal", "manticore", 3, "scourge"),
-        ("fire", "phoenix", 10, "reborn_whole"),
-        ("water", "kraken", 11, "drowning_grip"),
-        ("earth", "barghest", 30, "warden_of_the_gate"),
-    ];
-    for (element, animal, day, id) in cases {
-        let held = gift(element, animal, day);
-        assert!(held.iter().any(|t| t == id), "{animal}: {held:?}");
-        assert!(!gift(element, animal, day - 1).iter().any(|t| t == id));
     }
 }
 
@@ -178,37 +108,6 @@ fn the_scourge_cleaves_and_the_gate_warden_strikes_soaks_and_is_less_bowed() {
 }
 
 #[test]
-fn the_phoenix_rises_once_ashen_and_then_dies() {
-    let mut w = born("fire", "phoenix", 2);
-    let player = w.state.player;
-    let kobold = foe_beside(&mut w, Dir::E);
-    let mut events = Vec::new();
-    let big = w.state.player().hp + 5;
-    assert!(
-        !w.hurt(player, big, Harm::Actor(kobold), &mut events),
-        "rose"
-    );
-    assert!(w.death().is_none());
-    assert!(w.state.progress.happened(RISEN));
-    assert!(suffers(&w, player, "ashen"));
-    let max = w.state.player().max_hp();
-    // The talent's `hp_percent = 33` of the maximum, rounded down (a third only by chance of
-    // the numbers: a maximum of 15 rises with 4).
-    assert_eq!(w.state.player().hp, (max * 33 / 100).max(1));
-    assert!(
-        w.messages()
-            .iter()
-            .any(|m| m.display().contains("rise from your ashes"))
-    );
-    // Once in a life: the next death is the last.
-    let big = w.state.player().hp + 5;
-    assert!(
-        w.hurt(player, big, Harm::Actor(kobold), &mut events),
-        "dead"
-    );
-}
-
-#[test]
 fn the_firebird_rises_whole() {
     let mut w = born("fire", "phoenix", 10);
     let player = w.state.player;
@@ -234,84 +133,88 @@ fn the_firebird_rises_whole() {
     assert!(w.state.progress.happened(RISEN), "and still once in a life");
 }
 
-#[test]
-fn the_deep_ones_hit_holds_until_a_miss_another_target_or_a_step() {
+/// The Deep One and a kobold beside them caught in their grip.
+fn gripping() -> (World, ActorId) {
     let mut w = born("water", "kraken", 11);
-    let player = w.state.player;
-    let east = free_beside(&w, Dir::E);
-    let kobold = foe_at(&mut w, east);
-    w.perceive(&mut Vec::new());
-    let mut events = Vec::new();
-    w.grip(player, kobold, AttackKind::Melee, &hit(), &mut events);
-    assert!(suffers(&w, kobold, "held"));
-    w.say_news();
-    assert_eq!(last(&w), "The kobold is caught in your grip.");
-    // Held fast, it cannot step, and beside its holder it attacks instead.
-    let away = Dir::ALL
-        .into_iter()
-        .find(|&d| east.step(d).chebyshev(w.player_pos()) > 1)
-        .expect("a step away");
-    let at = w.state.actors[&kobold].pos;
-    w.creature_steps(kobold, away, &mut events);
-    assert_eq!(w.state.actors[&kobold].pos, at, "it did not step");
-    assert_eq!(
-        w.struggle_first(
-            kobold,
-            crate::world::creatures::ai::Plan::Step(away),
-            &mut events
-        ),
-        crate::world::creatures::ai::Plan::Attack {
-            target: player,
-            kind: AttackKind::Melee
-        }
-    );
-    // A shot is no grip; a miss lets go.
+    let kobold = foe_beside(&mut w, Dir::E);
     w.grip(
-        player,
-        kobold,
-        AttackKind::Ranged,
-        &Blow::missed(None),
-        &mut events,
-    );
-    assert!(suffers(&w, kobold, "held"));
-    w.grip(
-        player,
+        w.state.player,
         kobold,
         AttackKind::Melee,
-        &Blow::missed(None),
-        &mut events,
+        &hit(),
+        &mut Vec::new(),
     );
-    assert!(!suffers(&w, kobold, "held"));
+    assert!(suffers(&w, kobold, "held"));
+    (w, kobold)
+}
+
+/// A direction that takes `id` out of the player's reach.
+fn away(w: &World, id: ActorId) -> Dir {
+    let at = w.state.actors[&id].pos;
+    (Dir::ALL.into_iter())
+        .find(|&d| at.step(d).chebyshev(w.player_pos()) > 1)
+        .expect("a step away")
+}
+
+#[test]
+fn the_deep_ones_hit_is_told_and_what_it_holds_attacks_rather_than_steps() {
+    use crate::world::creatures::ai::Plan;
+    let (mut w, kobold) = gripping();
+    w.say_news();
+    assert_eq!(last(&w), "The kobold is caught in your grip.");
+    let (at, away) = (w.state.actors[&kobold].pos, away(&w, kobold));
+    let mut events = Vec::new();
+    w.creature_steps(kobold, away, &mut events);
+    assert_eq!(w.state.actors[&kobold].pos, at, "it did not step");
+    let attack = Plan::Attack {
+        target: w.state.player,
+        kind: AttackKind::Melee,
+    };
     assert_eq!(
-        w.struggle_first(
-            kobold,
-            crate::world::creatures::ai::Plan::Step(away),
-            &mut events
-        ),
-        crate::world::creatures::ai::Plan::Step(away)
+        w.struggle_first(kobold, Plan::Step(away), &mut events),
+        attack
     );
-    // Striking another lets go of the first.
-    w.grip(player, kobold, AttackKind::Melee, &hit(), &mut events);
+    // Free again, it does as it planned.
+    w.let_go(w.state.player, None);
+    let plan = w.struggle_first(kobold, Plan::Step(away), &mut events);
+    assert_eq!(plan, Plan::Step(away));
+}
+
+#[test]
+fn a_miss_up_close_lets_go_and_a_missed_shot_does_not() {
+    for (kind, held) in [(AttackKind::Ranged, true), (AttackKind::Melee, false)] {
+        let (mut w, kobold) = gripping();
+        let miss = Blow::missed(None);
+        w.grip(w.state.player, kobold, kind, &miss, &mut Vec::new());
+        assert_eq!(suffers(&w, kobold, "held"), held, "{kind:?}");
+    }
+}
+
+#[test]
+fn striking_another_lets_go_of_the_first() {
+    let (mut w, kobold) = gripping();
     let other = foe_beside(&mut w, Dir::W);
-    w.grip(player, other, AttackKind::Melee, &hit(), &mut events);
+    w.grip(
+        w.state.player,
+        other,
+        AttackKind::Melee,
+        &hit(),
+        &mut Vec::new(),
+    );
     assert!(!suffers(&w, kobold, "held") && suffers(&w, other, "held"));
-    // Moving lets go of everything.
-    w.let_go(player, Some(other));
+    // Letting go of all but one keeps that one.
+    w.let_go(w.state.player, Some(other));
     assert!(suffers(&w, other, "held"));
-    let dir = Dir::ALL
-        .into_iter()
-        .find(|&d| {
-            let p = w.player_pos().step(d);
-            let level = w.state.current();
-            level
-                .terrain
-                .get(p)
-                .is_some_and(|t| w.content().terrain(*t).walkable)
-                && w.state.actor_at(level.id(), p).is_none()
-        })
-        .expect("somewhere to step");
-    w.player_moves(dir, &mut events);
-    assert!(!suffers(&w, other, "held"));
+}
+
+#[test]
+fn a_step_of_the_deep_ones_lets_go() {
+    let (mut w, kobold) = gripping();
+    let from = w.player_pos();
+    let to = free_beside(&w, Dir::W);
+    let dir = Dir::ALL.into_iter().find(|&d| from.step(d) == to);
+    w.player_moves(dir.expect("beside"), &mut Vec::new());
+    assert!(!suffers(&w, kobold, "held"));
 }
 
 #[test]

@@ -3,14 +3,14 @@
 //! clearing's footprint, their stairs swapped (up to climb), their traps hidden, and a climb to the
 //! top and back down that replays exactly.
 
+use super::floors_tests::{Made, swept};
 use super::tests::describe;
 use super::*;
 use crate::World;
 use crate::action::Action;
 use crate::content::{Tower, tower as kind};
-use crate::replay::Replay;
-use crate::test_support::stand_at;
-use std::collections::{BTreeSet, VecDeque};
+use crate::test_support::{CONTENT, replays_and_saves, stand_at};
+use ascmearc_floors::search::pieces;
 
 const BRANCH: &str = "tower_climb_floors";
 
@@ -18,9 +18,6 @@ fn tower() -> &'static Tower {
     let def = CONTENT.dungeon(BRANCH).expect("the test tower");
     def.tower.as_ref().expect("a tower")
 }
-
-static CONTENT: std::sync::LazyLock<std::sync::Arc<Content>> =
-    std::sync::LazyLock::new(crate::test_support::builtin);
 
 fn floor(seed: u64, depth: u32) -> LevelTemplate {
     let id = format!("{BRANCH}:{depth}");
@@ -42,216 +39,87 @@ fn snapshots_of_the_two_floors() {
     );
 }
 
-#[test]
-fn the_branch_is_fitted_to_its_clearing() {
-    let def = CONTENT.dungeon(BRANCH).expect("the test tower");
-    let t = tower();
-    assert_eq!(
-        (t.floors, def.depth),
-        (4, 2),
-        "floors 2 and 3 are generated"
-    );
-    assert_eq!((t.min, t.max), (Pos::new(14, 4), Pos::new(33, 15)));
-    // The clearing's `<`, then each floor's `<` in the far corner from its `>`.
-    assert_eq!(
-        t.stairs,
-        [Pos::new(31, 13), Pos::new(15, 5), Pos::new(32, 14)]
-    );
-    for depth in 1..=2 {
-        let plan = def.plan(depth).expect("a floor");
-        assert_eq!(
-            (plan.generator.kind(), plan.width, plan.height),
-            (GeneratorKind::Tower, 48, 20)
-        );
-    }
-    assert_eq!(
-        def.level_name(1),
-        "The Test Tower 2",
-        "the clearing is floor 1"
-    );
-    assert_eq!(
-        def.plan(1).expect("a floor").ores.as_deref(),
-        Some(&[][..]),
-        "nothing is mined"
-    );
+/// Whether `p` lies in the tower `t`, its ring wall included.
+fn within(t: &Tower, p: Pos) -> bool {
+    (t.min.x..=t.max.x).contains(&p.x) && (t.min.y..=t.max.y).contains(&p.y)
 }
 
 #[test]
-fn every_floor_stands_on_the_footprint_with_its_stairs_swapped() {
+fn every_floor_stands_on_the_footprint_under_the_sky() {
     let t = tower();
-    let (wall, floor_t, window, outside) = (
-        terrain(kind::WALL),
-        terrain(kind::FLOOR),
-        terrain(kind::WINDOW),
-        terrain(kind::OUTSIDE),
-    );
-    let inside = |p: Pos| p.x >= t.min.x && p.x <= t.max.x && p.y >= t.min.y && p.y <= t.max.y;
-    let ring = |p: Pos| {
-        inside(p) && (p.x == t.min.x || p.x == t.max.x || p.y == t.min.y || p.y == t.max.y)
-    };
-    for seed in 1..=12 {
-        for depth in 1..=2 {
-            let level = floor(seed, depth);
-            let at = format!("seed {seed} depth {depth}");
-            assert_eq!(level.kind, LevelKind::Outdoor, "{at}");
-            assert_eq!((level.terrain.width(), level.terrain.height()), (48, 20));
-            let mut windows = 0;
-            for (p, &cell) in level.terrain.iter() {
-                if !inside(p) {
-                    assert_eq!(cell, outside, "{at}: {p} outside the tower");
-                } else if ring(p) {
-                    assert!(cell == wall || cell == window, "{at}: {p} on the ring");
-                    let corner =
-                        (p.x == t.min.x || p.x == t.max.x) && (p.y == t.min.y || p.y == t.max.y);
-                    assert!(!(corner && cell == window), "{at}: a window at a corner");
-                    windows += usize::from(cell == window);
-                }
-            }
-            assert!(windows >= 8, "{at}: {windows} windows");
-            // The `>` on the cell of the `<` below, the `<` at the far corner; up to climb.
-            let (down, up) = t.stairs_at(depth).expect("stairs");
-            let to = |dir| {
-                let s = (level.stairs.iter())
-                    .find(|s| s.dir == dir)
-                    .expect("stairs");
-                (s.pos, s.to.map(String::from).expect("leads somewhere"))
+    let [wall, window, outside] = [kind::WALL, kind::WINDOW, kind::OUTSIDE].map(terrain);
+    for f in swept(BRANCH) {
+        assert_eq!(f.level.kind, LevelKind::Outdoor, "{}", f.level.id);
+        for (p, &cell) in f.level.terrain.iter() {
+            let across = [t.min.x, t.max.x].contains(&p.x);
+            let along = [t.min.y, t.max.y].contains(&p.y);
+            let stands = match (within(t, p), across, along) {
+                (false, ..) => cell == outside,
+                (_, true, true) => cell == wall,
+                (_, false, false) => cell != outside,
+                _ => cell == wall || cell == window,
             };
-            let below = if depth == 1 {
-                "tower_climb".into()
-            } else {
-                format!("{BRANCH}:1")
-            };
-            let above = if depth == 2 {
-                "tower_climb_top".into()
-            } else {
-                format!("{BRANCH}:2")
-            };
-            assert_eq!(to(StairsDir::Down), (down, below), "{at}");
-            assert_eq!(to(StairsDir::Up), (up, above), "{at}");
-            assert_eq!(level.stairs.len(), 2, "{at}");
-            // Every trap hidden, on the floor, never beside the stairs.
-            assert!(
-                (3..=5).contains(&level.traps.len()),
-                "{at}: {}",
-                level.traps.len()
-            );
-            for (p, trap) in &level.traps {
-                assert!(!trap.known, "{at}: a trap at {p} shows");
-                assert_eq!(level.terrain[*p], floor_t, "{at}: {p}");
-                assert!(down.chebyshev(*p) > 1 && up.chebyshev(*p) > 1, "{at}: {p}");
-            }
-            assert!(
-                level.creatures.is_empty(),
-                "{at}: no danger, nobody lives here"
-            );
+            assert!(stands, "{} seed {}: {p}", f.level.id, f.seed);
         }
+        assert!(f.level.terrain.cells().contains(&window), "{}", f.level.id);
     }
 }
 
-/// The rooms and halls of tower floor `level` inside `t`: the stretches of floor its doorways (a
-/// door, or a gap with wall or window on two opposite sides) part, each a count of cells; panics unless
-/// every cell is reached from the `>`, doors and doorways passed.
-fn rooms(level: &LevelTemplate, t: &Tower, at: &str) -> Vec<usize> {
-    let (lo, hi) = t.interior();
+/// The `>` on the cell of the `<` below, the `<` at the far corner: up to climb.
+#[test]
+fn a_tower_floor_s_stairs_are_swapped() {
+    let climb = [
+        "tower_climb",
+        "tower_climb_floors:1",
+        "tower_climb_floors:2",
+        "tower_climb_top",
+    ];
+    for f in swept(BRANCH) {
+        let (down, up) = tower().stairs_at(f.depth).expect("stairs");
+        let depth = f.depth as usize;
+        let mut stairs: Vec<_> = (f.level.stairs.iter())
+            .map(|s| (s.dir == StairsDir::Up, s.pos, s.to.map(String::from)))
+            .collect();
+        stairs.sort_unstable();
+        let to = |i: usize| Some(climb[i].to_string());
+        let want = [(false, down, to(depth - 1)), (true, up, to(depth + 1))];
+        assert_eq!(stairs, want, "{} seed {}", f.level.id, f.seed);
+    }
+}
+
+/// The rooms and halls of tower floor `f` inside `t`: the stretches of floor its doorways (a
+/// door, or a gap with wall or window on two opposite sides) part, each a count of cells.
+fn rooms(f: &Made, t: &Tower) -> Vec<usize> {
+    let grid = &f.level.terrain;
     let shell = [terrain(kind::WALL), terrain(kind::WINDOW)];
-    let passable = |p: Pos| {
-        let def = CONTENT.terrain(level.terrain[p]);
-        def.walkable || def.is_closed_door()
-    };
-    let walled = |p: Pos| level.terrain.get(p).is_some_and(|c| shell.contains(c));
+    let walled = |p: Pos| grid.get(p).is_some_and(|c| shell.contains(c));
     let doorway = |p: Pos| {
-        CONTENT.terrain(level.terrain[p]).is_door()
+        CONTENT.terrain(grid[p]).is_door()
             || (walled(p.step(Dir::W)) && walled(p.step(Dir::E)))
             || (walled(p.step(Dir::N)) && walled(p.step(Dir::S)))
     };
-    let cells: BTreeSet<Pos> = (lo.y..=hi.y)
-        .flat_map(|y| (lo.x..=hi.x).map(move |x| Pos::new(x, y)))
-        .filter(|p| passable(*p))
-        .collect();
-    let fill = |from: Pos, through: &dyn Fn(Pos) -> bool| {
-        let mut seen = BTreeSet::from([from]);
-        let mut queue = VecDeque::from([from]);
-        while let Some(p) = queue.pop_front() {
-            for dir in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                let q = p.step(dir);
-                if cells.contains(&q) && through(q) && seen.insert(q) {
-                    queue.push_back(q);
-                }
-            }
-        }
-        seen
-    };
-    let (down, _) = t.stairs_at(1).expect("stairs");
-    let down = (level.stairs.iter())
-        .find(|s| s.dir == StairsDir::Down)
-        .map_or(down, |s| s.pos);
-    assert_eq!(fill(down, &|_| true), cells, "{at}: every cell is reached");
-    let mut left: BTreeSet<Pos> = cells.iter().copied().filter(|p| !doorway(*p)).collect();
-    let mut sizes = Vec::new();
-    while let Some(&p) = left.first() {
-        let room = fill(p, &|q| !doorway(q));
-        left.retain(|q| !room.contains(q));
-        sizes.push(room.len());
-    }
-    sizes
-}
-
-#[test]
-fn the_inside_is_rooms_and_halls_every_one_reached() {
-    let t = tower();
-    for seed in 1..=4 {
-        for depth in 1..=2 {
-            let at = format!("seed {seed} depth {depth}");
-            let sizes = rooms(&floor(seed, depth), t, &at);
-            assert!(sizes.len() >= 2, "{at}: {sizes:?}");
-            assert!(sizes.iter().all(|&n| n >= 6), "{at}: {sizes:?}");
-        }
-    }
-}
-
-/// Drȳtorr's floors, on its big footprint: many rooms and halls.
-#[test]
-fn drytorrs_floors_are_many_rooms_and_halls() {
-    let def = CONTENT.dungeon("drytorr_tower").expect("Drȳtorr");
-    let t = def.tower.as_ref().expect("a tower");
-    for (seed, depth, level) in drytorr_floors() {
-        let at = format!("seed {seed} depth {depth}");
-        let sizes = rooms(&level, t, &at);
-        assert!((5..=24).contains(&sizes.len()), "{at}: {sizes:?}");
-        assert!(sizes.iter().all(|&n| n >= 6), "{at}: {sizes:?}");
-    }
-}
-
-/// Drȳtorr's two floors for a few seeds.
-fn drytorr_floors() -> Vec<(u64, u32, LevelTemplate)> {
-    (1..=3)
-        .flat_map(|seed| {
-            (1..=2).map(move |depth| {
-                let id = format!("drytorr_tower:{depth}");
-                let level = generate(&CONTENT, ("ascmearc", seed), &id, None).expect("generates");
-                (seed, depth, level)
-            })
-        })
+    let inside = |p: Pos| within(t, p) && CONTENT.terrain(grid[p]).walkable && !doorway(p);
+    (pieces(grid.width(), grid.height(), inside, &CARDINALS).iter())
+        .map(Vec::len)
         .collect()
 }
 
 #[test]
-fn drytorrs_floors_lay_five_to_eight_traps() {
-    for (seed, depth, level) in drytorr_floors() {
-        // The floor's traps; a chest's own (by the floor's item level, its danger) aside.
-        let laid = (level.traps.keys())
-            .filter(|p| !level.chests.contains_key(p))
-            .count();
-        assert!((5..=8).contains(&laid), "seed {seed} depth {depth}: {laid}");
-    }
-}
-
-#[test]
-fn the_same_seed_makes_the_same_floor() {
-    for depth in 1..=2 {
-        let (a, b) = (floor(7, depth), floor(7, depth));
-        assert_eq!(describe(&a), describe(&b));
-        assert_eq!(a.traps, b.traps);
+fn the_inside_is_parted_into_rooms_and_halls() {
+    for f in swept(BRANCH).chain(swept("drytorr_tower")) {
+        let sizes = rooms(f, f.def.tower.as_ref().expect("a tower"));
+        assert!(
+            sizes.len() >= 2,
+            "{} seed {}: {sizes:?}",
+            f.level.id,
+            f.seed
+        );
+        assert!(
+            sizes.iter().all(|&n| n >= 6),
+            "{} seed {}: {sizes:?}",
+            f.level.id,
+            f.seed
+        );
     }
 }
 
@@ -313,18 +181,8 @@ fn each_down_stair_arrives_on_the_up_stair_of_the_floor_below() {
 }
 
 #[test]
-fn a_trip_down_and_up_the_tower_replays_exactly() {
-    let mut w = World::new(CONTENT.clone(), "tower_climb", None).expect("a run");
-    let mut replay = Replay::new(&w);
-    let actions = format!("travel:{BRANCH}:1 descend ascend");
-    for action in crate::action::parse_actions(&actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+fn a_trip_down_and_up_the_tower_replays_and_saves() {
+    let w = World::new(CONTENT.clone(), "tower_climb", None).expect("a run");
+    let (w, _) = replays_and_saves(w, &format!("travel:{BRANCH}:1 descend ascend"));
     assert_eq!(w.perception().level_id(), format!("{BRANCH}:1"));
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(CONTENT.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
 }

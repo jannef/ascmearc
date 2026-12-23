@@ -202,8 +202,6 @@ No window, no engine. `replay --create` records the `--mod`s given; `replay --ve
   chest, `V` an ore vein, a special room's floor by its letter; a `voronoi` floor's room
   graph, a floor's seal gates (`seal N:`), and a local area's ports (`port SIDE KIND at OFFSET`). `--edge`
   replaces the ports of the sides it names (`SIDE:KIND@OFFSET`, a stream's width after `x`).
-  Squares side by side: `ASCMEARC_AROUND=25,20 cargo test -p ascmearc-simulation --lib print_areas
-  -- --ignored --nocapture` (`overworld.md`).
 
 ### Probes
 

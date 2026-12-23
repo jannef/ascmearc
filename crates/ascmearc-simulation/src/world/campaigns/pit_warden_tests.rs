@@ -4,9 +4,9 @@
 //! the next arrival outside; the content's checks of a portal branch's boss row.
 
 use crate::action::{Action, parse_actions};
-use crate::content::{Content, ContentFiles, CreatureSpawn, LevelTemplate, StairsDir, Stance};
+use crate::content::{CreatureSpawn, LevelTemplate, StairsDir, Stance};
 use crate::mapgen::Visit;
-use crate::test_support::{CONTENT, said};
+use crate::test_support::{CONTENT, refused, said, stand_and_look};
 use crate::world::stance_between;
 use crate::world::*;
 use std::collections::BTreeSet;
@@ -142,9 +142,8 @@ struct TwoPits {
 fn two_pits() -> TwoPits {
     let mut w = start(3);
     portal(&mut w);
-    let player = w.state.player;
     let here = w.player_pos();
-    w.state.actors.get_mut(&player).expect("player").pos = Pos::new(here.x + 4, here.y);
+    stand_and_look(&mut w, Pos::new(here.x + 4, here.y));
     portal(&mut w);
     let pits: Vec<u32> = w.state.pits.keys().copied().collect();
     let (a, b) = (pits[0], pits[1]);
@@ -248,47 +247,22 @@ fn out_of_a_sealed_pit_its_record_goes_and_the_others_stays() {
     assert!(!w.state.pits.contains_key(&a) && w.state.pits.contains_key(&b));
 }
 
-/// The built-in content with Hellegeat's boss row and the warden's hall's map rewritten.
-fn with(depth: u32, hall: Option<(&str, &str)>) -> Result<(), String> {
-    let read = |path: &str| {
-        std::fs::read_to_string(format!(
-            "{}/../../assets/{path}",
-            env!("CARGO_MANIFEST_DIR")
-        ))
-        .expect("a shipped file")
-    };
-    let mut files = ContentFiles::builtin();
-    let branch = "data/dungeons/hellegeat.toml";
-    let row = "boss = { depth = 5,";
-    let text = read(branch);
-    assert!(text.contains(row));
-    files.insert(
-        branch,
-        &text.replace(row, &format!("boss = {{ depth = {depth},")),
-    );
-    if let Some((from, to)) = hall {
-        let vault = "vaults/wardens_hall.toml";
-        let text = read(vault);
-        assert!(text.contains(from));
-        files.insert(vault, &text.replacen(from, to, 1));
-    }
-    Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
-}
-
 #[test]
-fn a_portal_branchs_boss_need_not_be_unique_but_its_lair_must_fit_the_floor() {
-    assert!(
-        !CONTENT
-            .creature(CONTENT.creature_id(WARDEN).expect("warden"))
-            .unique
-    );
-    with(5, None).expect("the shipped row loads");
-    let err = with(5, Some(("$....#", "$...>#"))).expect_err("a `>` on the last floor");
-    assert!(err.contains("leads nowhere"), "{err}");
-    let err = with(4, None).expect_err("a floor that leads down, and no `>`");
-    assert!(err.contains("marks no stairs down"), "{err}");
-    let err = with(6, None).expect_err("no sixth floor");
-    assert!(err.contains("does not have"), "{err}");
+fn a_portal_branchs_boss_needs_a_lair_that_fits_its_floor() {
+    let branch = "data/dungeons/hellegeat.toml";
+    let on = "boss = { depth = 5,";
+    refused(&[
+        // A `>` on the last floor.
+        (
+            "vaults/wardens_hall.toml",
+            "$....#",
+            "$...>#",
+            "leads nowhere",
+        ),
+        // A floor that leads down, and no `>`.
+        (branch, on, "boss = { depth = 4,", "marks no stairs down"),
+        (branch, on, "boss = { depth = 6,", "does not have"),
+    ]);
 }
 
 /// The stance of actor `a` toward actor `b`.

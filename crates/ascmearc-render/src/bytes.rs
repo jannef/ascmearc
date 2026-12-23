@@ -5,10 +5,10 @@
 //! against theirs). Written by hand: the seam's types are plain `std`, and nothing is cast.
 
 use ascmearc_engine::{
-    BURN_LOOKS, BurnLook, BurnParams, ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, Frost,
-    GlowInstance, GlowParams, GlyphInstance, GlyphLook, GridAnim, GridAnims, KindRow, LightMode,
-    LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, PictureParams, SkyShadow,
-    Tint, Warp,
+    BURN_LOOKS, BurnField, BurnLook, BurnParams, ConsoleParams, EmitterRow, Falloff,
+    FreeGlyphParams, Frost, GlowInstance, GlowParams, GlyphInstance, GlyphLook, GridAnim,
+    GridAnims, KindRow, LightMode, LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw,
+    ParticleParams, PictureParams, SkyShadow, Tint, Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -185,6 +185,11 @@ pub(super) fn burn(p: &BurnParams) -> Packed {
         .f32("edge", p.edge)
         .f32("body", p.body)
         .f32("apart", p.apart)
+        .f32("dabs", p.dabs)
+        .f32("dab_size", p.dab_size)
+        .f32("dab_rate", p.dab_rate)
+        .u32("dab_count", p.dab_count)
+        .uvec4("dab_glyphs", p.dab_glyphs)
         .vec4s("looks", burn_looks(&p.looks))
         .end(16)
 }
@@ -216,21 +221,37 @@ pub(super) fn picture(p: &PictureParams) -> Packed {
         .end(16)
 }
 
-/// The burn mask's looks as five `vec4`s each: the light char and the soot, the heavy char,
-/// the paint and the glow, the hot colour, the flame.
-fn burn_looks(looks: &[BurnLook; BURN_LOOKS]) -> [[f32; 4]; BURN_LOOKS * 5] {
-    let mut out = [[0.0; 4]; BURN_LOOKS * 5];
-    for (to, l) in out.as_chunks_mut::<5>().0.iter_mut().zip(looks) {
+/// The burn mask's looks as eight `vec4`s each: the light char and the soot, the heavy char,
+/// the paint and the glow, the hot colour, the flames'.
+fn burn_looks(looks: &[BurnLook; BURN_LOOKS]) -> [[f32; 4]; BURN_LOOKS * 8] {
+    let mut out = [[0.0; 4]; BURN_LOOKS * 8];
+    for (to, l) in out.as_chunks_mut::<8>().0.iter_mut().zip(looks) {
         let with = |[r, g, b]: [f32; 3], w: f32| [r, g, b, w];
+        let [a, b, c, d] = l.flames;
         *to = [
             with(l.char_light, l.soot),
             with(l.char_heavy, 0.0),
             with(l.paint, l.glow),
             with(l.hot, 0.0),
-            with(l.flame, 0.0),
+            a,
+            b,
+            c,
+            d,
         ];
     }
     out
+}
+
+/// The cells of a burn field's `texels` with a look, a flames' dabs' instance each: the column
+/// and row, and two words unused.
+pub(super) fn burning(field: &BurnField) -> Vec<u8> {
+    let look = |t: &[u8; 16]| f32::from_ne_bytes([t[8], t[9], t[10], t[11]]);
+    (field.texels.as_chunks::<16>().0.iter().enumerate())
+        .filter(|(_, t)| look(t) > 0.0)
+        .map(|(i, _)| i as u32)
+        .flat_map(|i| [i % field.size[0], i / field.size[0], 0, 0])
+        .flat_map(|v| (v as u16).to_ne_bytes())
+        .collect()
 }
 
 /// A colour as a `vec4` (the last word unused).

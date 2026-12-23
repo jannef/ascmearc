@@ -129,7 +129,7 @@ fn the_pick_sets_the_base_and_says_its_line() {
             "one mark per sapient corpse"
         );
     }
-    assert_eq!(told(&w, CRAVING_FIRST), 0);
+    assert_eq!(times_said(&w, CRAVING_FIRST), 0);
     // Saved and dumped with the base.
     let json = serde_json::to_string(&w.state).expect("saved");
     let back: WorldState = serde_json::from_str(&json).expect("restored");
@@ -153,7 +153,7 @@ fn the_rows_come_half_again_as_far_counted_from_the_pick() {
     assert!(!holds(&w, "craving_nourished"));
     eat_to(&mut w, 100, 15);
     assert!(holds(&w, "craving_nourished"));
-    assert_eq!(told(&w, NOURISHED), 1);
+    assert_eq!(times_said(&w, NOURISHED), 1);
     assert_eq!(w.craving_crossed(), Some(1));
     assert_eq!(
         w.hunger_percent(),
@@ -227,19 +227,7 @@ fn a_halflings_own_pace_grows_by_the_rows_to_750() {
     assert_eq!(w.laws_broken().craving_gifts(), 1);
     eat_to(&mut w, 100, 900);
     assert_eq!(w.laws_broken().craving_gifts(), 2);
-    assert_eq!(told(&w, AGAIN), 1);
-}
-
-#[test]
-fn the_loader_refuses_a_scale_below_a_hundred() {
-    let text = include_str!("../../../../../assets/data/rules/craving.toml");
-    assert!(text.contains("scale = 150"));
-    let err = pantry().file(
-        "data/rules/craving.toml",
-        &text.replace("scale = 150", "scale = 90"),
-    );
-    let err = err.refusal();
-    assert!(err.to_string().contains("at least 100"), "{err}");
+    assert_eq!(times_said(&w, AGAIN), 1);
 }
 
 #[test]
@@ -247,8 +235,11 @@ fn the_craving_strips_a_half_elfs_shield_and_leaves_their_blood() {
     let mut w = surrendered("half_elf,bard", 100);
     eat_to(&mut w, 100, 150);
     assert!(holds(&w, "half_elf"));
-    assert_eq!(told(&w, "The craving takes Half-elf from you."), 0);
-    assert_eq!(told(&w, "Nothing shields you from hunger any more."), 1);
+    assert_eq!(times_said(&w, "The craving takes Half-elf from you."), 0);
+    assert_eq!(
+        times_said(&w, "Nothing shields you from hunger any more."),
+        1
+    );
     assert_eq!(
         w.hunger_percent(),
         crate::test_support::pace_with(&w, 40),

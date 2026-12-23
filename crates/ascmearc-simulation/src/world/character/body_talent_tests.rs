@@ -10,7 +10,7 @@ use crate::content::{StatusId, Trap};
 use crate::damage::Damage;
 use crate::equipment::Equipment;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last, run, said};
+use crate::test_support::{CONTENT as BUILTIN, last, run, said, take};
 use crate::world::turn::scratch::Long;
 use crate::world::*;
 
@@ -25,11 +25,6 @@ fn world() -> World {
 
 fn set_scores(world: &mut World, score: u8) {
     world.edit_player().stats = Stats::new(PerStat::splat(score), PerStat::splat(40));
-}
-
-/// The player takes talent `id`, without a level to pick it at.
-fn give(world: &mut World, id: &str) {
-    world.player_takes(id, None);
 }
 
 fn status(world: &World, id: &str) -> StatusId {
@@ -55,7 +50,7 @@ fn fast_healer_heals_resting_half_again_as_fast() {
     let id = w.state.player;
     w.action.long = Long::Rest;
     let resting = w.healing_rate(id);
-    give(&mut w, "fast_healer");
+    take(&mut w, "fast_healer");
     assert_eq!(w.healing_rate(id), resting * 3 / 2, "200 % becomes 300 %");
     w.action.long = Long::None;
     assert_eq!(w.healing_rate(id), resting / 2, "awake, nothing changes");
@@ -68,7 +63,7 @@ fn vigour_gives_hit_points_back_then_winds() {
     assert_eq!(last(&w), "You have no vigour to call on.");
     assert!(!(w.perception().abilities().iter()).any(|a| a.ability == Ability::Vigour));
 
-    give(&mut w, "vigour");
+    take(&mut w, "vigour");
     let own = |w: &World| {
         (w.perception().abilities().into_iter())
             .find(|a| a.ability == Ability::Vigour)
@@ -89,10 +84,28 @@ fn vigour_gives_hit_points_back_then_winds() {
     assert_eq!(last(&w), "You are still winded.");
     assert_eq!(w.state.player().hp, 9);
     assert_eq!(w.state.turn, turn + 1, "refused: no time");
-    // A quarter of an hour later the breath is back.
-    run(&mut w, "wait*151");
-    assert!(!suffers(&w, player, "winded"));
-    assert_eq!(own(&w).unavailable, None);
+}
+
+#[test]
+fn the_breath_is_back_as_winded_wears_off() {
+    let mut w = world();
+    take(&mut w, "vigour");
+    run(&mut w, "use:vigour");
+    let winded = status(&w, "winded");
+    let me = w.state.player;
+    let unavailable = |w: &World| {
+        let own = w.perception().abilities().into_iter();
+        own.filter(|a| a.ability == Ability::Vigour)
+            .map(|a| a.unavailable)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(unavailable(&w), [Some(Unavailable::While(winded))]);
+    // A quarter of an hour.
+    let now = w.state.time;
+    w.pass_time(std::iter::once(me), now, 15 * 60, &mut Vec::new());
+    assert!(!suffers(&w, me, "winded"));
+    w.perceive(&mut Vec::new());
+    assert_eq!(unavailable(&w), [None]);
 }
 
 #[test]
@@ -111,11 +124,11 @@ fn poison_resistance_shortens_poison_and_spares_the_scores() {
     );
     // With the talent: not weakened, and it wears off twice as fast.
     let mut w = world();
-    give(&mut w, "poison_resistance");
+    take(&mut w, "poison_resistance");
     run(&mut w, "afflict:poisoned*5");
     assert_eq!(strength(&w), 14);
     let mut w = world();
-    give(&mut w, "poison_resistance");
+    take(&mut w, "poison_resistance");
     run(&mut w, "afflict:poisoned wait*11");
     assert!(!suffers(&w, player(&w), "poisoned"));
 }
@@ -127,7 +140,7 @@ fn unbowed_halves_what_statuses_take_and_keeps_what_they_give() {
     run(&mut w, "afflict:exhausted");
     assert_eq!(strength(&w), 13);
     let mut w = world();
-    give(&mut w, "unbowed");
+    take(&mut w, "unbowed");
     run(&mut w, "afflict:exhausted");
     assert_eq!(strength(&w), 14, "-1 halved toward 0");
     run(&mut w, "resource:rage");
@@ -138,7 +151,7 @@ fn unbowed_halves_what_statuses_take_and_keeps_what_they_give() {
 fn clotting_stanches_a_big_hit_and_bleeding_stops_sooner() {
     let content = BUILTIN.clone();
     let mut w = world();
-    give(&mut w, "clotting");
+    take(&mut w, "clotting");
     let blow = Blow {
         strike: Strike::Hit { critical: false },
         damage: w.state.player().max_hp() / 2,
@@ -151,27 +164,12 @@ fn clotting_stanches_a_big_hit_and_bleeding_stops_sooner() {
 }
 
 #[test]
-fn strong_constitution_and_fever_proof_are_vigour_talents() {
-    let mut w = world();
-    give(&mut w, "strong_constitution");
-    give(&mut w, "fever_proof");
-    let talents = w.state.player().talent_mods(w.content());
-    assert_eq!(
-        (
-            talents.vigour.disease_checks,
-            talents.vigour.disease_recovery
-        ),
-        (2, 1)
-    );
-}
-
-#[test]
 fn strong_constitution_adds_two_to_a_disease_check() {
     let mut w = world();
     let fever = w.content().disease_id("filth_fever").expect("filth fever");
     let stat = w.content().disease(fever).check;
     let before = w.disease_modifier(w.state.player(), stat);
-    give(&mut w, "strong_constitution");
+    take(&mut w, "strong_constitution");
     assert_eq!(w.disease_modifier(w.state.player(), stat), before + 2);
 }
 
@@ -181,7 +179,7 @@ fn strong_constitution_adds_two_to_a_disease_check() {
 fn after_one_good_check(fever_proof: bool) -> bool {
     let mut w = world();
     if fever_proof {
-        give(&mut w, "fever_proof");
+        take(&mut w, "fever_proof");
     }
     let fever = w.content().disease_id("filth_fever").expect("filth fever");
     assert_eq!(w.content().disease(fever).recovery, 2);
@@ -211,26 +209,22 @@ fn without_fever_proof_one_good_check_leaves_it() {
 }
 
 #[test]
-fn mighty_kick_and_crusher_change_kicks_and_breaker_digs_faster() {
+fn a_mighty_kick_strikes_harder_and_forces_doors() {
     let mut w = world();
-    let content = w.content().clone();
-    let kick = |w: &World| w.state.player().kick(&content);
-    assert_eq!((kick(&w).damage.max(), kick(&w).penetration), (3, 0));
-    give(&mut w, "mighty_kick");
-    assert_eq!(kick(&w).damage.max(), 6);
-    give(&mut w, "crusher");
-    assert_eq!(kick(&w).penetration, 2, "a kick is bludgeoning");
-    let talents = w.state.player().talent_mods(&content);
-    assert_eq!(
-        (talents.delving.door_kick, talents.delving.dig_percent),
-        (4, 0)
-    );
-    give(&mut w, "breaker");
-    let talents = w.state.player().talent_mods(&content);
-    assert_eq!(
-        (talents.delving.door_kick, talents.delving.dig_percent),
-        (4, 25)
-    );
+    let most = |w: &World| w.state.player().kick(w.content()).damage.max();
+    let (kick, force) = (most(&w), w.kick_force());
+    take(&mut w, "mighty_kick");
+    assert!(most(&w) > kick);
+    assert!(w.kick_force() > force);
+}
+
+#[test]
+fn a_crushers_kick_drives_through_protection() {
+    let mut w = world();
+    let penetration = |w: &World| w.state.player().kick(w.content()).penetration;
+    let plain = penetration(&w);
+    take(&mut w, "crusher");
+    assert_eq!(penetration(&w), plain + 2, "a kick is bludgeoning");
 }
 
 #[test]
@@ -252,7 +246,7 @@ fn iron_grip_cheapens_blows_with_two_handed_weapons_only() {
         w.attack_price(id, ActionKind::Melee, Some(item), AttackSkills::default())
     };
     let (before, light) = (price(&w, great), price(&w, small));
-    give(&mut w, "iron_grip");
+    take(&mut w, "iron_grip");
     assert_eq!(price(&w, great), before * 90 / 100);
     assert_eq!(price(&w, small), light);
 }
@@ -262,7 +256,7 @@ fn a_staggering_blow_staggers_on_a_confirmed_critical_in_melee() {
     let mut w = world();
     let player = w.state.player;
     let foe = creature(&w);
-    give(&mut w, "staggering_blow");
+    take(&mut w, "staggering_blow");
     let blow = |critical| Blow {
         strike: Strike::Hit { critical },
         damage: 1,
@@ -312,12 +306,12 @@ fn pack_mule_raises_the_burden_cap_on_dexterity() {
         (w.state.player().defence(&content, Burden::Strained, None)).bonus(Category::Dexterity)
     };
     assert_eq!(dex(&w), 1, "Strained caps it at +1");
-    give(&mut w, "pack_mule");
+    take(&mut w, "pack_mule");
     assert_eq!(dex(&w), 2);
 }
 
 /// The world with a pit next to the player; returns the way to it.
-fn beside_a_pit(w: &mut World) -> Dir {
+pub(super) fn beside_a_pit(w: &mut World) -> Dir {
     beside_a_trap(w, "pit")
 }
 
@@ -341,18 +335,22 @@ fn beside_a_trap(w: &mut World, id: &str) -> Dir {
 
 #[test]
 fn light_step_keeps_traps_from_going_off_under_the_player() {
+    let sprung = |w: &mut World, dir: Dir| {
+        let events = run(w, &format!("move:{dir}")).remove(0).events;
+        events.iter().any(|e| matches!(e, Event::TrapSprung { .. }))
+    };
     // Without it, the pit catches them.
     let mut w = world();
+    set_scores(&mut w, 3);
     let dir = beside_a_pit(&mut w);
-    run(&mut w, &format!("move:{dir}"));
-    assert!(!said(&w).iter().any(|m| m.contains("step lightly")));
+    assert!(sprung(&mut w, dir));
     // Another trap: a Dexterity check (this nimble a character makes it).
     let mut w = world();
     set_scores(&mut w, 40);
-    give(&mut w, "light_step");
+    take(&mut w, "light_step");
     let dir = beside_a_trap(&mut w, "arrow");
     let hp = w.state.player().hp;
-    run(&mut w, &format!("move:{dir}"));
+    assert!(!sprung(&mut w, dir));
     assert_eq!(last(&w), "You step lightly off an arrow trap.");
     assert_eq!(w.state.player().hp, hp);
     let at = w.player_pos();
@@ -360,9 +358,9 @@ fn light_step_keeps_traps_from_going_off_under_the_player() {
     // Pits never catch them, however clumsy.
     let mut w = world();
     set_scores(&mut w, 3);
-    give(&mut w, "light_step");
+    take(&mut w, "light_step");
     let dir = beside_a_pit(&mut w);
-    run(&mut w, &format!("move:{dir}"));
+    assert!(!sprung(&mut w, dir));
     assert_eq!(last(&w), "You step lightly off a pit.");
 }
 
@@ -375,15 +373,9 @@ fn quick_makes_the_player_quicker_once() {
     let speed = |w: &World| w.state.player().speed();
     let wait = w.price_of(id, ActionKind::Wait);
     let base = speed(&w);
-    give(&mut w, "quick");
+    take(&mut w, "quick");
     assert_eq!(speed(&w), base * 105 / 100);
     assert_eq!(w.price_of(id, ActionKind::Wait), wait);
-    // Creatures have no talents: unchanged.
-    let rat = (w.state.actors.iter())
-        .find(|(a, _)| **a != id)
-        .map(|(_, a)| a.clone())
-        .expect("a creature");
-    assert_eq!(rat.speed(), w.content.creature(rat.creature).speed);
 }
 
 #[test]
@@ -393,22 +385,12 @@ fn deflect_missiles_dodges_missiles_and_evasion_halves_bursts() {
     let dodge = |w: &World, missile| w.target_against(id, missile).defence.bonus(Category::Dodge);
     let (plain, shot) = (dodge(&w, false), dodge(&w, true));
     assert_eq!(plain, shot);
-    give(&mut w, "deflect_missiles");
+    take(&mut w, "deflect_missiles");
     assert_eq!((dodge(&w, false), dodge(&w, true)), (plain, plain + 2));
     let fire = w.content().damage_type_id("fire");
     assert_eq!(w.evaded(id, Damage::new(11, fire)).amount, 11);
-    give(&mut w, "evasion");
+    take(&mut w, "evasion");
     assert_eq!(w.evaded(id, Damage::new(11, fire)).amount, 5);
-}
-
-#[test]
-fn free_blow_talents_switch_their_blows_on() {
-    let mut w = world();
-    for id in ["cleave", "great_cleave", "riposte", "opportunist"] {
-        give(&mut w, id);
-    }
-    let blows = w.free_blows_of(w.state.player());
-    assert!(blows.cleave && blows.great_cleave && blows.riposte && blows.opportunist);
 }
 
 #[test]

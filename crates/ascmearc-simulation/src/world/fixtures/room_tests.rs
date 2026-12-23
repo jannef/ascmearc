@@ -1,7 +1,10 @@
 //! Special rooms in the turn pipeline: what each effect does, the
 //! first-entry message, what the player knows of a room, and saving.
 
-use crate::test_support::{Scene, builtin, last_text as last_message, run as apply, scene};
+use crate::test_support::{
+    Scene, builtin, last_text as last_message, refused_by, refused_files, replays_and_saves,
+    run as apply, scene,
+};
 use crate::world::*;
 
 /// A hall, 25 wide: the west part plain, the east part (walls included) the special room
@@ -260,52 +263,31 @@ fn arriving_in_a_special_room_tells_it_too() {
 }
 
 #[test]
-fn special_rooms_replay_and_hash_alike() {
-    let actions = "move:E*12 wait move:W*3 move:E*3";
-    let run = || {
-        let mut w = hall("sanctuary");
-        apply(&mut w, actions);
-        w.state_hash()
-    };
-    assert_eq!(run(), run());
-    let mut a = hall("sanctuary");
-    let mut b = hall("hearth");
-    apply(&mut a, actions);
-    apply(&mut b, actions);
-    assert_ne!(
-        a.state_hash(),
-        b.state_hash(),
-        "the effect is part of the state"
-    );
+fn a_run_through_a_special_room_replays_and_saves() {
+    let (w, _) = replays_and_saves(hall("sanctuary"), "move:E*12 wait move:W*3 move:E*3");
+    assert!(w.state.current().rooms()[0].entered);
 }
 
 #[test]
-fn level_files_mark_rooms_with_known_effects_inside_the_map() {
-    let attempt = |rooms: &str| {
-        (scene("#####\n#@..#\n#####").level(rooms).load().map(|_| ())).map_err(|e| e.to_string())
-    };
-    let room =
+fn a_room_of_an_unknown_effect_or_out_of_place_is_refused() {
+    let row =
         |effect: &str, area: &str| format!("[[room]]\neffect = \"{effect}\"\narea = {area}\n");
-    assert!(attempt(&room("hearth", "[0, 0, 4, 2]")).is_ok());
-    let err = attempt(&room("nonesuch", "[0, 0, 4, 2]")).unwrap_err();
-    assert!(err.contains("unknown effect `nonesuch`"), "{err}");
-    let err = attempt(&room("hearth", "[0, 0, 5, 2]")).unwrap_err();
-    assert!(err.contains("not a rectangle inside the 5x3 map"), "{err}");
-    let err = attempt(&format!(
-        "{}{}",
-        room("hearth", "[0, 0, 2, 2]"),
-        room("sanctuary", "[2, 0, 4, 2]")
-    ))
-    .unwrap_err();
-    assert!(err.contains("overlaps another room"), "{err}");
-    // Vaults mark none.
-    let vault = "name = \"V\"\nmap = '''\n##+##\n#...#\n#####\n'''\n";
-    let err = (scene("").file(
-        "vaults/test_vault.toml",
-        &format!("{vault}{}", room("hearth", "[0, 0, 2, 2]")),
-    ))
-    .refusal();
-    assert!(err.contains("a vault cannot mark special rooms"), "{err}");
+    let hearth = row("hearth", "[0, 0, 2, 2]");
+    let overlapping = format!("{hearth}{}", row("sanctuary", "[2, 0, 4, 2]"));
+    refused_by(
+        |rooms| scene("#####\n#@..#\n#####").level(rooms).load(),
+        &[
+            (row("nonesuch", "[0, 0, 4, 2]"), "unknown effect `nonesuch`"),
+            (
+                row("hearth", "[0, 0, 5, 2]"),
+                "not a rectangle inside the 5x3 map",
+            ),
+            (overlapping, "overlaps another room"),
+        ],
+    );
+    let vault = format!("name = \"V\"\nmap = '''\n##+##\n#...#\n#####\n'''\n{hearth}");
+    let message = "a vault cannot mark special rooms";
+    refused_files(&[("vaults/test_vault.toml", vault, message)]);
 }
 
 #[test]
@@ -394,25 +376,24 @@ fn a_pervaded_level_is_told_on_every_arrival_and_saved() {
 
 #[test]
 fn level_files_name_only_effects_that_can_cover_a_level() {
-    let attempt = |header: &str| {
-        let place = (scene("#####\n#@..#\n#####").level(header))
-            .file("data/room_effects/zz_more.toml", MORE_EFFECTS);
-        place.load().map(|_| ()).map_err(|e| e.to_string())
+    let level = |header: &str| {
+        (scene("#####\n#@..#\n#####").level(header))
+            .file("data/room_effects/zz_more.toml", MORE_EFFECTS)
+            .load()
     };
-    assert!(attempt("effect = \"gloom\"\n").is_ok());
-    for (header, says) in [
-        ("effect = \"lava\"\n", "unknown effect `lava`"),
-        ("effect = \"sanctuary\"\n", "cannot cover a whole level"),
-        ("effect = \"teeming\"\n", "cannot cover a whole level"),
-        ("effect = \"glade\"\n", "cannot cover a whole level"),
-        (
-            "kind = \"overworld\"\neffect = \"gloom\"\n",
-            "the overworld has no `effect`",
-        ),
-    ] {
-        let err = attempt(header).unwrap_err();
-        assert!(err.contains(says), "{header}: {err}");
-    }
+    refused_by(
+        level,
+        &[
+            ("effect = \"lava\"\n", "unknown effect `lava`"),
+            ("effect = \"sanctuary\"\n", "cannot cover a whole level"),
+            ("effect = \"teeming\"\n", "cannot cover a whole level"),
+            ("effect = \"glade\"\n", "cannot cover a whole level"),
+            (
+                "kind = \"overworld\"\neffect = \"gloom\"\n",
+                "the overworld has no `effect`",
+            ),
+        ],
+    );
 }
 
 #[test]

@@ -4,10 +4,8 @@
 //! six lines of words cycle; and all of it is out of the state hash and kept by a save.
 
 use crate::content::Burial;
-use crate::test_support::run as act;
-use crate::test_support::scene;
+use crate::test_support::{QUIET as CONTENT, quiet, run as act, stand_and_look};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// The walk from the pass to the yard's cell.
 const WALK: &str = "move:E*6 move:S*4 move:E";
@@ -26,13 +24,9 @@ const LINES: [&str; 6] = [
     "would not make a stand",
 ];
 
-/// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
-
 /// A run of the Ascmearc in the yard (put there from its cell), given the graveyard's dead and departed as it begins.
 fn yard(fallen: Vec<Fallen>, departed: Vec<Departed>) -> World {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    let mut w = quiet("ascmearc");
     w.set_graveyard(fallen, departed);
     act(&mut w, WALK);
     // The yard as a level of its own (on the walk it is stamped in its square, `placed_tests.rs`).
@@ -82,83 +76,53 @@ fn terrain(w: &World, p: Pos) -> &str {
 }
 
 #[test]
-fn nineteen_empty_plinths_in_a_roofed_house_with_its_name_on_the_door() {
-    let b = burial();
-    let floor = CONTENT.terrain_id("flagged_floor").expect("the floor");
-    assert!(CONTENT.terrain(floor).roofed);
-    assert_eq!((b.plinths.len(), b.departed_epitaphs.len()), (19, 6));
-    let w = yard(Vec::new(), Vec::new());
-    for &p in &b.plinths {
-        assert_eq!(terrain(&w, p), "empty_plinth", "{p}");
-        assert!(!w.state.levels["lictun"].graves.contains_key(&p), "{p}");
-        // Under the roof: it stands on the roofed floor.
-        let level = CONTENT.level("lictun").expect("Līctūn");
-        assert_eq!(level.ground.get(&p), Some(&floor), "{p}");
-    }
-    let level = CONTENT.level("lictun").expect("Līctūn");
-    let door = (level.places.values())
-        .find(|place| place.name == "the mausoleum")
-        .expect("the mausoleum, named");
-    let note = door.note.as_deref().unwrap_or_default();
-    assert!(note.starts_with("Those who came for the ring"), "{note}");
+fn the_departed_stand_as_statues_oldest_first() {
+    let w = yard(Vec::new(), two_departed());
+    let plinths = &burial().plinths;
+    let words = [
+        "Here standeth Æsc the human warrior, braver in stone than ever in the flesh.",
+        "Ricsige the human warrior, who left the Ascmearc over Beorggeat without the ring. The \
+         town raised this stone. It does not run.",
+    ];
+    let want = [0, 1].map(|n| (plinths[n], words[n].to_string()));
+    assert_eq!(statues(&w), want);
+    let kinds = (terrain(&w, plinths[0]), terrain(&w, plinths[2]));
+    assert_eq!(kinds, ("departed_statue", "empty_plinth"));
+}
+
+/// Two who went home, the most recent first.
+fn two_departed() -> Vec<Departed> {
+    vec![departed("Ricsige", HOME), departed("Æsc", HOME)]
 }
 
 #[test]
-fn the_departed_stand_oldest_first_and_the_dead_never_on_a_plinth() {
-    let dead = vec![
-        Fallen {
-            name: "Brakka".into(),
-            race: "dwarf".into(),
-            class: "warrior".into(),
-            petrified: true,
-            death: "Turned to stone".into(),
-        },
-        Fallen {
-            name: "Tamsin".into(),
-            race: "elf".into(),
-            class: "bard".into(),
-            petrified: false,
-            death: "Killed by a kobold in Fyrdelf 3".into(),
-        },
-    ];
-    let w = yard(dead, vec![departed("Ricsige", HOME), departed("Æsc", HOME)]);
-    let plinths = &burial().plinths;
-    assert_eq!(
-        statues(&w),
-        vec![
-            (
-                plinths[0],
-                "Here standeth Æsc the human warrior, braver in stone than ever in the flesh."
-                    .to_string()
-            ),
-            (
-                plinths[1],
-                "Ricsige the human warrior, who left the Ascmearc over Beorggeat without the \
-                 ring. The town raised this stone. It does not run."
-                    .to_string()
-            ),
-        ]
-    );
-    assert_eq!(
-        (terrain(&w, plinths[0]), terrain(&w, plinths[2])),
-        ("departed_statue", "empty_plinth")
-    );
-    // The dead lie in the plots, the departed in none of them.
+fn the_dead_lie_in_the_plots_and_the_departed_in_none() {
+    let tamsin = Fallen {
+        name: "Tamsin".into(),
+        race: "elf".into(),
+        class: "bard".into(),
+        petrified: false,
+        death: "Killed by a kobold in Fyrdelf 3".into(),
+    };
+    let w = yard(vec![tamsin], two_departed());
+    assert_eq!(statues(&w).len(), 2, "the departed alone");
     let level = &w.state.levels["lictun"];
     let graves: Vec<String> = (burial().places.iter())
         .filter_map(|p| level.graves.get(p))
         .map(|arg| crate::messages::english_arg(w.content(), arg, "bare"))
         .collect();
-    assert_eq!(graves.len(), 1, "Tamsin's; Brakka is a statue of stone");
+    assert_eq!(graves.len(), 1, "{graves:?}");
     assert!(graves[0].contains("Tamsin"));
-    // The player reads one from beside it.
-    let mut w = w;
-    let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").pos = plinths[0].step(Dir::S);
-    w.perceive(&mut Vec::new());
-    let read = (w.perception().epitaph(plinths[0]))
+}
+
+#[test]
+fn a_statues_words_are_read_from_beside_it() {
+    let mut w = yard(Vec::new(), two_departed());
+    let (plinth, words) = statues(&w)[0].clone();
+    stand_and_look(&mut w, plinth.step(Dir::S));
+    let read = (w.perception().epitaph(plinth))
         .map(|a| crate::messages::english_arg(w.content(), a, "bare"));
-    assert_eq!(read, Some(statues(&w)[0].1.clone()));
+    assert_eq!(read, Some(words));
 }
 
 #[test]
@@ -199,7 +163,7 @@ fn the_departed_are_out_of_the_hash_and_a_save_keeps_them() {
     assert_eq!(statues(&loaded), statues(&full));
     assert_eq!(loaded.state_hash(), full.state_hash());
     // Given after the yard was made: stood the same as made with them, and taken away, undone.
-    let mut late = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    let mut late = quiet("ascmearc");
     act(&mut late, WALK);
     late.travel("lictun", None).expect("in the yard");
     late.perceive(&mut Vec::new());

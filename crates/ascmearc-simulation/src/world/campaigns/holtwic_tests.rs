@@ -4,13 +4,12 @@
 //! way down, the branch's three fey floors with the moss bed on the last, the dev scenarios, the
 //! village at the start (a snapshot), and a replay.
 
-use crate::action::parse_actions;
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{
+    QUIET as CONTENT, ask, beside_person, leads_to, quiet, replays_and_saves, run as act,
+    stand_and_look, texts, topics,
+};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// Holtwīc's cell on the overworld.
 const VILLAGE_CELL: Pos = Pos::new(18, 17);
@@ -18,34 +17,13 @@ const VILLAGE_CELL: Pos = Pos::new(18, 17);
 const MOUND: Pos = Pos::new(25, 13);
 /// Where the player arrives in the village: the lane from the south.
 const START: Pos = Pos::new(30, 24);
-const WYNFLAED: Pos = Pos::new(54, 13);
 /// The moss bed's name: the place on Ælfhām's bottom floor where the quest puts the
 /// villager.
 const MOSS_BED: &str = "the moss bed";
 
-/// Built-in content with nobody hungering, and nobody met on the way (the walks test the ways in;
-/// `ascmearc_encounter_tests` meets parties).
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
-
-fn village() -> World {
-    World::new(CONTENT.clone(), "holtwic", None).expect("a run in Holtwīc")
-}
-
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
-}
-
-fn terrain_at(at: Pos) -> &'static str {
-    let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-    CONTENT.terrain(map.terrain[at]).id.as_str()
-}
-
 #[test]
 fn stepping_onto_the_villages_cell_says_the_way_in_is_here() {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    let mut w = quiet("ascmearc");
     let south = VILLAGE_CELL.step(Dir::S);
     act(&mut w, &format!("goto:{},{} move:N", south.x, south.y));
     assert_eq!(texts(&w).last().unwrap(), "The way into Holtwīc is here.");
@@ -53,7 +31,7 @@ fn stepping_onto_the_villages_cell_says_the_way_in_is_here() {
 
 /// A run of the Ascmearc put on the village's cell, descending.
 fn entered() -> World {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    let mut w = quiet("ascmearc");
     act(
         &mut w,
         &format!("goto:{},{} descend", VILLAGE_CELL.x, VILLAGE_CELL.y),
@@ -87,7 +65,7 @@ fn entering_the_village_says_what_it_is() {
 fn up_from_the_lane_is_the_villages_cell() {
     let mut w = entered();
     let lane = crate::test_support::placed_cell(&w, "holtwic", START);
-    put_player(&mut w, lane);
+    stand_and_look(&mut w, lane);
     act(&mut w, "ascend");
     assert_eq!(
         (w.state.current_level.as_str(), w.player_pos()),
@@ -115,7 +93,7 @@ fn terrain_here(w: &World, p: Pos) -> String {
 /// The hens stay in their pen while the day goes by (the passing of time is the subject).
 #[test]
 fn the_hens_keep_to_their_pen() {
-    let mut w = village();
+    let mut w = quiet("holtwic");
     assert!(!hens(&w).is_empty(), "hens in the village");
     act(&mut w, "wait*200");
     assert!(hens(&w).into_iter().all(in_the_pen), "{:?}", hens(&w));
@@ -123,35 +101,29 @@ fn the_hens_keep_to_their_pen() {
 
 #[test]
 fn the_player_opens_the_pens_gate_like_a_door() {
-    let mut w = village();
+    let mut w = quiet("holtwic");
     assert_eq!(terrain_here(&w, PEN_GATE), "gate_closed", "the premise");
-    put_player(&mut w, PEN_GATE.step(Dir::S));
+    stand_and_look(&mut w, PEN_GATE.step(Dir::S));
     act(&mut w, "open:N");
     assert_eq!(terrain_here(&w, PEN_GATE), "gate_open");
 }
 
 #[test]
 fn gammer_wynflaed_talks_of_the_village_the_wood_and_the_fair_folk() {
-    let mut w = village();
-    let id = (w.state.actor_at("holtwic", WYNFLAED))
-        .expect("the wise-woman")
-        .id;
-    assert_eq!(w.state.actors[&id].rare().npc.as_deref(), Some("wynflaed"));
-    let topics: Vec<String> = (w.topics(id).into_iter()).map(|t| t.id).collect();
-    assert_eq!(
-        topics,
-        ["quest-taken_under_the_hill", "holtwic", "wood", "fair_folk"]
-    );
-    put_player(&mut w, WYNFLAED.step(Dir::W));
-    let before = texts(&w).len();
-    act(&mut w, "chat:E");
-    // What she says first (a mutter of hers may follow it in the same turn).
-    assert!(texts(&w)[before].starts_with("Gammer Wynflæd says: \""));
+    let mut w = quiet("holtwic");
+    let topics = topics(&w, "wynflaed");
     // Her quest is `wynflaed_quest_tests.rs`'s.
+    assert_eq!(topics[1..], ["holtwic", "wood", "fair_folk"]);
+    let to = beside_person(&mut w, "wynflaed");
+    // What she says first (a mutter of hers may follow it in the same turn).
+    let hers = |w: &World, before: usize| texts(w)[before].starts_with("Gammer Wynflæd says: \"");
+    let before = texts(&w).len();
+    act(&mut w, &format!("chat:{to}"));
+    assert!(hers(&w, before), "{:?}", texts(&w));
     for topic in &topics[1..] {
         let before = texts(&w).len();
-        act(&mut w, &format!("ask:E:{topic}"));
-        assert!(texts(&w)[before].starts_with("Gammer Wynflæd says: \""));
+        ask(&mut w, "wynflaed", topic);
+        assert!(hers(&w, before), "{topic}: {:?}", texts(&w));
     }
     assert!(
         w.state.revealed.is_empty(),
@@ -161,39 +133,16 @@ fn gammer_wynflaed_talks_of_the_village_the_wood_and_the_fair_folk() {
 
 #[test]
 fn the_mound_is_hidden_in_the_wood_until_revealed() {
-    let (at, mound) = CONTENT
-        .hidden_location("ascmearc", "aelfham")
-        .expect("Ælfhām");
-    assert_eq!((at, terrain_at(at)), (MOUND, "forest"));
-    assert_eq!(
-        (
-            CONTENT.terrain(mound.terrain).id.as_str(),
-            mound.name.as_str()
-        ),
-        ("barrow", "Ælfhām")
-    );
-    assert_eq!(MOUND.chebyshev(VILLAGE_CELL), 7, "near the village");
-    let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-    assert_eq!(map.region_at(MOUND), Some("Holegnwudu"));
-    for stairs in &map.stairs {
-        assert!(stairs.pos.chebyshev(MOUND) >= 6, "{} too close", stairs.pos);
-    }
-    for d in Dir::ALL {
-        assert_ne!(terrain_at(MOUND.step(d)), "road", "no road leads to it");
-    }
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
-    put_player(&mut w, MOUND.step(Dir::S));
+    let mut w = quiet("ascmearc");
+    stand_and_look(&mut w, MOUND.step(Dir::S));
     assert!(w.perception().is_visible(MOUND));
-    assert_eq!(w.perception().leads_to(MOUND), None);
+    assert_eq!(leads_to(&w, MOUND), None);
     let json = dump::json(&w, &[Layer::View, Layer::Memory, Layer::Locations], false).to_string();
     assert!(!json.contains("lfhām"), "the mound in the JSON dump");
     // The dev reveal marks it (as the quest will), and it leads down into the branch.
     act(&mut w, "reveal:aelfham");
-    assert_eq!(
-        crate::test_support::leads_to(&w, MOUND).as_deref(),
-        Some("Ælfhām")
-    );
-    put_player(&mut w, MOUND);
+    assert_eq!(leads_to(&w, MOUND).as_deref(), Some("Ælfhām"));
+    stand_and_look(&mut w, MOUND);
     act(&mut w, "descend");
     assert_eq!(w.perception().level_id(), "aelfham:1");
     assert!(texts(&w).iter().any(|l| l.contains("pipes are playing")));
@@ -221,8 +170,10 @@ fn aelfhams_bottom_floor_holds_one_moss_bed() {
 #[test]
 fn aelfhams_bottom_floor_holds_only_the_fey() {
     let bottom = aelfham_floor(aelfham().depth);
+    assert!(!bottom.creatures.is_empty(), "someone is there");
     for creature in &bottom.creatures {
-        assert!(CONTENT.kind_is(creature.creature, "fey"));
+        let id = &CONTENT.creature(creature.creature).id;
+        assert!(CONTENT.kind_is(creature.creature, "fey"), "{id}");
     }
 }
 
@@ -235,7 +186,7 @@ fn aelfhams_floors_above_the_bottom_hold_no_named_place() {
 
 #[test]
 fn the_village_at_the_start() {
-    let w = village();
+    let w = quiet("holtwic");
     let rows = dump::layer_rows(&w, Layer::View).join("\n");
     insta::with_settings!({ snapshot_path => "../../snapshots" }, {
         insta::assert_snapshot!("holtwic_start", rows);
@@ -243,17 +194,7 @@ fn the_village_at_the_start() {
 }
 
 #[test]
-fn a_run_in_the_village_replays_exactly() {
-    let mut w = village();
-    let mut replay = Replay::new(&w);
+fn a_run_in_the_village_replays_and_saves() {
     let actions = "move:N*8 move:E*11 move:NE move:N*3 move:E*11 chat:SE ask:SE:fair_folk wait*3";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(CONTENT.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+    replays_and_saves(quiet("holtwic"), actions);
 }

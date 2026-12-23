@@ -258,13 +258,12 @@ pub fn creature_byte(offset: [f32; 2]) -> u8 {
 ///   [`BurnParams::warmth`] given off at the very front (glowing past the light);
 /// - caught, until the cell's hold ([`MapTexel::hold`] after it caught: every pixel of
 ///   it has), painted: its colours (glyph hidden) the look's `paint`, lit as the cell,
-///   giving off the look's `flame` (mottled by a still noise), the front hot and fading
-///   over [`BurnParams::flare`] seconds; then the paint thins to [`BurnParams::body`],
-///   each pixel at its own moment within [`BurnParams::settle`], and the console's own
-///   cell shows through (the client draws the burning terrain from the hold);
+///   the front hot and fading over [`BurnParams::flare`] seconds; then the paint thins to
+///   [`BurnParams::body`], each pixel at its own moment within [`BurnParams::settle`], and the
+///   console's own cell shows through (the client draws the burning terrain from the hold);
 /// - from `settle` before the cell's release ([`MapTexel::release`] before it burns out,
 ///   never before its hold) painted again, fading in; from the release the client draws
-///   what the fire left; the flame gives way to [`BurnParams::embers`] of the hot colour
+///   what the fire left; it comes to give off [`BurnParams::embers`] of the hot colour
 ///   over the `settle` before the pixel's own burn-out;
 /// - burnt out, that glow fading out over [`BurnParams::cooling`] seconds, over the paint
 ///   until the cell's release (a front wider than a cell burns: the pixel lies dark), then
@@ -278,6 +277,12 @@ pub fn creature_byte(offset: [f32; 2]) -> u8 {
 /// the cells' line by up to [`BurnParams::edge`], a noise deciding where: the fire
 /// overhangs it there, and gives the burning cell's pixels to it elsewhere (they show it,
 /// until the burning cell's paint has gone), so the edge never follows the cells.
+///
+/// The flames are dabs over the map, under [`FreeGlyphs`](super::FreeGlyphs)' second part: about
+/// [`BurnParams::dabs`] small glyphs to a burning cell, each at its own place in it, as strong as
+/// the paint covers the pixel there, and dying down over the `settle` before its burn-out. The
+/// time ([`Frame::time`](super::Frame::time)) changes a dab's glyph, colour, size, and turn, and
+/// has it leap a little, [`BurnParams::dab_rate`] times a second.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Burn {
     pub params: BurnParams,
@@ -304,9 +309,9 @@ pub struct BurnLook {
     pub paint: [f32; 3],
     /// The fire's hot colour: the front's heat, the flames' hottest, the embers.
     pub hot: [f32; 3],
-    /// The light a burning pixel gives off while painted, as the cell's flames do once it
-    /// holds (and as it burns out, giving way to the embers).
-    pub flame: [f32; 3],
+    /// The flames' dabs' colours, hottest first (a dab's is between two), as bright as they are
+    /// drawn, and their opacity at the full; 0: no flames.
+    pub flames: [[f32; 4]; 4],
     /// How much brighter than it the light given off is (the console's glow byte's share),
     /// so bloom takes it.
     pub glow: f32,
@@ -369,6 +374,14 @@ pub struct BurnParams {
     /// The most later than its own cell's that a pixel's burn-out is read from a neighbour that
     /// burns out later, in seconds (0: none later).
     pub apart: f32,
+    /// The flames' dabs: how many to a burning cell (on average), their size against a cell, how
+    /// many times a second each changes (0: never), and how many glyphs they are drawn from,
+    /// with those glyphs' atlas slots, two to a word, the first in the low half.
+    pub dabs: f32,
+    pub dab_size: f32,
+    pub dab_rate: f32,
+    pub dab_count: u32,
+    pub dab_glyphs: [u32; 4],
     /// The looks a texel names.
     pub looks: [BurnLook; BURN_LOOKS],
 }

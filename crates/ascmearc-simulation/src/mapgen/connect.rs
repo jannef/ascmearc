@@ -3,7 +3,7 @@
 
 use super::Canvas;
 use crate::content::{
-    Content, LevelTemplate, Seals, Secret, TerrainId, breach_fault, validate_route,
+    Content, CreatureSpawn, LevelTemplate, Seals, Secret, TerrainId, breach_fault, validate_route,
 };
 use crate::door::Lock;
 use crate::geom::Pos;
@@ -107,6 +107,18 @@ pub(super) enum Invalid {
     Seal(super::seals::Fault),
 }
 
+/// Whether `spawn` is a mimic standing in for a sealed room's chest, or one of a hidden cave's dead
+/// (its effect's `dwellers`, placed by `hidden_cave.rs`): found with the room, never needed.
+pub(super) fn found_with_its_room(
+    level: &LevelTemplate,
+    content: &Content,
+    spawn: &CreatureSpawn,
+) -> bool {
+    level.in_room(content, spawn.pos, |e| {
+        e.sealed.is_some() && (content.is_mimic(spawn.creature) || e.dwellers.is_some())
+    })
+}
+
 /// Checks a generated level: it has a staircase at its player start (the arrival point: an up
 /// staircase, or a climbing castle's way back down, `>`), and
 /// every stair and every cell of its [`Ways`] is reachable from it; locks lie only on
@@ -176,13 +188,7 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), I
     }
     for spawn in &level.creatures {
         validate_route(level, content, spawn).map_err(Invalid::BadPatrol)?;
-        // A mimic standing in for a sealed room's chest is found with the room, and so are a
-        // hidden cave's dead (its effect's `dwellers`, placed by `hidden_cave.rs`): the level
-        // never needs them.
-        let sealed_mimic = walled(spawn.pos) && content.is_mimic(spawn.creature);
-        let dweller = (sealed.iter())
-            .any(|r| r.contains(spawn.pos) && content.room_effect(r.effect).dwellers.is_some());
-        if !reached[spawn.pos] && !sealed_mimic && !dweller {
+        if !reached[spawn.pos] && !found_with_its_room(level, content, spawn) {
             return Err(Invalid::Unreachable(spawn.pos));
         }
     }

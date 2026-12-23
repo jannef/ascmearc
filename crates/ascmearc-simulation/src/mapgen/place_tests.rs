@@ -1,14 +1,12 @@
 //! The placement step for blocking things (`place.rs`): a placement that would cut a way
-//! is nudged to the nearest cell that cuts none, or dropped; and every generated floor, with
-//! everything its steps stood on it, still reaches all it needs from its `<`.
+//! is nudged to the nearest cell that cuts none, or dropped (on the generated floors:
+//! `floors_tests.rs`).
 
-use super::connect;
-use super::place::{Placing, blocking, cuts};
+use super::place::{Level, Placing, blocking, cuts};
 use super::*;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, scene};
 use ascmearc_floors::search;
 use proptest::prelude::*;
-use std::collections::BTreeSet;
 
 /// A plan drawn in text: `#` rock, `.` floor, `+` a door, `L` a locked door, `<` the arrival,
 /// `>` a staircase (kept).
@@ -178,6 +176,33 @@ fn the_way_without_a_key_is_kept() {
     nudged(&plan, at);
 }
 
+/// A ring of corridor, the `<` in its corner and a locked closet off its far side. Blocked beside
+/// the `<`, the longest walk is all the way round, twice what it was: a key a third of the old one
+/// from the door is then too near, one farther off is not, and one too near before is no matter.
+#[test]
+fn a_thing_that_brings_the_key_near_its_door_is_kept_off() {
+    for (key, near) in [(7, false), (13, true), (19, false)] {
+        let mut row = "#...................#".to_string();
+        row.replace_range(key..=key, "k");
+        let map = format!(
+            "#####################\n#@..................#\n#.#################.#\n{row}\n\
+             #####+###############\n#####.###############\n#####################"
+        );
+        let content = (scene(&map).legend('@', "terrain = \"stairs_up\""))
+            .legend('+', "terrain = \"door_closed\", lock = \"guard_post\"")
+            .legend('k', "objects = [\"brass_key\"]")
+            .content();
+        let level = content.level("scene").expect("the level");
+        let stamped = Grid::new(level.terrain.width(), level.terrain.height(), false);
+        let on = Level {
+            level,
+            content: &content,
+            stamped: &stamped,
+        };
+        assert_eq!(cuts(&on, Pos::new(1, 2)), near, "the key at {key}");
+    }
+}
+
 #[test]
 fn nudging_is_deterministic_and_ties_go_by_rows() {
     // A corridor between two rooms: the cells at either end would cut it off too, and of the
@@ -189,51 +214,6 @@ fn nudging_is_deterministic_and_ties_go_by_rows() {
     let to = nudged(&plan, at);
     assert_eq!(to, Pos::new(2, 1));
     assert_eq!(blocking(&plan, at, floor(&plan)), Some(to));
-}
-
-/// Every generated branch's floors, with every blocking thing its steps stood on them, still
-/// reach every stair, key, creature, and walkable cell from the `<` (`connect::validate`).
-fn every_floor_reaches_all(seed: u64) -> Result<(), TestCaseError> {
-    let content = &**CONTENT;
-    for dungeon in content.dungeons() {
-        let campaign = dungeon.campaign.as_deref().unwrap_or("showcase");
-        let depth = match dungeon.endless {
-            Some(_) => 2,
-            None => dungeon.depth,
-        };
-        for floor in 1..=depth {
-            let id = match dungeon.portal {
-                Some(_) => dungeon.pit_level_id(1, floor),
-                None => dungeon.level_id(floor),
-            };
-            let Ok(level) = generate(content, (campaign, seed), &id, None) else {
-                continue;
-            };
-            let valid = connect::validate(&level, content);
-            prop_assert!(valid.is_ok(), "{id} seed {seed}: {valid:?}");
-        }
-    }
-    Ok(())
-}
-
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(4))]
-
-    #[test]
-    fn every_kind_reaches_all_with_its_things_in_place(seed: u64) {
-        every_floor_reaches_all(seed)?;
-    }
-}
-
-#[test]
-fn every_kind_reaches_all_on_the_first_seeds() {
-    let kinds: BTreeSet<_> = (CONTENT.dungeons())
-        .filter_map(|d| d.plan(1).map(|p| p.generator.kind()))
-        .collect();
-    assert!(kinds.len() >= 5, "{kinds:?}");
-    for seed in 1..=3 {
-        every_floor_reaches_all(seed).expect("reaches all");
-    }
 }
 
 /// Whether blocking `p` on `plan` cuts a way, by floods alone (no shortcut round the cell).

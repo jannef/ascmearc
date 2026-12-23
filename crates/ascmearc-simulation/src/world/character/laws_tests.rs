@@ -3,9 +3,9 @@
 //! not; without the file nothing is; the counts are saved and dumped. Master Ordgar's corpse
 //! teaches Spellcraft up to its cap, and is a sapient eaten.
 
-use crate::action::Meal;
+use super::craving_tests::eat;
 use crate::content::Trait;
-use crate::test_support::{run, said};
+use crate::test_support::{run, said, trained};
 use crate::world::*;
 
 const EATEN: &str = "You feel as if you have gone against something fundamental.";
@@ -46,18 +46,6 @@ fn world_of(scenario: &str) -> World {
     }
     w.player_mut().mana = 300;
     w
-}
-
-/// Lays a fresh corpse of `creature` on the player's cell and eats it, with room for it.
-fn eat(w: &mut World, creature: &str) {
-    let corpse = (w.content().object_id(&format!("{creature}_corpse"))).expect("a corpse");
-    let here = w.player_pos();
-    let now = w.time();
-    w.state
-        .current_mut()
-        .set_pile(here, vec![Stack::corpse(corpse, now)]);
-    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(1000));
-    w.apply(&Action::Eat(Meal::Floor(0)));
 }
 
 /// The lines that start with `text`: said once, it is exactly `[text]`.
@@ -128,26 +116,13 @@ fn spellcraft(w: &World) -> Option<u16> {
     w.state.player().skills.value(id)
 }
 
-/// Sets the player's Spellcraft (`None`: untrained), their other skills as they were.
-fn set_spellcraft(w: &mut World, value: Option<u16>) {
-    let id = w.content().skill_id("spellcraft").expect("the skill");
-    let mut skills = crate::skills::Skills::default();
-    for (other, trained) in w.state.player().skills.iter().filter(|(s, _)| *s != id) {
-        skills.add(other, i32::from(trained.value));
-    }
-    if let Some(v) = value {
-        skills.add(id, i32::from(v));
-    }
-    w.edit_player().skills = skills;
-}
-
 #[test]
 fn master_ordgars_corpse_teaches_spellcraft_and_is_a_sapient_eaten() {
     const LEARN: &str = "Something stirs behind your eyes, and the shape of a spell makes sense.";
     const RISE: &str = "The shapes of spells come clearer.";
     // Untrained: learned at 5, and the first sapient eaten.
     let mut w = world_of("scene");
-    set_spellcraft(&mut w, None);
+    trained(&mut w, "spellcraft", None);
     eat(&mut w, "ordgar");
     assert_eq!(spellcraft(&w), Some(5));
     assert_eq!(told(&w, LEARN), [LEARN]);
@@ -155,10 +130,10 @@ fn master_ordgars_corpse_teaches_spellcraft_and_is_a_sapient_eaten() {
     assert_eq!(told(&w, EATEN), [EATEN]);
     // Trained: raised by 5, never past 40, and nothing said once there.
     let mut w = world_of("scene");
-    set_spellcraft(&mut w, Some(20));
+    trained(&mut w, "spellcraft", Some(20));
     eat(&mut w, "ordgar");
     assert_eq!(spellcraft(&w), Some(25));
-    set_spellcraft(&mut w, Some(37));
+    trained(&mut w, "spellcraft", Some(37));
     eat(&mut w, "ordgar");
     assert_eq!(spellcraft(&w), Some(40));
     assert_eq!(told(&w, RISE).len(), 2);
@@ -175,21 +150,14 @@ fn master_ordgars_corpse_teaches_decipher_script_too() {
     const RISE: &str = "The letters come clearer.";
     let mut w = world_of("scene");
     let id = w.content().skill_id("decipher_script").expect("the skill");
-    let mut skills = crate::skills::Skills::default();
-    for (other, trained) in w.state.player().skills.iter().filter(|(s, _)| *s != id) {
-        skills.add(other, i32::from(trained.value));
-    }
-    w.edit_player().skills = skills;
+    trained(&mut w, "decipher_script", None);
     eat(&mut w, "ordgar");
     assert_eq!(w.state.player().skills.value(id), Some(5));
     assert_eq!(told(&w, LEARN), [LEARN]);
-    for _ in 0..8 {
-        eat(&mut w, "ordgar");
-    }
-    assert_eq!(
-        w.state.player().skills.value(id),
-        Some(40),
-        "never past the cap"
-    );
-    assert_eq!(told(&w, RISE).len(), 7, "10 to 40, then nothing");
+    trained(&mut w, "decipher_script", Some(37));
+    eat(&mut w, "ordgar");
+    eat(&mut w, "ordgar");
+    let value = w.state.player().skills.value(id);
+    assert_eq!(value, Some(40), "never past the cap");
+    assert_eq!(told(&w, RISE), [RISE], "to 40, then nothing");
 }

@@ -3,13 +3,16 @@
 //! carries several), on content where every chance is 100 so a mark comes without a draw.
 
 use crate::action::AttackKind;
-use crate::combat::{Blow, Strike};
+use crate::combat::{Blow, Strike, roll_natural};
 use crate::content::HAUL_GRAMS;
 use crate::object::Stack;
 use crate::skills::Use;
 use crate::stats::{PerStat, Stat};
 use crate::temperature::Temperature;
-use crate::test_support::{Scene, here_mut, plain_marks, scene, times_said_part, trained};
+use crate::test_support::{
+    Scene, here_mut, object, plain_marks, rig, scene, times_said_part, trained, wear,
+};
+use crate::world::levels::ice::Footing;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -76,6 +79,12 @@ fn the_skills_uses_that_are_stat_uses_too_train_both_from_one_report() {
         (Use::Appraise, vec![Intelligence]),
         (Use::Forage, vec![Intelligence]),
         (Use::Kick, vec![Strength]),
+        (Use::Burdened, vec![Strength]),
+        (Use::Dodge, vec![Dexterity]),
+        (Use::Sneak, vec![Dexterity]),
+        (Use::SneakAttack, vec![Dexterity]),
+        (Use::Spot, vec![Willpower]),
+        (Use::Study, vec![Intelligence]),
     ] {
         let mut w = yard();
         assert!(w.trains(used), "{used:?}");
@@ -155,12 +164,9 @@ fn wading_deep_water_trains_strength_but_not_walking_its_ice() {
     let water = SURE.terrain_id("water").expect("water");
     let floor = SURE.terrain_id("floor").expect("floor");
     let got = earned(&mut w, |w| {
-        w.train_wade(water, crate::world::levels::ice::Footing::Plain);
-        w.train_wade(
-            water,
-            crate::world::levels::ice::Footing::Held { climb: false },
-        );
-        w.train_wade(floor, crate::world::levels::ice::Footing::Plain);
+        w.train_wade(water, Footing::Plain);
+        w.train_wade(water, Footing::Held { climb: false });
+        w.train_wade(floor, Footing::Plain);
     });
     assert_eq!(got, only(&[Stat::Strength], 1));
     // A step into the yard's pool, in the game.
@@ -173,9 +179,7 @@ fn swimming_deep_water_trains_no_wading() {
     // A stroke is Swim's to train (`swim.rs`), frozen over or not.
     let mut w = yard();
     let deep = SURE.terrain_id("deep_water").expect("deep water");
-    let got = earned(&mut w, |w| {
-        w.train_wade(deep, crate::world::levels::ice::Footing::Plain)
-    });
+    let got = earned(&mut w, |w| w.train_wade(deep, Footing::Plain));
     assert_eq!(got[Stat::Strength], 0);
 }
 
@@ -296,7 +300,64 @@ fn a_prayer_answered_trains_willpower() {
     let mut w = yard();
     run(&mut w, "move:S");
     let got = earned(&mut w, |w| run(w, "pray"));
-    assert!(got[Stat::Willpower] >= 1, "{:#?}", w.messages());
+    // The prayer's own, and that of a long action done to its end.
+    assert_eq!(got[Stat::Willpower], 2, "{:#?}", w.messages());
+}
+
+/// Deeds that train one stat, each done once on ground laid for them all.
+#[test]
+fn each_of_these_deeds_trains_its_stat() {
+    type Deed<'a> = (&'a str, Stat, &'a dyn Fn(&mut World));
+    const PIT: Pos = Pos::new(2, 2);
+    const WATER: Pos = Pos::new(4, 1);
+    let ground = scene("#######\n#E@g~.#\n#.^...#\n#######")
+        .legend('E', "terrain = \"packed_earth\"")
+        .legend('g', "creature = \"gardener\"")
+        .legend('~', "terrain = \"water\"")
+        .legend('^', "trap = \"pit\"")
+        .sure_stat_marks()
+        .still()
+        .world();
+    let treads = |w: &mut World, footing| {
+        let (me, at) = (w.state.player, w.player_pos());
+        w.after_tread(me, (at, WATER), footing, &mut Vec::new());
+    };
+    let deeds: [Deed; 7] = [
+        ("a wall dug", Stat::Strength, &|w| {
+            w.learn_mining();
+            let tool = Stack::one(object(w, "pick_axe"));
+            wear(w, w.state.player, tool);
+            run(w, "dig:W");
+        }),
+        ("a pit climbed out of", Stat::Dexterity, &|w| {
+            w.spring_trap(PIT, w.state.player, &mut Vec::new());
+        }),
+        ("ice climbed onto", Stat::Dexterity, &|w| {
+            treads(w, Footing::Held { climb: true });
+        }),
+        ("a plunge", Stat::Toughness, &|w| {
+            treads(w, Footing::Broke { plunge: true });
+        }),
+        ("a hidden trap found", Stat::Intelligence, &|w| {
+            rig(w, "search/active/2,2", |r| roll_natural(r) == 24);
+            let found = w.counts.found;
+            run(w, "search");
+            assert_eq!(w.counts.found, found + 1);
+        }),
+        ("a first kill of its kind", Stat::Intelligence, &|w| {
+            let kobold = w.content().creature_id("kobold").expect("kobolds");
+            w.earn_kill(kobold);
+            w.earn_kill(kobold);
+        }),
+        ("a place swapped", Stat::Presence, &|w| run(w, "move:E")),
+    ];
+    for (what, stat, deed) in deeds {
+        let mut w = ground.clone();
+        let got = earned(&mut w, deed);
+        // Each turn of digging is a use of its own.
+        let once = got[stat] == 1 || (what == "a wall dug" && got[stat] > 1);
+        assert!(once, "{what}: {got:?} {:#?}", w.messages());
+    }
 }
 
 #[test]

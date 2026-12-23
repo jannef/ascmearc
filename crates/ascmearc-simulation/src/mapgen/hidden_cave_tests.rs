@@ -56,8 +56,8 @@ fn reached(content: &Content, level: &LevelTemplate) -> Grid<bool> {
         .reached(level.player_start.expect("a start"))
 }
 
-/// Checks every rule of a floor's hidden caves (the module docs); returns how many it has.
-fn check(content: &Content, level: &LevelTemplate) -> usize {
+/// Checks every rule of a floor's hidden caves (the module docs).
+fn check(content: &Content, level: &LevelTemplate) {
     assert!(connect::validate(level, content).is_ok(), "{}", level.id);
     let caves = caves(content, level);
     let reach = reached(content, level);
@@ -97,6 +97,7 @@ fn check(content: &Content, level: &LevelTemplate) -> usize {
                 );
             }
         }
+        assert!(!ore(level, breach), "{}: ore in the breach", level.id);
         // Broken, the breach lets the player in to every cell.
         let mut broken = level.clone();
         broken.terrain[breach] = broken.floor.expect("a floor");
@@ -127,7 +128,6 @@ fn check(content: &Content, level: &LevelTemplate) -> usize {
         assert!(!level.stairs.iter().any(|s| room.contains(s.pos)));
         assert!(!level.traps.keys().any(|p| room.contains(*p)));
     }
-    caves.len()
 }
 
 /// (Every rule of them on every such floor: `every_floor_with_hidden_caves_keeps_their_rules`.)
@@ -180,16 +180,6 @@ fn the_floor_is_its_own_self_without_them() {
 /// Whether ore lies on `p` of `level`.
 fn ore(level: &LevelTemplate, p: Pos) -> bool {
     HOLLOW.mining().vein_of(level.terrain[p]).is_some()
-}
-
-#[test]
-fn the_breach_never_holds_ore() {
-    let (_, level) = rig_level(&HOLLOW, ("showcase", "fixture_hollow:1"), None, |_, l| {
-        !caves(&HOLLOW, l).is_empty()
-    });
-    for room in caves(&HOLLOW, &level) {
-        assert!(!ore(&level, room.breach.expect("a breach")));
-    }
 }
 
 /// Where a wall beside the breach faces the main cave (`vein.rs`'s `lead`: the starts of the
@@ -291,15 +281,10 @@ fn hidden_cave_snapshot() {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(16))]
 
-    /// Every floor with hidden caves keeps their rules and is the same when made twice.
+    /// Every floor with hidden caves keeps their rules.
     #[test]
     fn every_floor_with_hidden_caves_keeps_their_rules(seed: u64, depth in 1u32..=3) {
         let id = format!("fixture_hollow:{depth}");
-        let level = floor(&HOLLOW, &id, seed);
-        check(&HOLLOW, &level);
-        prop_assert_eq!(
-            describe_in(&HOLLOW, &level),
-            describe_in(&HOLLOW, &floor(&HOLLOW, &id, seed))
-        );
+        check(&HOLLOW, &floor(&HOLLOW, &id, seed));
     }
 }

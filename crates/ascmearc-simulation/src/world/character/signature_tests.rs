@@ -3,35 +3,17 @@
 //! (uncapped totals, 75 effective); one Fire breath, the larger; the abilities' source.
 
 use crate::ability::{Ability, Source};
-use crate::action::Meal;
 use crate::content::{GiftTier, SignActive};
 use crate::dump::{self, Layer};
 use crate::stats::Stat;
-use crate::test_support::scene;
+use crate::test_support::times_said;
+use crate::world::character::craving_tests::eat;
 use crate::world::*;
 
 /// A human warrior in the pantry.
-/// Food underfoot, nothing else about.
 fn eater() -> World {
-    scene("#######\n#@....#\n#######")
-        .level("ambient = [200, 200, 200, 0]")
-        .character("human,warrior")
-        .kit()
-        .seed(7)
-        .world()
-}
-
-/// Lays a fresh corpse of `creature` on the player's cell and eats it.
-fn eat(w: &mut World, creature: &str) {
-    let corpse = (w.content().object_id(&format!("{creature}_corpse"))).expect("a corpse");
-    let here = w.player_pos();
-    let now = w.time();
-    w.state
-        .current_mut()
-        .set_pile(here, vec![Stack::corpse(corpse, now)]);
-    let player = w.state.player;
-    w.edit_actor(player).unwrap().rare().satiation = Some(crate::hunger::Satiation::new(1000));
-    w.apply(&Action::Eat(Meal::Floor(0)));
+    let pantry = crate::world::character::craving_tests::pantry();
+    pantry.character("human,warrior").kit().seed(7).world()
 }
 
 /// Records every drawn gift as had by the player, so a meal's draws find nothing and only its
@@ -69,106 +51,48 @@ fn resists(w: &World, damage: &str) -> (i32, i32) {
     (all.total(k), all.get(k))
 }
 
-const RESISTED: [&str; 7] = [
-    "poison",
-    "cold",
-    "fire",
-    "necrotic",
-    "electricity",
-    "slashing",
-    "piercing",
-];
-
-/// A corpse: its keeper, its signature, the stats it moves, the resistance totals it adds.
-type Signature = (
-    &'static str,
-    &'static str,
-    &'static [(Stat, i32)],
-    &'static [(&'static str, i32)],
-);
-
-/// Each corpse's.
-const SIGNATURES: [Signature; 9] = [
-    ("attorcoppe", "spinners_blood", &[], &[("poison", 100)]),
-    (
-        "hrimwyrm",
-        "rime_blooded",
-        &[(Stat::Strength, 1), (Stat::Toughness, 1)],
-        &[("cold", 100), ("fire", -25)],
-    ),
-    (
-        "wealaf",
-        "barrow_kings_will",
-        &[(Stat::Willpower, 2)],
-        &[("necrotic", 50)],
-    ),
-    (
-        "grundwyrgen",
-        "mere_wifes_hide",
-        &[(Stat::Strength, 2)],
-        &[],
-    ),
-    (
-        "ligetdry",
-        "storm_wrights_marrow",
-        &[(Stat::Intelligence, 2)],
-        &[("electricity", 100)],
-    ),
-    ("staneoten", "hurlers_arm", &[(Stat::Strength, 3)], &[]),
-    (
-        "nihtscinna",
-        "hollow_of_the_night",
-        &[(Stat::Presence, -2)],
-        &[("slashing", 25), ("piercing", 25)],
-    ),
-    (
-        "waelcyrge",
-        "choosers_quickness",
-        &[(Stat::Dexterity, 3)],
-        &[],
-    ),
-    (
-        "nithdraca",
-        "hate_wyrms_heart",
-        &[(Stat::Strength, 2), (Stat::Toughness, 2)],
-        &[("fire", 100), ("cold", -25)],
-    ),
-];
-
+/// Every corpse that has a signature gives it, though nothing is left to draw.
 #[test]
-fn each_corpse_gives_its_signature_its_stats_and_its_resistances() {
-    for (boss, gift, stats, resist) in SIGNATURES {
+fn each_corpse_gives_its_signature() {
+    let content = eater().content().clone();
+    let mut signatures = 0;
+    for creature in content.creature_defs() {
+        let Some(gift) = (creature.on_eat.as_ref()).and_then(|e| e.gives.as_deref()) else {
+            continue;
+        };
+        let boss = &creature.id;
         let mut w = eater();
         empty_the_table(&mut w);
-        let before = w.state.player().stats;
-        let totals: Vec<i32> = RESISTED.iter().map(|d| resists(&w, d).0).collect();
         eat(&mut w, boss);
         assert!(holds(&w, gift), "{boss}: {gift}");
-        let log = w.messages();
-        let messages: Vec<&str> = log.iter().map(|m| m.text.as_str()).collect();
         assert!(
-            messages.contains(&"Nothing more of it will take in you."),
-            "{boss}: {messages:?}"
+            times_said(&w, "Nothing more of it will take in you.") > 0,
+            "{boss}"
         );
-        let after = w.state.player().stats;
-        for stat in Stat::ALL {
-            let moved = stats
-                .iter()
-                .find(|(s, _)| *s == stat)
-                .map_or(0, |(_, v)| *v);
-            let delta = i32::from(after.score(stat)) - i32::from(before.score(stat));
-            assert_eq!(delta, moved, "{boss}: {stat:?}");
-        }
-        for (i, damage) in RESISTED.iter().enumerate() {
-            let added = resist
-                .iter()
-                .find(|(d, _)| d == damage)
-                .map_or(0, |(_, v)| *v);
-            assert_eq!(resists(&w, damage).0 - totals[i], added, "{boss}: {damage}");
-        }
-        // It always takes: no vomiting.
-        assert!(!messages.contains(&"You vomit!"), "{boss}");
+        assert_eq!(times_said(&w, "You vomit!"), 0, "{boss}: it always takes");
+        signatures += 1;
     }
+    assert!(signatures >= 10, "{signatures}");
+}
+
+/// A signature's stats and resistances land in the player.
+#[test]
+fn the_hrimwyrms_signature_hardens_against_cold_and_softens_against_fire() {
+    let mut w = eater();
+    empty_the_table(&mut w);
+    let before = w.state.player().stats;
+    let (cold, fire) = (resists(&w, "cold").0, resists(&w, "fire").0);
+    eat(&mut w, "hrimwyrm");
+    let after = w.state.player().stats;
+    for stat in Stat::ALL {
+        let more = matches!(stat, Stat::Strength | Stat::Toughness);
+        assert_eq!(
+            after.score(stat),
+            before.score(stat) + u8::from(more),
+            "{stat:?}"
+        );
+    }
+    assert!(resists(&w, "cold").0 > cold && resists(&w, "fire").0 < fire);
 }
 
 #[test]

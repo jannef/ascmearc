@@ -5,7 +5,7 @@
 
 use crate::content::SealStone;
 use crate::geom::{Dir, Pos};
-use crate::test_support::{here_mut, last_text, run, times_said, world};
+use crate::test_support::{here_mut, last_text, replays_and_saves, run, times_said, world};
 use crate::world::*;
 
 const CELL_FLOOR: &str = "depths:6";
@@ -120,15 +120,8 @@ fn the_strike_is_saved() {
 }
 
 #[test]
-fn a_run_over_the_pair_plays_the_same() {
-    let play = || {
-        let mut w = world("far_seal");
-        run(
-            &mut w,
-            &format!("wait {STRIKE_HERE} travel:{CELL_FLOOR} wait"),
-        );
-        assert_eq!(at(&w, CELL_FLOOR, gate(&w)), "seal_gate_open");
-        w.state_hash()
-    };
-    assert_eq!(play(), play());
+fn a_run_over_the_pair_replays_and_saves() {
+    let actions = format!("wait {STRIKE_HERE} travel:{CELL_FLOOR} wait");
+    let (w, _) = replays_and_saves(world("far_seal"), &actions);
+    assert_eq!(at(&w, CELL_FLOOR, gate(&w)), "seal_gate_open");
 }

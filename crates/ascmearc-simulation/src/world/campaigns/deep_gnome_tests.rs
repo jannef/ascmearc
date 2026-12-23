@@ -2,7 +2,7 @@
 //! a hand-made level (`bottom`), whose `<` leads back up onto that floor's `>`; the town's people
 //! are peaceful, and its keepers and unique characters are deep gnomes.
 
-use crate::test_support::{builtin, run as step};
+use crate::test_support::{builtin, run as step, stand_and_look};
 use crate::world::*;
 
 #[test]
@@ -15,8 +15,7 @@ fn the_deepest_floor_leads_down_to_the_town_and_back() {
         .cloned()
         .expect("a way down");
     assert_eq!(down.to.as_deref(), Some("gimmwic"));
-    let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("the player").pos = down.pos;
+    stand_and_look(&mut w, down.pos);
     // The levels the first arrivals' XP gave are taken first.
     step(&mut w, "levelup:auto descend");
     assert_eq!(w.perception().level_id(), "gimmwic");

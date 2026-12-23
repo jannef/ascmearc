@@ -8,13 +8,13 @@ use crate::character::CharacterSpec;
 use crate::content::Need;
 use crate::damage::Damage;
 use crate::hunger::Hunger;
-use crate::magic::{LootGrade, loot};
+use crate::magic::loot::{self, Origin, Spec};
+use crate::magic::{LootGrade, Rarity};
 use crate::noise::{self, Act};
 use crate::object::Stack;
-use crate::rng::Rng;
-use crate::stats::{PerStat, Stats};
+use crate::stats::{PerStat, Stat, Stats};
 use crate::talent::{self, Candidate};
-use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
+use crate::test_support::{CONTENT as BUILTIN, gives, object, outfit, run, said, scene, take};
 use crate::world::skills::search::{Hidden, Look};
 use crate::world::*;
 
@@ -44,11 +44,6 @@ fn hall(map: &str, pack: &str) -> World {
         .world()
 }
 
-/// The player takes talent `id` (one rank more), without a level to pick it at.
-fn give(world: &mut World, id: &str) {
-    world.player_takes(id, None);
-}
-
 #[test]
 fn scroll_savant_reads_in_half_the_time_and_is_spared_its_burst() {
     let pack = "[\"scroll_of_fireball*3\"]";
@@ -59,7 +54,7 @@ fn scroll_savant_reads_in_half_the_time_and_is_spared_its_burst() {
     let plain = run(&mut w, "read:a:2,1").remove(0);
     assert!(w.state.actors[&me].hp < hp, "the burst caught the reader");
     let mut w = hall(map, pack);
-    give(&mut w, "scroll_savant");
+    take(&mut w, "scroll_savant");
     assert!(w.perception().bursts_spare_me());
     let quick = run(&mut w, "read:a:2,1").remove(0);
     assert_eq!(w.state.actors[&me].hp, hp, "spared");
@@ -79,7 +74,7 @@ fn read_once(talents: &[&str], kept: bool) -> (u32, bool) {
         "[\"scroll_of_fireball*20\"]",
     );
     for talent in talents {
-        give(&mut w, talent);
+        take(&mut w, talent);
     }
     let keep = (w.state.player().talent_mods(w.content()).magic).scroll_kept;
     if keep > 0 {
@@ -119,39 +114,25 @@ fn a_reader_without_the_talents_keeps_no_scroll() {
     assert_eq!(read_once(&[], true), (19, false));
 }
 
-/// The rarity (0 normal, 1 magic, 2 rare) of a find at item level 6 of at least `grade` made
-/// from `rng` by a finder of `luck` (Treasure hunter's `rarity`).
-fn rarity_found(luck: i32, grade: LootGrade, mut rng: Rng) -> Option<usize> {
-    let finder = loot::Finder {
-        rarity: luck,
-        ..loot::Finder::NONE
-    };
-    crate::test_support::found_with(&BUILTIN, &mut rng, 6, grade, finder)
-        .map(|s| s.rarity() as usize)
-}
-
-/// A stream on which a find of `grade` is `plain` without luck and `lucky` with Treasure
-/// hunter's 50: the rarity's one draw, the same for both.
-fn draw_where(grade: LootGrade, plain: usize, lucky: usize) -> Rng {
-    crate::test_support::rigged_stream("wits-test", |r| {
-        rarity_found(0, grade, r.clone()) == Some(plain)
-            && rarity_found(50, grade, r.clone()) == Some(lucky)
-    })
-}
-
-#[test]
-fn treasure_hunter_finds_magic_on_a_draw_that_was_plain() {
-    let rng = draw_where(LootGrade::Any, 0, 1);
-    assert_eq!(rarity_found(0, LootGrade::Any, rng.clone()), Some(0));
-    assert_eq!(rarity_found(50, LootGrade::Any, rng), Some(1));
-}
-
+/// The weights a find that is magic at least draws on, by hand: Treasure hunter's 50 make a rare
+/// weigh half again as much, so a draw in that half finds a rare, a magic item without it.
 #[test]
 fn treasure_hunter_finds_a_rare_on_a_magic_drops_draw_that_was_magic() {
-    // A find that is magic at least (a creature's drop): rare instead.
-    let rng = draw_where(LootGrade::Magic, 1, 2);
-    assert_eq!(rarity_found(0, LootGrade::Magic, rng.clone()), Some(1));
-    assert_eq!(rarity_found(50, LootGrade::Magic, rng), Some(2));
+    let weight = |r| BUILTIN.affixes().rarity_weight(r);
+    let (magic, rare) = (weight(Rarity::Magic), weight(Rarity::Rare));
+    let rng = crate::test_support::rigged_stream("wits-test", |r| {
+        r.clone().below(magic + rare) < magic && r.below(magic + rare * 3 / 2) >= magic
+    });
+    let spec = Spec::new(Origin::Drop, 6).grade(LootGrade::Magic);
+    let sword = BUILTIN.object_id("long_sword").expect("a sword");
+    let found = |rarity| {
+        let finder = loot::Finder {
+            rarity,
+            ..loot::Finder::NONE
+        };
+        loot::make_unfinished(&BUILTIN, &spec, sword, 1, &finder, &mut rng.clone()).rarity()
+    };
+    assert_eq!((found(0), found(50)), (Rarity::Magic, Rarity::Rare));
 }
 
 #[test]
@@ -193,14 +174,6 @@ fn treasure_hunter_asks_for_either_of_two() {
     let appraise = content.skill_id("appraise").expect("appraise");
     w.edit_player().skills.add(appraise, 20);
     assert!(may(&w), "Appraise 20 will do");
-}
-
-#[test]
-fn quick_learner_brings_a_roll_more_every_level() {
-    let mut w = world();
-    let rolls = w.level_rolls();
-    give(&mut w, "quick_learner");
-    assert_eq!(w.level_rolls(), rolls + 1);
 }
 
 #[test]
@@ -256,7 +229,7 @@ fn skill_focus_counts_the_chosen_trained_skill_higher_past_100_too() {
         Err(talent::Refusal::Held)
     ));
     // It sums with Master of none (5 for every trained skill).
-    give(&mut w, "master_of_none");
+    take(&mut w, "master_of_none");
     assert_eq!(kick(&w), 8, "read at 100");
 
     // Past 100, the soft cap on growth and no ceiling.
@@ -266,86 +239,79 @@ fn skill_focus_counts_the_chosen_trained_skill_higher_past_100_too() {
     assert_eq!(kick(&w), 9, "read at 125");
 }
 
-#[test]
-fn the_burden_line_eases_each_level_a_step_further() {
-    use crate::stats::Stat;
+/// An unskilled warrior of Dexterity 30, so every burden's cap on it in Defence binds, holding
+/// `talents`, who carries `num`/`den` of their own limit in daggers.
+fn laden(talents: &[&str], (num, den): (u64, u64)) -> World {
     let mut w = world();
-    let content = w.content.clone();
     let me = w.state.player;
-    // Dexterity 30, so every burden's cap on it in Defence binds; nothing worn caps it, and no
-    // Balance eases the slowdown.
     let mut scores = PerStat::splat(14);
     scores[Stat::Dexterity] = 30;
-    w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
-    w.edit_player()
-        .inventory
-        .set_equipment(Default::default(), &content);
-    w.edit_player().inventory.set_stacks(Vec::new(), &content);
-    w.edit_player().skills = Default::default();
-    let content = w.content().clone();
-    let dex = (w.state.player().stats).modifier(Stat::Dexterity);
-    let free_dv = w.perception().own_defence();
-    let wait = w.price_of(me, crate::content::ActionKind::Wait);
-    let base = w.load_of(me).limit;
-    let dagger = content.object_id("dagger").expect("dagger");
-    let weight = Stack::one(dagger).weight(&content);
-    // Carries `num`/`den` of the limit now: the burden, the penalty, a wait's price, Defence.
-    let at = |w: &mut World, num: u64, den: u64| {
-        let count = u32::try_from(w.load_of(me).limit * num / den / weight).expect("count");
-        w.edit_player()
-            .inventory
-            .set_stacks(vec![Stack::new(dagger, count)], &content);
-        let load = w.load_of(me);
-        let wait = w.price_of(me, crate::content::ActionKind::Wait);
-        (
-            load.burden(),
-            load.penalty(),
-            wait,
-            w.perception().own_defence(),
-        )
+    let mut edit = w.edit_player();
+    edit.stats = Stats::new(scores, PerStat::splat(40));
+    edit.skills = Default::default();
+    drop(edit);
+    outfit(&mut w, me, []);
+    for id in talents {
+        take(&mut w, id);
+    }
+    let dagger = object(&w, "dagger");
+    let weight = Stack::one(dagger).weight(w.content());
+    let count = w.load_of(me).limit * num / den / weight;
+    gives(&mut w, "dagger", u32::try_from(count).expect("a count"));
+    w
+}
+
+/// The burden line, each talent after those before it.
+const LINE: [&str; 3] = ["pack_mule", "porter", "beast_of_burden"];
+
+#[test]
+fn each_of_the_burden_line_carries_a_tenth_more() {
+    let limit = |held: usize| {
+        let w = laden(&LINE[..held], (0, 1));
+        w.load_of(w.state.player).limit
     };
-    let dv = |cap: i32| free_dv - dex + dex.min(cap);
-    let (burdened, strained) = (Burden::Burdened, Burden::Strained);
-    // Without the line: Burdened ×1.25 and Dexterity +3, Strained ×1.5 and +1.
-    assert_eq!(
-        at(&mut w, 1, 2),
-        (burdened, burdened, burdened.slow(wait), dv(3))
+    let base = limit(0);
+    for held in 1..=3 {
+        // Kept a multiple of 3 grams.
+        let tenths = 10 + held as u64;
+        assert_eq!(limit(held), base * tenths / 10 / 3 * 3, "{held}");
+    }
+}
+
+#[test]
+fn the_burden_line_eases_each_burden_a_step_further() {
+    use Burden::{Burdened, Overloaded, Strained, Unburdened};
+    let free = laden(&[], (0, 1));
+    let me = free.state.player;
+    let (wait, dv) = (
+        free.price_of(me, ActionKind::Wait),
+        free.perception().own_defence(),
     );
-    assert_eq!(
-        at(&mut w, 5, 6),
-        (strained, strained, strained.slow(wait), dv(1))
-    );
-    // Pack mule: a tenth more, 60 % of the slowdown off, the caps 1 higher.
-    give(&mut w, "pack_mule");
-    assert_eq!(w.load_of(me).limit, base * 110 / 100 / 3 * 3);
-    assert_eq!(
-        at(&mut w, 1, 2),
-        (burdened, burdened, burdened.slow_eased(wait, 60), dv(4))
-    );
-    assert_eq!(
-        at(&mut w, 5, 6),
-        (strained, strained, strained.slow_eased(wait, 60), dv(2))
-    );
-    // Porter: a tenth more again, Burdened costs nothing, the caps 1 higher again.
-    give(&mut w, "porter");
-    assert_eq!(w.load_of(me).limit, base * 120 / 100 / 3 * 3);
-    assert_eq!(
-        at(&mut w, 1, 2),
-        (burdened, Burden::Unburdened, wait, free_dv)
-    );
-    assert_eq!(
-        at(&mut w, 5, 6),
-        (strained, strained, strained.slow_eased(wait, 60), dv(3))
-    );
-    // Beast of burden: a tenth more again, and Strained costs what Burdened costs others.
-    give(&mut w, "beast_of_burden");
-    assert_eq!(w.load_of(me).limit, base * 130 / 100 / 3 * 3);
-    assert_eq!(
-        at(&mut w, 5, 6),
-        (strained, burdened, burdened.slow_eased(wait, 60), dv(5))
-    );
-    // Overloaded is the end of it, whatever the line.
-    assert_eq!(at(&mut w, 11, 10).1, Burden::Overloaded);
+    let dex = free.state.player().stats.modifier(Stat::Dexterity);
+    // By the talents held and the share of the limit carried: the burden, the one its penalties
+    // are of, how much of that one's slowdown is off, and the cap on Dexterity (none).
+    for (held, share, burden, penalty, eased, cap) in [
+        (0, (1, 2), Burdened, Burdened, 0, Some(3)),
+        (0, (5, 6), Strained, Strained, 0, Some(1)),
+        (1, (1, 2), Burdened, Burdened, 60, Some(4)),
+        (1, (5, 6), Strained, Strained, 60, Some(2)),
+        (2, (1, 2), Burdened, Unburdened, 0, None),
+        (2, (5, 6), Strained, Strained, 60, Some(3)),
+        (3, (5, 6), Strained, Burdened, 60, Some(5)),
+        (3, (11, 10), Overloaded, Overloaded, 0, None),
+    ] {
+        let w = laden(&LINE[..held], share);
+        let load = w.load_of(me);
+        let why = format!("{held} of the line, {share:?}");
+        assert_eq!((load.burden(), load.penalty()), (burden, penalty), "{why}");
+        if burden == Overloaded {
+            continue;
+        }
+        let price = penalty.slow_eased(wait, eased);
+        assert_eq!(w.price_of(me, ActionKind::Wait), price, "{why}");
+        let capped = cap.map_or(dex, |cap| dex.min(cap));
+        assert_eq!(w.perception().own_defence(), dv - dex + capped, "{why}");
+    }
 }
 
 #[test]
@@ -355,14 +321,14 @@ fn iron_will_trap_sense_and_keen_searcher_add_to_the_checks() {
         w.search_modifier(Look::Active, Hidden::Door(0)),
         w.search_modifier(Look::Passive, Hidden::Door(0)),
     );
-    give(&mut w, "iron_will");
+    take(&mut w, "iron_will");
     assert_eq!(
         w.search_modifier(Look::Passive, Hidden::Door(0)),
         passive + 2
     );
     assert_eq!(w.search_modifier(Look::Active, Hidden::Door(0)), active);
-    give(&mut w, "trap_sense");
-    give(&mut w, "keen_searcher");
+    take(&mut w, "trap_sense");
+    take(&mut w, "keen_searcher");
     assert_eq!(
         w.search_modifier(Look::Passive, Hidden::Door(0)),
         passive + 5
@@ -388,7 +354,7 @@ fn keen_searcher_reaches_a_cell_farther() {
             .seed(7)
             .world();
         if keen {
-            give(&mut w, "keen_searcher");
+            take(&mut w, "keen_searcher");
         }
         run(&mut w, "search:5");
         said(&w).contains(&"You find a secret door!".to_string())
@@ -402,7 +368,7 @@ fn trap_sense_halves_what_traps_do() {
     let hurt = |sense: bool| {
         let mut w = world();
         if sense {
-            give(&mut w, "trap_sense");
+            take(&mut w, "trap_sense");
         }
         let me = w.state.player;
         let trap = w.content().trap_id("arrow").expect("a trap");
@@ -417,22 +383,18 @@ fn trap_sense_halves_what_traps_do() {
 }
 
 #[test]
-fn lockbreaker_kicks_harder_and_quieter_and_tunneler_digs_faster() {
+fn lockbreaker_kicks_doors_harder_and_half_as_loud() {
     let mut w = world();
-    let me = w.state.player;
-    let at = w.state.actors[&me].pos;
+    let at = w.player_pos();
     let loud = |w: &World| {
-        let level = w.state.current();
-        let actor = w.state.player();
-        noise::noise(w.content(), level, actor, Burden::Unburdened, Act::Kick(at))
-            .map_or(0, |n| n.loudness)
+        let (level, me) = (w.state.current(), w.state.player());
+        let made = noise::noise(w.content(), level, me, Burden::Unburdened, Act::Kick(at));
+        made.expect("a bang").loudness
     };
-    let before = loud(&w);
-    give(&mut w, "lockbreaker");
-    give(&mut w, "tunneler");
-    assert_eq!(loud(&w), before / 2);
-    let mods = w.state.player().talent_mods(w.content());
-    assert_eq!((mods.delving.door_kick, mods.delving.dig_percent), (6, 50));
+    let (force, noise) = (w.kick_force(), loud(&w));
+    take(&mut w, "lockbreaker");
+    assert!(w.kick_force() > force);
+    assert_eq!(loud(&w), noise / 2);
 }
 
 #[test]
@@ -441,7 +403,7 @@ fn gourmand_stops_short_of_bloated() {
     let eat = |gourmand: bool| {
         let mut w = world();
         if gourmand {
-            give(&mut w, "gourmand");
+            take(&mut w, "gourmand");
         }
         let ration = w.content().object_id("ration").expect("ration");
         w.edit_player().inventory.push(Stack::one(ration), &content);

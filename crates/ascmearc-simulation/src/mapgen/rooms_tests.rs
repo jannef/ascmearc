@@ -195,3 +195,37 @@ fn a_corridor_that_would_run_beside_another_joins_it() {
     let doors: Vec<usize> = rooms.iter().map(|r| r.doors.len()).collect();
     assert_eq!(doors, [1, 1, 1]);
 }
+
+/// A ring of corridor with the `<` in its corner, a locked door off its far side, and the key a
+/// third of the longest walk from it. Whole, the floor keeps both; with the ring cut beside the `<`
+/// that walk is twice as long, and the floor gives up its key and its lock.
+#[test]
+fn a_key_brought_too_near_its_door_goes_with_the_lock() {
+    for cut in [false, true] {
+        let mut canvas = canvas();
+        let (floor, door) = (canvas.pal.floor, Pos::new(5, 4));
+        let ring = |p: &Pos| {
+            (1..=19).contains(&p.x)
+                && (1..=3).contains(&p.y)
+                && !((2..=18).contains(&p.x) && p.y == 2)
+        };
+        for p in canvas.cells().filter(ring).collect::<Vec<_>>() {
+            canvas.set(p, floor);
+        }
+        if cut {
+            canvas.set(Pos::new(1, 2), canvas.pal.wall);
+        }
+        canvas.set(door, canvas.pal.door_closed);
+        canvas.up = Some(Pos::new(1, 1));
+        let (key, at) = (
+            CONTENT.object_id("rusty_key").expect("a key"),
+            Pos::new(13, 3),
+        );
+        canvas.objects.insert(at, vec![Stack::one(key)]);
+        canvas.locks.insert(door, Lock::new(None));
+        let doors = vec![door];
+        keep_key_far(&mut canvas, Locked { key, at, doors });
+        let left = (canvas.objects.contains_key(&at), canvas.locks.len());
+        assert_eq!(left, if cut { (false, 0) } else { (true, 1) });
+    }
+}

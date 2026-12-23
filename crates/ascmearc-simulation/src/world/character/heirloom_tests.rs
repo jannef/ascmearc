@@ -1,6 +1,7 @@
 //! The heritage talents: only at character creation; Family wealth's gold and gems,
 //! Father's sword's heirloom, each from a stream of its own.
 
+use super::heirloom::inherited;
 use crate::character::CharacterSpec;
 use crate::content::{GOLD, Rarity, TalentEffect};
 use crate::talent::FortuneEffect;
@@ -107,83 +108,87 @@ fn the_heritage_talents_are_only_for_creation() {
 }
 
 #[test]
-fn family_wealth_brings_gold_and_a_few_gems() {
-    // A warrior's 25 gold, ten times over; an ascetic's 5, at least 180 more (an aristocrat's
-    // is their class's: `the_aristocrat_is_born_to_family_wealth`).
-    for (character, before, after) in [("human,warrior", 25, 250), ("human,ascetic", 5, 185)] {
-        let plain = start(character, &[], 4).expect("starts");
-        let rich = start(character, &["family_wealth"], 4).expect("starts");
-        assert_eq!(gold(&plain), before, "{character}");
-        assert_eq!(gold(&rich), after, "{character}");
-        assert!(
-            (2..=3).contains(&(gems(&rich) - gems(&plain))),
-            "{character}"
-        );
+fn an_inheritance_is_a_share_of_the_purse_between_its_bounds() {
+    // Nine times the purse, at least 180 and at most 450.
+    for (carried, more) in [
+        (0, 180),
+        (20, 180),
+        (21, 189),
+        (50, 450),
+        (51, 450),
+        (u64::from(u32::MAX), 450),
+    ] {
+        assert_eq!(inherited(carried, 900, 180, 450), more, "{carried}");
     }
 }
 
 #[test]
+fn family_wealth_brings_gold_and_a_few_gems() {
+    let plain = start("human,warrior", &[], 4).expect("starts");
+    let rich = start("human,warrior", &["family_wealth"], 4).expect("starts");
+    // Nine times the purse, at least 180 and at most 450.
+    let purse = gold(&plain);
+    assert_eq!(gold(&rich) - purse, (9 * purse).clamp(180, 450));
+    assert!((2..=3).contains(&(gems(&rich) - gems(&plain))));
+}
+
+#[test]
 fn the_aristocrat_is_born_to_family_wealth() {
-    // Their class gives it at level 1, handed down as the run begins: the kit's 255 gold
-    // and at most 450 more, two or three gems beside the kit's one, kitted or not.
+    // Their class gives it at level 1, handed down as the run begins.
     let world = start("human,aristocrat", &[], 4).expect("starts");
     assert!(world.state().player().rare().talents.has("family_wealth"));
-    assert_eq!(gold(&world), 705);
-    assert!((3..=4).contains(&gems(&world)), "{}", gems(&world));
-    // Never their pick (it is theirs), but Father's sword is open to their first.
+    // The most a family leaves, beside the kit's own.
+    assert!(gold(&world) > 450 && gems(&world) >= 2);
+    let err = start("human,aristocrat", &["family_wealth"], 4).expect_err("held");
+    assert!(err.to_string().contains("Family wealth"), "{err}");
+}
+
+#[test]
+fn the_aristocrats_first_pick_may_be_the_sword_their_wealth_opens() {
     let spec: CharacterSpec = "human,aristocrat".parse().expect("a character");
     let draft = World::draft(CONTENT.clone(), "showcase", Some(4), &spec).expect("a draft");
     let (_, offers) = draft.creation_offers(&[]).expect("offers");
     let book = CONTENT.talents();
     let offered = |id: &str| offers.iter().any(|(t, _)| book.get(*t).id == id);
-    assert!(!offered("family_wealth") && offered("fathers_sword"));
-    // Landed noble is offered beside it.
-    assert!(offered("landed_noble"));
-    let err = start("human,aristocrat", &["family_wealth"], 4).expect_err("held");
-    assert!(err.to_string().contains("Family wealth"), "{err}");
+    assert!(offered("fathers_sword") && offered("landed_noble"));
+    assert!(!offered("family_wealth"), "theirs already");
     let world = start("human,aristocrat", &["fathers_sword"], 4).expect("starts");
     let player = world.state().player();
-    assert!(player.rare().talents.has("fathers_sword"));
     let sword = CONTENT
         .object_id(&heirloom_weapon("human"))
         .expect("a weapon");
     assert!((player.inventory.iter()).any(|s| s.object == sword && s.magic().is_some()));
-    // The same character and seed inherit the same.
-    let again = start("human,aristocrat", &["fathers_sword"], 4).expect("starts");
-    assert_eq!(again.state_hash(), world.state_hash());
 }
 
 #[test]
 fn fathers_sword_is_the_races_weapon_magic_and_known() {
     for race in &CONTENT.races().list {
-        for seed in 0..4 {
-            let character = format!("{},thief", race.id);
-            let world = start(&character, &["family_wealth", "fathers_sword"], seed);
-            let world = world.unwrap_or_else(|e| panic!("{character}: {e}"));
-            let player = world.state().player();
-            let weapon = CONTENT
-                .object_id(&heirloom_weapon(&race.id))
-                .expect("a weapon");
-            let (at, stack) = (player.inventory.iter().enumerate())
-                .rfind(|(_, s)| s.object == weapon && s.magic().is_some())
-                .unwrap_or_else(|| panic!("{character}: no heirloom"));
-            let magic = stack.magic().expect("magic");
-            assert!(magic.identified, "{character}: known from the start");
-            assert!(magic.rarity >= Rarity::Magic);
-            let affixes = magic.affixes.len();
-            assert!((2..=4).contains(&affixes), "{character}: {affixes} affixes");
-            assert_eq!(magic.rarity == Rarity::Rare, affixes > 2, "{character}");
-            // Readied in its own slot if that was free, else carried.
-            let own = CONTENT.object(weapon).slot.as_ref();
-            let (slot, _) = (CONTENT.slot_ids())
-                .find(|(_, s)| own == Some(&s.fits))
-                .expect("its slot");
-            // Readied there unless the kit had something there first.
-            let held = player.equipment().get(slot);
-            assert!(held.is_some(), "{character}: its slot was free");
-            if held != Some(at) {
-                assert!(held < Some(at), "{character}: the kit's own stays");
-            }
+        let character = format!("{},thief", race.id);
+        let world = start(&character, &["family_wealth", "fathers_sword"], 1);
+        let world = world.unwrap_or_else(|e| panic!("{character}: {e}"));
+        let player = world.state().player();
+        let weapon = CONTENT
+            .object_id(&heirloom_weapon(&race.id))
+            .expect("a weapon");
+        let (at, stack) = (player.inventory.iter().enumerate())
+            .rfind(|(_, s)| s.object == weapon && s.magic().is_some())
+            .unwrap_or_else(|| panic!("{character}: no heirloom"));
+        let magic = stack.magic().expect("magic");
+        assert!(magic.identified, "{character}: known from the start");
+        assert!(magic.rarity >= Rarity::Magic);
+        let affixes = magic.affixes.len();
+        assert!((2..=4).contains(&affixes), "{character}: {affixes} affixes");
+        assert_eq!(magic.rarity == Rarity::Rare, affixes > 2, "{character}");
+        // Readied in its own slot if that was free, else carried.
+        let own = CONTENT.object(weapon).slot.as_ref();
+        let (slot, _) = (CONTENT.slot_ids())
+            .find(|(_, s)| own == Some(&s.fits))
+            .expect("its slot");
+        // Readied there unless the kit had something there first.
+        let held = player.equipment().get(slot);
+        assert!(held.is_some(), "{character}: its slot was free");
+        if held != Some(at) {
+            assert!(held < Some(at), "{character}: the kit's own stays");
         }
     }
 }

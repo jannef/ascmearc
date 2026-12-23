@@ -1,8 +1,7 @@
 //! Treasure rooms in play (`world/fixtures/treasury.rs`): the hint on every
 //! arrival until the room is entered, the enter line, one line however many rooms, and saving.
 
-use crate::action::parse_actions;
-use crate::test_support::{Scene, run, scene};
+use crate::test_support::{Scene, refused_by, run, scene};
 use crate::world::*;
 
 /// A lit hall, its east part (x 9 on, walls included) a treasure room behind a closed door at
@@ -59,9 +58,7 @@ fn the_hint_is_said_on_every_arrival_until_the_room_is_entered() {
     w.travel("scene", None).expect("travels back");
     assert_eq!(told(&w, LINE), 3);
     // In through the door: the enter line, and never the hint again.
-    for action in parse_actions("move:SE move:E*7 open:E move:E move:E").expect("actions") {
-        w.apply(&action);
-    }
+    run(&mut w, "move:SE move:E*7 open:E move:E move:E");
     assert!(
         w.state.current().rooms()[0].entered,
         "{:?}",
@@ -137,12 +134,11 @@ fn the_greater_treasury_never_pervades_and_is_breached_where_set() {
 }
 
 #[test]
-fn a_level_file_s_sealed_room_needs_a_breach() {
-    let refused = |room: &str| vault_with("great_treasury", room).refusal();
-    assert!(refused("").contains("needs a `breach`"));
-    // Another effect has no breach.
-    let err = vault_with("treasury", "breach = [5, 2]").refusal();
-    assert!(err.contains("not `sealed`"), "{err}");
+fn a_level_file_s_sealed_room_needs_a_breach_and_no_other_has_one() {
+    let great = |room: &str| vault_with("great_treasury", room).load();
+    refused_by(great, &[("", "needs a `breach`")]);
+    let plain = |room: &str| vault_with("treasury", room).load();
+    refused_by(plain, &[("breach = [5, 2]", "not `sealed`")]);
 }
 
 #[test]

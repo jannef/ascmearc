@@ -4,8 +4,9 @@
 use crate::character::CharacterSpec;
 use crate::content::{CreatureId, Need, Species, Trap};
 use crate::object::Stack;
+use crate::rng::Rng;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{builtin, level_to, run};
+use crate::test_support::{builtin, level_to, rig_each, run};
 use crate::world::*;
 
 /// A character of `spec` (`race,class`) in the showcase, carrying and wearing nothing.
@@ -191,19 +192,41 @@ fn polymorph_trap_turns_its_victim_into_another_race() {
     assert_ne!(race(&w), "human");
 }
 
+/// One of another species may become any race, one of a race any but their own; never a lineage.
 #[test]
-fn polymorph_never_draws_a_lineage() {
-    // A lineage (the half-elf) is a race and a template, no race of its own: whatever the draw,
-    // the drinker becomes a race.
-    for seed in 0..32 {
-        let mut w = world("human,warrior");
-        w.reseed(seed);
-        carry(&mut w, "potion_of_polymorph");
-        run(&mut w, "eat:a");
-        let new = race(&w);
-        let def = w.content().race(&new).expect("a race");
-        assert!(def.lineage.is_none(), "seed {seed}: became {new}");
+fn a_change_draws_any_other_race_and_no_lineage() {
+    let content = builtin();
+    let any = super::polymorph::other_races(&content, None);
+    let others = super::polymorph::other_races(&content, Some("human"));
+    assert!(any.contains(&"human") && !others.contains(&"human"));
+    assert_eq!(others.len(), any.len() - 1);
+    let lineages = content.races().list.iter().filter(|r| r.lineage.is_some());
+    let lineages: Vec<&str> = lineages.map(|r| r.id.as_str()).collect();
+    assert!(!lineages.is_empty());
+    assert_eq!(any.len() + lineages.len(), content.races().list.len());
+    assert!(lineages.iter().all(|id| !any.contains(id)));
+}
+
+/// The race `w`'s player becomes on the draw that picks the `nth` of `of` races.
+fn drawn(w: &World, nth: usize, of: usize) -> String {
+    let mut w = w.clone();
+    let pick = |rng: &mut Rng| rng.index(of) == nth;
+    rig_each(&mut w, &[("polymorph/test/player", &pick)]);
+    w.polymorph("test");
+    race(&w)
+}
+
+#[test]
+fn a_human_becomes_any_race_but_human_and_a_human_turned_rat_may_be_human_again() {
+    let mut w = world("human,warrior");
+    let content = w.content().clone();
+    let any = super::polymorph::other_races(&content, None);
+    for nth in 0..any.len() - 1 {
+        assert_ne!(drawn(&w, nth, any.len() - 1), "human");
     }
+    w.change_species(Species::Type(rat(&w)));
+    let human = any.iter().position(|&id| id == "human").expect("humans");
+    assert_eq!(drawn(&w, human, any.len()), "human");
 }
 
 #[test]

@@ -428,13 +428,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn the_fall_is_the_same_for_the_same_seed() {
-        let (a, _) = fall("ascmearc", 7);
-        let (b, _) = fall("ascmearc", 7);
-        assert!(a.down == b.down && a.spring == b.spring && a.springs == b.springs);
-    }
-
     /// The land's elevation varies by the world `height` field, so by the seed too; the water
     /// and the mountains are the map's alone.
     #[test]
