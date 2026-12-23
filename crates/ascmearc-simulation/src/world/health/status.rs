@@ -576,6 +576,8 @@ impl World {
                 .map(|u| u.numb.clone())
                 .zip(talents.martial.rage_status(&content));
             let wrath = talents.faith.holy_wrath.map(|w| w.status);
+            let mended_by = talents.vigour.mended_by;
+            let mut mended = 0;
             let eases = |e: &crate::status::Effect| {
                 let def = content.status(e.status);
                 def.eases.map(|every| vigour.eases_every(e.status, every))
@@ -626,7 +628,12 @@ impl World {
                     if ticks > 0 && !numb.contains(&e.status) {
                         let damage = (harms.iter().find(|(s, _)| *s == e.status))
                             .map_or(def.damage, |&(_, d)| d);
-                        let cost = u64::from(damage) * ticks;
+                        let mut cost = u64::from(damage) * ticks;
+                        // Inside out: it mends, in place of the harm.
+                        if let Some((_, hp)) = mended_by.filter(|&(s, _)| s == e.status) {
+                            mended += hp.saturating_mul(i32::try_from(ticks).unwrap_or(i32::MAX));
+                            cost = 0;
+                        }
                         moment.damage += i32::try_from(cost).unwrap_or(i32::MAX);
                         let drain = u64::from(def.mana_damage) * ticks;
                         let drain = i32::try_from(drain).unwrap_or(i32::MAX);
@@ -640,6 +647,13 @@ impl World {
                         .severity
                         .saturating_sub(u16::try_from(eased).unwrap_or(u16::MAX));
                 }
+            }
+            if mended > 0 {
+                actor.hp = actor
+                    .hp
+                    .saturating_add(mended)
+                    .min(actor.max_hp())
+                    .max(actor.hp);
             }
             mana::drain(actor, moment.drained);
             let unpaid = crate::world::classes::holy_wrath::upkeep(actor, &content, wrath_turns);

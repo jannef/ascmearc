@@ -1,0 +1,8 @@
+[[talent]]
+id = "gold_touched"
+name = "Gold-touched"
+tree = "bargain"
+granted = true
+description = "Whatever you kill turns to gold, its body and all it carried."
+effects = [{ kind = "gold_touch", dice = "1d6" }]
+systems = ["combat"]

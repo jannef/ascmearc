@@ -84,7 +84,7 @@ pub(super) fn holes_of((w, h): (i32, i32), rock: impl Fn(Pos) -> bool) -> Vec<us
 /// The [`holes_of`] the way from `up` to `down` alone: every side piece that hangs off one cell (a
 /// vault behind its door, a pocket behind a squeeze), whose loss leaves the stairs joined but cuts
 /// the piece off, counts as rock. A vault may ring round its own pillars; the way may not.
-fn way_holes(level: &LevelTemplate, (up, down): (Pos, Pos)) -> Vec<usize> {
+pub(super) fn way_holes(level: &LevelTemplate, (up, down): (Pos, Pos)) -> Vec<usize> {
     let reach = steps(level, up, None);
     let mut side = BTreeSet::new();
     let cells = (reach.iter()).filter(|(c, d)| **d != u32::MAX && *c != up && *c != down);

@@ -7,6 +7,9 @@
 //! The Phoenix's rising cures the same way ([`World::cure_by_magic`], `stars.rs`), and a
 //! priest's prayer for wounds ends Bleeding itself (`pray.rs`).
 //!
+//! Healing magic wounds one who is inside out ([`World::healing_wounds`]): it takes the hit
+//! points it would have given, and cures nothing.
+//!
 //! Mundane healing is not magic and stays as it was: the Heal skill's bandaging, resting and
 //! natural healing, a creature's own regeneration, Vigour, and what
 //! eating gives back.
@@ -20,6 +23,7 @@ use crate::content::StatusId;
 use crate::lang::Msg;
 use crate::msg;
 use crate::status::MAGICAL_HEALING;
+use crate::world::combat::fight::Harm;
 use crate::world::{ActorId, World};
 
 impl World {
@@ -31,6 +35,13 @@ impl World {
         back: i32,
         events: &mut Vec<Event>,
     ) -> i32 {
+        if self.healing_wounds(id) {
+            if id == self.state.player {
+                self.say(msg::health::HEALING_WOUNDS_YOU);
+            }
+            self.hurt(id, back.max(0), Harm::Healing, events);
+            return 0;
+        }
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return 0;
         };
@@ -40,6 +51,13 @@ impl World {
         let gained = actor.hp - before;
         self.cure_by_magic(id, events);
         gained
+    }
+
+    /// Whether healing by magic wounds actor `id` (Inside out): who tells of a heal says nothing
+    /// of closing wounds then, and [`World::heal_by_magic`] tells what it does.
+    pub(in crate::world) fn healing_wounds(&self, id: ActorId) -> bool {
+        (self.state.actors.get(&id))
+            .is_some_and(|a| a.talent_mods(&self.content).vigour.mended_by.is_some())
     }
 
     /// Every status of actor `id` that magical healing cures ends ([`MAGICAL_HEALING`]): the
