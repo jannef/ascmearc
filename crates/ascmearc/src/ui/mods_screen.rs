@@ -46,6 +46,8 @@ pub struct ModsScreen {
     /// The mods folder, if this launch has one.
     folder: Option<PathBuf>,
     selected: usize,
+    /// Moved by drawing, so the chosen row stays in view.
+    scroll: Scroll,
     status: Option<Status>,
     opener: Opener,
 }
@@ -60,6 +62,7 @@ impl ModsScreen {
             applied,
             folder,
             selected: 0,
+            scroll: Scroll::default(),
             status: None,
             opener: open_folder,
         }
@@ -249,12 +252,14 @@ impl ModsScreen {
         let mut y = panel.y + 2;
         // Three rows a mod; the actions and the info below them.
         let room = (bottom - y - ACTS.len() as i32 - 1 - info_rows).max(3);
-        let rows = Scroll::showing(self.selected, room / 3, order.len()).rows();
+        (self.scroll).follow(self.selected, room / 3, order.len(), |_| true);
+        let rows = self.scroll.rows();
         for i in rows.clone() {
             let found = &order[i];
             let selected = i == self.selected;
             let color = if selected { ACCENT } else { TEXT };
-            console.print(x, y, if selected { ">" } else { " " }, ACCENT);
+            panel.mark(console, (x, y), selected, Some(HINTS.confirm));
+            console.hot.tall(2);
             let place = self.on.iter().position(|id| *id == found.id);
             let mark = match place {
                 Some(n) => format!("[{}]", n + 1),

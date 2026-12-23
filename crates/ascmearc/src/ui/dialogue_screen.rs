@@ -314,9 +314,7 @@ impl DialogueScreen {
             if panel.fits(y) {
                 let selected = i == self.selected;
                 let color = if selected { ACCENT } else { TEXT };
-                if selected {
-                    console.print(x, y, ">", ACCENT);
-                }
+                panel.mark(console, (x, y), selected, Some(HINTS.confirm));
                 console.print_in(x + 2, y, &row, color, panel.inner_w() - 2);
             }
             y += 1;

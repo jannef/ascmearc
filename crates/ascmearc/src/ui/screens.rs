@@ -898,6 +898,8 @@ impl ScreenStack {
         limits: &ParticleLimits,
     ) {
         if let Some(screen) = self.screens.last() {
+            // What waits under a screen (`--more--`) is not the mouse's.
+            console.hot.clear();
             let show = Show {
                 settings,
                 bindings,

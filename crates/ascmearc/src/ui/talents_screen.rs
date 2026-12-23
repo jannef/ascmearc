@@ -61,6 +61,8 @@ pub struct TalentsScreen {
     lines: Vec<Line>,
     /// The selected talent, an index into `items`.
     selected: usize,
+    /// Moved by drawing, so the chosen row stays in view.
+    scroll: Scroll,
 }
 
 impl TalentsScreen {
@@ -70,6 +72,7 @@ impl TalentsScreen {
             items: Vec::new(),
             lines: Vec::new(),
             selected: 0,
+            scroll: Scroll::default(),
         };
         let content = view.content();
         let book = content.talents();
@@ -181,10 +184,18 @@ impl TalentsScreen {
         super::info_tabs::draw_tabs(console, &panel, ScreenName::Talents);
         let x = panel.inner_x();
         // Scroll to keep the selected talent's lines (and its tree's heading) in view.
-        let at = (self.lines.iter())
-            .rposition(|l| matches!(l, Line::Needs(i) | Line::Name(i) if *i == self.selected))
-            .unwrap_or(0);
-        let scroll = Scroll::showing(at, panel.h - EXTRA, self.lines.len());
+        let line = |last: bool| {
+            let mut own = (self.lines.iter().enumerate()).filter(
+                |(_, l)| matches!(l, Line::Needs(i) | Line::Name(i) if *i == self.selected),
+            );
+            let own = if last { own.next_back() } else { own.next() };
+            own.map_or(0, |(at, _)| at)
+        };
+        let (name, at) = (line(false), line(true));
+        let (scroll, room) = (&self.scroll, panel.h - EXTRA);
+        let is_name = |i: usize| matches!(self.lines[i], Line::Name(_) | Line::Needs(_));
+        scroll.follow(at, room, self.lines.len(), is_name);
+        scroll.follow(name, room, self.lines.len(), is_name);
         let rows = scroll.rows();
         // Never start on a talent's needs, away from its name.
         let away = rows.start < at && matches!(self.lines[rows.start], Line::Needs(_));
@@ -197,7 +208,13 @@ impl TalentsScreen {
                 Line::Tree(text) => {
                     console.print(x + 2, y, text, TEXT_DIM);
                 }
-                Line::Name(i) => self.draw_name(console, x, y, *i),
+                Line::Name(i) => {
+                    self.draw_name(console, &panel, y, *i);
+                    // Choosing it would scroll its needs into view, and it from the pointer.
+                    if y + 1 == panel.y + 2 + rows.len() as i32 && !self.items[*i].own {
+                        console.hot.not_a_row();
+                    }
+                }
                 Line::Needs(i) => draw_needs(console, x + 8, y, &self.items[*i].needs, &panel),
             }
         }
@@ -217,7 +234,8 @@ impl TalentsScreen {
     }
 
     /// A talent's name line: the `>` marker, the name, and where it came from.
-    fn draw_name(&self, console: &mut Console, x: i32, y: i32, i: usize) {
+    fn draw_name(&self, console: &mut Console, panel: &Panel, y: i32, i: usize) {
+        let x = panel.inner_x();
         let item = &self.items[i];
         let selected = i == self.selected;
         let color = match (selected, item.own) {
@@ -225,9 +243,7 @@ impl TalentsScreen {
             (false, true) => TEXT,
             (false, false) => TEXT_DIM,
         };
-        if selected {
-            console.print(x, y, ">", ACCENT);
-        }
+        panel.mark(console, (x, y), selected, None);
         console.print(x + 4, y, &item.name, color);
         if let Some(from) = item.from {
             let at = x + 4 + item.name.chars().count() as i32 + 2;

@@ -63,6 +63,8 @@ pub struct NewRunScreen {
     /// The content has races and classes to choose a character from.
     creates_characters: bool,
     selected: usize,
+    /// Moved by drawing, so the chosen row stays in view.
+    scroll: Scroll,
     seed: Seed,
 }
 
@@ -95,6 +97,7 @@ impl NewRunScreen {
             rows,
             creates_characters: !content.races().list.is_empty() && !content.classes().is_empty(),
             selected: 0,
+            scroll: Scroll::default(),
             seed: match fresh {
                 Some(seed) => Seed::Fresh(seed),
                 None => Seed::Field(String::new()),
@@ -187,13 +190,20 @@ impl NewRunScreen {
         let h = 11 + 3 * i32::from(field.is_some()) + self.rows.len() as i32;
         // A list taller than the console scrolls, keeping the selected scenario in view: the
         // frame, the gaps, the description, the seed field, and the footer take the rest.
-        let described = (self.scenarios.get(self.selected))
-            .map_or(0, |info| wrap(&info.description, 60 - 4 - 2).len() as i32);
+        // As long as the longest description is, so the rows stay put as the selection moves.
+        let described = (self.scenarios.iter())
+            .map(|info| wrap(&info.description, 60 - 4 - 2).len() as i32)
+            .max()
+            .unwrap_or(0);
         let fixed = 5 + described + 3 * i32::from(field.is_some());
         let at = (self.rows.iter())
             .position(|r| matches!(r, Row::Scenario(i) if *i == self.selected))
             .unwrap_or(0);
-        let scroll = Scroll::showing(at, console.rows() as i32 - fixed, self.rows.len());
+        let scroll = &self.scroll;
+        let room = console.rows() as i32 - fixed;
+        scroll.follow(at, room, self.rows.len(), |i| {
+            matches!(self.rows[i], Row::Scenario(_))
+        });
         let panel = Panel::new(console, &ui(T::TITLE), 60, h);
         panel.glaze(console);
         let x = panel.inner_x();

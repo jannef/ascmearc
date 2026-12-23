@@ -100,7 +100,8 @@ impl FilesScreen {
         for (i, e) in self.entries.iter().enumerate() {
             let selected = i == self.selected;
             let color = if selected { ACCENT } else { TEXT };
-            console.print(x, y, if selected { ">" } else { " " }, ACCENT);
+            panel.mark(console, (x, y), selected, Some(HINTS.confirm));
+            console.hot.tall(3);
             console.print(x + 2, y, &ui(e.label), color);
             console.print(x + 14, y, &ui(e.what), TEXT_DIM);
             let place = match &e.dir {
@@ -113,7 +114,7 @@ impl FilesScreen {
         }
         let back = self.entries.len();
         let color = if self.selected == back { ACCENT } else { TEXT };
-        console.print(x, y, if self.selected == back { ">" } else { " " }, ACCENT);
+        panel.mark(console, (x, y), self.selected == back, Some(HINTS.confirm));
         console.print(x + 2, y, &ui(T::BACK), color);
         y += 2;
         if let Some(status) = &self.status {
