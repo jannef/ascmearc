@@ -215,7 +215,7 @@ pub(super) fn hearing_chances(content: &Content) -> String {
             continue;
         };
         let will = stats::modifier(i32::from(c.stats.score(Stat::Willpower)));
-        let listen = c.ears.unwrap_or(0) + c.skills.effect(content, Effect::Listen);
+        let listen = c.ears.unwrap_or(0) + c.skill_effect(content, Effect::Listen);
         let modifier = will + listen;
         let _ = write!(
             out,

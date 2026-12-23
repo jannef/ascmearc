@@ -350,7 +350,7 @@ fn a_creatures_stealth_gives_its_hide_as_the_skill_reads_it() {
         .expect("Stealth gives Hide");
     for c in content.creature_defs() {
         let want = c.skills.value(stealth).map_or(0, |v| hide.at(v));
-        assert_eq!(c.skills.effect(&content, Effect::Hide), want, "{}", c.id);
+        assert_eq!(c.skill_effect(&content, Effect::Hide), want, "{}", c.id);
     }
     assert!(
         content

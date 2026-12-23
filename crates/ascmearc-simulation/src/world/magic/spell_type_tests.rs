@@ -5,7 +5,7 @@ use super::spell::Caster;
 use crate::action::Action;
 use crate::content::{Burst, Reading};
 use crate::test_support::{
-    cast_untrained, kobold_at, pond_hall, put_back, spell_id, status, wizard_in,
+    cast_untrained, english_of, kobold_at, pond_hall, put_back, spell_id, status, wizard_in,
 };
 use crate::world::*;
 
@@ -306,33 +306,28 @@ fn the_rider_hook_stays_for_a_talent_beside_the_types_own() {
     );
 }
 
+/// What the menu says of `id`'s harm: its roll, its type, and after them the type's rule.
+fn told_roll(w: &World, id: &str) -> String {
+    let roll = w.perception().own_spell_roll(spell_id(id)).expect("a roll");
+    english_of(w.content(), &roll.text)
+}
+
 #[test]
-fn the_menu_and_the_dump_say_the_rule_after_the_roll() {
+fn the_menu_says_the_types_rule_after_the_roll() {
     let w = hall(1);
-    let view = w.perception();
-    let text = |id: &str| {
-        (view.own_spell_roll(spell_id(id)))
-            .map(|r| crate::test_support::english_of(&w.content, &r.text))
-    };
-    assert_eq!(text("ray_of_frost").as_deref(), Some("2d6 cold, numbs"));
-    assert_eq!(
-        text("scorching_ray")
-            .as_deref()
-            .map(|t| t.split_once(' ').map(|x| x.1.to_string())),
-        Some(Some("fire, burns one in four".to_string()))
-    );
-    // The dice left out: they grow with the score.
-    let rule = |id: &str| {
-        let text = crate::test_support::english_of(
-            &w.content,
-            &view.own_spell_roll(spell_id(id)).expect("a roll").text,
-        );
-        text.split_once(", ").map(|x| x.1.to_string())
-    };
-    // Magic missile never shoves (`shove = false`): force's words are left unsaid.
-    assert_eq!(rule("magic_missile"), None);
-    assert_eq!(rule("blight").as_deref(), Some("poisons"));
-    assert_eq!(rule("grave_breath").as_deref(), Some("bites the wounded"));
+    for id in ["ray_of_frost", "scorching_ray", "blight", "grave_breath"] {
+        let kind = w.content().spell(spell_id(id)).damage_type;
+        let rule = w.content().spell_type(kind).and_then(|t| t.words.clone());
+        let told = told_roll(&w, id);
+        let said = told.split_once(", ").map(|(_, rule)| rule.to_string());
+        assert!(rule.is_some() && said == rule, "{id}: {told}");
+    }
+}
+
+#[test]
+fn a_spell_that_never_shoves_leaves_forces_rule_unsaid() {
+    let told = told_roll(&hall(1), "magic_missile");
+    assert!(told.ends_with(" force"), "{told}");
 }
 
 #[test]

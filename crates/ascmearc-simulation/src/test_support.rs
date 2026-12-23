@@ -34,10 +34,10 @@ pub(crate) use crate::world::test_actors::{
     snel, spawn_at, stand_and_look, status, take, train, trained, weapon_values, wear,
 };
 pub(crate) use crate::world::test_casters::{
-    cast_untrained, every_spell_at, kobold_at, learn, no_miscasts, pond_hall, put_back,
+    bolt_of, cast_untrained, every_spell_at, kobold_at, learn, no_miscasts, pond_hall, put_back,
     showcase_caster, showcase_caster_of, spell_id, wizard_in,
 };
-pub(crate) use scene::{Scene, scene};
+pub(crate) use scene::{Scene, scene, shop};
 pub(crate) use tables::{
     at_the_edge, refused, refused_by, refused_files, refuses, replays_and_saves,
 };
@@ -442,6 +442,15 @@ pub(crate) fn edge(made: bool, modifier: i32, difficulty: i32) -> i32 {
 pub(crate) fn rig_check(w: &mut World, label: &str, modifier: i32, difficulty: i32, made: bool) {
     let natural = edge(made, modifier, difficulty);
     rig(w, label, |rng| crate::combat::roll_natural(rng) == natural);
+}
+
+/// Rigs the next contest drawn from `label` (`check::contest`), `modifier` against `against`, to
+/// be `made` at its edge or failed by one.
+pub(crate) fn rig_contest(w: &mut World, label: &str, modifier: i32, against: i32, made: bool) {
+    rig(w, label, |rng| {
+        let theirs = crate::combat::roll_natural(rng);
+        crate::combat::roll_natural(rng) == theirs + against - modifier - i32::from(!made)
+    });
 }
 
 /// [`rig_check`] for a check drawn at `second` of the clock, not now: one made as a meal or a

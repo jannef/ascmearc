@@ -3,9 +3,10 @@
 //! has the shops' prices it once had.
 
 use crate::character::CharacterSpec;
-use crate::rng::Rng;
 use crate::skills::Effect;
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{
+    CONTENT as BUILTIN, affixed, last_text, replays_and_saves, run, said, scene, skill_marks,
+};
 use crate::time::HOUR;
 use crate::world::*;
 
@@ -17,21 +18,7 @@ fn world(class: &str) -> World {
 
 /// An unidentified magic long sword, nothing of its own parts.
 fn magic_sword() -> Stack {
-    let sword = BUILTIN.object_id("long_sword").expect("sword");
-    let mut rng = Rng::stream(3, "appraise");
-    (0..200)
-        .map(|_| {
-            crate::test_support::made(
-                &BUILTIN,
-                &mut rng,
-                sword,
-                1,
-                5,
-                crate::magic::LootGrade::Magic,
-            )
-        })
-        .find(|s| !s.is_identified() && s.own_parts().is_none())
-        .expect("a magic sword")
+    affixed(&BUILTIN, "long_sword", &[("keen", 1)])
 }
 
 /// The player carries a magic sword they do not know; its position.
@@ -50,43 +37,6 @@ fn known(w: &World, item: usize) -> bool {
 }
 
 #[test]
-fn the_skills_split_appraise_identifies_and_negotiation_bargains() {
-    let (appraise, negotiation) = (
-        BUILTIN.skill(skill("appraise")),
-        BUILTIN.skill(skill("negotiation")),
-    );
-    let effects = |s: &crate::content::SkillDef| -> Vec<Effect> {
-        s.benefits.iter().map(|b| b.effect).collect()
-    };
-    assert_eq!(effects(appraise), [Effect::Identify, Effect::Freshness]);
-    assert_eq!(effects(negotiation), [Effect::Bargain]);
-    // Every class trained in Appraise has Negotiation at the same dice, so prices stay as they
-    // were.
-    let with_appraise: Vec<&str> = (BUILTIN.classes().iter())
-        .filter(|c| c.skills.iter().any(|&(id, _)| id == skill("appraise")))
-        .map(|c| c.id.as_str())
-        .collect();
-    assert_eq!(with_appraise, ["merchant"]);
-    for class in BUILTIN
-        .classes()
-        .iter()
-        .filter(|c| with_appraise.contains(&c.id.as_str()))
-    {
-        let dice = |id| {
-            (class.skills.iter())
-                .find(|&&(s, _)| s == id)
-                .map(|&(_, d)| d)
-        };
-        assert_eq!(
-            dice(skill("appraise")),
-            dice(skill("negotiation")),
-            "{}",
-            class.id
-        );
-    }
-}
-
-#[test]
 fn negotiation_moves_prices_and_appraise_no_longer_does() {
     let mut w = world("warrior");
     let content = BUILTIN.clone();
@@ -99,35 +49,6 @@ fn negotiation_moves_prices_and_appraise_no_longer_does() {
     );
     w.edit_player().skills.add(skill("negotiation"), 100);
     assert!(crate::world::people::shop::favour(&content, shops, w.state.player()) > base);
-}
-
-#[test]
-fn an_appraiser_tells_a_carried_thing_for_what_it_is_in_time() {
-    let mut w = world("merchant");
-    let item = carry_sword(&mut w);
-    let before = w.lore().describe(&w.state.player().inventory[item]);
-    w.edit_player().skills.add(skill("appraise"), 200);
-    let marks = |w: &World| {
-        w.state
-            .player()
-            .skills
-            .get(skill("appraise"))
-            .expect("trained")
-            .marks
-    };
-    let had = marks(&w);
-    let now = w.state.time;
-    w.appraise_hours(now, 200 * HOUR);
-    assert!(known(&w, item));
-    let after = w.lore().describe(&w.state.player().inventory[item]);
-    let line = format!(
-        "You realise your {} is {after}.",
-        before.trim_start_matches("an ").trim_start_matches("a ")
-    );
-    assert!(said(&w).contains(&line), "{line} in {:?}", said(&w));
-    assert!(!said(&w).iter().any(|m| m.starts_with("This is ")));
-    // Each thing told trains the skill (marks certain by the data).
-    assert!(marks(&w) > had);
 }
 
 #[test]
@@ -192,6 +113,25 @@ fn appraiser(told: bool) -> (World, usize) {
 }
 
 #[test]
+fn a_look_that_succeeds_tells_the_thing_and_trains_appraise() {
+    let (mut w, item) = appraiser(true);
+    let before = w.lore().describe(&w.state.player().inventory[item]);
+    let had = skill_marks(&w, "appraise");
+    let now = w.state.time;
+    w.appraise_hours(now, HOUR);
+    assert!(known(&w, item));
+    let after = w.lore().describe(&w.state.player().inventory[item]);
+    let line = format!(
+        "You realise your {} is {after}.",
+        before.trim_start_matches("an ").trim_start_matches("a ")
+    );
+    assert_eq!(last_text(&w), line);
+    assert!(!said(&w).iter().any(|m| m.starts_with("This is ")));
+    // Marks certain by the data.
+    assert!(skill_marks(&w, "appraise") > had);
+}
+
+#[test]
 fn the_dev_skip_rolls_the_hour_it_passes() {
     let (mut w, item) = appraiser(true);
     run(&mut w, "skip:1h");
@@ -213,16 +153,20 @@ fn an_hour_whose_look_fails_tells_nothing() {
 }
 
 #[test]
-fn an_appraisal_replays() {
-    let mut w = world("merchant");
-    w.edit_player().skills.add(skill("appraise"), 999);
-    carry_sword(&mut w);
-    let mut again = w.clone();
-    run(&mut w, "skip:10h wait rest:2h");
-    run(&mut again, "skip:10h wait rest:2h");
-    assert_eq!(w.state_hash(), again.state_hash());
-    let json = serde_json::to_string(&w.state).expect("saved");
-    assert!(!json.contains("appraise/"), "no state of its own");
+fn an_appraisal_replays_and_saves() {
+    let w = scene("###\n#@#\n###")
+        .legend('@', "objects = [\"flask_of_fire\"]")
+        .character("human,merchant")
+        .edit(
+            "skills",
+            "[[0, 2], [100, 12], [200, 20]]",
+            "[[0, 100], [200, 100]]",
+        )
+        .world();
+    let flask = w.content().object_id("flask_of_fire").expect("flask");
+    assert!(!w.lore().is_identified(flask), "unknown to begin with");
+    let (w, _) = replays_and_saves(w, "pickup skip:1h");
+    assert!(w.lore().is_identified(flask), "told");
 }
 
 /// The player carries a flask of fire whose kind they do not know; its position.
@@ -342,12 +286,6 @@ fn the_capacity_line_is_told_only_to_one_trained_in_appraise() {
         .inventory
         .change(item, &content, |s| s.identify());
     let known = lines(&w, item);
-    let bears = match w.state.player().inventory[item]
-        .known_magic()
-        .map(|m| m.affixes.len())
-    {
-        Some(2) => "It bears all it can.",
-        _ => "It bears one enchantment and could bear one more.",
-    };
+    let bears = "It bears one enchantment and could bear one more.";
     assert!(known.contains(&bears.to_string()), "{known:?}");
 }

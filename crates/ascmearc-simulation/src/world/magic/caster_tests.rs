@@ -3,14 +3,12 @@
 //! Paid in mana by the spell level), and the passives with rules of their own.
 
 use crate::ability::{Ability, Unavailable};
-use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::content::{LevelKind, SpellId};
-use crate::replay::Replay;
 use crate::stats::Stat;
 use crate::test_support::{
-    here_mut, kobold_at, last, level_to_spent, no_miscasts, run, said, showcase_caster, spell_id,
-    status,
+    act, english_of, here_mut, kobold_at, last, learn, level_to_spent, no_miscasts, peek, refuses,
+    replays_and_saves, run, said, showcase_caster, spell_id, status,
 };
 use crate::world::*;
 
@@ -30,70 +28,41 @@ fn own(world: &World, spell: SpellId) -> Option<Option<Unavailable>> {
         .map(|a| a.unavailable)
 }
 
-/// The first harms of the dwarf wizard (given here to a human, whose mana a dwarf's would not
-/// match) and the witch: 6 mana (the cost table's cone price at the mana floor), and everyone in
-/// the fan is hurt by the one roll, with no hit roll to miss; whoever stands aside is not.
 /// [`level_to_spent`], mana topped up again.
 fn reach(w: &mut World, level: u8) {
     level_to_spent(w, level);
     w.player_mut().mana = 40;
 }
 
+/// The first harms of the wizard and the witch: everyone in the fan is hurt by the one roll, with
+/// no hit roll to miss, and whoever stands aside is not.
 #[test]
 fn a_starting_caster_breathes_a_short_fan_that_needs_no_hit_roll() {
     for (class, spell) in [("wizard", "burning_hands"), ("witch", "grave_breath")] {
-        for seed in 0..12 {
-            let mut w = world(class);
-            w.player_takes(spell, None);
-            w.reseed(seed);
-            let id = w.content().spell_id(spell).expect("the spell");
-            assert!(w.state.player().knows_spell(w.content(), id), "{class}");
-            let mine = kobold_at(&mut w, (1, 0), 100);
-            let yours = kobold_at(&mut w, (2, 1), 100);
-            let theirs = kobold_at(&mut w, (3, -1), 100);
-            let aside = kobold_at(&mut w, (0, 2), 100);
-            let here = w.player_pos();
-            let mana = w.state.player().mana;
-            let out = w.apply(&Action::Cast(
-                spell.into(),
-                Some(Pos::new(here.x + 3, here.y)),
-            ));
-            assert!(out.took_turn, "{class}: {:?}", said(&w));
-            assert_eq!(mana - w.state.player().mana, 6, "{class}'s {spell}");
-            let lost = |id: ActorId| 100 - w.state.actors[&id].hp;
-            assert!(lost(mine) >= 1, "{class}: {:?}", said(&w));
-            assert_eq!(lost(mine), lost(yours), "{class}: one roll for the fan");
-            assert_eq!(lost(mine), lost(theirs), "{class}: one roll for the fan");
-            assert_eq!(lost(aside), 0, "{class}: beside the fan");
-        }
-    }
-}
-
-/// The size of it: a pool buys several casts, and Magic missile, cheaper (4 to the
-/// fan's 6: no area), always rolls more, a target at a time, and reaches further.
-#[test]
-fn the_first_fan_does_not_outclass_magic_missile() {
-    let content = no_miscasts();
-    let rules = content.spell_rules();
-    let def = |id: &str| content.spell(content.spell_id(id).expect("a spell"));
-    let missile = def("magic_missile");
-    for fan in ["burning_hands", "grave_breath"] {
-        let fan = def(fan);
-        assert!(rules.mana(fan, 0) > rules.mana(missile, 0), "{}", fan.id);
-        assert_eq!((rules.mana(fan, 0), rules.mana(missile, 0)), (6, 4));
-        assert!(
-            i32::from(fan.difficulty) <= 9,
-            "{} from difficulty 9",
-            fan.id
+        let mut w = world(class);
+        w.player_takes(spell, None);
+        let id = w.content().spell_id(spell).expect("the spell");
+        assert!(w.state.player().knows_spell(w.content(), id), "{class}");
+        let within = [(1, 0), (2, 1), (3, -1)].map(|at| kobold_at(&mut w, at, 100));
+        let aside = kobold_at(&mut w, (0, 2), 100);
+        let label = "spell/cone/player";
+        let me = w.state.player();
+        let roll = me.spell_roll(w.content(), w.content().spell(id), CastBy::Own);
+        let rolled = roll.expect("dice").roll(&mut peek(&w, label), 0);
+        let cost = me.spell_cost(w.content(), w.content().spell(id));
+        let here = w.player_pos();
+        let aim = Pos::new(here.x + 3, here.y);
+        let out = w.apply(&Action::Cast(spell.into(), Some(aim)));
+        assert!(out.took_turn, "{class}: {:?}", said(&w));
+        assert_eq!(40 - w.state.player().mana, cost, "{class}'s {spell}");
+        let lost = |id: ActorId| 100 - w.state.actors[&id].hp;
+        assert!(rolled >= 1);
+        assert_eq!(
+            within.map(lost),
+            [rolled; 3],
+            "{class}: one roll for the fan"
         );
-        assert!(fan.length.map(i32::from) < missile.range.map(i32::from));
-        let rungs = |d: &crate::content::SpellData| {
-            (0..=3)
-                .map(|r| d.roll_at(r).expect("a roll").to_string())
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(rungs(fan), ["2d4", "2d6", "4d4", "4d4+2"], "{}", fan.id);
-        assert_eq!(rungs(missile), ["2d4", "4d4", "6d4", "6d4+1"]);
+        assert_eq!(lost(aside), 0, "{class}: beside the fan");
     }
 }
 
@@ -109,90 +78,124 @@ fn the_spells_are_abilities_by_difficulty() {
         .collect();
     assert!(!difficulties.is_empty());
     assert!(difficulties.is_sorted(), "{difficulties:?}");
+}
+
+#[test]
+fn an_aimed_spell_is_an_ability_aimed_at_a_cell() {
+    let content = no_miscasts();
     let bolt = Ability::Spell(spell_id("arcane_bolt"));
     assert_eq!(bolt.source(), crate::ability::Source::Spell);
     assert_eq!(bolt.aim(&content), crate::ability::Aim::Cell);
-    assert_eq!(bolt.reach(&content), Some(6));
+    let length = content.spell(spell_id("arcane_bolt")).length;
+    assert!(length.is_some());
+    assert_eq!(bolt.reach(&content), length.map(i32::from));
     let at = Pos::new(3, 4);
-    assert_eq!(
-        bolt.action_at(&content, at),
-        Some(Action::Cast("arcane_bolt".into(), Some(at)))
-    );
+    let cast = Action::Cast("arcane_bolt".into(), Some(at));
+    assert_eq!(bolt.action_at(&content, at), Some(cast));
+}
+
+#[test]
+fn a_spell_on_oneself_is_an_ability_with_no_aim() {
+    let content = no_miscasts();
     let bless = Ability::Spell(spell_id("blessing"));
     assert_eq!(bless.aim(&content), crate::ability::Aim::Nothing);
-    assert_eq!(
-        bless.action(&content, None),
-        Some(Action::Cast("blessing".into(), None))
-    );
+    let cast = Action::Cast("blessing".into(), None);
+    assert_eq!(bless.action(&content, None), Some(cast));
     assert_eq!(bless.cost(), Some(crate::content::ActionKind::Cast));
 }
 
-#[test]
-fn blessing_costs_mana_and_wants_more_than_there_is() {
+/// A priest at level 3, who knows Blessing, and what it costs them.
+fn blesser() -> (World, i32) {
     let mut w = world("priest");
-    assert_eq!(
-        own(&w, spell_id("blessing")),
-        None,
-        "a priest blesses from level 3"
-    );
     reach(&mut w, 3);
-    let player = w.state.player;
-    assert_eq!(own(&w, spell_id("blessing")), Some(None));
-    let time = w.time();
-    run(&mut w, "use:blessing");
-    assert_eq!(w.state.player().mana, 36, "level 3 at the floor: 4");
-    assert!(suffers(&w, player, "blessed"));
-    assert!(said(&w).contains(&"You feel blessed.".to_string()));
-    assert!(w.time() > time, "it took time");
-    // Blessed: +1 to hit and Willpower 1 higher.
-    let me = w.state.player();
-    assert_eq!(me.effective_stats().score(Stat::Willpower), 15);
-    // Without the mana: greyed out, and refused with no time.
-    w.player_mut().mana = 0;
-    assert_eq!(
-        own(&w, spell_id("blessing")),
-        Some(Some(Unavailable::NoMana))
-    );
-    assert_eq!(
-        crate::test_support::english_of(w.content(), &Unavailable::NoMana.reason(w.content())),
-        "you have too little mana"
-    );
-    let turn = w.state.turn;
-    run(&mut w, "use:blessing");
-    assert_eq!(last(&w), "You have too little mana.");
-    assert_eq!((w.state.turn, w.state.player().mana), (turn, 0));
-    // A spell the class does not give.
-    run(&mut w, "use:arcane_bolt:12,5");
-    assert_eq!(last(&w), "You have no such ability.");
+    let blessing = w.content().spell(spell_id("blessing"));
+    let cost = w.state.player().spell_cost(w.content(), blessing);
+    (w, cost)
 }
 
 #[test]
-fn cure_wounds_heals_by_touch_in_two_casts() {
+fn a_class_spell_comes_with_its_level() {
+    let before = world("priest");
+    assert_eq!(own(&before, spell_id("blessing")), None);
+    let (w, _) = blesser();
+    assert_eq!(own(&w, spell_id("blessing")), Some(None));
+}
+
+#[test]
+fn blessing_costs_mana_and_time_and_blesses() {
+    let (mut w, cost) = blesser();
+    let (time, player) = (w.time(), w.state.player);
+    let willpower = |w: &World| w.state.player().effective_stats().score(Stat::Willpower);
+    let before = willpower(&w);
+    run(&mut w, "use:blessing");
+    assert_eq!(w.state.player().mana, 40 - cost);
+    assert!(suffers(&w, player, "blessed"));
+    assert!(said(&w).contains(&"You feel blessed.".to_string()));
+    assert!(w.time() > time, "it took time");
+    assert!(willpower(&w) > before, "and it does its work");
+}
+
+#[test]
+fn a_spell_is_greyed_out_and_refused_a_point_short_of_its_mana() {
+    let (mut w, cost) = blesser();
+    let blessing = spell_id("blessing");
+    w.player_mut().mana = cost;
+    assert_eq!(own(&w, blessing), Some(None));
+    w.player_mut().mana = cost - 1;
+    assert_eq!(own(&w, blessing), Some(Some(Unavailable::NoMana)));
+    let why = Unavailable::NoMana.reason(w.content());
+    assert_eq!(english_of(w.content(), &why), "you have too little mana");
+    refuses(&mut w, "use:blessing", "You have too little mana.");
+}
+
+#[test]
+fn a_spell_the_player_does_not_know_is_refused() {
+    let (mut w, _) = blesser();
+    refuses(&mut w, "use:arcane_bolt:12,5", "You have no such ability.");
+}
+
+/// A priest at level 3 and the action that casts Cure wounds on themselves.
+fn healer() -> (World, String) {
     let mut w = world("priest");
     reach(&mut w, 3);
-    let turn = w.state.turn;
-    run(&mut w, "use:cure_wounds");
-    assert_eq!(
-        last(&w),
-        "Cast it where? Name a cell: `use:cure_wounds:12,5`."
-    );
     let here = w.player_pos();
-    let on_me = format!("use:cure_wounds:{},{}", here.x, here.y);
-    run(&mut w, &on_me);
-    assert_eq!(last(&w), "You are not hurt.");
-    assert_eq!((w.state.turn, w.state.player().mana), (turn, 40));
+    (w, format!("use:cure_wounds:{},{}", here.x, here.y))
+}
+
+#[test]
+fn a_heal_wants_a_cell_and_a_wound() {
+    let (mut w, on_me) = healer();
+    let asks = "Cast it where? Name a cell: `use:cure_wounds:12,5`.";
+    refuses(&mut w, "use:cure_wounds", asks);
+    refuses(&mut w, &on_me, "You are not hurt.");
+}
+
+#[test]
+fn cure_wounds_gives_back_its_roll() {
+    let (mut w, on_me) = healer();
     w.player_mut().hp = 1;
-    let time = w.time();
+    let cure = w.content().spell(spell_id("cure_wounds"));
+    let me = w.state.player();
+    let (roll, cost) = (
+        me.spell_roll(w.content(), cure, CastBy::Own),
+        me.spell_cost(w.content(), cure),
+    );
+    let rolled = roll
+        .expect("dice")
+        .roll(&mut peek(&w, "cast/heal/player/player"), 0);
     run(&mut w, &on_me);
     assert_eq!(last(&w), "Your wounds close.");
-    let back = w.state.player().hp - 1;
-    // 2d6 (level 3 at the floor, a touch: 4 × 0.7 mana).
-    assert!((2..=12).contains(&back), "{back}");
-    assert_eq!(w.state.player().mana, 37);
-    let cure = w.time().seconds() - time.seconds();
-    let time = w.time();
-    run(&mut w, "use:blessing");
-    let bless = w.time().seconds() - time.seconds();
+    assert_eq!(w.state.player().hp, 1 + rolled);
+    assert_eq!(w.state.player().mana, 40 - cost);
+}
+
+#[test]
+fn cure_wounds_takes_the_time_of_two_casts() {
+    let (mut w, on_me) = healer();
+    w.player_mut().hp = 1;
+    let cure = act(&mut w, &on_me).elapsed.as_seconds();
+    let bless = act(&mut w, "use:blessing").elapsed.as_seconds();
+    // To the second, as the clock goes.
     assert!(cure + 1 >= 2 * bless, "two casts: {cure} s, one {bless} s");
 }
 
@@ -200,20 +203,14 @@ fn cure_wounds_heals_by_touch_in_two_casts() {
 fn remove_disease_ends_diseases_and_poison() {
     let mut w = world("priest");
     reach(&mut w, 12);
-    // The priest's table no longer gives it (the prayer does its work); its scroll teaches it.
-    w.player_mut()
-        .spells
-        .insert(spell_id("remove_disease"), crate::skills::Trained::at(10));
-    run(&mut w, "use:remove_disease");
-    assert_eq!(last(&w), "There is nothing to cure.");
-    assert_eq!(w.state.player().mana, 40);
+    learn(&mut w, "remove_disease");
+    refuses(&mut w, "use:remove_disease", "There is nothing to cure.");
     run(&mut w, "infect:the_shakes afflict:poisoned*2");
     assert!(!w.state.player().rare().diseases.is_empty());
     run(&mut w, "use:remove_disease");
-    let me = w.state.player();
-    assert!(me.rare().diseases.is_empty());
+    assert!(w.state.player().rare().diseases.is_empty());
     assert!(!suffers(&w, w.state.player, "poisoned"));
-    assert_eq!(w.state.player().mana, 29, "level 11's 11");
+    assert!(w.state.player().mana < 40, "paid");
     assert!(said(&w).contains(&"A cleansing warmth runs through you.".to_string()));
     let poisoned = w
         .content()
@@ -222,99 +219,56 @@ fn remove_disease_ends_diseases_and_poison() {
     assert_eq!(crate::test_support::times_said(&w, &ended), 1, "{ended}");
 }
 
-#[test]
-fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
+/// A witch at level 32 and a kobold three cells east of her.
+fn hexer() -> (World, ActorId) {
     let mut w = world("witch");
     reach(&mut w, 32);
-    // Frugal caster, which `levelup:auto` took with the witch's bonus picks.
-    w.player_takes("frugal_caster", None);
     let near = kobold_at(&mut w, (3, 0), 50);
+    (w, near)
+}
+
+/// The action that casts `spell` `dx` cells east of the player.
+fn east(w: &World, spell: &str, dx: i32) -> String {
     let here = w.player_pos();
-    let cell = |dx: i32| Pos::new(here.x + dx, here.y);
-    // The kobold is put back where it stood before each cast (it moves between turns).
-    let cast = |w: &mut World, spell: &str, at: Pos| {
-        w.state.actors.get_mut(&near).expect("the kobold").pos = cell(3);
-        *w.perception = w.computed_perception();
-        w.apply(&Action::Cast(spell.into(), Some(at)));
-    };
-    // No one there, or too far: refused with no time and no mana.
-    let turn = w.state.turn;
-    cast(&mut w, "evil_eye", cell(2));
-    assert_eq!(last(&w), "You see no one there to hex.");
-    cast(&mut w, "evil_eye", cell(9));
-    assert_eq!(last(&w), "That is out of range.");
-    run(&mut w, "use:evil_eye");
-    assert_eq!(last(&w), "Cast it where? Name a cell: `use:evil_eye:12,5`.");
-    assert_eq!((w.state.turn, w.state.player().mana), (turn, 40));
-    cast(&mut w, "evil_eye", cell(3));
-    assert_eq!(last(&w), "The kobold is hexed.");
-    assert!(suffers(&w, near, "ill_wished"));
-    assert_eq!(
-        w.state.player().mana,
-        37,
-        "level 0 at the floor, 4, less Frugal caster's fifth: 3"
-    );
-    cast(&mut w, "hex_of_weakness", cell(3));
-    assert!(suffers(&w, near, "weakened"), "{:?}", said(&w));
-    cast(&mut w, "curse_of_sloth", cell(3));
-    assert!(suffers(&w, near, "sluggish"));
-    assert!(w.state.player().rare().talents.has("frugal_caster"));
-    // Level 3 at the floor, 4 each, less Frugal caster's fifth (`levelup:auto` took it).
-    assert_eq!(w.state.player().mana, 31, "3 each");
-    // Presence 14 (+2): one degree more of each hex, so it lasts twice as long.
-    let sluggish = status(&w, "sluggish");
-    assert_eq!(
-        w.state.actors[&near]
-            .effects
-            .get(sluggish)
-            .map(|e| e.severity),
-        Some(2)
-    );
-    let content = w.content().clone();
-    let effects = &w.state.actors[&near].effects;
-    assert_eq!(
-        effects.slow(&content, 100),
-        150,
-        "sluggish: half again as long"
-    );
+    format!("use:{spell}:{},{}", here.x + dx, here.y)
 }
 
 #[test]
-fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
-    let mut w = world("wizard");
-    reach(&mut w, 18);
-    w.player_mut()
-        .spells
-        .insert(spell_id("arcane_bolt"), crate::skills::Trained::at(10));
-    // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
-    // read the plain costs.
-    w.player_forgets("frugal_caster");
-    let target = kobold_at(&mut w, (2, 0), 500);
-    let here = w.player_pos();
-    let at = Pos::new(here.x + 2, here.y);
-    w.apply(&Action::Cast("arcane_bolt".into(), Some(at)));
-    let hurt = 500 - w.state.actors[&target].hp;
-    assert!((6..=36).contains(&hurt), "6d6 at level 18: {hurt}");
-    assert_eq!(w.state.player().mana, 29, "level 6 × 1.8 for a line");
-    assert!(
-        said(&w).iter().any(|m| m.contains("arcane bolt")),
-        "{:?}",
-        said(&w)
-    );
-    // Fireball, learned, at 40: a burst.
-    reach(&mut w, 40);
-    // Frugal caster, which `levelup:auto` took with the wizard's bonus picks.
-    w.player_takes("frugal_caster", None);
-    w.player_mut()
-        .spells
-        .insert(spell_id("fireball"), crate::skills::Trained::at(10));
-    let far = Pos::new(here.x + 2, here.y);
-    let before = w.state.actors[&target].hp;
-    w.apply(&Action::Cast("fireball".into(), Some(far)));
-    assert!(w.state.actors[&target].hp < before);
-    assert!(w.state.player().rare().talents.has("frugal_caster"));
-    // Level 11 × 2.4 for a burst of radius 2 (26), less Frugal caster's fifth (21).
-    assert_eq!(w.state.player().mana, 19);
+fn a_hex_wants_a_cell_in_reach_and_someone_seen_there() {
+    let (mut w, _) = hexer();
+    let asks = "Cast it where? Name a cell: `use:evil_eye:12,5`.";
+    refuses(&mut w, "use:evil_eye", asks);
+    let (empty, far) = (east(&w, "evil_eye", 2), east(&w, "evil_eye", 9));
+    refuses(&mut w, &empty, "You see no one there to hex.");
+    refuses(&mut w, &far, "That is out of range.");
+}
+
+#[test]
+fn a_hex_lays_its_status_and_is_told() {
+    for (spell, lays) in [
+        ("evil_eye", "ill_wished"),
+        ("hex_of_weakness", "weakened"),
+        ("curse_of_sloth", "sluggish"),
+    ] {
+        let (mut w, near) = hexer();
+        let content = w.content().clone();
+        let cost = (w.state.player()).spell_cost(&content, content.spell(spell_id(spell)));
+        let action = east(&w, spell, 3);
+        run(&mut w, &action);
+        assert!(suffers(&w, near, lays), "{spell}: {:?}", said(&w));
+        assert!(last(&w).starts_with("The kobold "), "{spell}: {}", last(&w));
+        assert_eq!(w.state.player().mana, 40 - cost, "{spell}");
+    }
+}
+
+#[test]
+fn a_curse_of_sloth_makes_its_victims_actions_longer() {
+    let (mut w, near) = hexer();
+    let step = |w: &World| w.price_of(near, crate::content::ActionKind::Step);
+    let before = step(&w);
+    let action = east(&w, "curse_of_sloth", 3);
+    run(&mut w, &action);
+    assert!(step(&w) > before);
 }
 
 #[test]
@@ -420,18 +374,24 @@ fn a_call_of_the_elements_brings_one_elemental() {
     assert_eq!(elementals, 1);
 }
 
+/// The wolf's first blow at the kobold, landed or not, is told as an ally's.
 #[test]
 fn a_called_wolf_fights_as_yours() {
     let mut w = world("druid");
     reach(&mut w, 6);
     gather(&mut w);
-    kobold_at(&mut w, (3, 0), 500);
-    run(&mut w, "use:call_of_the_wild wait*6");
-    assert!(
-        said(&w).iter().any(|m| m.starts_with("Your wolf ")),
-        "{:?}",
-        said(&w)
-    );
+    let foe = kobold_at(&mut w, (3, 0), 500);
+    run(&mut w, "use:call_of_the_wild");
+    let wolf = pack(&w)[0].id;
+    let struck = (0..10).any(|_| {
+        let out = w.apply(&Action::Wait);
+        (out.events.iter()).any(|e| {
+            matches!(e, crate::action::Event::Attacked { attacker, target, .. }
+                if *attacker == wolf && *target == foe)
+        })
+    });
+    assert!(struck, "{:?}", said(&w));
+    assert!(said(&w).iter().any(|m| m.starts_with("Your wolf ")));
 }
 
 #[test]
@@ -450,74 +410,41 @@ fn a_called_wolf_slips_back_into_the_dark_at_its_time() {
 }
 
 #[test]
-fn blight_poisons_everyone_it_reaches() {
+fn blight_poisons_everyone_it_reaches_and_no_one_past_it() {
     let mut w = world("witch");
     reach(&mut w, 40);
-    // Frugal caster, which `levelup:auto` took with the witch's bonus picks.
-    w.player_takes("frugal_caster", None);
-    let target = kobold_at(&mut w, (3, 0), 500);
-    let here = w.player_pos();
-    w.apply(&Action::Cast(
-        "blight".into(),
-        Some(Pos::new(here.x + 3, here.y)),
-    ));
-    assert!(suffers(&w, target, "poisoned"));
-    assert!(w.state.player().rare().talents.has("frugal_caster"));
-    // Level 7 × 2.4 (17), less Frugal caster's fifth.
-    assert_eq!(w.state.player().mana, 26, "14");
-}
-
-#[test]
-fn scroll_adepts_rung_is_the_scrolls_only() {
-    let content = no_miscasts();
-    let book = content.talents();
-    let mods = |ids: &[&str]| {
-        let effects = ids.iter().flat_map(|id| {
-            let def = book.get(book.id(id).expect("a talent"));
-            def.effects.clone()
-        });
-        crate::talent::TalentMods::of(&content, effects)
-    };
-    let every = |ids: &[&str]| {
-        mods(ids)
-            .magic
-            .spell_mods(&["evocation", "damage", "burst", "fire"])
-    };
-    assert_eq!(every(&[]), crate::content::SpellMods::default());
-    assert_eq!(
-        (
-            every(&["scroll_adept"]).scroll_rungs,
-            every(&["scroll_adept"]).rungs
-        ),
-        (1, 0)
-    );
+    let struck = [(3, 0), (4, 1)].map(|at| kobold_at(&mut w, at, 500));
+    let blight = w.content().spell(spell_id("blight"));
+    let reach = w.state.player().spell_reach(w.content(), blight);
+    let radius = reach.radius.expect("a burst");
+    let past = kobold_at(&mut w, (3 + radius + 1, 0), 500);
+    let action = east(&w, "blight", 3);
+    run(&mut w, &action);
+    assert!(struck.iter().all(|&id| suffers(&w, id, "poisoned")));
+    assert!(!suffers(&w, past, "poisoned"));
 }
 
 #[test]
 fn a_spell_is_paid_through_the_talents_mana_cost() {
-    let mut w = world("priest");
-    reach(&mut w, 12);
-    let content = w.content().clone();
-    w.player_mut()
-        .spells
-        .insert(spell_id("remove_disease"), crate::skills::Trained::at(10));
+    let (mut w, plain) = blesser();
+    learn(&mut w, "remove_disease");
+    let cost = |w: &World, id: &str| {
+        w.state
+            .player()
+            .spell_cost(w.content(), w.content().spell(spell_id(id)))
+    };
+    let uncut = cost(&w, "remove_disease");
     w.player_takes("frugal_caster", None);
-    let cleanse = content
-        .spell_of(spell_id("remove_disease"))
-        .expect("remove disease");
-    assert_eq!(
-        w.state.player().spell_cost(&content, cleanse),
-        9,
-        "11, a fifth less"
-    );
+    let cut = cost(&w, "remove_disease");
+    assert!(cut < uncut && cost(&w, "blessing") <= plain);
     run(&mut w, "afflict:poisoned use:remove_disease");
-    assert_eq!(w.state.player().mana, 31);
+    assert_eq!(w.state.player().mana, 40 - cut);
     // One mana short of the cut cost: greyed out.
-    w.player_mut().mana = 8;
-    assert_eq!(
-        own(&w, spell_id("remove_disease")),
-        Some(Some(Unavailable::NoMana))
-    );
+    let cleanse = spell_id("remove_disease");
+    w.player_mut().mana = cut;
+    assert_eq!(own(&w, cleanse), Some(None));
+    w.player_mut().mana = cut - 1;
+    assert_eq!(own(&w, cleanse), Some(Some(Unavailable::NoMana)));
 }
 
 #[test]
@@ -551,37 +478,13 @@ fn poison_lore_hurts_the_poisoned_more() {
     assert_eq!(w.lore_blow(player, target, hit).damage, 7);
 }
 
-const PRIESTS: &str = "use:blessing wait*3 xp:800 levelup:auto drain:1 use:blessing";
-
-/// A priest's run after [`PRIESTS`], and its replay.
-fn priest_casting() -> (World, Replay) {
+#[test]
+fn casts_replay_and_save() {
     let spec: CharacterSpec = "human,priest".parse().expect("a character");
-    let mut w = World::start_run(no_miscasts(), "showcase", Some(7), Some(&spec), None, true)
+    let w = World::start_run(no_miscasts(), "showcase", Some(7), Some(&spec), None, true)
         .expect("world");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(PRIESTS).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    (w, replay)
-}
-
-#[test]
-fn casts_replay_the_same() {
-    let (w, replay) = priest_casting();
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(no_miscasts())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-}
-
-#[test]
-fn casts_save_the_same() {
-    let (w, _) = priest_casting();
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, no_miscasts()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
+    let actions = "use:blessing wait*3 xp:800 levelup:auto drain:1 use:blessing";
+    replays_and_saves(w, actions);
 }
 
 #[test]

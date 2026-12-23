@@ -21,7 +21,7 @@
 //!   and the roll consumes half of them ([`Skills::roll`]). Full marks stay full until a roll
 //!   drains them: no skill rolls by itself. Only the player trains, for now.
 //! - **Benefits**: a skill may give passive effects ([`Effect`]) that grow with its value
-//!   ([`Benefit`]). The rules ask an actor's skills for an effect ([`Skills::effect`]); its
+//!   ([`Benefit`]). The rules ask an actor's skills for an effect (`Actor::skill_effect`); its
 //!   untrained skills add nothing.
 //!
 //! What the player sees: their own trained skills with their values, and a coarse sense of how
@@ -1068,12 +1068,6 @@ impl Skills {
         Some(trained.grow(rolled, rules))
     }
 
-    /// What the trained skills give of `effect`, added up: each trained skill's benefits of
-    /// that effect at its value ([`Benefit::at`]). Untrained skills give nothing.
-    pub fn effect(&self, content: &Content, effect: Effect) -> i32 {
-        self.effect_above(content, effect, &[], 0)
-    }
-
     /// Whether a skill with a benefit of `effect` is trained, whatever it gives at its value
     /// (the Spot skill lets the actor notice hidden features in passing at all).
     pub fn trains_effect(&self, content: &Content, effect: Effect) -> bool {
@@ -1087,7 +1081,7 @@ impl Skills {
     /// [`MAX_VALUE`]. Each is read at how far its value (with `bonus`) stands above `floor`,
     /// nothing at or below it (Knowledge's resist against a creature of level `floor`,
     /// [`Effect::Resist`]; `floor` 0 reads the values themselves).
-    pub fn effect_above(
+    pub(crate) fn effect_above(
         &self,
         content: &Content,
         effect: Effect,

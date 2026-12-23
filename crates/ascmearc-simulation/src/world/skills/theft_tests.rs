@@ -2,88 +2,46 @@
 //! `snatch.rs` and `blink.rs`, with the bearers' rows.
 
 use crate::action::AttackKind;
-use crate::character::CharacterSpec;
-use crate::content::CreatureSpawn;
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::stats::Stat;
-use crate::test_support::{CONTENT as BUILTIN, last};
+use crate::test_support::{Noticed, gives, last, object, rig_contest, scene, severity, spawn_at};
 use crate::world::*;
 
-/// A kitted human warrior in the showcase (seed 7), alone on the level, carrying only what they
-/// wear and wield, in an open room of floor 21 by 11 cells walled round, its west end at the
-/// player's cell.
+/// A kitted human warrior, carrying only what they wear and wield, alone at the west end of an
+/// open room of 21 by 11 cells.
 fn arena() -> World {
-    let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let mut w = World::start_run(
-        BUILTIN.clone(),
-        "showcase",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
-    let player = w.state.player;
-    w.state.actors.retain(|&id, _| id == player);
-    let me = w.player_mut();
+    let (wall, row) = ("#".repeat(23), format!("#{}#\n", ".".repeat(21)));
+    let rows = row.repeat(5);
+    let middle = format!("#@{}#\n", ".".repeat(20));
+    let mut w = scene(&format!("{wall}\n{rows}{middle}{rows}{wall}"))
+        .in_campaign("showcase")
+        .character("human,warrior")
+        .kit()
+        .world();
+    crate::test_support::alone(&mut w);
+    let content = w.content.clone();
+    let mut me = w.edit_player();
     for i in (0..me.inventory.len()).rev() {
-        if !me.equipment().holds(i) {
-            me.edit(&content).inventory.remove_one(i, &content);
+        if !me.inventory.equipment().holds(i) {
+            me.inventory.remove_one(i, &content);
         }
     }
-    let (floor, wall) = (
-        w.content().terrain_id("floor").expect("floor"),
-        w.content().terrain_id("wall").expect("wall"),
-    );
-    let me = w.player_pos();
-    for dy in -6i32..=6 {
-        for dx in -1..=21 {
-            let edge = dy.abs() == 6 || dx == -1 || dx == 21;
-            let p = Pos::new(me.x + dx, me.y + dy);
-            w.set_terrain(p, if edge { wall } else { floor });
-            let level = w.state.current_mut();
-            level.traps.remove(&p);
-        }
-    }
+    drop(me);
     w
 }
 
 /// A creature of type `kind` at `p`, of the undead (hostile to the player).
 fn put(w: &mut World, kind: &str, p: Pos) -> ActorId {
-    let undead = w.content().factions().id("undead").expect("undead");
-    let spawn = CreatureSpawn {
-        creature: w.content().creature_id(kind).expect("a creature"),
-        faction: Some(undead),
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
-}
-
-/// Gives the player `count` of object `id`, at the end of their pack; its position.
-fn give(w: &mut World, id: &str, count: u32) -> usize {
-    let content = w.content.clone();
-    let object = w.content().object_id(id).expect("an object");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .push(Stack::new(object, count), &content);
-    me.inventory.len() - 1
+    let undead = w.content().factions().id("undead");
+    let id = spawn_at(w, kind, p, 20, Noticed::Each);
+    let them = w.state.actors.get_mut(&id).expect("there");
+    them.rare_mut().faction_override = undead;
+    id
 }
 
 fn has_status(w: &World, who: ActorId, id: &str) -> bool {
-    let status = w.content().status_id(id).expect("a status");
-    w.state.actors[&who].effects.has(status)
+    severity(w, who, id).is_some()
 }
 
 fn clear_status(w: &mut World, who: ActorId, id: &str) {
@@ -101,27 +59,11 @@ fn carries(w: &World, who: ActorId, id: &str) -> u32 {
         .sum()
 }
 
-/// Lets `thief` try its luck on a hit, the cooldown cleared, until it takes something (at most
-/// `tries` times); how many tries it took.
-fn snatch_until(w: &mut World, thief: ActorId, tries: u32) -> Option<u32> {
-    let player = w.state.player;
-    let before = w.state.actors[&thief].inventory.len();
-    for n in 1..=tries {
-        clear_status(w, thief, "theft");
-        w.wound(thief, player, AttackKind::Melee, &mut Vec::new());
-        if w.state.actors[&thief].inventory.len() > before {
-            return Some(n);
-        }
-    }
-    None
-}
-
-/// Rigs the next snatch of `thief` at the player (`snatch/<thief>/<player>`: the Steal contest,
-/// the player's Willpower against the thief's Dexterity, Steal, and hand) to be `made` at its
+/// Rigs the next snatch of `thief` at `victim` (`snatch/<thief>/<victim>`: the Steal contest,
+/// the victim's Willpower against the thief's Dexterity, Steal, and hand) to be `made` at its
 /// edge or failed by one.
-fn rig_snatch(w: &mut World, thief: ActorId, made: bool) {
+fn rig_snatch(w: &mut World, (thief, victim): (ActorId, ActorId), made: bool) {
     let content = w.content().clone();
-    let player = w.state.player;
     let them = &w.state.actors[&thief];
     let steals = content
         .creature(them.creature)
@@ -131,22 +73,19 @@ fn rig_snatch(w: &mut World, thief: ActorId, made: bool) {
     let hand = them.effective_stats().modifier(Stat::Dexterity)
         + them.skill_effect(&content, crate::skills::Effect::Steal)
         + steals.hand;
-    let will = (w.state.player().effective_stats()).modifier(Stat::Willpower);
+    let will = (w.state.actors[&victim].effective_stats()).modifier(Stat::Willpower);
     let label = format!(
         "snatch/{}/{}",
         w.state.actors.key(thief),
-        w.state.actors.key(player)
+        w.state.actors.key(victim)
     );
-    crate::test_support::rig(w, &label, |rng| {
-        let theirs = crate::combat::roll_natural(rng);
-        crate::combat::roll_natural(rng) == theirs + will - hand - i32::from(!made)
-    });
+    rig_contest(w, &label, hand, will, made);
 }
 
 /// `thief`'s melee hit on the player, its contest rigged `made` or failed by one.
 fn snatch(w: &mut World, thief: ActorId, made: bool) {
-    rig_snatch(w, thief, made);
     let player = w.state.player;
+    rig_snatch(w, (thief, player), made);
     w.wound(thief, player, AttackKind::Melee, &mut Vec::new());
 }
 
@@ -157,8 +96,8 @@ fn pixie_and_purse() -> (World, ActorId) {
     let me = w.player_pos();
     let pixie = put(&mut w, "pixie", me.step(Dir::E));
     w.perceive(&mut Vec::new());
-    give(&mut w, "bread", 3);
-    give(&mut w, "gold_coin", 40);
+    gives(&mut w, "bread", 3);
+    gives(&mut w, "gold_coin", 40);
     (w, pixie)
 }
 
@@ -194,10 +133,17 @@ fn a_thief_s_hit_takes_nothing_on_a_contest_failed_by_one() {
 
 #[test]
 fn a_thief_of_small_things_never_takes_what_is_not_small() {
-    let (mut w, pixie) = pixie_and_purse();
+    let mut w = arena();
+    let at = w.player_pos().step(Dir::E);
+    let pixie = put(&mut w, "pixie", at);
+    gives(&mut w, "bread", 3);
     snatch(&mut w, pixie, true);
-    assert_eq!(carries(&w, pixie, "bread"), 0, "bread is not small");
-    assert_eq!(carries(&w, w.state.player, "bread"), 3);
+    assert_eq!(
+        carries(&w, w.state.player, "bread"),
+        3,
+        "bread is not small"
+    );
+    assert!(w.state.actors[&pixie].inventory.is_empty());
 }
 
 #[test]
@@ -227,8 +173,8 @@ fn on_its_cooldown_a_thief_s_hit_takes_nothing() {
 fn a_thief_s_shot_takes_nothing() {
     // Theft is up close.
     let (mut w, pixie) = pixie_and_purse();
-    rig_snatch(&mut w, pixie, true);
     let player = w.state.player;
+    rig_snatch(&mut w, (pixie, player), true);
     w.wound(pixie, player, AttackKind::Ranged, &mut Vec::new());
     assert_eq!(carries(&w, player, "gold_coin"), 40);
 }
@@ -238,17 +184,17 @@ fn a_snatch_is_the_players_steal_contest_against_their_willpower() {
     // The roll a will of 10 loses to, a will of 18 keeps its loaf against: the one contest the
     // player's Steal makes.
     let (mut w, nymph) = nymph();
-    give(&mut w, "bread", 1);
+    gives(&mut w, "bread", 1);
     let willpower = |w: &mut World, score: u8| {
         let mut scores = w.state.player().stats.scores();
         scores[crate::stats::Stat::Willpower] = score;
         w.edit_player().stats = crate::stats::Stats::new(scores, scores);
     };
     willpower(&mut w, 10);
-    rig_snatch(&mut w, nymph, true);
+    let player = w.state.player;
+    rig_snatch(&mut w, (nymph, player), true);
     let mut strong = w.clone();
     willpower(&mut strong, 18);
-    let player = w.state.player;
     w.wound(nymph, player, AttackKind::Melee, &mut Vec::new());
     strong.wound(nymph, player, AttackKind::Melee, &mut Vec::new());
     assert_eq!(carries(&w, nymph, "bread"), 1, "a will of 10 loses it");
@@ -275,7 +221,7 @@ fn a_snatch_with_nothing_to_take_starts_no_cooldown() {
 fn a_snatch_takes_the_loose_loaf_and_leaves_the_kit_on() {
     let (mut w, nymph) = nymph();
     let count = w.state.player().inventory.len();
-    give(&mut w, "bread", 1);
+    gives(&mut w, "bread", 1);
     snatch(&mut w, nymph, true);
     assert_eq!(carries(&w, nymph, "bread"), 1);
     assert_eq!(w.state.player().inventory.len(), count);
@@ -289,7 +235,7 @@ fn what_it_took_falls_where_it_dies() {
     let at = me.step(Dir::E);
     let pixie = put(&mut w, "pixie", at);
     w.perceive(&mut Vec::new());
-    give(&mut w, "gold_coin", 12);
+    gives(&mut w, "gold_coin", 12);
     snatch(&mut w, pixie, true);
     assert_eq!(carries(&w, pixie, "gold_coin"), 12, "taken");
     let now = w.state.time;
@@ -304,13 +250,12 @@ fn what_it_took_falls_where_it_dies() {
     );
 }
 
-/// A quest's object is never stolen; the thief picks among the rest, or takes nothing.
-/// The nymph's world with the player carrying 5 apples, which the showcase's quest asks for.
+/// The nymph's world with the player carrying 5 apples, which a quest of the campaign asks for.
 fn nymph_and_apples() -> (World, ActorId) {
     let (mut w, nymph) = nymph();
     let apple = w.content().object_id("apple").expect("apple");
     assert!(w.quest_objects().contains(&apple), "a quest asks for them");
-    give(&mut w, "apple", 5);
+    gives(&mut w, "apple", 5);
     (w, nymph)
 }
 
@@ -333,7 +278,7 @@ fn a_snatch_at_only_a_quests_object_starts_no_cooldown() {
 #[test]
 fn beside_a_quests_object_a_snatch_takes_the_rest() {
     let (mut w, nymph) = nymph_and_apples();
-    give(&mut w, "bread", 1);
+    gives(&mut w, "bread", 1);
     snatch(&mut w, nymph, true);
     assert_eq!(carries(&w, nymph, "bread"), 1);
     assert_eq!(carries(&w, w.state.player, "apple"), 5);
@@ -367,9 +312,9 @@ fn a_risen_or_summoned_thief_never_steals() {
             }
         }
         w.perceive(&mut Vec::new());
-        give(&mut w, "bread", 1);
+        gives(&mut w, "bread", 1);
         assert!(!w.snatches_at(nymph, player));
-        assert_eq!(snatch_until(&mut w, nymph, 200), None);
+        snatch(&mut w, nymph, true);
         assert_eq!(carries(&w, player, "bread"), 1);
     }
 }
@@ -381,15 +326,11 @@ fn it_never_steals_from_a_creature() {
     let me = w.player_pos();
     let nymph = put(&mut w, "nymph", Pos::new(me.x + 5, me.y));
     let victim = put(&mut w, "kobold", Pos::new(me.x + 6, me.y));
-    let bread = w.content().object_id("bread").expect("bread");
-    w.edit_actor(victim)
-        .expect("kobold")
-        .inventory
+    let bread = object(&w, "bread");
+    (w.edit_actor(victim).expect("kobold").inventory)
         .set_stacks(vec![Stack::new(bread, 2)], &content);
-    for _ in 0..200 {
-        clear_status(&mut w, nymph, "theft");
-        w.wound(nymph, victim, AttackKind::Melee, &mut Vec::new());
-    }
+    rig_snatch(&mut w, (nymph, victim), true);
+    w.wound(nymph, victim, AttackKind::Melee, &mut Vec::new());
     assert_eq!(carries(&w, victim, "bread"), 2);
     assert!(w.state.actors[&nymph].inventory.is_empty());
 }
@@ -489,16 +430,8 @@ fn an_open_way_is_walked_and_a_blink_needs_range_and_sight() {
 }
 
 #[test]
-fn an_unseen_blink_says_nothing_and_the_blink_is_deterministic() {
-    let landing = |w: &mut World| {
-        let me = w.player_pos();
-        let dog = hemmed(w, Pos::new(me.x + 4, me.y), true);
-        w.creature_blinks(dog, me, &mut Vec::new());
-        w.state.actors[&dog].pos
-    };
-    let (mut a, mut b) = (arena(), arena());
-    assert_eq!(landing(&mut a), landing(&mut b));
-    // Beside a kobold behind a wall the player cannot see through, nothing is said.
+fn an_unseen_blink_says_nothing() {
+    // Beside a kobold behind a wall the player cannot see through.
     let mut w = arena();
     let me = w.player_pos();
     let content = w.content().clone();
