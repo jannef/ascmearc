@@ -1,0 +1,8 @@
+[[talent]]
+id = "echo"
+name = "Echo"
+tree = "bargain"
+granted = true
+description = "Each spell you cast goes off twice. The second chooses its own target, and it may choose you."
+effects = [{ kind = "echoes" }]
+systems = ["spells"]

@@ -96,6 +96,9 @@ message = { text = "Jokin kiven alla ottaa kuolemasi pantiksi. Se antaa sinun no
 [dead_altar.outcome.drawn]
 message = { text = "Kuulet jonkin liikahtavan.", of = "789de9" }
 
+[dead_altar.outcome.echo]
+message = { text = "Jokin toistaa rukouksesi sanasta sanaan omalla äänelläsi. Se toistaa vastedes loitsusikin eikä välitä, mihin ne osuvat.", of = "d13a44" }
+
 [dead_altar.outcome.glass_saint]
 message = { text = "Valo virtaa sinuun, kunnes soit kuin lasi. Mihin isketkin, se särkyy herkemmin, ja niin säryt sinäkin.", of = "42d1ce" }
 

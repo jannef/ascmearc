@@ -269,6 +269,8 @@ marked "altar", and cost none of your picks.
   [prayer for wounds](prayer.md#prayer-wounds) then only stops the bleeding.
 - Wed to the blade is only offered with a weapon in your main hand, and never with one a quest
   wants. Your other hand stays free for a shield or a second weapon.
+- Echo is only offered to someone who knows a [spell](magic.md). An echo asks for no
+  [Spellcraft](miscasts.md) check and teaches nothing. It can kill you.
 - The game can be won with any of them.
 
 ### The rite at an altar

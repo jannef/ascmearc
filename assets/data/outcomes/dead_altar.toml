@@ -5,7 +5,8 @@
 #
 # One prayer in six strikes a bargain, any of them alike: a talent of the `bargain` tree
 # (../talents/trees/195-bargain.toml), for life, never purely good or bad. One already struck is
-# never drawn, nor Wed to the blade without a weapon in the main hand. Messages stay vague: never a number.
+# never drawn, nor Wed to the blade without a weapon in the main hand, nor Echo for one who knows no
+# spell. Messages stay vague: never a number.
 seconds = 60
 kinds = { boon = 3, nothing = 4, bane = 3, bargain = 2 }
 exhaust = 50
@@ -105,3 +106,11 @@ id = "wed_to_the_blade"
 weight = 1
 effect = { bargain = "wed_to_the_blade", becomes = "spent_altar" }
 message = "Your fingers close on the grip, and will not open. What they hold drinks all you spill, and wants more."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "echo"
+weight = 1
+effect = { bargain = "echo", becomes = "spent_altar" }
+message = "Something repeats your prayer after you, word for word, in your own voice. It will repeat your spells too, and it does not care where they fall."

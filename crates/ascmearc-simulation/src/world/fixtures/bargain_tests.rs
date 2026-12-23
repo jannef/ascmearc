@@ -2,31 +2,35 @@
 //! effects, `data/talents/trees/195-bargain.toml`): how one is struck, and the good and the bad of
 //! each. That a run can be won under any is `world/campaigns/ascmearc_tests.rs`.
 
-use crate::action::{Action, Meal};
-use crate::content::{ItemHarm, OutcomeKind, TalentId};
+use crate::action::{Action, Meal, ReadTarget};
+use crate::content::{ItemHarm, OutcomeKind, TalentId, ZoneKind};
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::test_support::{
-    Noticed, afflict, carried, creature_at, gives, hp_lost, rig, rig_all_at, rig_hits, run, scene,
-    set_nutrition, severity, spawn_at, terrain_at, times_said,
+    Noticed, afflict, carried, creature_at, gives, hp_lost, learn, rig, rig_all_at, rig_hits, run,
+    scene, set_nutrition, severity, spawn_at, terrain_at, times_said, times_said_part,
 };
 use crate::world::combat::fight::Harm;
 use crate::world::combat::item_damage::Harmed;
 use crate::world::creatures::split::Split;
-use crate::world::{Cause, World};
+use crate::world::{ActorId, Cause, World};
 
 const ALTAR: Pos = Pos::new(5, 2);
 const EAST: Pos = Pos::new(5, 3);
 
-/// The player beside an old altar, no one else about.
+/// The player, who knows a spell, beside an old altar, no one else about; no cast miscasts.
 fn chapel() -> World {
     let room = "###########\n#.........#\n#....A....#\n#...@.....#\n#.........#\n###########\n";
-    (scene(room).level("ambient = [120, 120, 120, 0]"))
-        .level("[[room]]\neffect = \"altar\"\narea = [0, 0, 10, 5]\nside = \"neutral\"")
-        .legend('A', "terrain = \"altar\"")
-        .start("carry = [\"short_sword\"]\nwield = [\"short_sword\"]")
-        .character("human,warrior")
-        .world()
+    let mut w = (scene(room)
+        .without_miscasts()
+        .level("ambient = [120, 120, 120, 0]"))
+    .level("[[room]]\neffect = \"altar\"\narea = [0, 0, 10, 5]\nside = \"neutral\"")
+    .legend('A', "terrain = \"altar\"")
+    .start("carry = [\"short_sword\"]\nwield = [\"short_sword\"]")
+    .character("human,warrior")
+    .world();
+    learn(&mut w, "magic_missile");
+    w
 }
 
 /// [`chapel`], and the same with `bargain` struck.
@@ -460,4 +464,109 @@ fn no_one_is_wed_without_a_weapon_in_hand() {
     assert_eq!(kind(&mut w), Some("wed_to_the_blade".into()));
     run(&mut w, "remove:main_hand");
     assert_eq!(kind(&mut w), None);
+}
+
+/// A caster under no bargain and under Echo, with mana to spare, their sights fresh, and a kobold
+/// on [`EAST`] and one two cells off behind them, each of 500 hit points; the two kobolds.
+fn casters() -> (World, World, [ActorId; 2]) {
+    let mut plain = chapel();
+    let far = Pos::new(1, 3);
+    let foes = [EAST, far].map(|at| spawn_at(&mut plain, "kobold", at, 500, Noticed::Each));
+    plain.player_mut().mana = 60;
+    *plain.perception = plain.computed_perception();
+    let mut struck = plain.clone();
+    run(&mut struck, "gift:echo");
+    (plain, struck, foes)
+}
+
+/// Rigs the echo's choice to the `k`th of the player and the two kobolds.
+fn echoes_at(w: &mut World, k: u32) {
+    rig(w, "echo/player", |r| r.below(3) == k);
+}
+
+#[test]
+fn a_spell_goes_off_again_at_whom_its_echo_chooses() {
+    let (mut plain, struck, [near, far]) = casters();
+    // The cast alone, not the kobolds' turns after it: the hit points each lost, and the mana.
+    let cast = |w: &mut World| {
+        let whom = [w.state.player, near, far];
+        let (hp, mana) = (whom.map(|id| w.state.actors[&id].hp), w.state.player().mana);
+        let at = Some(ReadTarget::Cell(EAST));
+        w.cast_spell("magic_missile", at, &mut Vec::new());
+        let left = whom.map(|id| w.state.actors[&id].hp);
+        let lost = [0, 1, 2].map(|i| hp[i] - left[i]);
+        (lost, mana - w.state.player().mana)
+    };
+    plain.player_mut().hp = 100;
+    let ([_, once, _], price) = cast(&mut plain);
+    assert!(once > 0 && price > 0);
+    for (k, on) in [(0, "you"), (1, "the kobold"), (2, "the kobold")] {
+        let mut w = struck.clone();
+        w.player_mut().hp = 100;
+        echoes_at(&mut w, k);
+        let (lost, paid) = cast(&mut w);
+        assert_eq!(paid, price, "paid once");
+        let line = format!("Your spell echoes, and turns on {on}.");
+        assert_eq!(times_said(&w, &line), 1, "{k}");
+        assert!(lost[1] > 0, "the first is as aimed");
+        assert_eq!((lost[0] > 0, lost[2] > 0), (k == 0, k == 2), "{lost:?}");
+    }
+}
+
+/// A hex that lays no status is no harm to its caster: a zone is laid about them, and a wind, which
+/// does nothing to them, turns only on another.
+#[test]
+fn an_echo_of_a_zone_lies_about_its_caster_and_a_wind_never_chooses_them() {
+    let (_, mut w, foes) = casters();
+    for spell in ["mirk", "gale"] {
+        learn(&mut w, spell);
+    }
+    w.player_mut().mana = 500;
+    let hp = w.state.player().hp;
+    let here = w.player_pos();
+    let echoed = |w: &World| times_said_part(w, "Your spell echoes");
+    let far = Some(ReadTarget::Cell(Pos::new(9, 1)));
+
+    let mut dark = w.clone();
+    echoes_at(&mut dark, 0);
+    dark.cast_spell("mirk", far, &mut Vec::new());
+    let zone = dark.state.current().zone_at(here, dark.state.time);
+    assert_eq!(zone.map(|z| z.kind()), Some(ZoneKind::Dark));
+    assert_eq!(dark.state.player().hp, hp);
+
+    let mut both = w.clone();
+    both.cast_spell("gale", far, &mut Vec::new());
+    let line = "Your spell echoes, and turns on the kobold.";
+    assert_eq!(times_said(&both, line), 1);
+    for foe in foes {
+        w.state.actors.remove(&foe);
+    }
+    w.cast_spell("gale", far, &mut Vec::new());
+    assert_eq!((echoed(&w), w.state.player().hp), (0, hp));
+}
+
+#[test]
+fn an_echo_can_kill_its_caster() {
+    let (_, mut w, _) = casters();
+    w.player_mut().hp = 1;
+    echoes_at(&mut w, 0);
+    run(&mut w, "use:magic_missile:5,3");
+    let spell = w.content.spell_id("magic_missile").expect("the spell");
+    assert_eq!(w.death().and_then(|d| d.cause), Some(Cause::Spell(spell)));
+}
+
+#[test]
+fn echo_is_offered_only_to_one_who_knows_a_spell() {
+    let mut w = chapel();
+    let content = w.content.clone();
+    let table = content.outcomes().get("dead_altar").expect("the altar");
+    for bargain in bargains(&w) {
+        if content.talents().get(bargain).id != "echo" {
+            w.strike_bargain(bargain);
+        }
+    }
+    let drawn = |w: &mut World| (w.draw_in(table, OutcomeKind::Bargain)).map(|o| o.id.clone());
+    assert_eq!(drawn(&mut w), Some("echo".into()));
+    w.player_mut().spells = Default::default();
+    assert_eq!(drawn(&mut w), None);
 }

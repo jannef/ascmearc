@@ -50,6 +50,9 @@ pub enum MagicEffect {
     PotionKept { chance: u8 },
     /// A potion it drinks does nothing (Never hungry).
     PotionsInert,
+    /// Each spell it casts goes off twice, the second time at a target of its own choosing, the
+    /// caster among them (Echo; `world/magic/echo.rs`).
+    Echoes,
     /// Its own bursts never catch it (Scroll savant).
     SparesSelf,
     /// The class active Cackle: a voice `noise` loud; every hex of the player's on a creature
@@ -125,6 +128,8 @@ pub struct MagicMods {
     pub potion_kept: u8,
     /// A potion it drinks does nothing.
     pub potions_inert: bool,
+    /// Its spells go off twice.
+    pub echoes: bool,
     /// Its own bursts never catch it.
     pub spares_self: bool,
     /// Points on the check of its studies, and percent more time they take (negative: less;
@@ -168,6 +173,7 @@ impl MagicMods {
             MagicEffect::ScrollKept { chance } => self.scroll_kept = self.scroll_kept.max(chance),
             MagicEffect::PotionKept { chance } => self.potion_kept = self.potion_kept.max(chance),
             MagicEffect::PotionsInert => self.potions_inert = true,
+            MagicEffect::Echoes => self.echoes = true,
             MagicEffect::SparesSelf => self.spares_self = true,
             MagicEffect::Spell { spell } => {
                 if !self.spells.contains(&spell.id()) {

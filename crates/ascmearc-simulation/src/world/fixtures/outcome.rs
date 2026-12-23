@@ -27,7 +27,7 @@ use crate::msg;
 use crate::object::{Stack, add_to_pile};
 use crate::rng::draw;
 use crate::stats::Stat;
-use crate::talent::OffenceEffect;
+use crate::talent::{MagicEffect, OffenceEffect};
 use crate::world::combat::fight::Harm;
 use crate::world::levels::travel::make_creature;
 use crate::world::magic::spell::Caster;
@@ -59,20 +59,21 @@ impl World {
         self.draw_in(table, kind)
     }
 
-    /// Whether `outcome` may befall the player: any but a bargain they have struck.
+    /// Whether `outcome` may befall the player: any but a bargain they have struck or
+    /// that would mean nothing to them: to be wed takes a weapon in the main hand (and no quest's),
+    /// and to echo, a spell known.
     fn may_befall(&self, outcome: &OutcomeDef) -> bool {
-        let me = self.state.player();
+        let (me, content) = (self.state.player(), &self.content);
         outcome.effect.bargain.is_none_or(|t| {
-            let bargain = self.content.talents().get(t);
-            // To be wed takes a weapon in the main hand, and no quest's.
-            let weds = |e: &TalentEffect| {
-                matches!(e, TalentEffect::Offence(OffenceEffect::WedWeapon { .. }))
+            let bargain = content.talents().get(t);
+            let fits = |e: &TalentEffect| match e {
+                TalentEffect::Offence(OffenceEffect::WedWeapon { .. }) => {
+                    (me.main_weapon(content)).is_some_and(|i| !self.untakeable(&me.inventory[i]))
+                }
+                TalentEffect::Magic(MagicEffect::Echoes) => !me.known_spells(content).is_empty(),
+                _ => true,
             };
-            let blade = || {
-                me.main_weapon(&self.content)
-                    .is_some_and(|i| !self.untakeable(&me.inventory[i]))
-            };
-            !me.rare().talents.has(&bargain.id) && (!bargain.effects.iter().any(weds) || blade())
+            !me.rare().talents.has(&bargain.id) && bargain.effects.iter().all(fits)
         })
     }
 

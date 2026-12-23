@@ -268,6 +268,8 @@
 #                                 ../loot_sources.toml says `finder = true`)
 #   read_percent { value }        reading a scroll takes that percent more time (negative: less)
 #   scroll_kept { chance }        a scroll it reads is not used up, by that chance in percent
+#   echoes                        each spell it casts goes off twice, the second time at a target
+#                                 of its own choosing, the caster among them (Echo)
 #   potions_inert                 a potion it drinks does nothing and tells nothing (Never
 #                                 hungry)
 #   potion_kept { chance }        a potion it drinks is not used up, by that chance in percent
