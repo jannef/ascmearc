@@ -36,7 +36,7 @@ use super::pipelines::HDR_FORMAT;
 use super::solid::SolidField;
 use super::store::{Texels, Uniform};
 use super::{BLACK, Multisampled, begin, bloom};
-use ascmearc_engine::{EmitterRow, KindRow, ParticleParams, Particles, particles};
+use ascmearc_engine::{ConsoleParams, EmitterRow, KindRow, Particles, particles};
 use std::collections::VecDeque;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -189,12 +189,13 @@ pub(super) fn rows() -> (KindRow, Vec<EmitterRow>) {
     (kind, emitters)
 }
 
-/// The probe's parameters: the target is the view, its first cell level (0, 0).
-pub(super) fn params(atlas_columns: u32, supersample: u32) -> ParticleParams {
-    ParticleParams {
+/// The probe's map, with the atlas of the frame's: the target is the view, its first cell level
+/// (0, 0).
+pub(super) fn map(frame: &ConsoleParams) -> ConsoleParams {
+    ConsoleParams {
         cell_size: CELL,
-        atlas_columns: atlas_columns.max(1),
-        supersample: supersample.max(1),
+        atlas_columns: frame.atlas_columns.max(1),
+        supersample: frame.supersample.max(1),
         ..Default::default()
     }
 }
@@ -203,14 +204,14 @@ pub(super) fn params(atlas_columns: u32, supersample: u32) -> ParticleParams {
 pub(super) const TIME: f32 = 1.0;
 
 /// What the probe reads of the renderer: its pipelines' layouts, the smooth atlas and the
-/// sampler, the map's light, and the last frame's particle parameters and post-processing.
+/// sampler, the map's light, and the last frame's map parameters and post-processing.
 pub(super) struct Inputs<'a> {
     pub frame_layout: &'a wgpu::BindGroupLayout,
     pub particles_layout: &'a wgpu::BindGroupLayout,
     pub smooth: &'a Texels,
     pub sampler: &'a wgpu::Sampler,
     pub lit: Lit<'a>,
-    pub params: ParticleParams,
+    pub map: ConsoleParams,
     pub hdr: bool,
     pub output: TextureFormat,
     /// The scene's samples a pixel, which the particles' pipeline is built for.
@@ -243,15 +244,15 @@ impl FillProbe {
         let device = &gpu.device;
         let mut layer = ParticleLayer::new(gpu);
         let (kind, emitters) = rows();
-        let params = params(inputs.params.atlas_columns, inputs.params.supersample);
         let _ = layer.take(
             gpu,
             &mut Particles {
-                params,
+                params: Default::default(),
                 kinds: Some(vec![kind]),
                 emitters: Some(emitters),
                 mask: None,
             },
+            &map(&inputs.map),
         );
         let (smooth, sampler) = (inputs.smooth, inputs.sampler);
         // No walls: the probe's particles are drawn whole.

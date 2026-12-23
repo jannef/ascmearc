@@ -170,7 +170,7 @@ impl Picture {
         let (params, glyphs) = &self.glyphs;
         let map = &self.map.0;
         for g in glyphs {
-            if g.max[1] - g.min[1] < LEAST_GLYPH * params.cell_size[1] {
+            if g.max[1] - g.min[1] < LEAST_GLYPH * map.cell_size[1] {
                 continue;
             }
             let centre = [0, 1].map(|k| (g.min[k] + g.max[k]) * 0.5);
@@ -475,7 +475,6 @@ mod tests {
         let mut picture = picture(row(&[(1, WHITE, OPAQUE_BLACK); 3]), [0.0; 2]);
         picture.glyphs = (
             FreeGlyphParams {
-                cell_size: CELL,
                 keep: 1.0,
                 ..FreeGlyphParams::default()
             },

@@ -918,10 +918,9 @@ mod tests {
         );
         let sky = MaskSet::SKY.bits() as u8;
         assert!(mask.bits.iter().step_by(2).any(|low| low & sky != 0));
-        let params = first.particles.params;
-        assert_eq!(params.cell_size, first.map.params.cell_size);
-        assert_eq!(params.mask_origin, params.level_origin.map(|v| v - 4));
         let map = &first.map.params;
+        let mask_origin = first.particles.params.mask_origin;
+        assert_eq!(mask_origin, map.level_origin.map(|v| v - 4));
         assert!(map.clip_max[0] > map.clip_min[0]);
 
         // A second of rain: the time moves, and no row and no mask crosses.
@@ -1262,7 +1261,7 @@ mod tests {
         assert!(frame.ui.cells.is_none() && frame.map.cells.is_none() && frame.light.is_none());
         assert!(frame.glyphs.instances.is_none() && frame.glyphs.sky.is_none());
         assert!(frame.glow.instances.is_none() && frame.glow.atlas.is_none());
-        assert_eq!(frame.glyphs.params.cell_size, frame.ui.params.cell_size);
+        assert_eq!(frame.map.params.cell_size, frame.ui.params.cell_size);
         assert_eq!(frame.ui.params.grid_size, [800 / w, 600 / h]);
 
         // A new scale is a new font size: a new atlas, table, and layout.

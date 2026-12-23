@@ -83,7 +83,7 @@ mod warp_tests;
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
 use ascmearc_engine::{
-    Frame, GRID_ANIMS, GpuInfo, GridAnim, LightMode, Multisampling, ParticleParams, Picture, Post,
+    ConsoleParams, Frame, GRID_ANIMS, GpuInfo, GridAnim, LightMode, Multisampling, Picture, Post,
     Rect,
 };
 use bloom::Bloom;
@@ -184,12 +184,8 @@ pub struct Renderer {
     /// them.
     glyph_split: u32,
     particles: ParticleLayer,
-    /// The last frame's particle parameters (the fill probe reads its atlas's).
-    particle_params: ParticleParams,
     /// The fill probe while it runs ([`Frame::measure_fill`]).
     probe: Option<FillProbe>,
-    /// The map's clip, which all its layers share.
-    map_clip: Rect,
     glow_params: Uniform,
     /// The glows, one instance each ([`bytes::GLOW_INSTANCE`] bytes).
     glow_instances: Growing,
@@ -199,10 +195,10 @@ pub struct Renderer {
     /// One uniform and bind group for each tint a frame has had at most: a uniform can't be
     /// rewritten between two draws of one submission.
     tints: Vec<(Uniform, BindGroup)>,
-    /// The last frame's post-processing, its visual time, and the map's cell height.
+    /// The last frame's post-processing, its visual time, and its map console's parameters.
     post: Post,
     time: f32,
-    cell_height: f32,
+    map_params: ConsoleParams,
     /// The visual time of the last frame drawn, for the exposure's step: `None` before
     /// the first, after a frame drawn without bloom, and when bloom's targets were made anew.
     drawn: Option<f32>,
@@ -452,23 +448,29 @@ impl Renderer {
                     Plane::new::<[u32; 4]>(device, "no light reach"),
                 ],
             ),
-            glyph_params: Uniform::new(device, "glyphs", &bytes::glyphs(&Default::default())),
+            glyph_params: Uniform::new(
+                device,
+                "glyphs",
+                &bytes::glyphs(&Default::default(), &Default::default()),
+            ),
             glyph_instances: Growing::new("glyph instances", wgpu::BufferUsages::VERTEX),
             glyph_looks: Rows::new(device, "glyph looks", bytes::GLYPH_LOOK),
             sky: Texels::new(device, "sky", TextureFormat::R8Unorm),
             glyph_split: 0,
             particles: ParticleLayer::new(gpu),
-            particle_params: ParticleParams::default(),
             probe: None,
-            map_clip: Rect::default(),
-            glow_params: Uniform::new(device, "glow", &bytes::glow(&Default::default())),
+            glow_params: Uniform::new(
+                device,
+                "glow",
+                &bytes::glow(&Default::default(), &Default::default()),
+            ),
             glow_instances: Growing::new("glow instances", wgpu::BufferUsages::VERTEX),
             glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
             sight_params: Uniform::new(device, "sight", &bytes::sight(&Default::default())),
             tints: Vec::new(),
             post: Post::default(),
             time: 0.0,
-            cell_height: 0.0,
+            map_params: ConsoleParams::default(),
             drawn: None,
             bloom: None,
             screen: None,
@@ -550,10 +552,7 @@ impl Renderer {
         let on = frame.light_params.shadows.is_some();
         (self.sky_shadows).take(sky, on, map);
         (self.sight_params).write(gpu, &bytes::sight(map));
-        self.map_clip = Rect {
-            min: map.clip_min,
-            max: map.clip_max,
-        };
+        self.map_params = *map;
 
         let burn = &mut frame.burn;
         self.map.burn.write(gpu, &bytes::burn(&burn.params));
@@ -562,7 +561,7 @@ impl Renderer {
         }
 
         let glow = &mut frame.glow;
-        self.glow_params.write(gpu, &bytes::glow(&glow.params));
+        self.glow_params.write(gpu, &bytes::glow(&glow.params, map));
         if let Some(atlas) = glow.atlas.take() {
             made |= self.glow_atlas.set(gpu, atlas.size, &atlas.pixels);
         }
@@ -570,12 +569,12 @@ impl Renderer {
             (self.glow_instances).set(gpu, &bytes::glow_instances(&instances));
         }
 
-        self.particle_params = frame.particles.params;
-        made |= self.particles.take(gpu, &mut frame.particles);
+        made |= self.particles.take(gpu, &mut frame.particles, map);
 
         let glyphs = &mut frame.glyphs;
         self.glyph_split = glyphs.split;
-        self.glyph_params.write(gpu, &bytes::glyphs(&glyphs.params));
+        self.glyph_params
+            .write(gpu, &bytes::glyphs(&glyphs.params, map));
         if let Some(sky) = glyphs.sky.take() {
             made |= self.sky.set(gpu, sky.size, &sky.pixels);
         }
@@ -616,7 +615,6 @@ impl Renderer {
             }
         }
         self.time = frame.time;
-        self.cell_height = frame.map.params.cell_size[1];
         self.all |= frame.run;
         let multisampling = frame.multisampling.within(&self.offered);
         if multisampling != self.multisampling {
@@ -648,7 +646,7 @@ impl Renderer {
             smooth: &self.smooth,
             sampler: &self.sampler,
             lit: self.compose.lit(),
-            params: self.particle_params,
+            map: self.map_params,
             hdr: self.post.bloom,
             output: self.output,
             samples: self.multisampling.samples(),
@@ -782,7 +780,7 @@ impl Renderer {
         let rates = exposure::rates(dt);
         let warp = self.post.warp.as_ref();
         if let Some(bloom) = self.bloom.as_mut().filter(|_| bloom) {
-            bloom.write(&self.gpu, self.cell_height, rates, warp);
+            bloom.write(&self.gpu, self.map_params.cell_size[1], rates, warp);
         }
         let bloom = self.bloom.as_ref().filter(|_| bloom);
         let frosted = !self.post.frosts.is_empty();
@@ -853,7 +851,8 @@ impl Renderer {
             let mode = self.compose.mode;
             let pipeline = |layer| pipelines.scene(layer, mode, hdr);
             let (glow, glows) = (&groups.glow, (&self.glow_instances, bytes::GLOW_INSTANCE));
-            clip(&mut pass, self.map_clip, size);
+            let (min, max) = (self.map_params.clip_min, self.map_params.clip_max);
+            clip(&mut pass, Rect { min, max }, size);
             cover(&mut pass, pipeline(Layer::Console), &groups.map);
             // The map's painted highlights over it, a quad a shiny cell; flat light has none.
             if mode != LightMode::Flat
@@ -930,7 +929,7 @@ impl Renderer {
                     &mut encoder,
                     &self.frame_group,
                     &self.post.frosts,
-                    self.cell_height,
+                    self.map_params.cell_size[1],
                 );
             }
             // The UI over the screen pass's result and the frosts: the exposure dims none of

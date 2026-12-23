@@ -54,8 +54,6 @@ pub(super) fn emit(
     circled: &mut Glowing,
 ) {
     out.cell_height = grid.cell.y;
-    out.grid_origin = grid.origin;
-    out.cell = grid.cell;
     out.glyph_px = atlas.px;
     // The glints move with motion on (at the frozen moment under `--freeze-time`); the halo stays
     // with reduced effects (information, as the setting is: it only stills, the glints gone).
