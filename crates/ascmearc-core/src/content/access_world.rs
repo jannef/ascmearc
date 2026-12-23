@@ -257,8 +257,8 @@ impl Content {
         self.dungeons.iter()
     }
 
-    /// The caves generator's configured parameters, which a floor's last attempt of any
-    /// generator builds with (`mapgen/mod.rs`).
+    /// The caves generator's configured parameters, whose lamps light a floor's last attempt of
+    /// any generator (`mapgen/caves.rs`).
     pub(crate) fn caves_params(&self) -> &super::CavesParams {
         &self.generators.caves
     }

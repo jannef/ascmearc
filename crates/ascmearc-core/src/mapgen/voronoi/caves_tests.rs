@@ -2,7 +2,7 @@
 //! the stairs it is given.
 
 use super::*;
-use crate::content::{Generator, Growth, Vault};
+use crate::content::{Generator, Vault};
 use crate::mapgen::Palette;
 use crate::mapgen::one_way_tests::{PILLAR, holes_of};
 use crate::mapgen::voronoi::tests::{faults, sound};
@@ -15,7 +15,7 @@ const SIZES: [(i32, i32); 3] = [(60, 30), (100, 40), (120, 60)];
 /// hand-made rooms on each whenever they fit.
 fn settings() -> Vec<CavesParams> {
     let shipped = (CONTENT.dungeons().flat_map(|d| d.plans())).filter_map(|p| match &p.generator {
-        Generator::Caves(p) if p.growth == Growth::Regions => Some(p.clone()),
+        Generator::Caves(p) => Some(p.clone()),
         _ => None,
     });
     let mut all: Vec<CavesParams> = Vec::new();

@@ -1,6 +1,6 @@
 //! The generators of dungeon branch levels and their parameters: `data/generators.toml`
 //! gives every kind's configured defaults, one table per kind, and a dungeon file's
-//! `generator = { kind = "caves", rock = 50 }` ([`GeneratorSpec`], a `[dungeon.level]` template's
+//! `generator = { kind = "caves", cover = 50 }` ([`GeneratorSpec`], a `[dungeon.level]` template's
 //! or a `[[dungeon.levels]]` row's) picks the kind and overrides any of its parameters, just
 //! those. A row's `generator` of the template's kind layers over the template's field by field;
 //! one of another kind starts from that kind's defaults. The resolved [`Generator`] holds every
@@ -9,8 +9,8 @@
 //! ```toml
 //! # data/generators.toml: every parameter of every kind (the loader refuses one left out)
 //! [caves]
-//! rock = 45
-//! smoothing = 5
+//! cover = 50
+//! pull = 55
 //! # ...
 //!
 //! # a dungeon file
@@ -33,7 +33,8 @@ pub enum GeneratorKind {
     /// Rooms pushed apart round the stairs they are given, joined side to side by corridors, with
     /// doors at room entrances (`mapgen/voronoi/`).
     Voronoi,
-    /// Cellular-automata caverns.
+    /// Caves grown and worn in regions pushed apart round stairs they are given
+    /// (`mapgen/voronoi/caves.rs`).
     Caves,
     /// Cellars and crypts built round a central room, drowning deeper (`mapgen/minster.rs`).
     Minster,
@@ -106,11 +107,7 @@ impl Generator {
     /// empty, and no 0 where the builder divides or steps by it or needs one to start from.
     pub(super) fn check(&self) -> Result<(), String> {
         let zero = match self {
-            Generator::Caves(p) => vec![
-                ("seeds", p.seeds < 1),
-                ("tip_weight", p.tip_weight < 1),
-                ("lamp_block", p.lamp_block < 1),
-            ],
+            Generator::Caves(p) => vec![("lamp_block", p.lamp_block < 1)],
             Generator::Mines(p) => vec![
                 ("chamber_area", p.chamber_area < 1),
                 ("hollow_area", p.hollow_area < 1),
@@ -128,15 +125,7 @@ impl Generator {
             Generator::Minster(p) if p.grains.is_empty() || p.grains.iter().any(|g| g[0] < 1) => {
                 Err("`grains` gives at least one range, each from 1 or more".into())
             }
-            Generator::Caves(p)
-                if p.growth == Growth::Branching && p.cover > MAX_BRANCHING_COVER =>
-            {
-                Err(format!(
-                    "a branching cave's `cover` is at most {MAX_BRANCHING_COVER}: the growth never fills more"
-                ))
-            }
-            Generator::Caves(p) if p.growth == Growth::Regions => p.check_regions(),
-            Generator::Caves(p) if p.outline.check().is_err() => p.outline.check(),
+            Generator::Caves(p) => p.check(),
             Generator::Castle(p) => p.spec.check(),
             Generator::Voronoi(p) => p.check(),
             _ => self.hidden_caves().map_or(Ok(()), HiddenCaves::check),
@@ -145,11 +134,7 @@ impl Generator {
 
     /// Whether its floors are given their stairs (`mapgen/stairs.rs`) and never place them.
     pub(crate) fn is_given_stairs(&self) -> bool {
-        match self {
-            Generator::Voronoi(_) => true,
-            Generator::Caves(p) => p.growth == Growth::Regions,
-            _ => false,
-        }
+        matches!(self, Generator::Voronoi(_) | Generator::Caves(_))
     }
 
     /// Whether its floors have no second route.
@@ -524,36 +509,20 @@ impl VoronoiParams {
 params! {
     /// The caves generator's (`mapgen/caves.rs`).
     CavesParams / CavesOver {
-        /// How the cave grows: the automata's rounded halls, or thin forking branches.
-        growth: Growth,
-        /// Percent of inner cells that start as rock (automata).
-        rock: u32,
-        /// Smoothing passes with the 4-5 rule (automata).
-        smoothing: usize,
-        /// The kept cave must cover at least this percent of the inner area (automata).
-        min_cave: i32,
-        /// The percent of the inner area a branching cave grows to, at most
-        /// [`MAX_BRANCHING_COVER`], and what the caves of a regions' floor ask for together.
+        /// The percent of the inner area its caves ask for together.
         cover: i32,
-        /// The cells a branching cave starts from.
-        seeds: usize,
-        /// The weight of the cell straight ahead of a branch's tip, against 1 where it turns or
-        /// forks (branching).
-        tip_weight: u32,
-        /// The cells a cave asks for, each `[weight, [least, most]]` (regions).
+        /// The cells a cave asks for, each `[weight, [least, most]]`.
         sizes: Vec<(u32, (i32, i32))>,
-        /// How much softer (percent) the rock is straight towards a cave it is linked with
-        /// (regions).
+        /// How much softer (percent) the rock is straight towards a cave it is linked with.
         pull: u32,
         /// Chance (percent) of a loop between two regions that meet and are far apart by the
-        /// links (regions).
+        /// links.
         loops: u32,
         /// One way from stair to stair, with caves off it, and no second route anywhere: no
         /// loops, not a ring within a cave, only vaults with one entrance, no pools, and the
-        /// stairs at the floor's far ends (regions).
+        /// stairs at the floor's far ends.
         one_way: bool,
-        /// The styles of its caves, each `[weight, style]`: one is drawn for every region
-        /// (regions).
+        /// The styles of its caves, each `[weight, style]`: one is drawn for every region.
         styles: Vec<(u32, Ref<super::CaveStyle>)>,
         /// Side of the blocks lamps are scattered over.
         lamp_block: i32,
@@ -562,18 +531,14 @@ params! {
         vault_chance: u32,
         /// Chance (percent) that a cave level with a vault gets a second.
         second_vault_chance: u32,
-        /// Longest tunnel from a vault entrance to the cave.
-        max_tunnel: usize,
         /// Its hidden caves (`mapgen/hidden_cave.rs`).
         hidden_caves: HiddenCaves,
-        /// The shape each floor grows inside (`mapgen/outline.rs`).
-        outline: Outline,
     }
 }
 
 impl CavesParams {
-    /// What the numbers of a cave grown from regions must agree on.
-    fn check_regions(&self) -> Result<(), String> {
+    /// What its numbers must agree on.
+    fn check(&self) -> Result<(), String> {
         let range = |(least, most): (i32, i32)| (12..=most).contains(&least) && most <= 10_000;
         let drawn = |sum: Option<u32>| sum.is_some_and(|sum| sum > 0);
         if !drawn(weight_sum(self.sizes.iter().map(|s| s.0)))
@@ -583,62 +548,11 @@ impl CavesParams {
         } else if !self.sizes.iter().all(|(_, cells)| range(*cells)) {
             Err("`sizes`: each range is [least, most], from 12 to 10000".into())
         } else if self.pull > 90 || self.cover > 70 {
-            Err("a cave grown from regions: `pull` is at most 90, `cover` at most 70".into())
-        } else if self.outline.round > 0 {
-            Err("a cave grown from regions has the outline they give it: `round = 0`".into())
+            Err("`pull` is at most 90, `cover` at most 70".into())
         } else {
-            self.outline.check()?;
             self.hidden_caves.check()
         }
     }
-}
-
-/// The shapes a caves floor grows inside and their weights (`mapgen/outline.rs`):
-/// `outline = { box = 70, round = 15 }`, one drawn per floor; a branch that gives the table gives
-/// all of it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Outline {
-    /// The weight of the floor's box: today's floor, every inner cell.
-    #[serde(rename = "box")]
-    pub boxed: u32,
-    /// The weight of the round: the ellipse filling the box.
-    pub round: u32,
-}
-
-impl Outline {
-    /// What its numbers must agree on.
-    fn check(&self) -> Result<(), String> {
-        let total = u64::from(self.boxed) + u64::from(self.round);
-        if total == 0 || total > u64::from(u32::MAX) {
-            Err("`outline`: the weights of `box` and `round` sum to 1 at least".into())
-        } else {
-            Ok(())
-        }
-    }
-}
-
-/// The most a branching cave's `cover` may be, five ninths of the inner area rounded
-/// down: no 3×3 square holds more than five grown cells, as the last of them to grow saw at most
-/// four others in its 5×5 block (`mapgen/growth.rs`), so away from the edges the growth covers no
-/// more. That is the bound on a large floor only: the 3×3 squares cut by the edges loosen it a
-/// little on paper (a 58×28 inner area tiles into 200 squares, at most 1000 of its 1624 cells),
-/// as do its few seeds and the tunnels joining its pieces. In practice it stalls between a
-/// quarter and two fifths, far below either.
-pub const MAX_BRANCHING_COVER: i32 = 55;
-
-/// How a cave grows (`mapgen/caves.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Growth {
-    /// Noise smoothed by the 4-5 rule: rounded halls.
-    Automata,
-    /// A few seeds grown one cell at a time, tips before flanks (`mapgen/growth.rs`): thin,
-    /// forking passages with many dead ends.
-    Branching,
-    /// Caves of the sizes asked for, each grown in a region of its own round the stairs the floor
-    /// is given (`mapgen/voronoi/caves.rs`); it replaces the others, dungeon by dungeon (#4061).
-    Regions,
 }
 
 /// A floor's hidden caves (`mapgen/hidden_cave.rs`): small
@@ -658,7 +572,7 @@ pub struct HiddenCaves {
     /// Chance (percent) that a cave is a system: one to three more pockets behind the first.
     pub system: u32,
     /// The weight of the cell straight ahead of a pocket's branch tip, against 1 where it turns
-    /// or forks (as the caves' branching growth, `mapgen/growth.rs`).
+    /// or forks (`mapgen/growth.rs`).
     pub tip_weight: u32,
     /// The dead it holds, `[[creature, weight], ...]`, in place of the hidden cave effect's own
     /// `dwellers` list (a dwarven branch's skeletons); empty: the effect's.
@@ -1151,18 +1065,18 @@ mod tests {
                 .try_into()
                 .unwrap()
         };
-        let template = spec("{ kind = \"caves\", rock = 50, smoothing = 3 }");
-        let same = spec("{ kind = \"caves\", smoothing = 7 }");
+        let template = spec("{ kind = \"caves\", cover = 50, pull = 3 }");
+        let same = spec("{ kind = \"caves\", pull = 7 }");
         assert_eq!(
             same.over(&template),
-            spec("{ kind = \"caves\", rock = 50, smoothing = 7 }")
+            spec("{ kind = \"caves\", cover = 50, pull = 7 }")
         );
         let other = spec("{ kind = \"voronoi\", fill = 30 }");
         assert_eq!(other.over(&template), other);
         for bad in [
             "{ kind = \"caves\", fill = 3 }",
             "{ kind = \"lava\" }",
-            "{ rock = 50 }",
+            "{ cover = 50 }",
             "\"caves\"",
         ] {
             let parsed = toml::from_str::<toml::Table>(&format!("g = {bad}"))
@@ -1181,7 +1095,7 @@ mod tests {
         let parse =
             |text: &str| super::super::table::tests::in_builtin(|| GeneratorDefaults::parse(text));
         parse(text).expect("parses");
-        let bad = text.replace("rock = 45", "rock = 45\nfill = 3");
+        let bad = text.replace("cover = 50", "cover = 50\nfill = 3");
         assert!(parse(&bad).is_err(), "an unknown field");
         let bad = text.replace("flood = [10, 85]", "flood = [10, 185]");
         let err = parse(&bad).unwrap_err();
@@ -1213,15 +1127,12 @@ mod tests {
         ]);
         let branch = "campaigns/showcase/data/dungeons/showcase.toml";
         let (sizes, styles) = ("[8, [22, 42]]", "styles = [[1, \"worms\"]]");
-        let boxed = format!("{styles}, outline = {{ box = 1, round = 0 }}");
-        let unshaped = boxed.replace("box = 1", "box = 0");
         for (from, to, said) in [
             (
                 "cover = 35",
                 "cover = 35, lamp_block = 0",
                 &*least("lamp_block"),
             ),
-            (&boxed, styles, "`round = 0`"),
             (
                 "[[1, [80, 140]], [8, [22, 42]]]",
                 "[]",
@@ -1229,7 +1140,6 @@ mod tests {
             ),
             (sizes, "[8, [11, 42]]", "from 12"),
             (sizes, "[8, [12, 10001]]", "to 10000"),
-            (&boxed, &unshaped, "sum to 1 at least"),
             ("cover = 35", "cover = 71", "`cover` at most 70"),
             (styles, "styles = [[1, \"x\"]]", "cave style"),
             (styles, "styles = []", "the weights of each"),

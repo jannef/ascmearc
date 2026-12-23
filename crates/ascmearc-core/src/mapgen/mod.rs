@@ -20,8 +20,8 @@
 //!    up staircase (flood fill), the stairs and a key to every lock without unlocking a door,
 //!    patrols are valid, and something emits light. A failed attempt is discarded and the next
 //!    attempt's stream is used, so retries are deterministic too. After [`MAX_ATTEMPTS`] comes
-//!    the last attempt, which cannot fail whatever the generator: an open cave (`caves.rs` with
-//!    no rock), its named vaults made room for, so no floor on the way to the win is ever lost.
+//!    the last attempt, which cannot fail whatever the generator: an open hall (`caves.rs`)
+//!    with its named vaults standing free in it, so no floor on the way to the win is ever lost.
 //! 5. Hide the branch's traps from the level's trap stream ([`Rng::traps`]),
 //!    then a few of its doors (secret doors) from its secret stream
 //!    ([`Rng::secrets`]), only where the stairs and every key are still reached without them,
@@ -59,7 +59,6 @@ mod loops;
 pub(crate) mod loot_cell;
 mod mines;
 mod minster;
-mod outline;
 mod place;
 mod population;
 mod room_loot;
@@ -80,10 +79,10 @@ mod way_up;
 
 use crate::chest::Chest;
 use crate::content::{
-    Altar, AltarWeights, CavesParams, Content, ContentError, CreatureId, CreatureSpawn, DungeonDef,
-    FaithId, Flow, Generator, GeneratorKind, Growth, LevelKind, LevelPlan, LevelTemplate, LightId,
-    ObjectId, Place, RoomOdds, Seals, Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir,
-    StairsLink, TerrainId, Trap, Vault, VaultMonsters, secret_look, sibling,
+    Altar, AltarWeights, Content, ContentError, CreatureId, CreatureSpawn, DungeonDef, FaithId,
+    Flow, Generator, GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place,
+    RoomOdds, Seals, Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink, TerrainId,
+    Trap, Vault, VaultMonsters, secret_look, sibling,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -306,9 +305,6 @@ pub(crate) struct Canvas<'a> {
     /// Its room graph, as a kind that keeps one made it (`graph.rs`; `ascmearc-cli gen` prints
     /// it).
     pub plan: Option<graph::Plan>,
-    /// The shape a caves floor grows inside (`outline.rs`): the cells [`Canvas::is_inner`]
-    /// accepts besides the map's edge; `None`, every inner cell (a `box`).
-    pub outline: Option<Grid<bool>>,
 }
 
 impl<'a> Canvas<'a> {
@@ -352,7 +348,6 @@ impl<'a> Canvas<'a> {
             lodes: Vec::new(),
             seals: Seals::default(),
             plan: None,
-            outline: None,
         }
     }
 
@@ -364,22 +359,14 @@ impl<'a> Canvas<'a> {
         self.terrain.height()
     }
 
-    /// Inside the map, not on its outer edge (which always stays solid), and inside the floor's
-    /// outline (`outline.rs`).
+    /// Inside the map, not on its outer edge (which always stays solid).
     pub fn is_inner(&self, p: Pos) -> bool {
-        p.x > 0
-            && p.y > 0
-            && p.x < self.width() - 1
-            && p.y < self.height() - 1
-            && self.outline.as_ref().is_none_or(|o| o[p])
+        p.x > 0 && p.y > 0 && p.x < self.width() - 1 && p.y < self.height() - 1
     }
 
     /// How many cells [`Canvas::is_inner`] accepts.
     pub fn inner_area(&self) -> i32 {
-        match &self.outline {
-            Some(o) => o.cells().iter().filter(|c| **c).count() as i32,
-            None => (self.width() - 2) * (self.height() - 2),
-        }
+        (self.width() - 2) * (self.height() - 2)
     }
 
     /// Terrain at `p`; rock outside the map.
@@ -574,6 +561,8 @@ pub struct Visit<'a> {
 pub struct Effort {
     pub kind: Option<GeneratorKind>,
     pub size: (i32, i32),
+    /// The attempts it took, counted on from the ones already spent (a test spends all but the
+    /// last).
     pub attempts: u32,
     /// The room graph of the attempt that made it, if its kind keeps one (`graph.rs`).
     pub plan: Option<graph::Plan>,
@@ -581,7 +570,7 @@ pub struct Effort {
 
 impl Effort {
     /// Whether every attempt of the branch's own generator failed, and the floor is the last
-    /// attempt's open cave.
+    /// attempt's open hall.
     pub fn fell_back(&self) -> bool {
         self.attempts > MAX_ATTEMPTS
     }
@@ -771,40 +760,24 @@ fn terrain_counting(
     };
     // The stairs a floor that is given them has, the same for every attempt.
     let given = stairs::of_floor(content, seed, id);
-    // The shape a caves floor grows inside, drawn once for every attempt (`outline.rs`).
-    let outline = match &plan.generator {
-        Generator::Caves(p) => outline::mask(
-            outline::draw(&p.outline, seed, id),
-            (plan.width, plan.height),
-        ),
-        _ => None,
-    };
-    // The last attempt's open cave: the configured caves with no rock, and no share of the floor
-    // it must keep, so no tuning can fail it.
-    let open = CavesParams {
-        growth: Growth::Automata,
-        rock: 0,
-        min_cave: 0,
-        ..content.caves_params().clone()
-    };
-    for attempt in 0..=MAX_ATTEMPTS {
+    for attempt in effort.attempts..=MAX_ATTEMPTS {
         effort.attempts = attempt + 1;
         let last = attempt == MAX_ATTEMPTS;
         let mut rng = Rng::map(seed, id, attempt);
         let vaults = spaced_vaults(content, seed, (def, depth), danger);
         let size = (plan.width, plan.height);
         let mut canvas = Canvas::new(content, pal, odds, vaults, size);
-        canvas.outline = outline.clone();
         canvas.item_level = content.item_level(id, shape.player_level);
         canvas.least = content
             .spawning(id)
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
         canvas.altar_odds = (plan.altars, plan.altar_faith);
         let built = match &plan.generator {
-            _ if last => caves::build(&mut canvas, &mut rng, (needs, None), &open),
+            _ if last => caves::open(&mut canvas, &mut rng, (needs, given.as_ref())),
             Generator::Voronoi(p) => (given.as_ref())
                 .and_then(|given| voronoi::build(&mut canvas, &mut rng, (needs, given), p)),
-            Generator::Caves(p) => caves::build(&mut canvas, &mut rng, (needs, given.as_ref()), p),
+            Generator::Caves(p) => (given.as_ref())
+                .and_then(|given| caves::build(&mut canvas, &mut rng, (needs, given), p)),
             Generator::Minster(p) => minster::build(&mut canvas, &mut rng, needs, p),
             Generator::Mines(p) => mine_site
                 .as_ref()
@@ -884,19 +857,6 @@ fn terrain_counting(
             });
         }
         stairs.extend(extra);
-        let item_level = content.item_level(id, shape.player_level);
-        // A vault's chests are of the floor's level.
-        let chests = (canvas.chests.into_iter())
-            .map(|(p, chest)| {
-                (
-                    p,
-                    Chest {
-                        level: item_level,
-                        ..chest
-                    },
-                )
-            })
-            .collect();
         // A tower's floors stand under the sky, and so does a climbing castle's roof.
         let kind = match def.tower.is_some() || def.is_roof(depth) {
             true => LevelKind::Outdoor,
@@ -916,7 +876,7 @@ fn terrain_counting(
             objects: canvas.objects,
             traps: canvas.traps,
             locks: canvas.locks,
-            chests,
+            chests: canvas.chests,
             secrets: canvas.secrets,
             hidden: (boss.zip(canvas.lair))
                 .map(|(b, lair)| layer_boss_stairs(content, b, lair, down_to.clone()))
@@ -925,7 +885,6 @@ fn terrain_counting(
             places: canvas.places,
             rooms: canvas.rooms,
             shops: canvas.shops,
-            item_level,
             // Its vaults' pools, until they are drawn: a key one carries counts (`connect.rs`).
             monsters: canvas.monsters,
             // Under the open sky it is the weather's.
@@ -1370,8 +1329,6 @@ mod minster_tests;
 mod neutral_share_tests;
 #[cfg(test)]
 mod one_way_tests;
-#[cfg(test)]
-mod outline_tests;
 #[cfg(test)]
 mod place_tests;
 #[cfg(test)]

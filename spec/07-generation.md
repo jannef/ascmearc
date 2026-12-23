@@ -6,7 +6,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - A dungeon branch is a stack of generated levels. A level is made on its first visit and then kept, except on the endless branch and in the Pits, which forget floors.
 - Each level is made from its own random stream. Traps, secret doors, loot, population, dens, and treasure each have a stream of their own, so a level's map is the same whatever is laid on it.
-- Every walkable cell, stair, and door can be reached from the arrival. No level needs a key it does not give. A secret door only hides a way the player can do without. Nothing a generator stands in the way (a chest, a statue, a room's dressing or feature) cuts a way: one that would is moved to the nearest place where it cuts none, or left out. A level that fails these checks is made again; after 16 tries its last is an open cave whatever the branch's generator (its named vaults and stairs still placed), which never fails, so no floor on the way to the win is lost.
+- Every walkable cell, stair, and door can be reached from the arrival. No level needs a key it does not give. A secret door only hides a way the player can do without. Nothing a generator stands in the way (a chest, a statue, a room's dressing or feature) cuts a way: one that would is moved to the nearest place where it cuts none, or left out. A level that fails these checks is made again; after 16 tries its last is one open hall whatever the branch's generator (its named vaults and stairs still placed), which never fails, so no floor on the way to the win is lost.
 - A branch may share a site across its floors: what every floor agrees on, made from the run and the branch alone, never from a floor made before. The mines' site is their shaft (the way in on every floor), their lodes (the same bands of ore through every floor, leaning a little deeper down), and a plot no lode crosses that holds the branch's named vaults. A mine is dug from its ore: haulage from the shaft to each lode, stopes worked along the lodes, and the ore left in the rock as veins; the way down is in a stope far from the shaft. A named vault too big for any plot is refused when the game loads.
 - Far means far to walk: what a level places far from something (the `>` from the `<` on a level that places its own stairs, a locked room's key from its door, the first creatures from the stairs) is measured in steps on foot round walls, never in a straight line (#2640).
 - A rooms level joins its rooms without a loop, then opens a wall (a door, a squeeze) only where two places are close through it and far apart on foot, so every loop shortens a real walk (#2640).
@@ -46,7 +46,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## The Pits
 
-- The Pits are instances of a shared fiend branch, opened only by a portal miscast. A Pit's danger grows with the player.
+- The Pits are instances of a shared fiend branch, opened only by a portal miscast. A Pit's danger grows with the player; the maps of its floors stay as they were when it was first entered.
 - A Pit's fifth floor has a warden whose death seals that Pit. The player is never sealed in.
 
 ## Danger and spawning

@@ -10,7 +10,7 @@ use crate::test_support::rig_level;
 use proptest::prelude::*;
 use std::sync::LazyLock;
 
-/// The built-in content plus a branch, a floor of automata and the rest of regions, whose every
+/// The built-in content plus a branch of caves whose every
 /// floor has hidden caves (`chance`), chains as often as `system` says, with a danger the dead fit under.
 pub(crate) fn fixture(chance: u32, system: u32) -> Content {
     let mut files = ContentFiles::builtin();
@@ -20,11 +20,9 @@ pub(crate) fn fixture(chance: u32, system: u32) -> Content {
     );
     let fixture = format!(
         "\n[[dungeon]]\nid = \"fixture_hollow\"\ndepth = 3\n[dungeon.level]\n\
-         generator = {{ kind = \"caves\", {hidden} }}\nsize = [100, 40]\n\
+         generator = {{ kind = \"caves\", cover = 25, {hidden} }}\nsize = [100, 40]\n\
          danger = 9\npopulation = [\"rat\"]\npopulation_count = 0\nspawn = {{ chance = 0 }}\n\
-         [[dungeon.levels]]\nfrom = 2\ngenerator = {{ kind = \"caves\", growth = \"regions\", \
-         outline = {{ box = 1, round = 0 }}, {hidden} }}\n\
-         size = [120, 60]\n"
+         [[dungeon.levels]]\nfrom = 2\nsize = [120, 60]\n"
     );
     let mut once = Some(fixture);
     files.edit_table("dungeons", |text| {
