@@ -38,8 +38,8 @@ struct ComposeParams {
     clouds: vec4<f32>,
     // The noise below which there is no cloud, and how far above it a patch is at its depth.
     cloud_edge: vec4<f32>,
-    // The sky's shadow line: the cells a step along it (away from the sun or the moon), 0, and
-    // the sun's or the moon's height above the horizon (degrees).
+    // The sky's shadow line: the cells a step along it (away from the sun or the moon), the
+    // steps of the shadow a caster a cell tall casts, and the sun's or the moon's height above the horizon (degrees).
     sky_shadow: vec4<f32>,
     // The sun's or the moon's apparent diameter, in degrees, over the share of its direct light
     // the clouds let through: the penumbra's source, wider the more of the light the sky gives.
@@ -68,7 +68,7 @@ const CLOUD_SEED: u32 = 0x636c6f75u;
 // The sky's diffuse light on open ground against the direct beam's on ground facing it
 // (`sky_shaded`).
 const DIFFUSE: f32 = 0.1;
-// The most steps of a shadow walked to find its length and its tip.
+// The most steps walked toward the sun for what shades a cell.
 const TIP_STEPS: i32 = 40;
 
 fn switched(which: u32) -> bool {
@@ -204,71 +204,33 @@ fn cloud(at: vec2<f32>) -> f32 {
     return 1.0 - compose_params.clouds.w * cover;
 }
 
-// A cell of the light grid in the sky's light: 1 in a shadow the game casts on open ground, 0
-// in the light, -1 neither (a wall, a roof, out of sight, off the grid).
-fn sky_cell(c: vec2<i32>) -> i32 {
-    let sky = light_sky(c);
-    if sky.a > 0.5 {
-        return 1;
-    }
-    return select(-1, 0, sky.r + sky.g + sky.b > 0.0);
-}
-
-// The cell `k` steps along the sky's shadow line from `t` (toward the sun or the moon for
-// negative `k`), halves rounding away from zero as the game's shadow lines do.
-fn sky_step(t: vec2<i32>, k: i32) -> i32 {
-    let off = compose_params.sky_shadow.xy * f32(k);
-    return sky_cell(t + vec2<i32>(sign(off) * floor(abs(off) + 0.5)));
-}
-
-// How much of the sun's disc (or a moon's) the terrain hides from light grid cell `t`, 0 to 1.
-// The game shades whole cells; here a shadow's tip blurs by how far the cell lies from the
-// caster (sharp at its foot, a cell or two soft at the end of a long winter shadow): the
-// caster's top, seen from the cell, against the disc (`sky_disc`) about the body's height h.
+// How much of the sun's disc (or a moon's) the terrain hides from light grid cell `t`, 0 to 1, by
+// the casters on the cells of the game's own line toward the body (halves rounded away from zero,
+// a hair more than the steps' own error). One that shades whole cells hides the disc by its top
+// seen from the cell, so a shadow is sharp at its foot and a cell or two soft at the end of a long
+// winter shadow; it reaches no cell the game lights but one lit for what stands on it. One the
+// glyphs' shadows draw (`sky_shadow.wgsl`) hides nothing here. Where the game shades the cell and
+// none of them does, the player does not know the cause: whole.
 fn sky_hidden(t: vec2<i32>) -> f32 {
-    let here = sky_cell(t);
+    let game = light_sky(t).a;
+    let line = compose_params.sky_shadow;
     let h = sky_height();
-    if here < 0 || all(compose_params.sky_shadow.xy == vec2(0.0)) {
-        return f32(max(here, 0));
+    var hidden = 0.0;
+    var known = false;
+    for (var k = 1; k <= TIP_STEPS; k++) {
+        let off = line.xy * f32(k);
+        let caster = light_caster(t - vec2<i32>(sign(off) * floor(abs(off) + 0.50004)));
+        // The steps its shadow is long, the game's.
+        let reach = floor(abs(caster) / 4.0 * line.z + 0.5);
+        let reaches = f32(k) <= reach;
+        known = known || reaches;
+        if caster > 0.0 && !(reaches && game == 0.0) {
+            let rise = atan(reach * tan(h) / (f32(k) - 0.5));
+            let disc = max(radians(compose_params.sky_disc), 1e-4);
+            hidden = max(hidden, clamp(0.5 + (rise - h) / disc, 0.0, 1.0));
+        }
     }
-    // `x`: how far into the shadow from its tip (negative past it); `length`: from the caster
-    // to the tip; both in steps.
-    var x = 0.0;
-    var length = 0.0;
-    if here == 1 {
-        var tip = 1;
-        while tip <= TIP_STEPS && sky_step(t, tip) == 1 {
-            tip++;
-        }
-        if tip > TIP_STEPS || sky_step(t, tip) != 0 {
-            // It ends on a wall or out of sight: no tip to soften.
-            return 1.0;
-        }
-        var foot = 0;
-        while foot < TIP_STEPS && sky_step(t, -foot - 1) == 1 {
-            foot++;
-        }
-        x = f32(tip) - 0.5;
-        length = f32(foot + tip);
-    } else {
-        var gap = 1;
-        while gap <= TIP_STEPS && sky_step(t, -gap) == 0 {
-            gap++;
-        }
-        if gap > TIP_STEPS || sky_step(t, -gap) != 1 {
-            return 0.0;
-        }
-        var run = 1;
-        while run < TIP_STEPS && sky_step(t, -gap - run) == 1 {
-            run++;
-        }
-        x = 0.5 - f32(gap);
-        length = f32(run);
-    }
-    // The caster's top seen from the cell, against the sun's disc around h: a caster as tall
-    // as casts a shadow `length` long hides the disc's middle at the tip.
-    let rise = atan(length * tan(h) / max(length - x, 1e-3));
-    return clamp(0.5 + (rise - h) / max(radians(compose_params.sky_disc), 1e-4), 0.0, 1.0);
+    return select(hidden, 1.0, game > 0.0 && !known);
 }
 
 // The sun's or the moon's height above the horizon, in radians.
@@ -395,8 +357,8 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
 // What of `compose`'s light on light grid cell `t` a full shadow of a glyph would take
 // (`sky_shadow.wgsl`): the sky's light where the terrain leaves it, less the grey a shadow keeps
 // (`sky_shaded`), under the clouds and eased and scaled as the steady light. In alpha, the share
-// of the table's lights that shows over the steady light (`adapted`), which the painted
-// highlights rank the lights by (`sheen_way`).
+// of the table's lights that shows over the steady light (`adapted`) and the share of the sky's
+// the terrain leaves (`pack_look`), which the painted highlights rank the lights by (`sheen_way`).
 @fragment
 fn compose_sky(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
@@ -405,11 +367,12 @@ fn compose_sky(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32>
     }
     let shows = adapted(steady_at(t));
     if !switched(SKY) {
-        return vec4(0.0, 0.0, 0.0, shows);
+        return vec4(0.0, 0.0, 0.0, pack_look(shows, 0.0));
     }
     let sky = light_sky(t).rgb;
     let kept = DIFFUSE / (sin(sky_height()) + DIFFUSE);
-    let taken = max(sky - vec3(dot(sky, LUMA) * kept), vec3(0.0)) * (1.0 - sky_hidden(t));
+    let left = 1.0 - sky_hidden(t);
+    let taken = max(sky - vec3(dot(sky, LUMA) * kept), vec3(0.0)) * left;
     let scale = cloud(vec2<f32>(t) + 0.5 + compose_params.origin) * compose_params.keep * compose_params.eyes;
-    return vec4(taken * eased(t) * scale, shows);
+    return vec4(taken * eased(t) * scale, pack_look(shows, left));
 }

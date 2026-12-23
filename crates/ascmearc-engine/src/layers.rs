@@ -486,8 +486,10 @@ pub struct Light {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LightCells {
     /// Four `f32`s a cell, as native-endian bytes: the red, green, and blue light that
-    /// is steady and no light of the table's (1 is fully lit, more is overbright); alpha
-    /// unused.
+    /// is steady and no light of the table's (1 is fully lit, more is overbright); alpha how
+    /// tall what stands there is for the shadows from the sky, in quarter cells: below 0 where
+    /// [`Solid::casts`] draws its shape, above where it shades whole cells, 0 for none. A cell
+    /// past the map console's grid stands for all beyond it toward the body, too.
     pub base: Vec<u8>,
     /// Four `u32`s a cell, native-endian: bit `i` of the first three words set where
     /// light `i` of [`LightParams::lights`] reaches the cell in the game; the fourth word the
@@ -499,7 +501,8 @@ pub struct LightCells {
     /// Four `f32`s a cell as [`LightCells::base`]: the sky's light (the sun's, or by night the
     /// brighter moon's), which the cloud shadows scale; `None` where there is none. Alpha 1 on a
     /// cell under the open sky that the game shades from it (the light is then what would reach
-    /// it), which the GPU shades by [`LightParams::sky`]; 0 elsewhere.
+    /// it), -1 on one it lights but whose ground, under what stands there, may lie in shadow; 0
+    /// elsewhere. The GPU shades by [`LightParams::sky`] and what casts ([`LightCells::base`]).
     pub sky: Option<Vec<u8>>,
     /// Four bytes a cell, each over 255: the share of the steady light (the base, the sky, the
     /// lights that are not [`PointLight::bright`]) a running ease starts from, per channel

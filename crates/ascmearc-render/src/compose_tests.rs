@@ -26,6 +26,8 @@ struct Row {
     sky: Option<Vec<f32>>,
     /// The cells of [`Row::sky`] the game shades from it (alpha 1).
     shaded: Vec<bool>,
+    /// How tall what casts on each cell stands, in quarter cells (the base's alpha).
+    casters: Vec<f32>,
     ease: Option<Vec<f32>>,
 }
 
@@ -38,23 +40,21 @@ impl Row {
             reach: vec![0; n],
             sky: None,
             shaded: vec![false; n],
+            casters: vec![0.0; n],
             ease: None,
         }
     }
 
     fn light(&self) -> Light {
-        let grey = |levels: &[f32]| -> Vec<u8> {
-            (levels.iter())
-                .flat_map(|&l| [l, l, l, 0.0])
-                .flat_map(f32::to_ne_bytes)
-                .collect()
-        };
         let share = u32::from_le_bytes([128; 4]);
         Light {
             size: [self.flags.len() as u32, 1],
             flags: self.flags.iter().flat_map(|&f| [f, 255, 0, 0]).collect(),
             cells: Some(LightCells {
-                base: grey(&self.base),
+                base: (self.base.iter().zip(&self.casters))
+                    .flat_map(|(&l, &h)| [l, l, l, h])
+                    .flat_map(f32::to_ne_bytes)
+                    .collect(),
                 reach: Some(
                     (self.reach.iter())
                         .flat_map(|&bits| [bits, 0, 0, share])
@@ -396,12 +396,13 @@ fn the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun() {
         row.flags[0] = WALL;
         row.sky = Some((0..24).map(|x| f32::from(u8::from(x > 0))).collect());
         row.shaded = (0..24).map(|x| (1..=length).contains(&x)).collect();
+        row.casters[0] = 4.0 * length as f32;
         row
     };
     let sun = |elevation: f32| LightParams {
         sky: SkyShadow {
             step: [1.0, 0.0],
-            length: 0.0,
+            length: 1.0,
             elevation,
             disc: 0.53,
             direct: 1.0,
@@ -439,14 +440,25 @@ fn the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun() {
     );
     assert_near(&long[20..], &[1.0; 4]);
 
-    // On a wall at its end, the shadow keeps its depth.
-    let mut walled = row(16);
+    // Cut short by a wall, the shadow keeps its depth to it.
+    let mut walled = row(23);
     walled.flags[17] = WALL;
     walled.sky.as_mut().expect("sky")[17] = 0.0;
     assert_near(
         &reds(&gpu, &walled, &low, 0.0)[14..17],
         &[1.0 - taken(7.0); 3],
     );
+
+    // By a caster whose shape the glyphs' shadows draw the game's shade is left to them; by one
+    // the player does not know it falls in whole cells, with no soft tip to tell how tall it is.
+    let mut shaped = row(16);
+    shaped.casters[0] = -64.0;
+    assert_near(&reds(&gpu, &shaped, &low, 0.0)[1..], &[1.0; 23]);
+    let mut unknown = row(16);
+    unknown.casters[0] = 0.0;
+    let drawn = reds(&gpu, &unknown, &low, 0.0);
+    assert_near(&drawn[1..17], &[1.0 - taken(7.0); 16]);
+    assert_near(&drawn[17..], &[1.0; 7]);
 }
 
 /// Where the game's light rose, the steady light is drawn from the share it had to all of it

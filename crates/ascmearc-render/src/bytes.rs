@@ -312,7 +312,7 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
             [
                 params.sky.step[0],
                 params.sky.step[1],
-                0.0,
+                params.sky.length,
                 params.sky.elevation,
             ],
         )

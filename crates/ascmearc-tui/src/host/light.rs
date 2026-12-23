@@ -3,14 +3,17 @@
 //! clouds, shadows, ease, or free lights (a missile's, a spell's). The shading itself is
 //! `ascmearc_shade::shade`.
 
-use ascmearc_engine::{Light, LightCells, LightParams};
+use ascmearc_engine::{Light, LightCells, LightParams, SkyShadow};
 use ascmearc_shade::{CellLight, DIFFUSE, LUMA, solid_light};
-use glam::{IVec2, Vec3, Vec4};
+use glam::{IVec2, Vec2, Vec3, Vec4};
 
 /// The light flags' bit of a lit cell (`cell_facts.wgsl`'s `LIT`).
 const LIT: u8 = 1;
 /// The light flags' bit of a cell that stops light.
 const BLOCKS: u8 = 8;
+
+/// The most steps walked toward the sun for what shades a cell (`compose_light.wgsl`'s).
+const TIP_STEPS: i32 = 40;
 
 /// The cells the light grid has past the map console's on each side (the frontend's `Light`).
 const MARGIN: i32 = 1;
@@ -77,8 +80,8 @@ impl MapLight {
             words(bytes).map_or(Vec4::ZERO, |w| Vec4::from_array(w.map(f32::from_bits)))
         };
         let sky = self.cells.sky.as_deref().map_or(Vec4::ZERO, texel);
-        // In the terrain's shadow (alpha 1), the grey `compose_light.wgsl::sky_shaded` leaves.
-        let sky = if sky.w > 0.5 {
+        // In the terrain's shadow, the grey `compose_light.wgsl::sky_shaded` leaves.
+        let sky = if self.shaded(&params.sky, IVec2::new(x, y), sky.w) {
             let beam = params.sky.elevation.clamp(0.0, 90.0).to_radians().sin();
             Vec3::splat(sky.truncate().dot(LUMA) * DIFFUSE / (beam + DIFFUSE))
         } else {
@@ -104,6 +107,39 @@ impl MapLight {
             saturation: saturation(flags),
             gain: 1.0,
         }
+    }
+}
+
+impl MapLight {
+    /// Whether the terrain shades light grid cell `cell`, whole, from the sky: `game` is the sky
+    /// light's alpha there. `compose_light.wgsl::sky_hidden` without its soft tips.
+    fn shaded(&self, sky: &SkyShadow, cell: IVec2, game: f32) -> bool {
+        if game == 0.0 {
+            return false;
+        }
+        let [w, h] = self.size.map(|v| v as i32);
+        let mut shaped = false;
+        for k in 1..=TIP_STEPS {
+            let off = Vec2::from(sky.step) * k as f32;
+            let q = cell - (off.signum() * (off.abs() + 0.50004).floor()).as_ivec2();
+            if q.cmplt(IVec2::ZERO).any() || q.cmpge(IVec2::new(w, h)).any() {
+                break;
+            }
+            let at = (q.y * w + q.x) as usize * 16 + 12;
+            let bytes = self
+                .cells
+                .base
+                .get(at..at + 4)
+                .and_then(|b| b.try_into().ok());
+            let caster = bytes.map_or(0.0, f32::from_ne_bytes);
+            if k as f32 <= (caster.abs() / 4.0 * sky.length + 0.5).floor() {
+                if caster > 0.0 {
+                    return true;
+                }
+                shaped = true;
+            }
+        }
+        game > 0.0 && !shaped
     }
 }
 
@@ -204,6 +240,31 @@ mod tests {
             (lit.rgb - Vec3::splat(0.1 + kept)).length() < 1e-5,
             "{lit:?}"
         );
+    }
+
+    /// By what casts, the cell west of it toward the sun: a wall shades it whole, also under a tree
+    /// the game lights (-1), and a glyph the window draws the shape of leaves it lit; a cell the
+    /// game shades (1) that nothing known reaches is shaded whole, and one it lights (0) never is.
+    #[test]
+    fn what_casts_toward_the_sun_says_whether_a_cell_is_shaded() {
+        let sky = SkyShadow {
+            step: [1.0, 0.0],
+            length: 1.0,
+            ..SkyShadow::default()
+        };
+        let mut light = grid();
+        for (height, game, shaded) in [
+            (4.0f32, 1.0, true),
+            (4.0, -1.0, true),
+            (4.0, 0.0, false),
+            (-4.0, 1.0, false),
+            (0.0, 1.0, true),
+            (1.0, -1.0, false),
+        ] {
+            light.cells.base[3 * 16 + 12..4 * 16].copy_from_slice(&height.to_ne_bytes());
+            let got = light.shaded(&sky, IVec2::ONE, game);
+            assert_eq!(got, shaded, "{height} high, {game}");
+        }
     }
 
     /// A wall takes the light of the brightest open cell seen beside it, never its own nor a

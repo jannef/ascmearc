@@ -38,8 +38,9 @@ struct ReachPlane {
 
 // The rest of the map's light (`LightCells`), which the compose pass and the highlights read.
 struct LightFacts {
-    // The steady light, and the sky's (its alpha: the GPU shades it).
-    base: array<f32, 3>,
+    // The steady light with what casts there in alpha (`light_caster`), and the sky's (its alpha
+    // whether the game shades it: `LightCells::sky`).
+    base: array<f32, 4>,
     sky: array<f32, 4>,
     // The share of the steady light a running ease starts from, unorm.
     ease: u32,
@@ -286,6 +287,12 @@ fn light_cell(t: vec2<i32>) -> LightFacts {
 fn light_base(t: vec2<i32>) -> vec3<f32> {
     let b = light_cell(t).base;
     return vec3(b[0], b[1], b[2]);
+}
+
+// How tall what stands there is, in quarter cells, for the sky's shadows: below 0 where the
+// glyphs' shadows draw its shape, above where it shades whole cells.
+fn light_caster(t: vec2<i32>) -> f32 {
+    return light_cell(t).base[3];
 }
 
 fn light_sky(t: vec2<i32>) -> vec4<f32> {

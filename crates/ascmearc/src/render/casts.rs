@@ -16,7 +16,6 @@
 use crate::frontend::{CAST_DROP, CAST_JOIN};
 use ascmearc_core::Pos;
 use ascmearc_core::content::ShadowShape;
-use ascmearc_core::light::ShadowSteps;
 use ascmearc_core::object::Stack;
 use ascmearc_core::perception::{CellView, HiddenCaster, PerceptionView};
 
@@ -51,8 +50,7 @@ pub fn cast(
 }
 
 /// What casts at a cell as the player knows it.
-#[derive(Clone, Copy)]
-pub struct Caster {
+struct Caster {
     /// The game's height, which shades whole cells.
     height: u8,
     /// How far its glyph's shadow reaches (`TerrainDef::glyph_shadow_height`): 0 for a box.
@@ -67,7 +65,7 @@ pub struct Caster {
 
 /// The caster at `p`: the terrain seen, else one of the `hidden` casters
 /// (`PerceptionView::hidden_casters`), else the terrain remembered.
-pub fn caster(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> Option<Caster> {
+fn caster(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> Option<Caster> {
     let of = |t, seen| {
         let def = view.content().terrain(t);
         Some(Caster {
@@ -103,37 +101,17 @@ fn bare(view: &PerceptionView<'_>, p: Pos) -> bool {
     view.objects(p).is_empty() && view.chest_at(p).is_none()
 }
 
-/// How the casters the player knows (`caster`, by the cell) shade the ground of `p`, a cell seen,
-/// from the sky (whose shadow per unit of height is `shadow`) by the game's rule
-/// (`Sunlight::compute`), whatever stands on it. `Some(true)`: whole cells, as one of them casts a
-/// box, or a glyph off the grid the GPU draws (where `drawn` is false: the GPU finds no caster
-/// there). `Some(false)`: only glyphs on the grid, whose shapes the GPU draws. `None`: none does.
-pub fn ground_shade(
+/// How tall what casts at `p` stands, in quarter cells, as `frontend::LightCells::base` has it for
+/// the sky's shadows: below 0 for a glyph whose shadow's shape the GPU draws (where `shaped`),
+/// above for what shades whole cells, a box or any other glyph.
+pub fn shade_height(
     view: &PerceptionView<'_>,
-    caster: impl Fn(Pos) -> Option<Caster>,
+    hidden: &[HiddenCaster],
     p: Pos,
-    shadow: [i16; 2],
-    drawn: impl Fn(Pos) -> bool,
-) -> Option<bool> {
-    let CellView::Visible(terrain) = view.cell(p) else {
-        return None;
-    };
-    let def = view.content().terrain(terrain);
-    let ground = def.ground.filter(|_| def.stands_up());
-    let own = ground.map_or(def.height, |g| view.content().terrain(g).height);
-    let steps = ShadowSteps::new(shadow, view.content().tallest_terrain());
-    let mut shaped = None;
-    for (k, (dx, dy)) in steps.enumerate() {
-        let q = Pos::new(p.x - dx, p.y - dy);
-        let Some(c) = caster(q) else {
-            continue;
-        };
-        if c.height > own && k < ShadowSteps::new(shadow, c.height - own).len() {
-            if c.glyph_height == 0 || !bare(view, q) || !drawn(q) {
-                return Some(true);
-            }
-            shaped = Some(false);
-        }
-    }
-    shaped
+    shaped: bool,
+) -> f32 {
+    caster(view, hidden, p).map_or(0.0, |c| {
+        let shaped = shaped && c.glyph_height > 0 && bare(view, p);
+        f32::from(c.height) * if shaped { -1.0 } else { 1.0 }
+    })
 }

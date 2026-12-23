@@ -62,11 +62,11 @@ use crate::ui::held::Held;
 use ascmearc_core::Pos;
 use ascmearc_core::content::{Content, Form, LightId, Stability, ZoneKind};
 use ascmearc_core::fov::radius2;
-use ascmearc_core::light::{Light, SHADOW_ONE};
+use ascmearc_core::light::{HEIGHT_ONE, Light, SHADOW_ONE, ShadowSteps};
 use ascmearc_core::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
 use ascmearc_shade::CellLight;
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
-use std::cell::OnceCell;
+use std::iter;
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
 /// viewport sees the cells just outside it. Mirrored in `cell_facts.wgsl`, as the flags are.
@@ -476,9 +476,10 @@ impl VisualLight {
             }
         }
         // On open ground the game shades from the sky's light, the light that would reach it,
-        // marked: the GPU draws the shadow (`compose_light.wgsl::sky_shaded`). So is the ground
-        // under a thing the game lights for standing taller than a wall's shadow. Flat light draws
-        // the game's light as it is; magical darkness is no shadow of the terrain's.
+        // marked: the GPU draws the shadow (`compose_light.wgsl::sky_hidden`) by what casts on each
+        // cell. Marked too is what the game may light for standing taller than a wall's shadow on
+        // its ground. Flat light draws the game's light as it is; magical darkness is no shadow of
+        // the terrain's.
         let sky_def = content.sky();
         let body = sky_source.and_then(|s| match s.emitter {
             Emitter::Sun(sun) => Some((sun.light, sun.shadow, sun.elevation, sky_def.sun_diameter)),
@@ -488,34 +489,58 @@ impl VisualLight {
             }
             Emitter::Point { .. } => None,
         });
-        let mut shade = vec![false; n];
-        // The grid the GPU draws, within the light's margin: its glyphs alone cast there.
-        let drawn = |q: Pos| {
-            let d = IVec2::new(q.x, q.y) - origin;
-            d.cmpge(IVec2::splat(MARGIN)).all() && d.cmplt(size.as_ivec2() - MARGIN).all()
-        };
+        self.sky_shadow = (body.map(|(_, [x, y], elevation, disc)| {
+            let major = f32::from(x.abs().max(y.abs())).max(1.0);
+            SkyShadow {
+                step: [f32::from(x) / major, f32::from(y) / major],
+                length: major / SHADOW_ONE as f32,
+                elevation: f32::from(elevation) / 10.0,
+                disc: disc as f32,
+                direct: view
+                    .sky()
+                    .map_or(1.0, |s| f32::from(s.conditions.clouds.direct) / 1000.0),
+            }
+        }))
+        .unwrap_or_default();
+        let mut shade = vec![0.0; n];
+        let mut casters = vec![0.0; n];
         if let Some((light, shadow, ..)) = body.filter(|_| setup.mode != LightMode::Flat) {
             let light = light_vec(view.vision().perceive(light));
-            // Read once, when first asked: the shadows' ways cross the same cells over and over.
-            let read = |q| casts::caster(view, hidden, q);
-            let once = vec![OnceCell::new(); n];
-            let caster = |q| index(q).map_or_else(|| read(q), |i| *once[i].get_or_init(|| read(q)));
+            // The grid the GPU draws, within the light's margin: its glyphs alone cast shapes.
+            let drawn = |q: Pos| {
+                let d = IVec2::new(q.x, q.y) - origin;
+                d.cmpge(IVec2::splat(MARGIN)).all() && d.cmplt(size.as_ivec2() - MARGIN).all()
+            };
+            // A caster past the grid stands in its margin, as much lower as its shadow has sunk.
+            let steps_a_quarter = self.sky_shadow.length / f32::from(HEIGHT_ONE);
+            let past = |p: Pos| {
+                let way = ShadowSteps::new(shadow, content.tallest_terrain());
+                (iter::once((0, 0)).chain(way).enumerate())
+                    .map(|(k, (dx, dy))| (k as f32, Pos::new(p.x - dx, p.y - dy)))
+                    .take_while(|&(_, q)| q == p || index(q).is_none())
+                    .map(|(k, q)| {
+                        let height = casts::shade_height(view, hidden, q, false);
+                        ((height * steps_a_quarter + 0.5).floor() - k) / steps_a_quarter
+                    })
+                    .fold(0.0, f32::max)
+            };
             for i in 0..n {
-                let open = matches!(view.cell(at(i)), CellView::Visible(_))
-                    && !view.roofed_at(at(i))
-                    && view.zone_at(at(i)) != Some(ZoneKind::Dark);
-                let lit = sky[i] != Vec4::ZERO;
-                let stands = || match view.cell(at(i)) {
-                    CellView::Visible(t) => content.terrain(t).stands_up(),
-                    _ => false,
+                let p = at(i);
+                casters[i] = if drawn(p) {
+                    casts::shade_height(view, hidden, p, setup.glyph_shadows)
+                } else {
+                    past(p)
                 };
-                if open && flags[i] & (LIT | OPAQUE) == LIT && (!lit || stands()) {
-                    let whole = casts::ground_shade(view, caster, at(i), shadow, drawn)
-                        .map_or(!lit, |whole| whole || !setup.glyph_shadows);
-                    if whole {
-                        sums[i] -= sky[i];
+                let CellView::Visible(terrain) = view.cell(p) else {
+                    continue;
+                };
+                let open = !view.roofed_at(p) && view.zone_at(p) != Some(ZoneKind::Dark);
+                if open && flags[i] & (LIT | OPAQUE) == LIT {
+                    if sky[i] == Vec4::ZERO {
+                        (sky[i], shade[i]) = (light, 1.0);
+                    } else if content.terrain(terrain).stands_up() {
+                        shade[i] = -1.0;
                     }
-                    (sky[i], shade[i]) = (light, whole);
                 }
             }
         }
@@ -531,7 +556,7 @@ impl VisualLight {
         let reach2 = radius2(vision.darkvision).max(1) as f32;
         let threshold = f32::from(vision.threshold);
         let mut cells = vec![CellLight::DARK; n];
-        let mut base_rgb = vec![[0.0; 4]; n];
+        let mut base_rgb = vec![Vec3::ZERO; n];
         for i in (0..n).filter(|&i| flags[i] & LIT != 0) {
             let mut rgb = folded(base[i]) + back[i];
             let mut cell = CellLight {
@@ -550,7 +575,7 @@ impl VisualLight {
                 cell = glowing;
             }
             cells[i] = cell;
-            base_rgb[i] = rgb.extend(0.0).to_array();
+            base_rgb[i] = rgb;
         }
 
         // Light that grew eases in from the share it had.
@@ -563,8 +588,8 @@ impl VisualLight {
             if (was.flags ^ flags[i]) & (LIT | OPAQUE | BLOCKS) != 0 || was.steady != lit_steady[i]
             {
                 (flags[i], cells[i], lit_steady[i]) = (was.flags, was.light, was.steady);
-                (base_rgb[i], share[i]) = (was.base.extend(0.0).to_array(), Default::default());
-                (sky[i], shade[i]) = (was.sky.with_w(0.0), was.sky.w > 0.0);
+                (base_rgb[i], share[i]) = (was.base, Default::default());
+                (sky[i], shade[i]) = (was.sky.with_w(0.0), was.sky.w);
             }
         }
         let fields = (lit_steady.iter())
@@ -590,7 +615,7 @@ impl VisualLight {
         });
 
         let packed = frontend::LightCells {
-            base: f32_bytes(base_rgb),
+            base: f32_bytes((base_rgb.iter().zip(&casters)).map(|(c, &h)| c.extend(h).to_array())),
             reach: Some(
                 (reach.iter().zip(&share))
                     .flat_map(|(r, s)| [r[0], r[1], r[2], u32::from_le_bytes(*s)])
@@ -598,26 +623,10 @@ impl VisualLight {
                     .collect(),
             ),
             sky: sky_source.is_some().then(|| {
-                f32_bytes(
-                    (sky.iter().zip(&shade))
-                        .map(|(&c, &s)| folded(c).extend(if s { 1.0 } else { 0.0 }).to_array()),
-                )
+                f32_bytes((sky.iter().zip(&shade)).map(|(&c, &s)| folded(c).extend(s).to_array()))
             }),
             ease,
         };
-        self.sky_shadow = (body.map(|(_, [x, y], elevation, disc)| {
-            let major = f32::from(x.abs().max(y.abs())).max(1.0);
-            SkyShadow {
-                step: [f32::from(x) / major, f32::from(y) / major],
-                length: major / SHADOW_ONE as f32,
-                elevation: f32::from(elevation) / 10.0,
-                disc: disc as f32,
-                direct: view
-                    .sky()
-                    .map_or(1.0, |s| f32::from(s.conditions.clouds.direct) / 1000.0),
-            }
-        }))
-        .unwrap_or_default();
         (self.lights, self.slots, self.shown) = (lights, slots, false);
         self.viewer = view.viewer();
         self.store(origin, size, cells, flags, fields, packed);
@@ -915,6 +924,7 @@ impl VisualLight {
 mod tests {
     use super::*;
     use ascmearc_core::World;
+    use ascmearc_core::content::TerrainDef;
     use ascmearc_shade::{GLOW, LUMA, OVERBRIGHT, TERRAIN_FLOOR};
 
     #[test]
@@ -1204,106 +1214,100 @@ mod tests {
         }
     }
 
-    /// With the glyphs' shadows on, a cell only trees shade from the sun is left to the
-    /// GPU, lit, to shade by their glyphs, unless they stand off the grid it draws; one a wall
-    /// shades stays marked, whole.
+    /// What casts on each cell goes to the GPU as tall as it stands: below 0 where the GPU draws the
+    /// shadow's shape, a plant's; above where it shades whole cells: a wall's, a plant's with the
+    /// glyphs' shadows off or an item on it, or one's in the margin, off the grid drawn. A margin's
+    /// cell stands for what is past it toward the sun, lower by the steps between.
     #[test]
-    fn a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole() {
-        let content = crate::test_support::CONTENT.clone();
-        let mut world = World::new(content, "courtyard", None).expect("world");
-        for action in ascmearc_core::action::parse_actions("skip:210m weather:clear").expect("ok") {
-            world.apply(&action);
-        }
+    fn what_casts_goes_to_the_gpu_as_tall_as_it_stands_and_by_how_its_shadow_is_drawn() {
+        let height = |light: &VisualLight, p: Pos| {
+            let i = cell_index(light.origin, light.size, IVec2::new(p.x, p.y)).expect("packed");
+            f32::from_bits(words(&light.packed.base, i)[3])
+        };
+        // A cell in sight, off the level's edge, whose terrain is `such`, and how tall it is.
+        let seen = |world: &World, such: fn(&TerrainDef) -> bool| {
+            let view = world.perception();
+            (2..view.height() - 2)
+                .flat_map(|y| (2..view.width() - 2).map(move |x| Pos::new(x, y)))
+                .find_map(|p| match view.cell(p) {
+                    CellView::Visible(t) if such(view.content().terrain(t)) => {
+                        Some((p, f32::from(view.content().terrain(t).height)))
+                    }
+                    _ => None,
+                })
+                .expect("one in sight")
+        };
         let glyphs = Setup {
             glyph_shadows: true,
             ..Setup::PLAIN
         };
-        let marked = |setup| {
-            let light = packed(&world, setup);
-            let sky = light.packed.sky.expect("the sun's light apart");
-            let n = sky.len() / 16;
-            (0..n)
-                .map(|i| words(&sky, i)[3] == 1.0f32.to_bits())
-                .collect::<Vec<_>>()
-        };
-        let (whole, left) = (marked(Setup::PLAIN), marked(glyphs));
-        assert!(left.iter().zip(&whole).all(|(&l, &w)| !l || w));
-        // Beside a tree in the sun's way only, and beside a wall.
-        let dropped = (0..whole.len()).filter(|&i| whole[i] && !left[i]).count();
-        let kept = (0..left.len()).filter(|&i| left[i]).count();
-        assert!(
-            dropped > 0 && kept > 0,
-            "{dropped} left to the GPU, {kept} whole"
-        );
-        // A caster off the grid the GPU draws casts nothing there: its shadow stays whole.
+        let world = low_sun("courtyard");
+        let (tree, tall) = seen(&world, |t| t.glyph_shadow_height() > 4);
+        let (wall, high) = seen(&world, |t| t.form == Form::Wall && t.height > 0);
+        let (shaped, whole) = (packed(&world, glyphs), packed(&world, Setup::PLAIN));
+        assert_eq!((height(&shaped, tree), height(&whole, tree)), (-tall, tall));
+        assert_eq!((height(&shaped, wall), height(&whole, wall)), (high, high));
+
+        // The tree `steps` past the middle of the margin's side toward the sun.
         let view = world.perception();
-        let Emitter::Sun(sun) = (view.light_sources().iter())
-            .find(|s| matches!(s.emitter, Emitter::Sun(_)))
-            .expect("the sun")
-            .emitter
-        else {
-            unreachable!()
-        };
-        let width = view.width() as usize;
-        let at = |i: usize| Pos::new((i % width) as i32, (i / width) as i32);
-        let hidden = view.hidden_casters();
-        let caster = |q| casts::caster(&view, &hidden, q);
-        for i in (0..whole.len()).filter(|&i| whole[i] && !left[i]) {
-            assert!(
-                casts::ground_shade(&view, caster, at(i), sun.shadow, |_| false) != Some(false),
-                "{:?}",
-                at(i)
+        let way = Vec2::from(shaped.sky_shadow.step).round().as_ivec2();
+        let past = |steps: i32| {
+            let edge = IVec2::new(tree.x, tree.y) + way * steps;
+            let mut light = VisualLight::default();
+            let origin = edge + way * 4 - 4;
+            light.pack(
+                &view,
+                &view.hidden_casters(),
+                origin,
+                UVec2::splat(9),
+                glyphs,
             );
+            height(&light, Pos::new(edge.x, edge.y))
+        };
+        let step = 4.0 / shaped.sky_shadow.length;
+        assert!((past(0) - tall).abs() < step, "{} of {tall}", past(0));
+        assert!((past(0) - past(1) - step).abs() < 1e-4, "{}", past(1));
+
+        let mut world = low_sun("forest");
+        let (bush, tall) = seen(&world, |t| t.glyph_shadow_height() > 0 && t.walkable);
+        assert_eq!(height(&packed(&world, glyphs), bush), -tall);
+        let drop = format!("goto:{},{} wish:torch drop:a", bush.x, bush.y);
+        for action in ascmearc_core::action::parse_actions(&drop).expect("ok") {
+            world.apply(&action);
         }
-        // A cell a wall shades (whole even where the GPU draws every glyph) stays whole.
-        let walled: Vec<usize> = (0..whole.len())
-            .filter(|&i| {
-                whole[i]
-                    && casts::ground_shade(&view, caster, at(i), sun.shadow, |_| true)
-                        != Some(false)
-            })
-            .collect();
-        assert!(!walled.is_empty(), "no cell a wall shades");
-        for i in walled {
-            assert!(left[i], "{:?} beside a wall", at(i));
-        }
+        assert!(!world.perception().objects(bush).is_empty());
+        assert_eq!(height(&packed(&world, glyphs), bush), tall, "under an item");
     }
 
-    /// The ground a tree stands on is as dark as the ground beside it in a wall's shadow, though
-    /// the game lights the tree, taller than the shadow: with the glyphs' shadows and without.
+    /// The ground a tree stands on may lie in a wall's shadow though the game lights the tree,
+    /// taller than the shadow: it is marked for the GPU to ask, its light as it was.
     #[test]
-    fn the_ground_under_a_thing_in_a_walls_shadow_is_shaded_as_the_ground_beside_it() {
+    fn the_ground_under_a_thing_the_game_lights_is_marked() {
+        let world = low_sun("courtyard");
+        let view = world.perception();
+        let light = packed(&world, Setup::PLAIN);
+        let sky = light.packed.sky.as_ref().expect("the sun's light");
+        let mut marked = 0;
+        for i in (0..sky.len() / 16).filter(|&i| f32::from_bits(words(sky, i)[3]) < 0.0) {
+            let p = Pos::new(i as i32 % view.width(), i as i32 / view.width());
+            let CellView::Visible(t) = view.cell(p) else {
+                panic!("{p} is not seen");
+            };
+            assert!(view.content().terrain(t).stands_up(), "{p}");
+            assert!(floats(sky, i) != Vec3::ZERO, "{p}");
+            marked += 1;
+        }
+        assert!(marked > 0, "nothing stands in the sun");
+    }
+
+    /// `scenario`'s world under a clear sky, the winter's sun low.
+    fn low_sun(scenario: &str) -> World {
         let content = crate::test_support::CONTENT.clone();
-        let mut world = World::new(content, "courtyard", None).expect("world");
+        let mut world = World::new(content, scenario, None).expect("world");
         for action in ascmearc_core::action::parse_actions("skip:4h weather:clear").expect("ok") {
             world.apply(&action);
         }
-        let view = world.perception();
-        let marks = |setup| {
-            let sky = packed(&world, setup).packed.sky.expect("the sun's light");
-            (0..sky.len() / 16)
-                .map(|i| words(&sky, i)[3] == 1.0f32.to_bits())
-                .collect::<Vec<_>>()
-        };
-        let glyphs = Setup {
-            glyph_shadows: true,
-            ..Setup::PLAIN
-        };
-        let (walls, whole) = (marks(glyphs), marks(Setup::PLAIN));
-        let width = view.width() as usize;
-        // A tall thing with a wall's shadow on both sides of it.
-        let within: Vec<usize> = (1..walls.len() - 1)
-            .filter(|&i| {
-                let p = Pos::new((i % width) as i32, (i / width) as i32);
-                let CellView::Visible(t) = view.cell(p) else {
-                    return false;
-                };
-                let def = view.content().terrain(t);
-                def.stands_up() && def.height > 4 && walls[i - 1] && walls[i + 1]
-            })
-            .collect();
-        assert!(!within.is_empty(), "nothing stands in a wall's shadow");
-        assert!(within.iter().all(|&i| walls[i] && whole[i]), "{within:?}");
+        world
     }
 
     /// The GPU draws the terrain's shadows from the sun: each open cell in sight the

@@ -29,12 +29,12 @@ pub(super) struct DrawFacts {
     tread: u32,
 }
 
-/// A cell of the map's light ([`LightCells`]) but its reach: the base light's red, green, and
-/// blue, the sky's light with its alpha, and the ease's bytes.
+/// A cell of the map's light ([`LightCells`]) but its reach: the base light and the
+/// sky's, each with its alpha, and the ease's bytes.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 pub(super) struct LightFacts {
-    base: [f32; 3],
+    base: [f32; 4],
     sky: [f32; 4],
     ease: u32,
 }
@@ -113,13 +113,10 @@ pub(super) fn light(cells: &LightCells, n: usize) -> Vec<LightFacts> {
     let [base, sky] = [&cells.base[..], sky].map(|v| exactly(quads(v), n));
     let ease = exactly(words(ease), n);
     (base.iter().zip(&*sky).zip(&*ease))
-        .map(|((&base, &sky), &ease)| {
-            let [r, g, b, _]: [f32; 4] = bytemuck::cast(base);
-            LightFacts {
-                base: [r, g, b],
-                sky: bytemuck::cast(sky),
-                ease: u32::from_le_bytes(ease),
-            }
+        .map(|((&base, &sky), &ease)| LightFacts {
+            base: bytemuck::cast(base),
+            sky: bytemuck::cast(sky),
+            ease: u32::from_le_bytes(ease),
         })
         .collect()
 }
