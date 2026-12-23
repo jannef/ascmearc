@@ -18,8 +18,8 @@ const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml")
 const VORSPIEL: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.abc");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
-const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging_song.abc");
-const FORGING_FILE: &str = include_str!("../../../../../assets/music/siegfried_forging_song.toml");
+const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
+const FORGING_FILE: &str = include_str!("../../../../../assets/music/siegfried_forging.toml");
 
 /// `abc` compiled with the performance `perf` and the shipped defaults.
 fn compiled(abc: &str, perf: &str) -> Compiled {

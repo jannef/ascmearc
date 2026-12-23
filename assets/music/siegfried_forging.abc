@@ -2,7 +2,7 @@
 % Siegfried's forging song, the hammer's half of it (Siegfried, WWV 86C, act 1, scene 3): "Hoho!
 % Hoho! Hahei! Schmiede, mein Hammer, ein hartes Schwert!", the orchestra, the hammer and the sung
 % melody at sounding pitch, one voice per printed staff. How our synthesiser plays it is
-% siegfried_forging_song.toml.
+% siegfried_forging.toml.
 %
 % SOURCE: Richard Wagner, "Der Ring des Nibelungen", [3], "Siegfried", full score, first edition.
 %   Mainz: B. Schott's Soehne, [1875] (the library's date; IMSLP gives 1876). Plate 21544.
@@ -13,9 +13,9 @@
 %   Bars: page 142 1-7, 143 8-19, 144 20-31, 145 32-43, 146 44-48, 147 49-55, 148 56-68, 149 69-80,
 %   150 81-88, 151 89-90.
 %
-% BOUNDS: from "Schwer und kraeftig, nicht zu schnell", where the hammer song starts, through
-%   its two verses to the sword's hissing in the water, up to the double bar before "Belebt" (6/8, 2/4 and
-%   three sharps), where Mime takes over.
+% BOUNDS: from "Schwer und kraeftig, nicht zu schnell", where the hammer song starts, through its
+%   two verses to the sword's hissing in the water, up to the double bar before "Belebt" (6/8, 2/4
+%   and three sharps), where Mime takes over.
 %
 % WHAT IS OURS: the tempo values (the print has no metronome mark); Siegfried's melody given to an
 %   instrument, and its first f (a singer's line has no dynamics); the stop after bar 90. Left out:

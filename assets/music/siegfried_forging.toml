@@ -3,7 +3,10 @@
 # after 2 s of silence.
 #
 # THE SEATS are the Vorspiel's (rheingold_vorspiel.toml, which says why), but for the two on the
-# stage: Siegfried's melody in the middle, and his hammer beside it.
+# stage: Siegfried's melody in the middle, and his hammer beside it. The strings' `players` are a
+# note's share of Wagner's 16/16/12/12/8, as wagner_death.toml's are: the violins, violas and cellos
+# strike chords all through, two notes or more to a section, so each note has half of it. With whole
+# sections on every note the stream would not fit the web's room.
 #
 # SIEGFRIED'S MELODY is a tenor's, C3 to A4. It is played on the bass trumpet's patch, whose range
 # it is, 3 dB over the orchestra's own bass trumpet's place, so that the tune leads.
@@ -238,20 +241,20 @@ gm = 9
 
 [[score.voice]]
 id = "Vl1"
-players = 16
+players = 8
 pan = -0.65
 gain = 1.0
 gm = 40
 
 [[score.voice]]
 id = "Vl2"
-players = 16
+players = 8
 pan = -0.35
 gm = 40
 
 [[score.voice]]
 id = "Br"
-players = 12
+players = 6
 pan = 0.2
 gm = 41
 
@@ -263,7 +266,7 @@ gm = 56
 
 [[score.voice]]
 id = "Vc"
-players = 12
+players = 6
 pan = 0.42
 gm = 42
 
