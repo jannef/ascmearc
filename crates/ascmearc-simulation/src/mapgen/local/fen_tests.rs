@@ -242,7 +242,7 @@ fn a_dry_way_leaves_ground_in_a_long_wade() {
             }
         }
     }
-    let middle = land.center();
+    let middle = land.center;
     assert!(reached.iter().any(|r| r[middle]), "no dry way to {middle}");
 }
 

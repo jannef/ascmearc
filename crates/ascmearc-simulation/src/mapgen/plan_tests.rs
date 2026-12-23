@@ -62,7 +62,7 @@ fn a_floor_over_a_hand_made_level_has_its_stair_there() {
 }
 
 /// Whatever the seed, the way into every dungeon under the Ascmearc's map stands over its first
-/// floor's `<`, hidden or not, and is walked to from where its square's arrivals start.
+/// floor's `<`, hidden or not, on dry ground and joined to its square's rim.
 #[test]
 fn an_entrance_stands_over_the_stair_below_it() {
     let world = CONTENT.world_of("ascmearc").expect("a world");
@@ -96,9 +96,15 @@ fn an_entrance_stands_over_the_stair_below_it() {
                 Some(to),
                 "{square} seed {seed}"
             );
-            let start = land.player_start.expect("a start");
-            let walked = reach(CHUNK, CHUNK, [start], |q| any_way(land, q));
-            assert!(walked[p], "{square} seed {seed}: cut off");
+            let walked = reach(CHUNK, CHUNK, [p], |q| any_way(land, q));
+            let rim = |q: Pos| q.x % (CHUNK - 1) == 0 || q.y % (CHUNK - 1) == 0;
+            let out = walked.iter().any(|(q, w)| *w && rim(q));
+            assert!(out, "{square} seed {seed}: cut off");
+            let wet = |d: &Dir| (CONTENT.terrain(land.terrain[p.step(*d)]).id).contains("water");
+            assert!(
+                !Dir::ALL.iter().any(wet),
+                "{square} seed {seed}: in the water"
+            );
             entrances += 1;
         }
     }
