@@ -8,9 +8,8 @@ use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::Strike;
 use crate::damage::Damage;
-use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{Noticed, beside, run, scene};
+use crate::test_support::{Noticed, affixed, beside, object, run, scene, wear};
 use crate::world::magic::spell::Caster;
 use crate::world::*;
 
@@ -63,34 +62,11 @@ fn world() -> World {
 /// Actor `who` wears a jade amulet, with the affix `affix` at its value if any (a plain one
 /// otherwise, so a twin weighs the same), put on at once.
 fn amulet(w: &mut World, who: ActorId, affix: Option<(&str, i32)>) {
-    let built = w.content.clone();
-    let object = w.content().object_id("jade_amulet").expect("an amulet");
     let stack = match affix {
-        Some((id, value)) => Stack::with_magic(
-            object,
-            1,
-            Magic {
-                rarity: Rarity::Magic,
-                level: 1,
-                affixes: vec![Affix {
-                    id: id.into(),
-                    tier: 1,
-                    value,
-                }],
-                name: None,
-                identified: true,
-                carried: 0,
-                curse_known: false,
-                unique: None,
-            },
-        ),
-        None => Stack::new(object, 1),
+        Some(affix) => affixed(w.content(), "jade_amulet", &[affix]),
+        None => Stack::one(object(w, "jade_amulet")),
     };
-    let neck = w.content().slot_id("neck").expect("neck");
-    let actor = w.state.actors.get_mut(&who).expect("an actor");
-    actor.edit(&built).inventory.push(stack, &built);
-    let at = actor.inventory.len() - 1;
-    actor.edit(&built).inventory.put_on(&[neck], at, &content());
+    wear(w, who, stack);
 }
 
 /// A kobold with one hit point `dx` cells east of the player.

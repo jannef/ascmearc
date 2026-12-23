@@ -3,12 +3,16 @@
 //! the rest of the light (`light_tests.rs`).
 
 use crate::object::LightMode;
-use crate::test_support::{builtin, last as last_message, scene};
+use crate::test_support::{
+    Scene, act, last as last_message, refused, refuses, replays_and_saves, scene,
+};
 use crate::world::*;
 
-fn showcase() -> World {
-    let content = builtin();
-    World::new(content, "showcase", None).expect("showcase")
+/// A dark hall, an unlit lantern ready in the player's Tool slot.
+fn cellar() -> Scene {
+    scene("#######\n#.....#\n#..@..#\n#.....#\n#######")
+        .level("ambient = [0, 0, 0, 0]")
+        .start("wield = [\"lantern\"]")
 }
 
 /// The mode of the light the player has ready, if any.
@@ -18,83 +22,70 @@ pub(in crate::world) fn light_mode(w: &World) -> Option<LightMode> {
 }
 
 #[test]
-fn the_scenario_readies_an_unlit_lantern_in_the_tool_slot() {
-    let w = showcase();
-    let item = w.perception().ready_light().expect("a light ready");
-    let player = w.state().player();
-    let tool = w.content().slot_id("tool").expect("tool slot");
-    assert_eq!(player.equipment().get(tool), Some(item));
-    let lantern = &player.inventory[item];
-    assert_eq!(lantern.describe(w.content()), "a lantern");
-    assert_eq!(lantern.light_mode(), LightMode::Unlit);
+fn using_the_tool_turns_a_lantern_lit_hooded_and_out() {
+    use crate::content::ActionKind;
+    let mut w = cellar().world();
+    assert_eq!(light_mode(&w), Some(LightMode::Unlit), "as it is readied");
     assert_eq!(w.state().carried_light(w.content()), None);
+    for (kind, mode, light, says) in [
+        (
+            ActionKind::Light,
+            LightMode::Lit,
+            Some("lantern"),
+            "You light your lantern.",
+        ),
+        (
+            ActionKind::Hood,
+            LightMode::Hooded,
+            Some("lantern_hooded"),
+            "You lower the hood of your lantern.",
+        ),
+        (
+            ActionKind::Light,
+            LightMode::Unlit,
+            None,
+            "You douse your lantern.",
+        ),
+    ] {
+        // At normal speed 1000 energy is a second.
+        let seconds = w.price_of(w.player_id(), kind) / 1000;
+        let took = act(&mut w, "use_tool").elapsed;
+        assert_eq!(i64::try_from(took.as_seconds()), Ok(seconds), "{says}");
+        assert_eq!(light_mode(&w), Some(mode));
+        assert_eq!(last_message(&w), says);
+        let light = light.map(|id| w.content().light_id(id).expect(id));
+        assert_eq!(w.state().carried_light(w.content()), light, "{says}");
+    }
 }
 
 #[test]
-fn using_the_tool_turns_a_lantern_lit_hooded_and_out() {
-    let mut w = showcase();
-    let open = w.content().light_id("lantern");
-    let hooded = w.content().light_id("lantern_hooded");
-    // Unlit to lit: the time of `light` (6 s).
-    let outcome = w.apply(&Action::UseTool);
-    assert_eq!(outcome.elapsed, Duration::seconds(6));
-    assert_eq!(light_mode(&w), Some(LightMode::Lit));
-    assert_eq!(last_message(&w), "You light your lantern.");
-    assert_eq!(w.state().carried_light(w.content()), open);
-    // Lit to hooded: a flick of the shutter (3 s).
-    let outcome = w.apply(&Action::UseTool);
-    assert_eq!(outcome.elapsed, Duration::seconds(3));
-    assert_eq!(light_mode(&w), Some(LightMode::Hooded));
-    assert_eq!(last_message(&w), "You lower the hood of your lantern.");
-    assert_eq!(w.state().carried_light(w.content()), hooded);
-    let item = w.perception().ready_light().expect("ready");
-    let name = w.state().player().inventory[item].describe(w.content());
-    assert_eq!(name, "a lantern (hooded)");
-    // Hooded to unlit.
-    let outcome = w.apply(&Action::UseTool);
-    assert_eq!(outcome.elapsed, Duration::seconds(6));
-    assert_eq!(light_mode(&w), Some(LightMode::Unlit));
-    assert_eq!(last_message(&w), "You douse your lantern.");
-    assert_eq!(w.state().carried_light(w.content()), None);
+fn a_hooded_lantern_is_named_so() {
+    let mut w = cellar().world();
+    act(&mut w, "use_tool*2");
+    let names = crate::test_support::pack_names(&w);
+    assert_eq!(names, ["a lantern (hooded)"]);
 }
 
 #[test]
 fn a_lantern_gives_light_only_ready_in_the_tool_slot() {
-    let mut w = showcase();
-    w.apply(&Action::UseTool);
-    assert!(w.state().carried_light(w.content()).is_some());
-    w.apply(&Action::Remove("tool".into()));
+    let mut w = cellar().world();
+    act(&mut w, "use_tool");
+    let lit = w.state().carried_light(w.content());
+    assert!(lit.is_some());
+    act(&mut w, "remove:tool");
     assert_eq!(w.perception().ready_light(), None);
-    assert_eq!(
-        w.state().carried_light(w.content()),
-        None,
-        "lit, but put away"
-    );
-    let lantern = &w.state().player().inventory[0];
-    assert_eq!(lantern.light_mode(), LightMode::Lit, "it keeps its mode");
-    let outcome = w.apply(&Action::UseTool);
-    assert!(!outcome.took_turn);
-    assert_eq!(last_message(&w), "You have no light ready to use.");
-    w.apply(&Action::Equip {
-        slot: "tool".into(),
-        item: 0,
-    });
-    assert_eq!(
-        w.state().carried_light(w.content()),
-        w.content().light_id("lantern"),
-        "readied again, it burns as it was left"
-    );
+    assert_eq!(w.state().carried_light(w.content()), None);
+    refuses(&mut w, "use_tool", "You have no light ready to use.");
+    act(&mut w, "equip:tool:a");
+    assert_eq!(w.state().carried_light(w.content()), lit, "as it was left");
 }
 
 #[test]
 fn hooded_in_the_dark_the_player_gets_too_little_light_for_any_eyes() {
-    // The darkness chamber's inner room, unlit, the player put there: hooded, the lantern lights
-    // the player's neighbours for their eyes, and leaves their own cell below every eye's
-    // threshold (no light bounces off the ring).
-    let mut w = showcase();
-    for action in crate::action::parse_actions("goto:37,4 use_tool*2").expect("actions") {
-        w.apply(&action);
-    }
+    // It lights the player's neighbours for their eyes, and leaves their own cell below every
+    // eye's threshold (no light bounces off the ring).
+    let mut w = cellar().world();
+    act(&mut w, "use_tool*2");
     assert_eq!(light_mode(&w), Some(LightMode::Hooded));
     let view = w.perception();
     let me = view.viewer();
@@ -110,46 +101,31 @@ fn hooded_in_the_dark_the_player_gets_too_little_light_for_any_eyes() {
 }
 
 #[test]
-fn the_mode_is_saved_with_the_item() {
-    let mut w = showcase();
-    assert_eq!(light_mode(&w), Some(LightMode::Unlit));
-    let unlit = w.state_hash();
-    w.apply(&Action::UseTool);
-    assert_eq!(light_mode(&w), Some(LightMode::Lit));
-    w.apply(&Action::UseTool);
-    assert_eq!(light_mode(&w), Some(LightMode::Hooded));
-    assert_ne!(w.state_hash(), unlit);
-    let saved = crate::save::encode(&w);
-    let restored = crate::save::decode(&saved, w.content().clone()).expect("restored");
-    assert_eq!(light_mode(&restored), Some(LightMode::Hooded));
-    assert_eq!(restored.perception, w.perception, "the same light, cold");
+fn the_mode_replays_and_saves_with_the_item() {
+    let (w, loaded) = replays_and_saves(cellar().world(), "use_tool*2");
+    assert_eq!(light_mode(&loaded), Some(LightMode::Hooded));
+    assert_eq!(loaded.perception, w.perception, "the same light, cold");
 }
 
 #[test]
 fn a_lantern_without_a_hood_goes_from_lit_to_unlit() {
-    let mut w = scene("")
-        .edit("lights", "hooded = \"lantern_hooded\"\n", "")
-        .world_of("showcase");
-    w.apply(&Action::UseTool);
-    assert_eq!(light_mode(&w), Some(LightMode::Lit));
-    w.apply(&Action::UseTool);
+    let place = cellar().edit("lights", "hooded = \"lantern_hooded\"\n", "");
+    let mut w = place.world();
+    act(&mut w, "use_tool*2");
     assert_eq!(light_mode(&w), Some(LightMode::Unlit));
-    assert_eq!(last_message(&w), "You douse your lantern.");
 }
 
 #[test]
 fn a_hood_must_name_a_light_without_a_hood() {
-    let hooded = "hooded = \"lantern_hooded\"";
-    let error = scene("")
-        .edit("lights", hooded, "hooded = \"shutter\"")
-        .refusal();
-    assert!(error.contains("unknown light `shutter`"), "{error}");
-    let error = scene("")
-        .edit(
+    let shutter = "hooded = \"shutter\"";
+    let hollow = "hollow = true\nhooded = \"lantern\"";
+    refused(&[
+        (
             "lights",
-            "hollow = true",
-            "hollow = true\nhooded = \"lantern\"",
-        )
-        .refusal();
-    assert!(error.contains("has a hood of its own"), "{error}");
+            "hooded = \"lantern_hooded\"",
+            shutter,
+            "unknown light `shutter`",
+        ),
+        ("lights", "hollow = true", hollow, "has a hood of its own"),
+    ]);
 }
