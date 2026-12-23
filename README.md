@@ -91,8 +91,8 @@ screenshots and a tour of every feature.
 - **On your computer:** download the
   [latest release](https://github.com/jannef/ascmearc/releases/latest) for Windows, macOS (Apple
   silicon), or Linux, unpack it, and run it.
-- **In a terminal:** the downloads after v0.29.0 also hold `ascmearc-tui` (`ascmearc-tui.exe` on
-  Windows), the same game drawn as text; run it in a terminal with 24-bit colour.
+- **In a terminal:** the downloads also hold `ascmearc-tui` (`ascmearc-tui.exe` on Windows), the
+  same game drawn as text; run it in a terminal with 24-bit colour.
 - **New to the game?** Start with [Your first run](https://ascmearc.com/wiki/first-run.html).
   The [Controls](https://ascmearc.com/wiki/controls.html) page lists the keys, and in
   the game `?` shows them as you have bound them. Every key you play with can be rebound; the
@@ -132,11 +132,11 @@ Feature work changes the wiki, the spec, and the developer notes, not this file.
 To play a locked release from source, install it with `cargo install` (a tag picks the version):
 
 ```sh
-cargo install --git https://github.com/jannef/ascmearc --tag v0.29.0 --locked ascmearc
+cargo install --git https://github.com/jannef/ascmearc --tag v0.29.1 --locked ascmearc-app
 ```
 
-- `--locked` uses the release's `Cargo.lock`. Add `ascmearc-cli` after `ascmearc` for the
-  headless tool too.
+- `--locked` uses the release's `Cargo.lock`. Add `ascmearc-cli` after `ascmearc-app` for
+  the headless tool too.
 - It needs a Rust toolchain of at least 1.100 (`rust-version`); outside the repository,
   `rust-toolchain.toml` does not apply.
 - On Linux the game's sound needs ALSA's development files to build (`libasound2-dev` on
