@@ -4,6 +4,7 @@
 id = "plough"
 form = "ground"
 name = "ploughland"
+noun = "mass"
 description = "Earth turned in long furrows, heavy underfoot."
 glyph = "≡"
 snow_hides = 6

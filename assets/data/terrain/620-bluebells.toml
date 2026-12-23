@@ -3,6 +3,7 @@ id = "bluebells"
 form = "ground"
 plants = true
 name = "bluebells"
+noun = "plural"
 glyph = "*"
 snow_hides = 5
 fg = "#9a9cf4"

@@ -3,6 +3,7 @@
 id = "rubble"
 form = "ground"
 name = "rubble"
+noun = "mass"
 stone = true
 glyph = ","
 snow_hides = 8

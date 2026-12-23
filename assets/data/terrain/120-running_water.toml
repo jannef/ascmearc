@@ -4,6 +4,7 @@
 id = "running_water"
 form = "ground"
 name = "running water"
+noun = "mass"
 # Snow falls into the water: none lies on it.
 snow = 0
 glyph = "~"

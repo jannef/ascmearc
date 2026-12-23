@@ -2,6 +2,7 @@
 id = "grassland"
 form = "ground"
 name = "grassland"
+noun = "mass"
 glyph = '"'
 snow_hides = 4
 fg = "#6cb84e"
