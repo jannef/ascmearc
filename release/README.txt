@@ -9,10 +9,12 @@ Run
 - macOS: open `Ascmearc.app`, or run the bare `ascmearc` binary from a terminal. The app is
   unsigned, so macOS will refuse to open it the first time: open System Settings > Privacy &
   Security and choose Open Anyway, or run `xattr -dr com.apple.quarantine Ascmearc.app`.
-- In a terminal (Linux, macOS): open a terminal in this folder and type `./ascmearc-tui`. It is the
-  same game with the same saves and settings, drawn as text. The terminal must show 24-bit colour;
-  Apple's Terminal does so from macOS 26. If characters look wrong, add `--ascii`. If macOS refuses
-  to start it, `xattr -d com.apple.quarantine ascmearc-tui` takes away the mark a download gets.
+- In a terminal: open a terminal in this folder and type `./ascmearc-tui` (on Windows
+  `.\ascmearc-tui.exe`, best in Windows Terminal). It is the same game with the same saves and
+  settings, drawn as text. The terminal must show 24-bit colour; Apple's Terminal does so from
+  macOS 26. If characters look wrong, add `--ascii`. If macOS refuses to start it, `xattr -d
+  com.apple.quarantine ascmearc-tui` takes away the mark a download gets. On Windows, leave the
+  game with Save and quit: closing the terminal's window can lose your last turns.
 
 To build a version from source instead, see the README on GitHub ("Install a specific version
 from source": `cargo install --git ... --tag vX.Y.Z --locked ascmearc-app`).

@@ -23,11 +23,15 @@ clap.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }
 workspace-hack.workspace = true
-# Raw mode, the alternate screen, colours, and the keys and resizes (`events`): no Windows,
-# no paste (docs/design/tui-client.md §3).
+# Raw mode, the alternate screen, colours, and the keys and resizes (`events`): no paste
+# (docs/design/tui-client.md §3).
 crossterm = { version = "0.29", default-features = false, features = ["events"] }
 # Which characters a terminal draws a column wide; the rest fall back (host/chars.rs).
 unicode-width = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+# The console's own calls, which crossterm does not build for Windows without.
+crossterm = { version = "0.29", default-features = false, features = ["windows"] }
 
 [target.'cfg(unix)'.dependencies]
 # Stderr put aside while the alternate screen is up (host/mod.rs): crossterm's own rustix.

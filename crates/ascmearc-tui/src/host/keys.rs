@@ -51,7 +51,12 @@ pub fn presses(event: &KeyEvent) -> Option<Vec<KeyInput>> {
     if event.kind == KeyEventKind::Release {
         return None;
     }
-    let mods = event.modifiers;
+    let mut mods = event.modifiers;
+    // Windows says AltGr as Control and Alt: a character no letter or digit is the one it typed.
+    let altgr = KeyModifiers::CONTROL | KeyModifiers::ALT;
+    if mods.contains(altgr) && matches!(event.code, Term::Char(c) if !c.is_ascii_alphanumeric()) {
+        mods.remove(altgr);
+    }
     let shift = mods.contains(KeyModifiers::SHIFT) || event.code == Term::BackTab;
     let mut keys: Vec<KeyInput> = [
         (shift, Code::ShiftLeft, Key::Shift),
@@ -438,6 +443,27 @@ mod tests {
         keys.push(presses(&event(Term::Char('7'), KeyModifiers::NONE)).unwrap());
         assert_eq!(frame(&mut keys)[0].0, Code::Numpad7);
         assert_eq!(frame(&mut keys)[1].0, Code::Digit7);
+    }
+
+    /// AltGr+2 on a Finnish keyboard on Windows is `@`, which types; Ctrl+Alt+h is a key held
+    /// with both.
+    #[test]
+    fn altgr_is_the_character_it_types() {
+        let both = KeyModifiers::CONTROL | KeyModifiers::ALT;
+        let sent = |c| {
+            (presses(&event(Term::Char(c), both)).unwrap().into_iter())
+                .map(|key| (key.key_code, key.text))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(sent('@'), [(Code::Digit2, Some("@".into()))]);
+        assert_eq!(
+            sent('h'),
+            [
+                (Code::ControlLeft, None),
+                (Code::AltLeft, None),
+                (Code::KeyH, None)
+            ]
+        );
     }
 
     /// The kitty protocol's numpad (Ghostty sends it only when every key is reported as an
