@@ -8,29 +8,27 @@
 //! of it, so the same site serves every floor and attempt; a site that never passes fails the
 //! floor, as a floor fails whose attempts all fail.
 //!
-//! The mines' site ([`MineSite`], `mines.rs`): the shaft (the `<` stands there on every floor, in
-//! the middle of its station), three to five lodes, each in a strip of the floor of its own (bent
-//! bands through the rock, each moved a cell or so across itself per floor down, so a lode leans
-//! as it goes), and the plot for the branch's named vaults,
-//! sized for the most any floor names, clear of the station and of every floor's lodes. Places are
-//! in thousandths of a floor's inner box, so a floor of another size keeps them where they are
-//! relative to the whole; the station's and the plot's sizes, and a lode's width and lean, are in
-//! cells. While it is drawn, a plot's place that meets the station on some floor is drawn again,
-//! and so is a lode that crosses the station or the plot or is too short on some floor (the cells
-//! of the lodes before it left out, as the floor lays them), a few times at most: the check that follows only confirms it.
+//! The mines' site ([`MineLode`]s, `mines.rs`): two to five lodes, each in a strip of the floor of
+//! its own (bent bands through the rock, each moved a cell or so across itself per floor down, so a
+//! lode leans as it goes). Places are in thousandths of a floor's inner box, so a floor of another
+//! size keeps them where they are relative to the whole; a lode's width and lean are in cells. A
+//! lode that is too short on some floor (the cells of the lodes before it left out, as the floor
+//! lays them) is drawn again, a few times at most. The stairs, which are another on each floor
+//! (`stairs.rs`), and its named vaults cut the lodes they meet there ([`MineFloor::new`]).
 
-use crate::content::{Content, DungeonDef, Generator, MinesParams};
+use crate::content::{DungeonDef, Generator, MinesParams};
 use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::rng::Rng;
+use ascmearc_floors::Rect;
 
-/// Sites drawn at most before one passes, and draws at most of a plot's place.
+/// Sites drawn at most before one passes.
 const TRIES: u32 = 16;
 /// A place's scale: thousandths.
 const SCALE: i32 = 1000;
 /// Cells kept between the map's edge and the site's places.
 const EDGE: i32 = 2;
-/// Cells of rock kept between a lode and the station, and between the station and the plot.
+/// Cells of rock kept between a lode and the station or a named vault.
 const CLEAR: i32 = 2;
 /// Draws at most of a lode in its strip.
 const LODE_TRIES: u32 = 48;
@@ -52,50 +50,23 @@ pub(super) fn draw<S>(
     })
 }
 
-/// A floor of the branch as its site must fit it: how many floors down it is (0: the first), its
-/// size, and its named vaults' sizes, in the order it stamps them.
-#[derive(Clone, Debug)]
-pub(super) struct SiteFloor {
-    pub down: i32,
-    pub size: (i32, i32),
-    pub vaults: Vec<(i32, i32)>,
-}
-
 /// A place in thousandths of a floor's inner box.
 type Mille = (i32, i32);
 
-/// A mines branch's site (module docs).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct MineSite {
-    shaft: Mille,
-    /// The station's floor, `[width, height]`.
-    station: (i32, i32),
-    lodes: Vec<Lode>,
-    /// The plot's place (its corner's, in the room the floor leaves it) and its size; none when
-    /// no floor names a vault.
-    plot: Option<(Mille, (i32, i32))>,
-    /// The fewest lodes it must have.
-    least: usize,
-}
-
 /// A lode: its bent middle line through a few points, its width, and how far it moves a floor.
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Lode {
+pub(super) struct MineLode {
     points: Vec<Mille>,
     width: i32,
     lean: (i32, i32),
 }
 
-/// A mines floor's view of its site, in its own cells.
+/// A mines floor's workings to be: the station, and what the rock holds of the branch's lodes.
 #[derive(Clone, Debug)]
 pub(super) struct MineFloor {
-    /// Where the `<` stands.
-    pub shaft: Pos,
-    /// The station's floor, its corners inclusive.
+    /// The station's floor, its corners inclusive, the `<` in its middle.
     pub station: (Pos, Pos),
     pub lodes: Vec<FloorLode>,
-    /// The plot's corners, inclusive.
-    pub plot: Option<(Pos, Pos)>,
 }
 
 /// A lode on one floor.
@@ -109,13 +80,12 @@ pub(super) struct FloorLode {
     pub half: i32,
 }
 
-/// The mines site of `def`, the floor `depth` of size `size` sees: `None` if no site passes.
-pub(super) fn mine_floor(
-    content: &Content,
+/// The lodes of `def` as its floor `depth` of size `size` has them: `None` if no site passes.
+pub(super) fn mine_lodes(
     seed: u64,
     def: &DungeonDef,
     (depth, size): (u32, (i32, i32)),
-) -> Option<MineFloor> {
+) -> Option<Vec<FloorLode>> {
     let mut floors = Vec::new();
     let mut params = None;
     for d in 1..=def.depth {
@@ -124,150 +94,70 @@ pub(super) fn mine_floor(
             continue;
         };
         params.get_or_insert(p);
-        // The plan's vaults and a layer boss's lair: the plot holds whichever the floor stamps.
-        let names = (plan.vaults.iter()).chain(def.boss_at(d).map(|b| &b.vault));
-        let vaults = (names.filter_map(|n| content.vault(n)))
-            .map(|v| (v.width(), v.height()))
-            .collect();
-        floors.push(SiteFloor {
-            down: d as i32 - 1,
-            size: (plan.width, plan.height),
-            vaults,
-        });
+        floors.push((d as i32 - 1, (plan.width, plan.height)));
     }
-    let params = params?;
-    let plot = plot_size(&floors);
-    let site = draw(
+    let p = params?;
+    let least = LEAST_LODES.min(p.lodes.0.max(0) as usize);
+    let lodes = draw(
         seed,
         &def.id,
-        |rng| MineSite::new(rng, params, plot, &floors),
-        |site| site.check(&floors),
+        |rng| draw_lodes(rng, p, &floors),
+        |lodes| lodes.len() >= least,
     )?;
-    Some(site.at(size, depth as i32 - 1))
+    Some(on_floor(&lodes, (depth as i32 - 1, size)))
 }
 
-/// The plot that holds every floor's named vaults side by side, each with its ring of rock.
-fn plot_size(floors: &[SiteFloor]) -> Option<(i32, i32)> {
-    let ring = MinesParams::PLOT_RING;
-    (floors.iter())
-        .filter(|f| !f.vaults.is_empty())
-        .map(|f| {
-            let gaps = ring * (f.vaults.len() as i32 - 1);
-            let wide: i32 = f.vaults.iter().map(|v| v.0).sum::<i32>() + gaps;
-            let tall = f.vaults.iter().map(|v| v.1).max().unwrap_or(0);
-            (wide + 2 * ring, tall + 2 * ring)
-        })
-        .reduce(|a, b| (a.0.max(b.0), a.1.max(b.1)))
+/// The lodes, each in a strip of its own, so they spread over the floor; a strip whose every draw
+/// is too short on one of `floors` (how many floors down it is, and its size) is left without one.
+fn draw_lodes(rng: &mut Rng, p: &MinesParams, floors: &[(i32, (i32, i32))]) -> Vec<MineLode> {
+    let mut lodes: Vec<MineLode> = Vec::new();
+    let want = rng.range(p.lodes.0, p.lodes.1).max(1);
+    for k in 0..want {
+        for _ in 0..LODE_TRIES {
+            lodes.push(MineLode::new(rng, p, (k, want)));
+            let long = |f| (on_floor(&lodes, f).last()).is_some_and(|l| l.band.len() >= MIN_LODE);
+            if floors.iter().all(|f| long(*f)) {
+                break;
+            }
+            lodes.pop();
+        }
+    }
+    lodes
 }
 
-impl MineSite {
-    /// Draws a site: the shaft, the plot's place (drawn again while it meets the station on a
-    /// floor), and the lodes, each drawn again while it fails a floor of `floors`, a few times at
-    /// most.
-    fn new(rng: &mut Rng, p: &MinesParams, plot: Option<(i32, i32)>, floors: &[SiteFloor]) -> Self {
-        let mut site = Self {
-            shaft: (rng.range(150, 850), rng.range(200, 800)),
-            station: p.station,
-            lodes: Vec::new(),
-            plot: None,
-            least: LEAST_LODES.min(p.lodes.0.max(0) as usize),
+/// `lodes` on a floor of `size`, `down` floors below the first, each without the cells of those
+/// before it.
+fn on_floor(lodes: &[MineLode], (down, size): (i32, (i32, i32))) -> Vec<FloorLode> {
+    let mut claimed = Grid::new(size.0, size.1, false);
+    (lodes.iter())
+        .map(|lode| lode.on(size, down, &mut claimed))
+        .collect()
+}
+
+impl MineFloor {
+    /// The floor with a station of the size `station` round `up`. The rock keeps the lodes clear of
+    /// it and of `vaults`; one that has hardly a cell left is none.
+    pub(super) fn new(
+        lodes: &[FloorLode],
+        (up, station): (Pos, (i32, i32)),
+        vaults: &[Rect],
+    ) -> Self {
+        let (w, h) = station;
+        let station = Rect::new(up.x - w / 2, up.y - h / 2, w, h);
+        let clear = |p: Pos| {
+            let p = Rect::new(p.x, p.y, 1, 1);
+            (vaults.iter().chain([&station])).all(|b| b.gap(&p) >= CLEAR)
         };
-        if let Some(size) = plot {
-            for _ in 0..TRIES {
-                site.plot = Some(((rng.range(0, SCALE), rng.range(0, SCALE)), size));
-                if site.places_fit(floors) {
-                    break;
-                }
-            }
+        let mut lodes = lodes.to_vec();
+        for lode in &mut lodes {
+            lode.band.retain(|(p, _)| clear(*p));
         }
-        // Each lode in a strip of its own, so the lodes spread over the floor; a strip whose
-        // every draw fails is left without one.
-        let want = rng.range(p.lodes.0, p.lodes.1).max(1);
-        for k in 0..want {
-            for _ in 0..LODE_TRIES {
-                site.lodes.push(Lode::new(rng, p, (k, want)));
-                if site.lode_fits(site.lodes.len() - 1, floors) {
-                    break;
-                }
-                site.lodes.pop();
-            }
-        }
-        site
-    }
-
-    /// The station on a floor of `size`, and the plot.
-    fn places(&self, (w, h): (i32, i32)) -> (Pos, (Pos, Pos), Option<(Pos, Pos)>) {
-        let shaft = cell(self.shaft, (w, h));
-        let (sw, sh) = self.station;
-        let min = Pos::new(shaft.x - sw / 2, shaft.y - sh / 2);
-        let station = (min, Pos::new(min.x + sw - 1, min.y + sh - 1));
-        // The plot's place is its corner's, within the room the floor leaves it.
-        let plot = self.plot.map(|((mx, my), (pw, ph))| {
-            let span = |side: i32, size: i32| (side - 2 * EDGE - size).max(0);
-            let min = Pos::new(
-                EDGE + mx * span(w, pw) / SCALE,
-                EDGE + my * span(h, ph) / SCALE,
-            );
-            (min, Pos::new(min.x + pw - 1, min.y + ph - 1))
-        });
-        (shaft, station, plot)
-    }
-
-    /// The site on a floor of `size`, `down` floors below the first.
-    pub(super) fn at(&self, size: (i32, i32), down: i32) -> MineFloor {
-        let (shaft, station, plot) = self.places(size);
-        let mut claimed = Grid::new(size.0, size.1, false);
-        let lodes = (self.lodes.iter())
-            .map(|lode| lode.on(size, down, &mut claimed))
-            .collect();
-        MineFloor {
-            shaft,
-            station,
+        lodes.retain(|l| l.band.len() >= MIN_LODE);
+        let min = Pos::new(station.x, station.y);
+        Self {
+            station: (min, Pos::new(min.x + w - 1, min.y + h - 1)),
             lodes,
-            plot,
         }
-    }
-
-    /// Whether the station and the plot lie inside every floor, two cells apart.
-    fn places_fit(&self, floors: &[SiteFloor]) -> bool {
-        floors.iter().all(|f| {
-            let (w, h) = f.size;
-            let inside = |(min, max): (Pos, Pos)| {
-                min.x >= EDGE && min.y >= EDGE && max.x <= w - 1 - EDGE && max.y <= h - 1 - EDGE
-            };
-            let (_, station, plot) = self.places(f.size);
-            let plot_fits = match plot {
-                Some(plot) => inside(plot) && !boxes_meet(plot, station, CLEAR),
-                None => f.vaults.is_empty(),
-            };
-            inside(station) && plot_fits
-        })
-    }
-
-    /// Whether the `k`th lode is long enough on every floor without the cells the lodes before it
-    /// claim there (as [`MineSite::at`] lays them), and clear of the station and the plot.
-    fn lode_fits(&self, k: usize, floors: &[SiteFloor]) -> bool {
-        floors.iter().all(|f| {
-            let (_, station, plot) = self.places(f.size);
-            let claimed = &mut Grid::new(f.size.0, f.size.1, false);
-            for l in &self.lodes[..k] {
-                l.on(f.size, f.down, claimed);
-            }
-            let band = self.lodes[k].on(f.size, f.down, claimed).band;
-            band.len() >= MIN_LODE
-                && (band.iter()).all(|(p, _)| {
-                    !boxes_meet((*p, *p), station, CLEAR)
-                        && plot.is_none_or(|plot| !boxes_meet((*p, *p), plot, 1))
-                })
-        })
-    }
-
-    /// The site's own check (module docs): the station and the plot inside every floor and
-    /// apart, enough lodes, and every lode long enough and clear of both on every floor.
-    pub(super) fn check(&self, floors: &[SiteFloor]) -> bool {
-        self.places_fit(floors)
-            && self.lodes.len() >= self.least
-            && (0..self.lodes.len()).all(|k| self.lode_fits(k, floors))
     }
 }
 
@@ -279,7 +169,7 @@ fn cell((x, y): Mille, (w, h): (i32, i32)) -> Pos {
     )
 }
 
-impl Lode {
+impl MineLode {
     /// Draws the `k`th lode of `n`: its ends, mostly along the floor's length (in the `k`th of
     /// `n` strips down the floor) and now and then across it (in the `k`th strip along it), two
     /// bends between, its width, and its lean across itself.
@@ -352,9 +242,4 @@ impl Lode {
         }
         FloorLode { line, band, half }
     }
-}
-
-/// Whether two boxes come within `k` cells of each other.
-fn boxes_meet(a: (Pos, Pos), b: (Pos, Pos), k: i32) -> bool {
-    a.0.x <= b.1.x + k && b.0.x <= a.1.x + k && a.0.y <= b.1.y + k && b.0.y <= a.1.y + k
 }

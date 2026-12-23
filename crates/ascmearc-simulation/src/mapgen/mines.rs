@@ -4,52 +4,54 @@
 //! at 100), `lava` (none at 0, pools and channels, more and wider, up to 100), and `worked` (how
 //! much of each lode is dug out).
 //!
-//! 1. The site (`site.rs`), the same on every floor of the branch: the shaft and its station (the
-//!    `<` stands in its middle), two to five lodes (bent bands through the rock, leaning up to
-//!    a cell a floor), and the plot. The branch level's named vaults are stamped in the plot (else
-//!    the attempt fails), then perhaps one or two others into untouched rock off the lodes and
-//!    the station.
+//! 1. The branch gives the floor its stairs (`stairs.rs`), and the site (`site.rs`) its lodes, the
+//!    same on every floor of the branch: two to five bent bands through the rock, leaning up to a
+//!    cell a floor. The shaft's station is laid round the `<`. The vaults the level names stand
+//!    clear of the stairs, by the rule of the voronoi floors, and the lodes stop short of them and
+//!    of the station; then perhaps one or two other vaults go into untouched rock off all these.
 //! 2. The haulage: from the station one wide drive to each lode, the cheapest way, bends dear, so
 //!    it runs straight; it is timbered all along.
 //! 3. The stopes: along each lode, round where the haulage meets it, `worked` percent of its
 //!    length is dug out, the lode's cells open ground (its edge cells now and then left, more
 //!    broken away the more open), and pillars of rock left standing in it where it is three or
 //!    more wide (`place::blocking`). The rest of each lode stays in the rock, where the floor's
-//!    veins lie (`vein.rs`).
-//! 4. Cross-cuts between neighbouring lodes' stopes; a tunnel from every vault entrance; dead-end
-//!    headings off the galleries, each ending at its face (rubble on it, now and then).
+//!    veins lie (`vein.rs`). From the landing round the `>`, where the next shaft is sunk, a drive
+//!    goes to the nearest stope: the way down is through the workings.
+//! 4. Cross-cuts between neighbouring lodes' stopes; a tunnel from the landing before every vault
+//!    entrance; dead-end headings off the galleries, each ending at its face (rubble on it, now and
+//!    then).
 //! 5. Walled chambers off the galleries and the stopes: a box of floor behind a one-cell wall, entered by one
 //!    doorway or door.
 //! 6. Natural hollows break through (with `openness`): cellular-automata caverns inside a few
 //!    ellipses, never into a chamber, a vault, or a lode.
 //! 7. Join what is cut off to the rest by a tunnel; a tiny pocket is filled in instead.
-//! 8. The down staircase in a stope far from the shaft by walking (a roomy spot if a stope has
-//!    one): the way down is through the workings.
-//! 9. Lava (with `lava`): pools grown in the hollows and the rock beside the galleries, and from
+//! 8. Lava (with `lava`): pools grown in the hollows and the rock beside the galleries, and from
 //!    `lava` 31 channels wandering across the level, wider deeper. It never lies on a gallery, a
 //!    chamber, a stope, a tunnel, a vault, a lode, or within two cells of a staircase (a channel
 //!    crossing a gallery leaves it as a bridge), and a feature that would cut any walkable cell
 //!    off is undone. Lava out of sight of any floor is rock again.
-//! 10. Light: torches in two corners of the station and of most chambers, lamps hung along the
-//!     galleries and the stopes, glowing fungus in the hollows; lava lights itself.
-//! 11. A few creatures patrolling out and back; with the branch's key, up to two chambers locked
+//! 9. Light: torches in two corners of the station and of most chambers, lamps hung along the
+//!    galleries and the stopes, glowing fungus in the hollows; lava lights itself.
+//! 10. A few creatures patrolling out and back; with the branch's key, up to two chambers locked
 //!     and the key left where the player can reach it; now and then a chamber special
 //!     (`special.rs`), and one with the branch's shop odds a shop (`shop.rs`).
-//! 12. Last, the timber: sets of props along the haulage, and along some other galleries
+//! 11. Last, the timber: sets of props along the haulage, and along some other galleries
 //!     (oftener near the top), where a gallery runs straight and at most three wide.
 //!
 //! Everything but the site draws from the level's map stream.
 
-use super::site::MineFloor;
-use super::{CARDINALS, Canvas, Needs, place, shop, special, vault};
-use crate::content::{MinesParams, ObjectId, StairsDir, TerrainId};
+use super::site::{FloorLode, MineFloor};
+use super::stairs::Given;
+use super::{CARDINALS, Canvas, Needs, place, shop, special, vault, voronoi};
+use crate::content::{MinesParams, ObjectId, TerrainId};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::Stack;
 use crate::rng::Rng;
+use ascmearc_floors::Rect;
 use ascmearc_floors::growth::blob;
-use ascmearc_floors::search::{cheapest_path, distances, flood};
+use ascmearc_floors::search::{cheapest_path, flood};
 
 /// A worked chamber: its interior (inclusive) and its one way in, with the way out of it.
 #[derive(Clone, Copy, Debug)]
@@ -85,15 +87,15 @@ struct Mine {
     lode: Grid<bool>,
     /// The stopes' floor.
     stope: Grid<bool>,
-    /// The haulage as dug, one line to each lode: timbered all along.
+    /// The haulage as dug, one line to each lode and one from the `>`: timbered all along.
     haulage: Vec<Vec<Pos>>,
     /// The other galleries as dug (cross-cuts, tunnels), for lamps, headings, and timber.
     runs: Vec<Vec<Pos>>,
     /// Each lode's stope: its cells, and its stretch of the lode's line (for lamps).
     stopes: Vec<(Vec<Pos>, Vec<Pos>)>,
     chambers: Vec<Chamber>,
-    /// The cells just outside the stamped vaults' entrances.
-    entrances: Vec<Pos>,
+    /// The cells just outside the stamped vaults' entrances, and the way out there.
+    entrances: Vec<(Pos, Dir)>,
     /// The floor's parameters.
     p: MinesParams,
 }
@@ -119,23 +121,34 @@ impl Mine {
 pub(super) fn build(
     canvas: &mut Canvas,
     rng: &mut Rng,
-    (needs, site): (Needs, &MineFloor),
+    (needs, given, lodes): (Needs, &Given, &[FloorLode]),
     p: &MinesParams,
 ) -> Option<()> {
     let open = u32::from(p.openness);
     let mut mine = Mine::new(canvas.width(), canvas.height(), p.clone());
+    let stairs = voronoi::given_stairs((canvas.width(), canvas.height()), needs, given)?;
+    let made = voronoi::hand_made(canvas, rng, (needs, &stairs), (0, &[]))?;
+    for (v, at) in &made {
+        stamp_vault(canvas, &mut mine, v, Pos::new(at.x, at.y));
+    }
+    let vaults: Vec<Rect> = made.into_iter().map(|(_, at)| at).collect();
+    let up = stairs[0];
+    let site = &MineFloor::new(lodes, (up, p.station), &vaults);
     for lode in &site.lodes {
         for (q, _) in &lode.band {
             mine.lode[*q] = true;
         }
     }
-    named_vaults(canvas, rng, &mut mine, site, needs.vaults)?;
-    random_vaults(canvas, rng, &mut mine, site);
+    voronoi::place_stairs(canvas, needs, given);
+    random_vaults(canvas, rng, &mut mine, (site, &stairs));
     station(canvas, &mut mine, site);
-    let hits = haulage(canvas, &mut mine, site, open)?;
+    let hits = haulage(canvas, &mut mine, site)?;
     stopes(canvas, rng, &mut mine, site, &hits);
+    for down in &stairs[1..] {
+        way_down(canvas, &mut mine, *down)?;
+    }
     cross_cuts(canvas, rng, &mut mine, open);
-    for start in mine.entrances.clone() {
+    for (start, out) in mine.entrances.clone() {
         if !canvas.is_walkable(start) {
             let goal = |p: Pos| canvas.is_walkable(p) && !canvas.is_stamped(p);
             let goal: Grid<bool> = Grid::from_vec(
@@ -146,14 +159,13 @@ pub(super) fn build(
             let tunnel = dig(canvas, &mut mine, &[(start, 0)], |p| goal[p], 1)?;
             mine.runs.push(tunnel);
         }
+        landing(canvas, &mut mine, start.step(out));
     }
     headings(canvas, rng, &mut mine);
     chambers(canvas, rng, &mut mine, open);
     hollows(canvas, rng, &mut mine, open);
     join_all(canvas, &mut mine)?;
     pillars(canvas, &mine, site);
-    let up = canvas.up?;
-    place_down(canvas, rng, &mine, needs)?;
     lava(canvas, rng, &mut mine, p.lava, up);
     light(canvas, rng, &mine, site);
     super::caves::patrols(canvas, rng, up, needs);
@@ -173,43 +185,18 @@ pub(super) fn build(
 /// Stamps `v` at `at` and notes the cells outside its entrances, which tunnels join.
 fn stamp_vault(canvas: &mut Canvas, mine: &mut Mine, v: &crate::content::Vault, at: Pos) {
     for (door, out) in vault::stamp(canvas, v, at) {
-        mine.entrances.push(door.step(out));
+        mine.entrances.push((door.step(out), out));
     }
 }
 
-/// The vaults the branch level names, side by side in the site's plot, each with its ring of rock
-/// round it: `None` if they do not fit (the site's check and the load's make sure they do).
-fn named_vaults(
+/// Perhaps one or two random vaults, into untouched rock clear of the lodes, the station, and
+/// the stairs.
+fn random_vaults(
     canvas: &mut Canvas,
     rng: &mut Rng,
     mine: &mut Mine,
-    site: &MineFloor,
-    names: &[String],
-) -> Option<()> {
-    let vaults = vault::named(canvas, names);
-    if vaults.is_empty() {
-        return Some(());
-    }
-    let (min, max) = site.plot?;
-    let ring = MinesParams::PLOT_RING;
-    let gaps = ring * (vaults.len() as i32 - 1);
-    let wide = vaults.iter().map(|v| v.width()).sum::<i32>() + gaps;
-    let slack = (max.x - min.x + 1) - 2 * ring - wide;
-    let mut x = min.x + ring + rng.range(0, slack.max(0));
-    for v in vaults {
-        let slack = (max.y - min.y + 1) - 2 * ring - v.height();
-        let at = Pos::new(x, min.y + ring + rng.range(0, slack.max(0)));
-        if slack < 0 || !vault::fits(canvas, v, at) {
-            return None;
-        }
-        stamp_vault(canvas, mine, v, at);
-        x += v.width() + ring;
-    }
-    Some(())
-}
-
-/// Perhaps one or two random vaults, into untouched rock clear of the lodes and the station.
-fn random_vaults(canvas: &mut Canvas, rng: &mut Rng, mine: &mut Mine, site: &MineFloor) {
+    (site, stairs): (&MineFloor, &[Pos]),
+) {
     let count = if rng.chance(mine.p.vault_chance) {
         1 + usize::from(rng.chance(mine.p.second_vault_chance))
     } else {
@@ -226,7 +213,10 @@ fn random_vaults(canvas: &mut Canvas, rng: &mut Rng, mine: &mut Mine, site: &Min
             let (x0, x1, y0, y1) = (at.x - 1, at.x + v.width(), at.y - 1, at.y + v.height());
             let off_station =
                 x1 < smin.x - 1 || x0 > smax.x + 1 || y1 < smin.y - 1 || y0 > smax.y + 1;
-            off_station && (y0..=y1).all(|y| (x0..=x1).all(|x| !mine.lode[Pos::new(x, y)]))
+            let spot = Rect::new(at.x, at.y, v.width(), v.height());
+            off_station
+                && voronoi::clear_of_stairs(&spot, stairs)
+                && (y0..=y1).all(|y| (x0..=x1).all(|x| !mine.lode[Pos::new(x, y)]))
         };
         let spots: Vec<Pos> = (vault::spots(canvas, &v).into_iter())
             .filter(|at| clear(*at))
@@ -309,7 +299,7 @@ fn gallery_width(rng: &mut Rng, open: u32) -> i32 {
     1 + i32::from(rng.chance(open)) + i32::from(open >= 60 && rng.chance(open - 50))
 }
 
-/// The shaft's station: a box of floor, the `<` in its middle.
+/// The shaft's station: a box of floor round the `<`.
 fn station(canvas: &mut Canvas, mine: &mut Mine, site: &MineFloor) {
     let (min, max) = site.station;
     for y in min.y..=max.y {
@@ -320,15 +310,38 @@ fn station(canvas: &mut Canvas, mine: &mut Mine, site: &MineFloor) {
             }
         }
     }
-    canvas.place_stairs(site.shaft, StairsDir::Up);
 }
 
-/// The haulage: from the station one drive to each lode, `haulage` cells wide (from its first
-/// number at openness 0 to its second at 100). Returns where each meets its lode; `None` if one
+/// How wide the haulage is: its first number at openness 0, its second at 100.
+fn haulage_width(p: &MinesParams) -> i32 {
+    let (narrow, wide) = p.haulage;
+    narrow + (wide - narrow) * i32::from(p.openness) / 100
+}
+
+/// A landing round `middle`: a little box of floor.
+fn landing(canvas: &mut Canvas, mine: &mut Mine, middle: Pos) {
+    for p in Rect::new(middle.x, middle.y, 1, 1).grown(1).cells() {
+        if canvas.is_inner(p) && !canvas.is_stamped(p) {
+            carve(canvas, mine, p);
+        }
+    }
+}
+
+/// The landing round the `>` at `down`, and the drive from it to the nearest stope; `None` if it
 /// cannot be dug.
-fn haulage(canvas: &mut Canvas, mine: &mut Mine, site: &MineFloor, open: u32) -> Option<Vec<Pos>> {
-    let (narrow, wide) = mine.p.haulage;
-    let width = narrow + (wide - narrow) * open as i32 / 100;
+fn way_down(canvas: &mut Canvas, mine: &mut Mine, down: Pos) -> Option<()> {
+    landing(canvas, mine, down);
+    let stope = mine.stope.clone();
+    let width = haulage_width(&mine.p);
+    let line = dig(canvas, mine, &[(down, 0)], |p| stope[p], width)?;
+    mine.haulage.push(line);
+    Some(())
+}
+
+/// The haulage: from the station one drive to each lode. Returns where each meets its lode; `None`
+/// if one cannot be dug.
+fn haulage(canvas: &mut Canvas, mine: &mut Mine, site: &MineFloor) -> Option<Vec<Pos>> {
+    let width = haulage_width(&mine.p);
     let (min, max) = site.station;
     let starts: Vec<(Pos, u32)> = (min.y..=max.y)
         .flat_map(|y| (min.x..=max.x).map(move |x| (Pos::new(x, y), 0)))
@@ -640,39 +653,6 @@ fn join_all(canvas: &mut Canvas, mine: &mut Mine) -> Option<()> {
     None
 }
 
-/// The down staircase (if needed) in a stope, among the farthest from the `<` by walking: a
-/// roomy spot of a stope if one has any, else any free cell of one, else any roomy spot.
-fn place_down(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, needs: Needs) -> Option<()> {
-    if !needs.down {
-        return Some(());
-    }
-    let up = canvas.up?;
-    let dist = distances(canvas.width(), canvas.height(), [up], |p| {
-        canvas.is_passable(p)
-    });
-    let reached = |p: &Pos| dist[*p] != u32::MAX;
-    let stope = |p: &Pos| mine.stope[*p];
-    let sets: [Vec<Pos>; 3] = [
-        (canvas.cells())
-            .filter(|p| stope(p) && reached(p) && canvas.is_open_area(*p))
-            .collect(),
-        (canvas.cells())
-            .filter(|p| stope(p) && reached(p) && canvas.is_free_floor(*p))
-            .collect(),
-        (canvas.cells())
-            .filter(|p| reached(p) && canvas.is_open_area(*p))
-            .collect(),
-    ];
-    let cells = sets.into_iter().find(|s| !s.is_empty())?;
-    let far = cells.iter().map(|p| dist[*p]).max()?;
-    let candidates: Vec<Pos> = (cells.into_iter())
-        .filter(|p| u64::from(dist[*p]) * 10 >= u64::from(far) * 7)
-        .collect();
-    let down = *rng.pick(&candidates)?;
-    canvas.place_stairs(down, StairsDir::Down);
-    Some(())
-}
-
 /// Lava pools and channels (see the module docs), about one cell for every `lava_share`
 /// walkable cells at `lava` 100. The rock beside a feature opens into banks of floor (a natural
 /// hollow round it); banks cut off from the up staircase are rock again, and a feature that
@@ -686,7 +666,9 @@ fn lava(canvas: &mut Canvas, rng: &mut Rng, mine: &mut Mine, lava: u8, up: Pos) 
     }
     let walkable = canvas.cells().filter(|p| canvas.is_walkable(*p)).count() as i64;
     let mut budget = walkable * i64::from(lava) / (100 * mine.p.lava_share);
-    let stairs: Vec<Pos> = [canvas.up, canvas.down].into_iter().flatten().collect();
+    // The stairs, and the landings before the vaults' doors.
+    let mut stairs: Vec<Pos> = [canvas.up, canvas.down].into_iter().flatten().collect();
+    stairs.extend(mine.entrances.iter().map(|(p, out)| p.step(*out)));
     let near_stairs = |p: Pos| stairs.iter().any(|s| s.chebyshev(p) <= mine.p.lava_stairs);
     let free = |canvas: &Canvas, mine: &Mine, p: Pos| {
         canvas.is_inner(p)
@@ -967,6 +949,8 @@ fn timber(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, open: u32) {
             && !canvas.is_stamped(q)
             && canvas.is_inner(q)
             && !mine.lode[q]
+            // Timber never breaks: a sealed room's breach stays rock.
+            && !canvas.rooms.iter().any(|r| r.breach == Some(q))
     };
     let runs = (mine.haulage.iter().map(|r| (r, true))).chain(mine.runs.iter().map(|r| (r, false)));
     for (run, haulage) in runs {

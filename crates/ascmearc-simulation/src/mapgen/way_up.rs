@@ -29,8 +29,8 @@ pub(super) fn place(canvas: &mut Canvas, ways: &[String]) -> Option<Vec<StairsLi
 }
 
 /// The roomy spot (3×3 of free floor, no lava within two cells, in no special room) nearest by
-/// walking to the named vaults' entrances (or the level's up staircase), first in row order among
-/// the nearest.
+/// walking, through no locked door, to the named vaults' entrances (or the level's up staircase),
+/// first in row order among the nearest.
 fn nearest_roomy(canvas: &Canvas) -> Option<Pos> {
     let anchors: Vec<Pos> = if canvas.named_doors.is_empty() {
         canvas.up.into_iter().collect()
@@ -39,8 +39,9 @@ fn nearest_roomy(canvas: &Canvas) -> Option<Pos> {
     };
     let (w, h) = (canvas.width(), canvas.height());
     let mut best = Grid::new(w, h, u32::MAX);
+    let ways = canvas.ways();
     for at in anchors {
-        let dist = distances(w, h, [at], |p| canvas.is_passable(p));
+        let dist = distances(w, h, [at], |p| ways.unlocked(p));
         for p in canvas.cells() {
             best[p] = best[p].min(dist[p]);
         }

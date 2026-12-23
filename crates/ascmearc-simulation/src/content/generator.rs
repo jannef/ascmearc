@@ -135,7 +135,10 @@ impl Generator {
 
     /// Whether its floors are given their stairs (`mapgen/stairs.rs`) and never place them.
     pub(crate) fn is_given_stairs(&self) -> bool {
-        matches!(self, Generator::Voronoi(_) | Generator::Caves(_))
+        matches!(
+            self,
+            Generator::Voronoi(_) | Generator::Caves(_) | Generator::Mines(_)
+        )
     }
 
     /// Whether its floors have no second route.
@@ -609,10 +612,6 @@ params! {
         lean: i32,
         /// The shaft station's floor, `[width, height]`: the `<` stands in its middle.
         station: (i32, i32),
-        /// The most of a floor's width and of its height (percent) the plot for the branch's named
-        /// vaults takes: a named vault wider or taller than that, its ring of rock round it
-        /// counted, is refused at load.
-        plot: i32,
         /// The haulage's width at openness 0 and at 100.
         haulage: (i32, i32),
         /// Cross-cuts between two neighbouring lodes, `[fewest, most]`.
@@ -665,7 +664,6 @@ pub struct MinesParams {
     pub lode_width: (i32, i32),
     pub lean: i32,
     pub station: (i32, i32),
-    pub plot: i32,
     pub haulage: (i32, i32),
     pub cross_cuts: (i32, i32),
     pub pillar_every: i32,
@@ -687,19 +685,6 @@ pub struct MinesParams {
     pub hidden_caves: HiddenCaves,
 }
 
-impl MinesParams {
-    /// Rock round a named vault in the plot (`mapgen/site.rs`): its ring, and a cell for the
-    /// tunnel from its entrance.
-    pub const PLOT_RING: i32 = 2;
-
-    /// Whether the plot of a floor of `size` may hold a named vault of `vault`'s size, its rock
-    /// round it counted: at most [`MinesParams::plot`] percent of the floor's width and height.
-    pub fn plot_holds(&self, vault: (i32, i32), (w, h): (i32, i32)) -> bool {
-        let fits = |v: i32, side: i32| (v + 2 * Self::PLOT_RING) * 100 <= side * self.plot;
-        fits(vault.0, w) && fits(vault.1, h)
-    }
-}
-
 impl MinesSpec {
     /// The parameters of the floor at `place` among the branch's mines floors.
     pub fn at(&self, place: (u32, u32)) -> MinesParams {
@@ -711,7 +696,6 @@ impl MinesSpec {
             lode_width: self.lode_width,
             lean: self.lean,
             station: self.station,
-            plot: self.plot,
             haulage: self.haulage,
             cross_cuts: self.cross_cuts,
             pillar_every: self.pillar_every,

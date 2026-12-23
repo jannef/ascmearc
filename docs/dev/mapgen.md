@@ -207,9 +207,10 @@ there. A room with a gate or stone is never locked, special, or a shop.
 
 ### Mines
 
-What every floor shares (the shaft, the lodes, the plot for named vaults) is a site drawn from
-`site/<branch id>/<n>`, a pure function of the seed and the branch, never saved. The loader
-refuses a named vault too big for the plot.
+The stairs are given and the first attempt stands, by the rule of the voronoi floors: the station
+is laid round the `<`, and a drive joins the `>` to the workings. What every floor shares (the
+lodes) is a site drawn from `site/<branch id>/<n>`, a pure function of the seed and the branch,
+never saved; where a lode meets a floor's station or a named vault, the lode gives way.
 
 ### The minster
 

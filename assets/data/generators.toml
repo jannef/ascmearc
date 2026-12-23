@@ -106,9 +106,6 @@ lode_width = [3, 5]
 lean = 1
 # The shaft station's floor, width and height: the way in stands in its middle on every floor.
 station = [7, 5]
-# The most of a floor's width and of its height (percent) the plot for the branch's named vaults
-# takes; a named vault that would need more, its ring of rock counted, is refused at load.
-plot = 50
 # The haulage's width at openness 0 and at 100.
 haulage = [2, 3]
 # Cross-cuts between two neighbouring lodes, fewest and most.

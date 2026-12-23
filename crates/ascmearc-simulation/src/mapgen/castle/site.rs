@@ -29,7 +29,7 @@ use crate::content::{CASTLE_INSET, CastleParams, CastleSpec, Content, DungeonDef
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::mapgen::CARDINALS;
-use crate::mapgen::site::{SiteFloor, draw};
+use crate::mapgen::site::draw;
 use crate::rng::Rng;
 use ascmearc_floors::search::{distances, walks};
 
@@ -113,14 +113,8 @@ pub(in crate::mapgen) fn castle_site(
         }
         size = Some(here);
         let names = (plan.vaults.iter()).chain(def.boss_at(d).map(|b| &b.vault));
-        let vaults = (names.filter_map(|n| content.vault(n)))
-            .map(|v| (v.width(), v.height()))
-            .collect();
-        floors.push(SiteFloor {
-            down: d as i32 - 1,
-            size: here,
-            vaults,
-        });
+        let vaults = names.filter_map(|n| content.vault(n));
+        floors.push(vaults.map(|v| (v.width(), v.height())).collect());
     }
     let (p, size) = (params?, size?);
     let count = def.depth as usize;
@@ -132,13 +126,14 @@ pub(in crate::mapgen) fn castle_site(
     )
 }
 
-/// The plot that holds every floor's named vaults side by side, a cell of rock between them.
-fn plot_size(floors: &[SiteFloor]) -> Option<(i32, i32)> {
+/// The plot that holds every floor's named vaults (their sizes, floor by floor) side by side, a cell
+/// of rock between them.
+fn plot_size(floors: &[Vec<(i32, i32)>]) -> Option<(i32, i32)> {
     (floors.iter())
-        .filter(|f| !f.vaults.is_empty())
-        .map(|f| {
-            let wide: i32 = f.vaults.iter().map(|v| v.0).sum::<i32>() + f.vaults.len() as i32 - 1;
-            (wide, f.vaults.iter().map(|v| v.1).max().unwrap_or(0))
+        .filter(|vaults| !vaults.is_empty())
+        .map(|vaults| {
+            let wide: i32 = vaults.iter().map(|v| v.0).sum::<i32>() + vaults.len() as i32 - 1;
+            (wide, vaults.iter().map(|v| v.1).max().unwrap_or(0))
         })
         .reduce(|a, b| (a.0.max(b.0), a.1.max(b.1)))
 }
@@ -221,7 +216,7 @@ impl CastleSite {
     fn new(
         rng: &mut Rng,
         s: &CastleSpec,
-        floors: &[SiteFloor],
+        floors: &[Vec<(i32, i32)>],
         (size, count): ((i32, i32), usize),
     ) -> Self {
         let shape = Shape::draw(rng, s, size);
@@ -358,7 +353,7 @@ impl CastleSite {
     }
 
     /// The site's own check (module docs).
-    fn check(&self, s: &CastleSpec, floors: &[SiteFloor]) -> bool {
+    fn check(&self, s: &CastleSpec, floors: &[Vec<(i32, i32)>]) -> bool {
         let (w, h) = self.size;
         let within = |p: &Pos| p.x >= 1 && p.y >= 1 && p.x <= w - 2 && p.y <= h - 2;
         let towers_fit = self
