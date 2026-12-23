@@ -575,51 +575,60 @@ mod tests {
     }
 
     /// Said to be a burst's doing: grass set alight, a kobold called beside it, and another that
-    /// jumped there. Neither the fire, its light, nor the kobolds' new places show until it strikes.
+    /// jumped there. Neither the fire, its light, nor the kobolds' new places show until it
+    /// strikes; the one that jumped out of smoke is not shown in it.
     #[test]
     fn a_fire_its_light_and_who_a_spell_moves_wait_for_the_strike() {
         let [fire, called, from, to] =
             [(14, 5), (15, 5), (17, 5), (15, 6)].map(|p| Pos::new(p.0, p.1));
-        let mut client = client("courtyard", &[]);
-        apply(&mut client, "summon:kobold@15,6");
-        client.frame(&[], 1.0);
-        let was = drawn(&client, fire);
-        apply(&mut client, "summon:kobold@15,5");
-        apply(&mut client, "zone:fire@14,5,0");
-        let run = client.run_mut().expect("a run");
-        run.applied -= 1; // both one action's doing
-        let actor = run.world.perception().actor_at(to).expect("a kobold").id;
-        let burst = Event::Spell {
-            effect: "fireball".into(),
-            origin: run.world.perception().viewer(),
-            shape: SpellShape::Burst {
-                center: fire,
-                radius: 1,
-            },
-            cells: vec![fire],
-            cast: None,
-        };
-        run.last_outcome.events = vec![burst, Event::ActorMoved { actor, from, to }];
-        let strikes = strike(&client);
+        for smoke in [false, true] {
+            let mut client = client("courtyard", &[]);
+            apply(&mut client, "summon:kobold@15,6");
+            if smoke {
+                apply(&mut client, "zone:smoke@17,5,0");
+            }
+            client.frame(&[], 1.0);
+            let view = client.run().expect("a run").world.perception();
+            assert_eq!(view.smoke_face(from), smoke);
+            let was = drawn(&client, fire);
+            apply(&mut client, "summon:kobold@15,5");
+            apply(&mut client, "zone:fire@14,5,0");
+            let run = client.run_mut().expect("a run");
+            run.applied -= 1; // both one action's doing
+            let actor = run.world.perception().actor_at(to).expect("a kobold").id;
+            let burst = Event::Spell {
+                effect: "fireball".into(),
+                origin: run.world.perception().viewer(),
+                shape: SpellShape::Burst {
+                    center: fire,
+                    radius: 1,
+                },
+                cells: vec![fire],
+                cast: None,
+            };
+            run.last_outcome.events = vec![burst, Event::ActorMoved { actor, from, to }];
+            let strikes = strike(&client);
 
-        // Whether the fire is drawn, burns, and lights, and who stands where.
-        let shown = |client: &mut Client, dt| {
-            let frame = client.frame(&[], dt);
-            let light = frame.light_params;
-            let at = [fire.x - light.origin[0], fire.y - light.origin[1]].map(|c| c as f32 + 0.5);
-            let lit = |l: &crate::frontend::PointLight| !l.soft && l.at == at && l.fade > 0.0;
-            let stands = |p| client.map_grid().gives_way.contains(&p);
-            (
-                drawn(client, fire) != was,
-                frame.burn.params.on,
-                light.lights.iter().any(lit),
-                [called, from, to].map(stands),
-            )
-        };
-        let before = (false, false, false, [false, true, false]);
-        assert_eq!(shown(&mut client, 0.0), before);
-        assert_eq!(shown(&mut client, strikes * 0.9), before);
-        let after = (true, true, true, [true, false, true]);
-        assert_eq!(shown(&mut client, strikes * 0.2), after);
+            // Whether the fire is drawn, burns, and lights, and who stands where.
+            let shown = |client: &mut Client, dt| {
+                let frame = client.frame(&[], dt);
+                let light = frame.light_params;
+                let at =
+                    [fire.x - light.origin[0], fire.y - light.origin[1]].map(|c| c as f32 + 0.5);
+                let lit = |l: &crate::frontend::PointLight| !l.soft && l.at == at && l.fade > 0.0;
+                let stands = |p| client.map_grid().gives_way.contains(&p);
+                (
+                    drawn(client, fire) != was,
+                    frame.burn.params.on,
+                    light.lights.iter().any(lit),
+                    [called, from, to].map(stands),
+                )
+            };
+            let before = (false, false, false, [false, !smoke, false]);
+            assert_eq!(shown(&mut client, 0.0), before);
+            assert_eq!(shown(&mut client, strikes * 0.9), before);
+            let after = (true, true, true, [true, false, true]);
+            assert_eq!(shown(&mut client, strikes * 0.2), after);
+        }
     }
 }

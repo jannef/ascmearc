@@ -614,9 +614,19 @@ fn draw_map(
             let band = chest.and_then(|c| content.chests().bands.get(c.band));
             let trap = (view.trap(p).filter(|_| chest.is_none())).map(|t| content.trap(t));
             let below = view.below(p);
+            // The face of smoke is seen, lit, over what the player remembers there, if anything.
+            let smoke = view.smoke_face(p);
+            let smoke_over = |bg| zone_tint::tinted(bg, ZoneKind::Smoke);
             let facts = match (below, seen) {
                 (Some(below), _) => below_facts(view, p, below),
-                (None, CellView::Unknown) => continue,
+                (None, CellView::Unknown) => {
+                    if smoke {
+                        let (ch, fg) = (' ', Rgb::BLACK);
+                        let bg = smoke_over(Rgb::BLACK);
+                        grid.console.put(sx, sy, Cell { ch, fg, bg });
+                    }
+                    continue;
+                }
                 (None, CellView::Visible(t) | CellView::Remembered(t)) => Facts {
                     terrain: t,
                     remembered: matches!(seen, CellView::Remembered(_)),
@@ -630,10 +640,13 @@ fn draw_map(
                     trodden: view.trodden(p),
                     char: view.scorch(p).filter(|_| show_blood),
                     stain: view.blood(p).filter(|_| show_blood),
-                    zone: view.zone_at(p),
+                    zone: view.zone_at(p).filter(|_| !smoke),
                 },
             };
-            let (cell, ground) = compose(view, p, &facts);
+            let (mut cell, mut ground) = compose(view, p, &facts);
+            if smoke {
+                (cell.bg, ground[0], ground[1]) = (smoke_over(cell.bg), 0, 0);
+            }
             grid.console.put(sx, sy, cell);
             grid.console.set_ground(sx, sy, ground);
             // The ground below, blurred by its depth (`Console::set_blur`), never animated.
@@ -748,7 +761,10 @@ fn place_creature_shadows(
         let content = view.content();
         let seen = (motion.standing(view, time))
             .map(|(a, p)| (motion.actor_pos(a.id, p, time), a.glyph(content)));
-        let unseen = (view.unseen_casters().iter()).map(|c| (point(c.pos), c.glyph));
+        // The ground in smoke is not seen, nor a shadow on it.
+        let unseen = (view.unseen_casters().iter())
+            .filter(|c| !view.smoke_face(c.pos))
+            .map(|c| (point(c.pos), c.glyph));
         for (at, glyph) in seen.chain(unseen) {
             let home = at.round();
             let [x, y] = (home.as_ivec2() - corner).to_array();
@@ -2140,7 +2156,7 @@ mod tests {
             "name = \"R\"\nstart_level = \"room\"\n",
         );
         let content = Content::load(&files).expect("test content loads");
-        let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
+        let mut world = World::new(Arc::new(content), "room", None).expect("scenario starts");
         let view = world.perception();
         let anims = AnimTable::new(
             (view.content(), &LOOKS.anims),
@@ -2149,16 +2165,16 @@ mod tests {
             Default::default(),
         );
         let key = key(10, 3);
-        let sent = |shadows: bool| {
+        let sent = |view: &PerceptionView<'_>, shadows: bool| {
             let mut grid = MapGrid::default();
             grid.console.resize(10, 3);
-            draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, shadows);
+            draw_map(&mut grid, (view, &LOOKS), &anims, &key, true, shadows);
             let atlas = GlyphAtlas::default();
-            place_creature_shadows(&mut grid, &view, &Motion::default(), 0.0, &atlas);
+            place_creature_shadows(&mut grid, view, &Motion::default(), 0.0, &atlas);
             grid.solid
         };
-        assert_eq!(sent(false), None, "off");
-        let solid = sent(true).expect("the cells");
+        assert_eq!(sent(&view, false), None, "off");
+        let solid = sent(&view, true).expect("the cells");
         let margin = crate::frontend::SOLID_MARGIN;
         let at = |v: &[u8], x: u32| v[((1 + margin) * solid.size[0] + x + margin) as usize];
         // The player, the dagger, the statue, the rune, the open door, the kobold in a bush, a
@@ -2184,6 +2200,12 @@ mod tests {
         let creatures: Vec<u8> = (1..9).map(|x| at(&solid.creatures, x)).collect();
         let still = crate::frontend::creature_byte([0.0; 2]);
         assert_eq!(creatures, [still, 0, 0, 0, 0, still, 0, 0], "the creatures");
+        // One in smoke, seen from outside, drops none: the ground there is not seen.
+        world.apply(&"zone:smoke@6,1,0".parse().expect("parses"));
+        let view = world.perception();
+        assert!(view.smoke_face(Pos::new(6, 1)) && !view.unseen_casters().is_empty());
+        let solid = sent(&view, true).expect("the cells");
+        assert_eq!(at(&solid.creatures, 6), 0, "the kobold in the smoke");
     }
 
     /// With the light's effects on, the air on the cells in sight goes to the shader's fog with

@@ -6,16 +6,17 @@
 //! changed was sent; a layer's parameters differ from the last frame's), when its
 //! tints fade or it has a warp (both move with the time while they are there), or when what the
 //! host holds moves by itself on the GPU with the visual time: an animated or hot cell, a
-//! glyph on a curve or with a look, glints with motion on, particle emitters, the burn mask, an
-//! exposure that eases after a flash (the host says, `InputEvent::ExposureEasing`). So every
-//! slide, missile, fade, settle, flicker, glyph animation, and particle keeps the pace up while
-//! it runs, whichever step makes it, and a still dungeon is drawn at `still`: a producer of free
-//! glyphs that can stand still keeps its own (`free_glyph::Own`), or they are sent every frame.
+//! glyph on a curve or with a look, glints with motion on, particle emitters, the burn mask. With
+//! bloom it moves for [`EXPOSURE_SETTLES`] more: the exposure may still ease back from a flash,
+//! which no frame shows. So every slide, missile, fade, settle, flicker, glyph animation, and
+//! particle keeps the pace up while it runs, whichever step makes it, and a still dungeon is
+//! drawn at `still`: a producer of free glyphs that can stand still keeps its own
+//! (`free_glyph::Own`), or they are sent every frame.
 //! Input brings a frame at once regardless (the host's).
 
 use crate::frontend::{
-    CURVE_STILL, Cells, ConsoleParams, EmitterRow, Frame, FreeGlyphParams, GLYPH_LOOKS,
-    GlowInstance, GlowParams, GlyphInstance, LightParams, ParticleParams,
+    CURVE_STILL, Cells, ConsoleParams, EXPOSURE_SETTLES, EmitterRow, Frame, FreeGlyphParams,
+    GLYPH_LOOKS, GlowInstance, GlowParams, GlyphInstance, LightParams, ParticleParams,
 };
 
 /// What the host holds of the frames so far, as far as it moves by itself.
@@ -38,9 +39,8 @@ pub(super) struct Motion {
     light: LightParams,
     /// The last frame's layer parameters.
     params: Option<Params>,
-    /// The host's GPU eases the exposure (eye adaptation; `InputEvent::ExposureEasing`): after
-    /// a flash it comes back to 1 over a second or so, which no frame shows.
-    pub(super) exposure: bool,
+    /// The visual time of the last frame that moved by itself.
+    moved: f32,
 }
 
 /// The layers' parameters: plain numbers that change when the view does (a camera's slide, a
@@ -106,8 +106,12 @@ impl Motion {
         let animated = self.map || self.ui || (self.heat && frame.map.params.haze_px > 0.0);
         let glints = self.glints && frame.glow.params.motion > 0.0;
         let post = fading || frame.post.warp.is_some();
-        let gpu = self.curves || glints || self.emitters || frame.burn.params.on || self.exposure;
-        changed || post || animated || gpu || lit
+        let gpu = self.curves || glints || self.emitters || frame.burn.params.on;
+        if changed || post || animated || gpu || lit {
+            self.moved = frame.time;
+            return true;
+        }
+        frame.post.bloom && frame.time - self.moved < EXPOSURE_SETTLES
     }
 }
 

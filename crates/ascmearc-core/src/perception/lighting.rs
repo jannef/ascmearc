@@ -3,7 +3,7 @@
 //! line of sight ([`light`]), and what of each source they see ([`Lighting::sources`]). Walls
 //! carry none: drawing lights a wall from the open cells seen beside it. Light does not bounce.
 
-use super::seeing::{Los, Seeing};
+use super::seeing::Los;
 use super::{Emitter, SeenLight, Viewing};
 use crate::daylight;
 use crate::geom::Pos;
@@ -171,13 +171,13 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
 }
 
 impl Lighting {
-    /// The sources whose light the player sees on a visible cell, with what they see of it.
-    pub(super) fn sources(&mut self, seeing: &Seeing) -> Vec<SeenLight> {
+    /// The sources whose light the player sees on a cell (`seen`), with what they see of it.
+    pub(super) fn sources(&mut self, seen: impl Fn(Pos) -> bool) -> Vec<SeenLight> {
         std::mem::take(&mut self.lit)
             .into_iter()
             .filter_map(|source| {
                 let contributions: Vec<_> = (source.cells.into_iter())
-                    .filter(|(p, _)| seeing.is_visible(*p))
+                    .filter(|(p, _)| seen(*p))
                     .collect();
                 (!contributions.is_empty()).then_some(SeenLight {
                     key: source.key,
