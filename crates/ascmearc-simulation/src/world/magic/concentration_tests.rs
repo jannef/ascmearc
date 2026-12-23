@@ -2,7 +2,7 @@
 //! pool's fifth, the maximum falling with the skill, and the `mana` marks: a chance a point spent.
 
 use crate::character::CharacterSpec;
-use crate::skills::{Effect, Skills};
+use crate::skills::Skills;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{CONTENT as BUILTIN, run, scene, skill_marks, trained};
 use crate::world::*;
@@ -42,34 +42,38 @@ fn untrained_or_at_zero_it_gives_nothing() {
     }
 }
 
-/// What Concentration at the wizard's value gives of `effect`.
-fn gives(w: &World, effect: Effect) -> i32 {
-    w.state.player().mind(w.content(), effect)
+/// The built-in content with Concentration's `line` starting with `from` made `to`.
+fn with_line(from: &str, to: &str) -> Arc<Content> {
+    let edit = |text: &str| {
+        if !text.contains("id = \"concentration\"") {
+            return text.to_string();
+        }
+        let line = |l: &str| if l.starts_with(from) { to.into() } else { l.to_string() };
+        text.lines().map(line).collect::<Vec<_>>().join("\n")
+    };
+    scene("").rewrite("skills", edit).content()
 }
 
 #[test]
 fn the_skills_percent_is_added_to_the_pace() {
-    let mut before = 0;
-    for value in [20, 100, 200] {
-        let w = wizard(Some(value), 20);
-        let more = gives(&w, Effect::ManaRegen);
-        assert!(more > before, "at {value}");
-        before = more;
-        let rate = w.mana_rate(w.player_id());
-        assert_eq!(i64::from(rate), 100 + i64::from(more), "at {value}");
+    let row = "  { effect = \"mana_regen\", curve = [[0, 0], [100, 50]] },";
+    let content = with_line("  { effect = \"mana_regen\"", row);
+    for (value, rate) in [(20, 110), (50, 125), (100, 150)] {
+        let w = wizard_with(content.clone(), Some(value), 20);
+        assert_eq!(w.mana_rate(w.player_id()), rate, "at {value}");
     }
 }
 
-/// By how much is `mana::deeper`'s rule, tested there.
 #[test]
-fn the_skill_deepens_the_pool_the_lasting_one_too() {
-    for (value, base) in [(25, 20), (100, 30), (200, 30), (100, 4)] {
-        let w = wizard(Some(value), base);
-        let deeper = crate::mana::deeper(base, gives(&w, Effect::MaxMana));
-        assert_eq!(max(&w), deeper, "{base} at {value}");
-        assert_eq!(w.state.player().lasting_max_mana(&w.content), deeper);
+fn the_skill_deepens_the_pool_by_a_fifth_at_most_the_lasting_one_too() {
+    let row = "  { effect = \"max_mana\", curve = [[0, 0], [100, 4]] },";
+    let content = with_line("  { effect = \"max_mana\"", row);
+    // (value, the pool without the skill, with it)
+    for (value, base, pool) in [(50, 30, 32), (100, 30, 34), (100, 10, 12), (100, 4, 4)] {
+        let w = wizard_with(content.clone(), Some(value), base);
+        assert_eq!(max(&w), pool, "{base} at {value}");
+        assert_eq!(w.state.player().lasting_max_mana(&w.content), pool);
     }
-    assert!(max(&wizard(Some(100), 30)) > 30);
 }
 
 #[test]
@@ -81,19 +85,8 @@ fn mana_follows_the_maximum_down_when_the_skill_goes() {
     assert_eq!(w.state.player().mana, 30);
 }
 
-/// Content in which every point of mana spent marks Concentration.
 fn sure_marks() -> Arc<Content> {
-    let certain = |text: &str| {
-        if !text.contains("id = \"concentration\"") {
-            return text.to_string();
-        }
-        let line = |l: &str| match l.starts_with("mark = ") {
-            true => "mark = [{ on = \"mana\", chance = 100 }]".to_string(),
-            false => l.to_string(),
-        };
-        text.lines().map(line).collect::<Vec<_>>().join("\n")
-    };
-    scene("").rewrite("skills", certain).content()
+    with_line("mark = ", "mark = [{ on = \"mana\", chance = 100 }]")
 }
 
 #[test]

@@ -241,10 +241,11 @@ fn an_armour_skill_eases_only_the_pieces_that_name_it() {
 fn battle_caster_eases_no_hindrance() {
     let mut w = bare();
     let content = w.content().clone();
-    put_on(&mut w, piece(&content, "plate_armour"));
+    let plate = piece(&content, "plate_armour");
+    let hinders = percent(share(&content, &plate));
+    put_on(&mut w, plate);
     values(&mut w, &[("battle_caster", 100)]);
-    let me = w.state.player();
-    assert_eq!(me.armour_spell_cost(&content), me.worn_hindrance(&content));
+    assert_eq!(w.state.player().armour_spell_cost(&content), hinders);
 }
 
 #[test]
