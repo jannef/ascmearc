@@ -49,7 +49,6 @@ mod den;
 mod dress;
 mod fill;
 pub mod graph;
-mod growth;
 mod hidden;
 mod hidden_cave;
 mod hoard;
@@ -96,8 +95,6 @@ use crate::wealth::{self, PurseSpec, Source};
 use ascmearc_floors::CARDINALS;
 use place::Thing;
 use std::collections::{BTreeMap, BTreeSet};
-
-pub use voronoi::wear::Net;
 
 pub use contents::{Shape, Terrain, contents};
 pub(crate) use local::Fall;
@@ -1291,8 +1288,6 @@ mod fennmynster_tests;
 mod fyrdelf_tests;
 #[cfg(test)]
 mod golden_tests;
-#[cfg(test)]
-mod growth_tests;
 #[cfg(test)]
 mod hellegeat_tests;
 #[cfg(test)]

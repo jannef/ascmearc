@@ -1,7 +1,7 @@
-//! Branching growth (`growth.rs`): a draw for every cell added, passages one wide.
+//! Branching growth: a draw for every cell added, passages one wide.
 
-use super::growth::{self, Branching};
 use super::*;
+use crate::test_chance::chance;
 
 /// A grid of `w`×`h` grown from cells of its middle row by `cells` cells, and the draws it took.
 fn grown(w: i32, h: i32, seeds: i32, cells: usize, seed: u64) -> (Grid<bool>, usize) {
@@ -10,11 +10,11 @@ fn grown(w: i32, h: i32, seeds: i32, cells: usize, seed: u64) -> (Grid<bool>, us
         open.set(Pos::new(i * w / (seeds + 1), h / 2), true);
     }
     let inner = |p: Pos| p.x > 0 && p.y > 0 && p.x < w - 1 && p.y < h - 1;
-    let mut rng = crate::rng::Rng::stream(seed, "growth_tests");
+    let mut draw = chance(seed);
     let mut draws = 0;
-    let added = growth::grow(&mut open, inner, cells, Branching { tip: 6 }, |n| {
+    let added = grow(&mut open, inner, cells, Branching { tip: 6 }, |n| {
         draws += 1;
-        rng.below(n)
+        draw(n)
     });
     assert_eq!(added, cells, "room to grow");
     (open, draws)
@@ -48,6 +48,6 @@ fn a_cave_with_no_frontier_stops() {
     let mut open = Grid::new(5, 5, false);
     open.set(Pos::new(2, 2), true);
     let pocket = |p: Pos| (1..=3).contains(&p.x) && (1..=3).contains(&p.y);
-    let added = growth::grow(&mut open, pocket, 50, Branching { tip: 6 }, |n| n - 1);
+    let added = grow(&mut open, pocket, 50, Branching { tip: 6 }, |n| n - 1);
     assert!(added <= 6, "{added}");
 }
