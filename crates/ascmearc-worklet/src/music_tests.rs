@@ -485,6 +485,7 @@ fn the_shipped_pieces_streams_fit_the_room_at_every_rate() {
     for id in [
         "fixture",
         "rheingold_vorspiel",
+        "siegfried_horn_call",
         "tavern_set",
         "wagner_death",
     ] {
@@ -519,7 +520,12 @@ fn every_quality_asked_for_plays_on_the_web() {
         Quality::Tier(2),
         Quality::MAX,
     ];
-    for id in ["rheingold_vorspiel", "wagner_death", "tavern_set"] {
+    for id in [
+        "rheingold_vorspiel",
+        "wagner_death",
+        "tavern_set",
+        "siegfried_horn_call",
+    ] {
         let packed = packed(id);
         for rate in [44100, 48000, 96000, 192_000] {
             for quality in qualities {

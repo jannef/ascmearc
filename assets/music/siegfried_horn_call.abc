@@ -1,0 +1,152 @@
+%abc-2.1
+% Siegfried's long horn call, which wakes Fafner (Siegfried, WWV 86C, act 2, scene 2): the score at
+% sounding pitch, one voice per printed part. How our synthesiser plays it is
+% siegfried_horn_call.toml.
+%
+% SOURCE: Richard Wagner, "Der Ring des Nibelungen", [3], "Siegfried", full score, first edition.
+%   Mainz: B. Schott's Soehne, [1875] (the library's date; IMSLP gives 1876). Plate 21544.
+%   Bayerische Staatsbibliothek, 2 Mus.pr. 2859-3, urn:nbn:de:bvb:12-bsb11307367-7
+%   (https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11307367-7), score page 221 (scan 235),
+%   from "Maessig bewegt" to the second bar of the last system.
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% BOUNDS: from the horn's first note to the end of the tubas' phrase its last note falls on (the
+%   print's next bar goes on into the dragon's entry). The horn is alone in bars 1-43.
+%
+% WHAT IS OURS: the tempo values (the print has no metronome mark) and the stop after bar 57.
+%   Nothing is cut or added.
+%
+% HOW THE PRINT IS WRITTEN DOWN HERE:
+%   - sounding pitch: the horn is in F and sounds a fifth lower than written
+%   - from bar 44 the tubas are printed in 4/4 against the horn's 6/8, two of its bars to one of
+%     theirs, "half = dotted half"; the horn's last note (54) is in the 4/4 too. Every voice is
+%     written here in 6/8, which plays the same: a printed half note is a dotted half (6), a
+%     dotted quarter 9/2, a quarter 3, an eighth 3/2
+%   - bars 56-57: the triplet of thirty-seconds in 4/4 is three plain thirty-seconds here
+%   - the cellos and basses share one staff ("zus.", together); they are two voices, as they are
+%     two sections, the basses sounding an octave lower
+%   - the pointed strokes are !wedge!, the ^ is !accent!, the round dot is a staccato dot
+%   - bar 17: the swell < > under one held note is written on the note's two halves, tied
+%   - a fermata on a tied note's first part holds the whole note for our player: the second fermatas
+%     the print has on 8 and 18 are in the first ones, and those of 25 and 26 reach into the tied
+%     eighth after them
+%   - "cres." and "dim." with their dashes are !crescendo(! and !diminuendo(!; "dim." with a
+%     wedge beside it is the wedge
+%   - left out: the stage directions, the resting staves of the orchestra and the singers
+%
+% PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
+%     1  Hr      "sehr kraeftig" (very strong)
+%     2  Hr      "sehr stark ausgehalten" (held out very strongly), the note tied into 3
+%     3  Hr      "Die Fermaten sehr lang u. bedeutungsv." (very long and meaning much): all of them
+%     4  Hr      "weich gestoss." (softly tongued)
+%    10  Hr      "accel.", dashes to 14
+%    14  Hr      "zart" (tender)
+%    21  Hr      "poco cres." (written !crescendo(!)
+%    26  Hr      "piu p" (written !p!: it follows f and a diminuendo)
+%    29  Hr      "Lustig, und immer schneller und schmetternder" (merry, ever faster and more blaring)
+%    35  Hr      "immer staerker" (ever stronger; the crescendo of 30 runs on to the ff of 42)
+%    38  Hr      "sehr schnell und schmetternd" (very fast and blaring)
+%    54  all     "Allmaehlich immer gedehnter" (gradually ever broader)
+%
+% READINGS STILL OPEN (best reading given):
+%   - 27: the pp stands under the tied eighth and the quarter after it; given to the quarter
+%   - 46: the dot of the low F (written C4) has run into its ledger line; the beams need it
+%   - 56: the slur ends between the triplet and the eighth after it; given to the triplet alone
+%
+% PROOFREADING: every bar of every voice was read against the scan again after writing, and the
+% exported MIDI compared with that reading note by note.
+X:1
+T:Siegfrieds Hornruf
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Siegfried full score, first edition, 1875, plate 21544 (BSB 2 Mus.pr. 2859-3), page 221
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:6/8
+L:1/8
+Q:3/8=80 "Maessig bewegt"
+I:propagate-accidentals pitch
+K:F
+V:Hr name="Horn on the stage"   % in F, sounds a fifth lower than written
+V:BT name="Bass tuba"   % "1 gewoehnliche Basstuba (in C)", at pitch
+V:CBT name="Contrabass tuba"   % at pitch
+V:Vc name="Cellos"
+V:CB name="Contrabasses"   % sound an octave lower than written
+%
+[V:Hr] % Horn on the stage
+!f!!wedge!F !accent!c3/2 !wedge!A/ !wedge!F !wedge!G !wedge!A | !wedge!B !wedge!A !wedge!G c3- | !fermata!c6 | z2 z !p!!wedge!F !accent!c3/2 !wedge!A/ | % bar 1
+!wedge!F !wedge!G !<(!!wedge!A !wedge!B !wedge!A !wedge!G!<)! | !>(!!wedge!c !wedge!B !wedge!A !wedge!B !wedge!A !wedge!G!>)! | !fermata!G3 !fermata!C3- | C2 z !p!!wedge!F !accent!c3/2 !wedge!A/ | % bar 5
+!crescendo(!!wedge!F !wedge!G !wedge!A !wedge!B !wedge!A !wedge!G | !wedge!c !wedge!B !wedge!A !wedge!B !wedge!A !wedge!G | !wedge!c !wedge!B !wedge!A !wedge!B !wedge!A !wedge!G | !wedge!A !wedge!G !wedge!F !wedge!B !wedge!A !wedge!G!crescendo)! | % bar 9
+!f!!fermata!A3 !>(!A,3-!>)! | !p!!fermata!A,2 z !fermata!z2 !p!A, | [Q:3/8=63 "Maessig"] D3- !<(!D2 .D!<)! | !>(!F3- F2 !wedge!E/!wedge!D/!>)! | % bar 13
+!p!!<(!!fermata!B3-!<)! !>(!B3- | B!>)! z z !fermata!z2 !p!A, | D3- D2 .D | F3- F2 !wedge!E/!wedge!D/ | % bar 17
+!crescendo(!B6 | D3 C2 B, | F3- F2 F | G3- G2 !wedge!F/!wedge!G/!crescendo)! | % bar 21
+!f!!>(!!fermata!A6-!>)! | A !p!!fermata!A2- A !fermata!A2- | A !pp!A2- A3- | !fermata!A2 z !fermata!z2 z | % bar 25
+[Q:3/8=92 "Lustig"] !p!F c3/2 A/ F G A | !crescendo(!B A G c B A | F c3/2 A/ F G A | B A G c B A | % bar 29
+F c3/2 A/ F c3/2 A/ | F c3/2 A/ F c3/2 A/ | F c3/2 A/ F G A | B A G c B A | % bar 33
+B A G c B A | B A G A G F | B A G A G F | B A G B A G | % bar 37
+B A G A G F!crescendo)! | !ff!G6 | !ff!!>(!C6- | C6- | % bar 41
+C2!>)! z z2 !ff!C | F F,3/2 A,/ C3/2 F/ A | B A G c3- | c6- | % bar 45
+c2 z !p!F c3/2 A/ | !crescendo(!F G A B A G | c B A c B A | d c B d c B | % bar 49
+e d c e d c!crescendo)! | !ff!f3 z3 | z6 | z6 | z6 |] % bar 53
+%
+[V:BT] % Bass tuba
+z6 | z6 | z6 | z6 | % bar 1
+z6 | z6 | z6 | z6 | % bar 5
+z6 | z6 | z6 | z6 | % bar 9
+z6 | z6 | z6 | z6 | % bar 13
+z6 | z6 | z6 | z6 | % bar 17
+z6 | z6 | z6 | z6 | % bar 21
+z6 | z6 | z6 | z6 | % bar 25
+z6 | z6 | z6 | z6 | % bar 29
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | !p!(_E,,6- | % bar 41
+_E,,6- | _E,,6 | !<(!_F,,6 | _E,,6!<)! | % bar 45
+!>(!_G,,9/2)!>)! z3/2 | !p!(F,,6 | !<(!_G,,6 | F,,6!<)! | % bar 49
+!>(!_A,,9/2)!>)! z3/2 | (G,,6 | !<(!_A,,6 | G,,6!<)! | !>(!_C,9/2)!>)! z3/2 |] % bar 53
+%
+[V:CBT] % Contrabass tuba
+z6 | z6 | z6 | z6 | % bar 1
+z6 | z6 | z6 | z6 | % bar 5
+z6 | z6 | z6 | z6 | % bar 9
+z6 | z6 | z6 | z6 | % bar 13
+z6 | z6 | z6 | z6 | % bar 17
+z6 | z6 | z6 | z6 | % bar 21
+z6 | z6 | z6 | z6 | % bar 25
+z6 | z6 | z6 | z6 | % bar 29
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | !p!(_E,,,6- | % bar 41
+_E,,,6- | _E,,,6 | !<(!_F,,,6 | _E,,,6!<)! | % bar 45
+!>(!_G,,,9/2)!>)! z3/2 | !p!(F,,,6 | !<(!_G,,,6 | F,,,6!<)! | % bar 49
+!>(!_A,,,9/2)!>)! z3/2 | (G,,,6 | !<(!_A,,,6 | G,,,6!<)! | !>(!_C,,9/2)!>)! z3/2 |] % bar 53
+%
+[V:Vc] % Cellos
+z6 | z6 | z6 | z6 | % bar 1
+z6 | z6 | z6 | z6 | % bar 5
+z6 | z6 | z6 | z6 | % bar 9
+z6 | z6 | z6 | z6 | % bar 13
+z6 | z6 | z6 | z6 | % bar 17
+z6 | z6 | z6 | z6 | % bar 21
+z6 | z6 | z6 | z6 | % bar 25
+z6 | z6 | z6 | z6 | % bar 29
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | z6 | % bar 41
+z6 | z6 | z6 | z6 | % bar 45
+z6 | z6 | z6 | z6 | % bar 49
+z6 | z6 | z6 | z21/4 !p!!<(!(_A,,/4=A,,/4B,,/4)!<)! | !>(!!wedge!_C,3/2!>)! z9/2 |] % bar 53
+%
+[V:CB] % Contrabasses
+z6 | z6 | z6 | z6 | % bar 1
+z6 | z6 | z6 | z6 | % bar 5
+z6 | z6 | z6 | z6 | % bar 9
+z6 | z6 | z6 | z6 | % bar 13
+z6 | z6 | z6 | z6 | % bar 17
+z6 | z6 | z6 | z6 | % bar 21
+z6 | z6 | z6 | z6 | % bar 25
+z6 | z6 | z6 | z6 | % bar 29
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | z6 | % bar 41
+z6 | z6 | z6 | z6 | % bar 45
+z6 | z6 | z6 | z6 | % bar 49
+z6 | z6 | z6 | z21/4 !p!!<(!(_A,,,/4=A,,,/4B,,,/4)!<)! | !>(!!wedge!_C,,3/2!>)! z9/2 |] % bar 53

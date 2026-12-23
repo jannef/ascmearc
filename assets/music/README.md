@@ -209,3 +209,28 @@ the file's header.
 **Performance.** `tavern_set.toml`: every voice on the `portative` (`data/sounds/organ.toml`:
 four harmonic partials, a gentle chiff of the octave and the twelfth at the attack, a little
 wind), the hands placed close together, the low voices 4 dB under the tune; no cue yet.
+
+## `siegfried_horn_call.abc`
+
+Richard Wagner (1813-1883), *Siegfried* (WWV 86C), act 2, scene 2: Siegfried's long horn call,
+which wakes Fafner. 57 bars, 5 voices, about 100 seconds. The horn is alone for 43 bars; the two
+tubas wake under its last eleven, the cellos and basses stir once, and the piece turns back to
+the horn.
+
+**Source.** The first edition (Schott, [1875], full score), plate **21544**, page 221, from
+"Mässig bewegt" to the second bar of the last system. Bayerische Staatsbibliothek, 2 Mus.pr.
+2859-3, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11307367-7> (scan 235), marked as the
+BSB's others are: no image of it is in the repository. No scan of Schott's study score was found.
+
+**Ours:** the tempo values and the stop after bar 57. The call's last note falls on the first beat of
+a phrase of the tubas, so the piece runs to that phrase's end.
+
+**Status: transcribed and proofread by one reader** against the scan at several times its size,
+the exported MIDI compared note by note with a second reading. The readings still open are listed
+in the file's header; none is a pitch.
+
+**Conventions,** besides the *Vorspiel*'s: `K:F`, the horn's sounding key. The tubas' 4/4 against the
+horn's 6/8 ("half = dotted half") is written in 6/8, as `wagner_death.abc` does with 12/8.
+
+**Performance.** `siegfried_horn_call.toml`: the horn in the middle, since the print has it on the
+stage; fermatas three times their length ("sehr lang"); looped whole with 3 s of rest; no cue yet.
