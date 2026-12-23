@@ -20,7 +20,8 @@ struct DrawFacts {
     // The snow's depth and what it does to the glyph, then the glyph's and the background's
     // noise profile plus one, the glyph's with `PETALS`.
     ground: u32,
-    // How far the snow is packed, unorm, and the quarters where its ground meets another; the rest none.
+    // How far the snow is packed, unorm, and the quarters where its ground meets another, and
+    // how damp it is, unorm; the last byte none.
     tread: u32,
     // The blood or char on it: its sRGB colour, and how much of the ground it hides.
     stain: u32,
@@ -99,6 +100,7 @@ const SNOW_MODE_SHIFT: u32 = 8u;
 const GLYPH_NOISE_SHIFT: u32 = 16u;
 const BG_NOISE_SHIFT: u32 = 24u;
 const MEETS_SHIFT: u32 = 8u;
+const DAMP_SHIFT: u32 = 16u;
 const STAIN_SHARE_SHIFT: u32 = 24u;
 // The glyph's profile byte's flag for petals (`ui::PETALS`), and the profile below it.
 const PETALS: u32 = 0x80u;
@@ -223,6 +225,11 @@ fn cell_trodden(d: DrawFacts) -> f32 {
 // then the lower two.
 fn cell_meets(d: DrawFacts) -> u32 {
     return (d.tread >> MEETS_SHIFT) & BYTE;
+}
+
+// How damp the ground is after rain, dry (0) to soaked (1).
+fn cell_damp(d: DrawFacts) -> f32 {
+    return f32((d.tread >> DAMP_SHIFT) & BYTE) / 255.0;
 }
 
 // The stain's colour, linear, and the share of the ground it hides (0 none).

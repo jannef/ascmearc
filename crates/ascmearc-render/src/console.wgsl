@@ -155,6 +155,13 @@ const TRODDEN_COVER: f32 = 4.5;
 // terminal draws none.
 const SNOW_DRIFT: f32 = 1.1;
 
+// Ground damp after rain (`cell_damp`) is darker by up to `DAMP_DARK`, and by the corner shadow
+// there (`occlusion`) times `DAMP_DRIFT` more; as it dries, the damp draws back into patches and,
+// last, toward the solid.
+const DAMP_DARK: f32 = 0.3;
+const DAMP_DRIFT: f32 = 0.6;
+const DAMP_GLOSS: f32 = 0.05;
+
 // The ground's noise (`TerrainDef::noise`): two value-noise fields over the level, shared by every
 // profile so neighbouring ground varies together: a broad one in patches about `GROUND_BROAD`
 // cells across and a fine one about `GROUND_FINE`, each turned off the grid's axes so no row or
@@ -539,6 +546,15 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             bg = vec4(bg.rgb * ground_varied(fields, bg_noise), bg.a);
         }
     }
+    // How wet the ground is there, 0 to 1.
+    var wet = 0.0;
+    let damp = cell_damp(facts);
+    if damp > 0.0 {
+        let shut = DAMP_DRIFT * params.occlusion * field.r;
+        let spot = level_noise(GROUND_TURN * at * 0.8);
+        wet = smoothstep(0.6 * spot, 0.6 * spot + 0.6, damp * (1.2 + shut));
+        bg = vec4(bg.rgb * (1.0 - DAMP_DARK * wet * (1.0 + shut)), bg.a);
+    }
     // The blood and char on the ground, and on its snow below.
     var stain = vec4(0.0);
     if cell_stained(facts) {
@@ -680,6 +696,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.
         fg += glint_strength * GLINT_GAIN * min(light.rgb, vec3(1.0)) * light.gain;
+        bg = vec4(bg.rgb + DAMP_GLOSS * wet * wet * light.rgb * light.gain, bg.a);
         // The air over the cell: smoke, gas, falling snow.
         let air = field.g;
         if airy && air > 0.0 {

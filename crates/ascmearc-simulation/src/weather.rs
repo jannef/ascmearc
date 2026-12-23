@@ -39,6 +39,9 @@ pub const SHIFT: u64 = 90 * MINUTE;
 pub const CHANGE: u64 = HOUR;
 /// How long a dev override lasts.
 pub const OVERRIDE: Duration = Duration::hours(3);
+/// How far back [`damp`] looks (longer than the ground takes to dry), and in what steps.
+const DAMP_LASTS: u64 = 8 * HOUR;
+const DAMP_STEP: u64 = 2 * MINUTE;
 /// How many blocks' draws a block's weather sums: the more, the longer weather lasts.
 pub const WINDOW: usize = 4;
 
@@ -259,6 +262,23 @@ pub fn snowfall(
 /// cover share.
 pub fn snows(seed: u64, time: GameTime, climate: &Climate, over: Option<&Override>) -> bool {
     snowfall(seed, time, climate, over).is_some()
+}
+
+/// How damp the open ground is at `now`, from dry (0) to soaked (255): what the weather of the last
+/// hours gave and took ([`WeatherDef::damp`]), under those `set` by hand, the first that holds then.
+/// Rain that fell as snow gave none. Presentation only.
+pub fn damp(seed: u64, now: GameTime, climate: &Climate, set: [Option<&Override>; 2]) -> u8 {
+    let whole = 100 * HOUR as i64;
+    let mut damp = 0;
+    for ago in (0..DAMP_LASTS / DAMP_STEP).rev() {
+        let then = GameTime::from_seconds(now.seconds().saturating_sub(ago * DAMP_STEP));
+        let over = (set.into_iter().flatten()).find(|o| Override::at(Some(o), then).is_some());
+        if !snows(seed, then, climate, over) {
+            let change = climate.def(weather_at(seed, then, climate, over)).damp;
+            damp = (damp + i64::from(change) * DAMP_STEP as i64).clamp(0, whole);
+        }
+    }
+    (damp * 255 / whole) as u8
 }
 
 /// The weather at `time` and its clouds; see [`weather_at`].
