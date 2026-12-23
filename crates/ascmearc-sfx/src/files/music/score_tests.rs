@@ -117,14 +117,13 @@ fn bars_per_voice(tune: &Tune) -> BTreeMap<String, usize> {
 /// Whether the tune says how far an accidental reaches, by `%%propagate-accidentals` or the same
 /// `I:` field.
 fn states_propagate_accidentals(tune: &Tune) -> bool {
-    tune.header.iter().any(|line| {
-        let args = match line {
-            HeaderLine::Directive(directive) => &directive.value.args,
-            HeaderLine::Field(field) => match &field.value {
-                FieldValue::Instruction(value) => &value.args,
-                _ => return false,
-            },
-        };
-        matches!(args, DirectiveArgs::PropagateAccidentals(_))
+    let propagates = |args: &DirectiveArgs| matches!(args, DirectiveArgs::PropagateAccidentals(_));
+    tune.header.iter().any(|line| match line {
+        HeaderLine::Directive(directive) => propagates(&directive.value.args),
+        HeaderLine::Field(field) => match &field.value {
+            FieldValue::Instruction(value) => propagates(&value.args),
+            _ => false,
+        },
+        _ => false,
     })
 }
