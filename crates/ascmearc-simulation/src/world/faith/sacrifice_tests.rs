@@ -96,7 +96,7 @@ fn copper_counts_at_its_rate_not_its_shop_value() {
     pray(&mut w);
     assert!(on_altar(&w).is_empty());
     assert_eq!(piety(&w), 1);
-    // Copper short of a gold coin adds to the rest of the pile.
+    // Copper too little for a point adds to the rest of the pile.
     let mut w = at(&own("mynster"), "mynster", 0);
     lay(&mut w, &[("copper_coin", per), ("gold_coin", gold - 1)]);
     pray(&mut w);

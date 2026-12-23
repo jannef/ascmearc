@@ -218,6 +218,7 @@ fn the_wraths_tier_is_the_strains_and_never_below_the_offences_least() {
     // A dragon's corpse at the Old Scales', its strain and its least wrath rewritten.
     let tiers = BUILTIN.prayer().wrath;
     for (found, strain, least, tier) in [
+        (0, 10, "minor", OutcomeTier::Minor),
         (0, 10, "moderate", OutcomeTier::Moderate),
         (0, 10, "great", OutcomeTier::Great),
         (0, tiers.great, "moderate", OutcomeTier::Great),

@@ -120,7 +120,7 @@ fn nothing_to_pray_for_is_refused_free() {
     run(&mut w, "pray");
     assert_eq!(last(&w), "You have nothing to pray for.");
     assert_eq!((w.state.turn, w.state.time), (turn, time));
-    assert_eq!(strain(&w), None);
+    assert_eq!((piety(&w), strain(&w)), (5000, None), "nothing taken");
     // Hungry and only Heard: the hunger use is Favoured's.
     devout(&mut w, 0);
     hungry(&mut w);
@@ -374,21 +374,29 @@ pub(super) fn pray_row(w: &World) -> String {
         .unwrap_or_default()
 }
 
-/// The titles: `favour_tests.rs`.
+/// Every standing's title: `favour_tests.rs`.
 #[test]
 fn the_faith_picks_the_face_whatever_the_alignment() {
     // The Dark says none of its own words: the face's; the Howl's own.
-    for (faith, alignment, opens, wounds) in [
-        ("mynster", -150, "You kneel and pray.", "Your wounds close."),
+    for (faith, alignment, title, opens, wounds) in [
+        (
+            "mynster",
+            -150,
+            "Orison",
+            "You kneel and pray.",
+            "Your wounds close.",
+        ),
         (
             "dark",
             300,
+            "Whisper",
             "You whisper to the dark.",
             "Your wounds close, cold to the touch.",
         ),
         (
             "howl",
             0,
+            "Whisper",
             "You howl, and something howls back.",
             "Your wounds close, cold to the touch.",
         ),
@@ -397,6 +405,8 @@ fn the_faith_picks_the_face_whatever_the_alignment() {
         profess(&mut w, faith);
         devout(&mut w, 500);
         w.player_mut().rare_mut().alignment = Some(Score::new(alignment));
+        let row = pray_row(&w);
+        assert!(row.starts_with(&format!("{title} (faith)")), "{row}");
         hurt(&mut w);
         run(&mut w, "pray");
         assert!(
@@ -418,7 +428,7 @@ fn a_god_that_does_not_hear_the_player_is_silent() {
     // A sister of the Mynster the Light has cooled toward (piety): a cast's time, the faith's
     // words, no strain, no draw.
     let mut w = priest(1);
-    devout(&mut w, -12);
+    devout(&mut w, -1);
     hurt(&mut w);
     let (turn, rng) = (w.state.turn, draws(&w));
     run(&mut w, "pray");
@@ -438,7 +448,7 @@ fn a_god_that_does_not_hear_the_player_is_silent() {
     // A lapsed cultist of the Dark, in the dark face's words.
     let mut w = priest(1);
     profess(&mut w, "dark");
-    devout(&mut w, -12);
+    devout(&mut w, -1);
     hurt(&mut w);
     run(&mut w, "pray");
     assert_eq!(last(&w), "The dark does not know you.");
