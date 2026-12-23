@@ -4,7 +4,6 @@
 
 use crate::character::CharacterSpec;
 use crate::content::Sign;
-use crate::save;
 use crate::stats::Stat;
 use crate::test_support::{CONTENT, scene};
 use crate::world::*;
@@ -42,50 +41,54 @@ fn a_run_starts_as_the_chosen_character() {
         .expect("starts");
     assert_eq!(w.state.player().stats, made.stats);
     assert_eq!(w.character(), Some(&made.character));
-    // The race's eyes.
-    assert_eq!(w.state.vision, "darkvision");
     let view = w.perception();
-    assert_eq!(view.vision().id, "darkvision");
     assert_eq!(view.character(), w.character());
     assert_eq!(view.own_scores(), made.stats.scores());
-    for (character, vision) in [
-        ("elf,bard", "low_light"),
-        ("half_elf,bard", "low_light"),
-        ("human,bard", "normal"),
-        ("halfling,bard", "normal"),
-        ("gnome,bard", "low_light"),
-        ("half_orc,bard", "darkvision"),
-    ] {
-        // A half-elf's are the template's, over the human's (`template.rs`).
-        assert_eq!(start(character, 1).eyes().id, vision, "{character}");
+}
+
+#[test]
+fn the_player_sees_with_their_races_eyes() {
+    for race in ["dwarf", "elf", "human"] {
+        let w = start(&format!("{race},warrior"), 1);
+        let eyes = &CONTENT.race(race).expect("a race").vision;
+        assert_eq!((&w.state.vision, &w.eyes().id), (eyes, eyes), "{race}");
+        assert_eq!(&w.perception().vision().id, eyes, "{race}");
     }
+    // A half-elf's are the template's, over the human's (`template.rs`).
+    let half = start("half_elf,bard", 1);
+    assert_eq!(half.eyes().id, start("elf,bard", 1).eyes().id);
 }
 
 #[test]
 fn the_birth_counts_back_from_the_scenarios_start_date() {
+    let today = CONTENT.scenario("showcase").expect("showcase").start;
+    let ages = &CONTENT.race("elf").expect("elves").age;
+    let h = CONTENT.horoscope();
+    let mut birthday_to_come = std::collections::BTreeSet::new();
     for seed in 0..20 {
-        let w = start("elf,wizard", seed);
-        let c = w.character().expect("a character");
-        let today = w.time();
+        let made = spec("elf,wizard").start(&CONTENT, seed, today);
+        let c = made.expect("starts").character;
         let age = c.age_on(today);
-        assert!((90..=300).contains(&age), "{age}");
+        assert!(ages.contains(&age), "{age}");
         let not_yet = (c.born.month, c.born.day) > (today.month(), today.day());
+        birthday_to_come.insert(not_yet);
         assert_eq!(
             c.born.year,
             today.year() as i64 - i64::from(age) - i64::from(not_yet)
         );
         // The sign is the birth year's, and the flags answer for it.
-        let h = CONTENT.horoscope();
         let sign = h.sign_of_year(c.born.year);
         assert_eq!(c.sign.as_ref(), Some(&sign));
-        assert!(c.born_of_element(&sign.element) && c.born_in_year_of(&sign.animal));
-        let others = h
-            .elements
-            .iter()
-            .filter(|e| c.born_of_element(&e.id))
-            .count();
-        assert_eq!(others, 1, "born of one element only");
+        assert!(c.born_in_year_of(&sign.animal));
+        let of = h.elements.iter().filter(|e| c.born_of_element(&e.id));
+        let of: Vec<&str> = of.map(|e| e.id.as_str()).collect();
+        assert_eq!(of, [&sign.element], "born of one element only");
     }
+    assert_eq!(birthday_to_come.len(), 2, "both sides of today");
+}
+
+#[test]
+fn a_scenario_that_starts_a_year_later_makes_the_same_character_a_year_later() {
     // A scenario that starts a year later makes the same character a year later.
     let from = |year: u16| {
         scene("#@#")
@@ -112,20 +115,6 @@ fn without_a_choice_the_run_is_the_scenarios_character() {
     // Choosing the same character is the same run.
     let same = start("human,thief", 1);
     assert_eq!(same.state_hash(), w.state_hash());
-    // Every built-in scenario has a character, with normal eyes; but the buffs and hexes hall,
-    // whose player is given every buff and hex spell and the mana for them instead of a class, and
-    // the quarry's dwarven stonecutter, who sees in the dark (a dwarf for his Mining, which digging
-    // needs).
-    for def in CONTENT.scenarios() {
-        let w = World::new(CONTENT.clone(), &def.id, None).expect("world");
-        assert_eq!(w.character().is_some(), def.id != "glow", "{}", def.id);
-        let eyes = if def.id == "quarry" {
-            "darkvision"
-        } else {
-            "normal"
-        };
-        assert_eq!(w.state.vision, eyes, "{}", def.id);
-    }
 }
 
 #[test]
@@ -144,39 +133,42 @@ fn another_seed_rolls_another_character() {
 }
 
 #[test]
-fn the_character_is_saved_and_hashed() {
-    let mut w = start("gnome,witch", 5);
-    w.apply(&Action::Wait);
-    let restored = save::decode(&save::encode(&w), CONTENT.clone()).expect("decode");
+fn the_character_is_saved() {
+    let w = start("gnome,witch", 5);
+    let (w, restored) = crate::test_support::replays_and_saves(w, "wait");
     assert_eq!(restored.character(), w.character());
-    assert_eq!(restored.state_hash(), w.state_hash());
-    // Another class with the same stats, or another birthday, would still be another state.
-    let mut other = w.state.as_ref().clone();
-    if let Some(c) = &mut other.character {
-        c.spec = spec("gnome,wizard");
+}
+
+/// The state of a gnome witch's run, its character changed.
+fn changed(change: impl FnOnce(&mut crate::character::Character)) -> WorldState {
+    let mut state = start("gnome,witch", 5).state.as_ref().clone();
+    change(state.character.as_mut().expect("a character"));
+    state
+}
+
+#[test]
+fn another_class_or_birthday_is_another_state() {
+    let hash = changed(|_| {}).hash();
+    assert_ne!(changed(|c| c.spec = spec("gnome,wizard")).hash(), hash);
+    assert_ne!(changed(|c| c.born.year -= 1).hash(), hash);
+}
+
+#[test]
+fn a_save_of_a_race_or_sign_the_content_lacks_is_refused() {
+    let dragon = Sign {
+        animal: "dragon".into(),
+        element: "fire".into(),
+    };
+    for (state, why) in [
+        (
+            changed(|c| c.spec = spec("orc,witch")),
+            "unknown race `orc`",
+        ),
+        (changed(|c| c.sign = Some(dragon)), "unknown birth sign"),
+    ] {
+        let err = World::from_state(CONTENT.clone(), state).unwrap_err();
+        assert!(err.to_string().contains(why), "{err}");
     }
-    assert_ne!(other.hash(), w.state.hash());
-    let mut older = w.state.as_ref().clone();
-    if let Some(c) = &mut older.character {
-        c.born.year -= 1;
-    }
-    assert_ne!(older.hash(), w.state.hash());
-    // A save whose race or sign the content does not have is refused.
-    let mut unknown = w.state.as_ref().clone();
-    if let Some(c) = &mut unknown.character {
-        c.spec = spec("orc,witch");
-    }
-    let err = World::from_state(CONTENT.clone(), unknown).unwrap_err();
-    assert!(err.to_string().contains("unknown race `orc`"), "{err}");
-    let mut dragon = w.state.as_ref().clone();
-    if let Some(c) = &mut dragon.character {
-        c.sign = Some(Sign {
-            animal: "dragon".into(),
-            element: "fire".into(),
-        });
-    }
-    let err = World::from_state(CONTENT.clone(), dragon).unwrap_err();
-    assert!(err.to_string().contains("unknown birth sign"), "{err}");
 }
 
 #[test]

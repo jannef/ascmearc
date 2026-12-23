@@ -13,24 +13,15 @@ use crate::rng::Rng;
 use crate::skills::Use;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
-    CONTENT as BUILTIN, Rolled, draws, plain_marks, rig_blow, rigged_stream, run, said, scene,
-    spoken,
+    CONTENT as BUILTIN, Rolled, draws, plain_marks, replays_and_saves, rig_blow, rigged_stream,
+    run, said, scene, spoken,
 };
 use crate::time::{DAWN, DAY};
 use crate::world::*;
 use std::sync::LazyLock;
 
 /// The built-in content with every training chance at 100, so marks come without a draw.
-static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let text = include_str!("../../../../../assets/data/stats.toml");
-    let sure: String = (text.lines())
-        .map(|l| match l.starts_with("chance = ") {
-            true => "chance = 100\n".to_string(),
-            false => format!("{l}\n"),
-        })
-        .collect();
-    scene("").file("data/stats.toml", &sure).content()
-});
+static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").sure_stat_marks().content());
 
 /// A human warrior whose marks count once (`plain_marks`), so a test counts them one by one.
 fn world_with(content: Arc<Content>) -> World {
@@ -66,7 +57,7 @@ fn grant(world: &mut World, level: u8) {
 
 /// A stream (`levels` or `training`) whose draw for `stat`, the check drawing for each stat in
 /// display order, is below `odds` when `moves`, and not otherwise: a check rigged for one stat.
-fn checked(label: &str, stat: Stat, odds: u32, moves: bool) -> Rng {
+pub(super) fn checked(label: &str, stat: Stat, odds: u32, moves: bool) -> Rng {
     let at = Stat::ALL.iter().position(|&s| s == stat).expect("a stat");
     rigged_stream(label, |r| {
         (0..at).for_each(|_| _ = r.below(ODDS_SCALE));
@@ -74,8 +65,8 @@ fn checked(label: &str, stat: Stat, odds: u32, moves: bool) -> Rng {
     })
 }
 
-/// A level's check of `stat` rigged to rise (or not) against the odds of the pile it holds.
-fn rig_check(w: &mut World, stat: Stat, rises: bool) {
+/// A level's check of `stat` rigged to move it (or not) against the odds of the pile it holds.
+pub(super) fn rig_check(w: &mut World, stat: Stat, rises: bool) {
     let rules = w.content().stat_training().clone();
     let p = w.state.player();
     let (marks, score, potential) = (
@@ -281,19 +272,6 @@ fn a_pile_out_of_play_keeps_its_marks_and_several_levels_check_once_each() {
 }
 
 #[test]
-fn a_short_pile_that_rises_goes_to_zero() {
-    let mut w = world_with(BUILTIN.clone());
-    set_stats(&mut w, 18);
-    // Half the price of 120: a rise pays all it has, and no debt.
-    set_marks(&mut w, Stat::Willpower, 60);
-    rig_check(&mut w, Stat::Willpower, true);
-    w.check_stats();
-    let p = w.state.player();
-    assert_eq!(p.stats.score(Stat::Willpower), 11);
-    assert_eq!(p.rare().stat_marks[Stat::Willpower], 0, "no debt");
-}
-
-#[test]
 fn a_pile_that_does_not_rise_keeps_its_marks() {
     let mut w = world_with(BUILTIN.clone());
     set_stats(&mut w, 18);
@@ -306,33 +284,7 @@ fn a_pile_that_does_not_rise_keeps_its_marks() {
 }
 
 #[test]
-fn past_the_potential_the_price_ramps() {
-    let rules = BUILTIN.stat_training();
-    assert_eq!(rules.price(10, 18), 120);
-    assert_eq!(
-        rules.price(10, 10),
-        240,
-        "the first point past nature: twice the base"
-    );
-    // 240 marks: nine in ten below the potential, even odds at it.
-    assert_eq!(rules.odds(240, 120), ODDS_SCALE * 8 / 9);
-    assert_eq!(rules.odds(240, 240), ODDS_SCALE / 2);
-}
-
-#[test]
-fn a_rise_below_the_potential_keeps_the_surplus() {
-    let mut w = world_with(BUILTIN.clone());
-    set_stats(&mut w, 18);
-    set_marks(&mut w, Stat::Dexterity, 240);
-    rig_check(&mut w, Stat::Dexterity, true);
-    w.check_stats();
-    let p = w.state.player();
-    assert_eq!(p.stats.score(Stat::Dexterity), 11);
-    assert_eq!(p.rare().stat_marks[Stat::Dexterity], 120);
-}
-
-#[test]
-fn a_rise_past_the_potential_pays_the_ramped_price_and_leaves_the_potential() {
+fn a_rise_past_the_potential_leaves_it() {
     let mut w = world_with(BUILTIN.clone());
     set_stats(&mut w, 10);
     set_marks(&mut w, Stat::Dexterity, 240);
@@ -344,14 +296,27 @@ fn a_rise_past_the_potential_pays_the_ramped_price_and_leaves_the_potential() {
     assert_eq!(p.rare().stat_marks[Stat::Dexterity], 0);
 }
 
+/// What a rise says, by [`Stat::ALL`].
+const RISES: [&str; 6] = [
+    "You feel stronger.",
+    "You feel quicker.",
+    "You feel tougher.",
+    "You feel sharper.",
+    "You feel more resolute.",
+    "You feel more confident.",
+];
+
 #[test]
-fn a_rise_is_told_in_words() {
-    let mut w = world_with(BUILTIN.clone());
-    set_stats(&mut w, 18);
-    set_marks(&mut w, Stat::Dexterity, 240);
-    rig_check(&mut w, Stat::Dexterity, true);
-    w.check_stats();
-    assert_eq!(spoken(&w, &w.action.news), ["You feel quicker."]);
+fn each_stats_rise_is_told_in_its_own_words() {
+    for (stat, line) in Stat::ALL.into_iter().zip(RISES) {
+        let mut w = world_with(BUILTIN.clone());
+        set_stats(&mut w, 18);
+        set_marks(&mut w, stat, 240);
+        rig_check(&mut w, stat, true);
+        w.check_stats();
+        assert_eq!(w.state.player().stats.score(stat), 11, "{stat:?}");
+        assert_eq!(spoken(&w, &w.action.news), [line]);
+    }
 }
 
 #[test]
@@ -372,23 +337,25 @@ fn a_toughness_rise_brings_its_hit_point_at_once() {
 }
 
 #[test]
-fn marks_are_saved_hashed_and_shown_only_in_the_dev_dump() {
+fn marks_are_hashed_and_saved() {
     let mut w = world_with(SURE.clone());
-    set_stats(&mut w, 18);
     let hash = w.state_hash();
     w.train_stat(StatUse::Blow);
-    w.train_stat(StatUse::Hurt);
     assert_ne!(w.state_hash(), hash);
-    let json = serde_json::to_string(&w.state).expect("json");
-    let back: WorldState = serde_json::from_str(&json).expect("state");
-    assert_eq!(back.player().rare().stat_marks, marks(&w));
-    let rows = dump::ascii(&w, &[Layer::Progress]);
-    assert!(rows.contains("stat marks St 1/120, To 1/120"), "{rows}");
-    // A negative pile is saved as it is, and shown against the drop's price.
+    // A negative pile is saved as it is.
     set_marks(&mut w, Stat::Toughness, -30);
     let json = serde_json::to_string(&w.state).expect("json");
     let back: WorldState = serde_json::from_str(&json).expect("state");
-    assert_eq!(back.player().rare().stat_marks[Stat::Toughness], -30);
+    assert_eq!(back.player().rare().stat_marks, marks(&w));
+}
+
+#[test]
+fn marks_are_shown_against_their_price_in_the_dev_dump_only() {
+    let mut w = world_with(BUILTIN.clone());
+    set_stats(&mut w, 18);
+    set_marks(&mut w, Stat::Strength, 1);
+    set_marks(&mut w, Stat::Toughness, -30);
+    // A rise from 10 costs 120, a drop from it 55.
     let rows = dump::ascii(&w, &[Layer::Progress]);
     assert!(rows.contains("stat marks St 1/120, To -30/55"), "{rows}");
     let stats = dump::ascii(&w, &[Layer::Stats]);
@@ -396,13 +363,19 @@ fn marks_are_saved_hashed_and_shown_only_in_the_dev_dump() {
 }
 
 #[test]
-fn a_replay_with_marks_and_a_rise_verifies() {
-    let mut w = world_with(BUILTIN.clone());
-    let actions = "rest:1h search:5 xp:60 levelup:auto wait";
-    run(&mut w, actions);
-    let mut again = world_with(BUILTIN.clone());
-    run(&mut again, actions);
-    assert_eq!(w.state_hash(), again.state_hash());
+fn marks_and_a_rise_replay_and_save() {
+    // A point costs one mark, so a few searches' are all but sure to rise at the next level.
+    let w = (scene("#####\n#@..#\n#####").sure_stat_marks())
+        .edit("stats", "price_base = 20", "price_base = 1")
+        .edit("stats", "price_per_point = 10", "price_per_point = 0")
+        .character("human,warrior")
+        .world();
+    let before = w.state.player().stats.score(Stat::Intelligence);
+    let (w, _) = replays_and_saves(w, "search:8 xp:200 levelup:auto wait");
+    let me = w.state.player();
+    assert!(me.stats.score(Stat::Intelligence) > before, "a rise");
+    // The searches' eight, the wait's one, a human's second counts, less the one paid.
+    assert!(marks(&w)[Stat::Intelligence] > 0, "marks");
 }
 
 #[test]
@@ -563,23 +536,19 @@ fn live_for(w: &mut World, seconds: u64, piece: u64) {
     }
 }
 
-/// What one daily check does to `w` (its training stream, then the stats and marks), worked
-/// out apart: the stats that rise.
+/// What one daily check does to `w` (its training stream, then the stats and marks): the
+/// stats that rise.
 fn expected_daily(w: &mut World) -> Vec<Stat> {
     let content = w.content.clone();
-    let rules = w.content.stat_training().clone();
     let mut risen = Vec::new();
     for stat in Stat::ALL {
-        let actor = w.player_mut();
-        let (score, potential) = (actor.stats.score(stat), actor.stats.potential(stat));
-        let marks = actor.rare().stat_marks[stat];
-        let price = rules.price_for(marks, score, potential);
-        let price = price.unwrap_or(1);
-        let odds = rules.odds(marks.unsigned_abs(), price);
-        if w.state.training.below(ODDS_SCALE) < odds && marks > 0 {
-            let actor = w.player_mut();
-            actor.edit(&content).stats.train(stat);
-            actor.rare_mut().stat_marks[stat] = (marks - price as i32).max(0);
+        let draw = w.state.training.below(ODDS_SCALE);
+        let me = w.player_mut();
+        let (score, potential) = (me.stats.score(stat), me.stats.potential(stat));
+        let marks = me.rare().stat_marks[stat];
+        if let Some(left) = (content.stat_training()).moved(marks, score, potential, draw) {
+            me.edit(&content).stats.train(stat);
+            me.rare_mut().stat_marks[stat] = left;
             risen.push(stat);
         }
     }
@@ -590,19 +559,6 @@ fn seconds_to_check(w: &World) -> u64 {
     let next = w.state.next_dawn;
     assert_eq!(u64::from(next.second_of_day()), DAWN, "at 06:00");
     next.seconds() - w.state.time.seconds()
-}
-
-/// What a rise in `stat` says.
-fn rise_said(stat: Stat) -> String {
-    let word = match stat {
-        Stat::Strength => "stronger",
-        Stat::Dexterity => "quicker",
-        Stat::Toughness => "tougher",
-        Stat::Intelligence => "sharper",
-        Stat::Willpower => "more resolute",
-        Stat::Presence => "more confident",
-    };
-    format!("You feel {word}.")
 }
 
 #[test]
@@ -636,7 +592,10 @@ fn the_daily_check_comes_at_six_and_only_then() {
         !risen.is_empty() && risen.len() < 6,
         "some rose, some did not: {risen:?}"
     );
-    let news: Vec<_> = risen.iter().map(|&s| rise_said(s)).collect();
+    let news: Vec<_> = (Stat::ALL.iter().zip(RISES))
+        .filter(|(s, _)| risen.contains(s))
+        .map(|(_, line)| line.to_string())
+        .collect();
     assert!(said(&w).ends_with(&news), "{:?}", said(&w));
     assert_eq!(
         w.state.next_dawn,

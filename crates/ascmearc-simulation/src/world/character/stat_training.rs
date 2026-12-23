@@ -60,6 +60,19 @@ fn rise_news(stat: Stat) -> MessageId {
     }
 }
 
+/// `count` marks gained at `percent` (a race's `marks_percent`):
+/// each whole hundred is a mark for certain, the rest a chance of one more, one draw of `training`
+/// per mark (none at a whole hundred, so a plain race draws nothing).
+pub(super) fn counted_marks(percent: u16, count: u32, training: &mut Rng) -> u32 {
+    let (whole, part) = (u32::from(percent / 100), u32::from(percent % 100));
+    let sure = count.saturating_mul(whole);
+    if part == 0 {
+        return sure;
+    }
+    let more = (0..count).filter(|_| training.chance(part)).count();
+    sure.saturating_add(u32::try_from(more).unwrap_or(u32::MAX))
+}
+
 impl World {
     /// Whether any stat earns marks on `used`.
     pub(super) fn trains_stat(&self, used: StatUse) -> bool {
@@ -114,30 +127,15 @@ impl World {
         }
     }
 
-    /// `count` marks gained at `percent` (a race's `marks_percent`):
-    /// each whole hundred is a mark for certain, the rest a chance of one more, one draw of the
-    /// training stream per mark (none at a whole hundred, so a plain race draws nothing).
-    pub(super) fn counted_marks(&mut self, percent: u16, count: u32) -> u32 {
-        let (whole, part) = (u32::from(percent / 100), u32::from(percent % 100));
-        let sure = count.saturating_mul(whole);
-        if part == 0 {
-            return sure;
-        }
-        let more = (0..count)
-            .filter(|_| self.state.training.chance(part))
-            .count();
-        sure.saturating_add(u32::try_from(more).unwrap_or(u32::MAX))
-    }
-
     /// `count` marks for the player's `stat`, as their race counts them (its `marks_percent`,
-    /// [`World::counted_marks`]): **the one place a stat's marks are gained** (a use's, a
+    /// [`counted_marks`]): **the one place a stat's marks are gained** (a use's, a
     /// potion's, a corpse's, a craving's, a mishap's). The pile saturates at `i32::MAX`.
     pub(in crate::world) fn gain_stat_marks(&mut self, stat: Stat, count: u32) {
         if count == 0 {
             return;
         }
         let percent = self.player_race().map_or(100, |r| r.marks_percent[stat]);
-        let won = self.counted_marks(percent, count);
+        let won = counted_marks(percent, count, &mut self.state.training);
         let player = self.state.player;
         if let Some(actor) = self.state.actors.get_mut(&player) {
             let marks = &mut actor.rare_mut().stat_marks[stat];
@@ -326,15 +324,13 @@ impl World {
             };
             let (score, potential) = (actor.stats.score(stat), actor.stats.potential(stat));
             let marks = actor.rare().stat_marks[stat];
-            let price = rules.price_for(marks, score, potential);
-            let odds = price.map_or(0, |price| rules.odds(marks.unsigned_abs(), price));
             let draw = match check {
                 Check::Level => (self.state.levels_rng)
                     .get_or_insert_with(|| Rng::levels(seed))
                     .below(ODDS_SCALE),
                 Check::Daily => self.state.training.below(ODDS_SCALE),
             };
-            let Some(price) = price.filter(|_| draw < odds) else {
+            let Some(left) = rules.moved(marks, score, potential, draw) else {
                 continue;
             };
             let actor = self.state.actors.get_mut(&player).expect("the player");
@@ -344,9 +340,7 @@ impl World {
                 if !actor.edit(&content).stats.untrain(stat, floor) {
                     continue;
                 }
-                // A drop pays its price back; a pile short of it goes to zero, no credit.
-                actor.rare_mut().stat_marks[stat] =
-                    (i64::from(marks) + i64::from(price)).min(0) as i32;
+                actor.rare_mut().stat_marks[stat] = left;
                 // The most hit points and mana may have fallen: never below 1, a drop never
                 // kills.
                 actor.hp = actor.hp.min(actor.max_hp()).max(1);
@@ -358,8 +352,7 @@ impl World {
             if !actor.edit(&content).stats.train(stat) {
                 continue;
             }
-            // A rise pays its price; a pile short of it goes to zero, no debt.
-            actor.rare_mut().stat_marks[stat] = (i64::from(marks) - i64::from(price)).max(0) as i32;
+            actor.rare_mut().stat_marks[stat] = left;
             // A Toughness rise adds a hit point to the maximum: it comes at once.
             let grown = actor.max_hp() - before;
             if grown > 0 {

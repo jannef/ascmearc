@@ -445,6 +445,18 @@ impl StatTraining {
         }
     }
 
+    /// A check of a stat at `score` whose draw below [`ODDS_SCALE`] is `draw`: the marks left if
+    /// its pile of `marks` moves it (up for a positive pile, down for a negative one), `None` if
+    /// it stays. A move pays its price; a pile short of it goes to zero, no debt and no credit.
+    pub fn moved(&self, marks: i32, score: u8, potential: u8, draw: u32) -> Option<i32> {
+        let price = self.price_for(marks, score, potential)?;
+        let size = marks.unsigned_abs();
+        (draw < self.odds(size, price)).then(|| {
+            let left = size.saturating_sub(price);
+            marks.signum() * i32::try_from(left).unwrap_or(i32::MAX)
+        })
+    }
+
     /// The chance a pile of `marks` (its size; the sign is the caller's) moves its stat at a
     /// check against `price`, out of [`ODDS_SCALE`]: 0 while `quarter × marks < price`, else
     /// `marks^p / (marks^p + price^p)` with the pile counted up to eight times the price.
@@ -542,6 +554,30 @@ mod tests {
         let price = worst.price(40, 1);
         assert!(worst.odds(price, price).abs_diff(ODDS_SCALE / 2) <= 1);
         assert!(worst.odds(u32::MAX, price) < ODDS_SCALE);
+    }
+
+    #[test]
+    fn a_check_under_the_odds_moves_the_stat_and_pays_the_price() {
+        let t = parse(HEAD).unwrap();
+        // At 10 a rise costs 120 below the potential and 180 at it; a drop from 14 costs 75.
+        for (marks, score, potential, left) in [
+            (240, 10, 18, 120),
+            (240, 10, 10, 60),
+            (60, 10, 18, 0), // short of the price: no debt
+            (-100, 14, 16, -25),
+            (-30, 14, 16, 0), // and no credit
+        ] {
+            let price = t.price_for(marks, score, potential).unwrap();
+            let odds = t.odds(marks.unsigned_abs(), price);
+            assert!(odds > 0, "{marks} at {score} is in play");
+            let moved = |draw| t.moved(marks, score, potential, draw);
+            assert_eq!(moved(odds - 1), Some(left), "{marks} at {score}");
+            assert_eq!(moved(odds), None, "{marks} at {score}");
+        }
+        // Out of play, no draw moves it.
+        for marks in [0, 29, -18] {
+            assert_eq!(t.moved(marks, 14, 18, 0), None, "{marks}");
+        }
     }
 
     #[test]
