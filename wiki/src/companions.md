@@ -36,7 +36,7 @@ would on you: its [resistances](damage-types.md#armour-and-resistance), its armo
 learn nothing about what you give by the beast's wearing it.
 
 You cannot take a collar back. Give another and pick up the old one, or find it among the beast's
-remains. Goods you have not paid for stay with you.
+remains.
 
 ## Starting companions
 

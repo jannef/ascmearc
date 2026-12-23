@@ -8,7 +8,7 @@
 
 use super::Client;
 use super::watch::{Seen, Tracked};
-use crate::input::{self, Gameplay};
+use crate::input::{self, Gameplay, pointer};
 use crate::ui::screens::{self, Chosen, Screens};
 use crate::ui::{Shown, controls_screen, encounter, more, parting};
 
@@ -81,6 +81,19 @@ impl Client {
             &mut self.screens,
         );
         chosen
+    }
+
+    /// The keys the mouse pressed this frame (`input::pointer`), before the keyboard's.
+    pub(crate) fn point(&mut self) {
+        let (layout, hot) = (&self.rendering.layout, &self.console.hot);
+        let screen = !self.screens.is_empty();
+        let (run, mode, grid) = (self.run.as_ref(), &mut self.mode, &self.map.grid);
+        let on_map = |at, clicked| {
+            let view = run?.world.perception();
+            pointer::on_map(mode, &view, grid.pos_at(at)?, clicked)
+        };
+        let pressed = (self.pointer).presses(layout, hot, &self.held, screen, on_map);
+        self.keys.0.splice(0..0, pressed);
     }
 
     /// Routes the frame's key presses (`input::route_keys`, their one reader).

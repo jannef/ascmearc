@@ -174,6 +174,7 @@ pub(super) fn track(
             | Event::Disease { .. }
             | Event::Drained { .. }
             | Event::Talked(_)
+            | Event::Barter { .. }
             | Event::Identified { .. }
             | Event::FellThroughIce { .. }
             | Event::FellBelow { .. }

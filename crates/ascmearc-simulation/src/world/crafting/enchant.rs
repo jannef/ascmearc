@@ -11,7 +11,7 @@
 //! - **What**: an item carried, not worn or wielded: a base item (one with a kind; ammunition is
 //!   one, the whole stack worked at once), its magic identified, not a
 //!   unique ([`refusal`]); a quest's object is refused at the start ("It will not take your
-//!   will."), unpaid goods as everywhere ([`World::may_loose`]). Then each kind's own: **Kindle**
+//!   will.") ([`World::may_use_up`]). Then each kind's own: **Kindle**
 //!   a plain item; **Quicken** a magic item with one affix and room for another
 //!   (`magic::capacity`), or a rare with room, which takes a heart-crystal too; **Recast** a
 //!   magic (not rare: Unbind, then Imbue) item; **Imbue** a plain item of capacity 3 or more ("It would not
@@ -134,7 +134,7 @@ pub(super) fn takes(kind: EnchantKind, crystals: u8) -> Vec<Msg> {
 }
 
 /// Why `player`'s stack at `at` cannot take work of `kind`, if it cannot (the module docs; a
-/// quest's object and unpaid goods are the start's).
+/// quest's object is the start's).
 pub(super) fn refusal(
     content: &Content,
     player: &Actor,
@@ -712,9 +712,9 @@ impl World {
         {
             return Err(msg::crafting::WILL_NOT_TAKE_YOUR_WILL.into());
         }
-        self.may_loose(item)?;
+        self.may_use_up(item)?;
         for spent in resolved.all_spent() {
-            self.may_loose(spent)?;
+            self.may_use_up(spent)?;
         }
         let thing = item_phrase(self.lore(), &self.state.player().inventory[item]);
         let said = Msg::new(msg::crafting::TAKE_IN_LAP).role("item", thing);

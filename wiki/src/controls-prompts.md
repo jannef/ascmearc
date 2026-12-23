@@ -19,9 +19,8 @@ Some commands ask a question on the [message line](the-screen.md#messages) befor
 Answer with a direction or the key shown, or press `Esc` to cancel. Pressing any other command also
 cancels the prompt.
 
-A few things ask first, in a small window over the map: quitting, stepping onto a trap you know
-(see [Traps](traps.md)), leaving a [shop](shops.md) owing money, and dropping something a shop
-would buy (see [Shops](shops.md)). The window lists its answers, each with the keys that choose it.
+A few things ask first, in a small window over the map: quitting, and stepping onto a trap you know
+(see [Traps](traps.md)). The window lists its answers, each with the keys that choose it.
 `y` picks the yes answer, `n` the no answer, and `Esc` the one that backs out. You can also move
 with the arrow keys and press `Enter`. The safe answer is selected at first, so pressing `Enter`
 alone never does something you might regret. The yes and no keys are their own: you can rebind
@@ -136,6 +135,8 @@ Either key puts a cursor on the map:
 - `Enter`, or the key that started the aim (`t` again, or `T` for a throw), shoots or throws, and
   `Esc` cancels. The next time, the cursor starts on the same target, so `t` `Enter` shoots it
   again.
+- With the [mouse](controls-menus.md#the-mouse), the cursor goes to the cell you point at. A click
+  shoots or throws there, and the right button cancels.
 
 `Tab` and `Enter` are fixed. Only the previous target is in Controls, with no key until you bind
 one. An [ability](abilities.md) that asks for a place is aimed the same way: `Enter`, the

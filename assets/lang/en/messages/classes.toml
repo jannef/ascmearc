@@ -40,8 +40,6 @@ ground_defiled = "The ground sours under your hands."
 hand_over_gold = "You hand over {gold:bare} gold."
 hands_not_free = "Your hands are not free."
 hexes_hold = "Your hexes hold."
-# `keeper`: the shopkeeper the player owes, by name.
-keeper_steps_into_way = "{keeper:The} step{keeper:s} into your way: you haven't paid."
 # `words`: the resource's `lacking`, a line of data ("you have not the rage for it").
 lacking = "{words:Bare}."
 level_consecrated = "A stillness settles over the whole place: it is consecrated."

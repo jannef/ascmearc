@@ -28,6 +28,7 @@ mod afterimage;
 mod air_glow;
 mod almanac;
 mod altar_halo;
+mod barter_screen;
 mod blood;
 pub(crate) mod cell_colour;
 mod character_screen;

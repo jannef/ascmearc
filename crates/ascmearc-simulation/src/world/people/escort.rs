@@ -227,7 +227,7 @@ impl World {
         let Some(slot) = escort_slot(&content, equipment, stack.object) else {
             return self.refuse(Msg::new(msg::allies::NO_USE_FOR_THAT).role("who", name));
         };
-        if let Err(why) = self.may_loose(item) {
+        if let Err(why) = self.may_use_up(item) {
             return self.refuse(why);
         }
         let action = content.slot(slot).action;

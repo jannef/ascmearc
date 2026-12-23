@@ -314,9 +314,7 @@ impl DialogueScreen {
             if panel.fits(y) {
                 let selected = i == self.selected;
                 let color = if selected { ACCENT } else { TEXT };
-                if selected {
-                    console.print(x, y, ">", ACCENT);
-                }
+                panel.mark(console, (x, y), selected, Some(HINTS.confirm));
                 console.print_in(x + 2, y, &row, color, panel.inner_w() - 2);
             }
             y += 1;
@@ -347,6 +345,7 @@ fn topic_name(name: &TopicName) -> String {
     let gold = |n: u32| [("gold", Arg::Number(n.into()))];
     match name {
         TopicName::Line(key) => super::text::data_line(key.clone()),
+        TopicName::Barter => ui(T::BARTER),
         TopicName::Side(who) => ui_with(T::SIDE, &[("who", who.clone().into())]),
         TopicName::Refuse(who) => ui_with(T::REFUSE, &[("who", who.clone().into())]),
         TopicName::Invest(n) => ui_with(T::INVEST, &gold(*n)),

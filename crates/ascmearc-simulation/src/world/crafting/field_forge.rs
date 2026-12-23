@@ -3,7 +3,7 @@
 //! [`crate::ability::Ability::FieldForge`], aimed in a direction (`use:field_forge:E`).
 //!
 //! - **Takes**: one ingot of any metal carried (a [`crate::piece`] of a material of the `metal`
-//!   group, the first such stack in the pack that is not unpaid goods), spent at the end; a
+//!   group, the first such stack in the pack), spent at the end; a
 //!   quest's object refused ("You keep an iron ingot for a quest.", `untakeable.rs`).
 //! - **The cell**: the one the way named, beside the player: open ground ([`open_ground`]:
 //!   bare ground, no shop floor), with nobody on it, no trap the player knows of, and nothing lying there; a cell of
@@ -32,7 +32,6 @@ use crate::lang::MessageId;
 use crate::msg;
 use crate::object::Stack;
 use crate::stats::Stat;
-use crate::world::people::shop::unpaid_parts;
 use crate::world::{LevelState, World};
 
 /// A field forge under way: the cell it is set on.
@@ -113,16 +112,10 @@ fn is_ingot(content: &Content, stack: &Stack) -> bool {
 }
 
 impl World {
-    /// The first stack of ingots the player carries and may use (not all of it unpaid goods).
+    /// The first stack of ingots the player carries and may use.
     fn ingot(&self) -> Option<usize> {
         let inventory = &self.state.player().inventory;
-        let unpaid = match self.shop_here() {
-            Some(i) => unpaid_parts(inventory, &self.state.current().shops[i].unpaid),
-            None => Vec::new(),
-        };
-        (inventory.iter().enumerate()).position(|(i, s)| {
-            is_ingot(&self.content, s) && unpaid.get(i).copied().unwrap_or(0) < s.count
-        })
+        inventory.iter().position(|s| is_ingot(&self.content, s))
     }
 
     /// Why the cell at `at` will not take an anvil, as the player is told; `None` when it will.

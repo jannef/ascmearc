@@ -266,6 +266,11 @@ impl ApplicationHandler for Host<'_> {
             attributes.with_window_icon(icon(icons.iter().min_by_key(|i| i.size))),
             icon(largest),
         );
+        // The click that brings the window to the front presses nothing in it (`Pump::event`).
+        #[cfg(target_os = "macos")]
+        let attributes = winit::platform::macos::WindowAttributesExtMacOS::with_accepts_first_mouse(
+            attributes, false,
+        );
         // Wayland's app id and X11's WM_CLASS (both of its names) are one attribute.
         #[cfg(target_os = "linux")]
         let attributes = match &self.opening.app_id {

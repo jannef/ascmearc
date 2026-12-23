@@ -17,6 +17,26 @@ On every menu and screen these keys are fixed: you cannot rebind them.
 | Mark a [stack](objects.md#piles), mark everything ([picking up](objects.md#picking-up), [dropping](objects.md#dropping)) | `Space`, `,` |
 | Next / previous page of a list of items | `>` or `PageDown` / `<` or `PageUp` |
 
+## The mouse
+
+The mouse works on every menu and screen, in the window and on the web page. It is an extra: the
+keys do everything it does.
+
+| Mouse | Does |
+|---|---|
+| Move onto a row | selects it |
+| Click a row | chooses it, as its letter or `Enter` would |
+| Click a tab, or a key named in the line at the bottom | presses that key |
+| Click the `<` or `>` beside a setting | changes it |
+| Wheel | moves up and down the list or the page |
+| Right button | `Esc` |
+
+While `--more--` waits, a click on the [message line](the-screen.md#messages) shows the next
+messages. The click that brings the window to the front does nothing else. The mouse does nothing
+while you hold `Shift`, `Ctrl`, `Alt`, or `Command`, and nothing about it can be rebound. It also
+[aims](controls-prompts.md#aiming), but does nothing else on the map yet. The version for the
+terminal has no mouse.
+
 ## Text fields
 
 In a text field (your character's [name](character.md#name)), every key types what it types, but
