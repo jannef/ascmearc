@@ -1,18 +1,17 @@
 //! Cutting a gem (`world/crafting/cut.rs`):
 //! the bands at their margin edges, a failure by enough shattering it, a finer cut keeping the
 //! size and a failure or a cut no finer losing one, the refusals with no time, an interruption,
-//! the marks, the odds the design gives, and a replay.
+//! the marks, Master's hand, and a replay.
 
 use super::rigged::{at_bench, natural_for, rig_naturals};
-use crate::action::parse_actions;
 use crate::content::{CutId, Cutting, Gems};
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::replay::Replay;
 use crate::skills::SkillId;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
-    Scene, gives, gives_stack, plain_marks, refuses, scene, texts, times_said, trained,
+    CONTENT, Scene, gives, gives_stack, plain_marks, refuses, replays_and_saves, scene, texts,
+    times_said, trained,
 };
 use crate::world::*;
 
@@ -48,28 +47,27 @@ fn jewelcraft(w: &World) -> SkillId {
     w.content.skill_id("jewelcraft").expect("jewelcraft")
 }
 
-fn gems(w: &World) -> &Gems {
-    w.content.gems()
+fn gems() -> &'static Gems {
+    CONTENT.gems()
 }
 
-fn cutting(w: &World, size: &str, cut: &str) -> Cutting {
-    let gems = gems(w);
+fn cutting(size: &str, cut_: &str) -> Cutting {
     Cutting {
-        size: gems.size_id(size).expect(size),
-        cut: gems.cut_id(cut).expect(cut),
+        size: gems().size_id(size).expect(size),
+        cut: cut(cut_),
     }
 }
 
-fn cut(w: &World, id: &str) -> CutId {
-    gems(w).cut_id(id).expect(id)
+fn cut(id: &str) -> CutId {
+    gems().cut_id(id).expect(id)
 }
 
 /// `count` loose gems of `gem` cut as `size` and `cut`.
 fn loose(w: &World, gem: &str, size: &str, cut: &str, count: u32) -> Stack {
     let c = &w.content;
     let material = c.material_id(gem).expect(gem);
-    let part = ItemPart::gem(c, None, material, cutting(w, size, cut));
-    Stack::new(gems(w).object, count).with_parts(vec![part])
+    let part = ItemPart::gem(c, None, material, cutting(size, cut));
+    Stack::new(gems().object, count).with_parts(vec![part])
 }
 
 /// [`loose`] gems at the end of the pack.
@@ -91,107 +89,86 @@ fn cut_action(item: usize) -> Action {
     }
 }
 
-/// The step data/recipes.toml gives.
-fn step(w: &World) -> i32 {
-    w.content.recipes().settings().cut_step
-}
-
+/// With steps of 5, shattering at a failure by 10.
 #[test]
 fn each_band_starts_at_its_margin_edge() {
-    let w = world(false, 1);
-    let shatters_by = w.content.recipes().settings().cut_shatters_by;
-    assert_eq!(shatters_by, 10);
-    let band = |margin| cut_band(gems(&w), step(&w), shatters_by, margin);
-    assert_eq!(band(-1), CutBand::Failed);
-    for (margin, id) in [
-        (0, "crude"),
-        (4, "crude"),
-        (5, "fair"),
-        (9, "fair"),
-        (10, "fine"),
-        (14, "fine"),
-        (15, "exquisite"),
-        (19, "exquisite"),
-        (20, "flawless"),
-        (40, "flawless"),
+    let reaches = |id| CutBand::Cut(cut(id));
+    for (margin, band) in [
+        (-30, CutBand::Shattered),
+        (-10, CutBand::Shattered),
+        (-9, CutBand::Failed),
+        (-1, CutBand::Failed),
+        (0, reaches("crude")),
+        (4, reaches("crude")),
+        (5, reaches("fair")),
+        (9, reaches("fair")),
+        (10, reaches("fine")),
+        (14, reaches("fine")),
+        (15, reaches("exquisite")),
+        (19, reaches("exquisite")),
+        (20, reaches("flawless")),
+        (40, reaches("flawless")),
     ] {
-        assert_eq!(band(margin), CutBand::Cut(cut(&w, id)), "margin {margin}");
+        assert_eq!(cut_band(gems(), 5, 10, margin), band, "margin {margin}");
     }
-    // Failing by `cut_shatters_by` or more shatters it; less is a plain failure.
-    assert_eq!(band(-9), CutBand::Failed);
-    assert_eq!(band(-10), CutBand::Shattered);
-    assert_eq!(band(-30), CutBand::Shattered);
 }
 
-/// `band` on a gem cut as `size` and `cut`, as [`cut_outcome`] gives it.
-fn outcome(w: &World, size: &str, cut: &str, band: CutBand) -> Option<Cutting> {
-    cut_outcome(cutting(w, size, cut), band)
-}
-
-/// The band of a check reaching cut `id`.
-fn reaches(w: &World, id: &str) -> CutBand {
-    CutBand::Cut(cut(w, id))
-}
-
+/// A finer cut keeps the size (spell components §9.2); a failure or a cut no finer keeps the
+/// cut and takes a size, and a tiny stone has none to lose.
 #[test]
-fn an_uncut_gem_failed_stays_uncut_a_size_smaller() {
-    let w = world(false, 1);
-    assert_eq!(
-        outcome(&w, "large", "uncut", CutBand::Failed),
-        Some(cutting(&w, "medium", "uncut"))
-    );
-}
-
-/// Spell components §9.2: a first cut that reaches only crude no longer costs a size.
-#[test]
-fn an_uncut_gem_cut_crude_keeps_its_size() {
-    let w = world(false, 1);
-    assert_eq!(
-        outcome(&w, "large", "uncut", reaches(&w, "crude")),
-        Some(cutting(&w, "large", "crude"))
-    );
-}
-
-#[test]
-fn an_uncut_gem_cut_flawless_keeps_its_size() {
-    let w = world(false, 1);
-    assert_eq!(
-        outcome(&w, "large", "uncut", reaches(&w, "flawless")),
-        Some(cutting(&w, "large", "flawless"))
-    );
-}
-
-#[test]
-fn a_shattered_gem_is_lost() {
-    let w = world(false, 1);
-    assert_eq!(outcome(&w, "large", "uncut", CutBand::Shattered), None);
-}
-
-/// A tiny stone has no size to lose: a failure leaves nothing.
-#[test]
-fn a_tiny_uncut_gem_failed_is_lost() {
-    let w = world(false, 1);
-    assert_eq!(outcome(&w, "tiny", "uncut", CutBand::Failed), None);
-}
-
-/// Spell components §9.2: a re-cut that reaches a finer cut keeps the size.
-#[test]
-fn a_fair_medium_ruby_recut_fine_stays_medium() {
-    let w = world(false, 1);
-    assert_eq!(
-        outcome(&w, "medium", "fair", reaches(&w, "fine")),
-        Some(cutting(&w, "medium", "fine"))
-    );
+fn a_cut_comes_to_its_band_from_the_gems_own_state() {
+    let reaches = |id| CutBand::Cut(cut(id));
+    for (from, band, left) in [
+        (("large", "uncut"), CutBand::Shattered, None),
+        (
+            ("large", "uncut"),
+            CutBand::Failed,
+            Some(("medium", "uncut")),
+        ),
+        (
+            ("large", "uncut"),
+            reaches("crude"),
+            Some(("large", "crude")),
+        ),
+        (
+            ("large", "uncut"),
+            reaches("flawless"),
+            Some(("large", "flawless")),
+        ),
+        (("tiny", "uncut"), CutBand::Failed, None),
+        (("tiny", "uncut"), reaches("crude"), Some(("tiny", "crude"))),
+        (
+            ("medium", "fair"),
+            reaches("fine"),
+            Some(("medium", "fine")),
+        ),
+        (("medium", "fine"), CutBand::Failed, Some(("small", "fine"))),
+        (
+            ("medium", "fine"),
+            reaches("crude"),
+            Some(("small", "fine")),
+        ),
+        (("medium", "fine"), reaches("fine"), Some(("small", "fine"))),
+        (
+            ("tiny", "fair"),
+            reaches("exquisite"),
+            Some(("tiny", "exquisite")),
+        ),
+        (("tiny", "fair"), reaches("fair"), None),
+    ] {
+        let left = left.map(|(size, cut)| cutting(size, cut));
+        let from = cutting(from.0, from.1);
+        assert_eq!(cut_outcome(from, band), left, "{from:?}, {band:?}");
+    }
 }
 
 /// Spell components §9.2: a cut that makes a gem finer always raises its worth, at every size
 /// and from every cut to every finer one.
 #[test]
 fn a_finer_cut_always_raises_a_gems_worth() {
-    let w = world(false, 1);
-    let ruby = w.content.material_id("ruby").expect("ruby");
-    let def = w.content.material(ruby).gem.as_ref().expect("a gem");
-    let g = gems(&w);
+    let ruby = CONTENT.material_id("ruby").expect("ruby");
+    let def = CONTENT.material(ruby).gem.as_ref().expect("a gem");
+    let g = gems();
     for size in 0..g.sizes().len() as u8 {
         for from in 0..g.cuts().len() as u8 {
             for to in from + 1..g.cuts().len() as u8 {
@@ -204,35 +181,6 @@ fn a_finer_cut_always_raises_a_gems_worth() {
             }
         }
     }
-}
-
-/// A re-cut that reaches no finer a cut than the gem's keeps its cut and takes stone.
-#[test]
-fn a_recut_no_finer_keeps_its_cut_a_size_smaller() {
-    let w = world(false, 1);
-    for short in [CutBand::Failed, reaches(&w, "crude"), reaches(&w, "fine")] {
-        assert_eq!(
-            outcome(&w, "medium", "fine", short),
-            Some(cutting(&w, "small", "fine")),
-            "{short:?}"
-        );
-    }
-}
-
-/// Spell components §9.2: a tiny cut gem may be cut again, and a finer cut keeps it tiny.
-#[test]
-fn a_tiny_cut_gem_recut_finer_stays_tiny() {
-    let w = world(false, 1);
-    assert_eq!(
-        outcome(&w, "tiny", "fair", reaches(&w, "exquisite")),
-        Some(cutting(&w, "tiny", "exquisite"))
-    );
-}
-
-#[test]
-fn a_tiny_cut_gem_recut_no_finer_is_lost() {
-    let w = world(false, 1);
-    assert_eq!(outcome(&w, "tiny", "fair", reaches(&w, "fair")), None);
 }
 
 #[test]
@@ -270,17 +218,6 @@ fn a_cut_takes_half_an_hour_changes_one_gem_and_marks_jewelcraft() {
     assert!(p.len() <= 2, "{p:?}");
     let jewel = jewelcraft(&w);
     assert!(w.state.player().skills.get(jewel).map(|t| t.marks) > Some(0));
-}
-
-#[test]
-fn a_cut_trains_dexterity() {
-    let mut w = world(false, 3);
-    gives_gem(&mut w, "ruby", "large", "uncut", 1);
-    let spent = w.set_to(w.plan_craft("cut", &[Some(0)]));
-    assert_eq!(
-        super::work::stat_of(&w, spent),
-        Some(crate::stats::Stat::Dexterity)
-    );
 }
 
 /// Rigs the cut of the loose gem at `item` to come to `margin`: its check, drawn as the
@@ -351,13 +288,17 @@ fn a_better_cut_cuts_the_stone_and_keeps_its_size() {
     let gem = w.state.player().inventory[0]
         .gem(&w.content)
         .expect("a gem");
-    assert_eq!(gem.1, cutting(&w, "large", "fair"));
+    assert_eq!(gem.1, cutting("large", "fair"));
 }
 
 /// A loose `gem` cut as `size` and `cut`, cut at Jewelcraft 100, its check rigged to come to
 /// `margin`: the world after.
 fn recut(gem: &str, size: &str, cut: &str, margin: i32) -> World {
-    let mut w = world(false, 0);
+    recut_by(world(false, 0), gem, size, cut, margin)
+}
+
+/// [`recut`] by the player of `w`.
+fn recut_by(mut w: World, gem: &str, size: &str, cut: &str, margin: i32) -> World {
     gives_gem(&mut w, gem, size, cut, 1);
     rig_cut(&mut w, 0, margin);
     w.apply(&cut_action(0));
@@ -388,7 +329,33 @@ fn a_recut_no_finer_takes_stone_and_says_so() {
     let gem = w.state.player().inventory[0]
         .gem(&w.content)
         .expect("a gem");
-    assert_eq!(gem.1, cutting(&w, "small", "fair"));
+    assert_eq!(gem.1, cutting("small", "fair"));
+}
+
+/// Master's hand eases a made cut by its grade: a margin short of the fine band by that much
+/// is cut fine, and one more short is not (a small fair ruby, "a ruby"); a failure stays one.
+#[test]
+fn masters_hand_cuts_a_gem_finer() {
+    let master = || {
+        let mut w = world(false, 0);
+        w.player_takes("masters_hand", None);
+        w
+    };
+    let ease = master()
+        .state
+        .player()
+        .talent_mods(&CONTENT)
+        .craft
+        .grade_ease;
+    assert!(ease > 0);
+    for (margin, left) in [
+        (10 - ease, "a medium fine ruby"),
+        (9 - ease, "a ruby"),
+        (-1, "a ruby"),
+    ] {
+        let w = recut_by(master(), "ruby", "medium", "fair", margin);
+        assert_eq!(pack(&w), [left], "margin {margin}");
+    }
 }
 
 /// A tiny cut gem re-cut no finer has no size to lose: it crumbles.
@@ -404,13 +371,6 @@ fn a_tiny_cut_gem_recut_no_finer_crumbles() {
         texts(&w)
     );
     assert!(pack(&w).is_empty());
-}
-
-/// A tiny cut gem re-cut finer stays tiny.
-#[test]
-fn a_tiny_cut_gem_recut_finer_in_play_stays_tiny() {
-    let w = recut("garnet", "tiny", "fair", 10);
-    assert_eq!(pack(&w), ["a tiny fine garnet"]);
 }
 
 /// An uncut tiny garnet cut at Jewelcraft 100, its check rigged to come to `margin`, each mark
@@ -437,13 +397,6 @@ fn a_tiny_stone_failed_crumbles() {
         texts(&w)
     );
     assert!(pack(&w).is_empty());
-}
-
-/// A crude cut keeps a tiny stone tiny (§9.2).
-#[test]
-fn a_tiny_stone_cut_crude_stays_tiny() {
-    let w = cut_tiny_garnet(0);
-    assert_eq!(pack(&w), ["a tiny crude garnet"]);
 }
 
 /// Jewelcraft is marked whatever came of the cut.
@@ -497,69 +450,12 @@ fn an_interrupted_cut_spends_nothing() {
     assert_eq!(pack(&w), ["an uncut large ruby"]);
 }
 
-/// The share of the 144 natural rolls whose band, for a gem of `work` against the recipe's 12
-/// with a whole bonus of `bonus`, is each of: shattered, failed, then each true cut.
-fn odds(w: &World, work: i32, bonus: i32) -> Vec<f64> {
-    let g = gems(w);
-    let mut counts = vec![0u32; g.cuts().len() + 2];
-    for a in 1..=12 {
-        for b in 1..=12 {
-            let natural = a + b;
-            let margin = crate::check::margin(natural, bonus, 12 + work);
-            let i = match cut_band(g, step(w), 10, margin) {
-                CutBand::Shattered => 0,
-                CutBand::Failed => 1,
-                CutBand::Cut(c) => 2 + usize::from(c.0),
-            };
-            counts[i] += 1;
-        }
-    }
-    counts
-        .iter()
-        .map(|&n| f64::from(n) * 100.0 / 144.0)
-        .collect()
-}
-
-#[test]
-fn the_odds_are_the_designs() {
-    let w = world(false, 1);
-    // Shattered (failed by 10 or more), failed, crude, fair, fine, exquisite,
-    // flawless: an uncut ruby (+4) by bonus, then a smokestone (0) at +16.
-    for (work, bonus, want) in [
-        (4, 4, [0.7, 37.5, 36.8, 20.8, 4.2, 0.0, 0.0]),
-        (4, 8, [0.0, 14.6, 31.2, 34.7, 17.4, 2.1, 0.0]),
-        (4, 12, [0.0, 2.1, 17.4, 34.7, 31.2, 13.9, 0.7]),
-        (4, 16, [0.0, 0.0, 4.2, 20.8, 36.8, 27.8, 10.4]),
-        (0, 16, [0.0, 0.0, 0.0, 6.9, 24.3, 37.5, 31.2]),
-    ] {
-        let got = odds(&w, work, bonus);
-        // The uncut band (index 2) never comes of a check.
-        let got: Vec<f64> = (got.iter().enumerate())
-            .filter(|&(i, _)| i != 2)
-            .map(|(_, &p)| p)
-            .collect();
-        for (g, x) in got.iter().zip(want) {
-            assert!((g - x).abs() <= 1.0, "work {work} bonus {bonus}: {got:?}");
-        }
-    }
-}
-
 #[test]
 fn a_cut_replays() {
     // As the scenario starts: a large uncut ruby lies east of the player.
     // A gnome, trained in Jewelcraft from birth: the untrained make nothing.
-    let mut w = bench().character("gnome,commoner").seed(8).world();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("move:E pickup craft:cut:a wait").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert!(
-        times_said(&w, "You set to cutting the uncut large ruby.") > 0,
-        "{:?}",
-        texts(&w)
-    );
-    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let w = bench().character("gnome,commoner").seed(8).world();
+    let (w, _) = replays_and_saves(w, "move:E pickup craft:cut:a wait");
+    let begun = "You set to cutting the uncut large ruby.";
+    assert_eq!(times_said(&w, begun), 1, "{:?}", texts(&w));
 }

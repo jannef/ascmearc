@@ -172,6 +172,18 @@ pub(crate) fn skill_marks(w: &World, skill: &str) -> Option<u8> {
     w.state.player().skills.get(skill).map(|t| t.marks)
 }
 
+impl World {
+    /// Trains the player in Mining at 0, if untrained: digging needs it, and at 0 it
+    /// adds nothing to the work, so a test's times are the untrained digger's of before. The
+    /// test helper of every file that digs.
+    pub(crate) fn learn_mining(&mut self) {
+        let id = self.content().skill_id("mining").expect("Mining");
+        if self.state.player().skills.get(id).is_none() {
+            self.edit_player().skills.add(id, 0);
+        }
+    }
+}
+
 /// The player gains the experience that takes them to `level`: every choice it brings is due.
 pub(crate) fn level_to(w: &mut World, level: u8) {
     let factor = w.experience_factor();

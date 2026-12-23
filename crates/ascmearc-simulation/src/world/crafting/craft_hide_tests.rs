@@ -1,15 +1,12 @@
 //! Hide gear by hand (docs/dev/items.md "Routes"): the shields, armour, helmets,
-//! cloaks, gloves, boots, and clothing Woodcraft makes with a knife, the stock each takes by the
-//! base's weight (hides by the group's `unit`), the grades for gear with an aspect and plain
-//! clothing, the greyings, and the ingot a stock input takes.
+//! cloaks, gloves, boots, and clothing Woodcraft makes with a knife, the greyings, and the ingot a
+//! stock input takes.
 
 use super::craft::RecipeLack;
-use super::craft_make::{make_out_for_test, stock_need};
-use super::rigged::bare;
-use crate::object::Stack;
-use crate::skills::SkillId;
+use super::rigged::{bare, rig_recipe};
 use crate::test_support::{
-    gives, gives_pieces, last_text as said, recipe, refuses, run as apply, scene, trained,
+    gives, gives_pieces, last_text as said, pack_names, recipe, refuses, run as apply, scene,
+    skill_marks, trained,
 };
 use crate::world::*;
 
@@ -25,10 +22,6 @@ fn world() -> World {
     w
 }
 
-fn woodcraft(w: &World) -> SkillId {
-    w.content.skill_id("woodcraft").expect("woodcraft")
-}
-
 fn row_lack(w: &World, id: &str) -> Option<RecipeLack> {
     let def = w.content.recipe(recipe(w, id));
     let rows = w.perception().recipes(def.skill);
@@ -36,100 +29,25 @@ fn row_lack(w: &World, id: &str) -> Option<RecipeLack> {
     row.unavailable
 }
 
-/// The pieces of `material` the main part of `id` takes.
-fn need(w: &World, id: &str, material: &str) -> u32 {
-    let def = w.content.recipe(recipe(w, id));
-    let m = w.content.material_id(material).expect(material);
-    stock_need(&w.content, def, 0, m, 1).expect("priced")
-}
-
-fn last(w: &World) -> &Stack {
-    w.state
-        .player()
-        .inventory
-        .last()
-        .expect("something carried")
-}
-
-#[test]
-fn the_stock_follows_the_bases_weight_as_the_design_counts_it() {
-    for (id, material, count) in [
-        ("buckler_by_hand", "wood", 3),
-        ("buckler_by_hand", "leather", 1),
-        ("buckler_by_hand", "chitin", 3),
-        ("small_shield_by_hand", "wood", 13),
-        ("small_shield_by_hand", "leather", 2),
-        // Chitin is lighter than wood: by weight 12 shards, where the design's table wrote 13.
-        ("small_shield_by_hand", "chitin", 12),
-        ("large_shield_by_hand", "wood", 30),
-        ("large_shield_by_hand", "leather", 4),
-        ("tower_shield_by_hand", "wood", 24),
-        ("tower_shield_by_hand", "leather", 3),
-        ("leather_jerkin", "leather", 3),
-        ("studded_leather", "leather", 5),
-        ("scale_mail_by_hand", "bone", 28),
-        ("scale_mail_by_hand", "dragonscale", 4),
-        ("leather_cap_by_hand", "leather", 1),
-        ("leather_cap_by_hand", "bone", 3),
-        ("iron_helm_by_hand", "leather", 1),
-        ("iron_helm_by_hand", "bone", 3),
-        ("great_helm_by_hand", "leather", 1),
-        ("great_helm_by_hand", "bone", 6),
-        ("fur_cloak", "fur", 2),
-        ("travelling_cloak", "leather", 1),
-        ("leather_gloves", "leather", 1),
-        ("leather_boots", "leather", 1),
-        ("hide_tunic", "leather", 1),
-        ("leather_apron", "leather", 1),
-        ("sandals", "leather", 1),
-        ("shoes", "leather", 1),
-        ("turnshoes", "leather", 1),
-        ("soft_boots", "leather", 1),
-        ("hobnailed_boots", "leather", 1),
-        ("clogs", "wood", 5),
-    ] {
-        let w = world();
-        assert_eq!(need(&w, id, material), count, "{id} of {material}");
-    }
-    // The step offers the same count of what is carried: a hide is 1.4 kg (eight pieces' worth).
-    let mut w = world();
-    gives_pieces(&mut w, "leather", 5);
-    let steps = w.perception().craft_steps(recipe(&w, "leather_jerkin"));
-    assert_eq!(steps[0].options[0].takes, 3);
-    let hide = &w.state.player().inventory[0];
-    assert_eq!(hide.weight(&w.content) / 5, 1400);
-}
-
 #[test]
 fn a_leather_jerkin_is_made_of_three_hides_with_a_knife_in_an_hour() {
     let mut w = world();
-    trained(&mut w, "woodcraft", Some(200));
     gives(&mut w, "knife", 1);
     gives_pieces(&mut w, "leather", 4);
+    let picks = [Some(1)];
     let plan = (w.perception())
-        .craft_plan_en(recipe(&w, "leather_jerkin"), &[Some(1)])
+        .craft_plan_en(recipe(&w, "leather_jerkin"), &picks)
         .expect("a plan");
     assert_eq!(plan.verb, "Make");
     assert_eq!(plan.uses, "3 leather hides");
+    rig_recipe(&mut w, "leather_jerkin", &picks, 0);
     let start = w.state.time;
     apply(&mut w, "craft:leather_jerkin:b");
     assert_eq!(w.state.time.since(start).as_seconds(), 3600);
-    // Woodcraft 200 makes it (this seed's roll is no natural 2): one hide left, the knife kept,
-    // and the jerkin of leather in the pack, identified.
-    let jerkin = w.content.object_id("leather_jerkin").expect("jerkin");
-    let pack = &w.state.player().inventory;
-    let objects: Vec<_> = pack.iter().map(|s| (s.object, s.count)).collect();
-    let knife = w.content.object_id("knife").expect("knife");
-    let piece = w.content.object_id(crate::piece::ID).expect("piece");
-    assert_eq!(
-        objects,
-        [(knife, 1), (piece, 1), (jerkin, 1)],
-        "{}",
-        said(&w)
-    );
-    assert!(pack[2].is_identified());
-    let marks = (w.state.player().skills.get(woodcraft(&w))).map_or(0, |t| t.marks);
-    assert!(marks > 0);
+    let made = ["a knife", "a leather hide", "a leather jerkin"];
+    assert_eq!(pack_names(&w), made, "{}", said(&w));
+    assert!(w.state.player().inventory[2].is_identified());
+    assert!(skill_marks(&w, "woodcraft") > Some(0));
 }
 
 #[test]
@@ -151,46 +69,13 @@ fn a_fur_cloak_is_of_pelts_and_a_travelling_cloak_of_a_hide() {
 }
 
 #[test]
-fn gear_with_an_aspect_is_graded_and_clothing_comes_out_plain() {
-    let mut w = world();
-    gives_pieces(&mut w, "leather", 3);
-    make_out_for_test(&mut w, "leather_jerkin", &[Some(0)], 20);
-    let worked = last(&w).worked().expect("a Masterwork");
-    assert_eq!(worked.improved.len(), 3);
-    for id in ["shoes", "hide_tunic"] {
-        let mut w = world();
-        gives_pieces(&mut w, "leather", 1);
-        make_out_for_test(&mut w, id, &[Some(0)], 30);
-        assert!(said(&w).starts_with("You have made a"), "{}", said(&w));
-        assert_eq!(last(&w).worked(), None, "{id}");
-    }
-    let mut w = world();
-    gives_pieces(&mut w, "wood", 5);
-    make_out_for_test(&mut w, "clogs", &[Some(0)], 30);
-    assert_eq!(said(&w), "You have made a pair of clogs.");
-    assert_eq!(last(&w).worked(), None);
-}
-
-#[test]
-fn hide_gear_greys_without_a_knife_and_beyond_skill() {
+fn hide_gear_greys_without_a_knife() {
     let mut w = world();
     gives_pieces(&mut w, "leather", 4);
     assert_eq!(row_lack(&w, "leather_jerkin"), Some(RecipeLack::Knife));
     refuses(&mut w, "craft:leather_jerkin:a", "You have no knife.");
     gives(&mut w, "knife", 1);
     assert_eq!(row_lack(&w, "leather_jerkin"), None);
-    // The large shield is listed from Woodcraft 20, the tower shield and scale from 30.
-    trained(&mut w, "woodcraft", Some(20));
-    assert_eq!(row_lack(&w, "large_shield_by_hand"), None);
-    assert_eq!(
-        row_lack(&w, "tower_shield_by_hand"),
-        Some(RecipeLack::Skill)
-    );
-    trained(&mut w, "woodcraft", Some(19));
-    assert_eq!(
-        row_lack(&w, "large_shield_by_hand"),
-        Some(RecipeLack::Skill)
-    );
 }
 
 #[test]

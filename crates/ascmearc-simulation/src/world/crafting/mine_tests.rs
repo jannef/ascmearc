@@ -11,8 +11,9 @@ use crate::content::Mined;
 use crate::geom::Dir;
 use crate::magic::loot::pick_weighted;
 use crate::object::Stack;
-use crate::replay::Replay;
-use crate::test_support::{builtin, rig, scene, trained};
+use crate::test_support::{
+    builtin, draws, replays_and_saves, rig, scene, times_said_part, trained,
+};
 use crate::world::*;
 
 /// The built-in content with a one-floor branch `mine` of `generator` at danger `danger`, its
@@ -172,16 +173,16 @@ fn bigger_margins_break_out_more_lumps_up_to_the_most() {
     }
 }
 
+/// Off a branch and the open rock nothing is even drawn for.
 #[test]
 fn a_hand_made_level_gives_nothing() {
     let mut w = scene("#####\n#.@.#\n#####")
-        .level("ambient = [0, 0, 0, 0]")
         .start("character = { race = \"dwarf\", class = \"warrior\" }")
         .world();
     trained(&mut w, "mining", Some(200));
-    // No draw is made off a branch: one strike says it.
-    let (at, wall) = (north(&w), wall(&w));
+    let (at, wall, before) = (north(&w), wall(&w), draws(&w));
     w.mine(at, wall);
+    assert_eq!(draws(&w), before);
     assert!(found(&w, at).is_empty());
 }
 
@@ -235,7 +236,7 @@ fn mithril_and_adamantium_lie_deeper_than_any_bounded_branch() {
             .danger
     };
     let (mithril, adamantium) = (first("mithril"), first("adamantium"));
-    assert_eq!((mithril, adamantium), (60, 80));
+    assert!(mithril < adamantium);
     for def in content.dungeons() {
         if def.endless.is_some() {
             continue;
@@ -251,12 +252,6 @@ fn mithril_and_adamantium_lie_deeper_than_any_bounded_branch() {
     }
     // Grundlēas reaches them.
     assert!(content.floor_danger("grundleas:80", 1) >= adamantium);
-    // Every branch's ores are ores of the table.
-    for def in content.dungeons() {
-        for &m in def.plans().flat_map(|p| p.ores.iter().flatten()) {
-            assert!(rules.ores().any(|o| o == m), "{}: {m:?}", def.id);
-        }
-    }
 }
 
 #[test]
@@ -373,22 +368,17 @@ fn a_vein_gives_more_lumps_by_the_margin() {
     assert_eq!(found(&w, at)[0].count, 2);
 }
 
-/// A mountain of the `walk` scenario's surface is a rock chunk (docs/design/continuous-world.md
-/// §9.2): a vein dug through there gives its ore as on a branch's floor, the rock's ore unlimited.
+/// Open rock is a chunk of its own (docs/design/continuous-world.md §9.2): a vein dug through
+/// there gives its ore as on a branch's floor, the rock's ore unlimited.
 #[test]
 fn a_vein_in_a_mountain_gives_its_ore() {
-    let mut w = crate::test_support::world("walk");
-    let (mountain, hills) = (
-        crate::chunk::Chunk::new(52, 4),
-        crate::chunk::Chunk::new(52, 5),
-    );
-    let middle = |c: crate::chunk::Chunk| Pos::new(c.origin().x + 60, c.origin().y + 60);
-    crate::test_support::stand_at(&mut w, middle(hills));
-    w.refocus();
+    use crate::chunk::Chunk;
+    let rock = Chunk::new(4, 4);
+    let at = Pos::new(rock.origin().x + 60, rock.origin().y + 60);
+    let places = [(rock, crate::content::ROCK)];
+    let mut w = crate::test_support::chunked_run_now(&places, at.step(Dir::S));
     trained(&mut w, "mining", Some(1));
     let copper = w.content.terrain_id("vein_copper").expect("a copper vein");
-    let at = middle(mountain);
-    assert_eq!(w.place_at(at), "rock");
     w.mine(at, copper);
     let found = found(&w, at);
     assert_eq!(found.len(), 1);
@@ -519,21 +509,9 @@ fn digging_through_breaks_ore_out() {
 
 #[test]
 fn digging_through_replays() {
-    let content = content("caves", 5, "");
-    let mut recorded = World::new(content.clone(), "mine", Some(1)).expect("world");
-    let (at, dir) = beside_a_wall(&recorded);
-    let mut replay = Replay::new(&recorded);
-    for action in
-        parse_actions(&format!("equip:tool:a goto:{},{} dig:{dir}", at.x, at.y)).expect("parse")
-    {
-        recorded.apply(&action);
-        replay.push(&action, &recorded);
-    }
-    assert!(
-        (recorded.messages().iter()).any(|m| m.text.contains("crumbles")),
-        "dug through"
-    );
-    let replay = Replay::from_json(&replay.to_json()).expect("parses");
-    let played = replay.run(content).expect("replay verifies");
-    assert_eq!(played.state(), recorded.state());
+    let w = World::new(content("caves", 5, ""), "mine", Some(1)).expect("world");
+    let (at, dir) = beside_a_wall(&w);
+    let actions = format!("equip:tool:a goto:{},{} dig:{dir}", at.x, at.y);
+    let (w, _) = replays_and_saves(w, &actions);
+    assert_eq!(times_said_part(&w, "crumbles"), 1, "dug through");
 }

@@ -5,16 +5,14 @@
 //! unidentified magic's too, unnamed, Enchanting's mark, a rare material now and then from a
 //! deep rare).
 
-use crate::action::{Meal, parse_actions};
+use crate::action::Meal;
 use crate::alignment::Score;
 use crate::content::Rarity;
 use crate::object::Stack;
-use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
-    CONTENT as FIXTURE, Scene, carried, gives, magic_item, object, pack_names, plain_marks,
-    refuses, scene, texts, times_said,
+    CONTENT as FIXTURE, Scene, carried, gives, gives_stack, magic_item, object, pack_names,
+    plain_marks, refuses, replays_and_saves, run, scene, skill_marks, texts, times_said, trained,
 };
 use crate::world::crafting::rigged::{bare, natural_for, rig_naturals};
 use crate::world::*;
@@ -41,10 +39,6 @@ fn world(seed: u64) -> World {
     w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     w.player_mut().rare_mut().alignment = Some(Score::new(0));
     w
-}
-
-fn enchanting(w: &World) -> SkillId {
-    w.content.skill_id("enchanting").expect("enchanting")
 }
 
 fn eat(w: &mut World, at: usize) {
@@ -118,10 +112,13 @@ fn a_crystal_is_consumed_from_the_floor_too() {
 fn the_step_toward_evil_diminishes_for_the_wicked() {
     let mut w = world(2);
     gives(&mut w, "crystal_black", 1);
-    w.player_mut().rare_mut().alignment = Some(Score::new(-900));
+    let wicked = Score::new(-900);
+    w.player_mut().rare_mut().alignment = Some(wicked);
     eat(&mut w, 0);
-    let after = w.state.player().rare().alignment.expect("score").value();
-    assert!((-920..-900).contains(&after), "{after}");
+    let step = w.content.alignment().shift.consume_crystal;
+    let after = w.state.player().rare().alignment.expect("a score");
+    // A tenth of the scale is left to go, so a tenth of the step.
+    assert_eq!(after.value(), -900 + step / 10);
 }
 
 #[test]
@@ -156,53 +153,25 @@ fn the_rare_materials_are_no_crystals_and_are_not_consumed() {
 #[test]
 fn eating_a_crystal_replays() {
     // As the scenario starts: two blue crystals lie east of the player.
-    let mut w = place().seed(5).world();
-    let mut replay = Replay::new(&w);
-    let start = w.state.player().inventory.len();
-    for action in parse_actions("move:E pickup").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let at = (w.state.player().inventory.iter())
-        .position(|s| s.object == object(&w, "crystal_blue"))
+    let w = place().seed(5).world();
+    let mut picked = w.clone();
+    run(&mut picked, "move:E pickup");
+    assert_eq!(carried(&picked, "crystal_blue"), 2);
+    let blue = object(&w, "crystal_blue");
+    let at = (picked.state.player().inventory.iter())
+        .position(|s| s.object == blue)
         .expect("picked up");
-    assert_eq!(carried(&w, "crystal_blue"), 2, "{start}");
-    let text = crate::action::position_text(at);
-    for action in parse_actions(&format!("eat:{text} wait eat:{text}")).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let at = crate::action::position_text(at);
+    let (w, _) = replays_and_saves(w, &format!("move:E pickup eat:{at} wait eat:{at}"));
     assert_eq!(carried(&w, "crystal_blue"), 0, "{:?}", texts(&w));
-    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
 }
 
-/// Salvages what `make` makes with fate `seed`, Enchanting at `skill`, and `rig` rigging the
-/// draws it makes (handed the stack): the world after, done.
-fn salvage(
-    seed: u64,
-    skill: Option<u16>,
-    make: impl Fn(&World) -> Stack,
-    rig: impl FnOnce(&mut World, &Stack),
-) -> World {
-    let mut w = world(seed);
-    let content = w.content.clone();
-    plain_marks(&mut w);
-    if let Some(value) = skill {
-        let s = enchanting(&w);
-        let mut all: Vec<(SkillId, Trained)> = w.state.player().skills.iter().collect();
-        all.push((
-            s,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-        w.edit_player().skills = all.into_iter().collect();
-    }
+/// Salvages what `make` makes, untrained, `rig` rigging the draws it makes (handed the stack):
+/// the world after, done.
+fn salvage(make: impl Fn(&World) -> Stack, rig: impl FnOnce(&mut World, &Stack)) -> World {
+    let mut w = world(0);
     let stack = make(&w);
-    w.edit_player().inventory.push(stack.clone(), &content);
+    gives_stack(&mut w, stack.clone());
     rig(&mut w, &stack);
     w.apply(&Action::Salvage { item: 0 });
     w
@@ -231,8 +200,6 @@ fn rig_affixes<const N: usize>(w: &mut World, stack: &Stack, margins: [i32; N]) 
 fn salvage_flaming_bear(known: bool, margins: [i32; 2]) -> World {
     let affixes = [("flaming", 2), ("of_the_bear", 1)];
     salvage(
-        0,
-        None,
         |w| magic_item(w, "long_sword", (Rarity::Magic, 5), &affixes, known),
         |w, s| rig_affixes(w, s, margins),
     )
@@ -265,7 +232,7 @@ fn a_magic_stack_is_salvaged_whole_for_one_crystal() {
         arrows.count = 20;
         arrows
     };
-    let w = salvage(0, None, arrows, |w, s| rig_affixes(w, s, [0]));
+    let w = salvage(arrows, |w, s| rig_affixes(w, s, [0]));
     assert_eq!(carried(&w, "arrow"), 0, "{:?}", texts(&w));
     assert_eq!(carried(&w, "crystal_red"), 1, "{:?}", texts(&w));
 }
@@ -328,14 +295,19 @@ fn unidentified_magic_lost_goes_out_unnamed() {
 
 #[test]
 fn a_salvage_with_affix_checks_marks_the_trained_enchanter() {
-    let w = salvage(
-        9,
-        Some(10),
-        |w| magic_item(w, "long_sword", (Rarity::Magic, 5), &[("flaming", 2)], true),
-        |_, _| {},
+    let mut w = world(9);
+    plain_marks(&mut w);
+    trained(&mut w, "enchanting", Some(10));
+    let sword = magic_item(
+        &w,
+        "long_sword",
+        (Rarity::Magic, 5),
+        &[("flaming", 2)],
+        true,
     );
-    let s = enchanting(&w);
-    assert!(w.state.player().skills.get(s).map(|t| t.marks) > Some(0));
+    gives_stack(&mut w, sword);
+    w.apply(&Action::Salvage { item: 0 });
+    assert!(skill_marks(&w, "enchanting") > Some(0));
 }
 
 /// A Rare long sword of item level `level`, salvaged untrained, its rare material's chance
@@ -343,8 +315,6 @@ fn a_salvage_with_affix_checks_marks_the_trained_enchanter() {
 fn salvage_rare(level: u8, comes: bool) -> World {
     let affixes = [("flaming", 2), ("of_the_bear", 1)];
     salvage(
-        0,
-        None,
         |w| magic_item(w, "long_sword", (Rarity::Rare, level), &affixes, true),
         |w, _| {
             let rare = w.content.crystals().rare.clone();
@@ -365,9 +335,7 @@ fn rare_left(w: &World) -> u32 {
 
 #[test]
 fn a_rare_of_the_salvage_level_leaves_a_rare_material_when_its_chance_comes_up() {
-    let level = FIXTURE.crystals().rare.salvage_level;
-    assert_eq!(level, 20);
-    let w = salvage_rare(level, true);
+    let w = salvage_rare(FIXTURE.crystals().rare.salvage_level, true);
     let first = FIXTURE.crystals().rare.materials[0];
     assert_eq!(carried(&w, &FIXTURE.object(first).id), 1);
     assert_eq!(rare_left(&w), 1);
@@ -375,12 +343,12 @@ fn a_rare_of_the_salvage_level_leaves_a_rare_material_when_its_chance_comes_up()
 
 #[test]
 fn a_rare_whose_chance_fails_leaves_no_rare_material() {
-    let w = salvage_rare(20, false);
+    let w = salvage_rare(FIXTURE.crystals().rare.salvage_level, false);
     assert_eq!(rare_left(&w), 0);
 }
 
 #[test]
 fn below_the_salvage_level_a_rare_never_leaves_a_rare_material() {
-    let w = salvage_rare(19, true);
+    let w = salvage_rare(FIXTURE.crystals().rare.salvage_level - 1, true);
     assert_eq!(rare_left(&w), 0);
 }

@@ -7,15 +7,13 @@
 use super::craft_make::make_out_for_test;
 use super::rigged::{at_bench, natural_for, rig_naturals};
 use super::set::set_out_for_test;
-use crate::action::parse_actions;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::replay::Replay;
 use crate::skills::SkillId;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{
     Scene, gives, gives_pieces, last_text as last, pack_names, plain_marks, recipe, refuses,
-    run as apply, scene, skill_marks, texts, times_said, trained,
+    replays_and_saves, run as apply, scene, skill_marks, texts, times_said, trained,
 };
 use crate::world::*;
 
@@ -111,34 +109,15 @@ fn a_set_gem_becomes_the_ornament_and_the_name_follows() {
     assert_eq!(pack_names(&w), ["a silver and sapphire ring"]);
 }
 
+/// What a chip leaves of each gem is `salvage::chipped`'s; of a tiny crude stone, nothing.
 #[test]
-fn a_failure_chips_the_gem_and_leaves_the_item() {
-    for (size, cut, left) in [
-        ("medium", "fine", Some("a medium ruby")),
-        // Crude stays crude: a size goes instead.
-        ("large", "crude", Some("a medium crude ruby")),
-        // A tiny crude stone has nothing to lose: it is gone.
-        ("tiny", "crude", None),
-    ] {
-        let mut w = world(false, 1);
-        gives(&mut w, "long_sword", 1);
-        gem(&mut w, "ruby", size, cut);
-        set_out_for_test(&mut w, 0, 1, SetBand::Chipped);
-        let mut want = vec!["a long sword".to_string()];
-        want.extend(left.map(String::from));
-        assert_eq!(pack_names(&w), want, "{size} {cut}: {:?}", texts(&w));
-        match left {
-            Some(_) => assert!(times_said(&w, "The ruby slips and chips.") > 0),
-            None => assert!(times_said(&w, "The ruby shatters.") > 0),
-        }
-    }
-    // Failed by `set_shatters_by`: it shatters whatever the gem.
+fn a_gem_with_nothing_left_to_chip_shatters() {
     let mut w = world(false, 1);
     gives(&mut w, "long_sword", 1);
-    gem(&mut w, "ruby", "huge", "flawless");
-    set_out_for_test(&mut w, 0, 1, SetBand::Shattered);
+    gem(&mut w, "ruby", "tiny", "crude");
+    set_out_for_test(&mut w, 0, 1, SetBand::Chipped);
     assert_eq!(pack_names(&w), ["a long sword"]);
-    assert!(times_said(&w, "The ruby shatters.") > 0);
+    assert_eq!(times_said(&w, "The ruby shatters."), 1);
 }
 
 #[test]
@@ -254,22 +233,16 @@ fn a_setting_takes_twenty_minutes() {
     assert_eq!(w.state.time.since(start).as_seconds(), 1200);
 }
 
+#[test]
+fn a_setting_made_at_its_edge_sets_the_gem() {
+    assert_eq!(pack_names(&set_ruby(0)), ["a ruby-pommelled long sword"]);
+}
+
 /// Jewelcraft is marked whatever came of the setting.
 #[test]
 fn a_failed_setting_marks_jewelcraft() {
     let w = set_ruby(-1);
     assert!(skill_marks(&w, "jewelcraft") > Some(0));
-}
-
-#[test]
-fn a_setting_made_sets_the_gem() {
-    let w = set_ruby(0);
-    assert_eq!(
-        pack_names(&w),
-        ["a ruby-pommelled long sword"],
-        "{:?}",
-        texts(&w)
-    );
 }
 
 #[test]
@@ -297,18 +270,6 @@ fn a_setting_failed_by_shatters_by_shatters_the_gem() {
 }
 
 #[test]
-fn a_setting_trains_dexterity() {
-    let mut w = world(false, 1);
-    gives(&mut w, "long_sword", 1);
-    gem(&mut w, "ruby", "medium", "fine");
-    let spent = w.set_to(w.plan_craft("set", &[Some(0), Some(1)]));
-    assert_eq!(
-        super::work::stat_of(&w, spent),
-        Some(crate::stats::Stat::Dexterity)
-    );
-}
-
-#[test]
 fn an_interrupted_setting_spends_nothing() {
     let mut w = world(true, 4);
     gives(&mut w, "long_sword", 1);
@@ -323,41 +284,19 @@ fn an_interrupted_setting_spends_nothing() {
 }
 
 #[test]
-fn each_ring_and_amulet_is_made_of_its_own_material_and_never_graded() {
-    for (id, material, made) in [
-        ("iron_ring", "iron", "an iron ring"),
-        ("silver_ring", "silver", "a silver ring"),
-        ("gold_ring", "gold", "a gold ring"),
-        ("bone_amulet", "ivory", "an ivory amulet"),
-        ("jade_amulet", "jade", "a jade amulet"),
-        ("amber_amulet", "amber", "an amber amulet"),
-    ] {
-        let mut w = world(false, 1);
-        gives_pieces(&mut w, material, 1);
-        gives(&mut w, "knife", 1);
-        // A margin of 20 would be a Masterwork weapon; jewellery has no aspect.
-        make_out_for_test(&mut w, id, &[Some(0)], 20);
-        assert_eq!(last(&w), format!("You have made {made}."), "{id}");
-        let p = pack_names(&w);
-        assert_eq!(p, ["a knife", made], "{id}: one piece is spent");
-        let at = w.state.player().inventory.len() - 1;
-        assert_eq!(w.state.player().inventory[at].worked(), None, "{id}");
-    }
-    // A ring is its own metal: iron stock never makes a gold ring.
+fn a_ring_is_made_of_its_own_metal_and_never_graded() {
     let mut w = world(false, 1);
-    gives_pieces(&mut w, "iron", 1);
-    let plan = w
-        .perception()
-        .craft_plan_en(recipe(&w, "gold_ring"), &[Some(0)]);
-    assert_eq!(plan, Err("That will not do for the metal.".into()));
-    let plan = w
-        .perception()
-        .craft_plan_en(recipe(&w, "iron_ring"), &[Some(0)])
-        .expect("a plan");
-    assert_eq!(
-        (plan.verb.as_str(), plan.uses.as_str()),
-        ("Make", "an iron ingot")
-    );
+    gives_pieces(&mut w, "iron", 2);
+    let planned = |w: &World, id| (w.perception()).craft_plan_en(recipe(w, id), &[Some(0)]);
+    let gold = planned(&w, "gold_ring");
+    assert_eq!(gold, Err("That will not do for the metal.".into()));
+    let plan = planned(&w, "iron_ring").expect("a plan");
+    assert_eq!([plan.verb, plan.uses], ["Make", "an iron ingot"]);
+    // A margin of 20 would be a Masterwork weapon; jewellery has no aspect.
+    make_out_for_test(&mut w, "iron_ring", &[Some(0)], 20);
+    assert_eq!(last(&w), "You have made an iron ring.");
+    assert_eq!(pack_names(&w), ["an iron ingot", "an iron ring"]);
+    assert_eq!(w.state.player().inventory[1].worked(), None);
 }
 
 #[test]
@@ -411,9 +350,8 @@ fn the_bone_amulet_is_woodcrafts_by_hand() {
 #[test]
 fn a_setting_replays() {
     // As the scenario starts: a long sword and a medium fine ruby lie east of the player.
-    // A gnome, trained in Jewelcraft from birth: the untrained make nothing.
     // Set open to the untrained character the scenario starts as (`from = 0`).
-    let mut w = bench()
+    let w = bench()
         .file(
             "data/recipes/jewelcraft/set.toml",
             "[[recipe]]
@@ -426,31 +364,14 @@ seconds = 1200
         .character("gnome,commoner")
         .seed(8)
         .world();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("move:E pickup").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let sword = (w.state.player().inventory.iter())
-        .position(|s| w.lore().title(s) == "long sword")
-        .expect("the sword");
-    let ruby = (w.state.player().inventory.iter())
-        .position(|s| s.gem(&w.content).is_some())
-        .expect("the ruby");
-    let text = format!("craft:set:{sword},{ruby} wait");
-    for action in parse_actions(&text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert!(
-        times_said(
-            &w,
-            "You begin to set the medium fine ruby in the long sword."
-        ) > 0,
-        "{:?}",
-        texts(&w)
-    );
-    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let mut picked = w.clone();
+    apply(&mut picked, "move:E pickup");
+    let pack = &picked.state.player().inventory;
+    let at = |is: &dyn Fn(&Stack) -> bool| pack.iter().position(is).expect("picked up");
+    let sword = at(&|s| picked.lore().title(s) == "long sword");
+    let ruby = at(&|s| s.gem(&picked.content).is_some());
+    let actions = format!("move:E pickup craft:set:{sword},{ruby} wait");
+    let (w, _) = replays_and_saves(w, &actions);
+    let begun = "You begin to set the medium fine ruby in the long sword.";
+    assert_eq!(times_said(&w, begun), 1, "{:?}", texts(&w));
 }

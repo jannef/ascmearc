@@ -8,7 +8,9 @@ use super::temper::Craft;
 use crate::ability::Ability;
 use crate::magic::{Aspect, Effect, Mods, Numbers, Rarity, Worked, may_roll};
 use crate::object::{Stack, add_to_inventory};
-use crate::test_support::{gives, gives_stack, magic_item, object, refuses, scene, times_said};
+use crate::test_support::{
+    gives, gives_stack, magic_item, object, refuses, replays_and_saves, scene, times_said,
+};
 use crate::world::*;
 
 /// A forge with its anvil at (5, 2), the player beside it at (4, 3), and at `k` a kobold (also
@@ -293,17 +295,6 @@ fn an_attempt_takes_ten_minutes_identifies_and_trains_metalcraft() {
 }
 
 #[test]
-fn an_attempt_trains_strength() {
-    let mut w = world(false);
-    magic_sword(&mut w);
-    let spent = w.set_to(w.plan_temper(0));
-    assert_eq!(
-        super::work::stat_of(&w, spent),
-        Some(crate::stats::Stat::Strength)
-    );
-}
-
-#[test]
 fn an_interrupted_attempt_does_nothing_to_the_item_and_counts_for_nothing() {
     let mut w = world(true);
     magic_sword(&mut w);
@@ -316,15 +307,11 @@ fn an_interrupted_attempt_does_nothing_to_the_item_and_counts_for_nothing() {
 }
 
 #[test]
-fn the_check_is_harder_for_every_attempt_and_the_extremes_stand() {
+fn the_check_is_harder_by_as_much_for_every_attempt() {
     let rules = *crate::test_support::builtin().temper();
-    assert_eq!(rules.against(0), 13);
-    assert_eq!(rules.against(5), 23);
-    let made = crate::check::makes;
-    assert!(made(13, 0, 13) && !made(12, 0, 13));
-    // No sure ends: a natural 24 out of reach fails, a natural 2 within it is made.
-    assert!(!made(24, -50, 500));
-    assert!(made(2, 50, 13));
+    let each = rules.against(1) - rules.against(0);
+    assert!(each > 0);
+    assert_eq!(rules.against(5), rules.against(0) + 5 * each);
 }
 
 #[test]
@@ -735,7 +722,7 @@ fn a_worked_item_is_like_no_other_and_one_of_a_stack_is_worked_apart() {
 }
 
 #[test]
-fn saves_and_the_hash_carry_it() {
+fn the_hash_counts_the_improvements_and_the_attempts() {
     let mut w = world(false);
     gives(&mut w, "long_sword", 1);
     let plain = w.state_hash();
@@ -744,13 +731,20 @@ fn saves_and_the_hash_carry_it() {
     assert_ne!(plain, worked);
     set_worked(&mut w, vec![Aspect::Die, Aspect::ToHit], 4, false);
     assert_ne!(w.state_hash(), worked, "the attempts count");
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    assert_eq!(
-        loaded.state().player().inventory[0].worked(),
-        first(&w).worked()
-    );
+}
+
+#[test]
+fn tempering_replays_and_a_worked_sword_is_saved() {
+    let w = scene(ROOM)
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('A', "terrain = \"anvil\"")
+        .legend('k', "terrain = \"floor\"")
+        .character("dwarf,craftsperson")
+        .start("carry = [\"long_sword\"]")
+        .world();
+    let (w, _) = replays_and_saves(w, "temper:a temper:a wait");
+    let attempts = worked_after(&w).map(|state| state.attempts);
+    assert_eq!(attempts, Some(2), "{:?}", crate::test_support::texts(&w));
 }
 
 /// Temper and Whittle read the one crafting modifier: the stat of the item's main

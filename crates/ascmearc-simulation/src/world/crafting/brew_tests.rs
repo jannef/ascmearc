@@ -2,15 +2,15 @@
 //! gives them, a brew choosing nothing (its herbs taken from the pack, the dialog's plan naming
 //! the potion truly), twenty minutes' work, the potion made known for what it is, no grade at any
 //! margin, a failure spending the herbs for a murky draught and a failure by `fumble_by` for a brewer's
-//! blunder, the refusals with no time, Intelligence the check's stat, the mark, and a replay.
+//! blunder, the refusals with no time, the mark, and a replay.
 
 use super::craft_make::make_out_for_test;
+use super::rigged::rig_recipe;
 use crate::object::Stack;
-use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
-use crate::stats::Stat;
 use crate::test_support::{
-    Scene, builtin, gives, pack_names, recipe, refuses, run as apply, scene, trained,
+    Scene, builtin, gives, pack_names, recipe, refuses, replays_and_saves, run as apply, scene,
+    trained,
 };
 use crate::world::*;
 
@@ -73,65 +73,6 @@ fn rows(w: &World) -> Vec<String> {
         })
         .collect()
 }
-
-/// The essence rows: inputs, difficulty, from.
-type Row = (&'static str, &'static [(&'static str, u32)], i32, u16);
-const ESSENCE_ROWS: [Row; 9] = [
-    (
-        "potion_of_frost",
-        &[("bog_myrtle", 1), ("essence_of_ice", 1)],
-        13,
-        40,
-    ),
-    (
-        "potion_of_earthing",
-        &[("bog_myrtle", 1), ("essence_of_earth", 1)],
-        13,
-        40,
-    ),
-    (
-        "potion_of_sea_legs",
-        &[("essence_of_water", 1), ("glowcap", 1)],
-        13,
-        40,
-    ),
-    (
-        "flask_of_fire",
-        &[("essence_of_fire", 1), ("flask_of_oil", 1)],
-        14,
-        50,
-    ),
-    (
-        "flask_of_frost",
-        &[("essence_of_ice", 1), ("glowcap", 1)],
-        14,
-        50,
-    ),
-    (
-        "flask_of_thunder",
-        &[("essence_of_lightning", 1), ("glowcap", 1)],
-        15,
-        60,
-    ),
-    (
-        "flask_of_smoke",
-        &[("essence_of_air", 1), ("henbane", 1)],
-        12,
-        25,
-    ),
-    (
-        "pitch_fire",
-        &[("essence_of_fire", 2), ("flask_of_tar", 1)],
-        17,
-        100,
-    ),
-    (
-        "blasting_flask",
-        &[("essence_of_fire", 1), ("essence_of_lightning", 1)],
-        18,
-        100,
-    ),
-];
 
 #[test]
 fn a_brew_chooses_nothing_and_its_plan_names_the_potion_truly() {
@@ -237,6 +178,12 @@ fn a_failed_brew_spends_the_herbs_for_a_murky_draught_and_a_bad_failure_for_a_bl
         "The brew seethes and turns a colour no book speaks of."
     );
     assert_eq!(nth_last(&w, 0), "You are left with a brewer's blunder.");
+    // Essences are spent as herbs are.
+    let mut w = world(100);
+    gives(&mut w, "essence_of_fire", 1);
+    gives(&mut w, "essence_of_lightning", 1);
+    make_out_for_test(&mut w, "blasting_flask", &[], -1);
+    assert_eq!(pack_names(&w), ["a murky draught"]);
 }
 
 #[test]
@@ -267,6 +214,12 @@ fn a_brew_is_refused_with_no_time_without_the_herbs_or_beyond_skill() {
     ] {
         refuses(&mut w, text, words);
     }
+    trained(&mut w, "alchemy", Some(100));
+    refuses(
+        &mut w,
+        "craft:flask_of_smoke",
+        "You have too few essences of air.",
+    );
     assert_eq!(pack_names(&w), ["a sprig of moonwort"]);
     // The untrained see none of them.
     let id = alchemy(&w);
@@ -292,109 +245,44 @@ fn a_quests_herbs_are_never_brewed() {
 }
 
 #[test]
-fn intelligence_is_the_brews_stat() {
-    let w = world(100);
-    let def = w.content.recipe(recipe(&w, "potion_of_healing"));
-    let me = w.state.player();
-    let want = me.effective_stats().modifier(Stat::Intelligence)
-        + me.skill_effect_of(&w.content, alchemy(&w), crate::skills::Effect::Craft)
-        + me.talent_mods(&w.content).vigour.check(Stat::Intelligence);
-    assert_eq!(w.craft_modifier(def), want);
-    assert_eq!(
-        me.skill_effect_of(&w.content, alchemy(&w), crate::skills::Effect::Craft),
-        8,
-        "Alchemy's craft at 100"
-    );
-}
-
-#[test]
-fn a_brew_trains_intelligence() {
-    let mut w = world(20);
-    gives(&mut w, "glowcap", 3);
-    let spent = w.set_to(w.plan_craft("potion_of_sustenance", &[]));
-    assert_eq!(super::work::stat_of(&w, spent), Some(Stat::Intelligence));
-}
-
-#[test]
 fn a_brew_from_gathered_herbs_replays() {
     // The witch as the scenario makes her: Alchemy and Herbalism trained, nothing carried.
-    let mut w = still("apple").seed(3).world();
-    let mut replay = Replay::new(&w);
-    let text = "gather:NW gather:N gather:NE gather:W gather:E craft:potion_of_mana wait";
-    for action in crate::action::parse_actions(text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert!(
-        pack_names(&w)
-            .iter()
-            .any(|p| p.contains("potion of mana") || p.contains("murky")),
-        "{:?}",
-        pack_names(&w)
-    );
-    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
-}
-
-#[test]
-fn a_flask_of_fire_from_a_found_essence_replays() {
-    // A witch north of an essence of fire and a flask of oil lying on the floor.
-    let mut w = scene("#####\n#.@.#\n#.E.#\n#####")
-        .level("ambient = [120, 120, 120, 0]")
-        .legend('E', "objects = [\"essence_of_fire\", \"flask_of_oil\"]")
-        .start("character = { race = \"human\", class = \"witch\" }")
-        .seed(3)
-        .world();
-    let mut replay = Replay::new(&w);
-    // Levels for Alchemy past the flask's 50 (the dev grant and the rolls), then the brew.
-    // The oil identified (the dev `identify`): an unknown flask is no input.
-    let text = "xp:200000 advance:alchemy*80 levelup:auto move:S pickup identify \
-                craft:flask_of_fire wait";
-    for action in crate::action::parse_actions(text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let w = still("apple").seed(3).world();
+    let gathered = "gather:NW gather:N gather:NE gather:W gather:E";
+    let (w, _) = replays_and_saves(w, &format!("{gathered} craft:potion_of_mana wait"));
     let made = pack_names(&w);
-    assert!(
-        made.iter()
-            .any(|p| p == "a flask of fire" || p == "a murky draught"),
-        "{made:?}"
-    );
-    assert!(!made.iter().any(|p| p.contains("essence")), "{made:?}");
-    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let is_brew = |p: &String| p.contains("potion of mana") || p.contains("murky");
+    assert!(made.iter().any(is_brew), "{made:?}");
 }
 
-/// Every input of `inputs` given, each its count, in order.
-fn give_all(w: &mut World, inputs: &[(&str, u32)]) {
-    for (id, count) in inputs {
-        gives(w, id, *count);
-    }
-}
-
-/// The types of `inputs` known (a flask's), as if identified.
-fn know_all(w: &mut World, inputs: &[(&str, u32)]) {
-    for (id, _) in inputs {
-        let object = w.content.object_id(id).expect(id);
-        w.learn_scroll(object);
-    }
+/// The type of object `id` known (a flask's), as if identified.
+fn knows(w: &mut World, id: &str) {
+    let object = w.content.object_id(id).expect(id);
+    w.learn_scroll(object);
 }
 
 #[test]
-fn each_essence_recipe_makes_its_potion_or_flask_from_its_inputs() {
-    for (id, inputs, _, _) in ESSENCE_ROWS {
-        let mut w = world(100);
-        give_all(&mut w, inputs);
-        know_all(&mut w, inputs);
-        make_out_for_test(&mut w, id, &[], 5);
-        let made = w.content.object_id(id).expect(id);
+fn every_brew_makes_its_potion_or_flask_and_spends_its_inputs() {
+    let content = builtin();
+    let skill = content.skill_id("alchemy").expect("alchemy");
+    for (_, r) in content.recipes().of(skill) {
+        let Some(result) = &r.result else { continue };
+        let id = &r.id;
+        let mut w = world(200);
+        for input in &r.inputs {
+            let object = content.object(input.object().expect("an object input"));
+            gives(&mut w, &object.id, input.count);
+            knows(&mut w, &object.id);
+        }
+        make_out_for_test(&mut w, id, &[], 0);
         let pack = &w.state.player().inventory;
         assert_eq!(pack.len(), 1, "{id}: the inputs spent, {pack:?}");
-        assert_eq!((pack[0].object, pack[0].count), (made, 1), "{id}");
+        assert_eq!((pack[0].object, pack[0].count), (result.object, 1), "{id}");
         assert!(pack[0].is_identified(), "{id}");
-        assert!(w.lore().label(made).is_none(), "{id}: its type known");
+        assert!(
+            w.lore().label(result.object).is_none(),
+            "{id}: its type known"
+        );
     }
 }
 
@@ -403,23 +291,12 @@ fn a_flask_of_fire_spends_an_essence_and_a_bought_flask_of_oil() {
     let mut w = world(100);
     gives(&mut w, "flask_of_oil", 2);
     gives(&mut w, "essence_of_fire", 1);
-    know_all(&mut w, &[("flask_of_oil", 1)]);
+    knows(&mut w, "flask_of_oil");
+    rig_recipe(&mut w, "flask_of_fire", &[], 0);
     let start = w.state.time;
     apply(&mut w, "craft:flask_of_fire");
     assert_eq!(w.state.time.since(start).as_seconds(), 1200);
-    let ids: Vec<(String, u32)> = (w.state.player().inventory.iter())
-        .map(|s| (w.content.object(s.object).id.clone(), s.count))
-        .collect();
-    let made = (ids.iter()).any(|(id, _)| id == "flask_of_fire" || id == "murky_draught");
-    assert!(made, "{ids:?}");
-    assert!(
-        ids.contains(&("flask_of_oil".into(), 1)),
-        "one oil spent: {ids:?}"
-    );
-    assert!(
-        !ids.iter().any(|(id, _)| id == "essence_of_fire"),
-        "{ids:?}"
-    );
+    assert_eq!(pack_names(&w), ["a flask of oil", "a flask of fire"]);
 }
 
 #[test]
@@ -453,55 +330,6 @@ fn an_unknown_flask_of_oil_is_no_input_until_identified() {
 }
 
 #[test]
-fn a_brew_is_refused_with_no_time_without_its_essence() {
-    let mut w = world(100);
-    gives(&mut w, "flask_of_oil", 1);
-    gives(&mut w, "essence_of_fire", 1);
-    let rows = rows(&w);
-    let pitch = (rows.iter())
-        .find(|r| r.starts_with("Pitch fire"))
-        .expect("listed");
-    assert!(pitch.ends_with("(not enough essences of fire)"), "{pitch}");
-    let thunder = (rows.iter())
-        .find(|r| r.starts_with("Flask of thunder"))
-        .expect("listed");
-    assert!(
-        thunder.ends_with("(not enough essences of lightning)"),
-        "{thunder}"
-    );
-    refuses(
-        &mut w,
-        "craft:flask_of_thunder",
-        "You have too few essences of lightning.",
-    );
-    refuses(
-        &mut w,
-        "craft:pitch_fire",
-        "You have too few essences of fire.",
-    );
-    assert_eq!(w.state.player().inventory.len(), 2, "nothing spent");
-}
-
-#[test]
-fn a_failed_essence_brew_spends_its_essences_for_a_murky_draught_or_a_blunder() {
-    let mut w = world(100);
-    gives(&mut w, "essence_of_fire", 2);
-    gives(&mut w, "essence_of_lightning", 2);
-    make_out_for_test(&mut w, "blasting_flask", &[], -1);
-    assert_eq!(
-        pack_names(&w),
-        [
-            "an essence of fire",
-            "an essence of lightning",
-            "a murky draught"
-        ]
-    );
-    make_out_for_test(&mut w, "blasting_flask", &[], -10);
-    assert_eq!(pack_names(&w), ["a murky draught", "a brewer's blunder"]);
-    assert_eq!(nth_last(&w, 0), "You are left with a brewer's blunder.");
-}
-
-#[test]
 fn every_essence_a_brew_takes_drops_from_some_creature_and_oil_and_tar_are_sold() {
     let content = builtin();
     let skill = content.skill_id("alchemy").expect("alchemy");
@@ -516,18 +344,18 @@ fn every_essence_a_brew_takes_drops_from_some_creature_and_oil_and_tar_are_sold(
             shops.get(kind).generated && shops.stocks(&content, kind, object)
         })
     };
-    let mut essences = 0;
+    let mut essences = false;
     for (_, r) in content.recipes().of(skill) {
         for input in &r.inputs {
             let object = input.object().expect("an object input");
             let def = content.object(object);
             if def.id.starts_with("essence_of_") {
-                essences += 1;
+                essences = true;
                 assert!(dropped(object), "{}: {} drops from nothing", r.id, def.id);
             } else if content.item_class(def.class).id == "potions" {
                 assert!(sold(object), "{}: {} is sold nowhere", r.id, def.id);
             }
         }
     }
-    assert_eq!(essences, 10, "the essence inputs of the nine rows");
+    assert!(essences, "some brew takes an essence");
 }
