@@ -201,13 +201,55 @@ fn snow_laid(cell: vec2<i32>, at: vec2<f32>, lit: bool, tall: f32, waver: f32) -
         let corner = vec2(k & 1, k >> 1);
         let c = cell + vec2<i32>(low) + corner;
         let d = draw_cell(c);
-        let depth = cell_snow(d).r;
-        if depth > 0u && ((light_flags(c + vec2(LIGHT_MARGIN)) & LIT) != 0u) == lit {
+        if cell_snowy(d) && ((light_flags(c + vec2(LIGHT_MARGIN)) & LIT) != 0u) == lit {
             let w = mix(1.0 - share, share, vec2<f32>(corner));
-            laid += w.x * w.y * vec3(f32(depth) * 0.2, cell_trodden(d), 1.0);
+            laid += w.x * w.y * vec3(f32(cell_snow(d).r) * 0.2, cell_trodden(d), 1.0);
         }
     }
     return laid.xy / laid.z;
+}
+
+// A stain (`cell_stain`) of `share` over `under`, mixed as their sRGB colours nearly would.
+fn stained(under: vec3<f32>, stain: vec4<f32>) -> vec3<f32> {
+    let c = mix(sqrt(under), sqrt(stain.rgb), stain.a);
+    return c * c;
+}
+
+// The blood and char at `at` of `cell` (0 to 1 each way), which has some: a blot that ends within
+// its cell, ragged by `bite` (0 to 1), and runs on into a stained neighbour, over whose side its
+// colour and amount blend as the snow's do (`snow_laid`), in sight with those in sight alone.
+const STAIN_SOFT: f32 = 0.3;
+const STAIN_BITE: f32 = 0.35;
+fn stain_laid(cell: vec2<i32>, at: vec2<f32>, bite: f32) -> vec4<f32> {
+    let lit = light_flags(cell + vec2(LIGHT_MARGIN)) & LIT;
+    let side = select(vec2(-1), vec2(1), at > vec2(0.5));
+    // How near its side each way: 0 in the cell's middle, 1 on its edge.
+    let near = abs(at - 0.5) * 2.0;
+    let share = 0.5 * smoothstep(vec2(0.0), vec2(1.0), near);
+    var laid = vec4(0.0);
+    var weight = 0.0;
+    // How near the sides that no stain lies past, and the corner.
+    var bare = vec2(0.0);
+    var corner = 0.0;
+    for (var k = 0; k < 4; k++) {
+        let off = vec2(k & 1, k >> 1);
+        let c = cell + side * off;
+        let d = draw_cell(c);
+        if !cell_stained(d) {
+            if k == 3 {
+                corner = min(near.x, near.y);
+            } else {
+                bare += near * vec2<f32>(off);
+            }
+        } else if (light_flags(c + vec2(LIGHT_MARGIN)) & LIT) == lit {
+            let w = mix(1.0 - share, share, vec2<f32>(off));
+            let stain = cell_stain(d);
+            laid += w.x * w.y * vec4(stain.rgb * stain.a, stain.a);
+            weight += w.x * w.y;
+        }
+    }
+    let inside = 1.0 - max(length(bare), corner) - STAIN_BITE * bite;
+    return vec4(laid.rgb / laid.a, laid.a / weight * smoothstep(0.0, STAIN_SOFT, inside));
 }
 
 // The walls' edges at pixel `px` of solid grid cell `cell`, as a share of the colour to add: along
@@ -431,6 +473,13 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if bg_noise > 0u {
         bg = vec4(bg.rgb * ground_noise(at, bg_noise), bg.a);
     }
+    // The blood and char on the ground, and on its snow below.
+    var stain = vec4(0.0);
+    if cell_stained(facts) {
+        let bite = level_noise(at * GROUND_TURN * 4.0);
+        stain = stain_laid(cell, local / params.cell_size, bite);
+        bg = vec4(stained(bg.rgb, stain), bg.a);
+    }
     // Depth blur radius in pixels (0: sharp).
     let steps = f32(cell_blur(facts));
     let blur = min(steps, BLUR_MAX) * params.blur_px;
@@ -507,7 +556,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     // The snow on the ground (`snow_white`), over the cell's colours before the light.
     let snow = cell_snow(facts);
-    if snow.r > 0u {
+    if cell_snowy(facts) {
         // Patches a cell or two across, ragged at their edges, the two noises turned off the
         // grid's axes and off each other's, so neither lattice shows.
         let bite = level_noise(at * GROUND_TURN * 2.5);
@@ -517,8 +566,13 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // A trail takes less drift as it packs, firm none.
         let drifted = 1.0 + SNOW_DRIFT * params.occlusion * field.r;
         let cm = laid.x * mix(drifted, TRODDEN_COVER, trodden);
-        let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE);
-        let white = snow_white(at, light) * mix(vec3(1.0), TRODDEN_TINT, trodden);
+        let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE) * min(laid.x * 5.0, 1.0);
+        var white = snow_white(at, light) * mix(vec3(1.0), TRODDEN_TINT, trodden);
+        var pale = params.snow_shade.rgb;
+        if stain.a > 0.0 {
+            white = stained(white, stain);
+            pale = stained(pale, stain);
+        }
         bg = vec4(mix(bg.rgb, white, lies), bg.a);
         if snow.g == 0u || snow.g == SNOW_KEEP {
             // A glyph the snow does not bury (a way in, an object, a mountain) that is too light
@@ -541,7 +595,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             // The ground's glyph pales toward the snow's shade as the snow rises to bury it,
             // down to a faint trace; out of sight toward the snow as remembered.
             let buried = max(f32(snow.g - 1u) / 253.0, trodden);
-            let under = select(white, params.snow_shade.rgb, light.lit);
+            let under = select(white, pale, light.lit);
             fg = mix(fg, under, buried * (1.0 - SNOW_TRACE) * lies);
         }
     }
