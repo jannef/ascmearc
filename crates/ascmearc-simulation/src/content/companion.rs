@@ -124,7 +124,7 @@ mod tests {
     fn a_companions_grade_is_a_share_of_its_masters_level() {
         let growth = Growth {
             grade_percent: 50,
-            ..builtin().companions().growth.clone()
+            ..builtin().companions().growth
         };
         assert_eq!(growth.grade(29, 1), 14);
         assert_eq!(growth.grade(1, 6), 6, "never below the type's level");

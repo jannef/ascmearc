@@ -69,6 +69,6 @@ fn a_wielded_unique_gives_its_protection_and_dodge() {
     assert_eq!(unique.stack.protection(&content), 2);
     let mut hands = crate::equipment::Equipment::default();
     hands.put(&[content.slot_id("main_hand").expect("a hand")], 0);
-    let mods = crate::magic::Mods::worn(&[unique.stack.clone()], &hands, &content);
+    let mods = crate::magic::Mods::worn(std::slice::from_ref(&unique.stack), &hands, &content);
     assert_eq!(mods.get(Effect::Dodge), -2);
 }

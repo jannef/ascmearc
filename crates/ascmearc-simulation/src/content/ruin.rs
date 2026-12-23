@@ -127,7 +127,7 @@ mod tests {
         let percent = |kind: &str, object: &str| {
             let kind = content.damage_type_id(kind).expect(kind);
             let object = content.object_id(object).expect(object);
-            (rules.row(&content, kind, &Stack::new(object, 1))).map(|r| u32::from(r.percent))
+            (rules.row(&content, kind, &Stack::new(object, 1))).map(|r| r.percent)
         };
         assert_eq!(percent("fire", "scroll_of_fireball"), Some(50), "its class");
         assert_eq!(
