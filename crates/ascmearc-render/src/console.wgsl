@@ -73,8 +73,6 @@ struct ConsoleParams {
     // how much of the point lights' light it gives back, in `air_color` (linear); 0 off.
     air_dim: f32,
     air_glow: f32,
-    // How much deeper snow lies shut in all round than in the open (`field`'s red); 0 off.
-    snow_drift: f32,
     air_color: vec4<f32>,
     // The snow on the ground (`snow_white`): its linear colour in full light and in shade.
     snow_color: vec4<f32>,
@@ -152,6 +150,10 @@ const SNOW_INK: f32 = 0.12;
 // `TRODDEN_COVER` times its depth, so a thin trail still reads as snow.
 const TRODDEN_TINT: vec3<f32> = vec3(0.70, 0.74, 0.82);
 const TRODDEN_COVER: f32 = 4.5;
+// Snow drifts toward the solid: it is drawn deeper by this times the corner shadow there
+// (`occlusion`), in proportion, so a dusting stays one; none where no corner shadow is drawn. The
+// terminal draws none.
+const SNOW_DRIFT: f32 = 1.1;
 
 // The ground's noise (`TerrainDef::noise`): two value-noise fields over the level, shared by every
 // profile so neighbouring ground varies together: a broad one in patches about `GROUND_BROAD`
@@ -480,9 +482,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let snow = cell_snow(facts);
     if snow.r > 0u {
         let trodden = cell_trodden(facts);
-        // Drifted toward the solid, in proportion, so a dusting stays one; a trail has no drift.
-        let drift = params.snow_drift * field.r;
-        let cm = f32(snow.r) * 0.2 * mix(1.0 + drift, TRODDEN_COVER, trodden);
+        // A trail takes less drift as it packs, firm none.
+        let drifted = 1.0 + SNOW_DRIFT * params.occlusion * field.r;
+        let cm = f32(snow.r) * 0.2 * mix(drifted, TRODDEN_COVER, trodden);
         // Patches a cell or two across, ragged at their edges.
         let spot = 0.7 * level_noise(at * 0.6) + 0.3 * level_noise(at * 2.5);
         let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE);

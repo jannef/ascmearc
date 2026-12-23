@@ -179,8 +179,7 @@ chill = 2
 #   buries        snow fallen since blood was spilled that hides it, in cm
 # A cell holds the pack's depth times its terrain's `snow` percent, under the open sky only.
 # Presentation only (the map shader draws the snow over the ground, docs/dev/rendering.md "Snow on
-# the ground"): `color` the snow in full light, `shade` in shade, `drift` how much deeper it is
-# drawn where walls shut it in all round, in percent (half of it along a straight wall).
+# the ground"): `color` the snow in full light, `shade` in shade.
 [snow]
 snow_below = 1
 light = 150
@@ -194,7 +193,6 @@ melt = 3000
 buries = 3
 color = "#eef3f8"
 shade = "#d0d8e6"
-drift = 100
 
 # The depth bands, shallowest first: from `from` cm a step costs `step` percent more (rough
 # ground: Balance eases it; on the overworld the journey is longer). `word` is how look mode says
