@@ -174,8 +174,8 @@ through them), then the rules that span modules.
 
 - `World::mark_skill`: the one place skill marks are added; everyone's count alike. What makes one
   character learn faster than another is their affinity (`world::affinity`), read in `skill_roll` alone.
-- `Actor::skill_effect`: every rule that reads a skill's benefit, never `Skills::effect`
-  directly. Each effect is read in one place.
+- `Actor::skill_effect`: every rule that reads an actor's skill benefit (`CreatureDef::skill_effect` a type's).
+  Each effect is read in one place.
 - **Growth is skill rolls only** (#3358): a level's rolls, spent by the player; no skill rolls by
   itself. One scale: value and marks are a byte each, for every skill, weapon skills and spells.
 - `world::skill_roll` and `world::roll_count`: the dice and the count, shared by the rule and the

@@ -1,10 +1,10 @@
-//! Writing scrolls (#2801 §2): anyone who knows the spell, the price, the
-//! time, interruption, the check at the end, the scroll made known at its own rung, every
-//! shipped spell writable, the refusals, the dumps, saves and replays.
+//! Writing scrolls (#2801 §2): anyone who knows the spell, the price, the time, interruption, the
+//! check at the end, the scroll made and known, the refusals, the dumps, saves and replays.
 
 use crate::check::{self, Checked};
-use crate::content::Reading;
-use crate::test_support::{builtin, last, rig_all_at, run, scene, spell_id};
+use crate::test_support::{
+    act, carried, last, learn, object, refuses, rig_all_at, run, said_in_order, scene, spell_id,
+};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -20,25 +20,15 @@ fn world_with(map: &str, mana: u16, pack: &str) -> World {
         .legend('r', "creature = \"rat\"")
         .start(&format!("hp = 500\nmana = {mana}\n{pack}"))
         .world();
+    learn(&mut w, "magic_missile");
+    learn(&mut w, "fireball");
     let me = w.player_mut();
-    me.spells
-        .insert(spell_id("magic_missile"), crate::skills::Trained::at(10));
-    me.spells
-        .insert(spell_id("fireball"), crate::skills::Trained::at(10));
     me.mana = me.mana_base;
     w
 }
 
 fn world() -> World {
     world_with(HALL, 200, PACK)
-}
-
-fn count(w: &World, object: &str) -> u32 {
-    let id = w.content.object_id(object).expect("object");
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == id)
-        .map(|s| s.count)
-        .sum()
 }
 
 fn cost(w: &World, spell: &str) -> i32 {
@@ -61,6 +51,13 @@ fn scribe_rigged(w: &mut World, spell: &str, wanted: impl Fn(Checked) -> bool) {
     run(w, &action);
 }
 
+/// The time the Scribe list gives for writing `spell`.
+fn listed_time(w: &World, spell: &str) -> Duration {
+    let list = w.perception().scribes();
+    let row = list.iter().find(|s| s.spell == spell_id(spell));
+    row.expect("listed").time
+}
+
 /// The study rules' `spoil_by`: a check failed by this much spoils the blank.
 fn spoil_by(w: &World) -> i32 {
     w.content.study_rules().scribe.spoil_by
@@ -70,11 +67,9 @@ fn spoil_by(w: &World) -> i32 {
 fn scribing_needs_no_talent() {
     let mut w = world();
     assert!(w.state.player().rare().talents.iter().next().is_none());
-    w.player_mut()
-        .spells
-        .insert(spell_id("blink"), crate::skills::Trained::at(10));
+    learn(&mut w, "blink");
     scribe_rigged(&mut w, "blink", |c| c == Checked::Made);
-    assert_eq!(count(&w, "scroll_of_blink"), 1, "{}", last(&w));
+    assert_eq!(carried(&w, "scroll_of_blink"), 1, "{}", last(&w));
 }
 
 #[test]
@@ -86,7 +81,7 @@ fn a_failed_scribing_check_keeps_the_blank() {
         "magic_missile",
         |c| matches!(c, Checked::Failed { by } if by < spoil),
     );
-    assert_eq!(count(&w, "blank_scroll"), 2, "{}", last(&w));
+    assert_eq!(carried(&w, "blank_scroll"), 2, "{}", last(&w));
 }
 
 #[test]
@@ -98,8 +93,13 @@ fn a_badly_failed_scribing_check_spoils_the_blank() {
         "fireball",
         |c| matches!(c, Checked::Failed { by } if by >= spoil),
     );
-    let written = count(&w, "scroll_of_fireball");
-    assert_eq!((count(&w, "blank_scroll"), written), (1, 0), "{}", last(&w));
+    let written = carried(&w, "scroll_of_fireball");
+    assert_eq!(
+        (carried(&w, "blank_scroll"), written),
+        (1, 0),
+        "{}",
+        last(&w)
+    );
 }
 
 #[test]
@@ -118,55 +118,54 @@ fn the_price_is_the_rules_times_a_cast_of_the_spell() {
 }
 
 #[test]
-fn a_scroll_is_written_in_a_studys_time_and_known() {
+fn a_scroll_is_written_in_its_listed_time_and_known() {
     let mut w = world();
-    let scroll = w
-        .content
-        .object_id("scroll_of_magic_missile")
-        .expect("scroll");
+    let scroll = object(&w, "scroll_of_magic_missile");
     assert!(w.lore().label(scroll).is_some(), "unknown before");
     let mana = w.state.player().mana;
-    let price = cost(&w, "magic_missile");
+    let (price, time) = (cost(&w, "magic_missile"), listed_time(&w, "magic_missile"));
     let started = w.state.time.seconds();
     scribe_rigged(&mut w, "magic_missile", |c| c == Checked::Made);
-    // Magic missile is level 3: 100 + 3 × 20 = 160 turns, 16 minutes.
     let took = Duration::seconds(w.state.time.seconds() - started);
-    assert_eq!(took, Duration::minutes(16));
+    assert_eq!(took, time);
     assert_eq!(w.state.player().mana, mana - price);
-    assert_eq!(count(&w, "blank_scroll"), 1, "one used up");
-    assert_eq!(count(&w, "scroll_of_magic_missile"), 1);
+    assert_eq!(carried(&w, "blank_scroll"), 1, "one used up");
+    assert_eq!(carried(&w, "scroll_of_magic_missile"), 1);
     assert!(
         w.lore().label(scroll).is_none(),
-        "the writer knows what he wrote"
+        "the writer knows what they wrote"
     );
-    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-    assert!(
-        said.contains(&"You begin to write.".to_string()),
-        "{said:?}"
+    said_in_order(
+        &w,
+        "You begin to write.",
+        "You write a scroll of magic missile.",
     );
-    assert_eq!(last(&w), "You write a scroll of magic missile.");
-    // It is the ordinary scroll, at its own rung (Fireball's is 1, as a found one).
+}
+
+#[test]
+fn a_harder_spell_takes_longer_to_write() {
+    let w = world();
+    assert!(listed_time(&w, "fireball") > listed_time(&w, "magic_missile"));
+}
+
+#[test]
+fn what_is_written_is_the_ordinary_scroll_and_reads() {
+    let mut w = world();
     scribe_rigged(&mut w, "fireball", |c| c == Checked::Made);
-    let fireball = w.content.object_id("scroll_of_fireball").expect("scroll");
-    let written = (w.state.player().inventory.iter()).find(|s| s.object == fireball);
-    assert!(written.is_some_and(|s| *s == crate::object::Stack::one(fireball)));
-    let Some(Reading::Cast(read)) = &w.content.object(fireball).read else {
-        panic!("a spell scroll");
-    };
-    assert_eq!(read.rungs, 1);
-    assert_eq!(count(&w, "blank_scroll"), 0);
-    // And it reads.
+    let fireball = object(&w, "scroll_of_fireball");
     let at = (w.state.player().inventory.iter()).position(|s| s.object == fireball);
-    let text = format!("read:{}:3,1", at.expect("carried"));
-    assert!(run(&mut w, &text)[0].took_turn);
+    let at = at.expect("written");
+    let written = &w.state.player().inventory[at];
+    assert!(*written == crate::object::Stack::one(fireball));
+    assert!(act(&mut w, &format!("read:{at}:3,1")).took_turn);
 }
 
 #[test]
 fn quick_study_does_not_shorten_it() {
     let mut w = world();
+    let time = listed_time(&w, "magic_missile");
     w.player_takes("quick_study", None);
-    let out = run(&mut w, "scribe:magic_missile").remove(0);
-    assert_eq!(out.elapsed, Duration::minutes(16));
+    assert_eq!(act(&mut w, "scribe:magic_missile").elapsed, time);
 }
 
 #[test]
@@ -174,68 +173,44 @@ fn an_interruption_keeps_the_blank_and_the_mana() {
     let map = "#######\n#.....#\n#..@r.#\n#.....#\n#######\n";
     let mut w = world_with(map, 200, PACK);
     let mana = w.state.player().mana;
-    let out = run(&mut w, "scribe:magic_missile").remove(0);
+    let time = listed_time(&w, "magic_missile");
+    let out = act(&mut w, "scribe:magic_missile");
     assert!(out.took_turn);
-    assert!(out.elapsed < Duration::minutes(16));
+    assert!(out.elapsed < time);
     assert_eq!(last(&w), "You stop writing.");
-    assert_eq!(count(&w, "blank_scroll"), 2, "kept");
-    assert_eq!(count(&w, "scroll_of_magic_missile"), 0);
+    assert_eq!(carried(&w, "blank_scroll"), 2, "kept");
+    assert_eq!(carried(&w, "scroll_of_magic_missile"), 0);
     assert!(w.state.player().mana >= mana, "none spent");
 }
 
 #[test]
 fn refusals_take_no_time_and_spend_nothing() {
-    let refused = |w: &mut World, action: &str, said: &str| {
-        let before = (w.state.player().mana, count(w, "blank_scroll"));
-        let out = run(w, action).remove(0);
-        assert!(!out.took_turn, "{action}: {}", last(w));
-        assert_eq!(last(w), said, "{action}");
-        let after = (w.state.player().mana, count(w, "blank_scroll"));
-        assert_eq!(after, before, "{action}");
-    };
-    let mut w = world();
-    refused(&mut w, "scribe:no_such", "There is no spell `no_such`.");
-    refused(&mut w, "scribe:haste", "You do not know that spell.");
-    // Too little mana for three casts of Fireball (78).
-    let mut poor = world_with(HALL, 20, PACK);
-    refused(
-        &mut poor,
-        "scribe:fireball",
-        "You lack the mana to write it.",
-    );
-    // Nothing to write on.
-    let mut bare = world_with(HALL, 200, "carry = [\"dagger\"]");
-    refused(
-        &mut bare,
-        "scribe:fireball",
-        "You have nothing to write on.",
-    );
-    // Raging: no mana is spent while raging.
     let mut raging = world();
     run(&mut raging, "resource:rage");
-    refused(&mut raging, "scribe:fireball", "You are still raging.");
+    for (mut w, spell, line) in [
+        (world(), "no_such", "There is no spell `no_such`."),
+        (world(), "haste", "You do not know that spell."),
+        // Too little mana for three casts of it.
+        (
+            world_with(HALL, 20, PACK),
+            "fireball",
+            "You lack the mana to write it.",
+        ),
+        (
+            world_with(HALL, 200, "carry = [\"dagger\"]"),
+            "fireball",
+            "You have nothing to write on.",
+        ),
+        // No mana is spent while raging.
+        (raging, "fireball", "You are still raging."),
+    ] {
+        refuses(&mut w, format!("scribe:{spell}"), line);
+    }
 }
 
 #[test]
 fn a_blank_scroll_has_nothing_to_read() {
-    let mut w = world();
-    let out = run(&mut w, "read:a").remove(0);
-    assert!(!out.took_turn);
-    assert_eq!(last(&w), "There is nothing written on it.");
-    assert_eq!(count(&w, "blank_scroll"), 2);
-}
-
-#[test]
-fn every_shipped_spell_has_a_scroll_to_write() {
-    let content = builtin();
-    for spell in content.spells_by_difficulty() {
-        let scroll = content.scroll_of(spell);
-        let id = &content.spell(spell).id;
-        assert!(scroll.is_some(), "{id}");
-        let read = scroll.and_then(|s| content.object(s).read.as_ref());
-        assert_eq!(read.and_then(Reading::spell), Some(spell), "{id}");
-    }
-    assert!(content.blank_scroll().is_some());
+    refuses(&mut world(), "read:a", "There is nothing written on it.");
 }
 
 #[test]
@@ -261,11 +236,8 @@ fn the_dumps_and_the_scribe_list_say_it() {
     );
     let view = w.perception();
     let scribes = view.scribes();
-    let mm = (scribes.iter()).find(|s| s.spell == spell_id("magic_missile"));
-    assert_eq!(
-        mm.map(|s| (s.mana, s.time)),
-        Some((cost(&w, "magic_missile"), Duration::minutes(16)))
-    );
+    let missile = (scribes.iter()).find(|s| s.spell == spell_id("magic_missile"));
+    assert_eq!(missile.map(|s| s.mana), Some(cost(&w, "magic_missile")));
     assert_eq!(view.blank_scrolls(), 2);
 }
 

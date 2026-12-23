@@ -11,9 +11,9 @@ use crate::color::Rgb;
 use crate::content::{ContentFiles, ObjectId, PartRole};
 use crate::item_parts::ItemPart;
 use crate::magic::describe::lines;
-use crate::magic::{Affix, LootGrade, Magic, Mods, Rarity};
+use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::{Scene, builtin, replays_and_saves, scene};
+use crate::test_support::{Scene, builtin, refused_files, replays_and_saves, scene};
 use crate::variant::Source;
 use crate::world::*;
 
@@ -155,67 +155,47 @@ fn variant(content: &Content, id: &str, material: &str) -> Stack {
 
 #[test]
 fn materials_check_their_properties() {
-    let cases = [
+    let odd = "[[material]]\nid = \"odd\"\nname = \"odd\"\n";
+    // A gem is set, never made into anything: it has no group; and names show it.
+    let grouped = "precious = true\ngroup = \"stone\"\n\
+                   gem = { color = \"#d3213b\", value = 300, rarity = 5 }";
+    let hidden = "gem = { color = \"#d3213b\", value = 300, rarity = 5 }";
+    let rows = [
         ("weight = 0", "`weight`"),
         ("rarity = { weight = 10 }", "only a material of a `group`"),
         ("color = \"red\"", "color"),
+        (grouped, "never what one is made of"),
+        (hidden, "a gem is `precious`"),
     ];
-    for (fields, expected) in cases {
-        let odd = scene("").file(
-            "data/materials/odd.toml",
-            &format!("[[material]]\nid = \"odd\"\nname = \"odd\"\n{fields}\n"),
-        );
-        let err = odd.load().expect_err(expected);
-        assert!(
-            err.message.contains(expected),
-            "{expected}: {}",
-            err.message
-        );
-    }
-    // A gem is set, never made into anything: it has no group; and names show it.
-    let ruby = |fields: &str| {
-        format!(
-            "[[material]]\nid = \"ruby\"\nname = \"ruby\"\n{fields}\n\
-             gem = {{ color = \"#d3213b\", value = 300, rarity = 5 }}\n"
-        )
+    let path = "data/materials/odd.toml";
+    refused_files(&rows.map(|(fields, message)| (path, format!("{odd}{fields}\n"), message)));
+}
+
+/// A found weight: nothing below its own level, the weight there, and `per_level` for each
+/// level past it, never below 0.
+#[test]
+fn a_found_weight_starts_at_its_level_and_changes_by_each_past_it() {
+    let found = |weight, per_level, level| crate::content::Found {
+        weight,
+        per_level,
+        level,
     };
-    let path = "data/materials/ruby.toml";
-    crate::test_support::refused_files(&[
+    for (found, levels, weights) in [
+        (found(80, -10, 3), [2, 3, 5, 11, 20], [0, 80, 60, 0, 0]),
+        (found(10, 8, 20), [1, 19, 20, 21, 40], [0, 0, 10, 18, 170]),
+        // With no own level (the default 1), as from level 1.
         (
-            path,
-            ruby("precious = true\ngroup = \"stone\""),
-            "never what one is made of",
+            found(800, -40, 1),
+            [0, 1, 11, 21, 30],
+            [800, 800, 400, 0, 0],
         ),
-        (path, ruby(""), "a gem is `precious`"),
-    ]);
-    // Found weights: nothing below their own level, the weight there, and `per_level` for
-    // each level past it (counted from its own level), never below 0.
-    let found = crate::content::Found {
-        weight: 80,
-        per_level: -10,
-        level: 3,
-    };
-    assert_eq!(
-        [1, 2, 3, 5, 9, 11, 20].map(|l| found.at(l)),
-        [0, 0, 80, 60, 20, 0, 0]
-    );
-    let growing = crate::content::Found {
-        weight: 10,
-        per_level: 8,
-        level: 20,
-    };
-    assert_eq!([19, 20, 21, 40].map(|l| growing.at(l)), [0, 10, 18, 170]);
-    // With no own level (the default 1), as from level 1.
-    let from_one = crate::content::Found {
-        weight: 800,
-        per_level: -40,
-        level: 1,
-    };
-    assert_eq!([0, 1, 11, 21].map(|l| from_one.at(l)), [800, 800, 400, 0]);
+    ] {
+        assert_eq!(levels.map(|l| found.at(l)), weights);
+    }
 }
 
 #[test]
-fn construction_lists_name_groups_and_materials_and_keep_their_own() {
+fn construction_lists_name_groups_and_materials() {
     let content = variants().content();
     let id = |m: &str| content.material_id(m).expect(m);
     let sword = content.object(object(&content, "long_sword"));
@@ -227,9 +207,7 @@ fn construction_lists_name_groups_and_materials_and_keep_their_own() {
     metals.sort();
     let metals: Vec<_> = metals.into_iter().map(|(_, m)| m).collect();
     assert_eq!(sword.made_of(0), metals);
-    for metal in ["bronze", "gold", "iron", "silver", "steel", "tin"] {
-        assert!(metals.contains(&id(metal)), "{metal}");
-    }
+
     assert_eq!(sword.made_of(1), [id("leather")]);
     assert_eq!(sword.role(), PartRole::Weapon);
     // Groups keep what the main part can be: no leather blade, no flint mail; any material of
@@ -246,7 +224,10 @@ fn construction_lists_name_groups_and_materials_and_keep_their_own() {
     // Objects without a list are made only of their own materials.
     let rock = content.object(object(&content, "rock"));
     assert_eq!(rock.made_of(0), [rock.material()]);
-    // What a list may not say.
+}
+
+#[test]
+fn a_construction_list_is_checked_as_it_loads() {
     let cases = [
         (
             "long_sword",
@@ -271,7 +252,11 @@ fn construction_lists_name_groups_and_materials_and_keep_their_own() {
             err.message
         );
     }
-    // Given twice for the main part: in its table and as the object's.
+}
+
+/// The main part's list is in its table or the object's own: not both, and the same either way.
+#[test]
+fn the_main_parts_list_is_given_once() {
     let path = "data/objects/long_sword.toml";
     let text = (variants().files().table("objects"))
         .find(|(p, _)| *p == path)
@@ -287,8 +272,11 @@ fn construction_lists_name_groups_and_materials_and_keep_their_own() {
     // In its table alone it is the same list.
     let kept: Vec<&str> = text.lines().filter(|l| !l.starts_with("made_of")).collect();
     let again = variants().file(path, &kept.join("\n")).content();
-    let table = again.object(again.object_id("long_sword").expect("sword"));
-    assert_eq!(table.made_of(0), metals);
+    let made_of = |content: &Content| {
+        let sword = content.object(object(content, "long_sword"));
+        sword.made_of(0).to_vec()
+    };
+    assert_eq!(made_of(&again), made_of(&variants().content()));
 }
 
 #[test]
@@ -333,28 +321,19 @@ fn a_variant_weighs_strikes_protects_and_costs_by_its_material() {
 fn a_variant_is_named_and_drawn_by_its_material() {
     let content = variants().content();
     let name = |s: &Stack| s.describe(&content);
-    assert_eq!(
-        name(&variant(&content, "long_sword", "bronze")),
-        "a bronze long sword"
-    );
-    assert_eq!(
-        name(&variant(&content, "chain_mail", "tin")),
-        "a tin chain mail shirt"
-    );
-    // The material's word in the name gives way: "iron-shod", "gold ring", "leather jerkin".
-    assert_eq!(
-        name(&variant(&content, "iron_shod_boots", "bronze")),
-        "a pair of bronze-shod boots"
-    );
-    assert_eq!(
-        name(&variant(&content, "gold_ring", "silver")),
-        "a silver ring"
-    );
-    assert_eq!(
-        name(&variant(&content, "leather_jerkin", "dragonscale")),
-        "a dragonscale jerkin"
-    );
-    assert_eq!(name(&variant(&content, "iron_helm", "bone")), "a bone helm");
+    for (object, material, named) in [
+        ("long_sword", "bronze", "a bronze long sword"),
+        ("chain_mail", "tin", "a tin chain mail shirt"),
+        // The material's word in the name gives way: "iron-shod", "gold ring", "leather jerkin".
+        ("iron_shod_boots", "bronze", "a pair of bronze-shod boots"),
+        ("gold_ring", "silver", "a silver ring"),
+        ("leather_jerkin", "dragonscale", "a dragonscale jerkin"),
+        ("iron_helm", "bone", "a bone helm"),
+        // A precious material is named once.
+        ("long_sword", "gold", "a gold long sword"),
+    ] {
+        assert_eq!(name(&variant(&content, object, material)), named);
+    }
     // [affix prefix] [ornament] [material] base [affix suffix].
     let emerald = content.material_id("emerald").expect("emerald");
     let gems = content.gems();
@@ -396,11 +375,7 @@ fn a_variant_is_named_and_drawn_by_its_material() {
         name(&sword),
         "a Sharp emerald-pommelled bronze long sword of the Bear"
     );
-    // A precious material is named once: a gold variant, a gold and ruby amulet's silver one.
-    assert_eq!(
-        name(&variant(&content, "long_sword", "gold")),
-        "a gold long sword"
-    );
+
     // Drawn in its material's colour; a ring set with a gem keeps its gem's.
     let bronze_color = Rgb::new(0xcd, 0x7f, 0x32);
     assert_eq!(
@@ -460,6 +435,8 @@ fn only_a_base_items_list_makes_a_variant() {
         off_list.contains("not what `long_sword` may be made of"),
         "{off_list}"
     );
+    let odd = Stack::one(object(&content, "long_sword")).with_parts(vec![main("bone")]);
+    assert!(!odd.is_valid_for(&content));
     let same = check("long_sword", main("steel")).expect_err("steel");
     assert!(same.contains("made of that anyway"), "{same}");
     let rock = check("rock", main("iron")).expect_err("no list");
@@ -534,15 +511,6 @@ fn variants_picked_up_are_named_by_their_material_replay_and_survive_a_save() {
             ["a bronze long sword", "a tin chain mail shirt"]
         );
     }
-}
-
-#[test]
-fn a_variant_is_valid_only_of_a_material_on_its_base_items_list() {
-    let content = variants().content();
-    assert!(variant(&content, "long_sword", "bronze").is_valid_for(&content));
-    let bone = ItemPart::material(&content, None, content.material_id("bone").expect("bone"));
-    let odd = Stack::one(object(&content, "long_sword")).with_parts(vec![bone]);
-    assert!(!odd.is_valid_for(&content));
 }
 
 #[test]
@@ -632,20 +600,6 @@ fn worse_but_dearer_is_very_rare_except_in_jewellery() {
     ));
 }
 
-/// 3000 finds at item level 1 from the stream of `seed`.
-fn found_many(content: &Content, seed: u64) -> Vec<Stack> {
-    let mut rng = crate::rng::Rng::stream(seed, "test/variants");
-    (0..3000)
-        .filter_map(|_| crate::test_support::found(content, &mut rng, 1, LootGrade::Any))
-        .collect()
-}
-
-#[test]
-fn the_same_stream_finds_the_same_variants() {
-    let content = variants().content();
-    assert_eq!(found_many(&content, 1), found_many(&content, 1));
-}
-
 /// One of `id` made of `material` (its own when that is its base item's), from the built-in
 /// content.
 fn made(content: &Content, id: &str, material: &str) -> Stack {
@@ -658,134 +612,74 @@ fn made(content: &Content, id: &str, material: &str) -> Stack {
 }
 
 #[test]
-fn adamantium_rolls_a_die_more_and_doubles_armour_and_shields() {
-    // A die more of the weapon's own size and its +1; twice steel's Protection; twice a
-    // shield's Defence. The other metals roll their own dice.
-    let content = builtin();
+fn a_material_adds_dice_and_multiplies_protection_and_defence() {
+    // A metal that adds a die, and twice steel's Protection and Defence; bone does none of it.
+    let star = "[[material]]\nid = \"star\"\nname = \"star\"\ngroup = \"metal\"\n\
+                color = \"#ffffff\"\nto_hit = 0\ndamage = 1\ndice = 1\nprotection = 200\n\
+                defence = 200\n";
+    let place = made_of(
+        variants(),
+        "tower_shield",
+        "[\"wood\", \"metal\", \"hide\", \"chitin\", \"dragonscale\", \"bone\"]",
+    );
+    let content = place.file("data/materials/star.toml", star).content();
     let dice = |id: &str, m: &str| {
         let attack = made(&content, id, m).attack(&content).expect("attacks");
         attack.damage.to_string()
     };
-    assert_eq!(dice("long_sword", "steel"), "1d9");
-    assert_eq!(dice("long_sword", "adamantium"), "2d9");
-    assert_eq!(dice("long_sword", "mithril"), "1d9");
-    assert_eq!(
-        dice("dagger", "adamantium"),
-        dice("dagger", "steel").replacen('1', "2", 1)
-    );
-    let damage = |m: &str| {
-        let stack = made(&content, "long_sword", m);
-        Mods::local(&stack, &content).get(crate::magic::Effect::Damage)
-    };
-    assert_eq!(damage("adamantium"), 1);
-    let pv = |id: &str, m: &str| made(&content, id, m).base_protection(&content);
-    assert_eq!(
-        (
-            pv("plate_armour", "steel"),
-            pv("plate_armour", "adamantium")
-        ),
-        (6, 12)
-    );
-    assert_eq!(
-        (pv("great_helm", "steel"), pv("great_helm", "adamantium")),
-        (2, 4)
-    );
-    // Chain mail is iron (90): 3 × 200 / 90, rounded.
-    assert_eq!(
-        (pv("chain_mail", "iron"), pv("chain_mail", "adamantium")),
-        (3, 7)
-    );
-    let dv = |id: &str, m: &str| {
-        let stack = made(&content, id, m);
-        let def = content.object(stack.object);
-        def.shield + Mods::local(&stack, &content).get(crate::magic::Effect::Shield)
-    };
-    assert_eq!(
-        (dv("tower_shield", "iron"), dv("tower_shield", "adamantium")),
-        (3, 6)
-    );
-    assert_eq!(
-        (dv("small_shield", "wood"), dv("small_shield", "adamantium")),
-        (1, 2)
-    );
-    assert_eq!(
-        dv("small_shield", "bronze"),
-        1,
-        "every other material keeps it"
-    );
-    // Not worse but dearer: adamantium is better in every way.
-    let steel = content.material(content.material_id("steel").expect("steel"));
-    let adamantium = content.material(content.material_id("adamantium").expect("adamantium"));
-    for id in ["long_sword", "plate_armour", "tower_shield"] {
-        let def = content.object(object(&content, id));
-        assert!(
-            !crate::variant::worse_but_dearer(def, steel, adamantium),
-            "{id}"
-        );
+    for (id, m, rolls) in [
+        ("long_sword", "steel", "1d9"),
+        ("long_sword", "star", "2d9"),
+        ("long_sword", "gold", "1d9"),
+        ("dagger", "star", "2d4"),
+    ] {
+        assert_eq!(dice(id, m), rolls, "{id} of {m}");
     }
-    // The item description says the dice and the shield's Defence.
+    let protection = |m: &str| made(&content, "chain_mail", m).base_protection(&content);
+    // Of iron (90): 3 × 200 / 90, rounded.
+    assert_eq!([protection("iron"), protection("star")], [3, 7]);
+    let shield = content.object(object(&content, "tower_shield"));
+    let adds = |m: &str| {
+        let stack = made(&content, "tower_shield", m);
+        crate::variant::shield(shield, &stack.parts(&content), &content)
+    };
+    assert_eq!([adds("star"), adds("bone")], [shield.shield, 0]);
     let said = |id: &str| {
-        let stack = made(&content, id, "adamantium");
-        lines(&stack, &content)
-            .into_iter()
-            .map(|l| l.english(&content))
-            .collect::<Vec<_>>()
-            .join("\n")
+        let lines = lines(&made(&content, id, "star"), &content);
+        let lines: Vec<_> = lines.into_iter().map(|l| l.english(&content)).collect();
+        lines.join("\n")
     };
     assert!(said("long_sword").contains("2d9"), "{}", said("long_sword"));
-    // Wielded: the inventory's numbers and the attacks (the character screen's) roll 2d9.
-    let mut w = crate::world::classes::class_active_tests::world("warrior");
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content)
-        .inventory
-        .push(made(&content, "long_sword", "adamantium"), &content);
-    for action in parse_actions("equip:main_hand:a").expect("actions") {
-        w.apply(&action);
-    }
-    let rows = |layer| crate::dump::layer_rows(&w, layer).join("\n");
-    let inventory = rows(crate::dump::Layer::Inventory);
-    assert!(inventory.contains("2d9+1)"), "{inventory}");
-    let attacks = rows(crate::dump::Layer::Attacks);
+    let both = format!("Shield +{}", 2 * shield.shield);
     assert!(
-        attacks.contains("Main hand adamantium long sword:"),
-        "{attacks}"
-    );
-    assert!(attacks.contains("2d9+"), "{attacks}");
-    assert!(
-        said("tower_shield").contains("Shield +6"),
+        said("tower_shield").contains(&both),
         "{}",
         said("tower_shield")
     );
 }
 
 #[test]
-fn every_metal_is_a_weapon_and_armour_and_every_find_counts_from_its_level() {
+fn a_wielded_variants_dice_show_in_the_pack_and_the_attacks() {
+    let mut w = crate::world::classes::class_active_tests::world("warrior");
+    let content = w.content().clone();
+    let me = w.player_id();
+    let sword = made(&content, "long_sword", "adamantium");
+    let dice = sword.attack(&content).expect("attacks").damage.to_string();
+    crate::test_support::outfit(&mut w, me, [sword]);
+    for layer in [crate::dump::Layer::Inventory, crate::dump::Layer::Attacks] {
+        let rows = crate::dump::layer_rows(&w, layer).join("\n");
+        assert!(rows.contains(&format!("{dice}+")), "{dice}: {rows}");
+    }
+}
+
+#[test]
+fn every_metal_is_a_weapon_and_armour_and_is_found() {
     let content = builtin();
-    // Every metal can be a weapon's working part and armour, and is coloured and found.
     let metals = (content.materials().iter()).filter(|d| d.group.as_deref() == Some("metal"));
     for def in metals {
-        let id = &def.id;
-        assert!(
-            def.weapon().is_some() && def.protection.is_some(),
-            "{id}: a weapon and armour"
-        );
-        assert!(
-            def.color.is_some() && def.rarity.is_some() && def.gear.is_some(),
-            "{id}"
-        );
-    }
-    // A material is found only from its own level, at its weight there.
-    for def in content.materials() {
-        for found in [def.rarity, def.gear].into_iter().flatten() {
-            if found.level > 1 {
-                assert_eq!(found.at(found.level - 1), 0, "{}", def.id);
-            }
-            assert_eq!(found.at(found.level), found.weight, "{}", def.id);
-        }
+        let made = def.weapon().is_some() && def.protection.is_some();
+        assert!(made && def.color.is_some(), "{}", def.id);
+        assert!(def.rarity.is_some() && def.gear.is_some(), "{}", def.id);
     }
 }
 

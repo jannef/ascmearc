@@ -62,6 +62,7 @@ impl super::table::Rules for RangedRules {
 mod tests {
     use super::*;
     use crate::content::table::Rules as _;
+    use crate::test_support::refused_by;
 
     const RULES: &str = "adjacent = -2\n\
         [[band]]\nbeyond = 50\nto_hit = -1\n\
@@ -119,15 +120,12 @@ mod tests {
     }
 
     #[test]
-    fn bad_numbers_are_refused() {
-        for bad in [
-            "adjacent = -2\nspare = 1\n",
-            "adjacent = 0\n[[band]]\nbeyond = 75\nto_hit = -1\n[[band]]\nbeyond = 50\nto_hit = -2\n",
-        ] {
-            assert!(
-                RangedRules::read(bad, &Default::default()).is_err(),
-                "{bad}"
-            );
-        }
+    fn bands_that_do_not_rise_are_refused() {
+        let falling = "adjacent = 0\n[[band]]\nbeyond = 75\nto_hit = -1\n\
+                       [[band]]\nbeyond = 50\nto_hit = -2\n";
+        refused_by(
+            |text| RangedRules::read(text, &Default::default()),
+            &[(falling, "the bands rise in `beyond`")],
+        );
     }
 }

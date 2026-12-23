@@ -74,26 +74,28 @@ impl super::table::Rules for RestockRules {
 #[cfg(test)]
 mod tests {
     use super::RestockRules;
-    use crate::content::table::Rules as _;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn the_quality_climbs_slowly() {
-        let content = crate::test_support::builtin();
-        let rules = content.restock();
-        // A town's shops lag the ladder: 12 at 20, 24 at 40,
-        // 36 at 60, never its top.
+    fn the_quality_climbs_with_the_player_the_danger_and_the_bonus() {
+        let rules = RestockRules {
+            per_level: 60,
+            danger: 50,
+            ..crate::test_support::builtin().restock().clone()
+        };
         assert_eq!(rules.item_level(1, 0, 0), 1);
-        assert_eq!(rules.item_level(10, 0, 0), 6);
-        assert_eq!(rules.item_level(20, 0, 0), 12);
-        assert_eq!(rules.item_level(30, 0, 0), 18);
-        assert_eq!(rules.item_level(40, 0, 0), 24);
-        assert_eq!(rules.item_level(60, 0, 0), 36);
-        // A shop outside a town, on a floor of danger 10, and of danger 24 for a level-30 one.
-        assert_eq!(rules.item_level(10, 10, 0), 11);
-        assert_eq!(rules.item_level(30, 24, 0), 30);
-        // Two item levels of a town's bonus; the full stake's three at 60.
-        assert_eq!(rules.item_level(10, 0, 200), 8);
-        assert_eq!(rules.item_level(60, 0, 300), 39);
+        assert_eq!(
+            rules.item_level(2, 0, 0),
+            1,
+            "a share of a level is dropped"
+        );
+        assert_eq!(rules.item_level(21, 0, 0), 13);
+        assert_eq!(rules.item_level(21, 10, 0), 18);
+        assert_eq!(rules.item_level(21, 10, 200), 20);
+        assert_eq!(
+            rules.item_level(255, 255, 0),
+            crate::content::MAX_ITEM_LEVEL
+        );
     }
 
     #[test]
@@ -108,11 +110,18 @@ mod tests {
 
     #[test]
     fn bad_ranges_are_refused() {
-        let text = "gone = [3, 1]\ncome = [1, 3]\nper_level = 40\ndanger = 50\n\
-                    invest = { per = 1000, step = 50, most = 300 }\n";
-        assert!(RestockRules::read(text, &Default::default()).is_err());
-        let text = "gone = [1, 3]\ncome = [1, 3]\nper_level = 40\ndanger = 50\n\
-                    invest = { per = 0, step = 50, most = 300 }\n";
-        assert!(RestockRules::read(text, &Default::default()).is_err());
+        refused_rules::<RestockRules>(&[
+            (
+                "gone = [",
+                "gone = [99, 1] # [",
+                "`gone` and `come` are [least",
+            ),
+            (
+                "come = [",
+                "come = [99, 1] # [",
+                "`gone` and `come` are [least",
+            ),
+            ("per = 1000", "per = 0", "`invest.per`"),
+        ]);
     }
 }

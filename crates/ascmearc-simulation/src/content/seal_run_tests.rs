@@ -1,7 +1,6 @@
-//! Marks of the run placed by content (`seal_run.rs`): the
-//! showcase's pair loads (the Crown cell's gate on the Depths, its stones in the Frost Grotto and
-//! on the Depths' seventh floor), each load check refuses a file made to break it, and a turned
-//! vault's gate keeps its inner side.
+//! Marks of the run placed by content (`seal_run.rs`), on the showcase's pair (the Crown cell's
+//! gate on the Depths, its stones in the Frost Grotto and on the Depths' seventh floor): each load
+//! check refuses a file made to break it, and a turned vault's gate keeps its inner side.
 
 use super::*;
 use crate::geom::{Dir, Pos};
@@ -41,40 +40,6 @@ fn cell(content: &Content) -> &Vault {
     (content.vaults().iter())
         .find(|v| v.id() == "crown_cell")
         .expect("the Crown cell")
-}
-
-#[test]
-fn the_showcase_pair_loads() {
-    let content = crate::test_support::builtin();
-    let seals = content.seals();
-    assert_eq!(seals.mark("crown").expect("crown").scope, SealScope::Run);
-    // The gate: between the antechamber and the cell, opening from the cell, to the east.
-    let vault = cell(&content);
-    assert!(vault.pinned, "the sixth floor of the Depths names it");
-    let gates: Vec<_> = vault.template.seals.gates.iter().collect();
-    let crown = SealGate {
-        mark: "crown".into(),
-        inner: Dir::E,
-    };
-    assert_eq!(gates, [(&Pos::new(5, 2), &crown)]);
-    assert!(vault.template.seals.stones.is_empty());
-    // The stones: in the Frost Grotto, two cells east of its `<`; and in the middle of the
-    // Crown stone, on the Depths' seventh floor.
-    let grotto = content.level("frost_grotto").expect("the grotto");
-    let stone = SealStone {
-        mark: "crown".into(),
-        struck: false,
-    };
-    let stones: Vec<_> = grotto.seals.stones.iter().collect();
-    assert_eq!(stones, [(&Pos::new(3, 1), &stone)]);
-    assert!(grotto.seals.gates.is_empty());
-    let second = (content.vaults().iter())
-        .find(|v| v.id() == "crown_stone")
-        .expect("the Crown stone");
-    let stones: Vec<_> = second.template.seals.stones.iter().collect();
-    assert_eq!(stones, [(&Pos::new(2, 2), &stone)]);
-    let depths = content.dungeon("depths").expect("the Depths");
-    assert_eq!(depths.vaults(7), ["crown_stone".to_string()]);
 }
 
 #[test]

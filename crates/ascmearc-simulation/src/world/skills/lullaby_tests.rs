@@ -3,17 +3,14 @@
 //! Willpower against 13 plus Music's craft, and the failed are Drowsy; friends and the peaceful
 //! draw nothing; sung to an empty room all the same.
 
+use super::music_tests::{musician, set_inspiration};
 use crate::ability::{Ability, Unavailable};
-use crate::action::parse_actions;
-use crate::character::CharacterSpec;
-use crate::check;
 use crate::noise::Act;
-use crate::replay::Replay;
 use crate::skills::Effect;
-use crate::stats::{PerStat, Stats};
-use crate::test_support::{builtin, last, run};
-use crate::test_support::{draws, trained};
-use crate::world::classes::class_active_tests::{reach, suffers};
+use crate::stats::Stat;
+use crate::test_support::{
+    draws, last, replays_and_saves, rig_check, run, scene, severity, times_said, trained,
+};
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::*;
 
@@ -22,35 +19,9 @@ fn lullaby(w: &World) -> Ability {
     Ability::Song(w.content().songs().id("lullaby").expect("the Lullaby"))
 }
 
-/// A human bard (seed 7) with their kit, every score 14, born under no sign.
-fn bard_at(level: u8) -> World {
-    let content = builtin();
-    let spec: CharacterSpec = "human,bard".parse().expect("a character");
-    let picks = ["keen_ears", "lean", "healthy", "tunneler"];
-    let spec = spec.with_talents(picks.iter().map(|p| p.to_string()).collect());
-    let mut w = World::start_run(
-        content.clone(),
-        "showcase",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
-    crate::test_support::born_under(&mut w, None);
-    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    reach(&mut w, level);
-    w
-}
-
-/// A bard of 40 with Music 50 (the Lullaby's), 20 mana, alone on the level.
+/// A bard with Music 50 (the Lullaby's), alone.
 fn singer() -> World {
-    let mut w = bard_at(40);
-    trained(&mut w, "music", Some(50));
-    let player = w.state.player;
-    w.state.actors.retain(|&id, _| id == player);
-    w.player_mut().mana = 20;
-    w
+    musician("bard", Some(50))
 }
 
 fn own(w: &World) -> Option<Option<Unavailable>> {
@@ -59,19 +30,10 @@ fn own(w: &World) -> Option<Option<Unavailable>> {
         .map(|a| a.unavailable)
 }
 
-fn said(w: &World, text: &str) -> bool {
-    w.messages().iter().any(|m| m.display() == text)
-}
-
 /// Two cells east of the player.
 fn near(w: &World) -> Pos {
     let me = w.player_pos();
     Pos::new(me.x + 2, me.y)
-}
-
-fn drowsy(w: &World, id: ActorId) -> u16 {
-    let status = w.content().status_id("drowsy").expect("drowsy");
-    (w.state.actors[&id].effects.get(status)).map_or(0, |e| e.severity)
 }
 
 fn sing(w: &mut World) -> Outcome {
@@ -94,88 +56,52 @@ fn the_lullaby_wants_mana() {
 fn sung_to_an_empty_room_it_spends_its_mana_and_its_time() {
     let mut w = singer();
     let mut chatted = w.clone();
+    let mana = w.state.player().mana;
     let rng = draws(&w);
     let out = sing(&mut w);
     assert!(out.took_turn);
-    assert_eq!(w.state.player().mana, 14, "six mana");
+    assert_eq!(w.state.player().mana, mana - 6, "six mana");
     assert_eq!(last(&w), "You sing a lullaby.");
     assert_eq!(draws(&w), rng, "nobody to check: no draw");
     // The time of a song (Inspire's).
-    chatted.player_mut().mana = 20;
-    let inspiration = w.content().resource_id("inspiration").expect("inspiration");
-    chatted
-        .player_mut()
-        .rare_mut()
-        .resources
-        .set(inspiration, 3);
+    set_inspiration(&mut chatted, 3);
     run(&mut chatted, "sing:inspire");
     assert_eq!(w.state.time, chatted.state.time, "a song's time");
 }
 
-#[test]
-fn the_weak_willed_grow_drowsy_and_the_strong_shake_it_off() {
-    // Music 200 (difficulty 21) against a kobold of Willpower 1 (-5): only a natural 24 makes it.
-    let mut w = singer();
-    trained(&mut w, "music", Some(200));
-    let player = w.state.player;
+/// A singer of Music 100 before a kobold of Willpower 14, its check against the Lullaby and the
+/// craft of the singer's Music rigged to be `made` at its edge or failed by one, and sung to.
+fn sung_to(made: bool) -> (World, ActorId) {
+    let mut w = musician("bard", Some(100));
     let at = near(&w);
-    let kobold = foe_at(&mut w, "kobold", at, 1);
-    w.perceive(&mut Vec::new());
-    sing(&mut w);
-    assert!(said(&w, "The kobold's eyes grow heavy."));
-    let status = w.content().status_id("drowsy").expect("drowsy");
-    let effect = w.state.actors[&kobold].effects.get(status).copied();
-    assert_eq!(effect.and_then(|e| e.by), Some(player), "the bard's doing");
-    // Music 200 adds three degrees to one: Drowsy's most, three.
-    assert_eq!(drowsy(&w, kobold), 3);
-    // A kobold of Willpower 40 (+15) against 13: only a natural 2 fails it.
-    let mut w = singer();
-    let at = near(&w);
-    let kobold = foe_at(&mut w, "kobold", at, 40);
-    w.perceive(&mut Vec::new());
-    sing(&mut w);
-    assert!(said(&w, "The kobold shakes off the song."));
-    assert!(!suffers(&w, kobold, "drowsy"));
+    let kobold = foe_at(&mut w, "kobold", at, 14);
+    let content = w.content().clone();
+    let songs = content.songs();
+    let lullaby = songs.get(songs.id("lullaby").expect("the Lullaby"));
+    let (_, difficulty) = lullaby.check.expect("a check");
+    let craft = (w.state.player()).skill_effect(&content, Effect::SongCraft);
+    assert!(craft > 0, "Music's craft counts");
+    let will = w.state.actors[&kobold].check_modifier(&content, Stat::Willpower);
+    let label = format!("song/lull/{}", w.state.actors.key(kobold));
+    rig_check(&mut w, &label, will, difficulty + craft, made);
+    let before = draws(&w);
+    let _ = w.sing("lullaby", &mut Vec::new());
+    assert_eq!(draws(&w), before + 1, "one check for the one hearer");
+    (w, kobold)
 }
 
 #[test]
-fn the_check_is_willpower_against_13_and_musics_craft_two_draws_a_hearer() {
-    for (music, score) in [
-        (50, 10),
-        (50, 14),
-        (100, 14),
-        (100, 20),
-        (200, 20),
-        (200, 26),
-    ] {
-        let mut w = singer();
-        trained(&mut w, "music", Some(music));
-        let at = near(&w);
-        let kobold = foe_at(&mut w, "kobold", at, score);
-        w.perceive(&mut Vec::new());
-        let craft = w
-            .state
-            .player()
-            .skill_effect(w.content(), Effect::SongCraft);
-        let expected_craft = match music {
-            200 => 8,
-            100 => 4,
-            _ => 2,
-        };
-        assert_eq!(craft, expected_craft, "Music {music}");
-        let will = crate::stats::modifier(i32::from(score));
-        let label = format!("song/lull/{}", w.state.actors.key(kobold));
-        let mut rng = (w.state.draws).peek(w.state.seed, w.state.time.seconds(), &label);
-        let made = check::check(&mut rng, will, 13 + craft);
-        let before = draws(&w);
-        sing(&mut w);
-        assert_eq!(
-            suffers(&w, kobold, "drowsy"),
-            !made,
-            "Music {music}, Wp {score}"
-        );
-        assert_eq!(draws(&w), before + 1, "one draw for the one hearer");
-    }
+fn a_hearer_who_fails_the_check_grows_drowsy_and_one_who_makes_it_shakes_it_off() {
+    let (w, kobold) = sung_to(false);
+    let drowsy = w.content().status_id("drowsy").expect("drowsy");
+    let effect = w.state.actors[&kobold].effects.get(drowsy).copied();
+    let effect = effect.expect("drowsy");
+    assert_eq!(effect.by, Some(w.state.player), "the bard's doing");
+    assert_eq!(effect.severity, 3, "a degree, and Music 100's two");
+    assert_eq!(times_said(&w, "The kobold's eyes grow heavy."), 1);
+    let (w, kobold) = sung_to(true);
+    assert_eq!(severity(&w, kobold, "drowsy"), None);
+    assert_eq!(times_said(&w, "The kobold shakes off the song."), 1);
 }
 
 #[test]
@@ -196,12 +122,10 @@ fn an_unseen_hearer_is_checked_like_any_other() {
     assert!(!w.perception.sees_actors_at(behind), "out of sight");
     assert!(w.heard_by(Act::Sing).contains(&kobold), "in earshot");
     sing(&mut w);
-    assert!(suffers(&w, kobold, "drowsy"));
-    assert!(said(&w, "You sing a lullaby."));
-    assert!(
-        !said(&w, "The kobold's eyes grow heavy."),
-        "nothing said of the unseen"
-    );
+    assert!(severity(&w, kobold, "drowsy").is_some());
+    assert_eq!(times_said(&w, "You sing a lullaby."), 1);
+    let heavy = times_said(&w, "The kobold's eyes grow heavy.");
+    assert_eq!(heavy, 0, "nothing said of the unseen");
 }
 
 #[test]
@@ -222,30 +146,17 @@ fn the_peaceful_hear_it_and_draw_nothing() {
     let rng = draws(&w);
     sing(&mut w);
     assert_eq!(draws(&w), rng, "no draw");
-    assert!(!suffers(&w, friend, "drowsy"));
+    assert!(severity(&w, friend, "drowsy").is_none());
 }
 
 #[test]
-fn a_lullaby_replays_and_restores() {
-    let content = builtin();
-    let spec: CharacterSpec = "human,bard".parse().expect("a character");
-    let mut w =
-        World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
-    let mut replay = Replay::new(&w);
-    let actions = "xp:3000000 advance:music*60 levelup:auto sing:lullaby wait sing:lullaby";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    // The two songs, one message line counted twice.
-    let log = w.messages();
-    let sang = (log.iter()).find(|m| m.text == "You sing a lullaby.");
-    assert_eq!(sang.map(|m| m.count), Some(2));
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-    let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restored");
-    assert_eq!(restored.state_hash(), w.state_hash());
+fn a_song_replays_and_saves() {
+    let w = scene("######\n#@.k.#\n######")
+        .character("human,bard")
+        .legend('k', "creature = \"kobold\"")
+        .edit("rules/songs", "least = 50", "least = 1")
+        .edit("rules/songs", "mana = 6", "mana = 1")
+        .world();
+    let (w, _) = replays_and_saves(w, "sing:lullaby wait sing:lullaby");
+    assert_eq!(times_said(&w, "You sing a lullaby."), 2);
 }

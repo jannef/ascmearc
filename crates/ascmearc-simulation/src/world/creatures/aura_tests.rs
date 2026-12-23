@@ -3,7 +3,7 @@
 //! hearing rules, through a door and at Listen's threshold, and drawn on the crier's turn only.
 
 use crate::noise::SoundKind;
-use crate::test_support::{scene, texts};
+use crate::test_support::{first_of, rig, scene, severity, status, texts};
 use crate::world::*;
 
 const FACTIONS: &str = r##"
@@ -103,24 +103,9 @@ fn world_with(aura: &str, map: &str) -> World {
     hall(aura, 1000, map)
 }
 
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect("a status")
-}
-
-fn first_of<'w>(w: &'w World, kind: &str) -> &'w Actor {
-    let id = w
-        .content()
-        .creature_id(&format!("aura_{kind}"))
-        .expect("a type");
-    (w.state.actors.values())
-        .find(|a| a.creature == id)
-        .expect("one of it")
-}
-
 /// Degrees of `id` on the player.
 fn on_player(w: &World, id: &str) -> u16 {
-    let s = status(w, id);
-    w.state.player().effects.get(s).map_or(0, |e| e.severity)
+    severity(w, w.state.player, id).unwrap_or(0)
 }
 
 #[test]
@@ -134,29 +119,21 @@ fn a_sight_aura_touches_the_hostile_within_its_radius_and_names_its_bearer() {
         .position(|m| m == "A chill comes off the wraith.");
     let start = said.iter().position(|m| m == "You feel the cold.");
     assert!(touch.is_some() && touch < start, "{said:?}");
-    // 30 s between touches at 6 s a degree: five degrees of the cooldown, one perhaps eased.
-    let spent = first_of(&w, "haunt").effects.get(status(&w, "aura"));
-    assert!(spent.is_some_and(|e| (4..=5).contains(&e.severity)));
 }
 
 #[test]
 fn an_aura_touches_once_every_every() {
     let mut w = world_with(SIGHT, NEAR);
-    w.apply(&Action::Wait);
-    let start = w.time();
-    let mut touches = vec![(0, on_player(&w, "chilled"))];
-    while w.time().since(start).as_seconds() < 100 {
-        w.apply(&Action::Wait);
-        touches.push((w.time().since(start).as_seconds(), on_player(&w, "chilled")));
-    }
-    // Chilled adds up and lasts: a degree for each touch, one every 30 s.
-    let (elapsed, degrees) = *touches.last().expect("waited");
-    assert_eq!(u64::from(degrees), elapsed / 30 + 1, "{touches:?}");
-    // No second degree before its 30 s were up.
-    assert!(
-        touches.iter().all(|&(t, d)| t >= 24 || d == 1),
-        "{touches:?}"
-    );
+    let haunt = first_of(&w, "aura_haunt");
+    let cooldown = status(&w, "aura");
+    w.aura_turn(haunt, &mut Vec::new());
+    // 30 s at 6 s a degree.
+    assert_eq!(severity(&w, haunt, "aura"), Some(5));
+    w.aura_turn(haunt, &mut Vec::new());
+    assert_eq!(on_player(&w, "chilled"), 1, "not while it cools");
+    w.edit_actor(haunt).expect("it").effects.remove(cooldown);
+    w.aura_turn(haunt, &mut Vec::new());
+    assert_eq!(on_player(&w, "chilled"), 2);
 }
 
 #[test]
@@ -172,7 +149,9 @@ fn out_of_its_radius_or_its_sight_it_touches_no_one() {
         "a closed door blocks the sight"
     );
     assert!(
-        first_of(&w, "haunt").effects.is_empty(),
+        w.state.actors[&first_of(&w, "aura_haunt")]
+            .effects
+            .is_empty(),
         "no one reached: no cooldown"
     );
 }
@@ -189,51 +168,31 @@ fn a_heard_aura_reaches_through_a_door_and_says_so_unseen() {
     assert_eq!(on_player(&w, "chilled"), 0);
 }
 
-/// The wraith's aura, which asks a Willpower check, reaches the player once (its turn's aura
-/// step, put to it directly), the check rigged to be `made`: a natural 24, or a natural 2.
-fn touched_with_a_check(made: bool) -> World {
+/// The wraith's aura, which asks a Willpower check, reaches the player once.
+#[test]
+fn a_check_made_keeps_it_off_and_one_failed_lets_it_on() {
     use crate::combat::{FUMBLE, HIGHEST, roll_natural};
     let aura = format!("{SIGHT}\ncheck = \"willpower\"\ndifficulty = 15");
-    let mut w = world_with(&aura, NEAR);
-    let haunt = first_of(&w, "haunt").id;
-    let label = format!(
-        "aura/resist/{}/{}",
-        w.state.actors.key(w.state.player),
-        w.state.actors.key(haunt)
-    );
-    let natural = if made { HIGHEST } else { FUMBLE };
-    crate::test_support::rig(&mut w, &label, |rng| roll_natural(rng) == natural);
-    w.aura_turn(haunt, &mut Vec::new());
-    w
-}
-
-#[test]
-fn a_check_made_keeps_it_off() {
-    let w = touched_with_a_check(true);
-    assert_eq!(on_player(&w, "chilled"), 0);
-}
-
-#[test]
-fn a_check_failed_lets_it_on() {
-    let w = touched_with_a_check(false);
-    assert_eq!(on_player(&w, "chilled"), 1);
+    for (natural, chilled) in [(HIGHEST, 0), (FUMBLE, 1)] {
+        let mut w = world_with(&aura, NEAR);
+        let haunt = first_of(&w, "aura_haunt");
+        let keys = [w.state.player, haunt].map(|id| w.state.actors.key(id).to_string());
+        let label = format!("aura/resist/{}/{}", keys[0], keys[1]);
+        rig(&mut w, &label, |rng| roll_natural(rng) == natural);
+        w.aura_turn(haunt, &mut Vec::new());
+        assert_eq!(on_player(&w, "chilled"), chilled, "a natural {natural}");
+    }
 }
 
 #[test]
 fn innate_statuses_come_back_each_turn_and_never_show() {
     let mut w = world_with(SIGHT, "########\n#@..S..#\n########\n");
     let cloaked = status(&w, "cloaked");
-    let id = first_of(&w, "salamander").id;
-    assert!(
-        first_of(&w, "salamander").effects.get(cloaked).is_some(),
-        "made with it"
-    );
+    let id = first_of(&w, "aura_salamander");
+    assert_eq!(severity(&w, id, "cloaked"), Some(1), "made with it");
     w.edit_actor(id).expect("it").effects.remove(cloaked);
     w.apply(&Action::Wait);
-    assert!(
-        first_of(&w, "salamander").effects.get(cloaked).is_some(),
-        "put back"
-    );
+    assert_eq!(severity(&w, id, "cloaked"), Some(1), "put back");
     let view = w.perception();
     assert!(
         view.effects_of(id).next().is_none(),
@@ -269,7 +228,7 @@ fn a_cry_is_heard_by_the_hearing_rules_through_a_door() {
 fn a_crier_that_takes_no_turn_does_not_cry() {
     // Its cry sure (6 in 6) on a turn of its own that is no fight.
     let mut w = snake_behind_a_door(1000);
-    let snake = first_of(&w, "crier").id;
+    let snake = first_of(&w, "aura_crier");
     w.state.actors.get_mut(&snake).expect("the snake").energy = i64::MIN / 2;
     w.apply(&Action::Wait);
     assert!(!hears_a_hiss(&w));

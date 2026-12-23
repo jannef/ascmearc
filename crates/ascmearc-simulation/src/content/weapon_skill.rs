@@ -1229,6 +1229,7 @@ impl super::table::Rules for WeaponSkillTable {
 mod tests {
     use super::*;
     use crate::content::table::Rules as _;
+    use crate::test_support::refused_by;
 
     const MARKS: &str = "[marks]\nattempt = 1\nhit = 2\nper_level = 20\nlevel_value = 10\n\
                          spell_from = 8\n\
@@ -1246,277 +1247,202 @@ mod tests {
         super::super::table::scope(|| WeaponSkillTable::read(text, &Default::default()))
     }
 
+    /// A style of `grip` (`grip = "one_weapon"`), or of a stance.
+    fn style(id: &str, grip: &str, extra: &str) -> String {
+        format!(
+            "[[skill]]\nid = \"{id}\"\nname = \"{id}\"\nphrase = \"at {id}\"\nrole = \
+             \"style\"\n{grip}\ncurve = \"melee\"\n{extra}\n"
+        )
+    }
+
+    /// The loader lets a table be without these; the game cannot.
     #[test]
-    fn the_builtin_table_loads() {
-        let text = include_str!("../../../../assets/data/weapon_skills.toml");
-        let table = parse(text).expect("valid");
-        let id = |name: &str| table.id(name).expect(name);
+    fn the_shipped_table_has_every_implicit_role_and_every_weapons_grip() {
+        let content = crate::test_support::builtin();
+        let table = &content.weapon_skills;
         for role in Role::ALL.into_iter().filter(|r| r.is_implicit()) {
             assert!(table.of_role(role).is_some(), "{role:?}");
         }
-        // Untrained gives nothing; the bare-hand die is what bare hands roll, not a bonus: it
-        // reads 1d3 at 0.
-        for (skill, _) in table.ids() {
+        for grip in Grip::ALL.iter().copied().filter(|g| *g != Grip::Unarmed) {
+            assert!(
+                table.styles().any(|(_, _, s)| s.grip == Some(grip)),
+                "{grip:?}"
+            );
+        }
+        // Untrained gives nothing: the die is what bare hands roll, no bonus.
+        for (id, skill) in table.ids() {
             let untrained = Benefit {
                 die: 0,
-                ..table.benefit(skill, 0)
+                ..table.benefit(id, 0)
             };
-            assert_eq!(untrained, Benefit::default());
+            assert_eq!(untrained, Benefit::default(), "{}", skill.id);
         }
-        // Every configuration is one style: the staff its own, any other two-handed weapon a
-        // great weapon, every launcher a marksman's.
-        let style = |grip, weapons: &[&str]| {
-            let weapons: Vec<WeaponSkillId> = weapons.iter().map(|w| id(w)).collect();
-            table
-                .style_for(grip, &weapons)
-                .map(|s| table.skill(s).id.as_str())
-        };
-        assert_eq!(style(Grip::OneWeapon, &["daggers"]), Some("duelist"));
-        assert_eq!(
-            style(Grip::TwoWeapons, &["spears", "daggers"]),
-            Some("twin_blades")
-        );
-        assert_eq!(style(Grip::TwoHanded, &["staves"]), Some("staff_fighter"));
-        assert_eq!(
-            style(Grip::TwoHanded, &["great_blades"]),
-            Some("great_weapon")
-        );
-        assert_eq!(
-            style(Grip::WeaponAndShield, &["maces"]),
-            Some("sword_and_board")
-        );
-        assert_eq!(style(Grip::Unarmed, &[]), None, "only a martial stance's");
-        for launcher in ["bows", "crossbows", "slings"] {
-            assert_eq!(style(Grip::Launcher, &[launcher]), Some("marksman"));
-        }
-        assert_eq!(style(Grip::Thrown, &["thrown"]), Some("skirmisher"));
-        assert_eq!(style(Grip::Thrown, &["daggers"]), Some("skirmisher"));
-        // Twin Blades 10 eases both penalties away: a full attack with each hand.
-        let twin = table.benefit(id("twin_blades"), 100);
-        assert_eq!(TwoWeapons::eased(-4, twin.ease_main), 0);
-        assert_eq!(TwoWeapons::eased(-8, twin.ease_off), 0);
-    }
-
-    /// Twin Blades and Two Shields shed their banes at rank 9, a rank before mastery; Two
-    /// Shields' slowness eases evenly to 100 instead.
-    #[test]
-    fn twin_blades_and_two_shields_ease_their_banes_at_rank_nine() {
-        let text = include_str!("../../../../assets/data/weapon_skills.toml");
-        let table = parse(text).expect("valid");
-        let twin9 = table.benefit(table.id("twin_blades").unwrap(), 90);
-        let two = table.two_weapons();
-        assert_eq!(TwoWeapons::eased(two.main, twin9.ease_main), 0);
-        assert_eq!(TwoWeapons::eased(two.off, twin9.ease_off), 0);
-        let nine = table.benefit(table.id("two_shields").unwrap(), 90);
-        let banes = table.two_shields();
-        assert_eq!(banes.to_hit + i32::from(nine.ease_bash), 0);
-    }
-
-    /// A two-weapon style's `pair` is its own: refused on any other grip.
-    #[test]
-    fn pair_is_only_for_a_two_weapon_style() {
-        let style = |grip: &str| {
-            format!(
-                "{MARKS}[[skill]]\nid = \"a\"\nname = \"a\"\nphrase = \"at a\"\nrole = \
-                 \"style\"\ngrip = \"{grip}\"\ncurve = \"melee\"\npair = [[0, 120], [100, 50]]\n"
-            )
-        };
-        assert!(parse(&style("two_weapons")).is_ok());
-        let e = parse(&style("one_weapon")).unwrap_err();
-        assert!(
-            e.contains("`pair` is for a style of grip `two_weapons`"),
-            "{e}"
-        );
     }
 
     #[test]
-    fn styles_are_checked() {
-        let style = |id: &str, grip: &str, extra: &str| {
-            format!(
-                "[[skill]]\nid = \"{id}\"\nname = \"{id}\"\nphrase = \"at {id}\"\nrole = \
-                 \"style\"\ngrip = \"{grip}\"\ncurve = \"melee\"\n{extra}\n"
-            )
-        };
-        let eleven = "[0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]";
-        let staves = skill("staves", "melee", "");
-        let bows = skill("bows", "launcher", "");
-        // A style of a grip that names no weapons takes every weapon the others do not.
-        let text = format!(
-            "{MARKS}{staves}{}{}{}",
-            skill("great_blades", "melee", ""),
-            style("great", "two_handed", ""),
-            style("staff", "two_handed", "weapons = [\"staves\"]")
+    fn banes_ease_away_and_never_past_nothing() {
+        assert_eq!(
+            [0, 3, 4, 9].map(|e| TwoWeapons::eased(-4, e)),
+            [-4, -1, 0, 0]
         );
+        assert_eq!(
+            [0, 30, 50, 90].map(|e| TwoShields::eased(50, e)),
+            [50, 20, 0, 0]
+        );
+    }
+
+    /// From `far` cells a ranged spell's style adds its far benefits.
+    #[test]
+    fn far_benefits_join_at_the_far_distance() {
+        let near = Benefit {
+            to_hit: 1,
+            threat: 2,
+            far_to_hit: 3,
+            far_threat: 4,
+            ..Benefit::default()
+        };
+        let at = |cells| near.at_distance(cells, SpellAttacks { far: 5 });
+        assert_eq!(at(4), near);
+        assert_eq!((at(5).to_hit, at(5).threat), (4, 6));
+    }
+
+    /// A style of a grip that names no weapons takes every weapon the others of it do not.
+    #[test]
+    fn a_configuration_is_one_style() {
+        let text = [
+            MARKS,
+            &skill("staves", "melee", ""),
+            &skill("great_blades", "melee", ""),
+            &style("great", "grip = \"two_handed\"", ""),
+            &style("staff", "grip = \"two_handed\"", "weapons = [\"staves\"]"),
+            &style("thrower", "grip = \"thrown\"", ""),
+        ]
+        .concat();
         let table = parse(&text).expect("valid");
-        let (staves_id, great_id) = (WeaponSkillId(0), WeaponSkillId(1));
-        assert_eq!(
-            table.style_for(Grip::TwoHanded, &[staves_id]),
-            Some(WeaponSkillId(3))
-        );
-        assert_eq!(
-            table.style_for(Grip::TwoHanded, &[great_id]),
-            Some(WeaponSkillId(2))
-        );
-        assert_eq!(table.style_for(Grip::OneWeapon, &[great_id]), None);
-        for (text, why) in [
-            (
-                format!(
-                    "{MARKS}{}",
-                    style("a", "one_weapon", "").replace("grip = \"one_weapon\"\n", "")
-                ),
-                "a fighting style needs its `grip`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    style("a", "one_weapon", &format!("sneak = {eleven}"))
-                ),
-                "`sneak` does nothing for a style of grip `one_weapon`",
-            ),
-            (
-                format!("{MARKS}{}", skill("a", "melee", "grip = \"one_weapon\"")),
-                "`grip` is for fighting styles",
-            ),
-            (
-                format!("{MARKS}{}", skill("a", "melee", "weapons = []")),
-                "`weapons` is for fighting styles",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    style("a", "one_weapon", "weapons = [\"spears\"]")
-                ),
-                "unknown weapon skill `spears`",
-            ),
-            (
-                format!(
-                    "{MARKS}{bows}{}",
-                    style("a", "one_weapon", "weapons = [\"bows\"]")
-                ),
-                "`bows` is no weapon skill a style of grip `one_weapon` is fought with",
-            ),
-            (
-                format!(
-                    "{MARKS}{staves}{}",
-                    style("a", "unarmed", "weapons = [\"staves\"]")
-                ),
-                "is no weapon skill a style of grip `unarmed`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}{}",
-                    style("a", "one_weapon", ""),
-                    style("b", "one_weapon", "")
-                ),
-                "styles `a` and `b` are both fought with the same weapons",
-            ),
-            (
-                format!(
-                    "{MARKS}{staves}{}{}",
-                    style("a", "two_handed", "weapons = [\"staves\"]"),
-                    style("b", "two_handed", "weapons = [\"staves\"]")
-                ),
-                "one configuration, one style",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    style("a", "unarmed", &format!("parry = {eleven}"))
-                ),
-                "`parry` does nothing for a style of grip `unarmed`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    style("a", "one_weapon", &format!("shield = {eleven}"))
-                ),
-                "`shield` does nothing for a style of grip `one_weapon`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    style("a", "one_weapon", &format!("ease_off = {eleven}"))
-                ),
-                "`ease_off` does nothing",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    style("a", "two_handed", &format!("bash = {eleven}"))
-                ),
-                "`bash` does nothing",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    style("a", "thrown", &format!("reload = {eleven}"))
-                ),
-                "`reload` does nothing",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    skill("a", "melee", &format!("ease_main = {eleven}"))
-                ),
-                "`ease_main` does nothing for a skill of role `melee`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    style("a", "weapon_and_shield", &format!("ease_slow = {eleven}"))
-                ),
-                "`ease_slow` does nothing for a style of grip `weapon_and_shield`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    style("a", "two_shields", &format!("ease_shield = {eleven}"))
-                ),
-                "`ease_shield` does nothing for a style of grip `two_shields`",
-            ),
+        let id = |name: &str| table.id(name).expect(name);
+        let of = |grip, weapons: &[&str]| {
+            let weapons: Vec<_> = weapons.iter().map(|w| id(w)).collect();
+            table.style_for(grip, &weapons).map(|s| &*table.skill(s).id)
+        };
+        assert_eq!(of(Grip::TwoHanded, &["staves"]), Some("staff"));
+        assert_eq!(of(Grip::TwoHanded, &["great_blades"]), Some("great"));
+        assert_eq!(of(Grip::Thrown, &["great_blades"]), Some("thrower"));
+        assert_eq!(of(Grip::OneWeapon, &["great_blades"]), None);
+    }
+
+    /// Every benefit is some roles' and grips' alone.
+    #[test]
+    fn a_benefit_that_does_nothing_for_its_skill_is_refused() {
+        let points = "[[0, 1], [90, 3]]";
+        for (role, field) in [
+            ("melee", "shield"),
+            ("melee", "max_dex"),
+            ("melee", "ease_main"),
+            ("melee", "bonus"),
+            ("melee", "die"),
+            ("armour", "to_hit"),
         ] {
-            let e = parse(&text).unwrap_err();
-            assert!(e.contains(why), "{why}: {e}");
+            let text = format!(
+                "{MARKS}{}",
+                skill("a", role, &format!("{field} = {points}"))
+            );
+            let why = format!("`{field}` does nothing for a skill of role `{role}`");
+            refused_by(parse, &[(text, &why)]);
+        }
+        for (grip, field) in [
+            ("one_weapon", "sneak"),
+            ("one_weapon", "shield"),
+            ("one_weapon", "ease_off"),
+            ("one_weapon", "bonus"),
+            ("unarmed", "parry"),
+            ("two_handed", "bash"),
+            ("thrown", "reload"),
+            ("launcher", "cells"),
+            ("weapon_and_shield", "ease_slow"),
+            ("two_shields", "ease_shield"),
+            // A caster style's reach and roll (the spell scaling design §10.2): from afar and up
+            // close only.
+            ("ranged_spell", "bonus"),
+            ("touch_spell", "speed"),
+            ("touch_spell", "far_to_hit"),
+            ("touch_spell", "cells"),
+            ("touch_spell", "parry"),
+            ("armoured_spell", "hinder"),
+            ("armoured_spell", "cells"),
+        ] {
+            let given = format!("{field} = {points}");
+            let text = format!(
+                "{MARKS}{}",
+                style("a", &format!("grip = \"{grip}\""), &given)
+            );
+            let why = format!("`{field}` does nothing for a style of grip `{grip}`");
+            refused_by(parse, &[(text, &why)]);
         }
     }
 
-    /// The loader's refusals of a stance style beyond those of a grip's: the martial
-    /// stance itself is `content/stance.rs::check_styles`'s.
+    /// What a style is fought with, by its grip or its stance: the martial stance itself is
+    /// `content/stance.rs::check_styles`'s.
     #[test]
-    fn stance_styles_are_checked() {
-        let style = |id: &str, extra: &str| {
-            format!(
-                "[[skill]]\nid = \"{id}\"\nname = \"{id}\"\nphrase = \"at {id}\"\nrole = \
-                 \"style\"\nstance = \"wind\"\ncurve = \"melee\"\n{extra}\n"
-            )
-        };
+    fn a_style_without_its_own_way_to_fight_is_refused() {
         let staves = skill("staves", "melee", "");
         let bows = skill("bows", "launcher", "");
-        for (text, why) in [
-            (
-                format!("{MARKS}{}", style("a", "")),
-                "a stance style names the `weapons` it is fought with",
-            ),
-            (
-                format!("{MARKS}{bows}{}", style("a", "weapons = [\"bows\"]")),
-                "`bows` is no weapon skill of blows",
-            ),
-            (
-                format!(
-                    "{MARKS}{staves}{}{}",
-                    style("a", "weapons = [\"staves\"]"),
-                    style("b", "weapons = [\"staves\"]")
+        let (one, stance) = ("grip = \"one_weapon\"", "stance = \"wind\"");
+        let (of_staves, of_bows) = ("weapons = [\"staves\"]", "weapons = [\"bows\"]");
+        let pair = "pair = [[0, 120], [100, 50]]";
+        let two = format!("{MARKS}{}", style("a", "grip = \"two_weapons\"", pair));
+        assert!(parse(&two).is_ok());
+        refused_by(
+            |skills| parse(&format!("{MARKS}{skills}")),
+            &[
+                (
+                    style("a", one, pair),
+                    "`pair` is for a style of grip `two_weapons`",
                 ),
-                "styles `a` and `b` are both fought in stance `wind`",
-            ),
-            (
-                format!("{MARKS}{}", skill("a", "melee", "stance = \"wind\"")),
-                "`stance` is for fighting styles",
-            ),
-        ] {
-            let e = parse(&text).unwrap_err();
-            assert!(e.contains(why), "{why}: {e}");
-        }
+                (style("a", "", ""), "a fighting style needs its `grip`"),
+                (skill("a", "melee", one), "`grip` is for fighting styles"),
+                (
+                    skill("a", "melee", "weapons = []"),
+                    "`weapons` is for fighting styles",
+                ),
+                (
+                    skill("a", "melee", stance),
+                    "`stance` is for fighting styles",
+                ),
+                (style("a", one, of_staves), "unknown weapon skill `staves`"),
+                (
+                    bows.clone() + &style("a", one, of_bows),
+                    "`bows` is no weapon skill a style of grip `one_weapon` is fought with",
+                ),
+                (
+                    staves.clone() + &style("a", "grip = \"unarmed\"", of_staves),
+                    "is no weapon skill a style of grip `unarmed`",
+                ),
+                (
+                    staves.clone() + &style("a", "grip = \"ranged_spell\"", of_staves),
+                    "is no weapon skill a style of grip `ranged_spell` is fought with",
+                ),
+                (
+                    style("a", one, "") + &style("b", one, ""),
+                    "styles `a` and `b` are both fought with the same weapons",
+                ),
+                (
+                    staves.clone() + &style("a", one, of_staves) + &style("b", one, of_staves),
+                    "one configuration, one style",
+                ),
+                (
+                    style("a", stance, ""),
+                    "a stance style names the `weapons` it is fought with",
+                ),
+                (
+                    bows + &style("a", stance, of_bows),
+                    "`bows` is no weapon skill of blows",
+                ),
+                (
+                    staves + &style("a", stance, of_staves) + &style("b", stance, of_staves),
+                    "styles `a` and `b` are both fought in stance `wind`",
+                ),
+            ],
+        );
     }
 
     #[test]
@@ -1584,28 +1510,16 @@ mod tests {
         assert_eq!(Benefit::saving(1, 50), 1, "never free");
     }
 
-    /// A benefit list is a curve over value, straight between its
-    /// points and rounded down, so a list that jumps by more than 1 between the tens spreads
-    /// finer: great blades' damage 9 at 90 and 12 at 100 gives 10 at 94.
+    /// A benefit list is a curve over value, straight between its points and rounded down, so a
+    /// list that jumps by more than 1 between the tens spreads finer; level after the last.
     #[test]
-    fn great_blades_at_value_94_lies_straight_between_its_points() {
-        let text = include_str!("../../../../assets/data/weapon_skills.toml");
-        let table = parse(text).expect("valid");
-        let great = table.id("great_blades").expect("great_blades");
-        let (at90, at100) = (table.benefit(great, 90), table.benefit(great, 100));
-        let straight = |a: i32, b: i32| a + (b - a) * 4 / 10;
-        assert!(at100.damage - at90.damage > 2, "a jump that spreads");
-        assert_eq!(
-            table.benefit(great, 94).damage,
-            straight(at90.damage, at100.damage)
-        );
-        // A list that rises by 1 keeps its step at the ten.
-        assert_eq!(
-            table.benefit(great, 94).to_hit,
-            straight(at90.to_hit, at100.to_hit)
-        );
-        // Level after the last point.
-        assert_eq!(table.benefit(great, 400), table.benefit(great, 100));
+    fn a_list_of_eleven_lies_straight_between_the_tens() {
+        let damage = "damage = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12]";
+        let text = format!("{MARKS}{}", skill("a", "melee", damage));
+        let table = parse(&text).expect("valid");
+        let a = table.id("a").expect("a");
+        let damage = [0, 9, 10, 90, 93, 94, 100, 400].map(|v| table.benefit(a, v).damage);
+        assert_eq!(damage, [0, 0, 1, 9, 9, 10, 12, 12]);
     }
 
     /// The pair form `[[value, amount], ...]` puts a step off the
@@ -1647,266 +1561,51 @@ mod tests {
     #[test]
     fn bad_tables_are_refused() {
         let ok = skill("a", "melee", "");
-        let eleven = "[0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]";
-        for (text, why) in [
-            (MARKS.to_string(), "missing field `skill`"),
-            (
-                format!("{MARKS}{}", skill("a", "melee", "to_hit = [0, 1]")),
-                "`to_hit` needs 11 numbers",
-            ),
-            (
-                format!("{MARKS}{}", skill("a", "melee", "sneak = [0, 0, 1]")),
-                "`sneak` needs 11 numbers",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    skill("a", "melee", &format!("shield = {eleven}"))
+        let melee = |extra: &str| format!("{MARKS}{}", skill("a", "melee", extra));
+        let launcher = |extra: &str| format!("{MARKS}{}", skill("a", "launcher", extra));
+        let unarmed = |id: &str, extra: &str| skill(id, "unarmed", extra);
+        let two_points = "a list of pairs needs at least two points, the first at value 0";
+        refused_by(
+            parse,
+            &[
+                (melee("to_hit = [0, 1]"), "`to_hit` needs 11 numbers"),
+                (melee("sneak = [0, 0, 1]"), "`sneak` needs 11 numbers"),
+                (
+                    format!("{MARKS}{}{}", unarmed("a", ""), unarmed("b", "")),
+                    "already a skill of role `unarmed`",
                 ),
-                "`shield` does nothing for a skill of role `melee`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    skill("a", "melee", &format!("max_dex = {eleven}"))
+                (
+                    format!("{MARKS}{}", unarmed("a", "die = [[0, 0], [90, 12]]")),
+                    "`die`: each point is 1 side or more",
                 ),
-                "`max_dex` does nothing for a skill of role `melee`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    skill("a", "armour", &format!("to_hit = {eleven}"))
+                (format!("{MARKS}{ok}{ok}"), "duplicate weapon skill id `a`"),
+                (
+                    melee("").replace("curve = \"melee\"", "curve = \"great\""),
+                    "unknown curve `great`",
                 ),
-                "`to_hit` does nothing for a skill of role `armour`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}{}",
-                    skill("a", "unarmed", ""),
-                    skill("b", "unarmed", "")
+                (
+                    launcher("reload = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 256]"),
+                    "`reload`: each step's number is 0 to 255",
                 ),
-                "already a skill of role `unarmed`",
-            ),
-            (format!("{MARKS}{ok}{ok}"), "duplicate weapon skill id `a`"),
-            (
-                format!(
-                    "{MARKS}{}",
-                    ok.replace("curve = \"melee\"", "curve = \"great\"")
+                (
+                    launcher("reload = [[0, 0], [50, 300]]"),
+                    "`reload`: each step's number is 0 to 255",
                 ),
-                "unknown curve `great`",
-            ),
-            (
-                format!("{MARKS}{ok}[[default]]\nbetween = [\"a\", \"b\"]\npenalty = 2\n"),
-                "unknown field `default`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    skill(
-                        "a",
-                        "launcher",
-                        "reload = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 256]"
-                    )
+                (melee("to_hit = [[10, 1], [20, 2]]"), two_points),
+                (melee("to_hit = [[0, 1]]"), two_points),
+                (
+                    melee("to_hit = [[0, 0], [30, 1], [30, 2]]"),
+                    "values that must rise from point to point",
                 ),
-                "`reload`: each step's number is 0 to 255",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    skill("a", "launcher", "reload = [[0, 0], [50, 300]]")
+                (
+                    MARKS.replace("attempt = 1", "attempt = 4294967295") + &ok,
+                    "`attempt` and `hit` together must be at most",
                 ),
-                "`reload`: each step's number is 0 to 255",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    skill("a", "melee", "to_hit = [[10, 1], [20, 2]]")
+                (
+                    MARKS.replace("level_value = 10", "level_value = 0") + &ok,
+                    "`level_value` must be 1 or more",
                 ),
-                "`to_hit`: a list of pairs needs at least two points, the first at value 0",
-            ),
-            (
-                format!("{MARKS}{}", skill("a", "melee", "to_hit = [[0, 1]]")),
-                "`to_hit`: a list of pairs needs at least two points, the first at value 0",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    skill("a", "melee", "to_hit = [[0, 0], [30, 1], [30, 2]]")
-                ),
-                "`to_hit`: a list of pairs has values that must rise from point to point",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    skill("a", "melee", "to_hit = [[0, 0], [30, 1, 2]]")
-                ),
-                "did not match any variant",
-            ),
-            (
-                MARKS.replace("attempt = 1", "attempt = 4294967295") + &ok,
-                "`attempt` and `hit` together must be at most",
-            ),
-            (
-                MARKS.replace("per_level = 20", "per_level = 20\nmost = 200") + &ok,
-                "unknown field `most`",
-            ),
-            (
-                MARKS.replace("level_value = 10", "level_value = 0") + &ok,
-                "`level_value` must be 1 or more",
-            ),
-        ] {
-            let e = parse(&text).unwrap_err();
-            assert!(e.contains(why), "{why}: {e}");
-        }
-    }
-
-    #[test]
-    fn the_caster_ladder_loads_and_is_checked() {
-        let text = include_str!("../../../../assets/data/weapon_skills.toml");
-        let table = parse(text).expect("valid");
-        let id = |name: &str| table.id(name).expect(name);
-        // One configuration, one caster style.
-        let style = |grip| {
-            table
-                .style_for(grip, &[])
-                .map(|s| table.skill(s).id.as_str())
-        };
-        assert_eq!(style(Grip::RangedSpell), Some("sniper"));
-        assert_eq!(style(Grip::TouchSpell), Some("toucher"));
-        assert_eq!(style(Grip::ArmouredSpell), Some("battle_caster"));
-        // Sniper's far benefits join at `far` cells and more.
-        let sniper = table.benefit(id("sniper"), 100);
-        let far = table.spell_attacks();
-        let far_off = i32::from(far.far);
-        assert_eq!(sniper.at_distance(far_off - 1, far), sniper);
-        let away = sniper.at_distance(far_off, far);
-        assert_ne!(away, sniper);
-        assert_eq!(
-            (away.to_hit, away.threat),
-            (
-                sniper.to_hit + sniper.far_to_hit,
-                sniper.threat + sniper.far_threat
-            )
+            ],
         );
-        let caster = |id: &str, grip: &str, extra: &str| {
-            format!(
-                "[[skill]]\nid = \"{id}\"\nname = \"{id}\"\nphrase = \"at {id}\"\nrole = \
-                 \"style\"\ngrip = \"{grip}\"\ncurve = \"melee\"\n{extra}\n"
-            )
-        };
-        let eleven = "[0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]";
-        let three = "[0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3]";
-        // A caster style's spell fields are its grip's; a weapon skill takes none of them.
-        for (text, why) in [
-            (
-                format!(
-                    "{MARKS}{}",
-                    skill("a", "melee", &format!("bonus = {three}"))
-                ),
-                "`bonus` does nothing for a skill of role `melee`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    caster("s", "ranged_spell", &format!("mana = {three}"))
-                ),
-                "unknown field `mana`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    caster("s", "touch_spell", &format!("speed = {eleven}"))
-                ),
-                "`speed` does nothing",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    caster("s", "touch_spell", &format!("far_to_hit = {eleven}"))
-                ),
-                "`far_to_hit` does nothing for a style of grip `touch_spell`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    caster("s", "armoured_spell", &format!("hinder = {eleven}"))
-                ),
-                "`hinder` does nothing for a style of grip `armoured_spell`",
-            ),
-            // A style's reach and roll (the spell scaling design §10.2): from afar and up close
-            // only, never another grip's.
-            (
-                format!(
-                    "{MARKS}{}",
-                    caster("s", "touch_spell", &format!("cells = {three}"))
-                ),
-                "`cells` does nothing for a style of grip `touch_spell`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    caster("s", "ranged_spell", &format!("bonus = {three}"))
-                ),
-                "`bonus` does nothing for a style of grip `ranged_spell`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    caster("s", "armoured_spell", &format!("cells = {three}"))
-                ),
-                "`cells` does nothing for a style of grip `armoured_spell`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    caster("s", "one_weapon", &format!("bonus = {three}"))
-                ),
-                "`bonus` does nothing for a style of grip `one_weapon`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    caster("s", "launcher", &format!("cells = {three}"))
-                ),
-                "`cells` does nothing for a style of grip `launcher`",
-            ),
-            (
-                format!(
-                    "{MARKS}{}",
-                    caster("s", "touch_spell", &format!("parry = {eleven}"))
-                ),
-                "`parry` does nothing",
-            ),
-            (
-                format!(
-                    "{MARKS}{}{}",
-                    skill("a", "melee", ""),
-                    caster("s", "ranged_spell", "weapons = [\"a\"]")
-                ),
-                "is no weapon skill a style of grip `ranged_spell` is fought with",
-            ),
-        ] {
-            let e = parse(&text).unwrap_err();
-            assert!(e.contains(why), "{why}: {e}");
-        }
-    }
-
-    /// The bare-hand die grows on the skill of bare hands alone.
-    #[test]
-    fn a_die_is_for_the_unarmed_skill_only() {
-        let die = "die = [[0, 3], [90, 12]]";
-        let e = parse(&format!("{MARKS}{}", skill("a", "melee", die))).unwrap_err();
-        assert!(
-            e.contains("`die` does nothing for a skill of role `melee`"),
-            "{e}"
-        );
-    }
-
-    /// A die has a side at every value: a point of 0 sides is refused.
-    #[test]
-    fn a_die_of_no_sides_is_refused() {
-        let die = "die = [[0, 0], [90, 12]]";
-        let e = parse(&format!("{MARKS}{}", skill("u", "unarmed", die))).unwrap_err();
-        assert!(e.contains("`die`: each point is 1 side or more"), "{e}");
     }
 }

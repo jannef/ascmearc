@@ -88,6 +88,12 @@ impl Content {
                     missing.id()
                 )));
             }
+            if spec.weight == 0 {
+                let id = &spec.id;
+                return Err(err(format!(
+                    "creature `{id}`: `weight` must be 1 gram or more"
+                )));
+            }
             let has_stats = !spec.stats.is_empty() || !spec.potential.is_empty();
             if spec.id == "player" && (has_stats || spec.base_hp != 0 || spec.mana != 0) {
                 return Err(err(

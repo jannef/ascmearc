@@ -95,7 +95,8 @@ impl World {
         }
         let (pos, creature) = (actor.pos, actor.creature);
         // Found out by searching, the player knows it in the dark too.
-        if how == Reveal::Found || self.perception.in_sight(pos) {
+        let named = how == Reveal::Found || self.perception.in_sight(pos);
+        if named {
             let def = self.content.creature(creature);
             // The chest band's name (`chest:<band>`).
             let chest = (self.content.chests().band_of(def.level))
@@ -111,6 +112,10 @@ impl World {
         if how == Reveal::Touch {
             let player = self.state.player;
             self.attack(id, player, events);
+            // It caught them unawares (a sneak attack), but they know what struck them.
+            if named {
+                self.struck_unnoticed.retain(|&a| a != id);
+            }
         }
     }
 }

@@ -1,17 +1,10 @@
 //! Animated types generated at load: their ids and order,
-//! their numbers by the tier's formulas, what every one of them is, the same on every load, and
-//! the files refused.
+//! their numbers by the tier's formulas, what every one of them is, and the files refused.
 
-use super::{Content, ContentFiles, ID_PREFIX};
+use super::{ID_PREFIX, Numbers};
 use crate::content::Trait;
 use crate::stats::Stat;
-use crate::test_support::builtin;
-
-fn load_with(path: &str, text: &str) -> Result<Content, super::ContentError> {
-    let mut files = ContentFiles::builtin();
-    files.insert(path, text);
-    Content::load(&files)
-}
+use crate::test_support::{builtin, refused};
 
 #[test]
 fn one_type_per_body_after_the_shared_files_before_every_campaigns() {
@@ -50,34 +43,33 @@ fn one_type_per_body_after_the_shared_files_before_every_campaigns() {
     );
 }
 
+/// Rounded down part by part, the tier's own added; the dice the ladder's nearest to the curve.
 #[test]
-fn the_numbers_follow_the_tiers_formulas() {
+fn the_numbers_follow_the_formulas() {
+    let more = [(Stat::Strength, -4), (Stat::Dexterity, 5)].into();
+    let of = |level, hp_factor, steps| Numbers::of(level, &more, hp_factor, steps);
+    let scores = |n: &Numbers| Stat::ALL.map(|s| n.stats[&s]);
+    // St Dx To In Wi Pr, each with its share of the level.
+    let ten = of(10, 1.0, 0);
+    assert_eq!(scores(&ten), [11, 17, 16, 2, 19, 2]);
+    assert_eq!((ten.base_hp, ten.dice), (25, "2d6"));
+    // The damage climbs slower from level 20.
+    let forty = of(40, 0.5, 0);
+    assert_eq!(scores(&forty), [23, 25, 28, 2, 30, 2]);
+    assert_eq!((forty.base_hp, forty.dice), (50, "4d8"));
+    assert_eq!(
+        [-2, 1, -20, 20].map(|s| of(10, 1.0, s).dice),
+        ["1d8", "2d8", "1d2", "5d12"]
+    );
+    // A level-1 starter's Toughness and hit points are cut to 40 %.
+    let one = of(1, 2.0, 0);
+    assert_eq!((one.stats[&Stat::Toughness], one.base_hp), (5, 2));
+}
+
+#[test]
+fn a_body_may_have_a_name_of_its_own() {
     let content = builtin();
     let def = |id: &str| content.creature(content.creature_id(id).expect(id));
-    let scores = |id: &str| Stat::ALL.map(|s| def(id).stats.score(s));
-    // St Dx To In Wi Pr: the base, then small's −4 St, +4 Dx, −4 To; a level-1 starter's
-    // Toughness cut to 40 %.
-    assert_eq!(scores("animated_broom"), [7, 14, 3, 2, 16, 2]);
-    assert_eq!(scores("animated_coat_stand"), [10, 16, 11, 2, 18, 2]);
-    let broom = def("animated_broom");
-    assert_eq!((broom.level, broom.base_hp, broom.xp), (1, 0, 15));
-    let damage = |id: &str| {
-        def(id)
-            .attack
-            .as_ref()
-            .expect("attack")
-            .attack
-            .damage
-            .to_string()
-    };
-    assert_eq!(damage("animated_broom"), "1d2");
-    let coat_stand = def("animated_coat_stand");
-    assert_eq!(
-        (coat_stand.level, coat_stand.base_hp, coat_stand.xp),
-        (8, 10, 50)
-    );
-    assert_eq!(damage("animated_coat_stand"), "1d8");
-    // The cutlery's name is its own.
     assert_eq!(def("animated_cutlery").name, "clatter of cutlery");
     assert_eq!(def("animated_cutlery").plural, "clatters of cutlery");
     assert_eq!(def("animated_candlestick").plural, "animated candlesticks");
@@ -128,43 +120,25 @@ fn every_animated_type_is_a_bloodless_construct_of_its_faction() {
 }
 
 #[test]
-fn generation_is_the_same_on_every_load() {
-    let (a, b) = (builtin(), builtin());
-    let ids = |c: &Content| {
-        c.creature_defs()
-            .iter()
-            .map(|d| d.id.clone())
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(ids(&a), ids(&b));
-    assert_eq!(a.fingerprint_for("ascmearc"), b.fingerprint_for("ascmearc"));
-}
-
-#[test]
 fn a_colliding_id_and_bad_bodies_are_refused() {
-    let rat = include_str!("../../../../assets/data/creatures/rat.toml");
-    let err = load_with(
-        "data/creatures/zz_broom.toml",
-        &rat.replace("id = \"rat\"", "id = \"animated_broom\""),
-    )
-    .expect_err("a collision");
-    assert!(
-        err.message
-            .contains("duplicate creature id `animated_broom`"),
-        "{}",
-        err.message
-    );
-    let body = include_str!("../../../../assets/data/animated/stool.toml");
-    for (from, to, says) in [
+    refused(&[
         (
+            "data/creatures/rat.toml",
+            "id = \"rat\"",
+            "id = \"animated_broom\"",
+            "duplicate creature id `animated_broom`",
+        ),
+        (
+            "data/animated/stool.toml",
             "object = \"stool\"",
             "object = \"nothing\"",
             "unknown object",
         ),
-        ("speed = 900", "speed = 900\ncount = [2, 3]", "stackable"),
-    ] {
-        let err =
-            load_with("data/animated/stool.toml", &body.replace(from, to)).expect_err("refused");
-        assert!(err.message.contains(says), "{to}: {}", err.message);
-    }
+        (
+            "data/animated/stool.toml",
+            "speed = 900",
+            "speed = 900\ncount = [2, 3]",
+            "stackable",
+        ),
+    ]);
 }

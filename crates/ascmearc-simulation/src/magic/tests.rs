@@ -324,6 +324,7 @@ fn a_worn_pieces_affixes_say_what_they_give_the_wearer() {
     for (object, affix, line) in [
         ("iron_ring", ("tireless", 3), "+3 to maximum stamina"),
         ("iron_ring", ("of_fury", 4), "+4 to maximum rage"),
+        ("leather_boots", ("of_shadows", 30), "+30 to Stealth"),
         (
             "chain_mail",
             ("mage_wrought", 7),

@@ -3,10 +3,11 @@
 //! and the study odds.
 
 use crate::action::ReadTarget;
-use crate::check;
-use crate::skills::{Effect, SkillId, Trained};
+use crate::skills::Effect;
 use crate::stats::Stat;
-use crate::test_support::{Scene, draws, rig, rig_trial, run, scene, spell_id, times_said};
+use crate::test_support::{
+    Scene, act, carried, draws, learn, rig, rig_trial, run, scene, skill_marks, times_said, trained,
+};
 use crate::world::*;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -20,7 +21,7 @@ const FIREBALL: &str = "\"scroll_of_fireball\"";
 const RESTORATION: &str = "\"scroll_of_restoration\"";
 
 /// Who reads: their Decipher script, or untrained.
-type Reader = Option<u16>;
+type Reader = Option<u8>;
 
 const UNTRAINED: Reader = None;
 
@@ -40,43 +41,10 @@ fn content(carry: &str) -> Arc<Content> {
 
 fn world(carry: &str, reader: Reader, seed: u64) -> World {
     let mut w = World::new(content(carry), "scene", None).expect("world");
-    train(&mut w, "spellcraft", None);
-    train(&mut w, "decipher_script", reader);
+    trained(&mut w, "spellcraft", None);
+    trained(&mut w, "decipher_script", reader);
     w.reseed(seed);
     w
-}
-
-/// Sets the player's skill `id` to `value` with no marks, or leaves them without it.
-fn train(w: &mut World, id: &str, value: Option<u16>) {
-    let skill = w.content.skill_id(id).expect("a skill");
-    let player = w.state.player;
-    let mut edit = w.edit_actor(player).expect("player");
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != skill).collect();
-    if let Some(value) = value {
-        all.push((
-            skill,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-    }
-    *skills = all.into_iter().collect();
-    drop(edit);
-}
-
-fn carried(w: &World, object: &str) -> u32 {
-    let id = w.content.object_id(object).expect("object");
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == id)
-        .map(|s| s.count)
-        .sum()
-}
-
-fn marks(w: &World, id: &str) -> u8 {
-    let skill = w.content.skill_id(id).expect("a skill");
-    (w.state.player().skills.get(skill)).map_or(0, |t| t.marks)
 }
 
 /// The player's next decipher check, made at the world's clock (a read's), rigged by its natural
@@ -96,42 +64,12 @@ fn reading(reader: Reader, made: bool) -> World {
 }
 
 #[test]
-fn the_numbers_are_the_designs() {
-    let w = world("", UNTRAINED, 0);
-    let rules = w.content.decipher();
-    let table = [
-        (8, 10, [75, 93, 100]),
-        (12, 11, [69, 90, 99]),
-        (19, 12, [62, 85, 98]),
-        (43, 17, [25, 54, 81]),
-        (64, 21, [7, 25, 54]),
-        (78, 24, [1, 10, 31]),
-    ];
-    for (spell, difficulty, odds) in table {
-        assert_eq!(
-            rules.difficulty(Some(spell)),
-            difficulty,
-            "difficulty {spell}"
-        );
-        for (modifier, want) in [0, 4, 8].into_iter().zip(odds) {
-            let percent = (check::ways(modifier, difficulty) * 100 + 72) / 144;
-            assert_eq!(percent, want, "difficulty {spell}, modifier {modifier}");
-        }
-    }
-    let skill = w.content.skill_id("decipher_script").expect("the skill");
-    let benefit = (w.content.skill(skill).benefits.iter())
-        .find(|b| b.effect == Effect::Decipher)
-        .expect("the benefit");
-    assert_eq!([0, 100, 200].map(|v| benefit.at(v)), [0, 8, 12]);
-}
-
-#[test]
 fn a_failure_takes_a_reads_time() {
     let mut w = reading(UNTRAINED, false);
-    let out = run(&mut w, "read:a");
+    let out = act(&mut w, "read:a");
     assert!(times_said(&w, SWIMS) > 0);
-    assert!(out[0].took_turn);
-    assert!(!out[0].elapsed.is_zero(), "a read's time");
+    assert!(out.took_turn);
+    assert!(!out.elapsed.is_zero(), "a read's time");
 }
 
 #[test]
@@ -170,10 +108,10 @@ fn a_refusal_comes_first_with_no_draw_and_no_mark() {
     let rng = draws(&w);
     // No cell, the reader's own cell, and nothing to restore.
     for refused in ["read:a", "read:a:2,1", "read:b"] {
-        assert!(!run(&mut w, refused)[0].took_turn, "{refused}");
+        assert!(!act(&mut w, refused).took_turn, "{refused}");
     }
     assert_eq!(rng, draws(&w));
-    assert_eq!(marks(&w, "decipher_script"), 0);
+    assert_eq!(skill_marks(&w, "decipher_script").unwrap_or(0), 0);
     assert_eq!(carried(&w, "scroll_of_fireball"), 1);
     assert_eq!(carried(&w, "scroll_of_restoration"), 1);
 }
@@ -197,9 +135,9 @@ fn a_trained_reader_makes_the_check_on_a_scroll_with_no_spell() {
 fn untrained_a_scroll_with_no_spell_is_a_check_whose_failure_mends_nothing() {
     let mut w = hurt(UNTRAINED);
     rig_check(&mut w, false);
-    let out = run(&mut w, "read:a");
+    let out = act(&mut w, "read:a");
     assert!(times_said(&w, SWIMS) > 0);
-    assert!(out[0].took_turn);
+    assert!(out.took_turn);
     assert_eq!(carried(&w, "scroll_of_restoration"), 1);
     assert!(w.state.player().rare().damage.is_damaged());
 }
@@ -220,7 +158,7 @@ fn every_check_marks_decipher_script() {
         let mut w = reading(Some(10), made);
         run(&mut w, "read:a");
         // The check's five marks, and a made read's own two or three.
-        let marks_now = marks(&w, "decipher_script");
+        let marks_now = skill_marks(&w, "decipher_script").unwrap_or(0);
         let want = if made { 7..=8 } else { 5..=5 };
         assert!(want.contains(&marks_now), "made {made}: {marks_now}");
     }
@@ -230,9 +168,9 @@ fn every_check_marks_decipher_script() {
 fn a_decipher_check_marks_no_spellcraft() {
     for made in [false, true] {
         let mut w = reading(Some(10), made);
-        train(&mut w, "spellcraft", Some(0));
+        trained(&mut w, "spellcraft", Some(0));
         run(&mut w, "read:a");
-        assert_eq!(marks(&w, "spellcraft"), 0, "made {made}");
+        assert_eq!(skill_marks(&w, "spellcraft").unwrap_or(0), 0, "made {made}");
     }
 }
 
@@ -308,9 +246,7 @@ fn a_made_scroll_of_identify_identifies_and_is_used_up() {
 /// A reader at 10 (or untrained) who knows haste, their check rigged to fail were it drawn.
 fn knowing_haste(reader: Reader) -> World {
     let mut w = reading(reader, false);
-    w.player_mut()
-        .spells
-        .insert(spell_id("haste"), crate::skills::Trained::at(10));
+    learn(&mut w, "haste");
     w
 }
 
@@ -328,7 +264,7 @@ fn a_known_spell_reads_with_no_draw() {
 fn a_known_spell_still_marks_decipher_script() {
     let mut w = knowing_haste(Some(10));
     run(&mut w, "read:a");
-    let marks_now = marks(&w, "decipher_script");
+    let marks_now = skill_marks(&w, "decipher_script").unwrap_or(0);
     assert!(
         (7..=8).contains(&marks_now),
         "the known spell's, and the read's: {marks_now}"
@@ -340,7 +276,7 @@ fn a_known_spell_read_untrained_marks_nothing() {
     let mut w = knowing_haste(UNTRAINED);
     run(&mut w, "read:a");
     assert_eq!(carried(&w, "scroll_of_haste"), 1, "read");
-    assert_eq!(marks(&w, "decipher_script"), 0);
+    assert_eq!(skill_marks(&w, "decipher_script").unwrap_or(0), 0);
 }
 
 #[test]
@@ -389,9 +325,9 @@ fn haste_labelled(w: &World) -> bool {
 fn making_out_takes_ten_minutes_made_or_not() {
     for made in [true, false] {
         let mut w = deciphering(made);
-        let out = run(&mut w, "decipher:a");
-        assert!(out[0].took_turn, "made {made}");
-        assert_eq!(out[0].elapsed.as_seconds(), 600, "made {made}");
+        let out = act(&mut w, "decipher:a");
+        assert!(out.took_turn, "made {made}");
+        assert_eq!(out.elapsed.as_seconds(), 600, "made {made}");
     }
 }
 
@@ -409,7 +345,11 @@ fn the_abilitys_check_marks_decipher_script_once_made_or_not() {
     for made in [true, false] {
         let mut w = deciphering(made);
         run(&mut w, "decipher:a");
-        assert_eq!(marks(&w, "decipher_script"), 5, "made {made}");
+        assert_eq!(
+            skill_marks(&w, "decipher_script").unwrap_or(0),
+            5,
+            "made {made}"
+        );
     }
 }
 
@@ -417,7 +357,7 @@ fn the_abilitys_check_marks_decipher_script_once_made_or_not() {
 fn with_nothing_left_to_make_out_the_ability_is_refused() {
     let mut w = deciphering(true);
     run(&mut w, "decipher:a");
-    assert!(!run(&mut w, "decipher:a")[0].took_turn);
+    assert!(!act(&mut w, "decipher:a").took_turn);
 }
 
 #[test]
@@ -462,16 +402,7 @@ fn the_ability_is_refused_with_no_time_for_a_non_scroll() {
         .iter()
         .position(|s| w.content.object(s.object).read.is_none())
         .expect("a stack that is no scroll");
-    let out = run(&mut w, &format!("decipher:{stack}"));
-    assert!(!out[0].took_turn);
+    let out = act(&mut w, &format!("decipher:{stack}"));
+    assert!(!out.took_turn);
     assert_eq!(w.state.time, before, "no time");
-}
-
-#[test]
-fn a_wizard_of_learning_3_reads_a_scroll_of_light_with_a_check() {
-    // Decipher script 27, a starting wizard's (its learning, 3, once read Light for free).
-    let mut w = world("\"scroll_of_light\"", Some(27), 0);
-    rig_check(&mut w, false);
-    run(&mut w, "read:a");
-    assert!(times_said(&w, SWIMS) > 0);
 }

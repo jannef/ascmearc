@@ -4,7 +4,7 @@
 
 use crate::content::Trait;
 use crate::geom::Dir;
-use crate::test_support::{noticing, run, scene};
+use crate::test_support::{first_of, noticing, run, scene};
 use crate::world::*;
 
 const FACTIONS: &str = r##"
@@ -97,18 +97,6 @@ fn hall(map: &str) -> World {
         .world()
 }
 
-/// The first actor of fixture creature type `kind`.
-fn first_of(w: &World, kind: &str) -> ActorId {
-    let id = w
-        .content()
-        .creature_id(&format!("rooted_{kind}"))
-        .expect("a type");
-    (w.state.actors.values())
-        .find(|a| a.creature == id)
-        .expect("one of the kind")
-        .id
-}
-
 fn pos(w: &World, id: ActorId) -> Pos {
     w.state.actors[&id].pos
 }
@@ -116,7 +104,7 @@ fn pos(w: &World, id: ActorId) -> Pos {
 #[test]
 fn a_rooted_hostile_never_steps_toward_the_player() {
     let mut w = hall("##########\n#@.....T.#\n#........#\n##########\n");
-    let thorn = first_of(&w, "thorn");
+    let thorn = first_of(&w, "rooted_thorn");
     assert!(w.has_trait(thorn, Trait::Rooted));
     let at = pos(&w, thorn);
     run(&mut w, "wait*20");
@@ -143,7 +131,7 @@ fn a_rooted_hostile_strikes_whoever_comes_beside_it() {
 #[test]
 fn a_rooted_gate_summons_to_its_cap_and_stays() {
     let mut w = hall("############\n#@.......G.#\n#..........#\n#..........#\n############\n");
-    let gate = first_of(&w, "gate");
+    let gate = first_of(&w, "rooted_gate");
     let at = pos(&w, gate);
     run(&mut w, "wait*30");
     let called = (w.state.actors.values())
@@ -169,7 +157,7 @@ fn a_rooted_gate_with_no_attack_strikes_no_blow() {
 #[test]
 fn a_rooted_one_never_gives_way_to_the_player() {
     let mut w = hall("######\n#@s..#\n######\n");
-    let shrub = first_of(&w, "shrub");
+    let shrub = first_of(&w, "rooted_shrub");
     assert!(w.refusal(shrub).is_some(), "it never budges");
     run(&mut w, "move:E");
     assert_eq!(pos(&w, shrub), Pos::new(2, 1), "no swap");
@@ -179,7 +167,7 @@ fn a_rooted_one_never_gives_way_to_the_player() {
 #[test]
 fn a_rooted_one_is_never_driven() {
     let mut w = hall("#######\n#@.T..#\n#.....#\n#######\n");
-    let thorn = first_of(&w, "thorn");
+    let thorn = first_of(&w, "rooted_thorn");
     let at = pos(&w, thorn);
     let mut events = Vec::new();
     assert_eq!(w.drive_back(thorn, Dir::E, &mut events), None);
@@ -192,7 +180,7 @@ fn a_rooted_one_is_never_driven() {
 fn a_rooted_hostile_never_follows_on_stairs_but_a_wolf_does() {
     let mut w = noticing(hall("######\n#Tw..#\n#@...#\n######\n"));
     w.perceive(&mut Vec::new());
-    let (thorn, wolf) = (first_of(&w, "thorn"), first_of(&w, "wolf"));
+    let (thorn, wolf) = (first_of(&w, "rooted_thorn"), first_of(&w, "rooted_wolf"));
     let followers = w.stair_followers();
     assert!(followers.contains(&wolf), "{followers:?}");
     assert!(!followers.contains(&thorn), "{followers:?}");
@@ -202,18 +190,7 @@ fn a_rooted_hostile_never_follows_on_stairs_but_a_wolf_does() {
 fn a_rooted_ally_stays_behind_when_the_player_leaves() {
     let mut w = hall("##########\n#@.......#\n#........#\n##########\n");
     run(&mut w, "ally:rooted_shrub ally:rooted_wolf");
-    let player = w.state.player;
-    let of = |w: &World, kind: &str| {
-        let id = w
-            .content()
-            .creature_id(&format!("rooted_{kind}"))
-            .expect("a type");
-        (w.state.actors.values())
-            .find(|a| a.creature == id && a.master() == Some(player))
-            .expect("an ally")
-            .id
-    };
-    let (shrub, wolf) = (of(&w, "shrub"), of(&w, "wolf"));
+    let (shrub, wolf) = (first_of(&w, "rooted_shrub"), first_of(&w, "rooted_wolf"));
     let at = pos(&w, shrub);
     let (old, arrival) = (w.player_pos(), Pos::new(7, 2));
     w.follow_along("scene", "scene", old, arrival);

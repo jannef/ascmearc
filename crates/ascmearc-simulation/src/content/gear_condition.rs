@@ -245,6 +245,7 @@ impl GearConditions {
 mod tests {
     use super::*;
     use crate::content::table::Rules as _;
+    use crate::test_support::refused_by;
 
     #[test]
     fn a_roll_falls_in_its_band() {
@@ -284,9 +285,18 @@ mod tests {
             (better.damaged, better.fine, better.marvellous),
             (810, 140, 50)
         );
-        let falling = text.replace("level = 8", "level = 4");
-        assert!(GearConditions::read(&falling, &Default::default()).is_err());
-        let over = text.replace("marvellous = 50", "marvellous = 950");
-        assert!(GearConditions::read(&over, &Default::default()).is_err());
+        refused_by(
+            |text| GearConditions::read(text, &Default::default()),
+            &[
+                (
+                    text.replace("level = 8", "level = 4"),
+                    "does not rise above the row before",
+                ),
+                (
+                    text.replace("marvellous = 50", "marvellous = 950"),
+                    "add up to more than",
+                ),
+            ],
+        );
     }
 }

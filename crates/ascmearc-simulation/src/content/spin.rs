@@ -42,10 +42,13 @@ impl Spins {
 
 impl SpinsSpec {
     /// Resolves the spinning against `content` (the cooldown status, already loaded): a chance
-    /// of 1 to 100 and a `most` of at least 1.
+    /// of 1 to 100, and a `cooldown` and a `most` of at least 1.
     pub(super) fn resolve(&self, content: &Content) -> Result<Spins, String> {
         if !(1..=100).contains(&self.chance) {
             return Err("spins: `chance` is 1 to 100".into());
+        }
+        if self.cooldown == 0 {
+            return Err("spins: `cooldown` is at least 1".into());
         }
         if self.most == 0 {
             return Err("spins: `most` is at least 1".into());

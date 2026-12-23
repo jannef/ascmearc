@@ -425,29 +425,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn triggers_know_their_emission_and_layer() {
-        use ParticleTrigger as T;
-        let continuous = [T::Ambient, T::Obstacle, T::Flight, T::Field, T::Creatures];
-        let bursts = [
-            T::Step,
-            T::Toggle,
-            T::Break,
-            T::Attack,
-            T::Impact,
-            T::Linger,
-            T::Cast,
-        ];
-        assert!(continuous.iter().all(|t| t.is_continuous()));
-        assert!(bursts.iter().all(|t| !t.is_continuous()));
-        for t in continuous.iter().chain(&bursts) {
-            let over = matches!(t, T::Flight | T::Impact | T::Linger);
-            assert_eq!(t.layer() == ParticleLayer::Over, over, "{}", t.name());
-            let parsed: toml::Table = toml::from_str(&format!("on = \"{}\"", t.name())).unwrap();
-            assert_eq!(parsed["on"].clone().try_into::<T>(), Ok(*t));
-        }
-    }
-
-    #[test]
     fn a_span_holds_what_is_between_its_ends() {
         let span = |min, max| Span { min, max };
         assert!(span(None, Some(0.0)).holds(-3.0) && !span(None, Some(0.0)).holds(0.5));

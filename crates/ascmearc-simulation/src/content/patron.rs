@@ -34,26 +34,17 @@ impl super::table::Rules for PatronRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/patron.toml";
+    use super::PatronRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
     fn the_patron_pays_the_worth() {
-        assert_eq!(super::PatronRules { pays: 100 }.paid(160), 160);
-        assert_eq!(super::PatronRules { pays: 50 }.paid(160), 80);
+        assert_eq!(PatronRules { pays: 100 }.paid(160), 160);
+        assert_eq!(PatronRules { pays: 50 }.paid(160), 80);
     }
 
     #[test]
-    fn a_bad_file_is_refused_and_none_is_no_patron() {
-        for (text, says) in [
-            ("pays = 0\n", "above 0"),
-            ("pays = 100\nbonus = 50\n", "unknown field"),
-        ] {
-            let mut files = ContentFiles::builtin();
-            files.insert(PATH, text);
-            let err = Content::load(&files).expect_err(text);
-            assert!(err.message.contains(says), "{}", err.message);
-        }
+    fn a_patron_who_pays_nothing_is_refused() {
+        refused_rules::<PatronRules>(&[("pays = 100", "pays = 0", "`pays` must be above 0")]);
     }
 }

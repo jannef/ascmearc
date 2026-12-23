@@ -78,12 +78,12 @@ impl super::table::Rules for FletchRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
+    use super::FletchRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn bad_files_are_refused() {
-        let text = include_str!("../../../../assets/data/fletch.toml");
-        for (from, to, says) in [
+    fn bad_rules_are_refused() {
+        refused_rules::<FletchRules>(&[
             (
                 "knives = \"daggers\"",
                 "knives = \"cutlery\"",
@@ -100,17 +100,6 @@ mod tests {
                 "value_per_count = 0 #",
                 "`value_per_count`",
             ),
-            ("seconds", "seconds", "unknown field"),
-        ] {
-            let bad = match from {
-                "seconds" => format!("seconds = 600\n{text}"),
-                _ => text.replace(from, to),
-            };
-            assert_ne!(bad, text, "{from}");
-            let mut files = ContentFiles::builtin();
-            files.insert("data/fletch.toml", &bad);
-            let error = Content::load(&files).expect_err(from).to_string();
-            assert!(error.contains(says), "{from}: {error}");
-        }
+        ]);
     }
 }

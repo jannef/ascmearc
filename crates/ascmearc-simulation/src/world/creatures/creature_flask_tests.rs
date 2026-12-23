@@ -4,10 +4,11 @@
 //! throw lands; the three shipped bombers throw from a supply with a cooldown: made with
 //! it, a flask spent a throw, none left none thrown, the rest dropped; the content check; replays.
 
-use crate::action::parse_actions;
+use crate::action::AttackKind;
 use crate::content::ZoneKind;
-use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as texts, scene};
+use crate::test_support::{
+    attacks, builtin, events, first_of, replays_and_saves, run, said as texts, scene,
+};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -19,14 +20,6 @@ fn hall(map: &str) -> World {
         .legend('g', "creature = \"goblin_firebomber\"")
         .legend('c', "creature = \"cult_chymist\"")
         .world()
-}
-
-fn first_of(w: &World, creature: &str) -> ActorId {
-    let kind = w.content.creature_id(creature).expect("a type");
-    (w.state.actors.values())
-        .find(|a| a.creature == kind)
-        .map(|a| a.id)
-        .expect("one stands there")
 }
 
 /// Whether anything of `object` lies anywhere on the level.
@@ -68,19 +61,13 @@ fn the_kobold_alchemist_hurls_oil_and_the_floor_goes_slick_by_its_hand() {
 #[test]
 fn the_firebombers_blast_hurts_and_is_no_attack_roll() {
     let mut w = hall("#########\n#@.....g#\n#########\n");
+    let (bomber, player) = (first_of(&w, "goblin_firebomber"), w.state.player);
     let before = w.state.player().hp;
-    let outs = run(&mut w, "wait*4");
+    let events = events(&mut w, "wait*4");
     assert!(w.state.player().hp < before, "the blast struck");
-    let thrown_attack = outs.iter().flat_map(|o| &o.events).any(|e| {
-        matches!(
-            e,
-            Event::Attacked {
-                kind: crate::action::AttackKind::Thrown,
-                ..
-            }
-        )
-    });
-    assert!(!thrown_attack, "a flask has no to-hit roll");
+    let blows = attacks(&events, bomber, player);
+    let rolled = blows.iter().any(|b| b.0 == AttackKind::Thrown);
+    assert!(!rolled, "a flask has no to-hit roll");
     assert!(
         texts(&w).contains(&"It was a flask of fire.".to_string()),
         "{:?}",
@@ -92,13 +79,12 @@ fn the_firebombers_blast_hurts_and_is_no_attack_roll() {
 #[test]
 fn a_bomber_beside_its_foe_fights_in_melee() {
     let mut w = hall("#########\n#@k.....#\n#########\n");
-    run(&mut w, "wait*4");
-    assert!(
-        !texts(&w).iter().any(|l| l.contains("hurls")),
-        "{:?}",
-        texts(&w)
-    );
-    assert!(w.zones().is_empty());
+    let (kobold, player) = (first_of(&w, "kobold_alchemist"), w.state.player);
+    let events = events(&mut w, "wait*4");
+    let blows = attacks(&events, kobold, player);
+    assert!(!blows.is_empty(), "{events:?}");
+    assert!(blows.iter().all(|b| b.0 == AttackKind::Melee), "{blows:?}");
+    assert_eq!(throws(&w), 0, "{:?}", texts(&w));
 }
 
 #[test]
@@ -214,16 +200,10 @@ fn with_its_flasks_spent_a_firebomber_clubs_and_its_leftovers_fall_where_it_dies
     me.edit(&content).effects.remove(thrown);
     let (player, at) = (w.state.player, w.player_pos());
     assert!(!w.hurls_at(bomber, player, at));
-    let outs = run(&mut w, "wait*8");
+    let events = events(&mut w, "wait*8");
     assert_eq!(throws(&w), 1, "{:?}", texts(&w));
-    let clubbed = outs.iter().flat_map(|o| &o.events).any(|e| {
-        matches!(
-            e,
-            Event::Attacked { attacker, kind: crate::action::AttackKind::Melee, .. }
-                if *attacker == bomber
-        )
-    });
-    assert!(clubbed, "{:?}", texts(&w));
+    let blows = attacks(&events, bomber, player);
+    assert!(blows.iter().any(|b| b.0 == AttackKind::Melee), "{blows:?}");
     // What it has left falls where it dies.
     give(&mut w, bomber, "flask_of_fire", 3);
     let mut events = Vec::new();
@@ -246,21 +226,8 @@ fn a_throw_without_damage_must_be_of_a_flask() {
 }
 
 #[test]
-fn a_bombers_throws_replay() {
-    let mut w = hall("##########\n#@......c#\n##########\n");
-    let content = w.content.clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("wait*5").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert!(
-        texts(&w)
-            .iter()
-            .any(|l| l == "The cult chymist hurls a flask."),
-        "{:?}",
-        texts(&w)
-    );
-    let played = replay.run(content).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
+fn a_bombers_throws_replay_and_save() {
+    let map = "##########\n#@......c#\n##########\n";
+    let (w, _) = replays_and_saves(hall(map), "wait*5");
+    assert!(throws(&w) > 0, "{:?}", texts(&w));
 }

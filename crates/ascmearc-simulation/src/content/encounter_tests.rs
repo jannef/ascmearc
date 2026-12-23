@@ -1,8 +1,10 @@
 //! `data/encounters.toml` and the campaigns' encounter tables: parsing and the load checks.
 
 use super::encounter::*;
-use super::{Content, ContentFiles};
+use super::table::tests::in_builtin;
+use super::{Content, ContentError};
 use crate::content::table::Rules as _;
+use crate::test_support::{builtin, refused_by, scene};
 
 const SHIPPED: &str = include_str!("../../../../assets/data/encounters.toml");
 
@@ -48,15 +50,26 @@ weight = 3
 group = [{ creature = "kobold", count = "1d2+1" }]
 "#;
 
-fn load(table: &str) -> Result<Content, String> {
-    let mut files = ContentFiles::builtin();
-    files.insert("campaigns/showcase/data/encounters/test.toml", table);
-    Content::load(&files).map_err(|e| e.to_string())
+/// The tables of `text`, a file of campaign `campaign`'s read alone.
+fn read_in(campaign: &str, text: &str) -> Result<Vec<EncounterTable>, ContentError> {
+    let path = format!("campaigns/{campaign}/data/encounters/test.toml");
+    in_builtin(|| parse(std::iter::once((&*path, text)), &builtin()))
+}
+
+/// The one entry of `text`, of the showcase.
+fn read_entry(text: &str) -> EncounterEntry {
+    read_in("showcase", text).expect("valid")[0].entries[0].clone()
+}
+
+/// [`TABLE`] with `lines` in its entry.
+fn with(lines: &str) -> String {
+    TABLE.replacen("weight = 3", &format!("weight = 3\n{lines}"), 1)
 }
 
 #[test]
 fn a_campaigns_table_loads() {
-    let content = load(TABLE).expect("loads");
+    let path = "campaigns/showcase/data/encounters/test.toml";
+    let content: std::sync::Arc<Content> = scene("").file(path, TABLE).content();
     let tables: Vec<_> = content.view("showcase").encounter_tables().collect();
     assert_eq!(tables.len(), 1);
     assert_eq!(tables[0].rate_percent, 100);
@@ -72,160 +85,101 @@ fn a_campaigns_table_loads() {
 }
 
 #[test]
-fn the_load_checks_refuse_what_is_not_there() {
-    let cases = [
-        ("count = \"1d2+1\"", "count = \"1d2-1\"", "at least 1"),
-        (
-            "creature = \"kobold\"",
-            "creature = \"nobody\"",
-            "unknown creature",
-        ),
-        (
-            "weight = 3",
-            "weight = 3\nwhen = { regions = [\"Nowhere\"] }",
-            "no region",
-        ),
-        (
-            "weight = 3",
-            "weight = 3\nwhen = { landscapes = [\"sea\"] }",
-            "no landscape",
-        ),
-        (
-            "weight = 3",
-            "weight = 3\nwhen = { quest_active = \"nope\" }",
-            "no quest",
-        ),
-        (
-            "weight = 3",
-            "weight = 3\nwhen = { revealed = \"nope\" }",
-            "no hidden location",
-        ),
-        (
-            "weight = 3",
-            "weight = 3\nwhen = { level = { min = 3 } }",
-            "unknown field",
-        ),
-        (
-            "id = \"wilds\"",
-            "id = \"wilds\"\nreplaces = [\"gone\"]",
-            "no other table",
-        ),
-    ];
-    for (from, to, why) in cases {
-        let err = load(&TABLE.replacen(from, to, 1)).expect_err(to);
-        assert!(err.contains(why), "{to}: {err}");
-    }
-    // A level ceiling is the one level condition.
-    let max = TABLE.replacen(
-        "weight = 3",
-        "weight = 3\nwhen = { level = { max = 8 } }",
-        1,
+fn what_an_entry_names_must_be_there() {
+    let edited = |from: &str, to: &str| TABLE.replacen(from, to, 1);
+    refused_by(
+        |text| read_in("showcase", text),
+        &[
+            (edited("1d2+1", "1d2-1"), "at least 1"),
+            (edited("\"kobold\"", "\"nobody\""), "unknown creature"),
+            (with("when = { regions = [\"Nowhere\"] }"), "no region"),
+            (with("when = { landscapes = [\"sea\"] }"), "no landscape"),
+            (with("when = { quest_active = \"nope\" }"), "no quest"),
+            (with("when = { revealed = \"nope\" }"), "no hidden location"),
+            (
+                edited("id = \"wilds\"", "id = \"wilds\"\nreplaces = [\"gone\"]"),
+                "no other table",
+            ),
+        ],
     );
-    let content = load(&max).expect("loads");
-    let (_, e) = content.view("showcase").encounter_entry("kobolds").unwrap();
-    assert_eq!(e.when.level_max, Some(8));
+    let least = read_entry(&with("when = { level = { max = 8 } }"));
+    assert_eq!(least.when.level_max, Some(8));
 }
 
+/// A draw: a branch of the campaign with a population, instead of a group.
 #[test]
-fn draws_npcs_and_quest_variants_are_checked() {
-    // The fixture in the Ascmearc, beside its own tables.
-    let load_in = |campaign: &str, table: &str| -> Result<Content, String> {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            &format!("campaigns/{campaign}/data/encounters/test.toml"),
-            table,
-        );
-        Content::load(&files).map_err(|e| e.to_string())
-    };
-    // A draw: a branch of the campaign with a population, instead of a group.
+fn an_entry_may_draw_from_a_branch_of_its_campaign() {
     let group = "group = [{ creature = \"kobold\", count = \"1d2+1\" }]";
     let draw = "draw = { pool = \"wulfeshol\", danger = 3, count = \"1d3\" }";
-    let drawn = TABLE.replacen(group, draw, 1);
-    let content = load_in("ascmearc", &drawn).expect("a draw loads");
-    let (_, e) = content.view("ascmearc").encounter_entry("kobolds").unwrap();
-    let d = e.draw.as_ref().expect("the draw");
-    assert_eq!((d.pool.as_str(), d.danger, e.lead), ("wulfeshol", 3, None));
-    assert!(e.group.is_empty());
-    let with = |what: &str| TABLE.replacen("weight = 3", &format!("weight = 3\n{what}"), 1);
-    let drawn_with = |what: &str| drawn.replacen("weight = 3", &format!("weight = 3\n{what}"), 1);
-    let cases = [
-        (
-            "showcase",
-            drawn.clone(),
-            "no branch `wulfeshol` of the campaign",
-        ),
-        (
-            "ascmearc",
-            drawn.replace("1d3", "1d3-1"),
-            "gives at least 1",
-        ),
-        (
-            "ascmearc",
-            drawn_with("stance = \"wildlife\""),
-            "only a hostile",
-        ),
-        ("ascmearc", drawn_with("lead = \"kobold\""), "no `lead`"),
-        ("ascmearc", with(draw), "not both"),
-        // An npc: a dialogue of the campaign's, for a peaceful party.
-        ("ascmearc", with("npc = \"nobody\""), "no dialogue of npc"),
-        (
-            "showcase",
-            with("npc = \"road_folk\""),
-            "no dialogue of npc",
-        ),
-        ("ascmearc", with("npc = \"road_folk\""), "only a peaceful"),
-        // A quest's variant: a quest of the campaign with that variant.
-        (
-            "showcase",
-            with("when = { quest_variant = { quest = \"guild_wanted\", variant = \"wystan\" } }"),
-            "no quest `guild_wanted` of the campaign",
-        ),
-        (
-            "ascmearc",
-            with("when = { quest_variant = { quest = \"guild_wanted\", variant = \"nobody\" } }"),
-            "has no variant `nobody`",
-        ),
-    ];
-    for (campaign, table, why) in cases {
-        let err = load_in(campaign, &table).expect_err(why);
-        assert!(err.contains(why), "{why}: {err}");
-    }
+    let drawn = |lines: &str| TABLE.replacen(group, &format!("{draw}\n{lines}"), 1);
+    let tables = read_in("ascmearc", &drawn("")).expect("a draw");
+    let entry = &tables[0].entries[0];
+    let of = entry.draw.as_ref().expect("the draw");
+    assert_eq!((&*of.pool, of.danger, entry.lead), ("wulfeshol", 3, None));
+    assert!(entry.group.is_empty());
+    refused_by(
+        |text| read_in("showcase", text),
+        &[(drawn(""), "no branch `wulfeshol` of the campaign")],
+    );
+    refused_by(
+        |text| read_in("ascmearc", text),
+        &[
+            (drawn("").replace("1d3", "1d3-1"), "gives at least 1"),
+            (drawn("stance = \"wildlife\""), "only a hostile"),
+            (drawn("lead = \"kobold\""), "no `lead`"),
+            (with(draw), "not both"),
+        ],
+    );
+}
+
+/// An npc speaks a dialogue of the campaign's, for a peaceful party; a quest's variant is one of a
+/// quest of the campaign.
+#[test]
+fn an_entrys_npc_and_quest_variant_are_its_campaigns() {
+    let variant = |variant: &str| {
+        let of = "quest_variant = { quest = \"guild_wanted\", variant = ";
+        with(&format!("when = {{ {of}\"{variant}\" }} }}"))
+    };
+    let road_folk = with("npc = \"road_folk\"");
+    refused_by(
+        |text| read_in("ascmearc", text),
+        &[
+            (with("npc = \"nobody\""), "no dialogue of npc"),
+            (road_folk.clone(), "only a peaceful"),
+            (variant("nobody"), "has no variant `nobody`"),
+        ],
+    );
+    refused_by(
+        |text| read_in("showcase", text),
+        &[
+            (road_folk, "no dialogue of npc"),
+            (variant("wystan"), "no quest `guild_wanted` of the campaign"),
+        ],
+    );
 }
 
 #[test]
 fn talk_past_is_only_for_a_hostile_group() {
-    // A hostile entry with a group may be talked past; unflagged, it may not.
-    let entry = |c: &Content| {
-        c.view("showcase")
-            .encounter_entry("kobolds")
-            .unwrap()
-            .1
-            .talk_past
-    };
-    assert!(!entry(&load(TABLE).unwrap()));
-    let flagged = TABLE.replacen("weight = 3", "weight = 3\ntalk_past = true", 1);
-    assert!(entry(
-        &load(&flagged).expect("a flagged hostile group loads")
-    ));
-    // Never a peaceful or wildlife entry.
+    assert!(!read_entry(TABLE).talk_past, "unless flagged");
+    assert!(read_entry(&with("talk_past = true")).talk_past);
     for stance in ["peaceful", "wildlife"] {
-        let table = flagged.replace("kobold\"", "hermit\"").replacen(
-            "weight = 3",
-            &format!("weight = 3\nstance = \"{stance}\""),
-            1,
-        );
-        let err = load(&table).expect_err(stance);
-        assert!(
-            err.contains("only a hostile entry is talked past"),
-            "{stance}: {err}"
+        let table = with(&format!("talk_past = true\nstance = \"{stance}\""))
+            .replace("kobold\"", "hermit\"");
+        refused_by(
+            |text| read_in("showcase", text),
+            &[(table, "only a hostile entry is talked past")],
         );
     }
 }
 
 #[test]
 fn a_table_outside_every_campaign_is_refused() {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/encounters/loose.toml", TABLE);
-    let err = Content::load(&files).expect_err("loose").to_string();
-    assert!(err.contains("belong to a campaign"), "{err}");
+    let read = || {
+        parse(
+            [("data/encounters/loose.toml", TABLE)].into_iter(),
+            &builtin(),
+        )
+    };
+    let err = in_builtin(read).expect_err("loose");
+    assert!(err.message.contains("belong to a campaign"), "{err}");
 }

@@ -70,6 +70,17 @@ mod tests {
     const SHIPPED: &str = include_str!("../../../../assets/data/spells.toml");
 
     #[test]
+    fn a_piece_hinders_by_its_weight_in_whole_tenths_of_a_percent() {
+        let rules = Somatic {
+            classes: Vec::new(),
+            per_kg: 20,
+            grip_at: 10,
+        };
+        let shares = [250, 499, 1250, 22_000].map(|grams| rules.share(grams));
+        assert_eq!(shares, [5, 9, 25, 440]);
+    }
+
+    #[test]
     fn a_bad_table_is_refused() {
         for (from, to, why) in [
             ("per_kg = 20", "per_kg = 0", "at least 1"),

@@ -2,8 +2,10 @@
 //! breathes its cone whenever its breath is ready and the hostile it sees stands in reach with a
 //! clear line, and between breaths closes in and strikes with each of its natural attacks.
 
-use crate::action::{AttackKind, Event, parse_actions};
-use crate::test_support::{said, scene};
+use crate::action::{AttackKind, Event};
+use crate::test_support::{
+    afflict, events, first_of, hp_lost, replays_and_saves, run, said, scene, severity,
+};
 use crate::world::*;
 
 const FACTIONS: &str = r##"
@@ -97,23 +99,8 @@ fn world_with(map: &str) -> World {
     lair(FIRE, "dragon", map).world()
 }
 
-fn run(world: &mut World, actions: &str) -> Vec<Event> {
-    let mut events = Vec::new();
-    for action in parse_actions(actions).expect("actions") {
-        events.extend(world.apply(&action).events);
-    }
-    events
-}
-
-/// The first actor of creature type `kind`.
-fn first_of<'w>(w: &'w World, kind: &str) -> &'w Actor {
-    let id = w
-        .content()
-        .creature_id(&format!("breath_{kind}"))
-        .expect("a type");
-    (w.state.actors.values())
-        .find(|a| a.creature == id)
-        .expect("the creature")
+fn wyrm(w: &World) -> &Actor {
+    &w.state.actors[&first_of(w, "breath_wyrm")]
 }
 
 /// The player's hit points unhurt.
@@ -122,14 +109,13 @@ fn full(w: &World) -> i32 {
 }
 
 fn spent(w: &World) -> u16 {
-    let status = w.content().status_id("breath").expect("status");
-    (first_of(w, "wyrm").effects.get(status)).map_or(0, |e| e.severity)
+    severity(w, wyrm(w).id, "breath").unwrap_or(0)
 }
 
 #[test]
 fn a_dragon_breathes_at_a_hostile_in_reach_whenever_its_breath_is_ready() {
     let mut w = world_with(HALL);
-    let events = run(&mut w, "wait");
+    let events = events(&mut w, "wait");
     assert_eq!(w.state.player().hp, full(&w) - 20, "the fire struck");
     let said = said(&w);
     assert!(
@@ -141,7 +127,7 @@ fn a_dragon_breathes_at_a_hostile_in_reach_whenever_its_breath_is_ready() {
     assert!((5..=6).contains(&spent(&w)), "{} degrees", spent(&w));
     // The cone's effect, drawn as a burst around the dragon over its cells; a breath is no
     // cast, so no mana gathers at the dragon.
-    let wyrm = first_of(&w, "wyrm").pos;
+    let wyrm = wyrm(&w).pos;
     let cone = events.iter().find_map(|e| match e {
         Event::Spell {
             effect,
@@ -161,9 +147,9 @@ fn a_dragon_breathes_at_a_hostile_in_reach_whenever_its_breath_is_ready() {
 fn while_its_breath_cools_it_closes_in_and_never_stands_idle() {
     let mut w = world_with(HALL);
     run(&mut w, "wait");
-    let far = first_of(&w, "wyrm").pos.chebyshev(w.player_pos());
+    let far = wyrm(&w).pos.chebyshev(w.player_pos());
     run(&mut w, "wait");
-    let near = first_of(&w, "wyrm").pos.chebyshev(w.player_pos());
+    let near = wyrm(&w).pos.chebyshev(w.player_pos());
     assert_eq!(near, far - 1, "it steps toward the player");
     assert_eq!(w.state.player().hp, full(&w) - 20, "no second breath yet");
 }
@@ -174,52 +160,39 @@ fn out_of_the_cones_reach_it_comes_closer_before_it_breathes() {
     let mut w = world_with(far);
     run(&mut w, "wait");
     assert_eq!(w.state.player().hp, full(&w), "twelve cells off: no breath");
-    assert_eq!(first_of(&w, "wyrm").pos.chebyshev(w.player_pos()), 11);
+    assert_eq!(wyrm(&w).pos.chebyshev(w.player_pos()), 11);
     assert_eq!(spent(&w), 0);
 }
 
 #[test]
 fn beside_it_during_the_cooldown_it_strikes_with_every_claw_and_its_bite() {
-    let mut w = world_with(HALL);
-    run(&mut w, "wait");
-    let mut blows = Vec::new();
-    for _ in 0..10 {
-        let events = run(&mut w, "wait");
-        let wyrm = first_of(&w, "wyrm").id;
-        let melee: Vec<Option<u8>> = (events.iter())
-            .filter_map(|e| match e {
-                Event::Attacked {
-                    attacker,
-                    kind: AttackKind::Melee,
-                    natural,
-                    ..
-                } if *attacker == wyrm => Some(*natural),
-                _ => None,
-            })
-            .collect();
-        if !melee.is_empty() {
-            blows = melee;
-            break;
-        }
-    }
-    assert_eq!(
-        blows,
-        vec![None, Some(1), Some(2)],
-        "two claws and a bite, in turn"
-    );
+    let mut w = world_with("######\n#@D..#\n######\n");
+    let wyrm = wyrm(&w).id;
+    afflict(&mut w, wyrm, "breath", 6);
+    let events = events(&mut w, "wait");
+    let blows: Vec<Option<u8>> = (events.iter())
+        .filter_map(|e| match e {
+            Event::Attacked {
+                attacker,
+                kind: AttackKind::Melee,
+                natural,
+                ..
+            } if *attacker == wyrm => Some(*natural),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(blows, [None, Some(1), Some(2)], "two claws and a bite");
     let said = said(&w);
     // Both claws hit: one line, said twice.
-    assert!(
-        said.iter().any(|l| l == "The wyrm claws you. (×2)"),
-        "{said:?}"
-    );
-    assert!(said.iter().any(|l| l == "The wyrm bites you."), "{said:?}");
+    for line in ["The wyrm claws you. (×2)", "The wyrm bites you."] {
+        assert!(said.iter().any(|l| l == line), "{said:?}");
+    }
 }
 
 #[test]
 fn several_natural_attacks_are_each_rolled_on_their_own() {
     let w = world_with(HALL);
-    let me = first_of(&w, "wyrm");
+    let me = wyrm(&w);
     let first = me.melee(w.content());
     let more = me.more_natural_blows(w.content());
     assert_eq!(more.len(), 2);
@@ -247,9 +220,8 @@ fn the_cone_burns_everyone_in_it_but_what_its_element_cannot_hurt() {
     let mut w = world_with(map);
     run(&mut w, "wait");
     assert_eq!(w.state.player().hp, full(&w) - 20);
-    assert_eq!(first_of(&w, "deer").hp, first_of(&w, "deer").max_hp() - 20);
-    let salamander = first_of(&w, "salamander");
-    assert_eq!(salamander.hp, salamander.max_hp(), "immune to fire");
+    let burnt = ["breath_deer", "breath_salamander"].map(|c| hp_lost(&w, first_of(&w, c)));
+    assert_eq!(burnt, [20, 0], "the salamander is immune to fire");
 }
 
 #[test]
@@ -281,13 +253,7 @@ fn only_a_dragon_has_a_breath() {
 }
 
 #[test]
-fn the_cooldown_is_saved_and_the_breath_is_deterministic() {
-    let mut a = world_with(HALL);
-    let mut b = world_with(HALL);
-    run(&mut a, "wait*4");
-    run(&mut b, "wait*4");
-    assert_eq!(a.state_hash(), b.state_hash());
-    let saved = serde_json::to_string(&a.state).expect("save");
-    let back: WorldState = serde_json::from_str(&saved).expect("load");
-    assert_eq!(back.actors, a.state.actors, "the cooldown status kept");
+fn a_breath_replays_and_its_cooldown_is_saved() {
+    let (_, loaded) = replays_and_saves(world_with(HALL), "wait*3");
+    assert!(spent(&loaded) > 0);
 }

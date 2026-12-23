@@ -25,7 +25,7 @@ cfg_if! {
         mod feint_tests;
         mod forage_tests;
         mod gather_tests;
-        pub(in crate::world) mod intimidate_tests;
+        mod intimidate_tests;
         mod knowledge_tests;
         mod lockpick_tests;
         mod mark_tests;

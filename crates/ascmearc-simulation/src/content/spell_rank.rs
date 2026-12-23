@@ -244,7 +244,7 @@ mod tests {
     #[test]
     fn between_points_each_field_runs_straight_in_whole_points() {
         let ranks = Ranks::parse(
-            table("2 = { bonus = 3, mana_off = 10 }\n3 = { dice = 1, cells = 5 }\n"),
+            table("2 = { bonus = 3, mana_off = 10 }\n3 = { dice = 1, cells = 5, degrees = 9 }\n"),
             ALL,
         )
         .expect("parses");
@@ -254,6 +254,7 @@ mod tests {
         // Value 27: the point at 20 whole, and seven tenths of the way to 30.
         let at = ranks.at_value(27);
         assert_eq!((at.bonus, at.cost, at.dice, at.cells), (3, -10, 0, 3));
+        assert_eq!(at.degrees, 6);
         assert_eq!(ranks.at_value(9), SpellMods::default(), "below 10: nothing");
     }
 

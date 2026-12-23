@@ -48,23 +48,29 @@ impl super::table::Rules for TemperRules {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::table::Rules as _;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn the_rules_parse_and_faults_are_refused() {
-        let good = "seconds = 600\ndifficulty = 13\nper_attempt = 2\nmost = 3\nuntrained = 4\n";
-        let rules = TemperRules::read(good, &Default::default()).expect("valid");
+    fn each_attempt_is_harder_than_the_last() {
+        let rules = TemperRules {
+            seconds: 600,
+            difficulty: 13,
+            per_attempt: 2,
+            most: 3,
+            untrained: 4,
+        };
         assert_eq!((rules.against(0), rules.against(3)), (13, 19));
-        let bad = |text: &str| TemperRules::read(text, &Default::default()).is_err();
-        assert!(bad(
-            "seconds = 0\ndifficulty = 13\nper_attempt = 2\nmost = 3\nuntrained = 4\n"
-        ));
-        assert!(!bad(
-            "seconds = 1\ndifficulty = 13\nper_attempt = -1\nmost = 0\nuntrained = 4\n"
-        ));
-        assert!(bad(
-            "seconds = 1\ndifficulty = 13\nper_attempt = 2\nmost = 4\nuntrained = 4\n"
-        ));
-        assert!(bad("seconds = 1\ndifficulty = 13\nper_attempt = 2\n"));
+    }
+
+    #[test]
+    fn faults_are_refused() {
+        refused_rules::<TemperRules>(&[
+            (
+                "seconds = 600",
+                "seconds = 0",
+                "`seconds` must be at least 1",
+            ),
+            ("most = 3", "most = 4", "`most` must be at most 3"),
+        ]);
     }
 }

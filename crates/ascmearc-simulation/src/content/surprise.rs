@@ -171,10 +171,9 @@ impl Content {
 
 #[cfg(test)]
 mod tests {
-    use super::{HeardRules, NoticeRules};
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/surprise.toml";
+    use super::{HeardRules, NoticeRules, SurpriseRules};
+    use crate::content::table::Rules as _;
+    use crate::content::table::tests::{edited, read_rules, refused_rules};
 
     /// Fixture hearing numbers: 50 at the source adds nothing, every 7 quieter adds 1; heard
     /// clear from a margin of 4, loud from 9.
@@ -242,14 +241,15 @@ mod tests {
     }
 
     #[test]
-    fn noticing_switches_off_and_the_file_is_optional() {
-        let good = ContentFiles::builtin()
-            .get(PATH)
-            .expect("shipped")
-            .to_string();
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, &good.replacen("enabled = true", "enabled = false", 1));
-        let content = Content::load(&files).expect("noticing switched off");
-        assert_eq!(content.surprise().notice, None);
+    fn noticing_switched_off_leaves_hearing_off_too() {
+        let text = edited(SurpriseRules::PATH, "enabled = true", "enabled = false");
+        let rules = read_rules::<SurpriseRules>(&text).expect("noticing switched off");
+        assert_eq!((rules.notice, rules.heard), (None, None));
+    }
+
+    #[test]
+    fn noticing_whose_least_is_over_its_most_is_refused() {
+        let least = ("least = -4", "least = 100", "least is at most most");
+        refused_rules::<SurpriseRules>(&[least]);
     }
 }

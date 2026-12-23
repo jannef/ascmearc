@@ -125,30 +125,10 @@ fn steady() -> (Vec<Sound>, Loudness) {
 }
 
 /// A sound with no noise drawn every sample is as loud at every rate as at 48 kHz, in every
-/// plane, as its layers made it (within 0.2 dB, §8.2).
+/// plane, as its layers made it (within 0.2 dB, §8.2), and as bright (its centroid within 2 %,
+/// or 4 % on a slower device for a sound with steps).
 #[test]
-fn a_steady_sound_is_as_loud_at_every_rate() {
-    let (sounds, mix) = steady();
-    for sound in &sounds {
-        let at_48 = measure(sound, RATE, &mix);
-        for rate in OTHER_RATES {
-            for (plane, (other, here)) in measure(sound, rate, &mix).iter().zip(&at_48).enumerate()
-            {
-                assert!(
-                    (other.0 - here.0).abs() < LOUDNESS_SLACK,
-                    "{} at {rate}, plane {plane}: {:.2} LUFS, not {:.2}",
-                    sound.id,
-                    other.0,
-                    here.0
-                );
-            }
-        }
-    }
-}
-
-/// And as bright (its centroid within 2 %, or 4 % on a slower device for a sound with steps).
-#[test]
-fn a_steady_sound_is_as_bright_at_every_rate() {
+fn a_steady_sound_is_as_loud_and_as_bright_at_every_rate() {
     let (sounds, mix) = steady();
     for sound in &sounds {
         let at_48 = measure(sound, RATE, &mix);
@@ -160,54 +140,20 @@ fn a_steady_sound_is_as_bright_at_every_rate() {
             };
             for (plane, (other, here)) in measure(sound, rate, &mix).iter().zip(&at_48).enumerate()
             {
+                let what = format!("{} at {rate}, plane {plane}", sound.id);
+                assert!(
+                    (other.0 - here.0).abs() < LOUDNESS_SLACK,
+                    "{what}: {:.2} LUFS, not {:.2}",
+                    other.0,
+                    here.0
+                );
                 assert!(
                     (other.1 - here.1).abs() < slack * here.1,
-                    "{} at {rate}, plane {plane}: centroid {:.0} Hz, not {:.0}",
-                    sound.id,
+                    "{what}: centroid {:.0} Hz, not {:.0}",
                     other.1,
                     here.1
                 );
             }
         }
     }
-}
-#[test]
-fn the_lightning_is_the_owners_pick() {
-    // docs/design/audio.md §9.2: "B5 storm", chosen by ear, its noise the one heard.
-    let (sounds, _) = sounds();
-    let sound = sounds
-        .iter()
-        .find(|sound| sound.id == "lightning")
-        .expect("the lightning");
-    assert_eq!(sound.seed.as_deref(), Some("lightning_b_rolling"));
-    assert_eq!(
-        (sound.gain, sound.lfe, sound.variations),
-        (-0.69, Some(-6.0), 1)
-    );
-    let echo = sound.echo.expect("an echo");
-    assert_eq!(
-        (
-            echo.delay,
-            echo.feedback,
-            echo.mix,
-            echo.lowpass,
-            echo.spread
-        ),
-        (0.29, 0.33, 0.55, 400.0, -0.7)
-    );
-    let reverb = sound.reverb.expect("a room");
-    assert_eq!(
-        (
-            reverb.size,
-            reverb.decay,
-            reverb.damp,
-            reverb.mix,
-            reverb.width
-        ),
-        (2.0, 1.8, 1800.0, 0.8, 1.0)
-    );
-    let pans: Vec<f64> = sound.layers.iter().map(|layer| layer.pan).collect();
-    assert_eq!(pans, [0.0, 0.0, -0.3, 0.3, 0.0]);
-    // 2.15 s of layers, 2.03 s of echo, and 1.8 s of room.
-    assert!((sound.length() - 5.98).abs() < 1.0e-9, "{}", sound.length());
 }

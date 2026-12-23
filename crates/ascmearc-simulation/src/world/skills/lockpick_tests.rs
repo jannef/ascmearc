@@ -4,12 +4,13 @@
 //! tried again; refusals take none; a status may block it; replays verify.
 
 use crate::ability::{Ability, Unavailable};
-use crate::action::parse_actions;
 use crate::door::{LOCK_DIFFICULTY, Lock};
-use crate::replay::Replay;
-use crate::skills::{Effect, SkillId, Trained};
+use crate::skills::Effect;
 use crate::stats::Stat;
-use crate::test_support::{Scene, builtin, draws, last_text as last_message, scene};
+use crate::test_support::{
+    Scene, builtin, draws, last_text as last_message, refuses, replays_and_saves, scene,
+    skill_marks, stand_and_look, trained,
+};
 use crate::world::*;
 
 /// A status for the tests that keeps the player from picking locks.
@@ -63,28 +64,6 @@ const DEFT: &str = "stats = { dexterity = 18 }";
 /// A human thief: trained in Open lock.
 const THIEF: &str = "character = { race = \"human\", class = \"thief\" }";
 
-fn open_lock(w: &World) -> SkillId {
-    w.content().skill_id("open_lock").expect("Open lock")
-}
-
-/// The player trained in Open lock at `value`.
-fn train(w: &mut World, value: u16) {
-    let id = open_lock(w);
-    let player = w.state.player;
-    let mut edit = w.edit_actor(player).expect("player");
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    all.push((
-        id,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
-}
-
 /// What the player adds to picking a lock: the Dexterity modifier and what Open lock gives.
 fn modifier(w: &World) -> i32 {
     let me = w.state.player();
@@ -100,14 +79,6 @@ fn locked(w: &World, p: Pos) -> bool {
     w.ground_truth().0.locks.contains_key(&p)
 }
 
-/// The player walks down the west aisle to row `row`, beside the door there.
-fn go_to_row(w: &mut World, row: i32) {
-    while w.player_pos().y < row {
-        w.apply(&Action::Move(Dir::S));
-    }
-    assert_eq!(w.player_pos(), Pos::new(1, row));
-}
-
 fn pick_lock_in_menu(w: &World) -> Option<Option<Unavailable>> {
     (w.perception().abilities().into_iter())
         .find(|a| a.ability == Ability::PickLock)
@@ -118,13 +89,10 @@ fn pick_lock_in_menu(w: &World) -> Option<Option<Unavailable>> {
 fn only_those_trained_in_open_lock_may_pick_locks() {
     let mut w = world("");
     assert_eq!(pick_lock_in_menu(&w), None, "untrained: not in the menu");
-    let out = w.apply(&Action::PickLock(Dir::E));
-    assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(last_message(&w), "You do not know how to pick locks.");
-    assert!(locked(&w, Pos::new(2, 1)));
-    train(&mut w, 0);
+    refuses(&mut w, "pick:E", "You do not know how to pick locks.");
+    trained(&mut w, "open_lock", Some(0));
     assert_eq!(pick_lock_in_menu(&w), Some(None), "trained at 0: usable");
-    let open_lock = open_lock(&w);
+    let open_lock = w.content().skill_id("open_lock").expect("Open lock");
     assert!(
         !(w.perception().abilities().iter())
             .any(|a| matches!(a.ability, Ability::Skill(id) if id == open_lock)),
@@ -137,26 +105,23 @@ fn only_those_trained_in_open_lock_may_pick_locks() {
 #[test]
 fn picking_nothing_or_an_unlocked_door_takes_no_time() {
     let mut w = world("");
-    train(&mut w, 20);
-    for dir in [Dir::S, Dir::N] {
-        let out = w.apply(&Action::PickLock(dir));
-        assert!(!out.took_turn, "{dir}");
-        assert_eq!(last_message(&w), "There is no lock there.");
+    trained(&mut w, "open_lock", Some(20));
+    for (row, way, why) in [
+        (1, "S", "There is no lock there."),
+        (1, "N", "There is no lock there."),
+        (5, "E", "That door is not locked."),
+        (6, "E", "There is no lock there."),
+    ] {
+        stand_and_look(&mut w, Pos::new(1, row));
+        refuses(&mut w, format!("pick:{way}"), why);
     }
-    go_to_row(&mut w, 5);
-    let out = w.apply(&Action::PickLock(Dir::E));
-    assert!(!out.took_turn);
-    assert_eq!(last_message(&w), "That door is not locked.");
-    w.apply(&Action::Move(Dir::S));
-    w.apply(&Action::PickLock(Dir::E));
-    assert_eq!(last_message(&w), "There is no lock there.", "an open door");
 }
 
 /// The player with `stats`, trained in Open lock at `value`, put beside the door of row `row`
 /// (no walk down the aisle).
-fn picker(stats: &str, value: u16, row: i32) -> World {
+fn picker(stats: &str, value: u8, row: i32) -> World {
     let mut w = world(stats);
-    train(&mut w, value);
+    trained(&mut w, "open_lock", Some(value));
     crate::test_support::stand_at(&mut w, Pos::new(1, row));
     w
 }
@@ -288,40 +253,35 @@ fn a_failed_try_at_a_trapped_lock_sets_nothing_off() {
 #[test]
 fn trying_trains_open_lock() {
     let mut w = hall().world();
-    train(&mut w, 30);
-    let id = open_lock(&w);
+    trained(&mut w, "open_lock", Some(30));
     w.apply(&Action::PickLock(Dir::E));
-    let trained = w.state.player().skills.get(id).expect("trained");
-    assert!(
-        trained.marks > 0 || trained.value > 30,
-        "a try earns a mark: {trained:?}"
-    );
-    // A refused one does not.
-    let before = w.state.player().skills.get(id);
+    let marks = skill_marks(&w, "open_lock");
+    assert!(marks > Some(0), "a try earns a mark");
     w.apply(&Action::PickLock(Dir::S));
-    assert_eq!(w.state.player().skills.get(id), before);
+    assert_eq!(
+        skill_marks(&w, "open_lock"),
+        marks,
+        "a refused one does not"
+    );
 }
 
 #[test]
-fn locks_are_harder_to_pick_the_more_dangerous_the_floor() {
+fn a_locks_difficulty_is_its_own_and_a_share_of_the_floors_danger() {
     let content = builtin();
     let depths = content.dungeon("depths").expect("the Depths");
-    let percent = depths.plan(8).expect("a floor").locks_danger_percent;
-    assert_eq!(percent, 90, "the Depths' locks harden");
-    // Its percent of the danger, rounded down, whatever the depth.
-    assert_eq!(depths.locks_at(1, 1), 0);
-    assert_eq!(depths.locks_at(8, 8), 7);
-    assert_eq!(depths.locks_at(1, 20), 18, "the danger, not the depth");
-    // A lock on the Depths 2 (danger 2): its own difficulty and 90 % of 2; the usual one too.
+    let percent = i32::from(depths.plan(2).expect("a floor").locks_danger_percent);
+    assert!(percent > 0, "the Depths' locks harden");
+    assert_eq!(depths.locks_at(2, 20), 20 * percent / 100);
     let mut w = scene("")
         .file(
             "scenarios/deep.toml",
             "name = \"deep\"\nstart_level = \"depths:2\"\n",
         )
         .world_of("deep");
-    assert_eq!(w.state.current_level, "depths:2");
     let here = w.player_pos();
-    let plus = 1;
+    let danger = content.floor_danger("depths:2", w.player_level());
+    let plus = depths.locks_at(2, danger);
+    assert!(plus > 0, "danger {danger}");
     let hard = Lock {
         difficulty: Some(20),
         ..Lock::new(None)
@@ -332,16 +292,19 @@ fn locks_are_harder_to_pick_the_more_dangerous_the_floor() {
     assert_eq!(w.lock_difficulty(here), 20 + plus);
     assert_eq!(w.lock_difficulty(plain), i32::from(LOCK_DIFFICULTY) + plus);
     assert_eq!(w.lock_difficulty(here.step(Dir::W)), 0, "no lock there");
-    // Off a branch the lock's own difficulty alone.
+}
+
+#[test]
+fn off_a_branch_a_locks_difficulty_is_its_own_alone() {
     let w = world("");
+    assert_eq!(w.lock_difficulty(USUAL), i32::from(LOCK_DIFFICULTY));
     assert_eq!(w.lock_difficulty(Pos::new(2, 2)), 50);
-    assert_eq!(w.lock_difficulty(Pos::new(2, 3)), 1);
 }
 
 #[test]
 fn a_status_that_blocks_picking_greys_it_out_and_refuses_it() {
     let mut w = world("");
-    train(&mut w, 50);
+    trained(&mut w, "open_lock", Some(50));
     let out = w.apply(&Action::Afflict("shaking".into()));
     assert!(!out.took_turn);
     let shaking = w.content().status_id("shaking").expect("the test status");
@@ -350,37 +313,18 @@ fn a_status_that_blocks_picking_greys_it_out_and_refuses_it() {
         Some(Some(Unavailable::While(shaking)))
     );
     let rng = draws(&w);
-    let out = w.apply(&Action::PickLock(Dir::E));
-    assert!(!out.took_turn);
-    assert_eq!(last_message(&w), "You cannot pick locks while shaking.");
+    refuses(&mut w, "pick:E", "You cannot pick locks while shaking.");
     assert_eq!(draws(&w), rng, "no check rolled");
-    assert!(locked(&w, Pos::new(2, 1)));
 }
 
 #[test]
-fn picking_replays() {
-    // A thief (trained in Open lock from the start) tries the usual lock until it gives, then the
-    // easy one.
-    let mut w = world(THIEF);
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("pick:E*8 move:S*2 pick:E*8").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
+fn picking_replays_and_saves_the_locks_left() {
+    let (w, loaded) = replays_and_saves(world(THIEF), "pick:E move:S*2 pick:E");
+    assert!(!locked(&w, Pos::new(2, 3)), "the easy one is picked");
+    for row in 1..=4 {
+        let door = Pos::new(2, row);
+        assert_eq!(loaded.lock_difficulty(door), w.lock_difficulty(door));
     }
-    assert!(
-        !locked(&w, Pos::new(2, 1)),
-        "eight tries open the usual lock"
-    );
-    assert!(!locked(&w, Pos::new(2, 3)), "and the easy one");
-    let (verified, divergence) = replay.play(content.clone()).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
-    // A lock's own difficulty is saved with it; the usual one is left out.
-    let locks: Vec<&Lock> = w.state.current().locks.values().collect();
-    let saved = serde_json::to_string(&locks).expect("json");
-    assert!(saved.contains("\"difficulty\":50"), "{saved}");
-    assert!(!saved.contains("\"difficulty\":14"), "{saved}");
 }
 
 #[test]

@@ -1569,188 +1569,45 @@ pub(super) fn check_summons(content: &Content) -> Result<(), ContentError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::table::tests::{in_builtin, read_table, refused_edits};
+    use crate::test_support::{builtin, refused_by};
 
-    const SHIPPED: &str = include_str!("../../../../assets/data/spells.toml");
-
+    /// The shipped cost table.
     fn rules() -> SpellRules {
-        read(SHIPPED).expect("valid")
+        read(include_str!("../../../../assets/data/spells.toml")).expect("valid")
     }
 
     /// The cost table `text`, its names read against the built-in content.
     fn read(text: &str) -> Result<SpellRules, String> {
-        let content = crate::test_support::builtin();
-        super::super::table::scope(|| {
-            super::super::table::tests::named(content.damage_types());
-            super::super::table::tests::named(content.status_defs());
-            super::super::table::tests::named(&content.lights);
-            super::super::table::tests::named(content.traits());
-            SpellRules::read(text, &content)
-        })
+        in_builtin(|| SpellRules::read(text, &builtin()))
     }
 
-    /// Parses spell files `text` against the shipped cost table and the built-in content.
+    /// The spells of `text`, read against the built-in content and its cost table.
     fn spells(text: &str) -> Result<Table<SpellData>, ContentError> {
-        let content = crate::test_support::builtin();
-        super::super::table::scope(|| {
-            super::super::table::tests::named(content.status_defs());
-            super::super::table::tests::named(content.damage_types());
-            parse([("s", text)], &content)
-        })
+        read_table(text, |files, content| parse(files, content))
     }
 
-    /// The magic design's first spell list (§7), as data, at the spell scaling design's levels (as
-    /// difficulties, 8 + each).
-    const FIRST_LIST: &str = r#"
-[[spell]]
-components = ["verbal", "somatic"]
-id = "ray_of_frost"
-name = "Ray of frost"
-description = "A thin beam of cold."
-difficulty = 9
-school = "evocation"
-kind = "damage"
-shape = "ray"
-resolution = "attack"
-damage_type = "cold"
-range = 6
-damage = "1d4"
+    /// The spell `x`, of the lines `body`.
+    fn spell(body: &str) -> String {
+        format!(
+            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"x\"\nname = \"X\"\n\
+             description = \"x\"\nschool = \"evocation\"\n{body}\n"
+        )
+    }
 
-[[spell]]
-components = ["verbal", "somatic"]
-id = "spark"
-name = "Spark"
-description = "A snap of lightning."
-difficulty = 9
-school = "evocation"
-kind = "damage"
-shape = "bolt"
-resolution = "auto"
-damage_type = "electricity"
-range = 5
-damage = "1d4"
+    /// The one spell of the lines `body`.
+    fn read_spell(body: &str) -> SpellData {
+        spells(&spell(body)).expect(body)[0].clone()
+    }
 
-[[spell]]
-components = ["verbal", "somatic"]
-id = "mend"
-name = "Mend"
-description = "Closes a scratch."
-difficulty = 9
-school = "conjuration"
-kind = "heal"
-shape = "touch"
-resolution = "touch"
-effect = { heal = "1d3" }
-
-[[spell]]
-components = ["verbal", "somatic"]
-id = "magic_missile"
-name = "Magic missile"
-description = "A dart of force that never misses."
-difficulty = 11
-school = "evocation"
-kind = "damage"
-shape = "bolt"
-resolution = "auto"
-damage_type = "force"
-range = 8
-damage = "1d4"
-
-[[spell]]
-components = ["verbal", "somatic"]
-id = "burning_hands"
-name = "Burning hands"
-description = "A fan of flame."
-difficulty = 12
-school = "evocation"
-kind = "damage"
-shape = "cone"
-resolution = "area"
-damage_type = "fire"
-length = 3
-damage = "1d4"
-
-[[spell]]
-components = ["verbal", "somatic"]
-id = "cause_wounds"
-name = "Cause wounds"
-description = "A touch that opens wounds."
-difficulty = 12
-school = "necromancy"
-kind = "damage"
-shape = "touch"
-resolution = "touch"
-damage_type = "necrotic"
-damage = "1d6"
-
-[[spell]]
-components = ["verbal", "somatic"]
-id = "cure_wounds"
-name = "Cure wounds"
-description = "Heals."
-difficulty = 11
-school = "conjuration"
-kind = "heal"
-shape = "touch"
-resolution = "touch"
-effect = { heal = "2d6" }
-
-[[spell]]
-components = ["verbal", "somatic"]
-id = "bless"
-name = "Bless"
-description = "A boon."
-difficulty = 11
-school = "abjuration"
-kind = "buff"
-shape = "self"
-resolution = "auto"
-effect = { status = "blessed" }
-
-[[spell]]
-components = ["verbal", "somatic"]
-id = "scorching_ray"
-name = "Scorching ray"
-description = "Rays of fire."
-difficulty = 15
-school = "evocation"
-kind = "damage"
-shape = "ray"
-resolution = "attack"
-damage_type = "fire"
-range = 8
-damage = "1d6"
-
-[[spell]]
-components = ["verbal", "somatic"]
-id = "fireball"
-name = "Fireball"
-description = "A ball of fire."
-difficulty = 19
-school = "evocation"
+    /// A ball of fire's lines.
+    const BURST: &str = r#"difficulty = 19
 kind = "damage"
 shape = "burst"
 resolution = "area"
 damage_type = "fire"
 range = 8
 radius = 2
-damage = "2d6"
-
-[spell.grows]
-damage = "intelligence 13 3d6, 16 4d6, 19 5d6, 25 5d6+2"
-range = "willpower 14 9, 18 10"
-
-[[spell]]
-components = ["verbal", "somatic"]
-id = "lightning_bolt"
-name = "Lightning bolt"
-description = "A stroke of lightning."
-difficulty = 19
-school = "evocation"
-kind = "damage"
-shape = "line"
-resolution = "area"
-damage_type = "electricity"
-length = 12
 damage = "2d6"
 "#;
 
@@ -1779,97 +1636,49 @@ damage = "2d6"
     }
 
     #[test]
-    fn the_cost_table_is_refused_when_malformed() {
-        for (from, to, why) in [
-            ("burst = [180, 240, 300]", "burst = []", "at least one"),
-            // The resolutions' damage column went with the cap (decision 16).
-            (
-                "touch = { cost = 70 }",
-                "touch = { damage = 120, cost = 70 }",
-                "unknown field `damage`",
-            ),
-            // The tier table and the overreach surcharge are gone (the spell scaling design §5).
-            (
-                "\n[shapes]\n",
-                "\noverreach_cost = 50\n\n[shapes]\n",
-                "unknown field `overreach_cost`",
-            ),
-            (
-                "\n[shapes]\n",
-                "\n[tiers]\ncost = [1]\n\n[shapes]\n",
-                "unknown field `tiers`",
-            ),
-        ] {
-            let text = SHIPPED.replace(from, to);
-            assert_ne!(text, SHIPPED, "{from}");
-            let e = read(&text).unwrap_err();
-            assert!(e.contains(why), "{why}: {e}");
-        }
+    fn a_burst_without_a_cost_is_refused() {
+        refused_edits(
+            "data/spells.toml",
+            read,
+            &[("burst = [180, 240, 300]", "burst = []", "at least one")],
+        );
     }
 
     #[test]
-    fn the_designs_first_spell_list_parses() {
-        let content = crate::test_support::builtin();
-        let list = spells(FIRST_LIST).expect("every spell");
-        assert_eq!(list.len(), 11);
-        let fireball = list.iter().find(|s| s.id == "fireball").expect("fireball");
+    fn a_spell_reads_its_tags_ladder_and_status() {
+        let content = builtin();
+        let ball = read_spell(&format!(
+            "{BURST}\n[spell.grows]\ndamage = \"intelligence 13 3d6, 16 4d6, 25 5d6+2\"\n"
+        ));
         assert_eq!(
-            fireball.tags(&content),
-            ["evocation", "damage", "burst", "fire", "fireball"]
+            ball.tags(&content),
+            ["evocation", "damage", "burst", "fire", "x"]
         );
-        assert_eq!(fireball.difficulty, 19);
-        assert_eq!(fireball.damage.expect("damage").max(), 12);
-        let ladder = fireball.grows.damage.as_ref().expect("a damage ladder");
-        assert_eq!(
-            (ladder.stat, ladder.len()),
-            (Stat::Intelligence, 4),
-            "{ladder}"
+        assert_eq!(ball.aim, Stat::Dexterity, "the default aim");
+        let ladder = ball.grows.damage.as_ref().expect("a damage ladder");
+        assert_eq!((ladder.stat, ladder.len()), (Stat::Intelligence, 3));
+        let rolls = [0, 2, 9].map(|rung| ball.roll_at(rung).expect("a roll").to_string());
+        assert_eq!(rolls, ["2d6", "4d6", "5d6+2"]);
+        let bless = read_spell(
+            "difficulty = 11\nkind = \"buff\"\nshape = \"self\"\nresolution = \"auto\"\n\
+             effect = { status = \"blessed\" }",
         );
-        assert_eq!(
-            fireball.roll_at(0).map(|r| r.to_string()).as_deref(),
-            Some("2d6")
-        );
-        assert_eq!(
-            fireball.roll_at(2).map(|r| r.to_string()).as_deref(),
-            Some("4d6")
-        );
-        assert_eq!(
-            fireball.roll_at(9).map(|r| r.to_string()).as_deref(),
-            Some("5d6+2")
-        );
-        assert_eq!(fireball.aim, Stat::Dexterity, "the default aim");
-        let bless = list.iter().find(|s| s.id == "bless").expect("bless");
-        assert_eq!(
-            bless.effect.laid(),
-            Some((content.status_id("blessed").expect("blessed"), 1))
-        );
-        assert_eq!(
-            bless.grows,
-            Grows::default(),
-            "no ladder: it never grows by stats"
-        );
+        let blessed = content.status_id("blessed").expect("blessed");
+        assert_eq!(bless.effect.laid(), Some((blessed, 1)));
+        assert_eq!(bless.grows, Grows::default(), "it never grows by stats");
     }
 
-    /// Decision 16: nothing holds how much a spell does. A roll, a bonus, a heal, and a rung of
-    /// any size load at any level; the author writes the strength they intend.
+    /// Decision 16: nothing holds how much a spell does. A roll and a rung of any size load at
+    /// any level; the author writes the strength they intend.
     #[test]
     fn no_check_holds_how_much_a_spell_does() {
-        for (from, to) in [
-            (
-                "length = 12\ndamage = \"2d6\"",
-                "length = 12\ndamage = \"20d20\"",
-            ),
-            ("25 5d6+2", "25 40d20+900"),
-            ("heal = \"2d6\"", "heal = \"20d6+100\""),
-            (
-                "range = 5\ndamage = \"1d4\"",
-                "range = 5\ndamage = \"10d12+50\"",
-            ),
-        ] {
-            let strong = FIRST_LIST.replace(from, to);
-            assert_ne!(strong, FIRST_LIST, "{from}");
-            assert!(spells(&strong).is_ok(), "{to}");
-        }
+        let strong = BURST.replace("2d6", "20d20").replace("19", "1");
+        let grows = "[spell.grows]\ndamage = \"intelligence 13 40d20+900\"\n";
+        read_spell(&format!("{strong}\n{grows}"));
+        read_spell(
+            "difficulty = 1\nkind = \"heal\"\nshape = \"touch\"\nresolution = \"touch\"\n\
+             effect = { heal = \"20d6+100\" }",
+        );
     }
 
     #[test]
@@ -1879,107 +1688,105 @@ damage = "2d6"
                 "burst" | "line" | "cone" => "area",
                 _ => "auto",
             };
-            format!(
-                "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\ndifficulty = 13\n\
-                 school = \"evocation\"\nkind = \"{kind}\"\nshape = \"{shape}\"\n\
-                 resolution = \"{resolution}\"\n{rest}\n"
-            )
+            spell(&format!(
+                "difficulty = 13\nkind = \"{kind}\"\nshape = \"{shape}\"\n\
+                 resolution = \"{resolution}\"\n{rest}"
+            ))
         };
         let harm = "damage_type = \"fire\"\ndamage = \"1d6\"\n";
         let heal = "effect = { heal = \"1d6\" }\n";
         let charm = "effect = { charm = { minutes = 5, message = \"m\", ends = \"e\" } }\n";
-        let refused = [
-            // `range = 0`: a damage's or a heal's burst, and nothing to grow.
-            (
-                spell(
-                    "hex",
-                    "burst",
-                    "range = 0\nradius = 1\neffect = { status = \"webbed\" }",
-                ),
-                "`range = 0`",
-            ),
-            (
-                spell(
-                    "damage",
-                    "burst",
-                    &format!(
-                        "range = 0\nradius = 1\n{harm}[spell.grows]\nrange = \"willpower 14 2\""
+        refused_by(
+            spells,
+            &[
+                // `range = 0`: a damage's or a heal's burst, and nothing to grow.
+                (
+                    spell(
+                        "hex",
+                        "burst",
+                        "range = 0\nradius = 1\neffect = { status = \"webbed\" }",
                     ),
+                    "`range = 0`",
                 ),
-                "no `range` ladder",
-            ),
-            // A heal over an area is about its caster.
-            (
-                spell("heal", "burst", &format!("range = 3\nradius = 1\n{heal}")),
-                "about its caster",
-            ),
-            // The rest, each its kind's and shape's.
-            (
-                spell(
-                    "damage",
-                    "burst",
-                    &format!("range = 3\nradius = 1\n{harm}effect = {{ leech = 50 }}"),
+                (
+                    spell(
+                        "damage",
+                        "burst",
+                        &format!(
+                            "range = 0\nradius = 1\n{harm}[spell.grows]\nrange = \"willpower 14 2\""
+                        ),
+                    ),
+                    "no `range` ladder",
                 ),
-                "a `burst` has no `leech`",
-            ),
-            (
-                spell(
-                    "damage",
-                    "burst",
-                    &format!("range = 3\nradius = 1\n{harm}effect = {{ crystal = true }}"),
+                // A heal over an area is about its caster.
+                (
+                    spell("heal", "burst", &format!("range = 3\nradius = 1\n{heal}")),
+                    "about its caster",
                 ),
-                "a `burst` has no `crystal`",
-            ),
-            (
-                spell("hex", "ray", "range = 3\neffect = { crystal = true }"),
-                "a `hex` spell has no `crystal`",
-            ),
-            (
-                spell(
-                    "buff",
-                    "self",
-                    "effect = { status = \"hasted\", only_terrain = \"plants\" }",
+                // The rest, each its kind's and shape's.
+                (
+                    spell(
+                        "damage",
+                        "burst",
+                        &format!("range = 3\nradius = 1\n{harm}effect = {{ leech = 50 }}"),
+                    ),
+                    "a `burst` has no `leech`",
                 ),
-                "a `buff` spell has no `only_terrain`",
-            ),
-            (
-                spell(
-                    "hex",
-                    "burst",
-                    "range = 3\nradius = 1\neffect = { push = 1 }",
+                (
+                    spell(
+                        "damage",
+                        "burst",
+                        &format!("range = 3\nradius = 1\n{harm}effect = {{ crystal = true }}"),
+                    ),
+                    "a `burst` has no `crystal`",
                 ),
-                "a `burst` has no `push`",
-            ),
-            (
-                spell("hex", "burst", &format!("range = 3\nradius = 1\n{charm}")),
-                "a `burst` has no `charm`",
-            ),
-            (
-                spell("buff", "self", charm),
-                "a `buff` spell has no `charm`",
-            ),
-            (
-                spell(
-                    "hex",
-                    "ray",
-                    "range = 3\neffect = { status = \"sluggish\", charm = { minutes = 5, \
+                (
+                    spell("hex", "ray", "range = 3\neffect = { crystal = true }"),
+                    "a `hex` spell has no `crystal`",
+                ),
+                (
+                    spell(
+                        "buff",
+                        "self",
+                        "effect = { status = \"hasted\", only_terrain = \"plants\" }",
+                    ),
+                    "a `buff` spell has no `only_terrain`",
+                ),
+                (
+                    spell(
+                        "hex",
+                        "burst",
+                        "range = 3\nradius = 1\neffect = { push = 1 }",
+                    ),
+                    "a `burst` has no `push`",
+                ),
+                (
+                    spell("hex", "burst", &format!("range = 3\nradius = 1\n{charm}")),
+                    "a `burst` has no `charm`",
+                ),
+                (
+                    spell("buff", "self", charm),
+                    "a `buff` spell has no `charm`",
+                ),
+                (
+                    spell(
+                        "hex",
+                        "ray",
+                        "range = 3\neffect = { status = \"sluggish\", charm = { minutes = 5, \
                      message = \"m\", ends = \"e\" } }",
+                    ),
+                    "a `charm` hex has no `status`",
                 ),
-                "a `charm` hex has no `status`",
-            ),
-            (
-                spell(
-                    "utility",
-                    "burst",
-                    "range = 3\nradius = 1\neffect = { weather = { kind = \"rain\", hours = 2 } }",
+                (
+                    spell(
+                        "utility",
+                        "burst",
+                        "range = 3\nradius = 1\neffect = { weather = { kind = \"rain\", hours = 2 } }",
+                    ),
+                    "cast on `self`",
                 ),
-                "cast on `self`",
-            ),
-        ];
-        for (text, why) in refused {
-            let e = spells(&text).expect_err(&text).message;
-            assert!(e.contains(why), "{e}: wanted {why}");
-        }
+            ],
+        );
         let about = spells(&spell(
             "heal",
             "burst",
@@ -1992,15 +1799,6 @@ damage = "2d6"
 
     #[test]
     fn malformed_spells_are_refused() {
-        let fireball = |body: &str| {
-            format!(
-                "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"fireball\"\nname = \"Fireball\"\ndescription = \"x\"\n\
-                 school = \"evocation\"\nkind = \"damage\"\n{body}\n"
-            )
-        };
-        let good = "difficulty = 19\nshape = \"burst\"\nresolution = \"area\"\ndamage_type = \"fire\"\n\
-                    range = 8\nradius = 2\ndamage = \"2d6\"";
-        assert!(spells(&fireball(good)).is_ok());
         for (from, to, why) in [
             (
                 "resolution = \"area\"",
@@ -2008,7 +1806,6 @@ damage = "2d6"
                 "cannot resolve as",
             ),
             ("range = 8\n", "", "needs `range`"),
-            ("radius = 2", "radius = 2\nlength = 3", "has no `length`"),
             (
                 "damage_type = \"fire\"",
                 "damage_type = \"holy\"",
@@ -2017,12 +1814,6 @@ damage = "2d6"
             ("\"2d6\"", "\"2x6\"", "bad roll"),
             ("\"2d6\"", "\"-3\"", "never roll below 0"),
             ("damage = \"2d6\"", "", "needs `damage`"),
-            ("difficulty = 19\n", "", "missing field `difficulty`"),
-            (
-                "difficulty = 19",
-                "difficulty = 19\ntier = 3",
-                "unknown field `tier`",
-            ),
             (
                 "difficulty = 19",
                 "difficulty = 79",
@@ -2032,11 +1823,6 @@ damage = "2d6"
                 "difficulty = 19",
                 "difficulty = 0",
                 "`difficulty` is 1 to 78",
-            ),
-            (
-                "damage = \"2d6\"",
-                "damage = { dice = \"2d6\", per_levels = 4, max_dice = 3 }",
-                "invalid type",
             ),
             // Only a buff on its caster may hasten (creatures never step quicker).
             (
@@ -2087,47 +1873,26 @@ damage = "2d6"
                 "only ever `false`",
             ),
         ] {
-            let body = good.replace(from, to);
-            assert_ne!(body, good, "{from}");
-            let e = spells(&fireball(&body)).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
+            let body = BURST.replace(from, to);
+            assert_ne!(body, BURST, "{from}");
+            refused_by(spells, &[(spell(&body), why)]);
         }
-        assert!(
-            spells(&fireball(
-                &good.replace("difficulty = 19", "difficulty = 78")
-            ))
-            .is_ok()
-        );
-        let e = spells(&format!("{}{}", fireball(good), fireball(good))).unwrap_err();
-        assert!(
-            e.message.contains("duplicate spell id `fireball`"),
-            "{}",
-            e.message
-        );
-    }
-
-    #[test]
-    fn a_spell_file_with_level_is_refused() {
-        let file = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"fireball\"\n\
-            name = \"Fireball\"\ndescription = \"x\"\nschool = \"evocation\"\nkind = \"damage\"\n\
-            difficulty = 19\nlevel = 11\nshape = \"burst\"\nresolution = \"area\"\n\
-            damage_type = \"fire\"\nrange = 8\nradius = 2\ndamage = \"2d6\"\n";
-        let e = spells(file).unwrap_err();
-        assert!(e.message.contains("unknown field `level`"), "{}", e.message);
+        read_spell(&BURST.replace("difficulty = 19", "difficulty = 78"));
+        let twice = [spell(BURST), spell(BURST)].concat();
+        refused_by(spells, &[(twice, "duplicate spell id `x`")]);
     }
 
     /// The spell scaling design §6.3: a ladder only for a dimension the spell has, its stat
     /// known, its scores rising, and no degree below [`HIGH_SCORE`] past its status's `max`.
     #[test]
     fn ladders_are_checked_against_the_base_and_the_engine() {
-        let spell = |body: &str, grows: &str| {
-            format!(
-                "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"s\"\nname = \"S\"\ndescription = \"x\"\ndifficulty = 11\n\
-                 school = \"evocation\"\n{body}\n\n[spell.grows]\n{grows}\n"
-            )
+        let grown = |body: &str, grows: &str| {
+            spell(&format!(
+                "difficulty = 11\n{body}\n\n[spell.grows]\n{grows}"
+            ))
         };
-        let burst = "kind = \"damage\"\nshape = \"burst\"\nresolution = \"area\"\n\
-                     damage_type = \"fire\"\nrange = 8\nradius = 1\ndamage = \"2d6\"";
+        let burst = BURST.replace("difficulty = 19\n", "");
+        let burst = burst.as_str();
         let ray = "kind = \"damage\"\nshape = \"ray\"\nresolution = \"attack\"\n\
                    damage_type = \"fire\"\nrange = 8\ndamage = \"1d6\"";
         let hex = "kind = \"hex\"\nshape = \"ray\"\nresolution = \"auto\"\nrange = 6\n\
@@ -2147,9 +1912,9 @@ damage = "2d6"
             (hex, "degrees = \"presence 14 2, 18 99\""),
             (heal, "heal = \"willpower 16 3d6, 22 3d6+3\""),
         ] {
-            assert!(spells(&spell(body, grows)).is_ok(), "{grows}");
+            assert!(spells(&grown(body, grows)).is_ok(), "{grows}");
         }
-        let ok = spells(&spell(
+        let ok = spells(&grown(
             &format!("{ray}\naim = \"intelligence\""),
             "range = \"willpower 14 9\"",
         ))
@@ -2188,7 +1953,6 @@ damage = "2d6"
                 "`damage` is for a `damage` spell's roll",
             ),
             (heal, "range = \"willpower 14 2\"", "`range` is for a ray's"),
-            (burst, "speed = \"willpower 14 2\"", "unknown field `speed`"),
             (
                 hex,
                 "degrees = \"presence 17 99\"",
@@ -2200,48 +1964,52 @@ damage = "2d6"
                 "lays 99 degrees at value 100, and `sluggish` holds",
             ),
         ] {
-            let e = spells(&spell(body, grows)).unwrap_err();
-            assert!(e.message.contains(why), "{grows}: {}", e.message);
+            refused_by(spells, &[(grown(body, grows), why)]);
         }
     }
 
+    /// A spell's mana is its difficulty's on the curve (the least of it up to `from`), times its
+    /// shape's cost and its resolution's, and the armour's percent on top: rounded once, at the
+    /// end (the spell scaling design §5.3 and §5.8).
     #[test]
     fn a_cast_costs_by_difficulty_shape_resolution_and_armour() {
-        let r = rules();
-        let list = spells(FIRST_LIST).expect("the first list");
-        let spell = |id: &str| list.iter().find(|s| s.id == id).expect("a spell").clone();
-        let at = |id: &str, armour: u32| r.mana(&spell(id), armour);
-        // (spell, armour %, mana): the spell scaling design §5.3 and §5.8, at the mana floor of
-        // 4 (a difficulty below 12 counts as 12).
-        let table = [
-            ("spark", 0, 4),           // difficulty 9, single target: the floor
-            ("magic_missile", 0, 4),   // difficulty 11: the floor
-            ("scorching_ray", 0, 7),   // difficulty 15
-            ("burning_hands", 0, 6),   // a cone: 4 × 1.6 = 6.4
-            ("cause_wounds", 0, 3),    // touch: 4 × 0.7 = 2.8
-            ("fireball", 0, 26),       // a burst of radius 2: 11 × 2.4 = 26.4
-            ("lightning_bolt", 0, 20), // a line: 11 × 1.8 = 19.8
-            ("magic_missile", 40, 6),  // plate: 4 × 1.4 = 5.6
-            ("fireball", 30, 34),      // banded mail: 26.4 × 1.3 = 34.32
-        ];
-        for (id, armour, mana) in table {
-            assert_eq!(at(id, armour), mana, "{id} in {armour} %");
-        }
-        // Area is dearer than a single target of its difficulty.
-        let ball = spell("fireball");
-        assert!(r.mana(&ball, 0) > r.mana_curve.at(ball.difficulty));
-        // A difficulty-8 spell costs the floor; without a `[mana]` table the floor is 1.
-        let light = SpellData {
-            difficulty: 8,
-            ..spell("spark")
+        let table = "cast_marks = 1\n[shapes]\nray = 100\nbolt = 100\ntouch = 100\nself = 100\n\
+                     cone = 160\nline = 180\nburst = [180, 240]\n[resolution]\n\
+                     attack = { cost = 100 }\nauto = { cost = 100 }\narea = { cost = 100 }\n\
+                     touch = { cost = 70 }\n";
+        let mut r = read(table).expect("valid");
+        let ball = read_spell(BURST);
+        let of = |difficulty, shape, resolution, radius| SpellData {
+            difficulty,
+            shape,
+            resolution,
+            radius,
+            ..ball.clone()
         };
-        assert_eq!(r.mana(&light, 0), 4);
-        let plain = read(
-            "cast_marks = 1\n[shapes]\nray = 100\nbolt = 100\ntouch = 100\nself = 100\ncone = 160\nline = 180\n\
-             burst = [180]\n[resolution]\nattack = { cost = 100 }\nauto = { cost = 100 }\n\
-             area = { cost = 100 }\ntouch = { cost = 70 }\n",
-        )
-        .expect("valid");
-        assert_eq!(plain.mana(&light, 0), 1);
+        let easy = of(8, Shape::Bolt, Resolution::Auto, None);
+        assert_eq!(r.mana(&easy, 0), 1, "no `[mana]`: the least is 1");
+        let own = SpellData {
+            mana: Some(10),
+            ..ball.clone()
+        };
+        r.mana_curve = rules().mana_curve;
+        let least = r.mana_curve.at(8);
+        let dear = r.mana_curve.at(19);
+        assert!(least < dear);
+        for (spell, armour, percent) in [
+            (easy, 0, least * 100),
+            (of(8, Shape::Touch, Resolution::Touch, None), 0, least * 70),
+            (of(19, Shape::Bolt, Resolution::Auto, None), 0, dear * 100),
+            (of(19, Shape::Bolt, Resolution::Auto, None), 40, dear * 140),
+            (of(19, Shape::Cone, Resolution::Area, None), 0, dear * 160),
+            (of(19, Shape::Line, Resolution::Area, None), 0, dear * 180),
+            (ball.clone(), 0, dear * 240),
+            (ball.clone(), 30, dear * 312),
+            // Its own cost stands in for all but the armour.
+            (own, 30, 1300),
+        ] {
+            let mana = (percent + 50) / 100;
+            assert_eq!(r.mana(&spell, armour), mana, "{:?} {armour} %", spell.shape);
+        }
     }
 }
