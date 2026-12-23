@@ -90,7 +90,7 @@ fn clear_of(room: &Rect, others: &[Rect]) -> bool {
     others.iter().all(|o| room.gap(o) >= BOXES_APART)
 }
 
-fn clear_of_stairs(room: &Rect, stairs: &[Pos]) -> bool {
+pub(super) fn clear_of_stairs(room: &Rect, stairs: &[Pos]) -> bool {
     (stairs.iter()).all(|s| room.gap(&hall(*s)) >= STAIR_APART)
 }
 
@@ -263,7 +263,7 @@ fn room(r: Rect, doors: Vec<(Pos, Dir)>, vault: bool) -> Room {
 
 /// Step 2: the vaults the level names, and the first `others` more that fit beside them, each with
 /// its spot; with `points`, on the spot nearest one of them. `None` if the named ones do not fit.
-fn hand_made<'c>(
+pub(super) fn hand_made<'c>(
     canvas: &Canvas<'c>,
     rng: &mut Rng,
     (needs, stairs): (Needs, &[Pos]),

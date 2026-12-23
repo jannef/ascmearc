@@ -1,7 +1,7 @@
-//! Where a branch puts its floors' stairs: placing them is never a generator's job (the owner),
-//! though a mine still does. Two floors share the stair between them, so a stair stands at the
-//! same cell of both, and its place is a function of the seed, the branch, and which two floors it
-//! joins. A castle's and a tower's come from the site their floors share; the others' are drawn:
+//! Where a branch puts its floors' stairs: placing them is never a generator's job (the owner).
+//! Two floors share the stair between them, so a stair stands at the same cell of both, and its
+//! place is a function of the seed, the branch, and which two floors it joins. A castle's and a
+//! tower's come from the site their floors share; the others' are drawn:
 //!
 //! **Boundary** *b* lies between floors *b* and *b + 1*; boundary 0 is the first floor's way out.
 //! From the last boundary up, [`open`] keeps the cells a stair may stand on: those from which the
@@ -27,8 +27,8 @@ pub(crate) struct Given {
     pub down: Vec<Pos>,
 }
 
-/// The stairs of floor `id` in a run of `seed` (an endless floor's own); `None` for a mine, and a
-/// castle no site passes for.
+/// The stairs of floor `id` in a run of `seed` (an endless floor's own); `None` for a castle
+/// no site passes for.
 pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> {
     let (def, depth, plan) = super::floor_plan(content, seed, id)?;
     let (up, down) = match &plan.generator {

@@ -2,7 +2,7 @@ use super::*;
 use crate::mapgen::{generate, generate_measured};
 use crate::test_support::{CONTENT, scene};
 
-/// On every branch but a mine, the stair between two floors stands at the same cell of both, and
+/// On every branch, the stair between two floors stands at the same cell of both, and
 /// those drawn for a floor are far enough apart. (`floors_tests.rs` holds the floors to them.)
 #[test]
 fn two_floors_share_the_stair_between_them() {
@@ -14,11 +14,8 @@ fn two_floors_share_the_stair_between_them() {
                 None => def.level_id(d),
             };
             let of = |d| of_floor(&CONTENT, seed, &id(d));
-            let Some(floors) = (1..=def.depth).map(of).collect::<Option<Vec<Given>>>() else {
-                let mine = |p: &LevelPlan| matches!(p.generator, Generator::Mines(_));
-                assert!(def.plans().any(mine), "{run}");
-                continue;
-            };
+            let floors: Option<Vec<Given>> = (1..=def.depth).map(of).collect();
+            let floors = floors.unwrap_or_else(|| panic!("{run}: no stairs"));
             for (floor, next) in floors.iter().zip(&floors[1..]) {
                 // A tower's next floor is the one above.
                 let (on, back) = match def.tower {

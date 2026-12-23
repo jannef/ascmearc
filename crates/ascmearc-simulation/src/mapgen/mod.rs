@@ -104,7 +104,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 48;
+pub const MAPGEN_VERSION: u32 = 49;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -746,17 +746,15 @@ fn terrain_counting(
     // The danger the floor's pools draw at, which a vault's `danger` asks (`Vault::suits`).
     let danger = (content.spawning(id)).map_or(0, |(rule, at, _)| rule.at(at, shape.player_level));
     // What every floor of the branch shares (`site.rs`): the same for every attempt.
-    let mine_site = match &plan.generator {
-        Generator::Mines(_) => {
-            site::mine_floor(content, seed, def, (depth, (plan.width, plan.height)))
-        }
+    let mine_lodes = match &plan.generator {
+        Generator::Mines(_) => site::mine_lodes(seed, def, (depth, (plan.width, plan.height))),
         _ => None,
     };
     let castle_site = match &plan.generator {
         Generator::Castle(_) => castle::site::castle_site(content, seed, def),
         _ => None,
     };
-    // The stairs a floor that is given them has, the same for every attempt.
+    // The floor's stairs, the same for every attempt.
     let given = stairs::of_floor(content, seed, id);
     for attempt in effort.attempts..=MAX_ATTEMPTS {
         effort.attempts = attempt + 1;
@@ -778,9 +776,11 @@ fn terrain_counting(
                 .and_then(|given| caves::build(&mut canvas, &mut rng, (needs, given), p)),
             Generator::Minster(p) => (given.as_ref())
                 .and_then(|given| minster::build(&mut canvas, &mut rng, (needs, given), p)),
-            Generator::Mines(p) => mine_site
-                .as_ref()
-                .and_then(|site| mines::build(&mut canvas, &mut rng, (needs, site), p)),
+            Generator::Mines(p) => {
+                (given.as_ref().zip(mine_lodes.as_deref())).and_then(|(given, lodes)| {
+                    mines::build(&mut canvas, &mut rng, (needs, given, lodes), p)
+                })
+            }
             Generator::Tower(p) => (def.tower.as_ref().zip(given.as_ref()))
                 .and_then(|(t, given)| tower::build(&mut canvas, &mut rng, (needs, given), (t, p))),
             // A climbing castle's top floor is its roof.

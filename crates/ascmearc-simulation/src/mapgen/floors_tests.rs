@@ -246,8 +246,10 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
             (given.as_ref()).is_none_or(|g| level.player_start == g.up.first().copied()),
         ),
         (
-            "given way down",
-            given.is_none_or(|g| !down || level.stairs.iter().any(|s| g.down == [s.pos])),
+            "place of its way on",
+            !down
+                || (given.as_ref())
+                    .is_none_or(|g| f.stair(StairsDir::Down) == g.down.first().copied()),
         ),
     ];
     none("not as asked", promises.iter().filter(|(_, kept)| !kept))
@@ -346,12 +348,12 @@ fn the_last_attempt_makes_every_floor() {
     holds(only_its_named_vaults, &floors);
 }
 
-/// A floor its own generator can never make is made by the last attempt: a mines station
-/// wider than the floor leaves no site to draw. The action that makes it says so.
+/// A floor its own generator can never make is made by the last attempt: a mines station as big as
+/// the floor leaves no lode for the way down to be joined to. The action that makes it says so.
 #[test]
 fn a_floor_no_attempt_can_make_is_made_by_the_last() {
     let content = scene("")
-        .edit("generators", "station = [7, 5]", "station = [999, 5]")
+        .edit("generators", "station = [7, 5]", "station = [999, 999]")
         .content();
     let (level, effort) =
         generate_measured(&content, ("ascmearc", 1), "fyrdelf:4", Default::default());
