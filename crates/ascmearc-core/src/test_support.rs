@@ -204,6 +204,14 @@ pub(crate) fn said(world: &World) -> Vec<String> {
     world.messages().iter().map(|m| m.display()).collect()
 }
 
+/// Of the lines said, the first with `first` comes before the first with `then`.
+pub(crate) fn said_in_order(world: &World, first: &str, then: &str) {
+    let log = said(world);
+    let line = |text: &str| log.iter().position(|m| m.contains(text));
+    let (one, two) = (line(first), line(then));
+    assert!(one.is_some() && one < two, "{log:#?}");
+}
+
 /// One message, not logged, in English with the keys written.
 pub(crate) fn english_of(content: &Content, msg: &Msg) -> String {
     crate::messages::english_msg(content, msg)

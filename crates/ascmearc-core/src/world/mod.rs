@@ -1775,20 +1775,22 @@ impl World {
         self.counts.said += 1;
     }
 
-    /// Does `act` and returns what is said meanwhile, unsaid: the caller gives it its place. Inside
-    /// another, the outer one goes on where it was.
+    /// Does `act` and returns what is said meanwhile, then the news it left, all unsaid: the
+    /// caller gives it its place. The lines held and the news around it stay as they were.
     fn aside(&mut self, act: impl FnOnce(&mut Self)) -> Vec<Msg> {
         let outer = self.action.held.replace(Vec::new());
+        let earlier = std::mem::take(&mut self.action.news);
         act(self);
-        std::mem::replace(&mut self.action.held, outer).unwrap_or_default()
+        let mut lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
+        lines.extend(std::mem::replace(&mut self.action.news, earlier));
+        lines
     }
 
-    /// Does `act`, and what is said meanwhile joins the news, or what an outer
-    /// [`World::aside`] holds.
+    /// Does `act`, and what is said meanwhile joins the news: what an attack sets off is said
+    /// after the attack's own line, which says the news behind it.
     fn told_after(&mut self, act: impl FnOnce(&mut Self)) {
         let lines = self.aside(act);
-        let action = &mut self.action;
-        (action.held.as_mut().unwrap_or(&mut action.news)).extend(lines);
+        self.action.news.extend(lines);
     }
 
     /// Says `why` the player's action is refused, which takes no time. A refusal made before
