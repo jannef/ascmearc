@@ -9,7 +9,7 @@
 
 use super::{Floor, Kind};
 use crate::content::{CastleSpec, RoomEffectId, SpecialRoom};
-use crate::geom::{Dir, Pos};
+use crate::geom::Dir;
 use crate::mapgen::{Canvas, dress, special, treasury};
 use crate::rng::Rng;
 
