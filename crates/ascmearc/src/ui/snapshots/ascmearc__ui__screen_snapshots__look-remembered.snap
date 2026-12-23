@@ -1,0 +1,12 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Looking: Tab or direction keys move, Enter walks there, Esc or l to stop.
+
+
+     ┌────────────────────────────────┐
+   ) │ You remember a dagger (+0 hit, │
+     │ 1d4, range 5) here, on stone   │
+     │ floor.                         │
+     └────────────────────────────────┘

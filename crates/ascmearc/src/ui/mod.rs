@@ -131,6 +131,7 @@ pub use object_screen::{IdentifyBy, ObjectList};
 pub use screens::{MenuChoice, ScreenAction, ScreenName, ScreenStack, Screens};
 
 pub use dev::DevOverlays;
+pub use look::interests;
 pub use target::{Aim, AimKind, LastTarget};
 
 use crate::client::watch::{Seen, Tracked};
@@ -309,7 +310,7 @@ fn draw_game(
     dev: bool,
 ) {
     let rows = console.rows() as i32;
-    draw_messages(console, game, mode, bindings, settings.effects.blood);
+    draw_messages(console, game, mode, bindings);
     let hint = controls_hint(bindings);
     draw_status(console, game, rows - 1, (settings.clock, dev), &hint);
     dev::draw_indicator(console, overlays);
@@ -327,6 +328,7 @@ fn draw_game(
                 }
                 _ => look::draw_cursor(console, at.0, at.1, &view, p),
             }
+            look::draw_panel(console, area, at, &view, p, settings.effects.blood);
         }
     }
 }
@@ -959,16 +961,10 @@ fn remembered(c: Rgb) -> Rgb {
     Rgb::new(f(c.r), f(c.g), f(c.b))
 }
 
-/// The message line, or the prompt of the input mode; look mode and aiming describe the cell
-/// under the cursor (its blood only if `blood` is shown). Outside the prompts it shows this
-/// turn's messages, a page at a time at `--more--` ([`more`]).
-fn draw_messages(
-    console: &mut Console,
-    game: &Game,
-    mode: InputMode,
-    bindings: &Bindings,
-    blood: bool,
-) {
+/// The message line, or the prompt of the input mode, with what the panel beside the cursor
+/// ([`look::draw_panel`]) does not say under it. Outside the prompts it shows this turn's
+/// messages, a page at a time at `--more--` ([`more`]).
+fn draw_messages(console: &mut Console, game: &Game, mode: InputMode, bindings: &Bindings) {
     // A prompt's room: the message line between its margins.
     let room = console.cols() as i32 - 2;
     if let InputMode::Way(ask) = mode {
@@ -980,12 +976,10 @@ fn draw_messages(
             console.print_in(1, 0, &ui(T::GO), ACCENT, room);
             return;
         };
-        let about = match place.edge {
-            true => ui(T::GO_EDGE),
-            false => look::describe(&game.world.perception(), place.at, blood),
-        };
-        console.print_clipped(1, 0, &about, TEXT);
-        console.print_clipped(1, 1, &ui(T::GO_HINT), ACCENT);
+        console.print_in(1, 0, &ui(T::GO_HINT), ACCENT, room);
+        if place.edge {
+            console.print_in(1, 1, &ui(T::GO_EDGE), TEXT, room);
+        }
         return;
     }
     if mode == InputMode::Rest {
@@ -994,12 +988,9 @@ fn draw_messages(
     }
     if let InputMode::Aim(aim) = mode {
         let view = game.world.perception();
-        let line = aim.line(&view);
-        let mut about = look::describe(&view, aim.at, blood);
-        if let Some(refusal) = line.refusal {
-            about = format!("{about} {}", refusal.text());
+        if let Some(refusal) = aim.line(&view).refusal {
+            console.print_in(1, 1, &refusal.text(), TEXT, room);
         }
-        console.print_clipped(1, 0, &about, TEXT);
         let missile = match aim.kind {
             AimKind::Fire => view.ready_to_fire().map(|(_, item, _)| item),
             AimKind::Throw(item) | AimKind::Zap(item) | AimKind::Read(item) => Some(item),
@@ -1027,23 +1018,15 @@ fn draw_messages(
         };
         let confirm = (bindings.key_name(aim.kind.confirm())).unwrap_or_else(|| "?".to_string());
         let prompt = aim.prompt(ready, &confirm);
-        console.print(1, 1, &prompt, ACCENT);
+        console.print(1, 0, &prompt, ACCENT);
         return;
     }
-    if let InputMode::Look(p) = mode {
-        let about = look::describe(&game.world.perception(), p, blood);
-        console.print_clipped(1, 0, &about, TEXT);
+    if let InputMode::Look(_) = mode {
         let prompt = match bindings.key_name(KeyCommand::Look) {
             Some(key) => ui_with(T::LOOK_HINT, &[("own", Arg::text(key))]),
             None => ui(T::LOOK_HINT_ESC),
         };
-        // What Knowledge tells of a creature takes the row's start: the description above is
-        // long enough to clip, the hint can spare it.
-        let x = match look::known(&game.world.perception(), p) {
-            Some(known) => 2 + console.print_clipped(1, 1, &known, TEXT),
-            None => 1,
-        };
-        console.print_clipped(x, 1, &prompt, TEXT_DIM);
+        console.print_in(1, 0, &prompt, ACCENT, room);
         return;
     }
     more::draw(console, game, mode, bindings);

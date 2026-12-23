@@ -1,0 +1,11 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Looking: Tab or direction keys move, Enter walks there, Esc or l to stop.
+
+                      ┌───────────────────────────────────┐
+                      │ A goblin (hostile, unhurt),       │ g
+                      │ wielding a damaged club, on stone │
+                      │ floor.                            │
+                      └───────────────────────────────────┘

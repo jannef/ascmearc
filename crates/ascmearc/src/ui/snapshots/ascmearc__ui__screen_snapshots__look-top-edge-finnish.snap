@@ -1,0 +1,12 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Katselu: Tab tai suuntanäppäin liikuttaa, Enter kävelee, Esc tai l lopettaa.
+
+                           ┌──────────────────────────────┐
+                           │ Hiisi (vihamielinen,         │ g
+                           │ vahingoittumaton), kädessään │
+                           │ vaurioitunut kurikka,        │
+                           │ kivilattialla.               │
+                           └──────────────────────────────┘

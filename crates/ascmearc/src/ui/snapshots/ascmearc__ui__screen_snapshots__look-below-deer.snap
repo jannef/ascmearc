@@ -2,5 +2,16 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Open air. Far below: a deer, on withered grass.
- Looking: direction keys move, Enter walks there, Esc or l to stop.
+ Looking: Tab or direction keys move, Enter walks there, Esc or l to stop.
+
+
+
+
+
+
+
+
+                 ┌─────────────────────────────────┐
+                 │ Open air. Far below: a deer, on │
+                 │ withered grass.                 │
+                 └─────────────────────────────────┘

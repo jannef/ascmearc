@@ -2,10 +2,11 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Here ends the ground you know.
  Enter walks there, Tab picks the next place, Esc cancels.
+ Here ends the ground you know.
 
 
 
-
-    ⋅
+      ┌────────────────┐
+    ⋅ │ A stone floor. │
+      └────────────────┘

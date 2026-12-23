@@ -43,12 +43,13 @@ pub enum AimKey {
     NextTarget,
 }
 
-/// A fixed key of the go menu (`.`), and of look mode, which reads [`GoKey::Walk`] alone.
+/// A fixed key of the go menu (`.`), and of look mode, all but [`GoKey::Look`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GoKey {
     /// Walk to the place, or to the look cursor.
     Walk,
-    /// The next place the player knows (with Shift, the one before).
+    /// The next place the player knows, in look mode after the creatures in sight (with Shift,
+    /// the one before).
     NextPlace,
     /// On to look mode.
     Look,

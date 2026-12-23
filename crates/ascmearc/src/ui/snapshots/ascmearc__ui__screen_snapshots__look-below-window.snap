@@ -2,8 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- A window. An unglazed opening in the wall, wide enough to lean out of.
- Looking: direction keys move, Enter walks there, Esc or l to stop.
+ Looking: Tab or direction keys move, Enter walks there, Esc or l to stop.
 
 
 
@@ -11,4 +10,8 @@ expression: shown
 
 
 
-                      =
+                        ┌───────────────────────────────────┐
+                      = │ A window. An unglazed opening in  │
+                        │ the wall, wide enough to lean out │
+                        │ of.                               │
+                        └───────────────────────────────────┘

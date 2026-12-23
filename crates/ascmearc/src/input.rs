@@ -27,7 +27,7 @@ mod play;
 mod prompts;
 
 pub use self::prompts::Ask;
-use self::prompts::next_place;
+pub(crate) use self::prompts::next_of;
 use crate::audio::Ui;
 use crate::cli::Args;
 use crate::client::queue::Queue;
@@ -44,7 +44,7 @@ use crate::ui::step_dialogs::{
 };
 use crate::ui::{
     Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
-    ScreenAction, ScreenName, Screens,
+    ScreenAction, ScreenName, Screens, interests,
 };
 use ascmearc_sfx::files::UiAct;
 use ascmearc_simulation::ability::{self, Ability};
@@ -592,7 +592,7 @@ impl Gameplay<'_> {
                     GoKey::Walk => self.walk_to(place?.at),
                     GoKey::NextPlace => {
                         let places = self.game.as_ref()?.world.perception().places();
-                        **self.mode = InputMode::Go(next_place(&places, place, !self.shift()));
+                        **self.mode = InputMode::Go(next_of(&places, place, !self.shift()));
                     }
                     GoKey::Look => {
                         let here = self.game.as_ref()?.world.player_pos();
@@ -602,9 +602,16 @@ impl Gameplay<'_> {
                 Some(None)
             }
             InputMode::Look(at) => {
-                let walks = |k: &KeyBinding| fixed::go(k).filter(|k| *k == GoKey::Walk);
-                fixed::read(key, mods, |_| None, walks)?;
-                self.walk_to(at);
+                match fixed::read(key, mods, |_| None, fixed::go)? {
+                    GoKey::Walk => self.walk_to(at),
+                    GoKey::NextPlace => {
+                        let all = interests(&self.game.as_ref()?.world.perception());
+                        let next = next_of(&all, Some(at), !self.shift()).unwrap_or(at);
+                        **self.mode = InputMode::Look(next);
+                    }
+                    // Its own key, as bound, leaves (`Gameplay::looking`).
+                    GoKey::Look => return None,
+                }
                 Some(None)
             }
             _ => None,
