@@ -711,7 +711,7 @@ impl World {
         let short = gold < owed;
         // Only a step the player chose goes through: a run (or one to the stairs) carried to
         // the door is turned back as before, so theft is never walked into unasked.
-        if short && shop.warned && self.action.long != Long::Run {
+        if short && shop.warned && !self.action.long.runs() {
             return None;
         }
         let level = self.state.current();

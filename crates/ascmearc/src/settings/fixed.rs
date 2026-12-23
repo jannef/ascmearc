@@ -43,7 +43,7 @@ pub enum AimKey {
     NextTarget,
 }
 
-/// A fixed key of the go menu (`.`), and of look mode, all but [`GoKey::Look`].
+/// A fixed key of the go menu (`.`), and of look mode, the first two.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GoKey {
     /// Walk to the place, or to the look cursor.
@@ -51,6 +51,8 @@ pub enum GoKey {
     /// The next place the player knows, in look mode after the creatures in sight (with Shift,
     /// the one before).
     NextPlace,
+    /// Explore, as play's own key does.
+    Explore,
     /// On to look mode.
     Look,
 }
@@ -188,11 +190,12 @@ pub fn aim(key: &KeyBinding) -> Option<AimKey> {
     }
 }
 
-/// The go menu's keys: Enter walks, Tab picks the next place, `l` looks.
+/// The go menu's keys: Enter walks, Tab picks the next place, `e` explores, `l` looks.
 pub fn go(key: &KeyBinding) -> Option<GoKey> {
     match key {
         k if is_enter(k) => Some(GoKey::Walk),
         KeyBinding::Code(KeyCode::Tab) => Some(GoKey::NextPlace),
+        k if is_char(k, "e") => Some(GoKey::Explore),
         k if is_char(k, "l") => Some(GoKey::Look),
         _ => None,
     }

@@ -94,6 +94,7 @@ static ROWS: &[KeyRow] = &{
         play(Run(NW), T::COMMAND_RUN_NW, &["Alt+Numpad7", "Alt+Home"]),
         // ADOM's run prefix; the numpad's decimal key whatever it types.
         play(RunPrefix, T::COMMAND_RUN_PREFIX, &[".", "NumpadDecimal"]),
+        play(Explore, T::COMMAND_EXPLORE, &["x"]),
         play(Wait, T::COMMAND_WAIT, &["Numpad5", "s"]),
         play(SearchLong, T::COMMAND_SEARCH_LONG, &["Alt+Numpad5", "S"]),
         play(Open, T::COMMAND_OPEN, &["o"]),

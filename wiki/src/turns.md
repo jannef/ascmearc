@@ -115,12 +115,14 @@ Under the open sky, only places in the square of the [overworld](overworld.md) y
 
 You take the shortest way over the cells you have seen, so it never tells you of a hidden door or
 a trap you have not found. You see each step, and the run stops for everything that stops a
-[run](#running). It goes around a creature in the way. Where something stands on the place itself,
+[run](#running). It goes around a creature in the way, or swaps places with one that
+[makes way](npcs.md#getting-past) where that is shorter. Where something stands on the place itself,
 a door, a chest, a creature, you stop beside it.
 
 The way may lead through a closed [door](doors.md) you know of: the run opens it, which takes the
 time opening a door takes, and goes on. A [locked door](doors.md#locked-doors) you have no key
-for stops it, and the game says the door is locked.
+for stops it, and the game says the door is locked. From then on the run takes another way, or stops
+beside the door ("A locked door bars the way."), until you unlock it or carry another key.
 
 The run goes around a [trap](traps.md#finding-traps) you know of when there is any other way,
 even a much longer one. When the only way crosses one, the run stops beside it and the game says
@@ -131,6 +133,34 @@ weight are treated the same: "Danger lies in the way."
 
 If you know no way there, no dots show, and `Enter` says "You know of no way there." and takes no
 time.
+
+### Exploring
+
+Press `x` to explore: you walk to the nearest ground with something you have not seen beside it, then
+to the next, until something stops you. `.` and then `e` does the same. You see each step, and any key
+stops you there.
+
+Exploring goes only where you know a way, as [going to a place](#going-to-a-place) does. It opens
+shut [doors](doors.md) on its way, but not [chests](chests.md). It picks nothing up and fights no
+one. It never finds a [hidden door](searching.md#how-to-search) for you. Under the open sky it
+explores the square of the [overworld](overworld.md) you stand in, and no farther.
+
+It stops for everything that stops a [run](#running), and also when:
+
+- a [creature](creatures.md) comes into view at any distance, even a peaceful one, but not your own [allies](allies.md);
+- you hear something, even footsteps or a door;
+- you see a [thing](objects.md) lying about that you did not know of ("You see a dagger and stop
+  exploring.");
+- your [hunger](hunger.md) grows worse;
+- your [hit points](healing.md) fall below half of what you have at your best;
+- the only way on leads through a [locked door](doors.md#locked-doors), a
+  [trap](traps.md#finding-traps) you know of, or other dangerous ground. You stop beside it, and the
+  game says what it is.
+
+Press `x` again to go on.
+
+When nothing is left to explore, you walk to the stairs you know of, down if there are any, and the
+game says "There is nothing left here that you can explore." There may still be something hidden.
 
 ## Creatures act at their own pace
 

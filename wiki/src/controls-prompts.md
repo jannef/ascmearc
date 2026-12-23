@@ -32,17 +32,18 @@ them without touching any key of play.
 ## The go menu
 
 `.` (or the numpad's decimal key) opens the go menu on the message line: `Go: a direction, < >,
-[Tab] places, [l]ook`. It takes no time until you set off.
+[Tab] places, [e]xplore, [l]ook`. It takes no time until you set off.
 
 - A movement key [runs](turns.md#running) that way.
 - `>` or `<` [runs to the nearest stairs](turns.md#running-to-the-stairs) down or up.
 - `Tab` picks the nearest [place you know](turns.md#going-to-a-place), and again the next one;
   `Shift`+`Tab` picks the one before. A [panel](#look-mode) beside it says what is there, and dots on
   the map show the way. `Enter` walks there.
+- `e` [explores](turns.md#exploring).
 - `l` goes on to [look mode](#look-mode), with the cursor on the place you picked, or on you.
 - `Esc` cancels.
 
-These keys are fixed. If you have given `l` to a movement key, it runs that way here too.
+These keys are fixed. If you have given `e` or `l` to a movement key, it runs that way here too.
 
 ## Something beside you
 

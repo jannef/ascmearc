@@ -2,9 +2,12 @@
 //! by the way they know there ([`PerceptionView::way_to`], `world/turn/run_to.rs`).
 
 use super::{PerceptionView, SeenActor};
+use crate::content::{Budge, Trait};
 use crate::geom::{Dir, Pos};
-use crate::world::{Ground, terrain_at, way_to};
+use crate::light::Area;
+use crate::world::{ActorKind, Ground, terrain_at, way_to};
 use ascmearc_floors::search::{pieces, walks};
+use std::collections::BTreeSet;
 
 /// A place worth going to, as the player knows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,7 +45,7 @@ impl PerceptionView<'_> {
             (steps, p.dist2(at), p.y, p.x)
         };
 
-        let area = self.level.place_area(at);
+        let (area, level_area) = (self.level.place_area(at), self.level.whole());
         let mut places: Vec<Destination> = (area.cells())
             .filter(|&p| p != at && self.is_place(p))
             .map(|at| Destination { at, edge: false })
@@ -55,7 +58,9 @@ impl PerceptionView<'_> {
         };
         let shops = nearest(&|p| area.contains(p) && self.shop_at(p).is_some());
         let edges =
-            nearest(&|p| area.contains(p) && walk(p) != u32::MAX && self.beside_the_unknown(p));
+            nearest(&|p| {
+                area.contains(p) && walk(p) != u32::MAX && self.beside_the_unknown(p, level_area)
+            });
         for (cells, edge) in [(shops, false), (edges, true)] {
             for at in cells {
                 if places.iter().all(|place| place.at != at) {
@@ -83,11 +88,37 @@ impl PerceptionView<'_> {
             || self.actor_at(p).is_some_and(person)
     }
 
-    /// Whether a cell of the level beside `p` is one the player knows nothing of.
-    fn beside_the_unknown(&self, p: Pos) -> bool {
-        let inside = |q: Pos| (0..self.width()).contains(&q.x) && (0..self.height()).contains(&q.y);
+    /// Whether a cell of `area` beside `p` is one the player knows nothing of.
+    pub(crate) fn beside_the_unknown(&self, p: Pos, area: Area) -> bool {
         (Dir::ALL.into_iter())
             .map(|d| p.step(d))
-            .any(|q| inside(q) && terrain_at(self, q).is_none())
+            .any(|q| area.contains(q) && terrain_at(self, q).is_none())
+    }
+
+    /// The cells where the player knows things to lie, a shop's goods left out.
+    pub(crate) fn things(&self) -> BTreeSet<Pos> {
+        (self.level.objects.keys().chain(self.level.object_memory.keys()))
+            .filter(|&&p| !self.objects(p).is_empty() && self.shop_at(p).is_none())
+            .copied()
+            .collect()
+    }
+
+    /// Whether a step into `actor` swaps places with it, as far as the player knows: it is no foe
+    /// and nothing to strike, and its kind always gives way (`World::refusal`).
+    pub(crate) fn makes_way(&self, actor: &SeenActor) -> bool {
+        let def = self.content.creature(actor.creature);
+        actor.kind != ActorKind::Player
+            && !self.may_strike(actor)
+            && def.training.is_none()
+            && def.budge == Budge::Always
+            && !def.traits.has(Trait::Rooted)
+            && !self.player.talent_mods(self.content).fortune.distrusted
+    }
+
+    /// Whether the door at `p` was locked when the player last tried it, and they carry no more
+    /// keys now than then.
+    pub(crate) fn found_locked(&self, p: Pos) -> bool {
+        let tried = self.level.locks.get(&p).and_then(|lock| lock.tried);
+        tried.is_some_and(|keys| self.player.keys(self.content) <= keys)
     }
 }

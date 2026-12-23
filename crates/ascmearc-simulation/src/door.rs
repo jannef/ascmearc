@@ -41,6 +41,8 @@ pub struct Lock {
     /// How hard it is to pick, if the level gave it a difficulty of its own; `None`:
     /// [`LOCK_DIFFICULTY`].
     pub difficulty: Option<u8>,
+    /// How many kinds of key the player carried when they last found it locked: they know it is.
+    pub tried: Option<u32>,
 }
 
 impl Lock {

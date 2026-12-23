@@ -143,7 +143,7 @@ impl World {
     }
 
     /// Says `text` if it stops a rest, else notes it.
-    fn tell(&mut self, text: impl Into<Msg>, stops_rest: bool) {
+    pub(in crate::world) fn tell(&mut self, text: impl Into<Msg>, stops_rest: bool) {
         if stops_rest {
             self.say(text);
         } else {
@@ -562,8 +562,8 @@ impl World {
 
     /// A message for each sound the player perceives that is news ([`noise::news`]): a patrol
     /// heard turn after turn is said once, not every turn. Messages stop a rest, but a calm sound's
-    /// ([`noise::SoundKind::calm`]: footsteps, a door) is a note that does not. A voice is said
-    /// with its words, if any ([`World::say_mutters`]).
+    /// ([`noise::SoundKind::calm`]: footsteps, a door) is a note that stops only an exploring run
+    /// (`explore.rs`). A voice is said with its words, if any ([`World::say_mutters`]).
     pub(in crate::world) fn hear(&mut self) {
         let turn = self.state.turn;
         let news = noise::news(
@@ -586,7 +586,8 @@ impl World {
         for sound in told.iter().filter(|s| s.kind != noise::SoundKind::Voice) {
             let text = sound.message(viewer);
             if !said.contains(&text) {
-                self.tell(text.clone(), !sound.kind.calm());
+                let stops = !sound.kind.calm() || self.action.long == Long::Explore;
+                self.tell(text.clone(), stops);
                 said.push(text);
             }
         }

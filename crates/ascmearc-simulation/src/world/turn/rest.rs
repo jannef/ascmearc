@@ -64,7 +64,7 @@ pub(in crate::world) struct Keep {
     in_view: Vec<ActorId>,
     seen: Vec<ActorId>,
     /// The creature that came close in view, if one did.
-    came: Option<Came>,
+    pub came: Option<Came>,
     /// Whether something stirred the player (an attack, a shot or a spell near, a flash).
     stirred: bool,
     /// The turns passed so far.
@@ -291,7 +291,7 @@ impl World {
         self.state.messages.settle(keep.last_stretch);
         // Seen through to its end, longer than a turn: it trains Willpower.
         // A run is no such effort (`run.rs`).
-        if ended == Ended::Done && keep.turns > 1 && self.action.long != Long::Run {
+        if ended == Ended::Done && keep.turns > 1 && !self.action.long.runs() {
             self.train_stat(StatUse::Endured);
         }
         ended

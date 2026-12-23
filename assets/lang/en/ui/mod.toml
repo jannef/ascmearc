@@ -45,9 +45,9 @@ text = "Gathered {count:bare}"
 [give_way]
 text = "Give it to which side? (Esc to cancel)"
 
-# The go menu: its keys (`Tab`, `l`) are fixed.
+# The go menu: its keys (`Tab`, `e`, `l`) are fixed.
 [go]
-text = "Go: a direction, < >, [Tab] places, [l]ook"
+text = "Go: a direction, < >, [Tab] places, [e]xplore, [l]ook"
 
 # The place picked, where it is only the edge of what the player knows.
 [go_edge]

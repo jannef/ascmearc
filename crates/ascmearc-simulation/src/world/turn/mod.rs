@@ -22,6 +22,7 @@ pub(in crate::world) mod record;
 pub(in crate::world) mod rest;
 mod room_index;
 pub(in crate::world) mod run;
+pub(in crate::world) mod explore;
 pub(in crate::world) mod run_to;
 mod schedule;
 pub(in crate::world) mod scratch;
@@ -38,6 +39,7 @@ cfg_if! {
         mod cost_tests;
         mod crossing_tests;
         mod crowd_tests;
+        mod explore_tests;
         mod focus_tests;
         mod freeze_tests;
         mod hearing_check_tests;

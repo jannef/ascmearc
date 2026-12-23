@@ -39,6 +39,7 @@ impl fmt::Display for Action {
             Action::RunToStairs(StairsDir::Up) => f.write_str("run:<"),
             Action::RunToStairs(StairsDir::Down) => f.write_str("run:>"),
             Action::RunTo(p) => write!(f, "run:{},{}", p.x, p.y),
+            Action::Explore => f.write_str("explore"),
             Action::Wait => f.write_str("wait"),
             Action::Open(d) => write!(f, "open:{d}"),
             Action::Close(d) => write!(f, "close:{d}"),
@@ -276,6 +277,7 @@ impl FromStr for Action {
 pub(super) static VERBS: &[(&str, Shape)] = &[
     ("move", Shape::Dir(Action::Move)),
     ("run", Shape::Own(run)),
+    ("explore", Shape::Bare(|| Action::Explore)),
     ("wait", Shape::Bare(|| Action::Wait)),
     ("open", Shape::Dir(Action::Open)),
     ("close", Shape::Dir(Action::Close)),
@@ -1363,6 +1365,7 @@ mod tests {
         pub(super) fn action() -> impl Strategy<Value = Action> {
             let bare = select(vec![
                 Action::Wait,
+                Action::Explore,
                 Action::Ascend,
                 Action::Descend,
                 Action::Depart,

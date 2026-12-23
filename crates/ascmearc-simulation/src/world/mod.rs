@@ -259,6 +259,7 @@ pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
 use turn::run::Toward;
 pub(crate) use turn::run::terrain_at;
+pub(crate) use turn::explore::first_step as explore_step;
 pub(crate) use turn::run_to::{Ground, stairs_toward, way_to};
 use turn::scratch::{ActionState, BlowState, Counts, Long};
 use turn::stepwise::{After, Pending as RunPending};
@@ -722,6 +723,8 @@ enum Spent {
     Run(Dir),
     /// Running to this cell (`world/turn/run_to.rs`).
     RunTo(Pos),
+    /// Exploring (`world/turn/explore.rs`).
+    Explore,
     /// A meal (see [`World::dine`]).
     Meal(health::eat::Dish),
     /// Smoking a pipe until this moment (see [`World::smoke`]).
@@ -1653,6 +1656,10 @@ impl World {
                 let toward = Toward::Cell(to, None, self.counts.said);
                 run = Some(self.begin_run(toward));
             }
+            Spent::Explore => {
+                let toward = Toward::Explore(self.begin_exploring());
+                run = Some(self.begin_run(toward));
+            }
             Spent::Meal(dish) => self.dine(dish, &mut events),
             Spent::Smoke(until) => self.smoke(until, &mut events),
             Spent::Dig(at) => self.dig(at, &mut events),
@@ -1869,6 +1876,12 @@ impl World {
                 return self
                     .start_running_to(*to)
                     .unwrap_or_else(|why| self.refuse(why));
+            }
+            Action::Explore => {
+                return match explore_step(&self.perception()) {
+                    Ok(_) => Spent::Explore,
+                    Err(why) => self.refuse(why),
+                };
             }
             Action::Open(dir) => return self.open_door(here.step(*dir), events),
             Action::Kick(dir) => return self.kick(*dir, events),

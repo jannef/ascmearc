@@ -22,6 +22,15 @@ pub(in crate::world) enum Long {
     Search,
     /// A run (`World::run_step`): seen through to its end, it trains no Willpower (`keep_end`).
     Run,
+    /// A run that explores (`explore.rs`): it stops for whatever is heard too (`World::hear`).
+    Explore,
+}
+
+impl Long {
+    /// Whether it is a run of either kind.
+    pub fn runs(self) -> bool {
+        matches!(self, Long::Run | Long::Explore)
+    }
 }
 
 /// What the player's action under way keeps, from `World::start` to `World::after_action`.

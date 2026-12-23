@@ -46,7 +46,7 @@ text = "Mihin suuntaan annat? (Esc peruu)"
 
 [go]
 of = "5e1436"
-text = "Kulje: suunta, < >, [Tab] paikat, [l] katselu"
+text = "Kulje: suunta, < >, [Tab] paikat, [e] tutki, [l] katso"
 
 [go_edge]
 of = "3bfb35"

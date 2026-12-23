@@ -80,6 +80,7 @@ impl Gameplay<'_> {
                 None => Action::Move(dir),
             },
             KeyCommand::Pay => Action::Pay(None),
+            KeyCommand::Explore => Action::Explore,
             KeyCommand::Wait => Action::Wait,
             KeyCommand::SearchLong => Action::Search(view.content().search().turns),
             KeyCommand::Descend => Action::Descend,

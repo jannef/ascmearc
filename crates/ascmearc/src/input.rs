@@ -594,6 +594,10 @@ impl Gameplay<'_> {
                         let places = self.game.as_ref()?.world.perception().places();
                         **self.mode = InputMode::Go(next_of(&places, place, !self.shift()));
                     }
+                    GoKey::Explore => {
+                        self.actions.write(PlayerAction(Action::Explore));
+                        **self.mode = InputMode::Normal;
+                    }
                     GoKey::Look => {
                         let here = self.game.as_ref()?.world.player_pos();
                         **self.mode = InputMode::Look(place.map_or(here, |place| place.at));
@@ -609,8 +613,8 @@ impl Gameplay<'_> {
                         let next = next_of(&all, Some(at), !self.shift()).unwrap_or(at);
                         **self.mode = InputMode::Look(next);
                     }
-                    // Its own key, as bound, leaves (`Gameplay::looking`).
-                    GoKey::Look => return None,
+                    // Its own key, as bound, leaves (`Gameplay::looking`); it does not explore.
+                    GoKey::Look | GoKey::Explore => return None,
                 }
                 Some(None)
             }
