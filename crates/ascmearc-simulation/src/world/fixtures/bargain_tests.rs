@@ -114,7 +114,7 @@ fn a_bargain_struck_is_drawn_no_more() {
         let drawn = w.draw_outcome(table).expect("an outcome").effect.bargain;
         let drawn = drawn.expect("the last kind is the bargain");
         assert!(!struck.contains(&drawn));
-        w.strike_bargain(drawn);
+        w.strike_bargain(drawn, &mut Vec::new());
         struck.push(drawn);
     }
     // With none left the altar answers in the other kinds alone.
@@ -349,6 +349,71 @@ fn a_hole_in_the_world_works_no_magic() {
     assert_ne!(refused, Some(Unavailable::NoMagic));
 }
 
+/// The magic on them as the bargain falls ends, a form's too; a wound's bleeding does not.
+#[test]
+fn a_hole_in_the_world_sheds_the_magic_on_it() {
+    let mut w = chapel();
+    let me = w.state.player;
+    let magic = ["hasted", "bear_shaped", "ill_wished", "fortified"];
+    for status in magic.into_iter().chain(["bleeding"]) {
+        afflict(&mut w, me, status, 1);
+    }
+    assert!(magic.iter().all(|s| severity(&w, me, s).is_some()));
+    run(&mut w, "gift:hole_in_the_world");
+    assert!(magic.iter().all(|s| severity(&w, me, s).is_none()));
+    assert!(w.state.player().rare().underneath.is_none());
+    assert!(severity(&w, me, "bleeding").is_some());
+}
+
+#[test]
+fn a_hole_in_the_world_is_not_burnt_by_an_altar_polymorphed_or_raised_by_a_stone() {
+    let (mut plain, mut struck) = without_and_with("hole_in_the_world");
+    let content = plain.content.clone();
+    let table = content.outcomes().get("dead_altar").expect("the altar");
+    let burns = (table
+        .of(OutcomeKind::Bane)
+        .find(|o| o.effect.burn.is_some()))
+    .expect("one");
+    for (w, touched) in [(&mut plain, true), (&mut struck, false)] {
+        let race = |w: &World| w.state.character.as_ref().map(|c| c.spec.race.clone());
+        let before = race(w);
+        w.polymorph("trap");
+        assert_eq!(race(w) != before, touched);
+        assert_eq!(w.may_befall(burns), touched);
+        let foe = creature_at(w, "kobold", EAST, Vec::new());
+        let stone = content.unique("cracked_resurrection_stone").expect("it");
+        wear(w, foe, stone.stack.clone());
+        rig(w, "unique/restore", |rng| rng.chance(50));
+        assert_eq!(w.try_restore(w.state.player, &mut Vec::new()), touched);
+    }
+}
+
+/// Rising is no healing magic: it stops the bleeding all the same.
+#[test]
+fn deaths_debtor_stops_bleeding_in_a_hole_in_the_world() {
+    let (_, mut w) = without_and_with("deaths_debtor");
+    run(&mut w, "gift:hole_in_the_world");
+    let me = w.state.player;
+    afflict(&mut w, me, "bleeding", 3);
+    harm(&mut w, 1000, Harm::Place);
+    assert!(w.death().is_none() && severity(&w, me, "bleeding").is_none());
+}
+
+#[test]
+fn a_hole_in_the_world_reads_that_magic_is_dead() {
+    let (plain, struck) = without_and_with("hole_in_the_world");
+    let dead = |w: &World, stack: &Stack| {
+        (w.perception().describe_item(stack).iter())
+            .any(|l| l.english(&w.content).ends_with("is dead in your hands."))
+    };
+    let content = &plain.content;
+    let plain_sword = Stack::new(object(&plain, "long_sword"), 1);
+    let sword = affixed(content, "long_sword", &[("keen", 2)]);
+    let wand = Stack::new(object(&plain, "wand_of_fireball"), 1);
+    assert!(!dead(&plain, &sword) && !dead(&struck, &plain_sword));
+    assert!(dead(&struck, &sword) && dead(&struck, &wand));
+}
+
 /// The objects on [`EAST`] and how many of each.
 fn left_at_east(w: &World) -> Vec<(String, u32)> {
     (w.state.current().objects_at(EAST).iter())
@@ -543,7 +608,7 @@ fn no_one_is_wed_without_a_weapon_in_hand() {
     let table = content.outcomes().get("dead_altar").expect("the altar");
     for bargain in bargains(&w) {
         if content.talents().get(bargain).id != "wed_to_the_blade" {
-            w.strike_bargain(bargain);
+            w.strike_bargain(bargain, &mut Vec::new());
         }
     }
     let kind = |w: &mut World| {

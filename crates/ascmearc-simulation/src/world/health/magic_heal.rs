@@ -94,7 +94,7 @@ impl World {
     /// The statuses of actor `id` that magical healing would end: a heal that finds it whole
     /// still has these to cure.
     pub(in crate::world) fn cured_by_magic(&self, id: ActorId) -> Vec<StatusId> {
-        let Some(actor) = (self.state.actors.get(&id)).filter(|a| !a.is_hole()) else {
+        let Some(actor) = self.state.actors.get(&id) else {
             return Vec::new();
         };
         (actor.effects.iter())

@@ -7,13 +7,20 @@
 //!   nothing by magic (`world/items/worn.rs`). Their potions are `MagicEffect::PotionsInert`.
 //! - **None on them** ([`World::untouched`]): what strikes as a spell (a trap's blast and a
 //!   breath too) does no harm and lays nothing, a spell's ground (`zone.rs`) neither burns nor
-//!   trips them, no magic heals them (`magic_heal.rs`), and they are never teleported.
+//!   trips them, no magic heals them (`magic_heal.rs`) or brings them back (`restore.rs`), and
+//!   they are never teleported nor polymorphed. What lay on them as the bargain fell ends
+//!   ([`World::shed_magic`]).
 //! - **No magic, and so as ever**: a god's answer, a song, webs, a creature's touch and gaze, a
 //!   curse's grip.
 
-use crate::content::{ActionKind, Content};
+use crate::action::Event;
+use crate::content::{ActionKind, Content, SpellPurpose, StatusId};
 use crate::lang::Msg;
+use crate::magic::Rarity;
 use crate::msg;
+use crate::object::Stack;
+use crate::scroll_label::Lore;
+use crate::world::allies::bond::is_buff;
 use crate::world::{Actor, ActorId, World};
 
 impl Actor {
@@ -27,6 +34,19 @@ impl Actor {
         self.talent_mods(content).magic.hole
             && matches!(kind, ActionKind::Cast | ActionKind::Scribe)
     }
+
+    /// What it is told of `stack`, if that is a magic thing and dead in its hands.
+    pub(crate) fn dead_to(&self, lore: Lore<'_>, stack: &Stack) -> Option<Msg> {
+        let def = lore.content.object(stack.object);
+        let magic = stack.rarity() != Rarity::Normal
+            || def.read.is_some()
+            || def.grimoire.is_some()
+            || def.wand.is_some()
+            || def.rod.is_some();
+        (self.is_hole() && magic).then(|| {
+            Msg::new(msg::magic::DEAD_IN_HAND).role("what", lore.title_phrase(&stack.single()))
+        })
+    }
 }
 
 impl World {
@@ -39,8 +59,24 @@ impl World {
     /// dead in their hands.
     pub(super) fn dead_in_hand(&self, item: usize) -> Option<Msg> {
         let me = self.state.player();
-        let stack = me.inventory.get(item).filter(|_| me.is_hole())?;
-        let what = self.lore().title_phrase(&stack.single());
-        Some(Msg::new(msg::magic::DEAD_IN_HAND).role("what", what))
+        me.dead_to(self.lore(), me.inventory.get(item)?)
+    }
+
+    /// The player, if they are a hole in the world, loses every status a buff, a hex, or a potion
+    /// may have laid on them, a form's too.
+    pub(in crate::world) fn shed_magic(&mut self, events: &mut Vec<Event>) {
+        let (me, content) = (self.state.player(), &self.content);
+        if !me.is_hole() {
+            return;
+        }
+        let laid = |s: StatusId| {
+            (content.spells().iter())
+                .filter(|def| matches!(def.kind, SpellPurpose::Buff | SpellPurpose::Hex))
+                .any(|def| def.effect.laid().is_some_and(|(laid, _)| laid == s))
+        };
+        let magic: Vec<_> = (me.effects.iter().map(|e| e.status))
+            .filter(|&s| is_buff(content, s) || laid(s))
+            .collect();
+        self.end_statuses(self.state.player, &magic, events);
     }
 }
