@@ -3,28 +3,20 @@
 //! as they are), and digesting while Bloated trains their stats, the same however the time is
 //! cut, and in a replay.
 
-use crate::action::{Meal, parse_actions};
+use crate::action::Meal;
 use crate::character::CharacterSpec;
 use crate::hunger::Hunger;
-use crate::replay::Replay;
 use crate::stats::{PerStat, Stat};
-use crate::test_support::{Scene, nutrition, run, scene, set_nutrition, texts};
+use crate::test_support::{
+    Scene, nutrition, replays_and_saves, run, scene, set_nutrition, times_said,
+};
 use crate::world::*;
 
-/// The built-in hunger file, to edit for a test.
-const HUNGER: &str = include_str!("../../../../../assets/data/hunger.toml");
-
-/// A pantry, rations underfoot and nothing else about, and `data/hunger.toml` edited by `edits`.
-fn pantry(edits: &[(&str, &str)]) -> Scene {
-    let mut hunger = HUNGER.to_string();
-    for (from, to) in edits {
-        assert!(hunger.contains(from), "{from}");
-        hunger = hunger.replace(from, to);
-    }
+/// A pantry, rations underfoot and nothing else about.
+fn pantry() -> Scene {
     scene("#######\n#@....#\n#######")
         .level("ambient = [200, 200, 200, 0]")
         .legend('@', "objects = [\"ration*9\"]")
-        .file("data/hunger.toml", &hunger)
 }
 
 fn as_character(content: &Arc<Content>, spec: &str) -> World {
@@ -55,7 +47,7 @@ fn pass(w: &mut World, seconds: u64) {
 
 #[test]
 fn halflings_are_given_second_breakfast_and_others_are_not() {
-    let content = pantry(&[]).content();
+    let content = pantry().content();
     assert!(
         as_character(&content, HALFLING)
             .state
@@ -76,7 +68,7 @@ fn halflings_are_given_second_breakfast_and_others_are_not() {
 
 #[test]
 fn bloated_never_slows_a_halfling() {
-    let content = pantry(&[]).content();
+    let content = pantry().content();
     // Four waits Bloated against four Satiated: the same for a halfling, ×1.25 for a human.
     let waits = |spec: &str, n: i32| {
         let mut w = as_character(&content, spec);
@@ -88,38 +80,42 @@ fn bloated_never_slows_a_halfling() {
     assert!(waits(HUMAN, 6000) > waits(HUMAN, 5000));
 }
 
+/// A ration (1500) eaten by a `spec` at `fed`, overeating sure to come back up or never: whether
+/// it did, and the nutrition after.
+fn ate_at(spec: &str, fed: i32, vomits: bool) -> (bool, i32) {
+    let vomit = if vomits { "vomit = 100" } else { "vomit = 0" };
+    let content = pantry().edit("hunger", "vomit = 50", vomit).content();
+    let mut w = as_character(&content, spec);
+    set_nutrition(&mut w, fed);
+    w.apply(&Action::Eat(Meal::Floor(0)));
+    (times_said(&w, "You vomit!") > 0, nutrition(&w))
+}
+
+/// Up to 13 000, twice the data's 6500: a halfling eats on where a human vomits.
 #[test]
-fn a_halfling_holds_twice_as_much_and_the_bands_stay() {
-    // Overeating always comes back up: a halfling eats on where a human vomits.
-    let content = pantry(&[("vomit = 50", "vomit = 100")]).content();
-    let mut human = as_character(&content, HUMAN);
-    set_nutrition(&mut human, 6000);
-    human.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(texts(&human).iter().any(|t| t == "You vomit!"));
-    let mut w = as_character(&content, HALFLING);
-    set_nutrition(&mut w, 6000);
-    w.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(!texts(&w).iter().any(|t| t == "You vomit!"));
-    assert_eq!(nutrition(&w), 7500);
-    // Up to 13 000, twice the data's 6500: a ration more past it is overeating.
-    set_nutrition(&mut w, 11_500);
-    w.apply(&Action::Eat(Meal::Floor(0)));
-    assert_eq!(nutrition(&w), 13_000);
-    w.apply(&Action::Eat(Meal::Floor(0)));
-    assert!(texts(&w).iter().any(|t| t == "You vomit!"));
-    // What does not fit is lost at the doubled most, too.
-    let content = pantry(&[("vomit = 50", "vomit = 0")]).content();
-    let mut w = as_character(&content, HALFLING);
-    set_nutrition(&mut w, 12_000);
-    w.apply(&Action::Eat(Meal::Floor(0)));
-    assert_eq!(nutrition(&w), 13_000);
-    // The bands are everyone's: Bloated from 5500, Satiated below it.
+fn a_halfling_holds_twice_as_much() {
+    assert!(ate_at(HUMAN, 6000, true).0);
+    assert_eq!(ate_at(HALFLING, 6000, true), (false, 7500));
+    assert_eq!(ate_at(HALFLING, 11_500, true), (false, 13_000));
+    assert!(ate_at(HALFLING, 11_501, true).0);
+}
+
+#[test]
+fn what_does_not_fit_a_halfling_is_lost_at_the_doubled_most() {
+    assert_eq!(ate_at(HALFLING, 12_000, false), (false, 13_000));
+}
+
+/// The bands are everyone's.
+#[test]
+fn a_halfling_is_bloated_and_satiated_where_anyone_is() {
+    let mut w = as_character(&pantry().content(), HALFLING);
+    let states = w.content().hunger().states;
     for (n, state) in [
         (13_000, Hunger::Bloated),
-        (5500, Hunger::Bloated),
-        (5499, Hunger::Satiated),
-        (4000, Hunger::Satiated),
-        (3999, Hunger::NotHungry),
+        (states.bloated, Hunger::Bloated),
+        (states.bloated - 1, Hunger::Satiated),
+        (states.satiated, Hunger::Satiated),
+        (states.satiated - 1, Hunger::NotHungry),
     ] {
         set_nutrition(&mut w, n);
         assert_eq!(hunger(&w), state, "{n}");
@@ -130,7 +126,7 @@ fn a_halfling_holds_twice_as_much_and_the_bands_stay() {
 /// (less 15 % for the Wood year's Evergreen), a point a minute at 100.
 #[test]
 fn a_bloated_halfling_digests_eight_hours_at_its_pace() {
-    let content = pantry(&[]).content();
+    let content = pantry().content();
     let mut w = as_character(&content, HALFLING);
     set_nutrition(&mut w, 13_000);
     let percent = w.state.player().talent_mods(&content).hunger.hunger_percent;
@@ -147,7 +143,7 @@ fn a_bloated_halfling_digests_eight_hours_at_its_pace() {
 /// count once: no `marks_percent`), and the nutrition left.
 fn eight_hours_sure(spec: &str, nutrition_at: i32) -> (PerStat<i32>, i32) {
     // Every `bloated` rule's chance sure, so each use is a mark to each stat.
-    let sure = pantry(&[]).edit(
+    let sure = pantry().edit(
         "stats",
         "on = \"bloated\"\nchance = 5",
         "on = \"bloated\"\nchance = 100",
@@ -188,7 +184,7 @@ fn a_bloated_human_trains_nothing_by_it() {
 
 #[test]
 fn bloated_training_does_not_depend_on_how_time_is_cut() {
-    let content = pantry(&[]).content();
+    let content = pantry().content();
     let fed = || {
         let mut w = as_character(&content, HALFLING);
         set_nutrition(&mut w, 13_000);
@@ -216,19 +212,8 @@ fn bloated_training_does_not_depend_on_how_time_is_cut() {
 
 #[test]
 fn a_halfling_eating_and_resting_bloated_replays() {
-    let content = pantry(&[]).content();
-    let mut w = as_character(&content, HALFLING);
-    let mut replay = Replay::new(&w);
+    let w = pantry().character(HALFLING).world();
     let actions = "eat:floor:a eat:floor:a eat:floor:a eat:floor:a eat:floor:a rest:6h wait";
-    for action in parse_actions(actions).expect("parse") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let (w, _) = replays_and_saves(w, actions);
     assert_eq!(hunger(&w), Hunger::Bloated);
-    let (played, divergence) = (Replay::from_json(&replay.to_json()))
-        .expect("replay parses")
-        .play(content.clone())
-        .expect("plays");
-    assert_eq!(divergence, None);
-    assert_eq!(played.state_hash(), w.state_hash());
 }

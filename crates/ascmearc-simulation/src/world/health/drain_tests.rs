@@ -3,13 +3,11 @@
 //! the floor, never killing; the player is told in words; talents raise the check; a temple's
 //! mending gives the points back; all of it is saved, hashed, and replayed.
 
-use crate::action::{AttackKind, parse_actions};
+use crate::action::AttackKind;
 use crate::combat::{Blow, Strike};
 use crate::content::{Affliction, Drain};
-use crate::replay::Replay;
 use crate::stats::{DRAIN_FLOOR, PerStat, Stat, Stats};
-use crate::test_support::draws;
-use crate::test_support::{CONTENT as BUILTIN, said, scene};
+use crate::test_support::{CONTENT as BUILTIN, draws, replays_and_saves, said, scene};
 use crate::world::*;
 
 // The drinker's touch drains a point of Strength against Willpower; the leech's five points of a
@@ -322,20 +320,6 @@ fn a_random_drain_takes_from_the_stat_its_draw_picks_and_no_other() {
     }
 }
 
-#[test]
-fn the_pale_drinker_drains_strength_against_willpower() {
-    let drain = drain_of(&BUILTIN, "pale_drinker");
-    assert_eq!(
-        drain,
-        Drain {
-            stat: Some(Stat::Strength),
-            points: 1,
-            check: Stat::Willpower,
-            difficulty: 14,
-        }
-    );
-}
-
 /// Whether the player, Willpower 10 (no modifier) and holding `talents`, keeps their Strength
 /// against the pale drinker's touch (14) when the check's natural roll is rigged to `natural`.
 fn holds_with(talents: &[&str], natural: i32) -> bool {
@@ -366,19 +350,10 @@ fn talent_bonus(talents: &[&str]) -> i32 {
     bonus.vigour.drain_checks + bonus.vigour.check(Stat::Willpower)
 }
 
-#[test]
-fn unbroken_soul_adds_four_to_a_drains_check() {
-    let book = BUILTIN.talents();
-    let unbroken_soul = book.id("unbroken_soul").expect("unbroken soul");
-    let mods =
-        crate::talent::TalentMods::of(&BUILTIN, book.get(unbroken_soul).effects.iter().cloned());
-    assert_eq!(mods.vigour.drain_checks, 4);
-}
-
-/// The roll that holds at the edge with Unbroken soul's four fails without it.
+/// The roll that holds at the edge with Unbroken soul's bonus fails without it.
 #[test]
 fn the_roll_unbroken_soul_holds_on_fails_without_it() {
-    let natural = crate::test_support::edge(true, 4, 14);
+    let natural = crate::test_support::edge(true, talent_bonus(&["unbroken_soul"]), 14);
     assert!(holds_with(&["unbroken_soul"], natural));
     assert!(!holds_with(&[], natural));
 }
@@ -407,42 +382,11 @@ fn a_temples_mending_gives_drained_points_back() {
     assert!(crate::world::turn::actor::undrained(&me.rare().drained));
 }
 
+/// The leech's touches: no one makes the check of 40, so the first that lands drains.
 #[test]
-fn drains_survive_a_save() {
-    let mut w = world_on(BESIDE, VICTIM, 5);
-    let player = w.player_id();
-    w.drain_points(player, Stat::Strength, 2);
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.state_hash(), w.state_hash());
-}
-
-/// A replay starts where the scenario does: [`VICTIM`]'s run of the first seed whose first wait
-/// brings a drain.
-#[test]
-fn a_turn_with_a_drain_replays() {
-    let drains = |seed: &u64| {
-        let mut w = world_on(BESIDE, VICTIM, *seed);
-        w.apply(&Action::Wait);
-        w.state.player().rare().drained[Stat::Strength] > 0
-    };
-    let seed = (0..2_000).find(drains).expect("a seed drains");
-    let mut w = world_on(BESIDE, VICTIM, seed);
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("wait").expect("ok") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert_eq!(
-        w.state.player().rare().drained[Stat::Strength],
-        1,
-        "the premise"
-    );
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+fn a_drain_replays_and_is_saved() {
+    let w = world_on("#####\n#@l.#\n#####\n", "hp = 1000", 5);
+    let (_, loaded) = replays_and_saves(w, "wait*8");
+    let drained = loaded.state.player().rare().drained;
+    assert!(Stat::ALL.iter().any(|&s| drained[s] > 0), "the premise");
 }

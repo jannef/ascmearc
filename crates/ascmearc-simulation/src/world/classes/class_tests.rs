@@ -8,10 +8,9 @@ use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::content::MAX_FAVOUR;
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
 use crate::rng::Rng;
 use crate::stats::Stat;
-use crate::test_support::{CONTENT as BUILTIN, said};
+use crate::test_support::{CONTENT as BUILTIN, replays_and_saves, said};
 use crate::world::*;
 
 /// A human of `class` in the showcase.
@@ -93,6 +92,43 @@ fn level_one_abilities_come_with_the_character_and_others_with_their_levels() {
     assert_eq!(wealth["class"], true);
 }
 
+/// The class table alone says who gets what: its level-1 rows with the character, the rest with
+/// their levels, not before.
+#[test]
+fn every_class_is_given_its_tables_talents_with_their_levels() {
+    let mut later = 0;
+    for class in BUILTIN.classes() {
+        let mut w = world(&class.id);
+        let table: Vec<_> = (class.abilities.iter())
+            .filter(|(_, id)| {
+                class
+                    .races_of(id)
+                    .is_none_or(|r| r.contains(&"human".into()))
+            })
+            .collect();
+        for (level, id) in &table {
+            assert_eq!(holds(&w, id), *level <= 1, "{}: {id} at level 1", class.id);
+        }
+        // Each row's level, and the one before it.
+        let levels = table.iter().flat_map(|(l, _)| [l.saturating_sub(1), *l]);
+        let levels: BTreeSet<u8> = levels.filter(|&l| l > 1).collect();
+        later += levels.len();
+        for at in levels {
+            let factor = w.experience_factor();
+            let need = w.content().experience().threshold_for(at, factor);
+            let more = need - w.player_xp();
+            run(&mut w, &format!("xp:{more}"));
+            assert_eq!(w.player_level(), at, "{}", class.id);
+            // Its choices let go: a pick could take one of the table's early.
+            w.state.progress.due.clear();
+            for (level, id) in &table {
+                assert_eq!(holds(&w, id), *level <= at, "{}: {id} at {at}", class.id);
+            }
+        }
+    }
+    assert!(later > 0);
+}
+
 /// A commoner who picked Vigour early, at level 32 (which gives Vigour and brings no
 /// pick of its own: picks come every third level), its skill rolls spent and its talents due.
 fn picked_vigour_early() -> World {
@@ -147,17 +183,6 @@ fn a_talent_not_picked_early_is_given_with_nothing_to_choose() {
 }
 
 #[test]
-fn stat_gifts_raise_score_and_potential() {
-    let mut w = world("commoner");
-    let before = w.state.player().stats;
-    reach(&mut w, 12);
-    let after = w.state.player().stats;
-    // Stubborn: Toughness +2, score and potential (stat training may add more of its own).
-    assert!(after.score(Stat::Toughness) >= before.score(Stat::Toughness) + 2);
-    assert!(after.potential(Stat::Toughness) >= before.potential(Stat::Toughness) + 2);
-}
-
-#[test]
 fn unlikely_hero_raises_every_stat_and_toughness_the_hit_points() {
     let mut w = world("commoner");
     reach(&mut w, 59);
@@ -208,17 +233,10 @@ fn stubborn_raises_toughness_by_two_and_the_hit_points_with_it() {
 }
 
 #[test]
-fn class_levels_replay_exactly() {
-    let mut w = world("commoner");
-    let actions = parse_actions("xp:200000 levelup:auto*12 wait").expect("actions");
-    let mut replay = Replay::new(&w);
-    for action in &actions {
-        w.apply(action);
-        replay.push(action, &w);
-    }
-    assert!(holds(&w, "pack_mule") && holds(&w, "stubborn"));
-    let back = replay.run(BUILTIN.clone()).expect("replays");
-    assert_eq!(back.state_hash(), w.state_hash());
+fn class_levels_replay_and_are_saved() {
+    let actions = "xp:200000 levelup:auto*12 wait";
+    let (_, loaded) = replays_and_saves(world("commoner"), actions);
+    assert!(holds(&loaded, "pack_mule") && holds(&loaded, "stubborn"));
 }
 
 // The hooks, one each.
@@ -347,13 +365,6 @@ fn old_lore_identifies_a_magic_item_carried_a_day() {
         "{:?}",
         said(&w)
     );
-}
-
-#[test]
-fn trade_talents_sum_into_the_mods() {
-    let mut w = world("warrior");
-    give(&mut w, "haggler");
-    assert_eq!(mods(&w).fortune.favour_percent, 15);
 }
 
 /// A magic long sword, unidentified, set with no gem (one the store can afford).

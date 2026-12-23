@@ -15,6 +15,7 @@ enum Change {
     File(String, String),
     Without(String),
     Peace,
+    NoSharedVaults,
 }
 
 /// What a test changes of the built-in content and of a run on it ([`scene`]).
@@ -103,6 +104,12 @@ impl Scene {
     /// gets a named switch ([`Scene::without_hunger`]).
     pub(crate) fn without(mut self, path: &str) -> Self {
         self.changes.push(Change::Without(path.into()));
+        self
+    }
+
+    /// No shared vault in a generated floor's way ([`ContentFiles::remove_shared_vaults`]).
+    pub(crate) fn without_shared_vaults(mut self) -> Self {
+        self.changes.push(Change::NoSharedVaults);
         self
     }
 
@@ -297,6 +304,7 @@ impl Scene {
                 Change::File(path, text) => files.insert(path, text),
                 Change::Without(path) => files.remove(path),
                 Change::Peace => make_peace(&mut files),
+                Change::NoSharedVaults => files.remove_shared_vaults(),
             }
         }
         files

@@ -2,15 +2,15 @@
 //! over many creatures, the kind by the material, protected items untouched, the loader's checks,
 //! and a damaged weapon in a creature's hand; the make by item level.
 
-use super::condition::{apply, conditioned, kind, stream};
-use crate::content::{Content, ContentFiles, CreatureId, ItemHarm, ObjectId, PER_MILLE};
+use super::condition::{apply, conditioned, kind};
+use crate::content::{CreatureId, ItemHarm, ObjectId, PER_MILLE};
 use crate::item_parts::ItemPart;
 use crate::kit::Pack;
 use crate::magic::Worked;
 use crate::magic::make::make;
 use crate::object::Stack;
 use crate::rng::Rng;
-use crate::test_support::{CONTENT, drawing};
+use crate::test_support::{CONTENT, affixed, drawing, refused_files, rigged_stream, scene};
 use crate::world::*;
 use std::collections::BTreeSet;
 
@@ -97,85 +97,49 @@ fn a_piece_takes_the_condition_its_draw_falls_in() {
 #[test]
 fn a_creature_takes_the_odds_of_the_first_tribe_whose_tag_it_has() {
     let rules = CONTENT.gear_condition();
+    let of = |tag: &str| {
+        (rules.tribes.iter())
+            .find(|t| t.tag == tag)
+            .expect(tag)
+            .odds
+    };
+    assert_ne!(of("hobgoblin"), of("goblin"));
     let is = |t: &str| CONTENT.kind_is(creature("hobgoblin"), t);
-    let first = (rules.tribes.iter()).find(|t| is(&t.tag)).expect("a tribe");
-    assert_eq!(rules.odds(is), first.odds);
+    assert!(is("goblin") && is("hobgoblin"));
+    assert_eq!(rules.odds(is), of("hobgoblin"));
 }
 
+/// Damaged gear shows the harm its material withstands least of those its group lists, never
+/// one it always withstands: worn by work when there is none.
 #[test]
 fn the_kind_is_one_the_material_can_suffer() {
-    let kinds = [
-        ("long_sword", "iron", ItemHarm::Rust),
-        ("long_sword", "steel", ItemHarm::Rust),
-        ("long_sword", "bronze", ItemHarm::Acid),
-        ("long_sword", "silver", ItemHarm::Acid),
-        ("long_sword", "mithril", ItemHarm::Acid),
-        ("long_sword", "adamantium", ItemHarm::Work),
-        ("quarterstaff", "wood", ItemHarm::Work),
-        ("leather_jerkin", "leather", ItemHarm::Work),
-    ];
-    for (object, material, harm) in kinds {
-        assert_eq!(
-            kind(&CONTENT, &of(object, material)),
-            harm,
-            "{object} of {material}"
-        );
-    }
-    // Every material: never a kind it always withstands.
+    let mut worn = [0, 0];
     for m in CONTENT.materials() {
-        let stack = of("long_sword", &m.id);
-        let k = kind(&CONTENT, &stack);
-        assert!(k == ItemHarm::Work || m.resists().of(k) < 100, "{}", m.id);
+        let harm = kind(&CONTENT, &of("long_sword", &m.id));
+        let resists = m.resists();
+        let listed = CONTENT.gear_condition().kinds(m.group.as_deref());
+        let least = listed
+            .iter()
+            .map(|&k| resists.of(k))
+            .filter(|&r| r < 100)
+            .min();
+        match least {
+            Some(least) => assert_eq!(resists.of(harm), least, "{}", m.id),
+            None => assert_eq!(harm, ItemHarm::Work, "{}", m.id),
+        }
+        worn[usize::from(least.is_none())] += 1;
     }
+    assert!(!worn.contains(&0), "{worn:?}");
 }
 
-/// A long sword of no make, a unique, one of Proof, and one with another affix.
+/// Long swords: a unique, one of Proof, and one with another affix, which protects nothing.
 fn protected() -> [Stack; 3] {
-    use crate::magic::{Affix, Magic, Rarity};
-    let sword = CONTENT.object_id("long_sword").expect("sword");
-    let magic = |unique: Option<&str>, affixes: &[&str]| Magic {
-        rarity: if unique.is_some() {
-            Rarity::Unique
-        } else {
-            Rarity::Rare
-        },
-        level: 6,
-        affixes: (affixes.iter())
-            .map(|id| Affix {
-                id: (*id).into(),
-                tier: 1,
-                value: 1,
-            })
-            .collect(),
-        name: unique.map(|_| "Widowmaker".into()),
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: unique.map(Into::into),
-    };
-    [
-        Stack::with_magic(sword, 1, magic(Some("widowmaker"), &[])),
-        Stack::with_magic(sword, 1, magic(None, &["of_proof"])),
-        Stack::with_magic(sword, 1, magic(None, &["sharp"])),
-    ]
-}
-
-/// A unique never takes a condition.
-#[test]
-fn a_unique_takes_no_condition() {
-    assert!(!conditioned(&CONTENT, &BTreeSet::new(), &protected()[0]));
-}
-
-/// An item of Proof never takes one.
-#[test]
-fn an_item_of_proof_takes_no_condition() {
-    assert!(!conditioned(&CONTENT, &BTreeSet::new(), &protected()[1]));
-}
-
-/// Another affix protects nothing.
-#[test]
-fn another_affix_protects_nothing() {
-    assert!(conditioned(&CONTENT, &BTreeSet::new(), &protected()[2]));
+    let with = |affixes: &[(&str, i32)]| affixed(&CONTENT, "long_sword", affixes);
+    let mut unique = with(&[]);
+    let mut magic = unique.magic().cloned().expect("magic");
+    (magic.rarity, magic.unique) = (crate::magic::Rarity::Unique, Some("widowmaker".into()));
+    unique.set_magic(Some(magic));
+    [unique, with(&[("of_proof", 1)]), with(&[("sharp", 1)])]
 }
 
 /// A plain sword takes a condition, unless a quest may ask for it.
@@ -212,17 +176,6 @@ fn a_draw_that_damages_leaves_the_protected_as_made() {
     assert!(pack.items[2].worked().is_some_and(|w| w.damaged));
 }
 
-/// Every fixed quest's object is among the protected.
-#[test]
-fn every_fixed_quests_object_is_protected() {
-    for q in CONTENT.quests().iter().filter(|q| !q.is_rolled()) {
-        if let Some((o, _)) = q.hand_in() {
-            let view = CONTENT.view(q.campaign.as_deref().unwrap_or_default());
-            assert!(view.quest_objects().contains(&o), "{}", q.id);
-        }
-    }
-}
-
 /// The quest objects gathered at load are those of the whole loaded content: every
 /// quest's, fixed or rolled from any branch's creatures, and every quest unique's, walked
 /// here as the gear's condition walked them on every roll before.
@@ -245,52 +198,48 @@ fn the_quest_objects_gathered_at_load_are_the_whole_contents() {
     assert_eq!(gathered, walked);
 }
 
-/// Another campaign's quest object keeps no item from its condition roll: the apples
-/// Three apples (the test world's) asks for are quest objects of its own campaign only.
+/// What a quest asks for keeps as made in its own campaign alone: the showcase's quest of three
+/// apples asks for swords here.
 #[test]
 fn another_campaigns_quest_object_takes_its_condition() {
-    let apple = CONTENT.object_id("apple").expect("apple");
-    assert!(CONTENT.view("showcase").quest_objects().contains(&apple));
-    assert!(!CONTENT.view("ascmearc").quest_objects().contains(&apple));
+    let quests = "campaigns/showcase/data/quests/showcase.toml";
+    let content = (scene(""))
+        .edit(quests, "target = \"apple\"", "target = \"long_sword\"")
+        .content();
+    for (campaign, damaged) in [("showcase", false), ("ascmearc", true)] {
+        let mut pack = Pack {
+            items: vec![of("long_sword", "iron")],
+            ..Pack::default()
+        };
+        let rng = &mut drawing("condition", &[(PER_MILLE, 0)]);
+        apply(
+            &content,
+            rng,
+            (creature("skeleton_warrior"), 1, campaign),
+            &mut pack,
+        );
+        let harmed = pack.items[0].worked().is_some_and(|w| w.damaged);
+        assert_eq!(harmed, damaged, "{campaign}");
+    }
 }
 
-/// Adamantium drawn damaged stays as made.
+/// Adamantium drawn damaged stays as made, its draw taken as any piece's: the iron sword after
+/// it takes the next one, which leaves it as made too.
 #[test]
 fn adamantium_drawn_damaged_stays_as_made() {
     let skeleton = creature("skeleton_warrior");
-    let mut pack = Pack {
-        items: vec![of("long_sword", "adamantium")],
-        ..Pack::default()
-    };
-    apply(
-        &CONTENT,
-        &mut drawing("condition", &[(PER_MILLE, 0)]),
-        (skeleton, 1, ""),
-        &mut pack,
-    );
-    assert!(pack.items[0].worked().is_none());
-}
-
-/// The draws are the same with or without it: an iron sword after it fares as after another
-/// iron one (an invariant of each stream).
-#[test]
-fn adamantium_draws_as_any_other_piece() {
-    let skeleton = creature("skeleton_warrior");
-    for seed in 0..50 {
-        let after = |first: &str| {
-            let mut pack = Pack {
-                items: vec![of("long_sword", first), of("long_sword", "iron")],
-                ..Pack::default()
-            };
-            apply(
-                &CONTENT,
-                &mut stream(seed, "test"),
-                (skeleton, 1, ""),
-                &mut pack,
-            );
-            pack.items[1].clone()
+    let rng = rigged_stream("condition", |r| {
+        r.below(PER_MILLE) == 0 && r.below(PER_MILLE) == PER_MILLE - 1
+    });
+    for damaged in ["iron", "adamantium"] {
+        let mut pack = Pack {
+            items: vec![of("long_sword", damaged), of("long_sword", "iron")],
+            ..Pack::default()
         };
-        assert_eq!(after("adamantium"), after("iron"), "seed {seed}");
+        apply(&CONTENT, &mut rng.clone(), (skeleton, 1, ""), &mut pack);
+        let [first, second] = [0, 1].map(|i| came_to(&pack.items[i]));
+        assert_eq!(first, (damaged == "adamantium").then_some(0), "{damaged}");
+        assert_eq!(second, Some(0), "after {damaged}");
     }
 }
 
@@ -326,34 +275,25 @@ fn a_damaged_weapon_is_weaker_in_a_creatures_hand() {
 
 #[test]
 fn the_loader_refuses_odds_past_1000() {
-    let load = |text: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert("data/gear_condition.toml", text);
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
-    };
-    let default = "[default]\ndamaged = 300\nfine = 40\nmarvellous = 8\nmasterwork = 2\n";
-    assert_eq!(load(default), Ok(()));
     let over = "[default]\ndamaged = 990\nfine = 40\nmarvellous = 8\nmasterwork = 2\n";
-    assert!(load(over).expect_err("over").contains("1000"));
+    refused_files(&[("data/gear_condition.toml", over, "1000")]);
 }
 
-/// The levels whose row gives loot no make.
-fn plain_levels() -> Vec<u8> {
-    (1..=crate::content::MAX_ITEM_LEVEL)
-        .filter(|&l| CONTENT.gear_condition().at_item_level(l).odds().improved() == 0)
-        .collect()
-}
-
-/// Loot's make draws nothing where the item level's row gives nothing.
+/// Loot's make draws nothing where the item level's row gives nothing: below the first row's
+/// level, 5 here.
 #[test]
 fn loot_of_a_plain_level_draws_no_make() {
-    let sword = Stack::one(CONTENT.object_id("long_sword").expect("long sword"));
-    for level in plain_levels() {
+    let rows = "[default]\ndamaged = 300\nfine = 0\nmarvellous = 0\nmasterwork = 0\n\
+                [[item_level]]\nlevel = 5\nfine = 1000\nmarvellous = 0\nmasterwork = 0\n";
+    let content = scene("").file("data/gear_condition.toml", rows).content();
+    let sword = of("long_sword", "iron");
+    for (level, made_fine) in [(1, false), (4, false), (5, true)] {
         let mut rng = Rng::stream(1, "make");
         let before = rng.clone();
         let mut made = sword.clone();
-        make(&CONTENT, &mut rng, level, &mut made);
-        assert_eq!((&made, rng), (&sword, before), "level {level}");
+        make(&content, &mut rng, level, &mut made);
+        assert_eq!(made != sword, made_fine, "level {level}");
+        assert_eq!(rng != before, made_fine, "level {level}: draws");
     }
 }
 

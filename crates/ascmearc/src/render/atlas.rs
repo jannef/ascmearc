@@ -566,7 +566,8 @@ mod tests {
 
     /// Every string literal in the game's and the core's code outside their test modules (the UI
     /// text and the messages) draws without a `?`. A plain scan: lines that are comments are
-    /// skipped, and a file's tests are taken to start at its inline `mod tests`.
+    /// skipped, and a file's tests are taken to start at its inline `mod tests`,
+    /// whoever may use it.
     #[test]
     fn every_ui_string_draws() {
         fn walk(dir: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
@@ -587,10 +588,12 @@ mod tests {
         let mut missing = String::new();
         for path in files {
             let text = std::fs::read_to_string(&path).unwrap();
-            let code = text
-                .split("\n#[cfg(test)]\nmod tests {")
-                .next()
-                .unwrap_or_default();
+            let code = ["", "pub(super) ", "pub(crate) "]
+                .iter()
+                .fold(&*text, |code, seen| {
+                    let tests = format!("\n#[cfg(test)]\n{seen}mod tests {{");
+                    code.split(&tests).next().unwrap_or_default()
+                });
             for (n, line) in code.lines().enumerate() {
                 if line.trim_start().starts_with("//") {
                     continue;

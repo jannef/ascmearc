@@ -4,6 +4,7 @@
 //! a gift once received is never drawn again; the thirteenth dooms the ratfolk,
 //! and the meal goes on.
 
+use super::craving_rows_tests::{cross, ratfolk_at};
 use super::craving_tests::*;
 use crate::action::Action;
 use crate::content::TalentId;
@@ -13,21 +14,6 @@ use crate::world::*;
 const CONSUMED: &str = "Whatever you were is eaten. What remains is hungry, and it is strong.";
 const AGAIN: &str = "The flesh gives again.";
 const DRY: &str = "Nothing more of it will take in you.";
-
-/// Crosses the row at `count`: the count one short, then one kobold eaten.
-fn cross(w: &mut World, count: u32) {
-    set_eaten(w, count - 1);
-    eat(w, "kobold");
-}
-
-/// A ratfolk who has crossed every row up to 400, in order.
-fn ratfolk_at_400() -> World {
-    let mut w = ratfolk();
-    for row in [10, 25, 50, 100, 200, 300, 400] {
-        cross(&mut w, row);
-    }
-    w
-}
 
 /// The drawn gifts of the table a ratfolk may take, in its order.
 fn open_gifts(w: &World) -> Vec<TalentId> {
@@ -61,11 +47,11 @@ fn gifts_held(w: &World) -> Vec<String> {
 
 #[test]
 fn five_hundred_consumes_and_draws_one_gift() {
-    let mut w = ratfolk_at_400();
+    let mut w = ratfolk_at(400);
     assert_eq!(alignment(&w), -520);
     cross(&mut w, 500);
     assert!(holds(&w, "craving_consumed"));
-    assert_eq!(told(&w, CONSUMED), 1);
+    assert_eq!(times_said(&w, CONSUMED), 1);
     assert_eq!(
         w.hunger_percent(),
         crate::test_support::pace_with(&w, 100),
@@ -81,7 +67,7 @@ fn five_hundred_consumes_and_draws_one_gift() {
         .talents()
         .get(w.content().talents().id(&held[0]).unwrap())
         .name;
-    assert_eq!(told(&w, &format!("You are {name}.")), 1);
+    assert_eq!(times_said(&w, &format!("You are {name}.")), 1);
     // The row (−100) and the gift (−300), each by the share of the way left: from −520, −697.
     assert_eq!(alignment(&w), -697);
     assert_eq!(w.craving_crossed(), Some(8));
@@ -93,11 +79,11 @@ fn five_hundred_consumes_and_draws_one_gift() {
 
 #[test]
 fn every_hundred_after_draws_again_and_nothing_between() {
-    let mut w = ratfolk_at_400();
+    let mut w = ratfolk_at(400);
     cross(&mut w, 500);
     let before = alignment(&w);
     cross(&mut w, 600);
-    assert_eq!(told(&w, AGAIN), 1);
+    assert_eq!(times_said(&w, AGAIN), 1);
     assert_eq!(w.laws_broken().craving_gifts(), 2);
     assert_eq!(gifts_held(&w).len(), 2);
     assert!(alignment(&w) < before, "the gift's deed");
@@ -107,17 +93,17 @@ fn every_hundred_after_draws_again_and_nothing_between() {
     }
     assert_eq!(w.laws_broken().craving_gifts(), 2);
     cross(&mut w, 700);
-    assert_eq!(told(&w, AGAIN), 2);
+    assert_eq!(times_said(&w, AGAIN), 2);
     assert_eq!(w.laws_broken().craving_gifts(), 3);
 }
 
 #[test]
 fn a_draw_is_made_once_however_the_count_moves() {
-    let mut w = ratfolk_at_400();
+    let mut w = ratfolk_at(400);
     cross(&mut w, 500);
     // The count put back under 500 and crossed again: the talent is held and the draw made.
     cross(&mut w, 500);
-    assert_eq!(told(&w, CONSUMED), 1);
+    assert_eq!(times_said(&w, CONSUMED), 1);
     assert_eq!(w.laws_broken().craving_gifts(), 1);
 }
 
@@ -128,7 +114,7 @@ fn every_overdue_gift_comes_at_the_next_meal() {
     set_eaten(&mut w, 720);
     w.change_species(crate::content::Species::Race("ratfolk"));
     eat(&mut w, "kobold");
-    assert_eq!((told(&w, CONSUMED), told(&w, AGAIN)), (1, 2));
+    assert_eq!((times_said(&w, CONSUMED), times_said(&w, AGAIN)), (1, 2));
     assert_eq!(w.laws_broken().craving_gifts(), 3);
     assert_eq!(gifts_held(&w).len(), 3);
     eat(&mut w, "kobold");
@@ -137,7 +123,7 @@ fn every_overdue_gift_comes_at_the_next_meal() {
 
 #[test]
 fn a_gift_once_received_is_never_drawn_again() {
-    let mut w = ratfolk_at_400();
+    let mut w = ratfolk_at(400);
     let left = receive_all_but(&mut w, 1);
     cross(&mut w, 500);
     let book = w.content().talents().clone();
@@ -146,7 +132,7 @@ fn a_gift_once_received_is_never_drawn_again() {
 
 #[test]
 fn a_dry_table_says_so_and_costs_nothing() {
-    let mut w = ratfolk_at_400();
+    let mut w = ratfolk_at(400);
     receive_all_but(&mut w, 0);
     let before = alignment(&w);
     cross(&mut w, 500);
@@ -166,15 +152,15 @@ fn a_dry_table_says_so_and_costs_nothing() {
     );
     let after = alignment(&w);
     cross(&mut w, 600);
-    assert_eq!(told(&w, AGAIN), 1);
-    assert_eq!(told(&w, DRY), 2, "every hundred says the one line");
+    assert_eq!(times_said(&w, AGAIN), 1);
+    assert_eq!(times_said(&w, DRY), 2, "every hundred says the one line");
     assert_eq!(alignment(&w), after);
     assert_eq!(w.laws_broken().craving_gifts(), 2);
 }
 
 #[test]
 fn the_draws_are_saved_and_dumped() {
-    let mut w = ratfolk_at_400();
+    let mut w = ratfolk_at(400);
     cross(&mut w, 500);
     let json = serde_json::to_string(&w.state).expect("saved");
     assert!(json.contains("\"craving_gifts\":1"), "saved");
@@ -195,7 +181,7 @@ fn the_draws_are_saved_and_dumped() {
 
 #[test]
 fn a_twelve_gift_ratfolk_is_doomed_at_five_hundred() {
-    let mut w = ratfolk_at_400();
+    let mut w = ratfolk_at(400);
     // Twelve gifts received, through the dev action as a keeper's meal would give them.
     let content = w.content().clone();
     for gift in open_gifts(&w) {
@@ -217,22 +203,4 @@ fn a_twelve_gift_ratfolk_is_doomed_at_five_hundred() {
     assert!(alignment(&w) < before - 100);
     let fed = w.state.player().rare().satiation.expect("hungers");
     assert!(fed.nutrition > 1000, "past what `eat` starts them at");
-}
-
-#[test]
-fn the_loader_refuses_a_bad_again() {
-    let base = include_str!("../../../../../assets/data/rules/craving.toml");
-    for (from, to, why) in [
-        ("every = 100", "every = 0", "`every`"),
-        (
-            "[again]\nevery = 100\nmessage = \"The flesh gives again.\"\nprofane = { rolls = 1, tiers = { lesser = 20, greater = 50, dire = 30 } }",
-            "[again]\nevery = 100\nmessage = \"The flesh gives again.\"\nprofane = { rolls = 1, tiers = { lesser = 20, greater = 50, dire = 40 } }",
-            "sum to 110",
-        ),
-    ] {
-        assert!(base.contains(from), "{from}");
-        let err = pantry().file("data/rules/craving.toml", &base.replace(from, to));
-        let err = err.refusal();
-        assert!(err.to_string().contains(why), "{err}");
-    }
 }

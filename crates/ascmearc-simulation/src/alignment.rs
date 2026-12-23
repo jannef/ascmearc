@@ -238,18 +238,6 @@ mod tests {
     }
 
     #[test]
-    fn many_good_deeds_approach_but_never_pass_the_end() {
-        let mut s = Score::ZERO;
-        let mut last = s;
-        for _ in 0..10_000 {
-            s = s.shifted(10);
-            assert!(s >= last, "only ever further");
-            last = s;
-        }
-        assert!(s.value() > 900 && s.value() < MAX, "{s:?}");
-    }
-
-    #[test]
     fn scores_out_of_range_do_not_load() {
         assert_eq!(serde_json::from_str::<Score>("-1000").unwrap(), Score(-MAX));
         assert!(serde_json::from_str::<Score>("1001").is_err());

@@ -369,7 +369,7 @@ mod tests {
     use super::*;
     use crate::content::Cutting;
     use crate::object::add_to_inventory;
-    use crate::test_support::builtin as content;
+    use crate::test_support::{builtin as content, scene};
 
     fn material(content: &Content, id: &str) -> MaterialId {
         content.material_id(id).unwrap_or_else(|| panic!("{id}"))
@@ -377,6 +377,40 @@ mod tests {
 
     fn pieces(content: &Content, of: &str, count: u32) -> Stack {
         make(content, material(content, of), count).expect("a piece")
+    }
+
+    /// The content with materials of its own: pale, dark, and thick of the group `soft`, a skin
+    /// to four pieces' worth (thick's own word is fell); grit and slate of `hard`, in blocks
+    /// "of"; loose of a group without a row. Each weighs half of steel and is worth three
+    /// times it. A tool is 4 kg, six parts in ten steel and the rest pale.
+    fn stocked() -> std::sync::Arc<Content> {
+        let made = [
+            ("pale", "soft"),
+            ("dark", "soft"),
+            ("thick", "soft"),
+            ("grit", "hard"),
+            ("slate", "hard"),
+            ("flake", "hard"),
+            ("loose", "rowless"),
+        ];
+        let materials: String = (made.iter())
+            .map(|(id, group)| {
+                format!(
+                    "[[material]]\nid = \"{id}\"\nname = \"{id}\"\ngroup = \"{group}\"\n\
+                     weight = 50\nvalue = 300\n"
+                )
+            })
+            .collect();
+        const STOCK: &str = "\n[[group]]\ngroup = \"soft\"\nname = \"skin\"\nplural = \"skins\"\nunit = 4\n\
+             [[group]]\ngroup = \"hard\"\nname = \"block\"\nplural = \"blocks\"\nof = true\n\
+             [[material]]\nmaterial = \"thick\"\nname = \"fell\"\nplural = \"fells\"\n";
+        const TOOL: &str = "[[object]]\nid = \"tool\"\nname = \"tool\"\nglyph = \"(\"\n\
+             fg = \"#ffffff\"\nclass = \"materials\"\nweight = 4000\nvalue = 1\nmaterials = [\n\
+             { part = \"blade\", of = \"steel\" }, { part = \"grip\", of = \"pale\", share = 40 }]\n";
+        (scene("").file("data/materials/zz_stock.toml", &materials))
+            .file("data/objects/zz_tool.toml", TOOL)
+            .rewrite("stock", |text| text.to_string() + STOCK)
+            .content()
     }
 
     /// What `stack` falls to, described: "2 pieces of tin", "a ruby".
@@ -390,115 +424,80 @@ mod tests {
         Stack::one(content.object_id(id).unwrap_or_else(|| panic!("{id}")))
     }
 
+    /// A recipe that takes any of a group says its form word alone; some of it, or one, names
+    /// them.
     #[test]
     fn any_of_a_whole_group_is_its_form_word_and_some_of_it_names_them() {
-        // A recipe that takes any metal never names one.
-        let content = content();
+        let content = stocked();
         let piece = content.object(content.object_id(ID).expect("piece"));
-        let said = |ids: &[&str]| {
+        for (ids, one, three) in [
+            (
+                &["pale", "dark", "thick"][..],
+                "a skin or fell",
+                "3 skins or fells",
+            ),
+            (
+                &["pale", "dark"],
+                "a pale or dark skin",
+                "3 pale or dark skins",
+            ),
+            (
+                &["pale", "thick"],
+                "a pale skin or thick fell",
+                "3 pale skins or thick fells",
+            ),
+            (
+                &["grit", "slate"],
+                "a block of grit or slate",
+                "3 blocks of grit or slate",
+            ),
+            (
+                &["grit", "slate", "flake"],
+                "a block of hard",
+                "3 blocks of hard",
+            ),
+            (&["thick"], "a thick fell", "3 thick fells"),
+        ] {
             let of: Vec<MaterialId> = ids.iter().map(|id| material(&content, id)).collect();
-            let counted = |n: u32| {
+            for (n, said) in [(1, one), (3, three)] {
                 let what = any_arg(&content, piece, &of, n).expect("named");
                 let msg = Msg::new(msg::crafting::WORK_COUNTED).role("what", what);
-                crate::messages::english_msg(&content, &msg)
-            };
-            (counted(1), counted(3))
-        };
-        let group = |g: &str| -> Vec<&str> {
-            (content.materials().iter())
-                .filter(|m| m.group.as_deref() == Some(g))
-                .map(|m| m.id.as_str())
-                .collect()
-        };
-        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
-        assert_eq!(said(&group("metal")), pair("an ingot", "3 ingots"));
-        assert_eq!(said(&group("wood")), pair("a billet", "3 billets"));
-        assert_eq!(
-            said(&group("cloth")),
-            pair("a bolt of cloth", "3 bolts of cloth")
-        );
-        assert_eq!(
-            said(&group("hide")),
-            pair("a hide or pelt", "3 hides or pelts")
-        );
-        assert_eq!(
-            said(&["iron", "brass"]),
-            pair("an iron or brass ingot", "3 iron or brass ingots")
-        );
-        assert_eq!(
-            said(&["flint", "obsidian"]),
-            pair(
-                "a block of flint or obsidian",
-                "3 blocks of flint or obsidian"
-            )
-        );
-        assert_eq!(
-            said(&["leather", "fur"]),
-            pair("a leather hide or fur pelt", "3 leather hides or fur pelts")
-        );
-        assert_eq!(said(&["steel"]), pair("a steel ingot", "3 steel ingots"));
+                assert_eq!(crate::messages::english_msg(&content, &msg), said);
+            }
+        }
         assert_eq!(any_arg(&content, piece, &[], 1), None);
     }
 
+    /// By its material's form word, its weight and value a share of steel's 500 g and 1 coin,
+    /// times its group's unit. Steel is the object's own material: no part of its own.
     #[test]
     fn a_piece_is_named_weighed_and_priced_by_its_material() {
-        let content = content();
-        let tin = pieces(&content, "tin", 1);
-        assert_eq!(tin.describe(&content), "a tin ingot");
-        assert_eq!(
-            pieces(&content, "silk", 3).describe(&content),
-            "3 bolts of silk"
-        );
-        assert_eq!(
-            pieces(&content, "hardwood", 3).describe(&content),
-            "3 hardwood billets"
-        );
-        assert_eq!(
-            pieces(&content, "amber", 1).describe(&content),
-            "a lump of amber"
-        );
-        assert_eq!(
-            pieces(&content, "leather", 1).describe(&content),
-            "a leather hide"
-        );
-        assert_eq!(
-            pieces(&content, "iron", 2).describe(&content),
-            "2 iron ingots"
-        );
-        // Steel is the object's own material: no part of its own, named all the same.
-        let steel = pieces(&content, "steel", 1);
-        assert!(steel.own_parts().is_none());
-        assert_eq!(steel.describe(&content), "a steel ingot");
-        assert_eq!((steel.weight(&content), steel.value(&content)), (500, 1));
-        // Tin weighs 93 % of steel and is worth 40 %: nothing, a coin rounded.
-        assert_eq!((tin.weight(&content), tin.value(&content)), (465, 0));
-        // Gold: 246 % and 2000 %, real coin.
-        let gold = pieces(&content, "gold", 1);
-        assert_eq!((gold.weight(&content), gold.value(&content)), (1230, 20));
-        let gold_color = content.material(material(&content, "gold")).color;
-        assert_eq!(Some(gold.fg(&content)), gold_color);
-        assert!(tin.is_valid_for(&content) && steel.is_valid_for(&content));
-        // Paper has no group: nothing is a piece of it.
+        let content = stocked();
+        for (id, one, three, weight, value) in [
+            ("pale", "a pale skin", "3 pale skins", 1000, 12),
+            ("thick", "a thick fell", "3 thick fells", 1000, 12),
+            ("grit", "a block of grit", "3 blocks of grit", 250, 3),
+            ("loose", "a piece of loose", "3 pieces of loose", 250, 3),
+            ("steel", "a steel ingot", "3 steel ingots", 500, 1),
+        ] {
+            let piece = pieces(&content, id, 1);
+            assert!(piece.is_valid_for(&content), "{id}");
+            assert_eq!(piece.own_parts().is_none(), id == "steel", "{id}");
+            assert_eq!(piece.describe(&content), one);
+            assert_eq!(pieces(&content, id, 3).describe(&content), three);
+            assert_eq!(
+                (piece.weight(&content), piece.value(&content)),
+                (weight, value),
+                "{id}"
+            );
+            assert_eq!(pieces(&content, id, 3).weight(&content), 3 * weight, "{id}");
+        }
+        let gold = content.material(material(&content, "gold")).color;
+        assert_eq!(Some(pieces(&content, "gold", 1).fg(&content)), gold);
+        // Paper has no group: nothing is a piece of it. Anything not a piece is 1.
         assert!(make(&content, material(&content, "paper"), 1).is_none());
-    }
-
-    #[test]
-    fn a_group_without_a_row_keeps_the_pieces_name() {
-        let text = include_str!("../../../assets/data/stock.toml");
-        let row = "[[group]]\ngroup = \"glass\"\nname = \"lump\"\nplural = \"lumps\"\nof = true\n";
-        let without = text.replace(row, "");
-        assert_ne!(without, text);
-        let mut files = crate::content::ContentFiles::builtin();
-        files.insert("data/stock.toml", &without);
-        let content = Content::load(&files).expect("content");
-        assert_eq!(
-            pieces(&content, "glass", 1).describe(&content),
-            "a piece of glass"
-        );
-        assert_eq!(
-            pieces(&content, "glass", 2).describe(&content),
-            "2 pieces of glass"
-        );
+        let jerkin = object(&content, "leather_jerkin");
+        assert_eq!(unit(&content, content.object(jerkin.object), &jerkin), 1);
     }
 
     #[test]
@@ -515,87 +514,16 @@ mod tests {
         assert!(!pack[0].same_goods(&pack[1]));
     }
 
+    /// The nearest whole count of pieces, a skin of pale 1000 g; however little, one; nothing of
+    /// a material no piece is made of.
     #[test]
-    fn an_items_stock_is_counted_by_weight() {
-        let content = content();
-        // The design's table: a part's grams over one piece's.
-        let main = |id: &str| {
-            let def = content.object(content.object_id(id).expect(id));
-            let part = &def.parts[0];
-            let grams = u64::from(def.weight) * u64::from(part.share) / 100;
-            count_for(&content, grams, part.material).expect("a piece")
-        };
-        for (item, count) in [
-            ("knife", 1),
-            ("dagger", 1),
-            ("short_sword", 2),
-            ("scimitar", 3),
-            ("long_sword", 3),
-            ("great_sword", 7),
-            ("quarterstaff", 10),
-            ("short_bow", 4),
-            ("long_bow", 7),
-        ] {
-            assert_eq!(main(item), count, "{item}");
+    fn stock_is_counted_by_weight() {
+        let content = stocked();
+        for (grams, count) in [(1, 1), (1499, 1), (1500, 2), (2500, 3)] {
+            let of = material(&content, "pale");
+            assert_eq!(count_for(&content, grams, of), Some(count), "{grams} g");
         }
-        // However little, one; nothing of a material no piece is made of.
-        assert_eq!(count_for(&content, 1, material(&content, "steel")), Some(1));
         assert_eq!(count_for(&content, 999, material(&content, "paper")), None);
-    }
-
-    #[test]
-    fn a_groups_unit_scales_its_pieces() {
-        let content = content();
-        // A hide is 8 pieces' worth: 1.4 kg of leather, worth 8 times a piece's coin.
-        let hide = pieces(&content, "leather", 1);
-        assert_eq!((hide.weight(&content), hide.value(&content)), (1400, 8));
-        assert_eq!(pieces(&content, "leather", 3).weight(&content), 4200);
-        // A jerkin (3.5 kg of leather) takes 3 hides, not 20.
-        let jerkin = content.object(content.object_id("leather_jerkin").expect("jerkin"));
-        let grams = u64::from(jerkin.weight);
-        assert_eq!(
-            count_for(&content, grams, material(&content, "leather")),
-            Some(3)
-        );
-        // A bolt of cloth is 4: 4 × 500 g × wool's weight %.
-        let wool = material(&content, "wool");
-        let bolt = pieces(&content, "wool", 1);
-        let per = 500 * u64::from(content.material(wool).weight) / 100;
-        assert_eq!(bolt.weight(&content), 4 * per);
-        assert_eq!(count_for(&content, 8 * per, wool), Some(2));
-        // A unit of 1 is unchanged: three steel ingots in a long sword's 1.5 kg.
-        assert_eq!(
-            count_for(&content, 1500, material(&content, "steel")),
-            Some(3)
-        );
-        // Anything not a piece is 1.
-        let jerkin_stack = object(&content, "leather_jerkin");
-        let def = content.object(jerkin_stack.object);
-        assert_eq!(unit(&content, def, &jerkin_stack), 1);
-    }
-
-    #[test]
-    fn sinew_comes_in_lengths_and_fur_in_pelts() {
-        let content = content();
-        assert_eq!(
-            pieces(&content, "sinew", 1).describe(&content),
-            "a length of sinew"
-        );
-        assert_eq!(
-            pieces(&content, "sinew", 2).describe(&content),
-            "2 lengths of sinew"
-        );
-        let sinew = pieces(&content, "sinew", 1);
-        assert_eq!((sinew.weight(&content), sinew.value(&content)), (150, 0));
-        let mut pack = Vec::new();
-        add_to_inventory(&mut pack, pieces(&content, "sinew", 2), &content);
-        add_to_inventory(&mut pack, pieces(&content, "sinew", 1), &content);
-        assert_eq!(pack.len(), 1);
-        assert_eq!(pack[0].count, 3);
-        // Fur's own form word, the hide group's unit.
-        assert_eq!(pieces(&content, "fur", 1).describe(&content), "a fur pelt");
-        assert_eq!(pieces(&content, "fur", 3).describe(&content), "3 fur pelts");
-        assert_eq!(pieces(&content, "fur", 1).weight(&content), 1600);
     }
 
     #[test]
@@ -626,27 +554,25 @@ mod tests {
         assert!(fell.iter().all(|s| s.is_valid_for(&content)));
     }
 
+    /// The share asked of each part's grams in pieces, the whole stack's summed; a little gives
+    /// one piece.
     #[test]
-    fn a_long_sword_breaks_into_steel_and_leather_by_weight() {
-        let content = content();
-        let sword = object(&content, "long_sword");
-        // 1.8 kg: a 90 % blade of steel (half, 810 g, in ingots of 500 g: 2), a 10 % grip of
-        // leather (90 g in hides of 1.4 kg: at least 1).
-        assert_eq!(
-            broken(&content, &sword),
-            ["2 steel ingots", "a leather hide"]
-        );
-        // A stack breaks whole: three swords' worth.
-        let mut three = sword.clone();
-        three.count = 3;
-        assert_eq!(
-            broken(&content, &three),
-            ["5 steel ingots", "a leather hide"]
-        );
+    fn an_item_breaks_into_its_materials_by_weight() {
+        let content = stocked();
+        for (count, percent, steel, pale) in [(1, 50, 2, 1), (3, 50, 7, 2), (1, 0, 1, 1)] {
+            let mut tools = object(&content, "tool");
+            tools.count = count;
+            let fell = break_up(&tools, &content, percent);
+            let fallen = [
+                pieces(&content, "steel", steel),
+                pieces(&content, "pale", pale),
+            ];
+            assert_eq!(fell, fallen, "{count} at {percent} %");
+        }
     }
 
     #[test]
-    fn paper_gives_nothing_and_a_little_gives_one_piece() {
+    fn paper_gives_nothing() {
         let content = content();
         // A book is paper with a leather trim: the leather only.
         assert_eq!(
@@ -655,8 +581,5 @@ mod tests {
         );
         // A scroll is paper: nothing at all.
         assert!(broken(&content, &object(&content, "scroll_of_blessing")).is_empty());
-        // However little there is, a grouped material gives one piece at least.
-        let one = break_up(&object(&content, "long_sword"), &content, 0);
-        assert!(one.iter().all(|s| s.count == 1) && one.len() == 2);
     }
 }

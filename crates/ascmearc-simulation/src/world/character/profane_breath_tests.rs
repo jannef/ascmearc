@@ -7,7 +7,8 @@ use crate::action::Action;
 use crate::character::CharacterSpec;
 use crate::content::SignActive;
 use crate::geom::Pos;
-use crate::test_support::{CONTENT as BUILTIN, last, times_said};
+use crate::test_support::{CONTENT as BUILTIN, last, times_said, times_said_part};
+use crate::world::test_actors::{Noticed, spawn_at};
 use crate::world::*;
 
 /// A human warrior in the showcase (seed 7), every hit point there.
@@ -24,34 +25,7 @@ fn give(w: &mut World, id: &str) {
 
 /// A kobold (hostile) with `hp` hit points at `at`; its id.
 fn foe_at(w: &mut World, at: Pos, hp: i32) -> ActorId {
-    let template = (w.state.actors.values())
-        .find(|a| a.id != w.state.player)
-        .cloned()
-        .expect("a creature in the showcase");
-    let id = ActorId(w.state.next_actor_id);
-    w.state.next_actor_id += 1;
-    let creature = w.content.creature_id("kobold").expect("kobolds");
-    let def = w.content.creature(creature);
-    let mut actor = Actor {
-        id,
-        key: format!("test/{}", id.0).into(),
-        pos: at,
-        weapon_skills: def.weapon_skills.clone(),
-        hp,
-        level: w.state.current_level.as_str().into(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature,
-            stats: def.stats,
-            skills: def.skills.clone(),
-            effects: Default::default(),
-            hp_base: hp,
-            ..(*template.inputs).clone()
-        }),
-        ..template
-    };
-    actor.rebuild(&w.content);
-    w.state.actors.insert(id, actor);
-    id
+    spawn_at(w, "kobold", at, hp, Noticed::ByPlayer)
 }
 
 /// The player's row for `active` in the abilities menu: its name, where it comes from, and why
@@ -67,79 +41,54 @@ fn row(w: &World, active: SignActive) -> Option<(String, Source, Option<Unavaila
 
 #[test]
 fn each_breath_gift_breathes_its_own_type_along_its_line() {
-    for (gift, active, name, line, kind, verb, length) in [
+    for (gift, active, line, verb) in [
         (
             "frost_breathed",
             SignActive::FrostBreath,
-            "Frost breath",
             "Rime and bitter cold pour from your throat!",
-            "cold",
             "chills",
-            4,
         ),
         (
             "bile_spitting",
             SignActive::BileSpit,
-            "Bile spit",
             "You hawk up a gobbet of bile and spit it!",
-            "acid",
             "corrodes",
-            2,
         ),
         (
             "rot_breathed",
             SignActive::RotBreath,
-            "Rot breath",
             "The barrow's breath rolls out of your throat!",
-            "necrotic",
             "withers",
-            6,
         ),
         (
             "thunder_throated",
             SignActive::ThunderBreath,
-            "Thunder breath",
             "Thunder cracks out of your throat!",
-            "electricity",
             "shocks",
-            8,
         ),
     ] {
         let mut w = world();
         assert_eq!(row(&w, active), None, "{gift}: nobody else has it");
         give(&mut w, gift);
+        let breaths = &w.state.player().talent_mods(&w.content).sign.breaths;
+        assert!(breaths.keys().eq([&active]), "{gift}: only its own breath");
+        let bolt = &breaths[&active].bolt;
+        let length = bolt.length;
         let me = w.player_pos();
         let near = foe_at(&mut w, Pos::new(me.x + 1, me.y), 500);
         let past = foe_at(&mut w, Pos::new(me.x + length + 1, me.y), 500);
         w.perceive(&mut Vec::new());
-        assert_eq!(
-            row(&w, active),
-            Some((name.to_string(), Source::Profane, None)),
-            "{gift}: listed under Profane, by the breath's name"
-        );
-        let mods = w.state.player().talent_mods(&w.content).clone();
-        let breath = mods.sign.breaths.get(&active).expect("its breath");
-        assert_eq!(breath.bolt.kind, w.content.damage_type_id(kind), "{gift}");
-        assert_eq!(mods.sign.breaths.len(), 1, "{gift}: only its own breath");
+        let name = Ability::Sign(active).name(w.content()).into_owned();
+        assert_eq!(row(&w, active), Some((name, Source::Profane, None)));
         let out = w.apply(&Action::Gift(active, Some(Pos::new(me.x + 1, me.y))));
         assert!(out.took_turn, "{gift}: {}", last(&w));
         assert!(times_said(&w, line) > 0, "{gift}");
-        let messages: Vec<_> = w.messages().iter().map(|m| m.display()).collect();
-        assert!(
-            messages.iter().any(|m| m.contains(verb)),
-            "{gift}: {messages:?}"
-        );
+        assert!(times_said_part(&w, verb) > 0, "{gift}: its own type");
         assert!(w.state.actors[&near].hp < 500, "{gift}: on the line, hurt");
-        assert_eq!(
-            w.state.actors[&past].hp, 500,
-            "{gift}: past its length, spared"
-        );
-        let drained = w.content.status_id("drained").expect("drained");
-        assert_eq!(
-            row(&w, active).and_then(|r| r.2),
-            Some(Unavailable::While(drained)),
-            "{gift}"
-        );
+        assert_eq!(w.state.actors[&past].hp, 500, "{gift}: past its length");
+        let drained = crate::test_support::status(&w, "drained");
+        let now = row(&w, active).and_then(|r| r.2);
+        assert_eq!(now, Some(Unavailable::While(drained)), "{gift}");
     }
 }
 
@@ -206,17 +155,32 @@ fn the_new_gifts_keep_their_relations() {
 }
 
 #[test]
-fn the_simple_gifts_do_what_they_say() {
-    let mut w = world();
-    for id in ["quick_knit", "owl_eyed", "many_eyed", "lead_footed"] {
-        give(&mut w, id);
-    }
-    assert!(times_said(&w, "You are Quick-knit.") > 0);
-    assert!(times_said(&w, "Your feet grow heavy as lead.") > 0);
-    let mods = w.state.player().talent_mods(&w.content).clone();
-    assert!(mods.stealth.sees_unaware, "Many-eyed sees the unaware");
-    assert!(mods.fortune.distrusted, "Many-eyed is distrusted");
-    assert_eq!(mods.vigour.healing_percent, 25, "Quick-knit");
-    assert_eq!(mods.senses.night_sight, 3, "Owl-eyed");
-    assert_eq!(mods.stealth.footsteps_percent, 50, "Lead-footed");
+fn no_one_makes_way_for_the_many_eyed() {
+    let mut w = crate::test_support::scene("#####\n#@g.#\n#####")
+        .legend('g', "creature = \"gardener\"")
+        .character("human,warrior")
+        .world();
+    let gardener = crate::test_support::actor_at(&w, 2, 1);
+    assert_eq!(w.refusal(gardener), None);
+    give(&mut w, "many_eyed");
+    assert_eq!(
+        w.refusal(gardener),
+        Some(crate::world::people::talk::Refusal::Budge)
+    );
+}
+
+#[test]
+fn a_lead_footed_step_is_louder_and_a_soft_footed_one_quieter() {
+    let [soft, plain, lead] = [Some("soft_footed"), None, Some("lead_footed")].map(|gift| {
+        let mut w = world();
+        if let Some(gift) = gift {
+            give(&mut w, gift);
+        }
+        let (level, me) = (w.state.current(), w.state.player());
+        let act = crate::noise::Act::Step(me.pos);
+        let burden = crate::burden::Burden::Unburdened;
+        let step = crate::noise::noise(w.content(), level, me, burden, act);
+        step.map_or(0, |n| n.loudness)
+    });
+    assert!(soft < plain && plain < lead, "{soft} {plain} {lead}");
 }

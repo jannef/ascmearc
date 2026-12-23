@@ -1,13 +1,14 @@
 //! The ratfolk craving (`world/character/craving.rs`, `data/rules/craving.toml`): a
 //! ratfolk's sapient corpse gives one training mark in a random stat; the first says the
-//! craving's line in place of the law's; the 10 row (Nourished) and the 25 row (Empowered) give
-//! their talents, messages, stats, hunger pace, and the deed toward evil; from 10 a fresh corpse
+//! craving's line in place of the law's; every row gives its talent and message at its exact
+//! count, and all of them add up; the deed toward evil; from 10 a fresh corpse
 //! never comes back up nor sickens; a human is untouched; the dump says the rows crossed.
 
 use crate::action::Meal;
 use crate::alignment::Score;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{Scene, said, scene};
+pub(super) use crate::test_support::times_said;
+use crate::test_support::{Scene, pace_with, refused, said, scene};
 use crate::world::*;
 
 const LAW_FIRST: &str = "You feel as if you have gone against something fundamental.";
@@ -58,11 +59,6 @@ pub(super) fn eat(w: &mut World, creature: &str) {
     w.apply(&Action::Eat(Meal::Floor(0)));
 }
 
-/// How many lines said are exactly `text`.
-pub(super) fn told(w: &World, text: &str) -> usize {
-    said(w).iter().filter(|l| *l == text).count()
-}
-
 pub(super) fn marks(w: &World) -> i32 {
     Stat::ALL
         .iter()
@@ -98,9 +94,9 @@ fn a_ratfolk_hears_the_craving_first_once_and_never_the_law() {
     eat(&mut w, "kobold");
     eat(&mut w, "kobold");
     assert_eq!(w.laws_broken().eaten(), 2);
-    assert_eq!(told(&w, CRAVING_FIRST), 1);
+    assert_eq!(times_said(&w, CRAVING_FIRST), 1);
     assert_eq!(
-        told(&w, LAW_FIRST),
+        times_said(&w, LAW_FIRST),
         0,
         "the craving's line replaces the law's"
     );
@@ -146,7 +142,10 @@ fn a_human_turned_ratfolk_gets_every_row_behind_them_at_the_next_meal() {
     assert!(at(&w, NOURISHED).is_some() && at(&w, NOURISHED) < at(&w, EMPOWERED));
     let strength = score(&w, Stat::Strength);
     eat(&mut w, "kobold");
-    assert_eq!((told(&w, NOURISHED), told(&w, EMPOWERED)), (1, 1));
+    assert_eq!(
+        (times_said(&w, NOURISHED), times_said(&w, EMPOWERED)),
+        (1, 1)
+    );
     assert_eq!(score(&w, Stat::Strength), strength);
 }
 
@@ -158,9 +157,9 @@ fn the_craving_awakens_at_the_change_in_one_who_ate_before() {
         let mut w = human();
         set_eaten(&mut w, eaten);
         w.change_species(crate::content::Species::Race("ratfolk"));
-        assert_eq!(told(&w, CRAVING_FIRST), eaten as usize);
+        assert_eq!(times_said(&w, CRAVING_FIRST), eaten as usize);
         eat(&mut w, "kobold");
-        assert_eq!(told(&w, CRAVING_FIRST), 1);
+        assert_eq!(times_said(&w, CRAVING_FIRST), 1);
     }
 }
 
@@ -169,79 +168,81 @@ fn a_human_is_untouched() {
     let mut w = human();
     let mut control = world_of(&uncraved(), "human,thief");
     assert!(!w.craves());
-    for _ in 0..30 {
+    // The first, and those that would cross two rows.
+    for before in [0, 9, 24] {
+        set_eaten(&mut w, before);
+        set_eaten(&mut control, before);
         eat(&mut w, "kobold");
         eat(&mut control, "kobold");
     }
-    assert_eq!(w.laws_broken().eaten(), 30);
-    assert_eq!(told(&w, LAW_FIRST), 1);
-    assert_eq!(told(&w, CRAVING_FIRST), 0);
+    assert_eq!(w.laws_broken().eaten(), 25);
+    assert_eq!(times_said(&w, LAW_FIRST), 1);
+    assert_eq!(times_said(&w, CRAVING_FIRST), 0);
     assert_eq!(marks(&w), marks(&control), "no craving mark");
     assert_eq!(said(&w), said(&control), "nothing else said");
     assert!(!holds(&w, "craving_nourished") && !holds(&w, "craving_empowered"));
-    assert_eq!(told(&w, NOURISHED) + told(&w, EMPOWERED), 0);
+    assert_eq!(times_said(&w, NOURISHED) + times_said(&w, EMPOWERED), 0);
     assert_eq!(alignment(&w), 0, "a kobold is no kin of a hostile human's");
-    assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, 0));
+    assert_eq!(w.hunger_percent(), pace_with(&w, 0));
     assert_eq!(w.craving_crossed(), None);
 }
 
+/// Every row but the last (which draws a gift, `craving_gifts_tests.rs`), one corpse short of it
+/// and then across: its talent, its line, once, and a hunger the rows' own percents add up to.
 #[test]
-fn the_ten_row_nourishes_at_its_exact_count() {
+fn each_row_comes_once_at_its_exact_count() {
     let mut w = ratfolk();
-    set_eaten(&mut w, 8);
-    eat(&mut w, "kobold");
-    assert!(!holds(&w, "craving_nourished"), "nine is not ten");
-    assert_eq!(
-        w.hunger_percent(),
-        crate::test_support::pace_with(&w, 0),
-        "a ratfolk's own pace"
-    );
-    eat(&mut w, "kobold");
-    assert!(holds(&w, "craving_nourished"));
-    assert_eq!(told(&w, NOURISHED), 1);
-    for stat in [Stat::Strength, Stat::Dexterity, Stat::Toughness] {
-        assert_eq!(score(&w, stat), 13, "{stat:?}");
+    let content = w.content().clone();
+    let rows = &content.craving().thresholds;
+    for (crossed, row) in rows.iter().filter(|r| r.profane.is_none()).enumerate() {
+        let id = &content.talents().get(row.talent).id;
+        set_eaten(&mut w, row.eaten - 2);
+        eat(&mut w, "kobold");
+        assert!(!holds(&w, id), "{} is not {}", row.eaten - 1, row.eaten);
+        eat(&mut w, "kobold");
+        assert!(holds(&w, id), "{id} at {}", row.eaten);
+        assert_eq!(w.craving_crossed(), Some(crossed + 1));
+        let evil = alignment(&w);
+        eat(&mut w, "kobold");
+        assert_eq!(times_said(&w, &row.message), 1, "crossed once");
+        assert_eq!(alignment(&w), evil, "the count alone moves nothing");
     }
-    assert_eq!(score(&w, Stat::Intelligence), 12);
-    assert_eq!(
-        w.hunger_percent(),
-        crate::test_support::pace_with(&w, 10),
-        "the body's pace and 10 % more"
-    );
-    assert_eq!(w.craving_crossed(), Some(1));
-    eat(&mut w, "kobold");
-    assert_eq!(told(&w, NOURISHED), 1, "a row is crossed once");
-    assert_eq!(score(&w, Stat::Strength), 13);
 }
 
 #[test]
-fn the_twenty_five_row_empowers_and_the_pace_adds_up() {
+fn the_rows_add_up_in_the_body_and_in_the_hunger() {
     let mut w = ratfolk();
-    set_eaten(&mut w, 9);
-    eat(&mut w, "kobold");
-    set_eaten(&mut w, 24);
-    let speed = w
-        .state
-        .player()
-        .talent_mods(w.content())
-        .movement
-        .speed_percent;
-    eat(&mut w, "kobold");
-    assert!(holds(&w, "craving_empowered"));
-    assert_eq!(told(&w, EMPOWERED), 1);
-    let now = w
-        .state
-        .player()
-        .talent_mods(w.content())
-        .movement
-        .speed_percent;
-    assert_eq!(now - speed, 5);
-    assert_eq!(
-        w.hunger_percent(),
-        crate::test_support::pace_with(&w, 20),
-        "additive on the body's pace: × 1.20"
-    );
-    assert_eq!(w.craving_crossed(), Some(2));
+    let before = w.state.player().clone();
+    let armour = |w: &World| {
+        w.defence_of(w.state.player)
+            .bonus(crate::combat::Category::Natural)
+    };
+    let (skin, mut pace) = (armour(&w), 0);
+    for (count, more) in [
+        (10, 10),
+        (25, 10),
+        (50, 10),
+        (100, 10),
+        (200, 10),
+        (300, 10),
+        (400, 20),
+    ] {
+        set_eaten(&mut w, count - 1);
+        eat(&mut w, "kobold");
+        pace += more;
+        assert_eq!(w.hunger_percent(), pace_with(&w, pace), "at {count}");
+    }
+    assert_eq!(armour(&w), skin + 2, "natural armour");
+    let after = w.state.player();
+    assert!(after.max_hp() > before.max_hp());
+    for stat in Stat::ALL {
+        let (was, now) = (before.stats.score(stat), after.stats.score(stat));
+        match stat {
+            Stat::Strength | Stat::Dexterity | Stat::Toughness => assert!(now > was, "{stat:?}"),
+            Stat::Intelligence | Stat::Presence => assert!(now < was, "{stat:?}"),
+            _ => assert_eq!(now, was, "{stat:?}"),
+        }
+    }
 }
 
 #[test]
@@ -254,8 +255,6 @@ fn each_row_is_a_deed_toward_evil_diminishing() {
     eat(&mut w, "kobold");
     // −100 with the lean, by the share of the way left: 900 of 1000.
     assert_eq!(alignment(&w), -190);
-    eat(&mut w, "kobold");
-    assert_eq!(alignment(&w), -190, "the count alone moves nothing");
 }
 
 /// `w` after it has eaten `eaten` corpses and then a cambion (vomit 70), the corpse's draw
@@ -279,12 +278,12 @@ fn eats_a_cambion_after(mut w: World, eaten: u32, came: fn(&World) -> bool) -> W
 
 /// The twin brought it back up.
 fn vomited(w: &World) -> bool {
-    told(w, "You vomit!") == 1
+    times_said(w, "You vomit!") == 1
 }
 
 /// The twin kept it down and the corpse's harm sickened them.
 fn sickened(w: &World) -> bool {
-    told(w, "You vomit!") == 0 && w.state.player().effects.has(sickness(w))
+    times_said(w, "You vomit!") == 0 && w.state.player().effects.has(sickness(w))
 }
 
 fn sickness(w: &World) -> crate::content::StatusId {
@@ -297,7 +296,7 @@ fn sickness(w: &World) -> crate::content::StatusId {
 #[test]
 fn before_the_row_a_cambion_comes_back_up_by_its_draw() {
     let w = eats_a_cambion_after(ratfolk(), 5, vomited);
-    assert_eq!(told(&w, "You vomit!"), 1, "{:?}", said(&w));
+    assert_eq!(times_said(&w, "You vomit!"), 1, "{:?}", said(&w));
     assert_eq!(w.laws_broken().eaten(), 6, "the count still moves");
 }
 
@@ -305,7 +304,7 @@ fn before_the_row_a_cambion_comes_back_up_by_its_draw() {
 fn before_the_row_a_corpse_that_comes_back_up_gives_its_mark() {
     let w = eats_a_cambion_after(ratfolk(), 5, vomited);
     let control = eats_a_cambion_after(uncraving(), 5, vomited);
-    assert_eq!(told(&w, "You vomit!"), 1, "it came back up");
+    assert_eq!(times_said(&w, "You vomit!"), 1, "it came back up");
     assert_eq!(marks(&w) - marks(&control), 1);
 }
 
@@ -313,7 +312,7 @@ fn before_the_row_a_corpse_that_comes_back_up_gives_its_mark() {
 fn from_ten_a_fresh_corpse_never_comes_back_up() {
     // The tenth itself included.
     let w = eats_a_cambion_after(ratfolk(), 9, vomited);
-    assert_eq!(told(&w, "You vomit!"), 0, "{:?}", said(&w));
+    assert_eq!(times_said(&w, "You vomit!"), 0, "{:?}", said(&w));
 }
 
 #[test]
@@ -325,13 +324,13 @@ fn from_ten_a_fresh_corpse_never_sickens() {
 #[test]
 fn from_ten_the_corpses_message_stays() {
     let w = eats_a_cambion_after(ratfolk(), 9, vomited);
-    assert_eq!(told(&w, "Half of it was almost a man."), 1);
+    assert_eq!(times_said(&w, "Half of it was almost a man."), 1);
 }
 
 #[test]
 fn a_humans_roll_stands() {
     let w = eats_a_cambion_after(human(), 30, vomited);
-    assert_eq!(told(&w, "You vomit!"), 1);
+    assert_eq!(times_said(&w, "You vomit!"), 1);
 }
 
 #[test]
@@ -339,8 +338,8 @@ fn without_the_file_a_ratfolk_hears_the_law() {
     let mut w = uncraving();
     assert!(!w.craves());
     eat(&mut w, "kobold");
-    assert_eq!(told(&w, LAW_FIRST), 1);
-    assert_eq!(told(&w, CRAVING_FIRST), 0);
+    assert_eq!(times_said(&w, LAW_FIRST), 1);
+    assert_eq!(times_said(&w, CRAVING_FIRST), 0);
 }
 
 #[test]
@@ -370,18 +369,27 @@ fn the_rows_are_saved_and_dumped() {
 }
 
 #[test]
-fn the_loader_refuses_a_row_that_softens_hunger() {
-    let err = pantry().file(
-        "data/talents/craving_nourished.toml",
-        r#"[[talent]]
-id = "craving_nourished"
-name = "Nourished"
-tree = "craving"
-granted = true
-description = "x"
-effects = [{ kind = "hunger_percent", value = -10 }]
-"#,
-    );
-    let err = err.refusal();
-    assert!(err.to_string().contains("softens hunger"), "{err}");
+fn the_loader_refuses_a_bad_craving() {
+    refused(&[
+        (
+            "talents/craving_nourished",
+            "kind = \"hunger_percent\", value = 10",
+            "kind = \"hunger_percent\", value = -10",
+            "softens hunger",
+        ),
+        (
+            "rules/craving",
+            "stance_floor = \"aggressive\"",
+            "stance_floor = \"defensive\"",
+            "stance_floor",
+        ),
+        ("rules/craving", "every = 100", "every = 0", "`every`"),
+        (
+            "rules/craving",
+            "again.\"\nprofane = { rolls = 1, tiers = { lesser = 20, greater = 50, dire = 30 } }",
+            "again.\"\nprofane = { rolls = 1, tiers = { lesser = 20, greater = 50, dire = 40 } }",
+            "sum to 110",
+        ),
+        ("rules/craving", "scale = 150", "scale = 90", "at least 100"),
+    ]);
 }

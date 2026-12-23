@@ -1,13 +1,12 @@
 //! Homes of animated things (animated objects A5): the armoury, a special room with its own
 //! population and its dressing. Racks stand along the walls, never beside a door or cutting the
 //! room apart; the sleepers come from the room's own population whatever the branch's; a room is
-//! drawn only where its population weighs something; and Fyrdelf's bottom-floor armouries are
-//! where panoplies stand.
+//! drawn only where its population weighs something.
 
 use super::*;
 use crate::content::{ContentFiles, RoomEffectId, Swarm, danger};
 use crate::test_support::rig_level;
-use std::collections::{BTreeSet, VecDeque};
+use ascmearc_floors::search;
 use std::sync::LazyLock;
 
 /// Built-in content with a fixture branch of kobolds only at danger 3, every floor with three
@@ -98,7 +97,9 @@ fn a_homes_dressing_never_cuts_its_floor_apart() {
         let open: Vec<Pos> = (room.cells().into_iter())
             .filter(|&p| (level.terrain.get(p)).is_some_and(|&t| content.terrain(t).walkable))
             .collect();
-        assert!(joined(&open), "{room:?}: its floor is cut apart");
+        let (w, h) = (level.terrain.width(), level.terrain.height());
+        let pieces = search::pieces(w, h, |p| open.contains(&p), &CARDINALS);
+        assert_eq!(pieces.len(), 1, "{room:?}: its floor is cut apart");
     }
 }
 
@@ -125,24 +126,6 @@ fn homes_in_a_branch_of_kobolds_hold_their_own_sleepers() {
     }
 }
 
-/// Whether `cells` are all joined, 4-connected.
-fn joined(cells: &[Pos]) -> bool {
-    let Some(&first) = cells.first() else {
-        return true;
-    };
-    let mut seen = BTreeSet::from([first]);
-    let mut queue = VecDeque::from([first]);
-    while let Some(p) = queue.pop_front() {
-        for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-            let q = p.step(d);
-            if cells.contains(&q) && seen.insert(q) {
-                queue.push_back(q);
-            }
-        }
-    }
-    seen.len() == cells.len()
-}
-
 /// An armoury is drawn only where a type of its own weighs something: at danger 30 (its
 /// families reach level 70), not past the deepest danger there is.
 #[test]
@@ -150,24 +133,4 @@ fn a_home_is_eligible_only_where_its_population_weighs_something() {
     let armoury = swarm(&FIXTURE, "armoury");
     assert!(den::peopled(&FIXTURE, armoury, 30));
     assert!(!den::peopled(&FIXTURE, armoury, danger::MAX_DANGER));
-}
-
-/// Fyrdelf favours armouries; on its bottom floor (danger 16, drawn at 20) panoplies weigh
-/// something among the hollow armour and the blades.
-#[test]
-fn fyrdelf_bottom_armouries_may_hold_panoplies() {
-    let content = &*FIXTURE;
-    let armoury = swarm(content, "armoury");
-    let (rule, depth, _) = content.spawning("fyrdelf:12").expect("spawning");
-    let danger = rule.at(depth, 1);
-    let at = danger.saturating_add(armoury.danger);
-    let none = Default::default();
-    let id = |c: CreatureId| content.creature(c).id.clone();
-    for kind in ["animated_panoply", "animated_armour", "animated_blade"] {
-        let family = content.family(content.creature_id(kind).expect(kind));
-        let candidate = (content.candidates(&armoury.kinds, &none).into_iter())
-            .find(|c| c.0 == family)
-            .unwrap_or_else(|| panic!("{} in the armoury", id(family)));
-        assert!(danger::weighs(candidate, at), "{kind} at {at}");
-    }
 }

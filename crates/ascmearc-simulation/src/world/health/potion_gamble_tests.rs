@@ -3,8 +3,10 @@
 //! chance, troll's blood, and the brewer's blunder; the outcome effects they brought (a list of
 //! statuses, `drain_stat`); the loader's checks.
 
+use super::potion_tests::{drink_loads, drinks_refused, odd_potion};
+use crate::content::OutcomeKind;
 use crate::stats::Stat;
-use crate::test_support::{Scene, run, said, scene, severity};
+use crate::test_support::{Scene, replays_and_saves, rig, run, said, scene, severity};
 use crate::world::*;
 
 /// A lit hall, the player at `@` carrying `pack`.
@@ -20,12 +22,9 @@ fn world(pack: &str) -> World {
 
 /// A fixture gamble, `odd`, drawing from the table `odd` (`table`'s text).
 fn fixture(table: &str) -> World {
-    let potion = "[[object]]\nid = \"odd\"\nname = \"odd draught\"\nglyph = \"!\"\n\
-                  fg = \"#c0a0e0\"\nclass = \"potions\"\nmaterials = [\"glass\"]\nweight = 250\n\
-                  value = 1\nstackable = true\n\n[object.drink]\nkind = \"gamble\"\n\
-                  outcomes = \"odd\"\ncolour = \"iridescent\"\n";
+    let potion = odd_potion("kind = \"gamble\"\noutcomes = \"odd\"");
     hall("[\"odd\", \"odd\", \"odd\", \"potion_of_restoration\"]")
-        .file("data/objects/odd.toml", potion)
+        .file("data/objects/odd.toml", &potion)
         .file("data/outcomes/odd.toml", table)
         .world()
 }
@@ -54,32 +53,32 @@ fn trolls_blood_lends_renewing_and_poisons_at_once() {
 }
 
 #[test]
-fn a_draught_of_chance_falls_every_way_in_time() {
-    let pack = format!("[{}]", ["\"draught_of_chance\""; 40].join(", "));
-    let mut w = world(&pack);
-    run(&mut w, &"eat:a ".repeat(40));
-    assert!(w.state.player().inventory.is_empty(), "every one drunk");
-    let lines = said(&w);
-    let table = w
-        .content
-        .outcomes()
-        .get("draught_of_chance")
-        .expect("table");
-    let heard = |kind| (table.of(kind)).any(|o| o.messages.iter().any(|m| lines.contains(m)));
-    for kind in crate::content::OutcomeKind::ALL {
-        assert!(heard(kind), "{kind:?} never came up in 40: {lines:?}");
-    }
+fn a_draught_of_chance_falls_as_its_draw_does() {
+    let falls = |kind: OutcomeKind| {
+        let mut w = world("[\"draught_of_chance\"]");
+        let table = w
+            .content
+            .outcomes()
+            .get("draught_of_chance")
+            .expect("table");
+        let kinds: Vec<_> = OutcomeKind::ALL.into_iter().zip(table.kinds).collect();
+        let lines: Vec<_> = table.of(kind).flat_map(|o| o.messages.clone()).collect();
+        rig(&mut w, "outcome/kind/player", |r| {
+            r.weighted(&kinds, |&(_, weight)| weight).map(|k| k.0) == Some(kind)
+        });
+        run(&mut w, "eat:a");
+        assert!(w.state.player().inventory.is_empty(), "{kind:?}: drunk");
+        let said = said(&w);
+        assert!(lines.iter().any(|m| said.contains(m)), "{kind:?}: {said:?}");
+    };
+    OutcomeKind::ALL.into_iter().for_each(falls);
 }
 
 #[test]
-fn the_same_seed_draws_the_same_gambles() {
-    let drink = || {
-        let pack = format!("[{}]", ["\"draught_of_chance\""; 10].join(", "));
-        let mut w = world(&pack);
-        run(&mut w, &"eat:a ".repeat(10));
-        (said(&w), w.state_hash())
-    };
-    assert_eq!(drink(), drink());
+fn gambles_replay_and_are_saved() {
+    let w = world("[\"draught_of_chance*3\", \"trolls_blood\"]");
+    let (w, _) = replays_and_saves(w, "eat:a eat:a eat:a eat:a");
+    assert!(w.state.player().inventory.is_empty(), "all drunk");
 }
 
 #[test]
@@ -110,51 +109,22 @@ fn a_drain_stat_outcome_drains_for_good_and_restoration_gives_it_back() {
 }
 
 #[test]
-fn every_gamble_draws_from_a_table_that_loads() {
-    let w = world("[]");
-    for id in ["draught_of_chance", "trolls_blood", "brewers_blunder"] {
-        let object = w.content.object_id(id).expect(id);
-        let drink = w.content.object(object).drink.as_ref().expect("a potion");
-        let crate::content::Draught::Gamble { outcomes } = &drink.does else {
-            panic!("{id} is a gamble");
-        };
-        assert_eq!(outcomes, id);
-        assert!(w.content.outcomes().get(outcomes).is_some(), "{id}");
-    }
-}
-
-#[test]
 fn a_gamble_names_a_table_that_exists_and_nothing_else_names_one() {
-    let potion = |drink: &str| {
-        format!(
-            "[[object]]\nid = \"odd\"\nname = \"odd\"\nglyph = \"!\"\nfg = \"#c0a0e0\"\n\
-             class = \"potions\"\nmaterials = [\"glass\"]\nweight = 250\nvalue = 1\n\
-             stackable = true\n\n[object.drink]\n{drink}\ncolour = \"iridescent\"\n"
-        )
-    };
-    let load = |drink: &str| {
-        hall("[]")
-            .file("data/objects/odd.toml", &potion(drink))
-            .load()
-            .map_err(|e| e.to_string())
-    };
-    load("kind = \"gamble\"\noutcomes = \"spring\"").expect("a gamble on the spring's table");
-    for (bad, says) in [
+    let gamble = "kind = \"gamble\"\noutcomes = ";
+    drink_loads(&format!("{gamble}\"spring\""));
+    drinks_refused(&[
         ("kind = \"gamble\"", "names its `outcomes`"),
         (
-            "kind = \"gamble\"\noutcomes = \"nonesuch\"",
+            &format!("{gamble}\"nonesuch\""),
             "no outcome table `nonesuch`",
         ),
         (
-            "kind = \"gamble\"\noutcomes = \"spring\"\nstatus = \"poisoned\"",
+            &format!("{gamble}\"spring\"\nstatus = \"poisoned\""),
             "has no `status`",
         ),
         (
             "kind = \"restore\"\noutcomes = \"spring\"",
             "has no `outcomes`",
         ),
-    ] {
-        let err = load(bad).expect_err(bad);
-        assert!(err.contains(says), "{bad}: {err}");
-    }
+    ]);
 }

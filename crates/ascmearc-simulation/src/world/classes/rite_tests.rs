@@ -5,7 +5,7 @@
 use crate::alignment::{Alignment, Score};
 use crate::content::Altar;
 use crate::piety::Piety;
-use crate::test_support::{no_miscasts, run, times_said};
+use crate::test_support::{run, times_said};
 use crate::world::faith::test_chapel::{ALTAR, chapel};
 use crate::world::*;
 
@@ -45,19 +45,6 @@ const OLD: Altar = Altar {
     faith: None,
     home: false,
 };
-
-#[test]
-fn consecrating_an_altar_makes_it_old() {
-    // Cēaptūn's home altar, the Mynster's, at (26, 27); a priest of the Mynster below it.
-    let town_altar = Pos::new(26, 27);
-    let mut w = World::new(no_miscasts(), "ceaptun", None).expect("Cēaptūn");
-    devote(&mut w, Some("mynster"), 1);
-    let me = w.state.player;
-    w.state.actors.get_mut(&me).expect("player").pos = Pos::new(26, 28);
-    w.perceive(&mut Vec::new());
-    run(&mut w, "use:consecrate");
-    assert_eq!(w.state.current().altar_at(town_altar).copied(), Some(OLD));
-}
 
 #[test]
 fn every_altar_but_an_old_one_is_made_old_by_either_rite() {
@@ -158,14 +145,11 @@ fn bare_ground_is_refused_free_to_consecrate() {
 fn an_altar_made_old_is_saved() {
     let mut w = priest("terrain = \"altar\", faith = \"mynster\"", Some("dark"), -1);
     run(&mut w, "use:defile");
-    let json = serde_json::to_string(&w.state).expect("saves");
-    let back: WorldState = serde_json::from_str(&json).expect("loads");
-    let level = &back.levels["scene"];
-    assert_eq!(level.altar_at(ALTAR), w.state.current().altar_at(ALTAR));
-    assert_eq!(
-        level.lights.get(&ALTAR),
-        w.state.current().lights.get(&ALTAR)
-    );
+    let bytes = crate::save::encode(&w);
+    let loaded = crate::save::decode(&bytes, w.content.clone()).expect("loads");
+    assert_eq!(altar(&loaded), Some(OLD));
+    let glow = |w: &World| w.state.current().lights.get(&ALTAR).copied();
+    assert_eq!(glow(&loaded), glow(&w));
 }
 
 #[test]

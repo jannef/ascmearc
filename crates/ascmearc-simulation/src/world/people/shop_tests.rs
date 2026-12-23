@@ -255,6 +255,27 @@ fn picking_up_goods_puts_them_on_the_bill() {
 }
 
 #[test]
+fn goods_worth_0_cost_1_gold_each_and_sell_for_nothing() {
+    let mut w = in_shop();
+    let wood = w.content().material_id("wood").expect("wood");
+    let pieces = |w: &World, n| crate::piece::make(w.content(), wood, n).expect("pieces");
+    for (at, count) in [(DAGGER, 3), (SWORD, 5)] {
+        let laid = pieces(&w, count);
+        assert_eq!(w.perception().price_tag(at, &laid), Some(count));
+        w.state.current_mut().set_pile(at, vec![laid]);
+    }
+    apply(&mut w, "goto:6,1 pickup goto:8,1 pickup");
+    assert_eq!(shop(&w).unpaid, [pieces(&w, 8)]);
+    assert_eq!(w.perception().shop_here().map(|s| s.owed()), Some(8));
+    apply(&mut w, "pay");
+    assert_eq!(gold(&w, w.player_id()), 60 - 8);
+    assert!(shop(&w).unpaid.is_empty(), "theirs now");
+    let sell = format!("sell:{}", carried_letter(&w, "piece"));
+    assert!(!apply(&mut w, &sell).took_turn);
+    assert_eq!(gold(&w, w.player_id()), 60 - 8, "nothing for them");
+}
+
+#[test]
 fn the_inventory_dump_says_what_is_unpaid() {
     let w = holding(DAGGER);
     let asked = price(&w, &object(&w, "dagger"));

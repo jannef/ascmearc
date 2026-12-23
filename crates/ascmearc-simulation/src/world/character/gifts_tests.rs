@@ -6,11 +6,12 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Profile, Strike};
-use crate::content::{Sign, SignActive, StatusId};
+use crate::content::{SignActive, StatusId};
 use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{CONTENT as BUILTIN, last, run};
+use crate::world::test_actors::{Noticed, born_on, born_under, spawn_at};
 use crate::world::*;
 
 /// A human warrior in `scenario` (seed 7), born under the `element` `animal` (`None`: under no
@@ -19,17 +20,12 @@ fn born(scenario: &str, sign: Option<(&str, &str)>) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), scenario, Some(7), Some(&spec)).expect("world");
-    w.state.character.as_mut().expect("a character").born.day = 2;
-    crate::test_support::born_under(
-        &mut w,
-        sign.map(|(element, animal)| Sign {
-            animal: animal.into(),
-            element: element.into(),
-        }),
-    );
+    match sign {
+        Some(sign) => born_on(&mut w, sign, 2),
+        None => born_under(&mut w, None),
+    }
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max;
+    w.player_mut().hp = w.state.player().max_hp();
     w
 }
 
@@ -43,53 +39,7 @@ fn suffers(w: &World, who: ActorId, id: &str) -> bool {
 
 /// A kobold (hostile to the player) placed at `at` on the player's level; its id.
 fn foe_at(w: &mut World, at: Pos) -> ActorId {
-    let content = w.content().clone();
-    let template = (w.state.actors.values())
-        .find(|a| a.id != w.state.player)
-        .cloned()
-        .expect("a creature in the showcase");
-    let id = ActorId(w.state.next_actor_id);
-    w.state.next_actor_id += 1;
-    let creature = content.creature_id("kobold").expect("kobolds");
-    let def = content.creature(creature);
-    let mut actor = Actor {
-        id,
-        key: format!("test/{}", id.0).into(),
-        pos: at,
-        patrol: None,
-        weapon_skills: def.weapon_skills.clone(),
-        hp: 10,
-        level: w.state.current_level.as_str().into(),
-        rare: crate::world::Rare {
-            npc: None,
-            faction_override: None,
-            summoner: None,
-            risen: None,
-            alignment_override: None,
-            faith: None,
-            inputs: crate::world::Locked::new(crate::world::RareInputs {
-                ally: None,
-                ..(*template.rare().inputs).clone()
-            }),
-            ..template.rare().clone()
-        }
-        .boxed(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature,
-            inventory: Default::default(),
-            stats: def.stats,
-            skills: def.skills.clone(),
-            effects: Default::default(),
-            hp_base: 10,
-            ..(*template.inputs).clone()
-        }),
-        ..template
-    };
-    actor.rebuild(&w.content);
-    w.state.actors.insert(id, actor);
-    // It has looked and noticed the player (`notice.rs`).
-    crate::test_support::noticed(w);
-    id
+    spawn_at(w, "kobold", at, 10, Noticed::Each)
 }
 
 fn own(w: &World, active: SignActive) -> Option<Option<Unavailable>> {
@@ -233,31 +183,29 @@ fn trailblazers_cross_rough_country_as_plains_and_journey_quicker() {
 }
 
 #[test]
-fn the_damage_type_forms_resist_fire_and_cold() {
-    // Flame-hardened (the Wyvern), Kindled (Fire), and Of the deep (the Kraken): 25 % each,
-    // summed where a sign has two (a Fire Wyvern), and nothing for the unborn.
-    let (fire, cold) = (
-        BUILTIN.damage_type_id("fire"),
-        BUILTIN.damage_type_id("cold"),
-    );
+fn the_resistances_of_an_animal_and_an_element_add_up() {
+    let fire = BUILTIN.damage_type_id("fire");
     let resists = |sign| {
         let w = born("showcase", sign);
-        let all = w.resistances_of(w.state.player);
-        (all.get(fire), all.get(cold))
+        w.resistances_of(w.state.player).get(fire)
     };
-    assert_eq!(resists(Some(("wood", "wyvern"))), (25, 0));
-    assert_eq!(resists(Some(("fire", "salamander"))), (25, 0));
-    assert_eq!(resists(Some(("fire", "wyvern"))), (50, 0));
-    assert_eq!(resists(Some(("wood", "kraken"))), (0, 25));
-    assert_eq!(resists(Some(("fire", "kraken"))), (25, 25));
-    assert_eq!(resists(None), (0, 0));
-    // And what reaches them: a blast of 8 fire or cold, a quarter less.
-    let w = born("showcase", Some(("fire", "kraken")));
-    let player = w.state.player;
-    assert_eq!(w.resisted(player, Damage::new(8, fire)), 6);
-    assert_eq!(w.resisted(player, Damage::new(8, cold)), 6);
-    let unborn = born("showcase", None);
-    assert_eq!(unborn.resisted(player, Damage::new(8, cold)), 8);
+    // The Wyvern's Flame-hardened and Fire's Kindled.
+    let wyvern = resists(Some(("wood", "wyvern")));
+    let kindled = resists(Some(("fire", "salamander")));
+    assert!(wyvern > 0 && kindled > 0);
+    assert_eq!(resists(Some(("fire", "wyvern"))), wyvern + kindled);
+    assert_eq!(resists(None), 0);
+}
+
+#[test]
+fn of_the_deep_shrinks_the_cold_that_reaches_the_kraken_born() {
+    let cold = Damage::new(8, BUILTIN.damage_type_id("cold"));
+    let taken = |sign| {
+        let w = born("showcase", sign);
+        w.resisted(w.state.player, cold)
+    };
+    assert_eq!(taken(None), 8);
+    assert!(taken(Some(("wood", "kraken"))) < 8);
 }
 
 #[test]

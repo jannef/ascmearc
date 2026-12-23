@@ -25,7 +25,7 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 mod peace;
 mod scene;
 mod tables;
-pub(crate) use crate::mapgen::test_levels::{any_way, open_ground, stamps, walked};
+pub(crate) use crate::mapgen::test_levels::{any_way, floors, open_ground, stamps, walked};
 pub(crate) use crate::world::test_actors::{
     Noticed, QUIET, actor_at, afflict, all_of, ask, attacks, bare_warrior, beside, beside_actor,
     beside_person, born_under, carried, creature_at, events, first_of, gives, gives_pieces,
@@ -82,6 +82,20 @@ pub(crate) fn weather_overrides(files: &mut ContentFiles, spans: &str) {
 /// The shared built-in content ([`CONTENT`]).
 pub(crate) fn builtin() -> Arc<Content> {
     CONTENT.clone()
+}
+
+/// The built-in content with `mods`, each its id and its files, laid over in order at version
+/// 1.0.0.
+pub(crate) fn with_mods(mods: &[(&str, Vec<(String, String)>)]) -> Arc<Content> {
+    let mut files = ContentFiles::builtin();
+    for (id, own) in mods {
+        let stamp = crate::content::ModStamp {
+            id: (*id).into(),
+            version: "1.0.0".into(),
+        };
+        files.overlay(stamp, own.iter().map(|(p, t)| (p.as_str(), t.as_str())));
+    }
+    Arc::new(Content::load(&files).expect("the mods load"))
 }
 
 /// The built-in content without the exploding item level (`[item] explode = 0` in

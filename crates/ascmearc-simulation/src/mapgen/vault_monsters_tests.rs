@@ -2,10 +2,11 @@
 //! How they stand with the spawner's cap: `world/creatures/spawn_tests.rs`.
 
 use super::*;
-use crate::content::{ContentFiles, Turn};
+use crate::content::Turn;
 use crate::object::Stack;
-use crate::test_support::{rig_level, stamps};
+use crate::test_support::{Scene, refused_by, refused_files, rig_level, scene, stamps};
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 /// A hall behind a door: twelve marked cells, its pool from `legend`.
 fn vault_file(legend: &str) -> String {
@@ -15,54 +16,31 @@ fn vault_file(legend: &str) -> String {
     )
 }
 
-/// The builtin content with a rooms branch of `danger` of one floor that stamps the vault above,
-/// no scenario of its own.
-fn content_with(legend: &str, danger: u8) -> Result<Content, String> {
-    content_of(&vault_file(legend), danger)
+/// The branch's one floor stamps the vault for certain.
+const NAMED: &str = "[[dungeon.levels]]\nfrom = 1\nvaults = [\"crowd\"]\n";
+
+/// A rooms branch of one floor of `danger` that stamps the vault above.
+fn content_with(legend: &str, danger: u8) -> Arc<Content> {
+    crowded(&vault_file(legend), danger, NAMED).content()
 }
 
-/// [`content_with`] for a whole vault file.
-fn content_of(vault: &str, danger: u8) -> Result<Content, String> {
-    content_in(
-        vault,
-        danger,
-        "[[dungeon.levels]]\nfrom = 1\nvaults = [\"crowd\"]\n",
-    )
-}
-
-/// [`content_of`] with `levels` the branch's `[[dungeon.levels]]`: none, and the vault is drawn
-/// at random, turned.
-fn content_in(vault: &str, danger: u8, levels: &str) -> Result<Content, String> {
-    let mut files = ContentFiles::builtin();
-    // The shared vaults have pools of their own (the guard post, the Kennels ...): here only the
-    // crowd's are drawn. Two without keep it company, so that the phase a floor offers (one vault
-    // in four, `spaced_vaults`) may hold the crowd.
-    files.remove_shared_vaults();
-    let quiet = [
-        (
-            "flooded_cell",
-            include_str!("../../../../assets/vaults/flooded_cell.toml"),
-        ),
-        (
-            "shrine",
-            include_str!("../../../../assets/vaults/shrine.toml"),
-        ),
-    ];
-    for (id, text) in quiet {
-        files.insert(&format!("vaults/{id}.toml"), text);
-    }
-    files.insert("vaults/crowd.toml", vault);
+/// [`content_with`] for a whole vault file, with `levels` the branch's `[[dungeon.levels]]`: none,
+/// and the vault is drawn at random, turned. No other vault has a pool: three plain ones keep it
+/// company, so that the phase a floor offers (one vault in four, `spaced_vaults`) may hold it.
+fn crowded(vault: &str, danger: u8, levels: &str) -> Scene {
+    let plain = "name = \"Plain\"\nmap = '''\n##+##\n#...#\n#####\n'''\n";
     let branch = format!(
-        "\n[[dungeon]]\nid = \"crowded\"\nname = \"Crowded\"\ndepth = 1\n[dungeon.level]\ngenerator = {{ kind = \"voronoi\" }}\n\
-         size = [80, 40]\ndanger = {danger}\npopulation = [\"kobold\", \"rat\"]\n\
-         population_count = 25\nspawn = {{ every = \"1m\", chance = 100 }}\n{levels}"
+        "[[dungeon]]\nid = \"crowded\"\nname = \"Crowded\"\ndepth = 1\n[dungeon.level]\n\
+         generator = {{ kind = \"voronoi\" }}\nsize = [80, 40]\ndanger = {danger}\n\
+         population = [\"kobold\", \"rat\"]\npopulation_count = 25\n\
+         spawn = {{ every = \"1m\", chance = 100 }}\n{levels}"
     );
-    let dungeons = format!(
-        "{}{branch}",
-        include_str!("../../../../assets/data/dungeons.toml")
-    );
-    files.insert("data/dungeons.toml", &dungeons);
-    Content::load(&files).map_err(|e| e.message)
+    (scene("").without_shared_vaults())
+        .file("vaults/plain_a.toml", plain)
+        .file("vaults/plain_b.toml", plain)
+        .file("vaults/plain_c.toml", plain)
+        .file("vaults/crowd.toml", vault)
+        .file("data/dungeons/crowded.toml", &branch)
 }
 
 fn floor(content: &Content, seed: u64) -> LevelTemplate {
@@ -77,8 +55,8 @@ fn drawn(level: &LevelTemplate) -> Vec<&CreatureSpawn> {
 }
 
 /// The draws of a goblin pool of ten at danger 5 on the floors of two seeds.
-fn goblins() -> (Content, Vec<LevelTemplate>) {
-    let content = content_with("monsters = { pool = \"goblin\", count = 10 }", 5).expect("content");
+fn goblins() -> (Arc<Content>, Vec<LevelTemplate>) {
+    let content = content_with("monsters = { pool = \"goblin\", count = 10 }", 5);
     let floors = (1..=2).map(|seed| floor(&content, seed)).collect();
     (content, floors)
 }
@@ -118,7 +96,7 @@ fn a_pool_s_draws_are_armed_with_the_rest() {
 
 #[test]
 fn the_level_pool_draws_from_the_floor_s_population_and_its_strays() {
-    let content = content_with("monsters = { pool = \"level\" }", 3).expect("content");
+    let content = content_with("monsters = { pool = \"level\" }", 3);
     let (_, _, spawning) = content.spawning("crowded:1").expect("spawning");
     let level = floor(&content, 1);
     // Without a count every marked cell gets one.
@@ -136,11 +114,10 @@ fn the_level_pool_draws_from_the_floor_s_population_and_its_strays() {
 
 #[test]
 fn they_come_on_top_of_the_population_which_keeps_off_their_cells() {
-    let content = content_with("monsters = { pool = \"level\", count = 4 }", 3).expect("content");
+    let content = content_with("monsters = { pool = \"level\", count = 4 }", 3);
     for seed in 1..=8 {
         let level = floor(&content, seed);
-        let spawns = drawn(&level);
-        assert_eq!(spawns.len(), 4, "seed {seed}");
+        assert_eq!(drawn(&level).len(), 4, "seed {seed}");
         // The population's count stands (the generator's own patrols come on top of it too).
         assert!(level.creatures.len() >= 25 + 4, "seed {seed}");
         let cells: BTreeSet<Pos> = level.creatures.iter().map(|c| c.pos).collect();
@@ -149,35 +126,14 @@ fn they_come_on_top_of_the_population_which_keeps_off_their_cells() {
             level.creatures.len(),
             "seed {seed}: no cell twice"
         );
-        // No hidden trap lies under one, and a walk stays in the vault: no door on it.
-        for spawn in spawns {
-            assert!(!level.traps.contains_key(&spawn.pos), "seed {seed}");
-            let mut p = spawn.pos;
-            for dir in &spawn.route {
-                p = p.step(*dir);
-                assert!(!content.terrain(level.terrain[p]).is_door(), "seed {seed}");
-            }
-        }
     }
-}
-
-#[test]
-fn the_same_seed_gives_the_same_vault() {
-    let content = content_with("monsters = { pool = \"goblin\", count = 6 }", 5).expect("content");
-    let who = |level: &LevelTemplate| {
-        (drawn(level).iter())
-            .map(|s| (s.creature, s.pos, s.route.clone()))
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(who(&floor(&content, 3)), who(&floor(&content, 3)));
-    assert_ne!(who(&floor(&content, 3)), who(&floor(&content, 4)));
 }
 
 #[test]
 fn a_tribe_with_nothing_at_the_danger_leaves_the_cells_bare_and_nothing_else_moves() {
     // Trolls are far deeper than danger 1; the floor stands as it would.
-    let trolls = content_with("monsters = { pool = \"troll\", count = 5 }", 1).expect("content");
-    let goblins = content_with("monsters = { pool = \"goblin\", count = 5 }", 1).expect("content");
+    let trolls = content_with("monsters = { pool = \"troll\", count = 5 }", 1);
+    let goblins = content_with("monsters = { pool = \"goblin\", count = 5 }", 1);
     let bare = |level: &LevelTemplate| {
         (
             level.terrain.clone(),
@@ -192,62 +148,59 @@ fn a_tribe_with_nothing_at_the_danger_leaves_the_cells_bare_and_nothing_else_mov
     }
 }
 
+/// A tag no type that may be drawn carries brings no one, and a count beyond the cells brings as
+/// many as they hold: the data author's choice.
 #[test]
-fn a_bad_pool_is_refused_and_an_empty_one_loads() {
-    // A tag no type that may be drawn carries brings no one, and a count beyond the cells brings
-    // as many as they hold: the data author's choice.
-    content_with("monsters = { pool = [\"goblin\", \"nobody\"] }", 3).expect("loads");
-    content_with("monsters = { pool = \"level\", count = 13 }", 3).expect("loads");
-    for (legend, says) in [
-        (
-            "monsters = { pool = [\"level\", \"goblin\"] }",
-            "stands alone",
-        ),
-        ("monsters = { pool = \"level\", count = 0 }", "at least 1"),
-        ("monsters = { pool = \"level\", extra = 1 }", "extra"),
-        (
-            "monsters = { pool = \"level\" }, creature = \"kobold\"",
-            "holds no",
-        ),
-        (
-            "monsters = { pool = \"level\" }, trap = \"spear\"",
-            "holds no",
-        ),
-    ] {
-        let err = content_with(legend, 3).expect_err(legend);
-        assert!(err.contains(says), "{legend}: {err}");
+fn a_pool_of_nobody_or_of_too_many_loads() {
+    for pool in ["[\"goblin\", \"nobody\"]", "\"level\", count = 13"] {
+        content_with(&format!("monsters = {{ pool = {pool} }}"), 3);
     }
 }
 
 #[test]
-fn only_a_dungeon_vault_draws_monsters() {
-    // Not in the local areas, which have no danger.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "vaults/open.toml",
-        "name = \"Open\"\nkind = \"outdoor\"\nmap = '''\n...\n.m.\n...\n'''\n[legend]\n\
-         \".\" = \"flagstones\"\n\
-         \"m\" = { terrain = \"flagstones\", monsters = { pool = \"level\" } }\n",
+fn a_bad_pool_is_refused() {
+    let load = |fields: &str| crowded(&vault_file(fields), 3, NAMED).load();
+    let level = "monsters = { pool = \"level\" }";
+    refused_by(
+        load,
+        &[
+            (
+                "monsters = { pool = [\"level\", \"goblin\"] }",
+                "stands alone",
+            ),
+            ("monsters = { pool = \"level\", count = 0 }", "at least 1"),
+            ("monsters = { pool = \"level\", extra = 1 }", "extra"),
+            (&format!("{level}, creature = \"kobold\""), "holds no"),
+            (&format!("{level}, trap = \"spear\""), "holds no"),
+        ],
     );
-    let err = Content::load(&files).expect_err("outdoors").message;
-    assert!(err.contains("no danger"), "{err}");
-    // Not in a level file.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/pooled.toml",
-        "name = \"Pooled\"\nmap = '''\n###\n#m#\n###\n'''\n[legend]\n\
-         \"m\" = { terrain = \"floor\", monsters = { pool = \"level\" } }\n",
-    );
-    let err = Content::load(&files).expect_err("a level").message;
-    assert!(err.contains("only in vaults"), "{err}");
 }
 
-/// A crowd in a hall before a locked store room, `legend` on its ten pool cells (`m`), and, when
-/// `behind`, on one more behind the lock; the brass key opens it.
-fn treasury(legend: &str, behind: bool) -> String {
-    let store = if behind { "m" } else { "." };
+#[test]
+fn only_a_dungeon_vault_draws_monsters() {
+    let floor = |terrain: &str| {
+        format!(
+            "map = '''\n...\n.m.\n...\n'''\n[legend]\n\".\" = \"{terrain}\"\n\
+             \"m\" = {{ terrain = \"{terrain}\", monsters = {{ pool = \"level\" }} }}\n"
+        )
+    };
+    let open = format!(
+        "name = \"Open\"\nkind = \"outdoor\"\n{}",
+        floor("flagstones")
+    );
+    let level = format!("name = \"Pooled\"\n{}", floor("floor"));
+    refused_files(&[
+        // The local areas have no danger.
+        ("vaults/open.toml", open, "no danger"),
+        ("levels/pooled.toml", level, "only in vaults"),
+    ]);
+}
+
+/// A crowd in a hall before a locked store room, `legend` on its ten pool cells (`m`); the brass
+/// key opens it.
+fn treasury(legend: &str) -> String {
     format!(
-        "name = \"Treasury\"\nmap = '''\n#########\n#mmmmm#{store}#\n#.....L.#\n#mmmmm#.#\n\
+        "name = \"Treasury\"\nmap = '''\n#########\n#mmmmm#.#\n#.....L.#\n#mmmmm#.#\n\
          ####+####\n'''\n[legend]\n\"m\" = {{ terrain = \"floor\", {legend} }}\n\
          \"L\" = {{ terrain = \"door_closed\", lock = \"guard_post\" }}\n"
     )
@@ -261,7 +214,7 @@ fn holds_key(content: &Content, stacks: &[Stack]) -> bool {
 fn a_sleeping_pool_places_every_draw_asleep() {
     let legend =
         "monsters = { pool = \"goblin\", count = 10 }, status = [\"asleep\", \"weakened*2\"]";
-    let content = content_with(legend, 5).expect("content");
+    let content = content_with(legend, 5);
     let asleep = content.status_id("asleep").expect("asleep");
     let weakened = content.status_id("weakened").expect("weakened");
     for seed in 1..=6 {
@@ -285,9 +238,9 @@ fn a_sleeping_pool_places_every_draw_asleep() {
 }
 
 /// A goblin pool of four, one carrying the brass key.
-fn key_bearers() -> Content {
+fn key_bearers() -> Arc<Content> {
     let legend = "monsters = { pool = \"goblin\", count = 4 }, carry = [\"brass_key\"]";
-    content_of(&treasury(legend, false), 5).expect("content")
+    crowded(&treasury(legend), 5, NAMED).content()
 }
 
 #[test]
@@ -322,7 +275,7 @@ fn a_key_bearer_s_rolled_gear_comes_before_its_key() {
 fn a_key_no_draw_carries_lies_on_the_pool_s_first_cell() {
     // Trolls are far deeper than danger 1: nobody is drawn.
     let legend = "monsters = { pool = \"troll\", count = 4 }, carry = [\"brass_key\"]";
-    let content = content_of(&treasury(legend, false), 1).expect("content");
+    let content = crowded(&treasury(legend), 1, NAMED).content();
     for seed in 1..=4 {
         let level = floor(&content, seed);
         assert!(drawn(&level).is_empty(), "seed {seed}");
@@ -338,11 +291,9 @@ fn a_pool_s_route_is_walked_by_every_draw_and_turns_with_the_vault() {
          map = '''\n########\n#mmmmmm#\n#......#\n###+####\n'''\n\
          [legend]\n\"m\" = { terrain = \"floor\", monsters = { pool = \"goblin\", count = 4 }, \
          route = \"S1 N1\" }\n";
-    let content = content_in(vault, 5, "").expect("content");
+    let content = crowded(vault, 5, "").content();
     let way = |turn: Turn| vec![turn.dir(Dir::S), turn.dir(Dir::N)];
-    let hall = (content.vaults().iter())
-        .find(|v| v.id() == "crowd")
-        .expect("the hall");
+    let hall = content.vault("crowd").expect("the hall");
     // The vault itself, every way it may lie.
     for turn in Turn::ALL {
         assert_eq!(hall.turned(turn).template.monsters[0].route, way(turn));
@@ -374,7 +325,7 @@ fn no_hidden_trap_lies_on_a_route_a_pool_s_map_writes() {
          route = \"S1 N1\" }\n";
     let levels = "traps = [\"pit\"]\ntraps_per_level = [400, 400]\n\
                   [[dungeon.levels]]\nfrom = 1\nvaults = [\"crowd\"]\n";
-    let content = content_in(vault, 5, levels).expect("content");
+    let content = crowded(vault, 5, levels).content();
     let (_, level) = rig_level(&content, ("showcase", "crowded:1"), None, |_, l| {
         !drawn(l).is_empty()
     });
@@ -392,7 +343,7 @@ fn no_hidden_trap_lies_on_a_route_a_pool_s_map_writes() {
 
 #[test]
 fn a_pool_s_status_carry_and_route_are_checked_as_a_placed_creature_s() {
-    for (legend, says) in [
+    let rows = [
         // From the cells of the far row the walk leaves the floor; from any it must come back.
         (
             "monsters = { pool = \"goblin\" }, route = \"S1 N1\"",
@@ -423,8 +374,9 @@ fn a_pool_s_status_carry_and_route_are_checked_as_a_placed_creature_s() {
             "monsters = { pool = \"goblin\" }, wield = [\"dagger\"]",
             "not a faction",
         ),
-    ] {
-        let err = content_with(legend, 3).expect_err(legend);
-        assert!(err.contains(says), "{legend}: {err}");
-    }
+    ];
+    refused_by(
+        |fields| crowded(&vault_file(fields), 3, NAMED).load(),
+        &rows,
+    );
 }

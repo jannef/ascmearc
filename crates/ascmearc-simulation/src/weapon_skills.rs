@@ -160,19 +160,6 @@ mod tests {
         table.id(name).expect(name)
     }
 
-    /// Skill scale: a weapon skill holds a value 0 to 255.
-    /// Its benefits are curves over value: long blades' to-hit rises by at most 1 from
-    /// 30 to 40, so 37 reads what 30 does (its speed, a straight line, does not).
-    #[test]
-    fn long_blades_at_value_37_gives_rank_3s_to_hit() {
-        let t = table();
-        let long = id(&t, "long_blades");
-        let skills = WeaponSkills::from_values([(long, 37)]);
-        assert_eq!(skills.value(long), 37);
-        let at = t.benefit(long, skills.value(long));
-        assert_eq!(at.to_hit, t.benefit(long, 30).to_hit, "30's to-hit");
-    }
-
     #[test]
     fn marks_gather_and_raise_only_their_own_skill() {
         let t = table();

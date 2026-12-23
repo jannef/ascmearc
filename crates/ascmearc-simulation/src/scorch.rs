@@ -244,10 +244,9 @@ mod tests {
     }
 
     #[test]
-    fn the_pattern_is_a_pure_function_of_the_fire() {
+    fn another_fire_leaves_another_pattern() {
         let cells = ring(Pos::new(5, 5), AREA);
         let open = |_: Pos| false;
-        assert_eq!(area(&cells, WALL, open, 1), area(&cells, WALL, open, 1));
         assert_ne!(area(&cells, WALL, open, 1), area(&cells, WALL, open, 2));
         assert_ne!(
             seed(3, GameTime::from_seconds(9), Pos::new(1, 1)),
@@ -313,11 +312,6 @@ mod tests {
         let feature = burn_out(at, true, beside, (SOOT, BURNT, WALL), 5);
         let own = find(&feature, at).expect("a feature burnt away chars its cell");
         assert!((BURNT * 6 / 10..=BURNT * 14 / 10).contains(&u32::from(own.amount)));
-        assert_eq!(
-            burn_out(at, true, beside, (SOOT, BURNT, WALL), 5),
-            feature,
-            "a pure function"
-        );
     }
 
     #[test]

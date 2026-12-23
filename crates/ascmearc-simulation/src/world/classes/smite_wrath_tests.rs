@@ -1,12 +1,12 @@
 //! Holy wrath (`world/classes/smite.rs`;
 //! the paladin design P4).
 
-use super::class_active_tests::{at_normal_speed, reach, world};
-use crate::action::parse_actions;
+use super::class_active_tests::{at_normal_speed, hall, in_hall, reach};
 use crate::combat::{Blow, Strike};
 use crate::content::Trait;
-use crate::replay::Replay;
-use crate::test_support::{Noticed, Rolled, beside, builtin, draws, peek, rig_blow};
+use crate::test_support::{
+    Noticed, Rolled, beside, draws, peek, replays_and_saves, rig_blow, status,
+};
 use crate::world::*;
 
 const HIT: Blow = Blow {
@@ -55,7 +55,7 @@ fn wrath_die(w: &World, target: ActorId) -> i32 {
 
 #[test]
 fn holy_wrath_adds_its_die_to_a_hit_on_the_unholy() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     reach(&mut w, 40);
     let draugr = foe(&mut w, "draugr", 500);
     assert!(w.has_trait(draugr, Trait::Unholy));
@@ -65,7 +65,7 @@ fn holy_wrath_adds_its_die_to_a_hit_on_the_unholy() {
 
 /// A paladin of `level` beside a goblin (no unholy thing).
 fn at_a_goblin(level: u8) -> (World, ActorId) {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     reach(&mut w, level);
     let goblin = foe(&mut w, "goblin", 500);
     assert!(!w.has_trait(goblin, Trait::Unholy));
@@ -74,7 +74,7 @@ fn at_a_goblin(level: u8) -> (World, ActorId) {
 
 #[test]
 fn holy_wrath_adds_nothing_while_it_is_off() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     reach(&mut w, 40);
     let draugr = foe(&mut w, "draugr", 500);
     wrath(&mut w, false);
@@ -97,7 +97,7 @@ fn holy_wrath_draws_nothing_where_it_does_not_fall() {
 
 #[test]
 fn holy_wrath_asks_a_hit_and_is_resisted() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     reach(&mut w, 40);
     let player = w.state.player;
     let draugr = foe(&mut w, "draugr", 500);
@@ -122,7 +122,7 @@ fn holy_wrath_asks_a_hit_and_is_resisted() {
 
 #[test]
 fn a_blow_at_the_unholy_carries_it_through_resolve() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     reach(&mut w, 40);
     at_normal_speed(&mut w);
     let player = w.state.player;
@@ -143,28 +143,22 @@ fn a_blow_at_the_unholy_carries_it_through_resolve() {
 }
 
 #[test]
-fn a_replay_of_the_wrath_verifies() {
-    let content = builtin();
-    let spec: crate::character::CharacterSpec = "human,paladin".parse().expect("spec");
-    let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)
-        .expect("world");
-    let mut replay = Replay::new(&w);
-    let actions = "profess:mynster piety:2000 xp:90000000 levelup:auto use:holy_wrath use:smite:E move:E \
-         use:smite:E wait*3 use:holy_wrath";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert!(w.state.player().rare().talents.has("holy_wrath"));
-    Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
+fn the_wrath_replays_and_is_saved() {
+    let w = hall().character("human,paladin").kit().world();
+    let east = w.player_pos().step(Dir::E);
+    let actions = format!(
+        "profess:mynster piety:2000 xp:90000000 levelup:auto summon:draugr@{},{} use:holy_wrath \
+         use:smite:E move:E wait",
+        east.x, east.y
+    );
+    let (_, loaded) = replays_and_saves(w, &actions);
+    let wrath = status(&loaded, "holy_wrath");
+    assert!(loaded.state.player().effects.has(wrath));
 }
 
 #[test]
 fn holy_wrath_falls_only_for_the_good() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     reach(&mut w, 40);
     w.player_mut().rare_mut().faith = None;
     let draugr = foe(&mut w, "draugr", 5000);

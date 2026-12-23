@@ -2,18 +2,17 @@
 //! refused before its stamina is spent, the spend, and what it gives.
 
 use super::class_active_tests::{
-    active_cost, at_normal_speed, held_stamina, reach, set_stamina, stamina, suffers, world,
+    active_cost, at_normal_speed, hall, held_stamina, in_hall, reach, set_stamina, stamina, suffers,
 };
 use crate::ability::{Ability, Unavailable};
 use crate::action::{AttackKind, parse_actions};
-use crate::character::CharacterSpec;
 use crate::combat::Strike;
 use crate::content::ClassActive;
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
 use crate::rng::Rng;
 use crate::test_support::{
-    Noticed, Rolled, beside, blow_label, builtin, last, rig_each, run, scene, spoken, wear,
+    Noticed, Rolled, beside, blow_label, last, replays_and_saves, rig_each, run, scene, spoken,
+    texts, times_said_part, wear,
 };
 use crate::world::*;
 
@@ -26,7 +25,7 @@ fn own(w: &World, active: ClassActive) -> Option<Option<Unavailable>> {
 
 /// An ascetic with nothing in hand at `level`.
 fn ascetic(level: u8) -> World {
-    let mut w = world("ascetic");
+    let mut w = in_hall("ascetic");
     let content = w.content.clone();
     w.edit_player()
         .inventory
@@ -188,27 +187,6 @@ fn roundhouse_reaches_the_diagonals() {
     assert_eq!(kicked, [a, b]);
 }
 
-#[test]
-fn roundhouse_replays() {
-    let content = builtin();
-    let spec: CharacterSpec = "human,ascetic".parse().expect("a character");
-    let mut w =
-        World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
-    let mut replay = Replay::new(&w);
-    let text = "xp:200000 levelup:auto use:roundhouse wait use:roundhouse";
-    for action in parse_actions(text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert!(w.player_level() >= 18, "level {}", w.player_level());
-    assert_eq!(own(&w, ROUNDHOUSE), Some(None));
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-}
-
 // Step of the wind.
 
 const STEP: ClassActive = ClassActive::StepOfTheWind;
@@ -285,47 +263,9 @@ fn step_of_the_wind_takes_no_time_and_halves_the_next_action_once() {
     assert_eq!(quick * 2, slow, "the next action costs half");
 }
 
-#[test]
-fn step_of_the_wind_replays() {
-    let content = builtin();
-    let spec: CharacterSpec = "human,ascetic".parse().expect("a character");
-    let mut w =
-        World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
-    let mut replay = Replay::new(&w);
-    let text = "xp:20000 levelup:auto use:step_of_the_wind move:E use:step_of_the_wind wait";
-    for action in parse_actions(text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert!(w.player_level() >= 6, "level {}", w.player_level());
-    let max = (w.state.player()).resource_max(w.content(), stamina(&w), w.player_level());
-    assert!(held_stamina(&w) < Some(max), "stamina spent");
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-}
-
 // Stillness.
 
 const STILL: ClassActive = ClassActive::Stillness;
-
-/// The statuses Stillness ends, in its data's order.
-const STILLED: [&str; 12] = [
-    "held",
-    "engulfed",
-    "swallowed",
-    "latched",
-    "pinned",
-    "staggered",
-    "stunned",
-    "transfixed",
-    "frightened",
-    "drowsy",
-    "webbed",
-    "stiffening",
-];
 
 /// Everything said since `from` messages were in the log.
 fn said_since(w: &World, from: usize) -> Vec<String> {
@@ -335,24 +275,11 @@ fn said_since(w: &World, from: usize) -> Vec<String> {
 }
 
 #[test]
-fn stillness_comes_with_still_mind_at_level_twenty_five() {
-    let w = ascetic(24);
-    assert_eq!(own(&w, STILL), None, "not before level 25");
+fn stillness_waits_for_something_to_end() {
     let mut w = ascetic(25);
-    let rows = dump::layer_rows(&w, Layer::Talents);
-    assert!(rows.iter().any(|r| r == "Still mind (class)"), "{rows:?}");
-    let row = (w.perception().abilities().into_iter())
-        .find(|a| a.ability == Ability::Class(STILL))
-        .expect("in the menu");
-    assert_eq!(row.ability.name(w.content()), "Stillness");
-    assert_eq!(row.unavailable, Some(Unavailable::Still), "nothing to end");
+    assert_eq!(own(&w, STILL), Some(Some(Unavailable::Still)));
     run(&mut w, "afflict:stunned");
-    assert_eq!(own(&w, STILL), Some(None), "ready with a stun to end");
-    let mods = w.state.player().talent_mods(w.content());
-    let ends: Vec<&str> = (mods.martial.stillness.as_ref().expect("stillness").iter())
-        .map(|&s| w.content().status(s).id.as_str())
-        .collect();
-    assert_eq!(ends, STILLED);
+    assert_eq!(own(&w, STILL), Some(None));
 }
 
 #[test]
@@ -431,27 +358,29 @@ fn stillness_names_only_statuses_the_content_has() {
     assert!(err.contains("unknown status `befuddled`"), "{err}");
 }
 
+/// The three tricks in one run, each used.
 #[test]
-fn stillness_replays() {
-    let content = builtin();
-    let spec: CharacterSpec = "human,ascetic".parse().expect("a character");
-    let mut w =
-        World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
-    let mut replay = Replay::new(&w);
-    let text = "xp:3000000 levelup:auto afflict:held afflict:stunned use:stillness move:E \
-                use:stillness wait";
-    for action in parse_actions(text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert!(w.player_level() >= 25, "level {}", w.player_level());
-    let player = w.state.player;
-    assert!(!suffers(&w, player, "held") && !suffers(&w, player, "stunned"));
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+fn the_tricks_replay_and_are_saved() {
+    let w = hall().character("human,ascetic").kit().world();
+    let east = w.player_pos().step(Dir::E);
+    let actions = format!(
+        "remove:main_hand xp:3000000 levelup:auto summon:kobold@{},{} use:roundhouse \
+         afflict:stunned use:stillness wait*20 use:step_of_the_wind",
+        east.x, east.y
+    );
+    let (w, loaded) = replays_and_saves(w, &actions);
+    assert_eq!(
+        times_said_part(&w, "You still your mind."),
+        1,
+        "{:?}",
+        texts(&w)
+    );
+    assert!(
+        texts(&w).iter().any(|m| m.contains("kick")),
+        "{:?}",
+        texts(&w)
+    );
+    assert!(suffers(&loaded, loaded.state.player, "light_footed"));
 }
 
 // Diamond soul's catch.
@@ -737,44 +666,18 @@ fn a_traps_arrow_that_misses_is_not_caught() {
     assert_eq!(plucked(&w), 0);
 }
 
-/// The cell south of the trap hall's known arrow trap in the proving row
-/// (`showcase/levels/trap_hall.toml`'s `a`, at (16, 2)).
-const BELOW_IT: Pos = Pos::new(16, 3);
-
-/// A bare-handed ascetic past level 40 in the trap hall, from run seed `seed`, put below the
-/// proving row's arrow trap and stepping on and off it: the world and its replay.
-fn catch_run(seed: u64) -> (World, Replay) {
-    let spec: CharacterSpec = "human,ascetic".parse().expect("a character");
-    let mut w =
-        World::start_run(builtin(), "traps", Some(seed), Some(&spec), None, true).expect("world");
-    let mut replay = Replay::new(&w);
-    let text = format!(
-        "remove:main_hand xp:5000000 levelup:auto goto:{},{} {}",
-        BELOW_IT.x,
-        BELOW_IT.y,
-        "move:N move:S ".repeat(3)
-    );
-    for action in parse_actions(&text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    (w, replay)
-}
-
+/// Stepping on and off an arrow trap that all but never misses.
 #[test]
-fn the_catch_replays() {
-    // The run's seed the first (from 0) under which an arrow is caught on the way, so the replay
-    // starts from the same seed.
-    let caught = |w: &World| {
-        (w.messages().iter()).any(|m| m.display() == "You pluck the arrow from the air.")
-    };
-    let seed = (0..200)
-        .find(|&s| caught(&catch_run(s).0))
-        .expect("a seed whose arrow is caught");
-    let (w, replay) = catch_run(seed);
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+fn the_catch_replays_and_is_saved() {
+    let arrow = "damage_type = \"piercing\"\nto_hit = 3\nnoise = { sound = \"bowstring\"";
+    let w = scene("#####\n#@^.#\n#####")
+        .legend('^', "trap = \"arrow\", known = true")
+        .edit("traps", arrow, &arrow.replace("= 3", "= 200"))
+        .character("human,ascetic")
+        .kit()
+        .world();
+    let actions = "remove:main_hand xp:5000000 levelup:auto move:E move:W move:E move:W move:E";
+    let (w, _) = replays_and_saves(w, actions);
+    let caught = times_said_part(&w, "You pluck the arrow from the air.");
+    assert!(caught > 0, "{:?}", texts(&w));
 }

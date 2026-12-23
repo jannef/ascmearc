@@ -5,16 +5,13 @@
 //! songs themselves are `song_tests.rs`'s), and Virtuoso's song costs nothing.
 
 use super::class_active_tests::{
-    active_cost, at_normal_speed, held_stamina, reach, set_stamina, stamina, suffers, world,
+    active_cost, at_normal_speed, hall, held_stamina, in_hall, reach, set_stamina, stamina, suffers,
 };
 use crate::ability::{Ability, Unavailable};
-use crate::action::parse_actions;
-use crate::character::CharacterSpec;
 use crate::content::{Build, ClassActive, ResourceCost, ResourceId};
 use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
-use crate::replay::Replay;
-use crate::test_support::{Noticed, beside, builtin, held, last, run};
+use crate::test_support::{Noticed, beside, held, last, replays_and_saves, run, texts};
 use crate::world::*;
 
 fn resource(w: &World, id: &str) -> ResourceId {
@@ -33,17 +30,15 @@ fn own(w: &World, ability: Ability) -> Option<Option<Unavailable>> {
         .map(|a| a.unavailable)
 }
 
-/// A human of `class` as a run starts them in the showcase (seed 7), with their kit and the
-/// creation picks of chance.
+/// A human of `class` as a run starts them in the hall, with their kit and the creation picks of
+/// chance.
 fn fresh(class: &str) -> World {
-    let content = builtin();
-    let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
-    World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world")
+    hall().character(&format!("human,{class}")).kit().world()
 }
 
 /// An ascetic with nothing in hand at `level`.
 fn ascetic(level: u8) -> World {
-    let mut w = world("ascetic");
+    let mut w = in_hall("ascetic");
     let content = w.content.clone();
     w.edit_player()
         .inventory
@@ -163,38 +158,55 @@ fn quivering_palm_spends_its_stamina() {
     assert_eq!(held_stamina(&w), Some(0));
 }
 
-#[test]
-fn inspire_spends_inspiration() {
-    // Music from the class: Inspire, and its pool, empty, from level 1.
+/// The song Inspire as an ability.
+fn inspire(w: &World) -> Ability {
+    Ability::Song(w.content().songs().id("inspire").expect("Inspire"))
+}
+
+/// A new bard holding `points` of inspiration and `mana`.
+fn bard(points: u16, mana: i32) -> World {
     let mut w = fresh("bard");
-    assert_eq!(
-        held(&w, "inspiration"),
-        Some(0),
-        "Inspire: Inspiration, empty"
-    );
-    let inspire = Ability::Song(w.content().songs().id("inspire").expect("Inspire"));
-    // A kill of the bard's own builds a point.
+    set(&mut w, "inspiration", points);
+    w.player_mut().mana = mana;
+    w
+}
+
+/// Music from the class: Inspire and its pool, from level 1.
+#[test]
+fn a_bards_kill_builds_inspiration_from_nothing() {
+    let mut w = fresh("bard");
+    assert_eq!(held(&w, "inspiration"), Some(0));
     let player = w.state.player;
     w.gain_resource(player, Build::Kill);
     assert_eq!(held(&w, "inspiration"), Some(1));
-    // Holding three, those are spent and the mana is left alone, even with none.
-    set(&mut w, "inspiration", 3);
-    w.player_mut().mana = 0;
-    assert_eq!(own(&w, inspire), Some(None));
+}
+
+#[test]
+fn inspire_spends_inspiration_and_no_mana() {
+    let mut w = bard(3, 5);
+    assert_eq!(own(&w, inspire(&w)), Some(None));
     let turn = w.state.turn;
     run(&mut w, "sing:inspire");
     assert!(w.state.turn > turn, "a chat's time");
     assert_eq!(
         (held(&w, "inspiration"), w.state.player().mana),
-        (Some(0), 0)
+        (Some(0), 5)
     );
     assert!(suffers(&w, w.state.player, "inspired"));
-    // Two inspiration and plenty of mana: no song (one cost, no fallback).
-    set(&mut w, "inspiration", 2);
-    w.player_mut().mana = 20;
+}
+
+/// One cost, no fallback.
+#[test]
+fn inspire_short_of_inspiration_is_refused_whatever_the_mana() {
+    let w = bard(2, 20);
     let short = Unavailable::Short(resource(&w, "inspiration"));
-    assert_eq!(own(&w, inspire), Some(Some(short)));
-    // Virtuoso: a greater song for nothing, the inspiration kept.
+    assert_eq!(own(&w, inspire(&w)), Some(Some(short)));
+}
+
+/// At 60: a greater song, the inspiration kept.
+#[test]
+fn a_virtuosos_inspire_costs_nothing() {
+    let mut w = fresh("bard");
     reach(&mut w, 60);
     set(&mut w, "inspiration", 5);
     w.player_mut().mana = 0;
@@ -203,36 +215,25 @@ fn inspire_spends_inspiration() {
     assert_eq!(held(&w, "inspiration"), Some(5));
 }
 
-/// A run of `class` that takes `text`, and whether its replay verifies to the same state.
-fn replays(class: &str, text: &str) -> bool {
-    let mut w = fresh(class);
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    verified.state_hash() == w.state_hash()
-}
-
+/// The kit's gloves or staff put away first: the palm asks a free hand.
 #[test]
-fn quivering_palm_replays() {
-    // A kobold east of the ascetic to strike, and the palm's stamina spent on it.
-    let east = fresh("ascetic").player_pos().step(Dir::E);
-    let text = format!(
-        "xp:3000000 levelup:auto summon:kobold@{},{} use:quivering_palm:E wait",
+fn quivering_palm_replays_and_is_saved() {
+    let w = fresh("ascetic");
+    let east = w.player_pos().step(Dir::E);
+    let beside_it = format!(
+        "remove:main_hand xp:3000000 levelup:auto summon:kobold@{},{}",
         east.x, east.y
     );
-    assert!(replays("ascetic", &text));
+    let mut before = w.clone();
+    run(&mut before, &beside_it);
+    let (w, _) = replays_and_saves(w, &format!("{beside_it} use:quivering_palm:E"));
+    assert!(held_stamina(&w) < held_stamina(&before), "{:?}", texts(&w));
+    assert!(w.state.turn > before.state.turn, "{:?}", texts(&w));
 }
 
 #[test]
-fn inspiration_replays() {
-    assert!(replays(
-        "bard",
-        "xp:3000000 levelup:auto sing:inspire wait sing:inspire"
-    ));
+fn inspire_replays_and_is_saved() {
+    let actions = "xp:3000000 levelup:auto sing:inspire wait sing:inspire";
+    let (_, loaded) = replays_and_saves(fresh("bard"), actions);
+    assert!(suffers(&loaded, loaded.state.player, "inspired_greatly"));
 }

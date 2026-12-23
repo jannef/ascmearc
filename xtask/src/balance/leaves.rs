@@ -8,7 +8,8 @@
 
 use super::{Probe, Unit};
 use ascmearc_simulation::content::Content;
-use ascmearc_simulation::leaves::{PROTOTYPES, Phase, year};
+use ascmearc_simulation::geom::Pos;
+use ascmearc_simulation::leaves::{PROTOTYPES, Phase, prototype, salt, year};
 use ascmearc_simulation::time::{DAY, GameTime, YEAR};
 use std::sync::Arc;
 
@@ -37,6 +38,11 @@ pub(super) fn probes() -> Vec<Probe> {
             unit: Unit::Value,
             sample: Box::new(|c, seed| day(c, seed, Phase::Bare, &[PROTOTYPES - 1])),
         }))
+        .chain(std::iter::once(Probe {
+            id: "leaves_least_prototype".into(),
+            unit: Unit::Percent,
+            sample: Box::new(|_, seed| least(seed)),
+        }))
         .collect()
 }
 
@@ -52,4 +58,15 @@ fn day(content: &Arc<Content>, seed: u64, phase: Phase, protos: &[usize]) -> Opt
         sum += ((at.seconds() % YEAR) / DAY) as f64;
     }
     Some(sum / protos.len() as f64)
+}
+
+/// The share of the plants on a square of the world, 100 cells a side, that the prototype with
+/// the fewest of them has in the run with `seed` (all even: a tenth).
+fn least(seed: u64) -> Option<f64> {
+    let salt = salt(seed);
+    let mut counts = [0u32; PROTOTYPES];
+    for i in 0..10_000 {
+        counts[prototype(Pos::new(i % 100, i / 100), salt)] += 1;
+    }
+    counts.into_iter().min().map(|n| f64::from(n) / 10_000.0)
 }

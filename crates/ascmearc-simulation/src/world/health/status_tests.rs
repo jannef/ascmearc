@@ -2,13 +2,15 @@
 //! bites poison, effects tick and ease by game time however it is cut up, slow healing, lower
 //! stats, kill, and are said, saved, and replayed.
 
-use crate::action::{AttackKind, parse_actions};
+use crate::action::AttackKind;
 use crate::combat::{Blow, Strike};
 use crate::content::StatusId;
-use crate::replay::Replay;
 use crate::stats::Stat;
 use crate::status::Effect;
-use crate::test_support::{Scene, draws, run, said as messages, scene, status, times_said_part};
+use crate::test_support::{
+    Scene, draws, replays_and_saves, run, said as messages, scene, severity, status,
+    times_said_part,
+};
 use crate::world::*;
 
 // The kobolds fight the vermin too.
@@ -734,52 +736,35 @@ fn the_player_knows_their_own_statuses_but_sees_only_some_on_others() {
 }
 
 #[test]
-fn status_effects_are_saved_and_in_the_state_hash() {
+fn a_status_is_in_the_state_hash() {
     let mut w = world_on("#####\n#@r.#\n#####\n", "hp = 1000");
-    let (player, rat) = (w.player_id(), ActorId(1));
     let plain = w.state_hash();
-    afflict(&mut w, rat, "bleeding", 2, Some(player));
-    afflict(&mut w, player, "poisoned", 6, None);
+    afflict(&mut w, ActorId(1), "bleeding", 2, None);
     assert_ne!(w.state_hash(), plain);
-    run(&mut w, "wait*3");
-    let bytes = crate::save::encode(&w);
-    let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    run(&mut w, "wait*20");
-    run(&mut loaded, "wait*20");
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    // A save whose effects this content cannot have is refused.
-    let mut state = w.state().clone();
-    let me = state.actors.get_mut(&player).expect("player");
-    let effects = &mut me.inputs_unmade().effects;
-    *effects = Default::default();
-    effects.add(StatusId(0), w.content().status(StatusId(0)), 1, None);
+}
+
+/// A status this content does not have.
+#[test]
+fn a_save_with_an_unknown_status_is_refused() {
+    let mut w = world_on("###\n#@#\n###\n", "hp = 1000");
     let unknown = u16::try_from(w.content().status_defs().len()).expect("a status id");
-    effects
-        .iter_mut()
-        .for_each(|e| e.status = StatusId(unknown));
-    assert!(matches!(
-        World::from_state(w.content().clone(), state),
-        Err(WorldError::InconsistentState(_))
-    ));
+    let known = w.content().status(StatusId(0)).clone();
+    let effects = &mut w.player_mut().inputs_unmade().effects;
+    effects.add(StatusId(0), &known, 1, None);
+    (effects.iter_mut()).for_each(|e| e.status = StatusId(unknown));
+    let refused = World::from_state(w.content().clone(), w.state().clone());
+    assert!(matches!(refused, Err(WorldError::InconsistentState(_))));
 }
 
 #[test]
-fn wounds_and_poison_replay() {
+fn wounds_and_poison_replay_and_are_saved() {
     let map = "#######\n#@k.n.#\n#..b..#\n#######\n";
-    let mut w = world_on(map, "hp = 1000");
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
     let actions = "afflict:poisoned*4 afflict:bleeding*2 wait*5";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
+    let (_, loaded) = replays_and_saves(world_on(map, "hp = 1000"), actions);
+    let player = loaded.player_id();
+    for id in ["poisoned", "bleeding"] {
+        assert!(severity(&loaded, player, id).is_some(), "{id}: the premise");
     }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
 }
 
 /// The player alone, suffering each of `statuses` (id, severity) in turn, after `seconds`.

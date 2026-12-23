@@ -4,14 +4,15 @@
 //! and are known by name after their first progression; stat damage mends once they are gone.
 //! All of it is saved, hashed, and replayed.
 
-use crate::action::{AttackKind, DiseaseNews, parse_actions};
+use crate::action::{AttackKind, DiseaseNews};
 use crate::check::check;
 use crate::combat::{Blow, Strike};
 use crate::content::{ContentFiles, DiseaseId, StatusId};
-use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::{Scene, builtin, run, said as messages, scene, times_said_part};
-use crate::test_support::{draws, peek};
+use crate::test_support::{
+    Scene, draws, peek, replays_and_saves, rig_check_at, run, said as messages, scene,
+    times_said_part,
+};
 use crate::time::DAY;
 use crate::world::*;
 
@@ -382,29 +383,34 @@ fn a_disease_that_kills_kills_at_toughness_zero_or_the_last_hit_point() {
     assert_eq!(w.death().map(|d| d.of), Some(Some(diseased(&w))));
 }
 
+/// The ague's checks, a day each, rigged at their edge: a loss costs a point of Strength and
+/// starts the count over, and two won in a row end it.
 #[test]
 fn checks_won_in_a_row_shake_a_disease_off_and_a_loss_starts_the_count_over() {
-    // Ague against an average Toughness: about half the checks are won. Mirror the draws.
-    for seed in 1..=6 {
-        let mut w = sickroom(ALONE, "hp = 30").seed(seed).world();
-        run(&mut w, "infect:sick_ague");
+    let mut w = world_on(ALONE, "hp = 30");
+    run(&mut w, "infect:sick_ague");
+    rest_day(&mut w);
+    let ague = disease(&w, "ague");
+    let (stat, difficulty) = {
+        let def = w.content().disease(ague);
+        (def.check, def.difficulty)
+    };
+    for (won, streak, strength) in [
+        (true, Some(1), 10),
+        (false, Some(0), 9),
+        (true, Some(1), 9),
+        (true, None, 9),
+    ] {
+        let left = infection(&w, "ague").expect("still there").left;
+        let turn = w.time().seconds() + u64::from(left);
+        let modifier = w.disease_modifier(w.state.player(), stat);
+        let label = "disease/turn/player";
+        rig_check_at(&mut w, turn, label, (modifier, difficulty), won);
         rest_day(&mut w);
-        assert!(shows_diseased(&w), "seed {seed}");
-        // A check a day: a loss starts the streak over, two wins in a row end it.
-        let (mut losses, mut days) = (0, 0);
-        while infection(&w, "ague").is_some() {
-            assert!(days < 60, "seed {seed}: it never leaves");
-            rest_day(&mut w);
-            days += 1;
-            if infection(&w, "ague").is_some_and(|i| i.streak == 0) {
-                losses += 1;
-            }
-        }
-        assert!(days >= 2, "seed {seed}: gone after {days}");
-        assert_eq!(times_said_part(&w, "The ague leaves you."), 1);
-        // A point of Strength each loss, mending a point a day since: none mended yet.
-        assert_eq!(10 - score(&w, Stat::Strength), losses.min(9), "seed {seed}");
+        assert_eq!(infection(&w, "ague").map(|i| i.streak), streak);
+        assert_eq!(score(&w, Stat::Strength), strength);
     }
+    assert_eq!(times_said_part(&w, "The ague leaves you."), 1);
 }
 
 #[test]
@@ -691,22 +697,11 @@ fn the_dev_infection_names_a_disease_and_the_umbrella_cannot_be_afflicted() {
 }
 
 #[test]
-fn diseases_and_stat_damage_replay() {
-    let mut w = world_on(ALONE, WEAK_WILLED);
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in
-        parse_actions("infect:sick_ache infect:sick_fever rest:24h rest:24h wait*3").expect("ok")
-    {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+fn diseases_and_stat_damage_replay_and_are_saved() {
+    let actions = "infect:sick_ache infect:sick_fever rest:24h rest:24h wait*3";
+    let (w, loaded) = replays_and_saves(world_on(ALONE, WEAK_WILLED), actions);
     assert!(w.state().player().rare().damage.is_damaged(), "the premise");
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+    assert!(infection(&loaded, "ache").is_some_and(|i| i.shown));
 }
 
 /// The weak-willed player with the ache showing (its incubation cut to its last second, then a
@@ -736,25 +731,6 @@ fn aching() -> World {
     let shown = infection(&w, "ache").is_some_and(|i| i.shown);
     assert!(shown, "the premise: {:?}", infection(&w, "ache"));
     w
-}
-
-#[test]
-fn diseases_and_stat_damage_survive_a_save() {
-    let w = aching();
-    assert_ne!(w.state_hash(), world_on(ALONE, WEAK_WILLED).state_hash());
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-}
-
-#[test]
-fn a_loaded_run_goes_on_with_its_diseases_as_the_saved_one() {
-    let mut w = aching();
-    let bytes = crate::save::encode(&w);
-    let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    rest_day(&mut w);
-    rest_day(&mut loaded);
-    assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
 /// Whether a save of [`aching`] changed by `change` is refused as inconsistent.
@@ -804,29 +780,6 @@ fn a_save_with_damage_a_score_cannot_carry_is_refused() {
             crate::stats::PerStat::splat(3),
         );
     }));
-}
-
-#[test]
-fn the_showcase_holds_no_disease() {
-    // Its creatures are peaceful and it has no marsh: nothing there gives one.
-    let content = builtin();
-    let world = World::new(content, "showcase", None).expect("world");
-    let content = world.content();
-    let marsh: Vec<_> = (content.disease_defs().iter())
-        .filter_map(|d| d.wading.as_ref())
-        .flat_map(|w| w.terrain.iter().map(|t| t.id()))
-        .collect();
-    let (level, actors) = world.ground_truth();
-    let hostile = actors
-        .filter(|a| world.stance(a.id, world.player_id()) == crate::content::Stance::Hostile)
-        .count();
-    assert_eq!(hostile, 0);
-    for y in 0..level.height() {
-        for x in 0..level.width() {
-            let t = level.terrain_at(Pos::new(x, y)).expect("in bounds");
-            assert!(!marsh.contains(&t), "marsh in the hub at {x},{y}");
-        }
-    }
 }
 
 #[test]

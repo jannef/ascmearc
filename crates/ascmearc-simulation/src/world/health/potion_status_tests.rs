@@ -3,9 +3,12 @@
 //! Cauldron-wise; the content checks of `vision` and `resist` on statuses; the helpful draughts
 //! of kind `status` (the potions wave 2 design §4.1) and their checks.
 
-use crate::content::Trait;
+use super::potion_tests::{drink_loads, drinks_refused};
+use crate::content::{Draught, Trait};
 use crate::stats::Stat;
-use crate::test_support::{Scene, run, said, scene, severity};
+use crate::test_support::{
+    Scene, gives, last_text, replays_and_saves, run, said, scene, severity, status,
+};
 use crate::world::*;
 
 /// A dark hall (no light at all), the player at `@` carrying `pack`.
@@ -67,20 +70,16 @@ fn a_greater_boost_raises_twice_as_much_and_eases_to_a_common_one() {
 
 #[test]
 fn boosts_keep_the_stronger_dose() {
-    let mut w = world("[\"greater_potion_of_grace\", \"potion_of_grace\"]");
+    // A greater one, then a second as strong and a weaker: highest, never added.
+    let mut w = world("[\"greater_potion_of_grace*2\", \"potion_of_grace\"]");
     let before = score(&w, Stat::Dexterity);
     run(&mut w, "eat:a");
-    run(&mut w, "eat:a");
-    assert_eq!(
-        severity(&w, w.state.player, "nimble"),
-        Some(2),
-        "highest, never added"
-    );
-    assert_eq!(score(&w, Stat::Dexterity), before + 4);
-    assert_eq!(
-        said(&w).last().map(String::as_str),
-        Some("Nothing more comes of it.")
-    );
+    for _ in 0..2 {
+        run(&mut w, "eat:a");
+        assert_eq!(severity(&w, w.state.player, "nimble"), Some(2));
+        assert_eq!(score(&w, Stat::Dexterity), before + 4);
+        assert_eq!(last_text(&w), "Nothing more comes of it.");
+    }
     // A common one first, then a greater: it grows, and the line is said again.
     let mut w = world("[\"potion_of_grace\", \"greater_potion_of_grace\"]");
     run(&mut w, "eat:a eat:a");
@@ -171,18 +170,29 @@ fn lasting_draughts_makes_boosts_and_visions_last_half_again() {
     assert_eq!(severity(&w, w.state.player, "cat_eyed"), None);
 }
 
+/// Lasting draughts lets a boost go on past its status's own pace: a save holds it all the same.
 #[test]
-fn the_save_holds_a_lengthened_easing() {
-    let mut w = world("[\"potion_of_vigour\"]");
-    w.player_takes("lasting_draughts", None);
-    run(&mut w, "eat:a");
-    pass(&mut w, 12);
-    let status = w.content.status_id("hale").expect("hale");
-    let wear = w.state.player().effects.get(status).expect("hale").wear;
-    assert!(wear >= 600, "past the status's own pace: {wear}");
-    let content = w.content.clone();
-    let talents = w.state.player().talent_mods(&content);
-    assert!(w.state.player().effects.is_valid_for(&content, talents));
+fn a_lengthened_easing_replays_and_is_saved() {
+    // A merchant has it from the start, in place of Haggler.
+    let (haggler, lasting) = ("talent = \"haggler\"", "talent = \"lasting_draughts\"");
+    let w = hall("[\"potion_of_vigour\"]")
+        .edit("classes", haggler, lasting)
+        .character("human,merchant")
+        .world();
+    let (_, loaded) = replays_and_saves(w, "eat:a wait*120");
+    let status = status(&loaded, "hale");
+    let wear = loaded
+        .state
+        .player()
+        .effects
+        .get(status)
+        .expect("hale")
+        .wear;
+    let own = loaded.content.status(status).eases;
+    assert!(
+        Some(wear) >= own,
+        "past the status's own pace {own:?}: {wear}"
+    );
 }
 
 #[test]
@@ -202,94 +212,97 @@ fn potions_of_every_new_kind_describe_themselves_in_words() {
     assert!(text(&w, 2).contains("Wards you against electricity for a while"));
 }
 
+/// Which status suits which kind is the author's, and a severity past the max is the max.
 #[test]
-fn drinks_take_their_kinds_fields_and_any_status() {
-    let potion = |drink: &str| {
-        format!(
-            "[[object]]\nid = \"odd\"\nname = \"odd potion\"\nplural = \"odd potions\"\n\
-             glyph = \"!\"\nfg = \"#d89a30\"\nclass = \"potions\"\nmaterials = [\"glass\"]\n\
-             weight = 250\nvalue = 1\nstackable = true\n[object.drink]\ncolour = \"orange\"\n\
-             {drink}\n"
-        )
-    };
-    // Which status suits which kind is the author's, and a severity past the max is the max.
-    for drink in [
-        "kind = \"boost\"\nstatus = \"poisoned\"\nseverity = 1",
-        "kind = \"vision\"\nstatus = \"fortified\"",
-        "kind = \"resistance\"\nstatus = \"owl_eyed\"",
-        "kind = \"boost\"\nstatus = \"fortified\"\nseverity = 3",
-    ] {
-        let text = potion(drink);
-        assert!(
-            hall("[]")
-                .file("data/objects/odd.toml", &text)
-                .load()
-                .map_err(|e| e.to_string())
-                .is_ok(),
-            "{drink}"
-        );
-    }
-    // Fields of other kinds.
-    for drink in [
-        "kind = \"haste\"\nseverity = 1\nstatus = \"hasted\"",
-        "kind = \"vision\"\nstatus = \"owl_eyed\"\ndice = \"1d4\"",
-    ] {
-        let text = potion(drink);
-        let err = hall("[]")
-            .file("data/objects/odd.toml", &text)
-            .load()
-            .map_err(|e| e.to_string());
-        assert!(err.is_err(), "{drink}");
-    }
-    let fine = potion("kind = \"boost\"\nstatus = \"fortified\"\nseverity = 2");
-    assert!(
-        hall("[]")
-            .file("data/objects/odd.toml", &fine)
-            .load()
-            .map_err(|e| e.to_string())
-            .is_ok()
-    );
+fn a_drink_may_lend_any_status() {
+    drink_loads("kind = \"boost\"\nstatus = \"poisoned\"\nseverity = 1");
+    drink_loads("kind = \"vision\"\nstatus = \"fortified\"");
+    drink_loads("kind = \"resistance\"\nstatus = \"owl_eyed\"");
+    drink_loads("kind = \"boost\"\nstatus = \"fortified\"\nseverity = 3");
+    // One that eases by actions too.
+    drink_loads("kind = \"status\"\nstatus = \"staggered\"\nseverity = 1");
+}
+
+#[test]
+fn a_drink_that_lends_a_status_takes_its_kinds_fields_alone() {
+    let barkskin = "kind = \"status\"\nstatus = \"barkskin\"";
+    drinks_refused(&[
+        (
+            "kind = \"haste\"\nseverity = 1\nstatus = \"hasted\"",
+            "a haste has no `status`",
+        ),
+        (
+            "kind = \"vision\"\nstatus = \"owl_eyed\"\ndice = \"1d4\"",
+            "a vision has no `dice`",
+        ),
+        (barkskin, "a status needs `severity`"),
+        (
+            &format!("{barkskin}\nseverity = 1\ndice = \"1d4\""),
+            "a status has no `dice`",
+        ),
+        (
+            "kind = \"status\"\nseverity = 1",
+            "a status names its `status`",
+        ),
+    ]);
 }
 
 // The helpful draughts (kind `status`; the potions wave 2 design §4.1): any status that ends,
 // lent through the same path as the boosts.
 
-/// Each draught, its status and degrees, the stat it marks, and the minutes it lasts.
-const HELPFUL: [(&str, &str, u16, Stat, u64); 6] = [
-    ("potion_of_barkskin", "barkskin", 2, Stat::Toughness, 2),
-    ("potion_of_glamour", "glamoured", 2, Stat::Presence, 2),
-    ("potion_of_renewal", "renewing", 2, Stat::Toughness, 4),
-    ("potion_of_the_quick", "quick_sensed", 3, Stat::Willpower, 3),
-    ("potion_of_the_unseen", "invisible", 1, Stat::Dexterity, 2),
-    ("potion_of_sea_legs", "water_borne", 3, Stat::Dexterity, 6),
-];
-
 #[test]
-fn each_helpful_draught_lends_its_status_marks_and_wears_off() {
-    for (potion, status, degrees, stat, minutes) in HELPFUL {
-        let mut w = world(&format!("[\"{potion}\"]"));
+fn each_helpful_draught_lends_its_status_and_gives_its_marks() {
+    let content = hall("[]").content();
+    let mut lent = 0;
+    for def in content.object_defs() {
+        let Some(drink) = &def.drink else { continue };
+        let Draught::Status {
+            status,
+            severity: degrees,
+        } = drink.does
+        else {
+            continue;
+        };
+        let mut w = world("[]");
+        gives(&mut w, &def.id, 1);
         run(&mut w, "eat:a");
+        let status = content.status(status);
         assert_eq!(
-            severity(&w, w.state.player, status),
+            severity(&w, w.state.player, &status.id),
             Some(degrees),
-            "{potion}"
+            "{}",
+            def.id
         );
-        assert_eq!(w.state.player().rare().stat_marks[stat], 15, "{potion}");
-        let id = w.content.status_id(status).expect("status");
-        let start = w.content.status(id).start.clone().expect("a start line");
-        assert!(said(&w).contains(&start), "{potion}: {:?}", said(&w));
-        pass(&mut w, minutes - 1);
-        assert!(
-            severity(&w, w.state.player, status).is_some(),
-            "{potion}: still on"
-        );
-        pass(&mut w, 2);
-        assert_eq!(
-            severity(&w, w.state.player, status),
-            None,
-            "{potion}: worn off"
-        );
+        for &(stat, count) in &drink.marks {
+            let marks = w.state.player().rare().stat_marks[stat];
+            assert_eq!(marks, i32::from(count), "{}", def.id);
+        }
+        let start = status.start.clone().expect("a start line");
+        assert!(said(&w).contains(&start), "{}: {:?}", def.id, said(&w));
+        lent += 1;
     }
+    assert!(lent > 0);
+}
+
+/// The potion of barkskin's status eases a degree a minute.
+#[test]
+fn a_helpful_draught_wears_off() {
+    let mut w = world("[\"potion_of_barkskin\"]");
+    run(&mut w, "eat:a");
+    let degrees = severity(&w, w.state.player, "barkskin").expect("lent");
+    let eases = w
+        .content
+        .status(status(&w, "barkskin"))
+        .eases
+        .expect("it eases");
+    let lasts = u64::from(eases) * u64::from(degrees) / 60;
+    pass(&mut w, lasts - 1);
+    assert!(
+        severity(&w, w.state.player, "barkskin").is_some(),
+        "still on"
+    );
+    pass(&mut w, 1);
+    assert_eq!(severity(&w, w.state.player, "barkskin"), None, "worn off");
 }
 
 #[test]
@@ -303,74 +316,26 @@ fn the_unseen_and_sea_legs_do_what_their_statuses_do() {
 }
 
 #[test]
-fn a_second_draught_at_the_same_strength_adds_nothing() {
-    let mut w = world("[\"potion_of_barkskin*2\"]");
-    run(&mut w, "eat:a eat:a");
-    assert_eq!(severity(&w, w.state.player, "barkskin"), Some(2));
-    assert!(said(&w).iter().any(|m| m == "Nothing more comes of it."));
-}
-
-#[test]
 fn helpful_draughts_describe_themselves_in_words() {
-    let pack: Vec<String> = HELPFUL.iter().map(|h| format!("\"{}\"", h.0)).collect();
-    let mut w = world(&format!("[{}]", pack.join(", ")));
-    run(&mut w, "identify");
-    let text = |w: &World, i: usize| {
-        let stack = &w.state.player().inventory[i];
-        crate::magic::describe::appraised(stack, w.lore(), Default::default())
-            .iter()
-            .map(|l| l.english(w.content()))
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
-    let words = [
-        "Makes you harder to hit for a while",
-        "Makes you harder to hit for a while",
-        "Closes your wounds quicker for a while",
-        "Lets you feel the living about you for a while",
-        "Hides you from sight for a while",
-        "Lets you walk on water for a while",
-    ];
-    for (i, words) in words.into_iter().enumerate() {
-        assert!(
-            text(&w, i).contains(words),
-            "{}: {}",
-            HELPFUL[i].0,
-            text(&w, i)
-        );
-    }
-}
-
-#[test]
-fn a_status_draught_is_well_formed() {
-    let potion = |drink: &str| {
-        format!(
-            "[[object]]\nid = \"odd\"\nname = \"odd potion\"\nplural = \"odd potions\"\n\
-             glyph = \"!\"\nfg = \"#b07838\"\nclass = \"potions\"\nmaterials = [\"glass\"]\n\
-             weight = 250\nvalue = 1\nstackable = true\n[object.drink]\ncolour = \"bronze\"\n\
-             {drink}\n"
-        )
-    };
-    for drink in [
-        // No severity, another kind's field, no status.
-        "kind = \"status\"\nstatus = \"barkskin\"",
-        "kind = \"status\"\nstatus = \"barkskin\"\nseverity = 1\ndice = \"1d4\"",
-        "kind = \"status\"\nseverity = 1",
+    for (potion, words) in [
+        ("potion_of_barkskin", "Makes you harder to hit for a while"),
+        ("potion_of_glamour", "Makes you harder to hit for a while"),
+        (
+            "potion_of_renewal",
+            "Closes your wounds quicker for a while",
+        ),
+        (
+            "potion_of_the_quick",
+            "Lets you feel the living about you for a while",
+        ),
+        ("potion_of_the_unseen", "Hides you from sight for a while"),
+        ("potion_of_sea_legs", "Lets you walk on water for a while"),
     ] {
-        let text = potion(drink);
-        let err = hall("[]")
-            .file("data/objects/odd.toml", &text)
-            .load()
-            .map_err(|e| e.to_string());
-        assert!(err.is_err(), "{drink}");
+        let mut w = world(&format!("[\"{potion}\"]"));
+        run(&mut w, "identify");
+        let stack = &w.state.player().inventory[0];
+        let text = crate::magic::describe::appraised(stack, w.lore(), Default::default());
+        let mut lines = text.iter().map(|l| l.english(w.content()));
+        assert!(lines.any(|l| l.contains(words)), "{potion}");
     }
-    // One that eases by actions is fine too (Staggered).
-    let fine = potion("kind = \"status\"\nstatus = \"staggered\"\nseverity = 1");
-    assert!(
-        hall("[]")
-            .file("data/objects/odd.toml", &fine)
-            .load()
-            .map_err(|e| e.to_string())
-            .is_ok()
-    );
 }

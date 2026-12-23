@@ -3,11 +3,10 @@
 //! frozen on another level), piles cleaned as they are perceived, stacks keeping the oldest age,
 //! eating rotten food of any kind, shops and rotten food, the dev dump, saves, and replays.
 
-use crate::action::{Meal, Positions, parse_actions};
+use crate::action::{Meal, Positions};
 use crate::object::Stack;
-use crate::replay::Replay;
 use crate::rot::{self, Stage as Age};
-use crate::test_support::{Scene, builtin, object, run, scene, texts, times_said};
+use crate::test_support::{Scene, object, replays_and_saves, run, scene, texts, times_said};
 use crate::world::*;
 
 /// Food underfoot (two loaves of bread on top, keeping five days and lasting ten; a food
@@ -350,38 +349,6 @@ fn old_food_is_eaten_as_fresh() {
     assert!(!texts(&w).iter().any(|t| t.contains("rotten")));
 }
 
-/// The larder's bread rotten (past its five days), eaten with the rotten food's vomit chance
-/// edited to `vomit`: the world, and the nutrition before the meal.
-fn rotten_bread_eaten(vomit: &str) -> (World, i32) {
-    let content = (place().edit("hunger", "[rotten]\nvomit = 50", vomit)).content();
-    let mut w = larder(&content);
-    run(&mut w, &format!("skip:{KEEPS}h"));
-    let before = w.state.player().rare().satiation.unwrap().nutrition;
-    w.apply(&Action::Eat(Meal::Floor(0)));
-    (w, before)
-}
-
-/// Rotten bread kept down: "Ugh!", and sick (the sickness's 1d4 degrees are never 0).
-#[test]
-fn rotten_food_kept_down_sickens() {
-    let (w, _) = rotten_bread_eaten("[rotten]\nvomit = 0");
-    assert_eq!(times_said(&w, "Ugh! The loaf of bread was rotten."), 1);
-    assert_eq!(times_said(&w, "You feel sick."), 1);
-}
-
-#[test]
-fn rotten_food_kept_down_feeds() {
-    let (w, before) = rotten_bread_eaten("[rotten]\nvomit = 0");
-    assert!(w.state.player().rare().satiation.unwrap().nutrition > before + 700);
-}
-
-#[test]
-fn rotten_food_may_come_back_up() {
-    let (w, _) = rotten_bread_eaten("[rotten]\nvomit = 100");
-    assert_eq!(times_said(&w, "Ugh! The loaf of bread was rotten."), 1);
-    assert_eq!(times_said(&w, "You vomit!"), 1);
-}
-
 /// Rotten bread kept down, its grave rot check (`disease/expose/player`, drawn as the meal ends)
 /// rigged to fail by one (`caught`) or be made at its edge: whether the eater caught it.
 fn rotten_bread_exposes(caught: bool) -> bool {
@@ -454,43 +421,14 @@ fn the_player_sees_food_by_its_name_whatever_its_age() {
     assert_eq!(names, ["2 loaves of bread", "a food ration"]);
 }
 
+/// The ages are saved, and the food goes when it would have.
 #[test]
-fn food_ages_replay() {
-    let content = content();
-    let mut w = larder(&content);
-    let mut replay = Replay::new(&w);
-    let actions = format!("pickup skip:{LASTS}h wait");
-    for action in parse_actions(&actions).expect("parse") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert_eq!(
-        times_said(&w, "Your 2 loaves of bread have rotted away."),
-        1,
-        "the premise"
-    );
-    let (played, divergence) = (Replay::from_json(&replay.to_json()))
-        .expect("replay parses")
-        .play(content.clone())
-        .expect("plays");
-    assert_eq!(divergence, None);
-    assert_eq!(played.state_hash(), w.state_hash());
-}
-
-/// Saved and loaded, the ages are as they were, and the food goes when it would have.
-#[test]
-fn food_ages_survive_a_save() {
-    let content = content();
-    let (mut saved, left) = carrying();
-    run(&mut saved, "skip:120h");
-    let mut loaded =
-        crate::save::decode(&crate::save::encode(&saved), content.clone()).expect("loads");
-    assert_eq!(loaded.state_hash(), saved.state_hash());
-    let rest = format!("skip:{}s wait", left - 120 * 3600);
-    run(&mut saved, &rest);
-    run(&mut loaded, &rest);
-    assert_eq!(loaded.state_hash(), saved.state_hash());
-    assert!(find(&loaded, &loaded.state.player().inventory, "bread").is_none());
+fn food_ages_replay_and_are_saved() {
+    let half = LASTS / 2;
+    let actions = format!("pickup skip:{half}h wait skip:{half}h wait");
+    let (_, loaded) = replays_and_saves(larder(&content()), &actions);
+    let gone = "Your 2 loaves of bread have rotted away.";
+    assert_eq!(times_said(&loaded, gone), 1);
 }
 
 /// Food that does not know its age is no valid save.
@@ -502,21 +440,23 @@ fn food_without_its_age_is_no_valid_save() {
     (broken.edit_player().inventory).push(Stack::one(bread), &content);
     assert!(crate::save::decode(&crate::save::encode(&broken), content.clone()).is_err());
 }
-/// Where Grimbold's General Store in the courtyard sells its dried meat.
-const MEAT_AT: Pos = Pos::new(62, 15);
+/// Where the shop's dried meat lies.
+const MEAT_AT: Pos = Pos::new(3, 1);
 
-/// The courtyard with the player put in Grimbold's store, on the dried meat for sale (no walk
-/// there); `rotten`, the meat is two months and a day old. The meat as it lies.
+/// The player in Grimbold's store, on the dried meat for sale; `rotten`, it is two months and a
+/// day old. The meat as it lies.
 fn in_the_store(rotten: bool) -> (World, Stack) {
-    let mut w = World::new(builtin(), "courtyard", None).expect("courtyard");
-    run(&mut w, &format!("goto:{},{}", MEAT_AT.x, MEAT_AT.y));
-    let mut meat = find(&w, w.state.current().objects_at(MEAT_AT), "dried_meat")
-        .cloned()
-        .expect("the meat");
+    let shop = "[[shop]]\nkind = \"general_store\"\nkeeper = \"Grimbold\"\n\
+                area = [1, 1, 3, 2]\npost = [1, 1]\n";
+    let mut w = (scene("#######\n#..@#.#\n#...'.#\n#######").level(shop))
+        .legend('\'', "terrain = \"door_open\"")
+        .legend('@', "objects = [\"dried_meat*6\"]")
+        .world();
+    let pile = w.state.current().objects_at(MEAT_AT);
+    let mut meat = find(&w, pile, "dried_meat").cloned().expect("the meat");
     if rotten {
-        meat.set_died(Some(GameTime::from_seconds(
-            w.time().seconds() - 61 * 24 * 3600,
-        )));
+        let made = w.time().seconds() - 61 * 24 * 3600;
+        meat.set_died(Some(GameTime::from_seconds(made)));
         w.state.current_mut().set_pile(MEAT_AT, vec![meat.clone()]);
     }
     w.perceive(&mut Vec::new());

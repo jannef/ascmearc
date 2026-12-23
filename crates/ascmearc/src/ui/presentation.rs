@@ -21,8 +21,8 @@ use super::spells::{self, Spells};
 use super::sway::{self, WorldSway};
 use super::vignette::{self, Vignette};
 use super::{
-    DevOverlays, MapKey, altar_halo, death_scene, fields, fire_burn, fire_dabs, flames, glyphs,
-    held, particle_mask, rain, sensed, spell_glow, target, title_scene,
+    DevOverlays, MapKey, altar_halo, death_scene, fields, fire_burn, flames, glyphs, held,
+    particle_mask, rain, sensed, spell_glow, target, title_scene,
 };
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{self, LightMode, LightParams};
@@ -435,8 +435,8 @@ impl MapPresentation {
         let grid = &self.grid;
         (m.fire).place(
             grid,
-            game.world.content(),
-            &looks.fire,
+            (game.world.content(), looks),
+            |c| atlas.glyph(c),
             settings.palette,
             effects,
         );
@@ -562,17 +562,6 @@ impl MapPresentation {
             (&mut m.flames, free),
             (&m.fire, &looks.effects),
             &mut m.burning,
-        );
-        // The fire's flames on the ground, as dabs (`fire_dabs.rs`).
-        let content = game.world.content();
-        fire_dabs::emit(
-            (content, looks),
-            grid,
-            visual,
-            effects,
-            settings.palette,
-            &m.fire,
-            free,
         );
         // Spell effects are light themselves: on top of everything on the map.
         spells::emit(

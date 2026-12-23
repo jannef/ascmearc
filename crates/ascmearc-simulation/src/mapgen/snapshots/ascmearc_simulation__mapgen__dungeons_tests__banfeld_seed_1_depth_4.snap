@@ -1,6 +1,6 @@
 ---
-source: crates/ascmearc-simulation/src/mapgen/lairs_tests.rs
-expression: "describe(&level(\"banfeld\", 1, 4))"
+source: crates/ascmearc-simulation/src/mapgen/dungeons_tests.rs
+expression: describe(&floor)
 ---
 Bānfeld 4 (banfeld:4) 80x21
 stairs Up at (68, 13) -> banfeld:3

@@ -405,11 +405,18 @@ impl Effects {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::ContentFiles;
+    use crate::test_support::{builtin as content, scene};
 
-    /// The built-in statuses.
-    fn content() -> Content {
-        Content::load(&ContentFiles::builtin()).expect("builtin content")
+    /// The built-in statuses with two that slow and block more: Slowed, then Mired.
+    fn slowing() -> std::sync::Arc<Content> {
+        const MORE: &str = "[[status]]\nid = \"slowed\"\nname = \"Slowed\"\nmax = 1\ncost = 150\n\
+             blocks = [\"read\"]\n\
+             [[status]]\nid = \"mired\"\nname = \"Mired\"\nmax = 1\ncost = 200\n\
+             blocks = [\"read\", \"melee\"]\n\
+             combat = { to_hit = 2, damage = -1, dodge = -2, parry = 1 }\n";
+        scene("")
+            .file("data/status/zz_slowing.toml", MORE)
+            .content()
     }
 
     fn def(content: &Content, id: &str) -> (StatusId, StatusDef) {
@@ -493,54 +500,45 @@ mod tests {
     }
 
     #[test]
-    fn slows_multiply_rounding_up_and_the_first_block_names_why() {
-        let mut files = ContentFiles::builtin();
-        let text = files.table_text("status");
-        let text = format!(
-            "{text}[[status]]\nid = \"slowed\"\nname = \"Slowed\"\nmax = 1\ncost = 150\n\
-             blocks = [\"read\"]\n\
-             [[status]]\nid = \"mired\"\nname = \"Mired\"\nmax = 1\ncost = 200\n\
-             blocks = [\"read\", \"melee\"]\n\
-             combat = {{ to_hit = 2, damage = -1, dodge = -2, parry = 1 }}\n"
-        );
-        files.replace_table("status", &text);
-        let content = Content::load(&files).expect("content");
-        let (slowed, slow) = def(&content, "slowed");
-        let (mired, mire) = def(&content, "mired");
+    fn slows_multiply_rounding_up() {
+        let content = slowing();
         let mut effects = Effects::default();
         assert_eq!(effects.slow(&content, 6000), 6000, "nothing: as it was");
-        effects.add(slowed, &slow, 1, None);
-        assert_eq!(effects.slow(&content, 6000), 9000);
-        assert_eq!(effects.slow(&content, 7), 11, "10.5, rounded up");
-        effects.add(mired, &mire, 1, None);
-        assert_eq!(effects.slow(&content, 6000), 18_000, "×1.5, then ×2");
-        // The most important first: Slowed comes before Mired in the file.
-        assert_eq!(effects.blocking(&content, ActionKind::Read), Some(slowed));
-        assert_eq!(effects.blocking(&content, ActionKind::Melee), Some(mired));
-        assert_eq!(effects.blocking(&content, ActionKind::Wait), None);
-        // Fighting: to-hit and damage add to a profile; Dodge and Parry are bonuses of their own.
-        let profile = Profile {
-            to_hit: 3,
-            damage: "1d3".parse().expect("dice"),
-            bonus: 1,
-            reroll: 0,
-            threat: 24,
-            crit: 2,
-            sneak: 1,
-            confirm: 0,
-            sure_critical: false,
-            extra: None,
-            penetration: 0,
-            critical_penetration: 0,
-            kinds: Default::default(),
-            riders: Vec::new(),
-            on_hit: Vec::new(),
-            banes: Vec::new(),
-            once: 0,
-            power: None,
-        };
-        let sharp = effects.sharpen(&content, profile);
-        assert_eq!((sharp.to_hit, sharp.bonus), (5, 0));
+        for (id, slow) in [("slowed", [9000, 11]), ("mired", [18_000, 22])] {
+            let (status, def) = def(&content, id);
+            effects.add(status, &def, 1, None);
+            assert_eq!(
+                [6000, 7].map(|n| effects.slow(&content, n)),
+                slow,
+                "{id} too"
+            );
+        }
+    }
+
+    /// The most important first: Slowed comes before Mired in the file.
+    #[test]
+    fn the_first_status_that_blocks_an_action_names_why() {
+        let content = slowing();
+        let [slowed, mired] = ["slowed", "mired"].map(|id| def(&content, id));
+        let mut effects = Effects::default();
+        effects.add(mired.0, &mired.1, 1, None);
+        effects.add(slowed.0, &slowed.1, 1, None);
+        let why = |kind| effects.blocking(&content, kind);
+        assert_eq!(why(ActionKind::Read), Some(slowed.0));
+        assert_eq!(why(ActionKind::Melee), Some(mired.0));
+        assert_eq!(why(ActionKind::Wait), None);
+    }
+
+    /// To-hit and damage add to a profile; Dodge and Parry are bonuses of their own.
+    #[test]
+    fn a_status_changes_an_attack_and_a_defence() {
+        let content = slowing();
+        let (mired, def) = def(&content, "mired");
+        let mut effects = Effects::default();
+        effects.add(mired, &def, 1, None);
+        let plain = crate::combat::tests::profile(3, "1d3", 24, 2);
+        let sharp = effects.sharpen(&content, plain.clone());
+        assert_eq!((sharp.to_hit, sharp.bonus), (5, plain.bonus - 1));
         let defence: Vec<(Category, i32)> = effects.defence(&content).collect();
         assert_eq!(defence, [(Category::Dodge, -2), (Category::Parry, 1)]);
     }
