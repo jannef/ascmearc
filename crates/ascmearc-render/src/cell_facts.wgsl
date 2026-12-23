@@ -22,6 +22,8 @@ struct DrawFacts {
     ground: u32,
     // How far the snow is packed, unorm in the low byte; the rest none.
     tread: u32,
+    // The blood or char on it: its sRGB colour, and how much of the ground it hides.
+    stain: u32,
 }
 
 struct DrawPlane {
@@ -96,6 +98,7 @@ const HIDDEN: u32 = 1u;
 const SNOW_MODE_SHIFT: u32 = 8u;
 const GLYPH_NOISE_SHIFT: u32 = 16u;
 const BG_NOISE_SHIFT: u32 = 24u;
+const STAIN_SHARE_SHIFT: u32 = 24u;
 // The glyph's profile byte's flag for petals (`ui::PETALS`), and the profile below it.
 const PETALS: u32 = 0x80u;
 const NOISE_BITS: u32 = 0x7fu;
@@ -213,6 +216,22 @@ fn cell_snow(d: DrawFacts) -> vec2<u32> {
 // How far the snow is packed, from as it fell (0) to trodden firm (1).
 fn cell_trodden(d: DrawFacts) -> f32 {
     return f32(d.tread & BYTE) / 255.0;
+}
+
+// The stain's colour, linear, and the share of the ground it hides (0 none).
+fn cell_stain(d: DrawFacts) -> vec4<f32> {
+    return srgb_texel(d.stain);
+}
+
+fn cell_stained(d: DrawFacts) -> bool {
+    return d.stain >> STAIN_SHARE_SHIFT != 0u;
+}
+
+// Whether snow lies there, or lay: a stained ground's was melted by the fire that charred it, or
+// was never there, and what lies beside it runs in over the edge.
+fn cell_snowy(d: DrawFacts) -> bool {
+    let snow = cell_snow(d);
+    return snow.r > 0u || (snow.g > 0u && cell_stained(d));
 }
 
 // The glyph's noise profile plus one (0 none), whether it is petals', and the background's.

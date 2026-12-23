@@ -644,7 +644,8 @@ fn draw_map(
             };
             let (mut cell, mut ground) = compose(view, p, &facts);
             if smoke {
-                (cell.bg, ground[0], ground[1]) = (smoke_over(cell.bg), 0, 0);
+                cell.bg = smoke_over(cell.bg);
+                (ground[0], ground[1], ground[11]) = (0, 0, 0);
             }
             grid.console.put(sx, sy, cell);
             grid.console.set_ground(sx, sy, ground);
@@ -842,7 +843,7 @@ fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> F
 /// glyph and of the ground's background. The glyph of what is over all, else of the pile (known
 /// stairs keep theirs, in its colour), else of the terrain; char and then blood over the snow
 /// ([`blood::laid`]), the zone's tint, and a remembered cell dimmed.
-fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 8]) {
+fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 12]) {
     let content = view.content();
     let def = content.terrain(f.terrain);
     let (ch, fg) = match (f.over, f.top) {
@@ -870,37 +871,26 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 8]) 
         true => ground_noise::of(content, f.terrain) | if def.petals { PETALS } else { 0 },
         false => 0,
     };
-    let mut bg_noise = match def.ground {
+    let bg_noise = match def.ground {
         Some(_) => f.ground.map_or(0, |g| ground_noise::of(content, g)),
         None => ground_noise::of(content, f.terrain),
     };
-    let mut bg = cell_colour::bg(content, f.terrain, f.ground, f.wall);
+    let bg = cell_colour::bg(content, f.terrain, f.ground, f.wall);
     let snow_def = content.climate().snow();
     let snow = snow_def.map_or(0, |_| f.snow);
-    // Char and blood show on the snow: on the snow's colour, which the shader then leaves alone.
-    let mut snowed = snow::bytes(snow, def.snow_hides, keep);
-    if let Some(def) = snow_def.filter(|_| snow > 0 && (f.char.is_some() || f.stain.is_some())) {
-        (bg, snowed[0], bg_noise) = (def.color, 0, 0);
-    }
-    let (fg, bg) = match f.char {
-        Some(char) => blood::laid((fg, bg), char, char.color, &blood::CHAR, wall, over),
-        None => (fg, bg),
-    };
-    let (fg, bg) = match f.stain {
-        Some(stain) => {
-            let color = blood::color(stain, view.time());
-            blood::laid((fg, bg), stain, color, &blood::BLOOD, wall, over)
-        }
-        None => (fg, bg),
-    };
+    let [depth, buried] = snow::bytes(snow, def.snow_hides, keep);
+    let (fg, stain) = blood::laid(fg, f.char, f.stain, view.time(), wall, over);
     let bg = f.zone.map_or(bg, |kind| zone_tint::tinted(bg, kind));
-    let (fg, bg) = match f.remembered {
-        true => (remembered(fg), remembered(bg)),
-        false => (fg, bg),
+    let (fg, bg, color) = match f.remembered {
+        true => (remembered(fg), remembered(bg), remembered(stain.0)),
+        false => (fg, bg, stain.0),
     };
+    let (Rgb { r, g, b }, share, packed) = (color, stain.1, f.trodden);
     (
         Cell { ch, fg, bg },
-        [snowed[0], snowed[1], fg_noise, bg_noise, f.trodden, 0, 0, 0],
+        [
+            depth, buried, fg_noise, bg_noise, packed, 0, 0, 0, r, g, b, share,
+        ],
     )
 }
 

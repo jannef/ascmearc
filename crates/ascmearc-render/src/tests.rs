@@ -1463,7 +1463,7 @@ fn a_pale_glyph_on_snow_turns_dark() {
     cells.glyphs[8] = 1;
     cells.glyphs[12] = 1;
     cells.fg = [PALE, BLACK, RED, PALE].concat();
-    let mut ground = [[255, 255, 0, 0, 0, 0, 0, 0]; 4];
+    let mut ground = [[255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; 4];
     ground[3][1] = 0;
     cells.ground = ground.concat();
     let shown = fresh(&gpu, &snowy, SIZE);
