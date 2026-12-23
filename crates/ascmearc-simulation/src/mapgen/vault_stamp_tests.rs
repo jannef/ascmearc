@@ -11,7 +11,7 @@
 use super::vault_turn_tests::reached;
 use super::*;
 use crate::content::{ContentFiles, GeneratorKind, Stance, Turn, validate_route};
-use crate::test_support::{CONTENT, any_way, stamps};
+use crate::test_support::{CONTENT, any_way, drawings, stamps};
 use ascmearc_floors::search;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -166,13 +166,15 @@ fn alone(vault: &Vault, cases: &[(&Host, u8)]) -> Content {
 /// none did. A floor that fails to generate fails the case (as in `rig_level`): a later seed
 /// that stamps must not hide it.
 fn stamped_soundly(content: &Content, vault: &Vault, level_id: &str) -> Result<(), String> {
+    let rooms = drawings(vault);
     for seed in 0..HOST_SEEDS {
         let level = generate(content, ("ascmearc", seed), level_id, None)
             .map_err(|e| format!("seed {seed}: {e:?}"))?;
-        if lies(&level, vault).is_empty() {
-            continue;
+        // The largest first: a small one may lie in a larger.
+        let mut rooms = rooms.iter().rev();
+        if let Some(vault) = rooms.find(|v| !lies(&level, v).is_empty()) {
+            return check_stamps(&level, vault).map_err(|e| format!("seed {seed}: {e}"));
         }
-        return check_stamps(&level, vault).map_err(|e| format!("seed {seed}: {e}"));
     }
     Err(format!("never stamped in {HOST_SEEDS} seeds"))
 }

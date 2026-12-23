@@ -91,6 +91,7 @@ nothing_to_treat = { text = "Ei ole mitään hoidettavaa.", of = "2bd960" }
 # `smoker`: the race that smokes.
 pipe_not_yours = { text = "Yskit ja köhit: piippu on {smoker:counted_gen} nautinto.", of = "49e410" }
 pipe_wants_full_belly = { text = "Piippu vaatii ensin täyden vatsan.", of = "c9d29f" }
+potion_inert = { text = "Se valuu lävitsesi kuin vesi eikä tee mitään.", of = "bba2ef" }
 potion_shatters = { text = "Pullo särkyy; juoma imeytyy maahan.", of = "1a7f22" }
 profane_takes_you = { text = "Epäpyhä vie sinut, eikä sinusta jää mitään jäljelle...", of = "b3cf7d" }
 put_out_pipe = { text = "Sammutat piippusi; poltit {time:gen}.", of = "3e6807" }

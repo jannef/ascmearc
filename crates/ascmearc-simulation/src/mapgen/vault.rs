@@ -17,17 +17,54 @@ pub(super) fn shuffled<'c>(canvas: &Canvas<'c>, rng: &mut Rng) -> Vec<&'c Vault>
     vaults
 }
 
-/// `vault` lying the way a random stamp finds it: any of the eight, drawn from `rng`. One that may
-/// not turn ([`Vault::may_turn`]: a pinned vault, or `turns = false`) lies as its file draws it,
-/// with no draw. Generators measure and stamp what this returns, so its size is the turned size.
+/// `vault` lying the way a random stamp finds it: any of its sizes ([`sized`]), any of the eight
+/// ways round, and any of its doors ([`doored`]), drawn from `rng`. One that may not turn
+/// ([`Vault::may_turn`]: a pinned vault, or `turns = false`) lies as its file draws it, with no
+/// draw. Generators measure and stamp what this returns, so its size is the turned size.
 pub(super) fn turned<'v>(vault: &'v Vault, rng: &mut Rng) -> Cow<'v, Vault> {
-    if !vault.may_turn() {
-        return Cow::Borrowed(vault);
+    let vault = sized(vault, rng, |_| true);
+    let turn = match vault.may_turn() {
+        true => Turn::ALL[rng.index(Turn::ALL.len())],
+        false => Turn::NONE,
+    };
+    doored(vault, rng, turn, |_| true)
+}
+
+/// One of the sizes of `vault` that `fits`, or the drawing where none does. No draw for one of a
+/// single size, nor for a pinned one, which is as its file draws it.
+pub(super) fn sized<'v>(
+    vault: &'v Vault,
+    rng: &mut Rng,
+    fits: impl Fn(&&Vault) -> bool,
+) -> &'v Vault {
+    if vault.pinned || vault.grown.is_empty() {
+        return vault;
     }
-    match Turn::ALL[rng.index(Turn::ALL.len())] {
+    let sizes = std::iter::once(vault).chain(&vault.grown);
+    let sizes: Vec<&Vault> = sizes.filter(fits).collect();
+    rng.pick(&sizes).copied().unwrap_or(vault)
+}
+
+/// `vault` turned, with as many doors as it asks for, those that are `good` (as they lie turned)
+/// before others. No draw for one that gets all it is drawn with.
+pub(super) fn doored<'v>(
+    vault: &'v Vault,
+    rng: &mut Rng,
+    turn: Turn,
+    good: impl Fn(&(Pos, Dir)) -> bool,
+) -> Cow<'v, Vault> {
+    let turned = match turn {
         Turn::NONE => Cow::Borrowed(vault),
         turn => Cow::Owned(vault.turned(turn)),
+    };
+    if turned.doors == turned.entrances.len() {
+        return turned;
     }
+    let mut doors = turned.entrances.clone();
+    rng.shuffle(&mut doors);
+    doors.sort_by_key(|d| !good(d));
+    doors.truncate(turned.doors);
+    Cow::Owned(turned.with_doors(&doors))
 }
 
 /// The vaults `names` (a branch level's `vaults`, checked at load), in that order.

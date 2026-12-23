@@ -8,16 +8,16 @@
 //! # data/outcomes/dead_altar.toml
 //! seconds = 60                                  # how long the use takes (turns of `pray`;
 //!                                               # none for a potion's gamble)
-//! kinds = { boon = 35, nothing = 30, bane = 35 } # the kinds' weights
+//! kinds = { boon = 3, nothing = 4, bane = 3, bargain = 2 } # the kinds' weights
 //! exhaust = 50                                  # percent: spent after a completed use
 //! spent = "spent_altar"                         # what the feature becomes, spent
 //!
 //! [[outcome]]
-//! kind = "boon"            # boon, nothing, or bane
+//! kind = "boon"            # boon, nothing, bane, or bargain
 //! tier = "minor"           # minor, moderate, or great
 //! id = "soothed"
-//! weight = 13              # its share of its kind's draw
-//! effect = { heal = "2d6", cure = ["bleeding"] }
+//! weight = 1               # its share of its kind's draw
+//! effect = { heal = "2d6" }
 //! message = "A little warmth runs through you."   # or `messages`, one drawn
 //! otherwise = "..."        # said instead when the effect found nothing to do (optional)
 //! ```
@@ -30,13 +30,11 @@ use super::table::{Ref, Table};
 use super::trap::TrapNoise;
 use super::{
     Content, ContentError, DamageTypeId, DiseaseDef, DiseaseId, EffectShape, ObjectDef, ObjectId,
-    StatusDef, StatusId, TerrainDef, TerrainId,
+    StatusDef, StatusId, TalentDef, TalentId, TerrainDef, TerrainId,
 };
 use crate::dice::Dice;
-use crate::magic::loot::LootGrade;
 use crate::rng::{WEIGHTS_OVERFLOW, weight_sum};
 use crate::stats::Stat;
-use crate::wealth::Purse;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -50,11 +48,18 @@ pub enum OutcomeKind {
     Boon,
     Nothing,
     Bane,
+    /// A bargain for life: neither good nor bad ([`OutcomeEffect::bargain`]).
+    Bargain,
 }
 
 impl OutcomeKind {
-    /// Every kind, the best first.
-    pub const ALL: [OutcomeKind; 3] = [OutcomeKind::Boon, OutcomeKind::Nothing, OutcomeKind::Bane];
+    /// Every kind, in the order drawn.
+    pub const ALL: [OutcomeKind; 4] = [
+        OutcomeKind::Boon,
+        OutcomeKind::Nothing,
+        OutcomeKind::Bane,
+        OutcomeKind::Bargain,
+    ];
 
     /// Its id in data and the wiki: `boon`.
     pub const fn id(self) -> &'static str {
@@ -62,6 +67,7 @@ impl OutcomeKind {
             OutcomeKind::Boon => "boon",
             OutcomeKind::Nothing => "nothing",
             OutcomeKind::Bane => "bane",
+            OutcomeKind::Bargain => "bargain",
         }
     }
 }
@@ -93,13 +99,12 @@ impl OutcomeTier {
     }
 }
 
-/// How much a heal or a mana gift gives: dice, half the maximum, or everything up to it.
+/// How much a heal or a mana gift gives: dice, or half the maximum.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Amount {
     Dice(Dice),
     /// Half the maximum (rounded down), never past it.
     Half,
-    Full,
 }
 
 /// Harm an outcome does: `damage` of `kind`.
@@ -139,12 +144,6 @@ pub struct Explosion {
 pub struct OutcomeEffect {
     /// Hit points back.
     pub heal: Option<Amount>,
-    /// These statuses end.
-    pub cure: Vec<StatusId>,
-    /// Everything this means cures ends (statuses and diseases: `prayer`).
-    pub cure_by: Option<String>,
-    /// All stat damage mends (the temple's mending).
-    pub mend: bool,
     /// Mana back.
     pub mana: Option<Amount>,
     /// Mana lost (never below 0).
@@ -157,23 +156,12 @@ pub struct OutcomeEffect {
     pub hunger: i8,
     /// One of these is left at the feature's foot: an object, how many, and its weight.
     pub objects: Vec<(ObjectId, Dice, u32)>,
-    /// An item of loot at the floor's item level plus this, at the feature's foot.
-    pub loot: Option<u8>,
-    /// Coins and loose gems after the loot, at the feature's foot (the purse table's `feature`
-    /// row, `data/purses.toml`; only beside `loot`); none: none.
-    pub purse: Option<Purse>,
-    /// Every trap within this many cells becomes known.
-    pub know_traps: Option<i32>,
-    /// One unidentified item carried is identified.
-    pub identify: bool,
     /// One identified magic item carried is unidentified again.
     pub forget: bool,
     /// Damage that never takes the last hit point (resistance counts).
     pub burn: Option<Harmful>,
     /// Damage from above that may kill (resistance counts).
     pub smite: Option<Harmful>,
-    /// Percent of the coins carried that vanish.
-    pub lose_coins: u8,
     /// The light the player has ready (a lantern) goes out.
     pub snuff: bool,
     /// Hostile creatures come.
@@ -188,30 +176,21 @@ pub struct OutcomeEffect {
     /// points }`; a brewer's blunder): the drain path a creature's touch takes, which a
     /// restoration or a temple's mending gives back.
     pub drain_stat: Option<(Stat, u8)>,
-    /// Percent of the experience to the next level.
-    pub xp: u8,
     /// The most valuable stack carried vanishes.
     pub tithe: bool,
-    /// The player is moved to a free cell of the level.
-    pub teleport: bool,
     /// The feature blows apart.
     pub explode: Option<Explosion>,
     /// What the feature becomes.
     pub becomes: Option<TerrainId>,
-    /// The least rarity `loot` makes (`rarity = "rare"`: the top a base allows; a relic).
-    pub rarity: LootGrade,
     /// A random stat's score and potential this much higher, for good (Gift of the forgotten).
     pub gift: Option<Dice>,
-    /// A random stat's potential and score this much lower, for good, never below
-    /// [`crate::stats::DRAIN_FLOOR`] (Wrath of the forgotten).
-    pub wrath: Option<Dice>,
-    /// Experience levels gained (positive: to the next level's threshold, Exalted) or lost
-    /// (negative: to the start of the level below, `World::lose_level`, Unmade).
-    pub levels: i8,
-    /// A talent the player may take, given free and kept for life (Chosen; `Actor::boons`).
-    pub talent: bool,
+    /// An experience level is lost (`World::lose_level`, Unmade).
+    pub level_lost: bool,
     /// A flaw talent the player lacks, kept for life (Forsaken; `Actor::boons`).
     pub flaw: bool,
+    /// This talent, kept for life: a bargain struck, never drawn for one who holds it
+    /// (`World::may_befall`).
+    pub bargain: Option<TalentId>,
 }
 
 super::table::record!(OutcomeDef = "outcome");
@@ -241,7 +220,7 @@ pub struct OutcomeTable {
     /// How long a use takes, in seconds.
     pub seconds: u32,
     /// The kinds' weights, by [`OutcomeKind::ALL`].
-    pub kinds: [u32; 3],
+    pub kinds: [u32; 4],
     /// Percent: the place is spent after a completed use.
     pub exhaust: u8,
     /// What the feature becomes, spent.
@@ -293,6 +272,8 @@ struct KindsSpec {
     nothing: u32,
     #[serde(default)]
     bane: u32,
+    #[serde(default)]
+    bargain: u32,
 }
 
 #[derive(Deserialize)]
@@ -314,11 +295,6 @@ struct OutcomeSpec {
 #[serde(deny_unknown_fields)]
 struct EffectSpec {
     heal: Option<String>,
-    #[serde(default)]
-    cure: Vec<Ref<StatusDef>>,
-    cure_by: Option<String>,
-    #[serde(default)]
-    mend: bool,
     mana: Option<String>,
     drain: Option<Dice>,
     status: Option<super::de::OneOrMany<StatusSpec>>,
@@ -326,17 +302,10 @@ struct EffectSpec {
     hunger: i8,
     #[serde(default)]
     objects: Vec<ObjectSpec>,
-    loot: Option<u8>,
-    purse: Option<Purse>,
-    know_traps: Option<i32>,
-    #[serde(default)]
-    identify: bool,
     #[serde(default)]
     forget: bool,
     burn: Option<HarmSpec>,
     smite: Option<HarmSpec>,
-    #[serde(default)]
-    lose_coins: u8,
     #[serde(default)]
     snuff: bool,
     summon: Option<SummonSpec>,
@@ -346,22 +315,15 @@ struct EffectSpec {
     wither: Option<Dice>,
     drain_stat: Option<DrainSpec>,
     #[serde(default)]
-    xp: u8,
-    #[serde(default)]
     tithe: bool,
-    #[serde(default)]
-    teleport: bool,
     explode: Option<ExplodeSpec>,
     becomes: Option<Ref<TerrainDef>>,
-    rarity: Option<String>,
     gift: Option<Dice>,
-    wrath: Option<Dice>,
     #[serde(default)]
-    levels: i8,
-    #[serde(default)]
-    talent: bool,
+    level_lost: bool,
     #[serde(default)]
     flaw: bool,
+    bargain: Option<Ref<TalentDef>>,
 }
 
 #[derive(Deserialize)]
@@ -460,7 +422,13 @@ impl OutcomeTables {
 
 fn resolve(id: &str, spec: TableSpec, content: &Content) -> Result<OutcomeTable, String> {
     // A kind is drawn among the weights: some weight to draw.
-    let kinds = [spec.kinds.boon, spec.kinds.nothing, spec.kinds.bane];
+    let KindsSpec {
+        boon,
+        nothing,
+        bane,
+        bargain,
+    } = spec.kinds;
+    let kinds = [boon, nothing, bane, bargain];
     if kinds.iter().all(|&w| w == 0) {
         return Err("`kinds` weights are not all 0".into());
     }
@@ -513,10 +481,8 @@ fn resolve(id: &str, spec: TableSpec, content: &Content) -> Result<OutcomeTable,
 }
 
 fn amount(text: &str) -> Result<Amount, String> {
-    match text {
-        "full" => return Ok(Amount::Full),
-        "half" => return Ok(Amount::Half),
-        _ => {}
+    if text == "half" {
+        return Ok(Amount::Half);
     }
     let dice: Dice = text.parse()?;
     if dice.min() < 0 {
@@ -540,7 +506,6 @@ fn harmful(spec: Option<HarmSpec>) -> Result<Option<Harmful>, String> {
 }
 
 fn resolve_effect(e: EffectSpec, content: &Content) -> Result<OutcomeEffect, String> {
-    let cure = e.cure.iter().map(|s| s.id()).collect();
     let specs = e
         .status
         .map_or_else(Vec::new, super::de::OneOrMany::into_vec);
@@ -571,10 +536,6 @@ fn resolve_effect(e: EffectSpec, content: &Content) -> Result<OutcomeEffect, Str
             None => return Err(WEIGHTS_OVERFLOW.into()),
             Some(_) => {}
         }
-    }
-    // Shares of what one has: never more than all of it.
-    if e.lose_coins > 100 || e.xp > 100 {
-        return Err("`lose_coins` and `xp` are percents: 0 to 100".into());
     }
     let summon = match e.summon {
         Some(s) => {
@@ -616,58 +577,32 @@ fn resolve_effect(e: EffectSpec, content: &Content) -> Result<OutcomeEffect, Str
         None => None,
     };
     let (catch, becomes) = (e.catch.map(Ref::id), e.becomes.map(Ref::id));
-    let rarity = match e.rarity.as_deref() {
-        None => LootGrade::Any,
-        Some(_) if e.loot.is_none() => return Err("`rarity` is for `loot`".into()),
-        Some("magic") => LootGrade::Magic,
-        Some("rare") => LootGrade::Rare,
-        Some(other) => return Err(format!("`rarity` is `magic` or `rare`, not `{other}`")),
-    };
-    match e.purse.map(|p| p.check()) {
-        Some(_) if e.loot.is_none() => return Err("`purse` is for `loot`".into()),
-        Some(Err(m)) => return Err(format!("`purse`: {m}")),
-        _ => {}
-    }
-    for (name, dice) in [("gift", e.gift), ("wrath", e.wrath)] {
-        if dice.is_some_and(|d| d.min() < 0) {
-            return Err(format!("`{name}` dice never roll below 0"));
-        }
+    if e.gift.is_some_and(|d| d.min() < 0) {
+        return Err("`gift` dice never roll below 0".into());
     }
     Ok(OutcomeEffect {
         heal: e.heal.as_deref().map(amount).transpose()?,
-        cure,
-        cure_by: e.cure_by,
-        mend: e.mend,
         mana: e.mana.as_deref().map(amount).transpose()?,
         drain: e.drain,
         status: effect_status,
         hunger: e.hunger,
         objects,
-        loot: e.loot,
-        purse: e.purse,
-        know_traps: e.know_traps,
-        identify: e.identify,
         forget: e.forget,
         burn: harmful(e.burn)?,
         smite: harmful(e.smite)?,
-        lose_coins: e.lose_coins,
         snuff: e.snuff,
         summon,
         disease: e.disease,
         catch,
         wither: e.wither,
         drain_stat,
-        xp: e.xp,
         tithe: e.tithe,
-        teleport: e.teleport,
         explode,
         becomes,
-        rarity,
         gift: e.gift,
-        wrath: e.wrath,
-        levels: e.levels,
-        talent: e.talent,
+        level_lost: e.level_lost,
         flaw: e.flaw,
+        bargain: e.bargain.map(Ref::id),
     })
 }
 

@@ -71,6 +71,12 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
         VigourEffect::SecondRising => {
             "you may rise from the ashes a second time in your life".to_string()
         }
+        VigourEffect::DeathDebt { percent } => format!(
+            "whenever you would die, starved, drowned, or choked too, you rise at once with all your \
+             hit points, and your maximum is {percent} % of what it was (rounded down) for good; \
+             later gains count at that share too. Once your maximum is 1, you die. Other ways to \
+             cheat death are used up first"
+        ),
         VigourEffect::StarvingHeals => {
             "hit points come back while you are Starving too (at your usual pace)".to_string()
         }

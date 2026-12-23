@@ -24,6 +24,9 @@ pub(super) fn text(content: &Content, effect: &HungerEffect) -> String {
                 percent(value)
             )
         }
+        HungerEffect::NeverHungers => "you never hunger again and need no food; you can still \
+             eat, for what a corpse gives besides"
+            .to_string(),
         HungerEffect::NoExertion => "blows, shots, and throws burn no nutrition".to_string(),
         HungerEffect::NoBloating => "a meal never leaves you Bloated: what does not fit below \
              Bloated is lost, and you never overeat"

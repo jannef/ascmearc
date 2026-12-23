@@ -215,8 +215,8 @@ keyed stream of its own, so other fights keep their draws.
   unique joins by its own line); placed uniques never say it. The module docs of
   `magic/drop_pool.rs` give the gate and the draws.
 - **None twice on a level, once a run**: `WorldState::uniques_dropped` (saved) is written only
-  by `WorldState::note_dropped`, for what a level holds as it is made, a creature's drop, and a
-  feature's loot. A level the pool changes depends on what the run found before.
+  by `WorldState::note_dropped`, for what a level holds as it is made, and a creature's
+  drop. A level the pool changes depends on what the run found before.
 
 ## Enchanting
 

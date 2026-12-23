@@ -72,10 +72,6 @@ fn bad_outcomes_are_refused() {
                 "below 0",
             ),
             (
-                "message = \"A.\"\neffect = { lose_coins = 120 }\n",
-                "percents",
-            ),
-            (
                 "message = \"A.\"\neffect = { becomes = \"nonesuch\" }\n",
                 "unknown terrain",
             ),

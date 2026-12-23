@@ -7,7 +7,7 @@ use super::outcome::states_on;
 use crate::ability::Ability;
 use crate::alignment::Score;
 use crate::content::{Amount, OutcomeDef, OutcomeKind, OutcomeTable};
-use crate::test_support::{builtin, carried, gives, scene, severity, terrain_at, times_said, wear};
+use crate::test_support::{builtin, scene, severity, terrain_at, times_said, wear};
 use crate::world::*;
 
 /// A room with an altar at (5, 2), the player beside it at (4, 3), and at `k` a kobold
@@ -65,10 +65,8 @@ fn table(w: &World) -> OutcomeTable {
 }
 
 fn outcome(w: &World, id: &str) -> OutcomeDef {
-    let table = table(w);
-    table
-        .outcomes
-        .iter()
+    let wrath = w.content.divine_wrath().expect("a god's wrath");
+    (table(w).outcomes.iter().chain(wrath.outcomes.iter()))
         .find(|o| o.id == id)
         .expect(id)
         .clone()
@@ -132,8 +130,8 @@ fn a_prayer_takes_a_minute_and_a_broken_one_gives_nothing() {
 }
 
 /// Where the kinds' bands lie in the kind draw's `below(total)` (`Rng::weighted` over
-/// boon, nothing, bane): each kind's first and last index, `None` for a kind of no weight.
-fn bands(kinds: [u32; 3]) -> [Option<(u32, u32)>; 3] {
+/// [`OutcomeKind::ALL`]): each kind's first and last index, `None` for a kind of no weight.
+fn bands(kinds: [u32; 4]) -> [Option<(u32, u32)>; 4] {
     let mut at = 0;
     kinds.map(|w| {
         let band = (w > 0).then(|| (at, at + w - 1));
@@ -149,7 +147,7 @@ fn kind_drawn(fresh: &World, at: u32) -> OutcomeKind {
     let table = table(&w);
     let total: u32 = table.kinds.iter().sum();
     crate::test_support::rig(&mut w, "outcome/kind/player", |r| r.below(total) == at);
-    w.draw_outcome(&table, table.kinds).expect("drawn").kind
+    w.draw_outcome(&table).expect("drawn").kind
 }
 
 /// The bane [`World::draw_in`] draws from the dead altar's table, the in-kind draw's
@@ -191,21 +189,19 @@ fn an_outcome_is_drawn_by_its_weight_within_its_kind() {
 
 #[test]
 fn nothing_happens_changes_nothing_but_the_message_log() {
-    for id in ["silence", "echo", "dust", "flicker", "breath", "omen"] {
-        let mut w = world("neutral", true);
-        let looks = |w: &World| {
-            let level = w.state.current();
-            format!(
-                "{:?} {:?} {:?}",
-                w.state.actors, level.terrain, level.objects
-            )
-        };
-        let before = looks(&w);
-        let said_before = w.messages().len();
-        befall(&mut w, id);
-        assert_eq!(looks(&w), before, "{id}");
-        assert_eq!(w.messages().len(), said_before + 1, "{id}: one line");
-    }
+    let mut w = world("neutral", true);
+    let looks = |w: &World| {
+        let level = w.state.current();
+        format!(
+            "{:?} {:?} {:?}",
+            w.state.actors, level.terrain, level.objects
+        )
+    };
+    let before = looks(&w);
+    let said_before = w.messages().len();
+    befall(&mut w, "silence");
+    assert_eq!(looks(&w), before);
+    assert_eq!(w.messages().len(), said_before + 1, "one line");
 }
 
 #[test]
@@ -232,35 +228,15 @@ fn a_boon_is_told_by_its_own_line() {
 }
 
 #[test]
-fn mended_heals_fully() {
-    let mut w = world("neutral", false);
-    w.player_mut().hp = 10;
-    befall(&mut w, "mended");
-    let max = w.state.player().max_hp();
-    assert_eq!(w.state.player().hp, max);
-}
-
-#[test]
 fn gifts_lie_beside_the_altar_nearest_the_player_but_not_under_them() {
     let mut w = world("neutral", false);
     befall(&mut w, "coins");
-    befall(&mut w, "trinket");
-    befall(&mut w, "offering");
     let me = w.player_pos();
     let piles: Vec<Pos> = w.state.current().objects.keys().copied().collect();
     assert!(!piles.is_empty());
     for p in &piles {
         assert!(p.chebyshev(ALTAR) == 1 && *p != me, "{p}");
     }
-}
-
-#[test]
-fn replenished_restores_all_mana() {
-    let mut w = world("neutral", false);
-    let max = w.state.player().max_mana();
-    w.player_mut().mana = 0;
-    befall(&mut w, "replenished");
-    assert_eq!(w.state.player().mana, max);
 }
 
 #[test]
@@ -274,29 +250,15 @@ fn sapped_drains_mana() {
 }
 
 #[test]
-fn blessed_gives_its_status() {
-    let mut w = world("neutral", false);
-    befall(&mut w, "blessed");
-    let blessed = w.content.status_id("blessed").expect("blessed");
-    assert!(w.state.player().effects.has(blessed));
-}
-
-#[test]
 fn a_status_given_is_told_by_the_outcomes_line_alone() {
     let mut w = world("neutral", false);
-    befall(&mut w, "blessed");
-    assert!(
-        times_said(&w, "You feel blessed.") == 0,
+    let before = w.messages().len();
+    befall(&mut w, "hexed");
+    assert_eq!(
+        w.messages().len(),
+        before + 1,
         "the status's own line is not said"
     );
-}
-
-#[test]
-fn favour_gives_experience() {
-    let mut w = world("neutral", false);
-    let xp = w.player_xp();
-    befall(&mut w, "favour");
-    assert!(w.player_xp() > xp);
 }
 
 #[test]
@@ -320,25 +282,20 @@ fn hunger_moves_by_states_and_never_past_satiated_or_into_starving() {
 }
 
 #[test]
-fn an_outcome_feeds_the_player_a_state() {
+fn an_outcome_makes_the_player_hungrier_by_a_state() {
     use crate::hunger::Hunger;
     let mut w = world("neutral", false);
     assert_eq!(w.player_hunger(), Some(Hunger::NotHungry));
-    befall(&mut w, "sated");
-    assert_eq!(w.player_hunger(), Some(Hunger::Satiated));
+    befall(&mut w, "hungry");
+    assert_eq!(w.player_hunger(), Some(Hunger::Hungry));
 }
 
 #[test]
-fn glimpse_identifies_and_muddled_forgets_or_says_their_other_line() {
+fn muddled_forgets_a_magic_item_or_says_its_other_line() {
     let mut w = world("neutral", false);
-    befall(&mut w, "glimpse");
-    assert!(
-        times_said(&w, "You feel you understand a little.") > 0,
-        "nothing unidentified"
-    );
     befall(&mut w, "muddled");
     assert!(
-        times_said(&w, "You feel a moment's confusion.") > 0,
+        times_said(&w, "Your thoughts are muddled a moment.") > 0,
         "nothing identified"
     );
     // A magic ring, unidentified.
@@ -359,11 +316,10 @@ fn glimpse_identifies_and_muddled_forgets_or_says_their_other_line() {
     );
     w.edit_player().inventory.push(stack, &content);
     let i = w.state.player().inventory.len() - 1;
-    befall(&mut w, "glimpse");
-    assert!(times_said(&w, "Something you carry becomes clear to you.") > 0);
+    w.identify(i);
     assert!(w.state.player().inventory[i].is_identified());
     befall(&mut w, "muddled");
-    assert!(times_said(&w, "Something you carry seems strange to you.") > 0);
+    assert!(times_said(&w, "Something you carry is hidden from your knowing.") > 0);
     assert!(!w.state.player().inventory[i].is_identified());
 }
 
@@ -381,14 +337,6 @@ fn banes_burn_but_spare_smite_and_may_kill() {
     );
     let death = w.state.death.as_ref().expect("dead");
     assert_eq!(death.cause, Some(Cause::Altar));
-}
-
-#[test]
-fn lightened_takes_a_third_of_the_coins() {
-    let mut w = world("neutral", false);
-    gives(&mut w, "copper_coin", 30);
-    befall(&mut w, "lightened");
-    assert_eq!(carried(&w, "copper_coin"), 21, "rounded down, of each pile");
 }
 
 #[test]
@@ -443,24 +391,17 @@ fn a_tithe_never_takes_a_quests_object() {
 }
 
 #[test]
-fn sickened_gives_a_disease_and_cleansed_takes_it() {
+fn sickened_gives_a_disease() {
     let mut w = world("neutral", false);
-    let sick = |w: &World| w.state.player().rare().diseases.iter().next().is_some();
     befall(&mut w, "sickened");
-    assert!(sick(&w));
-    befall(&mut w, "cleansed");
-    assert!(!sick(&w));
-    assert!(times_said(&w, "A sickness leaves you.") > 0);
+    assert!(w.state.player().rare().diseases.iter().next().is_some());
 }
 
 #[test]
-fn withered_damages_a_stat_and_restored_mends_it() {
+fn withered_damages_a_stat() {
     let mut w = world("neutral", false);
-    let damaged = |w: &World| w.state.player().rare().damage.is_damaged();
     befall(&mut w, "withered");
-    assert!(damaged(&w));
-    befall(&mut w, "restored");
-    assert!(!damaged(&w));
+    assert!(w.state.player().rare().damage.is_damaged());
 }
 
 #[test]
@@ -471,27 +412,20 @@ fn hexed_wishes_the_player_ill() {
 }
 
 #[test]
-fn displaced_puts_the_player_elsewhere() {
-    let mut w = world("neutral", false);
-    let from = w.player_pos();
-    befall(&mut w, "displaced");
-    assert_ne!(w.player_pos(), from);
-}
-
-#[test]
-fn summoned_creatures_come_on_a_level_with_a_danger_and_none_without() {
+fn a_horde_comes_on_a_level_with_a_danger_and_none_without() {
     let mut w = world("neutral", false);
     let count = w.state.actors.len();
-    befall(&mut w, "answered");
+    befall(&mut w, "damned");
     assert_eq!(w.state.actors.len(), count, "no danger here: nothing comes");
-    // A dungeon with a danger: one comes beside the "altar".
+    // A dungeon with a danger: they come about the "altar".
     let content = builtin();
     let mut w = World::new(content, "fennmynster", None).expect("fennmynster");
     let feature = w.player_pos();
     let count = w.state.actors.len();
-    let outcome = outcome(&w, "answered");
+    let outcome = outcome(&w, "damned");
     w.befall(&outcome, feature, &mut Vec::new());
-    assert_eq!(w.state.actors.len(), count + 1);
+    let came = w.state.actors.len() - count;
+    assert!((2..=8).contains(&came), "{came}");
     let newest = (w.state.actors.values())
         .max_by_key(|a| a.id)
         .expect("newest");

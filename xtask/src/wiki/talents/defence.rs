@@ -44,6 +44,11 @@ pub(super) fn text(content: &Content, effect: &DefenceEffect) -> String {
             let id = content.stances().id(stance);
             format!("{id} stance's to-hit penalty {percent} % smaller")
         }
+        DefenceEffect::HarmTakenPercent { value } => format!(
+            "all the damage you take {}: blows, spells, traps, fire, poison, bleeding, starving, \
+             and drowning, but not hit points you pay for a spell",
+            percent(value)
+        ),
         DefenceEffect::Pain { value } => {
             format!(
                 "every hit on you {} damage after the soak, never below 1",

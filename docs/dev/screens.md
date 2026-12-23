@@ -142,7 +142,7 @@ screen_snapshots` and `cargo insta review` (or `INSTA_UPDATE=always`, then read 
 - A case fails on text that does not fit where it is drawn: a line past the console's edge or its
   panel's frame, or a container that cuts its text with `…`. A screen places text in the room its
   layout has (widths are the layout's, never the text's). A known overflow waits in `KNOWN` with
-  its issue; rows that clip by design use `Console::print_clipped`.
+  its issue.
 - `ui/screen_snapshots/languages.rs` runs every case again in each language under `assets/lang/`.
 - The status bar's row is left out where it shows whole, except in cases with `status_bar: true`;
   the game's version is written `[version]`, and the unknown types' labels are pinned
