@@ -13,7 +13,10 @@ arrival = "The heat hits you like a door. The air stinks of brimstone."
 depth = 5
 
 [dungeon.level]
-generator = { kind = "caves" }
+# Wide broken halls, with cracks hardly wider than the one who walks them between.
+generator = { kind = "caves", growth = "regions", cover = 62, pull = 85, loops = 80, outline = { box = 1, round = 0 }, sizes = [
+  [1, [320, 520]], [2, [70, 130]],
+], styles = [[2, "pillars"], [1, "worms"]] }
 size = [80, 40]
 temperature = 45
 # A dull red glow everywhere.

@@ -1,7 +1,7 @@
 //! Dungeons and danger levels: every branch's
 //! floors with their danger, who lives there, and how they come back.
 
-use super::util::{Term, link, percent, percent_of};
+use super::util::{Term, link, percent};
 use ascmearc_core::content::danger::{self, Odds, StrayPool, TOO_WEAK};
 use ascmearc_core::content::{Content, Count, DangerRule, Generator, Spawning, Stance, TrapId};
 use std::collections::BTreeSet;
@@ -13,7 +13,6 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("dungeon-floors.md", dungeon_floors),
     ("dungeon-towers.md", towers),
     ("dungeon-endless.md", endless_branches),
-    ("cave-outlines.md", cave_outlines),
     ("layer-bosses.md", layer_bosses),
     ("danger-weights.md", danger_weights),
     ("creature-rarities.md", creature_rarities),
@@ -213,36 +212,6 @@ pub(super) fn endless_branches(content: &Content) -> String {
             caves.height,
             e.roster_depth
         );
-    }
-    out
-}
-
-/// The shapes a cave floor is drawn in (`outline` of `data/generators.toml`'s caves): each
-/// branch with cave floors, by id, and its chances of each shape. A branch whose cave floors draw
-/// by different weights has a row for each.
-pub(super) fn cave_outlines(content: &Content) -> String {
-    let mut out = String::from("| Place | Whole floor | Oval |\n|---|:---:|:---:|\n");
-    let mut branches: Vec<_> = content.dungeons().collect();
-    branches.sort_by(|a, b| a.id.cmp(&b.id));
-    for d in branches {
-        let mut outlines = Vec::new();
-        for plan in d.plans() {
-            if let Generator::Caves(p) = &plan.generator
-                && !outlines.contains(&p.outline)
-            {
-                outlines.push(p.outline);
-            }
-        }
-        for o in outlines {
-            let total = o.boxed + o.round;
-            let _ = writeln!(
-                out,
-                "| {} | {} | {} |",
-                d.name,
-                percent_of(o.boxed, total),
-                percent_of(o.round, total)
-            );
-        }
     }
     out
 }
