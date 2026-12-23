@@ -9,6 +9,7 @@ use ascmearc::frontend::{Frame, InputEvent};
 use ascmearc::{Args, Client};
 use ascmearc_host::{self as host, Icon, Window, WindowSize};
 use ascmearc_icon::Shape;
+use clap::Parser;
 use std::process::ExitCode;
 
 /// The client as the window's and the capture's host runs it (the page's is `page.rs`'s
@@ -116,9 +117,35 @@ fn run(args: &Args, client: Client) -> Result<host::Exit, String> {
     }
 }
 
+/// The game's command line, and what only the game with a window can do.
+#[derive(Parser)]
+#[command(name = "ascmearc", version, about = "Ascmearc — an ASCII roguelike")]
+struct Cli {
+    #[command(flatten)]
+    game: Args,
+
+    /// Linux: write a desktop entry for this game and its icon (every size, in the `hicolor`
+    /// theme) into `$XDG_DATA_HOME` (default `~/.local/share`), so the desktop's launcher and
+    /// its dock show the game with its icon, then exit. Elsewhere it does nothing.
+    #[arg(long, conflicts_with = "uninstall_desktop_entry")]
+    install_desktop_entry: bool,
+
+    /// Linux: remove what `--install-desktop-entry` wrote, then exit.
+    #[arg(long)]
+    uninstall_desktop_entry: bool,
+}
+
 /// The process, from its command line to its exit code.
 pub fn main() -> ExitCode {
-    let args = Args::from_env();
+    let Cli {
+        game: args,
+        install_desktop_entry: install,
+        uninstall_desktop_entry: uninstall,
+    } = Cli::parse();
+    if install || uninstall {
+        return ascmearc::desktop_entry(&args, install)
+            .map_or(ExitCode::FAILURE, |()| ExitCode::SUCCESS);
+    }
     if let Some(result) = ascmearc::file_command(&args) {
         return result.map_or(ExitCode::FAILURE, |()| ExitCode::SUCCESS);
     }
@@ -142,7 +169,6 @@ pub fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use clap::Parser;
 
     fn font() -> fontdue::Font {
         let settings = fontdue::FontSettings::default();

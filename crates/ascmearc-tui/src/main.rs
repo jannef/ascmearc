@@ -94,3 +94,19 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The launcher entry is the windowed game's (#4129): a click opens no terminal.
+    #[test]
+    fn the_desktop_entry_is_not_the_terminals_to_write() {
+        for flag in ["--install-desktop-entry", "--uninstall-desktop-entry"] {
+            assert!(
+                Cli::try_parse_from(["ascmearc-tui", flag]).is_err(),
+                "{flag}"
+            );
+        }
+    }
+}
