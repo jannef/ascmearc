@@ -98,6 +98,9 @@
 #                                 (melee, unarmed, launcher, thrown; ties all count) threaten a
 #                                 critical that many points lower
 #   max_hp_percent { value }      maximum hit points, that percent more (at least 1)
+#   death_debt { percent }        whenever it would die it rises whole, its maximum hit points
+#                                 that percent of what they were for good, until they
+#                                 are 1 (Death's debtor)
 #   max_hp_per_levels { per_levels, at_least }   hit points: one per that many character
 #                                 levels, at least at_least, handed out at the pick and as each
 #                                 later level comes (as levels' own hit points are)
@@ -188,6 +191,8 @@
 #   smell_rot                     the eat list says how fresh food smells: fresh, turning, or
 #                                 rotten
 #   no_exertion                   no activity burns more than walking (hunger.toml `[activity]`)
+#   never_hungers                 handed out once, as it is given: it hungers no more, and may
+#                                 still eat for what a corpse does besides (Never hungry)
 #   no_bloating                   a meal never leaves it Bloated: what does not fit is lost
 #   bloated_unslowed              being Bloated never slows it
 #   capacity_percent { value }    the most nutrition it can hold (../hunger.toml `max`) that
@@ -261,6 +266,8 @@
 #                                 ../loot_sources.toml says `finder = true`)
 #   read_percent { value }        reading a scroll takes that percent more time (negative: less)
 #   scroll_kept { chance }        a scroll it reads is not used up, by that chance in percent
+#   potions_inert                 a potion it drinks does nothing and tells nothing (Never
+#                                 hungry)
 #   potion_kept { chance }        a potion it drinks is not used up, by that chance in percent
 #   spares_self                   its own bursts never catch it
 #   searching { value }           added to its searching, not to noticing in passing (Keen
@@ -333,12 +340,16 @@
 #   protection { value, shield, per_piece }   Protection, only while holding a shield (if
 #                                 shield = true), and for every piece of armour worn (if
 #                                 per_piece = true, alone)
+#   harm_dealt_percent { value }  all it takes from others does that percent more: blows, shots,
+#                                 spells, and the statuses it causes (Glass saint)
 #   stance_to_hit { stance, percent }   that combat stance's to-hit penalty, that percent
 #                                 smaller (100: none)
 #   slip_percent { value }        a step out of reach of every hostile beside it costs that
 #                                 percent more (negative: cheaper), whatever its stance
 #   pain { value }                every hit (a blow, a shot, a throw, a trap) does that much
 #                                 less after the soak, never below 1
+#   harm_taken_percent { value }  all it loses hit points to does that percent more, but blood
+#                                 magic's price (Glass saint)
 #   barbs { damage }              a creature whose melee blow hurts it takes that much damage:
 #                                 no roll, and no experience if it dies of it
 #   resist { value, damage }      resistance in percent to damage type `damage`

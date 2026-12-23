@@ -223,7 +223,7 @@ fn the_dead_player_grips_no_one() {
     let kobold = foe_beside(&mut w, Dir::E);
     let player = w.state.player;
     // Killed by what their own blow landed on: its barbs.
-    assert!(w.hurt(player, 10_000, Harm::Barbs, &mut Vec::new()));
+    assert!(w.hurt(player, 10_000, Harm::Barbs(w.state.player), &mut Vec::new()));
     let news = w.action.news.len();
     w.grip(player, kobold, AttackKind::Melee, &hit(), &mut Vec::new());
     assert!(!suffers(&w, kobold, "held"));

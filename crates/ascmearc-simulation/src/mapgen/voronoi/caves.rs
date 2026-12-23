@@ -96,7 +96,7 @@ fn lay_out<'a>(
 ) -> Option<(Rock<'a>, Vec<(Pos, Dir)>)> {
     if p.one_way {
         // One with two would open a second route.
-        canvas.vaults.retain(|v| v.entrances.len() == 1);
+        canvas.vaults.retain(|v| v.doors == 1);
     }
     let size = (canvas.width(), canvas.height());
     let stairs = given_stairs(size, needs, given)?;

@@ -142,8 +142,7 @@ impl World {
             let hp = mods.vigour.hp_at(level) - mods.vigour.hp_at(level - 1);
             let mana = mods.magic.mana_at(level) - mods.magic.mana_at(level - 1);
             let player = self.player_mut();
-            player.edit(&content).hp_base += hp;
-            player.hp += hp;
+            player.grow_hp_base(&content, hp);
             player.grow_mana_base(&content, mana);
             self.grant_class(level, !again);
             if !again {

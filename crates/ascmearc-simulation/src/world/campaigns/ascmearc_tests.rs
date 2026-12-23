@@ -378,6 +378,23 @@ fn departing_ends_the_run_with_the_best_row_met() {
     assert_eq!(w.ending().map(|e| e.id.as_str()), Some("the_ring_in_exile"));
 }
 
+/// No bargain of the old altars bars the way to the victory.
+#[test]
+fn the_run_is_won_under_every_bargain() {
+    let book = CONTENT.talents();
+    let bargains = (book.iter()).filter(|(_, t)| book.tree(t.tree).id == "bargain");
+    let mut won = 0;
+    for (_, bargain) in bargains {
+        let mut w = quiet("ascmearc");
+        act(&mut w, &format!("gift:{}", bargain.id));
+        act(&mut w, "wish:unique:ducal_ring depart");
+        let ending = w.ending().map(|e| e.id.as_str());
+        assert_eq!(ending, Some("the_ring_in_exile"), "{}", bargain.id);
+        won += 1;
+    }
+    assert!(won > 0);
+}
+
 #[test]
 fn departing_ends_the_run_alive() {
     let mut w = quiet("ascmearc");

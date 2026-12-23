@@ -239,7 +239,7 @@ from = "measured 60.0 (2026-12-05, 200 seeds) ± 15; no design target"
 
 [fixture_altar_spent_warrior1]
 range = [35, 65]
-from = "the old altar's exhaust, 50 % a prayer (outcomes dead_altar); measured 43.9 (2026-12-05, 200 seeds)"
+from = "the old altar's exhaust, 50 % a prayer, and certain after a bargain (outcomes dead_altar); measured 52.4 (2026-12-23, 200 seeds)"
 
 # Learning: the study succeeding, %.
 

@@ -395,7 +395,7 @@ fn the_dead_player_strikes_no_blow_with_a_grown_limb() {
     let mut w = world(&["extra_arm"]);
     hold(&mut w, &[("third_hand", "knife")]);
     let (player, rat) = (w.state.player, ActorId(1));
-    let harm = crate::world::combat::fight::Harm::Barbs;
+    let harm = crate::world::combat::fight::Harm::Barbs(w.state.player);
     assert!(w.hurt(player, 10_000, harm, &mut Vec::new()));
     let mut events = Vec::new();
     let first = crate::combat::Blow::plain(1, None);

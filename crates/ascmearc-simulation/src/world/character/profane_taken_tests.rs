@@ -106,6 +106,7 @@ fn the_doom_comes_to_the_second_whatever_the_character_does() {
     // what they are doing as it runs out.
     for (scenario, first, left, doing) in [
         ("", "gift:twice_born", 9, "wait*4"),
+        ("", "gift:deaths_debtor", 9, "wait*4"),
         ("", "gift:twice_born", 3 * HOUR + 1, "rest:8h"),
         ("", "afflict:asleep wait", 9, "wait*2"),
         ("walk", "ascend move:E", 60, "move:E move:W move:E move:W"),

@@ -96,7 +96,7 @@
 //! # Features
 //!
 //! `std` (default) is the standard library; without it the crate needs only `alloc`. `serde` reads
-//! and writes [`Pos`], [`Dir`], and [`Grid`], and reads [`loops::Loops`] and
+//! and writes [`Pos`], [`Dir`], and [`Grid`], and reads [`loops::Loops`], [`Strip`], and
 //! [`wear::Net`].
 
 #![cfg_attr(not(feature = "std"), no_std)]
@@ -115,6 +115,7 @@ mod rect;
 pub mod regions;
 pub mod rock;
 pub mod search;
+mod strip;
 #[cfg(test)]
 mod test_chance;
 pub mod wear;
@@ -122,3 +123,4 @@ pub mod wear;
 pub use geom::{CARDINALS, Dir, Pos};
 pub use grid::Grid;
 pub use rect::{Rect, RoomShape};
+pub use strip::Strip;

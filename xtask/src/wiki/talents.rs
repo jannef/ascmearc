@@ -81,6 +81,9 @@ fn talent_page(content: &Content, def: &TalentDef) -> String {
     } else if book.tree(def.tree).id == "oath" {
         // The dwarves' oath table's bands, in its table on the races page.
         "races.md".into()
+    } else if book.tree(def.tree).id == "bargain" {
+        // The old altars' bargains, in their table on the altars' page.
+        "altars-forges-springs.md".into()
     } else if book.tree(def.tree).id == "template" {
         // The templates, in their table on the races page beside the half-elf.
         "races.md".into()
@@ -759,6 +762,7 @@ mod tests {
                 || tree.id == "craving"
                 || tree.id == "oath"
                 || tree.id == "template"
+                || tree.id == "bargain"
             {
                 continue;
             }

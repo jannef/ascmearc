@@ -487,14 +487,12 @@ mod tests {
 
     #[test]
     fn the_shipped_scores_hold_nothing_refused() {
-        for abc in [
-            include_str!("../../assets/music/rheingold_vorspiel.abc"),
-            include_str!("../../assets/music/wagner_death.abc"),
-            include_str!("../../assets/music/tavern_set.abc"),
-            include_str!("../../assets/music/siegfried_horn_call.abc"),
-            include_str!("../../assets/music/fixture.abc"),
-        ] {
-            assert_eq!(refusals(abc), Vec::<String>::new());
+        let music = crate::workspace_root().join("assets/music");
+        let pieces = crate::abc_oracle::abc_files(&music).unwrap();
+        assert!(!pieces.is_empty());
+        for piece in pieces {
+            let abc = std::fs::read_to_string(&piece).unwrap();
+            assert_eq!(refusals(&abc), Vec::<String>::new(), "{}", piece.display());
         }
     }
 }
