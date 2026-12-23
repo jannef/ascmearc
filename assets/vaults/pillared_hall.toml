@@ -3,22 +3,29 @@
 # are even; or a rush from pillar to pillar.
 # One shut door holds the crowd (rule 3). Archers come from danger 3 (goblins and kobolds), so the
 # hall keeps to it and deeper. Of the three finds one is a launcher (rule 2's `magic`).
+# It grows by pillars, and each row or column of them brings one more place an archer may stand;
+# the finds stay three. Its door is in the front wall or at an end of the front aisle.
 name = "The Pillared Hall"
 danger = { from = 3 }
+doors = 1
 map = '''
-###############
-#$..a..m...a.$#
-#.#.#.#.#.#.#.#
-#...a.....a...#
-#.#.#.#.#.#.#.#
-#.....a.a.....#
-#.#.#.#.#.#.#.#
-#.............#
-#######+#######
+#############
+#$...m.a.a.$#
+#.#.#.#.#.#.#
+#..a.a...a..#
+#.#.#.#.#.#.#
+#..a........#
+#.#.#.#.#.#.#
++...........+
+#+#+#+#+#+#+#
 '''
 
+[grow]
+columns = { from = 6, to = 7, most = 4 }
+rows = { from = 4, to = 5, most = 3 }
+
 [legend]
-# Four of the six stand among the pillars.
+# Four of the six places in the smallest hall are taken, and as large a share in a larger one.
 "a" = { terrain = "floor", monsters = { pool = "archer", count = 4 } }
 "$" = { terrain = "floor", loot = { pool = "missiles" } }
 "m" = { terrain = "floor", loot = { pool = "missile_weapons", grade = "magic" } }
