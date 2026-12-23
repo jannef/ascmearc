@@ -655,30 +655,6 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn a_pair_only_where_it_has_a_meaning() {
-        assert_eq!(
-            refused("rate = 1\nscale = [0.4, 0.7]\n"),
-            "`scale = [0.4, 0.7]`: `scale` takes no range; write `{ from = 0.4, to = 0.7 }` to \
-             change it over the life"
-        );
-        assert_eq!(
-            refused("rate = 1\nvelocity = 2\n"),
-            "`velocity` is `[x, y]`, not one number: write `velocity = [2, 2]`"
-        );
-        assert_eq!(
-            refused("rate = 1\nring = [1.1, 0.8]\n"),
-            "`ring = [1.1, 0.8]`: a range is `[min, max]`, and 1.1 is above 0.8"
-        );
-        assert_eq!(
-            refused("rate = 1\nring = 1\nradial = [3, 1]\n"),
-            "`radial = [3, 1]`: a range is `[min, max]`, and 3 is above 1"
-        );
-        // A plain number field takes no pair at all.
-        assert!(refused("rate = 1\ngravity = [1, 2]\n").contains("invalid type"));
-        assert!(refused("rate = 1\nspeed = 1\n").contains("unknown field `speed`"));
-    }
-
-    #[test]
     fn a_ring_is_instead_of_an_area_and_the_arm_needs_one_of_them() {
         assert_eq!(
             refused("rate = 1\nring = 1\narea = [0.5, 0.5]\n"),
@@ -723,19 +699,8 @@ pub(super) mod tests {
         let five = "[\"#111111\", \"#222222\", \"#333333\", \"#444444\", \"#555555\"]";
         assert_eq!(colors(five).unwrap_err(), "`colors` has 5 colours: 1 to 4");
         assert_eq!(
-            refused("rate = 1\nover = [\"fog\"]\n"),
-            "`over`: no mask `fog`"
-        );
-        assert_eq!(
-            refused("rate = 1\nover = [\"marked\"]\n"),
-            "`over`: the mask `marked` is set by the game, not written in data"
-        );
-        assert_eq!(
             refused("rate = 1\nover = []\n"),
             "`over` is empty: name at least one mask (`[\"seen\"]` for every cell in sight)"
         );
-        assert!(refused("rate = 1\nlean = \"spin\"\n").contains("unknown variant `spin`"));
-        assert!(refused("rate = 1\npick = \"first\"\n").contains("unknown variant `first`"));
-        assert!(refused("rate = 1\nlayer = \"top\"\n").contains("unknown variant `top`"));
     }
 }

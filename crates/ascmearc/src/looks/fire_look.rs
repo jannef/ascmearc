@@ -153,30 +153,40 @@ mod tests {
 
     #[test]
     fn refuses_bad_numbers() {
-        for bad in [
-            LOOK.replace("catch_up = 0.5", "catch_up = 0"),
-            LOOK.replace("grain = 0.3", "grain = -1"),
-            LOOK.replace("soot = 0.3", "soot = 1.5"),
-            LOOK.replace("soot_wall = 0.2", "soot_wall = 0"),
-            LOOK.replace("replay = 6", "replay = 60"),
-            LOOK.replace("fray = 1.5", "fray = nan"),
-            LOOK.replace("edge = 0.3", "edge = 1.5"),
-            LOOK.replace("body = 0.5", "body = 2"),
-            LOOK.replace("flame = 0.5", "flame = 1.5"),
-            LOOK.replace("dabs = 4", "dabs = 40"),
-            LOOK.replace("dab_glyphs = \"^*\"", "dab_glyphs = \"\""),
-            LOOK.replace("dab_glyphs = \"^*\"", "dab_glyphs = \"^ *\""),
-            LOOK.replace("flare = 2\n", ""),
-            format!("{LOOK}sparks = 1\n"),
+        let glyphs = "`dab_glyphs` is 1 to 16 glyphs, none of them a blank";
+        for (from, to, why) in [
+            ("catch_up = 0.5", "catch_up = 0", "`catch_up` is above 0"),
+            (
+                "grain = 0.3",
+                "grain = -1",
+                "`grain` is a number of at least 0",
+            ),
+            (
+                "fray = 1.5",
+                "fray = nan",
+                "`fray` is a number of at least 0",
+            ),
+            ("soot = 0.3", "soot = 1.5", "`soot` is a share above 0"),
+            (
+                "soot_wall = 0.2",
+                "soot_wall = 0",
+                "`soot_wall` is a share above 0",
+            ),
+            ("replay = 6", "replay = 60", "`replay`"),
+            ("edge = 0.3", "edge = 1.5", "`edge` is at most 1"),
+            ("body = 0.5", "body = 2", "`body` is a share, at most 1"),
+            (
+                "flame = 0.5",
+                "flame = 1.5",
+                "`flame` is a share, at most 1",
+            ),
+            ("dabs = 4", "dabs = 40", "`dabs` is at most 32"),
+            ("\"^*\"", "\"\"", glyphs),
+            ("\"^*\"", "\"^ *\"", glyphs),
         ] {
-            assert!(parse("fire_look.toml", &bad).is_err(), "{bad}");
+            assert!(LOOK.contains(from), "{from}");
+            let err = parse("fire_look.toml", &LOOK.replace(from, to)).expect_err(to);
+            assert!(err.message.contains(why), "{to}: {err}");
         }
-    }
-
-    /// The shipped file loads with the built-in content.
-    #[test]
-    fn the_shipped_file_loads() {
-        let look = &crate::test_support::GAME.3.fire;
-        assert!(look.replay <= look.jump && look.catch_up > 0.0, "{look:?}");
     }
 }

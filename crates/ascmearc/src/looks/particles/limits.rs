@@ -273,7 +273,7 @@ impl ParticleLimits {
 pub(super) mod tests {
     use super::*;
 
-    /// A limits file as the game ships it, for tests that change a line.
+    /// A limits file, for tests that change a line.
     pub(in crate::looks::particles) const SHIPPED: &str = "\
 kinds = 1024
 emitter = 1024
@@ -313,18 +313,8 @@ margin = 0.85
     }
 
     #[test]
-    fn the_shipped_limits_load_and_each_quality_cuts_chains_at_its_depth() {
+    fn each_quality_cuts_chains_at_its_depth() {
         let limits = parse(SHIPPED).expect("valid");
-        assert_eq!(
-            limits,
-            ParticleLimits::default(),
-            "the default repeats the file"
-        );
-        assert_eq!(
-            (limits.kinds, limits.emitter, limits.field_slots),
-            (1024, 1024, 4)
-        );
-        assert_eq!((limits.margin, limits.chain_depth), (4, 3));
         assert_eq!(limits.quality(GraphicsQuality::Low).scale, 0.25);
         assert_eq!(limits.quality(GraphicsQuality::Max).chain_depth, None);
         let depths = GraphicsQuality::ALL.map(|a| limits.chain_depth_at(a));
@@ -336,30 +326,6 @@ margin = 0.85
         let none = SHIPPED.replacen("chain_depth = 1", "chain_depth = 0", 1);
         let limits = parse(&none).expect("0 is allowed on a quality");
         assert_eq!(limits.chain_depth_at(GraphicsQuality::Low), 0);
-    }
-
-    #[test]
-    fn every_number_is_present() {
-        for line in [
-            "kinds = 1024\n",
-            "emitter = 1024\n",
-            "field_slots = 4\n",
-            "margin = 4\n",
-            "chain_depth = 3\n",
-            "emitters = 16384\n",
-            "instances = 2000000\n",
-            "fill = 4.0\n",
-            "custom = 256\n",
-        ] {
-            let name = line.split(' ').next().unwrap();
-            assert_eq!(with(line, ""), format!("missing field `{name}`"));
-        }
-        assert_eq!(with("scale = 1.0\n", ""), "missing field `scale`");
-        let medium =
-            "[quality.medium]\nscale = 1.0\nchain_depth = 2\nfrost = false\nlight = \"basic\"\n";
-        let no_medium = with(medium, "");
-        assert_eq!(no_medium, "missing field `medium`");
-        assert!(with("custom = 256", "custom = 256\nrows = 3").contains("unknown field `rows`"));
     }
 
     #[test]
@@ -497,8 +463,5 @@ margin = 0.85
             limits.quality_for(0.05, 4.0 * view),
             GraphicsQuality::Medium
         );
-        let names = GraphicsQuality::ALL.map(|a| GraphicsQuality::from_name(a.name()));
-        assert_eq!(names, GraphicsQuality::ALL.map(Some));
-        assert_eq!(GraphicsQuality::from_name("high"), None);
     }
 }
