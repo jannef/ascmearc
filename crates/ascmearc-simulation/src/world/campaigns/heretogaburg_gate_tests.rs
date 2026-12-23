@@ -3,23 +3,17 @@
 //! stairs up makes for the way on.
 
 use crate::content::StairsDir;
-use crate::test_support::{alone, builtin, last, run as act};
+use crate::test_support::{alone, builtin, last, run as act, stand_and_look};
 use crate::world::*;
 
 /// Heretogaburg on the Ascmearc's overworld.
 const CASTLE: Pos = Pos::new(113, 56);
 
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
-}
-
 /// A run on Heretogaburg's gate floor, entered from the Ascmearc, with the level-up its danger
 /// brings taken; the way out and the way on.
 fn gate() -> (World, Pos, Pos) {
     let mut w = World::new(builtin(), "ascmearc", None).expect("a run of the Ascmearc");
-    put_player(&mut w, CASTLE);
+    stand_and_look(&mut w, CASTLE);
     act(&mut w, "descend levelup:auto");
     assert_eq!(w.perception().level_id(), "heretogaburg:1");
     let up = |to: &str| {
@@ -41,7 +35,7 @@ fn step_onto(w: &mut World, at: Pos) {
             level.stairs_at(p).is_none() && w.content.terrain(level.terrain[p]).walkable
         })
         .expect("floor beside the stairs");
-    put_player(w, beside.1);
+    stand_and_look(w, beside.1);
     act(w, &format!("move:{}", beside.0.opposite()));
     assert_eq!(w.player_pos(), at);
 }
@@ -77,7 +71,7 @@ fn running_to_the_stairs_up_makes_for_the_way_on() {
             level.terrain.remember(p, t);
         }
     }
-    put_player(&mut w, out);
+    stand_and_look(&mut w, out);
     // A run stops for what it sees on the way; each one goes on toward the same stairs.
     for _ in 0..50 {
         let from = w.player_pos();

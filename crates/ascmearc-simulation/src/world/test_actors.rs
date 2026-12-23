@@ -11,7 +11,8 @@ use crate::magic::{Affix, Rarity};
 use crate::object::Stack;
 use crate::skills::Trained;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{known, noticed, run, scene};
+use crate::test_support::{known, noticed, run, scene, texts};
+use std::sync::LazyLock;
 
 /// The record of the place the player is in ([`crate::WorldState::here`]), to change.
 pub(crate) fn here_mut(w: &mut World) -> &mut super::ChunkRecord {
@@ -187,6 +188,7 @@ pub(crate) fn quests_done(w: &mut World, quests: &[&str]) {
     let records: serde_json::Map<_, _> = quests.iter().map(done).collect();
     let json = serde_json::json!({ "records": records }).to_string();
     w.state.quests = crate::test_support::quests(&json);
+    w.state.quests.campaign = w.state.campaign.clone();
     w.state.quests.rebuild(&w.content);
 }
 
@@ -515,4 +517,41 @@ impl World {
         let made = made(self, attacker, kind);
         self.resolve(attacker, target, made, profile, true, events)
     }
+}
+
+/// The built-in content with nobody hungering and nobody met on the way: journeys take days.
+pub(crate) static QUIET: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
+
+/// A run of `scenario` on [`QUIET`].
+pub(crate) fn quiet(scenario: &str) -> World {
+    World::new(QUIET.clone(), scenario, None).expect("a run")
+}
+
+/// Whether a line that begins with `start` was said.
+pub(crate) fn heard(w: &World, start: &str) -> bool {
+    texts(w).iter().any(|m| m.starts_with(start))
+}
+
+pub(crate) fn stage(w: &World, quest: &str) -> Option<Stage> {
+    w.state.quests.record(quest).map(|r| r.stage)
+}
+
+/// What [`person`] `npc` can be asked about, by id, in the order listed.
+pub(crate) fn topics(w: &World, npc: &str) -> Vec<String> {
+    let topics = w.topics(person(w, npc)).into_iter();
+    topics.map(|t| t.id).collect()
+}
+
+/// The player goes up to `npc` ([`beside_person`]) and asks about `topic`.
+pub(crate) fn ask(w: &mut World, npc: &str, topic: &str) {
+    let to = beside_person(w, npc);
+    run(w, &format!("ask:{to}:{topic}"));
+}
+
+/// How many of object `id` lie on cell `p` of the player's level.
+pub(crate) fn lying(w: &World, p: Pos, id: &str) -> u32 {
+    let id = object(w, id);
+    let pile = w.state.current().objects_at(p).iter();
+    pile.filter(|s| s.object == id).map(|s| s.count).sum()
 }

@@ -2,10 +2,12 @@
 //! spears, fireballs, lightning, pits, and alarms; charges; deaths; saves; replays.
 
 use super::trap::trap_harm;
-use crate::action::{MissileEnd, SpellShape, parse_actions};
+use crate::action::{MissileEnd, SpellShape};
 use crate::content::{ContentFiles, TrapId};
-use crate::replay::Replay;
-use crate::test_support::{Scene, builtin, run, said as texts, scene};
+use crate::test_support::{
+    Scene, actor_at, builtin, hp_lost, refused, refused_by, refused_files, replays_and_saves, run,
+    said as texts, scene,
+};
 use crate::world::*;
 
 // Dummies take a lot and never fight; the guard, hostile, hears well and sees little.
@@ -157,19 +159,6 @@ fn trap_id(world: &World, id: &str) -> TrapId {
     world.content().trap_id(id).expect("trap")
 }
 
-/// Hit points actor `id` has lost.
-fn lost(world: &World, id: ActorId) -> i32 {
-    let a = &world.state.actors[&id];
-    a.max_hp() - a.hp
-}
-
-fn creature_at(world: &World, p: Pos) -> ActorId {
-    (world.state.actors.values())
-        .find(|a| a.pos == p)
-        .map(|a| a.id)
-        .expect("someone stands there")
-}
-
 #[test]
 fn talents_and_gear_cut_a_traps_harm_together_and_never_to_nothing() {
     for (damage, talents, worn, most, harm) in [
@@ -186,104 +175,57 @@ fn talents_and_gear_cut_a_traps_harm_together_and_never_to_nothing() {
 }
 
 #[test]
-fn builtin_traps_load_and_bad_ones_are_reported() {
-    let content = builtin();
-    let ids: Vec<&str> = content.trap_defs().iter().map(|t| t.id.as_str()).collect();
-    assert_eq!(
-        ids,
-        [
-            "arrow",
-            "spear",
-            "fireball",
-            "frost",
-            "lightning_bolt",
-            "pit",
-            "alarm",
-            "polymorph",
-            "rigged_arrows",
-            "rigged_stakes",
-            "rigged_pit"
-        ]
-    );
-    assert!(content.glyphs().contains(&'^'));
-    let fireball = content.trap(content.trap_id("fireball").expect("fireball"));
-    assert_eq!(
-        (fireball.charges, fireball.name.as_str()),
-        (Some(1), "fireball trap")
-    );
-    // The showcase is safe: no trap on any of its levels; the trap hall has them.
-    for id in ["hub", "courtyard", "vast", "arena", "overworld"] {
-        let level = content.level(id).expect("level");
-        assert!(level.traps.is_empty(), "{id} has no traps");
-    }
-    assert!(
-        content
-            .level("trap_hall")
-            .is_some_and(|l| l.traps.len() >= 7)
-    );
-    // A burst names a burst effect of data/effects.toml, a bolt a bolt one.
-    let traps = include_str!("../../../../../assets/data/traps.toml")
-        .replace("spell = \"fireball\"", "spell = \"lightning_bolt\"");
-    let err = scene("")
-        .file("data/traps.toml", &traps)
-        .load()
-        .expect_err("a burst drawn as a bolt");
-    assert!(err.to_string().contains("burst effect"), "{err}");
-
-    let bad = |traps: &str, legend: &str| {
-        let map = if legend.is_empty() {
-            "#####\n#@..#\n#####\n"
-        } else {
-            "#####\n#@.q#\n#####\n"
-        };
-        let scene = hall(map, legend).file("data/traps.toml", &traps_with(traps));
-        scene.load().map(|_| ()).map_err(|e| e.to_string())
-    };
-    let trap =
-        |body: &str| format!("[[trap]]\nid = \"t\"\nname = \"t trap\"\nfg = \"#ffffff\"\n{body}");
-    for (body, why) in [
-        (
-            "kind = \"burst\"\nspell = \"x\"\nnoun = \"x\"\nradius = 2\n",
-            "damage",
-        ),
+fn bad_traps_are_refused() {
+    let burst = "kind = \"burst\"\nspell = \"x\"\nnoun = \"x\"\nradius = 2\n";
+    let hot = format!("{burst}damage = \"1d6\"\nheat = true\nfrost = 50\n");
+    let cold = format!("{burst}damage = \"1d6\"\nfrost = 1001\n");
+    let loud = "kind = \"alarm\"\nnoise = { sound = \"bell\", loudness = 999 }\n";
+    let rows = [
+        (burst, "needs `damage` dice"),
         (
             "kind = \"bolt\"\nnoun = \"x\"\nlength = 5\ndamage = \"1d6\"\n",
-            "spell",
+            "needs the `spell` effect",
         ),
         (
             "kind = \"shot\"\nobject = \"trap_rock\"\ndamage = \"1d6\"\n",
-            "object",
+            "unknown object `trap_rock`",
         ),
-        ("kind = \"pit\"\ndamage = \"1d6\"\nto_hit = 2\n", "to_hit"),
+        (
+            "kind = \"pit\"\ndamage = \"1d6\"\nto_hit = 2\n",
+            "`to_hit` is not for",
+        ),
         ("kind = \"pit\"\ndamage = \"1d6-2\"\n", "below 0"),
+        (loud, "loudness must be at most"),
+        (hot.as_str(), "not both"),
+        (cold.as_str(), "`frost` must be at most"),
         (
-            "kind = \"alarm\"\nnoise = { sound = \"bell\", loudness = 999 }\n",
-            "loudness",
+            "kind = \"pit\"\ndamage = \"1d6\"\nheat = true\n",
+            "`heat` is not for",
         ),
-        (
-            "kind = \"burst\"\nspell = \"x\"\nnoun = \"x\"\nradius = 2\ndamage = \"1d6\"\n\
-             heat = true\nfrost = 50\n",
-            "not both",
-        ),
-        (
-            "kind = \"burst\"\nspell = \"x\"\nnoun = \"x\"\nradius = 2\ndamage = \"1d6\"\n\
-             frost = 1001\n",
-            "frost",
-        ),
-        ("kind = \"pit\"\ndamage = \"1d6\"\nheat = true\n", "heat"),
-    ] {
-        let err = bad(&format!("{TRAPS}{}", trap(body)), "").expect_err(body);
-        assert!(err.contains(why), "{body}: {err}");
-    }
-    for (legend, why) in [
-        ("terrain = \"wall\", trap = \"spear\"", "not walkable"),
-        ("terrain = \"floor\", trap = \"spear\", dir = \"E\"", "bolt"),
-        ("terrain = \"floor\", trap = \"dragon\"", "unknown trap"),
-        ("terrain = \"floor\", known = true", "no `trap`"),
-    ] {
-        let err = bad(TRAPS, legend).expect_err(legend);
-        assert!(err.contains(why), "{legend}: {err}");
-    }
+    ];
+    refused_files(&rows.map(|(body, message)| {
+        let row = format!("\n[[trap]]\nid = \"t\"\nname = \"t trap\"\nfg = \"#ffffff\"\n{body}");
+        ("data/traps.toml", traps_with(&row), message)
+    }));
+    // A burst names a burst effect of data/effects.toml, not a bolt's.
+    let (ball, bolt) = ("spell = \"fireball\"", "spell = \"lightning_bolt\"");
+    refused(&[("data/traps.toml", ball, bolt, "burst effect")]);
+}
+
+#[test]
+fn a_trap_a_level_cannot_hold_is_refused() {
+    refused_by(
+        |legend| hall("#####\n#@.q#\n#####\n", legend).load(),
+        &[
+            ("terrain = \"wall\", trap = \"spear\"", "not walkable"),
+            (
+                "terrain = \"floor\", trap = \"spear\", dir = \"E\"",
+                "only for bolt traps",
+            ),
+            ("terrain = \"floor\", trap = \"dragon\"", "unknown trap"),
+            ("terrain = \"floor\", known = true", "no `trap`"),
+        ],
+    );
 }
 
 #[test]
@@ -296,7 +238,7 @@ fn a_hidden_trap_goes_off_underfoot_and_is_known_from_then_on() {
         None,
         "hidden, though in plain sight"
     );
-    let before = lost(&w, w.player_id());
+    let before = hp_lost(&w, w.player_id());
     let out = w.apply(&Action::Move(Dir::E));
     let spear = trap_id(&w, "spear");
     assert!(out.events.contains(&Event::TrapSprung {
@@ -316,7 +258,7 @@ fn a_hidden_trap_goes_off_underfoot_and_is_known_from_then_on() {
         .position(|t| t == "Spears spring from the floor!");
     let hit = i.and_then(|i| said.get(i + 1)).cloned().unwrap_or_default();
     assert!(hit.starts_with("The spear hits you"), "{said:?}");
-    assert!(lost(&w, w.player_id()) > before);
+    assert!(hp_lost(&w, w.player_id()) > before);
     // Unlimited: it goes off again (known now, a step onto it may avoid it: `sidestep.rs`).
     let again = run(&mut w, &"move:W move:E ".repeat(10));
     assert!((again.iter().flat_map(|o| &o.events)).any(|e| matches!(e, Event::TrapSprung { .. })));
@@ -353,8 +295,8 @@ fn traps_creatures_set_off_are_known_only_if_the_player_saw_it() {
                 "{said:?}"
             );
         }
-        let dummy = creature_at(&w, at);
-        assert!(lost(&w, dummy) > 0, "it hurt the dummy either way");
+        let dummy = actor_at(&w, at.x, at.y);
+        assert!(hp_lost(&w, dummy) > 0, "it hurt the dummy either way");
     }
 }
 
@@ -391,11 +333,7 @@ fn an_arrow_shoots_out_of_the_nearest_wall_and_lands() {
 fn a_fireball_burns_everyone_its_blast_reaches_less_at_the_edge() {
     let map = "#########\n#.......#\n#.@fDD..#\n#..#....#\n#..D....#\n#########\n";
     let mut w = world(map);
-    let (near, edge, behind) = (
-        creature_at(&w, Pos::new(4, 2)),
-        creature_at(&w, Pos::new(5, 2)),
-        creature_at(&w, Pos::new(3, 4)),
-    );
+    let (near, edge, behind) = (actor_at(&w, 4, 2), actor_at(&w, 5, 2), actor_at(&w, 3, 4));
     let out = w.apply(&Action::Move(Dir::E));
     let center = Pos::new(3, 2);
     let spell = (out.events.iter())
@@ -416,11 +354,11 @@ fn a_fireball_burns_everyone_its_blast_reaches_less_at_the_edge() {
     assert!(spell.3.contains(&Pos::new(5, 2)) && spell.3.contains(&Pos::new(1, 2)));
     assert!(!spell.3.contains(&Pos::new(3, 4)), "the wall stops it");
     assert!(!spell.3.contains(&Pos::new(3, 3)), "walls are not burned");
-    let roll = lost(&w, w.player_id());
+    let roll = hp_lost(&w, w.player_id());
     assert!((3..=18).contains(&roll), "3d6 at the center: {roll}");
-    assert_eq!(lost(&w, near), roll, "next to it: all of it");
-    assert_eq!(lost(&w, edge), (roll / 2).max(1), "at the edge: half");
-    assert_eq!(lost(&w, behind), 0, "behind the wall: nothing");
+    assert_eq!(hp_lost(&w, near), roll, "next to it: all of it");
+    assert_eq!(hp_lost(&w, edge), (roll / 2).max(1), "at the edge: half");
+    assert_eq!(hp_lost(&w, behind), 0, "behind the wall: nothing");
     let said = texts(&w);
     for line in [
         "A fireball explodes!",
@@ -441,11 +379,7 @@ fn a_fireball_burns_everyone_its_blast_reaches_less_at_the_edge() {
 fn lightning() -> (World, Outcome, [ActorId; 3]) {
     let map = "###########\n#@e...D.D.#\n#.....D...#\n###########\n";
     let mut w = world(map);
-    let dummies = [
-        creature_at(&w, Pos::new(6, 1)),
-        creature_at(&w, Pos::new(8, 1)),
-        creature_at(&w, Pos::new(6, 2)),
-    ];
+    let dummies = [actor_at(&w, 6, 1), actor_at(&w, 8, 1), actor_at(&w, 6, 2)];
     let out = w.apply(&Action::Move(Dir::E));
     (w, out, dummies)
 }
@@ -469,15 +403,15 @@ fn a_lightning_trap_bolts_on_in_the_way_stepped_until_a_wall() {
 #[test]
 fn a_lightning_bolt_strikes_everyone_on_its_path_for_one_roll() {
     let (w, _, [first, second, _]) = lightning();
-    let roll = lost(&w, w.player_id());
+    let roll = hp_lost(&w, w.player_id());
     assert!(roll > 0, "the one who sprang it is struck");
-    assert_eq!((lost(&w, first), lost(&w, second)), (roll, roll));
+    assert_eq!((hp_lost(&w, first), hp_lost(&w, second)), (roll, roll));
 }
 
 #[test]
 fn a_lightning_bolt_spares_who_stands_beside_its_path() {
     let (w, _, [_, _, aside]) = lightning();
-    assert_eq!(lost(&w, aside), 0);
+    assert_eq!(hp_lost(&w, aside), 0);
 }
 
 #[test]
@@ -537,7 +471,7 @@ fn a_pit_hurts_and_costs_the_next_action() {
         Duration::seconds(12),
         "the step and the climb out"
     );
-    assert!((1..=6).contains(&lost(&w, w.player_id())));
+    assert!((1..=6).contains(&hp_lost(&w, w.player_id())));
     assert!(texts(&w).contains(&"You fall into a pit.".to_string()));
     assert_eq!(
         w.perception().trap(Pos::new(2, 1)),
@@ -552,7 +486,7 @@ fn an_alarm_rings_and_draws_creatures_that_hear_it() {
     let map =
         "###############\n#@b...........#\n#############.#\n#k............#\n###############\n";
     let mut w = world(map);
-    let guard = creature_at(&w, Pos::new(1, 3));
+    let guard = actor_at(&w, 1, 3);
     w.apply(&Action::Move(Dir::E));
     assert!(texts(&w).contains(&"A loud bell rings!".to_string()));
     assert_eq!(
@@ -636,41 +570,16 @@ fn the_trap_hall_shows_hidden_traps_going_off() {
     }
 }
 
-/// A run in a hall of traps, recorded: the content, the world, the replay.
-fn played_by_traps() -> (Arc<Content>, World, Replay) {
+#[test]
+fn a_run_over_traps_replays_and_saves() {
     let map = "##########\n#@.s.l.F.#\n#........#\n##########\n";
-    let content = content(map, false, "");
-    let mut w = World::new(content.clone(), "scene", None).expect("world");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("move:E move:E move:E move:E wait").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    (content, w, replay)
-}
-
-#[test]
-fn traps_survive_a_save() {
-    let (content, w, _) = played_by_traps();
-    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-}
-
-#[test]
-fn what_the_player_knows_of_traps_survives_a_save() {
-    let (content, w, _) = played_by_traps();
-    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    for x in 1..9 {
-        let p = Pos::new(x, 1);
-        assert_eq!(loaded.perception().trap(p), w.perception().trap(p));
-    }
-}
-
-#[test]
-fn traps_replay() {
-    let (content, w, replay) = played_by_traps();
-    let played = replay.run(content).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
+    let (w, loaded) = replays_and_saves(world(map), "move:E*4 wait");
+    // What the player knows of them too.
+    assert!(!w.perception().known_traps().is_empty());
+    assert_eq!(
+        loaded.perception().known_traps(),
+        w.perception().known_traps()
+    );
 }
 
 #[test]
@@ -678,7 +587,7 @@ fn whoever_makes_way_onto_a_trap_sets_it_off() {
     // The player walks into a hidden pit and on into the dummy beyond, who makes way onto the
     // pit's cell, and falls in too.
     let mut w = world("######\n#@pD.#\n######\n");
-    let dummy = creature_at(&w, Pos::new(3, 1));
+    let dummy = actor_at(&w, 3, 1);
     let pit = trap_id(&w, "pit");
     let out = run(&mut w, "move:E move:E");
     assert_eq!(w.state.actors[&dummy].pos, Pos::new(2, 1));
@@ -686,5 +595,5 @@ fn whoever_makes_way_onto_a_trap_sets_it_off() {
         |e| matches!(e, Event::TrapSprung { trap, victim, .. } if *trap == pit && *victim == dummy),
     );
     assert!(sprung, "{:?}", out[1].events);
-    assert!(lost(&w, dummy) > 0, "the fall hurt it");
+    assert!(hp_lost(&w, dummy) > 0, "the fall hurt it");
 }

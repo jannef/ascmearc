@@ -7,12 +7,12 @@
 //! it; Trap sense halves its blow; a blast from afar springs nothing and drops it; levels refuse
 //! a pit on a chest and a trap on an open one; the dumps; a replay.
 
-use crate::action::parse_actions;
 use crate::check::{self, Checked};
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{Scene, run, scene, times_said};
+use crate::test_support::{
+    Scene, at_the_edge, lying, refused_by, replays_and_saves, run, scene, stand_and_look,
+    terrain_at, times_said, trained,
+};
 use crate::world::skills::search::Hidden;
 use crate::world::*;
 
@@ -64,29 +64,13 @@ fn world(stats: &str) -> World {
     hall().start(stats).world()
 }
 
-fn terrain(w: &World, p: Pos) -> String {
-    w.content().terrain(w.state.current().terrain[p]).id.clone()
-}
-
 fn trapped(w: &World, p: Pos) -> bool {
     w.state.current().traps.contains_key(&p)
 }
 
-/// How many of object `id` lie in the pile at `p`.
-fn lying(w: &World, p: Pos, id: &str) -> u32 {
-    let object = w.content().object_id(id).expect("object");
-    (w.state.current().objects_at(p).iter())
-        .filter(|s| s.object == object)
-        .map(|s| s.count)
-        .sum()
-}
-
-/// The player walks along row 2 to stand below x.
+/// The player stands below x, on row 2.
 fn below(w: &mut World, x: i32) {
-    while w.player_pos().x < x {
-        w.apply(&Action::Move(Dir::E));
-    }
-    assert_eq!(w.player_pos(), Pos::new(x, 2));
+    stand_and_look(w, Pos::new(x, 2));
 }
 
 /// Whether the trap at `at` went off at the player in `events`.
@@ -104,43 +88,32 @@ fn rubies(w: &mut World, p: Pos, n: usize) {
     chest.holds = vec![ruby; n];
 }
 
-/// The player trained in `skill` to `value`.
-fn train(w: &mut World, skill: &str, value: u16) {
-    let id = w.content().skill_id(skill).expect("skill");
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    all.push((
-        id,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
+#[test]
+fn a_chests_trap_is_hidden_unless_its_legend_says_known() {
+    let w = world("");
+    let traps = &w.state.current().traps;
+    assert_eq!((traps[&ARROW].known, traps[&ALARM].known), (false, true));
 }
 
 #[test]
-fn levels_trap_shut_chests_but_never_with_a_pit_nor_an_open_chest() {
-    let w = world("");
-    let level = w.state.current();
-    assert!(!level.traps[&ARROW].known, "hidden unless `known`");
-    assert!(level.traps[&ALARM].known);
-    for (legend, why) in [
-        ("terrain = \"chest\", trap = \"pit\"", "a pit on a chest"),
-        (
-            "terrain = \"chest_open\", trap = \"arrow\"",
-            "a trap on an open chest",
-        ),
-        (
-            "terrain = \"chest_smashed\", trap = \"arrow\"",
-            "a trap on a smashed chest",
-        ),
-    ] {
-        let error = hall().legend('N', legend).load().expect_err(why);
-        assert!(error.to_string().contains("chest"), "{why}: {error}");
-    }
+fn a_pit_on_a_chest_and_a_trap_on_an_open_one_are_refused() {
+    refused_by(
+        |legend| hall().legend('N', legend).load(),
+        &[
+            (
+                "terrain = \"chest\", trap = \"pit\"",
+                "places a pit on terrain",
+            ),
+            (
+                "terrain = \"chest_open\", trap = \"arrow\"",
+                "only a shut chest is trapped",
+            ),
+            (
+                "terrain = \"chest_smashed\", trap = \"arrow\"",
+                "only a shut chest is trapped",
+            ),
+        ],
+    );
 }
 
 #[test]
@@ -155,7 +128,11 @@ fn an_arrow_flies_out_of_a_chest_at_whoever_opens_it() {
         _ => None,
     });
     assert_eq!(from, Some(Some(ARROW)), "out of the box itself");
-    assert_eq!(terrain(&w, ARROW), "chest_open", "an arrow leaves it whole");
+    assert_eq!(
+        terrain_at(&w, ARROW),
+        "chest_open",
+        "an arrow leaves it whole"
+    );
     assert!(!trapped(&w, ARROW), "its trap went with the lid");
     assert_eq!(lying(&w, ARROW, "bread"), 1);
     assert!(
@@ -166,40 +143,26 @@ fn an_arrow_flies_out_of_a_chest_at_whoever_opens_it() {
 
 #[test]
 fn a_fireball_trap_springs_at_who_opens_a_coffer() {
-    let (w, events) = open_on_a_burst(FIRE, 0);
+    let (w, events) = open_on_a_burst(FIRE);
     assert!(sprung_at_player(&w, &events, FIRE));
 }
 
 #[test]
 fn a_fireball_in_a_coffer_blows_it_apart() {
-    let (w, _) = open_on_a_burst(FIRE, 0);
-    assert_eq!(terrain(&w, FIRE), "chest_smashed");
+    let (w, _) = open_on_a_burst(FIRE);
+    assert_eq!(terrain_at(&w, FIRE), "chest_smashed");
     assert!(times_said(&w, "The coffer is blown apart!") > 0);
 }
 
 #[test]
-fn a_coffer_blown_apart_by_its_fireball_destroys_a_gem_on_a_draw_under_the_destroyed_percent() {
-    let percent = destroyed(&world(""));
-    let (w, _) = open_on_a_burst(FIRE, percent - 1);
-    assert_eq!(lying(&w, FIRE, "gem"), 0);
-}
-
-#[test]
-fn a_coffer_blown_apart_by_its_fireball_keeps_a_gem_on_a_draw_of_the_destroyed_percent() {
-    let percent = destroyed(&world(""));
-    let (w, _) = open_on_a_burst(FIRE, percent);
-    assert_eq!(lying(&w, FIRE, "gem"), 1);
-}
-
-#[test]
 fn a_coffer_blown_apart_by_its_trap_is_no_longer_trapped() {
-    let (w, _) = open_on_a_burst(FIRE, 0);
+    let (w, _) = open_on_a_burst(FIRE);
     assert!(!trapped(&w, FIRE));
 }
 
 #[test]
 fn a_burst_on_opening_is_told_in_the_order_it_happened() {
-    let (w, _) = open_on_a_burst(FIRE, 0);
+    let (w, _) = open_on_a_burst(FIRE);
     let log = w.messages();
     let texts: Vec<&str> = log.iter().map(|m| m.text.as_str()).collect();
     let at = |line: &str| texts.iter().rposition(|t| *t == line).expect(line);
@@ -213,49 +176,49 @@ fn a_burst_on_opening_is_told_in_the_order_it_happened() {
     );
 }
 
-/// The chests' `destroyed` percent, read from the content.
-fn destroyed(w: &World) -> u32 {
-    u32::from(w.content().chests().destroyed)
-}
-
-/// The player opens the trapped chest at `at` (above them at x `at.x`), holding one ruby, the
-/// destroyed draw of a chest blown apart rigged to `drawn` (its first `below(100)`): the world
-/// and the events.
-fn open_on_a_burst(at: Pos, drawn: u32) -> (World, Vec<Event>) {
+/// The player below the trapped chest at `at`, which holds one ruby.
+fn below_one_ruby(at: Pos) -> World {
     let mut w = world("");
     rubies(&mut w, at, 1);
     below(&mut w, at.x);
+    w
+}
+
+/// They open it, the ruby drawn for destroyed: the world and the events.
+fn open_on_a_burst(at: Pos) -> (World, Vec<Event>) {
+    let mut w = below_one_ruby(at);
     let label = format!("chest/destroyed/{},{}", at.x, at.y);
-    crate::test_support::rig(&mut w, &label, |r| r.below(100) == drawn);
+    crate::test_support::rig(&mut w, &label, |r| r.below(100) == 0);
     let outcome = w.apply(&Action::Open(Dir::N));
     (w, outcome.events)
 }
 
+/// Unlike a smash, a burst spares nothing: a gem goes on a draw under the percent.
+#[test]
+fn a_chest_blown_apart_by_its_trap_destroys_a_gem_on_a_draw_under_the_percent() {
+    for at in [FIRE, KIST] {
+        let w = below_one_ruby(at);
+        let percent = u32::from(w.content().chests().destroyed);
+        let label = format!("chest/destroyed/{},{}", at.x, at.y);
+        let left = |w: &mut World| {
+            w.apply(&Action::Open(Dir::N));
+            lying(w, at, "gem")
+        };
+        at_the_edge(&w, &label, percent, left, (0, 1));
+    }
+}
+
 #[test]
 fn a_frost_trap_springs_at_who_opens_a_kist() {
-    let (w, events) = open_on_a_burst(KIST, 0);
+    let (w, events) = open_on_a_burst(KIST);
     assert!(sprung_at_player(&w, &events, KIST));
 }
 
 #[test]
 fn a_frost_trap_blows_a_kist_apart_though_its_blast_is_nothing() {
-    let (w, _) = open_on_a_burst(KIST, 0);
-    assert_eq!(terrain(&w, KIST), "chest_smashed");
+    let (w, _) = open_on_a_burst(KIST);
+    assert_eq!(terrain_at(&w, KIST), "chest_smashed");
     assert!(times_said(&w, "The kist is blown apart!") > 0);
-}
-
-#[test]
-fn a_kist_blown_apart_destroys_a_gem_on_a_draw_under_the_destroyed_percent() {
-    let percent = destroyed(&world(""));
-    let (w, _) = open_on_a_burst(KIST, percent - 1);
-    assert_eq!(lying(&w, KIST, "gem"), 0);
-}
-
-#[test]
-fn a_kist_blown_apart_keeps_a_gem_on_a_draw_of_the_destroyed_percent() {
-    let percent = destroyed(&world(""));
-    let (w, _) = open_on_a_burst(KIST, percent);
-    assert_eq!(lying(&w, KIST, "gem"), 1);
 }
 
 /// The weak player below the spear-trapped coffer kicks it, the kick's draw (`chest/kick/7,1`,
@@ -288,7 +251,7 @@ fn a_kick_at_a_trapped_chest_that_holds_springs_nothing() {
 #[test]
 fn a_kick_at_a_trapped_chest_that_holds_leaves_it_trapped() {
     let (w, _) = kick_the_spear_coffer(false);
-    assert_eq!(terrain(&w, SPEAR), "chest");
+    assert_eq!(terrain_at(&w, SPEAR), "chest");
     assert!(trapped(&w, SPEAR));
 }
 
@@ -301,7 +264,7 @@ fn a_kick_that_smashes_a_trapped_chest_springs_its_trap_at_the_kicker() {
 #[test]
 fn a_spear_trap_leaves_the_kicked_chest_smashed() {
     let (w, _) = kick_the_spear_coffer(true);
-    assert_eq!(terrain(&w, SPEAR), "chest_smashed");
+    assert_eq!(terrain_at(&w, SPEAR), "chest_smashed");
     assert!(times_said(&w, "The coffer bursts apart!") > 0);
 }
 
@@ -324,7 +287,7 @@ fn a_kick_at_a_fireball_chest_blows_it_apart() {
     rubies(&mut w, FIRE, 200);
     below(&mut w, 3);
     w.apply(&Action::Kick(Dir::N));
-    assert_eq!(terrain(&w, FIRE), "chest_smashed");
+    assert_eq!(terrain_at(&w, FIRE), "chest_smashed");
     assert!(times_said(&w, "The coffer is blown apart!") > 0);
     assert!(times_said(&w, "The coffer bursts apart!") == 0);
     assert!(lying(&w, FIRE, "gem") < 200, "gems are not spared");
@@ -334,12 +297,12 @@ fn a_kick_at_a_fireball_chest_blows_it_apart() {
 /// that it opens: the world and the events.
 fn pick_the_spear_coffer() -> (World, Vec<Event>) {
     let mut w = world("");
-    train(&mut w, "open_lock", 100);
+    trained(&mut w, "open_lock", Some(100));
     below(&mut w, 7);
     crate::test_support::rig_trial(
         &mut w,
         |w| w.apply(&Action::PickLock(Dir::N)),
-        |w, _| terrain(w, SPEAR) != "chest",
+        |w, _| terrain_at(w, SPEAR) != "chest",
     );
     let outcome = w.apply(&Action::PickLock(Dir::N));
     (w, outcome.events)
@@ -355,7 +318,7 @@ fn pick_lock_springs_the_trap() {
 fn a_picked_lock_opens_the_trapped_chest() {
     let (w, _) = pick_the_spear_coffer();
     assert!(times_said(&w, "You pick the lock and open the coffer.") > 0);
-    assert_eq!(terrain(&w, SPEAR), "chest_open");
+    assert_eq!(terrain_at(&w, SPEAR), "chest_open");
 }
 
 /// Rigs the seed so that the next check at disarming the trap at `at` comes out as `want` says.
@@ -369,40 +332,36 @@ fn rig(w: &mut World, at: Pos, want: impl Fn(Checked) -> bool) {
 }
 
 #[test]
-fn disarming_a_chest_leaves_it_shut_and_failing_badly_at_a_burst_blows_it_apart() {
+fn disarming_a_chest_leaves_it_shut() {
     let mut w = world("");
-    train(&mut w, "disable_device", 20);
-    below(&mut w, 9);
+    trained(&mut w, "disable_device", Some(20));
+    below(&mut w, ALARM.x);
     rig(&mut w, ALARM, |c| c == Checked::Made);
     run(&mut w, "disarm:N");
     assert!(times_said(&w, "You disarm the alarm trap.") > 0);
     assert!(!trapped(&w, ALARM));
-    assert_eq!(terrain(&w, ALARM), "chest", "still shut");
+    assert_eq!(terrain_at(&w, ALARM), "chest", "still shut");
+}
 
+#[test]
+fn failing_badly_at_disarming_a_burst_blows_the_chest_apart() {
     let mut w = world("stats = { dexterity = 3 }");
-    train(&mut w, "disable_device", 1);
-    w.state
-        .current_mut()
-        .traps
-        .get_mut(&FIRE)
-        .expect("trap")
-        .known = true;
-    below(&mut w, 3);
-    rig(
-        &mut w,
-        FIRE,
-        |c| matches!(c, Checked::Failed { by } if by >= 5),
-    );
+    trained(&mut w, "disable_device", Some(1));
+    let traps = &mut w.state.current_mut().traps;
+    traps.get_mut(&FIRE).expect("trap").known = true;
+    below(&mut w, FIRE.x);
+    let badly = |c| matches!(c, Checked::Failed { by } if by >= 5);
+    rig(&mut w, FIRE, badly);
     run(&mut w, "disarm:N");
     assert!(times_said(&w, "You set off the fireball trap!") > 0);
-    assert_eq!(terrain(&w, FIRE), "chest_smashed");
+    assert_eq!(terrain_at(&w, FIRE), "chest_smashed");
     assert!(times_said(&w, "The coffer is blown apart!") > 0);
 }
 
 #[test]
 fn searching_finds_a_chests_trap_by_the_chests_sign() {
     let mut w = world("stats = { intelligence = 18 }");
-    train(&mut w, "search", 40);
+    trained(&mut w, "search", Some(40));
     run(&mut w, "search:100");
     assert!(
         times_said(&w, "You notice that the coffer is trapped: an arrow trap.") > 0,
@@ -464,10 +423,10 @@ fn a_blast_from_afar_springs_nothing_and_drops_the_trap() {
     let mut w = world("");
     let mut events = Vec::new();
     w.blast(Pos::new(2, 3), 5, 1000, &mut events);
-    assert_eq!(terrain(&w, ARROW), "chest_smashed");
+    assert_eq!(terrain_at(&w, ARROW), "chest_smashed");
     assert!(!trapped(&w, ARROW));
     assert!(!(events.iter()).any(|e| matches!(e, Event::TrapSprung { .. })));
-    assert_eq!(terrain(&w, KIST), "chest", "a kist outlasts it");
+    assert_eq!(terrain_at(&w, KIST), "chest", "a kist outlasts it");
     assert!(trapped(&w, KIST));
 }
 
@@ -485,19 +444,11 @@ fn the_truth_dump_lists_a_chests_trap() {
 }
 
 #[test]
-fn trapped_chests_replay_exactly() {
+fn trapped_chests_replay_and_save() {
     for (stats, actions) in [
         ("", "move:N move:E*2 open:N move:E*2 open:N"),
         (WEAK, "move:E*6 kick:N*8"),
     ] {
-        let mut w = world(stats);
-        let mut replay = Replay::new(&w);
-        for action in parse_actions(actions).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, &w);
-        }
-        let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
-        assert_eq!(divergence, None, "{stats}");
-        assert_eq!(verified.state_hash(), w.state_hash());
+        replays_and_saves(world(stats), actions);
     }
 }

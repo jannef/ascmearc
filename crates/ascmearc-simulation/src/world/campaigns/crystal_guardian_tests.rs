@@ -6,45 +6,26 @@
 //! Killed unbound, it forms again in the hollow. The load checks of a lure quest; a replay.
 
 use crate::content::StairsDir;
-use crate::test_support::{run as act, scene, spoken};
+use crate::test_support::{
+    QUIET as CONTENT, ask, quiet, run as act, scene, spoken, stage, stand_and_look, texts,
+};
 use crate::world::*;
-use std::sync::LazyLock;
 
 const QUEST: &str = "crystal_guardian";
-/// Ysella the Binder, in the garden.
-const YSELLA: Pos = Pos::new(67, 19);
 /// The crystal portal beside her, hidden until the quest is given.
 const PORTAL: Pos = Pos::new(68, 18);
 /// The corner of Kerensa's Stones the guardian keeps once bound.
 const POST: Pos = Pos::new(67, 4);
 const BOTTOM: &str = "meynbew:4";
 
-/// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
-
-fn town() -> World {
-    World::new(CONTENT.clone(), "gimmwic", None).expect("a run in Gimmwīc")
-}
-
 /// What the player has been told, and what is still to be told this turn.
 fn said(world: &World) -> Vec<String> {
-    (world.messages().iter().map(|m| m.text.clone()))
-        .chain(spoken(world, &world.action.news))
-        .collect()
+    let told = texts(world).into_iter();
+    told.chain(spoken(world, &world.action.news)).collect()
 }
 
 fn heard(world: &World, start: &str) -> bool {
     said(world).iter().any(|m| m.starts_with(start))
-}
-
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
-}
-
-fn stage(world: &World) -> Option<Stage> {
-    world.state.quests.record(QUEST).map(|r| r.stage)
 }
 
 /// Every crystal guardian in the run.
@@ -63,9 +44,8 @@ fn guardian(world: &World) -> ActorId {
 
 /// The quest given beside Ysella: the portal is open.
 fn given() -> World {
-    let mut w = town();
-    put_player(&mut w, Pos::new(66, 19));
-    act(&mut w, &format!("ask:E:quest-{QUEST}"));
+    let mut w = quiet("gimmwic");
+    ask(&mut w, "ysella", &format!("quest-{QUEST}"));
     w
 }
 
@@ -93,34 +73,27 @@ fn beside_player(world: &mut World, id: ActorId) {
 }
 
 #[test]
-fn asking_opens_the_portal_beside_her() {
-    let mut w = town();
-    let floor = w.state.levels["gimmwic"].terrain[PORTAL];
-    assert_eq!(
-        w.content().terrain(floor).id,
-        "floor",
-        "hidden: plain floor"
-    );
-    assert!(w.state.levels["gimmwic"].stairs_at(PORTAL).is_none());
-    put_player(&mut w, Pos::new(66, 19));
-    assert_eq!(w.state.actors[&w.state.player].pos.chebyshev(YSELLA), 1);
-    act(&mut w, &format!("ask:E:quest-{QUEST}"));
-    assert_eq!(stage(&w), Some(Stage::Active));
-    let level = &w.state.levels["gimmwic"];
-    assert_eq!(
-        w.content().terrain(level.terrain[PORTAL]).id,
-        "crystal_portal"
-    );
-    let link = level.stairs_at(PORTAL).expect("a way in");
-    assert_eq!(link.to.as_deref(), Some("meynbew:1"));
+fn the_portal_is_plain_floor_until_ysella_is_asked() {
+    let portal = |w: &World| {
+        let level = &w.state.levels["gimmwic"];
+        let to = level.stairs_at(PORTAL).and_then(|s| s.to);
+        (CONTENT.terrain(level.terrain[PORTAL]).id.as_str(), to)
+    };
+    assert_eq!(portal(&quiet("gimmwic")), ("floor", None));
+    let w = given();
+    assert_eq!(stage(&w, QUEST), Some(Stage::Active));
+    assert_eq!(portal(&w), ("crystal_portal", Some("meynbew:1".into())));
     assert!(heard(&w, "Ysella sings one long note."), "{:?}", said(&w));
     assert!(guardians(&w).is_empty(), "made only when its floor is");
-    // Through the portal, and back out on it.
-    put_player(&mut w, PORTAL);
+}
+
+#[test]
+fn the_portal_leads_onto_the_first_floors_stairs_and_back() {
+    let mut w = given();
+    stand_and_look(&mut w, PORTAL);
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, "meynbew:1");
-    let up = stairs(&w, "meynbew:1", StairsDir::Up);
-    assert_eq!(w.player_pos(), up);
+    assert_eq!(w.player_pos(), stairs(&w, "meynbew:1", StairsDir::Up));
     act(&mut w, "ascend");
     assert_eq!(w.state.current_level, "gimmwic");
     assert_eq!(w.player_pos(), PORTAL);
@@ -129,7 +102,7 @@ fn asking_opens_the_portal_beside_her() {
 /// The quest given, and the player through the portal and on the bottom floor.
 fn at_the_bottom() -> World {
     let mut w = given();
-    put_player(&mut w, PORTAL);
+    stand_and_look(&mut w, PORTAL);
     act(&mut w, "descend");
     w.travel(BOTTOM, None).expect("the bottom");
     w
@@ -157,7 +130,7 @@ fn climbed_with_it(from: u32) -> (World, ActorId) {
         w.travel(&level, None).expect("the floor");
     }
     let up = stairs(&w, &level, StairsDir::Up);
-    put_player(&mut w, up);
+    stand_and_look(&mut w, up);
     beside_player(&mut w, g);
     // The levels each first arrival's XP gave are taken first.
     act(&mut w, "levelup:auto ascend");
@@ -193,7 +166,7 @@ fn its_following_is_told() {
 #[test]
 fn brought_home_the_quest_is_done() {
     let (w, _) = climbed_with_it(1);
-    assert_eq!(stage(&w), Some(Stage::Done));
+    assert_eq!(stage(&w, QUEST), Some(Stage::Done));
 }
 
 #[test]
@@ -251,32 +224,26 @@ fn bound_it_walks_to_its_post_and_stays() {
 
 #[test]
 fn left_behind_it_stays_and_nothing_is_bound() {
-    let mut w = given();
-    put_player(&mut w, PORTAL);
-    act(&mut w, "descend");
-    w.travel(BOTTOM, None).expect("the bottom");
+    let mut w = at_the_bottom();
     let g = guardian(&w);
     let up = stairs(&w, BOTTOM, StairsDir::Up);
-    put_player(&mut w, up);
+    stand_and_look(&mut w, up);
     // The levels each first arrival's XP gave are taken first.
     act(&mut w, "levelup:auto ascend");
     assert_eq!(w.state.actors[&g].level, BOTTOM, "not beside the player");
     // Brought up by the dev action and out through the portal.
     w.travel("meynbew:1", None).expect("the first floor");
     let up = stairs(&w, "meynbew:1", StairsDir::Up);
-    put_player(&mut w, up);
+    stand_and_look(&mut w, up);
     act(&mut w, &format!("levelup:auto lure:{QUEST} ascend"));
     assert_eq!(w.state.current_level, "gimmwic");
-    assert_eq!(stage(&w), Some(Stage::Done));
+    assert_eq!(stage(&w, QUEST), Some(Stage::Done));
     assert_eq!(guardians(&w).len(), 1, "the same one, never a second");
 }
 
 #[test]
 fn killed_unbound_it_forms_again_in_the_hollow() {
-    let mut w = given();
-    put_player(&mut w, PORTAL);
-    act(&mut w, "descend");
-    w.travel(BOTTOM, None).expect("the bottom");
+    let mut w = at_the_bottom();
     let g = guardian(&w);
     let now = w.state.time;
     let player = w.state.player;
@@ -287,7 +254,7 @@ fn killed_unbound_it_forms_again_in_the_hollow() {
         "{:?}",
         said(&w)
     );
-    assert_eq!(stage(&w), Some(Stage::Active), "nothing fails");
+    assert_eq!(stage(&w, QUEST), Some(Stage::Active), "nothing fails");
     w.travel("meynbew:3", None).expect("up");
     assert!(guardians(&w).is_empty(), "not until the player comes back");
     w.travel(BOTTOM, None).expect("down again");
@@ -315,10 +282,10 @@ fn ring(w: &World) -> &crate::content::RecipeDef {
 /// player, unbound.
 fn lured() -> World {
     let mut w = given();
-    put_player(&mut w, PORTAL);
+    stand_and_look(&mut w, PORTAL);
     act(&mut w, "descend");
     let up = stairs(&w, "meynbew:1", StairsDir::Up);
-    put_player(&mut w, up);
+    stand_and_look(&mut w, up);
     act(&mut w, &format!("lure:{QUEST}"));
     w
 }
@@ -327,7 +294,7 @@ fn lured() -> World {
 fn bound() -> World {
     let mut w = lured();
     act(&mut w, "ascend levelup:auto");
-    assert_eq!(stage(&w), Some(Stage::Done), "the premise");
+    assert_eq!(stage(&w, QUEST), Some(Stage::Done), "the premise");
     w
 }
 
@@ -392,7 +359,7 @@ fn bound_enchantings_check_takes_no_boon() {
 #[test]
 fn bound_but_away_from_the_town_jewelcraft_has_no_boon() {
     let mut w = bound();
-    put_player(&mut w, PORTAL);
+    stand_and_look(&mut w, PORTAL);
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, "meynbew:1");
     assert_eq!(w.binding_boon(skill(&w, "jewelcraft")), 0);
@@ -416,7 +383,7 @@ fn bound_and_killed_jewelcraft_has_no_boon() {
 #[test]
 fn bound_and_killed_the_quest_stays_done() {
     let w = bound_and_killed();
-    assert_eq!(stage(&w), Some(Stage::Done));
+    assert_eq!(stage(&w, QUEST), Some(Stage::Done));
 }
 
 #[test]
@@ -501,5 +468,5 @@ fn in_a_sheeps_body_it_is_still_the_guardian() {
     w.travel("gimmwic", None).expect("home");
     beside_player(&mut w, g);
     w.lure_home(&mut Vec::new());
-    assert_eq!(stage(&w), Some(Stage::Done));
+    assert_eq!(stage(&w, QUEST), Some(Stage::Done));
 }

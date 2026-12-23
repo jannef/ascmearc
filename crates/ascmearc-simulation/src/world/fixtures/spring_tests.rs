@@ -3,8 +3,8 @@
 //! outcome's hook, the shares of the draw, and a spring running dry.
 
 use crate::ability::Ability;
-use crate::content::{OutcomeDef, OutcomeKind, OutcomeTable};
-use crate::test_support::{scene, times_said};
+use crate::content::{Amount, OutcomeDef, OutcomeKind, OutcomeTable};
+use crate::test_support::{peek, refused, refused_files, scene, times_said};
 use crate::world::*;
 
 /// A room with a spring at (5, 2), the player beside it at (4, 3), and at `k` a kobold (also
@@ -107,19 +107,24 @@ fn a_drink_takes_ten_seconds_and_a_broken_one_gives_nothing() {
 }
 
 #[test]
-fn each_outcome_does_what_it_says() {
-    // Refreshed: hit points back, never past the maximum.
+fn refreshed_heals_but_never_past_the_maximum() {
+    let max = world(false).state.player().max_hp();
+    for hp in [1, max] {
+        let mut w = world(false);
+        w.player_mut().hp = hp;
+        let heal = match outcome(&w, "refreshed").effect.heal {
+            Some(Amount::Dice(dice)) => dice.roll(&mut peek(&w, "outcome/restore_hp/player")),
+            other => panic!("a roll: {other:?}"),
+        };
+        befall(&mut w, "refreshed");
+        assert_eq!(w.state.player().hp, (hp + heal).min(max), "from {hp}");
+        assert!(times_said(&w, "The water is cold and good.") > 0);
+    }
+}
+
+#[test]
+fn clear_headed_gives_half_the_mana_but_never_past_the_maximum() {
     let mut w = world(false);
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = 1;
-    befall(&mut w, "refreshed");
-    let hp = w.state.player().hp;
-    assert!((3..=17).contains(&hp), "2d8 back: {hp}");
-    assert!(times_said(&w, "The water is cold and good.") > 0);
-    w.player_mut().hp = max;
-    befall(&mut w, "refreshed");
-    assert_eq!(w.state.player().hp, max, "never past the maximum");
-    // Clear-headed: half the mana back.
     let max = w.state.player().max_mana();
     assert!(max >= 2, "a priest has mana");
     w.player_mut().mana = 0;
@@ -128,15 +133,22 @@ fn each_outcome_does_what_it_says() {
     assert!(times_said(&w, "Your head clears.") > 0);
     befall(&mut w, "clear_headed");
     befall(&mut w, "clear_headed");
-    assert_eq!(w.state.player().mana, max, "never past the maximum");
-    // Fouled: marsh ague caught, which a prayer cures.
+    assert_eq!(w.state.player().mana, max);
+}
+
+#[test]
+fn fouled_gives_marsh_ague_which_a_prayer_cures() {
+    let mut w = world(false);
     let ague = w.content.disease_id("marsh_ague").expect("marsh ague");
     befall(&mut w, "fouled");
     assert!(w.state.player().rare().diseases.has(ague));
     assert!(times_said(&w, "The water tastes foul.") > 0);
     let means = &w.content.disease(ague).cured_by;
     assert!(means.iter().any(|m| m == "prayer"), "{means:?}");
-    // Nothing: the line, and nothing else.
+}
+
+#[test]
+fn water_that_tastes_of_stone_does_nothing() {
     let mut w = world(false);
     let before = w.state.player().clone();
     befall(&mut w, "stone");
@@ -235,16 +247,12 @@ fn a_changed_spring_loses_the_light_placed_on_it() {
 
 #[test]
 fn a_bad_spring_is_refused() {
-    let head = "seconds = 10\nkinds = { bane = 1 }\nexhaust = 0\n[[outcome]]\nkind = \"bane\"\n\
-                tier = \"minor\"\nid = \"x\"\nweight = 1\nmessage = \"X.\"\n";
-    let sniffles = format!("{head}effect = {{ catch = \"the_sniffles\" }}\n");
-    let err = scene("")
-        .file("data/outcomes/bad.toml", &sniffles)
-        .refusal();
-    assert!(err.contains("unknown disease"), "{err}");
+    let sniffles = "seconds = 10\nkinds = { bane = 1 }\nexhaust = 0\n[[outcome]]\n\
+                    kind = \"bane\"\ntier = \"minor\"\nid = \"x\"\nweight = 1\n\
+                    message = \"X.\"\neffect = { catch = \"the_sniffles\" }\n";
+    refused_files(&[("data/outcomes/bad.toml", sniffles, "unknown disease")]);
     // `offers` names one thing, not two.
     let drink = "offers = { drink = \"spring\" }";
     let both = "offers = { drink = \"spring\", pray = \"dead_altar\" }";
-    let err = scene("").edit("room_effects", drink, both).refusal();
-    assert!(err.contains("names one thing"), "{err}");
+    refused(&[("room_effects", drink, both, "names one thing")]);
 }

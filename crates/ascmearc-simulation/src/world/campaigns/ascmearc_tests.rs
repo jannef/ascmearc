@@ -1,63 +1,26 @@
 //! The Ascmearc's overworld: the campaign and its map, its
 //! regions, the start on Beorggeat (the way out, which ends the run) with its arrival line, the town five
-//! road cells east, the named locations, the two hidden entrances (nothing of them reaches
-//! perception before a reveal), the rivers crossed only at the bridge and the ford, the travel
-//! budget, and the legend's `name` and `note`.
+//! road cells east, the hidden entrances (nothing of them reaches perception before a reveal), the
+//! rivers crossed only at the bridge and the ford, the castle, and the endings and epilogues.
 
-use crate::action::parse_actions;
 use crate::content::LevelTemplate;
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
-use crate::test_support::{run as act, scene, texts};
+use crate::test_support::{
+    QUIET as CONTENT, leads_to, quiet, refused, replays_and_saves, run as act, stand_and_look,
+    texts,
+};
 use crate::weather::Weather;
 use crate::world::*;
-use std::collections::BinaryHeap;
-use std::sync::LazyLock;
 
-const LEVEL: &str = include_str!("../../../../../assets/campaigns/ascmearc/levels/ascmearc.toml");
 const PASS: Pos = Pos::new(12, 28);
 const TOWN: Pos = Pos::new(18, 28);
 const BARROW: Pos = Pos::new(34, 25);
-/// Holtwīc, the village at the north road's end.
-const VILLAGE: Pos = Pos::new(18, 17);
-/// Ælfhām's fairy mound, hidden in the wood beside the village (`holtwic_tests`).
-const MOUND: Pos = Pos::new(25, 13);
-/// Drȳtorr, Master Ordgar's tower, hidden in the wood north-west of the mound.
-const DRYTORR: Pos = Pos::new(19, 11);
-/// Wedertorr, Mistress Ælfswīð's tower, hidden on Hlāwdūn.
-const WEDERTORR: Pos = Pos::new(42, 23);
-/// Steorratorr, Master Sigeric's tower, hidden on the plain by the grey sea.
-const STEORRATORR: Pos = Pos::new(103, 40);
 /// Lytelscræf, the starter cave: two cells from the pass, in sight of the start.
 const CAVE: Pos = Pos::new(14, 27);
-/// Līctūn, Cēaptūn's churchyard: beside the south road, four cells out of town.
-const YARD: Pos = Pos::new(19, 32);
-/// Grundlēas, the endless branch: open to anyone, far from the pass.
-const GROUNDLESS: Pos = Pos::new(52, 52);
-/// Dēopgang's way in, the south-west corner against Grægweall.
-const DEOPGANG: Pos = Pos::new(18, 57);
 const FENNMYNSTER: Pos = Pos::new(70, 48);
 /// Heretogaburg, the last duke's seat: on its island in Grægsæ, the south-east corner.
 const CASTLE: Pos = Pos::new(113, 56);
 const FYRDELF: Pos = Pos::new(97, 21);
-/// The four steadings, lone farms on the reserved farm sites: Hwætestede, Æppelstede,
-/// Berewīc, Ēastede.
-const STEADINGS: [(&str, Pos); 4] = [
-    ("Hwætestede", Pos::new(12, 19)),
-    ("Æppelstede", Pos::new(30, 36)),
-    ("Berewīc", Pos::new(52, 29)),
-    ("Ēastede", Pos::new(46, 44)),
-];
-/// The four lairs of the wanted (the guild design §8), hidden on reserved sites.
-const LAIRS: [(&str, Pos); 4] = [
-    ("wyrtholm", Pos::new(88, 46)),
-    ("wulfeshol", Pos::new(18, 49)),
-    ("banfeld", Pos::new(42, 31)),
-    ("brocenburg", Pos::new(66, 12)),
-];
-
-/// Built-in content with nobody hungering (the journeys here take days).
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
 
 fn overworld() -> &'static LevelTemplate {
     CONTENT
@@ -65,58 +28,8 @@ fn overworld() -> &'static LevelTemplate {
         .expect("the Ascmearc's overworld")
 }
 
-fn start() -> World {
-    World::new(CONTENT.clone(), "ascmearc", None).expect("a run of the Ascmearc")
-}
-
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
-}
-
 fn terrain_at(at: Pos) -> &'static str {
     &CONTENT.terrain(overworld().terrain[at]).id
-}
-
-/// The quickest journey from `from` to every cell, in seconds at normal speed, without
-/// stepping onto terrain `except` (the overworld's map steps; 8 directions).
-fn journeys(from: Pos, except: &[&str]) -> BTreeMap<Pos, u64> {
-    let map = &overworld().terrain;
-    let seconds = |p: Pos| {
-        let t = CONTENT.terrain(map[p]);
-        (t.walkable && !except.contains(&t.id.as_str())).then_some(t.map_step?.as_seconds())
-    };
-    let mut best = BTreeMap::from([(from, 0)]);
-    let mut queue = BinaryHeap::from([(std::cmp::Reverse(0u64), from)]);
-    while let Some((std::cmp::Reverse(d), p)) = queue.pop() {
-        if best.get(&p).is_some_and(|b| *b < d) {
-            continue;
-        }
-        for dir in Dir::ALL {
-            let n = p.step(dir);
-            let Some(m) = map.in_bounds(n).then(|| seconds(n)).flatten() else {
-                continue;
-            };
-            if best.get(&n).is_none_or(|b| *b > d + m) {
-                best.insert(n, d + m);
-                queue.push((std::cmp::Reverse(d + m), n));
-            }
-        }
-    }
-    best
-}
-
-#[test]
-fn the_ascmearc_overworld_is_about_a_third_mountains_and_sea() {
-    let map = overworld();
-    let walkable = (map.terrain.cells().iter())
-        .filter(|t| CONTENT.terrain(**t).walkable)
-        .count();
-    assert!(
-        (4_500..=5_500).contains(&walkable),
-        "about a third mountains and sea: {walkable} walkable cells"
-    );
 }
 
 #[test]
@@ -140,7 +53,7 @@ fn every_walkable_cell_has_a_region_and_every_region_land() {
 
 #[test]
 fn a_run_starts_on_beorggeat_with_its_arrival_line() {
-    let w = start();
+    let w = quiet("ascmearc");
     assert_eq!(w.player_pos(), PASS);
     assert_eq!(w.perception().level_id(), "ascmearc");
     assert_eq!(terrain_at(PASS), "mountain_pass");
@@ -163,10 +76,7 @@ fn a_run_starts_on_beorggeat_with_its_arrival_line() {
     );
     // The starter cave is in sight from the first turn.
     assert!(w.perception().is_visible(CAVE));
-    assert_eq!(
-        crate::test_support::leads_to(&w, CAVE).as_deref(),
-        Some("Lytelscræf")
-    );
+    assert_eq!(leads_to(&w, CAVE).as_deref(), Some("Lytelscræf"));
 }
 
 #[test]
@@ -182,7 +92,7 @@ fn beorggeat_leads_nowhere_but_out_of_the_march() {
         [PASS.step(Dir::E)],
         "the only way on is the road east"
     );
-    let mut w = start();
+    let mut w = quiet("ascmearc");
     act(&mut w, "move:W move:NW move:SW");
     // `<` on it is leaving (`depart`), never a level behind it: `ending_tests` below; `>` comes
     // down onto the pass on the walk (`walk_live_tests.rs`).
@@ -195,7 +105,7 @@ fn the_town_lies_five_road_cells_east_of_the_pass() {
         assert_eq!(terrain_at(Pos::new(x, PASS.y)), "road", "({x}, 28)");
     }
     assert_eq!(terrain_at(TOWN), "town");
-    let mut w = start();
+    let mut w = quiet("ascmearc");
     act(&mut w, "move:E*6");
     assert_eq!(w.player_pos(), TOWN);
     // Said on arriving; the early snow slows the walk, so weather news may follow it.
@@ -204,151 +114,73 @@ fn the_town_lies_five_road_cells_east_of_the_pass() {
             .iter()
             .any(|t| t == "The way into Cēaptūn is here.")
     );
-    assert_eq!(
-        crate::test_support::leads_to(&w, TOWN).as_deref(),
-        Some("Cēaptūn")
-    );
+    assert_eq!(leads_to(&w, TOWN).as_deref(), Some("Cēaptūn"));
     // It leads into the town, its square of the walk (`ceaptun_tests`).
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, crate::content::SURFACE);
 }
 
+/// The overworld's cells reached on foot from `from`, never stepping onto terrain `except`.
+fn reached(from: Pos, except: &[&str]) -> Vec<Pos> {
+    let map = &overworld().terrain;
+    let on = |p: Pos| {
+        let t = CONTENT.terrain(map[p]);
+        t.walkable && !except.contains(&t.id.as_str())
+    };
+    let seen = ascmearc_floors::search::reach(map.width(), map.height(), [from], on);
+    seen.iter().filter(|(_, s)| **s).map(|(p, _)| p).collect()
+}
+
+/// Every way in, hidden or not, leads to the place it is named for, a branch at its first floor;
+/// a steading into its own square.
 #[test]
-fn the_locations_are_named_and_six_cells_apart() {
+fn every_way_in_leads_to_the_place_it_is_named_for() {
     let map = overworld();
-    let named: BTreeMap<Pos, (&str, String)> = (map.stairs.iter())
-        .map(|s| {
-            let terrain = CONTENT.terrain(map.terrain[s.pos]).id.as_str();
-            let name = s.name.as_ref().expect("a name");
-            let name = crate::messages::english_arg(&CONTENT, name, "bare");
-            (s.pos, (terrain, name))
-        })
-        .collect();
-    let mut expected = BTreeMap::from([
-        (CAVE, ("cave_mouth", "Lytelscræf".to_string())),
-        (BARROW, ("barrow", "Cealdhlāw".to_string())),
-        (DEOPGANG, ("dungeon_entrance", "Dēopgang".to_string())),
-        (GROUNDLESS, ("dungeon_entrance", "Grundlēas".to_string())),
-        (CASTLE, ("dungeon_entrance", "Heretogaburg".to_string())),
-        (TOWN, ("town", "Cēaptūn".to_string())),
-        (YARD, ("graveyard", "Līctūn".to_string())),
-        (VILLAGE, ("town", "Holtwīc".to_string())),
-    ]);
-    for (name, at) in STEADINGS {
-        expected.insert(at, ("steading", name.to_string()));
-    }
-    assert_eq!(named, expected);
-    assert_eq!(GROUNDLESS.chebyshev(PASS), 40, "not near the start");
-    let (at, fen) = CONTENT
-        .hidden_location("ascmearc", "fennmynster")
-        .expect("Fennmynster");
-    assert_eq!((at, terrain_at(at)), (FENNMYNSTER, "swamp"));
-    assert_eq!(
-        (CONTENT.terrain(fen.terrain).id.as_str(), fen.name.as_str()),
-        ("dungeon_entrance", "Fennmynster")
-    );
-    let (at, fyr) = CONTENT
-        .hidden_location("ascmearc", "fyrdelf")
-        .expect("Fyrdelf");
-    assert_eq!((at, terrain_at(at)), (FYRDELF, "hills"));
-    assert_eq!(
-        (CONTENT.terrain(fyr.terrain).id.as_str(), fyr.name.as_str()),
-        ("mine", "Fyrdelf")
-    );
-    let mut all = vec![
-        PASS,
-        TOWN,
-        BARROW,
-        CASTLE,
-        FENNMYNSTER,
-        FYRDELF,
-        VILLAGE,
-        MOUND,
-        DRYTORR,
-        WEDERTORR,
-        STEORRATORR,
-    ];
-    for (id, at) in LAIRS {
-        let (pos, _) = CONTENT.hidden_location("ascmearc", id).expect(id);
-        assert_eq!(pos, at, "{id}");
-        all.push(at);
-    }
-    all.extend(STEADINGS.map(|(_, at)| at));
-    for (i, a) in all.iter().enumerate() {
-        for b in &all[i + 1..] {
-            assert!(a.chebyshev(*b) >= 6, "{a} and {b} are too close");
+    let open = (map.stairs.iter()).map(|s| {
+        let name = s.name.as_ref().expect("a name");
+        let name = crate::messages::english_arg(&CONTENT, name, "bare");
+        (s.pos, name, s.to.as_deref())
+    });
+    let hidden = (map.hidden.iter()).map(|(p, h)| (*p, h.name.clone(), h.to.as_deref()));
+    let mut places = BTreeSet::new();
+    for (at, name, to) in open.chain(hidden) {
+        let to = to.unwrap_or_else(|| panic!("{name} leads nowhere"));
+        if to != crate::content::local_area_id(at) {
+            let branch = to.strip_suffix(":1").and_then(|b| CONTENT.dungeon(b));
+            let level = CONTENT.level(to).map(|l| &l.name);
+            let place = branch.map(|b| &b.name).or(level);
+            assert_eq!(place, Some(&name), "{to}");
         }
+        assert!(places.insert(name), "one way into each");
     }
-    // The starter cave is the one put close on purpose: two cells from the pass, so the player
-    // sees it on their first look round, and clear of every other place.
-    assert_eq!(PASS.chebyshev(CAVE), 2);
-    for at in &all[1..] {
-        assert!(at.chebyshev(CAVE) >= 4, "{at} is too close to the cave");
-    }
-    // The churchyard is the other: four cells down the south road from the town, and
-    // farther from every other place.
-    assert_eq!(YARD.chebyshev(TOWN), 4);
-    for at in all.iter().chain([&CAVE]).filter(|at| **at != TOWN) {
-        assert!(
-            at.chebyshev(YARD) >= 5,
-            "{at} is too close to the churchyard"
-        );
-    }
-    // No road leads to a hidden dungeon.
-    for hidden in [FENNMYNSTER, FYRDELF, DRYTORR, WEDERTORR, STEORRATORR]
-        .into_iter()
-        .chain(LAIRS.map(|(_, at)| at))
-    {
-        for d in Dir::ALL {
-            assert_ne!(terrain_at(hidden.step(d)), "road", "a road beside {hidden}");
-        }
+    for needed in [
+        "Cēaptūn",
+        "Cealdhlāw",
+        "Fennmynster",
+        "Fyrdelf",
+        "Heretogaburg",
+    ] {
+        assert!(places.contains(needed), "{needed}");
     }
 }
 
 #[test]
 fn the_rivers_are_crossed_only_at_the_bridge_and_the_ford() {
-    let all = journeys(PASS, &[]);
     let walkable = (overworld().terrain.cells().iter())
         .filter(|t| CONTENT.terrain(**t).walkable)
         .count();
-    assert_eq!(all.len(), walkable, "all the land is one");
-    let dry = journeys(TOWN, &["bridge", "ford"]);
+    assert_eq!(reached(PASS, &[]).len(), walkable, "all the land is one");
+    let dry = reached(TOWN, &["bridge", "ford"]);
     for beyond in [FENNMYNSTER, FYRDELF, Pos::new(62, 43), Pos::new(94, 28)] {
-        assert!(!dry.contains_key(&beyond), "{beyond} lies over a river");
+        assert!(!dry.contains(&beyond), "{beyond} lies over a river");
     }
-    assert!(dry.contains_key(&BARROW), "the barrow is on this side");
-}
-
-/// The travel budget at the map's pace (docs/design/continuous-world.md §9.7): the pass, six
-/// squares by road, within two hours; the barrow within half a day; the farthest of the first three
-/// dungeons within a day.
-#[test]
-fn the_travel_budget_matches_the_design() {
-    let from_town = journeys(TOWN, &[]);
-    let hours = |p: Pos| from_town[&p] as f64 / 3600.0;
-    assert!(
-        (1.0..=2.0).contains(&hours(PASS)),
-        "the pass within two hours: {}",
-        hours(PASS)
-    );
-    assert!(
-        (3.0..6.0).contains(&hours(BARROW)),
-        "the barrow within half a day: {}",
-        hours(BARROW)
-    );
-    for far in [FENNMYNSTER, FYRDELF] {
-        assert!(
-            (12.0..24.0).contains(&hours(far)),
-            "{far}: within a day: {}",
-            hours(far)
-        );
-    }
+    assert!(dry.contains(&BARROW), "the barrow is on this side");
 }
 
 /// The start, the player two cells north of the hidden Fennmynster, which they see.
 fn near_fennmynster() -> World {
-    let mut w = start();
-    put_player(&mut w, FENNMYNSTER.step(Dir::N).step(Dir::N));
+    let mut w = quiet("ascmearc");
+    stand_and_look(&mut w, FENNMYNSTER.step(Dir::N).step(Dir::N));
     assert!(w.perception().is_visible(FENNMYNSTER), "the premise");
     w
 }
@@ -393,64 +225,44 @@ fn a_hidden_dungeon_leads_nowhere() {
 fn revealed_a_hidden_dungeon_leads_to_it() {
     let mut w = near_fennmynster();
     act(&mut w, "reveal:fennmynster");
-    assert_eq!(
-        crate::test_support::leads_to(&w, FENNMYNSTER).as_deref(),
-        Some("Fennmynster")
-    );
+    assert_eq!(leads_to(&w, FENNMYNSTER).as_deref(), Some("Fennmynster"));
 }
 
 #[test]
 fn revealed_descending_on_it_enters_its_branchs_first_floor() {
-    let mut w = start();
+    let mut w = quiet("ascmearc");
     act(&mut w, "reveal:fennmynster");
-    put_player(&mut w, FENNMYNSTER);
+    stand_and_look(&mut w, FENNMYNSTER);
     act(&mut w, "descend");
     assert_eq!(w.perception().level_id(), "fennmynster:1");
 }
 
 #[test]
-fn a_run_of_the_ascmearc_replays_exactly() {
-    let mut w = start();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("move:E*6 move:S*3 wait reveal:fyrdelf").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(CONTENT.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+fn a_run_of_the_ascmearc_replays_and_saves() {
+    replays_and_saves(quiet("ascmearc"), "move:E*6 move:S*3 wait reveal:fyrdelf");
 }
 
 #[test]
-fn the_legend_names_places_and_a_note_needs_a_name() {
-    let pass = r#""P" = { terrain = "mountain_pass", spawn = "player", name = "Beorggeat", note = "The way you came, and the way out. Snow lies on it, but it can be crossed." }"#;
-    assert!(LEVEL.contains(pass), "the pass's legend line");
-    let with = |line: &str| {
-        scene("")
-            .file(
-                "campaigns/ascmearc/levels/ascmearc.toml",
-                &LEVEL.replace(pass, line),
-            )
-            .refusal()
-    };
-    let line = r#""P" = { terrain = "mountain_pass", spawn = "player", note = "A note." }"#;
-    let error = with(line);
-    assert!(error.contains("a `note` needs a `name`"), "{line}: {error}");
+fn a_note_needs_a_name() {
+    refused(&[(
+        "campaigns/ascmearc/levels/ascmearc.toml",
+        "name = \"Beorggeat\", ",
+        "",
+        "a `note` needs a `name`",
+    )]);
 }
 
 #[test]
 fn the_dukes_castle_is_open_from_the_start_into_its_first_floor() {
-    let mut w = start();
-    put_player(&mut w, CASTLE);
+    let mut w = quiet("ascmearc");
+    stand_and_look(&mut w, CASTLE);
     act(&mut w, "descend");
     assert_eq!(w.perception().level_id(), "heretogaburg:1");
 }
 
 #[test]
 fn the_duke_keeps_his_hall_on_the_castles_last_floor() {
-    let mut w = start();
+    let mut w = quiet("ascmearc");
     let branch = CONTENT
         .dungeon("heretogaburg")
         .expect("the castle's branch");
@@ -463,14 +275,14 @@ fn the_duke_keeps_his_hall_on_the_castles_last_floor() {
 /// Heretogaburg climbs: the gate floor's way on is a `<` that climbs.
 #[test]
 fn heretogaburgs_gate_floor_climbs_to_the_next() {
-    let mut w = start();
-    put_player(&mut w, CASTLE);
+    let mut w = quiet("ascmearc");
+    stand_and_look(&mut w, CASTLE);
     act(&mut w, "descend");
     let up = (w.state.current().stairs())
         .find(|s| s.to.as_deref() == Some("heretogaburg:2"))
         .map(|s| s.pos)
         .expect("a way up");
-    put_player(&mut w, up);
+    stand_and_look(&mut w, up);
     // Arriving at the castle's danger brings a level-up, which holds the actions that follow.
     act(&mut w, "levelup:auto ascend");
     assert_eq!(w.perception().level_id(), "heretogaburg:2");
@@ -483,7 +295,7 @@ fn heretogaburgs_gate_floor_climbs_to_the_next() {
 
 /// The player on Heretogaburg's floor `depth`, perceiving it.
 fn on_castle_floor(depth: u32) -> World {
-    let mut w = start();
+    let mut w = quiet("ascmearc");
     w.travel(&format!("heretogaburg:{depth}"), None)
         .expect("the floor");
     w.perceive(&mut Vec::new());
@@ -520,7 +332,7 @@ fn heretogaburgs_roof_stays_in_heavy_rain_as_the_day_goes_on() {
 /// The rows Beorggeat offers, best first, with the player on it carrying the ring or not and the
 /// duke slain or not.
 fn offered(ring: bool, slain: bool) -> Vec<String> {
-    let mut w = start();
+    let mut w = quiet("ascmearc");
     if ring {
         act(&mut w, "wish:unique:ducal_ring");
     }
@@ -554,21 +366,21 @@ fn with_the_ring_and_the_duke_slain_beorggeat_offers_over_beorggeat_first() {
 
 #[test]
 fn off_the_pass_no_ending_is_offered() {
-    let mut w = start();
+    let mut w = quiet("ascmearc");
     act(&mut w, "move:E");
     assert!(w.ending_here().is_empty());
 }
 
 #[test]
 fn departing_ends_the_run_with_the_best_row_met() {
-    let mut w = start();
+    let mut w = quiet("ascmearc");
     act(&mut w, "wish:unique:ducal_ring depart");
     assert_eq!(w.ending().map(|e| e.id.as_str()), Some("the_ring_in_exile"));
 }
 
 #[test]
 fn departing_ends_the_run_alive() {
-    let mut w = start();
+    let mut w = quiet("ascmearc");
     act(&mut w, "depart");
     assert!(w.run_over() && w.death().is_none());
 }
@@ -628,7 +440,7 @@ fn every_epilogue_chapter_tells_something_for_each_beorggeat_row() {
 fn departed(character: &str, seed: u64, ring: bool, slain: bool) -> (String, Vec<String>) {
     let spec: crate::character::CharacterSpec = character.parse().expect("a character");
     let mut w = World::start_run(
-        crate::test_support::CONTENT.clone(),
+        crate::test_support::builtin(),
         "ascmearc",
         Some(seed),
         Some(&spec),

@@ -27,12 +27,13 @@ mod scene;
 mod tables;
 pub(crate) use crate::mapgen::test_levels::{any_way, floors, open_ground, stamps, walked};
 pub(crate) use crate::world::test_actors::{
-    Noticed, actor_at, afflict, all_of, attacks, bare_warrior, beside, beside_actor, beside_person,
-    born_under, carried, creature_at, events, first_of, gives, gives_pieces, gives_stack, held,
-    here_mut, hp_lost, in_a_room, in_retinue, keep, lay_terrain, level_to, level_to_spent, lull,
-    magic_item, nutrition, object, outfit, pack_names, person, quests_done, rat_at, recipe,
-    set_nutrition, severity, sheep, skill_marks, snel, spawn_at, stand_and_look, status, take,
-    terrain_at, train, trained, weapon_values, wear,
+    Noticed, QUIET, actor_at, afflict, all_of, ask, attacks, bare_warrior, beside, beside_actor,
+    beside_person, born_under, carried, creature_at, events, first_of, gives, gives_pieces,
+    gives_stack, heard, held, here_mut, hp_lost, in_a_room, in_retinue, keep, lay_terrain,
+    level_to, level_to_spent, lull, lying, magic_item, nutrition, object, outfit, pack_names,
+    person, quests_done, quiet, rat_at, recipe, set_nutrition, severity, sheep, skill_marks, snel,
+    spawn_at, stage, stand_and_look, status, take, terrain_at, topics, train, trained,
+    weapon_values, wear,
 };
 pub(crate) use crate::world::test_casters::{
     bolt_of, cast_untrained, every_spell_at, kobold_at, learn, no_miscasts, pond_hall, put_back,

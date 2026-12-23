@@ -6,13 +6,13 @@
 //! snapshot; Chest-wise sees locks; legends place chests with their objects and levels; chests
 //! survive a save and replay exactly; the dumps.
 
-use crate::action::parse_actions;
 use crate::chest::{Breaking, ChestLook, ChestState};
 use crate::dump::{self, Layer};
 use crate::object::Stack;
-use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{Scene, last_text as last_message, run, scene, times_said};
+use crate::test_support::{
+    Scene, affixed, at_the_edge, gives, last_text as last_message, lying, refused_by,
+    replays_and_saves, run, scene, stand_and_look, terrain_at, times_said, trained,
+};
 use crate::world::*;
 
 /// A lit hall: the player at the west end of the walk (row 2), chests along row 1: a coffer
@@ -56,31 +56,9 @@ fn world(stats: &str) -> World {
     hall().start(stats).in_campaign("showcase").world()
 }
 
-fn terrain(w: &World, p: Pos) -> String {
-    w.content().terrain(w.state.current().terrain[p]).id.clone()
-}
-
-fn give(w: &mut World, id: &str) {
-    let content = w.content.clone();
-    let object = w.content().object_id(id).expect("object");
-    w.edit_player().inventory.push(Stack::one(object), &content);
-}
-
-/// How many of object `id` lie in the pile at `p`.
-fn lying(w: &World, p: Pos, id: &str) -> u32 {
-    let object = w.content().object_id(id).expect("object");
-    (w.state.current().objects_at(p).iter())
-        .filter(|s| s.object == object)
-        .map(|s| s.count)
-        .sum()
-}
-
-/// The player walks along row 2 to stand below x.
+/// The player stands below x, on row 2.
 fn below(w: &mut World, x: i32) {
-    while w.player_pos().x < x {
-        w.apply(&Action::Move(Dir::E));
-    }
-    assert_eq!(w.player_pos(), Pos::new(x, 2));
+    stand_and_look(w, Pos::new(x, 2));
 }
 
 #[test]
@@ -103,22 +81,23 @@ fn legends_place_chests_of_their_level_with_what_they_hold() {
 
 #[test]
 fn bad_chest_legends_are_refused() {
-    for (legend, why) in [
-        ("terrain = \"floor\", chest = \"coffer\"", "no shut chest"),
-        ("terrain = \"chest\", chest = \"casket\"", "no band"),
-        (
-            "terrain = \"chest_open\", trap = \"arrow\"",
-            "a trap on an open chest",
-        ),
-    ] {
-        assert!(hall().legend('E', legend).load().is_err(), "{why}");
-    }
-    let vault = scene("").file(
-        "vaults/chest_vault.toml",
-        "name = \"V\"\nmap = '''\n###\n#C#\n#.#\n'''\n[legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n\
-         \"C\" = \"chest\"\n",
+    refused_by(
+        |legend| hall().legend('E', legend).load(),
+        &[
+            (
+                "terrain = \"floor\", chest = \"coffer\"",
+                "which is no shut chest",
+            ),
+            (
+                "terrain = \"chest\", chest = \"casket\"",
+                "no band `casket`",
+            ),
+            (
+                "terrain = \"chest_open\", trap = \"arrow\"",
+                "only a shut chest is trapped",
+            ),
+        ],
     );
-    assert!(vault.load().is_err(), "no chests in vaults yet");
 }
 
 #[test]
@@ -132,7 +111,7 @@ fn a_coffer_opens_on_a_bump_and_spills_what_it_held() {
         last_message(&w),
         "Inside you find a dagger and 12 gold coins."
     );
-    assert_eq!(terrain(&w, COFFER), "chest_open");
+    assert_eq!(terrain_at(&w, COFFER), "chest_open");
     assert!(w.state.time > start, "it took time");
     assert_eq!(lying(&w, COFFER, "dagger"), 1);
     assert_eq!(lying(&w, COFFER, "gold_coin"), 12);
@@ -143,7 +122,7 @@ fn a_coffer_opens_on_a_bump_and_spills_what_it_held() {
     assert!(w.state.current().objects_at(COFFER).is_empty());
     // Nothing closes it again.
     run(&mut w, "move:S close:N");
-    assert_eq!(terrain(&w, COFFER), "chest_open");
+    assert_eq!(terrain_at(&w, COFFER), "chest_open");
 }
 
 #[test]
@@ -166,14 +145,14 @@ fn a_locked_chest_refuses_without_a_key_and_opens_with_a_skeleton_key() {
     run(&mut w, "move:N");
     assert_eq!(last_message(&w), "The coffer is locked.");
     assert_eq!(w.state.turn, turn, "a bump is no time either");
-    give(&mut w, "iron_key");
+    gives(&mut w, "iron_key", 1);
     run(&mut w, "open:N");
     assert_eq!(
         last_message(&w),
         "The coffer is locked.",
         "only a skeleton key fits"
     );
-    give(&mut w, "skeleton_key");
+    gives(&mut w, "skeleton_key", 1);
     let start = w.state.time;
     run(&mut w, "open:N");
     assert!(
@@ -182,7 +161,7 @@ fn a_locked_chest_refuses_without_a_key_and_opens_with_a_skeleton_key() {
             "You unlock the coffer with your skeleton key and open it."
         ) > 0
     );
-    assert_eq!(terrain(&w, LOCKED), "chest_open");
+    assert_eq!(terrain_at(&w, LOCKED), "chest_open");
     assert!(!w.state.current().locks.contains_key(&LOCKED));
     assert_eq!(lying(&w, LOCKED, "bread"), 1);
     // Unlocking and opening: two actions' time.
@@ -192,19 +171,7 @@ fn a_locked_chest_refuses_without_a_key_and_opens_with_a_skeleton_key() {
 #[test]
 fn pick_lock_opens_a_chest() {
     let mut w = world("");
-    let open_lock = w.content().skill_id("open_lock").expect("Open lock");
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != open_lock).collect();
-    all.push((
-        open_lock,
-        Trained {
-            value: 60,
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
+    trained(&mut w, "open_lock", Some(60));
     below(&mut w, 9);
     let turn = w.state.turn;
     run(&mut w, "pick:N");
@@ -212,7 +179,7 @@ fn pick_lock_opens_a_chest() {
     assert_eq!(w.state.turn, turn);
     run(&mut w, "move:W*2 pick:N");
     assert!(times_said(&w, "You pick the lock and open the hutch.") > 0);
-    assert_eq!(terrain(&w, EASY), "chest_open");
+    assert_eq!(terrain_at(&w, EASY), "chest_open");
     assert!(!w.state.current().locks.contains_key(&EASY));
 }
 
@@ -223,7 +190,7 @@ fn a_strong_kick_smashes_a_coffer_sparing_coins() {
     // Strength 18 + Lockbreaker's 6 against a coffer's 20: it always bursts.
     w.apply(&Action::Kick(Dir::N));
     assert!(times_said(&w, "The coffer bursts apart!") > 0);
-    assert_eq!(terrain(&w, COFFER), "chest_smashed");
+    assert_eq!(terrain_at(&w, COFFER), "chest_smashed");
     assert_eq!(lying(&w, COFFER, "gold_coin"), 12, "coins are spared");
     assert!(w.state.current().chests[&COFFER].holds.is_empty());
     assert!(!w.state.current().locks.contains_key(&COFFER));
@@ -269,7 +236,7 @@ fn a_kick_at_a_chest_that_holds_takes_time() {
 fn a_kick_at_a_chest_that_holds_leaves_it_shut_full_and_locked() {
     let mut w = kist_kick_that_holds();
     w.apply(&Action::Kick(Dir::N));
-    assert_eq!(terrain(&w, KIST), "chest");
+    assert_eq!(terrain_at(&w, KIST), "chest");
     assert_eq!(w.state.current().chests[&KIST].holds.len(), 1);
     assert!(w.state.current().locks.contains_key(&KIST));
 }
@@ -282,23 +249,21 @@ fn a_kick_at_a_chest_bursts_it_on_a_draw_under_the_kickers_strength() {
     rig_kist_kick(&mut w, force - 1);
     w.apply(&Action::Kick(Dir::N));
     assert!(times_said(&w, "The kist bursts apart!") > 0);
-    assert_eq!(terrain(&w, KIST), "chest_smashed");
+    assert_eq!(terrain_at(&w, KIST), "chest_smashed");
 }
 
-/// The coffer holding `holds` alone, broken `how` with the destroyed draw's first `below(100)`
-/// rigged to `drawn`, by the strong player (a Lockbreaker with `deft`): the world.
-fn broken(holds: Vec<Stack>, how: Breaking, drawn: u32, deft: bool) -> World {
+/// The strong player's hall, the coffer holding `holds` alone.
+fn holding(holds: Vec<Stack>) -> World {
     let mut w = world(STRONG);
-    if deft {
-        w.player_takes("lockbreaker", None);
-    }
-    w.state
-        .current_mut()
-        .chests
-        .get_mut(&COFFER)
-        .expect("coffer")
-        .holds = holds;
-    crate::test_support::rig(&mut w, "chest/destroyed/1,1", |r| r.below(100) == drawn);
+    let level = w.state.current_mut();
+    level.chests.get_mut(&COFFER).expect("coffer").holds = holds;
+    w
+}
+
+/// The coffer holding `holds` alone, broken `how` with every stack drawn for destroyed.
+fn broken(holds: Vec<Stack>, how: Breaking) -> World {
+    let mut w = holding(holds);
+    crate::test_support::rig(&mut w, "chest/destroyed/1,1", |r| r.below(100) == 0);
     w.break_chest(COFFER, how, &mut Vec::new());
     w
 }
@@ -316,80 +281,43 @@ fn a_ruby(w: &World) -> Vec<Stack> {
 /// The chests' `destroyed` percent, read from the content, and Lockbreaker's cut of it.
 fn destroyed() -> (u32, u32) {
     let mut w = world(STRONG);
-    let plain = i32::from(w.content().chests().destroyed);
+    let plain = u32::from(w.content().chests().destroyed);
     w.player_takes("lockbreaker", None);
     let cut = (w.state.player().talent_mods(w.content()).delving).smash_destroy_percent;
-    let cut_percent = plain * (100 + cut).max(0) / 100;
-    (plain as u32, cut_percent as u32)
+    (plain, plain * (100 + cut).max(0) as u32 / 100)
 }
 
 #[test]
-fn a_smash_destroys_a_stack_on_a_draw_under_the_destroyed_percent() {
-    let (percent, _) = destroyed();
-    let w = broken(
-        a_dagger(&world(STRONG)),
-        Breaking::Smashed,
-        percent - 1,
-        false,
-    );
-    assert_eq!(lying(&w, COFFER, "dagger"), 0);
-}
-
-#[test]
-fn a_smash_keeps_a_stack_on_a_draw_of_the_destroyed_percent() {
-    let (percent, _) = destroyed();
-    let w = broken(a_dagger(&world(STRONG)), Breaking::Smashed, percent, false);
-    assert_eq!(lying(&w, COFFER, "dagger"), 1);
+fn a_breaking_destroys_a_stack_on_a_draw_under_its_percent() {
+    let (plain, cut) = destroyed();
+    assert!(cut < plain, "Lockbreaker's {cut} of {plain}");
+    let (dagger, ruby) = (a_dagger(&world("")), a_ruby(&world("")));
+    for (holds, id, how, deft, percent) in [
+        (&dagger, "dagger", Breaking::Smashed, false, plain),
+        (&dagger, "dagger", Breaking::Smashed, true, cut),
+        (&ruby, "gem", Breaking::BlownUp, false, plain),
+    ] {
+        let mut w = holding(holds.clone());
+        if deft {
+            w.player_takes("lockbreaker", None);
+        }
+        let left = |w: &mut World| {
+            w.break_chest(COFFER, how, &mut Vec::new());
+            lying(w, COFFER, id)
+        };
+        at_the_edge(&w, "chest/destroyed/1,1", percent, left, (0, 1));
+    }
 }
 
 #[test]
 fn what_a_smash_destroys_is_told() {
-    let w = broken(a_dagger(&world(STRONG)), Breaking::Smashed, 0, false);
+    let w = broken(a_dagger(&world("")), Breaking::Smashed);
     assert!((w.messages().iter()).any(|m| m.text.ends_with(" destroyed.")));
 }
 
 #[test]
-fn lockbreaker_cuts_the_destroyed_percent() {
-    let (percent, cut) = destroyed();
-    assert!(cut < percent, "{cut} of {percent}");
-}
-
-#[test]
-fn lockbreakers_smash_destroys_a_stack_on_a_draw_under_its_cut_percent() {
-    let (_, cut) = destroyed();
-    let w = broken(a_dagger(&world(STRONG)), Breaking::Smashed, cut - 1, true);
-    assert_eq!(lying(&w, COFFER, "dagger"), 0);
-}
-
-#[test]
-fn lockbreakers_smash_keeps_a_stack_on_a_draw_of_its_cut_percent() {
-    let (_, cut) = destroyed();
-    let w = broken(a_dagger(&world(STRONG)), Breaking::Smashed, cut, true);
-    assert_eq!(lying(&w, COFFER, "dagger"), 1);
-}
-
-#[test]
 fn a_smash_spares_gems_whatever_the_draw() {
-    let w = broken(a_ruby(&world(STRONG)), Breaking::Smashed, 0, false);
-    assert_eq!(lying(&w, COFFER, "gem"), 1);
-}
-
-#[test]
-fn a_blast_destroys_gems_on_a_draw_under_the_destroyed_percent() {
-    let (percent, _) = destroyed();
-    let w = broken(
-        a_ruby(&world(STRONG)),
-        Breaking::BlownUp,
-        percent - 1,
-        false,
-    );
-    assert_eq!(lying(&w, COFFER, "gem"), 0);
-}
-
-#[test]
-fn a_blast_keeps_gems_on_a_draw_of_the_destroyed_percent() {
-    let (percent, _) = destroyed();
-    let w = broken(a_ruby(&world(STRONG)), Breaking::BlownUp, percent, false);
+    let w = broken(a_ruby(&world("")), Breaking::Smashed);
     assert_eq!(lying(&w, COFFER, "gem"), 1);
 }
 
@@ -404,7 +332,7 @@ fn blasted() -> (World, Vec<Event>) {
 #[test]
 fn a_blast_blows_a_coffer_apart() {
     let (w, events) = blasted();
-    assert_eq!(terrain(&w, COFFER), "chest_smashed");
+    assert_eq!(terrain_at(&w, COFFER), "chest_smashed");
     assert!(
         events
             .iter()
@@ -421,45 +349,7 @@ fn a_coffer_blown_apart_is_told() {
 #[test]
 fn a_kist_outlasts_a_fireball() {
     let (w, _) = blasted();
-    assert_eq!(terrain(&w, KIST), "chest");
-}
-
-/// What no harm reaches survives a chest's breaking, blown apart or smashed: what a quest
-/// asks for (the showcase's apples), as a unique does, an item of Proof, and adamantium
-/// (`World::item_protected`, `worked::proof`). The coffer holds `what` and a dagger after it,
-/// and breaks `how` with the destroyed draw's first `below(100)` 0: everything drawn for is
-/// destroyed, and only the dagger is drawn for.
-fn survives(what: impl Fn(&Content) -> Stack, how: Breaking) -> World {
-    let w = world(STRONG);
-    let mut holds = vec![what(w.content())];
-    holds.extend(a_dagger(&w));
-    broken(holds, how, 0, false)
-}
-
-fn apple(content: &Content) -> Stack {
-    Stack::one(content.object_id("apple").expect("apple"))
-}
-
-fn proof(content: &Content) -> Stack {
-    use crate::magic::{Affix, Magic, Rarity};
-    Stack::with_magic(
-        content.object_id("long_sword").expect("long sword"),
-        1,
-        Magic {
-            rarity: Rarity::Magic,
-            level: 6,
-            affixes: vec![Affix {
-                id: "of_proof".into(),
-                tier: 1,
-                value: 1,
-            }],
-            name: None,
-            identified: false,
-            carried: 0,
-            curse_known: false,
-            unique: None,
-        },
-    )
+    assert_eq!(terrain_at(&w, KIST), "chest");
 }
 
 fn adamantium(content: &Content) -> Stack {
@@ -469,69 +359,45 @@ fn adamantium(content: &Content) -> Stack {
     ])
 }
 
+/// What no harm reaches (`World::item_protected`, `worked::proof`) is not even drawn for: what a
+/// quest asks for, an item of Proof, adamantium.
 #[test]
-fn the_showcase_asks_for_apples() {
-    let w = world(STRONG);
-    let apple = w.content().object_id("apple").expect("apple");
+fn what_no_harm_reaches_survives_a_chests_breaking() {
+    let w = world("");
+    let content = w.content();
+    let apple = content.object_id("apple").expect("apple");
     assert!(
         w.quest_objects().contains(&apple),
-        "a quest asks for apples"
+        "the showcase asks for it"
     );
-}
-
-#[test]
-fn a_quests_object_survives_a_smash() {
-    let w = survives(apple, Breaking::Smashed);
-    assert_eq!(lying(&w, COFFER, "apple"), 1);
-}
-
-#[test]
-fn a_quests_object_survives_a_blast() {
-    let w = survives(apple, Breaking::BlownUp);
-    assert_eq!(lying(&w, COFFER, "apple"), 1);
-}
-
-#[test]
-fn an_item_of_proof_survives_a_smash() {
-    let w = survives(proof, Breaking::Smashed);
-    assert_eq!(lying(&w, COFFER, "long_sword"), 1);
-}
-
-#[test]
-fn an_item_of_proof_survives_a_blast() {
-    let w = survives(proof, Breaking::BlownUp);
-    assert_eq!(lying(&w, COFFER, "long_sword"), 1);
-}
-
-#[test]
-fn adamantium_survives_a_smash() {
-    let w = survives(adamantium, Breaking::Smashed);
-    assert_eq!(lying(&w, COFFER, "mace"), 1);
-}
-
-#[test]
-fn adamantium_survives_a_blast() {
-    let w = survives(adamantium, Breaking::BlownUp);
-    assert_eq!(lying(&w, COFFER, "mace"), 1);
-}
-
-#[test]
-fn what_lies_with_them_breaks_as_ever() {
-    let w = survives(apple, Breaking::Smashed);
-    assert_eq!(lying(&w, COFFER, "dagger"), 0);
+    for (kept, id) in [
+        (Stack::one(apple), "apple"),
+        (
+            affixed(content, "long_sword", &[("of_proof", 1)]),
+            "long_sword",
+        ),
+        (adamantium(content), "mace"),
+    ] {
+        for how in [Breaking::Smashed, Breaking::BlownUp] {
+            let mut holds = vec![kept.clone()];
+            holds.extend(a_dagger(&w));
+            let w = broken(holds, how);
+            let left = (lying(&w, COFFER, id), lying(&w, COFFER, "dagger"));
+            assert_eq!(left, (1, 0), "{id}, {how:?}: the dagger beside it goes");
+        }
+    }
 }
 
 #[test]
 fn a_chest_is_no_wall_to_dig() {
     let mut w = world("");
     w.learn_mining();
-    give(&mut w, "pick_axe");
-    let axe = w.state.player().inventory.len() - 1;
+    let axe = gives(&mut w, "pick_axe", 1);
     run(&mut w, &format!("equip:tool:{axe}"));
     let turn = w.state.turn;
     run(&mut w, "dig:N");
     assert_eq!(last_message(&w), "You cannot dig through the chest.");
-    assert_eq!(terrain(&w, COFFER), "chest");
+    assert_eq!(terrain_at(&w, COFFER), "chest");
     assert_eq!(w.state.turn, turn, "no time");
 }
 
@@ -584,40 +450,14 @@ fn chest_wise_tells_locked_from_unlocked() {
 }
 
 #[test]
-fn chests_survive_a_save() {
-    let mut w = world(STRONG);
-    give(&mut w, "skeleton_key");
-    run(&mut w, "kick:N move:E*2 open:N");
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-}
-
-/// A run with `stats` playing `actions`, recorded and replayed: the divergence, and whether the
-/// replay ends in the same state.
-fn replayed(stats: &str, actions: &str) -> (Option<usize>, bool) {
-    let mut w = world(stats);
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
+fn chests_kicked_and_opened_replay_and_save() {
+    for (stats, actions) in [
+        (WEAK, "kick:N*6 move:E*4 kick:N*3"),
+        (STRONG, "kick:N"),
+        ("", "move:N move:E*8 open:N"),
+    ] {
+        replays_and_saves(world(stats), actions);
     }
-    let (verified, divergence) = replay.play(content).expect("replays");
-    (
-        divergence.map(|d| d.step),
-        verified.state_hash() == w.state_hash(),
-    )
-}
-
-#[test]
-fn kicks_at_chests_replay_exactly() {
-    assert_eq!(replayed(WEAK, "kick:N*6 move:E*4 kick:N*3"), (None, true));
-}
-
-#[test]
-fn opening_chests_replays_exactly() {
-    assert_eq!(replayed("", "move:N move:E*8 open:N"), (None, true));
 }
 
 #[test]
