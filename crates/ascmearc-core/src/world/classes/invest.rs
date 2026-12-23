@@ -255,8 +255,7 @@ impl World {
                 Amount::Gold(n) => n,
             };
             if gold == 0 || gold > carried {
-                self.say(msg::classes::NOT_CARRYING_THAT_MUCH_GOLD);
-                return Some(Spent::Nothing);
+                return Some(self.refuse(msg::classes::NOT_CARRYING_THAT_MUCH_GOLD));
             }
             let fee = InvestRules::fee(gold, rules.fee_in);
             self.put_in(gold, fee);
@@ -269,8 +268,7 @@ impl World {
                 Amount::Gold(n) => n,
             };
             if gold == 0 || gold > worth {
-                self.say(msg::classes::STAKE_NOT_WORTH_THAT_MUCH);
-                return Some(Spent::Nothing);
+                return Some(self.refuse(msg::classes::STAKE_NOT_WORTH_THAT_MUCH));
             }
             let fee = InvestRules::fee(gold, rules.fee_out);
             self.take_out(gold, fee);

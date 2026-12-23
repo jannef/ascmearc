@@ -13,8 +13,7 @@ impl World {
     /// level that cannot be entered so (unknown, or with nowhere to arrive).
     pub(in crate::world) fn travel_dev(&mut self, id: &str) -> Spent {
         if id == self.state.current_level {
-            self.say(Msg::new(msg::levels::ALREADY_ON_DEV).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::levels::ALREADY_ON_DEV).role("id", Arg::id(id)));
         }
         match self.travel(id, None) {
             Ok(()) => {
@@ -23,8 +22,7 @@ impl World {
                 Spent::NoTime
             }
             Err(e) => {
-                self.say(Msg::new(msg::levels::CANNOT_GO_DEV).role("error", Arg::text(e.to_string())) /* lang: error */);
-                Spent::Nothing
+                self.refuse(Msg::new(msg::levels::CANNOT_GO_DEV).role("error", Arg::text(e.to_string())) /* lang: error */)
             }
         }
     }

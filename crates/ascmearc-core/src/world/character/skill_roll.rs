@@ -196,12 +196,10 @@ impl World {
             .or_else(|| (content.weapon_skills().id(skill)).map(SkillRef::Weapon))
             .or_else(|| content.spell_id(skill).map(SkillRef::Spell));
         let Some(id) = named else {
-            self.say(Msg::new(msg::character::NO_SKILL).role("id", Arg::id(skill)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::character::NO_SKILL).role("id", Arg::id(skill)));
         };
         let Some(at) = (self.state.progress.due.iter()).position(|d| d.rolls > 0) else {
-            self.say(msg::character::NO_SKILL_ROLLS);
-            return Spent::Nothing;
+            return self.refuse(msg::character::NO_SKILL_ROLLS);
         };
         let Some(trained) = self.trained(id) else {
             let skill = match id {
@@ -209,15 +207,13 @@ impl World {
                 SkillRef::Weapon(id) => content.weapon_skill_phrase(id),
                 SkillRef::Spell(id) => content.spell_phrase(content.spell(id)),
             };
-            self.say(Msg::new(msg::character::NOT_TRAINED_IN).role("skill", skill));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::character::NOT_TRAINED_IN).role("skill", skill));
         };
         if let SkillRef::Spell(spell) = id
             && u16::from(trained.value) >= MAX_VALUE
         {
             let spell = content.spell_phrase(content.spell(spell));
-            self.say(Msg::new(msg::magic::KNOW_ALL_OF).role("spell", spell));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::magic::KNOW_ALL_OF).role("spell", spell));
         }
         self.roll_skill(id, trained);
         // A weapon skill's words wait in the news (`World::ranks_news`): said now.

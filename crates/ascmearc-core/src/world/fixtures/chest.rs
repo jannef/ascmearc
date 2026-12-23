@@ -73,8 +73,7 @@ impl World {
             return Spent::Turn(open);
         };
         let Some(key) = self.state.player().key_for(&self.content, &lock) else {
-            self.say(Msg::new(msg::fixtures::CHEST_LOCKED).role("chest", chest));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::fixtures::CHEST_LOCKED).role("chest", chest));
         };
         let price = self.price_of(player, ActionKind::Unlock) + open;
         self.state.current_mut().locks.remove(&p);

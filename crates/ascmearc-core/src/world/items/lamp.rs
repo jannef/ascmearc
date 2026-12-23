@@ -52,8 +52,7 @@ impl World {
         }
         let player = self.state.player;
         let Some(item) = self.state.player().ready_light(&self.content) else {
-            self.say(msg::items::NO_LIGHT_READY);
-            return Spent::Nothing;
+            return self.refuse(msg::items::NO_LIGHT_READY);
         };
         if self.state.player().inventory[item].light_mode() == LightMode::Unlit
             && let Err(why) = self.not_afloat(msg::items::WATER_WOULD_PUT_IT_OUT)

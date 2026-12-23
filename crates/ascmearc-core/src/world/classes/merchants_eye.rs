@@ -37,13 +37,11 @@ impl World {
     /// Merchant's eye on inventory stack `item` (see the module docs).
     fn merchants_eye(&mut self, item: usize) -> Spent {
         let Some(stack) = self.state.player().inventory.get(item) else {
-            self.say(msg::classes::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return self.refuse(msg::classes::CARRY_NO_SUCH_THING);
         };
         if self.lore().knows(stack) {
             let what = self.lore().phrase(&stack.single());
-            self.say(Msg::new(msg::classes::ALREADY_KNOW_WHAT).role("what", what));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::classes::ALREADY_KNOW_WHAT).role("what", what));
         }
         let what = self.lore().phrase(&stack.single());
         self.say(Msg::new(msg::classes::LOOK_OVER_MERCHANTS_EYE).role("what", what));

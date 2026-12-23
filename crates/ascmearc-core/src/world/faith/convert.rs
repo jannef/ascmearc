@@ -42,8 +42,7 @@ impl World {
     pub(super) fn take_up(&mut self, altar: Altar) -> Spent {
         let who = (self.state.character.as_ref(), self.state.player());
         let Some(church) = takes_in(&self.content, who, &altar) else {
-            self.say(msg::fixtures::ALTAR_CLOSED);
-            return Spent::Nothing;
+            return self.refuse(msg::fixtures::ALTAR_CLOSED);
         };
         let spent = Spent::Turn(self.price_of(self.state.player, ActionKind::Cast));
         self.convert(church, &altar);
@@ -54,8 +53,7 @@ impl World {
     /// becomes `id`, their score with it untouched. Refused for an unknown faith. Takes no time.
     pub(in crate::world) fn profess_dev(&mut self, id: &str) -> Spent {
         let Some(faith) = self.content.faiths().id(id) else {
-            self.say(Msg::new(msg::character::NO_FAITH_ID).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::character::NO_FAITH_ID).role("id", Arg::id(id)));
         };
         self.player_mut().rare_mut().faith = Some(faith);
         let phrase = self.content.faith_phrase(faith);

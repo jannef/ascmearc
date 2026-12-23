@@ -22,8 +22,7 @@ impl World {
     pub(in crate::world) fn listen(&mut self, dir: Dir) -> Spent {
         let player = self.state.player;
         if !Ability::Listen.had_by(self.state.player(), &self.content) {
-            self.say(msg::skills::LISTEN_UNTRAINED);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::LISTEN_UNTRAINED);
         }
         let at = self.player_pos().step(dir);
         let level = self.state.current();
@@ -32,8 +31,7 @@ impl World {
             .get(at)
             .is_some_and(|t| self.content.terrain(*t).opens_to.is_some());
         if !closed {
-            self.say(msg::skills::NO_DOOR_TO_LISTEN_AT);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::NO_DOOR_TO_LISTEN_AT);
         }
         let keener = i32::from(self.content.tuning().listen.keener);
         self.state.listening = Some(Listening { at, keener });

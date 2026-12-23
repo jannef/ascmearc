@@ -62,17 +62,13 @@ impl World {
         let content = self.content.clone();
         let healer = self.state.player();
         if !Ability::Heal.had_by(healer, &content) {
-            self.say(msg::health::KNOW_NOTHING_OF_HEALING);
-            return Spent::Nothing;
+            return self.refuse(msg::health::KNOW_NOTHING_OF_HEALING);
         }
         let patient = match ally {
             None => self.state.player,
             Some(d) => match allies_beside(&self.state).iter().find(|(w, _)| *w == d) {
                 Some((_, a)) => a.id,
-                None => {
-                    self.say(msg::health::NO_ALLY_THERE);
-                    return Spent::Nothing;
-                }
+                None => return self.refuse(msg::health::NO_ALLY_THERE),
             },
         };
         let me = &self.state.actors[&patient];
@@ -81,12 +77,10 @@ impl World {
             Some(id) => Ailment::named(&content, id),
         };
         let Some(ailment) = ailment else {
-            self.say(msg::health::NOTHING_TO_TREAT);
-            return Spent::Nothing;
+            return self.refuse(msg::health::NOTHING_TO_TREAT);
         };
         if !heal::may_treat(me, &content, ailment) {
-            self.say(msg::health::NOTHING_LIKE_THAT_TO_TREAT);
-            return Spent::Nothing;
+            return self.refuse(msg::health::NOTHING_LIKE_THAT_TO_TREAT);
         }
         let healer = self.state.player();
         let modifier = healer.check_modifier(&content, Stat::Intelligence)

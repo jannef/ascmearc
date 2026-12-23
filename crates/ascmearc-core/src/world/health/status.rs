@@ -690,23 +690,21 @@ impl World {
     /// as. Takes no time.
     pub(in crate::world) fn afflict_dev(&mut self, id: &str, events: &mut Vec<Event>) -> Spent {
         let Some(status) = self.content.status_id(id) else {
-            self.say(Msg::new(msg::health::NO_STATUS).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::health::NO_STATUS).role("id", Arg::id(id)));
         };
         if self.content.disease_status() == Some(status) {
-            self.say(Msg::new(msg::health::STATUS_COMES_OF_DISEASE).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self
+                .refuse(Msg::new(msg::health::STATUS_COMES_OF_DISEASE).role("id", Arg::id(id)));
         }
         // A status a resource brings lasts while that is held: Raging
         // comes of Rage.
         if let Some(r) = (self.content.resources().iter()).find(|r| r.status == Some(status)) {
             let resource = r.id.to_string();
-            self.say(
+            return self.refuse(
                 Msg::new(msg::health::STATUS_COMES_OF_RESOURCE)
                     .role("id", Arg::id(id))
                     .role("resource", Arg::id(resource)),
             );
-            return Spent::Nothing;
         }
         let player = self.state.player;
         self.afflict(player, status, 1, None, events);

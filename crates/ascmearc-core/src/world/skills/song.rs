@@ -67,18 +67,15 @@ impl World {
         let content = self.content.clone();
         let player = self.state.player;
         let Some(id) = content.songs().id(id) else {
-            self.say(msg::classes::NO_SUCH_ABILITY);
-            return Spent::Nothing;
+            return self.refuse(msg::classes::NO_SUCH_ABILITY);
         };
         let ability = Ability::Song(id);
         let Some(song) = self.state.player().song(&content, id) else {
-            self.say(msg::classes::NO_SUCH_ABILITY);
-            return Spent::Nothing;
+            return self.refuse(msg::classes::NO_SUCH_ABILITY);
         };
         if let Some(why) = ability.unavailable(self.state.player(), &content) {
             let refusal = self.unavailable_msg(why);
-            self.say(refusal);
-            return Spent::Nothing;
+            return self.refuse(refusal);
         }
         if !self.can_loose_here() {
             return Spent::Nothing;
@@ -91,8 +88,7 @@ impl World {
             None => true,
         };
         if !paid {
-            self.say(msg::classes::TOO_LITTLE_TO_SING);
-            return Spent::Nothing;
+            return self.refuse(msg::classes::TOO_LITTLE_TO_SING);
         }
         let price = self.price_of(player, ActionKind::Song);
         let me = self.state.player();

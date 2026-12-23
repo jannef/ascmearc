@@ -298,10 +298,7 @@ impl World {
                 self.settle_due();
                 Spent::NoTime
             }
-            Err(why) => {
-                self.say(why);
-                Spent::Nothing
-            }
+            Err(why) => self.refuse(why),
         }
     }
 
@@ -382,8 +379,7 @@ impl World {
     /// benchmarks. Takes no time.
     pub(in crate::world) fn level_up_auto(&mut self) -> Spent {
         if self.due().is_none() {
-            self.say(msg::character::NOTHING_DUE);
-            return Spent::Nothing;
+            return self.refuse(msg::character::NOTHING_DUE);
         }
         self.advance_auto();
         let content = self.content.clone();
