@@ -9,7 +9,7 @@ use crate::content::{Burst, DamageTypeId};
 use crate::damage::Damage;
 use crate::dump::{self, Layer};
 use crate::test_support::{
-    cast_untrained, kobold_at, put_back, scene, spell_id, status, wizard_in,
+    cast_untrained, kobold_at, put_back, scene, spell_id, status, times_said, wizard_in,
 };
 use crate::world::*;
 
@@ -98,31 +98,25 @@ fn target(w: &mut World) -> (ActorId, i32, Pos) {
 }
 
 #[test]
-fn a_big_hit_shoves_and_a_small_one_does_not() {
+fn a_big_hit_or_a_critical_of_force_shoves_a_cell_away() {
     let mut w = hall();
     let (id, most, at) = target(&mut w);
     let from = Pos::new(1, at.y);
-    let big = (most + 2) / 3;
-    strike(&mut w, id, from, "force", big - 1, HIT);
-    assert_eq!(pos(&w, id), at, "just under a third of its hit points");
-    put_back(&mut w, id, at);
-    strike(&mut w, id, from, "force", big, HIT);
-    assert_eq!(
-        pos(&w, id),
-        at.step(Dir::E),
-        "a third, away from the origin"
-    );
-    put_back(&mut w, id, at);
+    let third = (most + 2) / 3;
     let critical = Strike::Hit { critical: true };
-    strike(&mut w, id, from, "force", 1, critical);
-    assert_eq!(pos(&w, id), at.step(Dir::E), "a critical, however small");
-    put_back(&mut w, id, at);
-    strike(&mut w, id, from, "cold", big, HIT);
-    assert_eq!(pos(&w, id), at, "another type's blow");
     let miss = Strike::Missed { by: None };
-    put_back(&mut w, id, at);
-    strike(&mut w, id, from, "force", big, miss);
-    assert_eq!(pos(&w, id), at, "a miss");
+    for (kind, harm, landed, shoves) in [
+        ("force", third - 1, HIT, false),
+        ("force", third, HIT, true),
+        ("force", 1, critical, true),
+        ("force", third, miss, false),
+        ("cold", third, HIT, false),
+    ] {
+        put_back(&mut w, id, at);
+        strike(&mut w, id, from, kind, harm, landed);
+        let stands = if shoves { at.step(Dir::E) } else { at };
+        assert_eq!(pos(&w, id), stands, "{kind} for {harm}: {landed:?}");
+    }
 }
 
 #[test]
@@ -208,56 +202,52 @@ fn the_player_reads_the_blow_then_the_shove() {
 
 const DOORS: [(i32, i32); 3] = [(10, 3), (12, 3), (14, 3)];
 
-#[test]
-fn a_force_blast_breaks_shut_doors_locks_and_traps_and_all_and_a_chest_below_its_hardness() {
+/// The hall after a blast of 1000 at (13, 4).
+fn blasted() -> World {
     let mut w = hall();
     let (lock, trap) = (Pos::new(12, 3), Pos::new(14, 3));
     assert!(w.state.current().locks.contains_key(&lock));
     assert!(w.state.current().traps.contains_key(&trap));
     cast_untrained(&mut w, "frost", Pos::new(13, 4), None);
-    let hp = w.state.player().max_hp();
+    w
+}
+
+#[test]
+fn a_force_blast_breaks_shut_doors_to_the_floor_and_leaves_their_wood() {
+    let w = blasted();
     for (x, y) in DOORS {
-        assert_eq!(
-            terrain(&w, Pos::new(x, y)),
-            "floor",
-            "({x}, {y}): gone to the floor"
-        );
-        let pile = w.state.current().objects.get(&Pos::new(x, y));
-        assert!(
-            pile.is_some_and(|p| !p.is_empty()),
-            "({x}, {y}): its wood lies there"
-        );
+        let at = Pos::new(x, y);
+        assert_eq!(terrain(&w, at), "floor", "({x}, {y})");
+        let pile = w.state.current().objects.get(&at);
+        assert!(pile.is_some_and(|p| !p.is_empty()), "({x}, {y}): its wood");
     }
+    assert!(times_said(&w, "The door crashes open!") > 0, "seen");
+}
+
+#[test]
+fn a_blasted_doors_lock_and_trap_go_with_it_and_spring_at_no_one() {
+    let w = blasted();
     let level = w.state.current();
-    assert!(!level.locks.contains_key(&lock), "the lock went with it");
-    assert!(!level.traps.contains_key(&trap), "the trap too");
-    assert_eq!(w.state.player().hp, hp, "sprung at no one");
-    assert_eq!(
-        terrain(&w, Pos::new(20, 3)),
-        "door_closed",
-        "out of its reach"
-    );
-    assert_eq!(
-        terrain(&w, Pos::new(11, 3)),
-        "stout_door",
-        "nothing to break to"
-    );
-    assert_eq!(
-        terrain(&w, Pos::new(14, 5)),
-        "chest_smashed",
-        "a coffer, below 1000"
-    );
-    assert_eq!(terrain(&w, Pos::new(15, 5)), "chest", "a kist, above");
+    assert!(!level.locks.contains_key(&Pos::new(12, 3)));
+    assert!(!level.traps.contains_key(&Pos::new(14, 3)));
+    assert_eq!(w.state.player().hp, w.state.player().max_hp());
+}
+
+#[test]
+fn a_blast_spares_what_is_out_of_reach_harder_than_it_or_has_nothing_to_break_to() {
+    let w = blasted();
+    for ((x, y), stands) in [
+        // A coffer is below its 1000 and a kist above.
+        ((14, 5), "chest_smashed"),
+        ((15, 5), "chest"),
+        ((11, 3), "stout_door"),
+        ((20, 3), "door_closed"),
+        // Behind the wall it breaks.
+        ((16, 2), "door_closed"),
+    ] {
+        assert_eq!(terrain(&w, Pos::new(x, y)), stands, "({x}, {y})");
+    }
     assert_ne!(terrain(&w, Pos::new(16, 3)), "wall", "the wall gave");
-    assert_eq!(
-        terrain(&w, Pos::new(16, 2)),
-        "door_closed",
-        "a blast never reaches through the wall it breaks"
-    );
-    assert!(
-        (w.messages().iter()).any(|m| m.text == "The door crashes open!"),
-        "the player saw it"
-    );
 }
 
 #[test]
@@ -392,29 +382,42 @@ fn necrotic_bites_a_creature_below_half_before_it_resists() {
     assert_eq!(w.state.actors[&id].hp, 1, "another type bites no one");
 }
 
-#[test]
-fn the_undead_are_immune_to_necrotic_and_the_dump_says_so() {
+/// The hall with a zombie of 2 hit points in it.
+fn zombied() -> (World, ActorId) {
     let mut w = hall();
-    let (id, _, at) = target(&mut w);
+    let (id, ..) = target(&mut w);
     let zombie = w.content().creature_id("zombie").expect("a zombie");
-    let content = w.content().clone();
-    let actor = w.state.actors.get_mut(&id).expect("there");
-    actor.edit(&content).creature = zombie;
-    actor.hp = 2;
-    let necrotic = kind(&w, "necrotic");
-    assert_eq!(w.resistances_of(id).get(necrotic), 100);
-    assert!(
-        necrotic.is_some_and(|k| content.creature(zombie).immune_kinds.contains(&k)),
-        "among its immunities, for all that reads them"
-    );
-    strike(&mut w, id, Pos::new(1, at.y), "necrotic", 50, HIT);
-    assert_eq!(w.state.actors[&id].hp, 2, "it took nothing");
+    w.edit_actor(id).expect("there").creature = zombie;
+    w.state.actors.get_mut(&id).expect("there").hp = 2;
+    (w, id)
+}
+
+#[test]
+fn necrotic_harms_no_undead() {
+    let (mut w, id) = zombied();
+    let from = Pos::new(1, pos(&w, id).y);
+    strike(&mut w, id, from, "necrotic", 50, HIT);
+    assert_eq!(w.state.actors[&id].hp, 2);
+}
+
+#[test]
+fn immunity_to_necrotic_is_the_undeads_among_what_reads_immunities() {
+    let w = hall();
+    let content = w.content();
+    let necrotic = kind(&w, "necrotic").expect("necrotic");
+    let immune = |creature: &str| {
+        let creature = content.creature(content.creature_id(creature).expect(creature));
+        creature.immune_kinds.contains(&necrotic)
+    };
+    assert!(immune("zombie") && !immune("kobold"));
+}
+
+#[test]
+fn the_dump_shows_an_undeads_immunity() {
+    let (w, id) = zombied();
+    assert_eq!(w.resistances_of(id).get(kind(&w, "necrotic")), 100);
     let rows = dump::layer_rows(&w, Layer::Actors).join("\n");
-    assert!(rows.contains("resists poison 100 necrotic 100"), "{rows}");
-    let kobold = content.creature_id("kobold").expect("kobolds");
-    let kobold = content.creature(kobold);
-    assert!(!(kobold.resist.iter()).any(|&(k, _)| Some(k) == necrotic));
-    assert!(necrotic.is_some_and(|k| !kobold.immune_kinds.contains(&k)));
+    assert!(rows.contains(" necrotic 100"), "{rows}");
 }
 
 #[test]

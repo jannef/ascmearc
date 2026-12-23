@@ -612,21 +612,11 @@ impl Content {
                 format!("`[tiers]` add up to {total} per mille, more than 1000"),
             ));
         }
-        let mut chapters = Vec::new();
-        for (path, text) in files.table("background").filter(|(p, _)| *p != SETTINGS) {
-            let file: ChapterFile =
-                toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
-            let owner = campaign::of_path(path).map(str::to_string);
-            let chapter = self
-                .story_chapter(file, owner, false)
-                .map_err(|m| ContentError::new(path, m))?;
-            chapters.push((path, chapter));
-        }
-        check_ids(&chapters)?;
+        let chapters = files.table("background").filter(|(p, _)| *p != SETTINGS);
         self.background = Background {
             tiers: settings.tiers,
             points: settings.points,
-            chapters: chapters.into_iter().map(|(_, c)| c).collect(),
+            chapters: self.story_chapters(chapters, false)?,
             epilogue: Vec::new(),
         }
         .into();
@@ -639,19 +629,28 @@ impl Content {
         &mut self,
         files: &super::ContentFiles,
     ) -> Result<(), ContentError> {
+        self.background.epilogue = self.story_chapters(files.table(EPILOGUE), true)?;
+        Ok(())
+    }
+
+    /// The chapters of `files`, one a file, each resolved and their ids checked together.
+    fn story_chapters<'a>(
+        &self,
+        files: impl Iterator<Item = (&'a str, &'a str)>,
+        epilogue: bool,
+    ) -> Result<Vec<Chapter>, ContentError> {
         let mut chapters = Vec::new();
-        for (path, text) in files.table(EPILOGUE) {
+        for (path, text) in files {
             let file: ChapterFile =
                 toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
             let owner = campaign::of_path(path).map(str::to_string);
             let chapter = self
-                .story_chapter(file, owner, true)
+                .story_chapter(file, owner, epilogue)
                 .map_err(|m| ContentError::new(path, m))?;
             chapters.push((path, chapter));
         }
         check_ids(&chapters)?;
-        self.background.epilogue = chapters.into_iter().map(|(_, c)| c).collect();
-        Ok(())
+        Ok(chapters.into_iter().map(|(_, c)| c).collect())
     }
 
     /// One chapter resolved: its lines' ids against the content; an `epilogue`'s refuses what

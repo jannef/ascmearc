@@ -2,7 +2,7 @@
 //! there, every end of the rage leaves them aggressive, and nothing else ever gives it.
 
 use crate::content::CombatStance::{self, *};
-use crate::test_support::{builtin, last, run};
+use crate::test_support::{held, last, replays_and_saves, run, scene, status, times_said};
 use crate::world::classes::class_active_tests::world;
 use crate::world::*;
 
@@ -77,55 +77,42 @@ fn only_ones_own_rage_brings_the_frenzy() {
 
 #[test]
 fn every_end_of_the_rage_leaves_the_berserker_aggressive() {
-    // The rage running out.
-    let mut w = world("berserker");
-    run(&mut w, "stance:coward use:rage wait*30");
-    assert!(!raging(&w));
-    assert_eq!(stance(&w), Aggressive, "not the coward's from before");
-    assert!(
-        (w.messages().iter()).any(|m| m.display() == "You fall back into an aggressive stance.")
-    );
-    run(&mut w, "stance:defensive");
-    assert_eq!(stance(&w), Defensive, "free to choose again");
-    // Raging ended otherwise (cured, `World::ended`).
-    let mut w = world("berserker");
-    run(&mut w, "use:rage");
-    let raging_id = w.content().status_id("raging").expect("raging");
-    let effect = *w.state.player().effects.get(raging_id).expect("raging");
-    w.edit_player().effects.remove(raging_id);
-    let player = w.state.player;
-    w.ended(player, &[effect], &mut Vec::new());
-    assert_eq!(stance(&w), Aggressive);
-    // The rage spent to nothing (Unstoppable's cost, any spending).
-    let mut w = world("berserker");
-    run(&mut w, "use:rage");
-    let rage = w.content().resource_id("rage").expect("rage");
-    let held = w
-        .state
-        .player()
-        .rare()
-        .resources
-        .get(rage)
-        .expect("held")
-        .value;
-    assert!(w.spend_resource(player, rage, held, &mut Vec::new()));
-    assert!(!raging(&w));
-    assert_eq!(stance(&w), Aggressive);
-    // Rest through it: the rage decays while resting too.
-    let mut w = world("berserker");
-    run(&mut w, "use:rage rest:1h");
-    assert!(!raging(&w));
-    assert_eq!(stance(&w), Aggressive);
-}
-
-#[test]
-fn a_save_mid_rage_comes_back_raging() {
-    let mut w = world("berserker");
-    run(&mut w, "use:rage");
-    let content = w.content().clone();
-    let back = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    assert_eq!(back.state(), w.state());
-    assert_eq!(back.perception().own_stance(), Frenzy);
+    type End = fn(&mut World);
+    let ends: [(&str, End); 4] = [
+        ("run out", |w| {
+            run(w, "wait*30");
+        }),
+        // The rage decays while resting too.
+        ("rested through", |w| {
+            run(w, "rest:1h");
+        }),
+        // Cured, say (`World::ended`).
+        ("Raging ended", |w| {
+            let (player, raging) = (w.state.player, status(w, "raging"));
+            let effect = *w.state.player().effects.get(raging).expect("raging");
+            w.edit_player().effects.remove(raging);
+            w.ended(player, &[effect], &mut Vec::new());
+        }),
+        // Unstoppable's cost, any spending.
+        ("spent to nothing", |w| {
+            let rage = w.content().resource_id("rage").expect("rage");
+            let (player, all) = (w.state.player, held(w, "rage").expect("held"));
+            assert!(w.spend_resource(player, rage, all, &mut Vec::new()));
+        }),
+    ];
+    for (how, end) in ends {
+        let mut w = world("berserker");
+        run(&mut w, "stance:coward use:rage");
+        end(&mut w);
+        assert!(!raging(&w), "{how}");
+        assert_eq!(
+            stance(&w),
+            Aggressive,
+            "{how}: not the coward's from before"
+        );
+        run(&mut w, "stance:defensive");
+        assert_eq!(stance(&w), Defensive, "{how}: free to choose again");
+    }
 }
 
 #[test]
@@ -153,23 +140,17 @@ fn the_frenzy_hits_harder_and_more_often_and_guards_worse_than_the_aggressive() 
     assert_eq!(dv_wild - dv_b, -frenzy.dodge - (-frenzy.dodge) / 2);
 }
 
+/// Saved and loaded mid-rage too: after every action.
 #[test]
 fn rage_is_all_a_replay_needs() {
-    let content = builtin();
-    let spec: crate::character::CharacterSpec = "human,berserker".parse().expect("spec");
-    let mut w =
-        World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
-    let mut replay = crate::replay::Replay::new(&w);
-    for action in crate::action::parse_actions("stance:coward use:rage stance:neutral wait*20")
-        .expect("actions")
-    {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = crate::replay::Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-    assert_eq!(verified.perception().own_stance(), Aggressive);
+    let start = scene("#####\n#.@.#\n#####")
+        .character("human,berserker")
+        .kit();
+    let (_, w) = replays_and_saves(
+        start.world(),
+        "stance:coward use:rage stance:neutral wait*20",
+    );
+    let line = "You fall back into an aggressive stance.";
+    assert_eq!(times_said(&w, line), 1, "it raged");
+    assert_eq!(stance(&w), Aggressive);
 }

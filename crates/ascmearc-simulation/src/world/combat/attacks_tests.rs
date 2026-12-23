@@ -1,10 +1,11 @@
 //! The player's attacks as the character screen shows them (`attacks.rs`): the very profiles a
 //! strike rolls, in the style in use, an unknown affix moving nothing, and their text.
 
-use crate::action::{AttackKind, parse_actions};
+use crate::action::AttackKind;
 use crate::character::CharacterSpec;
-use crate::magic::{Affix, Magic, Rarity};
+use crate::magic::Rarity;
 use crate::object::Stack;
+use crate::test_support::{gives, magic_item, object, outfit, run};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -12,6 +13,7 @@ use std::sync::LazyLock;
 static BUILTIN: LazyLock<Arc<Content>> =
     LazyLock::new(|| crate::test_support::scene("").without_stories().content());
 
+/// `character` at the start of a run, after `actions`.
 fn start(character: &str, actions: &str) -> World {
     let spec: CharacterSpec = character.parse().expect("a character");
     let mut w = World::start_run(
@@ -23,9 +25,7 @@ fn start(character: &str, actions: &str) -> World {
         true,
     )
     .expect("world");
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-    }
+    run(&mut w, actions);
     w
 }
 
@@ -48,8 +48,13 @@ fn a_sword_and_shield_shows_the_blow_a_strike_rolls() {
 
 #[test]
 fn two_weapons_show_both_hands_at_their_penalties_and_the_bow_its_range() {
-    let w = start("human,ranger", "move:SW*2 pickup equip:off_hand:n");
-    let content = w.content();
+    let mut w = start("human,ranger", "wait");
+    let content = w.content().clone();
+    let content = &*content;
+    let player = w.state.player;
+    let kit = ["short_sword", "dagger", "short_bow", "arrow"];
+    let kit = kit.map(|id| Stack::one(object(&w, id)));
+    outfit(&mut w, player, kit);
     let me = w.state().player();
     let attacks = w.perception().own_attacks();
     let sources: Vec<AttackSource> = attacks.iter().map(|a| a.source).collect();
@@ -71,8 +76,8 @@ fn two_weapons_show_both_hands_at_their_penalties_and_the_bow_its_range() {
     assert_eq!(attacks[2].to_hit, shot.to_hit);
     assert_eq!(attacks[2].range, me.launcher_range(content));
     // The off hand's weapon put away: the main hand fights alone, without its penalty.
-    let mut w = w;
-    w.apply(&parse_actions("remove:off_hand").expect("action")[0]);
+    let attacks = attacks.to_vec();
+    run(&mut w, "remove:off_hand");
     let alone = w.perception().own_attacks();
     assert_eq!(alone.len(), 2);
     assert!(alone[0].to_hit > attacks[0].to_hit, "{alone:#?}");
@@ -80,10 +85,11 @@ fn two_weapons_show_both_hands_at_their_penalties_and_the_bow_its_range() {
 
 #[test]
 fn a_ready_throwing_weapon_shows_its_throw() {
-    let w = start(
-        "human,ranger",
-        "move:SW*2 pickup remove:missile_weapon equip:missile_weapon:n",
-    );
+    let mut w = start("human,ranger", "wait");
+    let player = w.state.player;
+    outfit(&mut w, player, []);
+    let dagger = gives(&mut w, "dagger", 1);
+    run(&mut w, &format!("equip:missile_weapon:{dagger}"));
     let content = w.content();
     let me = w.state().player();
     let attacks = w.perception().own_attacks();
@@ -116,46 +122,26 @@ fn an_unknown_affix_moves_nothing_until_identified() {
     let mut w = start("human,warrior", "wait");
     let plain = w.perception().own_attacks()[0].clone();
     let content = w.content().clone();
-    let me = w.player_mut();
-    let sword = me.weapon_item(&content).expect("a sword");
-    let object = me.inventory[sword].object;
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 1,
-        affixes: vec![
-            Affix {
-                id: "of_precision".into(),
-                tier: 1,
-                value: 1,
-            },
-            Affix {
-                id: "flaming".into(),
-                tier: 1,
-                value: 2,
-            },
-        ],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    magic
-        .check(content.object(object), &content)
-        .expect("valid");
-    me.edit(&content).inventory.change(sword, &content, |s| {
-        *s = Stack::with_magic(object, 1, magic)
-    });
+    let sword = w.state.player().weapon_item(&content).expect("a sword");
+    let affixes = [("of_precision", 1), ("flaming", 1)];
+    let magic = magic_item(&w, "long_sword", (Rarity::Magic, 1), &affixes, false);
+    let more = magic.magic().expect("magic").affixes[0].value;
+    w.edit_player()
+        .inventory
+        .change(sword, &content, |s| *s = magic);
     let unknown = w.perception().own_attacks()[0].clone();
     assert_eq!(unknown.to_hit, plain.to_hit);
     assert_eq!(unknown.damage_text(&content), plain.damage_text(&content));
     // The rules know better all along.
-    assert_eq!(w.state().player().melee(&content).to_hit, plain.to_hit + 1);
+    assert_eq!(
+        w.state().player().melee(&content).to_hit,
+        plain.to_hit + more
+    );
     w.edit_player()
         .inventory
         .change(sword, &content, |s| s.identify());
     let known = w.perception().own_attacks()[0].clone();
-    assert_eq!(known.to_hit, plain.to_hit + 1);
+    assert_eq!(known.to_hit, plain.to_hit + more);
     assert!(
         known.damage_text(&content).ends_with(" fire"),
         "{}",

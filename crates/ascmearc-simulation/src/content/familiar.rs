@@ -252,32 +252,23 @@ impl super::table::Rules for FamiliarRules {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Content, ContentFiles};
-
-    const FAMILIARS: &str = include_str!("../../../../assets/data/familiars.toml");
-
-    fn familiars(edit: impl Fn(&str) -> String) -> Result<Content, String> {
-        let mut files = ContentFiles::builtin();
-        files.insert("data/familiars.toml", &edit(FAMILIARS));
-        Content::load(&files).map_err(|e| e.message)
-    }
+    use super::FamiliarRules;
+    use crate::content::ContentFiles;
+    use crate::content::table::tests::{read_rules, refused_rules};
+    use crate::test_support::{builtin, refused_by};
 
     #[test]
-    fn the_shipped_file_loads_and_every_race_has_a_first_tier_list() {
-        let content = crate::test_support::builtin();
-        let rules = content.familiars();
-        let first = rules.tier(1).expect("tier 1");
+    fn every_race_has_a_first_tier_list() {
+        let content = builtin();
+        let first = content.familiars().tier(1).expect("tier 1");
         for race in &content.races().list {
-            let list = first
-                .list_of(&race.id)
-                .unwrap_or_else(|| panic!("{}", race.id));
-            assert!(!list.is_empty(), "{}", race.id);
+            assert!(first.list_of(&race.id).is_some(), "{}", race.id);
         }
     }
 
     #[test]
     fn the_lift_stops_at_the_last_graded_rung() {
-        let content = crate::test_support::builtin();
+        let content = builtin();
         let rules = content.familiars();
         let last = usize::from(rules.graded_rungs);
         assert!(rules.lift(1) > rules.lift(0));
@@ -286,35 +277,26 @@ mod tests {
 
     #[test]
     fn the_file_is_checked() {
-        let err = |r: Result<Content, String>| r.expect_err("refused");
-        assert!(
-            err(familiars(|t| t.replace(
-                "human = [\"cat\", \"toad\", \"hare\"]",
-                "human = [\"nothing\"]"
-            )))
-            .contains("`tier.1.by_race.human`: unknown creature"),
-        );
-        assert!(
-            err(familiars(
-                |t| t.replace("dwarf = [\"toad\", \"raven\"]", "dwarf = []")
-            ))
-            .contains("lists at least one"),
-        );
-        assert!(
-            err(familiars(|t| t.replace("ratfolk = ", "elvish = ")))
-                .contains("unknown race `elvish`"),
-        );
-        assert!(
-            err(familiars(|t| t.replace(
-                "touch = \"evil_eye\"",
-                "touch = \"magic_missile\""
-            )))
-            .contains("no hex spell"),
-        );
+        let human = "human = [\"cat\", \"toad\", \"hare\"]";
+        refused_rules::<FamiliarRules>(&[
+            (
+                human,
+                "human = [\"nothing\"]",
+                "`tier.1.by_race.human`: unknown creature",
+            ),
+            (human, "human = []", "lists at least one"),
+            ("ratfolk = ", "elvish = ", "unknown race `elvish`"),
+            ("\"evil_eye\"", "\"magic_missile\"", "no hex spell"),
+        ]);
         // A familiar spell of a tier the file lacks.
-        let first = FAMILIARS.find("[[tier]]").expect("a tier");
-        let end = FAMILIARS.find("[arrives]").expect("the arrivals");
-        let none = |t: &str| format!("{}{}", &t[..first], &t[end..]);
-        assert!(err(familiars(none)).contains("calls a familiar of a tier"));
+        let files = ContentFiles::builtin();
+        let text = files.get("data/familiars.toml").expect("the file");
+        let (before, tiers) = text.split_once("[[tier]]").expect("a tier");
+        let (_, after) = tiers.split_once("[arrives]").expect("the arrivals");
+        let none = format!("{before}[arrives]{after}");
+        refused_by(
+            read_rules::<FamiliarRules>,
+            &[(none, "calls a familiar of a tier")],
+        );
     }
 }

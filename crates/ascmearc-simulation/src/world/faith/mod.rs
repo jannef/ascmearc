@@ -24,7 +24,8 @@ cfg_if! {
         mod piety_tests;
         mod pray_tests;
         mod sacrifice_living_tests;
-        pub(in crate::world) mod sacrifice_tests;
+        mod sacrifice_tests;
+        pub(in crate::world) mod test_chapel;
         mod worship_tests;
         mod wrath_tests;
     }

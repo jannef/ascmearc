@@ -7,7 +7,7 @@ use crate::beside::{Beside, Target, Way};
 use crate::content::{ClassActive, Trap};
 use crate::test_support::{builtin, run};
 use crate::world::classes::class_active_tests::world;
-use crate::world::skills::intimidate_tests::foe_at;
+use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::*;
 
 const TRAP: &str = "arrow";

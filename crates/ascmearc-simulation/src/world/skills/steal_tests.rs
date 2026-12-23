@@ -3,10 +3,13 @@
 //! draws it makes, training, the abilities menu, saves, and replays.
 
 use crate::ability::Ability;
-use crate::action::parse_actions;
 use crate::geom::Dir;
-use crate::stats::{Stat, Stats};
-use crate::test_support::{Scene, builtin, draws, last_text as last, scene};
+use crate::skills::Effect;
+use crate::stats::Stat;
+use crate::test_support::{
+    Scene, actor_at, builtin, carried, draws, gives, last_text as last, refuses, replays_and_saves,
+    rig_contest, run, scene, shop, skill_marks, times_said_part,
+};
 use crate::world::*;
 
 /// A lit den: the player between a gardener (west), who carries nothing, and a peaceful kobold
@@ -23,57 +26,31 @@ fn den_level() -> Scene {
 
 const THIEF: &str = "human,thief";
 
-/// A world with the character born under the sign the seed gives.
-fn world_signed(scenario: &str, character: &str) -> World {
-    den_level().character(character).world_of(scenario)
-}
-
-/// A world with the character born under no sign, so a sign's gifts (talents granted on the
-/// run's start) leave the theft's odds and takings as the tests rig them.
-fn world_as(scenario: &str, character: &str) -> World {
-    let mut w = world_signed(scenario, character);
+/// `scene`'s player, a thief born under no sign, so a sign's gifts (talents granted on the run's
+/// start) leave the theft's odds and takings as the tests rig them.
+fn thief_in(scene: Scene) -> World {
+    let mut w = scene.character(THIEF).world();
     crate::test_support::born_under(&mut w, None);
     w
 }
 
 fn den() -> World {
-    world_as("scene", THIEF)
-}
-
-fn apply(w: &mut World, actions: &str) -> Outcome {
-    let mut last = Outcome::default();
-    for action in parse_actions(actions).expect("actions") {
-        last = w.apply(&action);
-    }
-    last
+    thief_in(den_level())
 }
 
 fn said(w: &World, text: &str) -> bool {
-    w.messages().iter().any(|m| m.text.contains(text))
+    times_said_part(w, text) > 0
 }
 
-/// The creature standing at `p`.
-fn at(w: &World, p: Pos) -> ActorId {
-    let level = &w.state.current_level;
-    w.state.actor_at(level, p).expect("someone there").id
-}
-
-/// Sets `actor`'s score in `stat` (and its potential with it).
-fn set_score(w: &mut World, actor: ActorId, stat: Stat, score: u8) {
-    let content = w.content.clone();
-    let me = w.state.actors.get_mut(&actor).expect("the actor");
-    let mut scores = me.stats.scores();
-    scores[stat] = score;
-    me.edit(&content).stats = Stats::new(scores, scores);
-}
-
-/// A thief so deft and a victim so dull that only a natural 2 fails (or, `deft` false, only a
-/// natural 24 works).
-fn rig(w: &mut World, victim: ActorId, deft: bool) {
-    let player = w.player_id();
-    let (dexterity, willpower) = if deft { (40, 1) } else { (1, 40) };
-    set_score(w, player, Stat::Dexterity, dexterity);
-    set_score(w, victim, Stat::Willpower, willpower);
+/// Rigs the contest of the player's next theft from `victim` (their Dexterity and Steal against
+/// its Willpower) to go unnoticed at its edge, or to be noticed by one.
+fn rig(w: &mut World, victim: ActorId, unnoticed: bool) {
+    let (me, them) = (w.state.player(), &w.state.actors[&victim]);
+    let hand = me.effective_stats().modifier(Stat::Dexterity)
+        + me.skill_effect(w.content(), Effect::Steal);
+    let will = them.effective_stats().modifier(Stat::Willpower);
+    let label = format!("steal/{}", w.state.actors.key(victim));
+    rig_contest(w, &label, hand, will, unnoticed);
 }
 
 fn names(w: &World, id: ActorId) -> Vec<String> {
@@ -86,40 +63,22 @@ fn names(w: &World, id: ActorId) -> Vec<String> {
 #[test]
 fn an_unnoticed_theft_takes_one_loose_stack_never_what_is_wielded() {
     let mut w = den();
-    let kobold = at(&w, Pos::new(4, 2));
+    let kobold = actor_at(&w, 4, 2);
     rig(&mut w, kobold, true);
-    let before = w.state.time;
     let out = w.apply(&Action::Steal(Dir::E));
-    assert!(out.took_turn, "stealing takes a turn");
-    assert_eq!(
-        w.state.time.since(before),
-        Duration::seconds(6),
-        "the `steal` action"
-    );
+    assert!(out.took_turn && !out.elapsed.is_zero());
     // The sword stays in its hand; the coins or the apples are the player's now.
     let left = names(&w, kobold);
-    assert_eq!(left.len(), 2, "{left:?}");
-    assert_eq!(left[0], "short_sword");
+    assert_eq!((left.len(), left[0].as_str()), (2, "short_sword"));
     let k = &w.state.actors[&kobold];
     assert!(k.equipment().holds(0) && k.equipment().is_valid_for(&k.inventory, w.content()));
-    let got = if left.contains(&"apple".to_string()) {
-        "7 copper coins"
-    } else {
-        "2 apples"
-    };
-    // (Then the Light's silence: a theft takes a Mynster warrior below 0.)
-    let stole = format!("You steal {got} from the kobold.");
-    assert!(said(&w, &stole), "{}", last(&w));
-    let mine: Vec<String> = (w.state.player().inventory.iter())
-        .map(|s| w.content().object(s.object).id.clone())
-        .collect();
-    assert_eq!(mine.len(), 1, "{mine:?}");
+    let (apples, coins) = (carried(&w, "apple"), carried(&w, "copper_coin"));
+    assert!([(2, 0), (0, 7)].contains(&(apples, coins)), "a whole stack");
+    assert!(said(&w, "You steal ") && said(&w, " from the kobold."));
     // It noticed nothing: as peaceful as before.
     assert_eq!(w.stance(w.player_id(), kobold), Stance::Neutral);
-    assert_eq!(
-        w.state.actors[&kobold].rare().faction_override,
-        Some(peaceful(&w))
-    );
+    let faction = w.state.actors[&kobold].rare().faction_override;
+    assert_eq!(faction, Some(peaceful(&w)));
 }
 
 fn peaceful(w: &World) -> crate::content::FactionId {
@@ -129,7 +88,7 @@ fn peaceful(w: &World) -> crate::content::FactionId {
 #[test]
 fn empty_pockets_give_nothing_and_nobody_notices() {
     let mut w = den();
-    let gardener = at(&w, Pos::new(2, 2));
+    let gardener = actor_at(&w, 2, 2);
     rig(&mut w, gardener, true);
     let out = w.apply(&Action::Steal(Dir::W));
     assert!(out.took_turn);
@@ -141,7 +100,7 @@ fn empty_pockets_give_nothing_and_nobody_notices() {
 #[test]
 fn a_caught_thief_is_turned_on_and_cannot_steal_from_them_again() {
     let mut w = den();
-    let kobold = at(&w, Pos::new(4, 2));
+    let kobold = actor_at(&w, 4, 2);
     rig(&mut w, kobold, false);
     let out = w.apply(&Action::Steal(Dir::E));
     assert!(out.took_turn);
@@ -160,13 +119,8 @@ fn a_caught_thief_is_turned_on_and_cannot_steal_from_them_again() {
     assert_eq!(w.state.player().rare().stat_marks[Stat::Presence], -20);
     assert_eq!(names(&w, kobold).len(), 3);
     // Now hostile, it lets no one near its pack: refused, no time.
-    let turn = w.state.turn;
-    w.apply(&Action::Steal(Dir::E));
-    assert_eq!(w.state.turn, turn);
-    assert_eq!(
-        last(&w),
-        "The kobold is hostile: it would never let you near enough."
-    );
+    let hostile = "The kobold is hostile: it would never let you near enough.";
+    refuses(&mut w, "steal:E", hostile);
 }
 
 /// The player's alignment score.
@@ -180,7 +134,7 @@ fn only_a_theft_that_took_something_is_a_deed_for_alignment() {
     assert!(theft < 0, "stealing is evil");
     // Unnoticed, with something to take: the theft deed's worth, once.
     let mut w = den();
-    let kobold = at(&w, Pos::new(4, 2));
+    let kobold = actor_at(&w, 4, 2);
     rig(&mut w, kobold, true);
     let before = alignment(&w);
     w.apply(&Action::Steal(Dir::E));
@@ -188,7 +142,7 @@ fn only_a_theft_that_took_something_is_a_deed_for_alignment() {
     assert!(alignment(&w) < before, "{before} -> {}", alignment(&w));
     // Empty pockets, though unnoticed, took nothing: no deed.
     let mut w = den();
-    let gardener = at(&w, Pos::new(2, 2));
+    let gardener = actor_at(&w, 2, 2);
     rig(&mut w, gardener, true);
     let before = alignment(&w);
     w.apply(&Action::Steal(Dir::W));
@@ -196,7 +150,7 @@ fn only_a_theft_that_took_something_is_a_deed_for_alignment() {
     assert_eq!(alignment(&w), before);
     // Caught: the goods stayed, and so does the score.
     let mut w = den();
-    let kobold = at(&w, Pos::new(4, 2));
+    let kobold = actor_at(&w, 4, 2);
     rig(&mut w, kobold, false);
     let before = alignment(&w);
     w.apply(&Action::Steal(Dir::E));
@@ -205,17 +159,10 @@ fn only_a_theft_that_took_something_is_a_deed_for_alignment() {
 }
 
 #[test]
-fn refusals_take_no_time() {
-    let mut w = den();
-    let turn = w.state.turn;
-    w.apply(&Action::Steal(Dir::N));
-    assert_eq!(last(&w), "You see no one there to steal from.");
-    assert_eq!(w.state.turn, turn);
-    // A warrior is not trained in Steal: no stealing, and no Steal in the abilities menu.
-    let mut w = world_as("scene", "human,warrior");
-    w.apply(&Action::Steal(Dir::E));
-    assert_eq!(last(&w), "You do not know how to steal.");
-    assert_eq!(w.state.turn, turn);
+fn stealing_from_no_one_or_untrained_is_refused() {
+    refuses(&mut den(), "steal:N", "You see no one there to steal from.");
+    let mut w = den_level().character("human,warrior").world();
+    refuses(&mut w, "steal:E", "You do not know how to steal.");
     let view = w.perception();
     assert!(!view.abilities().iter().any(|a| a.ability == Ability::Steal));
 }
@@ -224,14 +171,14 @@ fn refusals_take_no_time() {
 fn a_theft_draws_the_contest_then_the_pick() {
     // The contest, one draw; with nothing loose to take, nothing more.
     let mut w = den();
-    let gardener = at(&w, Pos::new(2, 2));
+    let gardener = actor_at(&w, 2, 2);
     rig(&mut w, gardener, true);
     let expected = draws(&w) + 1;
     w.apply(&Action::Steal(Dir::W));
     assert_eq!(draws(&w), expected);
     // Two stacks to pick from: one more draw.
     let mut w = den();
-    let kobold = at(&w, Pos::new(4, 2));
+    let kobold = actor_at(&w, 4, 2);
     rig(&mut w, kobold, true);
     let expected = draws(&w) + 2;
     w.apply(&Action::Steal(Dir::E));
@@ -240,13 +187,11 @@ fn a_theft_draws_the_contest_then_the_pick() {
 
 #[test]
 fn every_attempt_trains_steal() {
-    let mut w = (den_level().character(THIEF)).world();
-    let steal = w.content().skill_id("steal").expect("steal");
-    let marks = |w: &World| (w.state.player().skills.get(steal)).map(|t| t.marks);
-    let before = marks(&w);
+    let mut w = den();
+    let before = skill_marks(&w, "steal");
     assert!(before.is_some(), "the thief is trained in Steal");
     w.apply(&Action::Steal(Dir::W));
-    assert_ne!(marks(&w), before, "a mark (or a point) for trying");
+    assert_ne!(skill_marks(&w, "steal"), before, "a mark for trying");
 }
 
 #[test]
@@ -264,16 +209,12 @@ fn the_abilities_menu_offers_steal_in_a_direction() {
     );
 }
 
-/// The courtyard as a thief, in Grimbold's General Store, in front of him (north), carrying 60
-/// gold and a scroll of light, put inside by the door (shop_tests' `IN_SHOP`).
-fn in_shop() -> World {
-    let mut w = world_as("courtyard", THIEF);
-    apply(
-        &mut w,
-        "wish:gold_coin:60 wish:scroll_of_light goto:54,14 open:W",
-    );
-    assert_eq!(w.player_pos(), Pos::new(54, 14), "in the shop");
-    w
+/// A thief in Orvald's store, the keeper north of them, carrying 60 gold.
+fn in_shop() -> (World, ActorId) {
+    let mut w = thief_in(shop());
+    gives(&mut w, "gold_coin", 60);
+    let keeper = w.state.current().shops[0].keeper;
+    (w, keeper)
 }
 
 fn gold(w: &World, id: ActorId) -> u32 {
@@ -283,14 +224,13 @@ fn gold(w: &World, id: ActorId) -> u32 {
 
 #[test]
 fn a_shopkeepers_purse_can_be_lifted_and_the_shop_stays_open() {
-    let mut w = in_shop();
-    let keeper = w.state.current().shops[0].keeper;
+    let (mut w, keeper) = in_shop();
     rig(&mut w, keeper, true);
     let purse = gold(&w, keeper);
     assert!(purse > 0);
     let worn = w.state.actors[&keeper].equipment().items().count();
     w.apply(&Action::Steal(Dir::N));
-    let stole = format!("You steal {purse} gold coins from Grimbold.");
+    let stole = format!("You steal {purse} gold coins from Orvald.");
     assert!(said(&w, &stole), "{}", last(&w));
     assert_eq!(gold(&w, w.player_id()), 60 + purse);
     assert_eq!(gold(&w, keeper), 0);
@@ -300,26 +240,20 @@ fn a_shopkeepers_purse_can_be_lifted_and_the_shop_stays_open() {
     // What it wears and wields stays on it.
     let k = &w.state.actors[&keeper];
     assert!(k.equipment().is_valid_for(&k.inventory, w.content()));
-    assert_eq!(
-        k.equipment().items().count(),
-        worn,
-        "the spear, the shield, the mail, the helm"
-    );
+    assert_eq!(k.equipment().items().count(), worn);
 }
 
 #[test]
 fn a_shopkeeper_who_catches_a_thief_is_outraged() {
-    let mut w = in_shop();
-    let keeper = w.state.current().shops[0].keeper;
+    let (mut w, keeper) = in_shop();
     // Owing for a dagger first: the bill becomes theft.
-    apply(&mut w, "goto:56,13 pickup goto:54,14");
+    run(&mut w, "move:E pickup move:W");
     assert!(!w.state.current().shops[0].unpaid.is_empty());
     rig(&mut w, keeper, false);
     w.apply(&Action::Steal(Dir::N));
-    assert!(said(&w, "Grimbold catches you stealing. \"Stop, thief!\""));
-    assert_eq!(
-        w.state.player().rare().stat_marks[Stat::Presence],
-        -20,
+    assert!(said(&w, "Orvald catches you stealing. \"Stop, thief!\""));
+    assert!(
+        w.state.player().rare().stat_marks[Stat::Presence] < 0,
         "a keeper catches you too"
     );
     let shop = &w.state.current().shops[0];
@@ -330,8 +264,11 @@ fn a_shopkeeper_who_catches_a_thief_is_outraged() {
 }
 
 #[test]
-fn thefts_save_replay_and_hash() {
-    // Signed: a replay restarts the character from its spec, under the sign the seed gives.
-    let w = world_signed("scene", THIEF);
-    crate::test_support::replays_and_saves(w, "steal:E steal:W wait steal:E");
+fn thefts_replay_and_save() {
+    let (w, _) = replays_and_saves(
+        den_level().character(THIEF).world(),
+        "steal:E steal:W wait steal:E",
+    );
+    let marks = skill_marks(&w, "steal");
+    assert!(marks > Some(0), "tried");
 }

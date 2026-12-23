@@ -7,10 +7,11 @@ use crate::action::{AttackKind, Event};
 use crate::content::{Grip, ObjectId};
 use crate::dump::{self, Layer};
 use crate::equipment::{self, Equipment};
+use crate::object::Stack;
 use crate::test_support::{
-    Rolled, kobold_at, level_to_spent, no_miscasts, rig_each, rig_hits, said, showcase_caster,
+    Rolled, kobold_at, level_to_spent, no_miscasts, outfit, rig_each, rig_hits, said,
+    showcase_caster, weapon_values, wear,
 };
-use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
 fn builtin() -> Arc<Content> {
@@ -27,31 +28,19 @@ fn shield(w: &World) -> ObjectId {
 /// hand (where a shield goes first), the second in the main hand.
 fn two_shields(w: &mut World) {
     let content = w.content().clone();
-    let object = shield(w);
-    let me = w.player_mut();
-    me.edit(&content)
+    w.edit_player()
         .inventory
         .set_equipment(Equipment::default(), &content);
+    let (player, object) = (w.player_id(), shield(w));
     for _ in 0..2 {
-        me.edit(&content)
-            .inventory
-            .push(crate::object::Stack::new(object, 1), &content);
-        let item = me.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free hand");
-        me.edit(&content).inventory.put_on(
-            &equipment::slots_taken(&content, object, slot),
-            item,
-            &content,
-        );
+        wear(w, player, Stack::one(object));
     }
 }
 
 /// The player's values are exactly `values`.
 fn values(w: &mut World, values: &[(&str, u16)]) {
-    let content = w.content().clone();
-    let table = content.weapon_skills();
-    let values = values.iter().map(|&(s, v)| (table.id(s).expect(s), v));
-    w.player_mut().weapon_skills = WeaponSkills::from_values(values);
+    let player = w.player_id();
+    weapon_values(w, player, values);
 }
 
 fn style(w: &World) -> crate::content::WeaponSkillId {
@@ -205,10 +194,12 @@ fn the_slowness_makes_every_attack_dearer_until_the_rank_eases_it() {
         let with = me.blow_item(w.content());
         w.attack_price(w.player_id(), ActionKind::Melee, with, skills)
     };
+    let more = i64::from(w.content().weapon_skills().two_shields().slow);
+    assert!(more > 0);
     let slow = price(&w);
     values(&mut w, &[("two_shields", 100)]);
     let eased = price(&w);
-    assert_eq!(slow, eased * 3 / 2, "50 % dearer untrained");
+    assert_eq!(slow, eased * (100 + more) / 100, "dearer untrained");
 }
 
 #[test]
@@ -242,24 +233,8 @@ fn the_stylists_choice_waits_for_the_styles_first_marks() {
 fn a_creature_with_two_shields_bashes() {
     let mut w = priest();
     let kobold = kobold_at(&mut w, (1, 0), 10_000);
-    let content = w.content().clone();
     let object = shield(&w);
-    let k = w.state.actors.get_mut(&kobold).expect("the kobold");
-    k.edit(&content)
-        .inventory
-        .set_equipment(Equipment::default(), &content);
-    for _ in 0..2 {
-        k.edit(&content)
-            .inventory
-            .push(crate::object::Stack::new(object, 1), &content);
-        let item = k.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, k.equipment(), object).expect("a hand");
-        k.edit(&content).inventory.put_on(
-            &equipment::slots_taken(&content, object, slot),
-            item,
-            &content,
-        );
-    }
+    outfit(&mut w, kobold, [Stack::one(object), Stack::one(object)]);
     let mut events = Vec::new();
     w.attack(kobold, w.player_id(), &mut events);
     let bash = (events.iter()).any(|e| {

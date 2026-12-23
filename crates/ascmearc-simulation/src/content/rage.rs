@@ -36,15 +36,12 @@ impl super::table::Rules for RageRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/rage.toml";
+    use super::RageRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
     fn a_share_below_one_is_refused() {
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, "big_share = 0\ndifficulty = 12\n");
-        let err = Content::load(&files).expect_err("a share of 0");
-        assert!(err.message.contains("big_share"), "{}", err.message);
+        let share = "`big_share` must be at least 1";
+        refused_rules::<RageRules>(&[("big_share = 3", "big_share = 0", share)]);
     }
 }

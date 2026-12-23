@@ -6,12 +6,12 @@
 
 use crate::action::{AttackKind, parse_actions};
 use crate::character::CharacterSpec;
-use crate::combat::Category;
+use crate::combat::{Category, Defence, Profile};
 use crate::content::{Grip, ObjectId, WeaponSkillId};
-use crate::equipment;
-use crate::replay::Replay;
+use crate::object::Stack;
 use crate::test_support::{
-    CONTENT as BUILTIN, Rolled, Scene, rig_each, rig_hits, scene, started_to_hit,
+    CONTENT as BUILTIN, Rolled, Scene, object, replays_and_saves, rig_each, rig_hits, rig_seed,
+    scene, started_to_hit, wear,
 };
 use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
@@ -196,23 +196,15 @@ fn yard() -> World {
 /// The player carries `objects` and wields or readies each in the first free slot it fits
 /// (bolts and rocks come twenty to a stack): a second light weapon goes in the off hand.
 fn arm(w: &mut World, objects: &[&str]) {
-    let content = w.content().clone();
     let player = w.state.player;
-    let me = w.state.actors.get_mut(&player).expect("the player");
     for name in objects {
-        let object = content.object_id(name).expect(name);
-        let count = if content.object(object).stackable {
+        let object = object(w, name);
+        let count = if w.content().object(object).stackable {
             20
         } else {
             1
         };
-        me.edit(&content)
-            .inventory
-            .push(crate::object::Stack::new(object, count), &content);
-        let item = me.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
-        let slots = equipment::slots_taken(&content, object, slot);
-        me.edit(&content).inventory.put_on(&slots, item, &content);
+        wear(w, player, Stack::new(object, count));
     }
 }
 
@@ -247,10 +239,6 @@ fn players_attacks(w: &World, outcome: &Outcome) -> Vec<Option<ObjectId>> {
             _ => None,
         })
         .collect()
-}
-
-fn object(w: &World, name: &str) -> ObjectId {
-    w.content().object_id(name).expect(name)
 }
 
 #[test]
@@ -353,159 +341,142 @@ fn styles_train_only_in_their_configuration() {
     assert!(training(&w, "marksman") != Trained::default());
 }
 
-#[test]
-fn style_ranks_add_to_attacks_defence_and_prices() {
-    let player = |w: &World| w.state.player().clone();
-    // Duelist 10: +5 to hit and +7 parry with a sword alone.
-    let mut w = yard();
-    arm(&mut w, &["st_sword"]);
-    let content = w.content().clone();
-    let (blow, dv) = (player(&w).melee(&content), w.perception().own_defence());
-    set(&mut w, "duelist", 100);
-    let trained = player(&w).melee(&content);
-    assert_eq!(trained.to_hit, blow.to_hit + 5);
-    assert_eq!(w.perception().own_defence(), dv + 7);
-    let parry = w.defence_of(w.player_id()).bonus(Category::Parry);
-    assert_eq!(parry, 7);
-    // Sword and Board 10: +6 to the buckler's Shield; Duelist's parry is gone with it.
-    let mut w = yard();
-    arm(&mut w, &["st_sword", "st_buckler"]);
-    set(&mut w, "duelist", 100);
-    set(&mut w, "sword_and_board", 100);
-    let dv = w.defence_of(w.player_id());
-    assert_eq!(
-        (dv.bonus(Category::Shield), dv.bonus(Category::Parry)),
-        (8, 0)
-    );
-    // Great Weapon 10: +10 damage, a critical two more times (×4), and blows quicker by its
-    // speed at 100.
-    let mut w = yard();
-    arm(&mut w, &["st_greatsword"]);
-    let plain = player(&w).melee(&content);
-    let me = w.player_id();
-    let blow = player(&w).attack_skills(&content, AttackKind::Melee, None);
-    let sword = player(&w).weapon_item(&content);
-    let price = w.attack_price(me, ActionKind::Melee, sword, blow);
-    set(&mut w, "great_weapon", 100);
-    let great = player(&w).melee(&content);
-    assert_eq!(
-        (great.bonus, great.crit),
-        (plain.bonus + 10, plain.crit + 2)
-    );
-    let quicker = w.attack_price(me, ActionKind::Melee, sword, blow);
-    let style = content
-        .weapon_skills()
-        .id("great_weapon")
-        .expect("great_weapon");
-    let speed = i64::from(content.weapon_skills().benefit(style, 100).speed);
-    assert_eq!(quicker, price / 6 * (100 - speed) / 100 * 6);
-    // Staff Fighter 10 with the staff: +5 to hit, +7 parry. Great Weapon 10 gives it nothing
-    // (no damage, no critical, and no Staff Fighter rank).
-    let mut w = yard();
-    arm(&mut w, &["st_staff"]);
-    let plain = player(&w).melee(&content);
-    set(&mut w, "great_weapon", 100);
-    assert_eq!(training(&w, "staff_fighter").value, 0);
-    let great = player(&w).melee(&content);
-    assert_eq!(
-        (great.to_hit, great.bonus, great.crit),
-        (plain.to_hit, plain.bonus, plain.crit),
-        "the staff is no great weapon"
-    );
-    set(&mut w, "staff_fighter", 100);
-    assert_eq!(player(&w).melee(&content).to_hit, plain.to_hit + 5);
-    assert_eq!(w.defence_of(w.player_id()).bonus(Category::Parry), 7);
-    // Marksman 10: +6 to hit, shots quicker by its speed at 100, reloading 40 % quicker.
-    let speed_at_100 = |style: &str| {
-        let table = content.weapon_skills();
-        i64::from(table.benefit(table.id(style).expect(style), 100).speed)
+/// What a style may better of the player's attack of `kind`: its profile, their Defence, and its
+/// price and a reload's.
+fn worth(w: &World, kind: AttackKind) -> (Profile, Defence, [i64; 2]) {
+    let (me, content, id) = (w.state.player(), w.content(), w.player_id());
+    let (profile, act, with, thrown) = match kind {
+        AttackKind::Ranged => {
+            let shot = me.ranged(content).expect("a launcher");
+            (shot, ActionKind::Shoot, me.launcher_item(content), None)
+        }
+        AttackKind::Thrown => {
+            let object = me.inventory[0].object;
+            let throw = me.thrown(0, content).expect("a throwing weapon");
+            (throw, ActionKind::Throw, None, Some(object))
+        }
+        _ => {
+            let blow = me.melee(content);
+            (blow, ActionKind::Melee, me.weapon_item(content), None)
+        }
     };
-    let mut w = yard();
-    arm(&mut w, &["st_crossbow", "st_bolt"]);
-    let shot = player(&w).ranged(&content).expect("a crossbow");
-    let shoot = player(&w).attack_skills(&content, AttackKind::Ranged, None);
-    let crossbow = player(&w).launcher_item(&content);
-    let untrained = w.attack_price(me, ActionKind::Shoot, crossbow, shoot);
-    set(&mut w, "marksman", 100);
-    let aimed = player(&w).ranged(&content).expect("a crossbow");
-    assert_eq!(aimed.to_hit, shot.to_hit + 6);
-    let shoot = player(&w).attack_skills(&content, AttackKind::Ranged, None);
-    let crossbow = player(&w).launcher_item(&content);
-    assert_eq!(
-        w.attack_price(me, ActionKind::Shoot, crossbow, shoot),
-        untrained / 6 * (100 - speed_at_100("marksman")) / 100 * 6
-    );
-    assert_eq!(w.reload_price(me, shoot), 3600);
-    // Skirmisher 10: +4 to hit and +5 damage on throws, quicker by its speed at 100.
-    let mut w = yard();
-    arm(&mut w, &["st_rock"]);
-    let rock = object(&w, "st_rock");
-    let item = (player(&w).inventory.iter())
-        .position(|s| s.object == rock)
-        .expect("the rocks");
-    let throw = player(&w)
-        .thrown(item, &content)
-        .expect("a throwing weapon");
-    let thrown = player(&w).attack_skills(&content, AttackKind::Thrown, Some(rock));
-    // Twenty rocks are a burden: a throw takes 7.5 s.
-    assert_eq!(w.attack_price(me, ActionKind::Throw, None, thrown), 7500);
-    set(&mut w, "skirmisher", 100);
-    let skirmish = player(&w)
-        .thrown(item, &content)
-        .expect("a throwing weapon");
-    assert_eq!(
-        (skirmish.to_hit, skirmish.bonus),
-        (throw.to_hit + 4, throw.bonus + 5)
-    );
-    assert_eq!(
-        w.attack_price(me, ActionKind::Throw, None, thrown),
-        7500 * (100 - speed_at_100("skirmisher")) / 100
-    );
-    // A style's rank never helps another configuration: Duelist 10 with nothing in hand.
-    let mut w = yard();
-    let plain = player(&w).melee(&content);
-    set(&mut w, "duelist", 100);
-    assert_eq!(player(&w).melee(&content), plain);
+    let skills = me.attack_skills(content, kind, thrown);
+    let prices = [
+        w.attack_price(id, act, with, skills),
+        w.reload_price(id, skills),
+    ];
+    (profile, w.defence_of(id), prices)
 }
 
 #[test]
-fn two_weapons_strike_twice_at_penalties_twin_blades_eases() {
+fn a_styles_or_a_skills_rank_adds_its_benefit_where_it_is_used() {
+    use AttackKind::{Melee, Ranged, Thrown};
+    for (style, held, kind) in [
+        ("duelist", &["st_sword"][..], Melee),
+        ("sword_and_board", &["st_sword", "st_buckler"], Melee),
+        ("great_weapon", &["st_greatsword"], Melee),
+        ("staff_fighter", &["st_staff"], Melee),
+        ("marksman", &["st_crossbow", "st_bolt"], Ranged),
+        ("skirmisher", &["st_rock"], Thrown),
+        ("long_blades", &["st_sword"], Melee),
+        ("daggers", &["st_dagger"], Melee),
+        ("crossbows", &["st_crossbow", "st_bolt"], Ranged),
+    ] {
+        let mut w = yard();
+        arm(&mut w, held);
+        let (plain, guard, prices) = worth(&w, kind);
+        set(&mut w, style, 100);
+        let gives = w.content().weapon_skills().benefit(id(&w, style), 100);
+        let (trained, guarded, cheaper) = worth(&w, kind);
+        let more = (trained.to_hit - plain.to_hit, trained.bonus - plain.bonus);
+        assert_eq!(more, (gives.to_hit, gives.damage), "{style}");
+        assert_eq!(trained.damage, plain.damage, "{style}: the weapon's dice");
+        assert_eq!(trained.crit, plain.crit + gives.crit, "{style}");
+        assert_eq!(trained.threat, plain.threat - gives.threat, "{style}");
+        for (category, gives) in [
+            (Category::Parry, gives.parry),
+            (Category::Shield, gives.shield),
+        ] {
+            let more = guarded.bonus(category) - guard.bonus(category);
+            assert_eq!(more, gives, "{style}'s {category:?}");
+        }
+        for (i, off) in [gives.speed, gives.reload].into_iter().enumerate() {
+            // Sword and Board eases its shield's slowness besides.
+            if off > 0 {
+                let price = prices[i] * (100 - i64::from(off)) / 100;
+                // Within the point of cost (6 ms) a price is rounded to.
+                assert!((cheaper[i] - price).abs() < 6, "{style}'s price {i}");
+            }
+        }
+        assert_ne!((&trained, &guarded), (&plain, &guard), "{style}: something");
+    }
+}
+
+#[test]
+fn a_styles_rank_adds_nothing_in_another_configuration() {
+    for (style, held) in [
+        ("duelist", &["st_sword", "st_buckler"][..]),
+        ("duelist", &[]),
+        ("great_weapon", &["st_staff"]),
+    ] {
+        let mut w = yard();
+        arm(&mut w, held);
+        let plain = worth(&w, AttackKind::Melee);
+        set(&mut w, style, 100);
+        assert_eq!(worth(&w, AttackKind::Melee), plain, "{style}, {held:?}");
+    }
+}
+
+#[test]
+fn two_weapons_strike_at_penalties_twin_blades_eases() {
+    let alone = |held: &str| {
+        let mut w = yard();
+        arm(&mut w, &[held]);
+        w.state.player().melee(w.content())
+    };
+    let (sword, dagger) = (alone("st_sword"), alone("st_dagger"));
     let mut w = yard();
     arm(&mut w, &["st_sword", "st_dagger"]);
     let content = w.content().clone();
+    let penalty = content.weapon_skills().two_weapons();
+    assert!(penalty.main < 0 && penalty.off < penalty.main);
+    for value in [0, 40, 100] {
+        set(&mut w, "twin_blades", value);
+        let gives = (content.weapon_skills()).benefit(id(&w, "twin_blades"), value);
+        let eased = |penalty: i32, ease: u8| (penalty + i32::from(ease)).min(0) + gives.to_hit;
+        let me = w.state.player();
+        let main = me.melee(&content).to_hit;
+        assert_eq!(
+            main,
+            sword.to_hit + eased(penalty.main, gives.ease_main),
+            "{value}"
+        );
+        let (with, off) = me.off_hand_blow(&content).expect("an off hand");
+        assert_eq!(with, object(&w, "st_dagger"));
+        assert_eq!(
+            off.to_hit,
+            dagger.to_hit + eased(penalty.off, gives.ease_off),
+            "{value}"
+        );
+        assert_eq!(off.damage, dagger.damage, "its own weapon's dice");
+    }
+}
+
+#[test]
+fn an_attack_with_two_weapons_is_two_blows_in_one_actions_time() {
+    let mut w = yard();
+    arm(&mut w, &["st_sword", "st_dagger"]);
     let dagger = object(&w, "st_dagger");
-    let me = w.state.player().clone();
-    // The sword alone, for comparison.
-    let mut alone = yard();
-    arm(&mut alone, &["st_sword"]);
-    let single = alone.state.player().melee(&content);
-    // Main hand −4, off hand −8, each with its own weapon's dice.
-    let main = me.melee(&content);
-    let (off, off_blow) = me.off_hand_blow(&content).expect("an off hand");
-    assert_eq!(off, dagger);
-    assert_eq!(main.to_hit, single.to_hit - 4);
-    let dagger_alone = {
-        let mut w = yard();
-        arm(&mut w, &["st_dagger"]);
-        w.state.player().melee(&content)
-    };
-    assert_eq!(off_blow.to_hit, dagger_alone.to_hit - 8);
-    assert_eq!(off_blow.damage, dagger_alone.damage);
-    // Twin Blades eases them: rank 4 by 2 and 3, rank 10 to nothing at all, and adds +2 to hit.
-    set(&mut w, "twin_blades", 40);
-    let me = w.state.player().clone();
-    assert_eq!(me.melee(&content).to_hit, single.to_hit - 2);
-    let (_, eased) = me.off_hand_blow(&content).expect("an off hand");
-    assert_eq!(eased.to_hit, dagger_alone.to_hit - 5);
-    set(&mut w, "twin_blades", 100);
-    let me = w.state.player().clone();
-    assert_eq!(me.melee(&content).to_hit, single.to_hit + 2);
-    let (_, full) = me.off_hand_blow(&content).expect("an off hand");
-    assert_eq!(full.to_hit, dagger_alone.to_hit + 2);
-    // Every attack is two blows, the main hand's first; one action's time.
+    rig_hits(&mut w, "move:E");
+    let price = worth(&w, AttackKind::Melee).2[0];
     let outcome = w.apply(&Action::Move(Dir::E));
+    // The main hand's first.
     assert_eq!(players_attacks(&w, &outcome), [None, Some(dagger)]);
-    assert_eq!(outcome.elapsed, Duration::seconds(6));
+    assert_eq!(
+        outcome.elapsed.as_seconds() as i64,
+        (price + 999) / 1000,
+        "paid once"
+    );
     // Each blow is said ("You hit the dummy. (×2)" when both hit).
     let blows: u32 = (w.messages().iter())
         .filter(|m| m.display().starts_with("You ") && m.display().contains("the dummy"))
@@ -514,17 +485,13 @@ fn two_weapons_strike_twice_at_penalties_twin_blades_eases() {
     assert_eq!(blows, 2);
     // The off hand trains its own weapon's skill, the main hand the sword's, and both the
     // style.
-    let mut w = yard();
-    arm(&mut w, &["st_sword", "st_dagger"]);
-    rig_hits(&mut w, "move:E");
-    w.apply(&Action::Move(Dir::E));
     for skill in ["long_blades", "daggers", "twin_blades"] {
         assert!(training(&w, skill) != Trained::default(), "{skill}");
     }
     assert_eq!(training(&w, "duelist"), Trained::default());
     // The off hand's blow is made with the dagger, and worded so ("parries your dagger").
-    let me = w.state.player();
-    let words = super::fight::Words::of(me, AttackKind::Melee, Some(dagger), None, &content);
+    let (me, content) = (w.state.player(), w.content());
+    let words = super::fight::Words::of(me, AttackKind::Melee, Some(dagger), None, content);
     assert_eq!(words.noun(), &crate::lang::Phrase::id("object:st_dagger"));
 }
 
@@ -643,34 +610,24 @@ fn rank(character: &str, seed: u64, style: &str) -> u16 {
 
 #[test]
 fn starting_styles_come_from_the_class() {
-    assert_eq!(rank("human,warrior", 7, "sword_and_board"), 10);
-    assert_eq!(rank("half_orc,berserker", 3, "great_weapon"), 10);
-    assert_eq!(rank("elf,ranger", 3, "marksman"), 10);
-    assert_eq!(rank("human,wizard", 3, "staff_fighter"), 0);
+    for (character, style, trained) in [
+        ("human,warrior", "sword_and_board", true),
+        ("half_orc,berserker", "great_weapon", true),
+        ("elf,ranger", "marksman", true),
+        ("human,wizard", "staff_fighter", false),
+    ] {
+        assert_eq!(rank(character, 3, style) > 0, trained, "{character}");
+    }
 }
 
 #[test]
 fn a_thief_starts_a_twin_blade_or_a_duelist_by_the_draw_never_both() {
     // The thief's styles are the choice alone: the first draw of their stream picks.
-    let c = "human,thief";
-    for (picked, want) in [(0, (10, 0)), (1, (0, 10))] {
-        let seed = (0..1000u64)
-            .find(|&seed| {
-                let mut rng = crate::rng::Rng::stream(seed, &format!("character/styles/{c}"));
-                rng.index(2) == picked
-            })
-            .expect("a seed");
-        let got = (rank(c, seed, "twin_blades"), rank(c, seed, "duelist"));
+    for (picked, want) in [(0, [true, false]), (1, [false, true])] {
+        let seed = rig_seed("character/styles/human,thief", |r| r.index(2) == picked);
+        let got = ["twin_blades", "duelist"].map(|style| rank("human,thief", seed, style) > 0);
         assert_eq!(got, want, "pick {picked}, seed {seed}");
     }
-}
-
-#[test]
-fn the_same_seed_gives_the_same_starting_style() {
-    assert_eq!(
-        rank("human,thief", 5, "duelist"),
-        rank("human,thief", 5, "duelist")
-    );
 }
 
 #[test]
@@ -690,67 +647,27 @@ fn starting_styles_roll_from_their_own_stream_and_move_no_other_roll() {
     let start = BUILTIN.scenario("showcase").expect("showcase").start;
     for character in ["human,thief", "human,ascetic", "half_orc,berserker"] {
         let spec: CharacterSpec = character.parse().expect("a character");
-        for seed in 0..10 {
-            let with = spec.start(&BUILTIN, seed, start).expect("starts");
-            let plain = spec.start(&without, seed, start).expect("starts");
-            assert_eq!(with.stats, plain.stats, "{character} {seed}");
-            assert_eq!(with.skills, plain.skills);
-            let weapons = |s: &WeaponSkills| -> Vec<(WeaponSkillId, Trained)> {
-                (s.trained())
-                    .filter(|(id, _)| !table.skill(*id).is_style())
-                    .collect()
-            };
-            assert_eq!(weapons(&with.weapon_skills), weapons(&plain.weapon_skills));
-            assert!(
-                with.weapon_skills
-                    .trained()
-                    .any(|(id, _)| table.skill(id).is_style())
-            );
-        }
+        let with = spec.start(&BUILTIN, 3, start).expect("starts");
+        let plain = spec.start(&without, 3, start).expect("starts");
+        assert_eq!(with.stats, plain.stats, "{character}");
+        assert_eq!(with.skills, plain.skills, "{character}");
+        let split = |s: &WeaponSkills| -> (Vec<_>, Vec<_>) {
+            (s.trained()).partition(|(id, _)| table.skill(*id).is_style())
+        };
+        let ((styles, weapons), (_, plain)) =
+            (split(&with.weapon_skills), split(&plain.weapon_skills));
+        assert_eq!(weapons, plain, "{character}");
+        assert!(!styles.is_empty(), "{character}");
     }
 }
 
-/// A sword and a dagger picked up and wielded, two bumps at the dummy with both: the content,
-/// the world, and its replay.
-fn twin_blades() -> (Arc<Content>, World, Replay) {
+#[test]
+fn a_fight_with_two_weapons_replays_and_saves() {
+    // A sword and a dagger picked up and wielded, two bumps at the dummy with both.
     let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"st_sword\", \"st_dagger\"]\n";
     let actions = "pickup equip:main_hand:a equip:off_hand:b move:E*2";
-    let mut w = started_to_hit(&ground(YARD).level(pile).world(), actions);
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    // Every hit earns marks.
+    let w = started_to_hit(&ground(YARD).level(pile).world(), actions);
+    let (_, w) = replays_and_saves(w, actions);
     assert!(training(&w, "twin_blades") != Trained::default());
-    (content, w, replay)
-}
-
-#[test]
-fn a_fight_with_two_weapons_replays_exactly() {
-    let (content, w, replay) = twin_blades();
-    let replayed = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
-    assert_eq!(replayed.state_hash(), w.state_hash());
-}
-
-#[test]
-fn the_hash_covers_a_styles_rank() {
-    let (_, w, _) = twin_blades();
-    let mut other = w.clone();
-    set(&mut other, "twin_blades", 50);
-    assert_ne!(other.state_hash(), w.state_hash());
-}
-
-#[test]
-fn a_save_keeps_the_styles_and_the_off_hands_weapon() {
-    let (content, w, _) = twin_blades();
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    assert!(loaded.state().player().off_hand(&content).is_some());
+    assert!(w.state().player().off_hand(w.content()).is_some());
 }

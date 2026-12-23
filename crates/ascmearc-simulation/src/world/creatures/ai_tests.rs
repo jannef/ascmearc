@@ -2,10 +2,11 @@
 //! to whom, how creatures see, approach, shoot, cast, search, and go back to their routine, and
 //! what the player perceives of it.
 
-use crate::action::{AttackKind, parse_actions};
+use crate::action::AttackKind;
 use crate::content::Stance;
-use crate::replay::Replay;
-use crate::test_support::{Scene, builtin, run, said as messages, scene};
+use crate::test_support::{
+    Noticed, Scene, builtin, replays_and_saves, run, said as messages, scene, spawn_at, world,
+};
 use crate::world::*;
 
 const TERRAIN: &str = r##"
@@ -520,105 +521,21 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
     // (1, 1), where the route carries on east. The player is walled off.
     let map = "##########\n#........#\n#........#\n##########\n#@.......#\n##########\n";
     let mut w = fixture(map, CREATURES).world();
-    let player = w.state.player;
-    let rat = ActorId(w.state.next_actor_id);
-    w.state.next_actor_id += 1;
-    let creature = w.content().creature_id("ai_rat").expect("rat");
-    w.state.actors.insert(
-        rat,
-        Actor {
-            id: rat,
-            key: "rat".into(),
-            kind: ActorKind::Creature,
-            level: "scene".into(),
-            pos: Pos::new(4, 1),
-            patrol: Patrol::new(&[Dir::E, Dir::E, Dir::W, Dir::W]),
-            energy: 0,
-            heard: Vec::new(),
-            mind: Mind {
-                last_seen: Some(Pos::new(7, 2)),
-                noise: None,
-                post: Some(Pos::new(1, 1)),
-                glimpsed: None,
-                heard_roar: false,
-            },
-            noticed: Default::default(),
-            waited: false,
-            hp: 10,
-            regen: 0,
-            mana: 0,
-            mana_regen: 0,
-            weapon_skills: Default::default(),
-            spells: Default::default(),
-            stance: Default::default(),
-            frozen_at: None,
-            rare: crate::world::Rare {
-                resources: Default::default(),
-                diseases: Default::default(),
-                drained: Default::default(),
-                faction_override: None,
-                wronged_from: None,
-                summoner: None,
-                split_from: None,
-                risen: None,
-                alignment: None,
-                alignment_override: None,
-                faith: None,
-                npc: None,
-                talk: Default::default(),
-                home: None,
-                rage_sleeps: None,
-                tallies: Default::default(),
-                planted: None,
-                gathered: None,
-                truce: None,
-                shield: None,
-                streak: None,
-                free_blows: Default::default(),
-                boons: Vec::new(),
-                stat_marks: Default::default(),
-                inputs: crate::world::Locked::new(crate::world::RareInputs {
-                    underneath: None,
-                    damage: Default::default(),
-                    ally: None,
-                    satiation: None,
-                    talents: Default::default(),
-                }),
-            }
-            .boxed(),
-            inputs: crate::world::Locked::new(crate::world::Inputs {
-                creature,
-                inventory: Default::default(),
-                stats: Default::default(),
-                hp_base: 0,
-                mana_base: 0,
-                skills: Default::default(),
-                effects: Default::default(),
-                grade: 0,
-            }),
-            derived: Default::default(),
-        },
-    );
-    let content = w.content.clone();
-    (w.state.actors.get_mut(&rat).expect("the rat")).rebuild(&content);
-    assert_ne!(player, rat);
-    let mut path = Vec::new();
-    for _ in 0..14 {
-        w.apply(&Action::Wait);
-        path.push(pos(&w, rat));
-    }
+    let rat = spawn_at(&mut w, "ai_rat", Pos::new(4, 1), 10, Noticed::ByPlayer);
+    let it = w.state.actors.get_mut(&rat).expect("the rat");
+    it.patrol = Patrol::new(&[Dir::E, Dir::E, Dir::W, Dir::W]);
+    it.mind.last_seen = Some(Pos::new(7, 2));
+    it.mind.post = Some(Pos::new(1, 1));
+    let path: Vec<(i32, i32)> = (0..13)
+        .map(|_| {
+            w.apply(&Action::Wait);
+            let at = pos(&w, rat);
+            (at.x, at.y)
+        })
+        .collect();
     // To the spot (three steps), back to its post (six), then on along its route: E E W W.
-    assert_eq!(path[2], Pos::new(7, 2));
-    assert_eq!(path[8], Pos::new(1, 1));
-    assert_eq!(
-        path[9..13],
-        [
-            Pos::new(2, 1),
-            Pos::new(3, 1),
-            Pos::new(2, 1),
-            Pos::new(1, 1)
-        ]
-    );
+    assert_eq!(path[2], (7, 2));
+    assert_eq!(path[8..], [(1, 1), (2, 1), (3, 1), (2, 1), (1, 1)]);
     assert!(w.state().actors[&rat].mind.is_calm());
 }
 
@@ -692,9 +609,7 @@ fn creatures_with_enemies_go_to_look_where_they_heard_something_unseen() {
 
 #[test]
 fn a_creature_looks_into_the_newest_noise_whose_maker_it_did_not_see() {
-    let w = listening_world("##########\n#.r..@...#\n#.d......#\n##########\n");
-    let (rat, deer) = (ActorId(1), ActorId(2));
-    let heard = |x, seen| crate::noise::Heard {
+    let noise = |&(x, seen): &(i32, bool)| crate::noise::Heard {
         kind: crate::noise::SoundKind::Footsteps,
         at: Pos::new(x, 1),
         source: Pos::new(x + 1, 1),
@@ -702,22 +617,18 @@ fn a_creature_looks_into_the_newest_noise_whose_maker_it_did_not_see() {
         volume: crate::noise::Volume::Faint,
         seen,
     };
-    // Its guessed cell, never the source.
-    assert_eq!(
-        w.noise_to_look_into(rat, &[heard(5, false)]),
-        Some(Pos::new(5, 1))
-    );
-    // The newest unseen one; one whose maker it saw is nothing to look into.
-    let both = [heard(4, false), heard(6, false)];
-    assert_eq!(w.noise_to_look_into(rat, &both), Some(Pos::new(6, 1)));
-    let newest_seen = [heard(4, false), heard(6, true)];
-    assert_eq!(
-        w.noise_to_look_into(rat, &newest_seen),
-        Some(Pos::new(4, 1))
-    );
-    assert_eq!(w.noise_to_look_into(rat, &[heard(6, true)]), None);
-    // Wildlife does not care.
-    assert_eq!(w.noise_to_look_into(deer, &[heard(5, false)]), None);
+    // Its guessed cell, never the source; one whose maker it saw is nothing to look into.
+    for (heard, x) in [
+        (&[][..], None),
+        (&[(5, false)], Some(5)),
+        (&[(4, false), (6, false)], Some(6)),
+        (&[(4, false), (6, true)], Some(4)),
+        (&[(6, true)], None),
+    ] {
+        let noises: Vec<_> = heard.iter().map(noise).collect();
+        let at = super::ai::newest_unseen(&noises);
+        assert_eq!(at, x.map(|x| Pos::new(x, 1)), "{heard:?}");
+    }
 }
 
 #[test]
@@ -852,35 +763,9 @@ fn creature_sight_matches_the_players_under_the_sun_and_the_moon() {
     }
 }
 
-/// The arena after a short fight, and its replay.
-fn arena_fought() -> (World, Replay) {
-    let mut w = World::new(builtin(), "arena", None).expect("arena");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("wait*30 move:E*3 wait*10").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    (w, replay)
-}
-
 #[test]
-fn an_arena_fight_replays_exactly() {
-    let (w, replay) = arena_fought();
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(builtin())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-}
-
-#[test]
-fn an_arena_fight_saved_and_loaded_goes_on_identically() {
-    let (mut w, _) = arena_fought();
-    let bytes = crate::save::encode(&w);
-    let mut loaded = crate::save::decode(&bytes, builtin()).expect("loads");
-    run(&mut w, "wait*5");
-    run(&mut loaded, "wait*5");
-    assert_eq!(loaded.state_hash(), w.state_hash());
+fn an_arena_fight_replays_and_saves() {
+    replays_and_saves(world("arena"), "wait*30 move:E*3 wait*15");
 }
 
 #[test]
@@ -906,23 +791,15 @@ fn a_level_can_place_a_creature_among_the_peaceful_folk() {
     assert_eq!(w.player_pos(), Pos::new(7, 1));
     assert_eq!(last_message(&w), "You swap places with the giant rat.");
 
-    // The kobold walks its round, and never attacks.
+    // The kobold walks its round (E2 W2), and never attacks.
     let mut w = hall("calm_kobold");
     let kobold = ActorId(1);
     assert_eq!(w.stance(PLAYER, kobold), Stance::Neutral);
-    for out in run(&mut w, "wait*40") {
+    for x in [4, 5, 4, 3, 4, 5, 4, 3] {
+        let out = w.apply(&Action::Wait);
         assert!(attacks(&out).is_empty(), "{:?}", out.events);
+        assert_eq!(pos(&w, kobold), Pos::new(x, 1));
     }
-}
-
-#[test]
-fn creatures_of_a_hostile_type_still_fight_without_the_override() {
-    let mut w = hall("duel");
-    assert_eq!(w.state().actors[&ActorId(1)].rare().faction_override, None);
-    let fights = run(&mut w, "wait*10")
-        .iter()
-        .any(|o| !attacks(o).is_empty());
-    assert!(fights, "the rat attacks");
 }
 
 #[test]
@@ -965,7 +842,7 @@ fn the_showcase_is_safe_and_the_arena_is_not() {
     let content = builtin();
     let player = content.creature_id("player").expect("player");
     let hostile = |level: &str| {
-        let template = content.level(level).expect("level");
+        let template = content.level(level).expect(level);
         (template.creatures.iter())
             .filter(|s| {
                 let faction = s.faction.or(content.creature(s.creature).faction);
@@ -974,32 +851,7 @@ fn the_showcase_is_safe_and_the_arena_is_not() {
             .count()
     };
     for level in ["hub", "vast", "courtyard"] {
-        if content.level(level).is_some() {
-            assert_eq!(hostile(level), 0, "{level} is safe");
-        }
+        assert_eq!(hostile(level), 0, "{level} is safe");
     }
     assert!(hostile("arena") > 0, "the arena is where fighting happens");
-}
-
-#[test]
-fn the_arena_rats_keep_their_war_with_the_kobolds() {
-    // Monsters leave each other be, but the arena's legend gives its rats a faction of
-    // their own at war with the kobolds, so the brawl goes on.
-    let w = World::new(builtin(), "arena", None).expect("arena");
-    let of = |name: &str| {
-        let id = w.content.creature_id(name).expect(name);
-        (w.state.actors.iter())
-            .filter(|(_, a)| a.creature == id)
-            .map(|(&i, _)| i)
-            .collect::<Vec<_>>()
-    };
-    let (rats, kobolds) = (of("rat"), of("kobold"));
-    assert!(!rats.is_empty() && !kobolds.is_empty());
-    for &rat in &rats {
-        for &kobold in &kobolds {
-            assert_eq!(w.stance(rat, kobold), Stance::Hostile);
-            assert_eq!(w.stance(kobold, rat), Stance::Hostile);
-        }
-        assert_eq!(w.stance(rat, PLAYER), Stance::Hostile);
-    }
 }

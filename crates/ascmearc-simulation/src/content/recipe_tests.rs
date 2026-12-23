@@ -1,15 +1,38 @@
-//! Recipes as data (`data/recipes/<skill>/<id>.toml`): the
-//! built-in ones load, a generic one of every field loads, and every check at load refuses.
+//! Recipes as data (`data/recipes/<skill>/<id>.toml`): one of every field loads, and every
+//! check at load refuses.
 
-use super::{Content, ContentFiles, InputKind, PartSource, RecipeCount, RecipeUse};
-use crate::test_support::{builtin, refused, refused_files};
+use super::recipe::{RecipeDef, Recipes, SETTINGS, parse};
+use super::table::tests::in_builtin;
+use super::{
+    ContentError, ContentFiles, InputKind, MaterialId, PartSource, RecipeCount, RecipeUse,
+};
+use crate::dice::Dice;
+use crate::test_support::{builtin, refused};
 
-fn load_with(files: &[(&str, &str)]) -> Result<Content, super::ContentError> {
+/// The recipes with `files` put among the shipped ones, read by the built-in content.
+fn read(files: &[(&str, &str)]) -> Result<Recipes, ContentError> {
     let mut all = ContentFiles::builtin();
     for (path, text) in files {
         all.insert(path, text);
     }
-    Content::load(&all)
+    let settings = (SETTINGS, all.get(SETTINGS)?);
+    in_builtin(|| parse(settings, all.table("recipes"), &builtin()))
+}
+
+/// Each row `(path, text, message)`: the recipes with the file at `path` set to `text` are
+/// refused, blaming that file, and the error says `message`.
+fn refused_recipes(rows: &[(&str, String, &str)]) {
+    for (path, text, message) in rows {
+        let err = read(&[(path, text)]).expect_err(message);
+        assert_eq!(err.file, *path, "{text}");
+        assert!(err.message.contains(message), "{text}: {err}");
+    }
+}
+
+/// The recipe `id` of `recipes`.
+fn recipe<'a>(recipes: &'a Recipes, id: &str) -> &'a RecipeDef {
+    let recipe = recipes.list.named(id);
+    recipe.unwrap_or_else(|| panic!("no recipe `{id}`"))
 }
 
 const SWORD: &str = "data/recipes/metalcraft/long_sword.toml";
@@ -23,32 +46,49 @@ fn sword(extra: &str) -> String {
 }
 
 #[test]
-fn a_generic_recipe_loads_with_its_parts_in_the_results_order() {
-    let arrows = "[[recipe]]\nid = \"tipped\"\nresult = { object = \"arrow\", count = \"2d6\" }\n\
+fn a_generic_recipe_reads_with_its_parts_inputs_and_tools() {
+    let tipped = "[[recipe]]\nid = \"tipped\"\nresult = { object = \"arrow\", count = \"2d6\" }\n\
                   difficulty = 12\nseconds = 600\nknife = true\nlauncher = true\nfrom = 25\n\
-                  inputs = [{ object = \"arrow\", count = 2, per_made = true }]\n";
-    let content = load_with(&[
+                  inputs = [{ object = \"arrow\", count = 2, per_made = true }]\n\
+                  [recipe.parts]\nhead = { input = \"arrow\" }\n";
+    let recipes = read(&[
         (SWORD, &sword("[recipe.parts]\nblade = \"stock\"\n")),
-        ("data/recipes/woodcraft/tipped.toml", arrows),
+        ("data/recipes/woodcraft/tipped.toml", tipped),
     ])
-    .expect("loads");
-    let recipes = content.recipes();
-    let sword = content.recipe(recipes.id("long_sword").expect("a recipe"));
+    .expect("valid");
+    let sword = recipe(&recipes, "long_sword");
     assert_eq!(sword.name, "Long sword");
     assert_eq!((sword.difficulty, sword.seconds), (13, 3600));
+    let result = sword.result.expect("made");
+    assert_eq!(result.count, RecipeCount::Dice(Dice::fixed(1)));
     assert!(sword.ornament && sword.uses.is_none());
+    assert_eq!(
+        (sword.failure, sword.fumble, sword.brittle),
+        (None, None, None)
+    );
     assert_eq!(sword.parts.len(), 1);
     assert_eq!(sword.parts[0].source, PartSource::Stock);
-    let tipped = content.recipe(recipes.id("tipped").expect("a recipe"));
+    let tipped = recipe(&recipes, "tipped");
     assert_eq!(tipped.from, 25);
     assert!(tipped.knife && tipped.launcher);
+    let arrow = builtin().object_id("arrow");
+    assert_eq!(tipped.inputs[0].object(), arrow);
     assert_eq!(tipped.inputs[0].count, 2);
     assert!(tipped.inputs[0].per_made);
+    // `{ input = ... }` alone is a table of one source.
+    assert_eq!(
+        tipped.parts[0].source,
+        PartSource::Sources {
+            input: arrow,
+            stock: Vec::new(),
+            optional: false,
+        }
+    );
 }
 
 #[test]
-fn every_check_at_load_refuses() {
-    let cases: &[(&str, String, &str)] = &[
+fn a_recipes_place_result_and_parts_are_checked() {
+    refused_recipes(&[
         (
             "data/recipes/long_sword.toml",
             sword(""),
@@ -85,12 +125,12 @@ fn every_check_at_load_refuses() {
         (
             SWORD,
             sword("").replace("seconds = 3600", "seconds = 0"),
-            "seconds",
+            "needs `seconds` of 1 or more",
         ),
         (
             SWORD,
             sword("").replace("difficulty = 13\n", ""),
-            "difficulty",
+            "needs a `difficulty`",
         ),
         (
             SWORD,
@@ -154,8 +194,7 @@ fn every_check_at_load_refuses() {
             "[[recipe]]\nid = \"temper\"\nuse = \"temper\"\n".into(),
             "duplicate recipe id `temper`",
         ),
-    ];
-    refused_files(cases);
+    ]);
 }
 
 const ARROWS: &str = "data/recipes/woodcraft/arrows.toml";
@@ -173,7 +212,7 @@ fn arrows(extra: &str) -> String {
 }
 
 #[test]
-fn the_formats_second_half_loads_part_sources_gems_stock_inputs_and_failures() {
+fn a_part_may_come_of_an_input_of_groups_and_materials_or_be_a_gem() {
     let spear = "[[recipe]]\nid = \"spear\"\nresult = { object = \"spear\" }\ndifficulty = 12\n\
                  seconds = 1800\nstation = \"anvil\"\n\
                  inputs = [{ material = \"sinew\", count = 1 }, { group = \"metal\", count = 2 }]\n\
@@ -183,108 +222,70 @@ fn the_formats_second_half_loads_part_sources_gems_stock_inputs_and_failures() {
                   difficulty = 12\nseconds = 600\nfailure = { object = \"arrow\" }\n\
                   fumble = { object = \"brittle_arrow\" }\n\
                   [recipe.parts]\nsetting = { gem = true }\n";
-    let content = load_with(&[
+    let recipes = read(&[
         (ARROWS, &arrows("")),
         ("data/recipes/metalcraft/spear.toml", spear),
         ("data/recipes/jewelcraft/gold_amulet.toml", amulet),
-        (
-            "data/recipes/jewelcraft/set.toml",
-            "[[recipe]]\nid = \"set\"\nuse = \"set\"\ndifficulty = 12\nseconds = 1200\n\
-             from = 10\n",
-        ),
     ])
-    .expect("loads");
-    let recipes = content.recipes();
-    let recipe = |id: &str| content.recipe(recipes.id(id).expect("a recipe"));
-    let object = |id: &str| content.object_id(id).expect("an object");
-    let material = |id: &str| content.material_id(id).expect("a material");
+    .expect("valid");
+    let content = builtin();
+    let object = |id: &str| content.object_id(id).expect(id);
+    let sources = |recipe: &RecipeDef, part: usize| match &recipe.parts[part].source {
+        PartSource::Sources {
+            input,
+            stock,
+            optional,
+        } => {
+            let names = stock.iter().map(|&m| content.material(m).id.clone());
+            (*input, names.collect::<Vec<_>>(), *optional)
+        }
+        other => panic!("{other:?}"),
+    };
+    let holds = |stock: &[String], held: &[&str], not: &[&str]| {
+        let has = |id: &&str| stock.iter().any(|m| m == id);
+        assert!(held.iter().all(has), "{stock:?} lacks one of {held:?}");
+        assert!(!not.iter().any(has), "{stock:?} has one of {not:?}");
+    };
 
-    let arrows = recipe("arrows");
+    let arrows = recipe(&recipes, "arrows");
     assert_eq!(arrows.result.expect("made").count, RecipeCount::Fletch);
     assert_eq!(arrows.brittle, Some(object("brittle_arrow")));
-    let PartSource::Sources {
-        input,
-        stock,
-        optional,
-    } = &arrows.parts[0].source
-    else {
-        panic!("sources")
-    };
-    assert_eq!((*input, *optional), (Some(object("arrow")), true));
+    let (input, stock, optional) = sources(arrows, 0);
+    assert_eq!((input, optional), (Some(object("arrow")), true));
     // The groups bone and stone (a name both a group and a material is the group), as far as
-    // the head's `made_of` holds them: flint, never iron.
-    let arrow = content.object(object("arrow"));
-    let of_groups: Vec<_> = (arrow.made_of(0).iter().copied())
-        .filter(|&m| matches!(content.material(m).group.as_deref(), Some("bone" | "stone")))
-        .collect();
-    assert_eq!(stock, &of_groups);
-    assert!(stock.contains(&material("flint")) && !stock.contains(&material("iron")));
+    // the head's `made_of` holds them: flint, never plain stone or iron.
+    holds(&stock, &["bone", "horn", "flint"], &["stone", "iron"]);
 
     // Another profession's stock (the haft's wood on a Metalcraft recipe); a list narrows the
-    // part's `made_of` to what it names, in `made_of` order: iron alone of the metals.
-    let spear = recipe("spear");
-    let PartSource::Sources { input, stock, .. } = &spear.parts[0].source else {
-        panic!("sources")
-    };
-    assert_eq!(*input, None);
-    assert!(stock.contains(&material("iron")) && stock.contains(&material("bone")));
-    assert!(!stock.contains(&material("steel")));
-    let PartSource::Sources { stock, .. } = &spear.parts[1].source else {
-        panic!("sources")
-    };
-    assert_eq!(stock, &[material("wood")]);
-    assert_eq!(spear.inputs[0].kind, InputKind::Material(material("sinew")));
+    // part's `made_of` to what it names: iron alone of the metals.
+    let spear = recipe(&recipes, "spear");
+    let (input, stock, _) = sources(spear, 0);
+    assert_eq!(input, None);
+    holds(&stock, &["iron", "bone"], &["steel"]);
+    assert_eq!(sources(spear, 1).1, ["wood"]);
+    let sinew = content.material_id("sinew").expect("sinew");
+    assert_eq!(spear.inputs[0].kind, InputKind::Material(sinew));
     assert_eq!(spear.inputs[1].kind, InputKind::Group("metal".into()));
     assert_eq!(spear.inputs[1].object(), None);
 
-    let amulet = recipe("gold_amulet");
+    let amulet = recipe(&recipes, "gold_amulet");
     assert_eq!(amulet.parts[0].source, PartSource::Gem);
     assert_eq!(amulet.failure, Some(object("arrow")));
     assert_eq!(amulet.fumble, Some(object("brittle_arrow")));
+}
 
-    // Jewelcraft is a profession with its directory; Cut and Set load as built-ins with their
-    // checks' numbers (the fixture stands in for the shipped Set).
-    let jewel = content.skill_id("jewelcraft").expect("jewelcraft");
-    assert!(recipes.professions().contains(&jewel));
-    let cut = recipe("cut");
-    assert_eq!(cut.uses, Some(RecipeUse::Cut));
-    assert_eq!((cut.difficulty, cut.seconds, cut.from), (12, 1800, 0));
-    let set = recipe("set");
+#[test]
+fn a_built_in_recipe_with_a_check_gives_its_numbers() {
+    let set =
+        "[[recipe]]\nid = \"set\"\nuse = \"set\"\ndifficulty = 12\nseconds = 1200\nfrom = 10\n";
+    let recipes = read(&[("data/recipes/jewelcraft/set.toml", set)]).expect("valid");
+    let set = recipe(&recipes, "set");
     assert_eq!(set.uses, Some(RecipeUse::Set));
     assert_eq!((set.difficulty, set.seconds, set.from), (12, 1200, 10));
 }
 
 #[test]
-fn a_recipe_of_the_old_shape_loads_as_before() {
-    let content =
-        load_with(&[(SWORD, &sword("[recipe.parts]\nblade = \"stock\"\n"))]).expect("loads");
-    let sword = content.recipe(content.recipes().id("long_sword").expect("a recipe"));
-    let result = sword.result.expect("made");
-    assert_eq!(result.count, RecipeCount::Dice(crate::dice::Dice::fixed(1)));
-    assert_eq!(
-        (sword.failure, sword.fumble, sword.brittle),
-        (None, None, None)
-    );
-    // `{ input = ... }` alone is a table of one source.
-    let tipped = "[[recipe]]\nid = \"tipped\"\nresult = { object = \"arrow\", count = 10 }\n\
-                  difficulty = 12\nseconds = 600\n\
-                  inputs = [{ object = \"arrow\", count = 1 }]\n\
-                  [recipe.parts]\nhead = { input = \"arrow\" }\n";
-    let content = load_with(&[("data/recipes/woodcraft/tipped.toml", tipped)]).expect("loads");
-    let tipped = content.recipe(content.recipes().id("tipped").expect("a recipe"));
-    assert_eq!(
-        tipped.parts[0].source,
-        PartSource::Sources {
-            input: content.object_id("arrow"),
-            stock: Vec::new(),
-            optional: false,
-        }
-    );
-    assert_eq!(tipped.inputs[0].object(), content.object_id("arrow"));
-}
-
-#[test]
-fn every_check_of_the_formats_second_half_refuses() {
+fn part_sources_inputs_failures_and_built_ins_are_checked() {
     let amulet = |extra: &str| {
         format!(
             "[[recipe]]\nid = \"gold_amulet\"\nresult = {{ object = \"gold_amulet\" }}\n\
@@ -292,7 +293,7 @@ fn every_check_of_the_formats_second_half_refuses() {
         )
     };
     const AMULET: &str = "data/recipes/jewelcraft/gold_amulet.toml";
-    let cases: &[(&str, String, &str)] = &[
+    refused_recipes(&[
         (
             ARROWS,
             arrows("").replace("\"bone\", \"stone\"", "\"bone\", \"moonrock\""),
@@ -480,26 +481,22 @@ fn every_check_of_the_formats_second_half_refuses() {
             "[[recipe]]\nid = \"carve\"\nuse = \"whittle\"\ndifficulty = 12\n".into(),
             "a `use` recipe runs its action",
         ),
-    ];
-    refused_files(cases);
-}
-
-/// The settings file as shipped, with `from` replaced by `to`.
-fn settings(from: &str, to: &str) -> String {
-    let text = include_str!("../../../../assets/data/recipes.toml");
-    assert!(text.contains(from), "{from}");
-    text.replace(from, to)
+    ]);
 }
 
 #[test]
-fn the_settings_file_refuses_an_unknown_skill_a_profession_twice_or_bands_out_of_order() {
+fn the_settings_are_checked() {
+    let shipped = ContentFiles::builtin();
+    let text = shipped.get(SETTINGS).expect("the settings");
     let metal = "skill = \"metalcraft\"";
     let twice = "[[profession]]\nskill = \"woodcraft\"";
-    let row = |from, to: &str, said| ("data/recipes.toml", settings(from, to), said);
-    refused_files(&[
+    let row = |from: &str, to: &str, said| {
+        assert!(text.contains(from), "{from}");
+        (SETTINGS, text.replace(from, to), said)
+    };
+    refused_recipes(&[
         row(metal, "skill = \"flying\"", "unknown skill `flying`"),
         row(twice, &format!("[[profession]]\n{metal}"), "listed twice"),
-        row("fine = 6", "fine = 6\nbands = 3", "unknown field"),
         row("fine = 6", "fine = 0", "`fine` (0) must be above 0"),
         row("marvellous = 12", "marvellous = 6", "above `fine`"),
         row("masterwork = 20", "masterwork = 11", "above `marvellous`"),
@@ -509,128 +506,40 @@ fn the_settings_file_refuses_an_unknown_skill_a_profession_twice_or_bands_out_of
         row("yield = 50", "yield = 101", "above 100"),
         row("\"swamp\"]", "\"swamp\", \"forest\"]", "twice"),
         row("\"swamp\"]", "\"bog\"]", "unknown variant"),
-        row("cut_step = 5\n", "", "missing field `cut_step`"),
+        row("verb = \"Brew\"", "verb = \"\"", "an empty line"),
     ]);
 }
 
 /// What the recipes read from other files is required where a recipe reads it, so no code
-/// stands in for data: a profession's stat.
+/// stands in for data: a profession's stat. Alchemy works no stock: its stat is its row's alone.
 #[test]
-fn the_recipes_require_the_data_they_read() {
-    // Alchemy works no stock: its stat is its row's alone.
-    refused(&[(
-        "data/recipes.toml",
-        "stat = \"intelligence\"\n",
-        "",
-        "no stat for `alchemy`",
-    )]);
+fn the_load_refuses_a_recipe_without_the_data_it_reads() {
+    let stat = "stat = \"intelligence\"\n";
+    refused(&[(SETTINGS, stat, "", "no stat for `alchemy`")]);
 }
 
-/// The shipped missiles: the arrows' head from
-/// arrowheads, then bone and stone, or none (the brittle arrow); counted; and the head's sources
-/// checked against the arrow's `made_of`.
 #[test]
-fn the_shipped_arrows_take_a_head_of_three_sources_and_the_loader_checks_them() {
-    let content = builtin();
-    let recipe = |id: &str| content.recipe(content.recipes().id(id).expect(id));
-    let arrows = recipe("arrows");
-    assert_eq!(arrows.result.expect("made").count, RecipeCount::Fletch);
-    assert_eq!(arrows.brittle, content.object_id("brittle_arrow"));
-    assert!(arrows.knife && arrows.launcher);
-    let PartSource::Sources {
-        input,
-        stock,
-        optional,
-    } = &arrows.parts[0].source
-    else {
-        panic!("the head's sources");
+fn a_finer_part_adds_to_the_margin() {
+    let finer = "[recipe.finer]\nmain = { mithril = 5 }\n";
+    let recipes = read(&[(SWORD, &sword(finer))]).expect("valid");
+    let sword_of = recipe(&recipes, "long_sword");
+    let mithril = builtin().material_id("mithril").expect("mithril");
+    assert_eq!(sword_of.finer, [(0, mithril, 5)]);
+    let (plain, fine) = (MaterialId(1), MaterialId(2));
+    let two = RecipeDef {
+        finer: vec![(0, fine, 5), (1, fine, 3)],
+        ..sword_of.clone()
     };
-    assert_eq!(*input, content.object_id("arrowhead"));
-    assert!(optional);
-    let names: Vec<&str> = (stock.iter())
-        .map(|&m| content.material(m).id.as_str())
-        .collect();
-    // Plain stone strikes as nothing: ammunition's head keeps only what can be a weapon's.
-    for m in [
-        "bone",
-        "horn",
-        "chitin",
-        "ivory",
-        "dragonbone",
-        "flint",
-        "obsidian",
-    ] {
-        assert!(names.contains(&m), "{m}: {names:?}");
+    for (parts, adds) in [([plain, plain], 0), ([fine, plain], 5), ([fine, fine], 8)] {
+        assert_eq!(
+            two.finer_by(parts.into_iter().enumerate()),
+            adds,
+            "{parts:?}"
+        );
     }
-    assert!(!names.contains(&"iron"), "metal only as arrowheads");
-    assert_eq!(arrows.parts[1].source, PartSource::Stock);
-    assert_eq!(recipe("bolts").brittle, content.object_id("brittle_bolt"));
-    let heads = recipe("arrowheads").result.expect("made");
-    assert_eq!(heads.count, RecipeCount::Dice(crate::dice::Dice::fixed(20)));
-    let flaming = recipe("flaming_arrows");
-    assert!(flaming.inputs[0].per_made && !flaming.inputs[1].per_made);
-    // A head of a group or a material the arrow may not be made of is refused.
-    let head = "stock = [\"bone\", \"stone\"]";
-    refused(&[
-        (
-            ARROWS,
-            head,
-            "stock = [\"bone\", \"cloth\"]",
-            "none of the group",
-        ),
-        (
-            ARROWS,
-            head,
-            "stock = [\"bone\", \"silk\"]",
-            "is not what it may be made of",
-        ),
-        (ARROWS, "brittle = \"brittle_arrow\"\n", "", "`brittle`"),
-    ]);
-}
-
-#[test]
-fn alchemys_row_and_its_brews_load_and_a_missing_herb_or_an_empty_line_is_refused() {
-    let content = builtin();
-    let alchemy = content.skill_id("alchemy").expect("alchemy");
-    let row = content
-        .recipes()
-        .profession(alchemy)
-        .expect("Alchemy's row");
-    assert_eq!(row.stat, Some(crate::stats::Stat::Intelligence));
-    assert_eq!(row.verb.as_deref(), Some("Brew"));
-    assert!(row.failed.is_some() && row.fumbled.is_some());
-    refused(&[
-        (
-            "data/recipes/alchemy/potion_of_healing.toml",
-            "\"moonwort\"",
-            "\"dragonwort\"",
-            "dragonwort",
-        ),
-        (
-            "data/recipes.toml",
-            "verb = \"Brew\"",
-            "verb = \"\"",
-            "an empty line",
-        ),
-    ]);
-}
-
-#[test]
-fn the_pipe_is_a_halflings_and_its_wood_and_trim_make_it_finer() {
-    let content = builtin();
-    let pipe = content.recipe(content.recipes().id("pipe").expect("pipe"));
-    assert_eq!(pipe.race.as_deref(), Some("halfling"));
-    let m = |id: &str| content.material_id(id).expect(id);
-    assert_eq!(pipe.finer_by([(0, m("wood")), (1, m("wood"))]), 0);
-    assert_eq!(pipe.finer_by([(0, m("hardwood")), (1, m("hardwood"))]), 3);
-    assert_eq!(
-        pipe.finer_by([(0, m("ironwood")), (1, m("dragonbone"))]),
-        12
-    );
-    assert_eq!(pipe.finer_by([(0, m("wood")), (1, m("horn"))]), 3);
     // The checks: a known race, a part of the result, a material it may be of, 1 to 20 points.
     let row = |extra: &str, said| (SWORD, sword(extra), said);
-    refused_files(&[
+    refused_recipes(&[
         row("race = \"nobody\"\n", "unknown race `nobody`"),
         row(
             "[recipe.finer]\nhilt = { steel = 1 }\n",

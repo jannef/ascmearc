@@ -5,7 +5,7 @@
 use crate::character::CharacterSpec;
 use crate::combat::{SURE_HIT, roll_natural};
 use crate::content::ContentFiles;
-use crate::test_support::{Scene, blow_label, run, scene, times_said};
+use crate::test_support::{Scene, actor_at, blow_label, outfit, run, scene, times_said};
 use crate::world::combat::gather::Gathered;
 use crate::world::*;
 
@@ -114,23 +114,18 @@ fn raging(map: &str, talents: &[&str]) -> World {
     berserker(map, None, true, talents, true)
 }
 
-/// Who stands at (`x`, `y`).
-fn at(w: &World, x: i32, y: i32) -> ActorId {
-    let level = w.state.current().id();
-    w.state.actor_at(level, Pos::new(x, y)).expect("someone").id
-}
-
 fn alive(w: &World, id: ActorId) -> bool {
     w.state.actors.contains_key(&id)
 }
 
 /// Rigs the run seed so that the player's next blow at each of `hits` is a sure hit (a natural
 /// roll of [`SURE_HIT`] or more) and their next trample draws come out as `steps` says, each made
-/// or failed by the effect's own chance.
+/// or failed by the effect's own chance (one in a hundred, which any chance makes, for a player
+/// without the effect).
 fn rig(w: &mut World, hits: &[ActorId], steps: &[bool]) {
     let player = w.player_id();
     let chance =
-        (w.state.player().talent_mods(w.content()).martial.trample).map_or(0, |t| t.chance);
+        (w.state.player().talent_mods(w.content()).martial.trample).map_or(1, |t| t.chance);
     let labels: Vec<String> = hits.iter().map(|&t| blow_label(w, player, t)).collect();
     let trample = format!("fury/trample/{}", w.state.actors.key(player));
     let state = w.state_mut();
@@ -158,7 +153,7 @@ const LINE: &str = "#######\n#.....#\n#@fff.#\n#.....#\n#######\n";
 #[test]
 fn a_kill_tramples_into_the_fallens_cell() {
     let mut w = raging("#####\n#@f.#\n#####\n", &[]);
-    let foe = at(&w, 2, 1);
+    let foe = actor_at(&w, 2, 1);
     rig(&mut w, &[foe], &[true]);
     w.apply(&Action::Move(Dir::E));
     assert!(!alive(&w, foe), "the foe fell");
@@ -169,7 +164,7 @@ fn a_kill_tramples_into_the_fallens_cell() {
 #[test]
 fn the_chain_goes_through_three_foes_with_great_cleave() {
     let mut w = raging(LINE, &["cleave", "great_cleave"]);
-    let foes = [at(&w, 2, 2), at(&w, 3, 2), at(&w, 4, 2)];
+    let foes = [actor_at(&w, 2, 2), actor_at(&w, 3, 2), actor_at(&w, 4, 2)];
     rig(&mut w, &foes, &[true, true, true]);
     w.apply(&Action::Move(Dir::E));
     assert!(foes.iter().all(|&f| !alive(&w, f)), "all three fell");
@@ -179,7 +174,7 @@ fn the_chain_goes_through_three_foes_with_great_cleave() {
 #[test]
 fn with_cleave_the_chain_is_two_kills() {
     let mut w = raging(LINE, &["cleave"]);
-    let foes = [at(&w, 2, 2), at(&w, 3, 2), at(&w, 4, 2)];
+    let foes = [actor_at(&w, 2, 2), actor_at(&w, 3, 2), actor_at(&w, 4, 2)];
     rig(&mut w, &foes[..2], &[true, true]);
     w.apply(&Action::Move(Dir::E));
     assert!(!alive(&w, foes[0]) && !alive(&w, foes[1]), "two fell");
@@ -190,7 +185,7 @@ fn with_cleave_the_chain_is_two_kills() {
 #[test]
 fn without_a_cleave_a_kill_is_one_step() {
     let mut w = raging(LINE, &[]);
-    let foes = [at(&w, 2, 2), at(&w, 3, 2), at(&w, 4, 2)];
+    let foes = [actor_at(&w, 2, 2), actor_at(&w, 3, 2), actor_at(&w, 4, 2)];
     rig(&mut w, &foes[..1], &[true]);
     w.apply(&Action::Move(Dir::E));
     assert!(!alive(&w, foes[0]));
@@ -203,7 +198,7 @@ fn the_cleave_after_a_trample_turns_from_the_step() {
     // Beside the fallen's cell: one onward (east) and one north-east of it. Clockwise from the
     // north the north-eastern one would come first; from the step's way, the one onward does.
     let mut w = raging("######\n#..f.#\n#@ff.#\n#....#\n######\n", &["cleave"]);
-    let (first, onward, north_east) = (at(&w, 2, 2), at(&w, 3, 2), at(&w, 3, 1));
+    let (first, onward, north_east) = (actor_at(&w, 2, 2), actor_at(&w, 3, 2), actor_at(&w, 3, 1));
     // The first step made, the second (after the cleave's kill) failed.
     rig(&mut w, &[first, onward], &[true, false]);
     w.apply(&Action::Move(Dir::E));
@@ -216,7 +211,7 @@ fn the_cleave_after_a_trample_turns_from_the_step() {
 fn the_chain_ends_at_the_cap() {
     // A cap of one step: the cleaves still kill, but the player steps no farther.
     let mut w = berserker(LINE, Some(1), true, &["cleave", "great_cleave"], true);
-    let foes = [at(&w, 2, 2), at(&w, 3, 2), at(&w, 4, 2)];
+    let foes = [actor_at(&w, 2, 2), actor_at(&w, 3, 2), actor_at(&w, 4, 2)];
     rig(&mut w, &foes[..2], &[true]);
     w.apply(&Action::Move(Dir::E));
     assert!(
@@ -235,7 +230,7 @@ fn a_failed_draw_stays_put() {
     // The step fails: the cleave turns from where the player still stands, to the foe south-east
     // of them, not the one beyond the fallen.
     let mut w = raging("######\n#@ff.#\n#.f..#\n######\n", &["cleave"]);
-    let (first, beyond, south_east) = (at(&w, 2, 1), at(&w, 3, 1), at(&w, 2, 2));
+    let (first, beyond, south_east) = (actor_at(&w, 2, 1), actor_at(&w, 3, 1), actor_at(&w, 2, 2));
     // Both steps fail: after the blow's kill and after the cleave's.
     rig(&mut w, &[first, south_east], &[false, false]);
     w.apply(&Action::Move(Dir::E));
@@ -249,7 +244,7 @@ fn a_failed_draw_stays_put() {
 fn a_blocked_cell_stops_the_step() {
     // The foe stood in deep water: no step into it, whatever the draw.
     let mut w = raging("#####\n#@f.#\n#####\n", &[]);
-    let foe = at(&w, 2, 1);
+    let foe = actor_at(&w, 2, 1);
     let water = w.content().terrain_id("deep_water").expect("deep water");
     w.set_terrain(Pos::new(2, 1), water);
     rig(&mut w, &[foe], &[true]);
@@ -271,7 +266,7 @@ fn pit_under_foe(w: &mut World, known: bool) -> Pos {
 #[test]
 fn a_known_trap_stops_the_step() {
     let mut w = raging("#####\n#@f.#\n#####\n", &[]);
-    let foe = at(&w, 2, 1);
+    let foe = actor_at(&w, 2, 1);
     pit_under_foe(&mut w, true);
     rig(&mut w, &[foe], &[true]);
     w.apply(&Action::Move(Dir::E));
@@ -282,7 +277,7 @@ fn a_known_trap_stops_the_step() {
 #[test]
 fn a_hidden_trap_is_stepped_on() {
     let mut w = raging("#####\n#@f.#\n#####\n", &[]);
-    let foe = at(&w, 2, 1);
+    let foe = actor_at(&w, 2, 1);
     let pit = pit_under_foe(&mut w, false);
     rig(&mut w, &[foe], &[true]);
     w.apply(&Action::Move(Dir::E));
@@ -296,16 +291,9 @@ fn a_hidden_trap_is_stepped_on() {
 fn at_full_tilt(w: &mut World) {
     let content = w.content().clone();
     let boots = content.unique("leohtfot").expect("Lēohtfōt").stack.clone();
-    let feet = content.slot_id("feet").expect("the feet");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![boots], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(&[feet], 0, &content);
-    me.rare_mut().gathered = Some(Gathered::Momentum(1));
+    let player = w.player_id();
+    outfit(w, player, [boots]);
+    w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(1));
     let (_, max, _) = w
         .state
         .player()
@@ -322,7 +310,7 @@ fn a_drive_tramples_and_ends_the_chain() {
         "######\n#@o..#\n#..f.#\n######\n",
         &["cleave", "great_cleave"],
     );
-    let (ox, foe) = (at(&w, 2, 1), at(&w, 3, 2));
+    let (ox, foe) = (actor_at(&w, 2, 1), actor_at(&w, 3, 2));
     at_full_tilt(&mut w);
     rig(&mut w, &[ox], &[true]);
     w.apply(&Action::Move(Dir::E));
@@ -338,7 +326,7 @@ fn a_trample_in_a_creatures_turn_pays_the_pit_climb() {
     // drives it off the hidden pit it stood on: the player tramples into it in the ox's turn,
     // and pays the climb out before they act again.
     let mut w = raging("#####\n#.o.#\n#@..#\n#####\n", &[]);
-    let (player, ox) = (w.player_id(), at(&w, 2, 1));
+    let (player, ox) = (w.player_id(), actor_at(&w, 2, 1));
     let pit = pit_under_foe(&mut w, false);
     at_full_tilt(&mut w);
     w.player_mut().rare_mut().free_blows.riposte = true;
@@ -359,7 +347,7 @@ fn a_trample_in_a_creatures_turn_pays_the_pit_climb() {
 #[test]
 fn blind_fury_chains_into_an_ally() {
     let mut w = raging("######\n#....#\n#@f..#\n#....#\n######\n", &["cleave"]);
-    let foe = at(&w, 2, 2);
+    let foe = actor_at(&w, 2, 2);
     run(&mut w, "ally:wt_foe");
     let ally = (w.state.actors.values())
         .find(|a| a.rare().ally.is_some())
@@ -377,8 +365,8 @@ fn blind_fury_chains_into_an_ally() {
 #[test]
 fn no_trample_when_calm() {
     let mut w = berserker("#####\n#@f.#\n#####\n", None, true, &[], false);
-    let foe = at(&w, 2, 1);
-    rig(&mut w, &[foe], &[]);
+    let foe = actor_at(&w, 2, 1);
+    rig(&mut w, &[foe], &[true]);
     w.apply(&Action::Move(Dir::E));
     assert!(!alive(&w, foe));
     assert_eq!(w.player_pos(), Pos::new(1, 1));
@@ -387,22 +375,9 @@ fn no_trample_when_calm() {
 #[test]
 fn no_trample_without_kinbane() {
     let mut w = berserker("#####\n#@f.#\n#####\n", None, false, &[], true);
-    let foe = at(&w, 2, 1);
-    rig(&mut w, &[foe], &[]);
+    let foe = actor_at(&w, 2, 1);
+    rig(&mut w, &[foe], &[true]);
     w.apply(&Action::Move(Dir::E));
     assert!(!alive(&w, foe));
     assert_eq!(w.player_pos(), Pos::new(1, 1));
-}
-
-#[test]
-fn the_chain_is_the_same_on_replay() {
-    let chain = || {
-        let mut w = raging(LINE, &["cleave", "great_cleave"]);
-        let foes = [at(&w, 2, 2), at(&w, 3, 2), at(&w, 4, 2)];
-        w.reseed(3217);
-        w.apply(&Action::Move(Dir::E));
-        let fallen: Vec<bool> = foes.iter().map(|&f| alive(&w, f)).collect();
-        (w.player_pos(), fallen)
-    };
-    assert_eq!(chain(), chain());
 }

@@ -100,7 +100,7 @@ fn every_location_square_holds_its_level_or_names_its_entrance() {
 }
 
 #[test]
-fn every_square_of_the_map_is_a_surface_chunk_and_nothing_beyond() {
+fn nothing_is_beyond_the_map() {
     let content = builtin();
     let world = content.world_of("ascmearc").expect("the Ascmearc's world");
     let map = content.overworld_of("ascmearc").expect("its map");

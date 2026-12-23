@@ -5,85 +5,45 @@
 
 use crate::ability::Ability;
 use crate::action::AttackKind;
-use crate::character::CharacterSpec;
 use crate::combat::{Blow, Profile, Strike};
-use crate::content::{BASE_TURN, CreatureSpawn, MarkingRules, price};
+use crate::content::{BASE_TURN, MarkingRules, price};
 use crate::geom::Pos;
-use crate::skills::Trained;
-use crate::test_support::CONTENT as BUILTIN;
+use crate::test_support::{
+    Noticed, refuses, rig_training, run, scene, skill_marks, spawn_at, trained, wear,
+};
 use crate::world::*;
 
-/// A kitted human ranger in the showcase's lit, open hall (seed 7), their companion beside them,
-/// Survival at `survival`; holding Fēolaga when `bow`.
-fn ranger(survival: u16, bow: bool) -> World {
-    let spec: CharacterSpec = "human,ranger".parse().expect("a character");
-    let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "healthy".into()]);
-    let mut w = World::start_run(
-        BUILTIN.clone(),
-        "showcase",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
-    skill_at(&mut w, "survival", survival);
+/// Where the foe stands, in the player's sight.
+const THERE: Pos = Pos::new(4, 1);
+/// Another cell in sight.
+const BELOW: Pos = Pos::new(4, 2);
+/// A cell the player does not see.
+const SHUT_OFF: Pos = Pos::new(8, 1);
+
+/// A kitted human ranger in a hall, their companion beside them, Survival at `survival`; holding
+/// Fēolaga when `bow`.
+fn ranger(survival: u8, bow: bool) -> World {
+    let mut w = scene("##########\n#@.....#.#\n#......#.#\n##########")
+        .character("human,ranger")
+        .kit()
+        .world();
+    trained(&mut w, "survival", Some(survival));
     if bow {
-        let content = w.content().clone();
-        let me = w.player_mut();
-        me.edit(&content).inventory.push(
-            content.unique("feolaga").expect("Fēolaga").stack.clone(),
-            &content,
-        );
-        let item = me.inventory.len() - 1;
-        let slot = content.slot_id("missile_weapon").expect("slot");
-        let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.edit(&content).inventory.put_on(&taken, item, &content);
+        let (player, content) = (w.state.player, w.content().clone());
+        crate::test_support::outfit(&mut w, player, []);
+        let feolaga = content.unique("feolaga").expect("Fēolaga").stack.clone();
+        wear(&mut w, player, feolaga);
     }
     w
-}
-
-/// The player's skill `id` set to `value`, trained.
-fn skill_at(w: &mut World, id: &str, value: u16) {
-    let skill = w.content().skill_id(id).expect("a skill");
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
-    all.push((
-        skill,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
 }
 
 fn rules(w: &World) -> MarkingRules {
     w.content().mark().clone()
 }
 
-/// A kobold at `p` on the current level, with hit points to spare, seen.
+/// A kobold at `p`, with hit points to spare, noticed.
 fn kobold_at(w: &mut World, p: Pos) -> ActorId {
-    let spawn = CreatureSpawn {
-        creature: w.content().creature_id("kobold").expect("a kobold"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    let foe = crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
-    w.state.actors.get_mut(&foe).unwrap().hp = 100_000;
-    *w.perception = w.computed_perception();
-    foe
+    spawn_at(w, "kobold", p, 100_000, Noticed::ByPlayer)
 }
 
 fn marked(w: &World, id: ActorId) -> bool {
@@ -111,10 +71,10 @@ fn bonus(w: &World, attacker: ActorId, target: ActorId) -> (i32, i32) {
 #[test]
 fn marking_at_the_least_survival_gives_the_bonus_to_hit_and_damage() {
     let mut w = ranger(30, false);
-    let foe = kobold_at(&mut w, Pos::new(11, 15));
+    let foe = kobold_at(&mut w, THERE);
     let player = w.state.player;
     assert_eq!(bonus(&w, player, foe), (0, 0), "unmarked");
-    assert!(matches!(mark(&mut w, Pos::new(11, 15)), Spent::Turn(_)));
+    assert!(matches!(mark(&mut w, THERE), Spent::Turn(_)));
     let b = rules(&w).bonus_at(30);
     assert!(b > 0);
     assert_eq!(bonus(&w, player, foe), (b, b));
@@ -122,12 +82,13 @@ fn marking_at_the_least_survival_gives_the_bonus_to_hit_and_damage() {
 
 #[test]
 fn below_the_least_survival_it_is_not_offered() {
-    let content = BUILTIN.clone();
-    let from = content.mark().from;
-    let below = ranger(from - 1, false);
-    assert!(!Ability::Mark.had_by(below.state.player(), &content));
-    let at = ranger(from, false);
-    assert!(Ability::Mark.had_by(at.state.player(), &content));
+    let mut w = ranger(0, false);
+    let from = u8::try_from(rules(&w).from).expect("a skill's value");
+    for (survival, had) in [(from - 1, false), (from, true)] {
+        trained(&mut w, "survival", Some(survival));
+        let player = w.state.player();
+        assert_eq!(Ability::Mark.had_by(player, w.content()), had, "{survival}");
+    }
 }
 
 #[test]
@@ -135,11 +96,12 @@ fn an_allys_attack_gets_the_bonus_only_from_the_handle_animal_rung() {
     let mut w = ranger(30, false);
     let (_, from) = rules(&w).allies;
     let pet = w.companion().expect("a companion");
-    let foe = kobold_at(&mut w, Pos::new(11, 15));
-    mark(&mut w, Pos::new(11, 15));
-    skill_at(&mut w, "handle_animal", from - 1);
+    let foe = kobold_at(&mut w, THERE);
+    mark(&mut w, THERE);
+    let from = u8::try_from(from).expect("a skill's value");
+    trained(&mut w, "handle_animal", Some(from - 1));
     assert_eq!(bonus(&w, pet, foe), (0, 0));
-    skill_at(&mut w, "handle_animal", from);
+    trained(&mut w, "handle_animal", Some(from));
     let b = rules(&w).bonus_at(30);
     assert_eq!(bonus(&w, pet, foe), (b, b));
 }
@@ -148,10 +110,10 @@ fn an_allys_attack_gets_the_bonus_only_from_the_handle_animal_rung() {
 fn a_mark_past_the_count_ends_the_oldest() {
     let mut w = ranger(30, false);
     assert_eq!(w.marks_held(), 1);
-    let first = kobold_at(&mut w, Pos::new(11, 15));
-    let second = kobold_at(&mut w, Pos::new(11, 17));
-    mark(&mut w, Pos::new(11, 15));
-    mark(&mut w, Pos::new(11, 17));
+    let first = kobold_at(&mut w, THERE);
+    let second = kobold_at(&mut w, BELOW);
+    mark(&mut w, THERE);
+    mark(&mut w, BELOW);
     assert!(!marked(&w, first), "the oldest ended");
     assert!(marked(&w, second));
     assert_eq!(w.state.marks, [second]);
@@ -161,10 +123,10 @@ fn a_mark_past_the_count_ends_the_oldest() {
 fn the_cost_falls_with_survival() {
     let price_at = |survival| {
         let mut w = ranger(survival, false);
-        kobold_at(&mut w, Pos::new(11, 15));
-        let spent = mark(&mut w, Pos::new(11, 15));
+        kobold_at(&mut w, THERE);
+        let spent = mark(&mut w, THERE);
         let player = w.state.player;
-        let cost = rules(&w).cost_at(survival);
+        let cost = rules(&w).cost_at(survival.into());
         assert_eq!(
             spent,
             Spent::Turn(w.burdened(player, price(cost, BASE_TURN)))
@@ -182,7 +144,7 @@ fn the_cost_falls_with_survival() {
 fn feolagas_hit_marks_for_nothing() {
     // Below Mark's least Survival, Fēolaga's arrow marks all the same, taking no time.
     let mut w = ranger(0, true);
-    let foe = kobold_at(&mut w, Pos::new(11, 15));
+    let foe = kobold_at(&mut w, THERE);
     let (time, energy) = (w.state.time, w.state.player().energy);
     let hit = Blow {
         strike: Strike::Hit { critical: false },
@@ -210,8 +172,8 @@ fn feolaga_adds_its_extra_marks_to_the_count() {
 #[test]
 fn a_mark_shows_on_a_creature_the_player_sees() {
     let mut w = ranger(30, false);
-    let foe = kobold_at(&mut w, Pos::new(11, 15));
-    mark(&mut w, Pos::new(11, 15));
+    let foe = kobold_at(&mut w, THERE);
+    mark(&mut w, THERE);
     w.perceive(&mut Vec::new());
     let status = rules(&w).status;
     assert!(w.perception().effects_of(foe).any(|s| s == status));
@@ -220,8 +182,8 @@ fn a_mark_shows_on_a_creature_the_player_sees() {
 #[test]
 fn leaving_the_level_ends_every_mark() {
     let mut w = ranger(30, false);
-    let foe = kobold_at(&mut w, Pos::new(11, 15));
-    mark(&mut w, Pos::new(11, 15));
+    let foe = kobold_at(&mut w, THERE);
+    mark(&mut w, THERE);
     w.travel("depths:1", None).expect("down");
     assert!(!marked(&w, foe));
     assert!(w.state.marks.is_empty());
@@ -230,12 +192,8 @@ fn leaving_the_level_ends_every_mark() {
 #[test]
 fn feolagas_mark_on_an_unseen_creature_is_silent() {
     let mut w = ranger(0, true);
-    let unseen = (0..40)
-        .flat_map(|y| (0..80).map(move |x| Pos::new(x, y)))
-        .find(|&p| !w.perception.sees_actors_at(p))
-        .expect("a cell out of sight");
-    let foe = kobold_at(&mut w, unseen);
-    assert!(!w.perception.sees_actors_at(unseen));
+    let foe = kobold_at(&mut w, SHUT_OFF);
+    assert!(!w.perception.sees_actors_at(SHUT_OFF));
     let hit = Blow {
         strike: Strike::Hit { critical: false },
         damage: 1,
@@ -250,4 +208,38 @@ fn feolagas_mark_on_an_unseen_creature_is_silent() {
     );
     assert!(marked(&w, foe), "marked all the same");
     assert!(w.action.news.is_empty(), "{:?}", w.action.news);
+}
+
+#[test]
+fn mark_is_refused_untrained_and_at_no_foe_or_one_marked_already() {
+    let mut w = ranger(0, false);
+    let foe = kobold_at(&mut w, THERE);
+    let there = format!("mark:{},{}", THERE.x, THERE.y);
+    refuses(
+        &mut w,
+        &there,
+        "You do not know how to mark a foe for the hunt.",
+    );
+    trained(&mut w, "survival", Some(30));
+    refuses(&mut w, "mark:4,2", "You see no one there to mark.");
+    kobold_at(&mut w, SHUT_OFF);
+    refuses(&mut w, "mark:8,1", "You see no one there to mark.");
+    let peaceful = w.content().factions().id("peaceful");
+    let mut friend = w.clone();
+    let them = friend.state.actors.get_mut(&foe).expect("there");
+    them.rare_mut().faction_override = peaceful;
+    refuses(&mut friend, &there, "The kobold is no foe of yours.");
+    mark(&mut w, THERE);
+    refuses(&mut w, &there, "The kobold is marked already.");
+}
+
+#[test]
+fn the_mark_action_takes_time_and_trains_survival() {
+    let mut w = ranger(30, false);
+    let foe = kobold_at(&mut w, THERE);
+    let act = |w: &mut World| run(w, "mark:4,1");
+    rig_training(&mut w, |w| drop(act(w)), |d| d == 0);
+    assert!(act(&mut w)[0].took_turn);
+    assert!(marked(&w, foe));
+    assert!(skill_marks(&w, "survival") > Some(0));
 }

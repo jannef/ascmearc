@@ -1,21 +1,13 @@
 //! The dev `summon:` (`summon_dev.rs`): creatures placed beside the player or at a cell,
 //! hostile as the level would make them, no time, refusals, and replays.
 
-use crate::action::parse_actions;
 use crate::content::Stance;
 use crate::geom::Pos;
-use crate::replay::Replay;
-use crate::test_support::{last, run, world};
+use crate::test_support::{all_of, last, replays_and_saves, run, world};
 use crate::world::{ActorId, World, stance_between};
 
-/// The kobolds on the player's level, by id.
 fn kobolds(w: &World) -> Vec<ActorId> {
-    let kobold = w.content().creature_id("kobold").expect("kobold");
-    let here = &w.state().current_level;
-    (w.state().actors.values())
-        .filter(|a| a.creature == kobold && &a.level == here)
-        .map(|a| a.id)
-        .collect()
+    all_of(w, "kobold")
 }
 
 #[test]
@@ -73,16 +65,9 @@ fn summons_of_no_creature_or_off_the_level_are_refused() {
 }
 
 #[test]
-fn a_run_with_summons_replays_without_divergence() {
-    let mut w = world("arena");
-    let mut replay = Replay::new(&w);
-    let actions = "summon:kobold:2 wait*5 summon:kobold wait*5";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let replay = Replay::from_json(&replay.to_json()).expect("parses");
-    let (again, divergence) = replay.play(w.content().clone()).expect("plays");
-    assert!(divergence.is_none(), "{divergence:?}");
-    assert_eq!(again.state_hash(), w.state_hash());
+fn a_run_with_summons_replays_and_saves() {
+    replays_and_saves(
+        world("arena"),
+        "summon:kobold:2 wait*5 summon:kobold wait*5",
+    );
 }

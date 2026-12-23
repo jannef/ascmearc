@@ -112,18 +112,19 @@ impl super::table::Rules for MarkingRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/mark.toml";
+    use super::MarkingRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn a_ladder_that_starts_off_from_is_refused() {
-        let text = "skill = \"survival\"\nfrom = 30\nstatus = \"marked\"\n\
-                    bonus = [[20, 1]]\ncost = [[30, 1000]]\ncount = [[30, 1]]\n\
-                    allies = { skill = \"handle_animal\", from = 40 }\n";
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, text);
-        let err = Content::load(&files).expect_err("bonus starts at 20");
-        assert!(err.message.contains("`bonus`"), "{}", err.message);
+    fn a_ladder_that_starts_off_from_or_falls_is_refused() {
+        refused_rules::<MarkingRules>(&[
+            ("bonus = [[30, 1]", "bonus = [[20, 1]", "`bonus`: "),
+            ("cost = [[30, 1000]", "cost = [[60, 1000]", "`cost`: "),
+            (
+                "count = [[30, 1]",
+                "count = [[30, 0]",
+                "a `count` 1 or more",
+            ),
+        ]);
     }
 }

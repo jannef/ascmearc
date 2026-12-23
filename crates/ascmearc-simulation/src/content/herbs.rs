@@ -147,22 +147,12 @@ impl super::table::Rules for HerbRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
+    use super::HerbRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn every_herb_is_a_stackable_material() {
-        let content = crate::test_support::builtin();
-        let rules = content.herbs();
-        // Every herb is a known stackable material.
-        for herb in &rules.herbs {
-            assert!(content.object(herb.object).stackable);
-        }
-    }
-
-    #[test]
-    fn bad_files_are_refused_and_the_file_is_optional() {
-        let text = include_str!("../../../../assets/data/herbs.toml");
-        for (from, to, says) in [
+    fn bad_rules_are_refused() {
+        refused_rules::<HerbRules>(&[
             ("seconds = 300", "seconds = 0", "`seconds`"),
             (
                 "skill = \"herbalism\"",
@@ -207,13 +197,6 @@ mod tests {
                 "value_per_count = 0",
                 "`value_per_count`",
             ),
-        ] {
-            let bad = text.replace(from, to);
-            assert_ne!(bad, text, "{from}");
-            let mut files = ContentFiles::builtin();
-            files.insert("data/herbs.toml", &bad);
-            let error = Content::load(&files).expect_err(from).to_string();
-            assert!(error.contains(says), "{from}: {error}");
-        }
+        ]);
     }
 }

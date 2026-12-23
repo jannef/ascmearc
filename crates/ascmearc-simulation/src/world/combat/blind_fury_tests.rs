@@ -3,9 +3,9 @@
 //! stand as ever.
 
 use crate::combat::roll_natural;
-use crate::test_support::{Rolled, rig, rig_blow, run};
+use crate::test_support::{Rolled, act, rig, rig_blow, run};
 use crate::world::classes::class_active_tests::{suffers, world};
-use crate::world::skills::intimidate_tests::foe_at;
+use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::*;
 
 /// A berserker who holds Kinbane, alone on the level, raging if `raging`.
@@ -111,7 +111,7 @@ fn blind_fury_rushes_an_ally() {
     run(&mut w, "weapon:sword_and_board:100");
     let (ally, dir) = ally_beside(&mut w);
     let player = w.state.player;
-    let outcome = run(&mut w, &format!("use:shield_rush:{dir}")).remove(0);
+    let outcome = act(&mut w, &format!("use:shield_rush:{dir}"));
     assert!(outcome.took_turn, "not refused");
     assert!(struck(&outcome, ally, player));
 }
@@ -232,7 +232,7 @@ fn blind_fury_point_blank_shoots_an_ally_stepping_up() {
         .set_equipment(Default::default(), &content);
     super::weapon_ability_tests::give(&mut w, player, "short_bow");
     super::weapon_ability_tests::give(&mut w, player, "arrow");
-    super::weapon_ability_tests::values(&mut w, player, &[("bows", 50)]);
+    crate::test_support::weapon_values(&mut w, player, &[("bows", 50)]);
     let (ally, _) = ally_beside(&mut w);
     let (near, far) = two_off(&w);
     w.state.actors.get_mut(&ally).expect("the ally").pos = near;

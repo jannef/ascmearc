@@ -6,7 +6,7 @@ use crate::action::{AttackKind, Event};
 use crate::content::ActionKind;
 use crate::geom::{Dir, Pos};
 use crate::noise::{Heard, SoundKind, Volume};
-use crate::test_support::{known, noticed, run, said, scene};
+use crate::test_support::{attacks, first_of, known, noticed, run, said, scene};
 use crate::world::allies::ally::AllySource;
 use crate::world::creatures::ai::Route;
 use crate::world::*;
@@ -45,10 +45,7 @@ fn with_kobold(map: &str, at: Pos, player: Pos) -> (World, ActorId) {
         .map(|l| l.iter().collect::<String>() + "\n")
         .collect();
     let mut w = world_with(&map);
-    let kobold = (w.state.actors.values())
-        .find(|a| a.kind == ActorKind::Creature)
-        .map(|a| a.id)
-        .expect("the kobold");
+    let kobold = first_of(&w, "kobold");
     let me = w.state.player;
     w.state.actors.get_mut(&me).expect("the player").pos = player;
     known(&mut w, kobold);
@@ -61,11 +58,9 @@ fn look(w: &mut World) {
     *w.perception = w.computed_perception();
 }
 
-/// Actor `actor` suffers status `id` (afresh, if it already does).
+/// Actor `actor` suffers a degree of status `id` more.
 fn afflict(w: &mut World, actor: ActorId, id: &str) {
-    let status = w.content().status_id(id).expect("the status");
-    let mut events = Vec::new();
-    w.afflict(actor, status, 1, None, &mut events);
+    crate::test_support::afflict(w, actor, id, 1);
 }
 
 fn mind(w: &World, id: ActorId) -> Mind {
@@ -77,12 +72,6 @@ fn act(w: &mut World, id: ActorId) -> (i64, Vec<Event>) {
     let mut events = Vec::new();
     let price = w.creature_turn(id, &mut events);
     (price, events)
-}
-
-fn attacked(events: &[Event], by: ActorId, on: ActorId) -> bool {
-    events.iter().any(|e| {
-        matches!(e, Event::Attacked { attacker, target, .. } if *attacker == by && *target == on)
-    })
 }
 
 /// What a blow of creature `id`'s costs it.
@@ -163,7 +152,7 @@ fn the_invisible_player_on_the_guessed_square_is_struck_at() {
     look(&mut w);
     w.state.actors.get_mut(&kobold).expect("it").mind.noise = Some(Pos::new(6, 2));
     let (_, events) = act(&mut w, kobold);
-    assert!(attacked(&events, kobold, player), "{events:?}");
+    assert!(!attacks(&events, kobold, player).is_empty(), "{events:?}");
     assert_eq!(
         mind(&w, kobold).noise,
         Some(Pos::new(6, 2)),
@@ -199,7 +188,7 @@ fn a_creature_bumps_into_the_invisible_player_in_its_way_then_swings_at_them() {
         "it does not move"
     );
     assert_eq!(w.state.actors[&player].pos, Pos::new(4, 1));
-    assert!(!attacked(&events, kobold, player));
+    assert!(attacks(&events, kobold, player).is_empty());
     assert!(noticed_by(&w, kobold, player), "it notices the player");
     assert!(noticed_by(&w, player, kobold), "the player notices it");
     assert_eq!(
@@ -214,7 +203,7 @@ fn a_creature_bumps_into_the_invisible_player_in_its_way_then_swings_at_them() {
     );
     // Its next action, beside the cell, is a swing at it.
     let (_, events) = act(&mut w, kobold);
-    assert!(attacked(&events, kobold, player), "{events:?}");
+    assert!(!attacks(&events, kobold, player).is_empty(), "{events:?}");
 }
 
 #[test]
@@ -355,5 +344,5 @@ fn drinking_the_potion_beside_it_and_staying_it_swings_where_it_last_saw_you() {
     afflict(&mut w, player, "invisible");
     look(&mut w);
     let (_, events) = act(&mut w, kobold);
-    assert!(attacked(&events, kobold, player), "{events:?}");
+    assert!(!attacks(&events, kobold, player).is_empty(), "{events:?}");
 }

@@ -154,10 +154,9 @@ impl World {
         };
         let bonus = self.state.player().skill_effect(&content, Effect::Forage);
         let mut rng = draw!(self, "forage/food/player");
-        match find(i32::from(ground.chance) + bonus, &ground.finds, &mut rng) {
-            Some(object) => {
-                let count = ground.count.roll(&mut rng).max(1);
-                self.take_find(object, count.unsigned_abs(), msg::skills::FORAGED);
+        match food(ground, bonus, &mut rng) {
+            Some((object, count)) => {
+                self.take_find(object, count, msg::skills::FORAGED);
                 self.forage_herbs(ground);
             }
             None => self.say(msg::skills::NOTHING_TO_EAT),
@@ -194,8 +193,15 @@ impl World {
     }
 }
 
+/// The food a forage of `ground` finds, and how many: one of its finds, by its chance and
+/// `bonus`.
+pub(super) fn food(ground: &ForageGround, bonus: i32, rng: &mut Rng) -> Option<(ObjectId, u32)> {
+    let food = find(i32::from(ground.chance) + bonus, &ground.finds, rng)?;
+    Some((food, ground.count.roll(rng).max(1).unsigned_abs()))
+}
+
 /// One of `finds` by its weight, `chance` percent of the time.
-fn find(chance: i32, finds: &[(ObjectId, u32)], rng: &mut Rng) -> Option<ObjectId> {
+pub(super) fn find(chance: i32, finds: &[(ObjectId, u32)], rng: &mut Rng) -> Option<ObjectId> {
     let found = rng.chance(chance.clamp(0, 100).unsigned_abs());
     found.then(|| pick_weighted(rng, finds).copied()).flatten()
 }

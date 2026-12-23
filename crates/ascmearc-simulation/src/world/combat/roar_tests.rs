@@ -5,7 +5,7 @@
 use crate::action::AttackKind;
 use crate::content::Trigger;
 use crate::noise::SoundKind;
-use crate::test_support::{draws, scene, texts};
+use crate::test_support::{Rolled, actor_at, draws, rig_blow, scene, texts};
 use crate::world::combat::blow::Made;
 use crate::world::combat::powers::{Moments, Situation};
 use crate::world::test_actors::made;
@@ -31,22 +31,10 @@ fn world() -> World {
     let you = "vision = \"normal\"\nstats = { strength = 40, dexterity = 30, toughness = 12 }";
     let mut w = hall.start(you).seed(3).world();
     crate::test_support::noticed(&mut w);
-    let content = w.content().clone();
-    let stack = content.unique(AXE).expect(AXE).stack.clone();
-    let me = w.player_mut();
-    me.edit(&content).inventory.push(stack, &content);
-    let item = me.inventory.len() - 1;
-    let slot = content.slot_id("main_hand").expect("slot");
-    let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.edit(&content).inventory.put_on(&taken, item, &content);
+    let stack = w.content().unique(AXE).expect(AXE).stack.clone();
+    let player = w.state.player;
+    crate::test_support::wear(&mut w, player, stack);
     w
-}
-
-fn at(w: &World, x: i32, y: i32) -> ActorId {
-    (w.state.actors.values())
-        .find(|a| a.pos == Pos::new(x, y))
-        .map(|a| a.id)
-        .expect("someone there")
 }
 
 fn frightened(w: &World, id: ActorId) -> bool {
@@ -70,15 +58,15 @@ fn kill(w: &mut World, made: Made) {
 #[test]
 fn a_kill_with_it_roars_and_frightens_the_foes_who_see_it() {
     let mut w = world();
-    let (kobold, rat, skeleton, far) = (at(&w, 2, 1), at(&w, 4, 1), at(&w, 3, 2), at(&w, 13, 2));
-    w.state.actors.get_mut(&kobold).expect("kobold").hp = 1;
-    // The blow at the kobold of 1 hit point lands (a 24).
-    let label = format!(
-        "fight/strike/{}/{}",
-        w.state.actors.key(w.state.player),
-        w.state.actors.key(kobold)
+    let (kobold, rat, skeleton, far) = (
+        actor_at(&w, 2, 1),
+        actor_at(&w, 4, 1),
+        actor_at(&w, 3, 2),
+        actor_at(&w, 13, 2),
     );
-    crate::test_support::rig(&mut w, &label, |r| crate::combat::roll_natural(r) == 24);
+    w.state.actors.get_mut(&kobold).expect("kobold").hp = 1;
+    let player = w.state.player;
+    rig_blow(&mut w, (player, kobold), Rolled::Hit);
     w.apply(&Action::Move(Dir::E));
     assert!(!w.state.actors.contains_key(&kobold), "the kobold is dead");
     let said = texts(&w);
@@ -101,11 +89,11 @@ fn a_kill_with_it_roars_and_frightens_the_foes_who_see_it() {
 fn a_foe_that_quailed_is_not_checked_again_this_fight() {
     let mut w = world();
     let player = w.state.player;
-    let (kobold, rat) = (at(&w, 2, 1), at(&w, 4, 1));
+    let (kobold, rat) = (actor_at(&w, 2, 1), actor_at(&w, 4, 1));
     // Only the rat stands within reach.
     w.state.actors.remove(&kobold);
     w.state.actors.retain(|_, a| a.pos.x < 10 || a.id == player);
-    let skeleton = at(&w, 3, 2);
+    let skeleton = actor_at(&w, 3, 2);
     w.state.actors.remove(&skeleton);
     // Beside the player, where a kobold's duller ears hear the roar.
     w.state.actors.get_mut(&rat).expect("rat").pos = Pos::new(2, 1);
@@ -130,7 +118,7 @@ fn a_kick_or_another_weapon_never_roars() {
     let mut w = world();
     let content = w.content.clone();
     let player = w.state.player;
-    let rat = at(&w, 4, 1);
+    let rat = actor_at(&w, 4, 1);
     let before = draws(&w);
     let kick = Made {
         hand: None,
@@ -148,6 +136,6 @@ fn a_kick_or_another_weapon_never_roars() {
         .change(item, &content, |s| *s = crate::object::Stack::new(axe, 1));
     let struck = made(&w, player, AttackKind::Melee);
     kill(&mut w, struck);
-    assert!(!frightened(&w, at(&w, 4, 1)));
+    assert!(!frightened(&w, actor_at(&w, 4, 1)));
     assert!(!texts(&w).iter().any(|t| t.contains("shout")));
 }

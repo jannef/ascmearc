@@ -457,7 +457,7 @@ fn jack_of_all_trades_adds_nothing_to_the_skills_it_takes_up() {
     let me = b.state.player();
     assert_eq!(
         me.skill_effect(&content, effect),
-        me.skills.effect(&content, effect)
+        me.skills.effect_above(&content, effect, &[], 0)
     );
     assert_eq!(me.talent_mods(&content).growth.trained_skills, 0);
 }

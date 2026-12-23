@@ -7,7 +7,8 @@ use crate::combat::{Blow, Category, Strike};
 use crate::content::Power;
 use crate::object::Stack;
 use crate::test_support::{
-    CONTENT, Noticed, Rolled, beside, blow_label, last_text, rig_each, run, scene,
+    CONTENT, Noticed, Rolled, beside, blow_label, last_text, outfit, rig, rig_blow, rig_each, run,
+    said, scene,
 };
 use crate::world::*;
 
@@ -39,37 +40,27 @@ name = "bite"
 verb = "bites"
 "##;
 
-fn world(seed: u64) -> World {
+fn world() -> World {
     let hall = scene(HALL)
         .legend('a', "creature = \"adder\"")
         .start("hp = 300");
-    let mut w = (hall.file("data/creatures/adder.toml", ADDER).seed(1)).world();
-    w.reseed(seed);
-    w
+    hall.file("data/creatures/adder.toml", ADDER).world()
 }
 
 fn unique(id: &str) -> Stack {
     CONTENT.unique(id).expect(id).stack.clone()
 }
 
-/// The player wears `stack` on their feet, and carries nothing else.
+/// The player wears `stack`, and carries nothing else.
 fn wear(w: &mut World, stack: Stack) {
-    let content = w.content.clone();
-    let feet = CONTENT.slot_id("feet").expect("the feet");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![stack], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(&[feet], 0, &content);
+    let player = w.state.player;
+    outfit(w, player, [stack]);
 }
 
 /// The adder, moved beside the player (east of them).
 fn adder_beside(w: &mut World) -> ActorId {
     let player = w.state.player;
-    let at = w.player_pos().step(crate::geom::Dir::E);
+    let at = w.player_pos().step(Dir::E);
     let id = (w.state.actors.values())
         .find(|a| a.id != player)
         .map(|a| a.id)
@@ -138,7 +129,7 @@ fn a_miss_gathers_dodge_without_a_cap_and_a_hit_empties_it() {
 
 #[test]
 fn a_step_builds_momentum_and_a_wait_empties_it() {
-    let mut w = world(1);
+    let mut w = world();
     wear(&mut w, unique("leohtfot"));
     run(&mut w, "move:E*2");
     assert_eq!(gathered(&w), Some(Gathered::Momentum(2)));
@@ -147,34 +138,33 @@ fn a_step_builds_momentum_and_a_wait_empties_it() {
 }
 
 #[test]
-fn a_bare_handed_hit_adds_a_d6_a_point_and_full_tilt_drives_the_foe_back() {
-    let mut w = world(1);
+fn a_bare_handed_hit_adds_a_die_a_point_and_full_tilt_drives_the_foe_back() {
+    let mut w = world();
     wear(&mut w, unique("leohtfot"));
     let foe = adder_beside(&mut w);
     let player = w.state.player;
-    // Two points: two dice, no tilt.
-    w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(2));
-    let blow = w.momentum_blow((player, foe), (AttackKind::Melee, None), hit(5));
-    assert!((7..=17).contains(&blow.damage), "{}", blow.damage);
-    assert_eq!(gathered(&w), None, "spent");
-    assert!(!w.full_tilt(player));
-    // Three: three dice, the flurry free, and the foe driven a cell back once the attack ends.
-    w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(3));
-    let blow = w.momentum_blow((player, foe), (AttackKind::Melee, None), hit(5));
-    assert!((8..=23).contains(&blow.damage), "{}", blow.damage);
-    assert!(w.full_tilt(player));
+    let dice = format!("unique/momentum/player/{}", w.state.actors.key(foe));
     let at = w.state.actors[&foe].pos;
+    // Every die its most, 6; at the third point the flurry is free, and the foe driven a cell
+    // back once the attack ends.
+    for (points, tilt) in [(2, false), (3, true)] {
+        w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(points));
+        rig(&mut w, &dice, |r| (0..points).all(|_| r.range(1, 6) == 6));
+        let blow = w.momentum_blow((player, foe), (AttackKind::Melee, None), hit(5));
+        assert_eq!(blow.damage, 5 + 6 * i32::from(points));
+        assert_eq!(gathered(&w), None, "spent");
+        assert_eq!(w.full_tilt(player), tilt, "{points}");
+    }
     w.perceive(&mut Vec::new());
     w.tilt_knock(&mut Vec::new());
-    assert_eq!(w.state.actors[&foe].pos, at.step(crate::geom::Dir::E));
+    assert_eq!(w.state.actors[&foe].pos, at.step(Dir::E));
     assert!(last_text(&w).contains("driven back"), "{}", last_text(&w));
     assert!(!w.full_tilt(player), "once");
 }
 
 #[test]
 fn an_armed_blow_a_shot_or_a_miss_adds_nothing() {
-    let mut w = world(1);
-    let content = w.content.clone();
+    let mut w = world();
     wear(&mut w, unique("leohtfot"));
     let foe = adder_beside(&mut w);
     let player = w.state.player;
@@ -194,55 +184,34 @@ fn an_armed_blow_a_shot_or_a_miss_adds_nothing() {
     assert_eq!(gathered(&w), Some(Gathered::Momentum(3)));
     // A wielded dagger: nothing either.
     let dagger = Stack::one(CONTENT.object_id("dagger").expect("a dagger"));
-    let hand = CONTENT.slot_id("main_hand").expect("the main hand");
-    let me = w.player_mut();
-    me.edit(&content).inventory.push(dagger, &content);
-    me.edit(&content).inventory.put_on(&[hand], 1, &content);
+    crate::test_support::wear(&mut w, player, dagger);
     let armed = w.momentum_blow((player, foe), (AttackKind::Melee, None), hit(5));
     assert_eq!(armed.damage, 5);
 }
 
 #[test]
 fn a_bump_after_steps_spends_it_in_play() {
-    let mut w = world(3);
+    let mut w = world();
     wear(&mut w, unique("leohtfot"));
     run(&mut w, "move:E*3");
     assert_eq!(gathered(&w), Some(Gathered::Momentum(3)));
-    adder_beside(&mut w);
-    let outcomes = run(&mut w, "move:E");
-    assert_eq!(gathered(&w), None, "an attack empties it");
-    let hit = (outcomes.iter().flat_map(|o| &o.events)).any(|e| {
-        matches!(e, crate::action::Event::Attacked { attacker, strike: Some(Strike::Hit { .. }), .. }
-            if *attacker == w.state.player)
-    });
-    // Driven back (it steps up again on its own turn).
-    let driven = (w.messages().iter()).any(|m| m.text.contains("driven back"));
-    assert_eq!(
-        driven, hit,
-        "a hit at full tilt drives it back, a miss does not"
-    );
-    assert!(hit, "seed 3 hits");
+    let (player, foe) = (w.state.player, adder_beside(&mut w));
+    // A hit at full tilt drives it back (it steps up again on its own turn), a miss does not.
+    for (rolled, back) in [(Rolled::Hit, true), (Rolled::Miss, false)] {
+        let mut w = w.clone();
+        rig_blow(&mut w, (player, foe), rolled);
+        run(&mut w, "move:E");
+        assert_eq!(gathered(&w), None, "an attack empties it");
+        let driven = said(&w).iter().any(|m| m.contains("driven back"));
+        assert_eq!(driven, back, "{rolled:?}");
+    }
 }
 
 #[test]
 fn full_tilt_pays_for_the_flurry() {
     use crate::world::classes::class_active_tests::world as class_world;
     let mut w = class_world("ascetic");
-    let content = w.content.clone();
-    w.edit_player()
-        .inventory
-        .set_equipment(Default::default(), &content);
-    let feet = CONTENT.slot_id("feet").expect("the feet");
-    let boots = w
-        .content()
-        .unique("leohtfot")
-        .expect("Lēohtfōt")
-        .stack
-        .clone();
-    let me = w.player_mut();
-    me.edit(&content).inventory.push(boots, &content);
-    let at = me.inventory.len() - 1;
-    me.edit(&content).inventory.put_on(&[feet], at, &content);
+    wear(&mut w, unique("leohtfot"));
     let stamina = w.content().resource_id("stamina").expect("stamina");
     w.player_mut().rare_mut().resources.set(stamina, 5);
     let kobold = beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
@@ -267,7 +236,7 @@ fn full_tilt_pays_for_the_flurry() {
 
 #[test]
 fn every_miss_gathered_is_a_point_of_dodge() {
-    let mut w = world(1);
+    let mut w = world();
     wear(&mut w, unique("faegerfot"));
     let player = w.state.player;
     let dodge = |w: &World| w.target_of(player).defence.bonus(Category::Dodge);
@@ -291,7 +260,7 @@ fn every_miss_gathered_is_a_point_of_dodge() {
 
 #[test]
 fn a_sneak_attack_that_lands_loses_the_gathering() {
-    let mut w = world(1);
+    let mut w = world();
     wear(&mut w, unique("faegerfot"));
     let player = w.state.player;
     let adder = adder_beside(&mut w);
@@ -332,7 +301,7 @@ fn negated_hit(w: &mut World, attacker: ActorId, target: ActorId) {
 
 #[test]
 fn a_negated_sneak_attack_adds_to_the_gathering() {
-    let mut w = world(1);
+    let mut w = world();
     wear(&mut w, unique("faegerfot"));
     let (player, adder) = (w.state.player, adder_beside(&mut w));
     let stunned = CONTENT.status_id("stunned").expect("stunned");
@@ -344,7 +313,7 @@ fn a_negated_sneak_attack_adds_to_the_gathering() {
 
 #[test]
 fn a_negated_blow_at_full_tilt_drives_no_one_back() {
-    let mut w = world(1);
+    let mut w = world();
     wear(&mut w, unique("leohtfot"));
     let (player, adder) = (w.state.player, adder_beside(&mut w));
     w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(3));
@@ -359,12 +328,8 @@ fn a_negated_blow_at_full_tilt_drives_no_one_back() {
 /// fumble, a miss; 24: a hit): how many points of Dodge are gathered after it.
 fn bitten(w: &mut World, natural: i32) -> u16 {
     let (foe, player) = (adder_beside(w), w.state.player);
-    let label = format!(
-        "fight/strike/{}/{}",
-        w.state.actors.key(foe),
-        w.state.actors.key(player)
-    );
-    crate::test_support::rig(w, &label, |r| crate::combat::roll_natural(r) == natural);
+    let label = blow_label(w, foe, player);
+    rig(w, &label, |r| crate::combat::roll_natural(r) == natural);
     let profile = w.state.actors[&foe].melee(w.content());
     let blow =
         (w.attack_with(foe, player, AttackKind::Melee, profile, &mut Vec::new())).expect("a blow");
@@ -377,7 +342,7 @@ fn bitten(w: &mut World, natural: i32) -> u16 {
 
 #[test]
 fn a_bite_that_misses_gathers_a_point_of_dodge() {
-    let mut w = world(5);
+    let mut w = world();
     wear(&mut w, unique("faegerfot"));
     assert_eq!(bitten(&mut w, 2), 1);
     assert_eq!(bitten(&mut w, 2), 2);
@@ -385,7 +350,7 @@ fn a_bite_that_misses_gathers_a_point_of_dodge() {
 
 #[test]
 fn a_bite_that_lands_resets_what_was_gathered() {
-    let mut w = world(5);
+    let mut w = world();
     wear(&mut w, unique("faegerfot"));
     bitten(&mut w, 2);
     assert_eq!(bitten(&mut w, 24), 0);

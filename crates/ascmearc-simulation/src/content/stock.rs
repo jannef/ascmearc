@@ -284,41 +284,41 @@ struct GroupSpec {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-    use crate::test_support::builtin as content;
+    use super::Stock;
+    use crate::content::table::tests::{read_rules, refused_rules};
+    use crate::test_support::builtin;
 
-    const TEXT: &str = include_str!("../../../../assets/data/stock.toml");
+    /// Hides in units of 8, but that fur is a pelt and flint, a stone, is woodcraft's.
+    const TEXT: &str = "gems = { skill = \"jewelcraft\", stat = \"dexterity\", verb = \"Cut\" }\n\
+        [[group]]\ngroup = \"hide\"\nname = \"hide\"\nplural = \"hides\"\nunit = 8\n\
+        skill = \"woodcraft\"\nstat = \"dexterity\"\nverb = \"Make\"\n\
+        [[group]]\ngroup = \"stone\"\nname = \"block\"\nplural = \"blocks\"\nof = true\n\
+        [[material]]\nmaterial = \"fur\"\nname = \"pelt\"\nplural = \"pelts\"\n\
+        [[material]]\nmaterial = \"flint\"\nskill = \"woodcraft\"\n";
 
     #[test]
-    fn the_groups_name_their_professions() {
-        let content = content();
-        let stock = content.stock();
-        let of = |id: &str| {
-            let m = content.material_id(id).expect(id);
-            stock.profession_of(&content, m)
-        };
-        // A gem is the gems' profession's.
-        let ruby = content.material_id("ruby").expect("ruby");
-        assert!(content.material(ruby).gem.is_some());
-        let gems = stock.gems.as_ref().expect("the gems' profession");
-        assert!(of("ruby").is_some_and(|p| std::ptr::eq(p, gems)));
-        // Paper has no group.
-        assert!(of("paper").is_none());
+    fn a_material_has_its_groups_profession_unit_and_form_or_its_own() {
+        let content = builtin();
+        let stock = read_rules::<Stock>(TEXT).expect("valid");
+        for (material, verb, unit, form) in [
+            ("leather", Some("Make"), 8, Some(("hide", "hides", false))),
+            ("fur", Some("Make"), 8, Some(("pelt", "pelts", false))),
+            ("stone", None, 1, Some(("block", "blocks", true))),
+            ("flint", Some("Make"), 1, Some(("block", "blocks", true))),
+            ("ruby", Some("Cut"), 1, None),
+            ("paper", None, 1, None),
+        ] {
+            let m = content.material_id(material).expect(material);
+            let profession = stock.profession_of(&content, m);
+            assert_eq!(profession.map(|p| p.verb.as_str()), verb, "{material}");
+            assert_eq!(stock.unit_of(&content, m), unit, "{material}");
+            assert_eq!(stock.form_of(&content, m), form, "{material}");
+        }
     }
 
     #[test]
-    fn units_and_form_words() {
-        let content = content();
-        let stock = content.stock();
-        let m = |id: &str| content.material_id(id).expect(id);
-        // A material of no group: a unit of 1, and no form of its own.
-        assert_eq!(stock.unit_of(&content, m("paper")), 1);
-        assert_eq!(stock.form_of(&content, m("paper")), None);
-    }
-
-    #[test]
-    fn bad_files_are_refused() {
-        for (from, to, says) in [
+    fn bad_rules_are_refused() {
+        refused_rules::<Stock>(&[
             (
                 "skill = \"metalcraft\"",
                 "skill = \"smithing\"",
@@ -363,41 +363,11 @@ mod tests {
                 "names neither",
             ),
             ("plural = \"pelts\"", "#", "go together"),
-        ] {
-            let bad = TEXT.replacen(from, to, 1);
-            assert_ne!(bad, TEXT, "{from}");
-            let mut files = ContentFiles::builtin();
-            files.insert("data/stock.toml", &bad);
-            let error = Content::load(&files).expect_err(from).to_string();
-            assert!(error.contains(says), "{from}: {error}");
-        }
-    }
-
-    #[test]
-    fn the_gems_have_a_profession_of_their_own() {
-        let line = "gems = { skill = \"jewelcraft\", stat = \"dexterity\", verb = \"Cut\" }";
-        assert!(TEXT.contains(line));
-        let gems = |stat: &str| {
-            let to =
-                format!("gems = {{ skill = \"metalcraft\", stat = \"{stat}\", verb = \"Cut\" }}");
-            TEXT.replace(line, &to)
-        };
-        let text = gems("strength");
-        let mut files = ContentFiles::builtin();
-        files.insert("data/stock.toml", &text);
-        let content = Content::load(&files).expect("content");
-        let ruby = content.material_id("ruby").expect("ruby");
-        let p = content
-            .stock()
-            .profession_of(&content, ruby)
-            .expect("a profession");
-        assert_eq!(
-            (content.skill(p.skill).id.as_str(), p.verb.as_str()),
-            ("metalcraft", "Cut")
-        );
-        let text = gems("dexterity");
-        files.insert("data/stock.toml", &text);
-        let error = Content::load(&files).expect_err("two stats").to_string();
-        assert!(error.contains("two stats"), "{error}");
+            (
+                "gems = { skill = \"jewelcraft\", stat = \"dexterity\"",
+                "gems = { skill = \"metalcraft\", stat = \"dexterity\"",
+                "two stats",
+            ),
+        ]);
     }
 }

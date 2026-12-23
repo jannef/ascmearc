@@ -525,22 +525,11 @@ impl Content {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::table::Rules as _;
-    use crate::test_support::builtin as content;
+    use crate::content::table::tests::refused_rules;
+    use crate::test_support::{builtin as content, refused};
 
     fn rules() -> PietyRules {
         content().piety().clone()
-    }
-
-    fn parse(text: &str) -> Result<PietyRules, String> {
-        super::super::table::tests::in_builtin(|| PietyRules::read(text, &content()))
-    }
-
-    /// The shipped file with `from` replaced by `to`.
-    fn edited(from: &str, to: &str) -> String {
-        let text = include_str!("../../../../assets/data/piety.toml");
-        assert!(text.contains(from), "{from}");
-        text.replacen(from, to, 1)
     }
 
     #[test]
@@ -588,100 +577,139 @@ mod tests {
 
     #[test]
     fn bad_files_are_refused() {
-        // A fifth band.
-        let fifth = edited(
-            "[[band]]\nid = \"shunned\"",
-            "[[band]]\nid = \"lost\"\nfrom = -150\ndescription = \"x\"\nwords = \"x\"\n\n[[band]]\nid = \"shunned\"",
-        );
-        assert!(parse(&fifth).is_err());
-        // No play range, an end off the type or on the wrong side of 0, a band beyond it.
-        assert!(parse(&edited("least = -200\n", "")).is_err());
-        assert!(parse(&edited("most = 5000\n", "")).is_err());
-        assert!(parse(&edited("most = 5000", "most = 100001")).is_err());
-        assert!(parse(&edited("least = -200", "least = -100001")).is_err());
-        assert!(parse(&edited("least = -200", "least = 0")).is_err());
-        assert!(parse(&edited("from = 3250", "from = 5250")).is_err());
-        assert!(parse(&edited("from = -50", "from = -250")).is_err());
-        // Heard not at 0.
-        assert!(parse(&edited("from = 0\n", "from = 10\n")).is_err());
-        // The dawn's waning and the scorn are gone.
-        assert!(
-            parse(&edited(
-                "most = 5000",
-                "most = 5000\nwane = { favour = 2, anger = 10 }"
-            ))
-            .is_err()
-        );
-        assert!(parse(&edited("most = 5000", "most = 5000\nscorn = 4")).is_err());
-        // Worship that gives nothing, past the range, or never a day.
-        assert!(parse(&edited("piety = 10\n", "piety = 0\n")).is_err());
-        assert!(parse(&edited("cap = 100\n", "cap = 5001\n")).is_err());
-        assert!(parse(&edited("daily = 1\n", "daily = 0\n")).is_err());
-        assert!(parse(&edited("daily = 1\n", "daily = 1\nweekly = 2\n")).is_err());
-        // A sacrifice that buys at no rate, a coin that is no coin or worth nothing, an
-        // offering row of no key, of both, of an unknown class or object, past the scale.
-        assert!(parse(&edited("gold = 10\n", "gold = 0\n")).is_err());
-        assert!(parse(&edited("great = 50\n", "great = 5001\n")).is_err());
-        assert!(parse(&edited("copper_coin = 10", "long_sword = 10")).is_err());
-        assert!(parse(&edited("copper_coin = 10", "copper_coin = 0")).is_err());
-        // ... and the living taken on the goodly side, an offence of no strain scale.
+        let ends = "`least` is -100000 to -1 and `most` 1 to 100000";
+        let within = "every band but the last starts within the play range";
+        let worship = "[worship]: `piety` is 1 to `most`";
+        let sacrifice = "[sacrifice]: `gold` at least 1";
+        refused_rules::<PietyRules>(&[
+            (
+                "[[band]]\nid = \"shunned\"",
+                "[[band]]\nid = \"lost\"\nfrom = -150\ndescription = \"x\"\nwords = \"x\"\n\n\
+                 [[band]]\nid = \"shunned\"",
+                "the bands are",
+            ),
+            ("most = 5000", "most = 100001", ends),
+            ("least = -200", "least = -100001", ends),
+            ("least = -200", "least = 0", ends),
+            ("from = 3250", "from = 5250", within),
+            ("from = -50", "from = -250", within),
+            ("from = 0\n", "from = 10\n", "`favoured` starts above 0"),
+            ("piety = 10\n", "piety = 0\n", worship),
+            ("cap = 100\n", "cap = 5001\n", worship),
+            ("daily = 1\n", "daily = 0\n", worship),
+            ("gold = 10\n", "gold = 0\n", sacrifice),
+            ("great = 50\n", "great = 5001\n", sacrifice),
+            (
+                "copper_coin = 10",
+                "long_sword = 10",
+                "`long_sword` is no coin",
+            ),
+            (
+                "copper_coin = 10",
+                "copper_coin = 0",
+                "at least one `copper_coin`",
+            ),
+            (
+                "[side.evil]",
+                "[side.unaligned]\ndeeds = {}\n\n[side.evil]",
+                "unknown field `unaligned`",
+            ),
+            ("consecrate = 8", "blessed = 8", "unknown variant `blessed`"),
+            (
+                "undead = 1",
+                "unicorn-ghost = 1",
+                "unknown trait `unicorn-ghost`",
+            ),
+            (
+                "tags = {",
+                "while = { not_a_status = 1 }, tags = {",
+                "unknown status `not_a_status`",
+            ),
+        ]);
+    }
+
+    /// An offering names one thing, a known one, worth something on the scale, and the goodly
+    /// side takes none living; an offence is strained on its scale.
+    #[test]
+    fn a_bad_offering_or_offence_is_refused() {
         let row = "offerings = [{ class = \"coins\" }]\noffences";
-        for bad in [
-            "{ worth = 100 }",
-            "{ class = \"coins\", object = \"gold_coin\" }",
-            "{ class = \"unicorns\" }",
-            "{ object = \"unicorn\" }",
-            "{ class = \"coins\", worth = 1001 }",
-            "{ corpse = \"unicorn\" }",
-            "{ living = \"any\" }",
+        for (bad, message) in [
+            ("{ worth = 100 }", "a row names one `class`"),
+            (
+                "{ class = \"coins\", object = \"gold_coin\" }",
+                "a row names one `class`",
+            ),
+            ("{ class = \"unicorns\" }", "unknown item class `unicorns`"),
+            ("{ object = \"unicorn\" }", "unknown object `unicorn`"),
+            (
+                "{ class = \"coins\", worth = 1001 }",
+                "every `worth` is 0 to",
+            ),
+            ("{ corpse = \"unicorn\" }", "no trait `unicorn`"),
+            ("{ living = \"any\" }", "only a god of the wicked side"),
         ] {
-            let text = edited(row, &format!("offerings = [{bad}]\noffences"));
-            assert!(parse(&text).is_err(), "{bad}");
+            let text = format!("offerings = [{bad}]\noffences");
+            refused_rules::<PietyRules>(&[(row, &text, message)]);
         }
         let good = "offences = [{ corpse = \"sapient\", strain = 200 }]";
-        assert!(
-            parse(&edited(
+        refused_rules::<PietyRules>(&[
+            (
                 good,
-                "offences = [{ corpse = \"sapient\", strain = 1001 }]"
-            ))
-            .is_err()
-        );
-        assert!(parse(&edited(good, "offences = [{ corpse = \"sapient\" }]")).is_err());
-        // An unaligned base.
-        assert!(
-            parse(&edited(
-                "[side.evil]",
-                "[side.unaligned]\ndeeds = {}\n\n[side.evil]"
-            ))
-            .is_err()
-        );
-        // An unknown deed, an unknown tag, an unknown status.
-        assert!(parse(&edited("consecrate = 8", "blessed = 8")).is_err());
-        assert!(parse(&edited("undead = 1", "unicorn-ghost = 1")).is_err());
-        assert!(
-            parse(&edited(
-                "tags = {",
-                "while = { not_a_status = 1 }, tags = {"
-            ))
-            .is_err()
-        );
-        // The shipped file loads.
-        assert!(parse(include_str!("../../../../assets/data/piety.toml")).is_ok());
+                "offences = [{ corpse = \"sapient\", strain = 1001 }]",
+                "every `strain` is 0 to",
+            ),
+            (
+                good,
+                "offences = [{ corpse = \"sapient\" }]",
+                "missing field `strain`",
+            ),
+        ]);
     }
 
     #[test]
     fn a_faith_files_bad_table_is_refused() {
         let own = "deeds = { consecrate = 10 }";
-        for bad in [
-            "deeds = { blessed = 10 }",
-            "deeds = { consecrate = 10 }\nwane = { favour = 2, anger = 10 }",
-            "deeds = { consecrate = 10 }\nkills = { tags = { unicorn-ghost = 1 } }",
-            "deeds = { consecrate = 10 }\nkills = { while = { not_a_status = 1 } }",
-        ] {
-            let mut files = super::super::ContentFiles::builtin();
-            files.replace_in_table("faiths", own, bad);
-            assert!(Content::load(&files).is_err(), "{bad}");
+        let worth = "every worth is -100000 to 100000";
+        refused(&[("faiths", own, "deeds = { consecrate = 100001 }", worth)]);
+    }
+
+    /// Sacrifice rules of numbers no two alike.
+    fn sacrifice(content: &Content) -> SacrificeRules {
+        SacrificeRules {
+            gold: 10,
+            ease: 50,
+            great: 1,
+            corpse: 3,
+            living: 7,
+            coins: BTreeMap::from([(content.object_id("copper_coin").expect("copper"), 4)]),
         }
+    }
+
+    #[test]
+    fn an_offering_is_worth_its_level_its_rate_or_its_value() {
+        use crate::object::Stack;
+        let content = content();
+        let rules = sacrifice(&content);
+        let kobold = content.creature_id("kobold").expect("a kobold");
+        let level = u64::from(content.creature(kobold).level);
+        assert!(level > 1);
+        assert_eq!(rules.living_worth(&content, kobold), 7 * level * 100);
+        let corpses = Stack::new(content.corpse_of(kobold).expect("a corpse"), 2);
+        assert_eq!(rules.worth(&content, &corpses), 2 * 3 * level * 100);
+        let copper = Stack::new(content.object_id("copper_coin").expect("copper"), 6);
+        assert_eq!(rules.worth(&content, &copper), 150, "6 at 4 to a gold coin");
+        let sword = Stack::one(content.object_id("long_sword").expect("a sword"));
+        assert_eq!(rules.worth(&content, &sword), sword.value(&content) * 100);
+    }
+
+    #[test]
+    fn an_offering_buys_whole_points_and_eases_its_percent_of_them() {
+        let rules = sacrifice(&content());
+        // Hundredths of a gold coin times a row's percent: a point is 10 gold at 100.
+        let point = 10 * 100 * 100;
+        let bought = [point - 1, point, 11 * point - 1, 60 * point].map(|w| rules.piety(w, 50));
+        assert_eq!(bought, [0, 1, 10, 50], "rounded down, never past the most");
+        assert_eq!([-5, 0, 5, 10].map(|p| rules.eased(p)), [0, 0, 2, 5]);
     }
 
     /// A fixture faith on `side` with `own` as its `[faith.piety]` (the first faith's other

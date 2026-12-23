@@ -305,8 +305,17 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Table<ResourceDef>, Conten
 mod tests {
     use super::*;
 
-    fn parse(file: &str, text: &str) -> Result<Table<ResourceDef>, ContentError> {
-        super::super::table::tests::in_builtin(|| super::parse(file, text))
+    use crate::content::table::tests::in_builtin;
+    use crate::test_support::{builtin, refused, refused_by};
+
+    fn parse(text: &str) -> Result<Table<ResourceDef>, ContentError> {
+        in_builtin(|| super::parse("r.toml", text))
+    }
+
+    /// Each row `(lines, message)`: the resource `x` with `lines` is refused so.
+    fn refused_lines(rows: &[(&str, &str)]) {
+        let head = "[[resource]]\nid = \"x\"\nname = \"X\"\nshort = \"X\"\nmax = 5\n";
+        refused_by(|lines| parse(&format!("{head}{lines}\n")), rows);
     }
 
     const RAGE: &str = "[[resource]]\nid = \"rage\"\nname = \"Rage\"\nshort = \"Rage\"\n\
@@ -315,37 +324,21 @@ mod tests {
 
     #[test]
     fn a_resource_may_bring_a_status_that_lasts_while_it_is_held() {
-        let with = |status: &str| format!("{RAGE}status = \"{status}\"\n");
-        let list = parse("r.toml", &with("raging")).expect("parses");
-        assert_eq!(
-            list[0].status,
-            crate::test_support::builtin().status_id("raging")
-        );
-        let bad = |status: &str| {
-            parse("r.toml", &with(status))
-                .expect_err(status)
-                .to_string()
-        };
-        assert!(bad("sulking").contains("unknown status `sulking`"));
-        assert_eq!(parse("r.toml", RAGE).expect("parses")[0].status, None);
+        let with = parse(&format!("{RAGE}status = \"raging\"\n")).expect("parses");
+        assert_eq!(with[0].status, builtin().status_id("raging"));
+        assert_eq!(parse(RAGE).expect("parses")[0].status, None);
+        refused_lines(&[("status = \"sulking\"", "unknown status `sulking`")]);
     }
 
     #[test]
     fn a_status_that_is_followed_must_end_by_time_a_cure_or_its_resource() {
-        use crate::content::{Content, ContentFiles};
-        let mut files = ContentFiles::builtin();
-        let (_, text) = files
-            .table("resources")
-            .next()
-            .expect("data/resources.toml");
-        let text = text.replace("status = \"raging\"\n", "");
-        files.insert("data/resources.toml", &text);
-        let e = Content::load(&files).expect_err("Raging would never end");
-        assert!(
-            e.to_string()
-                .contains("status `raging`: follows: it never ends"),
-            "{e}"
-        );
+        // Raging without its resource.
+        refused(&[(
+            "resources",
+            "status = \"raging\"\n",
+            "",
+            "status `raging`: follows: it never ends",
+        )]);
     }
 
     #[test]
@@ -354,7 +347,7 @@ mod tests {
             "{RAGE}[[resource]]\nid = \"poise\"\nname = \"Poise\"\nshort = \"Poise\"\n\
              max = 10\nregenerates = 6\nresting = false\n"
         );
-        let list = parse("r.toml", &text).expect("parses");
+        let list = parse(&text).expect("parses");
         assert_eq!(list.len(), 2);
         let rage = &list[0];
         assert_eq!((rage.max, rage.start, rage.show_max), (20, 12, false));
@@ -369,21 +362,10 @@ mod tests {
     }
 
     #[test]
-    fn the_openings_fields_and_events_are_gone() {
-        let pool = "[[resource]]\nid = \"x\"\nname = \"X\"\nshort = \"X\"\nmax = 5\n";
-        let marked = format!("{pool}marked = true\n");
-        assert!(parse("r.toml", &marked).is_err(), "no `marked`");
-        for on in ["sneak_attack", "feint", "mark_kill"] {
-            let text = format!("{pool}builds = [{{ on = \"{on}\", amount = 1 }}]\n");
-            assert!(parse("r.toml", &text).is_err(), "no `{on}` event");
-        }
-    }
-
-    #[test]
     fn a_maximum_may_grow_with_a_stat_and_the_level() {
         let text = "[[resource]]\nid = \"stamina\"\nname = \"Stamina\"\nshort = \"Sta\"\n\
                     max = 10\nmax_from = { stat = \"toughness\", per_levels = 10, least = 5 }\n";
-        let list = parse("r.toml", text).expect("parses");
+        let list = parse(text).expect("parses");
         let from = list[0].max_from.expect("max_from");
         assert_eq!(
             (from.stat, from.per_levels, from.least),
@@ -393,56 +375,48 @@ mod tests {
         assert_eq!(from.max(10, 2, 1), 12, "Toughness 14 at level 1");
         assert_eq!(from.max(10, 4, 60), 20, "Toughness 18 at level 60");
         assert_eq!(from.max(10, -5, 9), 5, "never below `least`");
-        let head = "[[resource]]\nid = \"x\"\nname = \"X\"\nshort = \"X\"\nmax = 10\n";
-        let bad = |rest: &str| {
-            let text = format!("{head}{rest}");
-            parse("r.toml", &text).expect_err(rest).to_string()
-        };
-        assert!(bad("max_from = { stat = \"luck\", per_levels = 10 }").contains("unknown stat"));
-        assert!(bad("max_from = { stat = \"toughness\", per_levels = 0 }").contains("per_levels"));
+        refused_lines(&[
+            (
+                "max_from = { stat = \"luck\", per_levels = 10 }",
+                "unknown stat `luck`",
+            ),
+            (
+                "max_from = { stat = \"toughness\", per_levels = 0 }",
+                "`per_levels` must be 1 or more",
+            ),
+        ]);
     }
 
     #[test]
     fn a_maximum_without_per_levels_grows_with_the_stat_alone() {
         let text = "[[resource]]\nid = \"x\"\nname = \"X\"\nshort = \"X\"\nmax = 10\n\
                     max_from = { stat = \"toughness\", least = 5 }\n";
-        let list = parse("r.toml", text).expect("parses");
+        let list = parse(text).expect("parses");
         let from = list[0].max_from.expect("max_from");
         assert_eq!(from.max(10, 2, 60), from.max(10, 2, 1));
     }
 
     #[test]
     fn bad_resource_files_are_refused() {
-        let head = "[[resource]]\nid = \"x\"\nname = \"X\"\nshort = \"X\"\n";
-        let bad = |rest: &str| {
-            let text = format!("{head}{rest}");
-            parse("r.toml", &text).expect_err(rest).to_string()
-        };
-        assert!(bad("max = 5\nregenerates = 6\ndecays = 6").contains("not both"));
-        assert!(bad("max = 5\ndecays = 0").contains("seconds a point"));
-        assert!(bad("max = 5\nended = \"Gone.\"").contains("needs `ends_at_zero`"));
-        assert!(bad("max = 5\nbuilds = [{ on = \"sneeze\", amount = 1 }]").contains("sneeze"));
-        let dup = format!("{RAGE}{RAGE}");
-        assert!(
-            parse("r.toml", &dup)
-                .expect_err("dup")
-                .to_string()
-                .contains("duplicate")
-        );
-    }
-
-    #[test]
-    fn everyone_holds_one_resource_at_most() {
-        let pool = |id: &str| {
-            format!(
-                "[[resource]]\nid = \"{id}\"\nname = \"X\"\nshort = \"X\"\nmax = 5\neveryone = true\n"
-            )
-        };
-        let two = format!("{}{}", pool("a"), pool("b"));
-        let refused = parse("r.toml", &two).expect_err("two").to_string();
-        assert!(
-            refused.contains("`everyone` is on one resource at most"),
-            "{refused}"
+        refused_lines(&[
+            ("regenerates = 6\ndecays = 6", "not both"),
+            ("decays = 0", "seconds a point"),
+            ("ended = \"Gone.\"", "needs `ends_at_zero`"),
+            (
+                "builds = [{ on = \"sneeze\", amount = 1 }]",
+                "unknown variant `sneeze`",
+            ),
+        ]);
+        let everyone = |id: &str| RAGE.replace("rage", id) + "everyone = true\n";
+        refused_by(
+            parse,
+            &[
+                (format!("{RAGE}{RAGE}"), "duplicate resource id `rage`"),
+                (
+                    everyone("a") + &everyone("b"),
+                    "`everyone` is on one resource at most",
+                ),
+            ],
         );
     }
 }

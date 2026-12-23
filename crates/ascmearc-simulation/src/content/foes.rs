@@ -45,33 +45,20 @@ impl Content {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/foes.toml";
-
-    /// The built-in content without the uniques' banes, which name a kind: Scrift's
-    /// `of_undead_bane=4` and the Oath's `of_undead_bane=2`.
-    fn without_banes() -> ContentFiles {
-        let mut files = ContentFiles::builtin();
-        files.replace_in_table("uniques", "\"of_undead_bane=4\", ", "");
-        files.replace_in_table("uniques", ", \"of_undead_bane=2\"", "");
-        files
-    }
-
-    /// The built-in content with `text` for the list; the uniques' undead-banes go with the
-    /// kinds a list may leave out.
-    fn with(text: &str) -> Result<Content, String> {
-        let mut files = without_banes();
-        files.insert(PATH, text);
-        Content::load(&files).map_err(|e| e.message)
-    }
+    use super::FoeRules;
+    use crate::content::table::tests::read_rules;
+    use crate::test_support::refused_by;
 
     #[test]
-    fn bad_lists_are_refused() {
-        let err = with("kinds = [\"orc\", \"orc\"]\n").expect_err("twice");
-        assert!(err.contains("twice"), "{err}");
-        let err = with("kinds = [\"elf\"]\n").expect_err("no trait");
-        assert!(err.contains("unknown trait `elf`"), "{err}");
-        assert!(with("kinds = []\n").is_ok(), "no kinds");
+    fn a_kind_is_a_trait_listed_once() {
+        refused_by(
+            read_rules::<FoeRules>,
+            &[
+                ("kinds = [\"orc\", \"orc\"]", "`orc` twice"),
+                ("kinds = [\"elf\"]", "unknown trait `elf`"),
+            ],
+        );
+        let none = read_rules::<FoeRules>("kinds = []").expect("no kinds");
+        assert!(none.kinds.is_empty());
     }
 }

@@ -7,7 +7,7 @@ use crate::test_support::{
     Rolled, alone, learn, no_miscasts, rig_blow, run, said, showcase_caster, stand_at,
 };
 use crate::world::classes::class_active_tests::world;
-use crate::world::skills::intimidate_tests::foe_at;
+use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::*;
 
 /// Whether actor `id` is hostile to the player.

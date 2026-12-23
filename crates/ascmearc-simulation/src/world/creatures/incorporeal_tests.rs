@@ -3,9 +3,10 @@
 //! there when seen, striking out of it, setting off no trap, dropping what it carried outside,
 //! and replaying exactly.
 
-use crate::action::parse_actions;
 use crate::combat::Category;
-use crate::test_support::{Rolled, last as last_message, rig_blow, run, scene};
+use crate::test_support::{
+    Rolled, first_of, last as last_message, replays_and_saves, rig_blow, run, scene,
+};
 use crate::world::*;
 
 /// A plain wall: the wall the haunt in it seems to be.
@@ -90,13 +91,9 @@ fn crypt(map: &str, dark: bool) -> World {
         .world()
 }
 
-/// The first creature of type `id` on the level.
-fn first(world: &World, id: &str) -> ActorId {
-    let creature = (world.content.creature_id(&format!("incorporeal_{id}"))).expect(id);
-    (world.state.actors.values())
-        .find(|a| a.creature == creature)
-        .map(|a| a.id)
-        .expect("there")
+/// The first creature of the test's type `id`.
+fn first(w: &World, id: &str) -> ActorId {
+    first_of(w, &format!("incorporeal_{id}"))
 }
 
 fn pos(world: &World, id: ActorId) -> Pos {
@@ -124,11 +121,12 @@ fn solid_cells_off_the_edge_are_the_ones_it_passes_through() {
     assert!(!phaseable(-1, 1) && !phaseable(3, 9), "off the level");
 }
 
+/// The haunt sees the player across the lava; the only way over is the wall below it.
+const ACROSS: &str = "#########\n#@..~..h#\n#...#..z#\n#########\n";
+
 #[test]
 fn it_cuts_through_a_wall_the_ghoul_cannot_cross() {
-    // The haunt sees the player across the lava; the only way over is the wall below it.
-    let map = "#########\n#@..~..h#\n#...#..z#\n#########\n";
-    let mut w = crypt(map, false);
+    let mut w = crypt(ACROSS, false);
     let (haunt, ghoul) = (first(&w, "haunt"), first(&w, "ghoul"));
     let mut cells = vec![pos(&w, haunt)];
     for _ in 0..8 {
@@ -273,61 +271,17 @@ fn it_sets_off_no_trap() {
 }
 
 #[test]
-fn what_it_carried_falls_out_of_the_wall() {
-    let map = "#####\n#@H.#\n#...#\n#####\n";
-    let mut w = crypt(map, false);
-    let haunt = first(&w, "haunt");
-    let (player, now) = (w.state.player, w.state.time);
-    w.dies(haunt, Some(player), None, now, &mut Vec::new());
-    assert!(
-        w.state.current().objects_at(Pos::new(2, 1)).is_empty(),
-        "nothing in the wall"
-    );
-}
-
-#[test]
-fn what_it_carried_falls_on_the_nearest_walkable_cell() {
-    let map = "#####\n#@H.#\n#...#\n#####\n";
-    let mut w = crypt(map, false);
+fn what_it_carried_falls_out_of_the_wall_on_the_nearest_walkable_cell() {
+    let mut w = crypt(IN_THE_WALL, false);
     let haunt = first(&w, "haunt");
     let (player, now) = (w.state.player, w.state.time);
     w.dies(haunt, Some(player), None, now, &mut Vec::new());
     // The nearest walkable cell, in row order: the player's own, west of it.
-    assert_eq!(w.state.current().objects_at(Pos::new(1, 1)).len(), 1);
+    let lie = [Pos::new(2, 1), Pos::new(1, 1)].map(|p| w.state.current().objects_at(p).len());
+    assert_eq!(lie, [0, 1]);
 }
 
 #[test]
-fn a_walk_through_walls_replays_and_survives_a_save() {
-    let map = "#########\n#@..~..h#\n#...#...#\n#########\n";
-    let mut w = crypt(map, false);
-    let text = "wait*2 move:E wait*5";
-    let actions = parse_actions(text).expect("actions");
-    for action in &actions {
-        w.apply(action);
-    }
-    let mut again = crypt(map, false);
-    for action in &actions {
-        again.apply(action);
-    }
-    assert_eq!(w.state_hash(), again.state_hash());
-    // Partway, it stood inside the wall: the state saved there holds that cell.
-    let mut partway = crypt(map, false);
-    let haunt = first(&partway, "haunt");
-    for _ in 0..6 {
-        if partway.in_wall(haunt) {
-            break;
-        }
-        run(&mut partway, "wait");
-    }
-    assert!(partway.in_wall(haunt), "inside at {}", pos(&partway, haunt));
-    let json = serde_json::to_string(&partway.state).expect("serialize");
-    let back: WorldState = serde_json::from_str(&json).expect("deserialize");
-    assert_eq!(back.actors[&haunt].pos, pos(&partway, haunt));
-    let json = serde_json::to_string(&w.state).expect("serialize");
-    let back: WorldState = serde_json::from_str(&json).expect("deserialize");
-    assert_eq!(
-        serde_json::to_string(&back).expect("serialize"),
-        json,
-        "positions inside walls round-trip"
-    );
+fn a_walk_through_walls_replays_and_saves_inside_the_wall_too() {
+    replays_and_saves(crypt(ACROSS, false), "wait*8");
 }

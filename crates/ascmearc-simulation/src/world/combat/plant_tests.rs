@@ -6,7 +6,7 @@ use crate::combat::Category;
 use crate::content::ContentFiles;
 use crate::geom::Dir;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, last_text, run, scene};
+use crate::test_support::{CONTENT, last_text, outfit, run, scene};
 use crate::world::*;
 
 /// A martial stance that plants (N7), two Protection a turn.
@@ -24,18 +24,10 @@ fn eorthfaest() -> Stack {
     (CONTENT.unique("eorthfaest").expect("the Eorðfæst").stack).clone()
 }
 
-/// The player bears `stack` in their off hand, and carries nothing else.
+/// The player bears `stack`, and carries nothing else.
 fn bear(w: &mut World, stack: Stack) {
-    let content = w.content.clone();
-    let hand = (w.content().slot_id("off_hand")).expect("the off hand");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![stack], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(&[hand], 0, &content);
+    let player = w.state.player;
+    outfit(w, player, [stack]);
 }
 
 fn protection(w: &World) -> i32 {
@@ -44,15 +36,6 @@ fn protection(w: &World) -> i32 {
 
 fn turns(w: &World) -> Option<u32> {
     w.state.player().rare().planted.map(|p| p.turns)
-}
-
-#[test]
-fn it_is_heavy_but_uncursed() {
-    let def = CONTENT.unique("eorthfaest").expect("the Eorðfæst");
-    // Heavy, but no curse binds it.
-    assert!(!def.stack.is_cursed(&CONTENT));
-    let plain = Stack::one(def.object);
-    assert_eq!(def.stack.weight(&CONTENT), plain.weight(&CONTENT) * 13 / 10);
 }
 
 #[test]

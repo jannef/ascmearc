@@ -73,6 +73,15 @@ impl Spawner {
         }
     }
 
+    /// Whether an attempt is due at `now`; if one is, the next is `every` after it.
+    pub(super) fn due(&mut self, now: GameTime, every: Duration) -> bool {
+        let due = self.at <= now;
+        if due {
+            self.at += every;
+        }
+        due
+    }
+
     /// The walkable cells among `cells`: a place's count, made once when it is made.
     pub(crate) fn count<'a>(
         content: &Content,
@@ -174,14 +183,10 @@ impl World {
         let every = self.spawn_every(spawning);
         while self.state.death.is_none() {
             let now = self.state.time;
-            let record = self.state.current_mut().record_at_mut(at);
-            let Some(spawner) = record.spawner.as_mut() else {
-                return;
-            };
-            if spawner.at > now {
+            let spawner = self.state.current_mut().record_at_mut(at).spawner.as_mut();
+            if !spawner.is_some_and(|s| s.due(now, every)) {
                 return;
             }
-            spawner.at += every;
             self.attempt_at(at, false);
         }
     }
@@ -243,17 +248,9 @@ impl World {
         self.state.current_mut().record_at_mut(at).spawner = Some(spawner);
         let (creature, pos, route) = came?;
         let spawn = CreatureSpawn {
-            creature,
-            faction: None,
-            alignment: None,
-            npc: None,
-            pos,
             route,
-            carry: Vec::new(),
-            equipment: Default::default(),
             rolls_gear: true,
-            asleep: false,
-            status: Vec::new(),
+            ..CreatureSpawn::bare(creature, pos)
         };
         let actor = travel::make_creature(&mut self.state, &self.content, &id, &spawn);
         Some(actor)

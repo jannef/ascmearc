@@ -1,21 +1,16 @@
 //! A generated floor's item level is its danger, not its depth.
 
 use super::MAX_ITEM_LEVEL;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, scene};
 
 #[test]
-fn every_branch_floor_has_a_danger_and_rolls_loot_at_it_never_at_its_depth() {
-    // A branch without a danger is refused (`content/dungeon.rs`), so no floor falls back to its
-    // depth: where the two agree, it is because the danger rises one a floor.
-    for def in CONTENT.dungeons().filter(|d| d.portal.is_none()) {
-        for depth in 1..=def.depth {
-            let id = def.level_id(depth);
-            let danger = def.plan(depth).and_then(|p| p.danger);
-            assert!(danger.is_some(), "{id} has no danger");
-            let expected = CONTENT.floor_danger(&id, 0).clamp(1, MAX_ITEM_LEVEL.into());
-            assert_eq!(u32::from(CONTENT.item_level(&id, 0)), expected, "{id}");
-        }
-    }
+fn a_branch_floor_rolls_loot_at_its_danger_never_at_its_depth() {
+    let branch = "[[dungeon]]\nid = \"ct\"\ndepth = 2\n[dungeon.level]\n\
+                  generator = { kind = \"voronoi\" }\nsize = [80, 21]\npopulation = [\"rat\"]\n\
+                  danger = { base = 9, per_depth = 3 }\n";
+    let content = scene("").file("data/dungeons/zz_ct.toml", branch).content();
+    assert_eq!(content.item_level("ct:1", 0), 9);
+    assert_eq!(content.item_level("ct:2", 0), 12);
 }
 
 #[test]

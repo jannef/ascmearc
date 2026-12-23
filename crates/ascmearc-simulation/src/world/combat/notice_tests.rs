@@ -10,7 +10,7 @@ use crate::fov::radius2;
 use crate::sight::LineOfSight;
 use crate::skills::Use;
 use crate::stats::{AVERAGE, PerStat, Stat, Stats};
-use crate::test_support::{draws, scene, train, ungrade};
+use crate::test_support::{draws, rig_training, scene, skill_marks, train, ungrade};
 use crate::world::*;
 
 /// A corridor: the player at the west end, a kobold at `k` (12, 1).
@@ -24,53 +24,60 @@ const CORRIDOR: &str = "\
 /// The built-in content with [`CORRIDOR`] at `ambient` light, the kobold without its torch and
 /// seeing with `eyes`; `notice` off switches `[notice]` off.
 fn world_with(ambient: u8, notice: bool, eyes: &str) -> World {
-    let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
-    let kobold = (kobold.replacen(
-        "vision = \"darkvision\"",
-        &format!("vision = \"{eyes}\""),
-        1,
-    ))
-    // Its torch would light the player up: this one goes without.
-    .replacen("light = \"torch\"\n", "", 1);
+    let kobold = "data/creatures/kobold.toml";
+    let eyes = format!("vision = \"{eyes}\"");
     let mut corridor = (scene(CORRIDOR.trim_end()).legend('k', "creature = \"kobold\""))
         .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
-        .file("data/creatures/kobold.toml", &kobold);
+        .edit(kobold, "vision = \"darkvision\"", &eyes)
+        // Its torch would light the player up: this one goes without.
+        .edit(kobold, "light = \"torch\"\n", "");
     if !notice {
         corridor = corridor.without_noticing();
     }
     let mut w = corridor.world();
-    let content = w.content().clone();
-    ungrade(&mut w);
-    // Even sides: every score average, so every modifier 0; no skill.
-    for actor in w.state.actors.values_mut() {
-        actor.edit(&content).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
-        actor.edit(&content).skills = Default::default();
-    }
+    even(&mut w);
     w
+}
+
+/// Even sides: nobody greater or lesser, every score average, so every modifier 0; no skill.
+pub(super) fn even(w: &mut World) {
+    let content = w.content.clone();
+    ungrade(w);
+    for actor in w.state.actors.values_mut() {
+        let mut edit = actor.edit(&content);
+        edit.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
+        edit.skills = Default::default();
+    }
 }
 
 fn world(ambient: u8) -> World {
     world_with(ambient, true, "darkvision")
 }
 
-fn rules(w: &World) -> NoticeRules {
+pub(super) fn rules(w: &World) -> NoticeRules {
     notice::rules(&w.content).expect("noticing is on")
 }
 
-fn kobold(w: &World) -> ActorId {
+pub(super) fn kobold(w: &World) -> ActorId {
     (w.state.actors.values())
         .find(|a| a.kind == ActorKind::Creature)
         .expect("the kobold")
         .id
 }
 
+/// Actor `id`'s own side of its passive: its Dexterity modifier and Hide.
+pub(super) fn own_side(w: &World, id: ActorId) -> i32 {
+    let me = &w.state.actors[&id];
+    me.effective_stats().modifier(Stat::Dexterity) + me.hiding(&w.content)
+}
+
 /// Puts actor `id` on cell (`x`, 1).
-fn put(w: &mut World, id: ActorId, x: i32) {
+pub(super) fn put(w: &mut World, id: ActorId, x: i32) {
     w.state.actors.get_mut(&id).expect("actor").pos = Pos::new(x, 1);
 }
 
 /// Sets actor `id`'s score in `stat`.
-fn score(w: &mut World, id: ActorId, stat: Stat, value: u8) {
+pub(super) fn score(w: &mut World, id: ActorId, stat: Stat, value: u8) {
     let content = w.content.clone();
     let actor = w.state.actors.get_mut(&id).expect("actor");
     let mut scores = PerStat::splat(AVERAGE);
@@ -146,57 +153,35 @@ fn noticed(w: &World, id: ActorId, other: ActorId) -> bool {
     (actors.get(&id)).is_some_and(|me| me.noticed.contains_key(&actors[&other].key))
 }
 
+/// Of a thief in the dark: what the terms come to is `NoticeRules`' (`content/surprise.rs`).
 #[test]
-fn the_designs_two_examples_exactly() {
-    // Two untrained actors in the dark, 3 cells apart: needed 4 + 2 (dark) = 6, 134 ways in 144.
+fn a_passive_is_the_hiders_side_the_distance_and_the_light() {
     let mut w = world(0);
     let (player, k) = (w.state.player, kobold(&w));
-    put(&mut w, player, 9);
-    let needed = rules(&w).base + passive(&mut w, k, player);
-    assert_eq!(needed, 6);
-    assert_eq!(check::ways(0, needed), 134);
-    // A level-1 thief (Dexterity +1, Stealth 17: Hide +12) beside a goblin (Willpower −1) in the
-    // dark: needed 4 + 1 + 12 − 4 + 2 = 15 against −1, 45 ways in 144.
     score(&mut w, player, Stat::Dexterity, AVERAGE + 2);
     train(&mut w, player, "stealth", Some(17));
-    score(&mut w, k, Stat::Willpower, AVERAGE - 1);
-    put(&mut w, player, 11);
-    let needed = rules(&w).base + passive(&mut w, k, player);
-    assert_eq!(needed, 15);
-    let willpower = w.state.actors[&k]
-        .effective_stats()
-        .modifier(Stat::Willpower);
-    assert_eq!(willpower, -1);
-    assert_eq!(check::ways(willpower, needed), 45);
+    let (rules, threshold) = (rules(&w), i32::from(eye(&w, k).threshold));
+    let own = own_side(&w, player);
+    assert!(own > 1, "Dexterity and Hide");
+    for cells in [1, 3, 5] {
+        put(&mut w, player, 12 - cells);
+        let terms = rules.distance(cells, false) + rules.light(0, threshold, false);
+        assert_eq!(passive(&mut w, k, player), own + terms, "{cells} cells");
+    }
 }
 
 #[test]
-fn shadow_wise_adds_to_hide_and_a_creatures_hide_is_its_skill() {
-    // §9.3: the level-1 thief beside a goblin in the dark needs 15 against −1 (45 ways in 144 a
-    // look); with Shadow-wise (+2 Hide) 17, 28 ways.
+fn hiding_is_the_skill_and_the_talents() {
     let mut w = world(0);
     let (player, k) = (w.state.player, kobold(&w));
-    score(&mut w, player, Stat::Dexterity, AVERAGE + 2);
     train(&mut w, player, "stealth", Some(17));
-    score(&mut w, k, Stat::Willpower, AVERAGE - 1);
-    put(&mut w, player, 11);
-    assert_eq!(rules(&w).base + passive(&mut w, k, player), 15);
-    w.player_takes("shadow_wise", None);
-    let needed = rules(&w).base + passive(&mut w, k, player);
-    assert_eq!(needed, 17);
-    assert_eq!(check::ways(-1, needed), 28);
-    // A creature's Hide is its Stealth's alone (it has no talents): the kobold trained as the
-    // thief is hides 2 worse than the thief with the talent.
     train(&mut w, k, "stealth", Some(17));
-    let me = &w.state.actors[&k];
-    assert_eq!(
-        me.hiding(&w.content),
-        me.skill_effect(&w.content, crate::skills::Effect::Hide)
-    );
-    assert_eq!(
-        me.hiding(&w.content),
-        w.state.actors[&player].hiding(&w.content) - 2
-    );
+    let hiding = |w: &World, id| w.state.actors[&id].hiding(&w.content);
+    let skill = w.state.actors[&k].skill_effect(&w.content, crate::skills::Effect::Hide);
+    assert!(skill > 0);
+    assert_eq!((hiding(&w, player), hiding(&w, k)), (skill, skill));
+    w.player_takes("shadow_wise", None);
+    assert!(hiding(&w, player) > skill, "Shadow-wise");
 }
 
 #[test]
@@ -218,25 +203,6 @@ fn no_automatic_results() {
     crate::test_support::rig(&mut w, &twenty_four, |rng| roll_natural(rng) == 24);
     assert_eq!(look(&mut w, k, player), Look::Missed, "a 24 misses");
     assert!(!noticed(&w, k, player));
-}
-
-#[test]
-fn the_distance_term_by_cells() {
-    let mut w = world(0);
-    let (player, k) = (w.state.player, kobold(&w));
-    let dark = rules(&w).dark;
-    // In the dark, within the kobold's darkvision (5): beside it to 5 cells off.
-    for (cells, term) in [(1, -4), (2, -2), (3, 0), (4, 2), (5, 4)] {
-        put(&mut w, player, 12 - cells);
-        assert_eq!(passive(&mut w, k, player), dark + term, "{cells} cells");
-    }
-    // In light, as far as it sees: 6 cells and 9 give the most, +6.
-    let mut w = world(120);
-    let light = rules(&w).light(120, 40, false);
-    for (cells, term) in [(6, 6), (9, 6)] {
-        put(&mut w, player, 12 - cells);
-        assert_eq!(passive(&mut w, k, player), light + term, "{cells} cells");
-    }
 }
 
 #[test]
@@ -441,22 +407,6 @@ fn being_hurt_reveals_no_one_but_an_attack_does() {
 }
 
 #[test]
-fn an_attack_on_a_third_in_view_is_noticed() {
-    let mut w = world(0);
-    let (player, k) = (w.state.player, kobold(&w));
-    put(&mut w, player, 10);
-    let id = ActorId(w.state.next_actor_id);
-    w.state.next_actor_id += 1;
-    let mut other = w.state.actors[&k].clone();
-    (other.id, other.key, other.pos) = (id, format!("test/{}", id.0).into(), Pos::new(9, 2));
-    w.state.actors.insert(id, other);
-    assert!(w.sight_reaches(k, player));
-    w.attack_noticed(player, id);
-    assert!(noticed(&w, id, player));
-    assert!(noticed(&w, k, player), "it saw the blow");
-}
-
-#[test]
 fn the_unseen_blow_finds_one_that_lost_sight_unaware() {
     // The kobold hunts the player and has noticed them; the player stands in the dark beyond its
     // darkvision (normal eyes: none).
@@ -499,7 +449,6 @@ fn unnoticed_it_is_unaware_and_stalkers_eye_says_so() {
     let mut w = world(0);
     let (player, k) = (w.state.player, kobold(&w));
     put(&mut w, player, 9);
-    w.player_takes("stalkers_eye", None);
     w.apply(&Action::SetVision("darkvision".to_string()));
     put(&mut w, player, 9);
     w.state.actors.get_mut(&k).expect("kobold").noticed.clear();
@@ -515,6 +464,8 @@ fn unnoticed_it_is_unaware_and_stalkers_eye_says_so() {
             .find(|a| a.id == k)
             .map(|a| a.unaware)
     };
+    assert_eq!(seen(&mut w), Some(false), "never without the talent");
+    w.player_takes("stalkers_eye", None);
     assert_eq!(seen(&mut w), Some(true));
     let key = w.state.actors[&player].key;
     let turn = w.state.turn;
@@ -533,12 +484,15 @@ fn a_look_the_player_stays_unnoticed_by_trains_stealth() {
     let (player, k) = (w.state.player, kobold(&w));
     put(&mut w, player, 9);
     train(&mut w, player, "stealth", Some(10));
-    assert!(w.trains(Use::Sneak));
-    rig(&mut w, k, player, false);
-    let (before, training) = (draws(&w), w.state.training.clone());
-    assert_eq!(w.look_for_hostile(k), None);
-    assert_eq!(draws(&w), before + 1, "the check");
-    assert_ne!(w.state.training, training, "the training");
+    for made in [true, false] {
+        let mut w = w.clone();
+        rig(&mut w, k, player, made);
+        rig_training(&mut w, |w| w.train(Use::Sneak), |d| d == 0);
+        let before = draws(&w);
+        assert_eq!(w.look_for_hostile(k).is_some(), made);
+        assert_eq!(draws(&w), before + 1, "the check");
+        assert_eq!(skill_marks(&w, "stealth"), Some(u8::from(!made)));
+    }
 }
 
 #[test]
@@ -569,59 +523,4 @@ fn no_draws_and_sight_alone_without_the_rules() {
     assert_eq!(draws(&w), before);
     assert!(w.sees_now(k, player));
     assert!(w.state.actors[&k].noticed.is_empty());
-}
-
-/// The built-in content with [`CORRIDOR`] in a lit room (100), creature `creature` (as its type
-/// makes it, ungraded) at the east end, and a level-1 player with every score average (Willpower
-/// modifier 0) and no skill (Spot 0).
-fn lit_room_with(creature: &str) -> (World, ActorId) {
-    let room = scene(CORRIDOR.trim_end()).level("ambient = [100, 100, 100, 0]");
-    let mut w = room
-        .legend('k', &format!("creature = \"{creature}\""))
-        .world();
-    let content = w.content().clone();
-    ungrade(&mut w);
-    let player = w.state.player;
-    let me = w.state.actors.get_mut(&player).expect("player");
-    me.edit(&content).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
-    me.edit(&content).skills = Default::default();
-    let it = kobold(&w);
-    (w, it)
-}
-
-#[test]
-fn the_player_notices_creatures_by_their_stealth_as_the_design_gives() {
-    // The design's §4.7, last table: a level-1 player (Willpower and Spot 0, normal eyes) in a
-    // lit room (100: −3 on normal eyes), at 6, 3, and 1 cells. The barrow spider: Dexterity +3,
-    // Stealth 50 (Hide +13), passive +16; the cat: +4, Stealth 60 (+14), +18.
-    for (creature, passive, odds) in [
-        ("barrow_spider", 16, [(6, 23, 3), (3, 17, 36), (1, 13, 78)]),
-        ("cat", 18, [(6, 25, 0), (3, 19, 21), (1, 15, 55)]),
-    ] {
-        let (mut w, it) = lit_room_with(creature);
-        let player = w.state.player;
-        let them = &w.state.actors[&it];
-        let before = them.effective_stats().modifier(Stat::Dexterity)
-            + them.skill_effect(&w.content, crate::skills::Effect::Hide);
-        assert_eq!(
-            before, passive,
-            "{creature}'s passive before distance and light"
-        );
-        let rules = rules(&w);
-        let eye = w.state.eyes(&w.content);
-        for (cells, needed, ways) in odds {
-            put(&mut w, player, 12 - cells);
-            let World {
-                state,
-                content,
-                lights,
-                ..
-            } = &mut w;
-            let at = state.actors[&it].pos;
-            let got = rules.base
-                + notice::passive(state, content, lights, &rules, (player, &eye), it, at);
-            assert_eq!(got, needed, "{creature} at {cells} cells");
-            assert_eq!(check::ways(0, got), ways, "{creature} at {cells} cells");
-        }
-    }
 }

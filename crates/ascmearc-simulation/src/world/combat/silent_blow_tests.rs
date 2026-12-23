@@ -1,12 +1,10 @@
 //! The Dierne: a unique mace whose Silent power makes its blows quiet and bloodless:
 //! nothing down the hall hears the fight, and no blood lands where it strikes or kills.
 
-use crate::action::AttackKind;
-use crate::combat::Profile;
 use crate::content::Power;
 use crate::noise::SoundKind;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, outfit, scene};
+use crate::test_support::{CONTENT, Rolled, outfit, rig_blow, scene};
 use crate::world::*;
 
 /// A creature with keen ears that never stirs from where it stands.
@@ -53,14 +51,6 @@ fn creature(w: &World, id: &str) -> ActorId {
         .expect(id)
 }
 
-/// The player's blow with what they wield, sure to hit and to kill.
-fn killing_blow(w: &World) -> Profile {
-    let mut profile = w.state.player().melee(w.content());
-    profile.to_hit += 100;
-    profile.bonus += 1000;
-    profile
-}
-
 /// The player kills the kobold with what they wield: whether the listener heard a fight, and
 /// whether any blood lies on the level.
 fn kill_the_kobold(stack: Stack) -> (bool, bool) {
@@ -68,15 +58,9 @@ fn kill_the_kobold(stack: Stack) -> (bool, bool) {
     let me = w.state.player;
     outfit(&mut w, me, [stack]);
     let (kobold, listener) = (creature(&w, "kobold"), creature(&w, "listener"));
-    let player = w.state.player;
-    // A blow may fumble, sure as it is: strike until it falls.
-    for _ in 0..20 {
-        if !w.state.actors.contains_key(&kobold) {
-            break;
-        }
-        let profile = killing_blow(&w);
-        w.attack_with(player, kobold, AttackKind::Melee, profile, &mut Vec::new());
-    }
+    w.state.actors.get_mut(&kobold).expect("the kobold").hp = 1;
+    rig_blow(&mut w, (me, kobold), Rolled::Hit);
+    w.attack(me, kobold, &mut Vec::new());
     assert!(!w.state.actors.contains_key(&kobold), "the kobold is dead");
     let heard = (w.state.actors[&listener].heard.iter()).any(|h| h.kind == SoundKind::Fighting);
     (heard, !w.state.current().blood.is_empty())

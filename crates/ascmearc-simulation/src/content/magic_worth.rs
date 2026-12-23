@@ -76,18 +76,11 @@ super::table::rules!(MagicWorth, "data/rules/magic_worth.toml");
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/magic_worth.toml";
+    use super::MagicWorth;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn a_bad_file_is_refused_and_none_adds_nothing() {
-        let mut files = ContentFiles::builtin();
-        files.insert(
-            PATH,
-            "rarity = { magic = 50 }\naffix = { each = 1, per_level = 1 }\n",
-        );
-        let err = Content::load(&files).expect_err("a rarity left out");
-        assert!(err.message.contains("rare"), "{}", err.message);
+    fn a_rarity_left_out_is_refused() {
+        refused_rules::<MagicWorth>(&[(", rare = 100", "", "missing field `rare`")]);
     }
 }

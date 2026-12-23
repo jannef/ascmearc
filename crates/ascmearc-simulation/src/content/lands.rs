@@ -558,159 +558,165 @@ impl super::table::Rules for Lands {
 
 #[cfg(test)]
 mod tests {
+    use super::Lands;
+    use crate::content::table::Rules as _;
+    use crate::content::table::tests::{read_rules, refused_rules};
     use crate::content::{Content, ContentFiles};
+    use crate::test_support::refused_by;
 
     #[test]
-    fn bad_files_are_refused() {
-        let builtin = ContentFiles::builtin();
-        let text = builtin
-            .get("data/lands.toml")
-            .expect("lands.toml")
-            .to_string();
+    fn a_bad_number_or_name_is_refused() {
+        refused_rules::<Lands>(&[
+            ("pond = 25", "pond = 250", "`plains.pond`: 250 is over 100"),
+            (
+                "creature = \"boar\"",
+                "creature = \"nobody\"",
+                "unknown creature `nobody`",
+            ),
+            (
+                "springs = 8",
+                "springs = 1008",
+                "`plains.springs`: 1008 is over 1000",
+            ),
+            (
+                "springs = 40",
+                "springs = 4000",
+                "`mountains.springs`: 4000 is over 1000",
+            ),
+            (
+                "rise = 50",
+                "rise = 0",
+                "`mountains.rise`: 0 must be 1 or more",
+            ),
+            (
+                "elevation = [380, 480]",
+                "elevation = [380, 600]",
+                "`hills.elevation`: 600 is not below the mountains' 600",
+            ),
+            (
+                "elevation = [100, 140]",
+                "elevation = [0, 140]",
+                "`swamp.elevation`: 0 is water's",
+            ),
+            (
+                "elevation = [100, 140]",
+                "elevation = [140, 100]",
+                "`swamp.elevation`: [140, 100] must be least then most",
+            ),
+            (
+                "springs = 40",
+                "springs = 4\nwells = 1",
+                "`[mountains]`: unknown field `wells`",
+            ),
+            (
+                "give = 24",
+                "give = 121",
+                "`farmland.give`: 121 is not from 0 to 120",
+            ),
+            (
+                "half = [3, 3], bend = 0",
+                "half = [3, 3], bend = 1",
+                "`rivers.brook`: its half and bend reach past 3 columns",
+            ),
+            (
+                "jitter = 300",
+                "jitter = -1",
+                "`borders.jitter`: -1 is not from 0 to 1000",
+            ),
+            ("glade = [4, 6]", "glade = [6, 4]", "`plains.glade`"),
+            (
+                "canopy = 760",
+                "canopy = 1760",
+                "`plains.levels.canopy`: 1760 is not a level",
+            ),
+            (
+                "canopy = 760",
+                "canopy = 1001",
+                "`plains.levels.canopy`: 1001 is not a level from 0 to 1000",
+            ),
+            (
+                "canopy = 760",
+                "canopy = -1",
+                "`plains.levels.canopy`: -1 is not a level from 0 to 1000",
+            ),
+            (
+                "hollow = 380",
+                "hollow = 980",
+                "`plains.generator`: the levels must rise from `water` to `hollow` to `crest`",
+            ),
+            (
+                "boulders = 6",
+                "boulders = 1006",
+                "`plains.generator.boulders`: 1006 is over 1000 per thousand",
+            ),
+            (
+                "shelves = [380, 500, 620]",
+                "shelves = [380, 620, 500]",
+                "`hills.generator.shelves`: [380, 620, 500] must rise",
+            ),
+            (
+                "leafy = 30",
+                "leafy = 130",
+                "`plains.generator.leafy`: 130 is over 100 percent",
+            ),
+            (
+                "undergrowth = 10",
+                "undergrowth = 110",
+                "`hills.generator.undergrowth`: 110 is over 100 percent",
+            ),
+            (
+                "trees = 700",
+                "trees = 1700",
+                "`plains.generator.trees`: 1700 is over 1000 per thousand",
+            ),
+            (
+                "scree = 150",
+                "scree = 1150",
+                "`hills.generator.scree`: 1150 is over 1000 per thousand",
+            ),
+            (
+                "shore = 60",
+                "shore = 600",
+                "`swamp.generator`: `deep` is from 0 to 1000, and `shore` is from 0 to `hummock`",
+            ),
+            (
+                "dead_trees = 40",
+                "dead_trees = 1040",
+                "`swamp.generator.dead_trees`: 1040 is over 1000 per thousand",
+            ),
+            (
+                "block = [18, 9]",
+                "block = [18, 4]",
+                "`farmland.generator.block`: [18, 4] leaves no room inside a block",
+            ),
+            (
+                "fence = 3, wall = 2, hedge = 3",
+                "fence = 0, wall = 0, hedge = 0",
+                "`farmland.generator.bounds`: every weight is 0",
+            ),
+        ]);
+    }
+
+    #[test]
+    fn every_land_with_a_local_area_has_its_row_and_no_other() {
         let road = "[road]\ngenerator = { kind = \"woods\", clearings = 0, loops = 0, leafy = 0, young = 0, spruce = 0 }\n\
                     pond = 0\n\
                     springs = 0\nelevation = [1, 2]\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
                     give = 0\nlevels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
-        let cut = |land: &str| {
-            let start = text.find(&format!("\n[{land}]\n")).expect(land);
-            let end = text[start + 2..]
-                .find("\n[")
-                .map_or(text.len(), |i| start + 2 + i);
-            format!("{}{}", &text[..start], &text[end..])
-        };
-        for (bad, why) in [
-            (cut("hills"), "`[hills]` is missing"),
-            (
-                format!("{text}\n{road}"),
-                "`[road]`: a road has no local area",
-            ),
-            (
-                format!("{text}\n{}", road.replace("[road]", "[river]")),
-                "`[river]`: a river",
-            ),
-            (
-                format!("{text}\n{}", road.replace("[road]", "[lake]")),
-                "`[lake]`: a lake",
-            ),
-            (
-                text.replacen("pond = 25", "pond = 250", 1),
-                "`plains.pond`: 250 is over 100",
-            ),
-            (
-                text.replacen("creature = \"boar\"", "creature = \"nobody\"", 1),
-                "unknown creature `nobody`",
-            ),
-            (
-                text.replacen("springs = 8", "springs = 1008", 1),
-                "`plains.springs`: 1008 is over 1000",
-            ),
-            (
-                text.replacen("springs = 40", "springs = 4000", 1),
-                "`mountains.springs`: 4000 is over 1000",
-            ),
-            (
-                text.replacen("rise = 50", "rise = 0", 1),
-                "`mountains.rise`: 0 must be 1 or more",
-            ),
-            (
-                text.replacen("elevation = [380, 480]", "elevation = [380, 600]", 1),
-                "`hills.elevation`: 600 is not below the mountains' 600",
-            ),
-            (
-                text.replacen("elevation = [100, 140]", "elevation = [0, 140]", 1),
-                "`swamp.elevation`: 0 is water's",
-            ),
-            (
-                text.replacen("elevation = [100, 140]", "elevation = [140, 100]", 1),
-                "`swamp.elevation`: [140, 100] must be least then most",
-            ),
-            (
-                text.replacen("springs = 40", "springs = 4\nwells = 1", 1),
-                "`[mountains]`: unknown field `wells`",
-            ),
-            (
-                text.replacen("give = 24", "give = 121", 1),
-                "`farmland.give`: 121 is not from 0 to 120",
-            ),
-            (
-                text.replacen("half = [3, 3], bend = 0", "half = [3, 3], bend = 1", 1),
-                "`rivers.brook`: its half and bend reach past 3 columns",
-            ),
-            (
-                text.replacen("jitter = 300", "jitter = -1", 1),
-                "`borders.jitter`: -1 is not from 0 to 1000",
-            ),
-            (
-                text.replacen("glade = [4, 6]", "glade = [6, 4]", 1),
-                "`plains.glade`",
-            ),
-            (
-                text.replacen("canopy = 760", "canopy = 1760", 1),
-                "`plains.levels.canopy`: 1760 is not a level",
-            ),
-            (
-                text.replacen("canopy = 760", "canopy = 1001", 1),
-                "`plains.levels.canopy`: 1001 is not a level from 0 to 1000",
-            ),
-            (
-                text.replacen("canopy = 760", "canopy = -1", 1),
-                "`plains.levels.canopy`: -1 is not a level from 0 to 1000",
-            ),
-            (
-                text.replacen("hollow = 380", "hollow = 980", 1),
-                "`plains.generator`: the levels must rise from `water` to `hollow` to `crest`",
-            ),
-            (
-                text.replacen("boulders = 6", "boulders = 1006", 1),
-                "`plains.generator.boulders`: 1006 is over 1000 per thousand",
-            ),
-            (
-                text.replacen("shelves = [380, 500, 620]", "shelves = [380, 620, 500]", 1),
-                "`hills.generator.shelves`: [380, 620, 500] must rise",
-            ),
-            (
-                text.replacen("leafy = 30", "leafy = 130", 1),
-                "`plains.generator.leafy`: 130 is over 100 percent",
-            ),
-            (
-                text.replacen("undergrowth = 10", "undergrowth = 110", 1),
-                "`hills.generator.undergrowth`: 110 is over 100 percent",
-            ),
-            (
-                text.replacen("trees = 700", "trees = 1700", 1),
-                "`plains.generator.trees`: 1700 is over 1000 per thousand",
-            ),
-            (
-                text.replacen("scree = 150", "scree = 1150", 1),
-                "`hills.generator.scree`: 1150 is over 1000 per thousand",
-            ),
-            (
-                text.replacen("shore = 60", "shore = 600", 1),
-                "`swamp.generator`: `deep` is from 0 to 1000, and `shore` is from 0 to `hummock`",
-            ),
-            (
-                text.replacen("dead_trees = 40", "dead_trees = 1040", 1),
-                "`swamp.generator.dead_trees`: 1040 is over 1000 per thousand",
-            ),
-            (
-                text.replacen("block = [18, 9]", "block = [18, 4]", 1),
-                "`farmland.generator.block`: [18, 4] leaves no room inside a block",
-            ),
-            (
-                text.replacen(
-                    "fence = 3, wall = 2, hedge = 3",
-                    "fence = 0, wall = 0, hedge = 0",
-                    1,
-                ),
-                "`farmland.generator.bounds`: every weight is 0",
-            ),
-        ] {
-            let mut files = ContentFiles::builtin();
-            files.insert("data/lands.toml", &bad);
-            let err = Content::load(&files).expect_err(why);
-            assert!(err.message.contains(why), "{why}: {}", err.message);
-            assert!(err.file.contains("data/lands.toml"), "{}", err.file);
-        }
+        let files = ContentFiles::builtin();
+        let text = files.get(Lands::PATH).expect("the file");
+        let (before, hills) = text.split_once("\n[hills]\n").expect("the hills");
+        let after = hills.split_once("\n[").map_or("", |(_, after)| after);
+        let with = |land: &str| format!("{text}\n{}", road.replace("road", land));
+        refused_by(
+            read_rules::<Lands>,
+            &[
+                (format!("{before}\n[{after}"), "`[hills]` is missing"),
+                (with("road"), "`[road]`: a road has no local area"),
+                (with("river"), "`[river]`: a river"),
+                (with("lake"), "`[lake]`: a lake"),
+            ],
+        );
     }
 
     /// A terrain's `levels` (the mountains' side) are levels too: each from 0 to 1000.

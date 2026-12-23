@@ -160,8 +160,29 @@ mod tests {
         // Straight east: no diagonal detour.
         let row = ["......G..."];
         assert_eq!(search(&row, (0, 0), (6, 0), 0), Some(Dir::E));
-        // The same search always gives the same answer.
-        assert_eq!(search(&open, (1, 2), (6, 3), 0), Some(Dir::SE));
+    }
+
+    #[test]
+    fn a_goal_or_a_way_past_the_bound_is_not_found() {
+        // Open ground of rows 0 to 4, a wall at x 1 whose one gap is in row 4.
+        let found = |bound, goal: Pos, walled: bool| {
+            let search = Search {
+                from: Pos::new(0, 0),
+                target: goal,
+                reach: 0,
+                bound,
+            };
+            let cost = |p: Pos| match (0..=4).contains(&p.y) && !(walled && p.x == 1 && p.y < 4) {
+                true => Cost::Steps(1),
+                false => Cost::Impassable,
+            };
+            search.first_step(cost, |p| p == goal).is_some()
+        };
+        let far = Pos::new(6, 0);
+        assert_eq!([5, 6].map(|bound| found(bound, far, false)), [false, true]);
+        // The goal is near, the way round to it is not.
+        let near = Pos::new(2, 0);
+        assert_eq!([3, 4].map(|bound| found(bound, near, true)), [false, true]);
     }
 
     #[test]

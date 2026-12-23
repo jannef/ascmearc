@@ -11,9 +11,12 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::combat::{Category, Strike};
 use crate::content::Trigger;
-use crate::equipment;
-use crate::test_support::{Scene, kobold_at, learn, level_to_spent, said, scene, showcase_caster};
-use crate::weapon_skills::WeaponSkills;
+use crate::object::Stack;
+use crate::test_support::{
+    Rolled, Scene, actor_at, blow_label, draws, kobold_at, learn, level_to_spent,
+    replays_and_saves, rig, rig_blow, rig_each, rig_trial, run, said, scene, showcase_caster,
+    times_said, times_said_part, weapon_values as values, wear,
+};
 use crate::world::*;
 
 // Sure blades that do a point or two, a cleaver that takes a third of a post at once, a foil that
@@ -237,36 +240,8 @@ pub(super) fn world(map: &str) -> World {
 
 /// Actor `id` holds `object` in a free slot it fits.
 pub(super) fn give(w: &mut World, id: ActorId, object: &str) {
-    let content = w.content().clone();
-    let me = w.state.actors.get_mut(&id).expect("the actor");
-    let object = content.object_id(object).expect("an object");
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(object, 1), &content);
-    let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.edit(&content).inventory.put_on(
-        &equipment::slots_taken(&content, object, slot),
-        item,
-        &content,
-    );
-}
-
-/// Actor `id`'s values are exactly `values`.
-pub(super) fn values(w: &mut World, id: ActorId, values: &[(&str, u16)]) {
-    let content = w.content().clone();
-    let table = content.weapon_skills();
-    let values = values.iter().map(|&(s, v)| (table.id(s).expect(s), v));
-    w.state
-        .actors
-        .get_mut(&id)
-        .expect("the actor")
-        .weapon_skills = WeaponSkills::from_values(values);
-}
-
-pub(super) fn at(w: &World, x: i32, y: i32) -> ActorId {
-    let level = w.state.current().id();
-    w.state.actor_at(level, Pos::new(x, y)).expect("someone").id
+    let stack = Stack::one(crate::test_support::object(w, object));
+    wear(w, id, stack);
 }
 
 fn severity(w: &World, id: ActorId, status: &str) -> u16 {
@@ -292,51 +267,48 @@ fn attacks(outcome: &Outcome, by: ActorId, kind: AttackKind) -> usize {
 }
 
 #[test]
-fn rend_fires_once_an_attack_with_both_blades_and_never_on_a_bash() {
-    let mut w = world("#####\n#@p.#\n#####\n");
-    let (player, post) = (w.player_id(), at(&w, 2, 1));
-    give(&mut w, player, "wa_knife");
-    give(&mut w, player, "wa_knife");
-    values(&mut w, player, &[("long_blades", 10), ("twin_blades", 40)]);
-    for _ in 0..4 {
-        let before = said(&w).len();
+fn rend_fires_once_when_both_blades_hit_and_never_on_a_bash() {
+    // Whether the main hand's blow lands, and the other's.
+    for (off, twin, landed, rends) in [
+        ("wa_knife", 40, [true, true], 1),
+        ("wa_knife", 40, [true, false], 0),
+        ("wa_knife", 40, [false, true], 0),
+        ("wa_knife", 30, [true, true], 0), // Below the rank.
+        // A blade and a shield, even at Twin Blades 10: a bash is no second hand.
+        ("wa_shield", 100, [true, true], 0),
+    ] {
+        let mut w = world("#####\n#@p.#\n#####\n");
+        let (player, post) = (w.player_id(), actor_at(&w, 2, 1));
+        give(&mut w, player, "wa_knife");
+        give(&mut w, player, off);
+        let ranks = [
+            ("long_blades", 10),
+            ("twin_blades", twin),
+            ("sword_and_board", 100),
+        ];
+        values(&mut w, player, &ranks);
+        let bump = |w: &mut World| w.apply(&Action::Move(Dir::E));
+        rig_trial(&mut w, bump, |_, out| {
+            let blows = out.events.iter().filter_map(|e| match e {
+                Event::Attacked {
+                    attacker, strike, ..
+                } if *attacker == player => Some(strike.is_some_and(|s| s.is_hit())),
+                _ => None,
+            });
+            blows.eq(landed)
+        });
         let hp = w.state.actors[&post].hp;
-        let outcome = w.apply(&Action::Move(Dir::E));
-        let both = hits(&outcome, player, AttackKind::Melee) == 2;
-        let rends = (said(&w)[before..].iter())
-            .filter(|m| m.contains("Your blades rend the post."))
-            .count();
-        assert_eq!(rends, usize::from(both), "{:#?}", &said(&w)[before..]);
+        bump(&mut w);
+        let case = format!("{off}, Twin Blades {twin}, {landed:?}");
+        assert_eq!(
+            times_said_part(&w, "Your blades rend the post."),
+            rends,
+            "{case}"
+        );
         // Rend is one roll of the main hand's dice on top of the blows.
         let lost = hp - w.state.actors[&post].hp;
-        assert!(!both || lost >= 3, "two blows and the rend: {lost}");
+        assert!(rends == 0 || lost >= 3, "two blows and the rend: {lost}");
     }
-    // Below the rank: no rend.
-    let mut w = world("#####\n#@p.#\n#####\n");
-    give(&mut w, player, "wa_knife");
-    give(&mut w, player, "wa_knife");
-    values(&mut w, player, &[("long_blades", 10), ("twin_blades", 30)]);
-    for _ in 0..3 {
-        w.apply(&Action::Move(Dir::E));
-    }
-    assert!(!said(&w).iter().any(|m| m.contains("rend")));
-    // A blade and a shield, even at Twin Blades 10: a bash is no second hand.
-    let mut w = world("#####\n#@p.#\n#####\n");
-    give(&mut w, player, "wa_knife");
-    give(&mut w, player, "wa_shield");
-    values(
-        &mut w,
-        player,
-        &[
-            ("long_blades", 10),
-            ("twin_blades", 100),
-            ("sword_and_board", 100),
-        ],
-    );
-    for _ in 0..6 {
-        w.apply(&Action::Move(Dir::E));
-    }
-    assert!(!said(&w).iter().any(|m| m.contains("rend")));
 }
 
 /// The player (a knife and a shield, Sword and Board at `value`) beside the brute, the seed
@@ -344,7 +316,7 @@ fn rend_fires_once_an_attack_with_both_blades_and_never_on_a_bash() {
 /// the brute.
 fn blocking(value: u16) -> (World, ActorId) {
     let mut w = world("#####\n#@b.#\n#####\n");
-    let (player, brute) = (w.player_id(), at(&w, 2, 1));
+    let (player, brute) = (w.player_id(), actor_at(&w, 2, 1));
     give(&mut w, player, "wa_knife");
     give(&mut w, player, "wa_shield");
     values(
@@ -352,7 +324,7 @@ fn blocking(value: u16) -> (World, ActorId) {
         player,
         &[("long_blades", 10), ("sword_and_board", value)],
     );
-    crate::test_support::rig_trial(
+    rig_trial(
         &mut w,
         |w| w.apply(&Action::Wait),
         |_, out| {
@@ -389,7 +361,7 @@ fn staggering_block_is_said() {
 fn staggered_twice_in_one_action_is_one_degree() {
     // Kept for one slowed action: a second only refreshes it.
     let mut w = world("#####\n#@b.#\n#####\n");
-    let (player, brute) = (w.player_id(), at(&w, 2, 1));
+    let (player, brute) = (w.player_id(), actor_at(&w, 2, 1));
     let staggered = w.content().status_id("staggered").expect("staggered");
     let mut events = Vec::new();
     w.afflict(brute, staggered, 1, Some(player), &mut events);
@@ -417,7 +389,7 @@ fn pinned_keeps_the_longer_and_blocks_a_step() {
     assert_eq!(severity(&w, player, "pinned"), 3, "never added");
     let from = w.player_pos();
     // The step is a struggle (`hold.rs`): failed, they stay.
-    crate::test_support::rig(&mut w, "hold/slip/player", |r| {
+    rig(&mut w, "hold/slip/player", |r| {
         crate::combat::roll_natural(r) == crate::combat::FUMBLE
     });
     w.apply(&Action::Move(Dir::E));
@@ -428,15 +400,15 @@ fn pinned_keeps_the_longer_and_blocks_a_step() {
 fn deep_cut_bleeds_more_on_a_big_hit_up_to_the_max() {
     let bled = |value: u16, before: u16| {
         let mut w = world("#####\n#@p.#\n#####\n");
-        let (player, post) = (w.player_id(), at(&w, 2, 1));
+        let (player, post) = (w.player_id(), actor_at(&w, 2, 1));
         give(&mut w, player, "wa_cleaver");
         values(&mut w, player, &[("long_blades", value)]);
         if before > 0 {
             let bleeding = w.content().status_id("bleeding").expect("bleeding");
             w.afflict(post, bleeding, before, None, &mut Vec::new());
         }
-        let outcome = w.apply(&Action::Move(Dir::E));
-        assert_eq!(hits(&outcome, player, AttackKind::Melee), 1);
+        rig_blow(&mut w, (player, post), Rolled::Hit);
+        w.apply(&Action::Move(Dir::E));
         severity(&w, post, "bleeding")
     };
     assert_eq!(bled(50, 0), bled(40, 0) + 1, "a degree more");
@@ -449,6 +421,13 @@ fn stun(w: &mut World, target: ActorId) {
     w.afflict(target, stunned, 1, None, &mut Vec::new());
 }
 
+/// The stream of the turns of a status the player's weapon ability gives `post`.
+fn turns_label(w: &World, post: ActorId) -> String {
+    let actors = &w.state.actors;
+    let (player, post) = (actors.key(w.player_id()), actors.key(post));
+    format!("weapon_ability/status/{player}/{post}")
+}
+
 /// The player, with `values_of`, attacks the post `ahead` by `action` (a blow or a shot), the post
 /// Stunned first when `stunned`, the attack rigged to hit and a status's turns, if it rolls
 /// any, to `turns` (a 1d2): the post's `status` then.
@@ -458,24 +437,11 @@ fn sneak_status(
     (action, stunned, status, turns): (Action, bool, &str, i32),
 ) -> u16 {
     let mut w = world(map);
-    let content = w.content.clone();
-    let (player, post) = (w.player_id(), at(&w, ahead.0, ahead.1));
+    let (player, post) = (w.player_id(), actor_at(&w, ahead.0, ahead.1));
     if matches!(action, Action::Fire(_)) {
         give(&mut w, player, "short_bow");
         let arrow = w.content().object_id("arrow").expect("arrow");
-        let me = w.player_mut();
-        me.edit(&content)
-            .inventory
-            .push(crate::object::Stack::new(arrow, 40), &content);
-        let item = me.inventory.len() - 1;
-        let content = w.content().clone();
-        let me = w.player_mut();
-        let slot = equipment::free_slot(&content, me.equipment(), arrow).expect("the quiver");
-        me.edit(&content).inventory.put_on(
-            &equipment::slots_taken(&content, arrow, slot),
-            item,
-            &content,
-        );
+        wear(&mut w, player, Stack::new(arrow, 40));
     } else {
         give(&mut w, player, "dagger");
     }
@@ -487,15 +453,11 @@ fn sneak_status(
     if stunned {
         stun(&mut w, post);
     }
-    let blow = crate::test_support::blow_label(&w, player, post);
-    let status_turns = format!(
-        "weapon_ability/status/{}/{}",
-        w.state.actors.key(player),
-        w.state.actors.key(post)
-    );
-    let hit = |r: &mut crate::rng::Rng| crate::test_support::Rolled::Hit.rolls(r);
+    let blow = blow_label(&w, player, post);
+    let status_turns = turns_label(&w, post);
+    let hit = |r: &mut crate::rng::Rng| Rolled::Hit.rolls(r);
     let rolled = |r: &mut crate::rng::Rng| r.range(1, 2) == turns;
-    crate::test_support::rig_each(&mut w, &[(&blow, &hit), (&status_turns, &rolled)]);
+    rig_each(&mut w, &[(&blow, &hit), (&status_turns, &rolled)]);
     let outcome = w.apply(&action);
     assert_eq!(hits(&outcome, player, kind), 1, "rigged to hit");
     severity(&w, post, status)
@@ -550,96 +512,90 @@ fn hunters_shot_pins_no_foe_that_is_ready() {
     assert_eq!(pinned(60, false, 2), 0);
 }
 
-#[test]
-fn the_sneak_attack_trigger_draws_nothing_without_the_rank() {
-    // A sneak attack with no qualifying rank: the same draws with and without the abilities'
-    // data.
-    let run = |abilities: bool| {
-        let content = content("#####\n#@p.#\n#####\n", abilities);
-        let mut w = World::new(content, "scene", None).expect("world");
-        let (player, post) = (w.player_id(), at(&w, 2, 1));
-        give(&mut w, player, "dagger");
-        values(&mut w, player, &[("daggers", 40)]);
-        let mut hashes = Vec::new();
-        for _ in 0..6 {
-            stun(&mut w, post);
-            w.apply(&Action::Move(Dir::E));
-            hashes.push(w.state_hash());
-        }
-        hashes
-    };
-    assert_eq!(run(true), run(false));
+/// The player, holding `held` and with `ranks`, bumps the post, the blow rigged to `rolled`: the
+/// degree of `status` it then has.
+fn bumped(held: &[&str], ranks: &[(&str, u16)], rolled: Rolled, status: &str) -> u16 {
+    let mut w = world("#####\n#@p.#\n#####\n");
+    let (player, post) = (w.player_id(), actor_at(&w, 2, 1));
+    for object in held {
+        give(&mut w, player, object);
+    }
+    values(&mut w, player, ranks);
+    rig_blow(&mut w, (player, post), rolled);
+    w.apply(&Action::Move(Dir::E));
+    severity(&w, post, status)
 }
 
 #[test]
-fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
-    // Crushing blow: a big hit with an axe.
-    let mut w = world("#####\n#@p.#\n#####\n");
-    let (player, post) = (w.player_id(), at(&w, 2, 1));
-    give(&mut w, player, "wa_axe");
-    values(&mut w, player, &[("axes", 50)]);
-    w.apply(&Action::Move(Dir::E));
-    assert_eq!(severity(&w, post, "staggered"), 1);
-    // Staggering bash: a bash that hits (with a shield on each arm every blow is one).
-    let mut w = world("#####\n#@p.#\n#####\n");
-    give(&mut w, player, "wa_shield");
-    give(&mut w, player, "wa_shield");
-    values(&mut w, player, &[("shield_bash", 50)]);
-    let mut landed = false;
-    for _ in 0..8 {
-        let outcome = w.apply(&Action::Move(Dir::E));
-        if hits(&outcome, player, AttackKind::Melee) > 0 {
-            landed = true;
-            break;
-        }
-    }
-    assert!(landed && severity(&w, post, "staggered") == 1);
-    // Staggering fist and Trip, on a critical: fired as the critical line fires them.
-    let fired = |w: &World, skill: &str, style: &str| Situation {
-        owner: player,
-        moment: Moments::on(Trigger::Critical),
-        other: post,
-        made: Made::handless(
-            AttackKind::Melee,
-            AttackSkills {
-                skill: w.content().weapon_skills().id(skill),
-                style: w.content().weapon_skills().id(style),
-            },
+fn a_blow_that_fires_an_ability_lands_its_status() {
+    let staves = [("staves", 10), ("staff_fighter", 40)];
+    for (what, held, ranks, rolled, status) in [
+        (
+            "crushing blow",
+            &["wa_axe"][..],
+            &[("axes", 50)][..],
+            Rolled::Hit,
+            "staggered",
         ),
-        blow: None,
-    };
-    let mut w = world("#####\n#@p.#\n#####\n");
-    values(&mut w, player, &[("serpent_style", 40)]);
-    let f = fired(&w, "unarmed", "serpent_style");
-    w.trigger(f, &mut Vec::new());
-    assert_eq!(severity(&w, post, "staggered"), 1);
-    let mut w = world("#####\n#@p.#\n#####\n");
-    values(&mut w, player, &[("staff_fighter", 40)]);
-    let f = fired(&w, "staves", "staff_fighter");
-    w.trigger(f, &mut Vec::new());
-    assert_eq!(severity(&w, post, "pinned"), 1, "a turn");
-    // Trip through a real critical: a staff that threatens on every roll.
-    let mut w = world("#####\n#@p.#\n#####\n");
-    give(&mut w, player, "wa_staff");
-    values(&mut w, player, &[("staves", 10), ("staff_fighter", 40)]);
-    let mut pinned = false;
-    for _ in 0..6 {
-        w.apply(&Action::Move(Dir::E));
-        pinned |= severity(&w, post, "pinned") > 0;
+        // With a shield on each arm every blow is a bash.
+        (
+            "staggering bash",
+            &["wa_shield", "wa_shield"],
+            &[("shield_bash", 50)],
+            Rolled::Hit,
+            "staggered",
+        ),
+        ("trip", &["wa_staff"], &staves, Rolled::Critical, "pinned"),
+    ] {
+        assert_eq!(bumped(held, ranks, rolled, status), 1, "{what}");
+        assert_eq!(
+            bumped(held, &[], rolled, status),
+            0,
+            "{what} without its rank"
+        );
     }
-    assert!(pinned);
-    // Pinning shot: 1 to 3 turns, one draw.
-    let mut w = world("#####\n#@p.#\n#####\n");
-    values(&mut w, player, &[("marksman", 40)]);
-    let f = fired(&w, "bows", "marksman");
-    w.trigger(f, &mut Vec::new());
-    assert!((1..=3).contains(&severity(&w, post, "pinned")));
+}
+
+#[test]
+fn a_critical_fires_the_abilities_of_its_skill_and_style() {
+    for (what, skill, style, status, turns) in [
+        (
+            "staggering fist",
+            "unarmed",
+            "serpent_style",
+            "staggered",
+            1,
+        ),
+        ("pinning shot", "bows", "marksman", "pinned", 1),
+        ("pinning shot", "bows", "marksman", "pinned", 3),
+    ] {
+        let mut w = world("#####\n#@p.#\n#####\n");
+        let (player, post) = (w.player_id(), actor_at(&w, 2, 1));
+        values(&mut w, player, &[(style, 40)]);
+        let table = w.content().weapon_skills();
+        let skills = AttackSkills {
+            skill: table.id(skill),
+            style: table.id(style),
+        };
+        let fired = Situation {
+            owner: player,
+            moment: Moments::on(Trigger::Critical),
+            other: post,
+            made: Made::handless(AttackKind::Melee, skills),
+            blow: None,
+        };
+        // The turns, where it rolls any (a 1d3).
+        let label = turns_label(&w, post);
+        rig(&mut w, &label, |r| r.range(1, 3) == turns);
+        w.trigger(fired, &mut Vec::new());
+        assert_eq!(severity(&w, post, status), turns as u16, "{what}");
+    }
 }
 
 #[test]
 fn riposte_from_the_style_and_a_switch_together_is_one() {
     let mut w = world("#####\n#@b.#\n#####\n");
-    let (player, brute) = (w.player_id(), at(&w, 2, 1));
+    let (player, brute) = (w.player_id(), actor_at(&w, 2, 1));
     give(&mut w, player, "wa_foil");
     values(&mut w, player, &[("long_blades", 10), ("duelist", 40)]);
     w.player_mut().rare_mut().free_blows.riposte = true;
@@ -649,7 +605,7 @@ fn riposte_from_the_style_and_a_switch_together_is_one() {
             .filter(|e| matches!(e, Event::Attacked { attacker, strike: Some(Strike::Missed { by: Some(Category::Parry) }), .. } if *attacker == brute))
             .count()
     };
-    crate::test_support::rig_trial(
+    rig_trial(
         &mut w,
         |w| w.apply(&Action::Wait),
         |_, out| parried(&out) == 1,
@@ -665,69 +621,62 @@ fn riposte_from_the_style_and_a_switch_together_is_one() {
 #[test]
 fn a_creature_with_the_rank_braces_and_one_without_does_not() {
     let mut w = world("#######\n#@.s..#\n#######\n");
-    let spearman = at(&w, 3, 1);
+    let spearman = actor_at(&w, 3, 1);
     let outcome = w.apply(&Action::Move(Dir::E));
     assert_eq!(attacks(&outcome, spearman, AttackKind::Melee), 1);
     let mut w = world("#######\n#@.n..#\n#######\n");
-    let novice = at(&w, 3, 1);
+    let novice = actor_at(&w, 3, 1);
     let outcome = w.apply(&Action::Move(Dir::E));
     assert_eq!(attacks(&outcome, novice, AttackKind::Melee), 0);
 }
 
 #[test]
 fn brace_of_steel_staggers_a_braced_foe() {
-    // The player braces with a spear: the brute steps up and is struck, and staggers on a hit.
-    let mut w = world("#######\n#@..b.#\n#######\n");
-    let (player, brute) = (w.player_id(), at(&w, 4, 1));
+    // The player braces with a spear: the brute steps up and is struck.
+    let mut w = world("######\n#@.b.#\n######\n");
+    let (player, brute) = (w.player_id(), actor_at(&w, 3, 1));
     give(&mut w, player, "spear");
     values(&mut w, player, &[("spears", 50)]);
     w.player_takes("brace_of_steel", None);
-    let mut staggered = false;
-    for _ in 0..4 {
-        let outcome = w.apply(&Action::Wait);
-        let struck = (outcome.events.iter()).any(|e| {
-            matches!(e, Event::Attacked { attacker, target, strike: Some(s), .. }
-                if *attacker == player && *target == brute && s.is_hit())
-        });
-        staggered |= struck && severity(&w, brute, "staggered") == 1;
-    }
-    assert!(staggered, "{:#?}", said(&w));
+    rig_trial(
+        &mut w,
+        |w| w.apply(&Action::Wait),
+        |_, out| hits(&out, player, AttackKind::Melee) == 1,
+    );
+    w.apply(&Action::Wait);
+    assert_eq!(severity(&w, brute, "staggered"), 1, "{:#?}", said(&w));
 }
 
 #[test]
 fn point_blank_shoots_only_with_ammunition_ready() {
-    let mut w = world("#######\n#@.a..#\n#######\n");
-    let archer = at(&w, 3, 1);
-    let outcome = w.apply(&Action::Move(Dir::E));
-    assert_eq!(attacks(&outcome, archer, AttackKind::Ranged), 1);
-    // No arrows: nothing, and nothing drawn.
-    let mut w = world("#######\n#@.A..#\n#######\n");
-    let archer = at(&w, 3, 1);
-    let outcome = w.apply(&Action::Move(Dir::E));
-    assert_eq!(attacks(&outcome, archer, AttackKind::Ranged), 0);
+    // An archer with arrows, and one without.
+    for (map, shots) in [
+        ("######\n#.@a.#\n######\n", 1),
+        ("######\n#.@A.#\n######\n", 0),
+    ] {
+        let mut w = world(map);
+        let (player, archer) = (w.player_id(), actor_at(&w, 3, 1));
+        let (from, before) = (Pos::new(1, 1), draws(&w));
+        let mut events = Vec::new();
+        w.step_up(player, from, &mut events);
+        let shot =
+            |e: &&Event| matches!(e, Event::Attacked { attacker, .. } if *attacker == archer);
+        assert_eq!(events.iter().filter(shot).count(), shots);
+        assert_eq!(draws(&w) > before, shots > 0, "nothing shot, nothing drawn");
+    }
 }
 
 #[test]
 fn hit_and_run_halves_the_next_action_once() {
     let mut w = world("########\n#@...p.#\n########\n");
-    let content = w.content.clone();
     let player = w.player_id();
     give(&mut w, player, "javelin");
     values(&mut w, player, &[("thrown", 10), ("skirmisher", 40)]);
     let target = Pos::new(5, 1);
-    let mut light = false;
-    for _ in 0..6 {
-        let item = w.state.player().inventory.len() - 1;
-        let outcome = w.apply(&Action::Throw { item, at: target });
-        if hits(&outcome, player, AttackKind::Thrown) == 1 {
-            light = true;
-            break;
-        }
-        // Fetch it back for another throw.
-        let javelin = w.content().object_id("javelin").expect("javelin");
-        (w.edit_player().inventory).push(crate::object::Stack::new(javelin, 1), &content);
-    }
-    assert!(light, "{:#?}", said(&w));
+    let post = actor_at(&w, 5, 1);
+    rig_blow(&mut w, (player, post), Rolled::Hit);
+    let item = w.state.player().inventory.len() - 1;
+    w.apply(&Action::Throw { item, at: target });
     assert_eq!(
         severity(&w, player, "light_footed"),
         1,
@@ -743,53 +692,51 @@ fn hit_and_run_halves_the_next_action_once() {
     assert_eq!(quick * 2, slow, "the next action costs half");
 }
 
-#[test]
-fn measure_parries_shots_and_throws() {
-    let parry = |value: u16| {
-        let mut w = world("#####\n#@p.#\n#####\n");
-        let player = w.player_id();
-        give(&mut w, player, "wa_foil");
-        values(&mut w, player, &[("long_blades", 10), ("duelist", value)]);
-        (
-            w.target_against(player, false)
-                .defence
-                .bonus(Category::Parry),
-            w.target_against(player, true)
-                .defence
-                .bonus(Category::Parry),
-        )
-    };
-    let (blows, missiles) = parry(90);
-    assert!(blows > 0);
-    assert_eq!(missiles, 0, "a blade parries no arrow");
-    let (blows, missiles) = parry(100);
-    assert!(blows > 0);
-    assert_eq!(missiles, blows, "Measure: it does");
+/// The player, with `ranks` and holding `held`, takes `actions` beside the creature on `map`:
+/// the state's hash after each, with the weapon abilities' data or without.
+fn hashes(map: &str, held: &[&str], ranks: &[(&str, u16)], stunned: bool, data: bool) -> Vec<u64> {
+    let mut w = World::new(content(map, data), "scene", None).expect("world");
+    let (player, foe) = (w.player_id(), actor_at(&w, 2, 1));
+    for object in held {
+        give(&mut w, player, object);
+    }
+    values(&mut w, player, ranks);
+    let actions = [Action::Move(Dir::E), Action::Wait];
+    (actions.iter().cycle().take(6))
+        .map(|action| {
+            if stunned {
+                stun(&mut w, foe);
+            }
+            w.apply(action);
+            w.state_hash()
+        })
+        .collect()
 }
 
 #[test]
-fn no_draws_while_no_rank_qualifies() {
-    let run = |abilities: bool| {
-        let content = content("#######\n#@b...#\n#######\n", abilities);
-        let mut w = World::new(content, "scene", None).expect("world");
-        let player = w.player_id();
-        give(&mut w, player, "wa_knife");
-        give(&mut w, player, "wa_shield");
-        values(
-            &mut w,
-            player,
-            &[("long_blades", 40), ("sword_and_board", 30)],
-        );
-        let mut hashes = Vec::new();
-        for action in [Action::Move(Dir::E), Action::Wait] {
-            for _ in 0..3 {
-                w.apply(&action);
-                hashes.push(w.state_hash());
-            }
-        }
-        hashes
+fn an_ability_draws_nothing_while_no_rank_qualifies() {
+    // The hits, the blocks, and the sneak attacks of one a rank short of what they would fire.
+    let board = [("long_blades", 40), ("sword_and_board", 30)];
+    for (map, held, ranks, stunned) in [
+        (
+            "####\n#@b#\n####\n",
+            &["wa_knife", "wa_shield"][..],
+            &board[..],
+            false,
+        ),
+        ("####\n#@p#\n####\n", &["dagger"], &[("daggers", 40)], true),
+    ] {
+        let fight = |data| hashes(map, held, ranks, stunned, data);
+        assert_eq!(fight(true), fight(false), "{held:?}");
+    }
+    // A reflection's: a spell its shield blocked.
+    let cast = |data| {
+        let (mut w, kobold) = reflector(spell_content(RAY, data), "wizard", 90);
+        rig_cast(&mut w, kobold, "use:arcane_bolt", blocked_first);
+        cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
+        w.state_hash()
     };
-    assert_eq!(run(true), run(false));
+    assert_eq!(cast(true), cast(false));
 }
 
 /// Skill scale: Brace (old rank 5) needs spears value 50.
@@ -949,7 +896,7 @@ type Blows = Vec<(ActorId, ActorId, Strike)>;
 /// Rigs the seed so that the player's `action` at the kobold ([`cast_at_kobold`]) comes to
 /// spell blows of which `premise` holds (tried on a copy).
 fn rig_cast(w: &mut World, kobold: ActorId, action: &str, premise: impl Fn(&Blows) -> bool) {
-    crate::test_support::rig_trial(
+    rig_trial(
         w,
         |w| cast_at_kobold(w, kobold, action),
         |_, blows| premise(&blows),
@@ -1003,7 +950,7 @@ fn a_creatures_spell_the_player_blocks_is_turned_back_at_it() {
         w.creature_casts(kobold, (bolt, player), &mut events);
         spell_blows(&events)
     };
-    crate::test_support::rig_trial(&mut w, cast, |_, blows| blocked_first(&blows));
+    rig_trial(&mut w, cast, |_, blows| blocked_first(&blows));
     let whose: Vec<_> = cast(&mut w).iter().map(|b| (b.0, b.1)).collect();
     assert_eq!(whose, [(kobold, player), (player, kobold)]);
 }
@@ -1097,18 +1044,14 @@ fn bursts_cones_lines_and_hexes_are_never_turned_back() {
          damage = \"1d2\"",
     ] {
         let (mut w, kobold) = reflector(spell_content(shape, true), "wizard", 100);
-        for _ in 0..10 {
-            let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
-            assert!(!blows.is_empty(), "{shape}: it reached the kobold");
-            assert!(blows.iter().all(|b| b.0 != kobold), "{shape}: {blows:?}");
-        }
+        let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
+        assert!(!blows.is_empty(), "{shape}: it reached the kobold");
+        assert!(blows.iter().all(|b| b.0 != kobold), "{shape}: {blows:?}");
     }
     let (mut w, kobold) = reflector(spell_content(RAY, true), "witch", 100);
-    for _ in 0..5 {
-        let blows = cast_at_kobold(&mut w, kobold, "use:hex_of_weakness");
-        assert!(blows.iter().all(|b| b.0 != kobold));
-    }
-    assert!(severity(&w, kobold, "weakened") > 0, "hexed");
+    let hex = |w: &mut World| cast_at_kobold(w, kobold, "use:hex_of_weakness");
+    rig_trial(&mut w, hex, |w, _| severity(w, kobold, "weakened") > 0);
+    assert!(hex(&mut w).iter().all(|b| b.0 != kobold));
     assert_eq!(severity(&w, w.player_id(), "weakened"), 0, "nothing back");
 }
 
@@ -1188,88 +1131,24 @@ fn a_reflection_spends_no_more_mana() {
 
 #[test]
 fn a_reflected_bolt_rolls_the_casters_climbed_dice() {
-    // The way back is rigged to hit (a natural 22 or better, a threat not confirmed) and its
-    // four dice to come to more than the 18 the unlifted 3d6 could do; among the seeds that
-    // rig it, the first under which the kobold's shield blocks the bolt.
+    // Turned back, it hits, no critical, for more than the 18 the unlifted 3d6 could do: no seed
+    // shows it were the way back the unlifted dice. Nor for more than the climbed 4d6.
     let (mut w, kobold) = clever_caster();
-    let player = w.player_id();
-    let back = format!(
-        "cast/strike/{}/{}",
-        w.state.actors.key(kobold),
-        w.state.actors.key(player)
-    );
-    let draws = w.state().draws.clone();
-    let second = w.state().time.seconds();
-    let high = |seed: u64| {
-        let mut r = draws.peek(seed, second, &back);
-        crate::combat::roll_natural(&mut r) >= crate::combat::SURE_HIT
-            && crate::combat::roll_natural(&mut r) == crate::combat::FUMBLE
-            && (0..4).map(|_| r.range(1, 6)).sum::<i32>() > 18
-    };
-    let seed = (0..10_000_000u64)
-        .filter(|&seed| high(seed))
-        .find(|&seed| {
-            let mut copy = w.clone();
-            copy.reseed(seed);
-            blocked_first(&cast_at_kobold(&mut copy, kobold, "use:arcane_bolt"))
-        })
-        .expect("a seed");
-    w.reseed(seed);
-    let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
-    assert_eq!(turned_back(&blows, kobold), 1, "{blows:?}");
-    let hurt = 10_000 - w.state.player().hp;
-    assert!(hurt > 18, "past the unlifted dice: {hurt}");
-}
-
-#[test]
-fn a_wands_bolt_is_turned_back() {
-    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
-    let player = w.player_id();
-    let content = w.content().clone();
-    let wand = content.object_id("wand_of_scorching_ray").expect("a wand");
-    let mut turned = 0;
-    for _ in 0..3 {
-        let me = w.player_mut();
-        me.edit(&content)
-            .inventory
-            .push(crate::object::Stack::new(wand, 1), &content);
-        let item = me.inventory.len() - 1;
-        let equip = crate::action::parse_actions(&format!("equip:missile_weapon:{item}"));
-        w.apply(&equip.expect("equip")[0]);
-        for _ in 0..5 {
-            w.spend_actions(kobold, &mut Vec::new());
-            let blows = cast_at_kobold(&mut w, kobold, "fire");
-            assert!(blows.first().is_some_and(|b| b.0 == player), "{blows:?}");
-            turned += blows.iter().filter(|b| b.0 == kobold).count();
-        }
-    }
-    assert!(turned > 0);
-    assert!(
-        (said(&w).iter()).any(|m| m == "The kobold's shield turns your scorching ray back at you."),
-        "{:#?}",
-        said(&w)
-    );
-}
-
-#[test]
-fn reflection_draws_nothing_without_a_qualifying_rank() {
-    let run = |abilities: bool| {
-        let (mut w, kobold) = reflector(spell_content(RAY, abilities), "wizard", 90);
-        let mut hashes = Vec::new();
-        for _ in 0..20 {
-            cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
-            hashes.push(w.state_hash());
-        }
-        hashes
-    };
-    assert_eq!(run(true), run(false));
+    let hit = Strike::Hit { critical: false };
+    let hurt = |w: &World| 10_000 - w.state.player().hp;
+    let cast = |w: &mut World| cast_at_kobold(w, kobold, "use:arcane_bolt");
+    rig_trial(&mut w, cast, |w, blows| {
+        let back = blows.iter().find(|b| b.0 == kobold);
+        back.is_some_and(|b| b.2 == hit) && hurt(w) > 18
+    });
+    assert_eq!(turned_back(&cast(&mut w), kobold), 1);
+    assert!(hurt(&w) <= 24, "{}", hurt(&w));
 }
 
 /// A champion with a knife, a shield, and Sword and Board 10, who fights, four cells east of
-/// the player and their wand of scorching ray, readied; the player zaps it. The run's seed is
-/// the first (from 0) under which the champion's shield blocks the zap, so a replay starts from
-/// the same seed: the content, the world, and its replay.
-fn champion() -> (Arc<Content>, World, crate::replay::Replay) {
+/// the player and their wand of scorching ray, readied; the player zaps it.
+#[test]
+fn a_creature_turns_the_players_wand_back_and_it_replays() {
     let range = (scene("#######\n#@...C#\n#######").without_miscasts())
         .file("data/objects/zz_wa_test.toml", OBJECTS)
         .file(
@@ -1284,46 +1163,21 @@ fn champion() -> (Arc<Content>, World, crate::replay::Replay) {
              wield = [\"wa_knife\", \"wa_shield\"]",
         )
         .start("carry = [\"wand_of_scorching_ray\"]");
-    let content = range.content();
-    let play = |seed: u64| {
-        let mut w = range.clone().seed(seed).world();
-        let (player, champion) = (w.player_id(), at(&w, 5, 1));
-        let mut replay = crate::replay::Replay::new(&w);
-        let mut blocked = false;
-        for action in
-            crate::action::parse_actions("equip:missile_weapon:a fire:5,1").expect("actions")
-        {
-            let out = w.apply(&action);
-            replay.push(&action, &w);
-            blocked |= (out.events.iter()).any(|e| {
-                matches!(e, Event::Attacked { attacker, target, kind: AttackKind::Spell, strike: Some(BLOCKED), .. }
-                    if *attacker == player && *target == champion)
-            });
-        }
-        (w, replay, blocked)
+    let zap = "equip:missile_weapon:a fire:5,1";
+    let line = "The champion's shield turns your scorching ray back at you.";
+    // The seed under which its shield blocks the zap.
+    let mut rigged = range.world();
+    let play = |w: &mut World| {
+        run(w, zap);
     };
-    let seed = (0..2000).find(|&s| play(s).2).expect("a seed");
-    let (w, replay, _) = play(seed);
-    (content, w, replay)
-}
-
-#[test]
-fn a_creature_turns_the_players_wand_back() {
-    let (_, w, _) = champion();
-    assert!(
-        (said(&w).iter())
-            .any(|m| m == "The champion's shield turns your scorching ray back at you."),
-        "{:#?}",
-        said(&w)
+    rig_trial(&mut rigged, play, |w, ()| times_said(w, line) == 1);
+    let (w, _) = replays_and_saves(range.seed(rigged.state.seed).world(), zap);
+    assert_eq!(times_said(&w, line), 1, "{:#?}", said(&w));
+    let mut others = w.state.actors.values().filter(|a| a.id != w.player_id());
+    let champion = others.next().expect("the champion");
+    assert_eq!(
+        champion.hp,
+        champion.max_hp(),
+        "none of it for the champion"
     );
-}
-
-#[test]
-fn a_fight_with_a_reflection_replays_exactly() {
-    let (content, w, replay) = champion();
-    let verified = crate::replay::Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
 }

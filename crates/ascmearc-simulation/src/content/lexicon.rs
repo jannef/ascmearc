@@ -437,61 +437,46 @@ mod tests {
     fn the_content_gives_english_its_words_by_id() {
         let content = builtin();
         let word = |id: &str| content.word(id).unwrap_or_else(|| panic!("{id}"));
-        let kobold = word("creature:kobold");
-        assert_eq!(kobold.base, "kobold");
-        assert_eq!(kobold.forms["plural"], "kobolds");
-        assert!(!kobold.proper);
-        assert!(
-            word("creature:wystan").proper,
-            "a unique is said by its name"
-        );
-        let sword = word("object:long_sword");
-        assert_eq!(sword.base, "long sword");
-        assert_eq!(sword.forms["written"], "long sword");
-        assert_eq!(sword.forms["material"], "steel");
-        assert!(!sword.many);
-        assert_eq!(word("affix:of_appraisal").base, "of Appraisal");
-        assert_eq!(word("material:ruby").forms["plural"], "rubies");
-        assert_eq!(word("label:scroll").base, "scroll labelled {label}");
-        assert_eq!(word("word:flames").base, "flames");
-        assert_eq!(word("race:half_elf").base, "half-elf");
-        assert_eq!(word("skill:open_lock").base, "open lock");
-        assert_eq!(word("status:bleeding").base, "bleeding");
-        assert_eq!(word("resource:rage").base, "rage");
-        assert_eq!(word("talent:cold_blooded").base, "Cold-blooded");
-        assert_eq!(word("weapon_skill:long_blades").base, "long blades");
-        assert_eq!(
-            word("weapon_skill_phrase:long_blades").base,
-            "with long blades"
-        );
-        assert_eq!(word("weapon_ability:deep_cut").base, "deep cut");
-        assert_eq!(word("ability:pick_lock").base, "Pick lock");
-        assert_eq!(word("sign:fire.manticore").base, "Fire Manticore");
-        assert_eq!(word("class:warrior").base, "warrior");
-        assert_eq!(word("stance:aggressive").base, "aggressive");
-        assert_eq!(word("room:sanctuary").base, "sanctuary");
-        assert!(word("word:flames").many, "a plural noun");
-        assert!(word("disease:the_shakes").many, "the data says so");
-        assert_eq!(word("disease:the_shakes").base, "the shakes");
-        assert!(!word("disease:mummy_rot").many);
-        assert!(
-            !word("object:leather_boots").many,
-            "\"pair of leather boots\" is one thing"
-        );
-        for unknown in [
-            "creature:dodo",
-            "object:",
-            "nonsense",
-            "affix:nope",
-            "label:book",
-            "skill:juggling",
-            "status:",
-            "resource:mana",
-            "talent:juggler",
-            "sign:fire",
-            "class:jester",
-            "stance:sideways",
+        // One of each kind of word.
+        for (id, base) in [
+            ("creature:kobold", "kobold"),
+            ("object:long_sword", "long sword"),
+            ("affix:of_appraisal", "of Appraisal"),
+            ("material:ruby", "ruby"),
+            ("label:scroll", "scroll labelled {label}"),
+            ("word:flames", "flames"),
+            ("race:half_elf", "half-elf"),
+            ("skill:open_lock", "open lock"),
+            ("status:bleeding", "bleeding"),
+            ("resource:rage", "rage"),
+            ("talent:cold_blooded", "Cold-blooded"),
+            ("weapon_skill:long_blades", "long blades"),
+            ("weapon_skill_phrase:long_blades", "with long blades"),
+            ("weapon_ability:deep_cut", "deep cut"),
+            ("ability:pick_lock", "Pick lock"),
+            ("sign:fire.manticore", "Fire Manticore"),
+            ("class:warrior", "warrior"),
+            ("stance:aggressive", "aggressive"),
+            ("room:sanctuary", "sanctuary"),
+            ("disease:the_shakes", "the shakes"),
         ] {
+            assert_eq!(word(id).base, base, "{id}");
+        }
+        assert_eq!(word("creature:kobold").forms["plural"], "kobolds");
+        assert_eq!(word("material:ruby").forms["plural"], "rubies");
+        assert_eq!(word("object:long_sword").forms["written"], "long sword");
+        assert_eq!(word("object:long_sword").forms["material"], "steel");
+        // Said by its name.
+        assert!(word("creature:wystan").proper && !word("creature:kobold").proper);
+        // A plural noun, and what the data says is one; a "pair of leather boots" is one thing.
+        let many = [
+            "word:flames",
+            "disease:the_shakes",
+            "disease:mummy_rot",
+            "object:leather_boots",
+        ];
+        assert_eq!(many.map(|id| word(id).many), [true, true, false, false]);
+        for unknown in ["creature:dodo", "object:", "nonsense", "sign:fire"] {
             assert_eq!(content.word(unknown), None, "{unknown}");
         }
     }

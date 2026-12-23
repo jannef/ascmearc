@@ -1,17 +1,15 @@
-//! Shots by distance (`World::flight_profile`, `data/ranged.toml`):
-//! the to-hit a shot rolls with at each band and beside the shooter, for the player and a creature
-//! alike, each creature on the line by its own distance, throws left as they are; and Parry against
-//! a shot from beside its target. Exact, not statistical: with the same draws, a shot at a band
-//! with a to-hit strikes as one at a clean distance with that to-hit plus the penalty.
+//! Shots by distance (`World::flight_profile`, `data/ranged.toml`; the bands themselves:
+//! `crate::content::ranged`): the to-hit a shot attacks each creature on its line with, by its own
+//! distance, throws left as they are; that the player's shots and a creature's roll with it; and
+//! Parry against a shot from beside its target.
 
 use super::shoot::Flight;
-use super::weapon_ability_tests::{at, give, values, world};
+use super::weapon_ability_tests::{give, world};
 use crate::action::AttackKind;
-use crate::combat::{Category, Profile, Strike};
+use crate::combat::{Category, Profile, Strike, roll_natural};
+use crate::test_support::{actor_at, blow_label, rig, rig_trial, weapon_values as values};
 use crate::world::*;
 
-/// How many shots a comparison makes, each from a seed of its own.
-const SHOTS: u64 = 300;
 /// A distance within 50 % of the short range all these use.
 const CLEAN: i32 = 3;
 const RANGE: i32 = 10;
@@ -44,171 +42,129 @@ fn flight(w: &World, kind: AttackKind, to_hit: i32) -> Flight {
     }
 }
 
-/// The first strike of each of [`SHOTS`] shots of `kind` by `shooter` at cell `target`, with
-/// `to_hit`, each from a fresh copy of `w` and a seed of its own.
-fn strikes(
-    w: &World,
-    shooter: ActorId,
-    target: Pos,
-    kind: AttackKind,
-    to_hit: i32,
-) -> Vec<Option<Strike>> {
-    (0..SHOTS)
-        .map(|seed| {
-            let mut w = w.clone();
-            w.reseed(seed);
-            // The comparison is across setups: every creature draws by the one key.
-            let player = w.state.player;
-            for actor in w.state.actors.values_mut() {
-                if actor.id != player {
-                    actor.key = "other".into();
-                }
-            }
-            let mut events = Vec::new();
-            let shot = flight(&w, kind, to_hit);
-            w.fly(shooter, target, shot, &mut events);
-            events
-                .iter()
-                .find_map(|e| match e {
-                    Event::Attacked { strike, .. } => Some(*strike),
-                    _ => None,
-                })
-                .flatten()
-        })
-        .collect()
+/// The first strike of `shot`, loosed by `shooter` at cell `target`, and who it struck.
+fn strike(
+    w: &mut World,
+    (shooter, target): (ActorId, Pos),
+    shot: Flight,
+) -> Option<(ActorId, Strike)> {
+    let mut events = Vec::new();
+    w.fly(shooter, target, shot, &mut events);
+    events.iter().find_map(|e| match *e {
+        Event::Attacked { target, strike, .. } => Some((target, strike?)),
+        _ => None,
+    })
 }
 
-/// The strikes of an archer `cells` east of the player, shooting at them.
-fn creature_shots(cells: i32, kind: AttackKind, to_hit: i32) -> Vec<Option<Strike>> {
-    let w = corridor('a', cells);
-    let archer = at(&w, 1 + cells, 1);
-    let player = w.player_pos();
-    strikes(&w, archer, player, kind, to_hit)
-}
-
-/// The strikes of the player's shots at a post `cells` east of them.
-fn player_shots(cells: i32, to_hit: i32) -> Vec<Option<Strike>> {
-    let w = corridor('p', cells);
-    let player = w.player_id();
-    strikes(
-        &w,
-        player,
-        Pos::new(1 + cells, 1),
-        AttackKind::Ranged,
-        to_hit,
-    )
-}
-
-/// The penalties of the game's data: the adjacent one, then the two bands'.
-fn penalties() -> (i32, i32, i32) {
+#[test]
+fn a_shot_attacks_each_cell_by_its_distance_and_a_throw_alike() {
     let w = corridor('p', 1);
-    let rules = w.content().ranged();
-    let [near, far] = rules.bands[..] else {
-        panic!("two bands");
+    let (rules, from) = (w.content().ranged(), w.player_pos());
+    let far = rules.bands.last().expect("a band").to_hit;
+    assert!(rules.adjacent != 0 && far != 0);
+    // The last: beyond both bands of a range of 1, the neighbour takes the adjacent penalty.
+    for (range, cells, penalty) in [
+        (RANGE, 1, rules.adjacent),
+        (RANGE, CLEAN, 0),
+        (RANGE, RANGE, far),
+        (1, 1, rules.adjacent),
+    ] {
+        let cell = Pos::new(from.x + cells, from.y);
+        for (kind, more) in [(AttackKind::Ranged, penalty), (AttackKind::Thrown, 0)] {
+            let mut flight = flight(&w, kind, 7);
+            flight.range = range;
+            let to_hit = w.flight_profile(&flight, from, cell).to_hit;
+            assert_eq!(to_hit, 7 + more, "{kind:?} at {cells} of {range}");
+        }
+    }
+}
+
+/// The least natural roll with which a shot by `shooter` at cell `target` hits `struck`.
+fn needs(w: &World, (shooter, target): (ActorId, Pos), struck: ActorId) -> i32 {
+    let label = blow_label(w, shooter, struck);
+    let hits = |natural: &i32| {
+        let mut w = w.clone();
+        rig(&mut w, &label, |r| roll_natural(r) == *natural);
+        let shot = flight(&w, AttackKind::Ranged, 0);
+        let (who, strike) = strike(&mut w, (shooter, target), shot).expect("a shot");
+        assert_eq!(who, struck);
+        strike.is_hit()
     };
-    (rules.adjacent, near.to_hit, far.to_hit)
+    (3..=21).find(hits).expect("a roll that hits")
 }
 
 #[test]
-fn each_distance_rolls_its_penalty_for_the_player_and_a_creature_alike() {
-    let (adjacent, near, far) = penalties();
-    // Straight along a row, a range of 10 is beyond 50 % from 6 cells and beyond 75 % from 8.
-    let cases = [
-        (1, adjacent),
-        (2, 0),
-        (5, 0),
-        (6, near),
-        (7, near),
-        (8, far),
-        (10, far),
-    ];
-    // Unaided against a bare Defence, where each point tells.
-    const TO_HIT: i32 = 0;
-    for (cells, penalty) in cases {
-        assert_eq!(
-            creature_shots(cells, AttackKind::Ranged, TO_HIT),
-            creature_shots(CLEAN, AttackKind::Ranged, TO_HIT + penalty),
-            "a creature's shot at {cells} cells"
-        );
-        assert_eq!(
-            player_shots(cells, TO_HIT),
-            player_shots(CLEAN, TO_HIT + penalty),
-            "the player's shot at {cells} cells"
-        );
+fn the_players_shots_and_a_creatures_roll_with_their_distance() {
+    // One more on the roll for each point of the penalty.
+    for shooter in ['p', 'a'] {
+        let at = |cells: i32| {
+            let w = corridor(shooter, cells);
+            let (player, other) = (w.player_id(), actor_at(&w, 1 + cells, 1));
+            match shooter {
+                'p' => needs(&w, (player, Pos::new(1 + cells, 1)), other),
+                _ => needs(&w, (other, w.player_pos()), player),
+            }
+        };
+        let w = corridor(shooter, 1);
+        let far = w.content().ranged().bands.last().expect("a band").to_hit;
+        assert_eq!(at(RANGE), at(CLEAN) - far, "{shooter}");
     }
-    // And the comparison can tell the penalties apart.
-    assert_ne!(player_shots(CLEAN, 0), player_shots(CLEAN, near));
-    assert_ne!(player_shots(CLEAN, near), player_shots(CLEAN, far));
 }
 
 #[test]
-fn adjacent_is_the_only_penalty_of_a_short_range_weapon() {
-    // A range of 1: the neighbour lies beyond both bands, and takes the adjacent penalty alone.
-    let (adjacent, ..) = penalties();
-    let w = corridor('p', 1);
-    let from = w.player_pos();
-    let mut short = flight(&w, AttackKind::Ranged, 0);
-    short.range = 1;
-    let profile = w.flight_profile(&short, from, from.step(Dir::E));
-    assert_eq!(profile.to_hit, adjacent);
-}
-
-#[test]
-fn each_creature_on_the_line_is_judged_by_its_own_distance() {
-    let (adjacent, _, far) = penalties();
+fn a_shot_strikes_a_bystander_on_its_line_as_at_their_own_distance() {
     let w = world("##################\n#@p......p.......\n##################\n");
-    let from = w.player_pos();
-    let shot = flight(&w, AttackKind::Ranged, 0);
-    let bystander = w.flight_profile(&shot, from, Pos::new(2, 1));
-    let aimed = w.flight_profile(&shot, from, Pos::new(9, 1));
-    assert_eq!((bystander.to_hit, aimed.to_hit), (adjacent, far));
-    // The arrow aimed at the far one strikes the bystander first, as at that distance.
-    let player = w.player_id();
-    let on_the_line = strikes(&w, player, Pos::new(9, 1), AttackKind::Ranged, 0);
-    assert_eq!(on_the_line, player_shots(CLEAN, adjacent));
+    let shot = (w.player_id(), Pos::new(9, 1));
+    let bystander = needs(&w, shot, actor_at(&w, 2, 1));
+    let clean = corridor('p', CLEAN);
+    let post = actor_at(&clean, 1 + CLEAN, 1);
+    let alone = needs(&clean, (clean.player_id(), Pos::new(1 + CLEAN, 1)), post);
+    assert_eq!(bystander, alone - w.content().ranged().adjacent);
 }
 
-#[test]
-fn a_throw_takes_no_penalty_at_any_distance() {
-    let thrown = creature_shots(CLEAN, AttackKind::Thrown, 0);
-    for cells in [1, 6, 8] {
-        assert_eq!(
-            creature_shots(cells, AttackKind::Thrown, 0),
-            thrown,
-            "{cells} cells"
-        );
-    }
-}
-
-/// How many of an archer's shots from `cells` east are parried by the player with the test foil,
-/// with `kind`, Duelist at `duelist`.
-fn parried(cells: i32, kind: AttackKind, duelist: u16) -> usize {
+/// The player with the test foil, Duelist at `duelist`, an archer `cells` east of them.
+fn fencer(cells: i32, duelist: u16) -> World {
     let mut w = corridor('a', cells);
     let player = w.player_id();
     give(&mut w, player, "wa_foil");
     values(&mut w, player, &[("long_blades", 10), ("duelist", duelist)]);
-    let archer = at(&w, 1 + cells, 1);
-    let at = w.player_pos();
-    (strikes(&w, archer, at, kind, 0).iter())
-        .filter(|s| {
-            **s == Some(Strike::Missed {
-                by: Some(Category::Parry),
-            })
-        })
-        .count()
+    w
 }
 
 #[test]
-fn parry_counts_against_a_shot_from_beside_and_with_measure_from_afar() {
-    assert!(parried(1, AttackKind::Ranged, 90) > 0, "beside the shooter");
-    assert_eq!(parried(2, AttackKind::Ranged, 90), 0, "two cells off");
-    assert_eq!(parried(CLEAN, AttackKind::Ranged, 90), 0, "from afar");
-    assert!(parried(1, AttackKind::Ranged, 100) > 0, "Measure, beside");
-    assert!(parried(CLEAN, AttackKind::Ranged, 100) > 0, "Measure, afar");
+fn a_blade_parries_a_shot_from_beside_and_with_measure_every_missile() {
+    for (duelist, close, parries) in [
+        (90, true, true),
+        (90, false, false),
+        (100, true, true),
+        (100, false, true),
+    ] {
+        let w = fencer(1, duelist);
+        let struck = w.target_shot(w.player_id(), true, close);
+        let parry = struck.defence.bonus(Category::Parry) > 0;
+        assert_eq!(parry, parries, "Duelist {duelist}, close: {close}");
+    }
 }
 
 #[test]
-fn a_throw_from_beside_is_parried_only_with_measure() {
-    assert_eq!(parried(1, AttackKind::Thrown, 90), 0);
-    assert!(parried(1, AttackKind::Thrown, 100) > 0);
+fn a_shot_from_beside_is_parried_a_throw_or_one_from_afar_is_not() {
+    let parried = Some(Strike::Missed {
+        by: Some(Category::Parry),
+    });
+    let act = |kind| {
+        move |w: &mut World| {
+            let player = w.player_id();
+            let archer =
+                (w.state.actors.keys().copied().find(|&id| id != player)).expect("an archer");
+            let (at, shot) = (w.player_pos(), flight(w, kind, 0));
+            strike(w, (archer, at), shot).map(|(_, strike)| strike)
+        }
+    };
+    let mut beside = fencer(1, 90);
+    rig_trial(&mut beside, act(AttackKind::Ranged), |_, s| s == parried);
+    let mut afar = fencer(CLEAN, 90);
+    afar.reseed(beside.state.seed);
+    assert_eq!(act(AttackKind::Ranged)(&mut beside.clone()), parried);
+    assert_ne!(act(AttackKind::Thrown)(&mut beside), parried);
+    assert_ne!(act(AttackKind::Ranged)(&mut afar), parried);
 }

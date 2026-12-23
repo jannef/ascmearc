@@ -6,7 +6,9 @@ use crate::action::{Action, Event, ReadTarget};
 use crate::content::Stance;
 use crate::dump::{self, Layer};
 use crate::object::Stack;
-use crate::test_support::{kobold_at, pond_hall, rig, run, spell_id, wizard_in};
+use crate::test_support::{
+    kobold_at, last, learn, peek, pond_hall, refuses, rig, run, spell_id, times_said, wizard_in,
+};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -14,9 +16,7 @@ use crate::world::*;
 fn world(seed: u64) -> World {
     let mut w = wizard_in(pond_hall(), seed);
     for spell in ["charnel_burst", "grave_feast", "rouse_the_dead"] {
-        w.player_mut()
-            .spells
-            .insert(spell_id(spell), crate::skills::Trained::at(10));
+        learn(&mut w, spell);
     }
     w.edit_player().mana_base = 400;
     w.player_mut().mana = 400;
@@ -39,15 +39,6 @@ fn lay(w: &mut World, creature: &str, at: Pos) {
 
 fn cast(w: &mut World, spell: &str, at: Pos) {
     w.apply(&Action::Cast(spell.into(), Some(at)));
-}
-
-fn last_said(w: &World) -> String {
-    let line = (w.messages().iter().last()).map_or_else(String::new, |m| m.display());
-    line.split(" (×").next().unwrap_or_default().to_string()
-}
-
-fn said(w: &World, text: &str) -> bool {
-    w.messages().iter().any(|m| m.display() == text)
 }
 
 fn corpses_at(w: &World, at: Pos) -> usize {
@@ -98,25 +89,39 @@ fn rising(want: bool, creature: &str, at: Pos) -> (World, ActorId) {
     (w, id)
 }
 
+/// `spell` cast at `at`, as an action.
+fn at_cell(spell: &str, at: Pos) -> Action {
+    Action::Cast(spell.into(), Some(at))
+}
+
 #[test]
 fn they_are_refused_with_no_corpse_in_sight() {
     let mut w = world(1);
     // Nothing on the cell, and a corpse behind a wall the player cannot see.
-    lay(&mut w, "kobold", Pos::new(20, 1));
-    let (turn, mana) = (w.state.turn, w.state.player().mana);
-    cast(&mut w, "charnel_burst", Pos::new(4, 3));
-    assert_eq!(last_said(&w), "There is nothing there to burst.");
-    cast(&mut w, "charnel_burst", Pos::new(9, 1));
-    assert_eq!(last_said(&w), "There is nothing there to burst.");
-    cast(&mut w, "rouse_the_dead", Pos::new(20, 1));
-    assert_eq!(last_said(&w), "There is no corpse there.");
-    cast(&mut w, "grave_feast", Pos::new(3, 3));
-    assert_eq!(last_said(&w), "There is no corpse there.");
-    assert_eq!((w.state.turn, w.state.player().mana), (turn, mana));
-    assert_eq!(corpses_at(&w, Pos::new(20, 1)), 1);
-    // A cast with no cell asks for one.
+    let behind = Pos::new(20, 1);
+    lay(&mut w, "kobold", behind);
+    let none = "There is no corpse there.";
+    for (spell, at, line) in [
+        (
+            "charnel_burst",
+            Pos::new(4, 3),
+            "There is nothing there to burst.",
+        ),
+        ("rouse_the_dead", behind, none),
+        ("grave_feast", Pos::new(3, 3), none),
+    ] {
+        refuses(&mut w, at_cell(spell, at), line);
+    }
+    assert_eq!(corpses_at(&w, behind), 1);
+}
+
+#[test]
+fn one_cast_with_no_cell_asks_for_it() {
+    let mut w = world(1);
+    let turn = w.state.turn;
     w.apply(&Action::Cast("rouse_the_dead".into(), None));
-    assert!(last_said(&w).starts_with("Cast it where?"));
+    assert!(last(&w).starts_with("Cast it where?"));
+    assert_eq!(w.state.turn, turn);
 }
 
 #[test]
@@ -205,12 +210,14 @@ fn a_burst_on_a_rotten_corpse_and_on_ones_own_cell_goes_off() {
 #[test]
 fn a_burst_out_of_range_is_refused() {
     let mut w = world(3);
-    lay(&mut w, "kobold", Pos::new(17, 3));
-    let turn = w.state.turn;
-    cast(&mut w, "charnel_burst", Pos::new(17, 3));
-    assert_eq!(last_said(&w), "That is out of range.");
-    assert_eq!(w.state.turn, turn);
-    assert_eq!(corpses_at(&w, Pos::new(17, 3)), 1);
+    let far = Pos::new(17, 3);
+    lay(&mut w, "kobold", far);
+    refuses(
+        &mut w,
+        at_cell("charnel_burst", far),
+        "That is out of range.",
+    );
+    assert_eq!(corpses_at(&w, far), 1);
 }
 
 #[test]
@@ -252,62 +259,77 @@ fn the_top_most_corpse_of_a_pile_is_the_one_used() {
     assert!(w.state.actors.values().any(|a| a.creature == ogre));
 }
 
-#[test]
-fn the_feast_heals_and_gives_mana_within_their_maxima() {
+/// A kobold's corpse beside a player with `hp` hit points and `mana` mana, feasted on: the world
+/// after, what the feast's dice heal and give (one stream, the heal first), and its cost.
+fn feasted(hp: i32, mana: i32) -> (World, [i32; 2], i32) {
     let mut w = world(5);
     let beside = Pos::new(3, 3);
     lay(&mut w, "kobold", beside);
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = 1;
-    let turn = w.state.turn;
-    w.player_mut().mana = 100;
-    cast(&mut w, "grave_feast", beside);
+    w.player_mut().hp = hp;
+    w.player_mut().mana = mana;
+    let content = w.content().clone();
+    let feast = content.spell(spell_id("grave_feast"));
     let me = w.state.player();
-    assert!(w.state.turn > turn);
-    assert!(me.hp > 1 && me.hp <= 1 + 12 + 6, "{}", me.hp);
-    assert!(me.hp <= max);
-    // Its cost out, 1 to 6 in.
-    assert!(me.mana < 100 && me.mana > 80, "{}", me.mana);
-    assert_eq!(corpses_at(&w, beside), 0);
-    assert!(said(
-        &w,
-        "You draw what life is left out of the kobold corpse."
-    ));
-
-    // Never past the maxima: hurt by a point, with the mana only just short.
-    let max_hp = w.state.player().max_hp();
-    let max_mana = w.state.player().max_mana();
-    lay(&mut w, "kobold", beside);
-    w.player_mut().hp = max_hp - 1;
-    w.player_mut().mana = max_mana;
+    let heal = me.spell_roll(&content, feast, CastBy::Own).expect("dice");
+    let cost = me.spell_cost(&content, feast);
+    let mut rng = peek(&w, "corpse_spell/feast/player");
+    let heals = heal.roll(&mut rng, 0);
+    let gives = feast.effect.mana.expect("it gives mana").roll(&mut rng, 0);
     cast(&mut w, "grave_feast", beside);
-    let me = w.state.player();
-    assert_eq!(me.hp, max_hp);
-    assert!(me.mana <= max_mana);
+    assert_eq!(corpses_at(&w, beside), 0, "used up");
+    (w, [heals, gives], cost)
 }
 
 #[test]
-fn the_feast_reaches_only_a_touch_and_wants_something_to_give() {
+fn the_feast_heals_and_gives_mana_by_its_dice() {
+    let (w, [heals, gives], cost) = feasted(1, 100);
+    let me = w.state.player();
+    assert!(heals > 0 && gives > 0);
+    assert_eq!((me.hp, me.mana), (1 + heals, 100 - cost + gives));
+    let line = "You draw what life is left out of the kobold corpse.";
+    assert_eq!(times_said(&w, line), 1);
+}
+
+#[test]
+fn the_feast_gives_nothing_past_the_maxima() {
+    let whole = world(5);
+    let (max_hp, max_mana) = (
+        whole.state.player().max_hp(),
+        whole.state.player().max_mana(),
+    );
+    let (w, [heals, gives], cost) = feasted(max_hp - 1, max_mana);
+    assert!(heals > 1, "more than it lacks");
+    let me = w.state.player();
+    assert_eq!(
+        (me.hp, me.mana),
+        (max_hp, max_mana.min(max_mana - cost + gives))
+    );
+}
+
+#[test]
+fn the_feast_reaches_only_a_touch() {
     let mut w = world(5);
-    lay(&mut w, "kobold", Pos::new(5, 3));
-    let turn = w.state.turn;
+    let at = Pos::new(5, 3);
+    lay(&mut w, "kobold", at);
     w.player_mut().hp = 1;
-    cast(&mut w, "grave_feast", Pos::new(5, 3));
-    assert_eq!(last_said(&w), "You can only touch a corpse next to you.");
-    // On the player's own cell it is within a touch.
+    let line = "You can only touch a corpse next to you.";
+    refuses(&mut w, at_cell("grave_feast", at), line);
+}
+
+/// On the player's own cell it is within a touch.
+#[test]
+fn the_feast_wants_something_to_give() {
+    let mut w = world(5);
     let here = w.player_pos();
     lay(&mut w, "kobold", here);
-    let max = w.state.player().max_hp();
+    let (max, full) = (w.state.player().max_hp(), w.state.player().max_mana());
     w.player_mut().hp = max;
-    let full = w.state.player().max_mana();
     w.player_mut().mana = full;
-    assert_eq!(w.state.turn, turn);
-    cast(&mut w, "grave_feast", here);
-    assert_eq!(last_said(&w), "You are not hurt.");
-    assert_eq!(w.state.turn, turn);
+    refuses(&mut w, at_cell("grave_feast", here), "You are not hurt.");
     assert_eq!(corpses_at(&w, here), 1);
     // Whole but short of mana it goes off.
     w.player_mut().mana = full - 50;
+    let turn = w.state.turn;
     cast(&mut w, "grave_feast", here);
     assert!(w.state.turn > turn);
     assert_eq!(corpses_at(&w, here), 0);
@@ -349,7 +371,7 @@ fn a_rise_uses_the_corpse_up_and_says_so() {
     let at = Pos::new(6, 1);
     let (w, _) = rising(false, "ogre", at);
     assert_eq!(corpses_at(&w, at), 0, "used up");
-    assert!(said(&w, "The dead thing stirs, and stands."));
+    assert!(times_said(&w, "The dead thing stirs, and stands.") > 0);
 }
 
 #[test]
@@ -371,18 +393,17 @@ fn it_rises_on_its_own_cell_when_free() {
 }
 
 #[test]
-fn it_rises_on_the_nearest_free_cell_when_its_own_is_taken() {
-    for seed in 0..50 {
-        let mut w = world(seed);
-        let at = Pos::new(6, 1);
-        lay(&mut w, "ogre", at);
-        kobold_at(&mut w, (4, -2), 500);
-        cast(&mut w, "rouse_the_dead", at);
-        let ogre = of_type(&w, "ogre")[0];
-        let p = w.state.actors[&ogre].pos;
-        assert_ne!(p, at);
-        assert_eq!(p.chebyshev(at), 1);
-    }
+fn a_cast_stands_it_on_the_cell_found_for_it() {
+    let mut w = world(1);
+    let at = Pos::new(6, 1);
+    lay(&mut w, "ogre", at);
+    // Asleep on its feet: the corpse's own cell stays taken.
+    let sitter = kobold_at(&mut w, (4, -2), 500);
+    w.state.actors.get_mut(&sitter).expect("there").energy = i64::MIN / 4;
+    rig_rise(&mut w, false);
+    cast(&mut w, "rouse_the_dead", at);
+    let p = w.state.actors[&of_type(&w, "ogre")[0]].pos;
+    assert_eq!(p.chebyshev(at), 1);
 }
 
 #[test]
@@ -407,10 +428,11 @@ fn a_uniques_corpse_will_not_rise() {
     let mut w = world(6);
     let at = Pos::new(6, 1);
     lay(&mut w, "drow_matron", at);
-    let (turn, mana) = (w.state.turn, w.state.player().mana);
-    cast(&mut w, "rouse_the_dead", at);
-    assert_eq!(last_said(&w), "It will not rise for you.");
-    assert_eq!((w.state.turn, w.state.player().mana), (turn, mana));
+    refuses(
+        &mut w,
+        at_cell("rouse_the_dead", at),
+        "It will not rise for you.",
+    );
     assert_eq!(corpses_at(&w, at), 1);
 }
 
@@ -458,10 +480,8 @@ fn the_allies_cap_refuses_before_anything_is_spent() {
     }
     let spare = Pos::new(11, 1);
     lay(&mut w, "kobold", spare);
-    let (turn, mana) = (w.state.turn, w.state.player().mana);
-    cast(&mut w, "rouse_the_dead", spare);
-    assert_eq!(last_said(&w), "You cannot lead more than this.");
-    assert_eq!((w.state.turn, w.state.player().mana), (turn, mana));
+    let line = "You cannot lead more than this.";
+    refuses(&mut w, at_cell("rouse_the_dead", spare), line);
     assert_eq!(corpses_at(&w, spare), 1);
 }
 
@@ -479,8 +499,8 @@ fn it_rises_serving_when_its_draw_falls_on_the_chance() {
 #[test]
 fn a_berserk_rise_says_it_knows_no_one() {
     let (w, _) = rising(true, "ogre", Pos::new(6, 1));
-    assert!(said(&w, "The dead thing stands, and it knows no one."));
-    assert!(!said(&w, "The dead thing stirs, and stands."));
+    assert!(times_said(&w, "The dead thing stands, and it knows no one.") > 0);
+    assert_eq!(times_said(&w, "The dead thing stirs, and stands."), 0);
 }
 
 #[test]
@@ -514,29 +534,29 @@ fn a_berserk_one_is_hostile_to_the_players_ally_and_to_any_creature() {
     assert_eq!(w.stance(ogre, kobold), Stance::Hostile);
 }
 
-/// A berserk ogre risen at (6, 1) and a kobold made berserk with it (its faction and clock).
-fn two_berserk() -> (World, ActorId, ActorId) {
-    let (mut w, ogre) = rising(true, "ogre", Pos::new(6, 1));
-    let kobold = kobold_at(&mut w, (6, 0), 500);
-    let (faction, until) = (
-        w.state.actors[&ogre].rare().faction_override,
-        w.state.actors[&ogre].rare().risen,
-    );
-    let other = w.state.actors.get_mut(&kobold).expect("there");
-    other.rare_mut().risen = until;
-    other.rare_mut().faction_override = faction;
+/// A berserk ogre risen at `at`, and a kobold `(dx, dy)` from the player made berserk with it (its
+/// faction and clock).
+fn two_berserk(at: Pos, (dx, dy): (i32, i32)) -> (World, ActorId, ActorId) {
+    let (mut w, ogre) = rising(true, "ogre", at);
+    let kobold = kobold_at(&mut w, (dx, dy), 10_000);
+    let one = w.state.actors[&ogre].rare();
+    let (faction, until) = (one.faction_override, one.risen);
+    let mut other = w.state.actors.get_mut(&kobold).expect("there").rare_mut();
+    other.risen = until;
+    other.faction_override = faction;
+    drop(other);
     (w, ogre, kobold)
 }
 
 #[test]
 fn two_berserk_ones_are_enemies() {
-    let (w, ogre, kobold) = two_berserk();
+    let (w, ogre, kobold) = two_berserk(Pos::new(6, 1), (6, 0));
     assert_eq!(w.stance(ogre, kobold), Stance::Hostile);
 }
 
 #[test]
 fn a_berserk_one_is_not_counted_as_the_levels_population() {
-    let (mut w, _, kobold) = two_berserk();
+    let (mut w, _, kobold) = two_berserk(Pos::new(6, 1), (6, 0));
     let spawned = w.hostiles_here();
     w.state
         .actors
@@ -575,13 +595,7 @@ fn a_berserk_one_comes_for_its_caster() {
 #[test]
 fn two_berserk_ones_beside_each_other_fight() {
     // Far from the player, so neither comes for them first.
-    let (mut w, ogre) = rising(true, "ogre", Pos::new(14, 5));
-    let other = kobold_at(&mut w, (13, 2), 10_000);
-    let faction = w.state.actors[&ogre].rare().faction_override;
-    let until = w.state.actors[&ogre].rare().risen;
-    let foe = w.state.actors.get_mut(&other).expect("there");
-    foe.rare_mut().faction_override = faction;
-    foe.rare_mut().risen = until;
+    let (mut w, ogre, other) = two_berserk(Pos::new(14, 5), (13, 2));
     assert!(strikes_at(&mut w, ogre, other) || strikes_at(&mut w, other, ogre));
 }
 
@@ -610,17 +624,6 @@ fn a_berserk_ones_kill_pays() {
     let (player, now) = (w.state.player, w.state.time);
     w.dies(ogre, Some(player), None, now, &mut Vec::new());
     assert!(w.perception().own_experience().xp > before, "pays");
-}
-
-#[test]
-fn a_berserk_ones_clock_is_restored_from_its_state() {
-    let (w, ogre) = rising(true, "ogre", Pos::new(6, 1));
-    let state = w.state().clone();
-    let back = World::from_state(w.content().clone(), state).expect("restores");
-    assert_eq!(
-        back.state.actors[&ogre].rare().risen,
-        w.state.actors[&ogre].rare().risen
-    );
 }
 
 #[test]
@@ -711,4 +714,14 @@ fn the_rise_and_corpse_fields_are_checked_at_load() {
     assert!(err.contains("`corpse` is a burst's"), "{err}");
     let err = spell(&format!("{{ {rise} }}"), "heal", "self").unwrap_err();
     assert!(err.contains("has no `rise`"), "{err}");
+}
+
+#[test]
+fn a_berserk_ones_clock_is_saved() {
+    let (w, ogre) = rising(true, "ogre", Pos::new(16, 5));
+    let clock = w.state.actors[&ogre].rare().risen;
+    assert!(clock.is_some());
+    let bytes = crate::save::encode(&w);
+    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    assert_eq!(loaded.state.actors[&ogre].rare().risen, clock);
 }

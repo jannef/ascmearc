@@ -11,6 +11,8 @@ use crate::talent::TalentMods;
 use crate::test_support::{CONTENT, run as act, texts};
 use crate::world::*;
 
+use super::stipend::of_level;
+
 /// Beside the servant's cell (50, 4) in the Gæsthūs, east of it.
 const BESIDE: Pos = Pos::new(51, 4);
 
@@ -185,11 +187,24 @@ fn landed_nobles_gold_percent_raises_the_gold_of_the_same_roll() {
     let landed = landed_mods();
     let mut unpaid = landed.clone();
     unpaid.fortune.stipend_gold_percent = 0;
-    let (a, _) = super::stipend::of_level(content.view(""), 7, 10, &unpaid);
-    let (b, _) = super::stipend::of_level(content.view(""), 7, 10, &landed);
+    let (a, _) = of_level(content.view(""), 7, 10, &unpaid);
+    let (b, _) = of_level(content.view(""), 7, 10, &landed);
     let percent = u32::try_from(landed.fortune.stipend_gold_percent).expect("a percent");
     assert!(percent > 0);
     assert_eq!(b, a * (100 + percent) / 100);
+}
+
+#[test]
+fn a_level_puts_by_only_the_finds_the_rules_keep() {
+    let content = &**CONTENT;
+    let (rules, landed) = (content.stipend(), landed_mods());
+    let finds = (0..40).flat_map(|seed| of_level(content.view(""), seed, 10, &landed).1);
+    let finds: Vec<Stack> = finds.collect();
+    assert!(!finds.is_empty());
+    for find in &finds {
+        let class = content.object(find.object).class;
+        assert!(rules.keeps(find.rarity(), class), "{find:?}");
+    }
 }
 
 #[test]

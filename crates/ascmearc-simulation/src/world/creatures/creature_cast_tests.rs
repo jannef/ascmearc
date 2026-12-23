@@ -2,9 +2,10 @@
 //! casts the spells of its list through the player's spell code while it has the mana and they
 //! go, else fights; low-level casters are rare and know only the weakest spells.
 
-use crate::action::{AttackKind, Event, parse_actions};
-use crate::replay::Replay;
-use crate::test_support::{run, scene};
+use crate::action::{AttackKind, Event};
+use crate::test_support::{
+    first_of, object, replays_and_saves, run, scene, status, times_said_part, wear,
+};
 use crate::world::*;
 
 /// The built-in content with `map`: the player at `@`, a caster of type `caster` at `k`, a
@@ -46,20 +47,8 @@ const HALL: &str = "\
 ############
 ";
 
-fn of(w: &World, kind: &str) -> ActorId {
-    let kind = w.content.creature_id(kind).expect("a type");
-    (w.state.actors.values())
-        .find(|a| a.creature == kind)
-        .expect("there")
-        .id
-}
-
 fn said(w: &World, text: &str) -> bool {
-    w.messages().iter().any(|m| m.text.contains(text))
-}
-
-fn status(w: &World, id: &str) -> crate::content::StatusId {
-    w.content.status_id(id).expect("a status")
+    times_said_part(w, text) > 0
 }
 
 /// The attacks in `outs` by `by`: their kind.
@@ -75,7 +64,7 @@ fn attacks_by(outs: &[Outcome], by: ActorId) -> Vec<AttackKind> {
 #[test]
 fn a_shaman_casts_spark_through_the_spell_code_and_pays_mana() {
     let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = of(&w, "kobold_shaman");
+    let shaman = first_of(&w, "kobold_shaman");
     let mana = w.state.actors[&shaman].mana;
     let hp = w.state.player().hp;
     let outs = run(&mut w, "wait");
@@ -104,7 +93,7 @@ fn casts(outs: &[Outcome]) -> Vec<Option<crate::action::SpellCast>> {
 #[test]
 fn a_seen_casters_spark_is_told_as_its_cast_in_its_school() {
     let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = of(&w, "kobold_shaman");
+    let shaman = first_of(&w, "kobold_shaman");
     let outs = run(&mut w, "wait");
     let spark = w.content.spell(w.content.spell_id("spark").expect("spark"));
     let by = crate::action::SpellCast {
@@ -118,7 +107,7 @@ fn a_seen_casters_spark_is_told_as_its_cast_in_its_school() {
 fn an_unseen_casters_spark_is_seen_but_not_who_cast_it() {
     // An invisible shaman's spark is light itself and seen, but not the shaman casting it.
     let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = of(&w, "kobold_shaman");
+    let shaman = first_of(&w, "kobold_shaman");
     w.afflict(shaman, status(&w, "invisible"), 1, None, &mut Vec::new());
     let mana = w.state.actors[&shaman].mana;
     let outs = run(&mut w, "wait");
@@ -130,7 +119,7 @@ fn an_unseen_casters_spark_is_seen_but_not_who_cast_it() {
 #[test]
 fn out_of_mana_a_caster_closes_in_and_fights_never_idle() {
     let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = of(&w, "kobold_shaman");
+    let shaman = first_of(&w, "kobold_shaman");
     w.state.actors.get_mut(&shaman).expect("there").mana = 0;
     let outs = run(&mut w, "wait*8");
     let pos = w.state.actors[&shaman].pos;
@@ -143,7 +132,7 @@ fn out_of_mana_a_caster_closes_in_and_fights_never_idle() {
 #[test]
 fn a_hex_falls_once_then_the_harm_follows() {
     let mut w = world(HALL, "barrow_wight", "kobold");
-    let wight = of(&w, "barrow_wight");
+    let wight = first_of(&w, "barrow_wight");
     let weakened = status(&w, "weakened");
     run(&mut w, "wait");
     assert!(said(&w, "The barrow wight casts hex of weakness at you!"));
@@ -157,7 +146,7 @@ fn a_hex_falls_once_then_the_harm_follows() {
 #[test]
 fn a_buff_first_then_the_heaviest_spell_that_goes() {
     let mut w = world(HALL, "lich", "kobold");
-    let lich = of(&w, "lich");
+    let lich = first_of(&w, "lich");
     let hasted = status(&w, "hasted");
     run(&mut w, "wait");
     assert!(said(&w, "The lich casts haste."));
@@ -176,7 +165,7 @@ fn a_healer_mends_a_hurt_friend_beside_it() {
 ############
 ";
     let mut w = world(map, "kobold_shaman", "kobold");
-    let kobold = of(&w, "kobold");
+    let kobold = first_of(&w, "kobold");
     let max = w.state.actors[&kobold].max_hp();
     let k = w.state.actors.get_mut(&kobold).expect("there");
     k.hp = 1;
@@ -200,9 +189,9 @@ fn an_area_spell_spares_the_casters_friends() {
 ";
     let mut w = world(map, "goblin_wizard", "goblin");
     // The goblin stands in the way of a bolt's clear line; it moves first, so hold it.
-    let goblin = of(&w, "goblin");
+    let goblin = first_of(&w, "goblin");
     w.state.actors.get_mut(&goblin).expect("there").energy = i64::MIN / 4;
-    let wizard = of(&w, "goblin_wizard");
+    let wizard = first_of(&w, "goblin_wizard");
     w.state.actors.get_mut(&wizard).expect("there").pos = Pos::new(3, 1);
     let burning = w.content.spell_id("burning_hands").expect("a spell");
     let at = w.player_pos();
@@ -218,7 +207,7 @@ fn an_area_spell_spares_the_casters_friends() {
 /// bolt) of mana enough for anything; the warcaster.
 fn warcaster() -> (World, ActorId) {
     let mut w = world(HALL, "hobgoblin_warcaster", "kobold");
-    let caster = of(&w, "hobgoblin_warcaster");
+    let caster = first_of(&w, "hobgoblin_warcaster");
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;
     (w, caster)
 }
@@ -279,7 +268,7 @@ fn every_caster_has_an_area_cooldown_and_only_a_caster() {
 #[test]
 fn silenced_it_casts_nothing() {
     let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = of(&w, "kobold_shaman");
+    let shaman = first_of(&w, "kobold_shaman");
     let silenced = status(&w, "silenced");
     let mut events = Vec::new();
     w.afflict(shaman, silenced, 50, None, &mut events);
@@ -295,7 +284,7 @@ fn silenced_it_casts_nothing() {
 #[test]
 fn a_silenced_caster_casts_only_its_silent_spells() {
     let mut w = world(HALL, "nymph", "kobold");
-    let nymph = of(&w, "nymph");
+    let nymph = first_of(&w, "nymph");
     let (player, at) = (w.state.player, w.player_pos());
     let (mesmerise, missile) = (spell(&w, "mesmerise"), spell(&w, "magic_missile"));
     assert_eq!(
@@ -327,19 +316,11 @@ fn a_silenced_caster_casts_only_its_silent_spells() {
 #[test]
 fn hands_full_a_caster_casts_no_gestured_spell() {
     let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = of(&w, "kobold_shaman");
+    let shaman = first_of(&w, "kobold_shaman");
     let (player, at) = (w.state.player, w.player_pos());
-    let content = w.content.clone();
-    let me = w.state.actors.get_mut(&shaman).expect("shaman");
     for id in ["long_sword", "small_shield"] {
-        let object = content.object_id(id).expect(id);
-        let item = me
-            .edit(&content)
-            .inventory
-            .push(crate::object::Stack::new(object, 1), &content);
-        let slot = crate::equipment::free_slot(&content, me.equipment(), object).expect("a hand");
-        let slots = crate::equipment::slots_taken(&content, object, slot);
-        me.edit(&content).inventory.put_on(&slots, item, &content);
+        let held = crate::object::Stack::one(object(&w, id));
+        wear(&mut w, shaman, held);
     }
     assert_eq!(w.creature_spell(shaman, player, at), None);
 }
@@ -348,36 +329,9 @@ fn spell(w: &World, id: &str) -> crate::content::SpellId {
     w.content.spell_id(id).expect("a spell")
 }
 
-/// The hall with a dark wizard after six turns of its fight, and the replay of them.
-fn caster_fight() -> (World, Replay) {
-    let mut w = fresh(HALL, "dark_wizard", "kobold");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("wait*6").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    (w, replay)
-}
-
 #[test]
-fn a_fight_with_casters_replays_exactly() {
-    let (w, replay) = caster_fight();
-    // The fixture's level is not a shipped scenario's: verify against the same content.
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-}
-
-#[test]
-fn a_fight_with_casters_saved_goes_on_identically() {
-    let (mut w, _) = caster_fight();
-    let bytes = crate::save::encode(&w);
-    let mut loaded = crate::save::decode(&bytes, w.content.clone()).expect("loads");
-    run(&mut w, "wait*3");
-    run(&mut loaded, "wait*3");
-    assert_eq!(loaded.state_hash(), w.state_hash());
+fn a_fight_with_casters_replays_and_saves() {
+    replays_and_saves(fresh(HALL, "dark_wizard", "kobold"), "wait*6");
 }
 
 #[test]
@@ -392,8 +346,8 @@ fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
 ############
 ";
     let mut w = world(map, "hobgoblin_warcaster", "kobold");
-    let caster = of(&w, "hobgoblin_warcaster");
-    let friend = of(&w, "kobold");
+    let caster = first_of(&w, "hobgoblin_warcaster");
+    let friend = first_of(&w, "kobold");
     w.state.actors.get_mut(&friend).expect("there").energy = i64::MIN / 4;
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;
     // Its area spells cooling: the magic missile is what is left.

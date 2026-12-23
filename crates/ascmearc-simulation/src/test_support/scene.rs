@@ -43,6 +43,16 @@ pub(crate) fn scene(map: &str) -> Scene {
     }
 }
 
+/// A shop with its door open to the west: the player stands inside the door, the keeper Orvald at
+/// their post north of them, and a dagger for sale lies a step east.
+pub(crate) fn shop() -> Scene {
+    scene("#######\n###...#\n..'@..#\n#######")
+        .level("[[pile]]\nat = [4, 2]\nobjects = [\"dagger\"]")
+        .level("[[shop]]\nkind = \"general_store\"\nkeeper = \"Orvald\"")
+        .level("area = [3, 1, 5, 2]\npost = [3, 1]")
+        .legend('\'', "terrain = \"door_open\"")
+}
+
 impl Scene {
     /// Lines of the level after its map (`ambient = [0, 0, 0, 0]` for a dark one, a `[[room]]`,
     /// `[[pile]]`): a `name` or an `ambient` here replaces `Scene` or the lit default.

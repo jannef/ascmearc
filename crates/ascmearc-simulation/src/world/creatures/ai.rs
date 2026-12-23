@@ -134,6 +134,12 @@ pub(in crate::world) enum Stepped {
     Blocked,
 }
 
+/// The cell the newest noise of `heard` whose maker was not seen was placed on (the listener's
+/// guess, `world/turn/hearing.rs`; [`Heard::seen`]).
+pub(super) fn newest_unseen(heard: &[Heard]) -> Option<Pos> {
+    heard.iter().rev().find(|h| !h.seen).map(|h| h.at)
+}
+
 impl World {
     /// One action of creature `id` on the current level, taken whenever the scheduler lets it act
     /// (phase 2; `schedule.rs` decides who acts when, and so how often). Returns the action's
@@ -297,18 +303,12 @@ impl World {
         plan
     }
 
-    /// Step 4: where creature `id` goes to look into what it heard: the cell it placed the
-    /// newest noise on whose maker it did not see (its hearing check's guess, `world/turn/hearing.rs`;
-    /// [`Heard::seen`]), if it has enemies at all.
-    pub(super) fn noise_to_look_into(&self, id: ActorId, heard: &[Heard]) -> Option<Pos> {
-        let me = &self.state.actors[&id];
-        let has_enemies = me
-            .faction(&self.content)
-            .is_some_and(|f| self.content.factions().has_enemies(f));
-        if !has_enemies {
-            return None;
-        }
-        heard.iter().rev().find(|h| !h.seen).map(|h| h.at)
+    /// Step 4: where creature `id` goes to look into what it heard ([`newest_unseen`]), if it
+    /// has enemies at all.
+    fn noise_to_look_into(&self, id: ActorId, heard: &[Heard]) -> Option<Pos> {
+        let faction = self.state.actors[&id].faction(&self.content)?;
+        let has_enemies = self.content.factions().has_enemies(faction);
+        newest_unseen(heard).filter(|_| has_enemies)
     }
 
     /// Creature `id` looks ([`World::look_for`]) for the nearest hostile actor (ties: the lower
