@@ -1834,7 +1834,7 @@ mod tests {
         files.insert(
             "levels/stones.toml",
             "name = \"S\"\nambient = [99, 99, 99, 0]\nmap = '''\n\
-             ############\n#..........#\n#B.O...#..O#\n#..........#\n#.......#..#\n\
+             ############\n#..........#\n#B.O......O#\n#..........#\n#.......#..#\n\
              #..........#\n#........@.#\n############\n'''\n[legend]\n\".\" = \"floor\"\n\
              \"#\" = \"wall\"\n\"B\" = \"brazier\"\n\"O\" = \"standing_stone\"\n\
              \"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
