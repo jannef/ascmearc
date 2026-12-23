@@ -4,63 +4,17 @@
 //! play range and the strain at 0, unwanted, unique, and quest things left, nothing taken at
 //! the other side's or an old altar, the Big Ones at both sides' altars, what Pray says.
 
-use crate::alignment::Score;
+use super::test_chapel::{
+    ALTAR, believer, believer_in, chapel, healed, hurt, own, piety, place_text, pray, side,
+    strained,
+};
 use crate::object::Stack;
-use crate::piety::Piety;
-use crate::test_support::{Scene, english_of, scene, times_said};
+use crate::test_support::{CONTENT as BUILTIN, object, replays_and_saves, times_said};
 use crate::world::*;
 
-/// The chapel's altar ([`chapel`]).
-pub(in crate::world) const ALTAR: Pos = Pos::new(5, 2);
-
-/// A chapel with one altar at [`ALTAR`], written `altar` (a legend entry's fields), the player
-/// beside it at (4, 3).
-pub(in crate::world) fn chapel(altar: &str) -> Scene {
-    scene(
-        "
-###########
-#.........#
-#....A....#
-#...@.....#
-#.........#
-###########",
-    )
-    .legend('A', altar)
-}
-
-/// A world of `chapel`, a human female warrior of faith `faith` at Neutral with `piety` with it,
-/// unhurt (nothing to pray for), no strain.
-pub(super) fn world_of(chapel: Scene, faith: &str, piety: i32) -> World {
-    let mut w = chapel.character("human,warrior").world();
-    let content = w.content.clone();
-    let faith = w.content.faiths().id(faith).expect("a faith");
-    let me = w.player_mut();
-    me.rare_mut().faith = Some(faith);
-    me.rare_mut().alignment = Some(Score::new(0));
-    me.edit(&content).hp_base = 1000;
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max;
-    w.state.progress.prayer = None;
-    w.state.progress.piety.insert(faith, Piety::new(piety));
-    w
-}
-
+/// A warrior of `faith` at `altar`, with nothing to pray for.
 pub(super) fn at(altar: &str, faith: &str, piety: i32) -> World {
-    world_of(chapel(altar), faith, piety)
-}
-
-/// An altar of `side`, unnamed (`unaligned`: an old altar).
-pub(super) fn side(side: &str) -> String {
-    format!("terrain = \"altar\", side = \"{side}\"")
-}
-
-/// An altar of faith `faith` (a prayer is answered only at one's own faith's).
-pub(super) fn own(faith: &str) -> String {
-    format!("terrain = \"altar\", faith = \"{faith}\"")
-}
-
-pub(super) fn piety(w: &World) -> i32 {
-    w.piety_score(w.state.player().rare().faith.expect("a faith"))
+    believer(altar, "warrior", faith, piety)
 }
 
 pub(super) fn stack(w: &World, id: &str, count: u32) -> Stack {
@@ -85,47 +39,32 @@ pub(super) fn on_altar(w: &World) -> Vec<String> {
         .collect()
 }
 
-/// Prays once; returns the seconds it took.
-pub(super) fn pray(w: &mut World) -> u64 {
-    let before = w.state.time;
-    w.apply(&Action::Pray);
-    w.state.time.since(before).as_seconds()
-}
-
-pub(super) fn hurt(w: &mut World) {
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max / 2;
-}
-
-pub(super) fn healed(w: &World) -> bool {
-    let me = w.state.player();
-    me.hp == me.max_hp()
-}
-
 pub(super) fn rules(w: &World) -> crate::content::SacrificeRules {
     w.content.piety().sacrifice.clone().expect("[sacrifice]")
 }
 
-pub(super) fn strain(w: &mut World, value: u16) {
-    w.state.progress.prayer = Some(super::pray::Strain {
-        value,
-        at: w.state.time,
-        pace: None,
-    });
+/// The piety `gold` coins buy.
+fn bought(gold: u32) -> i32 {
+    (gold
+        / BUILTIN
+            .piety()
+            .sacrifice
+            .as_ref()
+            .expect("[sacrifice]")
+            .gold) as i32
 }
 
 #[test]
 fn coin_on_your_altar_is_taken_and_buys_piety_at_face_value() {
     let mut w = at(&own("mynster"), "mynster", 0);
-    let gold = rules(&w).gold as i32;
-    assert_eq!(gold, 10, "from the file");
     lay(&mut w, &[("gold_coin", 500)]);
+    assert!(bought(500) >= rules(&w).great);
     assert!(pray(&mut w) > 0, "a prayer's time");
     assert!(on_altar(&w).is_empty(), "consumed");
-    assert_eq!(piety(&w), 500 / gold);
+    assert_eq!(piety(&w), bought(500));
     assert!(
         times_said(&w, "Your offering is taken, gladly.") > 0,
-        "50 or more"
+        "a great one"
     );
     assert!(
         times_said(&w, "You worship.") == 0,
@@ -133,29 +72,33 @@ fn coin_on_your_altar_is_taken_and_buys_piety_at_face_value() {
     );
     assert_eq!(w.state.progress.worship, None);
     assert_eq!(w.state.progress.prayer, None, "no strain added");
-    // A smaller one, in the dark's words: 49 gold buys 4.
+    // A smaller one, in the dark's words.
     let mut w = at(&own("howl"), "howl", 0);
     lay(&mut w, &[("gold_coin", 49)]);
     pray(&mut w);
     assert!(times_said(&w, "The dark takes what you brought.") > 0);
     assert!(times_said(&w, "The dark takes it, and wants more.") == 0);
-    assert_eq!(piety(&w), 4, "rounded down");
+    assert_eq!(piety(&w), bought(49));
+    assert_eq!(bought(49), bought(41), "rounded down");
 }
 
 #[test]
 fn copper_counts_at_its_rate_not_its_shop_value() {
     let mut w = at(&own("mynster"), "mynster", 0);
-    let copper = stack(&w, "copper_coin", 100);
-    assert_eq!(copper.value(&w.content), 0, "worth nothing to a shop");
-    let per = rules(&w).coins[&copper.object];
-    assert_eq!(per, 10, "from the file");
-    lay_stacks(&mut w, vec![copper]);
+    let copper = object(&w, "copper_coin");
+    assert_eq!(
+        Stack::one(copper).value(&w.content),
+        0,
+        "worth nothing to a shop"
+    );
+    let (gold, per) = (rules(&w).gold, rules(&w).coins[&copper]);
+    lay_stacks(&mut w, vec![Stack::new(copper, per * gold)]);
     pray(&mut w);
     assert!(on_altar(&w).is_empty());
-    assert_eq!(piety(&w), 1, "100 copper is 10 gold, a point");
-    // 99 copper and 1 gold: 10.9 gold, still a point.
+    assert_eq!(piety(&w), 1);
+    // Copper short of a gold coin adds to the rest of the pile.
     let mut w = at(&own("mynster"), "mynster", 0);
-    lay(&mut w, &[("copper_coin", 99), ("gold_coin", 1)]);
+    lay(&mut w, &[("copper_coin", per), ("gold_coin", gold - 1)]);
     pray(&mut w);
     assert_eq!(piety(&w), 1);
 }
@@ -168,39 +111,31 @@ fn an_offering_comes_before_the_prayer_and_the_worship() {
     pray(&mut w);
     assert!(!healed(&w), "the offering, not the prayer");
     assert!(times_said(&w, "You kneel and pray.") == 0);
-    assert_eq!(piety(&w), 10);
+    assert_eq!(piety(&w), bought(100));
     // Pray again to ask.
     pray(&mut w);
     assert!(healed(&w));
 }
 
 #[test]
-fn a_thing_by_its_class_at_its_value_and_a_faiths_row_over_its_sides() {
-    // The Spark takes worked steel: a long sword at its value.
-    let mut w = at(&own("spark"), "spark", 0);
-    let sword = stack(&w, "long_sword", 1);
-    let value = sword.value(&w.content) as i32;
-    lay_stacks(&mut w, vec![sword]);
-    pray(&mut w);
-    assert!(on_altar(&w).is_empty());
-    assert_eq!(piety(&w), value / 10);
-    // The Hearth takes food at 200 percent.
-    let mut w = at(&own("hearth"), "hearth", 0);
-    let apples = stack(&w, "apple", 50);
-    let value = apples.value(&w.content) as i32;
-    lay_stacks(&mut w, vec![apples]);
-    pray(&mut w);
-    assert_eq!(piety(&w), value * 2 / 10);
-    // The Reckoner's coin row, 200, over the wicked base's 100.
-    let mut w = at(&own("reckoner"), "reckoner", 0);
-    lay(&mut w, &[("gold_coin", 100)]);
-    pray(&mut w);
-    assert_eq!(piety(&w), 20);
-    let content = &w.content;
-    let faith = w.state.player().rare().faith.expect("a faith");
-    let table = content.piety().table(faith).expect("a table");
-    let coins = content.item_class_id("coins").expect("coins");
-    assert_eq!(table.offerings.classes.get(&coins), Some(&200));
+fn a_thing_counts_at_its_value_by_the_percent_of_its_class() {
+    for (faith, id, count) in [
+        ("spark", "long_sword", 1),
+        ("hearth", "apple", 50),
+        ("reckoner", "gold_coin", 100),
+    ] {
+        let mut w = at(&own(faith), faith, 0);
+        let thing = stack(&w, id, count);
+        let own = w.state.player().rare().faith.expect("a faith");
+        let table = BUILTIN.piety().table(own).expect("a table");
+        let percent = table.offerings.classes[&BUILTIN.object(thing.object).class];
+        let worth = thing.value(&w.content) as u32 * u32::from(percent) / 100;
+        assert!(worth > 0, "{faith}");
+        lay_stacks(&mut w, vec![thing]);
+        pray(&mut w);
+        assert!(on_altar(&w).is_empty(), "{faith}");
+        assert_eq!(piety(&w), bought(worth), "{faith}");
+    }
 }
 
 #[test]
@@ -211,7 +146,7 @@ fn what_your_god_does_not_want_stays_where_it_lies() {
     pray(&mut w);
     assert_eq!(on_altar(&w), ["long_sword"]);
     assert!(times_said(&w, "Some of it lies untouched.") > 0);
-    assert_eq!(piety(&w), 10);
+    assert_eq!(piety(&w), bought(100));
     // Only the sword: no offering, the worship goes ahead, the sword untouched.
     let mut w = at(&own("mynster"), "mynster", 0);
     lay(&mut w, &[("long_sword", 1)]);
@@ -236,7 +171,7 @@ fn a_unique_and_a_quests_thing_are_never_taken() {
     pray(&mut w);
     assert_eq!(on_altar(&w).len(), 1, "the unique left");
     assert!(w.state.current().objects_at(ALTAR)[0].is_unique());
-    assert_eq!(piety(&w), 10, "the gold alone");
+    assert_eq!(piety(&w), bought(100), "the gold alone");
     // A thing a quest asks for, at a god that takes its kind of thing.
     let probe = at(&own("mynster"), "mynster", 0);
     let quest = *probe
@@ -250,7 +185,7 @@ fn a_unique_and_a_quests_thing_are_never_taken() {
         "offerings = [{ class = \"potions\" }, { class = \"light_sources\" }]",
         &format!("offerings = [{{ object = \"{id}\" }}]"),
     );
-    let mut w = world_of(taken, "mynster", 0);
+    let mut w = believer_in(taken, "warrior", "mynster", 0);
     assert!(w.quest_objects().contains(&quest));
     lay_stacks(&mut w, vec![Stack::new(quest, 1)]);
     pray(&mut w);
@@ -260,24 +195,26 @@ fn a_unique_and_a_quests_thing_are_never_taken() {
 
 #[test]
 fn an_offering_eases_the_strain_and_stops_at_the_ends() {
-    // 1000 gold: 100 piety, 100 strain eased.
-    let mut w = at(&own("mynster"), "mynster", 0);
-    strain(&mut w, 300);
-    lay(&mut w, &[("gold_coin", 1000)]);
-    pray(&mut w);
-    assert_eq!(piety(&w), 100);
-    assert_eq!(w.strain_now(), 200);
-    // Never below 0.
-    let mut w = at(&own("mynster"), "mynster", 0);
-    strain(&mut w, 50);
-    lay(&mut w, &[("gold_coin", 1000)]);
-    pray(&mut w);
-    assert_eq!(w.strain_now(), 0);
-    // Piety never past the play range.
-    let mut w = at(&own("mynster"), "mynster", 4990);
-    lay(&mut w, &[("gold_coin", 1000)]);
-    pray(&mut w);
-    assert_eq!(piety(&w), 5000);
+    let (rules, most) = (BUILTIN.piety().sacrifice.clone(), BUILTIN.piety().most);
+    let gain = bought(1000);
+    let eased = rules.expect("[sacrifice]").eased(gain);
+    assert!(eased > 1 && gain > 1);
+    for (piety_before, strain, piety_after, strain_after) in [
+        (0, eased + 50, gain, 50),
+        (0, eased - 1, gain, 0),
+        (most - 1, 0, most, 0),
+    ] {
+        let mut w = at(&own("mynster"), "mynster", piety_before);
+        strained(&mut w, strain);
+        lay(&mut w, &[("gold_coin", 1000)]);
+        pray(&mut w);
+        let after = (piety(&w), w.strain_now());
+        assert_eq!(
+            after,
+            (piety_after, strain_after),
+            "{piety_before}, {strain}"
+        );
+    }
 }
 
 #[test]
@@ -286,7 +223,7 @@ fn a_god_that_does_not_hear_you_still_takes_your_offering() {
     lay(&mut w, &[("gold_coin", 200)]);
     pray(&mut w);
     assert!(on_altar(&w).is_empty());
-    assert_eq!(piety(&w), -130);
+    assert_eq!(piety(&w), -150 + bought(200));
     assert!(times_said(&w, "Your offering is taken.") > 0);
 }
 
@@ -315,7 +252,7 @@ fn the_big_ones_take_coin_and_food_only_at_their_own_altar() {
     lay(&mut w, &[("gold_coin", 100), ("long_sword", 1)]);
     pray(&mut w);
     assert!(times_said(&w, "Your offering is gone. The air tastes of tin.") > 0);
-    assert_eq!(piety(&w), 10);
+    assert_eq!(piety(&w), bought(100));
     assert_eq!(on_altar(&w), ["long_sword"], "no base, no steel");
     // Any other faith's altar is not theirs: nothing taken.
     let mut w = at(&own("mynster"), "big_ones", 0);
@@ -328,23 +265,22 @@ fn the_big_ones_take_coin_and_food_only_at_their_own_altar() {
 
 #[test]
 fn pray_says_offerings_lie_on_the_altar() {
-    let text = |w: &World| (w.perception().pray_place()).map(|m| english_of(w.content(), &m));
     let mut w = at(&own("mynster"), "mynster", -15);
     lay(&mut w, &[("gold_coin", 5)]);
-    assert_eq!(text(&w).as_deref(), Some("Offerings lie on the altar."));
+    assert_eq!(
+        place_text(&w).as_deref(),
+        Some("Offerings lie on the altar.")
+    );
     // Only what it does not take: the clause as before.
     lay(&mut w, &[("long_sword", 1)]);
-    assert_eq!(text(&w).as_deref(), Some("You may worship here."));
+    assert_eq!(place_text(&w).as_deref(), Some("You may worship here."));
 }
 
 #[test]
-fn a_run_that_offers_saves_and_loads_the_same() {
-    let mut w = at(&own("mynster"), "mynster", 0);
-    lay(&mut w, &[("gold_coin", 100), ("long_sword", 1)]);
-    pray(&mut w);
-    let json = serde_json::to_string(w.state()).expect("serializes");
-    let state = serde_json::from_str(&json).expect("loads");
-    let back = World::from_state(w.content.clone(), state).expect("restores");
-    assert_eq!(back.state_hash(), w.state_hash());
-    assert_eq!(on_altar(&back), ["long_sword"]);
+fn an_offering_replays_and_saves() {
+    let laid = "objects = [\"gold_coin*100\", \"long_sword\"]";
+    let chapel = chapel(&format!("{}, {laid}", own("mynster")));
+    let (_, w) = replays_and_saves(chapel.world(), "profess:mynster pray");
+    assert_eq!(on_altar(&w), ["long_sword"]);
+    assert_eq!(piety(&w), bought(100));
 }
