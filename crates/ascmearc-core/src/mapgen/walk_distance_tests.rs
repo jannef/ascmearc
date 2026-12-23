@@ -140,13 +140,11 @@ fn the_key_walks_through_only_the_secret_doors_hidden_after_it() {
 }
 
 /// What `depths:7` at this seed furnished after the key was placed lengthened the floor's longest
-/// walk to 82 and left the key 27 steps from the locked door at (64, 8). A special room
-/// lengthens no walk past the key's third.
+/// walk to 82 and left the key 27 steps from the locked door at (64, 8): the floor takes its key
+/// and lock away again.
 #[test]
 fn a_special_room_leaves_no_key_near_its_door() {
-    for (door, d, most) in key_walks(&depths(2136, 7)).unwrap_or_default() {
-        assert!(d * 3 >= most, "key {d} steps from {door} of {most}");
-    }
+    assert_eq!(key_walks(&depths(2136, 7)), None);
 }
 
 /// On these floors something that blocks the way, a chest or the like, lengthened the longest walk
@@ -155,7 +153,7 @@ fn a_special_room_leaves_no_key_near_its_door() {
 #[test]
 fn a_chest_leaves_no_key_near_its_door() {
     for (seed, depth) in [(60097, 1), (30698, 2)] {
-        for (door, d, most) in key_walks(&depths(seed, depth)).unwrap_or_default() {
+        for (door, d, most) in key_walks(&depths(seed, depth)).expect("a key") {
             assert!(d * 3 >= most, "key {d} steps from {door} of {most}");
         }
     }
