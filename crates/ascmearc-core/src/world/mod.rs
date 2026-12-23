@@ -1070,7 +1070,7 @@ impl World {
         if let (Some(from), Some((s, _))) = (pit_from, levels::pit::pit_of(&content, &start_id)) {
             let mut pit = levels::pit::Pit::new(from);
             // As the start's floor was made above.
-            pit.level = Some(crate::mapgen::Shape::default().player_level);
+            pit.player_level = Some(crate::mapgen::Shape::default().player_level);
             state.pits.insert(s, pit);
         }
         match &start {

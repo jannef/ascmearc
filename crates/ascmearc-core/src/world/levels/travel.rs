@@ -524,7 +524,7 @@ impl World {
         let out = self.state.pit_way_out(&self.content, id);
         let from = out.as_deref().or(from);
         let mut shape = self.as_now(id, |visit| Shape::of(content, id, visit));
-        if let Some(level) = self.state.pit_level(content, id) {
+        if let Some(level) = self.state.pit_player_level(content, id) {
             shape.player_level = level;
         }
         let place = (

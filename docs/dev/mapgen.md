@@ -108,8 +108,9 @@ seal-stone are never taken.
 
 A portal branch exists only as instances, `hellegeat@S:N`: every stream is labelled by that id
 and its floor seed is the run seed, so a Pit's map is a pure function of the run seed, `S`, the
-depth, and the player's level as the Pit was first entered (kept in its record). A Pit's warden lair is stamped whether the warden lives or not. The loader refuses
-stairs, hidden locations, quests, and `below` naming a Pit's floor.
+depth, and the player's level as the Pit was first entered (kept in its record). A Pit's warden
+lair is stamped whether the warden lives or not. The loader refuses stairs, hidden locations,
+quests, and `below` naming a Pit's floor.
 
 ### Endless branches
 

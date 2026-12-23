@@ -5,11 +5,11 @@
 //!
 //! - **The record** ([`WorldState::pits`], saved): `S`, the Pit's integer,
 //!   drawn from the gameplay stream at the miscast (`rng.below(u32::MAX) + 1`, drawn again while
-//!   it is taken), and [`Pit`]: `from`, the level the mouth is on, `level`, the player's as it was
-//!   first entered, and `sealed` (its warden is dead, below).
+//!   it is taken), and [`Pit`]: `from`, the level the mouth is on, `player_level`, the player's
+//!   as the Pit was first entered, and `sealed` (its warden is dead, below).
 //! - **The same map**: a Pit's danger follows the player's level, and picks its floors' vaults and
-//!   veins. Their terrain reads the record's `level` on every visit ([`WorldState::pit_level`]),
-//!   their contents the player's own.
+//!   veins. Their terrain reads the record's `player_level` on every visit
+//!   ([`WorldState::pit_player_level`]), their contents the player's own then.
 //! - **The portal** ([`World::open_pit`]): on the caster's level, in play, the first plain free
 //!   cell around the caster ([`World::pit_mouth`]: bare ground, `crate::ground::bare`, no
 //!   one on it, no trap, hidden location, place, or flow; out to the `[pit]`
@@ -57,7 +57,7 @@ pub struct Pit {
     /// The level its mouth is on: where its first floor's `<` leads.
     pub(crate) from: String,
     /// The player's level as it was first entered; `None` until then.
-    pub(crate) level: Option<u8>,
+    pub(crate) player_level: Option<u8>,
     /// Its warden is dead.
     pub(crate) sealed: bool,
 }
@@ -67,7 +67,7 @@ impl Pit {
     pub(in crate::world) fn new(from: String) -> Self {
         Pit {
             from,
-            level: None,
+            player_level: None,
             sealed: false,
         }
     }
@@ -123,9 +123,9 @@ impl WorldState {
 
     /// The player's level the map of level `id` is drawn for, if it is a floor of a Pit entered
     /// before (module docs).
-    pub(super) fn pit_level(&self, content: &Content, id: &str) -> Option<u8> {
+    pub(super) fn pit_player_level(&self, content: &Content, id: &str) -> Option<u8> {
         let (s, _) = pit_of(content, id)?;
-        self.pits.get(&s)?.level
+        self.pits.get(&s)?.player_level
     }
 
     /// What a floor of level `id` made now counts as slain, if it is a Pit's floor: its warden

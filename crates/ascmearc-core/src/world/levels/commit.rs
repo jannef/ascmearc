@@ -44,7 +44,7 @@ impl World {
                 if let Some((s, _)) = pit_of(&content, &id)
                     && let Some(pit) = self.state.pits.get_mut(&s)
                 {
-                    pit.level.get_or_insert(level);
+                    pit.player_level.get_or_insert(level);
                 }
                 let made = self.as_now(&id, |visit| {
                     crate::mapgen::contents(&content, *terrain, visit)
