@@ -257,7 +257,7 @@ id = "warren"
 name = "Warren"
 depth = 1
 [dungeon.level]
-generator = { kind = "rooms" }
+generator = { kind = "voronoi" }
 size = [80, 21]
 danger = 3
 population = ["kobold", "kobold_archer", "kobold_shaman", "rat"]

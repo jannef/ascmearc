@@ -110,7 +110,7 @@ fn metal(w: &World, s: &Stack) -> String {
 /// The mine of danger 5, every ore allowed, the player trained in Mining at `skill` (`None`:
 /// untrained).
 fn shallow(skill: Option<u8>) -> World {
-    let mut w = World::new(content("rooms", 5, ""), "mine", Some(1)).expect("world");
+    let mut w = World::new(content("voronoi", 5, ""), "mine", Some(1)).expect("world");
     trained(&mut w, "mining", skill);
     w
 }
@@ -209,7 +209,7 @@ fn a_branch_s_ores_leave_out_the_others() {
 /// Deep, a check made on a branch of mithril breaks out mithril, named by its metal.
 #[test]
 fn deep_rock_gives_mithril_ore_named_by_its_metal() {
-    let content = content("rooms", 60, "ores = [\"mithril\", \"adamantium\"]");
+    let content = content("voronoi", 60, "ores = [\"mithril\", \"adamantium\"]");
     let mut w = World::new(content, "mine", Some(3)).expect("world");
     trained(&mut w, "mining", Some(10));
     let (at, wall) = (north(&w), wall(&w));
@@ -307,7 +307,7 @@ fn bad_files_are_refused() {
     assert!(error.contains("needs a `[veins]` table"), "{error}");
     // A branch naming an ore the table has no row for.
     let dungeons = format!(
-        "{}\n[[dungeon]]\nid = \"bad\"\ndepth = 1\n[dungeon.level]\ngenerator = {{ kind = \"rooms\" }}\nsize = [40, 20]\n\
+        "{}\n[[dungeon]]\nid = \"bad\"\ndepth = 1\n[dungeon.level]\ngenerator = {{ kind = \"voronoi\" }}\nsize = [40, 20]\n\
          ores = [\"steel\"]\ndanger = 1\npopulation = [\"rat\"]\n",
         include_str!("../../../../../assets/data/dungeons.toml")
     );
@@ -318,7 +318,7 @@ fn bad_files_are_refused() {
 /// A vein of copper looks like the wall it is cut from, in its own colour.
 #[test]
 fn a_vein_is_its_wall_in_its_own_colour() {
-    let content = content("rooms", 5, "ores = [\"iron\"]");
+    let content = content("voronoi", 5, "ores = [\"iron\"]");
     let copper = content.terrain_id("vein_copper").expect("a copper vein");
     let def = content.terrain(copper);
     assert_eq!(def.name, "vein of copper ore");
@@ -333,7 +333,7 @@ fn a_vein_is_its_wall_in_its_own_colour() {
 /// The mine whose rock holds only iron, the player trained in Mining at `skill` (`None`:
 /// untrained), and the copper vein's terrain.
 fn veined(skill: Option<u8>) -> (World, crate::content::TerrainId) {
-    let content = content("rooms", 5, "ores = [\"iron\"]");
+    let content = content("voronoi", 5, "ores = [\"iron\"]");
     let copper = content.terrain_id("vein_copper").expect("a copper vein");
     let mut w = World::new(content, "mine", Some(1)).expect("world");
     trained(&mut w, "mining", skill);

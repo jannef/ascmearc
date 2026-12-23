@@ -639,7 +639,7 @@ fn a_shop_is_lit() {
     assert!(lit);
 }
 
-/// Caverns have no shops: only the rooms generator offers rooms for one, at most one a level.
+/// Caverns have no shops: only a floor of rooms offers rooms for one, at most one a level.
 #[test]
 fn a_level_has_at_most_one_shop_and_a_cavern_none() {
     for depth in 1..=8 {
@@ -657,13 +657,13 @@ fn a_level_has_at_most_one_shop_and_a_cavern_none() {
 static FIXTURE: LazyLock<Content> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     let fixture = "\n\
-         [[dungeon]]\nid = \"fixture_springs\"\ndepth = 2\n[dungeon.level]\ngenerator = { kind = \"rooms\" }\n\
+         [[dungeon]]\nid = \"fixture_springs\"\ndepth = 2\n[dungeon.level]\ngenerator = { kind = \"voronoi\" }\n\
          size = [80, 21]\n\
          danger = 1\npopulation = [\"rat\"]\npopulation_count = 0\nspawn = { chance = 0 }\n\
          room_effects = { chance = 60, per_level = 3, favoured = { spring = 100 } }\n\
          shops = { chance = 0 }\n\
          [[dungeon.levels]]\nfrom = 2\ngenerator = { kind = \"caves\" }\nsize = [100, 40]\n\
-         [[dungeon]]\nid = \"fixture_traders\"\ndepth = 1\n[dungeon.level]\ngenerator = { kind = \"rooms\" }\n\
+         [[dungeon]]\nid = \"fixture_traders\"\ndepth = 1\n[dungeon.level]\ngenerator = { kind = \"voronoi\" }\n\
          size = [80, 21]\nroom_effects = { chance = 0 }\n\
          danger = 1\npopulation = [\"rat\"]\npopulation_count = 0\nspawn = { chance = 0 }\n\
          shops = { chance = 100, kinds = [\"general_store\"], names = [\"Durin\"], \

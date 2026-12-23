@@ -10,7 +10,7 @@ use crate::test_support::CONTENT;
 fn content(chance: u8, danger: u8, ores: &str) -> Content {
     let mut files = ContentFiles::builtin();
     let branch = format!(
-        "\n[[dungeon]]\nid = \"mine\"\nname = \"Mine\"\ndepth = 1\n[dungeon.level]\ngenerator = {{ kind = \"rooms\" }}\n\
+        "\n[[dungeon]]\nid = \"mine\"\nname = \"Mine\"\ndepth = 1\n[dungeon.level]\ngenerator = {{ kind = \"voronoi\" }}\n\
          size = [60, 30]\n{ores}\ndanger = {danger}\npopulation = [\"rat\"]\n\
          population_count = 0\n"
     );

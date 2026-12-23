@@ -345,6 +345,17 @@ fn a_loop_never_opens_a_way_past_a_run_gate() {
     );
 }
 
+/// Check 3 asks no way out of a sealed room, which waits in the rock to be dug to: the first floor
+/// here has one and a stone of the crown, and stands at the first attempt.
+#[test]
+fn a_sealed_room_beside_a_seal_is_no_fault() {
+    let (made, effort) = generate_measured(&CONTENT, ("showcase", 163), "depths:7", Finder::NONE);
+    let level = made.expect("made");
+    let sealed = |r: &crate::content::SpecialRoom| CONTENT.room_effect(r.effect).sealed.is_some();
+    assert!(level.rooms.iter().any(sealed) && !level.seals.is_empty());
+    assert_eq!(effort.attempts, 1);
+}
+
 #[test]
 fn check_4_refuses_a_loop_past_a_run_gate() {
     // The first crown floor with a short straight passage to dig from a cell behind the gate to
