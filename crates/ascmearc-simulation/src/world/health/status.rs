@@ -47,7 +47,7 @@ use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Strike};
 use crate::content::Effect as ItemEffect;
 use crate::content::data_line;
-use crate::content::{Affliction, DiseaseId, OnHit, StatusId};
+use crate::content::{Affliction, DiseaseId, OnHit, StatusId, Trait};
 use crate::hunger::Hunger;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -118,6 +118,9 @@ impl World {
                 || (!a.rare().talents.is_empty()
                     && (a.talent_mods(&self.content).vigour.immune_statuses).contains(&status))
         }) {
+            return;
+        }
+        if self.has_trait(id, Trait::Unyielding) && self.content.status(status).hinders() {
             return;
         }
         // Chest-wise: a mimic's grip never holds it.

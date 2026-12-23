@@ -836,8 +836,8 @@ impl World {
         harm: Harm,
         events: &mut Vec<Event>,
     ) -> bool {
-        // A target dummy takes every blow and loses nothing (`dummy.rs`).
-        if self.dummy(id).is_some() {
+        // A target dummy, or a deathless creature, takes every blow and loses nothing.
+        if self.deathless(id) {
             return false;
         }
         // Any harm finds a disguised mimic out (`mimic.rs`).
@@ -961,8 +961,7 @@ impl World {
         when: GameTime,
         events: &mut Vec<Event>,
     ) {
-        // A target dummy never dies (`dummy.rs`).
-        if self.dummy(id).is_some() {
+        if self.deathless(id) {
             return;
         }
         // What it is, under any form: a sheeped kobold's kill is a kobold's (`health/form.rs`);
@@ -999,7 +998,9 @@ impl World {
             // A death the player sees, by any hand, is theirs in full by a Credit power
             // (`credit.rs`).
             let glory = by != Some(player) && self.glory(at, &level);
-            let credited = by == Some(player) || master.is_some() || glory;
+            // What a pursuer kills the player earns, and answers for none of it (`pursuer.rs`).
+            let pursued = by.is_some_and(|b| self.has_trait(b, Trait::Pursuer));
+            let credited = by == Some(player) || master.is_some() || glory || pursued;
             // A kill builds the killer's resources.
             if let Some(by) = master.or(by) {
                 self.gain_resource(by, Build::Kill);
@@ -1019,11 +1020,13 @@ impl World {
                 if counts {
                     self.tally_kill(creature, &level);
                     // An oath is kept by the player's own hand (`oath.rs`).
-                    if master.is_none() || glory {
+                    if (master.is_none() && !pursued) || glory {
                         self.oath_kill(creature);
                     }
                 }
-                self.judge_kill(id);
+                if !pursued || glory {
+                    self.judge_kill(id);
+                }
                 if master.is_some() && self.trains(Use::Handle) {
                     self.train(Use::Handle);
                 }

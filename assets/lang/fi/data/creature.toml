@@ -1344,6 +1344,13 @@ you = { text = "korvennat", of = "5085ac" }
 [fire_troll.on_eat]
 message = { text = "Vielä lämmintä, ja se maistuu tuhkalta.", of = "08cd8b" }
 
+[follower]
+first_sight = { text = "Seuraaja. Se ei pysähdy.", of = "622871" }
+
+[follower.attack.0]
+verb = { text = "iskee", of = "6fdbe3" }
+you = { text = "isket", of = "b4af6a" }
+
 [forest_troll.attack.0]
 verb = { text = "raastaa", of = "fcd7fc" }
 you = { text = "raastat", of = "a8548e" }
