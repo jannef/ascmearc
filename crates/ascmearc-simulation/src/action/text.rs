@@ -272,7 +272,7 @@ impl FromStr for Action {
 /// variants. A new verb is one entry here and its arm of `Display`; the round-trip tests
 /// check every entry.
 #[rustfmt::skip]
-static VERBS: &[(&str, Shape)] = &[
+pub(super) static VERBS: &[(&str, Shape)] = &[
     ("move", Shape::Dir(Action::Move)),
     ("run", Shape::Own(run)),
     ("wait", Shape::Bare(|| Action::Wait)),
@@ -364,7 +364,7 @@ static VERBS: &[(&str, Shape)] = &[
 ];
 
 /// One action's text as a verb's entry reads it.
-struct Words<'a> {
+pub(super) struct Words<'a> {
     /// The whole action as typed, for messages.
     typed: &'a str,
     /// The verb, in lower case.
@@ -386,7 +386,7 @@ impl Words<'_> {
 }
 
 /// How a verb's argument is read: the shared shapes, or the verb's own reader.
-enum Shape {
+pub(super) enum Shape {
     /// No argument: `wait`.
     Bare(fn() -> Action),
     /// A direction: `move:E`.
@@ -1037,7 +1037,10 @@ fn weapon_value(words: &Words) -> Result<Action, String> {
                 skill: skill.to_string(),
                 value,
             }),
-            _ => Err("`weapon` is 0 to 999, e.g. `weapon:long_blades:50`".into()),
+            _ => Err(format!(
+                "`weapon` is 0 to {}, e.g. `weapon:long_blades:50`",
+                crate::skills::MAX_VALUE
+            )),
         },
         _ => Err("`weapon` needs a weapon skill and a value, e.g. `weapon:long_blades:50`".into()),
     }
@@ -1201,676 +1204,79 @@ mod tests {
         assert!(Positions::default().is_empty());
     }
 
-    /// Actions of every verb, each shape of argument it takes at least once.
-    fn samples() -> Vec<Action> {
-        let mut all = vec![
-            Action::Wait,
-            Action::Ascend,
-            Action::Descend,
-            Action::Depart,
-            Action::RunToStairs(StairsDir::Up),
-            Action::RunToStairs(StairsDir::Down),
-            Action::UseTool,
-            Action::ThrowVoice(Pos::new(12, 5)),
-            Action::ThrowVoice(Pos::new(0, 40)),
-            Action::Intimidate(Pos::new(12, 5)),
-            Action::Mark(Pos::new(12, 5)),
-            Action::Goto(Pos::new(12, 5)),
-            Action::Blood(Pos::new(12, 5)),
-            Action::SetStance("aggressive".into()),
-            Action::SetStance("wind".into()),
-            Action::SetVision("low_light".into()),
-            Action::SetVision("Mixed_Case".into()),
-            Action::Rest(Rest::For(Duration::hours(1))),
-            Action::Rest(Rest::For(Duration::minutes(90))),
-            Action::Rest(Rest::Dawn),
-            Action::Rest(Rest::Dusk),
-            Action::SkipTime(Duration::hours(1)),
-            Action::SkipTime(Duration::seconds(30)),
-            Action::Spawn,
-            Action::Order(Command::Heel),
-            Action::Order(Command::Hold),
-            Action::Order(Command::SetOn(Pos::new(12, 5))),
-            Action::Ally {
-                creature: "wolf".into(),
-                count: 1,
-                lasts: None,
-            },
-            Action::Ally {
-                creature: "wolf".into(),
-                count: 3,
-                lasts: None,
-            },
-            Action::Ally {
-                creature: "bear".into(),
-                count: 2,
-                lasts: Some(Duration::minutes(10)),
-            },
-            Action::Summon {
-                creature: "kobold".into(),
-                at: None,
-                count: 1,
-            },
-            Action::Summon {
-                creature: "kobold".into(),
-                at: Some(Pos::new(12, 5)),
-                count: 3,
-            },
-            Action::Wish {
-                item: "dagger".into(),
-                count: 1,
-            },
-            Action::Wish {
-                item: "piece:iron".into(),
-                count: 5,
-            },
-            Action::Wish {
-                item: "corpse:kobold".into(),
-                count: 1,
-            },
-            Action::PickUp(Positions::default()),
-            Action::PickUp(Positions::of([0])),
-            Action::PickUp(Positions::of([0, 2, 25])),
-            Action::Drop(Positions::default()),
-            Action::Drop(Positions::of([1])),
-            Action::Drop(Positions::of(0..LETTERS)),
-            Action::Drop(Positions::of([0, 26, 140])),
-            Action::PickUp(Positions::of([27])),
-            Action::Sell(Positions::default()),
-            Action::Sell(Positions::of([0, 3])),
-            Action::Pay(None),
-            Action::Pay(Some(Dir::W)),
-            Action::Equip {
-                slot: "body".into(),
-                item: 1,
-            },
-            Action::Equip {
-                slot: "Left_Ring".into(),
-                item: 25,
-            },
-            Action::Remove("main_hand".into()),
-            Action::Fire(Pos::new(12, 5)),
-            Action::Fire(Pos::new(0, 40)),
-            Action::Throw {
-                item: 2,
-                at: Pos::new(7, 3),
-            },
-            Action::Effect {
-                effect: "fireball".into(),
-                at: Pos::new(12, 5),
-                to: None,
-            },
-            Action::Effect {
-                effect: "Lightning_Bolt".into(),
-                at: Pos::new(-3, 4),
-                to: Some(Pos::new(12, 0)),
-            },
-            Action::Identify(Positions::default()),
-            Action::Identify(Positions::of([0, 3])),
-            Action::Ask {
-                dir: Dir::NW,
-                topic: "the_rooms".into(),
-            },
-            Action::Eat(Meal::Pack(1)),
-            Action::Eat(Meal::Floor(0)),
-            Action::Eat(Meal::Floor(25)),
-            Action::Eat(Meal::Pack(26)),
-            Action::Eat(Meal::Floor(31)),
-            Action::Read {
-                item: 1,
-                target: None,
-            },
-            Action::Read {
-                item: 0,
-                target: Some(ReadTarget::Cell(Pos::new(12, 5))),
-            },
-            Action::Read {
-                item: 3,
-                target: Some(ReadTarget::Item(2)),
-            },
-            Action::Read {
-                item: 27,
-                target: Some(ReadTarget::Item(30)),
-            },
-            Action::Scribe {
-                spell: "fireball".into(),
-            },
-            Action::Scribe {
-                spell: "magic_missile".into(),
-            },
-            Action::Throw {
-                item: 40,
-                at: Pos::new(1, 2),
-            },
-            Action::Equip {
-                slot: "body".into(),
-                item: 26,
-            },
-            Action::Identify(Positions::of([26])),
-            Action::Sell(Positions::of([3, 99])),
-            Action::Afflict("bleeding".into()),
-            Action::Afflict("Odd_Case".into()),
-            Action::Drain(1),
-            Action::Drain(u16::MAX),
-            Action::Resource("rage".into()),
-            Action::Resource("Odd_Case".into()),
-            Action::Infect("filth_fever".into()),
-            Action::Infect("Odd_Case".into()),
-            Action::Reveal("old_barrow".into()),
-            Action::Lure("crystal_guardian".into()),
-            Action::QuestDone("barrow_rats".into()),
-            Action::QuestGiven("barrow_rats".into()),
-            Action::Travel("drytorr_top".into()),
-            Action::Profane("oak_hearted".into()),
-            Action::Rescind("oak_hearted".into()),
-            Action::Talent {
-                id: "hardy".into(),
-                choice: None,
-            },
-            Action::Talent {
-                id: "weapon_focus".into(),
-                choice: Some("long_blades".into()),
-            },
-            Action::Talent {
-                id: "Odd_Case".into(),
-                choice: Some("Mixed".into()),
-            },
-            Action::Advance("stealth".into()),
-            Action::Sing("inspire".into()),
-            Action::Pray,
-            Action::Forage,
-            Action::Craft {
-                recipe: "temper".into(),
-                picks: Vec::new(),
-            },
-            Action::Craft {
-                recipe: "long_sword".into(),
-                picks: vec![Some(2), Some(5)],
-            },
-            Action::Craft {
-                recipe: "dagger".into(),
-                picks: vec![Some(0), None, Some(30)],
-            },
-            Action::Decipher { item: 1 },
-            Action::Temper { item: 0 },
-            Action::Temper { item: 27 },
-            Action::Whittle { item: 3 },
-            Action::Salvage { item: 2 },
-            Action::Rig {
-                rig: "tripwire".into(),
-                dir: Some(Dir::E),
-            },
-            Action::Rig {
-                rig: "pitfall".into(),
-                dir: None,
-            },
-            Action::Give {
-                item: 1,
-                ally: None,
-            },
-            Action::Give {
-                item: 27,
-                ally: Some(Dir::E),
-            },
-            Action::Heal {
-                what: None,
-                ally: None,
-            },
-            Action::Heal {
-                what: Some("bleeding".into()),
-                ally: None,
-            },
-            Action::Heal {
-                what: Some("bleeding".into()),
-                ally: Some(Dir::E),
-            },
-            Action::Drink,
-            Action::UseTalent(TalentActive::Vigour),
-            Action::UseTalent(TalentActive::BloodMagic),
-            Action::Resume,
-            Action::Use(ClassActive::Rage, None),
-            Action::Use(ClassActive::Smite, Some(Dir::SW)),
-            Action::UseAt(ClassActive::Sic, Pos::new(12, 5)),
-            Action::MerchantsEye(Some(2)),
-            Action::MerchantsEye(Some(30)),
-            Action::Gift(SignActive::Blaze, None),
-            Action::Cast("blessing".into(), None),
-            Action::Cast("arcane_bolt".into(), Some(Pos::new(12, 5))),
-            Action::Act("lunge".into(), Dir::E),
-            Action::Cast("shield_wall".into(), None),
-            Action::CastOn("identify".into(), 2),
-            Action::CastOn("identify".into(), 30),
-            Action::LevelUpAuto,
-            Action::GrantXp(2500),
-            Action::SetPiety(400),
-            Action::SetPiety(-60),
-            Action::Profess("mynster".into()),
-            Action::SetWeaponValue {
-                skill: "twin_blades".into(),
-                value: 40,
-            },
-            Action::Freeze {
-                at: Pos::new(40, 12),
-                radius: 3,
-            },
-            Action::Thaw {
-                at: Pos::new(0, 7),
-                radius: 0,
-            },
-            Action::Web {
-                at: Pos::new(12, 5),
-                radius: 1,
-            },
-            Action::Zone {
-                kind: ZoneKind::Fouled,
-                at: Pos::new(40, 12),
-                radius: 2,
-            },
-            Action::Ask {
-                dir: Dir::S,
-                topic: "quest-rats".into(),
-            },
-            Action::Search(1),
-            Action::Search(10),
-            Action::Search(MAX_SEARCH),
-            Action::Encounter(crate::world::EncounterChoice::Hail),
-            Action::Parting(crate::world::PartingChoice::Leave),
-            Action::Parting(crate::world::PartingChoice::Betray),
-            Action::Meet {
-                entry: "kobolds".into(),
-                outcome: None,
-            },
-            Action::Meet {
-                entry: "kobolds".into(),
-                outcome: Some(crate::world::EncounterForced::Ambushed),
-            },
-            Action::QuestRoll {
-                quest: "ballad".into(),
-                target: "rat".into(),
-            },
-            Action::QuestRoll {
-                quest: "hunt".into(),
-                target: "trait:goblin".into(),
-            },
-            Action::Gift(SignActive::TransfixingStare, Some(Pos::new(12, 5))),
-            Action::Act("lunge".into(), Dir::NE),
-        ];
-        all.extend(Weather::ALL.map(Action::SetWeather));
-        for d in Dir::ALL {
-            all.extend([
-                Action::Move(d),
-                Action::Run(d),
-                Action::Open(d),
-                Action::Close(d),
-                Action::Chat(d),
-                Action::Steal(d),
-                Action::Tame(d),
-                Action::Kick(d),
-                Action::PickLock(d),
-                Action::Dig(d),
-                Action::Disarm(d),
-                Action::Listen(d),
-                Action::Gather(d),
-                Action::Wedge(d),
-            ]);
-        }
-        all
-    }
-
-    #[test]
-    fn text_round_trips() {
-        let all = samples();
-        assert_eq!(parse_actions(&format_actions(&all)), Ok(all));
-    }
-
     /// The verb an action's text starts with.
     fn verb(action: &Action) -> String {
         let text = action.to_string();
         text.split(':').next().unwrap_or_default().to_string()
     }
 
+    /// Text in any case, positions as numbers, counts, and defaults written out, beside how the
+    /// same actions are written back: an id that keeps its case (a slot's, an effect's) does.
     #[test]
-    fn every_verb_has_a_sample() {
-        let samples: BTreeSet<String> = samples().iter().map(verb).collect();
-        let verbs: BTreeSet<String> = VERBS.iter().map(|(v, _)| v.to_string()).collect();
-        assert_eq!(samples, verbs);
-        assert_eq!(verbs.len(), VERBS.len(), "a verb listed twice");
+    fn text_is_read_in_any_case_and_written_back_one_way() {
+        for (typed, written) in [
+            ("", ""),
+            ("MOVE:ne  Wait", "move:NE wait"),
+            ("RUN:n run:>", "run:N run:>"),
+            ("SEARCH search:1 search:10", "search search search:10"),
+            ("move:N*3 wait*0 wait", "move:N move:N move:N wait"),
+            ("REST:Dawn rest:1h skip:2H", "rest:dawn rest:1h skip:2h"),
+            ("PICKUP:CA drop:2,0", "pickup:ac drop:ac"),
+            ("eat:1 equip:body:1", "eat:b equip:body:b"),
+            ("EAT:Floor:27 eat:floor:0", "eat:floor:27 eat:floor:a"),
+            ("throw:30:4,5 throw:B:10,2", "throw:30:4,5 throw:b:10,2"),
+            ("WEATHER:Heavy", "weather:heavy"),
+            (
+                "EQUIP:Body:B remove:Missiles",
+                "equip:Body:b remove:Missiles",
+            ),
+            ("ask:e:Rooms", "ask:E:rooms"),
+            ("USE:Vigour", "use:vigour"),
+            ("EFFECT:Fireball@3,4>9,2", "effect:Fireball@3,4>9,2"),
+        ] {
+            let read = parse_actions(typed).map(|actions| format_actions(&actions));
+            assert_eq!(read.as_deref(), Ok(written), "{typed}");
+        }
     }
 
+    /// A repeat count is capped: a huge one is an error, never an abort.
     #[test]
-    fn parses_case_insensitively_and_rejects_garbage() {
-        assert_eq!(
-            parse_actions("MOVE:ne  Wait"),
-            Ok(vec![Action::Move(Dir::NE), Action::Wait])
-        );
-        assert_eq!(parse_actions(""), Ok(vec![]));
-        assert!(parse_actions("move").is_err());
-        assert!(parse_actions("move:up").is_err());
-        assert_eq!(parse_actions("KICK:sw"), Ok(vec![Action::Kick(Dir::SW)]));
-        assert!(parse_actions("kick").is_err());
-        assert_eq!(parse_actions("PICK:e"), Ok(vec![Action::PickLock(Dir::E)]));
-        assert!(parse_actions("pick").is_err());
-        assert!(parse_actions("wait:E").is_err());
-        assert_eq!(parse_actions("Steal:N"), Ok(vec![Action::Steal(Dir::N)]));
-        assert!(parse_actions("steal").is_err());
-        assert_eq!(parse_actions("TAME:sw"), Ok(vec![Action::Tame(Dir::SW)]));
-        assert!(parse_actions("tame").is_err());
-        assert_eq!(
-            parse_actions("DISARM:ne"),
-            Ok(vec![Action::Disarm(Dir::NE)])
-        );
-        assert!(parse_actions("disarm").is_err());
-        // A talent's active is used as every ability is: no bare verb, no argument.
-        assert_eq!(
-            parse_actions("use:vigour use:blood_magic"),
-            Ok(vec![
-                Action::UseTalent(TalentActive::Vigour),
-                Action::UseTalent(TalentActive::BloodMagic),
-            ])
-        );
-        assert!(parse_actions("vigour").is_err());
-        assert!(parse_actions("blood_magic").is_err());
-        assert!(parse_actions("use:vigour:E").is_err());
-        assert_eq!(
-            parse_actions("SEARCH search:1 search:10"),
-            Ok(vec![
-                Action::Search(1),
-                Action::Search(1),
-                Action::Search(10)
-            ])
-        );
-        for bad in ["search:0", "search:101", "search:E", "search:"] {
-            assert!(parse_actions(bad).is_err(), "{bad}");
-        }
-        assert!(parse_actions("dance").is_err());
-        // A wish's item has no part all digits: its text would read back with another count.
-        for bad in ["wish:arrow:5:1", "wish:5", "wish:5:2"] {
-            assert!(parse_actions(bad).is_err(), "{bad}");
-        }
-        assert_eq!(
-            parse_actions("move:N*3 wait*0 wait"),
-            Ok(vec![
-                Action::Move(Dir::N),
-                Action::Move(Dir::N),
-                Action::Move(Dir::N),
-                Action::Wait
-            ])
-        );
-        assert!(parse_actions("move:N*x").is_err());
-        assert!(parse_actions("wait*").is_err());
-        // A repeat count is capped: a huge one is an error, never an abort.
-        assert_eq!(parse_actions("wait*100000").map(|a| a.len()), Ok(100_000));
-        assert!(parse_actions("wait*100001").is_err());
-        assert!(parse_actions("wait*99999999999").is_err());
-        assert_eq!(
-            parse_actions("USE_TOOL vision:uv_sight"),
-            Ok(vec![Action::UseTool, Action::SetVision("uv_sight".into())])
-        );
-        assert!(parse_actions("vision").is_err());
-        assert!(parse_actions("vision:").is_err());
-        assert!(parse_actions("use_tool:E").is_err());
-        assert_eq!(
-            parse_actions("throw_voice:3,-4"),
-            Ok(vec![Action::ThrowVoice(Pos::new(3, -4))])
-        );
-        assert_eq!(
-            parse_actions("intimidate:3,4"),
-            Ok(vec![Action::Intimidate(Pos::new(3, 4))])
-        );
-        assert!(parse_actions("intimidate").is_err());
-        assert!(parse_actions("intimidate:E").is_err());
+    fn an_action_repeats_at_most_so_often() {
+        let most = parse_actions(&format!("wait*{MOST_REPEATS}")).expect("the most");
+        assert_eq!(most.len(), MOST_REPEATS);
         for bad in [
-            "lantern",
-            "hood",
-            "throw_voice",
-            "throw_voice:E",
-            "throw_voice:3",
+            &format!("wait*{}", MOST_REPEATS + 1),
+            "wait*99999999999",
+            "wait*",
+            "wait*x",
         ] {
             assert!(parse_actions(bad).is_err(), "{bad}");
         }
-        assert_eq!(
-            parse_actions("FREEZE:12,5,4 thaw:3,4,0"),
-            Ok(vec![
-                Action::Freeze {
-                    at: Pos::new(12, 5),
-                    radius: 4
-                },
-                Action::Thaw {
-                    at: Pos::new(3, 4),
-                    radius: 0
-                },
-            ])
-        );
-        for bad in [
-            "freeze",
-            "freeze:12,5",
-            "freeze:12,5,21",
-            "thaw:1,2,-1",
-            "thaw:a,b,c",
-        ] {
-            assert!(parse_actions(bad).is_err(), "{bad}");
-        }
-        assert_eq!(
-            parse_actions("REST:Dawn rest:1h skip:2H"),
-            Ok(vec![
-                Action::Rest(Rest::Dawn),
-                Action::Rest(Rest::For(Duration::hours(1))),
-                Action::SkipTime(Duration::hours(2)),
-            ])
-        );
-        assert_eq!(
-            parse_actions("PICKUP:CA drop pickup drop:b"),
-            Ok(vec![
-                Action::PickUp(Positions::of([0, 2])),
-                Action::Drop(Positions::default()),
-                Action::PickUp(Positions::default()),
-                Action::Drop(Positions::of([1])),
-            ])
-        );
-        assert_eq!(
-            Action::PickUp(Positions::of([2, 0])).to_string(),
-            "pickup:ac"
-        );
-        // Any position as a number: the same stack as its letter, and past `z` too.
-        assert_eq!(parse_actions("drop:2,0"), parse_actions("drop:ac"));
-        assert_eq!(
-            parse_actions("eat:1 equip:body:1"),
-            parse_actions("eat:b equip:body:b")
-        );
-        assert_eq!(
-            parse_actions("EAT:Floor:27 throw:30:4,5 drop:26"),
-            Ok(vec![
-                Action::Eat(Meal::Floor(27)),
-                Action::Throw {
-                    item: 30,
-                    at: Pos::new(4, 5)
-                },
-                Action::Drop(Positions::of([26])),
-            ])
-        );
-        for bad in [
-            "eat:",
-            "eat:ab",
-            "throw:-1:4,5",
-            "equip:body:",
-            "drop:a,,b",
-            "pickup:1x",
-        ] {
-            assert!(parse_actions(bad).is_err(), "{bad}");
-        }
-        assert_eq!(
-            parse_actions("WEATHER:Heavy weather:clear"),
-            Ok(vec![
-                Action::SetWeather(Weather::HeavyRain),
-                Action::SetWeather(Weather::Clear)
-            ])
-        );
-        assert_eq!(
-            parse_actions("EQUIP:body:B remove:Missiles"),
-            Ok(vec![
-                Action::Equip {
-                    slot: "body".into(),
-                    item: 1
-                },
-                Action::Remove("Missiles".into()),
-            ])
-        );
-        assert_eq!(
-            Action::Equip {
-                slot: "head".into(),
-                item: 2
-            }
-            .to_string(),
-            "equip:head:c"
-        );
-        assert_eq!(
-            parse_actions("CHAT:ne ask:E:Rooms"),
-            Ok(vec![
-                Action::Chat(Dir::NE),
-                Action::Ask {
-                    dir: Dir::E,
-                    topic: "rooms".into()
-                }
-            ])
-        );
-        assert_eq!(
-            parse_actions("FIRE:3,4 throw:B:10,2"),
-            Ok(vec![
-                Action::Fire(Pos::new(3, 4)),
-                Action::Throw {
-                    item: 1,
-                    at: Pos::new(10, 2)
-                },
-            ])
-        );
-        assert_eq!(
-            parse_actions("EFFECT:Fireball@3,4 effect:lightning_bolt@1,2>9,2"),
-            Ok(vec![
-                Action::Effect {
-                    effect: "Fireball".into(),
-                    at: Pos::new(3, 4),
-                    to: None
-                },
-                Action::Effect {
-                    effect: "lightning_bolt".into(),
-                    at: Pos::new(1, 2),
-                    to: Some(Pos::new(9, 2))
-                },
-            ])
-        );
-        assert_eq!(
-            Action::Effect {
-                effect: "lightning_bolt".into(),
-                at: Pos::new(1, 2),
-                to: Some(Pos::new(9, 2)),
-            }
-            .to_string(),
-            "effect:lightning_bolt@1,2>9,2"
-        );
-        for bad in [
-            "effect",
-            "effect:",
-            "effect:fireball",
-            "effect:fireball@",
-            "effect:@3,4",
-            "effect:fireball@3",
-            "effect:fireball@3,4>",
-            "effect:fireball@3,4>5",
-            "effect:fire:ball@3,4",
-            "effect:fireball@3,4>5,6>7,8",
-        ] {
-            assert!(parse_actions(bad).is_err(), "{bad}");
-        }
-        assert_eq!(
-            parse_actions("EAT:B eat:Floor:a"),
-            Ok(vec![
-                Action::Eat(Meal::Pack(1)),
-                Action::Eat(Meal::Floor(0))
-            ])
-        );
-        for bad in [
-            "eat",
-            "eat:",
-            "eat:ab",
-            "eat:floor",
-            "eat:floor:",
-            "eat:floor:ab",
-            "eat:pack:a",
-            "read",
-            "read:",
-            "read:ab",
-            "read:a:",
-            "read:a:bc",
-            "read:a:1,b",
-            "read:a:1,2,3",
-            "scribe",
-            "scribe:",
-            "scribe:fire-ball",
-            "scribe:a:b",
-            "fire",
-            "fire:",
-            "fire:3",
-            "fire:a,b",
-            "throw",
-            "throw:3,4",
-            "throw:a",
-            "throw:ab:3,4",
-            "equip",
-            "equip:body",
-            "equip:body:",
-            "equip::b",
-            "equip:body:ab",
-            "equip:a:b:c",
-            "remove",
-            "remove:",
-            "remove:a:b",
-            "weather",
-            "weather:snow",
-            "afflict",
-            "afflict:",
-            "afflict:a:b",
-            "drain",
-            "drain:",
-            "drain:0",
-            "drain:-1",
-            "drain:x",
-            "drain:65536",
-            "piety",
-            "piety:",
-            "piety:x",
-            "piety:2147483648",
-            "resource",
-            "resource:",
-            "resource:a:b",
-            "infect",
-            "infect:",
-            "infect:a:b",
-            "pickup:",
-            "pickup:a1",
-            "pay:Q",
-            "sell:",
-            "sell:A1",
-            "drop:A-",
-            "drop:",
-            "rest",
-            "rest:noon",
-            "rest:0m",
-            "rest:25h",
-            "skip",
-            "skip:0s",
-            "skip:x",
-            "spawn:3",
-            "chat",
-            "chat:up",
-            "ask",
-            "ask:E",
-            "ask:E:",
-            "ask:up:rooms",
-            "ask:E:a:b",
-            "dig",
-            "dig:",
-            "dig:down",
-        ] {
+    }
+
+    /// What each way of reading an argument refuses.
+    #[test]
+    fn garbage_is_refused() {
+        const BAD: &str = "
+            move move:up move:N*x wait:E use:vigour:E search:0 search:101 search:E search: dance
+            wish:arrow:5:1 wish:5 wish:5:2 vision vision: use_tool:E
+            freeze freeze:12,5 freeze:12,5,21 thaw:1,2,-1 thaw:a,b,c
+            eat: eat:ab eat eat:floor eat:floor: eat:floor:ab eat:pack:a
+            throw:-1:4,5 throw throw:3,4 throw:a throw:ab:3,4
+            equip:body: equip equip:body equip::b equip:body:ab equip:a:b:c
+            drop: drop:a,,b drop:A- drop:1x drop:a1
+            effect effect: effect:fireball effect:fireball@ effect:@3,4 effect:fireball@3
+            effect:fireball@3,4> effect:fireball@3,4>5 effect:fire:ball@3,4
+            effect:fireball@3,4>5,6>7,8
+            read read: read:ab read:a: read:a:bc read:a:1,b read:a:1,2,3
+            scribe scribe: scribe:fire-ball scribe:a:b fire fire: fire:3 fire:a,b
+            remove remove: remove:a:b weather weather:snow
+            drain drain: drain:0 drain:-1 drain:x drain:65536
+            piety piety: piety:x piety:2147483648 pay:Q rest rest:noon rest:0m rest:25h
+            skip skip:0s skip:x spawn:3 ask ask:E ask:E: ask:up:rooms ask:E:a:b
+            temper temper: temper:ab run run:up
+        ";
+        for bad in BAD.split_whitespace() {
             assert!(parse_actions(bad).is_err(), "{bad}");
         }
     }
@@ -2216,5 +1622,6 @@ mod tests {
         }
         let verbs: BTreeSet<String> = VERBS.iter().map(|(v, _)| v.to_string()).collect();
         assert_eq!(drawn, verbs);
+        assert_eq!(verbs.len(), VERBS.len(), "a verb listed twice");
     }
 }

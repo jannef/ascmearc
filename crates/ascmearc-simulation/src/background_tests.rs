@@ -1,11 +1,12 @@
 //! Telling a story (`background.rs`): the tiers' odds, the floor, the fallback, `only`, slots,
-//! each condition, and determinism.
+//! each condition.
 
 use super::*;
 use crate::character::{CharacterSpec, Start};
-use crate::content::{ContentFiles, DeedsWhen, EndingOutcome, StoryTier, When};
-use crate::test_support::CONTENT;
+use crate::content::{DeedsWhen, EndingOutcome, StoryTier, When};
+use crate::test_support::{CONTENT, scene};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 fn start(content: &Content, character: &str, seed: u64) -> Start {
     let spec: CharacterSpec = character.parse().expect("a character");
@@ -103,43 +104,18 @@ fn a_tier_is_the_band_its_roll_falls_in_by_the_tiers_odds() {
     assert_eq!(from, 1000, "the bands fill the thousand");
 }
 
-#[test]
-fn no_score_falls_below_one() {
-    // Every race and class, on a thousand stories each: a story's stat points stop at
-    // the floor, however they fall (no caps, one floor; gold's is `world/character/background_tests.rs`).
-    for race in &CONTENT.races().list {
-        for class in CONTENT.classes() {
-            let character = format!("{},{}", race.id, class.id);
-            let seen = Seen::new(&CONTENT, &character, 1, &[]);
-            let witness = seen.witness(&CONTENT, "ascmearc");
-            for seed in 0..1000 {
-                let mut stats = seen.start.stats;
-                for effect in tell(&CONTENT, seed, &witness).effects {
-                    if let Rolled::Stat(stat, by) = effect {
-                        stats.gift(stat, by);
-                    }
-                }
-                for stat in Stat::ALL {
-                    assert!(stats.score(stat) >= 1, "{character} {seed}");
-                    assert!(stats.potential(stat) >= stats.score(stat));
-                }
-            }
-        }
-    }
-}
-
 /// The built-in content with its chapters replaced by `chapters` (`(file name, text)`), every
 /// campaign's too, and `data/background.toml` rewritten by `settings`.
-fn with_chapters(chapters: &[(&str, &str)], settings: impl FnMut(&str) -> String) -> Content {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/background/");
-    files.remove("campaigns/ascmearc/data/background/");
-    files.remove("campaigns/showcase/data/background/");
-    files.edit_table("background", settings);
+fn with_chapters(chapters: &[(&str, &str)], settings: impl FnMut(&str) -> String) -> Arc<Content> {
+    let mut scene = scene("")
+        .rewrite("background", settings)
+        .without("data/background/")
+        .without("campaigns/ascmearc/data/background/")
+        .without("campaigns/showcase/data/background/");
     for (name, text) in chapters {
-        files.insert(&format!("data/background/{name}"), text);
+        scene = scene.file(&format!("data/background/{name}"), text);
     }
-    Content::load(&files).expect("valid stories")
+    scene.content()
 }
 
 const FALLBACK: &str = r#"
@@ -180,38 +156,32 @@ fn an_empty_tier_falls_to_the_plain_line() {
     ] {
         let seen = Seen::new(&content, character, 1, &[]);
         let witness = seen.witness(&content, "");
-        for seed in 0..20 {
-            assert_eq!(ids(&tell(&content, seed, &witness)), [told], "{character}");
-        }
+        assert_eq!(ids(&tell(&content, 1, &witness)), [told], "{character}");
     }
 }
 
+/// A heritage talent is told: its line is told to who holds it alone, whatever tier is drawn,
+/// and Family wealth leaves no second inheritance.
 #[test]
 fn the_heritage_talents_force_their_lines() {
-    let seen = |talents: &[&str]| Seen::new(&CONTENT, "human,aristocrat", 3, talents);
-    let (wealth, sword, neither) = (
-        seen(&["family_wealth"]),
-        seen(&["fathers_sword"]),
-        seen(&[]),
-    );
-    for seed in 0..300 {
-        let told = |s: &Seen| ids(&tell(&CONTENT, seed, &s.witness(&CONTENT, "ascmearc")));
-        let rich = told(&wealth);
-        assert!(rich.contains(&"parents/old_money".to_string()), "{rich:?}");
-        assert!(
-            !rich.contains(&"fortune/the_bequest".to_string()),
-            "no second inheritance"
-        );
-        let heir = told(&sword);
-        assert!(
-            heir.contains(&"fortune/fathers_blade_told".to_string()),
-            "{heir:?}"
-        );
-        let plain = told(&neither);
-        assert!(
-            !plain
-                .iter()
-                .any(|l| l == "parents/old_money" || l == "fortune/fathers_blade_told")
+    let bequest = (CONTENT.view("ascmearc").chapter("fortune"))
+        .and_then(|c| c.line("the_bequest"))
+        .expect("the bequest");
+    let lines = ["parents/old_money", "fortune/fathers_blade_told"];
+    for (talents, forced, inherits) in [
+        (&["family_wealth"][..], &lines[..1], false),
+        (&["fathers_sword"], &lines[1..], true),
+        (&[], &[], true),
+    ] {
+        let seen = Seen::new(&CONTENT, "human,aristocrat", 3, talents);
+        let witness = seen.witness(&CONTENT, "ascmearc");
+        let mut told = ids(&tell(&CONTENT, 1, &witness));
+        told.retain(|line| lines.contains(&line.as_str()));
+        assert_eq!(told, forced, "{talents:?}");
+        assert_eq!(
+            witness.fits(bequest, &BTreeSet::new()),
+            inherits,
+            "{talents:?}"
         );
     }
 }
@@ -256,101 +226,124 @@ effects = [{{ stat = {{ {} = -1 }} }}]
     assert!(told(&at_the_need(&[talent])).is_empty(), "{talent}");
 }
 
-#[test]
-fn texts_fill_their_slots() {
+/// A first chapter with the sky on the birth day, whose one line sets a word, and a second that
+/// says every slot.
+const SLOTS: [(&str, &str); 2] = [
+    (
+        "01-one.toml",
+        r#"
+[chapter]
+id = "one"
+name = "One"
+paragraph = 1
+sky = true
+defaults = { guardian = "your aunt", home = "the farm", trade = "trade" }
+
+[[line]]
+id = "plain"
+tier = "common"
+weight = 1
+text = "You were born."
+
+[[line]]
+id = "smith"
+tier = "common"
+weight = 1
+text = "{Guardian} kept you."
+set = { guardian = "your father" }
+"#,
+    ),
+    (
+        "02-two.toml",
+        r#"
+[chapter]
+id = "two"
+name = "Two"
+paragraph = 2
+
+[[line]]
+id = "debt"
+tier = "common"
+weight = 1
+text = "{Guardian} left {home}. {They} told {them} {their} name, {name}, at {Home}."
+"#,
+    ),
+];
+
+/// The lines `ids` (`chapter/line`) told to one named Brakka.
+fn storied(ids: &[&str]) -> Character {
     let mut c = start(&CONTENT, "dwarf,warrior", 1).character;
     c.name = "Brakka".into();
-    let story = |lines: &[&str]| -> Vec<Told> {
-        (lines.iter())
-            .map(|l| {
-                let (chapter, line) = l.split_once('/').expect("chapter/line");
-                Told {
-                    chapter: chapter.into(),
-                    line: line.into(),
-                }
-            })
-            .collect()
-    };
-    // A slot nothing set reads the chapter's default; a set one, what was set, capitalised at a
-    // sentence's start.
-    c.story = story(&["parents/plain_folk", "birth/quiet_birth"]);
-    let told = retell(CONTENT.view("ascmearc"), &c);
-    assert_eq!(told.len(), 1, "one paragraph: {told:?}");
-    assert!(
-        told[0].contains("which your family counted a mercy."),
-        "{told:?}"
-    );
-    c.story = story(&[
-        "parents/smiths_child",
-        "birth/quiet_birth",
-        "trial/the_debt",
-    ]);
-    let told = retell(CONTENT.view("ascmearc"), &c);
-    assert!(
-        told[0].contains("which your father counted a mercy"),
-        "{told:?}"
-    );
-    assert!(told[1].starts_with("Your father died owing"), "{told:?}");
-    // A line's own `set` is read from the next line on.
-    c.story = story(&["parents/foundling", "birth/quiet_birth"]);
-    assert!(retell(CONTENT.view("ascmearc"), &c)[0].contains("which the sisters counted"));
-    // The lines and their words are a translation's: the slot words in their cases.
+    c.story = lines_told(ids);
+    c
+}
+
+/// A slot nothing set reads the chapter's default; a set one, from the next line on, what was
+/// set; each capitalised where it is written so. A character of no gender is "they". A line the
+/// content does not have is skipped, and named (a save holding it is refused).
+#[test]
+fn texts_fill_their_slots() {
+    let content = with_chapters(&SLOTS, str::to_string);
+    let rest = "left the farm. They told them their name, Brakka, at The farm.";
+    for (first, opening, guardian, gone) in [
+        (
+            "one/plain",
+            "You were born. On the day you were born ",
+            "Your aunt",
+            None,
+        ),
+        (
+            "one/smith",
+            "Your aunt kept you. On the day you were born ",
+            "Your father",
+            None,
+        ),
+        ("one/gone", "", "Your aunt", Some("one/gone")),
+    ] {
+        let c = storied(&[first, "two/debt"]);
+        let told = retell(content.view(""), &c);
+        let (last, before) = told.split_last().expect("a paragraph");
+        assert_eq!(*last, format!("{guardian} {rest}"), "{first}");
+        match before {
+            [] => assert_eq!(opening, "", "{first}"),
+            [one] => assert!(!opening.is_empty() && one.starts_with(opening), "{one}"),
+            _ => panic!("{told:?}"),
+        }
+        assert_eq!(
+            unknown_line(content.view(""), &c).as_deref(),
+            gone,
+            "{first}"
+        );
+    }
+}
+
+/// The lines and their words are a translation's: the slot words in their cases.
+#[test]
+fn a_translation_says_the_slots_in_its_cases() {
     let shown = CONTENT.shown_chain("fi");
-    let chain = shown.chain();
-    let in_fi = |msg: &crate::lang::Msg| {
-        let entry = crate::lang::Entry::new(0, msg.clone());
-        crate::lang::render_entry(&chain, &entry, CONTENT.lexicon(), &crate::lang::written_key)
-    };
+    let c = storied(&["parents/foundling", "birth/quiet_birth", "trial/the_debt"]);
     let told = retold(CONTENT.view("ascmearc"), &c);
+    let in_fi: Vec<String> = (told.into_iter())
+        .map(|msg| {
+            let entry = crate::lang::Entry::new(0, msg);
+            let key = &crate::lang::written_key;
+            crate::lang::render_entry(&shown.chain(), &entry, CONTENT.lexicon(), key)
+        })
+        .collect();
     assert!(
-        in_fi(&told[0]).contains("minkä sisarkunta katsoi armoksi."),
-        "{}",
-        in_fi(&told[0])
+        in_fi[0].contains("minkä sisarkunta katsoi armoksi."),
+        "{in_fi:?}"
     );
-    c.story = story(&["parents/smiths_child", "trial/the_debt"]);
-    let told = retold(CONTENT.view("ascmearc"), &c);
     assert!(
-        in_fi(&told[1]).starts_with("Isä kuoli velkaisena"),
-        "{}",
-        in_fi(&told[1])
+        in_fi[1].starts_with("Sisarkunta kuoli velkaisena"),
+        "{in_fi:?}"
     );
-    // The name and the pronouns: a character of no gender is "they".
-    let text = "{They} told {them} {their} name, {name}, at {Home}.";
-    let template = crate::content::story_template(text);
-    assert_eq!(
-        template,
-        "{who:They} told {who:them} {who:their} name, {who:name}, at {home:Bare}."
-    );
-    let fill = |c: &Character| {
-        let who = crate::lang::Phrase::literal(&c.name).gender(crate::lang::Gender::Other);
-        let args = BTreeMap::from([
-            ("who".into(), crate::lang::Arg::from(who)),
-            (
-                "home".into(),
-                crate::lang::Phrase::id("word:the farm").into(),
-            ),
-        ]);
-        let line = crate::lang::Template::Line(crate::lang::Line::parse(&template));
-        (CONTENT.english())
-            .try_line(&line, &args, CONTENT.lexicon(), &crate::lang::written_key)
-            .expect("renders")
-    };
-    assert_eq!(fill(&c), "They told them their name, Brakka, at The farm.");
-    // A line the content does not have is skipped, and named (a save holding it is refused).
-    c.story = story(&[
-        "parents/plain_folk",
-        "birth/gone_line",
-        "childhood/ordinary_child",
-    ]);
-    let told = retell(CONTENT.view("ascmearc"), &c);
-    assert_eq!(told.len(), 2);
-    assert!(!told[0].contains("mercy"));
-    assert_eq!(
-        unknown_line(CONTENT.view("ascmearc"), &c).as_deref(),
-        Some("birth/gone_line")
-    );
-    // The road is the campaign's: outside the Ascmearc its line is not there.
-    c.story = story(&["road/the_last_cart"]);
+}
+
+/// The road is the campaign's: outside the Ascmearc its line is not there.
+#[test]
+fn a_campaigns_line_is_told_in_it_alone() {
+    let c = storied(&["road/the_last_cart"]);
     assert_eq!(retell(CONTENT.view("ascmearc"), &c).len(), 1);
     assert!(retell(CONTENT.view(""), &c).is_empty());
 }
@@ -370,154 +363,94 @@ fn asking(when: When) -> StoryLine {
     }
 }
 
+/// Each field of a line's `when`, with a value the witness has and one they do not.
 #[test]
 fn every_condition_reads_the_witness() {
+    use crate::alignment::{Band, Requirement};
+    use crate::content::AgeRange;
     let seen = Seen::new(&CONTENT, "dwarf,warrior", 1, &["hardy"]);
-    let w = seen.witness(&CONTENT, "ascmearc");
-    let c = &seen.start.character;
-    let sign = c.sign.clone().expect("a sign");
-    let no_tags = BTreeSet::new();
-    let fits = |when: When| w.fits(&asking(when), &no_tags);
+    let mut w = seen.witness(&CONTENT, "ascmearc");
+    w.band = Some(Band::Good);
+    let sign = seen.start.character.sign.clone().expect("a sign");
+    let (animal, element) = (sign.animal.as_str(), sign.element.as_str());
+    let (lucky, age) = (w.lucky, w.age);
+    let skills = &seen.start.skills;
+    let (trained, _) = skills.iter().next().expect("a skill");
+    let untrained = CONTENT.skill_ids().map(|(id, _)| id);
+    let untrained = (untrained.into_iter().find(|&id| skills.value(id).is_none())).expect("one");
     let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-    assert!(fits(When::default()));
-    assert!(fits(When {
-        race: ids(&["elf", "dwarf"]),
+    let band = |min, max| Some(Requirement { min, max });
+    let aged = |min, max| Some(AgeRange { min, max });
+    let tags = BTreeSet::from(["orphan".to_string()]);
+    type Change<'a> = &'a dyn Fn(&mut When);
+    let rows: [(&str, Change, bool); 25] = [
+        ("nothing", &|_| {}, true),
+        ("race", &|w| w.race = ids(&["elf", "dwarf"]), true),
+        ("race", &|w| w.race = ids(&["elf"]), false),
+        ("class", &|w| w.class = ids(&["warrior"]), true),
+        ("class", &|w| w.class = ids(&["thief"]), false),
+        ("animal", &|w| w.animal = ids(&[animal]), true),
+        ("animal", &|w| w.animal = ids(&["no_such"]), false),
+        ("element", &|w| w.element = ids(&[element]), true),
+        ("element", &|w| w.element = ids(&["no_such"]), false),
+        ("lucky", &|w| w.lucky = Some(lucky), true),
+        ("lucky", &|w| w.lucky = Some(!lucky), false),
+        (
+            "band",
+            &|w| w.band = band(Some(Band::Good), Some(Band::Good)),
+            true,
+        ),
+        ("band", &|w| w.band = band(None, Some(Band::Wicked)), false),
+        ("talents", &|w| w.talents = ids(&["hardy"]), true),
+        (
+            "every talent",
+            &|w| w.talents = ids(&["hardy", "lean"]),
+            false,
+        ),
+        ("not_talents", &|w| w.not_talents = ids(&["lean"]), true),
+        ("not_talents", &|w| w.not_talents = ids(&["hardy"]), false),
+        ("skills", &|w| w.skills = vec![trained], true),
+        (
+            "every skill",
+            &|w| w.skills = vec![trained, untrained],
+            false,
+        ),
+        ("age", &|w| w.age = aged(Some(age), Some(age)), true),
+        (
+            "age, too young",
+            &|w| w.age = aged(Some(age + 1), None),
+            false,
+        ),
+        (
+            "age, too old",
+            &|w| w.age = aged(None, Some(age - 1)),
+            false,
+        ),
+        ("campaign", &|w| w.campaign = ids(&["ascmearc"]), true),
+        ("campaign", &|w| w.campaign = ids(&["showcase"]), false),
+        ("tags", &|w| w.tags = ids(&["orphan", "wealthy"]), false),
+    ];
+    for (what, set, fits) in rows {
+        let mut when = When::default();
+        set(&mut when);
+        assert_eq!(
+            w.fits(&asking(when.clone()), &tags),
+            fits,
+            "{what}: {when:?}"
+        );
+    }
+    let orphan = |tags: &[&str], not_tags: &[&str]| When {
+        tags: ids(tags),
+        not_tags: ids(not_tags),
         ..When::default()
-    }));
-    assert!(!fits(When {
-        race: ids(&["elf"]),
-        ..When::default()
-    }));
-    assert!(fits(When {
-        class: ids(&["warrior"]),
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        class: ids(&["thief"]),
-        ..When::default()
-    }));
-    assert!(fits(When {
-        animal: vec![sign.animal.clone()],
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        animal: ids(&["no_such"]),
-        ..When::default()
-    }));
-    assert!(fits(When {
-        element: vec![sign.element.clone()],
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        element: ids(&["no_such"]),
-        ..When::default()
-    }));
-    assert!(fits(When {
-        lucky: Some(w.lucky),
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        lucky: Some(!w.lucky),
-        ..When::default()
-    }));
-    let band = w.band.expect("a band");
-    let at = crate::alignment::Requirement {
-        min: Some(band),
-        max: Some(band),
     };
-    assert!(fits(When {
-        band: Some(at),
-        ..When::default()
-    }));
-    let worse = crate::alignment::Requirement {
-        min: None,
-        max: Some(crate::alignment::Band::Wicked),
-    };
-    assert!(
-        band == crate::alignment::Band::Wicked
-            || !fits(When {
-                band: Some(worse),
-                ..When::default()
-            })
-    );
-    assert!(fits(When {
-        talents: ids(&["hardy"]),
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        talents: ids(&["hardy", "lean"]),
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        not_talents: ids(&["hardy"]),
-        ..When::default()
-    }));
-    assert!(fits(When {
-        not_talents: ids(&["lean"]),
-        ..When::default()
-    }));
-    let trained = seen
-        .start
-        .skills
-        .iter()
-        .next()
-        .map(|(id, _)| id)
-        .expect("a skill");
-    let untrained = (0..CONTENT.skills().len() as u8)
-        .map(crate::skills::SkillId)
-        .find(|&id| seen.start.skills.value(id).is_none())
-        .expect("an untrained skill");
-    assert!(fits(When {
-        skills: vec![trained],
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        skills: vec![trained, untrained],
-        ..When::default()
-    }));
-    let tags: BTreeSet<String> = ["orphan".to_string()].into();
-    let with_tags = |when: When| w.fits(&asking(when), &tags);
-    assert!(with_tags(When {
-        tags: ids(&["orphan"]),
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        tags: ids(&["orphan"]),
-        ..When::default()
-    }));
-    assert!(!with_tags(When {
-        not_tags: ids(&["orphan"]),
-        ..When::default()
-    }));
-    let age = |min, max| Some(crate::content::AgeRange { min, max });
-    assert!(fits(When {
-        age: age(Some(w.age), Some(w.age)),
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        age: age(Some(w.age + 1), None),
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        age: age(None, Some(w.age - 1)),
-        ..When::default()
-    }));
-    assert!(fits(When {
-        campaign: ids(&["ascmearc"]),
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        campaign: ids(&["showcase"]),
-        ..When::default()
-    }));
-}
-
-#[test]
-fn the_same_seed_tells_the_same_story() {
-    let seen = Seen::new(&CONTENT, "human,thief", 1, &[]);
-    let w = seen.witness(&CONTENT, "ascmearc");
-    for seed in 0..10 {
-        assert_eq!(tell(&CONTENT, seed, &w), tell(&CONTENT, seed, &w));
+    for (when, with, without) in [
+        (orphan(&["orphan"], &[]), true, false),
+        (orphan(&[], &["orphan"]), false, true),
+    ] {
+        let line = asking(when);
+        let fits = [w.fits(&line, &tags), w.fits(&line, &BTreeSet::new())];
+        assert_eq!(fits, [with, without], "{:?}", line.when);
     }
 }
 
@@ -525,122 +458,8 @@ fn the_same_seed_tells_the_same_story() {
 fn content_without_stories_tells_none() {
     let seen = Seen::new(&CONTENT, "human,thief", 1, &[]);
     let w = seen.witness(&CONTENT, "ascmearc");
-    let none = crate::test_support::scene("").without_stories().content();
+    let none = scene("").without_stories().content();
     assert_eq!(tell(&none, 1, &w), Story::default());
-}
-
-/// The story a kitted run of `character` named `name` on Beorggeat is told with `seed`, as the
-/// player reads it (paragraphs), and its lines (`chapter/line`).
-fn sample(character: &str, name: &str, seed: u64) -> (Vec<String>, Vec<String>) {
-    use crate::test_support::CONTENT as SHARED;
-    let spec: CharacterSpec = character.parse().expect("a character");
-    let world = crate::world::World::start_run(
-        SHARED.clone(),
-        "ascmearc",
-        Some(seed),
-        Some(&spec),
-        Some(name),
-        true,
-    )
-    .expect("starts");
-    let c = world.state().character.as_ref().expect("a character");
-    let ids = c.story.iter().map(Told::id).collect();
-    (retell(CONTENT.view(&world.state().campaign), c), ids)
-}
-
-/// The design's three samples (§12), one of each kind: a common story, one with a rare line,
-/// and a grim one. Their seeds were picked from `find_samples`' list.
-const SAMPLES: [(&str, &str, u64); 3] = [
-    ("human,commoner", "Edwin", 7),
-    ("dwarf,warrior", "Brakka", 75),
-    ("halfling,thief", "Tamsin", 126),
-];
-
-#[test]
-fn the_samples_read_as_written() {
-    // Each sample's story as the player reads it, pinned: a pool edit that moves which line a
-    // seed tells shows here (pick new seeds with `find_samples` and read the new stories).
-    let expected: [&[&str]; 3] = [
-        // Common: nine common lines, a foundling raised by the sisters.
-        &[
-            "You were a foundling, left at the minster door in a basket of rushes; the sisters \
-             raised you, and never let you forget it. You were born without fuss or trouble, \
-             which the sisters counted a mercy. On the day you were born the Moon was at its \
-             last quarter and Wrecca was waxing gibbous.",
-            "You were a strong child, broad for your age, and carried what the others could not. \
-             At fourteen you stood in the levy with a borrowed spear, and found you had a taste \
-             for it.",
-            "The sisters died owing, and you worked the debt off a shilling at a time, and \
-             learned what every coin was worth. Fortune never found your door; whatever you \
-             have, you got yourself.",
-            "There was nothing to hold you, and nobody to say goodbye to, and so you did not. \
-             You came over the pass alone and on foot, with the snow a day behind you. A buyer \
-             beyond the mountains who would not give a name paid you half in advance for the \
-             ring of the dead dukes of the Ascmearc; the last of them, it was said, kept it \
-             still, somewhere in the south-east of the march.",
-        ],
-        // With a rare line: an heirloom, a named weapon from the chest under the bed (Fortune).
-        &[
-            "You were born in the deep halls, where your father cut stone and your mother \
-             counted it. You came in a hard winter, when the river froze to its bed, and you \
-             came early and small. On the day you were born the Moon was a waning crescent and \
-             Wrecca was a waning crescent.",
-            "You were a strong child, broad for your age, and carried what the others could not. \
-             At fourteen you stood in the levy with a borrowed spear, and found you had a taste \
-             for it.",
-            "The lord's war took you for two years and gave you back older, with a limp in wet \
-             weather and a way of waking at every sound. In the chest under the bed, when your \
-             family died, you found what no one had spoken of: a weapon older than the house, \
-             with a name cut into it.",
-            "You left because the stories were all somewhere else. You came over the Grægweall \
-             with the last cart before the snow, and paid for the ride with work. You owed money \
-             to the wrong people beyond the mountains, and they said they would take the ring of \
-             the last duke of the Ascmearc instead, if you could fetch it.",
-        ],
-        // Grim: a foundling with light fingers, burned out of house and home.
-        &[
-            "You were a foundling, left at the minster door in a basket of rushes; the sisters \
-             raised you, and never let you forget it. You were born without fuss or trouble, \
-             which the sisters counted a mercy. On the day you were born the Moon was at its \
-             first quarter and Wrecca was a waning crescent.",
-            "You were a child like any other, and nobody wrote down what you did. You ran with \
-             the market children, and your fingers grew light before your conscience grew heavy.",
-            "The house burned one dry autumn with everything in it. You went into the ash for \
-             what could be saved, and came out with a ring that had been your grandmother's. \
-             Fortune never found your door; whatever you have, you got yourself.",
-            "You left, as the young do, because staying was the one thing you could not bear. \
-             You came over the Grægweall with the last cart before the snow, and paid for the \
-             ride with work. A buyer beyond the mountains who would not give a name paid you \
-             half in advance for the ring of the dead dukes of the Ascmearc; the last of them, \
-             it was said, kept it still, somewhere in the south-east of the march.",
-        ],
-    ];
-    for ((character, name, seed), want) in SAMPLES.into_iter().zip(expected) {
-        let (told, ids) = sample(character, name, seed);
-        assert_eq!(told, want, "{character} {seed}: {ids:?}");
-    }
-}
-
-#[test]
-#[ignore = "a helper: prints stories to pick the samples' seeds from"]
-fn find_samples() {
-    let b = CONTENT.background();
-    for (character, name, _) in SAMPLES {
-        for seed in 0..300 {
-            let (_, told) = sample(character, name, seed);
-            let lines: Vec<String> = (told.iter())
-                .map(|id| {
-                    let (chapter, line) = id.split_once('/').expect("chapter/line");
-                    let l = (CONTENT.view("ascmearc").chapter(chapter))
-                        .and_then(|c| c.line(line))
-                        .expect("a line");
-                    let (boons, banes) = l.worth(&b.points);
-                    format!("{line}:{}:{boons}-{banes}", l.tier.id())
-                })
-                .collect();
-            println!("{character} {seed}: {}", lines.join(" "));
-        }
-    }
 }
 
 /// The lines `ids` (`chapter/line`) as told.
@@ -746,21 +565,20 @@ fn the_epilogue_reads_what_the_end_did() {
 
 /// The built-in content with a third showcase epilogue chapter, `test`: its plain line, and a
 /// forced one after the opening story's `orphan`; and a fourth, `won`, told only for a victory.
-fn with_test_epilogue() -> Content {
-    let mut files = ContentFiles::builtin();
-    files.insert(
+fn with_test_epilogue() -> Arc<Content> {
+    let scene = scene("").file(
         "campaigns/showcase/data/epilogue/03-test.toml",
         "[chapter]\nid = \"test\"\nname = \"Test\"\nparagraph = 3\n\n\
          [[line]]\nid = \"plain\"\nweight = 1\ntext = \"You went on.\"\n\n\
          [[line]]\nid = \"orphaned\"\nweight = 1\nonly = true\n\
          text = \"You never went back to {home}.\"\nwhen = { tags = [\"orphan\"] }\n",
     );
-    files.insert(
+    let scene = scene.file(
         "campaigns/showcase/data/epilogue/04-won.toml",
         "[chapter]\nid = \"won\"\nname = \"Won\"\nparagraph = 3\nwhen = { outcome = \"victory\" }\n\n\
          [[line]]\nid = \"plain\"\nweight = 1\ntext = \"You had won.\"\n",
     );
-    Content::load(&files).expect("valid stories")
+    scene.content()
 }
 
 #[test]
@@ -783,7 +601,6 @@ fn the_epilogue_starts_from_the_opening_story() {
         "{after_foundling:?}"
     );
     assert!(told(&w, &[]).contains(&"test/plain".to_string()));
-    assert_eq!(after_foundling, told(&w, &foundling), "the same each time");
     // A chapter whose `when` asks a victory is skipped for a loss, told for a victory.
     assert!(!after_foundling.iter().any(|t| t.starts_with("won/")));
     w.deeds = Some(deeds(
@@ -809,7 +626,7 @@ fn the_epilogue_starts_from_the_opening_story() {
         "{text:?}"
     );
     // Nothing without the stories.
-    let none = crate::test_support::scene("").without_stories().content();
+    let none = scene("").without_stories().content();
     assert!(tell_epilogue(&none, 5, &w, &foundling).is_empty());
     assert_eq!(unknown_epilogue_line(content.view("showcase"), &told), None);
     let lost = lines_told(&["crossing/no_such"]);

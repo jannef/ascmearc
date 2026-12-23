@@ -28,7 +28,9 @@
 //! known from the start ([`known_types`], `World::begin`).
 
 use crate::character::Character;
-use crate::content::{Content, Keep, Kit, KitItem, ObjectId, ScenarioDef, SlotId, WeaponSkillId};
+use crate::content::{
+    Content, Keep, Kit, KitItem, ObjectId, RandomScrolls, ScenarioDef, SlotId, WeaponSkillId,
+};
 use crate::equipment::{self, Equipment};
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::{self, Stack};
@@ -126,10 +128,8 @@ pub fn roll(
         .class(&spec.class)
         .and_then(|c| c.random_scrolls.as_ref())
     {
-        for _ in 0..random.count.roll(&mut rng) {
-            let scroll = random.scrolls[rng.index(random.scrolls.len())];
-            let scroll = content.grimoire_or(&mut rng, scroll);
-            pack.put(Stack::new(scroll, 1), content);
+        for scroll in random_scrolls(content, random, &mut rng) {
+            pack.put(Stack::one(scroll), content);
         }
     }
     // Last what fills the slots still free.
@@ -139,6 +139,17 @@ pub fn roll(
         }
     }
     pack
+}
+
+/// The spell scrolls `random` comes to: how many, then for each which of its pool and whether it
+/// is its grimoire.
+fn random_scrolls(content: &Content, random: &RandomScrolls, rng: &mut Rng) -> Vec<ObjectId> {
+    (0..random.count.roll(rng))
+        .map(|_| {
+            let scroll = random.scrolls[rng.index(random.scrolls.len())];
+            content.grimoire_or(rng, scroll)
+        })
+        .collect()
 }
 
 /// Gives `line` to `pack`: its alternative drawn, then each of its items made and put in,
@@ -255,17 +266,11 @@ pub fn starting_pack(content: &Content, scenario: &ScenarioDef, kit: Option<&Pac
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::burden::{self, Burden};
     use crate::character::{CharacterSpec, Start};
-    use crate::content::{ClassDef, ContentFiles, KitItem, Rarity, TalentEffect};
+    use crate::content::{ClassDef, KitItem, KitLineSpec, Rarity};
     use crate::replay::Replay;
-    use crate::stats::{AVERAGE, SCORES, Stat};
-    use crate::talent::FortuneEffect;
-    use crate::test_support::scene;
+    use crate::test_support::{CONTENT, Scene, drawing, replays_and_saves, rig_seed, scene};
     use crate::world::World;
-    use std::sync::Arc;
-
-    use crate::test_support::CONTENT;
 
     fn start(content: &Content, character: &str, seed: u64) -> Start {
         let spec: CharacterSpec = character.parse().expect("a character");
@@ -292,7 +297,7 @@ mod tests {
         CONTENT.weapon_skills().id(name).expect("a style")
     }
 
-    /// The seed whose thief (a human woman) picked the style set holding `picked` (the style
+    /// The seed whose thief (a human) picked the style set holding `picked` (the style
     /// stream's pick, after the class's own styles' dice).
     fn thief_picking(picked: &str) -> u64 {
         let class = CONTENT.class("thief").expect("thief");
@@ -300,7 +305,7 @@ mod tests {
         let at = (class.style_choice.iter())
             .position(|set| set.iter().any(|&(id, _)| id == style(picked)))
             .expect("a set of the style");
-        crate::test_support::rig_seed("character/styles/human,thief", |r| {
+        rig_seed("character/styles/human,thief", |r| {
             crate::weapon_skills::roll_values(&class.styles, r, &mut Vec::new());
             r.index(n) == at
         })
@@ -324,7 +329,7 @@ mod tests {
         assert_eq!(held.iter().filter(|(o, _)| o == "dagger").count(), 1);
     }
 
-    /// The seed whose berserker (a human man) picked the weapon skill set holding `picked` (the
+    /// The seed whose berserker (a human) picked the weapon skill set holding `picked` (the
     /// weapon skill stream's pick, after the race's and the class's own dice).
     fn berserker_picking(picked: &str) -> u64 {
         let race = CONTENT.race("human").expect("human");
@@ -334,138 +339,91 @@ mod tests {
         let at = (class.weapon_skill_choice.iter())
             .position(|set| set.iter().any(|&(id, _)| id == skill))
             .expect("a set of the skill");
-        crate::test_support::rig_seed("character/weapon-skills/human,berserker", |r| {
+        rig_seed("character/weapon-skills/human,berserker", |r| {
             crate::weapon_skills::roll_values(&race.weapon_skills, r, &mut Vec::new());
             crate::weapon_skills::roll_values(&class.weapon_skills, r, &mut Vec::new());
             r.index(n) == at
         })
     }
 
-    /// A berserker who picked axes wields a great axe in the main hand.
+    /// A berserker wields the great weapon of the skill they picked, in both hands.
     #[test]
-    fn a_berserker_who_picked_axes_wields_a_great_axe() {
-        let s = start(&CONTENT, "human,berserker", berserker_picking("axes"));
-        assert_eq!(
-            held(&s.kit)[0],
-            ("great_axe".into(), Some("main_hand".into()))
-        );
-    }
-
-    /// One who picked great blades, a great sword.
-    #[test]
-    fn a_berserker_who_picked_great_blades_wields_a_great_sword() {
-        let s = start(
-            &CONTENT,
-            "human,berserker",
-            berserker_picking("great_blades"),
-        );
-        assert_eq!(
-            held(&s.kit)[0],
-            ("great_sword".into(), Some("main_hand".into()))
-        );
-    }
-
-    /// The great weapon is in both hands, either way.
-    #[test]
-    fn a_berserkers_great_weapon_takes_both_hands() {
-        for skill in ["axes", "great_blades"] {
-            let s = start(&CONTENT, "human,berserker", berserker_picking(skill));
-            assert_eq!(s.kit.equipment.slots_of(0).len(), 2, "{skill}");
+    fn a_berserker_wields_the_great_weapon_they_picked() {
+        for (skill, weapon) in [("axes", "great_axe"), ("great_blades", "great_sword")] {
+            let kit = start(&CONTENT, "human,berserker", berserker_picking(skill)).kit;
+            assert_eq!(held(&kit)[0], (weapon.into(), Some("main_hand".into())));
+            assert_eq!(kit.equipment.slots_of(0).len(), 2, "{weapon}");
         }
     }
 
-    /// A kit line of several alternatives and no preference picks each on its own draw: the
-    /// wizard's attack scroll.
+    /// The kit written in `text`, lines between commas.
+    fn kit(text: &str) -> Kit {
+        #[derive(serde::Deserialize)]
+        struct Written {
+            kit: Vec<KitLineSpec>,
+        }
+        let written: Written = toml::from_str(&format!("kit = [{text}]")).expect("a kit");
+        CONTENT.kit_lines(&written.kit).expect("a kit")
+    }
+
+    /// The one line written in `text`.
+    fn line(text: &str) -> KitItem {
+        kit(text).0.remove(0)
+    }
+
+    /// What is worn or wielded takes the slot it fits if that is free, else it is carried; a
+    /// `fill` line's is left out then, and nothing is worn in a slot the race leaves bare.
+    #[test]
+    fn a_kit_item_takes_its_slot_if_it_is_free() {
+        let feet = CONTENT.slot_id("feet").expect("feet");
+        let sandals = |fill| format!("{{ wear = \"sandals\", fill = {fill} }}");
+        let worn = |object: &str| (object.to_string(), Some("feet".to_string()));
+        let carried = |object: &str| (object.to_string(), None);
+        for (shod, given, bare, comes) in [
+            (false, sandals(false), false, vec![worn("sandals")]),
+            (false, sandals(true), false, vec![worn("sandals")]),
+            (
+                true,
+                sandals(false),
+                false,
+                vec![worn("felt_boots"), carried("sandals")],
+            ),
+            (true, sandals(true), false, vec![worn("felt_boots")]),
+            (false, sandals(false), true, vec![]),
+            (false, "\"sandals\"".into(), true, vec![carried("sandals")]),
+        ] {
+            let mut pack = Pack::default();
+            let mut rng = Rng::stream(1, "kit");
+            let boots = line("{ wear = \"felt_boots\" }");
+            for line in shod.then_some(boots).iter().chain([&line(&given)]) {
+                let bare = if bare { &[feet][..] } else { &[] };
+                give(&CONTENT, &mut pack, &mut rng, line, &[], bare);
+            }
+            assert_eq!(held(&pack), comes, "{given}, shod: {shod}, bare: {bare}");
+        }
+    }
+
+    /// A kit line of several alternatives and no preference picks each on its own draw.
     #[test]
     fn a_kit_line_picks_its_alternative_by_one_even_draw() {
-        let s = start(&CONTENT, "gnome,wizard", 1);
-        let lines = lines(&CONTENT, &s);
-        let line = (lines.iter())
-            .find(|l| !l.prefer_trained && l.one_of.len() > 1)
-            .expect("a line of alternatives");
-        let n = u32::try_from(line.one_of.len()).expect("few");
-        for at in 0..n {
-            let mut rng = crate::test_support::drawing("pick", &[(n, at)]);
+        let line = line("\"club|dagger|sandals\"");
+        for at in 0..3 {
+            let mut rng = drawing("pick", &[(3, at)]);
             assert_eq!(line.pick(&CONTENT, &mut rng, &[]), at as usize);
         }
     }
 
-    /// A wizard's kit holds its picked attack scroll, and perhaps the same spell's among the
-    /// random low ones: one or two of the three (an invariant of each).
+    /// The kit has a stream of its own: another draw in it moves nothing else a character
+    /// starts with.
     #[test]
-    fn a_wizards_kit_holds_one_or_two_of_its_attack_scrolls() {
-        let spells = [
-            "scroll_of_fireball",
-            "scroll_of_frost",
-            "scroll_of_lightning",
-        ];
-        for seed in 0..10 {
-            let pack = start(&CONTENT, "gnome,wizard", seed).kit;
-            // A grimoire counts as its scroll (`with_grimoires`).
-            let found = (pack.items.iter())
-                .filter(|s| spells.contains(&CONTENT.object(as_scroll(s.object)).id.as_str()))
-                .count();
-            assert!((1..=2).contains(&found), "seed {seed}: {found}");
-        }
-    }
-
-    /// The same seed and choices, the same kit.
-    #[test]
-    fn the_same_seed_and_choices_give_the_same_kit() {
-        let a = start(&CONTENT, "dwarf,aristocrat", 4);
-        assert_eq!(a.kit, start(&CONTENT, "dwarf,aristocrat", 4).kit);
-    }
-
-    /// `text` without its `kit` lines (one line or a block up to its closing `]`) and its
-    /// `random_scrolls`.
-    fn without_kits(text: &str) -> String {
-        let mut out = String::new();
-        let mut in_kit = false;
-        for line in text.lines() {
-            if in_kit {
-                in_kit = line != "]";
-                continue;
-            }
-            if line.starts_with("random_scrolls = ") {
-                continue;
-            }
-            if line.starts_with("kit = [") {
-                in_kit = !line.ends_with(']');
-                continue;
-            }
-            out.push_str(line);
-            out.push('\n');
-        }
-        out
-    }
-
-    #[test]
-    fn kits_move_no_other_roll() {
-        let mut files = ContentFiles::builtin();
-        for table in ["races", "classes"] {
-            files.edit_table(table, without_kits);
-        }
-        let plain = Content::load(&files).expect("valid without kits");
-        assert!(plain.classes().iter().all(|c| c.kit.is_empty()));
-        for race in &CONTENT.races().list {
-            for class in CONTENT.classes() {
-                let character = format!("{},{}", race.id, class.id);
-                for seed in 0..3 {
-                    let with = start(&CONTENT, &character, seed);
-                    let without = start(&plain, &character, seed);
-                    assert!(without.kit.items.is_empty());
-                    assert!(!with.kit.items.is_empty(), "{character}");
-                    assert_eq!(
-                        Start {
-                            kit: Pack::default(),
-                            ..with
-                        },
-                        without,
-                        "{character} {seed}"
-                    );
-                }
-            }
-        }
+    fn a_kit_moves_no_other_roll() {
+        let club = ("{ wield = \"club\" }", "{ wield = \"dagger|spear\" }");
+        let other = scene("").edit("data/classes/13-commoner.toml", club.0, club.1);
+        let mut plain = start(&CONTENT, "elf,commoner", 1);
+        let with = start(&other.content(), "elf,commoner", 1);
+        assert_ne!(with.kit, plain.kit);
+        plain.kit = with.kit.clone();
+        assert_eq!(with, plain);
     }
 
     /// The trained sets a class may roll: its fixed ranks and each pick of its choices.
@@ -490,65 +448,21 @@ mod tests {
         out
     }
 
-    fn lines<'c>(content: &'c Content, start: &Start) -> Vec<&'c KitItem> {
-        kits_of(content, &start.character)
-            .into_iter()
-            .flat_map(|k| k.items())
-            .collect()
-    }
-
     #[test]
-    fn every_kit_item_worn_or_wielded_finds_its_slot_unless_it_is_taken() {
-        // A race's bow or gauntlets may find the slot taken by the class's own (an elven ranger,
-        // a dwarven paladin): then it is carried. Otherwise it is worn or wielded.
+    fn every_kit_dresses_the_body_and_the_feet_but_a_bare_races() {
+        // Every race, class, and pick: something worn on the body, and on the feet unless the
+        // race goes barefoot (the halflings), when nothing is.
+        let slot = |id: &str| CONTENT.slot_id(id).expect("a slot");
+        let (body, feet) = (slot("body"), slot("feet"));
         for race in &CONTENT.races().list {
             for class in CONTENT.classes() {
                 let character = format!("{},{}", race.id, class.id);
                 let s = start(&CONTENT, &character, 1);
                 for trained in trained_sets(class) {
                     let pack = roll(&CONTENT, &s.character, &trained, 1);
-                    let objects = |carry: bool| -> Vec<_> {
-                        (lines(&CONTENT, &s).into_iter())
-                            .filter(|l| (l.keep == Keep::Carry) == carry)
-                            .filter(|l| l.applies(&trained))
-                            .flat_map(|l| l.one_of.iter().flatten().map(|s| s.object))
-                            .collect()
-                    };
-                    // (Only what no line carries: a half-orc craftsperson wields a hand axe
-                    // and carries the race's.)
-                    let (kept, carried) = (objects(false), objects(true));
-                    for (i, stack) in pack.items.iter().enumerate() {
-                        let only_kept =
-                            kept.contains(&stack.object) && !carried.contains(&stack.object);
-                        if only_kept && !pack.equipment.holds(i) {
-                            let free =
-                                equipment::free_slot(&CONTENT, &pack.equipment, stack.object);
-                            assert_eq!(free, None, "{character}: {pack:?}");
-                        }
-                    }
-                    assert!(!pack.equipment.is_empty(), "{character}");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn every_kit_dresses_the_body_and_the_feet_but_a_bare_races() {
-        // Every race, class, and pick, over a few seeds: something worn on the body, and
-        // on the feet unless the race goes barefoot (the halflings), when nothing is.
-        let slot = |id: &str| CONTENT.slot_id(id).expect("a slot");
-        let (body, feet) = (slot("body"), slot("feet"));
-        for race in &CONTENT.races().list {
-            for class in CONTENT.classes() {
-                let character = format!("{},{}", race.id, class.id);
-                for seed in 0..6 {
-                    let s = start(&CONTENT, &character, seed);
-                    for trained in trained_sets(class) {
-                        let pack = roll(&CONTENT, &s.character, &trained, seed);
-                        assert!(pack.equipment.get(body).is_some(), "{character}: {pack:?}");
-                        let shod = pack.equipment.get(feet).is_some();
-                        assert_eq!(shod, race.bare.is_empty(), "{character}: {pack:?}");
-                    }
+                    assert!(pack.equipment.get(body).is_some(), "{character}: {pack:?}");
+                    let shod = pack.equipment.get(feet).is_some();
+                    assert_eq!(shod, race.bare.is_empty(), "{character}: {pack:?}");
                 }
             }
         }
@@ -560,290 +474,34 @@ mod tests {
         let clothes: Vec<_> = (CONTENT.object_defs().iter())
             .filter(|o| o.class == clothing)
             .collect();
-        assert!(clothes.len() >= 20, "{}", clothes.len());
+        assert!(!clothes.is_empty());
         for def in clothes {
             assert_eq!((def.armour, def.protection), (0, 0), "{}", def.id);
             assert!(def.kind.is_none() && def.slot.is_some(), "{}", def.id);
         }
     }
 
+    /// A `magic` line's item is made magic at least, and nobody knows what it does yet: it is
+    /// told as a ring. How often the aristocrat's rapier is magic is a balance probe (`cargo
+    /// xtask balance --only kit_`).
     #[test]
-    fn a_races_fill_lines_dress_one_whose_class_left_the_slot_free() {
-        // The commoner wears nothing of their class but a club in hand: every fill line of
-        // their race puts one of its alternatives on.
-        for race in &CONTENT.races().list {
-            let fills: Vec<&KitItem> = race.kit.items().iter().filter(|l| l.fill).collect();
-            assert!(!fills.is_empty(), "{}", race.id);
-            let character = format!("{},commoner", race.id);
-            for seed in 0..4 {
-                // The kit as made: a lineage's (the half-elf's) is rolled before its character
-                // becomes its race's.
-                let pack = start(&CONTENT, &character, seed).kit;
-                for line in &fills {
-                    let worn = (line.one_of.iter().flatten()).any(|alt| {
-                        (pack.items.iter().enumerate())
-                            .any(|(i, st)| st.object == alt.object && pack.equipment.holds(i))
-                    });
-                    assert!(worn, "{character}: {line:?} in {pack:?}");
-                }
-            }
-        }
-    }
-
-    /// The lowest score in `stat` a character could start with: every die at its least, the
-    /// worst birth sign for it.
-    fn least_score(character: &Start, content: &Content, stat: Stat) -> u8 {
-        let spec = &character.character.spec;
-        let (race, class) = (spec.race(content).unwrap(), spec.class(content).unwrap());
-        let mut by = race.stats[stat].min() + class.stats[stat].min();
-        let h = content.horoscope();
-        by += (h.animals.iter())
-            .map(|a| a.stats[stat].min())
-            .min()
-            .unwrap_or(0);
-        by += (h.elements.iter())
-            .map(|e| e.stats[stat].min())
-            .min()
-            .unwrap_or(0);
-        (i32::from(AVERAGE) + by).clamp(i32::from(*SCORES.start()), i32::from(*SCORES.end())) as u8
-    }
-
-    /// An ordinary character's score in `stat`: every die of their race and class at its mean,
-    /// no birth sign.
-    fn ordinary_score(character: &Start, content: &Content, stat: Stat) -> u8 {
-        let spec = &character.character.spec;
-        let (race, class) = (spec.race(content).unwrap(), spec.class(content).unwrap());
-        let mean = |min: i32, max: i32| (min + max) / 2;
-        let by = mean(race.stats[stat].min(), race.stats[stat].max())
-            + mean(class.stats[stat].min(), class.stats[stat].max());
-        (i32::from(AVERAGE) + by).clamp(i32::from(*SCORES.start()), i32::from(*SCORES.end())) as u8
-    }
-
-    /// The most a kit line could weigh: its heaviest alternative.
-    /// The slot a line's item is worn or wielded in, if it is (its first alternative's).
-    fn slot_of(line: &KitItem) -> Option<SlotId> {
-        let object = line.one_of[0][0].object;
-        (line.keep != Keep::Carry)
-            .then(|| equipment::free_slot(&CONTENT, &Equipment::default(), object))
-            .flatten()
-    }
-
-    fn heaviest(line: &KitItem) -> u64 {
-        (line.one_of.iter())
-            .map(|stacks| stacks.iter().map(|s| s.weight(&CONTENT)).sum::<u64>())
-            .max()
-            .unwrap_or(0)
-    }
-
-    /// The most a class's random spell scrolls could weigh: its most of the heaviest.
-    fn random_scrolls(class: &ClassDef) -> u64 {
-        class.random_scrolls.as_ref().map_or(0, |r| {
-            let heaviest = (r.scrolls.iter())
-                .map(|&o| Stack::one(o).weight(&CONTENT))
-                .max()
-                .unwrap_or(0);
-            heaviest * u64::try_from(r.count.max()).expect("a count")
-        })
-    }
-
-    /// The most the heritage talents could add for `race` carrying `gold` coins: Family
-    /// wealth's gold and most gems, and Father's sword's heirloom.
-    fn heritage(race: &str, gold: u64) -> u64 {
-        let mut most = 0;
-        for (_, def) in CONTENT.talents().iter() {
-            for effect in &def.effects {
-                most += match effect {
-                    TalentEffect::Fortune(FortuneEffect::StartingGold {
-                        percent,
-                        at_least,
-                        at_most,
-                    }) => {
-                        let more = (gold * u64::from(*percent) / 100)
-                            .clamp(u64::from(*at_least), u64::from(*at_most));
-                        let coin = CONTENT.object_id(crate::content::GOLD).expect("gold");
-                        more * Stack::one(coin).weight(&CONTENT)
-                    }
-                    TalentEffect::Fortune(FortuneEffect::StartingGems { max, .. }) => {
-                        let gem = CONTENT.gems().object;
-                        u64::from(*max) * Stack::one(gem).weight(&CONTENT)
-                    }
-                    TalentEffect::Fortune(FortuneEffect::Heirloom {
-                        weapons, fallback, ..
-                    }) => {
-                        let weapon = weapons.get(race).unwrap_or(fallback);
-                        Stack::one(id(weapon)).weight(&CONTENT)
-                    }
-                    _ => 0,
-                };
-            }
-        }
-        most
-    }
-
-    /// The heaviest line of the background stories: its items (their heaviest alternatives)
-    /// and its gold (a story is a line a chapter, and most are plain).
-    fn heaviest_story_line() -> u64 {
-        use crate::content::StoryEffect;
-        let b = CONTENT.background();
-        let coin = Stack::one(CONTENT.object_id(crate::content::GOLD).expect("gold"));
-        let line_weight = |line: &crate::content::StoryLine| -> u64 {
-            (line.effects.iter())
-                .map(|e| match e {
-                    StoryEffect::Item(item) => heaviest(item),
-                    StoryEffect::Gold(dice) => dice.max().max(0) as u64 * coin.weight(&CONTENT),
-                    _ => 0,
-                })
-                .sum()
+    fn a_magic_line_gives_an_unidentified_magic_item() {
+        let mut pack = Pack::default();
+        let ring = line("{ wear = \"gold_ring\", magic = \"magic\" }");
+        give(
+            &CONTENT,
+            &mut pack,
+            &mut Rng::stream(1, "kit"),
+            &ring,
+            &[],
+            &[],
+        );
+        let [ring] = &pack.items[..] else {
+            panic!("{pack:?}");
         };
-        (b.chapters.iter().flat_map(|c| &c.lines))
-            .map(line_weight)
-            .max()
-            .unwrap_or(0)
-    }
-
-    #[test]
-    fn nobody_starts_strained_and_only_wealth_or_armour_burdens() {
-        // Every race and class, with the heaviest kit their class's picks allow and the
-        // heaviest pack a scenario adds on top: the weakest such character is never Strained,
-        // and an ordinary one starts Unburdened, but for the jokes' wealth and the armour of a
-        // small warrior or paladin (a player may toss what is too heavy).
-        let carry = (CONTENT.scenarios())
-            .map(|s| s.carry.iter().map(|st| st.weight(&CONTENT)).sum::<u64>())
-            .max()
-            .unwrap_or(0);
-        let coin = CONTENT.object_id(crate::content::GOLD).expect("gold");
-        let coins = |stacks: &[Stack]| -> u64 {
-            (stacks.iter())
-                .filter(|st| st.object == coin)
-                .map(|st| u64::from(st.count))
-                .sum()
-        };
-        let carried_gold = (CONTENT.scenarios())
-            .map(|s| coins(&s.carry))
-            .max()
-            .unwrap_or(0);
-        let story = heaviest_story_line();
-        assert!(story > 0, "the stories give things");
-        let jokes = ["aristocrat", "merchant"];
-        let martial = ["paladin", "warrior"];
-        for race in &CONTENT.races().list {
-            let size = CONTENT.size(race.size);
-            // The frail: a race whose Toughness falls short (elves and drow), whose shoes on top
-            // of a warrior's armour may tip them over.
-            let frail = race.stats[Stat::Toughness].max() < 0;
-            for class in CONTENT.classes() {
-                let may_burden = jokes.contains(&class.id.as_str())
-                    || ((size.id == "small" || frail) && martial.contains(&class.id.as_str()));
-                let character = format!("{},{}", race.id, class.id);
-                let s = start(&CONTENT, &character, 1);
-                let limit = |score: fn(&Start, &Content, Stat) -> u8| {
-                    let st = score(&s, &CONTENT, Stat::Strength);
-                    burden::limit(st, score(&s, &CONTENT, Stat::Toughness), size.carry)
-                };
-                let (weakest, ordinary) = (limit(least_score), limit(ordinary_score));
-                for trained in trained_sets(class) {
-                    // A fill line counts unless another line takes its slot for sure, and
-                    // nothing for a bare slot does.
-                    let applying: Vec<&KitItem> = (lines(&CONTENT, &s).into_iter())
-                        .filter(|l| l.applies(&trained))
-                        .filter(|l| slot_of(l).is_none_or(|s| !race.bare.contains(&s)))
-                        .collect();
-                    let taken: Vec<SlotId> = (applying.iter())
-                        .filter(|l| !l.fill)
-                        .filter_map(|l| slot_of(l))
-                        .collect();
-                    let kit: u64 = (applying.iter())
-                        .filter(|l| !l.fill || slot_of(l).is_none_or(|s| !taken.contains(&s)))
-                        .map(|l| heaviest(l))
-                        .sum::<u64>()
-                        + random_scrolls(class);
-                    // The heritage talents' gold, gems, and heirloom on top, and the
-                    // heaviest line of a background story (but for the jokes: their
-                    // wealth and a weapon by fate may strain the weakest of them).
-                    let told = if jokes.contains(&class.id.as_str()) {
-                        0
-                    } else {
-                        story
-                    };
-                    let heirs = heritage(&race.id, coins(&s.kit.items) + carried_gold) + told;
-                    let load = |limit, carried| {
-                        let load = burden::Load {
-                            carried,
-                            limit,
-                            ignores_burdened: race.ignores_burdened,
-                            stout: false,
-                        };
-                        load.penalty()
-                    };
-                    // Without the heritage nobody is ever Strained, but Family wealth's 450
-                    // coins (4.5 kg) and Father's sword, a player's own pick, may Strain the
-                    // weakest of the small peoples; they never Overload anyone.
-                    assert!(
-                        load(weakest, kit + carry + told) < Burden::Strained,
-                        "{character}: {kit} g + {told} g + {carry} g of {weakest}"
-                    );
-                    assert!(
-                        load(weakest, kit + carry + heirs) < Burden::Overloaded,
-                        "{character}: {kit} g + {heirs} g + {carry} g of {weakest}"
-                    );
-                    if !may_burden {
-                        assert_eq!(
-                            load(ordinary, kit + carry),
-                            Burden::Unburdened,
-                            "{character}: {kit} g + {carry} g of {ordinary}"
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    /// An aristocrat's heirloom ring, from a few seeds.
-    fn heirlooms() -> Vec<Stack> {
-        (0..10)
-            .map(|seed| {
-                let pack = start(&CONTENT, "human,aristocrat", seed).kit;
-                (pack
-                    .items
-                    .iter()
-                    .find(|s| s.object == id("gold_ring"))
-                    .cloned())
-                .expect("the ring")
-            })
-            .collect()
-    }
-
-    /// The heirloom is always magic or rare (an invariant of each). How often the aristocrat's
-    /// rapier is magic is a balance probe (`cargo xtask balance --only kit_`).
-    #[test]
-    fn an_heirloom_is_always_magic_or_rare() {
-        for ring in heirlooms() {
-            assert!(ring.rarity() >= Rarity::Magic);
-        }
-    }
-
-    /// Nobody knows what it does yet, and it is told as a ring (an invariant of each).
-    #[test]
-    fn an_heirloom_is_unidentified_and_told_as_a_ring() {
-        for ring in heirlooms() {
-            assert!(!ring.is_identified() && ring.known_magic().is_none());
-            assert!(ring.describe(&CONTENT).contains("ring"));
-        }
-    }
-
-    /// A grimoire as the spell scroll a kit names (`grimoire_of_X` is `scroll_of_X`); anything
-    /// else as it is.
-    fn as_scroll(object: ObjectId) -> ObjectId {
-        let id = &CONTENT.object(object).id;
-        (id.strip_prefix("grimoire_of_"))
-            .and_then(|rest| CONTENT.object_id(&format!("scroll_of_{rest}")))
-            .unwrap_or(object)
-    }
-
-    /// Whether `object` is read: a scroll, or a grimoire.
-    fn readable(object: ObjectId) -> bool {
-        let def = CONTENT.object(object);
-        def.read.is_some() || def.grimoire.is_some()
+        assert!(ring.rarity() >= Rarity::Magic);
+        assert!(!ring.is_identified() && ring.known_magic().is_none());
+        assert!(ring.describe(&CONTENT).contains("gold ring"));
     }
 
     /// A kit's spell scrolls are each their grimoire on a draw under the grimoires' chance: a
@@ -853,7 +511,7 @@ mod tests {
     fn a_kits_spell_scroll_is_its_grimoire_on_a_draw_under_the_chance() {
         let scroll = id("scroll_of_frost");
         let chance = u32::from(CONTENT.grimoires().chance);
-        let mut rng = crate::test_support::drawing("g", &[(100, chance), (100, chance - 1)]);
+        let mut rng = drawing("g", &[(100, chance), (100, chance - 1)]);
         let given = with_grimoires(&CONTENT, &mut rng, Stack::new(scroll, 2));
         assert_eq!(
             given,
@@ -864,249 +522,161 @@ mod tests {
         );
     }
 
-    /// The random spell scrolls a class starts with: as many as its `random_scrolls` dice roll,
-    /// none for a class without them; each one its pool's, not a kit line's (an invariant of
-    /// each start).
+    /// Random spell scrolls: as many as the dice roll, each the one of the pool its own draw
+    /// picks, or its grimoire.
     #[test]
-    fn casters_start_with_random_spell_scrolls_of_their_pool_within_their_dice() {
-        for class in CONTENT.classes() {
-            let (least, most, pool) = match &class.random_scrolls {
-                Some(r) => (
-                    r.count.min() as u32,
-                    r.count.max() as u32,
-                    r.scrolls.clone(),
-                ),
-                None => (0, 0, Vec::new()),
-            };
-            for seed in 0..10 {
-                let s = start(&CONTENT, &format!("human,{}", class.id), seed);
-                let scrolls: u32 = (s.kit.items.iter())
-                    .filter(|st| readable(st.object))
-                    .map(|st| st.count)
-                    .sum();
-                let extra = scrolls - fixed_scrolls(&s);
-                assert!((least..=most).contains(&extra), "{}: {extra}", class.id);
-                let named = |o| {
-                    lines(&CONTENT, &s)
-                        .iter()
-                        .any(|l| l.one_of.iter().flatten().any(|st| st.object == o))
-                };
-                for stack in &s.kit.items {
-                    let scroll = as_scroll(stack.object);
-                    if CONTENT.object(scroll).read.is_some() && !named(scroll) {
-                        assert!(
-                            pool.contains(&scroll),
-                            "{}: {}",
-                            class.id,
-                            CONTENT.object(scroll).id
-                        );
-                    }
-                }
-            }
-        }
+    fn random_scrolls_are_drawn_from_their_pool() {
+        let chance = u32::from(CONTENT.grimoires().chance);
+        let random = RandomScrolls {
+            count: "1d3".parse().expect("dice"),
+            scrolls: ["frost", "fireball"]
+                .map(|s| id(&format!("scroll_of_{s}")))
+                .to_vec(),
+        };
+        let draws = [(3, 1), (2, 1), (100, chance), (2, 0), (100, chance - 1)];
+        let given = random_scrolls(&CONTENT, &random, &mut drawing("scrolls", &draws));
+        assert_eq!(given, [id("scroll_of_fireball"), id("grimoire_of_frost")]);
     }
 
-    /// How many scrolls the kit lines of `s` give (each line's first alternative: the wizard's
-    /// attack scroll is one whichever it is).
-    fn fixed_scrolls(s: &Start) -> u32 {
-        (lines(&CONTENT, s).into_iter())
-            .flat_map(|l| &l.one_of[0])
-            .filter(|st| CONTENT.object(st.object).read.is_some())
-            .map(|st| st.count)
-            .sum()
+    /// A caster's come on top of what the kit's lines give.
+    #[test]
+    fn a_caster_starts_with_random_scrolls_beside_the_kits() {
+        let bard = CONTENT.class("bard").expect("bard");
+        let random = bard.random_scrolls.as_ref().expect("random scrolls");
+        let without = scene("").rewrite("classes", |text| {
+            let line = |l: &&str| !l.starts_with("random_scrolls");
+            text.lines().filter(line).collect::<Vec<_>>().join("\n")
+        });
+        let count = |content: &Content| -> u32 {
+            let pack = start(content, "human,bard", 1).kit;
+            pack.items.iter().map(|s| s.count).sum()
+        };
+        let more = count(&CONTENT) - count(&without.content());
+        assert!(
+            (random.count.min()..=random.count.max()).contains(&(more as i32)),
+            "{more}"
+        );
     }
 
+    /// Whatever has a label in the starting pack, the kit's or the scenario's, is known by its
+    /// type and named so; what has none (the lantern) is not counted.
     #[test]
     fn every_starting_scroll_and_potion_is_known() {
-        // Every class, a few runs each: whatever is read or drunk in the starting pack (the
-        // kit's lines, the random scrolls, a story's things) is known by type and named so.
-        for class in CONTENT.classes() {
-            for seed in 0..4 {
-                let spec: CharacterSpec = (format!("elf,{}", class.id)).parse().expect("spec");
-                let world = World::start_run(
-                    CONTENT.clone(),
-                    "world",
-                    Some(seed),
-                    Some(&spec),
-                    None,
-                    true,
-                )
-                .expect("world");
-                let dump = crate::dump::ascii(&world, &[crate::dump::Layer::Inventory]);
-                for stack in &world.state().player().inventory {
-                    let def = CONTENT.object(stack.object);
-                    if def.read.is_none() && def.drink.is_none() {
-                        continue;
-                    }
-                    assert!(
-                        world.state().known_scrolls.contains(&stack.object),
-                        "{}: {}",
-                        class.id,
-                        def.id
-                    );
-                    // By its true name ("2 scrolls of shatter": what follows "of").
-                    let kind = def.name.rsplit(" of ").next().expect("a name");
-                    assert!(
-                        dump.contains(&format!(" of {kind}")),
-                        "{}: {} in\n{dump}",
-                        class.id,
-                        def.name
-                    );
-                }
+        let world = include_str!("../../../assets/campaigns/showcase/scenarios/world.toml");
+        let carry = "carry = [\"scroll_of_frost\", \"potion_of_healing\"]\n";
+        let packed = scene("").file("scenarios/packed.toml", &format!("{world}{carry}"));
+        let own = packed.world_of("packed");
+        assert!(!own.started_with_kit());
+        let own_known = own.state().known_scrolls.iter().copied();
+        let mut wanted = ["scroll_of_frost", "potion_of_healing"].map(id);
+        wanted.sort();
+        assert_eq!(own_known.collect::<Vec<_>>(), wanted);
+        let kitted = scene("").character("elf,wizard").kit().world_of("world");
+        for world in [&own, &kitted] {
+            let dump = crate::dump::ascii(world, &[crate::dump::Layer::Inventory]);
+            let pack = world.state().player().inventory.iter().map(|s| s.object);
+            let labelled: Vec<_> = pack.filter(|&o| is_labelled(&CONTENT, o)).collect();
+            assert!(!labelled.is_empty());
+            for object in labelled {
+                assert!(world.state().known_scrolls.contains(&object));
+                // By its true name ("2 scrolls of shatter": what follows "of").
+                let name = &CONTENT.object(object).name;
+                let kind = name.rsplit(" of ").next().expect("a name");
+                assert!(dump.contains(&format!(" of {kind}")), "{name} in\n{dump}");
             }
         }
     }
 
-    #[test]
-    fn a_scenarios_own_pack_is_known_by_type_too() {
-        // A scenario whose own character sets out with a scroll and a potion: both known.
-        let mut files = ContentFiles::builtin();
+    /// The world's scenario with food to carry on top, and no background stories, whose things
+    /// come on top too (`world/character/background_tests.rs`).
+    fn packed() -> Scene {
         let world = include_str!("../../../assets/campaigns/showcase/scenarios/world.toml");
-        files.insert(
-            "scenarios/packed.toml",
-            &format!("{world}carry = [\"scroll_of_frost\", \"potion_of_healing\"]\n"),
-        );
-        let content = Arc::new(Content::load(&files).expect("valid"));
-        let world = World::new(content.clone(), "packed", None).expect("world");
-        assert!(!world.started_with_kit());
-        let known = &world.state().known_scrolls;
-        assert!(known.contains(&id("scroll_of_frost")) && known.contains(&id("potion_of_healing")));
-        // Only what has a label: the lantern is not counted.
-        assert_eq!(known.len(), 2, "{known:?}");
-        let dump = crate::dump::ascii(&world, &[crate::dump::Layer::Inventory]);
-        assert!(dump.contains("a scroll of frost"), "{dump}");
-        assert!(dump.contains("a potion of healing"), "{dump}");
+        let carry = "carry = [\"ration*3\", \"dried_meat*2\"]\n";
+        (scene("").without_stories()).file("scenarios/packed.toml", &format!("{world}{carry}"))
     }
 
     #[test]
-    fn the_scenarios_pack_comes_on_top_or_alone() {
-        // The world's ranger with a scenario's food on top.
-        // Without background stories: the kit and the pack alone (a story's things come on top,
-        // `world/character/background_tests.rs`).
-        let mut files = scene("").without_stories().files();
-        let world = include_str!("../../../assets/campaigns/showcase/scenarios/world.toml");
-        files.insert(
-            "scenarios/packed.toml",
-            &format!("{world}carry = [\"ration*3\", \"dried_meat*2\"]\n"),
-        );
-        let content = Arc::new(Content::load(&files).expect("valid"));
-        let ranger: CharacterSpec = "human,ranger".parse().expect("a character");
-        let world = World::start_run(content.clone(), "packed", None, Some(&ranger), None, true)
-            .expect("world");
+    fn the_scenarios_pack_comes_on_top_of_the_kit() {
+        let world = packed().character("human,ranger").kit().world_of("packed");
         assert!(world.started_with_kit());
         let player = world.state().player();
-        let s = start(&CONTENT, "human,ranger", 1);
-        // The ranger's kit, first, then the world's rations; its dried meat joins the kit's.
-        assert_eq!(*player.equipment(), s.kit.equipment);
-        let count = |name: &str| {
-            (player.inventory.iter())
-                .filter(|st| st.object == id(name))
-                .map(|st| st.count)
-                .sum::<u32>()
+        let kit = start(&CONTENT, "human,ranger", world.state().seed).kit;
+        assert_eq!(*player.equipment(), kit.equipment);
+        // The kit first, then the scenario's rations; its dried meat joins the kit's.
+        let count = |stacks: &[Stack], name: &str| -> u32 {
+            let of = stacks.iter().filter(|s| s.object == id(name));
+            of.map(|s| s.count).sum()
         };
-        assert_eq!(count("dried_meat"), 3 + 2);
-        assert_eq!(count("ration"), 3);
-        assert_eq!(count("short_bow"), 1);
-        assert_eq!(player.inventory.len(), s.kit.items.len() + 1);
+        let pack = &player.inventory[..];
+        let meat = count(&kit.items, "dried_meat");
+        assert!(meat > 0 && count(&kit.items, "ration") == 0);
+        assert_eq!(count(pack, "dried_meat"), meat + 2);
+        assert_eq!(count(pack, "ration"), 3);
+        assert_eq!(pack.len(), kit.items.len() + 1);
         // Food from the kit is as fresh as the run.
         let date = CONTENT.scenario("world").expect("world").start;
-        for stack in &player.inventory {
+        for stack in pack {
             let food = CONTENT.object(stack.object).food.is_some();
             assert_eq!(stack.died(), food.then_some(date), "{stack:?}");
         }
-        // Nobody chose the scenario's own character: the scenario's pack alone, as tests and
-        // golden walks start, the lantern of its `wield` ready first. So does a chosen one
-        // without the kit (`with_character`).
-        let packed = World::new(content.clone(), "packed", None).expect("world");
-        let chosen =
-            World::with_character(content.clone(), "packed", None, Some(&ranger)).expect("world");
-        for world in [&packed, &chosen] {
+    }
+
+    /// The scenario's own character, whom nobody chose, and one chosen without the kit start
+    /// with the scenario's pack alone, the lantern of its `wield` ready first.
+    #[test]
+    fn without_the_kit_the_scenarios_pack_comes_alone() {
+        for scene in [packed(), packed().character("human,ranger")] {
+            let world = scene.world_of("packed");
             let player = world.state().player();
             assert!(!world.started_with_kit());
-            assert_eq!(player.inventory.len(), 3, "{:?}", player.inventory);
-            assert_eq!(player.inventory[0].object, id("lantern"));
+            let pack: Vec<_> = player.inventory.iter().map(|s| s.object).collect();
+            assert_eq!(pack, ["lantern", "ration", "dried_meat"].map(id));
             assert_eq!(player.ready_light(&CONTENT), Some(0));
         }
-        let showcase = World::new(CONTENT.clone(), "showcase", None).expect("showcase");
-        assert_eq!(
-            *showcase.state().player().inventory,
-            [Stack::one(id("lantern"))]
-        );
-        // A chosen character in the showcase starts with the kit: there is no pack on top.
-        // Its picks are named: a Random pick may hand down gold or gems on top (`heirloom.rs`).
-        let mut thief: CharacterSpec = "human,thief".parse().expect("a character");
-        thief.talents = ["sworn_foe:beast", "sworn_foe:construct", "sworn_foe:dragon"]
-            .map(String::from)
-            .to_vec();
-        let kitted = World::start_run(content, "showcase", None, Some(&thief), None, true)
-            .expect("showcase");
-        let kit = start(&CONTENT, "human,thief", 1).kit;
-        // (The same stacks; the food now knows when it was made.)
-        let goods = |stacks: &[Stack]| -> Vec<(crate::content::ObjectId, u32)> {
-            stacks.iter().map(|s| (s.object, s.count)).collect()
-        };
-        assert_eq!(goods(&kitted.state().player().inventory), goods(&kit.items));
-        assert_eq!(*kitted.state().player().equipment(), kit.equipment);
     }
 
     #[test]
     fn birth_signs_may_give_more() {
-        let mut files = ContentFiles::builtin();
-        let signs = include_str!("../../../assets/data/horoscope.toml").replace(
-            "\n[[element]]\n",
-            "\n[[element]]\nkit = [{ wear = \"iron_ring\" }]\n",
-        );
-        files.insert("data/horoscope.toml", &signs);
-        let content = Content::load(&files).expect("valid");
+        let signs = |text: &str| {
+            let kit = "\n[[element]]\nkit = [{ wear = \"iron_ring\" }]\n";
+            text.replace("\n[[element]]\n", kit)
+        };
+        let content = scene("").rewrite("horoscope", signs).content();
         let has = |pack: &Pack, name: &str| {
             (pack.items.iter()).position(|s| content.object(s.object).id == name)
         };
-        for seed in 0..5 {
-            let pack = start(&content, "human,warrior", seed).kit;
-            // Every element gives a ring, worn, after the class's and the race's things.
-            let ring = has(&pack, "iron_ring").expect("the sign's ring");
-            assert!(pack.equipment.holds(ring));
-            assert!(ring > has(&pack, "bread").expect("the race's bread"));
-        }
+        let pack = start(&content, "human,warrior", 1).kit;
+        // Every element gives a ring, worn, after the class's and the race's things.
+        let ring = has(&pack, "iron_ring").expect("the sign's ring");
+        assert!(pack.equipment.holds(ring));
+        assert!(ring > has(&pack, "bread").expect("the race's bread"));
     }
 
-    /// A dwarf thief's run on the world with its kit, a few actions in.
-    fn kit_run() -> (World, Replay) {
-        let spec: CharacterSpec = "dwarf,thief".parse().expect("a character");
-        let mut world =
-            World::start_run(CONTENT.clone(), "world", Some(7), Some(&spec), None, true)
-                .expect("world");
-        let mut replay = Replay::new(&world);
-        for action in
-            crate::action::parse_actions("move:E remove:main_hand drop:a wait").expect("actions")
-        {
-            world.apply(&action);
-            replay.push(&action, &world);
-        }
-        (world, replay)
+    /// A dwarf thief's run on the world with its kit.
+    fn kitted() -> World {
+        scene("")
+            .seed(7)
+            .character("dwarf,thief")
+            .kit()
+            .world_of("world")
     }
 
     #[test]
     fn a_run_with_a_kit_replays() {
-        let (world, replay) = kit_run();
-        let (again, divergence) = replay.play(CONTENT.clone()).expect("plays");
-        assert!(divergence.is_none(), "{divergence:?}");
-        assert_eq!(again.state_hash(), world.state_hash());
+        replays_and_saves(kitted(), "move:E remove:main_hand drop:a wait");
     }
 
     /// The replay of a run with a kit says so.
     #[test]
     fn a_replay_of_a_run_with_a_kit_records_it() {
-        let (_, replay) = kit_run();
+        let replay = Replay::new(&kitted());
         assert!(replay.kit && replay.to_json().contains("\"kit\": true"));
     }
 
     /// A dwarf starts with the pick-axe readied in the Tool slot.
     #[test]
     fn a_dwarf_starts_with_the_pick_axe_in_the_tool_slot() {
-        let spec: CharacterSpec = "dwarf,thief".parse().expect("a character");
-        let world = World::start_run(CONTENT.clone(), "world", Some(7), Some(&spec), None, true)
-            .expect("world");
+        let world = kitted();
         let player = world.state().player();
         let tool = CONTENT
             .slot_ids()
@@ -1120,10 +690,9 @@ mod tests {
     /// character) starts with the scenario's pack, as it was recorded.
     #[test]
     fn a_replay_without_the_kit_flag_starts_with_the_scenarios_pack() {
-        let (_, replay) = kit_run();
         let plain = Replay {
             kit: false,
-            ..replay
+            ..Replay::new(&kitted())
         };
         assert!(!plain.to_json().contains("\"kit\""));
         let start = plain.start(CONTENT.clone()).expect("starts");

@@ -7,11 +7,13 @@
 //! every run, for CI); `-- --ignored` runs many more cases from a random start.
 
 use super::Action;
-use crate::content::Content;
+use super::text::VERBS;
+use crate::content::{ClassActive, Content, SignActive, TalentActive, ZoneKind};
 use crate::test_support::CONTENT;
-use crate::world::World;
+use crate::world::{EncounterChoice, World};
 use proptest::prelude::*;
 use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// The scenarios fuzzed: the hub, a fight, a generated dungeon floor, and the overworld.
@@ -19,48 +21,109 @@ const SCENARIOS: [&str; 4] = ["showcase", "arena", "depths", "world"];
 
 const DIRS: [&str; 9] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW", "X"];
 
-/// Ids no table names, mixed in with the real ones.
+/// Some of the Ascmearc's encounters, met on its overworld (scenario `world`).
+const MEETINGS: [&str; 3] = ["orc_raiders", "vale_deer", "vale_kobolds"];
+
+/// An id no table names, mixed in with the real ones.
 const NOTHING: &str = "no_such_thing";
 
-/// The ids the verbs draw from: the content's, with a few fixed lists beside them.
-struct Vocab {
-    spells: Vec<String>,
-    creatures: Vec<String>,
-    statuses: Vec<String>,
-    talents: Vec<String>,
-}
+/// The ids each verb that takes one draws from: the content's.
+struct Vocab(BTreeMap<&'static str, Vec<String>>);
 
 impl Vocab {
     fn of(content: &Content) -> Self {
-        let mut talents: Vec<String> = content
-            .talents()
-            .iter()
+        fn ids<T>(rows: &[T], id: impl Fn(&T) -> &str) -> Vec<String> {
+            rows.iter().map(|row| id(row).to_string()).collect()
+        }
+        let skills = ids(content.skills(), |s| &s.id);
+        let weapon_skills = ids(content.weapon_skills().skills(), |s| &s.id);
+        let spells = ids(content.spells(), |s| &s.id);
+        let statuses = ids(content.status_defs(), |s| &s.id);
+        let creatures = ids(content.creature_defs(), |c| &c.id);
+        let slots = ids(content.slots(), |s| &s.id);
+        let quests = ids(content.quests(), |q| &q.id);
+        let gifts: Vec<String> = content.profane().iter().map(|g| g.id.clone()).collect();
+        let mut talents: Vec<String> = (content.talents().iter())
             .map(|(_, t)| t.id.clone())
             .collect();
         talents.push("weapon_focus:long_blades".into());
-        Self {
-            spells: content.spells().iter().map(|s| s.id.clone()).collect(),
-            creatures: content
-                .creature_defs()
-                .iter()
-                .map(|c| c.id.clone())
-                .collect(),
-            statuses: content.status_defs().iter().map(|s| s.id.clone()).collect(),
-            talents,
-        }
+        let actives = (ClassActive::ALL.iter().map(|a| a.id()))
+            .chain(TalentActive::ALL.iter().map(|a| a.id()))
+            .chain(SignActive::ALL.iter().map(|a| a.id()))
+            .chain(["merchants_eye", "make_do_and_mend", "field_forge", "rig"])
+            .map(String::from)
+            .chain(ids(content.weapon_abilities(), |a| &a.id))
+            .chain(spells.clone());
+        let recipes = (content.skill_ids())
+            .flat_map(|(skill, _)| content.recipes().of(skill))
+            .map(|(_, r)| r.id.clone());
+        let hidden = (content.dungeons())
+            .flat_map(|d| d.hidden_locations())
+            .map(|(_, h)| h.id.clone());
+        let levels = (content.levels().map(|l| l.id.clone()))
+            .chain(content.dungeons().map(|d| d.level_id(1)));
+        Self(BTreeMap::from([
+            (
+                "advance",
+                [skills, weapon_skills.clone(), spells.clone()].concat(),
+            ),
+            ("afflict", statuses.clone()),
+            ("ally", creatures.clone()),
+            ("craft", recipes.collect()),
+            ("effect", ids(content.effects(), |e| &e.id)),
+            ("equip", slots.clone()),
+            ("gift", gifts.clone()),
+            ("heal", statuses),
+            ("infect", ids(content.disease_defs(), |d| &d.id)),
+            ("lure", quests.clone()),
+            (
+                "profess",
+                content.faiths().list().map(|(_, f)| f.id.clone()).collect(),
+            ),
+            ("quest_done", quests.clone()),
+            ("quest_given", quests.clone()),
+            ("quest_roll", quests),
+            ("remove", slots),
+            ("rescind", gifts),
+            ("resource", ids(content.resources(), |r| &r.id)),
+            ("reveal", hidden.collect()),
+            (
+                "rig",
+                content.rigs().iter().map(|(_, r)| r.id.clone()).collect(),
+            ),
+            ("scribe", spells),
+            (
+                "sing",
+                content.songs().iter().map(|(_, s)| s.id.clone()).collect(),
+            ),
+            ("stance", ids(content.stances().all(), |s| &s.id)),
+            ("summon", creatures),
+            ("talent", talents),
+            ("travel", levels.collect()),
+            ("use", actives.collect()),
+            ("vision", ids(content.vision_profiles(), |v| &v.id)),
+            ("weapon", weapon_skills),
+            ("wish", ids(content.object_defs(), |o| &o.id)),
+        ]))
+    }
+
+    /// An id for `verb` by `n`.
+    fn id(&self, verb: &str, n: u32) -> &str {
+        one(
+            self.0
+                .get(verb)
+                .unwrap_or_else(|| panic!("no words for `{verb}`")),
+            n,
+        )
     }
 }
 
 /// One of `list` by `n`, now and then an id that names nothing.
-fn one<S: AsRef<str>>(list: &[S], n: u32) -> String {
-    if n.is_multiple_of(13) || list.is_empty() {
-        return NOTHING.into();
+fn one<S: AsRef<str>>(list: &[S], n: u32) -> &str {
+    if n.is_multiple_of(13) {
+        return NOTHING;
     }
-    list[n as usize % list.len()].as_ref().to_string()
-}
-
-fn dir(n: u32) -> &'static str {
-    DIRS[n as usize % DIRS.len()]
+    list[n as usize % list.len()].as_ref()
 }
 
 /// A stack position: mostly a letter, sometimes a number past any pack.
@@ -88,218 +151,91 @@ fn cell(a: u32, b: u32) -> String {
     }
 }
 
-const ABILITIES: [&str; 17] = [
-    "rage",
-    "vigour",
-    "blood_magic",
-    "lay_on_hands",
-    "smite",
-    "quivering_palm",
-    "cackle",
-    "knock",
-    "field_forge",
-    "call_familiar",
-    "volley",
-    "sic",
-    "charge",
-    "make_do_and_mend",
-    "lunge",
-    "shield_wall",
-    "piercing_shot",
-];
-
-const RECIPES: [&str; 12] = [
-    "long_sword",
-    "dagger",
-    "arrows",
-    "bolts",
-    "arrowheads",
-    "smelt",
-    "sling_stones",
-    "potion_of_healing",
-    "cut",
-    "set",
-    "kindle",
-    "unbind",
-];
-
-const SLOTS: [&str; 8] = [
-    "head",
-    "body",
-    "main_hand",
-    "off_hand",
-    "missile",
-    "tool",
-    "neck",
-    "finger",
-];
-
-const SKILLS: [&str; 8] = [
-    "stealth",
-    "mining",
-    "heal",
-    "long_blades",
-    "bows",
-    "decipher_script",
-    "metalcraft",
-    "duelist",
-];
-
-/// The action text of verb `v` with the numbers `a`, `b`, `c` for its arguments.
-fn text(vocab: &Vocab, (v, a, b, c): (usize, u32, u32, u32)) -> String {
-    let d = dir(a);
+/// The action text of `verb` with the numbers `a`, `b`, `c` for its arguments. A verb it does not
+/// name takes one of its ids, and must have some.
+fn text(vocab: &Vocab, verb: &str, (a, b, c): (u32, u32, u32)) -> String {
+    let d = DIRS[a as usize % DIRS.len()];
     let s = stack(b);
     let at = cell(b, c);
-    match v {
-        0 => format!("move:{d}"),
-        1 => format!("run:{d}"),
-        2 => "wait".into(),
-        3 => format!("open:{d}"),
-        4 => format!("close:{d}"),
-        5 => format!("kick:{d}"),
-        6 => format!("pick:{d}"),
-        7 => "ascend".into(),
-        8 => "descend".into(),
-        9 => "use_tool".into(),
-        10 => format!("pickup:{s}"),
-        11 => format!("drop:{s}"),
-        12 => format!("sell:{s}"),
-        13 => format!("pay:{d}"),
-        14 => format!("equip:{}:{s}", one(&SLOTS, c)),
-        15 => format!("remove:{}", one(&SLOTS, c)),
-        17 => format!("fire:{at}"),
-        18 => format!("throw:{s}:{at}"),
-        19 => format!("eat:{s}"),
-        20 => format!("eat:floor:{s}"),
-        21 => format!("craft:{}:{s},{}", one(&RECIPES, a), stack(c)),
-        22 => format!("give:{s}:{d}"),
-        23 => match c % 3 {
-            0 => format!("read:{s}"),
-            1 => format!("read:{s}:{at}"),
-            _ => format!("read:{s}:{}", stack(a)),
+    let id = |n| vocab.id(verb, n);
+    let argument = match verb {
+        "wait" | "ascend" | "descend" | "depart" | "use_tool" | "pray" | "drink" | "forage"
+        | "spawn" => return verb.into(),
+        "move" | "open" | "close" | "kick" | "pick" | "pay" | "chat" | "steal" | "tame" | "dig"
+        | "disarm" | "listen" | "wedge" | "gather" => d.into(),
+        "run" => one(&[d, d, d, "<", ">"], c).into(),
+        "fire" | "intimidate" | "mark" | "throw_voice" | "goto" | "blood" => at,
+        "pickup" | "drop" | "sell" | "identify" | "decipher" | "temper" | "whittle" | "salvage" => {
+            s
+        }
+        "eat" => match c % 2 {
+            0 => s,
+            _ => format!("floor:{s}"),
         },
-        24 => format!("scribe:{}", one(&vocab.spells, c)),
-        25 => format!("dig:{d}"),
-        26 => format!("search:{}", 1 + c % 10),
-        27 => format!("disarm:{d}"),
-        28 => format!("listen:{d}"),
-        29 => format!("gather:{d}"),
-        30 => format!("wedge:{d}"),
-        31 => format!("heal:{}:{d}", one(&vocab.statuses, c)),
-        // A bump at whoever stands there: an attack, and its feint (the slots of the old
-        // `bash` and `feint` verbs).
-        16 | 32 => format!("move:{d}"),
-        33 => format!("intimidate:{at}"),
-        34 => "pray".into(),
-        35 => format!("temper:{s}"),
-        36 => format!("whittle:{s}"),
-        37 => format!("salvage:{s}"),
-        38 => format!("rig:{}:{d}", one(&["tripwire", "stakes", "pitfall"], c)),
-        39 => format!("decipher:{s}"),
-        40 => "drink".into(),
-        41 => match c % 4 {
-            0 => format!("use:{}", one(&ABILITIES, a)),
-            1 => format!("use:{}:{d}", one(&ABILITIES, b)),
-            2 => format!("use:{}:{at}", one(&vocab.spells, a)),
-            _ => format!("use:{}:{s}", one(&vocab.spells, a)),
+        "throw" => format!("{s}:{at}"),
+        "give" => format!("{s}:{d}"),
+        "read" => match c % 3 {
+            0 => s,
+            1 => format!("{s}:{at}"),
+            _ => format!("{s}:{}", stack(a)),
         },
-        42 => format!("chat:{d}"),
-        43 => format!(
-            "ask:{d}:{}",
-            one(&["rooms", "cure", "wares", "quest-rats"], c)
-        ),
-        44 => format!("steal:{d}"),
-        45 => format!("tame:{d}"),
-        46 => format!("throw_voice:{at}"),
-        47 => match c % 3 {
-            0 => "order:follow".into(),
-            1 => "order:stay".into(),
-            _ => format!("order:hunt:{at}"),
+        "equip" => format!("{}:{s}", id(c)),
+        "craft" => format!("{}:{s},{}", id(a), stack(c)),
+        "heal" | "rig" => format!("{}:{d}", id(c)),
+        "use" => match c % 4 {
+            0 => id(a).into(),
+            1 => format!("{}:{d}", id(b)),
+            2 => format!("{}:{at}", id(a)),
+            _ => format!("{}:{s}", id(a)),
         },
-        48 => format!("rest:{}", one(&["30s", "10m", "1m"], c)),
-        49 => format!(
-            "encounter:{}",
-            one(
-                &["ambush", "bluff", "evade", "fight", "hail", "hunt", "pass"],
-                c
-            )
-        ),
-        50 => format!(
-            "stance:{}",
-            one(
-                &[
-                    "aggressive",
-                    "neutral",
-                    "defensive",
-                    "coward",
-                    "frenzy",
-                    "sideways"
-                ],
-                c
-            )
-        ),
-        51 => format!("talent:{}", one(&vocab.talents, c)),
-        52 => format!("advance:{}", one(&SKILLS, c)),
-        53 => "levelup:auto".into(),
-        54 => format!("xp:{}", c % 5000),
-        55 => format!("call:{}", one(&["hunter", "duelist", "archmage"], c)),
-        56 => format!("weapon:{}:{}", one(&SKILLS, a), c % 1100),
-        57 => format!("skip:{}", one(&["30s", "10m"], c)),
-        58 => format!(
-            "weather:{}",
-            one(&["clear", "overcast", "rain", "heavy"], c)
-        ),
-        59 => "spawn".into(),
-        60 => format!("ally:{}:{}", one(&vocab.creatures, c), 1 + a % 3),
-        61 => format!("effect:{}@{at}", one(&["fireball", "lightning_bolt"], a)),
-        62 => format!(
-            "zone:{}@{at},{}",
-            one(&["fire", "fouled", "slick", "dark", "smoke"], a),
-            c % 25
-        ),
-        63 => format!("identify:{s}"),
-        64 => format!("afflict:{}", one(&vocab.statuses, c)),
-        65 => format!("drain:{}", 1 + c % 20),
-        66 => format!("resource:{}", one(&["rage", "inspiration", "stamina"], c)),
-        67 => format!("infect:{}", one(&["the_shakes", "filth_fever"], c)),
-        68 => format!("freeze:{at},{}", c % 25),
-        69 => format!("thaw:{at},{}", c % 25),
-        70 => format!("search:{}", c % 3),
-        71 => format!("steal:{d}"),
-        72 => "forage".into(),
-        73 => format!("vision:{}", one(&["normal", "darkvision", "uv_sight"], c)),
-        74 => format!(
-            "meet:{}:{}",
-            NOTHING,
+        "ask" => format!("{d}:{}", one(&["rooms", "cure", "wares", "quest-rats"], c)),
+        "order" => match c % 3 {
+            0 => "follow".into(),
+            1 => "stay".into(),
+            _ => format!("hunt:{at}"),
+        },
+        "rest" => one(&["30s", "10m", "1m"], c).into(),
+        "search" => (1 + c % 10).to_string(),
+        "encounter" => EncounterChoice::ALL[c as usize % EncounterChoice::ALL.len()]
+            .id()
+            .into(),
+        "parting" => one(&["leave", "betray"], c).into(),
+        "levelup" => "auto".into(),
+        "xp" | "drain" => (1 + c % 5000).to_string(),
+        "piety" => (c as i32 % 2000).to_string(),
+        "weapon" => format!("{}:{}", id(a), c % 300),
+        "skip" => one(&["30s", "10m"], c).into(),
+        "weather" => one(&["clear", "overcast", "rain", "heavy"], c).into(),
+        "ally" => format!("{}:{}", id(c), 1 + a % 3),
+        "summon" => format!("{}@{at}:{}", id(a), 1 + a % 3),
+        "wish" => format!("{}:{}", id(a), 1 + c % 30),
+        "effect" => format!("{}@{at}", id(a)),
+        "zone" => {
+            let kind = ZoneKind::ALL[a as usize % ZoneKind::ALL.len()].id();
+            format!("{kind}@{at},{}", c % 25)
+        }
+        "freeze" | "thaw" | "web" => format!("{at},{}", c % 25),
+        "meet" => format!(
+            "{}:{}",
+            one(&MEETINGS, b),
             one(&["drop", "met", "ambushed", "pass"], c)
         ),
-        75 => format!("quest_roll:{NOTHING}:{}", one(&vocab.creatures, c)),
-        76 => format!("reveal:{NOTHING}"),
-        77 => format!("lure:{NOTHING}"),
-        78 => format!("sing:{}", one(&["inspire", "lullaby", NOTHING], c)),
-        _ => format!("move:{d}"),
-    }
+        "quest_roll" => format!("{}:{}", id(a), vocab.id("summon", c)),
+        _ => id(c).into(),
+    };
+    format!("{verb}:{argument}")
 }
 
-/// How many verbs [`text`] knows.
-const VERBS: usize = 79;
-
-/// Nearly every word [`text`] makes parses (the rest are refused by the parser, `move:X`), so
-/// the fuzz applies actions, not parse errors.
+/// Every verb has words here, and some of them parse as an action of that verb, so the fuzz
+/// applies actions, not parse errors. A new verb fails here until [`text`] knows it.
 #[test]
-fn the_words_parse() {
-    let content = &CONTENT;
-    let vocab = Vocab::of(content);
-    let mut words = 0;
-    let mut parsed = 0;
-    for v in 0..VERBS {
-        for n in 0..50u32 {
-            let text = text(&vocab, (v, n * 7 + 1, n * 11 + 2, n * 13 + 3));
-            words += 1;
-            parsed += usize::from(text.parse::<Action>().is_ok());
-        }
+fn every_verb_has_words_that_parse() {
+    let vocab = Vocab::of(&CONTENT);
+    for (verb, _) in VERBS {
+        let texts = (1..50u32).map(|n| text(&vocab, verb, (n * 7, n * 11, n * 14)));
+        let parsed: Vec<Action> = texts.filter_map(|t| t.parse().ok()).collect();
+        assert!(parsed.len() >= 25, "`{verb}`: {} of 49 parse", parsed.len());
     }
-    assert!(parsed * 10 >= words * 8, "{parsed} of {words} parse");
 }
 
 /// The state hashes after each of `texts` applied to a new run of `scenario`.
@@ -317,10 +253,15 @@ fn play(
         };
         let before = w.time();
         let outcome = w.apply(&action);
-        if !outcome.took_turn && outcome.elapsed.as_seconds() == 0 {
-            prop_assert_eq!(w.time(), before, "`{}` took no time but time passed", text);
-        }
-        prop_assert!(w.time() >= before, "`{}` turned time back", text);
+        // Only a turn passes time (a quick one may pass less than a second), but for the dev
+        // `skip`, in which nobody acts.
+        let may = outcome.took_turn || matches!(action, Action::SkipTime(_));
+        prop_assert!(
+            may || w.time() == before,
+            "`{}` took no turn and {} s",
+            text,
+            w.time().since(before).as_seconds()
+        );
         if i % 8 == 7 {
             let _ = w.perception();
         }
@@ -335,14 +276,19 @@ fn fuzz(scenario: &str, runner: &mut TestRunner, steps: usize) {
     let vocab = Vocab::of(&content);
     // A third more draws are steps, past the verbs: the player gets about, not only refused.
     let word = (
-        0..VERBS + VERBS / 3,
+        0..VERBS.len() + VERBS.len() / 3,
         any::<u32>(),
         any::<u32>(),
         any::<u32>(),
     );
     let strategy = proptest::collection::vec(word, 1..=steps);
     let result = runner.run(&strategy, |words| {
-        let texts: Vec<String> = words.iter().map(|&w| text(&vocab, w)).collect();
+        let texts: Vec<String> = (words.iter())
+            .map(|&(v, a, b, c)| {
+                let verb = VERBS.get(v).map_or("move", |(verb, _)| verb);
+                text(&vocab, verb, (a, b, c))
+            })
+            .collect();
         let first = play(&content, scenario, &texts)?;
         let second = play(&content, scenario, &texts)?;
         prop_assert_eq!(

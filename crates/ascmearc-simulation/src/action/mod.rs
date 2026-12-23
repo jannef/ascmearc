@@ -530,9 +530,9 @@ pub enum Action {
     /// replays.
     Profess(String),
     /// Dev command: the player's value in weapon skill or fighting style `skill` (an id in
-    /// `data/weapon_skills.toml`) becomes `value` (0 to 999), its marks starting from 0, as a
-    /// value risen would (what the values teach is said). For tests and captures. Takes no game
-    /// time; recorded in replays.
+    /// `data/weapon_skills.toml`) becomes `value` (0 to [`crate::skills::MAX_VALUE`]), its marks
+    /// starting from 0, as a value risen would (what the values teach is said). For tests and
+    /// captures. Takes no game time; recorded in replays.
     SetWeaponValue {
         skill: String,
         value: u16,
