@@ -1,8 +1,7 @@
-//! The stealth talents: what a talent does to the holder's stealth and surprise: noise,
-//! sneak attacks, the feint, and the rogue's skill abilities.
-//! [`StealthEffect`] is the data (a talent's `[[effect]]` of one of [`StealthEffect::KINDS`]),
-//! [`StealthMods`] the sum every rule reads (`TalentMods::stealth`). A new effect of the area is a
-//! variant here, its field and its arm in [`StealthMods::add`] here, its wiki text in
+//! The stealth talents: what a talent does to the holder's stealth and surprise: noise, sneak
+//! attacks, the feint, and the rogue's skill abilities. [`StealthEffect`] is the data (a talent's
+//! `[[effect]]`), [`StealthMods`] the sum every rule reads (`TalentMods::stealth`). A new effect of
+//! the area is a variant here, its field and its arm in [`StealthMods::add`] here, its wiki text in
 //! `xtask/src/wiki/talents/stealth.rs`, and its one read.
 
 use crate::content::{Content, Fading, Ref, StatusDef, StatusId};
@@ -55,28 +54,6 @@ pub enum StealthEffect {
     /// the cooldown status (Invisibility spent) for `cooldown` seconds, while which it cannot fade
     /// again (`world/character/fade.rs`).
     Fade { cooldown: u32 },
-}
-
-impl StealthEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`StealthEffect`]).
-    pub const KINDS: [&'static str; 15] = [
-        "ambush_threat",
-        "attack_noise_percent",
-        "fade",
-        "feint",
-        "footsteps_percent",
-        "hide",
-        "lurk",
-        "pick_lock",
-        "quiet",
-        "sees_unaware",
-        "silent_unburdened",
-        "sneak_kill_status",
-        "sneak_reach",
-        "sneak_step",
-        "steal",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

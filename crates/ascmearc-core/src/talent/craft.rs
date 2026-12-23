@@ -1,9 +1,8 @@
-//! The craft talents: what a talent does to the holder's crafts: the trades, salvage,
-//! tempering, craft time and grades, fletching, and the craftsperson's actives. [`CraftEffect`] is
-//! the data (a talent's `[[effect]]` of one of [`CraftEffect::KINDS`]), [`CraftMods`] the sum every
-//! rule reads (`TalentMods::craft`). A new effect of the area is a variant here, its field and its
-//! arm in [`CraftMods::add`] here, its wiki text in `xtask/src/wiki/talents/craft.rs`, and its one
-//! read.
+//! The craft talents: what a talent does to the holder's crafts: the trades, salvage, tempering,
+//! craft time and grades, fletching, and the craftsperson's actives. [`CraftEffect`] is the data (a
+//! talent's `[[effect]]`), [`CraftMods`] the sum every rule reads (`TalentMods::craft`). A new
+//! effect of the area is a variant here, its field and its arm in [`CraftMods::add`] here, its wiki
+//! text in `xtask/src/wiki/talents/craft.rs`, and its one read.
 
 use crate::content::{Ref, SkillDef};
 use crate::dice::Dice;
@@ -55,20 +54,6 @@ pub enum CraftEffect {
     /// ([`TalentBook::mark_percent`](crate::content::TalentBook::mark_percent), `Worked::value`),
     /// the patron pays more for it, and it holds one enchantment more (`magic/capacity.rs`).
     MakersMark { worth_percent: u32 },
-}
-
-impl CraftEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`CraftEffect`]).
-    pub const KINDS: [&'static str; 7] = [
-        "craft_time_percent",
-        "fletcher",
-        "grade_ease",
-        "makers_mark",
-        "temper_safe",
-        "trade",
-        "waste_not",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

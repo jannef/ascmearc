@@ -1,9 +1,8 @@
 //! The faith talents: what a talent does for the holy and the unholy: altars, temples, the
-//! paladin's healing and smite. The prayer
-//! itself is no talent's: everyone's, by the standing (`world/faith/pray.rs`, `data/prayer.toml`).
-//! [`FaithEffect`] is the data (a talent's `[[effect]]` of one of [`FaithEffect::KINDS`]),
-//! [`FaithMods`] the sum every rule reads (`TalentMods::faith`). A new effect of the area is a
-//! variant here, its field and its arm in [`FaithMods::add`] here, its wiki text in
+//! paladin's healing and smite. The prayer itself is no talent's: everyone's, by the standing
+//! (`world/faith/pray.rs`, `data/prayer.toml`). [`FaithEffect`] is the data (a talent's
+//! `[[effect]]`), [`FaithMods`] the sum every rule reads (`TalentMods::faith`). A new effect of the
+//! area is a variant here, its field and its arm in [`FaithMods::add`] here, its wiki text in
 //! `xtask/src/wiki/talents/faith.rs`, and its one read.
 
 use crate::content::{Ref, StatusDef};
@@ -56,19 +55,6 @@ pub enum FaithEffect {
         mana: i32,
         status: Ref<StatusDef>,
     },
-}
-
-impl FaithEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`FaithEffect`]).
-    pub const KINDS: [&'static str; 6] = [
-        "holy_wrath",
-        "lay_on_hands",
-        "piety_gain",
-        "pilgrim",
-        "prayer_price",
-        "smite",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

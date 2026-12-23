@@ -1,8 +1,8 @@
-//! The ally talents: what a talent does for the holder's allies:
-//! Beast-bond's edge, the share of an ally's kill, the summon draw's bias, and Sic 'em. [`AllyEffect`] is the data (a talent's
-//! `[[effect]]` of one of [`AllyEffect::KINDS`]), [`AllyMods`] the sum every rule reads
-//! (`TalentMods::ally`). A new effect of the area is a variant here, its field and its arm in
-//! [`AllyMods::add`] here, its wiki text in `xtask/src/wiki/talents/ally.rs`, and its one read.
+//! The ally talents: what a talent does for the holder's allies: Beast-bond's edge, the share of an
+//! ally's kill, the summon draw's bias, and Sic 'em. [`AllyEffect`] is the data (a talent's
+//! `[[effect]]`), [`AllyMods`] the sum every rule reads (`TalentMods::ally`). A new effect of the
+//! area is a variant here, its field and its arm in [`AllyMods::add`] here, its wiki text in
+//! `xtask/src/wiki/talents/ally.rs`, and its one read.
 
 use crate::content::{Ref, StatusDef, StatusId};
 use serde::Deserialize;
@@ -33,12 +33,6 @@ pub enum AllyEffect {
         blows: u16,
         range: i32,
     },
-}
-
-impl AllyEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`AllyEffect`]).
-    pub const KINDS: [&'static str; 4] = ["ally_mod", "ally_share", "sic", "summon_bias"];
 }
 
 /// What a talent gives the holder's allies: read where an ally strikes and

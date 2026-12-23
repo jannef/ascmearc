@@ -258,8 +258,8 @@ through them), then the rules that span modules.
 ## Adding one
 
 - A stat: one entry in the `stats!` list.
-- A talent effect: a variant and a `KINDS` entry in its area (`talent/<area>.rs`), a field and an
-  arm in the area's `add`, a wiki arm, and its one read. What reads across areas stays on
+- A talent effect: a variant in its area (`talent/<area>.rs`), a field and an arm in the area's
+  `add`, a wiki arm, and its one read. What reads across areas stays on
   `TalentMods` and `TalentEffect`.
 - A skill: one entry in `data/skills/`. A skill effect or use: a variant plus its one hook.
 - A deed: a `Deed` variant, an optional `[shift]` field, the piety base table or
