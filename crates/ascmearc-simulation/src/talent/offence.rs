@@ -20,6 +20,9 @@ use serde::Deserialize;
 pub enum OffenceEffect {
     /// Damage added to every melee blow (the main hand's and the off hand's).
     MeleeDamage { value: i32 },
+    /// All the harm it deals, this percent more: its blows, shots, spells, and what the statuses
+    /// it causes do (Glass saint).
+    HarmDealtPercent { value: i32 },
     /// Damage added to every attack it makes while below a third of its hit points (Ferocity).
     Ferocity { value: i32 },
     /// Every attack threatens a critical this many natural points lower.
@@ -208,6 +211,8 @@ impl WayAttacks {
 pub struct OffenceMods {
     /// Added to every melee blow's damage.
     pub melee_damage: i32,
+    /// Percent more harm it deals.
+    pub harm_dealt_percent: i32,
     /// Added to every attack's damage below a third of its hit points (Ferocity).
     pub ferocity: i32,
     /// How many natural points lower every attack threatens a critical.
@@ -284,6 +289,7 @@ impl OffenceMods {
     pub(crate) fn add(&mut self, content: &Content, effect: OffenceEffect, choice: Option<&str>) {
         match effect {
             OffenceEffect::MeleeDamage { value } => self.melee_damage += value,
+            OffenceEffect::HarmDealtPercent { value } => self.harm_dealt_percent += value,
             OffenceEffect::Ferocity { value } => self.ferocity += value,
             OffenceEffect::Threat { value } => self.threat += value,
             OffenceEffect::RerollFumble => self.reroll_fumble = true,

@@ -280,7 +280,10 @@ fn doom_spares_a_dwarf_once_beside_another_reprieve() {
     let presence = w.state.player().stats.score(crate::stats::Stat::Presence);
     let mut events = Vec::new();
     for _ in 0..2 {
-        assert!(!w.hurt(player, 999, Harm::Barbs, &mut events), "spared");
+        assert!(
+            !w.hurt(player, 999, Harm::Barbs(w.state.player), &mut events),
+            "spared"
+        );
         assert_eq!(w.state.player().hp, 1);
     }
     assert!(times_said(&w, "Your oaths are not yet done with you. You do not die.") > 0);
@@ -291,7 +294,10 @@ fn doom_spares_a_dwarf_once_beside_another_reprieve() {
         presence - 2,
         "the hag's price, once"
     );
-    assert!(w.hurt(player, 999, Harm::Barbs, &mut events), "no third");
+    assert!(
+        w.hurt(player, 999, Harm::Barbs(w.state.player), &mut events),
+        "no third"
+    );
 }
 
 #[test]

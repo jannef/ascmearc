@@ -483,7 +483,10 @@ fn allies_never_disturb_a_rest() {
     let mut w = world();
     run(&mut w, "ally:al_wolf:2");
     let time = w.time();
-    run(&mut w, "rest:10m");
+    w.rest_until(
+        w.time() + crate::time::Duration::minutes(10),
+        &mut Vec::new(),
+    );
     assert_eq!(w.time(), time + Duration::minutes(10), "{:?}", said(&w));
 }
 

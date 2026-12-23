@@ -511,7 +511,7 @@ fn on_the_road(nutrition: i32) -> (Case, Arc<Content>) {
     let case = Case {
         scenario: "world",
         run: true,
-        actions: if nutrition < 0 { "rest:2m wait" } else { "" },
+        actions: if nutrition < 0 { "wait*21" } else { "" },
         ..BASE
     };
     (case, content)

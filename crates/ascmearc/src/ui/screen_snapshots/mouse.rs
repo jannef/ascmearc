@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::frontend::{InputEvent, Key, PointerButton, WheelDelta};
+use crate::input::KeyBinding;
 use InputEvent::{PointerPressed, Wheel};
 
 fn app(case: Case) -> App {
@@ -175,6 +176,10 @@ fn the_wheel_moves_a_cursor_to_the_ends_and_scrolls_a_page() {
     let last = rows(&app).1.len() - 1;
     mouse(&mut app, (0, 0), &[Wheel(WheelDelta::Lines(-1.0))]);
     assert_eq!(rows(&app).0, Some(1));
+    // The hand stirs the pointer onto a row as it turns the wheel.
+    let (x, y) = rows(&app).1[last].clone();
+    mouse(&mut app, (x.start, y), &[Wheel(WheelDelta::Lines(1.0))]);
+    assert_eq!(rows(&app).0, Some(0));
     mouse(&mut app, (0, 0), &[Wheel(WheelDelta::Lines(-50.0))]);
     assert_eq!(rows(&app).0, Some(last));
     mouse(&mut app, (0, 0), &[Wheel(WheelDelta::Lines(50.0))]);
@@ -213,6 +218,19 @@ fn a_key_awaited_is_never_the_mouses() {
     );
     assert_ne!(text(app.console()), shown, "Esc cancels");
     assert_eq!(app.client.bindings().0, keys.0);
+}
+
+/// `--more--` bound to a key no hint could spell is clicked all the same.
+#[test]
+fn a_click_shows_the_next_messages_whatever_key_does() {
+    let mut app = super::play::road_app(1441);
+    let numpad = KeyBinding::Code(KeyCode::Numpad5);
+    let bindings = app.client.bindings_mut();
+    (bindings.0).retain(|(_, command)| *command != KeyCommand::MoreNext);
+    bindings.0.push((numpad, KeyCommand::MoreNext));
+    press_keys(&mut app, "Right");
+    click(&mut app, "--more--");
+    assert_eq!(*app.client.mode(), InputMode::Normal);
 }
 
 /// In play the mouse presses only what is noted (`--more--`), and Esc in a prompt: the wheel is

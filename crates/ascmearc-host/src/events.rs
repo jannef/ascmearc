@@ -14,7 +14,7 @@ use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 pub fn translate(pump: &mut Pump, event: &WindowEvent) {
     match event {
         WindowEvent::CloseRequested => pump.close_requested(),
-        WindowEvent::Focused(false) => pump.focus_lost(),
+        WindowEvent::Focused(gained) => pump.focus(*gained),
         WindowEvent::KeyboardInput {
             event,
             is_synthetic: false,

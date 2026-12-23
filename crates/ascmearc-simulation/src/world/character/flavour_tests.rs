@@ -100,13 +100,13 @@ fn the_birthday_heals_a_quarter_faster_from_midnight_to_midnight() {
 fn the_birthday_is_noted_at_its_dawn_and_when_a_run_begins_on_it() {
     let mut w = born(&BUILTIN, ("wood", "salamander"), 11, 12, at(1, 5, 50));
     w.perceived_at = w.state.time;
-    run(&mut w, "rest:5m");
+    w.rest_until(w.time() + Duration::minutes(5), &mut Vec::new());
     assert_eq!(said(&w, BIRTHDAY), 0, "not before dawn");
-    run(&mut w, "rest:10m rest:1h");
+    run(&mut w, "rest");
     assert_eq!(said(&w, BIRTHDAY), 1, "at dawn, once");
     // Another day's dawn says nothing.
     let mut other = born(&BUILTIN, ("wood", "salamander"), 11, 13, at(1, 5, 50));
-    run(&mut other, "rest:1h");
+    run(&mut other, "rest");
     assert_eq!(said(&other, BIRTHDAY), 0);
     // A run that begins on the birthday says so; without the table, nothing.
     let w = born(&BUILTIN, ("wood", "salamander"), 11, 11, at(0, 12, 0));
@@ -156,9 +156,9 @@ fn in_the_birth_month_a_sign_actives_cooldown_lasts_half_as_long() {
     let mut w = used(&BUILTIN, 11);
     let e = graceless(&w).expect("graceless");
     assert_eq!((e.severity, e.wear), (2, 4 * 3600 + worn));
-    run(&mut w, "rest:11h");
+    run(&mut w, "rest*11");
     assert!(graceless(&w).is_some(), "eleven hours on, still");
-    run(&mut w, "rest:1h");
+    run(&mut w, "rest");
     assert!(graceless(&w).is_none(), "twelve, gone");
     // Without the table, a day in any month.
     let plain = used(&PLAIN, 11);

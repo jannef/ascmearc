@@ -1,4 +1,4 @@
-//! A run through the whole client: it takes a step a frame, each shown, and a key
+//! A run through the whole client, and a wait: it takes a step a frame, each shown, and a key
 //! pressed while it runs stops it after the step it took, and does nothing else. The mouse on
 //! the map, which starts such runs, is tested here too.
 
@@ -9,6 +9,7 @@ use crate::game::Game;
 use crate::input::{Ask, InputMode};
 use crate::render::grid::point;
 use ascmearc_simulation::content::Content;
+use ascmearc_simulation::time::Duration;
 use ascmearc_simulation::{Action, Dir, Pos, World};
 use clap::Parser;
 use std::sync::Arc;
@@ -99,6 +100,26 @@ fn a_key_stops_a_run_after_its_step_and_does_nothing_else() {
     assert_eq!(client.run.as_ref().expect("a run").world.turn(), turn);
     client.frame(&[], 1.0 / 60.0);
     assert_eq!(at(&client), Pos::new(9, 2), "stopped for good");
+}
+
+/// `.` then `w`: an hour's wait, drawn every five minutes until a key stops it.
+#[test]
+fn a_wait_takes_five_minutes_a_frame_and_a_key_stops_it() {
+    let mut client = client();
+    let time = |client: &Client| client.run.as_ref().expect("a run").world.time();
+    let start = time(&client);
+    client.frame(
+        &[press(KeyCode::Period, "."), press(KeyCode::KeyW, "w")],
+        0.0,
+    );
+    client.frame(&[], 1.0 / 60.0);
+    assert!(running(&client));
+    assert_eq!(time(&client), start + Duration::minutes(10), "two frames");
+    client.frame(&[press(KeyCode::ArrowLeft, "")], 1.0 / 60.0);
+    client.frame(&[], 1.0 / 60.0);
+    assert!(!running(&client));
+    assert_eq!(time(&client), start + Duration::minutes(10), "stopped");
+    assert_eq!(at(&client), Pos::new(10, 2), "the key did nothing else");
 }
 
 /// The world a save takes with a run under way (the web's save as the page is hidden,

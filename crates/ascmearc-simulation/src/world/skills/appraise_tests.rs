@@ -141,14 +141,14 @@ fn the_dev_skip_rolls_the_hour_it_passes() {
 #[test]
 fn a_rest_rolls_the_hour_it_passes() {
     let (mut w, item) = appraiser(true);
-    run(&mut w, "rest:1h");
+    run(&mut w, "rest");
     assert!(known(&w, item), "{:?}", said(&w));
 }
 
 #[test]
 fn an_hour_whose_look_fails_tells_nothing() {
     let (mut w, item) = appraiser(false);
-    run(&mut w, "rest:1h");
+    run(&mut w, "rest");
     assert!(!known(&w, item));
 }
 

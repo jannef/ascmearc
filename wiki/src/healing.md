@@ -7,7 +7,7 @@ and disease is in the second section.
 ## Getting your health back
 
 - **Wait or rest.** Hit points come back by themselves, faster the tougher you are
-  ([below](#how-fast-you-heal)). [Resting](resting.md) (`b`) is the quickest way to let that time pass,
+  ([below](#how-fast-you-heal)). [Resting](resting.md) (`.`, then `w`) is the quickest way to let that time pass,
   and you heal twice as fast while you rest.
 - **Drink a potion.** A [potion of healing](potions.md#potion-of-healing), a
   [greater](potions.md#potion-of-greater-healing) one, or a

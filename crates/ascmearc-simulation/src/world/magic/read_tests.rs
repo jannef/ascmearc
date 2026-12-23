@@ -232,7 +232,7 @@ fn a_lit_readers_light_goes_along_with_them() {
 fn a_lit_readers_light_wears_off_with_the_status() {
     // Half an hour a degree, three at most: by two hours it is gone, and so is the light.
     let mut w = read_light();
-    run(&mut w, "move:E*3 rest:2h");
+    run(&mut w, "move:E*3 rest*2");
     assert!(!lit(&w));
     assert_eq!(seen(&w, 8), None, "dark again");
 }

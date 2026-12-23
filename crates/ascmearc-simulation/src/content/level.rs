@@ -59,7 +59,7 @@ use super::table::Ref;
 use super::terrain::{StairsDir, TerrainDef, TerrainId};
 use super::trap::{Trap, TrapEffect};
 use super::unique::UNIQUE;
-use super::vault::{DangerRange, VaultFields};
+use super::vault::{DangerRange, Grow, VaultFields};
 use super::{Content, ContentError, Cutting, Rarity, Speaker, StatusId};
 use super::{
     CreatureDef, FactionDef, FaithDef, FaithId, LightPreset, ObjectDef, RoomEffectDef, ShopDef,
@@ -178,6 +178,9 @@ struct LevelFile {
     lands: Vec<super::Landscape>,
     steading: Option<super::SteadingPart>,
     ruin: Option<bool>,
+    doors: Option<usize>,
+    #[serde(default)]
+    grow: Grow,
     /// Its place in a burial chain (`burial.rs`); default none.
     burial: Option<super::burial::BurialSpec>,
     /// A floor above the ground (docs/dev/world.md): the level its `air` cells show, at the
@@ -792,6 +795,14 @@ pub(super) fn ground_noise_pct(key: Option<f32>) -> Result<u16, String> {
 }
 
 impl LevelTemplate {
+    /// The cell of its stairs `dir` to level `to`, a burial ground's way down with them.
+    pub(crate) fn way(&self, dir: StairsDir, to: &str) -> Option<Pos> {
+        let opened = self.burial.as_ref().and_then(super::Burial::opened);
+        (self.stairs.iter().chain(&opened))
+            .find(|s| s.dir == dir && s.to.as_deref() == Some(to))
+            .map(|s| s.pos)
+    }
+
     /// A level `id` of `kind` that is `terrain` and nothing else: no creatures, things, or start.
     pub(crate) fn bare(
         content: &Content,
@@ -877,7 +888,8 @@ pub(super) fn legend_char(file: &str, key: &str) -> Result<char, ContentError> {
 }
 
 /// Parses level or vault `id` (`kind`: `level`, `vault`; what its named places are keyed by,
-/// [`Place::key`]) from `file`, with the vault's own fields.
+/// [`Place::key`]) from `file`, with the vault's own fields; its strips ([`Grow`]) stand `times`
+/// over, `[across, down]`.
 pub(super) fn parse_level(
     file: &str,
     kind: &str,
@@ -885,6 +897,7 @@ pub(super) fn parse_level(
     text: &str,
     content: &Content,
     default_legend: &BTreeMap<char, LegendEntry>,
+    times: [usize; 2],
 ) -> Result<(LevelTemplate, VaultFields), ContentError> {
     let err = |msg: String| ContentError::new(file, msg);
     let parsed: LevelFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -910,6 +923,8 @@ pub(super) fn parse_level(
         steading: parsed.steading,
         ruin: parsed.ruin,
         turns: parsed.turns,
+        doors: parsed.doors,
+        grow: parsed.grow,
         danger: range,
     };
 
@@ -924,6 +939,14 @@ pub(super) fn parse_level(
         .is_some_and(|r| r.iter().all(|c| c.is_whitespace()))
     {
         rows.pop();
+    }
+    if parsed.grow != Grow::default() {
+        if !(parsed.pile.is_empty() && parsed.item.is_empty() && parsed.region.is_empty()) {
+            return Err(err(
+                "`grow`: a room that grows places everything by its legend".into(),
+            ));
+        }
+        rows = parsed.grow.drawn(rows, times).map_err(err)?;
     }
     let height = rows.len() as i32;
     let width = rows.iter().map(Vec::len).max().unwrap_or(0) as i32;

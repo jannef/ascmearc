@@ -320,9 +320,7 @@ fn hearing_something_new_trains_listen() {
 fn a_rest_with_no_sound_trains_listen_nothing() {
     let mut quiet = certain(yard()).world();
     set(&mut quiet, "listen", Some(5));
-    quiet.apply(&Action::Rest(crate::action::Rest::For(Duration::minutes(
-        5,
-    ))));
+    quiet.apply_halted(&Action::Rest, 1);
     assert_eq!(marks(&quiet, "listen"), Some(0));
 }
 
@@ -404,9 +402,9 @@ fn a_hidden_trap_going_off_trains_detect_traps() {
     assert_eq!(marks(&w, "detect_traps"), None);
 }
 
-/// A turn passing without a search (a wait is one): a rest of one turn.
-fn turn_of_rest() -> Action {
-    Action::Rest(crate::action::Rest::For(Duration::seconds(6)))
+/// A turn passes without a search (a wait is one): a rest of one turn.
+fn turn_of_rest(w: &mut World) {
+    w.rest_until(w.time() + Duration::seconds(6), &mut Vec::new());
 }
 
 /// The snares with the rat in view, the training stream's next even draw rigged to `wins`:
@@ -414,7 +412,7 @@ fn turn_of_rest() -> Action {
 fn sprung_under_the_rat(wins: bool) -> Option<u8> {
     let mut w = certain(snares()).world();
     set(&mut w, "detect_traps", Some(0));
-    w.apply(&turn_of_rest());
+    turn_of_rest(&mut w);
     rig_mark(&mut w, 50, wins);
     let rat = *(w.state.actors.keys())
         .find(|&&id| id != w.state.player)

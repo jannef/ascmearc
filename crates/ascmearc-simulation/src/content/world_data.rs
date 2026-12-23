@@ -5,6 +5,7 @@
 //! the level its location leads to. Every run of the campaign walks the surface
 //! (`world/levels/surface.rs`, `world/levels/walk_map.rs`; the design's O17b).
 
+use super::plan::{Placement, Places};
 use super::{
     Content, ContentError, ContentFiles, HiddenLocation, Landscape, LevelTemplate, StairsDir,
     StairsLink, TerrainId, campaign,
@@ -114,6 +115,8 @@ pub struct WorldDef {
     /// The towns' outskirts, by chunk: the placed level
     /// whose place the square is, and the outdoor vaults sited in it.
     outskirts: BTreeMap<Chunk, (String, Vec<String>)>,
+    /// Where each place lies, at every depth.
+    places: Places,
 }
 
 /// What a chunk of the surface holds.
@@ -136,6 +139,16 @@ impl WorldDef {
     /// The hand-made levels placed, each with its chunk, in chunk order.
     pub fn levels(&self) -> impl Iterator<Item = (Chunk, &str)> {
         self.levels.iter().map(|(c, l)| (*c, l.as_str()))
+    }
+
+    /// Where place `id`, a hand-made level or a branch's floor, lies in the world; `None` for one
+    /// outside it.
+    pub fn place(&self, id: &str) -> Option<&Placement> {
+        self.places.get(id)
+    }
+
+    pub(crate) fn places(&self) -> &Places {
+        &self.places
     }
 
     /// The town whose outskirts chunk `chunk` is, and the vaults sited in it, if it is one.
@@ -427,8 +440,10 @@ impl Content {
             }
             outskirts.insert(chunk, (spec.town.clone(), spec.vaults.clone()));
         }
+        let places = Places::lay(self, campaign, (width, height), (&levels, &locations));
         Ok(WorldDef {
             campaign: campaign.to_string(),
+            places: places.map_err(err)?,
             width,
             height,
             levels,

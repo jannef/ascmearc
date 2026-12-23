@@ -74,8 +74,8 @@ pub struct Rare {
     /// The free blows it is given: none until talents and class
     /// abilities give them. Read through `World::free_blows_of`.
     pub free_blows: FreeBlows,
-    /// The talents an old altar gave it for life (Chosen, a
-    /// talent; Forsaken, a flaw), each also held in `talents`: never a
+    /// The talents given it for life (an old altar's bargains, a flaw of a god's wrath, ...),
+    /// each also held in `talents`: never a
     /// level's pick, put back with a race's and a birth sign's gifts whenever those are
     /// (`world/character/stars.rs`), and marked as the altar's where talents are shown.
     pub boons: Vec<Taken>,

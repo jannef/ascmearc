@@ -4,6 +4,7 @@
 //! the chunks loaded, and a level keeps a [`crate::world::ChunkRecord`] per chunk.
 
 use crate::geom::Pos;
+use ascmearc_floors::Rect;
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
 
@@ -36,6 +37,12 @@ impl Chunk {
         Pos::new(self.x * CHUNK, self.y * CHUNK)
     }
 
+    /// The cells it covers.
+    pub(crate) fn cells(self) -> Rect {
+        let o = self.origin();
+        Rect::new(o.x, o.y, CHUNK, CHUNK)
+    }
+
     /// The chunk that holds `p`, and `p`'s index in that chunk's row-major cells.
     pub(crate) const fn split(p: Pos) -> (Self, usize) {
         let i = p.y.rem_euclid(CHUNK) * CHUNK + p.x.rem_euclid(CHUNK);
@@ -54,6 +61,13 @@ impl Chunk {
         let o = self.origin();
         Pos::new(o.x, i32::MIN)..Pos::new(o.x + CHUNK, i32::MIN)
     }
+}
+
+/// The chunks `cells` reach into, in order.
+pub(crate) fn chunks_of(cells: Rect) -> impl Iterator<Item = Chunk> {
+    let first = Chunk::of(Pos::new(cells.x, cells.y));
+    let last = Chunk::of(Pos::new(cells.x + cells.w - 1, cells.y + cells.h - 1));
+    (first.y..=last.y).flat_map(move |y| (first.x..=last.x).map(move |x| Chunk::new(x, y)))
 }
 
 #[cfg(test)]

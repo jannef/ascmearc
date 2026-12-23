@@ -139,7 +139,7 @@ fn half_a_day_later_the_fire_kindles_again() {
     let (mut w, _, kobolds, _) = blazing();
     w.state.actors.retain(|id, _| !kobolds.contains(id));
     w.perceive(&mut Vec::new());
-    run(&mut w, "rest:12h");
+    run(&mut w, "rest*12");
     let burnt = w.content().status_id("burnt_out").expect("burnt out");
     assert!(!w.state.player().effects.has(burnt), "{:?}", said(&w));
     assert_eq!(blaze_row(&w), Some(None));

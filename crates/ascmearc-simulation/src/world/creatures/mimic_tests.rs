@@ -200,10 +200,16 @@ fn searching_and_spot_find_it_out() {
         .world();
     below(&mut w, 2);
     // Resting: a wait would search.
-    run(&mut w, "rest:3m");
+    w.rest_until(
+        w.time() + crate::time::Duration::minutes(3),
+        &mut Vec::new(),
+    );
     assert!(disguised(&w), "untrained: never");
     trained(&mut w, "spot", Some(60));
-    run(&mut w, "rest:3m");
+    w.rest_until(
+        w.time() + crate::time::Duration::minutes(3),
+        &mut Vec::new(),
+    );
     assert!(!disguised(&w), "trained in Spot");
 }
 

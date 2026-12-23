@@ -66,7 +66,7 @@ fn minutes_and_seconds(seconds: u32) -> String {
 pub(super) fn paces(content: &Content) -> String {
     let mut out = String::from("| While | Mana comes back |\n|---|---|\n");
     let resting = u32::from(content.healing().mana_resting);
-    let _ = writeln!(out, "| Resting (`R`) | {} |", pace(resting));
+    let _ = writeln!(out, "| Resting | {} |", pace(resting));
     for def in content.status_defs() {
         let drains = match (def.mana_damage, def.tick) {
             (0, _) | (_, None) => String::new(),

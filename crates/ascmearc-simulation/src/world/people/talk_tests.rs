@@ -472,8 +472,8 @@ fn a_mutter_heard_faint_loses_its_words_clear_and_loud_keep_them() {
 fn mutters_never_stop_a_rest_nor_draw_on_the_gameplay_stream() {
     let mut w = world("hall");
     let rng = crate::test_support::draws(&w);
-    w.apply(&Action::Rest(Rest::For(Duration::minutes(10))));
-    assert_eq!(last_message(&w), "You rest for 10 minutes.");
+    w.apply(&Action::Rest);
+    assert_eq!(last_message(&w), "You rest for 1 hour.");
     assert!(texts(&w).iter().any(|t| t.starts_with("The crone hums")));
     assert_eq!(crate::test_support::draws(&w), rng);
     // Off its routine (on its way back to a post), it keeps quiet.
@@ -488,11 +488,11 @@ fn mutters_never_stop_a_rest_nor_draw_on_the_gameplay_stream() {
 #[test]
 fn someone_who_talks_coming_into_view_does_not_stop_a_rest() {
     let mut w = world("cloister");
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     assert_eq!(last_message(&w), "You rest for 1 hour.");
     // Nor does a goat on the same round: it is no hostile.
     let mut w = world("pen");
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     assert_eq!(last_message(&w), "You rest for 1 hour.");
 }
 
