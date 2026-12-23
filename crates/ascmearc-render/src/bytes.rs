@@ -399,27 +399,21 @@ pub(super) fn tint(t: &Tint) -> Packed {
         .end(16)
 }
 
-/// `BloomParams` in `bloom.wgsl`: `gain` is the tight halo's and the wide one's; `rates` the
-/// exposure's step (`exposure::rates`). No warp: only the screen pass reads one ([`composite`]).
-pub(super) fn bloom(
-    texel: [f32; 2],
-    step: [f32; 2],
-    sigma: f32,
-    reach: u32,
-    gain: [f32; 2],
-    rates: [f32; 2],
-) -> Packed {
-    composite(texel, step, sigma, reach, gain, rates, None)
+/// `BloomParams` in `bloom.wgsl`: `rates` is the exposure's step (`exposure::rates`). The rest is
+/// the screen pass's ([`composite`]).
+pub(super) fn bloom(texel: [f32; 2], step: [f32; 2], blur: (f32, u32), rates: [f32; 2]) -> Packed {
+    composite(texel, step, blur, [0.0; 2], rates, 0.0, None)
 }
 
-/// `BloomParams` with the screen pass's warp (`None`: an empty clip, so nothing moves).
+/// `BloomParams` with the screen pass's own: `gain` is the tight halo's and the wide one's, and
+/// `warp` moves nothing where it is `None` (an empty clip).
 pub(super) fn composite(
     texel: [f32; 2],
     step: [f32; 2],
-    sigma: f32,
-    reach: u32,
+    (sigma, reach): (f32, u32),
     gain: [f32; 2],
     rates: [f32; 2],
+    least_exposure: f32,
     warp: Option<&Warp>,
 ) -> Packed {
     let none = Warp::default();
@@ -448,6 +442,7 @@ pub(super) fn composite(
         .vec2("rates", rates)
         .vec2("clip_min", w.clip.min)
         .vec2("clip_max", w.clip.max)
+        .f32("least_exposure", least_exposure)
         .vec4("sway", [s.amplitude[0], s.amplitude[1], s.phase, wave])
         .field(
             "rings",

@@ -17,13 +17,12 @@
 //! `under` ([`particles`]), the free glyphs' first part, the particles of the layer `over`, the
 //! rest of the free glyphs, the glow's glints (the same instances again), the tint when
 //! there is one, the UI console. All in one pass, each over the last with straight alpha, into the
-//! output. With bloom the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s screen
-//! pass dims it a little about a bright flash ([`exposure`]) and adds the halos, into the screen
-//! (`screen.rs`), read where the warp moves it, the halos only over the map's cells in sight (the
-//! LOS mask, `sight.wgsl`, which also keeps a glyph's glow, the heat haze, and the glow's halos off
-//! the cells out of sight); with a warp and no bloom the same screen pass without halos or exposure
-//! (`warp.rs`); with frosts alone the pass goes into the screen itself. The frosts (`frost.rs`) are
-//! drawn over the screen, the UI over them, untouched, and the whole goes to the output. No
+//! output. With bloom or a warp the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s
+//! screen pass draws it into the output, read where the warp moves it, dimmed a little about a bright
+//! flash ([`exposure`]), with the halos added only over the map's cells in sight (the LOS mask,
+//! `sight.wgsl`, which also keeps a glyph's glow, the heat haze, and the glow's halos off the cells
+//! out of sight). What reads the picture back, the frosts (`frost.rs`) and a kept picture, has it
+//! put together in the screen first (`screen.rs`). The UI is drawn last, untouched. No
 //! tonemapping and no depth. The scene's pass has the samples a pixel the frame's [`Multisampling`]
 //! asks, the most the adapter offers that is no more ([`Renderer::info`]); its target and pipelines
 //! are made anew when that changes (`pipelines.rs`, `Pipelines::resample`).
@@ -76,7 +75,6 @@ mod store;
 pub mod test_gpu;
 #[cfg(test)]
 pub(crate) mod tests;
-mod warp;
 #[cfg(test)]
 mod warp_tests;
 
@@ -97,7 +95,6 @@ use pipelines::{Layer, Pipelines};
 use screen::Screen;
 use solid::SolidField;
 use store::{Growing, Rows, Texels, Uniform};
-use warp::Warped;
 use wgpu::{BindGroup, TextureFormat};
 
 /// A console: its parameters, its cells' facts, and its shiny cells. Its light is the map's
@@ -206,18 +203,16 @@ pub struct Renderer {
     /// The visual time of the last frame drawn, for the exposure's step: `None` before
     /// the first, after a frame drawn without bloom, and when bloom's targets were made anew.
     drawn: Option<f32>,
-    /// Bloom's targets, made when a frame first wants them and again when the size changes.
+    /// Bloom's targets, made when a frame first has bloom or a warp and again when the size
+    /// changes.
     bloom: Option<Bloom>,
-    /// The screen, made when a frame first has bloom or a frost and again when the size
+    /// The screen, made when a frame first has a frost or is kept and again when the size
     /// changes; the frosts' targets, made when a frame first has a frost and again with it.
     screen: Option<Screen>,
     frosts: Option<Frosts>,
     /// The next frame drawn keeps its picture ([`Frame::keep`]), and the one kept.
     keep: bool,
     kept: Option<Kept>,
-    /// The warp's scene and screen pass without bloom, made when a frame first has a warp and
-    /// no bloom, and again when the size changes.
-    warped: Option<Warped>,
     /// The output's format, and what the scene's pass draws into when it has more than one
     /// sample a pixel.
     output: TextureFormat,
@@ -475,7 +470,6 @@ impl Renderer {
             frosts: None,
             keep: false,
             kept: None,
-            warped: None,
             output,
             samples: None,
             all: false,
@@ -768,7 +762,10 @@ impl Renderer {
             self.groups = Some(self.bind());
         }
         let bloom = self.post.bloom;
-        if bloom && self.bloom.as_ref().is_none_or(|b| b.size() != size) {
+        let warp = self.post.warp.as_ref();
+        // The scene in a texture of its own, and the screen pass from it.
+        let composited = bloom || warp.is_some();
+        if composited && self.bloom.as_ref().is_none_or(|b| b.size() != size) {
             self.bloom = Some(Bloom::new(&self.gpu, &self.pipelines, &self.sampler, size));
             // Its exposure is new: no step from an old one, its target at once.
             self.drawn = None;
@@ -780,28 +777,13 @@ impl Renderer {
         // once, not a step from a dip a flash left before bloom was turned off.
         self.drawn = bloom.then_some(self.time);
         let rates = exposure::rates(dt);
-        let warp = self.post.warp.as_ref();
-        if let Some(bloom) = self.bloom.as_mut().filter(|_| bloom) {
-            bloom.write(&self.gpu, self.cell_height, rates, warp);
+        if let Some(made) = self.bloom.as_mut().filter(|_| composited) {
+            made.write(&self.gpu, bloom, self.cell_height, rates, warp);
         }
-        let bloom = self.bloom.as_ref().filter(|_| bloom);
+        let composited = self.bloom.as_ref().filter(|_| composited);
         let frosted = !self.post.frosts.is_empty();
-        // A warp without bloom: a screen pass of its own.
-        if bloom.is_none()
-            && let Some(warp) = warp
-        {
-            let warped = match &mut self.warped {
-                Some(warped) if warped.size() == size => warped,
-                warped => {
-                    let (gpu, pipelines) = (&self.gpu, &self.pipelines);
-                    warped.insert(Warped::new(gpu, pipelines, &self.sampler, size))
-                }
-            };
-            warped.write(&self.gpu, warp);
-        }
-        let warped = self.warped.as_ref().filter(|_| bloom.is_none()).zip(warp);
-        let screened = bloom.is_some() || frosted || warped.is_some() || self.keep;
-        if screened && self.screen.as_ref().is_none_or(|s| s.size() != size) {
+        let read_back = frosted || self.keep;
+        if read_back && self.screen.as_ref().is_none_or(|s| s.size() != size) {
             let screen = Screen::new(&self.gpu, &self.pipelines, &self.sampler, size);
             self.screen = Some(screen);
             self.frosts = None;
@@ -812,9 +794,10 @@ impl Renderer {
         {
             self.frosts = Some(Frosts::new(&self.gpu, screen));
         }
-        // Glow off with no frost and no warp: no screen, everything straight into the output.
-        let screen = self.screen.as_ref().filter(|_| screened);
-        let format = if screen.is_some() {
+        let screen = self.screen.as_ref().filter(|_| read_back);
+        // Glow off, no warp, and nothing read back: everything straight into the output.
+        let hdr = composited.is_some() || screen.is_some();
+        let format = if hdr {
             pipelines::HDR_FORMAT
         } else {
             self.output
@@ -841,12 +824,10 @@ impl Renderer {
         let shadows = &groups.sky_shadows;
         (self.sky_shadows).run(gpu, pipelines, &mut encoder, frame, shadows, relit);
         {
-            let hdr = screen.is_some();
-            let scene = match (bloom, warped, screen) {
-                (Some(bloom), _, _) => &bloom.scene,
-                (None, Some((warped, _)), _) => &warped.scene,
-                (None, None, Some(screen)) => &screen.view,
-                (None, None, None) => target,
+            let scene = match (composited, screen) {
+                (Some(bloom), _) => &bloom.scene,
+                (None, Some(screen)) => &screen.view,
+                (None, None) => target,
             };
             let scene = Multisampled::attachment(samples, scene, if hdr { CLEAR } else { BLACK });
             let mut pass = begin(&mut encoder, "scene", scene, frame);
@@ -903,12 +884,19 @@ impl Renderer {
                 cover(&mut pass, ui, &groups.ui);
             }
         }
+        if let Some(made) = composited.filter(|_| bloom) {
+            made.run(pipelines, &mut encoder, frame);
+        }
         if let Some(screen) = screen {
-            let (pipelines, frame) = (&self.pipelines, &self.frame_group);
-            if let Some(bloom) = bloom {
-                bloom.run(pipelines, &mut encoder, frame, &screen.view, &groups.sight);
-            } else if let Some((warped, _)) = warped {
-                warped.run(pipelines, &mut encoder, frame, &screen.view, &groups.sight);
+            if let Some(bloom) = composited {
+                let target = attachment(&screen.view, BLACK);
+                let mut pass = begin(&mut encoder, "bloom to screen", target, frame);
+                pass.set_bind_group(2, &groups.sight, &[]);
+                cover(
+                    &mut pass,
+                    &pipelines.composite_screen,
+                    &bloom.composite.group,
+                );
             }
             if std::mem::take(&mut self.keep) {
                 let kept = Kept::new(&self.gpu, size);
@@ -925,22 +913,26 @@ impl Renderer {
             if let Some(frosts) = self.frosts.as_mut().filter(|_| frosted) {
                 frosts.run(
                     &self.gpu,
-                    &self.pipelines,
+                    pipelines,
                     &self.sampler,
                     &mut encoder,
-                    &self.frame_group,
+                    frame,
                     &self.post.frosts,
                     self.cell_height,
                 );
             }
-            // The UI over the screen pass's result and the frosts: the exposure dims none of
-            // it, no halo is drawn from it, and no frost blurs it.
-            {
-                let screen = attachment(&screen.view, KEPT);
-                let mut pass = begin(&mut encoder, "ui", screen, frame);
-                cover(&mut pass, &self.pipelines.ui, &groups.ui);
+        }
+        if hdr {
+            // The UI over it all, and out of it: the exposure dims none of it, no halo is drawn
+            // from it, and no frost blurs it.
+            let mut pass = begin(&mut encoder, "output", attachment(target, BLACK), frame);
+            if let Some(screen) = screen {
+                cover(&mut pass, &pipelines.present, &screen.present.group);
+            } else if let Some(bloom) = composited {
+                pass.set_bind_group(2, &groups.sight, &[]);
+                cover(&mut pass, &pipelines.composite, &bloom.composite.group);
             }
-            screen.present(&self.pipelines, &mut encoder, &self.frame_group, target);
+            cover(&mut pass, &pipelines.ui, &groups.ui);
         }
         self.gpu.queue.submit([encoder.finish()]);
     }
