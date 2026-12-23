@@ -132,7 +132,7 @@ wake_close_by = "You wake to the sound of {party:bare} close by your camp."
 wake_near_camp = "You wake to find {party:bare} near your camp."
 wake_upon_you = "You wake with {party:bare} upon you!"
 # `what`: the terrain in the way.
-way_blocked = "{what:The} blocks your way."
+way_blocked = "{what:The} block{what:s} your way."
 # `place`: the overworld location a way down leads into, by its name.
 way_into_here = "The way into {place:the} is here."
 # A dungeon floor's stairs up that lead out of the dungeon; `to`, where to, by its name.

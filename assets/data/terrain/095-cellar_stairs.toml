@@ -4,6 +4,7 @@
 [[terrain]]
 id = "cellar_stairs"
 name = "cellar stairs"
+noun = "plural"
 description = "A trapdoor stands open on wooden steps going down into the dark."
 glyph = ">"
 shadow = "box"

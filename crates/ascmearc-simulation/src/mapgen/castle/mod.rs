@@ -19,8 +19,9 @@
 //!    great space; the hall and the ward one or two between them; a few doors from the wall
 //!    passage into the rooms behind it; every vault entrance cut through to the room beyond. A
 //!    room nothing joins then gets a door to a joined neighbour (none: the attempt fails).
-//! 5. **The stairs** on the site's cells: the `<` in the gatehouse on the first floor, else in
-//!    the tower of the floor above's `>`; the `>` in this floor's tower of the walk.
+//! 5. **The stairs** it is given (`stairs.rs`), on the site's cells: the `<` in the gatehouse on
+//!    the first floor, else in the tower of the floor above's `>`; the `>` in this floor's tower
+//!    of the walk.
 //! 6. **Roles by depth** (`roles.rs`): doors from the way in over the room graph (`graph.rs`),
 //!    the ranges' rooms taking the roles of `[[castle.roles]]` in their depth bands, each dressed
 //!    as its room effect where one fits, else with its furniture.
@@ -43,8 +44,9 @@ pub(super) mod site;
 
 use super::graph::{self, Link, Opening, Plan, Role};
 use super::place;
-use super::{CARDINALS, Canvas, Needs, Palette, ruin, special, vault};
-use crate::content::{CastleParams, CastleSpec, StairsDir, TerrainId};
+use super::stairs::Given;
+use super::{CARDINALS, Canvas, Needs, Palette, ruin, special, vault, voronoi};
+use crate::content::{CastleParams, CastleSpec, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
@@ -202,7 +204,7 @@ fn door(pal: Palette, rng: &mut Rng, s: &CastleSpec) -> TerrainId {
 pub(super) fn build(
     canvas: &mut Canvas,
     rng: &mut Rng,
-    (needs, site, depth): (Needs, &CastleSite, u32),
+    (needs, given, site, depth): (Needs, &Given, &CastleSite, u32),
     p: &CastleParams,
 ) -> Option<()> {
     let s = &p.spec;
@@ -215,18 +217,15 @@ pub(super) fn build(
     let mut floor = lay_out(canvas, rng, site, s, held)?;
     floor.vault_doors = vault_doors;
     doors::join(canvas, rng, &mut floor, s)?;
-    let (up, down) = site.stairs(depth);
-    for at in [Some(up), needs.down.then_some(down)].into_iter().flatten() {
-        if canvas.get(at) != canvas.pal.floor || canvas.is_stamped(at) {
-            return None;
-        }
+    let stairs = [given.up.first(), given.down.first().filter(|_| needs.down)];
+    let laid = |at: &Pos| canvas.get(*at) == canvas.pal.floor && !canvas.is_stamped(*at);
+    if !stairs.into_iter().flatten().all(laid) {
+        return None;
     }
-    canvas.place_stairs(up, StairsDir::Up);
-    if needs.down {
-        canvas.place_stairs(down, StairsDir::Down);
-    }
+    voronoi::place_stairs(canvas, needs, given);
+    let up = given.up[0];
     let up_room = floor.room_at(up)?;
-    let down_room = needs.down.then(|| floor.room_at(down)).flatten();
+    let down_room = stairs[1].and_then(|at| floor.room_at(*at));
     let depths = plan(canvas, &floor, None).depths(up_room);
     for (room, depth) in floor.rooms.iter_mut().zip(&depths) {
         room.depth = *depth;

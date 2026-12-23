@@ -2,6 +2,7 @@
 [[terrain]]
 id = "sacks"
 name = "sacks"
+noun = "plural"
 description = "Sacks of grain stacked against the wall, dusty with chaff, one of them gnawed at the corner."
 walkable = false
 height = 1

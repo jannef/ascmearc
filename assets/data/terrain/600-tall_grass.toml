@@ -5,6 +5,7 @@ id = "tall_grass"
 form = "ground"
 plants = true
 name = "tall grass"
+noun = "mass"
 glyph = '"'
 snow_hides = 15
 fg = "#a4c462"

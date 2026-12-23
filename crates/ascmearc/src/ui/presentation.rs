@@ -388,7 +388,8 @@ impl MapPresentation {
         let light_fx = effects.glow && light_mode != LightMode::Flat;
 
         let motion = &mut self.motion;
-        motion::track(game, looks, console, &beat, effects, motion, layout_changed);
+        let at = (layout_changed, super::cursor(**mode));
+        motion::track(game, looks, console, &beat, effects, motion, at);
         held::track(
             game,
             looks,

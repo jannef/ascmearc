@@ -2,6 +2,7 @@
 id = "hills"
 form = "ground"
 name = "hills"
+noun = "plural"
 glyph = "^"
 fg = "#bc9a62"
 bg = "#17110a"

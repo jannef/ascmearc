@@ -4,6 +4,7 @@
 id = "lava"
 form = "liquid"
 name = "lava"
+noun = "mass"
 glyph = "≈"
 fg = "#ff7020"
 bg = "#3a0c04"

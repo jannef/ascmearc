@@ -104,6 +104,9 @@ vulnerable to bludgeoning." (see [Skills](skills.md#skill-knowledge)).
 Dots on the map show the way you know to the cell under the cursor, and `Enter`
 [walks there](turns.md#going-to-a-place). Without dots, you know no way there.
 
+The map scrolls when the cursor goes off the screen, here and in the go menu and aiming, and comes
+back to you when you leave.
+
 Looking takes no time. Press `l` or `Esc` to leave.
 
 ## Aiming

@@ -3,13 +3,14 @@
 
 use super::*;
 use crate::content::Generator;
+use crate::mapgen::stairs::of_floor;
 use crate::mapgen::{Palette, spaced_vaults};
 use crate::test_support::CONTENT;
 
 /// The rooms of Fennmynster's floor `depth` from `seed`'s first stream: as laid out (after the
 /// random vault, if one came), and as kept by the doors (`None` where the layout fails: the
 /// floor is made from the next stream).
-fn planned(seed: u64, depth: u32) -> Option<(Vec<Room>, Vec<Room>)> {
+fn planned(seed: u64, depth: u32, stairs: Vec<Pos>) -> Option<(Vec<Room>, Vec<Room>)> {
     let def = CONTENT.dungeon("fennmynster").expect("Fennmynster");
     let floor = def.plan(depth).expect("a floor");
     let Generator::Minster(p) = &floor.generator else {
@@ -30,7 +31,7 @@ fn planned(seed: u64, depth: u32) -> Option<(Vec<Room>, Vec<Room>)> {
         seals: floor.seals,
     };
     let mut rng = crate::rng::Rng::map(seed, &id, 0);
-    let mut plan = lay_out(&mut canvas, &mut rng, needs, p)?;
+    let mut plan = lay_out(&mut canvas, &mut rng, (needs, stairs), p)?;
     if rng.chance(p.vault_chance) {
         place_random(&mut canvas, &mut rng, &mut plan);
     }
@@ -45,7 +46,9 @@ fn planned(seed: u64, depth: u32) -> Option<(Vec<Room>, Vec<Room>)> {
 fn no_room_is_left_out_as_rock() {
     for seed in 1..=12 {
         for depth in 1..=8 {
-            let Some((laid, kept)) = planned(seed, depth) else {
+            let given = of_floor(&CONTENT, seed, &format!("fennmynster:{depth}")).expect("given");
+            let stairs = [given.up, given.down].concat();
+            let Some((laid, kept)) = planned(seed, depth, stairs) else {
                 continue;
             };
             let lost: Vec<String> = (laid.iter())
@@ -55,4 +58,24 @@ fn no_room_is_left_out_as_rock() {
             assert!(lost.is_empty(), "seed {seed} depth {depth}: {lost:?}");
         }
     }
+}
+
+/// A stair on any cell [`takes`] answers for has floor all round it, in a room that is kept.
+#[test]
+fn a_room_lies_on_every_stair_the_floor_takes() {
+    let floor = (CONTENT.dungeon("fennmynster").and_then(|d| d.plan(8))).expect("the bottom");
+    let Generator::Minster(p) = &floor.generator else {
+        panic!("a minster floor");
+    };
+    let size = (floor.width, floor.height);
+    let cells = voronoi::stair_cells(size).filter(|s| takes(size, &[*s], p));
+    let mut seed = 0;
+    for stair in cells {
+        seed += 1;
+        let (_, kept) = planned(seed, 8, vec![stair]).expect("laid out");
+        let (min, max) = hall(stair);
+        let round = |r: &Room| r.contains(min) && r.contains(max);
+        assert!(kept.iter().any(round), "seed {seed}: {stair}");
+    }
+    assert!(seed > 0);
 }
