@@ -272,9 +272,9 @@ impl World {
         self.player_did(Deed::AttackedShopkeeper);
     }
 
-    /// Shop `i` on the current level is robbed or its keeper attacked: they are outraged, and say
-    /// so after what the player did.
-    pub(super) fn robbed(&mut self, i: usize) {
+    /// The keeper of shop `i` on the current level is attacked: they are outraged, and say so after
+    /// what the player did.
+    fn robbed(&mut self, i: usize) {
         let keeper = Phrase::literal(&self.state.current().shops[i].name);
         self.outrage(i);
         self.action

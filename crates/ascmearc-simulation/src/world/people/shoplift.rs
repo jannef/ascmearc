@@ -190,18 +190,18 @@ impl World {
     /// The keeper of shop `i` caught the player stealing, and says `line` (`who`) after what the
     /// player did (the module docs).
     pub(in crate::world) fn caught_in_shop(&mut self, i: usize, line: MessageId) {
-        let keeper = Phrase::literal(&self.state.current().shops[i].name);
-        self.action.news.push(Msg::new(line).role("who", keeper));
         self.stat_deed(StatDeed::Caught);
-        self.turn_shop(i);
+        self.turn_shop(i, line);
     }
 
-    /// Shop `i` turns on the player with all of its side (the module docs).
-    pub(super) fn turn_shop(&mut self, i: usize) {
+    /// Shop `i` turns on the player with all of its side (the module docs), and its keeper says
+    /// `line` (`who`) after what the player did.
+    pub(super) fn turn_shop(&mut self, i: usize, line: MessageId) {
         let content = self.content.clone();
         let level = self.state.current();
         let shop = &level.shops[i];
         let keeper = shop.keeper;
+        let said = Msg::new(line).role("who", Phrase::literal(&shop.name));
         let town = content.town_at(&level.record_at(shop.min).id);
         let side = self
             .state
@@ -209,6 +209,7 @@ impl World {
             .get(&keeper)
             .and_then(|k| k.faction(&content));
         self.outrage(i);
+        self.action.news.push(said);
         if let Some(town) = town {
             if let Some(said) = self.outrage_town(town) {
                 self.action.news.push(said);
@@ -224,7 +225,7 @@ impl World {
             .map(|a| a.id)
             .collect();
         for id in others {
-            if !self.sight_reaches(id, player) {
+            if self.unaware(id, player) {
                 continue;
             }
             if let Some(theirs) = self.shop_of(id) {

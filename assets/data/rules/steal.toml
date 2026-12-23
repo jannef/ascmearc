@@ -10,10 +10,9 @@
 # - It works: you take one stack of what it carries and neither wears nor wields, picked at random
 #   (all of the stack: a whole purse), and it notices nothing. With nothing like that on it, you
 #   come away empty-handed, unnoticed all the same.
-# - You are caught: it turns on you, joining the faction below. A shopkeeper is outraged as an
-#   attacked one is (shops.toml `outraged`): its shop trades no more.
+# - You are caught: it turns on you, joining the faction below.
 #
-# - A shopkeeper is watched for otherwise, and so are their goods: `[shop]` below.
+# In a shop that trades, `[shop]` below takes the contest's place.
 #
 # Try as often as you like: a creature that caught you stays angry, and that is the price.
 

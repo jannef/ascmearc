@@ -6,7 +6,7 @@ use crate::geom::{Dir, Pos};
 use crate::object::Stack;
 use crate::skills::Effect;
 use crate::test_support::{
-    Scene, act, builtin, carried, last_text, refuses, replays_and_saves, rig_check, rig_each,
+    Scene, act, builtin, carried, last_text, lull, refuses, replays_and_saves, rig_check, rig_each,
     scene, stand_at, times_said, times_said_part, trained,
 };
 use crate::world::classes::war_cry_tests::foe_at;
@@ -266,20 +266,29 @@ fn what_another_keeper_buys_is_stolen_no_more() {
 
 #[test]
 fn in_a_dungeon_those_of_their_side_who_see_it_turn_too() {
-    let mut w = store();
-    let merchant = foe_at(&mut w, "shopkeeper", Pos::new(6, 3), 10);
-    let gardener = foe_at(&mut w, "gardener", Pos::new(7, 3), 10);
-    let keeper = w.state.current().shops[0].keeper;
-    w.perceive(&mut Vec::new());
-    rig(&mut w, Theft::Display, true);
-    act(&mut w, "steal:N");
-    let me = w.player_id();
-    for (id, stance) in [
-        (keeper, Stance::Hostile),
-        (merchant, Stance::Hostile),
-        (gardener, Stance::Neutral),
-    ] {
-        assert_eq!(w.stance(me, id), stance);
+    // Caught at a theft, or a glass case broken.
+    for action in ["steal:N", "kick:S"] {
+        let mut w = store();
+        let merchant = foe_at(&mut w, "shopkeeper", Pos::new(6, 3), 10);
+        let gardener = foe_at(&mut w, "gardener", Pos::new(7, 3), 10);
+        let sleeper = foe_at(&mut w, "shopkeeper", Pos::new(8, 3), 10);
+        lull(&mut w, sleeper);
+        let keeper = w.state.current().shops[0].keeper;
+        w.perceive(&mut Vec::new());
+        rig(&mut w, Theft::Display, true);
+        act(&mut w, action);
+        let me = w.player_id();
+        for (id, stance) in [
+            (keeper, Stance::Hostile),
+            (merchant, Stance::Hostile),
+            (gardener, Stance::Neutral),
+        ] {
+            assert_eq!(w.stance(me, id), stance, "{action}");
+        }
+        // The kick's noise may wake them first.
+        if action == "steal:N" {
+            assert_eq!(w.stance(me, sleeper), Stance::Neutral);
+        }
     }
 }
 

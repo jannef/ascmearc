@@ -19,6 +19,7 @@ use super::shop::Shop;
 use crate::action::Positions;
 use crate::content::{Content, Shelf};
 use crate::geom::Pos;
+use crate::msg;
 use crate::object::{Stack, add_to_pile};
 use crate::world::{Deed, LevelState, World};
 use std::cmp::Reverse;
@@ -179,8 +180,7 @@ impl World {
         }
         let shops = &self.state.current().shops;
         if let Some(i) = shops.iter().position(|s| s.is_open() && s.contains(p)) {
-            self.robbed(i);
-            self.turn_shop(i);
+            self.turn_shop(i, msg::people::PAY_FOR_THAT);
             self.player_did(Deed::Theft);
         }
     }
