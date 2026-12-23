@@ -113,8 +113,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         let [piece] = &pieces[..] else {
             return Err(format!("{USAGE}: --against takes one piece"));
         };
-        let (differ, summary) = crate::music_compare::compare(&read(piece)?, &read(&reading)?)
-            .map_err(|e| format!("{}: {e}", reading.display()))?;
+        let (differ, summary) = crate::music_compare::compare(&read(piece)?, &read(&reading)?)?;
         for line in &differ {
             println!("{line}");
         }

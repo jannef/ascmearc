@@ -1,7 +1,9 @@
 //! `cargo xtask music PIECE.abc --against READING`: a transcription proofread against a second
 //! reading of the print, typed from the scan and not from the `.abc`. Every bar the reading
 //! holds is compared with the score's notes as the `.mid` export is made from them, but at
-//! their written lengths: pitch, place, length, and ties. What the reading leaves out is counted.
+//! their written lengths: pitch, place, length, and ties. The bars the reading leaves
+//! out are counted; grace notes and marks (dynamics, ornaments, slurs) are not compared: proofread
+//! those by eye.
 //!
 //! The reading is plain text, `%` starting a remark:
 //!
@@ -33,10 +35,11 @@ type Place<'a> = (&'a str, u32);
 
 /// The score `abc` against the reading `text`: a line for each place they differ, and the summary.
 pub fn compare(abc: &str, text: &str) -> Result<(Vec<String>, String), String> {
-    let parsed = ascmearc_score::abc::parse(abc).map_err(|e| e.to_string())?;
-    let score = expand(abc, &parsed.file, None, &Limits::DEFAULT).map_err(|e| e.to_string())?;
+    let parsed = ascmearc_score::abc::parse(abc).map_err(|e| format!("the score: {e}"))?;
+    let score =
+        expand(abc, &parsed.file, None, &Limits::DEFAULT).map_err(|e| format!("the score: {e}"))?;
     let bars = bars(&score);
-    let reading = read(text, &score, &bars)?;
+    let reading = read(text, &score, &bars).map_err(|e| format!("the reading: {e}"))?;
     let mut differ = Vec::new();
     for (&(voice, bar), read) in &reading {
         let (from, to) = bars[&bar];
@@ -247,7 +250,10 @@ mod tests {
                 ),
                 Err(e) => assert_eq!(
                     (place, e.as_str()),
-                    ("", "line 7: a tie inside the bar reaches no note")
+                    (
+                        "",
+                        "the reading: line 7: a tie inside the bar reaches no note"
+                    )
                 ),
             }
         }
@@ -268,7 +274,11 @@ mod tests {
             ("F3-:4", "F3:4", "line 7: \"-F3:2\" is tied to nothing"),
         ] {
             let text = READING.replacen(from, to, 1);
-            assert_eq!(compare(ABC, &text).unwrap_err(), message);
+            let refused = compare(ABC, &text).unwrap_err();
+            assert_eq!(refused, format!("the reading: {message}"));
         }
+        let keyless = ABC.replacen("K:F\n", "", 1);
+        let refused = compare(&keyless, READING).unwrap_err();
+        assert!(refused.starts_with("the score: "), "{refused}");
     }
 }
