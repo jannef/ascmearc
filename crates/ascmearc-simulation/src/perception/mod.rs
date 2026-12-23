@@ -34,8 +34,8 @@
 //! [`LightBlind`](crate::content::LightBlind): drow) whose own cell is lit at least to its
 //! `glare` is dazzled: they see nothing farther than its `sight`.
 //!
-//! A **blind** player (Blind prophet, `SensesEffect::Blind`) sees nothing, light least of
-//! all: they feel the cells beside them, and every living creature within the talent's reach shows, through
+//! A **blind** player (Blind prophet, `SensesEffect::Blind`) sees nothing, no light either: they
+//! feel the cells beside them, and every living creature within the talent's reach shows, through
 //! any wall. What is not alive shows only as it touches them.
 //!
 //! **The unseen** (`world/creatures/unseen.rs`): a shadowy creature on a cell dim to the player's eyes

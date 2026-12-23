@@ -605,6 +605,7 @@ fn a_blind_prophet_senses_the_living_through_walls_and_nothing_else() {
     for p in felt.filter(|&p| p != w.state.actors[&kobold].pos) {
         assert_eq!(w.perception.in_sight(p), p.chebyshev(here) <= 1, "{p:?}");
     }
+    assert!(w.perception().light_sources().is_empty());
     assert!(
         !w.perception.dazzled(),
         "a drow's eyes no longer mind the light"
@@ -618,6 +619,8 @@ fn the_undead_show_to_a_blind_prophet_only_as_they_touch_them() {
     let skeleton = creature_at(&mut w, "skeleton", beside, Vec::new());
     w.perceive(&mut Vec::new());
     assert!(!w.perception.shows(skeleton), "beside them, and not there");
+    let casters = w.perception().unseen_casters();
+    assert!(casters.is_empty(), "nor its shadow");
     w.glimpse(skeleton, w.state.player, false);
     w.perceive(&mut Vec::new());
     assert!(!w.perception.shows(skeleton), "a miss tells nothing");
