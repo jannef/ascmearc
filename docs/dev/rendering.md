@@ -114,9 +114,10 @@ which is the path reduced effects take, to the byte.
   tilted toward its brighter side, the whole glyph at once. A side leaves out the sun's light a
   shadow takes: that comes from the sky, never from the next cell, so a thing in shadow beside a
   sunlit cell is lit alike on both sides.
-- **Sun and moon shadows**: whole cells from the game; the GPU draws the penumbra from the
-  disc, widened by the inverse of the direct light the clouds let through, and the depth from
-  the body's height. A thing with a shape (`shadow = "glyph"`, the
+- **Sun and moon shadows**: the game says which cells are shaded; the GPU says by what casts
+  whether whole or by a glyph's shape, and whole, its tip hard, where the player knows no cause.
+  It draws the penumbra from the disc, widened by the inverse of the direct light the clouds let
+  through, and the depth from the body's height. A thing with a shape (`shadow = "glyph"`, the
   default for a feature) casts its glyph's shadow, not its cell's. Plants' shadows
   (`"canopy"`) join their neighbours' into one, a forest's skyline, and a fence's, a wall's, or
   a gate's (`"run"`) the run's beside it into one band, never a plant's (the owner,

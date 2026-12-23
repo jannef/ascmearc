@@ -39,7 +39,8 @@ struct ComposeParams {
     // The noise below which there is no cloud, and how far above it a patch is at its depth.
     cloud_edge: vec4<f32>,
     // The sky's shadow line: the cells a step along it (away from the sun or the moon), the
-    // steps of the shadow a caster a cell tall casts, and the sun's or the moon's height above the horizon (degrees).
+    // steps of the shadow a caster a cell tall casts, and the sun's or the moon's height above
+    // the horizon (degrees).
     sky_shadow: vec4<f32>,
     // The sun's or the moon's apparent diameter, in degrees, over the share of its direct light
     // the clouds let through: the penumbra's source, wider the more of the light the sky gives.
