@@ -476,8 +476,7 @@ impl World {
     /// nothing changes) outside a shop, owing nothing, or without enough gold.
     pub(super) fn pay(&mut self) -> Spent {
         let Some(i) = self.shop_here() else {
-            self.say(msg::people::NOBODY_TO_PAY);
-            return Spent::Nothing;
+            return self.refuse(msg::people::NOBODY_TO_PAY);
         };
         let content = self.content.clone();
         let shops = content.shops();
@@ -485,8 +484,7 @@ impl World {
         let owed = shop.owed(shops, &content, self.player_favour());
         let keeper = Phrase::literal(&shop.name);
         if owed == 0 {
-            self.say(Msg::new(msg::people::OWE_NOTHING).role("who", keeper));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::people::OWE_NOTHING).role("who", keeper));
         }
         let gold = count_of(&self.state.player().inventory, shops.currency);
         if gold < owed {
@@ -494,8 +492,7 @@ impl World {
                 0 => Msg::new(msg::people::OWE_BUT_NONE),
                 n => Msg::new(msg::people::OWE_BUT_ONLY).role("gold", i64::from(n)),
             };
-            self.say(short.role("who", keeper).role("owed", i64::from(owed)));
-            return Spent::Nothing;
+            return self.refuse(short.role("who", keeper).role("owed", i64::from(owed)));
         }
         self.hand_over(self.state.player, shop.keeper, owed);
         let paid = &mut self.state.current_mut().shops[i];
@@ -539,8 +536,7 @@ impl World {
         let i = self.shop_here()?;
         let len = self.state.player().inventory.len();
         if len == 0 {
-            self.say(msg::people::NOT_CARRYING_ANYTHING);
-            return Some(Spent::Nothing);
+            return Some(self.refuse(msg::people::NOT_CARRYING_ANYTHING));
         }
         let Some(chosen) = chosen(positions, len) else {
             return Some(self.refuse(msg::items::CARRY_NO_SUCH_THING));

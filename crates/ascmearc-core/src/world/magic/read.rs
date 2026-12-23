@@ -62,33 +62,26 @@ impl World {
     ) -> Spent {
         let content = self.content.clone();
         let Some(stack) = self.state.player().inventory.get(item) else {
-            self.say(msg::magic::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::CARRY_NO_SUCH_THING);
         };
         let def = content.object(stack.object);
         // A blank scroll is paper, until a wizard writes on it (`scribe.rs`).
         if content.blank_scroll() == Some(stack.object) {
-            self.say(msg::magic::NOTHING_WRITTEN);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::NOTHING_WRITTEN);
         }
         // A grimoire's reading is a study of its spell (`learn.rs`).
         if let Some(spell) = def.grimoire {
             if target.is_some() {
-                self.say(msg::magic::GRIMOIRE_NOT_AIMED);
-                return Spent::Nothing;
+                return self.refuse(msg::magic::GRIMOIRE_NOT_AIMED);
             }
             return self.start_study(item, spell);
         }
         let Some(reading) = &def.read else {
             let what = self.lore().phrase(&stack.single());
-            self.say(Msg::new(msg::magic::CANNOT_READ).role("what", what));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::magic::CANNOT_READ).role("what", what));
         };
         match (reading, target) {
-            (Reading::Cleanse(_), Some(_)) => {
-                self.say(msg::magic::READ_ON_YOURSELF);
-                Spent::Nothing
-            }
+            (Reading::Cleanse(_), Some(_)) => self.refuse(msg::magic::READ_ON_YOURSELF),
             (&Reading::Cleanse(cleansing), None) => {
                 let price = self.read_price();
                 if self.read_cleanse(item, cleansing, events) {
@@ -98,12 +91,10 @@ impl World {
                 }
             }
             (Reading::Cast(scroll), Some(ReadTarget::Cell(_)) | None) if scroll.on_item => {
-                self.say(msg::magic::READ_IT_ON_WHAT);
-                Spent::Nothing
+                self.refuse(msg::magic::READ_IT_ON_WHAT)
             }
             (Reading::Cast(_), Some(ReadTarget::Item(_))) if !reading.on_item() => {
-                self.say(msg::magic::READ_IT_AT_WHAT);
-                Spent::Nothing
+                self.refuse(msg::magic::READ_IT_AT_WHAT)
             }
             (Reading::Cast(scroll), target) => {
                 // Priced as the reading begins, with the scroll still in the pack.

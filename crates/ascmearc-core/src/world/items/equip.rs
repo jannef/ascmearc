@@ -64,29 +64,24 @@ impl World {
     fn put_on_in(&mut self, slot: &str, item: usize) -> Spent {
         let content = self.content.clone();
         let Some(slot) = self.own_slot(slot) else {
-            self.say(Msg::new(msg::items::NO_SLOT).role("slot", Arg::id(slot)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::items::NO_SLOT).role("slot", Arg::id(slot)));
         };
         let player = self.state.player();
         let Some(stack) = player.inventory.get(item).cloned() else {
-            self.say(msg::items::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return self.refuse(msg::items::CARRY_NO_SUCH_THING);
         };
         // A slot the body bars (Horned's head): its own words, no time (`body_slots.rs`).
         if let Some(words) = self.barred_words(slot) {
-            self.say(words);
-            return Spent::Nothing;
+            return self.refuse(words);
         }
         let what = self.lore().phrase(&stack);
         if !content.fits(stack.object, slot) {
-            self.say(Msg::new(msg::items::DOES_NOT_GO_THERE).role("what", what));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::items::DOES_NOT_GO_THERE).role("what", what));
         }
         let taken = equipment::slots_taken(&content, stack.object, slot);
         let worn = player.equipment();
         if worn.slots_of(item) == taken {
-            self.say(Msg::new(msg::items::ALREADY_THERE).role("what", what));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::items::ALREADY_THERE).role("what", what));
         }
         // Each pays the action of the first slot it is in.
         let off = displaced(worn, item, &taken);
@@ -125,14 +120,12 @@ impl World {
     pub(in crate::world) fn remove(&mut self, slot: &str) -> Spent {
         let content = self.content.clone();
         let Some(slot) = self.own_slot(slot) else {
-            self.say(Msg::new(msg::items::NO_SLOT).role("slot", Arg::id(slot)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::items::NO_SLOT).role("slot", Arg::id(slot)));
         };
         let player = self.state.player();
         let Some(item) = player.equipment().get(slot) else {
             let name = content.slot_phrase(slot);
-            self.say(Msg::new(msg::items::NOTHING_THERE).role("slot", name));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::items::NOTHING_THERE).role("slot", name));
         };
         if self.refuse_bound([item]) {
             return Spent::Nothing;

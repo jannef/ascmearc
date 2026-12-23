@@ -43,23 +43,19 @@ impl World {
         let player = self.state.player;
         let had = crate::ability::Ability::Mark.had_by(self.state.player(), &content);
         if !had {
-            self.say(msg::skills::MARK_UNTRAINED);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::MARK_UNTRAINED);
         }
         let rules = content.mark();
         let Some(foe) = self.seen_creature_at(at).filter(|&id| id != player) else {
-            self.say(msg::skills::NO_ONE_TO_MARK);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::NO_ONE_TO_MARK);
         };
         let who = self.called_phrase(&self.state.actors[&foe]);
         let about = |id| Msg::new(id).role("who", who.clone());
         if !self.may_strike(player, foe) {
-            self.say(about(msg::skills::NO_FOE));
-            return Spent::Nothing;
+            return self.refuse(about(msg::skills::NO_FOE));
         }
         if self.state.actors[&foe].effects.has(rules.status) {
-            self.say(about(msg::skills::ALREADY_MARKED));
-            return Spent::Nothing;
+            return self.refuse(about(msg::skills::ALREADY_MARKED));
         }
         let value = self.marker_value();
         let price = self.burdened(player, price(rules.cost_at(value), BASE_TURN));

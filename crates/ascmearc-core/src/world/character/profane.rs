@@ -261,12 +261,10 @@ impl World {
         let content = self.content.clone();
         let gift = (content.talents().id(id)).and_then(|t| content.profane().gift(t));
         let Some(gift) = gift else {
-            self.say(Msg::new(msg::character::NO_PROFANE_GIFT).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::character::NO_PROFANE_GIFT).role("id", Arg::id(id)));
         };
         if !self.may_take_gift(gift) {
-            self.say(Msg::new(msg::character::WOULD_NOT_TAKE).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::character::WOULD_NOT_TAKE).role("id", Arg::id(id)));
         }
         self.bestow_gift(gift.talent);
         Spent::NoTime
@@ -280,8 +278,7 @@ impl World {
         match gift {
             Some(t) if self.rescind(self.state.player, t) => Spent::NoTime,
             _ => {
-                self.say(Msg::new(msg::character::HOLD_NO_PROFANE_GIFT).role("id", Arg::id(id)));
-                Spent::Nothing
+                self.refuse(Msg::new(msg::character::HOLD_NO_PROFANE_GIFT).role("id", Arg::id(id)))
             }
         }
     }

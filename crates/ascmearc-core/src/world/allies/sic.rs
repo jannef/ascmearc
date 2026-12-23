@@ -45,8 +45,7 @@ impl World {
             pet.level == self.state.current_level && !pet.in_retinue()
         });
         let Some(companion) = companion else {
-            self.say(msg::allies::NO_COMPANION_HERE);
-            return Spent::Nothing;
+            return self.refuse(msg::allies::NO_COMPANION_HERE);
         };
         if !self.within_reach(at, sic.range, crate::msg::combat::AIM_SET_COMPANION) {
             return Spent::Nothing;
@@ -58,15 +57,13 @@ impl World {
             .map(|a| (a.id, a.creature));
         let who = self.ally_phrase(companion);
         let Some((quarry, creature)) = quarry else {
-            self.say(Msg::new(msg::allies::NOTHING_TO_SET_ON).role("who", who));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::allies::NOTHING_TO_SET_ON).role("who", who));
         };
         let state = &self.state;
         if stance_between(state, &content, state.player(), &state.actors[&quarry])
             != Stance::Hostile
         {
-            self.say(Msg::new(msg::allies::NO_QUARREL_TO_SET_ON).role("who", who));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::allies::NO_QUARREL_TO_SET_ON).role("who", who));
         }
         let cost = (content.class_active(ClassActive::Sic)).and_then(|a| a.resource);
         let blood = cost.map_or(0, |cost| self.pay_class_cost(cost, events));

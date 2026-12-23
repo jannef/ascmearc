@@ -1858,10 +1858,9 @@ impl World {
             Action::PickUp(positions) => return self.pick_up_objects(positions),
             Action::Drop(positions) => return self.drop_objects(positions),
             Action::Sell(positions) => {
-                return self.trade(positions, true).unwrap_or_else(|| {
-                    self.say(crate::msg::world::NOBODY_TO_SELL_TO);
-                    Spent::Nothing
-                });
+                return self
+                    .trade(positions, true)
+                    .unwrap_or_else(|| self.refuse(crate::msg::world::NOBODY_TO_SELL_TO));
             }
             Action::Pay(then) => return self.pay_then(*then, events),
             Action::Equip { slot, item } => return self.equip(slot, *item),

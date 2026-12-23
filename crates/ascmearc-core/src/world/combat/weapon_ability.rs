@@ -620,8 +620,8 @@ impl World {
         let content = self.content.clone();
         let table = content.weapon_skills();
         let Some(id) = table.id(skill) else {
-            self.say(Msg::new(msg::combat::NO_WEAPON_SKILL).role("skill", Arg::id(skill)));
-            return Spent::Nothing;
+            return self
+                .refuse(Msg::new(msg::combat::NO_WEAPON_SKILL).role("skill", Arg::id(skill)));
         };
         let before = self.state.player().weapon_abilities(&content);
         self.player_mut().weapon_skills.raise(id, value);

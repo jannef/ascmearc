@@ -13,14 +13,12 @@ impl World {
     pub(in crate::world) fn goto_dev(&mut self, at: Pos) -> Spent {
         let level = self.state.current();
         if at.x < 0 || at.y < 0 || at.x >= level.width() || at.y >= level.height() {
-            self.say(msg::creatures::OFF_THE_LEVEL_DEV);
-            return Spent::Nothing;
+            return self.refuse(msg::creatures::OFF_THE_LEVEL_DEV);
         }
         let here = self.state.current_level.clone();
         let free = level.is_walkable(&self.content, at) && self.state.actor_at(&here, at).is_none();
         if !free {
-            self.say(msg::creatures::NO_ROOM_DEV);
-            return Spent::Nothing;
+            return self.refuse(msg::creatures::NO_ROOM_DEV);
         }
         let me = self.state.player;
         self.state.actors.set_pos(me, at);

@@ -35,8 +35,7 @@ impl World {
 
     pub(in crate::world) fn set_vision(&mut self, id: &str) -> Spent {
         if self.content.vision(id).is_none() {
-            self.say(Msg::new(msg::turn::NO_VISION_PROFILE_DEV).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::turn::NO_VISION_PROFILE_DEV).role("id", Arg::id(id)));
         }
         let name = self.content.vision_phrase(id);
         self.state.vision = id.to_string();

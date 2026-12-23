@@ -39,12 +39,10 @@ impl World {
         let race = self.state.species_of(&content, self.state.player());
         if race.is_none_or(|r| r.id != rules.race) {
             let smoker = Phrase::id(format!("race:{}", rules.race));
-            self.say(Msg::new(msg::health::PIPE_NOT_YOURS).role("smoker", smoker));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::health::PIPE_NOT_YOURS).role("smoker", smoker));
         }
         if self.player_hunger() != Some(Hunger::Bloated) {
-            self.say(msg::health::PIPE_WANTS_FULL_BELLY);
-            return Spent::Nothing;
+            return self.refuse(msg::health::PIPE_WANTS_FULL_BELLY);
         }
         if let Err(why) = self.not_afloat(msg::health::WATER_PUTS_IT_OUT) {
             return self.refuse(why);

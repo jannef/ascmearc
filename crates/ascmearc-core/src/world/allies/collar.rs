@@ -54,8 +54,7 @@ impl World {
         let Some(known) =
             (self.allies_of(player).into_iter()).find(|id| takes(&self.state.actors[id]))
         else {
-            self.say(msg::allies::NO_BEAST_KEPT);
-            return Spent::Nothing;
+            return self.refuse(msg::allies::NO_BEAST_KEPT);
         };
         let Some(beast) = self.collar_wearer(way) else {
             if way.is_some() {
@@ -76,12 +75,10 @@ impl World {
         }
         let name = self.ally_phrase(beast);
         let Some(stack) = self.state.player().inventory.get(item).cloned() else {
-            self.say(msg::allies::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return self.refuse(msg::allies::CARRY_NO_SUCH_THING);
         };
         if !fits_neck(&self.content, &stack) {
-            self.say(Msg::new(msg::allies::NO_USE_FOR_THAT).role("who", name));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::allies::NO_USE_FOR_THAT).role("who", name));
         }
         if let Err(why) = self.may_loose(item) {
             return self.refuse(why);

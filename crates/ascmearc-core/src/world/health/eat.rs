@@ -106,11 +106,10 @@ impl World {
             }
         };
         let Some(stack) = stack else {
-            self.say(match meal {
+            return self.refuse(match meal {
                 Meal::Pack(_) => msg::health::CARRY_NO_SUCH_THING,
                 Meal::Floor(_) => msg::health::NO_SUCH_THING_HERE,
             });
-            return Spent::Nothing;
         };
         // A magic crystal is consumed at once (`world/crafting/crystal.rs`).
         if (content.crystals().colour_of_object(stack.object)).is_some() {
@@ -122,12 +121,10 @@ impl World {
         }
         let Some(food) = def.food else {
             let what = self.lore().object_phrase(stack.object).count(1);
-            self.say(Msg::new(msg::health::CANNOT_CONSUME).role("what", what));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::health::CANNOT_CONSUME).role("what", what));
         };
         if self.state.player().rare().satiation.is_none() {
-            self.say(msg::health::NO_NEED_TO_EAT);
-            return Spent::Nothing;
+            return self.refuse(msg::health::NO_NEED_TO_EAT);
         }
         Spent::Meal(Dish {
             meal,

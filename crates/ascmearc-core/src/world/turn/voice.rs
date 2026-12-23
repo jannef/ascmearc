@@ -22,8 +22,7 @@ impl World {
     /// or at a cell they do not see or that is solid.
     pub(in crate::world) fn throw_voice(&mut self, at: Pos, events: &mut Vec<Event>) -> Spent {
         if !crate::ability::Ability::ThrowVoice.had_by(self.state.player(), &self.content) {
-            self.say(msg::turn::THROW_VOICE_UNKNOWN);
-            return Spent::Nothing;
+            return self.refuse(msg::turn::THROW_VOICE_UNKNOWN);
         }
         let range = self.content.tuning().throw_voice.range;
         if !self.can_loose_here()
@@ -33,8 +32,7 @@ impl World {
         }
         let solid = self.state.current().is_opaque(&self.content, at);
         if solid || !self.perception.sees_actors_at(at) {
-            self.say(msg::turn::THROW_VOICE_ONLY_SEEN);
-            return Spent::Nothing;
+            return self.refuse(msg::turn::THROW_VOICE_ONLY_SEEN);
         }
         let player = self.state.player;
         let price = self.price_of(player, ActionKind::ThrowVoice);

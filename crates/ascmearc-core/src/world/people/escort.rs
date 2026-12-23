@@ -221,13 +221,11 @@ impl World {
         let content = self.content.clone();
         let name = self.ally_phrase(escort);
         let Some(stack) = self.state.player().inventory.get(item).cloned() else {
-            self.say(msg::allies::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return self.refuse(msg::allies::CARRY_NO_SUCH_THING);
         };
         let equipment = self.state.actors[&escort].equipment();
         let Some(slot) = escort_slot(&content, equipment, stack.object) else {
-            self.say(Msg::new(msg::allies::NO_USE_FOR_THAT).role("who", name));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::allies::NO_USE_FOR_THAT).role("who", name));
         };
         if let Err(why) = self.may_loose(item) {
             return self.refuse(why);

@@ -131,17 +131,14 @@ impl World {
         let known = (content.weapon_ability_id(name))
             .and_then(|id| (me.weapon_abilities(&content).into_iter()).find(|&(_, a)| a == id));
         let Some((skill, id)) = known else {
-            self.say(msg::combat::NO_ABILITY);
-            return Spent::Nothing;
+            return self.refuse(msg::combat::NO_ABILITY);
         };
         let def = content.weapon_ability(id);
         let Some(active) = def.active else {
-            self.say(msg::combat::FIRES_BY_ITSELF);
-            return Spent::Nothing;
+            return self.refuse(msg::combat::FIRES_BY_ITSELF);
         };
         if let Some(why) = Ability::Weapon(skill, id).unavailable(me, &content) {
-            self.say(Msg::new(msg::combat::REASON).role("reason", why.reason(&content)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::combat::REASON).role("reason", why.reason(&content)));
         }
         let effect = def.effect;
         match (active.aim, aim) {
@@ -161,18 +158,9 @@ impl World {
                     _ => Spent::Nothing,
                 }
             }
-            (ActiveAim::Direction, _) => {
-                self.say(msg::combat::WHICH_WAY);
-                Spent::Nothing
-            }
-            (ActiveAim::Cell, _) => {
-                self.say(msg::combat::WHERE);
-                Spent::Nothing
-            }
-            (ActiveAim::Nothing, Aimed::Cell(_)) => {
-                self.say(msg::combat::AIMED_AT_NOTHING);
-                Spent::Nothing
-            }
+            (ActiveAim::Direction, _) => self.refuse(msg::combat::WHICH_WAY),
+            (ActiveAim::Cell, _) => self.refuse(msg::combat::WHERE),
+            (ActiveAim::Nothing, Aimed::Cell(_)) => self.refuse(msg::combat::AIMED_AT_NOTHING),
         }
     }
 
@@ -280,8 +268,7 @@ impl World {
         let content = self.content.clone();
         let player = self.state.player;
         let Some((_, profile)) = self.state.player().bash(&content) else {
-            self.say(msg::combat::NO_SHIELD_TO_BASH);
-            return Spent::Nothing;
+            return self.refuse(msg::combat::NO_SHIELD_TO_BASH);
         };
         let (target, seen) = match self.hostile_toward(dir) {
             Ok(found) => found,
@@ -415,8 +402,7 @@ impl World {
         let player = self.state.player;
         let around = self.hostiles_beside();
         if around.is_empty() {
-            self.say(msg::combat::NOBODY_BESIDE_YOU);
-            return Spent::Nothing;
+            return self.refuse(msg::combat::NOBODY_BESIDE_YOU);
         }
         let me = self.state.player();
         let melee = me.attack_skills(&content, AttackKind::Melee, None);
@@ -494,12 +480,10 @@ impl World {
         let me = self.state.player();
         let (Some((launcher, _)), Some(mut profile)) = (me.launcher(&content), me.ranged(&content))
         else {
-            self.say(msg::combat::NOTHING_READY_TO_SHOOT);
-            return Spent::Nothing;
+            return self.refuse(msg::combat::NOTHING_READY_TO_SHOOT);
         };
         let Some(item) = me.ammunition_item(&content) else {
-            self.say(msg::combat::NOTHING_READY_TO_SHOOT);
-            return Spent::Nothing;
+            return self.refuse(msg::combat::NOTHING_READY_TO_SHOOT);
         };
         let range = me.launcher_range(&content).unwrap_or(1);
         if let Err(why) = self.may_loose(item) {

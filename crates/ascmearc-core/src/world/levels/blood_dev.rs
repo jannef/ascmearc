@@ -17,8 +17,7 @@ impl World {
     pub(in crate::world) fn blood_dev(&mut self, at: Pos) -> Spent {
         let level = self.state.current();
         if at.x < 0 || at.y < 0 || at.x >= level.width() || at.y >= level.height() {
-            self.say(msg::creatures::OFF_THE_LEVEL_DEV);
-            return Spent::Nothing;
+            return self.refuse(msg::creatures::OFF_THE_LEVEL_DEV);
         }
         let (now, content) = (self.state.time, &self.content);
         let spatter = Spatter {
