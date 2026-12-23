@@ -9,6 +9,9 @@ Run
 - macOS: open `Ascmearc.app`, or run the bare `ascmearc` binary from a terminal. The app is
   unsigned, so macOS will refuse to open it the first time: open System Settings > Privacy &
   Security and choose Open Anyway, or run `xattr -dr com.apple.quarantine Ascmearc.app`.
+- In a terminal (Linux, macOS): run `./ascmearc-tui` in this folder, the same game with the same
+  saves and settings, drawn as text. It needs a UTF-8 terminal with 24-bit colour; with `--ascii`
+  it draws only ASCII. If macOS refuses it, run `xattr -d com.apple.quarantine ascmearc-tui`.
 
 To build a version from source instead, see the README on GitHub ("Install a specific version
 from source": `cargo install --git ... --tag vX.Y.Z --locked ascmearc-app`).
