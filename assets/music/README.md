@@ -283,3 +283,30 @@ and 575 bars of the other voices. The places the print leaves in doubt are in th
 **Performance.** `siegfried_forging.toml`: the hammer on the `anvil`, beside Siegfried in the
 middle; plucked passages played short, as a voice has one patch; looped whole with 2 s of rest; no
 cue yet.
+
+## `goetterdaemmerung_funeral_march.abc`
+
+Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), act 3: the funeral march for Siegfried,
+between the second scene and the third. 76 bars, 44 voices, about seven minutes: the whole
+orchestra, with the tubas and six harps.
+
+**Source.** The first edition (Schott, [1876], full score), plate **21953**, pages 520 (third bar) to
+534 (end of the first system), from the timpani after "Gruß!" to the bar before "Allmählich etwas
+bewegter": Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11326151-5> (scans 534-548).
+
+**Ours:** the tempo values, and the stop after bar 76, where two horns lead on. Nobody sings in the
+passage, and nothing is cut.
+
+**Status: transcribed and read a second time by the same reader**, every bar of every voice, the
+second time without the first at hand; the two agree. The places the print leaves in doubt are in
+the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- Oboes, clarinets and bassoons in threes are three voices, one a player.
+- Each timpanist is two voices: strokes, and the rolls (`!trill!`).
+- Tremolos, the violins' trills, and the rolls of triangle and drum are written out.
+
+**Performance.** `goetterdaemmerung_funeral_march.toml`: struck timpani, cymbals, triangle and tenor
+drum on patches of their own; looped whole with 3 s of rest; no cue yet.

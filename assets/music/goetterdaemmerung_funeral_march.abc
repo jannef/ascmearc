@@ -73,7 +73,46 @@
 %    75  all           "Noch etwas zurueckhaltend" (holding back a little more)
 %
 % READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
-%   (to come)
+%   - 16 BTr: the clef is blotted; treble, as before and after
+%   - 21 BT: the second chord's accidental is a sharp (E and G-sharp, as written)
+%   - 23-25 PosA: no bass clef is printed (a former owner pencilled it in); the harmony asks for it
+%   - 25 the motif's end: D-flat, C, A-flat
+%   - 26 BT: the flat stands by the upper note; TrA: a dot is missing in the third beat
+%   - 30 TT: a flat is printed before the A, which would sound B beneath and above everybody's C: taken
+%     for a misprint; A, sounding C
+%   - 35 Cl: the player's number is overprinted; "2e"
+%   - 41, 43-46, 58, 59, 64, 67, 68, 71, 72 strings' runs: three groups of three in a beat; the 3 over
+%     the middle group is the outer triplet's
+%   - 45, 46, 51, 52: the arcs from the fourth beat to the wedged chord of the next bar are slurs, not
+%     ties, also where a pitch stays: the chord is struck
+%   - 46 Vl1: the first sixteenth is G alone; Hrf1L: C alone, where Hrf2L had the chord in 45
+%   - 46 Cl3: the last chord has a hollow head in black company: a quarter
+%   - 48 Hrf2L: E-flat without a flat of its own, after the bar's
+%   - 51, 52 Hrf: the runs' first note has one beam in the right hand, two in the left: a sixteenth and
+%     six thirty-seconds in both. 51 TT: the accidental stands before G
+%   - 52 Hrf1: the first chord has no G, the others have
+%   - 53 Vl2: a tear through the lower notes: B3 G4, then G3 D4. CB: the third note is D
+%   - 54 Br: the first chord is D and G; 57 Br: the triplet begins on G
+%   - 59 Fag: the second chord's lowest head sits as high as G; F, as in the chords around it
+%   - 63 Hrf1: the second half's chord has A where the first has C
+%   - 64 PosA: the second beat's last chord is C over A, the next F over A, where 63 has E-flat; as printed.
+%     Vl1: the first A of the runs has no natural, the second has; both are A natural, the harmony's
+%   - 65 BT: the tie from G ends on a printed F; G
+%   - 65-66 ClB: the arc from F4 runs over the page to F3; both as printed, slurred
+%   - 69 "poco f" is mf
+%   - 70 FagA FagB: no bass clef is printed after the tenor clef; bass, as the ties ask for it
+%   - 70 BCl: the half note has two dots and an eighth beside it; one dot fills the bar
+%   - 71-73 "Hob.", and other unisons with one stem: all three players
+%   - 72 Br: the run's last E has no new natural and keeps the bar's
+%   - 75-76 horns: "(C)" is for the second staff alone; the first stays in F
+%   - pencil marks are a former owner's, not the print's
+%
+% PROOFREADING: the whole piece, every bar of every voice, was read twice from the scan at one to
+% three times its size: written down once, then read again without looking at the first and typed
+% into the small format of `cargo xtask music --against`. Every difference was looked up in the
+% print. The second reading put right: the transposition of horns and tubas in 7-8, a tenor tuba's
+% whole note in 27, the octave of the third horn in 32, a second bassoon left out in 37-42, and the
+% bass tubas' tie from 44 into 45. The two now agree in all 76 bars.
 X:1
 T:Trauermarsch beim Tode Siegfrieds
 C:Richard Wagner (1813-1883)
