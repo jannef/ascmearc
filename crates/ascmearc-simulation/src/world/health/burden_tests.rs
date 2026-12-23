@@ -4,10 +4,10 @@
 //! louder steps; dwarves shrugging off Burdened; messages when the burden changes; creatures by
 //! the same rules; nothing new saved.
 
-use crate::action::parse_actions;
 use crate::noise::Act;
-use crate::replay::Replay;
-use crate::test_support::{Scene, last_text as last_message, refuses, run, scene, texts};
+use crate::test_support::{
+    Scene, last_text as last_message, refuses, replays_and_saves, run, scene, texts,
+};
 use crate::world::*;
 
 // Packed earth (a step 90 % of a normal one), and the overworld's plains, road, and tower.
@@ -564,42 +564,9 @@ fn creatures_carry_by_the_same_rules() {
 }
 
 #[test]
-fn burden_replays() {
-    let mut fresh = on(yard()).world();
-    let content = fresh.content().clone();
-    let mut replay = Replay::new(&fresh);
-    for action in parse_actions("pickup:a pickup:a wait move:E drop:a wait").expect("parse") {
-        fresh.apply(&action);
-        replay.push(&action, &fresh);
-    }
-    let (played, divergence) = (Replay::from_json(&replay.to_json()))
-        .expect("replay parses")
-        .play(content.clone())
-        .expect("plays");
-    assert_eq!(divergence, None);
-    assert_eq!(played.state_hash(), fresh.state_hash());
-}
-
-/// The yard's player Burdened by two anvils picked up, and the run saved and loaded.
-fn burdened_and_loaded() -> (World, World) {
-    let mut w = world(yard());
-    run(&mut w, "pickup:a pickup:a");
+fn burden_replays_and_is_saved() {
+    let actions = "pickup:a pickup:a wait move:E drop:a wait pickup:a wait";
+    let (w, loaded) = replays_and_saves(on(yard()).world(), actions);
     assert_eq!(burden(&w), Burden::Burdened, "the premise");
-    let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
-    (w, loaded)
-}
-
-/// A burdened run saves and loads as it was: its burden follows from what it carries.
-#[test]
-fn a_burdened_run_loads_its_load() {
-    let (w, loaded) = burdened_and_loaded();
     assert_eq!(loaded.perception().own_load(), w.perception().own_load());
-    assert_eq!(loaded.state_hash(), w.state_hash());
-}
-
-#[test]
-fn a_loaded_burdened_run_acts_as_the_saved_one() {
-    let (mut w, mut loaded) = burdened_and_loaded();
-    assert_eq!(took(&mut loaded, "wait*2"), took(&mut w, "wait*2"));
-    assert_eq!(loaded.state_hash(), w.state_hash());
 }

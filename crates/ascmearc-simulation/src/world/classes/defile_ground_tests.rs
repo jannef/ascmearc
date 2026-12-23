@@ -251,8 +251,9 @@ fn the_reach_is_data() {
 fn defiled_ground_is_saved() {
     let mut w = priest("");
     run(&mut w, "use:defile");
-    let json = serde_json::to_string(&w.state).expect("saves");
-    let back: WorldState = serde_json::from_str(&json).expect("loads");
-    let level = &back.levels["scene"];
-    assert_eq!(level.rooms(), w.state.current().rooms());
+    let bytes = crate::save::encode(&w);
+    let loaded = crate::save::decode(&bytes, w.content.clone()).expect("loads");
+    let rooms = loaded.state.current().rooms();
+    assert_eq!(rooms.len(), 1);
+    assert_eq!(rooms, w.state.current().rooms());
 }

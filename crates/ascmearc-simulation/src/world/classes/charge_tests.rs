@@ -9,7 +9,7 @@
 
 use crate::action::AttackKind;
 use crate::content::STAMINA;
-use crate::test_support::{Rolled, Scene, rig_blow, said, scene};
+use crate::test_support::{Rolled, Scene, refuses, rig_blow, said, scene};
 use crate::world::*;
 
 const CREATURES: &str = r##"
@@ -153,25 +153,45 @@ fn the_oath_pays_a_charges_distance_in_blood() {
 
 #[test]
 fn a_charge_moves_at_least_a_cell_and_its_refusals_take_no_time() {
-    for (map, target) in [
-        // Beside it already: no cell to gain.
-        ("#####\n#@p.#\n#####\n", "use:charge:2,1"),
-        // A wall, a closed door, a friend in the way.
-        ("#######\n#@.#.p#\n#######\n", "use:charge:5,1"),
-        ("#######\n#@.+.p#\n#######\n", "use:charge:5,1"),
-        ("#######\n#@.f.p#\n#######\n", "use:charge:5,1"),
-        // Nobody there; a friend there.
-        ("#######\n#@....#\n#######\n", "use:charge:5,1"),
-        ("#######\n#@...f#\n#######\n", "use:charge:5,1"),
+    for (map, target, why) in [
+        // No cell to gain.
+        (
+            "#####\n#@p.#\n#####\n",
+            "use:charge:2,1",
+            "You are beside it already.",
+        ),
+        (
+            "#######\n#@.#.p#\n#######\n",
+            "use:charge:5,1",
+            "There is nobody there you see to charge.",
+        ),
+        (
+            "#######\n#@.+.p#\n#######\n",
+            "use:charge:5,1",
+            "There is nobody there you see to charge.",
+        ),
+        (
+            "#######\n#@.f.p#\n#######\n",
+            "use:charge:5,1",
+            "Something stands in the way of a charge.",
+        ),
+        (
+            "#######\n#@....#\n#######\n",
+            "use:charge:5,1",
+            "There is nobody there you see to charge.",
+        ),
+        (
+            "#######\n#@...f#\n#######\n",
+            "use:charge:5,1",
+            "You have no quarrel there.",
+        ),
     ] {
         let mut w = world(map);
         // At the pool's maximum, which the turn holds it to.
         set_stamina(&mut w, 12);
-        let before = (stamina(&w), w.state.player().pos, w.state.turn);
-        let outcome = use_(&mut w, target);
-        assert!(!outcome.took_turn, "{map}: {:#?}", said(&w));
-        let after = (stamina(&w), w.state.player().pos, w.state.turn);
-        assert_eq!(after, before, "{map}");
+        let before = (stamina(&w), w.state.player().pos);
+        refuses(&mut w, target, why);
+        assert_eq!((stamina(&w), w.state.player().pos), before, "{map}");
     }
     // Short of the distance's stamina (four cells: 1 + 1 + 2 + 3 + 4): refused, nothing spent.
     let mut w = world("##########\n#@....p..#\n##########\n");
@@ -314,8 +334,8 @@ fn a_foe_felled_on_the_way_does_not_stop_the_charge() {
 }
 
 /// Twin worlds, without and with Battle rhythm, the player out of breath beside a post of `hp`
-/// hit points; each strikes it once.
-fn rhythm_twins(hp: i32) -> [(World, Outcome); 2] {
+/// hit points; each strikes it once, a sure hit.
+fn rhythm_twins(hp: i32) -> [World; 2] {
     [false, true].map(|rhythm| {
         let mut w = world("######\n#@p..#\n######\n");
         if rhythm {
@@ -324,68 +344,44 @@ fn rhythm_twins(hp: i32) -> [(World, Outcome); 2] {
         set_stamina(&mut w, 0);
         let post = at(&w, 2, 1);
         w.state.actors.get_mut(&post).expect("the post").hp = hp;
-        let outcome = w.apply(&Action::Move(Dir::E));
-        (w, outcome)
-    })
-}
-
-fn hit(outcome: &Outcome) -> bool {
-    (outcome.events.iter()).any(|e| {
-        matches!(
-            e,
-            Event::Attacked {
-                strike: Some(crate::combat::Strike::Hit { .. }),
-                ..
-            }
-        )
+        let player = w.state.player;
+        rig_blow(&mut w, (player, post), Rolled::Hit);
+        w.apply(&Action::Move(Dir::E));
+        w
     })
 }
 
 #[test]
 fn battle_rhythm_gives_a_point_a_melee_hit_and_two_a_kill() {
-    let [(plain, out), (rhythm, _)] = rhythm_twins(1000);
-    assert!(hit(&out), "the fixture's first blow hits");
-    assert_eq!(stamina(&rhythm), stamina(&plain) + 1, "{:#?}", said(&plain));
-    let [(plain, out), (rhythm, _)] = rhythm_twins(1);
-    assert!(hit(&out));
-    assert_eq!(
-        stamina(&rhythm),
-        stamina(&plain) + 2,
-        "a killing blow: two in all"
-    );
-    // Never past the pool's maximum.
+    for (hp, more) in [(1000, 1), (1, 2)] {
+        let [plain, rhythm] = rhythm_twins(hp);
+        assert_eq!(
+            stamina(&rhythm),
+            stamina(&plain) + more,
+            "{:#?}",
+            said(&plain)
+        );
+    }
+}
+
+/// A hit of another kind builds nothing, and nothing goes past the pool's maximum.
+#[test]
+fn battle_rhythm_builds_on_melee_alone_up_to_the_maximum() {
+    use crate::content::Build;
     let mut w = world("######\n#@p..#\n######\n");
     let player = w.player_id();
     w.player_takes("battle_rhythm", None);
     let id = w.content().resource_id(STAMINA).expect("stamina");
     let max = (w.state.player()).resource_max(w.content(), id, 1);
-    set_stamina(&mut w, max - 1);
-    w.gain_resource(player, crate::content::Build::MeleeKill);
-    assert_eq!(stamina(&w), max);
-    // A hit of another kind builds nothing.
-    set_stamina(&mut w, 0);
-    w.gain_resource(player, crate::content::Build::Hit);
-    assert_eq!(stamina(&w), 0);
-    w.gain_resource(player, crate::content::Build::MeleeHit);
-    assert_eq!(stamina(&w), 1);
-}
-
-#[test]
-fn a_warrior_takes_whirling_charge_at_50() {
-    use super::class_active_tests::reach;
-    let mut w = super::class_active_tests::world("warrior");
-    reach(&mut w, 49);
-    let holds = |w: &World, id: &str| w.state.player().rare().talents.holds(id, None);
-    assert!(!holds(&w, "whirling_charge"));
-    reach(&mut w, 50);
-    assert!(holds(&w, "whirling_charge"));
-    assert!(
-        w.state
-            .player()
-            .talent_mods(w.content())
-            .martial
-            .whirling_charge
-    );
+    for (held, on, after) in [
+        (max - 1, Build::MeleeKill, max),
+        (0, Build::Hit, 0),
+        (0, Build::MeleeHit, 1),
+    ] {
+        set_stamina(&mut w, held);
+        w.gain_resource(player, on);
+        assert_eq!(stamina(&w), after, "{on:?} at {held}");
+    }
 }
 
 #[test]
@@ -477,20 +473,23 @@ fn the_onset_drives_the_foe_back_or_staggers_it_where_it_is_stopped() {
     w.onset_drives(post, 1, &mut Vec::new());
     assert_eq!(w.state.actors[&post].pos, Pos::new(3, 1));
     assert!(staggered(&w, post));
-    // A whole charge: a blow that hits drives the post a cell on; one that misses, nowhere.
+}
+
+/// A whole charge by the wearer of Onrǣs at a post with room behind, the blow at its end rigged:
+/// where the post stands after.
+fn driven(rolled: Rolled) -> Pos {
     let mut w = world("##########\n#@....p..#\n##########\n");
     wear_onraes(&mut w);
-    let post = at(&w, 6, 1);
-    let outcome = use_(&mut w, "use:charge:6,1");
-    let player = w.player_id();
-    let first_hit = (outcome.events.iter()).find_map(|e| match e {
-        Event::Attacked {
-            attacker, strike, ..
-        } if *attacker == player => Some(strike.is_some_and(|s| s.is_hit())),
-        _ => None,
-    });
-    let to = if first_hit.expect("a blow") { 7 } else { 6 };
-    assert_eq!(w.state.actors[&post].pos, Pos::new(to, 1));
+    let (player, post) = (w.state.player, at(&w, 6, 1));
+    rig_blow(&mut w, (player, post), rolled);
+    use_(&mut w, "use:charge:6,1");
+    w.state.actors[&post].pos
+}
+
+#[test]
+fn a_charges_blow_drives_the_foe_back_if_it_hits() {
+    assert_eq!(driven(Rolled::Hit), Pos::new(7, 1));
+    assert_eq!(driven(Rolled::Miss), Pos::new(6, 1));
 }
 
 #[test]
@@ -549,7 +548,7 @@ fn may(w: &World, id: &str) -> Result<(), crate::talent::Refusal> {
 /// Charge is a pick: taken at the scores its needs name, and not a point below any.
 #[test]
 fn charge_is_offered_at_the_strength_and_toughness_it_needs() {
-    let mut w = super::class_active_tests::world("berserker");
+    let mut w = super::class_active_tests::in_hall("berserker");
     let needs = stat_needs(&w, "charge");
     assert!(!needs.is_empty(), "Charge asks for scores");
     set_scores(&mut w, &needs);
@@ -569,7 +568,7 @@ fn charge_is_offered_at_the_strength_and_toughness_it_needs() {
 /// Whirling charge is a pick for a holder of Charge only.
 #[test]
 fn whirling_charge_is_offered_only_to_a_holder_of_charge() {
-    let mut w = super::class_active_tests::world("berserker");
+    let mut w = super::class_active_tests::in_hall("berserker");
     assert!(matches!(
         may(&w, "whirling_charge"),
         Err(crate::talent::Refusal::Unmet(_))
@@ -582,7 +581,7 @@ fn whirling_charge_is_offered_only_to_a_holder_of_charge() {
 /// needs a pick has.
 #[test]
 fn a_warrior_still_holds_charge_at_level_1() {
-    let mut w = super::class_active_tests::world("warrior");
+    let mut w = super::class_active_tests::in_hall("warrior");
     let short: Vec<_> = (stat_needs(&w, "charge").into_iter())
         .map(|(stat, score)| (stat, score - 1))
         .collect();

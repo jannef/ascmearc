@@ -4,20 +4,10 @@
 
 use crate::character::CharacterSpec;
 use crate::test_support::{
-    CONTENT as BUILTIN, Scene, afflict, carried, draws, refuses, run, said, scene, severity,
+    CONTENT as BUILTIN, Scene, afflict, carried, draws, refused_files, refuses, run, said, scene,
+    severity,
 };
 use crate::world::*;
-
-/// Every potion type, by id.
-const POTIONS: &[&str] = &[
-    "murky_draught",
-    "potion_of_antidote",
-    "potion_of_cure_disease",
-    "potion_of_full_healing",
-    "potion_of_greater_healing",
-    "potion_of_healing",
-    "potion_of_mana",
-];
 
 /// The test content: a lit hall, the player at `@` carrying `pack` (a scenario's `carry`), a
 /// potion of healing lying at `p` and two loaves of bread at `b`; `more` adds or replaces files.
@@ -39,6 +29,32 @@ fn world(pack: &str) -> World {
 
 fn id(w: &World, object: &str) -> ObjectId {
     w.content.object_id(object).expect("object")
+}
+
+/// A fixture potion, `odd`, red, of the drink `drink` (its lines of `[object.drink]`).
+pub(super) fn odd_potion(drink: &str) -> String {
+    format!(
+        "[[object]]\nid = \"odd\"\nname = \"odd potion\"\nplural = \"odd potions\"\n\
+         glyph = \"!\"\nfg = \"#c83c3c\"\nclass = \"potions\"\nmaterials = [\"glass\"]\n\
+         weight = 250\nvalue = 1\nstackable = true\n\n[object.drink]\ncolour = \"red\"\n\
+         {drink}\n"
+    )
+}
+
+/// The content with [`odd_potion`] of `drink` loads.
+pub(super) fn drink_loads(drink: &str) {
+    let odd = scene("").file("data/objects/odd.toml", &odd_potion(drink));
+    odd.load().unwrap_or_else(|e| panic!("{drink}: {e}"));
+}
+
+/// Each row `(drink, message)`: [`odd_potion`] of `drink` is refused, and the loader says
+/// `message`.
+pub(super) fn drinks_refused(rows: &[(&str, &str)]) {
+    let path = "data/objects/odd.toml";
+    let files: Vec<_> = (rows.iter())
+        .map(|(drink, says)| (path, odd_potion(drink), *says))
+        .collect();
+    refused_files(&files);
 }
 
 #[test]
@@ -116,16 +132,19 @@ fn a_murky_draught_sickens_and_gives_no_marks() {
     assert!(crate::stats::Stat::ALL.iter().all(|&s| marks[s] == 0));
 }
 
+/// One mark gained for each its drink names, a second potion's on top.
 #[test]
 fn a_potion_gives_its_marks_by_count() {
-    let mut w = world("[\"potion_of_healing\", \"potion_of_mana\", \"potion_of_greater_healing\"]");
-    run(&mut w, "eat:a");
-    let marks = |w: &World| w.state.player().rare().stat_marks;
-    assert_eq!(marks(&w)[crate::stats::Stat::Toughness], 15);
-    run(&mut w, "eat:a");
-    assert_eq!(marks(&w)[crate::stats::Stat::Willpower], 15);
-    run(&mut w, "eat:a");
-    assert_eq!(marks(&w)[crate::stats::Stat::Toughness], 45);
+    let mut w = world("[\"potion_of_healing*2\"]");
+    let drink = w.content.object(id(&w, "potion_of_healing")).drink.clone();
+    let [(stat, count)] = drink.expect("a drink").marks[..] else {
+        panic!("one stat's marks");
+    };
+    for drunk in 1..=2 {
+        run(&mut w, "eat:a");
+        let marks = w.state.player().rare().stat_marks[stat];
+        assert_eq!(marks, drunk * i32::from(count));
+    }
 }
 
 #[test]
@@ -190,11 +209,19 @@ fn an_unknown_potion_shows_a_word_and_its_type_colour_until_drunk() {
 
 #[test]
 fn every_potion_type_has_its_own_word() {
-    let w = world("[]");
-    let words: BTreeSet<&str> = (POTIONS.iter())
-        .map(|p| w.labels.get(id(&w, p)).expect("a word"))
-        .collect();
-    assert_eq!(words.len(), POTIONS.len(), "all different");
+    assert!(own_words(&BUILTIN) > 0);
+}
+
+/// How many potion types `content` has, each with a word drawn for it that no other has.
+fn own_words(content: &Content) -> usize {
+    let labels = crate::scroll_label::Labels::draw(content, 7);
+    let mut words = BTreeSet::new();
+    for def in content.object_defs().iter().filter(|d| d.drink.is_some()) {
+        let word = labels.get(content.object_id(&def.id).expect("itself"));
+        let word = word.unwrap_or_else(|| panic!("{}: no word", def.id));
+        assert!(words.insert(word), "{}: {word} again", def.id);
+    }
+    words.len()
 }
 
 #[test]
@@ -257,59 +284,29 @@ fn thrifty_drinker_keeps_potions_by_its_chance_and_draws_only_when_held() {
 
 #[test]
 fn content_refuses_a_potion_with_another_kinds_fields_or_a_split_colour() {
-    let potion = |drink: &str, fg: &str| {
-        format!(
-            "[[object]]\nid = \"odd_potion\"\nname = \"odd potion\"\nglyph = \"!\"\n\
-             fg = \"{fg}\"\nclass = \"potions\"\nmaterials = [\"glass\"]\nweight = 250\n\
-             value = 1\nstackable = true\n\n[object.drink]\n{drink}\n"
-        )
-    };
-    for (drink, fg) in [
+    drinks_refused(&[
         (
-            "kind = \"mana\"\ndice = \"1d4\"\ncures = [\"clear_head\"]\ncolour = \"blue\"",
-            "#3c6ec8",
+            "kind = \"mana\"\ndice = \"1d4\"\ncures = [\"clear_head\"]",
+            "a mana has no `cures`",
         ),
-        ("kind = \"heal\"\ncolour = \"red\"", "#c83c3c"),
+        ("kind = \"heal\"", "a heal needs `dice`"),
+        ("kind = \"harm\"\ndice = \"1\"", "a harm names its `status`"),
         (
-            "kind = \"heal\"\ndice = \"1d4\"\ncolour = \"red\"",
-            "#ffffff",
+            "kind = \"heal\"\ndice = \"1d4\"\nmarks = { luck = 5 }",
+            "names no stat `luck`",
         ),
-        (
-            "kind = \"harm\"\ndice = \"1\"\ncolour = \"brown\"",
-            "#5a4030",
-        ),
-        (
-            "kind = \"heal\"\ndice = \"1d4\"\ncolour = \"red\"\nmarks = { luck = 5 }",
-            "#c83c3c",
-        ),
-    ] {
-        assert!(
-            scene("")
-                .file("data/objects/odd_potion.toml", &potion(drink, fg))
-                .load()
-                .is_err(),
-            "{drink}"
-        );
-    }
-    // Too few words for the potion types is the author's: the draw tells the labels apart.
-    let mut more = String::new();
-    for i in 0..3 {
-        more.push_str(
-            &potion(
-                "kind = \"heal\"\ndice = \"1d4\"\ncolour = \"red\"",
-                "#c83c3c",
-            )
-            .replace("odd_potion", &format!("odd_potion_{i}")),
-        );
-    }
-    scene("")
-        .file(
-            "data/potion_labels.toml",
-            "name = \"{label} {colour} potion\"\nplural = \"{label} {colour} potions\"\n\
-         fg = \"#c0c0c0\"\nsyllables = [1, 1]\n\
-         parts = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\"]\n",
-        )
-        .file("data/objects/odd_potions.toml", &more)
-        .load()
-        .expect("loads");
+    ]);
+    let white = odd_potion("kind = \"heal\"\ndice = \"1d4\"").replace("#c83c3c", "#ffffff");
+    let said = scene("").file("data/objects/odd.toml", &white).refusal();
+    assert!(said.contains("one colour, one fg"), "{said}");
+}
+
+/// Too few words for the potion types is the author's: the draw tells the labels apart.
+#[test]
+fn a_few_words_are_enough_for_all_the_potions() {
+    let labels = "name = \"{label} {colour} potion\"\nplural = \"{label} {colour} potions\"\n\
+                  fg = \"#c0c0c0\"\nsyllables = [1, 1]\n\
+                  parts = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\"]\n";
+    let few = scene("").file("data/potion_labels.toml", labels);
+    assert!(own_words(&few.content()) > 8, "more potions than words");
 }

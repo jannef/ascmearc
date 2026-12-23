@@ -2,12 +2,12 @@
 //! holder dies, leaves, or is held or slowed, lasts a few turns at most, and the held player's
 //! step is a struggle to break free.
 
-use crate::action::parse_actions;
 use crate::content::{Affliction, StatusId};
 use crate::geom::{Dir, Pos};
-use crate::replay::Replay;
-use crate::stats::{PerStat, Stats};
-use crate::test_support::{Scene, said as messages, scene};
+use crate::test_support::{
+    Scene, afflict, draws, replays_and_saves, rig_check, said as messages, scene, status,
+};
+use crate::world::creatures::ai::Plan;
 use crate::world::*;
 
 /// A creature whose bite always holds, with a grip of 40 (a natural 24 alone breaks it), and one
@@ -173,37 +173,37 @@ fn a_claw_that_holds_ties_the_hold_to_the_clawer() {
     assert_eq!(hold(&w).map(|(_, by)| by), Some(Some(g)));
 }
 
-#[test]
-fn the_hold_ends_as_the_holder_dies_leaves_or_is_held_or_slowed() {
-    // Dies.
+/// The player held by the grabber beside them, `what` then done to it, and the holds loosened:
+/// the hold left, and whether its end was told.
+fn loosened(what: impl Fn(&mut World, ActorId)) -> (bool, bool) {
     let mut w = world();
-    let status = held(&w);
-    let g = grabber(&w);
+    let (status, g) = (held(&w), grabber(&w));
     grab(&mut w, Some(g));
+    what(&mut w, g);
     let mut events = Vec::new();
     w.loosen_holds(&mut events);
-    assert!(hold(&w).is_some(), "it holds while beside");
-    w.state.actors.remove(&g);
-    w.loosen_holds(&mut events);
-    assert!(hold(&w).is_none() && ends(&events, status));
-    // Leaves the player's side (knocked away).
-    let mut w = world();
-    let g = grabber(&w);
-    grab(&mut w, Some(g));
-    w.state.actors.get_mut(&g).expect("grabber").pos = Pos::new(7, 2);
-    w.loosen_holds(&mut Vec::new());
-    assert!(hold(&w).is_none());
-    // Slowed (sluggish) or held itself.
+    (hold(&w).is_some(), ends(&events, status))
+}
+
+#[test]
+fn the_hold_ends_as_the_holder_dies_leaves_or_is_held_or_slowed() {
+    assert_eq!(loosened(|_, _| {}), (true, false), "it holds while beside");
+    let ended = (false, true);
+    let dies = |w: &mut World, g: ActorId| drop(w.state.actors.remove(&g));
+    assert_eq!(loosened(dies), ended);
+    let knocked_away = |w: &mut World, g: ActorId| {
+        w.state.actors.get_mut(&g).expect("grabber").pos = Pos::new(7, 2);
+    };
+    assert_eq!(loosened(knocked_away), ended);
     for hex in ["sluggish", "held"] {
-        let mut w = world();
-        let g = grabber(&w);
-        grab(&mut w, Some(g));
-        let hex = w.content().status_id(hex).expect(hex);
-        w.afflict(g, hex, 1, None, &mut Vec::new());
-        w.loosen_holds(&mut Vec::new());
-        assert!(hold(&w).is_none(), "{hex:?}");
+        let hexed = |w: &mut World, g: ActorId| afflict(w, g, hex, 1);
+        assert_eq!(loosened(hexed), ended, "{hex}");
     }
-    // The turn's end asks too: a holder gone during it lets go, said as the hold's end.
+}
+
+/// The turn's end asks too: a holder gone during it lets go, and it is said.
+#[test]
+fn a_holder_gone_by_the_turns_end_lets_go() {
     let mut w = world();
     let g = grabber(&w);
     grab(&mut w, Some(g));
@@ -338,70 +338,60 @@ fn an_attack_while_held_is_no_struggle() {
     assert!(!messages(&w).iter().any(|m| m.contains("struggle")));
 }
 
+/// The holder is the hold's cause, saved with it.
 #[test]
-fn holds_replay() {
-    let mut w = fresh();
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("wait*4 move:W*6 wait*3").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+fn holds_replay_and_are_saved() {
+    let (held, loaded) = replays_and_saves(fresh(), "wait*4 move:W*2 wait*2");
+    let g = grabber(&held);
+    assert!(
+        matches!(hold(&loaded), Some((_, Some(by))) if by == g),
+        "{:?}",
+        messages(&held)
+    );
 }
 
-/// The holder is the effect's cause, saved with it.
-#[test]
-fn the_holder_survives_a_save() {
+/// The grabber under `status`, its struggle (`hold/struggle/<it>`) rigged to be `made` at its edge
+/// or failed by one, as it plans a step: whether the step goes ahead, the status left, and the
+/// world.
+fn creature_struggles(status: &str, made: bool) -> (bool, bool, World) {
     let mut w = world();
     let g = grabber(&w);
-    grab(&mut w, Some(g));
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    let status = held(&loaded);
-    let effect = loaded.state.player().effects.get(status).copied();
-    assert_eq!(effect.and_then(|e| e.by), Some(g));
+    let id = self::status(&w, status);
+    w.perceive(&mut Vec::new());
+    // By nobody: the status's own difficulty.
+    w.afflict(g, id, 5, None, &mut Vec::new());
+    let me = &w.state.actors[&g];
+    let (modifier, difficulty) = w.struggle_odds(me, id).expect("a struggle");
+    let label = format!("hold/struggle/{}", w.state.actors.key(g));
+    rig_check(&mut w, &label, modifier, difficulty, made);
+    let step = Plan::Step(Dir::E);
+    let plan = w.struggle_first(g, step, &mut Vec::new());
+    assert!(plan == step || plan == Plan::Wait, "{plan:?}");
+    let left = w.state.actors[&g].effects.has(id);
+    (plan == step, left, w)
 }
+
 #[test]
 fn a_held_or_webbed_creature_struggles_by_the_players_check() {
-    use crate::world::creatures::ai::Plan;
+    for status in ["webbed", "held"] {
+        let (steps, left, mut w) = creature_struggles(status, true);
+        assert_eq!((steps, left), (true, false), "{status}");
+        w.say_news();
+        let said = messages(&w);
+        let free = |m: &String| m.starts_with("The grabber breaks free.");
+        assert!(said.iter().any(free), "{status}: {said:?}");
+        let (steps, left, _) = creature_struggles(status, false);
+        assert_eq!((steps, left), (false, true), "{status}");
+    }
+}
+
+/// Waiting or fighting is no struggle: no draw, the plan stands.
+#[test]
+fn a_held_creature_that_waits_does_not_struggle() {
     let mut w = world();
     let g = grabber(&w);
-    let webbed = w.content().status_id("webbed").expect("webbed");
-    let status = held(&w);
-    w.perceive(&mut Vec::new());
-    let mut events = Vec::new();
-    let step = Plan::Step(Dir::E);
-    // A strong arm makes Strength against the web's `escape` (13) whatever it rolls: free, the
-    // web ends, the seen creature is said to break free, and its step goes ahead.
-    w.edit_actor(g).expect("grabber").stats = Stats::new(PerStat::splat(40), PerStat::splat(40));
-    for _ in 0..5 {
-        w.afflict(g, webbed, 5, None, &mut events);
-        assert_eq!(w.struggle_first(g, step, &mut events), step);
-        assert!(!w.state.actors[&g].effects.has(webbed));
-    }
-    w.say_news();
-    let said = messages(&w);
-    assert!(
-        said.iter()
-            .any(|m| m.starts_with("The grabber breaks free.")),
-        "{said:?}"
-    );
-    // A grip of 40 (the grabber's own claw standing in for a holder no one is hostile to) is
-    // out of a weak arm's reach: it never breaks free, and waits.
-    w.edit_actor(g).expect("grabber").stats = Stats::new(PerStat::splat(1), PerStat::splat(1));
-    for _ in 0..20 {
-        w.afflict(g, status, 5, Some(g), &mut events);
-        assert_eq!(w.struggle_first(g, step, &mut events), Plan::Wait);
-        assert!(w.state.actors[&g].effects.has(status));
-        w.state.time += crate::time::Duration::seconds(6);
-    }
-    // Waiting or fighting is no struggle: no draw, the plan stands.
-    let draws = w.state.draws.clone();
-    assert_eq!(w.struggle_first(g, Plan::Wait, &mut events), Plan::Wait);
-    assert_eq!(w.state.draws, draws);
+    afflict(&mut w, g, "held", 5);
+    let before = draws(&w);
+    let plan = w.struggle_first(g, Plan::Wait, &mut Vec::new());
+    assert_eq!((plan, draws(&w)), (Plan::Wait, before));
 }

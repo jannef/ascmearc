@@ -2,19 +2,19 @@
 //! with too little, its hit points a point short, which may kill them; and its melee hits build a
 //! point of stamina.
 
-use super::class_active_tests::{active_cost, held_stamina, set_stamina, world};
+use super::class_active_tests::{active_cost, held_stamina, in_hall, set_stamina};
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
-use crate::content::{ClassActive, CreatureSpawn};
+use crate::content::ClassActive;
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{Noticed, beside, epitaph, said};
+use crate::test_support::{Noticed, Rolled, beside, epitaph, rig_blow, said};
 use crate::world::*;
 
 /// A paladin with hit points to spare, carrying nothing, `oath` in hand if so (else a plain long
 /// sword).
 fn paladin(oath: bool) -> World {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     let content = w.content().clone();
     let sword = match oath {
         true => content.unique("oath").expect("the Oath").stack.clone(),
@@ -123,28 +123,11 @@ fn nothing_protects_the_wielder_paying_may_kill() {
 fn its_melee_hits_build_a_point_of_stamina() {
     for (oath, built) in [(false, 0), (true, 1)] {
         let mut w = paladin(oath);
-        let at = w.player_pos();
-        let spawn = CreatureSpawn {
-            creature: w.content().creature_id("goblin").expect("a goblin"),
-            faction: None,
-            alignment: None,
-            npc: None,
-            pos: Pos::new(at.x + 1, at.y),
-            route: Vec::new(),
-            carry: Vec::new(),
-            equipment: Default::default(),
-            rolls_gear: false,
-            asleep: false,
-            status: Vec::new(),
-        };
-        let (content, level) = (w.content.clone(), w.state.current_level.clone());
-        let foe =
-            crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
-        w.state.actors.get_mut(&foe).expect("made").hp = 10_000;
+        let foe = beside(&mut w, "goblin", Dir::E, 10_000, Noticed::ByPlayer);
         set_stamina(&mut w, 0);
         let player = w.state.player;
-        let mut profile = w.state.player().melee(w.content());
-        profile.to_hit += 200;
+        rig_blow(&mut w, (player, foe), Rolled::Hit);
+        let profile = w.state.player().melee(w.content());
         let blow = w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
         assert!(blow.is_some_and(|b| b.strike.is_hit()));
         assert_eq!(held_stamina(&w), Some(built), "the Oath: {oath}");

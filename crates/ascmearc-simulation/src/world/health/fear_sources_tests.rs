@@ -4,9 +4,11 @@
 //! casts themselves: `spell_rule_tests.rs` (Fear, Rebuke), `rod_tests.rs`,
 //! `flask_content_tests.rs`; the aura's ward message: `unique_tests.rs`.
 
-use crate::content::{MishapEffect, Trait};
+use crate::content::{Draught, MishapEffect, Trait};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{Noticed, beside, draws, run, scene, severity};
+use crate::test_support::{
+    Noticed, beside, draws, object, refused, rig_check, run, scene, severity,
+};
 use crate::world::classes::class_active_tests::world;
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::health::fear::{Fear, Fright};
@@ -71,7 +73,7 @@ fn rebuked_thinking_dead(made: bool) -> Fright {
     let f = spell_fear(&w, "rebuke");
     let modifier = w.state.actors[&spawn].check_modifier(w.content(), Stat::Willpower);
     let label = format!("fear/{}/{}", f.source, w.state.actors.key(spawn));
-    crate::test_support::rig_check(&mut w, &label, modifier, f.difficulty, made);
+    rig_check(&mut w, &label, modifier, f.difficulty, made);
     w.frighten(Some(player), spawn, f, &mut Vec::new())
 }
 
@@ -100,23 +102,26 @@ fn another_spells_fear_passes_the_mindless_dead_by() {
 
 #[test]
 fn a_vial_of_nightmares_drunk_is_resisted_by_willpower() {
-    // Will 40 (+15) always reaches 17; Will 1 (-5) only on a natural 22 or better (1 in 24), so
-    // of three vials at least one frightens it, whatever the seed's dice (1 in 13,824 not).
-    for (score, afraid) in [(40, false), (1, true)] {
+    for made in [true, false] {
         let mut w = world("berserker");
         let player = w.state.player;
-        run(&mut w, "wish:vial_of_nightmares:3");
-        will(&mut w, player, score);
-        let mut took = false;
-        for _ in 0..3 {
-            let item = (w.state.player().inventory.iter())
-                .position(|s| w.content().object(s.object).id == "vial_of_nightmares")
-                .expect("carried");
-            let letter = crate::action::letter(item).expect("a letter");
-            run(&mut w, &format!("eat:{letter}"));
-            took |= severity(&w, player, "frightened").is_some();
-        }
-        assert_eq!(took, afraid, "Willpower {score}");
+        run(&mut w, "wish:vial_of_nightmares");
+        let vial = w.content().object(object(&w, "vial_of_nightmares"));
+        let Some(Draught::Harm { difficulty, .. }) = vial.drink.as_ref().map(|d| &d.does) else {
+            panic!("a harm");
+        };
+        let difficulty = difficulty.expect("fear's");
+        let modifier = w
+            .state
+            .player()
+            .check_modifier(w.content(), Stat::Willpower);
+        rig_check(&mut w, "fear/drink/player", modifier, difficulty, made);
+        let last = w.state.player().inventory.len() - 1;
+        run(
+            &mut w,
+            &format!("eat:{}", crate::action::position_text(last)),
+        );
+        assert_eq!(severity(&w, player, "frightened").is_none(), made);
     }
 }
 
@@ -153,39 +158,28 @@ fn a_flinch_is_resisted_by_willpower_and_the_mindless_never_flinch() {
     );
 }
 
-/// The built-in content with data file `path` (under `data/`) passed through `edit`.
-fn load_with(path: &str, edit: impl Fn(&str) -> String) -> Result<Content, String> {
-    let text = std::fs::read_to_string(format!(
-        "{}/../../assets/data/{path}",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("the file");
-    let edited = edit(&text);
-    assert_ne!(edited, text, "the edit took");
-    scene("")
-        .file(&format!("data/{path}"), &edited)
-        .load()
-        .map_err(|e| e.to_string())
-}
-
 #[test]
 fn the_loaders_ask_fear_for_its_difficulty_and_refuse_one_elsewhere() {
-    for (path, from) in [
-        ("spells/fear.toml", ", difficulty = 17"),
-        ("rod_effects/terror.toml", "\ndifficulty = 17"),
-        ("objects/vial_of_nightmares.toml", "\ndifficulty = 17"),
-        ("miscasts/flinch.toml", ", difficulty = 14"),
+    for (path, difficulty) in [
+        ("data/spells/fear.toml", ", difficulty = 17"),
+        ("data/rod_effects/terror.toml", "\ndifficulty = 17"),
+        ("data/objects/vial_of_nightmares.toml", "\ndifficulty = 17"),
+        ("data/miscasts/flinch.toml", ", difficulty = 14"),
     ] {
-        let err = load_with(path, |t| t.replace(from, "")).expect_err(path);
-        assert!(err.contains("is fear"), "{path}: {err}");
-        let err = load_with(path, |t| t.replace("\"frightened\"", "\"drowsy\"")).expect_err(path);
-        assert!(err.contains("only fear"), "{path}: {err}");
+        refused(&[
+            (path, difficulty, "", "is fear"),
+            (path, "\"frightened\"", "\"drowsy\"", "only fear"),
+        ]);
     }
-    let err = load_with("spells/fear.toml", |t| {
-        t.replace("difficulty = 17", "difficulty = 17, takes_mindless = true")
-            .replace("\"frightened\"", "\"drowsy\"")
-            .replace(", difficulty = 17", "")
-    })
-    .expect_err("takes_mindless with no fear");
-    assert!(err.contains("only fear"), "{err}");
+    let said = (scene("").rewrite("spells", |text| match text.contains("id = \"fear\"") {
+        true => text
+            .replace(", difficulty = 17", ", takes_mindless = true")
+            .replace("\"frightened\"", "\"drowsy\""),
+        false => text.into(),
+    }))
+    .refusal();
+    assert!(
+        said.contains("only fear"),
+        "takes_mindless with no fear: {said}"
+    );
 }

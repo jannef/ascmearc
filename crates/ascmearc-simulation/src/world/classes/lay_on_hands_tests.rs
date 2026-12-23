@@ -1,13 +1,13 @@
 //! Lay on hands (`class_ability.rs`, the faith design §4): it spends all the mana held,
 //! heals by it, and is refused without any.
 
-use super::class_active_tests::world;
-use crate::test_support::{last, plain_marks, rigged_stream, run};
+use super::class_active_tests::in_hall;
+use crate::test_support::{last, plain_marks, rig_training, run, skill_marks, trained};
 use crate::world::*;
 
 /// A paladin at 1 hit point holding `mana`.
 fn hurt_with(mana: i32) -> World {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     w.player_mut().hp = 1;
     w.player_mut().mana = mana;
     w
@@ -47,45 +47,23 @@ fn lay_on_hands_is_refused_without_mana() {
     );
 }
 
-/// The marks of the paladin's Spellcraft after laying on hands with 3 mana, its 25 % draw for a
-/// spend of mana rigged to win (the training stream's second draw, after Willpower's 30 % for the
-/// `cast` use).
+/// A spend of mana marks Spellcraft, every chance of the training stream rigged to come up.
 #[test]
 fn lay_on_hands_trains_as_mana_spent() {
     let mut w = hurt_with(3);
     plain_marks(&mut w);
-    let spellcraft = w.content().skill_id("spellcraft").expect("spellcraft");
-    let player = w.state.player;
-    let mut edit = w.edit_actor(player).expect("player");
-    let skills = &mut edit.skills;
-    let trained: Vec<_> = (skills.iter())
-        .map(|(s, t)| {
-            (
-                s,
-                if s == spellcraft {
-                    crate::skills::Trained { marks: 0, ..t }
-                } else {
-                    t
-                },
-            )
-        })
-        .collect();
-    *skills = trained.into_iter().collect();
-    drop(edit);
-    w.state.training = rigged_stream("training", |r| {
-        r.chance(30);
-        r.chance(25)
-    });
-    run(&mut w, "use:lay_on_hands");
-    let marks = w.state.player().skills.get(spellcraft).map(|t| t.marks);
-    assert_eq!(marks, Some(1), "a spend of mana marks Spellcraft");
+    trained(&mut w, "spellcraft", Some(10));
+    let hands = |w: &mut World| drop(run(w, "use:lay_on_hands"));
+    rig_training(&mut w, hands, |draw| draw < 25);
+    hands(&mut w);
+    assert_eq!(skill_marks(&w, "spellcraft"), Some(1));
 }
 
 /// A paladin a hit point short of the maximum lays on hands with 3 mana: all but that point of
 /// the healing becomes a shield for Lay on hands' own time.
 #[test]
 fn lay_on_hands_overheal_becomes_a_shield() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     let content = w.content.clone();
     let max = w.state.player().max_hp();
     w.player_mut().hp = max - 1;

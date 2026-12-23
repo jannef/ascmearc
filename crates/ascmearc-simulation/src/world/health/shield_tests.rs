@@ -51,11 +51,10 @@ fn a_shield_is_gone_after_its_time() {
 #[test]
 fn a_shield_is_kept_in_the_save() {
     let w = shielded(5);
-    let json = serde_json::to_string(&w.state).expect("saves");
-    let state: WorldState = serde_json::from_str(&json).expect("loads");
-    let loaded = World::from_state(w.content.clone(), state).expect("restores");
+    let bytes = crate::save::encode(&w);
+    let loaded = crate::save::decode(&bytes, w.content.clone()).expect("loads");
+    assert!(shield(&loaded).is_some());
     assert_eq!(shield(&loaded), shield(&w));
-    assert!(shield(&w).is_some());
 }
 
 #[test]
