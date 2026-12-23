@@ -4,6 +4,7 @@
 id = "void"
 form = "wall"
 name = "solid rock"
+noun = "mass"
 stone = true
 glyph = " "
 fg = "#000000"

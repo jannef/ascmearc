@@ -3,6 +3,7 @@ id = "buttercups"
 form = "ground"
 plants = true
 name = "buttercups"
+noun = "plural"
 glyph = "*"
 snow_hides = 5
 fg = "#f2d653"

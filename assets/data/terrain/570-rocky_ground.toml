@@ -2,6 +2,7 @@
 id = "rocky_ground"
 form = "ground"
 name = "rocky ground"
+noun = "mass"
 stone = true
 glyph = "⋅"
 snow_hides = 5

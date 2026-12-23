@@ -2,6 +2,7 @@
 id = "farmland"
 form = "ground"
 name = "farmland"
+noun = "mass"
 glyph = "≡"
 snow_hides = 7
 fg = "#c4aa5c"

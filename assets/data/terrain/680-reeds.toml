@@ -2,6 +2,7 @@
 id = "reeds"
 plants = true
 name = "reeds"
+noun = "plural"
 glyph = "¦"
 fg = "#9aac5e"
 form = { stands = "marsh" }

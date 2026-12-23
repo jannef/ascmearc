@@ -3,6 +3,7 @@ id = "dry_grass"
 form = "ground"
 plants = true
 name = "dry grass"
+noun = "mass"
 glyph = "⋅"
 snow_hides = 3
 fg = "#bcae6a"

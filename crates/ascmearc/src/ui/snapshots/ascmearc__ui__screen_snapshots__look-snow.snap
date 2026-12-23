@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- A snow-covered withered grass.
+ Snow-covered withered grass.
  Looking: direction keys move, Esc or l to stop.
 
 

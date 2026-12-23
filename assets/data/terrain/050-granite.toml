@@ -2,6 +2,7 @@
 id = "granite"
 form = "wall"
 name = "granite"
+noun = "mass"
 stone = true
 glyph = "#"
 fg = "#d4c8d0"

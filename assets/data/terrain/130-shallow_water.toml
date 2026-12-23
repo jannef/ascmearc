@@ -4,6 +4,7 @@
 id = "shallow_water"
 form = "ground"
 name = "shallow water"
+noun = "mass"
 # Snow falls into the water: none lies on it.
 snow = 0
 stone = true
